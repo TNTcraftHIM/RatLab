@@ -5,6 +5,7 @@
     <LangVersion>10.0</LangVersion>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(BepCore)/BepInEx.dll;$(BepCore)/0Harmony.dll" Private="false" />

@@ -1,6 +1,7 @@
 """Reproducible local packages. No Steam files, loader files, remote upload or installation."""
 from hashlib import sha256
 from pathlib import Path
+import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +35,8 @@ def build():
     for i, module in enumerate(PLUGINS, 1):
         filename = f"RatLab.{module}.dll"
         data = (ARTIFACTS / "plugins" / filename).read_bytes()
+        if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
+            raise ValueError(f"Unexpected binary or embedded debug path in {filename}")
         path = "BepInEx/plugins/" + filename
         checksums.append(write_package(f"RatLab-{module}.zip", {path: data}))
         all_files[f"{i:02}-{module}/{path}"] = data
