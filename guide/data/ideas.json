@@ -1,0 +1,138 @@
+[
+  {
+    "name": "逆风开笼",
+    "query": "开笼",
+    "status": "QoL",
+    "play": "至少两只且达到一半的活鼠被关时，笼外队友开门所需时间缩短 25%。",
+    "counter": "最低 1 秒，低于该值的原设置不变。全员入笼不会自动获救。",
+    "source": "RatLab.QoL / Rescue.Duration"
+  },
+  {
+    "name": "诈骗师",
+    "query": "冲刺",
+    "status": "进阶",
+    "play": "在大厅用 F6 选择职业。空手冲刺中按 F，冲刺加速度提高 35%，持续 0.9 秒。远处有合适位置时生成假警报。",
+    "counter": "单厨全队 2 次，多厨 3 次。个人间隔 45 秒，同队间隔 20 秒。会发出真实的嘲讽声，厨师仍可抓住你。",
+    "source": "RatLab.Advanced / Jobs.Trick · LocalView.Accelerate"
+  },
+  {
+    "name": "格斗者",
+    "query": "抓鼠",
+    "status": "进阶",
+    "play": "被抱满 0.5 秒且距笼大于 1.8 个单位时按 F 挣脱。原持有者 1.25 秒不能抓鼠，逃脱者有 0.5 秒免抓。",
+    "counter": "每人一次。单厨全队一次，多厨两次且间隔 40 秒。厨师仍能移动、开枪和开手电。",
+    "source": "RatLab.Advanced / Jobs.Escape · RatLab.API / Capture.TryEscape"
+  },
+  {
+    "name": "侦察员",
+    "query": "鼠笼",
+    "status": "进阶",
+    "play": "有至少两只活鼠被关时，笼外按 F，让活鼠队看到笼子位置和 4 个单位内的厨师数量，持续约 4 秒。",
+    "counter": "只显示触发瞬间的人数，厨师可以假装撤退后再折返。全队两次，间隔 35 秒。",
+    "source": "RatLab.Advanced / Jobs.Scan"
+  },
+  {
+    "name": "电脑反制",
+    "query": "破解电脑",
+    "status": "进阶",
+    "play": "空手厨师在电脑旁 1.8 个单位内关手电、蹲下 2.5 秒，可将未完成的破解任务回退一题。",
+    "counter": "每局全厨一次。输入框需为空，老鼠继续输入、厨师离开或换人都会中断。最后一题已答对时无法回退。",
+    "source": "RatLab.Advanced / ComputerCounter · Rewind.Tick"
+  },
+  {
+    "name": "最后一格",
+    "query": "数独",
+    "status": "QoL",
+    "play": "老鼠和幽灵一起填笼上的数独。留好最后一格，等队友被抓再填，笼门开 5 秒。",
+    "counter": "每盘仅一次。已开或空笼不储存机会。全体活鼠被关 2 秒就可能结算，救援要提前准备。",
+    "source": "RatLab.QoL / Jailbreak.Solved"
+  },
+  {
+    "name": "幽灵奶酪",
+    "query": "奶酪",
+    "status": "设计草案",
+    "play": "幽灵放下奶酪时，原地冒出一小团烟，并给厨师发送一次和老鼠活动相似的方位警报。",
+    "counter": "厨师可以派一人探路，另一人守笼。每个幽灵冷却 25 秒，全队再共用 5 秒冷却。奶酪仍可捡走。",
+    "source": "PickUpInteractable.DropServerRpc → GameManager.ShowAlertClientRpc"
+  },
+  {
+    "name": "熄灯越狱",
+    "query": "灯组",
+    "status": "设计草案",
+    "play": "第一次成功救出活鼠时，离牢笼最近的一组亮灯熄灭。厨师必须在追鼠、开手电和摸回开关之间取舍。",
+    "counter": "空笼开门不触发。灯能手动打开。每次救援最多灭一组，避免全场永久漆黑。",
+    "source": "CageDoorInteractable.ToggleCageServerRpc → LightSwitchInteractable.LightOnVar"
+  },
+  {
+    "name": "搬家通知",
+    "query": "鼠笼",
+    "status": "设计草案",
+    "play": "厨师空手站在空笼旁，快速按两次手电，把笼子搬到厨房、储藏室或餐厅的另一个预设点。数独跟笼移动。",
+    "counter": "先响铃示警。正在开锁、目标点有人或厨师正抱鼠时禁止移动。全队冷却 30 秒。先验证空笼同步，再考虑手提。",
+    "source": "ChefController.PlayFlashlightSoundServerRpc → RatCage.NetworkTransform + LocationVar"
+  },
+  {
+    "name": "午夜放映",
+    "query": "录像带",
+    "status": "设计草案",
+    "play": "放完诡异录像带后，已点亮的五芒星补一次复活。先用掉一次再放映，才能吃满奖励。",
+    "counter": "不超过原版 3 次上限，每局只补一次。录像带和安眠药任务互斥，并非每局都有这条路线。",
+    "source": "PlayTapeInteractable → Pentagram.UsesLeftVar"
+  },
+  {
+    "name": "鼠道改线",
+    "query": "管道",
+    "status": "设计草案",
+    "play": "每次有人入笼，鼠窝里三条管道的出口轮换一格。熟悉路线的厨师得重新猜测援军方向。",
+    "counter": "等所有人离开管道再换线。同步更新出口路牌，不销毁原有管道。",
+    "source": "RatPickupInteractable.DropRatAndTeleportServerRpc → TeleportTube.LinkToTeleporter"
+  },
+  {
+    "name": "只有一把枪",
+    "query": "手枪",
+    "status": "原版可试",
+    "play": "两名厨师约定一人带枪巡逻，一人空手抓鼠。每送一只入笼就交换岗位，必须亲手交接枪。",
+    "counter": "原版只有一把枪，老鼠和幽灵都能抢走。先用口头规则试，输赢照旧。",
+    "source": "GameManager.InitializeWorld · GunInteractable · BulletInteractable"
+  },
+  {
+    "name": "多出来的杯子",
+    "query": "马克杯",
+    "status": "设计草案",
+    "play": "从已注册的备用物件中选几只可钻入的马克杯，散放在餐桌上。老鼠混进杯子排成一列，厨师掀杯找人。",
+    "counter": "先确认杯子的碰撞和进出表现。拿起容器会赶出鼠，不能永远躲着。",
+    "source": "Mug · RatEnterable · PickUpInteractable"
+  },
+  {
+    "name": "借一张鼠皮",
+    "query": "幽灵",
+    "status": "设计草案",
+    "play": "幽灵短暂伪装成灰鼠，故意横穿厨师视线。靠近会漏出幽灵光晕，帮队友引开追兵。",
+    "counter": "只替换看到的外观，不能增加活鼠、碰撞、分数或胜负人数。视觉效果需要各客户端同步。",
+    "source": "GhostController.Update · RatVisualsPivotter · 玩家外观"
+  },
+  {
+    "name": "加班夜宵",
+    "query": "食物",
+    "status": "设计草案",
+    "play": "大房间每完成两项目标，餐厅就空投几根薯条。活鼠可以边撤退边补给，厨师也能赶去投毒。",
+    "counter": "每次最多三根，只落在空食物点。备用薯条每根仅补 10%，保留抢食的压力。",
+    "source": "GameManager.SpawnItem · Fry1/2/3 Variant · RatEatable"
+  },
+  {
+    "name": "诱饵酒吧",
+    "query": "啤酒",
+    "status": "原版可试",
+    "play": "抽到放空啤酒任务时，一名幽灵负责吧台，老鼠从另一侧行动。三个酒头一起开能把困难档 60 秒的累计量压到 20 秒。",
+    "counter": "每次开启都会报警，厨师能关阀。幽灵有机会把一名厨师牵制在吧台，值得先试。",
+    "source": "BeerTapInteractable.ToggleOpenServerRpc · BeerTapGoal"
+  },
+  {
+    "name": "最后一颗星",
+    "query": "复活",
+    "status": "设计草案",
+    "play": "法阵点亮后，幽灵可以花一次复活机会替同伴开门，自己继续当幽灵。一次机会只能选复活或救人。",
+    "counter": "只有笼里有活鼠时才能消费，房主按先后顺序扣次。需给幽灵清楚的二选一提示，防止误触。",
+    "source": "Pentagram.UsesLeftVar · CageDoorInteractable"
+  }
+]

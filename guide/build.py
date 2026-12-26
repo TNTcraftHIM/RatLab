@@ -1,0 +1,46 @@
+"""Build one offline guide from the catalog, no network access or Python dependencies."""
+import json
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / ".artifacts" / "guide"
+SECTIONS = {
+    "actions": "场景交互", "items": "可拿物品", "goals": "任务与规则",
+    "inputs": "输入与能力", "controls": "界面控件", "network": "联网预制体",
+}
+
+
+def load(name):
+    return json.loads((HERE / "data" / (name + ".json")).read_text(encoding="utf-8"))
+
+
+def build():
+    rows = []
+    for key, section in SECTIONS.items():
+        entries = load(key)
+        for row in entries:
+            if not all(row.get(k) for k in ("name", "id", "kind", "roles", "detail", "source")):
+                raise ValueError(f"Missing fields in {key}: {row}")
+            rows.append(dict(row, group=section))
+    actions = load("actions")
+    if len({r["id"] for r in actions}) != len(actions):
+        raise ValueError("Duplicate interactable class")
+    ideas = load("ideas")
+    for idea in ideas:
+        if idea["status"] not in {"进阶", "QoL", "原版可试", "设计草案"}:
+            raise ValueError(f"Unknown status in {idea['name']}")
+        if not any(idea["query"] in " ".join(row.values()) for row in rows if row["group"] != "联网预制体"):
+            raise ValueError(f"No catalog match for {idea['name']}")
+    data = json.dumps({"rows": rows, "ideas": ideas}, ensure_ascii=False, separators=(",", ":"))
+    html = (HERE / "template.html").read_text(encoding="utf-8")
+    html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
+    html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
+    html = html.replace("__DATA__", data.replace("<", r"\u003c"))
+    OUT.mkdir(exist_ok=True, parents=True)
+    (OUT / "RatLab-Guide.html").write_text(html, encoding="utf-8", newline="\n")
+    (OUT / "RatLab-Card.html").write_bytes((HERE / "card.html").read_bytes())
+    print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
+
+
+if __name__ == "__main__":
+    build()

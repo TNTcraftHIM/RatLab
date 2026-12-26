@@ -1,0 +1,530 @@
+[
+  {
+    "kind": "角色",
+    "name": "老鼠",
+    "id": "RatController",
+    "roles": "资源",
+    "detail": "NetworkObject · RatController · ClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1088"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "马克杯",
+    "id": "Mug",
+    "roles": "资源",
+    "detail": "NetworkObject · RatEnterable · PickUpInteractable · ClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1257"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "冰箱",
+    "id": "Fridge",
+    "roles": "资源",
+    "detail": "NetworkObject · StudioEventEmitter · SetEmitterOcclusion",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #841"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "小柜",
+    "id": "Kastje",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1527"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "状态条",
+    "id": "Statusbar",
+    "roles": "资源",
+    "detail": "NetworkObject · Statusbar · NetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #642"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "橱柜",
+    "id": "Cabinet",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1666"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "闪电",
+    "id": "LightningBolt",
+    "roles": "资源",
+    "detail": "NetworkObject · LightningBolt",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1205"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "鼠洞",
+    "id": "RatHole",
+    "roles": "资源",
+    "detail": "TeleportInteractable · NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #942"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "弹孔贴花",
+    "id": "BulletHoleDecal",
+    "roles": "资源",
+    "detail": "DecalProjector · NetworkObject · RemoveDecalAfterTime",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #823"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "语音示例玩家",
+    "id": "NFGO Player Prefab",
+    "roles": "资源",
+    "detail": "VoiceBroadcastTrigger · TriggerVisualizer · SpeakerIndicator · NetworkObject · NfgoPlayerController · NfgoPlayer · NfgoClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #641"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "小锅",
+    "id": "Saucepan",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #671"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "短管道",
+    "id": "TeleportTube_Short Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · TeleportTube · CheckIfWasDestroyed",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1660"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "上锁门框",
+    "id": "LockedDoorway",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1311"
+  },
+  {
+    "kind": "角色",
+    "name": "厨师",
+    "id": "ChefController",
+    "roles": "资源",
+    "detail": "NetworkObject · ChefController · ChefBot",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1067"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "灯开关",
+    "id": "LightSwitch",
+    "roles": "资源",
+    "detail": "NetworkObject · LightSwitchInteractable · RequireBotInteraction_Light",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #856"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "洋葱",
+    "id": "Onion",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody · Spawnable · RatEatable · RatStashable · Poisonable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #771"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "子弹",
+    "id": "Bullet",
+    "roles": "资源",
+    "detail": "NetworkObject · BulletInteractable · ClientNetworkTransform · PickUpInteractable · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1105"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "鼠药瓶",
+    "id": "PoisonBottle",
+    "roles": "资源",
+    "detail": "NetworkObject · ClientNetworkTransform · RatPoison · SpawnableItem · NetworkRigidbody · DrinkRatPoisonInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #987"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "菜刀",
+    "id": "cleaver Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1202"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "手枪",
+    "id": "Gun",
+    "roles": "资源",
+    "detail": "NetworkObject · GunInteractable · ClientNetworkTransform · PickUpInteractable · ReloadGunInteractable · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #768"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "纸团",
+    "id": "Propje",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · Cloggable · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1096"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "电击陷阱",
+    "id": "ShockTrap",
+    "roles": "资源",
+    "detail": "NetworkObject · ShockTrap · Placeable · PickUpInteractable · ClientNetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1466"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "木箱",
+    "id": "Crate",
+    "roles": "资源",
+    "detail": "NetworkObject · ClientNetworkTransform · NetworkRigidbody · PickUpInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1425"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "鼠笼",
+    "id": "RatCage",
+    "roles": "资源",
+    "detail": "NetworkObject · TrapRatInteractable · NetworkTransform",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1128"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "钥匙",
+    "id": "Key",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1319"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "番茄",
+    "id": "Tomato",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody · Spawnable · RatEatable · RatStashable · Poisonable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #770"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "碗",
+    "id": "Bowl",
+    "roles": "资源",
+    "detail": "NetworkObject · RatEnterable · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1499"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "保险箱",
+    "id": "Safe",
+    "roles": "资源",
+    "detail": "NetworkObject · SafeInteractable · HighlightIfActive",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1583"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "管道",
+    "id": "TeleportTube",
+    "roles": "资源",
+    "detail": "NetworkObject · TeleportTube",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1286"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "垃圾桶",
+    "id": "TrashCan",
+    "roles": "资源",
+    "detail": "NetworkObject · DestroyFoodInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1516"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "电脑",
+    "id": "ComputerInteractable",
+    "roles": "资源",
+    "detail": "NetworkObject · Computer · HighlightIfActive",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #825"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "便利贴",
+    "id": "PostIt",
+    "roles": "资源",
+    "detail": "NetworkObject · PostIt · ClientNetworkTransform · PickUpInteractable · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1263"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "碎屑",
+    "id": "Crumb",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · ClientNetworkTransform · RatStashable · NetworkRigidbody · Poisonable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #724"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "紧急按钮",
+    "id": "EmergencyButton",
+    "roles": "资源",
+    "detail": "NetworkObject · EmergencyInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1303"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "毒迹贴花",
+    "id": "PoisonDecal",
+    "roles": "资源",
+    "detail": "DecalProjector · NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #704"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "带奶酪捕鼠夹",
+    "id": "MousetrapWithCheese",
+    "roles": "资源",
+    "detail": "NetworkObject · Mousetrap · PickUpInteractable · ClientNetworkTransform · Placeable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #997"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "可推倒的瓶子",
+    "id": "PushableBottle",
+    "roles": "资源",
+    "detail": "FallAnimation · NetworkObject · PushableBottle",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1530"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "格栅",
+    "id": "RoosterInteractable",
+    "roles": "资源",
+    "detail": "NetworkObject · RemoveRoosterInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #927"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "碎屑障碍",
+    "id": "Debris",
+    "roles": "资源",
+    "detail": "NetworkObject · ClearDebrisInteractable · CheckIfWasDestroyed",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #716"
+  },
+  {
+    "kind": "角色",
+    "name": "幽灵",
+    "id": "GhostController",
+    "roles": "资源",
+    "detail": "NetworkObject · ClientNetworkTransform · GhostController",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1014"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "法阵茶蜡",
+    "id": "WaxineInteractable",
+    "roles": "资源",
+    "detail": "NetworkObject · WaxineInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1372"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "三角奶酪",
+    "id": "CheeseTriangle",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody · RatEatable · Poisonable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1478"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "奶酪块",
+    "id": "CheeseCube",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody · Spawnable · RatEatable · Poisonable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #954"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "戒指",
+    "id": "RingInteractable",
+    "roles": "资源",
+    "detail": "NetworkObject · ClientNetworkTransform · NetworkRigidbody · StealInteractable · RespawnIfBelowMap",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1323"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "马桶",
+    "id": "Toilet",
+    "roles": "资源",
+    "detail": "NetworkObject · ClogToiletInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1339"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "食物模板",
+    "id": "FoodBase",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1396"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "薯条一",
+    "id": "Fry1 Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #916"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "薯条二",
+    "id": "Fry2 Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1500"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "薯条三",
+    "id": "Fry3 Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1634"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "面包",
+    "id": "Bread1 Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1045"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "咬过的面包",
+    "id": "BreadEaten Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #911"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "曲奇饼干",
+    "id": "Cookie Variant",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1627"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "预订牌",
+    "id": "ReservedSign",
+    "roles": "资源",
+    "detail": "NetworkObject · ClientNetworkTransform · NetworkRigidbody · StealInteractable · HighlightIfActive · ReservedSign",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1408"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "电插座",
+    "id": "Outlet",
+    "roles": "资源",
+    "detail": "NetworkObject · Electrocuter",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1245"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "打火机",
+    "id": "Lighter",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1421"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "破瓶子",
+    "id": "FracturedBottle",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1174"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "碎盘子",
+    "id": "FracturedPlate",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1114"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "保险箱按键",
+    "id": "SafeButtonInteractable",
+    "roles": "资源",
+    "detail": "SafeButtonInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #929"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "餐桌蜡烛",
+    "id": "Candle",
+    "roles": "资源",
+    "detail": "NetworkObject · CandleInteractable · HighlightIfActive",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #719"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "数独单格",
+    "id": "SudokuNumberPrefab",
+    "roles": "资源",
+    "detail": "SudokuNumberInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #757"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "香烟",
+    "id": "Ciggy",
+    "roles": "资源",
+    "detail": "NetworkObject · RatEatable · Poisonable · Spawnable · ClientNetworkTransform · NetworkRigidbody · CiggyPickupInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1071"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "邀请便签",
+    "id": "EditAppearancePostit",
+    "roles": "资源",
+    "detail": "NetworkObject · InviteFriendsInteractable",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1598"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "语音调试便签",
+    "id": "DebugVoicePostit",
+    "roles": "资源",
+    "detail": "NetworkObject · DebugVoicePostit · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody · ToggleDebugVoicePostit",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #751"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "炉灶",
+    "id": "Furnace 1",
+    "roles": "资源",
+    "detail": "NetworkObject · SurfaceData",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #876"
+  },
+  {
+    "kind": "机关与其他",
+    "name": "微波炉",
+    "id": "Microwave (1)",
+    "roles": "资源",
+    "detail": "NetworkObject",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #1091"
+  },
+  {
+    "kind": "可拿取组件",
+    "name": "刀",
+    "id": "SharpKnife",
+    "roles": "资源",
+    "detail": "NetworkObject · PickUpInteractable · ClientNetworkTransform · NetworkRigidbody",
+    "source": "DefaultNetworkPrefabs #4137 · sharedassets1.assets #807"
+  }
+]

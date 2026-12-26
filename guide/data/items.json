@@ -1,0 +1,308 @@
+[
+  {
+    "name": "三角奶酪",
+    "id": "cheese",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +100 个百分点。厨师可投毒。厨房有多块预置奶酪，奶酪块和它共用同一个 ItemId。",
+    "maps": "厨房预置 ×15、大厅预置 ×1",
+    "source": "PickUpInteractable · CheeseTriangle · level2#235 / level4#4963 / sharedassets1.assets#1478"
+  },
+  {
+    "name": "奶酪块",
+    "id": "cheese",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时右键即食，饱食度 +50 个百分点。厨师可投毒。与三角奶酪同名，但可以立刻吃完，适合逃跑时补给。",
+    "maps": "厨房预置 ×3、厨房随机食物池",
+    "source": "PickUpInteractable · CheeseCube · level4#3295 / sharedassets1.assets#954"
+  },
+  {
+    "name": "碎屑",
+    "id": "crumb",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时右键即食，饱食度 +50 个百分点。厨师可投毒。开局尝试额外散落 15 份，落点有碰撞时会跳过。",
+    "maps": "厨房预置 ×3、大厅预置 ×3",
+    "source": "PickUpInteractable · Crumb · level2#43 / level4#1348 / sharedassets1.assets#724"
+  },
+  {
+    "name": "番茄",
+    "id": "tomato",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +100 个百分点。厨师可投毒。开局从随机食物池抽取。",
+    "maps": "厨房随机食物池",
+    "source": "PickUpInteractable · Tomato · sharedassets1.assets#770"
+  },
+  {
+    "name": "洋葱",
+    "id": "onion",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +100 个百分点。厨师可投毒。和番茄的恢复量、进食时间相同。",
+    "maps": "厨房随机食物池",
+    "source": "PickUpInteractable · Onion · sharedassets1.assets#771"
+  },
+  {
+    "name": "面包",
+    "id": "bread",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +40 个百分点。厨师可投毒。与吃过的面包共用 ItemId，恢复量也相同。",
+    "maps": "厨房随机食物池",
+    "source": "PickUpInteractable · Bread1 Variant · sharedassets1.assets#1045"
+  },
+  {
+    "name": "吃过的面包",
+    "id": "bread",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +40 个百分点。厨师可投毒。外观不同，实际恢复量与完整面包相同。",
+    "maps": "厨房随机食物池",
+    "source": "PickUpInteractable · BreadEaten Variant · sharedassets1.assets#911"
+  },
+  {
+    "name": "曲奇饼干",
+    "id": "cookie",
+    "kind": "食物",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +40 个百分点。厨师可投毒。开局从随机食物池抽取。",
+    "maps": "厨房随机食物池",
+    "source": "PickUpInteractable · Cookie Variant · sharedassets1.assets#1627"
+  },
+  {
+    "name": "香烟",
+    "id": "ciggy",
+    "kind": "特殊消耗品",
+    "roles": "老鼠",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 -10 个百分点。厨师可投毒。进食会降低饱食度。",
+    "maps": "厨房预置 ×2",
+    "source": "CiggyPickupInteractable · Ciggy · level4#3900 / sharedassets1.assets#1071"
+  },
+  {
+    "name": "老鼠药",
+    "id": "rat_poison",
+    "kind": "特殊消耗品",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "每瓶 1 次。厨师持瓶对可投毒食物按住左键 3 秒。老鼠持瓶右键会中毒。",
+    "maps": "厨房预置 ×1、厨房随机道具池",
+    "source": "RatPoison · PoisonBottle · level4#3506 / sharedassets1.assets#987"
+  },
+  {
+    "name": "安眠药",
+    "id": "pill",
+    "kind": "任务物品",
+    "roles": "老鼠",
+    "detail": "老鼠持药与咖啡机互动。与播放录像带的任务互斥，未选中时药片隐藏。",
+    "maps": "厨房预置 ×1",
+    "source": "PickUpInteractable · SleepingPill · level4#432"
+  },
+  {
+    "name": "灵异录像带",
+    "id": "tape",
+    "kind": "任务物品",
+    "roles": "老鼠",
+    "detail": "老鼠带到播放器，持续互动 3 秒。与安眠药任务互斥，未选中时隐藏。",
+    "maps": "厨房预置 ×1",
+    "source": "PickUpInteractable · VHSPickup · level4#315"
+  },
+  {
+    "name": "预订牌",
+    "id": "reservedsign",
+    "kind": "任务物品",
+    "roles": "老鼠",
+    "detail": "对应目标激活后由老鼠带回鼠巢。首次拿起会报警，开局位置随机。",
+    "maps": "厨房预置 ×1",
+    "source": "StealInteractable · ReservedSign · level4#5531 / sharedassets1.assets#1408"
+  },
+  {
+    "name": "戒指",
+    "id": "ring",
+    "kind": "任务物品",
+    "roles": "老鼠",
+    "detail": "对应目标激活后由老鼠带回鼠巢。首次拿起会报警。角色限制来自任务脚本。",
+    "maps": "厨房预置 ×1",
+    "source": "StealInteractable · RingInteractable · level4#5014 / sharedassets1.assets#1323"
+  },
+  {
+    "name": "厕纸",
+    "id": "paper",
+    "kind": "任务物品",
+    "roles": "老鼠",
+    "detail": "对应任务中，可手持堵马桶，也可把它丢进检测区。厨房卫生间还会随机散落厕纸。",
+    "maps": "厨房预置 ×1、厨房散落区、大厅预置 ×2",
+    "source": "PickUpInteractable · Propje · level2#182 / level4#4029 / sharedassets1.assets#1096"
+  },
+  {
+    "name": "便利贴",
+    "id": "postit",
+    "kind": "任务物品",
+    "roles": "老鼠、幽灵",
+    "detail": "保险柜目标会生成 2 张。简单难度两张都显示全部 4 位数字，其他难度每张显示 2 位。",
+    "maps": "厨房任务 ×2",
+    "source": "PickUpInteractable · PostIt · sharedassets1.assets#1263"
+  },
+  {
+    "name": "碗",
+    "id": "bowl",
+    "kind": "容器",
+    "roles": "厨师、幽灵",
+    "detail": "空手老鼠可钻入躲藏。碗被别人拿起时老鼠会被迫离开。",
+    "maps": "厨房预置 ×2、厨房散落区、大厅预置 ×1",
+    "source": "PickUpInteractable · Bowl · level2#236 / level4#6077 / sharedassets1.assets#1499"
+  },
+  {
+    "name": "打火机",
+    "id": "lighter",
+    "kind": "工具",
+    "roles": "老鼠、幽灵",
+    "detail": "持有者可点燃柴火。老鼠还可点亮五芒星烛台，配合幽灵复活。",
+    "maps": "厨房预置 ×2、大厅预置 ×1",
+    "source": "PickUpInteractable · Lighter · level2#227 / level4#2557 / sharedassets1.assets#1421"
+  },
+  {
+    "name": "刀",
+    "id": "knife",
+    "kind": "工具",
+    "roles": "老鼠、幽灵",
+    "detail": "可以搬动。当前代码中未找到用刀切割的专属动作，电箱的线由老鼠直接咬断。",
+    "maps": "厨房预置 ×2",
+    "source": "PickUpInteractable · SharpKnife · level4#2602 / sharedassets1.assets#807"
+  },
+  {
+    "name": "手枪",
+    "id": "gun",
+    "kind": "工具",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "每局 1 把，初始 1 发。仅厨师能持枪左键开火，老鼠和幽灵也能拿走藏起来。",
+    "maps": "厨房开局 ×1",
+    "source": "PickUpInteractable · Gun · sharedassets1.assets#768"
+  },
+  {
+    "name": "子弹",
+    "id": "bullet",
+    "kind": "工具",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "每局单独生成 3 发。仅厨师可手持枪点子弹，或手持子弹点枪装填。",
+    "maps": "厨房开局 ×3",
+    "source": "PickUpInteractable · Bullet · sharedassets1.assets#1105"
+  },
+  {
+    "name": "可搬捕鼠夹",
+    "id": "PickupableMouseTrap",
+    "kind": "陷阱",
+    "roles": "厨师",
+    "detail": "厨师可摆放。通常会让踩中的老鼠眩晕 10 秒并报警。松手后的刚体道具也可能触发，重新拿起可重置。",
+    "maps": "厨房预置 ×6",
+    "source": "PickUpInteractable · PickupableMouseTrap · level4#3558 · ItemId 为空"
+  },
+  {
+    "name": "带奶酪捕鼠夹",
+    "id": "MousetrapWithCheese",
+    "kind": "陷阱",
+    "roles": "厨师",
+    "detail": "鼠巢和大厅均有预置。与普通捕鼠夹共用触发与复位逻辑。",
+    "maps": "厨房预置 ×1、大厅预置 ×2",
+    "source": "PickUpInteractable · MousetrapWithCheese · level2#159 / level4#5891 / sharedassets1.assets#997 · ItemId 为空"
+  },
+  {
+    "name": "语音调试便利贴",
+    "id": "DebugVoicePostit",
+    "kind": "调试物品",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "厨房对象默认未激活，且附带非测试模式销毁脚本。与保险柜密码便签不同。",
+    "maps": "厨房默认关闭",
+    "source": "PickUpInteractable · DebugVoicePostit · level4#2224 / sharedassets1.assets#751 · ItemId 为空"
+  },
+  {
+    "name": "电击陷阱",
+    "id": "shock_trap",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "厨师可以摆放，失去电量后可右键重置。预制体没有 SpawnableItem，未发现默认开局生成。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · ShockTrap · sharedassets1.assets#1466"
+  },
+  {
+    "name": "储藏室钥匙",
+    "id": "key",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "存在预制体和名称。未发现正常开局生成，现有锁脚本也未读取此钥匙。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Key · sharedassets1.assets#1319"
+  },
+  {
+    "name": "马克杯",
+    "id": "Mug",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "带有可钻入组件，可用于扩展老鼠的藏身点。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Mug · sharedassets1.assets#1257 · ItemId 为空"
+  },
+  {
+    "name": "小锅",
+    "id": "Saucepan",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "带有拾取组件，未发现烹饪动作。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Saucepan · sharedassets1.assets#671 · ItemId 为空"
+  },
+  {
+    "name": "菜刀",
+    "id": "cleaver",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "可拿的备用模型，与厨房里实际摆放的刀属于不同资源。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · cleaver Variant · sharedassets1.assets#1202"
+  },
+  {
+    "name": "木箱",
+    "id": "Crate",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "可搬运，未发现可钻入组件。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Crate · sharedassets1.assets#1425 · ItemId 为空"
+  },
+  {
+    "name": "食物基础模板",
+    "id": "FoodBase",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时按住右键 1.5 秒，饱食度 +20 个百分点。厨师可投毒。有食物组件，未列入开局食物池。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · FoodBase · sharedassets1.assets#1396 · ItemId 为空"
+  },
+  {
+    "name": "薯条 1",
+    "id": "Fry1 Variant",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时右键即食，饱食度 +10 个百分点。厨师可投毒。三种薯条造型属性一致，未列入开局食物池。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Fry1 Variant · sharedassets1.assets#916 · ItemId 为空"
+  },
+  {
+    "name": "薯条 2",
+    "id": "Fry2 Variant",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时右键即食，饱食度 +10 个百分点。厨师可投毒。三种薯条造型属性一致，未列入开局食物池。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Fry2 Variant · sharedassets1.assets#1500 · ItemId 为空"
+  },
+  {
+    "name": "薯条 3",
+    "id": "Fry3 Variant",
+    "kind": "备用资源",
+    "roles": "厨师、老鼠、幽灵",
+    "detail": "老鼠持有时右键即食，饱食度 +10 个百分点。厨师可投毒。三种薯条造型属性一致，未列入开局食物池。",
+    "maps": "仅见预制体",
+    "source": "PickUpInteractable · Fry3 Variant · sharedassets1.assets#1634 · ItemId 为空"
+  }
+]

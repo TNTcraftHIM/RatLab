@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rat Lab · 对抗局速查卡</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f4e9;
+        color: #163c32;
+        font:
+          19px/1.6 "Microsoft YaHei UI",
+          sans-serif;
+      }
+      main {
+        width: min(850px, 100%);
+        margin: auto;
+      }
+      header {
+        background: #143d34;
+        color: #fffcf2;
+        padding: 40px 46px 34px;
+        position: relative;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      header b,
+      footer {
+        font:
+          700 17px Consolas,
+          monospace;
+        letter-spacing: 2px;
+      }
+      header b,
+      header strong {
+        color: #ffce61;
+      }
+      h1 {
+        font-size: 47px;
+        letter-spacing: -2px;
+        margin: 7px 0;
+      }
+      header p {
+        color: #eff7e6;
+        max-width: 81%;
+      }
+      svg {
+        position: absolute;
+        right: 46px;
+        top: 51px;
+        width: 120px;
+      }
+      article {
+        margin: 0 44px;
+        padding: 29px 0 24px;
+        border-bottom: 1px solid #cbd6c9;
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        gap: 18px;
+      }
+      code {
+        font:
+          700 15px Consolas,
+          monospace;
+        letter-spacing: 2px;
+        color: #487465;
+      }
+      h2 {
+        font-size: 31px;
+        line-height: 1.45;
+      }
+      article p + p {
+        color: #526758;
+        font-size: 16px;
+        margin-top: 8px;
+      }
+      kbd {
+        display: inline-block;
+        font: 700 17px Consolas;
+        border: 1px solid #819b82;
+        background: #fdfcf4;
+        border-radius: 5px;
+        padding: 3px 7px;
+      }
+      aside {
+        margin: 28px 44px 20px;
+        padding: 20px 23px;
+        background: #e3ebda;
+        border-radius: 10px;
+        font-size: 17px;
+      }
+      aside b {
+        display: block;
+        font-size: 19px;
+        margin-bottom: 4px;
+      }
+      footer {
+        font-size: 14px;
+        display: flex;
+        justify-content: space-between;
+        padding: 7px 44px 28px;
+        color: #527164;
+      }
+      @media (max-width: 620px) {
+        body {
+          font-size: 16px;
+        }
+        header {
+          padding: 25px 20px;
+        }
+        header b {
+          font-size: 14px;
+        }
+        h1 {
+          font-size: 30px;
+        }
+        header p {
+          max-width: 100%;
+        }
+        svg {
+          width: 50px;
+          right: 20px;
+          top: 25px;
+        }
+        article {
+          margin: 0 20px;
+          padding: 19px 0;
+          display: block;
+        }
+        article div:first-child {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 6px;
+        }
+        h2 {
+          font-size: 24px;
+        }
+        article p + p {
+          font-size: 14px;
+        }
+        aside {
+          margin: 19px 20px;
+        }
+        footer {
+          padding: 8px 20px 24px;
+          font-size: 11px;
+          letter-spacing: 0;
+        }
+      }
+      @media print {
+        @page {
+          size: A4;
+          margin: 0;
+        }
+        body {
+          print-color-adjust: exact;
+          font-size: 16px;
+        }
+        article {
+          break-inside: avoid;
+          padding: 18px 0;
+        }
+        h1 {
+          font-size: 38px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>RAT LAB &nbsp; / &nbsp; ADVANCED</b>
+        <h1>对抗局速查卡</h1>
+        <p>
+          全员安装 Base API 和 Advanced。房主开启进阶对抗，大厅按
+          <strong>F6</strong> 选鼠职，确认齐人再开局。若被选为厨师，改用厨师能力。
+        </p>
+        <svg viewBox="0 0 108 88" aria-hidden="true">
+          <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
+            <path
+              d="M24 46C4 16 32 4 46 27C65 1 90 10 91 28C91 42 80 45 77 51C74 76 46 77 32 70L9 60Z"
+              fill="#fff9e8"
+            />
+            <circle cx="71" cy="27" r="11" fill="#ebad95" />
+            <circle cx="30" cy="47" r="4" fill="#143d34" />
+            <path d="M4 54l13-2 1 10-11 2Z" fill="#ebad95" />
+            <path d="M40 62l40-16 22 14v21H40Z" fill="#ffce61" />
+            <path d="M40 62l62-2" />
+            <g fill="#d28a2b" stroke="none">
+              <circle cx="61" cy="72" r="5" />
+              <circle cx="89" cy="68" r="4" />
+              <circle cx="80" cy="78" r="3" />
+            </g>
+          </g>
+        </svg>
+      </header>
+      <article>
+        <div>
+          <code>01 / RAT</code>
+          <h2>诈骗师</h2>
+        </div>
+        <div>
+          <p>
+            空手按住 <kbd>Shift</kbd> 冲刺，再按 <kbd>F</kbd>。冲刺加速度提高 <b>35%</b>，持续
+            <b>0.9 秒</b>。远处有合适位置时还会响起假警报。
+          </p>
+          <p>单厨全队 2 次，多厨 3 次。本人间隔 45 秒，全队 20 秒。叫声仍会暴露真身，厨师照样能抓。</p>
+        </div>
+      </article>
+      <article>
+        <div>
+          <code>02 / RAT</code>
+          <h2>格斗者</h2>
+        </div>
+        <div>
+          <p>
+            被抱满 <b>0.5 秒</b>，距笼大于 <b>1.8</b> 时按 <kbd>F</kbd> 挣脱。你有 0.5 秒免抓，原持有者
+            1.25 秒不能再抓鼠。
+          </p>
+          <p>本人每局一次。单厨全队一次，多厨两次且间隔 40 秒。厨师仍能追赶和开枪。</p>
+        </div>
+      </article>
+      <article>
+        <div>
+          <code>03 / RAT</code>
+          <h2>侦察员</h2>
+        </div>
+        <div>
+          <p>
+            至少 <b>2 只活鼠</b> 被关时，在笼外按 <kbd>F</kbd>。活鼠队可看到笼子位置和附近
+            <b>4</b> 个单位内的厨师人数，持续约 4 秒。
+          </p>
+          <p>全队两次，间隔 35 秒。只报按下时的人数，厨师可以假撤退。躲藏、钻管道或被抱时无法侦察。</p>
+        </div>
+      </article>
+      <article>
+        <div>
+          <code>04 / CHEF</code>
+          <h2>厨师</h2>
+        </div>
+        <div>
+          <p>
+            电脑已解出一题且还没完成时，在 <b>1.8</b> 个单位内空手、关手电、蹲下
+            <b>2.5 秒</b>，让进度退一题。
+          </p>
+          <p>
+            全体厨师每局一次。输入框需为空。老鼠输入数字、操作者离开或换人会中断，已完成任务不会回滚。
+          </p>
+        </div>
+      </article>
+      <aside>
+        <b>房主另装 QoL 时，可独立开启两项规则</b>至少两只且达到一半的活鼠被关时，手动开门耗时缩短
+        25%，最低 1 秒。解完笼上数独可开门 5 秒，空笼不存机会。全员被关后原版只留约 2 秒。
+      </aside>
+      <footer><span>F = 嘲讽键 · 手柄方向键右</span><span>距离为游戏单位 · 开局锁定职业</span></footer>
+    </main>
+  </body>
+</html>

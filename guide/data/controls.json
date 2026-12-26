@@ -1,0 +1,618 @@
+[
+  {
+    "name": "创建房间",
+    "id": "StartScreen.HostButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "以房主身份创建 Steam 房间。原版建房上限为 10 人，含房主。",
+    "source": "StartScreen.Awake、GameManager.StartAsHost"
+  },
+  {
+    "name": "查找房间",
+    "id": "StartScreen.FindLobbyButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "打开好友房间列表，查看可加入的 Steam 房间。",
+    "source": "StartScreen.Awake"
+  },
+  {
+    "name": "接受邀请",
+    "id": "InviteButtonElement.AcceptButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "收到邀请后，选择对应好友的邀请进入房间。",
+    "source": "StartScreen.AddInviteButton、SteamNetworkManager"
+  },
+  {
+    "name": "选项",
+    "id": "StartScreen.OptionsButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "进入本机的通用、画面、控制和音频设置。",
+    "source": "StartScreen.Awake"
+  },
+  {
+    "name": "制作人员",
+    "id": "StartScreen.CreditsButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "播放循环滚动的制作人员名单。",
+    "source": "StartScreen.Awake"
+  },
+  {
+    "name": "退出",
+    "id": "StartScreen.QuitButton",
+    "kind": "主菜单",
+    "roles": "所有玩家",
+    "detail": "直接退出游戏。此按钮没有单独的确认弹窗。",
+    "source": "StartScreen.Awake"
+  },
+  {
+    "name": "刷新",
+    "id": "FindLobbyScreen.RefreshButton",
+    "kind": "查找房间",
+    "roles": "所有玩家",
+    "detail": "重新查询 Steam 好友的房间，更新名称、已加入人数和房间上限。",
+    "source": "FindLobbyScreen.Start、FindLobbyScreen.UpdateLobbies"
+  },
+  {
+    "name": "加入",
+    "id": "LobbyElement.JoinButton",
+    "kind": "查找房间",
+    "roles": "所有玩家",
+    "detail": "加入对应房间。列表中的人数上限取自该 Steam 房间。",
+    "source": "FindLobbyScreen.CreateLobbyElements"
+  },
+  {
+    "name": "滚动房间列表",
+    "id": "FindLobbyScreen.ScrollRect",
+    "kind": "查找房间",
+    "roles": "所有玩家",
+    "detail": "上下浏览好友房间列表，内容超出可视区时可拖动滚动条。",
+    "source": "level1 · FindLobbyScreen · ScrollRect 2134"
+  },
+  {
+    "name": "返回",
+    "id": "FindLobbyScreen.BackButton",
+    "kind": "查找房间",
+    "roles": "所有玩家",
+    "detail": "点击返回或取消查找，回到主菜单。",
+    "source": "FindLobbyScreen.Start、FindLobbyScreen.Update"
+  },
+  {
+    "name": "邀请",
+    "id": "FriendElement.Button",
+    "kind": "邀请好友",
+    "roles": "房间内玩家",
+    "detail": "邀请一位在线好友。正在玩本作的好友排在前面，邀请后 5 秒可再次邀请。",
+    "source": "InviteFriendsScreen.EnterScreen、FriendElement.Update"
+  },
+  {
+    "name": "滚动好友列表",
+    "id": "InviteFriendsScreen.ScrollRect",
+    "kind": "邀请好友",
+    "roles": "房间内玩家",
+    "detail": "上下浏览在线好友，内容较多时可拖动滚动条。",
+    "source": "level1 · InviteFriendsScreen · ScrollRect 1936"
+  },
+  {
+    "name": "返回",
+    "id": "InviteFriendsScreen.BackButton",
+    "kind": "邀请好友",
+    "roles": "房间内玩家",
+    "detail": "关闭好友列表，回到上一页。取消或暂停也可返回。",
+    "source": "InviteFriendsScreen.Awake、InviteFriendsScreen.Update"
+  },
+  {
+    "name": "游戏模式",
+    "id": "GameModeVar",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "左右切换对抗、合作或自由活动（Hangout）。对抗由一名玩家当厨师，合作由一名人机当厨师，自由活动没有厨师。",
+    "source": "LobbySettingsScreen.Update、GameMode、GameManager.GetChefStartClientIds"
+  },
+  {
+    "name": "主题",
+    "id": "LevelThemeVar",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "厨房可切换常规（Regular）和节日（Holidays）。12 月默认节日。关卡没有备选主题时隐藏此项。",
+    "source": "GameManager.ResetThemeBasedOnLevel、level1 · GameManager 1877"
+  },
+  {
+    "name": "厨师",
+    "id": "ChefClientIdVar",
+    "kind": "房间设置",
+    "roles": "对抗模式玩家",
+    "detail": "对抗模式可选随机或任一名在线玩家。默认随机，只选一名。",
+    "source": "LobbySettingsScreen.Update、GameManager.ChangeChefServerRpc"
+  },
+  {
+    "name": "人机厨师难度",
+    "id": "BotDifficultyVar",
+    "kind": "房间设置",
+    "roles": "合作模式玩家",
+    "detail": "合作模式可选简单、普通、困难。",
+    "source": "LobbySettingsScreen.Update、BotDifficulty"
+  },
+  {
+    "name": "房间可见性",
+    "id": "LobbyVisibilityVar",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "左右切换仅限好友、仅限邀请。新房间默认仅限邀请。",
+    "source": "GameManager.ChangeVisibilityServerRpc、GameManager.ResetLobbyVariables"
+  },
+  {
+    "name": "游戏规则",
+    "id": "GameRulesVar",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "在推荐和自定义之间切换。推荐档按人数匹配，6 人及以上共用最高一档。",
+    "source": "GameManager.SetGameRules、RecommendedGameRules、resources.assets 2086"
+  },
+  {
+    "name": "目标难度",
+    "id": "GoalDifficultyVar",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "自定义规则下可选简单、普通、困难。",
+    "source": "LobbySettingsScreen.UpdateButtons、GoalDifficulty"
+  },
+  {
+    "name": "目标数量",
+    "id": "LobbySettingsScreen.GoalsSlider",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "自定义规则下可选 3、4、5 或 6 项。",
+    "source": "LobbySettingsScreen.Awake、level1 · Slider 2009"
+  },
+  {
+    "name": "饥饿时间",
+    "id": "LobbySettingsScreen.HungerSlider",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "自定义规则下可调 100 至 400 秒，每次 1 秒。",
+    "source": "LobbySettingsScreen.Awake、level1 · Slider 2318"
+  },
+  {
+    "name": "打开笼子所需时间",
+    "id": "LobbySettingsScreen.CageSlider",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "自定义规则下可连续调节 1 至 6 秒，界面显示一位小数。",
+    "source": "LobbySettingsScreen.Awake、level1 · Slider 2521"
+  },
+  {
+    "name": "开始游戏",
+    "id": "LobbySettingsScreen.PlayButton",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "请求全房间开局。常规对抗至少需要两名玩家，合作和自由活动可单人开始。",
+    "source": "LobbySettingsScreen.CanStart、GameManager.StartGameServerRpc"
+  },
+  {
+    "name": "关闭房间设置",
+    "id": "LobbySettingsScreen.CloseButton",
+    "kind": "房间设置",
+    "roles": "房间内玩家",
+    "detail": "关闭面板回到游戏。取消或暂停可回到上一页。房间选项修改后直接同步。",
+    "source": "LobbySettingsScreen.Awake、LobbySettingsScreen.Update"
+  },
+  {
+    "name": "毛色",
+    "id": "CustomizationScreen.SkinButtonsParent",
+    "kind": "更改外观",
+    "roles": "老鼠",
+    "detail": "选择 6 种毛色之一，索引为 0 至 5。选择后保存并同步。",
+    "source": "CustomizationScreen.Awake、level1 · SkinButtons"
+  },
+  {
+    "name": "帽子",
+    "id": "CustomizationScreen.HatButtonPrefab",
+    "kind": "更改外观",
+    "roles": "老鼠",
+    "detail": "选择已解锁的帽子。资源含 21 种帽子，部分款式有解锁或显示条件。",
+    "source": "CustomizationScreen.EnterScreen、resources.assets · RatHatData"
+  },
+  {
+    "name": "无帽子",
+    "id": "SharedGameSettings.HatIndex",
+    "kind": "更改外观",
+    "roles": "老鼠",
+    "detail": "卸下当前帽子，保存为无帽子（索引 −1）。",
+    "source": "CustomizationScreen.EnterScreen"
+  },
+  {
+    "name": "滚动外观列表",
+    "id": "CustomizationScreen.ScrollRect",
+    "kind": "更改外观",
+    "roles": "老鼠",
+    "detail": "上下浏览毛色和帽子列表。",
+    "source": "level1 · CustomizationScreen · ScrollRect 2463"
+  },
+  {
+    "name": "关闭外观设置",
+    "id": "CustomizationScreen.CloseButton",
+    "kind": "更改外观",
+    "roles": "老鼠",
+    "detail": "关闭或取消后恢复游戏视角，保留刚才选择的外观。",
+    "source": "CustomizationScreen.Awake、CustomizationScreen.Update"
+  },
+  {
+    "name": "继续",
+    "id": "PauseScreen.ContinueButton",
+    "kind": "暂停菜单",
+    "roles": "游戏内玩家",
+    "detail": "关闭暂停菜单。再次暂停或取消也可以回到游戏。",
+    "source": "PauseScreen.Awake、PauseScreen.Update"
+  },
+  {
+    "name": "房间设置",
+    "id": "PauseScreen.StartGameButton",
+    "kind": "暂停菜单",
+    "roles": "游戏内玩家",
+    "detail": "在房间内打开开局设置，可先配置规则再开始游戏。",
+    "source": "PauseScreen.Awake、PauseScreen.UpdateButtons"
+  },
+  {
+    "name": "选项",
+    "id": "PauseScreen.SettingsButton",
+    "kind": "暂停菜单",
+    "roles": "游戏内玩家",
+    "detail": "打开本机设置，关闭设置后回到暂停菜单。",
+    "source": "PauseScreen.Awake、PauseScreen.UpdateButtons"
+  },
+  {
+    "name": "脱困",
+    "id": "PauseScreen.UnstuckButton",
+    "kind": "暂停菜单",
+    "roles": "卡住的老鼠",
+    "detail": "仅卡住时显示。放下手持物，传回老鼠出生点。",
+    "source": "PauseScreen.UpdateButtons、RatController.Unstuck"
+  },
+  {
+    "name": "回到房间",
+    "id": "PauseScreen.BackToLobbyButton",
+    "kind": "暂停菜单",
+    "roles": "房主",
+    "detail": "对局期间可用，让全体玩家返回房间。",
+    "source": "PauseScreen.UpdateButtons、GameManager.ReturnToLobby"
+  },
+  {
+    "name": "断开连接",
+    "id": "PauseScreen.DisconnectButton",
+    "kind": "暂停菜单",
+    "roles": "游戏内玩家",
+    "detail": "断开联机并返回主菜单。",
+    "source": "PauseScreen.Awake、GameManager.DisconnectAndRestart"
+  },
+  {
+    "name": "语言",
+    "id": "SettingsScreen.LanguageButton",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "可选 11 种语言，包括简体中文、繁体中文、英语、荷兰语、法语、意大利语、德语、西班牙语、巴西葡萄牙语、日语和韩语。",
+    "source": "SettingsScreen.ShowLanguageList、resources.assets · LocResources"
+  },
+  {
+    "name": "镜头晃动",
+    "id": "SettingsScreen.EnableViewBob",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "开启或关闭老鼠移动时的镜头晃动，默认开启。",
+    "source": "SettingsScreen.Awake、SharedGameSettings、RatController"
+  },
+  {
+    "name": "雷电效果",
+    "id": "SettingsScreen.EnableThunder",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "开启或关闭本机雷电画面效果，默认开启。",
+    "source": "SettingsScreen.Awake、SharedGameSettings、GameManager.ThunderClientRpc"
+  },
+  {
+    "name": "跳过开场",
+    "id": "SettingsScreen.SkipIntro",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "开启后跳过角色教学。默认关闭，自由活动模式始终跳过。",
+    "source": "SettingsScreen.Awake、GameManager"
+  },
+  {
+    "name": "滚动设置页",
+    "id": "SettingsScreen.ScrollRect",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "上下浏览设置，内容超出可视区时可拖动滚动条。",
+    "source": "level1 · SettingsScreen · ScrollRect 2803"
+  },
+  {
+    "name": "返回并保存",
+    "id": "SettingsScreen.BackButton",
+    "kind": "选项 · 通用",
+    "roles": "所有玩家",
+    "detail": "点击返回或取消会保存当前设置，回到主菜单或暂停菜单。",
+    "source": "SettingsScreen.GoBack、SettingsScreen.LeaveScreen"
+  },
+  {
+    "name": "画质",
+    "id": "GameSettings.VideoQuality",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "左右切换高、低两档，默认高。",
+    "source": "SettingsScreen.ChangeQuality、VideoQuality"
+  },
+  {
+    "name": "分辨率",
+    "id": "SettingsScreen.ResolutionButton",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "从本机支持的分辨率列表中选择，按宽和高合并重复项，不单独选择刷新率。",
+    "source": "SettingsScreen.ShowResolutionList、SettingsScreen.PossibleResolutions"
+  },
+  {
+    "name": "全屏",
+    "id": "SettingsScreen.Fullscreen",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "在全屏和窗口之间切换，默认全屏。",
+    "source": "SettingsScreen.Awake、GameSettings"
+  },
+  {
+    "name": "垂直同步",
+    "id": "SettingsScreen.Vsync",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "开启时每次垂直刷新同步一次，关闭时不等待垂直同步。默认关闭。",
+    "source": "SettingsScreen.SetResolution、GameSettings"
+  },
+  {
+    "name": "帧率限制",
+    "id": "GameSettings.FramerateLimit",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "左右循环选择 30、60、120、240 FPS 或无限制，默认 60 FPS。",
+    "source": "SettingsScreen.ChangeFramerateLimit、GameSettings"
+  },
+  {
+    "name": "界面缩放",
+    "id": "GameSettings.UIScale",
+    "kind": "选项 · 画面",
+    "roles": "所有玩家",
+    "detail": "左右切换 60%、80%、100%、120%、140%，默认 100%。",
+    "source": "SettingsScreen.SetValues、UIScale、GameCanvas.UpdateUIScale"
+  },
+  {
+    "name": "鼠标灵敏度",
+    "id": "SettingsScreen.KeyboardSensitivity",
+    "kind": "选项 · 控制",
+    "roles": "所有玩家",
+    "detail": "设为 1 至 20 的整数，默认 3。",
+    "source": "SettingsScreen.Awake、CameraSettings、level1 · Slider 2755"
+  },
+  {
+    "name": "鼠标 Y 轴反转",
+    "id": "SettingsScreen.KeyboardInvertY",
+    "kind": "选项 · 控制",
+    "roles": "所有玩家",
+    "detail": "开启或关闭鼠标上下视角反转，默认关闭。",
+    "source": "SettingsScreen.Awake、CameraSettings"
+  },
+  {
+    "name": "手柄灵敏度",
+    "id": "SettingsScreen.ControllerSensitivity",
+    "kind": "选项 · 控制",
+    "roles": "所有玩家",
+    "detail": "设为 1 至 20 的整数，默认 3。",
+    "source": "SettingsScreen.Awake、CameraSettings、level1 · Slider 2585"
+  },
+  {
+    "name": "手柄 Y 轴反转",
+    "id": "SettingsScreen.ControllerInvertY",
+    "kind": "选项 · 控制",
+    "roles": "所有玩家",
+    "detail": "开启或关闭手柄上下视角反转，默认关闭。",
+    "source": "SettingsScreen.Awake、CameraSettings"
+  },
+  {
+    "name": "主音量",
+    "id": "SettingsScreen.MasterSlider",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "连续调节整体音量，范围 0 至 1，默认 1。",
+    "source": "SettingsScreen.Awake、level1 · Slider 2778"
+  },
+  {
+    "name": "音效音量",
+    "id": "SettingsScreen.SfxSlider",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "连续调节音效音量，范围 0 至 1，默认 1。",
+    "source": "SettingsScreen.Awake、level1 · Slider 2080"
+  },
+  {
+    "name": "音乐音量",
+    "id": "SettingsScreen.MusicSlider",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "连续调节音乐音量，范围 0 至 1，默认 1。",
+    "source": "SettingsScreen.Awake、level1 · Slider 1934"
+  },
+  {
+    "name": "语音聊天音量",
+    "id": "SettingsScreen.VoiceChatSlider",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "连续调节语音聊天音量，范围 0 至 1，默认 1。",
+    "source": "SettingsScreen.Awake、level1 · Slider 2187"
+  },
+  {
+    "name": "麦克风",
+    "id": "SettingsScreen.MicButton",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "从本机可用输入设备中选择。名称含 [loopback] 的回环设备不会出现在列表。",
+    "source": "SettingsScreen.ShowMicList"
+  },
+  {
+    "name": "麦克风模式",
+    "id": "SettingsScreen.MicModeButton",
+    "kind": "选项 · 音频",
+    "roles": "所有玩家",
+    "detail": "可选禁用、按键说话、语音激活。默认语音激活。",
+    "source": "SettingsScreen.ShowVoiceActivationList、VoiceActivationMode"
+  },
+  {
+    "name": "确认选项",
+    "id": "ListScreen.AddOption",
+    "kind": "选项 · 子列表",
+    "roles": "所有玩家",
+    "detail": "选择语言、分辨率、麦克风或麦克风模式中的一项后立即应用并回到设置页。",
+    "source": "ListScreen.AddOption、SettingsScreen"
+  },
+  {
+    "name": "滚动选项列表",
+    "id": "ListScreen.ScrollRect",
+    "kind": "选项 · 子列表",
+    "roles": "所有玩家",
+    "detail": "上下浏览候选项，内容较多时可拖动滚动条。",
+    "source": "level1 · ListScreen · ScrollRect 2442"
+  },
+  {
+    "name": "取消选择",
+    "id": "ListScreen.BackButton",
+    "kind": "选项 · 子列表",
+    "roles": "所有玩家",
+    "detail": "使用返回或取消动作离开子列表，不更改当前选项。",
+    "source": "ListScreen.Awake、ListScreen.Update"
+  },
+  {
+    "name": "继续",
+    "id": "IntroScreen.StartButton",
+    "kind": "角色教学",
+    "roles": "厨师、老鼠",
+    "detail": "进入下一页。厨师与老鼠各有 4 页教学，内容随身份变化。",
+    "source": "IntroScreen.UpdateText、level1 · IntroScreen 2534"
+  },
+  {
+    "name": "出发",
+    "id": "IntroScreen.StartButton.Clicked",
+    "kind": "角色教学",
+    "roles": "厨师、老鼠",
+    "detail": "教学最后一页的继续按钮变为出发，确认后进入游戏。",
+    "source": "IntroScreen.Awake、IntroScreen.UpdateText"
+  },
+  {
+    "name": "打开暂停菜单",
+    "id": "GameScreen.Update",
+    "kind": "游戏界面",
+    "roles": "游戏内玩家",
+    "detail": "进入暂停菜单。若表情轮盘已打开则只会收起轮盘，结算阶段不能从这里暂停。",
+    "source": "GameScreen.Update"
+  },
+  {
+    "name": "查看任务详情",
+    "id": "GameScreen.TodoList",
+    "kind": "游戏界面",
+    "roles": "老鼠、幽灵",
+    "detail": "在对局中展开任务清单，查看目标、位置和完成进度。",
+    "source": "GameScreen.Update、PlanElement.Update"
+  },
+  {
+    "name": "表情轮盘",
+    "id": "GameScreen.EmoteMenu",
+    "kind": "游戏界面",
+    "roles": "老鼠",
+    "detail": "打开后按方向选择动作。被厨师抓住、躲进物体、眩晕或死亡时不可用。",
+    "source": "GameScreen.UpdateEmoteMenu、EmoteMenu"
+  },
+  {
+    "name": "确认表情",
+    "id": "EmoteMenu.SelectedIndex",
+    "kind": "游戏界面",
+    "roles": "老鼠",
+    "detail": "再次触发表情或点击确认，播放所选动作。共有跳舞、紧张、跳跃、躲藏、装死和兴奋 6 项。",
+    "source": "GameScreen.UpdateEmoteMenu、level1 · EmoteMenu 2249、SokTerms"
+  },
+  {
+    "name": "取消表情",
+    "id": "EmoteMenu.IsActive",
+    "kind": "游戏界面",
+    "roles": "老鼠",
+    "detail": "轮盘打开时用暂停动作关闭而不选取表情。已经播放的表情会在移动时停止。",
+    "source": "GameScreen.Update、RatController"
+  },
+  {
+    "name": "返回房间",
+    "id": "ScoreScreen.ReturnToLobbyButton",
+    "kind": "对局结算",
+    "roles": "参与对局的玩家",
+    "detail": "请求全体返回房间。结算页的按钮对参与者开放。",
+    "source": "ScoreScreen.Awake、GameManager.ReturnToLobbyServerRpc"
+  },
+  {
+    "name": "查看统计列说明",
+    "id": "HasTooltip.TooltipTerm",
+    "kind": "对局结算",
+    "roles": "参与对局的玩家",
+    "detail": "鼠标悬停在计分板列图标上，查看对应统计项目。",
+    "source": "HasTooltip.Update、level1 · ScoreboardChef、ScoreboardRats"
+  },
+  {
+    "name": "确认断线提示",
+    "id": "GameCanvas.ShowDisconnectedModal",
+    "kind": "系统提示",
+    "roles": "所有玩家",
+    "detail": "点击确定关闭与服务器断开连接的提示。",
+    "source": "GameCanvas.ShowDisconnectedModal"
+  },
+  {
+    "name": "确认版本不一致",
+    "id": "GameCanvas.ShowVersionMismatchModal",
+    "kind": "系统提示",
+    "roles": "所有玩家",
+    "detail": "查看本机和房主的版本号，点击确定关闭无法加入的提示。",
+    "source": "GameCanvas.ShowVersionMismatchModal"
+  },
+  {
+    "name": "加速滚动",
+    "id": "InputController.AnyInputActive",
+    "kind": "制作人员",
+    "roles": "所有玩家",
+    "detail": "有输入时名单按正常速度的 6 倍滚动，停止输入后恢复。",
+    "source": "CreditsScreen.Update"
+  },
+  {
+    "name": "返回主菜单",
+    "id": "CreditsScreen.Update",
+    "kind": "制作人员",
+    "roles": "所有玩家",
+    "detail": "用取消或暂停动作结束名单滚动，回到主菜单。",
+    "source": "CreditsScreen.Update"
+  },
+  {
+    "name": "移动选择框",
+    "id": "SokScreen.FixNavigation",
+    "kind": "菜单通用操作",
+    "roles": "所有玩家",
+    "detail": "在可选控件间移动焦点。使用手柄时，长列表会随选中项滚动。",
+    "source": "SokScreen.FixNavigation、GameCanvas.UpdateUIForController"
+  },
+  {
+    "name": "确认按钮",
+    "id": "CustomButton.Clicked",
+    "kind": "菜单通用操作",
+    "roles": "所有玩家",
+    "detail": "点击可用按钮或确认当前选中项。过场期间按钮暂停响应。",
+    "source": "CustomButton.OnPointerUp、CustomButton.LateUpdate"
+  },
+  {
+    "name": "查看提示",
+    "id": "CustomButton.TooltipText",
+    "kind": "菜单通用操作",
+    "roles": "所有玩家",
+    "detail": "在有说明的按钮上悬停或用手柄选中，例如游戏模式、脱困和帽子解锁条件。",
+    "source": "CustomButton.LateUpdate、LobbySettingsScreen、PauseScreen、CustomizationScreen"
+  }
+]

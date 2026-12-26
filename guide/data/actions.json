@@ -1,0 +1,506 @@
+[
+  {
+    "name": "喝酒",
+    "id": "AlcoholInteractable",
+    "kind": "食物与状态",
+    "roles": "老鼠",
+    "detail": "点按喝一口，醉意增加 0.2，清醒倒计时重置。醉意达到 0.9 时触发饮酒帽解锁。",
+    "source": "AlcoholInteractable.DrinkServerRpc"
+  },
+  {
+    "name": "开关啤酒龙头",
+    "id": "BeerTapInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "放空啤酒任务中，老鼠和幽灵可点按开关，厨师只能关。每开一只龙头都独立累加时长，开阀会报警。",
+    "source": "BeerTapInteractable.ToggleOpenServerRpc"
+  },
+  {
+    "name": "按服务铃",
+    "id": "BellInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "按铃任务激活后，点按一次加一并发出警报。两次间隔须大于 0.5 秒，最后一次使用完成音效。",
+    "source": "BellInteractable.RingBellServerRpc"
+  },
+  {
+    "name": "推大门",
+    "id": "BigRotatingDoorInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "门锁打开后点按。老鼠和幽灵轻推一条缝，厨师可把缝推至全开。推开方向随视角变化。",
+    "source": "BigRotatingDoorInteractable.ToggleDoorServerRpc"
+  },
+  {
+    "name": "拉书开暗道",
+    "id": "BookInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠",
+    "detail": "点按尚未拉开的机关书，整座书柜会移向目标位置，露出后方通道。不能用原开关复位。",
+    "source": "BookInteractable.OpenServerRpc"
+  },
+  {
+    "name": "持枪拾弹",
+    "id": "BulletInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "手持带装弹组件的枪，点按子弹就能装入一发。每次装弹会移除一枚子弹物件。",
+    "source": "BulletInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "从外面开鼠笼",
+    "id": "CageDoorInteractable",
+    "kind": "捕捉与救援",
+    "roles": "老鼠",
+    "detail": "笼外空手长按，耗时由房间决定。开门时统计笼内老鼠并记救援分，5 秒后自动关门。厨师放鼠入笼可提前关门。",
+    "source": "CageDoorInteractable.ToggleCageServerRpc"
+  },
+  {
+    "name": "熄灭蜡烛",
+    "id": "CandleInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "点按仍在燃烧的蜡烛，熄灭并播放声音。地图中有熄灯任务控制器时会记录进度。",
+    "source": "CandleInteractable.ExtinguishServerRpc"
+  },
+  {
+    "name": "厨师人选便签",
+    "id": "ChangeChefInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "场景中默认隐藏。点按轮换随机或一名在线玩家。这里选的是身份人选，原版不支持设置厨师人数。",
+    "source": "ChangeChefInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "切换地图按钮",
+    "id": "ChangeLevelInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "场景中默认隐藏。点按轮换到下一个关卡，并按新关卡重设主题。",
+    "source": "ChangeLevelInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "房间设置便签",
+    "id": "ChangeLobbySettingsInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "场景中默认隐藏。点按打开本机的房间设置面板。开始游戏便签也会打开同一面板。",
+    "source": "ChangeLobbySettingsInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "房间可见性便签",
+    "id": "ChangeLobbyVisibilityInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "场景中默认隐藏。点按切换仅好友或私密，并更新 Steam 大厅的可见性。",
+    "source": "ChangeLobbyVisibilityInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "测试模式便签",
+    "id": "ChangeTestModeInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "在编辑器或带分支名的 Steam 测试版中显示。点按切换测试模式，普通发行分支会隐藏这张便签。",
+    "source": "TestModeEnabler.TestModePossible"
+  },
+  {
+    "name": "拾取香烟",
+    "id": "CiggyPickupInteractable",
+    "kind": "物品操作",
+    "roles": "老鼠",
+    "detail": "按本版物品配置，空手点按拿起香烟，再次使用可放下。继承通用拾取，进食和投毒由独立组件处理。",
+    "source": "PickUpInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "清理碎屑",
+    "id": "ClearDebrisInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠",
+    "detail": "空手连续按 5 次。每次敲动碎屑，完成后出现烟雾并移除障碍物。",
+    "source": "ClearDebrisInteractable.CompleteStatusInteraction"
+  },
+  {
+    "name": "堵塞马桶",
+    "id": "ClogToiletInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "对应男厕或女厕任务激活时，手持可堵塞物点按投入。物品脱手后落入检测区也计数。",
+    "source": "ClogToiletInteractable.Update"
+  },
+  {
+    "name": "给咖啡加安眠药",
+    "id": "CoffeeMachineInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "安眠药任务激活时，手持 pill 点按咖啡机。由老鼠消耗药片并提交任务，脚本本身没有让厨师昏睡。",
+    "source": "CoffeeMachineInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "电脑确认与退格",
+    "id": "ComputerSpecialKeyInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "破解电脑任务激活且未完成时，首次点按开启挑战。挑战中点确认提交答案或点退格删除输入。",
+    "source": "ComputerSpecialKeyInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "按颜色咬断电缆",
+    "id": "CutCableInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "电箱任务开启后，照便签顺序逐根点按。咬错触发警报并眩晕 10 秒，全部正确会解锁帽子。",
+    "source": "CutCableInteractable.TryCutCableServerRpc"
+  },
+  {
+    "name": "语音视角测试",
+    "id": "DebugVoicePostit",
+    "kind": "调试交互",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "场景中默认隐藏。用次交互键循环切换语音试听视角，改变音效参数和便签文字。",
+    "source": "DebugVoicePostit.ChangePerspectiveServerRpc"
+  },
+  {
+    "name": "丢弃食物",
+    "id": "DestroyFoodInteractable",
+    "kind": "食物与状态",
+    "roles": "厨师",
+    "detail": "拿着带老鼠进食组件的物品，在垃圾桶处点按。物品被移除，厨师清除食物计数加一。",
+    "source": "DestroyFoodInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "抽屉开合",
+    "id": "DrawerInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "对准把手点按开关，所有玩家都能听到开合音。对局生成时有 10% 概率初始打开。",
+    "source": "DrawerInteractable.OnNetworkSpawn"
+  },
+  {
+    "name": "喝下鼠药",
+    "id": "DrinkRatPoisonInteractable",
+    "kind": "食物与状态",
+    "roles": "老鼠",
+    "detail": "手持仍有余量的鼠药，按右键动作喝下一份。角色中毒后，正常推进约 10 秒会死亡。",
+    "source": "DrinkRatPoisonInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "更换外观",
+    "id": "EditAppearanceInteractable",
+    "kind": "大厅入口",
+    "roles": "老鼠",
+    "detail": "点按外观便签，进入自定义界面，并将角色传送到试装位置。",
+    "source": "EditAppearanceInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "旧式紧急报警器",
+    "id": "EmergencyInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠、厨师",
+    "detail": "仅确认有预制件。老鼠长按启动，厨师长按解除。启动后持续计时，解除时清零。与数字报警任务使用不同组件。",
+    "source": "EmergencyInteractable.CompleteStatusInteraction"
+  },
+  {
+    "name": "点燃木柴",
+    "id": "FirewoodInteractable",
+    "kind": "环境装置",
+    "roles": "老鼠、幽灵",
+    "detail": "手持打火机点按未点燃的柴堆，会开启对应火焰效果。原版同一交互不能熄火。",
+    "source": "FirewoodInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "拧动燃气旋钮",
+    "id": "FurnaceDialInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "燃气任务激活后仅老鼠可开阀，开阀会报警。任一角色都可点按关闭已开的阀，任务按同时开启比例判定。",
+    "source": "FurnaceDialInteractable.ToggleServerRpc"
+  },
+  {
+    "name": "开枪",
+    "id": "GunInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "手持有子弹的枪，按左键动作射击。命中裸露的老鼠可击杀，命中正在躲藏的老鼠则将其赶出藏身物。",
+    "source": "GunInteractable.ShootServerRpc"
+  },
+  {
+    "name": "邀请好友便签",
+    "id": "InviteFriendsInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "点按进入邀请好友界面，由该界面处理后续邀请。",
+    "source": "InviteFriendsInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "处置手中老鼠",
+    "id": "KillRatInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "打包资源中未见挂载。要求厨师已抓着老鼠。该交互若被启用，点按会令手中的老鼠死亡。",
+    "source": "KillRatInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "开关灯组",
+    "id": "LightSwitchInteractable",
+    "kind": "环境装置",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "点按切换一组关联灯具和物体，拨杆动画与音效一同更新。部分开关会随机决定初始亮灭。",
+    "source": "LightSwitchInteractable.OnNetworkSpawn"
+  },
+  {
+    "name": "切换门锁",
+    "id": "LockInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "点按上锁或解锁，锁柄和指示材质跟着改变。关联大门会在上锁时拒绝推拉。",
+    "source": "LockInteractable.UnlockServerRpc"
+  },
+  {
+    "name": "微波炉定时器",
+    "id": "MicrowaveTimerInteractable",
+    "kind": "环境装置",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "关好炉门后点按启动，20 秒后停机响铃。再次点按或打开炉门都能提前停机。",
+    "source": "MicrowaveTimerInteractable.Update"
+  },
+  {
+    "name": "数字报警按钮",
+    "id": "NewAlarmInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "报警任务激活后，在屏幕时间包含目标数字时点按。成功更换数字，失败触发警报并眩晕 5 秒。",
+    "source": "NewAlarmInteractable.PerformPressServerRpc"
+  },
+  {
+    "name": "电脑数字键",
+    "id": "NumpadInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "破解电脑任务激活且未完成时，第一次点按启动挑战，后续点按将对应数字输入电脑。",
+    "source": "NumpadInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "开关水龙头",
+    "id": "OpenFaucetInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "水槽任务中老鼠可开关，厨师只能关，幽灵不能操作。开水会报警，关水会暂停累计。溢出后三方都可切换。",
+    "source": "OpenFaucetInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "五芒星复活",
+    "id": "Pentagram",
+    "kind": "捕捉与救援",
+    "roles": "幽灵",
+    "detail": "五盏仪式蜡烛全部点亮后，幽灵按交互键在当前位置复活成老鼠。每座法阵初始可用 3 次，图案渐亮时就能使用。",
+    "source": "Pentagram.CompleteInstantInteraction"
+  },
+  {
+    "name": "恶作剧电话拨号",
+    "id": "PhoneButtonInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "任务开启后逐键拨号，停顿 4 秒会清空输入。正确号码完成任务，拨错报警，隐藏号码可解锁警帽。",
+    "source": "PhoneButtonInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "拾取与放下物品",
+    "id": "PickUpInteractable",
+    "kind": "物品操作",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "空手按交互键拿起允许本角色搬运的物品，再按放下。抱鼠的厨师、躲在物品里的老鼠不能拾取。部分物品须定点放置。",
+    "source": "PickUpInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "定点摆放",
+    "id": "Placeable",
+    "kind": "物品操作",
+    "roles": "厨师",
+    "detail": "拿着带摆放功能的物品，如捕鼠夹。瞄准 3 米内较平的表面，右键放下，朝向随视角确定。",
+    "source": "Placeable.GetFreePlacePosition"
+  },
+  {
+    "name": "播放闹鬼录像带",
+    "id": "PlayTapeInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "任务开启后拿着录像带，对播放机持续交互 3 秒。录像带消耗后播放诡异画面和音效。只有老鼠能完成。",
+    "source": "PlayTapeInteractable.CompleteStatusInteraction"
+  },
+  {
+    "name": "在食物上放鼠药",
+    "id": "Poisonable",
+    "kind": "食物与状态",
+    "roles": "厨师",
+    "detail": "拿着还有余量的鼠药，对可处理的食物按住左键 3 秒，消耗 1 次用量并留下痕迹。吃下食物的老鼠会中毒。",
+    "source": "Poisonable.PoisonFoodServerRpc"
+  },
+  {
+    "name": "推倒瓶子",
+    "id": "PushableBottle",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "任务开启后持续交互，时长取决于难度。中断保留进度，队友可以接力。瓶子摔落会发出声音。",
+    "source": "PushableBottle.CompleteStatusInteraction"
+  },
+  {
+    "name": "吃掉食物",
+    "id": "RatEatable",
+    "kind": "食物与状态",
+    "roles": "老鼠",
+    "detail": "拿起食物后按右键，通常须按住 1.5 秒，部分食物可以即食。吃完增加饱食度并计分，带鼠药的食物还会导致中毒。",
+    "source": "RatEatable.FinishEating"
+  },
+  {
+    "name": "钻进碗里",
+    "id": "RatEnterable",
+    "kind": "门与通道",
+    "roles": "老鼠",
+    "detail": "空手靠近无人占用、无人拿着的碗，按交互键钻入。碗会随老鼠一起移动，再按即可离开。别人拿起碗时老鼠会出来。",
+    "source": "RatEnterable.CanBeInteractedBy"
+  },
+  {
+    "name": "抓鼠与放鼠",
+    "id": "RatPickupInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "空手对可见、未钻入物品的老鼠按交互键抓起，老鼠会掉落手中道具。抓起 0.5 秒后可再次交互放下。",
+    "source": "RatPickupInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "鼠药瓶",
+    "id": "RatPoison",
+    "kind": "食物与状态",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "按交互键拿放，初始有 1 份药液。厨师可给食物下药，老鼠可右键喝掉，幽灵能搬走瓶子。用完后瓶内液体消失。",
+    "source": "RatPoison.Update"
+  },
+  {
+    "name": "救醒晕倒的同伴",
+    "id": "RatReviveInteractable",
+    "kind": "捕捉与救援",
+    "roles": "老鼠",
+    "detail": "对另一只处于眩晕状态的老鼠持续交互 1 秒即可救醒。无法自救，也不能用它复活死亡的老鼠。",
+    "source": "RatReviveInteractable.CompleteStatusInteraction"
+  },
+  {
+    "name": "持弹给枪装填",
+    "id": "ReloadGunInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "手持子弹对枪按交互键，消耗一颗子弹，枪中弹量加 1。反过来拿枪对准子弹也可装填。",
+    "source": "ReloadGunInteractable.LoadGunServerRpc"
+  },
+  {
+    "name": "拆开与复位格栅",
+    "id": "RemoveRoosterInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "老鼠或幽灵对关闭的格栅连按交互键 5 次，将它拆下。厨师按 1 次即可复位。每次敲击都会发声。",
+    "source": "RemoveRoosterInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "戒指专用判定",
+    "id": "RingInteractable",
+    "kind": "备用逻辑",
+    "roles": "老鼠",
+    "detail": "打包资源中未见挂载。任务开启后拾取戒指，带入鼠窝判定区即可完成。此版本场景中的戒指实际使用通用偷取脚本 StealInteractable。",
+    "source": "RingInteractable.IsInNest"
+  },
+  {
+    "name": "开关铰链门",
+    "id": "RotatingDoorInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "对门把手按交互键开关门，转动和声响同步。锁住时无法操作。带锁的门在开局时有一成概率已打开。",
+    "source": "RotatingDoorInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "保险箱密码键",
+    "id": "SafeButtonInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "任务开启后逐键输入密码，停顿 3 秒会清空。正确时亮绿灯、开门，错误时亮红灯并报警。",
+    "source": "SafeButtonInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "电击陷阱充能",
+    "id": "ShockTrap",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "仅确认有预制件。厨师右键重置已放电的陷阱。有电时自动电击范围内的老鼠，使其眩晕 15 秒。",
+    "source": "ShockTrap.TryZap"
+  },
+  {
+    "name": "开始游戏便签",
+    "id": "StartGameInteractable",
+    "kind": "大厅入口",
+    "roles": "大厅玩家",
+    "detail": "仅在大厅中有效。按交互键会打开房间设置页，再点开始才尝试开局。",
+    "source": "StartGameInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "偷走戒指或预订牌",
+    "id": "StealInteractable",
+    "kind": "任务机关",
+    "roles": "老鼠",
+    "detail": "任务开启后按交互键拾取目标，首次拿起会向厨师和幽灵发出位置警报。物品与鼠窝范围重叠时完成。",
+    "source": "StealInteractable.Update"
+  },
+  {
+    "name": "填写数独",
+    "id": "SudokuNumberInteractable",
+    "kind": "谜题与彩蛋",
+    "roles": "老鼠、幽灵",
+    "detail": "在可编辑格子按交互键，数字在空白和 1～9 间循环。完成后锁盘并播放音效。原版解题不会打开笼门。",
+    "source": "SudokuNumberInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "鼠洞交互标记",
+    "id": "TeleportInteractable",
+    "kind": "门与通道",
+    "roles": "老鼠",
+    "detail": "仅见于旧场景及预制件。已配对的鼠洞允许老鼠交互，但该脚本的按键回调为空。实际管道传送由角色沿 TeleportTube 前进触发，幽灵也能穿管。",
+    "source": "TeleportInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "投掷手中物品",
+    "id": "Throwable",
+    "kind": "备用逻辑",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "打包资源中未见挂载。持有带此组件的物品时，左键可向准星方向投出。",
+    "source": "Throwable.CompleteInstantInteraction"
+  },
+  {
+    "name": "切换语音测试音源",
+    "id": "ToggleDebugVoicePostit",
+    "kind": "调试交互",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "场景中默认隐藏。右键切换语音试听的播放和停止。普通对局会移除此物件。",
+    "source": "ToggleDebugVoicePostit.ToggleSoundServerRpc"
+  },
+  {
+    "name": "将老鼠关入笼子",
+    "id": "TrapRatInteractable",
+    "kind": "捕捉与救援",
+    "roles": "厨师",
+    "detail": "抱鼠靠近笼子按交互键，将其送入笼内。若门开着则自动关门，同时记录抓捕和被困次数并通知玩家。",
+    "source": "TrapRatInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "拾取隐藏帽子",
+    "id": "UnlockHatInteractable",
+    "kind": "谜题与彩蛋",
+    "roles": "老鼠",
+    "detail": "对尚未解锁的帽子按交互键，播放音效并解锁对应外观。场景资源中有鹿角、精灵帽和圣诞帽物件。",
+    "source": "UnlockHatInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "点亮法阵蜡烛",
+    "id": "WaxineInteractable",
+    "kind": "捕捉与救援",
+    "roles": "老鼠",
+    "detail": "拿打火机用第二交互键逐一点亮五盏小蜡烛。最后点灯者解锁巫师帽和黑魔法成就，幽灵可在法阵复活。",
+    "source": "WaxineInteractable.LightServerRpc"
+  }
+]

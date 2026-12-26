@@ -1,0 +1,538 @@
+[
+  {
+    "name": "移动",
+    "id": "Move",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "WASD 或方向键，手柄左摇杆。老鼠沿镜头的水平方向移动，厨师跟随身体朝向，幽灵可以朝视线方向升降。",
+    "source": "globalgamemanagers.assets #4126 · Player/Move · 三种角色的 FixedUpdate"
+  },
+  {
+    "name": "转向与瞄准",
+    "id": "Look",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "移动鼠标或拨动右摇杆。角色靠近可交互物时会按准星方向筛选目标。",
+    "source": "globalgamemanagers.assets #4126 · Player/Look · InputController.GetLook、各角色的 Update"
+  },
+  {
+    "name": "冲刺",
+    "id": "Sprint",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "按住左 Shift 或手柄右扳机 RT／R2。满体力可连续冲刺约 5 秒，耗尽后有 1 秒疲劳期，松手后逐渐恢复。附近的 AI 厨师能循声寻找。",
+    "source": "globalgamemanagers.assets #4126 · Player/Sprint · RatController.FixedUpdate、RatMovementSettings_New #4149"
+  },
+  {
+    "name": "跳跃与小跳",
+    "id": "Jump",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "空格或手柄 A／×。上升时松开会使向上速度减半，按住能跳得更高。离开地面约 0.2 秒内仍有一次起跳机会。",
+    "source": "globalgamemanagers.assets #4126 · Player/Jump · RatController.FixedUpdate"
+  },
+  {
+    "name": "切换姿势",
+    "id": "Crouch",
+    "kind": "键鼠与手柄",
+    "roles": "厨师",
+    "detail": "Ctrl 或按下右摇杆 R3。每按一次按站立、蹲下、趴下、站立的顺序切换。蹲下时的移动加速度为站立的一半。",
+    "source": "globalgamemanagers.assets #4126 · Player/Crouch · ChefController.Update、FixedUpdate、sharedassets1.assets #4504"
+  },
+  {
+    "name": "直接趴下或起身",
+    "id": "Prone",
+    "kind": "键鼠与手柄",
+    "roles": "厨师",
+    "detail": "C 或按下左摇杆 L3。站立或蹲下时直接趴下，再按恢复站立。趴下时视点贴近地面，移动键不再提供加速度。",
+    "source": "globalgamemanagers.assets #4126 · Player/Prone · ChefController.Update、FixedUpdate、LateUpdate"
+  },
+  {
+    "name": "开关手电",
+    "id": "ToggleFlashlight",
+    "kind": "键鼠与手柄",
+    "roles": "厨师",
+    "detail": "F 或手柄方向键上。切换灯光，网络同步开关状态及音效。键盘 F 与老鼠的嘲讽共用。",
+    "source": "globalgamemanagers.assets #4126 · Player/ToggleFlashlight · ChefController.Update"
+  },
+  {
+    "name": "嘲讽叫声",
+    "id": "Taunt",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "F 或手柄方向键右。发出叫声并短暂改变身体外形。合作模式中，距离小于 5 个游戏单位的 AI 厨师有机会察觉最近 1 秒的叫声。",
+    "source": "globalgamemanagers.assets #4126 · Player/Taunt · RatController.TauntClientRpc、ChefBot.cs 476–486"
+  },
+  {
+    "name": "主交互",
+    "id": "Interact_Use",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "E 或手柄 X／□。按当前目标的提示执行拿取、放下、开关等操作。部分目标要求长按或连续点击。",
+    "source": "globalgamemanagers.assets #4126 · Player/Interact_Use · InputController.GetInputActionForInteractionKey、Interactable.StartInteract"
+  },
+  {
+    "name": "副交互",
+    "id": "Interact_Use_2",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "Q 或手柄 Y／△。老鼠拿着打火机对准五芒星上未点燃的小蜡烛时可点火。手柄该键也映射了左键动作。",
+    "source": "globalgamemanagers.assets #4126 · Player/Interact_Use_2 · WaxineInteractable.CanBeInteractedBy"
+  },
+  {
+    "name": "左键动作",
+    "id": "Interact_LMB",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "鼠标左键或手柄 Y／△。厨师可以开枪或长按 3 秒给食物下毒。另有投掷脚本，但未见物品挂载。",
+    "source": "globalgamemanagers.assets #4126 · Player/Interact_LMB · Throwable、GunInteractable、Poisonable"
+  },
+  {
+    "name": "右键动作",
+    "id": "Interact_RMB",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师",
+    "detail": "鼠标右键或手柄 B／○。老鼠拿着食物时进食，通常需按住 1.5 秒。厨师可按提示放置物体或重置放过电的陷阱。",
+    "source": "globalgamemanagers.assets #4126 · Player/Interact_RMB · RatEatable、Placeable、ShockTrap"
+  },
+  {
+    "name": "任务清单",
+    "id": "ShowTodo",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、幽灵",
+    "detail": "对局中按住 Tab 或手柄 Select／View 查看任务详情，松开收起。厨师、大厅和结算状态不会打开这份清单。",
+    "source": "globalgamemanagers.assets #4126 · Player/ShowTodo · GameScreen.Update"
+  },
+  {
+    "name": "按键说话",
+    "id": "PushToTalk",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "选择按键说话模式后，按住 V 或手柄方向键左发言。语音激活和禁用模式不受该键控制。",
+    "source": "globalgamemanagers.assets #4126 · Player/PushToTalk · GameManager.Update"
+  },
+  {
+    "name": "表情轮盘",
+    "id": "Emote",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "按 Z 或手柄方向键下打开轮盘，再按一次确认，也可单击鼠标左键确认。被抱、躲进容器、眩晕或死亡时不可用。移动会中断表情。",
+    "source": "globalgamemanagers.assets #4126 · Player/Emote · GameScreen.UpdateEmoteMenu、RatController.Update"
+  },
+  {
+    "name": "选择表情",
+    "id": "EmoteDirection",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠",
+    "detail": "轮盘开启时移动鼠标或拨动右摇杆选方向。当前场景配置了 6 个扇区。确认前可按 Esc 或 Start 收起。",
+    "source": "globalgamemanagers.assets #4126 · Player/EmoteDirection · EmoteMenu.Update、level1 #2249"
+  },
+  {
+    "name": "暂停菜单",
+    "id": "Pause",
+    "kind": "键鼠与手柄",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "Esc 或手柄 Start／Options。表情轮盘打开时优先关闭轮盘，否则打开暂停菜单。并未发现暂停其他玩家的逻辑。",
+    "source": "globalgamemanagers.assets #4126 · Player/Pause · GameScreen.Update、PauseScreen.Update"
+  },
+  {
+    "name": "返回上一级",
+    "id": "Cancel",
+    "kind": "键鼠与手柄",
+    "roles": "全员",
+    "detail": "Esc 或手柄 B／○。在房间设置、外观、邀请或列表等界面中返回。实际界面响应取决于该页面。",
+    "source": "globalgamemanagers.assets #4126 · Player/Cancel · InputController.CancelTriggered、LobbySettingsScreen.Update"
+  },
+  {
+    "name": "菜单导航",
+    "id": "UI.Navigate",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "WASD、方向键、手柄十字键、任一摇杆或摇杆设备的方向轴。仅已启用且接入导航的控件可获得焦点。",
+    "source": "globalgamemanagers.assets #4126 · UI/Navigate · SokScreen.FixNavigation"
+  },
+  {
+    "name": "确认选项",
+    "id": "UI.Submit",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "Enter 或手柄 A／×。触发已选中或悬停的可用按钮。输入资源绑定的是设备的 Submit 用途。",
+    "source": "globalgamemanagers.assets #4126 · UI/Submit · CustomButton.LateUpdate、KeyboardState、GamepadState"
+  },
+  {
+    "name": "取消界面操作",
+    "id": "UI.Cancel",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "界面输入资源另有通用 Cancel 绑定。键盘为 Esc，手柄为 B／○，与玩家动作表中的返回键相同。",
+    "source": "globalgamemanagers.assets #4126 · UI/Cancel · KeyboardState、GamepadState"
+  },
+  {
+    "name": "指向控件",
+    "id": "UI.Point",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "鼠标位置用于指向控件。资源也列出触控笔和触摸坐标，未确认这些设备能完整操作游戏。",
+    "source": "globalgamemanagers.assets #4126 · UI/Point · HasTooltip.Update"
+  },
+  {
+    "name": "单击控件",
+    "id": "UI.Click",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "鼠标左键。资源也声明了笔尖、触屏按下和 XR 扳机，不能据此确认这些设备受完整支持。",
+    "source": "globalgamemanagers.assets #4126 · UI/Click · CustomButton.OnPointerUp"
+  },
+  {
+    "name": "滚动",
+    "id": "UI.ScrollWheel",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "鼠标滚轮。属于界面事件绑定，实际滚动效果取决于控件是否接受该事件。",
+    "source": "globalgamemanagers.assets #4126 · UI/ScrollWheel · InputActionAsset"
+  },
+  {
+    "name": "界面中键",
+    "id": "UI.MiddleClick",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "鼠标中键已列入界面事件表，未确认有专用玩法。",
+    "source": "globalgamemanagers.assets #4126 · UI/MiddleClick · InputActionAsset"
+  },
+  {
+    "name": "界面右键",
+    "id": "UI.RightClick",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "鼠标右键已列入界面事件表。游戏中操作食物和陷阱使用独立的 Interact_RMB 动作。",
+    "source": "globalgamemanagers.assets #4126 · UI/RightClick · InputActionAsset"
+  },
+  {
+    "name": "追踪设备位置",
+    "id": "UI.TrackedDevicePosition",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "资源中保留 XR 控制器位置输入。未确认有对应的可玩功能。",
+    "source": "globalgamemanagers.assets #4126 · UI/TrackedDevicePosition · InputActionAsset"
+  },
+  {
+    "name": "追踪设备朝向",
+    "id": "UI.TrackedDeviceOrientation",
+    "kind": "界面输入",
+    "roles": "全员",
+    "detail": "资源中保留 XR 控制器旋转输入。未确认有对应的可玩功能。",
+    "source": "globalgamemanagers.assets #4126 · UI/TrackedDeviceOrientation · InputActionAsset"
+  },
+  {
+    "name": "当前控制权",
+    "id": "CanControlCharacter",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "必须正在游戏画面中，同时拥有并控制该角色。打开其他界面、进入自由镜头或结束阶段时，常规角色控制暂停。",
+    "source": "PlayerController.CanControlCharacter"
+  },
+  {
+    "name": "持有物和场景的交互优先级",
+    "id": "InteractWithHoldingObject",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "瞄准可在持物时使用的目标，会优先出现该目标的操作。想丢下物品时，可以移开准星再按主交互。每种交互键通常只显示一个可用目标。",
+    "source": "PlayerController.InteractWithHoldingObject、TryInteractWith、各角色的 UpdateNearestTrigger"
+  },
+  {
+    "name": "即时操作",
+    "id": "InteractionType.Instant",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "按下提示键立即执行。普通拾取、开关和物品放下都使用这一分支。",
+    "source": "Interactable.StartInteract"
+  },
+  {
+    "name": "按住读条",
+    "id": "InteractionType.Status_RequireInteraction",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "显示长按提示时，保持按住并持续瞄准。松键或移出交互范围会停止，默认下次从头开始。",
+    "source": "PlayerController.PerformInteractions、Interactable.StopInteract、LateUpdate"
+  },
+  {
+    "name": "重复点击",
+    "id": "InteractionType.Status_Tap",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "每次按下增加一段进度。清理碎屑需要 5 次，拆下格栅也是 5 次，厨师装回格栅只需 1 次。",
+    "source": "Interactable.PerformTapServerRpc、ClearDebrisInteractable、RemoveRoosterInteractable"
+  },
+  {
+    "name": "自动读条",
+    "id": "InteractionType.Status_Automatic",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "框架支持按一次启动计时，松键不取消。当前脚本未发现具体目标选用这个分支，可作为新玩法的操作方式。",
+    "source": "InteractionType、Interactable.StartInteract、StopInteract"
+  },
+  {
+    "name": "管道穿行",
+    "id": "TeleportTube.GetProgress",
+    "kind": "操作规则",
+    "roles": "老鼠、幽灵",
+    "detail": "顺着管道朝前看并深入，位置和朝向的合成进度达到 90% 时自动传送。被厨师抱住的老鼠无法触发，厨师视角不显示管道。",
+    "source": "TeleportTube.GetProgress、RatController.GetCurrentTeleport、GhostController.FixedUpdate"
+  },
+  {
+    "name": "持物穿管",
+    "id": "UseTeleporter",
+    "kind": "操作规则",
+    "roles": "老鼠、幽灵",
+    "detail": "传送后手持物会跟着角色重新定位。可带着允许拿取的物品穿管，不必在入口先丢下。",
+    "source": "RatController.TeleportTo、GhostController.TeleportTo"
+  },
+  {
+    "name": "语音与遮挡",
+    "id": "VoicePerspective",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "语音系统会区分听者和说话者，包括厨师听厨师。还会把躲在容器里的状态和环境遮挡送给混音器。具体音量取决于音频事件。",
+    "source": "FmodVoicePlaybackParameterSetter.Update、LocalPerspective"
+  },
+  {
+    "name": "任务物件轮廓",
+    "id": "HighlightRenderers",
+    "kind": "操作规则",
+    "roles": "老鼠、厨师",
+    "detail": "渲染逻辑会收集当前有效任务对应的高亮物体，幽灵会跳过这组任务高亮。实际显示取决于场景和渲染配置。",
+    "source": "SmellovisionUpdater.Update"
+  },
+  {
+    "name": "方向警报",
+    "id": "ShowAlertClientRpc",
+    "kind": "操作规则",
+    "roles": "厨师、幽灵",
+    "detail": "普通位置警报会给厨师和幽灵播放警报声并显示方向，活鼠收不到这种提示。多人联动可利用它做假警报。",
+    "source": "GameManager.ShowAlertClientRpc、GameScreen.ShowAlertMessage"
+  },
+  {
+    "name": "拾取距离与负重",
+    "id": "MaxInteractDistance",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "第一人称时探测距离为 0.3 个游戏单位。拿起物品后，移动加速度降到原来的 70%。眩晕、死亡或被厨师抱住时不能正常交互。",
+    "source": "RatController.UpdateNearestTrigger、FixedUpdate、sharedassets1.assets #4407、#4149"
+  },
+  {
+    "name": "躲藏和移动伪装",
+    "id": "EnteredObjectVar",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "空手时进入无人使用的可藏身物，容器可随老鼠移动。此时不能被直接抓起，但别人拿走该容器会让老鼠离开。再次按 E／X／□ 可退出。",
+    "source": "RatEnterable.CanBeInteractedBy、LateUpdate、PickUpInteractable.PickupServerRpc、RatPickupInteractable"
+  },
+  {
+    "name": "自动切换视角",
+    "id": "InFirstPersonVar",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "被抓住、眩晕、死亡、进入容器、做表情或打开外观界面时，自动退出第一人称。恢复普通状态后再切回。",
+    "source": "RatController.Update"
+  },
+  {
+    "name": "饥饿与倒计时",
+    "id": "StarveTime",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "对局中的活鼠会持续消耗饱食度。降至零后还有约 30 秒可寻找食物，补充至正值会重置倒计时。测试模式不扣饱食度。",
+    "source": "RatController.Update、sharedassets1.assets #4407"
+  },
+  {
+    "name": "饮酒与醒酒",
+    "id": "DrunkAmountVar",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "每次饮酒增加 0.2 醉意，移动会偏移。最后一口 30 秒后开始每秒消退 0.1，吃食物补充饱食度也会清空醉意。",
+    "source": "AlcoholInteractable.DrinkServerRpc、PlayerController.Update、RatController.ChangeHungerAmountServerRpc"
+  },
+  {
+    "name": "误食毒物",
+    "id": "PoisonTimer",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "吃到被下毒的食物或饮用鼠药后进入中毒状态。按当前计时逻辑，从零开始约 10 秒后死亡，普通进食不会清掉中毒计时。",
+    "source": "RatEatable.FinishEating、DrinkRatPoisonInteractable、RatController.Update"
+  },
+  {
+    "name": "高处坠落",
+    "id": "FallDamageHeight",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "通常落差超过 2 个游戏单位时触发 10 秒眩晕，并退出容器。刚被厨师放下后的首次落地有例外。",
+    "source": "RatController.FixedUpdate、sharedassets1.assets #4407"
+  },
+  {
+    "name": "眩晕与互救",
+    "id": "RatState.Stunned",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "眩晕后停止冲刺、掉落手持物。队友可对准昏迷的老鼠长按 E／X／□ 约 1 秒使其苏醒。已经死亡的老鼠要走幽灵复活流程。",
+    "source": "RatController.StunClientRpc、RatReviveInteractable"
+  },
+  {
+    "name": "环境伤害与恢复",
+    "id": "Health",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "进入有伤害的区域会持续损失生命，离开后每秒恢复上限的 10%。生命值降至零时死亡。",
+    "source": "RatController.GetCurrentDeathZone、Update"
+  },
+  {
+    "name": "卡住后的脱困",
+    "id": "Unstuck",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "持续约 15 秒几乎未能位移，且尝试过上下左右四个方向后，暂停菜单会出现脱困选项。执行后丢下手持物，回到老鼠出生点。笼内、被抱、眩晕、死亡或做表情时不计时。",
+    "source": "RatController.PerformStuckCheck、Unstuck、PauseScreen.UpdateButtons"
+  },
+  {
+    "name": "跌出地图后的重置",
+    "id": "RespawnBelowMap",
+    "kind": "角色能力",
+    "roles": "老鼠、厨师",
+    "detail": "当角色高度低于 −7 个游戏单位时，老鼠和厨师各自返回对应出生点。",
+    "source": "RatController.FixedUpdate、ChefController.FixedUpdate"
+  },
+  {
+    "name": "抓取和移交笼子",
+    "id": "HeldRatVar",
+    "kind": "角色能力",
+    "roles": "厨师",
+    "detail": "以视线探测最多 2.25 个游戏单位。空手可抓起可见且未躲进容器的老鼠，同时只能抱一只。抓取后约 0.5 秒才可手动放下，送入笼子会执行专用放置动作。",
+    "source": "ChefController.UpdateNearestTrigger、RatPickupInteractable、TrapRatInteractable、sharedassets1.assets #4504"
+  },
+  {
+    "name": "查看捕获统计",
+    "id": "LatestRatReport",
+    "kind": "角色能力",
+    "roles": "厨师",
+    "detail": "看到笼子时，厨师界面会更新被抓、死亡和自由老鼠的统计。移开视线后，面板可能保留上一次观察值。",
+    "source": "GameScreen.UpdateRatStatusPanel、TrapRatInteractable.GetRatReport"
+  },
+  {
+    "name": "闭笼胜利窗口",
+    "id": "allRatsInCageTimer",
+    "kind": "角色能力",
+    "roles": "老鼠、厨师",
+    "detail": "正常对抗或合作中，所有活鼠都在笼内且笼门连续关闭 2 秒，就会判定全部捕获。开门或有活鼠在外会重置计时。派对模式跳过该判定。",
+    "source": "GameManager.CheckWinConditions"
+  },
+  {
+    "name": "死亡与中途加入",
+    "id": "CreateGhostRatServerRpc",
+    "kind": "角色能力",
+    "roles": "老鼠、幽灵",
+    "detail": "通常死亡约 3 秒后改为控制幽灵。对局已开始时中途加入也会以幽灵进入。若已满足结束条件，可能先进入结算。",
+    "source": "RatController.FixedUpdate、GameManager.NetworkManager_OnClientConnectedCallback"
+  },
+  {
+    "name": "幽灵飞行与显形",
+    "id": "GhostController.Update",
+    "kind": "角色能力",
+    "roles": "幽灵",
+    "detail": "朝上看并向前移动可上升，朝下看可下降，无独立升降键。幽灵接近观察镜头时更明显，约 3～6 个游戏单位内逐渐淡出，并带有微光。",
+    "source": "GhostController.Update、FixedUpdate、sharedassets1.assets #4626"
+  },
+  {
+    "name": "幽灵协助队友",
+    "id": "GhostController.UpdateNearestTrigger",
+    "kind": "角色能力",
+    "roles": "幽灵",
+    "detail": "朝准星附近 0.3 个游戏单位内寻找可用目标。可拿取允许幽灵持有的物品、协助拆格栅，也可操作未锁定的数独格。每个目标仍独立检查资格。",
+    "source": "GhostController.UpdateNearestTrigger、PickUpInteractable、RemoveRoosterInteractable、SudokuNumberInteractable、sharedassets1.assets #4626"
+  },
+  {
+    "name": "五芒星复活",
+    "id": "ReviveGhostRatServerRpc",
+    "kind": "角色能力",
+    "roles": "老鼠、幽灵",
+    "detail": "老鼠拿打火机，用 Q／Y／△ 点亮图案上的 5 支蜡烛。全亮后幽灵可在五芒星处用 E／X／□ 复活，原地生成活鼠。每个图案初始可用 3 次。",
+    "source": "level4 #26223、WaxineInteractable、Pentagram、GameManager.ReviveGhostRatServerRpc"
+  },
+  {
+    "name": "AI 厨师的听觉",
+    "id": "RatObservationType.Heard",
+    "kind": "角色能力",
+    "roles": "老鼠",
+    "detail": "合作模式里，即使尚未被看见，距离小于 5 个游戏单位时，冲刺或刚嘲讽也可能形成听觉线索。AI 需要积累观察次数，短暂发声不保证引来追击。",
+    "source": "ChefBot.cs 460–495"
+  },
+  {
+    "name": "测试模式入口条件",
+    "id": "TestModePossible",
+    "kind": "仅测试模式",
+    "roles": "全员",
+    "detail": "只有编辑器或检测到 Steam 测试分支名称时，才显示测试模式便签。此分类中的快捷键均需先满足原版测试条件。",
+    "source": "TestModeEnabler.TestModePossible、level2 #1150"
+  },
+  {
+    "name": "自由镜头",
+    "id": "Key.F1",
+    "kind": "仅测试模式",
+    "roles": "全员",
+    "detail": "F1 切换自由镜头。用方向键或左摇杆移动，按住鼠标右键转向或使用右摇杆。按住冲刺键会使移动速度变为 5 倍、转向输入变为 2 倍。",
+    "source": "GameCamera.LateUpdate"
+  },
+  {
+    "name": "自由镜头聚光灯",
+    "id": "GamepadButton.RightStick",
+    "kind": "仅测试模式",
+    "roles": "全员",
+    "detail": "自由镜头下按下手柄右摇杆 R3 开关聚光灯。",
+    "source": "GameCamera.LateUpdate"
+  },
+  {
+    "name": "镜头切换追踪对象",
+    "id": "GamepadButton.Select",
+    "kind": "仅测试模式",
+    "roles": "全员",
+    "detail": "自由镜头下按手柄 Select／View，把镜头移到下一名可用角色附近并面向该角色，跳过死亡老鼠。",
+    "source": "GameCamera.LateUpdate"
+  },
+  {
+    "name": "AI 行为窗口",
+    "id": "Key.F3",
+    "kind": "仅测试模式",
+    "roles": "AI 厨师所在房间",
+    "detail": "F3 显示或收起机器人行为调试窗口。需要测试模式，且厨师选项为机器人。",
+    "source": "GameScreen.Update"
+  },
+  {
+    "name": "测试截图",
+    "id": "Key.F7",
+    "kind": "仅测试模式",
+    "roles": "全员",
+    "detail": "F7 依次生成普通、解锁滤镜、锁定滤镜三张截图，保存到游戏持久数据目录。该操作也可在编辑器运行。",
+    "source": "GameCamera.TakeScreenshot、LateUpdate"
+  },
+  {
+    "name": "轮换操控角色",
+    "id": "Key.F12",
+    "kind": "仅测试模式",
+    "roles": "房主",
+    "detail": "F12 切换至下一名无人操控的角色，跳过死亡老鼠。原版单人测试会按厨师设置生成额外角色，供轮换体验。",
+    "source": "GameManager.Update、SpawnTestChefsAndRats"
+  },
+  {
+    "name": "随机外观",
+    "id": "Key.Home",
+    "kind": "仅测试模式",
+    "roles": "老鼠",
+    "detail": "Home 随机调整老鼠的外观，受测试模式和对象所有权限制。",
+    "source": "RatController.Update、RandomizeAppearance"
+  },
+  {
+    "name": "测试死亡",
+    "id": "Key.Delete",
+    "kind": "仅测试模式",
+    "roles": "老鼠",
+    "detail": "Delete 使当前可操作的老鼠进入死亡状态，可观察后续幽灵机制。",
+    "source": "RatController.Update"
+  }
+]

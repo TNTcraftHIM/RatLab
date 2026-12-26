@@ -1,0 +1,490 @@
+[
+  {
+    "name": "堵住男厕",
+    "id": "GameGoal.ClogToiletMale",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "洗手间。收集能堵塞马桶的物品交互或放入检测区，简单、中等、困难分别需要 2、3、4 件。",
+    "source": "ClogToiletInteractable.Update / resources.assets · ToiletClogAmount"
+  },
+  {
+    "name": "咬断电线",
+    "id": "GameGoal.ChewCables",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "储藏室。电箱开启后，按本局随机便签上的颜色顺序咬线。咬错会报警并眩晕 10 秒，已完成的步骤保留。",
+    "source": "ElectricalBox.IsCorrectCable / CutCableInteractable.TryCutCableServerRpc"
+  },
+  {
+    "name": "打开保险箱",
+    "id": "GameGoal.OpenSafe",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "吧台。密码由 1 至 9 中随机抽取的四位数字组成。简单模式两张便签都有完整密码，中等和困难各记半段。输入停顿 3 秒会清空，输错会报警。",
+    "source": "GameManager.InitGoalsServer / SafeInteractable.Update"
+  },
+  {
+    "name": "破解电脑",
+    "id": "GameGoal.HackComputer",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "后办公室。两项加数均为 1 至 98 的整数。简单、中等、困难各需答对 3、4、6 道加法题，提交错误答案会报警。",
+    "source": "Computer.GeneratePuzzles / resources.assets · ComputerPuzzleCount"
+  },
+  {
+    "name": "让厨房水槽溢出",
+    "id": "GameGoal.OverflowSinkKitchen",
+    "kind": "任务",
+    "roles": "老鼠、厨师",
+    "detail": "打开厨房水龙头时报警，厨师可以关水。简单、中等、困难分别累计放水 10、15、20 秒，关水只暂停进度。",
+    "source": "SinkOverflow.Update / OpenFaucetInteractable / resources.assets · SinkOverflowTime"
+  },
+  {
+    "name": "偷走戒指",
+    "id": "GameGoal.StealRing",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "后办公室。把戒指带回鼠窝，物体接触到鼠窝区域才算完成。餐厅实图使用通用偷窃脚本，首次拾取会报警，完成时无位置警报。",
+    "source": "level4 · RingInteractable #5014 / StealInteractable.IsInNest / GoalExtensions"
+  },
+  {
+    "name": "触发捕鼠夹（未进任务池）",
+    "id": "GameGoal.SetOffTraps",
+    "kind": "保留机制",
+    "roles": "老鼠",
+    "detail": "这个目标保留在枚举中，抽取前会被移除。用物品触发捕鼠夹仍能引开厨师，但不会因此扣星。",
+    "source": "GameManager.GetPickableGoals / Mousetrap.Update"
+  },
+  {
+    "name": "推倒瓶子",
+    "id": "GameGoal.PushBottle",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "吧台。持续推动，简单、中等、困难需要累计 10、15、20 秒。中途松手不会清空进度，队友可以接力。",
+    "source": "PushableBottle.ResetOnStart / Interactable.LateUpdate / resources.assets · PushBottleTime"
+  },
+  {
+    "name": "让洗手间水槽溢出",
+    "id": "GameGoal.OverflowSinkToilet",
+    "kind": "任务",
+    "roles": "老鼠、厨师",
+    "detail": "洗手间。简单、中等、困难分别累计放水 10、15、20 秒。开水会报警，厨师可以中断。此任务与两种堵厕所目标、厨房溢水目标都互斥。",
+    "source": "SinkOverflow.Update / GameManager.PickGoals / resources.assets · SinkOverflowTime"
+  },
+  {
+    "name": "堵住女厕",
+    "id": "GameGoal.ClogToiletFemale",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "洗手间。简单、中等、困难分别投入 2、3、4 件可堵塞物。男厕、女厕和洗手间溢水三种目标同一局只会抽到其中一种。",
+    "source": "ClogToiletInteractable.GameGoal / GameManager.PickGoals / resources.assets · ToiletClogAmount"
+  },
+  {
+    "name": "偷走预订牌",
+    "id": "GameGoal.StealReservedSign",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "餐厅大厅。预订牌会换位置，首次拿起会报警。把牌子送进鼠窝即完成，完成时不再发位置警报。",
+    "source": "GameManager.InitializeWorld / level4 · ReservedSign #5531 / StealInteractable"
+  },
+  {
+    "name": "放空啤酒",
+    "id": "GameGoal.EmptyBeerTaps",
+    "kind": "任务",
+    "roles": "老鼠、幽灵、厨师",
+    "detail": "吧台。简单、中等、困难需要合计 30、45、60 秒的出酒量，三个酒头一起开只要 10、15、20 秒。开酒会报警，厨师可关闭，脚本也允许幽灵操作。",
+    "source": "BeerTapGoal.Update / BeerTapInteractable / level4 · TAP / resources.assets · BeerTapOpenTime"
+  },
+  {
+    "name": "敲响出餐铃",
+    "id": "GameGoal.RingBell",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "厨房。简单、中等、困难分别敲 10、15、20 次。相邻两次要间隔超过 0.5 秒，敲铃会标记警报位置。",
+    "source": "BellInteractable.CanBeInteractedBy / resources.assets · BellRingAmount"
+  },
+  {
+    "name": "播放诡异录像带",
+    "id": "GameGoal.PlayTape",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "后办公室。带着录像带持续操作 3 秒，插入后任务完成，屏幕会播放雪花和诡异画面。它与安眠药任务互斥，中选时优先出现。",
+    "source": "PlayTapeInteractable.CompleteStatusInteraction / GameManager.PickGoals"
+  },
+  {
+    "name": "拨打恶作剧电话",
+    "id": "GameGoal.PrankCall",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "壁炉旁。输入目标号码，停顿 4 秒会清空，拨错会报警。另有一个彩蛋号码可解锁警帽，但不计任务完成。",
+    "source": "PhoneInteractable.Update / level4 · PhoneInteractable"
+  },
+  {
+    "name": "给咖啡加安眠药",
+    "id": "GameGoal.SleepingPill",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "厨房。把安眠药带到咖啡机投进去，物品消耗后任务即完成，无须等待厨师喝下。该任务与录像带互斥，中选时优先出现。",
+    "source": "CoffeeMachineInteractable.CompleteInstantInteraction / GameManager.PickGoals"
+  },
+  {
+    "name": "熄灭餐桌蜡烛",
+    "id": "GameGoal.ExtinguishCandles",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "餐厅大厅。简单、中等、困难分别熄灭 3、5、8 支已点亮的蜡烛。与复活法阵的小茶蜡分开计数，任务完成时不发送位置警报。",
+    "source": "ExtinguishCandlesGoal / CandleInteractable / GoalExtensions / resources.assets · ExtinguishCandleCount"
+  },
+  {
+    "name": "触发警报器",
+    "id": "GameGoal.TriggerAlarm",
+    "kind": "任务",
+    "roles": "老鼠",
+    "detail": "入口处。等计时显示包含指定数字再按按钮，成功后重新抽数字。简单、中等、困难分别需成功 3、3、4 次。误按会报警并眩晕 5 秒。",
+    "source": "NewAlarmInteractable.PerformPressServerRpc / resources.assets · AlarmPresses"
+  },
+  {
+    "name": "制造燃气泄漏",
+    "id": "GameGoal.GasLeak",
+    "kind": "任务",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "厨房两台灶共有 12 个旋钮。简单、中等、困难需同时打开至少 8、10、12 个。老鼠开启时会报警，其他角色也能关上已开的旋钮。",
+    "source": "level4 · GasLeakGoal / FurnaceDialInteractable / resources.assets · GasLeakPercentage"
+  },
+  {
+    "name": "对抗模式",
+    "id": "GameMode.Versus",
+    "kind": "回合",
+    "roles": "全员",
+    "detail": "原版指定或随机选出一位真人厨师，其余为老鼠。指定人开局前断开会改回随机。先按玩家编号分队，再生成各自角色和计分条目。",
+    "source": "GameManager.GetChefStartClientIds / InitializeWorld"
+  },
+  {
+    "name": "合作模式",
+    "id": "GameMode.Coop",
+    "kind": "回合",
+    "roles": "全员",
+    "detail": "玩家共同扮演老鼠，另生成一名由房主端模拟的 AI 厨师。机器人不占玩家席位，结算页会隐藏厨师计分板。",
+    "source": "GameManager.ChangeGameModeServerRpc / InitializeWorld / ScoreScreen.EnterScreen"
+  },
+  {
+    "name": "派对模式",
+    "id": "GameMode.Party",
+    "kind": "回合",
+    "roles": "全员",
+    "detail": "无厨师，跳过开场。目标仍可计入进度，但不会按全灭、全员入笼或餐厅星级归零自动结束。",
+    "source": "GameManager.GetChefStartClientIds / CheckWinConditions"
+  },
+  {
+    "name": "推荐难度随人数变化",
+    "id": "RecommendedGameRules",
+    "kind": "回合",
+    "roles": "房主",
+    "detail": "按总人数分档。1～3 人为 3 星、开笼 2 秒、饥饿 280 秒、简单。4 人为 4 星、2 秒、280 秒、中等。5 人为 4 星、4 秒、280 秒、中等。6 人及以上为 5 星、5 秒、240 秒、困难。",
+    "source": "resources.assets · RecommendedGameRules / RecommendedGameRules.GetRecommendedGameRules"
+  },
+  {
+    "name": "双任务队列",
+    "id": "GameManager.GetCurrentGoals",
+    "kind": "回合",
+    "roles": "老鼠、厨师",
+    "detail": "常规开局从 18 种可抽目标中选出比初始星数多一项的任务，最多同时激活前两项。完成一项就露出下一项，所以能跳过一个难题。",
+    "source": "GameManager.PickGoals / GetCurrentGoals / CheckWinConditions"
+  },
+  {
+    "name": "笼子决定部分任务组合",
+    "id": "GameManager.PickGoals",
+    "kind": "回合",
+    "roles": "老鼠、厨师",
+    "detail": "笼子在大厅时，恶作剧电话和警报器最多抽到一项。笼子在厨房时，安眠药、燃气泄漏、厨房溢水最多抽到一项。",
+    "source": "GameManager.PickGoals"
+  },
+  {
+    "name": "鼠队胜利条件",
+    "id": "GameResult.RatsCompletedGoals",
+    "kind": "胜负",
+    "roles": "老鼠、幽灵",
+    "detail": "每个已激活目标首次完成扣一星，星级归零时鼠队赢。出现任务完成提示时，能识别最后操作者的目标还会给对应玩家记分。",
+    "source": "GameManager.CheckWinConditions / MarkGoalAsCompletedClientRpc"
+  },
+  {
+    "name": "厨师全部离场",
+    "id": "GameResult.ChefsDead",
+    "kind": "胜负",
+    "roles": "老鼠、厨师",
+    "detail": "正常对抗或合作中，厨师列表为空或已找不到有效厨师时鼠队胜利。多厨师局只要仍有一名有效厨师，就不会触发此条件。",
+    "source": "GameManager.CheckWinConditions / AnyChefAlive"
+  },
+  {
+    "name": "老鼠全灭",
+    "id": "GameResult.RatsDead",
+    "kind": "胜负",
+    "roles": "老鼠、幽灵、厨师",
+    "detail": "正常对抗或合作中，老鼠列表为空或所有老鼠都已死亡时，厨师胜利。眩晕仍算存活，幽灵不算。",
+    "source": "GameManager.CheckWinConditions / AnyRatAlive"
+  },
+  {
+    "name": "全员关笼倒计时",
+    "id": "GameResult.RatsCaught",
+    "kind": "胜负",
+    "roles": "老鼠、厨师",
+    "detail": "门关闭且所有活鼠都在笼中，持续 2 秒厨师胜。开门或有活鼠在外就清零。厨师手上抱着的活鼠也算在笼外。",
+    "source": "GameManager.CheckWinConditions / RatController.IsInCage"
+  },
+  {
+    "name": "其他结局标识",
+    "id": "GameResult.RatsRich",
+    "kind": "保留机制",
+    "roles": "全员",
+    "detail": "代码还保留老鼠致富、厨师破产、生存、紧急事件四个结果名。常规胜负检查里找不到触发这些结局的路径。",
+    "source": "GameResult / GameManager.CheckWinConditions"
+  },
+  {
+    "name": "开局同步与中途加入",
+    "id": "GameManager.StartGameServerRpc",
+    "kind": "回合",
+    "roles": "全员",
+    "detail": "开局等待已连接玩家报告准备状态，超时阈值为 10 秒。进局后才连上的玩家走幽灵入口，随后初始化当前场景和任务。",
+    "source": "GameManager.CheckIfClientsReadyToLoad / NetworkManager_OnClientConnectedCallback"
+  },
+  {
+    "name": "笼子的随机位置",
+    "id": "GameManager.InitializeWorld",
+    "kind": "回合",
+    "roles": "老鼠、厨师",
+    "detail": "餐厅实图有厨房、大厅和储藏室三个候选点。开局随机选择一个并随机转向。笼内数独是笼子的子物体。",
+    "source": "level4 · CageSpawn #27285、#27286、#27717 / RatCage/Sudoku"
+  },
+  {
+    "name": "开笼和再关笼",
+    "id": "CageDoorInteractable.ToggleCageServerRpc",
+    "kind": "回合",
+    "roles": "老鼠、厨师",
+    "detail": "笼外空手老鼠完成读条后，门打开 5 秒，正常救援按当时在笼里的鼠数记分。厨师把鼠送入笼时，已开启的门会提前关闭。",
+    "source": "CageDoorInteractable.Update / TrapRatInteractable.CompleteInstantInteraction"
+  },
+  {
+    "name": "数独与幽灵",
+    "id": "SudokuObject.IsSolved",
+    "kind": "支线",
+    "roles": "老鼠、幽灵",
+    "detail": "原版 9×9 数独检查行、列和九宫格。已锁格不可改，未锁格可循环切换空白和 1～9。脚本允许幽灵操作。解完会播放音效并触发非厨师成就，原版不会开笼。",
+    "source": "SudokuObject.Update / SudokuNumberInteractable.CanBeInteractedBy / level4 · RatCage/Sudoku"
+  },
+  {
+    "name": "开局资源总量",
+    "id": "GameplayOptions.FoodToSpawn",
+    "kind": "回合",
+    "roles": "全员",
+    "detail": "本机配置开局尝试放置 30 份随机食物、15 处碎屑和 3 件随机物品。碎屑点被占就跳过。每 60 秒补充食物的开关默认关闭，这些数量不会随人数增长。",
+    "source": "resources.assets · GameplayOptions #2084 / GameManager.SpawnFood / SpawnCrumbs / SpawnItems"
+  },
+  {
+    "name": "枪、弹药与便签",
+    "id": "GameManager.SpawnItem",
+    "kind": "回合",
+    "roles": "厨师、老鼠",
+    "detail": "开局额外安排 1 把枪和 3 件弹药，枪自带 1 发。抽到保险箱任务会再安排两张密码便签。增加厨师人数不会自动增加枪支。",
+    "source": "GameManager.InitializeWorld / GunInteractable.BulletCountVar"
+  },
+  {
+    "name": "雷雨与节日",
+    "id": "GameManager.SetThunderTimer",
+    "kind": "环境",
+    "roles": "全员",
+    "detail": "游戏中每隔 30～200 秒随机尝试一次雷鸣，各玩家按本地设置决定是否显示。餐厅在 12 月默认使用节日主题，场景对象可随主题切换。",
+    "source": "GameManager.ThunderClientRpc / UpdateTheme / SetActiveBasedOnTheme"
+  },
+  {
+    "name": "完成提示和位置警报",
+    "id": "GoalExtensions.GoalHasCompleteAlert",
+    "kind": "情报",
+    "roles": "全员",
+    "detail": "完成任务时全员收到进度消息，厨师和幽灵通常还有位置提示。戒指、预订牌、熄蜡烛三项豁免完成时的位置提示，操作过程仍可能另行报警。",
+    "source": "GameManager.TryPlayGoalAlert / GoalExtensions"
+  },
+  {
+    "name": "老鼠个人评分",
+    "id": "ScoreDataField_Rat",
+    "kind": "结算",
+    "roles": "老鼠",
+    "detail": "基础 40 分。完成任务加 20，救出每只鼠加 7，每次进食加 3，每次被关扣 2，队伍获胜再加 20。",
+    "source": "ScoreScreen.GetScore / ScoreDataField_Rat"
+  },
+  {
+    "name": "厨师个人评分",
+    "id": "ScoreDataField_Chef",
+    "kind": "结算",
+    "roles": "厨师",
+    "detail": "基础 40 分。每次关押加 4，枪击每次计中加 5，销毁食物和捕鼠夹成功各加 2，队伍获胜再加 20。各厨师按玩家编号分别记分。",
+    "source": "ScoreScreen.GetScore / GameManager.UpdateScoreDataChefServerRpc"
+  },
+  {
+    "name": "等级与结算展示",
+    "id": "ScoreScreen.ScoreToLetter",
+    "kind": "结算",
+    "roles": "全员",
+    "detail": "结束约 5 秒后显示计分页。60 分及以下为 F，83～85 分为 B−，90～92 分为 A−，超过 92 分为 A+。计分行动态创建，结算动画仅使用场景里已有的替身位置。",
+    "source": "ScoreScreen.ScoreToLetter / GameManager.GoToScoreScreenClientRpc"
+  },
+  {
+    "name": "饥饿与最后 30 秒",
+    "id": "RatController.HungerAmountVar",
+    "kind": "生存",
+    "roles": "老鼠",
+    "detail": "满腹时按本局饥饿时长线性降低，关在笼里也照常消耗。归零后连续挨饿 30 秒才死亡，中途进食回升会重置倒计时。测试模式不扣饱食度。",
+    "source": "RatController.Update / sharedassets1.assets · RatController #4407 · StarveTime"
+  },
+  {
+    "name": "眩晕和救醒",
+    "id": "RatController.RatState.Stunned",
+    "kind": "生存",
+    "roles": "老鼠",
+    "detail": "正常状态下被击晕会停下冲刺并掉落手持物。倒计时结束自然醒，也可以由另一只空手老鼠持续救援 1 秒提前唤醒。这个动作只救晕鼠。",
+    "source": "RatController.StunClientRpc / RatReviveInteractable"
+  },
+  {
+    "name": "坠落眩晕",
+    "id": "RatController.FallDamageHeight",
+    "kind": "生存",
+    "roles": "老鼠",
+    "detail": "餐厅老鼠预制体的坠落高度阈值为 2 个游戏单位。从更高处落地会被震晕 10 秒，躲藏时被迫离开容器。刚被厨师放下的那次落地有豁免。",
+    "source": "RatController.FixedUpdate / sharedassets1.assets · RatController #4407"
+  },
+  {
+    "name": "死亡转为幽灵",
+    "id": "GameManager.CreateGhostRatServerRpc",
+    "kind": "生存",
+    "roles": "老鼠、幽灵",
+    "detail": "若对局仍在继续，老鼠死亡约 3 秒后在死亡位置生成幽灵，原角色交出控制权。幽灵可以飞行，还能操作允许幽灵使用的道具和机关。",
+    "source": "RatController.FixedUpdate / GameManager.CreateGhostRatServerRpc / GhostController"
+  },
+  {
+    "name": "五芒星复活",
+    "id": "GameManager.ReviveGhostRatServerRpc",
+    "kind": "生存",
+    "roles": "老鼠、幽灵",
+    "detail": "餐厅里活鼠拿打火机点亮法阵周围 5 盏小茶蜡。全部点亮后，幽灵能在法阵处恢复为活鼠。每座法阵共享 3 次机会，最后一只活鼠死亡后通常来不及再用。",
+    "source": "level4 · Pentagram #26223 / WaxineInteractable / GameManager.ReviveGhostRatServerRpc"
+  },
+  {
+    "name": "枪击与容器保护",
+    "id": "GunInteractable.ShootServerRpc",
+    "kind": "生存",
+    "roles": "老鼠、厨师",
+    "detail": "射线按命中距离检查，命中暴露老鼠的有效判定区会致死。若正在容器内，命中先把鼠赶出容器。一次射击可记录多只老鼠。",
+    "source": "GunInteractable.ShootServerRpc"
+  },
+  {
+    "name": "伤害区域和回血",
+    "id": "DeathZone.DamagePerSecond",
+    "kind": "生存",
+    "roles": "老鼠",
+    "detail": "餐厅的油炸锅、壁炉和微波炉都挂有伤害区域，部分需要先开启。满血为 1，油炸锅每秒扣 0.5，微波炉开启后每秒扣 2，离开伤害区后每秒回复 0.1。",
+    "source": "RatController.Update / level4 · DeathZone #26183、#26450、#27450"
+  },
+  {
+    "name": "有毒食物",
+    "id": "Poisonable.PoisonFoodServerRpc",
+    "kind": "陷阱",
+    "roles": "厨师、老鼠",
+    "detail": "厨师持鼠药对可投毒食物操作 3 秒，消耗一次药量并留下毒迹。老鼠吃下仍会获得食物补给，随后进入约 10 秒的中毒死亡倒计时。",
+    "source": "Poisonable / RatEatable.FinishEating / RatController.Update"
+  },
+  {
+    "name": "丢物品试探捕鼠夹",
+    "id": "Mousetrap.IsHittingAnything",
+    "kind": "陷阱",
+    "roles": "老鼠、厨师、幽灵",
+    "detail": "放在地上的夹子能被未持有的可拾取刚体触发。触发会报警，直接夹到暴露老鼠则眩晕 10 秒。把触发后的夹子拿起可以重置。",
+    "source": "Mousetrap.Update / IsHittingAnything"
+  },
+  {
+    "name": "漏电插座",
+    "id": "Electrocuter.Update",
+    "kind": "陷阱",
+    "roles": "老鼠、厨师",
+    "detail": "餐厅布置了 18 个带电插座。裸露老鼠进入检测区会被电晕 5 秒并暴露位置，触发后插座冷却 10 秒。容器中的老鼠不会被该检查命中。",
+    "source": "level4 · Outlet / Electrocuter.Update"
+  },
+  {
+    "name": "充能电击陷阱",
+    "id": "ShockTrap.Update",
+    "kind": "保留机制",
+    "roles": "厨师、老鼠",
+    "detail": "预制体脚本支持电晕 15 秒并由厨师重新充能。餐厅初始场景未发现这种组件，不能据此认定每局都能拿到。",
+    "source": "sharedassets1.assets · ShockTrap / level4"
+  },
+  {
+    "name": "角色语音与遮挡",
+    "id": "FmodVoicePlaybackParameterSetter",
+    "kind": "语音",
+    "roles": "全员",
+    "detail": "语音播放区分谁在说、谁在听，已有厨师听厨师、厨师听幽灵、幽灵听幽灵等组合。还会向音频系统传入藏在容器下的状态和环境遮挡强度。",
+    "source": "FmodVoicePlaybackParameterSetter.Update / LocalPerspective"
+  },
+  {
+    "name": "说话反馈与静音",
+    "id": "PlayerController.IsTalking",
+    "kind": "语音",
+    "roles": "全员",
+    "detail": "支持语音激活、按键发言和关闭。可以在本地将其他人静音。平滑音量超过 0.001 时标记为说话，影响发言图标、老鼠头部动画和附近老鼠的视线。",
+    "source": "GameManager.Update / PlayerController.Update / RatAnimation / RatController.GetLookAtPoint"
+  },
+  {
+    "name": "AI 难度和反应速度",
+    "id": "ChefBot.ratSpotTime",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "简单、中等、困难的观察间隔为 0.45、0.30、0.25 秒，连续交互的等待阈值为 1.2、0.8、0.6 秒。带位置的主动警报被采纳概率为 70%、100%、100%。",
+    "source": "ChefBot.ratSpotTime / interactTime / AlertChance / GameManager.TryAlertBot"
+  },
+  {
+    "name": "AI 听声追鼠",
+    "id": "ChefBot.TryObserveRats",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "5 个游戏单位内，冲刺或刚嘲讽不到 1 秒的老鼠可留下听觉线索。一般要累计两次观察，3 个单位内直接看见可一次达到阈值。",
+    "source": "ChefBot.TryObserveRats"
+  },
+  {
+    "name": "AI 判断环境声",
+    "id": "ChefBot.NotifySoundPlayed",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "开局约 5 秒后开始追踪指定游戏音效。距离小于 3 或遮挡值至少 0.95 的声音被忽略。最远听距简单为 10 个游戏单位，中等和困难为 100。",
+    "source": "HeatmapSoundTracker.Update / ChefBot.NotifySoundPlayed"
+  },
+  {
+    "name": "AI 追击与搜寻",
+    "id": "BotState_ChaseRat",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "追到近处可掀开藏身容器并尝试抓鼠，抓到后转入送笼。连续 4 秒失去线索，距最后位置不超过 8 个单位时就地搜索，距离更远则回到空闲。",
+    "source": "BotState_ChaseRat.UpdateState / BotState_ReturnRat / BotState_EscapeSearch"
+  },
+  {
+    "name": "AI 巡查与佯退",
+    "id": "BotState_FakeLeave",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "浅搜会去探索较少的区域。深搜会开手电、蹲走和趴下查看。还有小概率走向 8 至 12 个单位外的点，再蹲着折返原处。",
+    "source": "BotState_Idle / BotState_DeepSearch / BotState_ShallowSearch / BotState_FakeLeave"
+  },
+  {
+    "name": "AI 看守笼子",
+    "id": "BotState_CheckCage",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "记得笼里有鼠、距上次查笼至少 10 秒、至少 7 秒没看见笼子时，查笼会进入加权候选。到达后停留约 2 至 4 秒。",
+    "source": "BotState_Idle.DetermineNewState / BotState_CheckCage"
+  },
+  {
+    "name": "AI 维护餐厅",
+    "id": "BotState_HandleRequiredInteraction",
+    "kind": "AI 厨师",
+    "roles": "AI 厨师、老鼠",
+    "detail": "机器人能处理开着的水龙头、啤酒头和关掉的灯，还会根据观察记录去丢弃食物，搬动捕鼠夹并参考热力图重新布置。",
+    "source": "RequireBotInteraction_Faucet / RequireBotInteraction_Tap / RequireBotInteraction_Light / BotState_TrashFood / BotState_PlaceTrap"
+  }
+]

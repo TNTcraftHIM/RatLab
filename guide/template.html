@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rat Lab · 厨房图鉴</title>
+    <style>
+      __STYLE__
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg viewBox="0 0 70 58" aria-hidden="true">
+            <g stroke="#143a32" stroke-width="2.4" stroke-linejoin="round">
+              <path
+                d="M13 27C-1 9 23 2 28 18C36 5 60 3 60 17C60 29 52 28 52 30C51 46 36 53 24 46L8 38Z"
+                fill="#f9f6e9"
+              />
+              <circle cx="46" cy="17" r="7" fill="#edaf9c" />
+              <circle cx="19" cy="30" r="2.5" fill="#143a32" />
+              <path d="M2 35l9-2 1 8-7 1z" fill="#edaf9c" />
+              <path d="M26 39l26-10 13 8v15H26z" fill="#ffd065" />
+              <path d="M26 39l39-2" fill="none" />
+              <g fill="#ce8832" stroke="none">
+                <circle cx="40" cy="46" r="3" />
+                <circle cx="56" cy="42" r="2.4" />
+                <circle cx="51" cy="50" r="2" />
+              </g>
+            </g>
+          </svg>
+          Rat Lab
+        </div>
+        <nav aria-label="页面">
+          <button data-page="index" class="active">厨房图鉴</button
+          ><button data-page="ideas">玩法与职业</button><button data-page="teams">分队试算</button>
+        </nav>
+        <small>RAT GAME &nbsp; / &nbsp; 27255890</small>
+      </div>
+    </header>
+    <main class="wrap">
+      <section id="index">
+        <div class="intro">
+          <div>
+            <div class="kicker">FIELD GUIDE &nbsp; / &nbsp; 01</div>
+            <h1>厨房里能做什么？</h1>
+            <p>查操作、找道具、看触发条件。展开条目可追到原始脚本。</p>
+          </div>
+          <div class="search">
+            <input
+              id="query"
+              type="search"
+              aria-label="搜索图鉴"
+              placeholder="搜索名称、按键、机制或类名"
+            />
+            <div>
+              <span>试试</span><button>数独</button><button>幽灵</button><button>手枪</button
+              ><button>打火机</button><button>鼠笼</button>
+            </div>
+          </div>
+        </div>
+        <div class="layout">
+          <aside>
+            <div class="tabs" id="groups"></div>
+            <div class="note">
+              <b>怎么读这份清单</b
+              >原版的操作、物品与交互按用途分别列出。同一物品可能对应多项操作。单独收录的 66
+              个联网预制体中，有些只在资源里出现。
+            </div>
+          </aside>
+          <div>
+            <div class="result">
+              <b id="count" aria-live="polite"></b>
+              <div class="filters">
+                <select id="role" aria-label="角色">
+                  <option value="">所有角色</option>
+                  <option>老鼠</option>
+                  <option>厨师</option>
+                  <option>幽灵</option>
+                  <option>房主</option></select
+                ><select id="kind" aria-label="分类"></select
+                ><button class="reset" id="reset">重置</button>
+              </div>
+            </div>
+            <p id="special" hidden class="fine"></p>
+            <div class="listing" id="list"></div>
+            <div class="more"><button class="solid" id="more">显示更多</button></div>
+          </div>
+        </div>
+      </section>
+      <section id="ideas" hidden>
+        <div class="intro">
+          <div>
+            <div class="kicker">TEST KITCHEN &nbsp; / &nbsp; 02</div>
+            <h1>下一局怎么玩？</h1>
+            <p>QoL 由房主安装。职业和厨师反制需全员安装进阶插件并在大厅确认。设计草案暂未实装。</p>
+          </div>
+        </div>
+        <div class="options" id="modes"></div>
+        <div class="cards" id="cards"></div>
+      </section>
+      <section id="teams" hidden>
+        <div class="intro">
+          <div>
+            <div class="kicker">ROOM PLANNER &nbsp; / &nbsp; 03</div>
+            <h1>先排一局对抗赛</h1>
+            <p>
+              按 Multiplayer
+              的实际到场人数计算阵容和进阶模式的每队预算。这里的滑块只做预览，实际设置请在游戏里的 RAT
+              LAB 面板修改。
+            </p>
+          </div>
+        </div>
+        <div class="bench">
+          <div class="config">
+            <div>
+              <label for="capacity">大厅上限 <output id="capacityN">16</output></label
+              ><input id="capacity" type="range" min="2" max="32" value="16" />
+            </div>
+            <div>
+              <label for="joined">实际到场 <output id="joinedN">16</output></label
+              ><input id="joined" type="range" min="2" max="16" value="16" />
+            </div>
+            <div>
+              <label for="chefs">希望有几名厨师 <output id="chefsN">1</output></label
+              ><input id="chefs" type="range" min="1" max="15" value="1" />
+            </div>
+            <div class="options" id="presets">
+              <button class="option" data-n="6,1">6 人单厨</button
+              ><button class="option" data-n="12,2">12 人双厨</button
+              ><button class="option" data-n="16,3">16 人三厨</button>
+            </div>
+            <p class="fine">
+              房主也占一个位置。对抗模式沿用原版第一位厨师的人选，其余厨师从到场玩家里随机补选。合作与派对沿用原版。
+            </p>
+          </div>
+          <div class="preview" aria-live="polite">
+            <div class="pair">
+              <span><b id="cookN"></b>厨师</span><span><b id="ratN"></b>老鼠</span
+              ><span><b id="freeN"></b>空位</span>
+            </div>
+            <div id="chart" aria-hidden="true"></div>
+            <p id="warning"></p>
+            <p id="budget"></p>
+            <small class="legend"
+              >人数增加后，枪仍然只有一把，另有三件弹药。厨师可能在同一点出生，开局先分头行动。</small
+            >
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      基于本机 Windows 版 Rat Game
+      的脚本、输入绑定与场景资源整理。未进行多人实测。测试模式、备用资源和未挂载脚本不代表正常对局可以使用。
+    </footer>
+    <script id="records" type="application/json">
+      __DATA__
+    </script>
+    <script>
+      __SCRIPT__
+    </script>
+  </body>
+</html>
