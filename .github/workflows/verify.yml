@@ -1,0 +1,34 @@
+name: Verify RatLab
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ratlab-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rules:
+    name: Rules, session and source hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check files, module graph and guides
+        run: |
+          python3 eng/check.py
+          python3 guide/build.py
+      - name: Verify formatting without game references
+        run: |
+          dotnet format whitespace src --folder --verify-no-changes
+          dotnet format whitespace tests --folder --verify-no-changes
+      - name: Run offline rules and simulated sessions
+        run: |
+          dotnet restore tests/RatLab.Tests --locked-mode
+          dotnet test tests/RatLab.Tests --configuration Release --no-restore --nologo

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rat Lab 平衡验证"
+  short_description: "用可重复的小局实验评审职业强度、资源预算和双方的反制空间"
+  default_prompt: "使用 $ratlab-balance 检查一个平衡假设，给出对照方案和回滚条件。"

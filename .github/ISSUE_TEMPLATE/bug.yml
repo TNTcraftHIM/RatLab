@@ -1,0 +1,23 @@
+name: 行为异常
+description: 报告游戏内、构建或安装问题
+title: "[Bug] "
+body:
+  - type: textarea
+    id: setup
+    attributes:
+      label: 运行条件
+      description: 游戏 Build、版本或提交、哪一端装了哪些插件、人数和厨师数
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 怎么重现
+      description: 写清加入方式、角色、操作顺序、预期与实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 脱敏证据
+      description: 只贴相关日志片段，移除玩家名、Steam ID、目录和房间信息。不要上传游戏程序集。

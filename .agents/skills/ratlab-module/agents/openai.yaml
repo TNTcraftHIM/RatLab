@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rat Lab 模块开发"
+  short_description: "为 Rat Lab 选择合适模块，开发并验证房主与玩家端行为"
+  default_prompt: "使用 $ratlab-module 把新玩法落到合适的模块，并完成边界测试。"

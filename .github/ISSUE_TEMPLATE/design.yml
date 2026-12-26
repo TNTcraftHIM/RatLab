@@ -1,0 +1,21 @@
+name: 玩法提案
+description: 描述一个可对照测试的玩法变化
+title: "[Design] "
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: 适合哪个模块
+      options: [Multiplayer, QoL, Advanced, 待讨论]
+  - type: textarea
+    id: loop
+    attributes:
+      label: 触发、收益和反制
+      description: 双方能看到什么，何时能打断，每轮可用多少次
+    validations:
+      required: true
+  - type: textarea
+    id: trial
+    attributes:
+      label: 首轮试验
+      description: 用什么人数、哪一项对照、观察到什么就应调低强度或撤回

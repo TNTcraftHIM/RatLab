@@ -1,0 +1,29 @@
+Rat Lab / Windows Steam · 开发预览
+适配检查基于 Rat Game Build 27255890。请先在朋友房里小规模试用。
+
+第一次装
+1. 退出游戏。找到 Rat Game.exe 所在目录。
+2. 尚未装 BepInEx 5 的玩家先把官方 Windows x64 压缩包解压到该目录，确保 winhttp.dll 与 Rat Game.exe 同层。
+   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
+3. 打开下列所需的模块目录，把目录内的 BepInEx 文件夹合并到游戏目录。保留已有文件。
+   核对最终路径为 BepInEx\plugins\RatLab.API.dll。数字编号目录不应出现在游戏目录中。
+4. 从 Steam 正常启动。原来用过单 DLL 原型的玩家，请先将旧 RatLab.dll 移出 plugins，避免重复加载。
+   模组不改写游戏 DLL。若之前使用过独立人数补丁，移除本模组不会撤销该补丁。
+
+按需选装
+01-API          每个使用任意模块的人都装。只装它不会更改分队或加技能。
+02-Multiplayer  房主装。主菜单和房间设置可调 2～32 人，默认 16 人、1 厨师。
+03-QoL          房主装。显示实际连接人数与 Steam 大厅人数，可分别启用逆风开笼和数独开笼。
+04-Advanced     全员装。房主打开“进阶对抗”。在对抗模式大厅按 F6 选老鼠职业，等全部确认再开局。
+                没有全员确认时，本局不开进阶。Multiplayer 和 QoL 照常工作。
+
+建议首测
+仅扩大房间时，房主只装 01 + 02。仅试数独时，房主只装 01 + 03。完整小局可让房主装四个，其他人只装 01 + 04。
+首局建议 6 人、1 名厨师，其他变量先不动。通过游戏内好友房间列表加入，等人齐再开局。
+提前把 RatLab-Card.html 发给朋友了解技能。该卡在浏览器离线打开。RatLab-Guide.html 还可查询原版规则和试算人数。
+
+排查与停用
+进阶人数不齐时确认各方使用同一套 API 与 Advanced，并在大厅等几秒。Steam 直接邀请有时会绕过大厅。
+若仍未齐，全员从游戏内好友列表重新进入房间。用 BepInEx\LogOutput.log 确认各插件是否成功加载。
+退出游戏后移走相应 RatLab.*.dll 即可停用该模块。其他模块仍在用时保留 API。不要删除其他 Mod 的文件。
+未进行真人 Steam 联机压力测试。32 是可设置的实验上限。
