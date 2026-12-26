@@ -1,0 +1,33 @@
+# Build-only inputs and outputs
+.deps/
+.artifacts/
+artifacts/
+**/bin/
+**/obj/
+**/TestResults/
+.vs/
+.idea/
+*.user
+*.suo
+*.local.props
+*.local.targets
+.env
+.env.*
+*.log
+*.tmp
+*.zip
+*.nupkg
+*.dll
+*.pdb
+*.mdb
+*.exe
+*.bak
+*.cfg
+*.assets
+**/Managed/
+**/BepInEx/
+**/Rat Game_Data/
+**/decompiled/
+**/node_modules/
+__pycache__/
+*.pyc

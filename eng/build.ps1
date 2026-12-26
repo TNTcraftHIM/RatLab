@@ -1,0 +1,38 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [string]$GameDir = $env:RATLAB_GAME_DIR,
+    [switch]$Offline
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or supply -GameDir.' }
+$managed = (Resolve-Path -LiteralPath (Join-Path $GameDir 'Rat Game_Data/Managed')).Path
+$core = Join-Path $root '.deps/BepInEx/core'
+if (!(Test-Path -LiteralPath "$core/BepInEx.dll")) { throw 'Run ./eng/prepare.ps1 first.' }
+
+function Invoke-DotnetChecked {
+    & dotnet @args
+    if ($LASTEXITCODE -ne 0) { throw "dotnet $($args[0]) failed." }
+}
+
+Push-Location $root
+try {
+    $flags = @('-m:1', '-p:UseSharedCompilation=false', "-p:GameDir=$GameDir")
+    if ($Offline) { $flags += '-p:NuGetAudit=false' }
+    Invoke-DotnetChecked restore tests/RatLab.Tests --locked-mode @flags
+    Invoke-DotnetChecked build RatLab.slnx -c Release --nologo @flags
+    Invoke-DotnetChecked test tests/RatLab.Tests -c Release --no-build --no-restore --nologo
+    foreach ($area in 'src','tests') {
+        Invoke-DotnetChecked format whitespace $area --folder --verify-no-changes
+    }
+    $plugins = Join-Path $root '.artifacts/plugins'
+    New-Item -Type Directory -Path $plugins -Force | Out-Null
+    foreach ($name in 'RatLab.API','RatLab.Multiplayer','RatLab.QoL','RatLab.Advanced') {
+        Copy-Item -LiteralPath "src/$name/bin/Release/netstandard2.1/$name.dll" -Destination $plugins -Force
+    }
+    Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll $managed $core $plugins
+} finally {
+    Pop-Location
+}

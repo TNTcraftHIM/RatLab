@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <Version>0.0.0-dev</Version>
+    <Authors>RatLab contributors</Authors>
+    <RepositoryUrl>https://github.com/TNTcraftHIM/RatLab</RepositoryUrl>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>10.0</AnalysisLevel>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RestorePackagesWithLockFile Condition="'$(MSBuildProjectName)' == 'RatLab.Tests'">true</RestorePackagesWithLockFile>
+    <RatLabRoot>$(MSBuildThisFileDirectory)</RatLabRoot>
+    <GameDir Condition="'$(GameDir)' == ''">$(RATLAB_GAME_DIR)</GameDir>
+    <Managed>$(GameDir)/Rat Game_Data/Managed</Managed>
+    <BepCore>$(RatLabRoot).deps/BepInEx/core</BepCore>
+  </PropertyGroup>
+</Project>

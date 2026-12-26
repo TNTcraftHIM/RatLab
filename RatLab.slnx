@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RatLab.API/RatLab.API.csproj" />
+    <Project Path="src/RatLab.Multiplayer/RatLab.Multiplayer.csproj" />
+    <Project Path="src/RatLab.QoL/RatLab.QoL.csproj" />
+    <Project Path="src/RatLab.Advanced/RatLab.Advanced.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RatLab.Tests/RatLab.Tests.csproj" />
+    <Project Path="tests/RatLab.ContractCheck/RatLab.ContractCheck.csproj" />
+  </Folder>
+</Solution>
