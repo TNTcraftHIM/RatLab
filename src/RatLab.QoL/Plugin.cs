@@ -17,7 +17,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
-        _rescue = Config.Bind("Cage", "Rescue", false, "至少两只且过半或恰好一半的活鼠被关时，开笼耗时缩短四分之一。");
+        _rescue = Config.Bind("Cage", "Rescue", false, "至少两只且达到半数的活鼠被关时，开笼耗时缩短四分之一。");
         _sudoku = Config.Bind("Cage", "Sudoku", false, "解完数独时若有活鼠被关，开门五秒。");
         Panel.RoomOptions += Counts;
         Panel.GameOptions += Draw;

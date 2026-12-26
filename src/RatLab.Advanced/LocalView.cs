@@ -95,7 +95,7 @@ internal static class LocalView
         string status = _state.Wait < 0 ? "已用完" : _state.Wait > 0 ? $"冷却 {Mathf.CeilToInt(_state.Wait)} 秒" : "就绪";
         string title = $"{Name(_state.Job)}  /  {status}  ·  本职业全队剩余 {_state.Charges} 次";
         string detail = _state.Guards >= 0
-            ? $"侦察快报  ·  {Place((Location)_state.CageLocation)}笼边 4 米内有 {_state.Guards} 名厨师"
+            ? $"侦察  ·  {Place((Location)_state.CageLocation)}笼边 4 个单位内有 {_state.Guards} 名厨师"
             : Hint(_state.Job);
         DrawBox(title, detail);
     }
@@ -135,7 +135,7 @@ internal static class LocalView
 
     private static string Hint(Job value) => value switch
     {
-        Job.Fighter => "被抱满 0.5 秒按 F 挣脱，距笼 1.8 米内无效。",
+        Job.Fighter => "被抱满 0.5 秒按 F 挣脱，距笼 1.8 个单位内无效。",
         Job.Trickster => "空手冲刺中按 F，短暂加速并尝试制造假警报。",
         _ => "两只活鼠被关后，在笼外按 F 侦察守卫人数。"
     };
