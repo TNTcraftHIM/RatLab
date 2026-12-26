@@ -19,6 +19,8 @@ public class SessionTests : IDisposable
         GameManager.instance = new GameManager();
         SteamNetworkManager.instance = new SteamNetworkManager { CurrentLobby = new Lobby() };
         NetworkManager.Singleton = _net;
+        _net.ConnectedClients.Add(0, new object());
+        _net.ConnectedClients.Add(7, new object());
         Plugin.Requested = true;
         Lobby.Writable = true;
         Lobby.Data = null;

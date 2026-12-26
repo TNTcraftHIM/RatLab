@@ -29,10 +29,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | --- | --- | --- |
 | xUnit 纯规则 | 分队、共享资源、边界、计时、确认名单 | Unity 生命周期 |
 | 模拟会话 | 使用真实 Session 源码和模拟 Steam/NGO 接收器，验证长度、来源、标识、断线 | 网络传输、实际延迟 |
+| Windows 组合测试 | 真实 HarmonyX 加载 8 种插件组合，模拟动作、HUD 文本、抓取、名额和冷却 | Unity 渲染、BepInEx 实际启动或 Steam 通信 |
 | 本机契约 | DLL 依赖、13 个目标和参数、外部成员可解析 | 补丁一定被游戏实际执行 |
 | 游戏内测试 | HUD、连房、抓取、过图、计分和返场 | 未覆盖地图和人数的稳定性 |
 
 更换游戏版本时先加载原版确认能正常进大厅，记下主菜单 Build。关闭游戏后用新的本地程序集执行构建。若游戏路径不同，请重新设置环境变量。无需将新旧 DLL 复制到仓库。
+
+### 组合测试
+
+在 Windows x64 上运行 `./eng/prepare.ps1` 和 `./eng/smoke.ps1`。使用 .NET 10 的编译器、系统 .NET Framework 4.8 和经过校验的 HarmonyX。驱动程序将相同的四份插件源码分别绑定到模拟类型，在八个新进程中测试 API 独装以及三种可选模块的所有组合。掩码中 1 表示 Multiplayer，2 表示 QoL，4 表示 Advanced。失败时可在 `.artifacts/smoke` 里运行 `./Run.exe 7` 复现全装组合。
+
+模拟对象只用于观察明确的行为契约。真实游戏签名由 ContractCheck 另行读取。不要把 `.artifacts/smoke` 中的任何 DLL 放进游戏。安装包只从 `.artifacts/plugins` 的正式构建中取文件。
 
 ## 定位异常
 

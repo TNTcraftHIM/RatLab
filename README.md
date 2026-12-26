@@ -26,6 +26,7 @@ Rat Game 的非官方 Windows / Steam 模组。一个公共 API，三个彼此�
 | 需要做什么 | 第一步 |
 | --- | --- |
 | 没有安装游戏，先跑规则与会话模拟 | `dotnet test tests/RatLab.Tests -c Release` |
+| Windows 上验证八种插件组合 | 先运行 `./eng/prepare.ps1`，再运行 `./eng/smoke.ps1`，不需要游戏 |
 | 在本机编译和打包 | [维护手册](docs/maintenance.md) |
 | 做新的独立插件 | [API 手册与脚手架](docs/api.md) |
 
