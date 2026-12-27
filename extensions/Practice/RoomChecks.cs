@@ -509,6 +509,14 @@ internal static partial class RoomChecks
         Check("game and Unity muted", GameSettings.Current.MasterVolume == 0 && (Room.HasArg("-noaudio") || AudioListener.volume == 0 || AudioListener.pause));
         Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.HasArg("-ratlab-skills-check"))
+        {
+            if (_failed == 0)
+                yield return CheckKitchenSkills(chef, rat);
+            Room.Trace($"KITCHEN SKILLS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         Snapshot("sprint");
         yield return Delay(.2f);
         PracticeHud.Preview = true;
