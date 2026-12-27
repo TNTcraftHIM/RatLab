@@ -65,8 +65,10 @@ internal static class Projection
             return;
         }
 
-        if (ghost.HeldObject)
-            ghost.HeldObject.Drop(ghost);
+        // 同帧争抢时幽灵的手部引用可能滞后，归位只能放下仍由它持有的物品。
+        var item = ghost.HeldObject;
+        if (item && item.HeldBy == ghost)
+            item.Drop(ghost);
         ghost.ControllingClientIdVar.Value = Parked;
         rat.ControllingClientIdVar.Value = rat.OwnerClientId;
         ghost.NetworkObject.Despawn();
@@ -104,7 +106,8 @@ internal static class Projection
     private static bool Revive(NetworkBehaviourReference reference) =>
         !Body || (reference.TryGet(out GhostController ghost) && ghost != Spirit);
 
-    // 原版身体死亡三秒后会再请求一次幽灵。交出控制权的身体不能重复申请。
+    // 身体死亡三秒后会再请求幽灵。期间名单可能变化，按实际控制关系判断。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]
-    private static bool Spawn(ulong controllingClientId) => controllingClientId != Parked || !Plugin.Active;
+    private static bool Spawn(GameManager __instance, ulong ownerClientId, ulong controllingClientId) =>
+        controllingClientId != Parked || !__instance.GetControlledPlayerControllerForClient(ownerClientId);
 }

@@ -11,6 +11,8 @@ public static class UiProbe
     public static float Energy, Wait;
     public static double BoostUntil;
     public static int Choice, Style, Decoys, Doubles, Intercepts, Moves, Baits, Hunts, Swaps;
+    public static Action<ulong, ulong> NotifySwap;
+    public static int SwapNotices;
     public static ulong LastActor;
     public static bool AllowSceneEffect;
     public static int Thunder, Projections;
@@ -72,6 +74,7 @@ namespace UnityEngine
     public struct Quaternion { }
     public static class Random { public static int Range(int l, int h) => l; }
     public class Component : Object { public Transform transform = new Transform(); }
+    public class MonoBehaviour : Component { }
     public class Transform : Object { public Vector3 position, forward = new Vector3(0, 0, 1), right = new Vector3(1, 0, 0); }
     public class CharacterController : Component { }
     public struct Vector3

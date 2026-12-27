@@ -76,27 +76,35 @@ public sealed class Plugin : BaseUnityPlugin
             if (InputController.instance.GetKeyDown(Key.F7))
                 Session.Cycle(chef: true);
         }
+        bool running = CheckPlayers();
         if (LocalView.ActionPressed())
             Session.RequestAction();
         if (LocalView.UtilityPressed())
             Session.RequestAction(utility: true);
 
-        if (!Active)
+        if (!running)
         {
             if (Projection.Active)
                 Projection.End(false);
             return;
         }
+        if (Jobs.Tick() || Time.unscaledTime >= _nextFrame)
+            Broadcast(GameManager.instance);
+    }
+
+    // 原版 RPC 和自定义消息都可能在本帧 Update 之前抵达。
+    private static bool CheckPlayers()
+    {
+        if (!Active)
+            return false;
         var game = GameManager.instance;
         Session.Members.CheckMembership(game.NetworkManager.ConnectedClientsIds);
-        if (!Session.Members.Running)
-        {
-            Projection.End(false);
-            Panel.Notify("参与名单改变，本局停用进阶技能。");
-            Broadcast(game);
-        }
-        else if (Jobs.Tick() || Time.unscaledTime >= _nextFrame)
-            Broadcast(game);
+        if (Session.Members.Running)
+            return true;
+        Projection.End(false);
+        Panel.Notify("参与名单改变，本局停用进阶技能。");
+        Broadcast(game);
+        return false;
     }
 
     private static void StartMatch(GameManager game)
@@ -122,7 +130,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     internal static void RequestAction(ulong sender, bool utility = false)
     {
-        if (!Active)
+        if (!CheckPlayers())
             return;
         var game = GameManager.instance;
         var player = game.GetControlledPlayerControllerForClient(sender);
@@ -142,7 +150,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private static void OnTaunt(RatController rat)
     {
-        if (Active && Jobs.Use(rat))
+        if (CheckPlayers() && Jobs.Use(rat))
             Broadcast(GameManager.instance);
     }
 

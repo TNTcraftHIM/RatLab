@@ -112,7 +112,7 @@ namespace Unity.Netcode
 
         public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback)
         {
-            if (Handler != null || channel != "ratlab.advanced.v5")
+            if (Handler != null || channel != "ratlab.advanced.v6")
                 throw new InvalidOperationException(channel);
             Handler = callback;
         }
@@ -136,6 +136,14 @@ namespace Unity.Netcode
         public Dictionary<ulong, object> ConnectedClients { get; } = new();
         public IReadOnlyList<ulong> ConnectedClientsIds => ConnectedClients.Keys.ToArray();
         public event Action<ulong> OnClientDisconnectCallback;
+        public event Action<bool> OnServerStopped;
+        public void StopServer()
+        {
+            bool wasHost = IsHost;
+            IsHost = false;
+            OnServerStopped?.Invoke(wasHost);
+        }
+
         public void Disconnect(ulong id)
         {
             ConnectedClients.Remove(id);

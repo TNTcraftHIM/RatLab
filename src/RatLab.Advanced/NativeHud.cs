@@ -89,7 +89,7 @@ internal static class HudArt
 internal static class NativeHud
 {
     private static RectTransform _root, _lobby, _callout;
-    private static TextMeshProUGUI _hint, _choice, _warning;
+    private static TextMeshProUGUI _hint, _choice, _preview, _warning;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
@@ -180,10 +180,12 @@ internal static class NativeHud
         if (!_lobby)
         {
             var game = GameCanvas.instance.GetScreen<GameScreen>();
-            _lobby = HudArt.Rect(screen.transform, "RatLab Roles", Vector2.one, -28, -34, 652, 61);
+            _lobby = HudArt.Rect(screen.transform, "RatLab Roles", Vector2.one, -28, -34, 652, 96);
             _lobby.localRotation = Quaternion.Euler(0, 0, -1.5f);
             HudArt.Ribbon(game, _lobby, HudArt.Gold);
-            _choice = HudArt.Label(HudArt.Rect(_lobby, "Choice", HudArt.Mid, 0, 0, 632, 58), 24,
+            _choice = HudArt.Label(HudArt.Rect(_lobby, "Choice", HudArt.Mid, 0, 17, 632, 42), 24,
+                HudArt.Ink, TextAlignmentOptions.Center);
+            _preview = HudArt.Label(HudArt.Rect(_lobby, "Preview", HudArt.Mid, 0, -17, 632, 33), 20,
                 HudArt.Ink, TextAlignmentOptions.Center);
         }
         if (_lobby.parent != screen.transform)
@@ -192,7 +194,27 @@ internal static class NativeHud
         string state = synced ? $"已确认 {frame.Confirmed}/{frame.Players}" : "确认中";
         string role = mode == Assignment.Balanced ? "鼠职随机均分" : $"F6 鼠职  {Name(job)}";
         HudArt.Set(_choice, $"{role}     F7 厨师  {StyleName(Session.Style)}     {state}");
+        string mouse = mode == Assignment.Balanced ? "开局后揭晓职业" : Preview(job);
+        string cook = Session.Style switch
+        {
+            ChefStyle.Scarecrow => "假人带走心跳 6 秒",
+            ChefStyle.Hunt => "盯住后隔墙追踪 5 秒",
+            _ => "标记最近的跑动鼠"
+        };
+        HudArt.Set(_preview, $"鼠  {mouse}     ·     厨  {cook}");
     }
+
+    private static string Preview(Job role) => role switch
+    {
+        Job.Scout => "透视厨师，冲刺不耗体力",
+        Job.Trickster => "假鼠直跑，自己加速",
+        Job.Fighter => "近身截击，连按挣脱",
+        Job.Glider => "按住跳跃滑翔",
+        Job.Shaman => "呼雷掩盖任务警报",
+        Job.Medium => "离体搬物，超时会死",
+        Job.Swapper => "随机换位，笼里也能用",
+        _ => ""
+    };
 
     public static void Off()
     {
@@ -254,8 +276,6 @@ internal static class NativeHud
             _cooling = cooling;
             _pop = now + .29f;
             _nextText = 0f;
-            if (cooling && state.Job == Job.Swapper)
-                Say("换位成功  ·  饱食度 -15%");
             if (!cooling && AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }

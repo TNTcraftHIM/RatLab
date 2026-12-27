@@ -88,9 +88,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV5HasTheExpectedFixedLayout()
+    public void ProtocolV6HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v5", Session.Channel);
+        Assert.Equal("ratlab.advanced.v6", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(176, Marshal.SizeOf<Frame>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());

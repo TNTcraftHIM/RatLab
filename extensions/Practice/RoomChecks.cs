@@ -436,6 +436,46 @@ internal static class RoomChecks
         var swappedIn = Exercises.Mice.Single(m => m.IsInCage());
         Check("swapped-in rat protected from immediate return", !Swap.Try(rat) && swappedIn.IsInCage());
         Snapshot("swap");
+        foreach (bool alternate in new[] { false, true })
+        {
+            Exercises.OtherApproach = alternate;
+            Room.Select(Course.RescueRelay);
+            var helper = Exercises.Mice[3];
+            string lane = alternate ? "right" : "left";
+            yield return Delay(.6f);
+            Check($"relay {lane} three inside", Exercises.Trapped == 3 && rat.IsInCage() &&
+                !helper.IsInCage() && !door.IsOpenVar.Value);
+            var start = helper.CharacterController.transform.position;
+            if (!alternate)
+                Snapshot("relay-start");
+            yield return Delay(1.85f);
+            Check($"relay {lane} helper moves", Vector3.Distance(start, helper.CharacterController.transform.position) > .5f);
+            rat.TauntServerRpc();
+            yield return Delay(.3f);
+            Check($"relay {lane} trade keeps cage closed", Exercises.Relay.Traded && !Exercises.Relay.Won &&
+                !rat.IsInCage() && helper.IsInCage() && Exercises.Trapped == 3 && !door.IsOpenVar.Value);
+            var aim = door.GetComponent<Collider>().bounds.center;
+            rat.FirstPersonCameraPosition.LookAt(aim);
+            GameCamera.instance.HardsetPosition();
+            yield return Delay(.3f);
+            bool reachable = rat.PossibleInteractables.Contains(door) && door.CanBeInteractedBy(rat);
+            Check($"relay {lane} can reach lock after well-timed trade", reachable);
+            Room.Trace($"Relay {lane} reached {rat.CharacterController.transform.position}, door {aim}");
+            if (reachable)
+                door.StartInteract(rat);
+            yield return Delay(1f);
+            Check($"relay {lane} trade alone does not win", !Exercises.Relay.Won && !door.IsOpenVar.Value);
+            if (!alternate)
+                Snapshot("relay-door");
+            yield return Delay(4.5f);
+            Check($"relay {lane} rescue requires helper crossing", Exercises.Relay.Won && !helper.IsInCage());
+            if (!alternate)
+                Snapshot("relay-won");
+        }
+        Exercises.OtherApproach = false;
+        Room.Select(Course.RescueRelay);
+        yield return Delay(RescueRelay.Seconds + .3f);
+        Check("relay timeout is a loss", Exercises.Relay.Finished && !Exercises.Relay.Won);
         Room.Select(Course.Layout);
         yield return Delay(.65f);
         int firstPlan = Restaurant.Layout;

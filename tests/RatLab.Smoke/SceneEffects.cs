@@ -46,6 +46,8 @@ internal static class FieldEffects
             UiProbe.Decoys++;
         if (cast.Kind == EffectKind.Scarecrow)
             UiProbe.Doubles++;
+        if (cast.Kind == EffectKind.Swapped)
+            UiProbe.SwapNotices++;
     }
 }
 
@@ -85,7 +87,9 @@ internal static class Hunt
 
 internal static class Swap
 {
-    public static void Reset() { }
+    public static void Reset() => UiProbe.NotifySwap = (actor, recipient) =>
+        Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
+
     public static bool Try(RatController rat)
     {
         UiProbe.Swaps++;

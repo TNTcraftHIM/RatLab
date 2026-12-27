@@ -39,7 +39,11 @@ namespace RatLab.Advanced
         public static Roster Members { get; } = new();
         public static Job Preference { get; set; } = Job.Trickster;
         public static ChefStyle Style { get; set; }
-        public static void Emit(Cast cast) => FieldEffects.Play(cast);
+        public static void Emit(Cast cast, ulong? recipient = null)
+        {
+            if (!recipient.HasValue || recipient == GameManager.instance.NetworkManagerReal.LocalClientId)
+                FieldEffects.Play(cast);
+        }
         public static bool Offered => false;
         public static Assignment Mode => Assignment.Choice;
         public static Frame LobbyFrame(ulong player) => default;

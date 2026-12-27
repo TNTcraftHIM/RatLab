@@ -51,9 +51,9 @@
     "name": "换位师",
     "query": "饥饿",
     "status": "进阶",
-    "play": "按 F 和随机一名活队友交换位置，成功消耗本人 15% 饱食度。笼里也能换，笼门保持原状，被换进来的队友还得等人救。",
-    "counter": "个人冷却 20 秒。双方 3 秒内不能再被换。被抱、眩晕、离体、躲藏、过管或在危险区的鼠不参与。双方同在笼内、饱食度不足或无合适目标时不会扣费。",
-    "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade"
+    "play": "按 F 与随机活队友换位。只有双方看到对方名字。成功消耗本人 15% 饱食度，个人冷却 20 秒，双方 3 秒内不能再换。没人能换时会提示，不扣费也不进冷却。",
+    "counter": "同笼不能互换。被抱、眩晕、离体、躲藏、过管或在危险区的鼠不参与。单人练习按 X 试换位，按 J 练「谁救谁」。换出笼子后门仍关着，回头对准笼门长按 E 救队友。",
+    "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade · FieldEffects.Play"
   },
   {
     "name": "敲锅听声",
@@ -118,6 +118,14 @@
     "play": "进阶对抗默认开启，房主能独立关闭。法阵和五根蜡烛一起换到一个候选点，不会连续两局落在同一位置。",
     "counter": "法阵与任务机关错开。仍由活鼠用打火机点亮五根蜡烛，幽灵到场复活。沿用原版复活次数和操作。",
     "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw"
+  },
+  {
+    "name": "厨师轮班",
+    "query": "ChefClientIdVar",
+    "status": "QoL",
+    "play": "房主在普通对抗中开启，默认关闭。随机选厨时优先选本房间当厨次数少的人，次数相同尽量避免上局厨师连任。",
+    "counter": "手动点名优先。多厨局逐个名额轮换，厨师总数不变。关闭轮班或结束房间会清空记录。",
+    "source": "RatLab.QoL / ChefRotation.Choose · Rotation.Apply"
   },
   {
     "name": "逆风开笼",

@@ -25,6 +25,22 @@ internal static class Exercises
     private static Vector3 _aimPoint;
     private static float _aimUntil;
     private static ClosingTime _challenge;
+    internal static RescueRelay Relay { get; private set; }
+    internal static bool OtherApproach;
+    private static Vector3 _approach, _doorstep, _chefStart;
+    internal static string RelayText
+    {
+        get
+        {
+            if (Relay.Won)
+                return $"双双脱险  ·  {Relay.Elapsed:F1} 秒    G 换路线";
+            if (Relay.Finished)
+                return Relay.Traded ? "迟了一步，队友还在笼里    R 重试" : "没救到队友    R 重试";
+            string action = Relay.Traded ? (Door.IsOpenVar.Value ? "等队友跑出来" : "换进去了，快救他") : "等队友跑近";
+            int left = Mathf.CeilToInt(RescueRelay.Seconds - Relay.Elapsed);
+            return $"剩 {left} 秒    {action}    G 换路线";
+        }
+    }
     private static float _best = float.PositiveInfinity;
     private static float _nextCensus;
     private static int _latestCount;
@@ -64,7 +80,6 @@ internal static class Exercises
             Cage.LocationVar.Value = anchor.Location;
         }
         Physics.SyncTransforms();
-        _exit = Outside(.75f);
         var spawn = game.GetChefSpawnPoint();
         _center = Floor(spawn.position);
         _forward = Vector3.ProjectOnPlane(spawn.forward, Vector3.up).normalized;
@@ -134,6 +149,7 @@ internal static class Exercises
 
         bool chefMode = TrainingRules.ChefCourse(course);
         _challenge = course == Course.ClosingTime ? new ClosingTime() : null;
+        Relay = course == Course.RescueRelay ? new RescueRelay() : null;
         _nextCensus = _openedAt = 0;
         foreach (var actor in _game.AllPlayerControllers.ToArray())
         {
@@ -152,6 +168,10 @@ internal static class Exercises
         Chef.UserNameVar.Value = "练习厨师";
         if (Door.IsOpenVar.Value)
             Door.CloseCageServerRpc();
+        // 原版关门后仍会逐帧旋转门板。重练时先复位，再从碰撞体取本轮落点。
+        Door.DoorTransform.localEulerAngles = Door.ClosedAngle;
+        Physics.SyncTransforms();
+        _exit = Outside(.75f);
         Door.IsTimingVar.Value = false;
         Door.FillAmountVar.Value = 0f;
         _game.CageOpenTimeVar.Value = 4f;
@@ -240,6 +260,22 @@ internal static class Exercises
             var edge = Outside(.19f);
             FaceRat(Rat, edge, DoorPoint());
             FaceChef(Outside(2.45f), DoorPoint());
+        }
+        if (course == Course.RescueRelay)
+        {
+            // 从厨房笼前两条不同的空地折返。只有 3 号陪练在笼外，仍走真实随机换位。
+            var anchor = Cage.transform.position;
+            _approach = Floor(anchor + (OtherApproach
+                ? new Vector3(-2.7f, 0, .15f) : new Vector3(-1.1f, 0, -2.5f)));
+            _doorstep = Outside(.19f);
+            _chefStart = Floor(anchor + new Vector3(-.45f, 0, -3.6f));
+            FaceRat(Mice[3], _approach, DoorPoint());
+            var middle = Cage.RatTargetTransform.position;
+            var back = Cage.transform.right * .32f;
+            FaceRat(Mice[1], middle + back + Cage.transform.forward * .22f, DoorPoint());
+            FaceRat(Mice[2], middle + back - Cage.transform.forward * .22f, DoorPoint());
+            FaceRat(Rat, middle - back, _exit + Vector3.up * .12f);
+            FaceChef(_chefStart, _doorstep);
         }
         if (course == Course.Layout)
         {
@@ -384,7 +420,40 @@ internal static class Exercises
         }
     }
 
-    public static void Observe()
+    private static void MoveOnFloor(CharacterController controller, Vector3 point, float speed)
+    {
+        var move = Vector3.ProjectOnPlane(point - controller.transform.position, Vector3.up);
+        controller.Move(Vector3.ClampMagnitude(move, Time.deltaTime * speed));
+    }
+
+    private static void ObserveRelay(bool open)
+    {
+        if (Relay.Finished)
+            return;
+        var helper = Mice[3];
+        Relay.Tick(Time.deltaTime, !Rat.IsInCage() && !Rat.IsHeldByChef, helper.IsInCage(), open);
+        if (Relay.Finished)
+        {
+            Room.Toast(Relay.Won ? "换位成功，两只鼠都跑了！" : "厨师回来了！");
+            return;
+        }
+        if (!Relay.Traded && !helper.IsInCage())
+        {
+            // 从正面靠近门锁，在门口稍停，沿原路折返。
+            float time = Mathf.PingPong(Relay.Elapsed, 2.6f);
+            var point = time < 1.6f ? Vector3.Lerp(_approach, _exit, time / 1.6f)
+                : Vector3.Lerp(_exit, _doorstep, (time - 1.6f) / .5f);
+            MoveOnFloor(helper.CharacterController, point, 1.6f);
+        }
+        if (Relay.Traded && open && Time.time - _openedAt >= .3f)
+            MoveOnFloor(helper.CharacterController, _exit, 1.6f);
+
+        // 陪练只负责标出追兵接近，不替真人执行抓取，也不改变技能和计分。
+        var target = Vector3.Lerp(_chefStart, _doorstep, Relay.Elapsed / RescueRelay.Seconds);
+        MoveOnFloor(Chef.CharacterController, target, 1f);
+    }
+
+    public static void Observe(bool playing)
     {
         if (_attempted == Time.frameCount)
             return;
@@ -393,6 +462,8 @@ internal static class Exercises
         if (open && !_wasOpen)
             _openedAt = Time.time;
         _wasOpen = open;
+        if (Relay != null && playing)
+            ObserveRelay(open);
         if (Room.Current == Course.Rescue && open)
         {
             for (int i = 1; i <= 2; i++)
@@ -400,11 +471,8 @@ internal static class Exercises
                 var mouse = Mice[i];
                 if (mouse.IsControlled || mouse.IsHeldByChef || Time.time - _openedAt < .30f + .28f * i)
                     continue;
-                var pos = mouse.CharacterController.transform.position;
                 var goal = _exit + Cage.transform.forward * (i == 1 ? .2f : -.2f);
-                var move = Vector3.ProjectOnPlane(goal - pos, Vector3.up);
-                if (move.sqrMagnitude > .005f)
-                    mouse.CharacterController.Move(Vector3.ClampMagnitude(move, Time.deltaTime * 1.6f));
+                MoveOnFloor(mouse.CharacterController, goal, 1.6f);
             }
         }
         if (Time.time < _aimUntil)

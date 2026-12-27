@@ -19,7 +19,7 @@ public sealed class Room : BaseUnityPlugin
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
-        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X
+        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J
     };
     private static ManualLogSource _log;
     private string _phase;
@@ -182,7 +182,12 @@ public sealed class Room : BaseUnityPlugin
             }
             if (Current == Course.Listening && input.GetKeyDown(Key.B))
                 Exercises.GiveCheese();
-            if (Current != Course.ClosingTime)
+            if (Current == Course.RescueRelay && input.GetKeyDown(Key.G))
+            {
+                Exercises.OtherApproach = !Exercises.OtherApproach;
+                Select(Current);
+            }
+            else if (Current is not (Course.ClosingTime or Course.RescueRelay))
             {
                 if (Current == Course.Layout && input.GetKeyDown(Key.T))
                     Exercises.NextTable();
@@ -203,7 +208,7 @@ public sealed class Room : BaseUnityPlugin
             }
         }
 
-        Exercises.Observe();
+        Exercises.Observe(_checking || Application.isFocused);
         if (Time.unscaledTime - _lastFrame >= 0.15f)
         {
             _lastFrame = Time.unscaledTime;
@@ -226,7 +231,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Thunder => Job.Shaman,
-            Course.Swap => Job.Swapper,
+            Course.Swap or Course.RescueRelay => Job.Swapper,
             _ => Job.Scout
         };
         Session.Preference = job;
@@ -269,7 +274,7 @@ public sealed class Room : BaseUnityPlugin
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
     private static void Use(RatController __instance)
     {
-        if (!Round.Active || !__instance.IsControlled || __instance.TimeSinceTaunt != 0 ||
+        if (!Round.Active || Exercises.Relay?.Finished == true || !__instance.IsControlled || __instance.TimeSinceTaunt != 0 ||
             __instance.IsStunnedOrDead() || _tauntFrame == Time.frameCount)
             return;
         _tauntFrame = Time.frameCount;

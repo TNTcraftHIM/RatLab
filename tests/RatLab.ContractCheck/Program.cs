@@ -20,7 +20,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Multiplayer"] = ("ratlab.multiplayer", 2),
-    ["RatLab.QoL"] = ("ratlab.qol", 3),
+    ["RatLab.QoL"] = ("ratlab.qol", 4),
     ["RatLab.Advanced"] = ("ratlab.advanced", 10)
 };
 

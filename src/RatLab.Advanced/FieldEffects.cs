@@ -67,16 +67,22 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
-        var game = GameManager.instance;
-        var actor = game.AllPlayerControllers.Find(p => p && p.IsSpawned && p.NetworkObjectId == cast.Actor);
-        if (!actor)
-            return;
-        if (cast.Kind == EffectKind.Swapped)
+        if (cast.Kind == EffectKind.NoSwap)
         {
-            if (actor.IsControlled)
-                NativeHud.Say("你被换位了！", 1.8f);
+            NativeHud.Say("没人能换  ·  未扣饱食度");
             return;
         }
+        var game = GameManager.instance;
+        var actor = game.AllPlayerControllers.Find(p => p && p.IsSpawned && p.NetworkObjectId == cast.Actor);
+        if (cast.Kind is EffectKind.Swapped or EffectKind.Swapping)
+        {
+            string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null);
+            NativeHud.Say(cast.Kind == EffectKind.Swapped
+                ? $"{other} 和你换了位置！" : $"和 {other} 换位  ·  饱食度 -15%", 2f);
+            return;
+        }
+        if (!actor)
+            return;
         if (!_root)
             _root = new GameObject("RatLab · 场景技能");
         var effect = new GameObject("RatLab " + cast.Kind).AddComponent<FieldEffects>();

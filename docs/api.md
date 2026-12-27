@@ -40,4 +40,6 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 多人抓取与截击都要对同一持有关系作判断，[Capture](../src/RatLab.API/Capture.cs) 统一负责抓取保护与原版解绑。是否正对厨师、四次按键算不算完成、挣脱与截击共用多久冷却，只在 [Advanced](../src/RatLab.Advanced/Jobs.cs) 中处理。调用方用 `BlockSecondsLeft` 的额外秒数查询同一厨师的保护期，不额外持有另一份计时。
 
-数独每盘只认第一次完成，由 [QoL](../src/RatLab.QoL/Jailbreak.cs) 使用 `Round.Id` 去重。换位候选、任务布局、响铃奶酪和追猎对象也各自只在 Advanced 中处理。公开新事件之前先说明哪些模块会共用它、哪个执行端触发、何时清理及如何验证 API 单独加载时行为不变。更多取舍见[白皮书](whitepaper.md)。
+数独每盘只认第一次完成，由 [QoL](../src/RatLab.QoL/Jailbreak.cs) 使用 `Round.Id` 去重。[厨师轮班](../src/RatLab.QoL/ChefRotation.cs) 在原版选角时调整人选，等 `Round.Started` 后记录实际厨师。两个模块共用选角入口，各自负责名额和轮班，不新增公共事件。
+
+换位候选、任务布局、响铃奶酪和追猎对象归 Advanced。公开新事件之前先说明哪些模块会共用它、哪个执行端触发、何时清理及如何验证 API 单独加载时行为不变。更多取舍见[白皮书](whitepaper.md)。

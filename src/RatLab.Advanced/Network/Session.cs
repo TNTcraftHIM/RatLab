@@ -9,7 +9,7 @@ namespace RatLab.Advanced;
 /// <summary>只通过大厅标识相同的玩家确认进阶玩法。角色状态由房主单发。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v5";
+    internal const string Channel = "ratlab.advanced.v6";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const byte Utility = 64;
@@ -168,7 +168,7 @@ internal static class Session
             if (GameManager.instance.CurrentGameState.Value == GameState.InGame)
             {
                 reader.ReadValueSafe(out Cast cast);
-                if (cast.Kind is EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Swapped)
+                if (cast.Kind is >= EffectKind.Rat and <= EffectKind.NoSwap)
                     FieldEffects.Play(cast);
             }
             return;
@@ -201,16 +201,21 @@ internal static class Session
         };
     }
 
-    public static void Emit(Cast cast)
+    public static void Emit(Cast cast, ulong? recipient = null)
     {
         if (!_network || !_network.IsHost || !Members.Running)
             return;
-        FieldEffects.Play(cast);
+        if (!recipient.HasValue || recipient == _network.LocalClientId)
+        {
+            FieldEffects.Play(cast);
+            if (recipient.HasValue)
+                return;
+        }
         using var packet = new FastBufferWriter(CastBytes, Allocator.Temp);
         packet.WriteValueSafe(Members.Epoch);
         packet.WriteValueSafe(in cast);
         foreach (ulong id in _network.ConnectedClientsIds)
-            if (id != _network.LocalClientId && Members.Choice(id) != Job.None)
+            if (id != _network.LocalClientId && (!recipient.HasValue || id == recipient) && Members.Choice(id) != Job.None)
                 _messages.SendNamedMessage(Channel, id, packet);
     }
 

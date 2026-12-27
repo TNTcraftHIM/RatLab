@@ -33,6 +33,12 @@ public class GameCanvas : Component
     public object CurrentScreen = new StartScreen();
 }
 public class GameCamera : Component { public static GameCamera instance = new(); }
+public class MinimapCamera : MonoBehaviour
+{
+    public static MinimapCamera instance = new();
+    public int Updates;
+    public void ScheduleMinimapUpdate() => Updates++;
+}
 public class InputController : Component
 {
     public static InputController instance = new();
@@ -77,8 +83,11 @@ public class GameManager : Behaviour
         RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
             .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
     public PlayerController GetControlledPlayerController() => GetControlledPlayerControllerForClient(NetworkManager.LocalClientId);
-    public List<ulong> chefs = new() { 4 };
-    [MethodImpl(MethodImplOptions.NoInlining)] private List<ulong> GetChefStartClientIds() => new(chefs);
+    public const ulong CHEF_RANDOM = 999;
+    public V<ulong> ChefClientIdVar = new(CHEF_RANDOM);
+    // Repeat the same random draw so a second round exposes missed rotation patches.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private List<ulong> GetChefStartClientIds() => new() { ChefClientIdVar.Value == CHEF_RANDOM ? 4UL : ChefClientIdVar.Value };
     public List<ulong> SelectChefs() => GetChefStartClientIds();
     [MethodImpl(MethodImplOptions.NoInlining)] private void InitializeWorld() { CurrentGameState.Value = GameState.InGame; }
     public void StartRound() => InitializeWorld();

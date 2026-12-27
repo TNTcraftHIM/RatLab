@@ -10,6 +10,9 @@ internal static class Seating
     public const int Objects = 5;
     public static int Site(int layout, int index) => (layout >> (3 * index)) & 7;
 
+    public static bool ReturnRing(int previous, int next) =>
+        Site(previous, 3) != 0 && Site(next, 3) == 0;
+
     public static bool Uses(int layout, int site)
     {
         for (int i = 0; i < Objects; i++)

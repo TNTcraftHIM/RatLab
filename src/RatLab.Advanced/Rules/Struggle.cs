@@ -8,12 +8,12 @@ internal sealed class Struggle
     private double _last;
     private int _count;
 
-    public int Count(ulong holder, double now) => _holder == holder && now - _last <= 1.2 ? _count : 0;
+    public int Count(ulong holder, double now) => _holder == holder && now <= _last + 1.2 ? _count : 0;
 
     public bool Press(ulong holder, double now)
     {
         int current = Count(holder, now);
-        if (current > 0 && now - _last < .12)
+        if (current > 0 && now < _last + .12)
             return false;
         _holder = holder;
         _last = now;

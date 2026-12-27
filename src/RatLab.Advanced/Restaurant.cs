@@ -26,8 +26,9 @@ internal static class Restaurant
     private static readonly List<(Transform Item, Pose Home)> Originals = new();
     private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
     private static GameObject _tables;
-    private static int _last;
-    internal static int Layout { get; private set; }
+    private static int _last, _layout;
+    // 切场景会销毁桌组。下一局不启用进阶时，房主不会收到清空布局的帧。
+    internal static int Layout => _tables ? _layout : 0;
 
     public static int Draw(bool goals, bool ritual)
     {
@@ -61,13 +62,16 @@ internal static class Restaurant
 
     public static void Apply(int layout)
     {
-        if (layout == Layout && (layout == 0 || _tables))
+        if (layout == Layout)
             return;
 
         foreach (var entry in Originals)
             if (entry.Item)
                 entry.Item.SetPositionAndRotation(entry.Home.position, entry.Home.rotation);
         Originals.Clear();
+        // 中途停用时盒子已经归位。只把尚未被玩家带走的戒指送回盒中。
+        if (Seating.ReturnRing(Layout, layout) && GameManager.instance.IsHost)
+            PlaceRing();
         foreach (var entry in Detached)
             if (entry.Mesh)
                 entry.Group.PushRuntimeRenderer(entry.Mesh);
@@ -77,14 +81,14 @@ internal static class Restaurant
             _tables.SetActive(false);
             Object.Destroy(_tables);
         }
-        Layout = 0;
+        _layout = 0;
         if (layout != 0)
         {
             var table = GameObject.Find("salontafel");
             if (!table)
                 return;
             _tables = new GameObject("RatLab · 餐厅换场");
-            Layout = layout;
+            _layout = layout;
             for (int i = 0; i < Seating.Objects; i++)
             {
                 int site = Seating.Site(layout, i);
@@ -154,9 +158,12 @@ internal static class Restaurant
         if (Seating.Site(Layout, 3) == 0)
             return;
         var ring = GameObject.Find("RingInteractable");
-        var box = GameObject.Find("ring_box");
-        if (ring.GetComponent<PickUpInteractable>().HeldBy)
+        if (!ring)
             return;
+        var pickup = ring.GetComponent<PickUpInteractable>();
+        if (pickup.HeldBy || pickup.LastHeldBy is not null)
+            return;
+        var box = GameObject.Find("ring_box");
         var point = box.transform.position + Vector3.up * .04f;
         ring.GetComponent<Rigidbody>().position = point;
         ring.GetComponent<NetworkTransform>().Teleport(point, ring.transform.rotation, ring.transform.localScale);

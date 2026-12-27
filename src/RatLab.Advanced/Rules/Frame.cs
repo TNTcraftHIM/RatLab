@@ -43,9 +43,9 @@ internal partial struct Frame
     public float BaitWait;
 }
 
-internal enum EffectKind { Rat = 1, Scarecrow, Swapped }
+internal enum EffectKind { Rat = 1, Scarecrow, Swapped, Swapping, NoSwap }
 
-// 一次施放只广播一次。位置、朝向、起始时间都由房主确定。
+// 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast
 {

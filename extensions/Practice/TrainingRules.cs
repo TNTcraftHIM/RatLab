@@ -1,6 +1,6 @@
 namespace RatLab.Practice;
 
-internal enum Course { Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit, Thunder, Layout, Swap }
+internal enum Course { Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit, Thunder, Layout, Swap, RescueRelay }
 
 internal static class TrainingRules
 {
@@ -11,7 +11,30 @@ internal static class TrainingRules
     public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime;
     public static bool InCage(Course course, int mouse)
         => (course == Course.Rescue && (mouse == 1 || mouse == 2)) ||
+           (course == Course.RescueRelay && mouse < 3) ||
            (course is Course.Sudoku or Course.Swap && mouse == 0);
+}
+
+// 一只笼外陪练来回跑，按 F 的时机决定你要跑多远才能折返开门。
+internal sealed class RescueRelay
+{
+    public const float Seconds = 10f;
+    public float Elapsed { get; private set; }
+    public bool Traded { get; private set; }
+    public bool Won { get; private set; }
+    public bool Finished => Won || Elapsed >= Seconds;
+
+    public void Tick(float delta, bool playerOutside, bool helperInside, bool doorOpen)
+    {
+        if (Finished || delta <= 0)
+            return;
+        Elapsed = System.Math.Min(Seconds, Elapsed + delta);
+        if (Elapsed >= Seconds)
+            return;
+        if (playerOutside && helperInside && !doorOpen)
+            Traded = true;
+        Won = Traded && doorOpen && playerOutside && !helperInside;
+    }
 }
 
 internal sealed class ClosingTime

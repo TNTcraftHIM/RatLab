@@ -2,7 +2,7 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 20 次补丁注册
+## 插件接入的 21 次补丁注册
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 | API | RatPickupInteractable.DropRatAndTeleportServerRpc | 前 | 同样验归属，防止迟到送笼 |
 | Multiplayer | SteamNetworkManager.StartHost | 前 | 修改 uint 参数 maxMembers，原版调用点为 10 |
 | Multiplayer | GameManager.GetChefStartClientIds | 后 | 只追加不重复玩家，保留原版首厨 |
+| QoL | GameManager.GetChefStartClientIds | 后，Priority.Last | 厨师轮班按最终名额逐个调整随机人选。手动点名保留全部人选，等 Round.Started 再记录实际生成的厨师。停服或关闭开关时清空 |
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
 | QoL | SudokuObject.CompleteSudokuClientRpc | 后 | 房主确认完成后先记录局号。空笼或门开着也不保留第二次机会 |
 | QoL | CageDoorInteractable.Update | 前 | 写回私有 openTimer，取消已开门的延迟读条 |

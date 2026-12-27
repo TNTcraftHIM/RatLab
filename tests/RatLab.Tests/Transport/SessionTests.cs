@@ -396,8 +396,13 @@ public class SessionTests : IDisposable
         Assert.Equal(ChefStyle.Scarecrow, Session.Members.Chef(7));
     }
 
-    [Fact]
-    public void OnlyCurrentHostCanSpawnAnEffectInGame()
+    [Theory]
+    [InlineData((int)EffectKind.Rat)]
+    [InlineData((int)EffectKind.Scarecrow)]
+    [InlineData((int)EffectKind.Swapped)]
+    [InlineData((int)EffectKind.Swapping)]
+    [InlineData((int)EffectKind.NoSwap)]
+    public void OnlyCurrentHostCanSpawnAnEffectInGame(int kind)
     {
         FieldEffects.Events.Clear();
         _net.IsHost = false;
@@ -406,7 +411,7 @@ public class SessionTests : IDisposable
         Session.Poll();
         using var packet = new FastBufferWriter(40, Unity.Collections.Allocator.Temp);
         packet.WriteValueSafe(81u);
-        var shot = new Cast { Kind = EffectKind.Rat, Actor = 9, X = .3f, Yaw = 25, Start = 34.1 };
+        var shot = new Cast { Kind = (EffectKind)kind, Actor = 9, X = .3f, Yaw = 25, Start = 34.1 };
         packet.WriteValueSafe(in shot);
         var data = packet.Data;
         Bus.Inject(0, data);

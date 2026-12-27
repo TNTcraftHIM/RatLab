@@ -30,6 +30,8 @@ internal static partial class Scenarios
         try
         {
             LoadCombination(mask);
+            if (_qol != null)
+                CheckChefRotation();
             CheckOptions();
             EnterLobby();
             if (_multiplayer != null)
@@ -40,6 +42,7 @@ internal static partial class Scenarios
             CheckCage();
             if (_advanced != null)
             {
+                CheckTargetedSwap();
                 CheckRemoteListen();
                 CheckTrick();
                 CheckEscape();
@@ -90,15 +93,22 @@ internal static partial class Scenarios
     {
         NetworkManager.Singleton = Net;
         _api = Load("API");
-        if ((mask & 1) != 0)
+        // Masks 3 and 7 exercise both plugin load orders on the shared selection method.
+        if ((mask & 1) != 0 && mask != 7)
             _multiplayer = Load("Multiplayer");
         if ((mask & 2) != 0)
             _qol = Load("QoL");
+        if (mask == 7)
+            _multiplayer = Load("Multiplayer");
         if ((mask & 4) != 0)
             _advanced = Load("Advanced");
 
-        int expected = 5 + (_multiplayer != null ? 2 : 0) + (_qol != null ? 3 : 0) + (_advanced != null ? 1 : 0);
-        Require(Harmony.GetAllPatchedMethods().Count(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly) == expected, "patch count");
+        int expected = 5 + (_multiplayer != null ? 2 : 0) + (_qol != null ? 4 : 0) + (_advanced != null ? 2 : 0);
+        int registrations = Harmony.GetAllPatchedMethods()
+            .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
+            .Select(Harmony.GetPatchInfo)
+            .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
+        Require(registrations == expected, "patch count");
         for (ulong id = 0; id < 5; id++)
             Net.ConnectedClients[id] = new object();
         for (ulong id = 0; id < 4; id++)
@@ -164,6 +174,76 @@ internal static partial class Scenarios
             return cast.Kind == kind && cast.Actor == actor.NetworkObjectId && cast.Start == Time.time &&
                 cast.X == actor.CharacterController.transform.position.x;
         }), "every remote receives the same host cast");
+    }
+
+    private static void CheckChefRotation()
+    {
+        var originalChefs = Game.ChefControllers;
+        var originalRats = Game.RatControllers;
+        ulong[] Play()
+        {
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            var ids = Game.SelectChefs();
+            Game.ChefControllers = ids.Select(id => new ChefController
+            {
+                OwnerClientId = id,
+                ControllingClientIdVar = new(id)
+            }).ToList();
+            Game.RatControllers = Net.ConnectedClientsIds.Except(ids).Select(id => new RatController(id)).ToList();
+            Game.StartRound();
+            Game.CurrentGameState.Value = GameState.InLobby;
+            return ids.ToArray();
+        }
+
+        Require(Play().Single() == 4 && Play().Single() == 4, "rotation defaults off");
+        Draw("厨师轮班");
+        Require(Play().Single() == 4, "first random chef retained");
+        Game.ChefClientIdVar.Value = 0;
+        Require(Play().Single() == 0 && Play().Single() == 0, "manual chef can repeat");
+        Game.ChefClientIdVar.Value = GameManager.CHEF_RANDOM;
+        Require(Play().Single() == 1, "manual turns count toward the next random draw");
+
+        Game.InTestModeVar.Value = true;
+        Require(Game.SelectChefs().Single() == 4, "test mode unaffected");
+        Game.InTestModeVar.Value = false;
+        foreach (var mode in new[] { GameMode.Coop, GameMode.Party })
+        {
+            Game.GameModeVar.Value = mode;
+            Require(Game.SelectChefs().Single() == 4, "non-versus draw unaffected");
+        }
+        Game.GameModeVar.Value = GameMode.Versus;
+        Net.IsHost = false;
+        Require(Game.SelectChefs().Single() == 4, "only host can rotate");
+        Net.IsHost = true;
+        Require(Game.SelectChefs().Single() == 2, "excluded draws leave history unchanged");
+
+        Net.StopServer();
+        Net.IsHost = true;
+        Require(Play().Single() == 4, "rehosting clears history even with recycled IDs");
+        Draw("厨师轮班");
+        Require(Play().Single() == 4, "rotation off restores original draw");
+        Draw("厨师轮班");
+        Require(Play().Single() == 4, "reenabling starts fresh");
+        Require(Play().Single() == 0, "new rotation still records each round");
+
+        if (_multiplayer != null)
+        {
+            Net.StopServer();
+            Net.IsHost = true;
+            Draw("厨师数+");
+            ulong[] first = Play();
+            ulong[] second = Play();
+            Require(first.SequenceEqual(new ulong[] { 4, 0 }), "normal first chef plus one multiplayer seat");
+            Require(second.SequenceEqual(new ulong[] { 1, 2 }), "rotation runs after multiplayer fills both seats");
+            Game.ChefClientIdVar.Value = 1;
+            Require(Play().SequenceEqual(new ulong[] { 1, 0 }), "manual chef preserves the multiplayer draw");
+            Game.ChefClientIdVar.Value = GameManager.CHEF_RANDOM;
+            Draw("厨师数-");
+        }
+        Draw("厨师轮班");
+        Game.ChefControllers = originalChefs;
+        Game.RatControllers = originalRats;
+        Game.CurrentGameState.Value = GameState.MainMenu;
     }
 
     private static void CheckOptions()
@@ -277,6 +357,19 @@ internal static partial class Scenarios
     }
 
     private static bool NoMark(Frame frame) => frame.X == 0 && frame.Y == 0 && frame.Z == 0;
+
+    private static void CheckTargetedSwap()
+    {
+        int before = Bus.Sent.Count;
+        UiProbe.NotifySwap(Runner.NetworkObjectId, Fighter.OwnerClientId);
+        Require(Bus.Sent.Count == before + 1 && Bus.Sent[before].Id == Fighter.OwnerClientId && UiProbe.SwapNotices == 0,
+            "only the selected remote sees the swap notice");
+        var cast = Decode<Cast>(Bus.Sent[before].Bytes);
+        Require(cast.Kind == EffectKind.Swapped && cast.Actor == Runner.NetworkObjectId, "swap notice retains the source actor");
+        UiProbe.NotifySwap(Fighter.NetworkObjectId, Net.LocalClientId);
+        Require(UiProbe.SwapNotices == 1 && UiProbe.LastActor == Fighter.NetworkObjectId
+            && Bus.Sent.Count == before + 1, "host swap notice plays once without any remote traffic");
+    }
 
     private static void CheckRemoteListen()
     {
@@ -430,7 +523,11 @@ internal static partial class Scenarios
     private static void CheckLateJoin()
     {
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
+        Tick(39);
         Net.ConnectedClients.Add(90, new object());
+        // NGO can dispatch the taunt before this frame's Update checks the roster.
+        Other.TauntServerRpc();
+        Require(UiProbe.Decoys == 1 && Last(4).Phase == Phase.Off, "late join blocks same-frame taunt");
         Tick(40);
         Other.TauntServerRpc();
         Require(UiProbe.Decoys == 1 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
@@ -567,6 +664,10 @@ internal static partial class Scenarios
         Request(1, 64);
         Require(UiProbe.Moves == 0 && UiProbe.Baits == 0, "a rat cannot issue a chef item command");
         host.CharacterController.transform.position = new Vector3(1);
+        host.NetworkObjectId++;
+        InputController.instance.g = true;
+        Tick(383.5f);
+        Require(UiProbe.Moves == 0, "replacement chef cannot use G with the previous actor's frame");
         InputController.instance.g = true;
         Tick(384);
         Require(UiProbe.Moves == 1 && Last(4).Wait == 28, "G routes to cage movement independently of Shift");
@@ -578,5 +679,10 @@ internal static partial class Scenarios
         Request(4, 0);
         Require(UiProbe.Hunts == 1 && UiProbe.Doubles == 1 && Last(4).Cue == Cue.None,
             "remote hunter invokes its own ability after shared cooldown");
+        // Exercise the custom request independently of the vanilla taunt path.
+        Chef.Cheese = true;
+        Net.ConnectedClients.Add(90, new object());
+        Request(4, 64);
+        Require(UiProbe.Baits == 1 && Last(4).Phase == Phase.Off, "late join blocks same-frame remote G");
     }
 }

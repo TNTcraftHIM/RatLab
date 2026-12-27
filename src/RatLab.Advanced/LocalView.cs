@@ -21,7 +21,11 @@ internal static class LocalView
             NativeHud.Reset();
         if (frame.Phase == Phase.Match && frame.CageSite != 0 &&
             (_state.CageSite != frame.CageSite || _epoch != Session.Members.Epoch))
+        {
+            if (MinimapCamera.instance)
+                MinimapCamera.instance.ScheduleMinimapUpdate();
             RatLab.API.Panel.Notify($"鼠笼已移至{CageMove.Name(frame.CageSite)}");
+        }
         _epoch = Session.Members.Epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
@@ -39,7 +43,8 @@ internal static class LocalView
     public static bool UtilityPressed() => Fresh && _state.Phase == Phase.Match && _state.Job == Job.Chef &&
         GameCanvas.instance && GameCanvas.instance.CurrentScreen is GameScreen &&
         InputController.instance && InputController.instance.GetKeyDown(Key.G) &&
-        GameManager.instance.GetControlledPlayerController() is ChefController chef && chef.CanControlCharacter() &&
+        GameManager.instance.GetControlledPlayerController() is ChefController chef && chef.NetworkObjectId == _state.Actor &&
+        chef.CanControlCharacter() &&
         (Bait.HoldingCheese(chef) ? _state.BaitWait <= 0 :
             !chef.IsHoldingItem && _state.MoveWait == 0 && Listening.CageDistance(chef) <= Balance.CageMoveReach);
 

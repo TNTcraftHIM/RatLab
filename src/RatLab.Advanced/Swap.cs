@@ -5,8 +5,8 @@ namespace RatLab.Advanced;
 
 internal static class Swap
 {
-    private static readonly Dictionary<ulong, float> Recent = new();
-    public static void Reset() => Recent.Clear();
+    private static readonly SwapRules Rules = new();
+    public static void Reset() => Rules.Reset();
 
     public static bool Try(RatController rat)
     {
@@ -31,7 +31,10 @@ internal static class Swap
                 candidates.Add(other);
         }
         if (candidates.Count == 0)
+        {
+            Session.Emit(new Cast { Kind = EffectKind.NoSwap, Actor = rat.NetworkObjectId }, rat.OwnerClientId);
             return false;
+        }
 
         var target = candidates[Random.Range(0, candidates.Count)];
         // 此原版 RPC 只通知角色拥有者传送，连带手中物品。不执行送笼计分或关门。
@@ -40,13 +43,14 @@ internal static class Swap
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
         rat.HungerAmountVar.Value -= SwapRules.Cost;
         // 给两名当事人留出辨认新地点的时间，避免多只鼠同帧反复交换。
-        Recent[rat.NetworkObjectId] = Recent[target.NetworkObjectId] = Time.time + 3f;
-        Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = target.NetworkObjectId });
+        Rules.Protect(rat.NetworkObjectId, target.NetworkObjectId, Time.time);
+        Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId }, target.ControllingClientIdVar.Value);
+        Session.Emit(new Cast { Kind = EffectKind.Swapping, Actor = target.NetworkObjectId }, rat.OwnerClientId);
         return true;
     }
 
     private static bool Available(RatController rat) =>
-        rat.IsSpawned && (!Recent.TryGetValue(rat.NetworkObjectId, out var until) || until <= Time.time) &&
+        rat.IsSpawned && Rules.Available(rat.NetworkObjectId, Time.time) &&
         rat != Projection.Body && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
 
@@ -55,9 +59,12 @@ internal static class Swap
         var item = rat.HeldObject;
         if (!item)
             return true;
-        // 沿用原版鼠手的碰撞半径，同时检查身体到物品的路径，避免把物品送过薄墙。
-        var offset = rat.GetItemPosition() - rat.CharacterController.transform.position;
-        return !Physics.CheckCapsule(destination, destination + offset, Mathf.Min(.05f, item.HoldRadius),
+        // TeleportTo 会消除鼠眼的跟随滞后，随后 HardSetPosition 按物品握点重新定位。
+        var eye = destination + (rat.TargetFirstPersonCameraPosition.position - rat.CharacterController.transform.position);
+        var end = eye + (rat.GetItemPosition() - rat.FirstPersonCameraPosition.position) + item.holdOffset;
+        if (item.HoldPosition)
+            end -= item.transform.TransformVector(item.HoldPosition.localPosition);
+        return !Physics.CheckCapsule(destination, end, Mathf.Min(.05f, item.HoldRadius),
             LayerMask.GetMask("Default", "Cage", "DontPush"), QueryTriggerInteraction.Ignore);
     }
 }

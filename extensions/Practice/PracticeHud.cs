@@ -10,7 +10,7 @@ internal static class PracticeHud
     {
         "假鼠分身", "截击与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "随机换位"
+        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "随机换位", "谁救谁"
     };
     private static readonly string[] Hints =
     {
@@ -26,13 +26,14 @@ internal static class PracticeHud
         "F 离体，飞近奶酪按 E 拿放",
         "按 F 呼雷，掩盖任务警报 4 秒",
         "任务和法阵每局换位",
-        "按 F 随机和一名队友互换位置"
+        "按 F 随机和一名队友互换位置",
+        "F 换位，回头对准笼门长按 E 救他"
     };
 
     private static RectTransform _root, _menu, _banner;
     private static TextMeshProUGUI _title, _instruction, _hint;
     private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Names.Length];
-    private const string Keys = "1234567890-=X";
+    private const string Keys = "1234567890-=XJ";
     private static int _previous;
     private static float _changed;
     internal static bool Preview;
@@ -53,7 +54,7 @@ internal static class PracticeHud
             22, Color.white, TextAlignmentOptions.Left, true);
         buttons.text = "H  练习菜单      R  重练";
 
-        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 628);
+        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 30 + 46 * Names.Length);
         _menu.localRotation = Quaternion.Euler(0, 0, 1f);
         HudArt.Ribbon(screen, _menu, HudArt.Milk);
         for (int i = 0; i < Items.Length; i++)
@@ -102,6 +103,7 @@ internal static class PracticeHud
             Course.Sudoku => "按 G 自动补上最后一格",
             Course.Listening => "B 拿奶酪    T 到笼前    G 放诱饵或搬笼",
             Course.Swap => "只换位置，不开笼门    T 回去看队友",
+            Course.RescueRelay => Exercises.RelayText,
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight => "G 回到空中，注意落差",
