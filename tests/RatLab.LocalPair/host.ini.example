@@ -1,0 +1,33 @@
+[Match]
+Enabled = true
+SkillSlots = 1
+FillRoles = false
+MoveEmptyCage = false
+ExtraTasks = false
+ShuffleGoals = true
+ShuffleRitual = true
+
+[Rats]
+Scout = true
+Glider = false
+Wildcard = false
+Trickster = false
+Fighter = false
+Shaman = false
+Medium = false
+Magician = false
+Bowl = false
+Spring = false
+
+[Chef]
+Listen = false
+Scarecrow = false
+Cloak = true
+Dash = false
+Ticket = false
+Breath = true
+QuickCarry = true
+
+[Skills]
+GlideSpeed = 25
+GlideSprint = 45

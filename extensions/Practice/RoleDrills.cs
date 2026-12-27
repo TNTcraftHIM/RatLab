@@ -72,7 +72,8 @@ internal static partial class Exercises
         float radius = bounds.extents.x;
         float reach = radius + .04f;
         var centerOffset = bounds.center - controller.transform.position;
-        foreach (var origin in new[] { new Vector3(-8.3f, 1.55f, -2.7f), new Vector3(-10.9f, 1.55f, -3.92f) })
+        // 餐厅西侧书柜有可贴地起步的平面。办公室的墙脚有凸起，不能只探测半空。
+        foreach (var origin in new[] { new Vector3(-3f, 1.55f, 5f), new Vector3(-8.3f, 1.55f, -2.7f) })
             foreach (var direction in new[] { Vector3.left, Vector3.right, Vector3.back, Vector3.forward })
             {
                 if (!Physics.Raycast(origin, direction, out var hit, 8f, layers, QueryTriggerInteraction.Ignore) ||

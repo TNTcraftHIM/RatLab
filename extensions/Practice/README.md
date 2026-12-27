@@ -108,7 +108,7 @@
 
 在已经隔离的练习房中，用快捷方式的原有参数加上 `-ratlab-verify -ratlab-skills-check`。副屏与静音检查通过后，脚本会依次尝试溜碗、借跳、飞扑、撕票，并在同一地点对照抱鼠移动。检查日志中应出现 `KITCHEN SKILLS COMPLETE failures=0`，随后进程自动退出。12 鼠档来自模拟名册，练习房始终只有一名本机玩家。
 
-没有副屏时可用 `-batchmode -noaudio -ratlab-silent` 运行**无窗口自检**。保留 `-ratlab-practice -ratlab-verify -ratlab-v13-check`，等待日志中的完成行。它不能用来判断鼠标操作手感或实际显示器上的画面。
+没有副屏时可用 `-batchmode --no-intro -noaudio -ratlab-silent` 运行**无窗口自检**。保留 `-ratlab-practice -ratlab-verify -ratlab-v13-check`，等待日志中的完成行。它不能用来判断鼠标操作手感或实际显示器上的画面。
 
 ## 本机重建
 

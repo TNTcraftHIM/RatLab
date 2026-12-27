@@ -1,0 +1,13 @@
+[Match]
+Enabled = false
+SkillSlots = 0
+ShuffleGoals = false
+ShuffleRitual = false
+
+[Chef]
+Cloak = false
+Listen = true
+
+[Skills]
+GlideSpeed = 10
+GlideSprint = 15

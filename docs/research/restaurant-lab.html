@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rat Lab · 餐厅换场研究</title>
+<style>
+:root{--bg:#f5f1e7;--paper:#fffdf5;--ink:#133932;--quiet:#50675e;--green:#154439;--gold:#ffcf65;--pale:#e8eddf;--stroke:#d7dbcd;--accent:#af452b;--good:#086751;--wash:#f6e6d6;--counter:#d8dcc7;--tile:#ebeade;--map:#f5f4e9;--shade:0 3px 0 #123e3512;--sky:#326881}
+@media(prefers-color-scheme:dark){:root{--bg:#14231f;--paper:#1e302a;--ink:#e9f6eb;--quiet:#b5cdbc;--pale:#304b3d;--stroke:#42594d;--accent:#ff9c7e;--good:#8bdebc;--wash:#503628;--counter:#3c5346;--tile:#2d4038;--map:#253931;--sky:#9cd5f6;--shade:none}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit;accent-color:var(--good)}
+button,select{background:var(--paper);border:1px solid var(--stroke);border-radius:10px;padding:8px 14px;cursor:pointer;min-height:43px;font-weight:650}
+button:disabled{cursor:default;opacity:.5}
+button:not(:disabled):hover,select:hover{border-color:var(--good)}
+button[aria-pressed=true],button.on{background:var(--green);color:#fff5d9;border-color:var(--green);box-shadow:inset 0 -3px var(--gold)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+h1,h2,h3,h4,p,ul{margin:0}h1{font-size:clamp(26px,4.1vw,43px);line-height:1.23;letter-spacing:.02em;color:#fffbe9}
+h2{font-size:24px;line-height:1.42}h3{font-size:18px}small,.sub{font-size:13px;color:var(--quiet)}a{color:var(--good);text-underline-offset:4px}
+.banner{background:var(--green);color:#fff6d8;border-bottom:4px solid var(--gold)}
+.wrap{max-width:1152px;margin:0 auto;padding:0 26px}.banner .wrap{display:flex;align-items:center;gap:24px;padding-top:24px;padding-bottom:23px}
+.wordmark{font:750 12px/1.2 "Segoe UI",sans-serif;letter-spacing:.22em;color:var(--gold);margin-bottom:8px}
+.banner p{font-size:14px;color:#dbe9d8;margin-top:9px}.mark{width:115px;flex:none}.flag{margin-left:auto;white-space:nowrap;border:1px solid #ffe3a674;border-radius:7px;padding:8px 14px;font-size:13px;transform:rotate(-3deg);color:var(--gold)}
+nav{display:flex;gap:7px;flex-wrap:wrap;padding:19px 0}nav button{flex:1;font-size:16px}
+.layout{display:grid;grid-template-columns:1.14fr 1fr;gap:20px;align-items:start}.sheet{background:var(--paper);border:1px solid var(--stroke);border-radius:17px;overflow:hidden;box-shadow:var(--shade);min-width:0}
+.maphead{padding:14px 20px 10px;display:flex;align-items:baseline;gap:10px;justify-content:space-between;flex-wrap:wrap}.maphead h2{font-size:18px}
+#plate{background:var(--map);border-block:1px solid var(--stroke)}#map{display:block;width:100%;height:auto}
+#map text{font-weight:650;dominant-baseline:central;text-anchor:middle}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:9px 17px;font-size:13px;padding:13px 20px}
+.pin{display:inline-block;width:12px;height:12px;border-radius:5px;margin-right:6px;vertical-align:-1px;background:var(--good)}
+.pin.outline{border:2px dashed var(--sky);border-radius:50%;background:none}.pin.warn{background:var(--accent)}.pin.plan{background:var(--sky)}
+.panel{padding:22px 24px 24px}.switch,.line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.switch{margin:15px 0 17px}.switch button{flex:1;white-space:nowrap}
+.intro{font-size:14px;color:var(--quiet);margin-top:5px}.rule{margin:16px 0;padding:13px 16px;border-radius:13px;background:var(--pale)}.rule.warn{background:var(--wash)}
+h4{font-size:13px;color:var(--quiet);margin:17px 0 5px}.rule b{display:block;color:var(--good);font-size:17px}.rule.warn b{color:var(--accent)}
+.rule p{font-size:14px;margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:15px 0;border-block:1px solid var(--stroke);font-variant-numeric:tabular-nums}.stats div{padding:0 9px}.stats div+div{border-left:1px solid var(--stroke)}.stats b{display:block;font-size:clamp(17px,2.2vw,24px);line-height:1.3}.stats small{display:block;margin-top:4px}
+.row{display:flex;gap:12px;align-items:center;padding:10px 1px;border-bottom:1px dashed var(--stroke)}.row b{flex:1}.row>span:first-child{width:78px;color:var(--quiet)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.numbers{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}.numbers button{padding:5px;min-width:0}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:15px 0}.buttons label{font-size:13px;color:var(--quiet);min-width:0}.buttons select{font-size:15px;display:block;width:100%;padding:6px;margin-top:4px;color:var(--ink)}
+.candles{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0}.candles button{font-size:13px;min-width:0;padding:6px 1px;min-height:60px}.candles i{font-style:normal;font-size:21px;font-weight:800;display:block;line-height:1.15}.candles [data-kind=lit] i{color:#d98a1d}.candles [data-kind=off]{background:var(--pale)}.candles [data-kind=done]{background:var(--green);color:#fff3ce}.candles button:disabled{opacity:.84}
+.detail{margin-top:10px;font-size:14px}.smallhead{font-weight:750;font-size:13px;color:var(--good);letter-spacing:.06em}
+.summary{padding:20px 24px;margin-top:19px}.summary>h2{font-size:21px;margin-bottom:12px}.triplet{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}.triplet h3{font-size:16px;margin-bottom:4px}.triplet p{font-size:14px;color:var(--quiet)}summary{cursor:pointer;font-weight:700}
+details{margin:17px 0 32px;padding:14px 2px;border-top:1px solid var(--stroke);font-size:14px}details p{margin:9px 0}.inline{background:var(--pale);color:var(--good);font-weight:700;display:inline-block;border-radius:6px;padding:3px 8px;font-size:12px}
+@media(max-width:820px){.wrap{padding-inline:16px}.layout{grid-template-columns:1fr;gap:14px}.panel{grid-row:1}.mark{width:74px}.banner .wrap{gap:13px}.flag{display:none}.triplet{grid-template-columns:1fr;gap:13px}.maphead{padding-inline:15px}nav{padding-block:14px}nav button{font-size:14px;padding:8px 5px}.sheet{border-radius:13px}.panel,.summary{padding:18px}.switch button{font-size:14px;padding:8px 9px}}
+@media(max-width:460px){.wrap{padding-inline:11px}.banner .wrap{padding-top:18px;padding-bottom:17px}.banner p{font-size:12px}.mark{width:57px}.wordmark{font-size:10px}.panel,.summary{padding:15px}.switch button{font-size:13px}.switch{gap:5px}.stats div{padding:1px 4px}.stats small{font-size:12px}h2{font-size:20px}.numbers{grid-template-columns:repeat(4,1fr)}nav{display:grid;grid-template-columns:1fr 1fr}nav button:last-child{grid-column:1/-1}button,select{min-height:44px}.buttons{gap:7px}.legend{padding-inline:14px}.row{font-size:14px}}
+</style>
+<header class="banner"><div class="wrap">
+<svg class="mark" viewBox="0 0 136 109" aria-hidden="true" fill="none" stroke="#ffda8a" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"><path fill="#fff3cf" stroke="#112e28" d="M40 58 22 48C-4 22 29 4 47 24Q71-12 90 21C115 11 135 34 111 53L96 61 92 77 46 77Z"/><path stroke="#183e35" d="M45 60Q69 64 94 58M57 40l4 11m22-13-3 13"/><path fill="#ffcd66" stroke="#122f2b" d="M37 72q-11-10-20 0t9 22q32 12 69 4l28-13-10-13-32-4Q51 64 37 72Z"/><path stroke="#183e35" d="m83 80 4-1m31 7 4-1"/><circle cx="46" cy="79" r="11" fill="#f4a58e" stroke="#12342a"/><path d="m106 88 22 6m-27-2 18 11"/></svg>
+<div><div class="wordmark">RAT LAB　/　FIELD NOTES　13</div><h1>餐厅换场研究</h1><p>同一张厨房地图，哪些位置真能换？</p></div><div class="flag">内部试玩　·　不写入游戏</div>
+</div></header>
+<main class="wrap">
+<nav aria-label="研究主题" id="nav"></nav>
+<div class="layout"><section class="sheet">
+<div class="maphead"><h2 id="maptitle">餐厅俯视示意</h2><small>按世界坐标投影 · 房间轮廓简化</small></div>
+<div id="plate"><svg id="map" role="img" aria-label="餐厅位置图"></svg></div>
+<div class="legend" id="legend"></div>
+</section><section class="sheet panel" id="controls" aria-label="方案设置与观测"></section></div>
+<section class="sheet summary" id="observations"></section>
+<details><summary>证据、限制与参考</summary>
+<p>测量基于 Rat Game Windows Steam Build 27255890。地图点位按 X / Z 投影，高度、门扇与阻挡未绘出。连接线只比较位置，不能当作可走路线。平面图与试算均在本地运行，不读写游戏。</p>
+<p>实机用单人隔离副本。新点位从邻近家具或局部台面开始，按原版角色移动与交互距离复核。没有验证从出生点到目标的完整路径、所有装饰主题、真实联机以及新点的任务结算。新任务不在 v13 联机包里。</p>
+<p>参照 <a href="https://steamcommunity.com/app/3347910/allnews/" target="_blank" rel="noreferrer">开发者更新</a>对末段任务与笼位的调整。<a href="https://deadbydaylight.com/news/the-nightmare-rework/" target="_blank" rel="noreferrer">Behaviour 的 Springwood 改版</a>保留地标并改变接近路线。<a href="https://playvalorant.com/en-us/news/dev/the-creation-of-split/" target="_blank" rel="noreferrer">Riot 的 Split 复盘</a>强调先给布局一个可由试玩推翻的目标。</p>
+</details></main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data={"cages":[["厨房",-2.22,-6.8],["储藏室",-1.8117,-16.635],["餐厅",8.03,4.154]],"sites":[["办公室",-11.855,0.454,0.33,0.0],["厨房",-1.5,0.003,-10.5,0.0],["储藏室",-3.5,0.003,-19.4,90.0],["吧台",9.6,0.003,-7.65,90.0],["餐厅",11.8,0.003,2.4,90.0],["壁炉",6.85,0.003,-3.65,0.0],["厨房",1.2,1.3985,-7.71,270.0],["壁炉",2.887,1.7535,-1.177,0.0],["办公室",-10.84,0.8415,-6.51,0.0],["吧台",2.8,1.395,-6.63,90.0],["厨房",-2.45,0.359,-2.27,0.0],["餐厅",0.0,1.146,7.225,180.0],["吧台",5.63,0.345,-5.2,270.0],["办公室",-6.785,1.104,0.85,246.69]],"paper":[[7.001,-13.973],[9.748,-14.053],[7.938,-12.909],[9.383,-12.998],[8.424,7.927],[8.218,-14.248]],"plans":[[7,8,9,14],[8,10,12,14],[10,7,9,14],[7,9,12,14],[9,8,12,14],[12,10,9,14],[8,7,12,14],[10,8,9,14]],"kits":[{"gun":[[14.059,5.47]],"shell":[[2.897,-7.211],[-4.942,-20.287],[-4.776,-6.231]],"trap":[[-13.151,-3.859],[6.404,-12.53],[35.815,-10.457],[-13.223,-4.506],[-5.09,-20.285],[-13.223,-4.187],[6.151,-8.209]]},{"gun":[[-4.776,-6.231]],"shell":[[3.381,-5.245],[-4.86,-20.183],[-6.872,1.608]],"trap":[[-13.223,-4.506],[-13.151,-3.859],[-5.09,-20.285],[35.815,-10.457],[-13.223,-4.187],[6.404,-12.53],[6.151,-8.209]]}]}
+const state={view:0,candidate:0,plan:1,cage:0,altar:2,experiment:0,difficulty:1,paper:5,count:2,blown:[],lit:[],kitchen:0,kit:0}
+const labels=['点位复核','现有换场','任务试验','房间重组','厨师物资']
+const site=n=>data.sites[n-1]
+const room=n=>site(n)[0]
+const badge=(t)=>'<span class="inline">'+t+'</span>'
+const group=(arr,key,active)=>arr.map((x,i)=>'<button type="button" class="sel" data-key="'+key+'" data-v="'+i+'" aria-pressed="'+(i===active)+'">'+x+'</button>').join('')
+const choice=(key,items,active)=>'<div class="switch">'+group(items,key,active)+'</div>'
+const stat=arr=>'<div class="stats">'+arr.map(([a,b])=>'<div><b>'+a+'</b><small>'+b+'</small></div>').join('')+'</div>'
+const call=(b,t,w=false)=>'<div class="rule'+(w?' warn':'')+'"><b>'+b+'</b><p>'+t+'</p></div>'
+const grid=(title,info)=>'<h2>'+title+'</h2><div class="triplet">'+info.map(([h,p])=>'<div><h3>'+h+'</h3><p>'+p+'</p></div>').join('')+'</div>'
+const head=(note,title,intro)=>'<div class="smallhead">'+note+'</div><h2>'+title+'</h2><p class="intro">'+intro+'</p>'
+const leg=(key,name)=>'<span><i class="pin '+key+'"></i>'+name+'</span>'
+const candidates=[
+ {title:'警报器',at:[13.593,8.789],to:[-3.80,8.799],path:[-3.60,7.65],h:'入口 → 餐厅西侧壁架',why:'把原本靠东的操作点挪到书柜旁。厨师守在入口时，还得决定要不要绕回高桌。',a:'按下 1 次',b:'1 / 1',c:'高桌起跳',verdict:'局部通过，值得继续测',text:'从高桌起跳能到壁架，实按一次后计数从 0 到 1，按钮正常弹回。下一步要从鼠窝完整走到这里，再查厨师能否兼守笼门。'},
+ {title:'接线盒',at:[-4.949,-14.099],to:[.949,-14.35],path:[.3,-14.05],h:'储藏室西墙 → 东墙',why:'同一间房换个操作面。老鼠能从箱顶起跳，厨师会看到它的背，还是先看见打开的盒门？',a:'咬断 1 根',b:'4 / 4',c:'箱顶起跳',verdict:'局部通过，复测空间还很窄',text:'关门时四根线都被挡住，开门后同一条射线重新命中。按谜题咬断一根后，剩余三根可选。第三人称强制查询在新旧位置均未选中。'},
+ {title:'咖啡机',at:[-5.249,-5.553],to:[1.25,-7.707],path:null,h:'厨房西侧 → 砧板柜',why:'操作口转向后可以从两侧靠近，机身也放得下。可惜电线是另一个物件。',a:'未交付',b:'1 / 1',c:'仅近端',verdict:'淘汰这个落点',text:'固定插座到新线头直线约 7.28，原电线折线约 0.97。只搬机身会留下悬空电线。优先在原插座附近试角度或换一组任务做法。'}]
+function controls(){
+ const s=state
+ let h='',more='',legend=''
+ if(s.view===0){
+  const c=candidates[s.candidate]
+  h=head('01　/　隔离实机 · 未入联机包',c.h,c.why)+choice('candidate',candidates.map(r=>r.title),s.candidate)
+  h+=stat([['2 / 2','近端步行'],[c.b,'第一人称命中'],[c.c,'接近方式']])+call(c.verdict,c.text,s.candidate===2)
+  h+='<h4>原生动作验证</h4><strong>'+c.a+'</strong><p class="detail">第一人称交互距离保持 0.3。测试从邻近台面和家具开始，走到点位后再瞄准。</p>'
+  legend=leg('outline','原位置')+leg(s.candidate===2?'warn':'','试验位置')+'<span>虚线表示位置变化</span>'+(c.path?'<span><i class="pin" style="background:var(--gold)"></i>起跳点</span>':'')
+  more=grid('另三件机关先保留原位',[['保险柜','吧台后柜值得复测。柜门扫过的位置和密码纸的动线要一起验。'],['推倒酒瓶','瓶子在上层，酒渍落在下层。改变瓶身位置之前还要核对碎片、瓶塞与声音的落点。'],['电视和录像机','茶几方案有支撑缺口，还会撞到随机物品刷新点。现阶段保留办公室原位。']])
+ }else if(s.view===1){
+  h=head('02　/　v13 联机包','八套摆位，固定电脑','切换整套摆位，查看服务铃、电话和戒指的路线。每一件都在场，并不表示本局一定抽到它。')
+  h+='<h4>摆位方案</h4><div class="numbers">'+data.plans.map((r,i)=>'<button data-key="plan" data-v="'+(i+1)+'" aria-pressed="'+(s.plan===i+1)+'">'+(i+1)+'</button>').join('')+'</div>'
+  h+='<div class="buttons"><label>笼位<select id="cage">'+data.cages.map((r,i)=>'<option value="'+i+'" '+(i===s.cage?'selected':'')+'>'+r[0]+'</option>').join('')+'</select></label><label>复活法阵<select id="altar">'+data.sites.slice(0,6).map((r,i)=>'<option value="'+(i+1)+'" '+(s.altar===i+1?'selected':'')+(s.cage===1&&i===2?' disabled':'')+'>'+r[0]+(s.cage===1&&i===2?' · 冲突':'')+'</option>').join('')+'</select></label></div>'
+  h+='<div aria-live="polite">'+data.plans[s.plan-1].map((n,i)=>'<div class="row"><span>'+['服务铃','电话','戒指盒','电脑'][i]+'</span><b>'+room(n)+'</b><small>'+(i===3?'固定':'点 '+n)+'</small></div>').join('')+'</div>'
+  h+='<div class="line" style="margin-top:18px"><button data-action="draw">试抽下一局 ↻</button><small>'+(s.cage===1?'已排除储藏室法阵':'法阵与任务分别抽取')+'</small></div>'
+  legend=leg('','可换任务')+leg('plan','固定电脑')+leg('warn','鼠笼')+'<span>◎ 法阵</span>'
+  more=grid('怎样判断一套摆位值不值得留下',[['先看能不能到','普通鼠从真实出口走过去，完成交互再撤回，不靠飞鼠或传送。'],['再看能不能守','厨师原地观察两条关键路线。一个位置能长期兼守笼门和任务就要换点。'],['最后换人开房','让客机和房主分别操作，核对地图、任务书的房间提示和实际机关位置。']])
+ }else if(s.view===2){
+  h=head('03　/　单人实验 · 未入联机包','同一件道具，多一条选择','选择任务查看原生判定、试验结果和还没解决的条件。')
+  h+=choice('experiment',['回头点灯','双厕堵塞','法阵','咖啡'],s.experiment)
+  if(s.experiment===0){
+   const step=s.blown.length<s.count?'吹灭':s.lit.length<s.count?'重燃':'完成'
+   h+='<div class="line">需要几支？'+group(['2 支','3 支'],'countIndex',s.count-2)+'</div>'
+   h+='<h4>点按下方桌烛试算 · 取 5 支示意</h4><div class="candles">'+[0,1,2,3,4].map(i=>{
+    let k=s.lit.includes(i)?'done':s.blown.includes(i)?'off':'lit'
+    const ok=(step==='吹灭'&&k==='lit')||(step==='重燃'&&k==='off')
+    return '<button data-candle="'+i+'" data-kind="'+k+'" '+(ok?'':'disabled')+'><i>'+['①','②','③','④','⑤'][i]+'</i>'+({done:'已重燃',off:'已熄灭',lit:'亮着'})[k]+'</button>'
+   }).join('')+'</div><div class="line"><b aria-live="polite">'+(step==='完成'?'同一批已点回':step+' · '+(step==='吹灭'?s.blown.length:s.lit.length)+' / '+s.count)+'</b><button data-action="reset">再选一次</button></div>'
+   h+=call('重复吹同一支不能刷数','局内测到 13 支桌烛、2 个打火机。吹灭两支后用原型重燃，再吹第一支，原版计数会从 2 变成 3。这里用不同蜡烛的身份去重。')
+  }else if(s.experiment===1){
+   let n=2+s.difficulty,short=Math.max(0,2*n-s.paper)
+   h+=choice('difficulty',['简单','中等','困难'],s.difficulty)
+   h+='<label>预留可用厕纸 <strong>'+s.paper+' 团</strong><input type="range" id="paper" min="0" max="10" value="'+s.paper+'" style="display:block;width:100%;margin:13px 0"></label>'
+   h+=stat([[n+' + '+n,'两间所需'],[s.paper+' 团','可用'],[short+' 团','至少需补']])+call(short?'需要先补齐物资':'总量够，还要验证路线','两厕实测各需 2 / 3 / 4 团。原场景 6 团，5 团近、1 团远。困难档按近端缺口补 3 团，手塞 8 团后两侧都完成。另测第一团直接掉入也只计一次。正式抽签要处理厕所互斥。',short>0)
+  }else if(s.experiment===2){
+   h+=stat([['5 / 5','原生点灯'],['3 → 3','复活余量'],['1 座','同一法阵']])+call('判定在首次全亮','这局逐盏点亮五盏，复活余量没有变化。可用首次全亮来完成支线，不要求有人死亡。')
+   h+='<p class="detail">点灯本身已经让队伍获得复活机会。第一轮只记录支线，不再加一次主线进度，避免同一动作双重收益。</p>'
+  }else{
+   h+=call('同一个任务，两条交法','保留原版药片。若改用场景里的鼠药道具，需要消耗瓶内余量，空瓶无效。两个玩家同时交付只算一次。')
+   h+='<p>鼠队为抄近路先拿走瓶子，厨师便少了一件可用道具。厨师可以反过来拿走它，但不能堵死原有路线。</p><p class="detail sub">仅核对过交付条件与物权。替代交付尚未实作。</p>'
+  }
+  legend=leg('','实际测量点')+leg('plan','相关物品')+'<span>样本来自一局简单难度</span>'
+  more=grid('单人测试说明不了什么',[['任务是否好发现','实验用传送到附近的方式组织测试，不能代表玩家知道如何从出生点找过去。'],['能否重复结算','只确认原生物件可操作。正式支线要由房主去重，重连与切局也必须复测。'],['是否真正好玩','记录行动前后谁改道、厨师怎么反制，再问第二局还愿不愿意主动做。']])
+ }else if(s.view===3){
+  h+=head('04　/　布局研究 · 不改房间','只翻厨房会怎样？','平面上把厨房沿中线左右翻转，东西门仍能对上，南北门却会各偏两个游戏单位。')
+  h+=choice('kitchen',['原厨房','左右翻转','备餐柜换边'],s.kitchen)
+  if(s.kitchen<2)h+=stat([['4 个','固定门洞'],[s.kitchen?'2 个':'0 个','错位门洞'],[s.kitchen?'2.0':'0','偏移量']])+call(s.kitchen?'南门正对冰箱和实墙':'先固定四个门洞','原北门 X 为 −3，南门 X 为 −1。建议保留墙、门和楼层关系，先在房间内部换桌、柜和操作面。',!!s.kitchen)
+  else h+=call('备餐柜只平移 0.20','一侧最窄净宽约 1.04，另一侧约 1.44。左右摆法把两侧净宽对调。仍需试抱鼠转弯、落物和节日装饰。')+'<p>改动很小，检验目标却很明确。熟练的鼠会不会开始走另一边？厨师会不会改在另一头截人？</p>'
+  h+='<h4>为什么不直接复制第二间厨房？</h4><p>原版按任务类型只取一个对象。第二台机器即使能按，也可能不计分。双炉挑战还要求恰好两台微波炉。</p>'
+  legend=leg('','原门位')+leg('warn',s.kitchen===2?'两个候选柜位':'镜像后的错位门')+'<span>静态测量 · 未计动态门扇</span>'
+  more=grid('真正值得试的房间组合',[['热厨和冷厨','拆开备料与加热环节，各保留唯一的原版任务对象。靠相同的大门和招牌认路。'],['不动墙先换工作面','先比较同一房间两套柜位，排除只有外观不同、路线选择没变的版本。'],['完整重组最后做','当前场景有多套导航数据、门和声音遮挡表。复制房间要重新处理这些系统及联机对象身份。']])
+ }
+ if(s.view===4){
+  h=head('05　/　通用物资 · 两局样本','先找到枪，再找到第一颗子弹','两次实机开局，枪的位置都不同，枪内都是 0 发。图里是测量时的落点，不会在对局中标出物品。')
+  h+=choice('kit',['样本 A','样本 B'],s.kit)
+  h+=stat([['1 + 3','空枪与散弹'],['7 个','待触发夹子'],['4 瓶','鼠药道具']])
+  h+=call('枪弹要分两次找',s.kit?'枪在厨房，一颗弹在办公室。这个落点在上一局放的是一颗子弹。':'枪在餐厅东侧，散弹分散在厨房、吧台和储藏室。')
+  h+='<h4>厨师为什么常觉得手里没工具？</h4><p class="detail">两局里都有 3 个鼠夹挤在办公室同一侧，另 1 个在鼠窝。先看摆放机会和能否重新部署，再决定是否增强命中效果。</p>'
+  legend=leg('warn','空枪')+leg('','散弹')+leg('outline','餐厅内鼠夹')+'<span>鼠窝 1 个未绘出</span>'
+  more=grid('三项供朋友讨论，均未实装',[['手电找物','扫到无遮挡的枪弹时反光。拿着枪就只突出弹，鼠也能看到这束光。'],['摆夹预览','放下前看清夹口朝向和落点。保留空碗骗夹和同伴扶起，先不延长眩晕。'],['显踪粉','地面出现可见粉线，踩过会留下几秒脚印。鼠能绕、能跳，也能故意带一串假路线。']])
+ }
+ $('controls').innerHTML=h
+ $('legend').innerHTML=legend
+ $('observations').innerHTML=more
+}
+function paint(){
+ const s=state,svg=$('map'),w=svg.getBoundingClientRect().width||490,h=w*(s.view===3?.95:1.06)
+ const P=s.view===3?Math.min(w/16,h/20):Math.min(w/33,h/35.4)
+ const X=x=>w*.5+(x-(s.view===3?-2:1))*P,Y=z=>h*.5+((s.view===3?-5:-7)-z)*P
+ svg.setAttribute('viewBox','0 0 '+w+' '+h);svg.style.height=h+'px'
+ const ink='var(--ink)',base='var(--tile)',quiet='var(--quiet)',blue='var(--sky)',acc='var(--accent)',green='var(--good)'
+ const f=Math.max(11,Math.min(14,w*.027)),fw=f*1.02
+ let out='',occupied=[],tags=[],description=[]
+ function rect(x,z,p,q,c,edge='none',t=0,r=0){
+ out+='<rect x="'+X(x)+'" y="'+Y(z)+'" width="'+p*P+'" height="'+q*P+'" fill="'+c+'" stroke="'+edge+'" stroke-width="'+t+'" rx="'+r+'"/>'
+ }
+ function line(a,b,c,t=2,dash=''){
+ out+='<path d="M'+a[0]+' '+a[1]+'L'+b[0]+' '+b[1]+'" fill="none" stroke="'+c+'" stroke-width="'+t+'" stroke-dasharray="'+dash+'" stroke-linecap="round"/>'
+ }
+ function text(x,y,txt,c,size=f){out+='<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+size+'">'+txt+'</text>'}
+ function label(x,z,txt,vert=false){
+ const p=[X(x),Y(z)]
+ const tw=(vert?1:txt.length)*fw/2+2,th=(vert?txt.length*1.2:1)*fw/2+2
+ occupied.push([p[0]-tw,p[1]-th,p[0]+tw,p[1]+th])
+ if(vert){[...txt].forEach((l,i)=>text(p[0],p[1]+(i-(txt.length-1)/2)*f*1.2,l,quiet,fw))}
+ else text(...p,txt,quiet,fw)
+ }
+ function dot(x,z,txt,c=green,ring=false,prefer='e'){
+ let a=X(x),b=Y(z),r=Math.min(8,Math.max(4,P*.43))
+ out+='<circle cx="'+a+'" cy="'+b+'" r="'+(r+2.6)+'" fill="var(--paper)"/><circle cx="'+a+'" cy="'+b+'" r="'+r+'" stroke="'+c+'" stroke-width="2" stroke-dasharray="'+(ring?'4 3':'none')+'" fill="'+(ring?'none':c)+'"/>'
+ occupied.push([a-r-2,b-r-2,a+r+2,b+r+2])
+ if(txt){tags.push({a,b,txt,c,prefer});description.push(txt)}
+ }
+ function tagsOut(){
+ for(const {a,b,txt,c,prefer} of tags){
+ const wide=f*txt.length+15,high=f+10,offsets={e:[1,0],w:[-1,0],s:[0,1],n:[0,-1],ne:[1,-1],nw:[-1,-1],se:[1,1],sw:[-1,1]}
+ let best=null
+ for(const gap of [11,19,32,46]){
+ for(const k of [prefer,...Object.keys(offsets)]){
+ const [dx,dz]=offsets[k]
+ let u=a+(wide/2+gap)*dx,v=b+(high/2+gap)*dz
+ u=Math.max(wide/2+5,Math.min(w-wide/2-5,u));v=Math.max(high/2+5,Math.min(h-high/2-5,v))
+ const box=[u-wide/2-2,v-high/2-2,u+wide/2+2,v+high/2+2]
+ if(!occupied.some(r=>!(box[0]>=r[2]||r[0]>=box[2]||box[1]>=r[3]||r[1]>=box[3]))){best={u,v,box};break}
+ }
+ if(best)break
+ }
+ if(!best)continue
+ const {u,v,box}=best
+ occupied.push(box)
+ line([a,b],[u,v],c,1.5)
+ out+='<rect x="'+(u-wide/2)+'" y="'+(v-high/2)+'" width="'+wide+'" height="'+high+'" rx="6" fill="var(--paper)" stroke="'+c+'" stroke-width="1.3"/>'
+ text(u,v,txt,c)
+ }
+ }
+ function room(x,z,wd,ht,color){rect(x,z,wd,ht,color,quiet,1.7,3)}
+ if(s.view!==3){
+ room(-14,3,8,10,base);room(-6,3,8,16,'var(--counter)');room(-6,-13,8,10,base)
+ room(2,1,8,6,base);room(2,-5,8,6,'var(--counter)');room(6,-11,6,8,'var(--counter)')
+ out+='<polygon points="'+[[-6,9],[16,9],[16,-11],[10,-11],[10,1],[2,1],[2,3],[-6,3]].map(([x,z])=>[X(x),Y(z)].join(',')).join(' ')+'" fill="'+base+'" stroke="'+quiet+'" stroke-width="1.7" stroke-linejoin="round"/>'
+ for(const p of [[-1,-13,1,0],[-3,3,1,0],[-6,-4,0,1],[2,-4,0,1],[9,-11,1,0]]){const[x,z,a,b]=p;line([X(x-.7*a),Y(z-.7*b)],[X(x+.7*a),Y(z+.7*b)],'var(--map)',4)}
+ for(let x=-3;x<15;x+=4)for(const z of [4.35,7.45])rect(x,z,2,1.08,'var(--counter)','none',0,2)
+ rect(-12.8,-4.5,3,1.8,'var(--counter)','none',0,3);rect(-5.7,-19,4.9,1.9,'var(--counter)','none',0,3)
+ rect(-5.35,-1.8,1.5,8.5,base,'none',0,3);rect(.32,-2,1.4,9,base,'none',0,3)
+ rect(2.52,-5.5,1.25,4.9,base,'none',0,2);rect(6.5,-16.7,5.1,1.9,base,'none',0,2)
+ label(5.7,5.7,'餐厅');label(-10,-2.5,'办公室');label(-2,-2,'厨房');label(-2,-18.65,'储藏室');label(5.9,-1.1,'壁炉');label(7.18,-8.54,'吧台');label(9,-15.6,'洗手间');label(13,0,'入口',true)
+ if(s.view===0){
+ const s0=candidates[s.candidate],C=s.candidate===2?acc:green
+ line([X(s0.at[0]),Y(s0.at[1])],[X(s0.to[0]),Y(s0.to[1])],blue,1.8,'4 5')
+ dot(...s0.at,'原位置',blue,true,s.candidate===0?'s':'w')
+ dot(...s0.to,'新位置',C,false,s.candidate===1?'e':'n')
+ if(s0.path){
+ const [x,z]=s0.path
+ occupied.push([X(x)-6,Y(z)-6,X(x)+6,Y(z)+6])
+ out+='<circle cx="'+X(s0.path[0])+'" cy="'+Y(s0.path[1])+'" r="'+Math.max(3,P*.28)+'" fill="var(--gold)" stroke="#5a3a00" stroke-width="1.3"/>'}
+ $('maptitle').textContent=s0.title+' · 原位与候选'
+ }else if(s.view===1){
+ const [b,p,r,c]=data.plans[s.plan-1]
+ ;[[b,'服务铃','e'],[p,'电话','e'],[r,'戒指盒','w'],[c,'电脑','e'],[s.altar,'◎ 法阵','s']].forEach(([i,t,d])=>{const q=site(i);dot(q[1],q[3],t,i===c?blue:green,false,d)})
+ const cage=data.cages[s.cage]
+ dot(cage[1],cage[2],'鼠笼',acc,false,'w')
+ $('maptitle').textContent='摆位 '+s.plan+' / 8'
+ }else if(s.view===4){
+  const kit=data.kits[s.kit]
+  const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])<.75
+  const office=kit.trap.filter(p=>p[0]<-12)
+  dot(...[0,1].map(i=>office.reduce((n,p)=>n+p[i],0)/office.length),'夹子 ×'+office.length,blue,true,'e')
+  kit.trap.filter(p=>p[0]>=-12&&p[0]<25&&!kit.shell.some(r=>near(p,r))).forEach(p=>dot(p[0],p[1],'',blue,true))
+  kit.shell.forEach((p,i)=>{
+   const both=kit.trap.some(r=>near(p,r))
+   dot(p[0],p[1],'弹 '+(i+1)+(both?' + 夹':''),green,false,i===1?'s':'e')
+   if(both)out+='<circle cx="'+X(p[0])+'" cy="'+Y(p[1])+'" r="11" stroke="'+blue+'" stroke-width="2" stroke-dasharray="4 2" fill="none"/>'
+  })
+  dot(...kit.gun[0],'空枪',acc,false,'n')
+  $('maptitle').textContent='实机物资抽样 · '+(s.kit?'B':'A')
+ }else{
+ if(s.experiment===0){dot(4.011,7.782,'桌烛 1',green,false,'w');dot(12.698,-6.675,'桌烛 2',green,false,'w')}
+ if(s.experiment===1){dot(7.022,-17.913,'男厕',green,false,'w');dot(9.019,-17.913,'女厕',green,false,'e')
+ for(const q of data.paper)dot(q[0],q[1],q[1]>0?'远处厕纸':'',blue,false,'n')}
+ if(s.experiment===2)dot(-11.855,.33,'原位法阵',green,false,'e')
+ if(s.experiment===0||s.experiment===2){dot(-4.77,-.868,'打火机',blue,false,'w');dot(8.371,7.324,'打火机',blue,false,'e')}
+ if(s.experiment===3){dot(-5.249,-5.553,'咖啡机',green,false,'w');dot(1.25,-7.707,'柜台试点',acc,true,'s')}
+ $('maptitle').textContent=['两支实测桌烛与打火机','两间厕所与六团纸','茶几原位与打火机','原机与已淘汰试点'][s.experiment]
+ }
+ }else{
+ room(-6,3,8,16,'var(--counter)');label(-2,-6.3,'厨房')
+ rect(-5.85,1,1.52,11,base,quiet,1,3);rect(.31,1,1.54,11,base,quiet,1,3)
+ rect(-3.9,-11,1.9,1.8,base,quiet,1,2);label(-2.95,-11.9,'冰箱')
+ for(const [x,z,a,b] of [[-1,-13,1,0],[-3,3,1,0],[-6,-4,0,1],[2,-4,0,1]]){
+ line([X(x-.68*a),Y(z-.68*b)],[X(x+.68*a),Y(z+.68*b)],green,7)
+ if(a&&s.kitchen===1){
+ let tx=-4-x
+ line([X(tx-.68),Y(z)],[X(tx+.68),Y(z)],acc,7)
+ line([X(x),Y(z)],[X(tx),Y(z)],acc,1.9,'3 4')
+ }
+ }
+ if(s.kitchen===2){
+ rect(-3.22,.38,2.04,.56,'color-mix(in srgb,var(--accent) 24%,transparent)',acc,2,2)
+ rect(-2.82,.38,2.04,.56,'none',blue,2,2)
+ label(-2,-1.0,'备餐柜 ±0.20')
+ }else{line([X(-2),Y(2.84)],[X(-2),Y(-12.8)],quiet,1.2,'3 7')}
+ label(-2,4.08,s.kitchen===1?'北门偏移 2.0':'北门');label(-2,-14.07,s.kitchen===1?'南门偏移 2.0':'南门')
+ $('maptitle').textContent='厨房门位 · 局部放大'
+ }
+ tagsOut()
+ svg.setAttribute('aria-label',$('maptitle').textContent+'。'+description.join('，'))
+ svg.innerHTML=out
+}
+function render(focus){
+ $('nav').innerHTML=group(labels,'view',state.view)
+ controls();paint()
+ if(focus){const node=document.querySelector(focus);if(node&&!node.disabled)node.focus({preventScroll:true})}
+}
+function restart(){state.blown=[];state.lit=[]}
+function pick(values,previous){const pool=values.filter(n=>n!==previous);return pool[Math.floor(Math.random()*pool.length)]}
+document.body.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b||b.disabled)return
+ const {key,v,action,candle}=b.dataset
+ let target=''
+ if(key){
+ if(key==='countIndex'){state.count=2+Number(v);restart()}else state[key]=Number(v)
+ target='[data-key="'+key+'"][data-v="'+v+'"]'
+ }else if(action==='draw'){
+ state.plan=pick([1,2,3,4,5,6,7,8],state.plan)
+ state.altar=pick([1,2,3,4,5,6].filter(n=>n!==3||state.cage!==1),state.altar)
+ target='[data-action="draw"]'
+ }else if(action==='reset'){restart();target='[data-action="reset"]'}
+ else if(candle!=null){
+ const i=Number(candle)
+ if(state.blown.length<state.count&&!state.blown.includes(i))state.blown.push(i)
+ else if(state.blown.includes(i)&&!state.lit.includes(i))state.lit.push(i)
+ }else return
+ render(target)
+})
+$('controls').addEventListener('change',e=>{
+ const id=e.target.id
+ if(!['cage','altar','paper'].includes(id))return
+ state[id]=Number(e.target.value)
+ if(state.cage===1&&state.altar===3)state.altar=2
+ render('#'+id)
+})
+$('controls').addEventListener('input',e=>{
+ if(e.target.id!=='paper')return
+ let n=2+state.difficulty,have=Number(e.target.value),left=Math.max(0,2*n-have)
+ const cells=$('controls').querySelectorAll('.stats b')
+ cells[1].textContent=have+' 团';cells[2].textContent=left+' 团'
+ e.target.parentElement.querySelector('strong').textContent=have+' 团'
+ const note=$('controls').querySelector('.rule')
+ note.classList.toggle('warn',left>0)
+ note.querySelector('b').textContent=left?'需要先补齐物资':'总量够，还要验证路线'
+})
+render()
+new ResizeObserver(paint).observe($('plate'))
+</script>
+</html>

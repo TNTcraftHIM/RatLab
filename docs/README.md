@@ -15,6 +15,7 @@
 - [能力目录](../guide/data/abilities.json)是意图、原子效果、方法定位和设计分的唯一录入处。[玩家条目](../guide/data/ideas.json)负责解释动作和反制。自动分配的实际约束由 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs)执行。
 - [验证记录](verification.md)给出环境、证据与缺口。[对局计划](playtest.md)和[平衡试验空表](balance-trials.csv)描述如何收集下一批证据。
 - [Agent 工程依据](research/agent-engineering.md)和[玩法方法依据](research/game-design.md)保留原始文献、时效和适用范围。游戏接口与工具的官方链接见[参考资料](references.md)。
+- [餐厅研究](research/restaurant.md)和[离线交互图](research/restaurant-lab.html)保留本次取样和待检验的变体。用实际分发 ZIP 复跑两端校验用[同机双端验收](../tests/RatLab.LocalPair/README.md)。
 
 ## 变更如何流动
 

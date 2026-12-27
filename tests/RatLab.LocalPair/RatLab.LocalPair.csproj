@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Optional local harness. Only BepInEx loads the four production DLLs from the tested package. -->
+  <PropertyGroup>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
+    <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+  </ItemGroup>
+</Project>

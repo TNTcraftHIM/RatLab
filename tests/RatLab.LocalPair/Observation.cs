@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RatLab.LocalPair;
+
+public sealed partial class PairProbe
+{
+    private static ChefController _chef;
+    private static RatController _rat;
+    private static BellInteractable _bell;
+    private static SkinnedMeshRenderer[] _body;
+    private static Material[] _original;
+    private static ShadowCastingMode[] _shadows;
+    private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings, _beatInstances;
+    private static int _enter, _exit, _poseBits, _lobbyTraffic;
+    private static double _enterAt, _leaveAt;
+    private static bool _observing, _firstAccepted;
+    private static uint _firstEpoch;
+    private static ulong _firstActor;
+    private static string _last;
+    private static readonly List<string> Beats = new();
+
+    private static void InstallObservers(Harmony harmony)
+    {
+        HarmonyMethod Hook(string method) => new(typeof(PairProbe), method);
+        harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: Hook(nameof(BeforeReceive)),
+            postfix: Hook(nameof(AfterReceive)));
+        harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
+        harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
+        harmony.Patch(AccessTools.Method(typeof(FMODUnity.RuntimeManager), "CreateInstanceWithinMaxDistance",
+            new[] { typeof(FMOD.GUID), typeof(Vector3), typeof(FMOD.Studio.EventInstance).MakeByRefType() }),
+            postfix: Hook(nameof(AfterSound)));
+    }
+
+    private static void ResetObservers()
+    {
+        _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
+        _enter = _exit = _poseBits = 0;
+        _enterAt = _leaveAt = 0;
+        _firstAccepted = _observing = false;
+        _firstEpoch = 0;
+        _firstActor = 0;
+        _last = null;
+        Beats.Clear();
+    }
+
+    private static void VerifyBuild()
+    {
+        var plugins = Chainloader.PluginInfos;
+        var names = plugins.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n, StringComparer.Ordinal).ToArray();
+        Require("exact v13 production modules", string.Join(",", names) == "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" &&
+            names.All(n => plugins[n].Instance && plugins[n].Metadata.Version.ToString() == "0.0.13"));
+        _modules = string.Join(",", names.Select(n => plugins[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
+        var frame = Advanced("Frame");
+        var tuning = Advanced("Tuning");
+        int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
+        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)}");
+        Require("v13 frame 181 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v13" &&
+            (int)Read(_session, "FrameBytes") == 185 && Marshal.SizeOf(frame) == 181 && Marshal.SizeOf(tuning) == 35 &&
+            Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
+            Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
+            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 180);
+    }
+
+    // Passive copy. A FastBufferReader passed by value still shares its cursor with NGO.
+    private static void BeforeReceive(FastBufferReader reader, out byte[] __state)
+    {
+        __state = null;
+        if (Game && Game.CurrentGameState.Value == GameState.InLobby)
+            _lobbyTraffic++;
+        int remaining = reader.Length - reader.Position;
+        if (remaining is not (5 or 185))
+            return;
+        __state = new byte[remaining];
+        Buffer.BlockCopy(reader.ToArray(), reader.Position, __state, 0, remaining);
+    }
+
+    private static void AfterReceive(ulong sender, byte[] __state)
+    {
+        var wire = __state;
+        if (wire == null || _stopped || Epoch == 0)
+            return;
+        uint epoch = BitConverter.ToUInt32(wire, 0);
+        if (Host)
+        {
+            bool valid = wire.Length == 5 && wire[4] == 0 && epoch == Epoch && _chef &&
+                sender == _chef.OwnerClientId && sender != Net.LocalClientId;
+            if (valid)
+                _actions++;
+            else
+                _wireErrors++;
+            Log($"RX action bytes={wire.Length} epoch={epoch} sender={sender} valid={valid}");
+            return;
+        }
+        if (wire.Length != 185 || epoch != Epoch || sender != NetworkManager.ServerClientId)
+        {
+            _wireErrors++;
+            return;
+        }
+        var f = State;
+        ulong actor = BitConverter.ToUInt64(wire, 4);
+        byte phase = wire[136];
+        int Int(int n) => BitConverter.ToInt32(wire, n);
+        bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
+            Int(24) == Convert.ToInt32(Read(f, "Job")) && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
+            Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
+            BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
+            Int(137) == Convert.ToInt32(Read(f, "Ovens")) && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
+            wire[184] == (byte)Read(f, "CarryBoost");
+        if (!matches)
+            _wireErrors++;
+        if (!_firstAccepted)
+        {
+            _firstAccepted = true;
+            _firstEpoch = epoch;
+            _firstActor = actor;
+            var tuning = Read(f, "Tuning");
+            var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            Check("first frame all 35 tuning bytes", fields.Length == 35 && fields.All(field =>
+                wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
+            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[182]}/{wire[183]}");
+        }
+        _wireFrames++;
+        _wireBits |= 1 << phase;
+    }
+
+    private static void AfterRequest()
+    {
+        if (!_observing)
+            return;
+        _requests++;
+        Log($"action via Session.RequestAction local={Net.LocalClientId} epoch={Epoch} frame={Time.frameCount}");
+    }
+
+    private static void AfterSound(FMOD.GUID __0, Vector3 __1, bool __result)
+    {
+        if (!_observing || !_bell || !_chef || !__0.Equals(_bell.BellSound.Guid))
+            return;
+        var phase = Phase;
+        double elapsed = Net.ServerTime.Time - (double)Read(State, "CloakAt");
+        float error = Vector3.Distance(__1, _chef.CharacterController.transform.position);
+        int beat = 1 + (int)(elapsed / .35f);
+        string key = phase + beat;
+        Beats.Add(key);
+        if (__result)
+            _beatInstances++;
+        Log($"FMOD bell={key} time={elapsed:F3} sourceError={error:F4} created={__result} nativeRings={_bell.RingTimesVar.Value}");
+        Check("bell originates at the live chef", error < .02f && _bell.RingTimesVar.Value == _rings);
+    }
+
+    private static void VerifyRound(uint previous, int apiId)
+    {
+        _chef = Game.ChefControllers.Single();
+        _rat = Game.RatControllers.Single();
+        _bell = UnityEngine.Object.FindAnyObjectByType<BellInteractable>();
+        Require("one native chef, rat and service bell", _chef && _rat && _chef.IsSpawned && _rat.IsSpawned && _bell);
+        _rings = _bell.RingTimesVar.Value;
+        var actor = Game.GetControlledPlayerController();
+        var f = State;
+        Log($"match epoch={Epoch} api={Read(_api, "Id")} host={Host} local={Net.LocalClientId} actor={actor.NetworkObjectId} job={Read(f, "Job")} style={Read(f, "Style")} chef={_chef.NetworkObjectId}/{_chef.OwnerClientId} rat={_rat.NetworkObjectId}/{_rat.OwnerClientId} layout={Read(f, "Layout")}");
+        Require("new nonzero session and matching local view", Epoch != 0 && Epoch != previous &&
+            Epoch == (uint)Read(_local, "_epoch") && Fresh && Phase == "None" && (ulong)Read(f, "CloakActor") == 0);
+        Check("native host API started once, guest remains observer", (bool)Read(_api, "Active") == Host &&
+            (bool)Read(_module, "Active") == Host && (int)Read(_api, "Id") == apiId + (Host ? 1 : 0));
+        Check("no advanced traffic in lobby", _lobbyTraffic == 0);
+        if (!Host)
+            Check("guest adopted server epoch and own actor", _firstAccepted && _firstEpoch == Epoch && _firstActor == actor.NetworkObjectId);
+        bool Control(PlayerController who, bool mine) => who.IsControlled == mine && who.IsOwner == mine &&
+            who.CanControlCharacter() == mine && who.ControllingClientIdVar.Value == who.OwnerClientId &&
+            (who.OwnerClientId == Net.LocalClientId) == mine && Game.GetControlledPlayerControllerForClient(who.OwnerClientId) == who;
+        Require("local input and ownership follow both native roles", Control(_chef, OwnChef) && Control(_rat, !OwnChef) &&
+            actor.NetworkObjectId == (ulong)Read(f, "Actor") && (OwnChef ? actor == _chef : actor == _rat));
+        Require("host draw controls both roles", OwnChef ? Read(f, "Job").ToString() == "Chef" &&
+            Read(f, "Style").ToString() == "Cloak" : Read(f, "Job").ToString() == "Scout");
+        var tuning = Read(f, "Tuning");
+        Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
+            (byte)Read(tuning, "GlideSprint") == 45 && ((int)Read(f, "Layout") >> 3) > 0 && ((int)Read(f, "Layout") & 7) != 0);
+        bool HasState(PlayerController player) => (bool)AccessTools.Method(_local, "TryGetState",
+            new[] { player.GetType(), Advanced("Frame").MakeByRefType() }).Invoke(null, new object[] { player, null });
+        Check("local frame authorizes only owned controller", HasState(_chef) == OwnChef && HasState(_rat) != OwnChef);
+    }
+
+    private static void AfterDraw()
+    {
+        if (!_observing || !_chef || !Fresh)
+            return;
+        string phase = Phase;
+        var f = State;
+        double at = (double)Read(f, "CloakAt");
+        double elapsed = Net.ServerTime.Time - at;
+        if (phase != _last)
+        {
+            _last = phase;
+            if (phase == "Entering")
+            { _enter++; _enterAt = at; }
+            if (phase == "Leaving")
+            { _exit++; _leaveAt = at; }
+            Log($"view phase={phase} actor={Read(f, "Actor")} target={Read(f, "CloakActor")} start={at:F5} elapsed={(at == 0 ? 0 : elapsed):F3} wait={Read(f, "Wait")} cd={Read(f, "Cooldown")}");
+            Check("personal actor and cloak target are independent", (ulong)Read(f, "Actor") ==
+                (OwnChef ? _chef.NetworkObjectId : _rat.NetworkObjectId) && (ulong)Read(f, "CloakActor") ==
+                (phase == "None" ? 0UL : _chef.NetworkObjectId));
+            if (OwnChef)
+                Check("chef remains free of cooldown", (float)Read(f, "Wait") == 0 && (float)Read(f, "Cooldown") == 0);
+        }
+        if (OwnChef || _body == null || _enter > 1)
+            return;
+        int bit = phase switch { "Entering" => 1, "Hidden" => 2, "Leaving" => 4, "None" when _exit > 0 => 8, _ => 0 };
+        if (bit == 0 || (_poseBits & bit) != 0)
+            return;
+        if (bit is 1 or 4)
+        {
+            double progress = elapsed / (bit == 1 ? .7 : 1.05);
+            if (progress < .22 || progress > .86)
+                return;
+            double expected = bit == 1 ? 1 - progress : progress;
+            bool Fade(SkinnedMeshRenderer renderer, int i)
+            {
+                var mat = renderer.sharedMaterial;
+                return !renderer.forceRenderingOff && mat && mat != _original[i] && mat.HasProperty("_BaseColor") &&
+                    mat.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") &&
+                    Math.Abs(mat.GetColor("_BaseColor").a - expected) < .055 && renderer.shadowCastingMode == ShadowCastingMode.Off;
+            }
+            int count = _body.Where(Fade).Count();
+            var sample = _body.Where(Fade).FirstOrDefault();
+            Log($"material {phase} fading={count}/{_body.Length} actualAlpha={(sample ? sample.sharedMaterial.GetColor("_BaseColor").a : -1):F3} expected={expected:F3} elapsed={elapsed:F3}");
+            Check("observer material follows server time " + phase, count > 0 && !_chef.FlashlightLight.enabled);
+        }
+        else if (bit == 2)
+        {
+            Check("observer sees no body, beam, or shadow while hidden", _body.All(m => m.forceRenderingOff &&
+                m.shadowCastingMode == ShadowCastingMode.Off) && _chef.FlashlightRenderer.forceRenderingOff &&
+                _chef.FlashlightOnVar.Value && !_chef.FlashlightLight.enabled);
+        }
+        else
+        {
+            int restored = _body.Where((m, i) => !m.forceRenderingOff && m.sharedMaterial == _original[i] &&
+                m.shadowCastingMode == _shadows[i]).Count();
+            Log($"restored body materials={restored}/{_body.Length} torch={_chef.FlashlightLight.enabled}");
+            Check("observer sees original bindings, shadows and light restored", restored == _body.Length &&
+                !_chef.FlashlightRenderer.forceRenderingOff && _chef.FlashlightOnVar.Value && _chef.FlashlightLight.enabled);
+        }
+        _poseBits |= bit;
+    }
+
+    private static Vector3 Floor(float x, float z)
+    {
+        if (Physics.Raycast(new Vector3(x, 1.85f, z), Vector3.down, out var hit, 5f,
+            LayerMask.GetMask("Default", "DontPush"), QueryTriggerInteraction.Ignore))
+            return hit.point + Vector3.up * .035f;
+        throw new InvalidOperationException("missing restaurant floor");
+    }
+
+    private static IEnumerable<Func<bool>> Exercise()
+    {
+        // Only move the locally owned actor. Keep both actors within the bell's native FMOD distance.
+        var cook = Floor(-11.24f, -3.92f);
+        var mouse = Floor(-8.1f, -4.58f);
+        if (OwnChef)
+        {
+            var cc = _chef.CharacterController;
+            _chef.TeleportTo(cook + Vector3.up * (cc.height * .5f - cc.center.y),
+                Quaternion.LookRotation(Vector3.ProjectOnPlane(mouse - cook, Vector3.up)));
+        }
+        else
+            _rat.TeleportTo(mouse, Quaternion.LookRotation(cook + Vector3.up * 1.05f - mouse));
+        yield return Gate("placed");
+        yield return Delay(.85f);
+        _body = _chef.GetComponentsInChildren<SkinnedMeshRenderer>().Where(m => m.enabled && !m.forceRenderingOff &&
+            m.shadowCastingMode != ShadowCastingMode.ShadowsOnly && m.sharedMaterial).ToArray();
+        _original = _body.Select(m => m.sharedMaterial).ToArray();
+        _shadows = _body.Select(m => m.shadowCastingMode).ToArray();
+        if (!OwnChef)
+            Require("live visible remote chef and flashlight", _body.Length > 0 &&
+            _chef.FlashlightOnVar.Value && _chef.FlashlightLight.enabled);
+        _observing = true;
+        if (!OwnChef)
+            Pulse();
+        yield return Gate("negative");
+        yield return Delay(.42f);
+        Check("rat sprint cannot start cloak", _requests == 0 && _actions == 0 && Phase == "None");
+        yield return Gate("armed");
+        if (OwnChef)
+            Pulse();
+        yield return Until("entering", () => _enter == 1, 5);
+        if (OwnChef && Net.ServerTime.Time - _enterAt < .38)
+            Pulse(true);
+        yield return Until("hidden", () => Phase == "Hidden" && _last == "Hidden", 5);
+        yield return Gate("hidden", _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        Check("same entering timestamp on peers", PeerData("hidden") == _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        double began = Net.ServerTime.Time;
+        yield return Delay(_round == 1 ? 12f : 1.1f);
+        Log($"hidden hold={(Net.ServerTime.Time - began):F3} phase={Phase} requests={_requests} frames={_wireFrames}");
+        Check("held cloak across periodic refresh, no repeated action", Fresh && Phase == "Hidden" &&
+            _enter == 1 && _exit == 0 && _requests == (OwnChef ? 1 : 0) && Beats.SequenceEqual(new[] { "Entering1", "Entering2" }));
+        if (!OwnChef)
+            Check("all observed body meshes still hidden", _body.All(m => m.forceRenderingOff));
+        yield return Gate("reveal");
+        if (OwnChef)
+            Pulse(_round != 2);
+        yield return Until("leaving", () => _exit == 1, 5);
+        if (OwnChef && Net.ServerTime.Time - _leaveAt < .65)
+            Pulse();
+        yield return Until("fully visible", () => Phase == "None" && _last == "None", 5);
+        Check("no queued interaction or extra request", !_chef.HeldRat && !_rat.IsHeldByChef && _requests == (OwnChef ? 2 : 0));
+        Check("two entry and three exit FMOD instances", _beatInstances == 5 &&
+            Beats.SequenceEqual(new[] { "Entering1", "Entering2", "Leaving1", "Leaving2", "Leaving3" }) &&
+            _bell.RingTimesVar.Value == _rings);
+        if (!OwnChef)
+            Check("all four observer visual samples collected", _poseBits == 15);
+        yield return Gate("visible", _leaveAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        Check("same leaving timestamp on peers", PeerData("visible") == _leaveAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        if (OwnChef)
+            Pulse();
+        yield return Until("immediate re-entry", () => _enter == 2 && Phase == "Hidden", 5);
+        Check("second cloak without cooldown and two new bells", _exit == 1 && _requests == (OwnChef ? 3 : 0) &&
+            Beats.Count == 7 && _beatInstances == 7 && Beats[5] == "Entering1" && Beats[6] == "Entering2");
+        Check("wire payloads and actor ownership", _wireErrors == 0 &&
+            (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));
+        Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} taskRings={_rings}->{_bell.RingTimesVar.Value}");
+    }
+}

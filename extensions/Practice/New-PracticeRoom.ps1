@@ -16,9 +16,10 @@ if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith($source + '\', [StringCo
     throw 'Choose a new directory outside your existing game installation.'
 }
 $repo = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
-$archive = Join-Path $repo '.deps\BepInEx_win_x64_5.4.23.5.zip'
+$props = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup
+$archive = Join-Path $repo ".deps\BepInEx_win_x64_$($props.BepInExVersion).zip"
 if (!(Test-Path -LiteralPath $archive)) { throw 'Run ./eng/prepare.ps1 first.' }
-if ((Get-FileHash -LiteralPath $archive).Hash -ne '82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4') {
+if ((Get-FileHash -LiteralPath $archive).Hash -ne $props.BepInExSha256) {
     throw 'BepInEx archive verification failed.'
 }
 $required = 'Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data','D3D12','MonoBleedingEdge'

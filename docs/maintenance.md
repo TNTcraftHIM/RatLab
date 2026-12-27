@@ -37,7 +37,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 模拟会话 | 使用真实 Session 源码和模拟 Steam/NGO 接收器，验证长度、来源、标识、断线 | 网络传输、实际延迟 |
 | Windows 组合测试 | 真实 HarmonyX 加载 8 种插件组合，模拟动作、HUD 文本、抓取、名额和冷却 | Unity 渲染、BepInEx 实际启动或 Steam 通信 |
 | 本机契约 | 按[接入清单](hooks.md)核对补丁注册、原生方法、DLL 依赖、参数和外部成员。实际以本次构建的检查结果为准 | 补丁一定被游戏实际执行 |
-| 同机三进程 | 一主两客运行真实角色、NGO 与 UnityTransport。可对照实际收件人、角色归属和位移 | Steam 邀请、跨机时延、真人语音和主观手感 |
+| 同机双端 | 一主一客运行真实角色、NGO 与 UnityTransport。可对照收件人、角色归属、场景状态和重连 | Steam 邀请、跨机时延、真人语音和主观手感 |
 | 游戏内测试 | HUD、连房、抓取、过图、计分和返场 | 未覆盖地图和人数的稳定性 |
 
 更换游戏版本时先加载原版确认能正常进大厅，记下主菜单 Build。关闭游戏后用新的本地程序集执行构建。若游戏路径不同，请重新设置环境变量。无需将新旧 DLL 复制到仓库。
@@ -55,6 +55,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 按[练习房说明](../extensions/Practice/README.md)创建独立副本，在副屏静音测试。不要关闭正在使用的窗口。自检用 `-ratlab-verify`，检查日志中有最终完成行、失败数为零并核对异常。快速核对隐身、飞鼠和笼内限制时，另加 `-ratlab-v13-check`，确认末行 `V13 CHECKS COMPLETE failures=0`。核对 v12 的四个技能与抱鼠加速可另选 `-ratlab-skills-check`。自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K、P 共用练习备餐柜，切回等号后检查柜体和碰撞均已移除。
 
 真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v13 插件，验证设置入口、重启后选项、开局锁定、双炉同步和下一局重置。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+
+### 用已生成的 ZIP 核对两个实际客户端
+
+[双端验收工具](../tests/RatLab.LocalPair/README.md)不装进普通游戏。它在全新的目录内创建两个独立副本，只使用本机回环通信。Windows 下设置好 `RATLAB_GAME_DIR`，按前文准备加载器。以下命令直接核对已经打好的包，没有重新打包步骤。
+
+~~~powershell
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v13-Update.zip -Destination ./.artifacts/v13-pair
+./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/v13-pair
+~~~
+
+先确认来源、哈希和磁盘空间。第二条加 `-CheckOnly` 可只核对隔离副本。完整测试会运行三局，交换厨师身份，退回大厅并切断后重连。先比对两端实际加载模块，再检查同局号、个人消息、实体渲染和钟声，最后读取两份日志。只看进程退出码可能漏掉原版异常。它不能评价真实玩家选择、Steam 邀请或听感。
 
 ## 定位异常
 
@@ -100,10 +111,10 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 1. 固定触发条件，留下可重复的最小测试。不要附上玩家编号、完整日志、私有路径或游戏文件。
 2. 更新对应模块。调整公共接口前先列出所有使用者。消息字段语义变化时更新进阶协议代号。
-   在 [Directory.Build.props](../Directory.Build.props) 同步更新版本和打包时间，并在 [Panel](../src/RatLab.API/Panel.cs) 更新插件版本和练习房标识。开局频道和包名分别从 [Session](../src/RatLab.Advanced/Network/Session.cs) 与项目版本核对。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
+   在 [Directory.Build.props](../Directory.Build.props) 同步更新版本和打包时间，同步更新 [基础插件](../src/RatLab.API/Panel.cs)与[练习房标识](../extensions/Practice/Room.cs)。开局频道和包名分别从 [Session](../src/RatLab.Advanced/Network/Session.cs) 与项目版本核对。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
 3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交及未验证事项。
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。四插件元数据以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
-5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。v13 不与旧版混装。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
+5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
 
 ## 维护例程
 
