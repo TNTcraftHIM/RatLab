@@ -91,7 +91,7 @@ internal static partial class Scenarios
         jump.Held = true;
         Fall(.2f);
         Require(!UiProbe.Gliding, "ground grace period");
-        Runner.HeldObject = new Component();
+        Runner.HeldObject = new PickUpInteractable();
         Fall();
         Require(!UiProbe.Gliding, "no glide while carrying");
         Runner.HeldObject = null;
@@ -391,16 +391,32 @@ internal static partial class Scenarios
         Require(Last(shaman).Wait == 90 && Last(glider).Wait == 0 && UiProbe.Thunder == thunder + 1 &&
             !food.HeldBy && !Chef.HeldObject, "thunder drops a distant chef's held item immediately");
         var recovered = Chef.HoldCheese(721);
-        UiProbe.AllowSceneEffect = false;
+        // All rats start at x=6. Coincident positions cannot be exchanged.
+        int beforeSwap = Bus.Sent.Count;
         magician.TauntServerRpc();
-        Require(Last(magician).Wait == 0, "rejected swap keeps the skill ready");
+        var rejection = Effects(beforeSwap, EffectKind.NoSwap).Single();
+        Require(rejection.Id == magician.OwnerClientId && magician.HungerAmountVar.Value == 1,
+            "no valid destination only notifies the caster and costs no hunger");
         Tick(302);
+        Require(Last(magician).Wait == 0, "rejected swap keeps the skill ready");
         Require(recovered.HeldBy == Chef, "no lingering thunder can drop a newly acquired item");
         recovered.Drop(Chef);
-        UiProbe.AllowSceneEffect = true;
+        var candidates = Game.RatControllers.Where(rat => rat != magician).Take(2).ToArray();
+        var first = candidates[0];
+        var second = candidates[1];
+        first.CharacterController.transform.position = new Vector3(8);
+        second.CharacterController.transform.position = new Vector3(10);
+        beforeSwap = Bus.Sent.Count;
         magician.TauntServerRpc();
-        Require(UiProbe.Swaps == 2 && Last(magician).Wait == 20 && Last(magician).BoostUntil == 0,
-            "successful swap starts only the magician's cooldown");
+        Require(magician.CharacterController.transform.position.x == 8 && first.CharacterController.transform.position.x == 6 &&
+            second.CharacterController.transform.position.x == 10, "the first swap exchanges positions with the first eligible rat");
+        Require(Last(magician).Wait == 20 && Last(magician).BoostUntil == 0 && Almost(magician.HungerAmountVar.Value, .85f),
+            "the magician pays fifteen percent and starts a twenty-second cooldown without a sprint boost");
+        var notice = Effects(beforeSwap, EffectKind.Swapped).Single();
+        var receipt = Effects(beforeSwap, EffectKind.Swapping).Single();
+        Require(notice.Id == first.OwnerClientId && notice.Cast.Actor == magician.NetworkObjectId &&
+            receipt.Id == magician.OwnerClientId && receipt.Cast.Actor == first.NetworkObjectId,
+            "each participant receives only the other rat's identity");
 
         Tick(303);
         fighter.TauntServerRpc();
@@ -420,10 +436,36 @@ internal static partial class Scenarios
         Tick(311);
         Require(Last(Chef).EscapeLock == 0, "chef immunity ends after ten seconds");
         magician.TauntServerRpc();
-        Require(UiProbe.Swaps == 2 && Last(magician).Wait == 11, "personal swap cooldown still blocks another cast");
+        Require(Last(magician).Wait == 11 && Almost(magician.HungerAmountVar.Value, .85f) &&
+            magician.CharacterController.transform.position.x == 8, "cooldown blocks a second charge and teleport");
         Tick(322);
         magician.TauntServerRpc();
-        Require(UiProbe.Swaps == 3 && Last(magician).Wait == 20, "magician is ready again after twenty seconds");
+        Require(magician.CharacterController.transform.position.x == 10 && second.CharacterController.transform.position.x == 8 &&
+            first.CharacterController.transform.position.x == 6 && Almost(magician.HungerAmountVar.Value, .7f) &&
+            Last(magician).Wait == 20, "after twenty seconds the next swap skips the previous teammate");
+
+        // The previous teammate is now the only one at a different position.
+        foreach (var rat in Game.RatControllers.Where(rat => rat != second))
+            rat.CharacterController.transform.position = new Vector3(10);
+        Tick(342);
+        magician.HungerAmountVar.Value = .14f;
+        magician.TauntServerRpc();
+        Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .14f && second.CharacterController.transform.position.x == 8,
+            "insufficient hunger cannot pay for a swap");
+        Tick(342.5f);
+        magician.HungerAmountVar.Value = .15f;
+        magician.HeldObject = new PickUpInteractable();
+        Physics.Wall = true;
+        magician.TauntServerRpc();
+        Physics.Wall = false;
+        magician.HeldObject = null;
+        Tick(343);
+        Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .15f,
+            "an obstructed item destination leaves both hunger and cooldown untouched");
+        magician.TauntServerRpc();
+        Require(magician.CharacterController.transform.position.x == 8 && second.CharacterController.transform.position.x == 10 &&
+            magician.HungerAmountVar.Value == 0 && Last(magician).Wait == 20,
+            "the previous target remains valid when it is the only choice, even at exact cost");
         Tick(345.875f);
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
@@ -432,6 +474,16 @@ internal static partial class Scenarios
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 350 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
+        Tick(363);
+        second.CharacterController.transform.position = new Vector3(12);
+        magician.CharacterController.transform.position = new Vector3(10);
+        second.Grab(Chef);
+        magician.HungerAmountVar.Value = 1;
+        magician.TauntServerRpc();
+        Require(Chef.HeldRat == magician && magician.IsHeldByChef && !second.IsHeldByChef &&
+            second.CharacterController.transform.position.x == 10 && !magician.pickup.CanDropVar.Value && magician.pickup.timer == 0,
+            "swapping into a grip transfers the passenger and restarts the drop timer");
+        magician.pickup.DropRatServerRpc(new(magician), new(Chef));
         Tick(389);
         fighter.Grab(Chef);
         Tick(390);

@@ -15,7 +15,7 @@ public static class UiProbe
     public static int Ovens;
     public static float Energy, Wait, MarkX;
     public static double BoostUntil;
-    public static int Style, Sequence, Decoys, Doubles, Moves, Swaps;
+    public static int Style, Sequence, Decoys, Doubles, Moves;
     public static int CageNotices, LastCageSite;
     public static Func<ulong, double, bool> Hidden;
     public static Func<float, float, float, (float X, float Z, float Yaw)> Reflect;
@@ -101,7 +101,8 @@ namespace UnityEngine
     public class MonoBehaviour : Component { }
     public class Transform : Object
     {
-        public Vector3 position, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation;
     }
     public class CharacterController : Component { }
@@ -127,11 +128,13 @@ namespace UnityEngine
     {
         public static bool Wall;
         public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) => Wall;
+        public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers) => Wall;
     }
     public static class Mathf
     {
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static float Max(float a, float b) => Math.Max(a, b);
+        public static float Min(float a, float b) => Math.Min(a, b);
     }
 }
 namespace Unity.Collections

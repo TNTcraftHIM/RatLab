@@ -131,6 +131,7 @@ public class GameManager : Behaviour
 }
 public class PlayerController : Behaviour
 {
+    public PickUpInteractable HeldObject;
     public CharacterController CharacterController = new();
     public V<ulong> ControllingClientIdVar = new();
     public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
@@ -144,8 +145,8 @@ public class ChefController : PlayerController
 {
     public Transform CameraPositionTransform = new();
     public V<ChefMovementState> MovementStateVar = new();
-    public RatController HeldRat;
-    public PickUpInteractable HeldObject;
+    public V<RatController> HeldRatVar = new();
+    public RatController HeldRat { get => HeldRatVar.Value; set => HeldRatVar.Value = value; }
     public bool IsHoldingItem => HeldRat != null || HeldObject;
     public PickUpInteractable HoldCheese(ulong objectId)
     {
@@ -157,12 +158,15 @@ public class ChefController : PlayerController
 }
 public class PickUpInteractable : Behaviour
 {
+    public Vector3 holdOffset;
+    public Transform HoldPosition;
+    public float HoldRadius = .05f;
     public V<NetworkBehaviourReference> HeldByVar = new();
     public PlayerController HeldBy => HeldByVar.Value.TryGet(out PlayerController actor) ? actor : null;
-    public void Drop(ChefController chef)
+    public void Drop(PlayerController actor)
     {
         HeldByVar.Value = default;
-        chef.HeldObject = null;
+        actor.HeldObject = null;
     }
 }
 public sealed class HideInObjectHelper
@@ -178,6 +182,7 @@ public class RatController : PlayerController
     public V<RatState> RatStateVar = new();
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
+    public V<float> HungerAmountVar = new(1f);
     public V<Vector3> SyncedVelocity = new();
     public Vector3 Velocity;
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
@@ -185,7 +190,11 @@ public class RatController : PlayerController
     private float timeSinceGrounded, startJumpY;
     private bool wasGrounded = true;
     public int HardLandings;
-    public Component HeldObject, EnteredObject;
+    public Component EnteredObject;
+    public Component GetCurrentDeathZone() => null;
+    public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
+    public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
+    public void MoveToCageClientRpc(Vector3 position, Quaternion rotation) => CharacterController.transform.position = position;
     public bool IsInCage() => caged;
     public Component Teleport;
     public Component GetCurrentTeleport() => Teleport;
@@ -243,6 +252,7 @@ public class RatController : PlayerController
 }
 public class RatPickupInteractable : Behaviour
 {
+    public float timer = .5f;
     public RatController Rat;
     public V<bool> CanDropVar = new(true);
     public int drops, boxes, grabs;

@@ -99,16 +99,6 @@ internal static class FieldEffects
     }
 }
 
-internal static class Swap
-{
-    public static void Reset() { }
-    public static bool Try(RatController rat)
-    {
-        UiProbe.Swaps++;
-        return UiProbe.AllowSceneEffect;
-    }
-}
-
 // Replace prefab and scene operations only. Actual timing and cooldowns stay in Jobs.
 internal static class Projection
 {

@@ -673,7 +673,7 @@ internal static partial class Scenarios
         Tick(15.1f);
         UiProbe.AllowSceneEffect = true;
         Runner.IsSprinting = false;
-        Runner.HeldObject = new Component();
+        Runner.HeldObject = new PickUpInteractable();
         Runner.TauntServerRpc();
         Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "cannot cast while carrying");
         Runner.HeldObject = null;
@@ -765,7 +765,7 @@ internal static partial class Scenarios
         rat.OwnerClientId = 99;
         Bus.Inject(sender, request.Bytes);
         rat.OwnerClientId = sender;
-        rat.HeldObject = new Component();
+        rat.HeldObject = new PickUpInteractable();
         Bus.Inject(sender, request.Bytes);
         rat.HeldObject = null;
         Require(Bus.Sent.Count == before && UiProbe.Decoys == decoys && Last(rat).Wait == 0,
