@@ -9,7 +9,14 @@ internal static class JobDraw
 {
     internal static readonly Job[] Roles =
     {
-        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium
+        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Swapper
+    };
+
+    internal static ChefStyle NextChef(ChefStyle style) => style switch
+    {
+        ChefStyle.Listen => ChefStyle.Scarecrow,
+        ChefStyle.Scarecrow => ChefStyle.Hunt,
+        _ => ChefStyle.Listen
     };
 
     internal static Job Next(Job job) => Roles[(Array.IndexOf(Roles, job) + 1) % Roles.Length];

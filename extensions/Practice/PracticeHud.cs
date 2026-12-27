@@ -8,29 +8,31 @@ internal static class PracticeHud
 {
     private static readonly string[] Names =
     {
-        "诱饵短冲", "被抓挣脱", "侦察救援", "抓鼠送笼",
-        "数独越狱", "敲锅听声", "打烊前 60 秒", "静步躲避",
-        "飞鼠滑翔", "灵魂出窍", "萨满呼雷"
+        "假鼠分身", "截击与挣脱", "隔墙侦察", "抓鼠送笼",
+        "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
+        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "随机换位"
     };
     private static readonly string[] Hints =
     {
-        "按住 W + Shift，跑起来再按 F",
-        "被抓住半秒后按 F 挣脱",
-        "按 F 看见厨师，再按 F 收回",
+        "朝前按 F 放出假鼠，向旁边冲刺",
+        "被抱半秒后，连续按 4 次 F",
+        "按 F 隔墙看厨师，再按 F 收回",
         "按 E 抓鼠，按 T 到笼边，再按 E",
         "对准中间空格按 E 填 1",
-        "按左 Shift 敲锅，留意声源方向",
+        "左 Shift 主技能    V 切换厨师流派",
         "60 秒内抓 3 只鼠，不可传送",
         "3 秒后厨师敲锅，听见后立即停步",
         "按住空格滑翔，松开落地",
         "F 离体，飞近奶酪按 E 拿放",
-        "按 F 呼雷，掩盖任务警报 4 秒"
+        "按 F 呼雷，掩盖任务警报 4 秒",
+        "任务和法阵每局换位",
+        "按 F 随机和一名队友互换位置"
     };
 
     private static RectTransform _root, _menu, _banner;
     private static TextMeshProUGUI _title, _instruction, _hint;
     private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Names.Length];
-    private const string Keys = "1234567890-";
+    private const string Keys = "1234567890-=X";
     private static int _previous;
     private static float _changed;
     internal static bool Preview;
@@ -51,7 +53,7 @@ internal static class PracticeHud
             22, Color.white, TextAlignmentOptions.Left, true);
         buttons.text = "H  练习菜单      R  重练";
 
-        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 536);
+        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 628);
         _menu.localRotation = Quaternion.Euler(0, 0, 1f);
         HudArt.Ribbon(screen, _menu, HudArt.Milk);
         for (int i = 0; i < Items.Length; i++)
@@ -93,12 +95,14 @@ internal static class PracticeHud
         _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
         string hint = course switch
         {
-            Course.Sprint => "短冲时仍会被抓，空手才能发动",
-            Course.Escape => "离笼子太近时不能挣脱",
-            Course.Rescue => $"长按 E 救援    V 对比开锁    {Exercises.LiveStatus}",
+            Course.Sprint => "按住 Shift 加速 2 秒    假鼠碰墙消失",
+            Course.Escape => "G 切到厨师面前，按 F 试截击",
+            Course.Rescue => "G 回到书柜    T 到笼前长按 E 救援",
             Course.Capture => "G 辅助抓鼠或送笼",
             Course.Sudoku => "按 G 自动补上最后一格",
-            Course.Listening => Exercises.Moving ? "G 停住陪练    C 趴下屏息" : "G 恢复跑动    C 趴下屏息",
+            Course.Listening => "B 拿奶酪    T 到笼前    G 放诱饵或搬笼",
+            Course.Swap => "只换位置，不开笼门    T 回去看队友",
+            Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight => "G 回到空中，注意落差",
             Course.Spirit => "飞回身边按 F，超时死亡    G 模拟被抓",

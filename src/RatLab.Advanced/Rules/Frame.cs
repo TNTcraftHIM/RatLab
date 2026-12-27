@@ -30,4 +30,27 @@ internal partial struct Frame
     public float BreathWait, BreathCharge;
     public double StormUntil;
     public float Energy;
+    public ChefStyle Style;
+    public int Layout;
+    public int Struggle;
+    public float MoveWait;
+    public int CageSite;
+    public ulong HuntTarget;
+    public double HuntUntil;
+    public int HuntPhase;
+    public ulong BaitItem;
+    public double BaitUntil;
+    public float BaitWait;
+}
+
+internal enum EffectKind { Rat = 1, Scarecrow, Swapped }
+
+// 一次施放只广播一次。位置、朝向、起始时间都由房主确定。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct Cast
+{
+    public EffectKind Kind;
+    public ulong Actor;
+    public double Start;
+    public float X, Y, Z, Yaw;
 }

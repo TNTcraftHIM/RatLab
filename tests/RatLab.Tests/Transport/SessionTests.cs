@@ -10,7 +10,7 @@ namespace RatLab.Tests.Transport;
 
 public class SessionTests : IDisposable
 {
-    private const int PacketBytes = 120;
+    private const int PacketBytes = 180;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
 
@@ -81,12 +81,12 @@ public class SessionTests : IDisposable
         Bus.Inject(7, Choice(epoch, Job.Chef));
         Bus.Inject(7, Choice(epoch, Job.Ghost));
         Bus.Inject(7, Choice(epoch, (Job)255));
-        Assert.Equal(6, Bus.Sent.Count);
-        Assert.Equal(Job.Medium, Session.Members.Choice(7));
+        Assert.Equal(7, Bus.Sent.Count);
+        Assert.Equal(Job.Swapper, Session.Members.Choice(7));
     }
 
     [Fact]
-    public void ClientCyclesAllSixRolesUntilTheHostEnablesBalancedAssignment()
+    public void ClientCyclesAllSevenRolesUntilTheHostEnablesBalancedAssignment()
     {
         _net.IsHost = false;
         _net.LocalClientId = 7;
@@ -99,16 +99,16 @@ public class SessionTests : IDisposable
             Assert.Equal(Choice(81, Session.Preference), Bus.Sent.Last().Bytes);
         }
         Assert.Equal(initial, Session.Preference);
-        Assert.Equal(new byte[] { 1, 2, 3, 6, 7, 8 }, Bus.Sent.Skip(1).Select(packet => packet.Bytes[4]).OrderBy(x => x));
+        Assert.Equal(new byte[] { 1, 2, 3, 6, 7, 8, 9 }, Bus.Sent.Skip(1).Select(packet => packet.Bytes[4]).OrderBy(x => x));
         Bus.Inject(0, Encode(81, new Frame { Phase = Phase.Lobby, Mode = Assignment.Balanced, Job = initial }));
         Session.Cycle();
-        Assert.Equal(7, Bus.Sent.Count);
+        Assert.Equal(8, Bus.Sent.Count);
         Assert.Equal(initial, Session.Preference);
 
         // 均分禁用 F6，仍需按原间隔回复大厅确认。
         Time.unscaledTime++;
         Session.Poll();
-        Assert.Equal(8, Bus.Sent.Count);
+        Assert.Equal(9, Bus.Sent.Count);
         Assert.Equal(Choice(81, initial), Bus.Sent.Last().Bytes);
     }
 
@@ -379,6 +379,48 @@ public class SessionTests : IDisposable
         Session.Poll();
         Assert.NotNull(Bus.Handler);
         Assert.False(Session.Members.Ready(_net.ConnectedClientsIds));
+    }
+
+    [Fact]
+    public void ChefPreferenceIsIndependentAndLocksWithTheRoster()
+    {
+        Session.Poll();
+        uint epoch = Session.Members.Epoch;
+        Bus.Inject(7, Choice(epoch, (Job)(16 + (int)Job.Fighter)));
+        Assert.Equal(ChefStyle.Scarecrow, Session.Members.Chef(7));
+        Assert.Equal(Job.Fighter, Session.Members.Choice(7));
+        Bus.Inject(7, Choice(epoch, (Job)49));
+        Assert.Equal(Job.Fighter, Session.Members.Choice(7));
+        Assert.True(Session.Members.Start(_net.ConnectedClientsIds));
+        Assert.False(Session.Members.Confirm(epoch, 7, Job.Scout));
+        Assert.Equal(ChefStyle.Scarecrow, Session.Members.Chef(7));
+    }
+
+    [Fact]
+    public void OnlyCurrentHostCanSpawnAnEffectInGame()
+    {
+        FieldEffects.Events.Clear();
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Lobby.Data = "81";
+        Session.Poll();
+        using var packet = new FastBufferWriter(40, Unity.Collections.Allocator.Temp);
+        packet.WriteValueSafe(81u);
+        var shot = new Cast { Kind = EffectKind.Rat, Actor = 9, X = .3f, Yaw = 25, Start = 34.1 };
+        packet.WriteValueSafe(in shot);
+        var data = packet.Data;
+        Bus.Inject(0, data);
+        GameManager.instance.CurrentGameState.Value = GameState.InGame;
+        Session.Poll();
+        Bus.Inject(9, data);
+        Bus.Inject(0, data[..^1]);
+        Bus.Inject(0, new byte[40]);
+        var bad = (byte[])data.Clone();
+        bad[4] = 55;
+        Bus.Inject(0, bad);
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, data);
+        Assert.Equal(shot, Assert.Single(FieldEffects.Events));
     }
 
     private static byte[] Choice(uint epoch, Job role) => BitConverter.GetBytes(epoch).Append((byte)role).ToArray();

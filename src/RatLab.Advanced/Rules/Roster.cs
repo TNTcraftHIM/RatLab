@@ -2,6 +2,8 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
+internal enum ChefStyle { Listen, Scarecrow, Hunt }
+
 internal enum Job
 {
     None,
@@ -12,13 +14,14 @@ internal enum Job
     Ghost,
     Glider,
     Shaman,
-    Medium
+    Medium,
+    Swapper
 }
 
 /// <summary>大厅内接收选择，开局一次性锁定。新玩家不能在局中加入生效名单。</summary>
 internal sealed class Roster
 {
-    private readonly Dictionary<ulong, Job> _choices = new();
+    private readonly Dictionary<ulong, (Job Rat, ChefStyle Chef)> _choices = new();
 
     public uint Epoch { get; private set; }
     public bool Locked { get; private set; }
@@ -33,15 +36,17 @@ internal sealed class Roster
 
     public static bool Selectable(Job job) => System.Array.IndexOf(JobDraw.Roles, job) >= 0;
 
-    public bool Confirm(uint epoch, ulong id, Job job)
+    public bool Confirm(uint epoch, ulong id, Job job, ChefStyle chef = ChefStyle.Listen)
     {
-        if (Locked || Epoch == 0 || epoch != Epoch || !Selectable(job))
+        if (Locked || Epoch == 0 || epoch != Epoch || !Selectable(job) ||
+            chef is not (ChefStyle.Listen or ChefStyle.Scarecrow or ChefStyle.Hunt))
             return false;
-        _choices[id] = job;
+        _choices[id] = (job, chef);
         return true;
     }
 
-    public Job Choice(ulong id) => _choices.TryGetValue(id, out var job) ? job : Job.None;
+    public Job Choice(ulong id) => _choices.TryGetValue(id, out var entry) ? entry.Rat : Job.None;
+    public ChefStyle Chef(ulong id) => _choices.TryGetValue(id, out var entry) ? entry.Chef : ChefStyle.Listen;
 
     public void Forget(ulong id) => _choices.Remove(id);
 

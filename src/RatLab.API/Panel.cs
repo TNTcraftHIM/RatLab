@@ -38,7 +38,8 @@ public sealed class Panel : BaseUnityPlugin
         }
 
         string notice = null;
-        if (!string.IsNullOrEmpty(_notice) && Round.Active && Time.unscaledTime < _expires)
+        if (!string.IsNullOrEmpty(_notice) && game.CurrentGameState.Value == GameState.InGame &&
+            game.GameModeVar.Value == GameMode.Versus && Time.unscaledTime < _expires)
         {
             notice = _notice;
             _notice = null;

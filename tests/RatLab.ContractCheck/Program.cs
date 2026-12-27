@@ -21,7 +21,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Multiplayer"] = ("ratlab.multiplayer", 2),
     ["RatLab.QoL"] = ("ratlab.qol", 3),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 8)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 10)
 };
 
 foreach (var item in expected)
@@ -60,9 +60,15 @@ foreach (var item in expected)
             Require(candidates.Count == 1, $"{target}.{member}: expected one target, found {candidates.Count}");
             if (!method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyTranspiler"))
                 CheckParameters(method, candidates[0]);
-            else
+            else if (target == "MusicPlayer" && member == "Update")
                 Require(candidates[0].Body.Instructions.Count(i => i.Operand as string == "ChefDistance") >= 1,
                     "MusicPlayer no longer updates ChefDistance. Re-check the stealth audio binding.");
+            else if (target == "RatAnimation" && member == "LateUpdate")
+                Require(candidates[0].Body.Instructions.Count(i => i.Operand is MethodReference called &&
+                    called.DeclaringType.Name == "RatController" && called.Name == "IsStunnedOrDead") == 4,
+                    "Rat death animation changed. Re-check projection eye, pose and tail conditions.");
+            else
+                throw new InvalidDataException($"Missing contract check for {target}.{member} transpiler.");
             patches++;
             Console.WriteLine($"  {target}.{member} -> {type.Name}.{method.Name}");
         }

@@ -32,11 +32,24 @@ internal static class Listening
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsSpawned || !_clock.TryBegin(Time.time, !chef.IsHoldingItem, CageDistance(chef)))
+        if (!chef || !chef.IsSpawned)
+            return false;
+        var style = Session.Members.Chef(chef.OwnerClientId);
+        bool listen = style == ChefStyle.Listen;
+        if (style == ChefStyle.Hunt && (_clock.Pending || _clock.Remaining(Time.time) > 0 || !Hunt.Begin(chef)))
+            return false;
+        if (!_clock.TryBegin(Time.time, !chef.IsHoldingItem, CageDistance(chef), listen))
             return false;
 
         _origin = chef.CharacterController.transform.position;
         Stealth.Break();
+        if (!listen)
+        {
+            _expires = 0;
+            if (style == ChefStyle.Scarecrow)
+                FieldEffects.Scarecrow(chef);
+            return true;
+        }
         _expires = chef.NetworkManager.ServerTime.Time + Listen.Windup;
         _hit = null;
         Warned.Clear();

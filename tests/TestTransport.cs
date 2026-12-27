@@ -112,7 +112,7 @@ namespace Unity.Netcode
 
         public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback)
         {
-            if (Handler != null || channel != "ratlab.advanced.v4")
+            if (Handler != null || channel != "ratlab.advanced.v5")
                 throw new InvalidOperationException(channel);
             Handler = callback;
         }

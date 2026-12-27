@@ -8,16 +8,23 @@ namespace RatLab.Advanced;
 internal static class Jobs
 {
     private static Cooldowns _cooldowns;
+    private static readonly Dictionary<ulong, Struggle> Grips = new();
     private static readonly Dictionary<ulong, Reservoir> Energy = new();
     private static Dictionary<ulong, Job> _assigned = new();
     private static float _recallAfter;
 
-    public static void Start(IReadOnlyList<ulong> rats, Assignment mode)
+    public static void Start(IReadOnlyList<ulong> rats, Assignment mode, int layout = 0)
     {
+        FieldEffects.Clear();
+        Restaurant.Apply(layout);
+        Restaurant.PlaceRing();
         Projection.End(false);
         Listening.Reset();
         Stealth.Reset();
         Powers.Reset();
+        Bait.Reset();
+        Swap.Reset();
+        Hunt.Reset();
         _assigned = JobDraw.Distribute(rats, mode, Session.Members.Choice, max => Random.Range(0, max));
         Energy.Clear();
         foreach (var pair in _assigned)
@@ -28,6 +35,8 @@ internal static class Jobs
                 Energy[pair.Key] = Reservoir.Spirit();
         }
         _cooldowns = new Cooldowns();
+        Grips.Clear();
+        CageMove.Reset();
     }
 
     public static bool Use(RatController rat)
@@ -50,13 +59,17 @@ internal static class Jobs
             }
             return energy.Begin(Time.time);
         }
+        bool intercept = job == Job.Fighter && !rat.IsHeldByChef;
+        if (job == Job.Fighter && rat.IsHeldByChef)
+            return Strain(rat);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, rat.NetworkManager.ServerTime.Time, () => job switch
         {
-            Job.Fighter => Escape(rat),
-            Job.Trickster => Trick(rat),
+            Job.Fighter => Free(rat) && !rat.HeldObject && Intercept.Try(rat),
+            Job.Trickster => Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat),
+            Job.Swapper => Swap.Try(rat),
             Job.Shaman => Free(rat) && Powers.TryThunder(rat),
             _ => false
-        });
+        }, intercept);
     }
 
     public static bool Return(ulong id)
@@ -71,6 +84,8 @@ internal static class Jobs
     {
         bool changed = Stealth.Tick();
         changed |= Listening.Resolve();
+        changed |= Hunt.Tick();
+        changed |= Bait.Tick();
         foreach (var pair in Energy)
         {
             var energy = pair.Value;
@@ -95,51 +110,46 @@ internal static class Jobs
     }
 
     // 同一位厨师在挣脱后短暂免疫。复用禁抓结束时间，免疫期间仍可正常抓鼠。
-    private static float EscapeLock(ulong chefId) =>
+    internal static float EscapeLock(ulong chefId) =>
         Capture.BlockSecondsLeft(chefId, Balance.EscapeImmunitySeconds - Balance.GrabLockSeconds);
 
-    private static bool Escape(RatController rat)
+    private static bool Strain(RatController rat)
     {
+        var id = rat.OwnerClientId;
+        double now = rat.NetworkManager.ServerTime.Time;
         var cage = GameManager.instance.RatCage;
-        if (!cage || !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock(chef.OwnerClientId) > 0)
+        if (!cage || _cooldowns.Wait(Job.Fighter, id, now) > 0 ||
+            !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock(chef.OwnerClientId) > 0 ||
+            !rat.GetComponentInChildren<RatPickupInteractable>().CanDropVar.Value ||
+            !Balance.CanEscape(Vector3.Distance(rat.CharacterController.transform.position, cage.transform.position)))
+        {
+            Grips.Remove(id);
             return false;
-        float distance = Vector3.Distance(rat.CharacterController.transform.position, cage.transform.position);
-        return Balance.CanEscape(distance) &&
-            Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds);
+        }
+        if (!Grips.TryGetValue(id, out var grip))
+            Grips[id] = grip = new Struggle();
+        if (!grip.Press(chef.NetworkObjectId, now))
+            return false;
+        if (grip.Count(chef.NetworkObjectId, now) < Struggle.Required)
+            return true;
+        Grips.Remove(id);
+        return _cooldowns.TryUse(Job.Fighter, id, rat.NetworkObjectId, now, () =>
+            Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds));
     }
 
     private static bool Free(RatController rat) =>
         !rat.IsHeldByChef && !rat.EnteredObject && !rat.IsInCage() && !rat.GetCurrentTeleport();
 
-    private static bool Trick(RatController rat)
-    {
-        if (!rat.IsSprinting || rat.SprintAmountVar.Value <= 0f || rat.HeldObject || !Free(rat))
-            return false;
-        var game = GameManager.instance;
-        var points = new List<Vector3>();
-        foreach (var spawn in Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None))
-        {
-            var point = spawn.transform.position;
-            if (Vector3.Distance(point, rat.CharacterController.transform.position) < 4f)
-                continue;
-            if (game.RatControllers.Exists(other => other && other.IsSpawned
-                && other.RatStateVar.Value != RatController.RatState.Dead
-                && Vector3.Distance(point, other.CharacterController.transform.position) < 2f))
-                continue;
-            points.Add(point);
-        }
-        if (points.Count > 0)
-            game.ShowAlertClientRpc(points[Random.Range(0, points.Count)]);
-        return true;
-    }
-
     public static Frame State(PlayerController player)
     {
         ulong id = player.OwnerClientId;
-        var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, StormUntil = Powers.StormUntil };
+        var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, StormUntil = Powers.StormUntil, Layout = Restaurant.Layout };
+        result.MoveWait = CageMove.Remaining;
+        result.CageSite = CageMove.LastSite;
         if (player is ChefController)
         {
             result.Job = Job.Chef;
+            result.Style = Session.Members.Chef(id);
             result.GripLock = Capture.BlockSecondsLeft(id);
             result.EscapeLock = EscapeLock(id);
         }
@@ -156,18 +166,28 @@ internal static class Jobs
             }
             else
             {
-                result.Cooldown = Cooldowns.Duration(result.Job);
+                result.Cooldown = _cooldowns.Total(result.Job, id);
                 result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
                 if (result.Job == Job.Trickster)
                     result.BoostUntil = _cooldowns.BoostUntil(id, player.NetworkObjectId);
                 if (result.Job == Job.Fighter && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
+                {
                     result.EscapeLock = EscapeLock(chef.OwnerClientId);
+                    if (!((RatController)player).GetComponentInChildren<RatPickupInteractable>().CanDropVar.Value)
+                        Grips.Remove(id);
+                    else if (Grips.TryGetValue(id, out var progress))
+                        result.Struggle = progress.Count(chef.NetworkObjectId, player.NetworkManager.ServerTime.Time);
+                }
+                else
+                    Grips.Remove(id);
             }
         }
         else
             result.Job = Job.Ghost;
 
         Stealth.Write(ref result);
+        Hunt.Write(player, ref result);
+        Bait.Write(ref result);
         Listening.Write(player, ref result);
         return result;
     }

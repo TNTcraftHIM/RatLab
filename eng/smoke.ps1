@@ -26,7 +26,8 @@ try {
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Multiplayer','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'NativePanel.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs','Powers.cs','Projection.cs'
+        $sceneFiles = 'NativePanel.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs','Powers.cs','Projection.cs',
+            'StandIn.cs','Restaurant.cs','FieldEffects.cs','Intercept.cs','CageMove.cs','Hunt.cs','Bait.cs','Swap.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)

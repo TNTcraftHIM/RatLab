@@ -10,11 +10,11 @@ public class JobDrawTests
 {
     private static readonly Job[] Roles =
     {
-        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium
+        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Swapper
     };
 
     [Fact]
-    public void CycleVisitsAllSixRatRolesAndSkipsChefAndGhost()
+    public void CycleVisitsAllSevenRatRolesAndSkipsChefAndGhost()
     {
         Job previous = Job.None;
         foreach (var expected in Roles)
@@ -66,9 +66,9 @@ public class JobDrawTests
     }
 
     [Theory]
-    [InlineData(1, 6)]
-    [InlineData(2, 30)]
-    [InlineData(3, 120)]
+    [InlineData(1, 7)]
+    [InlineData(2, 42)]
+    [InlineData(3, 210)]
     public void EveryBalancedLineupIsEquallyLikelyIncludingTheFirstPlayer(int count, int expectedLineups)
     {
         // 把每次抽签的上限当作一位的进制，遍历小局全部随机路径，避免抽样误差。

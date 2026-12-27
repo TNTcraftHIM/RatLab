@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BepInEx;
 using HarmonyLib;
 using RatLab.Advanced;
@@ -52,6 +53,7 @@ internal static partial class Scenarios
                 CheckStealth();
                 CheckFullDeck();
                 CheckRepeatSkills();
+                CheckChefStyle();
             }
             else
                 CheckVanilla();
@@ -137,17 +139,31 @@ internal static partial class Scenarios
     private static void Request(ulong id, byte role) =>
         Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(new[] { role }).ToArray());
 
-    private static Frame Last(ulong id)
+    private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
     {
-        var bytes = Bus.Sent.Last(m => m.Id == id).Bytes;
-        if (bytes.Length != 120 || bytes.Length != sizeof(uint) + System.Runtime.InteropServices.Marshal.SizeOf<Frame>())
-            throw new InvalidOperationException("Expected a v4 packet with an epoch and one complete frame.");
+        if (bytes.Length != sizeof(uint) + Marshal.SizeOf<T>())
+            throw new InvalidOperationException($"Incomplete {typeof(T).Name} packet.");
         var reader = new FastBufferReader(bytes);
         reader.ReadValueSafe(out uint epoch);
         if (epoch != uint.Parse(Lobby.Data))
             throw new InvalidOperationException("Stale state packet.");
-        reader.ReadValueSafe(out Frame frame);
+        reader.ReadValueSafe(out T frame);
         return frame;
+    }
+
+    private static Frame Last(ulong id) => Decode<Frame>(Bus.Sent.Last(m => m.Id == id).Bytes);
+
+    private static void CheckCast(int start, EffectKind kind, PlayerController actor)
+    {
+        var casts = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == sizeof(uint) + Marshal.SizeOf<Cast>()).ToArray();
+        Require(casts.Select(m => m.Id).OrderBy(x => x).SequenceEqual(Net.ConnectedClientsIds
+            .Where(id => id != Net.LocalClientId).OrderBy(x => x)), "one cast per remote, none looped to host");
+        Require(casts.All(m =>
+        {
+            var cast = Decode<Cast>(m.Bytes);
+            return cast.Kind == kind && cast.Actor == actor.NetworkObjectId && cast.Start == Time.time &&
+                cast.X == actor.CharacterController.transform.position.x;
+        }), "every remote receives the same host cast");
     }
 
     private static void CheckOptions()
@@ -170,6 +186,7 @@ internal static partial class Scenarios
         {
             Require(Lobby.Data == null, "default off");
             Draw("进阶对抗");
+            Draw("厨师可搬空笼");
         }
         if (_qol != null)
         {
@@ -228,6 +245,8 @@ internal static partial class Scenarios
             for (int i = 0; i < 4; i++)
                 door.Update();
             Require(!door.IsOpenVar.Value, "5.2s closed");
+            puzzle.CompleteSudokuClientRpc();
+            Require(!door.IsOpenVar.Value && door.opens == 1, "a replay after closing cannot reopen the cage");
         }
         Runner.caged = Other.caged = false;
         if (_advanced != null)
@@ -237,6 +256,7 @@ internal static partial class Scenarios
                 "no trapped rats required and no scan grant to other players");
             Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Trickster
                 && Last(4).Job == Job.Chef, "choice mode honors preferences only for rats");
+            Require(Last(1).Layout != 0 && Last(1).Layout == Last(4).Layout, "all players receive one layout");
             Tick(1.25f);
             Scout.TauntServerRpc();
             Require(Last(2).Energy == 2.5f && Last(2).Wait > 0 && Last(2).BoostUntil <= Time.time,
@@ -307,54 +327,102 @@ internal static partial class Scenarios
     {
         Runner.CharacterController.transform.position = new Vector3(14);
         Fighter.CharacterController.transform.position = new Vector3(25);
-        UnityEngine.Object.points.AddRange(new[] { new CageSpawn(15), new CageSpawn(25), new CageSpawn(35) });
+        int before = Bus.Sent.Count;
+        UiProbe.AllowSceneEffect = false;
+        Runner.TauntServerRpc();
+        Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "obstructed decoy is rejected");
+        Tick(15.1f);
+        UiProbe.AllowSceneEffect = true;
+        Runner.IsSprinting = false;
+        Runner.HeldObject = new Component();
+        Runner.TauntServerRpc();
+        Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "cannot cast while carrying");
+        Runner.HeldObject = null;
+        Tick(15.2f);
         Runner.TauntServerRpc();
         Runner.TauntServerRpc();
+        CheckCast(before, EffectKind.Rat, Runner);
+        Require(UiProbe.Decoys == 1 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
+            "one running decoy, no random alert");
+        InputController.instance.sprintHeld = true;
         Runner.SprintAmountVar.Value = .3f;
         Runner.PhysicsTick();
-        Require(Game.alerts.SequenceEqual(new[] { 35f }), "decoy avoids real players");
         Require(Math.Abs(Runner.Velocity.x - .42f * .35f * .02f) < .00001, "extra acceleration");
         Require(Almost(Runner.SprintAmountVar.Value, .3f), "trickster pays no sprint cost during a boost");
         Draw();
+        Require(Almost(UiProbe.Wait, 30) && Almost((float)(UiProbe.BoostUntil - Time.time), 2), "two second boost");
         Require(UiProbe.Hud == "match/Trickster/None/100" && Last(3).Wait == 0, "another trickster stays ready");
         Runner.NetworkObjectId += 1000;
         Draw();
         Require(UiProbe.Hud == null, "old actor does not inherit HUD");
         Runner.NetworkObjectId -= 1000;
         Tick(15.4f);
+        InputController.instance.sprintHeld = false;
         Runner.IsSprinting = false;
         Runner.PhysicsTick();
-        Runner.IsSprinting = true;
+        InputController.instance.sprintHeld = true;
         float old = Runner.Velocity.x;
-        Tick(15.7f);
+        Tick(16.6f);
         Runner.PhysicsTick();
-        Require(Runner.Velocity.x == old, "cancelled sprint stays cancelled after refresh");
+        Require(Runner.IsSprinting && Runner.Velocity.x > old, "sprint can resume inside the boost window");
+        old = Runner.Velocity.x;
+        Tick(17.25f);
+        Runner.PhysicsTick();
+        Require(Runner.Velocity.x == old, "boost ends at its original deadline");
+        InputController.instance.sprintHeld = false;
+    }
+
+    private static void Struggle(RatController rat, float finish)
+    {
+        for (int tap = 1; tap <= 4; tap++)
+        {
+            Tick(finish - (4 - tap) * .2f);
+            rat.TauntServerRpc();
+            if (tap < 4)
+                Require(rat.IsHeldByChef && Last(rat.OwnerClientId).Struggle == tap &&
+                    Last(rat.OwnerClientId).Wait == 0, $"held after tap {tap}/4 with no cooldown");
+        }
     }
 
     private static void CheckEscape()
     {
         Fighter.Grab(Chef);
         Fighter.pickup.CanDropVar.Value = false;
-        Tick(16);
+        Tick(17.3f);
         Fighter.TauntServerRpc();
         Require(Fighter.IsHeldByChef, "early press");
         Fighter.pickup.CanDropVar.Value = true;
         Fighter.CharacterController.transform.position = new Vector3(1.8f);
         Fighter.transform.position = new Vector3(6);
-        Tick(17);
+        Tick(17.4f);
         Fighter.TauntServerRpc();
         Require(Fighter.IsHeldByChef, "physics position at cage boundary");
         Fighter.CharacterController.transform.position = new Vector3(2f);
         Fighter.transform.position = new Vector3(0);
-        Tick(18);
+        Tick(17.6f);
         Fighter.TauntServerRpc();
+        Tick(17.65f);
+        Fighter.TauntServerRpc();
+        Require(Last(1).Struggle == 1 && Fighter.IsHeldByChef, "too-fast tap ignored");
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        Tick(17.7f);
+        Fighter.Grab(Chef);
+        Fighter.pickup.CanDropVar.Value = false;
+        Tick(18.05f);
+        Fighter.pickup.CanDropVar.Value = true;
+        Tick(18.25f);
+        Fighter.TauntServerRpc();
+        Require(Last(1).Struggle == 1, "same chef re-grab resets previous progress");
+        Tick(19.5f);
+        Require(Last(1).Struggle == 0 && Fighter.IsHeldByChef, "long pause resets progress");
+        Struggle(Fighter, 20.5f);
         Require(!Fighter.IsHeldByChef && Chef.HeldRat == null, "fighter escaped");
         Require(Last(1).Wait == 60 && Last(4).EscapeLock == 10, "personal cooldown and target protection");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));
         Require(Fighter.pickup.boxes == 0, "stale delivery");
         Other.Grab(Chef);
         Require(!Other.IsHeldByChef, "chef lockout");
-        Tick(19.25f);
+        Tick(21.75f);
         Other.Grab(Chef);
         Require(Other.IsHeldByChef, "chef released on time");
     }
@@ -365,7 +433,7 @@ internal static partial class Scenarios
         Net.ConnectedClients.Add(90, new object());
         Tick(40);
         Other.TauntServerRpc();
-        Require(Game.alerts.Count == 1 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
+        Require(UiProbe.Decoys == 1 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
         Draw();
         Require(UiProbe.Hud == "off" && Last(4).Phase == Phase.Off, "participant change notice");
         Net.Disconnect(90);
@@ -377,12 +445,12 @@ internal static partial class Scenarios
         Game.StartRound();
         Tick(44);
         Runner.TauntServerRpc();
-        Require(Game.alerts.Count == 1, "missing player stops roles");
+        Require(UiProbe.Decoys == 1, "missing player stops roles");
         EnterLobby(45f);
         Game.StartRound();
         Tick(50);
         Runner.TauntServerRpc();
-        Require(Game.alerts.Count == 2, "new round clears cooldowns");
+        Require(UiProbe.Decoys == 2, "new round clears cooldowns");
     }
 
     private static void CheckBalancedRound()
@@ -401,6 +469,15 @@ internal static partial class Scenarios
         Tick(60.1f);
         Draw();
         Require(UiProbe.Hud == "lobby/Balanced/Trickster/5/5/True", "F6 cannot override balanced mode");
+        foreach (ChefStyle style in Enum.GetValues(typeof(ChefStyle)))
+        {
+            Require(UiProbe.Style == (int)style && UiProbe.Choice == (int)Job.Trickster,
+                "F7 cycles only chef preference during balanced assignment");
+            InputController.instance.f7 = true;
+            Tick(Time.time + .01f);
+            Draw();
+        }
+        Require(UiProbe.Style == (int)ChefStyle.Listen, "F7 returns to the original style");
         Game.StartRound();
         GameCanvas.instance.CurrentScreen = new GameScreen();
         Tick(61);
@@ -457,5 +534,49 @@ internal static partial class Scenarios
         Tick(155);
         Request(4, 0);
         Require(Last(4).Sequence == 4 && Last(4).Cue == Cue.Windup, "fourth listen is available");
+    }
+
+    private static void CheckChefStyle()
+    {
+        Game.CurrentGameState.Value = GameState.InLobby;
+        GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
+        Tick(380);
+        InputController.instance.f7 = true;
+        Tick(380.1f);
+        foreach (ulong id in Net.ConnectedClientsIds.Where(i => i != Net.LocalClientId))
+            Request(id, (byte)Job.Scout);
+        Request(4, (byte)((int)Job.Scout | ((int)ChefStyle.Hunt << 4)));
+        Game.StartRound();
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Tick(381);
+        Draw();
+        Require(UiProbe.Style == (int)ChefStyle.Scarecrow && Last(4).Style == ChefStyle.Hunt,
+            "each chef starts with their own locked preference");
+        var host = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
+        host.CharacterController.transform.position = new Vector3(12);
+        int before = Bus.Sent.Count;
+        InputController.instance.sprint = true;
+        Tick(382);
+        CheckCast(before, EffectKind.Scarecrow, host);
+        Require(UiProbe.Doubles == 1 && Last(4).Wait == 30 && Last(4).Cue == Cue.None,
+            "scarecrow starts one shared cooldown without a sound pulse");
+        Request(4, 0);
+        Tick(383);
+        Require(Last(4).Wait == 29 && Last(4).Cue == Cue.None && UiProbe.Hunts == 0,
+            "another chef cannot double cast");
+        Request(1, 64);
+        Require(UiProbe.Moves == 0 && UiProbe.Baits == 0, "a rat cannot issue a chef item command");
+        host.CharacterController.transform.position = new Vector3(1);
+        InputController.instance.g = true;
+        Tick(384);
+        Require(UiProbe.Moves == 1 && Last(4).Wait == 28, "G routes to cage movement independently of Shift");
+        Chef.Cheese = true;
+        Request(4, 64);
+        Require(UiProbe.Baits == 1 && UiProbe.Moves == 1, "held cheese routes G to bait instead of cage movement");
+        Chef.Cheese = false;
+        Tick(412);
+        Request(4, 0);
+        Require(UiProbe.Hunts == 1 && UiProbe.Doubles == 1 && Last(4).Cue == Cue.None,
+            "remote hunter invokes its own ability after shared cooldown");
     }
 }

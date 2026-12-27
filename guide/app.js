@@ -173,20 +173,24 @@ function simulate() {
     i < c ? '<span class="cook">厨</span>' : i < n ? "<span>鼠</span>" : '<span class="vacant">·</span>',
   ).join("");
   const rats = n - c;
-  const base = Math.floor(rats / 6);
-  const extra = rats % 6;
+  const base = Math.floor(rats / 7);
+  const extra = rats % 7;
   const split = base === 0
     ? "随机抽出 " + rats + " 种职业，各 1 只"
-    : "六种职业各 " + base + " 只" + (extra ? "，另有 " + extra + " 种各加 1 只" : "");
+    : "七种职业各 " + base + " 只" + (extra ? "，另有 " + extra + " 种各加 1 只" : "");
   $("cooldowns").textContent =
-    "若随机均分，" + split + "。短冲和挣脱各自冷却 30 秒和 60 秒。" +
-    "呼雷、敲锅、屏息的团队冷却分别为 40、30、20 秒。侦察与离体消耗个人储备，滑翔消耗体力。";
+    "若随机均分，" + split + "。短冲和截击个人冷却 30 秒，挣脱 60 秒，换位 20 秒。" +
+    "厨师用 F7 选一种主技能，团队冷却 30 秒。";
   $("warning").textContent =
     c < wanted
       ? "实际人数不足，厨师自动减少到 " + c + " 人，保证至少一只老鼠。"
       : n > 16
         ? "超过 16 人属于实验范围，未做联机压力测试。"
-        : "此阵容能按设定分队。只有实际到场的玩家会获得角色。";
+        : rats === 1
+          ? "只有一只鼠，换位师没有队友可换。自选时建议换个职业。"
+          : c === 1 && rats === 7
+            ? "开启随机均分后，七种鼠职正好各一只。"
+            : "默认一名厨师。只有实际到场的玩家会获得角色。";
 }
 document.querySelectorAll(".config input").forEach((el) => (el.oninput = simulate));
 document.querySelectorAll("#presets button").forEach(

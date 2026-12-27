@@ -9,6 +9,103 @@ internal static class ScoutVision
     public static void Hide() => UiProbe.ScoutVision = false;
 }
 
+internal static class Restaurant
+{
+    public static int Layout { get; private set; }
+    public static int Draw(bool goals, bool ritual) => Seating.Draw(goals, ritual, Layout, _ => 0);
+    public static void Apply(int layout) => Layout = layout;
+    public static void PlaceRing() { }
+}
+
+// Drive the real host broadcast. The test replaces only the scene lookup and drawing.
+internal static class FieldEffects
+{
+    public static void Clear() { }
+    public static Transform DecoyFor(ulong actor) => null;
+    public static void Scarecrow(ChefController chef) => Emit(chef, EffectKind.Scarecrow);
+    public static bool TryDecoy(RatController rat)
+    {
+        if (!UiProbe.AllowSceneEffect)
+            return false;
+        Emit(rat, EffectKind.Rat);
+        return true;
+    }
+
+    private static void Emit(PlayerController owner, EffectKind kind) => Session.Emit(new Cast
+    {
+        Actor = owner.NetworkObjectId,
+        Kind = kind,
+        Start = Time.time,
+        X = owner.CharacterController.transform.position.x
+    });
+
+    public static void Play(Cast cast)
+    {
+        UiProbe.LastActor = cast.Actor;
+        if (cast.Kind == EffectKind.Rat)
+            UiProbe.Decoys++;
+        if (cast.Kind == EffectKind.Scarecrow)
+            UiProbe.Doubles++;
+    }
+}
+
+internal static class Intercept
+{
+    public static bool Try(RatController rat)
+    {
+        UiProbe.Intercepts++;
+        return UiProbe.AllowSceneEffect;
+    }
+}
+
+internal static class CageMove
+{
+    public static float Remaining => Plugin.MovingCage ? 0 : -1;
+    public static int LastSite => 0;
+    public static void Reset() { }
+    public static string Name(int site) => site.ToString();
+    public static bool TryMove(ChefController chef)
+    {
+        UiProbe.Moves++;
+        return UiProbe.AllowSceneEffect;
+    }
+}
+
+internal static class Hunt
+{
+    public static void Reset() { }
+    public static bool Begin(ChefController chef)
+    {
+        UiProbe.Hunts++;
+        return UiProbe.AllowSceneEffect;
+    }
+    public static bool Tick() => false;
+    public static void Write(PlayerController actor, ref Frame frame) { }
+}
+
+internal static class Swap
+{
+    public static void Reset() { }
+    public static bool Try(RatController rat)
+    {
+        UiProbe.Swaps++;
+        return UiProbe.AllowSceneEffect;
+    }
+}
+
+internal static class Bait
+{
+    public static void Reset() { }
+    public static bool HoldingCheese(ChefController chef) => chef.Cheese;
+    public static bool TryPlace(ChefController chef)
+    {
+        UiProbe.Baits++;
+        return chef.Cheese;
+    }
+    public static bool Tick() => false;
+    public static void Write(ref Frame frame) { }
+}
+
 internal static class Powers
 {
     public static double StormUntil { get; private set; }

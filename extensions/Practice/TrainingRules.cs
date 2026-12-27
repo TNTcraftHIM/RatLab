@@ -1,6 +1,6 @@
 namespace RatLab.Practice;
 
-internal enum Course { Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit, Thunder }
+internal enum Course { Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit, Thunder, Layout, Swap }
 
 internal static class TrainingRules
 {
@@ -11,7 +11,7 @@ internal static class TrainingRules
     public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime;
     public static bool InCage(Course course, int mouse)
         => (course == Course.Rescue && (mouse == 1 || mouse == 2)) ||
-           (course == Course.Sudoku && mouse == 0);
+           (course is Course.Sudoku or Course.Swap && mouse == 0);
 }
 
 internal sealed class ClosingTime

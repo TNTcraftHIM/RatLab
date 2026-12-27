@@ -25,6 +25,12 @@ public static class Capture
     public static float BlockSecondsLeft(ulong chefId, float extraSeconds = 0f) =>
         BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until + extraSeconds - Time.time) : 0f;
 
+    public static void BlockGrabs(ChefController chef, float seconds)
+    {
+        if (_guarded && Round.Active && chef && chef.IsSpawned && seconds > BlockSecondsLeft(chef.OwnerClientId))
+            BlockedUntil[chef.OwnerClientId] = Time.time + seconds;
+    }
+
     public static bool TryEscape(RatController rat, float disarmSeconds, float safeSeconds)
     {
         if (!Round.Active || !rat || !rat.IsSpawned || rat.IsStunnedOrDead()
@@ -41,7 +47,7 @@ public static class Capture
         if (rat.IsHeldByChef)
             return false;
 
-        BlockedUntil[cook.OwnerClientId] = Time.time + disarmSeconds;
+        BlockGrabs(cook, disarmSeconds);
         ProtectedUntil[rat.OwnerClientId] = Time.time + safeSeconds;
         return true;
     }

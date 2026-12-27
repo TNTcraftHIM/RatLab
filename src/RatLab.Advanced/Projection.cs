@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
@@ -79,6 +80,17 @@ internal static class Projection
         return GameManager.instance.RatControllers.Find(rat => rat && rat.IsSpawned &&
             rat.OwnerClientId == ghost.OwnerClientId && rat.RatStateVar.Value != RatController.RatState.Dead);
     }
+
+    // 只改动画自己的倒地判断，沿用原版的姿势、眼睛和尾巴。抓捕、计分仍读取真实鼠状态。
+    [HarmonyTranspiler, HarmonyPatch(typeof(RatAnimation), "LateUpdate")]
+    private static IEnumerable<CodeInstruction> DeathPose(IEnumerable<CodeInstruction> instructions) =>
+        Transpilers.MethodReplacer(instructions,
+            AccessTools.Method(typeof(RatController), nameof(RatController.IsStunnedOrDead)),
+            AccessTools.Method(typeof(Projection), nameof(LooksDead)));
+
+    private static bool LooksDead(RatController rat) =>
+        rat.IsStunnedOrDead() || (rat.IsSpawned && rat.ControllingClientIdVar.Value == Parked && !rat.IsHeldByChef &&
+            (rat.IsServer ? rat == Body : GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) is GhostController));
 
     // 法阵会生成新鼠。离体时不提示复活，房主也不为仍有身体的幽灵创建第二只鼠。
     [HarmonyPostfix, HarmonyPatch(typeof(Pentagram), nameof(Pentagram.CanBeInteractedBy))]

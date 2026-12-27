@@ -1,35 +1,27 @@
 [
   {
-    "name": "逆风开笼",
-    "query": "开笼",
-    "status": "QoL",
-    "play": "至少两只且达到一半的活鼠被关时，笼外队友开门所需时间缩短 25%。",
-    "counter": "最低 1 秒，低于该值的原设置不变。全员入笼不会自动获救。",
-    "source": "RatLab.QoL / Rescue.Duration"
+    "name": "侦察员",
+    "query": "轮廓",
+    "status": "进阶",
+    "play": "按 F 隔墙看见所有真厨师的蓝色轮廓，期间冲刺不耗体力。最多 4 秒，再按 F 提前收回。",
+    "counter": "只有自己能看见，要给队友报点。至少有 1.5 秒储备才能开始，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒恢复 1 秒。",
+    "source": "RatLab.Advanced / ScoutVision.Show · Reservoir.Scout"
   },
   {
     "name": "诈骗师",
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手冲刺中按 F，0.9 秒内冲刺加速度提高 35%，且冲刺不耗体力。远处有合适位置时生成假警报。",
-    "counter": "个人冷却 30 秒。多人可以同时短冲。会发出真实的嘲讽声，厨师仍可抓住你。",
-    "source": "RatLab.Advanced / Jobs.Trick · Movement.Accelerate"
+    "play": "空手站在地上按 F，假鼠沿移动方向跑，站定时朝面前跑。趁机拐弯，2 秒内冲刺加速度提高 35%，不耗体力。",
+    "counter": "假鼠最多跑 2.2 秒，遇墙或断崖会消失。贴墙朝墙放不出来。本人仍能被抓，个人冷却 30 秒。",
+    "source": "RatLab.Advanced / FieldEffects.TryDecoy · StandIn.Dress · Movement.Accelerate"
   },
   {
     "name": "格斗者",
     "query": "抓鼠",
     "status": "进阶",
-    "play": "被抱满 0.5 秒且距笼大于 1.8 个单位时按 F 挣脱。原持有者 1.25 秒不能抓鼠，逃脱者有 0.5 秒免抓。",
-    "counter": "个人冷却 60 秒。同一厨师被挣脱后 10 秒内免疫再次挣脱。厨师仍能移动、开枪和开手电。",
-    "source": "RatLab.Advanced / Jobs.Escape · RatLab.API / Capture.TryEscape"
-  },
-  {
-    "name": "侦察员",
-    "query": "轮廓",
-    "status": "进阶",
-    "play": "自由行动时按 F 查看全部厨师轮廓，期间冲刺不耗体力。再按 F 可提前收回。个人储备最多 4 秒。",
-    "counter": "启动至少需 1.5 秒，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒恢复 1 秒储备。全部用完后最早 21 秒可再开。",
-    "source": "RatLab.Advanced / ScoutVision.Show · Reservoir.Scout"
+    "play": "空手面对 1.35 以内的空手厨师按 F 截击，厨师需离笼超过 3。被抱满 0.5 秒且距笼超过 1.8 时，连按 4 次 F 挣脱，成功后自己免抓 0.5 秒。",
+    "counter": "两招共用个人冷却。截击后等 30 秒，挣脱后等 60 秒。按键间隔至少 0.12 秒，超过 1.2 秒重来。命中的厨师 1.25 秒不能抓鼠，10 秒内免疫两招。",
+    "source": "RatLab.Advanced / Intercept.Try · Jobs.Strain · Struggle.Press"
   },
   {
     "name": "飞鼠",
@@ -44,47 +36,127 @@
     "query": "雷雨",
     "status": "进阶",
     "play": "按 F 唤起雷雨，4 秒内压制新增的任务位置警报。雷电视效遵循每位玩家自己的原版设置。",
-    "counter": "已有提示、捕鼠夹和厨师敲锅仍然有效。全队共享 40 秒冷却。",
+    "counter": "已有提示、捕鼠夹、敲锅和响铃奶酪仍然有效。全队共享 40 秒冷却。",
     "source": "RatLab.Advanced / Powers.TryThunder · PowerRules.TaskAlarm"
   },
   {
     "name": "通灵师",
     "query": "幽灵",
     "status": "进阶",
-    "play": "空手按 F 离体，最多 10 秒。用 E 拿放原版幽灵能用的物品。飞到身体 0.75 内，未被抱且无墙阻挡时再按 F 归位，物品留在原处。",
-    "counter": "同时限一人，肉身活着不能使用复活法阵。启动至少需 4 秒，最低扣 3 秒。冷却 12 秒后每 4 秒恢复 1 秒。超时身体死亡，保留当前幽灵。",
+    "play": "空手按 F 离体，身体装死，自己化作幽灵。靠近原版幽灵能拿的物品按 E 拿放。飞至身体 0.75 以内再按 F 归位，物品留在原地。",
+    "counter": "同时限一人。隔墙或身体被抱时不能归位。身体存活时不能用法阵。超时身体死亡，继续当幽灵。满储备 10 秒，启动需 4 秒，最低扣 3 秒。冷却 12 秒后每 4 秒恢复 1 秒。",
     "source": "RatLab.Advanced / Projection.TryLeave · Projection.TryReturn · Reservoir.Spirit"
+  },
+  {
+    "name": "换位师",
+    "query": "饥饿",
+    "status": "进阶",
+    "play": "按 F 和随机一名活队友交换位置，成功消耗本人 15% 饱食度。笼里也能换，笼门保持原状，被换进来的队友还得等人救。",
+    "counter": "个人冷却 20 秒。双方 3 秒内不能再被换。被抱、眩晕、离体、躲藏、过管或在危险区的鼠不参与。双方同在笼内、饱食度不足或无合适目标时不会扣费。",
+    "source": "RatLab.Advanced / Swap.Try · SwapRules.CanTrade"
   },
   {
     "name": "敲锅听声",
     "query": "方向警报",
     "status": "进阶",
     "play": "厨师空手且离笼超过 3 个单位时，点左 Shift 或手柄 RT。起手点半径 6 内的自由活鼠收到预警。1 秒后，仍在圈内、能自由行动且水平速度大于 0.5 的鼠中，最近一只会留下 2.5 秒的方位标记。",
-    "counter": "鼠可停步、躲进容器、跑出范围或故意诱敌。标记不会跟随移动。全厨共享 30 秒冷却。无效按键不启动冷却，扫空也要等。",
+    "counter": "停步、进容器或出圈都能避开。标记不会跟随目标。厨师的三种主技能共用 30 秒冷却，扫空也要等。",
     "source": "RatLab.Advanced / Listening.Begin · Listening.Resolve · Listen.Audible"
+  },
+  {
+    "name": "稻草人",
+    "query": "厨师",
+    "status": "进阶",
+    "play": "大厅按 F7 选稻草人。空手且离笼超过 3 时点左 Shift 或手柄 RT，原地留下 6 秒假人，靠近音乐跟着假人走。",
+    "counter": "拿起物品、抓鼠或靠近笼子会提前结束。脚步仍能听见，侦察员能认出真身。三种主技能共用 30 秒冷却。",
+    "source": "RatLab.Advanced / FieldEffects.Scarecrow · BreathAudio.Filter"
+  },
+  {
+    "name": "追猎",
+    "query": "轮廓",
+    "status": "进阶",
+    "play": "大厅按 F7 选追猎。空手且离笼超过 3 时，瞄准 9 以内可见的老鼠，点左 Shift 或手柄 RT，持续盯住 0.7 秒。锁定后 5 秒内隔墙看见它的橙色轮廓。",
+    "counter": "目标会收到警告，锁定前可绕墙，锁定后可钻碗、进管道。只有发动者能追踪这只鼠。拿物、抓鼠或靠近笼子会打断。三种主技能共用 30 秒冷却。",
+    "source": "RatLab.Advanced / Hunt.Begin · HuntRules.Tick · ScoutVision.Show"
   },
   {
     "name": "屏息",
     "query": "趴下",
     "status": "进阶",
     "play": "厨师空手且距笼超过 3 个单位时按 C，趴满 0.6 秒后屏息最多 5 秒。只有自己的接近音乐受到抑制。",
-    "counter": "离开趴姿、拿物、敲锅、靠近笼子都会打断。结束后全厨冷却 20 秒，需重新趴下。老鼠仍可听脚步、用侦察看轮廓。",
+    "counter": "离开趴姿、拿物、靠近笼子或发动主技能会打断。结束后全厨冷却 20 秒，需重新趴下。老鼠仍能听到脚步，也可用侦察看轮廓。",
     "source": "RatLab.Advanced / Stealth.Tick · Breath · BreathAudio"
+  },
+  {
+    "name": "响铃奶酪",
+    "query": "奶酪",
+    "status": "进阶",
+    "play": "厨师手持普通奶酪按 G 放下诱饵。30 秒内，首个拿起它的鼠或幽灵会触发一次位置警报。按 E 仍是普通放下。",
+    "counter": "通灵师可以离体骗响，诱饵仍能吃。厨师捡回会解除，冷却照常计算。厨师队共享 45 秒冷却。",
+    "source": "RatLab.Advanced / Bait.TryPlace · Bait.PickedUp"
+  },
+  {
+    "name": "厨师可搬空笼",
+    "query": "鼠笼",
+    "status": "进阶",
+    "play": "房主在进阶对抗里开启“厨师可搬空笼”后，厨师空手走到关好的空笼 2.5 以内按 G。笼子和数独一起移至另一个原版笼点，所有人收到地点提示。",
+    "counter": "默认关闭。有人开锁或抱鼠时不能搬。避开已被占用的落点，储藏室有任务桌时不会选那里。成功后全厨冷却 60 秒，搬笼不重置数独。",
+    "source": "RatLab.Advanced / CageMove.TryMove · Seating.Uses"
+  },
+  {
+    "name": "随机任务点",
+    "query": "任务",
+    "status": "进阶",
+    "play": "进阶对抗默认开启。服务铃、电话、戒指和电脑从办公室、厨房、储藏室、吧台、餐厅、壁炉旁的固定候选点换位。老鼠按 Tab 查看本局提示。",
+    "counter": "任务是否抽中不影响摆放。不同机关不会分到同一桌，储藏室放笼时会排除同区桌位。水槽、燃气等固定机关保留原位。",
+    "source": "RatLab.Advanced / Restaurant.Apply · Restaurant.RoomHint · Seating.Draw"
+  },
+  {
+    "name": "随机复活法阵",
+    "query": "复活",
+    "status": "进阶",
+    "play": "进阶对抗默认开启，房主能独立关闭。法阵和五根蜡烛一起换到一个候选点，不会连续两局落在同一位置。",
+    "counter": "法阵与任务机关错开。仍由活鼠用打火机点亮五根蜡烛，幽灵到场复活。沿用原版复活次数和操作。",
+    "source": "RatLab.Advanced / Restaurant.Draw · Seating.Draw"
+  },
+  {
+    "name": "逆风开笼",
+    "query": "开笼",
+    "status": "QoL",
+    "play": "至少两只且达到一半的活鼠被关时，笼外队友开门所需时间缩短 25%。",
+    "counter": "最低 1 秒，低于该值的原设置不变。全员入笼不会自动获救。",
+    "source": "RatLab.QoL / Rescue.Duration"
   },
   {
     "name": "最后一格",
     "query": "数独",
     "status": "QoL",
     "play": "老鼠和幽灵一起填笼上的数独。留好最后一格，等队友被抓再填，笼门开 5 秒。",
-    "counter": "每盘仅一次。已开或空笼不储存机会。全体活鼠被关 2 秒就可能结算，救援要提前准备。",
+    "counter": "一局一盘只触发一次。解完时空笼或已开门不会保留机会，关门或搬笼也不重置。全员入笼约 2 秒后可能结算。",
     "source": "RatLab.QoL / Jailbreak.Solved"
   },
   {
-    "name": "幽灵奶酪",
+    "name": "只有一把枪",
+    "query": "手枪",
+    "status": "原版可试",
+    "play": "两名厨师约定一人带枪巡逻，一人空手抓鼠。每送一只入笼就交换岗位，必须亲手交接枪。",
+    "counter": "原版只有一把枪，老鼠和幽灵都能抢走。先用口头规则试，输赢照旧。",
+    "source": "GameManager.InitializeWorld · GunInteractable · BulletInteractable"
+  },
+  {
+    "name": "诱饵酒吧",
+    "query": "啤酒",
+    "status": "原版可试",
+    "play": "抽到放空啤酒任务时，一名幽灵负责吧台，老鼠从另一侧行动。三个酒头一起开能把困难档 60 秒的累计量压到 20 秒。",
+    "counter": "每次开启都会报警，厨师能关阀。幽灵有机会把一名厨师牵制在吧台，值得先试。",
+    "source": "BeerTapInteractable.ToggleOpenServerRpc · BeerTapGoal"
+  },
+  {
+    "name": "幽灵烟雾",
     "query": "奶酪",
     "status": "设计草案",
     "play": "幽灵放下奶酪时，原地冒出一小团烟，并给厨师发送一次和老鼠活动相似的方位警报。",
-    "counter": "厨师可以派一人探路，另一人守笼。每个幽灵冷却 25 秒，全队再共用 5 秒冷却。奶酪仍可捡走。",
+    "counter": "这是给幽灵的烟雾提案。已实装的响铃奶酪由厨师布置，拿起时报警，两者规则独立。",
     "source": "PickUpInteractable.DropServerRpc → GameManager.ShowAlertClientRpc"
   },
   {
@@ -94,14 +166,6 @@
     "play": "厨师边跑边在身后撒出一段可见的面粉带。小鼠踩过时短暂留下两枚脚印，给追捕者一个转向线索。",
     "counter": "面粉先落地再生效，不减速、不拦路。老鼠可绕开或用假脚印诱敌。笼门和管道口附近不铺，先与敲锅听声二选一测试。",
     "source": "设计提案 · 参考捕鼠夹的地面触发范围与角色判定"
-  },
-  {
-    "name": "搬家通知",
-    "query": "鼠笼",
-    "status": "设计草案",
-    "play": "厨师空手站在空笼旁，快速按两次手电，把笼子搬到厨房、储藏室或餐厅的另一个预设点。数独跟笼移动。",
-    "counter": "先响铃示警。正在开锁、目标点有人或厨师正抱鼠时禁止移动。全队冷却 30 秒。先验证空笼同步，再考虑手提。",
-    "source": "ChefController.PlayFlashlightSoundServerRpc → RatCage.NetworkTransform + LocationVar"
   },
   {
     "name": "午夜放映",
@@ -118,14 +182,6 @@
     "play": "每次有人入笼，鼠窝里三条管道的出口轮换一格。熟悉路线的厨师得重新猜测援军方向。",
     "counter": "等所有人离开管道再换线。同步更新出口路牌，不销毁原有管道。",
     "source": "RatPickupInteractable.DropRatAndTeleportServerRpc → TeleportTube.LinkToTeleporter"
-  },
-  {
-    "name": "只有一把枪",
-    "query": "手枪",
-    "status": "原版可试",
-    "play": "两名厨师约定一人带枪巡逻，一人空手抓鼠。每送一只入笼就交换岗位，必须亲手交接枪。",
-    "counter": "原版只有一把枪，老鼠和幽灵都能抢走。先用口头规则试，输赢照旧。",
-    "source": "GameManager.InitializeWorld · GunInteractable · BulletInteractable"
   },
   {
     "name": "多出来的杯子",
@@ -150,14 +206,6 @@
     "play": "大房间每完成两项目标，餐厅就空投几根薯条。活鼠可以边撤退边补给，厨师也能赶去投毒。",
     "counter": "每次最多三根，只落在空食物点。备用薯条每根仅补 10%，保留抢食的压力。",
     "source": "GameManager.SpawnItem · Fry1/2/3 Variant · RatEatable"
-  },
-  {
-    "name": "诱饵酒吧",
-    "query": "啤酒",
-    "status": "原版可试",
-    "play": "抽到放空啤酒任务时，一名幽灵负责吧台，老鼠从另一侧行动。三个酒头一起开能把困难档 60 秒的累计量压到 20 秒。",
-    "counter": "每次开启都会报警，厨师能关阀。幽灵有机会把一名厨师牵制在吧台，值得先试。",
-    "source": "BeerTapInteractable.ToggleOpenServerRpc · BeerTapGoal"
   },
   {
     "name": "最后一颗星",

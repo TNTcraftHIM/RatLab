@@ -22,12 +22,12 @@ public class RosterTests
     }
 
     [Fact]
-    public void OnlyTheSixRatIdsCanBeConfirmed()
+    public void OnlyTheSevenRatIdsCanBeConfirmed()
     {
         var roster = new Roster();
         roster.Reset(7);
-        var choices = new[] { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium };
-        Assert.Equal(new[] { 1, 2, 3, 6, 7, 8 }, System.Array.ConvertAll(choices, job => (int)job));
+        var choices = new[] { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Swapper };
+        Assert.Equal(new[] { 1, 2, 3, 6, 7, 8, 9 }, System.Array.ConvertAll(choices, job => (int)job));
         foreach (var job in choices)
         {
             Assert.True(roster.Confirm(7, 17, job));
@@ -35,7 +35,7 @@ public class RosterTests
         }
         foreach (var invalid in new[] { Job.None, Job.Chef, Job.Ghost, (Job)10, (Job)255 })
             Assert.False(roster.Confirm(7, 17, invalid));
-        Assert.Equal(Job.Medium, roster.Choice(17));
+        Assert.Equal(Job.Swapper, roster.Choice(17));
     }
 
     [Fact]
@@ -88,11 +88,13 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV4HasTheExpectedFixedLayout()
+    public void ProtocolV5HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v4", Session.Channel);
+        Assert.Equal("ratlab.advanced.v5", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
-        Assert.Equal(116, Marshal.SizeOf<Frame>());
+        Assert.Equal(176, Marshal.SizeOf<Frame>());
+        Assert.Equal(36, Marshal.SizeOf<Cast>());
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(0, Marshal.OffsetOf<Frame>(nameof(Frame.Actor)).ToInt32());
         Assert.Equal(8, Marshal.OffsetOf<Frame>(nameof(Frame.BoostUntil)).ToInt32());
         Assert.Equal(16, Marshal.OffsetOf<Frame>(nameof(Frame.Phase)).ToInt32());
@@ -116,6 +118,14 @@ public class RosterTests
         Assert.Equal(100, Marshal.OffsetOf<Frame>(nameof(Frame.BreathCharge)).ToInt32());
         Assert.Equal(104, Marshal.OffsetOf<Frame>(nameof(Frame.StormUntil)).ToInt32());
         Assert.Equal(112, Marshal.OffsetOf<Frame>(nameof(Frame.Energy)).ToInt32());
+        Assert.Equal(116, Marshal.OffsetOf<Frame>(nameof(Frame.Style)).ToInt32());
+        Assert.Equal(120, Marshal.OffsetOf<Frame>(nameof(Frame.Layout)).ToInt32());
+        Assert.Equal(124, Marshal.OffsetOf<Frame>(nameof(Frame.Struggle)).ToInt32());
+        Assert.Equal(128, Marshal.OffsetOf<Frame>(nameof(Frame.MoveWait)).ToInt32());
+        Assert.Equal(132, Marshal.OffsetOf<Frame>(nameof(Frame.CageSite)).ToInt32());
+        Assert.Equal(136, Marshal.OffsetOf<Frame>(nameof(Frame.HuntTarget)).ToInt32());
+        Assert.Equal(156, Marshal.OffsetOf<Frame>(nameof(Frame.BaitItem)).ToInt32());
+        Assert.Equal(172, Marshal.OffsetOf<Frame>(nameof(Frame.BaitWait)).ToInt32());
     }
 
     private static Roster Ready()

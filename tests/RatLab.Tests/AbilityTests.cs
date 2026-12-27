@@ -5,6 +5,20 @@ namespace RatLab.Tests;
 
 public class AbilityTests
 {
+    [Fact]
+    public void InterceptionAndEscapeShareOnePersonalTimerWithDifferentCosts()
+    {
+        var timer = new Cooldowns();
+        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 2, () => false, intercept: true));
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 2, () => true, intercept: true));
+        Assert.Equal(30, timer.Total(Job.Fighter, 1));
+        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 31.99, () => true));
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 32, () => true));
+        Assert.Equal(60, timer.Total(Job.Fighter, 1));
+        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 91.9, () => true, intercept: true));
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 92, () => true, intercept: true));
+    }
+
     [Theory]
     [InlineData(2, 30)]
     [InlineData(3, 60)]
@@ -36,8 +50,8 @@ public class AbilityTests
         var timers = new Cooldowns();
         Assert.True(timers.TryUse(Job.Trickster, 4, 14, 5, () => true));
         Assert.True(timers.TryUse(Job.Trickster, 8, 18, 5.2, () => true));
-        Assert.Equal(5.9, timers.BoostUntil(4, 14), 4);
-        Assert.Equal(6.1, timers.BoostUntil(8, 18), 4);
+        Assert.Equal(7, timers.BoostUntil(4, 14), 4);
+        Assert.Equal(7.2, timers.BoostUntil(8, 18), 4);
         Assert.Equal(0, timers.BoostUntil(4, 24));
         Assert.Equal(25f, timers.Wait(Job.Trickster, 4, 10));
     }

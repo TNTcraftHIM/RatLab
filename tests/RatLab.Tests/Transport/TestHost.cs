@@ -2,13 +2,19 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced
 {
+    internal static class FieldEffects
+    {
+        public static readonly List<Cast> Events = new();
+        public static void Play(Cast message) => Events.Add(message);
+    }
+
     internal static class Plugin
     {
         public static bool Requested { get; set; }
         public static Assignment Mode { get; set; }
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
-        public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
+        public static void RequestAction(ulong sender, bool utility = false) => ActionRequests.Add(sender);
     }
 
     internal static class LocalView

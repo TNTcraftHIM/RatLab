@@ -41,9 +41,12 @@ internal static class BreathAudio
     {
         var game = GameManager.instance;
         if (!game || !(game.GetControlledPlayerController() is RatController rat) ||
-            !LocalView.TryGetState(rat, out var state) || !(state.HiddenUntil > rat.NetworkManager.ServerTime.Time))
+            !LocalView.TryGetState(rat, out var state))
             return original;
 
+        bool stealth = state.HiddenUntil > rat.NetworkManager.ServerTime.Time;
+        if (!stealth && !FieldEffects.ChefDouble)
+            return original;
         var pos = rat.CharacterController.transform.position;
         bool hiddenFound = false;
         float nearest = 50f;
@@ -51,12 +54,15 @@ internal static class BreathAudio
         {
             if (!chef || !chef.IsSpawned || !chef.CharacterController)
                 continue;
-            if (chef.NetworkObjectId == state.HiddenActor)
+            if (stealth && chef.NetworkObjectId == state.HiddenActor)
             {
                 hiddenFound = true;
                 continue;
             }
-            nearest = System.Math.Min(nearest, Vector3.Distance(chef.CharacterController.transform.position, pos));
+            var source = FieldEffects.DecoyFor(chef.NetworkObjectId);
+            if (source)
+                hiddenFound = true;
+            nearest = System.Math.Min(nearest, Vector3.Distance(source ? source.position : chef.CharacterController.transform.position, pos));
         }
         return hiddenFound ? nearest : original;
     }

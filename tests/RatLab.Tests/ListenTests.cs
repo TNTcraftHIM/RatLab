@@ -5,6 +5,18 @@ namespace RatLab.Tests;
 
 public class ListenTests
 {
+    [Fact]
+    public void AScarecrowConsumesTheSharedSlotWithoutGivingALocation()
+    {
+        var clock = new Listen();
+        Assert.True(clock.TryBegin(1, true, 4, listen: false));
+        Assert.False(clock.Pending);
+        Assert.False(clock.TryResolve(3));
+        Assert.False(clock.TryBegin(30.9f, true, 4));
+        Assert.True(clock.TryBegin(31, true, 4));
+        Assert.True(clock.Pending);
+    }
+
     [Theory]
     [InlineData(false, 6f)]
     [InlineData(true, 2.99f)]

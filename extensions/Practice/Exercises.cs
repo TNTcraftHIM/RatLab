@@ -30,6 +30,8 @@ internal static class Exercises
     private static int _latestCount;
     private static Vector3 _exit;
     private static float _openedAt;
+    private static int _table;
+    internal static string Station { get; private set; }
     internal static string ChallengeText
     {
         get
@@ -57,7 +59,10 @@ internal static class Exercises
         var anchor = Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None)
             .FirstOrDefault(s => s.Location == Location.Kitchen);
         if (anchor)
+        {
             Cage.transform.SetPositionAndRotation(anchor.transform.position, Quaternion.Euler(0f, -30f, 0f));
+            Cage.LocationVar.Value = anchor.Location;
+        }
         Physics.SyncTransforms();
         _exit = Outside(.75f);
         var spawn = game.GetChefSpawnPoint();
@@ -113,6 +118,8 @@ internal static class Exercises
 
     internal static void Reset(Course course)
     {
+        if (Cage.LocationVar.Value != Location.Kitchen)
+            Bind(_game);
         _wasOpen = false;
         Moving = course == Course.Listening;
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
@@ -234,6 +241,11 @@ internal static class Exercises
             FaceRat(Rat, edge, DoorPoint());
             FaceChef(Outside(2.45f), DoorPoint());
         }
+        if (course == Course.Layout)
+        {
+            _table = -1;
+            NextTable();
+        }
         if (course == Course.Listening)
         {
             _runOrigin = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
@@ -264,6 +276,29 @@ internal static class Exercises
         Board.UpdateSudokuClientRpc(false);
     }
 
+    public static void Wall()
+    {
+        Vector3 eye = new(-8.3f, .115f, -2.7f);
+        Vector3 behind = new(-3.65f, 1.25f, -2.7f);
+        Rat.TeleportTo(eye, Quaternion.LookRotation(behind - eye));
+        Rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(behind - eye);
+        Chef.TeleportTo(behind, Quaternion.LookRotation(eye - behind));
+        _aimUntil = 0;
+        GameCamera.instance.HardsetPosition();
+    }
+
+    public static void NextTable()
+    {
+        _table = (_table + 1) % Seating.Objects;
+        int site = Seating.Site(Restaurant.Layout, _table);
+        var point = Restaurant.Place(site);
+        var side = Restaurant.Rotation(site) * Vector3.right;
+        FaceRat(Rat, point + side * .87f + Vector3.up * .125f, point + Vector3.up * .07f);
+        string item = _table switch { 0 => "复活法阵", 1 => "服务铃", 2 => "电话", 3 => "戒指", _ => "电脑" };
+        Station = $"{item}  ·  {CageMove.Name((int)Restaurant.Room(site))}    T 下一站    G 重排";
+        GameCamera.instance.HardsetPosition();
+    }
+
     public static void ToCage()
     {
         if (Chef.IsControlled)
@@ -274,8 +309,29 @@ internal static class Exercises
         Room.Toast("已来到笼门前");
     }
 
+    public static void GiveCheese()
+    {
+        if (Chef.IsHoldingItem)
+            return;
+        var cheese = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+            .First(item => item.IsSpawned && !item.HeldBy && item.HoldableByChef && item.ItemId == "cheese");
+        cheese.StartInteract(Chef);
+    }
+
     public static void Assist(Course course)
     {
+        if (course == Course.Escape)
+        {
+            if (Chef.HeldRat)
+                Rat.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(Rat), new(Chef));
+            Rat.Velocity = Vector3.zero;
+            var start = Floor(_center + _forward);
+            FaceChef(Floor(start + _forward), start);
+            FaceRat(Rat, start, Chef.CharacterController.transform.position);
+            Rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(_forward);
+            GameCamera.instance.HardsetPosition();
+            return;
+        }
         if (course == Course.Flight)
         {
             FaceRat(Rat, new Vector3(-3.6f, 1.8f, -5f), new Vector3(-1f, .9f, -5f));
@@ -292,6 +348,12 @@ internal static class Exercises
         }
         if (course == Course.Listening)
         {
+            if (Listening.CageDistance(Chef) <= Balance.CageMoveReach)
+            {
+                if (!CageMove.TryMove(Chef))
+                    Room.Toast("需要关好的空笼，且搬笼已冷却");
+                return;
+            }
             Moving = !Moving;
             Room.Toast(Moving ? "陪练开始跑动" : "陪练已停下");
             return;

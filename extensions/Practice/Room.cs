@@ -19,11 +19,12 @@ public sealed class Room : BaseUnityPlugin
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
-        Key.Digit9, Key.Digit0, Key.Minus
+        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X
     };
     private static ManualLogSource _log;
     private string _phase;
-    private bool _hosting, _loading, _ready, _showMenu, _checking;
+    private bool _hosting, _loading, _ready, _showMenu;
+    private static bool _checking;
     private float _nextReport, _nextStart;
     private float _lastFrame;
     private static int _tauntFrame;
@@ -143,7 +144,7 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(_checking ? Course.Sprint : Course.Spirit);
+            Select(_checking ? Course.Sprint : Course.Rescue);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
             return;
@@ -168,17 +169,37 @@ public sealed class Room : BaseUnityPlugin
                 else if (Projection.Active && Jobs.Return(net.LocalClientId))
                     Refresh();
             }
-            if (input.GetKeyDown(Key.V))
+            if (Current == Course.Listening && input.GetKeyDown(Key.V))
+            {
+                Session.Style = JobDraw.NextChef(Session.Style);
+                Select(Current);
+                Toast(NativeHud.StyleName(Session.Style));
+            }
+            else if (input.GetKeyDown(Key.V))
             {
                 Quick = !Quick;
                 Toast(Quick ? "逆风开笼 · 开启" : "逆风开笼 · 关闭");
             }
+            if (Current == Course.Listening && input.GetKeyDown(Key.B))
+                Exercises.GiveCheese();
             if (Current != Course.ClosingTime)
             {
-                if (!Projection.Active && input.GetKeyDown(Key.T))
+                if (Current == Course.Layout && input.GetKeyDown(Key.T))
+                    Exercises.NextTable();
+                else if (!Projection.Active && input.GetKeyDown(Key.T))
                     Exercises.ToCage();
                 if (input.GetKeyDown(Key.G))
-                    Exercises.Assist(Current);
+                {
+                    if (Current == Course.Listening && Bait.HoldingCheese(Exercises.Chef))
+                        Bait.TryPlace(Exercises.Chef);
+                    else if (Current == Course.Layout)
+                        Select(Current);
+                    else if (Current == Course.Rescue)
+                        Exercises.Wall();
+                    else
+                        Exercises.Assist(Current);
+                    Refresh();
+                }
             }
         }
 
@@ -205,15 +226,20 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Thunder => Job.Shaman,
+            Course.Swap => Job.Swapper,
             _ => Job.Scout
         };
         Session.Preference = job;
-        Session.Members.Confirm((uint)Round.Id, GameManager.instance.NetworkManagerReal.LocalClientId, job);
+        Session.Members.Confirm((uint)Round.Id, GameManager.instance.NetworkManagerReal.LocalClientId, job,
+            course == Course.Listening ? Session.Style : ChefStyle.Listen);
         Capture.Reset();
         Capture.GuardThisRound();
-        Jobs.Start(new[] { GameManager.instance.NetworkManagerReal.LocalClientId }, Assignment.Choice);
+        Jobs.Start(new[] { GameManager.instance.NetworkManagerReal.LocalClientId }, Assignment.Choice,
+            course == Course.Layout ? Restaurant.Draw(true, true) : 0);
         NativeHud.Reset();
         Exercises.Reset(course);
+        if (course == Course.Rescue && !_checking)
+            Exercises.Wall();
         Refresh();
         Trace("Set course " + course);
     }
@@ -268,7 +294,5 @@ public sealed class Room : BaseUnityPlugin
             LocalView.Draw();
         else
             NativeHud.Hide();
-        if (_checking && Current == Course.Rescue)
-            RoomChecks.ObserveOutline();
     }
 }

@@ -9,8 +9,10 @@ namespace RatLab.Advanced;
 /// <summary>只通过大厅标识相同的玩家确认进阶玩法。角色状态由房主单发。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v4";
+    internal const string Channel = "ratlab.advanced.v5";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
+    private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
+    private const byte Utility = 64;
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static float _nextCheck;
@@ -18,18 +20,22 @@ internal static class Session
     public static Roster Members { get; } = new();
     public static bool InLobby { get; private set; }
     public static Job Preference { get; private set; } = Job.Scout;
+    public static ChefStyle Style { get; private set; }
     public static bool Offered => InLobby && Members.Epoch != 0;
     public static Assignment Mode => _network && _network.IsHost ? Plugin.Mode : _remoteMode;
     private static Assignment _remoteMode;
 
-    public static void Cycle()
+    public static void Cycle(bool chef = false)
     {
-        if (!Offered || Mode != Assignment.Choice)
+        if (!Offered || (!chef && Mode != Assignment.Choice))
             return;
-        Preference = JobDraw.Next(Preference);
+        if (chef)
+            Style = JobDraw.NextChef(Style);
+        else
+            Preference = JobDraw.Next(Preference);
         _nextCheck = 0;
         if (_network.IsHost)
-            Members.Confirm(Members.Epoch, _network.LocalClientId, Preference);
+            Members.Confirm(Members.Epoch, _network.LocalClientId, Preference, Style);
         else
             SendRequest(Preference);
     }
@@ -90,7 +96,7 @@ internal static class Session
         if (!lobby.SetData(Channel, epoch.ToString()))
             return;
         Members.Reset(epoch);
-        Members.Confirm(epoch, _network.LocalClientId, Preference);
+        Members.Confirm(epoch, _network.LocalClientId, Preference, Style);
     }
 
     private static void Bind(NetworkManager net)
@@ -108,22 +114,22 @@ internal static class Session
         _remoteMode = Assignment.Choice;
     }
 
-    public static void RequestAction()
+    public static void RequestAction(bool utility = false)
     {
         if (!_network || InLobby || Members.Epoch == 0 || !GameManager.instance ||
             GameManager.instance.CurrentGameState.Value != GameState.InGame)
             return;
         if (_network.IsHost)
-            Plugin.RequestAction(_network.LocalClientId);
+            Plugin.RequestAction(_network.LocalClientId, utility);
         else
-            SendRequest(Job.None);
+            SendRequest(Job.None, utility);
     }
 
-    private static void SendRequest(Job command)
+    private static void SendRequest(Job command, bool utility = false)
     {
         using var packet = new FastBufferWriter(sizeof(uint) + sizeof(byte), Allocator.Temp);
         packet.WriteValueSafe(Members.Epoch);
-        packet.WriteByteSafe((byte)command);
+        packet.WriteByteSafe(utility ? Utility : command == Job.None ? (byte)0 : (byte)((int)command | ((int)Style << 4)));
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
@@ -131,8 +137,9 @@ internal static class Session
     {
         if (!_network || !GameManager.instance || Members.Epoch == 0)
             return;
-        int expected = _network.IsHost ? sizeof(uint) + sizeof(byte) : FrameBytes;
-        if (reader.Length - reader.Position != expected)
+        int size = reader.Length - reader.Position;
+        if (_network.IsHost ? size != sizeof(uint) + sizeof(byte) :
+            sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
             return;
         reader.ReadValueSafe(out uint epoch);
         if (epoch != Members.Epoch)
@@ -145,20 +152,30 @@ internal static class Session
             reader.ReadByteSafe(out byte choice);
             if (!InLobby)
             {
-                if (choice == 0 && GameManager.instance.CurrentGameState.Value == GameState.InGame &&
+                if (choice is 0 or Utility && GameManager.instance.CurrentGameState.Value == GameState.InGame &&
                     Members.Running && Members.Choice(sender) != Job.None)
-                    Plugin.RequestAction(sender);
+                    Plugin.RequestAction(sender, choice == Utility);
                 return;
             }
             if (GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
-                Members.Confirm(epoch, sender, (Job)choice))
+                Members.Confirm(epoch, sender, (Job)(choice & 15), (ChefStyle)(choice >> 4)))
                 Send(sender, LobbyFrame(sender));
             return;
         }
 
-        if (sender != NetworkManager.ServerClientId)
+        if (size == CastBytes)
+        {
+            if (GameManager.instance.CurrentGameState.Value == GameState.InGame)
+            {
+                reader.ReadValueSafe(out Cast cast);
+                if (cast.Kind is EffectKind.Rat or EffectKind.Scarecrow or EffectKind.Swapped)
+                    FieldEffects.Play(cast);
+            }
             return;
+        }
         reader.ReadValueSafe(out Frame frame);
+        if (frame.Style is not (ChefStyle.Listen or ChefStyle.Scarecrow or ChefStyle.Hunt) || !Seating.Valid(frame.Layout))
+            return;
         if (InLobby && GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
             frame.Phase == Phase.Lobby && frame.Mode is Assignment.Choice or Assignment.Balanced)
         {
@@ -178,9 +195,23 @@ internal static class Session
             Phase = Phase.Lobby,
             Mode = Plugin.Mode,
             Job = Members.Choice(id),
+            Style = Members.Chef(id),
             Confirmed = Members.Confirmed(players),
             Players = players.Count
         };
+    }
+
+    public static void Emit(Cast cast)
+    {
+        if (!_network || !_network.IsHost || !Members.Running)
+            return;
+        FieldEffects.Play(cast);
+        using var packet = new FastBufferWriter(CastBytes, Allocator.Temp);
+        packet.WriteValueSafe(Members.Epoch);
+        packet.WriteValueSafe(in cast);
+        foreach (ulong id in _network.ConnectedClientsIds)
+            if (id != _network.LocalClientId && Members.Choice(id) != Job.None)
+                _messages.SendNamedMessage(Channel, id, packet);
     }
 
     public static void Send(ulong to, Frame value)

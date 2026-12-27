@@ -28,7 +28,7 @@ internal static class Stealth
                 continue;
             var pose = chef.MovementStateVar.Value;
             Chefs.Add(new Breath.Chef(chef.NetworkObjectId, pose == ChefMovementState.Prone,
-                !chef.IsHoldingItem, Listening.CageDistance(chef)));
+                !chef.IsHoldingItem && !FieldEffects.DecoyFor(chef.NetworkObjectId), Listening.CageDistance(chef)));
         }
         return _clock.Tick(game.NetworkManager.ServerTime.Time, Chefs);
     }

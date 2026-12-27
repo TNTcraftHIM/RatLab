@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatLab.Advanced;
 
@@ -13,8 +14,14 @@ internal static class LocalView
 
     public static void Receive(Frame frame)
     {
+        if (frame.Phase != Phase.Match)
+            FieldEffects.Clear();
+        Restaurant.Apply(frame.Phase == Phase.Match ? frame.Layout : 0);
         if (_epoch != Session.Members.Epoch || _state.Actor != frame.Actor)
             NativeHud.Reset();
+        if (frame.Phase == Phase.Match && frame.CageSite != 0 &&
+            (_state.CageSite != frame.CageSite || _epoch != Session.Members.Epoch))
+            RatLab.API.Panel.Notify($"鼠笼已移至{CageMove.Name(frame.CageSite)}");
         _epoch = Session.Members.Epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
@@ -28,6 +35,13 @@ internal static class LocalView
             game.GameModeVar.Value == GameMode.Versus && Fresh && state.Phase == Phase.Match &&
             rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId;
     }
+
+    public static bool UtilityPressed() => Fresh && _state.Phase == Phase.Match && _state.Job == Job.Chef &&
+        GameCanvas.instance && GameCanvas.instance.CurrentScreen is GameScreen &&
+        InputController.instance && InputController.instance.GetKeyDown(Key.G) &&
+        GameManager.instance.GetControlledPlayerController() is ChefController chef && chef.CanControlCharacter() &&
+        (Bait.HoldingCheese(chef) ? _state.BaitWait <= 0 :
+            !chef.IsHoldingItem && _state.MoveWait == 0 && Listening.CageDistance(chef) <= Balance.CageMoveReach);
 
     public static bool ActionPressed()
     {
@@ -71,7 +85,7 @@ internal static class LocalView
             if (screen is GameScreen || screen is LobbySettingsScreen || screen is CustomizationScreen)
             {
                 var frame = game.IsHost ? Session.LobbyFrame(game.NetworkManager.LocalClientId) : _state;
-                bool synced = game.IsHost || (Fresh && frame.Phase == Phase.Lobby && frame.Job == Session.Preference);
+                bool synced = game.IsHost || (Fresh && frame.Phase == Phase.Lobby && frame.Job == Session.Preference && frame.Style == Session.Style);
                 NativeHud.Lobby(frame, synced, Session.Mode, Session.Preference);
             }
             else

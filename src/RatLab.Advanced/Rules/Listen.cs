@@ -16,13 +16,13 @@ internal sealed class Listen
 
     public float Remaining(float now) => Sequence == 0 ? 0f : Math.Max(0f, StartedAt + Cooldown - now);
 
-    public bool TryBegin(float now, bool emptyHands, float distanceToCage)
+    public bool TryBegin(float now, bool emptyHands, float distanceToCage, bool listen = true)
     {
         if (Pending || !emptyHands || distanceToCage <= SafeRadius || Remaining(now) != 0f)
             return false;
         StartedAt = now;
         Sequence++;
-        Pending = true;
+        Pending = listen;
         return true;
     }
 

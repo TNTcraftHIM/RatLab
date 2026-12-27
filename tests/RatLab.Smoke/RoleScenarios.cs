@@ -193,27 +193,34 @@ internal static partial class Scenarios
         GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
         Tick(300);
         Draw("随机均分职业");
-        var rats = new[] { 1UL, 2UL, 3UL, 5UL, 6UL, 7UL }.Select(id => new RatController(id)).ToArray();
+        var rats = new[] { 1UL, 2UL, 3UL, 5UL, 6UL, 7UL, 8UL }.Select(id => new RatController(id)).ToArray();
         Game.RatControllers.AddRange(rats);
         foreach (var rat in rats)
         {
             rat.CharacterController.transform.position = new Vector3(6);
             Request(rat.OwnerClientId, (byte)(rat.OwnerClientId < 3 ? Job.Fighter :
-                rat.OwnerClientId < 6 ? Job.Trickster : Job.Shaman));
+                rat.OwnerClientId < 6 ? Job.Trickster : rat.OwnerClientId < 8 ? Job.Shaman : Job.Swapper));
         }
         Request(4, (byte)Job.Scout);
         Game.StartRound();
         GameCanvas.instance.CurrentScreen = new GameScreen();
-        Tick(301);
+        Tick(300.3f);
         var secondChef = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
         rats[0].Grab(Chef);
-        rats[0].TauntServerRpc();
+        Struggle(rats[0], 301);
         Require(!rats[0].IsHeldByChef && Last(1).Wait == 60, "first escape");
         rats[2].TauntServerRpc();
         rats[3].TauntServerRpc();
         Require(Last(3).BoostUntil > 301 && Last(5).BoostUntil > 301, "simultaneous personal sprints");
         rats[4].TauntServerRpc();
         Require(Last(6).Wait == 40 && Last(7).Wait == 40, "one shared weather cooldown");
+        UiProbe.AllowSceneEffect = false;
+        rats[6].TauntServerRpc();
+        Require(Last(8).Job == Job.Swapper && Last(8).Wait == 0, "rejected swap keeps the skill ready");
+        Tick(302);
+        UiProbe.AllowSceneEffect = true;
+        rats[6].TauntServerRpc();
+        Require(UiProbe.Swaps == 2 && Last(8).Wait > 0, "swap starts cooldown on success");
 
         Tick(303);
         rats[1].Grab(Chef);
@@ -223,8 +230,7 @@ internal static partial class Scenarios
             "same chef resists repeated escape without spending a personal cooldown");
         rats[1].pickup.DropRatServerRpc(new(rats[1]), new(Chef));
         rats[1].Grab(secondChef);
-        Tick(305);
-        rats[1].TauntServerRpc();
+        Struggle(rats[1], 305);
         Require(!rats[1].IsHeldByChef && Last(2).Wait == 60, "second chef does not inherit immunity");
         Tick(311);
         Require(Last(4).EscapeLock == 0, "chef immunity ends after ten seconds");
@@ -235,29 +241,42 @@ internal static partial class Scenarios
         Tick(360);
         rats[0].TauntServerRpc();
         Require(rats[0].IsHeldByChef, "one second left on escape cooldown");
-        Tick(361);
-        rats[0].TauntServerRpc();
+        Struggle(rats[0], 361.6f);
         Require(!rats[0].IsHeldByChef && Last(1).Wait == 60, "same fighter can escape again after sixty seconds");
+        Tick(366);
+        UiProbe.AllowSceneEffect = false;
+        rats[1].TauntServerRpc();
+        Require(Last(2).Wait == 0, "failed interception starts no cooldown");
+        Tick(367);
+        UiProbe.AllowSceneEffect = true;
+        rats[1].TauntServerRpc();
+        Require(Last(2).Wait == 30 && UiProbe.Intercepts == 2, "free fighter intercept has a 30 second cooldown");
+        rats[1].Grab(secondChef);
+        Tick(369);
+        rats[1].TauntServerRpc();
+        Require(Last(2).Wait == 28 && Last(2).Struggle == 0 && rats[1].IsHeldByChef,
+            "successful interception blocks escape on the same clock");
+        rats[1].pickup.DropRatServerRpc(new(rats[1]), new(secondChef));
     }
 
     private static void CheckFullDeck()
     {
         Game.CurrentGameState.Value = GameState.InLobby;
         GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
-        for (ulong id = 5; id < 8; id++)
+        for (ulong id = 5; id <= 8; id++)
         {
             Net.ConnectedClients.Add(id, new object());
             Game.RatControllers.Add(new RatController(id));
         }
         Tick(210);
-        for (ulong id = 1; id <= 7; id++)
+        for (ulong id = 1; id <= 8; id++)
             Request(id, (byte)Job.Fighter);
         Game.StartRound();
         GameCanvas.instance.CurrentScreen = new GameScreen();
         Tick(211);
         var roles = Game.RatControllers.Select(r => Last(r.OwnerClientId).Job).ToArray();
-        Require(roles.Length == 6 && roles.Distinct().Count() == 6 && roles.All(Roster.Selectable),
-            "balanced deck contains six distinct rat roles even with identical preferences");
+        Require(roles.Length == 7 && roles.Distinct().Count() == 7 && roles.All(Roster.Selectable),
+            "balanced deck contains seven distinct rat roles even with identical preferences");
         Require(Last(4).Job == Job.Chef && Last(4).Wait == 0 && Last(4).BreathWait == 0,
             "chefs excluded from the deck, new round restores resources");
 

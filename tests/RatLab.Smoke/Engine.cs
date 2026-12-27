@@ -1,7 +1,6 @@
 // Stand-ins for the narrow portion of Unity, BepInEx and Rat Game used by the hooks.
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 public static class UiProbe
 {
@@ -11,7 +10,8 @@ public static class UiProbe
     public static bool Gliding;
     public static float Energy, Wait;
     public static double BoostUntil;
-    public static int Choice;
+    public static int Choice, Style, Decoys, Doubles, Intercepts, Moves, Baits, Hunts, Swaps;
+    public static ulong LastActor;
     public static bool AllowSceneEffect;
     public static int Thunder, Projections;
     public static int Denials;
@@ -51,7 +51,7 @@ namespace BepInEx
 }
 namespace UnityEngine.InputSystem
 {
-    public enum Key { F6 }
+    public enum Key { F6, F7, G }
     public sealed class InputAction
     {
         public bool Held;
@@ -68,14 +68,11 @@ namespace UnityEngine
     public class Object
     {
         public static implicit operator bool(Object o) => o != null;
-        public static List<CageSpawn> points = new();
-        public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) => points.OfType<T>().ToArray();
     }
     public struct Quaternion { }
-    public enum FindObjectsSortMode { None }
     public static class Random { public static int Range(int l, int h) => l; }
     public class Component : Object { public Transform transform = new Transform(); }
-    public class Transform { public Vector3 position, forward = new Vector3(0, 0, 1), right = new Vector3(1, 0, 0); }
+    public class Transform : Object { public Vector3 position, forward = new Vector3(0, 0, 1), right = new Vector3(1, 0, 0); }
     public class CharacterController : Component { }
     public struct Vector3
     {

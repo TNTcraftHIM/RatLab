@@ -37,12 +37,19 @@ public class InputController : Component
 {
     public static InputController instance = new();
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
-    public bool f6;
+    public bool f6, f7, g;
     public bool sprint, sprintHeld, taunt;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;
-    public bool GetKeyDown(UnityEngine.InputSystem.Key k) { bool x = f6; f6 = false; return x; }
+    public bool GetKeyDown(UnityEngine.InputSystem.Key k) => k switch
+    {
+        UnityEngine.InputSystem.Key.F6 => Take(ref f6),
+        UnityEngine.InputSystem.Key.F7 => Take(ref f7),
+        UnityEngine.InputSystem.Key.G => Take(ref g),
+        _ => false
+    };
+    private static bool Take(ref bool key) { bool pressed = key; key = false; return pressed; }
     public Vector3 GetMove() => new(1);
 }
 public class SteamNetworkManager : Component
@@ -91,7 +98,8 @@ public class ChefController : PlayerController
 {
     public V<ChefMovementState> MovementStateVar = new();
     public RatController HeldRat;
-    public bool IsHoldingItem => HeldRat != null;
+    public bool Cheese;
+    public bool IsHoldingItem => HeldRat != null || Cheese;
     public bool CanControlCharacter() => IsOwner && IsSpawned;
 }
 public class RatController : PlayerController
@@ -174,7 +182,6 @@ public class TrapRatInteractable : Behaviour
     public TrapRatInteractable GetRatReport() => this;
     public int CaughtCount => GameManager.instance.RatControllers.Count(x => x.caged);
 }
-public class CageSpawn : Component { public CageSpawn(float x) { transform.position = new Vector3(x); } }
 public class CageDoorInteractable : Behaviour
 {
     public V<bool> IsTimingVar = new(true), IsOpenVar = new();

@@ -12,7 +12,6 @@ internal static class Movement
     private static InputController _input;
     private static InputAction _jump;
     private static Flight _flight;
-    private static double _cancelledBoost;
 
     public static bool Gliding { get; private set; }
 
@@ -30,7 +29,6 @@ internal static class Movement
         {
             _owner = rat;
             _flight = default;
-            _cancelledBoost = 0;
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
@@ -48,21 +46,18 @@ internal static class Movement
         }
 
         bool trick = state.Job == Job.Trickster;
-        if ((!trick && state.Job != Job.Scout) || state.BoostUntil <= _cancelledBoost)
+        if (!trick && state.Job != Job.Scout)
             return;
         double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
         if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.ScanSeconds))
             return;
 
-        if (!Free(rat) || (trick && (rat.HeldObject || !rat.IsSprinting)))
-        {
-            _cancelledBoost = state.BoostUntil;
+        if (!Free(rat) || (trick && rat.HeldObject))
             return;
-        }
-        if (trick)
-            Accelerate(rat);
-        else if (!rat.IsSprinting && InputController.instance.GetSprint())
+        if (!rat.IsSprinting && InputController.instance.GetSprint())
             rat.IsSprinting = true;
+        if (trick && rat.IsSprinting)
+            Accelerate(rat);
 
         // 原版先检查体力再扣费。仅在当前物理步托底，结束时还原，不补满体力条。
         if (rat.IsSprinting)

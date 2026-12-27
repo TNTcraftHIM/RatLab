@@ -94,7 +94,7 @@
           <div>
             <div class="kicker">TEST KITCHEN &nbsp; / &nbsp; 02</div>
             <h1>下一局怎么玩？</h1>
-            <p>QoL 由房主安装。职业和厨师反制需全员安装进阶插件并在大厅确认。设计草案暂未实装。</p>
+            <p>QoL 只需房主安装。进阶对抗需全员更新 API 与 Advanced v5。大厅按 F6 选鼠职，F7 选厨师流派。设计草案尚未实装。</p>
           </div>
         </div>
         <div class="options" id="modes"></div>
@@ -106,9 +106,7 @@
             <div class="kicker">ROOM PLANNER &nbsp; / &nbsp; 03</div>
             <h1>先排一局对抗赛</h1>
             <p>
-              按 Multiplayer
-              的实际到场人数试算阵容。人数不改变技能冷却。这里的滑块只做预览，实际设置请在游戏里的 RAT
-              LAB 面板修改。
+              默认 16 人、1 名厨师。8 人单厨配合随机均分，能一次试齐七种鼠职。滑块只做预览，实际设置在游戏内 RAT LAB 面板修改。
             </p>
           </div>
         </div>
@@ -128,6 +126,8 @@
             </div>
             <div class="options" id="presets">
               <button class="option" data-n="6,1">6 人单厨</button
+              ><button class="option" data-n="8,1">8 人单厨</button
+              ><button class="option" data-n="12,1">12 人单厨</button
               ><button class="option" data-n="12,2">12 人双厨</button
               ><button class="option" data-n="16,3">16 人三厨</button>
             </div>
@@ -144,7 +144,7 @@
             <p id="warning"></p>
             <p id="cooldowns"></p>
             <small class="legend"
-              >人数增加后，枪仍然只有一把，另有三件弹药。厨师可能在同一点出生，开局先分头行动。</small
+              >厨师有一把枪和三枚备用子弹。找不到枪时，也能拿着奶酪按 G 设下响铃诱饵。</small
             >
           </div>
         </div>
