@@ -67,7 +67,7 @@ internal static class Jailbreak
     [HarmonyPrefix, HarmonyPatch(typeof(CageDoorInteractable), nameof(CageDoorInteractable.Update))]
     private static void StartTimer(CageDoorInteractable __instance, ref float ___openTimer)
     {
-        if (_sudokuRound != Round.Id || !__instance.IsOwner || !__instance.IsOpenVar.Value)
+        if (!Plugin.Sudoku || _sudokuRound != Round.Id || !__instance.IsOwner || !__instance.IsOpenVar.Value)
             return;
 
         if (__instance == _pendingTimer)

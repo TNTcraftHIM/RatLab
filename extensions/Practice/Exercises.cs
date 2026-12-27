@@ -391,11 +391,13 @@ internal static class Exercises
     public static void ToCage()
     {
         if (Chef.IsControlled)
-            FaceChef(Outside(.85f), Cage.RatTargetTransform.position);
+            FaceChef(Outside(.85f), Room.Current == Course.Listening && !Chef.HeldRat
+                ? DoorPoint() : Cage.RatTargetTransform.position);
         else if (!Rat.IsHeldByChef)
             FaceRat(Rat, Outside(.19f), DoorPoint());
         GameCamera.instance.HardsetPosition();
-        Room.Toast("已来到笼门前");
+        if (Room.Current != Course.Listening)
+            Room.Toast("已来到笼门前");
     }
 
     private static void Hold(RatController rat) =>
@@ -450,14 +452,7 @@ internal static class Exercises
         }
         if (course == Course.Listening)
         {
-            if (Listening.CageDistance(Chef) <= Balance.CageMoveReach)
-            {
-                if (!CageMove.TryMove(Chef))
-                    Room.Toast("空手靠近关好的空笼，等搬笼冷却结束");
-                return;
-            }
             Moving = !Moving;
-            Room.Toast(Moving ? "陪练开始跑动" : "陪练已停下");
             return;
         }
         if (course == Course.Sudoku && Board && !Board.IsCompletedVar.Value)

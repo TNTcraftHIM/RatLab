@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.0")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.10")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -270,7 +270,7 @@ public sealed class Room : BaseUnityPlugin
         Current = course;
         Round.Id++;
         _tauntFrame = -1;
-        Session.Members.Reset((uint)Round.Id);
+        Session.Epoch = (uint)Round.Id;
         var job = course switch
         {
             Course.Sprint => Job.Trickster,
@@ -283,7 +283,6 @@ public sealed class Room : BaseUnityPlugin
             _ => Job.Scout
         };
         ulong player = GameManager.instance.NetworkManagerReal.LocalClientId;
-        Session.Members.Confirm((uint)Round.Id, player);
         Capture.Reset();
         Capture.GuardThisRound();
         Jobs.Start(new Dictionary<ulong, Job> { [player] = job },

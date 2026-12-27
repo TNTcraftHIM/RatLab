@@ -15,7 +15,7 @@ internal static class Jobs
     private static Dictionary<ulong, ChefStyle> _styles = new();
     private static float _recallAfter;
 
-    public static ChefStyle Style(ulong id) => _styles[id];
+    public static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0)
     {
@@ -39,6 +39,7 @@ internal static class Jobs
         _cooldowns = new Cooldowns();
         Grips.Clear();
         CageMove.Reset();
+        Swap.Reset();
     }
 
     public static bool Use(RatController rat, float? yaw = null)

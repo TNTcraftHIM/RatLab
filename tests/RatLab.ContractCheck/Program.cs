@@ -22,7 +22,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 5),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 8)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 13)
 };
 
 foreach (var item in expected)
@@ -31,8 +31,10 @@ foreach (var item in expected)
     using var plugin = AssemblyDefinition.ReadAssembly(Path.Combine(args[2], name + ".dll"), options);
     var module = plugin.MainModule;
     var entry = module.Types.Single(t => t.BaseType?.FullName == "BepInEx.BaseUnityPlugin");
-    var pluginId = entry.CustomAttributes.Single(a => a.AttributeType.Name == "BepInPlugin").ConstructorArguments[0];
-    Require((string)pluginId.Value == item.Value.Id, $"Bad BepInPlugin identity on {name}");
+    var metadata = entry.CustomAttributes.Single(a => a.AttributeType.Name == "BepInPlugin").ConstructorArguments;
+    Require((string)metadata[0].Value == item.Value.Id, $"Bad BepInPlugin identity on {name}");
+    Require((string)metadata[2].Value == plugin.Name.Version.ToString(3) &&
+        plugin.Name.Version == typeof(Program).Assembly.GetName().Version, $"Plugin version mismatch on {name}.");
     var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.Name == "BepInDependency").ToArray();
     var siblings = module.AssemblyReferences.Where(a => a.Name.StartsWith("RatLab.", StringComparison.Ordinal)).ToArray();
     if (name == "RatLab.API")

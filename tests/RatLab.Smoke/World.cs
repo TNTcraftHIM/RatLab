@@ -280,11 +280,55 @@ public class TrapRatInteractable : Behaviour
     public TrapRatInteractable GetRatReport() => this;
     public int CaughtCount => GameManager.instance.RatControllers.Count(x => x.caged);
 }
-public class CageDoorInteractable : Behaviour
+public abstract class Interactable : Behaviour
 {
-    public V<bool> IsTimingVar = new(true), IsOpenVar = new();
-    public V<float> FillAmountVar = new(.3f);
-    public float InteractionTime { [MethodImpl(MethodImplOptions.NoInlining)] get => IsOpenVar.Value ? .5f : 5f; }
+    private float interactionTimer;
+    public V<bool> IsTimingVar = new();
+    public V<float> FillAmountVar = new();
+    public V<NetworkBehaviourReference> InteractingPlayerVar = new();
+    public PlayerController InteractingPlayer => InteractingPlayerVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public virtual float InteractionTime => 5;
+    public virtual bool CanBeInteractedBy(PlayerController po) => false;
+    public virtual string GetText(PlayerController po) => "";
+    public virtual string GetStatusBarText() => "";
+    public virtual void CompleteStatusInteraction(PlayerController po) => StopInteract(po);
+    public void StartInteract(PlayerController po)
+    {
+        if (IsTimingVar.Value)
+            return;
+        InteractingPlayerVar.Value = new(po);
+        IsTimingVar.Value = true;
+        interactionTimer = FillAmountVar.Value = 0;
+    }
+    public void StopInteract(PlayerController po) => IsTimingVar.Value = false;
+    public void Advance(float seconds)
+    {
+        if (!IsServer || !IsTimingVar.Value)
+            return;
+        interactionTimer += seconds;
+        FillAmountVar.Value = interactionTimer / InteractionTime;
+        if (interactionTimer >= InteractionTime)
+            CompleteStatusInteraction(InteractingPlayer);
+    }
+}
+public class CageDoorInteractable : Interactable
+{
+    public V<bool> IsOpenVar = new();
+    public override float InteractionTime { [MethodImpl(MethodImplOptions.NoInlining)] get => IsOpenVar.Value ? .5f : 5f; }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        !IsOpenVar.Value && po is RatController rat && !rat.IsInCage() && !rat.HeldObject;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "Open cage";
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetStatusBarText() => "Opening cage";
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override void CompleteStatusInteraction(PlayerController po)
+    {
+        IsOpenVar.Value = true;
+        PlayCageOpenSoundClientRpc();
+        base.CompleteStatusInteraction(po);
+    }
     private float openTimer;
     public int opens;
     public void PlayCageOpenSoundClientRpc() { opens++; }

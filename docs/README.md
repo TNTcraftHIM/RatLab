@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1　工程与协作 | 为什么改、能改到哪里、如何验证和交接 | [协作入口](../AGENTS.md)只放跨任务边界。[工程原则](engineering.md)解释取舍。[贡献指南](../CONTRIBUTING.md)管理本仓库命令与代码约定。[提示词](prompts.md)是可选模板 |
 | 2　项目设计 | 哪种玩家体验值得保留，什么会推翻这个设计 | [白皮书](whitepaper.md)定方向。[设计模型](ability-model.md)定义职责、意图、操作和代价。[能力预算](roles.md)定义估值与校准方法 |
-| 3　实现与证据 | 真实写权限在哪，规则在哪执行，怎样复现 | [架构与决策](architecture.md)、[公共 API](api.md)、[网络协议](protocol.md)、[补丁清单](hooks.md)、[地图复核](slot-review.md)与[测试目录](../tests) |
+| 3　实现与证据 | 谁能写入状态，规则在哪执行，怎样复现 | [架构与决策](architecture.md)、[公共 API](api.md)、[网络协议](protocol.md)、[补丁清单](hooks.md)、[地图复核](slot-review.md)与[测试目录](../tests) |
 | 4　玩家交付 | 这个版本能玩什么，怎么装和撤回 | [游戏手册](design.md)、[练习房](../extensions/Practice/README.md)、[安装说明](install.txt)、[变更记录](../CHANGELOG.md)和[发行验证](maintenance.md) |
 
 ## 当前工作的归属

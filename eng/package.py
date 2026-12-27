@@ -1,6 +1,8 @@
 """Build local module archives and a ready-to-extract, verified Windows bundle."""
+from datetime import datetime
 from hashlib import sha256
 from pathlib import Path
+from xml.etree import ElementTree
 import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -8,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".artifacts"
 DIST = ARTIFACTS / "dist"
 PLUGINS = ["API", "Config", "QoL", "Advanced"]
+PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
+VERSION = PROPS.findtext(".//Version")
+# BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
+ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
+BUNDLE = "RatLab-v" + VERSION.removeprefix("0.0.")
 
 
 def write_package(name, entries):
@@ -15,7 +22,7 @@ def write_package(name, entries):
     temporary = target.with_suffix(".tmp")
     with ZipFile(temporary, "w") as archive:
         for path, data in sorted(entries.items()):
-            entry = ZipInfo(path, (2000, 1, 1, 0, 0, 0))
+            entry = ZipInfo(path, ZIP_TIME)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -40,7 +47,7 @@ def loader_files():
 
 def build():
     DIST.mkdir(exist_ok=True, parents=True)
-    checksums, all_files = [], loader_files()
+    checksums, plugins = [], {}
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         data = (ARTIFACTS / "plugins" / filename).read_bytes()
@@ -48,11 +55,14 @@ def build():
             raise ValueError(f"Unexpected binary or embedded debug path in {filename}")
         path = "BepInEx/plugins/" + filename
         checksums.append(write_package(f"RatLab-{module}.zip", {path: data}))
-        all_files[path] = data
+        plugins[path] = data
+    # Never copy the loader, player settings or unrelated plugins into an overlay.
+    checksums.append(write_package(f"{BUNDLE}-Update.zip", plugins))
+    all_files = loader_files() | plugins
     for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
         all_files["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
     all_files["RatLab-Docs/README.txt"] = (ROOT / "docs" / "install.txt").read_text(encoding="utf-8").encode("utf-8-sig")
-    checksums.append(write_package("RatLab.zip", all_files))
+    checksums.append(write_package(f"{BUNDLE}.zip", all_files))
     (DIST / "SHA256SUMS.txt").write_text("\n".join(checksums) + "\n", encoding="ascii", newline="\n")
     print("\n".join(checksums))
 

@@ -90,8 +90,8 @@ internal static class HudArt
 
 internal static class NativeHud
 {
-    private static RectTransform _root, _lobby, _callout;
-    private static TextMeshProUGUI _hint, _ovens, _choice, _preview, _warning;
+    private static RectTransform _root, _callout;
+    private static TextMeshProUGUI _hint, _ovens, _warning;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
@@ -177,43 +177,7 @@ internal static class NativeHud
         ScoutVision.Hide();
         ShowObjectives(false);
         HudArt.Visible(_root, false);
-        HudArt.Visible(_lobby, false);
         HudArt.Visible(_callout, false);
-    }
-
-    public static void Lobby(Frame frame, bool synced)
-    {
-        ScoutVision.Hide();
-        ShowObjectives(false);
-        HudArt.Visible(_root, false);
-        HudArt.Visible(_callout, false);
-        var screen = GameCanvas.instance.CurrentScreen;
-        if (!_lobby)
-        {
-            var game = GameCanvas.instance.GetScreen<GameScreen>();
-            _lobby = HudArt.Rect(screen.transform, "RatLab Roles", Vector2.one, -28, -34, 652, 96);
-            _lobby.localRotation = Quaternion.Euler(0, 0, -1.5f);
-            HudArt.Ribbon(game, _lobby, HudArt.Gold);
-            _choice = HudArt.Label(HudArt.Rect(_lobby, "Choice", HudArt.Mid, 0, 17, 632, 42), 24,
-                HudArt.Ink, TextAlignmentOptions.Center);
-            _preview = HudArt.Label(HudArt.Rect(_lobby, "Preview", HudArt.Mid, 0, -17, 632, 33), 20,
-                HudArt.Ink, TextAlignmentOptions.Center);
-        }
-        if (_lobby.parent != screen.transform)
-            _lobby.SetParent(screen.transform, false);
-        HudArt.Visible(_lobby, true);
-        string state = synced ? $"已确认 {frame.Confirmed}/{frame.Players}" : "确认中";
-        HudArt.Set(_choice, $"进阶对抗     ·     {state}");
-        HudArt.Set(_preview, "开局从房主开启的鼠职和厨师流派中分配");
-    }
-
-    public static void Off()
-    {
-        Hide();
-        if (_lastSequence == -1)
-            return;
-        _lastSequence = -1;
-        RatLab.API.Panel.Notify("全员确认未完成，本局不开启职业。");
     }
 
     public static void Denied()
@@ -256,9 +220,9 @@ internal static class NativeHud
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool primary = !dead && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
         bool breath = chef && state.BreathWait >= 0;
-        if (_announcedRound != Session.Members.Epoch && !dead && !ghost)
+        if (_announcedRound != Session.Epoch && !dead && !ghost)
         {
-            _announcedRound = Session.Members.Epoch;
+            _announcedRound = Session.Epoch;
             if (!GameManager.instance.InTestModeVar.Value)
             {
                 if (primary)
@@ -267,7 +231,6 @@ internal static class NativeHud
                     RatLab.API.Panel.Notify(chef ? "本局是普通厨师，未分配流派" : "本局是普通鼠，未分配鼠职");
             }
         }
-        HudArt.Visible(_lobby, false);
         HudArt.Visible(_root, true);
         HudArt.Visible(_primary.Root, primary);
         HudArt.Visible(_breath.Root, breath);
@@ -559,26 +522,16 @@ internal static class NativeHud
             if (state.Cue == Cue.Quiet)
                 Say("躲过了听声");
         }
-        bool move = chef && state.MoveWait == 0 && !winding && now >= _until &&
-            GameManager.instance.GetControlledPlayerController() is ChefController cook && !cook.IsHoldingItem &&
-            Listening.CageDistance(cook) <= Balance.CageMoveReach && CageReady();
-        bool visible = move || winding || (now < _until && _pending != null);
+        bool visible = winding || (now < _until && _pending != null);
         HudArt.Visible(_callout, visible);
         if (!visible)
             return;
-        HudArt.Set(_warning, move ? "[ G ]  把空笼搬到另一处笼位" : winding ? (chef ? "听声中…" : "停下！厨师正在听声") : _pending);
-        float power = move ? 1f : winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : Mathf.Clamp01((_until - now) * 4f);
+        HudArt.Set(_warning, winding ? (chef ? "听声中…" : "停下！厨师正在听声") : _pending);
+        float power = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : Mathf.Clamp01((_until - now) * 4f);
         _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, power) : HudArt.Gold;
         _callout.localScale = Vector3.one * (winding ? 1 + .07f * power : Mathf.SmoothStep(0f, 1f, power));
     }
 
-
-    private static bool CageReady()
-    {
-        var cage = GameManager.instance.RatCage;
-        return cage && !cage.CageDoorInteractable.IsOpenVar.Value && !cage.CageDoorInteractable.IsTimingVar.Value &&
-            cage.GetRatReport().CaughtCount == 0;
-    }
 
     internal static string StyleName(ChefStyle style) => style switch
     {
@@ -668,8 +621,6 @@ internal static class NativeHud
                 return "被打断，暂时不能抓鼠";
             if (chef.IsHoldingItem)
                 return primary ? "空手才能施放" : breath ? "空手才能屏息" : "";
-            if (s.MoveWait >= 0 && Listening.CageDistance(chef) <= Balance.CageMoveReach)
-                return s.MoveWait > 0 ? $"搬笼冷却 {Mathf.CeilToInt(s.MoveWait)} 秒" : CageReady() ? "搬走后全员能看到新笼位" : "笼子清空并关门后才能搬走";
 
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
                 return primary ? "屏息中，起身或用主技能会暴露" : "屏息中，起身会暴露";

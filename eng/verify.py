@@ -19,7 +19,7 @@ def main():
     args = parser.parse_args()
     python = (sys.executable, "-B")
     run(*python, "eng/check.py")
-    run(*python, "eng/test_check.py")
+    run(*python, "-m", "unittest", "discover", "-s", "eng", "-p", "test_*.py")
     run(*python, "-m", "unittest", "discover", "-s", "guide", "-p", "test_*.py")
     run(*python, "guide/build.py")
     if not args.content_only:

@@ -115,12 +115,13 @@ internal static partial class RoomChecks
     private static bool IsObjectivePin(AlertMessageElement pin) =>
         pin && pin.Id != null && pin.Id.StartsWith("ratlab-goal-", System.StringComparison.Ordinal);
 
-    // 只在完整自检中提供方向和跳跃输入。体力、加速度、碰撞和落地仍由原版物理步和正式补丁结算。
+    // 仅完整自检提供输入。运动、瞄准、取消和计时仍由原版与正式补丁结算。
     [HarmonyPatch]
     private static class DrillInput
     {
         internal static Vector2? Move;
         internal static bool HoldJump;
+        internal static bool PressDoor;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") && !Room.HasArg("-ratlab-kitchen-check");
@@ -138,6 +139,98 @@ internal static partial class RoomChecks
             if (Room.Current == Course.Flight)
                 __result = HoldJump;
         }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionStartTriggered))]
+        private static void Use(InteractionKey key, ref bool __result)
+        {
+            if (!PressDoor || Room.Current != Course.Listening || key != InteractionKey.Use ||
+                !Exercises.Chef.PossibleInteractables.Contains(Exercises.Door))
+                return;
+            PressDoor = false;
+            __result = true;
+        }
+    }
+
+    private static IEnumerator CheckCageMove(ChefController chef, CageDoorInteractable door, GameScreen screen)
+    {
+        var cage = GameManager.instance.RatCage;
+        var oldCage = cage.transform.position;
+        var oldLocation = cage.LocationVar.Value;
+        bool Unmoved() => cage.transform.position == oldCage && !door.IsOpenVar.Value &&
+            CageMove.Remaining(chef.OwnerClientId) == 0;
+        bool Aimed() => chef.PossibleInteractables.Contains(door) && door.CanBeInteractedBy(chef);
+        var eye = chef.CameraPositionTransform;
+        var point = door.GetComponent<Collider>().bounds.center;
+        Room.Trace($"Cage eye={eye.position} forward={eye.forward} door={point} distance={Vector3.Distance(eye.position, point):F2} reach={chef.MaxGrabDistance} options={string.Join(",", chef.PossibleInteractables.ConvertAll(i => i.GetType().Name))}");
+        bool moving = Exercises.Moving;
+        Exercises.Assist(Course.Listening);
+        Check("G only toggles the runner at the cage", moving != Exercises.Moving && Unmoved());
+        Check("T aims at the closed empty door", LocalView.CanMoveCage(chef) && Aimed() && door.InteractionKey == InteractionKey.Use &&
+            door.InteractionType == InteractionType.Status_RequireInteraction && Jobs.State(chef).MoveWait == 0);
+        string hold = "Hold " + InputController.instance.GetActionDisplayString(door.InteractionKey);
+        var prompt = screen.InteractElements.FirstOrDefault(e => e && e.isActiveAndEnabled && e.Enable &&
+            e.ControlText.text == hold && e.InteractText.text == "搬空笼");
+        Check("native Hold prompt uses the current binding", door.GetText(chef) == "搬空笼" && prompt);
+        var canvas = (RectTransform)GameCanvas.instance.MyCanvas.transform;
+        var hint = prompt ? prompt.InteractText.rectTransform : null;
+        var corner = hint ? Rect.PointToNormalized(canvas.rect,
+            canvas.InverseTransformPoint(hint.TransformPoint(hint.rect.center))) : Vector2.zero;
+        Room.Trace($"Cage prompt binding={hold} corner={corner} text={door.GetText(chef)}");
+        var center = screen.transform.Find("Skill feedback");
+        Check("bottom-right action hint without central callout", hint && corner.x > .5f && corner.y < .5f &&
+            prompt.InteractText.fontSize < canvas.rect.height * .1f && (!center || !center.gameObject.activeInHierarchy));
+        if (!Aimed())
+        {
+            Snapshot("cage-hold");
+            yield break;
+        }
+
+        door.StartInteract(chef);
+        yield return Delay(.2f);
+        Check("chef starts 0.8 second door interaction", door.InteractingPlayer == chef && door.IsTimingVar.Value &&
+            Mathf.Abs(door.InteractionTime - .8f) < .001f && door.FillAmountVar.Value is > 0 and < 1);
+        door.StopInteract(chef);
+        yield return Delay(.15f);
+        Check("releasing the key cancels without cooldown", !door.IsTimingVar.Value && Unmoved());
+
+        // 经原版 PerformInteractions 登记本次按键，转头后必须由它调用 StopInteract。
+        DrillInput.PressDoor = true;
+        yield return Delay(.2f);
+        DrillInput.PressDoor = false;
+        Check("door enters the native held interaction list", chef.LastInteractedInteractables.Contains(door) &&
+            chef.GetCurrentInteractable() == door);
+        eye.rotation = Quaternion.LookRotation(-Vector3.ProjectOnPlane(eye.forward, Vector3.up));
+        yield return Delay(.25f);
+        Check("looking away cancels the move", !chef.PossibleInteractables.Contains(door) &&
+            !chef.LastInteractedInteractables.Contains(door) && !door.IsTimingVar.Value && Unmoved());
+        Exercises.ToCage();
+        yield return Delay(.5f);
+        Check("door can be targeted again", Aimed());
+        DrillInput.PressDoor = true;
+        yield return Delay(.34f);
+        DrillInput.PressDoor = false;
+        Check("native cage progress bar advances from zero", Unmoved() && chef.GetCurrentInteractable() == door &&
+            door.GetStatusBarText() == "正在搬笼" && screen.StatusBarText.text == "正在搬笼" &&
+            screen.StatusBar.isActiveAndEnabled && screen.StatusBar.transform.parent.localScale.x > .5f &&
+            screen.StatusBar.fillAmount is > .1f and < .85f);
+        Snapshot("cage-hold");
+        float deadline = Time.time + 1.2f;
+        while (door.IsTimingVar.Value && Time.time < deadline)
+            yield return null;
+        yield return Delay(.45f);
+        Check("holding moves the closed cage with the sudoku", !door.IsTimingVar.Value && !door.IsOpenVar.Value &&
+            cage.LocationVar.Value != oldLocation && Vector3.Distance(oldCage, cage.transform.position) > 2 &&
+            Vector3.Distance(Exercises.Board.transform.position, cage.transform.position) < 1.2f &&
+            CageMove.Remaining(chef.OwnerClientId) > 59);
+        var cagePin = screen.GetAlertWithId("ratlab-cage");
+        Check("native marker points at the moved cage", cagePin && cagePin.isActiveAndEnabled &&
+            Vector3.Distance(cagePin.WorldPos, cage.transform.position) < .01f);
+        Snapshot("cage-moved");
+        Exercises.ToCage();
+        yield return Delay(.45f);
+        Check("T follows the moved cage, cooldown prevents a new hold",
+            Listening.CageDistance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
+            !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door));
     }
 
     private static IEnumerator CheckMirror(RatController rat)
@@ -451,9 +544,12 @@ internal static partial class RoomChecks
         Check("scout released", !ScoutVision.Image && !screen.AlertMessageElements.Any(IsObjectivePin) &&
             Jobs.State(rat).BoostUntil == 0 &&
             Jobs.State(rat).Energy <= 2.51f && Jobs.State(rat).Wait > 0);
-        door.IsTimingVar.Value = true;
-        Check("faster rescue", Mathf.Abs(door.InteractionTime - 3f) < .01f);
-        door.IsTimingVar.Value = false;
+        door.StartInteract(rat);
+        yield return Delay(.15f);
+        Check("faster rescue", door.IsTimingVar.Value && door.InteractingPlayer == rat &&
+            Mathf.Abs(door.InteractionTime - 3f) < .01f && !door.CanBeInteractedBy(chef) &&
+            door.GetStatusBarText() != "正在搬笼");
+        door.StopInteract(rat);
         Exercises.Assist(Course.Rescue);
         yield return Delay(.25f);
         Check("manual rescue opens door", door.IsOpenVar.Value);
@@ -475,7 +571,8 @@ internal static partial class RoomChecks
         Exercises.ToCage();
         yield return Delay(.6f);
         Room.Trace("Delivery target: " + string.Join(",", chef.PossibleInteractables.ConvertAll(x => x.GetType().Name)));
-        Check("ready to deliver with E", chef.PossibleInteractables.Exists(x => x is TrapRatInteractable));
+        Check("ready to deliver with E", chef.PossibleInteractables.Exists(x => x is TrapRatInteractable) &&
+            !chef.PossibleInteractables.Contains(door) && !door.CanBeInteractedBy(chef));
         Exercises.Assist(Course.Capture);
         yield return Delay();
         Check("chef delivered", !chef.HeldRat && Exercises.Trapped > 0);
@@ -546,25 +643,7 @@ internal static partial class RoomChecks
         Exercises.ToCage();
         yield return Delay(.5f);
         Check("the cage does not cancel the double", FieldEffects.ChefDouble);
-        var oldCage = game.RatCage.transform.position;
-        var oldLocation = game.RatCage.LocationVar.Value;
-        door.IsTimingVar.Value = true;
-        Check("moving cage refuses active rescue", !CageMove.TryMove(chef));
-        door.IsTimingVar.Value = false;
-        Exercises.Assist(Course.Listening);
-        Check("G moves the empty cage", CageMove.Remaining(chef.OwnerClientId) > 59);
-        yield return Delay(.45f);
-        Check("same cage and sudoku at new site", game.RatCage.LocationVar.Value != oldLocation &&
-            Vector3.Distance(oldCage, game.RatCage.transform.position) > 2 &&
-            Vector3.Distance(Exercises.Board.transform.position, game.RatCage.transform.position) < 1.2f &&
-            CageMove.Remaining(chef.OwnerClientId) > 59);
-        var cagePin = screen.GetAlertWithId("ratlab-cage");
-        Check("native marker points at the moved cage", cagePin && cagePin.isActiveAndEnabled &&
-            Vector3.Distance(cagePin.WorldPos, game.RatCage.transform.position) < .01f);
-        Snapshot("cage-moved");
-        Exercises.ToCage();
-        yield return Delay(.25f);
-        Check("T follows the moved cage", Listening.CageDistance(chef) <= Balance.CageMoveReach);
+        yield return CheckCageMove(chef, door, screen);
         Session.Style = ChefStyle.Hunt;
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);

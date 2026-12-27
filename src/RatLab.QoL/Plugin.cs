@@ -5,7 +5,7 @@ using RatLab.API;
 
 namespace RatLab.QoL;
 
-[BepInPlugin(Id, "Rat Lab QoL", "0.0.0")]
+[BepInPlugin(Id, "Rat Lab QoL", Panel.Version)]
 [BepInDependency(Panel.Id)]
 public sealed class Plugin : BaseUnityPlugin
 {
@@ -14,8 +14,9 @@ public sealed class Plugin : BaseUnityPlugin
     private static ConfigEntry<bool> _rescue;
     private static ConfigEntry<bool> _sudoku;
     internal static bool RotateChefs => _rotation.Value;
-    internal static bool FasterRescue { get; private set; }
-    internal static bool Sudoku { get; private set; }
+    private static bool _roundRescue, _roundSudoku;
+    internal static bool FasterRescue => Round.Active && _roundRescue;
+    internal static bool Sudoku => Round.Active && _roundSudoku;
 
     private void Awake()
     {
@@ -25,8 +26,8 @@ public sealed class Plugin : BaseUnityPlugin
         _sudoku = Config.Bind("Cage", "Sudoku", false, "解完数独时若有活鼠被关，开门五秒。");
         Round.Started += _ =>
         {
-            FasterRescue = _rescue.Value;
-            Sudoku = _sudoku.Value;
+            _roundRescue = _rescue.Value;
+            _roundSudoku = _sudoku.Value;
         };
         Panel.GameOptions += Draw;
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);

@@ -88,16 +88,7 @@ internal sealed class HostOptions
         panel.Page("厨师流派", Chefs);
         panel.Page("地图与任务", Map);
         _skills.Draw(panel);
-        if (!panel.Hosting)
-        {
-            panel.Note("设置自动保存，开局时生效");
-            return;
-        }
-        var players = GameManager.instance.NetworkManager.ConnectedClientsIds;
-        int count = Session.Members.Confirmed(players);
-        panel.Note(Session.Members.Ready(players)
-            ? $"全部确认 {count}/{players.Count} · 可开局"
-            : $"已确认 {count}/{players.Count} · 暂不开职业");
+        panel.Note("开局自动生效，所有人请使用同版");
     }
 
     private void Rats(Panel panel)
@@ -127,7 +118,7 @@ internal sealed class HostOptions
         _breath.Draw(panel, reset);
         panel.Note($"空手趴下 0.6 秒，隐藏心跳最多 {skills.BreathSeconds} 秒");
         _cage.Draw(panel, reset);
-        panel.Note("空手靠近关好的空笼，按 G 随机换笼位");
+        panel.Note("空手对准空笼门，长按交互键换笼位");
     }
 
     private void Map(Panel panel)

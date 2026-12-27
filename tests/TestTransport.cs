@@ -5,6 +5,11 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+internal static class TestProtocol
+{
+    public const string Channel = "ratlab.advanced.v10";
+}
+
 namespace UnityEngine
 {
     public class TestObject
@@ -34,17 +39,6 @@ namespace Steamworks.Data
         public static int SeatLimit = 10;
         public int MemberCount => 5;
         public int MaxMembers { get => SeatLimit; set => SeatLimit = value; }
-        public static string Data { get; set; }
-        public static bool Writable { get; set; } = true;
-        public void DeleteData(string key) => Data = null;
-        public string GetData(string key) => Data;
-
-        public bool SetData(string key, string value)
-        {
-            if (Writable)
-                Data = value;
-            return Writable;
-        }
     }
 }
 
@@ -109,19 +103,21 @@ namespace Unity.Netcode
 
     public sealed class CustomMessagingManager
     {
-        public Action<ulong, FastBufferReader> Handler { get; private set; }
-        public readonly List<(ulong Id, byte[] Bytes)> Sent = new();
+        private readonly Dictionary<string, Action<ulong, FastBufferReader>> _handlers = new();
+        public Action<ulong, FastBufferReader> Handler =>
+            _handlers.TryGetValue(TestProtocol.Channel, out var callback) ? callback : null;
+        public readonly List<(ulong Id, byte[] Bytes, string Channel)> Sent = new();
 
-        public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback)
+        public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback) =>
+            _handlers.Add(channel, callback);
+
+        public void UnregisterNamedMessageHandler(string channel) => _handlers.Remove(channel);
+        public void SendNamedMessage(string channel, ulong to, FastBufferWriter packet) => Sent.Add((to, packet.Data, channel));
+        public void Inject(ulong from, byte[] bytes, string channel = TestProtocol.Channel)
         {
-            if (Handler != null || channel != "ratlab.advanced.v9")
-                throw new InvalidOperationException(channel);
-            Handler = callback;
+            if (_handlers.TryGetValue(channel, out var callback))
+                callback(from, new FastBufferReader(bytes));
         }
-
-        public void UnregisterNamedMessageHandler(string channel) => Handler = null;
-        public void SendNamedMessage(string channel, ulong to, FastBufferWriter packet) => Sent.Add((to, packet.Data));
-        public void Inject(ulong from, byte[] bytes) => Handler(from, new FastBufferReader(bytes));
     }
 
     public sealed class NetworkManager : UnityEngine.TestObject
@@ -149,6 +145,8 @@ namespace Unity.Netcode
         public void Disconnect(ulong id)
         {
             ConnectedClients.Remove(id);
+            if (id == LocalClientId || id == ServerClientId)
+                IsConnectedClient = false;
             OnClientDisconnectCallback?.Invoke(id);
         }
     }

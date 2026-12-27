@@ -107,10 +107,12 @@ internal static class PracticeHud
             Course.Rescue => "再按 F 收回    G 回书柜    T 到笼前长按 E 救援",
             Course.Capture => "G 辅助抓鼠或送笼",
             Course.Sudoku => "按 G 自动补上最后一格",
+            Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 =>
+                "T 跟到新笼位    G 切换陪练跑动",
             Course.Listening when Listening.CageDistance(Exercises.Chef) <= Balance.CageMoveReach =>
-                "空手按 G 搬走关好的空笼，再按 T 跟过去",
-            Course.Listening when Session.Style == ChefStyle.Hunt => "瞄准 0.5 秒，锁定后追踪 7 秒    锁定前跟丢可重试",
-            Course.Listening => "G 切换陪练跑动    T 到笼前练搬空笼",
+                "空手对准笼门，按住交互键 0.8 秒    转头或松手取消",
+            Course.Listening when Session.Style == ChefStyle.Hunt => "瞄准 0.5 秒，锁定后追踪 7 秒    T 到笼前",
+            Course.Listening => Exercises.Moving ? "G 让陪练停下    T 到笼门前" : "G 让陪练跑动    T 到笼门前",
             Course.Swap => (Exercises.SwapScene switch
             {
                 1 => "从笼里换到厨师手里",

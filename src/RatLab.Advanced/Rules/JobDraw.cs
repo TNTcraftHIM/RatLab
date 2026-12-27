@@ -27,6 +27,10 @@ internal static class JobDraw
         var vanguard = Vanguard.Where(enabled).ToList();
         var rangers = Rangers.Where(enabled).ToList();
         var support = Support.Where(enabled).Where(job => ids.Count > 1 || job != Job.Magician).ToList();
+        // 全员职业的人数不够发齐时，直接按职业等概率抽取，不优先任何职责。
+        if (fill && ids.Count < vanguard.Count + rangers.Count + support.Count)
+            return Deal(ids, vanguard.Concat(rangers).Concat(support).ToList(), Job.None, pick);
+
         var repeatable = fill
             ? vanguard.Concat(rangers).Where(job => job is Job.Trickster or Job.Glider or Job.Scout).ToArray()
             : Array.Empty<Job>();

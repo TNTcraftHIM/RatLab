@@ -57,7 +57,7 @@
         "name": "挣脱",
         "intent": "让已经抓住自己的厨师松手，赶在入笼前跑开。",
         "mechanisms": ["强制脱手", "控制"],
-        "trigger": "被抓起就能连按 F，按满 10 次挣脱，间隔 0.12 至 1.2 秒。贴笼也能用。",
+        "trigger": "被抓起就能连按 F，按满 10 次挣脱。贴笼也能用。",
         "cost": "成功后自动获得 4 秒冲刺免耗，两招共用本人 45 秒冷却，只计一次。未满 10 次不消耗冷却。换人抱或放下会清空进度。",
         "resourceKey": "self.fighter",
         "counter": "赶在第 10 次有效按键前把鼠送进笼。被挣脱后继续跟住，等 1.25 秒禁抓结束再抓。",
@@ -125,7 +125,7 @@
         "atoms": [
           {"op": "limit_descent", "effect": "限制下落速度，保留水平移动", "source": "src/RatLab.Advanced/Rules/Flight.cs#LimitDescent"},
           {"op": "spend_stamina", "effect": "滑翔时连续扣体力", "source": "src/RatLab.Advanced/Rules/Flight.cs#Spend"},
-          {"op": "reset_fall_distance", "effect": "仅实际滑翔时逐帧重置下落计距。松开或体力耗尽后从最后滑翔高度算，余下落差过大仍会摔晕", "source": "src/RatLab.Advanced/Movement.cs#Before"},
+          {"op": "reset_fall_distance", "effect": "滑翔时重置下落计距，停飞后落差过大仍会摔晕", "source": "src/RatLab.Advanced/Movement.cs#Before"},
           {"op": "reset_glide", "effect": "体力耗尽后须落地或攀爬才能恢复滑翔", "source": "src/RatLab.Advanced/Movement.cs#Before"}
         ],
         "main": "路线",
@@ -181,7 +181,7 @@
         "atoms": [
           {"op": "control_ghost", "effect": "转为原版幽灵，可飞行、拿放和操作允许的机关", "source": "src/RatLab.Advanced/Projection.cs#TryLeave"},
           {"op": "play_dead", "effect": "原身体装死，仍可受伤或被抱走", "source": "src/RatLab.Advanced/Projection.cs#LooksDead"},
-          {"op": "show_outline", "effect": "本人看见身体的紫色轮廓", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
+          {"op": "show_outline", "effect": "本人看见身体的轮廓", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
           {"op": "drop_item", "effect": "成功归位时幽灵先放下持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "restore_body", "effect": "距未被抱的身体不超过 0.75 且无遮挡，按 F 归位", "source": "src/RatLab.Advanced/Projection.cs#TryReturn"},
           {"op": "kill_body", "effect": "若超时则身体死亡，保留原幽灵", "source": "src/RatLab.Advanced/Projection.cs#End"},
@@ -204,7 +204,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼和原地空换。",
+        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼和原地空换。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣费。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -299,7 +299,7 @@
         "atoms": [
           {"op": "warn_targets", "effect": "仅发起厨师与目标鼠收到瞄准状态", "source": "src/RatLab.Advanced/Hunt.cs#Write"},
           {"op": "lock_target", "effect": "连续瞄准同一目标 0.5 秒后锁定", "source": "src/RatLab.Advanced/Rules/HuntRules.cs#Tick"},
-          {"op": "show_outline", "effect": "仅发起厨师隔墙看见目标的橙色轮廓，最长 7 秒", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"}
+          {"op": "show_outline", "effect": "仅发起厨师隔墙看见目标轮廓，最长 7 秒", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"}
         ],
         "main": "持续追踪",
         "extra": "无",
@@ -345,7 +345,7 @@
         "name": "搬笼",
         "intent": "改变送笼终点，让双方重新安排巡逻和救援路线。",
         "mechanisms": ["机动与位置", "交互与任务"],
-        "trigger": "房主开启后，厨师空手距笼不超过 2.5 按 G。须空笼关门、无人开锁读条、全场无人抱鼠。",
+        "trigger": "房主开启后，厨师空手瞄准关好的空笼门，按住使用键（默认 E，可改键）0.8 秒。松开或移开准星即取消。有人开锁或抱鼠时不能搬。",
         "cost": "成功后个人冷却 60 秒。没有合格笼位时不消耗。",
         "resourceKey": "self.cage.move",
         "counter": "看新笼位调整救援路线，原笼的门和数独进度保留。",

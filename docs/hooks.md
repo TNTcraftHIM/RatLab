@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 18 次补丁注册
+## 插件接入的 23 次补丁注册
 
-v9 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 8 次。共涉及 17 个游戏方法，其中 `RatController.FixedUpdate` 的前缀和后缀各计一次。
+v10 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 13 次。共涉及 21 个游戏方法。`RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -18,6 +18,11 @@ v9 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 8 次。共涉及 
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
 | QoL | SudokuObject.CompleteSudokuClientRpc | 后 | 房主确认完成后先记录局号。空笼或门开着也不保留第二次机会 |
 | QoL | CageDoorInteractable.Update | 前 | 写回私有 openTimer，取消已开门的延迟读条 |
+| Advanced | CageDoorInteractable.CanBeInteractedBy | 后 | 只为能操作的本机厨师提供空笼交互，射线和遮挡由原版处理 |
+| Advanced | CageDoorInteractable.GetText | 后 | 复用原版交互键与提示位置，只替换搬笼时的说明 |
+| Advanced | CageDoorInteractable.InteractionTime | 属性读取后 | 厨师搬空笼使用 0.8 秒，保留老鼠救援时长 |
+| Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
+| Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时房主复核，取消不计冷却，搬笼不触发开门、计分或成就 |
 | Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |
 | Advanced | MusicPlayer.Update | 指令插入 | 屏息时忽略厨师的接近距离，稻草人期间用替身位置计算接近音乐 |
 | Advanced | RatAnimation.LateUpdate | 指令替换 | 离体身体播放死亡姿势。被抱时沿用抱持动作，不写真实死亡状态 |
@@ -33,7 +38,7 @@ v9 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 8 次。共涉及 
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
-- `RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
+- [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
 
 ## 不另打补丁的路径
@@ -45,7 +50,6 @@ v9 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 8 次。共涉及 
 - [侦察与追猎](../src/RatLab.Advanced/ScoutVision.cs)按真实角色骨骼网格单独绘制遮挡后的剪影。[任务标记](../src/RatLab.Advanced/NativeHud.cs)每帧以侦察鼠的角色控制器位置为起点，按三维距离平方选择最近一项已揭晓且未完成的任务。只保留该项标记，厨师剪影独立显示。实测需对照厨师的位置、遮挡后的剪影和任务实际落点。
 - [场景换位](../src/RatLab.Advanced/Restaurant.cs)仅在餐厅按房主下发的[方案号和法阵点](protocol.md#frame)移动原版装置。移动的模型脱离旧房间遮挡组，其余网格保留剔除。服务铃警报和小地图随布局刷新，家具和办公室电脑保持原位。
 - 各端摆放戒指盒时更新 `RespawnIfBelowMap.spawnPos`。只有房主同步从未被拿过的戒指，玩家持有或拿过再放下的戒指保留当前位置。
-- [搬笼](../src/RatLab.Advanced/CageMove.cs)沿用 `NetworkTransform.Teleport` 和 `LocationVar`，保留原数独，成功后显示原生地点标记及地点提示。
 
 ## 更新后复核
 

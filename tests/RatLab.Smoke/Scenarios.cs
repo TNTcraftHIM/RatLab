@@ -18,6 +18,7 @@ internal static partial class Scenarios
     private static CustomMessagingManager Bus => Net.CustomMessagingManager;
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
+    private static uint _epoch;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -38,6 +39,7 @@ internal static partial class Scenarios
             EnterLobby();
             if (_qol != null && _config != null)
                 CheckCapacity();
+            SteamNetworkManager.instance.CurrentLobby = null;
             StartRound(1, OpeningDrill, ChefStyle.Listen);
             CheckCage();
             if (_advanced != null)
@@ -67,6 +69,8 @@ internal static partial class Scenarios
             }
             else
                 CheckVanilla();
+            if (_qol != null)
+                CheckRescueScope();
             if (_config != null)
             {
                 Invoke(_config, "OnDestroy");
@@ -100,6 +104,8 @@ internal static partial class Scenarios
     {
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
+        var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
+        Require((string)manifest.ConstructorArguments[2].Value == "0.0.10", $"{name} declares the v10 plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         Invoke(plugin, "Awake");
         return plugin;
@@ -119,17 +125,18 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 5 : 0) + (_advanced != null ? 2 : 0);
+        int expected = 5 + (_qol != null ? 5 : 0) + (_advanced != null ? 7 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
             .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
         Require(registrations == expected, "patch count");
         if (_advanced != null)
-            Require(Marshal.SizeOf<Frame>() == 177 && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 144 &&
-                Marshal.SizeOf<Tuning>() == 29 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 148 &&
+            Require(Marshal.SizeOf<Frame>() == 169 && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
+                Marshal.SizeOf<Tuning>() == 29 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 140 &&
+                (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8,
-                "v9 keeps the cast layout and appends the 29-byte skill settings after oven progress");
+                "v10 keeps the cast layout and appends the 29-byte skill settings after oven progress");
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
     }
@@ -230,13 +237,11 @@ internal static partial class Scenarios
         return pressed;
     }
 
-    private static void Confirm(ulong id) => Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)));
-
     private static void Request(ulong id, byte command) =>
-        Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(new[] { command }).ToArray());
+        Bus.Inject(id, BitConverter.GetBytes(_epoch).Concat(new[] { command }).ToArray());
 
     private static byte[] DecoyRequest(float yaw) =>
-        BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(BitConverter.GetBytes(yaw)).ToArray();
+        BitConverter.GetBytes(_epoch).Concat(BitConverter.GetBytes(yaw)).ToArray();
 
     private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
     {
@@ -244,7 +249,7 @@ internal static partial class Scenarios
             throw new InvalidOperationException($"Incomplete {typeof(T).Name} packet.");
         var reader = new FastBufferReader(bytes);
         reader.ReadValueSafe(out uint epoch);
-        if (epoch != uint.Parse(Lobby.Data))
+        if (epoch != _epoch)
             throw new InvalidOperationException("Stale state packet.");
         reader.ReadValueSafe(out T frame);
         return frame;
@@ -361,7 +366,7 @@ internal static partial class Scenarios
         {
             // Without a menu the gameplay plugins still honor their own BepInEx settings.
             Tick(0);
-            Require(Lobby.Data == null && !Draw("进阶对抗"), "defaults do not advertise a match without the menu");
+            Require(Bus.Sent.Count == 0 && !Draw("进阶对抗"), "the lobby sends no traffic without the menu");
             if (_qol != null)
             {
                 ((ConfigEntry<bool>)_qol.Config.Items[("Cage", "Rescue")]).Value = true;
@@ -369,15 +374,6 @@ internal static partial class Scenarios
             }
             if (_advanced != null)
             {
-                var guest = new NetworkManager { LocalClientId = 1 };
-                NetworkManager.Singleton = guest;
-                Lobby.Data = "17";
-                Tick(0);
-                var reply = guest.CustomMessagingManager.Sent.Single();
-                Require(reply.Id == NetworkManager.ServerClientId && reply.Bytes.SequenceEqual(BitConverter.GetBytes(17u)),
-                    "a guest confirms the host offer without Config or local opt-in");
-                NetworkManager.Singleton = Net;
-                Lobby.Data = null;
                 ((ConfigEntry<bool>)_advanced.Config.Items[("Match", "Enabled")]).Value = true;
                 ((ConfigEntry<bool>)_advanced.Config.Items[("Match", "MoveEmptyCage")]).Value = true;
             }
@@ -393,7 +389,7 @@ internal static partial class Scenarios
         }
         if (_advanced != null)
         {
-            Require(Lobby.Data == null && !Draw("老鼠职业") && !UiProbe.Toggles["进阶对抗"],
+            Require(!Draw("老鼠职业") && !UiProbe.Toggles["进阶对抗"],
                 "advanced defaults off and hides its pages");
             Require(Draw("进阶对抗") && !Draw("厨师可搬空笼"), "secondary settings stay off the home page");
             OpenPage("地图与任务");
@@ -439,25 +435,17 @@ internal static partial class Scenarios
 
     private static void EnterLobby(float seconds = 0)
     {
+        int sent = Bus.Sent.Count;
         Game.CurrentGameState.Value = GameState.InLobby;
         GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
         Tick(seconds);
         if (_advanced == null)
             return;
-        foreach (ulong id in Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId))
-            Confirm(id);
         Draw();
         if (_config != null && !UiProbe.Expanded)
             Draw("panel");
-        int count = Net.ConnectedClients.Count;
-        Require(UiProbe.Hud == $"lobby/{count}/{count}/True", "the host HUD shows the confirmed roster");
-        if (_config != null)
-            Require(UiProbe.Notes.Any(s => s.Contains($"{count}/{count}")), "settings show the confirmed roster");
-        var reply = Bus.Sent.Last();
-        var frame = Decode<Frame>(reply.Bytes);
-        Require(reply.Bytes.Length == 181 && frame.Phase == Phase.Lobby && frame.Job == Job.None &&
-            frame.Ovens == OvenProgress.Off && frame.Confirmed == count && frame.Players == count,
-            "v9 confirms attendance before assigning roles or starting extra tasks");
+        Require(Bus.Sent.Count == sent && UiProbe.Hud == null && UiProbe.Notes.All(note => !note.Contains("确认")),
+            "the lobby has no handshake, attendance HUD or confirmation prompt");
     }
 
     private static void AssignDrill(Job[] rats, params ChefStyle[] chefs) =>
@@ -465,11 +453,20 @@ internal static partial class Scenarios
 
     private static void StartRound(float time, Job[] drill = null, params ChefStyle[] chefs)
     {
+        int sent = Bus.Sent.Count;
         Game.StartRound();
         GameCanvas.instance.CurrentScreen = new GameScreen();
         if (_advanced != null && drill != null)
             AssignDrill(drill, chefs);
         Tick(time);
+        if (_advanced == null)
+            return;
+        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 173).ToArray();
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v10"),
+            "the host starts v10 without lobby replies or Steam metadata");
+        _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
+        Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
+            "every opening snapshot carries the host's nonzero match epoch");
     }
 
     private static void CheckCapacity()
@@ -499,6 +496,10 @@ internal static partial class Scenarios
         canvas.SetScreen<GameScreen>();
         var door = Game.RatCage.CageDoorInteractable;
         Runner.caged = Other.caged = true;
+        Require(door.CanBeInteractedBy(Fighter) && !door.CanBeInteractedBy(Runner) && door.GetText(Fighter) == "Open cage",
+            "an uncaged rat retains the original rescue prompt");
+        door.StartInteract(Fighter);
+        Require(door.GetStatusBarText() == "Opening cage", "rat rescue keeps the ordinary progress label");
         Require(door.InteractionTime == (_qol != null ? 3.75f : 5f), "door timing");
         var puzzle = new SudokuObject();
         puzzle.CompleteSudokuClientRpc();
@@ -516,6 +517,13 @@ internal static partial class Scenarios
             puzzle.CompleteSudokuClientRpc();
             Require(!door.IsOpenVar.Value && door.opens == 1, "a replay after closing cannot reopen the cage");
         }
+        door.StopInteract(Fighter);
+        door.StartInteract(Fighter);
+        int opens = door.opens;
+        door.Advance(door.InteractionTime);
+        Require(door.IsOpenVar.Value && door.opens == opens + 1 && !door.IsTimingVar.Value && UiProbe.Moves == 0,
+            "rat rescue completes through the original door handler");
+        door.IsOpenVar.Value = false;
         Runner.caged = Other.caged = false;
         if (_advanced != null)
         {
@@ -535,6 +543,26 @@ internal static partial class Scenarios
             Scout.TauntServerRpc();
             Require(Last(2).BoostUntil <= Time.time, "cannot restart during cooldown");
         }
+    }
+
+    private static void CheckRescueScope()
+    {
+        SeatPlayers(4, 4);
+        Runner.caged = Other.caged = true;
+        var door = Game.RatCage.CageDoorInteractable;
+        foreach (bool guest in new[] { true, false })
+        {
+            Net.IsHost = !guest;
+            Game.GameModeVar.Value = guest ? GameMode.Versus : GameMode.Coop;
+            Game.StartRound();
+            door.StartInteract(Fighter);
+            Require(door.InteractionTime == 5, "previous host rescue timing cannot leak into guest or co-op rounds");
+            new SudokuObject().CompleteSudokuClientRpc();
+            Require(!door.IsOpenVar.Value && door.IsTimingVar.Value, "previous host Sudoku cannot open a later guest or co-op cage");
+            door.StopInteract(Fighter);
+        }
+        Game.GameModeVar.Value = GameMode.Versus;
+        Runner.caged = Other.caged = false;
     }
 
     private static void CheckVanilla()
@@ -572,7 +600,7 @@ internal static partial class Scenarios
         int before = Bus.Sent.Count;
         Chef.transform.position = new Vector3(20);
         Chef.CharacterController.transform.position = new Vector3(1);
-        Confirm(4);
+        Bus.Inject(4, BitConverter.GetBytes(_epoch));
         Request(2, 0);
         Chef.OwnerClientId = 22;
         Request(4, 0);
@@ -580,7 +608,7 @@ internal static partial class Scenarios
         Other.Grab(Chef);
         Request(4, 0);
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
-        Require(Bus.Sent.Count == before, "lobby confirmation, rat, wrong owner and occupied hands denied");
+        Require(Bus.Sent.Count == before, "obsolete four-byte packet, rat, wrong owner and occupied hands denied");
 
         Runner.CharacterController.transform.position = new Vector3(102);
         Runner.SyncedVelocity.Value = new Vector3(2);
@@ -808,33 +836,43 @@ internal static partial class Scenarios
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
         Tick(39);
         Net.ConnectedClients.Add(90, new object());
-        // NGO can dispatch the taunt before this frame's Update checks the roster.
-        Other.TauntServerRpc();
-        Require(UiProbe.Thunder == 0 && Last(4).Phase == Phase.Off, "late join blocks same-frame taunt");
+        Scout.TauntServerRpc();
+        Require(Last(2).BoostUntil > Time.time && Last(4).Phase == Phase.Match,
+            "a new connection does not stop an existing player's same-frame action");
         Tick(40);
-        Other.TauntServerRpc();
-        Require(UiProbe.Thunder == 0 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
-        Draw();
-        Require(UiProbe.Hud == "off" && Last(4).Phase == Phase.Off, "participant change notice");
+        Require(Last(2).Job == Job.Scout && Last(2).BoostUntil > Time.time && Last(1).Job == Job.Fighter,
+            "a late join does not reroll or cancel ongoing skills");
         Net.Disconnect(90);
-        Game.CurrentGameState.Value = GameState.InLobby;
-        Tick(42);
-        Confirm(1);
-        Confirm(2);
-        Request(3, (byte)Job.Trickster);
-        Confirm(4);
-        Require(Last(4).Confirmed == 4, "a five-byte packet cannot confirm the missing player");
-        Game.StartRound();
-        Tick(44);
-        Runner.TauntServerRpc();
-        Require(UiProbe.Decoys == 1 && Last(4).Phase == Phase.Off, "missing player stops roles");
+
+        // A fresh guest has neither the host's local settings nor an existing session.
+        var settings = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "Enabled")];
+        settings.Value = false;
+        var guest = new NetworkManager { LocalClientId = 1 };
+        var messages = guest.CustomMessagingManager;
+        var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == 173).Bytes;
+        var cast = Effects(0, EffectKind.Rat).First(m => m.Id == 1).Bytes;
+        int decoys = UiProbe.Decoys;
+        NetworkManager.Singleton = guest;
+        Fighter.IsOwner = true;
+        Tick(41);
+        messages.Inject(0, cast);
+        messages.Inject(2, snapshot);
+        Draw();
+        Require(UiProbe.Decoys == decoys && UiProbe.Hud == null, "a cast or another guest cannot start a client session");
+        messages.Inject(0, snapshot);
+        Draw();
+        Require(UiProbe.Hud == $"match/Fighter/None/{Fighter.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Fighter &&
+            messages.Sent.Count == 0, "the first host snapshot starts a guest without opt-in or a reply");
+        Fighter.IsOwner = false;
+        NetworkManager.Singleton = Net;
+        settings.Value = true;
         EnterLobby(45f);
         StartRound(45.1f, OpeningDrill, ChefStyle.Listen);
         Runner.FirstPersonCameraPosition.eulerAngles = new Vector3(12, 135, 3);
         int before = Bus.Sent.Count;
         Runner.TauntServerRpc();
         CheckCast(before, EffectKind.Rat, Runner, 135);
-        Require(UiProbe.Decoys == 2, "a host decoy uses the current camera after a new round clears cooldowns");
+        Require(UiProbe.Decoys == decoys + 1, "a host decoy uses the current camera after a new round clears cooldowns");
     }
 
     private static void CheckTeamDraw()
@@ -939,26 +977,68 @@ internal static partial class Scenarios
         var host = Last(Chef);
         Require(UiProbe.Doubles == 1 && host.Wait == 26 && host.Cooldown == 26 && host.Cue == Cue.None,
             "a host with eleven rats can use scarecrow at the cage on the twenty-six-second tier");
-        Game.RatCage.CageDoorInteractable.IsTimingVar.Value = false;
+        var door = Game.RatCage.CageDoorInteractable;
+        int opens = door.opens;
+        InputController.instance.g = true;
+        Tick(402.5f);
+        InputController.instance.g = false;
         Request(1, 64);
-        Require(UiProbe.Moves == 0 && Last(Chef).MoveWait == 0, "a rat cannot issue a cage command");
+        Require(UiProbe.Moves == 0 && Last(Chef).MoveWait == 0, "G and the old command no longer move the cage");
         Chef.NetworkObjectId++;
-        InputController.instance.g = true;
-        Tick(403.5f);
-        Require(UiProbe.Moves == 0, "replacement chef cannot use G with the previous actor's frame");
+        Require(!door.CanBeInteractedBy(Chef), "a replacement chef needs a matching frame");
+        Tick(403);
         var food = Chef.HoldCheese(701);
-        InputController.instance.g = true;
-        Tick(403.75f);
-        Require(food.HeldBy == Chef && UiProbe.Moves == 0 && Last(Chef).MoveWait == 0,
-            "G leaves a held item untouched and does not spend cage movement");
+        Require(!door.CanBeInteractedBy(Chef) && food.HeldBy == Chef, "holding an item prevents cage movement");
         food.Drop(Chef);
+        Runner.Grab(Chef);
+        Require(Runner.IsHeldByChef && !door.CanBeInteractedBy(Chef), "a chef carrying a rat keeps the original capture action");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Runner.caged = true;
+        Require(!door.CanBeInteractedBy(Chef), "an occupied cage cannot move");
+        Runner.caged = false;
+        door.IsOpenVar.Value = true;
+        Require(!door.CanBeInteractedBy(Chef), "an open cage cannot move");
+        door.IsOpenVar.Value = false;
+        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼", "an empty-handed chef gets the native cage prompt");
+        door.StartInteract(Runner);
+        Require(!door.CanBeInteractedBy(Chef) && door.GetStatusBarText() == "Opening cage",
+            "the chef cannot take over a rat's in-progress rescue");
+        door.StopInteract(Runner);
+        door.StartInteract(Chef);
+        Require(door.CanBeInteractedBy(Chef) && door.InteractionTime == .8f && door.GetStatusBarText() == "正在搬笼",
+            "the current chef keeps the native interaction and progress label");
+        door.Advance(.75f);
+        Require(door.IsTimingVar.Value && UiProbe.Moves == 0 && door.FillAmountVar.Value > .9f,
+            "a partial hold does not move or open the cage");
+        door.StopInteract(Chef);
+        door.Advance(.1f);
+        door.CompleteStatusInteraction(Chef);
+        Require(UiProbe.Moves == 0 && door.opens == opens && Last(Chef).MoveWait == 0, "releasing cancels without cooldown");
+        door.StartInteract(Chef);
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position + new Vector3(10);
+        door.Advance(.8f);
+        Require(UiProbe.Moves == 0 && !door.IsTimingVar.Value && !door.IsOpenVar.Value, "walking away invalidates the hold");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        door.StartInteract(Chef);
+        Runner.caged = true;
+        door.Advance(.8f);
+        Require(UiProbe.Moves == 0 && !door.IsTimingVar.Value && !door.IsOpenVar.Value,
+            "a rat entering the cage before completion prevents the move");
+        Runner.caged = false;
+        var oldDoor = new CageDoorInteractable();
+        oldDoor.StartInteract(Chef);
+        oldDoor.Advance(.8f);
+        Require(UiProbe.Moves == 0 && !oldDoor.IsOpenVar.Value && !door.IsOpenVar.Value,
+            "completing a stale door cannot move the live cage");
         int notices = UiProbe.CageNotices;
         int mapUpdates = MinimapCamera.instance.Updates;
-        InputController.instance.g = true;
+        door.StartInteract(Chef);
         Tick(404);
+        door.Advance(.8f);
+        Tick(404.5f);
         host = Last(Chef);
-        Require(UiProbe.Moves == 1 && host.MoveWait == 60 && host.Wait == 24,
-            "moving the cage does not change the main skill timer");
+        Require(UiProbe.Moves == 1 && host.MoveWait == 59.5f && host.Wait == 23.5f && !door.IsTimingVar.Value &&
+            !door.IsOpenVar.Value && door.opens == opens, "a full door hold moves the cage without opening it or spending Shift");
         Require(UiProbe.CageNotices == notices + 1 && UiProbe.LastCageSite == host.CageSite &&
             host.CageSite == (int)Game.RatCage.LocationVar.Value && MinimapCamera.instance.Updates == mapUpdates + 1,
             "the new cage site reaches the host HUD and refreshes the minimap");
@@ -977,24 +1057,48 @@ internal static partial class Scenarios
         Tick(411);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Require(Last(Chef).MoveWait == 0, "the next round clears the cage timer");
-        var food = Chef.HoldCheese(702);
+        var door = Game.RatCage.CageDoorInteractable;
+        Net.IsHost = false;
+        Net.LocalClientId = Chef.OwnerClientId;
+        Chef.IsOwner = true;
+        Bus.Inject(0, Bus.Sent.Last(m => m.Id == Chef.OwnerClientId).Bytes);
+        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼",
+            "the remote owner gets the same native cage prompt");
+        int sent = Bus.Sent.Count;
+        InputController.instance.g = true;
+        Tick(411);
+        InputController.instance.g = false;
+        Require(Bus.Sent.Count == sent && UiProbe.Moves == 1, "a guest pressing G sends no command");
+        door.StartInteract(Chef);
+        door.Advance(.8f);
+        Require(door.IsTimingVar.Value && UiProbe.Moves == 1, "the client cannot complete a host-owned timer");
+        door.StopInteract(Chef);
+        Net.IsHost = true;
+        Net.LocalClientId = 0;
+        Chef.IsOwner = false;
         int before = Bus.Sent.Count;
         Request(4, 64);
-        Require(Bus.Sent.Count == before && food.HeldBy == Chef && UiProbe.Moves == 1 && Last(Chef).MoveWait == 0,
-            "the host rejects cage movement while the remote chef carries an item");
+        Require(Bus.Sent.Count == before && UiProbe.Moves == 1 && Last(Chef).MoveWait == 0,
+            "the retired remote command cannot bypass the native hold");
+        door.StartInteract(Chef);
+        var food = Chef.HoldCheese(702);
+        door.Advance(.8f);
+        Require(food.HeldBy == Chef && !door.IsOpenVar.Value && !door.IsTimingVar.Value && UiProbe.Moves == 1,
+            "the host rechecks occupied hands at completion");
         food.Drop(Chef);
         var target = AimAtRat();
+        door.StartInteract(Chef);
         Request(4, 0);
         before = Bus.Sent.Count;
         Request(4, 0);
         Require(Bus.Sent.Count == before && Last(Chef).HuntUntil == 411.5,
             "a duplicate remote action cannot restart or spend an active aim");
-        Request(4, 64);
-        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 1 && Last(Chef).MoveWait == 60,
+        door.Advance(.8f);
+        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 1,
             "moving the cage starts its timer while aiming remains free");
+        Tick(411.5f);
         Require(UiProbe.LastCageSite == Last(Runner).CageSite && Last(Runner).CageSite == Last(Chef).CageSite &&
             UiProbe.CageNotices == 2, "a remote chef's move sends the same site to the rat host");
-        Tick(411.5f);
         Require(Last(Chef).HuntTarget == target.NetworkObjectId && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 59.5f,
             "eleven rats set a twenty-six-second cooldown at lock, independent of cage movement");
         Tick(418.49f);
@@ -1010,15 +1114,22 @@ internal static partial class Scenarios
         Request(4, 0);
         Require(Last(Chef).HuntPhase == 1 && Last(Chef).Wait == 0 && Last(Chef).MoveWait == 33.5f,
             "hunt can aim again twenty-six seconds after lock");
+        Tick(438);
+        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 26, "the second hunt locks before the cage timer expires");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Tick(470.9f);
-        Request(4, 64);
+        door.StartInteract(Chef);
+        door.Advance(.8f);
         Require(UiProbe.Moves == 2, "the cage cannot move early");
         Tick(471);
-        Request(4, 64);
-        Require(UiProbe.Moves == 3 && Last(Chef).MoveWait == 60, "cage movement recovers at sixty seconds");
+        door.StartInteract(Chef);
         Net.ConnectedClients.Add(90, new object());
-        Request(4, 64);
-        Require(UiProbe.Moves == 3 && Last(4).Phase == Phase.Off, "late join blocks same-frame remote G");
+        door.Advance(.8f);
+        AimAtRat();
+        Request(4, 0);
+        Require(Last(4).HuntPhase == 1 && Last(4).Phase == Phase.Match, "a late connection leaves remote skills available");
+        Tick(471.5f);
+        Require(UiProbe.Moves == 3 && !door.IsOpenVar.Value && Last(Chef).MoveWait == 59.5f && Last(4).Phase == Phase.Match,
+            "the cage recovers after sixty seconds and a late connection cannot cancel the move");
     }
 }

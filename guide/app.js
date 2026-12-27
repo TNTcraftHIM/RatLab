@@ -183,6 +183,7 @@ function drawJobs(rats, slots, allJobs, enabled = jobs) {
   const requested = allJobs ? rats : Math.min(rats, slots);
   const count = Math.min(requested, available.length);
   if (!count) return [];
+  if (allJobs && rats < available.length) return shuffle(available).slice(0, rats);
 
   const bags = duties.map((duty) => shuffle(available.filter((r) => r.job.group === duty)));
   const [vanguard, rangers, support] = bags;
@@ -212,7 +213,9 @@ function drawJobs(rats, slots, allJobs, enabled = jobs) {
   return picked;
 }
 
-function jobRange(job, teamSize, rats, count) {
+function jobRange(item, teamSize, rats, count, allJobs) {
+  const { name, job } = item;
+  if (allJobs && rats < jobs.length) return rats === 1 && name === "魔术师" ? "0" : "0–1";
   if (count === 0 || (rats === 1 && job.group !== "游侠")) return "0";
   if (count < jobs.length) return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
   if (!job.repeatable) return "1";
@@ -221,7 +224,10 @@ function jobRange(job, teamSize, rats, count) {
   return Number.isInteger(extra) ? String(min) : min + "–" + (min + 1);
 }
 
-function explainSplit(rats, count) {
+function explainSplit(rats, count, allJobs) {
+  if (allJobs && rats < jobs.length) return rats === 1
+    ? "单鼠排除魔术师，其余六职等概率抽取。"
+    : "从七职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员和飞鼠中抽一职。";
   if (count === 1) return "多只鼠只发 1 个职业，七职等概率抽取。";
@@ -266,11 +272,11 @@ function simulate() {
     return (
       '<tr><th scope="row">' + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
       esc(job.group) + "</span> " + esc(job.position) + "</td>" +
-      '<td class="range">' + jobRange(job, team.length, rats, roster.length) + '</td><td class="example">' + count + "</td>" +
+      '<td class="range">' + jobRange(item, team.length, rats, roster.length, allJobs) + '</td><td class="example">' + count + "</td>" +
       '<td class="action">' + esc(job.action) + '</td><td class="effect">' + esc(job.effect) + "</td></tr>"
     );
   })).join("");
-  $("split").textContent = explainSplit(rats, roster.length) +
+  $("split").textContent = explainSplit(rats, roster.length, allJobs) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
   const cooldown = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
   $("cooldown").textContent = "本局厨师 · " + chef.name + " · 默认个人冷却 " + cooldown + " 秒";

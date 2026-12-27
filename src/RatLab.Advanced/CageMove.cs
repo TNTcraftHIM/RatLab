@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
 /// <summary>搬笼冷却按厨师计算，笼门和数独保留原状态。</summary>
+[HarmonyPatch(typeof(CageDoorInteractable))]
 internal static class CageMove
 {
     private static readonly Dictionary<ulong, float> ReadyAt = new();
@@ -22,6 +24,56 @@ internal static class CageMove
     {
         LastSite = 0;
         ReadyAt.Clear();
+    }
+
+    // 笼门本身负责瞄准、键位、读条和取消。厨师搬笼沿用同一个交互，老鼠仍走原版救援。
+    [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.CanBeInteractedBy))]
+    private static void Offer(CageDoorInteractable __instance, PlayerController po, ref bool __result)
+    {
+        if (__result || po is not ChefController chef || !LocalView.CanMoveCage(chef))
+            return;
+        var cage = GameManager.instance.RatCage;
+        __result = cage && cage.CageDoorInteractable == __instance && !chef.IsHoldingItem &&
+            !__instance.IsOpenVar.Value && (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == chef) &&
+            Listening.CageDistance(chef) <= Balance.CageMoveReach && cage.GetRatReport().CaughtCount == 0;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.GetText))]
+    private static void Caption(PlayerController po, ref string __result)
+    {
+        if (po is ChefController chef && LocalView.CanMoveCage(chef))
+            __result = "搬空笼";
+    }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.InteractionTime), MethodType.Getter)]
+    private static void Duration(CageDoorInteractable __instance, ref float __result)
+    {
+        if (__instance.IsTimingVar.Value && __instance.InteractingPlayer is ChefController)
+            __result = .8f;
+    }
+
+    [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.GetStatusBarText))]
+    private static void Progress(CageDoorInteractable __instance, ref string __result)
+    {
+        if (__instance.InteractingPlayer is ChefController)
+            __result = "正在搬笼";
+    }
+
+    [HarmonyPrefix, HarmonyPatch(nameof(CageDoorInteractable.CompleteStatusInteraction))]
+    private static bool Finish(CageDoorInteractable __instance, PlayerController po)
+    {
+        if (po is not ChefController chef)
+            return true;
+        // 原版的完成回调会开门并记救援分。这里只结束本次读条，移动条件由房主重新检查。
+        if (__instance.IsServer && __instance.IsTimingVar.Value && __instance.InteractingPlayer == chef)
+        {
+            __instance.IsTimingVar.Value = false;
+            __instance.FillAmountVar.Value = 0f;
+            var cage = GameManager.instance.RatCage;
+            if (cage && cage.CageDoorInteractable == __instance)
+                TryMove(chef);
+        }
+        return false;
     }
 
     public static bool TryMove(ChefController chef)

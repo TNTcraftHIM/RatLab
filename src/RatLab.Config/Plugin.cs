@@ -3,7 +3,7 @@ using RatLab.API;
 
 namespace RatLab.Config;
 
-[BepInPlugin("ratlab.config", "Rat Lab Mod Config", "0.0.0")]
+[BepInPlugin("ratlab.config", "Rat Lab Mod Config", Panel.Version)]
 [BepInDependency(Panel.Id)]
 public sealed class Plugin : BaseUnityPlugin
 {

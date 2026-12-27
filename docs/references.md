@@ -10,12 +10,12 @@
 | [配置绑定](https://docs.bepinex.dev/v5.4.21/articles/dev_guide/plugin_tutorial/4_configuration.html) · [运行时补丁](https://docs.bepinex.dev/articles/dev_guide/runtime_patching.html) | 用 ConfigEntry 保存设置，HarmonyX 做窄范围接入，避免在磁盘改写游戏 DLL |
 | [HarmonyX 前置补丁差异](https://github.com/BepInEx/HarmonyX/wiki/Prefix-changes) | 前置跳过原函数时仍可能有其他补丁执行。不能将前置调用等同于某项效果成功 |
 | [R2API 实际分模块案例](https://github.com/risk-of-thunder/R2API/blob/master/README.md) | 只声明真正依赖的模块。三个功能插件只引用基础库，互不拉入 |
-| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。只有 Advanced 需要客户端确认。此项目选择不踢人、单局停用的策略 |
+| [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。进阶由房主直接启用。客机未安装或版本不同不阻止开局 |
 | [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 目标为官方 Windows x64 资产。准备脚本核对 SHA-256，一键包包含加载器，四个独立模块包只发本项目 DLL |
 
 ## 网络、输入和状态
 
-- [Steam 大厅接口](https://partner.steamgames.com/doc/api/ISteamMatchmaking) 和 [Facepunch Lobby](https://wiki.facepunch.com/steamworks/Data.Lobby) 支撑容量读写与大厅元数据。成员数和实际游戏连接数分开展示。
+- [Steam 大厅接口](https://partner.steamgames.com/doc/api/ISteamMatchmaking) 和 [Facepunch Lobby](https://wiki.facepunch.com/steamworks/Data.Lobby) 用于大厅容量和成员数核对。成员数和实际游戏连接数分开展示。
 - [Unity Netcode 自定义消息](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.4/manual/advanced-topics/message-system/custom-messages.html) 与 [参考实现](https://github.com/Unity-Technologies/com.unity.netcode.gameobjects/blob/develop/com.unity.netcode.gameobjects/Runtime/Messaging/CustomMessageManager.cs) 用于核对注册、回调、单播和注销。真正的读取偏移按本机 DLL 复核。
 - [NetworkVariable](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.4/manual/basics/networkvariable.html) 和 [网络时钟](https://docs.unity3d.com/Packages/com.unity.netcode.gameobjects@2.4/manual/advanced-topics/networktime-ticks.html) 帮助区分拥有者、服务器和本地显示。文档版本是参考范围，不能据此认定游戏内包的小版本。
 - [CharacterController.Move](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/CharacterController.Move.html) 用于理解位移与碰撞。强化冲刺沿用原版控制器，只改变当次水平加速度。

@@ -75,7 +75,12 @@ public class JobDrawTests
                 var jobs = JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots: 0, fill: true);
                 Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
                 var available = enabled.Where(job => count > 1 || job != Job.Magician).ToArray();
-                if (count <= available.Length || repeatable.Length == 0)
+                if (count < available.Length)
+                {
+                    Assert.Empty(jobs.Values.Except(available));
+                    Assert.Equal(count, jobs.Values.Distinct().Count());
+                }
+                else if (count == available.Length || repeatable.Length == 0)
                     Assert.Equal(JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, 7), jobs);
                 else
                 {
@@ -89,6 +94,29 @@ public class JobDrawTests
                 for (int slots = 1; slots <= 7; slots++)
                     Assert.Equal(jobs, JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots, fill: true));
             }
+        }
+    }
+
+    [Fact]
+    public void FillAllowsEverySoloRoleExceptMagicianAndEveryPairIncludingSameDuty()
+    {
+        for (int mask = 0; mask < 1 << Roles.Length; mask++)
+        {
+            var enabled = Roles.Where((job, i) => (mask & (1 << i)) != 0).ToArray();
+            var solo = EveryDraw(pick => JobDraw.Rats(new ulong[] { 0 }, pick, enabled.Contains, fill: true)[0]).ToArray();
+            var eligible = enabled.Where(job => job != Job.Magician).DefaultIfEmpty(Job.None).ToArray();
+            Assert.Empty(solo.Except(eligible));
+            foreach (var role in eligible)
+                Assert.Equal(solo.Length, eligible.Length * solo.Count(job => job == role));
+
+            if (enabled.Length <= 2)
+                continue;
+            var ids = new ulong[] { 0, 42 };
+            var pairs = EveryDraw(pick => JobDraw.Rats(ids, pick, enabled.Contains, fill: true)).ToArray();
+            foreach (var first in enabled)
+                foreach (var second in enabled.Where(job => job != first))
+                    Assert.Equal(pairs.Length, enabled.Length * (enabled.Length - 1) *
+                        pairs.Count(pair => pair[0] == first && pair[42] == second));
         }
     }
 

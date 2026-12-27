@@ -5,6 +5,29 @@ namespace RatLab.Tests;
 
 public class SwapTests
 {
+    [Fact]
+    public void SoleCandidateCanRepeat() =>
+        Assert.Equal(0, SwapRules.Draw(1, 0, _ => throw new System.InvalidOperationException()));
+
+    [Fact]
+    public void EveryEligibleTargetExceptTheLastHasOneTicket()
+    {
+        for (int count = 2; count <= 30; count++)
+            for (int last = -1; last < count; last++)
+            {
+                int available = last < 0 ? count : count - 1;
+                var tickets = new int[count];
+                for (int i = 0; i < available; i++)
+                    tickets[SwapRules.Draw(count, last, size =>
+                    {
+                        Assert.Equal(available, size);
+                        return i;
+                    })]++;
+                for (int i = 0; i < count; i++)
+                    Assert.Equal(i == last ? 0 : 1, tickets[i]);
+            }
+    }
+
     [Theory]
     [InlineData("  ", "队友")]
     [InlineData(" 小鼠\n二号  ", "小鼠 二号")]

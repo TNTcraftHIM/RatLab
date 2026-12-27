@@ -6,6 +6,11 @@ namespace RatLab.Advanced;
 
 internal static class Swap
 {
+    // 每局至多一名魔术师。按玩家记录上一次成功换位，复活换身体不影响抽签。
+    private static ulong? _lastTarget;
+
+    public static void Reset() => _lastTarget = null;
+
     public static bool Try(RatController rat)
     {
         if (!rat || !rat.IsServer || rat.ControllingClientIdVar.Value != rat.OwnerClientId ||
@@ -36,8 +41,11 @@ internal static class Swap
             return false;
         }
 
-        var target = candidates[Random.Range(0, candidates.Count)];
+        int previous = candidates.FindIndex(other => other.OwnerClientId == _lastTarget);
+        int index = SwapRules.Draw(candidates.Count, previous, n => Random.Range(0, n));
+        var target = candidates[index];
         Exchange(rat, target);
+        _lastTarget = target.OwnerClientId;
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
         rat.HungerAmountVar.Value -= SwapRules.Cost;
         if (target.OwnerClientId != rat.OwnerClientId)

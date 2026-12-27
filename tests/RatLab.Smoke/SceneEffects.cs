@@ -101,6 +101,7 @@ internal static class FieldEffects
 
 internal static class Swap
 {
+    public static void Reset() { }
     public static bool Try(RatController rat)
     {
         UiProbe.Swaps++;

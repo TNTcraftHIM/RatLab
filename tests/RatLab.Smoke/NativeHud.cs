@@ -16,12 +16,10 @@ internal static class NativeHud
         UiProbe.LastCageSite = site;
         RatLab.API.Panel.Notify($"鼠笼已移至{CageMove.Name(site)}");
     }
-    public static void Lobby(Frame frame, bool synced) =>
-        UiProbe.Hud = $"lobby/{frame.Confirmed}/{frame.Players}/{synced}";
     public static void Draw(PlayerController actor, Frame state, float age)
     {
         using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
-        packet.WriteValueSafe(Session.Members.Epoch);
+        packet.WriteValueSafe(Session.Epoch);
         packet.WriteValueSafe(in state);
         UiProbe.LocalFrame = packet.Data;
         UiProbe.Gliding = Movement.Gliding;

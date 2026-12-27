@@ -227,7 +227,7 @@ internal static partial class Scenarios
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(160);
         Tick(160.45f);
-        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => message.Bytes.Length == 181),
+        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => message.Bytes.Length == 173),
             "charging at the cage does not publish stealth");
         Tick(160.7f);
         var hidden = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, Time.time + 5d);
@@ -599,8 +599,14 @@ internal static partial class Scenarios
         ordinary.TauntServerRpc();
         Request(4, 0);
         Request(4, 64);
-        Require(Bus.Sent.Count == before && Last(4).Wait == 0 && Last(4).MoveWait < 0,
-            "plain players and disabled cage requests trigger no action");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        var door = Game.RatCage.CageDoorInteractable;
+        door.StartInteract(Chef);
+        int moves = UiProbe.Moves;
+        door.Advance(.8f);
+        Require(Bus.Sent.Count == before && Last(4).Wait == 0 && Last(4).MoveWait < 0 &&
+            !door.CanBeInteractedBy(Chef) && UiProbe.Moves == moves && !door.IsOpenVar.Value,
+            "ordinary players and disabled native cage movement trigger no action");
 
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         UiProbe.KitchenRunning = true;
@@ -654,21 +660,23 @@ internal static partial class Scenarios
         Bus.Inject(1, chef);
         Draw();
         Require(UiProbe.Hud == null, "another client cannot send a match frame");
-        foreach (int length in new[] { 152, 172, 176, 180 })
+        foreach (int length in new[] { 152, 172, 176, 180, 181 })
         {
-            Bus.Inject(0, chef.Take(length).ToArray());
+            var legacy = new byte[length];
+            Array.Copy(chef, legacy, Math.Min(length, chef.Length));
+            Bus.Inject(0, legacy);
             Draw();
             Require(UiProbe.Hud == null, $"a {length}-byte legacy frame cannot update the chef HUD");
         }
         byte[] invalid = (byte[])chef.Clone();
-        BitConverter.GetBytes((int)OvenProgress.Done + 1).CopyTo(invalid, sizeof(uint) + 144);
+        BitConverter.GetBytes((int)OvenProgress.Done + 1).CopyTo(invalid, sizeof(uint) + 136);
         Bus.Inject(0, invalid);
         Draw();
         Require(UiProbe.Hud == null, "unknown oven states are rejected");
         Bus.Inject(0, chef);
         Draw();
         Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
-            UiProbe.Ovens == (int)OvenProgress.Done, "v9 accepts chefs without styles and delivers oven progress");
+            UiProbe.Ovens == (int)OvenProgress.Done, "v10 accepts chefs without styles and delivers oven progress");
         Net.LocalClientId = ordinary.OwnerClientId;
         Bus.Inject(0, Bus.Sent.Last(message => message.Id == Net.LocalClientId).Bytes);
         Draw();

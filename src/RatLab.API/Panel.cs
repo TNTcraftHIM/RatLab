@@ -7,10 +7,11 @@ using UnityEngine.InputSystem;
 namespace RatLab.API;
 
 /// <summary>房主设置面板和本地提示。绘制事件中只在值变化时写配置。</summary>
-[BepInPlugin(Id, "Rat Lab Base API", "0.0.0")]
+[BepInPlugin(Id, "Rat Lab Base API", Version)]
 public sealed class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
+    public const string Version = "0.0.10";
     public static event Action<Panel> RoomOptions;
     public static event Action<Panel> GameOptions;
     public bool Hosting { get; private set; }

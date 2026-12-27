@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RatLab.Advanced;
 
@@ -9,7 +8,7 @@ internal static class LocalView
     private static Frame _state;
     private static uint _epoch;
     private static float _receivedAt;
-    private static bool Fresh => _epoch != 0 && _epoch == Session.Members.Epoch &&
+    private static bool Fresh => _epoch != 0 && _epoch == Session.Epoch &&
         Time.unscaledTime - _receivedAt < 1.6f;
     private static bool Playing => GameManager.instance &&
         GameManager.instance.CurrentGameState.Value == GameState.InGame &&
@@ -26,16 +25,16 @@ internal static class LocalView
         if (frame.Phase != Phase.Match)
             FieldEffects.Clear();
         Restaurant.Apply(frame.Phase == Phase.Match ? frame.Layout : 0);
-        if (_epoch != Session.Members.Epoch || _state.Actor != frame.Actor)
+        if (_epoch != Session.Epoch || _state.Actor != frame.Actor)
             NativeHud.Reset();
         if (frame.Phase == Phase.Match && frame.CageSite != 0 &&
-            (_state.CageSite != frame.CageSite || _epoch != Session.Members.Epoch))
+            (_state.CageSite != frame.CageSite || _epoch != Session.Epoch))
         {
             if (MinimapCamera.instance)
                 MinimapCamera.instance.ScheduleMinimapUpdate();
             NativeHud.CageMoved(frame.CageSite);
         }
-        _epoch = Session.Members.Epoch;
+        _epoch = Session.Epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
     }
@@ -47,10 +46,9 @@ internal static class LocalView
             rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId;
     }
 
-    public static bool UtilityPressed() => AcceptInput && _state.Job == Job.Chef &&
-        _state.MoveWait == 0 && InputController.instance.GetKeyDown(Key.G) &&
-        GameManager.instance.GetControlledPlayerController() is ChefController chef && chef.NetworkObjectId == _state.Actor &&
-        chef.CanControlCharacter() && !chef.IsHoldingItem && Listening.CageDistance(chef) <= Balance.CageMoveReach;
+    public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
+        _state.MoveWait == 0 && chef && chef.IsControlled && chef.NetworkObjectId == _state.Actor &&
+        GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
     public static void SendDecoy()
@@ -100,30 +98,12 @@ internal static class LocalView
             NativeHud.Hide();
             return;
         }
-        if (Session.Offered && game.GameModeVar.Value == GameMode.Versus)
-        {
-            var screen = canvas.CurrentScreen;
-            if (screen is GameScreen || screen is LobbySettingsScreen || screen is CustomizationScreen)
-            {
-                var frame = game.IsHost ? Session.LobbyFrame() : _state;
-                bool synced = game.IsHost || (Fresh && frame.Phase == Phase.Lobby);
-                NativeHud.Lobby(frame, synced);
-            }
-            else
-                NativeHud.Hide();
-            return;
-        }
         if (!Playing || !(canvas.CurrentScreen is GameScreen) || !Fresh)
         {
             NativeHud.Hide();
             return;
         }
 
-        if (_state.Phase == Phase.Off)
-        {
-            NativeHud.Off();
-            return;
-        }
         var actor = game.GetControlledPlayerController();
         if (_state.Phase != Phase.Match || !actor || !actor.IsSpawned || actor.NetworkObjectId != _state.Actor)
         {

@@ -6,7 +6,7 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
-[BepInPlugin(Id, "Rat Lab Advanced", "0.0.0")]
+[BepInPlugin(Id, "Rat Lab Advanced", Panel.Version)]
 [BepInDependency(Panel.Id)]
 public sealed class Plugin : BaseUnityPlugin
 {
@@ -17,7 +17,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
     internal static bool ExtraTasks { get; private set; }
-    internal static bool Active => Round.Active && Session.Members.Running;
+    internal static bool Active => Round.Active && Session.Epoch != 0;
 
     private void Awake()
     {
@@ -31,13 +31,10 @@ public sealed class Plugin : BaseUnityPlugin
     private void Update()
     {
         Session.Poll();
-        bool running = CheckPlayers();
         if (LocalView.ActionPressed())
             Session.RequestAction();
-        if (LocalView.UtilityPressed())
-            Session.RequestAction(utility: true);
 
-        if (!running)
+        if (!Active)
         {
             if (Projection.Active)
                 Projection.End(false);
@@ -47,33 +44,12 @@ public sealed class Plugin : BaseUnityPlugin
             Broadcast(GameManager.instance);
     }
 
-    // 原版 RPC 和自定义消息都可能在本帧 Update 之前抵达。
-    private static bool CheckPlayers()
-    {
-        if (!Active)
-            return false;
-        var game = GameManager.instance;
-        Session.Members.CheckMembership(game.NetworkManager.ConnectedClientsIds);
-        if (Session.Members.Running)
-            return true;
-        Projection.End(false);
-        Panel.Notify("参与名单改变，本局停用进阶技能。");
-        Broadcast(game);
-        return false;
-    }
-
     private static void StartMatch(GameManager game)
     {
-        if (!Requested || !Session.Members.Start(game.NetworkManager.ConnectedClientsIds))
-        {
-            if (Requested)
-            {
-                Panel.Notify("全员确认未完成，本局不启用职业和反制。");
-                Broadcast(game);
-            }
+        if (!Requested)
             return;
-        }
 
+        Session.BeginMatch();
         Tuning.Current = _settings.Skills;
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
@@ -95,9 +71,9 @@ public sealed class Plugin : BaseUnityPlugin
         _nextFrame = 0;
     }
 
-    internal static void RequestAction(ulong sender, bool utility = false)
+    internal static void RequestAction(ulong sender)
     {
-        if (!CheckPlayers())
+        if (!Active)
             return;
         var game = GameManager.instance;
         var player = game.GetControlledPlayerControllerForClient(sender);
@@ -105,8 +81,8 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         bool used = player switch
         {
-            ChefController chef => utility ? CageMove.TryMove(chef) : Listening.Begin(chef),
-            GhostController when !utility => Jobs.Return(sender),
+            ChefController chef => Listening.Begin(chef),
+            GhostController => Jobs.Return(sender),
             _ => false
         };
         if (used)
@@ -115,7 +91,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     internal static void RequestDecoy(ulong sender, float yaw)
     {
-        if (!CheckPlayers())
+        if (!Active)
             return;
         var game = GameManager.instance;
         if (game.GetControlledPlayerControllerForClient(sender) is RatController rat && rat && rat.IsSpawned &&
@@ -125,7 +101,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private static void OnTaunt(RatController rat)
     {
-        if (CheckPlayers() && Jobs.Use(rat))
+        if (Active && Jobs.Use(rat))
             Broadcast(GameManager.instance);
     }
 
@@ -134,13 +110,6 @@ public sealed class Plugin : BaseUnityPlugin
         _nextFrame = Time.unscaledTime + 0.4f;
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
-            if (!Session.Members.Contains(id))
-                continue;
-            if (!Active)
-            {
-                Session.Send(id, default);
-                continue;
-            }
             var player = game.GetControlledPlayerControllerForClient(id);
             if (player && player.IsSpawned)
                 Session.Send(id, Jobs.State(player));
