@@ -121,7 +121,7 @@ $("query").oninput =
 $("reset").onclick = () => showQuery("");
 document.querySelectorAll(".search button").forEach((b) => (b.onclick = () => showQuery(b.textContent)));
 function recipes(mode) {
-  const modes = ["全部玩法", "进阶", "QoL", "原版可试", "设计草案"];
+  const modes = ["全部玩法", "进阶", "QoL", "原版可试"];
   $("modes").innerHTML = modes
     .map((m) => '<button class="option ' + (mode === m ? "on" : "") + '">' + m + "</button>")
     .join("");
@@ -129,14 +129,12 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map(({ name, title = name, query: term, status: tag, play, counter, source: code, job }, i) => {
+    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job }, i) => {
       if (mode !== modes[0] && mode !== tag) return "";
       return (
         '<div class="idea"><div class="between"><span class="idx">' +
         String(i + 1).padStart(2, "0") +
-        '</span><span class="tag ' +
-        (tag === "设计草案" ? "caution" : "") +
-        '">' +
+        '</span><span class="tag">' +
         esc(job ? tag + " · " + job.group + " · " + job.position : tag) +
         "</span></div><h2>" +
         esc(title) +
@@ -144,7 +142,9 @@ function recipes(mode) {
         esc(play) +
         "</p><p>" +
         esc(counter) +
-        '</p><div class="foot"><button data-query="' +
+        "</p>" +
+        (practice ? "<p>" + esc(practice) + "</p>" : "") +
+        '<div class="foot"><button data-query="' +
         esc(term) +
         '">查「' +
         esc(term) +
@@ -162,9 +162,8 @@ $("tryTeams").onclick = () => page("teams");
 const jobs = ideas.filter((idea) => idea.job);
 const duties = ["先锋", "游侠", "支援"];
 const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));
-const [vanguard, rangers, support] = teams;
-const repeatable = [...vanguard, ...rangers];
 const chefStyles = ideas.filter((idea) => idea.chefStyle);
+const repeatable = jobs.filter((r) => r.job.repeatable);
 
 function pick(items) {
   return items[Math.floor(Math.random() * items.length)];
@@ -179,108 +178,121 @@ function shuffle(items) {
   return copy;
 }
 
-function drawBatches(pool, count) {
-  const draws = [];
-  for (let i = 0; i < count; i += pool.length) draws.push(...shuffle(pool));
-  return draws.slice(0, count);
-}
+function drawJobs(rats, slots, allJobs, enabled = jobs) {
+  const available = enabled.filter((r) => rats !== 1 || r.name !== "魔术师");
+  const requested = allJobs ? rats : Math.min(rats, slots);
+  const count = Math.min(requested, available.length);
+  if (!count) return [];
 
-function drawJobs(rats) {
-  if (rats === 1) return [pick(rangers)];
-  if (rats === 2) {
-    const partnerGroup = pick([vanguard, support]);
-    return shuffle([pick(rangers), pick(partnerGroup)]);
-  }
-  if (rats >= jobs.length) return shuffle([...jobs, ...drawBatches(repeatable, rats - jobs.length)]);
+  const bags = duties.map((duty) => shuffle(available.filter((r) => r.job.group === duty)));
+  const [vanguard, rangers, support] = bags;
+  if (rats === 1) return [pick(rangers.length ? rangers : available)];
 
-  const bags = teams.map(shuffle);
   const picked = [];
-  while (picked.length < rats) {
-    for (const bag of shuffle(bags)) {
-      if (bag.length) picked.push(bag.pop());
-      if (picked.length === rats) break;
+  if (count === 1) {
+    picked.push(pick(available));
+  } else if (count === 2 && rangers.length && (vanguard.length || support.length)) {
+    const partnerGroup = pick([vanguard, support].filter((bag) => bag.length));
+    picked.push(rangers.pop(), partnerGroup.pop());
+  } else {
+    while (picked.length < count) {
+      for (const bag of shuffle(bags)) {
+        if (bag.length) picked.push(bag.pop());
+        if (picked.length === count) break;
+      }
     }
   }
-  return shuffle(picked);
+
+  if (allJobs && picked.length < rats) {
+    const extras = available.filter((r) => r.job.repeatable);
+    if (extras.length) {
+      while (picked.length < rats) picked.push(...shuffle(extras).slice(0, rats - picked.length));
+    }
+  }
+  return picked;
 }
 
-function jobRange(job, teamSize, rats) {
-  if (rats === 1 && job.group !== "游侠") return "0";
-  if (rats < jobs.length) return Math.floor(rats / teams.length) >= teamSize ? "1" : "0–1";
-  if (job.group === "支援") return "1";
-  const extra = (rats - jobs.length) / repeatable.length;
-  return Number.isInteger(extra) ? String(1 + extra) : (1 + Math.floor(extra)) + "–" + (1 + Math.ceil(extra));
+function jobRange(job, teamSize, rats, count) {
+  if (count === 0 || (rats === 1 && job.group !== "游侠")) return "0";
+  if (count < jobs.length) return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
+  if (!job.repeatable) return "1";
+  const extra = (count - jobs.length) / repeatable.length;
+  const min = 1 + Math.floor(extra);
+  return Number.isInteger(extra) ? String(min) : min + "–" + (min + 1);
 }
 
-function explainSplit(rats) {
-  if (rats === 1) return "单鼠必为游侠，从侦察员、飞鼠中随机抽一职。";
-  if (rats === 2) return "一只必为游侠。另一只先随机抽到先锋或支援，再从该组抽一职。";
-  if (rats === 3) return "先锋、游侠、支援各 1 只，三组都到齐。";
-  if (rats < 6) return "三组先各抽一职，再随机选 " + (rats - 3) + " 组各补一职。所有职业都不重复。";
-  if (rats === 6) return "每组 2 只。先锋、游侠四职全部到齐，支援三职随机抽两职。";
-  if (rats === jobs.length) return "七职到齐，每职刚好 1 只。";
-  const extra = rats - jobs.length;
-  const base = 1 + Math.floor(extra / repeatable.length);
-  const rest = extra % repeatable.length;
-  return "支援三职各 1 只。先锋、游侠四职各 " + base + " 只" +
-    (rest ? "，其中 " + rest + " 职再各加 1 只。" : "。");
+function explainSplit(rats, count) {
+  if (count === 0) return "职业名额为 0，全员都是普通鼠。";
+  if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员和飞鼠中抽一职。";
+  if (count === 1) return "多只鼠只发 1 个职业，七职等概率抽取。";
+  if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
+  if (count === 3) return "先锋、游侠、支援各 1 只。";
+  if (count < 6) return "三组先各抽一职，再随机选 " + (count - 3) + " 组各补一职。";
+  if (count === 6) return "每组 2 只。先锋、游侠四职全部到齐，支援三职随机抽两职。";
+  if (count === jobs.length) return "七职到齐，每职刚好 1 只。";
+  return "七职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
 }
 
 function simulate() {
   const seats = +$("capacity").value;
   $("joined").max = seats;
-  $("chefs").max = seats - 1;
   const n = +$("joined").value,
-    wanted = +$("chefs").value,
-    c = Math.min(wanted, n - 1),
-    rats = n - c;
-  for (const key of ["capacity", "joined", "chefs"]) $(key + "N").textContent = $(key).value;
-  $("cookN").textContent = c;
+    rats = n - 1,
+    allJobs = $("allJobs").checked,
+    slots = +$("slots").value;
+  $("slots").disabled = allJobs;
+  $("slotsN").textContent = allJobs ? "已忽略" : slots;
+  $("capacityN").textContent = seats;
+  $("joinedN").textContent = n;
   $("ratN").textContent = rats;
   $("freeN").textContent = seats - n;
 
-  const roster = drawJobs(rats);
-  const chefs = drawBatches(chefStyles, c);
+  const roster = drawJobs(rats, slots, allJobs);
+  const ordinary = rats - roster.length;
+  const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
+  const chef = pick(chefStyles);
   $("chart").innerHTML =
-    chefs.map((r) => '<span class="cook">' + esc(r.name) + "</span>").join("") +
-    roster.map((r) => '<span data-duty="' + esc(r.job.group) + '">' + esc(r.name) + "</span>").join("") +
+    '<span class="cook">' + esc(chef.name) + "</span>" +
+    lineup.map((r) => r
+      ? '<span data-duty="' + esc(r.job.group) + '">' + esc(r.name) + "</span>"
+      : '<span class="plain-rat">普通鼠</span>').join("") +
     '<span class="vacant">·</span>'.repeat(seats - n);
   $("outcome").innerHTML = duties.map((duty) =>
     '<span data-duty="' + esc(duty) + '">' + esc(duty) + " " + roster.filter((r) => r.job.group === duty).length + "</span>"
-  ).join("");
+  ).join("") + '<span class="plain-rat">普通鼠 ' + ordinary + '</span>';
   $("jobs").innerHTML = teams.flatMap((team) => team.map((item) => {
     const { name, job } = item;
     const count = roster.filter((r) => r === item).length;
     return (
       '<tr><th scope="row">' + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
       esc(job.group) + "</span> " + esc(job.position) + "</td>" +
-      '<td class="range">' + jobRange(job, team.length, rats) + '</td><td class="example">' + count + "</td>" +
+      '<td class="range">' + jobRange(job, team.length, rats, roster.length) + '</td><td class="example">' + count + "</td>" +
       '<td class="action">' + esc(job.action) + '</td><td class="effect">' + esc(job.effect) + "</td></tr>"
     );
   })).join("");
-  $("split").textContent = explainSplit(rats);
+  $("split").textContent = explainSplit(rats, roster.length) +
+    (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
+  const cooldown = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
+  $("cooldown").textContent = "本局厨师 · " + chef.name + " · 默认个人冷却 " + cooldown + " 秒";
   const hints = [];
-  if (c < wanted) hints.push("实际人数不足，厨师自动减少到 " + c + " 人。");
+  if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");
   $("warning").textContent = hints.join("");
   document.querySelectorAll("#presets button").forEach((b) => {
-    b.classList.toggle("on", seats === n && b.dataset.n === n + "," + wanted);
+    b.classList.toggle("on", +b.dataset.n === n);
   });
 }
 $("another").onclick = simulate;
 document.querySelectorAll(".config input").forEach((el) => (el.oninput = simulate));
-document.querySelectorAll("#presets button").forEach(
-  (b) =>
-    (b.onclick = () => {
-      const [cap, c] = b.dataset.n.split(",");
-      $("capacity").value = cap;
-      $("joined").max = cap;
-      $("joined").value = cap;
-      $("chefs").max = cap - 1;
-      $("chefs").value = c;
-      simulate();
-    }),
-);
+document.querySelectorAll("#presets button").forEach((b) => {
+  b.onclick = () => {
+    const n = +b.dataset.n;
+    $("capacity").value = Math.max(n, +$("capacity").value);
+    $("joined").max = $("capacity").value;
+    $("joined").value = n;
+    simulate();
+  };
+});
 setGroup(all);
 recipes("全部玩法");
 simulate();

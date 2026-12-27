@@ -18,11 +18,20 @@ internal static class Restaurant
     public static void PlaceRing() { }
 }
 
+internal static class BonusOvens
+{
+    private static readonly OvenGoal Goal = new();
+    public static OvenProgress State => Goal.State;
+    public static void Reset() => Goal.Reset();
+    public static bool Tick(bool enabled) => Goal.Tick(enabled, UiProbe.KitchenRunning, UiProbe.StorageRunning);
+}
+
 // Drive the real host broadcast. The test replaces only the scene lookup and drawing.
 internal static class FieldEffects
 {
     static FieldEffects()
     {
+        UiProbe.Hidden = Stealth.Hidden;
         UiProbe.NotifySwap = (actor, recipient) =>
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
         // Only skill drills pin a lineup. Round and network checks use the actual draw.
@@ -38,69 +47,56 @@ internal static class FieldEffects
             Jobs.Start(rats, chefs, Restaurant.Layout);
         };
     }
-    public static void Clear() { }
+    public static void Clear() => Stealth.ClearView();
     public static Transform DecoyFor(ulong actor) => null;
     public static void Scarecrow(ChefController chef) => Emit(chef, EffectKind.Scarecrow);
-    public static bool TryDecoy(RatController rat)
+    public static bool TryDecoy(RatController rat, float? yaw = null)
     {
-        if (!UiProbe.AllowSceneEffect)
+        if (!UiProbe.AllowSceneEffect || !rat.IsGroundedOrClimbing)
             return false;
-        Emit(rat, EffectKind.Rat);
+        Emit(rat, EffectKind.Rat, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y);
         return true;
     }
 
-    private static void Emit(PlayerController owner, EffectKind kind) => Session.Emit(new Cast
+    private static void Emit(PlayerController owner, EffectKind kind, float yaw = 0)
     {
-        Actor = owner.NetworkObjectId,
-        Kind = kind,
-        Start = Time.time,
-        X = owner.CharacterController.transform.position.x
-    });
+        // Flat floor with room for the decoy on the right side of the mirror.
+        var point = owner.CharacterController.transform.position;
+        double radians = yaw * System.Math.PI / 180;
+        float offset = kind == EffectKind.Rat ? MirrorMotion.Spacing / 2 : 0;
+        Session.Emit(new Cast
+        {
+            Actor = owner.NetworkObjectId,
+            Kind = kind,
+            Start = Time.time,
+            X = point.x + offset * (float)System.Math.Cos(radians),
+            Z = point.z - offset * (float)System.Math.Sin(radians),
+            Yaw = yaw
+        });
+    }
 
     public static void Play(Cast cast)
     {
         UiProbe.LastActor = cast.Actor;
+        if (cast.Kind == EffectKind.Breath)
+            Stealth.Apply(cast.Actor, cast.Start);
+        if (cast.Kind == EffectKind.Echo)
+        {
+            UiProbe.Echoes++;
+            UiProbe.EchoActor = cast.Actor;
+            UiProbe.EchoX = cast.X;
+            UiProbe.EchoUntil = cast.Start;
+        }
         if (cast.Kind == EffectKind.Rat)
+        {
+            UiProbe.Reflect = new MirrorMotion(cast.X, cast.Z, cast.Yaw).Reflect;
             UiProbe.Decoys++;
+        }
         if (cast.Kind == EffectKind.Scarecrow)
             UiProbe.Doubles++;
         if (cast.Kind == EffectKind.Swapped)
             UiProbe.SwapNotices++;
     }
-}
-
-internal static class Intercept
-{
-    public static bool Try(RatController rat)
-    {
-        UiProbe.Intercepts++;
-        return UiProbe.AllowSceneEffect;
-    }
-}
-
-internal static class CageMove
-{
-    public static float Remaining => Plugin.MovingCage ? 0 : -1;
-    public static int LastSite => 0;
-    public static void Reset() { }
-    public static string Name(int site) => site.ToString();
-    public static bool TryMove(ChefController chef)
-    {
-        UiProbe.Moves++;
-        return UiProbe.AllowSceneEffect;
-    }
-}
-
-internal static class Hunt
-{
-    public static void Reset() { }
-    public static bool Begin(ChefController chef)
-    {
-        UiProbe.Hunts++;
-        return UiProbe.AllowSceneEffect;
-    }
-    public static bool Tick() => false;
-    public static void Write(PlayerController actor, ref Frame frame) { }
 }
 
 internal static class Swap
@@ -109,35 +105,6 @@ internal static class Swap
     {
         UiProbe.Swaps++;
         return UiProbe.AllowSceneEffect;
-    }
-}
-
-internal static class Bait
-{
-    public static void Reset() { }
-    public static bool HoldingCheese(ChefController chef) => chef.Cheese;
-    public static bool TryPlace(ChefController chef)
-    {
-        UiProbe.Baits++;
-        return chef.Cheese;
-    }
-    public static bool Tick() => false;
-    public static void Write(ref Frame frame) { }
-}
-
-internal static class Powers
-{
-    public static double StormUntil { get; private set; }
-
-    public static void Reset() => StormUntil = 0;
-
-    public static bool TryThunder(RatController rat)
-    {
-        UiProbe.Thunder++;
-        if (!UiProbe.AllowSceneEffect)
-            return false;
-        StormUntil = rat.NetworkManager.ServerTime.Time + PowerRules.StormSeconds;
-        return true;
     }
 }
 

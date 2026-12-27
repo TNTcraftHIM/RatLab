@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
-internal enum ChefStyle { Listen, Scarecrow, Hunt }
+internal enum ChefStyle { Listen, Scarecrow, Hunt, None = 3 }
 
 internal enum Job
 {

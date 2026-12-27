@@ -1,7 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/RatLab.API/RatLab.API.csproj" />
-    <Project Path="src/RatLab.Multiplayer/RatLab.Multiplayer.csproj" />
+    <Project Path="src/RatLab.Config/RatLab.Config.csproj" />
     <Project Path="src/RatLab.QoL/RatLab.QoL.csproj" />
     <Project Path="src/RatLab.Advanced/RatLab.Advanced.csproj" />
   </Folder>

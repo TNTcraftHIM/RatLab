@@ -1,15 +1,13 @@
 using System;
-using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
-/// <summary>一个厨师队共用一次蓄力、一次屏息和一个冷却。只有进入趴姿的边沿能起手。</summary>
+/// <summary>换角色时打断屏息，保留本人的冷却。</summary>
 internal sealed class Breath
 {
     public const double Windup = 0.6;
-    public const double Duration = 5;
-    public const double Cooldown = 20;
-    public const float SafeRadius = 3f;
+    public static double Duration => Tuning.Current.BreathSeconds;
+    public static double Cooldown => Tuning.Current.BreathCd;
 
     internal readonly struct Chef
     {
@@ -17,73 +15,65 @@ internal sealed class Breath
         public readonly bool Prone;
         public readonly bool Eligible;
 
-        public Chef(ulong actor, bool prone, bool emptyHands, float cageDistance)
+        public Chef(ulong actor, bool prone, bool eligible)
         {
             Actor = actor;
             Prone = prone;
-            Eligible = emptyHands && cageDistance > SafeRadius;
+            Eligible = eligible;
         }
     }
 
-    private HashSet<ulong> _previous = new();
-    private HashSet<ulong> _current = new();
-    private double _chargedAt;
+    private readonly Action<ulong, double> _publish;
+    private bool _prone;
+    private double? _chargedAt;
     private double _readyAt;
-    private ulong? _actor;
 
+    public Breath(Action<ulong, double> publish) => _publish = publish;
+
+    public ulong Actor { get; private set; }
     public double HiddenUntil { get; private set; }
-    public ulong? HiddenActor => HiddenUntil > 0 ? _actor : null;
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
 
-    public float Charge(ulong actor, double now) =>
-        _actor == actor && !HiddenActor.HasValue
-            ? (float)Math.Max(0, Math.Min(1, 1 - (_chargedAt - now) / Windup))
-            : 0f;
+    public float Charge(double now) => _chargedAt.HasValue
+        ? (float)Math.Max(0, Math.Min(1, 1 - (_chargedAt.Value - now) / Windup))
+        : 0f;
 
-    public bool Tick(double now, IReadOnlyList<Chef> chefs)
+    public bool Tick(double now, Chef chef)
     {
-        bool valid = false;
-        ulong? candidate = null;
-        _current.Clear();
-        for (int i = 0; i < chefs.Count; i++)
-        {
-            var chef = chefs[i];
-            // 同一姿势维持到冷却结束、放下物品或走出安全区时，都不会自动消耗。
-            if (chef.Prone)
-                _current.Add(chef.Actor);
-            if (!chef.Eligible)
-                continue;
-            if (chef.Actor == _actor)
-                valid = chef.Prone;
-            if (chef.Prone && !_previous.Contains(chef.Actor) && !candidate.HasValue)
-                candidate = chef.Actor;
-        }
-        (_previous, _current) = (_current, _previous);
+        bool replaced = Actor != chef.Actor;
+        bool changed = replaced && Break(now);
+        Actor = chef.Actor;
+        // 放下物品、替身消失或冷却结束都不会自动起手。
+        bool entered = chef.Prone && (replaced || !_prone);
+        _prone = chef.Prone;
+        if (!chef.Prone || !chef.Eligible || (HiddenUntil > 0 && now >= HiddenUntil))
+            return Break(now) || changed;
 
-        if (_actor.HasValue)
+        if (_chargedAt.HasValue && now >= _chargedAt.Value)
         {
-            if (!valid || (HiddenActor.HasValue && now >= HiddenUntil))
-                return Break(now);
-            if (HiddenActor.HasValue || now < _chargedAt)
-                return false;
+            _chargedAt = null;
             HiddenUntil = now + Duration;
+            _publish(Actor, HiddenUntil);
             return true;
         }
-        if (!candidate.HasValue || now < _readyAt)
-            return false;
-        _actor = candidate;
+        if (!entered || now < _readyAt)
+            return changed;
         _chargedAt = now + Windup;
         return true;
     }
 
     public bool Break(double now)
     {
-        if (!_actor.HasValue)
+        if (_chargedAt.HasValue)
+        {
+            _chargedAt = null;
+            return true;
+        }
+        if (HiddenUntil == 0)
             return false;
-        if (HiddenActor.HasValue)
-            _readyAt = Math.Min(now, HiddenUntil) + Cooldown;
-        _actor = null;
+        _readyAt = Math.Min(now, HiddenUntil) + Cooldown;
         HiddenUntil = 0;
+        _publish(Actor, 0);
         return true;
     }
 }

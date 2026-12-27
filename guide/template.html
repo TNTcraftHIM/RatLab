@@ -94,9 +94,27 @@
           <div>
             <div class="kicker">TEST KITCHEN &nbsp; / &nbsp; 02</div>
             <h1>下一局怎么玩？</h1>
-            <p>QoL 只需房主安装。进阶对抗需全员更新 API 与 Advanced v7，等大厅全员确认后开局。设计草案尚未实装。</p>
-            <p>每局开局自动分配身份。先定厨师，再按实际鼠数从先锋、游侠、支援三组抽取职业。厨师流派也会重新打乱，每三名厨师各得一种。</p>
-            <p>所有鼠都能做任务、开笼。按 F 或手柄方向键右发动技能，飞鼠按住跳跃键。自由行动指活鼠未被抱、未眩晕，也不在笼子、容器或管道内。距离均为游戏单位。</p>
+            <p><strong>Advanced v9</strong>　全员安装同一个 <b>RatLab-v9.zip</b> 一键包，内含 <b>BepInEx 5.4.23.5</b> 和 <b>01 API</b>、<b>02 Config</b>、<b>03 QoL</b>、<b>04 Advanced</b>。朋友也能开房，谁开房谁改规则。</p>
+            <p>直接解压到含 <b>Rat Game.exe</b> 的游戏根目录即可。进阶对抗等全员确认后开局。房主只用 QoL 时，朋友仍可用原版加入。</p>
+            <p>标题画面点「房间规则」。进房后，只有房主能在大厅等待时对准第三张「模组设置」墙贴按使用键（默认 <b>E</b>），或按 <b>F8</b>。开局锁定规则。每局固定 1 名厨师，QoL 可调房间上限（默认 16 人）和厨师轮班。</p>
+            <dl class="settings">
+              <div>
+                <dt>老鼠职业</dt>
+                <dd>职业名额默认 3 个，可调 0–7 个，每职限 1 只。开启「全员职业」后忽略名额，先发齐可用职业，再由侦察员、诈骗师和飞鼠轮流补位。复活不重抽。</dd>
+              </div>
+              <div>
+                <dt>厨师流派</dt>
+                <dd>从已开启的流派中随机抽一种，全关时为普通厨师。屏息默认开启，搬空笼默认关闭。单人练习时，在笼边依次按 T、G、T，按 V 切换到追猎。</dd>
+              </div>
+              <div>
+                <dt>地图与任务</dt>
+                <dd>随机任务点、随机复活法阵默认开启。「额外任务」默认关闭。开启后，关好两台微波炉的门，让两炉同时运转即可达成「双炉齐鸣」。</dd>
+              </div>
+            </dl>
+            <p><b>房主可调 29 项参数。</b>开局前，在「模组设置」中进入「追逐参数」「侦察与支援参数」或「厨师参数」。图鉴和速查卡列出默认值，实际以本局设置为准。</p>
+            <p><b>厨师各项技能独立计时。</b>厨师主技能个人冷却按开局鼠数固定。7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。笼边也能发动，搬笼仍须靠近空笼。</p>
+            <p>所有鼠都能做任务、开笼。技能按 F 或手柄方向键右，飞鼠按住跳跃键。</p>
+            <p>自由行动指活鼠未被抱、未眩晕，且在笼子、容器和管道外。距离均为游戏单位。</p>
             <button class="reset" id="tryTeams">查看七职定位、主动与附带效果，试算名额 →</button>
           </div>
         </div>
@@ -109,7 +127,8 @@
             <div class="kicker">ROOM PLANNER &nbsp; / &nbsp; 03</div>
             <h1>这局怎么分职业？</h1>
             <a href="RatLab-Balance.html">查看各招的强度预算和对照试算 ↗</a>
-            <p>开局先定厨师，再按实际鼠数抽职业，打乱后分给玩家。试试 8 人单厨，七职刚好各一只。这里只做预览，人数设置在游戏内 RAT LAB 面板修改。</p>
+            <p><b>8 人单厨，默认 3 个职业名额。</b>7 只鼠里，先锋、游侠、支援各 1 只，另有 4 只普通鼠。房主在大厅等待时可按 F8，进入「老鼠职业」调整名额。</p>
+            <p>试算中七种鼠职和三种厨师流派全部开启，技能参数采用默认值。固定单厨，开局按实际鼠数分配职业并确定厨师主技能冷却。鼠复活后保留原职业。</p>
           </div>
         </div>
         <div class="bench">
@@ -119,53 +138,51 @@
               ><input id="capacity" type="range" min="2" max="32" value="16" />
             </div>
             <div>
-              <label for="joined">实际到场（含房主）<output id="joinedN">16</output></label
-              ><input id="joined" type="range" min="2" max="16" value="16" />
+              <label for="joined">实际到场（含房主）<output id="joinedN">8</output></label
+              ><input id="joined" type="range" min="2" max="16" value="8" />
             </div>
-            <div>
-              <label for="chefs">希望有几名厨师 <output id="chefsN">1</output></label
-              ><input id="chefs" type="range" min="1" max="15" value="1" />
+            <label class="all-jobs" for="allJobs">全员职业 <input id="allJobs" type="checkbox" role="switch" /></label>
+            <div class="quota">
+              <label for="slots">老鼠职业名额（0–7）<output id="slotsN">3</output></label>
+              <input id="slots" type="range" min="0" max="7" value="3" />
             </div>
             <div class="options" id="presets">
-              <button class="option" data-n="2,1">2 人单厨</button>
-              <button class="option" data-n="3,1">3 人单厨</button>
-              <button class="option" data-n="4,1">4 人单厨</button>
-              <button class="option" data-n="5,1">5 人单厨</button>
-              <button class="option" data-n="6,1">6 人单厨</button>
-              <button class="option" data-n="7,1">7 人单厨</button>
-              <button class="option" data-n="8,1">8 人单厨</button>
-              <button class="option" data-n="9,1">9 人单厨</button>
-              <button class="option" data-n="12,1">12 人单厨</button>
-              <button class="option" data-n="12,2">12 人双厨</button>
-              <button class="option" data-n="16,3">16 人三厨</button>
-              <button class="option" data-n="16,1">16 人单厨</button>
+              <button class="option" data-n="2">2 人</button>
+              <button class="option" data-n="4">4 人</button>
+              <button class="option" data-n="8">8 人</button>
+              <button class="option" data-n="9">9 人</button>
+              <button class="option" data-n="12">12 人</button>
+              <button class="option" data-n="13">13 人</button>
+              <button class="option" data-n="16">16 人</button>
+              <button class="option" data-n="32">32 人</button>
             </div>
             <button class="solid" id="another">按当前人数再分一局</button>
           </div>
           <div class="preview">
             <div class="pair">
-              <span><b id="cookN"></b>厨师</span><span><b id="ratN"></b>老鼠</span
+              <span><b id="cookN">1</b>厨师</span><span><b id="ratN"></b>老鼠</span
               ><span><b id="freeN"></b>空位</span>
             </div>
             <div id="chart" aria-label="本局厨师流派与鼠职"></div>
             <div role="status">
               <p id="outcome"></p>
               <p id="split"></p>
+              <p id="cooldown"></p>
               <p id="warning"></p>
             </div>
             <div class="legend">
-              <small>每局独立重抽。默认 1 名厨师，金色格子显示厨师流派。每批将三种流派打乱，各发一次，不足三人就按需抽取。</small>
+              <small>金色格子显示厨师流派。主技能冷却按开局鼠数计算，7 只及以下 30 秒、8–11 只 26 秒、12 只及以上 22 秒。</small>
             </div>
           </div>
         </div>
         <div class="roster">
           <h2>七职名额与分工</h2>
           <div class="duties">
-            <p><span data-duty="先锋">先锋</span> 诱导厨师追错方向，截击抢节奏。</p>
+            <p><span data-duty="先锋">先锋</span> 用镜像假身或长冲刺引开厨师。</p>
             <p><span data-duty="游侠">游侠</span> 独立转点跑任务，残局赶去救人。</p>
             <p><span data-duty="支援">支援</span> 离体、呼雷或换位，改变团队局势。</p>
           </div>
-          <p class="fine">名额是本局允许的范围，示例是一种分配结果。所有鼠都能做任务、开笼。七职均无独立被动，附带效果只随对应操作触发。</p>
+          <p class="fine">表中列出每职可能分到的数量和本次示例。普通鼠也能做任务、开笼。格斗者被抓后立即连按 10 次 F 可挣脱，飞鼠停飞后从最后滑翔高度重新计算落差。</p>
           <table>
             <thead>
               <tr>
@@ -179,9 +196,10 @@
             </thead>
             <tbody id="jobs"></tbody>
           </table>
-          <p class="fine"><b>单鼠</b>随机抽一名游侠。<b>双鼠</b>必有一名游侠，另一名从先锋或支援中抽取。<b>3–7 只鼠</b>每轮打乱三组顺序，各抽一职，抽过的职业不再参与，人数够了就停。</p>
-          <p class="fine"><b>超过 7 只鼠</b>先发齐七职。支援三职各限 1 只。额外名额从先锋、游侠四职中抽，每轮不重复，四职人数最多差 1 只。</p>
-          <p class="fine">QoL 的「厨师轮班」默认关闭。开启后，随机选厨优先考虑本房间当厨次数少的人。多厨名额不变，手动点名仍有效。</p>
+          <p class="fine"><b>实际发出 0 个</b>时全是普通鼠。<b>只发 1 个</b>时，若实际只有 1 只鼠，优先游侠并排除魔术师。若有多只鼠，所有可用职业等概率抽取。</p>
+          <p class="fine"><b>发 2 个</b>时优先一名游侠搭配一名先锋或支援。<b>发 3–7 个</b>时每轮打乱三组顺序，每组抽一职，分够就停。默认每职限 1 只，其余为普通鼠。</p>
+          <p class="fine"><b>全员职业默认关闭。</b>开启后忽略名额，先按上述规则分完可用职业，再从已启用的侦察员、诈骗师和飞鼠中逐轮抽取，每轮每职最多一次。三职全关时，剩余玩家当普通鼠。</p>
+          <p class="fine">QoL 的「厨师轮班」默认关闭。开启后，随机选厨优先考虑本房间当厨次数少的人，手动点名仍有效。</p>
         </div>
       </section>
     </main>

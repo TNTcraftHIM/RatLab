@@ -2,6 +2,7 @@
 import json
 from collections import Counter
 from pathlib import Path
+from budget import render_budget
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -33,7 +34,7 @@ def build():
     if sum(bool(idea.get("chefStyle")) for idea in ideas) != 3:
         raise ValueError("Expected three chef styles")
     for idea in ideas:
-        if idea["status"] not in {"进阶", "QoL", "原版可试", "设计草案"}:
+        if idea["status"] not in {"进阶", "QoL", "原版可试"}:
             raise ValueError(f"Unknown status in {idea['name']}")
         if not any(idea["query"] in " ".join(row.values()) for row in rows if row["group"] != "联网预制体"):
             raise ValueError(f"No catalog match for {idea['name']}")
@@ -42,10 +43,11 @@ def build():
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
+    balance = render_budget(load("abilities"), ideas)
     OUT.mkdir(exist_ok=True, parents=True)
     (OUT / "RatLab-Guide.html").write_text(html, encoding="utf-8", newline="\n")
     (OUT / "RatLab-Card.html").write_bytes((HERE / "card.html").read_bytes())
-    (OUT / "RatLab-Balance.html").write_bytes((HERE / "balance.html").read_bytes())
+    (OUT / "RatLab-Balance.html").write_text(balance, encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 
 

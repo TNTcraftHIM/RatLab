@@ -20,18 +20,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-      - name: Check files, module graph and guides
-        run: |
-          python3 eng/check.py
-          python3 guide/build.py
-      - name: Verify formatting without game references
-        run: |
-          dotnet format whitespace src --folder --verify-no-changes
-          dotnet format whitespace tests --folder --verify-no-changes
-      - name: Run offline rules and simulated sessions
-        run: |
-          dotnet restore tests/RatLab.Tests --locked-mode
-          dotnet test tests/RatLab.Tests --configuration Release --no-restore --nologo
+      - name: Verify project guidance, catalog, formats and rule behavior
+        run: python3 eng/verify.py
   smoke:
     name: Windows HarmonyX module matrix
     runs-on: windows-latest

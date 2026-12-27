@@ -112,26 +112,27 @@
       }
       @media print {
         @page { size: A4; margin: 5mm; }
-        body { print-color-adjust: exact; font-size: 14px; line-height: 1.35; }
-        article { padding: 2.5px 0; grid-template-columns: 137px 1fr; }
+        body { print-color-adjust: exact; font-size: 14px; line-height: 1.29; }
+        article { padding: 2px 0; grid-template-columns: 137px 1fr; }
         article p + p { margin-top: 1px; }
         h2, .energy, footer { padding-block: 3px; }
         h3 { font-size: 18px; line-height: 1.2; }
         .name span { margin-top: 1px; }
         .name span, h2 span, footer, kbd { font-size: 13px; }
         article p + p, .energy, header p { font-size: 13px; }
-        header { padding-block: 9px; }
+        main > .energy { line-height: 1.27; }
+        header { padding-block: 6px; }
         header svg { width: 86px; top: 17px; }
-        h1 { font-size: 28px; line-height: 1.2; margin-block: 3px; }
+        h1 { font-size: 28px; line-height: 1.2; margin-block: 2px; }
       }
     </style>
   </head>
   <body>
     <main>
       <header>
-        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V7</small>
+        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V9</small>
         <h1>职业与流派速查</h1>
-        <p>全员更新 <strong>API + Advanced</strong>。房主开启进阶对抗，等全员确认。<br><strong>开局自动分配。</strong>先定厨师（默认 1 名），再按鼠数抽职业。职业和流派每局重抽。</p>
+        <p>全员安装同一个 <strong>RatLab-v9.zip</strong> 一键包，内含 BepInEx 5.4.23.5。<br>01 API、02 Config、03 QoL、04 Advanced。直接解压到含 Rat Game.exe 的游戏根目录。<br>朋友也能开房，谁开房谁改规则。房主只用 QoL 时，朋友可用原版加入。<br>标题画面点「房间规则」。房主在大厅等待时按 <strong>F8</strong> 或对准「模组设置」墙贴按 <strong>E</strong>。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -152,34 +153,34 @@
         </svg>
       </header>
       <section>
-        <h2>老鼠 · 七种职业<span>按 F 或手柄方向键右，飞鼠按住跳跃键</span></h2>
-        <p class="energy"><b>单鼠</b>必为游侠。<b>双鼠</b>一名游侠搭配一名先锋或支援。<b>3–7 只</b>每轮打乱三组顺序，各抽一职，不重复。<br><b>超过 7 只</b>先发齐七职，支援各限 1 只。其余名额从先锋、游侠四职中抽，每轮不重复，分够即停。</p>
+        <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠按住跳跃键</span></h2>
+        <p class="energy"><b>名额可调 0–7 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，排除魔术师。多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。开启后忽略名额，先发齐可用职业，再由侦察员、诈骗师、飞鼠轮抽，三职全关则补普通鼠。</p>
         <article>
           <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
-            <p>空手在地面按 <kbd>F</kbd> 放假鼠。<b>2 秒</b>内空手冲刺加速度 +35%，不耗体力。</p>
-            <p>假鼠直跑，自己拐弯。假鼠最多跑 2.2 秒，撞墙或遇断崖就消失。</p>
+            <p>空手在地面按 <kbd>F</kbd> 放假身。<b>2 秒</b>内空手冲刺加速度 +35%，正常耗体力。</p>
+            <p>假身镜像模仿你的动作、转弯和速度，最多持续 2.2 秒，碰墙或遇断崖就消失。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>格斗者<small class="vanguard">先锋 · 截击</small></h3><span>截击 30 秒 · 挣脱 60 秒</span></div>
+          <div class="name"><h3>格斗者<small class="vanguard">先锋 · 脱身</small></h3><span>本人两招共用 45 秒</span></div>
           <div>
-            <p>双方空手，面对 1.35 内的厨师按 <kbd>F</kbd> 截击。被抱满半秒连按 <b>4 次</b>挣脱。</p>
-            <p>截击时厨师距笼须超过 3，挣脱时你距笼须超过 1.8。两招共用冷却。<br>厨师中招后 1.25 秒不能抓鼠，10 秒内免疫两招。挣脱后你免抓 0.5 秒。</p>
+            <p>按 <kbd>F</kbd> 发动体力爆发，<b>4 秒</b>内冲刺不耗体力。被抓后连按 <b>10 次 F</b> 挣脱。</p>
+            <p>笼边也能用。未满 10 次不消耗冷却。成功自动获得 4 秒冲刺免耗，冷却只计一次。<br>挣脱后你免抓 0.5 秒。原厨师 1.25 秒内不能抓鼠，10 秒内免疫挣脱。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>侦察员<small class="ranger">游侠 · 报点</small></h3><span>储备 4 秒</span></div>
+          <div class="name"><h3>侦察员<small class="ranger">游侠 · 追踪</small></h3><span>储备 4 秒</span></div>
           <div>
-            <p>自由行动时按 <kbd>F</kbd> 隔墙看真厨师的青色轮廓，冲刺不耗体力。再按收回。</p>
-            <p>只有你能看见。启动需 1.5 秒，至少扣 1.5 秒。每 6 秒回充 1 秒。</p>
+            <p>按 <kbd>F</kbd> 看厨师和最近一项已揭晓、未完成的任务位置，再按收回。</p>
+            <p>声音照常，跑动仍会被敲锅听声标记。冲刺正常消耗体力。<br>只有你能看见轮廓。启动需 1.5 秒，至少扣 1.5 秒。每 6 秒回充 1 秒。</p>
           </div>
         </article>
         <article>
           <div class="name"><h3>飞鼠<small class="ranger">游侠 · 转点</small></h3><span>消耗体力</span></div>
           <div>
             <p>空手下落时按住 <kbd>空格</kbd> 滑翔，松开落下。每秒额外耗 <b>25%</b> 体力。</p>
-            <p>体力耗尽后要先落地。落差太大仍会摔晕。</p>
+            <p>实际滑翔时重置下落计距。停飞或耗尽后从最后滑翔高度算，落差大仍会摔晕。</p>
           </div>
         </article>
         <article>
@@ -190,10 +191,10 @@
           </div>
         </article>
         <article>
-          <div class="name"><h3>萨满<small class="support">支援 · 落雷</small></h3><span>团队冷却 90 秒</span></div>
+          <div class="name"><h3>萨满<small class="support">支援 · 落雷</small></h3><span>个人冷却 90 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> <b>全图落雷</b>。所有厨师手中的鼠或物品原地掉落，可立即重抓或捡回。</p>
-            <p>雷幕持续 4 秒，遮蔽新发的任务警报和部分机关暴露位置的短音。<br>脚步、语音、任务完成文字照常。即使厨师都空手，鼠队仍会进入冷却。</p>
+            <p>按 <kbd>F</kbd> <b>全图落雷</b>。厨师手中的鼠或物品原地掉落，可立即重抓或捡回。</p>
+            <p>任务警报和声音照常。即使厨师都空手，萨满仍会进入冷却。</p>
           </div>
         </article>
         <article>
@@ -203,57 +204,50 @@
             <p>笼门不变，厨师改抱另一只鼠。物品随身，只有换到厨师手里的鼠放下持物。<br>饱食度至少 <b>15%</b>，成功只扣自己 15 个百分点。没人能换时不扣费、不进冷却。</p>
           </div>
         </article>
-        <p class="energy">所有鼠都能做任务、开笼。七职无独立被动。<b>侦察、离体</b>结束后先冷却 <b>12 秒</b>，再恢复个人储备。</p>
+        <p class="energy">普通鼠也能做任务、开笼。<b>侦察、离体</b>结束后先冷却 <b>12 秒</b>，再恢复个人储备。</p>
       </section>
       <section class="chefs">
-        <h2>厨师 · 每批三种流派各发一次<span>空手且距笼超过 3 时，按左 Shift 或手柄 RT</span></h2>
+        <h2>单厨 · 流派全关为普通厨师<span>空手时按左 Shift 或手柄 RT，笼边也能用</span></h2>
         <article>
           <div class="name"><h3>敲锅听声</h3><span>寻找脚步</span></div>
           <div>
-            <p>敲锅后等 <b>1 秒</b>，标出周围 6 以内最近一只仍在移动的鼠。</p>
-            <p>标记原地停留 2.5 秒。听见预警就停步、躲藏或出圈。</p>
+            <p>全图预警 <b>1 秒</b>后，标出所有仍在跑的自由鼠，包括侦察员。</p>
+            <p>标记停留在当时的位置 2.5 秒。听见预警就停步或躲藏。</p>
           </div>
         </article>
         <article>
           <div class="name"><h3>稻草人</h3><span>引开注意</span></div>
           <div>
             <p>留下假人，接近音乐留在它身上 <b>6 秒</b>。趁机从侧面靠近。</p>
-            <p>拿物、抓鼠或靠近笼子会提前结束。侦察员仍能看见真身。</p>
+            <p>拿物或抓鼠会提前结束。侦察员仍能看见真身。</p>
           </div>
         </article>
         <article>
           <div class="name"><h3>追猎</h3><span>锁定一只</span></div>
           <div>
-            <p>瞄准 9 以内看得见的鼠，发动后盯住 <b>0.7 秒</b>，再隔墙追踪 <b>5 秒</b>。</p>
-            <p>被瞄准时可以绕墙，锁定后可钻碗、进管道。只有发动者看见橙色轮廓。</p>
+            <p>瞄准 9 以内可见的鼠 <b>0.5 秒</b>，锁定成功才开始冷却，隔墙追踪 <b>7 秒</b>。</p>
+            <p>锁定前跟丢可立即重试。锁定后躲藏或钻管会解除追踪，冷却不退。</p>
           </div>
         </article>
-        <p class="energy">三种主技能共用 <b>30 秒团队冷却</b>。听声扫空、追猎中途跟丢也要等。</p>
-        <h2 class="common">厨师 · 通用操作<span>F 仍是手电，G 按手中物品区分</span></h2>
+        <p class="energy">主技能按<b>开局鼠数</b>冷却。1–7 只等 30 秒，8–11 只等 26 秒，12 只以上等 22 秒。其他技能独立计时。</p>
+        <h2 class="common">厨师 · 通用操作<span>屏息默认开，搬空笼默认关。F 仍是手电。</span></h2>
         <article>
-          <div class="name"><h3>屏息</h3><span>团队冷却 20 秒</span></div>
+          <div class="name"><h3>屏息</h3><span>个人冷却 20 秒</span></div>
           <div>
-            <p>空手且距笼超过 3 时按 <kbd>C</kbd> 或手柄 L3 趴满 0.6 秒，压低接近音乐 <b>5 秒</b>。</p>
-            <p>起身、拿物、发动主技能或靠近笼子会打断。脚步仍能听见。</p>
+            <p>空手时按 <kbd>C</kbd> 或手柄 L3 趴满 0.6 秒，压低接近音乐 <b>5 秒</b>。</p>
+            <p>起身、拿物或发动主技能会打断。脚步仍能听见。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>响铃奶酪</h3><span>团队冷却 45 秒</span></div>
-          <div>
-            <p>拿着奶酪按 <kbd>G</kbd> 设诱饵，<b>30 秒</b>内鼠或幽灵首次拿起就报警。</p>
-            <p>按 E 仍是普通放下。厨师捡回能解除诱饵，幽灵可以骗响。</p>
-          </div>
-        </article>
-        <article>
-          <div class="name"><h3>搬空笼</h3><span>团队冷却 60 秒</span></div>
+          <div class="name"><h3>搬空笼</h3><span>个人冷却 60 秒</span></div>
           <div>
             <p>房主开启后，空手靠近关好的空笼，距笼 2.5 以内按 <kbd>G</kbd> 搬笼。</p>
-            <p>有人开锁或抱鼠时不能搬。数独跟笼移动，搬笼不会重置谜题。</p>
+            <p>有人开锁或抱鼠时不能搬。原版地点标记同步更新，数独进度保留。</p>
           </div>
         </article>
       </section>
-      <p class="energy"><b>随机布置</b>　电话、电脑、服务铃、戒指与法阵默认换位。房主可分别关闭。<br><b>厨师轮班</b>　房主 QoL 默认关闭。随机选厨优先当厨次数少的人，手动点名照常。<br><b>练习房</b>　默认进入 X「魔术师」。按 G 轮换普通换位、笼里换手中、手中换笼里。<br><b>救援教学</b>　按 J 进「魔术师救援」，按 F 出笼，回头对准笼门长按 E 救队友。<br><b>萨满练习</b>　按减号键（-）进入，G 切换厨师手中的老鼠或奶酪，F 打雷，R 重置。</p>
-      <footer><span>距离均为游戏单位 · 开局锁定职业</span><span>Rat Lab　/　ratlab.advanced.v7</span></footer>
+      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒按 8 套组合摆在原版家具上。<br><b>固定位置</b>　电脑固定在办公室。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>厨师轮班</b>　默认关。随机选厨优先当厨次数少的人，手动点名照常。<br><b>练习房</b>　默认进入 X「魔术师」。按 G 轮换普通换位、笼里换手中、手中换笼里。<br><b>近笼练习</b>　依次按 T、G、T，V 切追猎。J「魔术师救援」按 F 出笼，回头长按 E 救队友。<br><b>萨满练习</b>　按减号键（-）进入，G 切换厨师手中的老鼠或奶酪，F 打雷，R 重置。</p>
+      <footer><span>开局自动分配 · 复活不重抽 · 参数为默认值，房主可调 29 项</span><span>Rat Lab　/　ratlab.advanced.v9</span></footer>
     </main>
   </body>
 </html>

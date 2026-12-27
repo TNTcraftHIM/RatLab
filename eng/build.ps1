@@ -29,7 +29,7 @@ try {
     }
     $plugins = Join-Path $root '.artifacts/plugins'
     New-Item -Type Directory -Path $plugins -Force | Out-Null
-    foreach ($name in 'RatLab.API','RatLab.Multiplayer','RatLab.QoL','RatLab.Advanced') {
+    foreach ($name in 'RatLab.API','RatLab.Config','RatLab.QoL','RatLab.Advanced') {
         Copy-Item -LiteralPath "src/$name/bin/Release/netstandard2.1/$name.dll" -Destination $plugins -Force
     }
     Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll $managed $core $plugins

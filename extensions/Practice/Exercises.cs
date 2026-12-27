@@ -29,6 +29,8 @@ internal static class Exercises
     internal static bool OtherApproach;
     internal static int SwapScene = 1;
     internal static bool HoldCheese;
+    internal static bool AlternateCounter;
+    internal static bool CounterMouse => Room.Current == Course.PrepCounter && Rat.IsControlled;
     private static Vector3 _approach, _doorstep, _chefStart;
     internal static string RelayText
     {
@@ -133,7 +135,7 @@ internal static class Exercises
         _aimUntil = Time.time + .32f;
     }
 
-    internal static void Reset(Course course)
+    internal static void Reset(Course course, bool counterMouse = false)
     {
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
@@ -149,7 +151,7 @@ internal static class Exercises
             held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(Chef));
         }
 
-        bool chefMode = TrainingRules.ChefCourse(course);
+        bool chefMode = TrainingRules.ChefCourse(course) && !(course == Course.PrepCounter && counterMouse);
         _challenge = course == Course.ClosingTime ? new ClosingTime() : null;
         Relay = course == Course.RescueRelay ? new RescueRelay() : null;
         _nextCensus = _openedAt = 0;
@@ -272,6 +274,11 @@ internal static class Exercises
             Hold(Rat);
         if (course == Course.Rescue)
         {
+            if (_game.ChosenGoals.Count == 0)
+            {
+                _game.ChosenGoals.Add((int)GameGoal.RingBell);
+                _game.ChosenGoals.Add((int)GameGoal.PrankCall);
+            }
             var edge = Outside(.19f);
             FaceRat(Rat, edge, DoorPoint());
             FaceChef(Outside(2.45f), DoorPoint());
@@ -296,6 +303,17 @@ internal static class Exercises
         {
             _table = -1;
             NextTable();
+        }
+        if (course == Course.TwinOvens)
+        {
+            TwinOvens.Bind();
+            TwinOvens.Begin();
+        }
+        if (course == Course.PrepCounter && PrepCounter.Root)
+        {
+            var target = PrepCounter.Root.transform.position + Vector3.up * .84f;
+            FaceChef(Floor(new Vector3(-3.4f, 0, 1.8f)), target);
+            FaceRat(Rat, Floor(new Vector3(-.5f, 0, -1f)), target);
         }
         if (course == Course.Listening)
         {
@@ -338,15 +356,35 @@ internal static class Exercises
         GameCamera.instance.HardsetPosition();
     }
 
-    public static void NextTable()
+    public static void NextTable() => FocusStation((_table + 1) % Seating.Objects);
+
+    internal static void FocusStation(int station)
     {
-        _table = (_table + 1) % Seating.Objects;
+        _table = station;
         int site = Seating.Site(Restaurant.Layout, _table);
         var point = Restaurant.Place(site);
-        var side = Restaurant.Rotation(site) * Vector3.right;
-        FaceRat(Rat, point + side * .87f + Vector3.up * .125f, point + Vector3.up * .07f);
+        // 练习入口也要落在原生窄台面上。办公室电脑沿原键盘方向接近。
+        var turn = Restaurant.Rotation(site);
+        var offset = site switch
+        {
+            1 => new Vector3(.76f, 0, 0),
+            9 when _table == 2 => new Vector3(-.17f, .11f, .11f),
+            9 => new Vector3(-.23f, 0, .08f),
+            12 => new Vector3(-.37f, 0, .025f),
+            14 => turn * new Vector3(-.24f, 0, .75f),
+            _ => turn * Vector3.forward * (_table == 0 ? .76f : .35f)
+        };
+        // 茶几朝向最近的烛台。矮柜上的电话从机壳左前角看向按键，避开礼盒。
+        var aim = site switch
+        {
+            1 => new Vector3(.5449f, .0256f, -.0155f),
+            9 when _table == 2 => new Vector3(-.045f, .108f, .127f),
+            9 when _table == 3 => Vector3.up * .085f,
+            _ => Vector3.up * .07f
+        };
+        FaceRat(Rat, point + offset + Vector3.up * .125f, point + aim);
         string item = _table switch { 0 => "复活法阵", 1 => "服务铃", 2 => "电话", 3 => "戒指", _ => "电脑" };
-        Station = $"{item}  ·  {CageMove.Name((int)Restaurant.Room(site))}    T 下一站    G 重排";
+        Station = $"{item}  ·  {Restaurant.SiteName(site)}    T 下一站    G 重排";
         GameCamera.instance.HardsetPosition();
     }
 
@@ -373,7 +411,7 @@ internal static class Exercises
         Room.Toast("魔术师换走了你的身体！");
     }
 
-    public static void GiveCheese()
+    private static void GiveCheese()
     {
         if (Chef.IsHoldingItem)
             return;
@@ -415,7 +453,7 @@ internal static class Exercises
             if (Listening.CageDistance(Chef) <= Balance.CageMoveReach)
             {
                 if (!CageMove.TryMove(Chef))
-                    Room.Toast("需要关好的空笼，且搬笼已冷却");
+                    Room.Toast("空手靠近关好的空笼，等搬笼冷却结束");
                 return;
             }
             Moving = !Moving;
@@ -486,6 +524,8 @@ internal static class Exercises
         if (_attempted == Time.frameCount)
             return;
         _attempted = Time.frameCount;
+        if (playing && Room.Current == Course.TwinOvens)
+            TwinOvens.Tick();
         bool open = Door.IsOpenVar.Value;
         if (open && !_wasOpen)
             _openedAt = Time.time;

@@ -1,0 +1,23 @@
+# 维护索引
+
+先看问题属于哪一层。每个事实选一个维护位置，其他地方用链接、生成或测试复用。提案变成已采纳规则时更新规则的归属页，使用过的研究可以留作依据。
+
+| 层次 | 要回答的问题 | 由谁维护 |
+| --- | --- | --- |
+| 1　工程与协作 | 为什么改、能改到哪里、如何验证和交接 | [协作入口](../AGENTS.md)只放跨任务边界。[工程原则](engineering.md)解释取舍。[贡献指南](../CONTRIBUTING.md)管理本仓库命令与代码约定。[提示词](prompts.md)是可选模板 |
+| 2　项目设计 | 哪种玩家体验值得保留，什么会推翻这个设计 | [白皮书](whitepaper.md)定方向。[设计模型](ability-model.md)定义职责、意图、操作和代价。[能力预算](roles.md)定义估值与校准方法 |
+| 3　实现与证据 | 真实写权限在哪，规则在哪执行，怎样复现 | [架构与决策](architecture.md)、[公共 API](api.md)、[网络协议](protocol.md)、[补丁清单](hooks.md)、[地图复核](slot-review.md)与[测试目录](../tests) |
+| 4　玩家交付 | 这个版本能玩什么，怎么装和撤回 | [游戏手册](design.md)、[练习房](../extensions/Practice/README.md)、[安装说明](install.txt)、[变更记录](../CHANGELOG.md)和[发行验证](maintenance.md) |
+
+## 当前工作的归属
+
+- [项目状态](status.md)索引当前里程碑和证据。源码里的运行规则回答程序此刻会做什么。[待办](todo.md)只记录尚需决定或完成的事情。旧对话可以补充动机。
+- [能力目录](../guide/data/abilities.json)是意图、原子效果、方法定位和设计分的唯一录入处。[玩家条目](../guide/data/ideas.json)负责解释动作和反制。自动分配的实际约束由 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs)执行。
+- [验证记录](verification.md)给出环境、证据与缺口。[对局计划](playtest.md)和[平衡试验空表](balance-trials.csv)描述如何收集下一批证据。
+- [Agent 工程依据](research/agent-engineering.md)和[玩法方法依据](research/game-design.md)保留原始文献、时效和适用范围。游戏接口与工具的官方链接见[参考资料](references.md)。
+
+## 变更如何流动
+
+讨论中只产生设想时，保留意图和反例即可。作出设计决定时找受影响的规则、接口和实际使用者。改实现时同步能发现差异的测试。界面和说明只承诺本次交付中已启用的行为。留在练习房的实验单列，前一个已验证版本保留自己的证据。
+
+例如“雷声能让厨师松手”是一项团队救援意图。[动作记录](../guide/data/abilities.json)指向持有关系和声音处理，[房主实现](../src/RatLab.Advanced/Powers.cs)结算一次。角色体验要从厨师及被抱者两端验证。是否提升逃脱率仍需真人对照局。

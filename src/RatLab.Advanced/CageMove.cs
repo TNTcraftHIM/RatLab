@@ -1,27 +1,35 @@
+using System.Collections.Generic;
 using System.Linq;
 using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>全体厨师共用的空笼搬迁。沿用原笼与原预置点，笼门和数独保留原状态。</summary>
+/// <summary>搬笼冷却按厨师计算，笼门和数独保留原状态。</summary>
 internal static class CageMove
 {
-    private static float _readyAt;
+    private static readonly Dictionary<ulong, float> ReadyAt = new();
     internal static int LastSite { get; private set; }
-    public static float Remaining => Plugin.MovingCage ? Mathf.Max(0f, _readyAt - Time.time) : -1f;
+
+    public static float Remaining(ulong ownerClientId)
+    {
+        if (!Plugin.MovingCage)
+            return -1;
+        return ReadyAt.TryGetValue(ownerClientId, out float readyAt) ? Mathf.Max(0f, readyAt - Time.time) : 0;
+    }
 
     public static void Reset()
     {
         LastSite = 0;
-        _readyAt = 0;
+        ReadyAt.Clear();
     }
 
     public static bool TryMove(ChefController chef)
     {
         var game = GameManager.instance;
         var cage = game.RatCage;
-        if (!game.IsHost || !cage || Remaining != 0 || !chef || chef.IsHoldingItem ||
+        if (!Plugin.Active || !game.IsHost || !cage || !cage.IsSpawned || !chef || !chef.IsSpawned ||
+            Remaining(chef.OwnerClientId) != 0 || chef.IsHoldingItem ||
             Listening.CageDistance(chef) > Balance.CageMoveReach || cage.CageDoorInteractable.IsOpenVar.Value ||
             cage.CageDoorInteractable.IsTimingVar.Value || cage.GetRatReport().CaughtCount != 0 ||
             game.ChefControllers.Exists(c => c && c.HeldRat))
@@ -39,7 +47,7 @@ internal static class CageMove
         cage.GetComponent<NetworkTransform>().Teleport(spot.transform.position, cage.transform.rotation, cage.transform.localScale);
         cage.LocationVar.Value = spot.Location;
         LastSite = (int)spot.Location;
-        _readyAt = Time.time + 60f;
+        ReadyAt[chef.OwnerClientId] = Time.time + Tuning.Current.CageCd;
         return true;
     }
 

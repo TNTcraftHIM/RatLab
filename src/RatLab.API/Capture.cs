@@ -38,7 +38,7 @@ public static class Capture
             return false;
 
         var action = rat.GetComponentInChildren<RatPickupInteractable>();
-        if (!action || !action.CanDropVar.Value)
+        if (!action)
             return false;
 
         // 复用游戏双向解绑和掉落音效，确认成功后才记冷却。

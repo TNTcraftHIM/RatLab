@@ -36,7 +36,7 @@ public static class Round
             Started?.Invoke(__instance);
     }
 
-    [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
+    [HarmonyPrefix, HarmonyPatch(typeof(RatController), nameof(RatController.TauntClientRpc))]
     private static void OnTaunt(RatController __instance)
     {
         var rat = __instance;

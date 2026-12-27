@@ -1,19 +1,20 @@
 using System.Collections;
-using System.Linq;
 using System.IO;
+using System.Linq;
 using BepInEx;
+using HarmonyLib;
 using RatLab.API;
 using RatLab.Advanced;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
-internal static class RoomChecks
+internal static partial class RoomChecks
 {
-    private static void Snapshot(string name)
+    private static Color32[] Snapshot(string name, bool measure = false)
     {
-        if (!Room.HasArg("-ratlab-preview"))
-            return;
+        if (!measure && !Room.HasArg("-ratlab-preview"))
+            return null;
         // 后台窗口的交换链可能全黑，向 HDRP 请求一帧独立画面，只包含游戏。
         var cam = GameCamera.instance.Cam;
         var ui = GameCanvas.instance.MyCanvas;
@@ -37,7 +38,9 @@ internal static class RoomChecks
                 new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = target });
             RenderTexture.active = target;
             tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
-            File.WriteAllBytes(Path.Combine(Paths.GameRootPath, "hud-" + name + ".png"), tex.EncodeToPNG());
+            if (name != null && Room.HasArg("-ratlab-preview"))
+                File.WriteAllBytes(Path.Combine(Paths.GameRootPath, "hud-" + name + ".png"), tex.EncodeToPNG());
+            return measure ? tex.GetPixels32() : null;
         }
         finally
         {
@@ -88,13 +91,229 @@ internal static class RoomChecks
 
     private static WaitForSeconds Delay(float seconds = .45f) => new(seconds);
 
+    private static void CheckScoutTarget(RatController rat, GameScreen screen)
+    {
+        var game = GameManager.instance;
+        var targets = AccessTools.FieldRefAccess<GameManager, System.Collections.Generic.Dictionary<GameGoal, IGameGoalObject>>(
+            game, "goalToObject");
+        var origin = rat.CharacterController.transform.position;
+        // GetCurrentGoals 只含本局已揭晓且未完成的任务。距离相同则沿用原版任务顺序。
+        var candidates = game.GetCurrentGoals().ToArray()
+            .Where(goal => targets.TryGetValue(goal, out var item) && item is MonoBehaviour obj && obj)
+            .Select(goal => (Goal: goal, Point: ((MonoBehaviour)targets[goal]).transform.position))
+            .OrderBy(item => (origin - item.Point).sqrMagnitude).ToArray();
+        Check("scout has revealed objectives to compare", candidates.Length > 0);
+        if (candidates.Length == 0)
+            return;
+        var nearest = candidates[0];
+        var pin = screen.GetAlertWithId("ratlab-goal-" + nearest.Goal);
+        Check($"scout marks only nearest objective {nearest.Goal}", pin && pin.isActiveAndEnabled &&
+            Vector3.Distance(pin.WorldPos, nearest.Point) < .01f &&
+            screen.AlertMessageElements.Count(IsObjectivePin) == 1);
+    }
+
+    private static bool IsObjectivePin(AlertMessageElement pin) =>
+        pin && pin.Id != null && pin.Id.StartsWith("ratlab-goal-", System.StringComparison.Ordinal);
+
+    // 只在完整自检中提供方向和跳跃输入。体力、加速度、碰撞和落地仍由原版物理步和正式补丁结算。
+    [HarmonyPatch]
+    private static class DrillInput
+    {
+        internal static Vector2? Move;
+        internal static bool HoldJump;
+
+        [HarmonyPrepare]
+        private static bool Prepare() => Room.HasArg("-ratlab-verify") && !Room.HasArg("-ratlab-kitchen-check");
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetMove))]
+        private static void Direction(ref Vector2 __result)
+        {
+            if (Move.HasValue)
+                __result = Move.Value;
+        }
+
+        [HarmonyPostfix, HarmonyPatch(typeof(Movement), "JumpHeld")]
+        private static void Jump(ref bool __result)
+        {
+            if (Room.Current == Course.Flight)
+                __result = HoldJump;
+        }
+    }
+
+    private static IEnumerator CheckMirror(RatController rat)
+    {
+        var game = GameManager.instance;
+        var body = rat.AllVisuals;
+        var step = new WaitForFixedUpdate();
+        // 同地、静止起步，对比施法前后第一个冲刺物理步，排除后续摩擦与限速影响。
+        rat.IsSprinting = true;
+        DrillInput.Move = Vector2.up;
+        yield return step;
+        float normal = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up).magnitude;
+        DrillInput.Move = Vector2.zero;
+        rat.Velocity = Vector3.zero;
+        yield return Delay(.16f);
+        var start = body.position;
+        float yaw = body.eulerAngles.y;
+        var forward = Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized;
+        var right = Vector3.Cross(Vector3.up, forward);
+        double cast = game.NetworkManager.ServerTime.Time;
+        rat.TauntServerRpc();
+        var state = Jobs.State(rat);
+        Check("trickster starts personal cooldown", state.Wait is > 29 and <= 30 &&
+            System.Math.Abs(state.BoostUntil - cast - 2) < .05);
+        var echo = Object.FindAnyObjectByType<FieldEffects>();
+        Check("decoy is visual only", echo && !echo.GetComponentInChildren<PlayerController>(true) &&
+            !echo.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) && !echo.GetComponentInChildren<Collider>(true) &&
+            !echo.GetComponentInChildren<Animator>(true) && game.RatControllers.Count == 4);
+        var begin = echo ? echo.transform.position : Vector3.zero;
+        float side = Vector3.Dot(begin - start, right);
+        yield return Delay(.14f);
+        Check("idle mirror stays beside the real rat", echo &&
+            Mathf.Abs(Mathf.Abs(side) - MirrorMotion.Spacing) < .02f && Vector3.Distance(begin, echo.transform.position) < .02f);
+        var cc = rat.CharacterController;
+        Room.Trace($"Mirror height real={body.position.y:F4} copy={begin.y:F4} floor={cc.bounds.min.y:F4} radius={cc.radius:F4} height={cc.height:F4} scale={cc.transform.lossyScale} center={cc.center}");
+        Check("mirror root keeps original height above floor", echo && Mathf.Abs(body.position.y - echo.transform.position.y) < .01f);
+        float stamina = rat.SprintAmountVar.Value;
+        DrillInput.Move = new Vector2(-Mathf.Sign(side), 1);
+        yield return step;
+        float boosted = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up).magnitude;
+        Check("trickster gains 35 percent sprint acceleration", normal > 0 && Mathf.Abs(boosted / normal - 1.35f) < .025f);
+        Check("trickster pays native sprint cost", rat.IsSprinting &&
+            Mathf.Abs(stamina - rat.SprintAmountVar.Value - Time.fixedDeltaTime / rat.Movement.SprintDuration) < .0001f);
+        for (int tick = 0; tick < 9 && Vector3.Dot(rat.CharacterController.transform.position - start, forward) < .1f; tick++)
+            yield return step;
+        DrillInput.Move = null;
+        rat.Velocity = Vector3.zero;
+        rat.IsSprinting = false;
+        rat.FirstPersonCameraPosition.Rotate(Vector3.up, Mathf.Sign(side) * 65f, Space.World);
+        yield return Delay(.35f);
+        var travel = body.position - start;
+        var copy = echo ? echo.transform.position - begin : Vector3.zero;
+        float turn = Mathf.DeltaAngle(yaw, body.eulerAngles.y);
+        Room.Trace($"Mirror motion real={travel} copy={copy} turn={turn:F1} normal={normal:F4} boost={boosted:F4}");
+        Check("mirror preserves forward speed and reverses strafe", echo &&
+            Vector3.Dot(travel, forward) > .04f && Mathf.Abs(Vector3.Dot(travel, right)) > .04f &&
+            Mathf.Abs(Vector3.Dot(travel - copy, forward)) < .015f && Mathf.Abs(Vector3.Dot(travel + copy, right)) < .015f);
+        Check("mirror reverses the turn around the original axis", echo && Mathf.Abs(turn) > 30 &&
+            Mathf.Abs(Mathf.DeltaAngle(yaw - turn, echo.transform.eulerAngles.y)) < 2f);
+        var source = rat.RatAnimation.Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        Check("mirror has a separate skinned skeleton", echo && echo.transform.localScale.x * body.lossyScale.x < 0 &&
+            echo.GetComponentsInChildren<SkinnedMeshRenderer>().Any(mesh => mesh.enabled && mesh.sharedMesh &&
+                source.Any(original => original.sharedMesh == mesh.sharedMesh) &&
+                mesh.bones.Any(bone => bone && bone.IsChildOf(echo.transform))));
+        if (echo)
+        {
+            var original = source.First(r => r.sharedMesh && r.bones.Length > 5);
+            var duplicate = echo.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.sharedMesh == original.sharedMesh);
+            var peers = duplicate.bones;
+            var joints = original.bones;
+            float deltaY = 0;
+            for (int i = 0; i < joints.Length; i++)
+                if (joints[i] && peers[i])
+                    deltaY = Mathf.Max(deltaY, Mathf.Abs(joints[i].position.y - peers[i].position.y));
+            Room.Trace($"Mirror height after turn real={body.position.y:F4} copy={echo.transform.position.y:F4} joints={joints.Length} maxDeltaY={deltaY:F4}");
+            Check("mirror skeleton stays level while turning", deltaY < .025f);
+        }
+        Snapshot("decoy");
+        yield return Delay(Mathf.Max(0, (float)(cast + 1.8 - game.NetworkManager.ServerTime.Time)));
+        Check("decoy and sprint boost are both active", echo && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
+        // LateUpdate 在本帧末销毁替身，协程在下一帧读到销毁结果。
+        float timeout = Time.unscaledTime + 1f;
+        while (echo && game.NetworkManager.ServerTime.Time - cast < 2.5 && Time.unscaledTime < timeout)
+            yield return null;
+        double lifetime = game.NetworkManager.ServerTime.Time - cast;
+        Check($"mirror expires after 2.2 seconds (observed {lifetime:F2})", !echo &&
+            lifetime is >= 2.19 and < 2.5 && Jobs.State(rat).BoostUntil <= game.NetworkManager.ServerTime.Time);
+        Snapshot("cooldown");
+        yield return Delay(.15f);
+        Room.Select(Course.Sprint);
+        Exercises.Wall();
+        yield return Delay(.5f);
+        rat.TauntServerRpc();
+        yield return Delay(.07f);
+        var againstWall = Object.FindAnyObjectByType<FieldEffects>();
+        Check("decoy started facing bookcase", againstWall);
+        // 真鼠移动至书柜另一侧，镜像的连续路径必须被书柜截住。
+        rat.TeleportTo(new Vector3(-3.65f, .115f, -2.7f), Quaternion.LookRotation(Vector3.right));
+        yield return Delay(.25f);
+        Check("bookcase stops decoy before timeout", !againstWall && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
+    }
+
+    private static IEnumerator CheckLanding(RatController rat)
+    {
+        var floor = rat.CharacterController.transform.position;
+        var facing = rat.FirstPersonCameraPosition.rotation;
+        var step = new WaitForFixedUpdate();
+        float threshold = rat.FallDamageHeight;
+        try
+        {
+            // 室内从同一点下落，临时降低摔晕阈值，比较最后一次滑翔后的实际剩余落差。
+            rat.FallDamageHeight = .75f;
+            foreach (string trial in new[] { "low release", "high release", "exhaustion", "no glide" })
+            {
+                if (rat.IsStunnedOrDead())
+                {
+                    Room.Select(Course.Flight);
+                    rat.TeleportTo(floor, facing);
+                    yield return Delay(.3f);
+                }
+                bool low = trial == "low release";
+                bool exhaust = trial == "exhaustion";
+                DrillInput.HoldJump = trial != "no glide";
+                rat.TeleportTo(floor + Vector3.up * 1.8f, facing);
+                float lastGlide = -1;
+                bool depleted = false;
+                float end = Time.fixedTime + 4f;
+                do
+                {
+                    yield return step;
+                    if (Movement.Gliding)
+                    {
+                        lastGlide = rat.CharacterController.transform.position.y - floor.y;
+                        if (exhaust)
+                        {
+                            if (rat.SprintAmountVar.Value > 0)
+                                rat.SprintAmountVar.Value = .001f;
+                            else
+                                depleted = true;
+                        }
+                        else if (!low || lastGlide < .45f)
+                            DrillInput.HoldJump = false;
+                    }
+                } while (!rat.IsGroundedOrClimbing && Time.fixedTime < end);
+                DrillInput.HoldJump = false;
+                Room.Trace($"Landing {trial} lastGlide={lastGlide:F2} depleted={depleted} stun={rat.StunTimer:F2}");
+                bool landed = rat.IsGroundedOrClimbing && Mathf.Abs(rat.CharacterController.transform.position.y - floor.y) < .1f;
+                if (low)
+                    Check("short drop after glide is safe", lastGlide is > 0 and < .45f && landed && !rat.IsStunnedOrDead());
+                else
+                    Check($"dangerous remaining drop stuns after {trial}", landed && (!exhaust || depleted) &&
+                        (trial == "no glide" ? lastGlide < 0 : lastGlide > rat.FallDamageHeight) &&
+                        rat.RatStateVar.Value == RatController.RatState.Stunned && rat.StunTimer > 0);
+                yield return step;
+            }
+        }
+        finally
+        {
+            DrillInput.HoldJump = false;
+            rat.FallDamageHeight = threshold;
+        }
+    }
+
     public static IEnumerator Run()
     {
         yield return Delay(.8f);
+        if (Room.HasArg("-ratlab-kitchen-check"))
+        {
+            yield return KitchenChecks();
+            yield break;
+        }
         var game = GameManager.instance;
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
         var door = Exercises.Door;
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
         bool SkillDisplays(string text) => GameCanvas.instance.GetScreen<GameScreen>()
             .GetComponentsInChildren<TMPro.TextMeshProUGUI>().Any(label => label.text == text);
         FMODUnity.RuntimeManager.CoreSystem.getOutput(out var output);
@@ -114,70 +333,82 @@ internal static class RoomChecks
         Snapshot("menu");
         PracticeHud.Preview = false;
         Room.Trace($"Pilot at {rat.CharacterController.transform.position}, chef {chef.CharacterController.transform.position}");
-        rat.IsSprinting = true;
-        rat.TauntServerRpc();
-        yield return Delay(.12f);
-        Check("trickster starts personal cooldown", Jobs.State(rat).Wait is > 29 and <= 30);
-        var echo = Object.FindAnyObjectByType<FieldEffects>();
-        Check("decoy is visual only", echo && !echo.GetComponentInChildren<PlayerController>() &&
-            !echo.GetComponentInChildren<Unity.Netcode.NetworkObject>() && !echo.GetComponentInChildren<Collider>() &&
-            echo.GetComponentInChildren<Animator>() && game.RatControllers.Count == 4);
-        var begin = echo ? echo.transform.position : Vector3.zero;
-        yield return Delay(.47f);
-        Check("decoy runs away", echo && Vector3.Distance(begin, echo.transform.position) > .45f);
-        Snapshot("decoy");
-        yield return Delay(.5f);
-        Check("boost still active after one second", Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
-        yield return Delay(1.25f);
-        Check("decoy expires", !echo);
-        Snapshot("cooldown");
-        yield return Delay(.15f);
-        Room.Select(Course.Sprint);
-        Exercises.Wall();
-        yield return Delay(.5f);
-        rat.TauntServerRpc();
-        yield return Delay(.07f);
-        var againstWall = Object.FindAnyObjectByType<FieldEffects>();
-        Check("decoy started facing bookcase", againstWall);
-        yield return Delay(1.45f);
-        Check("bookcase stops decoy before timeout", !againstWall && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
+        var openFloor = rat.CharacterController.transform.position;
+        yield return CheckMirror(rat);
         Room.Select(Course.Escape);
-        yield return Delay(.18f);
-        Check("fighter waits for the original grip release window", SkillDisplays("稍等"));
-        rat.TauntServerRpc();
-        Check("early taps do not count", Jobs.State(rat).Struggle == 0 && Jobs.State(rat).Wait == 0);
-        yield return Delay(.62f);
-        Check("Fighter held", rat.IsHeldByChef);
-        for (int tap = 1; tap <= 3; tap++)
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        Check("fighter starts struggling as soon as grabbed", rat.IsHeldByChef && !grip.CanDropVar.Value &&
+            Struggle.Required == 10);
+        for (int tap = 1; tap < Struggle.Required; tap++)
         {
             rat.TauntServerRpc();
             yield return Delay(.2f);
-            Check($"struggle progress {tap}/4", Jobs.State(rat).Struggle == tap && rat.IsHeldByChef);
+            Check($"struggle progress {tap}/{Struggle.Required}", Jobs.State(rat).Struggle == tap &&
+                Jobs.State(rat).Wait == 0 && rat.IsHeldByChef);
         }
         yield return Delay(.13f);
         Snapshot("struggle");
+        double escapedAt = game.NetworkManager.ServerTime.Time;
         rat.TauntServerRpc();
-        yield return Delay(.15f);
+        rat.SprintAmountVar.Value = 0;
+        rat.IsSprinting = true;
+        yield return Delay(.25f);
         Check("Fighter escaped", !rat.IsHeldByChef && Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
-        Check("fighter cooldown and chef immunity", Jobs.State(rat).Wait is > 59 and <= 60 &&
-            Jobs.State(chef).EscapeLock is > 9 and <= 10);
-        Room.Select(Course.Escape);
+        Check("chef immunity after escape", Jobs.State(chef).EscapeLock is > 9 and <= 10);
+        var escape = Jobs.State(rat);
+        Check("escape gives four seconds of free sprint and one 45 second cooldown", escape.Cooldown == 45 &&
+            escape.Wait is > 44 and <= 45 && System.Math.Abs(escape.BoostUntil - escapedAt - 4) < .05 &&
+            rat.IsSprinting && rat.SprintAmountVar.Value == 0);
+        rat.TauntServerRpc();
+        Check("escape prevents an extra cast", Jobs.State(rat).BoostUntil == escape.BoostUntil &&
+            Jobs.State(rat).Wait == escape.Wait);
+        rat.IsSprinting = false;
+        grip.PickUpRatServerRpc(new(rat), new(chef));
+        Check("escape still blocks immediate regrab", !chef.HeldRat && !rat.IsHeldByChef);
+        yield return Delay(Balance.GrabLockSeconds);
+        grip.PickUpRatServerRpc(new(rat), new(chef));
         yield return Delay(.75f);
+        var held = Jobs.State(rat);
+        Check("regrab preserves the shared 45 second cooldown", rat.IsHeldByChef && chef.HeldRat == rat &&
+            held.Cooldown == 45 && System.Math.Abs(held.Wait + game.NetworkManager.ServerTime.Time - escapedAt - 45) < .1);
+        // R 重练后按 G 脱手，单独验证自由状态下主动发动。
+        Room.Select(Course.Escape);
+        yield return Delay(.65f);
         Exercises.Assist(Course.Escape);
         yield return Delay(.35f);
+        var toFighter = Vector3.ProjectOnPlane(rat.CharacterController.transform.position -
+            chef.CharacterController.transform.position, Vector3.up);
+        Check("G leaves the fighter free in front of the chef", !rat.IsHeldByChef && !chef.HeldRat &&
+            toFighter.magnitude < 1.5f && Vector3.Dot(toFighter.normalized, chef.CharacterController.transform.forward) > .9f &&
+            Jobs.State(rat).Wait == 0 && SkillDisplays("就绪"));
+        double sprintAt = game.NetworkManager.ServerTime.Time;
+        rat.SprintAmountVar.Value = 0;
+        rat.IsSprinting = true;
         rat.TauntServerRpc();
-        Check("near fighter interrupts a grab", !rat.IsHeldByChef && Jobs.State(rat).Wait > 29 &&
-            Capture.BlockSecondsLeft(chef.OwnerClientId) > 0);
+        yield return Delay(.25f);
+        var sprint = Jobs.State(rat);
+        Check("free fighter activates four seconds of stamina on a 45 second cooldown", sprint.Cooldown == 45 &&
+            sprint.Wait is > 44 and <= 45 && System.Math.Abs(sprint.BoostUntil - sprintAt - 4) < .05);
+        Check("fighter sprints on empty without refilling", rat.IsSprinting && rat.SprintAmountVar.Value == 0);
+        Snapshot("stamina");
         var teammate = Exercises.Mice[1];
         var grab = teammate.GetComponentInChildren<RatPickupInteractable>();
         grab.PickUpRatServerRpc(new(teammate), new(chef));
         yield return Delay(.2f);
-        Check("intercept protects a teammate", !chef.HeldRat && !teammate.IsHeldByChef &&
-            SkillDisplays("截击命中  ·  厨师暂时不能抓鼠"));
-        Snapshot("intercept");
-        yield return Delay(Balance.GrabLockSeconds);
-        grab.PickUpRatServerRpc(new(teammate), new(chef));
-        Check("chef can grab the teammate when intercept ends", chef.HeldRat == teammate && teammate.IsHeldByChef);
+        Check("fighter sprint leaves chef free to grab", Capture.BlockSecondsLeft(chef.OwnerClientId) == 0 &&
+            chef.HeldRat == teammate && teammate.IsHeldByChef);
+        rat.TauntServerRpc();
+        yield return Delay(Mathf.Max(0, (float)(sprintAt + 3.55 - game.NetworkManager.ServerTime.Time)));
+        Check("repeat F leaves the active stamina deadline unchanged", rat.IsSprinting && rat.SprintAmountVar.Value == 0 &&
+            Jobs.State(rat).BoostUntil == sprint.BoostUntil);
+        yield return Delay(.7f);
+        Check("empty sprint stops at expiry during cooldown", !rat.IsSprinting && Jobs.State(rat).Wait is > 39 and < 42);
+        grab.DropRatServerRpc(new(teammate), new(chef));
+        grip.PickUpRatServerRpc(new(rat), new(chef));
+        yield return Delay(.2f);
+        rat.TauntServerRpc();
+        Check("manual sprint also blocks struggle", rat.IsHeldByChef && Jobs.State(rat).Struggle == 0 &&
+            System.Math.Abs(Jobs.State(rat).Wait + game.NetworkManager.ServerTime.Time - sprintAt - 45) < .1);
         Room.Select(Course.Rescue);
         Exercises.Wall();
         yield return Delay(.7f);
@@ -187,28 +418,39 @@ internal static class RoomChecks
         Snapshot("wall-before");
         rat.TauntServerRpc();
         yield return Delay(.38f);
-        Check("rendered silhouette behind wall", OutlineCovers(chef));
+        Check("rendered cyan silhouette behind wall", OutlineCovers(chef) &&
+            ScoutVision.Image.color is { r: < .5f, g: > .7f, b: > .8f });
+        CheckScoutTarget(rat, screen);
         Snapshot("wall-after");
         rat.TauntServerRpc();
         yield return Delay(.18f);
         Check("outline clears on release", !ScoutVision.Image);
+        Check("release clears all objective markers", !screen.AlertMessageElements.Any(IsObjectivePin));
         Room.Select(Course.Rescue);
         yield return Delay(.85f);
         Room.Trace($"Cage count={Exercises.Trapped}, outside={rat.CharacterController.transform.position}, interact={string.Join(",", rat.PossibleInteractables.ConvertAll(x => x.GetType().Name))}");
         Check("two held and outsider free", Exercises.Trapped == 2 && !rat.IsInCage());
         Check("ready to open with E", rat.PossibleInteractables.Exists(x => x is CageDoorInteractable));
         rat.TauntServerRpc();
-        yield return Delay(.12f);
-        Check("scout active", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time);
+        yield return Delay(.25f);
+        Check("scout active", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time && ScoutVision.Image);
+        CheckScoutTarget(rat, screen);
         Snapshot("scout");
-        rat.SprintAmountVar.Value = 0;
+        rat.SprintAmountVar.Value = .6f;
         rat.IsSprinting = true;
+        yield return new WaitForFixedUpdate();
+        Check("scout pays native sprint cost", rat.IsSprinting &&
+            Mathf.Abs(.6f - rat.SprintAmountVar.Value - Time.fixedDeltaTime / rat.Movement.SprintDuration) < .0001f);
+        rat.SprintAmountVar.Value = 0;
         yield return Delay(.22f);
-        Check("scout sprints with empty stamina", rat.IsSprinting && rat.SprintAmountVar.Value == 0);
+        Check("scouting cannot sustain an exhausted sprint", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time &&
+            !rat.IsSprinting);
         rat.IsSprinting = false;
         rat.TauntServerRpc();
         yield return Delay(.16f);
-        Check("scout released", Jobs.State(rat).BoostUntil == 0 && Jobs.State(rat).Energy <= 2.51f);
+        Check("scout released", !ScoutVision.Image && !screen.AlertMessageElements.Any(IsObjectivePin) &&
+            Jobs.State(rat).BoostUntil == 0 &&
+            Jobs.State(rat).Energy <= 2.51f && Jobs.State(rat).Wait > 0);
         door.IsTimingVar.Value = true;
         Check("faster rescue", Mathf.Abs(door.InteractionTime - 3f) < .01f);
         door.IsTimingVar.Value = false;
@@ -269,7 +511,7 @@ internal static class RoomChecks
         Check("moving target detected", Jobs.State(chef).Cue == Cue.Heard);
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
-        Check("shared listen cooldown", Jobs.State(chef).Wait is > 28 and <= 30);
+        Check("personal listen cooldown", Jobs.State(chef).Wait is > 28 and <= 30);
         yield return Delay(.25f);
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
@@ -279,12 +521,16 @@ internal static class RoomChecks
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
         chef.MovementStateVar.Value = ChefMovementState.Prone;
         yield return Delay(.85f);
-        Check("prone breath starts", Jobs.State(chef).HiddenUntil > chef.NetworkManager.ServerTime.Time);
+        Check("prone breath starts for this chef", Jobs.State(chef).HiddenUntil > chef.NetworkManager.ServerTime.Time &&
+            Jobs.State(chef).HiddenActor == chef.NetworkObjectId &&
+            Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time) &&
+            !Stealth.Hidden(rat.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
         Snapshot("breath");
         yield return Delay(.1f);
         chef.MovementStateVar.Value = ChefMovementState.Default;
         yield return Delay(.25f);
-        Check("standing breaks stealth", Jobs.State(chef).HiddenUntil == 0 && Jobs.State(chef).BreathWait > 19);
+        Check("standing breaks stealth", Jobs.State(chef).HiddenUntil == 0 && Jobs.State(chef).BreathWait > 19 &&
+            !Stealth.Hidden(chef.NetworkObjectId, chef.NetworkManager.ServerTime.Time));
         Session.Style = ChefStyle.Scarecrow;
         Room.Select(Course.Listening);
         yield return Delay(.75f);
@@ -299,37 +545,45 @@ internal static class RoomChecks
         Snapshot("double");
         Exercises.ToCage();
         yield return Delay(.5f);
-        Check("cage ends the illusion", !FieldEffects.ChefDouble);
+        Check("the cage does not cancel the double", FieldEffects.ChefDouble);
         var oldCage = game.RatCage.transform.position;
         var oldLocation = game.RatCage.LocationVar.Value;
         door.IsTimingVar.Value = true;
         Check("moving cage refuses active rescue", !CageMove.TryMove(chef));
         door.IsTimingVar.Value = false;
-        Check("move empty cage", CageMove.TryMove(chef));
+        Exercises.Assist(Course.Listening);
+        Check("G moves the empty cage", CageMove.Remaining(chef.OwnerClientId) > 59);
         yield return Delay(.45f);
         Check("same cage and sudoku at new site", game.RatCage.LocationVar.Value != oldLocation &&
             Vector3.Distance(oldCage, game.RatCage.transform.position) > 2 &&
             Vector3.Distance(Exercises.Board.transform.position, game.RatCage.transform.position) < 1.2f &&
-            CageMove.Remaining > 59);
-        Session.Style = ChefStyle.Listen;
-        Room.Select(Course.Listening);
-        yield return Delay(.5f);
-        Exercises.GiveCheese();
-        var foodBait = chef.HeldObject;
-        Check("cheese starts a single trap", Bait.TryPlace(chef) && Bait.IsMarked(foodBait, Jobs.State(chef)) && !chef.IsHoldingItem);
-        foodBait.StartInteract(rat);
-        Check("cheese alarm preserves the item and expires", Bait.Tick() && !Bait.Tick() && rat.HeldObject == foodBait && Jobs.State(chef).BaitWait > 44);
-        // 原版 AlertMessageElement 在下一帧 Start 才登记到 GameScreen。
-        yield return null;
-        Check("native cheese alert reached chef", GameCanvas.instance.GetScreen<GameScreen>().GetAlertWithId("ratlab_bait"));
-        foodBait.Drop(rat);
+            CageMove.Remaining(chef.OwnerClientId) > 59);
+        var cagePin = screen.GetAlertWithId("ratlab-cage");
+        Check("native marker points at the moved cage", cagePin && cagePin.isActiveAndEnabled &&
+            Vector3.Distance(cagePin.WorldPos, game.RatCage.transform.position) < .01f);
+        Snapshot("cage-moved");
+        Exercises.ToCage();
+        yield return Delay(.25f);
+        Check("T follows the moved cage", Listening.CageDistance(chef) <= Balance.CageMoveReach);
         Session.Style = ChefStyle.Hunt;
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
         yield return Delay(.7f);
-        Check("hunter needs a real target", Room.TryListen() && Jobs.State(chef).HuntPhase == 1);
-        yield return Delay(.9f);
-        Check("hunter tracks one mouse", Jobs.State(chef).HuntTarget == rat.NetworkObjectId && Jobs.State(chef).HuntPhase == 2);
+        Check("hunter aims without spending cooldown", Room.TryListen() && Jobs.State(chef).HuntPhase == 1 &&
+            Jobs.State(chef).Wait == 0);
+        chef.CameraPositionTransform.LookAt(chef.CameraPositionTransform.position + Vector3.up + Vector3.back);
+        yield return Delay(.2f);
+        Check("lost aim before lock costs no cooldown", Jobs.State(chef).HuntPhase == 3 && Jobs.State(chef).Wait == 0);
+        chef.CameraPositionTransform.LookAt(rat.CharacterController.transform.position);
+        double aimedAt = game.NetworkManager.ServerTime.Time;
+        Check("hunter can retry immediately", Room.TryListen() && Jobs.State(chef).HuntPhase == 1 &&
+            System.Math.Abs(Jobs.State(chef).HuntUntil - aimedAt - .5) < .05);
+        yield return Delay(.7f);
+        var hunt = Jobs.State(chef);
+        double lockedAt = game.NetworkManager.ServerTime.Time - (hunt.Cooldown - hunt.Wait);
+        Check("hunter locks one mouse for seven seconds and starts cooldown on lock",
+            hunt.HuntTarget == rat.NetworkObjectId && hunt.HuntPhase == 2 && hunt.Wait is > 29 and <= 30 &&
+            System.Math.Abs(hunt.HuntUntil - lockedAt - 7) < .15);
         Check("only target warned", Jobs.State(rat).HuntPhase == 2 && Jobs.State(Exercises.Mice[1]).HuntPhase == 0);
         Check("hunter sees mouse silhouette", ScoutVision.Image && ScoutVision.Image.isActiveAndEnabled);
         var farSide = new Vector3(-3.65f, .115f, -2.7f);
@@ -343,7 +597,7 @@ internal static class RoomChecks
         Snapshot("hunter");
         Exercises.ToCage();
         yield return Delay(.4f);
-        Check("returning to the cage ends hunt", Jobs.State(chef).HuntPhase == 3);
+        Check("returning to the cage keeps hunt", Jobs.State(chef).HuntPhase == 2);
         Session.Style = ChefStyle.Listen;
         Room.Select(Course.Dodge);
         yield return Delay(3.35f);
@@ -368,8 +622,10 @@ internal static class RoomChecks
         Check("timeout blocks late score", clock.Finished && !clock.Won && clock.Secured == 2);
         Check("challenge starts", chef.IsControlled && Exercises.Trapped == 0 && Exercises.ChallengeText.Length > 0);
         Room.Select(Course.Flight);
+        rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
         yield return Delay(.45f);
         Check("flight role", Jobs.State(rat).Job == Job.Glider);
+        yield return CheckLanding(rat);
         Room.Select(Course.Thunder);
         yield return Delay(.75f);
         var heldByCook = chef.HeldRat;
@@ -377,19 +633,23 @@ internal static class RoomChecks
         Snapshot("storm-before");
         rat.TauntServerRpc();
         yield return Delay(.2f);
-        Check("thunder window and cooldown", Jobs.State(rat).StormUntil > rat.NetworkManager.ServerTime.Time && Jobs.State(rat).Wait is > 89 and <= 90);
+        Check("shaman starts a personal 90 second cooldown", Jobs.State(rat).Cooldown == 90 &&
+            Jobs.State(rat).Wait is > 89 and <= 90);
         Check("thunder drops the rat without a stun", heldByCook && !heldByCook.IsHeldByChef && !chef.HeldRat &&
             Capture.BlockSecondsLeft(chef.OwnerClientId) == 0);
         Snapshot("thunder");
         heldByCook.GetComponentInChildren<RatPickupInteractable>().PickUpRatServerRpc(new(heldByCook), new(chef));
         yield return Delay(.25f);
         rat.TauntServerRpc();
-        Check("immediate regrab survives the rest of the same storm", heldByCook.IsHeldByChef && chef.HeldRat == heldByCook);
+        Check("repeat thunder on cooldown does not undo a fresh grab", heldByCook.IsHeldByChef && chef.HeldRat == heldByCook);
         Exercises.HoldCheese = true;
         Room.Select(Course.Thunder);
+        rat.TeleportTo(farSide, Quaternion.LookRotation(Vector3.left));
         yield return Delay(.65f);
         var cheese = chef.HeldObject;
         Check("thunder exercise holds cheese", cheese && cheese.ItemId == "cheese" && cheese.HeldBy == chef);
+        Check("shaman and chef are separated by a solid wall", Physics.Linecast(rat.FirstPersonCameraPosition.position,
+            chef.CharacterController.transform.position, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore));
         rat.TauntServerRpc();
         yield return Delay(.4f);
         Check("thunder drops the actual item", cheese && !cheese.HeldBy && !chef.HeldObject);
@@ -455,7 +715,9 @@ internal static class RoomChecks
             MoveGhost(ghost, rat.CharacterController.transform.position);
             Check("returned to original body", Jobs.Return(rat.OwnerClientId) && rat.IsControlled);
             Check("return releases item without transferring", food && !food.HeldBy && !rat.HeldObject);
-            Check("minimum price and cooldown", Jobs.State(rat).Energy <= 7f && Jobs.State(rat).Wait >= 12f);
+            var paid = Jobs.State(rat);
+            Room.Trace($"Spirit return energy={paid.Energy:F6} wait={paid.Wait:F6}");
+            Check("minimum price and cooldown", paid.Energy <= 7f && paid.Wait >= 12f - .001f);
             rat.TauntServerRpc();
             Check("no rapid reentry", !Projection.Active);
             yield return Delay(.2f);
@@ -531,7 +793,12 @@ internal static class RoomChecks
             Check($"swap {scene} starting seats", original && original.IsHeldByChef && (original == rat) == fromHand &&
                 Exercises.Trapped == 3 && !door.IsOpenVar.Value);
             rat.TauntServerRpc();
-            yield return Delay(.45f);
+            var newGrip = chef.HeldRat.GetComponentInChildren<RatPickupInteractable>();
+            Check($"swap {scene} new grip starts locked", !newGrip.CanDropVar.Value);
+            yield return Delay(.24f);
+            Check($"swap {scene} cannot skip original grip window", !newGrip.CanDropVar.Value);
+            yield return Delay(.43f);
+            Check($"swap {scene} release becomes available", newGrip.CanDropVar.Value);
             Check($"swap {scene} exchanges both hand references", chef.HeldRat && chef.HeldRat != original &&
                 chef.HeldRat.IsHeldByChef && original.IsInCage() && !original.IsHeldByChef && rat.IsHeldByChef != fromHand);
             Check($"swap {scene} preserves prisoners and closes no door", Exercises.Trapped == 3 &&
@@ -602,6 +869,7 @@ internal static class RoomChecks
             int site = Seating.Site(firstPlan, i + 1);
             var goal = Restaurant.Goals[i];
             Check("map label " + goal, goal.GetGoalLocation() == Restaurant.Room(site));
+            Check("tour room label " + goal, Exercises.Station.Contains(Restaurant.SiteName(site)));
             Snapshot("station-" + i);
         }
         Room.Select(Course.Layout);
@@ -612,13 +880,12 @@ internal static class RoomChecks
         yield return Delay(.7f);
         Check("original locations restored", Restaurant.Layout == 0 && GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
         Check("reset", Jobs.State(rat).Wait == 0 && !rat.IsHeldByChef && !rat.IsInCage() && rat.IsControlled);
-        Room.Trace($"CHECKS FINISHED failures={_failed}");
-        Application.Quit();
+        yield return KitchenChecks();
     }
 
     private static IEnumerator CheckStations()
     {
-        // 六个循环排列，让每一套机关在每一张桌上真正生成一次。
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
         var altar = Object.FindAnyObjectByType<Pentagram>();
         var bell = Object.FindAnyObjectByType<BellInteractable>();
         var phone = Object.FindAnyObjectByType<PhoneInteractable>();
@@ -627,14 +894,43 @@ internal static class RoomChecks
         var mouse = Exercises.Mice[0];
         var lighter = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
             .First(p => p.ItemId == "lighter" && !p.HeldBy);
-        for (int n = 0; n < Seating.Sites; n++)
+        var desk = computer.transform.position;
+        var originals = Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length;
+        var landings = new System.Collections.Generic.HashSet<(int, int)>();
+        for (int n = 1; n <= Seating.Plans; n++)
         {
-            int plan = 0;
-            for (int i = 0; i < Seating.Objects; i++)
-                plan |= (1 + (n + i) % Seating.Sites) << (3 * i);
+            int plan = Seating.Compose((n - 1) % Seating.Altars + 1, n);
+            Check($"layout {n} excludes closed shelves", !Seating.Uses(plan, 11) && !Seating.Uses(plan, 13));
             Restaurant.Apply(plan);
-            Restaurant.PlaceRing();
+            // InitializePlanElements 将旧行安排在帧末销毁，下一帧才只剩当前方案的行。
+            yield return null;
+            // 电脑留在原位。三件换位任务使用原版 Tab 条目，缺项时仅临时补一条用于验证原版 Update。
+            var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
+            var entries = new PlanElement[3];
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var goal = Restaurant.Goals[i];
+                entries[i] = pages.FirstOrDefault(page => page.MyGoal == goal);
+                if (!entries[i])
+                {
+                    entries[i] = Object.Instantiate(screen.PlanElementPrefab, screen.PlanParent);
+                    entries[i].SetGoal(goal);
+                }
+            }
             yield return Delay(.32f);
+            for (int i = 0; i < entries.Length; i++)
+            {
+                var goal = Restaurant.Goals[i];
+                string location = Restaurant.SiteName(Seating.Site(plan, i + 1));
+                Check($"layout {n} short location {goal}", location.Length > 0 &&
+                    PlanElement.GetGoalText(goal, true, true).Contains(location));
+                Check($"layout {n} Tab location {goal}", entries[i] && entries[i].GoalText.text.Contains(location));
+                if (entries[i] && !pages.Contains(entries[i]))
+                    Object.Destroy(entries[i].gameObject);
+            }
+            Check($"layout {n} original furniture", !GameObject.Find("salontafel(Clone)") &&
+                computer.transform.position == desk &&
+                Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length == originals);
             Vector3 Table(int station) => Restaurant.Place(Seating.Site(plan, station));
             Check($"layout {n} ritual and lights", Vector3.Distance(altar.transform.position, Table(0)) < .02f &&
                 altar.GetComponentsInChildren<WaxineInteractable>().Count(x => Vector3.Distance(x.transform.position, Table(0)) < .75f) == 5);
@@ -647,15 +943,31 @@ internal static class RoomChecks
                 computer.GetComponentsInChildren<Interactable>().Count(x => Vector3.Distance(x.transform.position, Table(4)) < 1) >= 10);
             Check($"layout {n} devices remain visible", new Component[] { altar, phone, bell, computer }
                 .All(device => device.GetComponentsInChildren<MeshRenderer>().All(r => !r.forceRenderingOff)));
+            for (int station = 0; station < Seating.Objects; station++)
+            {
+                int site = Seating.Site(plan, station);
+                if (!landings.Add((station, site)))
+                    continue;
+                Exercises.FocusStation(station);
+                yield return Delay(.45f);
+                var offset = mouse.CharacterController.transform.position - Table(station);
+                Check($"tour {site}/{station} lands on furniture", offset.y is > -.02f and < .48f &&
+                    Vector3.ProjectOnPlane(offset, Vector3.up).magnitude < 1.1f);
+                Room.Trace($"Tour {site}/{station} offset={offset}");
+                if (station == 0 || site is 9 or 12)
+                    Snapshot($"spot-{site}-{station}");
+            }
             // 近距离采用游戏实际选择出的目标，不以场景中存在 Collider 代替可操作性。
             var candles = altar.GetComponentsInChildren<WaxineInteractable>();
             lighter.StartInteract(mouse);
-            yield return CanReach(n, 0, candles[0], Table(0));
+            foreach (var candle in candles)
+                yield return CanReach(n, 0, candle, Table(0));
             lighter.Drop(mouse);
             yield return CanReach(n, 1, bell, Table(1));
             yield return CanReach(n, 2, phone.GetComponentsInChildren<PhoneButtonInteractable>()[0], Table(2));
             yield return CanReach(n, 3, ring.GetComponent<StealInteractable>(), Table(3));
-            yield return CanReach(n, 4, computer.GetComponentsInChildren<NumpadInteractable>()[0], Table(4));
+            if (n == 1)
+                yield return CanReach(n, 4, computer.GetComponentsInChildren<NumpadInteractable>()[0], Table(4));
         }
     }
 
@@ -673,7 +985,7 @@ internal static class RoomChecks
             yield return Delay(.12f);
             mouse.FirstPersonCameraPosition.LookAt(target);
             yield return Delay(.09f);
-            if (mouse.PossibleInteractables.Any(x => x.GetType() == control.GetType()))
+            if (mouse.PossibleInteractables.Contains(control))
             {
                 Check($"layout {row} usable {control.GetType().Name}", true);
                 yield break;

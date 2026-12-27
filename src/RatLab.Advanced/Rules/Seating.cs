@@ -3,15 +3,38 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
-/// <summary>五个位置字段依次代表法阵、铃、电话、戒指、电脑，0 保留原位。方案与本局任务清单无关。</summary>
+/// <summary>低三位是法阵点，其余位是整套任务的方案编号。两项各自用 0 表示保留原位。</summary>
 internal static class Seating
 {
-    public const int Sites = 6;
+    public const int Altars = 6;
+    public const int Plans = 8;
     public const int Objects = 5;
-    public static int Site(int layout, int index) => (layout >> (3 * index)) & 7;
 
-    public static bool ReturnRing(int previous, int next) =>
-        Site(previous, 3) != 0 && Site(next, 3) == 0;
+    // 每行依次为铃、电话、戒指、电脑。只抽整行，避免单独可用的点组合后互相遮挡。
+    // 保留原站点编号。厨房中岛和出酒台的封闭下层（11、13）不能从外侧进入。
+    private static readonly int[,] Stations =
+    {
+        { 0, 0, 0, 0 },
+        { 7, 8, 9, 14 },
+        { 8, 10, 12, 14 },
+        { 10, 7, 9, 14 },
+        { 7, 9, 12, 14 },
+        { 9, 8, 12, 14 },
+        { 12, 10, 9, 14 },
+        { 8, 7, 12, 14 },
+        { 10, 8, 9, 14 }
+    };
+
+    public static int Compose(int altar, int plan) => (plan << 3) | altar;
+
+    public static int Site(int layout, int index) =>
+        index == 0 ? layout & 7 : Stations[layout >> 3, index - 1];
+
+    public static bool Valid(int layout) =>
+        layout >= 0 && (layout & 7) <= Altars && (layout >> 3) <= Plans;
+
+    public static bool RingMoved(int previous, int next) =>
+        Site(previous, 3) != Site(next, 3);
 
     public static bool Uses(int layout, int site)
     {
@@ -21,50 +44,20 @@ internal static class Seating
         return false;
     }
 
-    public static bool Valid(int layout)
-    {
-        if (layout < 0 || (layout >> (Objects * 3)) != 0)
-            return false;
-        int seen = 0;
-        for (int i = 0; i < Objects; i++)
-        {
-            int site = Site(layout, i);
-            if (site == 0 && i > 0)
-                continue;
-            if (site == 0)
-                site = 1;
-            if (site > Sites || (seen & (1 << site)) != 0)
-                return false;
-            seen |= 1 << site;
-        }
-        return true;
-    }
-
     public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick, bool storageCage = false)
     {
-        var free = new List<int> { 1, 2, 3, 4, 5, 6 };
-        if (storageCage)
-            free.Remove(3);
-        int layout = 0;
-        if (ritual)
+        int Choose(int count, int last, int blocked = 0)
         {
-            // 避免连续两局在同一个位置出现。1 是办公室旧茶几。
-            int last = Site(previous, 0);
-            if (last == 0)
-                last = 1;
-            bool removed = free.Remove(last);
-            layout = free[pick(free.Count)];
-            if (removed)
-                free.Add(last);
+            var choices = new List<int>(count);
+            for (int i = 1; i <= count; i++)
+                if (i != last && i != blocked)
+                    choices.Add(i);
+            return choices[pick(choices.Count)];
         }
-        free.Remove(ritual ? layout : 1);
-        if (goals)
-            for (int i = 1; i < Objects; i++)
-            {
-                int slot = pick(free.Count);
-                layout |= free[slot] << (3 * i);
-                free.RemoveAt(slot);
-            }
-        return layout;
+
+        // 法阵原位就是 1 号茶几。3 号点与储藏室鼠笼共用一条通道。
+        int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0) : 0;
+        int plan = goals ? Choose(Plans, previous >> 3) : 0;
+        return Compose(altar, plan);
     }
 }

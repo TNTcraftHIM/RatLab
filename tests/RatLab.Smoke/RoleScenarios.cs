@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using System.Reflection;
+using BepInEx.Configuration;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -16,32 +18,58 @@ internal static partial class Scenarios
     {
         EnterLobby(time - .25f);
         var info = job == Job.Scout ? Job.Medium : Job.Scout;
-        StartRound(time, new[] { job, Job.Fighter, Job.Trickster, info }, ChefStyle.Listen);
+        var melee = job == Job.Fighter ? Job.Glider : Job.Fighter;
+        StartRound(time, new[] { job, melee, Job.Trickster, info }, ChefStyle.Listen);
         Draw();
         Require(UiProbe.Hud?.StartsWith($"match/{job}/") == true, $"host plays {job}");
     }
 
-    private static void CheckScout()
+    private static void CheckFighterSprint()
     {
-        StartAs(51f, Job.Scout);
+        StartAs(46f, Job.Fighter);
+        float speed = Runner.Velocity.x;
         Runner.IsSprinting = false;
         Runner.SprintAmountVar.Value = 0;
         InputController.instance.sprintHeld = true;
         Runner.TauntServerRpc();
         Runner.PhysicsTick();
         Draw();
-        Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4, "scout has a four-second local window");
-        Require(Runner.IsSprinting && Runner.SprintAmountVar.Value == 0, "sprint with no stamina does not grant energy");
+        Require(UiProbe.BoostUntil == 50 && UiProbe.Wait == 45, "a free fighter gets four seconds on the shared forty-five-second clock");
+        Require(Runner.IsSprinting && Runner.SprintAmountVar.Value == 0 && Runner.Velocity.x == speed,
+            "an exhausted fighter can sprint without gaining stamina or acceleration");
         Runner.SprintAmountVar.Value = .32f;
+        Tick(49.75f);
+        Runner.TauntServerRpc();
         Runner.PhysicsTick();
-        Require(Almost(Runner.SprintAmountVar.Value, .32f), "existing stamina preserved");
+        Draw();
+        Require(Almost(Runner.SprintAmountVar.Value, .32f) && UiProbe.BoostUntil == 50 && Runner.Velocity.x == speed,
+            "a repeated press preserves the original stamina deadline and normal speed");
+        Tick(50);
+        Runner.PhysicsTick();
+        Require(Almost(Runner.SprintAmountVar.Value, .316f), "fighter resumes normal sprint cost at four seconds");
+        InputController.instance.sprintHeld = false;
+    }
+
+    private static void CheckScout()
+    {
+        StartAs(51f, Job.Scout);
+        Runner.IsSprinting = true;
+        Runner.SprintAmountVar.Value = .32f;
+        InputController.instance.sprintHeld = true;
+        Runner.TauntServerRpc();
+        Runner.PhysicsTick();
+        Draw();
+        Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4 && Last(Fighter).BoostUntil == 0,
+            "only the scanning scout receives the four-second vision window");
+        Require(Almost(Runner.SprintAmountVar.Value, .316f), "scanning costs normal sprint stamina");
+        Runner.SprintAmountVar.Value = 0;
+        Runner.PhysicsTick();
+        Require(!Runner.IsSprinting, "scanning does not allow an exhausted sprint");
         Tick(52.5f);
         Runner.TauntServerRpc();
         Draw();
         Require(UiProbe.BoostUntil <= Time.time && Almost(UiProbe.Energy, 2.5f) && UiProbe.Wait > 0,
-            "scout can stop without losing the full reserve");
-        Runner.PhysicsTick();
-        Require(Almost(Runner.SprintAmountVar.Value, .316f), "normal sprint cost resumes");
+            "stopping the scan preserves unused energy");
         InputController.instance.sprintHeld = false;
     }
 
@@ -50,6 +78,7 @@ internal static partial class Scenarios
         StartAs(56f, Job.Glider);
         var jump = InputController.instance.PlayerInput.actions["Jump"];
         Runner.IsSprinting = false;
+        Runner.CharacterController.transform.position.y = 10;
         void Fall(float airborne = .3f, float energy = .50f)
         {
             Runner.Airborne(airborne, -.1f);
@@ -70,6 +99,7 @@ internal static partial class Scenarios
         Fall();
         Require(!UiProbe.Gliding, "no glide during transit");
         Runner.TeleporterFadeProgress = 0;
+        Runner.CharacterController.transform.position.y = 9;
         Fall();
         Require(UiProbe.Gliding && Almost(Runner.Velocity.y, -.9f * Time.fixedDeltaTime),
             "glider caps falling after gravity");
@@ -82,13 +112,48 @@ internal static partial class Scenarios
         Require(Runner.SprintAmountVar.Value == 0, "glider cannot overspend");
         Fall();
         Require(!UiProbe.Gliding && Runner.Velocity.y < -.1f, "no mid-air restart after exhaustion");
-        Runner.IsGroundedOrClimbing = true;
-        Runner.PhysicsTick();
-        Fall();
-        Require(UiProbe.Gliding, "landing permits another glide");
-        Runner.IsGroundedOrClimbing = true;
-        Runner.PhysicsTick();
         jump.Held = false;
+        for (int height = 8; height > 0; height -= 2)
+        {
+            Runner.CharacterController.transform.position.y = height;
+            Fall();
+        }
+        Runner.CharacterController.transform.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Require(Runner.HardLandings == 1, "exhausting the glide high above the ground still causes a hard landing");
+        Runner.CharacterController.transform.position.y = 10;
+        Fall();
+        jump.Held = true;
+        Runner.CharacterController.transform.position.y = 3;
+        Fall();
+        Require(UiProbe.Gliding, "a fresh jump can glide close to the floor");
+        jump.Held = false;
+        Runner.CharacterController.transform.position.y = 1;
+        Fall();
+        Runner.CharacterController.transform.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Require(Runner.HardLandings == 1, "a low glide resets the fall distance before a short unassisted descent");
+        Runner.CharacterController.transform.position.y = 10;
+        Fall();
+        jump.Held = true;
+        Runner.CharacterController.transform.position.y = 6;
+        Fall();
+        Require(UiProbe.Gliding, "the high glide actually started");
+        jump.Held = false;
+        Runner.CharacterController.transform.position.y = 2;
+        Fall();
+        Runner.CharacterController.transform.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Require(Runner.HardLandings == 2, "after release the full six-unit drop from the last glide counts");
+        Runner.CharacterController.transform.position.y = 10;
+        Fall();
+        Runner.CharacterController.transform.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Require(Runner.HardLandings == 3, "the next unassisted jump has normal fall damage");
     }
 
     private static void CheckLocalSpirit()
@@ -120,18 +185,26 @@ internal static partial class Scenarios
         Require(Last(1).Job == Job.Shaman && Last(2).Job == Job.Glider && Last(3).Job == Job.Medium,
             "new roles reach their own actors");
         UiProbe.AllowSceneEffect = false;
+        Fighter.caged = true;
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Tick(58.5f);
-        Require(Last(1).Wait == 0 && Game.Ghosts.Count == 0,
-            "scene rejection starts no cooldown or possession");
+        Require(UiProbe.Thunder == 0 && Last(1).Wait == 0 && Game.Ghosts.Count == 0,
+            "a caged shaman and a failed projection spend no cooldown");
+        Fighter.caged = false;
         UiProbe.AllowSceneEffect = true;
+        Scout.Grab(Chef);
+        Require(Scout.IsHeldByChef, "the chef is holding a rat before thunder");
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
-        Require(Last(1).Wait == 90 && Last(1).StormUntil > Time.time,
-            "successful storm starts its cooldown");
+        Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
+            "thunder immediately frees the captive and starts its personal cooldown");
+        int alerts = Game.alerts.Count;
+        Game.ShowAlertClientRpc(new Vector3(12));
+        Game.ShowAlertWithIdClientRpc(new Vector3(13), new Unity.Collections.FixedString64Bytes("bell"));
+        Require(Game.alerts.Count == alerts + 2, "thunder leaves ordinary task alerts intact");
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId,
             "medium frame follows spirit");
         Request(3, 0);
@@ -144,171 +217,280 @@ internal static partial class Scenarios
         Tick(59);
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
-        Require(UiProbe.Thunder == 2, "cooldowns suppress repeated calls to effect boundaries");
+        Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
     }
 
     private static void CheckStealth()
     {
-        var host = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
-        host.MovementStateVar.Value = ChefMovementState.Prone;
+        int before = Bus.Sent.Count;
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(160);
         Tick(160.45f);
-        Require(Last(1).HiddenUntil == 0, "no instant stealth");
+        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => message.Bytes.Length == 181),
+            "charging at the cage does not publish stealth");
         Tick(160.7f);
-        Require(Last(1).HiddenActor == host.NetworkObjectId && Last(1).HiddenUntil > 165,
-            "stealth attached to the correct network object");
-        host.MovementStateVar.Value = ChefMovementState.Prone;
-        Chef.MovementStateVar.Value = ChefMovementState.Prone;
-        Tick(161.5f);
-        Require(Last(4).HiddenActor == host.NetworkObjectId, "other chef cannot interrupt an active breath");
-        host.MovementStateVar.Value = ChefMovementState.Default;
+        var hidden = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, Time.time + 5d);
+        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId && UiProbe.Hidden(Chef.NetworkObjectId, Time.time) &&
+            Last(1).HiddenActor == 0 && Last(1).HiddenUntil == 0, "the chef can hide at the cage without leaking a HUD marker");
+        before = Bus.Sent.Count;
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
         Tick(162);
-        Require(Last(1).HiddenUntil == 0 && Almost(Last(4).BreathWait, 20), "standing starts team cooldown");
+        var audible = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, 0);
+        Require(Last(Chef).BreathWait == 20 && !UiProbe.Hidden(Chef.NetworkObjectId, Time.time),
+            "standing restores the chef's sound and starts a twenty-second cooldown");
+        CheckClientWindow(hidden, audible, () => UiProbe.Hidden(Chef.NetworkObjectId, Time.time));
+        Chef.MovementStateVar.Value = ChefMovementState.Prone;
+        Tick(163);
         Tick(183);
-        Require(Last(1).HiddenUntil == 0, "holding prone through cooldown cannot restart stealth");
+        Require(Last(Chef).HiddenUntil == 0, "holding prone through cooldown cannot restart stealth");
         Chef.MovementStateVar.Value = ChefMovementState.Default;
         Tick(184);
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(185);
         Tick(185.7f);
-        Require(Last(1).HiddenActor == Chef.NetworkObjectId, "second chef can activate after reset");
+        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId, "a fresh press starts another breath");
         Chef.NetworkObjectId++;
         Tick(186);
-        Require(Last(1).HiddenUntil == 0, "a replacement object cannot inherit stealth");
+        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).BreathWait == 20 && !UiProbe.Hidden(Chef.NetworkObjectId - 1, Time.time),
+            "replacement clears the old sound filter and keeps the owner's cooldown");
         Chef.MovementStateVar.Value = ChefMovementState.Default;
     }
 
-    private static void CheckRepeatSkills()
+    private static void CheckEscapeSprint()
     {
-        Game.Ghosts.Clear();
-        Game.RatControllers.Clear();
-        // Eleven rats allow two of each repeatable role, and exactly one of each specialist.
-        for (ulong id = 9; id <= 12; id++)
-            Net.ConnectedClients.Add(id, new object());
-        foreach (ulong id in Net.ConnectedClientsIds.Where(id => id != 0 && id != 4))
-        {
-            var rat = new RatController(id);
+        SeatPlayers(4, 4);
+        StartAs(190, Job.Fighter);
+        Runner.Grab(Chef);
+        Struggle(Runner, 191.125f);
+        Runner.IsSprinting = true;
+        Runner.SprintAmountVar.Value = .5f;
+        Runner.PhysicsTick();
+        Require(!Runner.IsHeldByChef && Runner.SprintAmountVar.Value == .5f && Runner.Velocity.x == 0,
+            "a successful local escape grants the same free sprint without acceleration");
+        Tick(195.125f);
+        Runner.PhysicsTick();
+        Require(Almost(Runner.SprintAmountVar.Value, .496f) && Last(Runner).Wait == 41,
+            "the escape burst ends after four seconds and leaves forty-one seconds of cooldown");
+    }
+
+    private static RatController AimAtRat()
+    {
+        var eye = Chef.CameraPositionTransform;
+        eye.position = Chef.CharacterController.transform.position + new Vector3(0, 1, 0);
+        eye.forward = new Vector3(0, 0, 1);
+        var target = Game.RatControllers.Single(rat => rat.OwnerClientId == 1);
+        target.CharacterController.transform.position = eye.position + new Vector3(0, 0, 4);
+        return target;
+    }
+
+    private static void CheckHunt()
+    {
+        SeatPlayers(7, 0);
+        EnterLobby(240);
+        StartRound(240.5f);
+        AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Hunt);
+        Tick(241);
+        var target = AimAtRat();
+        var other = Game.RatControllers.Single(rat => rat.OwnerClientId == 2);
+        var input = InputController.instance;
+        Physics.Wall = true;
+        input.sprint = true;
+        Tick(241.125f);
+        Require(Last(Chef).HuntPhase == 0 && Last(Chef).Wait == 0, "no line of sight means no aim or cooldown");
+        Physics.Wall = false;
+        input.sprint = true;
+        Tick(241.25f);
+        var aiming = Last(Chef);
+        Require(aiming.HuntPhase == 1 && aiming.HuntUntil == 241.75 && aiming.Wait == 0 && aiming.HuntTarget == 0 &&
+            Last(target).HuntPhase == 1 && Last(other).HuntPhase == 0, "only the hunter and target receive half a second of warning");
+        int before = Bus.Sent.Count;
+        input.sprint = true;
+        Tick(241.375f);
+        Require(Bus.Sent.Count == before && Last(Chef).HuntUntil == aiming.HuntUntil,
+            "a second press during aim neither restarts nor rebroadcasts the warning");
+        Physics.Wall = true;
+        Tick(241.5f);
+        Require(Last(Chef).HuntPhase == 3 && Last(Chef).HuntUntil == 242.5 && Last(Chef).Wait == 0,
+            "losing sight before lock gives a one-second notice without charging the skill");
+        Physics.Wall = false;
+        input.sprint = true;
+        Tick(241.625f);
+        Require(Last(Chef).HuntPhase == 1 && Last(Chef).HuntUntil == 242.125 && Last(Chef).Wait == 0,
+            "the hunter can retry immediately while the lost-target notice is active");
+        Tick(242.1f);
+        Require(Last(Chef).HuntPhase == 1 && Last(Chef).Wait == 0, "a partial half-second cannot lock");
+        Tick(242.125f);
+        var locked = Last(Chef);
+        Require(locked.HuntPhase == 2 && locked.HuntTarget == target.NetworkObjectId && locked.HuntUntil == 249.125 &&
+            locked.Wait == 30, "the lock starts seven seconds of tracking and thirty seconds of cooldown");
+        Require(Last(target).HuntPhase == 2 && Last(target).HuntTarget == 0 && Last(other).HuntPhase == 0 &&
+            Last(other).HuntTarget == 0, "only the chef receives the locked object's identity");
+        Physics.Wall = true;
+        Tick(243);
+        Require(Last(Chef).HuntPhase == 2, "walls do not break an established lock");
+        Physics.Wall = false;
+        target.EnteredObject = new Component();
+        Tick(243.125f);
+        Require(Last(Chef).HuntPhase == 3 && Last(Chef).HuntTarget == 0 && Last(Chef).Wait == 29,
+            "entering a container ends the lock but preserves the cooldown");
+        target.EnteredObject = null;
+        Tick(244.125f);
+        Require(Last(Chef).HuntPhase == 0 && Last(Chef).Wait == 28, "the lost-target notice ends after one second");
+        Tick(272.125f);
+        Require(Last(Chef).Wait == 0, "the host receives a ready frame after thirty seconds");
+        input.sprint = true;
+        Tick(272.25f);
+        Tick(272.75f);
+        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 30, "a fresh hunt locks after another half second");
+        target.Teleport = new Component();
+        Tick(273.125f);
+        Require(Last(Chef).HuntPhase == 3 && Last(Chef).HuntTarget == 0 && Last(Chef).Wait == 29.625f,
+            "entering a pipe also ends tracking without refunding the skill");
+    }
+
+    private static void CheckPersonalTimers()
+    {
+        SeatPlayers(8, 4);
+        EnterLobby(230);
+        StartRound(231);
+        Request(4, 0);
+        Require(Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26, "eight rats shorten the chef cooldown to twenty-six seconds");
+        CheckHunt();
+
+        SeatPlayers(11, 0);
+        foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = new Vector3(6);
-            Game.RatControllers.Add(rat);
-        }
-        EnterLobby(300);
-        StartRound(300.3f);
+        EnterLobby(299);
+        StartRound(299.75f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
-        foreach (var job in RatJobs)
-        {
-            int seats = job is Job.Magician or Job.Shaman or Job.Medium ? 1 : 2;
-            Require(roles[job].Count() == seats, $"eleven-rat match has {seats} of {job}");
-        }
-        var firstFighter = roles[Job.Fighter].First();
-        var secondFighter = roles[Job.Fighter].Last();
-        var firstTrickster = roles[Job.Trickster].First();
-        var secondTrickster = roles[Job.Trickster].Last();
-        var firstScout = roles[Job.Scout].First();
-        var secondScout = roles[Job.Scout].Last();
+        Require(roles[Job.None].Count() == 4 && RatJobs.All(job => roles[job].Count() == 1),
+            "eleven rats get seven distinct skills and four ordinary seats");
+        var fighter = roles[Job.Fighter].Single();
+        var trickster = roles[Job.Trickster].Single();
+        var scout = roles[Job.Scout].Single();
         var magician = roles[Job.Magician].Single();
         var shaman = roles[Job.Shaman].Single();
-        var glider = roles[Job.Glider].First();
-        var secondChef = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
-        firstFighter.Grab(Chef);
-        Struggle(firstFighter, 301);
-        Require(!firstFighter.IsHeldByChef && Last(firstFighter).Wait == 60, "first escape");
-        firstTrickster.TauntServerRpc();
-        Require(Last(firstTrickster).Wait == 30 && Last(secondTrickster).Wait == 0, "another trickster stays ready");
-        secondTrickster.TauntServerRpc();
-        Require(Last(firstTrickster).BoostUntil > 301 && Last(secondTrickster).BoostUntil > 301, "simultaneous personal sprints");
-        firstScout.TauntServerRpc();
-        secondScout.TauntServerRpc();
-        Require(Last(firstScout).BoostUntil == 305 && Last(secondScout).BoostUntil == 305, "independent scout activations");
+        var glider = roles[Job.Glider].Single();
+        var ordinary = roles[Job.None].First();
+        fighter.Grab(Chef);
+        Struggle(fighter, 301);
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 305 && Last(Chef).EscapeLock == 10,
+            "escaping grants a four-second burst and starts the fighter's shared cooldown");
+        CheckRemoteDecoy(trickster, ordinary);
+        Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 303 && Last(ordinary).BoostUntil == 0,
+            "only the trickster receives two seconds of acceleration");
+        scout.TauntServerRpc();
+        Require(Last(scout).BoostUntil == 305 && Last(scout).Energy == 4, "the scout has a full scan reserve");
         int thunder = UiProbe.Thunder;
         glider.TauntServerRpc();
         Require(UiProbe.Thunder == thunder, "a glider cannot summon thunder");
+        Chef.CharacterController.transform.position = new Vector3(100);
+        var food = Chef.HoldCheese(720);
         shaman.TauntServerRpc();
-        Require(Last(shaman).Wait == 90 && Last(glider).Wait == 0 &&
-            Last(glider).StormUntil == 305 && Last(4).StormUntil == 305,
-            "one shaman starts the storm visible to both sides");
+        Require(Last(shaman).Wait == 90 && Last(glider).Wait == 0 && UiProbe.Thunder == thunder + 1 &&
+            !food.HeldBy && !Chef.HeldObject, "thunder drops a distant chef's held item immediately");
+        var recovered = Chef.HoldCheese(721);
         UiProbe.AllowSceneEffect = false;
         magician.TauntServerRpc();
         Require(Last(magician).Wait == 0, "rejected swap keeps the skill ready");
         Tick(302);
+        Require(recovered.HeldBy == Chef, "no lingering thunder can drop a newly acquired item");
+        recovered.Drop(Chef);
         UiProbe.AllowSceneEffect = true;
         magician.TauntServerRpc();
         Require(UiProbe.Swaps == 2 && Last(magician).Wait == 20 && Last(magician).BoostUntil == 0,
             "successful swap starts only the magician's cooldown");
-        Tick(302.5f);
-        firstScout.TauntServerRpc();
-        Require(Last(firstScout).Energy == 2.5f && Last(firstScout).Wait > 0 && Last(secondScout).BoostUntil == 305,
-            "stopping does not cancel another scout");
 
         Tick(303);
-        secondFighter.Grab(Chef);
-        Tick(304);
-        secondFighter.TauntServerRpc();
-        Require(secondFighter.IsHeldByChef && Last(secondFighter).EscapeLock == 7 && Last(secondFighter).Wait == 0,
-            "same chef resists repeated escape without spending a personal cooldown");
-        secondFighter.pickup.DropRatServerRpc(new(secondFighter), new(Chef));
-        secondFighter.Grab(secondChef);
-        Struggle(secondFighter, 305);
-        Require(!secondFighter.IsHeldByChef && Last(secondFighter).Wait == 60, "second chef does not inherit immunity");
-        Require(Last(secondScout).Energy == 0 && Last(secondScout).BoostUntil <= Time.time && Last(secondScout).Wait > 0,
-            "second scout times out without retoggling");
+        fighter.TauntServerRpc();
+        Require(Last(fighter).Wait == 43 && Last(fighter).BoostUntil == 305 && Last(Chef).GripLock == 0 &&
+            Last(Chef).EscapeLock == 8, "an active press cannot extend the burst earned by escaping");
+        Tick(305);
+        Require(Last(scout).Energy == 0 && Last(scout).BoostUntil <= Time.time && Last(scout).Wait > 0,
+            "the scan ends when the reserve runs out");
+        fighter.Grab(Chef);
+        Tick(306);
+        fighter.TauntServerRpc();
+        Require(fighter.IsHeldByChef && Last(fighter).Wait == 40 && Last(fighter).Cooldown == 45 && Last(fighter).Struggle == 0,
+            "the held fighter cannot begin another escape during cooldown");
+        fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
+        Tick(307);
+        Require(Last(fighter).Wait == 39 && Last(fighter).Cooldown == 45, "release keeps the same cooldown");
         Tick(311);
-        Require(Last(4).EscapeLock == 0, "chef immunity ends after ten seconds");
+        Require(Last(Chef).EscapeLock == 0, "chef immunity ends after ten seconds");
         magician.TauntServerRpc();
         Require(UiProbe.Swaps == 2 && Last(magician).Wait == 11, "personal swap cooldown still blocks another cast");
         Tick(322);
         magician.TauntServerRpc();
         Require(UiProbe.Swaps == 3 && Last(magician).Wait == 20, "magician is ready again after twenty seconds");
-        firstFighter.Grab(Chef);
-        Tick(360);
-        firstFighter.TauntServerRpc();
-        Require(firstFighter.IsHeldByChef, "one second left on escape cooldown");
-        Struggle(firstFighter, 361.6f);
-        Require(!firstFighter.IsHeldByChef && Last(firstFighter).Wait == 60, "same fighter can escape again after sixty seconds");
-        Tick(366);
-        UiProbe.AllowSceneEffect = false;
-        secondFighter.TauntServerRpc();
-        Require(Last(secondFighter).Wait == 0, "failed interception starts no cooldown");
-        Tick(367);
-        UiProbe.AllowSceneEffect = true;
-        secondFighter.TauntServerRpc();
-        Require(Last(secondFighter).Wait == 30 && UiProbe.Intercepts == 2, "free fighter intercept has a 30 second cooldown");
-        secondFighter.Grab(secondChef);
-        Tick(369);
-        secondFighter.TauntServerRpc();
-        Require(Last(secondFighter).Wait == 28 && Last(secondFighter).Struggle == 0 && secondFighter.IsHeldByChef,
-            "successful interception blocks escape on the same clock");
-        secondFighter.pickup.DropRatServerRpc(new(secondFighter), new(secondChef));
+        Tick(345.875f);
+        fighter.TauntServerRpc();
+        Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
+            "manual stamina is still blocked just before forty-five seconds");
+        Tick(346);
+        fighter.TauntServerRpc();
+        Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 350 && Last(Chef).EscapeLock == 0,
+            "manual stamina becomes available at forty-five seconds without granting chef immunity");
+        Tick(389);
+        fighter.Grab(Chef);
+        Tick(390);
+        fighter.TauntServerRpc();
+        Require(fighter.IsHeldByChef && Last(fighter).Wait == 1 && Last(fighter).Struggle == 0,
+            "a manual burst blocks the next escape for the full cooldown");
         Tick(390.9f);
         shaman.TauntServerRpc();
-        Require(UiProbe.Thunder == thunder + 1, "storm cannot repeat before its cooldown");
+        Require(UiProbe.Thunder == thunder + 1, "thunder cannot repeat before its cooldown");
         Tick(391);
         shaman.TauntServerRpc();
-        Require(UiProbe.Thunder == thunder + 2 && Last(shaman).StormUntil == 395, "shaman can call another storm");
+        Require(UiProbe.Thunder == thunder + 2 && Last(shaman).Wait == 90, "thunder is ready again after ninety seconds");
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).BoostUntil <= Time.time,
+            "thunder releases a fighter without granting an escape burst");
+        fighter.Grab(Chef);
+        Struggle(fighter, 392.125f);
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 396.125 && Last(Chef).EscapeLock == 10,
+            "ten presses can escape once manual stamina recovers, granting another burst");
+        Tick(393);
+        fighter.Grab(Chef);
+        Require(!fighter.IsHeldByChef, "the chef cannot grab during the 1.25 seconds after escape");
+        Tick(393.375f);
+        fighter.Grab(Chef);
+        Tick(395);
+        Require(fighter.IsHeldByChef && Last(fighter).Wait == 42.125f && Last(fighter).EscapeLock == 7.125f,
+            "a new hold shows the remaining escape cooldown and chef immunity");
+        fighter.pickup.DropRatServerRpc(new(fighter), new(Chef));
     }
 
     private static void CheckFullDeck()
     {
-        for (ulong id = 5; id <= 8; id++)
-        {
-            Net.ConnectedClients.Add(id, new object());
-            Game.RatControllers.Add(new RatController(id));
-        }
+        SeatPlayers(7, 0);
         EnterLobby(210);
+        StartRound(210.25f);
+        var defaults = Game.RatControllers.Select(r => Last(r).Job).ToArray();
+        Require(defaults.Count(job => job == Job.None) == 4 && defaults.Any(job => job is Job.Trickster or Job.Fighter) &&
+            defaults.Any(job => job is Job.Scout or Job.Glider) && defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman),
+            "seven rats default to one skill per group and four ordinary teammates");
+        EnterLobby(210.5f);
+        ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
         StartRound(211);
         var roles = Game.RatControllers.Select(r => Last(r).Job).ToArray();
-        Require(roles.Length == 7 && RatJobs.All(roles.Contains), "seven rats cover every role");
-        Require(Last(4).Job == Job.Chef && Last(4).Wait == 0 && Last(4).BreathWait == 0,
-            "chefs excluded from the deck, new round restores resources");
+        Require(roles.Length == 7 && RatJobs.All(roles.Contains), "seven skill slots allow all seven distinct jobs");
+        var chef = Last(Chef);
+        Require(chef.Job == Job.Chef && chef.Wait == 0 && chef.BreathWait == 0 && chef.Cooldown == 30,
+            "seven rats retain the thirty-second cooldown and a fresh chef");
 
-        AssignDrill(roles, ChefStyle.Listen, ChefStyle.Hunt);
-        var host = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
-        host.MovementStateVar.Value = ChefMovementState.Prone;
+        AssignDrill(roles, ChefStyle.Listen);
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(212);
         Tick(212.7f);
-        Require(Last(1).HiddenActor == host.NetworkObjectId, "fresh round can activate stealth");
-        Request(4, 0);
-        Require(Last(1).HiddenUntil == 0 && Last(4).Cue == Cue.Windup && Almost(Last(4).BreathWait, 20),
-            "another chef's listen breaks shared stealth");
+        Require(Last(Chef).HiddenActor == Chef.NetworkObjectId, "a new round permits immediate stealth at the cage");
+        InputController.instance.sprint = true;
+        Tick(212.75f);
+        chef = Last(Chef);
+        Require(chef.HiddenUntil == 0 && chef.Cue == Cue.Windup && chef.BreathWait == 20 && chef.Wait == 30,
+            "using a main skill beside the cage breaks breath and starts the two separate timers");
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
 
         var medium = Game.RatControllers.Single(r => Last(r.OwnerClientId).Job == Job.Medium);
         medium.caged = false;
@@ -317,48 +499,312 @@ internal static partial class Scenarios
         Require(Game.Ghosts.Count == 1, "medium has a full 10 second window");
         Tick(222.8f);
         Require(Game.Ghosts.Count == 1 && medium.RatStateVar.Value == RatController.RatState.Dead &&
-            Last(medium.OwnerClientId).Energy == 0, "expired projection leaves control with the same ghost");
+            Last(medium).Energy == 0 && Last(medium).Job == Job.Ghost && Last(medium).Actor == Game.Ghosts[0].NetworkObjectId,
+            "expired projection leaves control with the same ghost");
+    }
+
+    private static void CheckFillRoles()
+    {
+        EnterLobby(473.1f);
+        OpenPage("老鼠职业");
+        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 0, "fill is opt-in");
+        Draw("全员职业");
+        Draw();
+        Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill hides the numeric cap");
+        BackToRules();
+        StartRound(473.25f);
+        var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
+        Job[] repeatable = { Job.Scout, Job.Glider, Job.Trickster };
+        Require(!roles.Contains(Job.None) && RatJobs.All(job => repeatable.Contains(job) ?
+            roles[job].Count() is 2 or 3 : roles[job].Count() == 1), "only the three mobile jobs repeat when filling eleven seats");
+        var first = roles[Job.Scout].First();
+        var second = roles[Job.Scout].Last();
+        first.TauntServerRpc();
+        second.TauntServerRpc();
+        Require(Last(first).BoostUntil == 477.25 && Last(second).BoostUntil == 477.25, "two scouts can scan together");
+        var trickster = roles[Job.Trickster].First();
+        if (trickster.IsOwner)
+            trickster.TauntServerRpc();
+        else
+            Bus.Inject(trickster.OwnerClientId, DecoyRequest(45));
+        Require(Last(trickster).Wait == 30 && Last(roles[Job.Trickster].Last()).Wait == 0,
+            "one decoy leaves a second trickster ready");
+        Tick(473.5f);
+        first.TauntServerRpc();
+        Require(Last(first).BoostUntil <= Time.time && Last(first).Energy == 2.5f &&
+            Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
+
+        EnterLobby(473.6f);
+        OpenPage("老鼠职业");
+        Draw("全员职业");
+        Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
+        Draw("全员职业");
+        Draw("诈骗师");
+        Draw("侦察员");
+        Draw("飞鼠");
+        BackToRules();
+        StartRound(473.8f);
+        var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
+        Require(jobs.Count(job => job == Job.None) == 7 && RatJobs.Except(repeatable).All(job => jobs.Count(x => x == job) == 1),
+            "fill cannot duplicate a unique job or re-enable a disabled one");
+        Require(Last(second).BoostUntil == 0, "a new round clears unfinished scans");
+    }
+
+    private static void CheckFilteredRoles()
+    {
+        EnterLobby(472);
+        OpenPage("老鼠职业");
+        string[] names = { "格斗者", "诈骗师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师" };
+        Require(names.All(name => UiProbe.Toggles[name]),
+            "all seven jobs are initially eligible");
+        Require(!Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 7, "the skill limit stops at seven");
+        for (int i = 0; i < 7; i++)
+            Draw("技能鼠上限-");
+        Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
+        BackToRules();
+        StartRound(473);
+        var rats = Game.RatControllers;
+        Require(rats.All(rat => Last(rat).Job == Job.None) && Last(4).Style != ChefStyle.None,
+            "zero skill slots leave all rats ordinary without disabling chefs");
+        CheckFillRoles();
+        EnterLobby(474);
+        OpenPage("老鼠职业");
+        Draw("恢复本页默认");
+        Draw();
+        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 && names.All(name => UiProbe.Toggles[name]),
+            "reset restores all jobs and three skill slots");
+        foreach (string name in names.Where(name => name != "萨满"))
+            Draw(name);
+        BackToRules();
+        OpenPage("厨师流派");
+        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+            Draw(name);
+        BackToRules();
+        OpenPage("地图与任务");
+        Draw("随机任务点");
+        Draw("随机复活法阵");
+        Draw("额外任务");
+        BackToRules();
+        StartRound(475);
+        Draw();
+        Require(rats.Count(rat => Last(rat).Job == Job.Shaman) == 1 &&
+            rats.Count(rat => Last(rat).Job == Job.None) == rats.Count - 1,
+            "the only enabled specialist is unique and all other rats stay ordinary");
+        Require(Last(4).Job == Job.Chef && Last(4).Style == ChefStyle.None,
+            "the chef keeps their team without drawing a disabled style");
+        Require(Last(1).Layout == 0 && Last(4).Layout == 0 && Last(1).Ovens == OvenProgress.Idle,
+            "extra tasks work with both map shuffles off");
+        var ordinary = rats.First(rat => rat.OwnerClientId != 0 && Last(rat).Job == Job.None);
+        int before = Bus.Sent.Count;
+        ordinary.TauntServerRpc();
+        Request(4, 0);
+        Request(4, 64);
+        Require(Bus.Sent.Count == before && Last(4).Wait == 0 && Last(4).MoveWait < 0,
+            "plain players and disabled cage requests trigger no action");
+
+        Chef.MovementStateVar.Value = ChefMovementState.Prone;
+        UiProbe.KitchenRunning = true;
+        Tick(475.1f);
+        Require(Last(ordinary).Ovens == OvenProgress.Kitchen, "an oven change reaches ordinary rats immediately");
+        UiProbe.StorageRunning = true;
+        Tick(475.2f);
+        Require(Last(4).Ovens == OvenProgress.Done && Last(ordinary).Ovens == OvenProgress.Done,
+            "both teams see the completed task");
+        UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+        Tick(475.9f);
+        Require(Last(4).BreathWait < 0 && Last(ordinary).HiddenUntil == 0, "lying prone cannot activate disabled stealth");
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
+        CheckClientFrames(ordinary);
+
+        EnterLobby(476);
+        OpenPage("老鼠职业");
+        Draw("恢复本页默认");
+        BackToRules();
+        OpenPage("厨师流派");
+        Require(UiProbe.Toggles.Values.All(on => !on), "restoring rat jobs does not change chef options");
+        Draw("追猎");
+        BackToRules();
+        StartRound(477);
+        Draw();
+        Require(rats.Count(rat => RatJobs.Contains(Last(rat).Job)) == 3 &&
+            rats.Count(rat => Last(rat).Job == Job.None) == 8, "resetting jobs restores three skilled rats out of eleven");
+        Require(Last(4).Style == ChefStyle.Hunt && Last(4).MoveWait < 0 &&
+            Last(4).BreathWait < 0, "the sole style is assigned without restoring utilities");
+        Require(Last(4).Layout == 0 && Last(4).Ovens == OvenProgress.Idle,
+            "map options persist while oven completion resets on a new round");
+        EnterLobby(478);
+        OpenPage("老鼠职业");
+        for (int i = 3; i < 7; i++)
+            Draw("技能鼠上限+");
+        BackToRules();
+        OpenPage("厨师流派");
+        Draw("恢复本页默认");
+        BackToRules();
+        StartRound(479);
+        Require(Last(4).BreathWait == 0 && Last(4).MoveWait < 0,
+            "resetting the chef page restores the original utilities");
+    }
+
+    private static void CheckClientFrames(RatController ordinary)
+    {
+        // Deliver actual host packets to the receiving branch and reject former layouts.
+        Net.IsHost = false;
+        Net.LocalClientId = 4;
+        byte[] chef = Bus.Sent.Last(message => message.Id == 4).Bytes;
+        Bus.Inject(1, chef);
+        Draw();
+        Require(UiProbe.Hud == null, "another client cannot send a match frame");
+        foreach (int length in new[] { 152, 172, 176, 180 })
+        {
+            Bus.Inject(0, chef.Take(length).ToArray());
+            Draw();
+            Require(UiProbe.Hud == null, $"a {length}-byte legacy frame cannot update the chef HUD");
+        }
+        byte[] invalid = (byte[])chef.Clone();
+        BitConverter.GetBytes((int)OvenProgress.Done + 1).CopyTo(invalid, sizeof(uint) + 144);
+        Bus.Inject(0, invalid);
+        Draw();
+        Require(UiProbe.Hud == null, "unknown oven states are rejected");
+        Bus.Inject(0, chef);
+        Draw();
+        Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
+            UiProbe.Ovens == (int)OvenProgress.Done, "v9 accepts chefs without styles and delivers oven progress");
+        Net.LocalClientId = ordinary.OwnerClientId;
+        Bus.Inject(0, Bus.Sent.Last(message => message.Id == Net.LocalClientId).Bytes);
+        Draw();
+        Require(UiProbe.Hud == $"match/None/None/{ordinary.NetworkObjectId}" && UiProbe.Ovens == (int)OvenProgress.Done,
+            "ordinary rats also receive task progress");
+        Net.LocalClientId = 0;
+        Net.IsHost = true;
     }
 
     private static void CheckRoomLimits()
     {
-        Net.Disconnect(90);
-        for (ulong id = 13; id <= 15; id++)
-            Net.ConnectedClients.Add(id, new object());
-        Game.RatControllers.Add(new RatController(13));
-        Game.RatControllers.Add(new RatController(14));
-        Game.ChefControllers.Add(new ChefController
-        {
-            OwnerClientId = 15,
-            ControllingClientIdVar = new(15),
-            NetworkObjectId = 215,
-            IsOwner = false
-        });
+        SeatPlayers(12, 4);
         UnityEngine.Random.PickLast = true;
-        EnterLobby(420);
-        StartRound(421);
-        Draw();
-        var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(jobs.Length == 13 && jobs.All(RatJobs.Contains), "all thirteen rats get a role in a full room");
-        foreach (var job in RatJobs)
+        EnterLobby(480);
+        if (_config != null)
         {
-            int seats = jobs.Count(role => role == job);
-            bool unique = job is Job.Magician or Job.Shaman or Job.Medium;
-            Require(unique ? seats == 1 : seats is 2 or 3, $"full room respects the {job} limit");
+            OpenPage("地图与任务");
+            Draw("恢复本页默认");
+            BackToRules();
         }
-        var styles = new[] { (ChefStyle)UiProbe.Style, Last(4).Style, Last(15).Style };
-        Require(Last(4).Job == Job.Chef && Last(15).Job == Job.Chef &&
-            styles.OrderBy(style => style).SequenceEqual(new[] { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt }),
-            "three chefs cover all three styles");
-
-        foreach (ulong id in Net.ConnectedClientsIds.Where(id => id > 1).ToArray())
-            Net.Disconnect(id);
-        Game.RatControllers.RemoveAll(rat => rat.OwnerClientId != 1);
-        Game.ChefControllers.RemoveAll(chef => chef.OwnerClientId != 0);
-        EnterLobby(422);
-        StartRound(423);
+        StartRound(481);
+        AimAtRat();
+        Request(4, 0);
+        Require(Last(Chef).Style == ChefStyle.Hunt && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 1,
+            "the largest tier still needs a successful lock");
+        Tick(481.5f);
+        Require(Last(Chef).Wait == 22 && Last(Chef).Cooldown == 22, "twelve rats activate the twenty-two-second tier");
+        Net.Disconnect(12);
+        Game.RatControllers.RemoveAll(rat => rat.OwnerClientId == 12);
+        Tick(482.5f);
+        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Wait == 21 && Last(Chef).Cooldown == 22,
+            "dropping to eleven rats does not change the opening cooldown");
+        SeatPlayers(15, 4);
+        EnterLobby(483);
+        StartRound(484);
+        Require(Last(Chef).Layout != 0 && Last(Chef).Ovens == OvenProgress.Off && Last(Chef).Cooldown == 22,
+            "default map rules and the largest cooldown tier in a full room");
+        var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
+        Require(jobs.Length == 15 && jobs.Count(job => job == Job.None) == 8 &&
+            RatJobs.All(job => jobs.Count(role => role == job) == 1), "a full room has seven unique skills and eight ordinary rats");
+        SeatPlayers(1, 0);
+        EnterLobby(485);
+        StartRound(486);
         Require(Last(1).Phase == Phase.Match && Last(1).Job is Job.Scout or Job.Glider,
             "single rat has no swap target and gets another role");
         UnityEngine.Random.PickLast = false;
+    }
+
+    private static ConfigEntry<int> Skill(string name) => (ConfigEntry<int>)_advanced.Config.Items[("Skills", name)];
+
+    private static void CheckSkillPages()
+    {
+        OpenPage("追逐参数");
+        Require(UiProbe.Steps.Count == 9 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
+            "chase settings distinguish tenths from whole presses");
+        Draw("分身时长+");
+        Draw("挣脱按键次数-");
+        Require(Skill(nameof(Tuning.DecoyTenths)).Value == 23 && Skill(nameof(Tuning.EscapePresses)).Value == 9,
+            "one click changes one tenth or one press in the saved settings");
+        BackToRules();
+        OpenPage("侦察与支援参数");
+        Require(UiProbe.Steps.Count == 9 && UiProbe.Steps["侦察储备"] == 4, "nine support settings start at their defaults");
+        Draw("侦察储备+");
+        Draw("恢复本页默认");
+        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.EscapePresses)).Value == 9,
+            "resetting support does not change chase settings");
+        BackToRules();
+        OpenPage("厨师参数");
+        Require(UiProbe.Steps.Count == 11 && UiProbe.Scales["追猎瞄准"] == 10 && UiProbe.Steps["追猎瞄准"] == 5,
+            "the chef page shows eleven settings including half-second focus");
+        Draw("追猎瞄准+");
+        Require(Skill(nameof(Tuning.HuntTenths)).Value == 6, "the next focus step is six tenths of a second");
+        Draw("恢复本页默认");
+        BackToRules();
+        OpenPage("追逐参数");
+        Draw("恢复本页默认");
+        BackToRules();
+    }
+
+    private static void CheckSkillSettings()
+    {
+        var defaults = Tuning.Defaults;
+        var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
+        Require(fields.Length == 29 && fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
+            "all 29 skill settings bind independently to their default values");
+
+        SeatPlayers(7, 0);
+        EnterLobby(487);
+        if (_config != null)
+            CheckSkillPages();
+        var custom = defaults;
+        custom.FighterCd = 35;
+        custom.EscapePresses = 6;
+        custom.Stamina = 3;
+        custom.ChefCd = 25;
+        void Configure(Tuning settings)
+        {
+            Skill(nameof(Tuning.FighterCd)).Value = settings.FighterCd;
+            Skill(nameof(Tuning.EscapePresses)).Value = settings.EscapePresses;
+            Skill(nameof(Tuning.Stamina)).Value = settings.Stamina;
+            Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
+        }
+
+        Configure(custom);
+        StartRound(488);
+        var fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
+        Require(Last(Chef).Tuning.Equals(custom) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(custom)),
+            "the host and every remote receive the same custom opening settings");
+
+        // A configuration edit after the opening snapshot must not change either side's current timers.
+        Configure(defaults);
+        InputController.instance.sprint = true;
+        Tick(488.125f);
+        Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");
+        fighter.Grab(Chef);
+        Struggle(fighter, 489, custom.EscapePresses);
+        var escaped = Last(fighter);
+        Require(!fighter.IsHeldByChef && escaped.Tuning.Equals(custom) && escaped.Wait == 35 &&
+            escaped.Cooldown == 35 && escaped.BoostUntil == 492,
+            "the sixth tap frees the fighter with the configured burst and cooldown");
+        Tick(523.875f);
+        fighter.TauntServerRpc();
+        Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
+            "the configured cooldown still blocks an early burst");
+        Tick(524);
+        fighter.TauntServerRpc();
+        Require(Last(fighter).Wait == 35 && Last(fighter).BoostUntil == 527, "the burst reopens at exactly thirty-five seconds");
+
+        EnterLobby(525);
+        StartRound(526);
+        fighter = Game.RatControllers.Single(rat => Last(rat).Job == Job.Fighter);
+        Require(Last(Chef).Tuning.Equals(defaults) && Last(fighter).Tuning.Equals(defaults) && Last(Chef).Cooldown == 30,
+            "edits made during the previous match take effect on the next draw");
+        fighter.Grab(Chef);
+        Struggle(fighter, 527.25f);
+        Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 531.25,
+            "the next match uses ten presses, a four-second burst and a forty-five-second cooldown again");
     }
 }

@@ -6,6 +6,39 @@ namespace RatLab.Tests;
 public class FlightTests
 {
     [Theory]
+    [InlineData(true, -.02f)]
+    [InlineData(false, 0f)]
+    [InlineData(false, .02f)]
+    public void LandingOrInterruptedDescentDoesNotResetTheDrop(bool grounded, float vertical)
+    {
+        float origin = 9;
+        Assert.False(Flight.RecordGlide(grounded, vertical, 4, ref origin));
+        Assert.Equal(9, origin);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ReleasingOrExhaustingLeavesTheLastGlideHeightForTheGame(bool exhaust)
+    {
+        var flight = new Flight();
+        float origin = 12;
+        float energy = exhaust ? .003f : .5f;
+        float vertical = -.2f;
+        Assert.True(flight.LimitDescent(ref vertical, .25f, .02f, .5f, energy));
+        Assert.True(Flight.RecordGlide(false, vertical, 7, ref origin));
+        flight.Spend(energy, energy, .02f);
+        Assert.Equal(exhaust, flight.Exhausted);
+        vertical = -.2f;
+        bool holding = exhaust;
+        if (holding && flight.LimitDescent(ref vertical, .25f, .02f, .6f, .2f))
+            Flight.RecordGlide(false, vertical, 3, ref origin);
+        Assert.Equal(7, origin);
+        Assert.True(origin - 2 > 4);
+        Assert.False(origin - 3 > 4);
+    }
+
+    [Theory]
     [InlineData(0.02f)]
     [InlineData(0.01f)]
     [InlineData(0.0333333f)]

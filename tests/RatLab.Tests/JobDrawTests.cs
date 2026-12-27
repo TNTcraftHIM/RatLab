@@ -8,6 +8,10 @@ namespace RatLab.Tests;
 
 public class JobDrawTests
 {
+    private static readonly Job[] Roles = { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician };
+    private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
+    private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
+
     private static int Group(Job job) => job switch
     {
         Job.Fighter or Job.Trickster => 0,
@@ -16,8 +20,114 @@ public class JobDrawTests
         _ => throw new ArgumentException("Not a rat role.")
     };
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void EveryRatSelectionCoversAvailableDutiesWithinItsSlotLimit(int slots)
+    {
+        var random = new Random(72);
+        for (int mask = 0; mask < 1 << Roles.Length; mask++)
+        {
+            var enabled = Roles.Where((job, i) => (mask & (1 << i)) != 0).ToArray();
+            for (int count = 0; count <= 31; count++)
+            {
+                var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 17).ToArray();
+                var jobs = JobDraw.Rats(ids, random.Next, enabled.Contains, slots);
+                Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
+                var available = enabled.Where(job => count > 1 || job != Job.Magician).ToArray();
+                var drawn = jobs.Values.Where(job => job != Job.None).ToArray();
+                int expected = Math.Min(Math.Min(count, slots), available.Length);
+                Assert.Empty(drawn.Except(available));
+                Assert.Equal(expected, drawn.Length);
+                Assert.Equal(expected, drawn.Distinct().Count());
+                Assert.Equal(count - expected, jobs.Values.Count(job => job == Job.None));
+                if ((expected == 2 || count == 1 && expected == 1) && available.Any(job => Group(job) == 1))
+                    Assert.Contains(drawn, job => Group(job) == 1);
+
+                // 只有抽完全部职业的组才允许比其他组少两人以上。
+                var groups = Enumerable.Range(0, 3).Select(i => drawn.Count(job => Group(job) == i)).ToArray();
+                for (int i = 0; i < groups.Length; i++)
+                {
+                    int capacity = available.Count(job => Group(job) == i);
+                    Assert.InRange(groups[i], Math.Min(capacity, groups.Max() - 1), capacity);
+                }
+            }
+        }
+    }
+
     [Fact]
-    public void EverySupportedTeamSizeCoversDutiesBeforeRepeatingJobs()
+    public void FillIgnoresSlotsAndRepeatsOnlyEligibleJobsAfterCoveringEveryRole()
+    {
+        for (int mask = 0; mask < 1 << Roles.Length; mask++)
+        {
+            var enabled = Roles.Where((job, i) => (mask & (1 << i)) != 0).ToArray();
+            var repeatable = enabled.Intersect(Repeatable).ToArray();
+            for (int count = 0; count <= 31; count++)
+            {
+                int seed = mask * 32 + count;
+                var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 17).ToArray();
+                var jobs = JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots: 0, fill: true);
+                Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
+                var available = enabled.Where(job => count > 1 || job != Job.Magician).ToArray();
+                if (count <= available.Length || repeatable.Length == 0)
+                    Assert.Equal(JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, 7), jobs);
+                else
+                {
+                    Assert.Empty(jobs.Values.Except(available));
+                    Assert.Empty(available.Except(jobs.Values));
+                    foreach (var role in available.Except(repeatable))
+                        Assert.Single(jobs.Values, job => job == role);
+                    var totals = repeatable.Select(role => jobs.Values.Count(job => job == role)).ToArray();
+                    Assert.InRange(totals.Max() - totals.Min(), 0, 1);
+                }
+                for (int slots = 1; slots <= 7; slots++)
+                    Assert.Equal(jobs, JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots, fill: true));
+            }
+        }
+    }
+
+    [Fact]
+    public void AnExtraSeatGivesEachRepeatableJobAndPlayerEqualOdds()
+    {
+        var ids = new ulong[] { 0, 25, 4, 92 };
+        var draws = EveryDraw(pick => JobDraw.Rats(ids, pick, Repeatable.Contains, fill: true)).ToArray();
+        foreach (var role in Repeatable)
+        {
+            int doubled = draws.Count(draw => draw.Values.Count(job => job == role) == 2);
+            Assert.Equal(draws.Length, doubled * Repeatable.Length);
+            foreach (ulong id in ids)
+                Assert.Equal(draws.Length, draws.Count(draw => draw[id] == role) * Repeatable.Length);
+        }
+    }
+
+    [Fact]
+    public void EveryChefSelectionDealsEachEnabledStyleAtMostOnce()
+    {
+        var random = new Random(36);
+        for (int mask = 0; mask < 1 << Styles.Length; mask++)
+        {
+            var enabled = Styles.Where((style, i) => (mask & (1 << i)) != 0).ToArray();
+            for (int count = 0; count <= 31; count++)
+            {
+                var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 13).ToArray();
+                var jobs = JobDraw.Chefs(ids, random.Next, enabled.Contains);
+                Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
+                var drawn = jobs.Values.Where(style => style != ChefStyle.None).ToArray();
+                Assert.Empty(drawn.Except(enabled));
+                Assert.Equal(Math.Min(count, enabled.Length), drawn.Length);
+                Assert.Equal(drawn.Length, drawn.Distinct().Count());
+            }
+        }
+    }
+
+    [Fact]
+    public void DefaultThreeSlotsCoverEachDutyWithoutReorderingPlayers()
     {
         var random = new Random(42);
         for (int count = 0; count <= 31; count++)
@@ -29,36 +139,17 @@ public class JobDrawTests
                 var jobs = JobDraw.Rats(ids, random.Next);
                 Assert.Equal(original, ids);
                 Assert.Equal(original, jobs.Keys.OrderBy(id => id));
-                Assert.Equal(Math.Min(count, 7), jobs.Values.Distinct().Count());
-                if (count is 1 or 2)
-                    Assert.Single(jobs.Values, job => Group(job) == 1);
-                if (count <= 7)
-                {
-                    var sizes = new int[3];
-                    foreach (var job in jobs.Values)
-                        sizes[Group(job)]++;
-                    Assert.True(sizes.Max() - sizes.Min() <= 1);
-                }
-                else
-                {
-                    foreach (var job in new[] { Job.Magician, Job.Shaman, Job.Medium })
-                        Assert.Equal(1, jobs.Values.Count(j => j == job));
-                    foreach (var job in new[] { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider })
-                        Assert.InRange(jobs.Values.Count(j => j == job), (count - 3) / 4, count / 4);
-                }
+                var duties = jobs.Values.Where(job => job != Job.None).Select(Group).ToArray();
+                Assert.Equal(Math.Min(count, 3), duties.Length);
+                Assert.Equal(duties.Length, duties.Distinct().Count());
+                if (count > 0)
+                    Assert.Contains(1, duties);
             }
         }
     }
 
-    [Theory]
-    [InlineData(1, 2)]
-    [InlineData(2, 20)]
-    [InlineData(3, 72)]
-    public void ExhaustiveSmallTeamDrawsDoNotFavorTheHost(int size, int expected)
+    private static IEnumerable<T> EveryDraw<T>(Func<Func<int, int>, T> draw)
     {
-        var ids = Enumerable.Range(0, size).Select(i => (ulong)i).ToArray();
-        var results = new HashSet<string>();
-        var duties = new int[size, 3];
         int paths = 1;
         for (int path = 0; path < paths; path++)
         {
@@ -71,31 +162,117 @@ public class JobDrawTests
                 cursor /= limit;
                 return index;
             }
-            var jobs = JobDraw.Rats(ids, Pick);
+            yield return draw(Pick);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 3, 2, false)]
+    [InlineData(2, 3, 20, false)]
+    [InlineData(3, 3, 72, false)]
+    [InlineData(4, 2, 120, false)]
+    [InlineData(4, 3, 288, false)]
+    [InlineData(1, 3, 1, true)]
+    [InlineData(2, 3, 6, true)]
+    [InlineData(3, 3, 12, true)]
+    [InlineData(4, 2, 36, true)]
+    [InlineData(4, 3, 48, true)]
+    public void ExhaustiveSmallTeamDrawsDoNotFavorTheHost(int size, int slots, int expected, bool filtered)
+    {
+        static bool Partial(Job job) => job is Job.Scout or Job.Fighter or Job.Medium or Job.Magician;
+        var ids = Enumerable.Range(0, size).Select(i => (ulong)i).ToArray();
+        var results = new HashSet<string>();
+        var duties = new int[size, 3];
+        int paths = 0;
+        foreach (var jobs in EveryDraw(pick => JobDraw.Rats(ids, pick, filtered ? Partial : null, slots)))
+        {
+            paths++;
             results.Add(string.Join("/", ids.Select(id => jobs[id])));
             foreach (var id in ids)
-                duties[id, Group(jobs[id])]++;
+                if (jobs[id] != Job.None)
+                    duties[id, Group(jobs[id])]++;
         }
         Assert.Equal(expected, results.Count);
         for (int i = 0; i < size; i++)
         {
-            int rangerPaths = size < 3 ? paths / size : paths / 3;
-            Assert.Equal(rangerPaths, duties[i, 1]);
-            Assert.Equal((paths - rangerPaths) / 2, duties[i, 0]);
+            Assert.Equal(paths / size, duties[i, 1]);
+            Assert.Equal((Math.Min(size, slots) - 1) * paths / (2 * size), duties[i, 0]);
             Assert.Equal(duties[i, 0], duties[i, 2]);
         }
     }
 
     [Fact]
-    public void AllChefStylesAreDrawnBeforeAnyRepeatsInEachBatch()
+    public void OneSlotWithTeammatesGivesEveryEnabledRoleAndSeatEqualOdds()
     {
-        var random = new Random(35);
+        var ids = new ulong[] { 0, 25, 4, 92 };
+        for (int mask = 1; mask < 1 << Roles.Length; mask++)
+        {
+            var enabled = Roles.Where((job, i) => (mask & (1 << i)) != 0).ToArray();
+            var draws = EveryDraw(pick => JobDraw.Rats(ids, pick, enabled.Contains, 1)).ToArray();
+            foreach (ulong id in ids)
+                foreach (var role in enabled)
+                    Assert.Equal(draws.Length, ids.Length * enabled.Length * draws.Count(draw => draw[id] == role));
+        }
+    }
+
+    [Fact]
+    public void OneEnabledRatJobIsEquallyLikelyInEverySeat()
+    {
+        var ids = new ulong[] { 0, 25, 4, 92 };
+        foreach (var role in Roles)
+        {
+            var winners = EveryDraw(pick => JobDraw.Rats(ids, pick, job => job == role))
+                .Select(draw => Assert.Single(draw, pair => pair.Value == role).Key).ToArray();
+            foreach (ulong id in ids)
+                Assert.Equal(winners.Length / ids.Length, winners.Count(winner => winner == id));
+        }
+        Assert.Equal("鼠队", JobDraw.Duty(Job.None));
+    }
+
+    [Fact]
+    public void EveryChefSeatHasEqualOddsWithAndWithoutOrdinaryChefs()
+    {
+        var roster = new ulong[] { 0, 25, 4, 92, 13 };
+        for (int mask = 0; mask < 1 << Styles.Length; mask++)
+        {
+            var enabled = Styles.Where((style, i) => (mask & (1 << i)) != 0).ToArray();
+            for (int count = 1; count <= roster.Length; count++)
+            {
+                var ids = roster.Take(count).ToArray();
+                var draws = EveryDraw(pick => JobDraw.Chefs(ids, pick, enabled.Contains)).ToArray();
+                foreach (ulong id in ids)
+                {
+                    int ordinary = Math.Max(0, count - enabled.Length);
+                    Assert.Equal(draws.Length * ordinary, count * draws.Count(draw => draw[id] == ChefStyle.None));
+                    foreach (var style in enabled)
+                        Assert.Equal(draws.Length, Math.Max(count, enabled.Length) * draws.Count(draw => draw[id] == style));
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void EmptyPoolsAndZeroSlotsNeedNoRandomDraw()
+    {
+        static int Unexpected(int limit) => throw new InvalidOperationException($"Unexpected draw from {limit} choices.");
+        var ids = new ulong[] { 0, 25, 4, 92 };
+        Assert.All(JobDraw.Rats(ids, Unexpected, slots: 0).Values, job => Assert.Equal(Job.None, job));
+        Assert.All(JobDraw.Rats(ids, Unexpected, _ => false).Values, job => Assert.Equal(Job.None, job));
+        Assert.All(JobDraw.Chefs(ids, Unexpected, _ => false).Values, style => Assert.Equal(ChefStyle.None, style));
+        var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job == Job.Magician);
+        Assert.Equal(Job.None, solo[25]);
+    }
+
+    [Fact]
+    public void DefaultPoolsMatchEnablingEveryRoleAndStyle()
+    {
+        var defaults = new Random(118);
+        var all = new Random(118);
         for (int count = 0; count <= 31; count++)
         {
-            var ids = Enumerable.Range(0, count).Select(i => (ulong)i).ToArray();
-            var styles = JobDraw.Chefs(ids, random.Next);
-            foreach (var group in ids.Chunk(3))
-                Assert.Equal(group.Length, group.Select(id => styles[id]).Distinct().Count());
+            var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 31).ToArray();
+            Assert.Equal(JobDraw.Rats(ids, defaults.Next), JobDraw.Rats(ids, all.Next, _ => true));
+            Assert.Equal(JobDraw.Chefs(ids, defaults.Next), JobDraw.Chefs(ids, all.Next, _ => true));
         }
     }
 
@@ -105,7 +282,7 @@ public class JobDrawTests
         var ids = new ulong[] { 9, 0, 7, 3, 29, 14, 90 };
         var first = JobDraw.Rats(ids, _ => 0);
         var before = first.ToArray();
-        var second = JobDraw.Rats(ids, count => count - 1);
+        var second = JobDraw.Rats(ids, count => count - 1, slots: 7);
         Assert.Equal(before, first.ToArray());
         Assert.NotEqual(first.Values.ToArray(), second.Values.ToArray());
         Assert.Equal(7, second.Values.Distinct().Count());

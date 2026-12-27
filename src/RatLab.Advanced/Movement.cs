@@ -54,18 +54,22 @@ internal static class Movement
         }
 
         bool trick = state.Job == Job.Trickster;
-        if (!trick && state.Job != Job.Scout)
+        if (!trick && state.Job != Job.Fighter)
             return;
         double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
-        if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.ScanSeconds))
+        if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.StaminaSeconds))
             return;
 
         if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))
             return;
         if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
             rat.IsSprinting = true;
-        if (trick && rat.IsSprinting)
-            Accelerate(rat);
+        if (trick)
+        {
+            if (rat.IsSprinting && energy > 0)
+                Accelerate(rat);
+            return;
+        }
 
         // 原版先检查体力再扣费。仅在当前物理步托底，结束时还原，不补满体力条。
         if (rat.IsSprinting)
@@ -78,12 +82,14 @@ internal static class Movement
     }
 
     [HarmonyPostfix]
-    private static void After(RatController __instance, (bool Freeze, bool Glide, float Energy) __state)
+    private static void After(RatController __instance, ref float ___startJumpY, (bool Freeze, bool Glide, float Energy) __state)
     {
         var rat = __instance;
         if (__state.Freeze)
             rat.SprintAmountVar.Value = __state.Energy;
-        if (!__state.Glide || rat.IsGroundedOrClimbing || rat.Velocity.y >= 0f)
+        // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
+        if (!__state.Glide || !Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y,
+            rat.CharacterController.transform.position.y, ref ___startJumpY))
             return;
 
         Gliding = true;

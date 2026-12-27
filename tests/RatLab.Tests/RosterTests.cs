@@ -98,11 +98,11 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV7HasTheExpectedFixedLayout()
+    public void ProtocolV9HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v7", Session.Channel);
+        Assert.Equal("ratlab.advanced.v9", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
-        Assert.Equal(172, Marshal.SizeOf<Frame>());
+        Assert.Equal(177, Marshal.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -125,24 +125,47 @@ public class RosterTests
         Offset(84, nameof(Frame.HiddenUntil));
         Offset(92, nameof(Frame.BreathWait));
         Offset(96, nameof(Frame.BreathCharge));
-        Offset(100, nameof(Frame.StormUntil));
-        Offset(108, nameof(Frame.Energy));
-        Offset(112, nameof(Frame.Style));
-        Offset(116, nameof(Frame.Layout));
-        Offset(120, nameof(Frame.Struggle));
-        Offset(124, nameof(Frame.MoveWait));
-        Offset(128, nameof(Frame.CageSite));
-        Offset(132, nameof(Frame.HuntTarget));
-        Offset(140, nameof(Frame.HuntUntil));
-        Offset(148, nameof(Frame.HuntPhase));
-        Offset(152, nameof(Frame.BaitItem));
-        Offset(160, nameof(Frame.BaitUntil));
-        Offset(168, nameof(Frame.BaitWait));
+        Offset(100, nameof(Frame.Energy));
+        Offset(104, nameof(Frame.Style));
+        Offset(108, nameof(Frame.Layout));
+        Offset(112, nameof(Frame.Struggle));
+        Offset(116, nameof(Frame.MoveWait));
+        Offset(120, nameof(Frame.CageSite));
+        Offset(124, nameof(Frame.HuntTarget));
+        Offset(132, nameof(Frame.HuntUntil));
+        Offset(140, nameof(Frame.HuntPhase));
+        Offset(144, nameof(Frame.Ovens));
+        Offset(148, nameof(Frame.Tuning));
+    }
+
+    [Fact]
+    public void TuningUsesOneBytePerSettingInProtocolOrder()
+    {
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
+        Assert.Equal(29, Marshal.SizeOf<Tuning>());
+        string[] fields =
+        {
+            nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
+            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.EscapePresses), nameof(Tuning.GlideCost),
+            nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
+            nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),
+            nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
+            nameof(Tuning.ChefLargeCd), nameof(Tuning.HuntTenths), nameof(Tuning.Track), nameof(Tuning.Scarecrow),
+            nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
+            nameof(Tuning.CageCd)
+        };
+        for (int i = 0; i < fields.Length; i++)
+        {
+            Assert.Equal(typeof(byte), typeof(Tuning).GetField(fields[i])?.FieldType);
+            Assert.Equal(i, Marshal.OffsetOf<Tuning>(fields[i]).ToInt32());
+        }
     }
 
     [Fact]
     public void CastLayoutIsUnchanged()
     {
+        Assert.Equal(7, (int)EffectKind.Breath);
+        Assert.Equal(8, (int)EffectKind.Echo);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
         Assert.Equal(0, Marshal.OffsetOf<Cast>(nameof(Cast.Kind)).ToInt32());

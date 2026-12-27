@@ -8,29 +8,57 @@ using Unity.Netcode;
 
 public sealed class V<T>
 {
-    public T Value;
-    public V(T n = default) { Value = n; }
+    public event Action<T, T> OnValueChanged;
+    private T _value;
+    public T Value
+    {
+        get => _value;
+        set
+        {
+            T previous = _value;
+            _value = value;
+            OnValueChanged?.Invoke(previous, value);
+        }
+    }
+    public V(T n = default) { _value = n; }
 }
 public class Behaviour : Component
 {
     public bool IsSpawned = true, IsOwner = true;
     public NetworkManager NetworkManager => NetworkManager.Singleton;
+    public bool IsServer => NetworkManager.IsHost;
     public ulong OwnerClientId, NetworkObjectId;
 }
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over }
-public enum Location { Kitchen, StorageRoom, MainRestaurant }
+public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
 public enum ChefMovementState { Default, Crouching, Prone }
 public class StartScreen { }
-public class GameScreen { }
+public class GameMessageElement
+{
+    public class Label { public bool richText = true; public string text; }
+    public Label MessageText = new();
+    public float Timer;
+    public bool PlaySoundOnDestroy = true;
+}
+public class GameScreen
+{
+    public GameMessageElement GameMessageElementPrefab = new();
+    public Transform GameMessageParent = new();
+}
+public class PauseScreen { }
 public class LobbySettingsScreen { }
 public class CustomizationScreen { }
+public class TransitionScreen { public bool InTransition; }
 public class GameCanvas : Component
 {
     public static GameCanvas instance = new();
     public bool ShowLoadingScreen;
     public object CurrentScreen = new StartScreen();
+    public TransitionScreen TransitionScreen = new();
+    public void SetScreen<T>() where T : new() => CurrentScreen = new T();
+    public T GetScreen<T>() where T : new() => CurrentScreen is T screen ? screen : new T();
 }
 public class GameCamera : Component { public static GameCamera instance = new(); }
 public class MinimapCamera : MonoBehaviour
@@ -43,13 +71,19 @@ public class InputController : Component
 {
     public static InputController instance = new();
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
-    public bool g;
+    public bool g, f8;
     public bool sprint, sprintHeld, taunt;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;
     public bool GetKeyDown(UnityEngine.InputSystem.Key key)
     {
+        if (key == UnityEngine.InputSystem.Key.F8)
+        {
+            bool pressed = f8;
+            f8 = false;
+            return pressed;
+        }
         if (key != UnityEngine.InputSystem.Key.G || !g)
             return false;
         g = false;
@@ -75,9 +109,13 @@ public class GameManager : Behaviour
     public List<RatController> RatControllers = new();
     public List<ChefController> ChefControllers = new();
     public List<GhostController> Ghosts = new();
+    public List<PlayerController> AllPlayerControllers => RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts).ToList();
     public TrapRatInteractable RatCage = new();
     public List<float> alerts = new();
-    public void ShowAlertClientRpc(Vector3 where) => alerts.Add(where.x);
+    public void ThunderClientRpc() => UiProbe.Thunder++;
+    [MethodImpl(MethodImplOptions.NoInlining)] public void ShowAlertClientRpc(Vector3 worldPos) => alerts.Add(worldPos.x);
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ShowAlertWithIdClientRpc(Vector3 worldPos, Unity.Collections.FixedString64Bytes id) => alerts.Add(worldPos.x);
     public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
         RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
             .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
@@ -104,14 +142,38 @@ public class GhostController : PlayerController
 }
 public class ChefController : PlayerController
 {
+    public Transform CameraPositionTransform = new();
     public V<ChefMovementState> MovementStateVar = new();
     public RatController HeldRat;
-    public bool Cheese;
-    public bool IsHoldingItem => HeldRat != null || Cheese;
+    public PickUpInteractable HeldObject;
+    public bool IsHoldingItem => HeldRat != null || HeldObject;
+    public PickUpInteractable HoldCheese(ulong objectId)
+    {
+        HeldObject = new PickUpInteractable { NetworkObjectId = objectId };
+        HeldObject.HeldByVar.Value = new(this);
+        return HeldObject;
+    }
     public bool CanControlCharacter() => IsOwner && IsSpawned;
+}
+public class PickUpInteractable : Behaviour
+{
+    public V<NetworkBehaviourReference> HeldByVar = new();
+    public PlayerController HeldBy => HeldByVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public void Drop(ChefController chef)
+    {
+        HeldByVar.Value = default;
+        chef.HeldObject = null;
+    }
+}
+public sealed class HideInObjectHelper
+{
+    public bool IsInObject;
+    public bool VisibleToCamera(Vector3 eye) => !IsInObject;
 }
 public class RatController : PlayerController
 {
+    public Transform FirstPersonCameraPosition = new();
+    public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
     public V<NetworkBehaviourReference> HeldByVar = new();
@@ -120,13 +182,17 @@ public class RatController : PlayerController
     public Vector3 Velocity;
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
     public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
-    private float timeSinceGrounded;
+    private float timeSinceGrounded, startJumpY;
+    private bool wasGrounded = true;
+    public int HardLandings;
     public Component HeldObject, EnteredObject;
     public bool IsInCage() => caged;
-    public Component GetCurrentTeleport() => null;
+    public Component Teleport;
+    public Component GetCurrentTeleport() => Teleport;
     public bool IsStunnedOrDead() => RatStateVar.Value != RatState.Normal;
     public bool CanControlCharacter() => true;
     public float TimeSinceTaunt;
+    public int TauntCalls;
     public RatPickupInteractable pickup;
     public class Speed
     {
@@ -137,7 +203,14 @@ public class RatController : PlayerController
     public Speed Movement = new();
     public RatController(ulong id) { OwnerClientId = id; NetworkObjectId = id + 100; ControllingClientIdVar.Value = id; IsOwner = id == 0; pickup = new RatPickupInteractable { Rat = this }; }
     public T GetComponentInChildren<T>() where T : class => pickup as T;
-    [MethodImpl(MethodImplOptions.NoInlining)] public void TauntServerRpc() { TimeSinceTaunt = 0f; }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void TauntServerRpc()
+    {
+        TimeSinceTaunt = 0;
+        TauntClientRpc();
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void TauntClientRpc() => TauntCalls++;
     public void Airborne(float seconds, float verticalSpeed)
     {
         timeSinceGrounded = seconds;
@@ -158,6 +231,12 @@ public class RatController : PlayerController
             : Math.Min(1, SprintAmountVar.Value + delta);
         if (!IsGroundedOrClimbing)
             Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
+        float height = CharacterController.transform.position.y;
+        if (wasGrounded && !IsGroundedOrClimbing)
+            startJumpY = height;
+        if (!wasGrounded && IsGroundedOrClimbing && startJumpY - height > 4f)
+            HardLandings++;
+        wasGrounded = IsGroundedOrClimbing;
     }
     public void PhysicsTick() => FixedUpdate();
     public void Grab(ChefController chef) => pickup.PickUpRatServerRpc(new(this), new(chef));
@@ -183,8 +262,19 @@ public class RatPickupInteractable : Behaviour
     }
     [MethodImpl(MethodImplOptions.NoInlining)] public void DropRatAndTeleportServerRpc(NetworkBehaviourReference rat, NetworkBehaviourReference chef, Vector3 pos = default, Quaternion rot = default) { boxes++; }
 }
+public class CageSpawn : Component
+{
+    public static readonly CageSpawn[] Spots = { new(Location.Bar, 60f), new(Location.Kitchen, 80f) };
+    public Location Location;
+    private CageSpawn(Location location, float x)
+    {
+        Location = location;
+        transform.position = new Vector3(x);
+    }
+}
 public class TrapRatInteractable : Behaviour
 {
+    public T GetComponent<T>() where T : new() => new T();
     public CageDoorInteractable CageDoorInteractable = new();
     public V<Location> LocationVar = new();
     public TrapRatInteractable GetRatReport() => this;

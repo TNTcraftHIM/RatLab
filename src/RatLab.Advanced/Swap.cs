@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -60,6 +61,10 @@ internal static class Swap
         if (rat.HeldByVar.Value.TryGet(out ChefController chef))
         {
             chef.HeldRatVar.Value = rat;
+            // 新乘客沿用原版厨师放手计时，不影响格斗者按键。
+            var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+            AccessTools.FieldRefAccess<RatPickupInteractable, float>(grip, "timer") = 0;
+            grip.CanDropVar.Value = false;
             if (rat.HeldObject)
                 rat.HeldObject.Drop(rat);
         }

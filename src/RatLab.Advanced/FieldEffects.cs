@@ -3,14 +3,21 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 /// <summary>房主决定两种替身的落点，所有参与者用同一服务器起始时间在本地表现。</summary>
+[DefaultExecutionOrder(100)]
 internal sealed class FieldEffects : MonoBehaviour
 {
+    private const float Radius = .075f;
+    private static readonly Vector3 Center = Vector3.up * .11f;
     private static GameObject _root;
     private static FieldEffects _chef;
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private Cast _cast;
     private ChefController _cook;
-    private float _travelled;
+    private RatController _rat;
+    private MirrorMotion _mirror;
+    private StandIn _pose;
+    private Vector3 _ground;
+    private float _sourceFloorY;
 
     internal static Transform ChefDouble => _chef ? _chef.transform : null;
     internal static Transform DecoyFor(ulong actor) => _chef && _chef._cast.Actor == actor ? _chef.transform : null;
@@ -19,6 +26,7 @@ internal sealed class FieldEffects : MonoBehaviour
 
     internal static void Clear()
     {
+        Stealth.ClearView();
         _chef = null;
         if (!_root)
             return;
@@ -41,24 +49,53 @@ internal sealed class FieldEffects : MonoBehaviour
         });
     }
 
-    private static Vector3 Heading(RatController rat)
-    {
-        var move = Vector3.ProjectOnPlane(rat.SyncedVelocity.Value, Vector3.up);
-        return move.sqrMagnitude > .04f ? move.normalized : Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
-    }
-
     private static bool Floor(Vector3 origin, out RaycastHit hit) =>
         Physics.Raycast(origin + Vector3.up * .07f, Vector3.down, out hit, .32f, Walls,
             QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
 
-    internal static bool TryDecoy(RatController rat)
+    // 两端都能落脚仍可能横跨一段断面。按鼠身半径沿途探地，延迟到达时也不能越过空隙。
+    private static bool Path(Vector3 start, Vector3 end, out Vector3 ground, float startLift = 0, float endLift = 0)
     {
-        if (!Floor(rat.CharacterController.transform.position, out var floor))
+        ground = start;
+        var delta = end - start;
+        delta.y = 0;
+        int steps = Mathf.Max(1, Mathf.CeilToInt(delta.magnitude / Radius));
+        for (int i = 1; i <= steps; i++)
+        {
+            var sample = start + delta * ((float)i / steps);
+            sample.y = ground.y;
+            if (!Floor(sample, out var hit) || Mathf.Abs(hit.point.y - ground.y) > Radius)
+                return false;
+            ground = hit.point;
+        }
+        // 起跳仍检查下方断面，撞墙检测则沿身体实际经过的高度进行。
+        var from = start + Center + Vector3.up * startLift;
+        var to = ground + Center + Vector3.up * endLift;
+        var move = to - from;
+        float distance = move.magnitude;
+        return !Physics.CheckSphere(to, Radius, Walls, QueryTriggerInteraction.Ignore) &&
+            (distance <= 0 || !Physics.SphereCast(from, Radius, move / distance, out _, distance, Walls,
+                QueryTriggerInteraction.Ignore));
+    }
+
+    internal static bool TryDecoy(RatController rat, float? yaw = null)
+    {
+        if (!Floor(rat.CharacterController.transform.position, out var floor) || !rat.IsGroundedOrClimbing)
             return false;
-        var direction = Heading(rat);
-        if (Physics.SphereCast(floor.point + Vector3.up * .105f, .07f, direction, out _, .23f, Walls, QueryTriggerInteraction.Ignore))
-            return false;
-        Send(rat, EffectKind.Rat, floor.point, direction);
+        // 只锁定按键瞬间的水平朝向。原版模型旋转有平滑延迟，不能拿它当镜面。
+        var direction = Quaternion.Euler(0, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y, 0) * Vector3.forward;
+        var origin = rat.AllVisuals.position;
+        origin.y = floor.point.y;
+        var offset = Vector3.Cross(Vector3.up, direction) * MirrorMotion.Spacing;
+        if (Vector3.Dot(offset, rat.SyncedVelocity.Value) > 0)
+            offset = -offset;
+        if (!Path(origin, origin + offset, out _))
+        {
+            offset = -offset;
+            if (!Path(origin, origin + offset, out _))
+                return false;
+        }
+        Send(rat, EffectKind.Rat, origin + offset * .5f, direction);
         return true;
     }
 
@@ -67,6 +104,16 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.Echo)
+        {
+            NativeHud.Echo(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.Breath)
+        {
+            Stealth.Apply(cast.Actor, cast.Start);
+            return;
+        }
         if (cast.Kind == EffectKind.NoSwap)
         {
             NativeHud.Say("没人能换  ·  未扣饱食度");
@@ -83,11 +130,14 @@ internal sealed class FieldEffects : MonoBehaviour
         {
             string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null);
             bool spirit = game.GetControlledPlayerController() is GhostController;
-            NativeHud.Say(cast.Kind == EffectKind.Swapping ? $"和 {other} 换位  ·  饱食度 -15%" :
+            NativeHud.Say(cast.Kind == EffectKind.Swapping ? $"和 {other} 换位  ·  饱食度 -{Tuning.Current.SwapCost}%" :
                 spirit ? $"{other} 换走了你的身体！" : $"{other} 和你换了位置！", 2f);
             return;
         }
         if (!actor)
+            return;
+        if (cast.Kind == EffectKind.Rat && (actor is not RatController ||
+            !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time)))
             return;
         if (!_root)
             _root = new GameObject("RatLab · 场景技能");
@@ -97,7 +147,18 @@ internal sealed class FieldEffects : MonoBehaviour
         anchor.SetPositionAndRotation(new Vector3(cast.X, cast.Y, cast.Z), Quaternion.Euler(0, cast.Yaw, 0));
         effect._cast = cast;
         if (cast.Kind == EffectKind.Rat)
-            StandIn.Dress(anchor, ((RatController)actor).RatAnimation.Animator, true);
+        {
+            effect._rat = (RatController)actor;
+            effect._mirror = new MirrorMotion(cast.X, cast.Z, cast.Yaw);
+            effect._ground = anchor.position;
+            effect._sourceFloorY = cast.Y;
+            if (!effect.Run())
+            {
+                Destroy(effect.gameObject);
+                return;
+            }
+            effect._pose = StandIn.Dress(anchor, effect._rat.RatAnimation.Animator, effect._rat.AllVisuals);
+        }
         else
         {
             effect._cook = (ChefController)actor;
@@ -105,11 +166,11 @@ internal sealed class FieldEffects : MonoBehaviour
             var body = new GameObject("替身").transform;
             body.SetParent(anchor, false);
             body.localPosition = effect._cook.Animator.transform.localPosition;
-            StandIn.Dress(body, effect._cook.Animator, false);
+            StandIn.Dress(body, effect._cook.Animator);
         }
     }
 
-    private void Update()
+    private void LateUpdate()
     {
         var game = GameManager.instance;
         if (!game || game.CurrentGameState.Value != GameState.InGame)
@@ -117,28 +178,34 @@ internal sealed class FieldEffects : MonoBehaviour
             Clear();
             return;
         }
-        float elapsed = Mathf.Max(0f, (float)(game.NetworkManager.ServerTime.Time - _cast.Start));
+        double now = game.NetworkManager.ServerTime.Time;
         bool keep = _cast.Kind switch
         {
-            EffectKind.Rat => elapsed < Balance.DecoySeconds && Run(elapsed),
-            _ => elapsed < Balance.ScarecrowSeconds && _cook && _cook.IsSpawned &&
-                !_cook.IsHoldingItem && Listening.CageDistance(_cook) > Listen.SafeRadius
+            EffectKind.Rat => MirrorMotion.Active(_cast.Start, now) && Run(),
+            _ => (float)(now - _cast.Start) < Balance.ScarecrowSeconds && _cook && _cook.IsSpawned &&
+                !_cook.IsHoldingItem
         };
         if (!keep)
             Destroy(gameObject);
+        else
+            _pose?.Follow();
     }
 
-    private bool Run(float time)
+    private bool Run()
     {
-        float distance = time * Balance.DecoySpeed - _travelled;
-        if (distance <= 0)
-            return true;
-        Vector3 start = transform.position + Vector3.up * .11f;
-        if (Physics.SphereCast(start, .075f, transform.forward, out _, distance + .115f, Walls, QueryTriggerInteraction.Ignore)
-            || !Floor(start + transform.forward * distance, out var next))
+        if (!_rat || !_rat.IsSpawned || _rat.IsHeldByChef || !_rat.AllVisuals.gameObject.activeInHierarchy)
             return false;
-        transform.position = next.point;
-        _travelled += distance;
+        var body = _rat.AllVisuals;
+        var position = body.position;
+        var goal = _mirror.Reflect(position.x, position.z, body.eulerAngles.y);
+        // AllVisuals 原点在身体中部。保持真鼠的离地高度，包括跳跃时的垂直位移。
+        if (_rat.IsGroundedOrClimbing && Floor(position, out var floor))
+            _sourceFloorY = floor.point.y;
+        float height = position.y - _sourceFloorY;
+        float previousLift = Mathf.Max(0, transform.position.y - _ground.y - Center.y);
+        if (!Path(_ground, new Vector3(goal.X, 0, goal.Z), out _ground, previousLift, Mathf.Max(0, height - Center.y)))
+            return false;
+        transform.SetPositionAndRotation(_ground + Vector3.up * height, Quaternion.Euler(0, goal.Yaw, 0));
         return true;
     }
 }

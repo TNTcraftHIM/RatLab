@@ -1,0 +1,37 @@
+"""Portable verification entry. Local game builds and distribution stay separate."""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(*command):
+    print("+", *command, flush=True)
+    subprocess.run(command, cwd=ROOT, check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--content-only", action="store_true", help="use Python only")
+    parser.add_argument("--offline", action="store_true", help="use cached packages without a live NuGet audit")
+    args = parser.parse_args()
+    python = (sys.executable, "-B")
+    run(*python, "eng/check.py")
+    run(*python, "eng/test_check.py")
+    run(*python, "-m", "unittest", "discover", "-s", "guide", "-p", "test_*.py")
+    run(*python, "guide/build.py")
+    if not args.content_only:
+        for folder in ("src", "tests", "extensions/Practice"):
+            run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
+        flags = ["-p:NuGetAudit=false"] if args.offline else []
+        run("dotnet", "restore", "tests/RatLab.Tests", "--locked-mode", *flags)
+        run("dotnet", "test", "tests/RatLab.Tests", "-c", "Release", "--no-restore", "--nologo")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except subprocess.CalledProcessError as failure:
+        sys.exit(failure.returncode)

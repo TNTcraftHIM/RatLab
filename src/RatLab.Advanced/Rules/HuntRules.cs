@@ -3,16 +3,20 @@ namespace RatLab.Advanced;
 /// <summary>瞄准期必须连续可见。锁定后仍可用藏身或钻管解除。</summary>
 internal struct HuntRules
 {
-    public const double Focus = .7;
-    public const double Duration = 5;
+    public static double Focus => Tuning.Current.HuntTenths / 10d;
+    public static double Duration => Tuning.Current.Track;
     public int Phase { get; private set; }
     public double Until { get; private set; }
+    // 脱离提示不阻止下一次瞄准。锁定成功后的冷却由主技计时器管理。
+    public bool CanBegin => Phase is 0 or 3;
 
     public static bool InSight(float distanceSquared, float dot) =>
         distanceSquared <= 9f * 9f && dot >= .99f;
 
     public void Begin(double now)
     {
+        if (!CanBegin)
+            return;
         Phase = 1;
         Until = now + Focus;
     }

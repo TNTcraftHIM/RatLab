@@ -5,13 +5,23 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 /// <summary>只在内存里复用当前角色的骨骼和外观。没有第二个玩家、网络对象或可交互碰撞体。</summary>
-internal static class StandIn
+internal sealed class StandIn
 {
-    public static void Dress(Transform target, Animator model, bool running)
+    private readonly Dictionary<Transform, Transform> _bones = new();
+    private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
+
+    public static StandIn Dress(Transform target, Animator model, Transform mirrorRoot = null)
     {
         var source = model.transform;
-        target.localScale = source.lossyScale;
-        var bones = new Dictionary<Transform, Transform> { [source] = target };
+        var root = mirrorRoot ? mirrorRoot : source;
+        var pose = new StandIn();
+        var bones = pose._bones;
+        bones.Add(root, target);
+        // 只反转替身的局部横轴。左右脚、头部和帽子随当前姿势一起镜像。
+        var scale = root.lossyScale;
+        if (mirrorRoot)
+            scale.x = -scale.x;
+        target.localScale = scale;
 
         Transform Bone(Transform original)
         {
@@ -21,9 +31,6 @@ internal static class StandIn
                 return existing;
             var copy = new GameObject(original.name).transform;
             copy.SetParent(Bone(original.parent), false);
-            copy.localPosition = original.localPosition;
-            copy.localRotation = original.localRotation;
-            copy.localScale = original.localScale;
             bones.Add(original, copy);
             return copy;
         }
@@ -39,13 +46,12 @@ internal static class StandIn
             copy.rootBone = Bone(shape.rootBone);
             copy.localBounds = shape.localBounds;
             copy.updateWhenOffscreen = true;
-            for (int i = 0; i < shape.sharedMesh.blendShapeCount; i++)
-                copy.SetBlendShapeWeight(i, shape.GetBlendShapeWeight(i));
+            int count = shape.sharedMesh.blendShapeCount;
+            if (count > 0)
+                pose._faces.Add((shape, copy, count));
         }
-        if (!running)
-            return;
 
-        var hats = source.GetComponentInChildren<HatHolder>(true);
+        var hats = mirrorRoot ? source.GetComponentInChildren<HatHolder>(true) : null;
         if (hats && hats.CurrentHat)
             foreach (var part in hats.CurrentHat.GetComponentsInChildren<MeshRenderer>())
             {
@@ -54,14 +60,25 @@ internal static class StandIn
                 node.AddComponent<MeshRenderer>().sharedMaterials = part.sharedMaterials;
             }
 
-        var runner = target.gameObject.AddComponent<Animator>();
-        runner.avatar = model.avatar;
-        runner.runtimeAnimatorController = model.runtimeAnimatorController;
-        runner.fireEvents = false;
-        runner.applyRootMotion = false;
-        runner.SetBool("IsGrounded", true);
-        runner.SetFloat("Speed", Balance.DecoySpeed);
-        runner.SetFloat("SpeedY", Balance.DecoySpeed);
-        runner.Update(.08f);
+        bones.Remove(root);
+        pose.Follow();
+        return pose;
+    }
+
+    // 原版在 LateUpdate 补上转身、视线、眨眼等动作。只读骨骼和表情，不再启动会触发脚步事件的动画器。
+    public void Follow()
+    {
+        foreach (var pair in _bones)
+        {
+            if (!pair.Key)
+                continue;
+            pair.Value.localPosition = pair.Key.localPosition;
+            pair.Value.localRotation = pair.Key.localRotation;
+            pair.Value.localScale = pair.Key.localScale;
+        }
+        foreach (var (source, copy, count) in _faces)
+            if (source)
+                for (int i = 0; i < count; i++)
+                    copy.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
     }
 }

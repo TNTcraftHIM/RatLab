@@ -1,12 +1,14 @@
 # 如何提交改动
 
+[维护索引](docs/README.md)列出各类决定、资料与状态的归属。[工程与交接](docs/engineering.md)说明合并边界和交接方法。
+
 ## 按需读取图片
 
 照常检查画面。把原图留给交付和精度测量，给模型看压缩预览。Windows 上用 PowerShell 7 运行以下命令即可取得预览文件路径。裁剪参数依次为原图上的左边距、上边距、宽和高，单位为像素。
 
 ~~~powershell
 ./eng/image-preview.ps1 -Path $image
-./eng/image-preview.ps1 -Path $image -Crop 40,80,480,200
+./eng/image-preview.ps1 -Path $image -Crop '40,80,480,200'
 ~~~
 
 [项目钩子](.codex/hooks.json)按 [Codex Hooks](https://developers.openai.com/codex/hooks/) 的 `PreToolUse` 接口，为 `view_image` 替换输入路径。以仓库为工作区且审核信任钩子后生效，CLI 可用 `/hooks` 查看。当前会话未加载钩子时，直接把上面输出的路径交给看图工具。浏览器直接返回的截图和用户上传的附件不经过此路径。
@@ -28,26 +30,26 @@
 1. 一个文件放一个主要类型。类型和公开成员用 PascalCase，参数与局部变量用 camelCase，私有状态用 `_camelCase`。保留 Harmony 需要的 `__instance`、`__result`、`___field` 和原方法参数名。
 2. 纯决策与计时放在各模块 `Rules/`。传入时间和随机选择函数，避免在规则里读取单例、系统时间或 Unity 物理状态。核心算法的测试应能在没有游戏的电脑上运行。
 3. 补丁保持短小。入口先判执行端和模式，然后读取状态、调用规则、执行一次效果。成功才进入冷却。原版有公开可用方法时优先复用，先核对计分与成就副作用。
-4. 技能资源按玩家编号记录，临时效果绑定网络对象。大厅确认与对局状态分开。切局清空旧资源，掉线或网络管理器替换时退订上一实例。
+4. 根据实际归属选择团队、玩家或角色对象作为状态的生命周期边界。大厅确认与对局状态分开。切局清空旧资源，掉线或网络管理器替换时退订上一实例。
 5. `OnGUI` 可能每帧执行多次，只有明确的输入才写配置。减小 `Update` 和 `FixedUpdate` 的分配量，避免逐帧全场查找、日志或广播。用真实物理子对象计算距离。
 6. 对外提示使用玩家术语，写清单位与失败条件。内部命名使用游戏已有概念。注释记录取舍和时序约束，不把代码翻译一遍。
 7. 缩进、编码、换行由 [.editorconfig](.editorconfig) 管理。编译警告视为错误。CI 的格式检查覆盖空白，命名和职责由审查把关。
 
 ## 一次变更的完成条件
 
-- 增加或修改一个能复现问题的测试，包含成功和拒绝路径。计时逻辑另测阈值、跨回合和复活。命名应读得出行为结果。
+下面的自动化要求用于行为变更。文字或文档单改时，核对事实、引用与需要的实际呈现。跨会话需要接手时，更新变动的信息归属页。
+
+- 行为变化时增加或修改一个能复现问题的测试，包含成功和拒绝路径。计时逻辑另测阈值、跨回合和复活。命名应读得出行为结果。
 - 运行下列检查。接入变动再执行 [本机验证](docs/maintenance.md)。缺少实机环境时保留待测说明。
 - 改参数时核对 `guide/card.html`、`guide/data/ideas.json`、[设计手册](docs/design.md) 及变更记录。改补丁时更新 [契约清单](docs/hooks.md) 与本机检查。改传输布局时更换频道代号，并测试旧消息失效。
 - 提交按同一个行为目标组织，项目内推荐 `feat:`、`fix:`、`test:`、`docs:`、`build:`。PR 写明谁安装、怎么观察、怎么撤销。
 - 本地路径、构建缓存、符号、日志、反编译代码和第三方游戏文件不得入库。复现信息仅保留必要且脱敏的片段。
 
 ~~~powershell
-python eng/check.py
-python guide/build.py
-dotnet restore tests/RatLab.Tests --locked-mode
-dotnet test tests/RatLab.Tests -c Release --no-restore
-dotnet format whitespace src --folder --verify-no-changes
-dotnet format whitespace tests --folder --verify-no-changes
+python -B eng/verify.py
 ~~~
+
+这个入口和 Ubuntu CI 共用，运行文档链接与技能检查、破坏性反例、能力目录与图鉴构建、C# 空白检查、锁定依赖恢复和便携测试，无需游戏安装。只改资料或还没有 .NET 环境时，可加 `--content-only` 运行 Python 部分。Windows 的八种安装组合与本机正式构建仍按[维护手册](docs/maintenance.md)分别验证。
+
 
 只有更新测试依赖时才用 `dotnet restore tests/RatLab.Tests --force-evaluate` 重新生成锁文件，检查差异后连同项目文件提交。

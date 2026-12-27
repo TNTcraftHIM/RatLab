@@ -7,45 +7,37 @@ namespace RatLab.QoL;
 internal sealed class Rotation
 {
     private readonly Dictionary<ulong, int> _turns = new();
-    private readonly HashSet<ulong> _last = new();
+    private ulong? _last;
 
     public void Clear()
     {
         _turns.Clear();
-        _last.Clear();
+        _last = null;
     }
 
-    public void Record(IEnumerable<ulong> chefs)
+    public void Record(ulong chef)
     {
-        _last.Clear();
-        foreach (ulong id in chefs)
-        {
-            _last.Add(id);
-            _turns.TryGetValue(id, out int count);
-            _turns[id] = count + 1;
-        }
+        _turns.TryGetValue(chef, out int count);
+        _turns[chef] = count + 1;
+        _last = chef;
     }
 
-    public void Apply(List<ulong> chefs, IReadOnlyList<ulong> players, bool random, Func<int, int> pick)
+    public ulong Choose(ulong original, IReadOnlyList<ulong> players, Func<int, int> pick)
     {
-        if (!random || _turns.Count == 0 || chefs.Count == 0)
-            return;
+        if (!_last.HasValue || players.Count == 0)
+            return original;
 
-        // 名额数沿用游戏已抽出的结果。每个名额只在原人选不合适时重抽。
-        var remaining = new List<ulong>(players);
-        for (int slot = 0; slot < chefs.Count; slot++)
-        {
-            var best = remaining.Min(Rank);
-            var tied = remaining.FindAll(id => Rank(id) == best);
-            if (!tied.Contains(chefs[slot]))
-                chefs[slot] = tied[pick(tied.Count)];
-            remaining.Remove(chefs[slot]);
-        }
+        var best = players.Min(Rank);
+        if (Rank(original) == best && players.Contains(original))
+            return original;
+
+        var tied = players.Where(id => Rank(id) == best).ToArray();
+        return tied.Length == 1 ? tied[0] : tied[pick(tied.Length)];
     }
 
     private (int Turns, bool LastRound) Rank(ulong id)
     {
         _turns.TryGetValue(id, out int count);
-        return (count, _last.Contains(id));
+        return (count, _last == id);
     }
 }

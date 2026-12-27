@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using RatLab.QoL;
 using Xunit;
@@ -10,97 +9,88 @@ public class RotationTests
 {
     private static readonly ulong[] Players = { 0, 11, 27, 54 };
 
+    private static int NoDraw(int count) => throw new InvalidOperationException("Unexpected extra draw.");
+
     [Fact]
     public void AValidOriginalDrawDoesNotSpendAnotherRandomNumber()
     {
         var rotation = new Rotation();
-        rotation.Record(new ulong[] { 0, 27 });
-        var chefs = new List<ulong> { 54, 11 };
-        rotation.Apply(chefs, Players, true, _ => throw new InvalidOperationException());
-        Assert.Equal(new ulong[] { 54, 11 }, chefs);
+        Assert.Equal(0UL, rotation.Choose(0, Players, NoDraw));
+        rotation.Record(0);
+        Assert.Equal(54UL, rotation.Choose(54, Players, NoDraw));
     }
 
     [Fact]
-    public void ManualSelectionIsUntouchedAndActualChefsCountTowardsLaterDraws()
+    public void OnlyTheChefWhoActuallyPlayedCountsTowardsTheNextDraw()
     {
         var rotation = new Rotation();
-        var chefs = new List<ulong> { 27, 0 };
-        rotation.Record(chefs);
-        rotation.Apply(chefs, Players, false, _ => throw new InvalidOperationException());
-        Assert.Equal(new ulong[] { 27, 0 }, chefs);
-        rotation.Record(chefs);
-        rotation.Apply(chefs, Players, true, _ => 0);
-        Assert.Equal(new ulong[] { 11, 54 }, chefs);
+        rotation.Record(27);
+        Assert.Equal(0UL, rotation.Choose(27, Players, _ => 0));
+        rotation.Record(11);
+        Assert.Equal(0UL, rotation.Choose(0, Players, NoDraw));
+        Assert.Equal(54UL, rotation.Choose(11, Players, n => n - 1));
     }
 
     [Fact]
     public void TiesFavorSomeoneWhoSatOutThePreviousRound()
     {
         var rotation = new Rotation();
-        rotation.Record(new ulong[] { 11, 54 });
-        rotation.Record(new ulong[] { 0, 27 });
-        var chefs = new List<ulong> { 0, 27 };
-        rotation.Apply(chefs, Players, true, n => n - 1);
-        Assert.Equal(new ulong[] { 54, 11 }, chefs);
+        foreach (ulong player in Players)
+            rotation.Record(player);
+        Assert.Equal(27UL, rotation.Choose(54, Players, n => n - 1));
+        Assert.Equal(0UL, rotation.Choose(0, Players, NoDraw));
     }
 
     [Fact]
     public void FewestTurnsTakesPriorityOverAvoidingARepeat()
     {
         var rotation = new Rotation();
-        rotation.Record(new ulong[] { 0 });
-        rotation.Record(new ulong[] { 0 });
-        rotation.Record(new ulong[] { 11 });
-        var chefs = new List<ulong> { 0 };
-        rotation.Apply(chefs, new ulong[] { 0, 11 }, true, _ => 0);
-        Assert.Equal(11UL, Assert.Single(chefs));
+        rotation.Record(0);
+        rotation.Record(0);
+        rotation.Record(11);
+        Assert.Equal(11UL, rotation.Choose(0, new ulong[] { 0, 11 }, NoDraw));
     }
 
     [Fact]
     public void NewPlayersStartAtZeroAndOnlyConnectedPlayersCanBePicked()
     {
         var rotation = new Rotation();
-        rotation.Record(new ulong[] { 0, 27 });
-        var chefs = new List<ulong> { 0, 27 };
-        rotation.Apply(chefs, new ulong[] { 0, 27, 90 }, true, _ => 0);
-        Assert.Equal(new ulong[] { 90, 27 }, chefs);
+        rotation.Record(0);
+        rotation.Record(27);
+        var connected = new ulong[] { 0, 27, 90 };
+        Assert.Equal(90UL, rotation.Choose(0, connected, NoDraw));
+        Assert.Equal(90UL, rotation.Choose(54, connected, NoDraw));
     }
 
     [Fact]
-    public void EmptyDrawAndRoomResetDoNotCreateOrReplaceSeats()
+    public void AnEmptyRosterOrNewRoomPreservesTheOriginalDraw()
     {
         var rotation = new Rotation();
-        rotation.Record(new ulong[] { 0 });
-        var chefs = new List<ulong>();
-        rotation.Apply(chefs, Players, true, _ => 0);
-        Assert.Empty(chefs);
+        rotation.Record(0);
+        Assert.Equal(0UL, rotation.Choose(0, Array.Empty<ulong>(), NoDraw));
 
         rotation.Clear();
-        chefs.Add(0);
-        rotation.Apply(chefs, Players, true, _ => throw new InvalidOperationException());
-        Assert.Equal(0UL, Assert.Single(chefs));
+        Assert.Equal(0UL, rotation.Choose(0, Players, NoDraw));
     }
 
-    [Theory]
-    [InlineData(5, 1)]
-    [InlineData(6, 2)]
-    [InlineData(7, 4)]
-    [InlineData(16, 15)]
-    public void AFixedRosterSharesEverySeatEvenIfTheGameRepeatsItsDraw(int size, int seats)
+    [Fact]
+    public void EveryRoomSizeSharesTurnsEvenIfTheGameAlwaysDrawsTheHost()
     {
-        var players = Enumerable.Range(0, size).Select(n => (ulong)n).ToArray();
-        var counts = new int[size];
-        var rotation = new Rotation();
-        for (int round = 0; round < 3 * size; round++)
+        for (int size = Teams.MinSeats; size <= Teams.MaxSeats; size++)
         {
-            var chefs = players.Take(seats).ToList();
-            rotation.Apply(chefs, players, true, _ => 0);
-            Assert.Equal(seats, chefs.Count);
-            Assert.Equal(seats, chefs.Distinct().Count());
-            foreach (ulong chef in chefs)
+            var players = Enumerable.Range(0, size).Select(n => (ulong)n).ToArray();
+            var counts = new int[size];
+            var rotation = new Rotation();
+            ulong? previous = null;
+            for (int round = 0; round < 3 * size; round++)
+            {
+                ulong chef = rotation.Choose(0, players, _ => 0);
+                Assert.NotEqual(previous, chef);
                 counts[chef]++;
-            Assert.InRange(counts.Max() - counts.Min(), 0, 1);
-            rotation.Record(chefs);
+                Assert.InRange(counts.Max() - counts.Min(), 0, 1);
+                rotation.Record(chef);
+                previous = chef;
+            }
         }
     }
 }

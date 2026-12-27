@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Mono.Cecil;
+using Mono.Cecil.Cil;
 
 // 本机检查只读元数据，不执行游戏代码。CI 只运行不依赖游戏的规则测试。
 if (args.Length != 3)
@@ -19,9 +20,9 @@ using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly
 var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 5),
-    ["RatLab.Multiplayer"] = ("ratlab.multiplayer", 2),
-    ["RatLab.QoL"] = ("ratlab.qol", 4),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 12)
+    ["RatLab.Config"] = ("ratlab.config", 0),
+    ["RatLab.QoL"] = ("ratlab.qol", 5),
+    ["RatLab.Advanced"] = ("ratlab.advanced", 8)
 };
 
 foreach (var item in expected)
@@ -43,6 +44,7 @@ foreach (var item in expected)
     }
 
     int patches = 0;
+    MethodDefinition? taunt = null;
     foreach (var type in module.Types)
     {
         foreach (var method in type.Methods.Where(m => m.CustomAttributes.Any(a =>
@@ -62,22 +64,20 @@ foreach (var item in expected)
             var candidates = gameType.Methods.Where(m => m.Name == member &&
                 (parameterTypes == null || m.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(parameterTypes))).ToList();
             Require(candidates.Count == 1, $"{target}.{member}: expected one target, found {candidates.Count}");
+            if (target == "RatController" && member == "TauntClientRpc" &&
+                method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPrefix"))
+                taunt = candidates[0];
             if (!method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyTranspiler"))
                 CheckParameters(method, candidates[0]);
-            else if (target == "MusicPlayer" && member == "Update")
-                Require(candidates[0].Body.Instructions.Count(i => i.Operand as string == "ChefDistance") >= 1,
-                    "MusicPlayer no longer updates ChefDistance. Re-check the stealth audio binding.");
-            else if (target == "RatAnimation" && member == "LateUpdate")
-                Require(candidates[0].Body.Instructions.Count(i => i.Operand is MethodReference called &&
-                    called.DeclaringType.Name == "RatController" && called.Name == "IsStunnedOrDead") == 4,
-                    "Rat death animation changed. Re-check projection eye, pose and tail conditions.");
             else
-                throw new InvalidDataException($"Missing contract check for {target}.{member} transpiler.");
+                CheckTranspiler(candidates[0]);
             patches++;
             Console.WriteLine($"  {target}.{member} -> {type.Name}.{method.Name}");
         }
     }
     Require(patches == item.Value.Patches, $"{name}: {patches} unexpected patch count.");
+    if (name == "RatLab.API")
+        CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
 
     int refs = 0;
     foreach (var member in module.GetMemberReferences())
@@ -91,6 +91,57 @@ foreach (var item in expected)
     Console.WriteLine($"{name}: {patches} patch targets, {refs} external member references verified.");
 }
 return 0;
+
+static void CheckTaunt(MethodDefinition client)
+{
+    var server = client.DeclaringType.Methods.SingleOrDefault(m => m.FullName == "System.Void RatController::TauntServerRpc()")
+        ?? throw new InvalidDataException("Missing RatController.TauntServerRpc().");
+    Require(server.HasThis && server.HasBody && server.CustomAttributes.Any(a =>
+        a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute") &&
+        client.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute"),
+        "RatController taunt RPC roles changed.");
+    // API 前缀只接受本次嘲讽，要求房主已将同一只鼠的计时清零。
+    var send = Calls(server, "System.Void RatController::TauntClientRpc()")[0];
+    var reset = send.Previous?.Previous;
+    Require(send.Previous?.OpCode.Code == Code.Ldarg_0 && reset?.OpCode.Code == Code.Stfld &&
+        reset.Operand is FieldReference { FullName: "System.Single RatController::TimeSinceTaunt" } &&
+        reset.Previous?.OpCode.Code == Code.Ldc_R4 && reset.Previous.Operand is 0f &&
+        reset.Previous.Previous?.OpCode.Code == Code.Ldarg_0,
+        "TauntServerRpc must reset TimeSinceTaunt to 0 before calling TauntClientRpc on the same rat.");
+}
+
+static void CheckTranspiler(MethodDefinition original)
+{
+    Require(original.HasBody && !original.IsStatic,
+        $"Unexpected method kind or missing IL: {original.FullName}");
+    switch (original.FullName)
+    {
+        case "System.Void MusicPlayer::Update()":
+            // 幽灵也写 ChefDistance，但用的是常量，不能算作活鼠的接入点。
+            Require(original.Body.Instructions.Count(i => i.Operand as string == "ChefDistance" &&
+                LoadsField(i.Previous, "FMODUnity.StudioEventEmitter MusicPlayer::RatMusic") &&
+                LoadsField(i.Next?.Next, "System.Single MusicPlayer::DistanceToChef")) == 1,
+                "MusicPlayer: expected one ChefDistance update from the live rat's DistanceToChef.");
+            break;
+        case "System.Void RatAnimation::LateUpdate()":
+            Calls(original, "System.Boolean RatController::IsStunnedOrDead()", 4);
+            break;
+        default:
+            throw new InvalidDataException($"Unknown transpiler target or changed signature: {original.FullName}");
+    }
+}
+
+static Instruction[] Calls(MethodDefinition original, string signature, int count = 1)
+{
+    var calls = original.Body.Instructions.Where(i => i.OpCode.Code is Code.Call or Code.Callvirt &&
+        i.Operand is MethodReference m && m.HasThis && m.FullName == signature).ToArray();
+    Require(calls.Length == count, $"{original.FullName}: expected {count} call(s) to {signature}, found {calls.Length}.");
+    return calls;
+}
+
+static bool LoadsField(Instruction? read, string signature) =>
+    read?.OpCode.Code == Code.Ldfld && read.Previous?.OpCode.Code == Code.Ldarg_0 &&
+    read.Operand is FieldReference field && field.FullName == signature;
 
 static void CheckParameters(MethodDefinition patch, MethodDefinition original)
 {

@@ -24,10 +24,16 @@ h2{font-size:24px}h3{font-size:18px}p{margin-top:7px}.quiet,small{color:var(--so
 .track i{height:15px;position:absolute;top:-4px;background:#294139;width:2px}
 .ref{display:flex;justify-content:space-between;margin-top:10px;gap:12px}#role{font-size:28px}
 #big{font:bold 36px/1.25 Consolas,monospace}.detail{background:var(--ink);border-radius:9px;color:white;padding:15px 17px;margin:16px 0}
-.detail small{color:#e4f1e7}.bar{display:flex;height:10px;overflow:hidden;border-radius:2px;background:var(--amber);margin:9px 0}.bar span{background:#72c3a1}
+.detail small{color:#e4f1e7}.bar[hidden]{display:none}.bar{display:flex;height:10px;overflow:hidden;border-radius:2px;background:var(--amber);margin:9px 0}.bar span{background:#72c3a1}
 label.adjust{display:grid;grid-template-columns:104px 1fr 30px;align-items:center;gap:10px;padding:6px 0}
 input{accent-color:#257561;min-width:0;width:100%}output{font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
-#math{border-top:1px dashed #c2cec1;padding-top:10px;font-weight:650}#about{font-size:15px}
+#math{border-top:1px dashed #c2cec1;padding-top:10px;font-weight:650}#about{font-size:15px}#moves:empty{display:none}
+#intent{font-weight:650}.label{color:#246c5c;margin-right:.6em;font-weight:700}
+#atoms{padding:0;list-style:none;counter-reset:atom;margin:6px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px 15px;font-size:14px}
+#atoms li{counter-increment:atom;display:flex;align-items:baseline;gap:7px}
+#atoms li:before{content:counter(atom);flex:none;font:bold 12px/20px Consolas,monospace;width:20px;text-align:center;background:#e4eee5;color:#185848;border-radius:50%}
+.card{min-width:0}#trace{font-size:14px;overflow-wrap:anywhere;margin-bottom:14px}#sources{padding-left:1.6em;margin:8px 0 0}
+#sources code{display:block;font:13px/1.6 Consolas,monospace;color:var(--soft)}#sources li+li{margin-top:6px}
 #duel{font-size:15px;background:#f5f1df;padding:12px 14px;border-radius:6px;border-left:4px solid #b77738;margin:14px 0}
 #case{background:#f3f5eb;margin-top:22px}.controls{justify-content:flex-start}.controls label{font-weight:700}
 select{border:1px solid #819589;background:white;border-radius:5px;padding:6px 10px;max-width:100%}
@@ -37,9 +43,9 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 @media(max-width:400px){#list{grid-template-columns:1fr}.row small{display:inline}.row .flex{flex-wrap:nowrap}.row strong{font-size:15px}.row small{font-size:12px}}
 </style>
 <main>
-<header><div class="mark">RAT LAB <b>/</b> BALANCE　07</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
+<header><div class="mark">RAT LAB <b>/</b> BALANCE　V9</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
 <section class="lead"><div class="flex"><h1>能力预算工作台</h1><span class="tag">设计估值 · 尚无真人胜率结论</span></div>
-<p>改一个条件，看看谁会因此变强。估值只在这页生效，不会改动游戏或自动分配。</p></section>
+<p>技能参数采用默认值，房主可在游戏内调整。分数是设计估值，尚无实测胜率依据。此处试算只影响本页。</p></section>
 <div class="work">
 <section class="card">
 <div class="flex"><h2>角色比较</h2><small id="ref"></small></div>
@@ -49,24 +55,32 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 <p class="note quiet" id="foot"></p>
 </section>
 <section class="card">
-<div class="flex"><div><small id="intent"></small><h2 id="role"></h2></div><div id="big"></div></div>
-<div class="tabs" id="moves"></div><p id="about"></p>
+<div class="flex"><div><small id="classification"></small><h2 id="role"></h2></div><div id="big"></div></div>
+<div class="tabs" id="moves"></div>
+<p><span class="label">意图</span><span id="intent"></span></p>
+<p id="about"></p>
+<p class="note"><span class="label">原子操作</span><span class="quiet">按实际条件生效，每个结果只计一次。</span></p>
+<ol id="atoms" aria-label="原子操作"></ol>
 <div class="detail"><div class="flex"><strong id="actionName"></strong><small id="score"></small></div><div class="bar"><span id="power"></span></div><div class="flex"><small id="mainPart"></small><small id="extraPart"></small></div></div>
 <div id="sliders"></div>
-<p id="math"></p><p id="duel"></p>
+<p id="math"></p><p id="sensitivity" class="note quiet" aria-live="polite"></p><div id="duel"><div><span class="label">反制</span><span id="counter"></span></div>
+<p><span class="label">验证</span><span id="metric"></span></p></div>
+<details id="trace"><summary>查看标签与 C# 源码位置</summary>
+<p id="tags"></p><p class="quiet" id="identity"></p><ol id="sources"></ol></details>
 <div class="flex"><button id="reset">恢复本招</button><button id="export" class="solid">导出本次试算 CSV</button></div>
 </section>
 </div>
 <section class="card" id="case">
 <div class="flex"><h2>同一个单厨，换一位支援</h2><span class="tag">五鼠对照局</span></div>
-<p class="quiet">固定两先锋、两游侠。只换第五人，比较谁能改变下一次抓捕。</p>
+<p class="quiet">设 5 个鼠职名额，固定两先锋、两游侠，只换第五人的支援职业。比较谁能改变下一次抓捕。</p>
 <div id="teamInfo"></div>
-<div class="controls"><label for="support">第五人</label><select id="support"><option value="4">萨满</option><option value="5">通灵师</option><option value="6">魔术师</option></select>
+<div class="controls"><label for="support">第五人</label><select id="support"></select>
 <label for="target">落雷时厨师</label><select id="target"><option value="rat">抱着老鼠</option><option value="item">拿着物品</option><option value="none">空着手</option></select></div>
 <p id="scenario" aria-live="polite"></p>
 </section>
-<details open><summary>怎样读“占模”</summary>
-<p>总预算占用 = 角色分 ÷ 本侧参考值。以侦察员 8 分为鼠队参考，厨师主技用 6 分作起点。内部占比按主效果、附效的影响点拆分。格斗者的两招共用冷却，取较高动作分加 1 点选择价值。厨师通用动作另列，每队只计一次。</p>
+<details open><summary>怎样读预算占用</summary>
+<p>预算占用等于角色分除以固定参考值。老鼠参考 8 分，厨师流派和通用操作参考 6 分。侦察员的追踪和任务定位初始估值合计 9 分，占鼠队参考值的 112.5%。调整分数不会移动参考线。招式内部按主效果和附效的影响点拆分占比。</p>
+<p>格斗者的体力爆发和挣脱共用本人 45 秒冷却。挣脱未满 10 次不消耗冷却，成功自动获得 4 秒冲刺免耗，冷却只计一次。体力爆发在自由行动时使用，挣脱要先被抓，两种触发情境互斥。两招都得正分时，取较高分加 1 分，估计多一种脱身机会的价值。只有一招得正分时，取该招分值。厨师的通用操作另列。</p>
 <p>参考线用于发现值得验证的假设。高于参考不等于应该削弱。把对照局中真的脱险、马上重抓、队友代价分开记录。</p>
 </details>
 <details><summary>每项如何取值</summary>
@@ -75,61 +89,78 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const move=(name,main,extra,x)=>({name,main,extra,x,original:x.slice()});
-const rows=[
-['诈骗师','先锋','误导 · 转移追击','假鼠直跑至多 2.2 秒，本人拐弯加速 2 秒。冷却 30 秒。','看厨师是否真的追错。假鼠跑满两秒，厨师一步没走错，不能算两秒控制。',move('分身','诱骗','冲刺',[2,2,1,1,0,0])],
-['格斗者','先锋','控制 · 防抓与自救','截击发生在抓人前，挣脱发生在被抱后。两招互斥，禁抓 1.25 秒。','同一厨师的禁抓和鼠的短免抓有重叠。比较截击救下队友与留技能自保的次数，别把两招当作能连放。',move('截击','短时禁抓','无',[3,0,0,1,1,0]),move('挣脱','脱手','禁抓',[5,1,0,0,1,0])],
-['侦察员','游侠','信息 · 转点与逃生','本人看穿墙后的厨师，期间冲刺免耗。耗尽后约 21 秒可再开。','观察追逐者是否迫使侦察员提前收招。报点依赖交流，并没有把轮廓自动共享给队友。',move('侦察','追踪','体力',[3,1,2,1,1,0])],
-['飞鼠','游侠','机动 · 开辟路线','空手下落按住跳跃滑翔，消耗体力。时机由玩家掌握，路线受地形影响。','按同一对起点和终点比较地面绕行与滑翔。落地仍被堵住时不能把全部在空时间算作脱险。',move('滑翔','路线','无',[4,0,1,2,1,1])],
-['萨满','支援','强制脱手 · 掩护任务','按 F 时所有厨师只松手一次，另有 4 秒任务雷幕。全队冷却 90 秒。','可取消已成功的抓取。厨师能立即重抓。若落雷时厨师空手，只有任务掩护仍可能产生价值。',move('全图落雷','强制脱手','任务掩护',[5,1,2,0,1,0])],
-['通灵师','支援','交互 · 潜入与搬运','以原版幽灵飞行和拿物。身体装死但可被搬走，离体最长 10 秒。','超时直接失去活身体。比较成功搬物率、死亡率和队友带走肉身后的回身率。',move('灵魂出窍','隔地交互','侦察',[4,1,2,1,1,2])],
-['魔术师','支援','换位 · 转移风险','交换两只活鼠的位置及抓持关系，可换实际肉身。花 15 个百分点饱食度，冷却 20 秒。','谁获得自由，谁接了危险？追逃位置交换会打乱判断，但没有凭空多救一人。',move('随机换位','换位','无',[4,0,1,1,1,1])],
-['敲锅听声','主技','信息 · 找人','1 秒预警后，标记最近的合格跑动鼠 2.5 秒。主技团队冷却 30 秒。','停步可以躲过。但若所有人都停了，仍可能给厨师争取巡查时间。',move('听声','快照','迫停',[3,1,1,1,0,0])],
-['稻草人','主技','误导 · 诱使绕路','假人接管接近音乐，最多 6 秒。主技团队冷却 30 秒。','真厨师仍有脚步，侦察能辨真身。比较同样路径下是否诱导了错误路线。',move('替身','假情报','藏心跳',[3,1,1,1,0,0])],
-['追猎','主技','信息 · 续追','先盯住同一只鼠 0.7 秒，才有至多 5 秒的追踪。主技团队冷却 30 秒。','锁定前能挡住视线，锁定后可进管。只计这只鼠的信息，不能按全图透视计。',move('追猎','持续追踪','无',[4,0,1,1,1,0])],
-['屏息','通用','隐蔽 · 伏击','空手趴下 0.6 秒，保持姿势至多 5 秒，团队冷却 20 秒。','代价是姿势与路线，脚步仍在。观察能否换来第一次抓取。',move('屏息','隐蔽','无',[3,0,1,1,1,1])],
-['响铃奶酪','通用','信息 · 设饵','放下真实奶酪，30 秒内首次取走时报警。团队冷却 45 秒。','幽灵也能骗响。记录误报绕行与真线索贡献。',move('挂铃','警报','无',[2,0,1,1,0,0])],
-['搬空笼','可选','地图 · 改变巡逻','仅房主开启时能用。变更关押目标点，团队冷却 60 秒。','移动后双方都要重新规划路线。对照同一布局下的守笼时间。',move('搬笼','改道','无',[4,0,1,0,1,0])]
-];
+const rows=__ABILITIES__;
 const keys=['主效果','独立附效','可兑现性','使用机会','应对压力','自身风险'];
+const defaults=m=>Array.from('PBAFRC',k=>m.budget[k]);
+for(const r of rows)for(const m of r.moves)m.x=defaults(m);
 const score=m=>Math.max(0,m.x.reduce((a,b,i)=>a+(i===5?-b:b),0));
-const total=r=>Math.max(...r.slice(5).map(score))+(r.length>6?1:0);
-const ref=i=>i<7?8:6;
+const extraName=m=>!m.x[1]?'无':m.extra==='无'?'假设新增附效':m.extra;
+const bonus=r=>r.moves.filter(m=>score(m)>0).length>1?1:0;
+const total=r=>Math.max(...r.moves.map(score))+bonus(r);
+const share=(m,i)=>score(m)?pct(m.x[i],m.x[0]+m.x[1]):'';
+const ref=r=>r.kind==='rat'?8:6;
 const pct=(a,b)=>Number((100*a/b).toFixed(1))+'%';
-let idx=4,part=5,side=0;
+const sides=['rat','style','tool'];
+const shaman=rows.find(r=>r.id==='shaman');
+let role=shaman,part=0;
 function buttons(id,labels,current,click){
  $(id).replaceChildren(...labels.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',i===current);b.onclick=()=>click(i);return b}))
 }
 function team(){
- const i=+$('support').value,what=$('target').value;
- $('teamInfo').innerHTML=[0,1,2,3,i].map(j=>'<span class="badge">'+rows[j][0]+' <b>'+total(rows[j])+'</b></span>').join('');
- $('target').disabled=i!==4;
- const text=i===4?(what==='rat'?'落雷取消一次抓取。观察同一只鼠是否立刻又被抓，另记掩护任务是否完成。':what==='item'?'掉落一件物品，记录回收路线和耽误时间。没有救下老鼠。':'本次没有掉落，仍会消耗冷却。观察 4 秒内是否出现值得掩护的机关。'):i===5?'通灵师可以绕到另一侧操作物品。观察任务进度和活着回到身体的比例。':'换位可能把另一位队友送进笼子。记录真正获救人数、队友中断的任务和实际回援。';
- $('scenario').textContent='第五席相对参考 '+pct(total(rows[i]),8)+'。'+text;
+ const support=rows[+$('support').value],what=$('target').value;
+ const members=rows.filter(r=>r.kind==='rat'&&r.duty!=='支援').concat(support);
+ $('teamInfo').replaceChildren(...members.map(r=>{
+  const span=document.createElement('span'),b=document.createElement('b');
+  span.className='badge';b.textContent=total(r);span.append(r.name,b);return span
+ }));
+ $('target').disabled=support!==shaman;
+ const text=support===shaman?(what==='rat'?'落雷让厨师松手。记录老鼠是否真正逃脱，或马上又被抓住。':what==='item'?'物品原地掉落，厨师可以立即捡回。记录回收耽误的时间。':'本次没有掉落，萨满仍进入 90 秒个人冷却。任务警报和声音照常。'):support.id==='medium'?'通灵师可以绕到另一侧操作物品。观察任务进度和活着回到身体的比例。':'换位可能把另一位队友送进笼子或厨师手中。记录真正获救人数、队友中断的任务和实际回援。';
+ $('scenario').textContent='第五席相对参考 '+pct(total(support),ref(support))+'。'+text;
 }
 function refresh(){
- const r=rows[idx],m=r[part],x=m.x,base=ref(idx),value=score(m);
- $('big').textContent=pct(total(r),base);$('score').textContent='本招 '+value+' 分';
- $('power').style.width=pct(x[0],x[0]+x[1]);$('mainPart').textContent=m.main+' '+pct(x[0],x[0]+x[1]);
- $('extraPart').textContent=x[1]?(m.extra==='无'?'假设新增附效':m.extra)+' '+pct(x[1],x[0]+x[1]):'单一效果';
- $('math').textContent=x.slice(0,5).join(' + ')+' − '+x[5]+' = '+value+(r.length>6?'　角色取较高分加 1，合计 '+total(r):'');
+ const m=role.moves[part],x=m.x,base=ref(role),value=score(m);
+ $('big').textContent=pct(total(role),base);$('score').textContent='本招 '+value+' 分';
+ $('power').parentElement.hidden=!value;
+ $('power').style.width=share(m,0)||'0%';$('mainPart').textContent=value?m.main+' '+share(m,0):'该招为零分，暂无可分摊的预算';
+ $('extraPart').textContent=!value?'':x[1]?extraName(m)+' '+share(m,1):'单一效果';
+ $('math').textContent='max(0, '+x.slice(0,5).join(' + ')+' − '+x[5]+') = '+value+
+   (role.moves.length>1?'　两招共用本人 45 秒冷却。较高分 + '+bonus(role)+' 分情境估值，角色合计 '+total(role)+' 分。':'');
+ const difference=total(role)-base;
+ $('sensitivity').textContent=(difference?'比参考'+(difference>0?'高':'低')+' '+Math.abs(difference)+' 分。':'与参考同分。')+
+   (Math.abs(difference)===1?'一档差距，先做对照实验。':'同分仍可能有不同克制关系。');
  $('list').replaceChildren();
- rows.forEach((row,i)=>{
-  if((i<7?0:i<10?1:2)!==side)return;
+ for(const row of rows){
+  if(row.kind!==role.kind)continue;
   const n=total(row),b=document.createElement('button');
-  b.className='row'+(n>base?' over':'');b.setAttribute('aria-pressed',idx===i);
-  b.innerHTML='<span class="flex"><strong>'+row[0]+' <small>'+row[1]+'</small></strong><em>'+n+' 分</em></span><span class="track"><b style="width:'+pct(n,14)+'"></b><i style="left:'+pct(base,14)+'"></i></span>';
-  b.onclick=()=>{idx=i;part=5;draw()};$('list').append(b)
- });
+  b.className='row'+(n>base?' over':'');b.setAttribute('aria-pressed',role===row);
+  b.innerHTML='<span class="flex"><strong></strong><em></em></span><span class="track"><b></b><i></i></span>';
+  const duty=document.createElement('small');duty.textContent=row.duty;
+  b.querySelector('strong').append(row.name+' ',duty);b.querySelector('em').textContent=n+' 分';
+  b.querySelector('b').style.width=pct(n,14);b.querySelector('i').style.left=pct(base,14);
+  b.onclick=()=>{role=row;part=0;draw()};$('list').append(b)
+ }
  team()
 }
 function draw(){
- const r=rows[idx],m=r[part];
- $('ref').textContent='参考 '+ref(idx)+' 分';
- buttons('sides',['老鼠七职','厨师流派','共用工具'],side,i=>{side=i;idx=[4,7,10][i];part=5;draw()});
- buttons('moves',r.length>6?r.slice(5).map(a=>a.name):[],part-5,i=>{part=i+5;draw()});
- $('role').textContent=r[0];$('intent').textContent=r[1]+'　/　'+r[2];$('about').textContent=r[3];$('duel').textContent=r[4];
- $('foot').textContent=side===0?'同角色的不同效果只在各自提供独立结果时计入。':'按单厨定标。三个主技互斥，共用动作不重复加给每个流派。';
+ const m=role.moves[part];
+ $('ref').textContent='参考 '+ref(role)+' 分';
+ buttons('sides',['老鼠七职','厨师流派','通用操作'],sides.indexOf(role.kind),i=>{
+  role=i===0?shaman:rows.find(r=>r.kind===sides[i]);part=0;draw()
+ });
+ buttons('moves',role.moves.length>1?role.moves.map(a=>a.name):[],part,i=>{part=i;draw()});
+ $('role').textContent=role.name;
+ $('classification').textContent=role.duty+'　/　'+m.mechanisms.join(' · ');
+ for(const field of ['intent','counter','metric'])$(field).textContent=m[field];
+ $('about').textContent=m.trigger+m.cost;
+ $('tags').textContent=m.tags.join(' · ');
+ $('identity').textContent='动作 ID　'+m.id+'　个人资源　'+m.resourceKey;
+ $('atoms').replaceChildren();$('sources').replaceChildren();
+ for(const a of m.atoms){
+  const effect=document.createElement('li'),source=document.createElement('li'),code=document.createElement('code');
+  effect.textContent=a.effect;code.textContent=a.op+'　'+a.source;
+  source.append(a.effect,code);$('atoms').append(effect);$('sources').append(source)
+ }
+ $('foot').textContent=role.id==='fighter'?'自由时可发动体力爆发，被抓后才能挣脱。两招共用本人 45 秒冷却，触发情境互斥。两招都得正分时按较高分加 1 分估算。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。三种流派只抽一种，通用操作单独估值。';
  $('actionName').textContent=m.name+' · 技能内占比';
  $('sliders').replaceChildren(...keys.map((key,i)=>{
   const l=document.createElement('label');l.className='adjust';l.textContent=key;
@@ -138,12 +169,20 @@ function draw(){
   q.oninput=()=>{m.x[i]=Number(q.value);o.value=q.value;refresh()};l.append(q,o);return l
  }));refresh()
 }
-$('reset').onclick=()=>{const m=rows[idx][part];m.x=m.original.slice();draw()};
+rows.forEach((r,i)=>{if(r.duty==='支援')$('support').add(new Option(r.name,i,false,r===shaman))});
+$('reset').onclick=()=>{const m=role.moves[part];m.x=defaults(m);draw()};
 $('support').onchange=$('target').onchange=team;
 $('export').onclick=()=>{
- const data=[['身份','职责','动作',...keys,'动作分','角色分','参考点数','参考占用','主效果占比','独立附效占比','证据']];
- rows.forEach((r,i)=>r.slice(5).forEach(m=>data.push([r[0],r[1],m.name,...m.x,score(m),total(r),ref(i),pct(total(r),ref(i)),pct(m.x[0],m.x[0]+m.x[1]),pct(m.x[1],m.x[0]+m.x[1]),'设计估值'])));
- const a=document.createElement('a');a.download='RatLab-Budget.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ const data=[['身份','职责','动作',...keys,'动作分','角色分','参考点数','参考占用','主效果占比','独立附效占比','证据',
+  '身份 ID','动作 ID','类别','意图','机制','触发条件','代价','个人资源','对手反制','验证指标','标签','主效果名称','附效名称','原子操作','操作 ID','源码定位']];
+ for(const r of rows)for(const m of r.moves){
+  const steps=field=>m.atoms.map(a=>a[field]).join(' | ');
+  data.push([r.name,r.duty,m.name,...m.x,score(m),total(r),ref(r),pct(total(r),ref(r)),share(m,0),share(m,1),'设计估值',
+   r.id,m.id,r.kind,m.intent,m.mechanisms.join(' | '),m.trigger,m.cost,m.resourceKey,m.counter,m.metric,m.tags.join(' | '),m.main,extraName(m),steps('effect'),steps('op'),steps('source')])
+ }
+ const cell=value=>/[",\r\n]/.test(value)?'"'+String(value).replaceAll('"','""')+'"':value;
+ const csv=data.map(r=>r.map(cell).join(',')).join('\r\n');
+ const a=document.createElement('a');a.download='RatLab-Budget.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 };
 draw()
 </script>

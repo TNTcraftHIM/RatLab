@@ -1,6 +1,10 @@
 namespace RatLab.Practice;
 
-internal enum Course { Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit, Thunder, Layout, Swap, RescueRelay }
+internal enum Course
+{
+    Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
+    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter
+}
 
 internal static class TrainingRules
 {
@@ -8,7 +12,8 @@ internal static class TrainingRules
         => host && localTransport && practice && participants == 1 && inGame;
 
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
-    public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime;
+    public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
+    public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter;
     public static bool InCage(Course course, int mouse)
         => (course == Course.Rescue && (mouse == 1 || mouse == 2)) ||
            (course == Course.RescueRelay && mouse < 3) ||

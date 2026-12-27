@@ -4,21 +4,36 @@ using System.Collections.Generic;
 
 public static class UiProbe
 {
-    public static string Click, Hud, Notice;
-    public static bool Visible;
+    public static string Click, Hud;
+    public static byte[] LocalFrame;
+    public static GameMessageElement Toast;
+    public static bool Visible, Expanded, LobbyNote;
+    public static int LobbyNoteClears;
     public static bool ScoutVision;
     public static bool Gliding;
-    public static float Energy, Wait;
+    public static bool KitchenRunning, StorageRunning;
+    public static int Ovens;
+    public static float Energy, Wait, MarkX;
     public static double BoostUntil;
-    public static int Style, Decoys, Doubles, Intercepts, Moves, Baits, Hunts, Swaps;
+    public static int Style, Sequence, Decoys, Doubles, Moves, Swaps;
+    public static int CageNotices, LastCageSite;
+    public static Func<ulong, double, bool> Hidden;
+    public static Func<float, float, float, (float X, float Z, float Yaw)> Reflect;
     public static Action<int[], int[]> AssignDrill;
     public static Action<ulong, ulong> NotifySwap;
     public static int SwapNotices;
     public static ulong LastActor;
+    public static int Echoes;
+    public static ulong EchoActor;
+    public static float EchoX;
+    public static double EchoUntil;
     public static bool AllowSceneEffect;
     public static int Thunder, Projections;
     public static int Denials;
     public static readonly List<string> Notes = new();
+    public static readonly Dictionary<string, bool> Toggles = new();
+    public static readonly Dictionary<string, int> Steps = new();
+    public static readonly Dictionary<string, int> Scales = new();
 
     public static bool Press(string key)
     {
@@ -36,11 +51,11 @@ namespace BepInEx.Configuration
     public class AcceptableValueRange<T> { public AcceptableValueRange(T min, T max) { } }
     public class ConfigFile
     {
-        public Dictionary<string, object> Items = new();
+        public Dictionary<(string Section, string Key), object> Items = new();
         public ConfigEntry<T> Bind<T>(string category, string key, T initial, object meta)
         {
             var c = new ConfigEntry<T> { Value = initial };
-            Items[key] = c;
+            Items.Add((category, key), c);
             return c;
         }
 
@@ -54,7 +69,7 @@ namespace BepInEx
 }
 namespace UnityEngine.InputSystem
 {
-    public enum Key { G }
+    public enum Key { G, F8 }
     public sealed class InputAction
     {
         public bool Held;
@@ -68,9 +83,13 @@ namespace UnityEngine.InputSystem
 }
 namespace UnityEngine
 {
+    public enum FindObjectsSortMode { None }
     public class Object
     {
         public static implicit operator bool(Object o) => o != null;
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) => CageSpawn.Spots as T[];
+        public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
+            UiProbe.Toast = new GameMessageElement();
     }
     public struct Quaternion { }
     public static class Random
@@ -80,7 +99,11 @@ namespace UnityEngine
     }
     public class Component : Object { public Transform transform = new Transform(); }
     public class MonoBehaviour : Component { }
-    public class Transform : Object { public Vector3 position, forward = new Vector3(0, 0, 1), right = new Vector3(1, 0, 0); }
+    public class Transform : Object
+    {
+        public Vector3 position, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
+        public Quaternion rotation;
+    }
     public class CharacterController : Component { }
     public struct Vector3
     {
@@ -91,12 +114,44 @@ namespace UnityEngine
         public float sqrMagnitude => x * x + y * y + z * z;
         public static Vector3 operator *(Vector3 a, float n) => new(a.x * n, a.y * n, a.z * n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
-        public Vector3 normalized => this;
+        public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        public Vector3 normalized => magnitude > 0 ? this * (1 / magnitude) : default;
+    }
+    public static class LayerMask
+    {
+        public static int GetMask(params string[] layers) => 1;
+    }
+    public enum QueryTriggerInteraction { Ignore }
+    public static class Physics
+    {
+        public static bool Wall;
+        public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) => Wall;
     }
     public static class Mathf
     {
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static float Max(float a, float b) => Math.Max(a, b);
+    }
+}
+namespace Unity.Collections
+{
+    public readonly struct FixedString64Bytes
+    {
+        private readonly string _value;
+        public FixedString64Bytes(string value) => _value = value;
+        public override string ToString() => _value;
+    }
+}
+namespace Unity.Netcode.Components
+{
+    public sealed class NetworkTransform
+    {
+        public void Teleport(UnityEngine.Vector3 point, UnityEngine.Quaternion rotation, UnityEngine.Vector3 scale)
+        {
+            GameManager.instance.RatCage.transform.position = point;
+            UiProbe.Moves++;
+        }
     }
 }
 namespace Unity.Netcode

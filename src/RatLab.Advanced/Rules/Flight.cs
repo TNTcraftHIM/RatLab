@@ -4,11 +4,19 @@ namespace RatLab.Advanced;
 
 internal struct Flight
 {
-    private const float DescentPerSecond = 0.9f;
-    private const float CostPerSecond = 0.25f;
+    private static float DescentPerSecond => Tuning.Current.GlideDescentTenths / 10f;
+    private static float CostPerSecond => Tuning.Current.GlideCost / 100f;
     public bool Exhausted { get; private set; }
 
     public void Land() => Exhausted = false;
+
+    public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY)
+    {
+        if (grounded || vertical >= 0f)
+            return false;
+        startJumpY = height;
+        return true;
+    }
 
     public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy)
     {

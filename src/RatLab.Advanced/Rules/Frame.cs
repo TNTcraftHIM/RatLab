@@ -27,7 +27,6 @@ internal partial struct Frame
     public ulong HiddenActor;
     public double HiddenUntil;
     public float BreathWait, BreathCharge;
-    public double StormUntil;
     public float Energy;
     public ChefStyle Style;
     public int Layout;
@@ -37,12 +36,11 @@ internal partial struct Frame
     public ulong HuntTarget;
     public double HuntUntil;
     public int HuntPhase;
-    public ulong BaitItem;
-    public double BaitUntil;
-    public float BaitWait;
+    public OvenProgress Ovens;
+    public Tuning Tuning;
 }
 
-internal enum EffectKind { Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop }
+internal enum EffectKind { Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

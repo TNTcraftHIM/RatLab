@@ -67,6 +67,7 @@ namespace Unity.Netcode
         public int Length => (int)_reader.BaseStream.Length;
         public void ReadByteSafe(out byte value) => value = _reader.ReadByte();
         public void ReadValueSafe(out uint value) => value = _reader.ReadUInt32();
+        public void ReadValueSafe(out float value) => value = _reader.ReadSingle();
         public void ReadValueSafe<T>(out T value) where T : unmanaged, INetworkSerializeByMemcpy
         {
             var bytes = _reader.ReadBytes(Marshal.SizeOf<T>());
@@ -92,6 +93,7 @@ namespace Unity.Netcode
         public byte[] Data => _stream.ToArray();
         public void WriteByteSafe(byte value) => _writer.Write(value);
         public void WriteValueSafe(in uint value) => _writer.Write(value);
+        public void WriteValueSafe(in float value) => _writer.Write(value);
         public void WriteValueSafe<T>(in T value) where T : unmanaged, INetworkSerializeByMemcpy
         {
             byte[] data = new byte[Marshal.SizeOf<T>()];
@@ -112,7 +114,7 @@ namespace Unity.Netcode
 
         public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback)
         {
-            if (Handler != null || channel != "ratlab.advanced.v7")
+            if (Handler != null || channel != "ratlab.advanced.v9")
                 throw new InvalidOperationException(channel);
             Handler = callback;
         }

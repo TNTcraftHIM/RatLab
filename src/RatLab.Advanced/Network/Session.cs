@@ -9,10 +9,11 @@ namespace RatLab.Advanced;
 /// <summary>只通过大厅标识相同的玩家确认进阶玩法。角色状态由房主单发。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v7";
+    internal const string Channel = "ratlab.advanced.v9";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const byte Utility = 64;
+    private const int DecoyBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static float _nextCheck;
@@ -78,6 +79,7 @@ internal static class Session
 
     private static void Bind(NetworkManager net)
     {
+        FieldEffects.Clear();
         _messages?.UnregisterNamedMessageHandler(Channel);
         if (_network)
             _network.OnClientDisconnectCallback -= Members.Forget;
@@ -102,6 +104,17 @@ internal static class Session
             SendRequest(utility);
     }
 
+    public static void RequestDecoy(float yaw)
+    {
+        if (!_network || _network.IsHost || InLobby || Members.Epoch == 0 || !GameManager.instance ||
+            GameManager.instance.CurrentGameState.Value != GameState.InGame || !(yaw >= 0 && yaw < 360))
+            return;
+        using var packet = new FastBufferWriter(DecoyBytes, Allocator.Temp);
+        packet.WriteValueSafe(Members.Epoch);
+        packet.WriteValueSafe(yaw);
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+    }
+
     private static void SendRequest(bool utility = false)
     {
         int size = InLobby ? sizeof(uint) : sizeof(uint) + sizeof(byte);
@@ -117,8 +130,12 @@ internal static class Session
         if (!_network || !GameManager.instance || Members.Epoch == 0)
             return;
         int size = reader.Length - reader.Position;
-        if (_network.IsHost ? size != (InLobby ? sizeof(uint) : sizeof(uint) + sizeof(byte)) :
-            sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
+        if (_network.IsHost)
+        {
+            if (InLobby ? size != sizeof(uint) : size != sizeof(uint) + sizeof(byte) && size != DecoyBytes)
+                return;
+        }
+        else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
             return;
         reader.ReadValueSafe(out uint epoch);
         if (epoch != Members.Epoch)
@@ -126,7 +143,7 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (!Plugin.Requested || !_network.ConnectedClients.ContainsKey(sender))
+            if ((InLobby && !Plugin.Requested) || !_network.ConnectedClients.ContainsKey(sender))
                 return;
             var state = GameManager.instance.CurrentGameState.Value;
             if (InLobby)
@@ -135,8 +152,17 @@ internal static class Session
                     Send(sender, LobbyFrame());
                 return;
             }
+            if (state != GameState.InGame || !Members.Running || !Members.Contains(sender))
+                return;
+            if (size == DecoyBytes)
+            {
+                reader.ReadValueSafe(out float yaw);
+                if (sender != _network.LocalClientId && yaw >= 0 && yaw < 360)
+                    Plugin.RequestDecoy(sender, yaw);
+                return;
+            }
             reader.ReadByteSafe(out byte action);
-            if (action is 0 or Utility && state == GameState.InGame && Members.Running && Members.Contains(sender))
+            if (action is 0 or Utility)
                 Plugin.RequestAction(sender, action == Utility);
             return;
         }
@@ -146,13 +172,14 @@ internal static class Session
             if (GameManager.instance.CurrentGameState.Value == GameState.InGame)
             {
                 reader.ReadValueSafe(out Cast cast);
-                if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ThunderDrop)
+                if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Echo)
                     FieldEffects.Play(cast);
             }
             return;
         }
         reader.ReadValueSafe(out Frame frame);
-        if (frame.Style is not (ChefStyle.Listen or ChefStyle.Scarecrow or ChefStyle.Hunt) || !Seating.Valid(frame.Layout))
+        if (frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
+            frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
             return;
         if (InLobby && GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
             frame.Phase == Phase.Lobby)

@@ -40,30 +40,16 @@ internal static class BreathAudio
     private static float Filter(float original)
     {
         var game = GameManager.instance;
-        if (!game || !(game.GetControlledPlayerController() is RatController rat) ||
-            !LocalView.TryGetState(rat, out var state))
+        if (!game || (!Stealth.AnyHidden && !FieldEffects.ChefDouble) ||
+            !(game.GetControlledPlayerController() is RatController rat) || !LocalView.TryGetState(rat, out _))
             return original;
 
-        bool stealth = state.HiddenUntil > rat.NetworkManager.ServerTime.Time;
-        if (!stealth && !FieldEffects.ChefDouble)
+        var chef = Stealth.CurrentChef(game);
+        if (!chef)
             return original;
-        var pos = rat.CharacterController.transform.position;
-        bool hiddenFound = false;
-        float nearest = 50f;
-        foreach (var chef in game.ChefControllers)
-        {
-            if (!chef || !chef.IsSpawned || !chef.CharacterController)
-                continue;
-            if (stealth && chef.NetworkObjectId == state.HiddenActor)
-            {
-                hiddenFound = true;
-                continue;
-            }
-            var source = FieldEffects.DecoyFor(chef.NetworkObjectId);
-            if (source)
-                hiddenFound = true;
-            nearest = System.Math.Min(nearest, Vector3.Distance(source ? source.position : chef.CharacterController.transform.position, pos));
-        }
-        return hiddenFound ? nearest : original;
+        if (Stealth.Hidden(chef.NetworkObjectId, rat.NetworkManager.ServerTime.Time))
+            return 50f;
+        var decoy = FieldEffects.DecoyFor(chef.NetworkObjectId);
+        return decoy ? System.Math.Min(50f, Vector3.Distance(decoy.position, rat.CharacterController.transform.position)) : original;
     }
 }

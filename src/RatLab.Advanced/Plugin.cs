@@ -1,5 +1,4 @@
 using BepInEx;
-using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.API;
 using UnityEngine;
@@ -12,52 +11,21 @@ namespace RatLab.Advanced;
 public sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.advanced";
-    private static ConfigEntry<bool> _requested;
-    private static ConfigEntry<bool> _shuffle, _ritual, _move;
-    internal static bool MovingCage => _move.Value;
+    private static HostOptions _settings;
     private static float _nextFrame;
-
-    internal static bool Requested => _requested.Value;
+    internal static bool Requested => _settings.Requested;
+    internal static bool MovingCage { get; private set; }
+    internal static bool BreathEnabled { get; private set; }
+    internal static bool ExtraTasks { get; private set; }
     internal static bool Active => Round.Active && Session.Members.Running;
 
     private void Awake()
     {
-        _requested = Config.Bind("Match", "Enabled", false, "所有人安装并确认后，下一局开启职业与反制。");
-        _shuffle = Config.Bind("Match", "ShuffleGoals", true, "每局重排电脑、电话、服务铃和戒指的位置。");
-        _ritual = Config.Bind("Match", "ShuffleRitual", true, "随机放置复活法阵与五根蜡烛。");
-        _move = Config.Bind("Match", "MoveEmptyCage", false, "空手在关好的空笼旁按 G 搬笼。厨师共用 60 秒冷却。");
-        Panel.GameOptions += Draw;
+        _settings = new HostOptions(Config);
+        Panel.GameOptions += _settings.Draw;
         Round.Started += StartMatch;
         Round.Taunted += OnTaunt;
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
-    }
-
-    private static void Draw(Panel panel)
-    {
-        bool value = panel.Toggle("进阶对抗", Requested);
-        if (value != Requested)
-            _requested.Value = value;
-        if (!value)
-            return;
-        bool shuffle = panel.Toggle("随机任务点", _shuffle.Value);
-        bool ritual = panel.Toggle("随机复活法阵", _ritual.Value);
-        bool move = panel.Toggle("厨师可搬空笼", MovingCage);
-        if (move != MovingCage)
-            _move.Value = move;
-        if (ritual != _ritual.Value)
-            _ritual.Value = ritual;
-        if (shuffle != _shuffle.Value)
-            _shuffle.Value = shuffle;
-        if (!panel.Hosting)
-        {
-            panel.Note("开局按职责分配鼠职和厨师流派");
-            return;
-        }
-        var players = GameManager.instance.NetworkManager.ConnectedClientsIds;
-        int count = Session.Members.Confirmed(players);
-        panel.Note(Session.Members.Ready(players)
-            ? $"全部确认 {count}/{players.Count} · 可开局"
-            : $"已确认 {count}/{players.Count} · 暂不开职业");
     }
 
     private void Update()
@@ -106,6 +74,10 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         }
 
+        Tuning.Current = _settings.Skills;
+        MovingCage = _settings.MovingCage;
+        BreathEnabled = _settings.Breath;
+        ExtraTasks = _settings.ExtraTasks;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
         var chefs = new List<ulong>();
@@ -118,7 +90,8 @@ public sealed class Plugin : BaseUnityPlugin
                 chefs.Add(id);
         }
         int Pick(int count) => Random.Range(0, count);
-        Jobs.Start(JobDraw.Rats(rats, Pick), JobDraw.Chefs(chefs, Pick), Restaurant.Draw(_shuffle.Value, _ritual.Value));
+        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, Pick, _settings.Allows),
+            Restaurant.Draw(_settings.Shuffle, _settings.Ritual));
         _nextFrame = 0;
     }
 
@@ -132,13 +105,21 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         bool used = player switch
         {
-            ChefController chef when !utility => Listening.Begin(chef),
-            ChefController chef when Bait.HoldingCheese(chef) => Bait.TryPlace(chef),
-            ChefController chef => CageMove.TryMove(chef),
+            ChefController chef => utility ? CageMove.TryMove(chef) : Listening.Begin(chef),
             GhostController when !utility => Jobs.Return(sender),
             _ => false
         };
         if (used)
+            Broadcast(game);
+    }
+
+    internal static void RequestDecoy(ulong sender, float yaw)
+    {
+        if (!CheckPlayers())
+            return;
+        var game = GameManager.instance;
+        if (game.GetControlledPlayerControllerForClient(sender) is RatController rat && rat && rat.IsSpawned &&
+            rat.OwnerClientId == sender && !rat.IsOwner && !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
             Broadcast(game);
     }
 
@@ -166,5 +147,9 @@ public sealed class Plugin : BaseUnityPlugin
         }
     }
 
-    private void LateUpdate() => LocalView.Draw();
+    private void LateUpdate()
+    {
+        LocalView.SendDecoy();
+        LocalView.Draw();
+    }
 }

@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [string]$GameDir = $env:RATLAB_GAME_DIR
+    [string]$GameDir = $env:RATLAB_GAME_DIR,
+    [switch]$Kitchen
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
@@ -42,5 +43,6 @@ $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut("$dest\RatLab-P
 $shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
 $shortcut.WorkingDirectory = $dest
 $shortcut.Arguments = '-ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
+if ($Kitchen) { $shortcut.Arguments += ' -ratlab-kitchen' }
 $shortcut.Save()
 Write-Host "Practice copy ready in $dest"

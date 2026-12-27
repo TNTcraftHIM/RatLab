@@ -6,7 +6,7 @@ namespace RatLab.Tests;
 public class StruggleTests
 {
     [Fact]
-    public void BothTimingBoundariesCountTowardFourTaps()
+    public void BothTimingBoundariesCountTowardEscape()
     {
         var bar = new Struggle();
         Assert.True(bar.Press(8, 44));
@@ -14,7 +14,7 @@ public class StruggleTests
         Assert.True(bar.Press(8, 44.12));
         Assert.True(bar.Press(8, 45.32));
         Assert.True(bar.Press(8, 45.44));
-        Assert.Equal(Struggle.Required, bar.Count(8, 45.44));
+        Assert.Equal(4, bar.Count(8, 45.44));
     }
 
     [Fact]

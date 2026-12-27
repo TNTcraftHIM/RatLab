@@ -14,30 +14,28 @@ public sealed class Plugin : BaseUnityPlugin
     private static ConfigEntry<bool> _rescue;
     private static ConfigEntry<bool> _sudoku;
     internal static bool RotateChefs => _rotation.Value;
-    internal static bool FasterRescue => _rescue.Value && Round.Active;
-    internal static bool Sudoku => _sudoku.Value && Round.Active;
+    internal static bool FasterRescue { get; private set; }
+    internal static bool Sudoku { get; private set; }
 
     private void Awake()
     {
+        RoomSize.Bind(Config);
         _rotation = Config.Bind("Room", "ChefRotation", false, "随机选厨师时优先安排本房间当厨次数少的人，次数相同尽量不连任。手动点名照常。");
         _rescue = Config.Bind("Cage", "Rescue", false, "至少两只且达到半数的活鼠被关时，开笼耗时缩短四分之一。");
         _sudoku = Config.Bind("Cage", "Sudoku", false, "解完数独时若有活鼠被关，开门五秒。");
-        Panel.RoomOptions += Counts;
+        Round.Started += _ =>
+        {
+            FasterRescue = _rescue.Value;
+            Sudoku = _sudoku.Value;
+        };
         Panel.GameOptions += Draw;
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
-    }
-
-    private static void Counts(Panel panel)
-    {
-        if (!panel.Hosting)
-            return;
-        int? members = SteamNetworkManager.instance?.CurrentLobby?.MemberCount;
-        panel.Note(members.HasValue ? $"已连入 {panel.Present} 人 · Steam 大厅 {members} 人" : $"已连入 {panel.Present} 人");
     }
 
     private static void Draw(Panel panel)
     {
         bool rotation = panel.Toggle("厨师轮班", _rotation.Value);
+        panel.Note("随机时优先选本房当厨次数少的人");
         if (rotation != _rotation.Value)
         {
             _rotation.Value = rotation;
@@ -45,7 +43,9 @@ public sealed class Plugin : BaseUnityPlugin
                 ChefRotation.Clear();
         }
         bool rescue = panel.Toggle("逆风开笼", _rescue.Value);
+        panel.Note("被关活鼠达半数且至少2只，开笼用时减25%");
         bool sudoku = panel.Toggle("数独开笼", _sudoku.Value);
+        panel.Note("解完开门5秒，每局一次，空笼作废");
         if (rescue != _rescue.Value)
             _rescue.Value = rescue;
         if (sudoku != _sudoku.Value)

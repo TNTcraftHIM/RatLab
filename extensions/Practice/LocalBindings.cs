@@ -33,6 +33,8 @@ namespace RatLab.Advanced
     {
         public static bool Active => API.Round.Active;
         public static bool MovingCage => Room.Current == Course.Listening;
+        public static bool BreathEnabled => true;
+        public static bool ExtraTasks => false;
     }
     internal static class Session
     {
@@ -43,6 +45,8 @@ namespace RatLab.Advanced
             if (!recipient.HasValue || recipient == GameManager.instance.NetworkManagerReal.LocalClientId)
                 FieldEffects.Play(cast);
         }
+        // 练习房本人就是房主，发起分身直接走原版嘲讽事件。
+        public static void RequestDecoy(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
         public static bool Offered => false;
         public static Frame LobbyFrame() => default;
     }

@@ -24,22 +24,23 @@ try {
     $fixture = "$root/tests/RatLab.Smoke"
     Compile-Fixture /out:Engine.dll /target:library "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs"
     $flags += '/r:Engine.dll'
-    foreach ($mod in 'API','Multiplayer','QoL','Advanced') {
+    foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'NativePanel.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs','Powers.cs','ThunderAudio.cs','Projection.cs',
-            'StandIn.cs','Restaurant.cs','FieldEffects.cs','Intercept.cs','CageMove.cs','Hunt.cs','Bait.cs','Swap.cs'
+        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs',
+            'Projection.cs','StandIn.cs','Restaurant.cs','BonusOvens.cs','FieldEffects.cs',
+            'Swap.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
-        if ($mod -eq 'API') { $paths += "$fixture/NativePanel.cs" }
+        if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
         Compile-Fixture /target:library "/out:RatLab.$mod.dll" @paths
         if ($mod -eq 'API') { $flags += '/r:RatLab.API.dll' }
     }
     # Decode captured packets using the real field layout, without loading Advanced in API-only runs.
     $advanced = "$root/src/RatLab.Advanced"
-    $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs",
-        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs")
+    $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
+        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/OvenGoal.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask

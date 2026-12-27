@@ -11,25 +11,18 @@ internal static class LocalView
     private static float _receivedAt;
     private static bool Fresh => _epoch != 0 && _epoch == Session.Members.Epoch &&
         Time.unscaledTime - _receivedAt < 1.6f;
-
-    internal static double ChefStormUntil
-    {
-        get
-        {
-            var game = GameManager.instance;
-            if (!game || !Fresh || _state.Phase != Phase.Match || _state.Job != Job.Chef ||
-                game.CurrentGameState.Value != GameState.InGame)
-                return 0;
-            double until = game.IsHost ? Powers.StormUntil : _state.StormUntil;
-            if (!PowerRules.InStorm(game.NetworkManager.ServerTime.Time, until))
-                return 0;
-            return game.GetControlledPlayerController() is ChefController chef && chef.NetworkObjectId == _state.Actor
-                ? until : 0;
-        }
-    }
+    private static bool Playing => GameManager.instance &&
+        GameManager.instance.CurrentGameState.Value == GameState.InGame &&
+        GameManager.instance.GameModeVar.Value == GameMode.Versus &&
+        GameManager.instance.CurrentGameResult.Value == GameResult.None;
+    private static bool AcceptInput => Fresh && _state.Phase == Phase.Match && Playing &&
+        GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
+        GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
     public static void Receive(Frame frame)
     {
+        if (frame.Phase == Phase.Match)
+            Tuning.Current = frame.Tuning;
         if (frame.Phase != Phase.Match)
             FieldEffects.Clear();
         Restaurant.Apply(frame.Phase == Phase.Match ? frame.Layout : 0);
@@ -40,7 +33,7 @@ internal static class LocalView
         {
             if (MinimapCamera.instance)
                 MinimapCamera.instance.ScheduleMinimapUpdate();
-            RatLab.API.Panel.Notify($"鼠笼已移至{CageMove.Name(frame.CageSite)}");
+            NativeHud.CageMoved(frame.CageSite);
         }
         _epoch = Session.Members.Epoch;
         _state = frame;
@@ -50,24 +43,29 @@ internal static class LocalView
     public static bool TryGetState(RatController rat, out Frame state)
     {
         state = _state;
-        var game = GameManager.instance;
-        return game && game.CurrentGameState.Value == GameState.InGame &&
-            game.GameModeVar.Value == GameMode.Versus && Fresh && state.Phase == Phase.Match &&
+        return Playing && Fresh && state.Phase == Phase.Match &&
             rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId;
     }
 
-    public static bool UtilityPressed() => Fresh && _state.Phase == Phase.Match && _state.Job == Job.Chef &&
-        GameCanvas.instance && GameCanvas.instance.CurrentScreen is GameScreen &&
-        InputController.instance && InputController.instance.GetKeyDown(Key.G) &&
+    public static bool UtilityPressed() => AcceptInput && _state.Job == Job.Chef &&
+        _state.MoveWait == 0 && InputController.instance.GetKeyDown(Key.G) &&
         GameManager.instance.GetControlledPlayerController() is ChefController chef && chef.NetworkObjectId == _state.Actor &&
-        chef.CanControlCharacter() &&
-        (Bait.HoldingCheese(chef) ? _state.BaitWait <= 0 :
-            !chef.IsHoldingItem && _state.MoveWait == 0 && Listening.CageDistance(chef) <= Balance.CageMoveReach);
+        chef.CanControlCharacter() && !chef.IsHoldingItem && Listening.CageDistance(chef) <= Balance.CageMoveReach;
+
+    // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
+    public static void SendDecoy()
+    {
+        if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
+            !InputController.instance.GetTauntTriggered())
+            return;
+        if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner &&
+            TryGetState(rat, out _) && rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
+            Session.RequestDecoy(rat.FirstPersonCameraPosition.eulerAngles.y);
+    }
 
     public static bool ActionPressed()
     {
-        if (!Fresh || _state.Phase != Phase.Match || !GameCanvas.instance ||
-            !(GameCanvas.instance.CurrentScreen is GameScreen) || !InputController.instance)
+        if (!AcceptInput)
             return false;
 
         if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
@@ -76,14 +74,16 @@ internal static class LocalView
             return ghost && ghost.NetworkObjectId == _state.Actor && ghost.CanControlCharacter();
         }
 
-        if (_state.Job != Job.Chef || !InputController.instance.GetSprintStarted())
+        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || !InputController.instance.GetSprintStarted())
             return false;
 
         if (!(GameManager.instance.GetControlledPlayerController() is ChefController chef) ||
             !chef.CanControlCharacter() || chef.NetworkObjectId != _state.Actor)
             return false;
 
-        if (chef.IsHoldingItem || Listening.CageDistance(chef) <= Listen.SafeRadius || _state.Wait != 0)
+        if (_state.HuntPhase == 1)
+            return false;
+        if (chef.IsHoldingItem || _state.Wait != 0)
         {
             NativeHud.Denied();
             return false;
@@ -113,7 +113,7 @@ internal static class LocalView
                 NativeHud.Hide();
             return;
         }
-        if (game.CurrentGameState.Value != GameState.InGame || !(canvas.CurrentScreen is GameScreen) || !Fresh)
+        if (!Playing || !(canvas.CurrentScreen is GameScreen) || !Fresh)
         {
             NativeHud.Hide();
             return;
@@ -125,8 +125,7 @@ internal static class LocalView
             return;
         }
         var actor = game.GetControlledPlayerController();
-        if (_state.Phase != Phase.Match || !actor || !actor.IsSpawned || actor.NetworkObjectId != _state.Actor
-            || _state.Job is Job.None or Job.Ghost)
+        if (_state.Phase != Phase.Match || !actor || !actor.IsSpawned || actor.NetworkObjectId != _state.Actor)
         {
             NativeHud.Hide();
             return;

@@ -6,22 +6,27 @@ namespace RatLab.Tests;
 public class AbilityTests
 {
     [Fact]
-    public void InterceptionAndEscapeShareOnePersonalTimerWithDifferentCosts()
+    public void FighterBurstAndEscapeShareOneCooldownAndEachGrantFourSeconds()
     {
         var timer = new Cooldowns();
-        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 2, () => false, intercept: true));
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 2, () => true, intercept: true));
-        Assert.Equal(30, timer.Total(Job.Fighter, 1));
-        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 31.99, () => true));
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 32, () => true));
-        Assert.Equal(60, timer.Total(Job.Fighter, 1));
-        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 91.9, () => true, intercept: true));
-        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 92, () => true, intercept: true));
+        int escapes = 0;
+        bool Escape() => ++escapes > 0;
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 2, () => true));
+        Assert.Equal(45f, timer.Wait(Job.Fighter, 1, 2));
+        Assert.Equal(6d, timer.BoostUntil(Job.Fighter, 1, 20));
+        Assert.Equal(0f, timer.Wait(Job.Trickster, 1, 2));
+        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 46.99, Escape));
+        Assert.Equal(0, escapes);
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 47, Escape));
+        Assert.Equal(1, escapes);
+        Assert.Equal(51d, timer.BoostUntil(Job.Fighter, 1, 20));
+        Assert.False(timer.TryUse(Job.Fighter, 1, 20, 91.99, () => true));
+        Assert.True(timer.TryUse(Job.Fighter, 1, 20, 92, () => true));
     }
 
     [Theory]
     [InlineData(2, 30)]
-    [InlineData(3, 60)]
+    [InlineData(3, 45)]
     [InlineData(7, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {
@@ -42,6 +47,7 @@ public class AbilityTests
         var timers = new Cooldowns();
         Assert.False(timers.TryUse(Job.Fighter, 4, 14, 10, () => false));
         Assert.Equal(0f, timers.Wait(Job.Fighter, 4, 10));
+        Assert.Equal(0d, timers.BoostUntil(Job.Fighter, 4, 14));
     }
 
     [Fact]
@@ -50,9 +56,9 @@ public class AbilityTests
         var timers = new Cooldowns();
         Assert.True(timers.TryUse(Job.Trickster, 4, 14, 5, () => true));
         Assert.True(timers.TryUse(Job.Trickster, 8, 18, 5.2, () => true));
-        Assert.Equal(7, timers.BoostUntil(4, 14), 4);
-        Assert.Equal(7.2, timers.BoostUntil(8, 18), 4);
-        Assert.Equal(0, timers.BoostUntil(4, 24));
+        Assert.Equal(7, timers.BoostUntil(Job.Trickster, 4, 14), 4);
+        Assert.Equal(7.2, timers.BoostUntil(Job.Trickster, 8, 18), 4);
+        Assert.Equal(0, timers.BoostUntil(Job.Trickster, 4, 24));
         Assert.Equal(25f, timers.Wait(Job.Trickster, 4, 10));
     }
 
@@ -63,15 +69,18 @@ public class AbilityTests
         Assert.True(timers.TryUse(Job.Fighter, 8, 18, 0, () => true));
         Assert.False(timers.TryUse(Job.Fighter, 8, 88, 20, () => true));
         Assert.True(timers.TryUse(Job.Fighter, 9, 19, 20, () => true));
-        Assert.True(timers.TryUse(Job.Fighter, 8, 88, 60, () => true));
+        Assert.Equal(0d, timers.BoostUntil(Job.Fighter, 8, 88));
+        Assert.True(timers.TryUse(Job.Fighter, 8, 88, 45, () => true));
     }
 
     [Fact]
-    public void StormCooldownAppliesToEveryShaman()
+    public void StormCooldownIsPersonalEvenInAnUnfilteredFixture()
     {
         var timers = new Cooldowns();
         Assert.True(timers.TryUse(Job.Shaman, 8, 18, 0, () => true));
-        Assert.Equal(80, timers.Wait(Job.Shaman, 9, 10));
+        Assert.Equal(80, timers.Wait(Job.Shaman, 8, 10));
+        Assert.Equal(0, timers.Wait(Job.Shaman, 9, 10));
+        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 0, () => true));
         Assert.False(timers.TryUse(Job.Shaman, 9, 19, 89.99, () => true));
         Assert.True(timers.TryUse(Job.Shaman, 9, 19, 90, () => true));
     }
@@ -99,12 +108,5 @@ public class AbilityTests
         Assert.Equal(1f, meter.Left(37.5f));
         Assert.False(meter.Begin(49.49f));
         Assert.True(meter.Begin(49.5f));
-    }
-
-    [Fact]
-    public void CageBoundaryBelongsToTheChef()
-    {
-        Assert.False(Balance.CanEscape(1.8f));
-        Assert.True(Balance.CanEscape(1.81f));
     }
 }

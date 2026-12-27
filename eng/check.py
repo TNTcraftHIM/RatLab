@@ -1,7 +1,10 @@
 """Offline hygiene, module graph and handbook checks. No game or external Python packages required."""
+import html
+import posixpath
 import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +21,7 @@ def source_files():
 
 
 def check_tree(files):
+    targets, documents = set(), {}
     forbidden = re.compile(r"\.(dll|exe|so|dylib|assets|bak|pdb|zip|nupkg|acf|log|cfg|bin|mdb)$", re.I)
     private = re.compile(r"gh[pousr]_[a-zA-Z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|[A-Za-z]:[\\/]Users[\\/]", re.I)
     for path in files:
@@ -28,6 +32,10 @@ def check_tree(files):
         if path.is_symlink() or not path.is_file():
             yield f"Expected a regular file: {relative}"
             continue
+        # Use the source inventory, including directories, with Git's exact spelling on every OS.
+        name = PurePosixPath(relative.as_posix())
+        targets.add(name)
+        targets.update(name.parents)
         if path.suffix == ".png":
             continue
         try:
@@ -37,16 +45,104 @@ def check_tree(files):
             continue
         if private.search(text):
             yield f"Possible secret or local user path: {relative}"
-        if path.suffix == ".md":
-            for link in re.findall(r"\[[^\]]*\]\(([^)]+)\)", text):
-                target = link.split("#")[0]
-                if target and "://" not in target and not (path.parent / target).exists():
-                    yield f"Broken relative link in {relative}: {target}"
+        if path.suffix.lower() == ".md":
+            documents[name] = markdown_index(text)
+
+    for source, (_, links) in documents.items():
+        for line, link in links:
+            error = link_error(source, link, targets, documents)
+            if error:
+                yield f"{source}:{line}: {error}: {link}"
+
+
+INLINE = re.compile(
+    r"(?<!\\)!?\[([^\[\]]*)\]\(\s*(<[^>]*>|(?:[^()\\]|\\.|\([^()]*\))*?)"
+    r"""(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)"""
+)
+REFERENCE = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>]+>|\S+)")
+HTML_LINK = re.compile(r"""<(?:a|img)\b[^>]*?\s(?:href|src)\s*=\s*(["'])(.*?)\1""", re.I)
+CODE = re.compile(r"(?<![\\`])(`+)(?!`)(.*?)(?<!`)\1(?!`)")
+PUNCTUATION = re.compile(r"[^\w\s-]")
+
+
+def markdown_index(text):
+    anchors, links = set(), []
+    fence = previous = ""
+    for number, line in enumerate(text.splitlines(), 1):
+        line = re.sub(r"^(?: {0,3}> ?)+", "", line)
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence + fence[0] + r"*\s*", line):
+                fence = ""
+            continue
+        marker = re.match(r"^ {0,3}(`{3,}(?=[^`]*$)|~{3,})", line)
+        if marker or line.startswith(("    ", "\t")):
+            fence = marker[1] if marker else ""
+            previous = ""
+            continue
+
+        # Code spans contribute visible heading text but never example links.
+        plain = CODE.sub(lambda span: PUNCTUATION.sub("", span[2]), line)
+        # Resolve linked images from the inside out before deriving heading IDs.
+        while INLINE.search(plain):
+            links.extend((number, match[2].strip("<>")) for match in INLINE.finditer(plain))
+            plain = INLINE.sub(r"\1", plain)
+        if reference := REFERENCE.match(plain):
+            links.append((number, reference[1].strip("<>")))
+        links.extend((number, match[2]) for match in HTML_LINK.finditer(plain))
+
+        atx = re.match(r"^ {0,3}#{1,6}\s+(.+)", plain)
+        if atx:
+            heading = re.sub(r"\s+#+\s*$", "", atx[1])
+        elif previous and re.fullmatch(r" {0,3}(?:=+|-+)\s*", plain):
+            heading = previous
+        else:
+            previous = plain.strip()
+            continue
+        previous = ""
+        title = re.sub(r"<[^>]+>", "", heading)
+        base = PUNCTUATION.sub("", html.unescape(title).lower()).strip()
+        if not base:
+            continue
+        base = re.sub(r"\s+", "-", base)
+        slug, suffix = base, 0
+        while slug in anchors:
+            suffix += 1
+            slug = f"{base}-{suffix}"
+        anchors.add(slug)
+    return anchors, links
+
+
+def link_error(source, link, targets, documents):
+    # Classify URLs before decoding. An encoded slash must not become an external URL.
+    link = html.unescape(link)
+    if re.match(r"^(?:file:|[a-z]:)", link, re.I):
+        return "Absolute local path"
+    if re.match(r"^(?:[a-z][a-z0-9+.-]*:|//[^/])", link, re.I):
+        return None
+    path, _, fragment = link.partition("#")
+    path = path.partition("?")[0]
+    if re.search(r"%(?![0-9a-fA-F]{2})", path + "#" + fragment):
+        return "Invalid URL encoding"
+    try:
+        path = unquote(path, errors="strict").replace("\\", "/")
+        fragment = unquote(fragment, errors="strict").lower()
+    except UnicodeDecodeError:
+        return "Invalid URL encoding"
+    if re.match(r"^(?:/|[a-z]:|file:)", path, re.I):
+        return "Absolute local path"
+    target = PurePosixPath(posixpath.normpath(source.parent / path)) if path else source
+    if ".." in target.parts:
+        return "Link leaves repository"
+    if target not in targets:
+        return "Missing link target"
+    if fragment and target in documents and fragment not in documents[target][0]:
+        return "Missing Markdown anchor"
+    return None
 
 
 def check_graph():
     projects = sorted((ROOT / "src").glob("*/*.csproj"))
-    expected = {"RatLab.API", "RatLab.Multiplayer", "RatLab.QoL", "RatLab.Advanced"}
+    expected = {"RatLab.API", "RatLab.Config", "RatLab.QoL", "RatLab.Advanced"}
     if {project.stem for project in projects} != expected:
         yield "Update the module manifest and shipping checks before changing the four-plugin boundary."
     for project in projects:

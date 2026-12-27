@@ -18,7 +18,7 @@ internal static class Hunt
     }
 
     private static bool Ready(ChefController chef) =>
-        chef && chef.IsSpawned && !chef.IsHoldingItem && Listening.CageDistance(chef) > Listen.SafeRadius;
+        chef && chef.IsSpawned && !chef.IsHoldingItem;
 
     private static bool Free(RatController rat) =>
         rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
@@ -36,18 +36,20 @@ internal static class Hunt
 
     public static bool Begin(ChefController chef)
     {
-        if (_clock.Phase != 0 || !Ready(chef) || !chef.IsServer)
+        if (!_clock.CanBegin || !Ready(chef) || !chef.IsServer)
             return false;
+        RatController target = null;
         float best = 0;
         foreach (var rat in GameManager.instance.RatControllers)
         {
             if (!Free(rat) || !Visible(chef.CameraPositionTransform, rat, out float dot) || dot <= best)
                 continue;
-            _target = rat;
+            target = rat;
             best = dot;
         }
-        if (!_target)
+        if (!target)
             return false;
+        _target = target;
         _chef = chef;
         _clock.Begin(chef.NetworkManager.ServerTime.Time);
         return true;
@@ -65,6 +67,8 @@ internal static class Hunt
         bool eligible = Ready(_chef) && Free(_target);
         bool visible = _clock.Phase == 1 && eligible && Visible(_chef.CameraPositionTransform, _target, out _);
         bool changed = _clock.Tick(_chef.NetworkManager.ServerTime.Time, eligible, visible);
+        if (changed && _clock.Phase == 2)
+            Listening.HuntLocked();
         if (_clock.Phase == 0)
             Reset();
         return changed;

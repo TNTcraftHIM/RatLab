@@ -6,12 +6,12 @@ body:
     id: module
     attributes:
       label: 适合哪个模块
-      options: [Multiplayer, QoL, Advanced, 待讨论]
+      options: [API, Config, QoL, Advanced, Practice, 待讨论]
   - type: textarea
     id: loop
     attributes:
       label: 触发、收益和反制
-      description: 双方能看到什么，何时能打断，每轮可用多少次
+      description: 想改变哪项结果？双方能看到什么，怎样应对，要付什么代价？
     validations:
       required: true
   - type: textarea

@@ -11,7 +11,7 @@
 | [HarmonyX 前置补丁差异](https://github.com/BepInEx/HarmonyX/wiki/Prefix-changes) | 前置跳过原函数时仍可能有其他补丁执行。不能将前置调用等同于某项效果成功 |
 | [R2API 实际分模块案例](https://github.com/risk-of-thunder/R2API/blob/master/README.md) | 只声明真正依赖的模块。三个功能插件只引用基础库，互不拉入 |
 | [Jötunn 的网络一致性和配置同步](https://github.com/Valheim-Modding/Jotunn) | 每个插件单独决定安装范围。只有 Advanced 需要客户端确认。此项目选择不踢人、单局停用的策略 |
-| [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 目标为官方 Windows x64 资产。准备脚本核对 SHA-256，插件包只发本项目 DLL |
+| [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 目标为官方 Windows x64 资产。准备脚本核对 SHA-256，一键包包含加载器，四个独立模块包只发本项目 DLL |
 
 ## 网络、输入和状态
 
@@ -22,9 +22,9 @@
 
 ## 玩法参考
 
-- [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。此处采用受困比例、笼边保护区与短时侦察轮廓，保留厨师防守空间。
-- [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。个人动作各自计时，改变全场的雷幕共用冷却。另见[技能冷却的对照与计算](chef-study.md#技能为什么可以反复使用)。
-- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、1.8 个单位等都是本项目的试验值，应通过 [对照局](playtest.md) 再定。
+- [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。Rat Lab 按受困比例调整救援读条，侦察员能短时看到厨师轮廓，厨师仍可在笼边使用技能。
+- [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。Rat Lab 的技能各自按人计时，萨满的落雷影响全场，冷却只属于施法者。另见[技能冷却的对照与计算](chef-study.md#技能为什么可以反复使用)。
+- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、0.12 秒最短按键间隔等都是本项目的试验值，应通过 [对照局](playtest.md) 再定。
 
 ## 工程与代理协作
 

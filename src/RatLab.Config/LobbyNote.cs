@@ -1,0 +1,143 @@
+using RatLab.API;
+using TMPro;
+using UnityEngine;
+
+namespace RatLab.Config;
+
+/// <summary>房主本地的大厅便签。只读原场景的排版，不参与网络生成或物理交互。</summary>
+internal static class LobbyNote
+{
+    private static Transform _note, _slot;
+    private static Material _ink;
+    private static TextMeshPro _prompt;
+    private static string _binding;
+
+    public static void Update(bool enabled)
+    {
+        if (!enabled && !_ink)
+            return;
+        var game = GameManager.instance;
+        if (!game || !game.IsHost || game.CurrentGameState.Value != GameState.InLobby)
+        {
+            if (_ink)
+                Clear();
+            return;
+        }
+        if (_ink && (!_note || !_slot))
+            Clear();
+        if (!enabled)
+        {
+            if (_note && _note.gameObject.activeSelf)
+                _note.gameObject.SetActive(false);
+            return;
+        }
+        if (!_note && !Build())
+            return;
+
+        // 测试分支原本就有第三张便签。等原版 Update 决定其可见性后再让出位置。
+        var position = _slot.position + (_slot.gameObject.activeInHierarchy ? Vector3.up * .207f : Vector3.zero);
+        if (_note.position != position)
+            _note.position = position;
+        if (!_note.gameObject.activeSelf)
+            _note.gameObject.SetActive(true);
+
+        var input = InputController.instance;
+        bool focused = input && game.GetControlledPlayerController() is RatController rat && AimedAt(rat);
+        if (_prompt.gameObject.activeSelf != focused)
+            _prompt.gameObject.SetActive(focused);
+        if (!focused)
+            return;
+        string binding = input.GetActionDisplayString(InteractionKey.Use);
+        if (_binding != binding)
+        {
+            _binding = binding;
+            _prompt.text = $"[ {binding} ]  打开";
+        }
+        if (input.GetInteractionStartTriggered(InteractionKey.Use))
+            Panel.OpenSettings();
+    }
+
+    private static bool AimedAt(RatController rat)
+    {
+        if (!rat.CanControlCharacter() || !rat.InFirstPersonVar.Value || rat.IsStunnedOrDead() || rat.IsHeldByChef)
+            return false;
+        foreach (var other in rat.PossibleInteractables)
+            if (other && other.InteractionKey == InteractionKey.Use)
+                return false;
+
+        var eye = rat.FirstPersonCameraPosition;
+        var ray = new Ray(eye.position, eye.forward);
+        // 读取原版便签的局部命中框，设置贴纸本身无需加入物理场景。
+        var box = _slot.GetComponent<BoxCollider>();
+        var plane = new Plane(_note.forward, _note.TransformPoint(box.center));
+        if (!plane.GetSide(ray.origin) || !plane.Raycast(ray, out var distance) || distance > rat.MaxInteractDistance)
+            return false;
+        var contact = _note.InverseTransformPoint(ray.GetPoint(distance)) - box.center;
+        if (Mathf.Abs(contact.x) > box.size.x * .5f || Mathf.Abs(contact.y) > box.size.y * .5f)
+            return false;
+        return !Physics.Raycast(ray, out _, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+    }
+
+    private static bool Build()
+    {
+        var nest = Object.FindAnyObjectByType<TestModeEnabler>();
+        var fonts = FontManager.instance;
+        if (!nest || !nest.TestModePostit || !fonts || !fonts.WorldFontShader)
+            return false;
+
+        _slot = nest.TestModePostit.transform;
+        var invite = _slot.parent.Find("InvitePostit");
+        if (!invite)
+            return false;
+        var source = invite.GetComponentInChildren<TextMeshPro>(true);
+        _note = new GameObject("RatLab · 模组设置").transform;
+        _note.SetParent(_slot.parent, false);
+        _note.localScale = _slot.localScale;
+        _note.localRotation = _slot.localRotation;
+        _note.gameObject.AddComponent<MeshFilter>().sharedMesh = invite.GetComponent<MeshFilter>().sharedMesh;
+        _note.gameObject.AddComponent<MeshRenderer>().sharedMaterials = invite.GetComponent<MeshRenderer>().sharedMaterials;
+
+        // 使用游戏的中文字体和世界文字着色器，避免切换语言时替换其他便签的字库。
+        var font = fonts.GetFont(FontType.World, "Chinese (Simplified)");
+        _ink = new Material(font.material) { shader = fonts.WorldFontShader };
+        Label("模组设置", 0, source.fontSizeMax);
+        _prompt = Label("", .055f, 21);
+        return true;
+
+        TextMeshPro Label(string caption, float drop, float size)
+        {
+            var text = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshPro>();
+            text.transform.SetParent(_note, false);
+            text.transform.localRotation = source.transform.localRotation;
+            text.transform.localScale = source.transform.localScale;
+            text.transform.localPosition = source.transform.localPosition +
+                source.transform.localRotation * Vector3.down * (drop / _note.lossyScale.y);
+            text.rectTransform.sizeDelta = source.rectTransform.sizeDelta;
+            text.font = font;
+            text.fontSharedMaterial = _ink;
+            text.alignment = source.alignment;
+            text.color = source.color;
+            text.fontStyle = source.fontStyle;
+            text.fontSize = text.fontSizeMax = size;
+            text.fontSizeMin = source.fontSizeMin;
+            text.enableAutoSizing = true;
+            text.richText = false;
+            text.text = caption;
+            return text;
+        }
+    }
+
+    internal static void Clear()
+    {
+        if (_note)
+        {
+            _note.gameObject.SetActive(false);
+            Object.Destroy(_note.gameObject);
+        }
+        Object.Destroy(_ink);
+        _note = _slot = null;
+        _ink = null;
+        _prompt = null;
+        _binding = null;
+    }
+}

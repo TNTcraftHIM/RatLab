@@ -1,12 +1,13 @@
 using System.Collections.Generic;
+using RatLab.API;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RatLab.API;
+namespace RatLab.Config;
 
 /// <summary>使用游戏画布、字体、圆角和原版按钮反馈。控件按行复用，点击只消费一次。</summary>
-internal sealed class NativePanel
+internal sealed class NativePanel : IPanelView
 {
     private const float Width = 418f;
     private static readonly Color Cream = new Color32(255, 243, 227, 255);
@@ -23,27 +24,19 @@ internal sealed class NativePanel
     private float _height;
     public bool Expanded { get; private set; }
 
-    public void Begin(bool visible, string notice)
+    public void Begin(bool visible, bool expand, bool lobbyNote)
     {
-        var canvas = GameCanvas.instance;
-        if (notice != null)
-        {
-            var screen = canvas.GetScreen<GameScreen>();
-            var toast = Object.Instantiate(screen.GameMessageElementPrefab, screen.GameMessageParent, false);
-            toast.MessageText.richText = false;
-            toast.MessageText.text = notice;
-            toast.Timer = 6f;
-            toast.PlaySoundOnDestroy = false;
-        }
+        LobbyNote.Update(lobbyNote);
         if (!visible)
         {
             if (_root && _root.gameObject.activeSelf)
                 _root.gameObject.SetActive(false);
+            Expanded = false;
             _pressed = null;
             return;
         }
 
-        var parent = canvas.CurrentScreen.transform;
+        var parent = GameCanvas.instance.CurrentScreen.transform;
         if (!_root)
             Build(parent);
         if (_root.parent != parent)
@@ -53,7 +46,12 @@ internal sealed class NativePanel
         }
         if (!_root.gameObject.activeSelf)
             _root.gameObject.SetActive(true);
-        if (_pressed == _tab)
+        if (expand)
+        {
+            Expanded = true;
+            _pressed = null;
+        }
+        else if (_pressed == _tab)
             Expanded = !Expanded;
 
         _tab.Display(Expanded ? "RAT LAB    收起规则   -" : "RAT LAB    房间规则   +", true, Gold);
@@ -81,6 +79,14 @@ internal sealed class NativePanel
     }
 
     public void Note(string text) => Next(text, Kind.Note);
+    public void Title(string text) => Next(text, Kind.Title);
+
+    public bool Button(string caption)
+    {
+        var row = Next(caption, Kind.Button);
+        row.Right.Display(caption, true, Wheat);
+        return _pressed == row.Right;
+    }
 
     public bool Toggle(string title, bool value)
     {
@@ -91,7 +97,7 @@ internal sealed class NativePanel
         return value;
     }
 
-    public int Step(string title, int value, int min, int max)
+    public int Step(string title, int value, int min, int max, int scale)
     {
         var row = Next(title, Kind.Step);
         if (_pressed == row.Left && value > min)
@@ -100,9 +106,10 @@ internal sealed class NativePanel
             value++;
         row.Left.Display("-", value > min, Wheat);
         row.Right.Display("+", value < max, Wheat);
-        if (row.LastAmount != value)
+        if (row.LastAmount != value || row.LastScale != scale)
         {
-            row.Amount.text = value.ToString();
+            row.Amount.text = scale == 1 ? value.ToString() : ((float)value / scale).ToString("0.0");
+            row.LastScale = scale;
             row.LastAmount = value;
         }
         return value;
@@ -122,7 +129,7 @@ internal sealed class NativePanel
         Paper(_body, Cream, 5);
     }
 
-    private enum Kind { Note, Step, Toggle }
+    private enum Kind { Note, Title, Step, Toggle, Button }
 
     private sealed class Row
     {
@@ -130,6 +137,7 @@ internal sealed class NativePanel
         public RectTransform Root;
         public TextMeshProUGUI Title, Amount;
         public int? LastAmount;
+        public int LastScale;
         public Key Left, Right;
     }
 
@@ -138,8 +146,7 @@ internal sealed class NativePanel
         if (_index == _rows.Count)
             _rows.Add(new Row());
         var row = _rows[_index++];
-        bool note = kind == Kind.Note;
-        float height = note ? 38 : 60;
+        float height = kind == Kind.Note ? 38 : kind == Kind.Title ? 44 : 60;
         if (!row.Root || row.Type != kind)
         {
             if (row.Root)
@@ -149,9 +156,20 @@ internal sealed class NativePanel
             }
             row.Type = kind;
             row.Root = Rect(_body, kind.ToString(), 0, _height, Width, height);
-            row.Title = Label(row.Root, 26, note ? 366 : 197, height, note ? 22 : 27, TextAlignmentOptions.Left);
-            if (note)
+            if (kind == Kind.Button)
+            {
+                row.Right = Button(row.Root, 22, 4, 374, 52);
+                row.Title = row.Right.Text;
+            }
+            else if (kind == Kind.Title)
+                row.Title = Label(row.Root, 26, 366, height, 29, TextAlignmentOptions.Center);
+            else if (kind == Kind.Note)
+            {
+                row.Title = Label(row.Root, 26, 366, height, 22, TextAlignmentOptions.Left);
                 row.Title.color = new Color32(109, 74, 41, 255);
+            }
+            else
+                row.Title = Label(row.Root, 26, kind == Kind.Toggle ? 230 : 197, height, 27, TextAlignmentOptions.Left);
             if (kind == Kind.Toggle)
                 row.Right = Button(row.Root, 264, 4, 132, 52);
             if (kind == Kind.Step)
@@ -165,6 +183,9 @@ internal sealed class NativePanel
         if (!row.Root.gameObject.activeSelf)
             row.Root.gameObject.SetActive(true);
         row.Root.anchoredPosition = new Vector2(0, -_height);
+        // 条件选项可能在按下和绘制之间变化，旧行的点击不能交给新选项。
+        if (_pressed != null && (_pressed == row.Left || _pressed == row.Right) && row.Title.text != title)
+            _pressed = null;
         row.Title.text = title;
         _height += height;
         return row;

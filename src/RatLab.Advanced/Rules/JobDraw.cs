@@ -10,48 +10,78 @@ internal static class JobDraw
     private static readonly Job[] Rangers = { Job.Scout, Job.Glider };
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
-    private static readonly Job[] Extra = { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider };
     private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
 
-    public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" : "支援";
+    public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" :
+        Support.Contains(job) ? "支援" : "鼠队";
 
-    public static Dictionary<ulong, Job> Rats(IReadOnlyList<ulong> ids, Func<int, int> pick)
+    public static Dictionary<ulong, Job> Rats(IReadOnlyList<ulong> ids, Func<int, int> pick,
+        Func<Job, bool> enabled = null, int slots = 3, bool fill = false)
     {
-        var pool = new List<List<Job>> { Vanguard.ToList(), Support.ToList() };
+        int limit = fill ? ids.Count : Math.Min(slots, ids.Count);
         var jobs = new List<Job>(ids.Count);
-        // 小队至少有一名能独立转点的游侠。人数只看开局，阵亡不会触发重抽。
-        if (ids.Count is 1 or 2)
-            jobs.Add(Take(Rangers.ToList(), pick));
+        if (limit <= 0)
+            return Deal(ids, jobs, Job.None, pick);
+
+        enabled ??= _ => true;
+        var vanguard = Vanguard.Where(enabled).ToList();
+        var rangers = Rangers.Where(enabled).ToList();
+        var support = Support.Where(enabled).Where(job => ids.Count > 1 || job != Job.Magician).ToList();
+        var repeatable = fill
+            ? vanguard.Concat(rangers).Where(job => job is Job.Trickster or Job.Glider or Job.Scout).ToArray()
+            : Array.Empty<Job>();
+        var pool = new List<List<Job>>();
+        if (limit == 1 && ids.Count > 1)
+        {
+            // 有队友但只有一个技能名额时，按职业等概率抽，魔术师也有换位目标。
+            pool.Add(vanguard.Concat(rangers).Concat(support).ToList());
+        }
         else
-            pool.Add(Rangers.ToList());
+        {
+            pool.Add(vanguard);
+            pool.Add(support);
+            // 单鼠和双名额优先游侠。只开游侠时照常轮抽。
+            if (limit <= 2 && rangers.Count > 0 && (vanguard.Count > 0 || support.Count > 0))
+                jobs.Add(Take(rangers, pick));
+            else
+                pool.Add(rangers);
+        }
 
         // 先配队。每轮每组各出一名，不满一轮时均等抽组。
-        while (jobs.Count < ids.Count)
+        while (jobs.Count < limit)
         {
             var round = pool.Where(group => group.Count > 0).Select(group => Take(group, pick)).ToList();
             if (round.Count == 0)
-                round.AddRange(Extra);
-            while (round.Count > 0 && jobs.Count < ids.Count)
+            {
+                // 全员职业也先发完每职一份，再按轮补齐可重复的职业。
+                if (repeatable.Length == 0)
+                    break;
+                round.AddRange(repeatable);
+            }
+            while (round.Count > 0 && jobs.Count < limit)
                 jobs.Add(Take(round, pick));
         }
 
-        // 再把整套职业打乱发给玩家，连接先后不决定职责。
-        var result = new Dictionary<ulong, Job>(ids.Count);
-        foreach (ulong id in ids)
-            result.Add(id, Take(jobs, pick));
-        return result;
+        return Deal(ids, jobs, Job.None, pick);
     }
 
-    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, Func<int, int> pick)
+    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, Func<int, int> pick, Func<ChefStyle, bool> enabled = null)
     {
-        var result = new Dictionary<ulong, ChefStyle>(ids.Count);
-        var pool = new List<ChefStyle>();
+        var styles = enabled == null ? Styles.ToList() : Styles.Where(enabled).ToList();
+        return Deal(ids, styles, ChefStyle.None, pick);
+    }
+
+    private static Dictionary<ulong, T> Deal<T>(IReadOnlyList<ulong> ids, List<T> pool, T ordinary, Func<int, int> pick)
+    {
+        if (pool.Count == 0)
+            return ids.ToDictionary(id => id, _ => ordinary);
+
+        // 普通身份一起洗牌，连接先后不决定谁能拿到限量职业或流派。
+        while (pool.Count < ids.Count)
+            pool.Add(ordinary);
+        var result = new Dictionary<ulong, T>(ids.Count);
         foreach (ulong id in ids)
-        {
-            if (pool.Count == 0)
-                pool.AddRange(Styles);
             result.Add(id, Take(pool, pick));
-        }
         return result;
     }
 

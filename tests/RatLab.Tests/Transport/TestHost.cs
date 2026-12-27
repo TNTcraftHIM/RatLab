@@ -4,6 +4,7 @@ namespace RatLab.Advanced
 {
     internal static class FieldEffects
     {
+        public static void Clear() { }
         public static readonly List<Cast> Events = new();
         public static void Play(Cast message) => Events.Add(message);
     }
@@ -13,6 +14,8 @@ namespace RatLab.Advanced
         public static bool Requested { get; set; }
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<(ulong Sender, bool Utility)> ActionRequests = new();
+        public static readonly List<(ulong Sender, float Yaw)> DecoyRequests = new();
+        public static void RequestDecoy(ulong sender, float yaw) => DecoyRequests.Add((sender, yaw));
         public static void RequestAction(ulong sender, bool utility = false) => ActionRequests.Add((sender, utility));
     }
 

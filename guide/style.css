@@ -284,10 +284,6 @@ article p {
   font-size: 12px;
   font-weight: bold;
 }
-.tag.caution {
-  background: #f7e5cb;
-  color: #82461d;
-}
 .muted {
   color: var(--soft);
   font-size: 13px;
@@ -391,6 +387,31 @@ footer {
   color: var(--green);
   font-size: 14px;
 }
+#ideas .intro b {
+  white-space: nowrap;
+}
+.settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 18px 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  overflow: hidden;
+}
+.settings div {
+  padding: 14px 18px;
+  background: var(--white);
+}
+.settings dt {
+  font-weight: bold;
+  color: var(--green);
+}
+.settings dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
 #tryTeams {
   margin-top: 12px;
   font-weight: bold;
@@ -421,6 +442,41 @@ footer {
   margin: 5px 0;
   display: block;
 }
+.quota {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.quota:has(:disabled) {
+  color: var(--soft);
+}
+.quota:has(:disabled) output {
+  font: inherit;
+}
+.config #allJobs {
+  appearance: none;
+  width: 46px;
+  height: 26px;
+  border-radius: 20px;
+  margin: 0;
+  padding: 3px;
+  background: #77877c;
+  cursor: pointer;
+}
+#allJobs::before {
+  display: block;
+  content: "";
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+.config #allJobs:checked {
+  background: var(--green);
+}
+#allJobs:checked::before {
+  transform: translateX(20px);
+}
+.config .all-jobs { cursor: pointer; }
 #presets {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -469,6 +525,15 @@ footer {
 }
 #chart .cook {
   background: var(--gold);
+}
+#cooldown { margin-top: 10px; }
+.plain-rat {
+  color: var(--ink);
+  background: #e0e7de;
+  border-radius: 5px;
+}
+#chart .plain-rat {
+  font-weight: 500;
 }
 [data-duty] {
   display: inline-block;
@@ -640,9 +705,13 @@ footer {
     min-width: 0;
   }
   .layout,
+  .settings,
   .cards,
   .bench {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .settings div {
+    padding: 10px 14px;
   }
   aside {
     position: static;

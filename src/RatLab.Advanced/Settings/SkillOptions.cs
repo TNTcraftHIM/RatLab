@@ -1,0 +1,111 @@
+using System;
+using BepInEx.Configuration;
+using RatLab.API;
+
+namespace RatLab.Advanced;
+
+/// <summary>大厅编辑配置；开局复制一次，游戏期间只读快照。</summary>
+internal sealed class SkillOptions
+{
+    private readonly struct Slider
+    {
+        private readonly string _title;
+        private readonly ConfigEntry<int> _entry;
+        private readonly int _initial, _min, _max, _scale;
+        private readonly Action<byte> _set;
+
+        internal Slider(ConfigFile config, string key, string title, byte initial, int min, int max, int scale, Action<byte> set)
+        {
+            _title = title;
+            _initial = initial;
+            _min = min;
+            _max = max;
+            _scale = scale;
+            _set = set;
+            _entry = config.Bind("Skills", key, (int)initial, new ConfigDescription(
+                title + (scale == 10 ? "（十分之一单位）" : ""), new AcceptableValueRange<int>(min, max)));
+        }
+
+        internal void Read() => _set((byte)Math.Max(_min, Math.Min(_max, _entry.Value)));
+
+        internal void Draw(Panel panel, bool reset)
+        {
+            int value = panel.Step(_title, reset ? _initial : _entry.Value, _min, _max, _scale);
+            if (value != _entry.Value)
+                _entry.Value = value;
+        }
+    }
+
+    private Tuning _values = Tuning.Defaults;
+    private readonly Slider[] _chase, _support, _chef;
+
+    internal SkillOptions(ConfigFile config)
+    {
+        Slider Bind(string key, string title, byte initial, int min, int max, Action<byte> set, int scale = 1) =>
+            new(config, key, title, initial, min, max, scale, set);
+        _chase = new[]
+        {
+            Bind(nameof(Tuning.TricksterCd), "分身冷却", _values.TricksterCd, 5, 120, n => _values.TricksterCd = n),
+            Bind(nameof(Tuning.Boost), "冲刺加速时长", _values.Boost, 1, 10, n => _values.Boost = n),
+            Bind(nameof(Tuning.Acceleration), "冲刺加速度（%）", _values.Acceleration, 5, 100, n => _values.Acceleration = n),
+            Bind(nameof(Tuning.DecoyTenths), "分身时长", _values.DecoyTenths, 5, 100, n => _values.DecoyTenths = n, 10),
+            Bind(nameof(Tuning.FighterCd), "格斗共用冷却", _values.FighterCd, 5, 120, n => _values.FighterCd = n),
+            Bind(nameof(Tuning.Stamina), "无限体力时长", _values.Stamina, 1, 15, n => _values.Stamina = n),
+            Bind(nameof(Tuning.EscapePresses), "挣脱按键次数", _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
+            Bind(nameof(Tuning.GlideCost), "滑翔耗体 %/秒", _values.GlideCost, 5, 100, n => _values.GlideCost = n),
+            Bind(nameof(Tuning.GlideDescentTenths), "滑翔下降速度", _values.GlideDescentTenths, 3, 30, n => _values.GlideDescentTenths = n, 10)
+        };
+        _support = new[]
+        {
+            Bind(nameof(Tuning.Scout), "侦察储备", _values.Scout, 2, 15, n => _values.Scout = n),
+            Bind(nameof(Tuning.ScoutRest), "侦察回充前冷却", _values.ScoutRest, 1, 60, n => _values.ScoutRest = n),
+            Bind(nameof(Tuning.ScoutRecharge), "侦察回充 1 秒需", _values.ScoutRecharge, 1, 20, n => _values.ScoutRecharge = n),
+            Bind(nameof(Tuning.Spirit), "离体储备", _values.Spirit, 4, 30, n => _values.Spirit = n),
+            Bind(nameof(Tuning.SpiritRest), "离体回充前冷却", _values.SpiritRest, 1, 60, n => _values.SpiritRest = n),
+            Bind(nameof(Tuning.SpiritRecharge), "离体回充 1 秒需", _values.SpiritRecharge, 1, 20, n => _values.SpiritRecharge = n),
+            Bind(nameof(Tuning.ThunderCd), "落雷冷却", _values.ThunderCd, 10, 180, n => _values.ThunderCd = n),
+            Bind(nameof(Tuning.SwapCd), "换位冷却", _values.SwapCd, 5, 120, n => _values.SwapCd = n),
+            Bind(nameof(Tuning.SwapCost), "换位耗饱食 %", _values.SwapCost, 0, 60, n => _values.SwapCost = n)
+        };
+        _chef = new[]
+        {
+            Bind(nameof(Tuning.ChefCd), "1–7鼠冷却", _values.ChefCd, 5, 120, n => _values.ChefCd = n),
+            Bind(nameof(Tuning.ChefMidCd), "8–11鼠冷却", _values.ChefMidCd, 5, 120, n => _values.ChefMidCd = n),
+            Bind(nameof(Tuning.ChefLargeCd), "12+鼠冷却", _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
+            Bind(nameof(Tuning.HuntTenths), "追猎瞄准", _values.HuntTenths, 1, 20, n => _values.HuntTenths = n, 10),
+            Bind(nameof(Tuning.Track), "追猎锁定时长", _values.Track, 1, 20, n => _values.Track = n),
+            Bind(nameof(Tuning.Scarecrow), "稻草人时长", _values.Scarecrow, 1, 20, n => _values.Scarecrow = n),
+            Bind(nameof(Tuning.WarningTenths), "敲锅预警", _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10),
+            Bind(nameof(Tuning.EchoTenths), "听声标记", _values.EchoTenths, 5, 100, n => _values.EchoTenths = n, 10),
+            Bind(nameof(Tuning.BreathSeconds), "屏息时长", _values.BreathSeconds, 1, 15, n => _values.BreathSeconds = n),
+            Bind(nameof(Tuning.BreathCd), "屏息冷却", _values.BreathCd, 5, 120, n => _values.BreathCd = n),
+            Bind(nameof(Tuning.CageCd), "搬笼冷却", _values.CageCd, 5, 180, n => _values.CageCd = n)
+        };
+    }
+
+    internal Tuning Snapshot()
+    {
+        foreach (var slider in _chase)
+            slider.Read();
+        foreach (var slider in _support)
+            slider.Read();
+        foreach (var slider in _chef)
+            slider.Read();
+        return _values;
+    }
+
+    internal void Draw(Panel panel)
+    {
+        panel.Page("追逐参数", p => Page(p, _chase));
+        panel.Page("侦察与支援参数", p => Page(p, _support));
+        panel.Page("厨师参数", p => Page(p, _chef, "前三项按鼠数调主技冷却。单位为秒"));
+    }
+
+    private static void Page(Panel panel, Slider[] entries, string note = "时间单位为秒，下一局生效")
+    {
+        bool reset = panel.Button("恢复本页默认");
+        panel.Note(note);
+        foreach (var entry in entries)
+            entry.Draw(panel, reset);
+    }
+}

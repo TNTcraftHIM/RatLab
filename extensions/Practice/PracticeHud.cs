@@ -8,32 +8,35 @@ internal static class PracticeHud
 {
     private static readonly string[] Names =
     {
-        "假鼠分身", "截击与挣脱", "隔墙侦察", "抓鼠送笼",
+        "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援"
+        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
+        "双炉齐鸣", "摆柜绕路实验"
     };
     private static readonly string[] Hints =
     {
-        "朝前按 F 放出假鼠，向旁边冲刺",
-        "被抱半秒后，连续按 4 次 F",
-        "按 F 隔墙看厨师，再按 F 收回",
+        "F 放出镜像假身，左右变向试试",
+        $"被抓后连按 {Struggle.Required} 次 F 挣脱",
+        "F 看厨师和最近的任务",
         "按 E 抓鼠，按 T 到笼边，再按 E",
         "对准中间空格按 E 填 1",
         "左 Shift 主技能    V 切换厨师流派",
         "60 秒内抓 3 只鼠，不可传送",
         "3 秒后厨师敲锅，听见后立即停步",
-        "按住空格滑翔，松开落地",
+        "下落时按住空格，滑到接近地面再松手",
         "F 离体，飞近奶酪按 E 拿放",
         "F 全图落雷，震落厨师手里的鼠或物品",
         "任务和法阵每局换位",
         "按 F 和随机队友换位，被抱着也能用",
-        "F 换位，回头对准笼门长按 E 救他"
+        "F 换位，回头对准笼门长按 E 救他",
+        "瞄准下旋钮按 E，让两台微波炉同时运转",
+        "横摆或竖摆备餐柜，比较两侧绕路距离"
     };
 
     private static RectTransform _root, _menu, _banner;
-    private static TextMeshProUGUI _title, _instruction, _hint;
+    private static TextMeshProUGUI _title, _instruction, _hint, _buttons;
     private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Names.Length];
-    private const string Keys = "1234567890-=XJ";
+    private const string Keys = "1234567890-=XJKP";
     private static int _previous;
     private static float _changed;
     internal static bool Preview;
@@ -50,18 +53,21 @@ internal static class PracticeHud
             Color.white, TextAlignmentOptions.Left, true);
         _hint = HudArt.Label(HudArt.Rect(_root, "Action", HudArt.Left, 6, -109, 668, 40), 24,
             HudArt.Gold, TextAlignmentOptions.Left, true);
-        var buttons = HudArt.Label(HudArt.Rect(_root, "Controls", HudArt.Left, 6, -151, 544, 36),
+        _buttons = HudArt.Label(HudArt.Rect(_root, "Controls", HudArt.Left, 6, -151, 668, 36),
             22, Color.white, TextAlignmentOptions.Left, true);
-        buttons.text = "H  练习菜单      R  重练";
 
-        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 30 + 46 * Names.Length);
+        // 数字键一列，其余快捷键一列，给下方原版体力条和技能提示留出空间。
+        const int rows = 10;
+        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 566, 30 + 42 * rows);
         _menu.localRotation = Quaternion.Euler(0, 0, 1f);
         HudArt.Ribbon(screen, _menu, HudArt.Milk);
         for (int i = 0; i < Items.Length; i++)
         {
-            var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left, 22, -14 - i * 46, 310, 44);
+            var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left,
+                26 + i / rows * 270, -14 - i % rows * 42, 252, 40);
             Items[i] = HudArt.Label(label, 26, HudArt.Ink);
         }
+        _previous = 0;
     }
 
     public static void Hide() => HudArt.Visible(_root, false);
@@ -96,12 +102,15 @@ internal static class PracticeHud
         _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
         string hint = course switch
         {
-            Course.Sprint => "按住 Shift 加速 2 秒    假鼠碰墙消失",
-            Course.Escape => "G 切到厨师面前，按 F 试截击",
-            Course.Rescue => "G 回到书柜    T 到笼前长按 E 救援",
+            Course.Sprint => "按住 Shift 加速 2 秒    镜像碰墙消失",
+            Course.Escape => "挣脱或按 G 放手再按 F    无限体力 4 秒，共用冷却 45 秒",
+            Course.Rescue => "再按 F 收回    G 回书柜    T 到笼前长按 E 救援",
             Course.Capture => "G 辅助抓鼠或送笼",
             Course.Sudoku => "按 G 自动补上最后一格",
-            Course.Listening => "B 拿奶酪    T 到笼前    G 放诱饵或搬笼",
+            Course.Listening when Listening.CageDistance(Exercises.Chef) <= Balance.CageMoveReach =>
+                "空手按 G 搬走关好的空笼，再按 T 跟过去",
+            Course.Listening when Session.Style == ChefStyle.Hunt => "瞄准 0.5 秒，锁定后追踪 7 秒    锁定前跟丢可重试",
+            Course.Listening => "G 切换陪练跑动    T 到笼前练搬空笼",
             Course.Swap => (Exercises.SwapScene switch
             {
                 1 => "从笼里换到厨师手里",
@@ -109,13 +118,20 @@ internal static class PracticeHud
                 _ => "随机换位"
             }) + "    G 换场景    J 练救援",
             Course.RescueRelay => Exercises.RelayText,
+            Course.TwinOvens => TwinOvens.Text,
+            Course.PrepCounter => !PrepCounter.Root ? "备餐柜未载入    R 重试" :
+                Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
-            Course.Flight => "G 回到空中，注意落差",
+            Course.Flight => "G 回到空中    松手或耗尽体力后，落差大仍会摔晕",
             Course.Spirit => "飞回紫色身体按 F    T 换走身体    G 模拟被抓",
-            Course.Thunder => "G 切换抱鼠或奶酪    R 重练    任务掩护 4 秒",
-            _ => "停步、躲进容器或离开范围都能避开"
+            Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
+            Course.Dodge => "预警结束前停步或躲进容器    开侦察也会被听见",
+            _ => ""
         };
         HudArt.Set(_hint, hint);
+        const string controls = "H  练习菜单      R  重练";
+        HudArt.Set(_buttons, !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
+            ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
     }
 }

@@ -3,7 +3,7 @@
 param([Parameter(Mandatory)][ValidatePattern('^[A-Z][A-Za-z0-9]{1,39}$')][string]$Name)
 
 $ErrorActionPreference = 'Stop'
-if ($Name -cnotmatch '^[A-Z][A-Za-z0-9]{1,39}$' -or $Name -in 'API','Multiplayer','QoL','Advanced') {
+if ($Name -cnotmatch '^[A-Z][A-Za-z0-9]{1,39}$' -or $Name -in 'API','Config','QoL','Advanced') {
     throw 'Choose a new PascalCase module name.'
 }
 $root = Split-Path $PSScriptRoot
