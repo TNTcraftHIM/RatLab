@@ -7,6 +7,8 @@ namespace RatLab.Advanced;
 /// <summary>房间内只改下一局的配置。名额与实际抽到的职业由开局时的房主决定。</summary>
 internal sealed class HostOptions
 {
+    private const int DefaultSlots = 3, MaxSlots = 10;
+
     private sealed class Option
     {
         private readonly ConfigEntry<bool> _setting;
@@ -35,12 +37,12 @@ internal sealed class HostOptions
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
     private readonly ConfigEntry<int> _slots;
-    private readonly Option _all, _enabled, _shuffle, _ritual, _extra, _breath, _cage;
+    private readonly Option _all, _enabled, _shuffle, _ritual, _extra, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        _slots = config.Bind("Match", "SkillSlots", 3, "技能鼠名额，0 至 8。其余老鼠保留普通身份。");
+        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, $"技能鼠名额，0 至 {MaxSlots}。其余老鼠保留普通身份。");
         _all = new Option(config, "Match", "FillRoles", "全员职业", false);
         _enabled = new Option(config, "Match", "Enabled", "进阶对抗", false);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "随机任务点");
@@ -48,6 +50,7 @@ internal sealed class HostOptions
         _extra = new Option(config, "Match", "ExtraTasks", "额外任务", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "厨师可搬空笼", false);
         _breath = new Option(config, "Chef", "Breath", "屏息");
+        _carry = new Option(config, "Chef", "QuickCarry", "大房抱鼠加速");
 
         Option Rat(Job job, string name) => new(config, "Rats", job.ToString(), name);
         _rats = new()
@@ -59,22 +62,27 @@ internal sealed class HostOptions
             [Job.Shaman] = Rat(Job.Shaman, "萨满"),
             [Job.Medium] = Rat(Job.Medium, "通灵师"),
             [Job.Magician] = Rat(Job.Magician, "魔术师"),
-            [Job.Wildcard] = Rat(Job.Wildcard, "百变鼠")
+            [Job.Wildcard] = Rat(Job.Wildcard, "百变鼠"),
+            [Job.Bowl] = Rat(Job.Bowl, "溜碗鼠"),
+            [Job.Spring] = Rat(Job.Spring, "跳板鼠")
         };
         _chefs = new()
         {
             [ChefStyle.Listen] = new Option(config, "Chef", "Listen", "敲锅听声"),
             [ChefStyle.Scarecrow] = new Option(config, "Chef", "Scarecrow", "稻草人"),
-            [ChefStyle.Hunt] = new Option(config, "Chef", "Hunt", "追猎")
+            [ChefStyle.Hunt] = new Option(config, "Chef", "Hunt", "追猎"),
+            [ChefStyle.Dash] = new Option(config, "Chef", "Dash", "飞扑"),
+            [ChefStyle.Ticket] = new Option(config, "Chef", "Ticket", "小票封条")
         };
     }
 
-    public int Slots => System.Math.Min(8, System.Math.Max(0, _slots.Value));
+    public int Slots => System.Math.Min(MaxSlots, System.Math.Max(0, _slots.Value));
     public bool Fill => _all.Enabled;
     public bool Requested => _enabled.Enabled;
     public bool Shuffle => _shuffle.Enabled;
     public bool Ritual => _ritual.Enabled;
     public bool ExtraTasks => _extra.Enabled;
+    public bool QuickCarry => _carry.Enabled;
     public bool Breath => _breath.Enabled;
     public bool MovingCage => _cage.Enabled;
     public bool Allows(Job job) => _rats[job].Enabled;
@@ -99,7 +107,7 @@ internal sealed class HostOptions
         _all.Draw(panel, reset);
         if (Fill)
             return;
-        int slots = panel.Step("技能鼠上限", reset ? 3 : Slots, 0, 8);
+        int slots = panel.Step("技能鼠上限", reset ? DefaultSlots : Slots, 0, MaxSlots);
         if (_slots.Value != slots)
             _slots.Value = slots;
     }
@@ -116,7 +124,13 @@ internal sealed class HostOptions
         _chefs[ChefStyle.Hunt].Draw(panel, reset);
         panel.Note(skills.HuntTenths == 0 ? $"瞄准即锁定，隔墙追踪 {skills.Track} 秒" :
             $"盯住 {skills.HuntTenths / 10f:0.#} 秒，隔墙追踪 {skills.Track} 秒");
+        _chefs[ChefStyle.Dash].Draw(panel, reset);
+        panel.Note($"蓄力 {DashRules.Windup:0.#} 秒，直扑最多 {DashRules.Distance:0.#} 米，停下再抓");
+        _chefs[ChefStyle.Ticket].Draw(panel, reset);
+        panel.Note($"封条留 {TicketRules.Seconds:0.#} 秒，鼠或物品碰破会提示");
         panel.Note("厨师通用");
+        _carry.Draw(panel, reset);
+        panel.Note("6 / 8 / 12 鼠起，抱鼠时快 15% / 25% / 35%");
         _breath.Draw(panel, reset);
         panel.Note($"空手趴下 0.6 秒，隐藏心跳最多 {skills.BreathSeconds} 秒");
         _cage.Draw(panel, reset);

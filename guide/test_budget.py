@@ -53,6 +53,26 @@ class CatalogueTests(unittest.TestCase):
             drawn = {name.lower() for name in re.findall(rf"\b{enum}\.(\w+)", source) if name != "None"}
             self.assertEqual({r["id"] for r in self.roles if r["kind"] == kind}, drawn)
 
+    def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
+        jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
+        self.assertEqual({name for name, job in jobs.items() if job.get("repeatable")},
+                         {"侦察员", "诈骗师", "飞鼠"})
+        self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
+                         {"魔术师", "跳板鼠"})
+
+    def test_new_actions_link_to_their_trigger_and_effect(self):
+        for key, file, methods in (
+            ("bowl", "BowlTrick", {"TryUse"}),
+            ("spring", "Springboard", {"Begin", "Jump"}),
+            ("dash", "Dash", {"Begin", "Apply"}),
+            ("ticket", "Ticket", {"Begin", "Tick"}),
+        ):
+            with self.subTest(role=key):
+                move, = self.by_id[key]["moves"]
+                sources = {atom["source"] for atom in move["atoms"]}
+                self.assertTrue({f"src/RatLab.Advanced/{file}.cs#{method}" for method in methods} <= sources)
+                self.assertEqual(move["resourceKey"], "self." + move["id"])
+
     def test_names_and_duties_match_the_guide(self):
         for key in ("scout", "listen", "breath", "cage"):
             role = self.by_id[key]

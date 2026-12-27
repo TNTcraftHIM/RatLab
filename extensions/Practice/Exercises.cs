@@ -242,6 +242,10 @@ internal static partial class Exercises
         }
         if (course == Course.Sprint)
             FaceChef(Floor(_center + side * 1.2f), Rat.CharacterController.transform.position);
+        if (course == Course.Bowl)
+            EnterBowl();
+        if (course == Course.Spring)
+            FaceRat(Mice[1], Floor(Rat.CharacterController.transform.position + _forward * .4f), _center);
         if (course == Course.ClosingTime)
         {
             // Four reachable floor positions around the kitchen cage (Build 27255890).
@@ -318,7 +322,8 @@ internal static partial class Exercises
         }
         if (course == Course.Listening)
         {
-            _runOrigin = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
+            float lane = Session.Style == ChefStyle.Ticket ? .1f : 1.4f;
+            _runOrigin = Floor(_center + Vector3.right * lane + Vector3.back * .66f);
             _runDirection = 1;
             FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
             FaceChef(Floor(_center + Vector3.left * 1.35f), _runOrigin);
@@ -425,7 +430,11 @@ internal static partial class Exercises
 
     public static void Assist(Course course)
     {
-        if (course == Course.Escape)
+        if (course == Course.Bowl)
+            EnterBowl();
+        else if (course == Course.Spring)
+            JumpHelper();
+        else if (course == Course.Escape)
         {
             if (Chef.HeldRat)
                 Rat.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(Rat), new(Chef));

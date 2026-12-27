@@ -7,7 +7,7 @@ namespace RatLab.Tests.Transport;
 
 public class SessionTests : IDisposable
 {
-    private const string PreviousChannel = "ratlab.advanced.v10";
+    private const string PreviousChannel = "ratlab.advanced.v11";
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -53,7 +53,7 @@ public class SessionTests : IDisposable
         {
             30, 2, 35, 22, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
-            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10, 25, 30
+            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10, 25, 30, 18, 25, 0
         };
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 144));
         Assert.Equal(defaults, sent.Bytes[152..]);
@@ -157,6 +157,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, frame with { Job = (Job)99 }));
         Bus.Inject(0, Encode(81, frame with { Job = Job.Wildcard, RotationAt = 120 }));
         Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)99 }));
+        Bus.Inject(0, Encode(81, frame with { CarryBoost = 36 }));
         Bus.Inject(0, Encode(81, frame with { Cue = (Cue)99 }));
         Bus.Inject(0, Encode(81, frame with { Layout = 7 }));
         Bus.Inject(0, Encode(81, frame with { Ovens = (OvenProgress)(-1) }));
@@ -269,7 +270,9 @@ public class SessionTests : IDisposable
             RecallWindupTenths = 12,
             RecallRecoveryTenths = 15,
             WallCost = 30,
-            RotationSeconds = 45
+            RotationSeconds = 45,
+            BowlCd = 19,
+            SpringCd = 29
         };
         var frame = new Frame { Phase = Phase.Match, Job = Job.Fighter, Actor = 107, RotationAt = 112.625, Tuning = tuning };
         Session.Send(0, frame with { Actor = 100, Job = Job.Chef, RotationAt = 0 });
@@ -280,7 +283,7 @@ public class SessionTests : IDisposable
         var sent = Assert.Single(Bus.Sent);
         Assert.Equal(7ul, sent.Id);
         Assert.Equal(Session.Channel, sent.Channel);
-        Assert.Equal(185, sent.Bytes.Length);
+        Assert.Equal(188, sent.Bytes.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(sent.Bytes));
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 144));
         Assert.Equal(tuning.TricksterCd, sent.Bytes[152]);
@@ -289,6 +292,9 @@ public class SessionTests : IDisposable
         Assert.Equal(tuning.RecallRecoveryTenths, sent.Bytes[182]);
         Assert.Equal(tuning.WallCost, sent.Bytes[183]);
         Assert.Equal(tuning.RotationSeconds, sent.Bytes[184]);
+        Assert.Equal(tuning.BowlCd, sent.Bytes[185]);
+        Assert.Equal(tuning.SpringCd, sent.Bytes[186]);
+        Assert.Equal(0, sent.Bytes[187]);
 
         // 切到新接收端，直接重放房主实际发出的包，避免测试自己编码掩盖发送错误。
         _net.ShutdownInProgress = true;
@@ -388,6 +394,8 @@ public class SessionTests : IDisposable
     [InlineData(180)]
     [InlineData(181)]
     [InlineData(184)]
+    [InlineData(185)]
+    [InlineData(187)]
     public void OldLengthsCannotStartOrReplaceAMatch(int length)
     {
         SetClient();
@@ -509,6 +517,10 @@ public class SessionTests : IDisposable
     [InlineData((int)EffectKind.RecallStart)]
     [InlineData((int)EffectKind.RecallLand)]
     [InlineData((int)EffectKind.RecallBlocked)]
+    [InlineData((int)EffectKind.Dash)]
+    [InlineData((int)EffectKind.Ticket)]
+    [InlineData((int)EffectKind.Torn)]
+    [InlineData((int)EffectKind.Springboard)]
     public void OnlyCurrentHostCanSpawnAnEffectInGame(int kind)
     {
         StartClientRound();
@@ -520,7 +532,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)12 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)16 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

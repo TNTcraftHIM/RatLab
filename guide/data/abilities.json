@@ -78,6 +78,33 @@
     ]
   },
   {
+    "id": "bowl",
+    "name": "溜碗鼠",
+    "kind": "rat",
+    "duty": "先锋",
+    "moves": [
+      {
+        "id": "bowl.slide",
+        "name": "脱碗",
+        "intent": "让厨师追着滑走的空碗跑，自己从岔路溜走。",
+        "mechanisms": ["信息与误导", "交互与任务"],
+        "trigger": "空手钻进碗，找一段没有杂物的地面跑起来，按 F 脱碗。",
+        "cost": "失去碗的遮掩，个人冷却 18 秒。",
+        "resourceKey": "self.bowl.slide",
+        "counter": "先看碗后有没有鼠拐弯，再决定要不要追碗。",
+        "metric": "在同一岔路交替试普通出碗和按 F 脱碗，分别记录厨师追错方向和本人成功脱身的次数。",
+        "tags": ["空碗", "诱饵", "同职业限一人"],
+        "atoms": [
+          {"op": "leave_bowl", "effect": "跑动中的老鼠离开碗", "source": "src/RatLab.Advanced/BowlTrick.cs#TryUse"},
+          {"op": "slide_bowl", "effect": "空碗沿原方向继续滑行", "source": "src/RatLab.Advanced/BowlTrick.cs#TryUse"}
+        ],
+        "main": "空碗诱敌",
+        "extra": "无",
+        "budget": {"P": 2, "B": 0, "A": 0, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
     "id": "scout",
     "name": "侦察员",
     "kind": "rat",
@@ -157,7 +184,7 @@
         "metric": "按每轮实际技能分组，记录空档比例、技能可用时间、成功使用和脱险次数。每次只计当前技能。",
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
-          {"op": "draw_skill", "effect": "首抽优先有效技能，后续抽取可含空档，相邻两轮不重复。禁用技能和已占用的限量技能排除，单鼠排除魔术师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
+          {"op": "draw_skill", "effect": "首抽优先有效技能，后续抽取可含空档，相邻两轮不重复。禁用技能和已占用的限量技能排除，单鼠排除魔术师和跳板鼠", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
           {"op": "rotate_skill", "effect": "每 30 秒切换当前技能，离体中延后。保留每种技能原有冷却与储备", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/Jobs.cs#State"}
         ],
@@ -261,6 +288,33 @@
     ]
   },
   {
+    "id": "spring",
+    "name": "跳板鼠",
+    "kind": "rat",
+    "duty": "支援",
+    "moves": [
+      {
+        "id": "spring.boost",
+        "name": "借力跳",
+        "intent": "帮身边的队友跳上平时够不到的台面，换条路摆脱追逐。",
+        "mechanisms": ["机动与位置"],
+        "trigger": "空手站稳按 F，身边的队友在 3 秒内自己按跳跃键借力。",
+        "cost": "走开或拿物会提前结束。个人冷却 25 秒。单鼠局不参与抽取。",
+        "resourceKey": "self.spring.boost",
+        "counter": "看准两鼠会合的位置，先逼开跳板鼠，或去守队友的落点。",
+        "metric": "在同一台面比较普通跳与借力跳的登台率，另记无人起跳、借力后被抓和跳板鼠被抓的次数。",
+        "tags": ["队友主动", "起跳", "同职业限一人"],
+        "atoms": [
+          {"op": "open_spring", "effect": "开启 3 秒借力窗口", "source": "src/RatLab.Advanced/Springboard.cs#Begin"},
+          {"op": "boost_jump", "effect": "每名队友主动起跳可借力一次，竖直起跳速度增加 40%，路过不会被弹走", "source": "src/RatLab.Advanced/Springboard.cs#Jump"}
+        ],
+        "main": "协助登高",
+        "extra": "无",
+        "budget": {"P": 3, "B": 0, "A": 0, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
     "id": "listen",
     "name": "敲锅听声",
     "kind": "style",
@@ -345,6 +399,62 @@
         "main": "持续追踪",
         "extra": "无",
         "budget": {"P": 4, "B": 0, "A": 1, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
+    "id": "dash",
+    "name": "飞扑",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "dash.lunge",
+        "name": "飞扑",
+        "intent": "预判老鼠要经过的路口，先扑到前面，再亲手抓鼠。",
+        "mechanisms": ["机动与位置"],
+        "trigger": "厨师空手站在地面，朝要扑的方向按左 Shift 或手柄 RT。",
+        "cost": "预告和飞扑期间不能抓鼠。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。",
+        "resourceKey": "self.dash.lunge",
+        "counter": "看到地面预告线就横切或回头，趁厨师不能抓鼠时离开直线。",
+        "metric": "固定起跑距离，对照步行拦截和飞扑，记录鼠改道、扑空及停下后 2 秒内抓到目标的次数。",
+        "tags": ["预告", "直线", "禁抓"],
+        "atoms": [
+          {"op": "block_grab", "effect": "起手后 0.72 秒内不能抓鼠", "source": "src/RatLab.Advanced/Dash.cs#Begin"},
+          {"op": "warn_path", "effect": "地面预告飞扑方向 0.4 秒", "source": "src/RatLab.Advanced/Dash.cs#Apply"},
+          {"op": "dash_forward", "effect": "沿起手方向贴地直扑 0.32 秒，最远 2.4 米", "source": "src/RatLab.Advanced/Dash.cs#Before"}
+        ],
+        "main": "抢先拦截",
+        "extra": "无",
+        "budget": {"P": 4, "B": 0, "A": 2, "F": 1, "R": 0, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "ticket",
+    "name": "小票封条",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "ticket.seal",
+        "name": "小票封条",
+        "intent": "暂时离开岔口，等小票被扯断后再判断是否回头。",
+        "mechanisms": ["信息与误导"],
+        "trigger": "厨师空手面向平地，按左 Shift 或手柄 RT 横贴一张小票。",
+        "cost": "成功贴好后计个人冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。",
+        "resourceKey": "self.ticket.seal",
+        "counter": "看见小票就跳过去，或让物件先碰断封条，引厨师回头。",
+        "metric": "按老鼠踩断、物件碰断、自然过期分别记录。对照徒手巡查，观察厨师回头后 5 秒内能否接上追逐。",
+        "tags": ["平地", "一次触发", "误报"],
+        "atoms": [
+          {"op": "place_ticket", "effect": "在前方平地横贴小票，最多保留 10 秒", "source": "src/RatLab.Advanced/Ticket.cs#Begin"},
+          {"op": "tear_ticket", "effect": "老鼠或无人拿着的物件首次新碰到纸面就扯断封条，放下时已压住的物件不算", "source": "src/RatLab.Advanced/Ticket.cs#Tick"},
+          {"op": "notify_chef", "effect": "只提示厨师小票已被扯断，不显示触发者或位置", "source": "src/RatLab.Advanced/Ticket.cs#Apply"}
+        ],
+        "main": "断票提醒",
+        "extra": "无",
+        "budget": {"P": 2, "B": 0, "A": 1, "F": 1, "R": 0, "C": 0}
       }
     ]
   },

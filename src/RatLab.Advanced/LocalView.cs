@@ -50,6 +50,10 @@ internal static class LocalView
             rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId && !SkillExpired(rat);
     }
 
+    public static int CarryBoost(ChefController chef) =>
+        Fresh && Playing && _state.Job == Job.Chef && _state.Actor == chef.NetworkObjectId &&
+        chef.IsControlled && chef.HeldRat ? _state.CarryBoost : 0;
+
     public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
         _state.MoveWait == 0 && chef && chef.IsControlled && chef.NetworkObjectId == _state.Actor &&
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();

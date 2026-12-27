@@ -27,6 +27,18 @@ public class ChefCooldownTests
         Assert.False(clock.Ready(10 + seconds, false));
     }
 
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(5, 0)]
+    [InlineData(6, 15)]
+    [InlineData(7, 15)]
+    [InlineData(8, 25)]
+    [InlineData(11, 25)]
+    [InlineData(12, 35)]
+    [InlineData(31, 35)]
+    public void BothSidesOfEveryCarryTierAreStable(int rats, byte expected) =>
+        Assert.Equal(expected, ChefCooldown.CarryPercent(rats));
+
     [Fact]
     public void LongSessionsPreserveTheCutoffAndANewMatchStartsReady()
     {

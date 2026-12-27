@@ -53,6 +53,7 @@ internal static class Movement
         if (!LocalView.TryGetState(rat, out var state))
             return;
 
+        Springboard.Jump(rat, ___inputJumpStart && !onWall);
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
         if (state.Job == Job.Glider)
         {

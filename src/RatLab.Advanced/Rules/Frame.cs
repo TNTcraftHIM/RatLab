@@ -38,12 +38,13 @@ internal partial struct Frame
     // 百变鼠下次轮换的服务器时间。普通身份为 0，Job 始终是当前实际职业。
     public double RotationAt;
     public Tuning Tuning;
+    public byte CarryBoost;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked
+    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn, Springboard
 }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。

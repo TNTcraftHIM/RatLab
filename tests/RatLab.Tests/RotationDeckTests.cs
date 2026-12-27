@@ -7,7 +7,7 @@ namespace RatLab.Tests;
 
 public class RotationDeckTests
 {
-    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician };
+    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
 
@@ -33,14 +33,26 @@ public class RotationDeckTests
         }
     }
 
-    [Fact]
-    public void MagicianNeedsAnotherRatAndAnOrdinaryTeammateCounts()
+    [Theory]
+    [InlineData((int)Job.Magician)]
+    [InlineData((int)Job.Spring)]
+    public void TeamSkillsRequireAnotherRatAndAnOrdinaryTeammateCounts(int number)
     {
-        static bool OnlyMagician(Job job) => job == Job.Magician;
-        var solo = new RotationDeck(new[] { Job.Wildcard, Job.Chef, Job.Ghost }, OnlyMagician, _ => 0);
+        var skill = (Job)number;
+        bool Enabled(Job job) => job == skill;
+        var solo = new RotationDeck(new[] { Job.Wildcard, Job.Chef, Job.Ghost }, Enabled, _ => 0);
         Assert.Equal(Job.None, solo.Next());
-        var pair = new RotationDeck(new[] { Job.Wildcard, Job.None }, OnlyMagician, _ => 0);
-        Assert.Equal(Job.Magician, pair.Next());
+        var pair = new RotationDeck(new[] { Job.Wildcard, Job.None }, Enabled, _ => 0);
+        Assert.Equal(skill, pair.Next());
+    }
+
+    [Fact]
+    public void SoloWildcardCanRollBowlButNotSpring()
+    {
+        var deck = new RotationDeck(new[] { Job.Wildcard }, job => job is Job.Bowl or Job.Spring, limit => limit - 1);
+        Assert.Equal(Job.Bowl, deck.Next());
+        Assert.Equal(Job.None, deck.Next());
+        Assert.Equal(Job.Bowl, deck.Next());
     }
 
     [Fact]

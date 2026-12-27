@@ -65,7 +65,8 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.EscapePresses), "挣脱按键次数", _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
             Bind(nameof(Tuning.GlideCost), "滑翔耗体 %/秒", _values.GlideCost, 5, 100, n => _values.GlideCost = n, rebalanced: true),
             Bind(nameof(Tuning.GlideDescentTenths), "滑翔下降速度", _values.GlideDescentTenths, 3, 30, n => _values.GlideDescentTenths = n, 10, rebalanced: true),
-            Bind(nameof(Tuning.WallCost), "蹬墙耗体 %", _values.WallCost, 10, 60, n => _values.WallCost = n)
+            Bind(nameof(Tuning.WallCost), "蹬墙耗体 %", _values.WallCost, 10, 60, n => _values.WallCost = n),
+            Bind(nameof(Tuning.BowlCd), "溜碗鼠冷却", _values.BowlCd, 5, 120, n => _values.BowlCd = n)
         };
         _support = new[]
         {
@@ -78,7 +79,8 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ThunderCd), "落雷冷却", _values.ThunderCd, 10, 180, n => _values.ThunderCd = n),
             Bind(nameof(Tuning.SwapCd), "换位冷却", _values.SwapCd, 5, 120, n => _values.SwapCd = n),
             Bind(nameof(Tuning.SwapCost), "换位耗饱食 %", _values.SwapCost, 0, 60, n => _values.SwapCost = n),
-            Bind(nameof(Tuning.RotationSeconds), "百变鼠轮换", _values.RotationSeconds, 10, 90, n => _values.RotationSeconds = n)
+            Bind(nameof(Tuning.RotationSeconds), "百变鼠轮换", _values.RotationSeconds, 10, 90, n => _values.RotationSeconds = n),
+            Bind(nameof(Tuning.SpringCd), "跳板鼠冷却", _values.SpringCd, 5, 120, n => _values.SpringCd = n)
         };
         _chef = new[]
         {

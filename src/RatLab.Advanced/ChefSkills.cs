@@ -6,13 +6,15 @@ namespace RatLab.Advanced;
 internal static class ChefSkills
 {
     private static ChefCooldown _cooldown;
+    private static byte _carryBoost;
     private static Dictionary<ulong, ChefStyle> _styles;
 
     private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
-    public static void Start(int rats, Dictionary<ulong, ChefStyle> styles)
+    public static void Start(int rats, Dictionary<ulong, ChefStyle> styles, bool quickCarry)
     {
         _styles = styles;
+        _carryBoost = quickCarry ? ChefCooldown.CarryPercent(rats) : (byte)0;
         _cooldown = new ChefCooldown(rats);
         Listening.Reset();
         Hunt.Reset();
@@ -42,6 +44,14 @@ internal static class ChefSkills
                 if (!Hunt.Begin(chef))
                     return false;
                 break;
+            case ChefStyle.Dash:
+                if (!Dash.Begin(chef))
+                    return false;
+                break;
+            case ChefStyle.Ticket:
+                if (!Ticket.Begin(chef))
+                    return false;
+                break;
             default:
                 return false;
         }
@@ -58,6 +68,7 @@ internal static class ChefSkills
             _cooldown.Spend(GameManager.instance.NetworkManager.ServerTime.Time);
         changed |= Listening.Resolve();
         changed |= Recall.Tick();
+        changed |= Ticket.Tick();
         return changed;
     }
 
@@ -66,6 +77,7 @@ internal static class ChefSkills
         if (player is ChefController)
         {
             frame.Style = Style(player.OwnerClientId);
+            frame.CarryBoost = _carryBoost;
             frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
             frame.Cooldown = _cooldown.Duration;
         }

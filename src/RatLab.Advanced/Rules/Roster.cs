@@ -1,6 +1,6 @@
 namespace RatLab.Advanced;
 
-internal enum ChefStyle { Listen, Scarecrow, Hunt, None = 3 }
+internal enum ChefStyle { Listen, Scarecrow, Hunt, Dash, Ticket, None = 5 }
 
 internal enum Job
 {
@@ -14,5 +14,7 @@ internal enum Job
     Shaman,
     Medium,
     Magician,
-    Wildcard = 10
+    Bowl,
+    Spring,
+    Wildcard = 12
 }

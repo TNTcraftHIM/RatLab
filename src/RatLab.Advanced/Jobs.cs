@@ -18,12 +18,12 @@ internal static class Jobs
     private static float _recallAfter, _escapeUntil;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
-        System.Func<Job, bool> enabled = null)
+        System.Func<Job, bool> enabled = null, bool quickCarry = false)
     {
         FieldEffects.Clear();
         Restaurant.Apply(layout);
         Projection.End(false);
-        ChefSkills.Start(assigned.Count, styles);
+        ChefSkills.Start(assigned.Count, styles, quickCarry);
         Stealth.Reset();
         BonusOvens.Reset();
         _assigned = assigned;
@@ -64,6 +64,8 @@ internal static class Jobs
         if (now < _rotationAt)
             return false;
         var last = _assigned[_wildcard];
+        if (last == Job.Spring)
+            Springboard.Cancel();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
         {
             if (last == Job.Medium)
@@ -111,6 +113,8 @@ internal static class Jobs
             return Strain(rat);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
+            Job.Bowl => BowlTrick.TryUse(rat),
+            Job.Spring => Springboard.Begin(rat),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),

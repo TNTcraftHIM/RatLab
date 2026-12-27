@@ -8,7 +8,7 @@ namespace RatLab.Tests;
 public class TrainingRulesTests
 {
     [Fact]
-    public void WildcardAppendsBWithoutMovingFlightSpiritOrKitchen()
+    public void NewRatShortcutsPreserveExistingCourses()
     {
         var keys = TrainingRules.Shortcuts;
         Assert.Equal(Enum.GetValues<Course>().Length, keys.Length);
@@ -18,10 +18,15 @@ public class TrainingRulesTests
         Assert.Equal('K', keys[(int)Course.TwinOvens - 1]);
         Assert.Equal('P', keys[(int)Course.PrepCounter - 1]);
         Assert.Equal('B', keys[(int)Course.Wildcard - 1]);
+        Assert.Equal('U', keys[(int)Course.Bowl - 1]);
+        Assert.Equal('I', keys[(int)Course.Spring - 1]);
         Assert.DoesNotContain('L', keys);
-        Assert.False(TrainingRules.KitchenCourse(Course.Wildcard));
-        Assert.False(TrainingRules.ChefCourse(Course.Wildcard));
-        Assert.False(TrainingRules.InCage(Course.Wildcard, 0));
+        foreach (var course in new[] { Course.Wildcard, Course.Bowl, Course.Spring })
+        {
+            Assert.False(TrainingRules.KitchenCourse(course));
+            Assert.False(TrainingRules.ChefCourse(course));
+            Assert.False(TrainingRules.InCage(course, 0));
+        }
     }
 
     [Fact]

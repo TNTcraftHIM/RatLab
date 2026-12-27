@@ -66,7 +66,7 @@ public sealed class Plugin : BaseUnityPlugin
         }
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, Pick, _settings.Allows),
-            Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows);
+            Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows, _settings.QuickCarry);
         _nextFrame = 0;
     }
 
@@ -117,6 +117,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
+        Springboard.Tick();
         LocalView.SendDecoy();
         LocalView.Draw();
     }

@@ -1,3 +1,4 @@
+using System.Linq;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -98,6 +99,41 @@ internal static partial class Exercises
         return Vector3.zero;
     }
 
+    private static void EnterBowl()
+    {
+        if (Rat.EnteredObject || Rat.IsHeldByChef || Rat.HeldObject)
+            return;
+        var bowl = Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None)
+            .FirstOrDefault(b => b.IsSpawned && !b.EnteredBy && b.TryGetComponent<PickUpInteractable>(out var item) &&
+                item.ItemId == "bowl" && b.CanBeInteractedBy(Rat));
+        if (!bowl)
+        {
+            Room.Toast("没有空碗可用");
+            return;
+        }
+        var spot = Floor(_center + _forward);
+        FaceChef(Floor(_center + Vector3.forward * 1.25f), spot);
+        FaceRat(Rat, spot, _center + Vector3.up * .1f);
+        bowl.CompleteInstantInteraction(Rat);
+    }
+
+    private static void JumpHelper()
+    {
+        var helper = Mice[1];
+        if (!helper.IsGroundedOrClimbing || helper.IsHeldByChef || helper.IsStunnedOrDead())
+            return;
+        // 仅在同步调用借跳判定时让本机代按。下一步仍由原版处理起跳、撞顶和落地。
+        var seat = helper.ControllingClientIdVar;
+        ulong previous = seat.Value;
+        try
+        {
+            seat.Value = helper.OwnerClientId;
+            Springboard.Jump(helper, true);
+            HarmonyLib.AccessTools.FieldRefAccess<RatController, bool>(helper, "inputJumpStart") = true;
+        }
+        finally { seat.Value = previous; }
+    }
+
     internal static void WildcardAssist()
     {
         if (Chef.HeldRat)
@@ -110,6 +146,12 @@ internal static partial class Exercises
         {
             case Job.Glider:
                 Assist(Course.Flight);
+                break;
+            case Job.Bowl:
+                EnterBowl();
+                break;
+            case Job.Spring:
+                JumpHelper();
                 break;
             case Job.Scout:
                 Wall();

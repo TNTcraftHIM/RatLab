@@ -180,7 +180,7 @@ function shuffle(items) {
 }
 
 function drawJobs(rats, slots, allJobs, enabled = jobs) {
-  const available = enabled.filter((r) => rats !== 1 || r.name !== "魔术师");
+  const available = enabled.filter((r) => rats > 1 || !r.job.needsTeammate);
   const requested = allJobs ? rats : Math.min(rats, slots);
   const count = Math.min(requested, available.length);
   if (!count) return [];
@@ -215,8 +215,9 @@ function drawJobs(rats, slots, allJobs, enabled = jobs) {
 }
 
 function jobRange(item, teamSize, rats, count, allJobs) {
-  const { name, job } = item;
-  if (allJobs && rats < jobs.length) return rats === 1 && name === "魔术师" ? "0" : "0–1";
+  const { job } = item;
+  if (rats === 1 && job.needsTeammate) return "0";
+  if (allJobs && rats < jobs.length) return "0–1";
   if (count === 0 || (rats === 1 && job.group !== "游侠")) return "0";
   if (count < jobs.length) return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
   if (!job.repeatable) return "1";
@@ -227,7 +228,7 @@ function jobRange(item, teamSize, rats, count, allJobs) {
 
 // Skill rotation never changes the player's roster slot.
 function skillPool(roster, rats, enabled = jobs) {
-  return enabled.filter((r) => r !== wildcard && (rats > 1 || r.name !== "魔术师") &&
+  return enabled.filter((r) => r !== wildcard && (rats > 1 || !r.job.needsTeammate) &&
     (r.job.repeatable || !roster.includes(r)));
 }
 
@@ -254,18 +255,19 @@ function previewRotation(roster, rats) {
 
 function explainSplit(rats, count, allJobs) {
   if (allJobs && rats < jobs.length) return rats === 1
-    ? "单鼠排除魔术师，其余七职等概率抽取。"
-    : "从八职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
+    ? "单鼠排除魔术师和跳板鼠，其余八职等概率抽取。"
+    : "从十职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员、飞鼠和百变鼠中抽一职。";
-  if (count === 1) return "多只鼠只发 1 个职业，八职等概率抽取。";
+  if (count === 1) return "多只鼠只发 1 个职业，十职等概率抽取。";
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
   if (count === 3) return "先锋、游侠、支援各 1 只。";
   if (count < 6) return "三组先各抽一职，再随机选 " + (count - 3) + " 组各补一职。";
-  if (count === 6) return "每组 2 只。先锋两职都出场，游侠和支援各抽两职。";
-  if (count === 7) return "三组先各抽两职，再从游侠或支援中补一职。";
-  if (count === jobs.length) return "八职到齐，每职刚好 1 只。";
-  return "八职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
+  if (count === 6) return "先锋、游侠、支援各抽两职。";
+  if (count < 9) return "三组先各抽两职，再随机选 " + (count - 6) + " 组各补一职。";
+  if (count === 9) return "先锋和游侠全出场，四种支援中抽三职。";
+  if (count === jobs.length) return "十职到齐，每职刚好 1 只。";
+  return "十职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
 }
 
 function simulate() {

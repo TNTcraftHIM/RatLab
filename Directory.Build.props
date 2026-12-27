@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <Version>0.0.11.3</Version>
-    <PackageTimestamp>2026-12-27T22:54:34</PackageTimestamp>
+    <Version>0.0.12</Version>
+    <PackageTimestamp>2026-12-27T23:05:00</PackageTimestamp>
     <BepInExVersion>5.4.23.5</BepInExVersion>
     <BepInExSha256>82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4</BepInExSha256>
     <Authors>RatLab contributors</Authors>

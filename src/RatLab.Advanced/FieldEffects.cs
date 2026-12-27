@@ -27,6 +27,9 @@ internal sealed class FieldEffects : MonoBehaviour
     internal static void Clear()
     {
         Recall.Reset();
+        Dash.Reset();
+        Ticket.Reset();
+        Springboard.Reset();
         Stealth.ClearView();
         _chef = null;
         if (!_root)
@@ -128,6 +131,21 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.Dash)
+        {
+            Dash.Apply(cast);
+            return;
+        }
+        if (cast.Kind is EffectKind.Ticket or EffectKind.Torn)
+        {
+            Ticket.Apply(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.Springboard)
+        {
+            Springboard.Apply(cast);
+            return;
+        }
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
         {
             Recall.Apply(cast);

@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 26 次补丁注册
+## 插件接入的 29 次补丁注册
 
-v11 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 13 次。共涉及 24 个游戏方法。`RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
+v12 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 16 次。共涉及 26 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -26,6 +26,8 @@ v11 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 13 次。共涉�
 | Advanced | CageDoorInteractable.InteractionTime | 属性读取后 | 厨师搬空笼使用 0.8 秒，保留老鼠救援时长 |
 | Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
 | Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时房主复核，取消不计冷却，搬笼不触发开门、计分或成就 |
+| Advanced | ChefController.FixedUpdate | 前、后 | 本机厨师在飞扑期间按起手方向移动，碰墙结束位移。抱鼠加速只在本次物理步调整原版加速度，结束后恢复 |
+| Advanced | RatPickupInteractable.CanBeInteractedBy | 前 | 飞扑中不发起抓鼠，房主另用原有禁抓检查复核 |
 | Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |
 | Advanced | MusicPlayer.Update | 指令插入 | 屏息时忽略厨师的接近距离，稻草人期间用替身位置计算接近音乐 |
 | Advanced | RatAnimation.LateUpdate | 指令替换 | 离体身体播放死亡姿势。被抱时沿用抱持动作，不写真实死亡状态 |

@@ -23,11 +23,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。
 
-`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v11.3.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
+`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v12.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
 
-已装 v9 至 v11.2，且有兼容加载器时，退出后将 `RatLab-v11.3-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。
+已装 v9 至 v11.3，且有兼容加载器时，退出后将 `RatLab-v12-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。
 
-v10 旧包单独留存。分发前按本次校验清单核对归档，排除输出目录中可能残留的旧 `RatLab-Multiplayer.zip`。v11 的 QoL 调整房间上限，普通对抗固定单厨。安装目录层级及回退操作见[玩家说明](install.txt)。
+v10 旧包单独留存。分发前按本次校验清单核对归档，排除输出目录中可能残留的旧 `RatLab-Multiplayer.zip`。v12 的 QoL 调整房间上限，普通对抗固定单厨。安装目录层级及回退操作见[玩家说明](install.txt)。
 
 ### 分层验证
 
@@ -103,7 +103,7 @@ v10 旧包单独留存。分发前按本次校验清单核对归档，排除输�
    在 [Directory.Build.props](../Directory.Build.props) 同步更新版本和打包时间，并在 [Panel](../src/RatLab.API/Panel.cs) 更新插件版本。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
 3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交及未验证事项。
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。四插件元数据以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
-5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。v11 不与旧版混装。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
+5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。v12 不与旧版混装。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。
 
 ## 维护例程
 

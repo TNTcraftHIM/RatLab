@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 internal static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v11";
+    public const string Channel = "ratlab.advanced.v12";
 }
 
 namespace UnityEngine

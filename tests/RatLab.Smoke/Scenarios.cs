@@ -19,6 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
+    private const int FrameBytes = 188;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -72,6 +73,8 @@ internal static partial class Scenarios
                 CheckRotatingJobs();
                 CheckDirectRestart();
                 CheckProjectedWildcard();
+                CheckKitchenSkills();
+                CheckQuickCarry();
             }
             else
                 CheckVanilla();
@@ -138,13 +141,23 @@ internal static partial class Scenarios
             .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
         Require(registrations == expected, "patch count");
         if (_advanced != null)
-            Require(Marshal.SizeOf<Frame>() == 181 && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 140 && (int)Job.Wildcard == 10 &&
-                Marshal.SizeOf<Tuning>() == 33 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 148 &&
+        {
+            Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 140 &&
+                Marshal.SizeOf<Tuning>() == 35 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 148 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.BowlCd)).ToInt32() == 33 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.SpringCd)).ToInt32() == 34 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 183,
+                "v12 appends two cooldowns after the original 33 skill settings");
+            Require((int)Job.Bowl == 10 && (int)Job.Spring == 11 && (int)Job.Wildcard == 12 &&
+                (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Hunt == 2 &&
+                (int)ChefStyle.Dash == 3 && (int)ChefStyle.Ticket == 4 && (int)ChefStyle.None == 5 &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8 && (int)EffectKind.RecallStart == 9 &&
-                (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11,
-                "v11 keeps the cast layout and appends the rotation deadline followed by 33 skill settings");
+                (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
+                (int)EffectKind.Dash == 12 && (int)EffectKind.Ticket == 13 && (int)EffectKind.Torn == 14 &&
+                (int)EffectKind.Springboard == 15, "v12 role and effect codes keep the cast layout");
+        }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
     }
@@ -407,11 +420,14 @@ internal static partial class Scenarios
             Draw("panel");
             Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("额外任务"), "folding exits a page");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 5 && !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] &&
-                UiProbe.Toggles["敲锅听声"] && UiProbe.Toggles["稻草人"] && UiProbe.Toggles["追猎"], "chef defaults");
+            Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] &&
+                UiProbe.Toggles["敲锅听声"] && UiProbe.Toggles["稻草人"] && UiProbe.Toggles["追猎"] &&
+                UiProbe.Toggles["飞扑"] && UiProbe.Toggles["小票封条"], "all five chef styles default on");
             Require(Draw("厨师可搬空笼"), "host can enable cage movement");
             BackToRules();
             OpenPage("老鼠职业");
+            Require(UiProbe.Toggles["溜碗鼠"] && UiProbe.Toggles["跳板鼠"] && UiProbe.Steps["技能鼠上限"] == 3,
+                "both new jobs are enabled without increasing the default cap");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(!Draw("萨满") && !UiProbe.Toggles.ContainsKey("进阶对抗"), "co-op cannot edit a stale versus page");
             Game.GameModeVar.Value = GameMode.Versus;
@@ -469,9 +485,9 @@ internal static partial class Scenarios
         Tick(time);
         if (_advanced == null)
             return;
-        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 185).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v11"),
-            "the host starts v11 without lobby replies or Steam metadata");
+        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v12"),
+            "the host starts v12 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -602,6 +618,29 @@ internal static partial class Scenarios
         Net.IsHost = true;
         Require(first.ControllerEnabled && second.ControllerEnabled && sign.Alignments == 1 && sign.Sends == 2,
             "both endpoints finish a teleport without a synced holder and client RPCs still reach the transport");
+    }
+
+    private static void CheckQuickCarry()
+    {
+        var enabled = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", "QuickCarry")];
+        enabled.Value = true;
+        SeatPlayers(12, 4);
+        EnterLobby(910);
+        StartRound(911);
+        Require(Last(Chef).CarryBoost == 35 && Last(Fighter).CarryBoost == 0, "only the chef receives the carry bonus");
+        enabled.Value = false;
+        Net.Disconnect(12);
+        Game.RatControllers.RemoveAll(r => r.OwnerClientId == 12);
+        Tick(912);
+        Require(Last(Chef).CarryBoost == 35, "a setting edit and departure cannot change the opening tier");
+        EnterLobby(913);
+        StartRound(914);
+        Require(Last(Chef).CarryBoost == 0, "the host can disable faster carrying without disabling other skills");
+        enabled.Value = true;
+        SeatPlayers(7, 0);
+        EnterLobby(915);
+        StartRound(916);
+        Require(Last(Chef).CarryBoost == 15, "the local chef receives the seven-rat tier after changing seats");
     }
 
     private static void CheckDirectRestart()
@@ -942,7 +981,7 @@ internal static partial class Scenarios
         settings.Value = false;
         var guest = new NetworkManager { LocalClientId = 1 };
         var messages = guest.CustomMessagingManager;
-        var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == 185).Bytes;
+        var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == FrameBytes).Bytes;
         var cast = Effects(0, EffectKind.Rat).First(m => m.Id == 1).Bytes;
         int decoys = UiProbe.Decoys;
         NetworkManager.Singleton = guest;
@@ -975,9 +1014,9 @@ internal static partial class Scenarios
         StartRound(60.5f);
         Draw();
         var roles = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(roles.Any(job => job is Job.Trickster or Job.Fighter) &&
+        Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Bowl) &&
             roles.Any(job => job is Job.Scout or Job.Glider) &&
-            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician) && roles.Contains(Job.None),
+            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician or Job.Spring) && roles.Contains(Job.None),
             "three skilled rats cover the three groups alongside an ordinary rat");
         Require(UiProbe.Hud == "match/Chef/None/500" && UiProbe.Style != (int)ChefStyle.None,
             "the host chef receives a style");

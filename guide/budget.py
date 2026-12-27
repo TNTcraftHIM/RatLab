@@ -34,8 +34,8 @@ def check_atom(atom):
 def validate(roles, ideas):
     for role in roles:
         require_text(role, "id name kind duty")
-    if Counter(r["kind"] for r in roles) != {"rat": 8, "style": 3, "tool": 2}:
-        raise ValueError("Expected eight jobs, three chef styles and two tools")
+    if Counter(r["kind"] for r in roles) != {"rat": 10, "style": 5, "tool": 2}:
+        raise ValueError("Expected ten jobs, five chef styles and two tools")
     advanced = [i for i in ideas if i.get("status") == "进阶"]
     expected = Counter((i["name"], "rat", i["job"]["group"]) for i in advanced if "job" in i)
     expected.update((i["name"], "style", "主技") for i in advanced if i.get("chefStyle"))
@@ -43,7 +43,7 @@ def validate(roles, ideas):
     if expected != Counter((r["name"], r["kind"], r["duty"]) for r in roles):
         raise ValueError("Ability roles and duties disagree with ideas.json")
     supports = {r["id"] for r in roles if r["duty"] == "支援"}
-    if supports != {"shaman", "medium", "magician"}:
+    if supports != {"shaman", "medium", "magician", "spring"}:
         raise ValueError("Unexpected support roles in the comparison")
     seen = set()
     for role in roles:

@@ -9,15 +9,18 @@ namespace RatLab.Tests;
 public class JobDrawTests
 {
     private static readonly Job[] Roles =
-        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Wildcard };
+        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring, Job.Wildcard };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
-    private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
+    private static readonly ChefStyle[] Styles =
+        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt, ChefStyle.Dash, ChefStyle.Ticket };
+
+    private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Spring);
 
     private static int Group(Job job) => job switch
     {
-        Job.Fighter or Job.Trickster => 0,
+        Job.Fighter or Job.Trickster or Job.Bowl => 0,
         Job.Scout or Job.Glider or Job.Wildcard => 1,
-        Job.Medium or Job.Shaman or Job.Magician => 2,
+        Job.Medium or Job.Shaman or Job.Magician or Job.Spring => 2,
         _ => throw new ArgumentException("Not a rat role.")
     };
 
@@ -31,6 +34,8 @@ public class JobDrawTests
     [InlineData(6)]
     [InlineData(7)]
     [InlineData(8)]
+    [InlineData(9)]
+    [InlineData(10)]
     public void EveryRatSelectionCoversAvailableDutiesWithinItsSlotLimit(int slots)
     {
         var random = new Random(72);
@@ -42,7 +47,7 @@ public class JobDrawTests
                 var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 17).ToArray();
                 var jobs = JobDraw.Rats(ids, random.Next, enabled.Contains, slots);
                 Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
-                var available = enabled.Where(job => count > 1 || job != Job.Magician).ToArray();
+                var available = enabled.Where(job => count > 1 || CanPlaySolo(job)).ToArray();
                 var drawn = jobs.Values.Where(job => job != Job.None).ToArray();
                 int expected = Math.Min(Math.Min(count, slots), available.Length);
                 Assert.Empty(drawn.Except(available));
@@ -76,7 +81,7 @@ public class JobDrawTests
                 var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 17).ToArray();
                 var jobs = JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots: 0, fill: true);
                 Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
-                var available = enabled.Where(job => count > 1 || job != Job.Magician).ToArray();
+                var available = enabled.Where(job => count > 1 || CanPlaySolo(job)).ToArray();
                 if (count < available.Length)
                 {
                     Assert.Empty(jobs.Values.Except(available));
@@ -100,13 +105,13 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void FillAllowsEverySoloRoleExceptMagicianAndEveryPairIncludingSameDuty()
+    public void FillAllowsEverySelfSufficientSoloRoleAndEveryPairIncludingSameDuty()
     {
         for (int mask = 0; mask < 1 << Roles.Length; mask++)
         {
             var enabled = Roles.Where((job, i) => (mask & (1 << i)) != 0).ToArray();
             var solo = EveryDraw(pick => JobDraw.Rats(new ulong[] { 0 }, pick, enabled.Contains, fill: true)[0]).ToArray();
-            var eligible = enabled.Where(job => job != Job.Magician).DefaultIfEmpty(Job.None).ToArray();
+            var eligible = enabled.Where(CanPlaySolo).DefaultIfEmpty(Job.None).ToArray();
             Assert.Empty(solo.Except(eligible));
             foreach (var role in eligible)
                 Assert.Equal(solo.Length, eligible.Length * solo.Count(job => job == role));
@@ -198,10 +203,10 @@ public class JobDrawTests
 
     [Theory]
     [InlineData(1, 3, 3, false)]
-    [InlineData(2, 3, 30, false)]
-    [InlineData(3, 3, 108, false)]
-    [InlineData(4, 2, 180, false)]
-    [InlineData(4, 3, 432, false)]
+    [InlineData(2, 3, 42, false)]
+    [InlineData(3, 3, 216, false)]
+    [InlineData(4, 2, 252, false)]
+    [InlineData(4, 3, 864, false)]
     [InlineData(1, 3, 1, true)]
     [InlineData(2, 3, 6, true)]
     [InlineData(3, 3, 12, true)]
@@ -234,14 +239,25 @@ public class JobDrawTests
     [Fact]
     public void WildcardIsASingleRangerAndCanBeDisabled()
     {
-        Assert.Equal(10, (int)Job.Wildcard);
+        Assert.Equal(12, (int)Job.Wildcard);
         Assert.Equal("游侠", JobDraw.Duty(Job.Wildcard));
         var ids = Enumerable.Range(0, 31).Select(i => (ulong)i).ToArray();
         var full = JobDraw.Rats(ids, _ => 0, fill: true);
         Assert.Single(full.Values, job => job == Job.Wildcard);
         var classic = JobDraw.Rats(ids, _ => 0, job => job != Job.Wildcard, fill: true);
         Assert.DoesNotContain(Job.Wildcard, classic.Values);
-        Assert.Equal(7, classic.Values.Distinct().Count());
+        Assert.Equal(Roles.Length - 1, classic.Values.Distinct().Count());
+    }
+
+    [Fact]
+    public void TenSlotsCoverAllRolesOnceAndLeaveExtraRatsOrdinary()
+    {
+        Assert.Equal("先锋", JobDraw.Duty(Job.Bowl));
+        Assert.Equal("支援", JobDraw.Duty(Job.Spring));
+        var ids = Enumerable.Range(0, 12).Select(i => (ulong)i).ToArray();
+        var jobs = JobDraw.Rats(ids, _ => 0, slots: 10);
+        Assert.Equal(Roles.OrderBy(job => job), jobs.Values.Where(job => job != Job.None).OrderBy(job => job));
+        Assert.Equal(2, jobs.Values.Count(job => job == Job.None));
     }
 
     [Fact]
@@ -302,7 +318,7 @@ public class JobDrawTests
         Assert.All(JobDraw.Rats(ids, Unexpected, slots: 0).Values, job => Assert.Equal(Job.None, job));
         Assert.All(JobDraw.Rats(ids, Unexpected, _ => false).Values, job => Assert.Equal(Job.None, job));
         Assert.All(JobDraw.Chefs(ids, Unexpected, _ => false).Values, style => Assert.Equal(ChefStyle.None, style));
-        var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job == Job.Magician);
+        var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job is Job.Magician or Job.Spring);
         Assert.Equal(Job.None, solo[25]);
     }
 

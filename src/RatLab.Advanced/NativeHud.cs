@@ -255,7 +255,8 @@ internal static class NativeHud
         double server = actor.NetworkManager.ServerTime.Time;
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
         bool winding = signal > 0 && state.Cue == Cue.Windup;
-        float active = Left(state.BoostUntil, server);
+        float active = state.Job == Job.Spring && actor is RatController spring
+            ? Springboard.Left(spring) : Left(state.BoostUntil, server);
         float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
         float recall = chef ? Recall.Left(state.Actor, server) : 0;
         float hunt = Left(state.HuntUntil, server);
@@ -304,7 +305,7 @@ internal static class NativeHud
             if (refresh)
             {
                 _hint.color = Color.white;
-                HudArt.Set(_hint, Hint(actor, state, active, wait, grip));
+                ShowHint(actor, state, Hint(actor, state, active, wait, grip));
             }
             return;
         }
@@ -317,8 +318,8 @@ internal static class NativeHud
 
         Color tint = state.Job switch
         {
-            Job.Trickster or Job.Glider => Speed,
-            Job.Scout => Blue,
+            Job.Trickster or Job.Glider or Job.Bowl => Speed,
+            Job.Scout or Job.Spring => Blue,
             Job.Medium or Job.Shaman => Lilac,
             Job.Fighter => Coral,
             _ => Amber
@@ -337,6 +338,8 @@ internal static class NativeHud
             ratio = hunt / (float)HuntRules.Duration;
         if (!straining && state.Job is Job.Trickster or Job.Fighter && active > 0f)
             ratio = active / (state.Job == Job.Trickster ? Balance.BoostSeconds : Balance.StaminaSeconds);
+        if (state.Job == Job.Spring && active > 0f)
+            ratio = active / SpringRules.Duration;
 
         if (state.Job == Job.Glider)
             ratio = ((RatController)actor).SprintAmountVar.Value;
@@ -384,13 +387,21 @@ internal static class NativeHud
                 if (blocked.Status != null)
                 {
                     value = blocked.Status;
-                    if (state.HuntPhase == 0)
+                    if (state.HuntPhase == 0 && blocked.Hint != null)
                         hint = blocked.Hint;
                 }
             }
             _primary.Label(label, value, key);
-            HudArt.Set(_hint, hint);
+            ShowHint(actor, state, hint);
         }
+    }
+
+    private static void ShowHint(PlayerController actor, Frame state, string hint)
+    {
+        // 普通鼠和技能冷却中的队友也能借跳，追猎预警优先。
+        if (state.HuntPhase == 0 && actor is RatController rat && Springboard.CanJump(rat))
+            hint = InputController.instance.CurrentSchemeIsController ? "按 A 借跳板弹高" : "按空格借跳板弹高";
+        HudArt.Set(_hint, hint);
     }
 
     private static void DrawBreath(Frame state, float age, double server, float decoy, bool refresh, bool pad)
@@ -556,6 +567,8 @@ internal static class NativeHud
         ChefStyle.None => "普通厨师",
         ChefStyle.Scarecrow => "稻草人",
         ChefStyle.Hunt => "追猎",
+        ChefStyle.Dash => "飞扑",
+        ChefStyle.Ticket => "小票封条",
         _ => "敲锅听声"
     };
 
@@ -569,6 +582,8 @@ internal static class NativeHud
         Job.Shaman => "萨满",
         Job.Medium => "通灵师",
         Job.Magician => "魔术师",
+        Job.Bowl => "溜碗鼠",
+        Job.Spring => "跳板鼠",
         _ => "侦察员"
     };
 
@@ -590,10 +605,20 @@ internal static class NativeHud
                 return ("被抱住", "被厨师抱住时无法使用");
             return default;
         }
-        if (rat.EnteredObject || rat.GetCurrentTeleport())
+        if (rat.GetCurrentTeleport() || (rat.EnteredObject && job != Job.Bowl))
             return ("暂不可用", "先离开藏身处或管道");
-        if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider)
+        if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider or Job.Spring or Job.Bowl)
             return ("需要空手", "先放下手里的东西");
+        if (job == Job.Bowl)
+        {
+            if (!BowlTrick.IsUnderBowl(rat))
+                return ("先钻碗底", "藏到碗底跑起来，脱身后空碗会前滑");
+            var speed = rat.SyncedVelocity.Value;
+            if (!BowlRules.TrySlide(speed.x, speed.z, out _, out _))
+                return ("需要跑动", null);
+        }
+        if (job == Job.Spring && !Springboard.CanStart(rat))
+            return ("需要站稳", "空手站稳后再架跳板");
         if (job == Job.Glider && Movement.NeedsLanding)
             return ("体力耗尽", "落地后再滑翔或爬墙");
         if (job == Job.Medium && rat.GetCurrentInteractable())
@@ -639,6 +664,8 @@ internal static class NativeHud
                 return "正在折返";
             if (grip > 0)
                 return "暂时不能抓鼠";
+            if (chef.HeldRat && s.CarryBoost > 0)
+                return $"抱鼠加速  +{s.CarryBoost}%";
             if (chef.IsHoldingItem)
                 return primary ? "空手才能施放" : breath ? "空手才能屏息" : "";
 
@@ -649,11 +676,17 @@ internal static class NativeHud
             if (s.EscapeLock > 0)
                 return $"可以抓鼠  ·  {Mathf.CeilToInt(s.EscapeLock)} 秒内免疫挣脱";
 
-            return !primary || wait > 0 ? "" : s.Style == ChefStyle.Hunt ?
-                HuntRules.Focus == 0 ? $"瞄准即锁定  ·  追踪 {HuntRules.Duration:0.#} 秒" :
-                $"瞄准 {HuntRules.Focus:0.#} 秒，隔墙追踪 {HuntRules.Duration:0.#} 秒" :
-                s.Style == ChefStyle.Scarecrow ? $"留下假人 {Balance.ScarecrowSeconds:0.#} 秒  ·  再按折返" :
-                $"全图听声，{Listen.Windup:0.#} 秒后标记仍在跑动的鼠";
+            if (!primary || wait > 0)
+                return "";
+            return s.Style switch
+            {
+                ChefStyle.Hunt when HuntRules.Focus == 0 => $"瞄准即锁定  ·  追踪 {HuntRules.Duration:0.#} 秒",
+                ChefStyle.Hunt => $"瞄准 {HuntRules.Focus:0.#} 秒，隔墙追踪 {HuntRules.Duration:0.#} 秒",
+                ChefStyle.Scarecrow => $"留下假人 {Balance.ScarecrowSeconds:0.#} 秒  ·  再按折返",
+                ChefStyle.Dash => $"空手蓄力 {DashRules.Windup:0.#} 秒，直扑最多 {DashRules.Distance:0.#} 米  ·  停下手动抓",
+                ChefStyle.Ticket => $"铺 {TicketRules.Seconds:0.#} 秒封条  ·  鼠或物品碰破会提示，可跳过",
+                _ => $"全图听声，{Listen.Windup:0.#} 秒后标记仍在跑动的鼠"
+            };
         }
         if (s.Job == Job.Glider)
             return Movement.Climbing ? "爬墙中  ·  按跳跃蹬开" :
@@ -662,6 +695,8 @@ internal static class NativeHud
             return "再按一次结束侦察";
         if (s.Job == Job.Trickster && active > 0)
             return "分身中";
+        if (s.Job == Job.Spring && active > 0)
+            return "队友在身边按跳跃可弹高  ·  移动收起跳板";
         if (s.Job == Job.Fighter && active > 0 && actor is RatController free && !free.IsHeldByChef)
             return "冲刺不耗体力";
         if (s.Job == Job.Fighter && wait > 0)
@@ -677,6 +712,9 @@ internal static class NativeHud
             Job.Fighter when mouse.IsHeldByChef => $"连按 {Struggle.Required} 次挣脱",
             Job.Fighter => $"冲刺 {Balance.StaminaSeconds} 秒不耗体力  ·  被抓后可挣脱",
             Job.Trickster => $"镜像假身  ·  冲刺加速 {Balance.BoostSeconds} 秒",
+            Job.Bowl => InputController.instance.CurrentSchemeIsController
+                ? "跑动时按方向键右脱碗，空碗继续前滑" : "跑动时按 F 脱碗，空碗继续前滑",
+            Job.Spring => $"空手站稳架跳板 {SpringRules.Duration:0.#} 秒  ·  身边队友按跳跃弹高",
             Job.Scout => "隔墙看厨师和最近的任务",
             Job.Shaman => "全图落雷  ·  震落厨师手里的鼠或物品",
             Job.Magician when mouse.IsHeldByChef => $"花 {Tuning.Current.SwapCost}% 饱食度换队友到厨师手里",

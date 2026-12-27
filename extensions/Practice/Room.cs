@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.11.3")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.12")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -20,7 +20,7 @@ public sealed class Room : BaseUnityPlugin
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
-        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P, Key.B
+        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P, Key.B, Key.U, Key.I
     };
     private static ManualLogSource _log;
     private string _phase;
@@ -113,6 +113,8 @@ public sealed class Room : BaseUnityPlugin
 
         if (game.CurrentGameState.Value == GameState.InLobby)
         {
+            if (_ready)
+                FieldEffects.Clear();
             _ready = false;
             if (_loading || busy || SceneManager.GetActiveScene().name != game.LobbyScene ||
                 !game.GetControlledPlayerController())
@@ -195,6 +197,8 @@ public sealed class Room : BaseUnityPlugin
             {
                 ChefStyle.Listen => ChefStyle.Scarecrow,
                 ChefStyle.Scarecrow => ChefStyle.Hunt,
+                ChefStyle.Hunt => ChefStyle.Dash,
+                ChefStyle.Dash => ChefStyle.Ticket,
                 _ => ChefStyle.Listen
             };
             Select(Current);
@@ -309,6 +313,8 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Wildcard => Job.Wildcard,
+            Course.Bowl => Job.Bowl,
+            Course.Spring => Job.Spring,
             Course.Thunder => Job.Shaman,
             Course.Swap or Course.RescueRelay => Job.Magician,
             _ when TrainingRules.KitchenCourse(course) => Job.None,
@@ -386,6 +392,7 @@ public sealed class Room : BaseUnityPlugin
             NativeHud.Hide();
             return;
         }
+        Springboard.Tick();
         PracticeHud.Draw(Current, _showMenu);
         if (ShowSkills)
             LocalView.Draw();

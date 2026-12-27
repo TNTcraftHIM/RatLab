@@ -75,7 +75,7 @@ internal static class FieldEffects
         return true;
     }
 
-    private static void Emit(PlayerController owner, EffectKind kind, float yaw = 0)
+    internal static void Emit(PlayerController owner, EffectKind kind, float yaw = 0)
     {
         // Flat floor with room for the decoy on the right side of the mirror.
         var point = owner.CharacterController.transform.position;
@@ -178,4 +178,47 @@ internal static class Projection
         Body = null;
         Spirit = null;
     }
+}
+
+internal static class Dash
+{
+    public static bool Begin(ChefController chef)
+    {
+        if (!UiProbe.AllowSceneEffect)
+            return false;
+        RatLab.API.Capture.BlockGrabs(chef, DashRules.Duration);
+        FieldEffects.Emit(chef, EffectKind.Dash);
+        return true;
+    }
+}
+
+internal static class Ticket
+{
+    public static bool Tick() => false;
+    public static bool Begin(ChefController chef)
+    {
+        if (!UiProbe.AllowSceneEffect)
+            return false;
+        FieldEffects.Emit(chef, EffectKind.Ticket);
+        return true;
+    }
+}
+
+internal static class Springboard
+{
+    public static void Tick() { }
+    public static void Jump(RatController rat, bool pressed) { }
+    public static void Cancel() { }
+    public static bool Begin(RatController rat)
+    {
+        if (!UiProbe.AllowSceneEffect || !RatStatus.Free(rat) || rat.HeldObject)
+            return false;
+        FieldEffects.Emit(rat, EffectKind.Springboard);
+        return true;
+    }
+}
+
+internal static class BowlTrick
+{
+    public static bool TryUse(RatController rat) => UiProbe.AllowSceneEffect && rat.EnteredObject;
 }

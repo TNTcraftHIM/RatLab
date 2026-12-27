@@ -45,7 +45,7 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 <main>
 <header><div class="mark">RAT LAB <b>/</b> BALANCE　V__VERSION__</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
 <section class="lead"><div class="flex"><h1>能力预算工作台</h1><span class="tag">设计估值 · 尚无真人胜率结论</span></div>
-<p>技能参数采用默认值。更新包会保留现有设置，房主可在 F8 页面点「应用本版平衡」更新本轮 8 项。分数是设计估值，尚无实测胜率依据。此处试算只影响本页。</p></section>
+<p>按房主 35 项参数的默认值估算。更新包会保留现有设置，房主可在 F8 页面点「应用本版平衡」更新其中 8 项。调整分数只影响本页。</p></section>
 <div class="work">
 <section class="card">
 <div class="flex"><h2>角色比较</h2><small id="ref"></small></div>
@@ -72,7 +72,7 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 </div>
 <section class="card" id="case">
 <div class="flex"><h2>同一个单厨，换一位支援</h2><span class="tag">五鼠对照局</span></div>
-<p class="quiet">设 5 个鼠职名额，固定诈骗师、格斗者、侦察员和飞鼠，只换第五人的支援职业。比较谁能改变下一次抓捕。</p>
+<p class="quiet">关闭全员职业，设 5 个鼠职名额。只启用诈骗师、格斗者、侦察员、飞鼠和本轮要试的支援。固定厨师流派，轮换四种支援，比较谁能改变下一次抓捕。</p>
 <div id="teamInfo"></div>
 <div class="controls"><label for="support">第五人</label><select id="support"></select>
 <label for="target">落雷时厨师</label><select id="target"><option value="rat">抱着老鼠</option><option value="item">拿着物品</option><option value="none">空着手</option></select></div>
@@ -83,6 +83,7 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 <p>格斗者的体力爆发和挣脱共用本人 45 秒冷却。挣脱未满 10 次不消耗冷却，成功自动获得 4 秒冲刺免耗，冷却只计一次。体力爆发在自由行动时使用，挣脱要先被抓，两种触发情境互斥。两招都得正分时，取较高分加 1 分，估计多一种脱身机会的价值。只有一招得正分时，取该招分值。厨师的通用操作另列。</p>
 <p>百变鼠按每轮当前技能估算，空档和无法指定下一招计入风险。一次只计一种技能，其他职业的预算不叠加。飞鼠的蹬墙和通灵师的借尸都能改变路线，分别计入原技能的附效。</p>
 <p>稻草人按一次主技能估算。假人误导为 3 分，折返能改变位置，附效估 2 分。假人会摇动预告，读条和落地后都不能抓鼠，自身风险扣 1 分。总分为 6 分。应对照放出后折返与继续追逐的抓捕结果。</p>
+<p>溜碗鼠要先找到碗，跳板鼠要配合队友主动起跳，两者的发动机会都受场景限制。飞扑在预告与移动期间不能抓鼠，自身风险扣 1 分。小票封条只提醒厨师断票，物件也能触发，不能把每次提醒都算成找到老鼠。</p>
 <p>参考线用于发现值得验证的假设。高于参考不等于应该削弱。把对照局中真的脱险、马上重抓、队友代价分开记录。</p>
 </details>
 <details><summary>每项如何取值</summary>
@@ -116,7 +117,7 @@ function team(){
   span.className='badge';b.textContent=total(r);span.append(r.name,b);return span
  }));
  $('target').disabled=support!==shaman;
- const text=support===shaman?(what==='rat'?'落雷让厨师松手。记录老鼠是否真正逃脱，或马上又被抓住。':what==='item'?'物品原地掉落，厨师可以立即捡回。记录回收耽误的时间。':'本次没有掉落，萨满仍进入 90 秒个人冷却。任务警报和声音照常。'):support.id==='medium'?'通灵师可以绕到另一侧操作物品。观察任务进度和活着回到身体的比例。':'换位可能把另一位队友送进笼子或厨师手中。记录真正获救人数、队友中断的任务和实际回援。';
+ const text=support===shaman?(what==='rat'?'落雷让厨师松手。记录老鼠是否真正逃脱，或马上又被抓住。':what==='item'?'物品原地掉落，厨师可以立即捡回。记录回收耽误的时间。':'本次没有掉落，萨满仍进入 90 秒个人冷却。任务警报和声音照常。'):support.moves[0].metric;
  $('scenario').textContent='第五席相对参考 '+pct(total(support),ref(support))+'。'+text;
 }
 function refresh(){
@@ -146,7 +147,7 @@ function refresh(){
 function draw(){
  const m=role.moves[part];
  $('ref').textContent='参考 '+ref(role)+' 分';
- buttons('sides',['老鼠八职','厨师流派','通用操作'],sides.indexOf(role.kind),i=>{
+ buttons('sides',['老鼠十职','厨师流派','通用操作'],sides.indexOf(role.kind),i=>{
   role=i===0?shaman:rows.find(r=>r.kind===sides[i]);part=0;draw()
  });
  buttons('moves',role.moves.length>1?role.moves.map(a=>a.name):[],part,i=>{part=i;draw()});
@@ -162,7 +163,7 @@ function draw(){
   effect.textContent=a.effect;code.textContent=a.op+'　'+a.source;
   source.append(a.effect,code);$('atoms').append(effect);$('sources').append(source)
  }
- $('foot').textContent=role.id==='wildcard'?'每轮只有一种技能或空档。试算只计当轮能力和轮换成本，不叠加其他职业的分数。':role.id==='fighter'?'自由时可发动体力爆发，被抓后才能挣脱。两招共用本人 45 秒冷却，触发情境互斥。两招都得正分时按较高分加 1 分估算。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。三种流派只抽一种，通用操作单独估值。';
+ $('foot').textContent=role.id==='wildcard'?'每轮只有一种技能或空档。试算只计当轮能力和轮换成本，不叠加其他职业的分数。':role.id==='fighter'?'自由时可发动体力爆发，被抓后才能挣脱。两招共用本人 45 秒冷却，触发情境互斥。两招都得正分时按较高分加 1 分估算。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。五种流派只抽一种，通用操作单独估值。';
  $('actionName').textContent=m.name+' · 技能内占比';
  $('sliders').replaceChildren(...keys.map((key,i)=>{
   const l=document.createElement('label');l.className='adjust';l.textContent=key;

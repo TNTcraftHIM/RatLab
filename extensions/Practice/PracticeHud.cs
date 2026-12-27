@@ -11,7 +11,7 @@ internal static class PracticeHud
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
         "飞鼠爬墙", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠"
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "溜碗鼠", "跳板鼠"
     };
     private static readonly string[] Hints =
     {
@@ -31,7 +31,9 @@ internal static class PracticeHud
         "F 换位，回头对准笼门长按 E 救他",
         "瞄准下旋钮按 E，让两台微波炉同时运转",
         "横摆或竖摆备餐柜，比较两侧绕路距离",
-        "每 30 秒随机轮换一次"
+        "每 30 秒随机轮换一次",
+        "钻在碗底跑起来，按 F 脱身让空碗前滑",
+        "空手站稳按 F 架跳板，按 G 让陪练跳"
     };
 
     private static RectTransform _root, _menu, _banner;
@@ -117,6 +119,10 @@ internal static class PracticeHud
                 : $"持续瞄准 {HuntRules.Focus:0.#} 秒，锁定后追踪 7 秒",
             Course.Listening when Session.Style == ChefStyle.Scarecrow =>
                 "假人保留 6 秒    再按 Shift 读条 0.8 秒折返",
+            Course.Listening when Session.Style == ChefStyle.Dash =>
+                "空手蓄力 0.4 秒，向前飞扑    停下后按 E 抓鼠",
+            Course.Listening when Session.Style == ChefStyle.Ticket =>
+                "在平地铺小票    G 切换陪练跑动，观察封条是否被踩破",
             Course.Listening => Exercises.Moving ? "G 让陪练停下    预警 1.8 秒，标记 1.5 秒" :
                 "G 让陪练跑动    预警 1.8 秒，标记 1.5 秒",
             Course.Swap => (Exercises.SwapScene switch
@@ -134,6 +140,8 @@ internal static class PracticeHud
             Course.Flight when Movement.Climbing => "松开方向停爬    按跳跃蹬开，离墙后按住跳跃滑翔",
             Course.Flight => "空手朝墙走即可爬升    G 练滑翔    蹬墙耗体 25%",
             Course.Spirit => SpiritHint(),
+            Course.Bowl => "G 重新钻碗    前方避开夹子和可拾取物",
+            Course.Spring => "跳板持续 3 秒，移动会收起    同一队友限用一次",
             Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
             Course.Dodge => "1.8 秒内停步或躲进容器    开侦察也会被听见",
@@ -165,6 +173,8 @@ internal static class PracticeHud
             Job.Shaman => "萨满",
             Job.Magician => "魔术师",
             Job.Medium => "通灵师",
+            Job.Bowl => "溜碗鼠",
+            Job.Spring => "跳板鼠",
             _ => "空档"
         };
         HudArt.Set(_instruction, left == 0 && Projection.Active ? "通灵师    离体结束后轮换" : $"{role}    {left} 秒后轮换");
@@ -182,6 +192,8 @@ internal static class PracticeHud
             Job.Shaman => "G 让厨师抱住陪练    F 落雷",
             Job.Magician => "G 让厨师抱住陪练    F 随机换位",
             Job.Medium => "F 离体    Y 准备借尸    G 回起点",
+            Job.Bowl => "G 钻碗    跑动时按 F 脱身",
+            Job.Spring => "空手站稳按 F 架跳板    G 让陪练跳",
             Job.Trickster => "G 回起点    F 放出镜像",
             _ => "等待下一次轮换"
         };

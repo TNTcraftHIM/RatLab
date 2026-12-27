@@ -11,6 +11,10 @@ internal sealed class ChefCooldown
     public ChefCooldown(int rats) => Duration = rats >= 12 ? Tuning.Current.ChefLargeCd :
         rats >= 8 ? Tuning.Current.ChefMidCd : Tuning.Current.ChefCd;
 
+    // 抱鼠时缩短送笼路程所花的时间。空手追逐不增加移速。
+    public static byte CarryPercent(int rats) => rats >= 12 ? (byte)35 :
+        rats >= 8 ? (byte)25 : rats >= 6 ? (byte)15 : (byte)0;
+
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
     public void Spend(double now) => _readyAt = now + Duration;

@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v11";
+    internal const string Channel = "ratlab.advanced.v12";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
@@ -130,7 +130,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.RecallBlocked)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Springboard)
                 FieldEffects.Play(cast);
             return;
         }
@@ -152,7 +152,8 @@ internal static class Session
     }
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Magician &&
+    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Spring &&
+        frame.CarryBoost <= 35 &&
         frame.RotationAt >= 0 && frame.RotationAt < double.PositiveInfinity;
 
     public static void Emit(Cast cast, ulong? recipient = null)

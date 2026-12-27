@@ -41,6 +41,8 @@ internal struct Tuning
     public byte RecallRecoveryTenths;
     public byte WallCost;
     public byte RotationSeconds;
+    public byte BowlCd;
+    public byte SpringCd;
 
     public static Tuning Defaults => new()
     {
@@ -76,7 +78,9 @@ internal struct Tuning
         RecallWindupTenths = 8,
         RecallRecoveryTenths = 10,
         WallCost = 25,
-        RotationSeconds = 30
+        RotationSeconds = 30,
+        BowlCd = 18,
+        SpringCd = 25
     };
 
     public static Tuning Current = Defaults;
