@@ -37,8 +37,9 @@ def write_package(name, entries):
 
 
 def loader_files():
-    archive = ROOT / ".deps" / "BepInEx_win_x64_5.4.23.5.zip"
-    if sha256(archive.read_bytes()).hexdigest() != "82f9878551030f54657792c0740d9d51a09500eeae1fba21106b0c441e6732c4":
+    version = PROPS.findtext(".//BepInExVersion")
+    archive = ROOT / ".deps" / f"BepInEx_win_x64_{version}.zip"
+    if sha256(archive.read_bytes()).hexdigest() != PROPS.findtext(".//BepInExSha256"):
         raise ValueError("BepInEx archive checksum mismatch. Run eng/prepare.ps1 first.")
     with ZipFile(archive) as loader:
         return {("RatLab-Docs/BepInEx-changelog.txt" if name == "changelog.txt" else name): loader.read(name)

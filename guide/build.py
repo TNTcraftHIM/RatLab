@@ -2,6 +2,7 @@
 import json
 from collections import Counter
 from pathlib import Path
+from xml.etree import ElementTree
 from budget import render_budget
 
 HERE = Path(__file__).resolve().parent
@@ -44,10 +45,13 @@ def build():
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
+    card = (HERE / "card.html").read_text(encoding="utf-8")
+    version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version").removeprefix("0.0.")
     OUT.mkdir(exist_ok=True, parents=True)
-    (OUT / "RatLab-Guide.html").write_text(html, encoding="utf-8", newline="\n")
-    (OUT / "RatLab-Card.html").write_bytes((HERE / "card.html").read_bytes())
-    (OUT / "RatLab-Balance.html").write_text(balance, encoding="utf-8", newline="\n")
+    for name, page in (("Guide", html), ("Card", card), ("Balance", balance)):
+        if "__VERSION__" not in page:
+            raise ValueError(f"Missing version placeholder in {name}")
+        (OUT / f"RatLab-{name}.html").write_text(page.replace("__VERSION__", version), encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 
 

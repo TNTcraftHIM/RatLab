@@ -2,26 +2,26 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows / Steam 模组。当前为 **v11.2 开发预览**，插件版本 **0.0.11.2**，面向 **Build 27255890**。普通对抗固定一位真人厨师。真人 Steam 联机和大房压力仍待验证。
+Rat Game 的非官方 Windows / Steam 模组。当前为 **v11.3 开发预览**，插件版本 **0.0.11.3**，面向 **Build 27255890**。普通对抗固定一位真人厨师。真人 Steam 联机和大房压力仍待验证。
 
 维护或接手开发，从[四层维护索引](docs/README.md)进入。这里可以分别查到[验证记录](docs/verification.md)、[当前状态](docs/status.md)、[待办](docs/todo.md)及[工程与交接](docs/engineering.md)。只看玩法可直接读[对抗手册](docs/design.md)。
 
 ## 怎么装
 
-**进阶联机推荐全员使用同一版 v11.2。** 谁开房谁调规则，轮流新建房间无需换包。对局中途不迁移房主。安装或升级前先退出游戏，找到 `Rat Game.exe` 所在的游戏根目录。
+**进阶联机推荐全员使用同一版 v11.3。** 谁开房谁调规则，轮流新建房间无需换包。对局中途不迁移房主。安装或升级前先退出游戏，找到 `Rat Game.exe` 所在的游戏根目录。
 
-- **已装 v9、v10 或 v11，且有兼容的 BepInEx**　优先将 `RatLab-v11.2-Update.zip` 解压到游戏根目录，出现同名文件提示时选择**全部替换**。更新包只含四个 RatLab 插件，保留原有设置、加载器和其他模组。
-- **首次安装**　把一键包 `RatLab-v11.2.zip` 直接解压到游戏根目录。它包含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南。已有兼容加载器时也可以只装四插件更新包。
-- **从 v8 或更早版本升级**　先移出旧版 RatLab 插件，尤其是 `RatLab.Multiplayer.dll`，再按加载器情况装 v11.2。不要混装新旧插件。
+- **已装 v9 至 v11.2，且有兼容的 BepInEx**　优先将 `RatLab-v11.3-Update.zip` 解压到游戏根目录，出现同名文件提示时选择**全部替换**。更新包只含四个 RatLab 插件，保留原有设置、加载器和其他模组。
+- **首次安装**　把一键包 `RatLab-v11.3.zip` 直接解压到游戏根目录。它包含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南。已有兼容加载器时也可以只装四插件更新包。
+- **从 v8 或更早版本升级**　先移出旧版 RatLab 插件，尤其是 `RatLab.Multiplayer.dll`，再按加载器情况装 v11.3。不要混装新旧插件。
 
 | 想玩什么 | 房主 | 朋友 |
 | --- | --- | --- |
 | 调房间上限、厨师轮班、逆风开笼或数独救援 | 01 API + 02 Config + 03 QoL | 原版即可 |
 | 全部玩法，朋友可轮流开房 | 四模块统一包 | 同一份四模块统一包 |
 
-按[本地打包](docs/maintenance.md#本地打包)生成的 `RatLab.zip` 与内部分发包内容相同。四个独立模块包均不含加载器，使用前须已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)。只加入进阶局的技术最低依赖为同版 API 和 Advanced。Config 提供界面，QoL 和 Advanced 各自管理规则。单装 API 不改玩法，只装 API + Config 没有可调选项。
+按[本地打包](docs/maintenance.md#本地打包)生成的 `RatLab-v11.3.zip` 与内部分发包内容相同。四个独立模块包均不含加载器，使用前须已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)。只加入进阶局的技术最低依赖为同版 API 和 Advanced。Config 提供界面，QoL 和 Advanced 各自管理规则。单装 API 不改玩法，只装 API + Config 没有可调选项。
 
-进阶频道为 `ratlab.advanced.v11`。v10 旧包独立保留，与 v11.2 的进阶状态不互通。原 Multiplayer 的人数配置不会迁移。QoL 和 Advanced 沿用原插件 ID，升级后可在界面复核现有设置。详见[安装与回退](docs/install.txt)。
+进阶频道为 `ratlab.advanced.v11`。v10 旧包独立保留，与 v11.3 的进阶状态不互通。原 Multiplayer 的人数配置不会迁移。QoL 和 Advanced 沿用原插件 ID，升级后可在界面复核现有设置。详见[安装与回退](docs/install.txt)。
 
 ## 房主怎么改规则
 

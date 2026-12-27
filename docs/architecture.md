@@ -19,7 +19,7 @@ flowchart BT
 | [QoL](../src/RatLab.QoL) | Steam 容量、厨师轮班、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
 | [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、场景布局、额外任务、道具和 HUD | 上限、厨师人选、原版胜负与奖励 |
 
-**进阶联机统一安装。** 首次安装将 `RatLab-v11.zip` 解压到游戏根目录，包含 BepInEx 5.4.23.5 Windows x64 和四个 0.0.11 版插件。已装 v9 或 v10，且有兼容加载器时，退出后用 `RatLab-v11-Update.zip` 覆盖四个 RatLab DLL。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。详见[安装说明](install.txt)。
+**进阶联机统一安装。** 首次安装用完整包。已装兼容加载器的用户按[安装说明](install.txt)覆盖四个插件。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
 
 **技术边界。** Config、QoL、Advanced 各有一条项目引用和一条 BepInEx 硬依赖，均指向 API。构建后由 [契约检查器](../tests/RatLab.ContractCheck/Program.cs) 读取成品核对。进阶客机最小依赖为同版 API + Advanced。只玩房主 QoL 时朋友可用原版。单装 API 不增加房规，API + Config 缺少功能插件时没有可调选项。
 
