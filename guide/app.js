@@ -162,6 +162,7 @@ $("tryTeams").onclick = () => page("teams");
 const jobs = ideas.filter((idea) => idea.job);
 const duties = ["先锋", "游侠", "支援"];
 const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));
+const wildcard = jobs.find((r) => r.name === "百变鼠");
 const chefStyles = ideas.filter((idea) => idea.chefStyle);
 const repeatable = jobs.filter((r) => r.job.repeatable);
 
@@ -224,19 +225,47 @@ function jobRange(item, teamSize, rats, count, allJobs) {
   return Number.isInteger(extra) ? String(min) : min + "–" + (min + 1);
 }
 
+// Skill rotation never changes the player's roster slot.
+function skillPool(roster, rats, enabled = jobs) {
+  return enabled.filter((r) => r !== wildcard && (rats > 1 || r.name !== "魔术师") &&
+    (r.job.repeatable || !roster.includes(r)));
+}
+
+function nextSkill(pool, current) {
+  if (!pool.length) return null;
+  if (current === undefined) return pick(pool);
+  return pick([...pool, null].filter((r) => r !== current));
+}
+
+function previewRotation(roster, rats) {
+  const panel = $("rotation");
+  panel.hidden = !roster.includes(wildcard);
+  if (panel.hidden) return;
+  const pool = skillPool(roster, rats);
+  let current;
+  function advance() {
+    current = nextSkill(pool, current);
+    $("borrowed").textContent = current ? current.name : "空档";
+    $("borrowedAction").textContent = current ? current.job.action : "本轮没有职业技能。";
+  }
+  $("nextSkill").onclick = advance;
+  advance();
+}
+
 function explainSplit(rats, count, allJobs) {
   if (allJobs && rats < jobs.length) return rats === 1
-    ? "单鼠排除魔术师，其余六职等概率抽取。"
-    : "从七职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
+    ? "单鼠排除魔术师，其余七职等概率抽取。"
+    : "从八职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
-  if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员和飞鼠中抽一职。";
-  if (count === 1) return "多只鼠只发 1 个职业，七职等概率抽取。";
+  if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员、飞鼠和百变鼠中抽一职。";
+  if (count === 1) return "多只鼠只发 1 个职业，八职等概率抽取。";
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
   if (count === 3) return "先锋、游侠、支援各 1 只。";
   if (count < 6) return "三组先各抽一职，再随机选 " + (count - 3) + " 组各补一职。";
-  if (count === 6) return "每组 2 只。先锋、游侠四职全部到齐，支援三职随机抽两职。";
-  if (count === jobs.length) return "七职到齐，每职刚好 1 只。";
-  return "七职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
+  if (count === 6) return "每组 2 只。先锋两职都出场，游侠和支援各抽两职。";
+  if (count === 7) return "三组先各抽两职，再从游侠或支援中补一职。";
+  if (count === jobs.length) return "八职到齐，每职刚好 1 只。";
+  return "八职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
 }
 
 function simulate() {
@@ -278,6 +307,7 @@ function simulate() {
   })).join("");
   $("split").textContent = explainSplit(rats, roster.length, allJobs) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
+  previewRotation(roster, rats);
   const cooldown = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
   $("cooldown").textContent = "本局厨师 · " + chef.name + " · 默认个人冷却 " + cooldown + " 秒";
   const hints = [];

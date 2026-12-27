@@ -29,8 +29,8 @@ def build():
         raise ValueError("Duplicate interactable class")
     ideas = load("ideas")
     jobs = [idea["job"] for idea in ideas if "job" in idea]
-    if Counter(job["group"] for job in jobs) != {"先锋": 2, "游侠": 2, "支援": 3}:
-        raise ValueError("Expected seven rat jobs across three teams")
+    if Counter(job["group"] for job in jobs) != {"先锋": 2, "游侠": 3, "支援": 3}:
+        raise ValueError("Expected eight rat jobs across three teams")
     if sum(bool(idea.get("chefStyle")) for idea in ideas) != 3:
         raise ValueError("Expected three chef styles")
     for idea in ideas:

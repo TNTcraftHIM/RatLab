@@ -81,7 +81,9 @@ internal static class LocalView
 
         if (_state.HuntPhase == 1)
             return false;
-        if (chef.IsHoldingItem || _state.Wait != 0)
+        bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
+            !Recall.Pending(_state.Actor);
+        if (chef.IsHoldingItem || (_state.Wait != 0 && !recall))
         {
             NativeHud.Denied();
             return false;

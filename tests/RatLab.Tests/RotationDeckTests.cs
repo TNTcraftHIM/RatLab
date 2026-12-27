@@ -1,0 +1,86 @@
+using System;
+using System.Linq;
+using RatLab.Advanced;
+using Xunit;
+
+namespace RatLab.Tests;
+
+public class RotationDeckTests
+{
+    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician };
+    private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
+    private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
+
+    [Fact]
+    public void EverySwitchAndFixedRoleCombinationOffersExactlyTheAllowedOpeningSkills()
+    {
+        for (int mask = 0; mask < 1 << Skills.Length; mask++)
+        {
+            var enabled = Skills.Where((skill, i) => (mask & (1 << i)) != 0).ToArray();
+            for (int occupied = 0; occupied < 1 << Unique.Length; occupied++)
+            {
+                var taken = Unique.Where((skill, i) => (occupied & (1 << i)) != 0).ToArray();
+                var roster = taken.Concat(Repeatable).Append(Job.Wildcard).ToArray();
+                var expected = enabled.Except(taken).DefaultIfEmpty(Job.None).OrderBy(job => job).ToArray();
+                var actual = Enumerable.Range(0, expected.Length).Select(index =>
+                    new RotationDeck(roster, enabled.Contains, limit =>
+                    {
+                        Assert.Equal(expected.Length, limit);
+                        return index;
+                    }).Next());
+                Assert.Equal(expected, actual.OrderBy(job => job));
+            }
+        }
+    }
+
+    [Fact]
+    public void MagicianNeedsAnotherRatAndAnOrdinaryTeammateCounts()
+    {
+        static bool OnlyMagician(Job job) => job == Job.Magician;
+        var solo = new RotationDeck(new[] { Job.Wildcard, Job.Chef, Job.Ghost }, OnlyMagician, _ => 0);
+        Assert.Equal(Job.None, solo.Next());
+        var pair = new RotationDeck(new[] { Job.Wildcard, Job.None }, OnlyMagician, _ => 0);
+        Assert.Equal(Job.Magician, pair.Next());
+    }
+
+    [Fact]
+    public void EverySkillCanChangeToAnyOtherSkillOrAnEmptyTurn()
+    {
+        var roster = new[] { Job.Wildcard, Job.None };
+        for (int first = 0; first < Skills.Length; first++)
+        {
+            var next = new Job[Skills.Length];
+            Job opening = Job.None;
+            for (int second = 0; second < Skills.Length; second++)
+            {
+                int calls = 0;
+                var deck = new RotationDeck(roster, _ => true, limit =>
+                {
+                    Assert.Equal(Skills.Length, limit);
+                    return calls++ == 0 ? first : second;
+                });
+                opening = deck.Next();
+                Assert.Contains(opening, Skills);
+                next[second] = deck.Next();
+                if (next[second] == Job.None)
+                    Assert.Contains(deck.Next(), Skills);
+            }
+            var expected = Skills.Where(job => job != opening).Append(Job.None);
+            Assert.Equal(expected.OrderBy(job => job), next.OrderBy(job => job));
+        }
+    }
+
+    [Fact]
+    public void OneSkillAlternatesWithEmptyTurnsAndNoSkillsStayEmptyWithoutRetries()
+    {
+        static int Unexpected(int _) => throw new InvalidOperationException("No random choice needed.");
+        var roster = new[] { Job.Wildcard };
+        var single = new RotationDeck(roster, job => job == Job.Scout, Unexpected);
+        var empty = new RotationDeck(roster, job => job == Job.Wildcard, Unexpected);
+        for (int i = 0; i < 32; i++)
+        {
+            Assert.Equal(i % 2 == 0 ? Job.Scout : Job.None, single.Next());
+            Assert.Equal(Job.None, empty.Next());
+        }
+    }
+}

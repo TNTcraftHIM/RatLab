@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 public static class UiProbe
 {
-    public static string Click, Hud;
+    public static string Click, Hud, Message;
     public static byte[] LocalFrame;
     public static GameMessageElement Toast;
     public static bool Visible, Expanded, LobbyNote;
@@ -105,9 +105,15 @@ namespace UnityEngine
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation;
     }
-    public class CharacterController : Component { }
+    public class CharacterController : Component { public float radius = .05f; }
+    public struct RaycastHit
+    {
+        public Vector3 normal;
+        public float distance;
+    }
     public struct Vector3
     {
+        public static Vector3 zero => default;
         public float x, y, z;
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
         public static Vector3 operator +(Vector3 l, Vector3 r) => new(l.x + r.x, l.y + r.y, l.z + r.z);
@@ -127,6 +133,12 @@ namespace UnityEngine
     public static class Physics
     {
         public static bool Wall;
+        public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float distance, int mask,
+            QueryTriggerInteraction triggers)
+        {
+            hit = new RaycastHit { normal = new Vector3(-1), distance = .05f };
+            return Wall && direction.x > .9f && distance >= hit.distance;
+        }
         public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) => Wall;
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers) => Wall;
     }

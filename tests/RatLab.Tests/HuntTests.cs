@@ -5,6 +5,8 @@ namespace RatLab.Tests;
 
 public class HuntTests
 {
+    private static Tuning Timed => Tuning.Defaults with { HuntTenths = 5, Track = 7 };
+
     [Fact]
     public void AimUsesAConsistentSmallConeAndHasAFiniteRange()
     {
@@ -15,10 +17,57 @@ public class HuntTests
     }
 
     [Fact]
+    public void ZeroFocusImmediatelyTracksTheVisibleTargetAndSurvivesCover()
+    {
+        var hunt = new HuntRules();
+        var tuning = Tuning.Defaults with { HuntTenths = 0, Track = 7 };
+        hunt.Begin(243.25, tuning);
+        Assert.Equal(2, hunt.Phase);
+        Assert.Equal(250.25, hunt.Until);
+        Assert.False(hunt.CanBegin);
+        Assert.False(hunt.Tick(243.25, true, false));
+        Assert.False(hunt.Tick(250.249, true, false));
+        Assert.True(hunt.Tick(250.25, true, false));
+        Assert.Equal(0, hunt.Phase);
+    }
+
+    [Fact]
+    public void ImmediateTrackKeepsItsOwnDurationAndEndsWhenTheRatHides()
+    {
+        var hunt = new HuntRules();
+        var tuning = Tuning.Defaults with { HuntTenths = 0, Track = 3 };
+        hunt.Begin(1.25, tuning);
+        Assert.Equal(4.25, hunt.Until);
+        hunt.Begin(1.5, Timed);
+        Assert.Equal(2, hunt.Phase);
+        Assert.Equal(4.25, hunt.Until);
+        Assert.True(hunt.Tick(2, false, false));
+        Assert.Equal(3, hunt.Phase);
+    }
+
+    [Fact]
+    public void OneTenthStillRequiresSightAndRetryUsesTheConfiguredDuration()
+    {
+        var hunt = new HuntRules();
+        var tuning = Tuning.Defaults with { HuntTenths = 1, Track = 4 };
+        hunt.Begin(10, tuning);
+        Assert.Equal(1, hunt.Phase);
+        Assert.Equal(10.1, hunt.Until);
+        Assert.False(hunt.Tick(10.099, true, true));
+        Assert.True(hunt.Tick(10.1, true, false));
+        Assert.True(hunt.CanBegin);
+        hunt.Begin(10.1, tuning);
+        Assert.False(hunt.Tick(10.199, true, true));
+        Assert.True(hunt.Tick(10.2, true, true));
+        Assert.Equal(2, hunt.Phase);
+        Assert.Equal(14.2, hunt.Until);
+    }
+
+    [Fact]
     public void LockRequiresContinuousSightThenSurvivesCoverUntilTheDeadline()
     {
         var hunt = new HuntRules();
-        hunt.Begin(0);
+        hunt.Begin(0, Timed);
         Assert.False(hunt.Tick(.49, true, true));
         Assert.Equal(1, hunt.Phase);
         Assert.True(hunt.Tick(.5, true, true));
@@ -34,7 +83,7 @@ public class HuntTests
     public void BrokenSightAtConfirmationCannotBecomeATrack()
     {
         var hunt = new HuntRules();
-        hunt.Begin(10);
+        hunt.Begin(10, Timed);
         Assert.True(hunt.Tick(10.5, true, false));
         Assert.Equal(3, hunt.Phase);
         Assert.True(hunt.CanBegin);
@@ -47,18 +96,18 @@ public class HuntTests
     public void LostFocusCanRetryImmediatelyWithoutRestartingAnActiveAimOrTrack()
     {
         var hunt = new HuntRules();
-        hunt.Begin(10);
+        hunt.Begin(10, Timed);
         Assert.False(hunt.CanBegin);
-        hunt.Begin(10.1);
+        hunt.Begin(10.1, Timed);
         Assert.Equal(10.5, hunt.Until);
         Assert.True(hunt.Tick(10.25, true, false));
         Assert.True(hunt.CanBegin);
-        hunt.Begin(10.25);
+        hunt.Begin(10.25, Timed);
         Assert.Equal(1, hunt.Phase);
         Assert.False(hunt.Tick(10.74, true, true));
         Assert.True(hunt.Tick(10.75, true, true));
         Assert.False(hunt.CanBegin);
-        hunt.Begin(11);
+        hunt.Begin(11, Timed);
         Assert.Equal(2, hunt.Phase);
         Assert.Equal(17.75, hunt.Until);
     }
@@ -87,7 +136,7 @@ public class HuntTests
     public void HidingOrReachingTheCageBreaksBothStages(double time)
     {
         var hunt = new HuntRules();
-        hunt.Begin(0);
+        hunt.Begin(0, Timed);
         if (time > .5)
             hunt.Tick(.5, true, true);
         Assert.True(hunt.Tick(time, false, true));

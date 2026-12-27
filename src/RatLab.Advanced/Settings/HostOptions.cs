@@ -40,7 +40,7 @@ internal sealed class HostOptions
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        _slots = config.Bind("Match", "SkillSlots", 3, "技能鼠名额，0 至 7。其余老鼠保留普通身份。");
+        _slots = config.Bind("Match", "SkillSlots", 3, "技能鼠名额，0 至 8。其余老鼠保留普通身份。");
         _all = new Option(config, "Match", "FillRoles", "全员职业", false);
         _enabled = new Option(config, "Match", "Enabled", "进阶对抗", false);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "随机任务点");
@@ -58,7 +58,8 @@ internal sealed class HostOptions
             [Job.Glider] = Rat(Job.Glider, "飞鼠"),
             [Job.Shaman] = Rat(Job.Shaman, "萨满"),
             [Job.Medium] = Rat(Job.Medium, "通灵师"),
-            [Job.Magician] = Rat(Job.Magician, "魔术师")
+            [Job.Magician] = Rat(Job.Magician, "魔术师"),
+            [Job.Wildcard] = Rat(Job.Wildcard, "百变鼠")
         };
         _chefs = new()
         {
@@ -68,7 +69,7 @@ internal sealed class HostOptions
         };
     }
 
-    public int Slots => System.Math.Min(7, System.Math.Max(0, _slots.Value));
+    public int Slots => System.Math.Min(8, System.Math.Max(0, _slots.Value));
     public bool Fill => _all.Enabled;
     public bool Requested => _enabled.Enabled;
     public bool Shuffle => _shuffle.Enabled;
@@ -98,7 +99,7 @@ internal sealed class HostOptions
         _all.Draw(panel, reset);
         if (Fill)
             return;
-        int slots = panel.Step("技能鼠上限", reset ? 3 : Slots, 0, 7);
+        int slots = panel.Step("技能鼠上限", reset ? 3 : Slots, 0, 8);
         if (_slots.Value != slots)
             _slots.Value = slots;
     }
@@ -111,9 +112,10 @@ internal sealed class HostOptions
         _chefs[ChefStyle.Listen].Draw(panel, reset);
         panel.Note($"预警 {skills.WarningTenths / 10f:0.#} 秒，全图标出仍在跑的鼠");
         _chefs[ChefStyle.Scarecrow].Draw(panel, reset);
-        panel.Note($"留下假人，心跳声留在原地 {skills.Scarecrow} 秒");
+        panel.Note($"假人留 {skills.Scarecrow} 秒，再按一次折返");
         _chefs[ChefStyle.Hunt].Draw(panel, reset);
-        panel.Note($"盯住 {skills.HuntTenths / 10f:0.#} 秒，隔墙追踪 {skills.Track} 秒。失手可重试");
+        panel.Note(skills.HuntTenths == 0 ? $"瞄准即锁定，隔墙追踪 {skills.Track} 秒" :
+            $"盯住 {skills.HuntTenths / 10f:0.#} 秒，隔墙追踪 {skills.Track} 秒");
         panel.Note("厨师通用");
         _breath.Draw(panel, reset);
         panel.Note($"空手趴下 0.6 秒，隐藏心跳最多 {skills.BreathSeconds} 秒");

@@ -15,7 +15,7 @@ internal sealed class Listen
     public Listen(int rats = 1) => Cooldown = rats >= 12 ? Tuning.Current.ChefLargeCd :
         rats >= 8 ? Tuning.Current.ChefMidCd : Tuning.Current.ChefCd;
 
-    public float Remaining(float now) => Sequence == 0 ? 0f : Math.Max(0f, StartedAt + Cooldown - now);
+    public float Remaining(float now) => Sequence == 0 ? 0f : Math.Max(0f, Cooldown - (now - StartedAt));
 
     public bool CanBegin(float now, bool emptyHands) => !Pending && emptyHands && Remaining(now) == 0;
 

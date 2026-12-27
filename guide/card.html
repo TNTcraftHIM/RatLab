@@ -112,16 +112,16 @@
       }
       @media print {
         @page { size: A4; margin: 5mm; }
-        body { print-color-adjust: exact; font-size: 14px; line-height: 1.29; }
-        article { padding: 2px 0; grid-template-columns: 137px 1fr; }
-        article p + p { margin-top: 1px; }
-        h2, .energy, footer { padding-block: 3px; }
+        body { print-color-adjust: exact; font-size: 14px; line-height: 1.25; }
+        article { padding: 1.5px 0; grid-template-columns: 137px 1fr; margin-inline: 23px; }
+        article p + p { margin-top: 0; }
+        h2, .energy, footer { padding: 2px 23px; }
         h3 { font-size: 18px; line-height: 1.2; }
         .name span { margin-top: 1px; }
         .name span, h2 span, footer, kbd { font-size: 13px; }
         article p + p, .energy, header p { font-size: 13px; }
         main > .energy { line-height: 1.27; }
-        header { padding-block: 6px; }
+        header { padding: 5px 23px; }
         header svg { width: 86px; top: 17px; }
         h1 { font-size: 28px; line-height: 1.2; margin-block: 2px; }
       }
@@ -130,9 +130,9 @@
   <body>
     <main>
       <header>
-        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V10</small>
+        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V11</small>
         <h1>职业与流派速查</h1>
-        <p><strong>RatLab-v10.zip</strong> 一键包直接解压到含 Rat Game.exe 的游戏根目录。<br>内含 BepInEx 5.4.23.5 和 01 API、02 Config、03 QoL、04 Advanced。<br>已装 v9 一键包，解压 <strong>RatLab-v10-Update.zip</strong> 到同一目录，覆盖四个插件。<br>标题「房间规则」或大厅「模组设置」<strong>E / F8</strong>。进阶由房主开启即生效，推荐全员同版。</p>
+        <p><strong>RatLab-v11.zip</strong> 试验包解压到含 Rat Game.exe 的游戏根目录，推荐全员同版。<br>已装 v10 可用 <strong>RatLab-v11-Update.zip</strong> 覆盖四个插件，保留原有设置。<br>标题「房间规则」或大厅「模组设置」<strong>E / F8</strong>。进阶由房主开启即生效。<br>本轮 8 项有差异才显示「应用本版平衡」，只更新这 8 项。下列为默认值。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -154,7 +154,7 @@
       </header>
       <section>
         <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠按住跳跃键</span></h2>
-        <p class="energy"><b>名额可调 0–7 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，排除魔术师。多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。忽略名额，等概率不放回抽取，单鼠排除魔术师。发齐后由侦察员、诈骗师、飞鼠轮抽。</p>
+        <p class="energy"><b>名额可调 0–8 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，排除魔术师。多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。忽略名额，等概率不放回抽取，单鼠排除魔术师。发齐后由侦察员、诈骗师、飞鼠轮抽。</p>
         <article>
           <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
@@ -179,15 +179,22 @@
         <article>
           <div class="name"><h3>飞鼠<small class="ranger">游侠 · 转点</small></h3><span>消耗体力</span></div>
           <div>
-            <p>空手下落时按住 <kbd>空格</kbd> 滑翔，松开落下。每秒额外耗 <b>25%</b> 体力。</p>
-            <p>尽量靠近地面再松开。停飞后落差过大仍会摔晕。</p>
+            <p>空手下落时按住 <kbd>空格</kbd> 滑翔，每秒额外耗 <b>18%</b> 体力。</p>
+            <p>下降速度上限为每秒 0.6 个单位。空中贴墙再按跳跃蹬墙，耗 25% 体力。<br>离墙后可再蹬。停飞后落差过大仍会摔晕。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>通灵师<small class="support">支援 · 离体</small></h3><span>储备 10 秒</span></div>
+          <div class="name"><h3>百变鼠<small class="ranger">游侠 · 轮换</small></h3><span>每 30 秒换技能</span></div>
+          <div>
+            <p>按当前技能用 <kbd>F</kbd> 或跳跃键。首抽有技能就不空，后续可空档，不连抽同项。</p>
+            <p>每局限 1 只。离体时延后轮换，冷却与储备保留。练习房按 B 试用。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>通灵师<small class="support">支援 · 离体</small></h3><span>储备 16 秒</span></div>
           <div>
             <p>空手且未操作机关时按 <kbd>F</kbd> 离体。飞回身体 <b>0.75</b> 内按 <kbd>F</kbd> 归位。</p>
-            <p>轮廓标出身体。幽灵按 E 拿放，归位放手。隔墙或被抱时不能归位。<br><b>超时身体死亡。</b>启动需 4 秒，至少扣 3 秒，每 4 秒回充 1 秒。</p>
+            <p>原身尚活时，靠近已死队友按 F 永久借尸。原身死亡，原主的幽灵不受影响。<br>保留职业、饱食度与储备消耗。每 3 秒回充 1 秒。<b>离体超时原身死亡。</b></p>
           </div>
         </article>
         <article>
@@ -204,29 +211,29 @@
             <p>有其他人就跳过上次目标，只有一人仍可换。物品随身，换到厨师手里才放下持物。<br>饱食度至少 <b>15%</b>，成功只扣自己 15 个百分点。没人能换时不扣费、不进冷却。</p>
           </div>
         </article>
-        <p class="energy">普通鼠也能做任务、开笼。<b>侦察、离体</b>结束后先冷却 <b>12 秒</b>，再恢复个人储备。</p>
+        <p class="energy">普通鼠也能做任务、开笼。<b>侦察冷却 12 秒，离体冷却 10 秒</b>，冷却结束后才恢复各自储备。</p>
       </section>
       <section class="chefs">
         <h2>单厨 · 流派全关为普通厨师<span>空手时按左 Shift 或手柄 RT，笼边也能用</span></h2>
         <article>
           <div class="name"><h3>敲锅听声</h3><span>寻找脚步</span></div>
           <div>
-            <p>全图预警 <b>1 秒</b>后，标出所有仍在跑的自由鼠，包括侦察员。</p>
-            <p>标记停留在当时的位置 2.5 秒。听见预警就停步或躲藏。</p>
+            <p>全图预警 <b>1.8 秒</b>后，标出所有仍在跑的自由鼠，包括侦察员。</p>
+            <p>标记停留在当时的位置 1.5 秒。听见预警就停步或躲藏。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>稻草人</h3><span>引开注意</span></div>
+          <div class="name"><h3>稻草人</h3><span>误导与折返</span></div>
           <div>
-            <p>留下假人，接近音乐留在它身上 <b>6 秒</b>。趁机从侧面靠近。</p>
-            <p>拿物或抓鼠会提前结束。侦察员仍能看见真身。</p>
+            <p>留下 <b>6 秒</b>假人和接近音乐。再按左 Shift 或 RT 折返，假人会摇动预告。</p>
+            <p>读条 0.8 秒和落地后 1 秒内不能抓鼠。拿物或落点受阻会取消折返。<br>放假人和折返只计一次主技能冷却。</p>
           </div>
         </article>
         <article>
           <div class="name"><h3>追猎</h3><span>锁定一只</span></div>
           <div>
-            <p>瞄准 9 以内可见的鼠 <b>0.5 秒</b>，锁定成功才开始冷却，隔墙追踪 <b>7 秒</b>。</p>
-            <p>锁定前跟丢可立即重试。锁定后躲藏或钻管会解除追踪，冷却不退。</p>
+            <p>瞄准 9 以内的鼠，默认瞬间锁定。锁定成功才开始冷却，隔墙追踪 <b>7 秒</b>。</p>
+            <p>设为非零时需连续瞄准，跟丢可立即重试。锁定后躲藏或钻管能解除，冷却不退。</p>
           </div>
         </article>
         <p class="energy">主技能按<b>开局鼠数</b>冷却。1–7 只等 30 秒，8–11 只等 26 秒，12 只以上等 22 秒。其他技能独立计时。</p>
@@ -246,8 +253,8 @@
           </div>
         </article>
       </section>
-      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>厨师轮班</b>　默认关。随机选厨优先当厨次数少的人，手动点名照常。<br><b>练习房</b>　默认进入 X「魔术师」。按 G 轮换普通换位、笼里换手中、手中换笼里。<br><b>近笼练习</b>　按 T 到笼边，按住使用键搬笼，再按 T 跟过去。G 只切换陪练，V 切追猎。<br><b>救援教学</b>　按 J 进「魔术师救援」，按 F 出笼，回头按住使用键救队友。<br><b>萨满练习</b>　按减号键（-）进入，G 切换厨师手中的老鼠或奶酪，F 打雷，R 重置。</p>
-      <footer><span>开局自动分配 · 复活不重抽 · 参数为默认值，房主可调 29 项</span><span>Rat Lab　/　ratlab.advanced.v10</span></footer>
+      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>练习房</b>　默认 X「魔术师」，G 切普通换位、笼里换手中、手中换笼里。J「魔术师救援」练开笼。<br><b>近笼练习</b>　按 T 到笼边，按住使用键搬笼，再按 T 跟过去。G 只切换陪练，V 切追猎。<br><b>练习切换</b>　减号键练萨满，G 切换陪练持物，R 重置。9 练蹬墙，0 练离体，Y 到尸体旁。</p>
+      <footer><span>开局自动分配 · 复活不重抽 · 厨师轮班默认关 · 房主可调 33 项参数</span><span>Rat Lab　/　ratlab.advanced.v11</span></footer>
     </main>
   </body>
 </html>

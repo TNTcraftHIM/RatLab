@@ -527,6 +527,15 @@ footer {
   background: var(--gold);
 }
 #cooldown { margin-top: 10px; }
+#rotation {
+  background: #214c41;
+  border-radius: 9px;
+  padding: 12px 14px;
+}
+#rotation .between { gap: 8px; flex-wrap: wrap; }
+#borrowed { color: var(--gold); }
+#borrowedAction { margin: 5px 0; font-size: 14px; }
+#nextSkill { color: var(--ink); font-size: 14px; padding: 5px 10px; }
 .plain-rat {
   color: var(--ink);
   background: #e0e7de;

@@ -26,6 +26,7 @@ internal sealed class NativePanel : IPanelView
 
     public void Begin(bool visible, bool expand, bool lobbyNote)
     {
+        ViewDiagnostics.Sample();
         LobbyNote.Update(lobbyNote);
         if (!visible)
         {

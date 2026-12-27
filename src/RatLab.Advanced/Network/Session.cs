@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v10";
+    internal const string Channel = "ratlab.advanced.v11";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
@@ -126,7 +126,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Echo)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.RecallBlocked)
                 FieldEffects.Play(cast);
             return;
         }
@@ -138,13 +138,17 @@ internal static class Session
             LocalView.Receive(default);
             return;
         }
-        if (frame.Phase != Phase.Match || frame.Job is < Job.None or > Job.Magician ||
+        if (frame.Phase != Phase.Match || !ValidRole(frame) ||
             frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
             frame.Cue is < Cue.None or > Cue.Quiet || frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
             return;
         Epoch = epoch;
         LocalView.Receive(frame);
     }
+
+    // Wildcard 只参与房主抽签，客机收到当前技能或 None。
+    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Magician &&
+        frame.RotationAt >= 0 && frame.RotationAt < double.PositiveInfinity;
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {
@@ -166,7 +170,7 @@ internal static class Session
 
     public static void Send(ulong to, Frame value)
     {
-        if (Epoch == 0 || !Playing || !_network.IsHost || !_network.ConnectedClients.ContainsKey(to))
+        if (Epoch == 0 || !Playing || !_network.IsHost || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value))
             return;
         if (to == _network.LocalClientId)
         {

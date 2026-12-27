@@ -37,7 +37,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 [Panel](../src/RatLab.API/Panel.cs) 判定可见性、输入时机和子页生命周期。[Config](../src/RatLab.Config/Plugin.cs) 注册 [IPanelView](../src/RatLab.API/IPanelView.cs) 的实现，复用游戏画布与按钮，并绘制房主本地的大厅便签。每帧 `Begin(visible, expand, lobbyNote)` 同步可见性、展开请求与便签。仅在面板可见时调用 `End()`。收起、离开页面或切到非对抗大厅时，清除旧子页。
 
-配置值由对应功能插件绑定并保存。以 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 为例，`Panel.Page` 在首页显示子页入口，子页内只画本页内容。`Panel.Button` 收到“恢复本页默认”的点击后，功能插件只重置本页条目。29 项技能参数以整数保存在 `[Skills]`，字段顺序与默认值见 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)。开局由[房主插件](../src/RatLab.Advanced/Plugin.cs)锁定规则。没有 Config 时，房主模块仍可使用自身配置，客机照常接收进阶状态，`Panel.Notify` 仍可显示提示。
+配置值由对应功能插件绑定并保存。以 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 为例，`Panel.Page` 在首页显示子页入口，子页内只画本页内容。`Panel.Button` 收到“恢复本页默认”的点击后，功能插件只重置本页条目。33 项技能参数以整数保存在 `[Skills]`，字段顺序与默认值见 [Tuning](../src/RatLab.Advanced/Rules/Tuning.cs)。开局由[房主插件](../src/RatLab.Advanced/Plugin.cs)锁定规则。没有 Config 时，房主模块仍可使用自身配置，客机照常接收进阶状态，`Panel.Notify` 仍可显示提示。
 
 ## 接入原则
 

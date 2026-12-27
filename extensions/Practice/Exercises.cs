@@ -6,7 +6,7 @@ using RatLab.Advanced;
 
 namespace RatLab.Practice;
 
-internal static class Exercises
+internal static partial class Exercises
 {
     private static GameManager _game;
     internal static RatController[] Mice;
@@ -137,6 +137,7 @@ internal static class Exercises
 
     internal static void Reset(Course course, bool counterMouse = false)
     {
+        ClearPracticeBodies();
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
         _wasOpen = false;
@@ -219,7 +220,7 @@ internal static class Exercises
         FaceChef(_center, Rat.CharacterController.transform.position);
         if (course == Course.Flight)
             FaceRat(Rat, Floor(new Vector3(-5.1f, 0, -5.6f)), new Vector3(-2f, .2f, -5.6f));
-        if (course == Course.Spirit)
+        if (course is Course.Spirit or Course.Wildcard)
         {
             Snack = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
                 .Where(item => item.IsSpawned && !item.HeldBy && item.HoldableByGhost && item.ItemId == "cheese")

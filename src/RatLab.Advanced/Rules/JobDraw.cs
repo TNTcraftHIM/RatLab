@@ -7,10 +7,13 @@ namespace RatLab.Advanced;
 internal static class JobDraw
 {
     private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter };
-    private static readonly Job[] Rangers = { Job.Scout, Job.Glider };
+    private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard };
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
     private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
+
+    internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
+    internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
 
     public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" :
         Support.Contains(job) ? "支援" : "鼠队";
@@ -32,7 +35,7 @@ internal static class JobDraw
             return Deal(ids, vanguard.Concat(rangers).Concat(support).ToList(), Job.None, pick);
 
         var repeatable = fill
-            ? vanguard.Concat(rangers).Where(job => job is Job.Trickster or Job.Glider or Job.Scout).ToArray()
+            ? vanguard.Concat(rangers).Where(CanRepeat).ToArray()
             : Array.Empty<Job>();
         var pool = new List<List<Job>>();
         if (limit == 1 && ids.Count > 1)

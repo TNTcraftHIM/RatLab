@@ -38,6 +38,8 @@ internal static class Listening
         var style = Jobs.Style(chef.OwnerClientId);
         if (style == ChefStyle.None)
             return false;
+        if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
+            return Recall.Begin(chef);
         if (style == ChefStyle.Hunt)
         {
             if (!_clock.CanBegin(Time.time, !chef.IsHoldingItem) || !Hunt.Begin(chef))

@@ -6,6 +6,65 @@ namespace RatLab.Tests;
 public class FlightTests
 {
     [Theory]
+    [InlineData(false, .4f, 1f, false)]
+    [InlineData(true, .2f, 1f, false)]
+    [InlineData(true, .4f, .249f, false)]
+    [InlineData(true, .4f, .25f, true)]
+    public void WallJumpRequiresANewPressAfterGroundGraceAndEnoughStamina(
+        bool pressed, float airborne, float energy, bool ready)
+    {
+        var flight = new Flight();
+        Assert.Equal(ready, flight.CanKick(pressed, airborne, energy));
+        Assert.False(flight.Exhausted);
+    }
+
+    [Theory]
+    [InlineData(0f, true)]
+    [InlineData(-.15f, true)]
+    [InlineData(.7f, false)]
+    [InlineData(1f, false)]
+    [InlineData(-1f, false)]
+    public void FloorsSlopesAndCeilingsAreNotWalls(float normalY, bool wall) =>
+        Assert.Equal(wall, Flight.IsWall(normalY));
+
+    [Fact]
+    public void AnotherKickRequiresLeavingTheWallOrLanding()
+    {
+        var flight = new Flight();
+        for (int i = 0; i < 8; i++)
+        {
+            Assert.True(flight.CanKick(true, .5f, 1));
+            flight.PushOff(1, 2, -.6f, -.8f);
+            flight.ObservePosition(1, 2);
+            Assert.False(flight.CanKick(true, .5f, 1));
+            flight.ObservePosition(1.08f, 1.94f); // 沿墙移动
+            Assert.False(flight.CanKick(true, .5f, 1));
+            flight.ObservePosition(.94f, 1.92f);
+            Assert.False(flight.CanKick(false, .5f, 1));
+        }
+        flight.PushOff(1, 2, 0, 1);
+        flight.Land();
+        Assert.True(flight.CanKick(true, .5f, 1));
+    }
+
+    [Fact]
+    public void AWallJumpCostsOnceAndLeavesOrdinarySprintAndGlideCostsIntact()
+    {
+        var flight = new Flight();
+        Assert.Equal(.25f, flight.SpendKick(.5f, .504f), 6);
+        Assert.Equal(.246f, flight.SpendKick(.5f, .496f), 6);
+        float y = -.1f;
+        Assert.True(flight.LimitDescent(ref y, .25f, .02f, .5f, .25f));
+        Assert.Equal(.2464f, flight.Spend(.25f, .26f, .02f), 6);
+        Assert.Equal(0, flight.SpendKick(.25f, .254f));
+        Assert.True(flight.Exhausted);
+        Assert.False(flight.CanKick(true, 2, .5f));
+        Assert.False(flight.LimitDescent(ref y, .25f, .02f, 2, .5f));
+        flight.Land();
+        Assert.True(flight.CanKick(true, .4f, .5f));
+    }
+
+    [Theory]
     [InlineData(true, -.02f)]
     [InlineData(false, 0f)]
     [InlineData(false, .02f)]
@@ -48,7 +107,7 @@ public class FlightTests
         float y = -0.1f;
         Assert.True(flight.LimitDescent(ref y, 0.25f, dt, 0.3f, 1f));
         Assert.True(y < 0f);
-        Assert.Equal(-0.9f, (y - 0.25f * dt) / dt, 5);
+        Assert.Equal(-0.6f, (y - 0.25f * dt) / dt, 5);
     }
 
     [Theory]
@@ -68,12 +127,30 @@ public class FlightTests
     public void GlidingSuppressesRecoveryButDoesNotRefundSprint()
     {
         var flight = new Flight();
-        Assert.Equal(0.495f, flight.Spend(0.5f, 0.504f, 0.02f), 6);
-        Assert.Equal(0.491f, flight.Spend(0.5f, 0.496f, 0.02f), 6);
+        Assert.Equal(0.4964f, flight.Spend(0.5f, 0.504f, 0.02f), 6);
+        Assert.Equal(0.4924f, flight.Spend(0.5f, 0.496f, 0.02f), 6);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(50)]
+    [InlineData(100)]
+    public void GlidingSpendsEighteenPercentPerSecondAtAnyTickRate(int ticksPerSecond)
+    {
+        var flight = new Flight();
         float energy = 1f;
-        for (int i = 0; i < 50; i++)
-            energy = flight.Spend(energy, energy, 0.02f);
-        Assert.Equal(0.75f, energy, 5);
+        for (int second = 1; second <= 5; second++)
+        {
+            for (int i = 0; i < ticksPerSecond; i++)
+                energy = flight.Spend(energy, energy, 1f / ticksPerSecond);
+            Assert.Equal(1f - second * .18f, energy, 4);
+            Assert.False(flight.Exhausted);
+        }
+        energy = flight.Spend(energy, energy, .55f);
+        Assert.Equal(.001f, energy, 4);
+        Assert.False(flight.Exhausted);
+        Assert.Equal(0f, flight.Spend(energy, energy, .01f));
+        Assert.True(flight.Exhausted);
     }
 
     [Fact]

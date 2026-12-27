@@ -9,23 +9,23 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobCodesStayStableOnTheWire()
+    public void JobCodesStayStableIncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Wildcard };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
     }
 
     [Fact]
-    public void ProtocolV10HasTheExpectedFixedLayout()
+    public void ProtocolV11HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v10", Session.Channel);
+        Assert.Equal("ratlab.advanced.v11", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
-        Assert.Equal(169, Marshal.SizeOf<Frame>());
+        Assert.Equal(181, Marshal.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -56,14 +56,15 @@ public class RosterTests
         Offset(124, nameof(Frame.HuntUntil));
         Offset(132, nameof(Frame.HuntPhase));
         Offset(136, nameof(Frame.Ovens));
-        Offset(140, nameof(Frame.Tuning));
+        Offset(140, nameof(Frame.RotationAt));
+        Offset(148, nameof(Frame.Tuning));
     }
 
     [Fact]
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(29, Marshal.SizeOf<Tuning>());
+        Assert.Equal(33, Marshal.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
@@ -73,7 +74,8 @@ public class RosterTests
             nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
             nameof(Tuning.ChefLargeCd), nameof(Tuning.HuntTenths), nameof(Tuning.Track), nameof(Tuning.Scarecrow),
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
-            nameof(Tuning.CageCd)
+            nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.RecallRecoveryTenths),
+            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds)
         };
         for (int i = 0; i < fields.Length; i++)
         {
@@ -87,6 +89,9 @@ public class RosterTests
     {
         Assert.Equal(7, (int)EffectKind.Breath);
         Assert.Equal(8, (int)EffectKind.Echo);
+        Assert.Equal(9, (int)EffectKind.RecallStart);
+        Assert.Equal(10, (int)EffectKind.RecallLand);
+        Assert.Equal(11, (int)EffectKind.RecallBlocked);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
         Assert.Equal(0, Marshal.OffsetOf<Cast>(nameof(Cast.Kind)).ToInt32());

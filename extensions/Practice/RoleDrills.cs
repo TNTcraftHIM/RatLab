@@ -1,0 +1,118 @@
+using RatLab.Advanced;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class Exercises
+{
+    internal const ulong VesselSeat = 1200;
+    internal static RatController Vessel { get; private set; }
+    private static readonly System.Collections.Generic.List<RatController> OldBodies = new();
+
+    internal static Job CurrentJob => Jobs.State(Rat).Job;
+
+    internal static void FollowControlledRat()
+    {
+        if (_game.GetControlledPlayerController() is not RatController current || current == Rat)
+            return;
+        if (Rat && Rat.IsSpawned)
+            OldBodies.Add(Rat);
+        Mice[0] = current;
+        GameCamera.instance.HardsetPosition();
+    }
+
+    private static void ClearPracticeBodies()
+    {
+        if (Vessel && Vessel.IsSpawned)
+            Vessel.NetworkObject.Despawn();
+        Vessel = null;
+        foreach (var old in OldBodies)
+            if (old && old.IsSpawned && !old.IsControlled)
+                old.NetworkObject.Despawn();
+        OldBodies.Clear();
+    }
+
+    internal static void PrepareVessel()
+    {
+        var ghost = Projection.Spirit;
+        if (!ghost || !ghost.IsControlled)
+            return;
+        // 在两块开阔地中选远离活本体的一块，避免按 F 时优先回到自己的身体。
+        var side = Vector3.Cross(Vector3.up, _forward);
+        var spot = Floor(_center - _forward * 1.5f - side * .55f);
+        if (Vector3.Distance(spot, Rat.CharacterController.transform.position) < 1.5f)
+            spot = Floor(_center + _forward * 1.05f - side * .55f);
+        if (!Vessel || !Vessel.IsSpawned)
+        {
+            var body = Object.Instantiate(PrefabManager.instance.RatObject);
+            body.transform.position = spot;
+            Vessel = body.GetComponent<RatController>();
+            Vessel.ControllingClientIdVar.Value = VesselSeat;
+            body.Spawn(destroyWithScene: true);
+            Vessel.UserNameVar.Value = "练习队友";
+            Vessel.KillMeServerRpc();
+        }
+        FaceRat(Vessel, spot, spot + _forward);
+        var eye = spot + Vector3.up * .23f - _forward * .35f;
+        ghost.TeleportTo(eye, Quaternion.LookRotation(spot + Vector3.up * .08f - eye));
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        Room.Toast("已到队友遗体旁，按 F 永久借尸");
+    }
+
+    // 只选连续的原生竖直墙面，留出侧向起跳和下落的空间。
+    internal static Vector3 ToWall()
+    {
+        if (Rat.IsHeldByChef || Rat.HeldObject || Rat.IsStunnedOrDead())
+            return Vector3.zero;
+        var layers = LayerMask.GetMask("Default", "DontPush", "Cage");
+        var origin = new Vector3(-8.3f, 1.55f, -2.7f);
+        float radius = Rat.CharacterController.radius;
+        foreach (var direction in new[] { Vector3.right, Vector3.back, Vector3.left, Vector3.forward })
+        {
+            if (!Physics.Raycast(origin, direction, out var hit, 8f, layers, QueryTriggerInteraction.Ignore) ||
+                Mathf.Abs(hit.normal.y) > .02f || Vector3.Dot(hit.normal, -direction) < .98f)
+                continue;
+            var position = hit.point + hit.normal * (radius + .015f);
+            if (Physics.CheckCapsule(position + Vector3.up * .24f, position - Vector3.up * .8f,
+                    radius, layers, QueryTriggerInteraction.Ignore) ||
+                !Physics.Raycast(position - Vector3.up * .55f, direction, out var lower, radius + .04f,
+                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, lower.normal) < .99f)
+                continue;
+            FaceRat(Rat, position, position + hit.normal + Vector3.down * .35f);
+            return hit.normal;
+        }
+        Room.Toast("墙边没有足够空间，按 G 练习滑翔");
+        return Vector3.zero;
+    }
+
+    internal static void WildcardAssist()
+    {
+        if (Chef.HeldRat)
+        {
+            var held = Chef.HeldRat;
+            held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(Chef));
+            return;
+        }
+        switch (CurrentJob)
+        {
+            case Job.Glider:
+                Assist(Course.Flight);
+                break;
+            case Job.Scout:
+                Wall();
+                break;
+            case Job.Fighter:
+                Hold(Rat);
+                break;
+            case Job.Magician:
+            case Job.Shaman:
+                Hold(Mice[1]);
+                break;
+            case Job.Trickster:
+            case Job.Medium:
+                FaceRat(Rat, Floor(_center + _forward * 1.03f), _center);
+                break;
+        }
+    }
+}

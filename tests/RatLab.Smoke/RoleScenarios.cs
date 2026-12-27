@@ -101,12 +101,12 @@ internal static partial class Scenarios
         Runner.TeleporterFadeProgress = 0;
         Runner.CharacterController.transform.position.y = 9;
         Fall();
-        Require(UiProbe.Gliding && Almost(Runner.Velocity.y, -.9f * Time.fixedDeltaTime),
+        Require(UiProbe.Gliding && Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime),
             "glider caps falling after gravity");
-        Require(Almost(Runner.SprintAmountVar.Value, .495f), "glider cost replaces regeneration");
+        Require(Almost(Runner.SprintAmountVar.Value, .4964f), "gliding costs eighteen percent per second and replaces regeneration");
         Runner.IsSprinting = true;
         Fall();
-        Require(Almost(Runner.SprintAmountVar.Value, .491f), "glider cost stacks with sprint");
+        Require(Almost(Runner.SprintAmountVar.Value, .4924f), "glider cost stacks with sprint");
         Runner.IsSprinting = false;
         Fall(energy: .003f);
         Require(Runner.SprintAmountVar.Value == 0, "glider cannot overspend");
@@ -154,6 +154,63 @@ internal static partial class Scenarios
         Runner.IsGroundedOrClimbing = true;
         Runner.PhysicsTick();
         Require(Runner.HardLandings == 3, "the next unassisted jump has normal fall damage");
+        CheckWallJump();
+    }
+
+    private static void CheckWallJump()
+    {
+        var body = Runner.CharacterController.transform;
+        void Attempt(float energy = .5f, float airborne = .3f)
+        {
+            Runner.Velocity = default;
+            Runner.Airborne(airborne, -.1f);
+            Runner.SprintAmountVar.Value = energy;
+            Runner.TapJump();
+            Runner.PhysicsTick();
+            Draw();
+        }
+
+        body.position = new Vector3(0, 10);
+        Attempt();
+        Require(Runner.Velocity.y < 0 && Runner.SprintAmountVar.Value > .5f, "a jump away from walls spends no kick energy");
+        Physics.Wall = true;
+        Attempt(airborne: .2f);
+        Require(Runner.Velocity.y < 0, "wall jumps leave the original ground grace period alone");
+        Attempt(energy: .249f);
+        Require(Runner.Velocity.y < 0 && Runner.SprintAmountVar.Value > .249f, "a wall kick needs the full stamina cost");
+        Runner.HeldObject = new PickUpInteractable();
+        Attempt();
+        Require(Runner.Velocity.y < 0, "a carrying glider cannot kick off a wall");
+        Runner.HeldObject = null;
+        body.position.y = 3;
+        var jump = InputController.instance.PlayerInput.actions["Jump"];
+        jump.Held = true;
+        Attempt();
+        Require(Almost(Runner.Velocity.x, -.08f) && Almost(Runner.Velocity.y, .08f) &&
+            Almost(Runner.SprintAmountVar.Value, .25f) && !UiProbe.Gliding,
+            "a fresh jump launches the glider up and away from the wall for a quarter of its stamina");
+        jump.Held = false;
+        body.position.x = -.07f;
+        Attempt();
+        Require(Runner.Velocity.y < 0 && Runner.SprintAmountVar.Value > .5f,
+            "a second tap without clearing the wall cannot kick again");
+        Physics.Wall = false;
+        body.position.x = -.08f;
+        Runner.PhysicsTick();
+        Physics.Wall = true;
+        body.position.x = 0;
+        Attempt(.25f);
+        Require(Runner.Velocity.y > 0 && Runner.SprintAmountVar.Value == 0,
+            "moving away by eight hundredths re-arms the kick, including at exact cost");
+        body.position.y = 0;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Require(Runner.HardLandings == 4, "a wall kick alone does not erase the original fall height");
+        Attempt();
+        Require(Runner.Velocity.y > 0, "landing re-arms the wall kick after exhaustion");
+        Physics.Wall = false;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
     }
 
     private static void CheckLocalSpirit()
@@ -174,8 +231,21 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Tick(56.95f);
         Draw();
-        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && UiProbe.Energy == 7f && UiProbe.Wait > 0f,
+        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && UiProbe.Energy == 13f && Almost(UiProbe.Wait, 10),
             "local F returns to the same body and pays the 3 second minimum");
+    }
+
+    private static void CheckSpiritRecharge()
+    {
+        StartAs(196, Job.Medium);
+        Runner.TauntServerRpc();
+        InputController.instance.taunt = true;
+        Tick(196.5f);
+        Require(Last(Runner).Energy == 13 && Last(Runner).Wait == 10, "early return reserves thirteen seconds and rests for ten");
+        Tick(206.5f);
+        Require(Last(Runner).Energy == 13 && Last(Runner).Wait == 0, "the reserve is unchanged at the end of the rest");
+        Tick(209.5f);
+        Require(Last(Runner).Energy == 14, "three seconds of recharge recover one second of spirit time");
     }
 
     private static void CheckSceneEffects()
@@ -227,7 +297,7 @@ internal static partial class Scenarios
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(160);
         Tick(160.45f);
-        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => message.Bytes.Length == 173),
+        Require(Last(Chef).HiddenUntil == 0 && Bus.Sent.Skip(before).All(message => message.Bytes.Length == 185),
             "charging at the cage does not publish stealth");
         Tick(160.7f);
         var hidden = CheckWindow(before, EffectKind.Breath, Chef.NetworkObjectId, Time.time + 5d);
@@ -288,7 +358,9 @@ internal static partial class Scenarios
     {
         SeatPlayers(7, 0);
         EnterLobby(240);
+        Skill(nameof(Tuning.HuntTenths)).Value = 5;
         StartRound(240.5f);
+        Skill(nameof(Tuning.HuntTenths)).Value = 0;
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Hunt);
         Tick(241);
         var target = AimAtRat();
@@ -523,6 +595,8 @@ internal static partial class Scenarios
             defaults.Any(job => job is Job.Scout or Job.Glider) && defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
+        Require(JobSwitch(Job.Wildcard).Value, "wildcard is eligible by default");
+        JobSwitch(Job.Wildcard).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
         StartRound(211);
         var roles = Game.RatControllers.Select(r => Last(r).Job).ToArray();
@@ -547,9 +621,10 @@ internal static partial class Scenarios
         var medium = Game.RatControllers.Single(r => Last(r.OwnerClientId).Job == Job.Medium);
         medium.caged = false;
         medium.TauntServerRpc();
-        Tick(222.6f);
-        Require(Game.Ghosts.Count == 1, "medium has a full 10 second window");
-        Tick(222.8f);
+        Tick(228.7f);
+        Require(Game.Ghosts.Count == 1 && medium.RatStateVar.Value != RatController.RatState.Dead,
+            "the medium remains alive until the sixteen-second deadline");
+        Tick(228.75f);
         Require(Game.Ghosts.Count == 1 && medium.RatStateVar.Value == RatController.RatState.Dead &&
             Last(medium).Energy == 0 && Last(medium).Job == Job.Ghost && Last(medium).Actor == Game.Ghosts[0].NetworkObjectId,
             "expired projection leaves control with the same ghost");
@@ -606,11 +681,12 @@ internal static partial class Scenarios
     {
         EnterLobby(472);
         OpenPage("老鼠职业");
-        string[] names = { "格斗者", "诈骗师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师" };
-        Require(names.All(name => UiProbe.Toggles[name]),
-            "all seven jobs are initially eligible");
-        Require(!Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 7, "the skill limit stops at seven");
-        for (int i = 0; i < 7; i++)
+        string[] names = { "格斗者", "诈骗师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "百变鼠" };
+        Require(!UiProbe.Toggles["百变鼠"] && names.Take(7).All(name => UiProbe.Toggles[name]),
+            "disabling wildcard leaves the seven original jobs available");
+        Require(Draw("技能鼠上限+") && !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 8,
+            "the skill limit stops at eight");
+        for (int i = 0; i < 8; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
         BackToRules();
@@ -692,7 +768,7 @@ internal static partial class Scenarios
             "map options persist while oven completion resets on a new round");
         EnterLobby(478);
         OpenPage("老鼠职业");
-        for (int i = 3; i < 7; i++)
+        for (int i = 3; i < 8; i++)
             Draw("技能鼠上限+");
         BackToRules();
         OpenPage("厨师流派");
@@ -712,7 +788,7 @@ internal static partial class Scenarios
         Bus.Inject(1, chef);
         Draw();
         Require(UiProbe.Hud == null, "another client cannot send a match frame");
-        foreach (int length in new[] { 152, 172, 176, 180, 181 })
+        foreach (int length in new[] { 152, 172, 173, 175, 176, 180, 181 })
         {
             var legacy = new byte[length];
             Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -725,10 +801,23 @@ internal static partial class Scenarios
         Bus.Inject(0, invalid);
         Draw();
         Require(UiProbe.Hud == null, "unknown oven states are rejected");
+        invalid = (byte[])chef.Clone();
+        BitConverter.GetBytes((int)Job.Wildcard).CopyTo(invalid, sizeof(uint) + 20);
+        Bus.Inject(0, invalid);
+        Draw();
+        Require(UiProbe.Hud == null, "the server must send a usable skill and cannot send the draw-only wildcard code");
+        foreach (double invalidTime in new[] { -1d, double.NaN, double.PositiveInfinity })
+        {
+            invalid = (byte[])chef.Clone();
+            BitConverter.GetBytes(invalidTime).CopyTo(invalid, sizeof(uint) + 140);
+            Bus.Inject(0, invalid);
+            Draw();
+            Require(UiProbe.Hud == null, "an invalid rotation deadline cannot replace the current frame");
+        }
         Bus.Inject(0, chef);
         Draw();
         Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
-            UiProbe.Ovens == (int)OvenProgress.Done, "v10 accepts chefs without styles and delivers oven progress");
+            UiProbe.Ovens == (int)OvenProgress.Done, "v11 accepts chefs without styles and delivers oven progress");
         Net.LocalClientId = ordinary.OwnerClientId;
         Bus.Inject(0, Bus.Sent.Last(message => message.Id == Net.LocalClientId).Bytes);
         Draw();
@@ -738,11 +827,171 @@ internal static partial class Scenarios
         Net.IsHost = true;
     }
 
+    private static void CheckScarecrowReturn()
+    {
+        SeatPlayers(4, 0);
+        EnterLobby(530);
+        StartRound(531, OpeningDrill, ChefStyle.Scarecrow);
+        var input = InputController.instance;
+        var body = Chef.CharacterController.transform;
+        body.position = new Vector3(11, 2, 3);
+        int doubles = UiProbe.Doubles;
+        input.sprint = true;
+        Tick(532);
+        Require(UiProbe.Doubles == doubles + 1 && Last(Chef).Wait == 30 && Last(Chef).GripLock == 0,
+            "placing a scarecrow starts the primary cooldown without blocking grabs");
+        body.position = new Vector3(24, 1, -4);
+        int before = Bus.Sent.Count;
+        input.sprint = true;
+        Tick(533);
+        Runner.Grab(Chef);
+        Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && Last(Chef).Wait == 29 && Last(Chef).EscapeLock == 0,
+            "a second Shift starts return during cooldown without granting fighter immunity");
+        input.sprint = true;
+        Tick(533.25f);
+        Tick(533.75f);
+        Runner.Grab(Chef);
+        Require(!Runner.IsHeldByChef && Chef.Teleports == 0 && body.position.x == 24,
+            "the return does not land early and blocks grabs throughout windup");
+        Tick(533.8125f);
+        var landed = Last(Chef);
+        Require(Chef.Teleports == 1 && body.position.x == 11 && body.position.y == 2 && body.position.z == 3 &&
+            UiProbe.Doubles == doubles + 1 && Almost(landed.Wait, 562 - Time.time),
+            "the owner returns once to the original point without restarting cooldown");
+        Require(Effects(before, EffectKind.RecallStart).Length == 4 && Effects(before, EffectKind.RecallLand).Length == 4,
+            "repeated Shift does not send duplicate return casts");
+        Require(landed.GripLock == 1 && landed.EscapeLock == 0, "landing starts only the one-second grab lock");
+        Tick(534.75f);
+        Runner.Grab(Chef);
+        Require(!Runner.IsHeldByChef, "the chef cannot grab just before recovery ends");
+        Tick(534.8125f);
+        Runner.Grab(Chef);
+        Require(Runner.IsHeldByChef, "the chef can grab exactly one second after landing");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+
+        SeatPlayers(4, 4);
+        EnterLobby(540);
+        StartRound(541, OpeningDrill, ChefStyle.Scarecrow);
+        body = Chef.CharacterController.transform;
+        body.position = new Vector3(14);
+        before = Bus.Sent.Count;
+        Request(4, 0);
+        body.position = new Vector3(32);
+        Tick(542);
+        Request(4, 0);
+        Tick(542.8125f);
+        Require(Chef.Teleports == 0 && body.position.x == 32 && Almost(Last(Chef).Wait, 571 - Time.time),
+            "the host does not move a remote chef's controller");
+        byte[] start = Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes;
+        byte[] land = Effects(before, EffectKind.RecallLand).Single(message => message.Id == 4).Bytes;
+        Net.IsHost = false;
+        Bus.Inject(0, start);
+        Bus.Inject(0, land);
+        Require(Chef.Teleports == 0, "the rat client cannot teleport another player's chef");
+        Net.LocalClientId = 4;
+        Chef.IsOwner = true;
+        Bus.Inject(0, land);
+        Require(Chef.Teleports == 0, "a landing without the matching windup does not move a chef");
+        Bus.Inject(0, start);
+        Chef.NetworkObjectId++;
+        Bus.Inject(0, land);
+        Require(Chef.Teleports == 0, "a replacement chef cannot inherit the old object's pending return");
+        Chef.NetworkObjectId--;
+        Bus.Inject(0, start);
+        Bus.Inject(1, land);
+        Require(Chef.Teleports == 0, "a peer cannot teleport the chef");
+        Bus.Inject(0, land);
+        Bus.Inject(0, land);
+        Require(Chef.Teleports == 1 && body.position.x == 14, "the remote owner applies the host's landing point");
+        Net.LocalClientId = 0;
+        Net.IsHost = true;
+        Chef.IsOwner = false;
+
+        EnterLobby(550);
+        StartRound(551, OpeningDrill, ChefStyle.Scarecrow);
+        Request(4, 0);
+        body.position = new Vector3(40);
+        Tick(552);
+        before = Bus.Sent.Count;
+        Request(4, 0);
+        Physics.Wall = true;
+        Tick(552.8125f);
+        Physics.Wall = false;
+        Require(Effects(before, EffectKind.RecallBlocked).Length == 4 && UiProbe.Message == null &&
+            Effects(before, EffectKind.RecallLand).Length == 0 && body.position.x == 40 && Last(Chef).Wait == 581 - Time.time,
+            "a blocked landing sends no teleport and keeps the original cooldown");
+        Net.IsHost = false;
+        Net.LocalClientId = 4;
+        Chef.IsOwner = true;
+        Bus.Inject(0, Effects(before, EffectKind.RecallStart).Single(message => message.Id == 4).Bytes);
+        Bus.Inject(0, Effects(before, EffectKind.RecallBlocked).Single(message => message.Id == 4).Bytes);
+        Require(UiProbe.Message == "折返已取消" && Chef.Teleports == 1, "only the chef receives the failed return notice");
+        Net.LocalClientId = 0;
+        Net.IsHost = true;
+        Chef.IsOwner = false;
+        Tick(557);
+        before = Bus.Sent.Count;
+        Request(4, 0);
+        Require(Bus.Sent.Count == before, "a blocked return cannot be replayed during cooldown");
+        CheckReturnSettings();
+    }
+
+    private static void CheckReturnSettings()
+    {
+        SeatPlayers(4, 0);
+        Chef.NetworkObjectId = 0;
+        EnterLobby(560);
+        Skill(nameof(Tuning.RecallWindupTenths)).Value = 5;
+        Skill(nameof(Tuning.RecallRecoveryTenths)).Value = 15;
+        StartRound(561, OpeningDrill, ChefStyle.Scarecrow);
+        Skill(nameof(Tuning.RecallWindupTenths)).Value = 8;
+        Skill(nameof(Tuning.RecallRecoveryTenths)).Value = 10;
+        var input = InputController.instance;
+        var body = Chef.CharacterController.transform;
+        body.position = new Vector3(10);
+        input.sprint = true;
+        Tick(562);
+        body.position = new Vector3(18);
+        var food = Chef.HoldCheese(810);
+        int before = Bus.Sent.Count;
+        input.sprint = true;
+        Tick(562.5f);
+        Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 0, "a chef cannot start return with full hands");
+        food.Drop(Chef);
+        input.sprint = true;
+        Tick(563);
+        CheckWindow(before, EffectKind.RecallStart, 0, 563.5);
+        Tick(563.5f);
+        Require(Chef.Teleports == 1 && body.position.x == 10 && Last(Chef).GripLock == 1.5f &&
+            Last(Chef).Wait == 28.5f, "actor zero returns using the two custom timers locked at round start");
+        Tick(564.875f);
+        Runner.Grab(Chef);
+        Require(!Runner.IsHeldByChef, "the custom recovery still blocks a grab after one second");
+        Tick(565);
+        Runner.Grab(Chef);
+        Require(Runner.IsHeldByChef, "custom recovery ends at one and a half seconds");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Tick(592);
+        input.sprint = true;
+        Tick(592.25f);
+        before = Bus.Sent.Count;
+        Tick(598.25f);
+        input.sprint = true;
+        Tick(598.375f);
+        Require(Effects(before, EffectKind.RecallStart).Length == 0 && Chef.Teleports == 1 && Last(Chef).Wait > 0,
+            "after six seconds an expired scarecrow cannot be recalled");
+    }
+
     private static void CheckRoomLimits()
     {
         SeatPlayers(12, 4);
         UnityEngine.Random.PickLast = true;
         EnterLobby(480);
+        if (_config == null)
+        {
+            JobSwitch(Job.Wildcard).Value = true;
+            ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 8;
+        }
         if (_config != null)
         {
             OpenPage("地图与任务");
@@ -750,15 +999,19 @@ internal static partial class Scenarios
             BackToRules();
         }
         StartRound(481);
-        AimAtRat();
+        var target = AimAtRat();
+        Physics.Wall = true;
         Request(4, 0);
-        Require(Last(Chef).Style == ChefStyle.Hunt && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 1,
-            "the largest tier still needs a successful lock");
-        Tick(481.5f);
-        Require(Last(Chef).Wait == 22 && Last(Chef).Cooldown == 22, "twelve rats activate the twenty-two-second tier");
+        Require(Last(Chef).Style == ChefStyle.Hunt && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 0,
+            "instant hunt still requires a visible target");
+        Physics.Wall = false;
+        Request(4, 0);
+        Require(Last(Chef).Wait == 22 && Last(Chef).Cooldown == 22 && Last(Chef).HuntPhase == 2 &&
+            Last(Chef).HuntTarget == target.NetworkObjectId && Last(Chef).HuntUntil == 488,
+            "instant hunt locks on the same input and starts the twenty-two-second tier");
         Net.Disconnect(12);
         Game.RatControllers.RemoveAll(rat => rat.OwnerClientId == 12);
-        Tick(482.5f);
+        Tick(482);
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Wait == 21 && Last(Chef).Cooldown == 22,
             "dropping to eleven rats does not change the opening cooldown");
         SeatPlayers(15, 4);
@@ -766,9 +1019,13 @@ internal static partial class Scenarios
         StartRound(484);
         Require(Last(Chef).Layout != 0 && Last(Chef).Ovens == OvenProgress.Off && Last(Chef).Cooldown == 22,
             "default map rules and the largest cooldown tier in a full room");
-        var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(jobs.Length == 15 && jobs.Count(job => job == Job.None) == 8 &&
-            RatJobs.All(job => jobs.Count(role => role == job) == 1), "a full room has seven unique skills and eight ordinary rats");
+        var frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        var rotating = frames.Single(frame => frame.RotationAt > 0);
+        var fixedJobs = frames.Where(frame => frame.RotationAt == 0).Select(frame => frame.Job).ToArray();
+        Require(frames.Length == 15 && fixedJobs.Count(job => job == Job.None) == 7 &&
+            RatJobs.All(job => fixedJobs.Count(role => role == job) == 1) && JobDraw.CanRepeat(rotating.Job),
+            "a full room has seven unique jobs, one rotating job and seven ordinary rats");
+        JobSwitch(Job.Wildcard).Value = false;
         SeatPlayers(1, 0);
         EnterLobby(485);
         StartRound(486);
@@ -781,26 +1038,50 @@ internal static partial class Scenarios
 
     private static void CheckSkillPages()
     {
+        // An upgrade keeps the host's stored values until the host opts into the new balance.
+        var previous = new[] { ("HuntTenths", 5), ("GlideCost", 25), ("GlideDescentTenths", 9),
+            ("Spirit", 10), ("SpiritRest", 12), ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10) };
+        foreach (var (key, value) in previous)
+            Skill(key).Value = value;
+        Skill("Track").Value = 11;
+        Skill("FighterCd").Value = 33;
+        Draw();
+        Require(previous.All(p => Skill(p.Item1).Value == p.Item2), "opening the menu alone keeps imported values");
+        Draw("应用本版平衡");
+        Require(previous.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)),
+            "the preset restores all eight rebalanced parameters");
+        Require(Skill("Track").Value == 11 && Skill("FighterCd").Value == 33,
+            "the balance preset preserves custom values for unchanged skills");
         OpenPage("追逐参数");
-        Require(UiProbe.Steps.Count == 9 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
+        Require(UiProbe.Steps.Count == 10 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
             "chase settings distinguish tenths from whole presses");
         Draw("分身时长+");
         Draw("挣脱按键次数-");
+        Require(Draw("蹬墙耗体 %+") && Skill(nameof(Tuning.WallCost)).Value == 26,
+            "the wall jump cost is editable in percentage points");
         Require(Skill(nameof(Tuning.DecoyTenths)).Value == 23 && Skill(nameof(Tuning.EscapePresses)).Value == 9,
             "one click changes one tenth or one press in the saved settings");
         BackToRules();
         OpenPage("侦察与支援参数");
-        Require(UiProbe.Steps.Count == 9 && UiProbe.Steps["侦察储备"] == 4, "nine support settings start at their defaults");
+        Require(UiProbe.Steps.Count == 10 && UiProbe.Steps["侦察储备"] == 4, "ten support settings start at their defaults");
         Draw("侦察储备+");
+        Require(Draw("百变鼠轮换-") && Skill(nameof(Tuning.RotationSeconds)).Value == 29,
+            "the wildcard period is editable in seconds");
         Draw("恢复本页默认");
-        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.EscapePresses)).Value == 9,
+        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.EscapePresses)).Value == 9 &&
+            Skill(nameof(Tuning.RotationSeconds)).Value == 30 && Skill(nameof(Tuning.WallCost)).Value == 26,
             "resetting support does not change chase settings");
         BackToRules();
         OpenPage("厨师参数");
-        Require(UiProbe.Steps.Count == 11 && UiProbe.Scales["追猎瞄准"] == 10 && UiProbe.Steps["追猎瞄准"] == 5,
-            "the chef page shows eleven settings including half-second focus");
+        Require(UiProbe.Steps.Count == 13 && UiProbe.Scales["追猎瞄准"] == 10 && UiProbe.Steps["追猎瞄准"] == 0,
+            "the chef page shows thirteen settings including immediate focus");
         Draw("追猎瞄准+");
-        Require(Skill(nameof(Tuning.HuntTenths)).Value == 6, "the next focus step is six tenths of a second");
+        Require(Skill(nameof(Tuning.HuntTenths)).Value == 1, "the first focus step is one tenth of a second");
+        Draw("折返读条+");
+        Draw("落地禁抓-");
+        Require(Skill(nameof(Tuning.RecallWindupTenths)).Value == 9 && Skill(nameof(Tuning.RecallRecoveryTenths)).Value == 9 &&
+            UiProbe.Scales["折返读条"] == 10 && UiProbe.Scales["落地禁抓"] == 10,
+            "both return timers are editable in tenths of a second");
         Draw("恢复本页默认");
         BackToRules();
         OpenPage("追逐参数");
@@ -811,9 +1092,13 @@ internal static partial class Scenarios
     private static void CheckSkillSettings()
     {
         var defaults = Tuning.Defaults;
+        Require(defaults.HuntTenths == 0 && defaults.Track == 7 && defaults.Scarecrow == 6 &&
+            defaults.RecallWindupTenths == 8 && defaults.RecallRecoveryTenths == 10,
+            "v11 starts with instant tracking and the configured scarecrow return windows");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(fields.Length == 29 && fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 29 skill settings bind independently to their default values");
+        Require(fields.Length == 33 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 &&
+            fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
+            "all 33 skill settings bind independently to their default values");
 
         SeatPlayers(7, 0);
         EnterLobby(487);

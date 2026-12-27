@@ -1,8 +1,9 @@
 namespace RatLab.Advanced;
 
-/// <summary>瞄准期必须连续可见。锁定后仍可用藏身或钻管解除。</summary>
+/// <summary>零秒瞄准直接锁定，否则瞄准期必须连续可见。锁定后仍可用藏身或钻管解除。</summary>
 internal struct HuntRules
 {
+    private byte _trackSeconds;
     public static double Focus => Tuning.Current.HuntTenths / 10d;
     public static double Duration => Tuning.Current.Track;
     public int Phase { get; private set; }
@@ -13,12 +14,13 @@ internal struct HuntRules
     public static bool InSight(float distanceSquared, float dot) =>
         distanceSquared <= 9f * 9f && dot >= .99f;
 
-    public void Begin(double now)
+    public void Begin(double now, in Tuning tuning)
     {
         if (!CanBegin)
             return;
-        Phase = 1;
-        Until = now + Focus;
+        _trackSeconds = tuning.Track;
+        Phase = tuning.HuntTenths == 0 ? 2 : 1;
+        Until = now + (Phase == 1 ? tuning.HuntTenths / 10d : _trackSeconds);
     }
 
     public bool Tick(double now, bool eligible, bool visible)
@@ -34,7 +36,7 @@ internal struct HuntRules
         if (now < Until)
             return false;
         Phase = Phase == 1 ? 2 : 0;
-        Until = Phase == 2 ? now + Duration : 0;
+        Until = Phase == 2 ? now + _trackSeconds : 0;
         return true;
     }
 }

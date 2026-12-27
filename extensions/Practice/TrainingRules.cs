@@ -3,11 +3,12 @@ namespace RatLab.Practice;
 internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
-    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter
+    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard
 }
 
 internal static class TrainingRules
 {
+    internal const string Shortcuts = "1234567890-=XJKPB";
     public static bool Ready(bool host, bool localTransport, bool practice, int participants, bool inGame)
         => host && localTransport && practice && participants == 1 && inGame;
 

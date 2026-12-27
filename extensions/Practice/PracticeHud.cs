@@ -10,8 +10,8 @@ internal static class PracticeHud
     {
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验"
+        "滑翔与蹬墙", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠"
     };
     private static readonly string[] Hints =
     {
@@ -23,20 +23,21 @@ internal static class PracticeHud
         "左 Shift 主技能    V 切换厨师流派",
         "60 秒内抓 3 只鼠，不可传送",
         "3 秒后厨师敲锅，听见后立即停步",
-        "下落时按住空格，滑到接近地面再松手",
-        "F 离体，飞近奶酪按 E 拿放",
+        "按住跳跃滑翔，空中贴墙再按跳跃蹬开",
+        "F 离体最多 16 秒，飞近奶酪按 E 拿放",
         "F 全图落雷，震落厨师手里的鼠或物品",
         "任务和法阵每局换位",
         "按 F 和随机队友换位，被抱着也能用",
         "F 换位，回头对准笼门长按 E 救他",
         "瞄准下旋钮按 E，让两台微波炉同时运转",
-        "横摆或竖摆备餐柜，比较两侧绕路距离"
+        "横摆或竖摆备餐柜，比较两侧绕路距离",
+        "每 30 秒随机轮换一次"
     };
 
     private static RectTransform _root, _menu, _banner;
     private static TextMeshProUGUI _title, _instruction, _hint, _buttons;
     private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Names.Length];
-    private const string Keys = "1234567890-=XJKP";
+    private const string Keys = TrainingRules.Shortcuts;
     private static int _previous;
     private static float _changed;
     internal static bool Preview;
@@ -111,8 +112,13 @@ internal static class PracticeHud
                 "T 跟到新笼位    G 切换陪练跑动",
             Course.Listening when Listening.CageDistance(Exercises.Chef) <= Balance.CageMoveReach =>
                 "空手对准笼门，按住交互键 0.8 秒    转头或松手取消",
-            Course.Listening when Session.Style == ChefStyle.Hunt => "瞄准 0.5 秒，锁定后追踪 7 秒    T 到笼前",
-            Course.Listening => Exercises.Moving ? "G 让陪练停下    T 到笼门前" : "G 让陪练跑动    T 到笼门前",
+            Course.Listening when Session.Style == ChefStyle.Hunt => HuntRules.Focus == 0
+                ? "瞄准按 Shift 立即锁定，追踪 7 秒    G 切换跑动"
+                : $"持续瞄准 {HuntRules.Focus:0.#} 秒，锁定后追踪 7 秒",
+            Course.Listening when Session.Style == ChefStyle.Scarecrow =>
+                "假人保留 6 秒    再按 Shift 读条 0.8 秒折返",
+            Course.Listening => Exercises.Moving ? "G 让陪练停下    预警 1.8 秒，标记 1.5 秒" :
+                "G 让陪练跑动    预警 1.8 秒，标记 1.5 秒",
             Course.Swap => (Exercises.SwapScene switch
             {
                 1 => "从笼里换到厨师手里",
@@ -125,15 +131,57 @@ internal static class PracticeHud
                 Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
-            Course.Flight => "G 回到空中    松手或耗尽体力后，落差大仍会摔晕",
-            Course.Spirit => "飞回紫色身体按 F    T 换走身体    G 模拟被抓",
+            Course.Flight => "G 回到空中    T 到墙边    蹬墙消耗 25% 体力",
+            Course.Spirit => SpiritHint(),
+            Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
-            Course.Dodge => "预警结束前停步或躲进容器    开侦察也会被听见",
+            Course.Dodge => "1.8 秒内停步或躲进容器    开侦察也会被听见",
             _ => ""
         };
         HudArt.Set(_hint, hint);
         const string controls = "H  练习菜单      R  重练";
-        HudArt.Set(_buttons, !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
+        HudArt.Set(_buttons, course == Course.Listening ? controls + "      T  到笼门前" :
+            !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
             ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
+    }
+
+    private static string SpiritHint() => Projection.Active
+        ? Projection.VesselFor(Projection.Spirit) ? "F 永久借尸，原身体死亡，保留自己的冷却" :
+            "F 回本体    Y 准备借尸    T 移走本体    G 抱起或放下"
+        : "离体后按 Y 到队友遗体旁，再按 F 永久借尸";
+
+    private static string WildcardHint()
+    {
+        var state = Jobs.State(Exercises.Mice[0]);
+        int left = Mathf.Max(0, Mathf.CeilToInt((float)(state.RotationAt - GameManager.instance.NetworkManager.ServerTime.Time)));
+        string role = state.Job switch
+        {
+            Job.Trickster => "诈骗师",
+            Job.Fighter => "格斗者",
+            Job.Glider => "飞鼠",
+            Job.Scout => "侦察员",
+            Job.Shaman => "萨满",
+            Job.Magician => "魔术师",
+            Job.Medium => "通灵师",
+            _ => "空档"
+        };
+        HudArt.Set(_instruction, left == 0 && Projection.Active ? "通灵师    离体结束后轮换" : $"{role}    {left} 秒后轮换");
+        if (state.Job == Job.None)
+            return Exercises.Chef.HeldRat ? "本轮没有技能    G 让厨师放手" : "本轮没有技能，倒计时结束自动再抽";
+        if (Projection.Active)
+            return SpiritHint();
+        if (Exercises.Chef.HeldRat)
+            return "G 让厨师放手    F 使用当前能力";
+        return state.Job switch
+        {
+            Job.Glider => "G 回到空中    T 到墙边    跳跃滑翔或蹬墙",
+            Job.Scout => "G 到书柜前    F 侦察或收回",
+            Job.Fighter => "G 模拟被抓    F 爆发或连按挣脱",
+            Job.Shaman => "G 让厨师抱住陪练    F 落雷",
+            Job.Magician => "G 让厨师抱住陪练    F 随机换位",
+            Job.Medium => "F 离体    Y 准备借尸    G 回起点",
+            Job.Trickster => "G 回起点    F 放出镜像",
+            _ => "等待下一次轮换"
+        };
     }
 }

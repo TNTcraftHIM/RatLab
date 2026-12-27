@@ -90,6 +90,9 @@ public class BreathTests
         Assert.Equal(20f, clock.Remaining(2));
         Assert.False(clock.Break(3));
         Assert.Equal(19f, clock.Remaining(3));
+        // 敲锅预警和标记期间，屏息冷却从出手时刻连续计算。
+        Assert.Equal(18.2f, clock.Remaining(2 + Listen.Windup), 4);
+        Assert.Equal(16.7f, clock.Remaining(2 + Listen.Windup + Listen.MarkerSeconds), 4);
         Assert.Equal([(11ul, 5.6), (11ul, 0d)], _casts);
         Assert.False(clock.Tick(22, Down));
         Assert.False(clock.Tick(22.1, Standing));

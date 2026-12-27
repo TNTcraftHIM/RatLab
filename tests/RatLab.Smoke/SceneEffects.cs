@@ -29,6 +29,10 @@ internal static class BonusOvens
 // Drive the real host broadcast. The test replaces only the scene lookup and drawing.
 internal static class FieldEffects
 {
+    private static Transform _decoy;
+    private static ulong _actor;
+    private static double _expires;
+
     static FieldEffects()
     {
         UiProbe.Hidden = Stealth.Hidden;
@@ -47,8 +51,21 @@ internal static class FieldEffects
             Jobs.Start(rats, chefs, Restaurant.Layout);
         };
     }
-    public static void Clear() => Stealth.ClearView();
-    public static Transform DecoyFor(ulong actor) => null;
+    public static void Clear()
+    {
+        Stealth.ClearView();
+        Recall.Reset();
+        _decoy = null;
+    }
+    public static Transform DecoyFor(ulong actor) => actor == _actor && Time.time < _expires ? _decoy : null;
+    public static float ScarecrowLeft(ulong actor, double now) =>
+        DecoyFor(actor) ? Mathf.Max(0, (float)(_expires - now)) : 0;
+    public static void RemoveDecoy(ulong actor)
+    {
+        if (actor == _actor)
+            _decoy = null;
+    }
+    public static bool SafeReturn(ChefController chef, Vector3 point) => !Physics.Wall;
     public static void Scarecrow(ChefController chef) => Emit(chef, EffectKind.Scarecrow);
     public static bool TryDecoy(RatController rat, float? yaw = null)
     {
@@ -70,6 +87,7 @@ internal static class FieldEffects
             Kind = kind,
             Start = Time.time,
             X = point.x + offset * (float)System.Math.Cos(radians),
+            Y = point.y,
             Z = point.z - offset * (float)System.Math.Sin(radians),
             Yaw = yaw
         });
@@ -93,7 +111,14 @@ internal static class FieldEffects
             UiProbe.Decoys++;
         }
         if (cast.Kind == EffectKind.Scarecrow)
+        {
+            _actor = cast.Actor;
+            _expires = cast.Start + Balance.ScarecrowSeconds;
+            _decoy = new Transform { position = new Vector3(cast.X, cast.Y, cast.Z) };
             UiProbe.Doubles++;
+        }
+        if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
+            Recall.Apply(cast);
         if (cast.Kind == EffectKind.Swapped)
             UiProbe.SwapNotices++;
     }

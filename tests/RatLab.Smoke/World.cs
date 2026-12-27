@@ -32,6 +32,7 @@ public class Behaviour : Component
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over }
+public enum GameGoal { StealReservedSign, StealRing }
 public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
 public enum ChefMovementState { Default, Crouching, Prone }
 public class StartScreen { }
@@ -132,6 +133,14 @@ public class GameManager : Behaviour
 public class PlayerController : Behaviour
 {
     public PickUpInteractable HeldObject;
+    public bool ControllerEnabled = true;
+    public void AlignDuringTeleport()
+    {
+        ControllerEnabled = false;
+        if (HeldObject)
+            HeldObject.HardSetPosition();
+        ControllerEnabled = true;
+    }
     public CharacterController CharacterController = new();
     public V<ulong> ControllingClientIdVar = new();
     public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
@@ -143,6 +152,13 @@ public class GhostController : PlayerController
 }
 public class ChefController : PlayerController
 {
+    public int Teleports;
+    public void TeleportTo(Vector3 position, Quaternion rotation)
+    {
+        CharacterController.transform.position = position;
+        CharacterController.transform.rotation = rotation;
+        Teleports++;
+    }
     public Transform CameraPositionTransform = new();
     public V<ChefMovementState> MovementStateVar = new();
     public V<RatController> HeldRatVar = new();
@@ -163,11 +179,49 @@ public class PickUpInteractable : Behaviour
     public float HoldRadius = .05f;
     public V<NetworkBehaviourReference> HeldByVar = new();
     public PlayerController HeldBy => HeldByVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public int Pickups, Drops, Alignments, Sends;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PickupServerRpc(NetworkBehaviourReference player, ulong clientId)
+    {
+        if (!IsServer)
+        {
+            Sends++;
+            return;
+        }
+        player.TryGet(out PlayerController actor);
+        HeldByVar.Value = player;
+        actor.HeldObject = this;
+        OwnerClientId = clientId;
+        Pickups++;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void DropServerRpc(NetworkBehaviourReference player)
+    {
+        if (!IsServer)
+        {
+            Sends++;
+            return;
+        }
+        player.TryGet(out PlayerController actor);
+        Drop(actor);
+        OwnerClientId = 0;
+        Drops++;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void HardSetPosition()
+    {
+        transform.position = HeldBy.CharacterController.transform.position;
+        Alignments++;
+    }
     public void Drop(PlayerController actor)
     {
         HeldByVar.Value = default;
         actor.HeldObject = null;
     }
+}
+public class StealInteractable : PickUpInteractable
+{
+    public GameGoal GameGoal { get; set; }
 }
 public sealed class HideInObjectHelper
 {
@@ -188,6 +242,8 @@ public class RatController : PlayerController
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
     public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
     private float timeSinceGrounded, startJumpY;
+    private bool inputJumpStart;
+    public void TapJump() => inputJumpStart = true;
     private bool wasGrounded = true;
     public int HardLandings;
     public Component EnteredObject;
@@ -207,6 +263,7 @@ public class RatController : PlayerController
     {
         public float SprintAcceleration = .42f;
         public float Gravity = .25f;
+        public float JumpStrength = .1f;
         public float SprintDuration = 5f;
     }
     public Speed Movement = new();
@@ -233,6 +290,8 @@ public class RatController : PlayerController
     {
         if (!IsOwner || !IsControlled || IsHeldByChef)
             return;
+        if (inputJumpStart)
+            inputJumpStart = false;
         if (SprintAmountVar.Value <= 0)
             IsSprinting = false;
         float delta = Time.fixedDeltaTime / Movement.SprintDuration;

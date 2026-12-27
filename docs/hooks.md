@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 23 次补丁注册
+## 插件接入的 26 次补丁注册
 
-v10 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 13 次。共涉及 21 个游戏方法。`RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
+v11 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 13 次。共涉及 24 个游戏方法。`RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -13,6 +13,9 @@ v10 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 13 次。共涉�
 | API | RatPickupInteractable.PickUpRatServerRpc | 前 | 核对目标对象、双方空手、保护窗口 |
 | API | RatPickupInteractable.DropRatServerRpc | 前 | 仅允许实际持有者释放 |
 | API | RatPickupInteractable.DropRatAndTeleportServerRpc | 前 | 同样验归属，防止迟到送笼 |
+| QoL | PickUpInteractable.PickupServerRpc | 前 | 只有预订牌在房主端检查本人空手、牌未被拿起 |
+| QoL | PickUpInteractable.DropServerRpc | 前 | 预订牌只接受双向一致的放手请求 |
+| QoL | PickUpInteractable.HardSetPosition | 前 | 原版传送期间若预订牌仍在同步，跳过这次持物对齐，继续执行启用控制器的步骤 |
 | QoL | SteamNetworkManager.StartHost | 前 | RoomSize 修改 uint 参数 maxMembers，原版调用点为 10 |
 | QoL | GameManager.GetChefStartClientIds | 后 | 普通对抗固定单厨。开启轮班时只调整随机选出的唯一人选，保留手动点名。等 Round.Started 再记录实际生成的厨师。停服或关闭开关时清空 |
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
@@ -42,6 +45,9 @@ v10 中 API 注册 5 次，Config 0 次，QoL 5 次，Advanced 13 次。共涉�
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
 
 ## 不另打补丁的路径
+
+- [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
+- [稻草人折返](../src/RatLab.Advanced/Recall.cs) 复用假人坐标与原版角色拥有者传送。房主检查落脚点、计时与禁抓，其他人只播放预告。
 
 - [Config](../src/RatLab.Config/Plugin.cs) 注册原生界面，通过 [Panel](../src/RatLab.API/Panel.cs) 的帧更新处理 F8。[大厅便签](../src/RatLab.Config/LobbyNote.cs) 使用原版使用键与本地瞄准检测，其他可交互物优先。便签不创建网络对象。
 - [双炉齐鸣](../src/RatLab.Advanced/BonusOvens.cs) 只读餐厅两台 `MicrowaveTimerInteractable` 的 `IsOnVar` 与对应炉门的 `IsOpenVar`。两台炉和门均已生成才显示进度。开门时即便计时器仍为开，也按停机处理。

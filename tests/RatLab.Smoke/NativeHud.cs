@@ -10,6 +10,7 @@ internal static class NativeHud
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
+    public static void Say(string text, float duration = 2) => UiProbe.Message = text;
     public static void CageMoved(int site)
     {
         UiProbe.CageNotices++;

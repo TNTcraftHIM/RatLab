@@ -51,7 +51,10 @@ internal static class Hunt
             return false;
         _target = target;
         _chef = chef;
-        _clock.Begin(chef.NetworkManager.ServerTime.Time);
+        // 选中目标时已经确认视线。零秒瞄准直接结算，不在下一帧重新验视野。
+        _clock.Begin(chef.NetworkManager.ServerTime.Time, Tuning.Current);
+        if (_clock.Phase == 2)
+            Listening.HuntLocked();
         return true;
     }
 

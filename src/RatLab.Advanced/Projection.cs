@@ -5,12 +5,13 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>只记住原身体。幽灵的生成、移动、拿放和交互全部由游戏处理。</summary>
+/// <summary>只记住离体时的身体。归位恢复控制，借尸则沿用原版复活的创建方式。</summary>
 [HarmonyPatch]
 internal static class Projection
 {
     private const ulong Parked = 999; // 游戏交出控制权时写入的值
     internal const float Reach = .75f;
+    private static readonly RaycastHit[] PathHits = new RaycastHit[16];
 
     public static RatController Body { get; private set; }
     public static bool Active => Body;
@@ -37,23 +38,108 @@ internal static class Projection
 
     public static bool TryReturn(ulong owner)
     {
-        if (!Body || Body.OwnerClientId != owner || Body.IsHeldByChef ||
-            Body.RatStateVar.Value == RatController.RatState.Dead)
+        if (!Body || !Body.IsServer || Body.OwnerClientId != owner || Body.NetworkManager.ShutdownInProgress)
             return false;
         var ghost = Spirit;
-        if (!ghost || Vector3.Distance(ghost.CharacterController.transform.position,
-                Body.CharacterController.transform.position) > Reach || !ClearPath(ghost, Body))
+        var target = Destination(ghost, Body);
+        if (!target)
             return false;
 
-        End(false);
+        if (target == Body)
+            End(false);
+        else
+            Inhabit(ghost, target);
         return true;
     }
 
-    internal static bool ClearPath(GhostController ghost, RatController body) =>
-        !Physics.Linecast(ghost.CharacterController.transform.position, body.CharacterController.transform.position,
-            out var hit, body.VisibilityCheckMask, QueryTriggerInteraction.Ignore)
-        || hit.collider.GetComponentInParent<PlayerController>()
-        || (body.IsInCage() && hit.collider.GetComponentInParent<TrapRatInteractable>());
+    internal static RatController VesselFor(GhostController ghost)
+    {
+        var body = ghost ? BodyOf(ghost) : null;
+        var target = Destination(ghost, body);
+        return target != body ? target : null;
+    }
+
+    private static RatController Destination(GhostController ghost, RatController body)
+    {
+        if (!ghost || !ghost.IsSpawned || !body || !body.IsSpawned || body.RatStateVar.Value == RatController.RatState.Dead ||
+            body.ControllingClientIdVar.Value != Parked || ghost.OwnerClientId != body.OwnerClientId ||
+            ghost.ControllingClientIdVar.Value != body.OwnerClientId)
+            return null;
+
+        var point = ghost.CharacterController.transform.position;
+        if (!body.IsHeldByChef && Vector3.Distance(point, body.CharacterController.transform.position) <= Reach &&
+            ClearPath(ghost, body))
+            return body;
+
+        // 同一按键优先回本体。多具尸体按距离选择，等距时用网络编号消除遍历顺序的影响。
+        RatController nearest = null;
+        float best = Reach * Reach;
+        var game = GameManager.instance;
+        foreach (var rat in game.RatControllers)
+        {
+            if (!rat || rat == body || !rat.IsSpawned || rat.RatStateVar.Value != RatController.RatState.Dead)
+                continue;
+            float distance = (rat.CharacterController.transform.position - point).sqrMagnitude;
+            if (!(distance <= best) || (nearest && distance == best && rat.NetworkObjectId > nearest.NetworkObjectId))
+                continue;
+
+            // 正式局须等原主交出控制。单机练习的无人陪练沿用原版初始控制码。
+            ulong control = rat.ControllingClientIdVar.Value;
+            if (!(game.InTestModeVar.Value && control == 1200) && (control != Parked || rat.OwnerClientId == body.OwnerClientId))
+                continue;
+            if (rat.IsHeldByChef || rat.EnteredObject || rat.TeleporterFadeProgress > .05f ||
+                rat.GetCurrentTeleport() || rat.GetCurrentDeathZone() || !ClearPath(ghost, rat))
+                continue;
+            nearest = rat;
+            best = distance;
+        }
+        return nearest;
+    }
+
+    private static void Inhabit(GhostController ghost, RatController vessel)
+    {
+        var previous = Body;
+        ulong owner = previous.OwnerClientId;
+        var next = Object.Instantiate(PrefabManager.instance.RatObject);
+        next.transform.position = vessel.CharacterController.transform.position;
+        var rat = next.GetComponent<RatController>();
+        rat.HungerAmountVar.Value = previous.HungerAmountVar.Value;
+
+        // 先交出控制再创建新鼠。旧身体的死亡状态由拥有者通过原版 RPC 写入，保持停放。
+        Body = null;
+        ReleaseItem(ghost);
+        ReleaseItem(vessel);
+        ghost.ControllingClientIdVar.Value = Parked;
+        previous.KillMeServerRpc();
+        vessel.NetworkObject.Despawn();
+        ghost.NetworkObject.Despawn();
+        rat.ControllingClientIdVar.Value = owner;
+        next.SpawnWithOwnership(owner, destroyWithScene: true);
+    }
+
+    private static void ReleaseItem(PlayerController player)
+    {
+        var item = player.HeldObject;
+        if (item && item.HeldBy == player)
+            item.Drop(player);
+    }
+
+    internal static bool ClearPath(GhostController ghost, RatController body)
+    {
+        // 跳过玩家时仍要核对后面的墙。缓冲区满时无法确认路径畅通。
+        var start = ghost.CharacterController.transform.position;
+        var path = body.CharacterController.transform.position - start;
+        int count = Physics.RaycastNonAlloc(start, path, PathHits, path.magnitude,
+            body.VisibilityCheckMask, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            var hit = PathHits[i].collider;
+            if (!hit.GetComponentInParent<PlayerController>() &&
+                !(hit.GetComponentInParent<TrapRatInteractable>() && body.IsInCage()))
+                return false;
+        }
+        return count < PathHits.Length;
+    }
 
     public static void End(bool expired)
     {
@@ -72,9 +158,7 @@ internal static class Projection
         }
 
         // 同帧争抢时幽灵的手部引用可能滞后，归位只能放下仍由它持有的物品。
-        var item = ghost.HeldObject;
-        if (item && item.HeldBy == ghost)
-            item.Drop(ghost);
+        ReleaseItem(ghost);
         ghost.ControllingClientIdVar.Value = Parked;
         rat.ControllingClientIdVar.Value = rat.OwnerClientId;
         ghost.NetworkObject.Despawn();
@@ -86,7 +170,8 @@ internal static class Projection
             return ghost == Spirit ? Body : null;
         // 客机可从原版同步的角色找到自己的活鼠，无需另一条消息。
         return GameManager.instance.RatControllers.Find(rat => rat && rat.IsSpawned &&
-            rat.OwnerClientId == ghost.OwnerClientId && rat.RatStateVar.Value != RatController.RatState.Dead);
+            rat.OwnerClientId == ghost.OwnerClientId && rat.ControllingClientIdVar.Value == Parked &&
+            rat.RatStateVar.Value != RatController.RatState.Dead);
     }
 
     // 只改动画自己的倒地判断，沿用原版的姿势、眼睛和尾巴。抓捕、计分仍读取真实鼠状态。
@@ -113,7 +198,8 @@ internal static class Projection
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc))]
     private static bool Revive(NetworkBehaviourReference reference) =>
-        !Body || (reference.TryGet(out GhostController ghost) && ghost != Spirit);
+        reference.TryGet(out GhostController ghost) && ghost && ghost.IsSpawned &&
+        ghost.ControllingClientIdVar.Value != Parked && ghost != Spirit;
 
     // 身体死亡三秒后会再请求幽灵。期间名单可能变化，按实际控制关系判断。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]

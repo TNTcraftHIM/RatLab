@@ -13,5 +13,6 @@ internal enum Job
     Glider,
     Shaman,
     Medium,
-    Magician
+    Magician,
+    Wildcard = 10
 }

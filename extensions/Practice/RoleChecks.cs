@@ -1,0 +1,102 @@
+using System.Collections;
+using System.Linq;
+using HarmonyLib;
+using RatLab.Advanced;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    private static IEnumerator CheckWallKick(RatController rat)
+    {
+        var away = Exercises.ToWall();
+        Check("T reaches a vertical wall", away.sqrMagnitude > .9f);
+        if (away == Vector3.zero)
+            yield break;
+        var step = new WaitForFixedUpdate();
+        float start = Time.fixedTime;
+        while (Time.fixedTime - start < .24f)
+            yield return step;
+        var before = rat.CharacterController.transform.position;
+        float energy = rat.SprintAmountVar.Value;
+        Check("wall launch begins airborne", !rat.IsGroundedOrClimbing && rat.Velocity.y < 0);
+        // 使用原版 Update 暂存的按下沿，由下一次真实物理步消费。
+        AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+        yield return step;
+        var delta = rat.CharacterController.transform.position - before;
+        Room.Trace($"Kick point={before} wall={away} delta={delta} energy={energy - rat.SprintAmountVar.Value:F3}");
+        Check("wall kick moves up and away for 25 percent", rat.Velocity.y > 0 && delta.y > 0 &&
+            Vector3.Dot(delta, away) > 0 && Mathf.Abs(energy - rat.SprintAmountVar.Value - .25f) < .001f);
+        float left = rat.SprintAmountVar.Value;
+        yield return step;
+        Check("one press cannot charge twice", rat.SprintAmountVar.Value >= left);
+        Snapshot("wall-kick");
+    }
+
+    private static IEnumerator CheckWildcard(RatController rat)
+    {
+        // 只开放格斗者，第二轮必为空档。仍由正式抽签和服务器时钟驱动，不跳过 30 秒。
+        Room.Select(Course.Wildcard, job => job == Job.Fighter);
+        double start = rat.NetworkManager.ServerTime.Time;
+        var first = Jobs.State(rat);
+        Check("wildcard receives an actual ability for 30 seconds", first.Job == Job.Fighter &&
+            System.Math.Abs(first.RotationAt - start - 30) < .1);
+        yield return Delay(.5f);
+        rat.TauntServerRpc();
+        yield return Delay(.2f);
+        var used = Jobs.State(rat);
+        Check("wildcard F spends the drawn ability without delaying rotation",
+            used.BoostUntil > rat.NetworkManager.ServerTime.Time && used.Wait > 44 && used.RotationAt == first.RotationAt);
+        Snapshot("wildcard");
+        yield return Delay(Mathf.Max(.01f, (float)(first.RotationAt - rat.NetworkManager.ServerTime.Time - .6)));
+        Check("wildcard still holds its first draw before the deadline", Jobs.State(rat).Job == Job.Fighter);
+        yield return Delay(.95f);
+        var rest = Jobs.State(rat);
+        Check("wildcard automatically reaches an empty turn", rest.Job == Job.None &&
+            System.Math.Abs(rest.RotationAt - first.RotationAt - 30) < .15 && !Jobs.Use(rat));
+        Snapshot("wildcard-rest");
+        Room.Select(Course.Wildcard, job => job == Job.Magician);
+        yield return Delay(.5f);
+        Check("wildcard can draw swap with practice teammates", Jobs.State(rat).Job == Job.Magician);
+    }
+
+    private static IEnumerator CheckVessel(RatController body)
+    {
+        var game = GameManager.instance;
+        Room.Select(Course.Spirit);
+        yield return Delay(.6f);
+        body.TauntServerRpc();
+        yield return Delay(.45f);
+        var ghost = Projection.Spirit;
+        Exercises.PrepareVessel();
+        yield return Delay(.35f);
+        var vessel = Exercises.Vessel;
+        bool available = ghost && vessel && vessel != body && vessel.IsSpawned && !vessel.IsControlled &&
+            vessel.ControllingClientIdVar.Value == Exercises.VesselSeat &&
+            vessel.RatStateVar.Value == RatController.RatState.Dead && Projection.VesselFor(ghost) == vessel;
+        Check("Y supplies a parked native corpse near the spirit", available);
+        if (available)
+        {
+            Snapshot("vessel");
+            yield return Delay(3.1f);
+            Check("uncontrolled corpse cannot produce a second ghost", game.AllPlayerControllers.Count(
+                p => p && p.IsSpawned && p is GhostController) == 1 && Projection.VesselFor(ghost) == vessel);
+            var destination = vessel.CharacterController.transform.position;
+            Check("F inhabits the prepared corpse", Room.ReturnSpirit(body.OwnerClientId));
+            yield return Delay(.4f);
+            var live = Exercises.Mice[0];
+            Check("new mouse belongs to the medium, original body stays dead", live && live != body &&
+                live.IsControlled && live.OwnerClientId == body.OwnerClientId && !body.IsControlled &&
+                body.RatStateVar.Value == RatController.RatState.Dead && !Projection.Active &&
+                (!vessel || !vessel.IsSpawned) && Vector3.Distance(destination, live.CharacterController.transform.position) < .4f);
+            Check("new body retains medium cooldown", Jobs.State(live).Job == Job.Medium &&
+                Jobs.State(live).Wait is > 8 and <= 10 && !Jobs.Use(live));
+            Snapshot("vessel-return");
+        }
+        Room.Select(Course.Sprint);
+        yield return Delay(.45f);
+        Check("reset restores four practice rats and no ghost", game.RatControllers.Count(r => r && r.IsSpawned) == 4 &&
+            Exercises.Mice[0].IsControlled && !game.AllPlayerControllers.Any(p => p && p.IsSpawned && p is GhostController));
+    }
+}

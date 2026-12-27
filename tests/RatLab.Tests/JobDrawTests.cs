@@ -8,14 +8,15 @@ namespace RatLab.Tests;
 
 public class JobDrawTests
 {
-    private static readonly Job[] Roles = { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician };
+    private static readonly Job[] Roles =
+        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Wildcard };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
 
     private static int Group(Job job) => job switch
     {
         Job.Fighter or Job.Trickster => 0,
-        Job.Scout or Job.Glider => 1,
+        Job.Scout or Job.Glider or Job.Wildcard => 1,
         Job.Medium or Job.Shaman or Job.Magician => 2,
         _ => throw new ArgumentException("Not a rat role.")
     };
@@ -29,6 +30,7 @@ public class JobDrawTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
+    [InlineData(8)]
     public void EveryRatSelectionCoversAvailableDutiesWithinItsSlotLimit(int slots)
     {
         var random = new Random(72);
@@ -81,7 +83,7 @@ public class JobDrawTests
                     Assert.Equal(count, jobs.Values.Distinct().Count());
                 }
                 else if (count == available.Length || repeatable.Length == 0)
-                    Assert.Equal(JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, 7), jobs);
+                    Assert.Equal(JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, Roles.Length), jobs);
                 else
                 {
                     Assert.Empty(jobs.Values.Except(available));
@@ -91,7 +93,7 @@ public class JobDrawTests
                     var totals = repeatable.Select(role => jobs.Values.Count(job => job == role)).ToArray();
                     Assert.InRange(totals.Max() - totals.Min(), 0, 1);
                 }
-                for (int slots = 1; slots <= 7; slots++)
+                for (int slots = 1; slots <= Roles.Length; slots++)
                     Assert.Equal(jobs, JobDraw.Rats(ids, new Random(seed).Next, enabled.Contains, slots, fill: true));
             }
         }
@@ -195,11 +197,11 @@ public class JobDrawTests
     }
 
     [Theory]
-    [InlineData(1, 3, 2, false)]
-    [InlineData(2, 3, 20, false)]
-    [InlineData(3, 3, 72, false)]
-    [InlineData(4, 2, 120, false)]
-    [InlineData(4, 3, 288, false)]
+    [InlineData(1, 3, 3, false)]
+    [InlineData(2, 3, 30, false)]
+    [InlineData(3, 3, 108, false)]
+    [InlineData(4, 2, 180, false)]
+    [InlineData(4, 3, 432, false)]
     [InlineData(1, 3, 1, true)]
     [InlineData(2, 3, 6, true)]
     [InlineData(3, 3, 12, true)]
@@ -227,6 +229,19 @@ public class JobDrawTests
             Assert.Equal((Math.Min(size, slots) - 1) * paths / (2 * size), duties[i, 0]);
             Assert.Equal(duties[i, 0], duties[i, 2]);
         }
+    }
+
+    [Fact]
+    public void WildcardIsASingleRangerAndCanBeDisabled()
+    {
+        Assert.Equal(10, (int)Job.Wildcard);
+        Assert.Equal("游侠", JobDraw.Duty(Job.Wildcard));
+        var ids = Enumerable.Range(0, 31).Select(i => (ulong)i).ToArray();
+        var full = JobDraw.Rats(ids, _ => 0, fill: true);
+        Assert.Single(full.Values, job => job == Job.Wildcard);
+        var classic = JobDraw.Rats(ids, _ => 0, job => job != Job.Wildcard, fill: true);
+        Assert.DoesNotContain(Job.Wildcard, classic.Values);
+        Assert.Equal(7, classic.Values.Distinct().Count());
     }
 
     [Fact]

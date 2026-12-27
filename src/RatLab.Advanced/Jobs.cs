@@ -10,14 +10,18 @@ internal static class Jobs
 {
     private static Cooldowns _cooldowns;
     private static readonly Dictionary<ulong, Struggle> Grips = new();
-    private static readonly Dictionary<ulong, Reservoir> Energy = new();
+    private static readonly Dictionary<(ulong Player, Job Skill), Reservoir> Energy = new();
+    private static RotationDeck _deck;
+    private static ulong _wildcard;
+    private static double _rotationAt;
     private static Dictionary<ulong, Job> _assigned = new();
     private static Dictionary<ulong, ChefStyle> _styles = new();
-    private static float _recallAfter;
+    private static float _recallAfter, _escapeUntil;
 
     public static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
-    public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0)
+    public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
+        System.Func<Job, bool> enabled = null)
     {
         FieldEffects.Clear();
         Restaurant.Apply(layout);
@@ -29,17 +33,54 @@ internal static class Jobs
         _assigned = assigned;
         _styles = styles;
         Energy.Clear();
+        _deck = null;
+        _rotationAt = 0;
         foreach (var pair in _assigned)
         {
-            if (pair.Value == Job.Scout)
-                Energy[pair.Key] = Reservoir.Scout();
-            if (pair.Value == Job.Medium)
-                Energy[pair.Key] = Reservoir.Spirit();
+            if (pair.Value == Job.Wildcard)
+            {
+                _wildcard = pair.Key;
+                _deck = new RotationDeck(assigned.Values, enabled, n => Random.Range(0, n));
+            }
+            else
+                PrepareEnergy(pair.Key, pair.Value);
         }
         _cooldowns = new Cooldowns();
         Grips.Clear();
+        _escapeUntil = 0f;
         CageMove.Reset();
         Swap.Reset();
+        Rotate();
+    }
+
+    private static void PrepareEnergy(ulong id, Job job)
+    {
+        if (job is not (Job.Scout or Job.Medium) || Energy.ContainsKey((id, job)))
+            return;
+        Energy[(id, job)] = job == Job.Scout ? Reservoir.Scout() : Reservoir.Spirit();
+    }
+
+    // 百变鼠只换招，冷却和储备随各自的技能保留。离体时先让通灵师完成归位。
+    private static bool Rotate()
+    {
+        if (_deck == null)
+            return false;
+        double now = GameManager.instance.NetworkManager.ServerTime.Time;
+        if (now < _rotationAt)
+            return false;
+        var last = _assigned[_wildcard];
+        if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
+        {
+            if (last == Job.Medium)
+                return false;
+            energy.End(Time.time);
+        }
+        Grips.Remove(_wildcard);
+        var skill = _deck.Next();
+        _assigned[_wildcard] = skill;
+        PrepareEnergy(_wildcard, skill);
+        _rotationAt = now + Tuning.Current.RotationSeconds;
+        return true;
     }
 
     public static bool Use(RatController rat, float? yaw = null)
@@ -52,7 +93,7 @@ internal static class Jobs
             return false;
         if (!yaw.HasValue && job == Job.Trickster && !rat.IsOwner && !GameManager.instance.InTestModeVar.Value)
             return false;
-        if (Energy.TryGetValue(id, out var energy))
+        if (Energy.TryGetValue((id, job), out var energy))
         {
             if (energy.Active)
                 return job == Job.Scout && energy.End(Time.time);
@@ -82,7 +123,7 @@ internal static class Jobs
     public static bool Return(ulong id)
     {
         if (Time.time < _recallAfter ||
-            !Energy.TryGetValue(id, out var energy) || !energy.Active || energy.Expired(Time.time))
+            !Energy.TryGetValue((id, Job.Medium), out var energy) || !energy.Active || energy.Expired(Time.time))
             return false;
         return Projection.TryReturn(id) && energy.End(Time.time);
     }
@@ -93,13 +134,14 @@ internal static class Jobs
         changed |= BonusOvens.Tick(Plugin.ExtraTasks);
         changed |= Listening.Resolve();
         changed |= Hunt.Tick();
+        changed |= Recall.Tick();
         foreach (var pair in Energy)
         {
             var energy = pair.Value;
             if (!energy.Active)
                 continue;
             bool expired = energy.Expired(Time.time);
-            if (_assigned[pair.Key] == Job.Medium)
+            if (pair.Key.Skill == Job.Medium)
             {
                 if (!expired && Projection.Spirit && Projection.Body.RatStateVar.Value != RatController.RatState.Dead)
                     continue;
@@ -107,25 +149,25 @@ internal static class Jobs
             }
             else
             {
-                var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key);
+                var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key.Player);
                 if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !rat.IsHeldByChef)
                     continue;
             }
             changed |= energy.End(Time.time);
         }
+        changed |= Rotate();
         return changed;
     }
 
-    // 同一位厨师在挣脱后短暂免疫。复用禁抓结束时间，免疫期间仍可正常抓鼠。
-    internal static float EscapeLock(ulong chefId) =>
-        Capture.BlockSecondsLeft(chefId, Balance.EscapeImmunitySeconds - Balance.GrabLockSeconds);
+    // 只有挣脱赋予短时免疫。稻草人的禁抓窗口不会影响下一只格斗者。
+    private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
     private static bool Strain(RatController rat)
     {
         var id = rat.OwnerClientId;
         double now = rat.NetworkManager.ServerTime.Time;
         if (_cooldowns.Wait(Job.Fighter, id, now) > 0 ||
-            !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock(chef.OwnerClientId) > 0)
+            !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock > 0)
         {
             Grips.Remove(id);
             return false;
@@ -137,8 +179,11 @@ internal static class Jobs
         if (grip.Count(chef.NetworkObjectId, now) < Struggle.Required)
             return true;
         Grips.Remove(id);
-        return _cooldowns.TryUse(Job.Fighter, id, rat.NetworkObjectId, now, () =>
+        bool escaped = _cooldowns.TryUse(Job.Fighter, id, rat.NetworkObjectId, now, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds));
+        if (escaped)
+            _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
+        return escaped;
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
@@ -172,13 +217,15 @@ internal static class Jobs
             result.Job = Job.Chef;
             result.Style = Style(id);
             result.GripLock = Capture.BlockSecondsLeft(id);
-            result.EscapeLock = EscapeLock(id);
+            result.EscapeLock = EscapeLock;
         }
         else if (player is RatController || player == Projection.Spirit)
         {
             if (!_assigned.TryGetValue(id, out result.Job))
                 return result;
-            if (Energy.TryGetValue(id, out var energy))
+            if (_deck != null && id == _wildcard)
+                result.RotationAt = _rotationAt;
+            if (Energy.TryGetValue((id, result.Job), out var energy))
             {
                 result.Energy = energy.Left(Time.time);
                 result.Wait = energy.Wait(Time.time);
@@ -193,7 +240,7 @@ internal static class Jobs
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
                 if (result.Job == Job.Fighter && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
                 {
-                    result.EscapeLock = EscapeLock(chef.OwnerClientId);
+                    result.EscapeLock = EscapeLock;
                     if (Grips.TryGetValue(id, out var progress))
                         result.Struggle = progress.Count(chef.NetworkObjectId, player.NetworkManager.ServerTime.Time);
                 }

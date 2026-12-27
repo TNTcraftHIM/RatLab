@@ -6,6 +6,19 @@ namespace RatLab.Tests;
 public class ListenTests
 {
     [Fact]
+    public void DefaultPotWarningResolvesOnceBeforeTheShorterMarkerWindow()
+    {
+        var clock = new Listen();
+        Assert.True(clock.TryBegin(0, true));
+        Assert.False(clock.TryResolve(1.799f));
+        Assert.True(clock.Pending);
+        Assert.True(clock.TryResolve(1.8f));
+        Assert.Equal(1.5f, Listen.MarkerSeconds);
+        Assert.False(clock.TryResolve(3.3f));
+        Assert.Equal(26.7f, clock.Remaining(3.3f), 4);
+    }
+
+    [Fact]
     public void AScarecrowStartsThePrimaryCooldownWithoutGivingALocation()
     {
         var clock = new Listen();
@@ -47,14 +60,14 @@ public class ListenTests
         Assert.Equal(10f, clock.StartedAt);
         Assert.Equal(1, clock.Sequence);
         Assert.True(clock.Pending);
-        Assert.False(clock.TryResolve(10.99f));
-        Assert.True(clock.TryResolve(11f));
+        Assert.False(clock.TryResolve(11.79f));
+        Assert.True(clock.TryResolve(11.8f));
         Assert.False(clock.Pending);
-        Assert.False(clock.TryResolve(11f));
+        Assert.False(clock.TryResolve(11.8f));
 
         // 空扫也要等本次冷却结束。
         Assert.False(Listen.Audible(0f, 0f));
-        Assert.Equal(seconds - 1f, clock.Remaining(11f));
+        Assert.Equal(seconds - 1.8f, clock.Remaining(11.8f), 4);
         Assert.False(clock.TryBegin(10f + seconds - .01f, true));
         Assert.Equal(0f, clock.Remaining(10f + seconds));
         Assert.True(clock.TryBegin(10f + seconds, true, listen: false));
@@ -85,7 +98,7 @@ public class ListenTests
             Assert.Equal(cast + 1, listen.Sequence);
             Assert.Equal(30f, listen.Remaining(now));
             Assert.True(listen.Pending);
-            Assert.True(listen.TryResolve(now + 1f));
+            Assert.True(listen.TryResolve(now + 1.8f));
         }
         Assert.Equal(0f, listen.Remaining(600f));
         Assert.True(listen.TryBegin(600f, true));

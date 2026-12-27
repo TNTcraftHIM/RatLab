@@ -6,9 +6,31 @@ internal struct Flight
 {
     private static float DescentPerSecond => Tuning.Current.GlideDescentTenths / 10f;
     private static float CostPerSecond => Tuning.Current.GlideCost / 100f;
+    private static float KickCost => Tuning.Current.WallCost / 100f;
+    private const float GroundGrace = .2f;
+    private float _wallX, _wallZ, _clearAt;
     public bool Exhausted { get; private set; }
 
-    public void Land() => Exhausted = false;
+    public void Land() => this = default;
+
+    public bool CanKick(bool pressed, float airborne, float energy) =>
+        pressed && airborne > GroundGrace && !Exhausted && energy >= KickCost && _wallX == 0 && _wallZ == 0;
+
+    public static bool IsWall(float normalY) => Math.Abs(normalY) <= .2f;
+
+    // 蹬开后必须真正离墙再接触。撞在窄缝里或沿墙滑动时，连按不能原地爬升。
+    public void PushOff(float x, float z, float normalX, float normalZ)
+    {
+        _wallX = normalX;
+        _wallZ = normalZ;
+        _clearAt = x * normalX + z * normalZ + .08f;
+    }
+
+    public void ObservePosition(float x, float z)
+    {
+        if (x * _wallX + z * _wallZ >= _clearAt)
+            _wallX = _wallZ = 0;
+    }
 
     public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY)
     {
@@ -25,16 +47,20 @@ internal struct Flight
 
         // 原版保留 0.2 秒离地起跳宽限。y 是每步位移，原版稍后还会扣除重力。
         float floor = -Math.Max(0f, DescentPerSecond - gravity) * dt;
-        if (Exhausted || airborne <= 0.2f || y >= floor)
+        if (Exhausted || airborne <= GroundGrace || y >= floor)
             return false;
         y = floor;
         return true;
     }
 
-    public float Spend(float before, float after, float dt)
+    public float SpendKick(float before, float after) => Charge(before, after, KickCost);
+
+    public float Spend(float before, float after, float dt) => Charge(before, after, CostPerSecond * dt);
+
+    private float Charge(float before, float after, float cost)
     {
-        // 扣除额外滑翔消耗，保留正常冲刺扣费，抵消同帧的自然回体。
-        float left = Math.Max(0f, Math.Min(before, after) - CostPerSecond * dt);
+        // 保留正常冲刺扣费，抵消同帧的自然回体。
+        float left = Math.Max(0f, Math.Min(before, after) - cost);
         if (left <= 0f)
             Exhausted = true;
         return left;

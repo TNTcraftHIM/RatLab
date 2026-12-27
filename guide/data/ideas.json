@@ -41,7 +41,7 @@
     "status": "进阶",
     "play": "自由行动时按 F 发动「体力爆发」，4 秒内冲刺不消耗体力。被抓后立即连按 10 次 F 挣脱，笼边也能用。两招共用本人 45 秒冷却。未满 10 次不消耗冷却，挣脱成功自动获得 4 秒冲刺免耗，冷却只计一次。",
     "counter": "换人抱或被放下会清空进度。挣脱后你免抓 0.5 秒。原本抱着你的厨师 1.25 秒内不能抓鼠，10 秒内免疫挣脱。",
-    "source": "RatLab.Advanced / Movement.After · Struggle.Press · Jobs.EscapeLock"
+    "source": "RatLab.Advanced / Movement.After · Struggle.Press · Jobs.Strain"
   },
   {
     "name": "飞鼠",
@@ -49,14 +49,30 @@
       "repeatable": true,
       "group": "游侠",
       "position": "高处转点",
-      "action": "空手下落时按住跳跃键滑翔",
-      "effect": "每秒额外耗 25% 体力，松开即落"
+      "action": "空手下落按住跳跃键滑翔，贴墙再按蹬墙",
+      "effect": "滑翔每秒额外耗 18% 体力，蹬墙一次耗 25%"
     },
     "query": "高处坠落",
     "status": "进阶",
-    "play": "空手下落时按住空格或手柄跳跃键滑翔，松开落下。滑翔每秒额外消耗 25% 体力，冲刺另计。",
-    "counter": "停飞后落差过大仍会摔晕，尽量靠近地面再松开。体力耗尽后，须先落地或攀爬才能再次滑翔。",
-    "source": "RatLab.Advanced / Flight.LimitDescent · Movement"
+    "play": "空手下落时按住空格或手柄跳跃键滑翔，松开落下。滑翔时下降速度上限为每秒 0.6 个单位，每秒额外消耗 18% 体力，冲刺另计。空中贴墙再按跳跃，可蹬墙跳开，成功消耗 25% 体力。",
+    "counter": "蹬墙后须先离墙再接触才能再次蹬墙。停飞后落差过大仍会摔晕，尽量靠近地面再松开。体力耗尽后，须先落地或攀爬才能再次滑翔。",
+    "source": "RatLab.Advanced / Flight.LimitDescent · Movement.Kick · Flight.SpendKick",
+    "practice": "练习房按 9 选飞鼠，G 到高处，T 到墙边。下落时贴墙再按跳跃。"
+  },
+  {
+    "name": "百变鼠",
+    "job": {
+      "group": "游侠",
+      "position": "轮换应变",
+      "action": "每 30 秒自动换技能，按当前技能用 F 或跳跃键",
+      "effect": "有技能时首抽不空，之后可能空档。冷却与储备保留"
+    },
+    "query": "老鼠",
+    "status": "进阶",
+    "play": "每局最多 1 只。开局自动抽一种技能，之后每 30 秒轮换。看当前技能提示，按 F 或使用跳跃键。通灵离体期间延后轮换。各技能的储备和冷却保留，换回原技能也不会刷新。",
+    "counter": "首抽有可用技能就不会空，后续可能空档，相邻两轮不重复。禁用的技能和已被其他鼠占用的格斗者、魔术师、萨满、通灵师技能不参与。单鼠排除魔术师。没有可抽技能时保持空档。",
+    "practice": "练习房按 B 选百变鼠，R 重练。空档期间仍能做任务和开笼。",
+    "source": "RatLab.Advanced / RotationDeck.Next · Jobs.Rotate · Jobs.State"
   },
   {
     "name": "萨满",
@@ -77,15 +93,16 @@
     "name": "通灵师",
     "job": {
       "group": "支援",
-      "position": "离体取物",
-      "action": "空手按 F 离体，返回身体旁按 F 归位",
-      "effect": "幽灵可拿放，归位放下物品，超时身体死亡"
+      "position": "离体借尸",
+      "action": "F 离体，靠近原身按 F 归位或靠近队友尸体按 F 借尸",
+      "effect": "借尸后原身死亡，保留本人职业、饱食度和储备消耗"
     },
     "query": "幽灵",
     "status": "进阶",
-    "play": "自由行动、空手且未操作机关时按 F 离体。身体装死，幽灵按 E 拿放。可以隔墙看见自己身体的轮廓。飞回身体 0.75 以内按 F 归位，物品原地放下。隔墙或身体被抱时不能归位。",
-    "counter": "同时限一人离体。身体存活时不能用法阵。超时身体死亡，继续当幽灵。满储备 10 秒，启动需 4 秒，至少扣 3 秒。结束后冷却 12 秒，再每 4 秒回充 1 秒。",
-    "source": "RatLab.Advanced / Projection.TryLeave · Projection.TryReturn · Reservoir.Spirit"
+    "play": "自由行动、空手且未操作机关时按 F 离体。身体装死，幽灵按 E 拿放。可以隔墙看见自己身体的轮廓。飞回身体 0.75 以内按 F 归位，物品原地放下。隔墙或身体被抱时不能归位。原身尚活时，靠近其他已死队友的尸体按 F 可永久借尸。两者都在旁边时优先归位。",
+    "counter": "借尸成功后原身死亡，你在借来的身体中继续存活，保留本人的职业、饱食度和已消耗的储备。原主的幽灵不受影响。离体超时原身死亡。满储备 16 秒，启动需 4 秒，至少扣 3 秒。结束后冷却 10 秒，再每 3 秒回充 1 秒。",
+    "source": "RatLab.Advanced / Projection.TryLeave · Projection.Destination · Projection.Inhabit · Reservoir.Spirit",
+    "practice": "练习房按 0 选通灵师，先按 F 离体，按 Y 到队友尸体旁，再按 F 借尸。"
   },
   {
     "name": "魔术师",
@@ -106,8 +123,8 @@
     "chefStyle": true,
     "query": "方向警报",
     "status": "进阶",
-    "play": "厨师空手时点左 Shift 或手柄 RT，全图预警 1 秒。预警结束时，所有仍在跑、能自由行动的鼠都会在当时的位置留下标记，包括正在追踪的侦察员。",
-    "counter": "预警期间停步或躲进容器可以避开。标记保留 2.5 秒，不跟随目标。扫空也要等冷却。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
+    "play": "厨师空手时点左 Shift 或手柄 RT，全图预警 1.8 秒。预警结束时，所有仍在跑、能自由行动的鼠都会在当时的位置留下标记，包括正在追踪的侦察员。",
+    "counter": "预警期间停步或躲进容器可以避开。标记保留 1.5 秒，不跟随目标。扫空也要等冷却。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
     "source": "RatLab.Advanced / Listening.Begin · Listening.Resolve · Listen.Audible"
   },
   {
@@ -115,18 +132,18 @@
     "chefStyle": true,
     "query": "厨师",
     "status": "进阶",
-    "play": "空手时点左 Shift 或手柄 RT，原地留下 6 秒假人，接近音乐跟着假人走。",
-    "counter": "拿起物品或抓鼠会提前结束。脚步仍能听见，侦察员能认出真身。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
-    "source": "RatLab.Advanced / FieldEffects.Scarecrow · BreathAudio.Filter"
+    "play": "空手时点左 Shift 或手柄 RT，原地留下 6 秒假人，接近音乐留在假人身上。假人还在时再按一次，可折返到假人处。假人会摇动预告落点。读条 0.8 秒和落地后 1 秒内不能抓鼠。",
+    "counter": "拿物或抓鼠会让假人提前消失。折返时拿物或落点受阻会取消折返。放假人和折返只计一次主技能冷却。听脚步或用侦察找真身，看见假人摇动就离开落点。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
+    "source": "RatLab.Advanced / FieldEffects.Scarecrow · BreathAudio.Filter · Recall.Begin · Recall.Tick · Recall.Apply"
   },
   {
     "name": "追猎",
     "chefStyle": true,
     "query": "轮廓",
     "status": "进阶",
-    "play": "空手时瞄准 9 以内可见的老鼠，点左 Shift 或手柄 RT，持续瞄准同一只鼠 0.5 秒。锁定成功才开始冷却，可隔墙追踪目标 7 秒。",
-    "counter": "目标会收到警告。锁定前跟丢可立即重试。锁定后躲藏、钻管，或厨师拿物、抓鼠都会解除追踪，冷却不退。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
-    "source": "RatLab.Advanced / Hunt.Begin · HuntRules.Tick · ScoutVision.Show"
+    "play": "空手对准 9 以内可见的老鼠，点左 Shift 或手柄 RT。试验包默认瞬间锁定，锁定成功才开始冷却，可隔墙追踪目标 7 秒。",
+    "counter": "房主把瞄准时间设为非零时，需连续瞄准同一目标，锁定前跟丢可立即重试。锁定后躲藏、钻管，或厨师拿物、抓鼠都会解除追踪，冷却不退。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
+    "source": "RatLab.Advanced / Hunt.Begin · HuntRules.Begin · HuntRules.Tick · ScoutVision.Show"
   },
   {
     "name": "屏息",

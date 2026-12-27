@@ -26,7 +26,7 @@ try {
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs',
+        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','BonusOvens.cs','FieldEffects.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
@@ -39,8 +39,8 @@ try {
     # Decode captured packets using the real field layout, without loading Advanced in API-only runs.
     $advanced = "$root/src/RatLab.Advanced"
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
-        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/OvenGoal.cs")
-    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" @schema
+        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs")
+    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask
         if ($LASTEXITCODE -ne 0) { throw "Simulated module combination $mask failed." }

@@ -26,6 +26,7 @@ internal sealed class FieldEffects : MonoBehaviour
 
     internal static void Clear()
     {
+        Recall.Reset();
         Stealth.ClearView();
         _chef = null;
         if (!_root)
@@ -99,11 +100,39 @@ internal sealed class FieldEffects : MonoBehaviour
         return true;
     }
 
+    public static bool SafeReturn(ChefController chef, Vector3 target)
+    {
+        // 用厨师当前碰撞胶囊复核假人所在空间。门、笼子或其他障碍挡住时不传送。
+        var capsule = chef.CharacterController;
+        var scale = capsule.transform.lossyScale;
+        var center = target + capsule.transform.TransformVector(capsule.center);
+        float radius = capsule.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
+        float half = Mathf.Max(radius, capsule.height * Mathf.Abs(scale.y) * .5f);
+        var step = Vector3.up * (half - radius);
+        return Physics.Raycast(center, Vector3.down, out var floor, half + .2f, Walls, QueryTriggerInteraction.Ignore) &&
+            floor.normal.y > .65f && !Physics.CheckCapsule(center - step, center + step,
+                radius * .95f, Walls, QueryTriggerInteraction.Ignore);
+    }
+
+    public static void RemoveDecoy(ulong actor)
+    {
+        if (!DecoyFor(actor))
+            return;
+        _chef.gameObject.SetActive(false);
+        Destroy(_chef.gameObject);
+        _chef = null;
+    }
+
     internal static void Scarecrow(ChefController chef) =>
         Send(chef, EffectKind.Scarecrow, chef.CharacterController.transform.position, chef.CharacterController.transform.forward);
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
+        {
+            Recall.Apply(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Echo)
         {
             NativeHud.Echo(cast);
@@ -162,6 +191,8 @@ internal sealed class FieldEffects : MonoBehaviour
         else
         {
             effect._cook = (ChefController)actor;
+            if (_chef)
+                RemoveDecoy(_chef._cast.Actor);
             _chef = effect;
             var body = new GameObject("替身").transform;
             body.SetParent(anchor, false);
@@ -179,10 +210,17 @@ internal sealed class FieldEffects : MonoBehaviour
             return;
         }
         double now = game.NetworkManager.ServerTime.Time;
+        bool returning = _cast.Kind == EffectKind.Scarecrow && Recall.Pending(_cast.Actor);
+        if (returning)
+        {
+            // 同步预告只发生在假人身上，不给远处玩家额外报点。
+            float phase = 1 - Mathf.Clamp01(Recall.Left(_cast.Actor, now) / Recall.Windup);
+            transform.rotation = Quaternion.Euler(0, _cast.Yaw, 10 * Mathf.Sin(phase * Mathf.PI * 6));
+        }
         bool keep = _cast.Kind switch
         {
             EffectKind.Rat => MirrorMotion.Active(_cast.Start, now) && Run(),
-            _ => (float)(now - _cast.Start) < Balance.ScarecrowSeconds && _cook && _cook.IsSpawned &&
+            _ => (returning || (float)(now - _cast.Start) < Balance.ScarecrowSeconds) && _cook && _cook.IsSpawned &&
                 !_cook.IsHoldingItem
         };
         if (!keep)

@@ -34,8 +34,8 @@ def check_atom(atom):
 def validate(roles, ideas):
     for role in roles:
         require_text(role, "id name kind duty")
-    if Counter(r["kind"] for r in roles) != {"rat": 7, "style": 3, "tool": 2}:
-        raise ValueError("Expected seven jobs, three chef styles and two tools")
+    if Counter(r["kind"] for r in roles) != {"rat": 8, "style": 3, "tool": 2}:
+        raise ValueError("Expected eight jobs, three chef styles and two tools")
     advanced = [i for i in ideas if i.get("status") == "进阶"]
     expected = Counter((i["name"], "rat", i["job"]["group"]) for i in advanced if "job" in i)
     expected.update((i["name"], "style", "主技") for i in advanced if i.get("chefStyle"))

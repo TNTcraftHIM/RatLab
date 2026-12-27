@@ -220,12 +220,15 @@ internal static class NativeHud
             (actor is RatController mouse && mouse.RatStateVar.Value == RatController.RatState.Dead);
         bool primary = !dead && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
         bool breath = chef && state.BreathWait >= 0;
+        bool wildcard = !dead && state.RotationAt > 0;
         if (_announcedRound != Session.Epoch && !dead && !ghost)
         {
             _announcedRound = Session.Epoch;
             if (!GameManager.instance.InTestModeVar.Value)
             {
-                if (primary)
+                if (wildcard)
+                    Say(state.Job == Job.None ? "百变鼠  ·  空档" : $"百变鼠  ·  {Name(state.Job)}", 2.5f);
+                else if (primary)
                     Say(chef ? $"本局厨师  ·  {StyleName(state.Style)}" : $"{JobDraw.Duty(state.Job)}  ·  {Name(state.Job)}", 2.5f);
                 else
                     RatLab.API.Panel.Notify(chef ? "本局是普通厨师，未分配流派" : "本局是普通鼠，未分配鼠职");
@@ -233,11 +236,11 @@ internal static class NativeHud
         }
         HudArt.Visible(_root, true);
         HudArt.Visible(_primary.Root, primary);
-        HudArt.Visible(_breath.Root, breath);
+        HudArt.Visible(_breath.Root, breath || wildcard);
         HudArt.Visible(_hint, !dead);
         _root.anchoredPosition = new Vector2(10, chef ? Mathf.Max(180, screen.RatStatusPanel.rect.height + 20) : ghost ? 15 : 110);
         _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
-        float top = (primary ? 50 : 0) + (breath ? 50 : 0) + 9;
+        float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         DrawOvens(state.Ovens, dead ? top : top + 36);
         ShowObjectives(!dead && state.Job == Job.Scout && state.BoostUntil > actor.NetworkManager.ServerTime.Time);
@@ -254,6 +257,7 @@ internal static class NativeHud
         bool winding = signal > 0 && state.Cue == Cue.Windup;
         float active = Left(state.BoostUntil, server);
         float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
+        float recall = chef ? Recall.Left(state.Actor, server) : 0;
         float hunt = Left(state.HuntUntil, server);
         bool straining = state.Job == Job.Fighter && actor is RatController fighter && fighter.IsHeldByChef &&
             state.Wait == 0 && state.EscapeLock == 0;
@@ -284,6 +288,16 @@ internal static class NativeHud
         bool pad = InputController.instance.CurrentSchemeIsController;
         if (breath)
             DrawBreath(state, age, server, decoy, refresh, pad);
+        else if (wildcard)
+        {
+            float left = Left(state.RotationAt, server);
+            _breath.Set(Mathf.Clamp01(left / Tuning.Current.RotationSeconds), Lilac);
+            if (refresh)
+            {
+                string value = left <= 0 && ghost ? "归位后轮换" : $"{Mathf.CeilToInt(left)} 秒后轮换";
+                _breath.Label("百变鼠", value, state.Job == Job.None ? "空档" : "换");
+            }
+        }
         Feedback(state, chef, winding, signal, now);
         if (!primary)
         {
@@ -329,7 +343,9 @@ internal static class NativeHud
         if (charged)
             ratio = (active > 0 ? active : state.Energy) / (state.Job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds);
         if (grip > 0f)
-            ratio = 1 - grip / Balance.GrabLockSeconds;
+            ratio = Mathf.Clamp01(1 - grip / (state.Style == ChefStyle.Scarecrow ? Recall.Recovery : Balance.GrabLockSeconds));
+        if (recall > 0f)
+            ratio = 1 - Mathf.Clamp01(recall / Recall.Windup);
         if (state.Job == Job.Medium && ghost && active < 3)
             tint = Coral;
         _primary.Set(ratio, Color.Lerp(tint, Color.white, pulse));
@@ -358,6 +374,8 @@ internal static class NativeHud
                 value = state.HuntPhase == 1 ? $"瞄准 {hunt:F1} 秒" : $"追踪 {hunt:F1} 秒";
             if (grip > 0)
                 value = $"禁抓 {grip:F1} 秒";
+            if (recall > 0f)
+                value = $"折返 {recall:F1} 秒";
             string label = ghost ? "灵魂出窍" : chef ? StyleName(state.Style) : Name(state.Job);
             string hint = Hint(actor, state, active, wait, grip);
             if (actor is RatController rat && !cooling && active == 0f && state.EscapeLock <= 0)
@@ -596,6 +614,8 @@ internal static class NativeHud
         }
         if (actor is GhostController ghost)
         {
+            if (Projection.VesselFor(ghost))
+                return InputController.instance.CurrentSchemeIsController ? "方向键右借尸，原身死亡" : "F 借尸，原身死亡";
             var body = Projection.BodyOf(ghost);
             if (!body)
                 return "身体已失去联系";
@@ -617,24 +637,28 @@ internal static class NativeHud
         {
             bool primary = s.Style != ChefStyle.None;
             bool breath = s.BreathWait >= 0;
+            if (Recall.Pending(s.Actor))
+                return "正在折返";
             if (grip > 0)
-                return "被打断，暂时不能抓鼠";
+                return "暂时不能抓鼠";
             if (chef.IsHoldingItem)
                 return primary ? "空手才能施放" : breath ? "空手才能屏息" : "";
 
             if (breath && s.HiddenActor == s.Actor && s.HiddenUntil > actor.NetworkManager.ServerTime.Time)
                 return primary ? "屏息中，起身或用主技能会暴露" : "屏息中，起身会暴露";
             if (s.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(s.Actor))
-                return "心跳留在替身上  ·  拿物会结束";
+                return "再按一次，回到假人处";
             if (s.EscapeLock > 0)
                 return $"可以抓鼠  ·  {Mathf.CeilToInt(s.EscapeLock)} 秒内免疫挣脱";
 
-            return !primary || wait > 0 ? "" : s.Style == ChefStyle.Hunt ? $"瞄准 {HuntRules.Focus:0.#} 秒，隔墙追踪 {HuntRules.Duration:0.#} 秒" :
-                s.Style == ChefStyle.Scarecrow ? $"留下假人，把心跳交给它 {Balance.ScarecrowSeconds:0.#} 秒" :
+            return !primary || wait > 0 ? "" : s.Style == ChefStyle.Hunt ?
+                HuntRules.Focus == 0 ? $"瞄准即锁定  ·  追踪 {HuntRules.Duration:0.#} 秒" :
+                $"瞄准 {HuntRules.Focus:0.#} 秒，隔墙追踪 {HuntRules.Duration:0.#} 秒" :
+                s.Style == ChefStyle.Scarecrow ? $"留下假人 {Balance.ScarecrowSeconds:0.#} 秒  ·  再按折返" :
                 $"全图听声，{Listen.Windup:0.#} 秒后标记仍在跑动的鼠";
         }
         if (s.Job == Job.Glider)
-            return Movement.Gliding ? "滑翔中" : "空手下落时按住跳跃";
+            return Movement.Gliding ? "滑翔中  ·  贴墙再跳可蹬开" : "长按跳跃滑翔  ·  空中贴墙再跳蹬开";
         if (s.Job == Job.Scout && active > 0)
             return "再按一次结束侦察";
         if (s.Job == Job.Trickster && active > 0)
@@ -649,6 +673,7 @@ internal static class NativeHud
 
         return s.Job switch
         {
+            Job.None when s.RotationAt > 0 => "空档  ·  暂时没有技能",
             Job.Fighter when s.EscapeLock > 0 => "这位厨师暂时免疫挣脱",
             Job.Fighter when mouse.IsHeldByChef => $"连按 {Struggle.Required} 次挣脱",
             Job.Fighter => $"冲刺 {Balance.StaminaSeconds} 秒不耗体力  ·  被抓后可挣脱",
@@ -656,7 +681,7 @@ internal static class NativeHud
             Job.Scout => "隔墙看厨师和最近的任务",
             Job.Shaman => "全图落雷  ·  震落厨师手里的鼠或物品",
             Job.Magician when mouse.IsHeldByChef => $"花 {Tuning.Current.SwapCost}% 饱食度换队友到厨师手里",
-            Job.Medium => "离体可搬物，超时未归位会死亡",
+            Job.Medium => "离体后可借尸  ·  超时死亡",
             Job.Magician when mouse.IsInCage() => $"花 {Tuning.Current.SwapCost}% 饱食度换队友进笼  ·  门不会开",
             Job.Magician => $"随机换位  ·  消耗 {Tuning.Current.SwapCost}% 饱食度",
             _ => ""

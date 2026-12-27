@@ -92,6 +92,35 @@ class CatalogueTests(unittest.TestCase):
                 with self.subTest(action=move["id"]):
                     self.assertEqual(move["extra"] != "无", move["budget"]["B"] > 0)
 
+    def test_wildcard_is_one_rotating_skill_not_a_sum_of_other_roles(self):
+        wildcard = self.by_id["wildcard"]
+        self.assertEqual(wildcard["duty"], "游侠")
+        self.assertEqual(len(wildcard["moves"]), 1)
+        move = wildcard["moves"][0]
+        self.assertEqual(move["resourceKey"], "self.wildcard.rotate")
+        self.assertEqual({a["op"] for a in move["atoms"]}, {"draw_skill", "rotate_skill", "show_skill"})
+        self.reject(wildcard, "moves", wildcard["moves"] + [self.move])
+
+    def test_glide_and_projection_include_their_optional_branches(self):
+        controls = {role["id"]: {a["op"] for a in role["moves"][0]["atoms"]} for role in self.roles}
+        self.assertTrue({"kick_wall", "spend_kick"} <= controls["glider"])
+        self.assertTrue({"choose_vessel", "inhabit_body", "keep_reserve"} <= controls["medium"])
+
+    def test_recall_is_part_of_the_existing_scarecrow_action(self):
+        moves = self.by_id["scarecrow"]["moves"]
+        self.assertEqual(len(moves), 1)
+        self.assertEqual(moves[0]["resourceKey"], "self.scarecrow.double")
+        effects = {atom["op"]: atom["source"] for atom in moves[0]["atoms"]}
+        for effect, method in (("begin_recall", "Begin"), ("check_landing", "Tick"), ("return_to_double", "Apply")):
+            self.assertEqual(effects[effect], "src/RatLab.Advanced/Recall.cs#" + method)
+        self.assertEqual(effects["warn_landing"], "src/RatLab.Advanced/FieldEffects.cs#LateUpdate")
+
+    def test_hunt_covers_instant_and_timed_lock(self):
+        hunt = self.by_id["hunt"]["moves"][0]
+        methods = {a["source"] for a in hunt["atoms"]}
+        for method in ("Begin", "Tick"):
+            self.assertIn("src/RatLab.Advanced/Rules/HuntRules.cs#" + method, methods)
+
     def test_integer_scales_are_closed_and_complete(self):
         scores = self.move["budget"]
         for key in "PBAFRC":

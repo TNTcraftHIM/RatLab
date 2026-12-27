@@ -97,16 +97,19 @@ public class AbilityTests
     }
 
     [Fact]
-    public void TheThirdRapidReturnCannotFundAFourthProjection()
+    public void FiveQuickReturnsLeaveOneSecondAndRequireNineSecondsOfRecharge()
     {
         var meter = Reservoir.Spirit();
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 5; i++)
         {
-            Assert.True(meter.Begin(i * 12.5f));
-            Assert.True(meter.End(i * 12.5f + .5f));
+            float start = i * 10.5f;
+            Assert.True(meter.Begin(start));
+            Assert.True(meter.End(start + .5f));
+            Assert.Equal(16f - 3f * (i + 1), meter.Left(start + .5f));
         }
-        Assert.Equal(1f, meter.Left(37.5f));
-        Assert.False(meter.Begin(49.49f));
-        Assert.True(meter.Begin(49.5f));
+        Assert.Equal(1f, meter.Left(52.5f));
+        Assert.Equal(9f, meter.Wait(52.5f));
+        Assert.False(meter.Begin(61.49f));
+        Assert.True(meter.Begin(61.5f));
     }
 }

@@ -37,6 +37,10 @@ internal struct Tuning
     public byte BreathSeconds;
     public byte BreathCd;
     public byte CageCd;
+    public byte RecallWindupTenths;
+    public byte RecallRecoveryTenths;
+    public byte WallCost;
+    public byte RotationSeconds;
 
     public static Tuning Defaults => new()
     {
@@ -47,28 +51,32 @@ internal struct Tuning
         FighterCd = 45,
         Stamina = 4,
         EscapePresses = 10,
-        GlideCost = 25,
-        GlideDescentTenths = 9,
+        GlideCost = 18,
+        GlideDescentTenths = 6,
         Scout = 4,
         ScoutRest = 12,
         ScoutRecharge = 6,
-        Spirit = 10,
-        SpiritRest = 12,
-        SpiritRecharge = 4,
+        Spirit = 16,
+        SpiritRest = 10,
+        SpiritRecharge = 3,
         ThunderCd = 90,
         SwapCd = 20,
         SwapCost = 15,
         ChefCd = 30,
         ChefMidCd = 26,
         ChefLargeCd = 22,
-        HuntTenths = 5,
+        HuntTenths = 0,
         Track = 7,
         Scarecrow = 6,
-        WarningTenths = 10,
-        EchoTenths = 25,
+        WarningTenths = 18,
+        EchoTenths = 15,
         BreathSeconds = 5,
         BreathCd = 20,
-        CageCd = 60
+        CageCd = 60,
+        RecallWindupTenths = 8,
+        RecallRecoveryTenths = 10,
+        WallCost = 25,
+        RotationSeconds = 30
     };
 
     public static Tuning Current = Defaults;

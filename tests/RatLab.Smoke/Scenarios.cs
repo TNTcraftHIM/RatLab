@@ -42,6 +42,7 @@ internal static partial class Scenarios
             SteamNetworkManager.instance.CurrentLobby = null;
             StartRound(1, OpeningDrill, ChefStyle.Listen);
             CheckCage();
+            CheckReservedSign();
             if (_advanced != null)
             {
                 CheckTargetedSwap();
@@ -58,6 +59,7 @@ internal static partial class Scenarios
                 CheckLocalListen();
                 CheckStealth();
                 CheckEscapeSprint();
+                CheckSpiritRecharge();
                 CheckFullDeck();
                 CheckPersonalTimers();
                 CheckChefStyle();
@@ -66,6 +68,8 @@ internal static partial class Scenarios
                     CheckFilteredRoles();
                 CheckRoomLimits();
                 CheckSkillSettings();
+                CheckScarecrowReturn();
+                CheckRotatingJobs();
             }
             else
                 CheckVanilla();
@@ -105,7 +109,7 @@ internal static partial class Scenarios
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
-        Require((string)manifest.ConstructorArguments[2].Value == "0.0.10", $"{name} declares the v10 plugin version");
+        Require((string)manifest.ConstructorArguments[2].Value == "0.0.11", $"{name} declares the v11 plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         Invoke(plugin, "Awake");
         return plugin;
@@ -125,18 +129,20 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 5 : 0) + (_advanced != null ? 7 : 0);
+        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 7 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
             .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
         Require(registrations == expected, "patch count");
         if (_advanced != null)
-            Require(Marshal.SizeOf<Frame>() == 169 && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
-                Marshal.SizeOf<Tuning>() == 29 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 140 &&
+            Require(Marshal.SizeOf<Frame>() == 181 && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 140 && (int)Job.Wildcard == 10 &&
+                Marshal.SizeOf<Tuning>() == 33 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 148 &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
-                Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8,
-                "v10 keeps the cast layout and appends the 29-byte skill settings after oven progress");
+                Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8 && (int)EffectKind.RecallStart == 9 &&
+                (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11,
+                "v11 keeps the cast layout and appends the rotation deadline followed by 33 skill settings");
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
     }
@@ -461,9 +467,9 @@ internal static partial class Scenarios
         Tick(time);
         if (_advanced == null)
             return;
-        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 173).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v10"),
-            "the host starts v10 without lobby replies or Steam metadata");
+        var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == 185).ToArray();
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v11"),
+            "the host starts v11 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -545,6 +551,57 @@ internal static partial class Scenarios
         }
     }
 
+    private static void CheckReservedSign()
+    {
+        var first = new PlayerController { OwnerClientId = 1 };
+        var second = new PlayerController { OwnerClientId = 2 };
+        var ring = new StealInteractable { GameGoal = GameGoal.StealRing };
+        ring.PickupServerRpc(new(first), 1);
+        ring.PickupServerRpc(new(second), 2);
+        ring.HardSetPosition();
+        ring.DropServerRpc(new(first));
+        Require(ring.Pickups == 2 && ring.Alignments == 1 && ring.Drops == 1, "other stolen objects retain vanilla behavior");
+        second.HeldObject = null;
+        var sign = new StealInteractable { GameGoal = GameGoal.StealReservedSign };
+        sign.PickupServerRpc(new(first), 1);
+        sign.PickupServerRpc(new(second), 2);
+        if (_qol == null)
+        {
+            Require(sign.Pickups == 2 && sign.HeldBy == second, "without QoL the original pickup still runs");
+            return;
+        }
+        Require(sign.Pickups == 1 && sign.HeldBy == first && first.HeldObject == sign && !second.HeldObject &&
+            sign.OwnerClientId == 1, "only one player wins a simultaneous reserved sign pickup");
+        sign.DropServerRpc(new(second));
+        first.AlignDuringTeleport();
+        Require(sign.Drops == 0 && first.ControllerEnabled && sign.Alignments == 1, "a foreign drop cannot break teleport alignment");
+        sign.DropServerRpc(new(first));
+        sign.PickupServerRpc(new(second), 1);
+        Require(!sign.HeldBy && !second.HeldObject, "a mismatched owner cannot claim the sign");
+        sign.PickupServerRpc(new(second), 2);
+        sign.DropServerRpc(new(first));
+        Require(sign.Drops == 1 && sign.HeldBy == second && second.HeldObject == sign && sign.OwnerClientId == 2,
+            "a stale drop cannot clear a newly acquired sign");
+        second.HeldObject = ring;
+        sign.DropServerRpc(new(second));
+        sign.HardSetPosition();
+        Require(second.HeldObject == ring && sign.Drops == 1 && sign.Alignments == 1,
+            "a one-sided link cannot drop a different object or align the sign");
+        sign.HeldByVar.Value = default;
+        sign.PickupServerRpc(new(second), 2);
+        Require(second.HeldObject == ring && !sign.HeldBy, "occupied hands cannot acquire the sign");
+        first.HeldObject = sign;
+        first.AlignDuringTeleport();
+        Net.IsHost = false;
+        second.HeldObject = sign;
+        second.AlignDuringTeleport();
+        sign.PickupServerRpc(new(first), 1);
+        sign.DropServerRpc(new(first));
+        Net.IsHost = true;
+        Require(first.ControllerEnabled && second.ControllerEnabled && sign.Alignments == 1 && sign.Sends == 2,
+            "both endpoints finish a teleport without a synced holder and client RPCs still reach the transport");
+    }
+
     private static void CheckRescueScope()
     {
         SeatPlayers(4, 4);
@@ -622,17 +679,18 @@ internal static partial class Scenarios
         Draw();
         Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.Windup && Last(3).Cue == Cue.Windup &&
             UiProbe.Hud == "match/Trickster/Windup/100", "all free rats receive the warning across the map");
-        Require(NoMark(Last(4)) && Last(1).CueUntil == 3, "warning time without disclosing position");
+        Require(NoMark(Last(4)) && Almost((float)Last(1).CueUntil, 3.8f), "a 1.8 second warning discloses no position");
 
         Chef.CharacterController.transform.position = new Vector3(30);
         Scout.SyncedVelocity.Value = new Vector3(.5f, 8);
-        Tick(2.99f);
+        Tick(3.79f);
         Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1 && Effects(before, EffectKind.Echo).Length == 0,
             "no early reveal in either packet type");
-        Tick(3);
+        Tick(3.8f);
         Draw();
         var hit = Last(4);
-        Require(hit.Cue == Cue.Heard && hit.X == 102 && hit.CueUntil == 5.5, "the first moving rat occupies the listener's frame");
+        Require(hit.Cue == Cue.Heard && hit.X == 102 && Almost((float)hit.CueUntil, 5.3f),
+            "the first moving rat occupies the listener's frame for 1.5 seconds");
         Require(UiProbe.Hud == "match/Trickster/Detected/100" && Last(1).Cue == Cue.Detected &&
             Last(2).Cue == Cue.Quiet && Last(3).Cue == Cue.Detected, "all moving rats are detected above the horizontal threshold");
         Require(NoMark(Last(1)) && NoMark(Last(2)) && NoMark(Last(3)), "rat messages omit detection coordinates");
@@ -654,10 +712,10 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position = new Vector3(0);
         Runner.SyncedVelocity.Value = default;
         Fighter.CharacterController.transform.position = new Vector3(50);
-        Tick(4);
-        Require(Last(4).X == 102 && Last(4).CueUntil == 5.5 && Effects(before, EffectKind.Echo).Length == 2,
+        Tick(5.29f);
+        Require(Last(4).X == 102 && Last(4).CueUntil == hit.CueUntil && Effects(before, EffectKind.Echo).Length == 2,
             "moving after the reveal does not refresh markers");
-        Tick(5.5f);
+        Tick(5.8f);
         Require(Last(4).Cue == Cue.None && NoMark(Last(4)), "marker expires");
         Tick(15);
     }
@@ -849,7 +907,7 @@ internal static partial class Scenarios
         settings.Value = false;
         var guest = new NetworkManager { LocalClientId = 1 };
         var messages = guest.CustomMessagingManager;
-        var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == 173).Bytes;
+        var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == 185).Bytes;
         var cast = Effects(0, EffectKind.Rat).First(m => m.Id == 1).Bytes;
         int decoys = UiProbe.Decoys;
         NetworkManager.Singleton = guest;
@@ -916,7 +974,7 @@ internal static partial class Scenarios
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 1 && UiProbe.Hud == "match/Chef/Windup/500" &&
             Last(4).Cue == Cue.Windup, "the host can listen at the cage and ordinary rats also receive a warning");
         Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.None && Last(3).Cue == Cue.None, "hidden and caged rats excluded");
-        Tick(62.3f);
+        Tick(63.1f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Miss/500" && Last(1).Cue == Cue.Quiet && NoMark(Last(4)),
             "stationary or vertical movement can foil listen");
@@ -931,7 +989,7 @@ internal static partial class Scenarios
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 2, "the listener can spend again after thirty seconds");
         near.NetworkObjectId += 1000;
         near.SyncedVelocity.Value = new Vector3(2);
-        Tick(92.7f);
+        Tick(93.5f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Miss/500" && Last(1).Cue == Cue.None, "new rat object did not receive the warning");
 
@@ -948,7 +1006,7 @@ internal static partial class Scenarios
         Tick(122.1f);
         Require(Last(3).Job == Job.Scout && Last(3).BoostUntil > Time.time && Last(3).Cue == Cue.Windup,
             "a scanning scout receives the same warning as other rats");
-        Tick(123.2f);
+        Tick(124);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Heard/500" && UiProbe.Sequence == 3 && UiProbe.Wait > 0 &&
             UiProbe.MarkX == 36 && Last(1).Cue == Cue.Detected && Last(2).Cue == Cue.Detected &&
@@ -1091,31 +1149,31 @@ internal static partial class Scenarios
         Request(4, 0);
         before = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).HuntUntil == 411.5,
-            "a duplicate remote action cannot restart or spend an active aim");
+        Require(Bus.Sent.Count == before && Last(Chef).HuntUntil == 418,
+            "a duplicate remote action cannot restart or spend an active lock");
         door.Advance(.8f);
-        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 0 && Last(Chef).HuntPhase == 1,
-            "moving the cage starts its timer while aiming remains free");
+        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 26 && Last(Chef).HuntPhase == 2,
+            "moving the cage leaves the instant lock intact");
         Tick(411.5f);
         Require(UiProbe.LastCageSite == Last(Runner).CageSite && Last(Runner).CageSite == Last(Chef).CageSite &&
             UiProbe.CageNotices == 2, "a remote chef's move sends the same site to the rat host");
-        Require(Last(Chef).HuntTarget == target.NetworkObjectId && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 59.5f,
+        Require(Last(Chef).HuntTarget == target.NetworkObjectId && Last(Chef).Wait == 25.5f && Last(Chef).MoveWait == 59.5f,
             "eleven rats set a twenty-six-second cooldown at lock, independent of cage movement");
-        Tick(418.49f);
-        Require(Last(Chef).HuntPhase == 2 && Last(Chef).HuntUntil == 418.5, "tracking remains active just before seven seconds");
-        Tick(418.5f);
+        Tick(417.99f);
+        Require(Last(Chef).HuntPhase == 2 && Last(Chef).HuntUntil == 418, "tracking remains active just before seven seconds");
+        Tick(418);
         Require(Last(Chef).HuntPhase == 0 && Last(Chef).HuntTarget == 0 && Last(Chef).Wait == 19,
             "tracking ends after exactly seven seconds without ending cooldown");
-        Tick(437.4f);
+        Tick(436.9f);
         before = Bus.Sent.Count;
         Request(4, 0);
         Require(Bus.Sent.Count == before && Last(Chef).HuntPhase == 0, "the hunter cannot start early");
-        Tick(437.5f);
+        Tick(437);
         Request(4, 0);
-        Require(Last(Chef).HuntPhase == 1 && Last(Chef).Wait == 0 && Last(Chef).MoveWait == 33.5f,
-            "hunt can aim again twenty-six seconds after lock");
+        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 34,
+            "hunt locks again twenty-six seconds after the first cast");
         Tick(438);
-        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 26, "the second hunt locks before the cage timer expires");
+        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 25, "the second lock remains active during the cage cooldown");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Tick(470.9f);
         door.StartInteract(Chef);
@@ -1127,7 +1185,7 @@ internal static partial class Scenarios
         door.Advance(.8f);
         AimAtRat();
         Request(4, 0);
-        Require(Last(4).HuntPhase == 1 && Last(4).Phase == Phase.Match, "a late connection leaves remote skills available");
+        Require(Last(4).HuntPhase == 2 && Last(4).Phase == Phase.Match, "a late connection leaves remote skills available");
         Tick(471.5f);
         Require(UiProbe.Moves == 3 && !door.IsOpenVar.Value && Last(Chef).MoveWait == 59.5f && Last(4).Phase == Phase.Match,
             "the cage recovers after sixty seconds and a late connection cannot cancel the move");

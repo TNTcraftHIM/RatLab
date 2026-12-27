@@ -9,6 +9,26 @@ public class ReservoirTests
         cooldown: 2f, secondsPerUnit: 3f);
 
     [Fact]
+    public void FullProjectionRestsTenSecondsThenRecoversOneSecondEveryThree()
+    {
+        var spirit = Reservoir.Spirit();
+        Assert.Equal(16f, spirit.Left(0));
+        Assert.True(spirit.Begin(0));
+        Assert.False(spirit.Expired(15.99f));
+        Assert.True(spirit.Expired(16));
+        Assert.True(spirit.End(16));
+        Assert.Equal(10f, spirit.Cooldown(16));
+        Assert.Equal(22f, spirit.Wait(16));
+        Assert.Equal(0f, spirit.Left(26));
+        Assert.Equal(1f, spirit.Left(29));
+        Assert.False(spirit.Begin(37.99f));
+        Assert.True(spirit.CanStart(38));
+        Assert.Equal(4f, spirit.Left(38));
+        Assert.Equal(16f, spirit.Left(74));
+        Assert.Equal(16f, spirit.Left(77));
+    }
+
+    [Fact]
     public void HeldSkillDrainsByElapsedTimeAndCannotRestartBeforeRelease()
     {
         var meter = NewMeter();

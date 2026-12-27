@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.10")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.11")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -20,7 +20,7 @@ public sealed class Room : BaseUnityPlugin
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
-        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P
+        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P, Key.B
     };
     private static ManualLogSource _log;
     private string _phase;
@@ -186,7 +186,7 @@ public sealed class Room : BaseUnityPlugin
         {
             if (Current == Course.Listening)
                 TryListen();
-            else if (Projection.Active && Jobs.Return(localClientId))
+            else if (Projection.Active && ReturnSpirit(localClientId))
                 Refresh();
         }
         if (Current == Course.Listening && input.GetKeyDown(Key.V))
@@ -205,8 +205,29 @@ public sealed class Room : BaseUnityPlugin
             Quick = !Quick;
             Toast(Quick ? "逆风开笼 · 开启" : "逆风开笼 · 关闭");
         }
-        if (Current == Course.Spirit && Projection.Active && input.GetKeyDown(Key.T))
-            Exercises.TradeBody();
+        if (Projection.Active && Current is Course.Spirit or Course.Wildcard)
+        {
+            if (input.GetKeyDown(Key.Y))
+                Exercises.PrepareVessel();
+            else if (input.GetKeyDown(Key.T))
+                Exercises.TradeBody();
+            else if (input.GetKeyDown(Key.G))
+                Exercises.Assist(Course.Spirit);
+            return;
+        }
+        if (Current == Course.Wildcard)
+        {
+            if (input.GetKeyDown(Key.G))
+                Exercises.WildcardAssist();
+            if (input.GetKeyDown(Key.T))
+            {
+                if (Exercises.CurrentJob == Job.Glider)
+                    Exercises.ToWall();
+                else
+                    Exercises.ToCage();
+            }
+            return;
+        }
         if (Current is Course.Swap or Course.Thunder && input.GetKeyDown(Key.G))
         {
             if (Current == Course.Swap)
@@ -222,7 +243,9 @@ public sealed class Room : BaseUnityPlugin
         }
         else if (Current is not (Course.ClosingTime or Course.RescueRelay))
         {
-            if (Current == Course.Layout && input.GetKeyDown(Key.T))
+            if (Current == Course.Flight && input.GetKeyDown(Key.T))
+                Exercises.ToWall();
+            else if (Current == Course.Layout && input.GetKeyDown(Key.T))
                 Exercises.NextTable();
             else if (!Projection.Active && input.GetKeyDown(Key.T))
                 Exercises.ToCage();
@@ -263,7 +286,15 @@ public sealed class Room : BaseUnityPlugin
         }
     }
 
-    internal static void Select(Course course)
+    internal static bool ReturnSpirit(ulong owner)
+    {
+        if (!Jobs.Return(owner))
+            return false;
+        Exercises.FollowControlledRat();
+        return true;
+    }
+
+    internal static void Select(Course course, Func<Job, bool> enabled = null)
     {
         if (!Round.Active)
             return;
@@ -277,6 +308,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Escape => Job.Fighter,
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
+            Course.Wildcard => Job.Wildcard,
             Course.Thunder => Job.Shaman,
             Course.Swap or Course.RescueRelay => Job.Magician,
             _ when TrainingRules.KitchenCourse(course) => Job.None,
@@ -285,9 +317,14 @@ public sealed class Room : BaseUnityPlugin
         ulong player = GameManager.instance.NetworkManagerReal.LocalClientId;
         Capture.Reset();
         Capture.GuardThisRound();
-        Jobs.Start(new Dictionary<ulong, Job> { [player] = job },
+        var roster = new Dictionary<ulong, Job> { [player] = job };
+        // 单机陪练共享房主的网络所有权。抽签只需知道有队友，不另授予它们技能。
+        if (course == Course.Wildcard)
+            for (int i = 1; i < Exercises.Mice.Length; i++)
+                roster[ulong.MaxValue - (ulong)i] = Job.None;
+        Jobs.Start(roster,
             new Dictionary<ulong, ChefStyle> { [player] = course == Course.Listening ? Session.Style : ChefStyle.Listen },
-            course == Course.Layout ? Restaurant.Draw(true, true) : 0);
+            course == Course.Layout ? Restaurant.Draw(true, true) : 0, enabled);
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))
             PrepCounter.Place(Exercises.AlternateCounter);
