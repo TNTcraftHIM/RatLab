@@ -1013,6 +1013,7 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Hud == "match/Chef/Miss/500" && Last(1).Cue == Cue.Quiet && NoMark(Last(4)),
             "stationary or vertical movement can foil listen");
+        Require(Almost(Last(host).Wait, 28.1f), "a miss spends the full primary cooldown from the warning");
         Tick(91);
         InputController.instance.sprint = true;
         Tick(91.1f);

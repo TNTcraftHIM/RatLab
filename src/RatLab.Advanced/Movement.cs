@@ -177,8 +177,7 @@ internal static class Movement
     }
 
     private static bool Free(RatController rat) =>
-        rat.CanControlCharacter() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
-        !rat.EnteredObject && rat.TeleporterFadeProgress <= 0.05f && !rat.GetCurrentTeleport();
+        rat.CanControlCharacter() && !rat.IsStunnedOrDead() && RatStatus.Free(rat) && rat.TeleporterFadeProgress <= 0.05f;
 
     private static bool JumpHeld()
     {

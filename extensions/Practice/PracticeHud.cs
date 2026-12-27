@@ -110,7 +110,7 @@ internal static class PracticeHud
             Course.Sudoku => "按 G 自动补上最后一格",
             Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 =>
                 "T 跟到新笼位    G 切换陪练跑动",
-            Course.Listening when Listening.CageDistance(Exercises.Chef) <= Balance.CageMoveReach =>
+            Course.Listening when CageMove.Distance(Exercises.Chef) <= Balance.CageMoveReach =>
                 "空手对准笼门，按住交互键 0.8 秒    转头或松手取消",
             Course.Listening when Session.Style == ChefStyle.Hunt => HuntRules.Focus == 0
                 ? "瞄准按 Shift 立即锁定，追踪 7 秒    G 切换跑动"

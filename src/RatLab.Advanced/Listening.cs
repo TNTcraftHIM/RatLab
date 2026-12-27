@@ -11,76 +11,39 @@ internal static class Listening
     private static Listen _clock = new();
     private static ulong _listener;
     private static Vector3 _mark;
-    private static double _expires;
 
-    public static void Reset(int rats = 1)
+    public static void Reset()
     {
         Warned.Clear();
         Detected.Clear();
-        _clock = new Listen(rats);
-        _expires = 0;
-    }
-
-    private static bool Free(RatController rat) =>
-        rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
-        !rat.EnteredObject && !rat.IsInCage() && !rat.GetCurrentTeleport();
-
-    public static float CageDistance(ChefController chef)
-    {
-        var cage = GameManager.instance.RatCage;
-        return cage ? Vector3.Distance(chef.CharacterController.transform.position, cage.transform.position) : 0f;
+        _clock = new Listen();
     }
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsSpawned)
-            return false;
-        var style = Jobs.Style(chef.OwnerClientId);
-        if (style == ChefStyle.None)
-            return false;
-        if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
-            return Recall.Begin(chef);
-        if (style == ChefStyle.Hunt)
-        {
-            if (!_clock.CanBegin(Time.time, !chef.IsHoldingItem) || !Hunt.Begin(chef))
-                return false;
-            Stealth.Break(chef);
-            return true;
-        }
-        if (!_clock.TryBegin(Time.time, !chef.IsHoldingItem, style == ChefStyle.Listen))
+        if (!_clock.TryBegin(chef.NetworkManager.ServerTime.Time))
             return false;
 
-        Stealth.Break(chef);
-        if (style == ChefStyle.Scarecrow)
-        {
-            FieldEffects.Scarecrow(chef);
-            return true;
-        }
         _listener = chef.OwnerClientId;
-        _expires = chef.NetworkManager.ServerTime.Time + Listen.Windup;
         Detected.Clear();
         Warned.Clear();
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (Free(rat))
+            if (RatStatus.CanLocate(rat))
                 Warned.Add(rat.NetworkObjectId);
         }
         return true;
     }
 
-    // 追猎只有在连续瞄准成功的那一帧才消耗主技。
-    internal static void HuntLocked() => _clock.TryBegin(Time.time, true, listen: false);
-
     public static bool Resolve()
     {
-        if (!_clock.TryResolve(Time.time))
+        var game = GameManager.instance;
+        if (!_clock.TryResolve(game.NetworkManager.ServerTime.Time))
             return false;
 
-        var game = GameManager.instance;
-        _expires = game.NetworkManager.ServerTime.Time + Listen.MarkerSeconds;
         foreach (var rat in game.RatControllers)
         {
-            if (!Free(rat) || !Warned.Contains(rat.NetworkObjectId))
+            if (!RatStatus.CanLocate(rat) || !Warned.Contains(rat.NetworkObjectId))
                 continue;
             var velocity = rat.SyncedVelocity.Value;
             if (!Listen.Audible(velocity.x, velocity.z) || !Detected.Add(rat.NetworkObjectId))
@@ -95,7 +58,7 @@ internal static class Listening
                 {
                     Kind = EffectKind.Echo,
                     Actor = rat.NetworkObjectId,
-                    Start = _expires,
+                    Start = _clock.Until,
                     X = point.x,
                     Y = point.y,
                     Z = point.z
@@ -107,19 +70,12 @@ internal static class Listening
     public static void Write(PlayerController player, ref Frame frame)
     {
         bool chef = player is ChefController;
-        if (chef)
-        {
-            frame.Wait = _clock.Remaining(Time.time);
-            frame.Cooldown = _clock.Cooldown;
-            if (player.OwnerClientId != _listener)
-                return;
-        }
-        if (_expires <= player.NetworkManager.ServerTime.Time ||
-            (!chef && !Warned.Contains(player.NetworkObjectId)))
+        if (_clock.Until <= player.NetworkManager.ServerTime.Time ||
+            (chef ? player.OwnerClientId != _listener : !Warned.Contains(player.NetworkObjectId)))
             return;
 
         frame.Sequence = _clock.Sequence;
-        frame.CueUntil = _expires;
+        frame.CueUntil = _clock.Until;
         if (_clock.Pending)
             frame.Cue = Cue.Windup;
         else if (!chef)

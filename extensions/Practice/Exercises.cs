@@ -579,7 +579,7 @@ internal static partial class Exercises
         if (_autoListen > 0 && Time.time >= _autoListen)
         {
             _autoListen = 0;
-            Room.TryListen();
+            Room.TryChefSkill();
         }
     }
 

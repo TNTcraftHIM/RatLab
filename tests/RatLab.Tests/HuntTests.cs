@@ -118,16 +118,15 @@ public class HuntTests
     [InlineData(12, 22f)]
     public void CheckingAimDoesNotSpendTheCooldownUntilConfirmation(int rats, float cooldown)
     {
-        var primary = new Listen(rats);
-        Assert.False(primary.CanBegin(10f, false));
-        Assert.True(primary.CanBegin(10f, true));
-        Assert.True(primary.CanBegin(10.25f, true));
+        var primary = new ChefCooldown(rats);
+        Assert.False(primary.Ready(10f, false));
+        Assert.True(primary.Ready(10f, true));
+        Assert.True(primary.Ready(10.25f, true));
         Assert.Equal(0f, primary.Remaining(10.5f));
-        Assert.True(primary.TryBegin(10.75f, true, listen: false));
+        primary.Spend(10.75);
         Assert.Equal(cooldown, primary.Remaining(10.75f));
-        Assert.False(primary.Pending);
-        Assert.False(primary.CanBegin(10.74f + cooldown, true));
-        Assert.True(primary.CanBegin(10.75f + cooldown, true));
+        Assert.False(primary.Ready(10.74f + cooldown, true));
+        Assert.True(primary.Ready(10.75f + cooldown, true));
     }
 
     [Theory]

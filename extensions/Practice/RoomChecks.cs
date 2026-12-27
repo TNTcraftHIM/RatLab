@@ -229,7 +229,7 @@ internal static partial class RoomChecks
         Exercises.ToCage();
         yield return Delay(.45f);
         Check("T follows the moved cage, cooldown prevents a new hold",
-            Listening.CageDistance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
+            CageMove.Distance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door));
     }
 
@@ -414,7 +414,7 @@ internal static partial class RoomChecks
         var grip = mouse.GetComponentInChildren<RatPickupInteractable>();
         var anchor = chef.CharacterController.transform.position;
         float placed = Time.time;
-        Check("six second scarecrow creates one cooldown", Room.TryListen() && FieldEffects.DecoyFor(actor) &&
+        Check("six second scarecrow creates one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
             Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - 6f) < .01f &&
             Mathf.Abs(Jobs.State(chef).Wait - 30) < .01f);
         chef.TeleportTo(anchor + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
@@ -423,7 +423,7 @@ internal static partial class RoomChecks
         Check("recall starts away from the original anchor", Vector3.Distance(away, anchor) > 1.5f &&
             FieldEffects.DecoyFor(actor) && Vector3.Distance(FieldEffects.DecoyFor(actor).position, anchor) < .01f);
         double started = chef.NetworkManager.ServerTime.Time;
-        Check("second Shift starts one recall despite cooldown", Room.TryListen() && !Room.TryListen() &&
+        Check("second Shift starts one recall despite cooldown", Room.TryChefSkill() && !Room.TryChefSkill() &&
             Recall.Pending(actor) && Mathf.Abs(Recall.Left(actor, started) - .8f) < .01f);
         yield return Delay(.32f);
         var label = screen.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
@@ -452,7 +452,7 @@ internal static partial class RoomChecks
             double elapsed = chef.NetworkManager.ServerTime.Time - started;
             Check("recall finishes at 0.8 seconds and removes its anchor", elapsed is >= .79 and < 1.2 &&
                 !Recall.Pending(actor) && !FieldEffects.DecoyFor(actor));
-            Check("recall leaves the first cast cooldown running", !Room.TryListen() &&
+            Check("recall leaves the first cast cooldown running", !Room.TryChefSkill() &&
                 Mathf.Abs(Jobs.State(chef).Wait + Time.time - placed - 30) < .05f);
             var landing = chef.CharacterController.transform.position;
             Room.Trace($"Recall blocked={blocked} anchor={anchor} away={away} landed={landing} elapsed={elapsed:F2}");
@@ -691,7 +691,7 @@ internal static partial class RoomChecks
         yield return Delay(.7f);
         float listenAt = Time.time;
         double warningAt = game.NetworkManager.ServerTime.Time;
-        Check("chef rings once", Room.TryListen() && !Room.TryListen());
+        Check("chef rings once", Room.TryChefSkill() && !Room.TryChefSkill());
         Check("whole-map warning lasts 1.8 seconds", System.Math.Abs(Jobs.State(chef).CueUntil - warningAt - 1.8) < .01);
         yield return Delay(.35f);
         Snapshot("listen");
@@ -709,7 +709,7 @@ internal static partial class RoomChecks
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
         yield return Delay(.9f);
-        Check("probe stationary", Room.TryListen());
+        Check("probe stationary", Room.TryChefSkill());
         yield return Delay(Listen.Windup + .25f);
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
         chef.MovementStateVar.Value = ChefMovementState.Prone;
@@ -727,7 +727,7 @@ internal static partial class RoomChecks
         Session.Style = ChefStyle.Scarecrow;
         Room.Select(Course.Listening);
         yield return Delay(.75f);
-        Check("double starts without a scan", Room.TryListen() && FieldEffects.ChefDouble &&
+        Check("double starts without a scan", Room.TryChefSkill() && FieldEffects.ChefDouble &&
             Jobs.State(chef).Cue == Cue.None && Mathf.Abs(Jobs.State(chef).Wait - 30) < .001f);
         var home = chef.CharacterController.transform.position;
         chef.TeleportTo(home + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
@@ -751,14 +751,14 @@ internal static partial class RoomChecks
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
         yield return Delay(.7f);
-        Check("hunter aims without spending cooldown", Room.TryListen() && Jobs.State(chef).HuntPhase == 1 &&
+        Check("hunter aims without spending cooldown", Room.TryChefSkill() && Jobs.State(chef).HuntPhase == 1 &&
             Jobs.State(chef).Wait == 0);
         chef.CameraPositionTransform.LookAt(chef.CameraPositionTransform.position + Vector3.up + Vector3.back);
         yield return Delay(.2f);
         Check("lost aim before lock costs no cooldown", Jobs.State(chef).HuntPhase == 3 && Jobs.State(chef).Wait == 0);
         chef.CameraPositionTransform.LookAt(rat.CharacterController.transform.position);
         double aimedAt = game.NetworkManager.ServerTime.Time;
-        Check("hunter can retry immediately", Room.TryListen() && Jobs.State(chef).HuntPhase == 1 &&
+        Check("hunter can retry immediately", Room.TryChefSkill() && Jobs.State(chef).HuntPhase == 1 &&
             System.Math.Abs(Jobs.State(chef).HuntUntil - aimedAt - .5) < .05);
         yield return Delay(.7f);
         Check("configured focus charges only after lock", Jobs.State(chef).HuntPhase == 2 &&
@@ -768,8 +768,8 @@ internal static partial class RoomChecks
         Exercises.Assist(Course.Listening);
         yield return Delay(.7f);
         chef.CameraPositionTransform.LookAt(rat.CharacterController.transform.position);
-        Check("default hunter locks immediately", HuntRules.Focus == 0 && Room.TryListen() &&
-            Jobs.State(chef).HuntPhase == 2 && !Room.TryListen());
+        Check("default hunter locks immediately", HuntRules.Focus == 0 && Room.TryChefSkill() &&
+            Jobs.State(chef).HuntPhase == 2 && !Room.TryChefSkill());
         var hunt = Jobs.State(chef);
         double lockedAt = game.NetworkManager.ServerTime.Time - (hunt.Cooldown - hunt.Wait);
         Check("hunter locks one mouse for seven seconds and starts cooldown on lock",

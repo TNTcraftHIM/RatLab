@@ -80,7 +80,7 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         bool used = player switch
         {
-            ChefController chef => Listening.Begin(chef),
+            ChefController chef => ChefSkills.Begin(chef),
             GhostController => Jobs.Return(sender),
             _ => false
         };

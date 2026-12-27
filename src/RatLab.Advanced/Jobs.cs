@@ -15,10 +15,7 @@ internal static class Jobs
     private static ulong _wildcard;
     private static double _rotationAt;
     private static Dictionary<ulong, Job> _assigned = new();
-    private static Dictionary<ulong, ChefStyle> _styles = new();
     private static float _recallAfter, _escapeUntil;
-
-    public static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
         System.Func<Job, bool> enabled = null)
@@ -26,12 +23,10 @@ internal static class Jobs
         FieldEffects.Clear();
         Restaurant.Apply(layout);
         Projection.End(false);
-        Listening.Reset(assigned.Count);
+        ChefSkills.Start(assigned.Count, styles);
         Stealth.Reset();
         BonusOvens.Reset();
-        Hunt.Reset();
         _assigned = assigned;
-        _styles = styles;
         Energy.Clear();
         _deck = null;
         _rotationAt = 0;
@@ -101,7 +96,7 @@ internal static class Jobs
         {
             if (energy.Active)
                 return job == Job.Scout && energy.End(Time.time);
-            if (!energy.CanStart(Time.time) || !Free(rat))
+            if (!energy.CanStart(Time.time) || !RatStatus.Free(rat))
                 return false;
             if (job == Job.Medium)
             {
@@ -116,10 +111,10 @@ internal static class Jobs
             return Strain(rat);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Fighter => Free(rat),
-            Job.Trickster => Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
+            Job.Fighter => RatStatus.Free(rat),
+            Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
-            Job.Shaman => Free(rat) && Powers.TryThunder(rat),
+            Job.Shaman => RatStatus.Free(rat) && Powers.TryThunder(rat),
             _ => false
         });
     }
@@ -136,9 +131,7 @@ internal static class Jobs
     {
         bool changed = Plugin.BreathEnabled && Stealth.Tick();
         changed |= BonusOvens.Tick(Plugin.ExtraTasks);
-        changed |= Listening.Resolve();
-        changed |= Hunt.Tick();
-        changed |= Recall.Tick();
+        changed |= ChefSkills.Tick();
         foreach (var pair in Energy)
         {
             var energy = pair.Value;
@@ -206,9 +199,6 @@ internal static class Jobs
         }
     }
 
-    private static bool Free(RatController rat) =>
-        !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
-
     public static Frame State(PlayerController player)
     {
         ulong id = player.OwnerClientId;
@@ -219,7 +209,6 @@ internal static class Jobs
         if (player is ChefController)
         {
             result.Job = Job.Chef;
-            result.Style = Style(id);
             result.GripLock = Capture.BlockSecondsLeft(id);
             result.EscapeLock = EscapeLock;
         }
@@ -259,8 +248,7 @@ internal static class Jobs
             Stealth.Write(ref result);
         else
             result.BreathWait = -1;
-        Hunt.Write(player, ref result);
-        Listening.Write(player, ref result);
+        ChefSkills.Write(player, ref result);
         return result;
     }
 }

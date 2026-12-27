@@ -13,6 +13,12 @@ internal static class CageMove
     private static readonly Dictionary<ulong, float> ReadyAt = new();
     internal static int LastSite { get; private set; }
 
+    public static float Distance(ChefController chef)
+    {
+        var cage = GameManager.instance.RatCage;
+        return cage ? Vector3.Distance(chef.CharacterController.transform.position, cage.transform.position) : float.PositiveInfinity;
+    }
+
     public static float Remaining(ulong ownerClientId)
     {
         if (!Plugin.MovingCage)
@@ -35,7 +41,7 @@ internal static class CageMove
         var cage = GameManager.instance.RatCage;
         __result = cage && cage.CageDoorInteractable == __instance && !chef.IsHoldingItem &&
             !__instance.IsOpenVar.Value && (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == chef) &&
-            Listening.CageDistance(chef) <= Balance.CageMoveReach && cage.GetRatReport().CaughtCount == 0;
+            Distance(chef) <= Balance.CageMoveReach && cage.GetRatReport().CaughtCount == 0;
     }
 
     [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.GetText))]
@@ -82,7 +88,7 @@ internal static class CageMove
         var cage = game.RatCage;
         if (!Plugin.Active || !game.IsHost || !cage || !cage.IsSpawned || !chef || !chef.IsSpawned ||
             Remaining(chef.OwnerClientId) != 0 || chef.IsHoldingItem ||
-            Listening.CageDistance(chef) > Balance.CageMoveReach || cage.CageDoorInteractable.IsOpenVar.Value ||
+            Distance(chef) > Balance.CageMoveReach || cage.CageDoorInteractable.IsOpenVar.Value ||
             cage.CageDoorInteractable.IsTimingVar.Value || cage.GetRatReport().CaughtCount != 0 ||
             game.ChefControllers.Exists(c => c && c.HeldRat))
             return false;

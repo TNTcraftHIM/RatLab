@@ -185,7 +185,7 @@ public sealed class Room : BaseUnityPlugin
         if (LocalView.ActionPressed())
         {
             if (Current == Course.Listening)
-                TryListen();
+                TryChefSkill();
             else if (Projection.Active && ReturnSpirit(localClientId))
                 Refresh();
         }
@@ -337,9 +337,9 @@ public sealed class Room : BaseUnityPlugin
         Trace("Set course " + course);
     }
 
-    internal static bool TryListen()
+    internal static bool TryChefSkill()
     {
-        if (!Round.Active || TrainingRules.KitchenCourse(Current) || !Listening.Begin(Exercises.Chef))
+        if (!Round.Active || TrainingRules.KitchenCourse(Current) || !ChefSkills.Begin(Exercises.Chef))
             return false;
         Refresh();
         return true;

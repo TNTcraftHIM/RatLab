@@ -1,39 +1,30 @@
-using System;
-
 namespace RatLab.Advanced;
 
-/// <summary>开局按鼠数锁定厨师主技冷却。敲锅在预警结束时判定移动。</summary>
+/// <summary>敲锅预警与结算共用服务器时间，同一声只取一次样。</summary>
 internal sealed class Listen
 {
     public static float Windup => Tuning.Current.WarningTenths / 10f;
     public static float MarkerSeconds => Tuning.Current.EchoTenths / 10f;
-    public float Cooldown { get; }
     public int Sequence { get; private set; }
     public bool Pending { get; private set; }
-    public float StartedAt { get; private set; }
+    public double Until { get; private set; }
 
-    public Listen(int rats = 1) => Cooldown = rats >= 12 ? Tuning.Current.ChefLargeCd :
-        rats >= 8 ? Tuning.Current.ChefMidCd : Tuning.Current.ChefCd;
-
-    public float Remaining(float now) => Sequence == 0 ? 0f : Math.Max(0f, Cooldown - (now - StartedAt));
-
-    public bool CanBegin(float now, bool emptyHands) => !Pending && emptyHands && Remaining(now) == 0;
-
-    public bool TryBegin(float now, bool emptyHands, bool listen = true)
+    public bool TryBegin(double now)
     {
-        if (!CanBegin(now, emptyHands))
+        if (Pending)
             return false;
-        StartedAt = now;
+        Until = now + Windup;
         Sequence++;
-        Pending = listen;
+        Pending = true;
         return true;
     }
 
-    public bool TryResolve(float now)
+    public bool TryResolve(double now)
     {
-        if (!Pending || now < StartedAt + Windup)
+        if (!Pending || now < Until)
             return false;
         Pending = false;
+        Until = now + MarkerSeconds;
         return true;
     }
 

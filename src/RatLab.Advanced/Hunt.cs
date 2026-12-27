@@ -17,12 +17,7 @@ internal static class Hunt
         _clock = default;
     }
 
-    private static bool Ready(ChefController chef) =>
-        chef && chef.IsSpawned && !chef.IsHoldingItem;
-
-    private static bool Free(RatController rat) =>
-        rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
-        !rat.EnteredObject && !rat.IsInCage() && !rat.GetCurrentTeleport();
+    public static bool Locked => _clock.Phase == 2;
 
     private static bool Visible(Transform eye, RatController rat, out float dot)
     {
@@ -36,13 +31,13 @@ internal static class Hunt
 
     public static bool Begin(ChefController chef)
     {
-        if (!_clock.CanBegin || !Ready(chef) || !chef.IsServer)
+        if (!_clock.CanBegin)
             return false;
         RatController target = null;
         float best = 0;
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (!Free(rat) || !Visible(chef.CameraPositionTransform, rat, out float dot) || dot <= best)
+            if (!RatStatus.CanLocate(rat) || !Visible(chef.CameraPositionTransform, rat, out float dot) || dot <= best)
                 continue;
             target = rat;
             best = dot;
@@ -53,8 +48,6 @@ internal static class Hunt
         _chef = chef;
         // 选中目标时已经确认视线。零秒瞄准直接结算，不在下一帧重新验视野。
         _clock.Begin(chef.NetworkManager.ServerTime.Time, Tuning.Current);
-        if (_clock.Phase == 2)
-            Listening.HuntLocked();
         return true;
     }
 
@@ -67,11 +60,9 @@ internal static class Hunt
             Reset();
             return true;
         }
-        bool eligible = Ready(_chef) && Free(_target);
+        bool eligible = !_chef.IsHoldingItem && RatStatus.CanLocate(_target);
         bool visible = _clock.Phase == 1 && eligible && Visible(_chef.CameraPositionTransform, _target, out _);
         bool changed = _clock.Tick(_chef.NetworkManager.ServerTime.Time, eligible, visible);
-        if (changed && _clock.Phase == 2)
-            Listening.HuntLocked();
         if (_clock.Phase == 0)
             Reset();
         return changed;
@@ -83,7 +74,7 @@ internal static class Hunt
             return;
         frame.HuntPhase = _clock.Phase;
         frame.HuntUntil = _clock.Until;
-        if (_clock.Phase == 2 && player == _chef)
+        if (Locked && player == _chef)
             frame.HuntTarget = _target.NetworkObjectId;
     }
 }
