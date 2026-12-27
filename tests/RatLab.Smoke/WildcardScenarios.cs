@@ -112,5 +112,19 @@ internal static partial class Scenarios
         Physics.Wall = false;
         Require(Last(Runner).Job == Job.Glider && Runner.Velocity.y > 0 && Almost(Runner.SprintAmountVar.Value, .1f),
             "the host glider uses the forty-percent wall cost selected at the start");
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        var jump = InputController.instance.PlayerInput.actions["Jump"];
+        Physics.Wall = true;
+        jump.Held = true;
+        Runner.CharacterController.SimulateMovement = true;
+        Runner.Airborne(.3f, 0);
+        Runner.SprintAmountVar.Value = .5f;
+        Runner.PhysicsTick();
+        Require(Almost(Runner.CharacterController.AppliedStep.y, 1.2f * Time.fixedDeltaTime) &&
+            Almost(Runner.SprintAmountVar.Value, .496f), "the configured kick cost does not replace continuous sprint-rate climbing");
+        Runner.CharacterController.SimulateMovement = false;
+        jump.Held = false;
+        Physics.Wall = false;
     }
 }

@@ -109,7 +109,7 @@ internal static partial class Scenarios
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
-        Require((string)manifest.ConstructorArguments[2].Value == "0.0.11", $"{name} declares the v11 plugin version");
+        Require((string)manifest.ConstructorArguments[2].Value == "0.0.11.1", $"{name} declares the v11.1 plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         Invoke(plugin, "Awake");
         return plugin;

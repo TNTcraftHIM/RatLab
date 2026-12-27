@@ -10,7 +10,7 @@ internal static class PracticeHud
     {
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "滑翔与蹬墙", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
+        "飞鼠爬墙", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
         "双炉齐鸣", "摆柜绕路实验", "百变鼠"
     };
     private static readonly string[] Hints =
@@ -23,7 +23,7 @@ internal static class PracticeHud
         "左 Shift 主技能    V 切换厨师流派",
         "60 秒内抓 3 只鼠，不可传送",
         "3 秒后厨师敲锅，听见后立即停步",
-        "按住跳跃滑翔，空中贴墙再按跳跃蹬开",
+        "朝墙按住方向和跳跃爬升，松手再跳蹬开",
         "F 离体最多 16 秒，飞近奶酪按 E 拿放",
         "F 全图落雷，震落厨师手里的鼠或物品",
         "任务和法阵每局换位",
@@ -131,7 +131,8 @@ internal static class PracticeHud
                 Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
-            Course.Flight => "G 回到空中    T 到墙边    蹬墙消耗 25% 体力",
+            Course.Flight when Movement.Climbing => "爬墙按冲刺耗体，按住冲刺也只扣一次    再跳蹬开",
+            Course.Flight => "G 练滑翔    按住前进和跳跃再按 T 贴墙    蹬墙耗体 25%",
             Course.Spirit => SpiritHint(),
             Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
@@ -174,7 +175,7 @@ internal static class PracticeHud
             return "G 让厨师放手    F 使用当前能力";
         return state.Job switch
         {
-            Job.Glider => "G 回到空中    T 到墙边    跳跃滑翔或蹬墙",
+            Job.Glider => "G 练滑翔    朝墙按住方向和跳跃，T 贴墙，松手再跳蹬开",
             Job.Scout => "G 到书柜前    F 侦察或收回",
             Job.Fighter => "G 模拟被抓    F 爆发或连按挣脱",
             Job.Shaman => "G 让厨师抱住陪练    F 落雷",

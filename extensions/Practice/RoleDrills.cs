@@ -60,26 +60,34 @@ internal static partial class Exercises
         Room.Toast("已到队友遗体旁，按 F 永久借尸");
     }
 
-    // 只选连续的原生竖直墙面，留出侧向起跳和下落的空间。
+    // 原生鼠模型有缩放。按世界碰撞体中心和半径贴墙，保留上爬、蹬开和下落的空间。
     internal static Vector3 ToWall()
     {
         if (Rat.IsHeldByChef || Rat.HeldObject || Rat.IsStunnedOrDead())
             return Vector3.zero;
         var layers = LayerMask.GetMask("Default", "DontPush", "Cage");
         var origin = new Vector3(-8.3f, 1.55f, -2.7f);
-        float radius = Rat.CharacterController.radius;
+        var controller = Rat.CharacterController;
+        var bounds = controller.bounds;
+        float radius = bounds.extents.x;
+        float reach = radius + .04f;
+        var centerOffset = bounds.center - controller.transform.position;
         foreach (var direction in new[] { Vector3.right, Vector3.back, Vector3.left, Vector3.forward })
         {
             if (!Physics.Raycast(origin, direction, out var hit, 8f, layers, QueryTriggerInteraction.Ignore) ||
                 Mathf.Abs(hit.normal.y) > .02f || Vector3.Dot(hit.normal, -direction) < .98f)
                 continue;
-            var position = hit.point + hit.normal * (radius + .015f);
-            if (Physics.CheckCapsule(position + Vector3.up * .24f, position - Vector3.up * .8f,
+            var center = hit.point + hit.normal * (radius + .015f);
+            if (Physics.CheckCapsule(center + Vector3.up * .65f, center - Vector3.up * .8f,
                     radius, layers, QueryTriggerInteraction.Ignore) ||
-                !Physics.Raycast(position - Vector3.up * .55f, direction, out var lower, radius + .04f,
-                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, lower.normal) < .99f)
+                !Physics.Raycast(center - Vector3.up * .55f, direction, out var lower, reach,
+                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, lower.normal) < .99f ||
+                !Physics.Raycast(center + Vector3.up * .55f, direction, out var upper, reach,
+                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, upper.normal) < .99f)
                 continue;
-            FaceRat(Rat, position, position + hit.normal + Vector3.down * .35f);
+            var position = center - centerOffset;
+            FaceRat(Rat, position, position - hit.normal + Vector3.up * .35f);
+            Physics.SyncTransforms();
             return hit.normal;
         }
         Room.Toast("墙边没有足够空间，按 G 练习滑翔");

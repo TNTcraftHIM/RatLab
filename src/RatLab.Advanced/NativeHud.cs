@@ -597,7 +597,7 @@ internal static class NativeHud
         if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider)
             return ("需要空手", "先放下手里的东西");
         if (job == Job.Glider && Movement.NeedsLanding)
-            return ("体力耗尽", "落地或攀爬后才能再次滑翔");
+            return ("体力耗尽", "落地后再滑翔或爬墙");
         if (job == Job.Medium && rat.GetCurrentInteractable())
             return ("正在交互", "结束操作后才能离体");
         return default;
@@ -658,7 +658,8 @@ internal static class NativeHud
                 $"全图听声，{Listen.Windup:0.#} 秒后标记仍在跑动的鼠";
         }
         if (s.Job == Job.Glider)
-            return Movement.Gliding ? "滑翔中  ·  贴墙再跳可蹬开" : "长按跳跃滑翔  ·  空中贴墙再跳蹬开";
+            return Movement.Climbing ? "爬墙中  ·  再跳蹬开" :
+                Movement.Gliding ? "滑翔中  ·  朝墙移动即可爬墙" : "按住跳跃滑翔  ·  朝墙移动爬墙";
         if (s.Job == Job.Scout && active > 0)
             return "再按一次结束侦察";
         if (s.Job == Job.Trickster && active > 0)

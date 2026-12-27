@@ -105,7 +105,25 @@ namespace UnityEngine
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation;
     }
-    public class CharacterController : Component { public float radius = .05f; }
+    public struct Bounds { public Vector3 center, extents; }
+    public class CharacterController : Component
+    {
+        // The rat's scaled world capsule is twice its local radius and starts above the floor.
+        public float radius = .05f;
+        public Bounds bounds => new()
+        {
+            center = transform.position + new Vector3(0, .12f),
+            extents = new Vector3(.1f, .12f, .1f)
+        };
+        public bool SimulateMovement, Ceiling;
+        public Vector3 AppliedStep;
+        public void Move(Vector3 displacement)
+        {
+            AppliedStep = displacement;
+            if (SimulateMovement && !(Ceiling && displacement.y > 0))
+                transform.position += displacement;
+        }
+    }
     public struct RaycastHit
     {
         public Vector3 normal;
@@ -133,11 +151,17 @@ namespace UnityEngine
     public static class Physics
     {
         public static bool Wall;
+        public static float WallDistance = .12f;
+        public static Vector3 WallNormal = new(-1);
+        public static Vector3 WallOrigin;
         public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float distance, int mask,
             QueryTriggerInteraction triggers)
         {
-            hit = new RaycastHit { normal = new Vector3(-1), distance = .05f };
-            return Wall && direction.x > .9f && distance >= hit.distance;
+            hit = new RaycastHit { normal = WallNormal, distance = WallDistance };
+            if (!Wall || direction.x <= .9f || distance < hit.distance)
+                return false;
+            WallOrigin = origin;
+            return true;
         }
         public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) => Wall;
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers) => Wall;

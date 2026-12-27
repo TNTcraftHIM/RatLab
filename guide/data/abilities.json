@@ -126,7 +126,9 @@
           {"op": "limit_descent", "effect": "下降速度上限为每秒 0.6 个单位，保留水平移动", "source": "src/RatLab.Advanced/Rules/Flight.cs#LimitDescent"},
           {"op": "spend_stamina", "effect": "滑翔每秒额外消耗 18% 体力", "source": "src/RatLab.Advanced/Rules/Flight.cs#Spend"},
           {"op": "reset_fall_distance", "effect": "滑翔时重置下落计距，停飞后落差过大仍会摔晕", "source": "src/RatLab.Advanced/Rules/Flight.cs#RecordGlide"},
-          {"op": "reset_glide", "effect": "体力耗尽后须落地或攀爬才能恢复滑翔", "source": "src/RatLab.Advanced/Movement.cs#Before"},
+          {"op": "reset_glide", "effect": "体力耗尽后须落地才能恢复滑翔", "source": "src/RatLab.Advanced/Movement.cs#Before"},
+          {"op": "climb_wall", "effect": "朝墙移动并按住跳跃，墙面可攀爬时向上移动", "source": "src/RatLab.Advanced/Movement.cs#Climb"},
+          {"op": "spend_climb", "effect": "沿用冲刺耗体率，冲刺与攀爬只算一次", "source": "src/RatLab.Advanced/Rules/Flight.cs#SpendClimb"},
           {"op": "check_wall", "effect": "空中贴墙重新按跳跃，体力足够且已离开上次蹬墙位置才可发动", "source": "src/RatLab.Advanced/Rules/Flight.cs#CanKick"},
           {"op": "kick_wall", "effect": "确认墙面后向上、向远离墙面的方向跳开", "source": "src/RatLab.Advanced/Movement.cs#Kick"},
           {"op": "spend_kick", "effect": "蹬墙起跳成功消耗 25% 体力", "source": "src/RatLab.Advanced/Rules/Flight.cs#SpendKick"}

@@ -5,6 +5,31 @@ namespace RatLab.Tests;
 
 public class FlightTests
 {
+    [Fact]
+    public void ClimbUsesSprintRateOnceAndCannotRecoverWhileClinging()
+    {
+        var flight = new Flight();
+        Assert.False(flight.CanClimb(.2f, 1));
+        Assert.True(flight.CanClimb(.21f, .02f));
+        Assert.False(flight.CanClimb(.5f, 0));
+        Assert.Equal(.496f, flight.SpendClimb(.5f, .502f, .02f, 5f), 6);
+        Assert.Equal(.496f, flight.SpendClimb(.5f, .496f, .02f, 5f), 6);
+        Assert.Equal(0, flight.SpendClimb(.002f, .005f, .02f, 5f));
+        Assert.False(flight.CanClimb(.6f, .03f));
+        flight.Land();
+        Assert.True(flight.CanClimb(.4f, .12f));
+    }
+
+    [Theory]
+    [InlineData(.01f)]
+    [InlineData(.016666667f)]
+    [InlineData(.02f)]
+    public void ClimbRateAccountsForTheFollowingGravityStep(float dt)
+    {
+        const float gravity = .25f;
+        Assert.Equal(1.2f, (Flight.ClimbStep(gravity, dt) - gravity * dt) / dt, 5);
+    }
+
     [Theory]
     [InlineData(false, .4f, 1f, false)]
     [InlineData(true, .2f, 1f, false)]

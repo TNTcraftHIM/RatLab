@@ -818,6 +818,13 @@ internal static partial class RoomChecks
         yield return Delay(.45f);
         Check("flight role", Jobs.State(rat).Job == Job.Glider);
         yield return CheckWallKick(rat);
+        foreach (bool sprinting in new[] { false, true })
+        {
+            Room.Select(Course.Flight);
+            rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
+            yield return Delay(.4f);
+            yield return CheckWallClimb(rat, sprinting);
+        }
         Room.Select(Course.Flight);
         rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
         yield return Delay(.4f);

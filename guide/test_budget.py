@@ -103,7 +103,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_glide_and_projection_include_their_optional_branches(self):
         controls = {role["id"]: {a["op"] for a in role["moves"][0]["atoms"]} for role in self.roles}
-        self.assertTrue({"kick_wall", "spend_kick"} <= controls["glider"])
+        self.assertTrue({"kick_wall", "spend_kick", "climb_wall", "spend_climb"} <= controls["glider"])
         self.assertTrue({"choose_vessel", "inhabit_body", "keep_reserve"} <= controls["medium"])
 
     def test_recall_is_part_of_the_existing_scarecrow_action(self):

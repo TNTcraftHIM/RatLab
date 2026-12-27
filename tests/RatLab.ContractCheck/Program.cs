@@ -33,7 +33,7 @@ foreach (var item in expected)
     var entry = module.Types.Single(t => t.BaseType?.FullName == "BepInEx.BaseUnityPlugin");
     var metadata = entry.CustomAttributes.Single(a => a.AttributeType.Name == "BepInPlugin").ConstructorArguments;
     Require((string)metadata[0].Value == item.Value.Id, $"Bad BepInPlugin identity on {name}");
-    Require((string)metadata[2].Value == plugin.Name.Version.ToString(3) &&
+    Require((string)metadata[2].Value == plugin.Name.Version.ToString(plugin.Name.Version.Revision == 0 ? 3 : 4) &&
         plugin.Name.Version == typeof(Program).Assembly.GetName().Version, $"Plugin version mismatch on {name}.");
     var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.Name == "BepInDependency").ToArray();
     var siblings = module.AssemblyReferences.Where(a => a.Name.StartsWith("RatLab.", StringComparison.Ordinal)).ToArray();

@@ -155,6 +155,7 @@ internal static partial class Scenarios
         Runner.PhysicsTick();
         Require(Runner.HardLandings == 3, "the next unassisted jump has normal fall damage");
         CheckWallJump();
+        CheckWallClimb();
     }
 
     private static void CheckWallJump()
@@ -187,7 +188,8 @@ internal static partial class Scenarios
         jump.Held = true;
         Attempt();
         Require(Almost(Runner.Velocity.x, -.08f) && Almost(Runner.Velocity.y, .08f) &&
-            Almost(Runner.SprintAmountVar.Value, .25f) && !UiProbe.Gliding,
+            Almost(Runner.SprintAmountVar.Value, .25f) && !UiProbe.Gliding &&
+            Almost(Physics.WallOrigin.y, Runner.CharacterController.bounds.center.y),
             "a fresh jump launches the glider up and away from the wall for a quarter of its stamina");
         jump.Held = false;
         body.position.x = -.07f;
@@ -211,6 +213,126 @@ internal static partial class Scenarios
         Physics.Wall = false;
         Runner.IsGroundedOrClimbing = true;
         Runner.PhysicsTick();
+    }
+
+    private static void CheckWallClimb()
+    {
+        var input = InputController.instance;
+        var jump = input.PlayerInput.actions["Jump"];
+        var capsule = Runner.CharacterController;
+        var body = capsule.transform;
+        var climbing = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Movement")
+            .GetProperty("Climbing", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        bool Climbing() => (bool)climbing.GetValue(null);
+        float rise = 1.2f * Time.fixedDeltaTime;
+        void Step(float airborne = .3f, float velocity = 0, float stamina = .5f)
+        {
+            Runner.Velocity = default;
+            Runner.Airborne(airborne, velocity);
+            Runner.SprintAmountVar.Value = stamina;
+            Runner.PhysicsTick();
+        }
+
+        capsule.SimulateMovement = true;
+        body.position = new Vector3(0, 1);
+        Physics.Wall = true;
+        jump.Held = true;
+        Step(airborne: .2f);
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "ground grace prevents early wall climbing");
+        input.Move = default;
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "holding jump without directional input cannot climb");
+        input.Move = new Vector3(-1);
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "steering away cannot attach to the wall behind the rat");
+        input.Move = new Vector3(1);
+        Physics.WallNormal = new Vector3(0, 1);
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "a floor normal cannot be used as a wall");
+        Physics.WallNormal = new Vector3(-.4f, 0, .916515f);
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "glancing along the wall does not count as pushing into it");
+        Physics.WallNormal = new Vector3(-1);
+        Physics.WallDistance = .2f;
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "a wall outside the capsule's reach cannot pull the rat upward");
+        Physics.WallDistance = .12f;
+        Runner.HeldObject = new PickUpInteractable();
+        Step();
+        Require(!Climbing() && Runner.SprintAmountVar.Value > .5f, "holding an item prevents climbing without a stamina charge");
+        Runner.HeldObject = null;
+        Step(velocity: .08f);
+        Require(!Climbing() && Almost(capsule.AppliedStep.y, .075f) && Runner.SprintAmountVar.Value > .5f,
+            "a faster native jump keeps its upward motion without a climbing charge");
+
+        float start = body.position.y;
+        Step();
+        Require(Climbing() && Almost(Physics.WallOrigin.y, start + .12f) && Almost(capsule.AppliedStep.y, rise) &&
+            Almost(body.position.y, start + rise) && Almost(Runner.SprintAmountVar.Value, .496f),
+            "a wall beyond the local radius is reachable from the world bounds center at 1.2 units per second");
+        for (int step = 1; step < 10; step++)
+            Runner.PhysicsTick();
+        Require(Climbing() && Almost(body.position.y, start + 10 * rise) && Almost(Runner.SprintAmountVar.Value, .46f),
+            "holding into a wall maintains a fixed rise and drains one sprint budget");
+        jump.Held = false;
+        Runner.PhysicsTick();
+        Require(!Climbing() && Almost(capsule.AppliedStep.y, rise - Runner.Movement.Gravity * Time.fixedDeltaTime) &&
+            Runner.SprintAmountVar.Value > .46f, "release immediately returns movement and regeneration to the game");
+        jump.Held = true;
+        Runner.IsSprinting = true;
+        Runner.Movement.SprintDuration = 4f;
+        Step();
+        Require(Climbing() && Almost(Runner.SprintAmountVar.Value, .495f),
+            "climbing and sprinting use the configured sprint duration only once");
+        Runner.IsSprinting = false;
+        Runner.Movement.SprintDuration = 5f;
+        Runner.TapJump();
+        Step();
+        Require(!Climbing() && Almost(capsule.AppliedStep.x, -.08f) && Almost(capsule.AppliedStep.y, .08f) &&
+            Almost(Runner.SprintAmountVar.Value, .25f), "a new press kicks away instead of charging climb and kick together");
+
+        Runner.IsGroundedOrClimbing = true;
+        Runner.Velocity = default;
+        Runner.PhysicsTick();
+        Step(stamina: .001f);
+        Require(Runner.SprintAmountVar.Value == 0, "a partial climbing step cannot overspend stamina");
+        Step();
+        Require(!Climbing() && capsule.AppliedStep.y < 0, "regenerated stamina cannot resume climbing in mid-air after exhaustion");
+        Runner.IsGroundedOrClimbing = true;
+        Runner.PhysicsTick();
+        Step();
+        Require(Climbing(), "landing allows a new climb after exhaustion");
+        void Land()
+        {
+            jump.Held = false;
+            body.position = default;
+            Runner.IsGroundedOrClimbing = true;
+            Runner.Velocity = default;
+            Runner.PhysicsTick();
+        }
+
+        Land();
+        int hard = Runner.HardLandings;
+        Step();
+        body.position.y = 5;
+        jump.Held = true;
+        Step();
+        Land();
+        Require(Runner.HardLandings == hard + 1, "fall damage uses the last height actually reached while climbing");
+        body.position.y = 8;
+        Step();
+        body.position.y = 2;
+        capsule.Ceiling = true;
+        jump.Held = true;
+        Step();
+        Require(capsule.AppliedStep.y > 0 && !Climbing() && body.position.y == 2 && Runner.SprintAmountVar.Value >= .5f,
+            "an attempted climb without upward movement does not spend stamina");
+        capsule.Ceiling = false;
+        Land();
+        Require(Runner.HardLandings == hard + 2, "an obstructed climb does not erase the previous fall height");
+        jump.Held = false;
+        Physics.Wall = false;
+        capsule.SimulateMovement = false;
     }
 
     private static void CheckLocalSpirit()

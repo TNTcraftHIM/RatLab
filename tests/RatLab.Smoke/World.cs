@@ -90,7 +90,8 @@ public class InputController : Component
         g = false;
         return true;
     }
-    public Vector3 GetMove() => new(1);
+    public Vector3 Move = new(1);
+    public Vector3 GetMove() => Move;
 }
 public class SteamNetworkManager : Component
 {
@@ -299,6 +300,10 @@ public class RatController : PlayerController
             : Math.Min(1, SprintAmountVar.Value + delta);
         if (!IsGroundedOrClimbing)
             Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
+        // CharacterController.Move receives a displacement, before the Harmony postfix runs.
+        CharacterController.Move(Velocity);
+        if (CharacterController.Ceiling && Velocity.y > 0)
+            Velocity.y = 0;
         float height = CharacterController.transform.position.y;
         if (wasGrounded && !IsGroundedOrClimbing)
             startJumpY = height;

@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch(typeof(RatController), "FixedUpdate")]
 internal static class Movement
 {
-    private enum Step { None, FreeSprint, Glide, WallJump }
+    private enum Step { None, FreeSprint, Glide, WallJump, Climb }
 
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly Vector3[] Directions =
@@ -22,11 +22,12 @@ internal static class Movement
     private static Flight _flight;
 
     public static bool Gliding { get; private set; }
+    public static bool Climbing { get; private set; }
     public static bool NeedsLanding => _flight.Exhausted;
 
     [HarmonyPrefix]
     private static void Before(RatController __instance, float ___timeSinceGrounded, bool ___inputJumpStart,
-        out (Step Action, float Energy) __state)
+        out (Step Action, float Energy, float Height) __state)
     {
         __state = default;
         var rat = __instance;
@@ -40,7 +41,7 @@ internal static class Movement
             return;
         }
 
-        Gliding = false;
+        Gliding = Climbing = false;
         if (_owner != rat)
         {
             _owner = rat;
@@ -60,12 +61,18 @@ internal static class Movement
             _flight.ObservePosition(position.x, position.z);
             if (rat.HeldObject)
                 return;
-            // 原版 Update 记下按键，FixedUpdate 只消费一次。按住可在下落时继续滑翔。
-            if (_flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy) && Free(rat) && Kick(rat, position))
-                __state = (Step.WallJump, energy);
-            else if (rat.Velocity.y < 0f && JumpHeld() && Free(rat) && _flight.LimitDescent(ref rat.Velocity.y,
+            bool press = _flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy);
+            bool held = JumpHeld();
+            if ((!press && !held) || !Free(rat))
+                return;
+            // 原版 Update 记录按下沿。点按蹬开，按住朝墙移动则爬升，离墙下落时继续滑翔。
+            if (press && Kick(rat, position))
+                __state = (Step.WallJump, energy, position.y);
+            else if (held && _flight.CanClimb(___timeSinceGrounded, energy) && Climb(rat))
+                __state = (Step.Climb, energy, position.y);
+            else if (held && rat.Velocity.y < 0f && _flight.LimitDescent(ref rat.Velocity.y,
                 rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
-                __state = (Step.Glide, energy);
+                __state = (Step.Glide, energy, position.y);
             return;
         }
 
@@ -90,7 +97,7 @@ internal static class Movement
         // 原版先检查体力再扣费。仅在当前物理步托底，结束时还原，不补满体力条。
         if (rat.IsSprinting)
         {
-            __state = (Step.FreeSprint, energy);
+            __state = (Step.FreeSprint, energy, 0);
             float reserve = 2f * Time.fixedDeltaTime / rat.Movement.SprintDuration;
             if (energy < reserve)
                 rat.SprintAmountVar.Value = reserve;
@@ -99,11 +106,23 @@ internal static class Movement
 
     [HarmonyPostfix]
     private static void After(RatController __instance, ref float ___startJumpY,
-        (Step Action, float Energy) __state)
+        (Step Action, float Energy, float Height) __state)
     {
         var rat = __instance;
         if (__state.Action == Step.FreeSprint)
             rat.SprintAmountVar.Value = __state.Energy;
+        if (__state.Action == Step.Climb)
+        {
+            float height = rat.CharacterController.transform.position.y;
+            if (height > __state.Height)
+            {
+                Climbing = true;
+                ___startJumpY = height;
+                rat.SprintAmountVar.Value = _flight.SpendClimb(__state.Energy, rat.SprintAmountVar.Value,
+                    Time.fixedDeltaTime, rat.Movement.SprintDuration);
+            }
+            return;
+        }
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
             rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
@@ -115,13 +134,34 @@ internal static class Movement
         rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime);
     }
 
+    // 控制器半径是局部尺寸。使用物理世界包围盒，避免角色缩放后射线够不到墙。
+    private static bool Climb(RatController rat)
+    {
+        float rise = Flight.ClimbStep(rat.Movement.Gravity, Time.fixedDeltaTime);
+        if (rat.Velocity.y >= rise)
+            return false;
+        var direction = MoveDirection();
+        var bounds = rat.CharacterController.bounds;
+        float reach = bounds.extents.x + .04f;
+        if (direction.sqrMagnitude < .01f ||
+            !Physics.Raycast(bounds.center, direction, out var hit, reach, Walls, QueryTriggerInteraction.Ignore) ||
+            !Flight.IsWall(hit.normal.y) || Vector3.Dot(direction, hit.normal) >= -.5f ||
+            Physics.Raycast(bounds.center, new Vector3(0, 1, 0), out _, bounds.extents.y + rise,
+                Walls, QueryTriggerInteraction.Ignore))
+            return false;
+        // 推升仍由原版 CharacterController.Move 碰撞和阻挡。不修改原生梯子状态。
+        rat.Velocity.y = rise;
+        return true;
+    }
+
     private static bool Kick(RatController rat, Vector3 origin)
     {
-        float reach = rat.CharacterController.radius + .04f;
+        var bounds = rat.CharacterController.bounds;
+        float reach = bounds.extents.x + .04f;
         var away = Vector3.zero;
         foreach (var direction in Directions)
         {
-            if (!Physics.Raycast(origin, direction, out var hit, reach, Walls, QueryTriggerInteraction.Ignore) ||
+            if (!Physics.Raycast(bounds.center, direction, out var hit, reach, Walls, QueryTriggerInteraction.Ignore) ||
                 !Flight.IsWall(hit.normal.y))
                 continue;
             reach = hit.distance;
@@ -152,13 +192,17 @@ internal static class Movement
         return _jump.IsPressed();
     }
 
-    private static void Accelerate(RatController rat)
+    private static Vector3 MoveDirection()
     {
         var move = InputController.instance.GetMove().normalized;
         var camera = GameCamera.instance.transform;
         Vector3 forward = camera.forward, right = camera.right;
         forward.y = right.y = 0f;
-        var direction = forward.normalized * move.y + right.normalized * move.x;
-        rat.Velocity += direction * (rat.Movement.SprintAcceleration * Balance.ExtraAcceleration * Time.fixedDeltaTime);
+        return forward.normalized * move.y + right.normalized * move.x;
+    }
+
+    private static void Accelerate(RatController rat)
+    {
+        rat.Velocity += MoveDirection() * (rat.Movement.SprintAcceleration * Balance.ExtraAcceleration * Time.fixedDeltaTime);
     }
 }

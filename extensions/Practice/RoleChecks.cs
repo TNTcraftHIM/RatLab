@@ -8,6 +8,76 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private static IEnumerator CheckWallClimb(RatController rat, bool sprint)
+    {
+        var away = Exercises.ToWall();
+        var step = new WaitForFixedUpdate();
+        string mode = sprint ? "climb with sprint" : "climb only";
+        if (away == Vector3.zero)
+        {
+            Check($"{mode} has a usable wall", false);
+            yield break;
+        }
+        try
+        {
+            // 先自然离地，避开原版起跳宽限期。只提供方向和按住状态，不伪造新的按下沿。
+            DrillInput.Move = Vector2.zero;
+            float start = Time.fixedTime;
+            while (Time.fixedTime - start < .24f)
+                yield return step;
+            var bounds = rat.CharacterController.bounds;
+            bool near = Physics.Raycast(bounds.center, -away, out var hit, bounds.extents.x + .04f,
+                LayerMask.GetMask("Default", "DontPush", "Cage"), QueryTriggerInteraction.Ignore);
+            Room.Trace($"{mode} center={bounds.center} world radius={bounds.extents.x:F3} distance={hit.distance:F3}");
+            Check($"{mode} starts airborne within wall reach", near && !rat.IsGroundedOrClimbing &&
+                rat.Velocity.y < 0 && !Movement.Climbing && !Movement.Gliding);
+            DrillInput.Move = Vector2.up;
+            DrillInput.HoldJump = true;
+            rat.IsSprinting = sprint;
+            float y = rat.CharacterController.transform.position.y;
+            float energy = rat.SprintAmountVar.Value;
+            int climbed = 0;
+            const int steps = 10;
+            for (int i = 0; i < steps; i++)
+            {
+                yield return step;
+                if (Movement.Climbing && !Movement.Gliding)
+                    climbed++;
+            }
+            float duration = steps * Time.fixedDeltaTime;
+            float height = rat.CharacterController.transform.position.y;
+            float cost = energy - rat.SprintAmountVar.Value;
+            Room.Trace($"{mode} steps={climbed} rise={height - y:F3} cost={cost:F4}");
+            Check($"{mode} rises at 1.2 per second", climbed == steps &&
+                Mathf.Abs(height - y - 1.2f * duration) < .015f);
+            Check($"{mode} pays one native sprint cost", rat.IsSprinting == sprint &&
+                Mathf.Abs(cost - duration / rat.Movement.SprintDuration) < .001f);
+            if (!sprint)
+                Snapshot("wall-climb");
+
+            // 松开跳跃时即使仍朝墙移动，也不再重置原版的下落起点。
+            float fallFrom = AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY");
+            DrillInput.HoldJump = false;
+            rat.IsSprinting = false;
+            yield return step;
+            Check($"{mode} releasing jump ends climb and preserves fall height", !Movement.Climbing && !Movement.Gliding &&
+                Mathf.Abs(fallFrom - height) < .005f &&
+                Mathf.Abs(AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY") - fallFrom) < .005f);
+            DrillInput.Move = Vector2.zero;
+            energy = rat.SprintAmountVar.Value;
+            AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+            yield return step;
+            Check($"{mode} fresh jump kicks off after release", !Movement.Climbing && rat.Velocity.y > 0 &&
+                Vector3.Dot(rat.Velocity, away) > 0 && Mathf.Abs(energy - rat.SprintAmountVar.Value - .25f) < .001f);
+        }
+        finally
+        {
+            DrillInput.Move = null;
+            DrillInput.HoldJump = false;
+            rat.IsSprinting = false;
+        }
+    }
+
     private static IEnumerator CheckWallKick(RatController rat)
     {
         var away = Exercises.ToWall();

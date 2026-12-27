@@ -13,8 +13,17 @@ internal struct Flight
 
     public void Land() => this = default;
 
+    public bool CanClimb(float airborne, float energy) =>
+        airborne > GroundGrace && !Exhausted && energy > 0 && _wallX == 0 && _wallZ == 0;
+
     public bool CanKick(bool pressed, float airborne, float energy) =>
-        pressed && airborne > GroundGrace && !Exhausted && energy >= KickCost && _wallX == 0 && _wallZ == 0;
+        pressed && energy >= KickCost && CanClimb(airborne, energy);
+
+    public static float ClimbStep(float gravity, float dt) => (1.2f + gravity) * dt;
+
+    // 直接沿用原版冲刺一整条体力能维持的时长。原版已扣过的部分不重复收取。
+    public float SpendClimb(float before, float after, float dt, float sprintDuration) =>
+        Charge(before - dt / sprintDuration, after, 0f);
 
     public static bool IsWall(float normalY) => Math.Abs(normalY) <= .2f;
 
