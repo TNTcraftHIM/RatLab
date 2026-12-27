@@ -1,0 +1,46 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [string]$GameDir = $env:RATLAB_GAME_DIR
+)
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'This practice room requires Windows.' }
+if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
+$source = (Resolve-Path -LiteralPath $GameDir).Path
+$dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith($source + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Choose a new directory outside your existing game installation.'
+}
+$repo = (Resolve-Path -LiteralPath "$PSScriptRoot\..\..").Path
+$archive = Join-Path $repo '.deps\BepInEx_win_x64_5.4.23.5.zip'
+if (!(Test-Path -LiteralPath $archive)) { throw 'Run ./eng/prepare.ps1 first.' }
+if ((Get-FileHash -LiteralPath $archive).Hash -ne '82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4') {
+    throw 'BepInEx archive verification failed.'
+}
+$required = 'Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data','D3D12','MonoBleedingEdge'
+foreach ($name in $required) {
+    if (!(Test-Path -LiteralPath (Join-Path $source $name))) { throw "Missing game component: $name" }
+}
+Push-Location $repo
+try {
+    dotnet build extensions/Practice -c Release -m:1 --nologo -p:UseSharedCompilation=false "-p:GameDir=$source"
+    if ($LASTEXITCODE -ne 0) { throw 'Practice build failed.' }
+} finally {
+    Pop-Location
+}
+
+New-Item -Path $dest -Type Directory | Out-Null
+foreach ($name in $required) {
+    Copy-Item -LiteralPath (Join-Path $source $name) -Destination $dest -Recurse
+}
+[IO.Compression.ZipFile]::ExtractToDirectory($archive, $dest)
+New-Item -Path "$dest\BepInEx\plugins" -ItemType Directory -Force | Out-Null
+Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice.dll" -Destination "$dest\BepInEx\plugins"
+Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut("$dest\RatLab-Practice.lnk")
+$shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
+$shortcut.WorkingDirectory = $dest
+$shortcut.Arguments = '-ratlab-practice -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
+$shortcut.Save()
+Write-Host "Practice copy ready in $dest"
