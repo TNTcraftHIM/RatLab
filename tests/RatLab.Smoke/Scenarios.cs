@@ -23,6 +23,7 @@ internal static partial class Scenarios
     private static RatController Scout => Game.RatControllers[2];
     private static RatController Other => Game.RatControllers[3];
     private static ChefController Chef => Game.ChefControllers[0];
+    private static readonly Job[] OpeningDrill = { Job.Trickster, Job.Fighter, Job.Scout, Job.Shaman };
 
     public static int Main(string[] args)
     {
@@ -36,9 +37,7 @@ internal static partial class Scenarios
             EnterLobby();
             if (_multiplayer != null)
                 CheckCapacity();
-            Game.StartRound();
-            GameCanvas.instance.CurrentScreen = new GameScreen();
-            Tick(1);
+            StartRound(1, OpeningDrill, ChefStyle.Listen);
             CheckCage();
             if (_advanced != null)
             {
@@ -51,12 +50,13 @@ internal static partial class Scenarios
                 CheckFlight();
                 CheckLocalSpirit();
                 CheckSceneEffects();
-                CheckBalancedRound();
+                CheckTeamDraw();
                 CheckLocalListen();
                 CheckStealth();
                 CheckFullDeck();
                 CheckRepeatSkills();
                 CheckChefStyle();
+                CheckRoomLimits();
             }
             else
                 CheckVanilla();
@@ -146,8 +146,10 @@ internal static partial class Scenarios
         UiProbe.Click = null;
     }
 
-    private static void Request(ulong id, byte role) =>
-        Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(new[] { role }).ToArray());
+    private static void Confirm(ulong id) => Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)));
+
+    private static void Request(ulong id, byte command) =>
+        Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(new[] { command }).ToArray());
 
     private static T Decode<T>(byte[] bytes) where T : unmanaged, INetworkSerializeByMemcpy
     {
@@ -162,6 +164,7 @@ internal static partial class Scenarios
     }
 
     private static Frame Last(ulong id) => Decode<Frame>(Bus.Sent.Last(m => m.Id == id).Bytes);
+    private static Frame Last(PlayerController actor) => Last(actor.OwnerClientId);
 
     private static void CheckCast(int start, EffectKind kind, PlayerController actor)
     {
@@ -275,26 +278,35 @@ internal static partial class Scenarios
         }
     }
 
-    private static void EnterLobby(float seconds = 0, Job local = Job.Trickster)
+    private static void EnterLobby(float seconds = 0)
     {
         Game.CurrentGameState.Value = GameState.InLobby;
         GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
         Tick(seconds);
         if (_advanced == null)
             return;
-        Request(1, (byte)Job.Fighter);
-        Request(2, (byte)Job.Scout);
-        Request(3, (byte)Job.Trickster);
-        Request(4, (byte)Job.Fighter);
+        foreach (ulong id in Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId))
+            Confirm(id);
         Draw();
-        Require(UiProbe.Notes.Any(s => s.Contains("5/5")), "ready 5/5");
-        for (int i = 0; i < JobDraw.Roles.Length && UiProbe.Choice != (int)local; i++)
-        {
-            InputController.instance.f6 = true;
-            Tick(seconds + .01f * (i + 1));
-            Draw();
-        }
-        Require(UiProbe.Hud == $"lobby/Choice/{local}/5/5/True", "select local role");
+        int count = Net.ConnectedClients.Count;
+        Require(UiProbe.Notes.Any(s => s.Contains($"{count}/{count}")) &&
+            UiProbe.Hud == $"lobby/{count}/{count}/True", "host and HUD show the confirmed roster");
+        var reply = Bus.Sent.Last();
+        var frame = Decode<Frame>(reply.Bytes);
+        Require(reply.Bytes.Length == 176 && frame.Phase == Phase.Lobby && frame.Job == Job.None &&
+            frame.Confirmed == count && frame.Players == count, "v7 confirms attendance before assigning roles");
+    }
+
+    private static void AssignDrill(Job[] rats, params ChefStyle[] chefs) =>
+        UiProbe.AssignDrill(Array.ConvertAll(rats, job => (int)job), Array.ConvertAll(chefs, style => (int)style));
+
+    private static void StartRound(float time, Job[] drill = null, params ChefStyle[] chefs)
+    {
+        Game.StartRound();
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        if (_advanced != null && drill != null)
+            AssignDrill(drill, chefs);
+        Tick(time);
     }
 
     private static void CheckCapacity()
@@ -334,8 +346,8 @@ internal static partial class Scenarios
             Scout.TauntServerRpc();
             Require(Last(2).BoostUntil > Time.time && Last(1).BoostUntil == 0 && Last(4).BoostUntil == 0,
                 "no trapped rats required and no scan grant to other players");
-            Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Trickster
-                && Last(4).Job == Job.Chef, "choice mode honors preferences only for rats");
+            Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Shaman
+                && Last(4).Job == Job.Chef, "each actor receives its own role");
             Require(Last(1).Layout != 0 && Last(1).Layout == Last(4).Layout, "all players receive one layout");
             Tick(1.25f);
             Scout.TauntServerRpc();
@@ -379,6 +391,7 @@ internal static partial class Scenarios
         Chef.CharacterController.transform.position = new Vector3(3);
         Request(4, 0);
         Chef.CharacterController.transform.position = new Vector3(10);
+        Confirm(4);
         Request(2, 0);
         Chef.OwnerClientId = 22;
         Request(4, 0);
@@ -386,7 +399,7 @@ internal static partial class Scenarios
         Other.Grab(Chef);
         Request(4, 0);
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
-        Require(Bus.Sent.Count == before, "safe radius, rat, wrong owner and occupied hands denied");
+        Require(Bus.Sent.Count == before, "safe radius, lobby confirmation, rat, wrong owner and occupied hands denied");
 
         Fighter.CharacterController.transform.position = new Vector3(12, 1, 1);
         Scout.CharacterController.transform.position = new Vector3(11);
@@ -444,7 +457,7 @@ internal static partial class Scenarios
         Require(Almost(Runner.SprintAmountVar.Value, .3f), "trickster pays no sprint cost during a boost");
         Draw();
         Require(Almost(UiProbe.Wait, 30) && Almost((float)(UiProbe.BoostUntil - Time.time), 2), "two second boost");
-        Require(UiProbe.Hud == "match/Trickster/None/100" && Last(3).Wait == 0, "another trickster stays ready");
+        Require(UiProbe.Hud == "match/Trickster/None/100" && Last(3).Wait == 0, "decoy leaves the shaman ready");
         Runner.NetworkObjectId += 1000;
         Draw();
         Require(UiProbe.Hud == null, "old actor does not inherit HUD");
@@ -527,61 +540,45 @@ internal static partial class Scenarios
         Net.ConnectedClients.Add(90, new object());
         // NGO can dispatch the taunt before this frame's Update checks the roster.
         Other.TauntServerRpc();
-        Require(UiProbe.Decoys == 1 && Last(4).Phase == Phase.Off, "late join blocks same-frame taunt");
+        Require(UiProbe.Thunder == 0 && Last(4).Phase == Phase.Off, "late join blocks same-frame taunt");
         Tick(40);
         Other.TauntServerRpc();
-        Require(UiProbe.Decoys == 1 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
+        Require(UiProbe.Thunder == 0 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
         Draw();
         Require(UiProbe.Hud == "off" && Last(4).Phase == Phase.Off, "participant change notice");
         Net.Disconnect(90);
         Game.CurrentGameState.Value = GameState.InLobby;
         Tick(42);
-        Request(1, 3);
-        Request(2, 1);
-        Request(4, 2);
+        Confirm(1);
+        Confirm(2);
+        Request(3, (byte)Job.Trickster);
+        Confirm(4);
+        Require(Last(4).Confirmed == 4, "a five-byte packet cannot confirm the missing player");
         Game.StartRound();
         Tick(44);
         Runner.TauntServerRpc();
-        Require(UiProbe.Decoys == 1, "missing player stops roles");
+        Require(UiProbe.Decoys == 1 && Last(4).Phase == Phase.Off, "missing player stops roles");
         EnterLobby(45f);
-        Game.StartRound();
-        Tick(50);
+        StartRound(50, OpeningDrill, ChefStyle.Listen);
         Runner.TauntServerRpc();
         Require(UiProbe.Decoys == 2, "new round clears cooldowns");
     }
 
-    private static void CheckBalancedRound()
+    private static void CheckTeamDraw()
     {
-        // Make the host a chef. Three rats all choose Fighter; the host opts into balanced assignment.
         Game.RatControllers.Remove(Runner);
         Game.ChefControllers.Add(new ChefController { OwnerClientId = 0, NetworkObjectId = 500 });
-        Game.CurrentGameState.Value = GameState.InLobby;
-        GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
-        Tick(60);
-        Draw("随机均分职业");
-        for (ulong id = 1; id <= 4; id++)
-            Request(id, (byte)Job.Fighter);
-        Require(Last(4).Mode == Assignment.Balanced, "lobby sends balanced mode");
-        InputController.instance.f6 = true;
-        Tick(60.1f);
-        Draw();
-        Require(UiProbe.Hud == "lobby/Balanced/Trickster/5/5/True", "F6 cannot override balanced mode");
-        foreach (ChefStyle style in Enum.GetValues(typeof(ChefStyle)))
-        {
-            Require(UiProbe.Style == (int)style && UiProbe.Choice == (int)Job.Trickster,
-                "F7 cycles only chef preference during balanced assignment");
-            InputController.instance.f7 = true;
-            Tick(Time.time + .01f);
-            Draw();
-        }
-        Require(UiProbe.Style == (int)ChefStyle.Listen, "F7 returns to the original style");
-        Game.StartRound();
-        GameCanvas.instance.CurrentScreen = new GameScreen();
-        Tick(61);
+        EnterLobby(60);
+        StartRound(60.5f);
         Draw();
         var roles = new[] { Last(1).Job, Last(2).Job, Last(3).Job };
-        Require(roles.Distinct().Count() == 3 && roles.All(Roster.Selectable), "three rats evenly assigned");
-        Require(UiProbe.Hud == "match/Chef/None/500" && Last(4).Job == Job.Chef, "chefs stay chefs");
+        Require(roles.Any(job => job is Job.Trickster or Job.Fighter) &&
+            roles.Any(job => job is Job.Scout or Job.Glider) &&
+            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician), "three rats cover the three groups");
+        Require(UiProbe.Hud == "match/Chef/None/500" && Last(4).Job == Job.Chef &&
+            UiProbe.Style != (int)Last(4).Style, "the two chefs get different styles");
+        AssignDrill(roles, ChefStyle.Hunt, ChefStyle.Listen);
+        Tick(61);
     }
 
     private static void CheckLocalListen()
@@ -609,13 +606,14 @@ internal static partial class Scenarios
         Require(Last(4).Cue == Cue.Miss && Last(1).Cue == Cue.Quiet && NoMark(Last(4)), "stationary or vertical movement can foil listen");
         Tick(91);
         Request(4, 0);
-        Require(Last(4).Wait > 0, "second chef cannot bypass team cooldown");
-        Tick(91.25f);
-        Request(4, 0);
-        Require(Almost(Last(4).Wait, 30) && Last(4).Sequence == 2, "remote chef can cast after cooldown");
+        Require(Last(4).Wait > 0 && UiProbe.Hunts == 0, "hunter cannot bypass the listener's team cooldown");
+        Tick(91.5f);
+        InputController.instance.sprint = true;
+        Tick(91.6f);
+        Require(Almost(Last(4).Wait, 30) && Last(4).Sequence == 2, "listener can cast again after cooldown");
         near.NetworkObjectId += 1000;
         near.SyncedVelocity.Value = new Vector3(2);
-        Tick(92.3f);
+        Tick(92.7f);
         Require(Last(4).Cue == Cue.Miss && Last(1).Cue == Cue.None, "new rat object did not receive the warning");
 
         Tick(122);
@@ -629,26 +627,20 @@ internal static partial class Scenarios
             Last(4).X == 33 && Last(1).Cue == Cue.Quiet && Last(2).Cue == Cue.Detected,
             "third cast resolves only the nearest of two moving rats");
         Tick(155);
-        Request(4, 0);
+        InputController.instance.sprint = true;
+        Tick(155.1f);
         Require(Last(4).Sequence == 4 && Last(4).Cue == Cue.Windup, "fourth listen is available");
     }
 
     private static void CheckChefStyle()
     {
-        Game.CurrentGameState.Value = GameState.InLobby;
-        GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
-        Tick(380);
-        InputController.instance.f7 = true;
-        Tick(380.1f);
-        foreach (ulong id in Net.ConnectedClientsIds.Where(i => i != Net.LocalClientId))
-            Request(id, (byte)Job.Scout);
-        Request(4, (byte)((int)Job.Scout | ((int)ChefStyle.Hunt << 4)));
-        Game.StartRound();
-        GameCanvas.instance.CurrentScreen = new GameScreen();
+        EnterLobby(380);
+        StartRound(380.5f);
+        AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Hunt, ChefStyle.Scarecrow);
         Tick(381);
         Draw();
         Require(UiProbe.Style == (int)ChefStyle.Scarecrow && Last(4).Style == ChefStyle.Hunt,
-            "each chef starts with their own locked preference");
+            "host and remote receive their own chef style");
         var host = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
         host.CharacterController.transform.position = new Vector3(12);
         int before = Bus.Sent.Count;

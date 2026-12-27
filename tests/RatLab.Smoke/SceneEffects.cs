@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -20,6 +21,23 @@ internal static class Restaurant
 // Drive the real host broadcast. The test replaces only the scene lookup and drawing.
 internal static class FieldEffects
 {
+    static FieldEffects()
+    {
+        UiProbe.NotifySwap = (actor, recipient) =>
+            Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
+        // Only skill drills pin a lineup. Round and network checks use the actual draw.
+        UiProbe.AssignDrill = (jobs, styles) =>
+        {
+            var game = GameManager.instance;
+            var rats = new Dictionary<ulong, Job>();
+            var chefs = new Dictionary<ulong, ChefStyle>();
+            for (int i = 0; i < game.RatControllers.Count; i++)
+                rats.Add(game.RatControllers[i].OwnerClientId, (Job)jobs[i]);
+            for (int i = 0; i < game.ChefControllers.Count; i++)
+                chefs.Add(game.ChefControllers[i].OwnerClientId, (ChefStyle)styles[i]);
+            Jobs.Start(rats, chefs, Restaurant.Layout);
+        };
+    }
     public static void Clear() { }
     public static Transform DecoyFor(ulong actor) => null;
     public static void Scarecrow(ChefController chef) => Emit(chef, EffectKind.Scarecrow);
@@ -87,9 +105,6 @@ internal static class Hunt
 
 internal static class Swap
 {
-    public static void Reset() => UiProbe.NotifySwap = (actor, recipient) =>
-        Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
-
     public static bool Try(RatController rat)
     {
         UiProbe.Swaps++;
@@ -136,6 +151,7 @@ internal static class Projection
     public static float Distance => Active ? Vector3.Distance(Body.CharacterController.transform.position,
         Spirit.CharacterController.transform.position) : float.PositiveInfinity;
     public static bool CanReturn => Active && !Body.IsHeldByChef && Distance <= .75f;
+    internal static bool IsBody(RatController rat) => Body == rat;
     public static bool Borrowed(GhostController ghost) => Active && Spirit == ghost;
 
     public static bool TryLeave(RatController rat)

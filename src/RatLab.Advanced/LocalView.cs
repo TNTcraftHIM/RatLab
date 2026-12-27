@@ -12,6 +12,22 @@ internal static class LocalView
     private static bool Fresh => _epoch != 0 && _epoch == Session.Members.Epoch &&
         Time.unscaledTime - _receivedAt < 1.6f;
 
+    internal static double ChefStormUntil
+    {
+        get
+        {
+            var game = GameManager.instance;
+            if (!game || !Fresh || _state.Phase != Phase.Match || _state.Job != Job.Chef ||
+                game.CurrentGameState.Value != GameState.InGame)
+                return 0;
+            double until = game.IsHost ? Powers.StormUntil : _state.StormUntil;
+            if (!PowerRules.InStorm(game.NetworkManager.ServerTime.Time, until))
+                return 0;
+            return game.GetControlledPlayerController() is ChefController chef && chef.NetworkObjectId == _state.Actor
+                ? until : 0;
+        }
+    }
+
     public static void Receive(Frame frame)
     {
         if (frame.Phase != Phase.Match)
@@ -89,9 +105,9 @@ internal static class LocalView
             var screen = canvas.CurrentScreen;
             if (screen is GameScreen || screen is LobbySettingsScreen || screen is CustomizationScreen)
             {
-                var frame = game.IsHost ? Session.LobbyFrame(game.NetworkManager.LocalClientId) : _state;
-                bool synced = game.IsHost || (Fresh && frame.Phase == Phase.Lobby && frame.Job == Session.Preference && frame.Style == Session.Style);
-                NativeHud.Lobby(frame, synced, Session.Mode, Session.Preference);
+                var frame = game.IsHost ? Session.LobbyFrame() : _state;
+                bool synced = game.IsHost || (Fresh && frame.Phase == Phase.Lobby);
+                NativeHud.Lobby(frame, synced);
             }
             else
                 NativeHud.Hide();

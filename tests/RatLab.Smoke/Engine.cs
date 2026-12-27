@@ -10,7 +10,8 @@ public static class UiProbe
     public static bool Gliding;
     public static float Energy, Wait;
     public static double BoostUntil;
-    public static int Choice, Style, Decoys, Doubles, Intercepts, Moves, Baits, Hunts, Swaps;
+    public static int Style, Decoys, Doubles, Intercepts, Moves, Baits, Hunts, Swaps;
+    public static Action<int[], int[]> AssignDrill;
     public static Action<ulong, ulong> NotifySwap;
     public static int SwapNotices;
     public static ulong LastActor;
@@ -53,7 +54,7 @@ namespace BepInEx
 }
 namespace UnityEngine.InputSystem
 {
-    public enum Key { F6, F7, G }
+    public enum Key { G }
     public sealed class InputAction
     {
         public bool Held;
@@ -72,7 +73,11 @@ namespace UnityEngine
         public static implicit operator bool(Object o) => o != null;
     }
     public struct Quaternion { }
-    public static class Random { public static int Range(int l, int h) => l; }
+    public static class Random
+    {
+        public static bool PickLast;
+        public static int Range(int l, int h) => PickLast && h > l ? h - 1 : l;
+    }
     public class Component : Object { public Transform transform = new Transform(); }
     public class MonoBehaviour : Component { }
     public class Transform : Object { public Vector3 position, forward = new Vector3(0, 0, 1), right = new Vector3(1, 0, 0); }

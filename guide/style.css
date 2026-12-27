@@ -391,15 +391,20 @@ footer {
   color: var(--green);
   font-size: 14px;
 }
+#tryTeams {
+  margin-top: 12px;
+  font-weight: bold;
+  color: var(--green);
+}
 .bench {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
   gap: 20px;
 }
 .config,
 .preview {
-  padding: 30px;
-  gap: 18px;
+  padding: 24px 28px;
+  gap: 14px;
 }
 .config label {
   font-weight: bold;
@@ -413,7 +418,21 @@ footer {
 .config input {
   accent-color: var(--green);
   width: 100%;
-  margin: 8px 0;
+  margin: 5px 0;
+  display: block;
+}
+#presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+#presets .option {
+  justify-content: center;
+  padding: 6px 3px;
+}
+#another {
+  margin-top: auto;
 }
 .preview {
   background: var(--ink);
@@ -436,26 +455,57 @@ footer {
 }
 #chart {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(59px, 1fr));
+  gap: 7px;
+  font-size: 14px;
 }
 #chart span {
-  aspect-ratio: 1;
+  padding: 7px 0;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  background: #bbddc6;
+  border-radius: 8px;
   color: var(--ink);
   font-weight: bold;
 }
 #chart .cook {
   background: var(--gold);
 }
+[data-duty] {
+  display: inline-block;
+  border-radius: 5px;
+  padding: 1px 6px;
+  color: var(--ink);
+  font-weight: bold;
+}
+[data-duty="先锋"] { background: #bfdded; }
+[data-duty="游侠"] { background: #bbddc6; }
+[data-duty="支援"] { background: #f7cfbd; }
+#outcome {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+#outcome span {
+  padding: 2px 10px;
+}
 #chart .vacant {
   outline: 1px dashed #749a88;
   outline-offset: -1px;
   background: transparent;
   color: #a9c4b7;
+}
+#split {
+  color: var(--gold);
+  font-size: 17px;
+  font-weight: bold;
+  text-wrap: balance;
+}
+#warning:not(:empty) {
+  margin-top: 8px;
+}
+#warning {
+  color: var(--gold);
 }
 .fine {
   font-size: 14px;
@@ -466,6 +516,66 @@ footer {
   border-top: 1px solid #47655a;
   padding-top: 12px;
   margin-top: auto;
+}
+.roster {
+  margin-top: 28px;
+}
+.roster [data-duty] {
+  font-size: 13px;
+}
+.duties {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  margin: 5px 0 9px;
+  font-size: 14px;
+}
+.roster p {
+  margin-top: 6px;
+}
+.roster table {
+  width: 100%;
+  margin: 16px 0;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  text-align: left;
+}
+.roster th,
+.roster td {
+  padding: 13px 12px;
+}
+.roster thead th {
+  font-size: 14px;
+  background: var(--light);
+}
+#jobs tr + tr > * {
+  border-top: 1px solid var(--line);
+}
+#jobs th {
+  font-size: 17px;
+}
+#jobs th,
+#jobs td:first-of-type,
+.roster .range,
+.roster .example {
+  white-space: nowrap;
+}
+.roster :is(th:nth-child(3), th:nth-child(4), .range, .example) {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+}
+.roster .example {
+  font-size: 19px;
+  font-weight: bold;
+  background: #edf3e8;
+}
+.roster .effect {
+  color: var(--soft);
+  font-size: 14px;
 }
 [hidden] {
   display: none !important;
@@ -488,6 +598,17 @@ footer {
   .config,
   .preview {
     padding: 20px;
+  }
+  #presets {
+    gap: 5px;
+  }
+  #presets .option {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  .roster th,
+  .roster td {
+    padding: 11px 8px;
   }
 }
 @media (max-width: 720px) {
@@ -572,6 +693,63 @@ footer {
     gap: 5px;
     font-size: 13px;
   }
+  #presets .option {
+    font-size: clamp(11px, 3.3vw, 14px);
+  }
+  .roster h2 {
+    font-size: 20px;
+  }
+  .roster table,
+  #jobs {
+    display: block;
+  }
+  .roster thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  #jobs tr {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: 5px 8px;
+    padding: 14px;
+  }
+  #jobs tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  #jobs tr > *,
+  #jobs tr + tr > * {
+    padding: 0;
+    border-top: none;
+    min-width: 0;
+  }
+  #jobs .action,
+  #jobs .effect {
+    grid-column: 1 / -1;
+    text-wrap: balance;
+  }
+  #jobs tr td:first-of-type {
+    color: var(--green);
+    font-size: 13px;
+  }
+  #jobs .range,
+  #jobs .example {
+    font-size: 14px;
+  }
+  #jobs .example {
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--light);
+  }
+  #jobs .range::before { content: "名额 "; }
+  #jobs .example::before { content: "示例 "; }
+  #jobs .range::before,
+  #jobs .example::before {
+    font-size: 12px;
+  }
   .idea {
     min-width: 0;
   }
@@ -590,13 +768,17 @@ footer {
   }
 }
 
-#cooldowns {
-  color: var(--gold);
-  font-size: 14px;
-}
 @media (max-width: 420px) {
   nav {
     gap: 16px;
     font-size: 14px;
+  }
+  #jobs tr {
+    gap: 4px;
+    padding-inline: 10px;
+  }
+  #jobs [data-duty] {
+    font-size: 12px;
+    padding-inline: 4px;
   }
 }

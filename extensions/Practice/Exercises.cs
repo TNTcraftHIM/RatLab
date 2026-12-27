@@ -27,6 +27,8 @@ internal static class Exercises
     private static ClosingTime _challenge;
     internal static RescueRelay Relay { get; private set; }
     internal static bool OtherApproach;
+    internal static int SwapScene = 1;
+    internal static bool HoldCheese;
     private static Vector3 _approach, _doorstep, _chefStart;
     internal static string RelayText
     {
@@ -250,11 +252,24 @@ internal static class Exercises
             }
             FaceChef(Floor(anchor + new Vector3(-1.4f, 0, -1.25f)), Rat.CharacterController.transform.position);
         }
-        if (course == Course.Escape)
+        if (course == Course.Swap && SwapScene != 0)
         {
-            var pick = Rat.GetComponentInChildren<RatPickupInteractable>();
-            pick.PickUpRatServerRpc(new NetworkBehaviourReference(Rat), new NetworkBehaviourReference(Chef));
+            // 让其他候选同在笼里，沿用正式对局的选人和抓持交换。
+            for (int i = 1; i < Mice.Length; i++)
+                FaceRat(Mice[i], Cage.RatTargetTransform.position + Cage.transform.forward * (.2f * (i - 2)), DoorPoint());
+            Hold(SwapScene == 1 ? Mice[3] : Rat);
         }
+        if (course == Course.Thunder)
+        {
+            FaceChef(Floor(_center + side * 1.2f), Rat.CharacterController.transform.position);
+            FaceRat(Rat, Floor(_center + _forward * 1.5f), Chef.CameraPositionTransform.position);
+            if (HoldCheese)
+                GiveCheese();
+            else
+                Hold(Mice[1]);
+        }
+        if (course == Course.Escape)
+            Hold(Rat);
         if (course == Course.Rescue)
         {
             var edge = Outside(.19f);
@@ -343,6 +358,19 @@ internal static class Exercises
             FaceRat(Rat, Outside(.19f), DoorPoint());
         GameCamera.instance.HardsetPosition();
         Room.Toast("已来到笼门前");
+    }
+
+    private static void Hold(RatController rat) =>
+        rat.GetComponentInChildren<RatPickupInteractable>().PickUpRatServerRpc(new(rat), new(Chef));
+
+    internal static void TradeBody()
+    {
+        if (!Projection.Active)
+            return;
+        var helper = Mice[3];
+        FaceRat(helper, Floor(new Vector3(-3.65f, 0, -2.7f)), _center);
+        Swap.Exchange(helper, Rat);
+        Room.Toast("魔术师换走了你的身体！");
     }
 
     public static void GiveCheese()

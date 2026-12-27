@@ -6,18 +6,18 @@ internal struct Flight
 {
     private const float DescentPerSecond = 0.9f;
     private const float CostPerSecond = 0.25f;
-    private bool _exhausted;
+    public bool Exhausted { get; private set; }
 
-    public void Land() => _exhausted = false;
+    public void Land() => Exhausted = false;
 
     public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy)
     {
         if (energy <= 0f)
-            _exhausted = true;
+            Exhausted = true;
 
         // 原版保留 0.2 秒离地起跳宽限。y 是每步位移，原版稍后还会扣除重力。
         float floor = -Math.Max(0f, DescentPerSecond - gravity) * dt;
-        if (_exhausted || airborne <= 0.2f || y >= floor)
+        if (Exhausted || airborne <= 0.2f || y >= floor)
             return false;
         y = floor;
         return true;
@@ -28,7 +28,7 @@ internal struct Flight
         // 扣除额外滑翔消耗，保留正常冲刺扣费，抵消同帧的自然回体。
         float left = Math.Max(0f, Math.Min(before, after) - CostPerSecond * dt);
         if (left <= 0f)
-            _exhausted = true;
+            Exhausted = true;
         return left;
     }
 

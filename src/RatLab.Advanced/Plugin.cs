@@ -3,7 +3,7 @@ using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.API;
 using UnityEngine;
-using UnityEngine.InputSystem;
+using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
@@ -13,19 +13,16 @@ public sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.advanced";
     private static ConfigEntry<bool> _requested;
-    private static ConfigEntry<bool> _balanced;
     private static ConfigEntry<bool> _shuffle, _ritual, _move;
     internal static bool MovingCage => _move.Value;
     private static float _nextFrame;
 
     internal static bool Requested => _requested.Value;
-    internal static Assignment Mode => _balanced.Value ? Assignment.Balanced : Assignment.Choice;
     internal static bool Active => Round.Active && Session.Members.Running;
 
     private void Awake()
     {
         _requested = Config.Bind("Match", "Enabled", false, "所有人安装并确认后，下一局开启职业与反制。");
-        _balanced = Config.Bind("Match", "Balanced", false, "关闭时自选，开启时开局只对老鼠随机均分职业。");
         _shuffle = Config.Bind("Match", "ShuffleGoals", true, "每局重排电脑、电话、服务铃和戒指的位置。");
         _ritual = Config.Bind("Match", "ShuffleRitual", true, "随机放置复活法阵与五根蜡烛。");
         _move = Config.Bind("Match", "MoveEmptyCage", false, "空手在关好的空笼旁按 G 搬笼。厨师共用 60 秒冷却。");
@@ -42,9 +39,6 @@ public sealed class Plugin : BaseUnityPlugin
             _requested.Value = value;
         if (!value)
             return;
-        bool balanced = panel.Toggle("随机均分职业", _balanced.Value);
-        if (balanced != _balanced.Value)
-            _balanced.Value = balanced;
         bool shuffle = panel.Toggle("随机任务点", _shuffle.Value);
         bool ritual = panel.Toggle("随机复活法阵", _ritual.Value);
         bool move = panel.Toggle("厨师可搬空笼", MovingCage);
@@ -56,7 +50,7 @@ public sealed class Plugin : BaseUnityPlugin
             _shuffle.Value = shuffle;
         if (!panel.Hosting)
         {
-            panel.Note(balanced ? "开局均分鼠职 · F7 选厨师" : "F6 选鼠职 · F7 选厨师流派");
+            panel.Note("开局按职责分配鼠职和厨师流派");
             return;
         }
         var players = GameManager.instance.NetworkManager.ConnectedClientsIds;
@@ -69,13 +63,6 @@ public sealed class Plugin : BaseUnityPlugin
     private void Update()
     {
         Session.Poll();
-        if (Session.Offered && InputController.instance)
-        {
-            if (InputController.instance.GetKeyDown(Key.F6))
-                Session.Cycle();
-            if (InputController.instance.GetKeyDown(Key.F7))
-                Session.Cycle(chef: true);
-        }
         bool running = CheckPlayers();
         if (LocalView.ActionPressed())
             Session.RequestAction();
@@ -120,11 +107,18 @@ public sealed class Plugin : BaseUnityPlugin
         }
 
         Capture.GuardThisRound();
-        var rats = new System.Collections.Generic.List<ulong>();
+        var rats = new List<ulong>();
+        var chefs = new List<ulong>();
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
-            if (game.GetControlledPlayerControllerForClient(id) is RatController)
+        {
+            var player = game.GetControlledPlayerControllerForClient(id);
+            if (player is RatController)
                 rats.Add(id);
-        Jobs.Start(rats, Mode, Restaurant.Draw(_shuffle.Value, _ritual.Value));
+            else if (player is ChefController)
+                chefs.Add(id);
+        }
+        int Pick(int count) => Random.Range(0, count);
+        Jobs.Start(JobDraw.Rats(rats, Pick), JobDraw.Chefs(chefs, Pick), Restaurant.Draw(_shuffle.Value, _ritual.Value));
         _nextFrame = 0;
     }
 
@@ -159,7 +153,7 @@ public sealed class Plugin : BaseUnityPlugin
         _nextFrame = Time.unscaledTime + 0.4f;
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
-            if (Session.Members.Choice(id) == Job.None)
+            if (!Session.Members.Contains(id))
                 continue;
             if (!Active)
             {

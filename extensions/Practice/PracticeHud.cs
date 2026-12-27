@@ -10,7 +10,7 @@ internal static class PracticeHud
     {
         "假鼠分身", "截击与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "随机换位", "谁救谁"
+        "飞鼠滑翔", "灵魂出窍", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援"
     };
     private static readonly string[] Hints =
     {
@@ -24,9 +24,9 @@ internal static class PracticeHud
         "3 秒后厨师敲锅，听见后立即停步",
         "按住空格滑翔，松开落地",
         "F 离体，飞近奶酪按 E 拿放",
-        "按 F 呼雷，掩盖任务警报 4 秒",
+        "F 全图落雷，震落厨师手里的鼠或物品",
         "任务和法阵每局换位",
-        "按 F 随机和一名队友互换位置",
+        "按 F 和随机队友换位，被抱着也能用",
         "F 换位，回头对准笼门长按 E 救他"
     };
 
@@ -102,13 +102,18 @@ internal static class PracticeHud
             Course.Capture => "G 辅助抓鼠或送笼",
             Course.Sudoku => "按 G 自动补上最后一格",
             Course.Listening => "B 拿奶酪    T 到笼前    G 放诱饵或搬笼",
-            Course.Swap => "只换位置，不开笼门    T 回去看队友",
+            Course.Swap => (Exercises.SwapScene switch
+            {
+                1 => "从笼里换到厨师手里",
+                2 => "从手里换进笼子",
+                _ => "随机换位"
+            }) + "    G 换场景    J 练救援",
             Course.RescueRelay => Exercises.RelayText,
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight => "G 回到空中，注意落差",
-            Course.Spirit => "飞回身边按 F，超时死亡    G 模拟被抓",
-            Course.Thunder => "保留个人雷电设置",
+            Course.Spirit => "飞回紫色身体按 F    T 换走身体    G 模拟被抓",
+            Course.Thunder => "G 切换抱鼠或奶酪    R 重练    任务掩护 4 秒",
             _ => "停步、躲进容器或离开范围都能避开"
         };
         HudArt.Set(_hint, hint);

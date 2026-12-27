@@ -40,7 +40,7 @@ def build():
         path = "BepInEx/plugins/" + filename
         checksums.append(write_package(f"RatLab-{module}.zip", {path: data}))
         all_files[f"{i:02}-{module}/{path}"] = data
-    for file in ("RatLab-Guide.html", "RatLab-Card.html"):
+    for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
         all_files[file] = (ARTIFACTS / "guide" / file).read_bytes()
     all_files["README.txt"] = (ROOT / "docs" / "install.txt").read_text(encoding="utf-8").encode("utf-8-sig")
     checksums.append(write_package("RatLab.zip", all_files))

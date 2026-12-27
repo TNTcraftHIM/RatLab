@@ -37,7 +37,6 @@ namespace RatLab.Advanced
     internal static class Session
     {
         public static Roster Members { get; } = new();
-        public static Job Preference { get; set; } = Job.Trickster;
         public static ChefStyle Style { get; set; }
         public static void Emit(Cast cast, ulong? recipient = null)
         {
@@ -45,9 +44,7 @@ namespace RatLab.Advanced
                 FieldEffects.Play(cast);
         }
         public static bool Offered => false;
-        public static Assignment Mode => Assignment.Choice;
-        public static Frame LobbyFrame(ulong player) => default;
-        public static void Cycle() { }
+        public static Frame LobbyFrame() => default;
     }
 }
 

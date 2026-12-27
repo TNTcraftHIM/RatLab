@@ -13,8 +13,8 @@ internal sealed class Cooldowns
     {
         Job.Trickster => 30f,
         Job.Fighter => 60f,
-        Job.Shaman => 40f,
-        Job.Swapper => 20f,
+        Job.Shaman => 90f,
+        Job.Magician => 20f,
         _ => 0f
     };
 

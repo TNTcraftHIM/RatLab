@@ -1,5 +1,6 @@
 """Build one offline guide from the catalog, no network access or Python dependencies."""
 import json
+from collections import Counter
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,6 +27,11 @@ def build():
     if len({r["id"] for r in actions}) != len(actions):
         raise ValueError("Duplicate interactable class")
     ideas = load("ideas")
+    jobs = [idea["job"] for idea in ideas if "job" in idea]
+    if Counter(job["group"] for job in jobs) != {"先锋": 2, "游侠": 2, "支援": 3}:
+        raise ValueError("Expected seven rat jobs across three teams")
+    if sum(bool(idea.get("chefStyle")) for idea in ideas) != 3:
+        raise ValueError("Expected three chef styles")
     for idea in ideas:
         if idea["status"] not in {"进阶", "QoL", "原版可试", "设计草案"}:
             raise ValueError(f"Unknown status in {idea['name']}")
@@ -39,6 +45,7 @@ def build():
     OUT.mkdir(exist_ok=True, parents=True)
     (OUT / "RatLab-Guide.html").write_text(html, encoding="utf-8", newline="\n")
     (OUT / "RatLab-Card.html").write_bytes((HERE / "card.html").read_bytes())
+    (OUT / "RatLab-Balance.html").write_bytes((HERE / "balance.html").read_bytes())
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 
 

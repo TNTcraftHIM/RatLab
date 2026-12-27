@@ -43,19 +43,18 @@ public class InputController : Component
 {
     public static InputController instance = new();
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
-    public bool f6, f7, g;
+    public bool g;
     public bool sprint, sprintHeld, taunt;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;
-    public bool GetKeyDown(UnityEngine.InputSystem.Key k) => k switch
+    public bool GetKeyDown(UnityEngine.InputSystem.Key key)
     {
-        UnityEngine.InputSystem.Key.F6 => Take(ref f6),
-        UnityEngine.InputSystem.Key.F7 => Take(ref f7),
-        UnityEngine.InputSystem.Key.G => Take(ref g),
-        _ => false
-    };
-    private static bool Take(ref bool key) { bool pressed = key; key = false; return pressed; }
+        if (key != UnityEngine.InputSystem.Key.G || !g)
+            return false;
+        g = false;
+        return true;
+    }
     public Vector3 GetMove() => new(1);
 }
 public class SteamNetworkManager : Component

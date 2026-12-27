@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using BepInEx;
 using BepInEx.Logging;
@@ -144,7 +145,7 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(_checking ? Course.Sprint : Course.Rescue);
+            Select(_checking ? Course.Sprint : Course.Swap);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
             return;
@@ -171,7 +172,12 @@ public sealed class Room : BaseUnityPlugin
             }
             if (Current == Course.Listening && input.GetKeyDown(Key.V))
             {
-                Session.Style = JobDraw.NextChef(Session.Style);
+                Session.Style = Session.Style switch
+                {
+                    ChefStyle.Listen => ChefStyle.Scarecrow,
+                    ChefStyle.Scarecrow => ChefStyle.Hunt,
+                    _ => ChefStyle.Listen
+                };
                 Select(Current);
                 Toast(NativeHud.StyleName(Session.Style));
             }
@@ -182,7 +188,17 @@ public sealed class Room : BaseUnityPlugin
             }
             if (Current == Course.Listening && input.GetKeyDown(Key.B))
                 Exercises.GiveCheese();
-            if (Current == Course.RescueRelay && input.GetKeyDown(Key.G))
+            if (Current == Course.Spirit && Projection.Active && input.GetKeyDown(Key.T))
+                Exercises.TradeBody();
+            if (Current is Course.Swap or Course.Thunder && input.GetKeyDown(Key.G))
+            {
+                if (Current == Course.Swap)
+                    Exercises.SwapScene = (Exercises.SwapScene + 1) % 3;
+                else
+                    Exercises.HoldCheese = !Exercises.HoldCheese;
+                Select(Current);
+            }
+            else if (Current == Course.RescueRelay && input.GetKeyDown(Key.G))
             {
                 Exercises.OtherApproach = !Exercises.OtherApproach;
                 Select(Current);
@@ -231,15 +247,15 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Thunder => Job.Shaman,
-            Course.Swap or Course.RescueRelay => Job.Swapper,
+            Course.Swap or Course.RescueRelay => Job.Magician,
             _ => Job.Scout
         };
-        Session.Preference = job;
-        Session.Members.Confirm((uint)Round.Id, GameManager.instance.NetworkManagerReal.LocalClientId, job,
-            course == Course.Listening ? Session.Style : ChefStyle.Listen);
+        ulong player = GameManager.instance.NetworkManagerReal.LocalClientId;
+        Session.Members.Confirm((uint)Round.Id, player);
         Capture.Reset();
         Capture.GuardThisRound();
-        Jobs.Start(new[] { GameManager.instance.NetworkManagerReal.LocalClientId }, Assignment.Choice,
+        Jobs.Start(new Dictionary<ulong, Job> { [player] = job },
+            new Dictionary<ulong, ChefStyle> { [player] = course == Course.Listening ? Session.Style : ChefStyle.Listen },
             course == Course.Layout ? Restaurant.Draw(true, true) : 0);
         NativeHud.Reset();
         Exercises.Reset(course);

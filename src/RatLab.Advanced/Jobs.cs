@@ -11,9 +11,12 @@ internal static class Jobs
     private static readonly Dictionary<ulong, Struggle> Grips = new();
     private static readonly Dictionary<ulong, Reservoir> Energy = new();
     private static Dictionary<ulong, Job> _assigned = new();
+    private static Dictionary<ulong, ChefStyle> _styles = new();
     private static float _recallAfter;
 
-    public static void Start(IReadOnlyList<ulong> rats, Assignment mode, int layout = 0)
+    public static ChefStyle Style(ulong id) => _styles[id];
+
+    public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0)
     {
         FieldEffects.Clear();
         Restaurant.Apply(layout);
@@ -23,9 +26,9 @@ internal static class Jobs
         Stealth.Reset();
         Powers.Reset();
         Bait.Reset();
-        Swap.Reset();
         Hunt.Reset();
-        _assigned = JobDraw.Distribute(rats, mode, Session.Members.Choice, max => Random.Range(0, max));
+        _assigned = assigned;
+        _styles = styles;
         Energy.Clear();
         foreach (var pair in _assigned)
         {
@@ -66,7 +69,7 @@ internal static class Jobs
         {
             Job.Fighter => Free(rat) && !rat.HeldObject && Intercept.Try(rat),
             Job.Trickster => Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat),
-            Job.Swapper => Swap.Try(rat),
+            Job.Magician => Swap.Try(rat),
             Job.Shaman => Free(rat) && Powers.TryThunder(rat),
             _ => false
         }, intercept);
@@ -149,7 +152,7 @@ internal static class Jobs
         if (player is ChefController)
         {
             result.Job = Job.Chef;
-            result.Style = Session.Members.Chef(id);
+            result.Style = Style(id);
             result.GripLock = Capture.BlockSecondsLeft(id);
             result.EscapeLock = EscapeLock(id);
         }

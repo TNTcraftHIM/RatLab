@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rat Lab · 能力预算工作台</title>
+<style>
+:root{--ink:#153b32;--soft:#537066;--paper:#faf8ef;--line:#dcded1;--teal:#246c5c;--amber:#ffcf67;--red:#a93e24}
+*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.62 system-ui,"Microsoft YaHei UI",sans-serif}
+button,a,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{border:1px solid #93a69b;background:transparent;padding:.42em .86em;border-radius:7px;font-weight:650}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #df8a2b;outline-offset:3px}
+button:hover{background:#e9eee3}button[aria-pressed=true],button.solid{color:white;background:var(--ink);border-color:var(--ink)}
+main{max-width:1180px;padding:25px clamp(15px,4vw,45px) 45px;margin:auto}
+header,.flex,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}header{border-bottom:2px solid;padding-bottom:15px}
+.mark{font:bold 15px/1.4 Consolas,monospace;letter-spacing:.12em}.mark b{color:#a84428}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4vw,47px);line-height:1.15;letter-spacing:-.05em}
+h2{font-size:24px}h3{font-size:18px}p{margin-top:7px}.quiet,small{color:var(--soft)}small{font-size:14px}
+.lead{padding:30px 0 24px}.lead a{font-weight:700}a{color:#185848}
+.tag{font-size:13px;font-weight:bold;color:#754115;background:#ffedc3;padding:3px 9px;border-radius:40px;display:inline-block}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.work{display:grid;grid-template-columns: .92fr 1.28fr;gap:20px;align-items:start}
+.card{border:1px solid #cdd5c8;background:#fffef8;border-radius:12px;padding:20px}.row{border:0;border-bottom:1px solid var(--line);display:block;width:100%;text-align:left;border-radius:0;padding:12px 9px}
+.row[aria-pressed=true]{color:var(--ink);background:#e4eee5;box-shadow:inset 4px 0 var(--teal)}
+.row strong{font-size:19px}.row small{font-weight:500}.row em{font-style:normal;font-variant-numeric:tabular-nums}.track{height:7px;background:#e8e9df;display:block;border-radius:3px;position:relative;margin:9px 0 2px}
+.track b{height:100%;background:#317e6a;display:block;border-radius:3px}.over .track b{background:#bf582e}.over em{color:var(--red)}
+.track i{height:15px;position:absolute;top:-4px;background:#294139;width:2px}
+.ref{display:flex;justify-content:space-between;margin-top:10px;gap:12px}#role{font-size:28px}
+#big{font:bold 36px/1.25 Consolas,monospace}.detail{background:var(--ink);border-radius:9px;color:white;padding:15px 17px;margin:16px 0}
+.detail small{color:#e4f1e7}.bar{display:flex;height:10px;overflow:hidden;border-radius:2px;background:var(--amber);margin:9px 0}.bar span{background:#72c3a1}
+label.adjust{display:grid;grid-template-columns:104px 1fr 30px;align-items:center;gap:10px;padding:6px 0}
+input{accent-color:#257561;min-width:0;width:100%}output{font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
+#math{border-top:1px dashed #c2cec1;padding-top:10px;font-weight:650}#about{font-size:15px}
+#duel{font-size:15px;background:#f5f1df;padding:12px 14px;border-radius:6px;border-left:4px solid #b77738;margin:14px 0}
+#case{background:#f3f5eb;margin-top:22px}.controls{justify-content:flex-start}.controls label{font-weight:700}
+select{border:1px solid #819589;background:white;border-radius:5px;padding:6px 10px;max-width:100%}
+#teamInfo{padding:14px 0 3px}.badge{display:inline-flex;gap:7px;align-items:center;padding:6px 11px;margin:6px 6px 0 0;background:#e0eee6;color:#164e43;border:1px solid #b1cdc0;border-radius:5px;font-weight:650}
+details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:700;cursor:pointer}footer{padding-top:20px;font-size:14px;color:var(--soft)}.note{font-size:14px;line-height:1.6}
+@media(max-width:830px){.work{grid-template-columns:1fr}.card{padding:15px}.row{padding:9px 8px}#list{display:grid;grid-template-columns:1fr 1fr;gap:4px}.row small{display:none}.row strong{font-size:16px}.row em{font-size:14px}.track{height:5px}.row .flex{gap:4px}.ref{flex-wrap:wrap}.ref small{font-size:12px}.lead{padding:22px 0 11px}#big{font-size:30px}}
+@media(max-width:400px){#list{grid-template-columns:1fr}.row small{display:inline}.row .flex{flex-wrap:nowrap}.row strong{font-size:15px}.row small{font-size:12px}}
+</style>
+<main>
+<header><div class="mark">RAT LAB <b>/</b> BALANCE　07</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
+<section class="lead"><div class="flex"><h1>能力预算工作台</h1><span class="tag">设计估值 · 尚无真人胜率结论</span></div>
+<p>改一个条件，看看谁会因此变强。估值只在这页生效，不会改动游戏或自动分配。</p></section>
+<div class="work">
+<section class="card">
+<div class="flex"><h2>角色比较</h2><small id="ref"></small></div>
+<div class="tabs" id="sides"></div>
+<div id="list"></div>
+<div class="ref"><small>刻度线代表本侧参考值</small><small>橙色表示需要复核</small></div>
+<p class="note quiet" id="foot"></p>
+</section>
+<section class="card">
+<div class="flex"><div><small id="intent"></small><h2 id="role"></h2></div><div id="big"></div></div>
+<div class="tabs" id="moves"></div><p id="about"></p>
+<div class="detail"><div class="flex"><strong id="actionName"></strong><small id="score"></small></div><div class="bar"><span id="power"></span></div><div class="flex"><small id="mainPart"></small><small id="extraPart"></small></div></div>
+<div id="sliders"></div>
+<p id="math"></p><p id="duel"></p>
+<div class="flex"><button id="reset">恢复本招</button><button id="export" class="solid">导出本次试算 CSV</button></div>
+</section>
+</div>
+<section class="card" id="case">
+<div class="flex"><h2>同一个单厨，换一位支援</h2><span class="tag">五鼠对照局</span></div>
+<p class="quiet">固定两先锋、两游侠。只换第五人，比较谁能改变下一次抓捕。</p>
+<div id="teamInfo"></div>
+<div class="controls"><label for="support">第五人</label><select id="support"><option value="4">萨满</option><option value="5">通灵师</option><option value="6">魔术师</option></select>
+<label for="target">落雷时厨师</label><select id="target"><option value="rat">抱着老鼠</option><option value="item">拿着物品</option><option value="none">空着手</option></select></div>
+<p id="scenario" aria-live="polite"></p>
+</section>
+<details open><summary>怎样读“占模”</summary>
+<p>总预算占用 = 角色分 ÷ 本侧参考值。以侦察员 8 分为鼠队参考，厨师主技用 6 分作起点。内部占比按主效果、附效的影响点拆分。格斗者的两招共用冷却，取较高动作分加 1 点选择价值。厨师通用动作另列，每队只计一次。</p>
+<p>参考线用于发现值得验证的假设。高于参考不等于应该削弱。把对照局中真的脱险、马上重抓、队友代价分开记录。</p>
+</details>
+<details><summary>每项如何取值</summary>
+<p>主效果 1–5，依次为轻提示、改变判断、改变路线或行动、改变交锋、撤销已完成抓捕。独立附效 0–2，无、有限、可独立改变结果。兑现 0–2，严苛、局部、自己掌握或全图。机会 0–2，慢于 45 秒、16–45 秒、至多 15 秒或按需使用。压力 0–2，可事前规避、能事后补救、难以应对。自损 0–2，无、消耗或不可选风险、死亡风险。各档由设计者先估，避免把同一后果算两次。</p></details>
+<footer>本地离线版 · 刷新还原初值。设计方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/champion-insights-gwen/">Riot 格温复盘</a>、<a href="https://news.blizzard.com/en-us/article/24057477/directors-take-welcoming-venture-to-overwatch">暴雪开发者说明</a>、<a href="https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html">第五人格平衡调整</a>。刻度和赋值由 Rat Lab 提出。</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const move=(name,main,extra,x)=>({name,main,extra,x,original:x.slice()});
+const rows=[
+['诈骗师','先锋','误导 · 转移追击','假鼠直跑至多 2.2 秒，本人拐弯加速 2 秒。冷却 30 秒。','看厨师是否真的追错。假鼠跑满两秒，厨师一步没走错，不能算两秒控制。',move('分身','诱骗','冲刺',[2,2,1,1,0,0])],
+['格斗者','先锋','控制 · 防抓与自救','截击发生在抓人前，挣脱发生在被抱后。两招互斥，禁抓 1.25 秒。','同一厨师的禁抓和鼠的短免抓有重叠。比较截击救下队友与留技能自保的次数，别把两招当作能连放。',move('截击','短时禁抓','无',[3,0,0,1,1,0]),move('挣脱','脱手','禁抓',[5,1,0,0,1,0])],
+['侦察员','游侠','信息 · 转点与逃生','本人看穿墙后的厨师，期间冲刺免耗。耗尽后约 21 秒可再开。','观察追逐者是否迫使侦察员提前收招。报点依赖交流，并没有把轮廓自动共享给队友。',move('侦察','追踪','体力',[3,1,2,1,1,0])],
+['飞鼠','游侠','机动 · 开辟路线','空手下落按住跳跃滑翔，消耗体力。时机由玩家掌握，路线受地形影响。','按同一对起点和终点比较地面绕行与滑翔。落地仍被堵住时不能把全部在空时间算作脱险。',move('滑翔','路线','无',[4,0,1,2,1,1])],
+['萨满','支援','强制脱手 · 掩护任务','按 F 时所有厨师只松手一次，另有 4 秒任务雷幕。全队冷却 90 秒。','可取消已成功的抓取。厨师能立即重抓。若落雷时厨师空手，只有任务掩护仍可能产生价值。',move('全图落雷','强制脱手','任务掩护',[5,1,2,0,1,0])],
+['通灵师','支援','交互 · 潜入与搬运','以原版幽灵飞行和拿物。身体装死但可被搬走，离体最长 10 秒。','超时直接失去活身体。比较成功搬物率、死亡率和队友带走肉身后的回身率。',move('灵魂出窍','隔地交互','侦察',[4,1,2,1,1,2])],
+['魔术师','支援','换位 · 转移风险','交换两只活鼠的位置及抓持关系，可换实际肉身。花 15 个百分点饱食度，冷却 20 秒。','谁获得自由，谁接了危险？追逃位置交换会打乱判断，但没有凭空多救一人。',move('随机换位','换位','无',[4,0,1,1,1,1])],
+['敲锅听声','主技','信息 · 找人','1 秒预警后，标记最近的合格跑动鼠 2.5 秒。主技团队冷却 30 秒。','停步可以躲过。但若所有人都停了，仍可能给厨师争取巡查时间。',move('听声','快照','迫停',[3,1,1,1,0,0])],
+['稻草人','主技','误导 · 诱使绕路','假人接管接近音乐，最多 6 秒。主技团队冷却 30 秒。','真厨师仍有脚步，侦察能辨真身。比较同样路径下是否诱导了错误路线。',move('替身','假情报','藏心跳',[3,1,1,1,0,0])],
+['追猎','主技','信息 · 续追','先盯住同一只鼠 0.7 秒，才有至多 5 秒的追踪。主技团队冷却 30 秒。','锁定前能挡住视线，锁定后可进管。只计这只鼠的信息，不能按全图透视计。',move('追猎','持续追踪','无',[4,0,1,1,1,0])],
+['屏息','通用','隐蔽 · 伏击','空手趴下 0.6 秒，保持姿势至多 5 秒，团队冷却 20 秒。','代价是姿势与路线，脚步仍在。观察能否换来第一次抓取。',move('屏息','隐蔽','无',[3,0,1,1,1,1])],
+['响铃奶酪','通用','信息 · 设饵','放下真实奶酪，30 秒内首次取走时报警。团队冷却 45 秒。','幽灵也能骗响。记录误报绕行与真线索贡献。',move('挂铃','警报','无',[2,0,1,1,0,0])],
+['搬空笼','可选','地图 · 改变巡逻','仅房主开启时能用。变更关押目标点，团队冷却 60 秒。','移动后双方都要重新规划路线。对照同一布局下的守笼时间。',move('搬笼','改道','无',[4,0,1,0,1,0])]
+];
+const keys=['主效果','独立附效','可兑现性','使用机会','应对压力','自身风险'];
+const score=m=>Math.max(0,m.x.reduce((a,b,i)=>a+(i===5?-b:b),0));
+const total=r=>Math.max(...r.slice(5).map(score))+(r.length>6?1:0);
+const ref=i=>i<7?8:6;
+const pct=(a,b)=>Number((100*a/b).toFixed(1))+'%';
+let idx=4,part=5,side=0;
+function buttons(id,labels,current,click){
+ $(id).replaceChildren(...labels.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',i===current);b.onclick=()=>click(i);return b}))
+}
+function team(){
+ const i=+$('support').value,what=$('target').value;
+ $('teamInfo').innerHTML=[0,1,2,3,i].map(j=>'<span class="badge">'+rows[j][0]+' <b>'+total(rows[j])+'</b></span>').join('');
+ $('target').disabled=i!==4;
+ const text=i===4?(what==='rat'?'落雷取消一次抓取。观察同一只鼠是否立刻又被抓，另记掩护任务是否完成。':what==='item'?'掉落一件物品，记录回收路线和耽误时间。没有救下老鼠。':'本次没有掉落，仍会消耗冷却。观察 4 秒内是否出现值得掩护的机关。'):i===5?'通灵师可以绕到另一侧操作物品。观察任务进度和活着回到身体的比例。':'换位可能把另一位队友送进笼子。记录真正获救人数、队友中断的任务和实际回援。';
+ $('scenario').textContent='第五席相对参考 '+pct(total(rows[i]),8)+'。'+text;
+}
+function refresh(){
+ const r=rows[idx],m=r[part],x=m.x,base=ref(idx),value=score(m);
+ $('big').textContent=pct(total(r),base);$('score').textContent='本招 '+value+' 分';
+ $('power').style.width=pct(x[0],x[0]+x[1]);$('mainPart').textContent=m.main+' '+pct(x[0],x[0]+x[1]);
+ $('extraPart').textContent=x[1]?(m.extra==='无'?'假设新增附效':m.extra)+' '+pct(x[1],x[0]+x[1]):'单一效果';
+ $('math').textContent=x.slice(0,5).join(' + ')+' − '+x[5]+' = '+value+(r.length>6?'　角色取较高分加 1，合计 '+total(r):'');
+ $('list').replaceChildren();
+ rows.forEach((row,i)=>{
+  if((i<7?0:i<10?1:2)!==side)return;
+  const n=total(row),b=document.createElement('button');
+  b.className='row'+(n>base?' over':'');b.setAttribute('aria-pressed',idx===i);
+  b.innerHTML='<span class="flex"><strong>'+row[0]+' <small>'+row[1]+'</small></strong><em>'+n+' 分</em></span><span class="track"><b style="width:'+pct(n,14)+'"></b><i style="left:'+pct(base,14)+'"></i></span>';
+  b.onclick=()=>{idx=i;part=5;draw()};$('list').append(b)
+ });
+ team()
+}
+function draw(){
+ const r=rows[idx],m=r[part];
+ $('ref').textContent='参考 '+ref(idx)+' 分';
+ buttons('sides',['老鼠七职','厨师流派','共用工具'],side,i=>{side=i;idx=[4,7,10][i];part=5;draw()});
+ buttons('moves',r.length>6?r.slice(5).map(a=>a.name):[],part-5,i=>{part=i+5;draw()});
+ $('role').textContent=r[0];$('intent').textContent=r[1]+'　/　'+r[2];$('about').textContent=r[3];$('duel').textContent=r[4];
+ $('foot').textContent=side===0?'同角色的不同效果只在各自提供独立结果时计入。':'按单厨定标。三个主技互斥，共用动作不重复加给每个流派。';
+ $('actionName').textContent=m.name+' · 技能内占比';
+ $('sliders').replaceChildren(...keys.map((key,i)=>{
+  const l=document.createElement('label');l.className='adjust';l.textContent=key;
+  const q=document.createElement('input'),o=document.createElement('output');
+  q.type='range';q.min=i?0:1;q.max=i?2:5;q.step=1;q.setAttribute('aria-label',key);q.value=o.value=m.x[i];
+  q.oninput=()=>{m.x[i]=Number(q.value);o.value=q.value;refresh()};l.append(q,o);return l
+ }));refresh()
+}
+$('reset').onclick=()=>{const m=rows[idx][part];m.x=m.original.slice();draw()};
+$('support').onchange=$('target').onchange=team;
+$('export').onclick=()=>{
+ const data=[['身份','职责','动作',...keys,'动作分','角色分','参考点数','参考占用','主效果占比','独立附效占比','证据']];
+ rows.forEach((r,i)=>r.slice(5).forEach(m=>data.push([r[0],r[1],m.name,...m.x,score(m),total(r),ref(i),pct(total(r),ref(i)),pct(m.x[0],m.x[0]+m.x[1]),pct(m.x[1],m.x[0]+m.x[1]),'设计估值'])));
+ const a=document.createElement('a');a.download='RatLab-Budget.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+draw()
+</script>
+</html>

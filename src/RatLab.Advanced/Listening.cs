@@ -34,7 +34,7 @@ internal static class Listening
     {
         if (!chef || !chef.IsSpawned)
             return false;
-        var style = Session.Members.Chef(chef.OwnerClientId);
+        var style = Jobs.Style(chef.OwnerClientId);
         bool listen = style == ChefStyle.Listen;
         if (style == ChefStyle.Hunt && (_clock.Pending || _clock.Remaining(Time.time) > 0 || !Hunt.Begin(chef)))
             return false;

@@ -2,7 +2,7 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 21 次补丁注册
+## 插件接入的 23 次补丁注册
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -23,6 +23,8 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 | Advanced | GoalExtensions.GetGoalLocation | 后 | 服务铃、电话、戒指和电脑的任务提示跟随落点。未换场时保留原值 |
 | Advanced | GameManager.ShowAlertClientRpc | 前 | 雷幕只拦已知任务位置产生的新提示 |
 | Advanced | GameManager.ShowAlertWithIdClientRpc | 前 | 同样检查已知的任务类型，保留捕鼠夹和听声 |
+| Advanced | GameManager.TryPlayGoalAlert | 前 | 雷幕期间，厨师端跳过任务完成时另行生成的位置标记和定位音。任务结算、完成文字和提示音照常 |
+| Advanced | Extensions.Play(EventReference, Vector3) | 前 | 厨师端只掩盖机关音效和发声位置都吻合的短音，含服务铃、电脑、电话、保险箱、警报器、咬线和开阀。按键取实时位置，敲锅、脚步和持续水声照常 |
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
 | Advanced | GameManager.CreateGhostRatServerRpc | 前 | 身体已交出控制权时忽略死后三秒的重复生成请求 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前 | 房主拒绝用临时幽灵创建第二个活鼠 |

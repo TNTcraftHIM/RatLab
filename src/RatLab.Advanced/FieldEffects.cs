@@ -74,11 +74,17 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         var game = GameManager.instance;
         var actor = game.AllPlayerControllers.Find(p => p && p.IsSpawned && p.NetworkObjectId == cast.Actor);
+        if (cast.Kind == EffectKind.ThunderDrop)
+        {
+            NativeHud.Say(actor && actor.IsControlled ? "雷击脱手！快捡回来" : "雷击命中，厨师松手了！");
+            return;
+        }
         if (cast.Kind is EffectKind.Swapped or EffectKind.Swapping)
         {
             string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null);
-            NativeHud.Say(cast.Kind == EffectKind.Swapped
-                ? $"{other} 和你换了位置！" : $"和 {other} 换位  ·  饱食度 -15%", 2f);
+            bool spirit = game.GetControlledPlayerController() is GhostController;
+            NativeHud.Say(cast.Kind == EffectKind.Swapping ? $"和 {other} 换位  ·  饱食度 -15%" :
+                spirit ? $"{other} 换走了你的身体！" : $"{other} 和你换了位置！", 2f);
             return;
         }
         if (!actor)

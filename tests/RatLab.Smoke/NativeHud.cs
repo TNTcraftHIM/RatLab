@@ -7,12 +7,8 @@ internal static class NativeHud
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
-    public static void Lobby(Frame frame, bool synced, Assignment mode, Job job)
-    {
-        UiProbe.Choice = (int)job;
-        UiProbe.Style = (int)frame.Style;
-        UiProbe.Hud = $"lobby/{mode}/{job}/{frame.Confirmed}/{frame.Players}/{synced}";
-    }
+    public static void Lobby(Frame frame, bool synced) =>
+        UiProbe.Hud = $"lobby/{frame.Confirmed}/{frame.Players}/{synced}";
     public static void Draw(PlayerController actor, Frame state, float age)
     {
         UiProbe.Gliding = Movement.Gliding;

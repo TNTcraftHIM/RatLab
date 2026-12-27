@@ -15,13 +15,13 @@ internal enum Job
     Glider,
     Shaman,
     Medium,
-    Swapper
+    Magician
 }
 
-/// <summary>大厅内接收选择，开局一次性锁定。新玩家不能在局中加入生效名单。</summary>
+/// <summary>大厅内确认到场，开局一次性锁定。新玩家不能在局中加入生效名单。</summary>
 internal sealed class Roster
 {
-    private readonly Dictionary<ulong, (Job Rat, ChefStyle Chef)> _choices = new();
+    private readonly HashSet<ulong> _confirmed = new();
 
     public uint Epoch { get; private set; }
     public bool Locked { get; private set; }
@@ -30,31 +30,26 @@ internal sealed class Roster
     public void Reset(uint epoch)
     {
         Epoch = epoch;
-        _choices.Clear();
+        _confirmed.Clear();
         Locked = Running = false;
     }
 
-    public static bool Selectable(Job job) => System.Array.IndexOf(JobDraw.Roles, job) >= 0;
-
-    public bool Confirm(uint epoch, ulong id, Job job, ChefStyle chef = ChefStyle.Listen)
+    public bool Confirm(uint epoch, ulong id)
     {
-        if (Locked || Epoch == 0 || epoch != Epoch || !Selectable(job) ||
-            chef is not (ChefStyle.Listen or ChefStyle.Scarecrow or ChefStyle.Hunt))
+        if (Locked || Epoch == 0 || epoch != Epoch)
             return false;
-        _choices[id] = (job, chef);
+        _confirmed.Add(id);
         return true;
     }
 
-    public Job Choice(ulong id) => _choices.TryGetValue(id, out var entry) ? entry.Rat : Job.None;
-    public ChefStyle Chef(ulong id) => _choices.TryGetValue(id, out var entry) ? entry.Chef : ChefStyle.Listen;
-
-    public void Forget(ulong id) => _choices.Remove(id);
+    public bool Contains(ulong id) => _confirmed.Contains(id);
+    public void Forget(ulong id) => _confirmed.Remove(id);
 
     public int Confirmed(IReadOnlyList<ulong> players)
     {
         int count = 0;
         for (int i = 0; i < players.Count; i++)
-            if (_choices.ContainsKey(players[i]))
+            if (Contains(players[i]))
                 count++;
         return count;
     }

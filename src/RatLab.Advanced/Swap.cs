@@ -5,9 +5,6 @@ namespace RatLab.Advanced;
 
 internal static class Swap
 {
-    private static readonly SwapRules Rules = new();
-    public static void Reset() => Rules.Reset();
-
     public static bool Try(RatController rat)
     {
         if (!rat || !rat.IsServer || rat.ControllingClientIdVar.Value != rat.OwnerClientId ||
@@ -16,18 +13,20 @@ internal static class Swap
 
         var game = GameManager.instance;
         var origin = rat.CharacterController.transform.position;
+        bool held = rat.IsHeldByChef;
         bool inside = rat.IsInCage();
         var candidates = new List<RatController>();
         foreach (var other in game.RatControllers)
         {
             if (!other || other == rat || !Available(other))
                 continue;
-            // 原版单人陪练没有玩家接管，仍可作换位目标。
-            if (!game.InTestModeVar.Value && other.ControllingClientIdVar.Value != other.OwnerClientId)
+            // 离体中的活鼠仍是合法目标。原版单人陪练也暂时没有控制者。
+            if (!game.InTestModeVar.Value && other != Projection.Body &&
+                other.ControllingClientIdVar.Value != other.OwnerClientId)
                 continue;
             var point = other.CharacterController.transform.position;
             if (SwapRules.CanTrade(inside, other.IsInCage(), (point - origin).sqrMagnitude) &&
-                Fits(rat, point) && Fits(other, origin))
+                (other.IsHeldByChef || Fits(rat, point)) && (held || Fits(other, origin)))
                 candidates.Add(other);
         }
         if (candidates.Count == 0)
@@ -37,21 +36,43 @@ internal static class Swap
         }
 
         var target = candidates[Random.Range(0, candidates.Count)];
-        // 此原版 RPC 只通知角色拥有者传送，连带手中物品。不执行送笼计分或关门。
-        rat.MoveToCageClientRpc(target.CharacterController.transform.position, rat.FirstPersonCameraPosition.rotation);
-        target.MoveToCageClientRpc(origin, target.FirstPersonCameraPosition.rotation);
+        Exchange(rat, target);
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
         rat.HungerAmountVar.Value -= SwapRules.Cost;
-        // 给两名当事人留出辨认新地点的时间，避免多只鼠同帧反复交换。
-        Rules.Protect(rat.NetworkObjectId, target.NetworkObjectId, Time.time);
-        Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId }, target.ControllingClientIdVar.Value);
+        if (target.OwnerClientId != rat.OwnerClientId)
+            Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = rat.NetworkObjectId }, target.OwnerClientId);
         Session.Emit(new Cast { Kind = EffectKind.Swapping, Actor = target.NetworkObjectId }, rat.OwnerClientId);
         return true;
     }
 
+    internal static void Exchange(RatController rat, RatController target)
+    {
+        // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
+        var origin = rat.CharacterController.transform.position;
+        var destination = target.CharacterController.transform.position;
+        (rat.HeldByVar.Value, target.HeldByVar.Value) = (target.HeldByVar.Value, rat.HeldByVar.Value);
+        Move(rat, destination);
+        Move(target, origin);
+    }
+
+    private static void Move(RatController rat, Vector3 position)
+    {
+        if (rat.HeldByVar.Value.TryGet(out ChefController chef))
+        {
+            chef.HeldRatVar.Value = rat;
+            if (rat.HeldObject)
+                rat.HeldObject.Drop(rat);
+        }
+        else
+            rat.MoveToCageClientRpc(position, rat.FirstPersonCameraPosition.rotation);
+    }
+
     private static bool Available(RatController rat) =>
-        rat.IsSpawned && Rules.Available(rat.NetworkObjectId, Time.time) &&
-        rat != Projection.Body && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
+        rat.IsSpawned && Free(rat) &&
+        (!rat.HeldByVar.Value.TryGet(out ChefController chef) || chef.HeldRat == rat);
+
+    public static bool Free(RatController rat) =>
+        !rat.IsStunnedOrDead() &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
 
     private static bool Fits(RatController rat, Vector3 destination)

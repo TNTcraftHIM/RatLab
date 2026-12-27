@@ -37,7 +37,31 @@ internal static class Powers
         }
         StormUntil = now + PowerRules.StormSeconds;
         game.ThunderClientRpc(); // 各玩家自己的雷电设置决定是否播放。
+        foreach (var chef in game.ChefControllers)
+        {
+            if (!chef || !chef.IsSpawned || !DropHeld(chef))
+                continue;
+            var notice = new Cast { Kind = EffectKind.ThunderDrop, Actor = chef.NetworkObjectId };
+            Session.Emit(notice, chef.OwnerClientId);
+            if (chef.OwnerClientId != rat.OwnerClientId)
+                Session.Emit(notice, rat.OwnerClientId);
+        }
         return true;
+    }
+
+    // 只在施放成功的这一刻松手。雷幕期间重抓、捡回和原版天气均不再触发。
+    private static bool DropHeld(ChefController chef)
+    {
+        if (chef.HeldRat is RatController held && held)
+        {
+            held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(chef));
+            return !chef.HeldRat && !held.IsHeldByChef;
+        }
+        var item = chef.HeldObject;
+        if (!item || !item.IsSpawned || item.HeldBy != chef)
+            return false;
+        item.Drop(chef);
+        return !chef.HeldObject && !item.HeldBy;
     }
 
     private static bool StormActive(GameManager game) =>

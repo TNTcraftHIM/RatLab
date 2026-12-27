@@ -21,7 +21,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Multiplayer"] = ("ratlab.multiplayer", 2),
     ["RatLab.QoL"] = ("ratlab.qol", 4),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 10)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 12)
 };
 
 foreach (var item in expected)
@@ -56,7 +56,11 @@ foreach (var item in expected)
             if (arguments.Any(a => a.Type.Name == "MethodType" && Convert.ToInt32(a.Value) == 1))
                 member = "get_" + member;
             var gameType = game.MainModule.GetType(target) ?? throw new InvalidDataException($"Missing {target}");
-            var candidates = gameType.Methods.Where(m => m.Name == member).ToList();
+            var parameterTypes = arguments.Where(a => a.Type.FullName == "System.Type[]")
+                .Select(a => ((CustomAttributeArgument[])a.Value).Select(t => ((TypeReference)t.Value).FullName))
+                .SingleOrDefault();
+            var candidates = gameType.Methods.Where(m => m.Name == member &&
+                (parameterTypes == null || m.Parameters.Select(p => p.ParameterType.FullName).SequenceEqual(parameterTypes))).ToList();
             Require(candidates.Count == 1, $"{target}.{member}: expected one target, found {candidates.Count}");
             if (!method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyTranspiler"))
                 CheckParameters(method, candidates[0]);

@@ -14,6 +14,7 @@ internal static class Movement
     private static Flight _flight;
 
     public static bool Gliding { get; private set; }
+    public static bool NeedsLanding => _flight.Exhausted;
 
     [HarmonyPrefix]
     private static void Before(RatController __instance, float ___timeSinceGrounded,
@@ -21,8 +22,15 @@ internal static class Movement
     {
         __state = default;
         var rat = __instance;
-        if (!rat.IsSpawned || !rat.IsOwner || !rat.IsControlled)
+        if (!rat.IsSpawned || !rat.IsOwner)
             return;
+        if (!rat.IsControlled)
+        {
+            // 幽灵接管后身体收不到松开冲刺的输入。体力写权限仍在原玩家一端。
+            if (rat.IsSprinting && Projection.IsBody(rat))
+                rat.IsSprinting = false;
+            return;
+        }
 
         Gliding = false;
         if (_owner != rat)
@@ -52,9 +60,9 @@ internal static class Movement
         if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.ScanSeconds))
             return;
 
-        if (!Free(rat) || (trick && rat.HeldObject))
+        if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))
             return;
-        if (!rat.IsSprinting && InputController.instance.GetSprint())
+        if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
             rat.IsSprinting = true;
         if (trick && rat.IsSprinting)
             Accelerate(rat);

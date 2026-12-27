@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>侦察画全部真厨师，追猎只画锁定的鼠。剪影纹理不包含场景深度。</summary>
+/// <summary>侦察显示真实厨师，追猎和通灵只显示各自的目标。剪影不使用场景深度。</summary>
 internal static class ScoutVision
 {
     private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
@@ -35,15 +35,19 @@ internal static class ScoutVision
         _draw.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix);
         if (quarry.HasValue)
         {
-            _image.color = new Color32(255, 150, 59, 255);
+            _image.color = game.GetControlledPlayerController() is GhostController
+                ? new Color32(212, 157, 255, 230) : new Color32(255, 150, 59, 255);
             foreach (var mouse in game.RatControllers)
                 if (mouse && mouse.IsSpawned && mouse.NetworkObjectId == quarry.Value && !mouse.EnteredObject)
                     Draw(mouse.RatAnimation.Animator);
         }
         else
+        {
+            _image.color = new Color32(75, 222, 247, 220);
             foreach (var chef in game.ChefControllers)
                 if (chef && chef.IsSpawned)
                     Draw(chef.Animator);
+        }
         Graphics.ExecuteCommandBuffer(_draw);
     }
 
@@ -69,7 +73,6 @@ internal static class ScoutVision
         _image = root.AddComponent<RawImage>();
         _image.texture = _mask;
         _image.raycastTarget = false;
-        _image.color = new Color32(75, 222, 247, 220);
         var edge = root.AddComponent<Outline>();
         edge.useGraphicAlpha = false;
         edge.effectColor = new Color32(11, 47, 56, 255);

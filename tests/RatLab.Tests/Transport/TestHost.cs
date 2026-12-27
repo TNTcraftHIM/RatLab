@@ -11,10 +11,9 @@ namespace RatLab.Advanced
     internal static class Plugin
     {
         public static bool Requested { get; set; }
-        public static Assignment Mode { get; set; }
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
-        public static readonly List<ulong> ActionRequests = new();
-        public static void RequestAction(ulong sender, bool utility = false) => ActionRequests.Add(sender);
+        public static readonly List<(ulong Sender, bool Utility)> ActionRequests = new();
+        public static void RequestAction(ulong sender, bool utility = false) => ActionRequests.Add((sender, utility));
     }
 
     internal static class LocalView

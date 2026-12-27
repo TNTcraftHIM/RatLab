@@ -1,67 +1,65 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RatLab.Advanced;
 
-internal enum Assignment { Choice = 0, Balanced = 1 }
-
 internal static class JobDraw
 {
-    internal static readonly Job[] Roles =
-    {
-        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Swapper
-    };
+    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter };
+    private static readonly Job[] Rangers = { Job.Scout, Job.Glider };
+    private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
-    internal static ChefStyle NextChef(ChefStyle style) => style switch
-    {
-        ChefStyle.Listen => ChefStyle.Scarecrow,
-        ChefStyle.Scarecrow => ChefStyle.Hunt,
-        _ => ChefStyle.Listen
-    };
+    private static readonly Job[] Extra = { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider };
+    private static readonly ChefStyle[] Styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt };
 
-    internal static Job Next(Job job) => Roles[(Array.IndexOf(Roles, job) + 1) % Roles.Length];
+    public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" : "支援";
 
-    /// <summary>在首厨和副厨确定后，只为本局老鼠分配职业。pick 的上限不包含在取值内。</summary>
-    public static Dictionary<ulong, Job> Distribute(IReadOnlyList<ulong> ratIds, Assignment mode,
-        Func<ulong, Job> preferred, Func<int, int> pick)
+    public static Dictionary<ulong, Job> Rats(IReadOnlyList<ulong> ids, Func<int, int> pick)
     {
-        var result = new Dictionary<ulong, Job>(ratIds.Count);
-        if (mode == Assignment.Choice)
+        var pool = new List<List<Job>> { Vanguard.ToList(), Support.ToList() };
+        var jobs = new List<Job>(ids.Count);
+        // 小队至少有一名能独立转点的游侠。人数只看开局，阵亡不会触发重抽。
+        if (ids.Count is 1 or 2)
+            jobs.Add(Take(Rangers.ToList(), pick));
+        else
+            pool.Add(Rangers.ToList());
+
+        // 先配队。每轮每组各出一名，不满一轮时均等抽组。
+        while (jobs.Count < ids.Count)
         {
-            foreach (ulong id in ratIds)
-            {
-                var role = preferred(id);
-                if (Array.IndexOf(Roles, role) < 0)
-                    throw new ArgumentException("Expected a rat job.", nameof(preferred));
-                result.Add(id, role);
-            }
-            return result;
+            var round = pool.Where(group => group.Count > 0).Select(group => Take(group, pick)).ToList();
+            if (round.Count == 0)
+                round.AddRange(Extra);
+            while (round.Count > 0 && jobs.Count < ids.Count)
+                jobs.Add(Take(round, pick));
         }
-        if (mode != Assignment.Balanced)
-            throw new ArgumentOutOfRangeException(nameof(mode));
 
-        // 只抽取余数所需的职业。人数少于职业数时，抽取顺序本身已是公平分配。
-        var roles = (Job[])Roles.Clone();
-        ShuffleFirst(roles, ratIds.Count % roles.Length, pick);
-        var deck = new Job[ratIds.Count];
-        for (int i = 0; i < deck.Length; i++)
-            deck[i] = roles[i % roles.Length];
-        if (deck.Length >= roles.Length)
-            ShuffleFirst(deck, deck.Length - 1, pick);
-        for (int i = 0; i < deck.Length; i++)
-            result.Add(ratIds[i], deck[i]);
+        // 再把整套职业打乱发给玩家，连接先后不决定职责。
+        var result = new Dictionary<ulong, Job>(ids.Count);
+        foreach (ulong id in ids)
+            result.Add(id, Take(jobs, pick));
         return result;
     }
 
-    private static void ShuffleFirst(Job[] jobs, int count, Func<int, int> pick)
+    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, Func<int, int> pick)
     {
-        for (int i = 0; i < count; i++)
+        var result = new Dictionary<ulong, ChefStyle>(ids.Count);
+        var pool = new List<ChefStyle>();
+        foreach (ulong id in ids)
         {
-            int remaining = jobs.Length - i;
-            int offset = pick(remaining);
-            if ((uint)offset >= (uint)remaining)
-                throw new ArgumentOutOfRangeException(nameof(pick));
-            (jobs[i], jobs[i + offset]) = (jobs[i + offset], jobs[i]);
+            if (pool.Count == 0)
+                pool.AddRange(Styles);
+            result.Add(id, Take(pool, pick));
         }
+        return result;
+    }
+
+    private static T Take<T>(List<T> pool, Func<int, int> pick)
+    {
+        int index = pool.Count == 1 ? 0 : pick(pool.Count);
+        var value = pool[index];
+        pool.RemoveAt(index);
+        return value;
     }
 }

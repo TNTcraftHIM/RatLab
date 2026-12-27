@@ -54,6 +54,17 @@
       article + article { border-top: 1px solid var(--line); }
       article p + p { margin-top: 3px; font-size: 16px; color: #4c6158; }
       .name span { display: block; margin-top: 3px; font-size: 15px; font-weight: 700; color: var(--green); }
+      h3 small {
+        margin-left: 6px;
+        padding: 1px 4px;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .vanguard { background: #bfdded; }
+      .ranger { background: #bbddc6; }
+      .support { background: #f7cfbd; }
       .energy { background: #edf3e8; color: #28513c; padding: 8px 34px; font-size: 16px; }
       .chefs { background: #fff4d8; }
       .chefs h2 { background: var(--gold); }
@@ -83,7 +94,7 @@
         color: #fffdf3;
         font-size: 15px;
       }
-      @media (max-width: 650px) {
+      @media screen and (max-width: 650px) {
         body { font-size: 16px; }
         header { padding: 18px; }
         header small { font-size: 12px; }
@@ -95,30 +106,32 @@
         h2, .energy, footer { padding: 9px 18px; }
         h2 span, .energy, article p + p, footer { font-size: 14px; }
         article { display: block; margin: 0 18px; }
-        .name { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+        .name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
         h3 { font-size: 20px; }
         kbd { font-size: 14px; }
       }
       @media print {
         @page { size: A4; margin: 5mm; }
         body { print-color-adjust: exact; font-size: 14px; line-height: 1.35; }
-        article { padding: 5px 0; grid-template-columns: 126px 1fr; }
-        h2, .energy, footer { padding-block: 5px; }
-        h3 { font-size: 18px; }
+        article { padding: 2.5px 0; grid-template-columns: 137px 1fr; }
+        article p + p { margin-top: 1px; }
+        h2, .energy, footer { padding-block: 3px; }
+        h3 { font-size: 18px; line-height: 1.2; }
+        .name span { margin-top: 1px; }
         .name span, h2 span, footer, kbd { font-size: 13px; }
         article p + p, .energy, header p { font-size: 13px; }
-        header { padding-block: 12px; }
+        header { padding-block: 9px; }
         header svg { width: 86px; top: 17px; }
-        h1 { font-size: 30px; }
+        h1 { font-size: 28px; line-height: 1.2; margin-block: 3px; }
       }
     </style>
   </head>
   <body>
     <main>
       <header>
-        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V6</small>
+        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V7</small>
         <h1>职业与流派速查</h1>
-        <p>全员更新 <strong>API + Advanced</strong>，等大厅确认齐人。默认 1 名厨师。<br>大厅按 <strong>F6</strong> 选鼠职，<strong>F7</strong> 选厨师流派，切换时预览技能。鼠职可随机均分。</p>
+        <p>全员更新 <strong>API + Advanced</strong>。房主开启进阶对抗，等全员确认。<br><strong>开局自动分配。</strong>先定厨师（默认 1 名），再按鼠数抽职业。职业和流派每局重抽。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -139,60 +152,61 @@
         </svg>
       </header>
       <section>
-        <h2>老鼠 · 七种职业<span>按 F 或手柄方向键右，飞鼠用跳跃键</span></h2>
+        <h2>老鼠 · 七种职业<span>按 F 或手柄方向键右，飞鼠按住跳跃键</span></h2>
+        <p class="energy"><b>单鼠</b>必为游侠。<b>双鼠</b>一名游侠搭配一名先锋或支援。<b>3–7 只</b>每轮打乱三组顺序，各抽一职，不重复。<br><b>超过 7 只</b>先发齐七职，支援各限 1 只。其余名额从先锋、游侠四职中抽，每轮不重复，分够即停。</p>
         <article>
-          <div class="name"><h3>侦察员</h3><span>储备 4 秒</span></div>
+          <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> 隔墙看见真厨师的蓝色轮廓，冲刺不耗体力。再按收回。</p>
-            <p>只有你能看见。启动和最低消耗均为 1.5 秒，回充时每 6 秒回 1 秒。</p>
+            <p>空手在地面按 <kbd>F</kbd> 放假鼠。<b>2 秒</b>内空手冲刺加速度 +35%，不耗体力。</p>
+            <p>假鼠直跑，自己拐弯。假鼠最多跑 2.2 秒，撞墙或遇断崖就消失。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>诈骗师</h3><span>个人冷却 30 秒</span></div>
+          <div class="name"><h3>格斗者<small class="vanguard">先锋 · 截击</small></h3><span>截击 30 秒 · 挣脱 60 秒</span></div>
           <div>
-            <p>空手按 <kbd>F</kbd> 放假鼠，自己拐弯。<b>2 秒</b>内冲刺加速度 +35%，不耗体力。</p>
-            <p>假鼠沿原方向跑，最多 2.2 秒。撞墙或跑到断崖就消失。</p>
+            <p>双方空手，面对 1.35 内的厨师按 <kbd>F</kbd> 截击。被抱满半秒连按 <b>4 次</b>挣脱。</p>
+            <p>截击时厨师距笼须超过 3，挣脱时你距笼须超过 1.8。两招共用冷却。<br>厨师中招后 1.25 秒不能抓鼠，10 秒内免疫两招。挣脱后你免抓 0.5 秒。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>格斗者</h3><span>截击 30 秒 · 挣脱 60 秒</span></div>
+          <div class="name"><h3>侦察员<small class="ranger">游侠 · 报点</small></h3><span>储备 4 秒</span></div>
           <div>
-            <p>空手面对 1.35 内的空手厨师按 <kbd>F</kbd> 截击。被抱满半秒后连按 <kbd>F</kbd> <b>4 次</b>挣脱。</p>
-            <p>截击时厨师距笼须超过 3，挣脱时你距笼须超过 1.8。两招共用冷却。<br>中招的厨师 1.25 秒不能抓鼠，10 秒内免疫两招。</p>
+            <p>自由行动时按 <kbd>F</kbd> 隔墙看真厨师的青色轮廓，冲刺不耗体力。再按收回。</p>
+            <p>只有你能看见。启动需 1.5 秒，至少扣 1.5 秒。每 6 秒回充 1 秒。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>飞鼠</h3><span>消耗体力</span></div>
+          <div class="name"><h3>飞鼠<small class="ranger">游侠 · 转点</small></h3><span>消耗体力</span></div>
           <div>
             <p>空手下落时按住 <kbd>空格</kbd> 滑翔，松开落下。每秒额外耗 <b>25%</b> 体力。</p>
             <p>体力耗尽后要先落地。落差太大仍会摔晕。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>萨满</h3><span>团队冷却 40 秒</span></div>
+          <div class="name"><h3>通灵师<small class="support">支援 · 离体</small></h3><span>储备 10 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> 呼雷，掩盖接下来 <b>4 秒</b>新增的任务位置警报。</p>
-            <p>捕鼠夹、敲锅和响铃奶酪仍有效。雷电视效沿用个人设置。</p>
+            <p>空手且未操作机关时按 <kbd>F</kbd> 离体。飞回身体 <b>0.75</b> 内按 <kbd>F</kbd> 归位。</p>
+            <p>紫色轮廓显示身体。幽灵按 E 拿放，归位放手。隔墙或被抱时不能归位。<br><b>超时身体死亡。</b>启动需 4 秒，至少扣 3 秒，每 4 秒回充 1 秒。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>通灵师</h3><span>储备 10 秒</span></div>
+          <div class="name"><h3>萨满<small class="support">支援 · 落雷</small></h3><span>团队冷却 90 秒</span></div>
           <div>
-            <p>空手按 <kbd>F</kbd> 离体装死，<kbd>E</kbd> 拿放。飞回身体 <b>0.75</b> 内按 <kbd>F</kbd> 归位。</p>
-            <p><b>超时真死，继续当幽灵。</b>隔墙或身体被抱时不能归位。归位会放下物品。<br>同时限一人离体。启动需 4 秒，至少扣 3 秒。回充时每 4 秒回 1 秒。</p>
+            <p>按 <kbd>F</kbd> <b>全图落雷</b>。所有厨师手中的鼠或物品原地掉落，可立即重抓或捡回。</p>
+            <p>雷幕持续 4 秒，遮蔽新发的任务警报和部分机关暴露位置的短音。<br>脚步、语音、任务完成文字照常。即使厨师都空手，鼠队仍会进入冷却。</p>
           </div>
         </article>
         <article>
-          <div class="name"><h3>换位师</h3><span>个人冷却 20 秒</span></div>
+          <div class="name"><h3>魔术师<small class="support">支援 · 换位</small></h3><span>个人冷却 20 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> 和随机活队友换位置，花 <b>15%</b> 饱食度。笼里也能用！</p>
-            <p>你出笼，队友进笼，门不开。只有双方看到对方名字。<br>双方 3 秒内不能再换。没人能换会提示，不扣饱食度也不进冷却。</p>
+            <p>按 <kbd>F</kbd> 随机换位，被抓也能用。可换笼中鼠、手上鼠或离体肉身。</p>
+            <p>笼门不变，厨师改抱另一只鼠。物品随身，只有换到厨师手里的鼠放下持物。<br>饱食度至少 <b>15%</b>，成功只扣自己 15 个百分点。没人能换时不扣费、不进冷却。</p>
           </div>
         </article>
-        <p class="energy"><b>侦察、离体</b>结束后先冷却 <b>12 秒</b>，再恢复个人储备。职业技能都能重复用。</p>
+        <p class="energy">所有鼠都能做任务、开笼。七职无独立被动。<b>侦察、离体</b>结束后先冷却 <b>12 秒</b>，再恢复个人储备。</p>
       </section>
       <section class="chefs">
-        <h2>厨师 · F7 三选一<span>空手且距笼超过 3 时，按左 Shift 或手柄 RT</span></h2>
+        <h2>厨师 · 每批三种流派各发一次<span>空手且距笼超过 3 时，按左 Shift 或手柄 RT</span></h2>
         <article>
           <div class="name"><h3>敲锅听声</h3><span>寻找脚步</span></div>
           <div>
@@ -238,8 +252,8 @@
           </div>
         </article>
       </section>
-      <p class="energy"><b>随机布置</b>　电话、电脑、服务铃、戒指与法阵默认换位。房主可分别关闭。<br><b>厨师轮班</b>　房主 QoL 默认关闭。随机选厨优先当厨次数少的人，手动点名照常。<br><b>单人练习</b>　X 试换位。J 练「谁救谁」，按 F 出笼，回头对准笼门长按 E 救队友。</p>
-      <footer><span>距离均为游戏单位 · 开局锁定职业</span><span>Rat Lab　/　ratlab.advanced.v6</span></footer>
+      <p class="energy"><b>随机布置</b>　电话、电脑、服务铃、戒指与法阵默认换位。房主可分别关闭。<br><b>厨师轮班</b>　房主 QoL 默认关闭。随机选厨优先当厨次数少的人，手动点名照常。<br><b>练习房</b>　默认进入 X「魔术师」。按 G 轮换普通换位、笼里换手中、手中换笼里。<br><b>救援教学</b>　按 J 进「魔术师救援」，按 F 出笼，回头对准笼门长按 E 救队友。<br><b>萨满练习</b>　按减号键（-）进入，G 切换厨师手中的老鼠或奶酪，F 打雷，R 重置。</p>
+      <footer><span>距离均为游戏单位 · 开局锁定职业</span><span>Rat Lab　/　ratlab.advanced.v7</span></footer>
     </main>
   </body>
 </html>

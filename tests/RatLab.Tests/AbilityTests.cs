@@ -22,7 +22,7 @@ public class AbilityTests
     [Theory]
     [InlineData(2, 30)]
     [InlineData(3, 60)]
-    [InlineData(7, 40)]
+    [InlineData(7, 90)]
     public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {
         var job = (Job)number;
@@ -71,9 +71,9 @@ public class AbilityTests
     {
         var timers = new Cooldowns();
         Assert.True(timers.TryUse(Job.Shaman, 8, 18, 0, () => true));
-        Assert.Equal(30, timers.Wait(Job.Shaman, 9, 10));
-        Assert.False(timers.TryUse(Job.Shaman, 9, 19, 39, () => true));
-        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 40, () => true));
+        Assert.Equal(80, timers.Wait(Job.Shaman, 9, 10));
+        Assert.False(timers.TryUse(Job.Shaman, 9, 19, 89.99, () => true));
+        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 90, () => true));
     }
 
     [Fact]

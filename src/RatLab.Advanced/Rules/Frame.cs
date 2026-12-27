@@ -20,7 +20,6 @@ internal partial struct Frame
     public float Wait;
     public float GripLock;
     public float Cooldown;
-    public Assignment Mode;
     public Cue Cue;
     public int Sequence;
     public float X, Y, Z;
@@ -43,7 +42,7 @@ internal partial struct Frame
     public float BaitWait;
 }
 
-internal enum EffectKind { Rat = 1, Scarecrow, Swapped, Swapping, NoSwap }
+internal enum EffectKind { Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]

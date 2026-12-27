@@ -20,8 +20,14 @@ internal static class Projection
     public static bool TryLeave(RatController rat)
     {
         // Jobs 已核对职业、控制权、笼子、抱持、容器和管道。
-        if (Body || rat.HeldObject || rat.GetCurrentInteractable())
+        if (Body || rat.HeldObject)
             return false;
+
+        // 客机的交互候选只在本机更新。房主从机关上核对谁正在长按读条。
+        foreach (var action in Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+            if (action.IsTimingVar.Value && action.InteractionType == InteractionType.Status_RequireInteraction &&
+                action.InteractingPlayer == rat)
+                return false;
 
         ulong owner = rat.OwnerClientId;
         GameManager.instance.CreateGhostRatServerRpc(owner, owner, rat.CharacterController.transform.position);
@@ -90,9 +96,12 @@ internal static class Projection
             AccessTools.Method(typeof(RatController), nameof(RatController.IsStunnedOrDead)),
             AccessTools.Method(typeof(Projection), nameof(LooksDead)));
 
+    internal static bool IsBody(RatController rat) =>
+        rat.IsSpawned && rat.ControllingClientIdVar.Value == Parked &&
+        (rat.IsServer ? rat == Body : GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) is GhostController);
+
     private static bool LooksDead(RatController rat) =>
-        rat.IsStunnedOrDead() || (rat.IsSpawned && rat.ControllingClientIdVar.Value == Parked && !rat.IsHeldByChef &&
-            (rat.IsServer ? rat == Body : GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) is GhostController));
+        rat.IsStunnedOrDead() || (!rat.IsHeldByChef && IsBody(rat));
 
     // 法阵会生成新鼠。离体时不提示复活，房主也不为仍有身体的幽灵创建第二只鼠。
     [HarmonyPostfix, HarmonyPatch(typeof(Pentagram), nameof(Pentagram.CanBeInteractedBy))]

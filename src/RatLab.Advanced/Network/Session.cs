@@ -9,7 +9,7 @@ namespace RatLab.Advanced;
 /// <summary>只通过大厅标识相同的玩家确认进阶玩法。角色状态由房主单发。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v6";
+    internal const string Channel = "ratlab.advanced.v7";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const byte Utility = 64;
@@ -19,26 +19,7 @@ internal static class Session
 
     public static Roster Members { get; } = new();
     public static bool InLobby { get; private set; }
-    public static Job Preference { get; private set; } = Job.Scout;
-    public static ChefStyle Style { get; private set; }
     public static bool Offered => InLobby && Members.Epoch != 0;
-    public static Assignment Mode => _network && _network.IsHost ? Plugin.Mode : _remoteMode;
-    private static Assignment _remoteMode;
-
-    public static void Cycle(bool chef = false)
-    {
-        if (!Offered || (!chef && Mode != Assignment.Choice))
-            return;
-        if (chef)
-            Style = JobDraw.NextChef(Style);
-        else
-            Preference = JobDraw.Next(Preference);
-        _nextCheck = 0;
-        if (_network.IsHost)
-            Members.Confirm(Members.Epoch, _network.LocalClientId, Preference, Style);
-        else
-            SendRequest(Preference);
-    }
 
     public static void Poll()
     {
@@ -57,7 +38,6 @@ internal static class Session
         if (entering || !lobby.HasValue)
         {
             Members.Reset(0);
-            _remoteMode = Assignment.Choice;
             _nextCheck = 0;
         }
         if (!lobby.HasValue)
@@ -71,12 +51,9 @@ internal static class Session
             _nextCheck = Time.unscaledTime + 1f;
             uint.TryParse(lobby.Value.GetData(Channel), out uint epoch);
             if (Members.Epoch != epoch)
-            {
                 Members.Reset(epoch);
-                _remoteMode = Assignment.Choice;
-            }
             if (versus && Offered)
-                SendRequest(Preference);
+                SendRequest();
         }
     }
 
@@ -96,7 +73,7 @@ internal static class Session
         if (!lobby.SetData(Channel, epoch.ToString()))
             return;
         Members.Reset(epoch);
-        Members.Confirm(epoch, _network.LocalClientId, Preference, Style);
+        Members.Confirm(epoch, _network.LocalClientId);
     }
 
     private static void Bind(NetworkManager net)
@@ -111,7 +88,7 @@ internal static class Session
             _network.OnClientDisconnectCallback += Members.Forget;
         Members.Reset(0);
         InLobby = false;
-        _remoteMode = Assignment.Choice;
+
     }
 
     public static void RequestAction(bool utility = false)
@@ -122,14 +99,16 @@ internal static class Session
         if (_network.IsHost)
             Plugin.RequestAction(_network.LocalClientId, utility);
         else
-            SendRequest(Job.None, utility);
+            SendRequest(utility);
     }
 
-    private static void SendRequest(Job command, bool utility = false)
+    private static void SendRequest(bool utility = false)
     {
-        using var packet = new FastBufferWriter(sizeof(uint) + sizeof(byte), Allocator.Temp);
+        int size = InLobby ? sizeof(uint) : sizeof(uint) + sizeof(byte);
+        using var packet = new FastBufferWriter(size, Allocator.Temp);
         packet.WriteValueSafe(Members.Epoch);
-        packet.WriteByteSafe(utility ? Utility : command == Job.None ? (byte)0 : (byte)((int)command | ((int)Style << 4)));
+        if (!InLobby)
+            packet.WriteByteSafe(utility ? Utility : (byte)0);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
@@ -138,7 +117,7 @@ internal static class Session
         if (!_network || !GameManager.instance || Members.Epoch == 0)
             return;
         int size = reader.Length - reader.Position;
-        if (_network.IsHost ? size != sizeof(uint) + sizeof(byte) :
+        if (_network.IsHost ? size != (InLobby ? sizeof(uint) : sizeof(uint) + sizeof(byte)) :
             sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
             return;
         reader.ReadValueSafe(out uint epoch);
@@ -149,17 +128,16 @@ internal static class Session
         {
             if (!Plugin.Requested || !_network.ConnectedClients.ContainsKey(sender))
                 return;
-            reader.ReadByteSafe(out byte choice);
-            if (!InLobby)
+            var state = GameManager.instance.CurrentGameState.Value;
+            if (InLobby)
             {
-                if (choice is 0 or Utility && GameManager.instance.CurrentGameState.Value == GameState.InGame &&
-                    Members.Running && Members.Choice(sender) != Job.None)
-                    Plugin.RequestAction(sender, choice == Utility);
+                if (state == GameState.InLobby && Members.Confirm(epoch, sender))
+                    Send(sender, LobbyFrame());
                 return;
             }
-            if (GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
-                Members.Confirm(epoch, sender, (Job)(choice & 15), (ChefStyle)(choice >> 4)))
-                Send(sender, LobbyFrame(sender));
+            reader.ReadByteSafe(out byte action);
+            if (action is 0 or Utility && state == GameState.InGame && Members.Running && Members.Contains(sender))
+                Plugin.RequestAction(sender, action == Utility);
             return;
         }
 
@@ -168,7 +146,7 @@ internal static class Session
             if (GameManager.instance.CurrentGameState.Value == GameState.InGame)
             {
                 reader.ReadValueSafe(out Cast cast);
-                if (cast.Kind is >= EffectKind.Rat and <= EffectKind.NoSwap)
+                if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ThunderDrop)
                     FieldEffects.Play(cast);
             }
             return;
@@ -177,9 +155,8 @@ internal static class Session
         if (frame.Style is not (ChefStyle.Listen or ChefStyle.Scarecrow or ChefStyle.Hunt) || !Seating.Valid(frame.Layout))
             return;
         if (InLobby && GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
-            frame.Phase == Phase.Lobby && frame.Mode is Assignment.Choice or Assignment.Balanced)
+            frame.Phase == Phase.Lobby)
         {
-            _remoteMode = frame.Mode;
             LocalView.Receive(frame);
         }
         else if (GameManager.instance.CurrentGameState.Value == GameState.InGame &&
@@ -187,18 +164,10 @@ internal static class Session
             LocalView.Receive(frame);
     }
 
-    public static Frame LobbyFrame(ulong id)
+    public static Frame LobbyFrame()
     {
         var players = _network.ConnectedClientsIds;
-        return new Frame
-        {
-            Phase = Phase.Lobby,
-            Mode = Plugin.Mode,
-            Job = Members.Choice(id),
-            Style = Members.Chef(id),
-            Confirmed = Members.Confirmed(players),
-            Players = players.Count
-        };
+        return new Frame { Phase = Phase.Lobby, Confirmed = Members.Confirmed(players), Players = players.Count };
     }
 
     public static void Emit(Cast cast, ulong? recipient = null)
@@ -215,13 +184,13 @@ internal static class Session
         packet.WriteValueSafe(Members.Epoch);
         packet.WriteValueSafe(in cast);
         foreach (ulong id in _network.ConnectedClientsIds)
-            if (id != _network.LocalClientId && (!recipient.HasValue || id == recipient) && Members.Choice(id) != Job.None)
+            if (id != _network.LocalClientId && (!recipient.HasValue || id == recipient) && Members.Contains(id))
                 _messages.SendNamedMessage(Channel, id, packet);
     }
 
     public static void Send(ulong to, Frame value)
     {
-        if (!_network || !_network.IsHost || Members.Choice(to) == Job.None)
+        if (!_network || !_network.IsHost || !Members.Contains(to))
             return;
         if (to == _network.LocalClientId)
         {
