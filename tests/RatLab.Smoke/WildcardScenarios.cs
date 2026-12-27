@@ -29,10 +29,12 @@ internal static partial class Scenarios
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
         Tick(629.875f);
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630, "rotation never fires early");
+        wildcard.caged = true;
         wildcard.TauntServerRpc();
         scout.TauntServerRpc();
         Require(Last(wildcard).BoostUntil == 633.875 && Last(scout).BoostUntil == 633.875,
-            "both the rotating and fixed scout can scan immediately before the deadline");
+            "the caged wildcard can use its current scan alongside the fixed scout");
+        wildcard.caged = false;
         Tick(630);
         Require(Last(wildcard).Job == Job.None && Last(wildcard).RotationAt == 660 && Last(wildcard).BoostUntil <= 630 &&
             Last(scout).Job == Job.Scout && Last(scout).BoostUntil == 633.875,
@@ -114,9 +116,9 @@ internal static partial class Scenarios
             "the host glider uses the forty-percent wall cost selected at the start");
         Runner.IsGroundedOrClimbing = true;
         Runner.PhysicsTick();
-        var jump = InputController.instance.PlayerInput.actions["Jump"];
         Physics.Wall = true;
-        jump.Held = true;
+        InputController.instance.Move = new Vector3(1);
+        InputController.instance.PlayerInput.actions["Jump"].Held = false;
         Runner.CharacterController.SimulateMovement = true;
         Runner.Airborne(.3f, 0);
         Runner.SprintAmountVar.Value = .5f;
@@ -124,7 +126,6 @@ internal static partial class Scenarios
         Require(Almost(Runner.CharacterController.AppliedStep.y, 1.2f * Time.fixedDeltaTime) &&
             Almost(Runner.SprintAmountVar.Value, .496f), "the configured kick cost does not replace continuous sprint-rate climbing");
         Runner.CharacterController.SimulateMovement = false;
-        jump.Held = false;
         Physics.Wall = false;
     }
 }

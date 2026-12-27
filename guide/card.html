@@ -130,9 +130,9 @@
   <body>
     <main>
       <header>
-        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V11.1</small>
+        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V11.2</small>
         <h1>职业与流派速查</h1>
-        <p><strong>RatLab-v11.1.zip</strong> 试验包解压到含 Rat Game.exe 的游戏根目录，推荐全员同版。<br>已装 v10 或 v11 可用 <strong>RatLab-v11.1-Update.zip</strong> 覆盖四个插件，保留原有设置。<br>标题「房间规则」或大厅「模组设置」<strong>E / F8</strong>。进阶由房主开启即生效。<br>本轮 8 项有差异才显示「应用本版平衡」，只更新这 8 项。下列为默认值。</p>
+        <p><strong>RatLab-v11.2.zip</strong> 试验包解压到含 Rat Game.exe 的游戏根目录，全员请安装同版。<br>已装 v10、v11 或 v11.1 可用 <strong>RatLab-v11.2-Update.zip</strong> 覆盖四个插件，保留原有设置。<br>标题「房间规则」或大厅「模组设置」<strong>E / F8</strong>。进阶由房主开启即生效。<br>本轮 8 项有差异才显示「应用本版平衡」，只更新这 8 项。下列为默认值。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -153,7 +153,7 @@
         </svg>
       </header>
       <section>
-        <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠按住跳跃键</span></h2>
+        <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠用移动和跳跃键</span></h2>
         <p class="energy"><b>名额可调 0–8 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，排除魔术师。多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。忽略名额，等概率不放回抽取，单鼠排除魔术师。发齐后由侦察员、诈骗师、飞鼠轮抽。</p>
         <article>
           <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
@@ -179,8 +179,8 @@
         <article>
           <div class="name"><h3>飞鼠<small class="ranger">游侠 · 转点</small></h3><span>消耗体力</span></div>
           <div>
-            <p>空手下落时按住 <kbd>空格</kbd> 滑翔，每秒额外耗 <b>18%</b> 体力。</p>
-            <p>每秒 0.6 个单位。朝墙按住方向和跳跃爬墙，按冲刺耗体。<br>松开跳跃再按可蹬墙，耗 25% 体力。停飞后落差过大仍会摔晕。</p>
+            <p>空手朝墙走直接爬墙，不用按空格。按一次跳跃蹬开，耗 25% 体力。</p>
+            <p>爬墙按原冲刺耗体，不叠扣。离墙长按跳跃滑翔，每秒额外耗 18% 体力。<br>下降上限每秒 0.6 个单位。停飞后落差过大仍会摔晕。</p>
           </div>
         </article>
         <article>
@@ -193,14 +193,14 @@
         <article>
           <div class="name"><h3>通灵师<small class="support">支援 · 离体</small></h3><span>储备 16 秒</span></div>
           <div>
-            <p>空手且未操作机关时按 <kbd>F</kbd> 离体。飞回身体 <b>0.75</b> 内按 <kbd>F</kbd> 归位。</p>
+            <p>空手且未操作机关时按 <kbd>F</kbd> 离体。回原身 0.75 内按 F 归位，笼内归位仍在笼。</p>
             <p>原身尚活时，靠近已死队友按 F 永久借尸。原身死亡，原主的幽灵不受影响。<br>保留职业、饱食度与储备消耗。每 3 秒回充 1 秒。<b>离体超时原身死亡。</b></p>
           </div>
         </article>
         <article>
           <div class="name"><h3>萨满<small class="support">支援 · 落雷</small></h3><span>个人冷却 90 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> <b>全图落雷</b>。厨师手中的鼠或物品原地掉落，可立即重抓或捡回。</p>
+            <p>按 <kbd>F</kbd> <b>全图落雷</b>，笼内也能打断。厨师可立即重抓掉落的鼠或捡回物品。</p>
             <p>任务警报和声音照常。即使厨师都空手，萨满仍会进入冷却。</p>
           </div>
         </article>
@@ -211,14 +211,14 @@
             <p>有其他人就跳过上次目标，只有一人仍可换。物品随身，换到厨师手里才放下持物。<br>饱食度至少 <b>15%</b>，成功只扣自己 15 个百分点。没人能换时不扣费、不进冷却。</p>
           </div>
         </article>
-        <p class="energy">普通鼠也能做任务、开笼。<b>侦察冷却 12 秒，离体冷却 10 秒</b>，冷却结束后才恢复各自储备。</p>
+        <p class="energy">笼内也能用鼠职技能，各招条件照常。<b>侦察冷却 12 秒，离体冷却 10 秒</b>，冷却结束后才恢复各自储备。</p>
       </section>
       <section class="chefs">
         <h2>单厨 · 流派全关为普通厨师<span>空手时按左 Shift 或手柄 RT，笼边也能用</span></h2>
         <article>
           <div class="name"><h3>敲锅听声</h3><span>寻找脚步</span></div>
           <div>
-            <p>全图预警 <b>1.8 秒</b>后，标出所有仍在跑的自由鼠，包括侦察员。</p>
+            <p>全图预警 <b>1.8 秒</b>后，标出仍在跑的自由鼠，跳过笼内鼠。</p>
             <p>标记停留在当时的位置 1.5 秒。听见预警就停步或躲藏。</p>
           </div>
         </article>
@@ -232,7 +232,7 @@
         <article>
           <div class="name"><h3>追猎</h3><span>锁定一只</span></div>
           <div>
-            <p>瞄准 9 以内的鼠，默认瞬间锁定。锁定成功才开始冷却，隔墙追踪 <b>7 秒</b>。</p>
+            <p>瞄准 9 以内的笼外鼠，默认瞬间锁定。锁定成功才开始冷却，隔墙追踪 <b>7 秒</b>。</p>
             <p>设为非零时需连续瞄准，跟丢可立即重试。锁定后躲藏或钻管能解除，冷却不退。</p>
           </div>
         </article>

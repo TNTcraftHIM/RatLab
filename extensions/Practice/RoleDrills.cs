@@ -66,30 +66,34 @@ internal static partial class Exercises
         if (Rat.IsHeldByChef || Rat.HeldObject || Rat.IsStunnedOrDead())
             return Vector3.zero;
         var layers = LayerMask.GetMask("Default", "DontPush", "Cage");
-        var origin = new Vector3(-8.3f, 1.55f, -2.7f);
         var controller = Rat.CharacterController;
         var bounds = controller.bounds;
         float radius = bounds.extents.x;
         float reach = radius + .04f;
         var centerOffset = bounds.center - controller.transform.position;
-        foreach (var direction in new[] { Vector3.right, Vector3.back, Vector3.left, Vector3.forward })
-        {
-            if (!Physics.Raycast(origin, direction, out var hit, 8f, layers, QueryTriggerInteraction.Ignore) ||
-                Mathf.Abs(hit.normal.y) > .02f || Vector3.Dot(hit.normal, -direction) < .98f)
-                continue;
-            var center = hit.point + hit.normal * (radius + .015f);
-            if (Physics.CheckCapsule(center + Vector3.up * .65f, center - Vector3.up * .8f,
-                    radius, layers, QueryTriggerInteraction.Ignore) ||
-                !Physics.Raycast(center - Vector3.up * .55f, direction, out var lower, reach,
-                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, lower.normal) < .99f ||
-                !Physics.Raycast(center + Vector3.up * .55f, direction, out var upper, reach,
-                    layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, upper.normal) < .99f)
-                continue;
-            var position = center - centerOffset;
-            FaceRat(Rat, position, position - hit.normal + Vector3.up * .35f);
-            Physics.SyncTransforms();
-            return hit.normal;
-        }
+        foreach (var origin in new[] { new Vector3(-8.3f, 1.55f, -2.7f), new Vector3(-10.9f, 1.55f, -3.92f) })
+            foreach (var direction in new[] { Vector3.left, Vector3.right, Vector3.back, Vector3.forward })
+            {
+                if (!Physics.Raycast(origin, direction, out var hit, 8f, layers, QueryTriggerInteraction.Ignore) ||
+                    Mathf.Abs(hit.normal.y) > .02f || Vector3.Dot(hit.normal, -direction) < .98f)
+                    continue;
+                var center = hit.point + hit.normal * (radius + .015f);
+                if (!Physics.Raycast(center, Vector3.down, out var floor, 2f, layers, QueryTriggerInteraction.Ignore) ||
+                    floor.normal.y < .98f || floor.point.y > .15f)
+                    continue;
+                center.y = floor.point.y + bounds.extents.y + .012f;
+                if (Physics.CheckCapsule(center + Vector3.up * 1.35f, center,
+                        radius, layers, QueryTriggerInteraction.Ignore) ||
+                    !Physics.Raycast(center, direction, out var lower, reach,
+                        layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, lower.normal) < .99f ||
+                    !Physics.Raycast(center + Vector3.up * 1.1f, direction, out var upper, reach,
+                        layers, QueryTriggerInteraction.Ignore) || Vector3.Dot(hit.normal, upper.normal) < .99f)
+                    continue;
+                var position = center - centerOffset;
+                FaceRat(Rat, position, position - hit.normal + Vector3.up * .35f);
+                Physics.SyncTransforms();
+                return hit.normal;
+            }
         Room.Toast("墙边没有足够空间，按 G 练习滑翔");
         return Vector3.zero;
     }

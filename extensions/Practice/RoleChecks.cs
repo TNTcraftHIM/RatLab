@@ -20,19 +20,17 @@ internal static partial class RoomChecks
         }
         try
         {
-            // 先自然离地，避开原版起跳宽限期。只提供方向和按住状态，不伪造新的按下沿。
+            // 先在墙脚站稳。只按方向，第一步就必须升高。
             DrillInput.Move = Vector2.zero;
-            float start = Time.fixedTime;
-            while (Time.fixedTime - start < .24f)
-                yield return step;
+            DrillInput.HoldJump = false;
+            yield return Delay(.3f);
             var bounds = rat.CharacterController.bounds;
             bool near = Physics.Raycast(bounds.center, -away, out var hit, bounds.extents.x + .04f,
                 LayerMask.GetMask("Default", "DontPush", "Cage"), QueryTriggerInteraction.Ignore);
             Room.Trace($"{mode} center={bounds.center} world radius={bounds.extents.x:F3} distance={hit.distance:F3}");
-            Check($"{mode} starts airborne within wall reach", near && !rat.IsGroundedOrClimbing &&
-                rat.Velocity.y < 0 && !Movement.Climbing && !Movement.Gliding);
+            Check($"{mode} starts grounded within wall reach", near && rat.IsGroundedOrClimbing &&
+                !Movement.Climbing && !Movement.Gliding);
             DrillInput.Move = Vector2.up;
-            DrillInput.HoldJump = true;
             rat.IsSprinting = sprint;
             float y = rat.CharacterController.transform.position.y;
             float energy = rat.SprintAmountVar.Value;
@@ -41,6 +39,9 @@ internal static partial class RoomChecks
             for (int i = 0; i < steps; i++)
             {
                 yield return step;
+                if (i == 0)
+                    Check($"{mode} first direction step climbs without jump", Movement.Climbing &&
+                        rat.CharacterController.transform.position.y > y);
                 if (Movement.Climbing && !Movement.Gliding)
                     climbed++;
             }
@@ -55,20 +56,28 @@ internal static partial class RoomChecks
             if (!sprint)
                 Snapshot("wall-climb");
 
-            // 松开跳跃时即使仍朝墙移动，也不再重置原版的下落起点。
+            // 松开方向时停止爬升，仍从最后的攀爬高度计算落差。
             float fallFrom = AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY");
-            DrillInput.HoldJump = false;
+            DrillInput.Move = Vector2.zero;
             rat.IsSprinting = false;
             yield return step;
-            Check($"{mode} releasing jump ends climb and preserves fall height", !Movement.Climbing && !Movement.Gliding &&
+            Check($"{mode} releasing direction ends climb and preserves fall height", !Movement.Climbing && !Movement.Gliding &&
                 Mathf.Abs(fallFrom - height) < .005f &&
                 Mathf.Abs(AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY") - fallFrom) < .005f);
-            DrillInput.Move = Vector2.zero;
+            DrillInput.Move = Vector2.up;
+            yield return step;
+            Check($"{mode} direction resumes climb", Movement.Climbing);
             energy = rat.SprintAmountVar.Value;
             AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
             yield return step;
-            Check($"{mode} fresh jump kicks off after release", !Movement.Climbing && rat.Velocity.y > 0 &&
+            Check($"{mode} jump while climbing kicks off", !Movement.Climbing && rat.Velocity.y > 0 &&
                 Vector3.Dot(rat.Velocity, away) > 0 && Mathf.Abs(energy - rat.SprintAmountVar.Value - .25f) < .001f);
+            DrillInput.Move = Vector2.zero;
+            float left = rat.SprintAmountVar.Value;
+            yield return step;
+            Check("one press cannot charge twice", rat.SprintAmountVar.Value >= left);
+            if (!sprint)
+                Snapshot("wall-kick");
         }
         finally
         {
@@ -78,30 +87,25 @@ internal static partial class RoomChecks
         }
     }
 
-    private static IEnumerator CheckWallKick(RatController rat)
+    private static IEnumerator CheckCagedSpirit(RatController rat, ChefController chef)
     {
-        var away = Exercises.ToWall();
-        Check("T reaches a vertical wall", away.sqrMagnitude > .9f);
-        if (away == Vector3.zero)
-            yield break;
-        var step = new WaitForFixedUpdate();
-        float start = Time.fixedTime;
-        while (Time.fixedTime - start < .24f)
-            yield return step;
-        var before = rat.CharacterController.transform.position;
-        float energy = rat.SprintAmountVar.Value;
-        Check("wall launch begins airborne", !rat.IsGroundedOrClimbing && rat.Velocity.y < 0);
-        // 使用原版 Update 暂存的按下沿，由下一次真实物理步消费。
-        AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
-        yield return step;
-        var delta = rat.CharacterController.transform.position - before;
-        Room.Trace($"Kick point={before} wall={away} delta={delta} energy={energy - rat.SprintAmountVar.Value:F3}");
-        Check("wall kick moves up and away for 25 percent", rat.Velocity.y > 0 && delta.y > 0 &&
-            Vector3.Dot(delta, away) > 0 && Mathf.Abs(energy - rat.SprintAmountVar.Value - .25f) < .001f);
-        float left = rat.SprintAmountVar.Value;
-        yield return step;
-        Check("one press cannot charge twice", rat.SprintAmountVar.Value >= left);
-        Snapshot("wall-kick");
+        Room.Select(Course.Spirit);
+        yield return Delay(.45f);
+        rat.GetComponentInChildren<RatPickupInteractable>().PickUpRatServerRpc(new(rat), new(chef));
+        yield return Delay(.65f);
+        if (chef.HeldRat == rat)
+            GameManager.instance.RatCage.CompleteInstantInteraction(chef);
+        yield return Delay(.5f);
+        Check("native cage delivery traps the medium", rat.IsInCage() && Exercises.Trapped == 1 && !chef.HeldRat);
+        rat.TauntServerRpc();
+        yield return Delay(.55f);
+        var spirit = Projection.Spirit;
+        Check("projection leaves the body counted as a prisoner", spirit && spirit.IsControlled &&
+            Projection.Body == rat && rat.IsInCage() && Exercises.Trapped == 1 && !Exercises.Door.IsOpenVar.Value);
+        if (spirit)
+            MoveGhost(spirit, rat.CharacterController.transform.position);
+        Check("returning to the original body does not open the cage", spirit && Room.ReturnSpirit(rat.OwnerClientId) &&
+            rat.IsControlled && rat.IsInCage() && !Exercises.Door.IsOpenVar.Value && Exercises.Trapped == 1);
     }
 
     private static IEnumerator CheckWildcard(RatController rat)

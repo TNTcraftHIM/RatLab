@@ -203,7 +203,7 @@ internal static class Jobs
     }
 
     private static bool Free(RatController rat) =>
-        !rat.IsHeldByChef && !rat.EnteredObject && !rat.IsInCage() && !rat.GetCurrentTeleport();
+        !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
 
     public static Frame State(PlayerController player)
     {

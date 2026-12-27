@@ -244,6 +244,7 @@ public class RatController : PlayerController
     public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
     private float timeSinceGrounded, startJumpY;
     private bool inputJumpStart;
+    public int NativeJumps;
     public void TapJump() => inputJumpStart = true;
     private bool wasGrounded = true;
     public int HardLandings;
@@ -292,18 +293,30 @@ public class RatController : PlayerController
         if (!IsOwner || !IsControlled || IsHeldByChef)
             return;
         if (inputJumpStart)
+        {
             inputJumpStart = false;
+            if (IsGroundedOrClimbing || timeSinceGrounded <= .2f)
+            {
+                NativeJumps++;
+                Velocity.y += Movement.JumpStrength;
+            }
+        }
         if (SprintAmountVar.Value <= 0)
             IsSprinting = false;
         float delta = Time.fixedDeltaTime / Movement.SprintDuration;
         SprintAmountVar.Value = IsSprinting ? Math.Max(0, SprintAmountVar.Value - delta)
             : Math.Min(1, SprintAmountVar.Value + delta);
-        if (!IsGroundedOrClimbing)
+        if (!IsGroundedOrClimbing || (CharacterController.SimulateMovement && Velocity.y > 0))
             Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
         // CharacterController.Move receives a displacement, before the Harmony postfix runs.
         CharacterController.Move(Velocity);
         if (CharacterController.Ceiling && Velocity.y > 0)
             Velocity.y = 0;
+        if (CharacterController.SimulateMovement && IsGroundedOrClimbing && Velocity.y > 0)
+        {
+            IsGroundedOrClimbing = false;
+            timeSinceGrounded = Time.fixedDeltaTime;
+        }
         float height = CharacterController.transform.position.y;
         if (wasGrounded && !IsGroundedOrClimbing)
             startJumpY = height;

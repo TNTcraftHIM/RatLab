@@ -9,15 +9,17 @@ public class FlightTests
     public void ClimbUsesSprintRateOnceAndCannotRecoverWhileClinging()
     {
         var flight = new Flight();
-        Assert.False(flight.CanClimb(.2f, 1));
-        Assert.True(flight.CanClimb(.21f, .02f));
-        Assert.False(flight.CanClimb(.5f, 0));
+        Assert.True(flight.CanClimb(1));
+        Assert.True(flight.CanKick(true, 0f, 1, climbing: true));
+        Assert.False(flight.CanKick(false, 0f, 1, climbing: true));
+        Assert.True(flight.CanClimb(.02f));
+        Assert.False(flight.CanClimb(0));
         Assert.Equal(.496f, flight.SpendClimb(.5f, .502f, .02f, 5f), 6);
         Assert.Equal(.496f, flight.SpendClimb(.5f, .496f, .02f, 5f), 6);
         Assert.Equal(0, flight.SpendClimb(.002f, .005f, .02f, 5f));
-        Assert.False(flight.CanClimb(.6f, .03f));
+        Assert.False(flight.CanClimb(.03f));
         flight.Land();
-        Assert.True(flight.CanClimb(.4f, .12f));
+        Assert.True(flight.CanClimb(.12f));
     }
 
     [Theory]

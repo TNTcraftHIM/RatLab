@@ -590,8 +590,6 @@ internal static class NativeHud
                 return ("被抱住", "被厨师抱住时无法使用");
             return default;
         }
-        if (rat.IsInCage())
-            return ("笼内不可用", "出笼后才能使用");
         if (rat.EnteredObject || rat.GetCurrentTeleport())
             return ("暂不可用", "先离开藏身处或管道");
         if (rat.HeldObject && job is Job.Medium or Job.Trickster or Job.Glider)
@@ -658,8 +656,8 @@ internal static class NativeHud
                 $"全图听声，{Listen.Windup:0.#} 秒后标记仍在跑动的鼠";
         }
         if (s.Job == Job.Glider)
-            return Movement.Climbing ? "爬墙中  ·  再跳蹬开" :
-                Movement.Gliding ? "滑翔中  ·  朝墙移动即可爬墙" : "按住跳跃滑翔  ·  朝墙移动爬墙";
+            return Movement.Climbing ? "爬墙中  ·  按跳跃蹬开" :
+                Movement.Gliding ? "滑翔中  ·  朝墙移动即可爬墙" : "朝墙走就爬  ·  按跳跃蹬开";
         if (s.Job == Job.Scout && active > 0)
             return "再按一次结束侦察";
         if (s.Job == Job.Trickster && active > 0)

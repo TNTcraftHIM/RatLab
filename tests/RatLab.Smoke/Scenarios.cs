@@ -109,7 +109,7 @@ internal static partial class Scenarios
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
-        Require((string)manifest.ConstructorArguments[2].Value == "0.0.11.1", $"{name} declares the v11.1 plugin version");
+        Require((string)manifest.ConstructorArguments[2].Value == "0.0.11.2", $"{name} declares the v11.2 plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         Invoke(plugin, "Awake");
         return plugin;
@@ -736,6 +736,7 @@ internal static partial class Scenarios
         Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before, "cannot cast while carrying");
         Runner.HeldObject = null;
         Tick(15.2f);
+        Runner.caged = true;
         Runner.TauntServerRpc();
         Runner.TauntServerRpc();
         CheckCast(before, EffectKind.Rat, Runner);
@@ -744,7 +745,8 @@ internal static partial class Scenarios
         Require(Almost(start.X, 14.32f) && Almost(turn.X, 13.82f) && turn.Z == 1 && turn.Yaw == -35,
             "the cast's mirror follows forward motion and reverses lateral motion and turning");
         Require(UiProbe.Decoys == 1 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
-            "one mirror decoy, no random alert");
+            "a caged trickster can create a mirror decoy when placement is clear");
+        Runner.caged = false;
         InputController.instance.sprintHeld = true;
         Runner.SprintAmountVar.Value = .3f;
         Runner.PhysicsTick();

@@ -23,7 +23,7 @@ internal static class PracticeHud
         "左 Shift 主技能    V 切换厨师流派",
         "60 秒内抓 3 只鼠，不可传送",
         "3 秒后厨师敲锅，听见后立即停步",
-        "朝墙按住方向和跳跃爬升，松手再跳蹬开",
+        "T 到墙脚，按 W 爬墙，爬升时按跳跃蹬开",
         "F 离体最多 16 秒，飞近奶酪按 E 拿放",
         "F 全图落雷，震落厨师手里的鼠或物品",
         "任务和法阵每局换位",
@@ -131,8 +131,8 @@ internal static class PracticeHud
                 Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
-            Course.Flight when Movement.Climbing => "爬墙按冲刺耗体，按住冲刺也只扣一次    再跳蹬开",
-            Course.Flight => "G 练滑翔    按住前进和跳跃再按 T 贴墙    蹬墙耗体 25%",
+            Course.Flight when Movement.Climbing => "松开方向停爬    按跳跃蹬开，离墙后按住跳跃滑翔",
+            Course.Flight => "空手朝墙走即可爬升    G 练滑翔    蹬墙耗体 25%",
             Course.Spirit => SpiritHint(),
             Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
@@ -149,7 +149,8 @@ internal static class PracticeHud
     private static string SpiritHint() => Projection.Active
         ? Projection.VesselFor(Projection.Spirit) ? "F 永久借尸，原身体死亡，保留自己的冷却" :
             "F 回本体    Y 准备借尸    T 移走本体    G 抱起或放下"
-        : "离体后按 Y 到队友遗体旁，再按 F 永久借尸";
+        : Exercises.Mice[0].IsInCage() ? "F 可在笼内离体    回本体仍在笼内" :
+            "离体后按 Y 到队友遗体旁，再按 F 永久借尸";
 
     private static string WildcardHint()
     {
@@ -175,7 +176,7 @@ internal static class PracticeHud
             return "G 让厨师放手    F 使用当前能力";
         return state.Job switch
         {
-            Job.Glider => "G 练滑翔    朝墙按住方向和跳跃，T 贴墙，松手再跳蹬开",
+            Job.Glider => "G 练滑翔    T 到墙脚，按 W 爬墙，按跳跃蹬开",
             Job.Scout => "G 到书柜前    F 侦察或收回",
             Job.Fighter => "G 模拟被抓    F 爆发或连按挣脱",
             Job.Shaman => "G 让厨师抱住陪练    F 落雷",

@@ -27,6 +27,7 @@ internal static partial class Scenarios
     private static void CheckFighterSprint()
     {
         StartAs(46f, Job.Fighter);
+        Runner.caged = true;
         float speed = Runner.Velocity.x;
         Runner.IsSprinting = false;
         Runner.SprintAmountVar.Value = 0;
@@ -34,7 +35,7 @@ internal static partial class Scenarios
         Runner.TauntServerRpc();
         Runner.PhysicsTick();
         Draw();
-        Require(UiProbe.BoostUntil == 50 && UiProbe.Wait == 45, "a free fighter gets four seconds on the shared forty-five-second clock");
+        Require(UiProbe.BoostUntil == 50 && UiProbe.Wait == 45, "a caged fighter can start a four-second burst");
         Require(Runner.IsSprinting && Runner.SprintAmountVar.Value == 0 && Runner.Velocity.x == speed,
             "an exhausted fighter can sprint without gaining stamina or acceleration");
         Runner.SprintAmountVar.Value = .32f;
@@ -47,12 +48,22 @@ internal static partial class Scenarios
         Tick(50);
         Runner.PhysicsTick();
         Require(Almost(Runner.SprintAmountVar.Value, .316f), "fighter resumes normal sprint cost at four seconds");
+        Runner.caged = false;
         InputController.instance.sprintHeld = false;
     }
 
     private static void CheckScout()
     {
         StartAs(51f, Job.Scout);
+        Runner.caged = true;
+        Physics.Wall = true;
+        Runner.CharacterController.SimulateMovement = true;
+        Runner.Velocity = default;
+        Runner.PhysicsTick();
+        Require(Runner.IsGroundedOrClimbing && Runner.CharacterController.AppliedStep.y == 0,
+            "walking into a wall does not lift a scout");
+        Runner.CharacterController.SimulateMovement = false;
+        Physics.Wall = false;
         Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .32f;
         InputController.instance.sprintHeld = true;
@@ -60,7 +71,7 @@ internal static partial class Scenarios
         Runner.PhysicsTick();
         Draw();
         Require(UiProbe.BoostUntil == 55 && UiProbe.Energy == 4 && Last(Fighter).BoostUntil == 0,
-            "only the scanning scout receives the four-second vision window");
+            "a caged scout receives its own four-second vision window");
         Require(Almost(Runner.SprintAmountVar.Value, .316f), "scanning costs normal sprint stamina");
         Runner.SprintAmountVar.Value = 0;
         Runner.PhysicsTick();
@@ -70,6 +81,7 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.BoostUntil <= Time.time && Almost(UiProbe.Energy, 2.5f) && UiProbe.Wait > 0,
             "stopping the scan preserves unused energy");
+        Runner.caged = false;
         InputController.instance.sprintHeld = false;
     }
 
@@ -160,6 +172,7 @@ internal static partial class Scenarios
 
     private static void CheckWallJump()
     {
+        InputController.instance.Move = default;
         var body = Runner.CharacterController.transform;
         void Attempt(float energy = .5f, float airborne = .3f)
         {
@@ -235,13 +248,30 @@ internal static partial class Scenarios
 
         capsule.SimulateMovement = true;
         body.position = new Vector3(0, 1);
+        Runner.caged = true;
         Physics.Wall = true;
-        jump.Held = true;
-        Step(airborne: .2f);
-        Require(!Climbing() && capsule.AppliedStep.y < 0, "ground grace prevents early wall climbing");
+        jump.Held = false;
+        input.Move = new Vector3(1);
+        Runner.Velocity = default;
+        Runner.SprintAmountVar.Value = .75f;
+        Runner.PhysicsTick();
+        Require(Climbing() && !Runner.IsGroundedOrClimbing && Almost(capsule.AppliedStep.y, rise) &&
+            Almost(Runner.SprintAmountVar.Value, .746f), "walking into a wall starts climbing from the floor even in a cage");
+        int jumps = Runner.NativeJumps;
+        Runner.TapJump();
+        Runner.PhysicsTick();
+        Require(!Climbing() && Runner.NativeJumps == jumps && Almost(capsule.AppliedStep.x, -.08f) &&
+            Almost(capsule.AppliedStep.y, .08f) && Almost(Runner.SprintAmountVar.Value, .496f),
+            "a single tap on the second step kicks off without a second native jump");
+        Runner.caged = false;
         input.Move = default;
+        Runner.IsGroundedOrClimbing = true;
+        Runner.Velocity = default;
+        Runner.PhysicsTick();
+        jump.Held = true;
         Step();
         Require(!Climbing() && capsule.AppliedStep.y < 0, "holding jump without directional input cannot climb");
+        jump.Held = false;
         input.Move = new Vector3(-1);
         Step();
         Require(!Climbing() && capsule.AppliedStep.y < 0, "steering away cannot attach to the wall behind the rat");
@@ -266,7 +296,7 @@ internal static partial class Scenarios
             "a faster native jump keeps its upward motion without a climbing charge");
 
         float start = body.position.y;
-        Step();
+        Step(airborne: .01f);
         Require(Climbing() && Almost(Physics.WallOrigin.y, start + .12f) && Almost(capsule.AppliedStep.y, rise) &&
             Almost(body.position.y, start + rise) && Almost(Runner.SprintAmountVar.Value, .496f),
             "a wall beyond the local radius is reachable from the world bounds center at 1.2 units per second");
@@ -274,11 +304,11 @@ internal static partial class Scenarios
             Runner.PhysicsTick();
         Require(Climbing() && Almost(body.position.y, start + 10 * rise) && Almost(Runner.SprintAmountVar.Value, .46f),
             "holding into a wall maintains a fixed rise and drains one sprint budget");
-        jump.Held = false;
+        input.Move = default;
         Runner.PhysicsTick();
         Require(!Climbing() && Almost(capsule.AppliedStep.y, rise - Runner.Movement.Gravity * Time.fixedDeltaTime) &&
-            Runner.SprintAmountVar.Value > .46f, "release immediately returns movement and regeneration to the game");
-        jump.Held = true;
+            Runner.SprintAmountVar.Value > .46f, "releasing the movement direction restores gravity and regeneration");
+        input.Move = new Vector3(1);
         Runner.IsSprinting = true;
         Runner.Movement.SprintDuration = 4f;
         Step();
@@ -291,20 +321,25 @@ internal static partial class Scenarios
         Require(!Climbing() && Almost(capsule.AppliedStep.x, -.08f) && Almost(capsule.AppliedStep.y, .08f) &&
             Almost(Runner.SprintAmountVar.Value, .25f), "a new press kicks away instead of charging climb and kick together");
 
+        input.Move = default;
         Runner.IsGroundedOrClimbing = true;
         Runner.Velocity = default;
         Runner.PhysicsTick();
+        input.Move = new Vector3(1);
         Step(stamina: .001f);
         Require(Runner.SprintAmountVar.Value == 0, "a partial climbing step cannot overspend stamina");
         Step();
         Require(!Climbing() && capsule.AppliedStep.y < 0, "regenerated stamina cannot resume climbing in mid-air after exhaustion");
+        input.Move = default;
         Runner.IsGroundedOrClimbing = true;
+        Runner.Velocity = default;
         Runner.PhysicsTick();
+        input.Move = new Vector3(1);
         Step();
         Require(Climbing(), "landing allows a new climb after exhaustion");
         void Land()
         {
-            jump.Held = false;
+            input.Move = default;
             body.position = default;
             Runner.IsGroundedOrClimbing = true;
             Runner.Velocity = default;
@@ -315,7 +350,7 @@ internal static partial class Scenarios
         int hard = Runner.HardLandings;
         Step();
         body.position.y = 5;
-        jump.Held = true;
+        input.Move = new Vector3(1);
         Step();
         Land();
         Require(Runner.HardLandings == hard + 1, "fall damage uses the last height actually reached while climbing");
@@ -323,13 +358,14 @@ internal static partial class Scenarios
         Step();
         body.position.y = 2;
         capsule.Ceiling = true;
-        jump.Held = true;
+        input.Move = new Vector3(1);
         Step();
         Require(capsule.AppliedStep.y > 0 && !Climbing() && body.position.y == 2 && Runner.SprintAmountVar.Value >= .5f,
             "an attempted climb without upward movement does not spend stamina");
         capsule.Ceiling = false;
         Land();
         Require(Runner.HardLandings == hard + 2, "an obstructed climb does not erase the previous fall height");
+        input.Move = new Vector3(1);
         jump.Held = false;
         Physics.Wall = false;
         capsule.SimulateMovement = false;
@@ -339,9 +375,10 @@ internal static partial class Scenarios
     {
         StartAs(56.5f, Job.Medium);
         UiProbe.AllowSceneEffect = true;
+        Runner.caged = true;
         Runner.TauntServerRpc();
         var spirit = Game.Ghosts.Single();
-        Require(Game.GetControlledPlayerController() == spirit && !Runner.IsControlled, "local medium enters spirit");
+        Require(Game.GetControlledPlayerController() == spirit && !Runner.IsControlled, "the local medium can project from the cage");
         InputController.instance.taunt = true;
         Tick(56.6f);
         Require(spirit.IsControlled && Game.Ghosts.Count == 1, "same F press cannot recall");
@@ -355,6 +392,7 @@ internal static partial class Scenarios
         Draw();
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 && UiProbe.Energy == 13f && Almost(UiProbe.Wait, 10),
             "local F returns to the same body and pays the 3 second minimum");
+        Runner.caged = false;
     }
 
     private static void CheckSpiritRecharge()
@@ -377,14 +415,15 @@ internal static partial class Scenarios
         Require(Last(1).Job == Job.Shaman && Last(2).Job == Job.Glider && Last(3).Job == Job.Medium,
             "new roles reach their own actors");
         UiProbe.AllowSceneEffect = false;
-        Fighter.caged = true;
+        Fighter.EnteredObject = new Component();
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Tick(58.5f);
         Require(UiProbe.Thunder == 0 && Last(1).Wait == 0 && Game.Ghosts.Count == 0,
-            "a caged shaman and a failed projection spend no cooldown");
-        Fighter.caged = false;
+            "a shaman inside a container and a failed projection spend no cooldown");
+        Fighter.EnteredObject = null;
+        Fighter.caged = true;
         UiProbe.AllowSceneEffect = true;
         Scout.Grab(Chef);
         Require(Scout.IsHeldByChef, "the chef is holding a rat before thunder");
@@ -392,7 +431,8 @@ internal static partial class Scenarios
         Scout.TauntServerRpc();
         Other.TauntServerRpc();
         Require(Last(1).Wait == 90 && UiProbe.Thunder == 1 && !Scout.IsHeldByChef && Chef.HeldRat == null,
-            "thunder immediately frees the captive and starts its personal cooldown");
+            "a caged shaman can still free the captive with thunder");
+        Fighter.caged = false;
         int alerts = Game.alerts.Count;
         Game.ShowAlertClientRpc(new Vector3(12));
         Game.ShowAlertWithIdClientRpc(new Vector3(13), new Unity.Collections.FixedString64Bytes("bell"));
@@ -493,6 +533,11 @@ internal static partial class Scenarios
         Tick(241.125f);
         Require(Last(Chef).HuntPhase == 0 && Last(Chef).Wait == 0, "no line of sight means no aim or cooldown");
         Physics.Wall = false;
+        target.caged = true;
+        input.sprint = true;
+        Tick(241.1875f);
+        Require(Last(Chef).HuntPhase == 0 && Last(Chef).Wait == 0, "a chef cannot hunt a visible but caged rat");
+        target.caged = false;
         input.sprint = true;
         Tick(241.25f);
         var aiming = Last(Chef);
@@ -646,8 +691,15 @@ internal static partial class Scenarios
         magician.TauntServerRpc();
         Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .14f && second.CharacterController.transform.position.x == 8,
             "insufficient hunger cannot pay for a swap");
-        Tick(342.5f);
+        Tick(342.25f);
         magician.HungerAmountVar.Value = .15f;
+        magician.caged = second.caged = true;
+        beforeSwap = Bus.Sent.Count;
+        magician.TauntServerRpc();
+        Require(Effects(beforeSwap, EffectKind.NoSwap).Length == 1 && magician.HungerAmountVar.Value == .15f,
+            "a swap between two caged rats remains invalid and costs nothing");
+        second.caged = false;
+        Tick(342.5f);
         magician.HeldObject = new PickUpInteractable();
         Physics.Wall = true;
         magician.TauntServerRpc();
@@ -659,7 +711,8 @@ internal static partial class Scenarios
         magician.TauntServerRpc();
         Require(magician.CharacterController.transform.position.x == 8 && second.CharacterController.transform.position.x == 10 &&
             magician.HungerAmountVar.Value == 0 && Last(magician).Wait == 20,
-            "the previous target remains valid when it is the only choice, even at exact cost");
+            "a caged magician can trade with the only outside teammate at exact cost");
+        magician.caged = false;
         Tick(345.875f);
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,

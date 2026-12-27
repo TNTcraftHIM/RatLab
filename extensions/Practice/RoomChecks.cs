@@ -817,7 +817,6 @@ internal static partial class RoomChecks
         rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
         yield return Delay(.45f);
         Check("flight role", Jobs.State(rat).Job == Job.Glider);
-        yield return CheckWallKick(rat);
         foreach (bool sprinting in new[] { false, true })
         {
             Room.Select(Course.Flight);
@@ -1095,6 +1094,7 @@ internal static partial class RoomChecks
         Check("original locations restored", Restaurant.Layout == 0 && GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
         Check("reset", Jobs.State(rat).Wait == 0 && !rat.IsHeldByChef && !rat.IsInCage() && rat.IsControlled);
         yield return CheckWildcard(rat);
+        yield return CheckCagedSpirit(rat, chef);
         yield return CheckVessel(rat);
         yield return KitchenChecks();
     }

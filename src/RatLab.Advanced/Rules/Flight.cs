@@ -13,11 +13,11 @@ internal struct Flight
 
     public void Land() => this = default;
 
-    public bool CanClimb(float airborne, float energy) =>
-        airborne > GroundGrace && !Exhausted && energy > 0 && _wallX == 0 && _wallZ == 0;
+    public bool CanClimb(float energy) =>
+        !Exhausted && energy > 0 && _wallX == 0 && _wallZ == 0;
 
-    public bool CanKick(bool pressed, float airborne, float energy) =>
-        pressed && energy >= KickCost && CanClimb(airborne, energy);
+    public bool CanKick(bool pressed, float airborne, float energy, bool climbing = false) =>
+        pressed && (climbing || airborne > GroundGrace) && energy >= KickCost && CanClimb(energy);
 
     public static float ClimbStep(float gravity, float dt) => (1.2f + gravity) * dt;
 

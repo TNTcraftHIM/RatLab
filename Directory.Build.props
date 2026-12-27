@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
-    <Version>0.0.11.1</Version>
-    <PackageTimestamp>2026-12-27T22:13:02</PackageTimestamp>
+    <Version>0.0.11.2</Version>
+    <PackageTimestamp>2026-12-27T22:25:40</PackageTimestamp>
     <Authors>RatLab contributors</Authors>
     <RepositoryUrl>https://github.com/TNTcraftHIM/RatLab</RepositoryUrl>
     <Deterministic>true</Deterministic>

@@ -26,7 +26,7 @@ internal static class Movement
     public static bool NeedsLanding => _flight.Exhausted;
 
     [HarmonyPrefix]
-    private static void Before(RatController __instance, float ___timeSinceGrounded, bool ___inputJumpStart,
+    private static void Before(RatController __instance, float ___timeSinceGrounded, ref bool ___inputJumpStart,
         out (Step Action, float Energy, float Height) __state)
     {
         __state = default;
@@ -41,6 +41,7 @@ internal static class Movement
             return;
         }
 
+        bool onWall = _owner == rat && Climbing;
         Gliding = Climbing = false;
         if (_owner != rat)
         {
@@ -55,23 +56,20 @@ internal static class Movement
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
         if (state.Job == Job.Glider)
         {
-            if (rat.IsGroundedOrClimbing)
+            if (rat.HeldObject || !Free(rat))
                 return;
             var position = rat.CharacterController.transform.position;
             _flight.ObservePosition(position.x, position.z);
-            if (rat.HeldObject)
-                return;
-            bool press = _flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy);
-            bool held = JumpHeld();
-            if ((!press && !held) || !Free(rat))
-                return;
-            // 原版 Update 记录按下沿。点按蹬开，按住朝墙移动则爬升，离墙下落时继续滑翔。
-            if (press && Kick(rat, position))
+            // 贴墙前进即爬。蹬开消耗原生跳跃的这一次按下沿，避免离地宽限期叠跳。
+            if (_flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy, onWall) && Kick(rat, position))
+            {
+                ___inputJumpStart = false;
                 __state = (Step.WallJump, energy, position.y);
-            else if (held && _flight.CanClimb(___timeSinceGrounded, energy) && Climb(rat))
+            }
+            else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat))
                 __state = (Step.Climb, energy, position.y);
-            else if (held && rat.Velocity.y < 0f && _flight.LimitDescent(ref rat.Velocity.y,
-                rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
+            else if (!rat.IsGroundedOrClimbing && rat.Velocity.y < 0f && JumpHeld() &&
+                _flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
                 __state = (Step.Glide, energy, position.y);
             return;
         }
@@ -180,7 +178,7 @@ internal static class Movement
 
     private static bool Free(RatController rat) =>
         rat.CanControlCharacter() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
-        !rat.EnteredObject && rat.TeleporterFadeProgress <= 0.05f && !rat.GetCurrentTeleport() && !rat.IsInCage();
+        !rat.EnteredObject && rat.TeleporterFadeProgress <= 0.05f && !rat.GetCurrentTeleport();
 
     private static bool JumpHeld()
     {
