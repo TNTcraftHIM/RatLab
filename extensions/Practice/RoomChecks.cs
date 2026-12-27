@@ -28,7 +28,8 @@ internal static class RoomChecks
         {
             ui.renderMode = RenderMode.ScreenSpaceCamera;
             ui.worldCamera = cam;
-            ui.planeDistance = Mathf.Max(.06f, cam.nearClipPlane + .04f);
+            // 第三人称视野较窄。过近的离屏画布会把距离场字体画成矩形。
+            ui.planeDistance = Mathf.Max(cam.fieldOfView < 65f ? .34f : .06f, cam.nearClipPlane + .04f);
             cam.cullingMask |= 1 << 5;
             GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();
