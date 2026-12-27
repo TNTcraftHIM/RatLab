@@ -22,8 +22,8 @@
 
 ## 玩法参考
 
-- [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。此处采用受困比例、笼边保护区与有限侦察快照，保留厨师防守空间。
-- [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。RatLab 把重复职业的次数放进团队预算，并单独记个人间隔。
+- [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。此处采用受困比例、笼边保护区与短时侦察轮廓，保留厨师防守空间。
+- [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。个人动作各自计时，改变全场的雷幕共用冷却。另见[技能冷却的对照与计算](chef-study.md#技能为什么可以反复使用)。
 - 上述案例没有提供 Rat Game 的平衡证据。0.9 秒、1.25 秒、1.8 个单位等都是本项目的初始试验值，应通过 [对照局](playtest.md) 再定。
 
 ## 工程与代理协作

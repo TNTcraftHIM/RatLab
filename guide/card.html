@@ -3,186 +3,113 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Rat Lab · 对抗局速查卡</title>
+    <title>Rat Lab · 六职业对抗速查</title>
     <style>
-      * {
-        box-sizing: border-box;
+      :root {
+        --ink: #123c33;
+        --green: #155846;
+        --gold: #ffd16b;
+        --paper: #fcfaf1;
+        --line: #d4ded4;
       }
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        background: #f6f4e9;
-        color: #163c32;
-        font:
-          19px/1.6 "Microsoft YaHei UI",
-          sans-serif;
+        background: #e4eadf;
+        color: var(--ink);
+        font: 18px/1.5 "Microsoft YaHei UI", "PingFang SC", sans-serif;
       }
-      main {
-        width: min(850px, 100%);
-        margin: auto;
-      }
-      header {
-        background: #143d34;
-        color: #fffcf2;
-        padding: 40px 46px 34px;
-        position: relative;
-      }
-      h1,
-      h2,
-      p {
-        margin: 0;
-      }
-      header b,
-      footer {
-        font:
-          700 17px Consolas,
-          monospace;
-        letter-spacing: 2px;
-      }
-      header b,
-      header strong {
-        color: #ffce61;
-      }
-      h1 {
-        font-size: 47px;
-        letter-spacing: -2px;
-        margin: 7px 0;
-      }
-      header p {
-        color: #eff7e6;
-        max-width: 81%;
-      }
-      svg {
-        position: absolute;
-        right: 46px;
-        top: 51px;
-        width: 120px;
-      }
-      article {
-        margin: 0 44px;
-        padding: 29px 0 24px;
-        border-bottom: 1px solid #cbd6c9;
-        display: grid;
-        grid-template-columns: 160px 1fr;
-        gap: 18px;
-      }
-      code {
-        font:
-          700 15px Consolas,
-          monospace;
-        letter-spacing: 2px;
-        color: #487465;
-      }
+      main { max-width: 850px; margin: auto; background: var(--paper); }
+      header { position: relative; padding: 24px 34px 22px; color: #fffdf3; background: var(--ink); }
+      header strong, header small { color: var(--gold); }
+      header small { font: 700 15px Consolas, monospace; letter-spacing: 2px; }
+      header p { max-width: 84%; font-size: 17px; }
+      header svg { position: absolute; right: 34px; top: 33px; width: 110px; }
+      h1, h2, h3, p { margin: 0; }
+      h1 { font-size: 36px; line-height: 1.4; margin: 3px 0 7px; letter-spacing: -1px; }
       h2 {
-        font-size: 31px;
-        line-height: 1.45;
-      }
-      article p + p {
-        color: #526758;
-        font-size: 16px;
-        margin-top: 8px;
-      }
-      kbd {
-        display: inline-block;
-        font: 700 17px Consolas;
-        border: 1px solid #819b82;
-        background: #fdfcf4;
-        border-radius: 5px;
-        padding: 3px 7px;
-      }
-      aside {
-        margin: 28px 44px 20px;
-        padding: 20px 23px;
-        background: #e3ebda;
-        border-radius: 10px;
-        font-size: 17px;
-      }
-      aside b {
-        display: block;
-        font-size: 19px;
-        margin-bottom: 4px;
-      }
-      footer {
-        font-size: 14px;
         display: flex;
         justify-content: space-between;
-        padding: 7px 44px 28px;
-        color: #527164;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 8px 34px;
+        font-size: 18px;
+        color: var(--ink);
+        background: #dcebdc;
       }
-      @media (max-width: 620px) {
-        body {
-          font-size: 16px;
-        }
-        header {
-          padding: 25px 20px;
-        }
-        header b {
-          font-size: 14px;
-        }
-        h1 {
-          font-size: 30px;
-        }
-        header p {
-          max-width: 100%;
-        }
-        svg {
-          width: 50px;
-          right: 20px;
-          top: 25px;
-        }
-        article {
-          margin: 0 20px;
-          padding: 19px 0;
-          display: block;
-        }
-        article div:first-child {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-bottom: 6px;
-        }
-        h2 {
-          font-size: 24px;
-        }
-        article p + p {
-          font-size: 14px;
-        }
-        aside {
-          margin: 19px 20px;
-        }
-        footer {
-          padding: 8px 20px 24px;
-          font-size: 11px;
-          letter-spacing: 0;
-        }
+      h2 span { font-size: 15px; font-weight: 500; }
+      h3 { font-size: 22px; line-height: 1.35; }
+      article {
+        display: grid;
+        grid-template-columns: 154px 1fr;
+        gap: 14px;
+        align-items: center;
+        padding: 12px 0;
+        margin: 0 34px;
+        break-inside: avoid;
+      }
+      article + article { border-top: 1px solid var(--line); }
+      article p + p { margin-top: 3px; font-size: 16px; color: #4c6158; }
+      .name span { display: block; margin-top: 3px; font-size: 15px; font-weight: 700; color: var(--green); }
+      .energy { background: #edf3e8; color: #28513c; padding: 8px 34px; font-size: 16px; }
+      .chefs { background: #fff4d8; }
+      .chefs h2 { background: var(--gold); }
+      .chefs .name span { color: #8a461c; }
+      .chefs article + article { border-color: #e7d5a3; }
+      kbd {
+        display: inline-block;
+        margin: 0 2px;
+        padding: 1px 6px;
+        border: 1px solid #81a394;
+        border-bottom-width: 2px;
+        border-radius: 5px;
+        font: 700 16px/1.2 Consolas, "Microsoft YaHei UI", sans-serif;
+        background: #fff;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 13px 34px;
+        background: var(--ink);
+        color: #fffdf3;
+        font-size: 15px;
+      }
+      @media (max-width: 650px) {
+        body { font-size: 16px; }
+        header { padding: 18px; }
+        header small { font-size: 12px; }
+        header svg { width: 62px; top: 14px; right: 16px; }
+        h1 { font-size: 27px; }
+        header p { max-width: 100%; font-size: 15px; }
+        h2, .energy, footer { padding: 9px 18px; }
+        h2 span, .energy, article p + p, footer { font-size: 14px; }
+        article { display: block; margin: 0 18px; }
+        .name { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
+        h3 { font-size: 20px; }
+        kbd { font-size: 14px; }
       }
       @media print {
-        @page {
-          size: A4;
-          margin: 0;
-        }
-        body {
-          print-color-adjust: exact;
-          font-size: 16px;
-        }
-        article {
-          break-inside: avoid;
-          padding: 18px 0;
-        }
-        h1 {
-          font-size: 38px;
-        }
+        @page { size: A4; margin: 5mm; }
+        body { print-color-adjust: exact; font-size: 15px; }
+        article { padding: 7px 0; grid-template-columns: 120px 1fr; }
+        article p + p, .energy, header p { font-size: 14px; }
+        header { padding-block: 12px; }
+        header svg { width: 86px; top: 17px; }
+        h1 { font-size: 30px; }
       }
     </style>
   </head>
   <body>
     <main>
       <header>
-        <b>RAT LAB &nbsp; / &nbsp; ADVANCED</b>
-        <h1>对抗局速查卡</h1>
-        <p>
-          全员安装 Base API 和 Advanced。房主开启进阶对抗，大厅按
-          <strong>F6</strong> 选老鼠职业，等全员确认再开局。被选为厨师时改用厨师能力。
-        </p>
+        <small>RAT LAB &nbsp; / &nbsp; ADVANCED V4</small>
+        <h1>六职业对抗速查</h1>
+        <p>全员更新 <strong>API + Advanced</strong>，等大厅确认齐人。<br>默认按 <strong>F6</strong> 自选。房主也可开启随机均分，选出厨师后再分配鼠职。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -202,65 +129,70 @@
           </g>
         </svg>
       </header>
-      <article>
-        <div>
-          <code>01 / RAT</code>
-          <h2>诈骗师</h2>
-        </div>
-        <div>
-          <p>
-            空手按住 <kbd>Shift</kbd> 冲刺，再按 <kbd>F</kbd>。冲刺加速度提高 <b>35%</b>，持续
-            <b>0.9 秒</b>。远处有合适位置时还会响起假警报。
-          </p>
-          <p>单厨全队 2 次，多厨 3 次。本人间隔 45 秒，全队 20 秒。叫声仍会暴露真身，厨师照样能抓。</p>
-        </div>
-      </article>
-      <article>
-        <div>
-          <code>02 / RAT</code>
-          <h2>格斗者</h2>
-        </div>
-        <div>
-          <p>
-            被抱满 <b>0.5 秒</b>，距笼大于 <b>1.8</b> 时按 <kbd>F</kbd> 挣脱。你有 0.5 秒免抓，原持有者
-            1.25 秒不能再抓鼠。
-          </p>
-          <p>本人每局一次。单厨全队一次，多厨两次且间隔 40 秒。厨师仍能追赶和开枪。</p>
-        </div>
-      </article>
-      <article>
-        <div>
-          <code>03 / RAT</code>
-          <h2>侦察员</h2>
-        </div>
-        <div>
-          <p>
-            至少 <b>2 只活鼠</b> 被关时，在笼外按 <kbd>F</kbd>。活鼠队可看到笼子位置和附近
-            <b>4</b> 个单位内的厨师人数，持续约 4 秒。
-          </p>
-          <p>全队两次，间隔 35 秒。只报按下时的人数，厨师可以假撤退。躲藏、钻管道或被抱时无法侦察。</p>
-        </div>
-      </article>
-      <article>
-        <div>
-          <code>04 / CHEF</code>
-          <h2>厨师</h2>
-        </div>
-        <div>
-          <p>
-            电脑已解出一题且还没完成时，在 <b>1.8</b> 个单位内空手、关手电、蹲下
-            <b>2.5 秒</b>，让进度退一题。
-          </p>
-          <p>
-            全体厨师每局一次。输入框需为空。老鼠输入数字、操作者离开或换人会中断，已完成任务不会回滚。
-          </p>
-        </div>
-      </article>
-      <aside>
-        <b>房主另装 QoL 时，可独立开启两项规则</b>至少两只且达到一半的活鼠被关时，手动开门耗时缩短
-        25%，最低 1 秒。解完笼上数独可开门 5 秒，空笼不存机会。全员被关后原版只留约 2 秒。
-      </aside>
-      <footer><span>F = 嘲讽键 · 手柄方向键右</span><span>距离为游戏单位 · 开局锁定职业</span></footer>
+      <section>
+        <h2>老鼠 · 六种职业<span>F 或手柄方向键右发动，飞鼠用跳跃键</span></h2>
+        <article>
+          <div class="name"><h3>侦察员</h3><span>储备 4 秒</span></div>
+          <div>
+            <p>按 <kbd>F</kbd> 透视全部厨师，冲刺不耗体力。再按 <kbd>F</kbd> 收回。</p>
+            <p>启动与最低消耗均为 1.5 秒。冷却后每 6 秒回 1 秒。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>诈骗师</h3><span>个人冷却 30 秒</span></div>
+          <div>
+            <p>空手冲刺时按 <kbd>F</kbd>，<b>0.9 秒</b>内冲刺加速度 +35%，不耗体力。</p>
+            <p>远处有合适位置时会响假警报。队友的短冲不影响你。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>格斗者</h3><span>个人冷却 60 秒</span></div>
+          <div>
+            <p>被抱满 <b>0.5 秒</b>且距笼超过 1.8 时，按 <kbd>F</kbd> 挣脱并免抓 0.5 秒。</p>
+            <p>挣脱后，原厨师 1.25 秒内不能抓鼠，10 秒内不会再被挣脱。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>飞鼠</h3><span>消耗体力</span></div>
+          <div>
+            <p>空手下落时按住 <kbd>空格</kbd> 滑翔，松开结束。每秒耗 <b>25%</b> 体力。</p>
+            <p>体力耗尽后需先落地。高处落下仍可能摔晕。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>萨满</h3><span>团队冷却 40 秒</span></div>
+          <div>
+            <p>按 <kbd>F</kbd> 唤起雷雨，压制接下来 <b>4 秒</b>新增的任务位置警报。</p>
+            <p>陷阱和敲锅仍有效，雷电视效沿用个人设置。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>通灵师</h3><span>储备 10 秒</span></div>
+          <div>
+            <p>空手按 <kbd>F</kbd> 离体，<kbd>E</kbd> 拿放。飞回身体 <b>0.75</b> 内按 <kbd>F</kbd> 归位。</p>
+            <p><b>超时死亡，继续当幽灵。</b>隔墙或身体被抱时不能归位。归位会放下物品。<br>同时限一人离体。启动需 4 秒，至少扣 3 秒。冷却后每 4 秒回 1 秒。</p>
+          </div>
+        </article>
+        <p class="energy"><b>储备按个人计算。</b>侦察和离体结束后先冷却 <b>12 秒</b>，再回充。所有技能都能重复使用。</p>
+      </section>
+      <section class="chefs">
+        <h2>厨师 · 空手且距笼超过 3<span>F 仍是手电</span></h2>
+        <article>
+          <div class="name"><h3>敲锅听声</h3><span>团队冷却 30 秒</span></div>
+          <div>
+            <p>点 <kbd>左 Shift</kbd> 或手柄 RT，<b>1 秒后</b>标出最近一只移动的老鼠。</p>
+            <p>范围固定在敲锅点周围 6 个单位，标记原地停留 2.5 秒。<br>鼠收到预警可停步、躲藏或出圈。扫空也进冷却。</p>
+          </div>
+        </article>
+        <article>
+          <div class="name"><h3>屏息</h3><span>团队冷却 20 秒</span></div>
+          <div>
+            <p>按 <kbd>C</kbd> 或手柄 L3 趴满 <b>0.6 秒</b>，最多 5 秒不触发接近音乐。</p>
+            <p>起身、拿物、敲锅或靠近笼子会打断。脚步仍能听见。结束后开始冷却。</p>
+          </div>
+        </article>
+      </section>
+      <footer><span>距离均为游戏单位 · 开局锁定职业</span><span>Rat Lab　/　ratlab.advanced.v4</span></footer>
     </main>
   </body>
 </html>

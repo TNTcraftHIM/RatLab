@@ -1,1 +1,5 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
+  </ItemGroup>
+</Project>

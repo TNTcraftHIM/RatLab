@@ -1,0 +1,98 @@
+using HarmonyLib;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+/// <summary>只记住原身体。幽灵的生成、移动、拿放和交互全部由游戏处理。</summary>
+[HarmonyPatch]
+internal static class Projection
+{
+    private const ulong Parked = 999; // 游戏交出控制权时写入的值
+    internal const float Reach = .75f;
+
+    public static RatController Body { get; private set; }
+    public static bool Active => Body;
+    public static GhostController Spirit => Body && GameManager.instance
+        ? GameManager.instance.GetControlledPlayerControllerForClient(Body.OwnerClientId) as GhostController : null;
+
+    public static bool TryLeave(RatController rat)
+    {
+        // Jobs 已核对职业、控制权、笼子、抱持、容器和管道。
+        if (Body || rat.HeldObject || rat.GetCurrentInteractable())
+            return false;
+
+        ulong owner = rat.OwnerClientId;
+        GameManager.instance.CreateGhostRatServerRpc(owner, owner, rat.CharacterController.transform.position);
+        Body = rat;
+        return true;
+    }
+
+    public static bool TryReturn(ulong owner)
+    {
+        if (!Body || Body.OwnerClientId != owner || Body.IsHeldByChef ||
+            Body.RatStateVar.Value == RatController.RatState.Dead)
+            return false;
+        var ghost = Spirit;
+        if (!ghost || Vector3.Distance(ghost.CharacterController.transform.position,
+                Body.CharacterController.transform.position) > Reach || !ClearPath(ghost, Body))
+            return false;
+
+        End(false);
+        return true;
+    }
+
+    internal static bool ClearPath(GhostController ghost, RatController body) =>
+        !Physics.Linecast(ghost.CharacterController.transform.position, body.CharacterController.transform.position,
+            out var hit, body.VisibilityCheckMask, QueryTriggerInteraction.Ignore)
+        || hit.collider.GetComponentInParent<PlayerController>()
+        || (body.IsInCage() && hit.collider.GetComponentInParent<TrapRatInteractable>());
+
+    public static void End(bool expired)
+    {
+        var rat = Body;
+        var ghost = Spirit;
+        Body = null;
+        if (!rat || !rat.IsSpawned || rat.RatStateVar.Value == RatController.RatState.Dead ||
+            !ghost || !ghost.IsSpawned || rat.NetworkManager.ShutdownInProgress)
+            return;
+
+        // 玩家已经在幽灵里。时间耗尽只杀死身体，留下原幽灵和它拿着的物品。
+        if (expired)
+        {
+            rat.KillMeServerRpc();
+            return;
+        }
+
+        if (ghost.HeldObject)
+            ghost.HeldObject.Drop(ghost);
+        ghost.ControllingClientIdVar.Value = Parked;
+        rat.ControllingClientIdVar.Value = rat.OwnerClientId;
+        ghost.NetworkObject.Despawn();
+    }
+
+    internal static RatController BodyOf(GhostController ghost)
+    {
+        if (ghost.IsServer)
+            return ghost == Spirit ? Body : null;
+        // 客机可从原版同步的角色找到自己的活鼠，无需另一条消息。
+        return GameManager.instance.RatControllers.Find(rat => rat && rat.IsSpawned &&
+            rat.OwnerClientId == ghost.OwnerClientId && rat.RatStateVar.Value != RatController.RatState.Dead);
+    }
+
+    // 法阵会生成新鼠。离体时不提示复活，房主也不为仍有身体的幽灵创建第二只鼠。
+    [HarmonyPostfix, HarmonyPatch(typeof(Pentagram), nameof(Pentagram.CanBeInteractedBy))]
+    private static void CanRevive(PlayerController po, ref bool __result)
+    {
+        if (__result && po is GhostController ghost && BodyOf(ghost))
+            __result = false;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReviveGhostRatServerRpc))]
+    private static bool Revive(NetworkBehaviourReference reference) =>
+        !Body || (reference.TryGet(out GhostController ghost) && ghost != Spirit);
+
+    // 原版身体死亡三秒后会再请求一次幽灵。交出控制权的身体不能重复申请。
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]
+    private static bool Spawn(ulong controllingClientId) => controllingClientId != Parked || !Plugin.Active;
+}

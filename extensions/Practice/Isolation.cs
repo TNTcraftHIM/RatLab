@@ -6,6 +6,14 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class Isolation
 {
+    // Only the practice process is muted. Never change Windows audio or a saved profile.
+    [HarmonyPrefix, HarmonyPatch(typeof(FMOD.System), nameof(FMOD.System.setOutput))]
+    private static void TestAudio(ref FMOD.OUTPUTTYPE output)
+    {
+        if (Room.Silent)
+            output = FMOD.OUTPUTTYPE.NOSOUND;
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(SettingsScreen), nameof(SettingsScreen.SaveSettings))]
     private static bool SkipSaving() => false;
 
@@ -48,6 +56,8 @@ internal static class Isolation
         settings.ResolutionWidth = 1600;
         settings.ResolutionHeight = 900;
         settings.FramerateLimit = 60;
+        if (Room.Silent)
+            settings.MasterVolume = 0f;
         settings.VoiceActivationMode = VoiceActivationMode.Disabled;
     }
 }

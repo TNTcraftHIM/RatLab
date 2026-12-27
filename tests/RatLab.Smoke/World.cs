@@ -20,7 +20,6 @@ public class Behaviour : Component
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over }
-public enum GameGoal { HackComputer }
 public enum Location { Kitchen, StorageRoom, MainRestaurant }
 public enum ChefMovementState { Default, Crouching, Prone }
 public class StartScreen { }
@@ -37,7 +36,12 @@ public class GameCamera : Component { public static GameCamera instance = new();
 public class InputController : Component
 {
     public static InputController instance = new();
+    public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool f6;
+    public bool sprint, sprintHeld, taunt;
+    public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
+    public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
+    public bool GetSprint() => sprintHeld;
     public bool GetKeyDown(UnityEngine.InputSystem.Key k) { bool x = f6; f6 = false; return x; }
     public Vector3 GetMove() => new(1);
 }
@@ -58,12 +62,14 @@ public class GameManager : Behaviour
     public bool IsHost => NetworkManager.IsHost;
     public List<RatController> RatControllers = new();
     public List<ChefController> ChefControllers = new();
+    public List<GhostController> Ghosts = new();
     public TrapRatInteractable RatCage = new();
     public List<float> alerts = new();
     public void ShowAlertClientRpc(Vector3 where) => alerts.Add(where.x);
-    public PlayerController GetControlledPlayerControllerForClient(ulong id) => RatControllers.Cast<PlayerController>().Concat(ChefControllers).FirstOrDefault(p => p.OwnerClientId == id);
+    public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
+        RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
+            .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
     public PlayerController GetControlledPlayerController() => GetControlledPlayerControllerForClient(NetworkManager.LocalClientId);
-    public bool GoalIsActive(GameGoal goal) => true;
     public List<ulong> chefs = new() { 4 };
     [MethodImpl(MethodImplOptions.NoInlining)] private List<ulong> GetChefStartClientIds() => new(chefs);
     public List<ulong> SelectChefs() => GetChefStartClientIds();
@@ -74,13 +80,19 @@ public class PlayerController : Behaviour
 {
     public CharacterController CharacterController = new();
     public V<ulong> ControllingClientIdVar = new();
+    public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
+    public float TeleporterFadeProgress;
+}
+public class GhostController : PlayerController
+{
+    public bool CanControlCharacter() => IsOwner && IsSpawned && IsControlled;
 }
 public class ChefController : PlayerController
 {
+    public V<ChefMovementState> MovementStateVar = new();
     public RatController HeldRat;
     public bool IsHoldingItem => HeldRat != null;
-    public V<ChefMovementState> MovementStateVar = new();
-    public V<bool> FlashlightOnVar = new();
+    public bool CanControlCharacter() => IsOwner && IsSpawned;
 }
 public class RatController : PlayerController
 {
@@ -88,9 +100,11 @@ public class RatController : PlayerController
     public V<RatState> RatStateVar = new();
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
+    public V<Vector3> SyncedVelocity = new();
     public Vector3 Velocity;
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
-    public bool caged, IsSprinting = true;
+    public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
+    private float timeSinceGrounded;
     public Component HeldObject, EnteredObject;
     public bool IsInCage() => caged;
     public Component GetCurrentTeleport() => null;
@@ -98,12 +112,37 @@ public class RatController : PlayerController
     public bool CanControlCharacter() => true;
     public float TimeSinceTaunt;
     public RatPickupInteractable pickup;
-    public class Speed { public float SprintAcceleration = .42f; }
+    public class Speed
+    {
+        public float SprintAcceleration = .42f;
+        public float Gravity = .25f;
+        public float SprintDuration = 5f;
+    }
     public Speed Movement = new();
     public RatController(ulong id) { OwnerClientId = id; NetworkObjectId = id + 100; ControllingClientIdVar.Value = id; IsOwner = id == 0; pickup = new RatPickupInteractable { Rat = this }; }
     public T GetComponentInChildren<T>() where T : class => pickup as T;
     [MethodImpl(MethodImplOptions.NoInlining)] public void TauntServerRpc() { TimeSinceTaunt = 0f; }
-    [MethodImpl(MethodImplOptions.NoInlining)] private void FixedUpdate() { }
+    public void Airborne(float seconds, float verticalSpeed)
+    {
+        timeSinceGrounded = seconds;
+        IsGroundedOrClimbing = false;
+        Velocity.y = verticalSpeed;
+    }
+
+    // A minimal unmodified sprint, regeneration and gravity step between the real Harmony patches.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void FixedUpdate()
+    {
+        if (!IsOwner || !IsControlled || IsHeldByChef)
+            return;
+        if (SprintAmountVar.Value <= 0)
+            IsSprinting = false;
+        float delta = Time.fixedDeltaTime / Movement.SprintDuration;
+        SprintAmountVar.Value = IsSprinting ? Math.Max(0, SprintAmountVar.Value - delta)
+            : Math.Min(1, SprintAmountVar.Value + delta);
+        if (!IsGroundedOrClimbing)
+            Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
+    }
     public void PhysicsTick() => FixedUpdate();
     public void Grab(ChefController chef) => pickup.PickUpRatServerRpc(new(this), new(chef));
 }
@@ -136,17 +175,6 @@ public class TrapRatInteractable : Behaviour
     public int CaughtCount => GameManager.instance.RatControllers.Count(x => x.caged);
 }
 public class CageSpawn : Component { public CageSpawn(float x) { transform.position = new Vector3(x); } }
-public class Computer : Behaviour
-{
-    public List<int> Puzzles = new() { 1, 2, 3, 4 };
-    public V<int> CurrentPuzzleIndexVar = new(2);
-    public V<string> CurrentInputVar = new("");
-    public V<bool> IsBeingHackedVar = new(true), IsCompletedVar = new();
-    public int errors;
-    public void WrongAnswerClientRpc() { errors++; }
-    [MethodImpl(MethodImplOptions.NoInlining)] public void InputTextServerRpc(string s) { CurrentInputVar.Value += s; }
-    [MethodImpl(MethodImplOptions.NoInlining)] public void Update() { }
-}
 public class CageDoorInteractable : Behaviour
 {
     public V<bool> IsTimingVar = new(true), IsOpenVar = new();

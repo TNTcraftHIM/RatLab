@@ -2,7 +2,7 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 13 个目标
+## 插件接入的 18 次补丁注册
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -16,13 +16,17 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
 | QoL | SudokuObject.CompleteSudokuClientRpc | 后 | 只在房主确认完成时执行，每局首次有效 |
 | QoL | CageDoorInteractable.Update | 前 | 写回私有 openTimer，取消已开门的延迟读条 |
-| Advanced | Computer.InputTextServerRpc | 前 | 同帧输入并提交也要打断反制计时 |
-| Advanced | Computer.Update | 后 | 只退未完成的一题。索引到终点而完成位还没更新时也禁止 |
-| Advanced | RatController.FixedUpdate | 前 | 只给当前获授权的本地角色增加水平加速度 |
+| Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |
+| Advanced | MusicPlayer.Update | 指令插入 | 只过滤输入老鼠音乐的 ChefDistance，保留对其他厨师的感知 |
+| Advanced | GameManager.ShowAlertClientRpc | 前 | 雷幕只拦已知任务位置产生的新提示 |
+| Advanced | GameManager.ShowAlertWithIdClientRpc | 前 | 同样检查已知的任务类型，保留捕鼠夹和听声 |
+| Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
+| Advanced | GameManager.CreateGhostRatServerRpc | 前 | 身体已交出控制权时忽略死后三秒的重复生成请求 |
+| Advanced | GameManager.ReviveGhostRatServerRpc | 前 | 房主拒绝用临时幽灵创建第二个活鼠 |
 
 ## 核对权限与场景
 
-- `CharacterController` 在物理子对象上。格斗者到笼子、厨师到电脑、侦察和假警报避让都取 `CharacterController.transform.position`，根节点可能仍在出生点。
+- `CharacterController` 在物理子对象上。格斗者到笼子、厨师听声、侦察和假警报避让都取 `CharacterController.transform.position`，根节点可能仍在出生点。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - 实图只有一个厨师出生点和一个结算替身展示位。厨师之间的身体层不互撞，起步时视觉可能重叠。枪仍只有一把。

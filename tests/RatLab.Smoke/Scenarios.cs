@@ -3,12 +3,13 @@ using System.Linq;
 using System.Reflection;
 using BepInEx;
 using HarmonyLib;
+using RatLab.Advanced;
 using Steamworks.Data;
 using Unity.Netcode;
 using UnityEngine;
 
 // Each combination runs in a new process. Real HarmonyX patches simulated methods and no game is launched.
-internal static class Scenarios
+internal static partial class Scenarios
 {
     private static readonly GameManager Game = GameManager.instance;
     private static readonly NetworkManager Net = new() { IsHost = true };
@@ -38,10 +39,19 @@ internal static class Scenarios
             CheckCage();
             if (_advanced != null)
             {
-                CheckCounter();
+                CheckRemoteListen();
                 CheckTrick();
                 CheckEscape();
                 CheckLateJoin();
+                CheckScout();
+                CheckFlight();
+                CheckLocalSpirit();
+                CheckSceneEffects();
+                CheckBalancedRound();
+                CheckLocalListen();
+                CheckStealth();
+                CheckFullDeck();
+                CheckRepeatSkills();
             }
             else
                 CheckVanilla();
@@ -85,16 +95,27 @@ internal static class Scenarios
         if ((mask & 4) != 0)
             _advanced = Load("Advanced");
 
-        int expected = 5 + (_multiplayer != null ? 2 : 0) + (_qol != null ? 3 : 0) + (_advanced != null ? 3 : 0);
+        int expected = 5 + (_multiplayer != null ? 2 : 0) + (_qol != null ? 3 : 0) + (_advanced != null ? 1 : 0);
         Require(Harmony.GetAllPatchedMethods().Count(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly) == expected, "patch count");
         for (ulong id = 0; id < 5; id++)
             Net.ConnectedClients[id] = new object();
         for (ulong id = 0; id < 4; id++)
             Game.RatControllers.Add(new RatController(id));
-        Game.ChefControllers.Add(new ChefController { OwnerClientId = 4, NetworkObjectId = 200 });
+        Game.ChefControllers.Add(new ChefController
+        {
+            OwnerClientId = 4,
+            NetworkObjectId = 200,
+            IsOwner = false,
+            ControllingClientIdVar = new(4)
+        });
         Draw();
         if (mask == 0)
-            Require(GUI.labels.Count == 0, "API only shows nothing");
+            Require(!UiProbe.Visible, "API only shows nothing");
+        else
+        {
+            Require(UiProbe.Visible && UiProbe.Notes.Count == 0, "menu initially folded");
+            Draw("panel");
+        }
     }
 
     private static void Tick(float seconds)
@@ -106,16 +127,28 @@ internal static class Scenarios
 
     private static void Draw(string click = null)
     {
-        GUI.labels.Clear();
-        GUI.click = click;
-        Invoke(_api, "OnGUI");
-        Invoke(_advanced, "OnGUI");
+        UiProbe.Notes.Clear();
+        UiProbe.Click = click;
+        Invoke(_api, "LateUpdate");
+        Invoke(_advanced, "LateUpdate");
+        UiProbe.Click = null;
     }
 
-    private static void Confirm(ulong id, byte role) =>
+    private static void Request(ulong id, byte role) =>
         Bus.Inject(id, BitConverter.GetBytes(uint.Parse(Lobby.Data)).Concat(new[] { role }).ToArray());
 
-    private static byte[] Last(ulong id) => Bus.Sent.Last(m => m.Id == id).Bytes;
+    private static Frame Last(ulong id)
+    {
+        var bytes = Bus.Sent.Last(m => m.Id == id).Bytes;
+        if (bytes.Length != 120 || bytes.Length != sizeof(uint) + System.Runtime.InteropServices.Marshal.SizeOf<Frame>())
+            throw new InvalidOperationException("Expected a v4 packet with an epoch and one complete frame.");
+        var reader = new FastBufferReader(bytes);
+        reader.ReadValueSafe(out uint epoch);
+        if (epoch != uint.Parse(Lobby.Data))
+            throw new InvalidOperationException("Stale state packet.");
+        reader.ReadValueSafe(out Frame frame);
+        return frame;
+    }
 
     private static void CheckOptions()
     {
@@ -136,35 +169,35 @@ internal static class Scenarios
         if (_advanced != null)
         {
             Require(Lobby.Data == null, "default off");
-            Draw("进阶对抗OFF");
+            Draw("进阶对抗");
         }
         if (_qol != null)
         {
-            Draw("逆风开笼OFF");
-            Draw("数独开笼OFF");
+            Draw("逆风开笼");
+            Draw("数独开笼");
         }
     }
 
-    private static void EnterLobby()
+    private static void EnterLobby(float seconds = 0, Job local = Job.Trickster)
     {
         Game.CurrentGameState.Value = GameState.InLobby;
         GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
-        Tick(0);
+        Tick(seconds);
         if (_advanced == null)
             return;
-        Confirm(1, 3);
-        Confirm(2, 1);
-        Confirm(3, 2);
-        Confirm(4, 3);
+        Request(1, (byte)Job.Fighter);
+        Request(2, (byte)Job.Scout);
+        Request(3, (byte)Job.Trickster);
+        Request(4, (byte)Job.Fighter);
         Draw();
-        Require(GUI.labels.Any(s => s.Contains("5/5")), "ready 5/5");
-        if (!GUI.labels.Any(s => s.Contains("诈骗师")))
+        Require(UiProbe.Notes.Any(s => s.Contains("5/5")), "ready 5/5");
+        for (int i = 0; i < JobDraw.Roles.Length && UiProbe.Choice != (int)local; i++)
         {
             InputController.instance.f6 = true;
-            Tick(.05f);
+            Tick(seconds + .01f * (i + 1));
+            Draw();
         }
-        Draw();
-        Require(GUI.labels.Any(s => s.Contains("诈骗师")), "select local role");
+        Require(UiProbe.Hud == $"lobby/Choice/{local}/5/5/True", "select local role");
     }
 
     private static void CheckCapacity()
@@ -196,54 +229,78 @@ internal static class Scenarios
                 door.Update();
             Require(!door.IsOpenVar.Value, "5.2s closed");
         }
+        Runner.caged = Other.caged = false;
         if (_advanced != null)
         {
             Scout.TauntServerRpc();
-            Require(Last(2).Length == 60 && BitConverter.ToInt32(Last(2), 52) == 1
-                && BitConverter.ToInt32(Last(4), 52) < 0, "scout info only to rats");
+            Require(Last(2).BoostUntil > Time.time && Last(1).BoostUntil == 0 && Last(4).BoostUntil == 0,
+                "no trapped rats required and no scan grant to other players");
+            Require(Last(1).Job == Job.Fighter && Last(2).Job == Job.Scout && Last(3).Job == Job.Trickster
+                && Last(4).Job == Job.Chef, "choice mode honors preferences only for rats");
+            Tick(1.25f);
+            Scout.TauntServerRpc();
+            Require(Last(2).Energy == 2.5f && Last(2).Wait > 0 && Last(2).BoostUntil <= Time.time,
+                "stopping after a quarter second spends the 1.5 second minimum");
+            Tick(1.3f);
+            Scout.TauntServerRpc();
+            Require(Last(2).BoostUntil <= Time.time, "cannot restart during cooldown");
         }
-        Runner.caged = Other.caged = false;
     }
 
     private static void CheckVanilla()
     {
-        var pc = new Computer();
-        Chef.MovementStateVar.Value = ChefMovementState.Crouching;
+        InputController.instance.sprint = true;
         Tick(2);
-        pc.Update();
-        Tick(7);
-        pc.Update();
         Runner.TauntServerRpc();
         Runner.PhysicsTick();
-        Require(pc.errors == 0 && Runner.Velocity.x == 0 && Bus.Handler == null && Bus.Sent.Count == 0, "no advanced actions or protocol");
+        Require(Runner.Velocity.x == 0 && Bus.Handler == null && Bus.Sent.Count == 0, "no advanced actions or protocol");
     }
 
-    private static void CheckCounter()
+    private static bool NoMark(Frame frame) => frame.X == 0 && frame.Y == 0 && frame.Z == 0;
+
+    private static void CheckRemoteListen()
     {
-        var pc = new Computer();
-        Chef.MovementStateVar.Value = ChefMovementState.Crouching;
-        Chef.CharacterController.transform.position = new Vector3(5);
-        Chef.transform.position = new Vector3(0);
-        pc.Update();
-        Tick(5);
-        pc.Update();
-        Require(pc.errors == 0, "chef physical position, not root");
-        Chef.CharacterController.transform.position = new Vector3(1f);
-        Chef.transform.position = new Vector3(9);
-        Tick(6);
-        pc.Update();
-        Tick(8);
-        pc.InputTextServerRpc("3");
-        pc.CurrentInputVar.Value = "";
-        pc.Update();
-        Tick(10);
-        pc.Update();
-        Require(pc.errors == 0, "input interruption in the same frame");
-        Tick(10.5f);
-        pc.Update();
+        Tick(2);
+        int before = Bus.Sent.Count;
+        Chef.transform.position = new Vector3(20);
+        Chef.CharacterController.transform.position = new Vector3(3);
+        Request(4, 0);
+        Chef.CharacterController.transform.position = new Vector3(10);
+        Request(2, 0);
+        Chef.OwnerClientId = 22;
+        Request(4, 0);
+        Chef.OwnerClientId = 4;
+        Other.Grab(Chef);
+        Request(4, 0);
+        Other.pickup.DropRatServerRpc(new(Other), new(Chef));
+        Require(Bus.Sent.Count == before, "safe radius, rat, wrong owner and occupied hands denied");
+
+        Fighter.CharacterController.transform.position = new Vector3(12, 1, 1);
+        Scout.CharacterController.transform.position = new Vector3(11);
+        Other.CharacterController.transform.position = new Vector3(16.1f);
+        Fighter.SyncedVelocity.Value = Scout.SyncedVelocity.Value = Other.SyncedVelocity.Value = new Vector3(2);
+        Request(4, 0);
+        Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1 && Last(4).Wait == 30f, "remote chef spends once");
+        Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.Windup && Last(3).Cue == Cue.None, "warn only in radius");
+        Require(NoMark(Last(4)) && Last(1).CueUntil == 3, "warning time without disclosing position");
+
+        Chef.CharacterController.transform.position = new Vector3(30);
+        Scout.SyncedVelocity.Value = new Vector3(.5f, 8);
+        Other.CharacterController.transform.position = new Vector3(10.1f);
+        Tick(2.99f);
+        Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1, "no early reveal");
+        Tick(3);
+        var hit = Last(4);
+        Require(hit.Cue == Cue.Heard && hit.X == 12 && hit.Y == 1 && hit.Z == 1, "listen uses original center and horizontal movement");
+        Require(Last(1).Cue == Cue.Detected && Last(2).Cue == Cue.Quiet && Last(3).Cue == Cue.None, "quiet and late entrant protected");
+        Require(NoMark(Last(1)) && NoMark(Last(2)) && NoMark(Last(3)), "rat messages omit detection coordinates");
+
+        Fighter.CharacterController.transform.position = new Vector3(50);
+        Tick(4);
+        Require(Last(4).X == 12 && Last(4).CueUntil == 5.5, "marker is a frozen snapshot");
+        Tick(5.5f);
+        Require(Last(4).Cue == Cue.None && NoMark(Last(4)), "marker expires");
         Tick(15);
-        pc.Update();
-        Require(pc.errors == 1 && pc.CurrentPuzzleIndexVar.Value == 1, "rollback once");
     }
 
     private static void CheckTrick()
@@ -253,11 +310,17 @@ internal static class Scenarios
         UnityEngine.Object.points.AddRange(new[] { new CageSpawn(15), new CageSpawn(25), new CageSpawn(35) });
         Runner.TauntServerRpc();
         Runner.TauntServerRpc();
+        Runner.SprintAmountVar.Value = .3f;
         Runner.PhysicsTick();
         Require(Game.alerts.SequenceEqual(new[] { 35f }), "decoy avoids real players");
         Require(Math.Abs(Runner.Velocity.x - .42f * .35f * .02f) < .00001, "extra acceleration");
+        Require(Almost(Runner.SprintAmountVar.Value, .3f), "trickster pays no sprint cost during a boost");
         Draw();
-        Require(GUI.labels.Any(l => l.Contains("诈骗师") && l.Contains("1 次")), "HUD charges");
+        Require(UiProbe.Hud == "match/Trickster/None/100" && Last(3).Wait == 0, "another trickster stays ready");
+        Runner.NetworkObjectId += 1000;
+        Draw();
+        Require(UiProbe.Hud == null, "old actor does not inherit HUD");
+        Runner.NetworkObjectId -= 1000;
         Tick(15.4f);
         Runner.IsSprinting = false;
         Runner.PhysicsTick();
@@ -286,6 +349,7 @@ internal static class Scenarios
         Tick(18);
         Fighter.TauntServerRpc();
         Require(!Fighter.IsHeldByChef && Chef.HeldRat == null, "fighter escaped");
+        Require(Last(1).Wait == 60 && Last(4).EscapeLock == 10, "personal cooldown and target protection");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));
         Require(Fighter.pickup.boxes == 0, "stale delivery");
         Other.Grab(Chef);
@@ -297,26 +361,101 @@ internal static class Scenarios
 
     private static void CheckLateJoin()
     {
+        Other.pickup.DropRatServerRpc(new(Other), new(Chef));
         Net.ConnectedClients.Add(90, new object());
         Tick(40);
         Other.TauntServerRpc();
         Require(Game.alerts.Count == 1 && Bus.Sent.All(p => p.Id != 90), "late participant stops skills");
         Draw();
-        Require(GUI.labels.Any(l => l.Contains("未启用")), "participant change notice");
+        Require(UiProbe.Hud == "off" && Last(4).Phase == Phase.Off, "participant change notice");
         Net.Disconnect(90);
         Game.CurrentGameState.Value = GameState.InLobby;
         Tick(42);
-        Confirm(1, 3);
-        Confirm(2, 1);
-        Confirm(4, 2);
+        Request(1, 3);
+        Request(2, 1);
+        Request(4, 2);
         Game.StartRound();
         Tick(44);
         Runner.TauntServerRpc();
         Require(Game.alerts.Count == 1, "missing player stops roles");
-        EnterLobby();
+        EnterLobby(45f);
         Game.StartRound();
         Tick(50);
         Runner.TauntServerRpc();
-        Require(Game.alerts.Count == 2, "new round restores charges");
+        Require(Game.alerts.Count == 2, "new round clears cooldowns");
+    }
+
+    private static void CheckBalancedRound()
+    {
+        // Make the host a chef. Three rats all choose Fighter; the host opts into balanced assignment.
+        Game.RatControllers.Remove(Runner);
+        Game.ChefControllers.Add(new ChefController { OwnerClientId = 0, NetworkObjectId = 500 });
+        Game.CurrentGameState.Value = GameState.InLobby;
+        GameCanvas.instance.CurrentScreen = new LobbySettingsScreen();
+        Tick(60);
+        Draw("随机均分职业");
+        for (ulong id = 1; id <= 4; id++)
+            Request(id, (byte)Job.Fighter);
+        Require(Last(4).Mode == Assignment.Balanced, "lobby sends balanced mode");
+        InputController.instance.f6 = true;
+        Tick(60.1f);
+        Draw();
+        Require(UiProbe.Hud == "lobby/Balanced/Trickster/5/5/True", "F6 cannot override balanced mode");
+        Game.StartRound();
+        GameCanvas.instance.CurrentScreen = new GameScreen();
+        Tick(61);
+        Draw();
+        var roles = new[] { Last(1).Job, Last(2).Job, Last(3).Job };
+        Require(roles.Distinct().Count() == 3 && roles.All(Roster.Selectable), "three rats evenly assigned");
+        Require(UiProbe.Hud == "match/Chef/None/500" && Last(4).Job == Job.Chef, "chefs stay chefs");
+    }
+
+    private static void CheckLocalListen()
+    {
+        var host = Game.ChefControllers.Single(c => c.OwnerClientId == 0);
+        var near = Game.RatControllers[0];
+        var hidden = Game.RatControllers[1];
+        var captive = Game.RatControllers[2];
+        host.CharacterController.transform.position = new Vector3(3);
+        InputController.instance.sprint = true;
+        Tick(61.1f);
+        Require(UiProbe.Denials == 1 && Last(4).Wait == 0, "local Shift denied by cage");
+
+        host.CharacterController.transform.position = Chef.CharacterController.transform.position = new Vector3(30);
+        near.CharacterController.transform.position = new Vector3(36);
+        near.SyncedVelocity.Value = new Vector3(0, 9);
+        hidden.CharacterController.transform.position = captive.CharacterController.transform.position = new Vector3(31);
+        hidden.EnteredObject = new Component();
+        captive.caged = true;
+        InputController.instance.sprint = true;
+        Tick(61.2f);
+        Require(Almost(Last(4).Wait, 30) && Last(4).Sequence == 1 && Last(4).Cue == Cue.Windup, "Shift starts shared listen");
+        Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.None && Last(3).Cue == Cue.None, "edge included, hidden and caged excluded");
+        Tick(62.3f);
+        Require(Last(4).Cue == Cue.Miss && Last(1).Cue == Cue.Quiet && NoMark(Last(4)), "stationary or vertical movement can foil listen");
+        Tick(91);
+        Request(4, 0);
+        Require(Last(4).Wait > 0, "second chef cannot bypass team cooldown");
+        Tick(91.25f);
+        Request(4, 0);
+        Require(Almost(Last(4).Wait, 30) && Last(4).Sequence == 2, "remote chef can cast after cooldown");
+        near.NetworkObjectId += 1000;
+        near.SyncedVelocity.Value = new Vector3(2);
+        Tick(92.3f);
+        Require(Last(4).Cue == Cue.Miss && Last(1).Cue == Cue.None, "new rat object did not receive the warning");
+
+        Tick(122);
+        hidden.EnteredObject = null;
+        hidden.CharacterController.transform.position = new Vector3(33);
+        hidden.SyncedVelocity.Value = new Vector3(2);
+        InputController.instance.sprint = true;
+        Tick(122.1f);
+        Tick(123.2f);
+        Require(Last(4).Cue == Cue.Heard && Last(4).Sequence == 3 && Last(4).Wait > 0 &&
+            Last(4).X == 33 && Last(1).Cue == Cue.Quiet && Last(2).Cue == Cue.Detected,
+            "third cast resolves only the nearest of two moving rats");
+        Tick(155);
+        Request(4, 0);
+        Require(Last(4).Sequence == 4 && Last(4).Cue == Cue.Windup, "fourth listen is available");
     }
 }

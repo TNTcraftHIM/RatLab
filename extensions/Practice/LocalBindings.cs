@@ -24,7 +24,6 @@ namespace RatLab.API
     internal static class Panel
     {
         public static void Notify(string message) => Room.Toast(message);
-        public static void Text(Rect rect, string message) => PracticeHud.Write(rect, message);
     }
 }
 
@@ -36,6 +35,7 @@ namespace RatLab.Advanced
         public static Roster Members { get; } = new();
         public static Job Preference { get; set; } = Job.Trickster;
         public static bool Offered => false;
+        public static Assignment Mode => Assignment.Choice;
         public static Frame LobbyFrame(ulong player) => default;
         public static void Cycle() { }
     }

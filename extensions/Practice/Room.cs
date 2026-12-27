@@ -16,19 +16,22 @@ namespace RatLab.Practice;
 public sealed class Room : BaseUnityPlugin
 {
     private const string Id = "ratlab.practice";
-    private static readonly Key[] Keys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7 };
+    private static readonly Key[] Keys =
+    {
+        Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
+        Key.Digit9, Key.Digit0, Key.Minus
+    };
     private static ManualLogSource _log;
     private string _phase;
-    private bool _hosting, _loading, _ready, _hide, _checking;
+    private bool _hosting, _loading, _ready, _showMenu, _checking;
     private float _nextReport, _nextStart;
     private float _lastFrame;
     private static int _tauntFrame;
-    private static float _until;
-    private static string _message;
     internal static bool Quick = true;
+    internal static bool Silent { get; private set; }
     internal static bool Enabled { get; private set; }
     internal static Course Current { get; private set; } = Course.Sprint;
-    internal static bool Blackout { get; private set; } = true;
+    internal static bool ShowSkills => Current != Course.Capture && Current != Course.ClosingTime && Current != Course.Sudoku;
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
     private void Awake()
@@ -38,6 +41,12 @@ public sealed class Room : BaseUnityPlugin
         Enabled = true;
         _log = Logger;
         _checking = HasArg("-ratlab-verify");
+        Silent = _checking || HasArg("-ratlab-silent");
+        if (Silent)
+        {
+            AudioListener.pause = true;
+            AudioListener.volume = 0;
+        }
         new Harmony(Id).PatchAll(typeof(Room).Assembly);
         Application.runInBackground = true;
         Phase("等待主菜单");
@@ -46,8 +55,7 @@ public sealed class Room : BaseUnityPlugin
     internal static void Trace(string message) => _log.LogInfo(message);
     internal static void Toast(string message)
     {
-        _message = message;
-        _until = Time.unscaledTime + 3.8f;
+        NativeHud.Say(message);
         Trace(message);
     }
 
@@ -81,6 +89,14 @@ public sealed class Room : BaseUnityPlugin
         {
             if (_hosting || !(screen is StartScreen) || busy)
                 return;
+            if (Silent)
+            {
+                AudioListener.pause = true;
+                AudioListener.volume = 0;
+                GameSettings.Current.MasterVolume = 0;
+                if (FMODUnity.RuntimeManager.IsInitialized)
+                    FMODUnity.RuntimeManager.GetBus("bus:/").setMute(true);
+            }
             _hosting = true;
             Phase("启动本地练习房");
             net.NetworkConfig.NetworkTransport = net.gameObject.AddComponent<LocalOnly>();
@@ -115,6 +131,8 @@ public sealed class Room : BaseUnityPlugin
             canvas.SetScreen<GameScreen>();
             return;
         }
+        if (_ready && Jobs.Tick())
+            Refresh();
         if (!(screen is GameScreen))
             return;
         if (!_ready)
@@ -125,7 +143,7 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(Course.Sprint);
+            Select(_checking ? Course.Sprint : Course.Spirit);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
             return;
@@ -135,15 +153,20 @@ public sealed class Room : BaseUnityPlugin
             var input = InputController.instance;
             for (int i = 0; i < Keys.Length; i++)
                 if (input.GetKeyDown(Keys[i]))
+                {
+                    _showMenu = false;
                     Select((Course)(i + 1));
+                }
             if (input.GetKeyDown(Key.R))
                 Select(Current);
             if (input.GetKeyDown(Key.H))
-                _hide = !_hide;
-            if (input.GetKeyDown(Key.B))
+                _showMenu = !_showMenu;
+            if (LocalView.ActionPressed())
             {
-                Blackout = !Blackout;
-                Toast(Blackout ? "越狱熄灯 · 开启" : "越狱熄灯 · 关闭");
+                if (Current == Course.Listening)
+                    TryListen();
+                else if (Projection.Active && Jobs.Return(net.LocalClientId))
+                    Refresh();
             }
             if (input.GetKeyDown(Key.V))
             {
@@ -152,7 +175,7 @@ public sealed class Room : BaseUnityPlugin
             }
             if (Current != Course.ClosingTime)
             {
-                if (input.GetKeyDown(Key.T))
+                if (!Projection.Active && input.GetKeyDown(Key.T))
                     Exercises.ToCage();
                 if (input.GetKeyDown(Key.G))
                     Exercises.Assist(Current);
@@ -174,18 +197,33 @@ public sealed class Room : BaseUnityPlugin
         Current = course;
         Round.Id++;
         _tauntFrame = -1;
-        _until = 0;
         Session.Members.Reset((uint)Round.Id);
-        var job = course == Course.Sprint ? Job.Trickster : course == Course.Escape ? Job.Fighter : Job.Scout;
+        var job = course switch
+        {
+            Course.Sprint => Job.Trickster,
+            Course.Escape => Job.Fighter,
+            Course.Flight => Job.Glider,
+            Course.Spirit => Job.Medium,
+            Course.Thunder => Job.Shaman,
+            _ => Job.Scout
+        };
         Session.Preference = job;
         Session.Members.Confirm((uint)Round.Id, GameManager.instance.NetworkManagerReal.LocalClientId, job);
         Capture.Reset();
         Capture.GuardThisRound();
-        Jobs.Start(1);
-        ComputerCounter.Reset();
+        Jobs.Start(new[] { GameManager.instance.NetworkManagerReal.LocalClientId }, Assignment.Choice);
+        NativeHud.Reset();
         Exercises.Reset(course);
         Refresh();
         Trace("Set course " + course);
+    }
+
+    internal static bool TryListen()
+    {
+        if (!Round.Active || !Listening.Begin(Exercises.Chef))
+            return false;
+        Refresh();
+        return true;
     }
 
     private static void Refresh()
@@ -193,6 +231,13 @@ public sealed class Room : BaseUnityPlugin
         var player = GameManager.instance.GetControlledPlayerController();
         if (player && player.IsSpawned)
             LocalView.Receive(Jobs.State(player));
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
+    private static void Advance(RatController __instance)
+    {
+        if (Round.Active)
+            Exercises.MoveDummy(__instance);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.TauntServerRpc))]
@@ -205,27 +250,25 @@ public sealed class Room : BaseUnityPlugin
         if (!Jobs.Use(__instance))
             return;
         Refresh();
-        Toast(Current == Course.Sprint ? "短冲已触发 · 加速度 +35%" :
-              Current == Course.Escape ? "挣脱成功 · 厨师禁抓 1.25 秒" : "侦察成功 · 守卫人数见右上角");
+        Trace($"Skill used in {Current}");
     }
 
-    private void OnGUI()
+    private void LateUpdate()
     {
         if (!Enabled)
             return;
-        if (!_ready)
+        if (!_ready || !Round.Active || !(GameCanvas.instance.CurrentScreen is GameScreen))
         {
-            PracticeHud.Load(_phase);
+            PracticeHud.Hide();
+            NativeHud.Hide();
             return;
         }
-        if (!Round.Active || !(GameCanvas.instance.CurrentScreen is GameScreen))
-            return;
-        if (!_hide)
-        {
-            PracticeHud.Draw(Current, _checking);
+        PracticeHud.Draw(Current, _showMenu);
+        if (ShowSkills)
             LocalView.Draw();
-        }
-        if (Time.unscaledTime < _until)
-            PracticeHud.Notice(_message);
+        else
+            NativeHud.Hide();
+        if (_checking && Current == Course.Rescue)
+            RoomChecks.ObserveOutline();
     }
 }

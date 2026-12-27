@@ -6,58 +6,85 @@ namespace RatLab.Tests;
 public class AbilityTests
 {
     [Theory]
-    [InlineData(1, 2, 1)]
-    [InlineData(2, 3, 2)]
-    [InlineData(31, 3, 2)]
-    public void MorePlayersNeverCreateUnlimitedCharges(int cooks, int tricks, int escapes)
+    [InlineData(2, 30)]
+    [InlineData(3, 60)]
+    [InlineData(7, 40)]
+    public void EveryInstantSkillIsReusableAsSoonAsItsCooldownEnds(int number, int seconds)
     {
-        Assert.Equal(tricks, Budget.Tricks(cooks).Left);
-        Assert.Equal(escapes, Budget.Escapes(cooks).Left);
+        var job = (Job)number;
+        var timers = new Cooldowns();
+        for (int i = 0; i < 20; i++)
+        {
+            double now = i * seconds;
+            Assert.True(timers.TryUse(job, 1, 11, now, () => true));
+            Assert.Equal((float)seconds, timers.Wait(job, 1, now));
+            Assert.False(timers.TryUse(job, 1, 11, now + seconds - .01, () => true));
+        }
     }
 
     [Fact]
-    public void ARejectedActionSpendsNothing()
+    public void RejectedEscapeDoesNotStartCooldown()
     {
-        var budget = Budget.Escapes(1);
-        Assert.False(budget.TryUse(4, 10, () => false));
-        Assert.Equal(0f, budget.Wait(4, 10));
-        Assert.Equal(1, budget.Left);
+        var timers = new Cooldowns();
+        Assert.False(timers.TryUse(Job.Fighter, 4, 14, 10, () => false));
+        Assert.Equal(0f, timers.Wait(Job.Fighter, 4, 10));
     }
 
     [Fact]
-    public void TeamCooldownExpiresBeforeTheSameTricksterCanUseAgain()
+    public void SimultaneousTrickstersKeepTheirOwnBoostAndCooldown()
     {
-        var budget = Budget.Tricks(1);
-        Assert.True(budget.TryUse(4, 0, () => true));
-        Assert.False(budget.TryUse(8, 19.99f, () => throw new System.InvalidOperationException()));
-        Assert.Equal(0f, budget.Wait(8, 20));
-        Assert.Equal(25f, budget.Wait(4, 20));
-        Assert.Equal(0f, budget.Wait(4, 45));
-        Assert.True(budget.TryUse(8, 45, () => true));
-        Assert.Equal(-1f, budget.Wait(4, 1000));
+        var timers = new Cooldowns();
+        Assert.True(timers.TryUse(Job.Trickster, 4, 14, 5, () => true));
+        Assert.True(timers.TryUse(Job.Trickster, 8, 18, 5.2, () => true));
+        Assert.Equal(5.9, timers.BoostUntil(4, 14), 4);
+        Assert.Equal(6.1, timers.BoostUntil(8, 18), 4);
+        Assert.Equal(0, timers.BoostUntil(4, 24));
+        Assert.Equal(25f, timers.Wait(Job.Trickster, 4, 10));
     }
 
     [Fact]
-    public void RevivingDoesNotResetAPersonalEscape()
+    public void RevivingKeepsTheCooldownButAnotherFighterIsReady()
     {
-        var budget = Budget.Escapes(2);
-        Assert.True(budget.TryUse(8, 0, () => true));
-        Assert.Equal(40f, budget.Wait(9, 0));
-        Assert.Equal(-1f, budget.Wait(8, 90));
-        Assert.True(budget.TryUse(9, 90, () => true));
-        Assert.Equal(0, budget.Left);
+        var timers = new Cooldowns();
+        Assert.True(timers.TryUse(Job.Fighter, 8, 18, 0, () => true));
+        Assert.False(timers.TryUse(Job.Fighter, 8, 88, 20, () => true));
+        Assert.True(timers.TryUse(Job.Fighter, 9, 19, 20, () => true));
+        Assert.True(timers.TryUse(Job.Fighter, 8, 88, 60, () => true));
     }
 
     [Fact]
-    public void ScoutingRequiresTwoCaptivesAndHasItsOwnCooldown()
+    public void StormCooldownAppliesToEveryShaman()
     {
-        Assert.False(Balance.CanScan(1));
-        Assert.True(Balance.CanScan(2));
-        var budget = Budget.Scans();
-        Assert.True(budget.TryUse(2, 0, () => true));
-        Assert.Equal(35f, budget.Wait(9, 0));
-        Assert.True(budget.TryUse(9, 35, () => true));
-        Assert.Equal(0, budget.Left);
+        var timers = new Cooldowns();
+        Assert.True(timers.TryUse(Job.Shaman, 8, 18, 0, () => true));
+        Assert.Equal(30, timers.Wait(Job.Shaman, 9, 10));
+        Assert.False(timers.TryUse(Job.Shaman, 9, 19, 39, () => true));
+        Assert.True(timers.TryUse(Job.Shaman, 9, 19, 40, () => true));
+    }
+
+    [Fact]
+    public void ShortScoutUsesPayMinimumCostAndRespectTheFullCooldown()
+    {
+        var meter = Reservoir.Scout();
+        Assert.True(meter.Begin(0));
+        Assert.True(meter.End(.1f));
+        Assert.Equal(2.5f, meter.Left(.1f));
+        Assert.False(meter.Begin(12f));
+        Assert.True(meter.Begin(12.1f));
+    }
+
+    [Fact]
+    public void TheThirdRapidReturnCannotFundAFourthProjection()
+    {
+        var meter = Reservoir.Spirit();
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.True(meter.Begin(i * 12.5f));
+            Assert.True(meter.End(i * 12.5f + .5f));
+        }
+        Assert.Equal(1f, meter.Left(37.5f));
+        Assert.False(meter.Begin(49.49f));
+        Assert.True(meter.Begin(49.5f));
     }
 
     [Fact]
@@ -65,31 +92,5 @@ public class AbilityTests
     {
         Assert.False(Balance.CanEscape(1.8f));
         Assert.True(Balance.CanEscape(1.81f));
-    }
-
-    [Theory]
-    [InlineData(0, 4, false, true, false)]
-    [InlineData(4, 4, false, true, false)]
-    [InlineData(3, 4, true, true, false)]
-    [InlineData(3, 4, false, false, false)]
-    [InlineData(3, 4, false, true, true)]
-    public void RewindDoesNotTouchCompletedOrBusyPuzzles(int count, int total, bool done, bool empty, bool allowed)
-    {
-        Assert.Equal(allowed, Rewind.CanRewind(count, total, done, empty));
-    }
-
-    [Fact]
-    public void ChangingChefOrPuzzleAndTypingAllBreakTheChannel()
-    {
-        var action = new Rewind();
-        Assert.False(action.Tick(0, 1, 0));
-        Assert.False(action.Tick(1, 1, 2));
-        Assert.False(action.Tick(1, 2, 4));
-        action.Interrupt();
-        Assert.False(action.Tick(1, 2, 6));
-        Assert.True(action.Tick(1, 2, 8.5f));
-        action.Interrupt();
-        Assert.False(action.Tick(1, 2, 100));
-        Assert.True(action.Spent);
     }
 }

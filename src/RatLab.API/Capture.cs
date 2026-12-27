@@ -22,8 +22,8 @@ public static class Capture
 
     public static void GuardThisRound() => _guarded = Round.Active;
 
-    public static float BlockSecondsLeft(ulong chefId) =>
-        BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until - Time.time) : 0f;
+    public static float BlockSecondsLeft(ulong chefId, float extraSeconds = 0f) =>
+        BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until + extraSeconds - Time.time) : 0f;
 
     public static bool TryEscape(RatController rat, float disarmSeconds, float safeSeconds)
     {

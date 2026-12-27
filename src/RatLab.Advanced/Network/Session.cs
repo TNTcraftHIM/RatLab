@@ -9,7 +9,7 @@ namespace RatLab.Advanced;
 /// <summary>只通过大厅标识相同的玩家确认进阶玩法。角色状态由房主单发。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v1";
+    internal const string Channel = "ratlab.advanced.v4";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
@@ -19,17 +19,19 @@ internal static class Session
     public static bool InLobby { get; private set; }
     public static Job Preference { get; private set; } = Job.Scout;
     public static bool Offered => InLobby && Members.Epoch != 0;
+    public static Assignment Mode => _network && _network.IsHost ? Plugin.Mode : _remoteMode;
+    private static Assignment _remoteMode;
 
     public static void Cycle()
     {
-        if (!Offered)
+        if (!Offered || Mode != Assignment.Choice)
             return;
-        Preference = Preference == Job.Fighter ? Job.Scout : Preference + 1;
+        Preference = JobDraw.Next(Preference);
         _nextCheck = 0;
         if (_network.IsHost)
             Members.Confirm(Members.Epoch, _network.LocalClientId, Preference);
         else
-            SendChoice();
+            SendRequest(Preference);
     }
 
     public static void Poll()
@@ -49,6 +51,7 @@ internal static class Session
         if (entering || !lobby.HasValue)
         {
             Members.Reset(0);
+            _remoteMode = Assignment.Choice;
             _nextCheck = 0;
         }
         if (!lobby.HasValue)
@@ -62,9 +65,12 @@ internal static class Session
             _nextCheck = Time.unscaledTime + 1f;
             uint.TryParse(lobby.Value.GetData(Channel), out uint epoch);
             if (Members.Epoch != epoch)
+            {
                 Members.Reset(epoch);
+                _remoteMode = Assignment.Choice;
+            }
             if (versus && Offered)
-                SendChoice();
+                SendRequest(Preference);
         }
     }
 
@@ -99,13 +105,25 @@ internal static class Session
             _network.OnClientDisconnectCallback += Members.Forget;
         Members.Reset(0);
         InLobby = false;
+        _remoteMode = Assignment.Choice;
     }
 
-    private static void SendChoice()
+    public static void RequestAction()
+    {
+        if (!_network || InLobby || Members.Epoch == 0 || !GameManager.instance ||
+            GameManager.instance.CurrentGameState.Value != GameState.InGame)
+            return;
+        if (_network.IsHost)
+            Plugin.RequestAction(_network.LocalClientId);
+        else
+            SendRequest(Job.None);
+    }
+
+    private static void SendRequest(Job command)
     {
         using var packet = new FastBufferWriter(sizeof(uint) + sizeof(byte), Allocator.Temp);
         packet.WriteValueSafe(Members.Epoch);
-        packet.WriteByteSafe((byte)Preference);
+        packet.WriteByteSafe((byte)command);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
@@ -122,10 +140,18 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (!InLobby || !Plugin.Requested || !_network.ConnectedClients.ContainsKey(sender))
+            if (!Plugin.Requested || !_network.ConnectedClients.ContainsKey(sender))
                 return;
             reader.ReadByteSafe(out byte choice);
-            if (Members.Confirm(epoch, sender, (Job)choice))
+            if (!InLobby)
+            {
+                if (choice == 0 && GameManager.instance.CurrentGameState.Value == GameState.InGame &&
+                    Members.Running && Members.Choice(sender) != Job.None)
+                    Plugin.RequestAction(sender);
+                return;
+            }
+            if (GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
+                Members.Confirm(epoch, sender, (Job)choice))
                 Send(sender, LobbyFrame(sender));
             return;
         }
@@ -133,8 +159,14 @@ internal static class Session
         if (sender != NetworkManager.ServerClientId)
             return;
         reader.ReadValueSafe(out Frame frame);
-        if ((InLobby && frame.Phase == Phase.Lobby) ||
-            (GameManager.instance.CurrentGameState.Value == GameState.InGame && frame.Phase != Phase.Lobby))
+        if (InLobby && GameManager.instance.CurrentGameState.Value == GameState.InLobby &&
+            frame.Phase == Phase.Lobby && frame.Mode is Assignment.Choice or Assignment.Balanced)
+        {
+            _remoteMode = frame.Mode;
+            LocalView.Receive(frame);
+        }
+        else if (GameManager.instance.CurrentGameState.Value == GameState.InGame &&
+                 frame.Phase is Phase.Match or Phase.Off)
             LocalView.Receive(frame);
     }
 
@@ -144,6 +176,7 @@ internal static class Session
         return new Frame
         {
             Phase = Phase.Lobby,
+            Mode = Plugin.Mode,
             Job = Members.Choice(id),
             Confirmed = Members.Confirmed(players),
             Players = players.Count

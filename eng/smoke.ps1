@@ -25,12 +25,21 @@ try {
     Compile-Fixture /out:Engine.dll /target:library "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs"
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Multiplayer','QoL','Advanced') {
-        $paths = Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
-            Where-Object FullName -NotMatch '[\\/](bin|obj)[\\/]' | Select-Object -ExpandProperty FullName
+        # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
+        $sceneFiles = 'NativePanel.cs','NativeHud.cs','ScoutVision.cs','BreathAudio.cs','Powers.cs','Projection.cs'
+        $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
+            Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
+            Select-Object -ExpandProperty FullName)
+        if ($mod -eq 'API') { $paths += "$fixture/NativePanel.cs" }
+        if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
         Compile-Fixture /target:library "/out:RatLab.$mod.dll" @paths
         if ($mod -eq 'API') { $flags += '/r:RatLab.API.dll' }
     }
-    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs"
+    # Decode captured packets using the real field layout, without loading Advanced in API-only runs.
+    $advanced = "$root/src/RatLab.Advanced"
+    $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs",
+        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs")
+    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask
         if ($LASTEXITCODE -ne 0) { throw "Simulated module combination $mask failed." }

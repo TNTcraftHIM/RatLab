@@ -2,9 +2,29 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.CompilerServices;
-using UnityEngine;
-using Unity.Netcode;
+
+public static class UiProbe
+{
+    public static string Click, Hud, Notice;
+    public static bool Visible;
+    public static bool ScoutVision;
+    public static bool Gliding;
+    public static float Energy, Wait;
+    public static double BoostUntil;
+    public static int Choice;
+    public static bool AllowSceneEffect;
+    public static int Thunder, Projections;
+    public static int Denials;
+    public static readonly List<string> Notes = new();
+
+    public static bool Press(string key)
+    {
+        if (Click != key)
+            return false;
+        Click = null;
+        return true;
+    }
+}
 
 namespace BepInEx.Configuration
 {
@@ -29,7 +49,20 @@ namespace BepInEx
     public sealed class BepInDependency : Attribute { public BepInDependency(string id) { } }
     public class BaseUnityPlugin { public Configuration.ConfigFile Config = new(); }
 }
-namespace UnityEngine.InputSystem { public enum Key { F6 } }
+namespace UnityEngine.InputSystem
+{
+    public enum Key { F6 }
+    public sealed class InputAction
+    {
+        public bool Held;
+        public bool IsPressed() => Held;
+    }
+
+    public sealed class PlayerInput
+    {
+        public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new() };
+    }
+}
 namespace UnityEngine
 {
     public class Object
@@ -49,36 +82,11 @@ namespace UnityEngine
         public float x, y, z;
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
         public static Vector3 operator +(Vector3 l, Vector3 r) => new(l.x + r.x, l.y + r.y, l.z + r.z);
+        public static Vector3 operator -(Vector3 l, Vector3 r) => new(l.x - r.x, l.y - r.y, l.z - r.z);
+        public float sqrMagnitude => x * x + y * y + z * z;
         public static Vector3 operator *(Vector3 a, float n) => new(a.x * n, a.y * n, a.z * n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
         public Vector3 normalized => this;
-    }
-    public struct Color { public Color(float a, float b, float c, float d = 1f) { } public static Color white; }
-    public static class Screen { public static int width = 1600; }
-    public static class Texture2D { public static object whiteTexture = new(); }
-    public enum TextAnchor { MiddleLeft }
-    public class Font { public static Font CreateDynamicFontFromOSFont(string n, int s) => new(); }
-    public class GUIStyle
-    {
-        public GUIStyle(GUIStyle orig) { }
-        public Font font;
-        public int fontSize;
-        public TextAnchor alignment;
-        public bool richText;
-    }
-    public class GUISkin { public GUIStyle label = new GUIStyle(null); }
-    public struct Rect { public Rect(float x, float y, float w, float h) { } }
-    public static class GUI
-    {
-        public static GUISkin skin = new();
-        public static bool enabled = true;
-        public static Color color, backgroundColor;
-        public static List<string> labels = new();
-        public static string click, subject;
-        public static void DrawTexture(Rect r, object tex) { }
-        public static void Box(Rect r, string s) { }
-        public static void Label(Rect r, string s, GUIStyle style) { if (!int.TryParse(s, out _)) subject = s; labels.Add(s); }
-        public static bool Button(Rect r, string s) { if (!enabled || click != subject + s) return false; click = null; return true; }
     }
     public static class Mathf
     {

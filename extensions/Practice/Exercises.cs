@@ -11,15 +11,17 @@ internal static class Exercises
     private static GameManager _game;
     internal static RatController[] Mice;
     internal static ChefController Chef;
-    internal static Computer Computer;
     internal static SudokuObject Board;
+    internal static PickUpInteractable Snack { get; private set; }
     internal static CageDoorInteractable Door => _game.RatCage.CageDoorInteractable;
     private static TrapRatInteractable Cage => _game.RatCage;
-    private static LightSwitchInteractable _light;
-    private static bool _wasOpen, _occupied, _blackoutUsed;
+    private static bool _wasOpen;
     private static int _attempted;
     private static Vector3 _center, _forward;
-    private static bool _gotComputer;
+    private static float _autoListen;
+    private static Vector3 _runOrigin;
+    private static float _runDirection;
+    public static bool Moving { get; private set; }
     private static Vector3 _aimPoint;
     private static float _aimUntil;
     private static ClosingTime _challenge;
@@ -41,7 +43,6 @@ internal static class Exercises
             return $"剩余 {Mathf.CeilToInt(ClosingTime.Seconds - _challenge.Elapsed)} 秒    已关 {_challenge.Secured} / {ClosingTime.Goal}";
         }
     }
-    internal static bool LightOut => _light && !_light.LightOnVar.Value;
     internal static int Trapped => Cage ? Cage.GetRatReport().CaughtCount : 0;
     internal static string LiveStatus { get; private set; }
     private static RatController Rat => Mice[0];
@@ -51,7 +52,6 @@ internal static class Exercises
         _game = game;
         Mice = game.RatControllers.Where(r => r && r.IsSpawned).OrderByDescending(r => r.IsControlled).Take(4).ToArray();
         Chef = game.ChefControllers.First(c => c && c.IsSpawned);
-        Computer = Object.FindAnyObjectByType<Computer>();
         Board = Object.FindAnyObjectByType<SudokuObject>();
         // A stable, open side of the kitchen makes retries comparable.
         var anchor = Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None)
@@ -65,9 +65,7 @@ internal static class Exercises
         _forward = Vector3.ProjectOnPlane(spawn.forward, Vector3.up).normalized;
         if (_forward.sqrMagnitude < 0.5f)
             _forward = Vector3.forward;
-        _light = Object.FindObjectsByType<LightSwitchInteractable>(FindObjectsSortMode.None)
-            .Where(x => x.IsSpawned).OrderBy(x => Vector3.Distance(x.transform.position, Cage.transform.position)).FirstOrDefault();
-        Room.Trace($"Locations spawn={_center} forward={_forward} cage={Cage.transform.position} target={Cage.RatTargetTransform.position} door={DoorPoint()} lamp={_light?.name} pc={Computer?.transform.position}");
+        Room.Trace($"Locations spawn={_center} forward={_forward} cage={Cage.transform.position} target={Cage.RatTargetTransform.position} door={DoorPoint()}");
     }
 
     private static Vector3 Floor(Vector3 pos)
@@ -115,11 +113,11 @@ internal static class Exercises
 
     internal static void Reset(Course course)
     {
-        _blackoutUsed = _wasOpen = _occupied = _gotComputer = false;
+        _wasOpen = false;
+        Moving = course == Course.Listening;
+        _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
         LiveStatus = "";
-        if (_light)
-            _light.LightOnVar.Value = true;
         GameCamera.instance.InFreeMode = false;
         if (Chef.HeldRat)
         {
@@ -130,13 +128,15 @@ internal static class Exercises
         bool chefMode = TrainingRules.ChefCourse(course);
         _challenge = course == Course.ClosingTime ? new ClosingTime() : null;
         _nextCensus = _openedAt = 0;
-        foreach (var actor in _game.AllPlayerControllers)
+        foreach (var actor in _game.AllPlayerControllers.ToArray())
         {
             if (!actor || !actor.IsSpawned)
                 continue;
             if (actor.HeldObject)
                 actor.HeldObject.Drop(actor);
             actor.ControllingClientIdVar.Value = 999;
+            if (actor is GhostController && actor.IsOwner)
+                actor.NetworkObject.Despawn();
         }
         PlayerController focus = chefMode ? Chef : Rat;
         focus.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
@@ -186,6 +186,28 @@ internal static class Exercises
             }
         }
         FaceChef(_center, Rat.CharacterController.transform.position);
+        if (course == Course.Flight)
+            FaceRat(Rat, Floor(new Vector3(-5.1f, 0, -5.6f)), new Vector3(-2f, .2f, -5.6f));
+        if (course == Course.Spirit)
+        {
+            Snack = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+                .Where(item => item.IsSpawned && !item.HeldBy && item.HoldableByGhost && item.ItemId == "cheese")
+                .OrderBy(item => item.HoldRadius).FirstOrDefault();
+            if (Snack)
+            {
+                var point = Floor(_center + _forward * 1.28f);
+                Snack.transform.position = point;
+                var body = Snack.GetComponent<Rigidbody>();
+                if (body)
+                {
+                    body.position = point;
+                    if (!body.isKinematic)
+                        body.linearVelocity = Vector3.zero;
+                    body.WakeUp();
+                }
+                Room.Trace($"Practice target: {Snack.name} at {point}");
+            }
+        }
         if (course == Course.Sprint)
             FaceChef(Floor(_center + side * 1.2f), Rat.CharacterController.transform.position);
         if (course == Course.ClosingTime)
@@ -212,15 +234,12 @@ internal static class Exercises
             FaceRat(Rat, edge, DoorPoint());
             FaceChef(Outside(2.45f), DoorPoint());
         }
-        if (course == Course.Computer && Computer)
+        if (course == Course.Listening)
         {
-            var pc = Computer.transform;
-            var pos = Floor(pc.position - pc.forward * 1.05f);
-            FaceChef(pos, pc.position);
-            Computer.CurrentPuzzleIndexVar.Value = 1;
-            Computer.CurrentInputVar.Value = "";
-            Computer.IsBeingHackedVar.Value = true;
-            Computer.IsCompletedVar.Value = false;
+            _runOrigin = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
+            _runDirection = 1;
+            FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
+            FaceChef(Floor(_center + Vector3.left * 1.35f), _runOrigin);
         }
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
@@ -257,6 +276,26 @@ internal static class Exercises
 
     public static void Assist(Course course)
     {
+        if (course == Course.Flight)
+        {
+            FaceRat(Rat, new Vector3(-3.6f, 1.8f, -5f), new Vector3(-1f, .9f, -5f));
+            return;
+        }
+        if (course == Course.Spirit && Projection.Active)
+        {
+            var hands = Rat.GetComponentInChildren<RatPickupInteractable>();
+            if (Chef.HeldRat == Rat)
+                hands.DropRatServerRpc(new(Rat), new(Chef));
+            else if (!Chef.IsHoldingItem)
+                hands.PickUpRatServerRpc(new(Rat), new(Chef));
+            return;
+        }
+        if (course == Course.Listening)
+        {
+            Moving = !Moving;
+            Room.Toast(Moving ? "陪练开始跑动" : "陪练已停下");
+            return;
+        }
         if (course == Course.Sudoku && Board && !Board.IsCompletedVar.Value)
         {
             var grid = Board.SudokuStateVar.Value;
@@ -291,12 +330,6 @@ internal static class Exercises
         bool open = Door.IsOpenVar.Value;
         if (open && !_wasOpen)
             _openedAt = Time.time;
-        if (!_wasOpen && open && _occupied && Room.Blackout && !_blackoutUsed && _light)
-        {
-            _light.LightOnVar.Value = false;
-            _blackoutUsed = true;
-            Room.Toast("熄灯越狱 · 笼门已开，附近一组灯已关闭");
-        }
         _wasOpen = open;
         if (Room.Current == Course.Rescue && open)
         {
@@ -339,8 +372,7 @@ internal static class Exercises
         {
             _nextCensus = Time.time + .08f;
             int count = _latestCount = Trapped;
-            _occupied = count > 0;
-            LiveStatus = $"笼内 {count}  ·  {(open ? "门已开" : "门已关")}  ·  {(Room.Blackout ? "熄灯联动开" : "熄灯联动关")}";
+            LiveStatus = $"笼内 {count}  ·  {(open ? "门已开" : "门已关")}  ·  {(Room.Quick ? "开锁 3 秒" : "开锁 4 秒")}";
         }
         if (_challenge != null && !_challenge.Finished && Application.isFocused)
         {
@@ -350,10 +382,23 @@ internal static class Exercises
             if (_challenge.Finished)
                 Room.Toast(ChallengeText);
         }
-        if (Room.Current == Course.Computer && !_gotComputer && ComputerCounter.Progress < 0f)
+        if (_autoListen > 0 && Time.time >= _autoListen)
         {
-            _gotComputer = true;
-            Room.Toast("反制成功 · 破解进度已回退一题");
+            _autoListen = 0;
+            Room.TryListen();
         }
+    }
+
+    // Use the same friction, collisions and horizontal velocity report as a normal player.
+    internal static void MoveDummy(RatController rat)
+    {
+        if (Room.Current != Course.Listening || !Moving || Mice == null || rat != Rat ||
+            rat.IsControlled || rat.IsHeldByChef || rat.IsInCage() || rat.IsStunnedOrDead())
+            return;
+        float offset = rat.CharacterController.transform.position.x - _runOrigin.x;
+        if (Mathf.Abs(offset) > 1.35f)
+            _runDirection = -Mathf.Sign(offset);
+        rat.Velocity += Vector3.right * (_runDirection * rat.Movement.Acceleration * Time.fixedDeltaTime);
+        rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(Vector3.right * _runDirection);
     }
 }

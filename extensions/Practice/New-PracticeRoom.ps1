@@ -41,6 +41,6 @@ Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -En
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut("$dest\RatLab-Practice.lnk")
 $shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
 $shortcut.WorkingDirectory = $dest
-$shortcut.Arguments = '-ratlab-practice -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
+$shortcut.Arguments = '-ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
 $shortcut.Save()
 Write-Host "Practice copy ready in $dest"

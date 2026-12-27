@@ -11,33 +11,65 @@
     "name": "诈骗师",
     "query": "冲刺",
     "status": "进阶",
-    "play": "在大厅用 F6 选择职业。空手冲刺中按 F，冲刺加速度提高 35%，持续 0.9 秒。远处有合适位置时生成假警报。",
-    "counter": "单厨全队 2 次，多厨 3 次。个人间隔 45 秒，同队间隔 20 秒。会发出真实的嘲讽声，厨师仍可抓住你。",
-    "source": "RatLab.Advanced / Jobs.Trick · LocalView.Accelerate"
+    "play": "空手冲刺中按 F，0.9 秒内冲刺加速度提高 35%，且冲刺不耗体力。远处有合适位置时生成假警报。",
+    "counter": "个人冷却 30 秒。多人可以同时短冲。会发出真实的嘲讽声，厨师仍可抓住你。",
+    "source": "RatLab.Advanced / Jobs.Trick · Movement.Accelerate"
   },
   {
     "name": "格斗者",
     "query": "抓鼠",
     "status": "进阶",
     "play": "被抱满 0.5 秒且距笼大于 1.8 个单位时按 F 挣脱。原持有者 1.25 秒不能抓鼠，逃脱者有 0.5 秒免抓。",
-    "counter": "每人一次。单厨全队一次，多厨两次且间隔 40 秒。厨师仍能移动、开枪和开手电。",
+    "counter": "个人冷却 60 秒。同一厨师被挣脱后 10 秒内免疫再次挣脱。厨师仍能移动、开枪和开手电。",
     "source": "RatLab.Advanced / Jobs.Escape · RatLab.API / Capture.TryEscape"
   },
   {
     "name": "侦察员",
-    "query": "鼠笼",
+    "query": "轮廓",
     "status": "进阶",
-    "play": "有至少两只活鼠被关时，笼外按 F，让活鼠队看到笼子位置和 4 个单位内的厨师数量，持续约 4 秒。",
-    "counter": "只显示触发瞬间的人数，厨师可以假装撤退后再折返。全队两次，间隔 35 秒。",
-    "source": "RatLab.Advanced / Jobs.Scan"
+    "play": "自由行动时按 F 查看全部厨师轮廓，期间冲刺不耗体力。再按 F 可提前收回。个人储备最多 4 秒。",
+    "counter": "启动至少需 1.5 秒，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒恢复 1 秒储备。全部用完后最早 21 秒可再开。",
+    "source": "RatLab.Advanced / ScoutVision.Show · Reservoir.Scout"
   },
   {
-    "name": "电脑反制",
-    "query": "破解电脑",
+    "name": "飞鼠",
+    "query": "高处坠落",
     "status": "进阶",
-    "play": "空手厨师在电脑旁 1.8 个单位内关手电、蹲下 2.5 秒，可将未完成的破解任务回退一题。",
-    "counter": "每局全厨一次。输入框需为空，老鼠继续输入、厨师离开或换人都会中断。最后一题已答对时无法回退。",
-    "source": "RatLab.Advanced / ComputerCounter · Rewind.Tick"
+    "play": "空手下落时按住空格滑翔，松开结束。滑翔每秒额外消耗 25% 体力，冲刺另计。",
+    "counter": "体力耗尽要等落地才能再次滑翔。原版仍按落差判定摔晕，先看好落脚点。",
+    "source": "RatLab.Advanced / Flight.LimitDescent · Movement"
+  },
+  {
+    "name": "萨满",
+    "query": "雷雨",
+    "status": "进阶",
+    "play": "按 F 唤起雷雨，4 秒内压制新增的任务位置警报。雷电视效遵循每位玩家自己的原版设置。",
+    "counter": "已有提示、捕鼠夹和厨师敲锅仍然有效。全队共享 40 秒冷却。",
+    "source": "RatLab.Advanced / Powers.TryThunder · PowerRules.TaskAlarm"
+  },
+  {
+    "name": "通灵师",
+    "query": "幽灵",
+    "status": "进阶",
+    "play": "空手按 F 离体，最多 10 秒。用 E 拿放原版幽灵能用的物品。飞到身体 0.75 内，未被抱且无墙阻挡时再按 F 归位，物品留在原处。",
+    "counter": "同时限一人，肉身活着不能使用复活法阵。启动至少需 4 秒，最低扣 3 秒。冷却 12 秒后每 4 秒恢复 1 秒。超时身体死亡，保留当前幽灵。",
+    "source": "RatLab.Advanced / Projection.TryLeave · Projection.TryReturn · Reservoir.Spirit"
+  },
+  {
+    "name": "敲锅听声",
+    "query": "方向警报",
+    "status": "进阶",
+    "play": "厨师空手且离笼超过 3 个单位时，点左 Shift 或手柄 RT。起手点半径 6 内的自由活鼠收到预警。1 秒后，仍在圈内、能自由行动且水平速度大于 0.5 的鼠中，最近一只会留下 2.5 秒的方位标记。",
+    "counter": "鼠可停步、躲进容器、跑出范围或故意诱敌。标记不会跟随移动。全厨共享 30 秒冷却。无效按键不启动冷却，扫空也要等。",
+    "source": "RatLab.Advanced / Listening.Begin · Listening.Resolve · Listen.Audible"
+  },
+  {
+    "name": "屏息",
+    "query": "趴下",
+    "status": "进阶",
+    "play": "厨师空手且距笼超过 3 个单位时按 C，趴满 0.6 秒后屏息最多 5 秒。只有自己的接近音乐受到抑制。",
+    "counter": "离开趴姿、拿物、敲锅、靠近笼子都会打断。结束后全厨冷却 20 秒，需重新趴下。老鼠仍可听脚步、用侦察看轮廓。",
+    "source": "RatLab.Advanced / Stealth.Tick · Breath · BreathAudio"
   },
   {
     "name": "最后一格",
@@ -56,12 +88,12 @@
     "source": "PickUpInteractable.DropServerRpc → GameManager.ShowAlertClientRpc"
   },
   {
-    "name": "熄灯越狱",
-    "query": "灯组",
+    "name": "面粉封路",
+    "query": "捕鼠夹",
     "status": "设计草案",
-    "play": "第一次成功救出活鼠时，离牢笼最近的一组亮灯熄灭。厨师必须在追鼠、开手电和摸回开关之间取舍。",
-    "counter": "空笼开门不触发。灯能手动打开。每次救援最多灭一组，避免全场永久漆黑。",
-    "source": "CageDoorInteractable.ToggleCageServerRpc → LightSwitchInteractable.LightOnVar"
+    "play": "厨师边跑边在身后撒出一段可见的面粉带。小鼠踩过时短暂留下两枚脚印，给追捕者一个转向线索。",
+    "counter": "面粉先落地再生效，不减速、不拦路。老鼠可绕开或用假脚印诱敌。笼门和管道口附近不铺，先与敲锅听声二选一测试。",
+    "source": "设计提案 · 参考捕鼠夹的地面触发范围与角色判定"
   },
   {
     "name": "搬家通知",

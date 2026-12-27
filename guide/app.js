@@ -172,12 +172,15 @@ function simulate() {
   $("chart").innerHTML = Array.from({ length: seats }, (_, i) =>
     i < c ? '<span class="cook">厨</span>' : i < n ? "<span>鼠</span>" : '<span class="vacant">·</span>',
   ).join("");
-  $("budget").textContent =
-    "进阶玩法每队上限　诈骗师 " +
-    (c > 1 ? 3 : 2) +
-    " 次 · 格斗者 " +
-    (c > 1 ? 2 : 1) +
-    " 次 · 侦察员 2 次";
+  const rats = n - c;
+  const base = Math.floor(rats / 6);
+  const extra = rats % 6;
+  const split = base === 0
+    ? "随机抽出 " + rats + " 种职业，各 1 只"
+    : "六种职业各 " + base + " 只" + (extra ? "，另有 " + extra + " 种各加 1 只" : "");
+  $("cooldowns").textContent =
+    "若随机均分，" + split + "。短冲和挣脱各自冷却 30 秒和 60 秒。" +
+    "呼雷、敲锅、屏息的团队冷却分别为 40、30、20 秒。侦察与离体消耗个人储备，滑翔消耗体力。";
   $("warning").textContent =
     c < wanted
       ? "实际人数不足，厨师自动减少到 " + c + " 人，保证至少一只老鼠。"

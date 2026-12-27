@@ -5,6 +5,10 @@ namespace RatLab.Advanced
     internal static class Plugin
     {
         public static bool Requested { get; set; }
+        public static Assignment Mode { get; set; }
+        // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
+        public static readonly List<ulong> ActionRequests = new();
+        public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
     }
 
     internal static class LocalView
@@ -15,7 +19,7 @@ namespace RatLab.Advanced
 }
 
 public class TestVar<T> { public T Value { get; set; } }
-public enum GameState { InLobby, InitializingGame, InGame }
+public enum GameState { InLobby, InitializingGame, InGame, GameEnd }
 public enum GameMode { Versus, Coop }
 public sealed class GameManager : UnityEngine.TestObject
 {

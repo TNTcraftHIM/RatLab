@@ -21,7 +21,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Multiplayer"] = ("ratlab.multiplayer", 2),
     ["RatLab.QoL"] = ("ratlab.qol", 3),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 3)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 8)
 };
 
 foreach (var item in expected)
@@ -46,7 +46,7 @@ foreach (var item in expected)
     foreach (var type in module.Types)
     {
         foreach (var method in type.Methods.Where(m => m.CustomAttributes.Any(a =>
-                     a.AttributeType.Name is "HarmonyPrefix" or "HarmonyPostfix")))
+                     a.AttributeType.Name is "HarmonyPrefix" or "HarmonyPostfix" or "HarmonyTranspiler")))
         {
             var arguments = type.CustomAttributes.Concat(method.CustomAttributes)
                 .Where(a => a.AttributeType.Name == "HarmonyPatch")
@@ -58,7 +58,11 @@ foreach (var item in expected)
             var gameType = game.MainModule.GetType(target) ?? throw new InvalidDataException($"Missing {target}");
             var candidates = gameType.Methods.Where(m => m.Name == member).ToList();
             Require(candidates.Count == 1, $"{target}.{member}: expected one target, found {candidates.Count}");
-            CheckParameters(method, candidates[0]);
+            if (!method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyTranspiler"))
+                CheckParameters(method, candidates[0]);
+            else
+                Require(candidates[0].Body.Instructions.Count(i => i.Operand as string == "ChefDistance") >= 1,
+                    "MusicPlayer no longer updates ChefDistance. Re-check the stealth audio binding.");
             patches++;
             Console.WriteLine($"  {target}.{member} -> {type.Name}.{method.Name}");
         }
@@ -82,6 +86,8 @@ static void CheckParameters(MethodDefinition patch, MethodDefinition original)
 {
     foreach (var arg in patch.Parameters)
     {
+        if (arg.Name == "__state")
+            continue; // Harmony passes this directly from prefix to postfix.
         string supplied = arg.ParameterType is ByReferenceType byRef ? byRef.ElementType.FullName : arg.ParameterType.FullName;
         string? actual = arg.Name switch
         {

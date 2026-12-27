@@ -9,7 +9,10 @@ internal enum Job
     Trickster,
     Fighter,
     Chef,
-    Ghost
+    Ghost,
+    Glider,
+    Shaman,
+    Medium
 }
 
 /// <summary>大厅内接收选择，开局一次性锁定。新玩家不能在局中加入生效名单。</summary>
@@ -28,7 +31,7 @@ internal sealed class Roster
         Locked = Running = false;
     }
 
-    public static bool Selectable(Job job) => job is Job.Scout or Job.Trickster or Job.Fighter;
+    public static bool Selectable(Job job) => System.Array.IndexOf(JobDraw.Roles, job) >= 0;
 
     public bool Confirm(uint epoch, ulong id, Job job)
     {

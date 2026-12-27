@@ -1,94 +1,110 @@
 using RatLab.Advanced;
+using TMPro;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
 internal static class PracticeHud
 {
-    private static GUIStyle _body, _strong, _title;
-    private static readonly Color Deep = new(.045f, .15f, .13f, .96f);
-    private static readonly Color Gold = new(1f, .83f, .42f);
-    private static readonly Color Mint = new(.71f, .9f, .8f);
-    private static readonly string[] Names = { "诈骗师 · 诱饵短冲", "格斗者 · 被抓挣脱", "侦察员 · 熄灯救援", "厨师 · 抓鼠送笼", "数独 · 最后一格", "厨师 · 电脑反制", "限时挑战 · 打烊前 60 秒" };
-    private static readonly string[] Details =
+    private static readonly string[] Names =
     {
-        "空手按住 W + Shift 再按 F。\n留意短冲、体力和冷却。",
-        "被抱满半秒后按 F，马上逃跑。\n离笼太近时不能挣脱。",
-        "按 F 侦察，瞄准笼门长按 E 救援。\nG 辅助开门，V 对比开锁时间。",
-        "对准鼠按 E 抓起，T 到笼边按 E。\nG 可辅助抓鼠或送笼。",
-        "在笼里对准中间空格按 E 补 1。\n也可按 G 补上最后一格。",
-        "按 F 关手电，Ctrl 蹲下 2.5 秒。\n空手靠近电脑可回退一道题。",
-        "60 秒内用 E 把 3 只鼠送进笼。\n不可传送或辅助，R 可重试。"
+        "诱饵短冲", "被抓挣脱", "侦察救援", "抓鼠送笼",
+        "数独越狱", "敲锅听声", "打烊前 60 秒", "静步躲避",
+        "飞鼠滑翔", "灵魂出窍", "萨满呼雷"
+    };
+    private static readonly string[] Hints =
+    {
+        "按住 W + Shift，跑起来再按 F",
+        "被抓住半秒后按 F 挣脱",
+        "按 F 看见厨师，再按 F 收回",
+        "按 E 抓鼠，按 T 到笼边，再按 E",
+        "对准中间空格按 E 填 1",
+        "按左 Shift 敲锅，留意声源方向",
+        "60 秒内抓 3 只鼠，不可传送",
+        "3 秒后厨师敲锅，听见后立即停步",
+        "按住空格滑翔，松开落地",
+        "F 离体，飞近奶酪按 E 拿放",
+        "按 F 呼雷，掩盖任务警报 4 秒"
     };
 
-    private static void Styles()
-    {
-        if (_body != null)
-            return;
-        var font = Font.CreateDynamicFontFromOSFont("Microsoft YaHei", 16);
-        _body = new GUIStyle(GUI.skin.label) { font = font, fontSize = 15, richText = false, alignment = TextAnchor.MiddleLeft };
-        _strong = new GUIStyle(_body) { fontStyle = FontStyle.Bold, fontSize = 16 };
-        _title = new GUIStyle(_strong) { fontSize = 20 };
-        _body.normal.textColor = _strong.normal.textColor = _title.normal.textColor = Color.white;
-    }
+    private static RectTransform _root, _menu, _banner;
+    private static TextMeshProUGUI _title, _instruction, _hint;
+    private static readonly TextMeshProUGUI[] Items = new TextMeshProUGUI[Names.Length];
+    private const string Keys = "1234567890-";
+    private static int _previous;
+    private static float _changed;
+    internal static bool Preview;
 
-    private static void Box(Rect rect, Color color)
+    private static void Build(GameScreen screen)
     {
-        var old = GUI.color;
-        GUI.color = color;
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
-        GUI.color = old;
-    }
+        _root = HudArt.Rect(screen.transform, "Room practice", HudArt.Left, 24, -24, 600, 180);
+        _banner = HudArt.Rect(_root, "Course", HudArt.Left, 0, 0, 340, 60);
+        _banner.localRotation = Quaternion.Euler(0, 0, 1.8f);
+        HudArt.Ribbon(screen, _banner, HudArt.Gold);
+        _title = HudArt.Label(HudArt.Rect(_banner, "Title", HudArt.Mid, 0, 0, 315, 56),
+            30, HudArt.Ink, TextAlignmentOptions.Center);
+        _instruction = HudArt.Label(HudArt.Rect(_root, "Goal", HudArt.Left, 6, -61, 684, 48), 30,
+            Color.white, TextAlignmentOptions.Left, true);
+        _hint = HudArt.Label(HudArt.Rect(_root, "Action", HudArt.Left, 6, -109, 668, 40), 24,
+            HudArt.Gold, TextAlignmentOptions.Left, true);
+        var buttons = HudArt.Label(HudArt.Rect(_root, "Controls", HudArt.Left, 6, -151, 544, 36),
+            22, Color.white, TextAlignmentOptions.Left, true);
+        buttons.text = "H  练习菜单      R  重练";
 
-    private static void Text(float x, float y, string message, Color color, GUIStyle style, float height = 26)
-    {
-        var old = GUI.color;
-        GUI.color = color;
-        GUI.Label(new Rect(x, y, 304, height), message, style);
-        GUI.color = old;
-    }
-
-    public static void Write(Rect rect, string message)
-    {
-        Styles();
-        GUI.Label(rect, message, _body);
-    }
-
-    public static void Load(string phase)
-    {
-        Styles();
-        Box(new Rect(16, 16, 324, 78), Deep);
-        Text(32, 25, "RAT LAB   /   本地练习房", Gold, _title);
-        Text(32, 56, phase ?? "启动中", Color.white, _body);
-    }
-
-    public static void Notice(string message)
-    {
-        Styles();
-        var x = Screen.width / 2f - 210;
-        Box(new Rect(x, 20, 420, 40), Deep);
-        var before = GUI.color;
-        GUI.color = Gold;
-        GUI.Label(new Rect(x + 16, 23, 396, 34), message, _strong);
-        GUI.color = before;
-    }
-
-    public static void Draw(Course course, bool checking)
-    {
-        Styles();
-        int index = (int)course - 1;
-        Box(new Rect(16, 16, 296, 398), Deep);
-        Text(32, 26, "RAT LAB    /    单人练习", Gold, _title);
-        Text(32, 55, checking ? "正在进行实机自检" : "数字键切换，随时重练", Mint, _body);
-        for (int i = 0; i < Names.Length; i++)
+        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 350, 536);
+        _menu.localRotation = Quaternion.Euler(0, 0, 1f);
+        HudArt.Ribbon(screen, _menu, HudArt.Milk);
+        for (int i = 0; i < Items.Length; i++)
         {
-            int top = 88 + i * 28;
-            if (i == index)
-                Box(new Rect(27, top, 274, 27), new Color(.22f, .41f, .33f, 1f));
-            Text(36, top, (i + 1) + "     " + Names[i], i == index ? Gold : Color.white, i == index ? _strong : _body);
+            var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left, 22, -14 - i * 46, 310, 44);
+            Items[i] = HudArt.Label(label, 26, HudArt.Ink);
         }
-        Text(32, 287, Details[index], Color.white, _body, 48);
-        Text(32, 339, course == Course.ClosingTime ? Exercises.ChallengeText : Exercises.LiveStatus, Mint, _body);
-        Text(32, 372, "R 重练    B 熄灯联动    H 收起", Gold, _strong);
+    }
+
+    public static void Hide() => HudArt.Visible(_root, false);
+
+    public static void Draw(Course course, bool menu)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        if (!_root)
+            Build(screen);
+        // Replace only the hint in the solo room. Holding Tab still opens the game's task sheet.
+        HudArt.Visible(screen.TodoText, false);
+        if (InputController.instance.GetShowTodo())
+        {
+            Hide();
+            return;
+        }
+        HudArt.Visible(_root, true);
+        HudArt.Visible(_menu, menu || Preview);
+        int number = (int)course;
+        if (_previous != number)
+        {
+            _previous = number;
+            _changed = Time.unscaledTime;
+            _title.text = $"[ {Keys[number - 1]} ]     {Names[number - 1]}";
+            _instruction.text = Hints[number - 1];
+            for (int i = 0; i < Items.Length; i++)
+            {
+                Items[i].text = $"{Keys[i]}     {Names[i]}";
+                Items[i].color = i + 1 == number ? new Color32(180, 54, 22, 255) : HudArt.Ink;
+            }
+        }
+        _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
+        string hint = course switch
+        {
+            Course.Sprint => "短冲时仍会被抓，空手才能发动",
+            Course.Escape => "离笼子太近时不能挣脱",
+            Course.Rescue => $"长按 E 救援    V 对比开锁    {Exercises.LiveStatus}",
+            Course.Capture => "G 辅助抓鼠或送笼",
+            Course.Sudoku => "按 G 自动补上最后一格",
+            Course.Listening => Exercises.Moving ? "G 停住陪练    C 趴下屏息" : "G 恢复跑动    C 趴下屏息",
+            Course.ClosingTime => Exercises.ChallengeText,
+            Course.Flight => "G 回到空中，注意落差",
+            Course.Spirit => "飞回身边按 F，超时死亡    G 模拟被抓",
+            Course.Thunder => "保留个人雷电设置",
+            _ => "停步、躲进容器或离开范围都能避开"
+        };
+        HudArt.Set(_hint, hint);
     }
 }
