@@ -10,6 +10,22 @@ internal static class ScoutVision
     public static void Hide() => UiProbe.ScoutVision = false;
 }
 
+// Capture the view request. Renderer, flashlight and scene visibility need the real game.
+internal static class CloakVisual
+{
+    public static void Apply(Frame frame)
+    {
+        UiProbe.CloakPhase = (int)frame.Cloak;
+        UiProbe.CloakActor = frame.CloakActor;
+    }
+
+    public static void Reset()
+    {
+        UiProbe.CloakPhase = 0;
+        UiProbe.CloakActor = 0;
+    }
+}
+
 internal static class Restaurant
 {
     public static int Layout { get; private set; }
@@ -53,11 +69,13 @@ internal static class FieldEffects
     }
     public static void Clear()
     {
+        Springboard.Reset();
         Stealth.ClearView();
         Recall.Reset();
         _decoy = null;
     }
     public static Transform DecoyFor(ulong actor) => actor == _actor && Time.time < _expires ? _decoy : null;
+    internal static Transform ChefDouble => DecoyFor(_actor);
     public static float ScarecrowLeft(ulong actor, double now) =>
         DecoyFor(actor) ? Mathf.Max(0, (float)(_expires - now)) : 0;
     public static void RemoveDecoy(ulong actor)
@@ -96,6 +114,8 @@ internal static class FieldEffects
     public static void Play(Cast cast)
     {
         UiProbe.LastActor = cast.Actor;
+        if (cast.Kind == EffectKind.Springboard)
+            Springboard.Apply(cast);
         if (cast.Kind == EffectKind.Breath)
             Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
@@ -200,20 +220,6 @@ internal static class Ticket
         if (!UiProbe.AllowSceneEffect)
             return false;
         FieldEffects.Emit(chef, EffectKind.Ticket);
-        return true;
-    }
-}
-
-internal static class Springboard
-{
-    public static void Tick() { }
-    public static void Jump(RatController rat, bool pressed) { }
-    public static void Cancel() { }
-    public static bool Begin(RatController rat)
-    {
-        if (!UiProbe.AllowSceneEffect || !RatStatus.Free(rat) || rat.HeldObject)
-            return false;
-        FieldEffects.Emit(rat, EffectKind.Springboard);
         return true;
     }
 }

@@ -12,6 +12,7 @@ public static class Capture
     private static readonly Dictionary<ulong, float> ProtectedUntil = new();
     private static readonly Dictionary<ulong, float> BlockedUntil = new();
     private static bool _guarded;
+    private static bool Guarded => _guarded && Round.Active;
 
     internal static void Reset()
     {
@@ -22,31 +23,34 @@ public static class Capture
 
     public static void GuardThisRound() => _guarded = Round.Active;
 
-    public static float BlockSecondsLeft(ulong chefId, float extraSeconds = 0f) =>
-        BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until + extraSeconds - Time.time) : 0f;
+    public static float BlockSecondsLeft(ulong chefId) => Guarded ? Remaining(chefId) : 0f;
+
+    private static float Remaining(ulong chefId) =>
+        BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until - Time.time) : 0f;
 
     public static void BlockGrabs(ChefController chef, float seconds)
     {
-        if (_guarded && Round.Active && chef && chef.IsSpawned && seconds > BlockSecondsLeft(chef.OwnerClientId))
+        if (Guarded && chef && chef.IsSpawned && seconds > Remaining(chef.OwnerClientId))
             BlockedUntil[chef.OwnerClientId] = Time.time + seconds;
     }
 
     public static bool TryEscape(RatController rat, float disarmSeconds, float safeSeconds)
     {
         if (!Round.Active || !rat || !rat.IsSpawned || rat.IsStunnedOrDead()
-            || !rat.HeldByVar.Value.TryGet(out ChefController cook) || !cook || cook.HeldRat != rat)
+            || !rat.HeldByVar.Value.TryGet(out ChefController cook) || !cook || !cook.IsSpawned || cook.HeldRat != rat)
             return false;
 
         var action = rat.GetComponentInChildren<RatPickupInteractable>();
-        if (!action)
+        if (!action || !action.IsSpawned || action.Rat != rat)
             return false;
 
-        // 复用游戏双向解绑和掉落音效，确认成功后才记冷却。
-        GuardThisRound();
+        // 原版解绑会同步通知持有关系的订阅者，返回时可能已换局。
+        int round = Round.Id;
         action.DropRatServerRpc(new NetworkBehaviourReference(rat), new NetworkBehaviourReference(cook));
-        if (rat.IsHeldByChef)
+        if (Round.Id != round || !Round.Active || rat.IsHeldByChef || cook.HeldRat == rat)
             return false;
 
+        GuardThisRound();
         BlockGrabs(cook, disarmSeconds);
         ProtectedUntil[rat.OwnerClientId] = Time.time + safeSeconds;
         return true;
@@ -56,17 +60,17 @@ public static class Capture
     private static bool PickUp(RatPickupInteractable __instance, NetworkBehaviourReference rat,
         NetworkBehaviourReference chef)
     {
-        if (!_guarded || !Round.Active)
+        if (!Guarded)
             return true;
 
-        if (!rat.TryGet(out RatController mouse) || !mouse || mouse != __instance.Rat || mouse.IsHeldByChef
-            || !chef.TryGet(out ChefController cook) || !cook || cook.IsHoldingItem)
+        if (!rat.TryGet(out RatController mouse) || !mouse || !mouse.IsSpawned || mouse != __instance.Rat || mouse.IsHeldByChef
+            || !chef.TryGet(out ChefController cook) || !cook || !cook.IsSpawned || cook.IsHoldingItem)
             return false;
 
         if (ProtectedUntil.TryGetValue(mouse.OwnerClientId, out float until) && until > Time.time)
             return false;
 
-        return BlockSecondsLeft(cook.OwnerClientId) <= 0f;
+        return Remaining(cook.OwnerClientId) <= 0f;
     }
 
     // 放下和送笼都要验双方的引用，迟到的请求不能把已挣脱的老鼠送回笼里。
@@ -74,11 +78,11 @@ public static class Capture
     private static bool Drop(RatPickupInteractable __instance, NetworkBehaviourReference rat,
         NetworkBehaviourReference chef)
     {
-        if (!_guarded || !Round.Active)
+        if (!Guarded)
             return true;
 
-        return rat.TryGet(out RatController mouse) && mouse && mouse == __instance.Rat
-            && chef.TryGet(out ChefController cook) && cook && cook.HeldRat == mouse
+        return rat.TryGet(out RatController mouse) && mouse && mouse.IsSpawned && mouse == __instance.Rat
+            && chef.TryGet(out ChefController cook) && cook && cook.IsSpawned && cook.HeldRat == mouse
             && mouse.HeldByVar.Value.Equals(chef);
     }
 

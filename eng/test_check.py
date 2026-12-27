@@ -10,6 +10,19 @@ else:
     import check
 
 
+class WorktreeInputs(unittest.TestCase):
+    def test_deleted_source_is_not_checked_but_links_to_it_still_fail(self):
+        with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):
+            (check.ROOT / ".git").touch()
+            doc = check.ROOT / "plan.md"
+            doc.write_text("[role](old.cs)", encoding="utf-8")
+            paths = b"plan.md\x00old.cs\x00"
+            with patch.object(check.subprocess, "check_output", return_value=paths):
+                files = check.source_files()
+            self.assertEqual([doc], files)
+            self.assertIn("Missing link target", next(check.check_tree(files)))
+
+
 class DocumentationLinks(unittest.TestCase):
     def errors(self, body, **others):
         with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):

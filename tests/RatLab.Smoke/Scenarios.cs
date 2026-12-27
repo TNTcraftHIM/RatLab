@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 188;
+    private const int FrameBytes = 185;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -75,6 +75,7 @@ internal static partial class Scenarios
                 CheckProjectedWildcard();
                 CheckKitchenSkills();
                 CheckQuickCarry();
+                CheckGameplay();
             }
             else
                 CheckVanilla();
@@ -89,6 +90,7 @@ internal static partial class Scenarios
                 Require(!UiProbe.Visible && !UiProbe.LobbyNote && UiProbe.LobbyNoteClears == 1 && !RatLab.API.Panel.OpenSettings(),
                     "removing Config also unregisters its entry points");
             }
+            CheckLifecycle();
             Console.WriteLine($"PASS mask {mask} (Config=1, QoL=2, Advanced=4), {_checks} checks");
             return 0;
         }
@@ -134,7 +136,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 7 : 0);
+        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 14 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -142,21 +144,29 @@ internal static partial class Scenarios
         Require(registrations == expected, "patch count");
         if (_advanced != null)
         {
-            Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes && Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 136 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 140 &&
-                Marshal.SizeOf<Tuning>() == 35 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 148 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.BowlCd)).ToInt32() == 33 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.SpringCd)).ToInt32() == 34 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 183,
-                "v12 appends two cooldowns after the original 33 skill settings");
+            Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CloakActor)).ToInt32() == 116 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CloakAt)).ToInt32() == 124 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 133 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
+                Marshal.SizeOf<Tuning>() == 35 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.BowlCd)).ToInt32() == 31 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.SpringCd)).ToInt32() == 32 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSpeed)).ToInt32() == 33 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSprint)).ToInt32() == 34 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 180,
+                "v13 includes the shared cloak transition, 35 settings and the carry tier at wire byte 184");
+            Require((int)CloakPhase.None == 0 && (int)CloakPhase.Entering == 1 && (int)CloakPhase.Hidden == 2 &&
+                (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
             Require((int)Job.Bowl == 10 && (int)Job.Spring == 11 && (int)Job.Wildcard == 12 &&
-                (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Hunt == 2 &&
+                (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Dash == 3 && (int)ChefStyle.Ticket == 4 && (int)ChefStyle.None == 5 &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8 && (int)EffectKind.RecallStart == 9 &&
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Dash == 12 && (int)EffectKind.Ticket == 13 && (int)EffectKind.Torn == 14 &&
-                (int)EffectKind.Springboard == 15, "v12 role and effect codes keep the cast layout");
+                (int)EffectKind.Springboard == 15, "v13 keeps role and effect codes and the cast layout");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -285,6 +295,40 @@ internal static partial class Scenarios
     }
     private static Frame Last(PlayerController actor) => Last(actor.OwnerClientId);
 
+    private static byte[] Snapshot(PlayerController player) =>
+        Bus.Sent.Last(m => m.Id == player.OwnerClientId && m.Bytes.Length == FrameBytes).Bytes;
+
+    // One CLR has one Session. Finish the host assertions first, then connect a fresh recipient
+    // and replay that player's actual server packet. Restoring Net does not reopen the host round.
+    private static void AsGuest(PlayerController player, Action<CustomMessagingManager> replay,
+        byte[] snapshot = null, Action<CustomMessagingManager> beforeFrame = null)
+    {
+        snapshot ??= Snapshot(player);
+        var guest = new NetworkManager { LocalClientId = player.OwnerClientId };
+        var messages = guest.CustomMessagingManager;
+        NetworkManager.Singleton = guest;
+        foreach (var actor in Game.AllPlayerControllers)
+            actor.IsOwner = actor.OwnerClientId == guest.LocalClientId;
+        Tick(Time.time);
+        Draw();
+        Require(!RatLab.API.Round.Active && Bus.Handler == null && messages.Handler != null && UiProbe.Hud == null,
+            "a new guest connection receives no state or handlers from the previous world");
+        beforeFrame?.Invoke(messages);
+        messages.Inject(NetworkManager.ServerClientId, snapshot);
+        Draw();
+        Require(UiProbe.LocalFrame != null && Decode<Frame>(UiProbe.LocalFrame).Actor == player.NetworkObjectId &&
+            messages.Sent.Count == 0, "the first server frame opens the guest view without a reply");
+        replay(messages);
+        NetworkManager.Singleton = Net;
+        foreach (var actor in Game.AllPlayerControllers)
+            actor.IsOwner = actor.OwnerClientId == Net.LocalClientId;
+        Tick(Time.time);
+        Draw();
+        Require(!RatLab.API.Round.Active && messages.Handler == null && guest.DisconnectSubscribers == 0 &&
+            Bus.Handler != null && UiProbe.Hud == null,
+            "returning to the old manager closes the guest session and cannot resume a retired host round");
+    }
+
     private static byte[] CheckWindow(int start, EffectKind kind, ulong actor, double until)
     {
         var casts = Effects(start, kind).Where(m => m.Cast.Actor == actor).ToArray();
@@ -292,20 +336,6 @@ internal static partial class Scenarios
             .Where(id => id != Net.LocalClientId).OrderBy(id => id)) && casts.All(m => m.Cast.Start == until),
             $"every client receives exactly one {kind} deadline for object {actor}");
         return casts.Single(message => message.Id == 4).Bytes;
-    }
-
-    private static void CheckClientWindow(byte[] begin, byte[] end, Func<bool> active)
-    {
-        Net.IsHost = false;
-        Net.LocalClientId = 4;
-        Bus.Inject(1, begin);
-        Require(!active(), "a peer cannot turn on a remote effect");
-        Bus.Inject(NetworkManager.ServerClientId, begin);
-        Require(active(), "the server's effect reaches the client");
-        Bus.Inject(NetworkManager.ServerClientId, end);
-        Require(!active(), "the server can clear an effect before its deadline");
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
     }
 
     private static void CheckCast(int start, EffectKind kind, PlayerController actor, float yaw = 0)
@@ -421,7 +451,7 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("额外任务"), "folding exits a page");
             OpenPage("厨师流派");
             Require(UiProbe.Toggles.Count == 8 && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] &&
-                UiProbe.Toggles["敲锅听声"] && UiProbe.Toggles["稻草人"] && UiProbe.Toggles["追猎"] &&
+                UiProbe.Toggles["敲锅听声"] && UiProbe.Toggles["稻草人"] && UiProbe.Toggles["隐身鬼"] &&
                 UiProbe.Toggles["飞扑"] && UiProbe.Toggles["小票封条"], "all five chef styles default on");
             Require(Draw("厨师可搬空笼"), "host can enable cage movement");
             BackToRules();
@@ -486,8 +516,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v12"),
-            "the host starts v12 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v13"),
+            "the host starts v13 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -716,7 +746,6 @@ internal static partial class Scenarios
 
     private static void CheckRemoteListen()
     {
-        Tick(2);
         int before = Bus.Sent.Count;
         Chef.transform.position = new Vector3(20);
         Chef.CharacterController.transform.position = new Vector3(1);
@@ -724,11 +753,19 @@ internal static partial class Scenarios
         Request(2, 0);
         Chef.OwnerClientId = 22;
         Request(4, 0);
+        Require(Bus.Sent.Count == before, "obsolete four-byte packets, rats and mismatched chef owners cannot listen");
+        Tick(2);
+        Require(Bus.Sent.Skip(before).All(m => m.Id != 4) && Bus.Sent.Skip(before).Any(m => m.Id == 1),
+            "a mismatched owner gets neither the chef's command nor the periodic private frame");
         Chef.OwnerClientId = 4;
+        Tick(2.5f);
+        Require(Last(4).Job == Job.Chef && Last(4).Wait == 0 && Last(4).Cue == Cue.None,
+            "restored ownership permits the next snapshot without a stale skill");
+        before = Bus.Sent.Count;
         Other.Grab(Chef);
         Request(4, 0);
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
-        Require(Bus.Sent.Count == before, "obsolete four-byte packet, rat, wrong owner and occupied hands denied");
+        Require(Bus.Sent.Count == before, "a chef with occupied hands cannot start listening");
 
         // A new rat is not in the opening roster, but still participates in the global scan.
         var guest = new RatController(90);
@@ -748,17 +785,17 @@ internal static partial class Scenarios
             UiProbe.Hud == "match/Trickster/Windup/100", "all free rats receive the warning across the map");
         Require(Last(guest).Job == Job.None && Last(guest).Cue == Cue.Windup && Last(guest).CueUntil == Last(4).CueUntil,
             "an unassigned late arrival receives the same warning without gaining a skill");
-        Require(NoMark(Last(4)) && Almost((float)Last(1).CueUntil, 3.8f), "a 1.8 second warning discloses no position");
+        Require(NoMark(Last(4)) && Almost((float)Last(1).CueUntil, 4.3f), "a 1.8 second warning discloses no position");
 
         Chef.CharacterController.transform.position = new Vector3(30);
         Scout.SyncedVelocity.Value = new Vector3(.5f, 8);
-        Tick(3.79f);
+        Tick(4.29f);
         Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1 && Effects(before, EffectKind.Echo).Length == 0,
             "no early reveal in either packet type");
-        Tick(3.8f);
+        Tick(4.3f);
         Draw();
         var hit = Last(4);
-        Require(hit.Cue == Cue.Heard && hit.X == 102 && Almost((float)hit.CueUntil, 5.3f),
+        Require(hit.Cue == Cue.Heard && hit.X == 102 && Almost((float)hit.CueUntil, 5.8f),
             "the first moving rat occupies the listener's frame for 1.5 seconds");
         Require(UiProbe.Hud == "match/Trickster/Detected/100" && Last(1).Cue == Cue.Detected &&
             Last(2).Cue == Cue.Quiet && Last(3).Cue == Cue.Detected, "all moving rats are detected above the horizontal threshold");
@@ -772,22 +809,13 @@ internal static partial class Scenarios
         Require(echoes.Any(e => e.Cast.Actor == Fighter.NetworkObjectId && e.Cast.X == 12 && e.Cast.Y == 1 && e.Cast.Z == 1) &&
             echoes.Any(e => e.Cast.Actor == Other.NetworkObjectId && e.Cast.X == -100 && e.Cast.Y == 2 && e.Cast.Z == -3),
             "secondary markers retain each target's identity and fixed coordinates");
-        Net.IsHost = false;
-        Net.LocalClientId = 4;
-        Bus.Inject(1, echoes[0].Bytes);
-        Require(UiProbe.Echoes == 0, "a peer cannot send a listen marker");
-        Bus.Inject(NetworkManager.ServerClientId, echoes[0].Bytes);
-        Require(UiProbe.Echoes == 1 && UiProbe.EchoActor == echoes[0].Cast.Actor && UiProbe.EchoUntil == hit.CueUntil,
-            "the server's extra marker reaches the receiving client");
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
         Runner.CharacterController.transform.position = new Vector3(0);
         Runner.SyncedVelocity.Value = default;
         Fighter.CharacterController.transform.position = new Vector3(50);
-        Tick(5.29f);
+        Tick(5.79f);
         Require(Last(4).X == 102 && Last(4).CueUntil == hit.CueUntil && Effects(before, EffectKind.Echo).Length == 2,
             "moving after the reveal does not refresh markers");
-        Tick(5.8f);
+        Tick(6.25f);
         Require(Last(4).Cue == Cue.None && NoMark(Last(4)), "marker expires");
         Tick(15);
     }
@@ -810,6 +838,11 @@ internal static partial class Scenarios
         Tick(15.2f);
         Runner.caged = true;
         Runner.TauntServerRpc();
+        Require(UiProbe.Decoys == 0 && Bus.Sent.Count == before && Last(Runner).Wait == 0,
+            "a caged trickster spends nothing even when placement is clear");
+        Runner.caged = false;
+        Tick(15.25f);
+        Runner.TauntServerRpc();
         Runner.TauntServerRpc();
         CheckCast(before, EffectKind.Rat, Runner);
         var start = UiProbe.Reflect(14, 0, 0);
@@ -817,8 +850,7 @@ internal static partial class Scenarios
         Require(Almost(start.X, 14.32f) && Almost(turn.X, 13.82f) && turn.Z == 1 && turn.Yaw == -35,
             "the cast's mirror follows forward motion and reverses lateral motion and turning");
         Require(UiProbe.Decoys == 1 && UiProbe.LastActor == Runner.NetworkObjectId && Game.alerts.Count == 0,
-            "a caged trickster can create a mirror decoy when placement is clear");
-        Runner.caged = false;
+            "the first free taunt creates exactly one mirror decoy");
         InputController.instance.sprintHeld = true;
         Runner.SprintAmountVar.Value = .3f;
         Runner.PhysicsTick();
@@ -847,6 +879,39 @@ internal static partial class Scenarios
         InputController.instance.sprintHeld = false;
     }
 
+    private static void CheckGuestDecoy(RatController rat, RatController ordinary)
+    {
+        void PressTaunt()
+        {
+            InputController.instance.taunt = true;
+            Draw();
+            InputController.instance.taunt = false;
+        }
+        AsGuest(ordinary, messages =>
+        {
+            PressTaunt();
+            Require(messages.Sent.Count == 0, "ordinary rats cannot request a decoy");
+        });
+        AsGuest(rat, messages =>
+        {
+            rat.IsOwner = false;
+            PressTaunt();
+            rat.IsOwner = true;
+            rat.NetworkObjectId++;
+            PressTaunt();
+            rat.NetworkObjectId--;
+            rat.caged = true;
+            PressTaunt();
+            rat.caged = false;
+            Require(messages.Sent.Count == 0, "non-owners, replacement actors and caged rats cannot request a decoy");
+            rat.FirstPersonCameraPosition.eulerAngles = new Vector3(23, 90, -8);
+            PressTaunt();
+            var request = messages.Sent.Single();
+            Require(request.Id == NetworkManager.ServerClientId && request.Bytes.SequenceEqual(DecoyRequest(90)),
+                "the owner sends only the epoch and the camera's horizontal angle at activation");
+        });
+    }
+
     private static void CheckRemoteDecoy(RatController rat, RatController ordinary)
     {
         ulong sender = rat.OwnerClientId;
@@ -856,55 +921,28 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before && UiProbe.Decoys == decoys && Last(rat).Wait == 0,
             "an ordinary remote taunt cannot create a decoy before the camera request");
 
-        // Feed each owner's packet back through the client receive path before sampling input in LateUpdate.
-        void PressTaunt()
-        {
-            InputController.instance.taunt = true;
-            Draw();
-            InputController.instance.taunt = false;
-        }
-        Net.IsHost = false;
-        Net.LocalClientId = ordinary.OwnerClientId;
-        ordinary.IsOwner = true;
-        Bus.Inject(0, Bus.Sent.Last(m => m.Id == ordinary.OwnerClientId).Bytes);
-        PressTaunt();
-        ordinary.IsOwner = false;
-        Net.LocalClientId = sender;
-        Bus.Inject(0, Bus.Sent.Last(m => m.Id == sender).Bytes);
-        PressTaunt();
-        rat.IsOwner = true;
-        rat.NetworkObjectId++;
-        PressTaunt();
-        rat.NetworkObjectId--;
-        Require(Bus.Sent.Count == before, "ordinary roles, non-owners and replacement actors cannot request a decoy");
-        rat.FirstPersonCameraPosition.eulerAngles = new Vector3(23, 90, -8);
-        PressTaunt();
-        var request = Bus.Sent.Skip(before).Single();
-        Require(request.Id == NetworkManager.ServerClientId && request.Bytes.SequenceEqual(DecoyRequest(90)),
-            "the owner sends only the epoch and the camera's horizontal angle at activation");
+        byte[] request = DecoyRequest(90);
         rat.FirstPersonCameraPosition.eulerAngles = new Vector3(0, 215);
-        rat.IsOwner = false;
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
-
-        before = Bus.Sent.Count;
-        Bus.Inject(ordinary.OwnerClientId, request.Bytes);
+        Bus.Inject(ordinary.OwnerClientId, request);
         Bus.Inject(sender, DecoyRequest(float.NaN));
         Bus.Inject(sender, DecoyRequest(360));
-        byte[] stale = (byte[])request.Bytes.Clone();
+        byte[] stale = (byte[])request.Clone();
         stale[0] ^= 1;
         Bus.Inject(sender, stale);
         rat.OwnerClientId = 99;
-        Bus.Inject(sender, request.Bytes);
+        Bus.Inject(sender, request);
         rat.OwnerClientId = sender;
         rat.HeldObject = new PickUpInteractable();
-        Bus.Inject(sender, request.Bytes);
+        Bus.Inject(sender, request);
         rat.HeldObject = null;
+        rat.caged = true;
+        Bus.Inject(sender, request);
+        rat.caged = false;
         Require(Bus.Sent.Count == before && UiProbe.Decoys == decoys && Last(rat).Wait == 0,
-            "the host rejects wrong roles, invalid angles, stale epochs, mismatched ownership and occupied hands");
+            "the host rejects wrong roles, invalid angles, stale epochs, mismatched ownership, occupied hands and caged rats");
 
-        Bus.Inject(sender, request.Bytes);
-        Bus.Inject(sender, request.Bytes);
+        Bus.Inject(sender, request);
+        Bus.Inject(sender, request);
         rat.TauntServerRpc();
         CheckCast(before, EffectKind.Rat, rat, 90);
         var point = rat.CharacterController.transform.position;
@@ -929,10 +967,13 @@ internal static partial class Scenarios
     {
         Fighter.CharacterController.transform.position = Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Fighter.Grab(Chef);
+        Fighter.caged = true;
         Fighter.pickup.CanDropVar.Value = false;
         Tick(17.26f);
         Fighter.TauntServerRpc();
-        Require(Fighter.IsHeldByChef && Last(1).Struggle == 1, "the first tap counts immediately at the cage");
+        Require(Fighter.IsHeldByChef && !Fighter.IsInCage() && Last(1).Struggle == 1,
+            "a held fighter can struggle even inside the cage volume");
+        Fighter.caged = false;
         Tick(17.31f);
         Fighter.TauntServerRpc();
         Require(Last(1).Struggle == 1 && Fighter.IsHeldByChef, "too-fast tap ignored");
@@ -979,24 +1020,43 @@ internal static partial class Scenarios
         // A fresh guest has neither the host's local settings nor an existing session.
         var settings = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "Enabled")];
         settings.Value = false;
-        var guest = new NetworkManager { LocalClientId = 1 };
-        var messages = guest.CustomMessagingManager;
         var snapshot = Bus.Sent.Last(m => m.Id == 1 && m.Bytes.Length == FrameBytes).Bytes;
         var cast = Effects(0, EffectKind.Rat).First(m => m.Id == 1).Bytes;
         int decoys = UiProbe.Decoys;
-        NetworkManager.Singleton = guest;
-        Fighter.IsOwner = true;
-        Tick(41);
-        messages.Inject(0, cast);
-        messages.Inject(2, snapshot);
-        Draw();
-        Require(UiProbe.Decoys == decoys && UiProbe.Hud == null, "a cast or another guest cannot start a client session");
-        messages.Inject(0, snapshot);
-        Draw();
-        Require(UiProbe.Hud == $"match/Fighter/None/{Fighter.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Fighter &&
-            messages.Sent.Count == 0, "the first host snapshot starts a guest without opt-in or a reply");
-        Fighter.IsOwner = false;
-        NetworkManager.Singleton = Net;
+        var echo = Effects(0, EffectKind.Echo).First();
+        var heard = Bus.Sent.First(m => m.Id == Chef.OwnerClientId && m.Bytes.Length == FrameBytes &&
+            Decode<Frame>(m.Bytes).Cue == Cue.Heard).Bytes;
+        Time.time = 4.3f;
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(1, echo.Bytes);
+            Require(UiProbe.Echoes == 0, "a peer cannot send a listen marker");
+            messages.Inject(NetworkManager.ServerClientId, echo.Bytes);
+            Require(UiProbe.Echoes == 1 && UiProbe.EchoActor == echo.Cast.Actor &&
+                UiProbe.EchoUntil == Decode<Frame>(heard).CueUntil, "the server's extra marker reaches the receiving chef");
+        }, heard);
+        Time.time = 41;
+        AsGuest(Fighter, messages =>
+        {
+            Require(UiProbe.Hud == $"match/Fighter/None/{Fighter.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Fighter,
+                "a valid guest snapshot works with the local match option off");
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Game.CurrentGameState.Value = GameState.InGame;
+            messages.Inject(0, snapshot);
+            messages.Inject(0, cast);
+            Draw();
+            Require(UiProbe.Hud == null && UiProbe.Decoys == decoys,
+                "a same-frame restart refuses the retired guest snapshot and its effects before the next update");
+        }, snapshot, messages =>
+        {
+            messages.Inject(0, cast);
+            messages.Inject(2, snapshot);
+            messages.Inject(0, snapshot, "ratlab.advanced.v11");
+            messages.Inject(0, snapshot, "ratlab.advanced.v12");
+            Draw();
+            Require(UiProbe.Decoys == decoys && UiProbe.Hud == null,
+                "a cast, peer or obsolete channel cannot start a guest session");
+        });
         settings.Value = true;
         EnterLobby(45f);
         StartRound(45.1f, OpeningDrill, ChefStyle.Listen);
@@ -1186,29 +1246,12 @@ internal static partial class Scenarios
         SeatPlayers(11, 4);
         EnterLobby(410);
         StartRound(410.5f);
-        AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Hunt);
+        AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Listen);
         Tick(411);
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Require(Last(Chef).MoveWait == 0, "the next round clears the cage timer");
+        var opening = Snapshot(Chef);
         var door = Game.RatCage.CageDoorInteractable;
-        Net.IsHost = false;
-        Net.LocalClientId = Chef.OwnerClientId;
-        Chef.IsOwner = true;
-        Bus.Inject(0, Bus.Sent.Last(m => m.Id == Chef.OwnerClientId).Bytes);
-        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼",
-            "the remote owner gets the same native cage prompt");
-        int sent = Bus.Sent.Count;
-        InputController.instance.g = true;
-        Tick(411);
-        InputController.instance.g = false;
-        Require(Bus.Sent.Count == sent && UiProbe.Moves == 1, "a guest pressing G sends no command");
-        door.StartInteract(Chef);
-        door.Advance(.8f);
-        Require(door.IsTimingVar.Value && UiProbe.Moves == 1, "the client cannot complete a host-owned timer");
-        door.StopInteract(Chef);
-        Net.IsHost = true;
-        Net.LocalClientId = 0;
-        Chef.IsOwner = false;
         int before = Bus.Sent.Count;
         Request(4, 64);
         Require(Bus.Sent.Count == before && UiProbe.Moves == 1 && Last(Chef).MoveWait == 0,
@@ -1219,36 +1262,28 @@ internal static partial class Scenarios
         Require(food.HeldBy == Chef && !door.IsOpenVar.Value && !door.IsTimingVar.Value && UiProbe.Moves == 1,
             "the host rechecks occupied hands at completion");
         food.Drop(Chef);
-        var target = AimAtRat();
         door.StartInteract(Chef);
         Request(4, 0);
         before = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).HuntUntil == 418,
-            "a duplicate remote action cannot restart or spend an active lock");
+        Require(Bus.Sent.Count == before && Last(Chef).Sequence == 1,
+            "a duplicate remote action cannot restart an active warning");
         door.Advance(.8f);
-        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 26 && Last(Chef).HuntPhase == 2,
-            "moving the cage leaves the instant lock intact");
+        Require(UiProbe.Moves == 2 && Last(Chef).Wait == 26 && Last(Chef).Cue == Cue.Windup,
+            "moving the cage leaves listening intact");
         Tick(411.5f);
         Require(UiProbe.LastCageSite == Last(Runner).CageSite && Last(Runner).CageSite == Last(Chef).CageSite &&
             UiProbe.CageNotices == 2, "a remote chef's move sends the same site to the rat host");
-        Require(Last(Chef).HuntTarget == target.NetworkObjectId && Last(Chef).Wait == 25.5f && Last(Chef).MoveWait == 59.5f,
-            "eleven rats set a twenty-six-second cooldown at lock, independent of cage movement");
-        Tick(417.99f);
-        Require(Last(Chef).HuntPhase == 2 && Last(Chef).HuntUntil == 418, "tracking remains active just before seven seconds");
-        Tick(418);
-        Require(Last(Chef).HuntPhase == 0 && Last(Chef).HuntTarget == 0 && Last(Chef).Wait == 19,
-            "tracking ends after exactly seven seconds without ending cooldown");
+        Require(Last(Chef).Wait == 25.5f && Last(Chef).MoveWait == 59.5f,
+            "eleven rats set a twenty-six-second cooldown independent of cage movement");
         Tick(436.9f);
         before = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).HuntPhase == 0, "the hunter cannot start early");
+        Require(Bus.Sent.Count == before && Last(Chef).Sequence == 1, "listening cannot start early");
         Tick(437);
         Request(4, 0);
-        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 34,
-            "hunt locks again twenty-six seconds after the first cast");
-        Tick(438);
-        Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 25, "the second lock remains active during the cage cooldown");
+        Require(Last(Chef).Sequence == 2 && Last(Chef).Wait == 26 && Last(Chef).MoveWait == 34,
+            "the chef can listen again at twenty-six seconds during the cage cooldown");
         Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         Tick(470.9f);
         door.StartInteract(Chef);
@@ -1258,11 +1293,27 @@ internal static partial class Scenarios
         door.StartInteract(Chef);
         Net.ConnectedClients.Add(90, new object());
         door.Advance(.8f);
-        AimAtRat();
         Request(4, 0);
-        Require(Last(4).HuntPhase == 2 && Last(4).Phase == Phase.Match, "a late connection leaves remote skills available");
+        Require(Last(4).Sequence == 3 && Last(4).Cue == Cue.Windup && Last(4).Phase == Phase.Match,
+            "a late connection leaves remote skills available");
         Tick(471.5f);
         Require(UiProbe.Moves == 3 && !door.IsOpenVar.Value && Last(Chef).MoveWait == 59.5f && Last(4).Phase == Phase.Match,
             "the cage recovers after sixty seconds and a late connection cannot cancel the move");
+
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        AsGuest(Chef, messages =>
+        {
+            int moves = UiProbe.Moves;
+            Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼",
+                "the remote owner gets the same native cage prompt");
+            InputController.instance.g = true;
+            Tick(Time.time);
+            InputController.instance.g = false;
+            Require(messages.Sent.Count == 0 && UiProbe.Moves == moves, "a guest pressing G sends no command");
+            door.StartInteract(Chef);
+            door.Advance(.8f);
+            Require(door.IsTimingVar.Value && UiProbe.Moves == moves, "the client cannot complete a host-owned timer");
+            door.StopInteract(Chef);
+        }, opening);
     }
 }

@@ -65,6 +65,8 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.EscapePresses), "挣脱按键次数", _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
             Bind(nameof(Tuning.GlideCost), "滑翔耗体 %/秒", _values.GlideCost, 5, 100, n => _values.GlideCost = n, rebalanced: true),
             Bind(nameof(Tuning.GlideDescentTenths), "滑翔下降速度", _values.GlideDescentTenths, 3, 30, n => _values.GlideDescentTenths = n, 10, rebalanced: true),
+            Bind(nameof(Tuning.GlideSpeed), "滑翔水平加速 %", _values.GlideSpeed, 0, 100, n => _values.GlideSpeed = n),
+            Bind(nameof(Tuning.GlideSprint), "滑翔冲刺追加 %", _values.GlideSprint, 0, 100, n => _values.GlideSprint = n),
             Bind(nameof(Tuning.WallCost), "蹬墙耗体 %", _values.WallCost, 10, 60, n => _values.WallCost = n),
             Bind(nameof(Tuning.BowlCd), "溜碗鼠冷却", _values.BowlCd, 5, 120, n => _values.BowlCd = n)
         };
@@ -87,8 +89,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ChefCd), "1–7鼠冷却", _values.ChefCd, 5, 120, n => _values.ChefCd = n),
             Bind(nameof(Tuning.ChefMidCd), "8–11鼠冷却", _values.ChefMidCd, 5, 120, n => _values.ChefMidCd = n),
             Bind(nameof(Tuning.ChefLargeCd), "12+鼠冷却", _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
-            Bind(nameof(Tuning.HuntTenths), "追猎瞄准", _values.HuntTenths, 0, 20, n => _values.HuntTenths = n, 10, rebalanced: true),
-            Bind(nameof(Tuning.Track), "追猎锁定时长", _values.Track, 1, 20, n => _values.Track = n),
             Bind(nameof(Tuning.Scarecrow), "稻草人时长", _values.Scarecrow, 1, 20, n => _values.Scarecrow = n),
             Bind(nameof(Tuning.RecallWindupTenths), "折返读条", _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10),
             Bind(nameof(Tuning.RecallRecoveryTenths), "落地禁抓", _values.RecallRecoveryTenths, 3, 30, n => _values.RecallRecoveryTenths = n, 10),
@@ -115,7 +115,7 @@ internal sealed class SkillOptions
     {
         panel.Page("追逐参数", p => Page(p, _chase));
         panel.Page("侦察与支援参数", p => Page(p, _support));
-        panel.Page("厨师参数", p => Page(p, _chef, "冷却按鼠数分档。瞄准设 0 即锁定"));
+        panel.Page("厨师参数", p => Page(p, _chef, "隐身鬼无冷却，其余按鼠数分档"));
         if (_rebalanced.Exists(s => s.Changed) && panel.Button("应用本版平衡"))
             foreach (var setting in _rebalanced)
                 setting.Restore();

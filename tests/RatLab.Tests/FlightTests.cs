@@ -5,6 +5,50 @@ namespace RatLab.Tests;
 
 public class FlightTests
 {
+    [Theory]
+    [InlineData(.01f)]
+    [InlineData(.0167f)]
+    [InlineData(.02f)]
+    [InlineData(.0333333f)]
+    public void GlideAddsThrustBeforeAirDragWithoutCompoundingSpeed(float dt)
+    {
+        // 原版先按输入加速，再对每步水平位移限幅、乘以 AirDrag。
+        float step = 0;
+        void Fly(float direction, bool sprint)
+        {
+            float acceleration = sprint ? .42f : .30f;
+            float extra = Flight.GlideStep(acceleration, sprint, dt, Tuning.Defaults);
+            step = System.Math.Clamp(step + direction * (acceleration * dt + extra), -1f, 1f) * .8f;
+        }
+        for (int i = 0; i < 100; i++)
+            Fly(1, false);
+        Assert.Equal(1.5f, step / dt, 5);
+        for (int i = 0; i < 100; i++)
+            Fly(1, true);
+        Assert.Equal(2.856f, step / dt, 5);
+        Fly(0, true);
+        Assert.Equal(2.856f * .8f, step / dt, 5);
+        Fly(-1, false);
+        Assert.Equal((2.856f * .8f - .375f) * .8f, step / dt, 5);
+        for (int i = 0; i < 100; i++)
+            Fly(-1, false);
+        Assert.Equal(-1.5f, step / dt, 5);
+    }
+
+    [Fact]
+    public void GlideBonusesCanBeDisabledIndependentlyAndOnlyAffectTheCurrentStep()
+    {
+        var tuning = Tuning.Defaults;
+        tuning.GlideSpeed = 0;
+        Assert.Equal(0f, Flight.GlideStep(.3f, false, .02f, tuning));
+        Assert.Equal(.42f * .45f * .02f, Flight.GlideStep(.42f, true, .02f, tuning), 6);
+        tuning.GlideSprint = 0;
+        Assert.Equal(0f, Flight.GlideStep(.42f, true, .02f, tuning));
+        tuning.GlideSpeed = 50;
+        Assert.Equal(.003f, Flight.GlideStep(.3f, false, .02f, tuning), 6);
+        Assert.Equal(.0042f, Flight.GlideStep(.42f, true, .02f, tuning), 6);
+    }
+
     [Fact]
     public void ClimbUsesSprintRateOnceAndCannotRecoverWhileClinging()
     {
@@ -103,9 +147,11 @@ public class FlightTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ReleasingOrExhaustingLeavesTheLastGlideHeightForTheGame(bool exhaust)
+    [InlineData(true, 2f)]
+    [InlineData(false, 2f)]
+    [InlineData(true, 4f)]
+    [InlineData(false, 4f)]
+    public void ReleasingOrExhaustingLeavesTheLastGlideHeightForTheGame(bool exhaust, float fallDamageHeight)
     {
         var flight = new Flight();
         float origin = 12;
@@ -120,8 +166,10 @@ public class FlightTests
         if (holding && flight.LimitDescent(ref vertical, .25f, .02f, .6f, .2f))
             Flight.RecordGlide(false, vertical, 3, ref origin);
         Assert.Equal(7, origin);
-        Assert.True(origin - 2 > 4);
-        Assert.False(origin - 3 > 4);
+        // 老鼠预制体的阈值为 2，脚本默认值为 4。两种情况下都由原版按最后的滑翔高度结算。
+        float safeFloor = 7f - fallDamageHeight;
+        Assert.True(origin - (safeFloor - .01f) > fallDamageHeight);
+        Assert.False(origin - safeFloor > fallDamageHeight);
     }
 
     [Theory]

@@ -8,8 +8,10 @@ public static class UiProbe
     public static byte[] LocalFrame;
     public static GameMessageElement Toast;
     public static bool Visible, Expanded, LobbyNote;
-    public static int LobbyNoteClears;
+    public static int LobbyNoteClears, PanelEnds;
     public static bool ScoutVision;
+    public static int CloakPhase;
+    public static ulong CloakActor;
     public static bool Gliding;
     public static bool KitchenRunning, StorageRunning;
     public static int Ovens;
@@ -64,7 +66,17 @@ namespace BepInEx.Configuration
 namespace BepInEx
 {
     public sealed class BepInPlugin : Attribute { public BepInPlugin(string id, string name, string version) { } }
-    public sealed class BepInDependency : Attribute { public BepInDependency(string id) { } }
+    public sealed class BepInDependency : Attribute
+    {
+        public string DependencyGUID { get; }
+        public Version MinimumVersion { get; }
+        public BepInDependency(string id) : this(id, "0.0") { }
+        public BepInDependency(string id, string version)
+        {
+            DependencyGUID = id;
+            MinimumVersion = new Version(version);
+        }
+    }
     public class BaseUnityPlugin { public Configuration.ConfigFile Config = new(); }
 }
 namespace UnityEngine.InputSystem
@@ -87,6 +99,7 @@ namespace UnityEngine
     public class Object
     {
         public static implicit operator bool(Object o) => o != null;
+        public static T FindAnyObjectByType<T>() where T : Object => AudioProbe.Bell as T;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) => CageSpawn.Spots as T[];
         public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
             UiProbe.Toast = new GameMessageElement();
@@ -132,6 +145,7 @@ namespace UnityEngine
     public struct Vector3
     {
         public static Vector3 zero => default;
+        public static Vector3 Scale(Vector3 a, Vector3 b) => new(a.x * b.x, a.y * b.y, a.z * b.z);
         public float x, y, z;
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
         public static Vector3 operator +(Vector3 l, Vector3 r) => new(l.x + r.x, l.y + r.y, l.z + r.z);

@@ -9,11 +9,13 @@ internal static class Springboard
     private static RatController _source;
     private static Vector3 _origin, _pose;
 
+    // 架板、维持和借跳都要在笼外，借跳按跳板技能判断，与借跳者的职业无关。
     private static bool Grounded(RatController rat) =>
         rat && rat.IsSpawned && rat.IsGroundedVar.Value &&
         rat.MovementStateVar.Value == RatController.RatMovementState.Normal &&
         rat.ControllingClientIdVar.Value == rat.OwnerClientId &&
-        rat.TeleporterFadeProgress <= .05f && !rat.IsStunnedOrDead() && RatStatus.Free(rat);
+        rat.TeleporterFadeProgress <= .05f && !rat.IsStunnedOrDead() && RatStatus.Free(rat) &&
+        !RatStatus.CageBlocks(rat, Job.Spring);
 
     public static bool CanStart(RatController rat)
     {
@@ -116,7 +118,7 @@ internal static class Springboard
         var from = _source.CharacterController.bounds.center;
         var to = rat.CharacterController.bounds.center;
         var delta = to - from;
-        return SpringRules.Near(delta.x, delta.y, delta.z) && _source.IsInCage() == rat.IsInCage() &&
+        return SpringRules.Near(delta.x, delta.y, delta.z) &&
             !Physics.Linecast(from, to, Walls, QueryTriggerInteraction.Ignore);
     }
 

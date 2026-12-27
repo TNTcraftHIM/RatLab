@@ -1,9 +1,9 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([Parameter(Mandatory)][ValidatePattern('^[A-Z][A-Za-z0-9]{1,39}$')][string]$Name)
+param([Parameter(Mandatory)][string]$Name)
 
 $ErrorActionPreference = 'Stop'
-if ($Name -cnotmatch '^[A-Z][A-Za-z0-9]{1,39}$' -or $Name -in 'API','Config','QoL','Advanced') {
+if ($Name -cnotmatch '^[A-Z][A-Za-z0-9]{1,39}\z' -or $Name -in 'API','Config','QoL','Advanced','Practice') {
     throw 'Choose a new PascalCase module name.'
 }
 $root = Split-Path $PSScriptRoot
@@ -18,23 +18,40 @@ $project = @'
 </Project>
 '@
 $plugin = @'
-using BepInEx;
-using RatLab.API;
-
 namespace RatLab.__NAME__;
 
-[BepInPlugin("ratlab.__ID__", "Rat Lab __NAME__", "0.0.0")]
-[BepInDependency(Panel.Id)]
+using global::BepInEx;
+using global::RatLab.API;
+
+[BepInPlugin("ratlab.__ID__", "Rat Lab __NAME__", Panel.Version)]
+[BepInDependency(Panel.Id, Panel.Version)]
 public sealed class Plugin : BaseUnityPlugin
 {
-    private void Awake() => Round.Started += OnStarted;
+    private int _taunts;
 
-    private void OnDestroy() => Round.Started -= OnStarted;
-
-    private void OnStarted(GameManager game)
+    private void Awake()
     {
+        Round.Started += OnStarted;
+        Round.Taunted += OnTaunted;
+        Round.Ended += OnEnded;
+    }
+
+    private void OnDestroy()
+    {
+        Round.Started -= OnStarted;
+        Round.Taunted -= OnTaunted;
+        Round.Ended -= OnEnded;
+    }
+
+    private void OnStarted(global::GameManager game)
+    {
+        _taunts = 0;
         Logger.LogInfo($"Round {Round.Id} started with {game.ChefControllers.Count} chef(s).");
     }
+
+    private void OnTaunted(global::RatController rat) => _taunts++;
+
+    private void OnEnded() => Logger.LogInfo($"Round {Round.Id} ended with {_taunts} taunt(s).");
 }
 '@
 $plugin = $plugin.Replace('__NAME__', $Name).Replace('__ID__', $Name.ToLowerInvariant())

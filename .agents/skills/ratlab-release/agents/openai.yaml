@@ -1,4 +1,4 @@
 interface:
   display_name: "Rat Lab 构建与发布"
-  short_description: "检查本地游戏契约，构建四个独立安装包并核对分发内容与验证范围"
-  default_prompt: "使用 $ratlab-release 从干净工作树构建并验证四个独立安装包。"
+  short_description: "核对源码、成品和本地依赖，验证安装范围与回退路径"
+  default_prompt: "使用 $ratlab-release 按本次目标核对产物、安装范围、验证证据和撤回方法。"

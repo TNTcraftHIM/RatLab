@@ -1,51 +1,63 @@
 using System.Collections.Generic;
-using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
-[HarmonyPatch(typeof(MusicPlayer), "Update")]
+[HarmonyPatch]
 internal static class BreathAudio
 {
-    // 只过滤活鼠传给 FMOD 的这一个距离值。原字段仍供跳吓判定使用，幽灵分支写的是常量。
-    [HarmonyTranspiler]
+    // 同一距离有两处用途。保留隐身鬼的接近音乐，只让跳吓判断读到范围外的值。
+    [HarmonyTranspiler, HarmonyPatch(typeof(MusicPlayer), "Update")]
     private static IEnumerable<CodeInstruction> FilterProximity(IEnumerable<CodeInstruction> instructions)
     {
         var code = new List<CodeInstruction>(instructions);
-        var music = typeof(MusicPlayer).GetField(nameof(MusicPlayer.RatMusic));
-        var distance = typeof(MusicPlayer).GetField(nameof(MusicPlayer.DistanceToChef));
-        int matches = 0, insertAt = 0;
-        for (int i = 1; i + 2 < code.Count; i++)
-        {
-            if (!code[i - 1].LoadsField(music) || !code[i].Is(OpCodes.Ldstr, "ChefDistance") ||
-                !code[i + 1].IsLdarg(0) || !code[i + 2].LoadsField(distance))
-                continue;
-            matches++;
-            insertAt = i + 3;
-        }
-        if (matches == 1)
-        {
-            var filter = typeof(BreathAudio).GetMethod(nameof(Filter), BindingFlags.NonPublic | BindingFlags.Static);
-            code.Insert(insertAt, new CodeInstruction(OpCodes.Call, filter));
-        }
-        else
-        {
-            Debug.LogWarning("[RatLab] ChefDistance call site changed. Keeping original proximity audio.");
-        }
+        var music = AccessTools.Field(typeof(MusicPlayer), nameof(MusicPlayer.RatMusic));
+        var distance = AccessTools.Field(typeof(MusicPlayer), nameof(MusicPlayer.DistanceToChef));
+        Filter(nameof(Distance), i => i >= 4 && music != null && code[i - 4].IsLdarg(0) &&
+            code[i - 3].LoadsField(music) && code[i - 2].Is(OpCodes.Ldstr, "ChefDistance"));
+        Filter(nameof(ScareDistance), i => code[i + 1].Is(OpCodes.Ldc_R4, 10f));
         return code;
+
+        void Filter(string method, System.Func<int, bool> matchesUse)
+        {
+            int matches = 0, insertAt = 0;
+            for (int i = 1; i + 1 < code.Count; i++)
+            {
+                if (distance?.FieldType != typeof(float) || !code[i - 1].IsLdarg(0) ||
+                    !code[i].LoadsField(distance) || !matchesUse(i))
+                    continue;
+                matches++;
+                insertAt = i + 1;
+            }
+            if (matches == 1)
+                code.Insert(insertAt, CodeInstruction.Call(typeof(BreathAudio), method));
+            else
+                Debug.LogWarning($"[RatLab] {method} call site changed. Keeping original distance.");
+        }
     }
 
-    private static float Filter(float original)
+    // 厨师左右脚的动画事件共用此处发声和触发震动。鼠脚步、枪声和受击震动走其他入口。
+    [HarmonyPrefix, HarmonyPatch(typeof(FootstepPlayer), "PlaySound")]
+    private static bool PlayFootstep(ChefController ___chefController) => !LocalView.Cloaked(___chefController);
+
+    private static float ScareDistance(float original)
     {
         var game = GameManager.instance;
-        if (!game || (!Stealth.AnyHidden && !FieldEffects.ChefDouble) ||
-            !(game.GetControlledPlayerController() is RatController rat) || !LocalView.TryGetState(rat, out _))
+        return game && LocalView.Cloaked(Stealth.CurrentChef(game)) ? float.MaxValue : original;
+    }
+
+    private static float Distance(float original)
+    {
+        var game = GameManager.instance;
+        // 屏息与替身同样属于厨师。鼠刚换身体时，仍按本局有效的场景效果计算距离。
+        if ((!Stealth.AnyHidden && !FieldEffects.ChefDouble) || !LocalView.InMatch ||
+            game.GetControlledPlayerController() is not RatController rat || !rat.IsSpawned)
             return original;
 
         var chef = Stealth.CurrentChef(game);
-        if (!chef)
+        if (!chef || LocalView.Cloaked(chef))
             return original;
         if (Stealth.Hidden(chef.NetworkObjectId, rat.NetworkManager.ServerTime.Time))
             return 50f;

@@ -1,9 +1,11 @@
-"""Build local module archives and a ready-to-extract, verified Windows bundle."""
+"""Stage and verify all local release archives before replacing any live files."""
+import re
 from datetime import datetime
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
-import re
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,58 +16,111 @@ PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext(".//Version")
 # BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
-BUNDLE = "RatLab-v" + VERSION.removeprefix("0.0.")
+RELEASE = "v" + VERSION.removeprefix("0.0.")
+BUNDLE = "RatLab-" + RELEASE
+MANIFEST = "SHA256SUMS.txt"
 
 
-def write_package(name, entries):
-    target = DIST / name
-    temporary = target.with_suffix(".tmp")
-    with ZipFile(temporary, "w") as archive:
+def install_notes():
+    def constant(file, name):
+        source = (ROOT / file).read_text(encoding="utf-8-sig")
+        match = re.search(rf'^\s*(?:public|internal)\s+const\s+string\s+{name}\s*=\s*"([^"]+)"\s*;', source, re.M)
+        if not match:
+            raise ValueError(f"{file}: missing {name} constant")
+        return match[1]
+
+    if constant("src/RatLab.API/Panel.cs", "Version") != VERSION:
+        raise ValueError(f"Panel.cs: expected plugin version {VERSION} from Directory.Build.props")
+    # Patch releases can keep their protocol. Read its owner independently.
+    channel = constant("src/RatLab.Advanced/Network/Session.cs", "Channel")
+    notes = (ROOT / "docs/install.txt").read_text(encoding="utf-8-sig")
+    header = notes.partition("\n")[0]
+    for value in (RELEASE, VERSION, f"{BUNDLE}.zip", f"{BUNDLE}-Update.zip", channel):
+        text = header if value in (RELEASE, VERSION) else notes
+        if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", text, re.ASCII):
+            raise ValueError(f"docs/install.txt: missing current {value}")
+    return notes.encode("utf-8-sig")
+
+
+def write_package(target, entries):
+    with ZipFile(target, "w") as archive:
         for path, data in sorted(entries.items()):
             entry = ZipInfo(path, ZIP_TIME)
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             archive.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
-    with ZipFile(temporary) as archive:
+    with ZipFile(target) as archive:
         if archive.namelist() != sorted(entries) or archive.testzip() is not None:
-            raise ValueError(f"Archive validation failed: {name}")
+            raise ValueError(f"Archive validation failed: {target.name}")
         for key, value in entries.items():
             if archive.read(key) != value:
                 raise ValueError(f"Round-trip mismatch: {key}")
-    temporary.replace(target)
-    return f"{sha256(target.read_bytes()).hexdigest()}  {name}"
+    return f"{sha256(target.read_bytes()).hexdigest()}  {target.name}"
 
 
 def loader_files():
     version = PROPS.findtext(".//BepInExVersion")
     archive = ROOT / ".deps" / f"BepInEx_win_x64_{version}.zip"
-    if sha256(archive.read_bytes()).hexdigest() != PROPS.findtext(".//BepInExSha256"):
+    data = archive.read_bytes()
+    if sha256(data).hexdigest() != PROPS.findtext(".//BepInExSha256"):
         raise ValueError("BepInEx archive checksum mismatch. Run eng/prepare.ps1 first.")
-    with ZipFile(archive) as loader:
+    with ZipFile(BytesIO(data)) as loader:
         return {("RatLab-Docs/BepInEx-changelog.txt" if name == "changelog.txt" else name): loader.read(name)
                 for name in loader.namelist() if not name.endswith("/")}
 
 
+def publish(stage, names):
+    # Only the manifest identifies a complete set. Retire it first and restore it last.
+    DIST.mkdir(exist_ok=True)
+    previous = DIST.parent / ".dist-publishing"
+    previous.mkdir()  # Exclusive. An interrupted rollback leaves originals outside the temporary tree.
+    saved, installed = [], []
+    try:
+        for name in (MANIFEST, *names):
+            current = DIST / name
+            if current.is_symlink() or (current.exists() and not current.is_file()):
+                raise ValueError(f"Expected a regular file: {current}")
+            if current.exists():
+                current.replace(previous / name)
+                saved.append(name)
+        for name in (*names, MANIFEST):
+            (stage / name).replace(DIST / name)
+            installed.append(name)
+        previous.rename(stage / "previous")
+    except BaseException:
+        for name in reversed(installed):
+            (DIST / name).replace(stage / name)
+        for name in reversed(saved):
+            (previous / name).replace(DIST / name)
+        previous.rmdir()
+        raise
+
+
 def build():
-    DIST.mkdir(exist_ok=True, parents=True)
-    checksums, plugins = [], {}
+    notes = install_notes()
+    packages, plugins = {}, {}
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         data = (ARTIFACTS / "plugins" / filename).read_bytes()
         if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
             raise ValueError(f"Unexpected binary or embedded debug path in {filename}")
         path = "BepInEx/plugins/" + filename
-        checksums.append(write_package(f"RatLab-{module}.zip", {path: data}))
+        packages[f"RatLab-{module}.zip"] = {path: data}
         plugins[path] = data
     # Never copy the loader, player settings or unrelated plugins into an overlay.
-    checksums.append(write_package(f"{BUNDLE}-Update.zip", plugins))
+    packages[f"{BUNDLE}-Update.zip"] = plugins
     all_files = loader_files() | plugins
     for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
         all_files["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
-    all_files["RatLab-Docs/README.txt"] = (ROOT / "docs" / "install.txt").read_text(encoding="utf-8").encode("utf-8-sig")
-    checksums.append(write_package(f"{BUNDLE}.zip", all_files))
-    (DIST / "SHA256SUMS.txt").write_text("\n".join(checksums) + "\n", encoding="ascii", newline="\n")
-    print("\n".join(checksums))
+    all_files["RatLab-Docs/README.txt"] = notes
+    packages[f"{BUNDLE}.zip"] = all_files
+    with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
+        stage = Path(directory)
+        checksums = [write_package(stage / name, entries) for name, entries in packages.items()]
+        manifest = "\n".join(checksums) + "\n"
+        (stage / MANIFEST).write_text(manifest, encoding="ascii", newline="\n")
+        publish(stage, packages)
+    print(manifest, end="")
 
 
 if __name__ == "__main__":

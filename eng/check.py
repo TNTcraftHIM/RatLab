@@ -15,7 +15,10 @@ def source_files():
         paths = subprocess.check_output(
             ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT
         )
-        return [ROOT / raw.decode() for raw in paths.split(b"\0") if raw]
+        # An unstaged deletion is still listed by --cached. A broken symlink must
+        # remain in the inventory so check_tree can reject it.
+        listed = (ROOT / raw.decode() for raw in paths.split(b"\0") if raw)
+        return [path for path in listed if path.exists() or path.is_symlink()]
     ignored = {".deps", ".artifacts", "obj", "bin", ".vs", "__pycache__"}
     return [path for path in ROOT.rglob("*") if path.is_file() and not ignored.intersection(path.parts)]
 

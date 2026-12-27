@@ -10,8 +10,8 @@ internal static class PracticeHud
     {
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠爬墙", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "溜碗鼠", "跳板鼠"
+        "飞鼠爬墙与滑翔", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "溜碗鼠", "跳板鼠", "隐身鬼观摩"
     };
     private static readonly string[] Hints =
     {
@@ -33,7 +33,8 @@ internal static class PracticeHud
         "横摆或竖摆备餐柜，比较两侧绕路距离",
         "每 30 秒随机轮换一次",
         "钻在碗底跑起来，按 F 脱身让空碗前滑",
-        "空手站稳按 F 架跳板，按 G 让陪练跳"
+        "空手站稳按 F 架跳板，按 G 让陪练跳",
+        "鼠视角    G 让厨师隐身或显形    6 接手厨师"
     };
 
     private static RectTransform _root, _menu, _banner;
@@ -110,13 +111,15 @@ internal static class PracticeHud
             Course.Rescue => "再按 F 收回    G 回书柜    T 到笼前长按 E 救援",
             Course.Capture => "G 辅助抓鼠或送笼",
             Course.Sudoku => "按 G 自动补上最后一格",
+            Course.Listening when LocalView.Cloaked(Exercises.Chef) =>
+                "完全隐身后按 Shift 或交互键显形    显形后另按交互键抓鼠",
             Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 =>
                 "T 跟到新笼位    G 切换陪练跑动",
             Course.Listening when CageMove.Distance(Exercises.Chef) <= Balance.CageMoveReach =>
                 "空手对准笼门，按住交互键 0.8 秒    转头或松手取消",
-            Course.Listening when Session.Style == ChefStyle.Hunt => HuntRules.Focus == 0
-                ? "瞄准按 Shift 立即锁定，追踪 7 秒    G 切换跑动"
-                : $"持续瞄准 {HuntRules.Focus:0.#} 秒，锁定后追踪 7 秒",
+            Course.Listening when Session.Style == ChefStyle.Cloak =>
+                "空手按 Shift 隐身，无冷却    G 切换陪练跑动    N 观摩",
+            Course.Cloak => CloakHint(),
             Course.Listening when Session.Style == ChefStyle.Scarecrow =>
                 "假人保留 6 秒    再按 Shift 读条 0.8 秒折返",
             Course.Listening when Session.Style == ChefStyle.Dash =>
@@ -138,7 +141,7 @@ internal static class PracticeHud
             Course.Layout => Exercises.Station,
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight when Movement.Climbing => "松开方向停爬    按跳跃蹬开，离墙后按住跳跃滑翔",
-            Course.Flight => "空手朝墙走即可爬升    G 练滑翔    蹬墙耗体 25%",
+            Course.Flight => "G 到空中    下落时按住跳跃和方向，按住 Shift 冲刺",
             Course.Spirit => SpiritHint(),
             Course.Bowl => "G 重新钻碗    前方避开夹子和可拾取物",
             Course.Spring => "跳板持续 3 秒，移动会收起    同一队友限用一次",
@@ -152,6 +155,17 @@ internal static class PracticeHud
         HudArt.Set(_buttons, course == Course.Listening ? controls + "      T  到笼门前" :
             !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
             ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
+    }
+
+    private static string CloakHint()
+    {
+        return Jobs.State(Exercises.Chef).Cloak switch
+        {
+            CloakPhase.Entering => "两声钟    厨师逐渐隐身",
+            CloakPhase.Hidden => "隐身中    F 试侦察    G 让厨师显形",
+            CloakPhase.Leaving => "三声钟    完全显形后才能抓鼠",
+            _ => "G 让厨师隐身    显形后可立即再隐身"
+        };
     }
 
     private static string SpiritHint() => Projection.Active
@@ -182,11 +196,13 @@ internal static class PracticeHud
             return Exercises.Chef.HeldRat ? "本轮没有技能    G 让厨师放手" : "本轮没有技能，倒计时结束自动再抽";
         if (Projection.Active)
             return SpiritHint();
+        if (RatStatus.CageBlocks(Exercises.Mice[0], state.Job))
+            return "笼内只能用通灵师或魔术师的技能    T 到笼外";
         if (Exercises.Chef.HeldRat)
             return "G 让厨师放手    F 使用当前能力";
         return state.Job switch
         {
-            Job.Glider => "G 练滑翔    T 到墙脚，按 W 爬墙，按跳跃蹬开",
+            Job.Glider => "T 到墙脚    G 到空中，按住跳跃滑翔，Shift 冲刺",
             Job.Scout => "G 到书柜前    F 侦察或收回",
             Job.Fighter => "G 模拟被抓    F 爆发或连按挣脱",
             Job.Shaman => "G 让厨师抱住陪练    F 落雷",

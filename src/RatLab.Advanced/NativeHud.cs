@@ -98,6 +98,7 @@ internal static class NativeHud
     private static int _lastSequence;
     private static uint _announcedRound;
     private static Cue _lastCue;
+    private static CloakPhase _lastCloak;
     private static bool _cooling;
     private static string _pending;
     private static readonly Color Amber = new Color32(255, 201, 72, 255);
@@ -145,6 +146,14 @@ internal static class NativeHud
 
     private static void Build(GameScreen screen)
     {
+        static void FitSingleLine(TextMeshProUGUI label)
+        {
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.fontSizeMax = label.fontSize;
+            label.fontSizeMin = 18;
+            label.enableAutoSizing = true;
+        }
+
         _screen = screen;
         _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 458, 144);
         _primary = new Meter(0);
@@ -152,10 +161,8 @@ internal static class NativeHud
         _hint = HudArt.Label(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36), 23, Color.white, TextAlignmentOptions.Left, true);
         _ovens = HudArt.Label(HudArt.Rect(_root, "Twin ovens", Vector2.zero, 6, 95, 450, 36), 23,
             HudArt.Gold, TextAlignmentOptions.Left, true);
-        _ovens.textWrappingMode = TextWrappingModes.NoWrap;
-        _ovens.enableAutoSizing = true;
-        _ovens.fontSizeMax = 23;
-        _ovens.fontSizeMin = 18;
+        FitSingleLine(_hint);
+        FitSingleLine(_ovens);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
         _warning = HudArt.Label(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
             35, HudArt.Gold, TextAlignmentOptions.Center, true);
@@ -166,6 +173,7 @@ internal static class NativeHud
     {
         _lastSequence = 0;
         _lastCue = Cue.None;
+        _lastCloak = CloakPhase.None;
         _cooling = false;
         _until = _denied = _pop = _nextText = 0;
         _pending = null;
@@ -255,11 +263,14 @@ internal static class NativeHud
         double server = actor.NetworkManager.ServerTime.Time;
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
         bool winding = signal > 0 && state.Cue == Cue.Windup;
+        double cloakElapsed = Math.Max(0d, server - state.CloakAt);
+        var cloak = chef && state.Style == ChefStyle.Cloak && state.CloakActor == state.Actor
+            ? CloakRules.AtTime(state.Cloak, cloakElapsed) : CloakPhase.None;
         float active = state.Job == Job.Spring && actor is RatController spring
             ? Springboard.Left(spring) : Left(state.BoostUntil, server);
         float decoy = chef && state.Style == ChefStyle.Scarecrow ? FieldEffects.ScarecrowLeft(state.Actor, server) : 0;
         float recall = chef ? Recall.Left(state.Actor, server) : 0;
-        float hunt = Left(state.HuntUntil, server);
+        bool cageBlocked = primary && actor is RatController caged && RatStatus.CageBlocks(caged, state.Job);
         bool straining = state.Job == Job.Fighter && actor is RatController fighter && fighter.IsHeldByChef &&
             state.Wait == 0 && state.EscapeLock == 0;
         if (state.Job == Job.Scout && active > 0f)
@@ -267,8 +278,6 @@ internal static class NativeHud
         else if (state.Job == Job.Medium && actor is GhostController spirit &&
             Projection.BodyOf(spirit) is RatController body && body)
             ScoutVision.Show(body.NetworkObjectId);
-        else if (chef && state.Style == ChefStyle.Hunt && state.HuntPhase == 2 && hunt > 0)
-            ScoutVision.Show(state.HuntTarget);
         else
             ScoutVision.Hide();
 
@@ -280,14 +289,22 @@ internal static class NativeHud
             _cooling = cooling;
             _pop = now + .29f;
             _nextText = 0f;
-            if (!cooling && AudioManager.instance)
+            if (!cooling && !cageBlocked && AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
-        bool refresh = now >= _nextText || (winding && state.Cue != _lastCue);
+        bool refresh = now >= _nextText || cloak != _lastCloak || (winding && state.Cue != _lastCue);
         if (refresh)
+        {
+            _lastCloak = cloak;
             _nextText = now + .07f;
+        }
         bool pad = InputController.instance.CurrentSchemeIsController;
-        if (breath)
+        if (breath && cloak != CloakPhase.None)
+        {
+            _breath.Set(0, Blue);
+            _breath.Label("屏息", "隐身时禁用", "—");
+        }
+        else if (breath)
             DrawBreath(state, age, server, decoy, refresh, pad);
         else if (wildcard)
         {
@@ -305,7 +322,7 @@ internal static class NativeHud
             if (refresh)
             {
                 _hint.color = Color.white;
-                ShowHint(actor, state, Hint(actor, state, active, wait, grip));
+                ShowHint(actor, Hint(actor, state, active, wait, grip));
             }
             return;
         }
@@ -316,6 +333,19 @@ internal static class NativeHud
         _primary.Root.anchoredPosition = new Vector2(deny * 9 * Mathf.Sin(deny * 17f), 0f);
         _hint.color = Color.Lerp(Color.white, Coral, deny);
 
+        if (cageBlocked)
+        {
+            _primary.Set(0, Coral);
+            _primary.Label(Name(state.Job), "笼内禁用", "—");
+            HudArt.Set(_hint, "出笼后才能使用当前技能");
+            return;
+        }
+        if (cloak != CloakPhase.None)
+        {
+            DrawCloak(cloak, cloakElapsed, refresh, pad);
+            return;
+        }
+
         Color tint = state.Job switch
         {
             Job.Trickster or Job.Glider or Job.Bowl => Speed,
@@ -325,17 +355,13 @@ internal static class NativeHud
             _ => Amber
         };
         bool charged = state.Job is Job.Scout or Job.Medium;
-        float ratio = 1 - wait / Mathf.Max(1f, state.Cooldown);
+        float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
         if (chef && winding)
             ratio = signal / Listen.Windup;
         if (straining)
             ratio = state.Struggle / (float)Struggle.Required;
         if (decoy > 0)
             ratio = decoy / Balance.ScarecrowSeconds;
-        if (chef && state.HuntPhase == 1)
-            ratio = 1 - hunt / (float)HuntRules.Focus;
-        if (chef && state.HuntPhase == 2)
-            ratio = hunt / (float)HuntRules.Duration;
         if (!straining && state.Job is Job.Trickster or Job.Fighter && active > 0f)
             ratio = active / (state.Job == Job.Trickster ? Balance.BoostSeconds : Balance.StaminaSeconds);
         if (state.Job == Job.Spring && active > 0f)
@@ -360,10 +386,10 @@ internal static class NativeHud
             string value = cooling ? $"{scope} {Mathf.Max(1, Mathf.CeilToInt(wait))} 秒" : "就绪";
             if (state.Job == Job.Fighter && !cooling && state.EscapeLock > 0)
                 value = $"厨师免疫 {Mathf.CeilToInt(state.EscapeLock)} 秒";
-            if (charged)
-                value = $"储备 {state.Energy:F1} 秒";
             if (active > 0f)
                 value = $"剩 {active:F1} 秒";
+            else if (charged)
+                value = $"储备 {state.Energy:F1} 秒";
 
             if (state.Job == Job.Glider)
                 value = $"{Mathf.CeilToInt(ratio * 100f)}% 体力";
@@ -373,8 +399,6 @@ internal static class NativeHud
                 value = $"挣脱 {state.Struggle} / {Struggle.Required}";
             if (decoy > 0)
                 value = $"替身 {decoy:F1} 秒";
-            if (chef && state.HuntPhase is 1 or 2)
-                value = state.HuntPhase == 1 ? $"瞄准 {hunt:F1} 秒" : $"追踪 {hunt:F1} 秒";
             if (grip > 0)
                 value = $"禁抓 {grip:F1} 秒";
             if (recall > 0f)
@@ -387,21 +411,43 @@ internal static class NativeHud
                 if (blocked.Status != null)
                 {
                     value = blocked.Status;
-                    if (state.HuntPhase == 0 && blocked.Hint != null)
+                    if (blocked.Hint != null)
                         hint = blocked.Hint;
                 }
             }
             _primary.Label(label, value, key);
-            ShowHint(actor, state, hint);
+            ShowHint(actor, hint);
         }
     }
 
-    private static void ShowHint(PlayerController actor, Frame state, string hint)
+    private static void ShowHint(PlayerController actor, string hint)
     {
-        // 普通鼠和技能冷却中的队友也能借跳，追猎预警优先。
-        if (state.HuntPhase == 0 && actor is RatController rat && Springboard.CanJump(rat))
+        // 普通鼠和技能冷却中的队友也能借跳。
+        if (actor is RatController rat && Springboard.CanJump(rat))
             hint = InputController.instance.CurrentSchemeIsController ? "按 A 借跳板弹高" : "按空格借跳板弹高";
         HudArt.Set(_hint, hint);
+    }
+
+    private static void DrawCloak(CloakPhase phase, double elapsed, bool refresh, bool pad)
+    {
+        _primary.Set(1f - CloakRules.Opacity(phase, elapsed), Lilac);
+        if (!refresh)
+            return;
+        string label = StyleName(ChefStyle.Cloak);
+        if (phase == CloakPhase.Hidden)
+        {
+            string key = pad ? "RT" : "Shift";
+            string use = InputController.instance.GetActionDisplayString(InteractionKey.Use);
+            _primary.Label(label, "隐身中", key);
+            HudArt.Set(_hint, $"按 {key} 或交互键 {use} 显形  ·  不会自动抓鼠");
+            return;
+        }
+
+        bool entering = phase == CloakPhase.Entering;
+        string action = entering ? "渐隐" : "渐显";
+        double left = (entering ? CloakRules.EnterSeconds : CloakRules.ExitSeconds) - elapsed;
+        _primary.Label(label, left > 0 ? $"{action} {left:F2} 秒" : $"{action}中", "—");
+        HudArt.Set(_hint, entering ? "两声钟后隐身  ·  暂时不能抓鼠或互动" : "三声钟后显形  ·  显形后再按交互键抓鼠");
     }
 
     private static void DrawBreath(Frame state, float age, double server, float decoy, bool refresh, bool pad)
@@ -566,7 +612,7 @@ internal static class NativeHud
     {
         ChefStyle.None => "普通厨师",
         ChefStyle.Scarecrow => "稻草人",
-        ChefStyle.Hunt => "追猎",
+        ChefStyle.Cloak => "隐身鬼",
         ChefStyle.Dash => "飞扑",
         ChefStyle.Ticket => "小票封条",
         _ => "敲锅听声"
@@ -626,15 +672,24 @@ internal static class NativeHud
         return default;
     }
 
+    private static string GlideHint()
+    {
+        if (Movement.Climbing)
+            return "爬墙中  ·  按跳跃蹬开";
+        if (!Movement.Gliding)
+            return "下落时按住跳跃滑翔  ·  朝墙走就爬";
+        var tuning = Tuning.Current;
+        if (Movement.FastGlide)
+            return $"冲刺滑翔  ·  水平推力 +{tuning.GlideSpeed + tuning.GlideSprint}%  ·  额外耗体";
+        string glide = tuning.GlideSpeed > 0 ? $"滑翔中  ·  移动推力 +{tuning.GlideSpeed}%" : "滑翔中";
+        if (tuning.GlideSprint == 0)
+            return glide + "  ·  朝墙移动即可爬墙";
+        string sprint = InputController.instance.GetActionDisplayString("Sprint");
+        return $"{glide}  ·  按住 {sprint} 冲刺";
+    }
+
     private static string Hint(PlayerController actor, Frame s, float active, float wait, float grip)
     {
-        if (s.HuntPhase != 0 && s.HuntUntil > actor.NetworkManager.ServerTime.Time &&
-            (actor is not ChefController || s.Style == ChefStyle.Hunt))
-        {
-            if (actor is ChefController)
-                return s.HuntPhase == 1 ? "稳住准星" : s.HuntPhase == 2 ? "已锁定" : wait > 0 ? "追猎已结束" : "未锁定，可立即重试";
-            return s.HuntPhase == 1 ? "厨师在瞄你，快找掩体！" : s.HuntPhase == 2 ? "被追猎！钻碗或进管道解除" : "已摆脱追猎";
-        }
         if (actor is GhostController ghost)
         {
             if (Projection.VesselFor(ghost))
@@ -680,8 +735,7 @@ internal static class NativeHud
                 return "";
             return s.Style switch
             {
-                ChefStyle.Hunt when HuntRules.Focus == 0 => $"瞄准即锁定  ·  追踪 {HuntRules.Duration:0.#} 秒",
-                ChefStyle.Hunt => $"瞄准 {HuntRules.Focus:0.#} 秒，隔墙追踪 {HuntRules.Duration:0.#} 秒",
+                ChefStyle.Cloak => "空手隐身  ·  显形后可立即再次隐身",
                 ChefStyle.Scarecrow => $"留下假人 {Balance.ScarecrowSeconds:0.#} 秒  ·  再按折返",
                 ChefStyle.Dash => $"空手蓄力 {DashRules.Windup:0.#} 秒，直扑最多 {DashRules.Distance:0.#} 米  ·  停下手动抓",
                 ChefStyle.Ticket => $"铺 {TicketRules.Seconds:0.#} 秒封条  ·  鼠或物品碰破会提示，可跳过",
@@ -689,8 +743,7 @@ internal static class NativeHud
             };
         }
         if (s.Job == Job.Glider)
-            return Movement.Climbing ? "爬墙中  ·  按跳跃蹬开" :
-                Movement.Gliding ? "滑翔中  ·  朝墙移动即可爬墙" : "朝墙走就爬  ·  按跳跃蹬开";
+            return GlideHint();
         if (s.Job == Job.Scout && active > 0)
             return "再按一次结束侦察";
         if (s.Job == Job.Trickster && active > 0)

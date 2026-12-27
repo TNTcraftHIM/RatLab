@@ -11,30 +11,51 @@ internal static class LocalView
     private static bool Fresh => _epoch != 0 && _epoch == Session.Epoch &&
         Time.unscaledTime - _receivedAt < 1.6f;
     private static bool Playing => GameManager.instance &&
-        GameManager.instance.CurrentGameState.Value == GameState.InGame &&
+        GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
         GameManager.instance.CurrentGameResult.Value == GameResult.None;
-    private static bool AcceptInput => Fresh && _state.Phase == Phase.Match && Playing &&
+    internal static bool InMatch => Fresh && _state.Phase == Phase.Match && Playing;
+    private static bool AcceptInput => InMatch &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
+    private static void ResetCloak()
+    {
+        CloakVisual.Reset();
+        CloakSound.Reset();
+    }
+
     public static void Receive(Frame frame)
     {
-        if (frame.Phase == Phase.Match)
-            Tuning.Current = frame.Tuning;
         if (frame.Phase != Phase.Match)
-            FieldEffects.Clear();
-        Restaurant.Apply(frame.Phase == Phase.Match ? frame.Layout : 0);
-        if (_epoch != Session.Epoch || _state.Actor != frame.Actor)
+        {
+            _state = default;
+            _epoch = 0;
+            _receivedAt = 0;
+            Tuning.Current = Tuning.Defaults;
+            ResetCloak();
             NativeHud.Reset();
-        if (frame.Phase == Phase.Match && frame.CageSite != 0 &&
-            (_state.CageSite != frame.CageSite || _epoch != Session.Epoch))
+            FieldEffects.Clear();
+            Restaurant.Apply(0);
+            return;
+        }
+        Tuning.Current = frame.Tuning;
+        Restaurant.Apply(frame.Layout);
+        uint epoch = Session.Epoch;
+        bool newRound = _epoch != epoch;
+        bool newActor = _state.Actor != frame.Actor;
+        if (newRound || newActor)
+            NativeHud.Reset();
+        if (newRound || _state.CloakActor != frame.CloakActor ||
+            (_state.Cloak != CloakPhase.None && frame.Cloak == CloakPhase.None))
+            ResetCloak();
+        if (frame.CageSite != 0 && (_state.CageSite != frame.CageSite || newRound))
         {
             if (MinimapCamera.instance)
                 MinimapCamera.instance.ScheduleMinimapUpdate();
             NativeHud.CageMoved(frame.CageSite);
         }
-        _epoch = Session.Epoch;
+        _epoch = epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
     }
@@ -43,19 +64,37 @@ internal static class LocalView
     private static bool SkillExpired(RatController rat) =>
         _state.RotationAt > 0 && rat.NetworkManager.ServerTime.Time >= _state.RotationAt;
 
-    public static bool TryGetState(RatController rat, out Frame state)
+    private static bool Matches(PlayerController actor) =>
+        actor && actor.IsSpawned && actor.IsControlled && _state.Actor == actor.NetworkObjectId;
+
+    // 百变鼠换招只影响自己的技能，厨师的隐身效果仍跟随本局状态。
+    private static bool TryGetActorFrame(PlayerController actor, out Frame state)
     {
         state = _state;
-        return Playing && Fresh && state.Phase == Phase.Match &&
-            rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId && !SkillExpired(rat);
+        return InMatch && Matches(actor);
+    }
+
+    public static bool TryGetState(RatController rat, out Frame state) =>
+        TryGetActorFrame(rat, out state) && !SkillExpired(rat);
+
+    public static bool TryGetState(ChefController chef, out Frame state) =>
+        TryGetActorFrame(chef, out state) && state.Job == Job.Chef;
+
+    // 每个人收到的是自己的个人帧，隐身的厨师由另一个对象编号指定。
+    public static bool Cloaked(ChefController chef)
+    {
+        if (_state.Cloak == CloakPhase.None || !chef || !chef.IsSpawned || _state.CloakActor != chef.NetworkObjectId || !InMatch)
+            return false;
+        var net = chef.NetworkManager;
+        return net && net == GameManager.instance.NetworkManager &&
+            CloakRules.Active(_state.Cloak, net.ServerTime.Time - _state.CloakAt);
     }
 
     public static int CarryBoost(ChefController chef) =>
-        Fresh && Playing && _state.Job == Job.Chef && _state.Actor == chef.NetworkObjectId &&
-        chef.IsControlled && chef.HeldRat ? _state.CarryBoost : 0;
+        TryGetState(chef, out var state) && chef.HeldRat ? state.CarryBoost : 0;
 
     public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
-        _state.MoveWait == 0 && chef && chef.IsControlled && chef.NetworkObjectId == _state.Actor &&
+        _state.MoveWait == 0 && Matches(chef) && !Cloaked(chef) &&
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
@@ -65,7 +104,8 @@ internal static class LocalView
             !InputController.instance.GetTauntTriggered())
             return;
         if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner &&
-            TryGetState(rat, out _) && rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
+            TryGetState(rat, out var state) && !RatStatus.CageBlocks(rat, state.Job) &&
+            rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
             Session.RequestDecoy(rat.FirstPersonCameraPosition.eulerAngles.y);
     }
 
@@ -77,17 +117,25 @@ internal static class LocalView
         if (_state.Job == Job.Medium && InputController.instance.GetTauntTriggered())
         {
             var ghost = GameManager.instance.GetControlledPlayerController() as GhostController;
-            return ghost && ghost.NetworkObjectId == _state.Actor && ghost.CanControlCharacter();
+            return Matches(ghost) && ghost.CanControlCharacter();
         }
 
-        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None || !InputController.instance.GetSprintStarted())
+        if (_state.Job != Job.Chef || _state.Style == ChefStyle.None)
             return false;
 
-        if (!(GameManager.instance.GetControlledPlayerController() is ChefController chef) ||
-            !chef.CanControlCharacter() || chef.NetworkObjectId != _state.Actor)
+        if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
+            !Matches(chef) || !chef.CanControlCharacter())
             return false;
 
-        if (_state.HuntPhase == 1)
+        bool pressed = InputController.instance.GetSprintStarted();
+        if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
+        {
+            var phase = CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt);
+            if (phase != CloakPhase.None)
+                return phase == CloakPhase.Hidden &&
+                    (pressed || InputController.instance.GetInteractionStartTriggered(InteractionKey.Use));
+        }
+        if (!pressed)
             return false;
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
             !Recall.Pending(_state.Actor);
@@ -101,28 +149,39 @@ internal static class LocalView
 
     public static void Draw()
     {
-        var canvas = GameCanvas.instance;
-        var game = GameManager.instance;
-        if (!canvas || !game || canvas.ShowLoadingScreen)
+        if (!InMatch)
         {
-            NativeHud.Hide();
-            return;
-        }
-        if (!Playing || !(canvas.CurrentScreen is GameScreen) || !Fresh)
-        {
+            ResetCloak();
             NativeHud.Hide();
             return;
         }
 
+        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和钟声只随厨师变化。
+        var game = GameManager.instance;
+        if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
+        {
+            CloakVisual.Apply(_state);
+            CloakSound.Apply(_state);
+        }
+        else
+            ResetCloak();
+
         var actor = game.GetControlledPlayerController();
-        if (_state.Phase != Phase.Match || !actor || !actor.IsSpawned || actor.NetworkObjectId != _state.Actor)
+        var canvas = GameCanvas.instance;
+        if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))
         {
             NativeHud.Hide();
             return;
         }
         var state = _state;
-        if (actor is RatController rat && SkillExpired(rat))
-            state.Job = Job.None;
+        if (actor is RatController rat)
+        {
+            if (SkillExpired(rat))
+                state.Job = Job.None;
+            // 入笼到下一份房主状态之间也不能继续显示侦察轮廓和增益。
+            if (state.BoostUntil > 0 && RatStatus.CageBlocks(rat, state.Job))
+                state.BoostUntil = 0;
+        }
         NativeHud.Draw(actor, state, Time.unscaledTime - _receivedAt);
     }
 }

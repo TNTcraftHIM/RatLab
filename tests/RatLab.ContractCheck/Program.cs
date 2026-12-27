@@ -22,7 +22,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 16)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 22)
 };
 
 foreach (var item in expected)
@@ -33,16 +33,22 @@ foreach (var item in expected)
     var entry = module.Types.Single(t => t.BaseType?.FullName == "BepInEx.BaseUnityPlugin");
     var metadata = entry.CustomAttributes.Single(a => a.AttributeType.Name == "BepInPlugin").ConstructorArguments;
     Require((string)metadata[0].Value == item.Value.Id, $"Bad BepInPlugin identity on {name}");
-    Require((string)metadata[2].Value == plugin.Name.Version.ToString(plugin.Name.Version.Revision == 0 ? 3 : 4) &&
+    string version = (string)metadata[2].Value;
+    Require(version == plugin.Name.Version.ToString(plugin.Name.Version.Revision == 0 ? 3 : 4) &&
         plugin.Name.Version == typeof(Program).Assembly.GetName().Version, $"Plugin version mismatch on {name}.");
-    var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.Name == "BepInDependency").ToArray();
+    var dependencies = entry.CustomAttributes.Where(a => a.AttributeType.FullName == "BepInEx.BepInDependency").ToArray();
     var siblings = module.AssemblyReferences.Where(a => a.Name.StartsWith("RatLab.", StringComparison.Ordinal)).ToArray();
     if (name == "RatLab.API")
         Require(siblings.Length == 0 && dependencies.Length == 0, "API has a reverse dependency.");
     else
     {
-        Require(siblings.Single().Name == "RatLab.API", $"{name} must only reference RatLab.API.");
-        Require((string)dependencies.Single().ConstructorArguments[0].Value == "ratlab.api", $"{name} requires Base.");
+        Require(siblings.Length == 1 && siblings[0].Name == "RatLab.API" && siblings[0].Version == plugin.Name.Version,
+            $"{name} must reference only the matching RatLab.API assembly.");
+        // BepInEx 的 (GUID, minimumVersion) 重载设为硬依赖。仅指定 GUID 或传入枚举都没有版本下限。
+        Require(dependencies.Length == 1, $"{name} must declare one Base dependency.");
+        var dependency = dependencies[0].ConstructorArguments;
+        Require(dependency.Count == 2 && dependency[0].Value as string == expected["RatLab.API"].Id &&
+            dependency[1].Value as string == version, $"{name} must require Base {version} as a hard dependency.");
     }
 
     int patches = 0;
@@ -69,6 +75,8 @@ foreach (var item in expected)
             if (target == "RatController" && member == "TauntClientRpc" &&
                 method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPrefix"))
                 taunt = candidates[0];
+            if (target == "FootstepPlayer" && member == "PlaySound")
+                CheckFootsteps(method, candidates[0]);
             if (!method.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyTranspiler"))
                 CheckParameters(method, candidates[0]);
             else
@@ -80,6 +88,8 @@ foreach (var item in expected)
     Require(patches == item.Value.Patches, $"{name}: {patches} unexpected patch count.");
     if (name == "RatLab.API")
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
+    if (name == "RatLab.Advanced")
+        CheckBellSound(module);
 
     int refs = 0;
     foreach (var member in module.GetMemberReferences())
@@ -112,6 +122,37 @@ static void CheckTaunt(MethodDefinition client)
         "TauntServerRpc must reset TimeSinceTaunt to 0 before calling TauntClientRpc on the same rat.");
 }
 
+static void CheckFootsteps(MethodDefinition patch, MethodDefinition play)
+{
+    Require(patch.ReturnType.MetadataType == MetadataType.Boolean &&
+        patch.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPrefix") &&
+        play.HasThis && play.HasBody && play.FullName == "System.Void FootstepPlayer::PlaySound(UnityEngine.Vector3,UnityEngine.Vector3)",
+        "The chef footstep gate must be a bool prefix on PlaySound(position, velocity).");
+    foreach (string side in new[] { "Left", "Right" })
+    {
+        var step = play.DeclaringType.Methods.Single(m => m.Name == "FootstepEvent" + side);
+        Calls(step, play.FullName);
+    }
+    Calls(play, "System.Void GameCamera::FootstepShake(UnityEngine.Vector3)");
+    Calls(play, "System.Void Extensions::PlayOneShotWithParameters(FMODUnity.EventReference,UnityEngine.Vector3," +
+        "UnityEngine.Vector3,System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
+}
+
+static void CheckBellSound(ModuleDefinition module)
+{
+    var sound = module.GetType("RatLab.Advanced.CloakSound")
+        ?? throw new InvalidDataException("Missing cloak bell playback.");
+    var apply = sound.Methods.Single(m => m.Name == "Apply");
+    Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
+        i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
+        "Cloaking must use the original bell sound.");
+    Calls(apply, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
+    Require(!sound.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
+        i.Operand is MethodReference call && (call.DeclaringType.Name == "BellInteractable" ||
+            call.Name.EndsWith("Rpc", StringComparison.Ordinal))),
+        "Cloaking may play a local sound without ringing the task bell or invoking RPCs.");
+}
+
 static void CheckTranspiler(MethodDefinition original)
 {
     Require(original.HasBody && !original.IsStatic,
@@ -119,11 +160,7 @@ static void CheckTranspiler(MethodDefinition original)
     switch (original.FullName)
     {
         case "System.Void MusicPlayer::Update()":
-            // 幽灵也写 ChefDistance，但用的是常量，不能算作活鼠的接入点。
-            Require(original.Body.Instructions.Count(i => i.Operand as string == "ChefDistance" &&
-                LoadsField(i.Previous, "FMODUnity.StudioEventEmitter MusicPlayer::RatMusic") &&
-                LoadsField(i.Next?.Next, "System.Single MusicPlayer::DistanceToChef")) == 1,
-                "MusicPlayer: expected one ChefDistance update from the live rat's DistanceToChef.");
+            CheckMusic(original);
             break;
         case "System.Void RatAnimation::LateUpdate()":
             Calls(original, "System.Boolean RatController::IsStunnedOrDead()", 4);
@@ -133,10 +170,28 @@ static void CheckTranspiler(MethodDefinition original)
     }
 }
 
-static Instruction[] Calls(MethodDefinition original, string signature, int count = 1)
+static void CheckMusic(MethodDefinition original)
+{
+    // 原版同一帧两次读取厨师距离。保持音乐参数和跳吓的比较分开，幽灵分支只读常量。
+    var reads = original.Body.Instructions.Where(i => LoadsField(i, "System.Single MusicPlayer::DistanceToChef")).ToArray();
+    var music = reads.Where(i => i.Previous.Previous?.Operand as string == "ChefDistance" &&
+        LoadsField(i.Previous.Previous.Previous, "FMODUnity.StudioEventEmitter MusicPlayer::RatMusic")).ToArray();
+    Require(music.Length == 1 && music[0].Next?.OpCode.Code == Code.Ldc_I4_0 &&
+        music[0].Next.Next?.Operand is MethodReference setParameter &&
+        setParameter.FullName == "System.Void FMODUnity.StudioEventEmitter::SetParameter(System.String,System.Single,System.Boolean)",
+        "MusicPlayer: expected one live rat ChefDistance update from DistanceToChef.");
+    var scare = reads.Where(i => i.Next?.OpCode.Code == Code.Ldc_R4 && i.Next.Operand is 10f).ToArray();
+    Require(scare.Length == 1 && scare[0].Next.Next?.OpCode.Code is Code.Bgt_Un or Code.Bgt_Un_S &&
+        scare[0].Next.Next.Operand is Instruction after &&
+        after.Previous?.Operand is MethodReference { FullName: "System.Void FMODUnity.StudioEventEmitter::Play()" } &&
+        LoadsField(after.Previous.Previous, "FMODUnity.StudioEventEmitter MusicPlayer::JumpscareSound"),
+        "MusicPlayer: the 10-unit rat jumpscare must have a separate DistanceToChef test.");
+}
+
+static Instruction[] Calls(MethodDefinition original, string signature, int count = 1, bool hasThis = true)
 {
     var calls = original.Body.Instructions.Where(i => i.OpCode.Code is Code.Call or Code.Callvirt &&
-        i.Operand is MethodReference m && m.HasThis && m.FullName == signature).ToArray();
+        i.Operand is MethodReference m && m.HasThis == hasThis && m.FullName == signature).ToArray();
     Require(calls.Length == count, $"{original.FullName}: expected {count} call(s) to {signature}, found {calls.Length}.");
     return calls;
 }

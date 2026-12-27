@@ -6,12 +6,12 @@
       "group": "游侠",
       "position": "任务定位",
       "action": "F 看真厨师和最近一项已揭晓、未完成的任务",
-      "effect": "仅本人可见，声音照常，跑动仍会被敲锅听声标记"
+      "effect": "仅本人可见。隐身鬼完全显形前只显示任务。被抱、眩晕或入笼会中断"
     },
     "query": "轮廓",
     "status": "进阶",
-    "play": "自由行动时按 F，同时看见真厨师的轮廓和最近一项已揭晓、未完成的任务位置。标记仅本人可见。最多持续 4 秒，再按 F 提前收回。冲刺正常消耗体力。",
-    "counter": "声音照常，跑动仍会被敲锅听声标记。被抱或眩晕会中断。启动需 1.5 秒储备，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒回充 1 秒。",
+    "play": "自由行动时按 F，同时看见真厨师的轮廓和最近一项已揭晓、未完成的任务位置。隐身鬼从起手到完全显形都没有轮廓，任务标记照常。仅本人可见，最多持续 4 秒，再按 F 提前收回。冲刺正常消耗体力。",
+    "counter": "侦察不会消音，跑动仍会被敲锅听声标记。被抱、眩晕或入笼会中断。启动需 1.5 秒储备，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒回充 1 秒。",
     "source": "RatLab.Advanced / ScoutVision.Show · Reservoir.Scout"
   },
   {
@@ -39,8 +39,8 @@
     },
     "query": "抓鼠",
     "status": "进阶",
-    "play": "自由行动时按 F 发动「体力爆发」，4 秒内冲刺不消耗体力。被抓后立即连按 10 次 F 挣脱，笼边也能用。两招共用本人 45 秒冷却。未满 10 次不消耗冷却，挣脱成功自动获得 4 秒冲刺免耗，冷却只计一次。",
-    "counter": "换人抱或被放下会清空进度。挣脱后你免抓 0.5 秒。原本抱着你的厨师 1.25 秒内不能抓鼠，10 秒内免疫挣脱。",
+    "play": "自由行动时按 F 发动「体力爆发」，4 秒内冲刺不消耗体力。被抓后立即连按 10 次 F 挣脱。在笼边被抱仍能用，关进笼后停用。两招共用本人 45 秒冷却。未满 10 次不消耗冷却，挣脱成功自动获得 4 秒冲刺免耗，冷却只计一次。",
+    "counter": "有效连按至少间隔 0.12 秒。间隔超过 1.2 秒、换人抱或被放下会清空进度。挣脱后你免抓 0.5 秒。原本抱着你的厨师 1.25 秒内不能抓鼠，10 秒内免疫挣脱。",
     "source": "RatLab.Advanced / Movement.After · Struggle.Press · Jobs.Strain"
   },
   {
@@ -63,15 +63,15 @@
       "repeatable": true,
       "group": "游侠",
       "position": "高处转点",
-      "action": "空手朝墙走直接爬墙，按一次跳跃蹬开",
-      "effect": "滑翔每秒额外耗 18% 体力，蹬墙一次耗 25%"
+      "action": "空手朝墙走攀爬，跳跃蹬开。下落时按住跳跃滑翔，可同时冲刺",
+      "effect": "普通与冲刺滑翔水平推力分别提高 25% 和 70%，每秒耗体 18% 和 38%"
     },
     "query": "高处坠落",
     "status": "进阶",
-    "play": "空手下落时按住空格或手柄跳跃键滑翔，松开落下。滑翔时下降速度上限为每秒 0.6 个单位，每秒额外消耗 18% 体力，冲刺另计。空手朝墙走直接爬墙，从地面起步不用按空格。爬墙按原冲刺耗体，不叠扣。按一次跳跃蹬开，成功耗 25% 体力。离墙长按跳跃滑翔。",
-    "counter": "蹬墙后须先离墙再接触才能再次蹬墙。停飞后落差过大仍会摔晕，尽量靠近地面再松开。体力耗尽后，须先落地才能再次滑翔。",
-    "source": "RatLab.Advanced / Flight.LimitDescent · Movement.Kick · Flight.SpendKick",
-    "practice": "练习房按 9 选飞鼠。按 T 到墙边，朝墙走就能爬，按一次跳跃蹬开。"
+    "play": "空手下落时按住跳跃，朝落点移动。普通滑翔水平推力提高 25%，每秒耗体 18%。再按住左 Shift 或手柄 RT 冲刺，额外加 45 个百分点，合计在原冲刺推力上提高 70%，每秒共耗体 38%。每秒最多下降 0.6 个单位。",
+    "counter": "空手朝墙走就能爬，按原冲刺耗体，不叠扣。按一次跳跃蹬开，耗体 25%，须先离墙才能再蹬。体力耗尽后须落地才能再滑翔。停飞后落差大仍会摔晕，厨师可提前守落点。笼内不能爬墙、蹬墙或滑翔。",
+    "source": "RatLab.Advanced / Movement.Glide · Flight.GlideStep · Flight.LimitDescent · Flight.Spend · Movement.Kick · Flight.SpendKick",
+    "practice": "练习房按 9 选飞鼠。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
   },
   {
     "name": "百变鼠",
@@ -79,14 +79,14 @@
       "group": "游侠",
       "position": "轮换应变",
       "action": "每 30 秒自动换技能，按当前技能用 F 或跳跃键",
-      "effect": "有技能时首抽不空，之后可能空档。冷却与储备保留"
+      "effect": "冷却与储备保留。笼内只可使用当前抽到的通灵师或魔术师技能"
     },
     "query": "老鼠",
     "status": "进阶",
-    "play": "每局最多 1 只。开局自动抽一种技能，之后每 30 秒轮换。看当前技能提示，按 F 或使用跳跃键。通灵离体期间延后轮换。各技能的储备和冷却保留，换回原技能也不会刷新。",
+    "play": "每局最多 1 只。开局自动抽一种技能，之后每 30 秒轮换。按当前提示操作。笼内只有抽到通灵师或魔术师时才能用技能。通灵离体期间延后轮换。各技能的储备和冷却保留，换回原技能也不会刷新。",
     "counter": "首抽有可用技能就不会空，后续可能空档，相邻两轮不重复。禁用的技能不参与。队友已有的技能中，只有侦察员、诈骗师、飞鼠仍能抽到。单鼠排除魔术师和跳板鼠。没有可抽技能时保持空档。",
     "practice": "练习房按 B 选百变鼠，R 重练。空档期间仍能做任务和开笼。",
-    "source": "RatLab.Advanced / RotationDeck.Next · Jobs.Rotate · Jobs.State"
+    "source": "RatLab.Advanced / RotationDeck.Next · Jobs.Rotate · SkillRules.CanUseInCage · Jobs.State"
   },
   {
     "name": "萨满",
@@ -94,21 +94,22 @@
     "job": {
       "group": "支援",
       "position": "全图解围",
-      "action": "F 全图落雷，厨师手中的鼠或物品原地掉落",
+      "action": "笼外按 F 全图落雷，震落厨师手中的鼠或物品",
       "effect": "厨师可立即重抓或捡回，个人冷却 90 秒"
     },
     "query": "雷雨",
     "status": "进阶",
-    "play": "按 F 全图落雷，笼内也能打断。落雷瞬间，厨师手中的鼠或物品原地掉落。厨师能立即重抓或捡回。萨满个人冷却 90 秒，即使厨师空手也要等。",
+    "play": "在笼外自由行动时按 F 全图落雷，厨师手中的鼠或物品原地掉落。厨师能立即重抓或捡回。萨满个人冷却 90 秒，即使厨师空手也要等。被关后不能施法。",
     "counter": "落雷只打断厨师的抓持。任务警报和声音照常。练习房按减号键（-）练习萨满，G 切换厨师手中的老鼠或奶酪，F 打雷，R 重置。",
     "source": "RatLab.Advanced / Powers.DropHeld"
   },
   {
     "name": "通灵师",
     "job": {
+      "inCage": true,
       "group": "支援",
       "position": "离体借尸",
-      "action": "F 离体，靠近原身按 F 归位或靠近队友尸体按 F 借尸",
+      "action": "空手按 F 离体，笼内也能用。靠近原身按 F 归位或靠近队友尸体按 F 借尸",
       "effect": "借尸后原身死亡，保留本人职业、饱食度和储备消耗"
     },
     "query": "幽灵",
@@ -121,6 +122,7 @@
   {
     "name": "魔术师",
     "job": {
+      "inCage": true,
       "needsTeammate": true,
       "group": "支援",
       "position": "换位变招",
@@ -139,14 +141,14 @@
       "group": "支援",
       "position": "协助登高",
       "needsTeammate": true,
-      "action": "空手站稳按 F，3 秒内身边队友自己按跳跃键借力",
+      "action": "笼外空手站稳按 F，3 秒内身边的笼外队友按跳跃键借力",
       "effect": "队友跳得更高，路过不会被弹走。个人冷却 25 秒"
     },
     "query": "跳跃与小跳",
     "status": "进阶",
-    "play": "空手站稳按 F，保持原位。3 秒内，同一平面、身边无遮挡的队友自己按空格或手柄跳跃键就能跳得更高。每名队友可借力一次，路过不会被弹走。个人冷却 25 秒。",
-    "counter": "跳板鼠走开或拿物会提前结束。厨师可以逼开跳板鼠，也可以守住落点。每队最多 1 只，单鼠局抽不到。",
-    "source": "RatLab.Advanced / Springboard.Begin · Springboard.Jump"
+    "play": "空手站稳按 F，保持原位。3 秒内，同一平面、身边无遮挡的队友自己按空格或手柄跳跃键就能跳得更高。每名队友可借力一次，路过不会被弹走。笼内不能架板，也不能借跳。个人冷却 25 秒。",
+    "counter": "跳板鼠走开、拿物或入笼会提前结束。厨师可以逼开跳板鼠，也可以守住落点。每队最多 1 只，单鼠局抽不到。",
+    "source": "RatLab.Advanced / Springboard.Grounded · Springboard.Begin · Springboard.Jump"
   },
   {
     "name": "敲锅听声",
@@ -164,16 +166,18 @@
     "status": "进阶",
     "play": "空手时点左 Shift 或手柄 RT，原地留下 6 秒假人，接近音乐留在假人身上。假人还在时再按一次，可折返到假人处。假人会摇动预告落点。读条 0.8 秒和落地后 1 秒内不能抓鼠。",
     "counter": "拿物或抓鼠会让假人提前消失。折返时拿物或落点受阻会取消折返。放假人和折返只计一次主技能冷却。听脚步或用侦察找真身，看见假人摇动就离开落点。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
-    "source": "RatLab.Advanced / FieldEffects.Scarecrow · BreathAudio.Filter · Recall.Begin · Recall.Tick · Recall.Apply"
+    "source": "RatLab.Advanced / FieldEffects.Scarecrow · BreathAudio.Distance · Recall.Begin · Recall.Tick · Recall.Apply"
   },
   {
-    "name": "追猎",
+    "name": "隐身鬼",
     "chefStyle": true,
-    "query": "轮廓",
+    "noCooldown": true,
+    "query": "服务铃",
     "status": "进阶",
-    "play": "空手对准 9 以内可见的笼外老鼠，点左 Shift 或手柄 RT。试验包默认瞬间锁定，锁定成功才开始冷却，可隔墙追踪目标 7 秒。",
-    "counter": "房主把瞄准时间设为非零时，需连续瞄准同一目标，锁定前跟丢可立即重试。锁定后躲藏、钻管，或厨师拿物、抓鼠都会解除追踪，冷却不退。开局鼠数为 1–7、8–11、12 只及以上时，个人冷却分别为 30、26、22 秒。",
-    "source": "RatLab.Advanced / Hunt.Begin · HuntRules.Begin · HuntRules.Tick · ScoutVision.Show"
+    "play": "空手按左 Shift 或手柄 RT，响两声钟，0.7 秒内逐渐隐身。隐身不限时，移动速度照常。完全隐身后按左 Shift、手柄 RT 或原版使用键（默认 E），响三声钟，1.05 秒内逐渐显形。钟声间隔 0.35 秒，过渡中不能切换。无冷却，完全显形后可立即再隐身。显形前不能抓鼠、拿物、操作机关或屏息。按使用键只会开始显形，抓鼠要等完全显形后再按。",
+    "counter": "近身音乐照常。没有厨师脚步、接近震动、近身跳吓或手电光，侦察员也看不到厨师轮廓。听到显形的第一声钟就转弯，别等第三声。钟声只作提示，不推进服务铃任务，也不会报警或计分。",
+    "practice": "练习房按 N 观摩，G 控制厨师隐身或显形，F 试侦察。按 6 接手隐身鬼，V 轮换流派，R 重练。",
+    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Opacity · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab"
   },
   {
     "name": "飞扑",
@@ -198,9 +202,9 @@
     "chefTool": "通用",
     "query": "趴下",
     "status": "进阶",
-    "play": "厨师空手时按 C，趴满 0.6 秒后屏息最多 5 秒。只有自己的接近音乐受到抑制。",
+    "play": "厨师空手时按 C，趴满 0.6 秒后屏息最多 5 秒。只有自己的接近音乐受到抑制。隐身鬼完全显形前不能屏息。",
     "counter": "离开趴姿、拿物或发动主技能会打断。结束后个人冷却 20 秒，需重新趴下。老鼠仍能听到脚步，也可用侦察看轮廓。",
-    "source": "RatLab.Advanced / Stealth.Tick · Breath · BreathAudio"
+    "source": "RatLab.Advanced / Stealth.Tick · Breath.Tick · BreathAudio.Distance"
   },
   {
     "name": "搬空笼",
@@ -208,7 +212,7 @@
     "query": "鼠笼",
     "status": "进阶",
     "play": "房主开启「搬空笼」后，厨师空手瞄准关好的空笼门，按住使用键（默认 E，可改键）0.8 秒。松开或移开准星即取消。成功后随机移至另一个原版笼点，原版地点标记同步更新。",
-    "counter": "默认关闭。有人开锁或抱鼠时不能搬。成功后个人冷却 60 秒，数独进度保留。练习时按 T 到笼边，搬好后再按 T 跟过去，G 只切换陪练。",
+    "counter": "默认关闭。有人开锁、厨师抱鼠或隐身鬼尚未完全显形时不能搬。成功后个人冷却 60 秒，数独进度保留。练习时按 T 到笼边，搬好后再按 T 跟过去。",
     "source": "RatLab.Advanced / CageMove.TryMove · Seating.Uses"
   },
   {
@@ -234,7 +238,7 @@
     "status": "QoL",
     "play": "房主在 QoL 的多人房规中开启，默认关闭。随机选厨时优先选本房间当厨次数少的人，次数相同尽量避免上局厨师连任。",
     "counter": "每局固定 1 名厨师，手动点名优先。关闭轮班或结束房间会清空记录。",
-    "source": "RatLab.QoL / ChefRotation.Choose · Rotation.Apply"
+    "source": "RatLab.QoL / ChefRotation.Choose · Rotation.Choose · Rotation.Record"
   },
   {
     "name": "逆风开笼",

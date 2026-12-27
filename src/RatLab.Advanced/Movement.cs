@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch(typeof(RatController), "FixedUpdate")]
 internal static class Movement
 {
-    private enum Step { None, FreeSprint, Glide, WallJump, Climb }
+    private enum Step { None, FreeSprint, Glide, FastGlide, WallJump, Climb }
 
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly Vector3[] Directions =
@@ -20,9 +20,11 @@ internal static class Movement
     private static InputController _input;
     private static InputAction _jump;
     private static Flight _flight;
+    private static Step _active;
 
-    public static bool Gliding { get; private set; }
-    public static bool Climbing { get; private set; }
+    public static bool Gliding => _active is Step.Glide or Step.FastGlide;
+    public static bool FastGlide => _active == Step.FastGlide;
+    public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
     [HarmonyPrefix]
@@ -35,6 +37,8 @@ internal static class Movement
             return;
         if (!rat.IsControlled)
         {
+            if (_owner == rat)
+                _active = Step.None;
             // 幽灵接管后身体收不到松开冲刺的输入。体力写权限仍在原玩家一端。
             if (rat.IsSprinting && Projection.IsBody(rat))
                 rat.IsSprinting = false;
@@ -42,7 +46,7 @@ internal static class Movement
         }
 
         bool onWall = _owner == rat && Climbing;
-        Gliding = Climbing = false;
+        _active = Step.None;
         if (_owner != rat)
         {
             _owner = rat;
@@ -50,7 +54,7 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
-        if (!LocalView.TryGetState(rat, out var state))
+        if (!LocalView.TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job))
             return;
 
         Springboard.Jump(rat, ___inputJumpStart && !onWall);
@@ -60,6 +64,7 @@ internal static class Movement
             if (rat.HeldObject || !Free(rat))
                 return;
             var position = rat.CharacterController.transform.position;
+            var direction = MoveDirection();
             _flight.ObservePosition(position.x, position.z);
             // 贴墙前进即爬。蹬开消耗原生跳跃的这一次按下沿，避免离地宽限期叠跳。
             if (_flight.CanKick(___inputJumpStart, ___timeSinceGrounded, energy, onWall) && Kick(rat, position))
@@ -67,11 +72,11 @@ internal static class Movement
                 ___inputJumpStart = false;
                 __state = (Step.WallJump, energy, position.y);
             }
-            else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat))
+            else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat, direction))
                 __state = (Step.Climb, energy, position.y);
             else if (!rat.IsGroundedOrClimbing && rat.Velocity.y < 0f && JumpHeld() &&
                 _flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
-                __state = (Step.Glide, energy, position.y);
+                __state = (Glide(rat, direction), energy, position.y);
             return;
         }
 
@@ -115,7 +120,7 @@ internal static class Movement
             float height = rat.CharacterController.transform.position.y;
             if (height > __state.Height)
             {
-                Climbing = true;
+                _active = Step.Climb;
                 ___startJumpY = height;
                 rat.SprintAmountVar.Value = _flight.SpendClimb(__state.Energy, rat.SprintAmountVar.Value,
                     Time.fixedDeltaTime, rat.Movement.SprintDuration);
@@ -125,21 +130,32 @@ internal static class Movement
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
             rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
-        if (__state.Action != Step.Glide || !Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y,
-            rat.CharacterController.transform.position.y, ref ___startJumpY))
+        if (__state.Action is not (Step.Glide or Step.FastGlide) ||
+            !Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y,
+                rat.CharacterController.transform.position.y, ref ___startJumpY))
             return;
 
-        Gliding = true;
+        _active = __state.Action;
         rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime);
     }
 
+    private static Step Glide(RatController rat, Vector3 direction)
+    {
+        if (direction.sqrMagnitude < .01f)
+            return Step.Glide;
+        // 原生冲刺负责按键、力竭锁定和扣费。只在冲刺已经生效且仍按住时追加冲刺加成。
+        bool sprint = rat.IsSprinting && InputController.instance.GetSprint();
+        float acceleration = sprint ? rat.Movement.SprintAcceleration : rat.Movement.AirAcceleration;
+        rat.Velocity += direction * Flight.GlideStep(acceleration, sprint, Time.fixedDeltaTime, Tuning.Current);
+        return sprint && Tuning.Current.GlideSprint > 0 ? Step.FastGlide : Step.Glide;
+    }
+
     // 控制器半径是局部尺寸。使用物理世界包围盒，避免角色缩放后射线够不到墙。
-    private static bool Climb(RatController rat)
+    private static bool Climb(RatController rat, Vector3 direction)
     {
         float rise = Flight.ClimbStep(rat.Movement.Gravity, Time.fixedDeltaTime);
         if (rat.Velocity.y >= rise)
             return false;
-        var direction = MoveDirection();
         var bounds = rat.CharacterController.bounds;
         float reach = bounds.extents.x + .04f;
         if (direction.sqrMagnitude < .01f ||

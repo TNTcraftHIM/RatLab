@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -21,12 +20,11 @@ internal static class ChefRotation
             game.InTestModeVar.Value || __result.Count != 1)
             return;
 
-        if (_host != game.NetworkManager)
+        if (!ReferenceEquals(_host, game.NetworkManager))
         {
             Clear();
             _host = game.NetworkManager;
             _host.OnServerStopped += OnStopped;
-            Round.Started += Record;
         }
 
         // 手动点名也计入轮班，只调整原版的随机结果。
@@ -34,9 +32,9 @@ internal static class ChefRotation
             __result[0] = History.Choose(__result[0], _host.ConnectedClientsIds, count => Random.Range(0, count));
     }
 
-    private static void Record(GameManager game)
+    internal static void Record(GameManager game)
     {
-        if (game.ChefControllers.Count == 1)
+        if (Plugin.RotateChefs && ReferenceEquals(game.NetworkManager, _host) && game.ChefControllers.Count == 1)
             History.Record(game.ChefControllers[0].OwnerClientId);
     }
 
@@ -44,10 +42,9 @@ internal static class ChefRotation
 
     internal static void Clear()
     {
-        if (_host)
+        if (_host is not null)
             _host.OnServerStopped -= OnStopped;
         _host = null;
-        Round.Started -= Record;
         History.Clear();
     }
 }

@@ -39,7 +39,11 @@ internal static partial class RoomChecks
             RenderTexture.active = target;
             tex.ReadPixels(new Rect(0, 0, tex.width, tex.height), 0, 0);
             if (name != null && Room.HasArg("-ratlab-preview"))
-                File.WriteAllBytes(Path.Combine(Paths.GameRootPath, "hud-" + name + ".png"), tex.EncodeToPNG());
+            {
+                string file = "hud-" + name + ".png";
+                File.WriteAllBytes(Path.Combine(Paths.GameRootPath, file), tex.EncodeToPNG());
+                Room.Trace("Saved " + file);
+            }
             return measure ? tex.GetPixels32() : null;
         }
         finally
@@ -115,13 +119,14 @@ internal static partial class RoomChecks
     private static bool IsObjectivePin(AlertMessageElement pin) =>
         pin && pin.Id != null && pin.Id.StartsWith("ratlab-goal-", System.StringComparison.Ordinal);
 
-    // 仅完整自检提供输入。运动、瞄准、取消和计时仍由原版与正式补丁结算。
+    // 仅自检提供输入。运动、瞄准、取消和计时仍由原版与正式补丁结算。
     [HarmonyPatch]
     private static class DrillInput
     {
         internal static Vector2? Move;
         internal static bool HoldJump;
-        internal static bool PressDoor;
+        internal static bool PressDoor, PressUse;
+        internal static bool HoldSprint, PressSprint;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") && !Room.HasArg("-ratlab-kitchen-check");
@@ -133,6 +138,12 @@ internal static partial class RoomChecks
                 __result = Move.Value;
         }
 
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
+        private static void SprintStart(ref bool __result) => __result |= PressSprint;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprint))]
+        private static void Sprint(ref bool __result) => __result |= HoldSprint;
+
         [HarmonyPostfix, HarmonyPatch(typeof(Movement), "JumpHeld")]
         private static void Jump(ref bool __result)
         {
@@ -143,8 +154,10 @@ internal static partial class RoomChecks
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionStartTriggered))]
         private static void Use(InteractionKey key, ref bool __result)
         {
-            if (!PressDoor || Room.Current != Course.Listening || key != InteractionKey.Use ||
-                !Exercises.Chef.PossibleInteractables.Contains(Exercises.Door))
+            if (Room.Current != Course.Listening || key != InteractionKey.Use)
+                return;
+            __result |= PressUse;
+            if (!PressDoor || !Exercises.Chef.PossibleInteractables.Contains(Exercises.Door))
                 return;
             PressDoor = false;
             __result = true;
@@ -507,8 +520,24 @@ internal static partial class RoomChecks
         Room.Trace($"Test display #{display}  FMOD={output} muted={muted}  Unity={AudioListener.volume} paused={AudioListener.pause}  master={GameSettings.Current.MasterVolume}");
         Check("FMOD output disabled", muted && output == FMOD.OUTPUTTYPE.NOSOUND);
         Check("game and Unity muted", GameSettings.Current.MasterVolume == 0 && (Room.HasArg("-noaudio") || AudioListener.volume == 0 || AudioListener.pause));
-        Check("secondary monitor", display > 1);
+        if (Application.isBatchMode)
+            Check("headless verification", Room.HasArg("-batchmode") && Room.HasArg("-noaudio"));
+        else
+            Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.HasArg("-ratlab-v13-check"))
+        {
+            if (_failed == 0)
+            {
+                yield return CheckCloak(chef, rat);
+                yield return CheckGlidePush(rat);
+                yield return CheckCageSkills(rat);
+                yield return CheckCagedSpirit(rat, chef);
+            }
+            Room.Trace($"V13 CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-skills-check"))
         {
             if (_failed == 0)
@@ -750,55 +779,7 @@ internal static partial class RoomChecks
         yield return CheckCageMove(chef, door, screen);
         yield return CheckRecall(chef, rat, screen, false);
         yield return CheckRecall(chef, rat, screen, true);
-        Session.Style = ChefStyle.Hunt;
-        // 保留可调瞄准时间的回归，另开一轮恢复默认瞬时锁定。
-        var defaults = Tuning.Current;
-        var focused = defaults;
-        focused.HuntTenths = 5;
-        Tuning.Current = focused;
-        Room.Select(Course.Listening);
-        Exercises.Assist(Course.Listening);
-        yield return Delay(.7f);
-        Check("hunter aims without spending cooldown", Room.TryChefSkill() && Jobs.State(chef).HuntPhase == 1 &&
-            Jobs.State(chef).Wait == 0);
-        chef.CameraPositionTransform.LookAt(chef.CameraPositionTransform.position + Vector3.up + Vector3.back);
-        yield return Delay(.2f);
-        Check("lost aim before lock costs no cooldown", Jobs.State(chef).HuntPhase == 3 && Jobs.State(chef).Wait == 0);
-        chef.CameraPositionTransform.LookAt(rat.CharacterController.transform.position);
-        double aimedAt = game.NetworkManager.ServerTime.Time;
-        Check("hunter can retry immediately", Room.TryChefSkill() && Jobs.State(chef).HuntPhase == 1 &&
-            System.Math.Abs(Jobs.State(chef).HuntUntil - aimedAt - .5) < .05);
-        yield return Delay(.7f);
-        Check("configured focus charges only after lock", Jobs.State(chef).HuntPhase == 2 &&
-            Jobs.State(chef).Wait is > 29 and <= 30);
-        Tuning.Current = defaults;
-        Room.Select(Course.Listening);
-        Exercises.Assist(Course.Listening);
-        yield return Delay(.7f);
-        chef.CameraPositionTransform.LookAt(rat.CharacterController.transform.position);
-        Check("default hunter locks immediately", HuntRules.Focus == 0 && Room.TryChefSkill() &&
-            Jobs.State(chef).HuntPhase == 2 && !Room.TryChefSkill());
-        var hunt = Jobs.State(chef);
-        double lockedAt = game.NetworkManager.ServerTime.Time - (hunt.Cooldown - hunt.Wait);
-        Check("hunter locks one mouse for seven seconds and starts cooldown on lock",
-            hunt.HuntTarget == rat.NetworkObjectId && hunt.HuntPhase == 2 && hunt.Wait is > 29 and <= 30 &&
-            System.Math.Abs(hunt.HuntUntil - lockedAt - 7) < .15);
-        Check("only target warned", Jobs.State(rat).HuntPhase == 2 && Jobs.State(Exercises.Mice[1]).HuntPhase == 0);
-        yield return Delay(.25f);
-        Check("hunter sees mouse silhouette", ScoutVision.Image && ScoutVision.Image.isActiveAndEnabled);
-        var farSide = new Vector3(-3.65f, .115f, -2.7f);
-        rat.TeleportTo(farSide, Quaternion.identity);
-        chef.TeleportTo(new Vector3(-8.3f, 1.23f, -2.7f), Quaternion.LookRotation(Vector3.right));
-        chef.CameraPositionTransform.LookAt(farSide);
-        yield return Delay(.55f);
-        Check("quarry tracked after breaking sight", Physics.Linecast(chef.CameraPositionTransform.position,
-            rat.CharacterController.transform.position, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) &&
-            Jobs.State(chef).HuntPhase == 2 && ScoutVision.Image);
-        Snapshot("hunter");
-        Exercises.ToCage();
-        yield return Delay(.4f);
-        Check("returning to the cage keeps hunt", Jobs.State(chef).HuntPhase == 2);
-        Session.Style = ChefStyle.Listen;
+        yield return CheckCloak(chef, rat);
         Room.Select(Course.Dodge);
         yield return Delay(3.35f);
         Snapshot("warn");
@@ -821,6 +802,7 @@ internal static partial class RoomChecks
         clock.Tick(.1f, 3);
         Check("timeout blocks late score", clock.Finished && !clock.Won && clock.Secured == 2);
         Check("challenge starts", chef.IsControlled && Exercises.Trapped == 0 && Exercises.ChallengeText.Length > 0);
+        yield return CheckGlidePush(rat);
         Room.Select(Course.Flight);
         rat.TeleportTo(openFloor, Quaternion.LookRotation(Vector3.right));
         yield return Delay(.45f);
@@ -854,7 +836,7 @@ internal static partial class RoomChecks
         Check("repeat thunder on cooldown does not undo a fresh grab", heldByCook.IsHeldByChef && chef.HeldRat == heldByCook);
         Exercises.HoldCheese = true;
         Room.Select(Course.Thunder);
-        rat.TeleportTo(farSide, Quaternion.LookRotation(Vector3.left));
+        rat.TeleportTo(new Vector3(-3.65f, .115f, -2.7f), Quaternion.LookRotation(Vector3.left));
         yield return Delay(.65f);
         var cheese = chef.HeldObject;
         Check("thunder exercise holds cheese", cheese && cheese.ItemId == "cheese" && cheese.HeldBy == chef);
@@ -1102,6 +1084,7 @@ internal static partial class RoomChecks
         Check("original locations restored", Restaurant.Layout == 0 && GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
         Check("reset", Jobs.State(rat).Wait == 0 && !rat.IsHeldByChef && !rat.IsInCage() && rat.IsControlled);
         yield return CheckWildcard(rat);
+        yield return CheckCageSkills(rat);
         yield return CheckCagedSpirit(rat, chef);
         yield return CheckVessel(rat);
         yield return KitchenChecks();

@@ -9,27 +9,24 @@ namespace RatLab.Advanced;
 internal static class Jobs
 {
     private static Cooldowns _cooldowns;
-    private static readonly Dictionary<ulong, Struggle> Grips = new();
+    private static readonly Dictionary<ulong, (RatController Rat, Struggle Progress, System.Action Unsubscribe)> Grips = new();
     private static readonly Dictionary<(ulong Player, Job Skill), Reservoir> Energy = new();
     private static RotationDeck _deck;
     private static ulong _wildcard;
     private static double _rotationAt;
-    private static Dictionary<ulong, Job> _assigned = new();
+    private static Dictionary<ulong, Job> _assigned;
     private static float _recallAfter, _escapeUntil;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
         System.Func<Job, bool> enabled = null, bool quickCarry = false)
     {
+        // 练习房换课可以直接重抽，上一轮的抓持订阅也要一起结束。
+        if (_assigned != null)
+            End();
         FieldEffects.Clear();
         Restaurant.Apply(layout);
-        Projection.End(false);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
-        Stealth.Reset();
-        BonusOvens.Reset();
         _assigned = assigned;
-        Energy.Clear();
-        _deck = null;
-        _rotationAt = 0;
         foreach (var pair in _assigned)
         {
             if (pair.Value == Job.Wildcard)
@@ -41,11 +38,27 @@ internal static class Jobs
                 PrepareEnergy(pair.Key, pair.Value);
         }
         _cooldowns = new Cooldowns();
+        Rotate();
+    }
+
+    public static void End()
+    {
+        _assigned = null;
+        _deck = null;
+        _wildcard = 0;
+        _rotationAt = 0;
+        _cooldowns = null;
+        _recallAfter = _escapeUntil = 0f;
+        Energy.Clear();
+        foreach (var grip in Grips.Values)
+            grip.Unsubscribe();
         Grips.Clear();
-        _escapeUntil = 0f;
+        Projection.End(false);
+        ChefSkills.End();
+        Stealth.Reset();
+        BonusOvens.Reset();
         CageMove.Reset();
         Swap.Reset();
-        Rotate();
     }
 
     private static void PrepareEnergy(ulong id, Job job)
@@ -72,7 +85,7 @@ internal static class Jobs
                 return false;
             energy.End(Time.time);
         }
-        Grips.Remove(_wildcard);
+        EndStruggle(_wildcard);
         var skill = _deck.Next();
         _assigned[_wildcard] = skill;
         PrepareEnergy(_wildcard, skill);
@@ -83,7 +96,8 @@ internal static class Jobs
     public static bool Use(RatController rat, float? yaw = null)
     {
         ulong id = rat.OwnerClientId;
-        if (!_assigned.TryGetValue(id, out var job) || job == Job.None || rat.ControllingClientIdVar.Value != id)
+        if (_assigned == null || !_assigned.TryGetValue(id, out var job) || job == Job.None ||
+            rat.ControllingClientIdVar.Value != id || RatStatus.CageBlocks(rat, job))
             return false;
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
@@ -133,6 +147,8 @@ internal static class Jobs
 
     public static bool Tick()
     {
+        if (_assigned == null)
+            return false;
         bool changed = Plugin.BreathEnabled && Stealth.Tick();
         changed |= BonusOvens.Tick(Plugin.ExtraTasks);
         changed |= ChefSkills.Tick();
@@ -151,7 +167,8 @@ internal static class Jobs
             else
             {
                 var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key.Player);
-                if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !rat.IsHeldByChef)
+                if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() &&
+                    !rat.IsHeldByChef && !RatStatus.CageBlocks(rat, pair.Key.Skill))
                     continue;
             }
             changed |= energy.End(Time.time);
@@ -170,16 +187,15 @@ internal static class Jobs
         if (_cooldowns.Wait(Job.Fighter, id, now) > 0 ||
             !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock > 0)
         {
-            Grips.Remove(id);
+            EndStruggle(id);
             return false;
         }
-        if (!Grips.TryGetValue(id, out var grip))
-            Grips[id] = grip = BeginStruggle(rat);
+        var grip = StruggleFor(rat);
         if (!grip.Press(chef.NetworkObjectId, now))
             return false;
         if (grip.Count(chef.NetworkObjectId, now) < Struggle.Required)
             return true;
-        Grips.Remove(id);
+        EndStruggle(id);
         bool escaped = _cooldowns.TryUse(Job.Fighter, id, rat.NetworkObjectId, now, () =>
             Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds));
         if (escaped)
@@ -188,23 +204,42 @@ internal static class Jobs
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
-    private static Struggle BeginStruggle(RatController rat)
+    private static Struggle StruggleFor(RatController rat)
     {
         ulong id = rat.OwnerClientId;
+        if (Grips.TryGetValue(id, out var previous))
+        {
+            if (previous.Rat == rat)
+                return previous.Progress;
+            EndStruggle(id);
+        }
         var grip = new Struggle();
-        rat.HeldByVar.OnValueChanged += Released;
+        var holder = rat.HeldByVar;
+        holder.OnValueChanged += Released;
+        Grips[id] = (rat, grip, Unsubscribe);
         return grip;
+
+        void Unsubscribe() => holder.OnValueChanged -= Released;
 
         void Released(NetworkBehaviourReference previous, NetworkBehaviourReference current)
         {
-            rat.HeldByVar.OnValueChanged -= Released;
-            if (Grips.TryGetValue(id, out var active) && active == grip)
-                Grips.Remove(id);
+            if (Grips.TryGetValue(id, out var active) && active.Progress == grip)
+                EndStruggle(id);
         }
+    }
+
+    internal static void EndStruggle(ulong id)
+    {
+        if (!Grips.TryGetValue(id, out var grip))
+            return;
+        grip.Unsubscribe();
+        Grips.Remove(id);
     }
 
     public static Frame State(PlayerController player)
     {
+        if (_assigned == null)
+            return default;
         ulong id = player.OwnerClientId;
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
         result.MoveWait = CageMove.Remaining(id);
@@ -218,7 +253,7 @@ internal static class Jobs
         }
         else if (player is RatController || player == Projection.Spirit)
         {
-            // 开局名单之外的鼠没有职业，仍须收到敲锅和追猎的个人预警。
+            // 开局名单以外的鼠没有职业，仍须收到敲锅预警与厨师隐身状态。
             _assigned.TryGetValue(id, out result.Job);
             if (_deck != null && id == _wildcard)
                 result.RotationAt = _rotationAt;
@@ -238,12 +273,14 @@ internal static class Jobs
                 if (result.Job == Job.Fighter && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
                 {
                     result.EscapeLock = EscapeLock;
-                    if (Grips.TryGetValue(id, out var progress))
-                        result.Struggle = progress.Count(chef.NetworkObjectId, player.NetworkManager.ServerTime.Time);
+                    if (Grips.TryGetValue(id, out var grip) && grip.Rat == player)
+                        result.Struggle = grip.Progress.Count(chef.NetworkObjectId, player.NetworkManager.ServerTime.Time);
                 }
                 else
-                    Grips.Remove(id);
+                    EndStruggle(id);
             }
+            if (result.BoostUntil > 0 && player is RatController rat && RatStatus.CageBlocks(rat, result.Job))
+                result.BoostUntil = 0;
         }
         else
             result.Job = Job.Ghost;

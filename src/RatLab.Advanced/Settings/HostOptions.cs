@@ -70,7 +70,7 @@ internal sealed class HostOptions
         {
             [ChefStyle.Listen] = new Option(config, "Chef", "Listen", "敲锅听声"),
             [ChefStyle.Scarecrow] = new Option(config, "Chef", "Scarecrow", "稻草人"),
-            [ChefStyle.Hunt] = new Option(config, "Chef", "Hunt", "追猎"),
+            [ChefStyle.Cloak] = new Option(config, "Chef", "Cloak", "隐身鬼"),
             [ChefStyle.Dash] = new Option(config, "Chef", "Dash", "飞扑"),
             [ChefStyle.Ticket] = new Option(config, "Chef", "Ticket", "小票封条")
         };
@@ -121,9 +121,8 @@ internal sealed class HostOptions
         panel.Note($"预警 {skills.WarningTenths / 10f:0.#} 秒，全图标出仍在跑的鼠");
         _chefs[ChefStyle.Scarecrow].Draw(panel, reset);
         panel.Note($"假人留 {skills.Scarecrow} 秒，再按一次折返");
-        _chefs[ChefStyle.Hunt].Draw(panel, reset);
-        panel.Note(skills.HuntTenths == 0 ? $"瞄准即锁定，隔墙追踪 {skills.Track} 秒" :
-            $"盯住 {skills.HuntTenths / 10f:0.#} 秒，隔墙追踪 {skills.Track} 秒");
+        _chefs[ChefStyle.Cloak].Draw(panel, reset);
+        panel.Note("两声钟隐身，三声钟显形，无冷却");
         _chefs[ChefStyle.Dash].Draw(panel, reset);
         panel.Note($"蓄力 {DashRules.Windup:0.#} 秒，直扑最多 {DashRules.Distance:0.#} 米，停下再抓");
         _chefs[ChefStyle.Ticket].Draw(panel, reset);

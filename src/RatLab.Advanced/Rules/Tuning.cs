@@ -29,8 +29,6 @@ internal struct Tuning
     public byte ChefCd;
     public byte ChefMidCd;
     public byte ChefLargeCd;
-    public byte HuntTenths;
-    public byte Track;
     public byte Scarecrow;
     public byte WarningTenths;
     public byte EchoTenths;
@@ -43,6 +41,8 @@ internal struct Tuning
     public byte RotationSeconds;
     public byte BowlCd;
     public byte SpringCd;
+    public byte GlideSpeed;
+    public byte GlideSprint;
 
     public static Tuning Defaults => new()
     {
@@ -67,8 +67,6 @@ internal struct Tuning
         ChefCd = 30,
         ChefMidCd = 26,
         ChefLargeCd = 22,
-        HuntTenths = 0,
-        Track = 7,
         Scarecrow = 6,
         WarningTenths = 18,
         EchoTenths = 15,
@@ -80,7 +78,9 @@ internal struct Tuning
         WallCost = 25,
         RotationSeconds = 30,
         BowlCd = 18,
-        SpringCd = 25
+        SpringCd = 25,
+        GlideSpeed = 25,
+        GlideSprint = 45
     };
 
     public static Tuning Current = Defaults;

@@ -19,13 +19,20 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV12HasTheExpectedFixedLayout()
+    public void ProtocolV13HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v12", Session.Channel);
+        Assert.Equal("ratlab.advanced.v13", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
-        Assert.Equal(184, Marshal.SizeOf<Frame>());
+        Assert.Equal(2, (int)ChefStyle.Cloak);
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(CloakPhase)));
+        CloakPhase[] phases = { CloakPhase.None, CloakPhase.Entering, CloakPhase.Hidden, CloakPhase.Leaving };
+        Assert.Equal(phases, Enum.GetValues<CloakPhase>());
+        for (int code = 0; code < phases.Length; code++)
+            Assert.Equal(code, (int)phases[code]);
+        Assert.Equal(181, Marshal.SizeOf<Frame>());
+        Assert.Equal(185, sizeof(uint) + Marshal.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -52,13 +59,13 @@ public class RosterTests
         Offset(104, nameof(Frame.Struggle));
         Offset(108, nameof(Frame.MoveWait));
         Offset(112, nameof(Frame.CageSite));
-        Offset(116, nameof(Frame.HuntTarget));
-        Offset(124, nameof(Frame.HuntUntil));
-        Offset(132, nameof(Frame.HuntPhase));
-        Offset(136, nameof(Frame.Ovens));
-        Offset(140, nameof(Frame.RotationAt));
-        Offset(148, nameof(Frame.Tuning));
-        Offset(183, nameof(Frame.CarryBoost));
+        Offset(116, nameof(Frame.CloakActor));
+        Offset(124, nameof(Frame.CloakAt));
+        Offset(132, nameof(Frame.Cloak));
+        Offset(133, nameof(Frame.Ovens));
+        Offset(137, nameof(Frame.RotationAt));
+        Offset(145, nameof(Frame.Tuning));
+        Offset(180, nameof(Frame.CarryBoost));
     }
 
     [Fact]
@@ -73,16 +80,26 @@ public class RosterTests
             nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
             nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),
             nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
-            nameof(Tuning.ChefLargeCd), nameof(Tuning.HuntTenths), nameof(Tuning.Track), nameof(Tuning.Scarecrow),
+            nameof(Tuning.ChefLargeCd), nameof(Tuning.Scarecrow),
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
             nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.RecallRecoveryTenths),
-            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.BowlCd), nameof(Tuning.SpringCd)
+            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.BowlCd), nameof(Tuning.SpringCd),
+            nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint)
         };
+        Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         for (int i = 0; i < fields.Length; i++)
         {
             Assert.Equal(typeof(byte), typeof(Tuning).GetField(fields[i])?.FieldType);
             Assert.Equal(i, Marshal.OffsetOf<Tuning>(fields[i]).ToInt32());
         }
+    }
+
+    [Fact]
+    public void GlidingUsesSeparateBaseAndSprintBonuses()
+    {
+        var tuning = Tuning.Defaults;
+        Assert.Equal(25, tuning.GlideSpeed);
+        Assert.Equal(45, tuning.GlideSprint);
     }
 
     [Fact]
@@ -99,6 +116,7 @@ public class RosterTests
         Assert.Equal(15, (int)EffectKind.Springboard);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
+        Assert.Equal(40, sizeof(uint) + Marshal.SizeOf<Cast>());
         Assert.Equal(0, Marshal.OffsetOf<Cast>(nameof(Cast.Kind)).ToInt32());
         Assert.Equal(4, Marshal.OffsetOf<Cast>(nameof(Cast.Actor)).ToInt32());
         Assert.Equal(12, Marshal.OffsetOf<Cast>(nameof(Cast.Start)).ToInt32());

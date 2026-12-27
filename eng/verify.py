@@ -27,7 +27,8 @@ def main():
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []
         run("dotnet", "restore", "tests/RatLab.Tests", "--locked-mode", *flags)
-        run("dotnet", "test", "tests/RatLab.Tests", "-c", "Release", "--no-restore", "--nologo")
+        run("dotnet", "test", "tests/RatLab.Tests", "-c", "Release", "--no-restore", "--nologo",
+            "--", "RunConfiguration.TreatNoTestsAsError=true")
 
 
 if __name__ == "__main__":

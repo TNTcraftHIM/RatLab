@@ -4,14 +4,12 @@ using RatLab.API;
 namespace RatLab.Config;
 
 [BepInPlugin("ratlab.config", "Rat Lab Mod Config", Panel.Version)]
-[BepInDependency(Panel.Id)]
+[BepInDependency(Panel.Id, Panel.Version)]
 public sealed class Plugin : BaseUnityPlugin
 {
-    private void Awake() => Panel.Register(new NativePanel());
+    private readonly NativePanel _view = new();
 
-    private void OnDestroy()
-    {
-        Panel.Register(null);
-        LobbyNote.Clear();
-    }
+    private void Awake() => Panel.Register(_view);
+
+    private void OnDestroy() => Panel.Unregister(_view);
 }

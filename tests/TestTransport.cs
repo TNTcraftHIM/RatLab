@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 
 internal static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v12";
+    public const string Channel = "ratlab.advanced.v13";
 }
 
 namespace UnityEngine
@@ -130,10 +130,11 @@ namespace Unity.Netcode
         public bool ShutdownInProgress { get; set; }
         public bool IsHost { get; set; }
         public ulong LocalClientId { get; set; }
-        public CustomMessagingManager CustomMessagingManager { get; } = new();
+        public CustomMessagingManager CustomMessagingManager { get; set; } = new();
         public Dictionary<ulong, object> ConnectedClients { get; } = new();
         public IReadOnlyList<ulong> ConnectedClientsIds => ConnectedClients.Keys.ToArray();
         public event Action<ulong> OnClientDisconnectCallback;
+        public int DisconnectSubscribers => OnClientDisconnectCallback?.GetInvocationList().Length ?? 0;
         public event Action<bool> OnServerStopped;
         public void StopServer()
         {

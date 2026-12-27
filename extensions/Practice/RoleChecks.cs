@@ -8,6 +8,175 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private static IEnumerator CheckCloak(ChefController chef, RatController rat)
+    {
+        Room.Select(Course.Cloak);
+        DrillInput.Move = Vector2.zero;
+        yield return Delay(.85f);
+        var camera = GameCamera.instance.Cam;
+        var target = chef.CharacterController.bounds.center;
+        var point = camera.WorldToViewportPoint(target);
+        var body = chef.GetComponentsInChildren<SkinnedMeshRenderer>()
+            .Where(r => r.enabled && !r.forceRenderingOff).ToArray();
+        Check("observer faces an unobstructed chef", rat.IsControlled && !chef.IsControlled &&
+            point.z > 0 && point.x is > .25f and < .75f && point.y is > .2f and < .8f && body.Length > 0 &&
+            !Physics.Linecast(camera.transform.position, target, LayerMask.GetMask("Default", "DontPush", "Cage"),
+                QueryTriggerInteraction.Ignore));
+        Room.Trace($"Cloak camera={camera.transform.position} target={target} viewport={point} meshes={body.Length}");
+
+        void Phase(string name, CloakPhase expected)
+        {
+            var state = Jobs.State(rat);
+            double elapsed = state.Cloak == CloakPhase.None ? 0 : chef.NetworkManager.ServerTime.Time - state.CloakAt;
+            bool lit = chef.FlashlightLight.enabled;
+            Room.Trace($"Cloak {name}: phase={state.Cloak} elapsed={elapsed:F3} light={lit} hidden={body.Count(r => r.forceRenderingOff)}");
+            Check($"cloak {name} keeps the flashlight setting and masks its beam", state.Cloak == expected &&
+                chef.FlashlightOnVar.Value && lit == (expected == CloakPhase.None));
+            if (expected is CloakPhase.Entering or CloakPhase.Leaving)
+                Check($"cloak {name} shows a partially visible body", body.Any(r => !r.forceRenderingOff &&
+                    r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseColor") &&
+                    r.sharedMaterial.GetColor("_BaseColor").a is > .05f and < .95f));
+            Snapshot("cloak-" + name);
+        }
+
+        Phase("before", CloakPhase.None);
+        yield return null;
+        Check("G begins the fade only once", Room.TryChefSkill() && !Room.TryChefSkill());
+        yield return Delay(.35f);
+        Phase("entering", CloakPhase.Entering);
+        yield return Delay(.5f);
+        Phase("hidden", CloakPhase.Hidden);
+        Check("cloak hides the body and torch without spending cooldown", body.All(r => r.forceRenderingOff) &&
+            chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef).Wait == 0);
+        rat.TauntServerRpc();
+        yield return Delay(.3f);
+        Check("scouting cannot reveal a hidden chef", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time &&
+            !OutlineCovers(chef));
+        rat.TauntServerRpc();
+        yield return Delay(.2f);
+        Check("G starts the reveal only once", Room.TryChefSkill() && !Room.TryChefSkill());
+        yield return Delay(.525f);
+        Phase("leaving", CloakPhase.Leaving);
+        yield return Delay(.7f);
+        Phase("after", CloakPhase.None);
+        Check("fully visible chef can immediately cloak again", body.All(r => !r.forceRenderingOff) &&
+            !chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } &&
+            Room.TryChefSkill() && Jobs.State(chef).Cloak == CloakPhase.Entering && !Room.TryChefSkill());
+
+        static bool Shift()
+        {
+            DrillInput.PressSprint = true;
+            bool pressed = LocalView.ActionPressed();
+            DrillInput.PressSprint = false;
+            return pressed && Room.TryChefSkill();
+        }
+
+        // 让同一次 Use 按下同时经过技能输入和原生交互，确保只显形，不会顺手抓鼠。
+        Room.Select(Course.Listening);
+        yield return Delay(.45f);
+        chef.CameraPositionTransform.LookAt(rat.CharacterController.bounds.center);
+        yield return Delay(.25f);
+        DrillInput.PressUse = true;
+        Check("6 faces a grabbable rat and Use cannot start cloak", chef.IsControlled &&
+            chef.PossibleInteractables.Any(i => i is RatPickupInteractable) && !LocalView.ActionPressed());
+        DrillInput.PressUse = false;
+        Check("Shift starts cloak once", Jobs.State(chef).Style == ChefStyle.Cloak && Shift() && !Shift());
+        DrillInput.PressUse = true;
+        Check("Use cannot interrupt the fade", !LocalView.ActionPressed());
+        DrillInput.PressUse = false;
+        yield return Delay(.85f);
+        DrillInput.PressUse = true;
+        Check("native Use reveals a hidden chef", Jobs.State(chef).Cloak == CloakPhase.Hidden &&
+            LocalView.ActionPressed() && Room.TryChefSkill());
+        yield return null;
+        Check("revealing blocks repeated Use and grabbing", Jobs.State(chef).Cloak == CloakPhase.Leaving &&
+            !LocalView.ActionPressed() && !chef.HeldRat);
+        DrillInput.PressUse = false;
+        float timeout = Time.unscaledTime + 2f;
+        while (Jobs.State(chef).Cloak == CloakPhase.Leaving && Time.unscaledTime < timeout)
+            yield return null;
+        Check("no queued grab or cooldown on the first visible frame", !chef.HeldRat && !rat.IsHeldByChef &&
+            Jobs.State(chef) is { Cloak: CloakPhase.None, Wait: 0, Cooldown: 0 } && Shift());
+        yield return Delay(.85f);
+        Room.Select(Course.Cloak);
+        yield return Delay(.35f);
+        Check("switching courses mid-cloak restores the chef", Jobs.State(rat).Cloak == CloakPhase.None &&
+            body.All(r => !r.forceRenderingOff) && chef.FlashlightLight.enabled && Jobs.State(chef).Wait == 0);
+        Session.Style = ChefStyle.Listen;
+        DrillInput.Move = null;
+    }
+
+    private static IEnumerator CheckCageSkills(RatController rat)
+    {
+        var cell = GameManager.instance.RatCage.RatTargetTransform;
+        Room.Select(Course.Wildcard, job => job == Job.Scout);
+        yield return Delay(.4f);
+        rat.TauntServerRpc();
+        yield return Delay(.25f);
+        var scout = Jobs.State(rat);
+        rat.TeleportTo(cell.position, cell.rotation);
+        yield return Delay(.35f);
+        var caged = Jobs.State(rat);
+        Check("caging a wildcard ends scouting without changing its draw", rat.IsInCage() && scout.BoostUntil > 0 &&
+            caged.Job == Job.Scout && caged.BoostUntil == 0 && caged.Wait > 0 && !ScoutVision.Image &&
+            caged.RotationAt == scout.RotationAt && !Jobs.Use(rat));
+        Snapshot("cage-wildcard");
+
+        Room.Select(Course.Spring);
+        rat.TeleportTo(cell.position, cell.rotation);
+        yield return Delay(.5f);
+        Check("caged rats cannot start a springboard or spend its cooldown", rat.IsInCage() &&
+            rat.IsGroundedOrClimbing && !Jobs.Use(rat) && Springboard.Left(rat) == 0 && Jobs.State(rat).Wait == 0);
+
+        Room.Select(Course.Wildcard, job => job == Job.Magician);
+        rat.TeleportTo(cell.position, cell.rotation);
+        yield return Delay(.45f);
+        Check("wildcard magician can still exchange a cage seat", rat.IsInCage() && Jobs.State(rat).Job == Job.Magician &&
+            Jobs.Use(rat));
+        yield return Delay(.35f);
+        Check("the prisoner changed without opening the door", !rat.IsInCage() && Exercises.Trapped == 1 &&
+            !Exercises.Door.IsOpenVar.Value);
+    }
+
+    private static IEnumerator CheckGlidePush(RatController rat)
+    {
+        var step = new WaitForFixedUpdate();
+        foreach (bool sprint in new[] { false, true })
+        {
+            Room.Select(Course.Flight);
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.35f);
+            Exercises.Assist(Course.Flight);
+            DrillInput.HoldJump = true;
+            yield return Delay(.35f);
+            // 由原版 Update 接收一次冲刺按下沿。先松开跳跃测原版水平推力，下一步再滑翔。
+            DrillInput.PressSprint = DrillInput.HoldSprint = sprint;
+            yield return null;
+            DrillInput.PressSprint = false;
+            DrillInput.Move = Vector2.up;
+            DrillInput.HoldJump = false;
+            yield return step;
+            var native = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up);
+            Check($"native airborne input sprint={sprint}", rat.IsSprinting == sprint && !Movement.Gliding &&
+                !rat.IsGroundedOrClimbing && native.sqrMagnitude > 0);
+            float energy = rat.SprintAmountVar.Value;
+            DrillInput.HoldJump = true;
+            yield return step;
+            var push = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up) - native * rat.Movement.AirDrag;
+            float ratio = push.magnitude / native.magnitude;
+            float cost = (energy - rat.SprintAmountVar.Value) / Time.fixedDeltaTime;
+            Room.Trace($"Glide sprint={sprint} push={ratio:F3} cost={cost:F3}");
+            Check($"glide adds horizontal thrust and pays both applicable costs sprint={sprint}",
+                Movement.Gliding && Movement.FastGlide == sprint &&
+                Mathf.Abs(ratio - (sprint ? 1.7f : 1.25f)) < .01f &&
+                Mathf.Abs(cost - .18f - (sprint ? 1f / rat.Movement.SprintDuration : 0)) < .001f);
+            yield return Delay(.08f);
+            Snapshot(sprint ? "glide-sprint" : "glide");
+            DrillInput.HoldJump = DrillInput.HoldSprint = false;
+            DrillInput.Move = null;
+        }
+    }
+
     private static IEnumerator CheckWallClimb(RatController rat, bool sprint)
     {
         var away = Exercises.ToWall();

@@ -39,8 +39,8 @@ class CatalogueTests(unittest.TestCase):
         first, second = fighter["moves"]
         # Keep both action IDs valid so only the duplicate role can fail.
         listen = self.by_id["listen"]
-        with patch.dict(listen["moves"][0], id="hunt.ping", resourceKey="self.hunt.ping"):
-            self.reject(listen, "id", "hunt")
+        with patch.dict(listen["moves"][0], id="scarecrow.ping", resourceKey="self.scarecrow.ping"):
+            self.reject(listen, "id", "scarecrow")
         with patch.dict(second, resourceKey=first["resourceKey"]):
             self.reject(second, "id", first["id"])
         self.reject(second, "id", "scout.escape", "fighter.", "fighter.a.b")
@@ -60,11 +60,17 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
                          {"魔术师", "跳板鼠"})
 
+    def test_rotation_uses_the_current_skills_cage_permission(self):
+        allowed = {i["name"] for i in self.ideas if i.get("job", {}).get("inCage")}
+        self.assertEqual(allowed, {"通灵师", "魔术师"})
+        rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/SkillRules.cs").read_text(encoding="utf-8")
+        self.assertEqual({self.by_id[key.lower()]["name"] for key in re.findall(r"\bJob\.(\w+)", rules)}, allowed)
+
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
             ("bowl", "BowlTrick", {"TryUse"}),
             ("spring", "Springboard", {"Begin", "Jump"}),
-            ("dash", "Dash", {"Begin", "Apply"}),
+            ("dash", "Dash", {"Begin", "Apply", "Before"}),
             ("ticket", "Ticket", {"Begin", "Tick"}),
         ):
             with self.subTest(role=key):
@@ -98,6 +104,14 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(move["resourceKey"], "self.fighter")
             self.reject(move, "resourceKey", "self." + move["id"])
 
+    def test_fighter_frequency_is_shared_and_the_escape_window_only_affects_access(self):
+        moves = {m["id"]: m["budget"] for m in self.by_id["fighter"]["moves"]}
+        escape = moves["fighter.escape"]
+        self.assertEqual(escape["A"], 0)
+        self.assertEqual(moves["fighter.stamina"]["F"], 1)  # 45 s is in the 16–45 s band.
+        self.assertEqual(escape["F"], 1)
+        self.reject(escape, "F", 0, 2)
+
     def test_sprint_saving_and_forced_drops_are_separate_effects(self):
         ops = {m["id"]: {a["op"] for a in m["atoms"]} for r in self.roles for m in r["moves"]}
         self.assertEqual({key for key in ops if "preserve_stamina" in ops[key]}, {"fighter.stamina", "fighter.escape"})
@@ -118,7 +132,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(len(wildcard["moves"]), 1)
         move = wildcard["moves"][0]
         self.assertEqual(move["resourceKey"], "self.wildcard.rotate")
-        self.assertEqual({a["op"] for a in move["atoms"]}, {"draw_skill", "rotate_skill", "show_skill"})
+        self.assertEqual({a["op"] for a in move["atoms"]}, {"draw_skill", "rotate_skill", "show_skill", "check_cage"})
         self.reject(wildcard, "moves", wildcard["moves"] + [self.move])
 
     def test_glide_and_projection_include_their_optional_branches(self):
@@ -135,11 +149,37 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(effects[effect], "src/RatLab.Advanced/Recall.cs#" + method)
         self.assertEqual(effects["warn_landing"], "src/RatLab.Advanced/FieldEffects.cs#LateUpdate")
 
-    def test_hunt_covers_instant_and_timed_lock(self):
-        hunt = self.by_id["hunt"]["moves"][0]
-        methods = {a["source"] for a in hunt["atoms"]}
-        for method in ("Begin", "Tick"):
-            self.assertIn("src/RatLab.Advanced/Rules/HuntRules.cs#" + method, methods)
+    def test_glide_keeps_horizontal_and_sprint_acceleration_in_one_action(self):
+        glide, = self.by_id["glider"]["moves"]
+        sources = {a["op"]: a["source"] for a in glide["atoms"]}
+        self.assertEqual(sources["accelerate"], "src/RatLab.Advanced/Movement.cs#Glide")
+        self.assertEqual(sources["boost_sprint"], "src/RatLab.Advanced/Rules/Flight.cs#GlideStep")
+
+    def test_cloak_hides_the_chef_and_prevents_interaction_until_visible(self):
+        move, = self.by_id["cloak"]["moves"]
+        self.assertEqual(move["resourceKey"], "self.cloak.hide")
+        effects = {a["op"]: a["source"].removeprefix("src/RatLab.Advanced/") for a in move["atoms"]}
+        self.assertEqual(effects["toggle_cloak"], "Rules/CloakRules.cs#Toggle")
+        self.assertEqual(effects["fade_body"], "Rules/CloakRules.cs#Opacity")
+        self.assertEqual(effects["ring_bell"], "CloakSound.cs#Apply")
+        self.assertEqual(effects["block_grab"], "CloakGuard.cs#Grab")
+        self.assertEqual(effects["block_pickup"], "CloakGuard.cs#PickUp")
+        self.assertEqual(effects["block_interactions"], "CloakGuard.cs#HideInteractions")
+        self.assertEqual(effects["block_breath"], "Stealth.cs#Tick")
+        self.assertEqual(effects["hide_outline"], "ScoutVision.cs#Show")
+        self.assertEqual(effects["reveal_on_use"], "LocalView.cs#ActionPressed")
+        self.assertEqual(effects["reenter_cloak"], "ChefSkills.cs#Begin")
+        self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
+        self.assertTrue({"start_cooldown", "accelerate", "hide_proximity", "show_outline"}.isdisjoint(effects))
+
+    def test_only_cloak_has_no_cooldown_in_the_team_planner(self):
+        styles = [idea for idea in self.ideas if idea.get("chefStyle")]
+        self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐身鬼"])
+        cloak, = self.by_id["cloak"]["moves"]
+        self.assertEqual(cloak["budget"]["F"], 2)
+        self.assertIn("无冷却", cloak["cost"])
+        self.assertIn("使用键", cloak["trigger"])
+
 
     def test_integer_scales_are_closed_and_complete(self):
         scores = self.move["budget"]

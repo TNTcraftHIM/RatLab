@@ -7,37 +7,70 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v12";
+    internal const string Channel = "ratlab.advanced.v13";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int DecoyBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
-    private static uint _previous;
+    private static GameManager _game;
+    private static bool _host;
+    private static uint _epoch, _previous;
 
-    internal static uint Epoch { get; private set; }
+    // 本地物理步可能早于 Poll。连接、世界或主客身份变化后，旧帧立即失效。
+    internal static uint Epoch => _epoch != 0 && Playing ? _epoch : 0;
 
-    private static bool Playing => _network && _network == NetworkManager.Singleton && _network.IsConnectedClient &&
-        !_network.ShutdownInProgress && GameManager.instance && GameManager.instance.CurrentGameState.Value == GameState.InGame &&
-        GameManager.instance.GameModeVar.Value == GameMode.Versus && !GameManager.instance.InTestModeVar.Value &&
-        GameManager.instance.CurrentGameResult.Value == GameResult.None;
+    private static bool Playing
+    {
+        get
+        {
+            var game = GameManager.instance;
+            return _network && ReferenceEquals(_network, NetworkManager.Singleton) && _network.IsConnectedClient &&
+                !_network.ShutdownInProgress && _messages == _network.CustomMessagingManager &&
+                game && game.IsSpawned && ReferenceEquals(game.NetworkManager, _network) &&
+                (_epoch == 0 || (ReferenceEquals(_game, game) && _host == _network.IsHost)) &&
+                game.CurrentGameState.Value == GameState.InGame && game.GameModeVar.Value == GameMode.Versus &&
+                !game.InTestModeVar.Value && game.CurrentGameResult.Value == GameResult.None;
+        }
+    }
 
     public static void Poll()
     {
         var net = NetworkManager.Singleton;
         var current = net && net.IsConnectedClient && !net.ShutdownInProgress ? net.CustomMessagingManager : null;
-        if (_messages != current)
+        if (_messages != current || (current != null && !ReferenceEquals(_network, net)))
         {
-            ClearMatch();
-            _previous = 0;
-            _messages?.UnregisterNamedMessageHandler(Channel);
-            _network = current == null ? null : net;
+            Close();
+            if (current == null)
+                return;
+            _network = net;
             _messages = current;
-            _messages?.RegisterNamedMessageHandler(Channel, Receive);
+            _network.OnClientDisconnectCallback += Disconnected;
+            _messages.RegisterNamedMessageHandler(Channel, Receive);
         }
-        if (Epoch != 0 && !Playing)
-            ClearMatch();
+        if (_epoch != 0 && !Playing)
+            EndMatch();
+    }
+
+    private static void Disconnected(ulong id)
+    {
+        if (id == _network.LocalClientId || id == NetworkManager.ServerClientId)
+            Close();
+        else if (_host && _epoch != 0)
+            Jobs.EndStruggle(id);
+    }
+
+    public static void Close()
+    {
+        if (_network is null)
+            return;
+        _network.OnClientDisconnectCallback -= Disconnected;
+        _messages.UnregisterNamedMessageHandler(Channel);
+        _network = null;
+        _messages = null;
+        EndMatch();
+        _previous = 0;
     }
 
     public static bool BeginMatch(bool enabled)
@@ -46,48 +79,76 @@ internal static class Session
         if (!Playing || !_network.IsHost)
             return false;
         // 即便两局之间没有轮询到大厅，关闭进阶也必须结束上一局。
-        ClearMatch();
+        EndMatch();
         if (!enabled)
             return false;
+        uint epoch;
         do
         {
-            Epoch = unchecked((uint)Guid.NewGuid().GetHashCode());
+            epoch = unchecked((uint)Guid.NewGuid().GetHashCode());
         }
-        while (Epoch == 0 || Epoch == _previous);
+        while (epoch == 0 || epoch == _previous);
+        Open(epoch);
         return true;
     }
 
-    private static void ClearMatch()
+    private static void Open(uint epoch)
     {
-        if (Epoch == 0)
+        _epoch = epoch;
+        _host = _network.IsHost;
+        _game = GameManager.instance;
+        _game.CurrentGameState.OnValueChanged += StateChanged;
+    }
+
+    // 同一连接可能在两次 Update 之间离开并重新进入 InGame。
+    private static void StateChanged(GameState previous, GameState current)
+    {
+        if (current != GameState.InGame)
+            EndMatch();
+    }
+
+    public static void EndHostMatch()
+    {
+        if (_host)
+            EndMatch();
+    }
+
+    private static void EndMatch()
+    {
+        if (_epoch == 0)
             return;
+        _game.CurrentGameState.OnValueChanged -= StateChanged;
+        _game = null;
         // 同一连接重开时，上一局的迟到状态不能抢先成为新局首帧。
-        _previous = Epoch;
-        Epoch = 0;
-        FieldEffects.Clear();
+        _previous = _epoch;
+        _epoch = 0;
+        LocalView.Receive(default);
+        if (_host)
+            Plugin.Exit();
+        _host = false;
     }
 
     public static void RequestAction()
     {
-        if (Epoch == 0 || !Playing)
+        if (Epoch == 0)
             return;
-        if (_network.IsHost)
+        if (_host)
         {
             Plugin.RequestAction(_network.LocalClientId);
             return;
         }
         using var packet = new FastBufferWriter(ActionBytes, Allocator.Temp);
-        packet.WriteValueSafe(Epoch);
+        packet.WriteValueSafe(_epoch);
         packet.WriteByteSafe(0);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
     public static void RequestDecoy(float yaw)
     {
-        if (Epoch == 0 || !Playing || _network.IsHost || !(yaw >= 0 && yaw < 360))
+        if (Epoch == 0 || _host || !(yaw >= 0 && yaw < 360))
             return;
         using var packet = new FastBufferWriter(DecoyBytes, Allocator.Temp);
-        packet.WriteValueSafe(Epoch);
+        packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(yaw);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
@@ -99,7 +160,7 @@ internal static class Session
         int size = reader.Length - reader.Position;
         if (_network.IsHost)
         {
-            if (Epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
+            if (_epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
                 (size != ActionBytes && size != DecoyBytes))
                 return;
         }
@@ -107,7 +168,7 @@ internal static class Session
             return;
 
         reader.ReadValueSafe(out uint epoch);
-        if (epoch == 0 || (Epoch != 0 ? epoch != Epoch : epoch == _previous || size != FrameBytes))
+        if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous || size != FrameBytes))
             return;
 
         if (_network.IsHost)
@@ -136,29 +197,32 @@ internal static class Session
         }
 
         reader.ReadValueSafe(out Frame frame);
-        if (frame.Phase == Phase.Off && Epoch != 0)
+        if (frame.Phase == Phase.Off && _epoch != 0)
         {
-            ClearMatch();
-            LocalView.Receive(default);
+            EndMatch();
             return;
         }
         if (frame.Phase != Phase.Match || !ValidRole(frame) ||
             frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
-            frame.Cue is < Cue.None or > Cue.Quiet || frame.HuntPhase is < 0 or > 3 ||
+            frame.Tuning.GlideSpeed > 100 || frame.Tuning.GlideSprint > 100 ||
+            frame.Cue is < Cue.None or > Cue.Quiet ||
             frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
             return;
-        Epoch = epoch;
+        if (_epoch == 0)
+            Open(epoch);
         LocalView.Receive(frame);
     }
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Spring &&
-        frame.CarryBoost <= 35 &&
-        frame.RotationAt >= 0 && frame.RotationAt < double.PositiveInfinity;
+        frame.CarryBoost <= 35 && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
+        frame.Cloak <= CloakPhase.Leaving;
+
+    private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {
-        if (Epoch == 0 || !Playing || !_network.IsHost)
+        if (Epoch == 0 || !_host)
             return;
         if (!recipient.HasValue || recipient == _network.LocalClientId)
         {
@@ -167,7 +231,7 @@ internal static class Session
                 return;
         }
         using var packet = new FastBufferWriter(CastBytes, Allocator.Temp);
-        packet.WriteValueSafe(Epoch);
+        packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in cast);
         foreach (ulong id in _network.ConnectedClientsIds)
             if (id != _network.LocalClientId && (!recipient.HasValue || id == recipient))
@@ -176,7 +240,7 @@ internal static class Session
 
     public static void Send(ulong to, Frame value)
     {
-        if (Epoch == 0 || !Playing || !_network.IsHost || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value))
+        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value))
             return;
         if (to == _network.LocalClientId)
         {
@@ -184,7 +248,7 @@ internal static class Session
             return;
         }
         using var packet = new FastBufferWriter(FrameBytes, Allocator.Temp);
-        packet.WriteValueSafe(Epoch);
+        packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in value);
         _messages.SendNamedMessage(Channel, to, packet);
     }

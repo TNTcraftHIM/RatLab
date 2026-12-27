@@ -35,6 +35,7 @@ public enum GameResult { None, Over }
 public enum GameGoal { StealReservedSign, StealRing }
 public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
 public enum ChefMovementState { Default, Crouching, Prone }
+public enum InteractionKey { Use }
 public class StartScreen { }
 public class GameMessageElement
 {
@@ -73,7 +74,8 @@ public class InputController : Component
     public static InputController instance = new();
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
-    public bool sprint, sprintHeld, taunt;
+    public bool sprint, sprintHeld, taunt, use;
+    public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use && use;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
     public bool GetSprint() => sprintHeld;
@@ -133,6 +135,11 @@ public class GameManager : Behaviour
 }
 public class PlayerController : Behaviour
 {
+    public List<Interactable> PossibleInteractables = new();
+    public int ProcessedTargets;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    protected void PerformInteractions() => ProcessedTargets += PossibleInteractables.Count;
+    public void Interact() => PerformInteractions();
     public PickUpInteractable HeldObject;
     public bool ControllerEnabled = true;
     public void AlignDuringTeleport()
@@ -232,6 +239,10 @@ public sealed class HideInObjectHelper
 public class RatController : PlayerController
 {
     public Transform FirstPersonCameraPosition = new();
+    public Transform BodyTransform = new() { localScale = new Vector3(1, 1, 1) };
+    public enum RatMovementState { Normal }
+    public V<RatMovementState> MovementStateVar = new();
+    public V<bool> IsGroundedVar = new(true);
     public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
@@ -253,7 +264,7 @@ public class RatController : PlayerController
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
     public void MoveToCageClientRpc(Vector3 position, Quaternion rotation) => CharacterController.transform.position = position;
-    public bool IsInCage() => caged;
+    public bool IsInCage() => !IsHeldByChef && caged;
     public Component Teleport;
     public Component GetCurrentTeleport() => Teleport;
     public bool IsStunnedOrDead() => RatStateVar.Value != RatState.Normal;
@@ -264,6 +275,7 @@ public class RatController : PlayerController
     public class Speed
     {
         public float SprintAcceleration = .42f;
+        public float AirAcceleration = .30f;
         public float Gravity = .25f;
         public float JumpStrength = .1f;
         public float SprintDuration = 5f;
@@ -370,6 +382,19 @@ public class TrapRatInteractable : Behaviour
 public abstract class Interactable : Behaviour
 {
     private float interactionTimer;
+    public int Taps;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void StartTimedInteractionServerRpc(NetworkBehaviourReference playerReference)
+    {
+        if (IsServer && playerReference.TryGet(out PlayerController player))
+            StartInteract(player);
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PerformTapServerRpc(NetworkBehaviourReference playerReference)
+    {
+        if (IsServer && playerReference.TryGet(out PlayerController player))
+            Taps++;
+    }
     public V<bool> IsTimingVar = new();
     public V<float> FillAmountVar = new();
     public V<NetworkBehaviourReference> InteractingPlayerVar = new();

@@ -7,19 +7,20 @@ namespace RatLab.Tests.Transport;
 
 public class SessionTests : IDisposable
 {
-    private const string PreviousChannel = "ratlab.advanced.v11";
+    private const string PreviousChannel = "ratlab.advanced.v12";
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
 
     public SessionTests()
     {
-        GameManager.instance = new GameManager();
         NetworkManager.Singleton = _net;
+        GameManager.instance = new GameManager();
         _net.ConnectedClients.Add(0, new object());
         _net.ConnectedClients.Add(7, new object());
         Plugin.ActionRequests.Clear();
         Plugin.DecoyRequests.Clear();
+        Plugin.Exits = 0;
         LocalView.Received.Clear();
         FieldEffects.Events.Clear();
     }
@@ -53,10 +54,15 @@ public class SessionTests : IDisposable
         {
             30, 2, 35, 22, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
-            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10, 25, 30, 18, 25, 0
+            30, 26, 22, 6, 18, 15, 5, 20, 60,
+            8, 10, 25, 30, 18, 25, 25, 45
         };
-        Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 144));
-        Assert.Equal(defaults, sent.Bytes[152..]);
+        Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 120));
+        Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));
+        Assert.Equal((byte)CloakPhase.None, sent.Bytes[136]);
+        Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 141));
+        Assert.Equal(defaults, sent.Bytes[149..184]);
+        Assert.Equal(0, sent.Bytes[184]);
         Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
@@ -80,6 +86,33 @@ public class SessionTests : IDisposable
         Assert.NotEqual(old, Session.Epoch);
         Bus.Inject(7, Command(old, 0));
         Assert.Empty(Plugin.ActionRequests);
+    }
+
+    [Fact]
+    public void EndAndUnloadReleaseExactlyOneHostRoundAndAllHandlers()
+    {
+        uint first = StartHostRound();
+        Session.EndHostMatch();
+        Session.EndHostMatch();
+        Session.RequestAction();
+        Bus.Inject(7, Command(first, 0));
+        Assert.Empty(Plugin.ActionRequests);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+        Assert.Equal(1, Plugin.Exits);
+        Assert.Equal(Phase.Off, Assert.Single(LocalView.Received).Phase);
+
+        uint second = StartHostRound();
+        Assert.NotEqual(first, second);
+        Session.Close();
+        Session.Close();
+        Bus.Inject(7, Command(second, 0));
+        Assert.Empty(Plugin.ActionRequests);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(2, Plugin.Exits);
+        Assert.Null(Bus.Handler);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+        Assert.Equal(0, _net.DisconnectSubscribers);
     }
 
     [Fact]
@@ -177,25 +210,6 @@ public class SessionTests : IDisposable
         Assert.Equal(0u, Session.Epoch);
     }
 
-    [Theory]
-    [InlineData(-1)]
-    [InlineData(4)]
-    public void UnknownHuntStagesCannotStartOrReplaceTheCurrentView(int stage)
-    {
-        SetClient();
-        ChangeState(GameState.InGame);
-        var invalid = Encode(81, Match with { HuntPhase = stage });
-        Bus.Inject(0, invalid);
-        Assert.Equal(0u, Session.Epoch);
-        Assert.Empty(LocalView.Received);
-
-        Bus.Inject(0, Encode(81, Match));
-        Bus.Inject(0, invalid);
-        Assert.Equal(Match, Assert.Single(LocalView.Received));
-        Bus.Inject(0, Encode(81, Match with { HuntPhase = 3 }));
-        Assert.Equal(3, LocalView.Received[^1].HuntPhase);
-    }
-
     [Fact]
     public void DelayedPacketsFromThePreviousMatchCannotStartTheNextOne()
     {
@@ -210,7 +224,128 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(82, Match));
         Bus.Inject(0, Encode(81, Match));
         Assert.Equal(82u, Session.Epoch);
-        Assert.Equal(2, LocalView.Received.Count);
+        Assert.Equal(new[] { Match, default, Match }, LocalView.Received);
+    }
+
+    [Fact]
+    public void AClientCanSwitchRoundsBetweenPollsWithoutAcceptingLateCommandsOrEffects()
+    {
+        StartClientRound();
+        var state = GameManager.instance.CurrentGameState;
+        var hidden = Match with { Cloak = CloakPhase.Hidden, CloakActor = 9, CloakAt = 22.75 };
+        Bus.Inject(0, Encode(81, hidden));
+        Assert.Equal(hidden, LocalView.Received[^1]);
+        state.Value = GameState.InitializingGame;
+        state.Value = GameState.InGame;
+        Session.RequestAction();
+        Session.RequestDecoy(30);
+        Bus.Inject(0, Encode(81, hidden));
+        Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Rat }));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, state.Subscribers);
+        Assert.Equal(default(Frame), LocalView.Received[^1]);
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, Encode(82, Match));
+        Bus.Inject(0, Encode(81, hidden));
+        Assert.Equal(Match, LocalView.Received[^1]);
+        Assert.Equal(82u, Session.Epoch);
+        Assert.Empty(Bus.Sent);
+        Session.RequestAction();
+        Assert.Equal(Command(82, 0), Assert.Single(Bus.Sent).Bytes);
+        Assert.Equal(0, Plugin.Exits);
+    }
+
+    [Fact]
+    public void ChangingAuthorityCannotReuseThePreviousHostsEpoch()
+    {
+        uint epoch = StartHostRound();
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Assert.Equal(0u, Session.Epoch);
+        Session.RequestAction();
+        Bus.Inject(0, Encode(epoch, Match));
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LocalView.Received);
+        Session.Poll();
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(1, Plugin.Exits);
+
+        uint next = epoch == 81 ? 82u : 81u;
+        Bus.Inject(0, Encode(next, Match));
+        Session.EndHostMatch();
+        Assert.Equal(next, Session.Epoch);
+        _net.IsHost = true;
+        _net.LocalClientId = 0;
+        Bus.Inject(7, Command(next, 0));
+        Session.RequestAction();
+        Session.Poll();
+        Assert.Empty(Plugin.ActionRequests);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(1, Plugin.Exits);
+    }
+
+    [Fact]
+    public void AReplacementWorldCannotUseTheOldViewsOrStateCallbacks()
+    {
+        StartClientRound();
+        var previous = GameManager.instance;
+        GameManager.instance = new GameManager();
+        GameManager.instance.CurrentGameState.Value = GameState.InGame;
+        Assert.Equal(0u, Session.Epoch);
+        Session.RequestAction();
+        Bus.Inject(0, Encode(81, new Cast { Kind = EffectKind.Dash }));
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Session.Poll();
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, previous.CurrentGameState.Subscribers);
+        Bus.Inject(0, Encode(81, Match));
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(82, Match));
+        previous.CurrentGameState.Value = GameState.InLobby;
+        Assert.Equal(82u, Session.Epoch);
+    }
+
+    [Fact]
+    public void ReplacingTheMessageBusInvalidatesItsRequestsBeforePolling()
+    {
+        StartClientRound();
+        var old = Bus;
+        _net.CustomMessagingManager = new CustomMessagingManager();
+        Assert.Equal(0u, Session.Epoch);
+        Session.RequestDecoy(30);
+        old.Inject(0, Encode(81, new Cast { Kind = EffectKind.Ticket }));
+        Assert.Empty(old.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Session.Poll();
+        Assert.Null(old.Handler);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(82, Match));
+        Assert.Equal(82u, Session.Epoch);
+    }
+
+    [Fact]
+    public void RebindingTheSameChannelTransfersOnlyTheConnection()
+    {
+        StartClientRound();
+        var next = new NetworkManager { LocalClientId = 7, CustomMessagingManager = Bus };
+        NetworkManager.Singleton = next;
+        GameManager.instance = new GameManager();
+        GameManager.instance.CurrentGameState.Value = GameState.InGame;
+        Assert.Equal(0u, Session.Epoch);
+        Session.Poll();
+        Assert.Equal(0, _net.DisconnectSubscribers);
+        Assert.Equal(1, next.DisconnectSubscribers);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(82, Match));
+        _net.Disconnect(7);
+        Assert.Equal(82u, Session.Epoch);
+        Session.Close();
+        Assert.Equal(0, next.DisconnectSubscribers);
+        Assert.Null(Bus.Handler);
+        Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
+        Assert.Equal(0, Plugin.Exits);
     }
 
     [Fact]
@@ -218,9 +353,9 @@ public class SessionTests : IDisposable
     {
         StartClientRound();
         _net.Disconnect(_net.LocalClientId);
-        Session.Poll();
         Assert.Null(Bus.Handler);
         Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(0, _net.DisconnectSubscribers);
         _net.IsConnectedClient = true;
         Session.Poll();
         Bus.Inject(0, Encode(92, Match));
@@ -229,8 +364,15 @@ public class SessionTests : IDisposable
         NetworkManager.Singleton = next;
         Session.Poll();
         Assert.Null(Bus.Handler);
+        Assert.Equal(0, _net.DisconnectSubscribers);
         Assert.NotNull(next.CustomMessagingManager.Handler);
         Assert.Equal(0u, Session.Epoch);
+        next.CustomMessagingManager.Inject(0, Encode(93, Match));
+        Assert.Equal(0u, Session.Epoch);
+        GameManager.instance = new GameManager();
+        ChangeState(GameState.InGame);
+        next.CustomMessagingManager.Inject(0, Encode(93, Match));
+        Assert.Equal(93u, Session.Epoch);
     }
 
     [Fact]
@@ -239,6 +381,9 @@ public class SessionTests : IDisposable
         SetClient();
         ChangeState(GameState.InGame);
         var game = GameManager.instance;
+        game.IsSpawned = false;
+        Bus.Inject(0, Encode(81, Match));
+        game.IsSpawned = true;
         game.GameModeVar.Value = GameMode.Coop;
         Bus.Inject(0, Encode(81, Match));
         game.GameModeVar.Value = GameMode.Versus;
@@ -265,6 +410,7 @@ public class SessionTests : IDisposable
             SpiritRecharge = 6,
             SwapCost = 20,
             ChefCd = 35,
+            Scarecrow = 7,
             EchoTenths = 30,
             CageCd = 75,
             RecallWindupTenths = 12,
@@ -272,40 +418,111 @@ public class SessionTests : IDisposable
             WallCost = 30,
             RotationSeconds = 45,
             BowlCd = 19,
-            SpringCd = 29
+            SpringCd = 29,
+            GlideSpeed = 0,
+            GlideSprint = 100
         };
-        var frame = new Frame { Phase = Phase.Match, Job = Job.Fighter, Actor = 107, RotationAt = 112.625, Tuning = tuning };
-        Session.Send(0, frame with { Actor = 100, Job = Job.Chef, RotationAt = 0 });
-        Assert.Equal(tuning, Assert.Single(LocalView.Received).Tuning);
+        var frame = new Frame
+        {
+            Phase = Phase.Match,
+            Job = Job.Fighter,
+            Actor = 107,
+            RotationAt = 112.625,
+            Tuning = tuning,
+            CloakActor = (1ul << 40) + 100,
+            CloakAt = 128.375,
+            Cloak = CloakPhase.Hidden,
+            Ovens = OvenProgress.Kitchen
+        };
+        var chef = frame with { Actor = frame.CloakActor, Job = Job.Chef, Style = ChefStyle.Cloak, RotationAt = 0 };
+        Session.Send(0, chef);
+        Assert.Equal(chef, Assert.Single(LocalView.Received));
         LocalView.Received.Clear();
         Session.Send(9, frame);
         Session.Send(7, frame);
         var sent = Assert.Single(Bus.Sent);
         Assert.Equal(7ul, sent.Id);
         Assert.Equal(Session.Channel, sent.Channel);
-        Assert.Equal(188, sent.Bytes.Length);
+        Assert.Equal(185, sent.Bytes.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(sent.Bytes));
-        Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 144));
-        Assert.Equal(tuning.TricksterCd, sent.Bytes[152]);
-        Assert.Equal(tuning.CageCd, sent.Bytes[180]);
-        Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[181]);
-        Assert.Equal(tuning.RecallRecoveryTenths, sent.Bytes[182]);
-        Assert.Equal(tuning.WallCost, sent.Bytes[183]);
-        Assert.Equal(tuning.RotationSeconds, sent.Bytes[184]);
-        Assert.Equal(tuning.BowlCd, sent.Bytes[185]);
-        Assert.Equal(tuning.SpringCd, sent.Bytes[186]);
-        Assert.Equal(0, sent.Bytes[187]);
+        Assert.Equal(chef.Actor, BitConverter.ToUInt64(sent.Bytes, 120));
+        Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, 128));
+        Assert.Equal((byte)CloakPhase.Hidden, sent.Bytes[136]);
+        Assert.Equal((int)frame.Ovens, BitConverter.ToInt32(sent.Bytes, 137));
+        Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 141));
+        Assert.Equal(tuning.TricksterCd, sent.Bytes[149]);
+        Assert.Equal(tuning.Scarecrow, sent.Bytes[170]);
+        Assert.Equal(tuning.CageCd, sent.Bytes[175]);
+        Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[176]);
+        Assert.Equal(tuning.RecallRecoveryTenths, sent.Bytes[177]);
+        Assert.Equal(tuning.WallCost, sent.Bytes[178]);
+        Assert.Equal(tuning.RotationSeconds, sent.Bytes[179]);
+        Assert.Equal(tuning.BowlCd, sent.Bytes[180]);
+        Assert.Equal(tuning.SpringCd, sent.Bytes[181]);
+        Assert.Equal(tuning.GlideSpeed, sent.Bytes[182]);
+        Assert.Equal(tuning.GlideSprint, sent.Bytes[183]);
+        Assert.Equal(0, sent.Bytes[184]);
 
         // 切到新接收端，直接重放房主实际发出的包，避免测试自己编码掩盖发送错误。
-        _net.ShutdownInProgress = true;
-        Session.Poll();
-        _net.ShutdownInProgress = false;
-        SetClient();
-        ChangeState(GameState.InGame);
+        ReconnectAsClient();
         Bus.Inject(NetworkManager.ServerClientId, sent.Bytes);
         var received = Assert.Single(LocalView.Received);
         Assert.NotEqual(Tuning.Defaults, received.Tuning);
         Assert.Equal(frame, received);
+    }
+
+    [Fact]
+    public void OnlyServerSnapshotsCanChangeCloakPhaseIncludingAtZeroTimeAndActorId()
+    {
+        StartHostRound();
+        var entering = Match with
+        {
+            Actor = 0,
+            Job = Job.Chef,
+            Style = ChefStyle.Cloak,
+            CarryBoost = 35,
+            CloakActor = 0,
+            CloakAt = 0,
+            Cloak = CloakPhase.Entering
+        };
+        var states = new[]
+        {
+            entering,
+            entering with { Cloak = CloakPhase.Hidden },
+            entering with { Cloak = CloakPhase.Leaving, CloakAt = 37.125 },
+            entering with { Cloak = CloakPhase.None, Wait = 30 }
+        };
+        foreach (var state in states)
+            Session.Send(7, state);
+        Assert.Equal(states.Length, Bus.Sent.Count);
+        Assert.Equal(35, Bus.Sent[0].Bytes[184]);
+        ReconnectAsClient();
+        foreach (var packet in Bus.Sent)
+        {
+            Bus.Inject(7, packet.Bytes);
+            Bus.Inject(0, packet.Bytes);
+        }
+        Assert.Equal(states, LocalView.Received);
+        Assert.Empty(FieldEffects.Events);
+    }
+
+    [Theory]
+    [InlineData(136, 4)]
+    [InlineData(136, 255)]
+    [InlineData(182, 101)]
+    [InlineData(183, 101)]
+    public void InvalidCloakPhaseOrGlideSpeedCannotStartOrReplaceAView(int offset, byte invalid)
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        var chef = Match with { Job = Job.Chef, Style = ChefStyle.Cloak };
+        byte[] bad = Encode(81, chef);
+        bad[offset] = invalid;
+        Bus.Inject(0, bad);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(81, chef));
+        Bus.Inject(0, bad);
+        Assert.Equal(chef, Assert.Single(LocalView.Received));
     }
 
     [Fact]
@@ -320,11 +537,7 @@ public class SessionTests : IDisposable
         var waiting = Match with { Job = Job.None, RotationAt = 60 };
         Session.Send(7, waiting);
         var sent = Assert.Single(Bus.Sent);
-        _net.ShutdownInProgress = true;
-        Session.Poll();
-        _net.ShutdownInProgress = false;
-        SetClient();
-        ChangeState(GameState.InGame);
+        ReconnectAsClient();
         Bus.Inject(0, sent.Bytes);
         Bus.Inject(0, Encode(epoch, invalid));
         Assert.Equal(waiting, Assert.Single(LocalView.Received));
@@ -338,41 +551,34 @@ public class SessionTests : IDisposable
     [InlineData(double.NaN)]
     [InlineData(double.NegativeInfinity)]
     [InlineData(double.PositiveInfinity)]
-    public void InvalidRotationTimesCannotSetOrReplaceTheSnapshot(double rotation)
+    public void InvalidRotationOrCloakTimesCannotSetOrReplaceTheSnapshot(double time)
     {
         SetClient();
         ChangeState(GameState.InGame);
-        var invalid = Encode(81, Match with { RotationAt = rotation });
-        Bus.Inject(0, invalid);
+        var rotation = Encode(81, Match with { RotationAt = time });
+        var cloak = Encode(81, Match with { Cloak = CloakPhase.Hidden, CloakActor = 12, CloakAt = time });
+        Bus.Inject(0, rotation);
+        Bus.Inject(0, cloak);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
-        Bus.Inject(0, invalid);
+        Bus.Inject(0, rotation);
+        Bus.Inject(0, cloak);
         Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
-    [Theory]
-    [InlineData(173)]
-    [InlineData(175)]
-    public void EarlierSnapshotsCannotSetOrReplaceTheEpochEvenOnTheCurrentChannel(int length)
+    [Fact]
+    public void V12SnapshotCannotSetOrReplaceTheViewEvenOnTheCurrentChannel()
     {
-        // 对照 v10 和早期 v11 的实际默认包。旧版本都从第 144 字节偏移处开始写技能配置。
-        var old = new byte[length];
-        BitConverter.GetBytes(81u).CopyTo(old, 0);
-        old[4] = 33;
-        old[20] = 1;
-        old[24] = 9;
-        byte[] settings = length == 173 ?
-        [
-            30, 2, 35, 22, 45, 4, 10, 25, 9,
-            4, 12, 6, 10, 12, 4, 90, 20, 15,
-            30, 26, 22, 5, 7, 6, 10, 25, 5, 20, 60
-        ] :
+        // v12 的 35 个设置从含局号的第 152 字节偏移开始。
+        byte[] old = new byte[188];
+        Encode(81, Match).AsSpan(0, 120).CopyTo(old);
+        byte[] settings =
         [
             30, 2, 35, 22, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
-            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10
+            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10, 25, 30, 18, 25
         ];
-        settings.CopyTo(old, 144);
+        settings.CopyTo(old, 152);
         SetClient();
         ChangeState(GameState.InGame);
         Bus.Inject(0, old, PreviousChannel);
@@ -384,29 +590,23 @@ public class SessionTests : IDisposable
         Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
-    [Theory]
-    [InlineData(4)]
-    [InlineData(92)]
-    [InlineData(152)]
-    [InlineData(172)]
-    [InlineData(174)]
-    [InlineData(176)]
-    [InlineData(180)]
-    [InlineData(181)]
-    [InlineData(184)]
-    [InlineData(185)]
-    [InlineData(187)]
-    public void OldLengthsCannotStartOrReplaceAMatch(int length)
+    [Fact]
+    public void TruncatedAndPaddedFramesCannotStartOrReplaceAMatch()
     {
         SetClient();
         ChangeState(GameState.InGame);
-        byte[] old = new byte[length];
         var live = Encode(81, Match);
-        live.AsSpan(0, Math.Min(length, live.Length)).CopyTo(old);
-        Bus.Inject(0, old);
+        void InjectWrongSizes()
+        {
+            for (int length = 0; length < live.Length; length++)
+                if (length != 40) // Cast 是同频道的另一种合法长度。
+                    Bus.Inject(0, live[..length]);
+            Bus.Inject(0, [.. live, 0]);
+        }
+        InjectWrongSizes();
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, live);
-        Bus.Inject(0, old);
+        InjectWrongSizes();
         Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
@@ -537,6 +737,17 @@ public class SessionTests : IDisposable
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);
         Assert.Equal(shot, Assert.Single(FieldEffects.Events));
+    }
+
+    private void ReconnectAsClient()
+    {
+        _net.ShutdownInProgress = true;
+        Session.Poll();
+        Assert.Equal(Phase.Off, Assert.Single(LocalView.Received).Phase);
+        LocalView.Received.Clear();
+        _net.ShutdownInProgress = false;
+        SetClient();
+        ChangeState(GameState.InGame);
     }
 
     private void SetClient()

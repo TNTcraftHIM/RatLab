@@ -46,6 +46,7 @@ def validate(roles, ideas):
     if supports != {"shaman", "medium", "magician", "spring"}:
         raise ValueError("Unexpected support roles in the comparison")
     seen = set()
+    frequency = {}
     for role in roles:
         key = role["id"]
         moves = role.get("moves")
@@ -79,6 +80,8 @@ def validate(roles, ideas):
                     type(n) is not int or n not in (range(1, 6) if k == "P" else range(3))
                     for k, n in budget.items()):
                 raise ValueError(f"Invalid budget: {name}")
+            if frequency.setdefault(resource, budget["F"]) != budget["F"]:
+                raise ValueError(f"Conflicting frequency for shared timer: {resource}")
     if "fighter" not in seen:
         raise ValueError("Missing fighter in the comparison")
 

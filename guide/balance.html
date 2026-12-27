@@ -45,7 +45,7 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 <main>
 <header><div class="mark">RAT LAB <b>/</b> BALANCE　V__VERSION__</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
 <section class="lead"><div class="flex"><h1>能力预算工作台</h1><span class="tag">设计估值 · 尚无真人胜率结论</span></div>
-<p>按房主 35 项参数的默认值估算。更新包会保留现有设置，房主可在 F8 页面点「应用本版平衡」更新其中 8 项。调整分数只影响本页。</p></section>
+<p>按房主 35 项参数的默认值估算。F8 页面里的「应用本版平衡」只重置指定的 7 项。调整分数只影响本页。</p></section>
 <div class="work">
 <section class="card">
 <div class="flex"><h2>角色比较</h2><small id="ref"></small></div>
@@ -72,7 +72,7 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 </div>
 <section class="card" id="case">
 <div class="flex"><h2>同一个单厨，换一位支援</h2><span class="tag">五鼠对照局</span></div>
-<p class="quiet">关闭全员职业，设 5 个鼠职名额。只启用诈骗师、格斗者、侦察员、飞鼠和本轮要试的支援。固定厨师流派，轮换四种支援，比较谁能改变下一次抓捕。</p>
+<p class="quiet">关闭全员职业，设 5 个鼠职名额。只启用诈骗师、格斗者、侦察员、飞鼠和本轮要试的支援。固定厨师流派，轮换四种支援，比较谁能改变下一次抓捕。以下从笼外开始对照，入笼后只有通灵师和魔术师的技能仍能使用。</p>
 <div id="teamInfo"></div>
 <div class="controls"><label for="support">第五人</label><select id="support"></select>
 <label for="target">落雷时厨师</label><select id="target"><option value="rat">抱着老鼠</option><option value="item">拿着物品</option><option value="none">空着手</option></select></div>
@@ -80,14 +80,16 @@ details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:7
 </section>
 <details open><summary>怎样读预算占用</summary>
 <p>预算占用等于角色分除以固定参考值。老鼠参考 8 分，厨师流派和通用操作参考 6 分。侦察员的追踪和任务定位初始估值合计 9 分，占鼠队参考值的 112.5%。调整分数不会移动参考线。招式内部按主效果和附效的影响点拆分占比。</p>
-<p>格斗者的体力爆发和挣脱共用本人 45 秒冷却。挣脱未满 10 次不消耗冷却，成功自动获得 4 秒冲刺免耗，冷却只计一次。体力爆发在自由行动时使用，挣脱要先被抓，两种触发情境互斥。两招都得正分时，取较高分加 1 分，估计多一种脱身机会的价值。只有一招得正分时，取该招分值。厨师的通用操作另列。</p>
-<p>百变鼠按每轮当前技能估算，空档和无法指定下一招计入风险。一次只计一种技能，其他职业的预算不叠加。飞鼠的蹬墙和通灵师的借尸都能改变路线，分别计入原技能的附效。</p>
+<p>格斗者的两招共用本人 45 秒冷却，使用机会都取 1。被抱后连按 10 次的门槛只计入挣脱的可兑现性。未按满不消耗冷却，成功自动获得 4 秒冲刺免耗，冷却只计一次。体力爆发默认 7 分，挣脱 8 分。两招都得正分时，取较高分加 1 分，估计能择机出招的价值，默认合计 9 分。只有一招得正分时取该招分值。</p>
+<p>百变鼠默认 6 分是十职开启时对轮换玩法的估值。试算页不读取当局阵容，也不累加借来的技能分。只开百变鼠时全程空档。若只有一个合格技能，它与空档交替出现。对照局按每轮实际技能和资源记录结果。</p>
 <p>稻草人按一次主技能估算。假人误导为 3 分，折返能改变位置，附效估 2 分。假人会摇动预告，读条和落地后都不能抓鼠，自身风险扣 1 分。总分为 6 分。应对照放出后折返与继续追逐的抓捕结果。</p>
+<p>隐身鬼的身影、手电光、侦察轮廓、脚步和接近震动一起消失，合计一次隐蔽效果。厨师可自主决定显形时机。隐身不限时且无冷却，完全显形后可立即再隐身，使用机会估 2 分。鼠队可听近身音乐和钟声提前改道。完全显形前不能抓鼠或操作，计一次自身风险。</p>
+<p>飞鼠滑翔提速计入转点路线，蹬墙转向保留为附效。冲刺滑翔每秒共耗体 38%，评估时要同时比较落地体力和到达时间。百变鼠入笼后按当前技能判断能否使用。</p>
 <p>溜碗鼠要先找到碗，跳板鼠要配合队友主动起跳，两者的发动机会都受场景限制。飞扑在预告与移动期间不能抓鼠，自身风险扣 1 分。小票封条只提醒厨师断票，物件也能触发，不能把每次提醒都算成找到老鼠。</p>
 <p>参考线用于发现值得验证的假设。高于参考不等于应该削弱。把对照局中真的脱险、马上重抓、队友代价分开记录。</p>
 </details>
 <details><summary>每项如何取值</summary>
-<p>主效果 1–5，依次为轻提示、改变判断、改变路线或行动、改变交锋、撤销已完成抓捕。独立附效 0–2，无、有限、可独立改变结果。兑现 0–2，严苛、局部、自己掌握或全图。机会 0–2，慢于 45 秒、16–45 秒、至多 15 秒或按需使用。压力 0–2，可事前规避、能事后补救、难以应对。自损 0–2，无、消耗或不可选风险、死亡风险。各档由设计者先估，避免把同一后果算两次。</p></details>
+<p>主效果 1–5，依次为轻提示、改变判断、改变路线或行动、改变交锋、撤销已完成抓捕。独立附效 0–2，无、有限、可独立改变结果。兑现 0–2，严苛、局部、自己掌握或全图。机会 0–2，慢于 45 秒、16–45 秒、至多 15 秒或按需使用。储备耗尽到再次满足启动门槛，侦察需 21 秒，离体需 22 秒。压力 0–2，可事前规避、能事后补救、难以应对。自损 0–2，无、消耗或不可选风险、死亡风险。各档由设计者先估，避免把同一后果算两次。</p></details>
 <footer>本地离线版 · 刷新还原初值。设计方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/champion-insights-gwen/">Riot 格温复盘</a>、<a href="https://news.blizzard.com/en-us/article/24057477/directors-take-welcoming-venture-to-overwatch">暴雪开发者说明</a>、<a href="https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html">第五人格平衡调整</a>。刻度和赋值由 Rat Lab 提出。</footer>
 </main>
 <script>
@@ -106,6 +108,11 @@ const pct=(a,b)=>Number((100*a/b).toFixed(1))+'%';
 const sides=['rat','style','tool'];
 const shaman=rows.find(r=>r.id==='shaman');
 let role=shaman,part=0;
+function adjust(m,i,value){
+ for(const action of role.moves){
+  if(action===m || (i===3 && action.resourceKey===m.resourceKey))action.x[i]=value;
+ }
+}
 function buttons(id,labels,current,click){
  $(id).replaceChildren(...labels.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',i===current);b.onclick=()=>click(i);return b}))
 }
@@ -130,7 +137,7 @@ function refresh(){
    (role.moves.length>1?'　两招共用本人 45 秒冷却。较高分 + '+bonus(role)+' 分情境估值，角色合计 '+total(role)+' 分。':'');
  const difference=total(role)-base;
  $('sensitivity').textContent=(difference?'比参考'+(difference>0?'高':'低')+' '+Math.abs(difference)+' 分。':'与参考同分。')+
-   (Math.abs(difference)===1?'一档差距，先做对照实验。':'同分仍可能有不同克制关系。');
+   (difference?'先用对照局验证差距。':'同分仍可能有不同克制关系。');
  $('list').replaceChildren();
  for(const row of rows){
   if(row.kind!==role.kind)continue;
@@ -163,17 +170,17 @@ function draw(){
   effect.textContent=a.effect;code.textContent=a.op+'　'+a.source;
   source.append(a.effect,code);$('atoms').append(effect);$('sources').append(source)
  }
- $('foot').textContent=role.id==='wildcard'?'每轮只有一种技能或空档。试算只计当轮能力和轮换成本，不叠加其他职业的分数。':role.id==='fighter'?'自由时可发动体力爆发，被抓后才能挣脱。两招共用本人 45 秒冷却，触发情境互斥。两招都得正分时按较高分加 1 分估算。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。五种流派只抽一种，通用操作单独估值。';
+ $('foot').textContent=role.id==='wildcard'?'按十职开启估算轮换价值。具体阵容会改变技能池，空池时全程空档。':role.id==='fighter'?'两招共用本人 45 秒冷却。调整或恢复「使用机会」会同步另一招，其余五项只改本招。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。五种流派只抽一种，通用操作单独估值。';
  $('actionName').textContent=m.name+' · 技能内占比';
  $('sliders').replaceChildren(...keys.map((key,i)=>{
   const l=document.createElement('label');l.className='adjust';l.textContent=key;
   const q=document.createElement('input'),o=document.createElement('output');
   q.type='range';q.min=i?0:1;q.max=i?2:5;q.step=1;q.setAttribute('aria-label',key);q.value=o.value=m.x[i];
-  q.oninput=()=>{m.x[i]=Number(q.value);o.value=q.value;refresh()};l.append(q,o);return l
+  q.oninput=()=>{adjust(m,i,Number(q.value));o.value=q.value;refresh()};l.append(q,o);return l
  }));refresh()
 }
 rows.forEach((r,i)=>{if(r.duty==='支援')$('support').add(new Option(r.name,i,false,r===shaman))});
-$('reset').onclick=()=>{const m=role.moves[part];m.x=defaults(m);draw()};
+$('reset').onclick=()=>{const m=role.moves[part];defaults(m).forEach((v,i)=>adjust(m,i,v));draw()};
 $('support').onchange=$('target').onchange=team;
 $('export').onclick=()=>{
  const data=[['身份','职责','动作',...keys,'动作分','角色分','参考点数','参考占用','主效果占比','独立附效占比','证据',

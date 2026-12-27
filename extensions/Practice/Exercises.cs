@@ -141,7 +141,7 @@ internal static partial class Exercises
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
         _wasOpen = false;
-        Moving = course == Course.Listening;
+        Moving = course == Course.Listening && Session.Style != ChefStyle.Cloak;
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
         LiveStatus = "";
@@ -320,13 +320,26 @@ internal static partial class Exercises
             FaceChef(Floor(new Vector3(-3.4f, 0, 1.8f)), target);
             FaceRat(Rat, Floor(new Vector3(-.5f, 0, -1f)), target);
         }
+        if (course == Course.Cloak)
+        {
+            // 沿厨师练习的空地从鼠眼看全身，让手电稍稍偏离镜头。
+            var cook = Floor(_center + Vector3.left * 1.35f);
+            var observer = Floor(_center + Vector3.right * 1.8f + Vector3.back * .66f);
+            FaceChef(cook, observer + Vector3.forward * .85f + Vector3.up * .5f);
+            FaceRat(Rat, observer, cook + Vector3.up * 1.1f);
+        }
         if (course == Course.Listening)
         {
-            float lane = Session.Style == ChefStyle.Ticket ? .1f : 1.4f;
-            _runOrigin = Floor(_center + Vector3.right * lane + Vector3.back * .66f);
             _runDirection = 1;
-            FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
-            FaceChef(Floor(_center + Vector3.left * 1.35f), _runOrigin);
+            // 隐身鬼沿用抓鼠课的起点，方便比较显形键和下一次抓取。
+            _runOrigin = Rat.CharacterController.transform.position;
+            if (Moving)
+            {
+                float lane = Session.Style == ChefStyle.Ticket ? .1f : 1.4f;
+                _runOrigin = Floor(_center + Vector3.right * lane + Vector3.back * .66f);
+                FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
+                FaceChef(Floor(_center + Vector3.left * 1.35f), _runOrigin);
+            }
         }
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();

@@ -23,7 +23,7 @@ try {
     if ($Offline) { $flags += '-p:NuGetAudit=false' }
     Invoke-DotnetChecked restore tests/RatLab.Tests --locked-mode @flags
     Invoke-DotnetChecked build RatLab.slnx -c Release --nologo @flags
-    Invoke-DotnetChecked test tests/RatLab.Tests -c Release --no-build --no-restore --nologo
+    Invoke-DotnetChecked test tests/RatLab.Tests -c Release --no-build --no-restore --nologo '--' RunConfiguration.TreatNoTestsAsError=true
     foreach ($area in 'src','tests') {
         Invoke-DotnetChecked format whitespace $area --folder --verify-no-changes
     }

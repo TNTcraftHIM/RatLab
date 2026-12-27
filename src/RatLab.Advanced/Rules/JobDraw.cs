@@ -11,7 +11,7 @@ internal static class JobDraw
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician, Job.Spring };
 
     private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt, ChefStyle.Dash, ChefStyle.Ticket };
+        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;

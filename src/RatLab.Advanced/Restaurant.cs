@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using Koenigz.PerfectCulling;
+using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -33,9 +34,19 @@ internal static class Restaurant
         { GameGoal.RingBell, GameGoal.PrankCall, GameGoal.StealRing, GameGoal.HackComputer };
     private static readonly List<(Transform Item, Pose Home)> Originals = new();
     private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
+    private static (GameObject Item, Transform Box) _ring;
     private static int _last, _layout;
     // 切换场景后，已销毁的机关不能继续提供上一局地点。
-    internal static int Layout => Originals.Count > 0 && Originals[0].Item ? _layout : 0;
+    internal static int Layout
+    {
+        get
+        {
+            foreach (var entry in Originals)
+                if (!entry.Item)
+                    return 0;
+            return _layout;
+        }
+    }
 
     public static int Draw(bool goals, bool ritual)
     {
@@ -96,10 +107,13 @@ internal static class Restaurant
 
     public static void Apply(int layout)
     {
-        int previous = Layout;
-        if (layout == previous && layout == _layout)
+        int previous = _layout;
+        if (layout == previous && layout == Layout)
             return;
 
+        // 清场时只复位本次移动的原件。同名物件此时可能已属于下一局。
+        var previousRing = _ring;
+        _ring = default;
         foreach (var entry in Originals)
             if (entry.Item)
                 entry.Item.SetPositionAndRotation(entry.Home.position, entry.Home.rotation);
@@ -109,53 +123,72 @@ internal static class Restaurant
                 entry.Group.PushRuntimeRenderer(entry.Mesh);
         Detached.Clear();
         _layout = 0;
-        if (layout != 0)
+        var game = GameManager.instance;
+        var net = game ? game.NetworkManager : null;
+        bool playing = net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsConnectedClient &&
+            !net.ShutdownInProgress && game.IsSpawned && game.CurrentGameState?.Value == GameState.InGame;
+        if (layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant && TryPlace(layout))
         {
-            if (GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
-                return;
             _layout = layout;
-            for (int i = 0; i < Seating.Objects; i++)
-            {
-                int site = Seating.Site(layout, i);
-                if (site == 0)
-                    continue;
-                var top = Place(site);
-                var turn = Rotation(site);
-                switch (i)
-                {
-                    case 0:
-                        Move(Object.FindAnyObjectByType<Pentagram>().transform, top, turn);
-                        break;
-                    case 1:
-                        Move(Object.FindAnyObjectByType<BellInteractable>().transform, top, turn);
-                        break;
-                    case 2:
-                        Move(Object.FindAnyObjectByType<PhoneInteractable>().transform,
-                            top + turn * new Vector3(.177f, .04f, .075f), turn);
-                        break;
-                    case 3:
-                        Move(GameObject.Find("ring_box").transform, top + Vector3.up * .045f, turn);
-                        break;
-
-                }
-            }
             UpdateVisibility();
         }
-        if (Seating.RingMoved(previous, layout))
-            PlaceRing();
+        if (previous == 0 && _layout == 0)
+            return;
+        if (Seating.RingMoved(previous, _layout) || (_ring.Item && _ring.Item != previousRing.Item))
+        {
+            var ring = _ring.Box ? _ring : previousRing;
+            PlaceRing(ring.Item, ring.Box, playing && net.IsHost);
+        }
         Physics.SyncTransforms();
-        if (GameCanvas.instance && GameManager.instance && GameManager.instance.CurrentGameState.Value == GameState.InGame)
+        if (playing && GameCanvas.instance && game.ChosenGoals != null)
         {
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            if (!screen)
+                return;
             var bellAlert = screen.GetAlertWithId("bell");
             if (bellAlert)
-                bellAlert.WorldPos = Object.FindAnyObjectByType<BellInteractable>().AlertTransform.position;
+            {
+                var bell = Object.FindAnyObjectByType<BellInteractable>();
+                if (bell && bell.AlertTransform)
+                    bellAlert.WorldPos = bell.AlertTransform.position;
+            }
             if (MinimapCamera.instance)
                 MinimapCamera.instance.ScheduleMinimapUpdate();
             // 任务卡和简短清单分别缓存文字。布局切换和关闭换场时同时失效。
             screen.InitializePlanElements();
             screen.UpdateTodo();
         }
+    }
+
+    // 先找齐本方案需要的机关。场景尚未就绪时不提交半套布局，客机下次收到帧可再试。
+    private static bool TryPlace(int layout)
+    {
+        int altarSite = Seating.Site(layout, 0);
+        int bellSite = Seating.Site(layout, 1);
+        int phoneSite = Seating.Site(layout, 2);
+        int boxSite = Seating.Site(layout, 3);
+        var altar = altarSite == 0 ? null : Object.FindAnyObjectByType<Pentagram>();
+        var bell = bellSite == 0 ? null : Object.FindAnyObjectByType<BellInteractable>();
+        var phone = phoneSite == 0 ? null : Object.FindAnyObjectByType<PhoneInteractable>();
+        var box = boxSite == 0 ? null : GameObject.Find("ring_box");
+        if ((altarSite != 0 && !altar) || (bellSite != 0 && !bell) ||
+            (phoneSite != 0 && !phone) || (boxSite != 0 && !box))
+            return false;
+        if (altar)
+            Move(altar.transform, Place(altarSite), Rotation(altarSite));
+        if (bell)
+            Move(bell.transform, Place(bellSite), Rotation(bellSite));
+        if (phone)
+        {
+            var turn = Rotation(phoneSite);
+            Move(phone.transform, Place(phoneSite) + turn * new Vector3(.177f, .04f, .075f), turn);
+        }
+        if (box)
+        {
+            _ring = (GameObject.Find("RingInteractable"), box.transform);
+            Move(box.transform, Place(boxSite) + Vector3.up * .045f, Rotation(boxSite));
+        }
+        return true;
     }
 
     // 静态遮挡数据仍以旧房间为准。只移出已搬动的模型，保留全场其它物体的剔除。
@@ -180,17 +213,17 @@ internal static class Restaurant
     }
 
     // 戒指是可拾取联网刚体。只有房主移动它，其他人接收游戏自带的坐标同步。
-    private static void PlaceRing()
+    private static void PlaceRing(GameObject ring, Transform box, bool host)
     {
-        var ring = GameObject.Find("RingInteractable");
-        if (!ring)
+        if (!ring || !box)
             return;
-        var point = GameObject.Find("ring_box").transform.position + Vector3.up * .04f;
+        var point = box.position + Vector3.up * .04f;
         var respawn = ring.GetComponent<RespawnIfBelowMap>();
         if (respawn)
             AccessTools.FieldRefAccess<RespawnIfBelowMap, Vector3>(respawn, "spawnPos") = point;
         var pickup = ring.GetComponent<PickUpInteractable>();
-        if (!GameManager.instance.IsHost || pickup.HeldBy || pickup.LastHeldBy is not null)
+        if (!host || !pickup || !pickup.IsSpawned || pickup.NetworkManager != NetworkManager.Singleton ||
+            pickup.HeldBy || pickup.LastHeldBy is not null)
             return;
         ring.GetComponent<Rigidbody>().position = point;
         ring.GetComponent<NetworkTransform>().Teleport(point, ring.transform.rotation, ring.transform.localScale);

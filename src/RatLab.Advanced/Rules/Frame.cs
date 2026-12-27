@@ -5,6 +5,8 @@ namespace RatLab.Advanced;
 // 同一代协议的发送端和接收端共享布局。增删字段须同步更新频道版本和长度测试。
 internal enum Phase { Off, Match }
 
+internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
+
 internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -31,9 +33,9 @@ internal partial struct Frame
     public int Struggle;
     public float MoveWait;
     public int CageSite;
-    public ulong HuntTarget;
-    public double HuntUntil;
-    public int HuntPhase;
+    public ulong CloakActor;
+    public double CloakAt;
+    public CloakPhase Cloak;
     public OvenProgress Ovens;
     // 百变鼠下次轮换的服务器时间。普通身份为 0，Job 始终是当前实际职业。
     public double RotationAt;

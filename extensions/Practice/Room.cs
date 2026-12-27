@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.12")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.13")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -20,7 +20,7 @@ public sealed class Room : BaseUnityPlugin
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
-        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P, Key.B, Key.U, Key.I
+        Key.Digit9, Key.Digit0, Key.Minus, Key.Equals, Key.X, Key.J, Key.K, Key.P, Key.B, Key.U, Key.I, Key.N
     };
     private static ManualLogSource _log;
     private string _phase;
@@ -55,7 +55,14 @@ public sealed class Room : BaseUnityPlugin
         Phase("等待主菜单");
     }
 
-    internal static void Trace(string message) => _log.LogInfo(message);
+    internal static void Trace(string message)
+    {
+        // 批处理退出时加载器的日志缓冲可能还没有落盘，直接走本次启动指定的 Unity 日志。
+        if (_checking && Application.isBatchMode)
+            Debug.Log("[RatLab.Practice] " + message);
+        else
+            _log.LogInfo(message);
+    }
     internal static void Toast(string message)
     {
         NativeHud.Say(message);
@@ -148,7 +155,8 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(_checking ? Course.Sprint : HasArg("-ratlab-kitchen") ? Course.TwinOvens : Course.Swap);
+            Select(_checking ? Course.Sprint : HasArg("-ratlab-cloak") ? Course.Cloak :
+                HasArg("-ratlab-kitchen") ? Course.TwinOvens : Course.Swap);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
             return;
@@ -176,6 +184,12 @@ public sealed class Room : BaseUnityPlugin
             Select(Current);
         if (input.GetKeyDown(Key.H))
             _showMenu = !_showMenu;
+        if (Current == Course.Cloak)
+        {
+            if (input.GetKeyDown(Key.G))
+                TryChefSkill();
+            return;
+        }
         if (TrainingRules.KitchenCourse(Current))
         {
             if (input.GetKeyDown(Key.G))
@@ -193,14 +207,7 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Listening && input.GetKeyDown(Key.V))
         {
-            Session.Style = Session.Style switch
-            {
-                ChefStyle.Listen => ChefStyle.Scarecrow,
-                ChefStyle.Scarecrow => ChefStyle.Hunt,
-                ChefStyle.Hunt => ChefStyle.Dash,
-                ChefStyle.Dash => ChefStyle.Ticket,
-                _ => ChefStyle.Listen
-            };
+            Session.Style = TrainingRules.NextStyle(Session.Style);
             Select(Current);
             Toast(NativeHud.StyleName(Session.Style));
         }
@@ -303,6 +310,8 @@ public sealed class Room : BaseUnityPlugin
         if (!Round.Active)
             return;
         Current = course;
+        if (course == Course.Cloak)
+            Session.Style = ChefStyle.Cloak;
         Round.Id++;
         _tauntFrame = -1;
         Session.Epoch = (uint)Round.Id;
@@ -329,7 +338,7 @@ public sealed class Room : BaseUnityPlugin
             for (int i = 1; i < Exercises.Mice.Length; i++)
                 roster[ulong.MaxValue - (ulong)i] = Job.None;
         Jobs.Start(roster,
-            new Dictionary<ulong, ChefStyle> { [player] = course == Course.Listening ? Session.Style : ChefStyle.Listen },
+            new Dictionary<ulong, ChefStyle> { [player] = course is Course.Listening or Course.Cloak ? Session.Style : ChefStyle.Listen },
             course == Course.Layout ? Restaurant.Draw(true, true) : 0, enabled);
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))

@@ -5,14 +5,14 @@ using UnityEngine;
 namespace RatLab.Config;
 
 /// <summary>房主本地的大厅便签。只读原场景的排版，不参与网络生成或物理交互。</summary>
-internal static class LobbyNote
+internal sealed class LobbyNote
 {
-    private static Transform _note, _slot;
-    private static Material _ink;
-    private static TextMeshPro _prompt;
-    private static string _binding;
+    private Transform _note, _slot;
+    private Material _ink;
+    private TextMeshPro _prompt;
+    private string _binding;
 
-    public static void Update(bool enabled)
+    public void Update(bool enabled)
     {
         if (!enabled && !_ink)
             return;
@@ -57,7 +57,7 @@ internal static class LobbyNote
             Panel.OpenSettings();
     }
 
-    private static bool AimedAt(RatController rat)
+    private bool AimedAt(RatController rat)
     {
         if (!rat.CanControlCharacter() || !rat.InFirstPersonVar.Value || rat.IsStunnedOrDead() || rat.IsHeldByChef)
             return false;
@@ -78,7 +78,7 @@ internal static class LobbyNote
         return !Physics.Raycast(ray, out _, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 
-    private static bool Build()
+    private bool Build()
     {
         var nest = Object.FindAnyObjectByType<TestModeEnabler>();
         var fonts = FontManager.instance;
@@ -127,7 +127,7 @@ internal static class LobbyNote
         }
     }
 
-    internal static void Clear()
+    internal void Clear()
     {
         if (_note)
         {

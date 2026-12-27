@@ -27,29 +27,23 @@ internal static partial class Scenarios
 
         // A change to the saved options applies only on the next opening draw.
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
-        Tick(629.875f);
+        Tick(629.75f);
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630, "rotation never fires early");
         wildcard.caged = true;
         wildcard.TauntServerRpc();
+        Require(Last(wildcard).BoostUntil == 0 && Last(wildcard).Energy == 4 && Last(wildcard).Wait == 0,
+            "a caged wildcard cannot use or pay for its borrowed scan");
+        wildcard.caged = false;
+        Tick(629.875f);
+        wildcard.TauntServerRpc();
         scout.TauntServerRpc();
         Require(Last(wildcard).BoostUntil == 633.875 && Last(scout).BoostUntil == 633.875,
-            "the caged wildcard can use its current scan alongside the fixed scout");
-        wildcard.caged = false;
+            "after release the wildcard and fixed scout can scan together");
         Tick(630);
         Require(Last(wildcard).Job == Job.None && Last(wildcard).RotationAt == 660 && Last(wildcard).BoostUntil <= 630 &&
             Last(scout).Job == Job.Scout && Last(scout).BoostUntil == 633.875,
             "rotation stops the borrowed scan without affecting the fixed scout");
         var emptyTurn = Bus.Sent.Last(packet => packet.Id == wildcard.OwnerClientId).Bytes;
-        Net.IsHost = false;
-        Net.LocalClientId = wildcard.OwnerClientId;
-        wildcard.IsOwner = true;
-        Bus.Inject(0, emptyTurn);
-        Draw();
-        Require(UiProbe.Hud == $"match/None/None/{wildcard.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).RotationAt == 660,
-            "the client sees the empty turn with the next server deadline");
-        wildcard.IsOwner = false;
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
         int before = Bus.Sent.Count;
         wildcard.TauntServerRpc();
         Require(Bus.Sent.Count == before, "an empty turn cannot cast the previous skill");
@@ -57,6 +51,13 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 690, "the skill returns after one empty turn");
         wildcard.TauntServerRpc();
         Require(Last(wildcard).BoostUntil == 664 && Last(scout).BoostUntil == 0, "the rotating scout can use its own reserve");
+
+        Time.time = 630;
+        AsGuest(wildcard, messages =>
+        {
+            Require(UiProbe.Hud == $"match/None/None/{wildcard.NetworkObjectId}" && Decode<Frame>(UiProbe.LocalFrame).RotationAt == 660,
+                "the client sees the empty turn with the next server deadline");
+        }, emptyTurn);
 
         EnterLobby(670);
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
@@ -153,6 +154,7 @@ internal static partial class Scenarios
         Tick(829.5f);
         Require(Last(Runner).Job == Job.Medium && Last(Runner).RotationAt == 830,
             "the wildcard borrows an available spirit slot");
+        Runner.caged = true;
         Runner.TauntServerRpc();
         Tick(830);
         Require(Game.Ghosts.Count == 1 && Last(Runner).Job == Job.Medium && Last(Runner).RotationAt == 830,
@@ -169,33 +171,39 @@ internal static partial class Scenarios
         EnterLobby(785);
         JobSwitch(Job.Glider).Value = true;
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        var otherStyles = new[] { "Listen", "Scarecrow", "Dash", "Ticket" }
+            .Select(key => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", key)]).ToArray();
+        foreach (var style in otherStyles)
+            style.Value = false;
         StartRound(785);
+        foreach (var style in otherStyles)
+            style.Value = true;
         var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
+        Tick(793.5f);
+        InputController.instance.sprint = true;
+        Tick(793.75f);
         Tick(794.75f);
-        var packet = Bus.Sent.Last(m => m.Id == rat.OwnerClientId).Bytes;
-        Net.IsHost = false;
-        Net.LocalClientId = rat.OwnerClientId;
-        rat.IsOwner = true;
-        Bus.Inject(0, packet);
-        var jump = InputController.instance.PlayerInput.actions["Jump"];
-        jump.Held = true;
-        rat.SprintAmountVar.Value = .8f;
-        rat.Airborne(.3f, -.1f);
-        rat.PhysicsTick();
-        Draw();
-        Require(UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Glider,
-            "the remote wildcard can glide up to the server deadline");
-        Tick(795);
-        rat.Airborne(.4f, -.1f);
-        rat.PhysicsTick();
-        Draw();
-        Require(!UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.None,
-            "a delayed replacement cannot extend the borrowed glide or show it as usable");
+        Require(Last(rat).Cloak == CloakPhase.Hidden, "the cloak interval crosses a wildcard rotation");
+        AsGuest(rat, messages =>
+        {
+            var jump = InputController.instance.PlayerInput.actions["Jump"];
+            jump.Held = true;
+            rat.SprintAmountVar.Value = .8f;
+            rat.Airborne(.3f, -.1f);
+            rat.PhysicsTick();
+            Draw();
+            Require(UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Glider,
+                "the remote wildcard can glide up to the server deadline");
+            Tick(795);
+            rat.Airborne(.4f, -.1f);
+            rat.PhysicsTick();
+            Draw();
+            Require(!UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.None,
+                "a delayed replacement cannot extend the borrowed glide or show it as usable");
+            Require(AudioProbe.Matches(true), "a borrowed skill expiring cannot end the shared cloak early");
 
-        jump.Held = false;
-        rat.IsOwner = false;
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
+            jump.Held = false;
+        });
         Skill(nameof(Tuning.RotationSeconds)).Value = 30;
     }
 }

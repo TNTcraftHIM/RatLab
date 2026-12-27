@@ -27,6 +27,7 @@ internal static partial class Scenarios
         var ordinary = Scout;
         bowl.EnteredObject = new Component();
         bowl.SyncedVelocity.Value = new Vector3(2);
+        spring.IsGroundedVar.Value = false;
         UiProbe.AllowSceneEffect = false;
         int before = Bus.Sent.Count;
         bowl.TauntServerRpc();
@@ -38,6 +39,7 @@ internal static partial class Scenarios
             "failed skills spend no cooldown and cannot block grabs");
 
         UiProbe.AllowSceneEffect = true;
+        spring.IsGroundedVar.Value = true;
         before = Bus.Sent.Count;
         ordinary.TauntServerRpc();
         Request(spring.OwnerClientId, 0);
@@ -47,6 +49,14 @@ internal static partial class Scenarios
         food.Drop(Chef);
         Require(Bus.Sent.Count == before, "ordinary taunts, wrong-role requests and a full-handed dash are rejected");
 
+        bowl.caged = spring.caged = true;
+        Tick(851.75f);
+        before = Bus.Sent.Count;
+        bowl.TauntServerRpc();
+        spring.TauntServerRpc();
+        Require(Bus.Sent.Count == before && Last(bowl).Wait == 0 && Last(spring).Wait == 0,
+            "the cage blocks both a valid bowl exit and a clear springboard site without spending either skill");
+        bowl.caged = spring.caged = false;
         Tick(852);
         bowl.TauntServerRpc();
         Require(Last(bowl).Job == Job.Bowl && Last(bowl).Wait == 18 && Last(bowl).Cooldown == 18 &&
@@ -59,19 +69,10 @@ internal static partial class Scenarios
         before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
         var dash = KitchenCast(before, EffectKind.Dash, Chef);
+        var listener = Snapshot(ordinary);
         ordinary.Grab(Chef);
         Require(!ordinary.IsHeldByChef && Last(Chef).Style == ChefStyle.Dash && Last(Chef).GripLock > 0 &&
             Last(Chef).Wait == 30 && Last(Chef).Cooldown == 30, "dash spends the chef cooldown and immediately blocks grabs");
-        Net.IsHost = false;
-        Net.LocalClientId = ordinary.OwnerClientId;
-        UiProbe.LastActor = 0;
-        Bus.Inject(0, board);
-        Require(UiProbe.LastActor == spring.NetworkObjectId, "the client receives the springboard owner's identity");
-        Bus.Inject(0, dash);
-        Require(UiProbe.LastActor == Chef.NetworkObjectId, "the client receives the dashing chef's identity");
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
-
         // A later frame bypasses the native same-frame taunt filter and exercises the host cooldowns.
         Tick(852.125f);
         before = Bus.Sent.Count;
@@ -108,6 +109,19 @@ internal static partial class Scenarios
         Request(Chef.OwnerClientId, 0);
         KitchenCast(before, EffectKind.Dash, Chef);
         Require(Last(Chef).Wait == 30 && Last(Chef).GripLock > 0, "dash can start again at thirty seconds");
+
+        Time.time = 852;
+        AsGuest(ordinary, messages =>
+        {
+            UiProbe.LastActor = 0;
+            messages.Inject(0, board);
+            Require(UiProbe.LastActor == spring.NetworkObjectId && Almost(JumpStep(ordinary), .14f),
+                "the client receives the springboard and can borrow one enhanced jump");
+            messages.Inject(0, board);
+            Require(Almost(JumpStep(ordinary), .1f), "a duplicate board packet cannot refresh a spent jump");
+            messages.Inject(0, dash);
+            Require(UiProbe.LastActor == Chef.NetworkObjectId, "the client receives the dashing chef's identity");
+        }, listener);
 
         EnterLobby(882.125f);
         Skill(nameof(Tuning.BowlCd)).Value = 7;
@@ -147,27 +161,65 @@ internal static partial class Scenarios
         var ticket = KitchenCast(before, EffectKind.Ticket, Chef);
         Require(Last(Chef).Wait == 30, "a new ticket can be placed at the thirty-second boundary");
 
-        Net.IsHost = false;
-        Net.LocalClientId = ordinary.OwnerClientId;
-        UiProbe.LastActor = 0;
-        Bus.Inject(0, board);
-        Bus.Inject(0, dash);
-        Bus.Inject(spring.OwnerClientId, ticket);
-        Require(UiProbe.LastActor == 0, "a prior round's effects and a peer's ticket are ignored");
-        Bus.Inject(0, ticket);
-        Require(UiProbe.LastActor == Chef.NetworkObjectId, "a server ticket reaches the guest");
-        // Only the receive boundary is under test here. Scene contact is outside the simulated world.
-        var torn = (byte[])ticket.Clone();
-        UiProbe.LastActor = 0;
-        BitConverter.GetBytes((int)EffectKind.Springboard + 1).CopyTo(torn, sizeof(uint));
-        Bus.Inject(0, torn);
-        Require(UiProbe.LastActor == 0, "an unknown effect beyond the v12 range cannot reach the scene");
-        BitConverter.GetBytes((int)EffectKind.Torn).CopyTo(torn, sizeof(uint));
-        Bus.Inject(0, torn);
-        Require(UiProbe.LastActor == Chef.NetworkObjectId, "the guest accepts a server tear notice");
-        Net.LocalClientId = 0;
-        Net.IsHost = true;
+        AsGuest(ordinary, messages =>
+        {
+            UiProbe.LastActor = 0;
+            messages.Inject(0, board);
+            messages.Inject(0, dash);
+            messages.Inject(spring.OwnerClientId, ticket);
+            Require(UiProbe.LastActor == 0, "a prior round's effects and a peer's ticket are ignored");
+            messages.Inject(0, ticket);
+            Require(UiProbe.LastActor == Chef.NetworkObjectId, "a server ticket reaches the guest");
+            // Only the receive boundary is under test here. Scene contact is outside the simulated world.
+            var torn = (byte[])ticket.Clone();
+            UiProbe.LastActor = 0;
+            BitConverter.GetBytes((int)EffectKind.Springboard + 1).CopyTo(torn, sizeof(uint));
+            messages.Inject(0, torn);
+            Require(UiProbe.LastActor == 0, "an unknown effect beyond the v13 range cannot reach the scene");
+            BitConverter.GetBytes((int)EffectKind.Torn).CopyTo(torn, sizeof(uint));
+            messages.Inject(0, torn);
+            Require(UiProbe.LastActor == Chef.NetworkObjectId, "the guest accepts a server tear notice");
+        });
         bowl.EnteredObject = null;
+    }
+
+    private static float JumpStep(RatController rat)
+    {
+        rat.Velocity = default;
+        rat.TapJump();
+        rat.PhysicsTick();
+        return rat.CharacterController.AppliedStep.y;
+    }
+
+    private static void CheckSpringCage()
+    {
+        // A medium can use its own skill from a cage. Borrowing a board still requires a free rat.
+        var jobs = new[] { Job.Medium, Job.Spring, Job.None, Job.None };
+        SeatPlayers(4, 4);
+        EnterLobby(924);
+        StartRound(925, jobs, ChefStyle.Listen);
+        Fighter.TauntServerRpc();
+        Runner.caged = true;
+        Require(Almost(JumpStep(Runner), .1f), "the cage prevents borrowing even for a medium");
+        Runner.caged = false;
+        Physics.Wall = true;
+        Require(Almost(JumpStep(Runner), .1f), "a wall blocks the jump without consuming the board");
+        Physics.Wall = false;
+        Require(Almost(JumpStep(Runner), .14f) && Almost(JumpStep(Runner), .1f),
+            "the first unobstructed jump adds forty percent exactly once");
+
+        StartRound(926, jobs, ChefStyle.Listen);
+        Fighter.TauntServerRpc();
+        Fighter.caged = true;
+        int before = Bus.Sent.Count;
+        Draw();
+        Draw();
+        var cancelled = Effects(before, EffectKind.Springboard);
+        Require(cancelled.Select(m => m.Id).OrderBy(id => id).SequenceEqual(Net.ConnectedClientsIds.Where(id => id != Net.LocalClientId)
+            .OrderBy(id => id)) && cancelled.All(m => m.Cast.Actor == Fighter.NetworkObjectId && m.Cast.Yaw == -1),
+            "caging the source withdraws the board once for each guest");
+        Fighter.caged = false;
+        Require(Almost(JumpStep(Runner), .1f), "release does not revive the withdrawn board");
     }
 
     private static byte[] KitchenCast(int before, EffectKind kind, PlayerController actor)

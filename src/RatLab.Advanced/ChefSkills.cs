@@ -16,8 +16,15 @@ internal static class ChefSkills
         _styles = styles;
         _carryBoost = quickCarry ? ChefCooldown.CarryPercent(rats) : (byte)0;
         _cooldown = new ChefCooldown(rats);
+    }
+
+    public static void End()
+    {
+        _styles = null;
+        _carryBoost = 0;
+        _cooldown = null;
+        Cloak.Reset();
         Listening.Reset();
-        Hunt.Reset();
     }
 
     public static bool Begin(ChefController chef)
@@ -27,6 +34,15 @@ internal static class ChefSkills
         var style = Style(chef.OwnerClientId);
         if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
             return Recall.Begin(chef);
+        if (style == ChefStyle.Cloak)
+        {
+            bool entering = !Cloak.IsActive(chef);
+            if ((entering && chef.IsHoldingItem) || !Cloak.Toggle(chef))
+                return false;
+            if (entering)
+                Stealth.Break(chef);
+            return true;
+        }
 
         double now = chef.NetworkManager.ServerTime.Time;
         if (!_cooldown.Ready(now, !chef.IsHoldingItem))
@@ -40,10 +56,6 @@ internal static class ChefSkills
             case ChefStyle.Scarecrow:
                 FieldEffects.Scarecrow(chef);
                 break;
-            case ChefStyle.Hunt:
-                if (!Hunt.Begin(chef))
-                    return false;
-                break;
             case ChefStyle.Dash:
                 if (!Dash.Begin(chef))
                     return false;
@@ -56,16 +68,13 @@ internal static class ChefSkills
                 return false;
         }
         Stealth.Break(chef);
-        if (style != ChefStyle.Hunt || Hunt.Locked)
-            _cooldown.Spend(now);
+        _cooldown.Spend(now);
         return true;
     }
 
     public static bool Tick()
     {
-        bool changed = Hunt.Tick();
-        if (changed && Hunt.Locked)
-            _cooldown.Spend(GameManager.instance.NetworkManager.ServerTime.Time);
+        bool changed = Cloak.Tick();
         changed |= Listening.Resolve();
         changed |= Recall.Tick();
         changed |= Ticket.Tick();
@@ -78,10 +87,13 @@ internal static class ChefSkills
         {
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
-            frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-            frame.Cooldown = _cooldown.Duration;
+            if (frame.Style != ChefStyle.Cloak)
+            {
+                frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
+                frame.Cooldown = _cooldown.Duration;
+            }
         }
-        Hunt.Write(player, ref frame);
+        Cloak.Write(ref frame);
         Listening.Write(player, ref frame);
     }
 }

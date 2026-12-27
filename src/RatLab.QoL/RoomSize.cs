@@ -18,6 +18,12 @@ internal static class RoomSize
         Panel.RoomOptions += Draw;
     }
 
+    internal static void Unbind()
+    {
+        Panel.RoomOptions -= Draw;
+        _seats = null;
+    }
+
     [HarmonyPrefix, HarmonyPatch(typeof(SteamNetworkManager), nameof(SteamNetworkManager.StartHost))]
     private static void CreateRoom(ref uint maxMembers) => maxMembers = (uint)_seats.Value;
 

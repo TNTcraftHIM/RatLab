@@ -35,7 +35,7 @@ internal static class Stealth
             _clock = new Breath(Publish);
         }
         bool prone = chef.MovementStateVar.Value == ChefMovementState.Prone;
-        bool eligible = !chef.IsHoldingItem && !FieldEffects.DecoyFor(chef.NetworkObjectId);
+        bool eligible = !Cloak.IsActive(chef) && !chef.IsHoldingItem && !FieldEffects.DecoyFor(chef.NetworkObjectId);
         return _clock.Tick(now, new Breath.Chef(chef.NetworkObjectId, prone, eligible)) || changed;
     }
 

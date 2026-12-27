@@ -1,12 +1,18 @@
+using System;
 using System.Collections.Generic;
+using Unity.Netcode;
 
 namespace RatLab.Advanced
 {
     internal static class FieldEffects
     {
-        public static void Clear() { }
         public static readonly List<Cast> Events = new();
         public static void Play(Cast message) => Events.Add(message);
+    }
+
+    internal static class Jobs
+    {
+        public static void EndStruggle(ulong id) { }
     }
 
     internal static class Plugin
@@ -14,6 +20,8 @@ namespace RatLab.Advanced
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> DecoyRequests = new();
+        public static int Exits;
+        public static void Exit() => Exits++;
         public static void RequestDecoy(ulong sender, float yaw) => DecoyRequests.Add((sender, yaw));
         public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
     }
@@ -25,13 +33,32 @@ namespace RatLab.Advanced
     }
 }
 
-public class TestVar<T> { public T Value { get; set; } }
+public class TestVar<T>
+{
+    private T _value;
+    public event Action<T, T> OnValueChanged;
+    public int Subscribers => OnValueChanged?.GetInvocationList().Length ?? 0;
+    public T Value
+    {
+        get => _value;
+        set
+        {
+            T previous = _value;
+            _value = value;
+            if (!EqualityComparer<T>.Default.Equals(previous, value))
+                OnValueChanged?.Invoke(previous, value);
+        }
+    }
+}
+
 public enum GameState { InLobby, InitializingGame, InGame, GameEnd }
 public enum GameResult { None, Over }
 public enum GameMode { Versus, Coop }
 public sealed class GameManager : UnityEngine.TestObject
 {
     public static GameManager instance { get; set; }
+    public bool IsSpawned { get; set; } = true;
+    public NetworkManager NetworkManager { get; } = NetworkManager.Singleton;
     public TestVar<GameState> CurrentGameState { get; } = new();
     public TestVar<GameResult> CurrentGameResult { get; } = new();
     public TestVar<GameMode> GameModeVar { get; } = new();

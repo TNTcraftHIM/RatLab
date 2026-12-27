@@ -16,6 +16,7 @@ internal sealed class NativePanel : IPanelView
     private static readonly Color Ink = new Color32(32, 23, 17, 255);
 
     private readonly List<Row> _rows = new();
+    private readonly LobbyNote _note = new();
     private RectTransform _root, _body;
     private Sprite _sprite;
     private TMP_FontAsset _font;
@@ -24,10 +25,20 @@ internal sealed class NativePanel : IPanelView
     private float _height;
     public bool Expanded { get; private set; }
 
+    public void Dispose()
+    {
+        _note.Clear();
+        if (_root)
+        {
+            _root.gameObject.SetActive(false);
+            Object.Destroy(_root.gameObject);
+        }
+    }
+
     public void Begin(bool visible, bool expand, bool lobbyNote)
     {
         ViewDiagnostics.Sample();
-        LobbyNote.Update(lobbyNote);
+        _note.Update(lobbyNote);
         if (!visible)
         {
             if (_root && _root.gameObject.activeSelf)

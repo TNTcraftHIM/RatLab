@@ -5,22 +5,36 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>只记住离体时的身体。归位恢复控制，借尸则沿用原版复活的创建方式。</summary>
+/// <summary>离体时绑定原身体和本次生成的幽灵。归位恢复控制，借尸沿用原版复活的创建方式。</summary>
 [HarmonyPatch]
 internal static class Projection
 {
     private const ulong Parked = 999; // 游戏交出控制权时写入的值
     internal const float Reach = .75f;
     private static readonly RaycastHit[] PathHits = new RaycastHit[16];
+    private static GhostController _spirit;
 
     public static RatController Body { get; private set; }
     public static bool Active => Body;
-    public static GhostController Spirit => Body && GameManager.instance
-        ? GameManager.instance.GetControlledPlayerControllerForClient(Body.OwnerClientId) as GhostController : null;
+    public static GhostController Spirit
+    {
+        get
+        {
+            var game = GameManager.instance;
+            if (!game || !Body || !Body.IsSpawned || !_spirit || !_spirit.IsSpawned ||
+                Body.ControllingClientIdVar.Value != Parked || _spirit.OwnerClientId != Body.OwnerClientId)
+                return null;
+            var net = Body.NetworkManager;
+            // 重开和断线都可能复用玩家编号，不能按编号收回另一局的幽灵。
+            return net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsHost &&
+                net.IsConnectedClient && !net.ShutdownInProgress && game.NetworkManager == net && _spirit.NetworkManager == net &&
+                game.GetControlledPlayerControllerForClient(Body.OwnerClientId) == _spirit ? _spirit : null;
+        }
+    }
 
     public static bool TryLeave(RatController rat)
     {
-        // Jobs 已核对职业、控制权、笼子、抱持、容器和管道。
+        // Jobs 已核对职业、控制权、抱持、容器和管道。通灵师可以在笼内离体。
         if (Body || rat.HeldObject)
             return false;
 
@@ -31,14 +45,19 @@ internal static class Projection
                 return false;
 
         ulong owner = rat.OwnerClientId;
-        GameManager.instance.CreateGhostRatServerRpc(owner, owner, rat.CharacterController.transform.position);
+        var game = GameManager.instance;
+        game.CreateGhostRatServerRpc(owner, owner, rat.CharacterController.transform.position);
+        if (game.GetControlledPlayerControllerForClient(owner) is not GhostController ghost || !ghost ||
+            !ghost.IsSpawned || ghost.OwnerClientId != owner)
+            return false;
         Body = rat;
+        _spirit = ghost;
         return true;
     }
 
     public static bool TryReturn(ulong owner)
     {
-        if (!Body || !Body.IsServer || Body.OwnerClientId != owner || Body.NetworkManager.ShutdownInProgress)
+        if (!Body || !Body.IsServer || Body.OwnerClientId != owner)
             return false;
         var ghost = Spirit;
         var target = Destination(ghost, Body);
@@ -107,6 +126,7 @@ internal static class Projection
 
         // 先交出控制再创建新鼠。旧身体的死亡状态由拥有者通过原版 RPC 写入，保持停放。
         Body = null;
+        _spirit = null;
         ReleaseItem(ghost);
         ReleaseItem(vessel);
         ghost.ControllingClientIdVar.Value = Parked;
@@ -146,8 +166,8 @@ internal static class Projection
         var rat = Body;
         var ghost = Spirit;
         Body = null;
-        if (!rat || !rat.IsSpawned || rat.RatStateVar.Value == RatController.RatState.Dead ||
-            !ghost || !ghost.IsSpawned || rat.NetworkManager.ShutdownInProgress)
+        _spirit = null;
+        if (!ghost || !rat.IsServer || rat.RatStateVar.Value == RatController.RatState.Dead)
             return;
 
         // 玩家已经在幽灵里。时间耗尽只杀死身体，留下原幽灵和它拿着的物品。

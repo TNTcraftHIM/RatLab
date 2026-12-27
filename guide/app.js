@@ -188,7 +188,11 @@ function drawJobs(rats, slots, allJobs, enabled = jobs) {
 
   const bags = duties.map((duty) => shuffle(available.filter((r) => r.job.group === duty)));
   const [vanguard, rangers, support] = bags;
-  if (rats === 1) return [pick(rangers.length ? rangers : available)];
+  if (rats === 1) {
+    // JobDraw prefers a ranger, then draws a duty before a job if no ranger is enabled.
+    const group = rangers.length ? rangers : pick(bags.filter((bag) => bag.length));
+    return [group.pop()];
+  }
 
   const picked = [];
   if (count === 1) {
@@ -247,7 +251,9 @@ function previewRotation(roster, rats) {
   function advance() {
     current = nextSkill(pool, current);
     $("borrowed").textContent = current ? current.name : "空档";
-    $("borrowedAction").textContent = current ? current.job.action : "本轮没有职业技能。";
+    $("borrowedAction").textContent = current
+      ? current.job.action + "。当前技能" + (current.job.inCage ? "可在笼内使用。" : "仅限笼外使用。")
+      : "本轮没有职业技能。";
   }
   $("nextSkill").onclick = advance;
   advance();
@@ -310,8 +316,10 @@ function simulate() {
   $("split").textContent = explainSplit(rats, roster.length, allJobs) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
   previewRotation(roster, rats);
-  const cooldown = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
-  $("cooldown").textContent = "本局厨师 · " + chef.name + " · 默认个人冷却 " + cooldown + " 秒";
+  const timing = chef.noCooldown
+    ? "无冷却，完全显形后可立即再隐身"
+    : "默认个人冷却 " + (rats <= 7 ? 30 : rats <= 11 ? 26 : 22) + " 秒";
+  $("cooldown").textContent = "本局厨师 · " + chef.name + " · " + timing;
   const hints = [];
   if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");

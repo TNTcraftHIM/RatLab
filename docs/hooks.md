@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 29 次补丁注册
+## 插件接入的 35 次补丁注册
 
-v12 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 16 次。共涉及 26 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，`CageDoorInteractable.InteractionTime` 分别由 QoL 和 Advanced 处理。
+v13 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉及 30 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，笼门时间、抓鼠和拾取各有两个模块参与。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -29,7 +29,13 @@ v12 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 16 次。共涉�
 | Advanced | ChefController.FixedUpdate | 前、后 | 本机厨师在飞扑期间按起手方向移动，碰墙结束位移。抱鼠加速只在本次物理步调整原版加速度，结束后恢复 |
 | Advanced | RatPickupInteractable.CanBeInteractedBy | 前 | 飞扑中不发起抓鼠，房主另用原有禁抓检查复核 |
 | Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |
-| Advanced | MusicPlayer.Update | 指令插入 | 屏息时忽略厨师的接近距离，稻草人期间用替身位置计算接近音乐 |
+| Advanced | PlayerController.PerformInteractions | 前 | 隐身厨师清空候选，保留原生取消流程 |
+| Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 房主拒收隐身厨师的抓鼠请求，显形后不代抓 |
+| Advanced | PickUpInteractable.PickupServerRpc | 前 | 房主拒收隐身厨师拾取，老鼠拿放不受影响 |
+| Advanced | Interactable.StartTimedInteractionServerRpc | 前 | 隐身期间不允许新读条，仍可取消先前读条 |
+| Advanced | Interactable.PerformTapServerRpc | 前 | 隐身期间不推进连按交互 |
+| Advanced | FootstepPlayer.PlaySound | 前 | 只拦当前隐身厨师的脚步以及同一回调中的镜头震动 |
+| Advanced | MusicPlayer.Update | 指令插入 | 屏息时忽略厨师的接近距离，稻草人期间用替身位置计算接近音乐。隐身鬼保留接近音乐，仅滤除视野内的跳吓 |
 | Advanced | RatAnimation.LateUpdate | 指令替换 | 离体身体播放死亡姿势。被抱时沿用抱持动作，不写真实死亡状态 |
 | Advanced | GoalExtensions.GetGoalLocation | 后 | 服务铃、电话和戒指的地点提示只显示本局所在房间。电脑始终指向办公室。未换场时保留原值 |
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
@@ -55,7 +61,7 @@ v12 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 16 次。共涉�
 - [双炉齐鸣](../src/RatLab.Advanced/BonusOvens.cs) 只读餐厅两台 `MicrowaveTimerInteractable` 的 `IsOnVar` 与对应炉门的 `IsOpenVar`。两台炉和门均已生成才显示进度。开门时即便计时器仍为开，也按停机处理。
 
 - [换位](../src/RatLab.Advanced/Swap.cs)复用 `RatController.MoveToCageClientRpc`，由角色拥有者传送。方法名带 Cage，实际只处理位置和朝向。换位不调用送笼计分和关门流程。离体中的活身体可被换走，幽灵的控制权和离体截止时间保持不变。
-- [侦察与追猎](../src/RatLab.Advanced/ScoutVision.cs)按真实角色骨骼网格单独绘制遮挡后的剪影。[任务标记](../src/RatLab.Advanced/NativeHud.cs)每帧以侦察鼠的角色控制器位置为起点，按三维距离平方选择最近一项已揭晓且未完成的任务。只保留该项标记，厨师剪影独立显示。实测需对照厨师的位置、遮挡后的剪影和任务实际落点。
+- [侦察与通灵](../src/RatLab.Advanced/ScoutVision.cs)按真实角色骨骼网格单独绘制遮挡后的剪影。[任务标记](../src/RatLab.Advanced/NativeHud.cs)每帧以侦察鼠的角色控制器位置为起点，按三维距离平方选择最近一项已揭晓且未完成的任务。只保留该项标记，隐身中的厨师不画剪影。实测需对照厨师的位置、遮挡后的剪影和任务实际落点。
 - [场景换位](../src/RatLab.Advanced/Restaurant.cs)仅在餐厅按房主下发的[方案号和法阵点](protocol.md#frame)移动原版装置。移动的模型脱离旧房间遮挡组，其余网格保留剔除。服务铃警报和小地图随布局刷新，家具和办公室电脑保持原位。
 - 各端摆放戒指盒时更新 `RespawnIfBelowMap.spawnPos`。只有房主同步从未被拿过的戒指，玩家持有或拿过再放下的戒指保留当前位置。
 

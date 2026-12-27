@@ -21,6 +21,10 @@ internal struct Flight
 
     public static float ClimbStep(float gravity, float dt) => (1.2f + gravity) * dt;
 
+    // 只补本步水平推力，原版随后加上基础推力、限速并施加空气阻力。
+    public static float GlideStep(float acceleration, bool sprinting, float dt, in Tuning tuning) =>
+        acceleration * ((tuning.GlideSpeed + (sprinting ? tuning.GlideSprint : 0)) / 100f) * dt;
+
     // 直接沿用原版冲刺一整条体力能维持的时长。原版已扣过的部分不重复收取。
     public float SpendClimb(float before, float after, float dt, float sprintDuration) =>
         Charge(before - dt / sprintDuration, after, 0f);

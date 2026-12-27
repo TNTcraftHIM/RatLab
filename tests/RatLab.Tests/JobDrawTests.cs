@@ -12,7 +12,7 @@ public class JobDrawTests
         { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring, Job.Wildcard };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Hunt, ChefStyle.Dash, ChefStyle.Ticket };
+        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
 
     private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Spring);
 

@@ -32,10 +32,11 @@ internal sealed class FieldEffects : MonoBehaviour
         Springboard.Reset();
         Stealth.ClearView();
         _chef = null;
-        if (!_root)
-            return;
-        _root.SetActive(false);
-        Destroy(_root);
+        if (_root)
+        {
+            _root.SetActive(false);
+            Destroy(_root);
+        }
         _root = null;
     }
 
@@ -222,7 +223,8 @@ internal sealed class FieldEffects : MonoBehaviour
     private void LateUpdate()
     {
         var game = GameManager.instance;
-        if (!game || game.CurrentGameState.Value != GameState.InGame)
+        if (!game || !game.NetworkManager || game.NetworkManager.ShutdownInProgress ||
+            game.CurrentGameState.Value != GameState.InGame)
         {
             Clear();
             return;
@@ -249,7 +251,8 @@ internal sealed class FieldEffects : MonoBehaviour
 
     private bool Run()
     {
-        if (!_rat || !_rat.IsSpawned || _rat.IsHeldByChef || !_rat.AllVisuals.gameObject.activeInHierarchy)
+        if (!_rat || !_rat.IsSpawned || _rat.IsHeldByChef || RatStatus.CageBlocks(_rat, Job.Trickster) ||
+            !_rat.AllVisuals.gameObject.activeInHierarchy)
             return false;
         var body = _rat.AllVisuals;
         var position = body.position;
