@@ -40,17 +40,21 @@ internal static class Session
             ClearMatch();
     }
 
-    public static void BeginMatch()
+    public static bool BeginMatch(bool enabled)
     {
         Poll();
         if (!Playing || !_network.IsHost)
-            return;
+            return false;
+        // 即便两局之间没有轮询到大厅，关闭进阶也必须结束上一局。
         ClearMatch();
+        if (!enabled)
+            return false;
         do
         {
             Epoch = unchecked((uint)Guid.NewGuid().GetHashCode());
         }
         while (Epoch == 0 || Epoch == _previous);
+        return true;
     }
 
     private static void ClearMatch()
@@ -140,7 +144,8 @@ internal static class Session
         }
         if (frame.Phase != Phase.Match || !ValidRole(frame) ||
             frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
-            frame.Cue is < Cue.None or > Cue.Quiet || frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
+            frame.Cue is < Cue.None or > Cue.Quiet || frame.HuntPhase is < 0 or > 3 ||
+            frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
             return;
         Epoch = epoch;
         LocalView.Receive(frame);

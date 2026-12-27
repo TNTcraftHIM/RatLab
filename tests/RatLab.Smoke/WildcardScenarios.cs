@@ -73,17 +73,28 @@ internal static partial class Scenarios
         Tick(695);
         Require(Last(wildcard).Energy == 3 && Last(wildcard).Wait == 0, "a rotated skill recharges at its original rate");
 
+        // The native RPC can arrive before Advanced.Update on the very frame the skill expires.
+        Time.time = 700;
+        Time.frameCount++;
+        int sent = Bus.Sent.Count;
+        wildcard.TauntServerRpc();
+        Require(Bus.Sent.Count == sent, "the expired skill cannot fire ahead of the host's rotation tick");
+        Tick(700);
+        Tick(710);
+        Require(Last(wildcard).Job == Job.Scout && Last(wildcard).Energy == 4 && Last(wildcard).Wait == 0,
+            "a rejected cast at the cutoff spends neither energy nor cooldown");
+
         SeatPlayers(8, 0);
-        EnterLobby(700);
+        EnterLobby(710);
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
         Skill(nameof(Tuning.RotationSeconds)).Value = 20;
-        StartRound(700);
+        StartRound(710);
         wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
         var first = Last(wildcard);
-        Require(first.RotationAt == 720 && JobDraw.CanRepeat(first.Job), "the custom period starts with the new round");
-        Tick(720);
+        Require(first.RotationAt == 730 && JobDraw.CanRepeat(first.Job), "the custom period starts with the new round");
+        Tick(730);
         var next = Last(wildcard);
-        Require(next.RotationAt == 740 && next.Job != first.Job && (next.Job == Job.None || JobDraw.CanRepeat(next.Job)),
+        Require(next.RotationAt == 750 && next.Job != first.Job && (next.Job == Job.None || JobDraw.CanRepeat(next.Job)),
             "the next slot never repeats the current skill or a teammate's exclusive job");
 
         EnterLobby(750);
@@ -98,6 +109,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).RotationAt == 810 && Last(wildcard).Job == Job.None,
             "rotation still advances when no skill is eligible");
 
+        CheckDelayedGliderFrame();
         SeatPlayers(2, 2);
         EnterLobby(800);
         JobSwitch(Job.Wildcard).Value = false;
@@ -127,5 +139,63 @@ internal static partial class Scenarios
             Almost(Runner.SprintAmountVar.Value, .496f), "the configured kick cost does not replace continuous sprint-rate climbing");
         Runner.CharacterController.SimulateMovement = false;
         Physics.Wall = false;
+    }
+
+    private static void CheckProjectedWildcard()
+    {
+        SeatPlayers(1, 1);
+        EnterLobby(820);
+        JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Medium).Value = true;
+        JobSwitch(Job.Glider).Value = false;
+        Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        UiProbe.AllowSceneEffect = true;
+        StartRound(820);
+        Tick(829.5f);
+        Require(Last(Runner).Job == Job.Medium && Last(Runner).RotationAt == 830,
+            "the wildcard borrows an available spirit slot");
+        Runner.TauntServerRpc();
+        Tick(830);
+        Require(Game.Ghosts.Count == 1 && Last(Runner).Job == Job.Medium && Last(Runner).RotationAt == 830,
+            "a projection in progress can finish after the deadline");
+        InputController.instance.taunt = true;
+        Tick(830.5f);
+        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && Last(Runner).Job == Job.None &&
+            Last(Runner).RotationAt == 840.5, "returning to the body ends the expired skill and rotates exactly once");
+    }
+
+    private static void CheckDelayedGliderFrame()
+    {
+        SeatPlayers(2, 0);
+        EnterLobby(785);
+        JobSwitch(Job.Glider).Value = true;
+        Skill(nameof(Tuning.RotationSeconds)).Value = 10;
+        StartRound(785);
+        var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
+        Tick(794.75f);
+        var packet = Bus.Sent.Last(m => m.Id == rat.OwnerClientId).Bytes;
+        Net.IsHost = false;
+        Net.LocalClientId = rat.OwnerClientId;
+        rat.IsOwner = true;
+        Bus.Inject(0, packet);
+        var jump = InputController.instance.PlayerInput.actions["Jump"];
+        jump.Held = true;
+        rat.SprintAmountVar.Value = .8f;
+        rat.Airborne(.3f, -.1f);
+        rat.PhysicsTick();
+        Draw();
+        Require(UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.Glider,
+            "the remote wildcard can glide up to the server deadline");
+        Tick(795);
+        rat.Airborne(.4f, -.1f);
+        rat.PhysicsTick();
+        Draw();
+        Require(!UiProbe.Gliding && Decode<Frame>(UiProbe.LocalFrame).Job == Job.None,
+            "a delayed replacement cannot extend the borrowed glide or show it as usable");
+
+        jump.Held = false;
+        rat.IsOwner = false;
+        Net.LocalClientId = 0;
+        Net.IsHost = true;
+        Skill(nameof(Tuning.RotationSeconds)).Value = 30;
     }
 }

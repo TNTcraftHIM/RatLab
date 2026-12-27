@@ -43,7 +43,7 @@ public class SessionTests : IDisposable
         Session.RequestAction();
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Bus.Sent);
-        Session.BeginMatch();
+        Session.BeginMatch(true);
         uint first = Session.Epoch;
         Assert.NotEqual(0u, first);
         Session.Send(7, Match);
@@ -57,13 +57,29 @@ public class SessionTests : IDisposable
         };
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 144));
         Assert.Equal(defaults, sent.Bytes[152..]);
-        Session.BeginMatch();
+        Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
         Bus.Inject(7, Command(first, 0));
         Bus.Inject(7, Direction(first, 42));
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.DecoyRequests);
+    }
+
+    [Fact]
+    public void ADisabledRestartRetiresTheSessionEvenWithoutALobbyPoll()
+    {
+        uint old = StartHostRound();
+        Assert.False(Session.BeginMatch(false));
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(7, Command(old, 0));
+        Session.Send(7, Match);
+        Assert.Empty(Plugin.ActionRequests);
+        Assert.Empty(Bus.Sent);
+        Assert.True(Session.BeginMatch(true));
+        Assert.NotEqual(old, Session.Epoch);
+        Bus.Inject(7, Command(old, 0));
+        Assert.Empty(Plugin.ActionRequests);
     }
 
     [Fact]
@@ -93,7 +109,7 @@ public class SessionTests : IDisposable
     {
         uint epoch = StartHostRound();
         ChangeState(state);
-        Session.BeginMatch();
+        Session.BeginMatch(true);
         Assert.Equal(0u, Session.Epoch);
         Session.RequestAction();
         Bus.Inject(7, Command(epoch, 0));
@@ -128,7 +144,7 @@ public class SessionTests : IDisposable
         byte[] valid = Encode(81, frame);
         Bus.Inject(0, valid);
         ChangeState(GameState.InGame);
-        Session.BeginMatch();
+        Session.BeginMatch(true);
         Bus.Inject(9, valid);
         Bus.Inject(0, valid, PreviousChannel);
         Bus.Inject(0, valid[..^1]);
@@ -158,6 +174,25 @@ public class SessionTests : IDisposable
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, valid);
         Assert.Equal(0u, Session.Epoch);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void UnknownHuntStagesCannotStartOrReplaceTheCurrentView(int stage)
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        var invalid = Encode(81, Match with { HuntPhase = stage });
+        Bus.Inject(0, invalid);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(LocalView.Received);
+
+        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, invalid);
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
+        Bus.Inject(0, Encode(81, Match with { HuntPhase = 3 }));
+        Assert.Equal(3, LocalView.Received[^1].HuntPhase);
     }
 
     [Fact]
@@ -510,7 +545,7 @@ public class SessionTests : IDisposable
     private static uint StartHostRound()
     {
         ChangeState(GameState.InGame);
-        Session.BeginMatch();
+        Session.BeginMatch(true);
         Assert.NotEqual(0u, Session.Epoch);
         return Session.Epoch;
     }

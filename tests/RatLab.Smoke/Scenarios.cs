@@ -70,6 +70,8 @@ internal static partial class Scenarios
                 CheckSkillSettings();
                 CheckScarecrowReturn();
                 CheckRotatingJobs();
+                CheckDirectRestart();
+                CheckProjectedWildcard();
             }
             else
                 CheckVanilla();
@@ -602,6 +604,28 @@ internal static partial class Scenarios
             "both endpoints finish a teleport without a synced holder and client RPCs still reach the transport");
     }
 
+    private static void CheckDirectRestart()
+    {
+        // InitializeWorld can precede the next Update. No lobby poll to clear the previous epoch.
+        var enabled = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "Enabled")];
+        enabled.Value = false;
+        uint previous = _epoch;
+        int sent = Bus.Sent.Count;
+        Game.StartRound();
+        Tick(801);
+        Request(Chef.OwnerClientId, 0);
+        Draw();
+        Require(Bus.Sent.Count == sent && UiProbe.Hud == null,
+            "a new vanilla round cannot retain the previous advanced HUD, commands or broadcasts");
+        enabled.Value = true;
+        StartRound(802, new[] { Job.Scout, Job.Fighter }, ChefStyle.Listen);
+        sent = Bus.Sent.Count;
+        Bus.Inject(Chef.OwnerClientId, BitConverter.GetBytes(previous).Concat(new byte[] { 0 }).ToArray());
+        Require(_epoch != previous && Bus.Sent.Count == sent, "re-enabling advanced rejects the old chef command");
+        Request(Chef.OwnerClientId, 0);
+        Require(Last(Chef).Cue == Cue.Windup, "the new chef command is accepted");
+    }
+
     private static void CheckRescueScope()
     {
         SeatPlayers(4, 4);
@@ -667,6 +691,10 @@ internal static partial class Scenarios
         Other.pickup.DropRatServerRpc(new(Other), new(Chef));
         Require(Bus.Sent.Count == before, "obsolete four-byte packet, rat, wrong owner and occupied hands denied");
 
+        // A new rat is not in the opening roster, but still participates in the global scan.
+        var guest = new RatController(90);
+        Net.ConnectedClients.Add(90, new object());
+        Game.RatControllers.Add(guest);
         Runner.CharacterController.transform.position = new Vector3(102);
         Runner.SyncedVelocity.Value = new Vector3(2);
         Fighter.CharacterController.transform.position = new Vector3(12, 1, 1);
@@ -679,6 +707,8 @@ internal static partial class Scenarios
         Draw();
         Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.Windup && Last(3).Cue == Cue.Windup &&
             UiProbe.Hud == "match/Trickster/Windup/100", "all free rats receive the warning across the map");
+        Require(Last(guest).Job == Job.None && Last(guest).Cue == Cue.Windup && Last(guest).CueUntil == Last(4).CueUntil,
+            "an unassigned late arrival receives the same warning without gaining a skill");
         Require(NoMark(Last(4)) && Almost((float)Last(1).CueUntil, 3.8f), "a 1.8 second warning discloses no position");
 
         Chef.CharacterController.transform.position = new Vector3(30);
@@ -693,6 +723,9 @@ internal static partial class Scenarios
             "the first moving rat occupies the listener's frame for 1.5 seconds");
         Require(UiProbe.Hud == "match/Trickster/Detected/100" && Last(1).Cue == Cue.Detected &&
             Last(2).Cue == Cue.Quiet && Last(3).Cue == Cue.Detected, "all moving rats are detected above the horizontal threshold");
+        Require(Last(guest).Cue == Cue.Quiet && NoMark(Last(guest)), "a stationary late arrival gets only personal feedback");
+        Game.RatControllers.Remove(guest);
+        Net.Disconnect(90);
         Require(NoMark(Last(1)) && NoMark(Last(2)) && NoMark(Last(3)), "rat messages omit detection coordinates");
         var echoes = Effects(before, EffectKind.Echo);
         Require(echoes.Length == 2 && echoes.All(e => e.Id == 4 && e.Cast.Start == hit.CueUntil) && UiProbe.Echoes == 0,

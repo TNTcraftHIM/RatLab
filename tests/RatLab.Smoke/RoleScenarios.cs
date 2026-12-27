@@ -578,11 +578,20 @@ internal static partial class Scenarios
         Require(Last(Chef).HuntPhase == 0 && Last(Chef).Wait == 28, "the lost-target notice ends after one second");
         Tick(272.125f);
         Require(Last(Chef).Wait == 0, "the host receives a ready frame after thirty seconds");
+        var guest = new RatController(90);
+        Net.ConnectedClients.Add(90, new object());
+        Game.RatControllers.Add(guest);
+        guest.CharacterController.transform.position = target.CharacterController.transform.position;
+        target.caged = true;
         input.sprint = true;
         Tick(272.25f);
+        Require(Last(guest).Job == Job.None && Last(guest).HuntPhase == 1 && Last(target).HuntPhase == 0,
+            "a target outside the opening roster still sees the aim warning");
         Tick(272.75f);
         Require(Last(Chef).HuntPhase == 2 && Last(Chef).Wait == 30, "a fresh hunt locks after another half second");
-        target.Teleport = new Component();
+        Require(Last(Chef).HuntTarget == guest.NetworkObjectId && Last(guest).HuntPhase == 2 &&
+            Last(guest).HuntTarget == 0, "the late arrival sees the lock but only the chef receives a target ID");
+        guest.Teleport = new Component();
         Tick(273.125f);
         Require(Last(Chef).HuntPhase == 3 && Last(Chef).HuntTarget == 0 && Last(Chef).Wait == 29.625f,
             "entering a pipe also ends tracking without refunding the skill");

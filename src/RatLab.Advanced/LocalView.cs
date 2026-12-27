@@ -39,11 +39,15 @@ internal static class LocalView
         _receivedAt = Time.unscaledTime;
     }
 
+    // 等待新帧时，活鼠的上一招已经到期。离体的幽灵仍按原来的归位流程结算。
+    private static bool SkillExpired(RatController rat) =>
+        _state.RotationAt > 0 && rat.NetworkManager.ServerTime.Time >= _state.RotationAt;
+
     public static bool TryGetState(RatController rat, out Frame state)
     {
         state = _state;
         return Playing && Fresh && state.Phase == Phase.Match &&
-            rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId;
+            rat && rat.IsSpawned && rat.IsControlled && state.Actor == rat.NetworkObjectId && !SkillExpired(rat);
     }
 
     public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
@@ -112,6 +116,9 @@ internal static class LocalView
             NativeHud.Hide();
             return;
         }
-        NativeHud.Draw(actor, _state, Time.unscaledTime - _receivedAt);
+        var state = _state;
+        if (actor is RatController rat && SkillExpired(rat))
+            state.Job = Job.None;
+        NativeHud.Draw(actor, state, Time.unscaledTime - _receivedAt);
     }
 }

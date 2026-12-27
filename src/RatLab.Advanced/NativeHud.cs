@@ -294,7 +294,7 @@ internal static class NativeHud
             _breath.Set(Mathf.Clamp01(left / Tuning.Current.RotationSeconds), Lilac);
             if (refresh)
             {
-                string value = left <= 0 && ghost ? "归位后轮换" : $"{Mathf.CeilToInt(left)} 秒后轮换";
+                string value = left > 0 ? $"{Mathf.CeilToInt(left)} 秒后轮换" : ghost ? "归位后轮换" : "轮换中";
                 _breath.Label("百变鼠", value, state.Job == Job.None ? "空档" : "换");
             }
         }

@@ -88,6 +88,10 @@ internal static class Jobs
         ulong id = rat.OwnerClientId;
         if (!_assigned.TryGetValue(id, out var job) || job == Job.None || rat.ControllingClientIdVar.Value != id)
             return false;
+        // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
+        double now = rat.NetworkManager.ServerTime.Time;
+        if (_deck != null && id == _wildcard && now >= _rotationAt)
+            return false;
         // 客机诈骗师只走带朝向的请求。原版嘲讽 RPC 先到或后到都不再触发第二次。
         if (yaw.HasValue && (job != Job.Trickster || rat.IsOwner || yaw.Value is not (>= 0f and < 360f)))
             return false;
@@ -110,7 +114,7 @@ internal static class Jobs
         }
         if (job == Job.Fighter && rat.IsHeldByChef)
             return Strain(rat);
-        return _cooldowns.TryUse(job, id, rat.NetworkObjectId, rat.NetworkManager.ServerTime.Time, () => job switch
+        return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Fighter => Free(rat),
             Job.Trickster => Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
@@ -221,8 +225,8 @@ internal static class Jobs
         }
         else if (player is RatController || player == Projection.Spirit)
         {
-            if (!_assigned.TryGetValue(id, out result.Job))
-                return result;
+            // 开局名单之外的鼠没有职业，仍须收到敲锅和追猎的个人预警。
+            _assigned.TryGetValue(id, out result.Job);
             if (_deck != null && id == _wildcard)
                 result.RotationAt = _rotationAt;
             if (Energy.TryGetValue((id, result.Job), out var energy))

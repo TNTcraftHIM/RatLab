@@ -46,10 +46,9 @@ public sealed class Plugin : BaseUnityPlugin
 
     private static void StartMatch(GameManager game)
     {
-        if (!Requested)
+        if (!Session.BeginMatch(Requested))
             return;
 
-        Session.BeginMatch();
         Tuning.Current = _settings.Skills;
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
