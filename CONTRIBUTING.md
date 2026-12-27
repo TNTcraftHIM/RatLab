@@ -1,5 +1,18 @@
 # 如何提交改动
 
+## 按需读取图片
+
+照常检查画面。把原图留给交付和精度测量，给模型看压缩预览。Windows 上用 PowerShell 7 运行以下命令即可取得预览文件路径。裁剪参数依次为原图上的左边距、上边距、宽和高，单位为像素。
+
+~~~powershell
+./eng/image-preview.ps1 -Path $image
+./eng/image-preview.ps1 -Path $image -Crop 40,80,480,200
+~~~
+
+[项目钩子](.codex/hooks.json)按 [Codex Hooks](https://developers.openai.com/codex/hooks/) 的 `PreToolUse` 接口，为 `view_image` 替换输入路径。以仓库为工作区且审核信任钩子后生效，CLI 可用 `/hooks` 查看。当前会话未加载钩子时，直接把上面输出的路径交给看图工具。浏览器直接返回的截图和用户上传的附件不经过此路径。
+
+预览按内容缓存到 `.artifacts/previews`，最长边 1024 像素，单张 JPEG 不超过 160 KiB。动画只取静帧，透明图用白底。需要核对透明度、颜色或逐像素差异时在原图上测量。
+
 ## 先决定改动属于哪里
 
 先写一句玩家能观察到的变化和一句不该改变的行为。按 [架构边界](docs/architecture.md) 选择一个模块。房主能复用原版状态和提示，就优先留在房主侧。新增职业、输入、画面或自定义网络消息进入 Advanced。新增可独立开关的实验可先放在 `extensions/`。

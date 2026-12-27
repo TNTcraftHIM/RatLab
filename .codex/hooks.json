@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^view_image$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "true",
+            "commandWindows": "pwsh -NoProfile -NonInteractive -Command \"while (!(Test-Path -LiteralPath .git)) { if (!(Split-Path (Get-Location))) { throw 'No project root' }; Set-Location .. }; & ./eng/image-preview.ps1 -Hook\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

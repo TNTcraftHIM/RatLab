@@ -1,25 +1,24 @@
-# Rat Lab 仓库入口
+# Rat Lab 协作入口
 
-本项目为 Windows Steam 版 Rat Game 开发四个插件和独立练习房。工作前读与任务直接相关的条目。
+先说清玩家会看到什么变化，哪些已有行为必须保留，以及什么结果可以证明我们做错了。只读当前任务用得上的资料。
 
-| 任务 | 从这里开始 |
+| 要做的事 | 入口 |
 | --- | --- |
-| 玩法、直播可读性、反制、地图 | [白皮书](docs/whitepaper.md) · [$ratlab-balance](.agents/skills/ratlab-balance/SKILL.md) · [当前规则](docs/design.md) |
-| 功能归属、代码、联机 | [模块边界](docs/architecture.md) · [$ratlab-module](.agents/skills/ratlab-module/SKILL.md) · [API](docs/api.md) · [协议](docs/protocol.md) |
-| 游戏更新、打包、回退 | [$ratlab-release](.agents/skills/ratlab-release/SKILL.md) · [维护手册](docs/maintenance.md) |
-| 分工和独立验收 | [任务提示词](docs/prompts.md) · [实测表](docs/playtest.md) · [练习房](extensions/Practice/README.md) |
+| 评审玩法 | [设计白皮书](docs/whitepaper.md) · [$ratlab-balance](.agents/skills/ratlab-balance/SKILL.md) · [现行规则](docs/design.md) |
+| 开发或排错 | [模块边界](docs/architecture.md) · [$ratlab-module](.agents/skills/ratlab-module/SKILL.md) · [代码规范](CONTRIBUTING.md) |
+| 构建或交付 | [维护手册](docs/maintenance.md) · [$ratlab-release](.agents/skills/ratlab-release/SKILL.md) |
+| 分工或验收 | [任务模板](docs/prompts.md) · [实测方法](docs/playtest.md) · [独立练习房](extensions/Practice/README.md) |
 
-## 设计与实现
+## 做取舍
 
-- 一位真人厨师是平衡基准。先核对原版和可比案例，再设计能一句话说清、能被熟手反复利用、对手有选择的动作。看[白皮书](docs/whitepaper.md)里的四个问题。
-- 职业技能通过冷却、体力、储备或饱食恢复。单次场景事件只结算一次。地点只在经过走位、交互和视线检查的候选位之间抽取。
-- 先调用原版行为，只实现玩法差异。不要为猜测的异常增加状态、兜底、兼容层或重试。按[代码规范](CONTRIBUTING.md)保留失败证据。
-- 三个功能插件各自只依赖 RatLab.API。基础库独装时不改变玩法。房主专用功能不要求客机运行新增代码。模块自有规则留在模块里。
-- Advanced 只在房主开启、普通对抗、当局全员确认时生效。按发送者与当前对象验证请求。玩家冷却跨复活保留，对象效果不继承，回大厅重置。UI 不得重复消费效果。
-- 多人协作时先划分设计调研、实现、验收的文件归属。整合者负责共享协议、最终构建和实机。小任务不扩成流水线。
+- 一句话教会操作。让意外来自玩家选择的组合。检查观众能否看懂转折，对手和受影响的队友是否还有选择。
+- 先找已有行为和权威数据。把变化留在负责该规则的模块。多个调用方确实共享同一种语义时，再提到公共接口。
+- 在输入边界验证权限与有效性。内部错误保留最短复现，优先消除原因。每条新状态和兼容分支都要有可验证的理由。
+- 并行时明确写入范围，统一整合共享改动。具体玩法和参数以当前构建与对应手册为准，历史故障留给回归测试。
 
 ## 验证与交付
 
-- 常规检查用 `python eng/check.py`、`python guide/build.py` 和 `dotnet test tests/RatLab.Tests -c Release`。涉及接入时按维护手册执行本机构建、契约与 `./eng/smoke.ps1`。
-- 本机测试用独立练习副本，副屏静音。不要关闭用户的游戏或改动 Steam 安装、存档与系统音量。区分纯规则、模拟联机、本机实测、真人联机。
-- 不提交游戏程序集、反编译代码、平台凭据、玩家身份或个人路径。构建不捆绑安装、推送或发版。交付说明改动、实测边界和停用方式。
+- 用最小实验区分预期和失败。按风险补充集成或实机验证，说明证据的适用范围。
+- 图片和其他大附件尽量压缩后再使用，保留原件。
+- 本机游戏测试使用隔离副本、副屏、静音。保护现有进程、Steam 安装、用户设置与存档。
+- 只分发本项目可交付的内容。安装、推送或发布按本次授权范围执行。
