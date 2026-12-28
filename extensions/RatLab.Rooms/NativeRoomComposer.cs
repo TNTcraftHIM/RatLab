@@ -13,14 +13,18 @@ internal static class NativeRoomComposer
 
     // 所有输入均为世界坐标。门位取原房外围任意两米格边的中心。跨缝木套由 NativeDoorways 统一放置。
     internal static GameObject Build(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
-        int yaw, params Vector3[] moreDoors) => Assemble(root, source, sourceDoor, destinationDoor, yaw, moreDoors, false);
+        int yaw, params Vector3[] moreDoors) => Assemble(root, source, sourceDoor, destinationDoor, yaw, moreDoors, false, false);
+
+    internal static GameObject BuildAnnex(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
+        Vector3 second, bool passage) =>
+        Assemble(root, source, sourceDoor, destinationDoor, 0, new[] { second }, false, false, passage);
 
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
-        Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link) =>
-        Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor, link }, true);
+        Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link, bool mouseOnly) =>
+        Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor, link }, true, mouseOnly);
 
     private static GameObject Assemble(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
-        int yaw, Vector3[] moreDoors, bool kitchenPassage)
+        int yaw, Vector3[] moreDoors, bool kitchenPassage, bool mouseOnly, bool passage = false)
     {
         var group = new GameObject(Prefix + "Native room");
         group.SetActive(false);
@@ -44,7 +48,7 @@ internal static class NativeRoomComposer
             int visuals = 0, solids = 0;
 
             // 中间地板铺满整个房间，墙面、门洞和踢脚线单独沿外围放置。
-            Perimeter(origin, source, doors, clear, ref visuals, ref solids);
+            Perimeter(origin, source, doors, clear, mouseOnly, ref visuals, ref solids);
             // 这里是两间厨房之间的第三个出口。门旁的架子和物品要一起搬，不能按门洞截掉一半。
             if (kitchenPassage && clear.RemoveAll(b => b.Contains(new Vector3(-5, 1.57f, -10))) != 1)
                 throw new InvalidOperationException("Kitchen shelf slot not found.");
@@ -108,6 +112,7 @@ internal static class NativeRoomComposer
                 if (eligible.TryGetValue(t, out bool result))
                     return result;
                 if (t == root || omitted.Contains(t) || (!t.parent && Shell(t.name)) ||
+                    (passage && ShortcutRoute.Variable(t.name, t.parent ? t.parent.name : null)) ||
                     t.gameObject.layer != 0 || t.name.StartsWith(Prefix, StringComparison.Ordinal) ||
                     t.name is "ChefBlocker" or "WaterPlane" or "HauntedTapePlane" ||
                     t.name.StartsWith("doorframe", StringComparison.Ordinal) ||
@@ -136,6 +141,12 @@ internal static class NativeRoomComposer
                     ? drawer.NormalPos : original.localPosition;
                 copy.localRotation = original.TryGetComponent<RotatingDoorInteractable>(out var door)
                     ? Quaternion.Euler(door.NormalAngle) : original.localRotation;
+                // 这两件装饰在开局遮罩下也在转动。不同端建图时刻不同，副本统一取原静止姿态。
+                if (passage && original.TryGetComponent<CeilingFanRotater>(out _))
+                    copy.localRotation = Quaternion.Euler(180, 0, 0);
+                if (passage && original.TryGetComponent<MicrowaveTimerInteractable>(out var dial) &&
+                    dial.DialTransform == original)
+                    copy.localRotation = Quaternion.Euler(0, dial.YAngleNo, 0);
                 copy.localScale = original.localScale;
                 CopySurface(original, copy.gameObject);
                 return nodes[original] = copy;
@@ -264,7 +275,7 @@ internal static class NativeRoomComposer
     }
 
     private static void Perimeter(Transform origin, Bounds source, List<Vector3> doors, List<Bounds> clear,
-        ref int visuals, ref int solids)
+        bool mouseOnly, ref int visuals, ref int solids)
     {
         var lo = source.min;
         var hi = source.max;
@@ -305,6 +316,24 @@ internal static class NativeRoomComposer
                 var center = new Vector3(lo.x + 1 + 2 * x, 0, lo.z + 1 + 2 * z);
                 bool doorX = dx != Vector3.zero && Open(center, dx);
                 bool doorZ = dz != Vector3.zero && Open(center, dz);
+                if (mouseOnly && x == 0 && z < 2)
+                {
+                    // 两间厨房用同一套局部坐标，另一间整体转 180°。原孔偏 0.60，横向放大后反向补 0.90。
+                    if (z == 0)
+                    {
+                        Tile(wall, center, Vector3.back, Vector3.zero, clipTile: true);
+                        Tile(wall, new Vector3(-5, 0, -12.7f), Vector3.left, Vector3.back, span: .60f);
+                    }
+                    else
+                    {
+                        if (!doorX || doorZ || wall.name != "wall (29)")
+                            throw new InvalidOperationException("Unexpected kitchen mouse passage.");
+                        var arch = Find("wall_with_rathole (2)");
+                        Tile(arch, new Vector3(-5, 0, -10.9f), Vector3.left, Vector3.zero, span: 3f);
+                        Tile(wall, new Vector3(-5, 0, -9.2f), Vector3.left, Vector3.zero, span: .40f);
+                    }
+                    continue;
+                }
                 if (dx != Vector3.zero && dz != Vector3.zero && !doorX && !doorZ)
                 {
                     Tile(corner, center, dx + dz, Vector3.zero);
@@ -347,7 +376,7 @@ internal static class NativeRoomComposer
             return true;
         }
 
-        void Tile(Transform donor, Vector3 center, Vector3 outward, Vector3 stopAt)
+        void Tile(Transform donor, Vector3 center, Vector3 outward, Vector3 stopAt, float span = 2f, bool clipTile = false)
         {
             var facing = donor == corner
                 ? (donor.position.x < source.center.x ? Vector3.left : Vector3.right) + Vector3.forward
@@ -361,20 +390,26 @@ internal static class NativeRoomComposer
             CopySurface(donor, holder.gameObject);
             if (stopAt != Vector3.zero)
             {
-                // 门墙厚 0.20，直墙从 2.00 收至 1.80。只移动与门相接的一端。
+                // 只缩短与相邻墙体相接的一端。
                 holder.localPosition -= stopAt * .10f;
-                holder.localScale = Vector3.Scale(holder.localScale, new Vector3(1, .90f, 1));
+                span -= .20f;
             }
-            if (donor == gate)
+            holder.localScale = Vector3.Scale(holder.localScale, new Vector3(1, span * .5f, 1));
+            if (donor.name == "wall_with_rathole (2)")
+            {
+                // 只借原生开孔墙体、弧面瓷砖和分段踢脚线。地板与地下墙不重复铺设。
+                Trim(donor.Find("Plane.045"), holder);
+            }
+            else if (donor == gate)
             {
                 Trim(donor.Find("Plane.036"), holder);
                 Trim(donor.Find("Cube.102"), holder);
             }
             else
-                Trim(donor.Find(donor == corner ? "Plane.043" : "Plane.021"), holder, stopAt);
+                Trim(donor.Find(donor == corner ? "Plane.043" : "Plane.021"), holder, stopAt, span, clipTile);
         }
 
-        void Trim(Transform part, Transform parent, Vector3 stopAt = default)
+        void Trim(Transform part, Transform parent, Vector3 stopAt = default, float span = 2f, bool clipTile = false)
         {
             if (!part)
                 throw new InvalidOperationException("Missing restaurant wall panel.");
@@ -385,14 +420,19 @@ internal static class NativeRoomComposer
             copy.localScale = part.localScale;
             if (stopAt != Vector3.zero && part.name == "Cube.332")
             {
-                // 门边踢脚线再外伸 0.05。相邻踢脚线长度 1.75，避免顶面叠在一起。
                 copy.localPosition -= parent.InverseTransformVector(origin.TransformVector(stopAt * .025f));
-                copy.localScale = Vector3.Scale(copy.localScale, new Vector3(1, 1.75f / 1.80f, 1));
+                copy.localScale = Vector3.Scale(copy.localScale, new Vector3(1, (span - .05f) / span, 1));
+            }
+            else if (clipTile && part.name == "Plane.042")
+            {
+                // 西墙瓷砖已覆盖南墙最左侧的 21 cm。回缩盖面，保留底墙和原有踢脚线。
+                copy.localPosition += parent.InverseTransformVector(origin.TransformVector(Vector3.right * .105f));
+                copy.localScale = Vector3.Scale(copy.localScale, new Vector3(1, .895f, 1));
             }
             Copy(part, copy);
             foreach (Transform child in part)
                 if (child.gameObject.activeSelf)
-                    Trim(child, copy, stopAt);
+                    Trim(child, copy, stopAt, span, clipTile);
         }
 
         void Copy(Transform part, Transform target)

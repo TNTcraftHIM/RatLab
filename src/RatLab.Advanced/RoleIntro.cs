@@ -12,7 +12,7 @@ internal static class RoleIntro
     private static TextMeshProUGUI _title, _action, _tip;
     private static float _until;
     private static string _language;
-    private static bool _controller;
+    private static (Job Job, ChefStyle Style, bool Wildcard, string First, string Second) _shown;
 
     private static TextMeshProUGUI Label(RectTransform parent, float y, float width, int size, bool outline)
     {
@@ -28,7 +28,10 @@ internal static class RoleIntro
     private static void Build(GameScreen screen)
     {
         if (_root)
+        {
+            HudArt.Visible(_root, false);
             Object.Destroy(_root.gameObject);
+        }
         _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 124);
         var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 38, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);
@@ -43,11 +46,25 @@ internal static class RoleIntro
     {
         if (!InputController.instance)
             return;
-        if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
-            Build(screen);
-        _controller = InputController.instance.CurrentSchemeIsController;
+        _until = Time.unscaledTime + 8f;
+        _shown = default;
+        Draw(screen, frame, true);
+    }
+
+    private static void UpdateText(GameScreen screen, in Frame frame)
+    {
         bool chef = frame.Job == Job.Chef;
         bool wildcard = !chef && frame.Job != Job.Mole && frame.RotationAt > 0;
+        string primary = chef ? frame.Style == ChefStyle.None ? "Interact_Use" : "Sprint" :
+            frame.Job switch { Job.Glider => "Jump", Job.None => "ShowTodo", _ => "Taunt" };
+        string secondary = frame.Job is Job.Glider or Job.Trickster ? "Sprint" : "Interact_Use";
+        // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长八秒期限。
+        var current = (frame.Job, frame.Style, wildcard, HudArt.Binding(primary, true), HudArt.Binding(secondary, true));
+        if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
+            Build(screen);
+        else if (_shown == current)
+            return;
+        _shown = current;
         var title = chef ? Words.StyleName(frame.Style) : Words.JobName(frame.Job);
         if (wildcard)
             title = frame.Job == Job.None ? Words.JobName(Job.Wildcard) : Words.JobName(Job.Wildcard) + " · " + title;
@@ -55,19 +72,25 @@ internal static class RoleIntro
             title = Words.Duty(frame.Job) + " · " + title;
         string key = chef ? "style." + frame.Style.ToString().ToLowerInvariant() :
             "job." + frame.Job.ToString().ToLowerInvariant();
-        string primary = chef ? frame.Style == ChefStyle.None ? "Interact_Use" : "Sprint" :
-            frame.Job switch { Job.Glider => "Jump", Job.None => "ShowTodo", _ => "Taunt" };
-        string secondary = frame.Job is Job.Glider or Job.Trickster ? "Sprint" : "Interact_Use";
         int value = chef ? frame.Style == ChefStyle.Shepherd ? ShepherdSwap.Seconds : (int)Listen.FollowWindow :
             frame.Job == Job.Fighter ? frame.Tuning.Stamina : frame.Tuning.SwapCost;
         var first = HudArt.Binding(primary);
         var second = HudArt.Binding(secondary);
+        string Line(string id, int number)
+        {
+            if ((first == NativeHud.Unbound && Copy[id].Contains("{0}")) ||
+                (second == NativeHud.Unbound && Copy[id].Contains("{1}")))
+                return NativeHud.MissingBinding;
+            return Copy.Format(id, first, second, number);
+        }
         HudArt.Set(_title, title);
-        HudArt.Set(_action, wildcard && frame.Job == Job.None ? Copy["job.gap"] : Copy.Format(key, first, second, value));
-        HudArt.Set(_tip, wildcard ? Copy.Format("job.wildcard", first, second, frame.Tuning.RotationSeconds) :
-            Copy.Format(key + ".tip", first, second, value));
-        _until = Time.unscaledTime + 8f;
-        HudArt.Visible(_root, true);
+        string action = wildcard && frame.Job == Job.None ? Copy["job.gap"] :
+            frame.Job == Job.Glider && frame.Tuning.GlideSprint == 0 ? Line("job.glide-only", value) : Line(key, value);
+        string tip = wildcard ? Line("job.wildcard", frame.Tuning.RotationSeconds) :
+            chef && frame.Style == ChefStyle.Hunter && frame.Tuning.HuntPressure == 0 ? Copy["style.hunter.tracks"] :
+            Line(key + ".tip", value);
+        HudArt.Set(_action, action);
+        HudArt.Set(_tip, tip == action ? "" : tip);
     }
 
     internal static void Draw(GameScreen screen, in Frame frame, bool visible)
@@ -79,21 +102,18 @@ internal static class RoleIntro
             Hide();
             return;
         }
-        if (!_root || _root.parent != screen.transform || _language != TextTable.Language ||
-            _controller != InputController.instance.CurrentSchemeIsController)
-        {
-            float until = _until;
-            Show(screen, frame);
-            _until = until;
-        }
+        UpdateText(screen, frame);
         if (screen.transform is RectTransform canvas)
             _root.localScale = Vector3.one * Mathf.Clamp01((canvas.rect.width - 24) / 864f);
         HudArt.Visible(_root, !InputController.instance.GetShowTodo());
     }
 
-    internal static void Hide()
+    internal static bool Showing => _root && _root.gameObject.activeInHierarchy;
+
+    internal static void Hide(bool dismiss = true)
     {
-        _until = 0;
+        if (dismiss)
+            _until = 0;
         HudArt.Visible(_root, false);
     }
 }

@@ -13,6 +13,7 @@
     <Compile Include="../../src/RatLab.API/LobbySync.cs" Link="Network/LobbySync.cs" />
     <Compile Include="../TestTransport.cs" Link="Transport/TestTransport.cs" />
     <Compile Include="../../extensions/Practice/TrainingRules.cs" Link="TrainingRules.cs" />
+    <EmbeddedResource Include="../../docs/research/party-v23/rooms.csv" LogicalName="party-v23.csv" />
     <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
   </ItemGroup>
 </Project>

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.22")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.23")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -170,7 +170,27 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            if (!_checking && HasArg("-ratlab-doubleloop"))
+            if (!_checking && HasArg("-ratlab-template"))
+            {
+                var args = Environment.GetCommandLineArgs();
+                int index = Array.IndexOf(args, "-ratlab-template") + 1;
+                if (index >= args.Length || !BranchLab.LoadDrawing(args[index]))
+                    Select(Course.Branch);
+            }
+            else if (!_checking && CoffeeReturnLesson.Requested)
+            {
+                if (!CoffeeReturnLesson.Begin())
+                    Toast("咖啡机或练习物品不可用，按 R 重试");
+            }
+            else if (!_checking && CandleLesson.Requested)
+            {
+                Select(Course.Sprint);
+                if (!CandleLesson.Begin(hidden: false))
+                    Toast("可用桌烛不足，已保留原版房间");
+            }
+            else if (!_checking && HasArg("-ratlab-mousepassage"))
+                RemixLab.Select(RatLab.Rooms.NativeRemix.MousePassage, 0);
+            else if (!_checking && HasArg("-ratlab-doubleloop"))
                 RemixLab.Select(RatLab.Rooms.NativeRemix.DoubleLoop, 0);
             else if (!_checking && HasArg("-ratlab-shepherd"))
                 StartHunters(ChefStyle.Shepherd);
@@ -212,6 +232,19 @@ public sealed class Room : BaseUnityPlugin
 
     private void HandleInput(InputController input, ulong localClientId)
     {
+        if (CoffeeReturnLesson.Requested)
+        {
+            CoffeeReturnLesson.Input(input);
+            return;
+        }
+        if (CandleLesson.Active != null)
+        {
+            if (input.GetKeyDown(Key.T))
+                CandleLesson.Active.Next(true);
+            else if (input.GetKeyDown(Key.G))
+                CandleLesson.Active.Next(false);
+            return;
+        }
         if (input.GetKeyDown(Key.Backslash))
         {
             _showMenu = false;
@@ -524,7 +557,7 @@ public sealed class Room : BaseUnityPlugin
         Round.Id++;
         _tauntFrame = -1;
         Session.Epoch = (uint)Round.Id;
-        var job = course switch
+        var job = CandleLesson.Requested || CoffeeReturnLesson.Requested ? Job.None : course switch
         {
             Course.Sprint => Job.Trickster,
             Course.Escape => Job.Fighter,
@@ -670,10 +703,13 @@ public sealed class Room : BaseUnityPlugin
         }
         if (MoleLesson && Exercises.Mole && Exercises.Mole.IsControlled)
             LocalView.SendAimed();
-        PracticeHud.Draw(Current, _showMenu);
+        if (CandleLesson.Requested || CoffeeReturnLesson.Requested)
+            PracticeHud.Hide();
+        else
+            PracticeHud.Draw(Current, _showMenu);
         if (Current == Course.Branch)
             BranchMap.Draw(BranchLab.ShowMap && !_showMenu, InputController.instance.GetShowTodo());
-        if (ShowSkills)
+        if (ShowSkills && !(CoffeeReturnLesson.Active && InputController.instance.GetShowTodo()))
             LocalView.Draw();
         else
             NativeHud.Hide();

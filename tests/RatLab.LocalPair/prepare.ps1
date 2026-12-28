@@ -1,28 +1,14 @@
 #Requires -Version 7.0
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Prepare')]
 param(
     [Parameter(Mandatory)][string]$Package,
-    [Parameter(Mandatory)][string]$Destination,
-    [string]$GameDir = $env:RATLAB_GAME_DIR,
-    [string]$LoaderArchive
+    [Parameter(Mandatory,ParameterSetName='Prepare')][string]$Destination,
+    [Parameter(ParameterSetName='Prepare')][string]$GameDir = $env:RATLAB_GAME_DIR,
+    [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
+    [Parameter(ParameterSetName='Prepare')][switch]$Goals,
+    [Parameter(Mandatory,ParameterSetName='Check')][switch]$CheckPackage
 )
 $ErrorActionPreference = 'Stop'
-if (!$IsWindows -or !$GameDir) { throw 'Use Windows and set RATLAB_GAME_DIR or pass -GameDir.' }
-$repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
-$game = (Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
-$dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
-if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringComparison]::OrdinalIgnoreCase)) {
-    throw 'Choose a new directory outside the game installation.'
-}
-$parts = 'Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data','D3D12','MonoBleedingEdge'
-foreach ($part in $parts) {
-    if (!(Test-Path -LiteralPath "$game/$part")) { throw "Missing game component: $part" }
-}
-$assembly = 'Rat Game_Data/Managed/Assembly-CSharp.dll'
-$stock = (Get-FileHash -LiteralPath "$game/$assembly").Hash
-if ($stock -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
-    throw 'This fixture targets the original managed assembly from Build 27255890.'
-}
 
 # Verify the exact distribution archive. Never extract arbitrary paths from it.
 $file = Get-Item -LiteralPath $Package
@@ -41,6 +27,29 @@ try {
     if ($entries.Count -ne 4 -or @($plugins | Where-Object { $_ -cnotin $entries.FullName }).Count) {
         throw 'Supply the full or update ZIP containing exactly four production plugins.'
     }
+    if ($PSCmdlet.ParameterSetName -eq 'Check') { return $digest }
+
+    if (!$IsWindows -or !$GameDir) { throw 'Use Windows and set RATLAB_GAME_DIR or pass -GameDir.' }
+    $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
+    $game = (Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
+    $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+    if ($Goals) {
+        . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+        $dest = Resolve-TrioDestination $Destination
+        if (Test-Path -LiteralPath (Resolve-TrioDestination "$dest.goals")) { throw 'Choose a new goals build directory.' }
+    }
+    if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Choose a new directory outside the game installation.'
+    }
+    $parts = 'Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data','D3D12','MonoBleedingEdge'
+    foreach ($part in $parts) {
+        if (!(Test-Path -LiteralPath "$game/$part")) { throw "Missing game component: $part" }
+    }
+    $assembly = 'Rat Game_Data/Managed/Assembly-CSharp.dll'
+    $stock = (Get-FileHash -LiteralPath "$game/$assembly").Hash
+    if ($stock -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
+        throw 'This fixture targets the original managed assembly from Build 27255890.'
+    }
 
     $props = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup
     $assemblyVersion = [version]$props.Version
@@ -49,11 +58,13 @@ try {
     if ($LoaderArchive) { & "$repo/eng/prepare.ps1" -Archive $LoaderArchive }
     if (!(Test-Path -LiteralPath $loader)) { throw 'Run eng/prepare.ps1 first or supply -LoaderArchive.' }
     if ((Get-FileHash -LiteralPath $loader).Hash -ne $props.BepInExSha256) { throw 'Unverified loader.' }
-    & dotnet build "$PSScriptRoot/RatLab.LocalPair.csproj" -c Release --nologo -m:1 -p:UseSharedCompilation=false "-p:GameDir=$game"
+    $build = @("-p:GoalsPair=$($Goals.IsPresent)")
+    if ($Goals) { $build += '--artifacts-path',"$dest.goals" }
+    & dotnet build "$PSScriptRoot/RatLab.LocalPair.csproj" -c Release --nologo -m:1 -p:UseSharedCompilation=false "-p:GameDir=$game" @build
     if ($LASTEXITCODE) { throw 'Local probe build failed.' }
 
     $probe = 'RatLab.LocalPair.dll'
-    $dll = "$PSScriptRoot/bin/Release/netstandard2.1/$probe"
+    $dll = if ($Goals) { "$dest.goals/bin/RatLab.LocalPair/release/$probe" } else { "$PSScriptRoot/bin/Release/netstandard2.1/$probe" }
     $hashes = @{
         'Rat Game.exe' = (Get-FileHash -LiteralPath "$game/Rat Game.exe").Hash
         $assembly = $stock
@@ -91,8 +102,9 @@ try {
         Set-Content -LiteralPath "$copy/.probe" -Value $role -Encoding ascii
     }
     # Written last so a partial copy cannot be run.
-    @{ package = $file.Name; sha256 = $digest; pluginVersion = $props.Version; hashes = $hashes } |
-        ConvertTo-Json | Set-Content -LiteralPath "$dest/pair.json" -Encoding utf8
+    $manifest = @{ package = $file.Name; sha256 = $digest; pluginVersion = $props.Version; hashes = $hashes }
+    if ($Goals) { $manifest.scope = 'Expanded23' }
+    $manifest | ConvertTo-Json | Set-Content -LiteralPath "$dest/pair.json" -Encoding utf8
     Write-Host "Prepared $($file.Name) plugins=$($props.Version) SHA256=$digest"
 } finally {
     if ($zip) { $zip.Dispose() }

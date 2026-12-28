@@ -12,17 +12,34 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
+    private static string Scenario => GuestCooks ? "RushGuest" : "Rush";
+    private static bool ValidPermit(string mode) => mode == "plain";
+    private static string Progress => $"epoch={Epoch} job={Job} fresh={Fresh} frames={_frames} tier={Tier} energy={Power} aimed={_aimed} casts={_charges}/{_tosses}";
+    private static string Outcome => $"epoch={_epoch} frames={_frames} aimed={_aimed} charges={_charges} tosses={_tosses} pulls={_issued}/{_played}/{_leaks}";
+    internal static bool Pressed(bool use) => !use && PressSprint;
+
+    private static void InstallScenario(Harmony harmony, string[] args)
+    {
+        WatchPackets(harmony);
+        WatchCasts(harmony);
+    }
+
+    private static void TickScenario()
+    {
+        if (_language == Chinese && Fresh && Job == "None")
+            SelectLanguage(true);
+        ObserveGrip();
+    }
+
     // Independent expectations for the package defaults. The host deliberately
     // omits both prices. Clients have conflicting local values of 33 and 17.
     private const int ChargePrice = 35, PullPrice = 5;
+    private const int EscapeTugs = 20;
     private const float DefaultShove = 3.5f;
     private const int AfterCharge = 100 - ChargePrice, AfterToss = AfterCharge - ChargePrice;
     private const int PaidPulls = AfterCharge / PullPrice;
     private const int AllPresses = 3 + PaidPulls + 2; // three charges and two rejected taps
     private static int Reserve(int paid) => AfterCharge - paid * PullPrice;
-    private static uint _epoch;
-    private static ChefController _chef;
-    private static RatController _actor, _shell;
     private static bool Strong => _actor && _actor.IsOwner;
     private static bool Shell => _shell && _shell.IsOwner;
     private static bool Cook => _chef && _chef.IsOwner;
@@ -44,10 +61,28 @@ public sealed partial class TrioProbe
     internal static Vector2 Look => Time.frameCount == _lookFrame ? new Vector2(_lookInput, 0) : Vector2.zero;
     private static void Sprint() => _sprint = Time.frameCount + 1;
     private static float _eye, _aim, _castYaw, _tossYaw;
-    private static int _frames, _aimed, _charges, _stops, _tosses, _landStops, _tierFrames;
+    private static int _aimed, _charges, _stops, _tosses, _landStops, _tierFrames;
     private static double _castStart = -1;
-    private static bool _badPacket;
+    private static int _chefReady;
     private static int _observedFrame = -1, _ordinaryTaunts;
+
+    // Eating the test cheese uses the stock food RPC. No seat should request a rat meal.
+    // An ordinary food charge never grants the rat-meal buff. While held, the native meter shows
+    // paid tugs in this grip, even when the rush cooldown or an empty reserve affects the hint.
+    private static void CheckPullMeter(string stage, int progress, int energy)
+    {
+        if (!Strong)
+            return;
+        int paid = (int)Read(State, "Struggle");
+        var panel = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Skill");
+        string expected = $"挣脱 {progress} / {EscapeTugs}";
+        bool shown = panel && panel.GetComponentsInChildren<TextMeshProUGUI>()
+            .Any(label => label.name == "Time" && Visible(label) && !label.isTextOverflowing && Clean(label.text) == expected);
+        Log($"pullMeter stage={stage} progress={paid}/{EscapeTugs} energy={Power} held={Held} shown={shown}");
+        Require(stage + " tug meter follows this grip", Fresh && Held && shown && paid == progress &&
+            Power == energy && (double)Read(State, "BoostUntil") == 0);
+    }
+
     internal static void ObserveTaunt(RatController rat)
     {
         if (!rat || !rat.IsOwner || _epoch == 0 || (rat != _actor && (!GuestCooks || rat != _shell)))
@@ -71,10 +106,25 @@ public sealed partial class TrioProbe
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
         int p = reader.Position, n = reader.Length - p;
+        if (n == 21)
+        {
+            UnexpectedMeal();
+            return;
+        }
         byte[] data = reader.ToArray();
         int I(int offset) => BitConverter.ToInt32(data, p + offset);
         ulong U(int offset) => BitConverter.ToUInt64(data, p + offset);
         float F(int offset) => BitConverter.ToSingle(data, p + offset);
+        // Only a guest chef sends the opening readiness action, even with Hunter as the sole enabled style.
+        if (n == 5)
+        {
+            byte action = data[p + 4];
+            uint round = BitConverter.ToUInt32(data, p);
+            _badPacket |= !GuestCooks || !Host || action != 4 || !Game || sender != Game.ChefClientIdVar.Value ||
+                round == 0 || round != Epoch || _chefReady != 0;
+            Log($"chefReady bytes=5 sender={sender} action={action} epoch={round} count={++_chefReady}");
+            return;
+        }
         if (n is not (FrameBytes or 8 or 40))
         {
             _badPacket = true;
@@ -101,7 +151,10 @@ public sealed partial class TrioProbe
                 byte level = data[p + 231];
                 _badPacket |= level > 1 || F(232) != -1 || I(137) != 0 ||
                     (I(24) != 0 && I(24) != 12 && !(GuestCooks && I(24) == 4)) ||
-                    data[p + 177] != PullPrice || data[p + 186] != ChargePrice || I(24) != 12 && F(96) != 0 ||
+                    data[p + 155] != EscapeTugs || data[p + 177] != PullPrice ||
+                    data[p + 185] != 5 || data[p + 186] != ChargePrice ||
+                    I(108) is < 0 or >= EscapeTugs || I(24) != 12 && (F(96) != 0 || I(108) != 0) ||
+                    I(24) == 12 && (F(96) is not (>= 0 and <= 100) || BitConverter.ToDouble(data, p + 12) != 0) ||
                     data[p + 187] != 20 || data[p + 188] != 25 || data[p + 189] != 15;
                 if (level == 1 && BitConverter.ToDouble(data, p + 223) > 0)
                     _tierFrames++;
@@ -535,11 +588,14 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"prices charge={Tuned("StrongCost")} pull={Tuned("PullCost")} cooldown={Tuned("StrongCd")}");
-        Require("v22 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Log($"tugSettings required={Tuned("StrongTugs")} budget={PaidPulls}");
+        Require("v23 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Strongman" or "None") &&
-            Tuned("StrongCd") == 5 && Tuned("StrongCost") == ChargePrice && Tuned("PullCost") == PullPrice &&
+            Tuned("StrongCd") == 5 && Tuned("StrongCost") == ChargePrice && Tuned("PullCost") == PullPrice && Tuned("StrongTugs") == EscapeTugs &&
+            System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Frame"), "Struggle").ToInt32() == 104 &&
+            System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "StrongTugs").ToInt32() == 6 &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "StrongCost").ToInt32() == 37 &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "PullCost").ToInt32() == 28 && Tuned("HuntSeconds") == 20 &&
             Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);

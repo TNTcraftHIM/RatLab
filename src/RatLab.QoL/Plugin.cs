@@ -11,6 +11,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.qol";
     internal static readonly TextTable Copy = new(typeof(Plugin), "qol");
+    private System.IDisposable _options;
     private ConfigEntry<bool> _rescue;
     private ConfigEntry<bool> _sudoku;
     private static bool _roundRescue, _roundSudoku;
@@ -23,14 +24,14 @@ public sealed class Plugin : BaseUnityPlugin
         _rescue = Config.Bind("Cage", "Rescue", false, Copy["rescue.description"]);
         _sudoku = Config.Bind("Cage", "Sudoku", false, Copy["sudoku.description"]);
         Round.Started += StartRound;
-        Panel.GameOptions += Draw;
+        _options = Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false);
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
     }
 
     private void OnDestroy()
     {
         Round.Started -= StartRound;
-        Panel.GameOptions -= Draw;
+        _options?.Dispose();
         Harmony.UnpatchID(Id);
         RoomSize.Unbind();
         _roundRescue = _roundSudoku = false;
@@ -44,6 +45,9 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Draw(Panel panel)
     {
+        RoomSize.Draw(panel);
+        if (!panel.Versus)
+            return;
         bool rescue = panel.Toggle(Copy["rescue.title"], _rescue.Value);
         panel.Note(Copy["rescue.note"]);
         bool sudoku = panel.Toggle(Copy["sudoku.title"], _sudoku.Value);

@@ -2,10 +2,15 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
+    [ValidateSet('Local','Rush','Meal','Rooms',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [switch]$Marks,
+    [switch]$Miss,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
 )
 $ErrorActionPreference = 'Stop'
+if ($Marks -and $Scenario -cne 'Local') { throw 'Only Local supports -Marks.' }
+if ($Miss -and !$Marks) { throw '-Miss requires -Marks.' }
 if (!$IsWindows) { throw 'Use Windows.' }
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
@@ -13,12 +18,16 @@ $roles = 'host','one','two'
 if (@(Get-ChildItem -LiteralPath $dest -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Refusing linked files.' }
 $meta = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-if (!$version -or $meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne $version -or $meta.maps -isnot [bool] -or
-    $meta.sha256 -notmatch '^[0-9a-f]{64}$') { throw "Expected prepared trio for version $version." }
-
-$plugins = 'API','Config','QoL','Advanced','LocalTrio'
-if ($meta.maps) { $plugins += 'MapLoader','MapNotes' }
-$files = @($plugins | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" })
+if (!$version -or $meta.scenario -cne $Scenario -or $meta.pluginVersion -cne $version -or
+    $meta.maps -isnot [bool] -or $meta.guestChef -isnot [bool] -or $meta.sha256 -notmatch '^[0-9a-f]{64}$') {
+    throw "Expected prepared $Scenario trio for version $version."
+}
+$case = Get-TrioCase $Scenario $meta.maps $meta.guestChef
+if ($meta.scope -cne $case.scope -or !(Test-Path -LiteralPath $case.checker -PathType Leaf)) {
+    throw 'Wrong trio scope or missing evidence checker.'
+}
+$plugins = @('RatLab.API','RatLab.Config','RatLab.QoL','RatLab.Advanced','RatLab.LocalTrio') + $case.extensions
+$files = @($plugins | ForEach-Object { "BepInEx/plugins/$_.dll" })
 $files += 'Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Managed/Assembly-CSharp.dll',
     'Rat Game_Data/Managed/SokLoc.dll','winhttp.dll','doorstop_config.ini'
 $files += @($meta.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
@@ -37,27 +46,35 @@ foreach ($role in $roles) {
     foreach ($file in $files) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -cne $meta.hashes[$file]) { throw "Changed $role/$file" }
     }
-    $template = if ($role -ceq 'host') { 'host.ini.example' } else { '../RatLab.LocalPair/one.ini.example' }
-    $expected = Get-TrioSettings "$PSScriptRoot/$template"
+    if ($Scenario -ceq 'Rooms') {
+        $rooms = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
+        foreach ($key in 'Mode','Room','Layout','Drawing') {
+            if ($rooms["Match/$key"] -cne '0') { throw "Unexpected $role room setting $key" }
+        }
+    }
+    $template = if ($role -ceq 'host') { "$($case.root)/host.ini.example" } else { $case.guestTemplate }
+    $expected = Get-TrioSettings $template
     $actual = Get-TrioSettings "$dir/BepInEx/config/ratlab.advanced.cfg"
     foreach ($name in $expected.Keys) {
         if ($actual[$name] -cne $expected[$name]) { throw "Unexpected $role setting: $name" }
     }
 }
-Write-Host "Verified trio for $($meta.package) SHA256=$($meta.sha256) plugins=$version maps=$($meta.maps)"
+Write-Host "Verified $Scenario trio guestChef=$($meta.guestChef) for $($meta.package) SHA256=$($meta.sha256) plugins=$version maps=$($meta.maps)"
 if (!$Run) { return }
 if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is running. It was left untouched.' }
 
 $token = 'trio17_' + [guid]::NewGuid().ToString('N')
-$mode = if ($meta.maps) { 'maps' } else { 'plain' }
 $peers = @{}
 try {
-    Set-Content -LiteralPath "$dest/$token-permit" -Value $mode -Encoding ascii
+    Set-Content -LiteralPath "$dest/$token-permit" -Value $case.permit -Encoding ascii
     Write-Host "Trio token=$token"
     foreach ($role in $roles) {
         $dir = Join-Path $dest $role
         $options = @('-batchmode','--no-intro','-monitor','2','-ratlab-silent','-noaudio','-screen-fullscreen','0',
-            '-screen-width','640','-screen-height','360','-trio-probe',$token,'-logFile',('"{0}"' -f "$dest/$token-$role.log"))
+            '-screen-width','640','-screen-height','360','-trio-probe',$token,"-trio-case-$($case.id)",
+            '-logFile',('"{0}"' -f "$dest/$token-$role.log"))
+        if ($Marks) { $options += '-trio-marks' }
+        if ($Miss) { $options += '-trio-miss' }
         $process = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
         $peers[$role] = $process
         $process.PriorityClass = 'BelowNormal'
@@ -87,4 +104,6 @@ try {
 if ($peers.Count -ne 3 -or @($peers.Values | Where-Object { $_.ExitCode -ne 0 }).Count) {
     throw "Trio ended early. Inspect $dest/$token-*.log."
 }
-& "$PSScriptRoot/Check-TrioEvidence.ps1" -Destination $dest -Token $token
+$arguments = @{ Destination = $dest; Token = $token }
+if ($Marks) { $arguments.Marks = $true; $arguments.Miss = $Miss }
+& $case.checker @arguments

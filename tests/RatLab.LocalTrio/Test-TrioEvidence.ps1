@@ -36,14 +36,14 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    Test-TrioRejection host ' channel=ratlab\.advanced\.v22' ' channel=ratlab.advanced.v15' 'v22 wire layout'
-    Test-TrioRejection host ' channel=ratlab\.advanced\.v22' ' channel=ratlab.advanced.v16' 'v22 wire layout'
-    Test-TrioRejection $pilot ' payload=236 frame=232' ' payload=218 frame=214' 'v22 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v22 wire layout'
-    Test-TrioRejection host ' meal=21' ' meal=17' 'v22 wire layout'
-    Test-TrioRejection $pilot ' intent=17' ' intent=21' 'v22 wire layout'
+    Test-TrioRejection host ' channel=ratlab\.advanced\.v23' ' channel=ratlab.advanced.v15' 'v23 wire layout'
+    Test-TrioRejection host ' channel=ratlab\.advanced\.v23' ' channel=ratlab.advanced.v16' 'v23 wire layout'
+    Test-TrioRejection $pilot ' payload=236 frame=232' ' payload=218 frame=214' 'v23 wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v23 wire layout'
+    Test-TrioRejection host ' meal=21' ' meal=17' 'v23 wire layout'
+    Test-TrioRejection $pilot ' intent=17' ' intent=21' 'v23 wire layout'
     Test-TrioRejection $shell ' PASS checks=' ' FAIL unexpected meal request checks=' 'failed'
-    Test-TrioRejection $pilot ' OK shuffled v22 layout and no hunt or trap' ' missing settings' 'v22 round settings'
+    Test-TrioRejection $pilot ' OK shuffled v23 layout and no hunt or trap' ' missing settings' 'v23 round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'
@@ -57,6 +57,26 @@ try {
     Test-TrioRejection $shell ' view stage=stale follows=\d+' ' view stage=stale follows=missing' 'Wrong camera or controls'
     Test-TrioRejection $shell 'Ping for chef' 'Taunt' 'English ping prompt'
     Test-TrioRejection $shell ' overflow=0 ' ' overflow=1 ' 'HUD at'
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -CaseSensitive -Pattern ' mark-profile=' -Quiet) {
+        Test-TrioRejection host ' mark-send kind=8 ' ' mark-send kind=18 ' 'invalid mark evidence'
+        Test-TrioRejection host ' mark-send kind=18 epoch=\d+ to=\d+' ' mark-send kind=18 epoch=0 to=0' 'invalid mark evidence'
+        Test-TrioRejection $shell ' mark-rx kind=18 bytes=40' ' mark-rx kind=18 bytes=39' 'invalid mark evidence'
+        Test-TrioRejection $shell ' mark-rx kind=18 bytes=40 epoch=\d+' ' mark-rx kind=18 bytes=40 epoch=0' 'invalid mark evidence'
+        Test-TrioRejection $shell ' from=0 actor=' ' from=7 actor=' 'invalid mark evidence'
+        Test-TrioRejection $shell ' mark-caption target=\d+' ' mark-caption target=9999999' 'invalid mark evidence'
+        Test-TrioRejection $shell ' text=\[Marked \w+\]' ' text=[Marked unknown]' 'invalid mark evidence'
+        Test-TrioRejection $shell '\] visible=True' '] visible=False' 'invalid mark evidence'
+        Test-TrioRejection $shell ' mark-fixed actor=\d+ xyz=[A-F0-9]+' ' mark-fixed actor=0 xyz=0' 'invalid mark evidence'
+        Test-TrioRejection host ' movedMm=\d+' ' movedMm=1' 'target never moved'
+        Test-TrioRejection $shell ' hitMs=\d+' ' hitMs=400' 'expiry outside'
+        Test-TrioRejection $pilot ' received=0 reports=' ' received=1 reports=' 'invalid mark evidence'
+        Test-TrioRejection $pilot ' mark-count ' " mark-rx kind=18 leaked=True`n[Trio17] $pilot t=1 mark-count " 'private data leak'
+        if (Select-String -LiteralPath "$temp/$Token-host.log" -CaseSensitive -Pattern ' mark-profile=hit-miss' -Quiet) {
+            Test-TrioRejection $shell ' xyz=0{24} empty=True' ' xyz=100000000000000000000000 empty=True' 'invalid mark evidence'
+            Test-TrioRejection $shell 'No rats in sight' 'No display' 'invalid mark evidence'
+            Test-TrioRejection $shell ' missMs=\d+' ' missMs=500' 'expiry outside'
+        }
+    }
     if ((Get-Content -LiteralPath "$temp/$Token-permit" -Raw).Trim() -ceq 'maps') {
         Test-TrioRejection $shell '\[MapNotes\] listening' '[MapNotes] snapshot' 'Guest must load'
         Test-TrioRejection host '\[MapNotes\] cleared' '[MapNotes] still-visible' 'Invalid map event'

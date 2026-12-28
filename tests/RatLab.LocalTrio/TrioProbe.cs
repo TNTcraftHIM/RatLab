@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -21,15 +20,17 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config")]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
-    private const int FrameBytes = 236;
+    // Each build links one exercise. Only the puppet scenario checks samples after disconnect.
+    static partial void FinishScenario();
+
     internal static string Role { get; private set; }
-    // The two-player isolation patch asks for exactly one of Sprint/Use on the current frame.
-    internal static bool Pressed(bool use) => !use && PressSprint;
     private static readonly string[] Roles = { "host", "one", "two" };
     private static bool Host => Role == "host";
     private static string _root, _token, _stage, _modules;
     private static int _checks;
-    private static bool _stopped;
+    private static bool _stopped, _badPacket, _maps;
+    private static ChefController _chef;
+    private static RatController _actor, _shell;
     private static Type _local, _session, _puppet;
     private static Assembly _advanced;
     private static float Now => Time.realtimeSinceStartup;
@@ -125,12 +126,18 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             if (!Application.isBatchMode || !args.Contains("-ratlab-silent") || !args.Contains("-noaudio") ||
                 !Roles.Contains(Role) || folder.Name != Role ||
-                !_token.StartsWith("trio17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
+                !_token.StartsWith("trio17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token[7..], "N", out _) ||
                 !File.Exists(Path.Combine(_root, "trio.json")) || !Has("permit") || Has(Role + "-start") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")) ||
                 File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")))
                 throw new InvalidOperationException("private batch guard");
+            string permit = File.ReadAllText(PathFor("permit")).Trim();
+            if (!args.Contains("-trio-case-" + Scenario) || !ValidPermit(permit) ||
+                (args.Contains("-trio-marks") && Scenario != "Local") ||
+                (args.Contains("-trio-miss") && !args.Contains("-trio-marks")))
+                throw new InvalidOperationException("unexpected scenario or arguments");
+            _maps = permit != "plain";
             _deadline = Now + 230;
             AudioListener.pause = true;
             AudioListener.volume = 0;
@@ -143,8 +150,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _local = Advanced("LocalView");
             _session = Advanced("Session");
             _puppet = Advanced("Puppet");
-            harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(Incoming)));
-            harmony.Patch(AccessTools.Method(_session, "RequestMeal"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(UnexpectedMeal)));
+            InstallScenario(harmony, args);
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} batch=True loopback=127.0.0.1:27841");
         }
@@ -169,20 +175,18 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         {
             if (Now > _deadline || Has("abort") || Roles.Any(r => Has(r + "-abort")))
                 throw new TimeoutException("deadline or peer exit");
-            if (!Host && _language == Chinese && Fresh && Job == "None")
-                SelectLanguage(true);
-            TrackTurn();
+            TickScenario();
             if (Now > _progress && Game && Net && Canvas && Game.CurrentGameState != null)
             {
                 _progress = Now + 4;
-                Log($"stage={_stage} state={Game.CurrentGameState.Value} ready={!Busy} connected={Net.IsConnectedClient} rats={Game.RatControllers.Count} chefs={Game.ChefControllers.Count} epoch={Epoch} job={Job} fresh={Fresh} frames={_frames} paired={Paired} dropped={_dropped}");
+                Log($"stage={_stage} state={Game.CurrentGameState.Value} ready={!Busy} connected={Net.IsConnectedClient} rats={Game.RatControllers.Count} chefs={Game.ChefControllers.Count} {Progress}");
             }
             if (_wait != null && !_wait())
                 return;
             if (!_plan.MoveNext())
             {
                 _stopped = true;
-                Log($"PASS checks={_checks} epoch={_epoch} frames={_frames} dropped={_dropped} reports={_reports} echoes={_echoes} voice=Disabled");
+                Log($"PASS checks={_checks} {Outcome} voice=Disabled");
                 Application.Quit(0);
                 return;
             }
@@ -199,39 +203,21 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Game.RatControllers.Count == 3 && (!Host || Net.ConnectedClientsIds.Count == 3);
     private static bool InRound() => Net.IsConnectedClient && !Busy && Game.CurrentGameState.Value == GameState.InGame &&
         Canvas.CurrentScreen is GameScreen && Game.RatCage && Game.ChefControllers.Count == 1 &&
-        Game.RatControllers.Count == 2 && Game.GetControlledPlayerController() && Fresh;
+        Game.RatControllers.Count == 2 && Game.GetControlledPlayerController() && ReadyForRound;
 
     private static void VerifyBuild()
     {
         var all = Chainloader.PluginInfos;
-        bool maps = File.ReadAllText(PathFor("permit")).Trim() == "maps";
         string[] names = all.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        string expected = maps ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.mapnotes,ratlab.qol" :
+        string expected = Scenario == "Rooms" ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.qol,ratlab.rooms" :
+            _maps ? "ratlab.advanced,ratlab.api,ratlab.config,ratlab.maploader,ratlab.mapnotes,ratlab.qol" :
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol";
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
-        var frame = Advanced("Frame");
-        int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        var meal = Advanced("MealIntent");
-        Require("v22 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == 21 && Marshal.SizeOf(meal) == 17 &&
-            Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
-            Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
-        Require("v22 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v22" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
-            (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
-            (int)Read(_session, "CastBytes") == 40 &&
-            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 232 &&
-            Marshal.SizeOf(Advanced("Tuning")) == 41 && Offset("TaskProgress") == 133 &&
-            Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 &&
-            Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
-            Offset("TrapMeters") == 228);
-        Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
-            $"report={Read(_session, "ReportBytes")} cast={Read(_session, "CastBytes")} " +
-            $"action={Read(_session, "ActionBytes")} aimed={Read(_session, "AimedBytes")} " +
-            $"meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)}");
-        Log($"plugins={ProbeBuild.Version} maps={maps} MVID={_modules}");
+        VerifyProtocol();
+        Log($"plugins={ProbeBuild.Version} maps={_maps} MVID={_modules}");
     }
     private static void Voice(string phase)
     {
@@ -279,14 +265,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         yield return Delay(.55f);
         Require("correct lobby role", Game.IsHost == Host && Net.IsHost == Host && Net.NetworkConfig.NetworkTransport is LoopbackTransport &&
             Epoch == 0 && !Fresh && !Game.UseSteamNetwork);
-        yield return Gate("lobby");
-        if (Host)
-        {
-            Game.GameModeVar.Value = GameMode.Versus;
-            Game.InTestModeVar.Value = false;
-            Game.ChefClientIdVar.Value = Net.LocalClientId;
-            Game.StartGameServerRpc();
-        }
+        foreach (var step in StartRound())
+            yield return step;
         yield return Until("fresh match", InRound, 70);
         yield return Delay(.85f);
         foreach (var step in Exercise())
@@ -296,18 +276,17 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Game.ReturnToLobbyServerRpc();
         yield return Until("back in lobby", AtLobby, 45);
         yield return Delay(.55f);
-        Require("lobby retires match", Epoch == 0 && !Fresh && !Paired && Id("MoleOwnerPlusOne") == 0 &&
-            Read(_puppet, "Actor") == null && Read(_puppet, "Shell") == null);
+        foreach (var step in ReleaseRound())
+            yield return step;
         yield return Gate("returned");
         if (Host)
             Game.DisconnectAndRestart(false);
         yield return Until("native disconnect", AtMenu, 45);
         yield return Delay(.35f);
         Require("no NGO bindings after disconnect", Read(_session, "_network") == null && Read(_session, "_messages") == null &&
-            Epoch == 0 && !_badPacket);
+            Epoch == 0 && RoundDetached);
         yield return Gate("detached");
         CheckIsolation("exit");
-        Require("turn samples recorded", _turnIndex == TurnTimes.Length);
-        Require("received pilot heading converged with actual pilot camera", !_eyeMismatch);
+        FinishScenario();
     }
 }

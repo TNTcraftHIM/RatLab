@@ -7,9 +7,9 @@ using System.Runtime.InteropServices;
 
 public static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v22";
-    public const string PreviousChannel = "ratlab.advanced.v21";
-    public const string Lobby = "ratlab.lobby.1";
+    public const string Channel = "ratlab.advanced.v23";
+    public const string PreviousChannel = "ratlab.advanced.v22";
+    public const string Lobby = "ratlab.lobby.2";
 }
 
 namespace BepInEx

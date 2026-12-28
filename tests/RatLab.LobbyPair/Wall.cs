@@ -91,7 +91,7 @@ public sealed partial class TrioProbe
             _f8 = Time.frameCount;
         else
         {
-            NavigationOnly(true);
+            NavigationOnly(false);
             Click(Body.parent.Find("Close"));
         }
         yield return Until("wall panel closed", () => Lobby() && !ReadOnly && Wall() &&

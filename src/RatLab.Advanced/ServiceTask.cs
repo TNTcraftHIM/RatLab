@@ -5,6 +5,10 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// 只用于开局抽签。各端继续读取原版已抽出的任务编号。
+[System.Flags]
+internal enum GoalPool { None = 0, Ovens = 1, Toilets = 2, Doors = 4, All = Ovens | Toilets | Doors }
+
 // InitGoals 会缓存一次，扣星后原版又按编号查询一次。两次都要拿到同一个完成者。
 [HarmonyPatch]
 internal sealed class ServiceTask : IGameGoalObject
@@ -90,10 +94,11 @@ internal sealed class ServiceTask : IGameGoalObject
 
     // 原版已按笼位和互斥规则抽完，并激活录像带或安眠药、生成保险柜便签。
     // 固定这些槽，给剩余原版样本依次加入可玩的新候选。只替换，不增加星数或备用位。
-    public static void Draw(GameManager game)
+    public static void Draw(GameManager game, GoalPool pool = GoalPool.All)
     {
         Reset();
-        if (!Round.Active || game != GameManager.instance || game.ChosenGoals == null || game.ChosenGoals.Count == 0)
+        if (pool == GoalPool.None || !Round.Active || game != GameManager.instance ||
+            game.ChosenGoals == null || game.ChosenGoals.Count == 0)
             return;
         var chosen = game.ChosenGoals;
         var slots = new List<int>(chosen.Count);
@@ -127,9 +132,9 @@ internal sealed class ServiceTask : IGameGoalObject
                 hand[index] = goal;
         }
 
-        Offer(Ovens, ServiceGoals.CanCook());
-        Offer(Toilets, ServiceGoals.CanClog());
-        Offer(Doors, ServiceGoals.CanUseDoors());
+        Offer(Ovens, (pool & GoalPool.Ovens) != 0 && ServiceGoals.CanCook());
+        Offer(Toilets, (pool & GoalPool.Toilets) != 0 && ServiceGoals.CanClog());
+        Offer(Doors, (pool & GoalPool.Doors) != 0 && ServiceGoals.CanUseDoors());
         for (int i = 0; i < hand.Length; i++)
         {
             if (!IsCustom(hand[i]) || (hand[i] == Toilets && !ToiletPair.Prepare()))

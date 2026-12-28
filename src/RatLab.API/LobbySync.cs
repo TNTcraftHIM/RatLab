@@ -13,10 +13,11 @@ namespace RatLab.API;
 /// <summary>大厅内自报已加载的 Rat Lab 模块。房主汇总并附上只读房规，未上报的玩家没有记录。</summary>
 internal static class LobbySync
 {
-    internal const string Channel = "ratlab.lobby.1";
+    internal const string Channel = "ratlab.lobby.2";
     private const byte Report = 1, State = 2;
     private const int Header = sizeof(byte) + sizeof(uint);
-    private const int MaxMembers = 32, MaxManifest = 512, MaxSnapshot = 16 * 1024;
+    private const int MaxMembers = 32, MaxManifest = 512;
+    internal const int MaxSnapshot = 16 * 1024;
     private const int MaxRoster = MaxMembers * (20 + 1 + MaxManifest + 1);
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly SortedDictionary<ulong, string> Members = new();
@@ -350,7 +351,7 @@ internal static class LobbySync
         return true;
     }
 
-    private static bool ValidSnapshot(string value)
+    internal static bool ValidSnapshot(string value)
     {
         if (value == null || value.Length > MaxSnapshot)
             return false;

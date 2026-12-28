@@ -1,11 +1,9 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
+binding.missing	当前设备还没绑定这个操作	No button is assigned to this action on this device.
 label.pair	{0}  ·  {1}	{0}  ·  {1}
 goals.lock	任务暂停 {0} 秒	Goals paused {0}s
 goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
-round.chef	本局厨师  ·  {0}	Chef style  ·  {0}
-round.no-style	本局是{0}，未分配流派	{0}  ·  No style this round
-round.no-job	本局是{0}，未分配鼠职	{0}  ·  No special role this round
 round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
 round.released	你已回到鼠队，不再是内鬼	You're back on the rat team.
 round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
@@ -107,6 +105,7 @@ cloak.hidden	隐身中	Invisible
 cloak.faster	隐身移速 +{0}%	Invisible · Speed +{0}%
 cloak.slower	显隐过程中，移速 −{0}%	Fading · Speed −{0}%
 cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
+cloak.reveal-one	按 {0} 显形，显形后才能抓鼠	Press {0} to reappear, then grab rats.
 cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
 cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.enter	渐隐中	Fading out

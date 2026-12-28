@@ -3,8 +3,7 @@ using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
-// 练习房用 Male / Female 标记已满的一侧。正式进度按 TaskProgress 分别传两侧纸团数。
-internal enum OvenProgress { Off, Idle, Kitchen, Storage, Done, Toilets, Male, Female, ToiletsDone }
+internal enum OvenProgress { Off, Idle, Kitchen, Storage, Done }
 
 internal sealed class OvenGoal
 {
@@ -41,15 +40,7 @@ internal sealed class ToiletGoal
     public int FemaleCount { get; private set; }
     public int Status => TaskProgress.ToiletCode(MaleCount, FemaleCount);
 
-    public OvenProgress State => !Needs(true)
-        ? !Needs(false) ? OvenProgress.ToiletsDone : OvenProgress.Male
-        : !Needs(false) ? OvenProgress.Female : OvenProgress.Toilets;
-
     public int Remaining => 2 * TaskProgress.PerToilet - MaleCount - FemaleCount;
-
-    // 一局只抽一次。两项都能玩时等概率，原版洗手间任务优先。
-    public static bool Draw(bool conflict, int nearby, bool ovensReady, Func<int, int> pick) =>
-        !conflict && nearby >= 2 * TaskProgress.PerToilet && (!ovensReady || pick(2) == 1);
 
     public bool Needs(bool male) => (male ? MaleCount : FemaleCount) < TaskProgress.PerToilet;
     public bool Delivered(ulong paper) => _delivered.Contains(paper);

@@ -72,10 +72,10 @@ public sealed partial class PairProbe
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var meal = Advanced("MealIntent");
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)} plugins={ProbeBuild.Version}");
-        Require("v22 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
+        Require("v23 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
             Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
             Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
-        Require("v22 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v22" &&
+        Require("v23 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v23" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 &&
@@ -84,11 +84,11 @@ public sealed partial class PairProbe
             Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
             Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
             Offset("TrapMeters") == 228);
-        Require("v22 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v23 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v22 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v23 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }

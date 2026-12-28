@@ -79,13 +79,13 @@ internal static class Restaurant
         }
     }
 
-    public static int Draw(bool goals, bool ritual)
+    public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None)
     {
         if (GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
             return 0;
         var cage = Object.FindAnyObjectByType<TrapRatInteractable>();
         int plan = Seating.Draw(goals, ritual, _last, max => Random.Range(0, max),
-            cage && cage.LocationVar.Value == Location.StorageRoom);
+            cage && cage.LocationVar.Value == Location.StorageRoom, keep);
         _last = plan;
         return plan;
     }

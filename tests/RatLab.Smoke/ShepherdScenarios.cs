@@ -37,18 +37,23 @@ internal static partial class Scenarios
         if (_config != null)
         {
             const string title = "投掷击晕（秒）";
+            OpenPage("进阶对抗");
             OpenPage("厨师流派");
+            OpenFeature("投掷手");
             Require(UiProbe.Steps[title] == 35 && UiProbe.Scales[title] == 10 &&
                 Draw(title + "+") && stun.Value == 36, "one step adds a tenth to the bowler stun");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["Throw stun (s)"] == 36 && Draw("Throw stun (s)-") && stun.Value == 35,
+            Require(UiProbe.Notes.Contains("Bowler") && UiProbe.Buttons.Contains("Back to Chef Styles") &&
+                UiProbe.Steps["Throw stun (s)"] == 36 && Draw("Throw stun (s)-") && stun.Value == 35,
                 "the English bowler setting uses the same value and step");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             stun.Value = 10;
             Require(!Draw(title + "-") && UiProbe.Steps[title] == 10, "minimum bowler stun is one second");
             stun.Value = 60;
             Require(!Draw(title + "+") && UiProbe.Steps[title] == 60, "maximum bowler stun is six seconds");
+            BackToPage("厨师流派");
+            BackToPage("进阶对抗");
             BackToRules();
         }
         stun.Value = 42;
@@ -1060,7 +1065,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v22" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v23" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

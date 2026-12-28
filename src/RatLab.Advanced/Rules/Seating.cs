@@ -1,6 +1,11 @@
 using System;
+using System.Linq;
 
 namespace RatLab.Advanced;
+
+// 只用于房主抽签。所有客户端仍按原方案编号查同一张表。
+[Flags]
+internal enum FixedSites { None = 0, Walls = 1, Equipment = 2, Safe = 4 }
 
 /// <summary>低三位是法阵点，其余位是整套任务的方案编号。两项各自用 0 表示保留原位。</summary>
 internal static class Seating
@@ -57,6 +62,19 @@ internal static class Seating
     public static readonly int MainPlans = TableCount * Walls.GetLength(0);
     public static readonly int Plans = MainPlans * Sets.GetLength(0);
 
+    // 按整组筛选。只有首组保留原电器和酒瓶；单独复原酒瓶会占用 20 号咖啡机的位置。
+    private static readonly int[] Original = { 1 };
+    private static readonly int[] AllSets = Enumerable.Range(1, Sets.GetLength(0)).ToArray();
+    private static readonly int[] OriginalSafe = AllSets.Where(id => Sets[id - 1, 6] == 33).ToArray();
+
+    private static int[] EligibleSets(FixedSites keep) =>
+        (keep & FixedSites.Equipment) != 0 ? Original :
+        (keep & FixedSites.Safe) != 0 ? OriginalSafe : AllSets;
+
+    private static int WallCount(FixedSites keep) => (keep & FixedSites.Walls) != 0 ? 1 : Walls.GetLength(0);
+
+    internal static int Count(FixedSites keep) => TableCount * WallCount(keep) * EligibleSets(keep).Length;
+
     public static int Compose(int altar, int plan) => (plan << 3) | altar;
 
     public static int Site(int layout, int index)
@@ -90,7 +108,8 @@ internal static class Seating
         return false;
     }
 
-    public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick, bool storageCage = false)
+    public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick,
+        bool storageCage = false, FixedSites keep = FixedSites.None)
     {
         int Choose(int count, int last, int blocked = 0)
         {
@@ -108,12 +127,18 @@ internal static class Seating
 
         // 法阵原位就是 1 号茶几。3 号点与储藏室鼠笼共用一条通道。
         int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0) : 0;
-        // 桌面和整组附属物都避开上一局。墙面保留原来四种选择。
+        if (!goals)
+            return Compose(altar, 0);
+        // 先排除上局桌面，再按原顺序选墙面和配套组。缩小范围后上局组可能已经不在池里。
         int lastPlan = previous >> 3;
         int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
         int lastSet = lastPlan == 0 ? 0 : (lastPlan - 1) / MainPlans + 1;
-        int plan = goals ? Choose(TableCount, lastTable) + pick(Walls.GetLength(0)) * TableCount +
-            (Choose(Sets.GetLength(0), lastSet) - 1) * MainPlans : 0;
+        var sets = EligibleSets(keep);
+        int table = Choose(TableCount, lastTable);
+        int walls = WallCount(keep);
+        int wall = walls == 1 ? 0 : pick(walls);
+        int set = sets.Length == 1 ? sets[0] : sets[Choose(sets.Length, Array.IndexOf(sets, lastSet) + 1) - 1];
+        int plan = table + wall * TableCount + (set - 1) * MainPlans;
         return Compose(altar, plan);
     }
 }

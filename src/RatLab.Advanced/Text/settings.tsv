@@ -1,7 +1,9 @@
 key	Chinese (Simplified)	English
-host.slot-description	技能鼠名额，0 至 {0}。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
+page.advanced	进阶对抗	Advanced Versus
+host.enabled	启用进阶对抗	Enable Advanced Versus
 host.fill	全员职业	Roles for all
-host.enabled	进阶对抗	Advanced Versus
+rats.slots	技能鼠上限	Skilled rat cap
+host.slot-description	技能鼠名额，0 至 {0}。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
 host.goals	随机任务点	Shuffle goal sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.lock	任务锁定	Goal lock
@@ -14,87 +16,116 @@ host.breath	屏息	Hold breath
 host.carry	大房抱鼠加速	Carry speed boost
 page.rats	老鼠职业	Rat Roles
 page.chefs	厨师流派	Chef Styles
+page.common	厨师通用	Chef Utilities
 page.map	地图与任务	Map & Goals
 page.reset	恢复本页默认	Reset this page
-page.chase	追逐参数	Chase Settings
-page.support	侦察与支援参数	Scouting & Support
-page.chef-skills	厨师参数	Chef Settings
-page.rush-hunt	冲锋与追猎参数	Rush & Hunt
-home.notice	开局自动生效，所有人请使用同版	Same version for all. Applies at start.
-rats.repeat	仅{0}、{1}和{2}可重复	Only {0}, {1} and {2} repeat.
-rats.pool	只抽已开启的职业，缺位补普通鼠	Enabled roles only. Extras stay ordinary.
-rats.slots	技能鼠上限	Skilled rat cap
-chef.draw	最多三选一，超时选第一种。全关则无主技。	Pick 1 of up to 3. First by default. All off means no skill.
-chef.listen	敲锅听声，{0:0.#} 秒后标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
+home.notice	下局生效。进阶对抗关闭时也能预设。	Changes apply next round. You can set them up while disabled.
+rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
+rats.pool	只抽已开启的职业，剩余玩家为普通鼠。	Only enabled roles are drawn. Other players stay ordinary.
+rats.off	进阶对抗已关，开局不抽鼠职。	Advanced Versus is off. No rat roles will be drawn.
+rats.closed	鼠职全关，普通鼠 {0} 只。	All rat roles are off. Ordinary rats · {0}
+rats.solo	已开启的职业都需要队友，单鼠将是普通鼠。	All enabled roles need a teammate. A lone rat stays ordinary.
+rats.zero	技能鼠上限为 0，普通鼠 {0} 只。	The role cap is zero. Ordinary rats · {0}
+rats.draw	按当前人数，抽到职业 {0} 只，普通鼠 {1} 只。	Current lobby · Roles {0} · Ordinary rats {1}
+rats.empty	抽到职业 {0} 只，普通鼠 {1} 只。百变鼠整局无招可借。	Roles {0} · Ordinary rats {1} · Wildcard has no skill to borrow this round.
+rats.single	当前 {0} 只鼠都有职业，其中{1}共 {2} 只。	All {0} rats get roles. {1} fills {2} slots.
+rats.repeat-pool	当前 {0} 只鼠都有职业。最后 {1} 个名额从 {2} 种职业中轮抽。	All {0} rats get roles. The last {1} slots rotate among {2} roles.
+chef.draw	开局最多三选一，超时选第一种。全关则无主技能。	Pick from up to 3 styles. The first is the default. All off means no skill.
+role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
+job.trickster	空手在地面放分身。你往左，它往右，撞墙就消失。	Use a decoy on the ground with empty hands. It mirrors you until it hits a wall.
+job.trickster.boost	分身出现后，冲刺加速，体力照常消耗。	Sprint faster after making a decoy. Stamina costs stay the same.
+job.fighter	爆发时冲刺不耗体力。被抓时按一次技能就能挣脱并爆发，两招共用冷却。	Burst lets you sprint for free. Use it when caught to break free too. Both share a cooldown.
+job.puppeteer	空手靠近活鼠或鼠尸，发动伪装。厨师会先抓走你身上的鼠。	Disguise yourself with a nearby rat or corpse while empty-handed. The chef grabs it first.
+job.strongman	吃东西攒力量，空手冲锋。吃鼠后 {0} 秒内冲刺免耗，冲锋能撞晕厨师。	Eat for Power and rush empty-handed. Eating a rat gives {0}s of free sprint and stunning rushes.
+job.strongman.tug	被抱时连按技能拉扯，次数只在本次抓捕中累计。	Tap your skill while held. Tugs count toward escape during this grab only.
+job.scout	隔墙看见厨师和最近的已揭晓任务，再按一次可提前关闭。	See the chef and nearest active goal through walls. Press again to stop early.
+job.glider	空手下落时按住跳跃滑翔，冲刺可以加速。	Hold Jump while falling empty-handed to glide. Sprint for extra thrust.
+job.glider.wall	空手朝墙走可爬墙，爬升时按跳跃蹬开。	Move into a wall empty-handed to climb. Press Jump to kick off.
+job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自的冷却和储备。	Draw a new skill at intervals, sometimes a blank. Each skill keeps its cooldown and charge.
+job.medium	空手离体后，飞回原身旁归位，或靠近鼠尸借尸。超时原身死亡。	Leave your body empty-handed. Return to it or possess a corpse before time runs out.
+job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
+job.magician	随机与一名队友换位，被抓或入笼时也能用。成功才消耗饱食度。	Swap with a random teammate, even when held or caged. Only a successful swap costs Fullness.
+chef.listen	空手敲锅，预警后标出还在跑的鼠。命中后再敲一次可定身。	Strike the pot empty-handed to mark rats still running after the warning. Strike again to root them.
+chef.scarecrow	空手放置稻草人。它持续看见同一只鼠时会报警一次。	Set a scarecrow with empty hands. It alerts you once if the same rat stays in sight.
+chef.return	再按技能折返。读条时不能抓鼠，落地即可抓。	Use the skill again to return. You can grab as soon as you land.
+chef.cloak	空手隐身，再按技能或交互键显形。完全显形后才能抓鼠，冷却 {0} 秒。	Vanish empty-handed. Use the skill or interact to reappear. Grab after fading in. Cooldown is {0}s.
+chef.shepherd	抱住活鼠后策反。内鬼报点命中后 {0} 秒内可空手与它换位。	Recruit a rat in your grip. Swap empty-handed within {0}s of its successful ping.
+chef.mole-food	内鬼每吃下相当于 {0}% 饱食度的食物，报点冷却减 1 秒。	Every {0}% Fullness worth of food cuts the mole’s current ping cooldown by 1s.
+chef.bowler	按住技能瞄准，松开投掷。药瓶使鼠中毒，鼠、枪和食物命中会击晕。	Hold to aim and release to throw. Poison splashes on impact. Rats, guns and food stun.
+chef.hunter	空手发动追猎，沿着新鲜脚印跑会加速。	Start hunting empty-handed. Follow fresh tracks to run faster.
+chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
+chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
+chef.cage	空手对准关好的空笼，长按交互键换笼位。	Aim at a closed, empty cage with empty hands and hold Use to move it.
 chef.watch	报警前等待（秒）	Time to alert (s)
-chef.scarecrow	稻草人放哨 {0} 秒，最多报警一次，再按折返	Scarecrow watch {0}s, one alarm. Press again to return.
-chef.cloak	隐身时没有心跳和近身音乐，显形后冷却 8 秒	No heartbeat or chase music while hidden. 8s cooldown.
-chef.shepherd	策反一只鼠，报点后 3 秒内可换位	Recruit a mole. Swap within 3s of a ping.
-chef.mole-food	食物每补 {0}% 饱食度，报点冷却减 1 秒，吃饱也算	Each {0}% of food cuts ping cooldown by 1s, even when full.
 chef.throw-stun	投掷击晕（秒）	Throw stun (s)
-chef.bowler	按住瞄准，松开扔鼠、枪、食物或药瓶	Aim and release to throw rats, guns, food or poison.
-chef.hunter	追猎 {0} 秒，顺着新鲜脚印跑得更快	Follow fresh tracks to run faster for {0}s.
-chef.common	厨师通用	All chefs
-chef.carry	6 / 8 / 12 鼠起，抱鼠时快 15% / 25% / 35%	Carry +15/25/35% at 6/8/12 rats.
-chef.breath	空手趴下 0.6 秒，隐藏心跳最多 {0} 秒	Go prone with empty hands for 0.6s. Mute pulse up to {0}s.
-chef.cage	空手对准空笼，长按交互键换笼位	With hands free, hold Use on an empty cage to move it.
-map.sites	随机调整九项任务和相关线索的位置	Shuffle nine tasks and their clues.
+map.sites	当前有 {0} 套摆位。	{0} layouts available.
+map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
+map.tables	开启随机任务点后，服务铃、电话和戒指按桌面组合换位。电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
+map.walls	警报器和接线盒	Alarm and cable box
+map.equipment	咖啡机、电视和酒瓶	Coffee maker, TV and bottle
+map.pairs	安眠药和录像带随设备一起抽取。	The pill and tape move with the equipment draw.
+map.safe	保险箱和密码纸	Safe and code notes
+map.safe-fixed	设备固定时，保险箱和密码纸也留在原位。	With fixed equipment, the safe and code notes also stay put.
 map.traps	夹伤后跑动会痛叫。走满 {0} 米或找队友处理。	Injured rats squeak when moving. Walk {0} m or get help.
-map.puzzles	电脑随机出加法、减法、乘法和填空题	Mix sums, subtraction, times tables and blanks.
-map.lock-time	任务锁定 秒	Lock time (s)
-map.lock-trigger	完成一项主线后，其他主线暂时锁定。	Finish a main goal to pause the rest.
-map.lock-final	任务信息可读，最后一项照常结算。	Goals stay visible. The last still counts.
-map.goals	让两台微波炉同时运转、往男女厕各丢 4 团纸、让两扇厨房门连续留缝 8 秒	Run both microwaves, clog both toilets or keep two kitchen doors ajar for 8s.
-map.draw	混入原版任务，总数不变	Adds variety without increasing the task count.
-skill.tenths	{0}（十分之一单位）	{0} (stored in tenths)
-skill.decoy-cd	分身冷却	Decoy cooldown
-skill.boost	冲刺加速时长	Sprint boost (s)
-skill.acceleration	冲刺加速度（%）	Sprint accel. %
-skill.decoy	分身时长	Decoy duration
-skill.fighter-cd	格斗共用冷却	Shared brawl CD
-skill.stamina	无限体力时长	Infinite stamina
-skill.escape	拉扯挣脱次数	Tugs to escape
-skill.glide-cost	滑翔耗体 %/秒	Glide drain %/s
-skill.glide-drop	滑翔下降速度	Glide fall speed
-skill.glide-speed	滑翔水平加速 %	Glide thrust %
-skill.glide-sprint	滑翔冲刺追加 %	Glide sprint +%
-skill.kick-cost	蹬墙耗体 %	Wall kick cost %
-skill.mask-cost	伪装消耗 %	Disguise cost %
-skill.mask-drain	维持伪装 %/秒	Disguise %/s
-skill.puppet-cd	{0}冷却	{0} CD
-skill.scan	侦察储备	Scan reserve
-skill.scan-rest	侦察回充前冷却	Scan refill delay
-skill.scan-refill	侦察回充 1 秒需	Refill 1s of scan
-skill.spirit	离体储备	Spirit reserve
-skill.spirit-rest	离体回充前冷却	Spirit refill delay
-skill.spirit-refill	离体回充 1 秒需	Refill 1s of spirit
-skill.thunder-cd	落雷冷却	Lightning CD
-skill.swap-cd	换位冷却	Swap cooldown
-skill.swap-cost	换位耗饱食 %	Swap Fullness %
-skill.rotation	{0}轮换	{0} cycle
-skill.chef-cd	1–7鼠冷却	CD (1–7 rats)
-skill.chef-mid-cd	8–11鼠冷却	CD (8–11 rats)
-skill.chef-large-cd	12+鼠冷却	CD (12+ rats)
-skill.scarecrow	稻草人时长	Scarecrow time
-skill.recall-windup	折返读条	Recall windup
-skill.warning	敲锅预警	Echo warning
-skill.echo	听声标记	Echo mark time
-skill.breath	屏息时长	Hold breath time
-skill.breath-cd	屏息冷却	Hold breath CD
-skill.cage-cd	搬笼冷却	Move cage CD
-skill.strong-note	{0}吃鼠后 15 秒冲刺免耗，冲锋能撞晕厨师	{0} gets 15s of free sprint and stunning rushes after eating a rat.
-skill.strong-cd	冲锋冷却	Rush cooldown
-skill.strong-cost	冲锋耗能	Rush cost
+map.puzzles	电脑随机出加法、减法、乘法和填空题。	Mix sums, subtraction, times tables and blanks.
+map.lock-time	任务锁定（秒）	Lock time (s)
+map.lock-trigger	完成一项主线后，其他主线暂时锁定。最后一项照常结算。	Finishing a goal pauses the rest. The last goal still counts.
+map.goals	已选 {0}/3 项。抽中时替换原版任务，总数不变。	Selected {0}/3. Drawn tasks replace existing ones. The total stays the same.
+pool.off	扩展任务池已关。下局沿用原版任务，保留你的选择。	More tasks is off. Your choices are saved for when you turn it on.
+pool.empty	三项都已关闭，下局只抽原版任务。	All three are off. Only original tasks will be drawn.
+pool.draw	全员使用同版进阶对抗时，开启的任务才有机会被抽中。	Enabled tasks can be drawn when everyone runs the same Advanced version.
+pool.ovens	两台微波炉同时运转	Both microwaves
+pool.ovens-note	关好炉门，让厨房和储藏室的微波炉同时运转。	Close the doors and run the kitchen and storage microwaves together.
+pool.toilets	堵住男女厕马桶	Both toilets
+pool.toilets-note	男厕、女厕各投 {0} 团纸。遇到原版洗手间任务或纸团不足且无法补齐时跳过。	Drop {0} paper balls in each toilet. Skipped for a bathroom goal or if paper runs short and cannot be replenished.
+pool.doors	厨房门留缝	Kitchen doors
+pool.doors-note	厨房东、北、西门任选两扇，连续留缝 {0} 秒。换门重计。	Keep the same two kitchen doors ajar for {0}s. Choose from east, north and west.
+skill.tenths	{0}（配置文件以十分之一为单位）	{0} (stored in tenths)
+skill.decoy-cd	分身冷却（秒）	Decoy cooldown (s)
+skill.decoy	分身时长（秒）	Decoy duration (s)
+skill.boost	冲刺加速时长（秒）	Sprint boost (s)
+skill.acceleration	冲刺加速度（%）	Sprint acceleration (%)
+skill.fighter-cd	爆发与挣脱冷却（秒）	Shared cooldown (s)
+skill.stamina	冲刺免耗时长（秒）	Free sprint (s)
+skill.escape	挣脱所需拉扯（次）	Tugs to escape
+skill.glide-cost	滑翔耗体（%/秒）	Glide drain (%/s)
+skill.glide-drop	滑翔下降速度（米/秒）	Glide descent (m/s)
+skill.glide-speed	滑翔水平推力（%）	Glide thrust (%)
+skill.glide-sprint	冲刺追加推力（%）	Sprint thrust bonus (%)
+skill.kick-cost	蹬墙耗体（%）	Wall kick cost (%)
+skill.mask-cost	伪装消耗饱食度（%）	Disguise cost (%)
+skill.mask-drain	维持伪装（%/秒）	Fullness drain (%/s)
+skill.puppet-cd	伪装冷却（秒）	Disguise cooldown (s)
+skill.scan	侦察储备（秒）	Scan reserve (s)
+skill.scan-rest	侦察回充等待（秒）	Scan refill delay (s)
+skill.scan-refill	每补回 1 秒需时（秒）	Refill 1s of scan (s)
+skill.spirit	离体储备（秒）	Spirit reserve (s)
+skill.spirit-rest	离体回充等待（秒）	Spirit refill delay (s)
+skill.spirit-refill	每补回 1 秒需时（秒）	Refill 1s of spirit (s)
+skill.thunder-cd	落雷冷却（秒）	Lightning cooldown (s)
+skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
+skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
+skill.rotation	换招间隔（秒）	Skill rotation (s)
+skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
+skill.chef-mid-cd	8～11 只鼠（秒）	8–11 rats (s)
+skill.chef-large-cd	12 只鼠起（秒）	12+ rats (s)
+skill.scarecrow	稻草人时长（秒）	Scarecrow duration (s)
+skill.recall-windup	折返读条（秒）	Return windup (s)
+skill.warning	敲锅预警（秒）	Echo warning (s)
+skill.echo	听声标记时长（秒）	Echo mark time (s)
+skill.breath	屏息时长（秒）	Hold breath time (s)
+skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
+skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
+skill.strong-cd	冲锋冷却（秒）	Rush cooldown (s)
+skill.strong-cost	冲锋耗能（点）	Rush cost (Power)
 skill.push-distance	击退厨师（米）	Chef knockback (m)
-skill.pull-cost	拉扯耗能	Tug cost
-skill.rush-note	挣脱共需 {0} 点力量，厨师会晕 1 秒	Escape costs {0} Power in total and stuns the chef for 1s.
-skill.tug-limit	挣脱需 {0} 点，超过上限 {1} 点，只能拉扯	Escape costs {0}, above the {1} Power cap. Tug only.
-skill.hunt-note	{0}循迹时，每关一鼠再快 5%，最多算 {1} 只	{0} gains 5% speed per caged rat, up to {1}.
-skill.hunt-time	追猎时长	Hunt duration
-skill.hunt-speed	循迹加速 %	Trail speed %
-skill.hunt-pressure	每只笼鼠加耗 %	Drain % per rat
-skill.pressure-note	加耗只影响笼外鼠的饱食和冲刺体力	Extra hunger and sprint costs outside cages.
-skill.rescue-note	救出队友后立即重算，{0}不受影响	Rescues update costs. The {0} is immune.
-skill.chef-note	鼠越多，听声、警戒和追猎冷却越短	More rats shorten Echo, Sentry and Hunt cooldowns.
-skill.rebalance	应用本版平衡	Apply balance update
-skill.note	时间单位为秒，下一局生效	Times in seconds. Active next round.
+skill.pull-cost	拉扯耗能（点）	Tug cost (Power)
+skill.rush-note	挣脱共需 {0} 点力量，厨师会晕 1 秒。	Escape costs {0} Power in total and stuns the chef for 1s.
+skill.tug-limit	挣脱需 {0} 点，超过上限 {1} 点，只能拉扯。	Escape costs {0}, above the {1} Power cap. Tug only.
+skill.hunt-note	每关一只鼠，循迹再快 5%，最多算 {0} 只。其余笼外鼠冲刺和饱食消耗增加，内鬼除外。	Each caged rat adds 5% trail speed, up to {0} rats. Free rats except the mole lose more stamina and Fullness.
+skill.hunt-time	追猎时长（秒）	Hunt duration (s)
+skill.hunt-speed	循迹加速（%）	Trail speed (%)
+skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
+skill.chef-note	回声者、守望者、追猎者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter and mole pings use the starting rat count for cooldowns.
+skill.rebalance	应用本版平衡（8 项）	Apply balance (8 values)
+skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、回声者 2 项和稻草人时长。	Restore only glide drain and descent, the 3 Medium values, both Echo values and scarecrow duration.

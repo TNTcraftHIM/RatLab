@@ -15,19 +15,17 @@ internal static class RoomSize
     {
         _seats = config.Bind("Room", "Players", Teams.DefaultSeats, new ConfigDescription(
             Plugin.Copy["room.description"], new AcceptableValueRange<int>(Teams.MinSeats, Teams.MaxSeats)));
-        Panel.RoomOptions += Draw;
     }
 
     internal static void Unbind()
     {
-        Panel.RoomOptions -= Draw;
         _seats = null;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(SteamNetworkManager), nameof(SteamNetworkManager.StartHost))]
     private static void CreateRoom(ref uint maxMembers) => maxMembers = (uint)_seats.Value;
 
-    private static void Draw(Panel panel)
+    internal static void Draw(Panel panel)
     {
         var room = panel.Hosting ? SteamNetworkManager.instance?.CurrentLobby : null;
         int? members = room?.MemberCount;

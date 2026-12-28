@@ -22,11 +22,14 @@ public sealed partial class TrioProbe
     private static Type _sync, _panel;
     private static int _writes;
     private static string _baseline;
+    private static readonly List<string> Changed = new();
+    private static readonly string[] CoreModules = { "advanced", "api", "config", "qol" };
+    private static readonly string[] MapModules = { "advanced", "api", "config", "maploader", "qol", "rooms" };
     private static string LocalModules => string.Join("|", Chainloader.PluginInfos
         .Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal) && p.Value.Instance)
         .OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Metadata.Version));
     private static string Expected(bool host) => string.Join("|",
-        (host || !_missing ? new[] { "advanced", "api", "config", "qol" } : new[] { "api", "config" })
+        (_maps ? MapModules : host || !_missing ? CoreModules : new[] { "api", "config" })
         .Select(name => "ratlab." + name + "=" + ProbeBuild.Version));
     private static void InspectPlugins()
     {
@@ -34,7 +37,7 @@ public sealed partial class TrioProbe
         var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
         _sync = api.GetType("RatLab.API.LobbySync", true);
         _panel = api.GetType("RatLab.API.Panel", true);
-        Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.1", "lobby channel");
+        Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.2", "channel ratlab.lobby.2");
     }
 
     private static string Snapshot => (string)AccessTools.Property(_sync, "Snapshot").GetValue(null);
@@ -50,6 +53,8 @@ public sealed partial class TrioProbe
     private static string RecordSnapshot(string stage)
     {
         string rules = Snapshot;
+        if (Encoding.UTF8.GetByteCount(rules) > 16 * 1024)
+            throw new InvalidOperationException("oversize snapshot " + stage);
         string hash = Digest(rules);
         Put("rules-" + stage + ".txt", rules);
         Log($"snapshot={stage} sha256={hash} bytes={Encoding.UTF8.GetByteCount(rules)}");
@@ -60,9 +65,19 @@ public sealed partial class TrioProbe
         if (string.IsNullOrEmpty(Snapshot))
             return false;
         string[] lines = Snapshot.Replace("\r", "").Split('\n');
-        return lines.Contains("B\t进阶对抗\t1") && lines.Contains("B\t魔术师\t0") &&
-            lines.Contains("B\t强化鼠夹\t0") && lines.Contains("B\t隐行者\t" + (cloak ? "1" : "0")) &&
-            lines.Contains("N\t稻草人时长\t13\t1") && lines.Contains("N\t总人数\t12\t1");
+        // The first host snapshot can still say one player while the guest is joining.
+        return lines[0] == "P\t\t" && lines.Contains("D\t已连入 2 人") &&
+            lines.Contains("P\tratlab.qol\t房间与救援") && lines.Contains("N\t总人数\t12\t1") &&
+            lines.Contains("P\tratlab.advanced\t进阶对抗") && lines.Contains("B\t启用进阶对抗\t1") &&
+            lines.Contains("P\tratlab.advanced/page.rats\t老鼠职业") &&
+            lines.Contains("F\tratlab.advanced/page.rats/job.magician\t魔术师\t0") &&
+            lines.Contains("B\t强化鼠夹\t0") && lines.Contains("P\tratlab.advanced/page.chefs\t厨师流派") &&
+            lines.Contains("F\tratlab.advanced/page.chefs/style.cloak\t隐行者\t" + (cloak ? "1" : "0")) &&
+            lines.Contains("N\t稻草人时长（秒）\t13\t1") &&
+            lines.Count(s => s == "D\t" + Preview) == 2 &&
+            lines.Contains("F\tratlab.advanced/page.map/host.goals\t随机任务点\t1") &&
+            lines.Contains("F\tratlab.advanced/page.map/host.expanded-goals\t扩展任务池\t1") &&
+            (!_maps || (lines.Contains("P\tratlab.rooms\t地图玩法") && lines.Contains("C\t地图模式\t原餐厅")));
     }
 
     private static T Setting<T>(string plugin, string section, string key)
@@ -86,22 +101,30 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Rats", "Magician") != Host &&
             Setting<bool>("advanced", "Chef", "Cloak") != Host &&
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
-            Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9);
+            Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
+            (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3));
     private static void GuardConfig()
     {
         Require(ConfigDefaults(), "deliberately different local settings");
+        foreach (var plugin in Chainloader.PluginInfos.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)))
+            plugin.Value.Instance.Config.SettingChanged += (_, args) =>
+            {
+                var definition = args.ChangedSetting.Definition;
+                Changed.Add($"{plugin.Key}/{definition.Section}/{definition.Key}");
+                _writes++;
+            };
         if (Host)
             return;
         _baseline = FilesFingerprint();
         Put("config-before.txt", _baseline);
-        foreach (var plugin in Chainloader.PluginInfos.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)))
-            plugin.Value.Instance.Config.SettingChanged += (_, _) => _writes++;
     }
     private static void VerifyConfig()
     {
         if (Host)
         {
-            Require(ConfigDefaults(), "host changes reverted");
+            Require(ConfigDefaults() && _writes == 6 + (_maps ? MapSteps.Length : 0) && Changed.Count == _writes,
+                "only expected settings changed");
+            Log("changes=" + string.Join(",", Changed));
             return;
         }
         string after = FilesFingerprint();
@@ -138,6 +161,31 @@ public sealed partial class TrioProbe
         return row.GetComponentsInChildren<CustomButton>().Length == (Host ? numeric ? 2 : 1 : 0);
     }
     private static string ToggleText(bool on) => Host ? on ? "开启" : "关闭" : on ? "On" : "Off";
+    private static string FeatureKind => Host ? "Feature" : "FeatureValue";
+    private static bool FeatureControls(Transform row)
+    {
+        var details = row.Find("Details");
+        var toggle = row.Find("Switch");
+        var buttons = row.GetComponentsInChildren<CustomButton>(true);
+        if (!details || !details.gameObject.activeInHierarchy || !details.GetComponent<CustomButton>() ||
+            Texts(details).Length != 1 || Texts(row).Length != 2)
+            return false;
+        if (details is not RectTransform left || row.Find(Host ? "Switch" : "Label") is not RectTransform right ||
+            left.rect.width <= 0 || right.rect.width <= 0 ||
+            left.anchoredPosition.x + left.rect.xMax >= right.anchoredPosition.x + right.rect.xMin)
+            return false;
+        if (Host)
+            return toggle && toggle.gameObject.activeInHierarchy && toggle.GetComponent<CustomButton>() &&
+                Texts(toggle).Length == 1 && buttons.Length == 2;
+        var label = row.Find("Label")?.GetComponent<TextMeshProUGUI>();
+        return !toggle && buttons.Length == 1 && Visible(label) && !label.raycastTarget;
+    }
+    private static bool Feature(string title, bool enabled)
+    {
+        var row = FindRow(FeatureKind, title);
+        return row && FeatureControls(row) && Texts(row.Find("Details")).Single() == title &&
+            Texts(row.Find(Host ? "Switch" : "Label")).Single() == ToggleText(enabled);
+    }
     private static void Dump(string stage)
     {
         string text = string.Join(" | ", Rows.Select(r => r.name + "=" + string.Join("/", Texts(r))));
@@ -148,21 +196,24 @@ public sealed partial class TrioProbe
         if (Host)
             return;
         var buttons = Body.GetComponentsInChildren<CustomButton>();
-        bool valid = ReadOnly && !Rows.Any(row => row.name is "Toggle" or "Step") &&
-            (!values || Rows.Any(row => row.name == "Value")) &&
-            Rows.Where(row => row.name == "Value").All(row => Texts(row).Length == 2 && row.GetComponentsInChildren<CustomButton>().Length == 0) &&
-            buttons.Length > 0 && buttons.All(b => b.transform.parent.name == "Button" &&
+        bool valid = ReadOnly && !Rows.Any(row => row.name is "Toggle" or "Step" or "Feature" or "Choice") &&
+            (!values || Rows.Any(row => row.name is "Value" or "FeatureValue" or "ChoiceValue")) &&
+            Rows.Where(row => row.name is "Value" or "ChoiceValue").All(row =>
+                Texts(row).Length == 2 && row.GetComponentsInChildren<CustomButton>(true).Length == 0) &&
+            Rows.Where(row => row.name == "FeatureValue").All(FeatureControls) &&
+            buttons.Length > 0 && buttons.All(b => ((b.name == "Control" && b.transform.parent.name == "Button") ||
+                (b.name == "Details" && b.transform.parent.name == "FeatureValue")) &&
                 !Texts(b.transform).Any(t => t == "恢复本页默认" || t == "Reset this page" || t == "+" || t == "-"));
         if (!valid)
             throw new InvalidOperationException("guest has editable controls");
     }
-    private static void Click(Transform row)
+    private static void Click(Transform row, bool expectEnabled = true)
     {
         if (!row)
             throw new InvalidOperationException("missing active row");
         var button = row.GetComponentsInChildren<CustomButton>().Single();
-        if (!button.ButtonEnabled || !button.isActiveAndEnabled || !button.interactable || Busy)
-            throw new InvalidOperationException("disabled button " + string.Join("/", Texts(row)));
+        if (button.ButtonEnabled != expectEnabled || !button.isActiveAndEnabled || !button.interactable || Busy)
+            throw new InvalidOperationException("unexpected button state " + string.Join("/", Texts(row)));
         var evt = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
         button.OnPointerEnter(evt);
         button.OnPointerDown(evt);
@@ -170,19 +221,34 @@ public sealed partial class TrioProbe
         button.OnPointerExit(evt);
     }
     private static string Status => Host ? "模组状态" : "Mod status";
-    private static bool Home() => FindRow("Button", Status) && Value("进阶对抗", ToggleText(true)) && Value("总人数", "12", true);
+    private static string BackTitle(string parent) => parent == null
+        ? Host ? "返回房间规则" : "Back to room rules"
+        : Host ? "返回" + parent : "Back to " + parent;
+    private static bool Page(string title, string parent = null) =>
+        FindRow("Title", title) && FindRow("Button", BackTitle(parent));
+    private static bool Home() => FindRow("Button", Status) && FindRow("Button", "房间与救援") && FindRow("Button", "进阶对抗") &&
+        (!_maps || FindRow("Button", "地图玩法")) && Rows.Count(row => row.name != "Edge") == (_maps ? 4 : 3) &&
+        Body.GetComponentsInChildren<CustomButton>().Length == (_maps ? 4 : 3);
+    private static bool AdvancedPage() => Page("进阶对抗") && Value("启用进阶对抗", ToggleText(true)) &&
+        FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
+        FindRow("Button", "地图与任务") && !Rows.Any(r => r.name == FeatureKind);
+    private static bool Rats() => Page("老鼠职业", "进阶对抗") && Feature("魔术师", false) && Feature("大力士", true);
+    private static bool Chefs(bool cloak) => Page("厨师流派", "进阶对抗") && Feature("隐行者", cloak) && Feature("守望者", true);
     private static Func<bool> Open(string page, Func<bool> visible)
     {
         Click(FindRow("Button", page));
         return Until("navigation " + page, visible);
     }
-    private static Func<bool> Back()
+    private static Func<bool> OpenDetails(string title, string parent, Func<bool> content)
     {
-        var back = Rows.FirstOrDefault(r => r.name == "Button" && Texts(r).Any(t =>
-            t.StartsWith("返回", StringComparison.Ordinal) || t.StartsWith("Back", StringComparison.OrdinalIgnoreCase)));
-        Click(back);
-        return Until("back to lobby panel", Home);
+        var row = FindRow(FeatureKind, title);
+        if (!row || !FeatureControls(row))
+            throw new InvalidOperationException("invalid split controls " + title);
+        Click(row.Find("Details"));
+        return Until("details " + title, () => Page(title, parent) && content());
     }
+    private static Func<bool> Back(string parent = null, Func<bool> arrived = null) =>
+        Open(BackTitle(parent), arrived ?? Home);
     private static bool HasRoster()
     {
         var labels = Rows.SelectMany(Texts).ToList();
@@ -205,7 +271,7 @@ public sealed partial class TrioProbe
         var notes = Rows.Where(r => r.name == "Note").SelectMany(Texts).ToArray();
         if (!FindRow("Title", title))
             return false;
-        foreach (string module in new[] { "api", "config", "advanced", "qol" })
+        foreach (string module in _maps ? MapModules : CoreModules)
         {
             bool absent = _missing && !host && (module == "advanced" || module == "qol");
             string value = absent ? Host ? "缺少" : "Missing" : ProbeBuild.Version;
@@ -222,8 +288,8 @@ public sealed partial class TrioProbe
             Require(GuestMenuIsolated(), "original pause controls hidden");
         var tab = Body.parent.Find("Control/Label").GetComponent<TextMeshProUGUI>();
         Require(Visible(tab) && (Host || tab.text.Contains("read-only")), "tab identifies access");
-        Require(Home(), "home enabled");
-        NavigationOnly(true);
+        Require(Home(), _maps ? "four top level buttons only" : "three top level buttons only");
+        NavigationOnly(false);
         Dump("home");
         Picture("home");
         yield return Open(Status, HasRoster);
@@ -243,24 +309,74 @@ public sealed partial class TrioProbe
         yield return Open(Host ? "上一页" : "Previous", () => Details(true));
         yield return Open(Host ? "返回模组状态" : "Back to mod status", HasRoster);
         yield return Back();
-        yield return Open("老鼠职业", () => Value("魔术师", ToggleText(false)));
+        yield return Open("房间与救援", () => Page("房间与救援") && Value("总人数", "12", true) && FindRow("Note", "已连入 2 人") &&
+            Value("逆风开笼", ToggleText(false)) && Value("数独开笼", ToggleText(false)));
         NavigationOnly(true);
-        Require(Value("魔术师", ToggleText(false)), "rats magician off");
+        Require(!FindRow("Button", "老鼠职业"), "room capacity and rescue live in one page");
+        Dump("room");
+        Picture("room");
         yield return Back();
-        yield return Open("地图与任务", () => Value("强化鼠夹", ToggleText(false)));
+        yield return Open("进阶对抗", AdvancedPage);
+        NavigationOnly(true);
+        Require(Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) &&
+            !Value("总人数", "12", true), "advanced enable and role settings");
+        Require(FindRow("Note", Preview), "one rat role preview on advanced");
+        Dump("advanced");
+        Picture("advanced");
+        yield return Open("老鼠职业", Rats);
+        NavigationOnly(true);
+        Require(Feature("魔术师", false), "rats magician off");
+        Require(FindRow("Note", Preview), "one rat role preview on roles");
+        Dump("rats");
+        Picture("rats");
+        yield return OpenDetails("魔术师", "老鼠职业", () => Value("换位冷却（秒）", "20", true) &&
+            Value("换位消耗饱食度（%）", "15", true));
+        NavigationOnly(true);
+        Require(_writes == 0 && ConfigDefaults(), "disabled magician opens without enabling");
+        yield return Back("老鼠职业", Rats);
+        yield return OpenDetails("大力士", "老鼠职业", () => Value("冲锋冷却（秒）", "5", true) &&
+            Value("冲锋耗能（点）", "35", true) && Value("拉扯耗能（点）", "5", true) &&
+            Value("挣脱所需拉扯（次）", "20", true) && Value("击退厨师（米）", 3.5f.ToString("0.0"), true));
+        NavigationOnly(true);
+        Require(Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 5 && _writes == 0, "strongman five separate settings");
+        Dump("strongman");
+        Picture("strongman");
+        yield return Back("老鼠职业", Rats);
+        yield return Back("进阶对抗", AdvancedPage);
+        yield return Open("地图与任务", () => Page("地图与任务", "进阶对抗") && Value("强化鼠夹", ToggleText(false)));
         NavigationOnly(true);
         Require(Value("强化鼠夹", ToggleText(false)), "map traps off");
-        yield return Back();
-        yield return Open("厨师参数", () => Value("稻草人时长", "13", true));
+        foreach (var wait in CheckMapDetails())
+            yield return wait;
+        yield return Back("进阶对抗", AdvancedPage);
+        yield return Open("厨师通用", () => Page("厨师通用", "进阶对抗") && Value("屏息", ToggleText(true)));
         NavigationOnly(true);
-        Require(Value("稻草人时长", "13", true), "chef skills scarecrow 13");
-        Dump("chef-skills");
-        yield return Back();
-        yield return Open("厨师流派", () => Value("隐行者", ToggleText(false)));
+        Require(Value("厨师可搬空笼", ToggleText(false)) && !FindRow(FeatureKind, "隐行者"), "chef utilities separate from styles");
+        yield return Back("进阶对抗", AdvancedPage);
+        yield return Open("厨师流派", () => Chefs(false));
         NavigationOnly(true);
-        Require(Value("隐行者", ToggleText(false)), "chef cloak off");
+        Require(Feature("隐行者", false), "chef cloak off");
         Dump("chef");
         Picture("chef");
+        yield return OpenDetails("守望者", "厨师流派", () => Value("稻草人时长（秒）", "13", true));
+        NavigationOnly(true);
+        Require(FindRow(Host ? "Step" : "Value", "报警前等待（秒）") &&
+            FindRow(Host ? "Step" : "Value", "折返读条（秒）"), "chef skills scarecrow 13");
+        Dump("warden");
+        Picture("warden");
+        yield return Back("厨师流派", () => Chefs(false));
+        yield return OpenDetails("隐行者", "厨师流派", () => Rows.Any(r => r.name == "Note" &&
+            Texts(r).Any(s => s.Contains("隐身") && s.Contains("冷却"))));
+        NavigationOnly(false);
+        Require(!Rows.Any(r => r.name is "Step" or "Toggle" or "Feature" or "Value" or "FeatureValue") &&
+            _writes == 0 && ConfigDefaults() && HasRules(false), "left details never toggle or write");
+        Dump("phantom");
+        Picture("phantom");
+        yield return Back("厨师流派", () => Chefs(false));
+        Require(_writes == 0 && ConfigDefaults(), "nested back returns to each parent");
+        if (!Host)
+            Require(Feature("隐行者", false) && !FindRow(FeatureKind, "隐行者").Find("Switch"),
+                "guest has details button and noninteractive value");
         foreach (bool on in new[] { true, false })
         {
             string edge = on ? "on" : "restored";
@@ -268,12 +384,12 @@ public sealed partial class TrioProbe
             yield return Gate("arm-" + edge);
             if (Host)
             {
-                var button = FindRow("Toggle", "隐行者");
+                var button = FindRow("Feature", "隐行者").Find("Switch");
                 long tick = Stopwatch.GetTimestamp();
                 Click(button);
                 Put("tick-" + edge, tick.ToString(CultureInfo.InvariantCulture));
             }
-            yield return Until("refresh " + edge, () => Value("隐行者", ToggleText(on)) && HasRules(on), 5);
+            yield return Until("refresh " + edge, () => Chefs(on) && HasRules(on), 5);
             if (!Host)
             {
                 long received = Stopwatch.GetTimestamp();
@@ -285,14 +401,23 @@ public sealed partial class TrioProbe
                 NavigationOnly(true);
             }
             else
-                Require(Setting<bool>("advanced", "Chef", "Cloak") == on, "local click reached real config " + edge);
-            Require(Value("隐行者", ToggleText(on)), "chef cloak " + edge);
+                Require(Setting<bool>("advanced", "Chef", "Cloak") == on && _writes == (on ? 1 : 2),
+                    "right switch changes only cloak " + edge);
+            Require(Chefs(on), "chef cloak " + edge);
             yield return Gate("sync-" + edge, RecordSnapshot(edge));
             Require(PeerData("sync-" + edge) == Digest(Snapshot), "snapshot agreed " + edge);
         }
         if (!Host)
             Require(ReadOnly && _writes == 0 && ConfigDefaults(), "guest controls navigation only");
+        else
+            Require(_writes == 2 && Changed.All(key => key == "ratlab.advanced/Chef/Cloak"), "only cloak changed twice");
+        yield return Back("进阶对抗", AdvancedPage);
+        foreach (var wait in ExerciseSwitches())
+            yield return wait;
         yield return Back();
+        if (_maps)
+            foreach (var wait in ExerciseMaps())
+                yield return wait;
     }
 
     private static void Picture(string stage)

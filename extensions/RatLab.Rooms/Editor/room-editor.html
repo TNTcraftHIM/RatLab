@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#153f3c">
-<meta name="description" content="离线绘制 Rat Lab 拼房地图，检查鼠路、送笼和守门，导出单人练习用的 Practice.room。">
+<meta name="description" content="离线绘制 Rat Lab 拼房地图，检查鼠路、送笼和守门，导出单人试图或房主组队用的 Practice.room。">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>拼房编辑器 · Rat Lab 练习房</title>
+<title>拼房编辑器 · Rat Lab 地图工坊</title>
 <style>
 :root {
   --bg:#f3f2eb; --ink:#193c39; --muted:#566d67; --border:#d3dbd0; --paper:#fffef9;
@@ -44,12 +44,14 @@ header .wrap {padding:14px 0}
 .brand {gap:14px}
 .brand small {font:650 11px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif; letter-spacing:.13em; color:var(--gold)}
 .logo {width:66px}
-.actions {gap:12px}
+.actions {gap:12px;flex-wrap:wrap}
 .actions button {min-height:44px; padding:10px 17px; color:inherit; border-color:#71928a; background:#214d48}
 .actions button:hover {color:var(--dark); background:var(--paper)}
 #export {color:#153831; background:var(--gold); border-color:var(--gold)}
 #export:enabled:hover {background:#ffe4a3; border-color:#ffe4a3}
 .toolbar {padding:16px 0}
+.history select {font-size:14px;min-width:110px;max-width:10em;padding-inline:8px}
+#exampleTest {color:var(--green);background:var(--soft)}
 .toolbar label {font-weight:700; margin-right:3px}
 #seed {width:136px; font:600 16px/1.3 var(--mono); padding-inline:10px}
 #notice {margin-bottom:12px; padding:9px 15px; background:var(--soft); color:#124833; border-left:4px solid var(--green); border-radius:5px; font-size:14px; overflow-wrap:anywhere}
@@ -103,6 +105,7 @@ header .wrap {padding:14px 0}
 #palette small {font-size:13px}
 #routeInputs {flex-wrap:wrap; gap:8px}
 #routeInputs label {font-weight:bold}
+#origin {flex:0 1 auto;padding:6px}
 #guard {flex:auto; padding:6px; font:600 15px var(--mono)}
 #steps {font-size:14px; margin-top:10px}
 aside {display:grid; gap:14px}
@@ -124,6 +127,10 @@ aside .sheet {padding:16px 19px}
 .guide {background:#fff7df; border-color:#e9dcae}
 .guide h2 {font-size:16px}
 .guide p {font-size:14px; margin-top:6px; line-height:1.75}
+.guide .path code,details code {overflow-wrap:anywhere}
+.guide .switch {margin-top:10px}
+.guide .switch button {min-width:0;flex:1}
+.guide .path {padding:8px 10px;background:#fffdf6;border:1px solid #e9dcae;border-radius:7px}
 details {margin-top:12px; padding:0 19px}
 summary {font-weight:bold; padding:13px 0; color:var(--green)}
 summary small {font:400 13px var(--mono); color:var(--muted)}
@@ -153,6 +160,10 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .mapHead,.mapTools,aside .sheet {padding-inline:14px}
   .toolbar button {padding-inline:10px}
   #palette {gap:8px}
+  .history button .icon {display:none}
+  .history {gap:6px}
+  .history button {padding-inline:8px}
+  #seed {width:115px}
 }
 @media(max-width:840px) {
   .wrap {width:min(94%,680px)}
@@ -161,7 +172,8 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .toolbar {flex-wrap:wrap; padding:11px 0; gap:9px}
   .toolbar>*,.actions {flex:1}
   #generate,#seed {flex:auto}
-  .history {justify-content:flex-end}
+  .history {justify-content:flex-end;flex-basis:100%}
+  .history select {flex:auto;max-width:none}
   aside {grid-template-columns:1fr 1fr; gap:11px; align-items:start}
   .checks {grid-row:1/3; grid-column:2}
   .actions {justify-content:flex-end; gap:8px}
@@ -211,6 +223,13 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
   .anchors {text-align:center; margin-top:6px}
   details {padding-inline:13px}
 }
+@media(max-width:480px) {
+  .actions {display:grid;grid-template-columns:1fr 1fr}
+  #export {grid-column:1/-1}
+  .history {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .history select {grid-column:1/-1}
+  .history button {padding-inline:4px;font-size:12px}
+}
 @media(max-width:360px) {
   .actions button {font-size:12px; padding-inline:6px}
   .mapHead .switch button {padding-inline:6px}
@@ -250,11 +269,12 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
           <path d="M21 39 11 45m13-3-5 6" stroke-linecap="round" stroke-width="2"/>
         </g>
       </svg>
-      <div><small>RAT LAB　/　单人练习房</small><h1>拼房编辑器</h1></div>
+      <div><small>RAT LAB　/　离线地图工坊</small><h1>拼房编辑器</h1></div>
     </div>
     <div class="row actions">
-      <input type="file" id="file" accept=".room" hidden>
-      <button id="import"><svg class="icon"><use href="#importIcon"/></svg>导入 .room</button>
+      <input type="file" id="file" accept=".room,.tmj" hidden>
+      <button id="import" title="导入 .room 或 Tiled .tmj"><svg class="icon"><use href="#importIcon"/></svg>导入地图</button>
+      <button id="tiled" disabled><svg class="icon"><use href="#exportIcon"/></svg>导出 Tiled .tmj</button>
       <button id="export" disabled><svg class="icon"><use href="#exportIcon"/></svg>导出 Practice.room</button>
     </div>
   </div>
@@ -268,7 +288,19 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
       <button type="button" id="random"><svg class="icon"><use href="#shuffleIcon"/></svg>随机</button>
     </form>
     <div class="row history">
-      <button id="sample">码头样例</button>
+      <select id="example" aria-label="选择样例地图">
+        <optgroup label="插件内置">
+          <option value="Quayside">码头</option>
+          <option value="TwinLocks">双闸回廊</option>
+          <option value="Switchback">折返廊</option>
+        </optgroup>
+        <optgroup label="房主自带图">
+          <option value="ScreenedHatch">传菜窗</option>
+          <option value="SplitDining">分席厅</option>
+        </optgroup>
+      </select>
+      <button id="sample">打开样例</button>
+      <button id="exampleTest" title="打开所选样例，试守一扇门">试守样例</button>
       <button id="undo" title="撤销 (Ctrl+Z)" disabled><svg class="icon"><use href="#undoIcon"/></svg>撤销</button>
       <button id="redo" title="重做 (Ctrl+Y)" disabled><svg class="icon flip"><use href="#undoIcon"/></svg>重做</button>
     </div>
@@ -307,6 +339,9 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
       </div>
       <div id="routeTools" class="mapTools" hidden>
         <div class="row" id="routeInputs">
+          <label for="origin">起点</label><select id="origin" aria-label="鼠的起点">
+            <option value="3">鼠窝</option><option value="0">服务铃</option><option value="1">水槽</option>
+          </select>
           <label for="guard">守门</label><select id="guard"></select>
           <div class="switch row" id="targets" role="group" aria-label="鼠的目标">
             <button>服务铃</button><button>水槽</button><button>鼠笼</button>
@@ -335,11 +370,38 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
         <p id="reason"></p>
       </section>
       <section class="sheet guide">
-        <h2>去练习房试跑</h2>
-        <p>把导出的 <code>Practice.room</code> 放进练习房快捷方式旁的 <code>Layouts</code> 文件夹。进入单人练习课，按 <kbd>\</kbd> 反斜杠键读取。</p>
+        <h2>导出的地图放在哪里？</h2>
+        <div class="switch row" role="group" aria-label="选择放置说明">
+          <button id="soloGuide" aria-pressed="true">单人试图</button>
+          <button id="hostGuide" aria-pressed="false">房主带图</button>
+        </div>
+        <div id="soloInfo">
+          <p>右击“本机练习”里的“自制地图”，打开文件所在的位置。以下路径从练习副本中 <code>Rat Game.exe</code> 所在目录算起。</p>
+          <p class="path"><code>Layouts/Practice.room</code></p>
+          <p>双击“自制地图”启动。在普通练习课按 <kbd>\</kbd> 重新读图。</p>
+        </div>
+        <div id="hostInfo" hidden>
+          <p>全员使用同版六插件。房主只放一张图，位置从联机游戏目录算起。</p>
+          <p class="path"><code>BepInEx/config/RatLab/Layouts/Practice.room</code></p>
+          <p>原餐厅，2～4 人真人单厨，关闭进阶对抗。房主选“地图玩法 → 拼房挑战 → 房主自带图”。客机无需复制。</p>
+        </div>
       </section>
     </aside>
   </div>
+  <details class="sheet">
+    <summary>和朋友一起玩自己的图</summary>
+    <p>所有人使用同一份支持地图频道 <code>ratlab.rooms.7.0.0.23</code> 的 v23 六插件。2～4 人包括厨师。进原餐厅大厅，选真人单厨对抗，关闭“进阶对抗”。</p>
+    <p>房主将一份导出的地图放到联机游戏目录的 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>。目录不存在时可新建。先备份已有同名文件。客机不用复制、改名或选图。</p>
+    <p>按 F8，在“地图玩法”把“地图模式”选成“拼房挑战”，再把“拼房地图”选成“房主自带图”（Drawing 4）。每局开始时读取一次。想换图，请在下一局前换文件。文件缺失、无效或未收到全员确认时沿用原餐厅。</p>
+    <p>码头、双闸回廊、折返廊是插件内置图，可直接从菜单选择。传菜窗、分席厅和自己改过的版本要走“房主自带图”。</p>
+  </details>
+  <details class="sheet">
+    <summary>在 Tiled 里编辑 .tmj，再转成 .room</summary>
+    <p>导出 <code>Practice.tmj</code>，用 Tiled 打开。使用「视图 → 吸附 → 吸附到精细网格」，精细网格分为 2 份。默认每格 128 像素，半格 64 像素。</p>
+    <p>A–H 八个对象层各有 3 块一格大的矩形。用图层区分房号。<code>Doors</code> 的点代表厨门，<code>Holes</code> 的点代表鼠洞。把点放在不同房区的共边中点，移到另一个图层即可改通道，删除点即封墙。</p>
+    <p><code>Stations</code> 中的 Bell 和 Valve 要放在允许的格心。Nest 固定 A2，Cage 固定 F3。用「导入地图」打开改好的 .tmj，检查通过后导出 <code>Practice.room</code> 供游戏读取。</p>
+    <p>只支持本编辑器约定的 6 × 4 正交对象图，最大 64 KiB。不要加瓦片集、模板、脚本、图片、自定义属性或隐藏图层。往返保留房号、门洞和任务。图层顺序、颜色、对象编号会重新生成。</p>
+  </details>
   <details id="dataPanel" class="sheet">
     <summary>查看或粘贴地图文本　<small id="size"></small></summary>
     <p>导入会先检查整张地图。失败时保留当前地图，成功后可以撤销。</p>
@@ -355,9 +417,9 @@ footer {padding:17px 0 22px; flex-wrap:wrap}
     <summary>绘制规则与快捷键</summary>
     <p>8 个房区各占 3 格，既要有直廊，也要有折廊。改房号时，同区的边自动打通，拆出的新房界默认封墙，其余门洞保留。</p>
     <p>厨门供双方通行，鼠洞只供鼠通过。两边都要能走遍 24 格，且至少留一个鼠洞。守住任意一扇厨门后，鼠到服务铃、水槽、鼠笼的路线最多只能断一条。</p>
-    <p>点击「试守」，再点任意厨门或选下拉列表，查看鼠到各个目标的最短路。一步跨一格。斜纹表示当前检查中走不到的格子。二维检查不包含实机碰撞与跳跃。</p>
+    <p>点击「试守」，可从鼠窝或机关出发，点任意厨门查看守门后的最短路。一步跨一格。斜纹表示从当前起点走不到的格子。右侧布局检查始终从鼠窝和笼子出发。二维检查不包含实机碰撞与跳跃。</p>
     <p>生成地图会从输入的种子开始检查，最多尝试 16 次，必要时采用备用种子。图上显示实际采用的编号。手改后请导出保存，种子只会还原原始布局。</p>
-    <p>按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。此文件仅供单人练习使用。</p>
+    <p>按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。同一份文件可以分别用于单人试图和组队带图。</p>
   </details>
   <footer class="row"><span>离线编辑 · 关闭页面前请导出保存</span><span>RatLab.Rooms/1　·　UTF-8</span></footer>
 </main>
@@ -383,6 +445,52 @@ valve D4
 doors A1-A2 C1-C2 C1-D1 D2-E2 F2-F3 A3-A4 B2-C2 D2-D3 C3-C4 D3-E3 B4-C4 E4-F4
 holes E1-E2 B3-C3 E3-E4
 `;
+// 单文件离线打开。样例原文和试守路线均由 verify-room-editor.cjs 与仓库文件逐一比对。
+// 起点编号沿用 names 的索引。试守只改变路线预览，不修改出生点或导出内容。
+const examples = new Map([
+  ["Quayside", {name:"码头", from:1, door:"F2-F3", data:sample,
+    hint:"从水槽到铃，厨师守 F2–F3 后要绕两步。试试改守其他门。"}],
+  ["TwinLocks", {name:"双闸回廊", from:3, door:"C1-D1", data:`RatLab.Rooms/1
+AABCCC
+ABBDDE
+FGGGDE
+FFHHHE
+bell E1
+valve E4
+doors B1-C1 C1-D1 F1-F2 A2-B2 A2-A3 C2-D2 E2-F2 A3-B3 D3-E3 D3-D4 E3-F3 B4-C4 E4-F4
+holes E1-E2 C2-C3 E3-E4
+`, hint:"北廊被守住时，从 E2 钻到 E1 仍是五步。把起点换成水槽，看看连穿两洞的近路。"}],
+  ["Switchback", {name:"折返廊", from:3, door:"D1-E1", data:`RatLab.Rooms/1
+ABBBCC
+AADDDC
+EFFFGG
+EEHHHG
+bell F1
+valve E4
+doors A1-B1 B1-B2 C1-C2 D1-E1 A2-A3 C2-C3 E2-F2 F2-F3 A3-B3 D3-D4 E3-E4 B4-C4 E4-F4
+holes B2-C2 B2-B3 E2-E3 D3-E3
+`, hint:"守 D1–E1 时仍是六步。切回绘制，封住 B2–C2 的洞，再点图面上方的“试守”看看。"}],
+  ["ScreenedHatch", {name:"传菜窗", from:1, door:"D3-D4", data:`RatLab.Rooms/1
+AAABBB
+CCDDDE
+CFGGGE
+FFHHHE
+bell E1
+valve D4
+doors A1-A2 C1-D1 C1-C2 E1-E2 F1-F2 B2-C2 C2-C3 E2-F2 A3-B3 A3-A4 D3-D4 E3-F3 B4-C4 E4-F4
+holes D2-D3
+`, hint:"先开水再去敲铃。守 D3–D4 时要走六步。选“无人守门”，看看穿传菜窗的四步路线。"}],
+  ["SplitDining", {name:"分席厅", from:3, door:"C2-D2", data:`RatLab.Rooms/1
+ABBCCC
+ABDEEE
+AFDGGG
+FFDHHH
+bell F1
+valve D4
+doors A1-B1 C1-C2 D1-D2 F1-F2 A2-B2 C2-D2 D2-D3 E2-E3 A3-B3 A3-A4 C3-D3 E3-E4 F3-F4 B4-C4 C4-D4
+holes B2-C2 B3-C3
+`, hint:"守 C2–D2 后去铃要多走两步。切换目标到水槽，同一扇门能拦住两条路吗？"}]
+]);
 const cellName = i => letters[i % W] + (Math.floor(i / W) + 1);
 const doorName = e => cellName(e.a) + "-" + cellName(e.b);
 const byteSize = text => new TextEncoder().encode(text).length;
@@ -460,8 +568,7 @@ function paintCell(g, cell, id) {
 }
 
 // 复用 room-lab 的广度优先寻路。手绘途中同一房号可能散开，所以按格检查可达性。
-function walk(g, chef, held = null) {
-  const from = chef ? cage : nest;
+function walk(g, chef, held = null, from = chef ? cage : nest) {
   const near = Array.from({length:N}, () => []);
   for (const e of g.edges) {
     if (e === held || e.kind === "wall" || (chef && e.kind === "hole")) continue;
@@ -591,6 +698,169 @@ function readBytes(bytes) {
   catch { throw new Error("请使用 UTF-8 编码的 .room 文件。"); }
   return parseRoom(text);
 }
+
+// Tiled 正交图使用左上角原点，X 向右、Y 向下。矩形取左上角，点取位置。
+// 按图层和坐标还原格子与共边，不内嵌 .room 副本，不读取外部资源。
+const tmjLimit = 64 * 1024;
+const tmjLayers = [...letters,"Doors","Holes","Stations"];
+const tmjColors = ["#248456","#c45819","#476ec9","#997115","#8256c2","#138297",
+  "#b84462","#678723","#1971b7","#b74013","#622470"];
+
+function exportTmj(g) {
+  exportRoom(g);
+  const unit = 128, half = unit/2;
+  const layers = tmjLayers.map((name,i) => ({
+    id:i+1, name, type:"objectgroup", color:tmjColors[i], draworder:"topdown",
+    x:0, y:0, visible:true, opacity:1, objects:[]
+  }));
+  let id = 1;
+  function place(layer,x,y,point,name="") {
+    const size = point ? 0 : unit;
+    const o = {id:id++, name, type:"", x, y, width:size, height:size, rotation:0, visible:true};
+    if (point) o.point = true;
+    layers[layer].objects.push(o);
+  }
+  const x = i => (i%W)*unit, y = i => Math.floor(i/W)*unit;
+  g.rooms.forEach((room,i) => place(room,x(i),y(i),false));
+  for (const {a,b,kind} of g.edges) {
+    if (kind === "door" || kind === "hole")
+      place(kind === "door" ? 8 : 9,(x(a)+x(b))/2+half,(y(a)+y(b))/2+half,true);
+  }
+  for (const [name,i] of [["Bell",g.goals[0]],["Valve",g.goals[1]],["Nest",nest],["Cage",cage]])
+    place(10,x(i)+half,y(i)+half,true,name);
+  return JSON.stringify({
+    type:"map", version:"1.10", orientation:"orthogonal", renderorder:"right-down", infinite:false,
+    width:W, height:H, tilewidth:unit, tileheight:unit, backgroundcolor:"#faf7ef",
+    nextlayerid:layers.length+1, nextobjectid:id, layers, tilesets:[]
+  },null,2)+"\n";
+}
+
+function readTmj(bytes) {
+  if (bytes.byteLength > tmjLimit) throw new Error("Tiled 文件超过 64 KiB。");
+  let text, map;
+  try { text = new TextDecoder("utf-8",{fatal:true}).decode(bytes); }
+  catch { throw new Error("请使用 UTF-8 编码的 .tmj 文件。"); }
+  try { map = JSON.parse(text); }
+  catch { throw new Error("无法解析 JSON。请在 Tiled 中保存为 .tmj。"); }
+  // JSON.parse 会悄悄采用最后一个同名字段。数值检查前先拒绝这种有歧义的输入。
+  const stack = [];
+  for (const [token] of text.matchAll(/"(?:\\.|[^"\\])*"(?:[\t\r\n ]*:)?|[{}]/g)) {
+    if (token === "{") stack.push(new Set());
+    else if (token === "}") stack.pop();
+    else if (token.endsWith(":")) {
+      const key = JSON.parse(token.slice(0,-1)), keys = stack[stack.length-1];
+      if (keys.has(key)) throw new Error("JSON 中有重复字段，请检查源文件。");
+      keys.add(key);
+    }
+  }
+  return fromTmj(map);
+}
+
+function fromTmj(map) {
+  const fail = message => { throw new Error(message); };
+  const empty = value => value === undefined || value === "";
+  const same = (value,expected) => value === undefined || value === expected;
+  const idOK = id => Number.isInteger(id) && id > 0 && id < 2147483647;
+  const colorOK = value => value === undefined || typeof value === "string" && /^#(?:[a-f\d]{6}|[a-f\d]{8})$/i.test(value);
+  const names = new Set(), layerIDs = new Set(), objectIDs = new Set();
+  function fields(obj,where,allowed) {
+    if (!obj || typeof obj !== "object" || Array.isArray(obj)) fail(where+" 应是 JSON 对象。");
+    const supported = ("type class properties "+allowed).split(" ");
+    for (const key of Object.keys(obj)) {
+      if (!supported.includes(key)) fail(where+" 不支持字段 "+key.slice(0,40)+"。请使用纯对象图层，去掉外部资源和特殊形状。");
+    }
+    if (!empty(obj.class) || (obj.properties !== undefined &&
+        (!Array.isArray(obj.properties) || obj.properties.length)))
+      fail(where+" 请移除自定义类和属性。");
+  }
+  function visible(obj,where,used) {
+    if (!idOK(obj.id) || used.has(obj.id)) fail(where+" 编号缺失或重复。请在 Tiled 中重新保存。");
+    used.add(obj.id);
+    if (!same(obj.visible,true) || (obj.opacity !== undefined &&
+        !(Number.isFinite(obj.opacity) && obj.opacity > 0 && obj.opacity <= 1)))
+      fail(where+" 请先显示该图层和对象。");
+  }
+  fields(map,"地图","version tiledversion width height orientation infinite renderorder tilewidth tileheight "+
+    "backgroundcolor compressionlevel parallaxoriginx parallaxoriginy nextlayerid nextobjectid layers tilesets");
+  if (map.type !== "map" || map.orientation !== "orthogonal" || !same(map.infinite,false) ||
+      map.width !== W || map.height !== H)
+    fail("仅支持 6 × 4 的有限正交地图。请先导出 Tiled .tmj 作为模板。");
+  if (!Array.isArray(map.tilesets) || map.tilesets.length) fail("请移除瓦片集和外部资源。这里只读取对象图层。");
+  if (!Array.isArray(map.layers)) fail("请保留 A–H、Doors、Holes 和 Stations 对象层。");
+  if (!(typeof map.version === "string" && /^1\.\d+$/.test(map.version)) ||
+      (map.tiledversion !== undefined && typeof map.tiledversion !== "string") ||
+      !colorOK(map.backgroundcolor) || !same(map.parallaxoriginx,0) || !same(map.parallaxoriginy,0) ||
+      (map.renderorder !== undefined && !["right-down","right-up","left-down","left-up"].includes(map.renderorder)) ||
+      (map.compressionlevel !== undefined && (!Number.isInteger(map.compressionlevel) ||
+        (map.compressionlevel|0) !== map.compressionlevel)))
+    fail("请使用 Tiled 1.x 的 JSON 地图，保留默认视差原点和标准地图设置。");
+  const unit = map.tilewidth;
+  if (!Number.isInteger(unit) || unit < 2 || unit > 4096 || unit%2 || unit !== map.tileheight)
+    fail("格宽和格高须相等，使用 2–4096 之间的偶数像素。");
+  const rooms = Array(N).fill(-1), points = new Map(), passages = [];
+  for (const layer of map.layers) {
+    fields(layer,"图层","id name color tintcolor draworder mode objects x y width height offsetx offsety "+
+      "parallaxx parallaxy visible opacity locked");
+    const index = tmjLayers.indexOf(layer.name);
+    if (layer.type !== "objectgroup" || index < 0 || names.has(layer.name) || !Array.isArray(layer.objects))
+      fail("请只使用 A–H、Doors、Holes 和 Stations，各一个对象层。");
+    names.add(layer.name);
+    const where = layer.name+" 层";
+    visible(layer,where,layerIDs);
+    if (!["x","y","offsetx","offsety","width","height"].every(k=>same(layer[k],0)) ||
+        !same(layer.parallaxx,1) || !same(layer.parallaxy,1) || !same(layer.mode,"normal") ||
+        !colorOK(layer.color) || !colorOK(layer.tintcolor) ||
+        (layer.locked !== undefined && typeof layer.locked !== "boolean") ||
+        (layer.draworder !== undefined && !["topdown","index"].includes(layer.draworder)))
+      fail(where+" 请取消偏移、视差和特殊图层效果。");
+    for (const o of layer.objects) {
+      fields(o,where+"对象","id name x y width height point rotation visible opacity");
+      visible(o,where,objectIDs);
+      const label = where+" #"+o.id;
+      if (!empty(o.type) || !same(o.rotation,0)) fail(label+" 请取消旋转和对象类。");
+      if (index !== 10 && !empty(o.name)) fail(label+" 请清空名称，房号和通道由图层名确定。");
+      if (!Number.isFinite(o.x) || !Number.isFinite(o.y)) fail(label+" 需要数值坐标。");
+      // 全程使用半格单位。边界编号由两个相邻格推算，绝不按邻近值吸附。
+      const x = o.x*2/unit, y = o.y*2/unit;
+      if (!Number.isInteger(x) || !Number.isInteger(y) || x<0 || x>=2*W || y<0 || y>=2*H)
+        fail(label+" 超出地图或未对齐半格。请将精细网格分为 2 份后吸附。");
+      const cell = Math.floor(y/2)*W + Math.floor(x/2);
+      if (index < 8) {
+        if (!same(o.point,false) || o.width !== unit || o.height !== unit || x%2 || y%2)
+          fail(label+" 应是一格大的矩形，左上角须与格点对齐。");
+        if (rooms[cell] >= 0) fail(cellName(cell)+" 被两个矩形占用。");
+        rooms[cell] = index;
+        continue;
+      }
+      if (o.point !== true || !same(o.width,0) || !same(o.height,0))
+        fail(label+" 须使用 Tiled 的插入点工具。");
+      if (index === 10) {
+        if (!["Bell","Valve","Nest","Cage"].includes(o.name) || points.has(o.name))
+          fail(label+" 只能使用 Bell、Valve、Nest 或 Cage，各一次。");
+        if (!(x%2 && y%2)) fail(label+" 请把任务点放在格子中心。");
+        points.set(o.name,cell);
+      } else {
+        if (!x || !y || x%2 === y%2) fail(label+" 请放在两格共边的中点。");
+        passages.push([cell - (x%2 ? W : 1), cell, index === 8 ? "door" : "hole"]);
+      }
+    }
+  }
+  const missing = tmjLayers.find(name => !names.has(name));
+  if (missing) fail("缺少 "+missing+" 对象层。");
+  for (const [next,used] of [[map.nextlayerid,layerIDs],[map.nextobjectid,objectIDs]])
+    if (next !== undefined && (!idOK(next) || [...used].some(id=>id>=next))) fail("下个编号与现有对象或图层冲突。");
+  if (rooms.includes(-1)) fail(cellName(rooms.indexOf(-1))+" 未分配房区。");
+  if (!points.has("Bell") || !points.has("Valve")) fail("Stations 层需要 Bell 和 Valve 各一个点。");
+  if (!same(points.get("Nest"),nest) || !same(points.get("Cage"),cage)) fail("Nest 固定 A2，Cage 固定 F3。");
+  const g = makePlan(rooms,points.get("Bell"),points.get("Valve"));
+  for (const [a,b,kind] of passages) {
+    const edge = g.edges.find(e=>e.a===a && e.b===b);
+    if (edge.kind !== "wall") fail(doorName(edge)+" 在同一区内或已有通道。每条房界只可放一个点。");
+    edge.kind = kind;
+  }
+  exportRoom(g); // 与手绘共用全部拼房、双角色通行、守门和文件长度检查。
+  return g;
+}
 </script>
 <script id="view">
 "use strict";
@@ -606,7 +876,7 @@ const label = (button, text) => {
   button.setAttribute("aria-label", text);
 };
 const past = [], future = [];
-let current, check, brush = 0, testing = false, target = 0, held = null;
+let current, check, brush = 0, testing = false, target = 0, startAt = 3, held = null;
 let textEdited = false;
 
 // 图面仅绘制已检查的编号与枚举。文件名和任意输入只交给文本控件。
@@ -639,10 +909,15 @@ function passage(edge, warning, guarded) {
   </g>`;
 }
 
+function ratRoute(trial) {
+  if (startAt === 3) return trial ? trial.after : check.rat;
+  return walk(current.g, false, trial ? trial.edge : null, current.g.goals[startAt]);
+}
+
 function drawMap() {
   const {g} = current;
   const {rat, chef, bad, cuts} = check;
-  const view = testing ? (held ? held.after : rat) : rat.reached < N ? rat : chef;
+  const view = testing ? ratRoute(held) : rat.reached < N ? rat : chef;
   const path = testing && view.paths[g.goals[target]];
   const anchors = [...g.goals, nest];
   let floor = "", marks = "", walls = "";
@@ -709,7 +984,7 @@ function showRules() {
   el("reason").textContent = problem || "两边都能走遍全图。厨师只守一扇门，最多能封住一个目标。";
   el("shortReason").textContent = problem;
   el("verdict").className = el("reason").className = problem ? "error" : "";
-  el("export").disabled = !!problem;
+  el("tiled").disabled = el("export").disabled = !!problem;
   el("export").title = problem || "下载 Practice.room (Ctrl+S)";
 }
 
@@ -725,13 +1000,14 @@ function showPalette() {
 }
 
 function showRoute() {
+  el("origin").value = String(startAt);
   const options = check.trials.map((trial, i) =>
     `<option value="${i}">${doorName(trial.edge)}${trial.lost.length >= 2 ? " · 封多处" : ""}</option>`);
   el("guard").innerHTML = '<option value="-1">无人守门</option>' + options.join("");
   el("guard").value = String(check.trials.indexOf(held));
   const goal = current.g.goals[target];
-  const before = check.rat.paths[goal], after = held ? held.after.paths[goal] : before;
-  el("steps").textContent = `到${names[target]} · 无人守 ${steps(before)}` +
+  const before = ratRoute(null).paths[goal], after = held ? ratRoute(held).paths[goal] : before;
+  el("steps").textContent = `${names[startAt]} → ${names[target]} · 无人守 ${steps(before)}` +
     (held ? `　守门后 ${steps(after)}` : "") + `　厨师送笼 ${steps(check.chef.paths[goal])}`;
   Array.from(el("targets").children).forEach((b, i) => pressed(b, i === target));
 }
@@ -792,6 +1068,7 @@ function commit(next, message = "") {
 
 function load(g, source, seed = null, message = "") {
   testing = false;
+  startAt = 3;
   target = 0;
   commit({g, source, base:encodeRoom(g), seed}, message);
 }
@@ -866,7 +1143,11 @@ function buildControls() {
     });
   });
   Array.from(el("targets").children).forEach((b, i) => {
-    b.onclick = () => { target = i; updateMode(); };
+    b.onclick = () => {
+      target = i;
+      if (startAt === target) startAt = 3;
+      updateMode();
+    };
   });
 }
 
@@ -876,18 +1157,49 @@ el("generate").onsubmit = event => {
   loadSeed(/^[+-]?\d+$/.test(value) ? Number(value) : NaN);
 };
 el("random").onclick = () => loadSeed(Math.floor(Math.random() * 1000000));
-el("sample").onclick = () => load(parseRoom(sample), "码头样例");
+function loadExample(key, preview = false) {
+  const example = examples.get(key);
+  if (!example) return;
+  el("example").value = key;
+  const external = key === "ScreenedHatch" || key === "SplitDining";
+  showPlacement(external);
+  load(parseRoom(example.data), example.name + (external ? " · 手绘" : " · 内置"), null,
+    preview ? example.hint : external ? "这张图由房主带入。请导出 Practice.room，或先在单人练习中试跑。" : "");
+  if (preview) {
+    testing = true;
+    startAt = example.from;
+    held = check.trials.find(t => doorName(t.edge) === example.door);
+    updateMode();
+  }
+}
+el("sample").onclick = () => loadExample(el("example").value || "Quayside");
+el("exampleTest").onclick = () => loadExample(el("example").value || "Quayside", true);
 el("undo").onclick = () => restore(past, future);
 el("redo").onclick = () => restore(future, past);
 el("edit").onclick = () => { testing = false; updateMode(); };
 el("test").onclick = () => {
   if (testing) return;
   testing = true;
+  startAt = 3;
   if (check.cuts.length) target = current.g.goals.indexOf(check.cuts[0].lost[0]);
   held = suggestGuard();
   updateMode();
 };
 el("guard").onchange = () => chooseGuard(check.trials[Number(el("guard").value)] || null);
+el("origin").onchange = () => {
+  startAt = Number(el("origin").value);
+  if (startAt === target) target = startAt === 0 ? 1 : 0;
+  updateMode();
+};
+
+function showPlacement(host) {
+  el("soloInfo").hidden = host;
+  el("hostInfo").hidden = !host;
+  pressed(el("soloGuide"), !host);
+  pressed(el("hostGuide"), host);
+}
+el("soloGuide").onclick = () => showPlacement(false);
+el("hostGuide").onclick = () => showPlacement(true);
 
 // 文件操作只读用户明确选择的一个文件，先检查长度，再严格解码。导出永远用固定文件名。
 el("import").onclick = () => el("file").click();
@@ -896,29 +1208,36 @@ el("file").onchange = async event => {
   event.target.value = "";
   if (!file) return;
   try {
-    if (!/\.room$/i.test(file.name)) throw new Error("请选择一个 .room 文件。");
-    if (file.size > maxBytes) throw new Error("文件超过 1024 字节。");
+    const tiled = /\.tmj$/i.test(file.name);
+    if (!tiled && !/\.room$/i.test(file.name)) throw new Error("请选择 .room 或 Tiled .tmj 文件。");
+    if (file.size > (tiled ? tmjLimit : maxBytes)) throw new Error(tiled ? "Tiled 文件超过 64 KiB。" : "文件超过 1024 字节。");
     const bytes = await file.arrayBuffer();
-    load(readBytes(bytes), "导入地图", null, "已导入 " + file.name + "。");
+    const g = tiled ? readTmj(bytes) : readBytes(bytes);
+    load(g, tiled ? "Tiled 地图" : "导入地图", null, "已导入 " + file.name + "。");
   } catch (error) {
     notify("导入失败。 " + error.message + " 当前地图已保留。", true);
   }
 };
 
-el("export").onclick = () => {
+function downloadMap(tiled) {
   try {
-    const bytes = new TextEncoder().encode(exportRoom(current.g));
-    const file = new Blob([bytes], {type:"application/octet-stream"});
+    const bytes = new TextEncoder().encode(tiled ? exportTmj(current.g) : exportRoom(current.g));
+    const file = new Blob([bytes], {type:tiled ? "application/json" : "application/octet-stream"});
     const a = document.createElement("a");
     a.href = URL.createObjectURL(file);
-    a.download = "Practice.room";
+    a.download = tiled ? "Practice.tmj" : "Practice.room";
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-    notify("已请求下载 Practice.room（" + bytes.length + " 字节）。请将它放进练习房快捷方式旁的 Layouts 文件夹。");
+    notify(tiled ? "已请求下载 Practice.tmj。用 Tiled 调整后，再导入这里转换为练习地图。" :
+      "已请求下载 Practice.room（" + bytes.length + " 字节）。" +
+      (el("hostInfo").hidden ? "单人试图请放进练习副本的 Layouts 文件夹。" :
+        "组队时只需房主放进联机目录的 BepInEx/config/RatLab/Layouts 文件夹。"));
   } catch (error) { notify(error.message, true); }
-};
+}
+el("export").onclick = () => downloadMap(false);
+el("tiled").onclick = () => downloadMap(true);
 
 function textStatus(message = "", error = false) {
   const bytes = byteSize(el("data").value);
@@ -972,7 +1291,11 @@ document.addEventListener("keydown", event => {
   } else if (/^[A-H]$/.test(key)) selectBrush(letters.indexOf(key));
 });
 buildControls();
-loadSeed(130);
+showPlacement(false);
+const pageKey = typeof location === "object" ? location.hash.slice(1) : "";
+const requested = pageKey.replace(/\/guard$/, "");
+if (examples.has(requested)) loadExample(requested, pageKey !== requested);
+else loadSeed(130);
 </script>
 </body>
 </html>

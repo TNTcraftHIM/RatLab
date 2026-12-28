@@ -47,7 +47,7 @@ try {
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs")
-    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
+    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" `

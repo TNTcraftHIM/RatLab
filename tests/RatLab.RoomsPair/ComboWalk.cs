@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RatLab.LocalTrio;
+
+public sealed partial class TrioProbe
+{
+    private static Vector3[] _comboPath;
+
+    private static IEnumerable<Func<bool>> WalkCombo()
+    {
+        _comboPath = Annex == 1
+            ? new[] { new Vector3(-9, 0, -5.55f), new Vector3(-9, 0, -9.2f), new Vector3(-8.55f, 0, -9.2f),
+                new Vector3(-8.55f, 0, -16), new Vector3(-3.6f, 0, -16) }
+            : new[] { new Vector3(-9, 0, -5.55f), new Vector3(-9, 0, -14), new Vector3(-7.5f, 0, -14),
+                new Vector3(-7.5f, 0, -16), new Vector3(-3.6f, 0, -16) };
+        if (!IsChef)
+            Rat.TeleportTo(_comboPath[0] + Vector3.up * .125f, Quaternion.LookRotation(Vector3.back));
+        yield return Until("both see passage starting point", () =>
+            FlatDistance(Rat.CharacterController.transform.position, _comboPath[0]) < .18f &&
+            (IsChef || Rat.CanControlCharacter() && Rat.CharacterController.isGrounded), 12);
+        yield return Gate("walk-start");
+        if (!IsChef)
+        {
+            _arrived = false;
+            _leg = 1;
+            _crossings = _samples = 0;
+            _walkError = null;
+            _walkInput = Vector2.zero;
+            _distance = _peak = 0;
+            _previous = Rat.CharacterController.bounds.center;
+            _low = _high = Rat.CharacterController.bounds.min.y;
+            _driving = true;
+            yield return Until("native passage walk", () => !_driving, 45);
+            if (_walkError != null)
+                throw new InvalidOperationException(_walkError);
+            Require(_arrived && _crossings == 2 && _samples > 300 && _distance > 13.5f &&
+                _peak < .16f && _high - _low < .12f, "continuous mouse walk across both doors");
+            Log($"COMBO_WALK gates={_crossings} distance={_distance:F3} steps={_samples} peak={_peak:F4} feet={_low:F4}..{_high:F4}");
+        }
+        yield return Until("both see storage exit", () => FlatDistance(Rat.CharacterController.transform.position,
+            _comboPath[_comboPath.Length - 1]) < .20f, 55);
+        Log($"COMBO_END at={Position(Rat.CharacterController.transform.position)}");
+        yield return Gate("walk-end");
+    }
+
+    private static void AdvancePassage()
+    {
+        var rat = Rat;
+        var body = rat.CharacterController;
+        if (!rat.IsOwner || !rat.IsControlled || !rat.CanControlCharacter() || rat.IsStuck || rat.IsStunnedOrDead() ||
+            rat.IsHeldByChef || !Active || !(bool)Rooms("RoomsPlugin", "Released"))
+            throw new InvalidOperationException("Mouse lost control during combo walk.");
+        var point = body.bounds.center;
+        _samples++;
+        _distance += FlatDistance(point, _previous);
+        _peak = Mathf.Max(_peak, Vector3.Distance(point, _previous));
+        _low = Mathf.Min(_low, body.bounds.min.y);
+        _high = Mathf.Max(_high, body.bounds.min.y);
+        if (_peak > .16f || _low < -.06f || _high > .12f)
+            throw new InvalidOperationException($"Lost floor contact {point:F3} {_low:F3}..{_high:F3} step={_peak:F4}");
+        if (_previous.z >= -7 && point.z < -7 && Mathf.Abs(point.x + 9) < .22f)
+        {
+            Require(_crossings == 0, "first crossing at office door");
+            _crossings++;
+        }
+        if (_previous.x < -6 && point.x >= -6 && Mathf.Abs(point.z + 16) < .22f)
+        {
+            Require(_crossings == 1, "second crossing at storage door");
+            _crossings++;
+        }
+        _previous = point;
+        var delta = Flat(_comboPath[_leg] - point);
+        var speed = Flat(rat.Velocity);
+        if (delta.magnitude < .08f && speed.magnitude < .012f && body.isGrounded)
+        {
+            _walkInput = Vector2.zero;
+            if (++_leg == _comboPath.Length)
+            {
+                _arrived = true;
+                _driving = false;
+            }
+            return;
+        }
+        float drag = rat.Movement.Drag;
+        var move = delta - speed * (drag / Mathf.Max(.01f, 1 - drag));
+        var heading = move.normalized;
+        var view = GameCamera.instance.transform;
+        _walkInput = move.magnitude < .03f ? Vector2.zero :
+            new Vector2(Vector3.Dot(heading, Flat(view.right).normalized), Vector3.Dot(heading, Flat(view.forward).normalized));
+    }
+
+    private static IEnumerable<Func<bool>> RingCombo()
+    {
+        var goal = GameGoal.RingBell;
+        var expected = ComboPoint(1);
+        int count = GameDifficultySettings.Current.BellRingAmount;
+        if (!IsChef)
+        {
+            // 主表第 68 行的服务铃在厨房 7 号台面，沿用同站的原版练习落脚方向。
+            Require(ComboSite(1) == 7 && count > 0, "native bell is on the kitchen counter");
+            var stand = expected + Vector3.right * .245f + Vector3.up * .125f;
+            Rat.TeleportTo(stand, Quaternion.LookRotation(Vector3.left + Vector3.down * .3f));
+            GameCamera.instance.HardsetPosition();
+            yield return Delay(.55f);
+            Require(Rat.CharacterController.isGrounded && FlatDistance(Rat.CharacterController.transform.position, stand) < .15f &&
+                Vector3.Distance(Rat.CharacterController.transform.position, expected) < .44f, "rat beside Advanced bell");
+            for (int i = 0; i < count; i++)
+            {
+                yield return Until("combo bell cooldown", () => _bell.CanBeInteractedBy(Rat), 8);
+                _bell.StartInteract(Rat);
+                yield return Until("combo native ring count", () => _bell.RingTimesVar.Value == i + 1, 8);
+            }
+        }
+        yield return Until("combo bell scored once", () => Game.GoalCompleted(goal) && _bell.RingTimesVar.Value == count &&
+            Points() == 1 && Game.RestaurantRatingVar.Value == 3, 50);
+        Require(Vector3.Distance(_bell.transform.position, expected) < .012f && (!Host || _bell.CompletedBy == Rat) &&
+            Game.CurrentGameResult.Value == GameResult.None && Game.GoalCountVar.Value == 4 &&
+            Game.ChosenGoals.Count == 5 && !Game.GetCurrentGoals().Contains(goal) && Rooms("RoomStations", "Bell") == null,
+            "native bell scored once without moving into the shortcut");
+        Log($"COMBO_SCORE bell={Position(expected)} rings={count} points=1 remaining=3 cards=5");
+    }
+}

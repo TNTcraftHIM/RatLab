@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace RatLab.Config;
 
 // Only the renderer is replaced. Panel.LateUpdate still controls visibility and dispatches real options.
@@ -53,18 +55,44 @@ internal sealed class NativePanel : RatLab.API.IPanelView
         UiProbe.Buttons.Add(caption);
         return Pressed(caption);
     }
-    public bool Toggle(string title, bool value) =>
-        UiProbe.Toggles[title] = !RatLab.API.Panel.ReadOnly && Pressed(title) ? !value : value;
+    public bool Toggle(string title, bool value)
+    {
+        if (!RatLab.API.Panel.ReadOnly && Pressed(title))
+            value = !value;
+        UiProbe.Toggles.Add(title, value);
+        return value;
+    }
+
+    public bool Feature(string title, bool value, out bool open)
+    {
+        open = Button(title + " ›");
+        return Toggle(title, value);
+    }
 
     public int Step(string title, int value, int min, int max, int scale)
     {
         UiProbe.Scales[title] = scale;
-        if (RatLab.API.Panel.ReadOnly)
-            return UiProbe.Steps[title] = value;
-        if (value > min && Pressed(title + "-"))
-            value--;
-        else if (value < max && Pressed(title + "+"))
-            value++;
-        return UiProbe.Steps[title] = value;
+        return Adjust(title, value, min, max);
+    }
+
+    public int Choice(string title, int value, IReadOnlyList<string> choices)
+    {
+        value = Adjust(title, value, 0, choices.Count - 1);
+        UiProbe.Notes.Add(choices[value]);
+        return value;
+    }
+
+    private int Adjust(string title, int value, int min, int max)
+    {
+        if (!RatLab.API.Panel.ReadOnly)
+        {
+            if (value > min && Pressed(title + "-"))
+                value--;
+            else if (value < max && Pressed(title + "+"))
+                value++;
+        }
+        // Begin clears the probe. A duplicate on this page should fail instead of hiding the first row.
+        UiProbe.Steps.Add(title, value);
+        return value;
     }
 }

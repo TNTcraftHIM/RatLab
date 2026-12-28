@@ -2,7 +2,7 @@
 [CmdletBinding(DefaultParameterSetName='Check')]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [ValidateSet('All','Both','Missing')][string]$Scenario = 'Both',
+    [ValidateSet('All','Both','Missing','Maps')][string]$Scenario = 'Both',
     [switch]$Pictures,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
@@ -20,6 +20,11 @@ if (!$version -or $manifest.scope -cne 'RatLab.LobbyPair' -or $manifest.pluginVe
     throw 'Unexpected lobby fixture or game version.'
 }
 $plugins = @('API','Config','Advanced','QoL','LobbyPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+$extensions = 'MapLoader','Rooms' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+if ($Scenario -eq 'Maps' -and !$manifest.maps) { throw 'Prepare a new lobby directory with -Maps first.' }
+if ($manifest.maps -and ($manifest.mapsSha256 -cnotmatch '^[A-F0-9]{64}$' -or !$manifest.mapsPackage)) {
+    throw 'Missing WithMaps archive identity.'
+}
 $core = @($manifest.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
 $fixed = @('Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','winhttp.dll','doorstop_config.ini',
     'Rat Game_Data/Managed/Assembly-CSharp.dll','Rat Game_Data/Managed/SokLoc.dll')
@@ -30,6 +35,14 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $dir = Join-Path $target $Subdir
     $missing = $Subdir -ceq 'missing'
     $expected = @($plugins | Where-Object { !$missing -or $_ -cnotmatch 'RatLab\.(Advanced|QoL)\.dll$' })
+    if ($Subdir -clike 'maps-*') {
+        $expected += $extensions
+        $settings = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
+        $selected = if ($Role -ceq 'host') { '0/0/0/0' } else { '2/2/6/3' }
+        if ("$($settings['Match/Mode'])/$($settings['Match/Room'])/$($settings['Match/Layout'])/$($settings['Match/Drawing'])" -cne $selected) {
+            throw "Unexpected map selection $Subdir"
+        }
+    }
     if ((Get-Content -LiteralPath "$dir/.probe" -Raw).Trim() -cne $Role -or
         (Test-Path -LiteralPath "$dir/.ratlab-solo") -or (Test-Path -LiteralPath "$dir/.trio-no-profile") -or
         @(Get-ChildItem -LiteralPath "$dir/BepInEx/plugins" -File -Filter '*.dll' -Recurse -Force).Count -ne $expected.Count -or
@@ -60,6 +73,10 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
 }
 function Invoke-LobbyCase([string]$Mode) {
     $folders = @{ host='host'; one=$(if ($Mode -ceq 'missing') { 'missing' } else { 'one' }) }
+    if ($Mode -ceq 'maps') {
+        $folders = @{ host='maps-host'; one='maps-one' }
+        Write-Host "WithMaps=$($manifest.mapsPackage) SHA256=$($manifest.mapsSha256)"
+    }
     foreach ($role in 'host','one') { Test-LobbyEndpoint $role $folders[$role] }
     Write-Host "Verified $($manifest.package) mode=$Mode version=$version SHA256=$($manifest.sha256)"
     if (!$Run) { return }
@@ -74,6 +91,7 @@ function Invoke-LobbyCase([string]$Mode) {
             $options = @('-batchmode','--no-intro','-monitor','2','-ratlab-silent','-noaudio',
                 '-screen-fullscreen','0','-screen-width','640','-screen-height','360','-lobby-probe',$token)
             if ($Mode -ceq 'missing') { $options += '-lobby-missing' }
+            if ($Mode -ceq 'maps') { $options += '-lobby-maps' }
             if ($Pictures) { $options += '-lobby-pictures' }
             $options += @('-logFile',('"{0}"' -f "$target/$token-$role.log"))
             $proc = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
@@ -107,4 +125,5 @@ function Invoke-LobbyCase([string]$Mode) {
 }
 if ($Scenario -in 'All','Both') { Invoke-LobbyCase 'both' }
 if ($Scenario -in 'All','Missing') { Invoke-LobbyCase 'missing' }
+if ($manifest.maps -and $Scenario -in 'All','Maps') { Invoke-LobbyCase 'maps' }
 if (!$Run) { Write-Host 'Only files checked. No games launched.' }

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using RatLab.Rooms;
 
 internal static class Program
@@ -110,6 +111,109 @@ internal static class Program
         }
     }
 
+    private static void CheckCatalog()
+    {
+        // 按发布的槽位、格子和 38 条边独立检查。两端使用不同的实例，不能靠缓存误过。
+        var drawings = new[]
+        {
+            ("Quayside", 5, 21, "000112334122354466557776", "01031100320001330110313120011302001001"),
+            ("TwinLocks", 4, 22, "001222011334566634557774", "00131003021110312031001003031112001001"),
+            ("Switchback", 5, 22, "011122003332455566447776", "10010113030012201031211003032101001001")
+        };
+        Check(RoomCatalog.Count == drawings.Length, "room catalog count");
+        for (int i = 1; i <= drawings.Length; i++)
+        {
+            var (name, bell, valve, rooms, edges) = drawings[i - 1];
+            int code = 1_000_000 + i;
+            Check(RoomCatalog.Choice(code) == i && RoomCatalog.Choice(i) == 0, name);
+            Check(RoomCatalog.TryChoose(i, 123456, out var host), "host " + name);
+            Check(RoomCatalog.TryResolve(code, out var client), "client " + name);
+            Check(!ReferenceEquals(host, client), "distinct plans");
+            foreach (var plan in new[] { host, client })
+            {
+                Check(plan.Seed == code && plan.LayoutName == name && plan.Bell == bell && plan.Valve == valve &&
+                    string.Concat(plan.Rooms) == rooms && string.Concat(plan.Edges.Select(e => (int)e.Kind)) == edges, name);
+                Verify(plan);
+            }
+            Console.WriteLine($"Drawing {i} {name}: host and client agree on 24 cells, 38 edges and two stations.");
+        }
+        foreach (int code in new[] { int.MinValue, -1, 1000000, 1000004, int.MaxValue })
+            Check(RoomCatalog.Choice(code) == -1 && !RoomCatalog.TryResolve(code, out var invalid) && invalid == null,
+                "reserved or malformed drawing " + code);
+        foreach (int i in new[] { -1, 4, int.MaxValue })
+            Check(!RoomCatalog.TryChoose(i, 123, out _), "invalid drawing choice");
+        Check(!RoomCatalog.TryChoose(0, 999984, out _) && RoomCatalog.TryChoose(0, 999983, out _), "random range");
+        for (int seed = 0; seed < 1000; seed++)
+        {
+            var stock = RoomPlan.Generate(seed);
+            Check(RoomCatalog.TryChoose(0, seed, out var host) && host.Seed == stock.Seed &&
+                host.LayoutName.Length == 0 && host.Edges.SequenceEqual(stock.Edges), "random generation " + seed);
+            Check(RoomCatalog.TryResolve(host.Seed, out var peer) && peer.Seed == host.Seed &&
+                peer.Rooms.SequenceEqual(stock.Rooms) && peer.Edges.SequenceEqual(stock.Edges), "random peer " + seed);
+            Check(RoomCatalog.TryResolve(seed, out _) == RoomPlan.TrySeed(seed, out _, out _), "no reroll " + seed);
+        }
+    }
+
+    private static void CheckGuestDrawings(string root)
+    {
+        string folder = Path.Combine(root, "RatLab", "Layouts");
+        string path = Path.Combine(folder, "Practice.room");
+        Check(!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), root, out _, out _), "missing drawing");
+        Directory.CreateDirectory(folder);
+        int previous = -1;
+        foreach (var (name, bell, valve) in new[] { ("ScreenedHatch", 4, 21), ("SplitDining", 5, 21) })
+        {
+            var source = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Samples", name + ".room"));
+            File.WriteAllBytes(path, source);
+            int code = RoomCatalog.NextHostCode();
+            Check(code != previous && RoomCatalog.Choice(code) == RoomCatalog.HostDrawing &&
+                !RoomCatalog.TryResolve(code, out _), "an external layout needs this round's bytes");
+            previous = code;
+            Check(RoomTemplates.TryHostMap(code, root, out var host, out var sent), "load " + name);
+            File.WriteAllText(path, "invalid");
+            Check(sent.SequenceEqual(source) && host.Seed == code && host.Bell == bell && host.Valve == valve, name);
+            Check(RoomTemplates.TryHostBytes(code, sent, out var guest), "guest " + name);
+            Check(host.Rooms.SequenceEqual(guest.Rooms) && host.Edges.SequenceEqual(guest.Edges) &&
+                guest.Bell == bell && guest.Valve == valve && guest.Seed == code, name + " snapshot");
+            Verify(guest);
+            foreach (var door in guest.Edges.Where(edge => edge.Kind == RoomKind.Door))
+                foreach (bool chef in new[] { true, false })
+                    Check(!Distances(guest, chef, door.A * 24 + door.B).Contains(Missing), name + " blocked door");
+            Check(!RoomTemplates.TryHostMap(RoomCatalog.NextHostCode(), root, out _, out _), "new round rereads");
+            var text = "\uFEFF" + Encoding.UTF8.GetString(sent).ReplaceLineEndings("\r\n").TrimEnd();
+            var exact = Encoding.UTF8.GetBytes(text.PadRight(text.Length + RoomTemplates.MaxBytes - Encoding.UTF8.GetByteCount(text)));
+            Check(exact.Length == 1024 && RoomTemplates.TryHostBytes(code, exact, out _), "valid 1024-byte UTF-8");
+            foreach (var bad in new[] { Array.Empty<byte>(), new byte[] { 255 }, exact.Append((byte)32).ToArray(),
+                Encoding.UTF8.GetBytes(text + "\nextra") })
+                Check(!RoomTemplates.TryHostBytes(code, bad, out var rejected) && rejected == null, "invalid offer");
+        }
+        Console.WriteLine("Checked both player maps, all single-door closures and guest snapshots.");
+    }
+
+    private static void CheckShortcuts()
+    {
+        foreach (var room in new[] { 1, 2 })
+            foreach (bool advanced in new[] { true, false })
+            {
+                byte code = ShortcutRoute.Encode(room, advanced);
+                Check(ShortcutRoute.IsShortcut(code) && ShortcutRoute.Passage(code) == advanced &&
+                    ShortcutRoute.IsOffice(code) == (room == 2), "room identity");
+                Check(ShortcutRoute.Selected(0, advanced, code) && ShortcutRoute.Selected(room, advanced, code) &&
+                    !ShortcutRoute.Selected(room, !advanced, code) && !ShortcutRoute.Selected(3 - room, advanced, code),
+                    "a route must match the room and mode");
+            }
+        foreach (bool holiday in new[] { true, false })
+            foreach (int candidate in new[] { 0, 1, 999982, 999983 })
+            {
+                int seed = ShortcutRoute.Seed(candidate, holiday);
+                Check(ShortcutRoute.Fits(seed, !holiday, holiday) && !ShortcutRoute.Fits(seed, holiday, !holiday) &&
+                    !ShortcutRoute.Fits(seed, false, false), "theme mismatch");
+            }
+        Check(ShortcutRoute.Variable("postit (1)", null) && ShortcutRoute.Variable("table_small", null) &&
+            ShortcutRoute.Variable("gift2 (7)", "ActiveForHolidays") && !ShortcutRoute.Variable("table_small", "Shelf"),
+            "only movable source objects are excluded");
+    }
+
     private static void Main()
     {
         Check(RoomPlan.Nest == 6 && RoomPlan.Cage == 17 && RoomPlan.Food.SequenceEqual(new[] { 1, 14, 10, 19 }), "anchors");
@@ -135,6 +239,12 @@ internal static class Program
         Check(demo.Seed == 130 && demo.Bell == 4 && demo.Valve == 22 &&
             Distances(demo, false)[4] == 5 && held[4] == 9 && held[22] == 6, "C1-D1 guard");
         CheckFiles();
+        CheckCatalog();
+        var scratch = Directory.CreateTempSubdirectory("ratlab-drawings-");
+        try
+        { CheckGuestDrawings(scratch.FullName); }
+        finally { scratch.Delete(true); }
+        CheckShortcuts();
         Console.WriteLine($"Checked 1000 seeds, {accepted} original routes, replays, guard cases and layout loading.");
     }
 }

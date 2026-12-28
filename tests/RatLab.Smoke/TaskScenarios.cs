@@ -114,6 +114,26 @@ internal static partial class Scenarios
         Require(!TaskScene.Eligible().Ovens, "a disabled microwave door prevents the oven draw");
         TaskScene.Kitchen.MicrowaveDoor.enabled = true;
         Require(TaskScene.Eligible() == (true, true, true), "three independently playable scene goals can enter the pool");
+        // Exercise the real practice check with a working pair of ovens. It never draws a random alternative.
+        UnityEngine.Random.Pick = (_, _) => throw new InvalidOperationException("a practice lookup must not roll");
+        try
+        {
+            foreach (int count in new[] { 0, 1, 2, 7, 8, 9 })
+            {
+                TaskScene.Paper = Enumerable.Range(0, count).Select(id => new Cloggable((ulong)id)).ToArray();
+                Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
+                Require(TaskScene.PracticeToilets() == (count >= 8 ? 1 : 0), $"practice with {count} available paper balls");
+                Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OverflowSinkToilet);
+                Require(TaskScene.PracticeToilets() == 0, "a hidden bathroom conflict also excludes the practice task");
+            }
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = null;
+            TaskScene.Paper = paper;
+            Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
+        }
+        CheckGoalChoices();
         CheckServiceAdmission();
         CheckMissingTargets(male, east);
         CheckOvenAlerts();
@@ -165,6 +185,113 @@ internal static partial class Scenarios
         Tick(Time.time + 1f / 60f);
         Require(TaskProgress.Doors(Last(Runner).TaskProgress) == 1, "bound doors still update on the next tick");
         door.Push(0, Runner.OwnerClientId);
+    }
+
+    private static void CheckGoalPage()
+    {
+        var master = MatchOption("ExpandedGoals");
+        var walls = MatchOption("ShuffleWalls");
+        walls.Value = false;
+        Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
+            Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
+        OpenFeature("扩展任务池");
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝" }) &&
+            UiProbe.Toggles.Values.All(v => v) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
+            "the disabled master still allows presetting the three independent tasks");
+        Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
+            "presetting a task cannot change the master");
+        BackToPage("地图与任务");
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/3")),
+            "restoring the master preserves the previous choice");
+        OpenFeature("扩展任务池");
+        Require(Draw("两台微波炉同时运转") && Draw("厨房门留缝") && UiProbe.Toggles.Values.All(v => !v) &&
+            UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "all switches off is an explicit original-only preset");
+        BackToPage("地图与任务");
+        Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
+        OpenFeature("扩展任务池");
+        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.All(v => v) && !master.Value &&
+            !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
+            HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
+        Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
+        BackToPage("地图与任务");
+        Require(Draw("恢复本页默认") && master.Value && !MatchOption("GoalOvens").Value && !walls.Value &&
+            MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
+            "the parent reset restores its own controls and leaves both child pages intact");
+        OpenFeature("扩展任务池");
+        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value, "restore the original all-enabled pool");
+        BackToPage("地图与任务");
+        walls.Value = true;
+    }
+
+    private static void CheckGoalChoices()
+    {
+        GameGoal[] original = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall, GameGoal.HackComputer };
+        int[] slots = { 1, 3, 4 };
+        GameGoal[] cards = { Ovens, Toilets, Doors };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalDoors") };
+        var master = MatchOption("ExpandedGoals");
+        Require(options.All(o => o.Value) && master.Value, "all three new candidates default on under the existing master");
+
+        // Force distinct replaceable slots in the native drawing order. Leave role, map and style rolls alone.
+        int firstRange = Game.GetPickableGoals().Count - (original.Length - slots.Length) + 1;
+        int calls = 0, searched = 0;
+        try
+        {
+            UnityEngine.Random.Pick = (low, high) =>
+            {
+                if (low != 0 || high < firstRange || high >= firstRange + cards.Length)
+                    return null;
+                Require(high == firstRange + calls, "disabled candidates never advance the draw range");
+                return calls++;
+            };
+            TaskScene.Scanning = type => searched |= type == typeof(MicrowaveTimerInteractable) ? 1 :
+                type == typeof(ClogToiletInteractable) || type == typeof(Cloggable) ? 2 :
+                type == typeof(BigRotatingDoorInteractable) ? 4 : 0;
+            for (int mask = 0; mask < 8; mask++)
+            {
+                for (int i = 0; i < cards.Length; i++)
+                    options[i].Value = (mask & (1 << i)) != 0;
+                var allowed = cards.Where((_, i) => options[i].Value).ToArray();
+                var expected = original.ToArray();
+                for (int i = 0; i < allowed.Length; i++)
+                    expected[slots[i]] = allowed[i];
+                calls = searched = 0;
+                BeginServiceRound(original);
+                Require(calls == allowed.Length && searched == mask &&
+                    Game.ChosenGoals.SequenceEqual(expected.Select(g => (int)g)) &&
+                    Game.ChosenGoals.Distinct().Count() == original.Length && Game.RestaurantRatingVar.Value == 4 &&
+                    Game.GoalCountVar.Value == 4 && Game.GetCurrentGoals().SequenceEqual(expected.Take(2)),
+                    $"goal mask {mask} offers only selected cards in order and retains props, rating and spare");
+            }
+            master.Value = false;
+            calls = searched = 0;
+            BeginServiceRound(original);
+            Require(calls == 0 && searched == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)) &&
+                options.All(o => o.Value), "the master skips all selected tasks without erasing the selection");
+            master.Value = true;
+            var conflict = original.ToArray();
+            conflict[4] = GameGoal.ClogToiletMale;
+            calls = searched = 0;
+            BeginServiceRound(conflict);
+            Require(calls == 2 && Game.ChosenGoals[1] == (int)Ovens && Game.ChosenGoals[3] == (int)Doors &&
+                Game.ChosenGoals[4] == (int)GameGoal.ClogToiletMale && !Game.ChosenGoalsContains(Toilets),
+                "a hidden native bathroom goal still excludes only the paired candidate");
+            options[0].Value = options[2].Value = false;
+            TaskScene.Paper[0].Item.IsSpawned = false;
+            calls = searched = 0;
+            BeginServiceRound(original);
+            Require(calls == 0 && searched == 2 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
+                "an unavailable selection never falls back to a disabled candidate");
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = null;
+            TaskScene.Scanning = null;
+            TaskScene.Paper[0].Item.IsSpawned = true;
+            master.Value = true;
+            foreach (var option in options)
+                option.Value = true;
+        }
     }
 
     private static void CheckServiceAdmission()
@@ -382,18 +509,18 @@ internal static partial class Scenarios
         var oneZero = Snapshot(Fighter);
         var firstAlert = Game.NamedAlerts.Last();
 
-        // Keep one accepted drop while the eighth paper is temporarily absent. The
-        // scene fixture cannot mint a replacement. Restoring it unblocks the next drop.
+        // A missing eighth paper cannot block valid drops while all refill sites are busy.
         paper[7].Item.IsSpawned = false;
         ReleasePaper(female, paper[1], Fighter);
         SettleService();
-        Require(paper[1].Item.IsSpawned && ToiletStatus() == 2 && Game.NamedAlerts.Count == alerts + 2,
-            "a temporary supply failure preserves progress and does not consume another paper");
+        Require(!paper[1].Item.IsSpawned && ToiletStatus() == 7 && !Game.GoalCompleted(Toilets) &&
+            Game.NamedAlerts.Count == alerts + 3 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female" &&
+            Game.RestaurantRatingVar.Value == stars && Game.GoalCredits.Count == 0,
+            "a valid second drop still counts once and alerts while a replacement is unavailable");
         paper[7].Item.IsSpawned = true;
         SettleService();
-        Require(!paper[1].Item.IsSpawned && ToiletStatus() == 7 && !Game.GoalCompleted(Toilets) &&
-            Game.NamedAlerts.Count == alerts + 3 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female",
-            "one delivery to each toilet is only partial progress and each station can alert independently");
+        Require(paper[7].Item.IsSpawned && ToiletStatus() == 7 && Game.NamedAlerts.Count == alerts + 3,
+            "returning the missing paper preserves both counts without replaying the previous alert");
         var oneOne = Snapshot(Fighter);
         var femaleAlert = Game.NamedAlerts.Last();
         ReleasePaper(male, paper[2], Runner);

@@ -25,8 +25,14 @@ def main():
     if not args.content_only:
         run("node", "guide/test_score.cjs")
         run("node", "docs/research/verify-rooms.cjs")
-        run("node", "extensions/RatLab.Rooms/Editor/verify-room-editor.cjs",
-            "extensions/RatLab.Rooms/Layouts/Quayside.room")
+        run("node", "docs/research/verify-paths.cjs")
+        rooms = "extensions/RatLab.Rooms"
+        builtin = ("Quayside", "TwinLocks", "Switchback")
+        samples = ("ScreenedHatch", "SplitDining")
+        run("node", f"{rooms}/Editor/verify-room-editor.cjs",
+            *(f"{rooms}/Layouts/{name}.room" for name in builtin),
+            *(f"{rooms}/Editor/Samples/{name}.room" for name in samples),
+            *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
         for folder in ("src", "tests", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []

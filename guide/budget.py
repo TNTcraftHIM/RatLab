@@ -162,6 +162,12 @@ def check_cases(move, positive):
         raise ValueError(f"Uncovered results in {name}: {positive - covered}")
 
 
+def chef_styles(draw):
+    """The draw and the lobby menu use the same ordered list, including styles without sliders."""
+    members = re.search(r"\bStyles\s*\{\s*get;\s*\}\s*=\s*new\[\]\s*\{([^}]*)\}", draw)
+    return re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []
+
+
 def validate(roles, ideas, effects=None):
     if effects is None:
         effects = load_json(HERE / "data" / "effects.json")
@@ -198,11 +204,10 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Ability roles and duties disagree with ideas.json")
     # Match names to actual IDs. Comparing the two name sets alone misses a swap within a duty.
     advanced = HERE.parent / "src/RatLab.Advanced"
-    host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
     draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
     with (advanced / "Text/roles.tsv").open(encoding="utf-8") as stream:
         titles = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
-    # The host binds both rosters from JobDraw. Every style also needs a visible toggle.
+    # PanelSettingsScenarios exercises the actual controls. Read their shared roster here.
     duties = {}
     for group, duty in (("Vanguard", "先锋"), ("Rangers", "游侠"), ("Support", "支援")):
         members = re.search(rf"\b{group}\s*=\s*\{{([^}}]*)\}}", draw)
@@ -212,11 +217,9 @@ def validate(roles, ideas, effects=None):
         duties.update((j.lower(), duty) for j in jobs)
     if duties != {r["id"]: r["duty"] for r in roles if r["kind"] == "rat"}:
         raise ValueError("Rat duties disagree with JobDraw")
-    members = re.search(r"\bStyles\s*\{\s*get;\s*\}\s*=\s*new\[\]\s*\{([^}]*)\}", draw)
-    styles = re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []
-    visible = re.findall(r"\b_chefs\[ChefStyle\.(\w+)\]\.Draw\(", host)
-    if not styles or len(set(styles)) != len(styles) or Counter(styles) != Counter(visible):
-        raise ValueError("Missing or duplicate chef styles in JobDraw or HostOptions")
+    styles = chef_styles(draw)
+    if not styles or Counter(s.lower() for s in styles) != Counter(r["id"] for r in roles if r["kind"] == "style"):
+        raise ValueError("Missing or duplicate chef styles in JobDraw")
     labels = {key: titles.get("job." + key) for key in duties}
     labels.update((name.lower(), titles.get("style." + name.lower())) for name in styles)
     if titles.get("job.mole") != next((r["name"] for r in roles if r["id"] == "mole"), None):

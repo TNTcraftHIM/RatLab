@@ -126,6 +126,8 @@ namespace UnityEngine
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
+        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) =>
+            FindObjectsByType<T>(mode);
         public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
             UiProbe.Toast = new GameMessageElement();
     }
@@ -162,7 +164,8 @@ namespace UnityEngine
     public static class Random
     {
         public static bool PickLast;
-        public static int Range(int l, int h) => PickLast && h > l ? h - 1 : l;
+        public static Func<int, int, int?> Pick;
+        public static int Range(int l, int h) => Pick?.Invoke(l, h) ?? (PickLast && h > l ? h - 1 : l);
     }
     public class Component : Object
     {

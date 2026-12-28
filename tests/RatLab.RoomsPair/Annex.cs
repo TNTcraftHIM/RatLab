@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Bootstrap;
 using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -44,25 +43,15 @@ public sealed partial class TrioProbe
 
     private static void SelectMode(bool challenge, int room)
     {
-        var config = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
-        if (!config.TryGetEntry<bool>("Match", "Enabled", out var enabled) ||
-            !config.TryGetEntry<bool>("Match", "Shortcut", out var shortcut) ||
-            !config.TryGetEntry<int>("Match", "Room", out var variant))
-            throw new InvalidOperationException("Missing Match/Enabled, Shortcut or Room.");
-        enabled.Value = false;
-        shortcut.Value = false;
-        variant.Value = room;
-        enabled.Value = challenge;
-        shortcut.Value = room > 0;
-        Require(enabled.Value == challenge && shortcut.Value == (room > 0) && variant.Value == room &&
-            !(challenge && room > 0), "exclusive host switches");
-        Log($"SET enabled={enabled.Value} shortcut={shortcut.Value} room={variant.Value}");
+        SetMap(challenge ? 2 : room > 0 ? 1 : 0, room, 0);
+        Require(!(challenge && room > 0), "exclusive host switches");
+        Log($"SET enabled={challenge} shortcut={room > 0} room={room}");
     }
 
     // 只在探针房主的两轮环线局调整候选顺序。保留原版五张牌、四星和原生计分。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterDraw(GameManager __instance) =>
-        _drawing = Host && Annex > 0 && __instance.IsHost && __instance == Game && ActualRoom == Annex &&
+        _drawing = Host && Annex > 0 && __instance.IsHost && __instance == Game && ActualRoom == (Combo ? Annex + 3 : Annex) &&
             __instance.CurrentGameState.Value == GameState.InitializingGame;
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
@@ -153,11 +142,14 @@ public sealed partial class TrioProbe
         if (!Active)
             return;
         var screen = Canvas.GetScreen<GameScreen>();
-        var goals = Branch ? new[] { GameGoal.RingBell, GameGoal.OverflowSinkKitchen } : new[] { GameGoal.RingBell };
+        var goals = _remix ? new[] { GameGoal.RingBell, GameGoal.TriggerAlarm } :
+            Branch ? new[] { GameGoal.RingBell, GameGoal.OverflowSinkKitchen } : new[] { GameGoal.RingBell };
         foreach (var goal in goals)
         {
             string location;
-            if (Branch)
+            if (_remix)
+                location = goal == GameGoal.TriggerAlarm ? AlarmLabel : BellLabel;
+            else if (Branch)
             {
                 var plan = Rooms("BranchRound", "_plan");
                 int cell = (int)Read(plan, goal == GameGoal.RingBell ? "Bell" : "Valve");
@@ -170,7 +162,8 @@ public sealed partial class TrioProbe
             string detail = label.Split('\n').Last();
             string shortLine = PlanElement.GetGoalText(goal, preferShort: true, addLocation: true);
             string kitchen = Location.Kitchen.TranslateEnum();
-            string expected = goal == GameGoal.RingBell ? "连续敲响服务铃" : "让水槽溢水";
+            string expected = goal == GameGoal.RingBell ? "连续敲响服务铃" :
+                goal == GameGoal.TriggerAlarm ? "计时器出现指定数字时按警报器" : "让水槽溢水";
             Log($"LABEL goal={goal} location={location} title={title} card={detail} short={shortLine}");
             Require(title == "• " + expected && detail.Contains(location) && !detail.Contains(kitchen) && !detail.Contains("Kitchen") &&
                 shortLine == title + " <size=70%>(" + location + ")</size>" &&
@@ -181,7 +174,8 @@ public sealed partial class TrioProbe
     private static void CheckNotice(GameGoal goal)
     {
         string expected = Rat.UserNameVar.Value.ToString() +
-            (goal == GameGoal.RingBell ? "连续敲响了服务铃！" : "让水槽溢水了！");
+            (goal == GameGoal.RingBell ? "连续敲响了服务铃！" :
+                goal == GameGoal.TriggerAlarm ? "触发了警报器！" : "让水槽溢水了！");
         var notices = Canvas.GetScreen<GameScreen>().GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
         Require(notices.Count(n => n.MessageText.text == expected) == 1, "single completion message with current location");
         Log($"NOTICE goal={goal} title={expected}");

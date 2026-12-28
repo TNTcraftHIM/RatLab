@@ -2,11 +2,10 @@ using System;
 
 namespace RatLab.Advanced;
 
-// 首次补齐两侧所需数量。之后只替代真正退场的纸，一局最多再替代一整份。
+// 开局按附近纸团补齐。揭晓后只看本次还需交付多少、全场还有多少，不累计历史损失。
 internal sealed class PaperSupply
 {
     internal const int Target = TaskProgress.PerToilet * 2;
-    private int _replacements;
     internal bool Started { get; private set; }
 
     internal bool Begin(int missing, Func<int, bool> spawn)
@@ -16,17 +15,12 @@ internal sealed class PaperSupply
         return Started || (Started = missing == 0 || spawn(missing));
     }
 
-    internal bool Replace(int missing, Func<int, bool> spawn)
+    internal bool Replace(int remaining, int live, Func<int, bool> spawn)
     {
-        if (!Started || missing <= 0 || missing > Target - _replacements || !spawn(missing))
+        if (!Started || remaining is < 0 or > Target || live < 0)
             return false;
-        _replacements += missing;
-        return true;
+        return live >= remaining || spawn(remaining - live);
     }
 
-    internal void Reset()
-    {
-        _replacements = 0;
-        Started = false;
-    }
+    internal void Reset() => Started = false;
 }

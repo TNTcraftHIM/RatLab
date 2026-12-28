@@ -17,7 +17,8 @@ internal static class RemixLab
         1 => "环线 · 并排厨房",
         2 => "环线 · 双厨换向",
         3 => "环线 · 交错库房",
-        _ => "环线 · 双环厨房"
+        NativeRemix.DoubleLoop => "环线 · 双环厨房",
+        _ => "环线 · 鼠道厨房"
     };
     internal static (string Goal, string Hint) Lesson
     {
@@ -26,6 +27,10 @@ internal static class RemixLab
             bool chef = Exercises.Chef.IsControlled;
             string hint = chef ? "G 换布局    T 下一扇门    V 切到老鼠" :
                 "G 换布局    T 下一扇门    Y 到铃旁    V 切厨师";
+            if (_layout == NativeRemix.MousePassage && chef)
+                return ("中央鼠洞只通老鼠，从外圈绕到另一侧拦截", hint);
+            if (_layout == NativeRemix.MousePassage && RoomStations.Bell.IsCompleted)
+                return ("服务铃完成，沿着地上的告示纸钻回另一间厨房", hint);
             string goal = chef ? (_layout == NativeRemix.DoubleLoop ? "穿过厨房中门，试着抢先拦住回程" :
                 "沿四扇门走一圈，熟悉回程路线") :
                 RoomStations.Bell.IsCompleted ? (_layout == NativeRemix.DoubleLoop ? "服务铃完成，试试走厨房中门回来" :
@@ -73,7 +78,7 @@ internal static class RemixLab
 
     internal static void Focus()
     {
-        _door = (_door + 1) % NativeRemix.DoorCount;
+        _door = (_door + 1) % (Exercises.Chef.IsControlled ? NativeRemix.DoorCount : NativeRemix.PassageCount);
         Position();
     }
 
@@ -87,6 +92,8 @@ internal static class RemixLab
     {
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
+        if (chef.IsControlled && _door >= NativeRemix.DoorCount)
+            _door = 0;
         var face = NativeRemix.Direction(_door);
         var feet = NativeRemix.Door(_door) - face * 1.35f;
         if (chef.IsControlled)
@@ -100,7 +107,7 @@ internal static class RemixLab
         {
             Exercises.PlaceChef(new Vector3(-3, 1.25f, -8.5f), Vector3.forward, 0);
             if (!rat.IsInCage() && !rat.IsHeldByChef && !rat.EnteredObject)
-                rat.TeleportTo(feet + Vector3.up * .125f, Quaternion.LookRotation(face + Vector3.up * .09f));
+                rat.TeleportTo(feet + Vector3.up * .125f, Quaternion.LookRotation(_door == NativeRemix.DoorCount ? face : face + Vector3.up * .09f));
         }
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();

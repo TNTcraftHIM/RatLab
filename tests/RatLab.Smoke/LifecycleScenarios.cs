@@ -222,48 +222,146 @@ internal static partial class Scenarios
         Invoke(current, "Awake");
         Invoke(old, "OnDestroy");
         int clicks = 0;
-        Action<Panel> page = panel => panel.Note("child");
-        void Owner(Panel panel) => panel.Page("probe", page);
+        bool failNow = false;
+        var failure = new InvalidOperationException("option drawing");
         void Home(Panel panel)
         {
             panel.Note("home");
             if (panel.Button("tap"))
                 clicks++;
+            if (failNow && clicks == 1)
+                throw failure;
         }
-        void Other(Panel panel) => panel.Note("other");
-        Panel.RoomOptions += Home;
-        Panel.GameOptions += Owner;
-        Panel.GameOptions += Other;
-        Require(UiProbe.LobbyNoteClears == cleared + 1 && Panel.OpenSettings() && Draw("probe"),
+        void Owner(Panel panel) => panel.Page("probe", p => p.Note("child"));
+        var home = Panel.RegisterOptions("custom.example.home", "Host settings", Home, false);
+        var owner = Panel.RegisterOptions("custom.example.owner", "Test mod", Owner);
+        var other = Panel.RegisterOptions("custom.example.other", "Another mod", p => p.Note("other"));
+        Require(UiProbe.LobbyNoteClears == cleared + 1 && Panel.OpenSettings() && Draw("Test mod"),
             "late disposal of the old Config preserves its replacement");
-        Panel.GameOptions -= Other;
+        OpenPage("probe");
+        other.Dispose();
         Draw();
         Require(UiProbe.Notes.Contains("child"), "an unrelated removal preserves the selected page");
-        Panel.GameOptions -= Owner;
+        owner.Dispose();
         Draw();
-        Require(UiProbe.Notes.Contains("home") && !UiProbe.Notes.Contains("child"), "removing the page owner returns home");
+        Require(UiProbe.Buttons.Contains("Host settings") && !UiProbe.Notes.Contains("child"), "removing the page owner returns home");
 
         Game.GameModeVar.Value = GameMode.Coop;
-        Panel.RoomOptions += Owner;
-        Require(Draw("probe"), "a common room page is reachable without a versus section");
-        Draw();
+        var common = Panel.RegisterOptions("custom.example.owner", "Test mod", Owner, false);
+        owner.Dispose();
+        OpenPage("Test mod");
+        OpenPage("probe");
         Require(UiProbe.Notes.Contains("child"), "a common child page stays open in co-op");
-        Panel.RoomOptions -= Owner;
+        common.Dispose();
         Game.GameModeVar.Value = GameMode.Versus;
         Draw();
         Require(!UiProbe.Notes.Contains("child"), "an unsubscribed co-op page cannot leak into versus");
-
-        var failure = new InvalidOperationException("option drawing");
-        void Fail(Panel panel) => throw failure;
-        Panel.GameOptions += Fail;
+        OpenPage("Host settings");
         int ends = UiProbe.PanelEnds;
+        failNow = true;
         ExpectCallbackFailure(() => Draw("tap"), failure);
-        Panel.GameOptions -= Fail;
+        failNow = false;
         Require(UiProbe.PanelEnds == ends + 1 && clicks == 1, "a failing draw still calls End exactly once");
         Draw();
         Require(clicks == 1, "a failed draw cannot replay an already handled click");
-        Panel.RoomOptions -= Home;
+        home.Dispose();
+        CheckSettingsModules();
+        CheckSettingsCapture();
         Invoke(current, "OnDestroy");
         Require(UiProbe.LobbyNoteClears == cleared + 2 && !UiProbe.Visible, "the replacement is released exactly once");
+    }
+
+    // At this point the gameplay modules have been unloaded. Only these test
+    // providers contribute to the real host listing, with the menu still open.
+    private static void CheckSettingsCapture()
+    {
+        var snapshot = typeof(Panel).Assembly.GetType("RatLab.API.LobbySync").GetProperty("Snapshot");
+        string Capture()
+        {
+            Time.time += 1;
+            Draw();
+            return (string)snapshot.GetValue(null);
+        }
+        int warnings = 0, count = 1;
+        string text = "";
+        Action<Panel> action = null;
+        void Probe(Panel p)
+        {
+            p.Note(text);
+            action?.Invoke(p);
+        }
+        Debug.SettingsWarning = message =>
+        {
+            Require(message.Contains("sample.first"), "capture warning names the faulty module");
+            warnings++;
+        };
+        try
+        {
+            using var first = Panel.RegisterOptions("sample.first", "First", Probe);
+            using var other = Panel.RegisterOptions("sample.other", "Other", p => p.Step("Stored", count, 1, 9));
+            int header = System.Text.Encoding.UTF8.GetByteCount(Capture());
+            text = new string('x', 16384 - header);
+            Require(System.Text.Encoding.UTF8.GetByteCount(Capture()) == 16384, "exactly 16 KiB still fits");
+            text = new string('界', 5500);
+            string small = Capture();
+            Require(!small.Contains("sample.first") && small.Contains("sample.other") && small.Contains("D\t"),
+                "a module over the UTF-8 limit is omitted atomically with a notice");
+            text = "restored";
+            Require(Capture().Contains("restored"), "a smaller module can return on the next snapshot");
+            var failure = new InvalidOperationException("missing optional dependency");
+            action = p => p.Page("Details", _ => throw failure);
+            count = 2;
+            string missing = Capture();
+            Require(!missing.Contains("sample.first") && missing.Contains("N\tStored\t2\t1") &&
+                Capture() == missing && warnings == 1, "one failed provider cannot freeze unrelated settings or flood logs");
+            action = null;
+            Require(Capture().Contains("restored"), "successful capture clears the warning interval");
+            action = p => p.Step("Invalid scale", 0, 0, 1, 1001);
+            Require(Capture() == missing && warnings == 2, "invalid numeric rows cannot invalidate the whole guest tree");
+        }
+        finally { Debug.SettingsWarning = null; }
+    }
+
+    // Third-party entries have independent ownership. The order and UI language are not keys.
+    private static void CheckSettingsModules()
+    {
+        var handles = new System.Collections.Generic.List<IDisposable>();
+        string[] styles = { "Sun", "Moon", "Stars" };
+        int style = 1;
+        try
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                int n = i;
+                handles.Add(Panel.RegisterOptions("sample.mod" + n, "Sample " + n,
+                    p => p.Page("Page " + n, details => style = details.Choice("Sky", style, styles))));
+            }
+            Draw();
+            Require(UiProbe.Buttons.Contains("Sample 0") && UiProbe.Buttons.Contains("下一页") &&
+                !UiProbe.Buttons.Contains("Sample 8"), "only eight module entries on page one");
+            Require(Draw("下一页"), "next settings modules");
+            Draw();
+            Require(UiProbe.Buttons.Contains("上一页") && UiProbe.Buttons.Contains("Sample 9") &&
+                !UiProbe.Buttons.Contains("Sample 0"), "other module pages are reachable");
+            OpenPage("Sample 9");
+            OpenPage("Page 9");
+            Require(UiProbe.Notes.Contains("Moon") && Draw("Sky+") && style == 2 && UiProbe.Notes.Contains("Stars") &&
+                !Draw("Sky+") && Draw("Sky-") && style == 1, "named choices and boundaries use the registered provider");
+            handles[9].Dispose();
+            handles[8].Dispose();
+            Draw();
+            Require(UiProbe.Buttons.Contains("Sample 0") && !UiProbe.Buttons.Contains("下一页") &&
+                !UiProbe.Buttons.Contains("上一页"), "removing the selected provider clears stale navigation");
+            bool duplicate = false;
+            try
+            { Panel.RegisterOptions("sample.mod0", "Duplicate", _ => { }); }
+            catch (InvalidOperationException) { duplicate = true; }
+            Require(duplicate, "duplicate module IDs never replace a live owner");
+        }
+        finally
+        {
+            foreach (var handle in handles)
+                handle.Dispose();
+        }
     }
 }

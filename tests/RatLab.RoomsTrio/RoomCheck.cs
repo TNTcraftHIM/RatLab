@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using Unity.Netcode;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RatLab.LocalTrio;
+
+[BepInDependency("ratlab.maploader")]
+[BepInDependency("ratlab.rooms")]
+public sealed partial class TrioProbe
+{
+    private static string Scenario => "Rooms";
+    private static bool ValidPermit(string mode) => mode == "room-cage";
+    private static string Progress => $"map={Active} wire={_wireCount} seed={_wireSeed}";
+    private static string Outcome => $"seed={_wireSeed} wire={_wireCount}";
+    private static bool ReadyForRound => !Fresh;
+    private static bool RoundDetached => !Active && !_badPacket && Rooms("RoomsPlugin", "_sync") == null;
+    internal static bool Pressed(bool use) => use && !_stopped && _press == Time.frameCount;
+
+    private static void TickScenario()
+    {
+        if (_inputFailure != null)
+            throw new InvalidOperationException(_inputFailure);
+    }
+
+    private static IEnumerable<Func<bool>> ReleaseRound()
+    {
+        yield return Until("clean lobby", CleanLobby, 15);
+        Require("lobby releases map and restores stars", CleanLobby());
+        ConfigureRooms(false);
+        Log("cleanup sync=False root=False anchors=False active=False mask=False stars=4");
+    }
+
+    private static int _wireSeed = -1, _wireCount;
+    private static Assembly _rooms;
+    private static readonly HashSet<(ulong Sender, int Kind)> Seen = new();
+    private static string _inputFailure;
+    private static TrapRatInteractable Cage => Game.RatCage;
+    private static CageDoorInteractable Door => Cage.CageDoorInteractable;
+    private static readonly Vector3 Center = new(45, 1, 56);
+    private static object Rooms(string type, string member) => Read(_rooms.GetType("RatLab.Rooms." + type, true), member);
+    private static bool Active => _rooms != null && (bool)Rooms("BranchRound", "Enabled");
+    private static bool CleanLobby() => AtLobby() && !Active && Game.GoalCountVar.Value == 4 &&
+        Rooms("RoomsPlugin", "_sync") == null && Rooms("BranchRound", "Remix") == null &&
+        Rooms("RemixStage", "Anchors") == null && Rooms("NativeRemix", "Root") == null &&
+        !GameObject.Find("RatLab · Remix") && !GameObject.Find("RatLab · Remix spawns") && !Canvas.ShowLoadingScreen;
+    private static Vector3 Body(PlayerController player) => player.CharacterController.transform.position;
+    private static Vector3 Flat(Vector3 value) => new(value.x, 0, value.z);
+    private static float Gap(Vector3 a, Vector3 b) => Flat(a - b).magnitude;
+    private static string Mm(Vector3 value) => $"{Mathf.RoundToInt(value.x * 1000)},{Mathf.RoundToInt(value.y * 1000)},{Mathf.RoundToInt(value.z * 1000)}";
+    private static bool Owns(PlayerController player) => player && player.IsSpawned &&
+        player.IsOwner == (player.OwnerClientId == Net.LocalClientId) && player.IsControlled == player.IsOwner &&
+        player.OwnerClientId == player.ControllingClientIdVar.Value &&
+        Game.GetControlledPlayerControllerForClient(player.OwnerClientId) == player;
+
+    private static void InstallScenario(Harmony harmony, string[] args)
+    {
+        _rooms = Chainloader.PluginInfos["ratlab.rooms"].Instance.GetType().Assembly;
+        var sync = _rooms.GetType("RatLab.Rooms.RoomSync", true);
+        harmony.Patch(AccessTools.Method(sync, "Receive"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ReceiveRoom)));
+    }
+
+    private static void VerifyProtocol()
+    {
+        string channel = (string)Rooms("RoomSync", "Channel");
+        Require("v23 six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
+            Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
+        Log($"roomChannel={channel} bytes=6");
+    }
+
+    private static IEnumerable<Func<bool>> StartRound()
+    {
+        ConfigureRooms(Host);
+        if (Host)
+        {
+            Game.GameModeVar.Value = GameMode.Versus;
+            Game.InTestModeVar.Value = false;
+            Game.GameRulesVar.Value = GameRules.Custom;
+            Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
+            Game.GoalCountVar.Value = 4;
+            Game.LevelThemeVar.Value = LevelTheme.Regular;
+            Game.ChefClientIdVar.Value = Net.LocalClientId;
+        }
+        yield return Until("lobby rules", () => Game.GoalCountVar.Value == 4 &&
+            Game.LevelThemeVar.Value == LevelTheme.Regular && Game.GameModeVar.Value == GameMode.Versus &&
+            Game.ChefClientIdVar.Value == 0 && !Game.InTestModeVar.Value);
+        yield return Delay(.6f);
+        yield return Gate("lobby");
+        if (Host)
+        {
+            Game.StartGameServerRpc();
+            var sync = Rooms("RoomsPlugin", "_sync");
+            Require("offered original-room remix", sync != null && (bool)Read(sync, "Offered") &&
+                Convert.ToInt32(Read(sync, "_shortcut")) == 3);
+        }
+    }
+
+    private static void ConfigureRooms(bool enable)
+    {
+        var settings = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
+        var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        if (!advanced.TryGetEntry<bool>("Match", "Enabled", out var addOn) || addOn.Value)
+            throw new InvalidOperationException("Rooms must run without advanced gameplay");
+        settings.SaveOnConfigSet = false;
+        void Set(string name, int value)
+        {
+            if (!settings.TryGetEntry<int>("Match", name, out var slider))
+                throw new InvalidOperationException("Missing setting " + name);
+            slider.Value = value;
+            if (slider.Value != value)
+                throw new InvalidOperationException("Rejected setting " + name);
+        }
+        Set("Mode", enable ? 3 : 0);
+        Set("Room", 0);
+        Set("Drawing", 0);
+        Set("Layout", enable ? 4 : 0);
+        Log($"config mode={(enable ? 3 : 0)} layout={(enable ? 4 : 0)} advanced=False");
+    }
+
+    // The production reader receives the original buffer. Only a copy is inspected.
+    private static void ReceiveRoom(ulong sender, FastBufferReader reader)
+    {
+        int p = reader.Position, size = reader.Length - p;
+        if (size != 6)
+        {
+            _badPacket = true;
+            Log($"bad packet bytes={size}");
+            return;
+        }
+        var bytes = reader.ToArray();
+        int kind = bytes[p], shortcut = bytes[p + 1], seed = BitConverter.ToInt32(bytes, p + 2);
+        if (_wireCount == 0)
+            _wireSeed = seed;
+        bool order = Host ? sender != 0 && (kind == 2 || (kind == 4 && Seen.Contains((sender, 2)))) :
+            sender == 0 && (kind == 1 || (kind == 3 && Seen.Contains((sender, 1))));
+        bool valid = order && seed == _wireSeed && seed is >= 0 and < 999984 && shortcut == 3 && Seen.Add((sender, kind));
+        _badPacket |= !valid;
+        Log($"wire index={++_wireCount} sender={sender} kind={kind} mode={shortcut} bytes={size} seed={seed} valid={valid}");
+    }
+
+    private static string Identity()
+    {
+        object sync = Rooms("RoomsPlugin", "_sync"), plan = Rooms("BranchRound", "Remix");
+        Require("all clients built before release", Active && (bool)Rooms("BranchRound", "Live") && sync != null &&
+            plan != null && (bool)Read(sync, "Released") && !_badPacket && _wireCount == (Host ? 4 : 2) &&
+            (int)Read(sync, "BuiltCount") == (Host ? 3 : 1) && !Busy && Epoch == 0 &&
+            (!Host || Game.NetworkManagerReal.ConnectedClientsIds.Count == 3 &&
+             new[] { _actor, _shell }.All(r => Seen.Contains((r.OwnerClientId, 2)) && Seen.Contains((r.OwnerClientId, 4)))));
+        int seed = (int)Read(sync, "Seed"), spot = (int)Read(plan, "Spot");
+        Require("layout D matches the server seed", seed == _wireSeed && seed == (int)Read(plan, "Seed") &&
+            seed % 6 == 3 && seed / 6 % 2 == spot && seed / 12 % 2 + 1 == (int)Game.LevelThemeVar.Value &&
+            (int)Read(plan, "Layout") == 3 && Game.LevelThemeVar.Value == LevelTheme.Regular &&
+            (int)Rooms("NativeRemix", "Layout") == 3 && spot == (int)Rooms("NativeRemix", "Spot") &&
+            (int)Rooms("NativeRemix", "DoorCount") == 4 && (int)Rooms("NativeRemix", "PassageCount") == 4);
+        var root = (GameObject)Rooms("NativeRemix", "Root");
+        var bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
+        var alarm = Object.FindObjectsByType<NewAlarmInteractable>(FindObjectsSortMode.None).Single();
+        var goals = Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => (GameGoal)Game.ChosenGoals[i]).ToArray();
+        var door = Door.GetComponent<Collider>();
+        Require("real room geometry, bell, alarm and closed east cage", root && root.activeInHierarchy &&
+            root.GetComponentsInChildren<Collider>().Length > 0 && root.GetComponentsInChildren<MeshRenderer>().Length > 0 &&
+            root.transform.Find("RatLab · Door 3") && !root.transform.Find("RatLab · Door 4") &&
+            Cage.IsSpawned && Door.IsSpawned && !Door.IsOpenVar.Value && door &&
+            Vector3.Distance(Cage.transform.position, Center) < .06f &&
+            Vector3.Distance(door.bounds.center, Center + new Vector3(.847f, .408f, 0)) < .06f &&
+            bell.IsSpawned && alarm.IsSpawned && Vector3.Distance(bell.transform.position, (Vector3)Rooms("NativeRemix", "BellPoint")) < .015f &&
+            Vector3.Distance(alarm.transform.position, new Vector3(43.4f, 1.248f, 41.229f)) < .015f);
+        Require("original cards and untouched two-star draw", goals.Length == 2 && goals.Contains(GameGoal.RingBell) &&
+            goals.Contains(GameGoal.TriggerAlarm) && Game.GetCurrentGoals().SequenceEqual(goals) &&
+            Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true).Select(p => p.MyGoal).SequenceEqual(goals) &&
+            Game.GoalCountVar.Value == 2 && Game.RestaurantRatingVar.Value == 2);
+        Require("three native bodies at remix spawns", Game.GameModeVar.Value == GameMode.Versus &&
+            !Game.InTestModeVar.Value && _chef.IsOwner == Host && !_chef.IsBotVar.Value &&
+            Owns(_chef) && Owns(_actor) && Owns(_shell) && _chef.OwnerClientId == 0 &&
+            Gap(Body(_chef), new Vector3(51, 1, 52.35f)) < .5f &&
+            new[] { _actor, _shell }.All(r => Gap(Body(r), new Vector3(43, 1, 49.65f)) < .65f));
+        Log($"live seed={seed} layout=3 slot={spot} theme={Game.LevelThemeVar.Value} built={Read(sync, "BuiltCount")} mask=False count={_wireCount}");
+        return $"{seed}/{spot}|{_chef.NetworkObjectId}/0|{_actor.NetworkObjectId}/{_actor.OwnerClientId}|{_shell.NetworkObjectId}/{_shell.OwnerClientId}|" +
+            $"{Cage.NetworkObjectId}/{Mm(Cage.transform.position)}|{bell.NetworkObjectId}/{Mm(bell.transform.position)}|" +
+            $"{alarm.NetworkObjectId}/{Mm(alarm.transform.position)}|{string.Join(",", goals)}|{_modules}";
+    }
+
+    private static IEnumerable<Func<bool>> Exercise()
+    {
+        _chef = Game.ChefControllers.Single();
+        var rats = Game.RatControllers.OrderBy(p => p.OwnerClientId).ToArray();
+        _actor = rats[0];
+        _shell = rats[1];
+        var identity = Identity();
+        var me = Game.GetControlledPlayerController();
+        string seat = Host ? "chef" : me == _actor ? "prisoner" : "helper";
+        Log($"identity local={Net.LocalClientId} seat={seat} actor={me.NetworkObjectId} value={identity}");
+        yield return Gate("world", identity);
+        Require("identical seed, bodies, stations, cards and modules", Roles.All(role => Data(role, "world") == identity));
+        Voice("initial");
+        foreach (var wait in CaptureAndFree())
+            yield return wait;
+        Voice("final");
+        Require("no role, map or task change", InRound() && Active && !_badPacket && Epoch == 0 &&
+            Owns(_chef) && Owns(_actor) && Owns(_shell) && !Door.IsOpenVar.Value && NoGoal &&
+            !SharedGameSettings.Current.UnlockedHats.Any());
+    }
+}

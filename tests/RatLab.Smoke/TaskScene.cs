@@ -12,12 +12,15 @@ public static class TaskScene
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
+    public static Func<int> PracticeToilets;
     public static Func<GameGoal, Vector3, Component> Nearest;
 
     public static int Searches;
+    public static Action<Type> Scanning;
     public static T[] Find<T>()
     {
         Searches++;
+        Scanning?.Invoke(typeof(T));
         return typeof(T) == typeof(MicrowaveTimerInteractable) ? new[] { Storage, Kitchen } as T[] :
             typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :

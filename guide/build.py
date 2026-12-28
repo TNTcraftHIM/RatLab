@@ -1,11 +1,14 @@
 """Build one offline guide from the catalog, no network access or Python dependencies."""
+import csv
 import json
+import re
 from pathlib import Path
 from xml.etree import ElementTree
-from budget import load_json, render_budget
+from budget import chef_styles, load_json, render_budget
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
+HOST_MAP = "BepInEx/config/RatLab/Layouts/Practice.room"
 SECTIONS = {
     "actions": "场景交互", "items": "可拿物品", "goals": "任务与规则",
     "inputs": "输入与能力", "controls": "界面控件", "network": "联网预制体",
@@ -14,6 +17,82 @@ SECTIONS = {
 
 def load(name):
     return load_json(HERE / "data" / (name + ".json"))
+
+
+def settings_index():
+    """Use the game's page assignments and captions, without duplicating a tuning table."""
+    src = HERE.parent / "src/RatLab.Advanced"
+
+    def labels(file, project=src):
+        with (project / "Text" / file).open(encoding="utf-8-sig") as stream:
+            return {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+
+    text, roles = labels("settings.tsv"), labels("roles.tsv")
+    host = (src / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+    skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
+    home = "房间规则 → " + text["page.advanced"]
+    index = {}
+
+    def add(section, key, *parts, root=home):
+        config = f"[{section}] {key}"
+        if config in index:
+            raise ValueError(f"Duplicate menu entry {config}")
+        index[config] = " → ".join((root, *parts))
+
+    qol = labels("qol.tsv", src.parent / "RatLab.QoL")
+    rescue = "房间规则 → " + qol["page.qol"]
+    add("Room", "Players", qol["room.limit"], root=rescue)
+    add("Cage", "Rescue", qol["rescue.title"], root=rescue)
+    add("Cage", "Sudoku", qol["sudoku.title"], root=rescue)
+
+    options = {field: (section, key, text[label], detail) for field, section, key, label, detail in re.findall(
+        r'(_\w+) = new Option\(config, "(\w+)", "(\w+)", "([^"]+)"(?:, detail: (\w+))?', host)}
+
+    def visit(method, *page):
+        body = host.split(f"void {method}(Panel panel)", 1)[1].split("\n    }", 1)[0]
+        for field in re.findall(r'\b(_\w+)\.Draw\(panel', body):
+            section, key, caption, detail = options[field]
+            add(section, key, *page, caption)
+            if detail:
+                visit(detail, *page, caption)
+
+    visit("Draw")
+    visit("Common", text["page.common"])
+    visit("Map", text["page.map"])
+    add("Match", "SkillSlots", text["rats.slots"] + "（关闭全员职业后显示）")
+    add("Match", "GoalLockSeconds", text["page.map"], text["map.lock-time"] + " · 开启任务锁定后显示")
+
+    # The three host-only sliders are referenced by variable inside the role arrays.
+    sliders = {var: (key, label) for var, key, label in re.findall(
+        r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
+    bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
+    for section, kind, prefix, page in (("Rats", "Job", "job", "page.rats"),
+                                        ("Chef", "ChefStyle", "style", "page.chefs")):
+        arrays = dict(re.findall(rf'\[{kind}\.(\w+)\] = new\[\]\s*\{{([^}}]+)\}}', skills))
+        keys = arrays if kind == "Job" else chef_styles((src / "Rules/JobDraw.cs").read_text(encoding="utf-8"))
+        for key in keys:
+            name = roles[prefix + "." + key.lower()]
+            body = arrays.get(key, "")
+            note = "右侧开关" if body else "右侧开关，详情仅有说明"
+            add(section, key, text[page], f"{name}（{note}）")
+            for field, label in bindings.findall(body):
+                add("Skills", field, text[page], name, text[label])
+            for var, (field, label) in sliders.items():
+                if re.search(rf'\b{var}\b', body):
+                    add("Match", field, text[page], name, text[label])
+    common = skills.split("_cooldowns = new[]", 1)[1]
+    for key, label in bindings.findall(common):
+        add("Skills", key, text["page.common"], text[label] + (" · 基础冷却" if key.startswith("Chef") else ""))
+
+    # Rooms has its own configuration and sits next to Advanced on the root menu.
+    rooms = HERE.parent / "extensions/RatLab.Rooms"
+    room = labels("rooms.tsv", rooms)
+    root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
+    add("Match", "Mode", room["rooms.mode"], root=root)
+    add("Match", "Room", room["rooms.loop"], room["rooms.choose"] + " · " + room["rooms.variants"], root=root)
+    add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
+    add("Match", "Layout", room["rooms.remix"], room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=root)
+    return index
 
 
 def build():
@@ -34,7 +113,7 @@ def build():
             raise ValueError(f"Unknown status in {idea['name']}")
         if not any(idea["query"] in " ".join(row.values()) for row in rows if row["group"] != "联网预制体"):
             raise ValueError(f"No catalog match for {idea['name']}")
-    data = json.dumps({"rows": rows, "ideas": ideas}, ensure_ascii=False, separators=(",", ":"))
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index()}, ensure_ascii=False, separators=(",", ":"))
     html = (HERE / "template.html").read_text(encoding="utf-8")
     html = html.replace("__SLOTS__", str(len(jobs)))
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
@@ -47,7 +126,8 @@ def build():
     for name, page in (("Guide", html), ("Card", card), ("Balance", balance)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
-        (OUT / f"RatLab-{name}.html").write_text(page.replace("__VERSION__", version), encoding="utf-8", newline="\n")
+        page = page.replace("__VERSION__", version).replace("__HOST_MAP__", HOST_MAP)
+        (OUT / f"RatLab-{name}.html").write_text(page, encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 
 

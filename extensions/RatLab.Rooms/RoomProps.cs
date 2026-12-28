@@ -18,7 +18,10 @@ internal static class RoomProps
 
     public static Vector3 FoodPoint(int cell) => Cell(cell) + new Vector3(.65f, .28f, .64f);
 
-    public static void Place()
+    public static void Place() =>
+        Place(Cell(Cage) + Vector3.right * .84f, Vector3.left, index => FoodPoint(Food[index]));
+
+    internal static void Place(Vector3 cagePoint, Vector3 cageFacing, System.Func<int, Vector3> foodPoint)
     {
         var game = GameManager.instance;
         if (!game.IsServer || _cage)
@@ -29,15 +32,15 @@ internal static class RoomProps
         var door = cage.CageDoorInteractable.GetComponent<Collider>();
         var facing = Vector3.ProjectOnPlane((door ? door.bounds.center : cage.CageDoorInteractable.transform.position) -
             _home.position, Vector3.up);
-        var rotation = Quaternion.FromToRotation(facing, Vector3.left) * _home.rotation;
-        _cage.Teleport(Cell(Cage) + Vector3.right * .84f, rotation, cage.transform.localScale);
+        var rotation = Quaternion.FromToRotation(facing, cageFacing) * _home.rotation;
+        _cage.Teleport(cagePoint, rotation, cage.transform.localScale);
 
         foreach (var item in Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
             .Where(item => item.IsSpawned && item.IsOwner && !item.HeldBy && item.GetComponent<RatEatable>() &&
                 item.GetComponent<Rigidbody>() && item.HoldRadius < .24f)
             .OrderBy(item => item.HoldRadius).ThenBy(item => item.NetworkObjectId).Take(Food.Count))
         {
-            var spot = FoodPoint(Food[Meals.Count]);
+            var spot = foodPoint(Meals.Count);
             var body = item.GetComponent<Rigidbody>();
             Meals.Add((item, new Pose(body.position, body.rotation)));
             Move(item, new Pose(spot, item.transform.rotation));

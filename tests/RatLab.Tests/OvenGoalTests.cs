@@ -63,47 +63,6 @@ public class OvenGoalTests
         Assert.Equal(OvenProgress.Idle, goal.State);
     }
 
-    [Fact]
-    public void PracticeSummaryKeepsItsOriginalStateCodes()
-    {
-        Assert.Equal(new[]
-        {
-            OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage,
-            OvenProgress.Done, OvenProgress.Toilets, OvenProgress.Male, OvenProgress.Female, OvenProgress.ToiletsDone
-        }, System.Enum.GetValues<OvenProgress>());
-        Assert.Equal(typeof(int), System.Enum.GetUnderlyingType(typeof(OvenProgress)));
-        Assert.Equal(8, (int)OvenProgress.ToiletsDone);
-    }
-
-    [Theory]
-    [InlineData(true, 8, true, false)]
-    [InlineData(true, 9, false, false)]
-    [InlineData(false, 0, false, false)]
-    [InlineData(false, 1, true, false)]
-    [InlineData(false, 2, false, false)]
-    [InlineData(false, 7, true, false)]
-    [InlineData(false, 8, false, true)]
-    [InlineData(false, 9, false, true)]
-    public void AConflictOrInsufficientSupplySkipsTheDraw(bool conflict, int nearby, bool ovens, bool expected)
-    {
-        Assert.Equal(expected, ToiletGoal.Draw(conflict, nearby, ovens, _ => throw new System.InvalidOperationException()));
-    }
-
-    [Theory]
-    [InlineData(0, false)]
-    [InlineData(1, true)]
-    public void BothPlayableGoalsShareOneDraw(int choice, bool toilets)
-    {
-        int calls = 0;
-        Assert.Equal(toilets, ToiletGoal.Draw(false, 8, true, count =>
-        {
-            calls++;
-            Assert.Equal(2, count);
-            return choice;
-        }));
-        Assert.Equal(1, calls);
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -113,7 +72,7 @@ public class OvenGoalTests
         int consumed = 0;
         bool Consume() => ++consumed > 0;
 
-        Assert.Equal(OvenProgress.Toilets, goal.State);
+        Assert.True(goal.Needs(true) && goal.Needs(false));
         Assert.Equal(8, goal.Remaining);
         Assert.Equal(1, goal.Status);
         Assert.False(goal.TryDrop(firstMale, 0, () => false));
@@ -132,10 +91,9 @@ public class OvenGoalTests
             Assert.Equal(firstMale ? 0 : count, goal.FemaleCount);
             Assert.Equal(1 + count * (firstMale ? 1 : 5), goal.Status);
             Assert.Equal(count < 4, goal.Needs(firstMale));
-            if (count < 4)
-                Assert.Equal(OvenProgress.Toilets, goal.State);
+            Assert.True(goal.Needs(!firstMale));
         }
-        Assert.Equal(firstMale ? OvenProgress.Male : OvenProgress.Female, goal.State);
+        Assert.Equal(firstMale ? 5 : 21, goal.Status);
         Assert.False(goal.Needs(firstMale));
         Assert.True(goal.Needs(!firstMale));
         Assert.False(goal.TryDrop(firstMale, 4, Consume));
@@ -151,7 +109,7 @@ public class OvenGoalTests
         Assert.Equal(firstMale ? 20 : 24, goal.Status);
 
         Assert.True(goal.TryDrop(!firstMale, 7, Consume));
-        Assert.Equal(OvenProgress.ToiletsDone, goal.State);
+        Assert.False(goal.Needs(true) || goal.Needs(false));
         Assert.Equal(25, goal.Status);
         Assert.Equal(4, goal.MaleCount);
         Assert.Equal(4, goal.FemaleCount);
@@ -199,7 +157,9 @@ public class OvenGoalTests
                 Assert.True(goal.TryDrop(side, (ulong)i, () => true));
                 Assert.Equal(1 + male + 5 * (i + 1 - male), goal.Status);
                 Assert.Equal(7 - i, goal.Remaining);
-                Assert.Equal(i == 7, goal.State == OvenProgress.ToiletsDone);
+                Assert.Equal(i == 7, goal.Status == TaskProgress.ToiletsDone);
+                Assert.Equal(male < 4, goal.Needs(true));
+                Assert.Equal(i + 1 - male < 4, goal.Needs(false));
             }
             orders++;
         }

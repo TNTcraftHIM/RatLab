@@ -10,10 +10,14 @@ namespace RatLab.Config;
 internal sealed class NativePanel : IPanelView
 {
     private const float Width = 418f;
+    private const float SwitchX = 296f;
+    private const float SwitchWidth = 100f;
+    private const float DetailsWidth = SwitchX - 22f - 10f;
     private static readonly Color Cream = new Color32(255, 243, 227, 255);
     private static readonly Color Wheat = new Color32(237, 215, 185, 255);
     private static readonly Color Gold = new Color32(255, 203, 73, 255);
     private static readonly Color Ink = new Color32(32, 23, 17, 255);
+    private static readonly Color Brown = new Color32(109, 74, 41, 255);
 
     private readonly List<Row> _rows = new();
     private readonly LobbyNote _note = new();
@@ -133,18 +137,20 @@ internal sealed class NativePanel : IPanelView
             _root.anchoredPosition = new Vector2((Width * zoom - area.width) / 2, (area.height - height * zoom) / 2);
             return;
         }
-        _root.anchoredPosition = new Vector2(-24f, 86f);
         float room = GameCanvas.instance.CurrentScreen switch
         {
             LobbySettingsScreen => (area.width - 750f) / 2f,
             PauseScreen => (area.width - 420f) / 2f - 20f,
             _ => area.width - 778f
         };
+        // 窄画布先收两侧留白，展开后也不得越过原版设置的边缘。
+        float inset = Mathf.Clamp(room * .08f, 4f, 24f);
+        _root.anchoredPosition = new Vector2(-inset, 86f);
         float width = Expanded ? Width : 325f;
-        float scale = Mathf.Min(1.12f, (room - 48f) / width);
+        float scale = Mathf.Min(1.12f, (room - 2f * inset) / width);
         if (Expanded)
             scale = Mathf.Min(scale, (area.height - 228f) / (_height + 94f));
-        _root.localScale = Vector3.one * Mathf.Max(.35f, scale);
+        _root.localScale = Vector3.one * Mathf.Max(.05f, scale);
     }
 
     public void Note(string text) => Next(text, Kind.Note);
@@ -159,14 +165,26 @@ internal sealed class NativePanel : IPanelView
 
     public bool Toggle(string title, bool value)
     {
-        if (Panel.ReadOnly)
+        return Switch(Next(title, Panel.ReadOnly ? Kind.Value : Kind.Toggle), value);
+    }
+
+    public bool Feature(string title, bool value, out bool open)
+    {
+        var row = Next(title, Panel.ReadOnly ? Kind.FeatureValue : Kind.Feature);
+        row.Left.Display(title, true, Wheat);
+        open = _pressed == row.Left;
+        return Switch(row, value);
+    }
+
+    private bool Switch(Row row, bool value)
+    {
+        if (row.Type is Kind.Value or Kind.FeatureValue)
         {
-            var display = Next(title, Kind.Value);
-            display.Amount.text = value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"];
-            display.LastAmount = null;
+            row.Amount.text = value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"];
+            row.Amount.color = value ? Ink : Brown;
+            row.LastAmount = null;
             return value;
         }
-        var row = Next(title, Kind.Toggle);
         if (_pressed == row.Right)
             value = !value;
         row.Right.Display(value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"], true, value ? Gold : Wheat);
@@ -177,20 +195,35 @@ internal sealed class NativePanel : IPanelView
     {
         var row = Next(title, Panel.ReadOnly ? Kind.Value : Kind.Step);
         if (row.Type == Kind.Step)
-        {
-            if (_pressed == row.Left && value > min)
-                value--;
-            else if (_pressed == row.Right && value < max)
-                value++;
-            row.Left.Display("-", value > min, Wheat);
-            row.Right.Display("+", value < max, Wheat);
-        }
+            value = Adjust(row, value, min, max, "-", "+");
         if (row.LastAmount != value || row.LastScale != scale)
         {
             row.Amount.text = scale == 1 ? value.ToString() : ((float)value / scale).ToString("0.0");
+            row.Amount.color = Ink;
             row.LastScale = scale;
             row.LastAmount = value;
         }
+        return value;
+    }
+
+    public int Choice(string title, int value, IReadOnlyList<string> choices)
+    {
+        var row = Next(title, Panel.ReadOnly ? Kind.ChoiceValue : Kind.Choice);
+        if (row.Type == Kind.Choice)
+            value = Adjust(row, value, 0, choices.Count - 1, "<", ">");
+        // 客机只收到当前一项，索引始终为零。按显示文字刷新，不能只比较索引。
+        row.Amount.text = choices[value];
+        return value;
+    }
+
+    private int Adjust(Row row, int value, int min, int max, string previous, string next)
+    {
+        if (_pressed == row.Left && value > min)
+            value--;
+        else if (_pressed == row.Right && value < max)
+            value++;
+        row.Left.Display(previous, value > min, Wheat);
+        row.Right.Display(next, value < max, Wheat);
         return value;
     }
 
@@ -214,7 +247,7 @@ internal sealed class NativePanel : IPanelView
         Paper(_body, Cream, 5);
     }
 
-    private enum Kind { Note, Title, Step, Toggle, Button, Value }
+    private enum Kind { Note, Title, Step, Toggle, Button, Value, Feature, FeatureValue, Choice, ChoiceValue }
 
     private sealed class Row
     {
@@ -224,14 +257,14 @@ internal sealed class NativePanel : IPanelView
         public int? LastAmount;
         public int LastScale;
         public Key Left, Right;
+        public float Height;
     }
 
     private Row Next(string title, Kind kind)
     {
         if (_index == _rows.Count)
-            _rows.Add(new Row());
-        var row = _rows[_index++];
-        float height = kind == Kind.Note ? 38 : kind == Kind.Title ? 44 : 60;
+            _rows.Add(CreateRow(kind));
+        var row = _rows[_index];
         if (!row.Root || row.Type != kind)
         {
             if (row.Root)
@@ -239,50 +272,125 @@ internal sealed class NativePanel : IPanelView
                 row.Root.gameObject.SetActive(false);
                 Object.Destroy(row.Root.gameObject);
             }
-            row.Type = kind;
-            row.Root = Rect(_body, kind.ToString(), 0, _height, Width, height);
-            if (kind == Kind.Button)
+            // 主客切换或翻页时同时丢弃旧按钮引用，纯文字状态不能接收上个控件的点击。
+            row = _rows[_index] = CreateRow(kind);
+        }
+        _index++;
+        if (row.Title.text != title)
+        {
+            // 原版在松开鼠标时才派发点击。标题变化时也要取消尚未松开的旧按键。
+            if (_pressed != null && (_pressed == row.Left || _pressed == row.Right))
+                _pressed = null;
+            if (row.Left != null || row.Right != null)
+                row.Root.gameObject.SetActive(false);
+            row.Title.text = title;
+            if (kind == Kind.Note)
             {
-                row.Right = Button(row.Root, 22, 4, 374, 52);
-                row.Title = row.Right.Text;
-            }
-            else if (kind == Kind.Title)
-                row.Title = Label(row.Root, 26, 366, height, 29, TextAlignmentOptions.Center);
-            else if (kind == Kind.Note)
-            {
-                row.Title = Label(row.Root, 26, 366, height, 22, TextAlignmentOptions.Left);
-                // 较长的说明可在同一行控件里排成两行文字。
-                row.Title.fontSizeMin = 15;
-                row.Title.color = new Color32(109, 74, 41, 255);
-            }
-            else if (kind == Kind.Value)
-            {
-                // 原版按钮即使禁用也会播放悬停音。客机的设置行只放文字。
-                row.Title = Label(row.Root, 26, 252, height, 27, TextAlignmentOptions.Left);
-                row.Amount = Label(row.Root, 282, 110, height, 27, TextAlignmentOptions.Right);
-                row.LastAmount = null;
-            }
-            else
-                row.Title = Label(row.Root, 26, kind == Kind.Toggle ? 230 : 197, height, 27, TextAlignmentOptions.Left);
-            if (kind == Kind.Toggle)
-                row.Right = Button(row.Root, 264, 4, 132, 52);
-            if (kind == Kind.Step)
-            {
-                row.Left = Button(row.Root, 226, 4, 52, 52);
-                row.Amount = Label(row.Root, 279, 64, 60, 29, TextAlignmentOptions.Center);
-                row.LastAmount = null;
-                row.Right = Button(row.Root, 344, 4, 52, 52);
+                // 用实际字体为中英文说明留出换行空间，文字不变时复用测量结果。
+                row.Height = Mathf.Clamp(row.Title.GetPreferredValues(title, 366, Mathf.Infinity).y + 8, 38, 108);
+                row.Root.sizeDelta = new Vector2(Width, row.Height);
+                row.Title.rectTransform.sizeDelta = new Vector2(366, row.Height);
             }
         }
         if (!row.Root.gameObject.activeSelf)
             row.Root.gameObject.SetActive(true);
         row.Root.anchoredPosition = new Vector2(0, -_height);
-        // 条件选项可能在按下和绘制之间变化，旧行的点击不能交给新选项。
-        if (_pressed != null && (_pressed == row.Left || _pressed == row.Right) && row.Title.text != title)
-            _pressed = null;
-        row.Title.text = title;
-        _height += height;
+        _height += row.Height;
         return row;
+    }
+
+    private Row CreateRow(Kind kind)
+    {
+        float height = kind switch
+        {
+            Kind.Note => 38,
+            Kind.Title => 52,
+            Kind.Choice or Kind.ChoiceValue => 100,
+            _ => 60
+        };
+        var row = new Row { Type = kind, Height = height, Root = Rect(_body, kind.ToString(), 0, _height, Width, height) };
+        if (kind == Kind.Button)
+        {
+            row.Right = Button(row.Root, 22, 4, 374, 52);
+            row.Title = row.Right.Text;
+            row.Title.margin = new Vector4(14, 0, 14, 0);
+            row.Title.fontSizeMin = 17;
+        }
+        else if (kind == Kind.Title)
+        {
+            row.Title = Label(row.Root, 26, 366, height - 4, 30, TextAlignmentOptions.Center);
+            row.Title.fontSizeMin = 18;
+            Stripe(row.Root, "Rule", 26, height - 3, 366, 2, Wheat);
+        }
+        else if (kind == Kind.Note)
+        {
+            row.Title = Label(row.Root, 26, 366, height, 21, TextAlignmentOptions.Left);
+            row.Title.fontSizeMin = 17;
+            row.Title.color = Brown;
+        }
+        else if (kind is Kind.Choice or Kind.ChoiceValue)
+        {
+            // 选择项在标题下独占一行。客机省略按钮，把整行留给房主选中的文字。
+            bool editable = kind == Kind.Choice;
+            row.Title = Label(row.Root, 26, 366, 40, 25, TextAlignmentOptions.Left);
+            row.Title.fontSizeMin = 16;
+            row.Title.color = Brown;
+            float x = editable ? 84 : 26;
+            row.Amount = Label(row.Root, x, Width - 2 * x, 56, 26, TextAlignmentOptions.Center);
+            row.Amount.rectTransform.anchoredPosition = new Vector2(x, -40);
+            row.Amount.fontSizeMin = 16;
+            if (editable)
+            {
+                row.Left = Button(row.Root, 22, 42, 52, 52);
+                row.Right = Button(row.Root, 344, 42, 52, 52);
+            }
+        }
+        else if (kind is Kind.Feature or Kind.FeatureValue)
+        {
+            row.Left = Button(row.Root, 22, 4, DetailsWidth, 52);
+            row.Left.Button.gameObject.name = "Details";
+            row.Title = row.Left.Text;
+            row.Title.alignment = TextAlignmentOptions.Left;
+            row.Title.margin = new Vector4(16, 0, 34, 0);
+            row.Title.fontSizeMin = 17;
+            // 箭头不占用标题，也不依赖中英文字体是否含特殊符号。
+            var details = row.Left.Button.transform;
+            Stripe(details, "Chevron", DetailsWidth - 26, 17, 12, 3, Brown, -45);
+            Stripe(details, "Chevron", DetailsWidth - 28, 33, 12, 3, Brown, 45);
+        }
+        else
+        {
+            row.Title = Label(row.Root, 26, kind == Kind.Step ? 194 : 260, height, 26, TextAlignmentOptions.Left);
+            row.Title.fontSizeMin = 17;
+        }
+        if (kind is Kind.Toggle or Kind.Feature)
+        {
+            row.Right = Button(row.Root, SwitchX, 4, SwitchWidth, 52);
+            row.Right.Button.gameObject.name = "Switch";
+        }
+        else if (kind is Kind.Value or Kind.FeatureValue)
+        {
+            // 原版按钮即使禁用也会播放悬停音，客机右侧只放文字。
+            row.Amount = Label(row.Root, SwitchX, SwitchWidth, height, 26, TextAlignmentOptions.Center);
+            row.Amount.fontSizeMin = 17;
+        }
+        else if (kind == Kind.Step)
+        {
+            row.Left = Button(row.Root, 226, 4, 52, 52);
+            row.Amount = Label(row.Root, 279, 64, 60, 29, TextAlignmentOptions.Center);
+            row.Amount.fontSizeMin = 17;
+            row.Right = Button(row.Root, 344, 4, 52, 52);
+        }
+        return row;
+    }
+
+    private static void Stripe(Transform parent, string name, float x, float y, float width, float height, Color color, float angle = 0)
+    {
+        var rect = Rect(parent, name, x, y, width, height);
+        rect.localRotation = Quaternion.Euler(0, 0, angle);
+        var line = rect.gameObject.AddComponent<Image>();
+        line.color = color;
+        line.raycastTarget = false;
     }
 
     private sealed class Key

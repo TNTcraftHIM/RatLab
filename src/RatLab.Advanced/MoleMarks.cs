@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 
 internal static partial class NativeHud
 {
-    private static readonly List<(ulong Actor, AlertMessageElement Pin, TextMeshProUGUI Label)> MoleMarks = new();
+    private static readonly List<(ulong Actor, AlertMessageElement Pin, TextMeshProUGUI Label, string Name)> MoleMarks = new();
     private static readonly List<Vector2> MolePositions = new();
     private static TextMeshProUGUI _moleMiss;
     private static double _moleDeadline;
@@ -38,7 +38,7 @@ internal static partial class NativeHud
             return;
         if (miss)
         {
-            _moleMiss = HudArt.Label(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 84, 520, 36),
+            _moleMiss = HudArt.Label(HudArt.Rect(screen.transform, "Mole miss", HudArt.Mid, 0, 64, 520, 36),
                 24, HudArt.Gold, TextAlignmentOptions.Center, true);
             HudArt.Set(_moleMiss, Text["mole.empty"]);
             return;
@@ -59,14 +59,34 @@ internal static partial class NativeHud
                 name = SwapRules.DisplayName(new string(chars));
                 break;
             }
-        name ??= Text.Format("mole.unknown", MoleMarks.Count + 1);
-        var pin = Pin("ratlab-mole-" + cast.Actor, Text.Format("mole.mark", name), out var label, MoleLabelWidth);
+        var pin = Pin("ratlab-mole-" + cast.Actor, MarkText(name, MoleMarks.Count), out var label, MoleLabelWidth);
         pin.WorldPos = new Vector3(cast.X, cast.Y, cast.Z);
         pin.MaxTime = Mathf.Min((float)(cast.Start - now), Listen.MarkerSeconds);
         label.parseCtrlCharacters = false;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.rectTransform.SetParent(screen.transform, false);
-        MoleMarks.Add((cast.Actor, pin, label));
+        MoleMarks.Add((cast.Actor, pin, label, name));
+    }
+
+    private static string MarkText(string name, int index) =>
+        Text.Format("mole.mark", name ?? Text.Format("mole.unknown", index + 1));
+
+    // 切语言后沿用报点时的名字和位置，不再查询目标当前在哪。
+    private static void RefreshMoleMarks(TextMeshProUGUI source)
+    {
+        if (_moleMiss)
+        {
+            HudArt.ApplyFont(_moleMiss, source, true);
+            HudArt.Set(_moleMiss, Text["mole.empty"]);
+        }
+        for (int i = 0; i < MoleMarks.Count; i++)
+        {
+            var mark = MoleMarks[i];
+            if (!mark.Label)
+                continue;
+            HudArt.ApplyFont(mark.Label, source, true);
+            HudArt.Set(mark.Label, MarkText(mark.Name, i));
+        }
     }
 
     private static void TickMoleMarks(bool mole, double server)
@@ -83,8 +103,12 @@ internal static partial class NativeHud
             return;
         var panel = (RectTransform)_screen.transform;
         var area = panel.rect;
+        var bar = _screen.StatusBar ? _screen.StatusBar.transform.parent as RectTransform : null;
+        var reading = bar && bar.localScale.x > .01f;
+        Vector2 barCenter = reading ? (Vector2)panel.InverseTransformPoint(bar.position) - area.center : default;
+        Vector2 barSize = reading ? bar.sizeDelta : default;
         MolePositions.Clear();
-        foreach (var (_, pin, label) in MoleMarks)
+        foreach (var (_, pin, label, _) in MoleMarks)
         {
             if (!label)
                 continue;
@@ -95,25 +119,39 @@ internal static partial class NativeHud
             }
             pin.ResetTime();
             Vector2 origin = (Vector2)panel.InverseTransformPoint(pin.transform.position) - area.center;
-            var position = MoleCaption(origin, area);
+            bool placed = TryMoleCaption(origin, area, barCenter, barSize, out var position);
+            HudArt.Visible(label, placed);
+            if (!placed)
+                continue;
             label.rectTransform.anchoredPosition = position;
             MolePositions.Add(position);
         }
     }
 
-    private static Vector2 MoleCaption(Vector2 origin, Rect area)
+    private static bool TryMoleCaption(Vector2 origin, Rect area, Vector2 barCenter, Vector2 barSize, out Vector2 position)
     {
+        position = default;
         float edge = Mathf.Max(0, (area.width - MoleLabelWidth) * .5f - 5);
         float center = Mathf.Clamp(origin.x, -edge, edge);
         float opposite = center > 0 ? -edge : edge;
+        float top = area.height * .5f - 18;
+        // 预留准星和紧急横幅。报点比警告先更新，不能依赖上一帧的横幅可见性。
+        var warning = _callout.anchoredPosition;
+        var warningSize = _callout.sizeDelta * 1.07f;
+        bool intro = RoleIntro.Showing;
         // 先在图标上下找空行。多人集中在同一点时，向画面内侧另起一列。
         for (int column = 0; column < 3; column++)
         {
             float x = column switch { 0 => center, 1 => opposite, _ => -opposite };
-            for (int n = 0; n < 2 * (MolePositions.Count + 1); n++)
+            for (int n = 0; 42 + n / 2 * 35 <= area.height; n++)
             {
                 float y = origin.y + (n % 2 == 0 ? -1 : 1) * (42 + n / 2 * 35);
-                if (Mathf.Abs(y) > area.height * .5f - 18)
+                if (Mathf.Abs(y) > top || (Mathf.Abs(x) < MoleLabelWidth / 2 + 12 && Mathf.Abs(y) < 30) ||
+                    (Mathf.Abs(x - warning.x) < (MoleLabelWidth + warningSize.x) / 2 &&
+                     Mathf.Abs(y - warning.y) < warningSize.y / 2 + 18) ||
+                    (barSize.x > 0 && Mathf.Abs(x - barCenter.x) < (MoleLabelWidth + barSize.x) / 2 &&
+                     Mathf.Abs(y - barCenter.y) < barSize.y / 2 + 18) ||
+                    (intro && Mathf.Abs(x) < 432 + MoleLabelWidth / 2 && y > top - 140))
                     continue;
                 bool free = true;
                 foreach (var pos in MolePositions)
@@ -125,10 +163,13 @@ internal static partial class NativeHud
                     }
                 }
                 if (free)
-                    return new Vector2(x, y);
+                {
+                    position = new Vector2(x, y);
+                    return true;
+                }
             }
         }
-        return new Vector2(center, 0);
+        return false; // 极窄画面保留原生方向图标，不把名字叠到准星上。
     }
 
     private static void ClearMoleMarks()

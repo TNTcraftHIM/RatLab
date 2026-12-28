@@ -16,6 +16,11 @@ internal static partial class RoomChecks
             Check("remix checks need isolated muted practice", false);
             yield break;
         }
+        if (Room.HasArg("-ratlab-remix-views-only"))
+        {
+            yield return CheckRemixViews();
+            yield break;
+        }
         Room.Select(Course.Sprint);
         yield return Delay(.45f);
         var rat = Exercises.Mice[0];
@@ -31,12 +36,16 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
-            for (int index = 0; index < NativeRemix.Layouts * 2; index++)
+            // 专项回归只走 F 的两张铃台。默认的完整巡览仍按 G 的顺序跑完所有布局。
+            bool mouseOnly = Room.HasArg("-ratlab-remix-mouse-only");
+            int limit = mouseOnly ? 2 : NativeRemix.Layouts * 2;
+            for (int index = 0; index < limit; index++)
             {
-                int layout = index % NativeRemix.Layouts, spot = index / NativeRemix.Layouts;
+                int layout = mouseOnly ? NativeRemix.MousePassage : index % NativeRemix.Layouts;
+                int spot = mouseOnly ? index : index / NativeRemix.Layouts;
                 string label = $"remix {layout}/{spot}";
-                if (index == 0)
-                    RemixLab.Select(0, 0);
+                if (index == 0 || mouseOnly)
+                    RemixLab.Select(layout, spot);
                 else
                     RemixLab.Next();
                 yield return Delay(.65f);
@@ -54,15 +63,43 @@ internal static partial class RoomChecks
                     CheckRemixStructure(label, root);
                     // 连续行走先测。完成后再逐门使用巡览，不把巡览传送计入行程。
                     yield return CheckRemixRoute();
-                    for (int i = 1; i <= NativeRemix.DoorCount; i++)
+                    for (int i = 1; i <= NativeRemix.PassageCount; i++)
                     {
-                        int gate = i % NativeRemix.DoorCount;
+                        int gate = i % NativeRemix.PassageCount;
                         RemixLab.Focus();
                         yield return Delay(.40f);
                         var feet = NativeRemix.Door(gate) - NativeRemix.Direction(gate) * 1.35f;
+                        string cameraTag = $"remix-{layout}-door-{gate}";
+                        if (gate == 3)
+                            TraceRemixView(cameraTag + "-route");
+                        bool at = RemixLab.Gate == gate && LayoutDrills.Standing(rat, feet);
+                        bool picture = at && AnnexPicture(cameraTag);
                         Check($"{label} gate {gate} tour on solid floor with lit furnishings",
-                            RemixLab.Gate == gate && LayoutDrills.Standing(rat, feet) &&
-                            AnnexPicture($"remix-{layout}-door-{gate}"));
+                            at && picture);
+                        if (at && !picture)
+                        {
+                            yield return Delay(.50f);
+                            TraceRemixView(cameraTag + "-route-late");
+                            AnnexPicture(cameraTag + "-route-late");
+                        }
+                    }
+                    if (layout == NativeRemix.MousePassage)
+                    {
+                        RemixLab.SwitchSide();
+                        yield return Delay(.35f);
+                        for (int i = 0; i < NativeRemix.DoorCount; i++)
+                        {
+                            RemixLab.Focus();
+                            yield return Delay(.35f);
+                            int expected = (i + 1) % NativeRemix.DoorCount;
+                            var chef = Exercises.Chef.CharacterController;
+                            var feet = NativeRemix.Door(expected) - NativeRemix.Direction(expected) * 1.35f;
+                            Check($"remix F chef visits full doorway {expected} and skips the arch",
+                                RemixLab.Gate == expected && Exercises.Chef.IsControlled && chef.isGrounded &&
+                                LayoutDrills.Flat(chef.bounds.center - feet).magnitude < .16f);
+                        }
+                        RemixLab.SwitchSide();
+                        yield return Delay(.35f);
                     }
                 }
                 bool office = spot == 0;
@@ -114,6 +151,30 @@ internal static partial class RoomChecks
             floors.All(m => m.GetComponent<MeshCollider>() && m.sharedMaterial) &&
             root.GetComponentsInChildren<NetworkObject>(true).Length == 0 &&
             root.GetComponentsInChildren<Interactable>(true).Length == 0);
+        if (NativeRemix.Layout == NativeRemix.MousePassage)
+        {
+            var center = NativeRemix.Door(4);
+            var axis = NativeRemix.Direction(4);
+            var rat = Exercises.Mice[0].CharacterController;
+            var chef = Exercises.Chef.CharacterController;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var point = center - axis * (1.25f * side);
+                bool Clear(float offset)
+                {
+                    var eye = point + Vector3.up * .11f + Vector3.forward * offset;
+                    return !Physics.SphereCastAll(eye, rat.radius * rat.transform.lossyScale.x, axis * side, 2.5f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                        .Any(h => h.collider.transform.IsChildOf(root.transform));
+                }
+                var body = point + Vector3.up * (chef.height * chef.transform.lossyScale.y * .5f);
+                bool stopped = Physics.SphereCastAll(body, chef.radius * chef.transform.lossyScale.x, axis * side,
+                    2.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    .Any(h => h.collider.transform.IsChildOf(root.transform));
+                Check($"{label} rat fits the arch from {side} and chef must go around",
+                    Clear(0) && Clear(.055f) && Clear(-.055f) && !Clear(.12f) && stopped);
+            }
+        }
         for (int i = 0; i < NativeRemix.DoorCount; i++)
         {
             var hits = Physics.OverlapBox(NativeRemix.Door(i) + Vector3.up * 1.215f,

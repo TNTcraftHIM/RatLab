@@ -143,7 +143,7 @@ shaman.thunder
 
 原版条目看[物品](../guide/data/items.json)、[任务](../guide/data/goals.json)和[联网注册](../guide/data/network.json)。同一件厕纸可以有多个名字，注册表不能证明当局已生成。进阶开关与操作看[玩法卡](../guide/data/ideas.json)。[能力目录](../guide/data/abilities.json)只计一次职业或工具机会。以下全局规则按完整一局或一次任务计，单独做对照。
 
-- [餐厅换场](../src/RatLab.Advanced/Rules/Seating.cs)为 8 套桌面 × 4 种墙面 × 12 组配套摆位，共 384 套。电脑固定，法阵另抽。比较同一目标的接近、完成与撤离时间。点位编号不能证明可达性。外部拼房实验与正式抽签分开。
+- [餐厅换场](../src/RatLab.Advanced/Rules/Seating.cs)为 8 套桌面 × 4 种墙面 × 12 组配套摆位，共 384 套。电脑固定，法阵另抽。比较同一目标的接近、完成与撤离时间。点位编号不能证明可达性。独立地图模式和单机练习不计入进阶任务抽签。
 - [电脑混排](../src/RatLab.Advanced/ComputerVariants.cs)由房主在原版出题后同步改题面与答案。[每组](../src/RatLab.Advanced/Rules/ComputerQuestions.cs)至多四题，加、减、乘、填空各不重复，短组也保留乘法。按相同难度和总题数，比较首题耗时、错答和报警。
 - [扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)用可用的新候选替换原版主线槽位。双炉同时关门运转，双厕各投 4 团纸，同两扇厨房门连续留小缝满 8 秒。按[实际任务](../src/RatLab.Advanced/ServiceGoals.cs)分别记完成用时、协作人数、扣星和计分。目标总数不增加，任务锁定照常生效。
 

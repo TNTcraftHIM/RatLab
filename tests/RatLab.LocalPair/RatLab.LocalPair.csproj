@@ -3,7 +3,12 @@
   <PropertyGroup>
     <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
     <NuGetAudit>false</NuGetAudit>
+    <EnableDefaultCompileItems Condition="'$(GoalsPair)' == 'true'">false</EnableDefaultCompileItems>
   </PropertyGroup>
+  <ItemGroup Condition="'$(GoalsPair)' == 'true'">
+    <Compile Include="../RatLab.GoalsPair/*.cs;Isolation.cs;LoopbackTransport.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
+    <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />

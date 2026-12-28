@@ -3,8 +3,16 @@
   <PropertyGroup>
     <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
     <NuGetAudit>false</NuGetAudit>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TrioScenario Condition="'$(TrioScenario)' == ''">Local</TrioScenario>
+    <DefineConstants Condition="'$(TrioScenario)' == 'Rush' and '$(GuestChef)' == 'true'">$(DefineConstants);TRIO_GUEST_CHEF</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="TrioProbe.cs;TrioIsolation.cs;Diagnostics.cs" />
+    <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
+    <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
+    <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
+             Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Meal' or '$(TrioScenario)' == 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />

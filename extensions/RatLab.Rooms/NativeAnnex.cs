@@ -9,6 +9,8 @@ namespace RatLab.Rooms;
 internal static class NativeAnnex
 {
     private static GameObject _root;
+    private static Transform _supply;
+    private static Vector3 _supplyHome;
 
     public const int Slots = 3;
     public static int Spot { get; private set; }
@@ -31,7 +33,38 @@ internal static class NativeAnnex
     public static Vector3 BellPoint(int room, int slot) => Seats[room, slot].Point;
     public static Vector3 Approach(int room, int slot) => Seats[room, slot].Facing;
 
-    public static void Build(bool office, int slot = 0)
+    public static void Build(bool office, int slot = 0) => Assemble(office, slot, false);
+
+    internal static void BuildPassage(bool office) => Assemble(office, -1, true);
+
+    // 原生 Any 点在封口的箱堆上，原版 InitializeWorld 会先抽枪、子弹等物品。
+    // 只在纯通道局、抽取之前保留这一个名额，落到仓库内部的实心地板上。
+    internal static void ReserveSupply()
+    {
+        if (_supply)
+            return;
+        var home = new Vector3(-5.34f, 1.074f, -15.34f);
+        foreach (var item in Object.FindObjectsByType<ItemSpawn>(FindObjectsSortMode.None))
+        {
+            if (item.transform.parent || item.name != "ItemSpawn (15)" ||
+                item.MySpawnType != ItemSpawnType.Any || (item.transform.position - home).sqrMagnitude > .0001f)
+                continue;
+            _supply = item.transform;
+            _supplyHome = _supply.position;
+            _supply.position = new Vector3(-.65f, .30f, -18.95f);
+            return;
+        }
+        throw new System.InvalidOperationException("Missing storage supply point.");
+    }
+
+    internal static void RestoreSupply()
+    {
+        if (_supply)
+            _supply.position = _supplyHome;
+        _supply = null;
+    }
+
+    private static void Assemble(bool office, int slot, bool passage)
     {
         Clear();
         Spot = slot;
@@ -39,15 +72,14 @@ internal static class NativeAnnex
         _root.SetActive(false);
         try
         {
-            if (office)
-                NativeRoomComposer.Build(_root.transform, new Bounds(new Vector3(-10, 2.4f, -2), new Vector3(8, 5.2f, 10)),
-                    new Vector3(-9, 0, 3), NativeDoorways.Office, 0, new Vector3(-6, 0, -6));
-            else
-                NativeRoomComposer.Build(_root.transform, new Bounds(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10)),
-                    new Vector3(-1, 0, -13), NativeDoorways.Office, 0, new Vector3(2, 0, -22));
+            var center = office ? new Vector3(-10, 2.4f, -2) : new Vector3(-2, 2.4f, -18);
+            NativeRoomComposer.BuildAnnex(_root.transform, new Bounds(center, new Vector3(8, 5.2f, 10)),
+                office ? new Vector3(-9, 0, 3) : new Vector3(-1, 0, -13), NativeDoorways.Office,
+                office ? new Vector3(-6, 0, -6) : new Vector3(2, 0, -22), passage);
             _root.SetActive(true);
             NativeDoorways.Open();
-            RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
+            if (!passage)
+                RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
         }
         catch
         {
@@ -62,6 +94,7 @@ internal static class NativeAnnex
             return;
         // 断开时场景可能已经卸载，Unity 对象等于 null，仍要释放两端通道的缓存。
         var root = _root;
+        bool ownBell = Spot != -1;
         _root = null;
         Spot = 0;
         if (root)
@@ -75,7 +108,8 @@ internal static class NativeAnnex
         }
         finally
         {
-            RoomStations.Restore();
+            if (ownBell)
+                RoomStations.Restore();
         }
     }
 

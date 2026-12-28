@@ -21,79 +21,122 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     public const string Version = Panel.Version;
     private const string LateJoin = "Rat Lab Rooms: Match in progress. Please join in the lobby.";
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
-    private static ConfigEntry<bool> _enabled, _shortcut;
-    private static ConfigEntry<int> _room;
-    internal static byte NextRoom() => !_shortcut.Value ? (byte)0 :
-        (byte)(_room.Value == 0 ? UnityEngine.Random.Range(1, 3) : _room.Value);
-    internal static bool StillSelected(byte room) => _shortcut.Value
-        ? room != 0 && (_room.Value == 0 || room == _room.Value)
-        : _enabled.Value && room == 0;
+    // 配置只有一个可写模式。网络保留原拼房和两种捷径的编号。
+    private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
+    private static readonly string[] Modes = { "rooms.original", "rooms.loop", "rooms.title", "rooms.remix" };
+    private static readonly string[] Shortcuts = { "rooms.random", "rooms.store", "rooms.office" };
+    private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
+        "rooms.host-drawing" };
+    private static readonly string[] Layouts = { "rooms.random", "rooms.layout-1", "rooms.layout-2", "rooms.layout-3",
+        "rooms.layout-4", "rooms.layout-5", "rooms.layout-6" };
+    private static ConfigEntry<int> _mode, _room, _layout, _drawing;
+    private IDisposable _options;
+    internal static int LayoutChoice => _layout.Value;
+    internal static int DrawingChoice => _drawing.Value;
+    internal static bool Released => _sync?.Released == true;
+    internal static byte NextRoom() => _mode.Value switch
+    {
+        Shuffle => 0,
+        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, 3) : _room.Value, Advanced),
+        Remix => RemixPlan.Mode,
+        _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
+    };
+
+    internal static bool StillSelected(byte room, int code) => _mode.Value switch
+    {
+        Shuffle => room == 0 && DrawingChoice == RoomCatalog.Choice(code),
+        Shortcut => ShortcutRoute.Selected(_room.Value, Advanced, room),
+        Remix => room == RemixPlan.Mode,
+        _ => false
+    };
+
     private static RoomSync _sync;
-    private static bool _fallback, _return;
-    private static uint _cancelledLoads;
+    private static bool _return, _returnSent;
+    private static string _fallback;
+    private static uint _loadTicket;
+    private static GameCanvas _loadingCanvas;
 
     private void Awake()
     {
-        _enabled = Config.Bind("Match", "Enabled", false, Words["rooms.note"]);
-        _shortcut = Config.Bind("Match", "Shortcut", false, Words["rooms.loop"]);
+        _mode = Config.Bind("Match", "Mode", Restaurant,
+            new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = Config.Bind("Match", "Room", 0,
             new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, 2)));
-        Panel.GameOptions += Draw;
+        _layout = Config.Bind("Match", "Layout", 0,
+            new ConfigDescription(Words["rooms.remix-layouts"], new AcceptableValueRange<int>(0, RemixPlan.Layouts)));
+        _drawing = Config.Bind("Match", "Drawing", 0,
+            new ConfigDescription(Words["rooms.drawings"], new AcceptableValueRange<int>(0, RoomCatalog.HostDrawing)));
+        _options = Panel.RegisterOptions(Id, Words, "rooms.menu", Options);
         new Harmony(Id).PatchAll(typeof(RoomsPlugin).Assembly);
     }
 
     private void OnDestroy()
     {
-        Panel.GameOptions -= Draw;
+        _options?.Dispose();
         Harmony.UnpatchID(Id);
         Leave();
     }
 
-    // 只读房主已加载的插件。进阶的任务换位、搬笼等会与本图冲突。
+    // 只读房主已加载的房规。客机即使关闭了自己的进阶开关，也可以参加房主的进阶对局。
     private static bool Advanced => Chainloader.PluginInfos.TryGetValue("ratlab.advanced", out var info) &&
         (!info.Instance || !info.Instance.Config.TryGetEntry<bool>("Match", "Enabled", out var enabled) || enabled.Value);
 
-    private static void Draw(Panel panel)
+    internal static bool HasAdvanced => Chainloader.PluginInfos.TryGetValue("ratlab.advanced", out var info) &&
+        info.Instance && info.Instance.isActiveAndEnabled && info.Metadata.Version.ToString() == Version;
+
+    private static bool Blocked => Advanced && _mode.Value != Shortcut;
+
+    private static int Select(Panel panel, ConfigEntry<int> setting, string title, string[] keys)
     {
-        panel.Page(Words, "rooms.menu", Options);
+        int selected = panel.Choice(Words[title], setting.Value, Array.ConvertAll(keys, key => Words[key]));
+        if (selected != setting.Value)
+            setting.Value = selected;
+        return selected;
     }
 
     private static void Options(Panel panel)
     {
-        bool loop = panel.Toggle(Words["rooms.loop"], _shortcut.Value);
-        if (loop != _shortcut.Value)
+        int mode = Select(panel, _mode, "rooms.select", Modes);
+        if (mode == Restaurant)
         {
-            _shortcut.Value = loop;
-            // 若手改配置把两项都打开，关掉捷径时也不要暗中切成拼房。
-            _enabled.Value = false;
+            panel.Note(Words["rooms.default"]);
+            return;
         }
-        if (loop)
-        {
-            int choice = panel.Step(Words["rooms.choose"], _room.Value, 0, 2);
-            if (choice != _room.Value)
-                _room.Value = choice;
-            panel.Note(Words["rooms.variants"]);
-            panel.Note(Words["rooms.shortcut"]);
-        }
-        bool active = _enabled.Value && !loop;
-        bool challenge = panel.Toggle(Words["rooms.title"], active);
-        if (challenge != active)
-        {
-            _enabled.Value = challenge;
-            if (challenge)
-                _shortcut.Value = false;
-        }
-        if (challenge)
-            panel.Note(Words["rooms.note"]);
-        if (Advanced && (loop || challenge))
+        if (Blocked)
             panel.Note(Words["rooms.blocked"]);
+        if (mode == Shortcut)
+        {
+            Select(panel, _room, "rooms.choose", Shortcuts);
+            panel.Note(Words[Advanced ? "rooms.passage" : "rooms.shortcut"]);
+            if (Advanced)
+                panel.Note(Words["rooms.passage-requirements"]);
+        }
+        else if (mode == Remix)
+        {
+            int layout = Select(panel, _layout, "rooms.remix-layout", Layouts);
+            panel.Note(Words[layout == 0 ? "rooms.random-note" : "rooms.route-" + layout]);
+            if (!Blocked)
+                panel.Note(Words["rooms.remix-note"]);
+        }
+        else
+        {
+            int drawing = Select(panel, _drawing, "rooms.drawing", Drawings);
+            panel.Note(Words["rooms.drawing-" + drawing]);
+            if (drawing == RoomCatalog.HostDrawing)
+                panel.Note(Words["rooms.host-folder"]);
+            if (!Blocked)
+                panel.Note(Words["rooms.note"]);
+        }
     }
 
-    private static bool Eligible(GameManager game) => (_shortcut.Value || _enabled.Value) && !Advanced &&
+    private static bool Eligible(GameManager game) => _mode.Value != Restaurant && !Blocked &&
+        (!Advanced || (HasAdvanced && Panel.AllHave("ratlab.advanced", Version) &&
+            game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays)) &&
+        (_mode.Value != Remix || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
         game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
         !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
         game.CurrentLevel.Id == LevelId.Restaurant && game.NetworkManager.ConnectedClientsIds.Count >= 2 &&
-        game.NetworkManager.ConnectedClientsIds.Count <= (_shortcut.Value ? 16 : 4);
+        game.NetworkManager.ConnectedClientsIds.Count <= (_mode.Value == Shortcut ? 16 : 4);
 
     // 房主本机执行同一 RPC 时会嵌套回调。一次原版过场只发一个提议。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.StartLoadLevelClientRpc))]
@@ -104,7 +147,11 @@ public sealed class RoomsPlugin : BaseUnityPlugin
             return;
         Close();
         if (__instance.IsHost && (__instance.WaitingForClientsEvent == null || !Eligible(__instance)))
+        {
+            if (_mode.Value != Restaurant)
+                _fallback = "rooms.fallback";
             return;
+        }
         _sync = new RoomSync(__instance);
         _sync.Open();
     }
@@ -160,12 +207,15 @@ public sealed class RoomsPlugin : BaseUnityPlugin
 
     private static void ShowLoading(TransitionScreen screen, Action show, float hold, bool startSound, bool endSound)
     {
-        // 这里早于协商。仅收到提议后又离房的客户端需要丢弃过期的遮罩与加载回执。
-        uint cancelled = _cancelledLoads;
+        // 这里早于协商。到原版回调实际显示加载画面时，再记下本次使用的画布。
+        uint ticket = ++_loadTicket;
         screen.StartTransition(() =>
         {
-            if (cancelled == _cancelledLoads)
-                show();
+            if (ticket != _loadTicket)
+                return;
+            if (_sync != null && _sync.Current(GameManager.instance))
+                _loadingCanvas = GameCanvas.instance;
+            show();
         }, hold, startSound, endSound);
     }
 
@@ -190,14 +240,18 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         if (map == null || map.RoundId != Round.Id || !BranchRound.Enabled || _sync == null || _return)
             return;
         Map.Changed -= Ready;
-        Panel.Notify(BranchRound.Shortcut == 0 ? Words.Format("rooms.ready", _sync.Seed) :
-            Words[BranchRound.Shortcut == 1 ? "rooms.store" : "rooms.office"]);
+        int drawing = BranchRound.Shortcut == 0 ? RoomCatalog.Choice(_sync.Seed) : 0;
+        Panel.Notify(BranchRound.Remix != null ? Words.Format("rooms.remix-ready", BranchRound.Remix.Layout + 1) :
+            drawing > 0 ? Words.Format("rooms.drawing-ready", Words[Drawings[drawing]]) :
+            BranchRound.Shortcut == 0 ? Words.Format("rooms.ready", _sync.Seed) :
+            Words[ShortcutRoute.IsOffice(BranchRound.Shortcut) ? "rooms.office" : "rooms.store"]);
     }
 
     private static void Fallback()
     {
+        string note = _sync?.InvalidHostMap == true ? "rooms.host-invalid" : "rooms.fallback";
         Close();
-        _fallback = true;
+        _fallback = note;
     }
 
     // 原版发送 LevelStart 之前已决定用哪张地图。没有生效包的客机在这里丢弃暂存种子。
@@ -206,8 +260,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     {
         if (!ReferenceEquals(__instance, GameManager.instance))
             return;
-        if (_fallback && __instance.IsHost)
-            Panel.Notify(Words["rooms.fallback"]);
+        if (__instance.IsHost && _mode.Value != Restaurant && _fallback != null && !BranchRound.Enabled && !_return)
+            Panel.Notify(Words[Blocked ? "rooms.blocked" : _fallback]);
         if (!BranchRound.Enabled && !_return)
             Close();
     }
@@ -253,6 +307,17 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         _return = true;
     }
 
+    internal static void Built() => _sync?.LocalBuilt();
+
+    // 已协商建图回执的模式等全员确认，仍由原版 RPC 负责放下过场遮罩。
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.FinishLoadLevelClientRpc))]
+    private static bool AllowRelease(GameManager __instance)
+    {
+        if (_sync == null || !_sync.Current(__instance) || !_sync.Building)
+            return true;
+        return !_return && _sync.AllowRelease();
+    }
+
     private void LateUpdate()
     {
         if (_sync == null)
@@ -260,27 +325,48 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         var game = GameManager.instance;
         if (!_sync.Current(game))
             Leave();
-        else if (_return)
+        else if (_return && !_returnSent)
         {
-            // 发布后某一端无法建图，不能单独回退。在原版初始化退出后请求整房返厅。
-            _return = false;
+            // 请求发出后，保留本轮标记直到收到返厅通知。迟到的 LevelStart 不能提前清理遮罩。
+            _returnSent = true;
             game.ReturnToLobbyServerRpc();
         }
+        else if (!_return)
+            _sync.PollBuild();
+    }
+
+    // 仅在重组局已决定退回主菜单时处理旧场景。原生过场先关闭 NGO，
+    // 后卸载餐厅。这段时间管道的路牌不能再从旧的 SpawnManager 查询对端。
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.DisconnectAndRestart))]
+    private static void LeavingRemix(GameManager __instance)
+    {
+        if (BranchRound.Remix == null || !ReferenceEquals(__instance, GameManager.instance) ||
+            __instance.CurrentGameState.Value != GameState.InGame)
+            return;
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+        foreach (var tube in UnityEngine.Object.FindObjectsByType<TeleportTube>(FindObjectsSortMode.None))
+            if (tube.gameObject.scene == scene && tube.MyPostit)
+                tube.MyPostit = null;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReturnToLobby))]
-    private static void Returning() => Leave();
+    private static void Returning(GameManager __instance)
+    {
+        if (ReferenceEquals(__instance, GameManager.instance))
+            Leave();
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ReturnToLobbyClientRpc))]
+    private static void Returned(GameManager __instance) => Returning(__instance);
+
     private static void Leave()
     {
         // 异常加载会跳过原版 FinishLoadLevelClientRpc，跨场景保留的画布仍遮着大厅。
-        if (_sync != null && _sync.Offered)
+        if (_sync?.CancelLoad() == true)
         {
-            _cancelledLoads++;
-            _sync.CancelLoad();
-            if (GameCanvas.instance != null)
-                GameCanvas.instance.ShowLoadingScreen = false;
+            _loadTicket++;
+            if (_loadingCanvas != null && ReferenceEquals(_loadingCanvas, GameCanvas.instance))
+                _loadingCanvas.ShowLoadingScreen = false;
         }
         Close();
     }
@@ -290,7 +376,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         Map.Changed -= Ready;
         _sync?.Dispose();
         _sync = null;
-        _return = _fallback = false;
+        _loadingCanvas = null;
+        _returnSent = _return = false;
+        _fallback = null;
         BranchRound.Reset();
     }
 }

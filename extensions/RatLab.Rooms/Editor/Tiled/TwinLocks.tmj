@@ -1,0 +1,664 @@
+{
+  "type": "map",
+  "version": "1.10",
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "infinite": false,
+  "width": 6,
+  "height": 4,
+  "tilewidth": 128,
+  "tileheight": 128,
+  "backgroundcolor": "#faf7ef",
+  "nextlayerid": 12,
+  "nextobjectid": 45,
+  "layers": [
+    {
+      "id": 1,
+      "name": "A",
+      "type": "objectgroup",
+      "color": "#248456",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 1,
+          "name": "",
+          "type": "",
+          "x": 0,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 2,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 7,
+          "name": "",
+          "type": "",
+          "x": 0,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "B",
+      "type": "objectgroup",
+      "color": "#c45819",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 3,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 8,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 9,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "C",
+      "type": "objectgroup",
+      "color": "#476ec9",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 4,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 5,
+          "name": "",
+          "type": "",
+          "x": 512,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 6,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 0,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "D",
+      "type": "objectgroup",
+      "color": "#997115",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 10,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 11,
+          "name": "",
+          "type": "",
+          "x": 512,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 17,
+          "name": "",
+          "type": "",
+          "x": 512,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "E",
+      "type": "objectgroup",
+      "color": "#8256c2",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 12,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 128,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 18,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 24,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "F",
+      "type": "objectgroup",
+      "color": "#138297",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 13,
+          "name": "",
+          "type": "",
+          "x": 0,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 19,
+          "name": "",
+          "type": "",
+          "x": 0,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 20,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "G",
+      "type": "objectgroup",
+      "color": "#b84462",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 14,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 15,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 16,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 256,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "H",
+      "type": "objectgroup",
+      "color": "#678723",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 21,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 22,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        },
+        {
+          "id": 23,
+          "name": "",
+          "type": "",
+          "x": 512,
+          "y": 384,
+          "width": 128,
+          "height": 128,
+          "rotation": 0,
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Doors",
+      "type": "objectgroup",
+      "color": "#1971b7",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 25,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 64,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 26,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 64,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 28,
+          "name": "",
+          "type": "",
+          "x": 704,
+          "y": 128,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 29,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 192,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 30,
+          "name": "",
+          "type": "",
+          "x": 64,
+          "y": 256,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 31,
+          "name": "",
+          "type": "",
+          "x": 384,
+          "y": 192,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 33,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 192,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 34,
+          "name": "",
+          "type": "",
+          "x": 128,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 35,
+          "name": "",
+          "type": "",
+          "x": 512,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 36,
+          "name": "",
+          "type": "",
+          "x": 448,
+          "y": 384,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 37,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 39,
+          "name": "",
+          "type": "",
+          "x": 256,
+          "y": 448,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 40,
+          "name": "",
+          "type": "",
+          "x": 640,
+          "y": 448,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "name": "Holes",
+      "type": "objectgroup",
+      "color": "#b74013",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 27,
+          "name": "",
+          "type": "",
+          "x": 576,
+          "y": 128,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 32,
+          "name": "",
+          "type": "",
+          "x": 320,
+          "y": 256,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 38,
+          "name": "",
+          "type": "",
+          "x": 576,
+          "y": 384,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Stations",
+      "type": "objectgroup",
+      "color": "#622470",
+      "draworder": "topdown",
+      "x": 0,
+      "y": 0,
+      "visible": true,
+      "opacity": 1,
+      "objects": [
+        {
+          "id": 41,
+          "name": "Bell",
+          "type": "",
+          "x": 576,
+          "y": 64,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 42,
+          "name": "Valve",
+          "type": "",
+          "x": 576,
+          "y": 448,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 43,
+          "name": "Nest",
+          "type": "",
+          "x": 64,
+          "y": 192,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        },
+        {
+          "id": 44,
+          "name": "Cage",
+          "type": "",
+          "x": 704,
+          "y": 320,
+          "width": 0,
+          "height": 0,
+          "rotation": 0,
+          "visible": true,
+          "point": true
+        }
+      ]
+    }
+  ],
+  "tilesets": []
+}

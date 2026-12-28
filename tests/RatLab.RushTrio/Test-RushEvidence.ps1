@@ -37,12 +37,19 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RushRejection host 'channel=ratlab\.advanced\.v22' 'channel=ratlab.advanced.v16' 'channel='
+    Test-RushRejection host 'channel=ratlab\.advanced\.v23' 'channel=ratlab.advanced.v22' 'channel='
+    Test-RushRejection $seats.Chef 'plugins=0\.0\.23 ' 'plugins=0.0.22 ' 'plugins='
+    Test-RushRejection $seats.Chef ' meal=21 ' ' meal=17 ' 'channel='
+    Test-RushRejection $seats.None ' intent=17' ' intent=16' 'channel='
+    Test-RushRejection $seats.Strongman ' OK v23 meal 17 \+ epoch 4' ' FAIL unexpected meal request' 'unexpected errors'
+    Test-RushRejection host ' OK v23 wire sizes' ' unexpected packet bytes=21 sender=1' 'unexpected errors'
     Test-RushRejection $seats.Strongman ' payload=236 ' ' payload=218 ' 'payload='
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'
     Test-RushRejection $seats.Strongman 'score=0->1 amount=100 energy=100' 'score=0->1 amount=100 energy=95' 'meal id='
     Test-RushRejection $seats.Strongman 'prices charge=35' 'prices charge=50' 'prices charge='
     Test-RushRejection $seats.None 'prices charge=35 pull=5' 'prices charge=35 pull=17' 'prices charge='
+    Test-RushRejection $seats.Strongman 'tugSettings required=20' 'tugSettings required=10' 'tugSettings required='
+    Test-RushRejection $seats.Strongman ' held=True shown=True' ' held=True shown=False' 'pullMeter stage='
     Test-RushRejection $seats.Chef 'huntSettings seconds=20' 'huntSettings seconds=7' 'huntSettings seconds='
     Test-RushRejection $seats.Strongman 'speed=25 pressure=15' 'speed=25 pressure=3' 'huntSettings seconds='
     Test-RushRejection host ' OK lobby retires match' ' bad session' 'lobby retires match'
@@ -50,6 +57,9 @@ try {
     Test-RushRejection $seats.Chef ' eye=\S+ peakSpeed=' ' eye=0.0000 peakSpeed=' 'retained heading'
     Test-RushRejection $seats.Chef ' bodyError=\S+' ' bodyError=8.0000' 'manual look correction'
     if ($guest) {
+        Test-RushRejection $seats.Strongman 'guest-3 progress=1/20' 'guest-3 progress=3/20' 'pullMeter stage=guest-3'
+        Test-RushRejection host 'chefReady bytes=5 sender=\d+' 'chefReady bytes=5 sender=0' 'chefReady bytes=5'
+        Test-RushRejection host ' action=4 epoch=' ' action=0 epoch=' 'chefReady bytes=5'
         Test-RushRejection host 'guestEmit count=1 recipient=\d+' 'guestEmit count=1 recipient=0' 'guestEmit count=1'
         Test-RushRejection $seats.Chef 'guestWire bytes=40' 'guestWire bytes=39' 'guestWire bytes=40'
         Test-RushRejection $seats.Chef 'guestWire bytes=40 kind=13 phase=4' 'guestWire bytes=40 kind=13 phase=1' 'guestWire bytes=40'
@@ -63,6 +73,7 @@ try {
         Test-RushRejection $seats.Strongman 'energy=85 leaks=0' 'energy=80 leaks=0' 'guestRoute'
         Test-RushRejection $seats.None 'ordinaryF actor=\d+' 'ordinaryF actor=999999' 'ordinaryF actor='
     } else {
+        Test-RushRejection $seats.Strongman 'empty progress=10/20' 'empty progress=13/20' 'pullMeter stage=empty'
         Test-RushRejection host '(emit kind=13 phase=4 .*? recipient=)0' '${1}1' 'emit kind=13'
         Test-RushRejection host ' feet=\S+ skin=' ' feet=0.035000 skin=' 'contact height'
         Test-RushRejection host ' maxXZ=\S+' ' maxXZ=0.013208' 'fixed step'

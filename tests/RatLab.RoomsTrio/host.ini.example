@@ -1,0 +1,6 @@
+[Match]
+Enabled = false
+SkillSlots = 0
+MoveEmptyCage = false
+ExpandedGoals = false
+GoalLock = false

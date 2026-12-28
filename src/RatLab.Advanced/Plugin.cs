@@ -12,6 +12,7 @@ public sealed class Plugin : BaseUnityPlugin
 {
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
+    private System.IDisposable _options;
     private static float _nextFrame;
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
@@ -29,7 +30,7 @@ public sealed class Plugin : BaseUnityPlugin
     private void Awake()
     {
         _settings = new HostOptions(Config);
-        Panel.GameOptions += _settings.Draw;
+        _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw);
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
@@ -41,7 +42,7 @@ public sealed class Plugin : BaseUnityPlugin
         Round.Taunted -= OnTaunt;
         Round.Ended -= Session.EndHostMatch;
         Round.Started -= StartMatch;
-        Panel.GameOptions -= _settings.Draw;
+        _options?.Dispose();
         Harmony.UnpatchID(Id);
         Session.Close();
     }
@@ -94,9 +95,9 @@ public sealed class Plugin : BaseUnityPlugin
         }
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, rats.Count, Pick, _settings.Allows),
-            Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows, _settings.QuickCarry);
+            Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep), _settings.Allows, _settings.QuickCarry);
         if (_settings.ExpandedGoals && Panel.AllHave(Id, Panel.Version))
-            ServiceTask.Draw(game);
+            ServiceTask.Draw(game, _settings.AllowedGoals);
         if (chefs.Count == 1 && Round.ControlledPlayer(chefs[0]) is ChefController chef)
             ChefSkills.Offer(chef, rats.Count, Pick, _settings.Allows);
     }

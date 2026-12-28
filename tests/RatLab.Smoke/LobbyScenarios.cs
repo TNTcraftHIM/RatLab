@@ -82,11 +82,17 @@ internal static partial class Scenarios
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             slots.Value = 5;
+            MatchOption("ExpandedGoals").Value = false;
+            MatchOption("GoalOvens").Value = false;
+            MatchOption("GoalDoors").Value = false;
             Time.time = 2.375f;
             Draw();
             Time.time = 2.875f;
             Draw();
             changed = replies.Last().Bytes;
+            MatchOption("ExpandedGoals").Value = true;
+            MatchOption("GoalOvens").Value = true;
+            MatchOption("GoalDoors").Value = true;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             foreach (int raw in new[] { -2, 55 })
             {
@@ -144,7 +150,7 @@ internal static partial class Scenarios
         Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
         Draw();
         Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
-            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains("0.0.22")),
+            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains("0.0.23")),
             "a version mismatch shows the reported and expected versions on the selected member");
         Draw("下一页");
         Draw();
@@ -194,23 +200,58 @@ internal static partial class Scenarios
         Require(Panel.ReadOnly && UiProbe.Buttons.Contains("模组状态"), "guests can navigate to module status");
         if (enabled != null)
         {
-            Require(UiProbe.Toggles["进阶对抗"] && !enabled.Value && !Draw("进阶对抗") && !enabled.Value,
+            Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0 && UiProbe.Buttons.Contains("进阶对抗"),
+                "guest home has only module entrances");
+            OpenPage("进阶对抗");
+            Require(UiProbe.Toggles["启用进阶对抗"] && !enabled.Value && !Draw("启用进阶对抗") && !enabled.Value,
                 "server settings override guest display without editing the local advanced toggle");
-            OpenPage("老鼠职业");
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
+            var copy = new TextTable(_advanced.GetType(), "settings");
+            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "the guest sees the host's four-rat preview");
             Require(UiProbe.Steps["技能鼠上限"] == 3 && !Draw("技能鼠上限+") && slots.Value == 3 &&
                 !Draw("恢复本页默认"), "guests can inspect a room subpage without changing values or running resets");
             messages.Inject(0, ForGuest(changed), TestProtocol.Lobby);
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
-            Require(UiProbe.Steps["技能鼠上限"] == 5 && UiProbe.Notes.Contains("老鼠职业") &&
+            Require(UiProbe.Steps["技能鼠上限"] == 5 && UiProbe.Notes.Contains("进阶对抗") &&
                 UiProbe.Buttons.Contains("Back to room rules") && slots.Value == 3 && !enabled.Value,
                 "a live update refreshes the open page, preserves the host's labels and leaves the guest's local values untouched");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)), "the refreshed preview uses the host's changed cap");
+            OpenPage("地图与任务");
+            Require(!UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value,
+                "guest sees the host's disabled master without changing local settings");
+            OpenFeature("扩展任务池");
+            Require(!UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles["厨房门留缝"] &&
+                !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
+                "the guest can inspect a disabled feature but cannot edit its saved choices");
+            messages.Inject(0, current, TestProtocol.Lobby);
+            Draw();
+            Require(UiProbe.Toggles.Count == 3 && UiProbe.Toggles.Values.All(v => v) &&
+                UiProbe.Notes.Any(n => n.Contains("3/3")), "an incoming preset refreshes the open nested task page");
+            BackToPage("地图与任务");
+            BackToPage("进阶对抗");
+            OpenPage("老鼠职业");
+            Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
+            Require(UiProbe.Toggles.Count == 10 && !Draw("大力士"), "guest quick toggles are inert");
+            OpenFeature("大力士");
+            Require(UiProbe.Steps.Count == 5 && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),
+                "guest sees nested role settings and descriptions with no reset");
+            BackToPage("老鼠职业");
+            BackToPage("进阶对抗");
+            OpenPage("厨师流派");
+            OpenFeature("隐行者");
+            Require(UiProbe.Notes.Count > 1 && UiProbe.Steps.Count == 0, "description-only styles are readable");
+            BackToPage("厨师流派");
+            BackToPage("进阶对抗");
             BackToRules();
         }
         if (_qol != null)
+        {
+            OpenPage("房间与救援");
             Require(!Draw("总人数-") && !Draw("逆风开笼"), "guests cannot change player limits or rescue rules");
+            BackToRules();
+        }
         OpenPage("模组状态");
         Require(UiProbe.Notes.Contains("5 人 · 2 人已上报") && UiProbe.Notes.Any(note => note.Contains("· 你")) &&
             UiProbe.Notes.Any(note => note.Contains("· 房主")), "the guest identifies the host, their own report and absent peers");

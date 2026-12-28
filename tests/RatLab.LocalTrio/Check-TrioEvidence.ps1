@@ -2,7 +2,9 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token,
+    [switch]$Marks,
+    [switch]$Miss
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
@@ -17,6 +19,9 @@ if (!$version -or $manifest.scope -cne 'RatLab.LocalTrio' -or $manifest.pluginVe
 }
 $logs = @{}
 $seats = @{}
+$markLines = @{}
+$requested = if ($Miss) { 'hit-miss' } elseif ($Marks) { 'hit' } else { '' }
+$profile = ''
 function Require-TrioRecord([string]$Pattern, [string]$What) {
     if (@($lines -cmatch $Pattern).Count -ne 1) { throw "$role expected one $What" }
 }
@@ -26,10 +31,17 @@ foreach ($role in 'host','one','two') {
     $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL ')
     if ($problems.Count) { throw "$role failed: $($problems | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
+    $markLines[$role] = @($lines -cmatch ' mark-')
+    if ($role -ceq 'host' -and @($lines -cmatch ' mark-profile=').Count) {
+        $profile = (@($lines -cmatch ' mark-profile=')[0] -split ' mark-profile=')[-1]
+    }
+    if (($requested -and $profile -cne $requested) -or $profile -cnotin '','hit','hit-miss' -or
+        (!$profile -and $markLines[$role].Count)) { throw "Invalid or missing mark profile on $role" }
+    $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v22 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$' 'v22 wire layout'
-    Require-TrioRecord ' OK shuffled v22 layout and no hunt or trap$' 'v22 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v23 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$' 'v23 wire layout'
+    Require-TrioRecord ' OK shuffled v23 layout and no hunt or trap$' 'v23 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
@@ -51,7 +63,7 @@ foreach ($role in 'host','one','two') {
     if (!$seat.identity.EndsWith("|$ids")) { throw "$role module IDs changed" }
     $frames = if ($hostSide) { '0' } else { '[1-9]\d*' }
     $lost = if ($shell) { '[1-9]\d*' } else { '0' }
-    $reports = if ($hostSide) { 1 } else { 0 }
+    $reports = if ($hostSide) { $reportCount } else { 0 }
     Require-TrioRecord ' PASS checks=' 'completion record'
     Require-TrioRecord " PASS checks=[1-9]\d* epoch=$epoch frames=$frames dropped=$lost reports=$reports echoes=0 voice=Disabled$" 'clean exit'
     foreach ($phase in 'baseline','exit') {
@@ -79,7 +91,7 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord " nativeF actor=$($seat.actor) count=1 canControl=True$" 'owned F press'
         Require-TrioRecord ' wire accepted=[1-9]\d* paired=[1-9]\d* recruited=[1-9]\d* ' 'paired and recruited snapshots'
     } else {
-        Require-TrioRecord ' report bytes=' 'camera report'
+        if (@($lines -cmatch ' report bytes=').Count -ne $reportCount) { throw 'Unexpected number of camera reports.' }
         Require-TrioRecord ' Echo id=' 'private echo'
         $hostLines = $lines
     }
@@ -117,7 +129,7 @@ $prefix = "$($chef.epoch)|$($chef.actor)/0|$($pilot.actor)/$($pilot.local)|$($ou
 if (!$chef.identity.StartsWith($prefix) -or $chef.identity -cne $pilot.identity -or $chef.identity -cne $outer.identity -or
     @($seats.Values.epoch | Select-Object -Unique).Count -ne 1 -or @($seats.Values.local | Select-Object -Unique).Count -ne 3 -or
     @($seats.Values.actor | Select-Object -Unique).Count -ne 3) { throw 'Different epochs, actors, owners, layouts or module IDs.' }
-if (@($hostLines -cmatch " report bytes=32 epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne 1 -or
+if (@($hostLines -cmatch " report bytes=32 epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne $reportCount -or
     @($hostLines -cmatch " Echo id=ratlab-echo-$($pilot.actor) ").Count -ne 1) { throw 'Wrong report sender, body or target.' }
 foreach ($stage in 'worn','moving','stale','resumed','free') {
     $free = $stage -in 'stale','free'
@@ -131,5 +143,8 @@ if ($maps) {
     if (@((Get-Content -LiteralPath $logs.host) -cmatch '\[MapNotes\] snapshot .*goals=2 \[').Count -eq 0) {
         throw 'Missing the two revealed host objectives.'
     }
+}
+if ($profile) {
+    & "$PSScriptRoot/Check-Marks.ps1" -Records $markLines -Seats $seats -Profile $profile
 }
 Write-Output "Trio evidence complete for $Token"

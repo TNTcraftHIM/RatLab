@@ -8,6 +8,27 @@ internal static class RoomHints
 {
     private static string LocationFor(GameGoal goal)
     {
+        if (BranchRound.Passage)
+            return null;
+        if (BranchRound.Remix is RemixPlan plan)
+        {
+            if (goal == GameGoal.RingBell)
+                return RoomsPlugin.Words[(plan.Layout, plan.Spot) switch
+                {
+                    (3, 0) => "rooms.remix-office-se",
+                    (3, 1) => "rooms.remix-store-ne",
+                    (_, 0) => "rooms.remix-office",
+                    _ => "rooms.remix-store"
+                }];
+            if (goal == GameGoal.TriggerAlarm)
+                return RoomsPlugin.Words[plan.Layout switch
+                {
+                    0 or NativeRemix.DoubleLoop or NativeRemix.MousePassage => "rooms.remix-east-wall",
+                    1 or 2 => "rooms.remix-south-wall",
+                    _ => "rooms.remix-store-wall"
+                }];
+            return null;
+        }
         if (!BranchRound.Enabled || goal is not (GameGoal.RingBell or GameGoal.OverflowSinkKitchen))
             return null;
         int room = BranchRound.Shortcut;
@@ -24,7 +45,13 @@ internal static class RoomHints
         // 原版铃和水槽在题名中写死了“厨房”。改地点时，任务卡、短清单与完成划线必须一起改。
         if (LocationFor(goal) is not string place)
             return;
-        __result = "• " + RoomsPlugin.Words[goal == GameGoal.RingBell ? "rooms.bell" : "rooms.sink"];
+        string key = goal switch
+        {
+            GameGoal.RingBell => "rooms.bell",
+            GameGoal.TriggerAlarm => "rooms.remix-alarm",
+            _ => "rooms.sink"
+        };
+        __result = "• " + RoomsPlugin.Words[key];
         if (addLocation)
             __result += " <size=70%>(" + place + ")</size>";
     }
@@ -33,7 +60,7 @@ internal static class RoomHints
     private static void Refresh(GameScreen __instance)
     {
         // 客机上牌组变更可能晚于首次绘制。地图扩展单独安装时也要刷新右下角清单。
-        if (BranchRound.Enabled)
+        if (BranchRound.Enabled && !BranchRound.Passage)
             __instance.UpdateTodo();
     }
 
@@ -62,8 +89,11 @@ internal static class RoomHints
             return;
         var item = __instance.GameMessageParent.GetChild(__state).GetComponent<GameMessageElement>();
         if (item && item.MessageText)
-            item.MessageText.text = RoomsPlugin.Words.Format(
-                goal == GameGoal.RingBell ? "rooms.bell-complete" : "rooms.sink-complete",
-                string.IsNullOrEmpty(userName) ? "Rat" : userName);
+            item.MessageText.text = RoomsPlugin.Words.Format(goal switch
+            {
+                GameGoal.RingBell => "rooms.bell-complete",
+                GameGoal.TriggerAlarm => "rooms.remix-alarm-complete",
+                _ => "rooms.sink-complete"
+            }, string.IsNullOrEmpty(userName) ? "Rat" : userName);
     }
 }

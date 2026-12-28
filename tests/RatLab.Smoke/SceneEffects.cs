@@ -9,7 +9,7 @@ internal static class ToiletSupply
 {
     internal static bool CanSupply(int nearby) => nearby >= 8;
     internal static bool Ensure(int needed) => needed <= 0;
-    internal static bool Recover(int missing, Dictionary<ulong, PickUpInteractable> paper) => false;
+    internal static bool Recover(int remaining, int live, Dictionary<ulong, PickUpInteractable> paper) => false;
     internal static void ReturnLost(PickUpInteractable item) { }
     internal static void Reset() { }
 }
@@ -40,7 +40,8 @@ internal static class CloakVisual
 internal static class Restaurant
 {
     public static int Layout { get; private set; }
-    public static int Draw(bool goals, bool ritual) => Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count));
+    public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None) =>
+        Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count), keep: keep);
     public static void Apply(int layout) => Layout = layout;
     public static void PlaceRing() { }
 }
@@ -93,6 +94,7 @@ internal static class FieldEffects
     static FieldEffects()
     {
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
+        TaskScene.PracticeToilets = () => ToiletPair.Find(requireNearby: true)?.Status ?? 0;
         TaskScene.Nearest = ServiceTask.FindNearest;
         UiProbe.Hidden = Stealth.Hidden;
         UiProbe.NotifySwap = (actor, recipient) =>

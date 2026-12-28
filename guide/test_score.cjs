@@ -37,8 +37,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
-      "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "让两扇厨房门留缝 8 秒",
-      "任务锁定", "30 秒", "强化鼠夹", "41 项技能参数",
+      "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸", "让两扇厨房门留缝 8 秒",
+      "名额预告", "地图玩法", "原餐厅", "餐厅捷径", "拼房挑战", "原房重组", "四选一", "2–4 人", "随机只抽 A–E，F 需手选",
+      "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
+      "客机无需复制地图", "需关闭进阶对抗", "只加通路，服务铃",
+      "任务锁定", "30 秒", "强化鼠夹", "41 项技能参数", "共 44 项参数", "厨师通用", "地图与任务",
+      "技能鼠上限", "同一具身体只能吃一次", "补纸无累计上限",
       "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停", "两只都晕 3.5 秒",
       "被抱时按一次 F 挣脱", "按住 E 1 秒", "15 秒冲刺免耗", "拉扯满 20 次", "击晕厨师 1 秒", "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "锁定开始时收到通知", "任务交互行显示剩余时间",
@@ -60,17 +64,69 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/,
       /按住左 Shift 或(?:手柄)? RT 瞄准，松开投出/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
-    const stale = page.match(/__(?:VERSION|SLOTS)__|弧线预警|看到弧线就横移|预警后中断或投空/);
+    const stale = page.match(/__(?:VERSION|SLOTS|HOST_MAP)__|弧线预警|看到弧线就横移|预警后中断或投空|追逐参数|侦察与支援参数|厨师参数|冲锋与追猎参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
+    assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗/);
   }
+  assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
+  assert.ok(html.includes("拼房挑战和原房重组需关闭进阶对抗"));
+  assert.ok(html.includes("捷径只加通路，服务铃、任务和法阵按进阶设置"));
+  assert.ok(html.includes("进阶对抗搭配餐厅捷径时照常分配职业"));
   for (const key of ["Scarecrow", "WatchTenths", "ThrowStunTenths", "ShoveTenths", "StrongCd", "StrongCost", "StrongTugs", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（7 项）",
-    "「厨师流派」单独调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
+  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "模组 → 玩法 → 职业", "恢复本页默认",
+    "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）", "投掷击晕 3.5 秒（1–6 秒），默认填 35（10–60）",
     "击退厨师 3.5 米（0.5–5 米），默认填 35（5–50）", "追猎时长 20 秒", "每只笼鼠加耗 15%",
     "快躲开，稻草人要报警了！", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
+});
+
+test("the offline menu finder resolves role, option and key without an external lookup", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+  const {settings} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  const source = html.slice(html.indexOf("function findSettings()"), html.indexOf("function updateTugEstimate()"));
+  const fields = {settingQuery:{value:""}, settingPaths:{}};
+  for (const id of Object.keys(fields)) assert.ok(html.includes('id="' + id + '"'));
+  new Function("$", "settings", source)(id => fields[id], settings);
+  const search = term => {
+    fields.settingQuery.value = term;
+    fields.settingQuery.oninput();
+    return fields.settingPaths.textContent;
+  };
+  assert.equal(search("大力士").split("\n").length, 6);
+  assert.match(search("强度不存在"), /没有匹配项/);
+  assert.match(search("  strongtugs "), /房间规则 → 进阶对抗 → 老鼠职业 → 大力士 → 挣脱所需拉扯（次）/);
+  assert.match(search("报警前等待"), /厨师流派 → 守望者 → 报警前等待（秒）.*WatchTenths/);
+  assert.match(search("投掷手 击晕"), /厨师流派 → 投掷手 → 投掷击晕（秒）.*ThrowStunTenths/);
+  assert.match(search("牧羊人"), /详情仅有说明/);
+  assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
+  for (const [term, title, key] of [
+    ["人数", "总人数", "[Room] Players"],
+    ["逆风救援", "逆风开笼", "[Cage] Rescue"],
+    ["数独", "数独开笼", "[Cage] Sudoku"]
+  ]) {
+    const path = "房间规则 → 房间与救援 → " + title + "　·　" + key;
+    for (const word of [term, title, key]) assert.equal(search(word), path);
+  }
+  assert.equal(search("房间与救援").split("\n").length, 3);
+  for (const [group, keys] of [
+    ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视和酒瓶", ShuffleSafe:"保险箱和密码纸"}],
+    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝"}]
+  ]) {
+    for (const [key, label] of Object.entries(keys)) {
+      const expected = "房间规则 → 进阶对抗 → 地图与任务 → " + group + " → " + label + "　·　[Match] " + key;
+      assert.equal(search(key), expected);
+      assert.equal(search(label), expected);
+    }
+  }
+  assert.match(search("鼠道厨房"), /地图玩法 → 地图模式 → 原房重组 → 房间布局.*6 鼠道厨房.*Layout/);
+  assert.match(search("捷径房间"), /地图玩法 → 地图模式 → 餐厅捷径 → 捷径房间.*Room/);
+  for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
+    "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
+    assert.equal(search(term), "房间规则 → 地图玩法 → 地图模式 → 拼房挑战 → 拼房地图 · 0 随机生成 · 1 码头 · 2 双闸回廊 · 3 折返廊 · 4 房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Drawing");
+  }
+  assert.equal(search("  "), "");
 });
 
 test("the offline tug estimate checks the full host range and allows exactly the power cap", () => {

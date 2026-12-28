@@ -1,51 +1,96 @@
-# 分店与餐厅捷径的同机双端验收
+# v23 地图与进阶捷径双端探针
 
-在两个独立的 Windows x64 游戏副本上，用原版 NGO 和 UnityTransport 验证拼房挑战、餐厅西侧的两种捷径，以及扩展缺失时的回退。探针只用于隔离验收，不装入日常游戏。常规构建和发行包不包含此项目。
+仅用于 Windows x64 上的独立游戏副本。当前候选使用 `ratlab.rooms.7.0.0.23`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing`。通常客机保持这四项为 0，进阶捷径的对照局故意让客机选原房重组，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
-## 准备和运行
+## 准备与复跑
 
-使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经校验的 v22 整包或升级包。将压缩包与可信的 SHA256SUMS.txt 放在一起。把 RATLAB_GAME_DIR 指向游戏目录，也可以给准备命令加 `-GameDir`。首次离线准备可加 `-LoaderArchive` 指定锁定版本的 BepInEx 原包。
-
-在仓库根目录运行以下命令。只有带 `-Run` 的最后一条会启动游戏。
+以下命令以候选仓库为当前目录。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890 和通过 SHA256SUMS 校验的同版 v23 四插件包。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
-$target = './.artifacts/rooms-l2'
-./tests/RatLab.RoomsPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v22-Update.zip -Destination $target
-./tests/RatLab.RoomsPair/run.ps1 -Destination $target
-./tests/RatLab.RoomsPair/run.ps1 -Destination $target -Scenario All -Run
+$target = './.artifacts/rooms-pair'
+$pair = './tests/RatLab.RoomsPair'
+& "$pair/prepare.ps1" -Package ./.artifacts/dist/RatLab-v23-Update.zip -Destination $target
+& "$pair/run.ps1" -Destination $target -Scenario PlayerMaps -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario PlayerMaps -Run
+& "$pair/run.ps1" -Destination $target -Scenario GuestMap -Run
+& "$pair/run.ps1" -Destination $target -Scenario MissingGuestMap -Run
+& "$pair/run.ps1" -Destination $target -Scenario Drawings -Run
+& "$pair/run.ps1" -Destination $target -Scenario MissingDrawing -Run
+& "$pair/run.ps1" -Destination $target -Scenario Combo -Run
+& "$pair/run.ps1" -Destination $target -Scenario ComboMissing -Run
+& "$pair/run.ps1" -Destination $target -Scenario E1 -Run
+& "$pair/run.ps1" -Destination $target -Scenario CaptureD -Run
 ~~~
 
-- 准备时选一个新目录，位于仓库外或仓库的 `.artifacts` 下，预留三份副本的空间。准备脚本复用[原版双端检查](../RatLab.LocalPair/README.md)核验游戏、加载器和包内四插件，从本次源码编译 MapLoader、Rooms 和探针。更换源码、插件或探针后重新准备。
-- `Both` 跑五局，`Missing` 跑两局。默认 `All` 顺序执行两组，每次只启动两个进程。缺件客机保留四插件与 MapLoader，仅缺少 Rooms。所有副本均关闭进阶，两个地图开关初始关闭。运行前若检测到其他游戏进程，脚本会退出。
-- 进程使用隐藏批处理、副屏参数、静音、低优先级、24 帧上限和本机 127.0.0.1 的 27841 端口。沿用[双端隔离](../RatLab.LocalPair/Isolation.cs)和[三端隔离](../RatLab.LocalTrio/TrioIsolation.cs)，阻止 Steam、语音广播、设置保存、成就与帽子解锁。配置和存档从副本内不存在的目录读取，简体中文只在进程内生效。
-- 探针限时 420 秒，外层看护 455 秒。中断时可在副本父目录创建空文件 `<本轮代号>-abort`。脚本通知进程正常退出，必要时只终止本次创建且路径仍匹配的进程。
+准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，需保留三份独立副本的空间。准备脚本复用 LocalPair 的游戏、加载器及包验证，编译本次 Rooms、MapLoader 与探针，生成主机 host、客机 one、缺件客机 missing。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
-## 每局检查
+| 场景 | 内容 |
+| --- | --- |
+| E1、E0 | 双环厨房。每个场景一局，便于失败后单独复跑。 |
+| A0、A1 至 F0、F1 | 任一布局和铃位的一局。A 交错厨房、B 并排厨房、C 双厨换向、D 交错库房、E 双环厨房、F 鼠道厨房。1 是货架铃位、普通主题，0 是茶几铃位、节日主题。F 只手选。 |
+| Remix | 同一组主客连续 E1 和 E0，换边并更换任务完成顺序。 |
+| Matrix | 每局重新启动两个进程。先 E1 和 E0，然后 A、B、C、D、F 各两个铃位。失败后可指定单一场次复跑。 |
+| Reconnect | E1 进入对局、核对初始食物后，房主从进行中断开。双方回到主菜单并检查状态清理。同一批进程重开房，确认消息管理器已替换，再完整完成 E0。 |
+| CaptureD / CaptureE / CaptureF | 分别跑 D1 货架下、E0 和 F1 警报旁。厨师从出生点步行拦截、瞄准抓鼠、抱鼠过门、投笼，验证原版鼠全被捕终局。E 由客机当厨师。每种用例会交换角色再开一局普通餐厅，核验原机关、出生点及计分回收。 |
+| Capture | 依次独立执行 CaptureD、CaptureE、CaptureF。 |
+| CaptureOpen | D1 的鼠先走到空笼门口，按原生交互键等待开锁和自动回关，再走到货架下进行完整抓捕。 |
+| CaptureDrop | E0 的厨师在抓鼠后先主动松手，待鼠重新落地走回警报器，再次瞄准、抓鼠并完成送笼。 |
+| MissingRemix | 房主请求 E1，客机缺少 Rooms。须回退普通四星餐厅、原位机关和五张候选卡。 |
+| AdvancedConflict | 房主同时选 E1 和进阶，禁止地图提议，要求双方进入同一有效进阶局，地图扩展不生效。 |
+| Combo | 同组主客连续四局。进阶开启时先走备货间，再两次走值班室，最后关闭进阶和捷径复核普通餐厅。检验鼠厨角色、两门通行、电视与纸签换位、服务铃位置及一次原生计分。 |
+| ComboMissing | 客机没有 Rooms。捷径提议回退，进阶玩法继续生效。第二局回普通餐厅。 |
+| Drawings | 同一组主客依次进入码头、双闸回廊和折返廊。房主依次选 `Drawing` 1、2、3。客机保持 0。第二局交换鼠厨，先开水再按铃，第三局换回。 |
+| GuestMap | 连续四局。第一局缺文件回原餐厅。第二局加载 168 字节的手绘图，第三局加载另一张恰好 1024 字节的图。两局都在发出提议后立即替换房主文件。第四局拒绝 1025 字节文件，全员回原餐厅。 |
+| MissingGuestMap | 房主有有效文件，客机缺少 Rooms。确认没有收到同版回执时，全员保留原餐厅。 |
+| PlayerMaps | 两局均加载玩家地图。第一局房主用 ScreenedHatch，客机留着 SplitDining。第二局交换两份文件和鼠厨身份。核对客机实际解码的原文字节、自己的文件、门洞、两项原生计分和返厅恢复。 |
+| MissingDrawing | 房主选码头，客机缺少 Rooms。两端都应保留原餐厅、四星、五张候选卡和原位机关。 |
+| Trial | 顺序执行 Remix、MissingRemix、AdvancedConflict 和 Reconnect。 |
+| Both、Missing、All | 保留旧的拼房、餐厅捷径、普通餐厅恢复和缺件回退检查。Both 五局，Missing 两局，默认 All 只顺跑这两组。 |
 
-| 组别 | 局次 | 预期结果 |
-| --- | --- | --- |
-| Both | 1、2 | 首局客机当鼠，先按铃再打开厨房水槽。次局房主当鼠，先等水槽溢出再按铃。对照两端的 24 格、38 条边、食物、笼、机关、任务卡与角色。原版脱困后留在分店。任务卡和短清单按本局房号显示 A 至 H 区。两项各得一分，原版胜负和计分屏确认鼠胜。 |
-| Both | 3、4 | 先用备货间，再换值班室。双方检查原版鼠、厨师、笼和厨房水槽的位置。检测西侧两个门口的通路和铃的网络编号、坐标。任务卡和短清单分别显示“备货间”和“值班室”。原版四星、五张候选卡。铃完成后鼠得一分，剩三星，比赛继续，房主主动返厅。 |
-| Both | 5 | 关闭两个开关，普通地图恢复原通风管位置的墙面与服务铃，保留原版五张候选卡。 |
-| Missing | 1、2 | 房主先开拼房，再开备货间。客机没有 Rooms，双方都须保留普通地图、原版任务和原位的铃。 |
+所有进程用副屏、静音、隐藏批处理、低优先级、24 帧上限以及 `127.0.0.1:27841`。沿用 LocalPair 和 TrioIsolation 的平台、语音、存档、输入与奖励隔离。若发现已打开的游戏则停止。单组内部限时 420 秒，外部看护 455 秒。中断时可在副本父目录放置空文件 `<运行代号>-abort`。仅对本次创建且路径仍匹配的进程执行超时清理。
 
-每次返厅核对四星设置、扩展状态与临时物件清理。两组结束时都要复位开关并走正常断开流程。
+## 证据含义
 
-两端还要核对地图频道修订号、任务卡标题、短清单和完成通知。捷径只移动服务铃，厨房水槽仍在原位。拼房里两件机关都移走，标题里不能再写厨房。通知应保留完成任务的玩家名。
+内置拼房、房主自带图、原房重组和进阶捷径都要等待建图回执。两端必须在原生加载遮罩仍显示、建图已放行时，观察到本地角色仍无法控制。遮罩消失后，同一端必须恢复原生控制。随机拼房、普通捷径和未启用地图的回退局沿用原版流程。
 
-两种捷径房间各有三个铃位。备货间的三处货架朝向依次是左、右、左，值班室的茶几、矮柜、书桌依次朝左、后、右。每局用两端收到的同一个种子除以 3 取余，按 0、1、2 选取铃位。日志记录种子、铃位、接近方向和毫米坐标。双端每次各测一种房型的一个落点，检查器的合成样本另覆盖全部六个落点。
+[进阶捷径](Combo.cs) 固定侦察鼠和听声厨师，关闭扩充任务池。第一局沿用进阶自然抽签，第二、三局让房主分别选择现有主表的第 68 行和第 5 行，保留原法阵编号。检查电视移走或留在办公室时的通路、线索、任务卡、角色归属和网络同步。服务铃归进阶模块管理。为了每局看见任务卡，探针把铃放进首批明牌。鼠会在门前定位一次，之后沿通道[连续走过两道门](ComboWalk.cs)。第二局另行定位到铃旁验证原生计分，不能由此推断从通道出口到铃的全程寻路。第四局回普通餐厅。
 
-为了让两种捷径都测到服务铃，探针只在这两轮的房主抽题期间调整候选顺序。它预读并还原 Unity 的随机状态，将铃换到原版第一次抽取的位置，保留候选数量和后续原版抽题。正式插件不包含这条补丁。其他局仍按各自正式逻辑抽题。
+抓捕分支见 [Capture.cs](Capture.cs)、[Carry.cs](Carry.cs) 和 [CaptureEvidence.ps1](CaptureEvidence.ps1)。只以手柄视角、走路轴和 Use 按键驱动本机拥有的角色。交互候选由原游戏的镜头检测产生。双端记录持有双方、送笼行走、穿过的门数与鼠跟手情况，并要求原生笼状态、厨师抓捕数和鼠被关次数均正确。D 选择货架下方的接近位，无跳架验证。E 走三门，F 让鼠走中间鼠道，厨师抱鼠绕外围四门。单鼠关笼满两秒会触发厨胜，因此开空笼和松手用例不能代替有同伴救援的三人实测。
 
-探针会把鼠移到机关旁，等真实冷却后调用原版 `StartInteract`，由游戏发出 RPC、推进水位并结算。两处门口分别从三种高度、三个横向位置双向检测。捷径开放时每门 18 条射线均应穿过，门槛三处有地面支撑。回到原图时每一条射线都要命中对应的原通风墙，临时门槛必须消失。
+单独运行 `Test-DrawingsEvidence.ps1`、`Test-ComboEvidence.ps1`、`Test-RoomsEvidence.ps1`、`Test-RemixEvidence.ps1`，向各脚本传入 `-Destination ./.artifacts` 可离线检验日志检查器。抓捕组另加 `-CaptureOnly` 调用 `Test-RemixEvidence.ps1`。合成记录与实机证据分开保存。
 
-测试不证明真人能独立寻路、瞄准，也不覆盖 Steam 邀请、跨机延迟或最终画面。隔离补丁本身阻止奖励，单凭此项不能验证正式插件的奖励保护。
+1. [场景控制](Scenarios.cs)只在有指定铃位的测试中对房主的 `RemixPlan.Select` 返回值施加测试选择，保留实际布局、主题和正式协商。房主检查 6 字节协议的配置和实际提议。两端各自核对种子、布局、主题、铃位、建图回执、加载遮罩与活动状态。房主应收到 2 份建图确认，客机应看到本地 1 份。
+2. [地图与计分](Remix.cs)逐端核对原版身体、笼、铃、警报器的网络编号、预期位置、卡片、短清单、玩家名和任务完成通知。第一局由客机当鼠，先按铃再按警报。第二局由房主当鼠，反过来完成。两任务各 1 分，原版计分屏确认鼠胜。
+3. [中间通道](Middle.cs)对 E 和 F 注入原版移动轴输入，从出生点走到西厨，再向东越过中心 (48, 1, 48)，最后到东厨。控制端采样逐物理帧移动、脚下高度和交点，另一端独立记录远端位置。E 中门允许 0.22 米横向误差，F 鼠道要求不超过 0.067 米。
+4. [食物](Meals.cs)检查场上 1–4 件原生食物、各自网络编号、服务器初始所有权、门边位置和跨端偏差。只使用现有可供鼠食用的食物。拾取后双方确认所有权移交，等原版计时与销毁，鼠的进食计数加 1，任务分和星数不变。
+5. 完成中间通道后，探针把鼠定位到食物和机关旁，核实站位和交互条件，再调用原版 `StartInteract`。警报器需要题面数字、屏幕显示和当前原版时钟一致。测试不写入任务完成标志、食物分数或星数。旧版捷径测试为保证抽到铃，仅在房主的两轮捷径局调整候选顺序。
+6. 这些检查不能证明真人能独立寻路、从中门走到每个目标、厨师能否通过鼠道、Steam 跨机延迟或真实成就写入行为。F 这里只测鼠通过。
 
-## 复核日志
+## 房主自带图的检查范围
 
-成功退出后脚本自动调用[证据检查](Check-RoomsEvidence.ps1)。在副本目录保留同一代号的两端 Unity 日志、许可标记和 `rooms-pair.json`。单独复核时传入运行代号，若缺少清单可另传 `-PluginVersion 0.0.22`。第二条只在临时目录生成合成记录，检查错图、错误地点、缺分、缺件和未复位等反例，不启动游戏。
+[GuestMap](GuestMap.cs) 只在已确认的隔离测试房主下写入 `BepInEx/config/RatLab/Layouts/Practice.room`。两份非内置布局使用 [First](Maps/First.room) 和 [Second](Maps/Second.room)。正式运行前核对准备阶段复制的样例，已有同名文件时停止。每次更换前先比对内容，把探针自己的上一份输入移到会话根目录的 `<代号>-host-input-<局次>.room` 留证。此前跑过 PlayerMaps 的客机可保留空目录，开始和结束时都不应存在地图文件。若中断后遗留文件，换一个新的隔离目录重新准备。
+
+日志中核对 `GUEST OFFER` 和 `GUEST LIVE` 的局次编号与消息总长 174、1030。两个有效局都核对房号、门洞、任务位置、实际碰撞、计分、建图回执和返厅清理。客机每局必须出现 `GUEST NOFILE`。缺图、超长图与缺件客机要求 `GUEST ORIGINAL stars=4`。合成记录只验证日志检查器。实际走跳与跨机网络仍需独立检查。
+
+## 玩家地图对照
+
+[PlayerMaps](PlayerMaps.cs) 复用房主带图流程。每局开始前，隔离探针在两端各准备一份不同的 `Practice.room`。房主发出提议后立即移走自己的文件。客机记录实际解码的字节摘要，并在返厅后核对原有本地文件没有变化。检查器独立对照 [ScreenedHatch](Maps/ScreenedHatch.room) 的 162 字节和 [SplitDining](Maps/SplitDining.room) 的 174 字节、两端地图编号、24 格房号、38 边与两处原生机关。该场次不会覆盖测试开始之前已有的地图文件。
+
+第一局由客机当鼠。它从 A2 出生点直接走到 E2，穿 B2–C2 的门，再向北穿过 E2–E1，跳上服务铃桌。两端检查连续位移和两个门口，鼠端另查物理步长、落地高度和原版交互选中。到首次敲铃前不调用传送或脱困。第一局水槽和第二局两处任务仍用就近定位，计分与胜负走原版流程。只有第一局到铃桌的路径可作为真实走跳证据。
+
+## 内置拼房的检查范围
+
+`Mode = 2` 时，`Drawing = 0` 使用随机生成，`Both` 的前两局覆盖这一项。三个指定选择通过编号 1000001～1000003 在 [RoomCatalog](../../extensions/RatLab.Rooms/RoomCatalog.cs) 查表，各自读取程序集内的固定资源。测试无需准备额外的地图目录。客机不接收文件或路径。
+
+[Drawings](Drawings.cs)核对提议长度、房主和客机的不同本地预设、建图回执、过场遮罩和原生任务落点。每端独立检查 24 格地板，对 38 条共边做三层射线和鼠厨胶囊扫描。日志检查器还将每张图的 24 格房号与 38 条边逐一对照预期值，防止两端一致地进入另一张图。随后探针调用原生交互，逐项核对计分、胜负与返厅恢复。胶囊扫描只检验净空。探针会将鼠定位到机关附近，不能用来证明真人从出生点走跳可达，也不能推断胜率。
+
+## 日志与离线检查
+
+成功退出后脚本自动按运行许可标记选择 [原图与旧模式检查](Check-RoomsEvidence.ps1) 或 [重组、重连和回退检查](Check-RemixEvidence.ps1)。复查时使用同一代号的两端日志和许可文件。单独验证日志检查器时指定已有的临时目录，生成的记录含 SYNTHETIC 标记，不能作为实机结果。
 
 ~~~powershell
-./tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1 -Destination $target -Token <本轮代号>
-./tests/RatLab.RoomsPair/Test-RoomsEvidence.ps1
+./tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1 -Destination $target -Token <运行代号>
+./tests/RatLab.RoomsPair/Test-RoomsEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-DrawingsEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-RemixEvidence.ps1 -Destination <临时目录>
 ~~~

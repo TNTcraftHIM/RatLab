@@ -6,6 +6,16 @@ namespace RatLab.Tests;
 public class GoalLockTests
 {
     [Theory]
+    [InlineData(15.000000000000002, 15)]
+    [InlineData(30.000000000000004, 30)]
+    [InlineData(29.0001, 30)]
+    [InlineData(0.00000001, 1)]
+    [InlineData(0, 0)]
+    [InlineData(-0.01, 0)]
+    public void PopUpAndRowsRoundTheSameDeadline(double remaining, int seconds) =>
+        Assert.Equal(seconds, GoalLockRules.DisplaySeconds(remaining));
+
+    [Theory]
     [InlineData(4, 4, 15)]
     [InlineData(3, 4, 15)]
     [InlineData(4, 3, 0)]

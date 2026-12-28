@@ -20,25 +20,38 @@ internal static class BranchRound
     private static bool _picking, _placed;
 
     internal static int Shortcut { get; private set; }
+    internal static RemixPlan Remix { get; private set; }
+    internal static bool Live => _placed && RoomsPlugin.Released && GameCanvas.instance != null &&
+        !GameCanvas.instance.ShowLoadingScreen;
     internal static bool Enabled => _plan != null || Shortcut != 0;
+    internal static bool Passage => ShortcutRoute.Passage(Shortcut);
+    private static bool Drawing => _plan != null && _plan.LayoutName.Length != 0;
     internal static int RoomNumber(GameGoal goal) =>
         _plan.Rooms[goal == GameGoal.RingBell ? _plan.Bell : _plan.Valve];
 
-    internal static void Begin(int seed, byte shortcut)
+    internal static void Begin(int seed, byte shortcut, RoomPlan plan)
     {
         var game = GameManager.instance;
         var net = NetworkManager.Singleton;
+        var remix = shortcut == RemixPlan.Mode ? new RemixPlan(seed) : null;
         if (!game || !game.IsSpawned || !net || !ReferenceEquals(game.NetworkManager, net) ||
             !net.IsConnectedClient || net.ShutdownInProgress || game.InTestModeVar.Value ||
             game.GameModeVar.Value != GameMode.Versus || game.ChefClientIdVar.Value == GameManager.CHEF_BOT ||
             game.CurrentLevel.Id != LevelId.Restaurant || game.CurrentLevel.SceneName != SceneManager.GetActiveScene().name ||
             game.CurrentGameState.Value is not (GameState.InitializingGame or GameState.InGame) ||
-            (game.IsHost && (game.CurrentGameState.Value != GameState.InitializingGame || net.ConnectedClientsIds.Count < 2 || net.ConnectedClientsIds.Count > (shortcut == 0 ? 4 : 16))))
+            (shortcut > RemixPlan.Mode && !ShortcutRoute.Passage(shortcut)) ||
+            (ShortcutRoute.Passage(shortcut) && (!RoomsPlugin.HasAdvanced || !ShortcutRoute.Fits(seed,
+                game.LevelThemeVar.Value == LevelTheme.Regular, game.LevelThemeVar.Value == LevelTheme.Holidays))) ||
+            (shortcut == 0 ? plan == null || plan.Seed != seed : plan != null) ||
+            (remix != null && remix.Theme != game.LevelThemeVar.Value) ||
+            (game.IsHost && (game.CurrentGameState.Value != GameState.InitializingGame || net.ConnectedClientsIds.Count < 2 ||
+                net.ConnectedClientsIds.Count > (ShortcutRoute.IsShortcut(shortcut) ? 16 : 4))))
             throw new InvalidOperationException("Rooms requires a loaded restaurant and a human versus match.");
 
         if (Enabled)
         {
-            if (ReferenceEquals(game, _game) && Shortcut == shortcut && (shortcut != 0 || _plan.Seed == seed))
+            if (ReferenceEquals(game, _game) && Shortcut == shortcut &&
+                (remix != null ? Remix?.Seed == seed : shortcut != 0 || _plan.Seed == seed))
                 return;
             throw new InvalidOperationException("A Rooms match is already active.");
         }
@@ -47,10 +60,19 @@ internal static class BranchRound
         try
         {
             Shortcut = shortcut;
-            _bellSlot = seed % NativeAnnex.Slots;
-            if (shortcut == 0)
+            Remix = remix;
+            _bellSlot = shortcut is 1 or 2 ? seed % NativeAnnex.Slots : 0;
+            if (Passage)
+                NativeAnnex.ReserveSupply();
+            if (Remix != null)
             {
-                _plan = RoomPlan.Generate(seed);
+                RemixStage.Prepare(Remix);
+                _nest = Spawn("Nest", RemixStage.RatSpawn, PrefabManager.instance.RatObject, 0f);
+                _chef = Spawn("Chef", RemixStage.ChefSpawn, PrefabManager.instance.ChefObject, 180f);
+            }
+            else if (shortcut == 0)
+            {
+                _plan = plan;
                 RoomsGeometry.Build(_plan);
                 _nest = Spawn("Nest", RoomProps.RatSpawn, PrefabManager.instance.RatObject, 90f);
                 _chef = Spawn("Chef", RoomProps.ChefSpawn, PrefabManager.instance.ChefObject, -90f);
@@ -71,7 +93,7 @@ internal static class BranchRound
         var body = prefab.GetComponent<PlayerController>().CharacterController;
         float feet = (body.height * .5f - body.center.y) * body.transform.lossyScale.y;
         var anchor = new GameObject("Rooms · " + name).transform;
-        anchor.SetParent(RoomsGeometry.Root.transform, false);
+        anchor.SetParent(Remix != null ? RemixStage.Anchors : RoomsGeometry.Root.transform, false);
         anchor.SetPositionAndRotation(center + Vector3.up * (feet + .04f), Quaternion.Euler(0, yaw, 0));
         return anchor;
     }
@@ -83,7 +105,8 @@ internal static class BranchRound
             return true;
         // 原版逐只读取位置，脱困和掉出场地也用这个入口。
         float offset = (_spawn++ % 3) switch { 1 => -.35f, 2 => .35f, _ => 0f };
-        _nest.position = new Vector3(RoomProps.RatSpawn.x, _nest.position.y, RoomProps.RatSpawn.z + offset);
+        var center = Remix != null ? RemixStage.RatSpawn : RoomProps.RatSpawn;
+        _nest.position = new Vector3(center.x, _nest.position.y, center.z + offset);
         __result = _nest;
         return false;
     }
@@ -103,7 +126,7 @@ internal static class BranchRound
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void BeforePick(GameManager __instance)
     {
-        if (Shortcut != 0 || !Current(__instance) || !__instance.IsHost || __instance.CurrentGameState.Value != GameState.InitializingGame)
+        if (ShortcutRoute.IsShortcut(Shortcut) || !Current(__instance) || !__instance.IsHost || __instance.CurrentGameState.Value != GameState.InitializingGame)
             return;
         _before ??= __instance.GoalCountVar.Value;
         __instance.GoalCountVar.Value = 2;
@@ -115,7 +138,10 @@ internal static class BranchRound
     {
         // PickGoals 多抽一次作备选，池空时会跳过。保留原版抽取、同步、计分和胜负判断。
         if (_picking && ReferenceEquals(__instance, _game))
-            __result.RemoveAll(goal => goal is not (GameGoal.RingBell or GameGoal.OverflowSinkKitchen));
+        {
+            var second = Remix != null ? GameGoal.TriggerAlarm : GameGoal.OverflowSinkKitchen;
+            __result.RemoveAll(goal => goal != GameGoal.RingBell && goal != second);
+        }
     }
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
@@ -129,7 +155,11 @@ internal static class BranchRound
         try
         {
             // 首次进场的 InitLevel 已完成原版主题切换、笼子绑定和任务初始化。
-            if (Shortcut != 0)
+            if (Remix != null)
+                RemixStage.Place(Remix);
+            else if (Passage)
+                NativeAnnex.BuildPassage(ShortcutRoute.IsOffice(Shortcut));
+            else if (Shortcut != 0)
                 NativeAnnex.Build(Shortcut == 2, _bellSlot);
             else
             {
@@ -137,11 +167,21 @@ internal static class BranchRound
                 RoomProps.Place();
             }
             _placed = true;
+            if (Remix != null || Drawing || Passage)
+                RoomsPlugin.Built();
         }
         catch (Exception error)
         {
             RoomsPlugin.Abort(error.Message);
         }
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
+    private static void WaitForMap(ref bool __result)
+    {
+        // FinishLoadLevelClientRpc 放行之后，原版仍要等过场结束才移除加载遮罩。
+        if ((Remix != null || Drawing || Passage) && !Live)
+            __result = false;
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.Update))]
@@ -152,7 +192,8 @@ internal static class BranchRound
             !__instance.IsSpawned || !__instance.IsOwner || !__instance.IsControlled || !__instance.CharacterController)
             return;
         var p = __instance.CharacterController.transform.position;
-        if (Mathf.Abs(p.x - CenterX) <= Width * Step * .5f && Mathf.Abs(p.z - CenterZ) <= Height * Step * .5f &&
+        if (Remix != null ? RemixStage.Contains(p) :
+            Mathf.Abs(p.x - CenterX) <= Width * Step * .5f && Mathf.Abs(p.z - CenterZ) <= Height * Step * .5f &&
             p.y >= FloorY - .35f && p.y <= FloorY + WallHeight + .35f)
             return;
         var anchor = __instance is ChefController ? _chef : _nest;
@@ -173,10 +214,14 @@ internal static class BranchRound
         var game = _game;
         int? before = _before;
         _game = null;
+        bool wasRemix = Remix != null;
+        bool wasPassage = Passage;
+        Remix = null;
         _plan = null;
         Shortcut = 0;
         _nest = _chef = null;
         _spawn = 0;
+        _bellSlot = 0;
         _before = null;
         _picking = _placed = false;
         if (before.HasValue && game && game.IsHost && game.IsSpawned && !game.NetworkManager.ShutdownInProgress &&
@@ -184,14 +229,20 @@ internal static class BranchRound
             game.GoalCountVar.Value = before.Value;
         try
         {
-            NativeAnnex.Clear();
+            if (wasPassage)
+                NativeAnnex.RestoreSupply();
+            if (wasRemix)
+                RemixStage.Clear();
+            else
+                NativeAnnex.Clear();
             RoomProps.Restore();
         }
         finally
         {
             try
             {
-                RoomStations.Restore();
+                if (!wasPassage)
+                    RoomStations.Restore();
             }
             finally
             {

@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.22' -or $meta.maps -ne $false -or
+if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.23' -or $meta.maps -ne $false -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted guest run.' }
 function Get-GuestLine([string]$pattern) {
@@ -27,7 +27,9 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($raw -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-GuestLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-GuestLine ' channel=ratlab\.advanced\.v22 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
+    $null = Get-GuestLine ' channel=ratlab\.advanced\.v23 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$'
+    $null = Get-GuestLine ' OK v23 meal 17 \+ epoch 4$'
+    $null = Get-GuestLine ' OK v23 wire sizes$'
     $seat = Get-GuestLine ' match epoch='
     if ($seat -cnotmatch ' match epoch=(\d+) local=(\d+) job=(Chef|Strongman|None) actor=(\d+) identity=(.+)$') { throw 'Bad identity' }
     $epoch,$client,$job,$body,$fingerprint = $Matches[1],$Matches[2],$Matches[3],$Matches[4],$Matches[5]
@@ -44,14 +46,14 @@ foreach ($role in 'host','one','two') {
     $seats.Add($job, "$body/$client")
     if ($identity -cne $fingerprint -or $identity.Split('|')[0] -cne $epoch -or $isHost -ne ($client -ceq '0') -or
         $cook -ne ($client -ceq $chefId)) { throw "$role mismatched chef, session or modules" }
-    $null = Get-GuestLine " plugins=0\.0\.22 maps=False MVID=$modules$"
+    $null = Get-GuestLine " plugins=0\.0\.23 maps=False MVID=$modules$"
     foreach ($stage in 'initial','final') {
         $null = Get-GuestLine " voice stage=$stage mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$"
     }
     foreach ($stage in 'baseline','exit') {
         $null = Get-GuestLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($test in 'v22 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
+    foreach ($test in 'v23 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
         'partial meal grants no energy','one native meal grants private power','non-host chef and two real rats',
         'guest signed displacement 1','guest signed displacement 3','replacement and ordinary taunt cause no motion or extra debit',
         'guest route clean and ownership unchanged','lobby retires match','no NGO bindings after disconnect') {
@@ -62,6 +64,14 @@ foreach ($role in 'host','one','two') {
     $aims = [int]($isHost -and $strongClient -ne '0') * 3
     $frames = if ($isHost) { '0' } else { '[1-9]\d*' }
     $null = Get-GuestLine ' prices charge=35 pull=5 cooldown=5$'
+    $null = Get-GuestLine ' tugSettings required=20 budget=13$'
+    if ($strong) {
+        $null = Get-GuestLine ' pullMeter stage=guest-1 progress=1/20 energy=95 held=True shown=True$'
+        $null = Get-GuestLine ' pullMeter stage=guest-3 progress=1/20 energy=85 held=True shown=True$'
+    }
+    if (@($lines -cmatch ' pullMeter ').Count -ne 2 * [int]$strong) { throw "$role unexpected pull meter" }
+    if ($isHost) { $null = Get-GuestLine " chefReady bytes=5 sender=$chefId action=4 epoch=$epoch count=1$" }
+    if (@($lines -cmatch ' chefReady ').Count -ne [int]$isHost) { throw "$role unexpected chef readiness count" }
     $null = Get-GuestLine ' huntSettings seconds=20 speed=25 pressure=15$'
     $null = Get-GuestLine " meal id=\d+ score=0->1 amount=100 energy=$([int]$strong * 100) before=0$"
     $null = Get-GuestLine " PASS checks=[1-9]\d* epoch=$epoch frames=$frames aimed=$aims charges=0 tosses=0 pulls=$outbound/$inbound/0 voice=Disabled$"

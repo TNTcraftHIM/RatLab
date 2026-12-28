@@ -30,9 +30,13 @@ internal static partial class Scenarios
             if (_config != null)
             {
                 Draw();
+                Require(UiProbe.Buttons.Contains("Room & Rescue") && !UiProbe.Buttons.Contains("房间与救援") &&
+                    UiProbe.Steps.Count == 0, "the room module entry follows the active language");
+                OpenPage("Room & Rescue");
                 Require(UiProbe.Steps.ContainsKey("Player limit") &&
                     UiProbe.Toggles["Faster rescue"] && UiProbe.Toggles["Sudoku rescue"] && !UiProbe.Toggles.ContainsKey("数独开笼"),
                     "changing the game language refreshes QoL controls without changing their values");
+                BackToRules();
             }
         }
         if (_advanced != null)
@@ -96,7 +100,7 @@ internal static partial class Scenarios
                 "Chinese captions identify the same pair and show the last tenth before settlement");
             locale.CurrentLanguage = "English";
             if (_config != null)
-                CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);
+                CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"));
         }
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
@@ -104,61 +108,106 @@ internal static partial class Scenarios
             "restoring the language reloads the original captions without network traffic");
     }
 
-    private static void CheckTranslatedPages(SokLoc locale, TextTable settings, TextTable names)
+    private static void CheckTranslatedPages(SokLoc locale, TextTable settings)
     {
         Draw();
-        Require(UiProbe.Toggles["Advanced Versus"] && !UiProbe.Toggles.ContainsKey("进阶对抗"),
-            "the home page switches languages without reopening settings");
+        Require(UiProbe.Buttons.Contains("Advanced Versus") && !UiProbe.Buttons.Contains("进阶对抗") &&
+            UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0,
+            "the module root switches languages without reopening settings");
+        OpenPage("Advanced Versus");
+        Require(UiProbe.Toggles["Enable Advanced Versus"] && !UiProbe.Toggles["Roles for all"] &&
+            UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to room rules"),
+            "the localized master switch, fill and cap are exclusive to the module");
         OpenPage("Rat Roles");
-        Require(!UiProbe.Toggles.ContainsKey("Advanced Versus") && UiProbe.Toggles["Puppeteer"] &&
+        Require(!UiProbe.Toggles.ContainsKey("Enable Advanced Versus") && UiProbe.Toggles["Puppeteer"] &&
             UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Strongman"] &&
-            UiProbe.Steps["Skilled rat cap"] == 3 && !Draw("傀儡师") && Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
-            "English captions operate the same stored roles and ignore stale Chinese clicks");
+            UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
+            Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
+            "English quick switches ignore stale Chinese role and detail clicks");
+        OpenFeature("Puppeteer");
+        Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&
+            UiProbe.Steps["Disguise cost (%)"] == 5 && UiProbe.Scales["Fullness drain (%/s)"] == 10 &&
+            UiProbe.Buttons.Contains("Back to Rat Roles") && !JobSwitch(Job.Puppeteer).Value,
+            "a disabled role still exposes its English controls and units");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Notes.Contains("老鼠职业") && !UiProbe.Notes.Contains("Rat Roles") &&
-            !UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") && UiProbe.Steps["技能鼠上限"] == 3,
-            "the active page title and option labels refresh while preserving its selection");
-        Require(Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "the original caption restores the same role");
-        BackToRules();
+        Require(UiProbe.Notes.Contains("傀儡师") && !UiProbe.Notes.Contains("Puppeteer") &&
+            UiProbe.Steps["伪装冷却（秒）"] == 20 && !Draw("Back to Rat Roles") && !Draw("Disguise cooldown (s)+"),
+            "the active detail, controls and dynamic parent button reject stale labels");
+        BackToPage("老鼠职业");
+        Require(!UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") &&
+            Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "the translated list preserves the edited switch");
+        BackToPage("进阶对抗");
+        Require(UiProbe.Steps["技能鼠上限"] == 3, "translated navigation preserves the cap");
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
         Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Bowler"] &&
-            UiProbe.Toggles["Hunter"] && UiProbe.Notes.Contains(settings.Format("chef.hunter", 20)) &&
-            UiProbe.Steps.Count == 2 && UiProbe.Steps["Time to alert (s)"] == 6 && UiProbe.Scales["Time to alert (s)"] == 10 &&
-            UiProbe.Steps["Throw stun (s)"] == 35 && UiProbe.Scales["Throw stun (s)"] == 10 &&
-            UiProbe.Toggles[settings["host.cage"]] && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.8f)) &&
-            UiProbe.Notes.Contains(settings.Format("chef.scarecrow", 10)),
-            "translated styles, utilities and timing hints refresh on the selected chef page");
-        Require(Draw("Back to room rules"), "the API return button uses the new language");
+            UiProbe.Toggles["Hunter"] && UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0,
+            "the translated style list contains only the six quick switches");
+        OpenFeature("Echo");
+        Require(UiProbe.Notes.Contains(settings["chef.listen"]) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
+            UiProbe.Scales[settings["skill.warning"]] == 10, "the English echo detail displays the 1.8 s warning");
+        BackToPage("Chef Styles");
+        OpenFeature("Warden");
+        Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Steps["Time to alert (s)"] == 6 &&
+            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10,
+            "the translated Warden detail retains the watch and lifetime units");
+        BackToPage("Chef Styles");
+        OpenFeature("Bowler");
+        Require(UiProbe.Steps["Throw stun (s)"] == 35 && UiProbe.Scales["Throw stun (s)"] == 10,
+            "the localized Bowler page keeps its own host-only timer");
+        BackToPage("Chef Styles");
+        OpenFeature("Phantom");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8)) && !Draw("Reset this page"),
+            "Phantom only describes its fixed recovery");
+        BackToPage("Chef Styles");
+        OpenFeature("Shepherd");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) &&
+            UiProbe.Notes.Contains(settings.Format("chef.mole-food", 10)) && !Draw("Reset this page"),
+            "Shepherd describes both fixed rules without a reset");
+        BackToPage("Chef Styles");
+        OpenFeature("Hunter");
+        Require(UiProbe.Notes.Contains(settings["chef.hunter"]) && UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
+            UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Drain per rat (%)"] == 15 &&
+            Draw("Trail speed (%)+") && Skill(nameof(Tuning.HuntSpeed)).Value == 26,
+            "the Hunter page distinguishes the duration, actual drain and trail bonus");
+        locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
+        Require(UiProbe.Steps["循迹加速（%）"] == 26 && Draw("循迹加速（%）-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
+            "changing language preserves the active trail speed setting");
+        BackToPage("厨师流派");
+        BackToPage("进阶对抗");
+        locale.CurrentLanguage = "English";
+        Draw();
+        OpenPage("Chef Utilities");
+        Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
+            UiProbe.Steps.Count == 6 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)),
+            "English utilities retain the independent cage and breath settings");
+        BackToPage("Advanced Versus");
         OpenPage("Map & Goals");
         Require(UiProbe.Toggles["Enhanced traps"] && UiProbe.Toggles["Mixed math puzzles"] &&
-            Draw("Back to room rules"), "the localized trap and computer switches preserve their values");
-        Draw();
-        OpenPage("Rush & Hunt");
-        Require(UiProbe.Steps.Count == 8 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
-            UiProbe.Steps[settings["skill.escape"]] == 20 && UiProbe.Scales[settings["skill.escape"]] == 1 &&
-            UiProbe.Steps["Hunt duration"] == 20 && UiProbe.Steps["Drain % per rat"] == 15 &&
+            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)"),
+            "localized trap and computer switches preserve their values");
+        OpenFeature("More tasks");
+        Require(UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] && UiProbe.Toggles["Kitchen doors"] &&
+            UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
+            "the English task page uses the live counts and duration");
+        BackToPage("Map & Goals");
+        BackToPage("Advanced Versus");
+        OpenPage("Rat Roles");
+        OpenFeature("Strongman");
+        Require(UiProbe.Steps.Count == 5 && UiProbe.Steps["Rush cost (Power)"] == 35 && UiProbe.Steps["Tug cost (Power)"] == 5 &&
+            UiProbe.Steps["Tugs to escape"] == 20 && UiProbe.Scales["Tugs to escape"] == 1 &&
             UiProbe.Steps["Chef knockback (m)"] == 35 && UiProbe.Scales["Chef knockback (m)"] == 10 &&
-            Draw("Chef knockback (m)+") && Draw("Trail speed %+"),
-            "English knockback and trail speed advance by one tenth of a meter and one percentage point");
+            Draw("Chef knockback (m)+") && HostTimer("ShoveTenths").Value == 36,
+            "the English Strongman page changes knockback by one tenth of a metre");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Steps["击退厨师（米）"] == 36 && Draw("击退厨师（米）-") &&
-            UiProbe.Steps["循迹加速 %"] == 26 && Draw("循迹加速 %-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
-            "changing language on the rush and hunt page preserves the active setting");
-        BackToRules();
-        locale.CurrentLanguage = "English";
-        OpenPage("Chase Settings");
-        Require(UiProbe.Steps.Count == 14 && UiProbe.Steps[settings.Format("skill.puppet-cd", names["job.puppeteer"])] == 20 &&
-            UiProbe.Steps[settings["skill.mask-cost"]] == 5 && UiProbe.Scales[settings["skill.mask-drain"]] == 10,
-            "a role-based caption and both hunger controls retain their units across languages");
-        locale.CurrentLanguage = "Chinese (Simplified)";
-        Draw();
-        Require(UiProbe.Notes.Contains("追逐参数") && UiProbe.Steps["傀儡师冷却"] == 20,
-            "skill names in the open page return to Chinese without a reload");
+        Require(UiProbe.Steps["击退厨师（米）"] == 36 && Draw("击退厨师（米）-") && HostTimer("ShoveTenths").Value == 35,
+            "changing language preserves the host's active knockback setting");
+        BackToPage("老鼠职业");
+        BackToPage("进阶对抗");
         BackToRules();
     }
 }

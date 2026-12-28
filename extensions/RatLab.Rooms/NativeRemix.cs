@@ -14,15 +14,17 @@ internal static class NativeRemix
     private static readonly Bounds Store = new(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
     private static readonly Vector3[] Headings = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
     internal static readonly Vector3 Origin = new(40, 1, 35);
-    internal const int Layouts = 5;
+    internal const int Layouts = 6;
     internal const int DoubleLoop = 4;
+    internal const int MousePassage = 5;
+    internal static int PassageCount => Layout == MousePassage ? 5 : DoorCount;
     internal static int DoorCount => Layout == DoubleLoop ? 5 : 4;
     internal static GameObject Root { get; private set; }
     internal static int Layout { get; private set; }
     internal static int Spot { get; private set; }
     internal static Vector3 StartPoint => Door(0) - Facing * 1.35f;
     internal static Vector3 Facing => Direction(0);
-    internal static Vector3 Direction(int index) => index == 4 && Layout == DoubleLoop ? Vector3.right : Headings[index];
+    internal static Vector3 Direction(int index) => index == 4 && PassageCount == 5 ? Vector3.right : Headings[index];
     internal static Vector3 BellPoint => BellAt(Spot);
     internal static Vector3 Approach => Layout is 1 or 2 && Spot == 0 ? Vector3.left : Vector3.right;
 
@@ -30,8 +32,8 @@ internal static class NativeRemix
     {
         0 => new Vector3(3, 0, 16),
         1 => new Vector3(8, 0, 19),
-        2 => Layout is 0 or DoubleLoop ? new Vector3(13, 0, 10) : new Vector3(11, 0, 16),
-        4 when Layout == DoubleLoop => new Vector3(8, 0, 13),
+        2 => Layout is 0 or DoubleLoop or MousePassage ? new Vector3(13, 0, 10) : new Vector3(11, 0, 16),
+        4 when PassageCount == 5 => new Vector3(8, 0, 13),
         3 => Layout switch
         {
             1 => new Vector3(8, 0, 9),
@@ -43,8 +45,8 @@ internal static class NativeRemix
 
     internal static Vector3 BellAt(int spot) => Origin + ((Layout, spot) switch
     {
-        (0 or DoubleLoop, 0) => new Vector3(13.855f, .452f, 2.67f),
-        (0 or 2 or DoubleLoop, 1) => new Vector3(3.775f, .384f, 23.70f),
+        (0 or DoubleLoop or MousePassage, 0) => new Vector3(13.855f, .452f, 2.67f),
+        (0 or 2 or DoubleLoop or MousePassage, 1) => new Vector3(3.775f, .384f, 23.70f),
         (1, 0) => new Vector3(2.145f, .452f, 23.33f),
         (1 or 3, 1) => new Vector3(11.775f, .384f, 23.70f),
         (2, 0) => new Vector3(10.145f, .452f, 23.33f),
@@ -76,6 +78,7 @@ internal static class NativeRemix
             {
                 case 0:
                 case DoubleLoop:
+                case MousePassage:
                     Add(Kitchen, 180, 0, new Vector3(-1, 0, -13), 3, new Vector3(-6, 0, -4));
                     Add(Store, 180, 0, new Vector3(-1, 0, -13), 1, new Vector3(-6, 0, -16));
                     Add(Kitchen, 0, 1, new Vector3(-6, 0, -4), 2, new Vector3(-1, 0, -13));
@@ -102,6 +105,9 @@ internal static class NativeRemix
             }
             for (int i = 0; i < DoorCount; i++)
                 Frame(frame, i);
+            // 鼠洞本身由两侧原生拱墙组成，接缝只在脚下补齐碰撞。
+            if (Layout == MousePassage)
+                Bridge(Door(4), Quaternion.LookRotation(Direction(4)), .34f);
             Root.SetActive(true);
             PlaceBell(spot);
         }
@@ -117,12 +123,12 @@ internal static class NativeRemix
         var target = Door(first);
         if ((target + Quaternion.Euler(0, yaw, 0) * (b - a) - Door(second)).sqrMagnitude > .00001f)
             throw new InvalidOperationException($"Misaligned restaurant connection {first}/{second}.");
-        bool passage = Layout == DoubleLoop && source == Kitchen;
+        bool passage = (Layout is DoubleLoop or MousePassage) && source == Kitchen;
         var link = new Vector3(-6, 0, -10);
         if (passage && (target + Quaternion.Euler(0, yaw, 0) * (link - a) - Door(4)).sqrMagnitude > .00001f)
             throw new InvalidOperationException("Misaligned kitchen passage.");
         var room = passage
-            ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link)
+            ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link, Layout == MousePassage)
             : NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
         room.name = $"RatLab · Room {first}-{second}";
     }
@@ -143,10 +149,15 @@ internal static class NativeRemix
         var sill = frame.transform.Find("Cube.330");
         sill.position -= Vector3.up * .029f;
         sill.GetComponent<MeshCollider>().enabled = false;
+        Bridge(center, turn, 1.2f);
+    }
+
+    private static void Bridge(Vector3 center, Quaternion turn, float width)
+    {
         var bridge = new GameObject("Flush threshold");
         bridge.transform.SetParent(Root.transform, false);
         bridge.transform.SetPositionAndRotation(center - Vector3.up * .05f, turn);
-        bridge.AddComponent<BoxCollider>().size = new Vector3(1.2f, .1f, .18f);
+        bridge.AddComponent<BoxCollider>().size = new Vector3(width, .1f, .18f);
     }
 
     internal static void PlaceBell(int spot)

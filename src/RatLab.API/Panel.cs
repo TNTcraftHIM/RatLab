@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BepInEx;
 using HarmonyLib;
 using UnityEngine;
@@ -11,19 +12,7 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.22";
-
-    public static event Action<Panel> RoomOptions
-    {
-        add => SetOptions(_roomOptions + value, _gameOptions);
-        remove => SetOptions(_roomOptions - value, _gameOptions);
-    }
-
-    public static event Action<Panel> GameOptions
-    {
-        add => SetOptions(_roomOptions, _gameOptions + value);
-        remove => SetOptions(_roomOptions, _gameOptions - value);
-    }
+    public const string Version = "0.0.23";
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
@@ -32,15 +21,83 @@ public sealed partial class Panel : BaseUnityPlugin
     /// <summary>房主在大厅、加载和 Round.Started 中核对本机与每条在线连接的模块版本。未上报时返回 false。</summary>
     public static bool AllHave(string id, string version) => LobbySync.AllHave(id, version);
 
-    private static Action<Panel> _roomOptions, _gameOptions;
-    private static Delegate[] _common = Array.Empty<Delegate>();
-    private static Delegate[] _home = Array.Empty<Delegate>();
+    /// <summary>注册模组的设置入口。用插件 GUID 作为唯一标识，卸载时释放返回的句柄。</summary>
+    public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
+        bool versusOnly = true)
+    {
+        if (!ValidKey(id) || string.IsNullOrWhiteSpace(title))
+            throw new ArgumentException("Provide a stable module ID and a title.");
+        if (draw == null)
+            throw new ArgumentNullException(nameof(draw));
+        if (Modules.Exists(other => other.Id == id))
+            throw new InvalidOperationException($"Settings already registered by {id}.");
+        var module = new Module(id, words, title, draw, versusOnly);
+        Modules.Add(module);
+        Modules.Sort((a, b) => a.VersusOnly != b.VersusOnly
+            ? a.VersusOnly.CompareTo(b.VersusOnly) : string.CompareOrdinal(a.Id, b.Id));
+        return module;
+    }
+
+    public static IDisposable RegisterOptions(string id, string title, Action<Panel> draw, bool versusOnly = true) =>
+        RegisterOptions(id, null, title, draw, versusOnly);
+
+    private sealed class Module : IDisposable
+    {
+        public readonly string Id;
+        public readonly bool VersusOnly;
+        public readonly Section Page;
+        public bool CaptureFailed;
+        public Module(string id, TextTable words, string title, Action<Panel> draw, bool versusOnly)
+        {
+            Id = id;
+            VersusOnly = versusOnly;
+            Page = new Section(this, null, words, title, draw);
+        }
+
+        public void Dispose()
+        {
+            if (!Modules.Remove(this))
+                return;
+            if (_page?.Owner == this)
+                _page = null;
+        }
+    }
+
+    private sealed class Section
+    {
+        public readonly Module Owner;
+        public readonly Section Parent;
+        private readonly TextTable _words;
+        private readonly string _title;
+        public readonly Action<Panel> Draw;
+        public string Title => _words == null ? _title : _words[_title];
+        public Section(Module owner, Section parent, TextTable words, string title, Action<Panel> draw)
+        {
+            Owner = owner;
+            Parent = parent;
+            _words = words;
+            _title = title;
+            Draw = draw;
+        }
+    }
+
+    private static readonly List<Module> Modules = new();
     private static readonly TextTable Text = new(typeof(Panel), "api");
-    private static (object Screen, Action<Panel> Owner, string Title, TextTable Words, Action<Panel> Draw) _page;
+    private static Section _page;
+    private static object _screen;
+    private int _moduleOffset;
+    private bool _leaving;
+
+    private static bool ValidKey(string key) => !string.IsNullOrWhiteSpace(key) &&
+        key.Length <= 128 && key.IndexOfAny(InvalidKeys) < 0;
+    private static readonly char[] InvalidKeys = { '/', '\t', '\r', '\n' };
+    private static string Back(string title) => title == null ? Text["page.back"] : Text.Format("page.parent", title);
+
+    /// <summary>标题界面允许预设全部选项。进入合作大厅后只显示通用房规。</summary>
+    public bool Versus { get; private set; }
     private static IPanelView _registered, _drawing;
     private static bool _expand;
     private static (GameManager Game, int RoundId, string Text, float Expires) _notice;
-    private Action<Panel> _owner;
 
     private void Awake() => new Harmony(Id).PatchAll(typeof(Panel).Assembly);
 
@@ -49,7 +106,9 @@ public sealed partial class Panel : BaseUnityPlugin
         LobbySync.Close();
         ReadOnly = _guest = false;
         Harmony.UnpatchID(Id);
-        SetOptions(null, null);
+        Modules.Clear();
+        _page = null;
+        _screen = null;
         _notice = default;
         try
         {
@@ -59,17 +118,6 @@ public sealed partial class Panel : BaseUnityPlugin
         {
             Round.Shutdown();
         }
-    }
-
-    private static void SetOptions(Action<Panel> room, Action<Panel> game)
-    {
-        _roomOptions = room;
-        _gameOptions = game;
-        // 只在订阅变化时拆分首页。子页回调可能来自另一对象，归属按放置入口的订阅判断。
-        _common = room?.GetInvocationList() ?? Array.Empty<Delegate>();
-        _home = game == null ? _common : (room + game).GetInvocationList();
-        if (_page.Owner != null && Array.IndexOf(_home, _page.Owner) < 0)
-            _page = default;
     }
 
     /// <summary>接管房间设置界面，替换时释放旧实例。</summary>
@@ -104,7 +152,7 @@ public sealed partial class Panel : BaseUnityPlugin
             : default;
     }
 
-    private static bool HasOptions(bool versus) => _roomOptions != null || (versus && _gameOptions != null);
+    private static bool HasOptions(bool versus) => Modules.Count > 0 && (versus || !Modules[0].VersusOnly);
 
     private static bool Lobby(GameManager game) => Round.Connected(game) &&
         game.CurrentGameState.Value == GameState.InLobby;
@@ -160,7 +208,7 @@ public sealed partial class Panel : BaseUnityPlugin
             _notice = default;
         }
         bool lobby = Lobby(game);
-        bool versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
+        bool versus = Versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
         if (lobby && game.IsHost)
         {
             Present = game.NetworkManager.ConnectedClientsIds.Count;
@@ -185,13 +233,15 @@ public sealed partial class Panel : BaseUnityPlugin
         // 墙贴可在 Begin 里请求打开，不能清掉本帧刚产生的请求。
         bool expand = _expand && (Hosting || ReadOnly);
         _expand = false;
-        if (expand || !visible || !ReferenceEquals(_page.Screen, screen) ||
-            (!versus && _page.Owner != null && Array.IndexOf(_common, _page.Owner) < 0))
-            _page = default;
-
-        if (expand || !visible || !view.Expanded)
-            _lobbyPage = 0;
-
+        if (expand || !visible || !view.Expanded || !ReferenceEquals(_screen, screen) ||
+            (!versus && _page?.Owner.VersusOnly == true))
+        {
+            _page = null;
+            _moduleOffset = 0;
+            _showMembers = false;
+            _guestPath = "";
+        }
+        _screen = visible ? screen : null;
         _drawing = view;
         try
         {
@@ -218,47 +268,85 @@ public sealed partial class Panel : BaseUnityPlugin
         }
         finally
         {
-            _owner = null;
+            _leaving = false;
             _drawing.End();
         }
     }
 
     private void DrawOptions(bool versus)
     {
-        if ((Hosting || ReadOnly) && _page.Draw == null && DrawLobby())
+        if ((Hosting || ReadOnly) && _page == null && DrawLobby())
             return;
-        if (_page.Draw != null)
+        if (_page != null)
         {
             var page = _page;
-            if (Button(Text["page.back"]))
-                _page = default;
-            _drawing.Title(page.Words == null ? page.Title : page.Words[page.Title]);
+            _leaving = _drawing.Button(Back(page.Parent?.Title));
+            _drawing.Title(page.Title);
             page.Draw(this);
+            if (_leaving && _page == page)
+                _page = page.Parent;
             return;
         }
 
-        // 本帧画完所有首页入口，下帧再切页，避免后续按钮瞬间移位。
-        foreach (Action<Panel> draw in versus ? _home : _common)
+        int count = versus ? Modules.Count : Modules.FindIndex(m => m.VersusOnly);
+        if (count < 0)
+            count = Modules.Count;
+        int start = FirstModule(count);
+        for (int i = start; i < count && i < start + ModulesPerPage; i++)
         {
-            _owner = draw;
-            draw(this);
+            var module = Modules[i];
+            if (_drawing.Button(module.Page.Title))
+                _page = module.Page;
         }
+        MoreModules(count);
     }
 
-    /// <summary>在首页放置入口。子页打开时只调用该页的绘制函数。</summary>
+    private const int ModulesPerPage = 8;
+    private int FirstModule(int count)
+    {
+        if (_moduleOffset >= count)
+            _moduleOffset = 0;
+        return _moduleOffset;
+    }
+
+    private void MoreModules(int count)
+    {
+        if (_moduleOffset > 0 && _drawing.Button(Text["lobby.previous"]))
+            _moduleOffset -= ModulesPerPage;
+        if (_moduleOffset + ModulesPerPage < count && _drawing.Button(Text["lobby.next"]))
+            _moduleOffset += ModulesPerPage;
+    }
+
+    /// <summary>子页的键在当前父页内唯一，显示名称随本机语言切换。</summary>
+    public void Page(TextTable text, string key, Action<Panel> draw) => Child(text, key, draw, null);
     public void Page(string title, Action<Panel> draw) => Page(null, title, draw);
 
-    /// <summary>本机切换语言后，已打开的子页标题也按同一个键刷新。</summary>
-    public void Page(TextTable text, string key, Action<Panel> draw)
+    /// <summary>同一行左侧进入详情，右侧切换开关。读取快照不改变值。</summary>
+    public bool Feature(TextTable words, string key, bool value, Action<Panel> detail) =>
+        Child(words, key, detail, value);
+
+    public bool Feature(string title, bool value, Action<Panel> detail) => Feature(null, title, value, detail);
+
+    private bool Child(TextTable words, string key, Action<Panel> draw, bool? enabled)
     {
+        if (!ValidKey(key))
+            throw new ArgumentException("A page key must be one nonempty path segment.", nameof(key));
+        if (draw == null)
+            throw new ArgumentNullException(nameof(draw));
+        string title = words == null ? key : words[key];
         if (_recording != null)
         {
-            _recording.Pages.Add((text == null ? key : text[key], draw));
-            return;
+            _recording.Visit(this, key, title, enabled, draw);
+            return enabled ?? false;
         }
-        if (_owner != null && Button(text == null ? key : text[key]) &&
-            ReferenceEquals(_drawing, _registered) && Array.IndexOf(_home, _owner) >= 0)
-            _page = (GameCanvas.instance.CurrentScreen, _owner, key, text, draw);
+        bool open, value = false;
+        if (enabled.HasValue)
+            value = _drawing.Feature(title, enabled.Value, out open);
+        else
+            open = _drawing.Button(title);
+        if (open && !_leaving && _page != null && ReferenceEquals(_drawing, _registered))
+            _page = new Section(_page.Owner, _page, words, key, draw);
+        return value;
     }
 
     /// <summary>只在按下按钮的这一帧返回 true。</summary>
@@ -267,6 +355,8 @@ public sealed partial class Panel : BaseUnityPlugin
     {
         if (_recording == null)
             _drawing.Note(text);
+        else
+            _recording.Note(text);
     }
 
     public bool Toggle(string title, bool value)
@@ -274,6 +364,19 @@ public sealed partial class Panel : BaseUnityPlugin
         if (_recording == null)
             return _drawing.Toggle(title, value);
         _recording.Add("B", title, value ? 1 : 0);
+        return value;
+    }
+
+    /// <summary>显示互斥的具名选项。返回有效下标，客机只收到当前名称。</summary>
+    public int Choice(string title, int value, IReadOnlyList<string> choices)
+    {
+        if (choices == null || choices.Count == 0)
+            throw new ArgumentException("Provide at least one choice.", nameof(choices));
+        if (value < 0 || value >= choices.Count)
+            throw new ArgumentOutOfRangeException(nameof(value));
+        if (_recording == null)
+            return _drawing.Choice(title, value, choices);
+        _recording.Choice(title, choices[value]);
         return value;
     }
 

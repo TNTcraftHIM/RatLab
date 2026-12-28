@@ -48,6 +48,9 @@ foreach ($part in 'UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Man
 
 # Archive the original probe and settings outside the plugin paths of these fresh copies.
 $inputs = (New-Item -ItemType Directory -Path "$dest/build/input").FullName
+foreach ($fixture in 'First.room','Second.room','ScreenedHatch.room','SplitDining.room') {
+    Copy-Item -LiteralPath "$PSScriptRoot/Maps/$fixture" -Destination $inputs
+}
 $old = 'BepInEx/plugins/RatLab.LocalPair.dll'
 foreach ($role in 'host','one') {
     $dir = Join-Path $dest $role
@@ -65,7 +68,7 @@ Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
 Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.Rooms.dll" -Destination $inputs
 foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$dest/$role/BepInEx/config/ratlab.rooms.cfg" -Encoding ascii -Value @(
-        '[Match]','Enabled = false','Shortcut = false','Room = 0')
+        '[Match]','Mode = 0','Room = 0','Layout = 0','Drawing = 0')
 }
 $manifest.scope = 'RatLab.RoomsPair'
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$dest/rooms-pair.json" -Encoding utf8

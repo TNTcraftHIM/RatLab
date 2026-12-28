@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BepInEx;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+using RatLab.LocalPair;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RatLab.LocalTrio;
+
+// Keep the exact LocalPair and TrioIsolation patches. This is a separate, non-distributable probe.
+[HarmonyPatch]
+[BepInPlugin("test.expanded23.offline", "Expanded goals pair probe", ProbeBuild.Version)]
+[BepInDependency("ratlab.api")]
+[BepInDependency("ratlab.config")]
+[BepInDependency("ratlab.qol")]
+[BepInDependency("ratlab.advanced")]
+public sealed partial class TrioProbe : BaseUnityPlugin
+{
+    internal static string Role { get; private set; }
+    internal static bool Pressed(bool use) => false;
+    internal static bool PressF => false;
+    internal static Vector2 Look => Vector2.zero;
+    internal static Vector2 Move => Vector2.zero;
+    internal static void ObserveTaunt(RatController rat) { }
+
+    private static string _token, _root, _stage;
+    private static bool _stopped, _book;
+    private static int _round, _checks;
+    private static float _deadline, _report;
+    private static Type _task, _session, _local, _panel, _lobby, _restaurant, _goals;
+    private static bool Host => Role == "host";
+    private static string Peer => Host ? "one" : "host";
+    private static bool IsChef => Host == (_round % 2 == 1);
+    private static float Now => Time.realtimeSinceStartup;
+    private static GameManager Game => GameManager.instance;
+    private static GameCanvas Canvas => GameCanvas.instance;
+    private static NetworkManager Net => Game.NetworkManagerReal;
+    private static bool Busy => !Canvas || !Canvas.CurrentScreen || Canvas.ShowLoadingScreen ||
+        (TransitionScreen.instance && TransitionScreen.instance.InTransition);
+    private static RatController Rat => Game.RatControllers.Single();
+    private static ChefController Chef => Game.ChefControllers.Single();
+    private IEnumerator<Func<bool>> _plan;
+    private Func<bool> _wait;
+
+    private static void Log(string line) => Debug.Log($"[Expanded23] {Role} r={_round} {line}");
+    private static void Require(bool ok, string what)
+    {
+        if (!ok)
+            throw new InvalidOperationException(what);
+        _checks++;
+        Log("OK " + what);
+    }
+
+    private static string Marker(string id) => Path.Combine(_root, _token + "-" + id);
+    private static bool Has(string id) => File.Exists(Marker(id));
+    private static void Put(string key, string data = "ready")
+    {
+        string path = Marker(Role + "-" + key);
+        File.WriteAllText(path + ".part", data);
+        File.Move(path + ".part", path);
+    }
+    private static Func<bool> Until(string label, Func<bool> predicate, float duration = 35)
+    {
+        _stage = label;
+        float end = Now + duration;
+        return () => predicate() || (Now > end ? throw new TimeoutException(label) : false);
+    }
+    private static Func<bool> Delay(float seconds)
+    {
+        float end = Now + seconds;
+        return Until("settle", () => Now >= end, seconds + 5);
+    }
+    private static Func<bool> Gate(string key, string data = "ok", float seconds = 45)
+    {
+        string item = _round + "-" + key;
+        Put(item, data);
+        return Until("peer " + item, () => Has(Peer + "-" + item), seconds);
+    }
+    private static string PeerData(string key) => File.ReadAllText(Marker(Peer + "-" + _round + "-" + key));
+    private static object Read(object instance, string member)
+    {
+        var type = instance as Type ?? instance.GetType();
+        object target = instance is Type ? null : instance;
+        var prop = AccessTools.Property(type, member);
+        return prop != null ? prop.GetValue(target) : AccessTools.Field(type, member).GetValue(target);
+    }
+    private static uint Epoch => (uint)Read(_session, "Epoch");
+    private static bool Fresh => (bool)Read(_local, "InMatch");
+    private static int Progress => (int)Read(_task, "Progress");
+    private static object Frame => Read(_local, "_state");
+    private static bool ReportsReady()
+    {
+        var reports = (IReadOnlyDictionary<ulong, string>)Read(_lobby, "Reports");
+        return reports.Count == 2 && reports.Values.All(r => r.Contains("ratlab.advanced") && r.Contains(ProbeBuild.Version)) &&
+            (!Host || (bool)AccessTools.Method(_panel, "AllHave").Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }));
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetShowTodo))]
+    private static void ShowBook(ref bool __result) => __result = _book;
+
+    private void Awake()
+    {
+        var args = Environment.GetCommandLineArgs();
+        int index = Array.IndexOf(args, "-local-probe");
+        if (index < 0 || index + 1 >= args.Length)
+        {
+            enabled = false;
+            return;
+        }
+        try
+        {
+            _token = args[index + 1];
+            var folder = new DirectoryInfo(Paths.GameRootPath);
+            _root = folder.Parent.FullName;
+            Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
+            int display = Array.IndexOf(args, "-monitor");
+            if (!Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
+                args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
+                display < 0 || display + 1 >= args.Length || args[display + 1] != "2" ||
+                !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
+                Role is not ("host" or "one") || folder.Name != Role ||
+                !File.Exists(Path.Combine(_root, "pair.json")) || !File.Exists(Path.Combine(_root, "expanded.json")) ||
+                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded23" ||
+                File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) || Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))
+                throw new InvalidOperationException("batch guard");
+            _deadline = Now + 300;
+            AudioListener.pause = true;
+            AudioListener.volume = 0;
+            Application.runInBackground = true;
+            Application.targetFrameRate = 24;
+            var harmony = new Harmony("test.expanded23.offline");
+            harmony.PatchAll(typeof(TrioProbe).Assembly);
+            var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
+            var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
+            _task = advanced.GetType("RatLab.Advanced.ServiceTask", true);
+            _goals = advanced.GetType("RatLab.Advanced.ServiceGoals", true);
+            _restaurant = advanced.GetType("RatLab.Advanced.Restaurant", true);
+            _session = advanced.GetType("RatLab.Advanced.Session", true);
+            _local = advanced.GetType("RatLab.Advanced.LocalView", true);
+            _panel = api.GetType("RatLab.API.Panel", true);
+            _lobby = api.GetType("RatLab.API.LobbySync", true);
+            if (Host)
+                InstallDraw(harmony);
+            else
+                harmony.Patch(AccessTools.Method(_session, "Receive"),
+                    prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
+            Put("start");
+            _plan = Run().GetEnumerator();
+            Log($"boot token={_token} batch=True monitor=2 loopback=127.0.0.1:27841");
+        }
+        catch (Exception e)
+        {
+            _stopped = true;
+            Log("FAIL startup " + e);
+            Application.Quit(2);
+        }
+    }
+
+    private void Update()
+    {
+        if (_stopped || _plan == null)
+            return;
+        try
+        {
+            if (Now > _deadline || Has("abort") || Has(Peer + "-abort"))
+                throw new TimeoutException("deadline or peer exit");
+            if (Now >= _report && Game && Canvas && Net && Game.CurrentGameState != null)
+            {
+                _report = Now + 5;
+                Log($"stage={_stage} scene={SceneManager.GetActiveScene().name} state={Game.CurrentGameState.Value} screen={Canvas.CurrentScreen?.GetType().Name} connected={Net.IsConnectedClient} epoch={Epoch} progress={Progress} stars={Game.RestaurantRatingVar.Value} count={Game.GoalCountVar.Value}");
+            }
+            if (_wait != null && !_wait())
+                return;
+            if (_plan.MoveNext())
+                _wait = _plan.Current;
+            else
+            {
+                _stopped = true;
+                Log($"PASS checks={_checks} token={_token}");
+                Application.Quit(0);
+            }
+        }
+        catch (Exception e)
+        {
+            _stopped = true;
+            Log("FAIL " + _stage + " " + e);
+            try
+            { Dump(); }
+            catch (Exception detail) { Log(detail.Message); }
+            try
+            { Put("abort", _stage); }
+            catch (IOException error) { Log(error.Message); }
+            Application.Quit(1);
+        }
+    }
+
+    private static bool Menu() => Game && Game.CurrentGameState != null && Net && !Busy &&
+        !Net.IsListening && !Net.ShutdownInProgress && Canvas.CurrentScreen is StartScreen;
+    private static bool Lobby() => Net.IsConnectedClient && !Busy && Game.CurrentGameState.Value == GameState.InLobby &&
+        SceneManager.GetActiveScene().name == Game.LobbyScene && Canvas.CurrentScreen is GameScreen &&
+        Game.GetControlledPlayerController() && (!Host || (Net.ConnectedClientsIds.Count == 2 && Game.RatControllers.Count == 2));
+    private static bool Playing() => Net.IsConnectedClient && !Busy && Game.CurrentGameState.Value == GameState.InGame &&
+        Canvas.CurrentScreen is GameScreen && Game.RatCage && Game.ChefControllers.Count == 1 &&
+        Game.RatControllers.Count == 1 && Game.GetControlledPlayerController();
+
+    private static IEnumerable<Func<bool>> Run()
+    {
+        yield return Until("menu", Menu, 85);
+        string priorLanguage = GameSettings.Current.LanguageName;
+        const string chinese = "Chinese (Simplified)";
+        if (SokLoc.instance.CurrentLanguage != chinese)
+            SokLoc.instance.SetLanguage(chinese);
+        Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
+        var plugins = Chainloader.PluginInfos;
+        var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
+        Require(ProbeBuild.Version == "0.0.23" && string.Join(",", actual.Select(p => p.Key)) ==
+            "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v23" &&
+            (int)Read(_session, "FrameBytes") == 236, "runtime plugin set and protocol");
+        string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
+        Log($"version={ProbeBuild.Version} modules={ids}");
+        yield return Gate("modules", ids, 85);
+        Require(PeerData("modules") == ids, "matching release binaries");
+        var config = plugins["ratlab.advanced"].Instance.Config;
+        Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && enabled.Value == Host &&
+            config.TryGetEntry<bool>("Match", "ExpandedGoals", out var expanded) && expanded.Value == Host,
+            "only host enables Advanced and expanded goals");
+        AudioListener.pause = true;
+        GameSettings.Current.MasterVolume = 0;
+        GameSettings.Current.VoiceActivationMode = VoiceActivationMode.Disabled;
+        FMODUnity.RuntimeManager.GetBus("bus:/").setMute(true);
+        QualitySettings.vSyncCount = 0;
+        Application.targetFrameRate = 24;
+        yield return Delay(.35f);
+        FMODUnity.RuntimeManager.CoreSystem.getOutput(out var output);
+        Require(output == FMOD.OUTPUTTYPE.NOSOUND && AudioListener.pause && !Game.UseSteamNetwork &&
+            Game.VoiceBroadcastTrigger && Game.VoiceBroadcastTrigger.IsMuted && Game.VoiceBroadcastTrigger.Mode == Dissonance.CommActivationMode.None &&
+            TrioIsolation.SettingsLookups > 0 && TrioIsolation.SaveLookups > 0 &&
+            !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "silent, local transport, isolated profile");
+        LoopbackTransport.Attach(Net);
+        if (!Host)
+        {
+            yield return Until("host ready", () => Has("host-ready"), 70);
+            Game.JoinLobbyEvent = new JoinLobbyEvent();
+            Canvas.SetScreen<GameScreen>();
+        }
+        Require(Host ? Net.StartHost() : Net.StartClient(), "NGO start");
+        if (Host)
+        {
+            yield return Until("host lobby", () => Net.IsConnectedClient && !Busy && Game.CurrentGameState.Value == GameState.InLobby &&
+                Game.GetControlledPlayerController() && SceneManager.GetActiveScene().name == Game.LobbyScene);
+            Put("ready");
+        }
+        uint previous = 0;
+        for (_round = 1; _round <= 2; _round++)
+        {
+            yield return Until("both playable in lobby", Lobby, 70);
+            yield return Until("both local module reports", ReportsReady, 18);
+            ResetRound();
+            ConfigurePool();
+            if (Host)
+            {
+                Game.GameModeVar.Value = GameMode.Versus;
+                Game.InTestModeVar.Value = false;
+                Game.GameRulesVar.Value = GameRules.Custom;
+                Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
+                Game.GoalCountVar.Value = 3;
+                Game.ChefClientIdVar.Value = IsChef ? Net.LocalClientId : Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId);
+            }
+            yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == GoalDifficulty.Easy &&
+                (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
+            yield return Delay(.45f);
+            foreach (var wait in CheckPool())
+                yield return wait;
+            Require(Net.NetworkConfig.NetworkTransport is LoopbackTransport && Host == Net.IsHost &&
+                ReportsReady() && !Fresh && Epoch == 0 && Progress == 0, "clean lobby and both Advanced reports");
+            yield return Gate("lobby");
+            if (Host)
+                Game.StartGameServerRpc();
+            yield return Until("playable versus game", () => Playing() && Fresh && Game.ChosenGoals.Count == 4, 75);
+            yield return Delay(.9f);
+            bool Owned(PlayerController body, bool mine) => body.IsSpawned && body.IsOwner == mine && body.IsControlled == mine &&
+                (body.OwnerClientId == Net.LocalClientId) == mine && body.ControllingClientIdVar.Value == body.OwnerClientId &&
+                Game.GetControlledPlayerControllerForClient(body.OwnerClientId) == body;
+            Require(Game.CurrentLevel.Id == LevelId.Restaurant && Game.GameModeVar.Value == GameMode.Versus &&
+                !Game.InTestModeVar.Value && Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3 &&
+                Owned(Rat, !IsChef) && Owned(Chef, IsChef) && Fresh && Epoch != 0 && Epoch != previous &&
+                (ulong)Read(Frame, "Actor") == Game.GetControlledPlayerController().NetworkObjectId &&
+                (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
+            previous = Epoch;
+            string identity = VerifyWorld();
+            Log($"identity={identity} chefHere={IsChef}");
+            yield return Gate("identity", identity);
+            Require(PeerData("identity") == identity, "same world and chosen goals");
+            foreach (var wait in VerifySupply())
+                yield return wait;
+            foreach (var wait in Exercise())
+                yield return wait;
+            yield return Gate("done");
+            VerifyWire();
+            if (Host)
+                Game.ReturnToLobbyServerRpc();
+            yield return Until("return to lobby", Lobby, 65);
+            yield return Delay(.45f);
+            Require(Epoch == 0 && !Fresh && Progress == 0 && Read(_task, "_goals") == null &&
+                Read(_goals, "_current") == null && (int)Read(_restaurant, "Layout") == 0 &&
+                !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "cleared tasks and local session");
+            Log($"RETURN epoch={previous} progress={Progress}");
+            yield return Gate("returned");
+        }
+        if (Host)
+            Game.DisconnectAndRestart(false);
+        yield return Until("native disconnect", Menu, 55);
+        Require(Epoch == 0 && !Fresh && Progress == 0 && !Game.UseSteamNetwork && AudioListener.pause &&
+            !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "clean exit");
+        yield return Gate("finished");
+    }
+}

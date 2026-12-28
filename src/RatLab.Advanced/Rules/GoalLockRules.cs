@@ -2,6 +2,10 @@ namespace RatLab.Advanced;
 
 internal sealed class GoalLockRules
 {
+    // 两个服务器时刻相减可能把 15 秒还原为 15.000000000000002，整秒提示不能多跳一秒。
+    public static int DisplaySeconds(double remaining) =>
+        remaining > 0 ? System.Math.Max(1, (int)System.Math.Ceiling(remaining - 1e-7)) : 0;
+
     private double _reported;
     public double Until { get; private set; }
 

@@ -21,6 +21,7 @@ $plugin = @'
 namespace RatLab.__NAME__;
 
 using global::BepInEx;
+using global::BepInEx.Configuration;
 using global::RatLab.API;
 
 [BepInPlugin("ratlab.__ID__", "Rat Lab __NAME__", Panel.Version)]
@@ -28,9 +29,14 @@ using global::RatLab.API;
 public sealed class Plugin : BaseUnityPlugin
 {
     private int _taunts;
+    private bool _record;
+    private ConfigEntry<bool> _enabled;
+    private global::System.IDisposable _options;
 
     private void Awake()
     {
+        _enabled = Config.Bind("Match", "Record", true, "Log taunt totals at the end of a match.");
+        _options = Panel.RegisterOptions("ratlab.__ID__", "__NAME__", Draw);
         Round.Started += OnStarted;
         Round.Taunted += OnTaunted;
         Round.Ended += OnEnded;
@@ -38,20 +44,39 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        _options?.Dispose();
         Round.Started -= OnStarted;
         Round.Taunted -= OnTaunted;
         Round.Ended -= OnEnded;
     }
 
+    private void Draw(Panel panel)
+    {
+        bool record = panel.Toggle("Record taunts", _enabled.Value);
+        if (record != _enabled.Value)
+            _enabled.Value = record;
+    }
+
     private void OnStarted(global::GameManager game)
     {
+        _record = _enabled.Value;
         _taunts = 0;
+        if (!_record)
+            return;
         Logger.LogInfo($"Round {Round.Id} started with {game.ChefControllers.Count} chef(s).");
     }
 
-    private void OnTaunted(global::RatController rat) => _taunts++;
+    private void OnTaunted(global::RatController rat)
+    {
+        if (_record)
+            _taunts++;
+    }
 
-    private void OnEnded() => Logger.LogInfo($"Round {Round.Id} ended with {_taunts} taunt(s).");
+    private void OnEnded()
+    {
+        if (_record)
+            Logger.LogInfo($"Round {Round.Id} ended with {_taunts} taunt(s).");
+    }
 }
 '@
 $plugin = $plugin.Replace('__NAME__', $Name).Replace('__ID__', $Name.ToLowerInvariant())

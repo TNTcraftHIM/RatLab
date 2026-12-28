@@ -20,7 +20,8 @@ internal static class CloakGuard
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。
     [HarmonyPrefix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickUpRatServerRpc))]
-    private static bool Grab(NetworkBehaviourReference chef) => Allowed(chef, grab: true);
+    private static bool Grab(RatPickupInteractable __instance, NetworkBehaviourReference chef) =>
+        !StrongMeal.Consumed(__instance.Rat) && Allowed(chef, grab: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(NetworkBehaviourReference player) => Allowed(player);

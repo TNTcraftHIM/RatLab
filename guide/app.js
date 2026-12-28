@@ -1,4 +1,4 @@
-const { rows, ideas } = JSON.parse(document.querySelector("#records").textContent);
+const { rows, ideas, settings } = JSON.parse(document.querySelector("#records").textContent);
 const $ = (s) => document.getElementById(s),
   unique = (a) => [...new Set(a)];
 const esc = (s) =>
@@ -163,6 +163,18 @@ function recipes(mode) {
     .forEach((b) => (b.onclick = () => showQuery(b.dataset.query)));
 }
 $("tryTeams").onclick = () => page("teams");
+function findSettings() {
+  const query = $("settingQuery").value.trim().toLowerCase()
+    .replace("逆风救援", "逆风开笼").replace("人数上限", "总人数")
+    .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/");
+  const terms = query.split(/\s+/);
+  const matches = Object.entries(settings)
+    .map(([key, path]) => path + "　·　" + key)
+    .filter(line => terms.every(word => line.toLowerCase().includes(word)));
+  $("settingPaths").textContent = query ? matches.join("\n") || "没有匹配项。试试职业名、设置名或配置键。" : "";
+}
+$("settingQuery").oninput = findSettings;
+findSettings();
 function updateTugEstimate() {
   const cost = $("pullCost"), count = $("strongTugs"), result = $("tugResult");
   if (!cost.validity.valid || !count.validity.valid) {

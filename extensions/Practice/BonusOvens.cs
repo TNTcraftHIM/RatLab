@@ -9,15 +9,14 @@ internal static class BonusOvens
     private static MicrowaveTimerInteractable[] _ovens;
     private static ToiletPair _toilets;
 
-    internal static OvenProgress State { get; private set; }
+    internal static OvenProgress State => Goal.State;
     internal static int ToiletStatus => _toilets?.Status ?? 0;
-    internal static bool CanDrop => State is OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female;
+    internal static bool CanDrop => ToiletStatus is > 0 and < TaskProgress.ToiletsDone;
 
     internal static void Reset()
     {
         _ovens = null;
         _toilets = null;
-        State = OvenProgress.Off;
         Goal.Reset();
     }
 
@@ -34,18 +33,11 @@ internal static class BonusOvens
     {
         if (_ovens == null)
             return;
-        if (_toilets != null)
-        {
-            if (_toilets.TryTick())
-            {
-                State = _toilets.State;
-                return;
-            }
-            // 保留练习房的冲突对照。主线占用马桶后立即停止收纸，重练前不再接管。
-            _toilets = null;
-        }
+        if (_toilets != null && _toilets.TryTick())
+            return;
+        // 主线占用马桶或纸团不足后，重练前不再接管。
+        _toilets = null;
         bool visible = OvenPair.Ready(_ovens);
         Goal.Tick(visible, visible && OvenPair.Running(_ovens[0]), visible && OvenPair.Running(_ovens[1]));
-        State = Goal.State;
     }
 }

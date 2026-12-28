@@ -153,7 +153,7 @@ static void CheckLobbySync(ModuleDefinition module)
     Require(panel.Properties.Any(p => p.Name == "ReadOnly" && p.PropertyType.FullName == "System.Boolean" &&
         p.GetMethod is { IsPublic: true, IsStatic: true } && p.SetMethod is not { IsPublic: true }),
         "The Config renderer needs the public, read-only Panel.ReadOnly property.");
-    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.1"),
+    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.2"),
         "Lobby reporting needs its own named channel.");
     var poll = sync.Methods.Single(m => m.Name == "Poll");
     var close = sync.Methods.Single(m => m.Name == "Close");
@@ -433,7 +433,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
     var checkVersions = Calls(start, "System.Boolean RatLab.API.Panel::AllHave(System.String,System.String)", hasThis: false)[0];
-    var draw = Calls(start, "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager)", hasThis: false)[0];
+    var draw = Calls(start, "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)", hasThis: false)[0];
     Require(checkVersions.Offset < draw.Offset, "Check every participant's Advanced version before the custom draw.");
     var valid = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "ValidMatch");
     Calls(valid, "System.Boolean RatLab.Advanced.TaskProgress::Valid(System.Int32)", hasThis: false);

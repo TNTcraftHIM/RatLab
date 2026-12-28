@@ -105,6 +105,7 @@ public sealed partial class TrioProbe
         yield return Until("direct guest delivery " + count, () => Receipt(count), 4);
         yield return Gate("guest-billed-" + count);
         yield return Delay(.86f);
+        CheckPullMeter("guest-" + count, 1, 100 - PullPrice * count);
         var movement = Body(_chef) - start;
         float side = Vector3.Dot(movement, right), along = Vector3.Dot(movement, forward);
         float retained = Cook ? _wireSign * Mathf.DeltaAngle(_baseEye, CameraYaw) : 0;
@@ -209,7 +210,7 @@ public sealed partial class TrioProbe
         yield return Until("guest released both", () => !_chef.HeldRat && !_actor.IsHeldByChef && !_shell.IsHeldByChef);
         yield return Gate("guest-final");
         Log($"guestRoute issued={_issued} wire={_received} played={_played} delayed={_delayed} resumed={_resumed} aimed={_aimed} native={_taunts} ordinary={_ordinaryTaunts} energy={Power} leaks={_leaks}");
-        Require("guest route clean and ownership unchanged", Receipt(3) && !_badPacket && _leaks == 0 &&
+        Require("guest route clean and ownership unchanged", Receipt(3) && !_badPacket && _leaks == 0 && _chefReady == (Host ? 1 : 0) &&
             _issued == (Host ? 3 : 0) && _received == (Cook ? 3 : 0) && _played == _received &&
             _delayed == (Cook ? 1 : 0) && _resumed == _delayed && _savedPull == null &&
             _ordinaryTaunts == (Shell ? 1 : 0) && _taunts == (Strong ? 3 : 0) && _charges == 0 && _tosses == 0 &&

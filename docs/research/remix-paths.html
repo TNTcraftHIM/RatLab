@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>原房重组 · 两间厨房之间 | Rat Lab</title>
+<style>
+:root{--ink:#153b32;--muted:#52675e;--paper:#f6f4e9;--sheet:#fffef8;--line:#cfd9cc;--gold:#ffce61;--green:#155b48;--rat:#006d68;--chef:#a4361e;--way:var(--rat)}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+body.chef{--way:var(--chef)}
+main{max-width:1000px;margin:0 auto;padding:30px 28px 46px}
+header{display:flex;justify-content:space-between;align-items:center;font-size:13px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+header strong{font-weight:900;letter-spacing:.14em}h1,h2,p,figure{margin:0}h1{font-size:clamp(26px,3.65vw,39px);letter-spacing:-.035em;text-wrap:balance;line-height:1.25}
+h2{font-size:20px;line-height:1.35}p{margin-top:10px}p,small,figcaption{color:var(--muted)}
+article{display:grid;grid-template-columns:1fr 1.08fr;gap:clamp(28px,5.5vw,60px);align-items:start;padding-top:24px}
+.intro{padding-top:12px}.intro>p{max-width:30em}
+figure{background:var(--sheet);border:1px solid var(--line);padding:12px 18px 18px;border-radius:12px}
+svg{display:block;width:100%;height:auto;max-width:396px;margin:auto;overflow:visible}
+svg text{fill:var(--ink);font-family:inherit;text-anchor:middle;dominant-baseline:middle;font-size:16px;font-weight:700}
+.wall{stroke:var(--ink);stroke-linejoin:round;stroke-width:5;fill:none}
+.path{stroke:#a0b3ad;stroke-width:3;fill:none;stroke-dasharray:5 7;stroke-linecap:round;stroke-linejoin:round}
+.active{stroke:var(--way);stroke-width:6;stroke-dasharray:none}
+.legend{font-size:13px;display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:21px;border-top:3px dashed #81948d}.legend .now{border-top:5px solid var(--way)}.legend b{border-radius:50%;width:23px;height:23px;background:var(--gold);color:var(--ink);text-align:center}
+fieldset{margin:22px 0 0;padding:0;border:0;min-width:0}
+legend{font-weight:700;margin-bottom:8px;font-size:14px}
+.options{display:flex;gap:6px;flex-wrap:wrap}
+button{flex:1 1 auto;padding:10px 13px;min-height:44px;background:var(--sheet);color:var(--ink);border:1px solid #abbfb0;font:inherit;font-size:15px;font-weight:650;border-radius:7px;cursor:pointer}
+button:hover:enabled{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+button:focus-visible{outline:3px solid #0077bf;outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+button:disabled{cursor:default;text-decoration:line-through;opacity:.6;background:transparent}
+.result{margin:25px 0 18px;border-block:1px solid var(--line);padding:20px 0}
+.result h2{display:flex;flex-wrap:wrap;align-items:center;gap:7px 13px;justify-content:space-between}
+#distance{color:var(--way);font-size:29px;font-variant-numeric:tabular-nums}
+#reason{color:var(--ink);font-weight:600}
+.hint{border-left:4px solid var(--gold);padding:0 0 0 15px}
+.hint strong{font-size:14px}.hint p{font-size:15px;margin:2px 0 0}
+footer{border-top:1px solid var(--line);margin-top:24px;display:grid;gap:12px 34px;grid-template-columns:1fr 1fr;padding-top:18px;font-size:14px}footer p{margin:4px 0 0}footer strong{font-size:15px}
+@media(max-width:720px){main{padding:14px 15px 36px}header{font-size:12px}article{display:flex;gap:0;flex-direction:column;align-items:stretch;padding-top:18px}.intro{display:contents}figure{order:2;width:100%}.hint{order:3}.result{order:1}figure{margin:18px 0 12px;padding:8px 5px 14px}fieldset{margin-top:15px}button{padding:8px 9px;font-size:14px}.result{margin:16px 0;padding:13px 0}footer{grid-template-columns:1fr}h2{font-size:18px}}
+@media print{main{padding:0}.options button:not([aria-pressed=true]){display:none}article{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>RAT LAB</strong><span>原房重组　 /　2–4 人　单厨</span></header>
+<article>
+<section class="intro">
+<h1>直接追，还是绕路堵？</h1>
+<p>看两间厨房之间的墙。换个身份，试试同一条近路谁能走。</p>
+<fieldset><legend>房间布局</legend><div class="options" id="plan">
+<button type="button" data-value="A">交错厨房</button>
+<button type="button" data-value="E">双环厨房</button>
+<button type="button" data-value="F" aria-pressed="true">鼠道厨房</button>
+</div></fieldset>
+<fieldset><legend>看谁的路线</legend><div class="options" id="player">
+<button type="button" data-value="rat" aria-pressed="true">老鼠</button>
+<button type="button" data-value="chef">厨师</button>
+</div></fieldset>
+<fieldset><legend>从西厨 ① 到东厨 ②</legend><div class="options" id="route">
+<button type="button" data-value="north">经备货间</button>
+<button type="button" data-value="mid" aria-pressed="true">穿中间</button>
+<button type="button" data-value="south">经办公室</button>
+</div></fieldset>
+<div class="result" aria-live="polite" aria-atomic="true">
+<h2><span id="name">中间只有鼠洞</span><span id="distance">10 米</span></h2>
+<p id="reason">从洞里穿过去，厨师要绕北边或南边。</p>
+<p id="turn">钻洞后再折返，让厨师白绕一圈。</p>
+</div>
+<div class="hint"><strong>本局服务铃</strong><div class="options" id="bell" role="group" aria-label="本局服务铃">
+<button type="button" data-value="0">办公室茶几</button><button type="button" data-value="1" aria-pressed="true">备货间货架</button>
+</div><p>开局只抽一处。这里可以切换查看两个候选点。</p></div>
+</section>
+<figure>
+<svg id="map" viewBox="0 0 372 554" role="img" aria-labelledby="map-name map-detail">
+<title id="map-name">双厨房路线</title>
+<desc id="map-detail">鼠道厨房，老鼠走中路，厨师只能走外圈。</desc>
+<defs>
+ <pattern id="tile" patternUnits="userSpaceOnUse" width="20" height="20" x="6" y="16"><path d="M0 20V0H20" fill="none" stroke="#7f9f90" opacity=".18"/></pattern>
+ <g id="gate"><path d="M-13 0H13" stroke="#fffef8" stroke-width="9"/><path d="M-14 -4V5M14 -4V5" stroke="#153b32" stroke-width="3"/></g>
+ <g id="dot"><circle r="14" fill="var(--way)" stroke="#fffef8" stroke-width="2.6"/></g>
+ <g id="mark"><circle r="14" fill="#ffce61" stroke="#153b32" stroke-width="1.6"/></g>
+</defs>
+<rect x="26" y="16" width="320" height="520" fill="#e3ebdb" rx="3"/>
+<path d="M26 16H186V216H26ZM186 336H346V536H186Z" fill="#f5e8cc"/>
+<rect x="26" y="16" width="320" height="520" fill="url(#tile)"/>
+<path class="wall" d="M26 16H346V536H26ZM186 16V536M26 216H186M186 336H346"/>
+<use href="#gate" transform="translate(86 216)"/>
+<use href="#gate" transform="translate(186 156) rotate(90)"/>
+<use href="#gate" transform="translate(286 336)"/>
+<use href="#gate" transform="translate(186 396) rotate(90)"/>
+<use href="#gate" id="center-door" transform="translate(186 276) rotate(90)"/>
+<path id="hole" d="M175 285V276A11 11 0 0 1 197 276V285Z" stroke="#153b32" stroke-width="2" fill="#fffef8"/>
+<g><text x="106" y="33">备货间</text><text x="266" y="509">办公室</text>
+<text x="106" y="325">西厨</text><text x="266" y="226">东厨</text></g>
+<g id="paths"><path id="north" class="path"/><path id="south" class="path"/><path id="mid" class="path active"/></g>
+<g id="number-one" transform="translate(86 276)"><use href="#dot"/><text y="1" style="fill:white">1</text></g>
+<g id="number-two" transform="translate(286 276)"><use href="#dot"/><text y="1" style="fill:white">2</text></g>
+<g id="cage"><use href="#mark"/><text y="1">笼</text></g>
+<g id="alarm"><use href="#mark"/><text y="1">警</text></g>
+<g id="station"><use href="#mark"/><text y="1">铃</text></g>
+</svg>
+<figcaption class="legend"><span><i class="now"></i>当前路线</span><span><i></i>其他走法</span><span><b>警</b>警报器</span></figcaption>
+</figure>
+</article>
+<footer>
+<div><strong>在游戏里怎么选</strong><p>全员装同版地图包，关闭进阶对抗。房主在大厅按 F8，进「地图玩法」，选「原房重组 → 房间布局」。随机只抽前五套，鼠道厨房需手选。</p></div>
+<div><strong>怎么看距离</strong><p>按练习路线的水平折线计算，起点和终点固定。标记取机关中心，省略家具和拐弯误差。距离用于比较路线，实际跑法可以更短。</p></div>
+</footer>
+<noscript>交错厨房只能绕外侧，双环厨房的中门两边都能走，鼠道厨房的中间仅老鼠能过。启用脚本可以换图。</noscript>
+</main>
+<script id="routes">
+const lines={
+ north:[[3,13],[3,17.95],[5.65,17.95],[5.65,19],[10.5,19],[10.5,17.4],[13,17.4],[13,13]],
+ mid:[[3,13],[13,13]],
+ south:[[3,13],[3,8.6],[5.5,8.6],[5.5,7],[13,7],[13,13]]
+};
+const stations=[[13.855,2.67],[3.775,23.7]];
+const layouts={
+ A:{name:"交错厨房",center:"两间厨房中间是墙",cage:[11.65,23.35],alarm:[15.761,19]},
+ E:{name:"双环厨房",center:"中门两边都能过",cage:[11.20,23.20],alarm:[15.761,12.1]},
+ F:{name:"鼠道厨房",center:"中间只有鼠洞",cage:[11.20,23.20],alarm:[15.761,12.1]}
+};
+function distance(path){
+ return path.reduce((n,[x,z],i)=>i?n+Math.hypot(x-path[i-1][0],z-path[i-1][1]):0,0);
+}
+function choices({plan,player,route,bell}){
+ const rat=player==="rat", open=plan==="E"||plan==="F"&&rat;
+ const selected=open||route!=="mid"?route:"north";
+ const station=bell==="1"?"北边的备货间":"南边的办公室";
+ const along=bell==="1"?selected==="north":selected==="south";
+ const detour=selected==="mid"?false:open;
+ let reason=plan==="A"?"两条外路一样长，先决定从哪侧接近。":
+    plan==="E"?"中门能少走 12 米。两边都能抄近路。":
+    rat?"你能少走 12 米，厨师得从外侧绕过来。":"你过不了鼠洞，只能绕行。两边路程相同。";
+ const role=rat?"老鼠":"厨师";
+ const turn=selected==="mid"?(rat?(plan==="F"?"钻洞后再折返，试着让厨师白绕一圈。":"先往外走两步再切中门。对方也可以从中门回来。"):"从中门穿过去，既能追上前面的鼠，也可能放掉走外路的那只。"):
+   along?(rat?"这条路经过"+station+"。绕到铃旁要再多走几步。":"服务铃在"+station+"。路上可以顺便看一眼，别把另一头漏了。"):
+   (rat?"这边不经过服务铃。可以引开厨师，让队友去"+station+"按铃。":"这边不经过服务铃。如果眼前这只在引路，队友可能在"+station+"。");
+ return {role,selected,open,layout:layouts[plan],station:stations[Number(bell)],length:Math.round(distance(lines[selected])),reason,turn:(detour?"主动绕远。":"")+turn};
+}
+</script>
+<script id="board">
+const get=id=>document.getElementById(id);
+const state={plan:"F",player:"rat",route:"mid",bell:"1"};
+const point=([x,z])=>[26+x*20,536-z*20];
+for(const [id,list] of Object.entries(lines))get(id).setAttribute("d","M"+list.map(p=>point(p).join(" ")).join("L"));
+function update(){
+ const c=choices(state);
+ document.body.classList.toggle("chef",state.player==="chef");
+ for(const key of Object.keys(state)){
+  for(const b of get(key).querySelectorAll("button")){
+   b.disabled=b.dataset.value==="mid"&&!c.open;
+   b.setAttribute("aria-pressed",b.dataset.value===(key==="route"?c.selected:state[key]));
+  }
+ }
+ for(const id of Object.keys(lines)){
+  const path=get(id);
+  path.style.display=id==="mid"&&!c.open?"none":"";
+  path.classList.toggle("active",id===c.selected);
+ }
+ get("center-door").style.display=state.plan==="E"?"":"none";
+ get("hole").style.display=state.plan==="F"?"":"none";
+ for(const [id,p] of [["cage",c.layout.cage],["alarm",c.layout.alarm],["station",c.station]])
+  get(id).setAttribute("transform","translate("+point(p).join(" ")+")");
+ get("name").textContent=c.layout.center;
+ get("distance").textContent=c.length+" 米";
+ get("reason").textContent=c.reason;
+ get("turn").textContent=c.turn;
+ get("map-detail").textContent=c.layout.name+"，"+c.role+"走"+({north:"北路",south:"南路",mid:"中路"})[c.selected]+"约 "+c.length+" 米。"+c.reason;
+}
+for(const key of Object.keys(state)){
+ for(const button of get(key).querySelectorAll("button")){
+  button.addEventListener("click",()=>{
+   state[key]=button.dataset.value;
+   if(key==="plan"||key==="player")state.route="mid";
+   update();
+  });
+ }
+}
+update();
+</script>
+</body>
+</html>

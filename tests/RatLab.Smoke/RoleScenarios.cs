@@ -776,11 +776,14 @@ internal static partial class Scenarios
         // Four extra seats guarantee a second scout and trickster regardless of the repeat draw.
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
-        OpenPage("老鼠职业");
+        OpenPage("进阶对抗");
         Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 0, "fill is opt-in");
+        var copy = new RatLab.API.TextTable(_advanced.GetType(), "settings");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.zero", 13)), "zero cap counts rats, not the chef");
         Draw("全员职业");
         Draw();
         Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"), "fill hides the numeric cap");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.repeat-pool", 13, 4, 3)), "fill ignores the hidden zero cap");
         BackToRules();
         StartRound(473.25f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
@@ -805,13 +808,27 @@ internal static partial class Scenarios
             Last(second).BoostUntil == 477.25, "ending one scan leaves the other deadline intact");
 
         EnterLobby(473.6f);
-        OpenPage("老鼠职业");
+        OpenPage("进阶对抗");
         Draw("全员职业");
         Require(UiProbe.Steps["技能鼠上限"] == 0, "leaving fill restores the previous cap");
         Draw("全员职业");
+        OpenPage("老鼠职业");
         Draw("欺诈师");
         Draw("侦察员");
         Draw("飞鼠");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 6, 7)), "unique roles cannot fill the room alone");
+        Draw("百变鼠");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.empty", 7, 6)), "the unused skill pool really is empty");
+        Draw("侦察员");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.single", 13, "侦察员", 6)), "the one repeatable role fills the extra seats");
+        Net.ConnectedClients.Add(31, new object());
+        Draw();
+        Require(UiProbe.Notes.Contains(copy.Format("rats.single", 14, "侦察员", 7)), "a new connection updates an open page before spawning");
+        Net.Disconnect(31);
+        Draw("侦察员");
+        Draw("百变鼠");
+        BackToPage("进阶对抗");
+        Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 6, 7)), "a departure restores the previous preview on the parent page");
         BackToRules();
         StartRound(473.8f);
         var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
@@ -824,10 +841,12 @@ internal static partial class Scenarios
     private static void CheckFilteredRoles()
     {
         EnterLobby(472);
+        OpenPage("进阶对抗");
         OpenPage("老鼠职业");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠", "大力士" };
         Require(!UiProbe.Toggles["百变鼠"] && names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
             "disabling wildcard leaves all nine fixed jobs available");
+        BackToPage("进阶对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 9 && Draw("技能鼠上限+") && !Draw("技能鼠上限+") &&
             UiProbe.Steps["技能鼠上限"] == 10, "the skill limit stops at ten");
         for (int i = 0; i < 10; i++)
@@ -840,22 +859,39 @@ internal static partial class Scenarios
             "zero skill slots leave all rats ordinary without disabling chefs");
         CheckFillRoles();
         EnterLobby(474);
+        OpenPage("进阶对抗");
+        Require(UiProbe.Toggles["全员职业"] && !UiProbe.Steps.ContainsKey("技能鼠上限"),
+            "the previous round's fill setting is retained");
+        Require(Draw("恢复本页默认"), "reset the Advanced module");
+        Draw();
+        Require(!UiProbe.Toggles["启用进阶对抗"] && !UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 &&
+            !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
+            MatchOption("MoveEmptyCage").Value && Draw("启用进阶对抗"),
+            "module reset restores just the master switch, fill mode and cap without changing roles or utilities");
         OpenPage("老鼠职业");
         Draw("恢复本页默认");
         Draw();
-        Require(!UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 && names.All(name => UiProbe.Toggles[name]),
-            "reset restores all jobs and three skill slots");
+        Require(UiProbe.Toggles.Count == 10 && names.All(name => UiProbe.Toggles[name]) &&
+            !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
+            "the rat list restores all ten jobs without changing the module switches");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
-        BackToRules();
+        BackToPage("进阶对抗");
         OpenPage("厨师流派");
         foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
             Draw(name);
-        BackToRules();
+        BackToPage("进阶对抗");
+        OpenPage("厨师通用");
+        foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
+            Draw(name);
+        Require(UiProbe.Toggles.Values.All(on => !on) && UiProbe.Steps.Count == 6,
+            "disabling all utilities leaves their six numeric presets accessible");
+        BackToPage("进阶对抗");
         OpenPage("地图与任务");
         Draw("随机任务点");
         Draw("随机复活法阵");
         Draw("扩展任务池");
+        BackToPage("进阶对抗");
         BackToRules();
         StartRound(475);
         Draw();
@@ -894,12 +930,15 @@ internal static partial class Scenarios
         CheckClientFrames(ordinary);
 
         EnterLobby(476);
+        OpenPage("进阶对抗");
         OpenPage("老鼠职业");
         Draw("恢复本页默认");
-        BackToRules();
+        BackToPage("进阶对抗");
+        Require(UiProbe.Steps["技能鼠上限"] == 3, "the reset role list keeps three slots");
         OpenPage("厨师流派");
         Require(UiProbe.Toggles.Values.All(on => !on), "restoring rat jobs does not change chef options");
         Draw("隐行者");
+        BackToPage("进阶对抗");
         BackToRules();
         StartRound(477);
         Draw();
@@ -910,20 +949,41 @@ internal static partial class Scenarios
         Require(Last(4).Layout == 0 && Last(4).TaskProgress == 0,
             "disabled map options persist on a new round");
         EnterLobby(478);
-        OpenPage("老鼠职业");
+        OpenPage("进阶对抗");
         for (int i = 3; i < 10; i++)
             Draw("技能鼠上限+");
-        BackToRules();
         OpenPage("厨师流派");
-        Require(UiProbe.Steps.Count == 2 && Draw("报警前等待（秒）+") && Draw("投掷击晕（秒）-") &&
-            UiProbe.Steps["报警前等待（秒）"] == 7 && UiProbe.Steps["投掷击晕（秒）"] == 34,
-            "both host timers remain editable on the chef styles page with the styles disabled");
+        Require(UiProbe.Steps.Count == 0 && !UiProbe.Toggles["守望者"] && !UiProbe.Toggles["投掷手"],
+            "the chef list leaves both host timers to their disabled style pages");
+        OpenFeature("守望者");
+        Require(Draw("报警前等待（秒）+") && UiProbe.Steps["报警前等待（秒）"] == 7,
+            "the warning remains editable with Warden disabled");
+        BackToPage("厨师流派");
+        OpenFeature("投掷手");
+        Require(Draw("投掷击晕（秒）-") && UiProbe.Steps["投掷击晕（秒）"] == 34,
+            "the throw stun remains editable with Bowler disabled");
+        BackToPage("厨师流派");
         Draw("恢复本页默认");
         Draw();
         Require(UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
             UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"] &&
-            UiProbe.Steps["报警前等待（秒）"] == 6 && UiProbe.Steps["投掷击晕（秒）"] == 35,
-            "reset restores all six chef styles and their two timers");
+            HostTimer("WatchTenths").Value == 7 && HostTimer("ThrowStunTenths").Value == 34,
+            "the chef list reset restores six quick switches without editing detail values");
+        OpenFeature("守望者");
+        Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && HostTimer("ThrowStunTenths").Value == 34,
+            "resetting Warden preserves Bowler");
+        BackToPage("厨师流派");
+        OpenFeature("投掷手");
+        Require(Draw("恢复本页默认") && UiProbe.Steps["投掷击晕（秒）"] == 35, "reset Bowler independently");
+        BackToPage("厨师流派");
+        BackToPage("进阶对抗");
+        OpenPage("厨师通用");
+        Require(UiProbe.Toggles.Values.All(on => !on) && Draw("恢复本页默认") &&
+            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+            "the utility page owns its own reset");
+        BackToPage("进阶对抗");
+        Require(UiProbe.Steps["技能鼠上限"] == 10 && !MatchOption("ExpandedGoals").Value,
+            "style and utility resets leave the cap and map options untouched");
         BackToRules();
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait < 0,
@@ -1228,8 +1288,10 @@ internal static partial class Scenarios
         }
         if (_config != null)
         {
+            OpenPage("进阶对抗");
             OpenPage("地图与任务");
             Draw("恢复本页默认");
+            BackToPage("进阶对抗");
             BackToRules();
         }
         StartRound(479.75f);
@@ -1287,117 +1349,6 @@ internal static partial class Scenarios
     }
 
     private static ConfigEntry<int> Skill(string name) => (ConfigEntry<int>)_advanced.Config.Items[("Skills", name)];
-
-    private static void CheckSkillPages()
-    {
-        // An upgrade keeps the host's stored values until the host opts into the new balance.
-        var previous = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9),
-            ("Spirit", 10), ("SpiritRest", 12), ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10),
-            (nameof(Tuning.Scarecrow), 6) };
-        foreach (var (key, value) in previous)
-            Skill(key).Value = value;
-        Skill("FighterCd").Value = 33;
-        Draw();
-        Require(previous.All(p => Skill(p.Item1).Value == p.Item2), "opening the menu alone keeps imported values");
-        Draw("应用本版平衡");
-        Require(previous.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)),
-            "the preset restores all eight rebalanced parameters including an imported six-second scarecrow");
-        Skill(nameof(Tuning.Scarecrow)).Value = 11;
-        Draw("应用本版平衡");
-        Require(Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill("FighterCd").Value == 33,
-            "the preset also resets a custom scarecrow duration while preserving unrelated skills");
-        OpenPage("追逐参数");
-        Require(UiProbe.Steps.Count == 14 && UiProbe.Scales["分身时长"] == 10 && !UiProbe.Steps.ContainsKey("挣脱按键次数"),
-            "chase settings omit the retired fighter press count");
-        Require(UiProbe.Steps["滑翔水平加速 %"] == 25 && UiProbe.Steps["滑翔冲刺追加 %"] == 45 &&
-            Draw("滑翔水平加速 %+") && Draw("滑翔冲刺追加 %-") && Skill(nameof(Tuning.GlideSpeed)).Value == 26 &&
-            Skill(nameof(Tuning.GlideSprint)).Value == 44, "the two glide bonuses change independently by a percentage point");
-        Require(UiProbe.Steps["伪装消耗 %"] == 5 && UiProbe.Scales["伪装消耗 %"] == 1 &&
-            Draw("伪装消耗 %+") && Skill(nameof(Tuning.PuppetCost)).Value == 6,
-            "the puppeteer's initial hunger cost changes by a percentage point");
-        Require(UiProbe.Steps["维持伪装 %/秒"] == 10 && UiProbe.Scales["维持伪装 %/秒"] == 10 &&
-            Draw("维持伪装 %/秒-") && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9,
-            "the additional hunger drain changes by a tenth of a point per second");
-        var cooldown = Skill(nameof(Tuning.PuppetCd));
-        Require(UiProbe.Steps["傀儡师冷却"] == 20 && UiProbe.Scales["傀儡师冷却"] == 1,
-            "the puppeteer starts with a twenty-second cooldown in whole seconds");
-        cooldown.Value = 5;
-        Require(!Draw("傀儡师冷却-") && cooldown.Value == 5, "the shortest puppet cooldown is five seconds");
-        cooldown.Value = 120;
-        Require(!Draw("傀儡师冷却+") && cooldown.Value == 120, "the longest puppet cooldown is 120 seconds");
-        Require(Draw("傀儡师冷却-") && cooldown.Value == 119, "one click removes one second of puppet cooldown");
-        Draw("分身时长+");
-        Require(Draw("蹬墙耗体 %+") && Skill(nameof(Tuning.WallCost)).Value == 26,
-            "the wall jump cost is editable in percentage points");
-        Require(Skill(nameof(Tuning.DecoyTenths)).Value == 23, "one click adds a tenth to the saved decoy duration");
-        BackToRules();
-        OpenPage("侦察与支援参数");
-        Require(UiProbe.Steps.Count == 10 && UiProbe.Steps["侦察储备"] == 4 && UiProbe.Scales["侦察储备"] == 1,
-            "ten support settings include the scout reserve in seconds");
-        Draw("侦察储备+");
-        Require(Draw("百变鼠轮换-") && Skill(nameof(Tuning.RotationSeconds)).Value == 29,
-            "the wildcard period is editable in seconds");
-        Draw("恢复本页默认");
-        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.DecoyTenths)).Value == 23 &&
-            Skill(nameof(Tuning.RotationSeconds)).Value == 30 && Skill(nameof(Tuning.WallCost)).Value == 26 &&
-            Skill(nameof(Tuning.PuppetCost)).Value == 6 && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9 &&
-            cooldown.Value == 119,
-            "resetting support does not change chase settings");
-        BackToRules();
-        OpenPage("厨师参数");
-        Require(UiProbe.Steps.Count == 10 && !UiProbe.Steps.Keys.Any(key => key.StartsWith("隐行者")) &&
-            !UiProbe.Steps.ContainsKey("落地禁抓"), "the chef page exposes the windup without an extra landing timer");
-        Draw("折返读条+");
-        Require(Skill(nameof(Tuning.RecallWindupTenths)).Value == 9 && UiProbe.Scales["折返读条"] == 10,
-            "the return windup stays editable in tenths of a second");
-        Skill(nameof(Tuning.Scarecrow)).Value = 11;
-        Draw("恢复本页默认");
-        Require(Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill(nameof(Tuning.GlideSpeed)).Value == 26,
-            "resetting chef settings preserves the chase page");
-        BackToRules();
-        OpenPage("冲锋与追猎参数");
-        var shove = (ConfigEntry<int>)_advanced.Config.Items[("Match", "ShoveTenths")];
-        var controls = new (string Title, ConfigEntry<int> Entry, int Default, int Min, int Max, int Scale)[]
-        {
-            ("冲锋冷却", Skill(nameof(Tuning.StrongCd)), 5, 1, 60, 1),
-            ("冲锋耗能", Skill(nameof(Tuning.StrongCost)), 35, 10, 100, 1),
-            ("拉扯耗能", Skill(nameof(Tuning.PullCost)), 5, 1, 20, 1),
-            ("拉扯挣脱次数", Skill(nameof(Tuning.StrongTugs)), 20, 1, 30, 1),
-            ("击退厨师（米）", shove, 35, 5, 50, 10),
-            ("追猎时长", Skill(nameof(Tuning.HuntSeconds)), 20, 2, 20, 1),
-            ("循迹加速 %", Skill(nameof(Tuning.HuntSpeed)), 25, 5, 60, 1),
-            ("每只笼鼠加耗 %", Skill(nameof(Tuning.HuntPressure)), 15, 0, 20, 1)
-        };
-        Require(UiProbe.Steps.Count == controls.Length, "the rush and hunt page has exactly eight controls");
-        Require(UiProbe.Notes.Contains("挣脱共需 100 点力量，厨师会晕 1 秒"), "default tug cost fits one full reserve");
-        Require(Draw("拉扯耗能+") && UiProbe.Notes.Contains("挣脱需 120 点，超过上限 100 点，只能拉扯") &&
-            Skill(nameof(Tuning.PullCost)).Value == 6, "a costly combination warns without overriding the host");
-        Require(Draw("恢复本页默认") && UiProbe.Notes.Contains("挣脱共需 100 点力量，厨师会晕 1 秒"),
-            "resetting the page clears the warning immediately");
-        foreach (var (title, value, initial, min, max, scale) in controls)
-        {
-            int step = initial == max || title == "拉扯挣脱次数" ? -1 : 1;
-            Require(UiProbe.Steps[title] == initial && UiProbe.Scales[title] == scale &&
-                Draw(title + (step > 0 ? "+" : "-")) && value.Value == initial + step,
-                $"{title} changes by one step from its default");
-            value.Value = min;
-            Require(!Draw(title + "-") && value.Value == min && Draw(title + "+") && value.Value == min + 1,
-                $"{title} stops at {min} and moves up");
-            value.Value = max;
-            Require(!Draw(title + "+") && value.Value == max && Draw(title + "-") && value.Value == max - 1,
-                $"{title} stops at {max} and moves down");
-        }
-        Require(Draw("恢复本页默认") && controls.All(c => c.Entry.Value == c.Default && UiProbe.Steps[c.Title] == c.Default) &&
-            cooldown.Value == 119,
-            "resetting rush and hunt preserves the separate chase page");
-        BackToRules();
-        OpenPage("追逐参数");
-        Draw("恢复本页默认");
-        Require(cooldown.Value == 20 && Skill(nameof(Tuning.PuppetCost)).Value == 5 && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 10 &&
-            Skill(nameof(Tuning.GlideSpeed)).Value == 25 && Skill(nameof(Tuning.GlideSprint)).Value == 45,
-            "resetting chase restores the puppet cooldown, both hunger costs and both glide settings");
-        BackToRules();
-    }
 
     private static void CheckSkillSettings()
     {

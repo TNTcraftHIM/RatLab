@@ -18,6 +18,8 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.config", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.qol", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("ratlab.maploader", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
     private const string Id = "test.lobby17.offline";
@@ -29,13 +31,13 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     internal static void ObserveTaunt(RatController rat) { }
 
     private static int _f8 = -1;
-    private static bool _missing, _pictures, _stopped;
+    private static bool _missing, _maps, _pictures, _stopped;
     private static float _deadline, _report;
     private static int _checks;
     private static string _token, _root, _stage;
     private static bool Host => Role == "host";
     private static string Peer => Host ? "one" : "host";
-    private static string Mode => _missing ? "missing" : "both";
+    private static string Mode => _maps ? "maps" : _missing ? "missing" : "both";
     private static float Now => Time.realtimeSinceStartup;
     private static GameManager Game => GameManager.instance;
     private static GameCanvas Canvas => GameCanvas.instance;
@@ -113,12 +115,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _root = folder.Parent.FullName;
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             _missing = args.Contains("-lobby-missing");
+            _maps = args.Contains("-lobby-maps");
             _pictures = args.Contains("-lobby-pictures");
             int monitor = Array.IndexOf(args, "-monitor");
             if (!Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 monitor < 0 || args[monitor + 1] != "2" || args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 !_token.StartsWith("lobby17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(8), "N", out _) ||
-                Role is not ("host" or "one") || folder.Name != (Host ? "host" : _missing ? "missing" : "one") ||
+                Role is not ("host" or "one") || (_maps && _missing) ||
+                folder.Name != (_maps ? "maps-" + Role : _missing && !Host ? "missing" : Role) ||
                 !File.Exists(Path.Combine(_root, "lobby-pair.json")) || !Has("permit") || Has(Role + "-start") ||
                 File.ReadAllText(Marker("permit")).Trim() != Mode || File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) ||
                 Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))

@@ -26,7 +26,7 @@ public class RosterTests
     [Fact]
     public void ProtocolV17HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v22", Session.Channel);
+        Assert.Equal("ratlab.advanced.v23", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -82,8 +82,7 @@ public class RosterTests
         Offset(228, nameof(Frame.TrapMeters));
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
-        OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage,
-            OvenProgress.Done, OvenProgress.Toilets, OvenProgress.Male, OvenProgress.Female, OvenProgress.ToiletsDone };
+        OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
         Assert.Equal(tasks, Enum.GetValues<OvenProgress>());
         for (int code = 0; code < tasks.Length; code++)
             Assert.Equal(code, (int)tasks[code]);

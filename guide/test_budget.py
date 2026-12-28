@@ -1,4 +1,5 @@
 """Exercise the real offline catalogue without writing generated files."""
+from collections import Counter
 import csv
 import json
 import re
@@ -6,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 import budget
+import build
 
 
 class CatalogueTests(unittest.TestCase):
@@ -92,20 +94,21 @@ class CatalogueTests(unittest.TestCase):
             drawn = {name.lower() for name in re.findall(rf"\b{enum}\.(\w+)", source) if name != "None"}
             self.assertEqual({r["id"] for r in self.roles if r["kind"] == kind}, drawn)
 
-    def test_each_drawable_style_has_one_host_toggle(self):
-        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+    def test_drawable_styles_must_cover_the_whole_menu_once(self):
+        source = budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs"
         read = budget.Path.read_text
-        for filename, token in (("Settings/HostOptions.cs", "_chefs[ChefStyle.Listen].Draw("),
-                                ("Rules/JobDraw.cs", "ChefStyle.Listen,")):
-            source = advanced / filename
-            code = read(source, encoding="utf-8")
-            for replacement in ("", token * 2):
-                def altered(path, **kwargs):
-                    return code.replace(token, replacement) if path == source else read(path, **kwargs)
+        code = read(source, encoding="utf-8")
+        index = build.settings_index()
+        for key in budget.chef_styles(code):
+            self.assertIn("[Chef] " + key, index)
+        token = "ChefStyle.Listen,"
+        for replacement in ("", token * 2):
+            def altered(path, **kwargs):
+                return code.replace(token, replacement) if path == source else read(path, **kwargs)
 
-                with self.subTest(file=filename, replacement=replacement), patch.object(budget.Path, "read_text", altered):
-                    with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
-                        self.validate()
+            with self.subTest(replacement=replacement), patch.object(budget.Path, "read_text", altered):
+                with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
+                    self.validate()
 
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
@@ -398,8 +401,15 @@ class CatalogueTests(unittest.TestCase):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "ServiceTask.cs").read_text(encoding="utf-8")
         cards = {idea["name"]: idea for idea in self.ideas if "扩展任务池" in idea.get("title", "")}
-        ids = re.findall(r"\bOffer\((\w+),\s*ServiceGoals\.", draw)
-        self.assertEqual(set(ids), {"Ovens", "Toilets", "Doors"})
+        offers = re.findall(r"\bOffer\((\w+),\s*\(pool & GoalPool\.(\w+)\) != 0 && ServiceGoals\.(\w+)\(\)\)", draw)
+        self.assertCountEqual(offers, [("Ovens", "Ovens", "CanCook"), ("Toilets", "Toilets", "CanClog"),
+                                       ("Doors", "Doors", "CanUseDoors")])
+        ids = [task for task, _, _ in offers]
+        plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
+        self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals)", plugin)
+        options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
+            settings = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
             labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
         names = {task: labels[task.lower() + ".short"].split("0/2")[0].rstrip(" ·")
@@ -409,7 +419,10 @@ class CatalogueTests(unittest.TestCase):
         seconds = int(re.search(r"\bDoorSeconds\s*=\s*(\d+)", progress)[1])
         names["Toilets"] = labels["toilets.plan"].split(" · ")[0].format(0, 0, each)
         self.assertEqual(set(cards), set(names.values()))
-        for card in cards.values():
+        for task, name in names.items():
+            card = cards[name]
+            self.assertEqual(card["title"], settings["pool." + task.lower()] + " · 扩展任务池")
+            self.assertIn(f"_{task.lower()}.Enabled ? GoalPool.{task} : GoalPool.None", options)
             self.assertEqual(card["status"], "进阶")
             self.assertIn("ServiceTask.Draw", card["source"])
         self.assertIn(f"连续保持 {seconds} 秒", cards[names["Doors"]]["play"])
@@ -456,6 +469,103 @@ class CatalogueTests(unittest.TestCase):
             points = re.search(rf"^\s*{key}\s*=\s*(\d+),", defaults, re.M)[1]
             self.assertIn(f"{name}" + ("每次" if action == "tug" else "") + f"花 {points} 点", strong["job"]["effect"])
             self.assertIn(f"{points} 点", self.moves["strongman." + action]["cost"])
+
+    def test_setting_paths_match_the_44_independently_tested_game_bindings(self):
+        root = budget.HERE.parent
+        probe = (root / "tests/RatLab.Smoke/PanelSettingsScenarios.cs").read_text(encoding="utf-8")
+        with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
+            labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        index = build.settings_index()
+        home = "房间规则 → 进阶对抗 → "
+        pages = {"厨师通用": home + "厨师通用"}
+        for array, group, section in (("RatPages", "老鼠职业", "Rats"), ("ChefPages", "厨师流派", "Chef")):
+            rows = probe.split("[] " + array + " =", 1)[1].split("};", 1)[0]
+            for role, key in re.findall(r'\("([^"]+)", "(\w+)"\)', rows):
+                pages[role] = home + group + " → " + role
+                self.assertTrue(index[f"[{section}] {key}"].startswith(pages[role] + "（右侧开关"))
+        self.assertEqual(len(pages), 17)
+        rows = re.findall(r'new\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
+        self.assertEqual(len(rows), 44)
+        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 44)
+        for role, synced, host, label in rows:
+            key = f"[Skills] {synced}" if synced else f"[Match] {host}"
+            self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
+        self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
+                         {"进阶对抗": 79, "地图玩法": 4, "房间与救援": 3})
+        self.assertEqual(len(set(index.values())), len(index))
+        self.assertEqual(index["[Match] Enabled"], home + "启用进阶对抗")
+        self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
+        self.assertIn("地图与任务 → 任务锁定（秒）", index["[Match] GoalLockSeconds"])
+
+    def test_qol_paths_match_real_bindings_and_room_limits(self):
+        src = budget.HERE.parent / "src/RatLab.QoL"
+        plugin = (src / "Plugin.cs").read_text(encoding="utf-8")
+        size = (src / "RoomSize.cs").read_text(encoding="utf-8")
+        teams = (src / "Rules/Teams.cs").read_text(encoding="utf-8")
+        with (src / "Text/qol.tsv").open(encoding="utf-8-sig") as stream:
+            labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        index = build.settings_index()
+        home = "房间规则 → " + labels["page.qol"] + " → "
+        self.assertIn('Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false)', plugin)
+        self.assertLess(plugin.index("RoomSize.Draw(panel)"), plugin.index("if (!panel.Versus)"))
+        bindings = re.findall(r'(_\w+) = [cC]onfig.Bind\("(\w+)", "(\w+)", (\S+),', size + plugin)
+        self.assertEqual(len(bindings), 3)
+        for field, section, key, default in bindings:
+            if field == "_seats":
+                self.assertEqual(default, "Teams.DefaultSeats")
+                caption = re.search(r'panel.Step\(Plugin.Copy\["([^"]+)"\]', size)[1]
+            else:
+                self.assertEqual(default, "false")
+                caption = re.search(rf'panel.Toggle\(Copy\["([^"]+)"\], {field}\.Value\)', plugin)[1]
+            self.assertEqual(index[f"[{section}] {key}"], home + labels[caption])
+        limits = dict(re.findall(r'const int (\w+)Seats = (\d+);', teams))
+        self.assertIn(f"默认 {limits['Default']}，可调至 {limits['Min']}–{limits['Max']} 人",
+                      (budget.HERE / "template.html").read_text(encoding="utf-8"))
+
+    def test_map_groups_and_optional_rooms_have_distinct_paths_and_defaults(self):
+        root = budget.HERE.parent
+        host = (root / "src/RatLab.Advanced/Settings/HostOptions.cs").read_text(encoding="utf-8")
+        index = build.settings_index()
+        self.assertIn("bool initial = true", host)
+        groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
+                  ("扩展任务池", "Goal", "pool", ("Ovens", "Toilets", "Doors")))
+        for parent, prefix, label, keys in groups:
+            path = "房间规则 → 进阶对抗 → 地图与任务 → " + parent + " → "
+            self.assertEqual(sum(value.startswith(path) for value in index.values()), 3)
+            for item in keys:
+                self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
+                self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}");', host)
+        rooms = root / "extensions/RatLab.Rooms"
+        plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
+        with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
+            captions = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        for name, field, default, count in (("Modes", "Mode", "Restaurant", 4), ("Shortcuts", "Room", "0", 3),
+                                            ("Drawings", "Drawing", "0", 5), ("Layouts", "Layout", "0", 7)):
+            self.assertIn(f'Config.Bind("Match", "{field}", {default},', plugin)
+            choices = re.findall(r'"(rooms\.[^"]+)"', plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0])
+            self.assertEqual(len(choices), count)
+            path = index[f"[Match] {field}"]
+            self.assertTrue(path.startswith("房间规则 → 地图玩法 → 地图模式 → "))
+            for number, choice in enumerate(choices):
+                self.assertIn(f"{number} {captions[choice]}", path)
+        self.assertIn('Select(panel, _drawing, "rooms.drawing", Drawings)', plugin)
+        self.assertIn("拼房挑战 → 拼房地图", index["[Match] Drawing"])
+        self.assertIn("4 " + captions["rooms.host-drawing"], index["[Match] Drawing"])
+        self.assertIn(build.HOST_MAP, index["[Match] Drawing"])
+        plan = (rooms / "RemixPlan.cs").read_text(encoding="utf-8")
+        self.assertIn("choice == 0 ? candidate % (Layouts - 1) : choice - 1", plan)
+
+    def test_host_map_instructions_match_the_path_and_size_accepted_by_rooms(self):
+        rooms = budget.HERE.parent / "extensions/RatLab.Rooms"
+        templates = (rooms / "RoomTemplates.cs").read_text(encoding="utf-8")
+        sync = (rooms / "RoomSync.cs").read_text(encoding="utf-8")
+        self.assertIn("BepInEx.Paths.ConfigPath", sync)
+        self.assertIn('TryRead(seed, "Practice", Path.Combine(configRoot, "RatLab")', templates)
+        self.assertIn('Path.Combine(root, "Layouts")', templates)
+        self.assertIn('Path.Combine(directory, name + ".room")', templates)
+        self.assertEqual(build.HOST_MAP, "BepInEx/config/RatLab/Layouts/Practice.room")
+        limit = re.search(r"\bMaxBytes\s*=\s*(\d+);", templates)[1]
+        self.assertIn(f"最多 {limit} 字节", (budget.HERE / "template.html").read_text(encoding="utf-8"))
 
     def test_host_only_distances_and_times_are_not_counted_as_synced_skill_fields(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"

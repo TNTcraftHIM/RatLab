@@ -9,12 +9,11 @@ namespace RatLab.Advanced;
 // 只由餐厅房主补原版纸团。占用的落点跳过，已被拿走的纸不追回、不另补。
 internal static class ToiletSupply
 {
-    private static readonly PaperSupply Budget = new();
+    private static readonly PaperSupply Supply = new();
     private static readonly List<PickUpInteractable> Added = new();
     private static readonly Vector3[] Free = new Vector3[PaperSupply.Target];
     private static readonly HashSet<Vector3> Reserved = new();
     private static int _frame = -1;
-    private static bool _spawnFailed;
     private static GameObject _prefab;
     private static readonly (float X, float Z)[] Sites =
     {
@@ -29,10 +28,10 @@ internal static class ToiletSupply
     internal static bool CanSupply(int nearby) => Host && nearby >= 0 &&
         (nearby >= PaperSupply.Target || (Prefab() && FindSpace(PaperSupply.Target - nearby, Free)));
 
-    internal static bool Ensure(int needed) => Host && Budget.Begin(needed, n => Spawn(n, null));
+    internal static bool Ensure(int needed) => Host && Supply.Begin(needed, n => Spawn(n, null));
 
-    internal static bool Recover(int missing, Dictionary<ulong, PickUpInteractable> paper) =>
-        Host && paper != null && Budget.Replace(missing, n => Spawn(n, paper));
+    internal static bool Recover(int remaining, int live, Dictionary<ulong, PickUpInteractable> paper) =>
+        Host && paper != null && Supply.Replace(remaining, live, n => Spawn(n, paper));
 
     private static bool Prefab()
     {
@@ -81,8 +80,10 @@ internal static class ToiletSupply
 
     private static bool Spawn(int count, Dictionary<ulong, PickUpInteractable> paper)
     {
-        if (_spawnFailed || !Prefab() || !FindSpace(count, Free))
+        if (!Prefab() || !FindSpace(count, Free))
             return false;
+        // 只保留重开时仍需收回的实物。补给失败整批回滚，下次限频检查重新清点。
+        Added.RemoveAll(item => !item || !item.IsSpawned);
         int first = Added.Count;
         try
         {
@@ -94,7 +95,6 @@ internal static class ToiletSupply
                 item.NetworkObject.Spawn(destroyWithScene: true);
                 if (!item.IsSpawned || !item.isActiveAndEnabled || (paper != null && paper.ContainsKey(item.NetworkObjectId)))
                 {
-                    _spawnFailed = true;
                     Rollback(first);
                     return false;
                 }
@@ -103,7 +103,6 @@ internal static class ToiletSupply
         catch (System.Exception error)
         {
             Debug.LogException(error);
-            _spawnFailed = true;
             Rollback(first);
             return false;
         }
@@ -116,7 +115,7 @@ internal static class ToiletSupply
     // 用与原版 RespawnIfBelowMap 相同的界线。地板下鼠道里的纸仍留在原地。
     internal static void ReturnLost(PickUpInteractable item)
     {
-        if (!item || !(item.transform.position.y < -1f) || !Budget.Started || !Host || !item.IsSpawned ||
+        if (!item || !(item.transform.position.y < -1f) || !Supply.Started || !Host || !item.IsSpawned ||
             !item.IsOwner || item.HeldBy || item.ItemId != "paper" || !item.isActiveAndEnabled ||
             !item.TryGetComponent<NetworkTransform>(out var sync) || !sync.CanCommitToTransform ||
             !item.TryGetComponent<Rigidbody>(out var body) || !FindSpace(1, Free))
@@ -150,8 +149,7 @@ internal static class ToiletSupply
             Rollback(0);
         Added.Clear();
         Reserved.Clear();
-        _spawnFailed = false;
-        Budget.Reset();
+        Supply.Reset();
         _prefab = null;
     }
 }

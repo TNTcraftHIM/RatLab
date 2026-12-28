@@ -87,7 +87,7 @@ internal static class GoalLock
                 continue;
             if (row.ControlText)
                 row.ControlText.text = string.Empty;
-            row.InteractText.text = hint ??= text.Format("goals.lock", (int)Math.Ceiling(remaining));
+            row.InteractText.text = hint ??= text.Format("goals.lock", GoalLockRules.DisplaySeconds(remaining));
         }
     }
 

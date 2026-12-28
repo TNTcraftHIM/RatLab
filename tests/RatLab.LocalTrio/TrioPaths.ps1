@@ -27,3 +27,24 @@ function Get-TrioSettings([string]$Path) {
     }
     return $values
 }
+
+# Called only with a validated scenario name. Neither code nor script paths come from trio.json.
+function Get-TrioCase([string]$Scenario, [bool]$Maps, [bool]$GuestChef) {
+    if ($GuestChef -and $Scenario -cne 'Rush') { throw 'Only Rush supports -GuestChef.' }
+    if ($Maps -and $Scenario -cnotin 'Local','Rooms') { throw 'Only Local and Rooms support maps.' }
+    $rooms = $Scenario -ceq 'Rooms'
+    if ($rooms -and !$Maps) { throw 'Rooms requires the map loader.' }
+    $root = "$PSScriptRoot/../RatLab.${Scenario}Trio"
+    $extensions = @()
+    if ($rooms) { $extensions = 'RatLab.MapLoader','RatLab.Rooms' }
+    elseif ($Maps) { $extensions = 'RatLab.MapLoader','RatLab.MapNotes' }
+    return @{
+        root = $root
+        id = if ($GuestChef) { 'RushGuest' } else { $Scenario }
+        extensions = $extensions
+        scope = if ($rooms) { 'RatLab.RoomTrio' } else { 'RatLab.LocalTrio' }
+        permit = if ($rooms) { 'room-cage' } elseif ($Maps) { 'maps' } else { 'plain' }
+        guestTemplate = if ($Scenario -ceq 'Rush') { "$root/one.ini.example" } else { "$PSScriptRoot/../RatLab.LocalPair/one.ini.example" }
+        checker = if ($GuestChef) { "$root/Check-GuestEvidence.ps1" } else { "$root/Check-TrioEvidence.ps1" }
+    }
+}

@@ -1,53 +1,76 @@
 #Requires -Version 7.0
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName='Prepare')]
 param(
-    [Parameter(Mandatory)][string]$Package,
     [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory,ParameterSetName='Prepare')][string]$Package,
+    [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
+    [Parameter(Mandatory,ParameterSetName='Build')][switch]$BuildOnly,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
-    [string]$LoaderArchive,
-    [switch]$Maps
+    [ValidateSet('Local','Rush','Meal','Rooms',IgnoreCase=$false)][string]$Scenario = 'Local',
+    [switch]$Maps,
+    [switch]$GuestChef
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows -or !$GameDir) { throw 'Use Windows and set RATLAB_GAME_DIR or pass -GameDir.' }
 . "$PSScriptRoot/TrioPaths.ps1"
+$repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
 $dest = Resolve-TrioDestination $Destination
 $game = (Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
 if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose a new directory outside the game installation.'
 }
-foreach ($name in 'Rat Game_Data','D3D12','MonoBleedingEdge') {
-    $inputDir = Get-Item -LiteralPath "$game/$name"
-    if (($inputDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-        @(Get-ChildItem -LiteralPath $inputDir.FullName -Recurse -Force -Attributes ReparsePoint).Count) {
-        throw "Unexpected link in game input: $name"
+$rooms = $Scenario -ceq 'Rooms'
+$mapsEnabled = $rooms -or $Maps
+$case = Get-TrioCase $Scenario $mapsEnabled $GuestChef
+$version = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+if ($version -cne '0.0.23') { throw 'Review the v23 protocol checks before changing version.' }
+
+if ($BuildOnly) {
+    if ((Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -ne
+        '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
+        throw 'This fixture requires the stock game Build 27255890.'
     }
+} else {
+    foreach ($name in 'Rat Game_Data','D3D12','MonoBleedingEdge') {
+        $inputDir = Get-Item -LiteralPath "$game/$name"
+        if (($inputDir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+            @(Get-ChildItem -LiteralPath $inputDir.FullName -Recurse -Force -Attributes ReparsePoint).Count) {
+            throw "Unexpected link in game input: $name"
+        }
+    }
+    # The normal pair entry verifies the package, loader, stock game and two fresh clients.
+    $pair = "$PSScriptRoot/../RatLab.LocalPair"
+    & "$pair/prepare.ps1" -Package $Package -Destination $dest -GameDir $game -LoaderArchive $LoaderArchive
+    & "$pair/run.ps1" -Destination $dest -CheckOnly
+    $manifest = Get-Content -LiteralPath "$dest/pair.json" -Raw | ConvertFrom-Json -AsHashtable
+    if ($manifest.pluginVersion -cne $version) { throw 'Pair and trio versions differ.' }
 }
 
-# Reuse the stock game, exact release ZIP, loader and plugin checks before changing the fixture.
-$pair = "$PSScriptRoot/../RatLab.LocalPair"
-& "$pair/prepare.ps1" -Package $Package -Destination $dest -GameDir $game -LoaderArchive $LoaderArchive
-& "$pair/run.ps1" -Destination $dest -CheckOnly
-$manifest = Get-Content -LiteralPath "$dest/pair.json" -Raw | ConvertFrom-Json -AsHashtable
-$version = [version]$manifest.pluginVersion
-if ($version.Revision -lt 0) { $version = [version]"$version.0" }
-
 function Build-TrioFixture([string]$Project) {
-    & dotnet build $Project -c Release --nologo -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false "-p:GameDir=$game" --artifacts-path "$dest/build" --source $PSScriptRoot
+    & dotnet build $Project -c Release --nologo -m:1 -p:UseSharedCompilation=false -p:NuGetAudit=false `
+        "-p:GameDir=$game" "-p:TrioScenario=$Scenario" "-p:GuestChef=$([bool]$GuestChef)" `
+        --artifacts-path "$dest/build" --source $PSScriptRoot
     if ($LASTEXITCODE) { throw "Could not build $Project" }
 }
 Build-TrioFixture "$PSScriptRoot/RatLab.LocalTrio.csproj"
-$extras = @('RatLab.LocalTrio')
-if ($Maps) {
-    Build-TrioFixture "$PSScriptRoot/../../extensions/RatLab.MapLoader/Example/RatLab.MapNotes.csproj"
-    $extras += 'RatLab.MapLoader','RatLab.MapNotes'
+if ($rooms) {
+    Build-TrioFixture "$repo/extensions/RatLab.Rooms/RatLab.Rooms.csproj"
+} elseif ($Maps) {
+    Build-TrioFixture "$repo/extensions/RatLab.MapLoader/Example/RatLab.MapNotes.csproj"
 }
-$hashes = $manifest.hashes
+$extras = @('RatLab.LocalTrio') + $case.extensions
+$built = @{}
 foreach ($name in $extras) {
     $file = "$dest/build/bin/$name/release/$name.dll"
     $actual = [Reflection.AssemblyName]::GetAssemblyName($file)
-    if ($actual.Version -ne $version -or $actual.Name -cne $name) { throw "Wrong assembly: $actual" }
-    $hashes["BepInEx/plugins/$name.dll"] = (Get-FileHash -LiteralPath $file).Hash
+    if ($actual.Version -ne [version]"$version.0" -or $actual.Name -cne $name) { throw "Wrong assembly: $actual" }
+    $built["BepInEx/plugins/$name.dll"] = (Get-FileHash -LiteralPath $file).Hash
 }
+Write-Host "Built $Scenario guestChef=$([bool]$GuestChef) maps=$mapsEnabled in $dest/build"
+if ($BuildOnly) { return }
+
+$hashes = $manifest.hashes
+foreach ($path in $built.Keys) { $hashes[$path] = $built[$path] }
 foreach ($name in 'UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Managed/SokLoc.dll') {
     $hashes[$name] = (Get-FileHash -LiteralPath "$game/$name").Hash
 }
@@ -63,11 +86,19 @@ foreach ($role in 'host','one') {
     }
 }
 $hashes.Remove($old)
-Copy-Item -LiteralPath "$PSScriptRoot/host.ini.example" -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"
+Copy-Item -LiteralPath "$($case.root)/host.ini.example" -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"
+Copy-Item -LiteralPath $case.guestTemplate -Destination "$dest/one/BepInEx/config/ratlab.advanced.cfg"
 Copy-Item -LiteralPath "$dest/one" -Destination "$dest/two" -Recurse
 Set-Content -LiteralPath "$dest/two/.probe" -Value 'two' -Encoding ascii
+if ($rooms) {
+    foreach ($role in 'host','one','two') {
+        Copy-Item -LiteralPath "$($case.root)/rooms.ini.example" -Destination "$dest/$role/BepInEx/config/ratlab.rooms.cfg"
+    }
+}
 Remove-Item -LiteralPath "$dest/pair.json"
-$manifest.maps = [bool]$Maps
-$manifest.scope = 'RatLab.LocalTrio'
+$manifest.scenario = $Scenario
+$manifest.guestChef = [bool]$GuestChef
+$manifest.maps = $mapsEnabled
+$manifest.scope = $case.scope
 $manifest | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath "$dest/trio.json" -Encoding utf8
-& "$PSScriptRoot/run.ps1" -Destination $dest -CheckOnly
+& "$PSScriptRoot/run.ps1" -Scenario $Scenario -Destination $dest -CheckOnly

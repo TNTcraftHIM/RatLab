@@ -1,0 +1,72 @@
+#Requires -Version 7.0
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+$check = "$PSScriptRoot/Check-PairEvidence.ps1"
+& $check -Destination $Destination -Token $Token
+
+# Change one observation in a temporary copy of a successful run. Require the
+# intended diagnostic, so an unrelated read error cannot count as a rejection.
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('ratlab-goals-' + [guid]::NewGuid().ToString('N'))
+$files = 'pair.json','expanded.json',"$Token-permit","$Token-host.log","$Token-one.log"
+$count = 0
+function Test-GoalRejection([string]$Role, [string]$Pattern, [string]$Replacement, [string]$Expected) {
+    $path = Join-Path $temp "$Token-$Role.log"
+    $original = [IO.File]::ReadAllText($path)
+    $changed = [regex]::new($Pattern).Replace($original, $Replacement, 1)
+    if ($changed -ceq $original) { throw "Missing sample $Pattern" }
+    [IO.File]::WriteAllText($path, $changed)
+    try { & $check -Destination $temp -Token $Token *> $null }
+    catch {
+        if (!$_.Exception.Message.Contains($Expected)) { throw }
+        $script:count++
+        return
+    }
+    finally { [IO.File]::WriteAllText($path, $original) }
+    throw "Incorrectly accepted $Pattern"
+}
+New-Item -Path $temp -ItemType Directory | Out-Null
+try {
+    foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
+    & $check -Destination $temp -Token $Token *> $null
+    Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
+    Test-GoalRejection host 'pool=5 canClog=False' 'pool=5 canClog=True' 'Invalid draw'
+    Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'
+    Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '${1}9' 'Invalid supply'
+    Test-GoalRejection one 'BOOK step=initial' 'BOOK step=absent' 'BOOK step=initial'
+    Test-GoalRejection one '去储藏室开微波炉 1/2' '去储藏室开微波炉 1/2 差异' 'Peers disagree on 1-oven'
+    Test-GoalRejection one 'BOOK step=oven progress=259' 'BOOK step=oven progress=258' 'BOOK step=oven'
+    Test-GoalRejection one '男 4/4 女 2/4' '男 3/4 女 2/4' 'Wrong task text'
+    Test-GoalRejection host '(selected=8 ids=)(\d+),\d+' '$1$2,$2' 'Duplicate paper ID'
+    Test-GoalRejection one '(DROP n=2 side=M paper=)\d+' '${1}999999' 'Wrong drop or credit 2'
+    Test-GoalRejection host 'DROP n=4 side=M' 'DROP n=4 side=F' 'Wrong drop or credit 4'
+    Test-GoalRejection one '(DROP n=7 side=F paper=\d+ points=)1' '${1}2' 'Wrong drop or credit 7'
+    Test-GoalRejection host 'stock=0,0' 'stock=1,0' 'Wrong drop or credit 1'
+    Test-GoalRejection one 'LOCK n=1 until=\d+' 'LOCK n=1 until=77' 'Peers disagree on 1-lock-1'
+    Test-GoalRejection one 'frozenMs=\d+' 'frozenMs=400' 'Bad lock'
+    Test-GoalRejection host 'RESUME pauseMs=\d+' 'RESUME pauseMs=2000' 'Invalid pause budget'
+    Test-GoalRejection host 'HOLD milliseconds=\d+' 'HOLD milliseconds=7999' 'Early or delayed credit'
+    Test-GoalRejection host 'phase=finish mask=5' 'phase=finish mask=3' 'TIMER phase=finish'
+    Test-GoalRejection one 'THIRD mask=7' 'THIRD mask=5' 'THIRD mask=7'
+    Test-GoalRejection host 'COUNTDOWN samples=\d+' 'COUNTDOWN samples=7' 'Insufficient countdown'
+    Test-GoalRejection one 'locks=2 holds=' 'locks=1 holds=' 'Invalid guest wire evidence'
+    Test-GoalRejection one '10,15,20,25 invalid=0' '10,15,25 invalid=0' 'Invalid guest wire evidence'
+    Test-GoalRejection one 'actor=one titleAndCredit' 'actor=host titleAndCredit' 'Bad award'
+    Test-GoalRejection host 'titleAndCredit=True' 'titleAndCredit=False' 'Bad award'
+    Test-GoalRejection host 'goals=3 stars=0 awards=3' 'goals=3 stars=0 awards=4' 'END result'
+    Test-GoalRejection one 'MicrowaveTimerInteractable id=\d+' 'MicrowaveTimerInteractable id=999999' 'Unexpected MicrowaveTimerInteractable'
+    Test-GoalRejection host 'PickUpInteractable id=\d+' 'PickUpInteractable id=999999' 'Unexpected PickUpInteractable'
+    Test-GoalRejection one '(BigRotatingDoorInteractable id=\d+ owner=)1' '${1}0' 'Unexpected BigRotatingDoorInteractable'
+    Test-GoalRejection one 'r=2 identity=\d+' 'r=2 identity=0' 'Invalid actor'
+    Test-GoalRejection one 'r=3 PASS' 'r=3 FAIL' 'one errors'
+    Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
+}
+finally {
+    foreach ($file in $files) {
+        $path = Join-Path $temp $file
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    }
+    Remove-Item -LiteralPath $temp
+}

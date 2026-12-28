@@ -54,15 +54,15 @@ internal static class BranchLab
         Room.Trace($"分店 #{Plan.Seed} {Plan.LayoutName} · 铃 {Plan.Bell} 水槽 {Plan.Valve}");
     }
 
-    public static bool LoadDrawing()
+    public static bool LoadDrawing(string name = "Practice")
     {
         var args = System.Environment.GetCommandLineArgs();
         int index = System.Array.IndexOf(args, "-ratlab-library");
         string root = index >= 0 && index + 1 < args.Length ? args[index + 1] : BepInEx.Paths.GameRootPath;
-        if (!RoomTemplates.TryLoad(_seed, "Practice", out var plan, out var error, root))
+        if (!RoomTemplates.TryLoad(_seed, name, out var plan, out var error, root))
         {
             Room.Trace("未载入手绘地图 · " + error);
-            Room.Toast("请检查 Layouts/Practice.room，原地图已保留");
+            Room.Toast("地图文件不可用，保留当前布局");
             return false;
         }
         _custom = plan;

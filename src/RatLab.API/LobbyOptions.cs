@@ -11,36 +11,128 @@ public sealed partial class Panel
 {
     private const int MembersPerPage = 8;
     private static bool _guest;
-    private int _lobbyPage, _memberOffset;
+    private bool _showMembers;
+    private int _memberOffset;
     private float _nextCapture;
     private int _detail = -1;
     private float _nextNames;
     private readonly SortedDictionary<ulong, string> _players = new();
     private Listing _recording;
-    private string _last;
-    private readonly List<PageData> _published = new();
+    private string _last, _guestPath = "";
+    private readonly Dictionary<string, PageData> _published = new(StringComparer.Ordinal);
+    private const int MaxDepth = 8;
 
-    // 与主页面使用同一套订阅。只取显示的数值，按钮不触发，不读任何插件的私有配置。
+    // 房主和客机共用一份声明。表头进入子页，E 回到上一级，按钮动作不会进入快照。
     private sealed class Listing
     {
-        public readonly List<(string Title, Action<Panel> Draw)> Pages = new();
-        public readonly StringBuilder Rows = new("P\t\n");
+        private readonly StringBuilder _rows = new();
+        private readonly HashSet<string> _paths = new(StringComparer.Ordinal);
+        private string _path = "";
+        private int _depth;
+
+        public void Visit(Panel panel, string key, string title, bool? enabled, Action<Panel> draw)
+        {
+            if (_depth >= MaxDepth)
+                throw new InvalidOperationException("Settings pages contain a cycle or are nested too deeply.");
+            var parent = _path;
+            string child = parent.Length == 0 ? key : parent + "/" + key;
+            if (!_paths.Add(child))
+                throw new InvalidOperationException($"Duplicate settings page: {child}");
+            _path = child;
+            _rows.Append(enabled.HasValue ? "F\t" : "P\t").Append(_path).Append('\t').Append(SingleLine(title));
+            if (enabled.HasValue)
+                _rows.Append(enabled.Value ? "\t1" : "\t0");
+            _rows.Append('\n');
+            _depth++;
+            try
+            {
+                draw(panel);
+            }
+            finally
+            {
+                _depth--;
+                _rows.Append("E\n");
+                _path = parent;
+            }
+        }
+
+        public void Note(string text) => _rows.Append("D\t").Append(SingleLine(text)).Append('\n');
+
+        public void Choice(string label, string selected) => _rows.Append("C\t").Append(SingleLine(label))
+            .Append('\t').Append(SingleLine(selected)).Append('\n');
+
         public void Add(string kind, string label, int value, int scale = 0)
         {
-            Rows.Append(kind).Append('\t').Append(SingleLine(label)).Append('\t').Append(value);
+            if (kind == "N" && scale is < 1 or > 1000)
+                throw new ArgumentOutOfRangeException(nameof(scale));
+            _rows.Append(kind).Append('\t').Append(SingleLine(label)).Append('\t').Append(value);
             if (scale > 0)
-                Rows.Append('\t').Append(scale);
-            Rows.Append('\n');
+                _rows.Append('\t').Append(scale);
+            _rows.Append('\n');
+        }
+
+        public string Capture(Panel panel, bool versus)
+        {
+            const string root = "P\t\t\n";
+            var sections = new List<(string Text, int Bytes)>();
+            int left = LobbySync.MaxSnapshot - root.Length, used = 0;
+            bool skipped = false;
+            foreach (var module in Modules.ToArray())
+            {
+                if (!versus && module.VersusOnly)
+                    continue;
+                // 每个模组只采一次。只隔离后台采集，界面上的回调仍由 DrawVisible 处理。
+                _rows.Clear();
+                try
+                {
+                    Visit(panel, module.Id, module.Page.Title, null, module.Page.Draw);
+                    string text = _rows.ToString();
+                    int bytes = Encoding.UTF8.GetByteCount(text);
+                    if (bytes > left)
+                        skipped = true;
+                    else
+                    {
+                        if (!LobbySync.ValidSnapshot(text))
+                            throw new InvalidOperationException("Invalid settings data.");
+                        sections.Add((text, bytes));
+                        used += bytes;
+                    }
+                    module.CaptureFailed = false;
+                }
+                catch (Exception error) when (error is not OutOfMemoryException)
+                {
+                    skipped = true;
+                    if (!module.CaptureFailed)
+                        Debug.LogWarning($"[RatLab] Settings capture failed for {module.Id}: {error}");
+                    module.CaptureFailed = true;
+                }
+            }
+            // 完整快照正好放得下时，无须为缺项说明预留空间。
+            _rows.Clear().Append(root);
+            if (skipped || used > left)
+            {
+                string notice = "D\t" + Text["lobby.limit"] + "\n";
+                _rows.Append(notice);
+                left -= Encoding.UTF8.GetByteCount(notice);
+            }
+            foreach (var section in sections)
+                if (section.Bytes <= left)
+                {
+                    _rows.Append(section.Text);
+                    left -= section.Bytes;
+                }
+            return _rows.ToString();
         }
     }
 
     private sealed class PageData
     {
-        public string Title;
-        public readonly List<(string Label, int Value, int Scale)> Rows = new();
+        public string Path, Title;
+        public PageData Parent;
+        public readonly List<(string Label, int Value, int Scale, PageData Child, string[] Choice)> Rows = new();
     }
 
-    private static string SingleLine(string value) => (value ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
+    private static string SingleLine(string text) => (text ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ');
 
     private void PublishOptions(bool versus)
     {
@@ -51,14 +143,7 @@ public sealed partial class Panel
         _recording = new Listing();
         try
         {
-            foreach (Action<Panel> draw in versus ? _home : _common)
-                draw(this);
-            foreach (var page in _recording.Pages.ToArray())
-            {
-                _recording.Rows.Append("P\t").Append(SingleLine(page.Title)).Append('\n');
-                page.Draw(this);
-            }
-            LobbySync.Publish(_recording.Rows.ToString());
+            LobbySync.Publish(_recording.Capture(this, versus));
         }
         finally
         {
@@ -67,57 +152,101 @@ public sealed partial class Panel
         }
     }
 
-    // 客机只解释房主传来的菜单数据。这里不调用设置订阅或保存回调。
-    private void ReadListing()
+    // 收到新快照才解析。只保留数据，不接触本地 Mod 的注册回调、按键或配置文件。
+    private bool ReadListing()
     {
         string data = LobbySync.Snapshot;
         if (_last == data)
-            return;
+            return _published.Count > 0;
         _last = data;
         _published.Clear();
-        PageData page = null;
-        foreach (string line in data.Split('\n'))
+        if (string.IsNullOrEmpty(data))
+            return false;
+        if (!ParseListing(data))
         {
-            if (line.Length == 0)
+            _published.Clear();
+            _guestPath = "";
+            return false;
+        }
+        if (!_published.ContainsKey(_guestPath))
+            _guestPath = "";
+        return true;
+    }
+
+    private bool ParseListing(string data)
+    {
+        string[] lines = data.Split('\n');
+        if (lines[0] != "P\t\t")
+            return false;
+        var page = new PageData { Path = "", Title = "" };
+        _published.Add("", page);
+        int depth = 0;
+        for (int i = 1; i < lines.Length; i++)
+        {
+            if (lines[i].Length == 0)
                 continue;
-            var fields = line.Split('\t');
-            if (fields.Length < 2 || fields[1].Length > 160)
-                break;
-            if (fields[0] == "P" && fields.Length == 2 && _published.Count < 20)
+            if (lines[i] == "E")
             {
-                page = new PageData { Title = fields[1] };
-                _published.Add(page);
+                if (page.Parent == null)
+                    return false;
+                page = page.Parent;
+                depth--;
+                continue;
             }
-            else if (page != null && page.Rows.Count < 24 && fields.Length >= 3 && int.TryParse(fields[2], out int n))
+            var fields = lines[i].Split('\t');
+            switch (fields[0])
             {
-                if (fields[0] == "B" && fields.Length == 3 && n is 0 or 1)
-                    page.Rows.Add((fields[1], n, 0));
-                if (fields[0] == "N" && fields.Length == 4 && int.TryParse(fields[3], out int scale) && scale is > 0 and <= 1000)
-                    page.Rows.Add((fields[1], n, scale));
+                case "P" when fields.Length == 3:
+                case "F" when fields.Length == 4 && fields[3] is "0" or "1" && depth > 0:
+                    string path = fields[1];
+                    string prefix = page.Path == "" ? "" : page.Path + "/";
+                    if (++depth > MaxDepth || !path.StartsWith(prefix, StringComparison.Ordinal) ||
+                        !ValidKey(path.Substring(prefix.Length)) || _published.ContainsKey(path))
+                        return false;
+                    var child = new PageData { Path = path, Title = fields[2], Parent = page };
+                    _published.Add(path, child);
+                    page.Rows.Add((child.Title, fields.Length == 3 ? -1 : fields[3] == "1" ? 1 : 0, 0, child, null));
+                    page = child;
+                    break;
+                case "D" when fields.Length == 2:
+                    page.Rows.Add((fields[1], 0, -1, null, null));
+                    break;
+                case "B" when fields.Length == 3 && fields[2] is "0" or "1" && depth > 0:
+                    page.Rows.Add((fields[1], fields[2] == "1" ? 1 : 0, 0, null, null));
+                    break;
+                case "C" when fields.Length == 3 && depth > 0:
+                    page.Rows.Add((fields[1], 0, 0, null, new[] { fields[2] }));
+                    break;
+                case "N" when fields.Length == 4 && depth > 0 && int.TryParse(fields[2], out int value) &&
+                    int.TryParse(fields[3], out int scale) && scale is > 0 and <= 1000:
+                    page.Rows.Add((fields[1], value, scale, null, null));
+                    break;
+                default:
+                    return false;
             }
         }
-        if (_lobbyPage > 0 && _lobbyPage >= _published.Count)
-            _lobbyPage = 0;
+        return depth == 0;
     }
 
     private bool DrawLobby()
     {
-        if (_lobbyPage == -1)
+        if (_showMembers)
         {
             if (_drawing.Button(Text[_detail >= 0 ? "lobby.back" : "page.back"]))
             {
                 if (_detail >= 0)
                     _detail = -1;
                 else
-                    _lobbyPage = 0;
+                    _showMembers = false;
             }
             _drawing.Title(Text["lobby.status"]);
             Members();
             return true;
         }
-        if (_lobbyPage == 0 && _drawing.Button(Text["lobby.status"]))
+        bool listed = !ReadOnly || ReadListing();
+        if (_guestPath == "" && _drawing.Button(Text["lobby.status"]))
         {
-            _lobbyPage = -1;
+            _showMembers = true;
             _memberOffset = 0;
             _detail = -1;
             _nextNames = 0;
@@ -125,33 +254,48 @@ public sealed partial class Panel
         }
         if (!ReadOnly)
             return false;
-        ReadListing();
-        if (_published.Count == 0)
+        if (!listed)
         {
-            _drawing.Note(Text["lobby.wait"]);
+            _drawing.Note(Text[string.IsNullOrEmpty(_last) ? "lobby.wait" : "lobby.invalid"]);
             return true;
         }
-
-        var current = _published[_lobbyPage];
-        if (_lobbyPage > 0)
+        var current = _published[_guestPath];
+        bool root = current.Parent == null;
+        if (!root)
         {
-            if (_drawing.Button(Text["page.back"]))
-                _lobbyPage = 0;
+            if (_drawing.Button(Back(current.Parent.Parent == null ? null : current.Parent.Title)))
+                _guestPath = current.Parent.Path;
             _drawing.Title(current.Title);
         }
-        else
+        else if (current.Rows.Count == 0)
+            _drawing.Note(Text["lobby.none"]);
+
+        int first = root ? FirstModule(current.Rows.Count) : 0;
+        int end = root ? Math.Min(current.Rows.Count, first + ModulesPerPage) : current.Rows.Count;
+        for (int i = first; i < end; i++)
         {
-            if (current.Rows.Count == 0 && _published.Count == 1)
-                _drawing.Note(Text["lobby.none"]);
-            for (int i = 1; i < _published.Count; i++)
-                if (_drawing.Button(_published[i].Title))
-                    _lobbyPage = i;
-        }
-        foreach (var (label, value, scale) in current.Rows)
-            if (scale == 0)
+            var (label, value, scale, child, choice) = current.Rows[i];
+            if (child != null)
+            {
+                bool open;
+                if (value < 0)
+                    open = _drawing.Button(label);
+                else
+                    _drawing.Feature(label, value == 1, out open);
+                if (open)
+                    _guestPath = child.Path;
+            }
+            else if (choice != null)
+                _drawing.Choice(label, 0, choice);
+            else if (scale < 0)
+                _drawing.Note(label);
+            else if (scale == 0)
                 _drawing.Toggle(label, value == 1);
             else
                 _drawing.Step(label, value, value, value, scale);
+        }
+        if (root)
+            MoreModules(current.Rows.Count);
         return true;
     }
 
@@ -191,7 +335,7 @@ public sealed partial class Panel
         return text.ToString().Trim();
     }
 
-    private void Modules(string name, string host, string peer)
+    private void MemberModules(string name, string host, string peer)
     {
         _drawing.Title(Text.Format("lobby.single", _detail + 1, _players.Count, name));
         var names = new SortedSet<string>(StringComparer.Ordinal);
@@ -245,7 +389,7 @@ public sealed partial class Panel
         {
             var member = players.ElementAt(_detail);
             reports.TryGetValue(member.Key, out var manifest);
-            Modules(member.Value.Length == 0 ? Text.Format("lobby.player", _detail + 1) : member.Value, host, manifest);
+            MemberModules(member.Value.Length == 0 ? Text.Format("lobby.player", _detail + 1) : member.Value, host, manifest);
             return;
         }
         _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));

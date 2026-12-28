@@ -1,5 +1,5 @@
 "use strict";
-// Node.js 20+，无需安装依赖。可追加一个 .room 路径，检查导出的地图。
+// Node.js 20+，无需安装依赖。可追加多个 .room 或 .tmj 路径，检查导出的地图。
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -9,8 +9,8 @@ const scripts = [...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)];
 assert.deepEqual(scripts.map(m => m[1]), ["model","view"]);
 assert.doesNotMatch(html, /<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)=|https?:\/\//i);
 const model = scripts[0][2], view = scripts[1][2];
-const {assemble, generate, inspect, makePlan, paintCell, sample, readBytes, exportRoom, parseRoom, doorName} =
-  vm.runInNewContext(model + "\n({assemble,generate,inspect,makePlan,paintCell,sample,readBytes,exportRoom,parseRoom,doorName})",
+const {assemble, generate, inspect, makePlan, paintCell, sample, readBytes, exportRoom, parseRoom, doorName,readTmj,exportTmj} =
+  vm.runInNewContext(model + "\n({assemble,generate,inspect,makePlan,paintCell,sample,readBytes,exportRoom,parseRoom,doorName,readTmj,exportTmj})",
     {TextEncoder, TextDecoder});
 
 // 独立计算最短路。按格反复松弛距离，绕开页面用的邻接表和队列。
@@ -78,6 +78,7 @@ for (let i = 0; i < 1000; i++) {
   if (checkPlan(assemble(i))) accepted++;
   const {g,seed} = generate(i);
   assert.equal(inspect(g).problem,"");
+  assert.deepEqual(readTmj(Buffer.from(exportTmj(g))),g);
   assert.deepEqual(g,assemble(seed));
   assert.equal(generate(seed).seed,seed);
 }
@@ -127,8 +128,104 @@ const broken = [
 ];
 for (const [i,data] of broken.entries()) assert.throws(() => readBytes(Buffer.from(data)), "拒绝样例 "+i);
 
+// 不靠同一对转换函数的往返来推断坐标方向。按码头原图单独核对左上、右下和两向共边。
+const reference = exportTmj(quay);
+const mapOf = () => JSON.parse(reference);
+const layer = (m,name) => m.layers.find(l=>l.name===name);
+const points = (m,name) => layer(m,name).objects;
+const testMap = m => readTmj(Buffer.from(JSON.stringify(m)));
+const pointAt = (m,name,x,y) => points(m,name).find(o=>o.x===x && o.y===y);
+const base = mapOf();
+assert.equal(base.layers.length,11);
+assert.deepEqual(base.tilesets,[]);
+assert.equal(pointAt(base,"A",0,0).width,128);
+assert.equal(pointAt(base,"G",640,384).height,128);
+assert.equal(pointAt(base,"Doors",64,128).point,true); // A1-A2
+assert.equal(pointAt(base,"Doors",384,64).point,true); // C1-D1
+assert.equal(pointAt(base,"Holes",256,320).point,true); // B3-C3
+assert.equal(pointAt(base,"Stations",704,64).name,"Bell");
+assert.equal(pointAt(base,"Stations",448,448).name,"Valve");
+assert.equal(pointAt(base,"Stations",64,192).name,"Nest");
+assert.equal(pointAt(base,"Stations",704,320).name,"Cage");
+assert.doesNotMatch(reference,/"(?:source|template|image|properties|gid)"\s*:/i);
+assert.throws(()=>exportTmj(painted));
+const changed = mapOf();
+const hole = pointAt(changed,"Holes",256,320);
+points(changed,"Holes").splice(points(changed,"Holes").indexOf(hole),1);
+points(changed,"Doors").push(hole);
+pointAt(changed,"Stations",704,64).x=576;
+pointAt(changed,"Stations",448,448).x=576;
+const edited = testMap(changed);
+assert.deepEqual(Array.from(edited.goals),[4,22,17]);
+assert.equal(edited.edges.find(e=>doorName(e)==="B3-C3").kind,"door");
+assert.deepEqual(readBytes(Buffer.from(exportRoom(edited))),edited);
+const saved = mapOf();
+saved.tiledversion = "1.12.2";
+saved.compressionlevel = -1;
+saved.layers.reverse();
+for (const l of saved.layers) {
+  l.objects.reverse();
+  l.locked = false;
+  for (const o of l.objects) {
+    delete o.type;
+    o.class = ""; // Tiled 1.9
+    o.opacity = 1;
+  }
+}
+assert.deepEqual(testMap(saved),quay);
+const limit = 64*1024;
+for (const text of ["\uFEFF"+reference,reference.padEnd(limit," ")]) assert.deepEqual(readTmj(Buffer.from(text)),quay);
+const invalidMaps = [
+  m=>m.infinite=true, m=>m.orientation="isometric", m=>m.width=8, m=>m.height=5, m=>m.type="tileset",
+  m=>m.tilewidth=127, m=>m.tileheight=0, m=>m.tilewidth=m.tileheight=95, m=>m.version="2.0",
+  m=>m.compressionlevel=1e20,
+  m=>m.tilesets.push({source:"external.tsx"}), m=>m.properties=[{type:"file",value:"path"}],
+  m=>m.layers[0].objects[0].template="external.tx", m=>m.layers[0].image="image.png",
+  m=>m.layers[0].type="tilelayer", m=>m.layers[0].type="group", m=>m.layers[0].offsetx=1,
+  m=>m.layers[0].parallaxx=0, m=>m.layers[0].y=1, m=>m.layers[0].visible=false, m=>m.layers[0].opacity=0,
+  m=>m.layers[0].id=m.layers[1].id, m=>m.layers[0].name="B", m=>m.layers[0].name="Extras",
+  m=>m.layers[0].objects[0].gid=8, m=>m.layers[0].objects[0].rotation=90, m=>m.layers[0].objects[0].ellipse=true,
+  m=>m.layers[0].objects[0].properties=[{type:"file",value:"tile"}], m=>m.layers[0].objects[0].type="Trigger",
+  m=>m.layers[0].objects[0].x=-128, m=>m.layers[0].objects[0].x=64, m=>m.layers[0].objects[0].x=128,
+  m=>m.layers[0].objects[0].width=64, m=>m.layers[0].objects.pop(), m=>m.layers.pop(),
+  m=>m.nextobjectid=2, m=>m.nextlayerid=1, m=>m.layers[0].objects[0].id=m.layers[1].objects[0].id,
+  m=>points(m,"Doors")[0].point=false, m=>points(m,"Doors")[0].x=0, m=>points(m,"Doors")[0].y=0,
+  m=>points(m,"Doors")[0].x=0.001, m=>points(m,"Doors")[0].y=64, m=>points(m,"Doors")[0].x="64",
+  m=>Object.assign(points(m,"Doors")[0],{x:128,y:64}), // A1-B1 同房
+  m=>Object.assign(points(m,"Doors")[0],{x:256,y:320}), // 与 B3-C3 鼠洞冲突
+  m=>points(m,"Holes").length=0, m=>points(m,"Doors").length=0,
+  m=>points(m,"Stations")[0].name="Valve", m=>points(m,"Stations")[0].x=640, m=>points(m,"Stations")[0].x=64,
+  m=>points(m,"Stations")[2].y=320, m=>points(m,"Stations")[3].x=576,
+  m=>points(m,"Stations").shift(), m=>points(m,"Stations")[0].name="constructor"
+];
+for (const mutate of invalidMaps) {
+  const m=mapOf();
+  mutate(m);
+  assert.throws(()=>testMap(m),e=>e.name==="Error" && /[\u4E00-\u9FFF]/.test(e.message),String(mutate));
+}
+const invalidBytes = ["{}", "null", "{", "[]", "<map/>", Buffer.from([0xff,0xc1]),reference.padEnd(limit+1," "),
+  reference.replace('"type": "map"','"type":"other","type":"map"'),
+  reference.replace('"layers": [','"lay\\u0065rs":[],"layers":['),
+  reference.replace('"type": "map"','"__proto__":{},"type":"map"')];
+for (const data of invalidBytes) assert.throws(()=>readTmj(Buffer.from(data)));
+
+// 两张手绘图与三份内置资源分开放置。试守示例只更改预览，不更改导出的地图。
+const examplesToCheck = [
+  ["Quayside","码头",1,"F2-F3",5,7],
+  ["TwinLocks","双闸回廊",3,"C1-D1",5,5],
+  ["Switchback","折返廊",3,"D1-E1",6,6],
+  ["ScreenedHatch","传菜窗",1,"D3-D4",4,6],
+  ["SplitDining","分席厅",3,"C2-D2",6,8]
+];
+assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
+assert.match(html,/ratlab\.rooms\.7\.0\.0\.23/);
+assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
+const options = html.split('id="example"')[1].split("</select>")[0];
+assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),
+  examplesToCheck.map(([key,title])=>[key,title]));
+
 // 运行真实页面事件，替身只提供按钮、文本和下载接口，不判断浏览器排版。
-async function exerciseView() {
+function mount(hash = "") {
   const nodes = {}, handlers = {};
   let download, blob;
   const make = tag => ({
@@ -149,7 +246,73 @@ async function exerciseView() {
   const document = {getElementById:id => nodes[id], createElement:make, body:make("body"),
     addEventListener:(name, handler) => { handlers[name] = handler; }};
   const URL = {createObjectURL(value) { blob = value; return "blob:test"; }, revokeObjectURL(){}};
-  vm.runInNewContext(model + "\n" + view, {document,URL,Blob,TextEncoder,TextDecoder,setTimeout:fn=>fn()});
+  vm.runInNewContext(model + "\n" + view, {document,URL,Blob,TextEncoder,TextDecoder,location:{hash},setTimeout:fn=>fn()});
+  return {nodes,handlers,document,saved:()=>({download,blob})};
+}
+
+async function exerciseExamples() {
+  for (const [key,name,start,door,normal,held] of examplesToCheck) {
+    const custom = key==="ScreenedHatch" || key==="SplitDining";
+    const folder = custom ? "Samples" : "../Layouts";
+    const bytes = fs.readFileSync(path.join(__dirname,folder,key+".room"));
+    const source = readBytes(bytes);
+    const tmj = fs.readFileSync(path.join(__dirname,"Tiled",key+".tmj"));
+    assert.deepEqual(readTmj(tmj),source);
+    assert.ok(checkPlan(source));
+    const {nodes:n,saved} = mount("#"+key+"/guard");
+    assert.equal(n.example.value,key);
+    assert.ok(n.source.textContent.startsWith(name));
+    assert.equal(n.hostInfo.hidden,!custom);
+    assert.equal(n.soloInfo.hidden,custom);
+    assert.equal(n.test["aria-pressed"],"true");
+    assert.equal(n.origin.value,String(start));
+    assert.equal(doorName(inspect(source).trials[+n.guard.value].edge),door);
+    assert.ok(n.steps.textContent.includes("无人守 "+normal+" 步　守门后 "+held+" 步"),n.steps.textContent);
+    assert.equal(n.data.value,exportRoom(source));
+    if (custom) assert.equal(n.data.value,bytes.toString("utf8").replaceAll("\r\n","\n"));
+    n.guard.value="-1";
+    n.guard.onchange();
+    assert.ok(!n.steps.textContent.includes("守门后"));
+    n.edit.click();
+    n.exampleTest.click();
+    assert.ok(n.steps.textContent.includes("守门后 "+held+" 步"));
+    n.origin.value="1";
+    n.origin.onchange();
+    assert.ok(n.steps.textContent.startsWith("水槽 → 服务铃"));
+    n.targets.children[1].click();
+    assert.equal(n.origin.value,"3");
+    assert.ok(n.steps.textContent.startsWith("鼠窝 → 水槽"));
+    if (key==="SplitDining") assert.match(n.steps.textContent,/无人守 5 步.*守门后 5 步/);
+    n.soloGuide.click();
+    n.export.click();
+    assert.match(n.notice.textContent,/练习副本/);
+    n.hostGuide.click();
+    n.export.click();
+    assert.match(n.notice.textContent,/BepInEx\/config\/RatLab\/Layouts/);
+    assert.equal(saved().download,"Practice.room");
+    assert.equal(await saved().blob.text(),exportRoom(source));
+    n.tiled.click();
+    assert.equal(saved().download,"Practice.tmj");
+    assert.deepEqual(readTmj(await saved().blob.arrayBuffer()),source);
+    const direct = mount("#"+key).nodes;
+    assert.equal(direct.test["aria-pressed"],"false");
+    assert.equal(direct.data.value,n.data.value);
+    const picker = mount().nodes;
+    picker.example.value=key;
+    picker.sample.click();
+    assert.equal(picker.data.value,n.data.value);
+    if (key==="Switchback") {
+      const hole = source.edges.findIndex(e=>doorName(e)==="B2-C2");
+      picker["e"+hole].click();
+      picker.test.click();
+      assert.match(picker.steps.textContent,/无人守 6 步.*守门后 8 步/);
+    }
+  }
+  assert.equal(mount("#../other.room").nodes.source.textContent,"种子 130");
+}
+
+async function exerciseView() {
+  const {nodes,handlers,document,saved}=mount();
   const initial = nodes.data.value;
   assert.equal(nodes.source.textContent,"种子 130");
   assert.equal(nodes.export.disabled,false);
@@ -168,6 +331,7 @@ async function exerciseView() {
   nodes.palette.children[1].click();
   nodes.c0.click();
   assert.equal(nodes.export.disabled,true);
+  assert.equal(nodes.tiled.disabled,true);
   handlers.keydown({key:"z",ctrlKey:true,preventDefault(){},target:document.body});
   assert.equal(nodes.data.value,initial);
   nodes.redo.click();
@@ -192,20 +356,43 @@ async function exerciseView() {
   await fileEvent({name:"Practice.room",size:sample.length,arrayBuffer:async()=>Buffer.from(sample)});
   assert.equal(nodes.data.value,exportRoom(quay));
   nodes.export.click();
-  assert.equal(download,"Practice.room");
-  assert.equal(await blob.text(),exportRoom(quay));
+  assert.equal(saved().download,"Practice.room");
+  assert.equal(await saved().blob.text(),exportRoom(quay));
   nodes.undo.click();
   assert.equal(nodes.data.value,before);
+  await fileEvent({name:"large.tmj",size:limit+1,arrayBuffer(){throw new Error("不应读取超限文件");}});
+  assert.match(nodes.notice.textContent,/64 KiB/);
+  await fileEvent({name:"bad.tmj",size:2,arrayBuffer:async()=>Buffer.from("{}")});
+  assert.match(nodes.notice.textContent,/当前地图已保留/);
+  assert.equal(nodes.data.value,before);
+  const bytes=Buffer.from(JSON.stringify(changed));
+  await fileEvent({name:"我的可编辑地图.TMJ",size:bytes.length,arrayBuffer:async()=>bytes});
+  assert.equal(nodes.data.value,exportRoom(edited));
+  nodes.tiled.click();
+  assert.equal(saved().download,"Practice.tmj");
+  assert.deepEqual(readTmj(await saved().blob.arrayBuffer()),edited);
+  nodes.export.click();
+  assert.equal(saved().download,"Practice.room");
+  assert.deepEqual(readBytes(await saved().blob.arrayBuffer()),edited);
+  nodes.undo.click();
+  assert.equal(nodes.data.value,before);
+  nodes.redo.click();
+  assert.equal(nodes.data.value,exportRoom(edited));
   assert.doesNotMatch(nodes.map.innerHTML,/NaN|undefined/);
 }
 
-exerciseView().then(() => {
+exerciseView().then(exerciseExamples).then(() => {
+  console.log("5 张样例逐一核对 .room 与 Tiled 源图、菜单、试守起点与门、放置说明和两种下载。");
   console.log("通过 1,000 个种子，其中原始布局直接通过 "+accepted+" 个。回退、守门、绘制、撤销和 "+broken.length+" 个拒绝样例均通过。");
-  if (process.argv[2]) {
-    const file = process.argv[2];
-    assert.ok(fs.statSync(file).size <= 1024,".room 文件不得超过 1024 字节");
-    const g = readBytes(fs.readFileSync(file));
+  console.log("Tiled 1,000 次往返、坐标、换层、任务、撤销、双格式下载和 "+(invalidMaps.length+invalidBytes.length)+" 个拒绝样例均通过。");
+  for (const file of process.argv.slice(2)) {
+    const tiled = /\.tmj$/i.test(file);
+    assert.ok(tiled || /\.room$/i.test(file),"只支持 .room 与 .tmj");
+    assert.ok(fs.statSync(file).size <= (tiled ? limit : 1024),"文件超长");
+    const g = (tiled ? readTmj : readBytes)(fs.readFileSync(file));
     assert.ok(checkPlan(g));
+    assert.deepEqual(readTmj(Buffer.from(exportTmj(g))),g);
+    assert.deepEqual(readBytes(Buffer.from(exportRoom(g))),g);
     console.log(path.basename(file)+" 通过校验。");
   }
 }).catch(error => { console.error(error); process.exitCode = 1; });

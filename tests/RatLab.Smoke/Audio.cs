@@ -7,7 +7,13 @@ namespace UnityEngine
 {
     public static class Debug
     {
-        public static void LogWarning(string message) => throw new InvalidOperationException(message);
+        public static Action<string> SettingsWarning;
+        public static void LogWarning(string message)
+        {
+            if (SettingsWarning == null || !message.StartsWith("[RatLab] Settings capture failed for ", StringComparison.Ordinal))
+                throw new InvalidOperationException(message);
+            SettingsWarning(message);
+        }
     }
 }
 

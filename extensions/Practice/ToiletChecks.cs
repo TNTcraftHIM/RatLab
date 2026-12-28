@@ -200,7 +200,7 @@ internal static partial class RoomChecks
 
             if (TestingBonusScore && cards.Length > 2)
             {
-                bool Ovens() => BonusOvens.State is OvenProgress.Idle or OvenProgress.Kitchen or
+                bool Ovens() => BonusOvens.ToiletStatus == 0 && BonusOvens.State is OvenProgress.Idle or OvenProgress.Kitchen or
                     OvenProgress.Storage or OvenProgress.Done;
                 // 冲突卡尚未揭晓。房主必须检查整本任务书，并且本局只回退一次。
                 try
@@ -228,7 +228,7 @@ internal static partial class RoomChecks
         yield return Delay(.3f);
         Check("changing lessons restores all cards, paper supply and practice mode", Round.Active &&
             !TestingBonus && ServiceTask.Progress == 0 && game.InTestModeVar.Value && !rat.HeldObject &&
-            BonusOvens.State == OvenProgress.Off && original.SequenceEqual(Cards()) &&
+            BonusOvens.ToiletStatus == 0 && BonusOvens.State == OvenProgress.Off && original.SequenceEqual(Cards()) &&
             Paper().Length == stock.Length && stock.All(Present) && stars == game.RestaurantRatingVar.Value &&
             score == Score() && scores.SequenceEqual(Scores()));
     }

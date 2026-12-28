@@ -8,14 +8,22 @@ namespace RatLab.Rooms;
 /// <summary>只读限制大小的纯文本布局。不含场景、可执行代码和外部资产引用。</summary>
 internal static class RoomTemplates
 {
-    private const int MaxBytes = 1024;
+    internal const int MaxBytes = 1024;
 
     public static RoomPlan Load(int seed, string name, out string warning) =>
         TryLoad(seed, name, out var plan, out warning) ? plan : RoomPlan.Generate(seed);
 
-    internal static bool TryLoad(int seed, string name, out RoomPlan plan, out string warning, string root = null)
+    internal static bool TryLoad(int seed, string name, out RoomPlan plan, out string warning, string root = null) =>
+        TryRead(seed, name, root, out plan, out _, out warning);
+
+    // 仅房主读取固定文件。提议只发送这次已验证的同一份原始字节，不会再次打开路径。
+    internal static bool TryHostMap(int seed, string configRoot, out RoomPlan plan, out byte[] contents) =>
+        TryRead(seed, "Practice", Path.Combine(configRoot, "RatLab"), out plan, out contents, out _);
+
+    private static bool TryRead(int seed, string name, string root, out RoomPlan plan, out byte[] contents, out string warning)
     {
         plan = null;
+        contents = null;
         warning = string.Empty;
         try
         {
@@ -26,18 +34,15 @@ internal static class RoomTemplates
                 throw new InvalidDataException("Cannot locate the plugin directory.");
             string directory = Path.Combine(root, "Layouts");
             string path = Path.Combine(directory, name + ".room");
-            if ((File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 ||
+            if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0 ||
+                (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0 ||
                 (File.GetAttributes(path) & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
                 throw new InvalidDataException("Expected a regular file in Layouts.");
 
             using var reader = new BinaryReader(File.OpenRead(path));
             byte[] bytes = reader.ReadBytes(MaxBytes + 1);
-            if (bytes.Length > MaxBytes)
-                throw new InvalidDataException("Layout exceeds 1024 bytes.");
-            string data = new UTF8Encoding(false, true).GetString(bytes);
-            if (data.Length > 0 && data[0] == '\uFEFF')
-                data = data.Substring(1);
-            plan = Parse(seed, name, data);
+            plan = Decode(seed, name, bytes);
+            contents = bytes;
             return true;
         }
         catch (InvalidDataException error)
@@ -50,6 +55,31 @@ internal static class RoomTemplates
             warning = "Cannot read the layout as a UTF-8 .room file.";
         }
         return false;
+    }
+
+    // 客机只接收布局内容。来源、长度和时序先由 RoomSync 核对。
+    internal static bool TryHostBytes(int seed, byte[] bytes, out RoomPlan plan)
+    {
+        plan = null;
+        try
+        {
+            plan = Decode(seed, "Practice", bytes);
+            return true;
+        }
+        catch (Exception error) when (error is InvalidDataException or DecoderFallbackException)
+        {
+            return false;
+        }
+    }
+
+    internal static RoomPlan Decode(int seed, string name, byte[] bytes)
+    {
+        if (bytes == null || bytes.Length is <= 0 or > MaxBytes)
+            throw new InvalidDataException("Expected 1 to 1024 bytes.");
+        string data = new UTF8Encoding(false, true).GetString(bytes);
+        if (data.Length > 0 && data[0] == '\uFEFF')
+            data = data.Substring(1);
+        return Parse(seed, name, data);
     }
 
     private static bool ValidName(string name)

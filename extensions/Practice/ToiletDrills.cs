@@ -179,9 +179,9 @@ internal static partial class Exercises
     {
         get
         {
-            var state = BonusOvens.State;
-            string goal = TaskBook.Toilets(BonusOvens.ToiletStatus, brief: false);
-            if (state == OvenProgress.ToiletsDone)
+            int status = BonusOvens.ToiletStatus;
+            string goal = TaskBook.Toilets(status, brief: false);
+            if (status == TaskProgress.ToiletsDone)
                 return (goal, "练习不扣星，按 R 换个顺序再试");
             if (!BonusOvens.CanDrop)
                 return ("投纸练习暂不可用", "按 R 重新布置纸团");
@@ -189,7 +189,7 @@ internal static partial class Exercises
             var held = Rat.HeldObject;
             if (held && held.ItemId != "paper")
                 return (goal, "先放下手里的东西，再按 G 取纸");
-            if (state == (_toilet == 0 ? OvenProgress.Male : OvenProgress.Female))
+            if ((_toilet == 0 ? TaskProgress.Male(status) : TaskProgress.Female(status)) == TaskProgress.PerToilet)
                 return (goal, _toilet == 0 ? "男厕已满，按 T 去女厕" : "女厕已满，按 T 去男厕");
             string side = _toilet == 0 ? "男厕" : "女厕";
             return (goal, held ? $"瞄准{side}马桶松手    G 辅助投纸" : $"靠近纸团捡起    G 取纸到{side}");

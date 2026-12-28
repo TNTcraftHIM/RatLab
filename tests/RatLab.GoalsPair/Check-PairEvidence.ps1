@@ -1,0 +1,238 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory,ParameterSetName='Fixture')][string]$Destination,
+    [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
+    [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
+    [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
+    [string]$PluginVersion='0.0.23'
+)
+$ErrorActionPreference='Stop'
+if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
+    $Destination = Split-Path -Parent (Resolve-Path -LiteralPath $HostLog).Path
+    if ((Resolve-Path -LiteralPath $HostLog).Path -cne (Join-Path $Destination "$Token-host.log") -or
+        (Resolve-Path -LiteralPath $GuestLog).Path -cne (Join-Path $Destination "$Token-one.log")) {
+        throw 'Logs must belong to this run and directory.'
+    }
+} else {
+    $HostLog = "$Destination/$Token-host.log"
+    $GuestLog = "$Destination/$Token-one.log"
+}
+$meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
+$fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
+if ($PluginVersion -cne '0.0.23' -or $meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cnotin 'RatLab-v23.zip','RatLab-v23-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.scope -cne 'Expanded23' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
+    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded23' -or
+    @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {
+    throw 'Invalid or aborted goals pair.'
+}
+$snapshots=@{}
+function Get-ExpandedRecord([string]$Pattern) {
+    $found=@($rows -cmatch $Pattern)
+    if ($found.Count -ne 1) { throw "$role r=$round expected exactly one $Pattern, found $($found.Count)" }
+    return $found[0]
+}
+function Compare-ExpandedRecord([string]$Key,[string]$Value) {
+    $keyName="$round-$Key"
+    if ($role -eq 'host') { $snapshots.Add($keyName,$Value) }
+    elseif (!$snapshots.ContainsKey($keyName) -or $snapshots[$keyName] -cne $Value) { throw "Peers disagree on $keyName" }
+}
+function Test-GoalInput([string]$Station, [string[]]$Ids) {
+    $actual = @($rows -cmatch "^INPUT station=$Station ")
+    if ($actual.Count -ne $Ids.Count) { throw "Wrong input count for $Station" }
+    for ($i = 0; $i -lt $Ids.Count; $i++) {
+        if ($actual[$i] -cne "INPUT station=$Station id=$($Ids[$i]) owner=$owner") {
+            throw "Unexpected $Station object or owner on $role r=$round"
+        }
+    }
+}
+foreach ($role in 'host','one') {
+    if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
+    $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
+    $log=Get-Content -LiteralPath $path -Encoding utf8
+    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded23\].* FAIL |No goal object found for goal')
+    if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
+    $events=@($log | Where-Object { $_ -cmatch '\[Expanded23\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded23\] ','' })
+    if (@($events -cnotmatch "^$role r=[0-3] ").Count) { throw "Wrong peer or round in $role" }
+    $round=0
+    $rows=@($events -cmatch "^$role r=0 " -creplace "^$role r=0 ",'')
+    $null=Get-ExpandedRecord "^boot token=$Token batch=True monitor=2 loopback=127\.0\.0\.1:27841$"
+    $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
+    $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
+    $null=Get-ExpandedRecord '^OK only host enables Advanced and expanded goals$'
+    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.23 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    $previous=0
+    foreach ($round in 1,2) {
+        $rows=@($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
+        $rat=if ($round -eq 1) { 'one' } else { 'host' }
+        $chef=$role -ne $rat
+        $middle=if ($round -eq 1) { 12 } else { 1002 }
+        $id=Get-ExpandedRecord "^identity=.+ chefHere=$chef$"
+        if ($id -cnotmatch "^identity=(?<body>(?<epoch>[1-9]\d*)\|(?<c>\d+)\|(?<r>\d+)\|(?<chef>\d+)\|(?<rat>\d+)\|1001,$middle,1003,3\|\d+(?:,\d+){7}) ") {
+            throw "Invalid actor, station or deck identity $id"
+        }
+        $epoch=$Matches.epoch
+        if (($Matches.chef -eq '0') -ne ($round -eq 1) -or ($Matches.rat -eq '0') -ne ($round -eq 2) -or
+            $Matches.r -eq $Matches.c -or $epoch -eq $previous) { throw 'Wrong role or stale round.' }
+        Compare-ExpandedRecord identity $Matches.body
+        $previous=$epoch
+        $owner=if ($role -eq $rat) { $Matches.rat } else { $Matches.chef }
+        $devices=($Matches.body.Split('|')[-1]).Split(',')
+        if (@($devices | Select-Object -Unique).Count -ne 8) { throw 'Reused station id.' }
+        $pool=if ($round -eq 1) {5} else {7}
+        $active=if ($round -eq 1) {'5,4,0,2,3,7,5'} else {'7'}
+        $options=@($rows -cmatch '^POOL ')
+        $masks=$active.Split(',')
+        if ($options.Count -ne $masks.Count) { throw 'Wrong number of selections.' }
+        for ($i=0; $i -lt $masks.Count; $i++) {
+            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=3") { throw 'Unexpected lobby selection.' }
+        }
+        $supply=Get-ExpandedRecord "^SUPPLY pool=$pool selected=\d+ ids="
+        Compare-ExpandedRecord paperStock $supply
+        if ($round -eq 1) {
+            if ($supply -cne 'SUPPLY pool=5 selected=0 ids=none') { throw 'Disabled toilet received supply.' }
+        } else {
+            if ($supply -cnotmatch '^SUPPLY pool=7 selected=8 ids=(?<ids>\d+(?:,\d+){7})$') { throw 'Expected eight networked paper balls.' }
+            $paperIds=$Matches.ids.Split(',')
+            if (@($paperIds | Select-Object -Unique).Count -ne 8) { throw 'Duplicate paper ID.' }
+        }
+        if ($role -eq 'host') {
+            $clog=$round -eq 2
+            $draw=Get-ExpandedRecord '^DRAW '
+            if ($draw -cnotmatch "^DRAW stock=ChewCables,RingBell,StealRing,HackComputer count=[1-9]\d* seed=[1-9]\d* pool=$pool canClog=$clog nearby=(?<near>\d+) spawned=(?<added>\d+) total=(?<total>\d+)$") {
+                throw "Invalid draw $draw"
+            }
+            $expected=if ($clog) { [Math]::Max(0,8-[int]$Matches.near) } else { 0 }
+            if ([int]$Matches.added -ne $expected -or [int]$Matches.total -ne $expected+[int]$Matches.near) { throw "Invalid supply $draw" }
+            $null=Get-ExpandedRecord '^OK production goal filter, stock preserved and only missing paper supplied$'
+            $null=Get-ExpandedRecord '^OK positive saved door budget$'
+            $null=Get-ExpandedRecord '^OK new pair receives a full eight seconds$'
+            $hold=Get-ExpandedRecord '^HOLD milliseconds=\d+$'
+            if ([int]($hold -split '=')[1] -notin 8000..8400) { throw "Early or delayed credit $hold" }
+            $resume=Get-ExpandedRecord '^RESUME '
+            if ($resume -cnotmatch '^RESUME pauseMs=(?<pause>\d+) preservedMs=(?<saved>\d+)$' -or
+                [int]$Matches.pause -notin 2999..3300 -or [int]$Matches.saved -le 0 -or [int]$Matches.saved -gt 7800) {
+                throw 'Invalid pause budget.'
+            }
+        } elseif (@($rows -cmatch '^(DRAW |HOLD |RESUME )').Count) { throw 'Server-only records on guest.' }
+        foreach ($label in 'clean lobby and both Advanced reports','real actors and native restaurant',
+            'production draw and native goal registry','same world and chosen goals','native book visible only to mouse',
+            'hidden gaps earn no credit','existing gaps require rearming','same usable paper ids',
+            'same pair resumes saved budget','both peers receive a decreasing eight-second countdown',
+            'final credit after full fresh timer, reserve unused','raw NGO lock, door and toilet frames',
+            'real native score rows and exact input count','cleared tasks and local session') {
+            $null=Get-ExpandedRecord "^OK $([regex]::Escape($label))$"
+        }
+        $early=if ($round -eq 1) { 0 } else { 256 }
+        $caption=if ($round -eq 1) { '去储藏室开微波炉 1/2' } else { '去厨房开微波炉 1/2' }
+        $steps=[ordered]@{
+            initial=@((1+$early),0,'关好炉门，让厨房和储藏室的微波炉同时运转','让两台微波炉同时运转 0/2')
+            oven=@((1+$round+$early),0,$caption,$caption)
+            rearm=@((4+$early+8*65536),1,'先把厨房门关到只剩一条缝','先把厨房门关到只剩一条缝')
+            one=@((4+$early+65536),1,'再开一扇厨房门留缝 1/2','再开一扇厨房门留缝 1/2')
+        }
+        $extra=8
+        if ($round -eq 1) {
+            $steps['cancel']=@((4+65536),2,'再开一扇厨房门留缝 1/2','再开一扇厨房门留缝 1/2')
+            $bell=Get-ExpandedRecord '^BELL rings=[1-9]\d* points=2 stars=1$'
+            $extra=[int](($bell -split ' ')[1] -split '=')[1]+1
+            Compare-ExpandedRecord bell $bell
+            $null=Get-ExpandedRecord '^OK original bell blocked by lock$'
+            $null=Get-ExpandedRecord '^OK no credit past abandoned deadline$'
+            if (@($rows -cmatch '^(DROP|THIRD) ').Count) { throw 'Unexpected paper or third door.' }
+        } else {
+            $null=Get-ExpandedRecord '^THIRD mask=7 code=\d+ points=2$'
+            $null=Get-ExpandedRecord '^OK third gap does not restart active pair$'
+            $null=Get-ExpandedRecord '^OK all eight papers credited on the book$'
+            $drops=@($rows -cmatch '^DROP ')
+            if ($drops.Count -ne 8) { throw 'Expected eight distinct deliveries.' }
+            for ($i=1;$i -le 8;$i++) {
+                $side=if ($i -le 4) { 'M' } else { 'F' }
+                $m=[Math]::Min(4,$i)
+                $f=[Math]::Max(0,$i-4)
+                $code=1+$m+5*$f
+                $credit=if ($i -eq 8) {2} else {1}
+                if ($drops[$i-1] -cne "DROP n=$i side=$side paper=$($paperIds[$i-1]) points=$credit stars=$(3-$credit) code=$code stock=0,0") {
+                    throw "Wrong drop or credit $i"
+                }
+                if ($i -lt 8) {
+                    $text=if ($i -ge 4) { "去女厕丢纸团 · 男 $m/4 女 $f/4" } else { "男 $m/4 女 $f/4" }
+                    $steps["paper-$i"]=@((4+256*$code+65536),1,$text,$text)
+                }
+            }
+        }
+        if (@($rows -cmatch '^BOOK ').Count -ne $steps.Count) { throw "Wrong book count for $role r=$round" }
+        foreach ($step in $steps.Keys) {
+            $code,$points,$long,$short=$steps[$step]
+            $book=Get-ExpandedRecord "^BOOK step=$step progress=$code points=$points stars=$(3-$points) cards=.+ short=.+$"
+            $cards,$todo=($book -split ' cards=',2)[1] -split ' short=',2
+            if (!$cards.Contains($long) -or !$todo.Contains($short) -or $book.Contains('---MISSING---') -or
+                $todo.Contains('???') -or [regex]::Matches($cards,'\?\?\?').Count -ne 2-$points -or
+                [regex]::Matches($cards,'<s>').Count -ne $points -or ($points -eq 0 -and $book.Contains('厨房门'))) {
+                throw "Wrong task text at $role r=$round $step"
+            }
+            if ($round -eq 2 -and $step -in 'initial','oven','rearm','one' -and
+                (!$cards.Contains('男 0/4 女 0/4') -or !$todo.Contains('男 0/4 女 0/4'))) { throw 'Missing initial toilet counters.' }
+            Compare-ExpandedRecord $step $book
+        }
+        $awards=@($rows -cmatch '^AWARD ')
+        $ids=1001,$middle,1003
+        if ($awards.Count -ne 3) { throw "Duplicate or missing score in $role r=$round" }
+        for ($i=0;$i -lt 3;$i++) {
+            if ($awards[$i] -cne "AWARD id=$($ids[$i]) left=$(2-$i) actor=$rat titleAndCredit=True") { throw "Bad award $($awards[$i])" }
+        }
+        $deadline=0L
+        foreach ($n in 1,2) {
+            $lock=Get-ExpandedRecord "^LOCK n=$n "
+            if ($lock -cnotmatch "^LOCK n=$n until=(?<stamp>\d+) code=(?<code>\d+) packed=(?<packed>\d+) frozenMs=(?<frozen>\d+) points=$n stars=$(3-$n)$" -or
+                [long]$Matches.stamp -le $deadline -or [int]$Matches.frozen -lt 1050 -or [int]$Matches.frozen -ge 3000) { throw "Bad lock $lock" }
+            $deadline=[long]$Matches.stamp
+            $code=[int]$Matches.code
+            $packed=[int]$Matches.packed
+            if (($packed -shr 16) -ne $code -or ($n -eq 2 -and ($code -notin 11..90 -or ($packed -band 65535) -ne (4+($round-1)*25*256)))) {
+                throw 'Invalid frozen progress.'
+            }
+            Compare-ExpandedRecord "lock-$n" "$deadline/$code/$packed"
+            $null=Get-ExpandedRecord "^OK same lock deadline and progress $n$"
+            $null=Get-ExpandedRecord "^OK lock ends on server clock $n$"
+        }
+        $null=Get-ExpandedRecord '^TIMER phase=first mask=3 code=([1-8]\d|90) points=1$'
+        $null=Get-ExpandedRecord '^TIMER phase=resume mask=3 code=([1-8]\d|90) points=2$'
+        $null=Get-ExpandedRecord '^TIMER phase=finish mask=5 code=(8\d|90) points=2$'
+        $count=Get-ExpandedRecord '^COUNTDOWN '
+        if ($count -cnotmatch '^COUNTDOWN samples=(?<n>\d+) last=(?<last>\d+) observedMs=(?<ms>\d+)$' -or
+            [int]$Matches.n -lt 15 -or [int]$Matches.last -notin 11..18 -or [int]$Matches.ms -lt 6800) { throw "Insufficient countdown $count" }
+        $wire=Get-ExpandedRecord '^WIRE '
+        if ($role -eq 'host') {
+            if ($wire -cne 'WIRE frames=0 locks=0 holds=0 toilets= invalid=0') { throw 'Host should not receive guest frames.' }
+        } else {
+            $codes=if ($round -eq 1) { '' } else { '1,2,3,4,5,10,15,20,25' }
+            if ($wire -cnotmatch "^WIRE frames=(?<f>\d+) locks=2 holds=(?<h>\d+) toilets=$codes invalid=0$" -or
+                [int]$Matches.f -le 20 -or [int]$Matches.h -lt 15) { throw 'Invalid guest wire evidence.' }
+        }
+        $inputs=if ($chef) { 1 } else { 7+$extra }
+        if (@($rows -cmatch '^INPUT ').Count -ne $inputs) { throw "Wrong local input count in $role r=$round" }
+        # VerifyWorld reports east/north/west, kitchen/storage, male/female and the service bell.
+        if ($chef) {
+            Test-GoalInput BigRotatingDoorInteractable $devices[1]
+        } else {
+            Test-GoalInput BigRotatingDoorInteractable $devices[0,1,1,1,2]
+            if ($round -eq 1) {
+                Test-GoalInput MicrowaveTimerInteractable $devices[3,4]
+                Test-GoalInput BellInteractable (@($devices[7]) * $extra)
+            } else {
+                Test-GoalInput MicrowaveTimerInteractable $devices[4,3]
+                Test-GoalInput PickUpInteractable $paperIds
+            }
+        }
+        $null=Get-ExpandedRecord "^END result=RatsCompletedGoals rat=$rat goals=3 stars=0 awards=3 inputs=$inputs$"
+        $null=Get-ExpandedRecord "^RETURN epoch=$epoch progress=0$"
+    }
+    $round=3
+    $rows=@($events -cmatch "^$role r=3 " -creplace "^$role r=3 ",'')
+    $null=Get-ExpandedRecord '^OK clean exit$'
+    $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
+}
+Write-Host "Verified Expanded23 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores."

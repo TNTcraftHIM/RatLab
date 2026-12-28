@@ -578,8 +578,12 @@ internal static partial class RoomChecks
             return pin && pin.isActiveAndEnabled && pin.transform.localScale.x > .1f &&
                 Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
         }
+        Room.Trace($"Shepherd during report: markers={Marked(left)}/{Marked(right)} " +
+            $"swap={Shepherd.CanSwap(chef)} label={HunterLabel("与内鬼换位")} reveal={Jobs.State(chef).BoostUntil:F2}");
+        Check("chef sees swap during a successful report", chef.IsControlled && Shepherd.CanSwap(chef) &&
+            HunterLabel("牧羊人") && HunterLabel("与内鬼换位"));
         Check("chef receives both native markers without a self or rear marker", chef.IsControlled &&
-            HunterLabel("牧羊人") && HunterLabel("已策反") && Marked(left) && Marked(right) &&
+            Marked(left) && Marked(right) &&
             !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));
         screen.UpdateRatStats();
         Check("chef report excludes the mole without removing the physical body",

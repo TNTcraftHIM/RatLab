@@ -124,6 +124,11 @@ internal static class RoomStations
         var moved = new HashSet<Renderer>(Bell.GetComponentsInChildren<Renderer>(true));
         if (Sink)
             moved.UnionWith(Sink.GetComponentsInChildren<Renderer>(true));
+        Reveal(moved);
+    }
+
+    internal static void Reveal(HashSet<Renderer> moved)
+    {
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
             foreach (var group in area.bakeGroups)
                 foreach (var mesh in group.renderers)

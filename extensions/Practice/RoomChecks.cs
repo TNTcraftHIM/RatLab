@@ -198,6 +198,20 @@ internal static partial class RoomChecks
             canvas.InverseTransformPoint(hint.TransformPoint(hint.rect.center))) : Vector2.zero;
         Room.Trace($"Cage prompt binding={hold} corner={corner} text={door.GetText(chef)}");
         var center = screen.transform.Find("Skill feedback");
+        Room.Trace($"Cage prompt size={prompt?.InteractText.fontSize:F2} canvas={canvas.rect.height:F2} " +
+            $"center={center && center.gameObject.activeInHierarchy} text={center?.GetComponentInChildren<TMPro.TextMeshProUGUI>()?.text}");
+        if (center && center.gameObject.activeInHierarchy)
+        {
+            var active = center.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+            var text = new TextTable(typeof(NativeHud), "hud");
+            Check("only an independent scarecrow alarm can accompany the cage action",
+                active && active.text == text["sentry.alert"]);
+            float end = Time.unscaledTime + 1.8f;
+            while (center.gameObject.activeInHierarchy && Time.unscaledTime < end)
+                yield return null;
+            Check("after the alarm, the same native cage interaction remains", MoveRow(prompt) && Aimed());
+        }
+        Snapshot("cage-start");
         Check("bottom-right action hint without central callout", hint && corner.x > .5f && corner.y < .5f &&
             prompt.InteractText.fontSize < canvas.rect.height * .1f && (!center || !center.gameObject.activeInHierarchy));
         if (!Aimed())
@@ -523,7 +537,7 @@ internal static partial class RoomChecks
         if (section == "chase")
             yield return CheckChase();
         if (section == "drawing")
-            yield return CheckDrawing();
+            yield return Room.HasArg("-ratlab-branch-check") ? CheckTwinLocks() : CheckDrawing();
         if (section == "sites")
             yield return CheckAnnexSites();
         if (section == "annex")
@@ -551,7 +565,8 @@ internal static partial class RoomChecks
         Room.Select(Course.Sprint);
         yield return Delay();
         Check("v17 drills return to normal practice", Round.Active && GameManager.instance.InTestModeVar.Value &&
-            !TestingBonus && BonusOvens.State == OvenProgress.Off && Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
+            !TestingBonus && BonusOvens.ToiletStatus == 0 && BonusOvens.State == OvenProgress.Off &&
+            Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
             Restaurant.Layout == 0 && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster);
     }
 
@@ -587,6 +602,16 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (CoffeeReturnLesson.Requested)
+        {
+            yield return CheckCoffeeReturn();
+            yield break;
+        }
+        if (CandleLesson.Requested)
+        {
+            yield return CheckCandles();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-service-check"))
         {
             yield return CheckService();

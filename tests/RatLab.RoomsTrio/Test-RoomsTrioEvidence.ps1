@@ -1,0 +1,66 @@
+#Requires -Version 7.0
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+$reader = "$PSScriptRoot/Check-TrioEvidence.ps1"
+& $reader -Destination $Destination -Token $Token *> $null
+$seats = @{}
+foreach ($role in 'host','one','two') {
+    $hit = Select-String -LiteralPath "$Destination/$Token-$role.log" -Pattern ' identity local=\d+ seat=(chef|prisoner|helper) actor='
+    $seats.Add($hit.Matches[0].Groups[1].Value, $role)
+}
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('ratlab-rooms-trio-' + [guid]::NewGuid().ToString('N'))
+$files = 'trio.json',"$Token-permit","$Token-host.log","$Token-one.log","$Token-two.log"
+$count = 0
+function Test-RoomsRejection([string]$Role, [string]$Pattern, [string]$Replacement, [string]$Expected) {
+    $path = Join-Path $temp "$Token-$Role.log"
+    $original = [IO.File]::ReadAllText($path)
+    $changed = [regex]::new($Pattern).Replace($original, $Replacement, 1)
+    if ($changed -ceq $original) { throw "Missing sample $Pattern" }
+    [IO.File]::WriteAllText($path, $changed)
+    try { & $reader -Destination $temp -Token $Token *> $null }
+    catch {
+        if (!$_.Exception.Message.Contains($Expected)) { throw }
+        $script:count++
+        return
+    }
+    finally { [IO.File]::WriteAllText($path, $original) }
+    throw "Incorrectly accepted $Pattern"
+}
+New-Item -ItemType Directory -Path $temp | Out-Null
+try {
+    foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
+    Test-RoomsRejection host 'roomChannel=ratlab.rooms.7.0.0.23' 'roomChannel=ratlab.rooms.7.0.0.22' 'roomChannel='
+    Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='
+    Test-RoomsRejection one 'kind=1 mode=3 bytes=6' 'kind=1 mode=3 bytes=7' 'wire index=1'
+    Test-RoomsRejection two 'kind=3 mode=3' 'kind=3 mode=0' 'wire index=2'
+    Test-RoomsRejection host 'built=3 mask=False' 'built=2 mask=False' 'live seed='
+    Test-RoomsRejection $seats.helper 'built=1 mask=False' 'built=1 mask=True' 'live seed='
+    Test-RoomsRejection one ' value=\d+/' ' value=999999/' 'inconsistent world'
+    Test-RoomsRejection host '45000,1000,56000' '45000,1000,58000' 'bad actors'
+    Test-RoomsRejection $seats.prisoner ' stageBody owner=\d+' ' stageBody owner=99' 'test placement'
+    Test-RoomsRejection $seats.prisoner 'walk id=approach owner=True' 'walk id=approach owner=False' 'walk id=approach'
+    Test-RoomsRejection host 'carried=True' 'carried=False' 'walk id=carry'
+    Test-RoomsRejection $seats.helper '(walk id=helper .*? fixed=)\S+' '${1}0.230' 'invalid walk helper'
+    Test-RoomsRejection $seats.prisoner '(walk id=exit .*? delta=)\S+' '${1}0.010' 'invalid walk exit'
+    Test-RoomsRejection host 'viaPlayer=True' 'viaPlayer=False' 'use action=grab'
+    Test-RoomsRejection host 'use action=cage player=0 object=\d+' 'use action=cage player=0 object=999999' 'use action=cage'
+    Test-RoomsRejection $seats.helper 'candidate=True' 'candidate=False' 'use action=rescue'
+    Test-RoomsRejection host 'caught=1 trapped=1 freed=0' 'caught=1 trapped=1 freed=1' 'caged id='
+    Test-RoomsRejection host 'fill=\S+ seconds=' 'fill=0.0000 seconds=' 'rescue timer'
+    Test-RoomsRejection one 'opened helper=\d+' 'opened helper=0' 'opened helper='
+    Test-RoomsRejection host 'bothFree=True' 'bothFree=False' 'rescued caught='
+    Test-RoomsRejection one 'mask=False stars=4' 'mask=False stars=2' 'cleanup sync='
+    Test-RoomsRejection two 'stage=exit saveHook=True' 'stage=exit saveHook=False' 'stage=exit'
+    Test-RoomsRejection one ' OK no NGO bindings' ' stale NGO bindings' 'no NGO bindings'
+    Write-Host "Rejected $count corrupt samples for $Token. Original logs untouched."
+}
+finally {
+    foreach ($file in $files) {
+        $path = Join-Path $temp $file
+        if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }
+    }
+    Remove-Item -LiteralPath $temp
+}

@@ -21,10 +21,15 @@ internal static partial class RoomChecks
         var start = P(3, 14.65f);
         string id = "remix-" + (char)('A' + NativeRemix.Layout);
         // 第一圈走主道，逆向回程经两处真实铃台。门的位置相同也可能是另一间房，按完整布局选择拐点。
+        Vector3[] ShortLoops() =>
+            new[] { start, P(3, 17.95f), P(5.65f, 17.95f), P(5.65f, 19), P(10.5f, 19),
+                P(10.5f, 17.4f), P(13, 17.4f), P(13, 13), P(3, 13), P(3, 8.6f), P(5.5f, 8.6f),
+                P(5.5f, 7), P(13, 7), P(13, 13), P(3, 13), start };
         Vector3[] route, detour;
         switch (NativeRemix.Layout)
         {
             case 0:
+            case NativeRemix.MousePassage:
                 route = new[] { start, P(3, 17.95f), P(5.65f, 17.95f), P(5.65f, 19), P(10.5f, 19), P(10.5f, 17.4f),
                     P(13, 17.4f), P(13, 7), P(5.5f, 7), P(5.5f, 8.6f), P(3, 8.6f), start };
                 detour = new[] { start, P(3, 17.95f), P(2.55f, 17.95f), P(2.55f, 23.7f), P(2.55f, 17.95f),
@@ -53,9 +58,7 @@ internal static partial class RoomChecks
                 break;
             case NativeRemix.DoubleLoop:
                 // 两个短环共用中门。先走北环再走南环，原路反向再跑，确保五扇门两侧都能穿过。
-                route = new[] { start, P(3, 17.95f), P(5.65f, 17.95f), P(5.65f, 19), P(10.5f, 19),
-                    P(10.5f, 17.4f), P(13, 17.4f), P(13, 13), P(3, 13), P(3, 8.6f), P(5.5f, 8.6f),
-                    P(5.5f, 7), P(13, 7), P(13, 13), P(3, 13), start };
+                route = ShortLoops();
                 detour = route;
                 break;
             default:
@@ -65,7 +68,13 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
-            yield return WalkRemixCircuit(id + "-rat", Exercises.Mice[0], route, detour);
+            if (NativeRemix.Layout == NativeRemix.MousePassage)
+            {
+                var shortcut = ShortLoops();
+                yield return WalkRemixCircuit(id + "-rat", Exercises.Mice[0], shortcut, shortcut);
+            }
+            else
+                yield return WalkRemixCircuit(id + "-rat", Exercises.Mice[0], route, detour);
             RemixLab.SwitchSide();
             yield return Delay(.4f);
             yield return WalkRemixCircuit(id + "-chef", Exercises.Chef, route, detour);
@@ -104,7 +113,8 @@ internal static partial class RoomChecks
         float low = body.bounds.min.y, high = low, peak = 0, distance = 0;
         int steps = 0, air = 0, longestAir = 0;
         // 门序以 1 起计，符号为沿门法线方向。两个短环各穿过一次共用中门。
-        bool linked = NativeRemix.Layout == NativeRemix.DoubleLoop;
+        bool mouse = NativeRemix.Layout == NativeRemix.MousePassage && rat;
+        bool linked = NativeRemix.Layout == NativeRemix.DoubleLoop || mouse;
         int[] sequence = linked ? new[] { 1, 2, -5, -4, -3, -5 } : new[] { 1, 2, 3, 4 };
         for (int lap = 0; lap < 2; lap++)
         {
@@ -146,7 +156,7 @@ internal static partial class RoomChecks
                         if (!Free() || low < floor - .06f || high > floor + .12f || peak > .17f || air > 9)
                             break;
                         // 线段与门平面的交点必须在窄口内。忽略同一平面远处的另一间房。
-                        for (int gate = 0; gate < NativeRemix.DoorCount; gate++)
+                        for (int gate = 0; gate < NativeRemix.PassageCount; gate++)
                         {
                             var center = NativeRemix.Door(gate);
                             var normal = NativeRemix.Direction(gate);
@@ -160,7 +170,8 @@ internal static partial class RoomChecks
                                 continue;
                             int expected = gates >= sequence.Length ? 0 :
                                 back ? -sequence[sequence.Length - 1 - gates] : sequence[gates];
-                            ordered &= expected == (gate + 1) * (b < 0 ? -1 : 1) && lateral < .22f;
+                            float margin = mouse && gate == 4 ? .067f : .22f;
+                            ordered &= expected == (gate + 1) * (b < 0 ? -1 : 1) && lateral < margin;
                             gates++;
                             Room.Trace($"{id} lap={lap} gate={gate} at={cross:F3} lateral={lateral:F3} foot={body.bounds.min.y:F4}");
                         }
@@ -200,7 +211,8 @@ internal static partial class RoomChecks
             }
             Room.Trace($"{id} lap={lap} gates={gates} distance={distance:F2} steps={steps} " +
                 $"feet={low:F4}..{high:F4} maxStep={peak:F4} longestAir={longestAir}");
-            string label = linked ? $"{id} lap={lap} both loops through five native doors" :
+            string label = mouse ? $"{id} lap={lap} both loops via the kitchen mouse passage" :
+                linked ? $"{id} lap={lap} both loops through five native doors" :
                 $"{id} {(back ? "counterclockwise via both bell stations" : "clockwise")} through all four native doors";
             Check(label, gates == sequence.Length && ordered && At(route[0]) && Free() && high - low < .12f && longestAir <= 9);
         }

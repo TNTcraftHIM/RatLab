@@ -1,4 +1,5 @@
 key	Chinese (Simplified)	English
+page.qol	房间与救援	Room & Rescue
 room.limit	总人数	Player limit
 room.description	Steam 大厅人数上限，含房主。	Maximum players in the Steam lobby, including the host.
 room.connected	已连入 {0} 人	{0} connected

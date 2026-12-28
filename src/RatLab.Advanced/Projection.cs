@@ -90,7 +90,8 @@ internal static class Projection
         var game = GameManager.instance;
         foreach (var rat in game.RatControllers)
         {
-            if (!rat || rat == body || Puppet.IsShell(rat) || !rat.IsSpawned || rat.RatStateVar.Value != RatController.RatState.Dead)
+            if (!rat || rat == body || Puppet.IsShell(rat) || !rat.IsSpawned || StrongMeal.Consumed(rat) ||
+                rat.RatStateVar.Value != RatController.RatState.Dead)
                 continue;
             float distance = (rat.CharacterController.transform.position - point).sqrMagnitude;
             if (!(distance <= best) || (nearest && distance == best && rat.NetworkObjectId > nearest.NetworkObjectId))

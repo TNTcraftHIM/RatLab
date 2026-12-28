@@ -13,5 +13,7 @@ public interface IPanelView : IDisposable
     void Note(string text);
     bool Button(string caption);
     bool Toggle(string title, bool value);
+    bool Feature(string title, bool value, out bool open);
+    int Choice(string title, int value, System.Collections.Generic.IReadOnlyList<string> choices);
     int Step(string title, int value, int min, int max, int scale);
 }

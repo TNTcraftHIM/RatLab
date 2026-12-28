@@ -24,7 +24,8 @@ internal static class Puppet
     // 原版死亡鼠进入停放状态后，真正的玩家已经在操作幽灵。练习房另有无人陪练。
     private static bool Available(RatController rat, bool shell)
     {
-        if (!rat || !rat.IsSpawned || Shepherd.IsMole(Plugin.Seat(rat)) || !RatStatus.Free(rat) || rat.IsInCage() ||
+        if (!rat || !rat.IsSpawned || StrongMeal.Consumed(rat) || Shepherd.IsMole(Plugin.Seat(rat)) ||
+            !RatStatus.Free(rat) || rat.IsInCage() ||
             rat.TeleporterFadeProgress > .05f || rat.GetCurrentDeathZone())
             return false;
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;

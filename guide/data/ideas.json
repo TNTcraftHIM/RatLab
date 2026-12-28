@@ -54,7 +54,7 @@
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "饱食度高于 5% 时，按 F 伪装成 0.75 以内无遮挡的最近合格活队友或鼠尸。双方须在笼外、空手且未读条。内鬼鼠不能成为伪装目标。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
+    "play": "饱食度高于 5% 时，按 F 伪装成 0.75 以内无遮挡的最近合格活队友或鼠尸。双方须在笼外、空手且未读条。不能模仿内鬼鼠或被大力士吃掉的身体。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
     "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓走被模仿的目标，你脱身。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
     "practice": "练习房按 U 选活队友，I 选尸体。按 F 伪装，G 让厨师抓，再按 G 放下。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
     "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.TryStart · Puppet.Tick · Puppet.TryCatch · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
@@ -70,10 +70,10 @@
     },
     "query": "吃掉食物",
     "status": "进阶",
-    "play": "吃完食物积力，上限 100。空手按 F 花 35 点，0.28 秒内冲出最多 2 米，冷却 5 秒。只撞首个目标，击退厨师最多 3.5 米，撞墙即停。抛队友最远 2 米、最高 1.05 米。空手对准活鼠或鼠尸按住 E 1 秒，优先扶醒和处理夹伤。活鼠会收到警告，被吃后死亡变成幽灵，仍可复活。吃鼠后获得一次冲锋所需的力量，不重置冷却。接下来 15 秒冲刺免耗，冲锋命中可击晕厨师 1 秒。",
+    "play": "吃完食物积力，上限 100。空手按 F 花 35 点，0.28 秒内冲出最多 2 米，冷却 5 秒。只撞首个目标，击退厨师最多 3.5 米，撞墙即停。抛队友最远 2 米、最高 1.05 米。空手对准活鼠或鼠尸按住 E 1 秒，优先扶醒和处理夹伤。活鼠会收到警告，被吃后死亡变成幽灵，仍可复活。同一具身体只能吃一次，被吃掉的身体也不能再抓取、伪装或借尸。吃鼠后获得一次冲锋所需的力量，不重置冷却。接下来 15 秒冲刺免耗，冲锋命中可击晕厨师 1 秒。",
     "counter": "被抱时连按 F 拉扯厨师，默认每次花 5 点，至少间隔 0.2 秒。厨师侧移，前后移动短暂变慢，视角不会自动回正。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。停顿不清零，放下重抓重新计数。默认正好需要 100 点。若房主设置的每次耗能 × 挣脱次数超过 100 点，只能拉扯，不能挣脱。拉扯不受冲锋冷却限制。",
     "practice": "按字母 O 练大力士，按住右键吃完三角奶酪。T 换冲锋目标，空手按 G 拿奶酪块。按 Y 让厨师抱起或放下你。以 50 点力量为例，冲一次还剩 15 点，正好够拉扯 3 次。",
-    "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before · Devour.Warn · Devour.Finish · Strongman.Feed · Jobs.TugFree · Struggle.RecordTug · ChefStun.Escape"
+    "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before · Devour.Warn · Devour.Finish · StrongMeal.Consume · StrongMeal.Consumed · StrongMeal.Tick · Strongman.Feed · Jobs.TugFree · Struggle.RecordTug · ChefStun.Escape"
   },
   {
     "name": "飞鼠",
@@ -132,7 +132,7 @@
     },
     "query": "幽灵",
     "status": "进阶",
-    "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放，隔墙可见原身轮廓。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 以内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。傀儡师正在模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。",
+    "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放，隔墙可见原身轮廓。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 以内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。被大力士吃掉的身体不能借，傀儡师正在模仿的鼠尸也暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。",
     "counter": "永久借尸后原身死亡，保留本人的职业、饱食度和剩余储备。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。满储备 16 秒，启动需 4 秒，至少扣 3 秒。结束后冷却 10 秒，再每 3 秒回充 1 秒。",
     "source": "RatLab.Advanced / Projection.TryLeave · Projection.Destination · Projection.End · Projection.Inhabit · Jobs.Return · Reservoir.End",
     "practice": "练习房按 0 选通灵师，先按 F 离体，按 Y 到队友尸体旁，再按 F 借尸。"
@@ -268,10 +268,10 @@
     "name": "随机任务点",
     "query": "任务",
     "status": "进阶",
-    "play": "默认开启。8 套桌面摆法、4 种墙面组合和 12 组关联摆位合计 384 套。服务铃、电话、戒指盒、警报器、接线盒、咖啡机和安眠药、电视和录像带、保险箱、酒瓶都可能换位置。电脑仍固定在办公室。复活法阵另抽。",
-    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。接线盒也可能在酒吧或餐厅。接续开局避开上次的桌面摆法和关联摆位。",
+    "play": "在「地图与任务」点「随机任务点」选换位范围。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。总开关开启时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。安眠药和录像带跟随设备抽取。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
+    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "独立练习房按等号键选巡览，G 换方案，T 看下一站。P 为练习房的绕柜实验。",
-    "source": "RatLab.Advanced / Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site"
+    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site"
   },
   {
     "name": "电脑题型混排",
@@ -284,7 +284,7 @@
   },
   {
     "name": "让两台微波炉同时运转",
-    "title": "让两台微波炉同时运转 · 扩展任务池",
+    "title": "两台微波炉同时运转 · 扩展任务池",
     "query": "微波炉",
     "status": "进阶",
     "play": "任务揭晓后，关好厨房和储藏室两台微波炉的炉门。趁第一台还在转，启动另一台，让两台同时运转。短清单会提示还缺哪一间。若揭晓时两台都在转，先关掉一台再开。",
@@ -294,23 +294,23 @@
   },
   {
     "name": "往男女厕马桶各丢 4 团纸",
-    "title": "往男女厕马桶各丢 4 团纸 · 扩展任务池",
+    "title": "堵住男女厕马桶 · 扩展任务池",
     "query": "厕纸",
     "status": "进阶",
     "play": "男厕和女厕各丢 4 团纸，共 8 团。对准马桶口松手，让纸落进去。两侧分别计数，同一边多丢不能替另一边完成。任务清单显示两侧进度。",
-    "counter": "开局时两侧马桶都要可用。抽中后，附近纸团不足时会尝试补足。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
+    "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的纸团。主线揭晓后，若全场剩余纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
     "practice": "按句号键练习。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.TryTick · PaperSupply.Replace · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
   },
   {
     "name": "让两扇厨房门留缝 8 秒",
-    "title": "让两扇厨房门留缝 8 秒 · 扩展任务池",
+    "title": "厨房门留缝 · 扩展任务池",
     "query": "推大门",
     "status": "进阶",
     "play": "厨房东、北、西门任选两扇，轻推到只开一条缝。同一对门连续保持 8 秒，换门重计。全开、关紧和洗手间的门都不算。若任务揭晓时已有两条缝，先关到只剩一条，再推开第二条。",
     "counter": "厨师可以把留缝的门推到全开。原先两扇门中有一扇不再留缝，就得重新计时。任务锁定期间暂停倒计时，若这时门缝中断，原进度也会清掉。",
     "practice": "按英文分号键练习。瞄准门按 E，按 T 换门。试着在倒计时结束前关上一扇，再看进度。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.FindDoors · ServiceGoals.Gap · ServiceGoals.ReadDoors · ServiceGoals.Pause · TaskBook.Caption"
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanUseDoors · ServiceGoals.FindDoors · ServiceGoals.Gap · ServiceGoals.ReadDoors · ServiceGoals.Pause · TaskBook.Caption"
   },
   {
     "name": "任务锁定",

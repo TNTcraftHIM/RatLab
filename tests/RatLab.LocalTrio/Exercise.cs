@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -9,13 +10,37 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static uint _epoch;
-    private static ChefController _chef;
-    private static RatController _actor, _shell;
+    private static string Scenario => "Local";
+    private static bool ValidPermit(string mode) => mode is "plain" or "maps";
+    private static string Progress => $"epoch={Epoch} job={Job} fresh={Fresh} frames={_frames} paired={Paired} dropped={_dropped}";
+    private static string Outcome => $"epoch={_epoch} frames={_frames} dropped={_dropped} reports={_reports} echoes={_echoes}";
+    internal static bool Pressed(bool use) => !use && PressSprint;
+
+    private static void InstallScenario(Harmony harmony, string[] args)
+    {
+        WatchPackets(harmony);
+        if (args.Contains("-trio-marks"))
+            InstallMarks(harmony, args.Contains("-trio-miss"));
+    }
+
+    private static void TickScenario()
+    {
+        if (!Host && _language == Chinese && Fresh && Job == "None")
+            SelectLanguage(true);
+        TrackTurn();
+        WatchPrivacy();
+    }
+
+    static partial void FinishScenario()
+    {
+        Require("turn samples recorded", _turnIndex == TurnTimes.Length);
+        Require("received pilot heading converged with actual pilot camera", !_eyeMismatch);
+    }
+
     private static bool Pilot => _actor && _actor.IsOwner;
     private static bool Shell => _shell && _shell.IsOwner;
-    private static int _f = -1, _sprint = -1, _taunts, _reports, _echoes, _frames, _dropped, _wornFrames, _moleFrames;
-    private static bool _drop, _badPacket;
+    private static int _f = -1, _sprint = -1, _taunts, _reports, _echoes, _dropped, _wornFrames, _moleFrames;
+    private static bool _drop;
     private static Vector3 _center, _forward;
     private static string _pilotPeer;
     private static bool _eyeMismatch;
@@ -31,12 +56,6 @@ public sealed partial class TrioProbe
             _taunts++;
             Log($"nativeF actor={rat.NetworkObjectId} count={_taunts} canControl={rat.CanControlCharacter()}");
         }
-    }
-
-    private static void UnexpectedMeal()
-    {
-        _badPacket = true;
-        Log("FAIL unexpected meal request");
     }
 
     // Inspect an independent copy. The only fault injected is a short pause in the shell's inbound Match frames.
@@ -93,6 +112,9 @@ public sealed partial class TrioProbe
             _badPacket = true;
             Log("unexpected guest echo");
         }
+        else if (_marks && I(4) == 18)
+            ReceivedMark(sender, e, U(8), BitConverter.ToDouble(data, p + 16),
+                new Vector3(F(24), F(28), F(32)), F(36));
         return true;
     }
 
@@ -207,7 +229,7 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v22 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v23 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             (int)Read(State, "TaskProgress") == 0 && (double)Read(State, "HuntUntil") == 0 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
@@ -359,6 +381,8 @@ public sealed partial class TrioProbe
             Require("former shell can see the other rat", vp.z > 0 && vp.x is > .05f and < .95f &&
                 vp.y is > .05f and < .95f && (float)Read(State, "Wait") == 0 && _taunts == 0);
         }
+        if (_marks)
+            _markPhase = 1;
         yield return Gate("report-ready");
         if (Shell)
             Taunt();
@@ -376,12 +400,21 @@ public sealed partial class TrioProbe
             Require("unblocked native F starts private cooldown", _taunts == 1 && (float)Read(State, "Cooldown") == 30f);
         }
         yield return Gate("reported");
-        yield return Delay(.55f);
+        if (_marks)
+        {
+            foreach (var wait in FollowMark())
+                yield return wait;
+        }
+        else
+            yield return Delay(.55f);
         Hud("cooldown");
         Require("one private camera report no leaked echo", !_badPacket && _echoes == 0 &&
             (Host ? _reports == 1 && _frames == 0 : _reports == 0 && !Pin() && _wornFrames > 0 && _moleFrames > 0));
         Log($"wire accepted={_frames} paired={_wornFrames} recruited={_moleFrames} lost={_dropped} report={_reports} leaked={_echoes}");
         if (Host)
             yield return Until("natural marker expiry", () => !Pin(), 5);
+        if (_marks)
+            foreach (var wait in FinishMarks())
+                yield return wait;
     }
 }

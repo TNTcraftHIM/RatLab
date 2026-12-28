@@ -296,6 +296,7 @@ public sealed partial class TrioProbe
         float cd = Wait;
         Require("held while charge cooling", Held && Power == (Strong ? AfterCharge : 0) && (!Strong || cd > 0));
         Hud("pull-ready");
+        CheckPullMeter("opening", 0, AfterCharge);
         yield return Gate("pull-ready");
         if (Strong)
         {
@@ -376,6 +377,7 @@ public sealed partial class TrioProbe
             _issued == (Host ? PaidPulls : 0) && _played == _issued && (!Strong || _taunts == AllPresses && _charges == 3 && Wait == 0) &&
             (!Host || _aimed == AllPresses && yawDrift < .2f && _maxHeight < .005f && _maxPitch < .2f && grip.CanBeInteractedBy(_chef)));
         Hud("pull-empty");
+        CheckPullMeter("empty", PaidPulls - 3, 0);
         if (Host)
         {
             float seriesTurn = Mathf.DeltaAngle(_seriesStart, ChefBody.eulerAngles.y);

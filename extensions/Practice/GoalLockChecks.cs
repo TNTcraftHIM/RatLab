@@ -144,6 +144,12 @@ internal static partial class RoomChecks
             Check("the host deadline appears in amber above the skill hint", Jobs.State(rat).GoalLockUntil == firstEnd &&
                 ShowsLock(seconds) && AboveHints());
             var messages = Notices();
+            Room.Trace($"Goal pause expected='{notice}' matches={messages.Length} " +
+                $"messagesRoot={screen.GameMessageParent.gameObject.activeInHierarchy} " +
+                $"time={Now():F3} frame={Time.frameCount}");
+            foreach (var item in screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true))
+                Room.Trace($"Goal popup '{item.MessageText.text}' active={item.MessageText.isActiveAndEnabled} timer={item.Timer:F3} " +
+                    $"scale={item.transform.localScale.x:F2} sound={item.PlaySoundOnDestroy}");
             Check("one visible native pause notice accompanies the first star", messages.Length == 1 &&
                 messages[0].transform.localScale.x > .1f && !messages[0].PlaySoundOnDestroy);
             Check("B faucet and newly revealed C keypad reject input", sink.IsOpenVar.Value &&
@@ -232,6 +238,8 @@ internal static partial class RoomChecks
             pc.SubmitAnswerServerRpc(GoalInputs.Pending.Value);
             GoalInputs.Pending = null;
             yield return Delay(.35f);
+            Room.Trace($"Goal pause again until={secondEnd:R} now={Now():R} label='{label?.text}' " +
+                $"popups='{string.Join(" | ", screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>().Select(i => i.MessageText.text))}'");
             Check("the second deadline produces exactly one fresh pause notice", Notices().Length == 1 &&
                 ShowsLock(seconds));
             Check("C/D visible, delayed native answer delivered once", Pair(c, d) && pc.CompletedBy == rat &&

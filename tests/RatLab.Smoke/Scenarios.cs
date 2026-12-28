@@ -147,7 +147,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.22", $"{name} matches the v22 API plugin version");
+            RatLab.API.Panel.Version == "0.0.23", $"{name} matches the v23 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -205,10 +205,10 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v22 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
-            Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
-                (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
-                "the practice summary keeps its historical oven and toilet codes");
+                "v23 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+            Require((int)OvenProgress.Done == 4 && TaskProgress.Valid(9) &&
+                Enumerable.Range(5, 4).All(n => !TaskProgress.Valid(n) && TaskProgress.Valid(n << 8)),
+                "the four reserved oven codes stay invalid as ovens and valid as independent toilet counts");
             Require(TaskProgress.PerToilet == 4 && TaskProgress.ToiletsDone == 25 &&
                 TaskProgress.ToiletCode(0, 0) == 1 && TaskProgress.ToiletCode(4, 4) == 25,
                 "the multiplayer progress byte tracks four papers independently in each toilet");
@@ -282,6 +282,8 @@ internal static partial class Scenarios
         Require(canvas.CurrentScreen is StartScreen && UiProbe.Visible == hasOptions && !UiProbe.Expanded,
             "title screen offers folded rules when settings are available");
         Require(Draw("panel") == hasOptions && UiProbe.Expanded == hasOptions, "title controls follow installed options");
+        if (hasOptions)
+            CheckModuleRoot(lobby: false);
 
         var steam = SteamNetworkManager.instance;
         steam.StartHost(10);
@@ -310,6 +312,7 @@ internal static partial class Scenarios
         }
         Require(canvas.CurrentScreen is LobbySettingsScreen && UiProbe.Visible && UiProbe.Expanded && !UiProbe.LobbyNote,
             "F8 opens expanded host rules");
+        CheckModuleRoot(lobby: true);
         PressF8();
         Require(canvas.CurrentScreen is GameScreen && !UiProbe.Visible && !UiProbe.Expanded, "F8 closes host rules");
         Require(Draw("lobby note") && canvas.CurrentScreen is LobbySettingsScreen && !UiProbe.Visible,
@@ -469,43 +472,83 @@ internal static partial class Scenarios
         }
         if (_qol != null)
         {
+            if (_advanced != null)
+                CheckOptionalModuleRoot();
+            OpenPage("房间与救援");
             Require(!Draw("厨师数+") && !UiProbe.Steps.ContainsKey("厨师数") && Game.SelectChefs().Single() == 4,
                 "QoL retains the original single chef with no extra seats");
+            Require(UiProbe.Steps.Count == 1 && UiProbe.Steps.ContainsKey("总人数") &&
+                UiProbe.Toggles.Count == 2 && !UiProbe.Toggles["逆风开笼"] && !UiProbe.Toggles["数独开笼"],
+                "room and rescue combines the seat limit with exactly two versus switches");
+            BackToRules();
             Game.GameModeVar.Value = GameMode.Coop;
-            Require(Game.SelectChefs().Count == 1, "co-op unchanged");
+            Draw();
+            CheckModuleRoot(lobby: true, coop: true);
+            OpenPage("房间与救援");
+            Require(Game.SelectChefs().Count == 1 && UiProbe.Steps.Count == 1 && UiProbe.Steps.ContainsKey("总人数") &&
+                UiProbe.Toggles.Count == 0 && !Draw("逆风开笼") && !Draw("数独开笼"),
+                "co-op retains a single chef and offers only room capacity");
+            BackToRules();
             Game.GameModeVar.Value = GameMode.Versus;
+            Draw();
         }
         if (_advanced != null)
         {
-            Require(!Draw("老鼠职业") && !UiProbe.Toggles["进阶对抗"],
-                "advanced defaults off and hides its pages");
-            Require(Draw("进阶对抗") && !Draw("厨师可搬空笼"), "secondary settings stay off the home page");
+            Require(!Draw("老鼠职业") && !Draw("启用进阶对抗") && !MatchOption("Enabled").Value,
+                "the root cannot toggle Advanced or enter its nested pages");
+            OpenPage("进阶对抗");
+            Require(!UiProbe.Toggles["启用进阶对抗"] && !UiProbe.Toggles["全员职业"] &&
+                UiProbe.Toggles.Count == 2 && UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
+                UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "老鼠职业", "厨师流派", "厨师通用", "地图与任务" }),
+                "disabled Advanced keeps exactly four categories and three module-wide settings available");
+            OpenPage("老鼠职业");
+            Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !MatchOption("Enabled").Value,
+                "preparing role switches does not enable the module");
+            BackToPage("进阶对抗");
+            Require(Draw("启用进阶对抗") && MatchOption("Enabled").Value && !Draw("厨师可搬空笼") &&
+                !JobSwitch(Job.Puppeteer).Value, "enabling Advanced keeps prepared switches intact");
+            OpenPage("老鼠职业");
+            Require(Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "restore the prepared role");
+            BackToPage("进阶对抗");
             OpenPage("地图与任务");
-            Require(UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] && UiProbe.Toggles["扩展任务池"] &&
+            Require(UiProbe.Toggles.Count == 6 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] && UiProbe.Toggles["扩展任务池"] &&
                 UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"],
                 "map shuffles, traps, puzzles and the expanded goal pool all default on");
             Require(Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["扩展任务池"], "disabling and resetting the expanded goal pool takes effect independently");
+            CheckGoalPage();
+            OpenFeature("随机任务点");
+            Require(UiProbe.Toggles.Count == 3 && UiProbe.Toggles.Values.All(v => v), "all three curated site groups start enabled");
+            Require(Draw("警报器和接线盒") && !MatchOption("ShuffleWalls").Value, "the wall group is independently selectable");
+            Require(Draw("咖啡机、电视和酒瓶") && !MatchOption("ShuffleEquipment").Value, "two linked groups can be fixed together");
+            Draw();
+            Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value, "the saved safe preference survives hiding it");
+            Require(Draw("恢复本页默认") && MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value &&
+                MatchOption("ShuffleSafe").Value, "the range page resets only its three groups");
+            BackToPage("地图与任务");
             Require(Draw("强化鼠夹") && !UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"] &&
                 Draw("电脑题型混排") && !UiProbe.Toggles["电脑题型混排"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"], "each map feature has its own switch and resets on");
-            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒"),
+            const string lockTime = "任务锁定（秒）";
+            Require(!UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0,
                 "goal locking starts disabled and hides its duration");
-            Require(Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 30 && Draw("任务锁定 秒+") &&
-                UiProbe.Steps["任务锁定 秒"] == 31, "goal locking starts at thirty seconds and steps in seconds");
+            Require(Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw(lockTime + "+") &&
+                UiProbe.Steps[lockTime] == 31, "goal locking starts at thirty seconds and steps in seconds");
             var seconds = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
             seconds.Value = 1;
-            Require(!Draw("任务锁定 秒-") && UiProbe.Steps["任务锁定 秒"] == 1, "the shortest goal lock is one second");
+            Require(!Draw(lockTime + "-") && UiProbe.Steps[lockTime] == 1, "the shortest goal lock is one second");
             seconds.Value = 60;
-            Require(!Draw("任务锁定 秒+") && UiProbe.Steps["任务锁定 秒"] == 60, "the longest goal lock is sixty seconds");
-            Require(Draw("恢复本页默认") && !UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒") &&
-                Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 30 && Draw("任务锁定"),
+            Require(!Draw(lockTime + "+") && UiProbe.Steps[lockTime] == 60, "the longest goal lock is sixty seconds");
+            Require(Draw("恢复本页默认") && !UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey(lockTime) &&
+                Draw("任务锁定") && UiProbe.Steps[lockTime] == 30 && Draw("任务锁定"),
                 "reset restores both the goal switch and its duration");
             Draw("panel");
             Draw("panel");
-            Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits a page");
+            CheckModuleRoot(lobby: true);
+            OpenPage("进阶对抗");
+            Require(UiProbe.Toggles["启用进阶对抗"] && !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 9 && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] &&
+            Require(UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
                 UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
                 UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
                 "all six chef styles default on");
@@ -515,37 +558,102 @@ internal static partial class Scenarios
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
                 "shepherd, bowler and hunter have independent switches and reset together");
-            Require(Draw("厨师可搬空笼"), "host can enable cage movement");
-            BackToRules();
+            BackToPage("进阶对抗");
+            OpenPage("厨师通用");
+            Require(UiProbe.Toggles.Count == 3 && UiProbe.Steps.Count == 6 && UiProbe.Toggles["大房抱鼠加速"] &&
+                !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] && Draw("厨师可搬空笼"),
+                "the utility page keeps the original switches and the host can enable cage movement");
+            BackToPage("进阶对抗");
             OpenPage("老鼠职业");
-            Require(UiProbe.Toggles.Count == 11 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["大力士"] &&
-                UiProbe.Steps["技能鼠上限"] == 3, "ten jobs, the fill switch and a three-slot default");
+            Require(UiProbe.Toggles.Count == 10 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["大力士"] &&
+                UiProbe.Steps.Count == 0, "ten role switches without a duplicate cap or fill option");
+            OpenFeature("萨满");
             Game.GameModeVar.Value = GameMode.Coop;
-            Require(!Draw("萨满") && !UiProbe.Toggles.ContainsKey("进阶对抗"), "co-op cannot edit a stale versus page");
+            Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Buttons.Contains("进阶对抗") &&
+                Skill(nameof(Tuning.ThunderCd)).Value == 90, "co-op cannot edit a stale versus detail or list");
             Game.GameModeVar.Value = GameMode.Versus;
             Draw();
             if (!UiProbe.Expanded)
                 Draw("panel");
-            Require(UiProbe.Toggles["进阶对抗"], "returning to versus redraws the room rules");
+            CheckModuleRoot(lobby: true);
         }
         if (_qol != null)
         {
-            Draw("逆风开笼");
-            Draw("数独开笼");
+            OpenPage("房间与救援");
+            Require(Draw("逆风开笼") && Draw("数独开笼") && UiProbe.Toggles.Values.All(v => v),
+                "both gameplay switches remain editable inside Room and Rescue");
+            BackToRules();
         }
+    }
+
+    private static void CheckModuleRoot(bool lobby, bool coop = false)
+    {
+        var expected = new System.Collections.Generic.List<string>();
+        if (_qol != null)
+            expected.Add("房间与救援");
+        if (_advanced != null && !coop)
+            expected.Add("进阶对抗");
+        if (lobby)
+            expected.Add("模组状态");
+        Require(UiProbe.Buttons.SetEquals(expected) && UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0,
+            $"module-only root, lobby={lobby}, coop={coop}, expected {string.Join("/", expected)}, found {string.Join("/", UiProbe.Buttons)}");
+    }
+
+    private static void CheckOptionalModuleRoot()
+    {
+        // The standard eight combinations omit the Rooms assembly. Exercise how a
+        // third versus-only module is registered and filtered without loading a map.
+        using (RatLab.API.Panel.RegisterOptions("test.rooms", "地图玩法", panel => panel.Note("map settings")))
+        {
+            Draw();
+            Require(UiProbe.Buttons.SetEquals(new[] { "模组状态", "房间与救援", "进阶对抗", "地图玩法" }) &&
+                UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0, "a third module adds just one root entry");
+            OpenPage("地图玩法");
+            Require(UiProbe.Notes.Contains("map settings") && UiProbe.Buttons.SetEquals(new[] { "返回房间规则" }),
+                "the optional settings callback is isolated from the other modules");
+            Game.GameModeVar.Value = GameMode.Coop;
+            Draw();
+            CheckModuleRoot(lobby: true, coop: true);
+            Require(!Draw("地图玩法") && !UiProbe.Notes.Contains("map settings"), "co-op closes the optional versus page");
+            Game.GameModeVar.Value = GameMode.Versus;
+            Draw();
+            Require(UiProbe.Buttons.Contains("地图玩法"), "returning to versus keeps the module registered");
+        }
+        Draw();
+        CheckModuleRoot(lobby: true);
     }
 
     private static void OpenPage(string title)
     {
-        Require(Draw(title) && !UiProbe.Notes.Contains(title), $"open {title} from room rules");
+        Require(Draw(title) && !UiProbe.Notes.Contains(title), $"open {title} without replacing the current frame");
         Draw();
-        Require(UiProbe.Notes.Contains(title) && !UiProbe.Toggles.ContainsKey("进阶对抗") &&
-            !UiProbe.Toggles.ContainsKey("逆风开笼"), $"only {title} draws on the next frame");
+        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title),
+            $"only {title} draws on the next frame");
+    }
+
+    private static void OpenFeature(string title)
+    {
+        bool enabled = UiProbe.Toggles[title];
+        Require(Draw(title + " ›") && UiProbe.Toggles[title] == enabled,
+            $"opening {title} leaves the quick switch alone");
+        Draw();
+        Require(UiProbe.Notes.Contains(title) && !UiProbe.Buttons.Contains(title + " ›") &&
+            !UiProbe.Toggles.ContainsKey(title), $"{title} details occupy a separate page");
+    }
+
+    private static void BackToPage(string title)
+    {
+        string back = SokLoc.instance.CurrentLanguage == "English" ? "Back to " + title : "返回" + title;
+        Require(!UiProbe.Buttons.Contains("返回房间规则") && !UiProbe.Buttons.Contains("Back to room rules") && Draw(back),
+            $"nested navigation returns to {title}");
+        Draw();
+        Require(UiProbe.Notes.Contains(title), $"back reaches the immediate parent {title}");
     }
 
     private static void BackToRules()
     {
-        Require(Draw("返回房间规则"), "leave the current page");
+        Require(Draw(SokLoc.instance.CurrentLanguage == "English" ? "Back to room rules" : "返回房间规则"),
+            "leave the current module");
         Draw();
     }
 
@@ -578,8 +686,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v22"),
-            "the host starts v22 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v23"),
+            "the host starts v23 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -587,12 +695,14 @@ internal static partial class Scenarios
 
     private static void CheckCapacity()
     {
+        OpenPage("房间与救援");
         Lobby.SeatLimit = 16;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 15, "shrink");
         Lobby.SeatLimit = 5;
         Draw("总人数-");
         Require(Lobby.SeatLimit == 5, "do not go below attendance");
+        BackToRules();
     }
 
     private static void CheckCage()

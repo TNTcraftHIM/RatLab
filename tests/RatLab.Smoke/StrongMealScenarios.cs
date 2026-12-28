@@ -30,6 +30,8 @@ internal static partial class Scenarios
             CheckMealTiming();
             StartMealRound(true);
             CheckMealLocalVictim();
+            CheckMealCorpseReuse(false);
+            CheckMealCorpseReuse(true);
             StartMealRound(true);
             CheckMealBody();
         }
@@ -173,6 +175,9 @@ internal static partial class Scenarios
         victim.RatStateVar.Value = RatController.RatState.Dead;
         Tick(Time.time + .25f);
         Require(victim.IsSpawned && Last(Runner).BoostUntil == end, "the corpse remains until control transfers");
+        victim.Grab(Chef);
+        Require(!Chef.HeldRat && !victim.IsHeldByChef && victim.pickup.grabs == 0,
+            "the chef cannot suspend the ghost handoff by grabbing an already eaten body");
         var spare = Scout;
         var ghost = new GhostController { OwnerClientId = victim.OwnerClientId, ControllingClientIdVar = new(victim.OwnerClientId) };
         victim.ControllingClientIdVar.Value = 999;
@@ -197,6 +202,47 @@ internal static partial class Scenarios
         Require(Runner.SprintAmountVar.Value < .32f && spare.Revive.CanBeInteractedBy(Runner),
             "the original sprint cost and meal interaction return at the deadline");
         InputController.instance.sprintHeld = false;
+    }
+
+    private static void CheckMealCorpseReuse(bool eaten)
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.Strongman, Job.None, Job.Puppeteer }, ChefStyle.Listen);
+        var corpse = Fighter;
+        var actor = Scout;
+        // 只有尸体在傀儡师身边。大力士在另一侧，两人都够得到同一具身体。
+        corpse.CharacterController.transform.position = new Vector3(.45f);
+        actor.CharacterController.transform.position = new Vector3(.9f);
+        corpse.RatStateVar.Value = RatController.RatState.Dead;
+        corpse.ControllingClientIdVar.Value = 999;
+        var ghost = new GhostController { OwnerClientId = corpse.OwnerClientId, ControllingClientIdVar = new(corpse.OwnerClientId) };
+        Game.Ghosts.Add(ghost);
+        Tick(Time.time + .5f);
+        if (eaten)
+        {
+            var bite = corpse.Revive;
+            Require(bite.CanBeInteractedBy(Runner), "a parked corpse is eligible for the first meal");
+            bite.StartInteract(Runner);
+            bite.Advance(1f);
+        }
+
+        // 抓取和套身都在房主下一次清理之前到达。不能靠物件先消失让检查通过。
+        Require(corpse.IsSpawned && !Chef.IsHoldingItem, "the original corpse is present before the next host tick");
+        corpse.Grab(Chef);
+        Require(corpse.IsHeldByChef == !eaten && (Chef.HeldRat == corpse) == !eaten,
+            "the chef can pick up an ordinary corpse but cannot reuse a finished meal");
+        if (!eaten)
+            corpse.pickup.DropRatServerRpc(new(corpse), new(Chef));
+        actor.TauntServerRpc();
+        var state = Last(actor);
+        Require((state.PuppetShell == corpse.NetworkObjectId) == !eaten && (state.Wait > 0) == !eaten &&
+            Almost(actor.HungerAmountVar.Value, eaten ? 1f : .95f),
+            "only an ordinary corpse can become a puppet or cost hunger and cooldown");
+        Tick(Time.time + .5f);
+        Require(corpse.IsSpawned == !eaten && Last(Runner).Energy == (eaten ? 35 : 0) &&
+            Game.GetControlledPlayerControllerForClient(ghost.OwnerClientId) == ghost,
+            "the meal pays once, the consumed corpse retires and its original ghost stays controlled");
     }
 
     private static void CheckMealBody()

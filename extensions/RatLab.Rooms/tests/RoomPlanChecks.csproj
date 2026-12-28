@@ -7,7 +7,10 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../RoomPlan.cs;../RoomTemplates.cs" />
+    <Compile Include="../RoomPlan.cs;../RoomTemplates.cs;../RoomCatalog.cs;../NativeShortcutRoute.cs" />
+    <EmbeddedResource Include="../Layouts/Quayside.room;../Layouts/TwinLocks.room;../Layouts/Switchback.room"
+                      LogicalName="RatLab.Rooms.%(Filename).room" />
     <None Include="../Layouts/*.room" Link="Layouts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Editor/Samples/*.room" Link="Samples/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

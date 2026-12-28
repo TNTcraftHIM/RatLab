@@ -15,6 +15,10 @@ param(
     [switch]$Toilets,
     [switch]$Remix,
     [switch]$DoubleLoop,
+    [switch]$MousePassage,
+    [ValidateSet("Quayside","TwinLocks","Switchback","Practice")][string]$Template,
+    [switch]$Candles,
+    [switch]$CoffeeReturn,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Tubes,
@@ -25,8 +29,9 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-$start = ''
-foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Remix','DoubleLoop','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
+$start = if ($Template) { "template $Template" } elseif ($CoffeeReturn) { "coffee-return" } else { '' }
+if ($Template -and $CoffeeReturn) { throw 'Choose only one starting course.' }
+foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Remix','DoubleLoop','MousePassage','Candles','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
     if (!$PSBoundParameters[$course]) { continue }
     if ($start) { throw 'Choose only one starting course.' }
     $start = $course.ToLowerInvariant()
@@ -64,7 +69,10 @@ foreach ($name in $required) {
 New-Item -Path "$dest\BepInEx\plugins" -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice.dll" -Destination "$dest\BepInEx\plugins"
 New-Item -ItemType Directory -Path "$dest/Layouts" | Out-Null
-Copy-Item -LiteralPath "$repo/extensions/RatLab.Rooms/Layouts/Quayside.room" -Destination "$dest/Layouts/Practice.room"
+foreach ($drawing in 'Quayside','TwinLocks','Switchback') {
+    Copy-Item -LiteralPath "$repo/extensions/RatLab.Rooms/Layouts/$drawing.room" -Destination "$dest/Layouts"
+}
+Copy-Item -LiteralPath "$dest/Layouts/Quayside.room" -Destination "$dest/Layouts/Practice.room"
 Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut("$dest\RatLab-Practice.lnk")
 $shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
