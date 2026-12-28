@@ -20,16 +20,51 @@ public sealed class RushTests
             for (float elapsed = 0; !done && elapsed < 1; elapsed += dt)
             {
                 var step = Step(phase, elapsed, dt);
-                Assert.InRange(step.Forward, 0f, (2f / .28f + .001f) * dt);
+                Assert.InRange(step.Forward, 0f, (phase == Push ? 13.89f : 2f / .28f + .001f) * dt);
                 x += step.Forward;
                 y += step.Up;
                 peak = Math.Max(peak, y);
                 done = step.Done;
             }
             Assert.True(done);
-            Assert.Equal(phase == Push ? 1f : 2f, x, 4);
+            Assert.Equal(phase == Push ? 3.5f : 2f, x, 4);
             Assert.Equal(0f, y, 4);
             Assert.Equal(phase == Toss ? 1.05f : 0f, peak, 2);
+        }
+    }
+
+    [Theory]
+    [InlineData(.8f)]
+    [InlineData(.1f)]
+    [InlineData(.04f)]
+    [InlineData(.02f)]
+    [InlineData(1f / 60)]
+    [InlineData(1f / 144)]
+    [InlineData(1f / 240)]
+    public void EveryShoveSettingSlowsWithoutGainingHeightOrOvershooting(float dt)
+    {
+        Assert.Equal(35, DefaultShoveTenths);
+        Assert.Equal(.615f, Lifetime(Push), 5);
+        for (int setting = 5; setting <= 50; setting++)
+        {
+            float shove = setting / 10f;
+            Assert.True(Valid(Push, .6f, shove, -.8f));
+            float elapsed = 0, total = 0, last = 13.89f * dt;
+            bool done = false;
+            while (!done && elapsed < .5f)
+            {
+                var step = Step(Push, elapsed, dt, shove);
+                Assert.InRange(step.Forward, 0f, last + .000001f);
+                Assert.Equal(0f, step.Up);
+                last = step.Forward;
+                total += last;
+                elapsed += dt;
+                done = step.Done;
+            }
+            Assert.True(done);
+            Assert.Equal(shove, total, 4);
+            Assert.Equal(0f, Step(Push, elapsed, dt, shove).Forward);
+            Assert.Equal(Math.Max(.18f, shove * .09f) + .3f, Lifetime(Push, shove), 5);
         }
     }
 
@@ -91,13 +126,16 @@ public sealed class RushTests
     public void OnlyKnownMotionPhasesWithHorizontalUnitDirectionsMoveAnyone()
     {
         Assert.True(Valid(Charge, .6f, 0, -.8f));
-        Assert.True(Valid(Push, 0, 0, -1));
+        Assert.True(Valid(Push, 0, 3.5f, -1));
         Assert.True(Valid(Toss, 1, 0, 0));
         Assert.False(Valid(Stop, 1, 0, 0));
         Assert.False(Valid(4, 1, 0, 0));
         Assert.False(Valid(Charge, 0, 0, 0));
         Assert.False(Valid(Toss, 1, 1, 0));
-        Assert.False(Valid(Push, float.NaN, 0, 1));
-        Assert.False(Valid(Push, 2, 0, 0));
+        Assert.False(Valid(Push, float.NaN, 3.5f, 1));
+        Assert.False(Valid(Push, 2, 3.5f, 0));
+        Assert.False(Valid(Charge, 1, 3.5f, 0));
+        foreach (float bad in new[] { 0f, -.5f, .49f, .55f, 3.51f, 5.01f, float.NaN, float.PositiveInfinity })
+            Assert.False(Valid(Push, 1, bad, 0));
     }
 }

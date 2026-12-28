@@ -6,11 +6,11 @@
       "group": "游侠",
       "position": "任务定位",
       "action": "F 看真厨师和最近一项已揭晓、未完成的任务",
-      "effect": "仅本人可见。隐行者完全显形前只显示任务。被抱、眩晕或入笼会中断"
+      "effect": "仅本人可见，隐身中的厨师也有轮廓。被抱、眩晕或入笼会中断"
     },
     "query": "轮廓",
     "status": "进阶",
-    "play": "在笼外自由行动时按 F，查看真厨师的轮廓和最近一项已揭晓、未完成的任务位置。没有合格任务时不显示标记。隐行者从起手到完全显形都没有轮廓，任务标记照常。仅本人可见，最多持续 4 秒，再按 F 提前收回。冲刺正常消耗体力。",
+    "play": "在笼外自由行动时按 F，查看真厨师的轮廓和最近一项已揭晓、未完成的任务位置。没有合格任务时不显示标记。渐隐、完全隐身和显形时，侦察员仍能看到隐行者的轮廓。仅本人可见，最多持续 4 秒，再按 F 提前收回。冲刺正常消耗体力。",
     "counter": "侦察不会消音，跑动仍会被敲锅听声标记。被抱、眩晕或入笼会中断。启动需 1.5 秒储备，每次至少扣 1.5 秒。结束后冷却 12 秒，再每 6 秒回充 1 秒。",
     "source": "RatLab.Advanced / ScoutVision.Show · NativeHud.ShowObjectives · Reservoir.Scout"
   },
@@ -65,12 +65,12 @@
     "job": {
       "group": "先锋",
       "position": "开路与干扰",
-      "action": "吃完食物积力，空手按 F 冲锋 2 米。被抱时连按 F 拉扯厨师",
+      "action": "吃完食物积力，空手按 F 冲锋 2 米，击退厨师最多 3.5 米。被抱时连按 F 拉扯厨师",
       "effect": "共用 0–100 点力量。冲锋花 35 点，冷却 5 秒。拉扯每次花 5 点，至少间隔 0.2 秒。厨师会侧移、前后移动短暂变慢、视角偏转，仍可送笼"
     },
     "query": "吃掉食物",
     "status": "进阶",
-    "play": "吃完食物按补给量积力，吃饱也算。奶酪块给 50 点，三角奶酪给 100 点，上限 100 点。笼外空手朝镜头方向按 F，花 35 点在 0.28 秒内冲出最多 2 米，起步即冷却 5 秒。首个合格目标是厨师就推开最多 1 米，是自由队友就向前抛起，水平最远 2 米，最高升 1.05 米。内鬼鼠不算。撞墙或碰到低顶会提前停，冲空照扣。",
+    "play": "吃完食物按补给量积力，吃饱也算。奶酪块给 50 点，三角奶酪给 100 点，上限 100 点。笼外空手朝镜头方向按 F，花 35 点在 0.28 秒内冲出最多 2 米，起步即冷却 5 秒。只撞首个合格目标。击退厨师最多 3.5 米，撞墙即停，不会击晕或让厨师松手。自由队友会被向前抛起，水平最远 2 米，最高升 1.05 米。内鬼鼠不算。冲空照扣。",
     "counter": "被抱时连按 F 拉扯厨师，每次花 5 点，至少间隔 0.2 秒，两招共用力量。冲锋冷却中也能拉扯。厨师会向左或向右侧移，前后移动短暂变慢，视角也会水平偏转。偏转后不会自动回正，厨师可反向修正，仍能上下瞄准、交互和送笼。拉扯不能直接挣脱。力量不足或按得太快不扣费，换招和复活保留力量。",
     "practice": "按字母 O 练大力士，按住右键吃完三角奶酪。T 换冲锋目标，空手按 G 拿奶酪块。按 Y 让厨师抱起或放下你。以 50 点力量为例，冲一次还剩 15 点，正好够拉扯 3 次。",
     "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before"
@@ -181,26 +181,26 @@
     "name": "隐行者",
     "title": "隐行者 · 隐身与显形",
     "chefStyle": true,
-    "noCooldown": true,
-    "query": "服务铃",
+    "query": "开关手电",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，响两声钟，0.7 秒内逐渐隐身。完全隐身后再按主技能或使用键（默认 E），响三声钟，1.05 秒内逐渐显形。渐隐和渐显时移动倍率为 70%，完全隐身时为 130%，完全显形后恢复正常。钟声间隔 0.35 秒，过渡中不能切换。隐身不限时，无冷却，完全显形后可立即再隐身。隐身会打断屏息。完全显形前不能抓鼠、拿物、操作机关、搬笼或屏息。按使用键只会开始显形，抓鼠要等完全显形后再按。",
-    "counter": "近身音乐照常。没有厨师脚步、接近震动、近身跳吓或手电光，侦察员也看不到厨师轮廓。听到显形的第一声钟就转弯，别等第三声。钟声只作提示，不推进服务铃任务，也不会报警或计分。",
+    "play": "空手按左 Shift 或手柄 RT，两步重脚步，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），三步重脚步，1.8 秒显形。每步间隔 0.6 秒，伴随震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
+    "counter": "隐身打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。完全隐身时普通脚步、近身震动、跳吓和手电光消失，近身音乐照常。侦察员仍能看到隐行者的轮廓。听到显形第一步就离开路口。",
     "practice": "练习房按 N 观摩，G 控制厨师隐身或显形，F 试侦察。按 6 接手隐行者，V 轮换流派，R 重练。",
-    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab"
+    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab",
+    "revealCooldown": 8
   },
   {
     "name": "牧羊人",
-    "title": "牧羊人 · 策反与追赶",
+    "title": "牧羊人 · 策反与换位",
     "chefStyle": true,
     "recruitsMole": true,
     "minRats": 2,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "抱住清醒的活鼠，按左 Shift 或手柄 RT 放走并策反它。还须有另一只在线、能自主行动的笼外自由鼠。单鼠局抽不到牧羊人。内鬼报点后，趁标记还在，空手着地，面向固定报点往前走。行走和蹲走的加速度提高 25%，多个标记不叠加。停步、横穿、倒退或撞墙不加速，抱鼠加速另算。",
+    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，牧羊人可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。双方须能落脚、未在读条，内鬼须自由。换位按此刻的位置，成功后透视结束。空手着地朝固定报点前进，标记有效时加速 25%，多个标记不叠加。",
     "counter": "同时只能有一只内鬼鼠。内鬼死亡且尚未复活时，满足同样条件可再策反。离线、被关或离体都不算死亡。旧内鬼先复活就保留身份。换人成功后，旧内鬼回到鼠队，复活为普通鼠，不恢复原职业。新人继承报点剩余冷却。躲开内鬼的视线，被标记后及时改道。",
-    "practice": "按 6 接手厨师，V 切到牧羊人。按左 Shift 策反手中鼠，练习房会让你接手内鬼鼠。按 F 报点后切回厨师，试着朝标记前进，再横穿比较。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
-    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor"
+    "practice": "按 6 接手厨师，V 切到牧羊人，按左 Shift 策反手中鼠。接手内鬼后面向陪练按 F 报点。切回厨师，观察内鬼轮廓和敌鼠固定位置。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
+    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdSwap.Open · ShepherdSwap.Try · ShepherdLanding.Try"
   },
   {
     "name": "内鬼鼠",
@@ -209,7 +209,7 @@
     "query": "饥饿",
     "status": "进阶",
     "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。只有牧羊人能看到视野内无遮挡自由鼠的位置标记。标记默认保留 1.5 秒，不跟随目标。每吃完一份食物，报点剩余冷却减少 3 秒。不足 3 秒时立即就绪，多余的秒数不留到下次。",
-    "counter": "停步也会暴露，躲到墙后或及时转弯。开局鼠数为 1–7、8–11、12 只及以上时，报点基础冷却分别为 30、26、22 秒。报空也计时，复活或换人都不重置报点冷却。只有当前内鬼随厨师胜负，厨师无需关住它。被替换后，旧内鬼随鼠队胜负。",
+    "counter": "报点命中至少一只鼠才开放 3 秒透视和换位，报空也计冷却。躲到墙后或及时转弯可避开报点或甩开追赶。开局鼠数为 1–7、8–11、12 只及以上时，报点冷却分别为 30、26、22 秒。复活或换人不重置冷却。只有当前内鬼随厨师胜负，旧内鬼回到鼠队。",
     "practice": "牧羊人课里，策反后按 F 报点。按 G 切回内鬼鼠，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
     "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Strongman.Eat · Shepherd.FinishMeal · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus"
   },
@@ -219,10 +219,11 @@
     "releaseToThrow": true,
     "query": "鼠药瓶",
     "status": "进阶",
-    "play": "抱起活鼠、鼠尸或拿起有药的鼠药瓶，按住左 Shift 或手柄 RT 瞄准，松开投出。只有投掷手能看见预览。实点表示预计接触点，细圈表示判定范围。瞄准最远 6 米，按得久不会投得更远。活鼠撞中第一只自由鼠时，两只都晕 2 秒。扔鼠尸只晕被撞的鼠。",
-    "counter": "药瓶直击只让一只鼠中毒。先落在较平的地面时，半径 0.4 米内最近的无遮挡自由鼠中毒。撞墙不溅射。命中扣一份药，投空不扣。掉物、换物、打开菜单或出手受阻都不消耗冷却。真正投出才开始冷却，开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。",
-    "practice": "按 6 再按 V 切到投掷手。G 轮换活鼠、鼠尸和鼠药瓶，T 重摆目标，R 重练。瞄准移动中的鼠，再瞄准脚边地面和墙面，比较细圈。实际命中按投出后的轨迹和碰撞判定。",
-    "source": "RatLab.Advanced / Bowling.PollAim · Bowling.Preview · BowlingRules.ContactRadius · BowlingRules.CanSplash · Bowling.CancelAim · Bowling.Begin · Bowling.Release · Bowling.First · Bowling.Splash · Bowling.Finish · BowlingPoison.Hit"
+    "play": "拿好活鼠、鼠尸、枪、食物或有药的鼠药瓶，按住左 Shift 或手柄 RT 瞄准，松开投出。投掷无冷却，上一投结束后可再投。只有投掷手能看见预览。实点表示预计接触点，细圈表示判定范围。最远瞄准 6 米。活鼠撞中第一只自由鼠时，两只都晕 3.5 秒。鼠尸、枪和食物只晕被撞的鼠。空枪也能投，带毒食物撞中不会直接使鼠中毒。",
+    "counter": "药瓶只让鼠中毒，不会击晕。直击只影响一只鼠，先落到较平的地面则只影响 0.4 米内最近的无遮挡自由鼠。撞墙不溅射。命中扣一份药，投空不扣。瞄准时掉物、换物或开菜单都会取消。",
+    "practice": "按 6 再按 V 切到投掷手。按 G 换投掷物，T 重摆目标，R 重练。瞄准移动中的鼠、地面和墙面，比较细圈。实际命中按出手后的轨迹和碰撞判定。",
+    "source": "RatLab.Advanced / Bowling.PollAim · Bowling.Preview · BowlingRules.ContactRadius · BowlingRules.CanSplash · Bowling.CancelAim · Bowling.Begin · Bowling.Release · Bowling.First · Bowling.Splash · Bowling.Finish · BowlingPoison.Ready · BowlingPoison.Hit",
+    "noCooldown": true
   },
   {
     "name": "追猎者",
@@ -230,10 +231,10 @@
     "chefStyle": true,
     "query": "冲刺",
     "status": "进阶",
-    "play": "厨师空手按左 Shift 或手柄 RT 开启 8 秒追猎。看向地上近 4 秒的脚印，空手顺着前方可见的脚印跑，加速 25%。新印爪尖亮黄，旧印逐渐变暗。能改追、能抓任一鼠。抱鼠或拿物时没有循迹加速，倒计时继续。",
-    "counter": "仅追猎期间，每关 1 只活鼠，足迹多留 0.5 秒，循迹加成多 5 个百分点，全图笼外鼠自然饱食消耗和实际冲刺耗体各多 10%，最多 3 层。救出立即降档，内鬼免疫。鼠速不变。跳开、钻洞或躲藏能断开脚印，原有印记仍要等它消退。发动即计冷却，开局 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
-    "practice": "独立练习房按 6，再用 V 切到追猎者。G 改笼鼠数量，T 重新瞄准。沿印跑一遍，再横穿一次，比较循迹提示。",
-    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · Hunt.Tick · Hunt.SpendSprint · TrailView.Sample · TrailView.Draw · TrailRules.Following · ChefMovement.Before"
+    "play": "厨师空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手沿前方可见脚印跑，加速 25%。新印爪尖亮黄，旧印逐渐变暗，基础保留 4 秒。能改追、能抓任一鼠。抱鼠或拿物时没有循迹加速，倒计时继续。发动即计冷却，开局 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
+    "counter": "追猎期间，左下角显示实际关押数和加耗原因。每关 1 只活鼠，脚印多留 0.5 秒，循迹加成多 5 个百分点，笼外鼠自然饱食和实际冲刺消耗各多 15%，默认最多 45%。例如笼内有 4 只鼠，仍按 3 只计。救出后立即重算，内鬼免疫，鼠速不变。跳开、钻洞或躲藏能断开脚印。",
+    "practice": "独立练习房按 6，再用 V 切到追猎者。G 改笼鼠数量，T 重新瞄准。对照左下角的关押数和加耗提示，沿脚印跑一遍，再横穿一次。",
+    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · ChefMovement.Before"
   },
   {
     "name": "强化鼠夹",
@@ -315,9 +316,9 @@
     "name": "任务锁定",
     "query": "任务",
     "status": "进阶",
-    "play": "房主可在「地图与任务」开启「任务锁定」，默认关闭。开启后，每完成一项主线，新目标照常揭晓，两项主线暂时都不能推进。默认锁定 15 秒，可调 1–60 秒。最后一项完成后立即结算。",
+    "play": "房主可在「地图与任务」开启「任务锁定」，默认关闭。每完成一项主线，新目标照常揭晓，主线暂停推进。锁定开始时收到通知，左下角和被暂停的任务交互行显示剩余时间。默认锁定 15 秒，可调 1–60 秒。最后一项完成后立即结算。",
     "counter": "扩展任务池的三项主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
-    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick"
+    "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
   },
   {
     "name": "随机复活法阵",

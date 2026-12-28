@@ -86,6 +86,7 @@ internal static partial class Scenarios
                 CheckHunter();
                 CheckListenFollow();
                 CheckSentry();
+                CheckChefChoice();
             }
             else
                 CheckVanilla();
@@ -145,7 +146,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.18", $"{name} matches the v18 API plugin version");
+            RatLab.API.Panel.Version == "0.0.19", $"{name} matches the v19 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -167,7 +168,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 59 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 60 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -203,7 +204,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v18 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+                "v19 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
             Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
                 (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
                 "the toilet task extends the oven codes without reassigning completion");
@@ -232,8 +233,9 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallStart == 9 &&
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Bowling == 12 && (int)EffectKind.Rush == 13 && (int)EffectKind.Trap == 14 &&
-                (int)EffectKind.Alert == 15 && Enum.GetValues(typeof(EffectKind)).Length == 15,
-                "six chef styles and fifteen effects share the existing 36-byte cast payload");
+                (int)EffectKind.Alert == 15 && (int)EffectKind.ChefChoice == 16 && (int)EffectKind.ShepherdSwap == 17 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 17,
+                "six chef styles and seventeen effects share the existing 36-byte cast payload");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -382,6 +384,17 @@ internal static partial class Scenarios
         Require(UiProbe.LocalFrame != null && Decode<Frame>(UiProbe.LocalFrame).Actor == player.NetworkObjectId &&
             messages.Sent.Count == 0 && Game.CurrentGameState.Subscribers == 1,
             "the first server frame opens one guest session without a reply");
+        // Separate the opening request from the unrelated action under test in replay.
+        if (player is ChefController chef && !chef.IsBotVar.Value && chef.CanControlCharacter() &&
+            Decode<Frame>(snapshot).Style != ChefStyle.None)
+        {
+            Tick(Time.time);
+            var ready = messages.Sent.Single();
+            Require(ready.Channel == TestProtocol.Channel && ready.Id == NetworkManager.ServerClientId &&
+                ready.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 4 })),
+                "a playable guest chef asks only the server for the opening offer on the first input tick");
+            messages.Sent.RemoveAt(0);
+        }
         replay(messages);
         NetworkManager.Singleton = Net;
         foreach (var actor in Game.AllPlayerControllers)
@@ -561,8 +574,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v18"),
-            "the host starts v18 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v19"),
+            "the host starts v19 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");

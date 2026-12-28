@@ -304,9 +304,11 @@ internal static class PracticeHud
         if (Bowling.Aiming)
             return $"松开 {_sprint} 投出";
         if (chef.HeldRat || chef.HeldObject)
-            return Bowling.Ready(chef) ? $"按住 {_sprint} 瞄准，松开投出" : "换成活鼠、鼠尸或有药的瓶子";
+            return Bowling.Ready(chef) ? $"按住 {_sprint} 瞄准，松开投出" : "换成鼠、枪、食物或有药的瓶子";
         if (target.IsPoisoned)
             return "命中，陪练已中毒";
+        if (Exercises.Ball is PracticeBall.Gun or PracticeBall.Cheese)
+            return target.IsStunnedOrDead() ? "命中，捡回原物就能再投" : "去落点捡回原物，再投一次";
         return target.IsStunnedOrDead() ? "命中，陪练已眩晕" : "看看落点，调整准星再试";
     }
 
@@ -332,6 +334,8 @@ internal static class PracticeHud
             {
                 PracticeBall.Live => "G 换鼠尸    T 重摆并瞄准",
                 PracticeBall.Corpse => "G 换药瓶    T 重摆并瞄准",
+                PracticeBall.Poison => "G 换枪    T 重摆并瞄准",
+                PracticeBall.Gun => "G 换奶酪    T 重摆并瞄准",
                 _ => "G 换活鼠    T 重摆并瞄准"
             };
         }

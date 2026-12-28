@@ -1,4 +1,6 @@
+using System;
 using HarmonyLib;
+using RatLab.API;
 using Unity.Netcode;
 
 namespace RatLab.Advanced;
@@ -36,20 +38,57 @@ internal static class GoalLock
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.GoalIsCompleteNow))]
     private static bool CheckGoal() => !Locked;
 
-    [HarmonyPrefix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartInteract))]
-    private static bool Start(Interactable __instance, PlayerController po)
+    // 本机房主的锁可能先于下一份广播生效。客机沿用服务器给出的绝对截止时间。
+    private static double Remaining
     {
-        // 本机房主的锁可能先于下一份广播生效。放下任务物和松开读条始终可用。
-        double until = Plugin.Active ? Clock.Until : LocalView.GoalLockUntil;
-        if (until <= 0 || Now >= until || (__instance is PickUpInteractable item && item.HeldBy == po))
-            return true;
+        get
+        {
+            double until = Plugin.Active ? Clock.Until : LocalView.GoalLockUntil;
+            return until > 0 ? until - Now : 0;
+        }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartInteract))]
+    private static bool Start(Interactable __instance, PlayerController po) =>
+        Remaining <= 0 || !Paused(__instance, po);
+
+    private static bool Paused(Interactable target, PlayerController actor)
+    {
+        // 放下任务物和松开读条始终可用。
+        if (target is PickUpInteractable item && item.HeldBy == actor)
+            return false;
         // 酒瓶、酒桶和炉灶下也挂着独立的喝酒与开门交互。桌烛则没有任务父组件。
-        if (__instance is AlcoholInteractable or RotatingDoorInteractable)
-            return true;
-        if (__instance is CandleInteractable)
-            return !GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
-        var goal = __instance as IGameGoalObject ?? __instance.GetComponentInParent<IGameGoalObject>();
-        return goal == null || !GameManager.instance.GoalIsActive(goal.GameGoal);
+        if (target is AlcoholInteractable or RotatingDoorInteractable)
+            return false;
+        if (target is CandleInteractable)
+            return GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
+        var goal = target as IGameGoalObject ?? target.GetComponentInParent<IGameGoalObject>();
+        return goal != null && GameManager.instance.GoalIsActive(goal.GameGoal);
+    }
+
+    // GameScreen.UpdateInteractElements 每帧按候选顺序重写无 ControlName 的交互行。
+    // 在 LateUpdate 只改本帧被拦下的行，换目标或到期后沿用原版重绘。
+    internal static void Hint(PlayerController actor, GameScreen screen, TextTable text)
+    {
+        double remaining = Remaining;
+        var targets = actor.PossibleInteractables;
+        if (remaining <= 0 || targets.Count == 0 || screen.InteractElements == null)
+            return;
+        int index = 0;
+        string hint = null;
+        foreach (var row in screen.InteractElements)
+        {
+            if (index == targets.Count)
+                break;
+            if (!row || !row.Enable || row.ControlName != null)
+                continue;
+            var target = targets[index++];
+            if (!target || !row.InteractText || !Paused(target, actor))
+                continue;
+            if (row.ControlText)
+                row.ControlText.text = string.Empty;
+            row.InteractText.text = hint ??= text.Format("goals.lock", (int)Math.Ceiling(remaining));
+        }
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), nameof(Interactable.LateUpdate))]

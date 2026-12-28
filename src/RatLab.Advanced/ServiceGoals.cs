@@ -93,7 +93,11 @@ internal sealed class ServiceGoals : System.IDisposable
                 return true;
             case ServiceTask.Toilets:
                 if (_toilets == null && ScanDue(ref _nextToiletScan))
+                {
                     _toilets = ToiletPair.Find(requireNearby: false);
+                    if (_toilets != null)
+                        _toilets.Delivered = Delivered;
+                }
                 if (_toilets == null || !_toilets.TryTick() || ToiletState != OvenProgress.ToiletsDone)
                     return false;
                 finishedBy = Current(_toilets.LastDropper);
@@ -113,22 +117,39 @@ internal sealed class ServiceGoals : System.IDisposable
         }
     }
 
+    private void Delivered(ClogToiletInteractable bowl) =>
+        ServiceAlerts.Report(ServiceTask.Toilets, bowl.IsMaleToilet ? ServiceAlerts.Male : ServiceAlerts.Female,
+            bowl.ClogCheckCollider.bounds.center, ToiletState == OvenProgress.ToiletsDone);
+
     // 原版两种即时交互没有 InteractingPlayer。只有接收端生成的处理器保留发送连接，
     // 房主自己的操作也走这里。等原版写完开关与角度再读，避免发送端和执行端重复计数。
     [HarmonyPostfix, HarmonyPatch(typeof(MicrowaveTimerInteractable), "__rpc_handler_2804497390")]
     private static void Turned(NetworkBehaviour target, __RpcParams rpcParams)
     {
-        if (_current?._ovens is { Length: 2 } ovens && !_current._paused && target.IsServer &&
-            (target == ovens[0] || target == ovens[1]) && Restaurant)
-            _current.ReadOvens(Sender(rpcParams));
+        if (_current?._ovens is not { Length: 2 } ovens || _current._paused || !target.IsServer ||
+            (target != ovens[0] && target != ovens[1]) || !Restaurant || _current.OvenState == OvenProgress.Done)
+            return;
+        var actor = Sender(rpcParams);
+        _current.ReadOvens(actor);
+        if (actor && _current.OvenState != OvenProgress.Off && OvenPair.Running((MicrowaveTimerInteractable)target))
+            ServiceAlerts.Report(ServiceTask.Ovens, target == ovens[0] ? ServiceAlerts.Kitchen : ServiceAlerts.Storage,
+                target.transform.position, _current.OvenState == OvenProgress.Done);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(BigRotatingDoorInteractable), "__rpc_handler_1837078540")]
     private static void Pushed(NetworkBehaviour target, __RpcParams rpcParams)
     {
-        if (_current?._doors is { } doors && target.IsServer &&
-            (target == doors[0] || target == doors[1] || target == doors[2]) && Restaurant)
-            _current.ReadDoors(Sender(rpcParams));
+        if (_current?._doors is not { } doors || !target.IsServer ||
+            (target != doors[0] && target != doors[1] && target != doors[2]) || !Restaurant)
+            return;
+        var actor = Sender(rpcParams);
+        int before = _current.DoorCount;
+        _current.ReadDoors(actor);
+        if (!actor || _current._paused || _current._doorsDone || _current.DoorRearm ||
+            _current.DoorCount <= before || _current.DoorCount > 2 || !Gap((BigRotatingDoorInteractable)target))
+            return;
+        string station = target == doors[0] ? ServiceAlerts.East : target == doors[1] ? ServiceAlerts.North : ServiceAlerts.West;
+        ServiceAlerts.Report(ServiceTask.Doors, station, target.transform.position, complete: false);
     }
 
     private static PlayerController Sender(__RpcParams rpcParams)

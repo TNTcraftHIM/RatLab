@@ -36,32 +36,64 @@ internal static partial class RoomChecks
                 Check($"cloak {name} shows a partially visible body", body.Any(r => !r.forceRenderingOff &&
                     r.sharedMaterial && r.sharedMaterial.HasProperty("_BaseColor") &&
                     r.sharedMaterial.GetColor("_BaseColor").a is > .05f and < .95f));
+            if (expected != CloakPhase.None)
+                Check($"active scout sees a separate silhouette during {name}", LocalView.Scouting(rat) &&
+                    OutlineCovers(chef) && body.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
             Snapshot("cloak-" + name);
         }
 
         Phase("before", CloakPhase.None);
         yield return null;
+        CloakStepProbe.Start();
         Check("G begins the fade only once", Room.TryChefSkill() && !Room.TryChefSkill());
-        yield return Delay(.35f);
+        rat.TauntServerRpc();
+        yield return Delay(.75f);
         Phase("entering", CloakPhase.Entering);
-        yield return Delay(.5f);
+        yield return Delay(.65f);
         Phase("hidden", CloakPhase.Hidden);
+        CloakStepProbe.Verify(2);
         Check("cloak hides the body and torch without spending cooldown", body.All(r => r.forceRenderingOff) &&
             chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef).Wait == 0);
-        rat.TauntServerRpc();
-        yield return Delay(.3f);
-        Check("scouting cannot reveal a hidden chef", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time &&
-            !OutlineCovers(chef));
-        rat.TauntServerRpc();
-        yield return Delay(.2f);
+        // 同帧先后在鼠眼和厨师身前放实体挡板，避免下一次物理步推动角色。
+        var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        try
+        {
+            wall.GetComponent<MeshRenderer>().sharedMaterial = chef.FlashlightLightOff;
+            wall.transform.localScale = new Vector3(3, 3, .04f);
+            var eye = camera.transform.position;
+            foreach (float fraction in new[] { .2f, .8f })
+            {
+                wall.transform.SetPositionAndRotation(Vector3.Lerp(eye, target, fraction), Quaternion.LookRotation(target - eye));
+                Physics.SyncTransforms();
+                LocalView.Draw();
+                Check($"scout outlines the hidden chef behind a wall at {fraction:F1} without revealing the body",
+                    Physics.Linecast(eye, target, out var hit, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) &&
+                    hit.collider.gameObject == wall && OutlineCovers(chef) && body.All(r => r.forceRenderingOff &&
+                        r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off) && !chef.FlashlightLight.enabled);
+                Snapshot(fraction < .5f ? "cloak-scout-near" : "cloak-scout-far");
+            }
+        }
+        finally
+        {
+            wall.SetActive(false);
+            Object.Destroy(wall);
+        }
+        CloakStepProbe.Walk();
+        CloakStepProbe.Verify(2);
         Check("G starts the reveal only once", Room.TryChefSkill() && !Room.TryChefSkill());
-        yield return Delay(.525f);
+        yield return Delay(.85f);
         Phase("leaving", CloakPhase.Leaving);
-        yield return Delay(.7f);
+        rat.TauntServerRpc();
+        yield return null;
+        Check("stopping the scan clears just the silhouette", !ScoutVision.Image && LocalView.Cloaked(chef) &&
+            body.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
+        yield return Delay(1.15f);
         Phase("after", CloakPhase.None);
-        Check("fully visible chef can immediately cloak again", body.All(r => !r.forceRenderingOff) &&
-            !chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } &&
-            Room.TryChefSkill() && Jobs.State(chef).Cloak == CloakPhase.Entering && !Room.TryChefSkill());
+        CloakStepProbe.Verify(5);
+        CloakStepProbe.Stop();
+        Check("fully visible chef is back in the scene and cooling down", body.All(r => !r.forceRenderingOff) &&
+            !chef.FlashlightRenderer.forceRenderingOff && Jobs.State(chef) is { Wait: > 0 and <= 8, Cooldown: 8 } &&
+            !Room.TryChefSkill());
 
         static bool Shift()
         {
@@ -84,7 +116,7 @@ internal static partial class RoomChecks
         DrillInput.PressUse = true;
         Check("Use cannot interrupt the fade", !LocalView.ActionPressed());
         DrillInput.PressUse = false;
-        yield return Delay(.85f);
+        yield return Delay(1.4f);
         DrillInput.PressUse = true;
         Check("native Use reveals a hidden chef", Jobs.State(chef).Cloak == CloakPhase.Hidden &&
             LocalView.ActionPressed() && Room.TryChefSkill());
@@ -92,11 +124,16 @@ internal static partial class RoomChecks
         Check("revealing blocks repeated Use and grabbing", Jobs.State(chef).Cloak == CloakPhase.Leaving &&
             !LocalView.ActionPressed() && !chef.HeldRat);
         DrillInput.PressUse = false;
-        float timeout = Time.unscaledTime + 2f;
+        float timeout = Time.unscaledTime + 3f;
         while (Jobs.State(chef).Cloak == CloakPhase.Leaving && Time.unscaledTime < timeout)
             yield return null;
-        Check("no queued grab or cooldown on the first visible frame", !chef.HeldRat && !rat.IsHeldByChef &&
-            Jobs.State(chef) is { Cloak: CloakPhase.None, Wait: 0, Cooldown: 0 } && Shift());
+        Check("no queued grab or repeat cloak on the first visible frame", !chef.HeldRat && !rat.IsHeldByChef &&
+            Jobs.State(chef) is { Cloak: CloakPhase.None, Wait: > 0 and <= 8, Cooldown: 8 } && !Shift());
+        timeout = Time.unscaledTime + 9f;
+        while (Jobs.State(chef).Wait > 0 && Time.unscaledTime < timeout)
+            yield return null;
+        yield return Delay(.2f);
+        Check("the chef can cloak after eight seconds of recovery", Jobs.State(chef).Wait == 0 && Shift());
         yield return Delay(.85f);
         Room.Select(Course.Cloak);
         yield return Delay(.35f);

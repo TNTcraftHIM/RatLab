@@ -116,7 +116,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 把每招拆成可验证的变化。改动只影响本页，不改变游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 隐身、投掷、牧羊人和追猎等规则已调整。单次上限沿用原设计估值，朋友局表现待实测。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
@@ -251,7 +251,7 @@ function sidebar(){
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
     role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限取两招中的较高分。":
     role.id==="fighter"?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
-    role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入朝固定报点前进的 25% 加速，换人频率尚未重估。":
+    role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入报点加速、描边、透视和换位，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
 

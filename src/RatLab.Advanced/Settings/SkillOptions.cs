@@ -10,7 +10,7 @@ internal sealed class SkillOptions
 {
     private static TextTable Text => HostOptions.Text;
 
-    private readonly struct Slider
+    internal readonly struct Slider
     {
         private readonly Func<string> _title;
         private readonly ConfigEntry<int> _entry;
@@ -18,7 +18,7 @@ internal sealed class SkillOptions
         private readonly Action<byte> _set;
 
         internal Slider(ConfigFile config, string key, Func<string> title, byte initial, int min, int max,
-            int scale, Action<byte> set)
+            int scale, Action<byte> set = null)
         {
             _title = title;
             _initial = initial;
@@ -26,14 +26,15 @@ internal sealed class SkillOptions
             _max = max;
             _scale = scale;
             _set = set;
-            _entry = config.Bind("Skills", key, (int)initial, new ConfigDescription(
+            _entry = config.Bind(set == null ? "Match" : "Skills", key, (int)initial, new ConfigDescription(
                 scale == 10 ? Text.Format("skill.tenths", title()) : title(), new AcceptableValueRange<int>(min, max)));
         }
 
         internal bool Changed => _entry.Value != _initial;
         internal void Restore() => _entry.Value = _initial;
 
-        internal void Read() => _set((byte)Math.Max(_min, Math.Min(_max, _entry.Value)));
+        internal byte Value => (byte)Math.Max(_min, Math.Min(_max, _entry.Value));
+        internal void Read() => _set(Value);
 
         internal void Draw(Panel panel, bool reset)
         {
@@ -42,6 +43,9 @@ internal sealed class SkillOptions
                 _entry.Value = value;
         }
     }
+
+    // 这些数值由房主判定，客机看原生效果、预警和房间设置，无须每帧发送。
+    internal readonly Slider Watch, ThrowStun, Shove;
 
     private Tuning _values = Tuning.Defaults;
     private readonly Slider[] _chase, _support, _chef, _rush, _hunt;
@@ -57,6 +61,10 @@ internal sealed class SkillOptions
                 _rebalanced.Add(setting);
             return setting;
         }
+        Watch = new Slider(config, nameof(Plugin.WatchTenths), () => Text["chef.watch"], Sentry.DefaultWatchTenths, 2, 20, 10);
+        ThrowStun = new Slider(config, nameof(Plugin.ThrowStunTenths), () => Text["chef.throw-stun"], BowlingRules.DefaultStunTenths, 10, 60, 10);
+        Shove = new Slider(config, nameof(Plugin.ShoveTenths), () => Text["skill.push-distance"],
+            RushRules.DefaultShoveTenths, RushRules.MinShoveTenths, RushRules.MaxShoveTenths, 10);
         _chase = new[]
         {
             Bind(nameof(Tuning.TricksterCd), () => Text["skill.decoy-cd"],
@@ -190,6 +198,7 @@ internal sealed class SkillOptions
         panel.Note(Text.Format("skill.strong-note", Words.JobName(Job.Strongman)));
         foreach (var entry in _rush)
             entry.Draw(panel, reset);
+        Shove.Draw(panel, reset);
         panel.Note(Text["skill.rush-note"]);
         panel.Note(Text.Format("skill.hunt-note", Words.StyleName(ChefStyle.Hunter), HuntRules.MaxTier));
         foreach (var entry in _hunt)

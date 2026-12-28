@@ -9,7 +9,7 @@ internal enum Course
     Strongman, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix
 }
 
-internal enum PracticeBall { Live, Corpse, Poison }
+internal enum PracticeBall { Live, Corpse, Poison, Gun, Cheese }
 
 internal static class TrainingRules
 {
@@ -26,6 +26,8 @@ internal static class TrainingRules
     {
         PracticeBall.Live => PracticeBall.Corpse,
         PracticeBall.Corpse => PracticeBall.Poison,
+        PracticeBall.Poison => PracticeBall.Gun,
+        PracticeBall.Gun => PracticeBall.Cheese,
         _ => PracticeBall.Live
     };
     public static bool ChefCourse(Course course) =>

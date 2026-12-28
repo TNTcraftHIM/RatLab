@@ -32,6 +32,7 @@ namespace RatLab.Advanced
     {
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
+        public static readonly List<(ulong Sender, byte Action)> ChoiceRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> AimedRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
         public static int Exits;
@@ -39,6 +40,7 @@ namespace RatLab.Advanced
         public static void RequestAimed(ulong sender, float yaw) => AimedRequests.Add((sender, yaw));
         public static void RequestReport(ulong sender, MoleView view) => ReportRequests.Add((sender, view));
         public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
+        public static void RequestChoice(ulong sender, byte action) => ChoiceRequests.Add((sender, action));
     }
 
     internal static class LocalView

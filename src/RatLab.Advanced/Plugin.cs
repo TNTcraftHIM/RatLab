@@ -18,6 +18,8 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
     internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
+    internal static int ThrowStunTenths { get; private set; } = BowlingRules.DefaultStunTenths;
+    internal static int ShoveTenths { get; private set; } = RushRules.DefaultShoveTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
 
@@ -48,7 +50,16 @@ public sealed class Plugin : BaseUnityPlugin
     {
         Session.Poll();
         if (LocalView.ActionPressed())
+        {
+            ChefChoice.Dismiss();
             Session.RequestAction();
+        }
+        else
+        {
+            byte choice = ChefChoice.Poll();
+            if (choice != 0)
+                Session.RequestAction(choice);
+        }
 
         if (!Active)
             return;
@@ -68,6 +79,8 @@ public sealed class Plugin : BaseUnityPlugin
         PuzzleVariants = _settings.PuzzleVariants;
         GoalLockSeconds = _settings.GoalLockSeconds;
         WatchTenths = _settings.WatchTenths;
+        ThrowStunTenths = _settings.ThrowStunTenths;
+        ShoveTenths = _settings.ShoveTenths;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
         var chefs = new List<ulong>();
@@ -84,6 +97,8 @@ public sealed class Plugin : BaseUnityPlugin
             Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows, _settings.QuickCarry);
         if (_settings.ExpandedGoals && Panel.AllHave(Id, Panel.Version))
             ServiceTask.Draw(game);
+        if (chefs.Count == 1 && Round.ControlledPlayer(chefs[0]) is ChefController chef)
+            ChefSkills.Offer(chef, rats.Count, Pick, _settings.Allows);
     }
 
     internal static void Exit()
@@ -92,6 +107,8 @@ public sealed class Plugin : BaseUnityPlugin
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         WatchTenths = Sentry.DefaultWatchTenths;
+        ThrowStunTenths = BowlingRules.DefaultStunTenths;
+        ShoveTenths = RushRules.DefaultShoveTenths;
         _nextFrame = 0;
     }
 
@@ -108,6 +125,12 @@ public sealed class Plugin : BaseUnityPlugin
         };
         if (used)
             Broadcast(game);
+    }
+
+    internal static void RequestChoice(ulong sender, byte action)
+    {
+        if (Active && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
+            Session.Send(sender, Jobs.State(chef));
     }
 
     internal static void RequestAimed(ulong sender, float yaw)

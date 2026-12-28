@@ -26,7 +26,7 @@ internal static class Hunt
         if (game.RatCage)
             foreach (var rat in game.RatControllers)
                 if (RatStatus.CurrentBody(rat, true) && rat.RatStateVar.Value != RatController.RatState.Dead &&
-                    !Shepherd.IsMole(Plugin.Seat(rat)) && rat.IsInCage() && ++count == HuntRules.MaxTier)
+                    !Shepherd.IsMole(Plugin.Seat(rat)) && rat.IsInCage() && ++count == HuntRules.MaxRats)
                     break;
         return count;
     }

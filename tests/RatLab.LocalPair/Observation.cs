@@ -20,14 +20,13 @@ public sealed partial class PairProbe
     private static SkinnedMeshRenderer[] _body;
     private static Material[] _original;
     private static ShadowCastingMode[] _shadows;
-    private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings, _beatInstances;
+    private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings;
     private static int _enter, _exit, _poseBits, _lobbyTraffic;
     private static double _enterAt, _leaveAt;
     private static bool _observing, _firstAccepted;
     private static uint _firstEpoch;
     private static ulong _firstActor;
     private static string _last;
-    private static readonly List<string> Beats = new();
 
     private static void InstallObservers(Harmony harmony)
     {
@@ -36,14 +35,15 @@ public sealed partial class PairProbe
             postfix: Hook(nameof(AfterReceive)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
-        harmony.Patch(AccessTools.Method(typeof(FMODUnity.RuntimeManager), "CreateInstanceWithinMaxDistance",
-            new[] { typeof(FMOD.GUID), typeof(Vector3), typeof(FMOD.Studio.EventInstance).MakeByRefType() }),
-            postfix: Hook(nameof(AfterSound)));
+        InstallSteps(harmony);
     }
 
     private static void ResetObservers()
     {
         _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
+        _bellEvents = _leaks = _shakeCount = 0;
+        _inSignal = _nativeTest = false;
+        _step = default;
         _enter = _exit = _poseBits = 0;
         _enterAt = _leaveAt = 0;
         _firstAccepted = _observing = false;
@@ -65,19 +65,20 @@ public sealed partial class PairProbe
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} plugins={ProbeBuild.Version}");
-        Require("v18 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v18" &&
+        Require("v19 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v19" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
-            Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
+            Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
+            Offset("Style") == 96 && Offset("Layout") == 100 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
             Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 186 &&
             Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
             Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
             Offset("TrapMeters") == 228);
-        Require("v18 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v19 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v18 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v19 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -127,7 +128,8 @@ public sealed partial class PairProbe
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
-            Int(24) == Convert.ToInt32(Read(f, "Job")) && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
+            Int(24) == Convert.ToInt32(Read(f, "Job")) && BitConverter.ToSingle(wire, 32) == (float)Read(f, "Wait") &&
+            BitConverter.ToSingle(wire, 40) == (float)Read(f, "Cooldown") && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
             Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
@@ -164,28 +166,15 @@ public sealed partial class PairProbe
         Log($"action via Session.RequestAction local={Net.LocalClientId} epoch={Epoch} frame={Time.frameCount}");
     }
 
-    private static void AfterSound(FMOD.GUID __0, Vector3 __1, bool __result)
-    {
-        if (!_observing || !_bell || !_chef || !__0.Equals(_bell.BellSound.Guid))
-            return;
-        var phase = Phase;
-        double elapsed = Net.ServerTime.Time - (double)Read(State, "CloakAt");
-        float error = Vector3.Distance(__1, _chef.CharacterController.transform.position);
-        int beat = 1 + (int)(elapsed / .35f);
-        string key = phase + beat;
-        Beats.Add(key);
-        if (__result)
-            _beatInstances++;
-        Log($"FMOD bell={key} time={elapsed:F3} sourceError={error:F4} created={__result} nativeRings={_bell.RingTimesVar.Value}");
-        Check("bell originates at the live chef", error < .02f && _bell.RingTimesVar.Value == _rings);
-    }
-
     private static void VerifyRound(uint previous, int apiId)
     {
         _chef = Game.ChefControllers.Single();
         _rat = Game.RatControllers.Single();
         _bell = UnityEngine.Object.FindAnyObjectByType<BellInteractable>();
         Require("one native chef, rat and service bell", _chef && _rat && _chef.IsSpawned && _rat.IsSpawned && _bell);
+        _feet = _chef.GetComponentInChildren<FootstepPlayer>(true);
+        Require("live chef footstep is distinct from task bell", _feet && !_feet.Sound.IsNull &&
+            !_feet.Sound.Guid.Equals(_bell.BellSound.Guid));
         _rings = _bell.RingTimesVar.Value;
         var actor = Game.GetControlledPlayerController();
         var f = State;
@@ -241,8 +230,19 @@ public sealed partial class PairProbe
             Check("personal actor and cloak target are independent", (ulong)Read(f, "Actor") ==
                 (OwnChef ? _chef.NetworkObjectId : _rat.NetworkObjectId) && (ulong)Read(f, "CloakActor") ==
                 (phase == "None" ? 0UL : _chef.NetworkObjectId));
-            if (OwnChef)
-                Check("chef remains free of cooldown", (float)Read(f, "Wait") == 0 && (float)Read(f, "Cooldown") == 0);
+            if (OwnChef && phase != "None")
+                Check("no recovery before full reveal", (float)Read(f, "Wait") == 0);
+            if (phase == "Hidden" || (phase == "None" && _exit != 0))
+            {
+                bool hidden = phase == "Hidden";
+                double start = hidden ? _enterAt : _leaveAt;
+                double duration = Net.ServerTime.Time - start;
+                double expected = hidden ? EnterSeconds : ExitSeconds;
+                // The guest estimates server time. Enforce the actual lower bound on the host.
+                Log($"transition phase={phase} cycle={_enter} start={Micros(start)} duration={Micros(duration)}");
+                Check("transition duration " + phase, duration >= expected - (Host ? .00001 : .12) &&
+                    duration < expected + .3);
+            }
         }
         if (OwnChef || _body == null || _enter > 1)
             return;
@@ -251,7 +251,7 @@ public sealed partial class PairProbe
             return;
         if (bit is 1 or 4)
         {
-            double progress = elapsed / (bit == 1 ? .7 : 1.05);
+            double progress = elapsed / (bit == 1 ? EnterSeconds : ExitSeconds);
             if (progress < .22 || progress > .86)
                 return;
             double expected = bit == 1 ? 1 - progress : progress;
@@ -294,7 +294,7 @@ public sealed partial class PairProbe
 
     private static IEnumerable<Func<bool>> Exercise()
     {
-        // Only move the locally owned actor. Keep both actors within the bell's native FMOD distance.
+        // Only move the locally owned actor. Keep the rat inside the native footstep shake radius.
         var cook = Floor(-11.24f, -3.92f);
         var mouse = Floor(-8.1f, -4.58f);
         if (OwnChef)
@@ -315,6 +315,7 @@ public sealed partial class PairProbe
             Require("live visible remote chef and flashlight", _body.Length > 0 &&
             _chef.FlashlightOnVar.Value && _chef.FlashlightLight.enabled);
         _observing = true;
+        NativeStep(true);
         if (!OwnChef)
             Pulse();
         yield return Gate("negative");
@@ -327,6 +328,7 @@ public sealed partial class PairProbe
         if (OwnChef && Net.ServerTime.Time - _enterAt < .38)
             Pulse(true);
         yield return Until("hidden", () => Phase == "Hidden" && _last == "Hidden", 5);
+        NativeStep(false);
         yield return Gate("hidden", _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         Check("same entering timestamp on peers", PeerData("hidden") == _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         double began = Net.ServerTime.Time;
@@ -344,20 +346,55 @@ public sealed partial class PairProbe
             Pulse();
         yield return Until("fully visible", () => Phase == "None" && _last == "None", 5);
         Check("no queued interaction or extra request", !_chef.HeldRat && !_rat.IsHeldByChef && _requests == (OwnChef ? 2 : 0));
-        Check("two entry and three exit FMOD instances", _beatInstances == 5 &&
+        Check("two entry and three exit footsteps", _beatInstances == 5 && _shakeCount == 5 && _bellEvents == 0 && _leaks == 0 &&
             Beats.SequenceEqual(new[] { "Entering1", "Entering2", "Leaving1", "Leaving2", "Leaving3" }) &&
             _bell.RingTimesVar.Value == _rings);
         if (!OwnChef)
             Check("all four observer visual samples collected", _poseBits == 15);
         yield return Gate("visible", _leaveAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         Check("same leaving timestamp on peers", PeerData("visible") == _leaveAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
-        if (OwnChef)
-            Pulse();
-        yield return Until("immediate re-entry", () => _enter == 2 && Phase == "Hidden", 5);
-        Check("second cloak without cooldown and two new bells", _exit == 1 && _requests == (OwnChef ? 3 : 0) &&
-            Beats.Count == 7 && _beatInstances == 7 && Beats[5] == "Entering1" && Beats[6] == "Entering2");
+        foreach (var wait in CheckRecovery())
+            yield return wait;
+        Check("second cloak after recovery and two new steps", _exit == 1 && _requests == (OwnChef ? 3 : 0) &&
+            Beats.SequenceEqual(ExpectedSteps) && _beatInstances == 7 && _shakeCount == 7 && _bellEvents == 0 && _leaks == 0 &&
+            _bell.RingTimesVar.Value == _rings);
         Check("wire payloads and actor ownership", _wireErrors == 0 &&
             (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));
-        Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} taskRings={_rings}->{_bell.RingTimesVar.Value}");
+        Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} shakes={_shakeCount} bells={_bellEvents} leaks={_leaks} taskRings={_rings}->{_bell.RingTimesVar.Value}");
+    }
+
+    private static IEnumerable<Func<bool>> CheckRecovery()
+    {
+        double visible = _leaveAt + ExitSeconds;
+        double Age() => Net.ServerTime.Time - visible;
+        float Wait() => (float)Read(State, "Wait");
+        foreach (double delay in new[] { 0d, 7d })
+        {
+            yield return Until("recovery sample", () => Age() >= delay, 9);
+            if (OwnChef)
+            {
+                float wait = Wait();
+                float cooldown = (float)Read(State, "Cooldown");
+                Log($"recovery sample={(int)delay} age={Micros(Age())} wait={Micros(wait)} cd={Micros(cooldown)}");
+                // Wait is a raw personal frame, rebroadcast every 0.4 seconds.
+                Require("eight-second visible recovery", cooldown == RecoverySeconds && wait > 0 && wait <= RecoverySeconds &&
+                    Math.Abs(wait + Age() - RecoverySeconds) < .6 && Age() < delay + .5);
+                Pulse();
+            }
+            yield return Delay(.24f);
+            Require("early sprint rejected " + (int)delay, Phase == "None" && _enter == 1 &&
+                _requests == (OwnChef ? 2 : 0) && Beats.Count == 5);
+        }
+        yield return Until("recovery complete", () => Age() >= RecoverySeconds && (!OwnChef || Wait() == 0), 3);
+        yield return Gate("recovered");
+        Require("no deferred sprint on recovery", Phase == "None" && _enter == 1 && _requests == (OwnChef ? 2 : 0));
+        if (OwnChef)
+            Pulse();
+        yield return Until("post-recovery re-entry", () => _enter == 2 && Phase == "Hidden" && _last == "Hidden", 5);
+        double gap = _enterAt - visible;
+        Log($"reentry start={Micros(_enterAt)} visible={Micros(visible)} gap={Micros(gap)}");
+        Require("re-entry follows full eight seconds", gap >= RecoverySeconds && gap < RecoverySeconds + 1);
+        yield return Gate("second", _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
+        Require("same second entry timestamp on peers", PeerData("second") == _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
     }
 }

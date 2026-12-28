@@ -21,6 +21,7 @@ internal static class ChefSkills
 
     public static void End()
     {
+        ChefChoice.Lock();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
@@ -32,14 +33,26 @@ internal static class ChefSkills
         Sentry.Reset();
     }
 
+    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled) =>
+        ChefChoice.Prepare(chef, Style(chef.OwnerClientId), rats, pick, enabled);
+
+    internal static bool Choose(ChefController chef, byte action)
+    {
+        if (!ChefChoice.Select(chef, action, out var style))
+            return false;
+        _styles[chef.OwnerClientId] = style;
+        return true;
+    }
+
     public static bool Begin(ChefController chef)
     {
         if (!chef || !chef.IsServer || !chef.IsSpawned)
             return false;
+        ChefChoice.Lock();
         var style = Style(chef.OwnerClientId);
-        if (style == ChefStyle.Shepherd)
+        if (style is ChefStyle.Shepherd or ChefStyle.Bowler)
         {
-            if (!Shepherd.Begin(chef))
+            if (!(style == ChefStyle.Shepherd ? Shepherd.Begin(chef) : Bowling.Begin(chef)))
                 return false;
             Stealth.Break(chef);
             return true;
@@ -63,16 +76,12 @@ internal static class ChefSkills
             _cooldown.Extend(Listen.ExtraCooldown);
             return true;
         }
-        if (!_cooldown.Ready(now, style == ChefStyle.Bowler ? Bowling.Ready(chef) : !chef.IsHoldingItem))
+        if (!_cooldown.Ready(now, !chef.IsHoldingItem))
             return false;
         switch (style)
         {
             case ChefStyle.Hunter:
                 if (!Hunt.Begin(chef))
-                    return false;
-                break;
-            case ChefStyle.Bowler:
-                if (!Bowling.Begin(chef))
                     return false;
                 break;
             case ChefStyle.Listen:
@@ -108,7 +117,7 @@ internal static class ChefSkills
         {
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
-            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
+            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd or ChefStyle.Bowler))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
                 frame.Cooldown = _cooldown.Duration +

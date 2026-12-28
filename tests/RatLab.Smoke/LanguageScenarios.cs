@@ -39,7 +39,8 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
-            Require(hud.Format("goals.lock", 15) == "Goals locked 15s" && names["job.mole"] == "Mole" &&
+            Require(hud.Format("goals.lock", 15) == "Goals paused 15s" &&
+                hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
                 names["job.strongman"] == "Strongman" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.bowler"] == "Bowler",
@@ -47,7 +48,16 @@ internal static partial class Scenarios
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
                 "English distinguishes a new ally, the replacement window and the former mole's return");
+            Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
+                hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
+                "English distinguishes the cage count, the cap and sprint immunity");
             locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
+                "the goal pause notice and the countdown use the local language and remaining seconds");
+            Require(hud.Format("hunt.warning", 2, 6).Contains("笼内 2 只鼠") &&
+                hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
+                hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
+                "Chinese hunt captions explain the current cost and show the actual number of prisoners");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 hud["shepherd.vacant"].Contains("复活前") && hud["round.recruited"].Contains("策反成功"),
                 "the same notices follow a language change without exposing the replacement's name");
@@ -96,7 +106,9 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Bowler"] &&
-            UiProbe.Toggles["Hunter"] && UiProbe.Notes.Contains(settings.Format("chef.hunter", 8)) &&
+            UiProbe.Toggles["Hunter"] && UiProbe.Notes.Contains(settings.Format("chef.hunter", 20)) &&
+            UiProbe.Steps.Count == 2 && UiProbe.Steps["Time to alert (s)"] == 6 && UiProbe.Scales["Time to alert (s)"] == 10 &&
+            UiProbe.Steps["Throw stun (s)"] == 35 && UiProbe.Scales["Throw stun (s)"] == 10 &&
             UiProbe.Toggles[settings["host.cage"]] && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.8f)) &&
             UiProbe.Notes.Contains(settings.Format("chef.scarecrow", 10)),
             "translated styles, utilities and timing hints refresh on the selected chef page");
@@ -107,12 +119,15 @@ internal static partial class Scenarios
             Draw("Back to room rules"), "the localized trap and computer switches preserve their values");
         Draw();
         OpenPage("Rush & Hunt");
-        Require(UiProbe.Steps.Count == 6 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
-            UiProbe.Steps["Hunt duration"] == 8 &&
-            Draw("Trail speed %+"), "the English trail setting is editable by one percentage point");
+        Require(UiProbe.Steps.Count == 7 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
+            UiProbe.Steps["Hunt duration"] == 20 && UiProbe.Steps["Drain % per rat"] == 15 &&
+            UiProbe.Steps["Chef knockback (m)"] == 35 && UiProbe.Scales["Chef knockback (m)"] == 10 &&
+            Draw("Chef knockback (m)+") && Draw("Trail speed %+"),
+            "English knockback and trail speed advance by one tenth of a meter and one percentage point");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Steps["循迹加速 %"] == 26 && Draw("循迹加速 %-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
+        Require(UiProbe.Steps["击退厨师（米）"] == 36 && Draw("击退厨师（米）-") &&
+            UiProbe.Steps["循迹加速 %"] == 26 && Draw("循迹加速 %-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
             "changing language on the rush and hunt page preserves the active setting");
         BackToRules();
         locale.CurrentLanguage = "English";

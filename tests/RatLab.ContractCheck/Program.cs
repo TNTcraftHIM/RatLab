@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 7),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 72)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 73)
 };
 
 foreach (var item in expected)
@@ -99,7 +99,8 @@ foreach (var item in expected)
             "QoL must leave the game's chef selection and manual assignment unchanged.");
     if (name == "RatLab.Advanced")
     {
-        CheckBellSound(module);
+        CheckChefChoice(module);
+        CheckCloakSound(module);
         CheckPuppetCapture(patches);
         CheckPuppetLook(patches);
         RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPostfix", "NativeHud");
@@ -220,19 +221,25 @@ static void CheckFootsteps(MethodDefinition patch, MethodDefinition play)
         "UnityEngine.Vector3,System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
 }
 
-static void CheckBellSound(ModuleDefinition module)
+static void CheckCloakSound(ModuleDefinition module)
 {
     var sound = module.GetType("RatLab.Advanced.CloakSound")
-        ?? throw new InvalidDataException("Missing cloak bell playback.");
+        ?? throw new InvalidDataException("Missing cloak footstep playback.");
     var apply = sound.Methods.Single(m => m.Name == "Apply");
     Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
-        i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
-        "Cloaking must use the original bell sound.");
-    Calls(apply, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
+        i.Operand is FieldReference { FullName: "FMODUnity.EventReference FootstepPlayer::Sound" }) == 1,
+        "Cloaking must use the chef's original footstep event.");
+    Calls(apply, "SurfaceDataStore GameManager::GetSurfaceDataAtPosition(UnityEngine.Vector3)");
+    Calls(apply, "SoundOcclusionManager/OcclusionResult SoundOcclusionManager::GetOcclusion(UnityEngine.Vector3)", hasThis: false);
+    Calls(apply, "System.Void GameCamera::FootstepShake(UnityEngine.Vector3)");
+    Calls(apply, "System.Void Extensions::PlayOneShotWithParameters(FMODUnity.EventReference,UnityEngine.Vector3," +
+        "UnityEngine.Vector3,System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
     Require(!sound.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
-        i.Operand is MethodReference call && (call.DeclaringType.Name == "BellInteractable" ||
-            call.Name.EndsWith("Rpc", StringComparison.Ordinal))),
-        "Cloaking may play a local sound without ringing the task bell or invoking RPCs.");
+        i.Operand is MemberReference member && (member.DeclaringType?.Name == "BellInteractable" ||
+            member.Name.EndsWith("Rpc", StringComparison.Ordinal) ||
+            member is FieldReference && i.OpCode.Code == Code.Stfld && member.DeclaringType?.Name == "GameCamera" ||
+            member.DeclaringType?.FullName == "UnityEngine.Transform" && member.Name.StartsWith("set_", StringComparison.Ordinal))),
+        "Cloak footsteps must not touch the task bell, send RPCs or write camera and player transforms.");
 }
 
 static Hook RequireHook(List<Hook> patches, string signature, string kind, string? owner = null, bool hasThis = true)
@@ -469,6 +476,17 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(sender.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }),
         "Task credit must come from the actual received RPC sender.");
 
+    const string alert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
+    var heard = RequireHook(patches, alert, "HarmonyPostfix", "ServiceAlerts");
+    var notify = plugin.GetType("RatLab.Advanced.ServiceAlerts").Methods.Single(m => m.Name == "Alert");
+    Calls(notify, alert);
+    var viewer = Calls(heard.Original, "PlayerController GameManager::GetControlledPlayerController()")[0];
+    var marker = Calls(heard.Original, "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3,System.String)")[0];
+    Require(viewer.Next?.OpCode.Code == Code.Isinst && viewer.Next.Operand is TypeReference { FullName: "RatController" } &&
+        viewer.Next.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && viewer.Next.Next.Next?.OpCode.Code == Code.Ret &&
+        viewer.Next.Next.Operand is Instruction show && show == viewer.Next.Next.Next.Next && show.Offset < marker.Offset,
+        "Named native alerts must skip live rats and still show the fixed point to the chef.");
+
     RequireHook(patches, "System.Void GameScreen::InitializePlanElements()", "HarmonyTranspiler", "TaskBook");
     RequireHook(patches, "System.Void GameScreen::ShowGoalCompletedMessage(GameGoal,System.Int32,System.String)",
         "HarmonyTranspiler", "TaskBook");
@@ -583,6 +601,8 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var read = vision.Methods.Single(m => m.Name == "TryRead");
     var create = vision.Methods.Single(m => m.Name == "TryCreate");
     var seen = vision.Methods.Single(m => m.Name == "Seen");
+    var visible = vision.Methods.Single(m => m.Name == "Visible");
+    var mole = vision.Methods.Single(m => m.Name == "VisibleMole");
     var clear = vision.Methods.Single(m => m.Name == "Clear");
     // 客机取本人镜头，房主按同一套原版视场和跟随距离校验，分别检查镜头路径和目标可见点。
     Calls(read, "UnityEngine.Vector3 UnityEngine.Transform::get_eulerAngles()");
@@ -599,13 +619,28 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
             Require(method.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
                 i.Operand is FieldReference f && f.FullName == field), $"{method.FullName} must still read {field}.");
     Calls(create, clear.FullName, hasThis: false);
-    Calls(seen, clear.FullName, hasThis: false);
     Calls(seen, "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController)", hasThis: false);
-    Calls(seen, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
-    Calls(seen, "System.Boolean RatLab.Advanced.MoleView::OnScreen(System.Single,System.Single,System.Single," +
+    Calls(seen, visible.FullName);
+    Calls(mole, visible.FullName);
+    Calls(visible, clear.FullName, hasThis: false);
+    Calls(visible, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
+    Calls(visible, "System.Boolean RatLab.Advanced.MoleView::OnScreen(System.Single,System.Single,System.Single," +
         "System.Single,System.Single,System.Single,System.Single)", hasThis: false);
     Calls(clear, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+
+    var outline = plugin.GetType("RatLab.Advanced.ScoutVision").Methods.Single(m => m.Name == "ShowMole");
+    Calls(plugin.GetType("RatLab.Advanced.NativeHud").Methods.Single(m => m.Name == "Draw"), outline.FullName, hasThis: false);
+    Calls(outline, mole.FullName, hasThis: false);
+    var scan = outline.DeclaringType.Methods.Single(m => m.Name == "Show");
+    var draw = outline.DeclaringType.Methods.Single(m => m.Name == "Draw");
+    Calls(scan, "System.Boolean RatLab.Advanced.LocalView::Scouting(RatController)", hasThis: false);
+    Calls(draw, "System.Void UnityEngine.SkinnedMeshRenderer::BakeMesh(UnityEngine.Mesh,System.Boolean)");
+    Calls(draw, "System.Void UnityEngine.Rendering.CommandBuffer::DrawMesh(UnityEngine.Mesh,UnityEngine.Matrix4x4," +
+        "UnityEngine.Material,System.Int32,System.Int32)");
+    Require(!draw.Body.Instructions.Any(i => i.Operand is MethodReference m &&
+        m.Name is "set_forceRenderingOff" or "set_shadowCastingMode" or "set_enabled" or "set_sharedMaterials"),
+        "The scout draws a private silhouette without changing the chef's world renderers.");
 
     var shepherd = plugin.GetType("RatLab.Advanced.Shepherd");
     var request = shepherd.Methods.Single(m => m.Name == "SendReport");
@@ -631,6 +666,32 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
         send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
         send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
         "Validate the view, spend once before scanning, then send Echo only to the recruiting chef.");
+}
+
+static void CheckChefChoice(ModuleDefinition plugin)
+{
+    var entry = plugin.GetType("RatLab.Advanced.Plugin");
+    var request = entry.Methods.Single(m => m.Name == "RequestChoice");
+    var session = plugin.GetType("RatLab.Advanced.Session");
+    foreach (var route in new[] { "RequestAction", "Receive" })
+        Calls(session.Methods.Single(m => m.Name == route), request.FullName, hasThis: false);
+    var actor = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    var skills = plugin.GetType("RatLab.Advanced.ChefSkills");
+    var choose = skills.Methods.Single(m => m.Name == "Choose");
+    Require(actor.Offset < Calls(request, choose.FullName, hasThis: false)[0].Offset,
+        "Resolve the requesting chef on the host before committing the choice.");
+    var choice = plugin.GetType("RatLab.Advanced.ChefChoice");
+    var select = choice.Methods.Single(m => m.Name == "Select");
+    var offer = Calls(select, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
+        hasThis: false)[0];
+    Require(offer.Previous?.OpCode.Code == Code.Newobj && offer.Previous.Previous?.Operand is MethodReference
+    { Name: "get_OwnerClientId" }, "Only the current chef may receive the opening offer.");
+    var effects = plugin.GetType("RatLab.Advanced.FieldEffects");
+    Calls(effects.Methods.Single(m => m.Name == "Play"), choice.Methods.Single(m => m.Name == "Receive").FullName,
+        hasThis: false);
+    var hud = plugin.GetType("RatLab.Advanced.ChefChoiceHud");
+    Calls(plugin.GetType("RatLab.Advanced.NativeHud").Methods.Single(m => m.Name == "Draw"),
+        hud.Methods.Single(m => m.Name == "Draw").FullName, hasThis: false);
 }
 
 static void CheckBowling(ModuleDefinition game, ModuleDefinition plugin)

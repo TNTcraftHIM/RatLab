@@ -108,7 +108,9 @@ internal static partial class Scenarios
         Require(TaskScene.Eligible() == (true, true, true), "three independently playable scene goals can enter the pool");
         CheckServiceAdmission();
         CheckMissingTargets(second, east);
+        CheckOvenAlerts();
         CheckToiletTask(male, female, first, second);
+        CheckSameFrameToilets(male, female);
         CheckDoorTask(east, north, unrelated);
         CheckDoorLock(east, north);
         TaskScene.Doors = Array.Empty<BigRotatingDoorInteractable>();
@@ -203,9 +205,121 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
     }
 
+    private static void CheckOvenAlerts()
+    {
+        var kitchen = TaskScene.Kitchen;
+        var storage = TaskScene.Storage;
+        UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+        BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Ovens, GameGoal.OpenSafe);
+        int start = Game.NamedAlerts.Count;
+        UiProbe.Toast = null;
+        kitchen.Toggle(Runner.OwnerClientId);
+        Game.SettleGoals(GameGoal.RingBell);
+        SettleService();
+        Draw();
+        Require(Game.NamedAlerts.Count == start && UiProbe.Toast == null,
+            "revealing an already running oven cannot reveal a prior action or invent an alert");
+        kitchen.Toggle(Runner.OwnerClientId);
+        kitchen.Toggle(Chef.OwnerClientId);
+        kitchen.Toggle(Chef.OwnerClientId);
+        kitchen.MicrowaveDoor.IsOpenVar.Value = true;
+        kitchen.Toggle(Runner.OwnerClientId);
+        kitchen.Toggle(Runner.OwnerClientId);
+        kitchen.MicrowaveDoor.IsOpenVar.Value = false;
+        kitchen.Toggle(ulong.MaxValue);
+        kitchen.Toggle(ulong.MaxValue);
+        Require(Game.NamedAlerts.Count == start, "an open door, the chef and a missing sender cannot raise an oven alert");
+
+        var enabled = MatchOption("GoalLock");
+        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
+        enabled.Value = true;
+        duration.Value = 2;
+        BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+        enabled.Value = false;
+        duration.Value = 15;
+        Game.SettleGoals(GameGoal.RingBell);
+        kitchen.Toggle(Runner.OwnerClientId);
+        Tick(Time.time + 2);
+        kitchen.Toggle(Runner.OwnerClientId);
+        SettleService();
+        Require(Game.NamedAlerts.Count == start, "an activation during the lock cannot alert now or on resume");
+
+        foreach (bool receiverIsChef in new[] { true, false })
+        {
+            UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+            BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+            PlayerController viewer = receiverIsChef ? Chef : Fighter;
+            var initial = Snapshot(viewer);
+            start = Game.NamedAlerts.Count;
+            var first = receiverIsChef ? kitchen : storage;
+            var other = receiverIsChef ? storage : kitchen;
+            string location = receiverIsChef ? "kitchen" : "storage";
+            string expected = receiverIsChef ? "厨房微波炉已启动" : "Storage microwave started";
+            string language = SokLoc.instance.CurrentLanguage;
+            SokLoc.instance.CurrentLanguage = receiverIsChef ? "Chinese (Simplified)" : "English";
+            UiProbe.Toast = null;
+            first.Toggle(Runner.OwnerClientId);
+            SettleService();
+            Draw();
+            var partial = Snapshot(viewer);
+            Require(Game.NamedAlerts.Count == start + 1 && Game.NamedAlerts.Last().Id == "ratlab.oven." + location &&
+                Game.NamedAlerts.Last().Point == first.transform.position && UiProbe.Toast?.MessageText.text == expected,
+                "only the running microwave gets a native direction alert and its confirmed station notice");
+            var alert = Game.NamedAlerts.Last();
+            UiProbe.Toast = null;
+            first.Toggle(Runner.OwnerClientId);
+            first.Toggle(Runner.OwnerClientId);
+            SettleService();
+            Draw();
+            Require(Game.NamedAlerts.Count == start + 1 && UiProbe.Toast == null,
+                "switching the same microwave rapidly cannot stack a sound, pin or message");
+            other.Toggle(Scout.OwnerClientId);
+            Tick(Time.time + .125f);
+            Require(Game.NamedAlerts.Count == start + 1 && !Game.GoalCompleted(Ovens),
+                "the final station waits for native settlement");
+            SettleService();
+            SettleService();
+            Draw();
+            Require(Game.GoalCompleted(Ovens) && Game.NamedAlerts.Count == start + 2 &&
+                Game.NamedAlerts.Last().Id != alert.Id && Game.NamedAlerts.Last().Point == other.transform.position &&
+                UiProbe.Toast == null, "native completion alerts at the actual second station once without an extra notice");
+
+            // Replay the first operation on each receiving role, then a duplicate progress frame without an RPC.
+            Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+            AsGuest(viewer, messages =>
+            {
+                int visible = Game.VisibleAlerts.Count;
+                UiProbe.Toast = null;
+                if (!receiverIsChef)
+                {
+                    messages.Inject(0, partial);
+                    Draw();
+                    Require(UiProbe.Toast == null, "initial snapshots cannot replay a microwave notice without a fresh event");
+                }
+                Game.ShowAlertWithIdClientRpc(alert.Point, new Unity.Collections.FixedString64Bytes(alert.Id));
+                Draw();
+                Require(UiProbe.Toast == null && Game.VisibleAlerts.Count == visible + (receiverIsChef ? 1 : 0),
+                    "native alert visibility belongs to the chef while the station notice waits for confirmed progress");
+                messages.Inject(0, partial);
+                Draw();
+                Require(UiProbe.Toast?.MessageText.text == expected,
+                    "both receiving roles see the station that just changed without a remaining-target hint");
+                UiProbe.Toast = null;
+                messages.Inject(0, partial);
+                Draw();
+                Require(UiProbe.Toast == null, "a repeated snapshot has no alert event to replay");
+            }, initial);
+            SokLoc.instance.CurrentLanguage = language;
+        }
+        UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+    }
+
     private static void CheckToiletTask(ClogToiletInteractable male, ClogToiletInteractable female, Cloggable first, Cloggable second)
     {
+        male.ClogCheckCollider.bounds.center = new Vector3(1, .25f, 1);
+        female.ClogCheckCollider.bounds.center = new Vector3(-1, .25f, 1);
         BeginServiceRound(Ovens, Toilets, GameGoal.PlayTape, GameGoal.RingBell);
+        int alerts = Game.NamedAlerts.Count;
         int stars = Game.RestaurantRatingVar.Value;
         Require(stars == 3 && Game.ChosenGoals.Count == 4 && Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, Toilets }) &&
             TaskProgress.Toilets(Last(Runner).TaskProgress) == (int)OvenProgress.Toilets &&
@@ -224,6 +338,7 @@ internal static partial class Scenarios
         Require(first.Item.IsSpawned && TaskProgress.Toilets(Last(Chef).TaskProgress) == (int)OvenProgress.Toilets,
             "even a released ball must return to the host before consumption");
         first.Item.IsOwner = true;
+        Require(Game.NamedAlerts.Count == alerts, "held or unreturned paper gives no false bathroom direction");
         TaskScene.Kitchen.Toggle(Runner.OwnerClientId);
         SettleService();
         Require(!first.Item.IsSpawned && TaskProgress.Toilets(Last(Chef).TaskProgress) == (int)OvenProgress.Male &&
@@ -233,6 +348,9 @@ internal static partial class Scenarios
         Require(TaskScene.Nearest(Toilets, male.transform.position) == female &&
             TaskScene.Nearest(Ovens, TaskScene.Kitchen.transform.position) == TaskScene.Storage,
             "scouting skips the completed side of each revealed pair");
+        Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts.Last().Id == "ratlab.toilet.male" &&
+            Game.NamedAlerts.Last().Point == male.ClogCheckCollider.bounds.center,
+            "the chef alert points to the confirmed delivery, not the scout's next toilet");
         var partial = Snapshot(Fighter);
         second.Item.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
         second.Item.DropServerRpc(new(Fighter));
@@ -240,12 +358,15 @@ internal static partial class Scenarios
         SettleService();
         Require(second.Item.IsSpawned && TaskProgress.Toilets(Last(Fighter).TaskProgress) == (int)OvenProgress.Male,
             "a repeat drop on one side keeps the paper");
+        Require(Game.NamedAlerts.Count == alerts + 2, "a repeated drop cannot create an alert");
         female.ClogCheckCollider.Contacts = new[] { second.Hit };
         SettleService();
         Require(!second.Item.IsSpawned && Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == stars - 1 &&
             Game.GoalCredits.Single() == (Toilets, Fighter.OwnerClientId) && Game.GoalIsActive(GameGoal.PlayTape) &&
             male.ClogAmountVar.Value == 0 && female.ClogAmountVar.Value == 0,
             "the second drop earns one native star and credits its player without changing the single-toilet counters");
+        Require(Game.NamedAlerts.Count == alerts + 3 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female" &&
+            Game.NamedAlerts.Last().Point == female.ClogCheckCollider.bounds.center, "the actual other toilet alerts once on completion");
         TaskScene.Storage.Toggle(Scout.OwnerClientId);
         SettleService();
         SettleService();
@@ -272,10 +393,31 @@ internal static partial class Scenarios
         }, open);
     }
 
+    private static void CheckSameFrameToilets(ClogToiletInteractable male, ClogToiletInteractable female)
+    {
+        var first = new Cloggable(3803);
+        var second = new Cloggable(3804);
+        TaskScene.Paper = new[] { first, second };
+        BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape);
+        int alerts = Game.NamedAlerts.Count;
+        first.Item.LastHeldBy = Fighter;
+        second.Item.LastHeldBy = Runner;
+        // This fixture enumerates the women's bowl first. Both papers land before the same settlement.
+        female.ClogCheckCollider.Contacts = new[] { first.Hit };
+        male.ClogCheckCollider.Contacts = new[] { second.Hit };
+        SettleService();
+        SettleService();
+        Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts[alerts].Point == female.ClogCheckCollider.bounds.center &&
+            Game.NamedAlerts[alerts + 1].Point == male.ClogCheckCollider.bounds.center &&
+            Game.GoalCredits.Single() == (Toilets, Runner.OwnerClientId),
+            "simultaneous deliveries preserve both actual station positions and one native goal credit");
+    }
+
     private static void CheckDoorTask(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north,
         BigRotatingDoorInteractable unrelated)
     {
         BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Doors, GameGoal.OpenSafe);
+        int alerts = Game.NamedAlerts.Count;
         east.Push(10, Runner.OwnerClientId);
         north.Push(-10, Fighter.OwnerClientId);
         SettleService();
@@ -297,8 +439,11 @@ internal static partial class Scenarios
         SettleService();
         Require(TaskProgress.Doors(Last(Runner).TaskProgress) == 8 && !Game.GoalCompleted(Doors),
             "a chef opening the second gap cannot start the rat timer");
+        Require(Game.NamedAlerts.Count == alerts, "the hidden, unrelated, wide and chef-opened doors cannot alert");
         east.Push(0, Fighter.OwnerClientId);
         east.Push(-10, Fighter.OwnerClientId);
+        Require(Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.door.east" &&
+            Game.NamedAlerts.Last().Point == east.transform.position, "the second gap alerts while the chef can still stop the hold");
         Tick(Time.time + 1.875f);
         Game.SettleGoals();
         Require(!Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2, "two gaps cannot score early");
@@ -314,6 +459,9 @@ internal static partial class Scenarios
         Require(Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
             Game.GoalCredits.Single() == (Doors, Scout.OwnerClientId),
             "two uninterrupted seconds earn a single star for the player who reopened the second gap");
+        Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts.Last().Id == "ratlab.door.north" &&
+            Game.NamedAlerts.Last().Point == north.transform.position,
+            "the new gap gets its own direction and settlement never doubles a recent alert");
     }
 
     private static void CheckDoorLock(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north)
@@ -327,8 +475,11 @@ internal static partial class Scenarios
         BeginServiceRound(Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
         duration.Value = 15;
+        int alerts = Game.NamedAlerts.Count;
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
+        Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts[alerts].Point == east.transform.position &&
+            Game.NamedAlerts[alerts + 1].Point == north.transform.position, "each new gap has exactly one independent alert");
         Tick(Time.time + .5f);
         float start = Time.time;
         Game.SettleGoals(GameGoal.RingBell);
@@ -347,5 +498,7 @@ internal static partial class Scenarios
         Require(Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
             Game.GoalCredits.Single() == (Doors, Fighter.OwnerClientId),
             "the remaining hold resumes after unlocking and awards the original operator");
+        Require(Game.NamedAlerts.Count == alerts + 2,
+            "a lock that outlasts the alert cooldown cannot re-announce an old door at settlement");
     }
 }

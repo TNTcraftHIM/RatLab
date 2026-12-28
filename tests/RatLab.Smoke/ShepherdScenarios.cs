@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using BepInEx.Configuration;
 using RatLab.Advanced;
 using Unity.Collections;
@@ -29,30 +30,103 @@ internal static partial class Scenarios
         options[ChefStyle.Bowler].Value = true;
         SeatPlayers(3, 3);
         EnterLobby(1304);
+        var stun = (ConfigEntry<int>)_advanced.Config.Items[("Match", "ThrowStunTenths")];
+        var activeStun = _advanced.GetType().GetProperty("ThrowStunTenths", BindingFlags.Static | BindingFlags.NonPublic);
+        int StunTenths() => (int)activeStun.GetValue(null);
+        Require(stun.Value == 35 && StunTenths() == 35, "bowler starts with a 3.5-second stun");
+        if (_config != null)
+        {
+            const string title = "投掷击晕（秒）";
+            OpenPage("厨师流派");
+            Require(UiProbe.Steps[title] == 35 && UiProbe.Scales[title] == 10 &&
+                Draw(title + "+") && stun.Value == 36, "one step adds a tenth to the bowler stun");
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(UiProbe.Steps["Throw stun (s)"] == 36 && Draw("Throw stun (s)-") && stun.Value == 35,
+                "the English bowler setting uses the same value and step");
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            stun.Value = 10;
+            Require(!Draw(title + "-") && UiProbe.Steps[title] == 10, "minimum bowler stun is one second");
+            stun.Value = 60;
+            Require(!Draw(title + "+") && UiProbe.Steps[title] == 60, "maximum bowler stun is six seconds");
+            BackToRules();
+        }
+        stun.Value = 42;
         StartRound(1305);
-        Require(Last(Chef).Style == ChefStyle.Bowler, "the bowler can be enabled separately");
+        Require(Last(Chef).Style == ChefStyle.Bowler && StunTenths() == 42,
+            "the host locks the chosen 4.2-second stun when the bowler round starts");
+        stun.Value = 35;
+        bool NoThrowTimer() => Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0;
         int before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
-        var food = Chef.HoldCheese(1305);
+        Require(Bus.Sent.Count == before && NoThrowTimer(), "empty hands cannot launch a projectile");
+        var unrelated = new PickUpInteractable { NetworkObjectId = 1305 };
+        unrelated.PickupServerRpc(new(Chef), Chef.OwnerClientId);
         Request(Chef.OwnerClientId, 0);
-        food.Drop(Chef);
+        Require(unrelated.HeldBy == Chef && unrelated.Drops == 0, "an unrelated pickup stays in hand");
+        unrelated.Drop(Chef);
         Fighter.Grab(Chef);
+        var door = new CageDoorInteractable();
+        door.StartTimedInteractionServerRpc(new(Chef));
+        UiProbe.Interactables = new Interactable[] { door };
+        Request(Chef.OwnerClientId, 0);
+        Require(door.InteractingPlayer == Chef && Chef.HeldRat == Fighter && NoThrowTimer(),
+            "an active interaction prevents the throw");
+        door.StopInteract(Chef);
+        UiProbe.Interactables = Array.Empty<Interactable>();
         UiProbe.AllowSceneEffect = false;
         Request(Chef.OwnerClientId, 0);
-        Require(Bus.Sent.Count == before && Last(Chef).Wait == 0 && Chef.HeldRat == Fighter,
-            "empty hands, unrelated items and a failed release cannot spend a bowling charge");
+        Require(Bus.Sent.Count == before && NoThrowTimer() && Chef.HeldRat == Fighter,
+            "a failed release keeps the rat in hand and sends no launch");
         UiProbe.AllowSceneEffect = true;
         Request(Chef.OwnerClientId, 0);
         var launch = Effects(before, EffectKind.Bowling).Single();
-        Require(!Fighter.IsHeldByChef && !Chef.HeldRat && Last(Chef).Wait == 30 && Last(Chef).Cooldown == 30 &&
+        Require(!Fighter.IsHeldByChef && !Chef.HeldRat && StunTenths() == 42 &&
+            NoThrowTimer() &&
             launch.Id == Fighter.OwnerClientId && launch.Cast.Actor == Fighter.NetworkObjectId &&
             launch.Cast.Yaw == 1 && launch.Cast.Start == Time.time,
-            "a successful release starts cooldown immediately and sends only the thrown rat's owner a launch");
-        Scout.Grab(Chef);
+            "a successful release sends only the thrown rat's owner a launch and has no cooldown");
         before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
-        Require(Bus.Sent.Count == before && Chef.HeldRat == Scout, "a duplicate command cannot throw a new passenger");
-        Scout.pickup.DropRatServerRpc(new(Scout), new(Chef));
+        Require(Bus.Sent.Count == before && !Chef.IsHoldingItem && NoThrowTimer(),
+            "a repeated request with empty hands cannot launch the rat again");
+        void ThrowItem(PickUpInteractable item)
+        {
+            item.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+            int sent = Bus.Sent.Count;
+            Request(Chef.OwnerClientId, 0);
+            Require(!Chef.IsHoldingItem && !item.HeldBy && item.LastHeldBy == Chef && item.OwnerClientId == 0 &&
+                item.IsSpawned && item.Pickups == 1 && item.Drops == 1 && NoThrowTimer() &&
+                Effects(sent, EffectKind.Bowling).Length == 0,
+                "the original item drops once without a rat motion packet or cooldown");
+        }
+        foreach (int ammo in new[] { 0, 3 })
+        {
+            var gun = new GunInteractable { NetworkObjectId = (ulong)(1310 + ammo) };
+            gun.BulletCountVar.Value = ammo;
+            var pickup = new PickUpInteractable { NetworkObjectId = gun.NetworkObjectId, Gun = gun };
+            ThrowItem(pickup);
+            Require(pickup.Gun == gun && gun.IsSpawned && gun.BulletCountVar.Value == ammo && gun.Shots == 0,
+                "throwing an empty or loaded gun preserves the original gun and ammunition");
+        }
+        var meal = new RatEatable { NetworkObjectId = 1315, FoodAmount = .25f };
+        meal.IsPoisonedVar.Value = true;
+        var food = meal.PickupInteractable;
+        food.NetworkObjectId = meal.NetworkObjectId;
+        food.Food = meal;
+        ThrowItem(food);
+        Require(food.Food == meal && meal.IsSpawned && meal.Meals == 0 && meal.FoodAmount == .25f && meal.IsPoisonedVar.Value,
+            "throwing food preserves the original uneaten portion and its poison status");
+        foreach (float amount in new[] { 0f, -.1f })
+        {
+            meal.FoodAmount = amount;
+            food.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+            int drops = food.Drops;
+            Request(Chef.OwnerClientId, 0);
+            Require(food.HeldBy == Chef && food.Drops == drops && NoThrowTimer(),
+                "a nonpositive food value does not make an item throwable");
+            food.Drop(Chef);
+        }
         AsGuest(Fighter, messages =>
         {
             UiProbe.LastActor = 0;
@@ -64,24 +138,26 @@ internal static partial class Scenarios
 
         SeatPlayers(8, 0);
         EnterLobby(1306);
+        Require(StunTenths() == 35, "leaving the old round clears the bowler override");
         StartRound(1307);
+        Require(StunTenths() == 35, "the restored 3.5-second bowler stun applies next round");
         var poison = new RatPoison { NetworkObjectId = 1307 };
         poison.PickupServerRpc(new(Chef), Chef.OwnerClientId);
         poison.UsesLeftVar.Value = 0;
         var input = InputController.instance;
         input.sprint = input.sprintHeld = true;
         Tick(1307.125f);
-        Require(Last(Chef).Wait == 0, "an empty poison bottle cannot start the local bowler skill");
+        Require(NoThrowTimer() && poison.HeldBy == Chef, "an empty poison bottle cannot start the local bowler skill");
         poison.UsesLeftVar.Value = 1;
         before = Bus.Sent.Count;
         input.sprintHeld = false;
         input.sprintEnded = true;
         Tick(1307.25f);
-        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef, "an invalid press cannot throw on a later release");
+        Require(NoThrowTimer() && poison.HeldBy == Chef, "an invalid press cannot throw on a later release");
         input.sprint = input.sprintHeld = true;
         Tick(1307.375f);
         Tick(1308);
-        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef && Effects(before, EffectKind.Bowling).Length == 0,
+        Require(NoThrowTimer() && poison.HeldBy == Chef && Effects(before, EffectKind.Bowling).Length == 0,
             "holding Shift past the old delay keeps the bottle in hand without a warning or cooldown");
         GameCanvas.instance.SetScreen<PauseScreen>();
         Tick(1308.125f);
@@ -89,15 +165,15 @@ internal static partial class Scenarios
         input.sprintHeld = false;
         input.sprintEnded = true;
         Tick(1308.25f);
-        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef, "pausing cancels aim without queuing a throw");
+        Require(NoThrowTimer() && poison.HeldBy == Chef, "pausing cancels aim without queuing a throw");
         input.sprint = input.sprintHeld = true;
         Tick(1308.375f);
         input.sprintHeld = false;
         input.sprintEnded = true;
         Tick(1308.5f);
-        Require(Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26 && !poison.HeldBy && !Chef.HeldObject &&
+        Require(NoThrowTimer() && !poison.HeldBy && !Chef.HeldObject && poison.UsesLeftVar.Value == 1 &&
             poison.Drops == 1 && Effects(before, EffectKind.Bowling).Length == 0,
-            "releasing Shift throws the bottle once with the eight-rat cooldown and no rat motion packet");
+            "releasing Shift drops the bottle once without consuming a dose, starting a timer or sending rat motion");
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;
     }
@@ -113,6 +189,8 @@ internal static partial class Scenarios
         CheckMoleReplacementRace();
         CheckConvertedJobs();
         CheckMoleReports();
+        CheckShepherdSwap();
+        CheckMoleOutline();
         CheckMoleFood();
         CheckMoleResults();
         CheckMoleGuest();
@@ -170,6 +248,113 @@ internal static partial class Scenarios
         Require(rat.HungerAmountVar.Value == 1 && state.Job == Job.Mole && state.MoleOwnerPlusOne == rat.OwnerClientId + 1 &&
             Last(Chef).MoleOwnerPlusOne == state.MoleOwnerPlusOne && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
             "the recruited rat changes side and occupies the only mole slot without a timer");
+    }
+
+    private static void CheckMoleOutline()
+    {
+        // 直接调用成品的可见性判断。测试进程自己的 Frame 与加载器中的同名结构是两个类型。
+        const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+        var assembly = _advanced.GetType().Assembly;
+        var visible = assembly.GetType("RatLab.Advanced.MoleVision").GetMethod("VisibleMole", flags);
+        var state = assembly.GetType("RatLab.Advanced.LocalView").GetField("_state", flags);
+        RatController Target(bool throughWalls = false)
+        {
+            object[] args = { Chef, state.GetValue(null), false };
+            var target = (RatController)visible.Invoke(null, args);
+            Require((bool)args[2] == throughWalls, "only the active report deadline selects the live silhouette");
+            return target;
+        }
+        var rig = GameCamera.instance;
+        var old = rig.Cam;
+        rig.Cam = new Camera { aspect = 1, fieldOfView = 60f };
+        var eye = rig.Cam.transform;
+        eye.position = new Vector3(3, 1, 5);
+        eye.rotation = Quaternion.Euler(0, 90, 0);
+        var point = eye.position + new Vector3(2);
+        try
+        {
+            ShepherdRound(3, localChef: true);
+            Require(!Target(), "no outline before recruitment");
+            Recruit(Runner);
+            Runner.CharacterController.transform.position = point;
+            Fighter.CharacterController.transform.position = point;
+            int sent = Bus.Sent.Count, echoes = UiProbe.Echoes;
+            Require(Target() == Runner, "the local shepherd sees only the current mole from the live camera");
+            eye.rotation = default;
+            Require(!Target(), "turning the actual camera away removes the outline");
+            eye.rotation = Quaternion.Euler(0, 90, 0);
+            Runner.CharacterController.transform.position = point + new Vector3(0, 1.5f);
+            Require(!Target(), "a mole ahead of the camera but outside the vertical FOV is hidden");
+            Runner.CharacterController.transform.position = point;
+            rig.InFreeModeOrEndOfGame = true;
+            Require(!Target(), "free cameras have no mole outline");
+            rig.InFreeModeOrEndOfGame = false;
+            Physics.Path = new[] { new Collider { Parent = Chef }, new Collider { Parent = Runner } };
+            Physics.Wall = true;
+            Require(!Target(), "a wall still blocks a ray containing player colliders");
+            Physics.Wall = false;
+            Require(Target() == Runner, "the visible ally returns after the obstruction moves");
+            Runner.HideInObjectHelper.IsInObject = true;
+            Require(!Target(), "hidden allies cannot be outlined");
+            Runner.HideInObjectHelper.IsInObject = false;
+            Runner.ControllingClientIdVar.Value = 999;
+            Require(!Target(), "a body parked during a handover is not the current mole");
+            Runner.ControllingClientIdVar.Value = Runner.OwnerClientId;
+            Runner.RatStateVar.Value = RatController.RatState.Dead;
+            Require(!Target() && sent == Bus.Sent.Count && echoes == UiProbe.Echoes,
+                "death clears the outline without sending positions or consuming reports");
+            Tick(Time.time + .125f);
+            Recruit(Fighter);
+            Runner.RatStateVar.Value = RatController.RatState.Normal;
+            Require(Target() == Fighter, "replacement transfers the outline even after the former ally revives");
+
+            ShepherdRound(3);
+            Recruit(Runner);
+            Runner.CharacterController.transform.position = point;
+            Require(!Target(), "the mole cannot see the shepherd-only outline");
+            var plain = Snapshot(Chef);
+            Runner.FirstPersonCameraPosition.position = point;
+            Fighter.CharacterController.transform.position = point + new Vector3(0, 0, 2);
+            InputController.instance.taunt = true;
+            Draw();
+            var active = Snapshot(Chef);
+            Require(Decode<Frame>(active).BoostUntil == Net.ServerTime.Time + 3 && !Target(),
+                "a hit opens the live silhouette only in the shepherd's server frame");
+            AsGuest(Chef, messages =>
+            {
+                Require(Target() == Runner, "a guest shepherd sees the host mole with owner id zero");
+                Physics.Wall = true;
+                Require(!Target(), "the guest also checks local occlusion");
+                // 只推进房主时钟，模拟同一份延迟到达的个人帧。本地收包时间不能延长窗口。
+                var clock = NetworkManager.Singleton.ServerTime;
+                clock.Offset = .65;
+                messages.Inject(0, active);
+                Require(Target(true) == Runner, "the shepherd sees the current reporting mole through a wall");
+                Runner.CharacterController.transform.position = point + new Vector3(0, 0, 2);
+                clock.Offset = 2.99;
+                Require(Target(true) == Runner, "the silhouette follows the living body until just before the deadline");
+                Runner.RatStateVar.Value = RatController.RatState.Dead;
+                Require(!Target(), "a dead ally is never shown during the reveal window");
+                Runner.RatStateVar.Value = RatController.RatState.Normal;
+                clock.Offset = 3;
+                Require(!Target(), "the solid wall hides the mole again at exactly three seconds");
+                Physics.Wall = false;
+                Runner.CharacterController.transform.position = point;
+                Require(Target() == Runner, "ordinary line-of-sight highlighting returns without another packet");
+                clock.Offset = 0;
+                messages.Inject(0, plain);
+                Physics.Wall = true;
+                Require(!Target() && messages.Sent.Count == 0, "a withdrawn deadline clears the reveal without network traffic");
+            }, plain);
+            Require(!Target(), "closing the session drops the ally target");
+        }
+        finally
+        {
+            rig.Cam = old;
+            rig.InFreeModeOrEndOfGame = false;
+            Physics.Path = Array.Empty<Collider>();
+            Physics.Wall = false;
+        }
     }
 
     private static void CheckRecruitment()
@@ -805,7 +990,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v18" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v19" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

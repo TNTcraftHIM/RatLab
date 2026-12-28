@@ -1,6 +1,6 @@
 namespace RatLab.Advanced;
 
-/// <summary>房主把隐身绑定在发动的厨师身体上。各端根据同一阶段起点还原渐变和钟声。</summary>
+/// <summary>房主把隐身绑定在发动的厨师身体上。各端根据同一阶段起点还原渐变和脚步。</summary>
 internal static class Cloak
 {
     private static ChefController _chef;
@@ -23,7 +23,7 @@ internal static class Cloak
 
     public static bool Toggle(ChefController chef)
     {
-        if (_clock.Phase != CloakPhase.None && (!Bound || chef != _chef))
+        if (_chef is not null && (!Bound || chef != _chef))
             return false;
         if (!_clock.Toggle(chef.NetworkManager.ServerTime.Time))
             return false;
@@ -34,24 +34,34 @@ internal static class Cloak
 
     public static bool Tick()
     {
-        if (_clock.Phase == CloakPhase.None)
+        if (_chef is null)
             return false;
         if (!Bound)
         {
             Reset();
             return true;
         }
-        if (!_clock.Tick(_chef.NetworkManager.ServerTime.Time))
-            return false;
-        if (_clock.Phase == CloakPhase.None)
+        double now = _chef.NetworkManager.ServerTime.Time;
+        bool changed = _clock.Tick(now);
+        if (_clock.Phase == CloakPhase.None && _clock.Remaining(now) == 0)
+        {
             Reset();
-        return true;
+            return true;
+        }
+        return changed;
     }
 
     public static void Write(ref Frame frame)
     {
         if (!Active)
+        {
+            if (frame.Style == ChefStyle.Cloak && Bound && frame.Actor == _actor)
+            {
+                frame.Wait = _clock.Remaining(_chef.NetworkManager.ServerTime.Time);
+                frame.Cooldown = CloakRules.Cooldown;
+            }
             return;
+        }
         frame.Cloak = _clock.Phase;
         frame.CloakActor = _actor;
         frame.CloakAt = _clock.At;

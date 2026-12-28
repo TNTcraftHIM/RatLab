@@ -128,13 +128,24 @@ internal static partial class RoomChecks
             door.StartInteract(rat);
             yield return Delay(.4f);
             var label = screen.transform.Find("RatLab Skill/GoalLock")?.GetComponent<TextMeshProUGUI>();
-            bool chinese = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
-            bool ShowsLock(int left) => label && label.isActiveAndEnabled &&
-                label.text == (chinese ? $"主线锁定 {left} 秒" : $"Goals locked {left}s");
+            var words = new TextTable(typeof(NativeHud), "hud");
+            string notice = words.Format("goals.paused", seconds);
+            bool ShowsLock(int left) => label && label.isActiveAndEnabled && label.fontSizeMax >= 27 &&
+                label.text == words.Format("goals.lock", left);
+            bool AboveHints() => label && label.color.r > .95f && label.color.g > .6f && label.color.b < .5f &&
+                label.transform.parent.GetComponentsInChildren<TextMeshProUGUI>()
+                    .Where(line => line != label && line.transform.parent == label.transform.parent)
+                    .All(line => line.rectTransform.anchoredPosition.y + line.rectTransform.rect.height <=
+                        label.rectTransform.anchoredPosition.y);
+            GameMessageElement[] Notices() => screen.GameMessageParent.GetComponentsInChildren<GameMessageElement>()
+                .Where(item => item.MessageText.isActiveAndEnabled && item.MessageText.text == notice).ToArray();
             Check("Tab crosses off A, shows B/C and keeps D hidden", Pair(b, c) && Hidden(d) &&
                 pages[a].GoalText.text.Contains("<s>") && !game.GoalIsActive(a) && game.GoalIsActive(c));
-            Check("host frame and visible HUD count down the same lock", Jobs.State(rat).GoalLockUntil == firstEnd &&
-                ShowsLock(seconds));
+            Check("the host deadline appears in amber above the skill hint", Jobs.State(rat).GoalLockUntil == firstEnd &&
+                ShowsLock(seconds) && AboveHints());
+            var messages = Notices();
+            Check("one visible native pause notice accompanies the first star", messages.Length == 1 &&
+                messages[0].transform.localScale.x > .1f && !messages[0].PlaySoundOnDestroy);
             Check("B faucet and newly revealed C keypad reject input", sink.IsOpenVar.Value &&
                 !pc.IsBeingHackedVar.Value && pc.CurrentInputVar.Value.Length == 0);
             Check("unrelated cage door timer still advances", door.InteractingPlayer == rat &&
@@ -142,12 +153,34 @@ internal static partial class RoomChecks
             door.StopInteract(rat);
             Check("releasing the door still cancels", !door.IsTimingVar.Value && !door.IsOpenVar.Value);
             Snapshot("goal-lock");
+
+            // 共用同一条真实锁，临时换显示帧，不变更本机控制权、职业或服务端结算。
+            var warning = screen.transform.Find("Skill feedback/Feedback")?.GetComponent<TextMeshProUGUI>();
+            var plain = Jobs.State(rat);
+            plain.Job = Job.None;
+            plain.HuntTier = 2;
+            plain.HuntUntil = Now() + 5;
+            plain.Cue = Cue.Watched;
+            plain.CueUntil = Now() + 1;
+            NativeHud.Draw(rat, plain, 0);
+            Check("ordinary rat sees the pause above hunt costs without losing the sentry warning", ShowsLock(seconds) && AboveHints() &&
+                warning && warning.isActiveAndEnabled && warning.text == words.Format("sentry.watched", 1f));
+            plain.Cue = Cue.Rooted;
+            NativeHud.Draw(rat, plain, 0);
+            Check("the pause never replaces the echo warning", ShowsLock(seconds) &&
+                warning && warning.isActiveAndEnabled && warning.text == words["listen.rooted"]);
+            NativeHud.Draw(Exercises.Chef, Jobs.State(Exercises.Chef), 0);
+            Check("chef sees the same countdown above the hint without replaying the notice", ShowsLock(seconds) && AboveHints() &&
+                Notices().SequenceEqual(messages));
+            NativeHud.Draw(rat, Jobs.State(rat), 0);
             bool frozen = sink.FillAmountVar.Value == water;
-            bool countedDown = false;
+            bool countedDown = false, noticeCleared = false;
             timeout = Time.realtimeSinceStartup + seconds + 3;
             while (Now() < firstEnd && Time.realtimeSinceStartup < timeout)
             {
                 frozen &= sink.FillAmountVar.Value == water && Stars() == 2 && Score() == 1 && GoalLock.Until == firstEnd;
+                if (!noticeCleared && ShowsLock(10))
+                    noticeCleared = Notices().Length == 0;
                 countedDown |= ShowsLock(1);
                 yield return null;
             }
@@ -155,8 +188,8 @@ internal static partial class RoomChecks
             Room.Trace($"Goal lock B water={water:F6}->{sink.FillAmountVar.Value:F6} now={Now():F3} until={GoalLock.Until:F3}");
             Check("B water is frozen for the lock and resumes on expiry", frozen && Now() >= firstEnd &&
                 sink.FillAmountVar.Value > water && !sink.IsCompleted && Stars() == 2);
-            Check("countdown reaches 1 then clears from the host and HUD", countedDown && GoalLock.Until == 0 &&
-                Jobs.State(rat).GoalLockUntil == 0 && label && !label.isActiveAndEnabled);
+            Check("notice clears first, then the countdown reaches 1 and disappears", noticeCleared && countedDown &&
+                GoalLock.Until == 0 && Jobs.State(rat).GoalLockUntil == 0 && label && !label.isActiveAndEnabled);
             if (_failed != 0)
                 yield break;
 
@@ -199,6 +232,8 @@ internal static partial class RoomChecks
             pc.SubmitAnswerServerRpc(GoalInputs.Pending.Value);
             GoalInputs.Pending = null;
             yield return Delay(.35f);
+            Check("the second deadline produces exactly one fresh pause notice", Notices().Length == 1 &&
+                ShowsLock(seconds));
             Check("C/D visible, delayed native answer delivered once", Pair(c, d) && pc.CompletedBy == rat &&
                 pc.CurrentPuzzleIndexVar.Value == pc.Puzzles.Count);
             bool pending = !pc.IsCompleted && Now() < secondEnd;

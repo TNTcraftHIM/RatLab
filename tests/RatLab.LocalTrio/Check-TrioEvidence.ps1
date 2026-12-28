@@ -28,8 +28,8 @@ foreach ($role in 'host','one','two') {
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v18 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$' 'v18 wire layout'
-    Require-TrioRecord ' OK shuffled v18 layout and no hunt or trap$' 'v18 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v19 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$' 'v19 wire layout'
+    Require-TrioRecord ' OK shuffled v19 layout and no hunt or trap$' 'v19 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or

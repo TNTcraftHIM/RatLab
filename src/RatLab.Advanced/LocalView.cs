@@ -31,6 +31,7 @@ internal static class LocalView
         ServiceTask.Receive(frame.Phase == Phase.Match ? frame.TaskProgress : 0);
         if (frame.Phase != Phase.Match)
         {
+            ChefChoice.Dismiss();
             _state = default;
             _epoch = 0;
             _receivedAt = 0;
@@ -46,6 +47,7 @@ internal static class LocalView
         Restaurant.Apply(frame.Layout);
         uint epoch = Session.Epoch;
         bool newRound = _epoch != epoch;
+        ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
         if (newRound || newActor)
             NativeHud.Reset();
@@ -83,6 +85,12 @@ internal static class LocalView
 
     public static bool TryGetState(ChefController chef, out Frame state) =>
         TryGetActorFrame(chef, out state) && state.Job == Job.Chef;
+
+    // 侦察只向正在使用这项技能的本人开放。百变鼠轮换到期时即使旧帧尚未更新也要撤掉。
+    internal static bool Scouting(RatController rat) =>
+        TryGetState(rat, out var state) && state.Job == Job.Scout &&
+        state.BoostUntil > rat.NetworkManager.ServerTime.Time &&
+        !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.IsInCage();
 
     // 每个人收到的是自己的个人帧，隐身的厨师由另一个对象编号指定。
     public static bool Cloaked(ChefController chef)
@@ -141,7 +149,7 @@ internal static class LocalView
             return false;
         }
         if (_state.Style == ChefStyle.Bowler)
-            return Bowling.PollAim(chef, _state.Wait == 0f);
+            return Bowling.PollAim(chef, true);
 
         bool pressed = InputController.instance.GetSprintStarted();
         if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
@@ -157,7 +165,8 @@ internal static class LocalView
             !Recall.Pending(_state.Actor);
         bool ready = _state.Style switch
         {
-            ChefStyle.Shepherd => Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead(),
+            ChefStyle.Shepherd => Shepherd.CanSwap(chef) ||
+                (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
             _ => !chef.IsHoldingItem
         };
         bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
@@ -186,7 +195,7 @@ internal static class LocalView
 
         Puppet.Follow();
         PuppetLook.Tick();
-        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和钟声只随厨师变化。
+        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和重脚步只随厨师变化。
         var game = GameManager.instance;
         if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
         {

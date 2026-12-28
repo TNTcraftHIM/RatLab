@@ -1,0 +1,113 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using RatLab.API;
+using Unity.Collections;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+// 只发原生机关坐标。相同 ID 的原版警报只会续时，不会改位置，所以每处各用一个 ID。
+[HarmonyPatch]
+internal static class ServiceAlerts
+{
+    internal const string Kitchen = "ratlab.oven.kitchen", Storage = "ratlab.oven.storage";
+    internal const string Male = "ratlab.toilet.male", Female = "ratlab.toilet.female";
+    internal const string East = "ratlab.door.east", North = "ratlab.door.north", West = "ratlab.door.west";
+
+    private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
+    private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
+    private static readonly Dictionary<string, float> QuietUntil = new();
+    private static (GameGoal Goal, string Station, float Expires) _notice;
+    private static float _nextNotice;
+
+    internal static void Report(GameGoal goal, string station, Vector3 point, bool complete)
+    {
+        if (!Round.Active || GoalLock.Until > 0 || !ServiceTask.Revealed(goal))
+            return;
+        // 门在留缝时立即报警，给厨师留出打断时间，锁定后不补报旧位置。
+        // 双炉和双厕的最后一步随原版结算报警。
+        if (complete)
+            PendingCompletion[goal] = (station, point);
+        else
+            Alert(station, point);
+    }
+
+    internal static void Settled(GameGoal goal)
+    {
+        if (!PendingCompletion.TryGetValue(goal, out var last))
+            return;
+        PendingCompletion.Remove(goal);
+        Alert(last.Station, last.Point);
+    }
+
+    private static void Alert(string station, Vector3 point)
+    {
+        float now = Time.unscaledTime;
+        if (QuietUntil.TryGetValue(station, out float until) && now < until)
+            return;
+        QuietUntil[station] = now + 3f;
+        GameManager.instance.ShowAlertWithIdClientRpc(point, new FixedString64Bytes(station));
+    }
+
+    // 原版 RPC 自行决定谁能听到警报、看到方向。双方文字等本局进度确认后再显示，
+    // 不从快照猜测谁刚操作过，也不在晚加入时重放此前的提示。
+    [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ShowAlertWithIdClientRpc))]
+    private static void Heard(GameManager __instance, FixedString64Bytes id)
+    {
+        if (__instance != GameManager.instance || (!Round.Active && !LocalView.InMatch) ||
+            Time.unscaledTime < _nextNotice)
+            return;
+        string station = id.ToString();
+        GameGoal goal;
+        switch (station)
+        {
+            case Kitchen or Storage:
+                goal = ServiceTask.Ovens;
+                break;
+            case Male or Female:
+                goal = ServiceTask.Toilets;
+                break;
+            case East or North or West:
+                goal = ServiceTask.Doors;
+                break;
+            default:
+                return;
+        }
+        if (ServiceTask.Revealed(goal))
+            _notice = (goal, station, Time.unscaledTime + 1.6f);
+    }
+
+    internal static void Notify()
+    {
+        if (_notice.Station == null)
+            return;
+        float now = Time.unscaledTime;
+        if (now >= _notice.Expires || !ServiceTask.Revealed(_notice.Goal))
+        {
+            _notice = default;
+            return;
+        }
+        int status = ServiceTask.Status(_notice.Goal);
+        bool active = _notice.Station switch
+        {
+            Kitchen => status == (int)OvenProgress.Kitchen,
+            Storage => status == (int)OvenProgress.Storage,
+            Male => status == (int)OvenProgress.Male,
+            Female => status == (int)OvenProgress.Female,
+            _ => status is 1 or >= 11 and <= 30
+        };
+        if (!active)
+            return;
+        Panel.Notify(Copy[_notice.Station]);
+        _notice = default;
+        _nextNotice = now + 4f;
+    }
+
+    internal static void Reset()
+    {
+        PendingCompletion.Clear();
+        QuietUntil.Clear();
+        _notice = default;
+        _nextNotice = 0;
+    }
+}

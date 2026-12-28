@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 
+public sealed class DeathZone : UnityEngine.Component { }
+public sealed class TeleportTube : UnityEngine.Component { }
+
 public sealed class SokLoc
 {
     public static SokLoc instance = new();
@@ -12,6 +15,7 @@ public static class UiProbe
 {
     public static string Click, Hud, Message;
     public static byte[] LocalFrame;
+    public static byte ChefSlot;
     public static GameMessageElement Toast;
     public static bool Visible, Expanded, LobbyNote;
     public static int LobbyNoteClears, PanelEnds;
@@ -115,7 +119,6 @@ namespace UnityEngine
     {
         public static void Destroy(Object target, float delay = 0) { }
         public static implicit operator bool(Object o) => o != null;
-        public static T FindAnyObjectByType<T>() where T : Object => AudioProbe.Bell as T;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
@@ -125,6 +128,7 @@ namespace UnityEngine
     // Unity applies Euler rotations in Z, X, Y order. Reports omit roll, replicated eyes may include it.
     public struct Quaternion
     {
+        public static Quaternion identity => default;
         private double _pitch, _yaw, _roll;
         private bool _inverse;
 
@@ -192,10 +196,11 @@ namespace UnityEngine
     {
         // The rat's scaled world capsule is twice its local radius and starts above the floor.
         public float radius = .05f;
+        public Vector3 WorldExtents = new(.1f, .12f, .1f);
         public Bounds bounds => new()
         {
-            center = transform.position + new Vector3(0, .12f),
-            extents = new Vector3(.1f, .12f, .1f)
+            center = transform.position + Vector3.up * WorldExtents.y,
+            extents = WorldExtents
         };
         public bool SimulateMovement, Ceiling;
         public Vector3 AppliedStep, velocity;
@@ -286,15 +291,30 @@ namespace UnityEngine
         public static implicit operator int(LayerMask mask) => mask.value;
         public static int GetMask(params string[] layers) => 1;
     }
-    public enum QueryTriggerInteraction { Ignore }
+    public enum QueryTriggerInteraction { Ignore, Collide }
     public static class Physics
     {
         public static bool Wall;
         public static Collider[] Path = Array.Empty<Collider>();
         public static Collider[] Pressure = Array.Empty<Collider>();
+        public static Collider[] LandingZones = Array.Empty<Collider>();
+        public static Bounds? LandingObstacle;
         public static int OverlapBoxNonAlloc(Vector3 center, Vector3 extents, Collider[] contacts, Quaternion rotation,
             int mask, QueryTriggerInteraction triggers)
         {
+            if (triggers == QueryTriggerInteraction.Collide)
+            {
+                int count = 0;
+                foreach (var zone in LandingZones)
+                {
+                    var delta = zone.bounds.center - center;
+                    var reach = zone.bounds.extents + extents;
+                    if (Math.Abs(delta.x) <= reach.x && Math.Abs(delta.y) <= reach.y && Math.Abs(delta.z) <= reach.z &&
+                        count < contacts.Length)
+                        contacts[count++] = zone;
+                }
+                return count;
+            }
             int length = Math.Min(contacts.Length, Pressure.Length);
             Array.Copy(Pressure, contacts, length);
             return length;
@@ -351,7 +371,27 @@ namespace UnityEngine
                 hits[count++] = new RaycastHit { collider = new Collider() };
             return count;
         }
-        public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers) => Wall;
+        public static int OverlapCapsuleNonAlloc(Vector3 start, Vector3 end, float radius, Collider[] contacts,
+            int mask, QueryTriggerInteraction triggers)
+        {
+            if (!CheckCapsule(start, end, radius, mask, triggers) || contacts.Length == 0)
+                return 0;
+            contacts[0] = new Collider();
+            return 1;
+        }
+        public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers)
+        {
+            if (Wall || LandingObstacle is not Bounds box)
+                return Wall;
+            // Distance from the fixture's axis-aligned capsule segment to a solid box.
+            var segment = end - start;
+            float t = segment.sqrMagnitude == 0 ? 0 :
+                Mathf.Clamp(Vector3.Dot(box.center - start, segment) / segment.sqrMagnitude, 0, 1);
+            var nearest = start + segment * t;
+            var point = new Vector3(Mathf.Clamp(nearest.x, box.min.x, box.max.x),
+                Mathf.Clamp(nearest.y, box.min.y, box.max.y), Mathf.Clamp(nearest.z, box.min.z, box.max.z));
+            return (point - nearest).sqrMagnitude <= radius * radius;
+        }
     }
     public static class Mathf
     {

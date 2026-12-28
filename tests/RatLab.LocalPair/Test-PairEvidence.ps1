@@ -10,7 +10,7 @@ function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v18 payload=236 frame=232 report=32 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v19 payload=236 frame=232 report=32 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -31,7 +31,32 @@ function New-PairLog([string]$Role) {
             "$line first accepted bytes=236 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 glide=25/45 puppet=7/13/27 strong=9/61 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1"
         }
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
-        "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 taskRings=0->0"
+        $leave = if ($round -eq 1) { 23500000 } else { 12500000 }
+        $shown = $leave + 1800000
+        $again = $shown + 8150000
+        $shake = if ($requests) { 0 } else { 135000 }
+        "$line OK native control step created and shaken per role"
+        $keys = 'Entering1','Entering2','Leaving1','Leaving2','Leaving3','Entering1','Entering2'
+        foreach ($i in 0..6) {
+            if ($i -eq 2) {
+                "$line transition phase=Hidden cycle=1 start=10000000 duration=1220000"
+                "$line OK hidden native step cannot sound or shake"
+            }
+            if ($i -eq 5) {
+                "$line transition phase=None cycle=1 start=$leave duration=1820000"
+                if ($requests) { "$line recovery sample=0 age=80000 wait=7980000 cd=8000000" }
+                "$line OK early sprint rejected 0"
+                if ($requests) { "$line recovery sample=7 age=7020000 wait=1180000 cd=8000000" }
+                "$line OK early sprint rejected 7"
+                "$line OK no deferred sprint on recovery"
+            }
+            $at = @(10000000,10000000,$leave,$leave,$leave,$again,$again)[$i]
+            $elapsed = @(20000,620000,20000,620000,1220000,20000,620000)[$i]
+            "$line step index=$($i+1) key=$($keys[$i]) start=$at elapsed=$elapsed sourceUm=10 params=True created=1 shakes=1 delta=$shake expected=$shake matched=True"
+        }
+        "$line transition phase=Hidden cycle=2 start=$again duration=1210000"
+        "$line reentry start=$again visible=$shown gap=8150000"
+        "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 shakes=7 bells=0 leaks=0 taskRings=0->0"
         "$line ROUND END epoch=$epoch localErrors=0 peerErrors=0"
         if ($round -ge 2) { "$line OK closed connection drops NGO bindings and previous epoch" }
     }
@@ -64,9 +89,9 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v18' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v18' 'ratlab.advanced.v15' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v18' 'ratlab.advanced.v16' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v19' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v19' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v19' 'ratlab.advanced.v16' 'host wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=185 frame=181' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
@@ -86,6 +111,31 @@ try {
     Test-Rejection $logs.GuestLog 'frames=16 wirePhases=15' 'frames=4 wirePhases=15' 'one round 2 incomplete input'
     Test-Rejection $logs.HostLog 'frames=0 wirePhases=0' 'frames=1 wirePhases=0' 'host round 2 incomplete input'
     Test-Rejection $logs.GuestLog 'created=7 ' 'created=70 ' 'one round 2 incomplete input'
+    Test-Rejection $logs.HostLog 'shakes=7 ' 'shakes=6 ' 'host round 1 incomplete input'
+    Test-Rejection $logs.GuestLog 'bells=0 ' 'bells=1 ' 'one round 2 incomplete input'
+    Test-Rejection $logs.HostLog 'leaks=0 ' 'leaks=1 ' 'host round 1 incomplete input'
+    Test-Rejection $logs.GuestLog 'taskRings=0->0' 'taskRings=0->1' 'one round 1 incomplete input'
+    Test-Rejection $logs.HostLog 'native control step created' 'no control step' 'host round 1 missing native control step'
+    Test-Rejection $logs.GuestLog 'hidden native step cannot sound' 'hidden step leaked sound' 'one round 1 missing hidden native step'
+    Test-Rejection $logs.HostLog 'early sprint rejected 7' 'late sprint accepted' 'host round 1 missing early sprint'
+    Test-Rejection $logs.GuestLog 'duration=1220000' 'duration=700000' 'one round 1 wrong phase duration'
+    Test-Rejection $logs.HostLog 'duration=1820000' 'duration=1050000' 'host round 1 wrong phase duration'
+    Test-Rejection $logs.HostLog 'duration=1210000' 'duration=1190000' 'host round 1 wrong phase duration'
+    Test-Rejection $logs.GuestLog 'start=10000000' 'start=10001000' 'one round 1 cloak timestamps differ'
+    Test-Rejection $logs.HostLog 'elapsed=620000' 'elapsed=350000' 'host round 1 wrong step timing'
+    Test-Rejection $logs.GuestLog 'elapsed=1220000' 'elapsed=1450000' 'one round 1 wrong step timing'
+    Test-Rejection $logs.GuestLog 'index=4 key=Leaving2' 'index=4 key=Leaving1' 'one round 1 wrong step timing'
+    Test-Rejection $logs.HostLog 'sourceUm=10' 'sourceUm=20000' 'host round 1 misplaced footstep'
+    Test-Rejection $logs.GuestLog 'params=True' 'params=False' 'one round 1 missing native sound'
+    Test-Rejection $logs.GuestLog 'created=1 shakes=1' 'created=0 shakes=1' 'one round 1 missing native sound'
+    Test-Rejection $logs.HostLog 'created=1 shakes=1' 'created=1 shakes=2' 'host round 1 missing native sound'
+    Test-Rejection $logs.HostLog 'delta=135000' 'delta=0' 'host round 1 wrong camera response'
+    Test-Rejection $logs.GuestLog 'delta=0 expected=0' 'delta=10000 expected=10000' 'one round 1 wrong camera response'
+    Test-Rejection $logs.HostLog 'cd=8000000' 'cd=0' 'host round 2 invalid cooldown sample'
+    Test-Rejection $logs.GuestLog 'wait=7980000' 'wait=6200000' 'one round 1 cooldown not anchored'
+    Test-Rejection $logs.HostLog 'wait=1180000' 'wait=0' 'host round 2 cooldown not anchored'
+    Test-Rejection $logs.GuestLog 'gap=8150000' 'gap=0' 'one round 1 wrong re-entry deadline'
+    Test-Rejection $logs.HostLog 'visible=14300000' 'visible=12500000' 'host round 2 wrong re-entry deadline'
     Test-Rejection $logs.GuestLog 'ROUND END epoch=27 ' 'ROUND END epoch=99 ' 'one round 2 expected one clean end'
     Test-Rejection $logs.HostLog 'ROUND END epoch=27 ' 'ROUND END epoch=270 ' 'host round 2 expected one clean end'
     Test-Rejection $logs.GuestLog 'epoch=27 ' 'epoch=99 ' 'one round 2 epoch 99 differs from host'

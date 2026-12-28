@@ -35,6 +35,3 @@ QuickCarry = true
 [Skills]
 ChefCd = 30
 StrongCd = 5
-HuntSeconds = 20
-HuntSpeed = 25
-HuntPressure = 10

@@ -100,9 +100,9 @@ internal struct Tuning
         PuppetCd = 20,
         StrongCd = 5,
         StrongCost = 35,
-        HuntSeconds = 8,
+        HuntSeconds = 20,
         HuntSpeed = 25,
-        HuntPressure = 10
+        HuntPressure = 15
     };
 
     public static Tuning Current = Defaults;

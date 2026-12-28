@@ -8,17 +8,22 @@ internal static class BowlingRules
     public const float Speed = 9f;
     public const float Range = 6f;
     public const float Flight = .90f;
-    public const float Stun = 2f;
+    public const int DefaultStunTenths = 35;
     public const float RatMargin = .10f;
     public const float BottleMargin = .02f;
     public const float Splash = .40f;
+
+    public static float StunSeconds(int tenths) => tenths / 10f;
 
     // 药瓶握持半径是最长轴的四分之一，横向命中半径取真实盒体的世界短边。
     public static float BottleRadius(float width, float depth, float scaleX, float scaleZ) =>
         Math.Min(Math.Abs(width * scaleX), Math.Abs(depth * scaleZ)) * .5f;
 
-    public static float ContactRadius(float projectile, float target, bool bottle) =>
-        projectile + target + (bottle ? BottleMargin : RatMargin);
+    public static float ItemRadius(float x, float y, float z) =>
+        Math.Min(.12f, Math.Max(.025f, Math.Min(x, Math.Min(y, z))));
+
+    public static float ContactRadius(float projectile, float target, bool item) =>
+        projectile + target + (item ? BottleMargin : RatMargin);
 
     public static bool CanSplash(bool bottle, float normalY) => bottle && normalY > .65f;
 

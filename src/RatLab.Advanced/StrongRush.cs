@@ -44,6 +44,8 @@ internal static class StrongRush
             Actor = player.NetworkObjectId,
             Start = player.NetworkManager.ServerTime.Time,
             X = direction.x,
+            // XZ 始终是水平单位方向。仅推厨师时，Y 随本次命中传房主开局锁定的水平米数。
+            Y = phase == Push ? Plugin.ShoveTenths / 10f : 0f,
             Z = direction.z,
             Yaw = phase
         };
@@ -164,7 +166,7 @@ internal static class StrongRush
         }
         double previous = Last.TryGetValue(cast.Actor, out double stamp) ? stamp : -1;
         if (!Valid(cast.Yaw, cast.X, cast.Y, cast.Z) ||
-            !BowlingRules.Newer(cast.Start, previous, game.NetworkManager.ServerTime.Time, Lifetime(cast.Yaw)))
+            !BowlingRules.Newer(cast.Start, previous, game.NetworkManager.ServerTime.Time, Lifetime(cast.Yaw, cast.Y)))
             return;
         foreach (var player in game.AllPlayerControllers)
         {
@@ -185,7 +187,7 @@ internal static class StrongRush
             return false;
         if (Session.Epoch != 0 && player.IsSpawned && player.IsOwner && player.NetworkObjectId == _move.Actor &&
             (player.IsControlled || GameManager.instance.InTestModeVar.Value) &&
-            player.NetworkManager.ServerTime.Time < _move.Start + Lifetime(_move.Yaw) &&
+            player.NetworkManager.ServerTime.Time < _move.Start + Lifetime(_move.Yaw, _move.Y) &&
             player.CharacterController && player.CharacterController.enabled)
             return true;
         _owner = null;
@@ -230,10 +232,30 @@ internal static class StrongRush
         if (!Moving(chef))
             return;
         float dt = Time.fixedDeltaTime;
-        var (forward, _, done) = Step(Push, _elapsed, dt);
-        var flags = chef.CharacterController.Move(new Vector3(_move.X * forward, 0, _move.Z * forward));
+        var (forward, _, done) = Step(Push, _elapsed, dt, _move.Y);
+        var body = chef.CharacterController;
+        var direction = new Vector3(_move.X, 0, _move.Z).normalized;
+        // 原版已走完这一步。只抵消实际后退的分量，横移、视角、抓持与原有速度都保留。
+        float reverse = Mathf.Max(0, -Vector3.Dot(body.velocity, direction)) * dt;
+        forward += Mathf.Min(forward, reverse);
+        var bounds = body.bounds;
+        float wall = Obstacle(bounds.center, direction * forward, bounds.extents.x);
+        if (wall <= forward)
+        {
+            forward = Mathf.Max(0f, wall - .005f);
+            done = true;
+        }
+        // 低频物理步仍让原版胶囊逐段处理矮墙和门框。碰到侧面就丢弃剩余距离。
+        int steps = Mathf.CeilToInt(forward / .15f);
+        for (int i = 0; i < steps; i++)
+        {
+            if ((body.Move(direction * (forward / steps)) & CollisionFlags.Sides) == 0)
+                continue;
+            done = true;
+            break;
+        }
         _elapsed += dt;
-        if (done || (flags & CollisionFlags.Sides) != 0)
+        if (done)
             _owner = null;
     }
 

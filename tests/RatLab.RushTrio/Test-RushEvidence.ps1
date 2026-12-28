@@ -37,12 +37,14 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RushRejection host 'channel=ratlab\.advanced\.v18' 'channel=ratlab.advanced.v16' 'channel='
+    Test-RushRejection host 'channel=ratlab\.advanced\.v19' 'channel=ratlab.advanced.v16' 'channel='
     Test-RushRejection $seats.Strongman ' payload=236 ' ' payload=218 ' 'payload='
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'
     Test-RushRejection $seats.Strongman 'score=0->1 amount=100 energy=100' 'score=0->1 amount=100 energy=95' 'meal id='
     Test-RushRejection $seats.Strongman 'prices charge=35' 'prices charge=50' 'prices charge='
     Test-RushRejection $seats.None 'prices charge=35 pull=5' 'prices charge=35 pull=17' 'prices charge='
+    Test-RushRejection $seats.Chef 'huntSettings seconds=20' 'huntSettings seconds=7' 'huntSettings seconds='
+    Test-RushRejection $seats.Strongman 'speed=25 pressure=15' 'speed=25 pressure=3' 'huntSettings seconds='
     Test-RushRejection host ' OK lobby retires match' ' bad session' 'lobby retires match'
     Test-RushRejection $seats.Chef ' impulse sample=\S+ turn=\S+' ' impulse sample=0.10020 turn=9.9999' 'Unexpected rise'
     Test-RushRejection $seats.Chef ' eye=\S+ peakSpeed=' ' eye=0.0000 peakSpeed=' 'retained heading'
@@ -61,7 +63,7 @@ try {
         Test-RushRejection $seats.Strongman 'energy=85 leaks=0' 'energy=80 leaks=0' 'guestRoute'
         Test-RushRejection $seats.None 'ordinaryF actor=\d+' 'ordinaryF actor=999999' 'ordinaryF actor='
     } else {
-        Test-RushRejection host 'recipient=0' 'recipient=1' 'emit kind=13'
+        Test-RushRejection host '(emit kind=13 phase=4 .*? recipient=)0' '${1}1' 'emit kind=13'
         Test-RushRejection host ' feet=\S+ skin=' ' feet=0.035000 skin=' 'contact height'
         Test-RushRejection host ' maxXZ=\S+' ' maxXZ=0.013208' 'fixed step'
         Test-RushRejection host ' maxY=\S+' ' maxY=0.045000' 'fixed step'
@@ -75,8 +77,13 @@ try {
         Test-RushRejection $seats.Strongman 'debit accepted=13 energy=0' 'debit accepted=13 energy=5' 'debit accepted=13'
         Test-RushRejection $seats.Strongman ' before=30' ' before=0' 'meal id='
         Test-RushRejection $seats.Strongman '(impact kind=push .*? energy=)65' '$1wrong' 'impact kind=push'
+        Test-RushRejection host ' pushCast recipient=0 metres=\S+' ' pushCast recipient=0 metres=1.000' 'pushCast'
+        Test-RushRejection $seats.Strongman '(impact kind=push .*? forward=)\S+' '${1}1.000' 'push angle or travel mismatch'
         Test-RushRejection $seats.Strongman 'solo metres=\S+' 'solo metres=1.000' 'free charge'
-        Test-RushRejection $seats.Strongman 'ratio=1[.,]1000' 'ratio=1.0000' 'Bad sprint sample'
+        Test-RushRejection host '(huntWindow before=\S+ observed=\S+ until=)\S+' '${1}0.0' 'Bad hunt duration'
+        Test-RushRejection $seats.None 'prison tier=1 until=\S+' 'prison tier=1 until=0.0' 'prison tier=1'
+        Test-RushRejection host '(hunger free=\S+ prisoner=\S+ ratio=)\S+' '${1}1.0000' 'Bad hunger pressure sample'
+        Test-RushRejection $seats.Strongman '(sprint kind=pressure-cost .*? ratio=)\S+' '${1}1.0000' 'Bad sprint sample'
     }
     Write-Host "Rejected $count corrupt samples from $Token. Original logs unchanged."
 } finally {

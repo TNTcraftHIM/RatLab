@@ -169,6 +169,93 @@ public class JobDrawTests
         Assert.Equal(ChefStyle.Shepherd, JobDraw.Chefs(chefs, 2, _ => 0, OnlyShepherd)[0]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ChefOffersKeepTheOriginalDrawAndSampleDistinctEligibleAlternativesFairly(int rats)
+    {
+        var chef = new ulong[] { 7 };
+        for (int mask = 0; mask < 1 << Styles.Length; mask++)
+        {
+            var enabled = Styles.Where((_, i) => (mask & (1 << i)) != 0).ToArray();
+            var eligible = enabled.Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
+            var firsts = EveryDraw(pick => JobDraw.Chefs(chef, rats, pick, enabled.Contains)[7]).ToArray();
+            Assert.Equal(eligible.DefaultIfEmpty(ChefStyle.None), firsts);
+            foreach (var first in firsts)
+            {
+                var offers = EveryDraw(pick => ChefOffer.Draw(first, rats, pick, enabled.Contains)).ToArray();
+                int count = eligible.Length < 2 ? 0 : Math.Min(3, eligible.Length);
+                foreach (var offer in offers)
+                {
+                    Assert.Equal(count, offer.Count);
+                    Assert.Equal(ChefStyle.None, offer.At(0));
+                    Assert.Equal(ChefStyle.None, offer.At((byte)(count + 1)));
+                    Assert.Equal(ChefStyle.None, offer.At(byte.MaxValue));
+                    if (count == 0)
+                        continue;
+                    Assert.Equal(first, offer.At(1));
+                    var slots = Enumerable.Range(1, count).Select(i => offer.At((byte)i)).ToArray();
+                    Assert.Empty(slots.Except(eligible));
+                    Assert.Equal(count, slots.Distinct().Count());
+                }
+                // 固定原抽签后，每种有序备选组合都能出现，且随机路径数相同。
+                var pairs = offers.GroupBy(offer => (offer.At(2), offer.At(3))).ToArray();
+                int alternatives = eligible.Length - 1;
+                Assert.Equal(count < 3 ? 1 : alternatives * (alternatives - 1), pairs.Length);
+                Assert.All(pairs, pair => Assert.Equal(offers.Length, pair.Count() * pairs.Length));
+            }
+        }
+    }
+
+    [Fact]
+    public void AnUnassignedChefCannotReceiveAnOfferEvenWithAllStylesEnabled()
+    {
+        var offer = ChefOffer.Draw(ChefStyle.None, 4, _ => throw new InvalidOperationException());
+        Assert.Equal(0, offer.Count);
+        Assert.Equal(ChefStyle.None, offer.At(1));
+        Assert.Equal(0, ChefOffer.Draw(ChefStyle.Shepherd, 1, _ => throw new InvalidOperationException()).Count);
+        Assert.Equal(0, ChefOffer.Draw(ChefStyle.Hunter, 2, _ => throw new InvalidOperationException(),
+            style => style != ChefStyle.Hunter).Count);
+    }
+
+    [Fact]
+    public void ChefOfferDecodingChecksTheActiveStyleAndEverySlotBeforeShowingAnything()
+    {
+        var packet = new Cast
+        {
+            Kind = EffectKind.ChefChoice,
+            Actor = 39,
+            Start = 10,
+            X = (int)ChefStyle.Cloak,
+            Y = (int)ChefStyle.Listen,
+            Z = (int)ChefStyle.Hunter
+        };
+        var three = ChefOffer.Read(packet, ChefStyle.Cloak);
+        Assert.Equal(3, three.Count);
+        Assert.Equal(ChefStyle.Cloak, three.At(1));
+        Assert.Equal(ChefStyle.Listen, three.At(2));
+        Assert.Equal(ChefStyle.Hunter, three.At(3));
+        var two = ChefOffer.Read(packet with { Z = (int)ChefStyle.None }, ChefStyle.Cloak);
+        Assert.Equal(2, two.Count);
+        Assert.Equal(ChefStyle.None, two.At(3));
+        Assert.Equal(0, ChefOffer.Read(packet, ChefStyle.Listen).Count);
+        Assert.Equal(0, ChefOffer.Read(packet with { X = (int)ChefStyle.None }, ChefStyle.None).Count);
+        foreach (var invalid in new[]
+        {
+            packet with { Kind = EffectKind.Alert }, packet with { Yaw = 1 }, packet with { Yaw = float.NaN },
+            packet with { Y = packet.X }, packet with { Z = packet.X }, packet with { Z = packet.Y },
+            packet with { Y = (int)ChefStyle.None }
+        })
+            Assert.Equal(0, ChefOffer.Read(invalid, ChefStyle.Cloak).Count);
+        foreach (float bad in new[] { -1f, .5f, 7f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
+        {
+            Assert.Equal(0, ChefOffer.Read(packet with { X = bad }, ChefStyle.Cloak).Count);
+            Assert.Equal(0, ChefOffer.Read(packet with { Y = bad }, ChefStyle.Cloak).Count);
+            Assert.Equal(0, ChefOffer.Read(packet with { Z = bad }, ChefStyle.Cloak).Count);
+        }
+    }
+
     [Fact]
     public void EveryChefSelectionDealsEachEnabledStyleAtMostOnce()
     {

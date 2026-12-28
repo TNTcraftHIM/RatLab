@@ -19,6 +19,7 @@ internal static partial class RoomChecks
             bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(rat);
             Check("default prices are 35 for a rush and 5 for a held pull",
                 Tuning.Current.StrongCost == 35 && Tuning.Current.PullCost == 5);
+            Check("the default chef shove is 3.5 metres", Plugin.ShoveTenths == 35);
             Check("O starts with a timed meal, full hunger and no strength", ready && rat.IsControlled &&
                 rat.HungerAmountVar.Value == 1 && HunterLabel(Words.JobName(Job.Strongman)) &&
                 Jobs.State(rat) is { Job: Job.Strongman, Energy: 0, Wait: 0 });
@@ -78,6 +79,7 @@ internal static partial class RoomChecks
             Check("restarting O clears the reserve, cooldown and step", !PrepCounter.Root && !Exercises.LaunchAlly &&
                 Jobs.State(rat) is { Energy: 0, Wait: 0 } && rat.HeldObject);
             yield return CheckStrengthWall(rat);
+            yield return CheckShoveWall(rat);
         }
         finally
         {
@@ -123,7 +125,7 @@ internal static partial class RoomChecks
         Check("F spends 35 once and starts five seconds of cooldown", cast is { Energy: 65, Cooldown: 5 } &&
             cast.Wait > 4.75f && !Jobs.Use(rat) && Jobs.State(rat).Energy == cast.Energy);
         bool kept = Held();
-        float until = Time.fixedTime + .45f;
+        float until = Time.fixedTime + .75f;
         var step = new WaitForFixedUpdate();
         while (Time.fixedTime < until)
         {
@@ -131,10 +133,12 @@ internal static partial class RoomChecks
             kept &= Held() && Jobs.State(chef).GripLock == 0;
         }
         float travel = Vector3.Dot(rat.CharacterController.transform.position - start, ahead);
-        float push = Vector3.Dot(chef.CharacterController.transform.position - target, ahead);
-        Room.Trace($"Strongman impact run={travel:F3} push={push:F3} held={kept}");
-        Check("forward contact pushes the chef one metre and keeps both grip references",
-            travel is > 1.1f and < 1.75f && push is > .85f and < 1.12f && kept);
+        var displacement = chef.CharacterController.transform.position - target;
+        float push = Vector3.Dot(displacement, ahead);
+        float side = Vector3.Dot(displacement, Vector3.Cross(Vector3.up, ahead));
+        Room.Trace($"Strongman impact run={travel:F3} push={push:F3} side={side:F3} held={kept}");
+        Check("forward contact pushes the chef 3.5 metres and keeps both grip references",
+            travel is > 1.1f and < 1.75f && push is > 3.35f and < 3.62f && Mathf.Abs(side) < .08f && kept);
         Snapshot("strongman-push");
         if (Held())
             grip.StartInteract(chef);
@@ -248,5 +252,46 @@ internal static partial class RoomChecks
         Check("a held pull costs five even when the remaining reserve cannot cover a rush",
             rat.IsHeldByChef && Exercises.Chef.HeldRat == rat && pulled is { Energy: 10, Wait: > 0 } &&
             pulled.Wait <= waiting && !Jobs.Use(rat) && Jobs.State(rat).Energy == 10);
+    }
+
+    private static IEnumerator CheckShoveWall(RatController rat)
+    {
+        Room.Select(Course.Strongman);
+        yield return Delay(.4f);
+        rat.HeldObject.Drop(rat);
+        Exercises.StrengthG();
+        yield return EatStrengthCube(rat);
+        var chef = Exercises.Chef;
+        var body = chef.CharacterController;
+        var origin = body.bounds.center;
+        var ahead = LayoutDrills.Flat(rat.FirstPersonCameraPosition.forward).normalized;
+        var wall = new GameObject("Practice shove doorway and thin blocker");
+        try
+        {
+            wall.transform.SetPositionAndRotation(origin + ahead * (body.bounds.extents.x + .81f), Quaternion.LookRotation(ahead));
+            // 先经过比胶囊略宽的门洞，再碰 2 厘米厚的隔板。门柱不能把居中通过的厨师拦在洞口。
+            foreach (float side in new[] { -1f, 1f })
+            {
+                var jamb = wall.AddComponent<BoxCollider>();
+                jamb.center = new Vector3(side * (body.bounds.extents.x + body.skinWidth + .30f), 0, -.65f);
+                jamb.size = new Vector3(.50f, 3f, .02f);
+            }
+            wall.AddComponent<BoxCollider>().size = new Vector3(2f, 3f, .02f);
+            Physics.SyncTransforms();
+            rat.TauntServerRpc();
+            yield return Delay(.4f);
+            var stop = body.bounds.center;
+            float travel = Vector3.Dot(stop - origin, ahead);
+            wall.SetActive(false);
+            yield return Delay(.4f);
+            Room.Trace($"Strongman thin wall travel={travel:F3} drift={Vector3.Distance(body.bounds.center, stop):F3}");
+            Check("a chef passes through the doorway and stops at the thin wall without stored movement",
+                travel is > .65f and <= .82f && Vector3.Distance(body.bounds.center, stop) < .025f &&
+                Jobs.State(rat) is { Energy: 15, Wait: > 0 } && Jobs.State(chef).GripLock == 0);
+        }
+        finally
+        {
+            Object.Destroy(wall);
+        }
     }
 }

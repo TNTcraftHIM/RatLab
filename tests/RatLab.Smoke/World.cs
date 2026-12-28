@@ -34,13 +34,20 @@ public enum InteractionType { Instant, Status_Automatic, Status_RequireInteracti
 public class StartScreen { }
 public class GameMessageElement
 {
-    public class Label { public bool richText = true; public string text; }
+    public class Label : UnityEngine.Object { public bool richText = true; public string text; }
     public Label MessageText = new();
     public float Timer;
     public bool PlaySoundOnDestroy = true;
 }
+public class InteractElement : Component
+{
+    public bool Enable;
+    public string ControlName;
+    public GameMessageElement.Label ControlText = new(), InteractText = new();
+}
 public class GameScreen
 {
+    public List<InteractElement> InteractElements = new();
     [MethodImpl(MethodImplOptions.NoInlining)]
     private string GetTextForInteractionKey(InteractionKey key, InteractionType interactionType) =>
         (interactionType == InteractionType.Status_RequireInteraction ? "Hold " : "") +
@@ -68,7 +75,7 @@ public class GameCanvas : Component
     public void SetScreen<T>() where T : new() => CurrentScreen = new T();
     public T GetScreen<T>() where T : new() => CurrentScreen is T screen ? screen : new T();
 }
-public class GameCamera : Component
+public partial class GameCamera : Component
 {
     public static GameCamera instance = new();
     public bool InFreeModeOrEndOfGame;
@@ -150,10 +157,19 @@ public partial class GameManager : Behaviour
     public List<PlayerController> AllPlayerControllers => RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts).ToList();
     public TrapRatInteractable RatCage = new();
     public List<float> alerts = new();
+    public readonly List<(string Id, Vector3 Point)> NamedAlerts = new();
+    public readonly List<string> VisibleAlerts = new();
     public void ThunderClientRpc() => UiProbe.Thunder++;
     [MethodImpl(MethodImplOptions.NoInlining)] public void ShowAlertClientRpc(Vector3 worldPos) => alerts.Add(worldPos.x);
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public void ShowAlertWithIdClientRpc(Vector3 worldPos, Unity.Collections.FixedString64Bytes id) => alerts.Add(worldPos.x);
+    public void ShowAlertWithIdClientRpc(Vector3 worldPos, Unity.Collections.FixedString64Bytes id)
+    {
+        alerts.Add(worldPos.x);
+        NamedAlerts.Add((id.ToString(), worldPos));
+        // ContractCheck checks this native branch against the installed game.
+        if (GetControlledPlayerController() is not RatController)
+            VisibleAlerts.Add(id.ToString());
+    }
     public PlayerController GetControlledPlayerControllerForClient(ulong id) =>
         RatControllers.Cast<PlayerController>().Concat(ChefControllers).Concat(Ghosts)
             .FirstOrDefault(p => p.ControllingClientIdVar.Value == id);
@@ -204,7 +220,7 @@ public class ChefBot : Behaviour
     public const float BotFov = 75f, BotAspect = 1.7778f;
     public LayerMask VisibilityMask = new() { value = 1 };
 }
-public class ChefController : PlayerController
+public partial class ChefController : PlayerController
 {
     public ChefBot Bot = new();
     public V<bool> IsBotVar = new();
@@ -248,7 +264,9 @@ public class ChefController : PlayerController
 public class PickUpInteractable : Interactable
 {
     public RatEatable Food;
-    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T) != null;
+    public GunInteractable Gun;
+    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T ?? Gun as T) != null;
+    public bool HoldableByChef = true;
     public bool HoldableByRat = true;
     public string ItemId;
     public PlayerController LastHeldBy;
@@ -311,11 +329,25 @@ public class RatPoison : PickUpInteractable
 {
     public V<int> UsesLeftVar = new(1);
 }
+public class GunInteractable : Interactable
+{
+    public V<int> BulletCountVar = new(1);
+    public int Shots;
+    public override void CompleteInstantInteraction(PlayerController po)
+    {
+        if (BulletCountVar.Value > 0)
+        {
+            BulletCountVar.Value--;
+            Shots++;
+        }
+    }
+}
 
 // Both native completions increment the meal counter before restoring hunger and dropping the food.
 public class RatEatable : Interactable
 {
     public float FoodAmount;
+    public V<bool> IsPoisonedVar = new();
     public PickUpInteractable PickupInteractable = new();
     public bool InstantlyEat;
     public int Meals;
@@ -376,7 +408,12 @@ public class RatController : PlayerController
     public Component GetCurrentDeathZone() => null;
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
-    public void MoveToCageClientRpc(Vector3 position, Quaternion rotation) => CharacterController.transform.position = position;
+    public int Teleports;
+    public void MoveToCageClientRpc(Vector3 position, Quaternion rotation)
+    {
+        CharacterController.transform.position = position;
+        Teleports++;
+    }
     public bool IsInCage() => !IsHeldByChef && caged;
     public Component Teleport;
     public Component GetCurrentTeleport() => Teleport;

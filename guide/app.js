@@ -174,12 +174,16 @@ function stylePool(rats) {
   return chefStyles.filter((style) => rats >= (style.minRats ?? 1));
 }
 
+function styleOffer(rats) {
+  return shuffle(stylePool(rats)).slice(0, 3);
+}
+
 function styleTiming(chef, rats) {
   const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
-  if (chef.noCooldown) return "无冷却，渐隐和渐显时移动倍率为 70%，完全隐身时为 130%，完全显形后可立即再隐身";
+  if (chef.revealCooldown) return "进出隐身移动倍率 20%，完全隐身 130%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，冷却期间每吃完一份食物减 3 秒";
   if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
-  if (chef.releaseToThrow) return "按住瞄准，松开投出，投出后冷却 " + seconds + " 秒";
+  if (chef.releaseToThrow) return "按住瞄准，松开投出，投掷无冷却，上一投结束后可再投";
   return "默认个人冷却 " + seconds + " 秒";
 }
 
@@ -311,7 +315,8 @@ function simulate() {
   const roster = drawJobs(rats, slots, allJobs);
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
-  const chef = pick(stylePool(rats));
+  const offer = styleOffer(rats);
+  const chef = offer[0];
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +
     lineup.map((r) => r
@@ -334,7 +339,19 @@ function simulate() {
   $("split").textContent = explainSplit(rats, roster.length, allJobs) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
   previewRotation(roster, rats);
-  $("cooldown").textContent = "本局厨师 · " + chef.name + " · " + styleTiming(chef, rats);
+  function previewChef(selected) {
+    $("chart").querySelector(".cook").textContent = selected.name;
+    $("cooldown").textContent = "本局厨师 · " + selected.name + " · " + styleTiming(selected, rats);
+    $("chefOptions").replaceChildren(...offer.map((style, index) => {
+      const button = document.createElement("button");
+      button.className = "option" + (style === selected ? " on" : "");
+      button.setAttribute("aria-pressed", String(style === selected));
+      button.textContent = style.name + (index === 0 ? "（默认）" : "");
+      button.onclick = () => previewChef(style);
+      return button;
+    }));
+  }
+  previewChef(chef);
   const hints = [];
   if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");

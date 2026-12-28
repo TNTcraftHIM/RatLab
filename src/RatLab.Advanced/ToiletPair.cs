@@ -19,6 +19,7 @@ internal sealed class ToiletPair
 
     internal OvenProgress State => _goal.State;
     internal PlayerController LastDropper { get; private set; }
+    internal System.Action<ClogToiletInteractable> Delivered { get; set; }
 
     // 检查整局清单，连还没揭晓的任务也要避开。测试模式下原版两侧都能收纸。
     private static bool Conflict(GameManager game) =>
@@ -111,6 +112,7 @@ internal sealed class ToiletPair
             if (Drop(bowl.IsMaleToilet, item))
             {
                 LastDropper = rat;
+                Delivered?.Invoke(bowl);
                 break;
             }
         }

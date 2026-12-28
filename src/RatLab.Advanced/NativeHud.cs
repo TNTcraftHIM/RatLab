@@ -119,7 +119,7 @@ internal static class NativeHud
 
     private static RectTransform _root, _callout;
     private static TextMeshProUGUI _hint, _warning, _prompt;
-    private static StatusLine _boost, _immunity, _injury, _hunt, _echo, _goalLock;
+    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock;
     private static string _originalPrompt, _promptAction, _promptControl;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, bool Aiming,
         bool Hunting, bool Following, byte Tier, Cue Cue) _lastSkill;
@@ -130,6 +130,8 @@ internal static class NativeHud
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, double Until) _announcedHunt;
+    private static (uint Epoch, double Until) _announcedLock;
+    private static GameMessageElement _lockNotice;
     private static bool _huntNotice;
     private static Cue _lastCue;
     private static CloakPhase _lastCloak;
@@ -204,10 +206,10 @@ internal static class NativeHud
         private readonly Color _normal;
         private (string Key, string Language, float Value, int Extra) _last;
 
-        public StatusLine(string name, Color color)
+        public StatusLine(string name, Color color, int size = 20)
         {
             _normal = color;
-            _label = HudArt.Label(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 600, 27), 20,
+            _label = HudArt.Label(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 600, size + 7), size,
                 color, TextAlignmentOptions.Left, true);
             FitSingleLine(_label, 16);
         }
@@ -219,7 +221,7 @@ internal static class NativeHud
                 return false;
             if (_label.rectTransform.anchoredPosition.y != bottom)
                 _label.rectTransform.anchoredPosition = new Vector2(6, bottom);
-            bottom += 27;
+            bottom += _label.rectTransform.sizeDelta.y;
             var current = (key, _language, value, extra);
             if (current == _last)
                 return false;
@@ -241,8 +243,9 @@ internal static class NativeHud
         _immunity = new StatusLine("Immunity", Speed);
         _injury = new StatusLine("Injury", Coral);
         _hunt = new StatusLine("Hunt", HudArt.Gold);
+        _huntCost = new StatusLine("HuntCost", HudArt.Gold);
         _echo = new StatusLine("Echo", Coral);
-        _goalLock = new StatusLine("GoalLock", HudArt.Gold);
+        _goalLock = new StatusLine("GoalLock", Amber, 27);
         FitSingleLine(_hint);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
         _warning = HudArt.Label(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
@@ -264,6 +267,8 @@ internal static class NativeHud
 
     public static void Hide()
     {
+        ChefChoiceHud.Hide();
+        ClearLockNotice();
         ActionPrompt(null, null);
         _nextText = 0;
         ScoutVision.Hide();
@@ -311,6 +316,34 @@ internal static class NativeHud
         _until = Time.unscaledTime + duration;
     }
 
+    private static void ClearLockNotice()
+    {
+        if (_lockNotice)
+            Object.Destroy(_lockNotice.gameObject);
+        _lockNotice = null;
+    }
+
+    // 用原版消息区，给稻草人和敲锅留出中央警告。换身体、重复收帧都不重播。
+    private static void DrawGoalLock(ref float bottom, double until, double server)
+    {
+        int left = until > server && until > 0 ? (int)Math.Ceiling(until - server) : 0;
+        _goalLock.Draw(ref bottom, left > 0 ? "goals.lock" : null, left);
+        if (left == 0)
+        {
+            ClearLockNotice();
+            return;
+        }
+        var current = (Session.Epoch, until);
+        if (_announcedLock == current)
+            return;
+        _announcedLock = current;
+        ClearLockNotice();
+        _lockNotice = Object.Instantiate(_screen.GameMessageElementPrefab, _screen.GameMessageParent, false);
+        _lockNotice.PlaySoundOnDestroy = false;
+        _lockNotice.Timer = 8f; // 原版计到 10 秒收起，短锁到期会提前移除。
+        _lockNotice.MessageText.text = Text.Format("goals.paused", left);
+    }
+
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
         float hunt, bool boosted, CloakPhase cloak)
     {
@@ -338,12 +371,18 @@ internal static class NativeHud
         int pressure = HuntRules.Pressure(state.HuntTier);
         int seconds = rat ? Mathf.CeilToInt(hunt) : 0;
         bool hungerOnly = seconds > 0 && (freeSprint || rat.IsHeldByChef);
-        string key = null;
+        bool capped = state.HuntTier > HuntRules.MaxTier;
+        string reason = null;
         if (seconds > 0)
-            key = pressure == 0 ? "hunt.warning" : hungerOnly ? "hunt.hunger" : "hunt.drain";
-        else if (hunting && state.HuntTier > 0)
-            key = pressure == 0 ? "hunt.tier" : "hunt.pressure";
-        bool changed = _hunt.Draw(ref bottom, key, hunting ? state.HuntTier : seconds, pressure, negative: seconds > 0 && pressure > 0);
+            reason = capped ? "hunt.warning-capped" : "hunt.warning";
+        else if (hunting)
+            reason = capped ? "hunt.tier-capped" : "hunt.tier";
+
+        // 从下往上排。上行显示实际关押数，下行只列本人受影响的消耗。
+        string cost = reason == null || pressure == 0 ? null :
+            hunting ? "hunt.pressure" : hungerOnly ? "hunt.hunger" : "hunt.drain";
+        bool changed = _huntCost.Draw(ref bottom, cost, pressure, negative: seconds > 0);
+        _hunt.Draw(ref bottom, reason, state.HuntTier, seconds);
         HuntNotice(state.HuntUntil, seconds > 0 ? pressure : 0, hungerOnly, changed);
     }
 
@@ -377,6 +416,11 @@ internal static class NativeHud
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root || _screen != screen)
             Build(screen);
+        if (actor is ChefController owner && ChefChoice.Showing(owner, out var offer, out int seconds))
+            ChefChoiceHud.Draw(screen, offer, seconds);
+        else
+            ChefChoiceHud.Hide();
+        GoalLock.Hint(actor, screen, Text);
         bool chef = state.Job == Job.Chef;
         bool ghost = actor is GhostController;
         bool dead = state.Job == Job.Ghost || (ghost && state.Job != Job.Medium) ||
@@ -398,7 +442,7 @@ internal static class NativeHud
         bool primary = playing && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
         bool breath = chef && state.BreathWait >= 0;
         bool wildcard = playing && !mole && state.RotationAt > 0;
-        if (_announcedRound != Session.Epoch && playing && !ghost)
+        if (_announcedRound != Session.Epoch && playing && !ghost && !ChefChoice.Pending)
         {
             _announcedRound = Session.Epoch;
             if (!GameManager.instance.InTestModeVar.Value && !mole && !recruited)
@@ -460,15 +504,16 @@ internal static class NativeHud
             cue = Cue.None;
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool cageBlocked = checkCage && inCage;
-        int lockSeconds = state.GoalLockUntil > 0 && state.GoalLockUntil > server
-            ? (int)Math.Ceiling(state.GoalLockUntil - server) : 0;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null, inCage || mole ? 0 : hunt, boosted, cloak);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, heard > 0 ? "listen.risk" : null, heard);
-        _goalLock.Draw(ref top, lockSeconds > 0 ? "goals.lock" : null, lockSeconds);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
+        // 左下角从下向上排。锁定另占白色操作说明上方的一行，出现时不挤动其他状态。
+        if (!dead)
+            top += _hint.rectTransform.sizeDelta.y + 4;
+        DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
         if (!playing)
         {
@@ -495,6 +540,8 @@ internal static class NativeHud
         else if (state.Job == Job.Medium && actor is GhostController spirit &&
             Projection.BodyOf(spirit) is RatController body && body)
             ScoutVision.Show(body.NetworkObjectId);
+        else if (recruited && actor is ChefController shepherd)
+            ScoutVision.ShowMole(shepherd, state);
         else
             ScoutVision.Hide();
 
@@ -606,7 +653,7 @@ internal static class NativeHud
         bool charged = state.Job is Job.Scout or Job.Medium;
         float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
         if (recruited)
-            ratio = 0f;
+            ratio = Mathf.Clamp01(active / ShepherdSwap.Seconds);
         if (puppet && (carrying || !cooling))
         {
             ratio = puppet.HungerAmountVar.Value;
@@ -884,6 +931,15 @@ internal static class NativeHud
             {
                 value = Text["shepherd.used"];
                 hint = Text["shepherd.pace"];
+                if (ShepherdSwap.Revealing(chef, state.BoostUntil))
+                {
+                    float left = Left(state.BoostUntil, chef.NetworkManager.ServerTime.Time);
+                    hint = Text.Format("shepherd.swap", Mathf.Max(.1f, left));
+                    if (Shepherd.CanSwap(chef))
+                        action = Text["action.mole-swap"];
+                    else
+                        value = Text[chef.IsHoldingItem ? "blocked.hands" : "blocked.busy"];
+                }
             }
             else if (!chef.HeldRat || chef.HeldRat.IsStunnedOrDead() || chef.HeldObject)
             {
@@ -911,8 +967,12 @@ internal static class NativeHud
                 action = aiming ? Text["action.release"] : Text["action.aim"];
                 if (aiming)
                     value = Text["bowler.aiming"];
-                hint = !chef.HeldRat ? Text["bowler.bottle"] :
-                    chef.HeldRat.RatStateVar.Value == RatController.RatState.Dead ? Text["bowler.corpse"] : Text["bowler.live"];
+                if (chef.HeldRat)
+                    hint = chef.HeldRat.RatStateVar.Value == RatController.RatState.Dead ? Text["bowler.corpse"] : Text["bowler.live"];
+                else if (chef.HeldObject is RatPoison)
+                    hint = Text["bowler.bottle"];
+                else
+                    hint = Text[chef.HeldObject.TryGetComponent<GunInteractable>(out _) ? "bowler.gun" : "bowler.food"];
             }
         }
         string key = ActionPrompt("Sprint", action);

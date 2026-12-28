@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v18";
+    internal const string Channel = "ratlab.advanced.v19";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -129,18 +129,22 @@ internal static class Session
         _host = false;
     }
 
-    public static void RequestAction()
+    // 0 沿用原主技能。1～3 选择本局候选，4 表示厨师本人已能操作。
+    public static void RequestAction(byte action = 0)
     {
-        if (Epoch == 0)
+        if (Epoch == 0 || action > 4)
             return;
         if (_host)
         {
-            Plugin.RequestAction(_network.LocalClientId);
+            if (action == 0)
+                Plugin.RequestAction(_network.LocalClientId);
+            else
+                Plugin.RequestChoice(_network.LocalClientId, action);
             return;
         }
         using var packet = new FastBufferWriter(ActionBytes, Allocator.Temp);
         packet.WriteValueSafe(_epoch);
-        packet.WriteByteSafe(0);
+        packet.WriteByteSafe(action);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
@@ -206,6 +210,8 @@ internal static class Session
                 reader.ReadByteSafe(out byte action);
                 if (action == 0)
                     Plugin.RequestAction(sender);
+                else if (action <= 4)
+                    Plugin.RequestChoice(sender, action);
             }
             return;
         }
@@ -213,7 +219,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Alert)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap)
                 FieldEffects.Play(cast);
             return;
         }
@@ -238,12 +244,17 @@ internal static class Session
         (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
         frame.Cue is >= Cue.None and <= Cue.MoleDown && TaskProgress.Valid(frame.TaskProgress) &&
-        (frame.Cue != Cue.MoleDown || (frame.Job == Job.Chef && frame.Style == ChefStyle.Shepherd &&
-            frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 != recipient)) &&
+        (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
+        (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
-        ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) && frame.HuntTier <= HuntRules.MaxTier &&
-        frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) && ValidTuning(frame.Tuning);
+        ValidTime(frame.BoostUntil) && ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) &&
+        frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) &&
+        ValidTuning(frame.Tuning);
+
+    private static bool ShepherdFrame(in Frame frame, ulong recipient) =>
+        frame.Job == Job.Chef && frame.Style == ChefStyle.Shepherd &&
+        frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 != recipient;
 
     private static bool ValidTuning(in Tuning tuning) => tuning.GlideSpeed <= 100 && tuning.GlideSprint <= 100 &&
         tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&

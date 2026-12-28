@@ -10,6 +10,7 @@
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="$(Managed)/Sirenix.Serialization.dll" Private="false" />
   </ItemGroup>
   <!-- BepInPlugin needs a constant. Use the project version without linking a production DLL. -->
   <Target Name="GenerateProbeVersion" BeforeTargets="CoreCompile">

@@ -54,11 +54,21 @@ internal static partial class RoomChecks
             yield return BowlingShot(PracticeBall.Poison, miss: true);
             Room.Select(Course.Listening);
             yield return BowlingShot(PracticeBall.Poison, miss: false);
+            foreach (var kind in new[] { PracticeBall.Gun, PracticeBall.Cheese })
+            {
+                Room.HunterG();
+                yield return BowlingShot(kind, miss: true);
+                Room.Select(Course.Listening);
+                yield return BowlingShot(kind, miss: false);
+            }
+            Room.HunterG();
+            Check("G returns from cheese to a live rat", Exercises.Ball == PracticeBall.Live && chef.HeldRat == rat);
             yield return CheckShepherd();
         }
         finally
         {
             DrillInput.Move = null;
+            DrillInput.PressUse = false;
             DrillInput.PressSprint = DrillInput.HoldSprint = DrillInput.ReleaseSprint = DrillInput.PressTaunt = false;
             Session.Style = previous;
             Room.Select(Course.Sprint);
@@ -110,13 +120,22 @@ internal static partial class RoomChecks
         bool poison = kind == PracticeBall.Poison, dead = kind == PracticeBall.Corpse;
         string sample = kind.ToString().ToLowerInvariant() + (miss ? " miss" : " hit");
         yield return Delay(.75f);
-        var bottle = chef.HeldObject as RatPoison;
-        var body = bottle ? bottle.GetComponent<Rigidbody>() : null;
+        bool reusable = kind is PracticeBall.Gun or PracticeBall.Cheese;
+        var item = chef.HeldObject;
+        var bottle = item as RatPoison;
+        var body = item ? item.GetComponent<Rigidbody>() : null;
+        var gun = item ? item.GetComponent<GunInteractable>() : null;
+        var food = item ? item.GetComponent<RatEatable>() : null;
+        int rounds = gun ? gun.BulletCountVar.Value : 0;
+        float nutrition = food ? food.FoodAmount : 0;
+        ulong itemId = item ? item.NetworkObjectId : 0;
         int uses = bottle ? bottle.UsesLeftVar.Value : 0;
-        bool held = poison ? bottle && body && bottle.IsSpawned && uses > 0 && bottle.HeldBy == chef :
+        bool held = reusable ? item && item.IsSpawned && item.HeldBy == chef && body &&
+            (kind == PracticeBall.Gun ? gun != null : nutrition > 0) :
+            poison ? bottle && body && bottle.IsSpawned && uses > 0 && bottle.HeldBy == chef :
             chef.HeldRat == ball && ball.IsHeldByChef && (ball.RatStateVar.Value == RatController.RatState.Dead) == dead;
         Check($"{sample} starts with the intended original object", Exercises.Ball == kind && held && Bowling.Ready(chef) &&
-            Jobs.State(chef) is { Style: ChefStyle.Bowler, Wait: 0 } && !target.IsStunnedOrDead() && !target.IsPoisoned);
+            Jobs.State(chef) is { Style: ChefStyle.Bowler, Wait: 0, Cooldown: 0 } && !target.IsStunnedOrDead() && !target.IsPoisoned);
         if (!held)
             yield break;
         if (miss)
@@ -126,14 +145,22 @@ internal static partial class RoomChecks
             Physics.SyncTransforms();
             yield return Delay(.14f);
         }
-        Vector3 Position() => poison ? body.worldCenterOfMass : ball.CharacterController.bounds.center;
-        bool Attached() => poison ? bottle.HeldBy == chef : ball.IsHeldByChef;
+        Vector3 Position() => body ? body.worldCenterOfMass : ball.CharacterController.bounds.center;
+        bool Attached() => item ? item.HeldBy == chef : ball.IsHeldByChef;
         double Now() => chef.NetworkManager.ServerTime.Time;
         var origin = Position();
         var goal = target.CharacterController.bounds.center;
         var eye = chef.CameraPositionTransform;
         var mode = body ? body.collisionDetectionMode : default;
         Room.Trace($"Bowl {sample} eye={eye.position:F3} forward={eye.forward:F3} hand={origin:F3} target={goal:F3} uses={uses}");
+        // 手部还会随准星转动，和正式预览在同一帧读取原物的世界短边。
+        var collider = reusable ? item.GetComponentInChildren<Collider>() : null;
+        float itemRadius = 0;
+        if (reusable)
+        {
+            var half = collider && !collider.isTrigger && collider.enabled ? collider.bounds.extents : Vector3.one * item.HoldRadius;
+            itemRadius = Mathf.Clamp(Mathf.Min(half.x, Mathf.Min(half.y, half.z)), .025f, .12f);
+        }
         bool aiming = StartAim();
         var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
         Check($"{sample} holds to preview before any spend", aiming && Attached() && line && line.enabled &&
@@ -154,7 +181,7 @@ internal static partial class RoomChecks
                 (2 * depth * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f));
             var end = line.GetPosition(line.positionCount - 1);
             // 练习场空投先碰平地，直击时用实际弧线终点与目标圆心间距独立复核接触半径。
-            float expected = miss ? (poison ? .4f : ball.CharacterController.bounds.extents.x) :
+            float expected = miss ? (poison ? .4f : reusable ? itemRadius : ball.CharacterController.bounds.extents.x) :
                 Vector3.Distance(end, target.CharacterController.bounds.center);
             float radius = ring.transform.TransformVector(ring.GetPosition(0)).magnitude;
             Room.Trace($"Bowl {sample} dot={diameter:P2} depth={depth:F3} ring={radius:F3} expected={expected:F3}");
@@ -169,7 +196,7 @@ internal static partial class RoomChecks
         Snapshot("bowl-" + kind + (miss ? "-miss" : ""));
         double start = Now();
         bool fired = EndAim();
-        Check($"{sample} release commits once", fired && Jobs.State(chef).Wait > Tuning.Current.ChefCd - .15f &&
+        Check($"{sample} release commits once without cooldown", fired && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } &&
             !EndAim() && !Room.TryChefSkill() && !Bowling.Aiming);
         if (!fired)
             yield break;
@@ -212,7 +239,7 @@ internal static partial class RoomChecks
                 travel = Mathf.Max(travel, Vector3.ProjectOnPlane(point - origin, Vector3.up).magnitude);
                 nearest = Mathf.Min(nearest, Vector3.Distance(point, goal));
                 foreach (var rat in mice)
-                    if (rat != target && (poison || rat != ball))
+                    if (rat != target && (item || rat != ball))
                         bystander |= rat.IsPoisoned || rat.IsStunnedOrDead();
             }
         }
@@ -222,9 +249,9 @@ internal static partial class RoomChecks
             ball.RatStateVar.OnValueChanged -= BallChanged;
         }
         Room.Trace($"Bowl {sample} release={released:F3} travel={travel:F3} nearest={nearest:F3} end={Position():F3} stuns={ballStun:F3}/{targetStun:F3} poison={target.IsPoisoned} uses={bottle?.UsesLeftVar.Value}");
-        Check($"{sample} actual release, flight and cooldown", released >= 0 &&
+        Check($"{sample} actual release and flight without cooldown", released >= 0 &&
             released < .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
-            !line && !marker && !ring && Jobs.State(chef).Wait > 0 && !bystander);
+            !line && !marker && !ring && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } && !bystander);
         if (poison)
         {
             Check($"{sample} bottle physics and charges", bottle.IsSpawned && bottle.IsOwner && !body.isKinematic &&
@@ -241,18 +268,78 @@ internal static partial class RoomChecks
         }
         else
         {
-            Check($"{sample} victim receives the native two-second stun only on impact",
-                !target.IsPoisoned && (miss ? targetHits == 0 : targetHits == 1 && targetStun == 2f));
+            float seconds = RatLab.Advanced.Plugin.ThrowStunTenths / 10f;
+            Check($"{sample} victim receives the native 3.5-second default stun only on impact",
+                seconds == 3.5f && !target.IsPoisoned && (miss ? targetHits == 0 : targetHits == 1 && targetStun == seconds));
+            if (reusable)
+            {
+                Check($"{sample} leaves the original object intact and consumes nothing",
+                    item && item.IsSpawned && item.NetworkObjectId == itemId && !item.HeldBy &&
+                    body && !body.isKinematic && body.collisionDetectionMode == mode &&
+                    (gun ? gun.BulletCountVar.Value == rounds : food && food.FoodAmount == nutrition));
+                if (item && item.CanBeInteractedBy(chef))
+                    item.StartInteract(chef);
+                yield return Delay(.25f);
+                Check($"{sample} can be picked up and aimed again with no cooldown",
+                    item && chef.HeldObject == item && item.HeldBy == chef && Bowling.Ready(chef) &&
+                    Jobs.State(chef) is { Wait: 0, Cooldown: 0 } && StartAim());
+                DrillInput.HoldSprint = false;
+                Bowling.CancelAim();
+                yield break;
+            }
             Check($"{sample} only a live projectile that hits is stunned",
-                (dead || miss ? ballHits == 0 : ballHits == 1 && ballStun == 2f) &&
+                (dead || miss ? ballHits == 0 : ballHits == 1 && ballStun == seconds) &&
                 (ball.RatStateVar.Value == RatController.RatState.Dead) == dead);
             if (!miss && !dead)
             {
                 Snapshot("bowler-hit");
-                yield return Delay(1.65f);
+                yield return CheckBowlerCatch(chef, ball, target, seconds);
+                float deadline = Time.time + Mathf.Max(ball.StunTimer, target.StunTimer) + .5f;
+                while ((target.IsStunnedOrDead() || ball.IsStunnedOrDead()) && Time.time < deadline)
+                    yield return null;
                 Check("both live rats recover naturally", !target.IsStunnedOrDead() && !ball.IsStunnedOrDead());
             }
         }
+    }
+
+    private static IEnumerator CheckBowlerCatch(ChefController chef, RatController ball, RatController target, float seconds)
+    {
+        // 只提供向前、转头和一次原版使用键。先走近，再等到旧的两秒窗口已过才抓。
+        var body = chef.CharacterController.transform;
+        var start = body.position;
+        float deadline = Time.time + seconds;
+        float Gap() => Vector3.ProjectOnPlane(target.CharacterController.bounds.center - body.position, Vector3.up).magnitude;
+        var step = new WaitForFixedUpdate();
+        DrillInput.Move = Vector2.up;
+        while (Time.time < deadline && Gap() > 1.2f && target.StunTimer > 0)
+            yield return step;
+        DrillInput.Move = Vector2.zero;
+        var eye = chef.CameraPositionTransform;
+        RatPickupInteractable pickup = null;
+        while (Time.time < deadline && target.StunTimer > 0 && ball.StunTimer > 0)
+        {
+            eye.LookAt(target.CharacterController.bounds.center);
+            yield return null;
+            if (seconds - target.StunTimer <= 2.1f)
+                continue;
+            pickup = chef.PossibleInteractables.OfType<RatPickupInteractable>()
+                .FirstOrDefault(p => (p.Rat == target || p.Rat == ball) && p.CanBeInteractedBy(chef));
+            if (pickup)
+                break;
+        }
+        float walked = Vector3.ProjectOnPlane(body.position - start, Vector3.up).magnitude;
+        Room.Trace($"Bowl catch walked={walked:F3} gap={Gap():F3} reach={chef.MaxGrabDistance:F3} left={target.StunTimer:F3}/{ball.StunTimer:F3}");
+        Check("bowler can walk into native grab range after the old two-second window",
+            walked > .5f && pickup && !chef.IsHoldingItem && target.StunTimer > 0 && ball.StunTimer > 0);
+        if (!pickup)
+            yield break;
+        DrillInput.PressUse = true;
+        yield return null;
+        DrillInput.PressUse = false;
+        var caught = chef.HeldRat;
+        Check("one Use grabs a stunned rat and the throw has no cooldown",
+            caught && (caught == target || caught == ball) && caught.IsHeldByChef &&
+            caught.RatStateVar.Value == RatController.RatState.Stunned && Jobs.State(chef) is { Wait: 0, Cooldown: 0 });
     }
 
     private static IEnumerator CheckShepherd()

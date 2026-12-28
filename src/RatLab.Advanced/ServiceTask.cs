@@ -45,7 +45,7 @@ internal sealed class ServiceTask : IGameGoalObject
     private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
 
     // 原版只揭晓头两项未完成任务。直接读清单和完成集合，不改动遍历中的 currentGoals。
-    private static bool Revealed(GameGoal goal)
+    internal static bool Revealed(GameGoal goal)
     {
         var game = GameManager.instance;
         if (!game || game.ChosenGoals == null)
@@ -67,6 +67,7 @@ internal sealed class ServiceTask : IGameGoalObject
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "GetAllGoals")]
     private static void GetAllGoals(List<GameGoal> __result)
     {
+        ServiceAlerts.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();
@@ -79,7 +80,11 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         if (!IsCustom(goal))
             return true;
-        __result = Card(goal);
+        var card = Card(goal);
+        __result = card;
+        // CheckWinConditions 在扣星、登记完成后再次查人。只在这一次补原版缺少的机关位置。
+        if (card._finished && Round.Active && GameManager.instance.GoalCompleted(goal))
+            ServiceAlerts.Settled(goal);
         return false;
     }
 
@@ -145,7 +150,13 @@ internal sealed class ServiceTask : IGameGoalObject
     public static void Receive(int packed)
     {
         if (!Round.Active && TaskProgress.Valid(packed))
+        {
             Progress = packed;
+            if (Session.Epoch == 0)
+                ServiceAlerts.Reset();
+            else
+                ServiceAlerts.Notify();
+        }
     }
 
     private void ClearTargets()
@@ -218,10 +229,10 @@ internal sealed class ServiceTask : IGameGoalObject
         int doors = _goals.DoorRearm ? 8 : remaining > 0 ? 10 + (int)System.Math.Ceiling(remaining * 10) :
             _goals.DoorCount;
         int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, (int)_goals.ToiletState, doors);
-        if (Progress == next)
-            return false;
+        bool changed = Progress != next;
         Progress = next;
-        return true;
+        ServiceAlerts.Notify();
+        return changed;
     }
 
     public static void Reset()
@@ -229,6 +240,7 @@ internal sealed class ServiceTask : IGameGoalObject
         _goals?.Dispose();
         _goals = null;
         Progress = 0;
+        ServiceAlerts.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();

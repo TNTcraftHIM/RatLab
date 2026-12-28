@@ -3,6 +3,17 @@ using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
+// Only synthesize a single button press. The real choice logic decides when input is allowed.
+internal static class ChefChoiceHud
+{
+    public static byte Pressed(int count)
+    {
+        byte slot = UiProbe.ChefSlot;
+        UiProbe.ChefSlot = 0;
+        return slot <= count ? slot : (byte)0;
+    }
+}
+
 // Record only what LocalView passed to the client HUD. No font, sprite or game resources required.
 internal static class NativeHud
 {
@@ -20,6 +31,7 @@ internal static class NativeHud
     }
     public static void Draw(PlayerController actor, Frame state, float age)
     {
+        GoalLock.Hint(actor, GameCanvas.instance.GetScreen<GameScreen>(), Text);
         using var packet = new FastBufferWriter(sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>(), Allocator.Temp);
         packet.WriteValueSafe(Session.Epoch);
         packet.WriteValueSafe(in state);

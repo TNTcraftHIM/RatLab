@@ -12,7 +12,6 @@ internal sealed class HostOptions
     internal static readonly TextTable Text = new(typeof(HostOptions), "settings");
 
     private const int DefaultSlots = 3;
-    private const int MinWatch = 2, MaxWatch = 20;
     private const int DefaultGoalLockSeconds = 15, MaxGoalLockSeconds = 60;
 
     private sealed class Option
@@ -42,7 +41,7 @@ internal sealed class HostOptions
     public Tuning Skills => _skills.Snapshot();
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
-    private readonly ConfigEntry<int> _slots, _goalLockSeconds, _watchTenths;
+    private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _puzzles, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
@@ -65,9 +64,6 @@ internal sealed class HostOptions
         _breath = new Option(config, "Chef", "Breath", () => Text["host.breath"]);
         _carry = new Option(config, "Chef", "QuickCarry", () => Text["host.carry"]);
 
-        // 报警时机只由房主判定，客机沿用现有的个人预警截止时间。
-        _watchTenths = config.Bind("Match", nameof(Plugin.WatchTenths), Sentry.DefaultWatchTenths,
-            new ConfigDescription(Text.Format("skill.tenths", Text["chef.watch"]), new AcceptableValueRange<int>(MinWatch, MaxWatch)));
         _chefs = JobDraw.Styles.ToDictionary(style => style,
             style => new Option(config, "Chef", style.ToString(), () => Words.StyleName(style)));
     }
@@ -77,7 +73,9 @@ internal sealed class HostOptions
     public bool Requested => _enabled.Enabled;
     public bool Shuffle => _shuffle.Enabled;
     public bool Ritual => _ritual.Enabled;
-    public int WatchTenths => Math.Min(MaxWatch, Math.Max(MinWatch, _watchTenths.Value));
+    public int WatchTenths => _skills.Watch.Value;
+    public int ShoveTenths => _skills.Shove.Value;
+    public int ThrowStunTenths => _skills.ThrowStun.Value;
     public int GoalLockSeconds => _goalLock.Enabled
         ? System.Math.Min(MaxGoalLockSeconds, System.Math.Max(1, _goalLockSeconds.Value)) : 0;
     public bool ExpandedGoals => _expandedGoals.Enabled;
@@ -124,9 +122,7 @@ internal sealed class HostOptions
         panel.Note(Text.Format("chef.listen", skills.WarningTenths / 10f));
         _chefs[ChefStyle.Scarecrow].Draw(panel, reset);
         panel.Note(Text.Format("chef.scarecrow", skills.Scarecrow));
-        int watch = panel.Step(Text["chef.watch"], reset ? Sentry.DefaultWatchTenths : WatchTenths, MinWatch, MaxWatch, 10);
-        if (watch != _watchTenths.Value)
-            _watchTenths.Value = watch;
+        _skills.Watch.Draw(panel, reset);
         _chefs[ChefStyle.Cloak].Draw(panel, reset);
         panel.Note(Text["chef.cloak"]);
         _chefs[ChefStyle.Shepherd].Draw(panel, reset);
@@ -134,6 +130,7 @@ internal sealed class HostOptions
         panel.Note(Text.Format("chef.mole-food", Shepherd.MealReduction));
         _chefs[ChefStyle.Bowler].Draw(panel, reset);
         panel.Note(Text["chef.bowler"]);
+        _skills.ThrowStun.Draw(panel, reset);
         _chefs[ChefStyle.Hunter].Draw(panel, reset);
         panel.Note(Text.Format("chef.hunter", skills.HuntSeconds));
         panel.Note(Text["chef.common"]);

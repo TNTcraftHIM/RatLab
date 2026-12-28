@@ -94,7 +94,9 @@ public class TrainingRulesTests
         }
         Assert.Equal(PracticeBall.Corpse, TrainingRules.NextBall(PracticeBall.Live));
         Assert.Equal(PracticeBall.Poison, TrainingRules.NextBall(PracticeBall.Corpse));
-        Assert.Equal(PracticeBall.Live, TrainingRules.NextBall(PracticeBall.Poison));
+        Assert.Equal(PracticeBall.Gun, TrainingRules.NextBall(PracticeBall.Poison));
+        Assert.Equal(PracticeBall.Cheese, TrainingRules.NextBall(PracticeBall.Gun));
+        Assert.Equal(PracticeBall.Live, TrainingRules.NextBall(PracticeBall.Cheese));
     }
 
     [Fact]

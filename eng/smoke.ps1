@@ -27,7 +27,7 @@ try {
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ScoutVision.cs',
+        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','FadedLit.cs','PuppetLook.cs','Bowling.cs','BowlingPoison.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs','TrapView.cs',
             'TrapModel.cs','TaskBook.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs'
@@ -49,9 +49,10 @@ try {
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
-        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" `
+        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
+        "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/TugScenarios.cs" `
-        "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" `
+        "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask

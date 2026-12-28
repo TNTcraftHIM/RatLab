@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using BepInEx.Configuration;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -72,7 +73,7 @@ internal static partial class Scenarios
         var push = Effects(before, EffectKind.Rush).Single();
         var viewer = Snapshot(Chef);
         Require(push.Id == Chef.OwnerClientId && push.Cast.Actor == Chef.NetworkObjectId && push.Cast.Yaw == 1 &&
-            Almost(push.Cast.X, 1) && Almost(push.Cast.Z, 0) && Almost(body.transform.position.x, 2f / 7f) &&
+            Almost(push.Cast.X, 1) && push.Cast.Y == 3.5f && Almost(push.Cast.Z, 0) && Almost(body.transform.position.x, 2f / 7f) &&
             Fighter.IsHeldByChef && Chef.HeldRat == Fighter && Decode<Frame>(viewer).GripLock == 0,
             "the first collision stops the charge and sends only the chef a push without dropping the passenger or banning grabs");
         Tick(start + 4.875f);
@@ -95,28 +96,44 @@ internal static partial class Scenarios
             messages.Inject(Fighter.OwnerClientId, push.Bytes);
             Chef.PhysicsTick();
             Require(Chef.CharacterController.transform.position.x == 5, "another guest cannot push the chef");
+            foreach (float bad in new[] { 0f, -.5f, .4f, .55f, 5.1f, float.NaN, float.PositiveInfinity })
+            {
+                var invalid = (byte[])push.Bytes.Clone();
+                BitConverter.GetBytes(bad).CopyTo(invalid, 28);
+                messages.Inject(0, invalid);
+                Chef.PhysicsTick();
+                Require(Chef.CharacterController.transform.position.x == 5, "an invalid shove cannot start or consume a valid stamp");
+            }
             messages.Inject(0, push.Bytes);
-            for (int step = 0; step < 10; step++)
+            for (int step = 0; step < 16; step++)
             {
                 if (step == 4)
                     messages.Inject(0, push.Bytes);
+                Chef.Velocity = new Vector3(-3.2f * Time.fixedDeltaTime);
                 Chef.PhysicsTick();
             }
-            Require(Almost(Chef.CharacterController.transform.position.x, 6) && Chef.HeldRat == Fighter,
-                "the owning chef moves one unit in total despite a duplicate push and keeps the same grip");
+            Chef.Velocity = Vector3.zero;
+            Chef.PhysicsTick();
+            Require(Vector3.Distance(Chef.CharacterController.transform.position, new Vector3(8.5f)) < .001f &&
+                Chef.HeldRat == Fighter && Chef.CanControlCharacter(),
+                "the chef travels 3.5 metres despite opposing input and a duplicate, without stun or losing grip");
         }, viewer);
 
         CheckRemoteRush();
         CheckStrongmanRotation();
-        CheckLongRush();
+        CheckLongRush(5);
+        CheckLongRush(50);
         CheckTug();
     }
 
-    private static void CheckLongRush()
+    private static void CheckLongRush(int tenths)
     {
         EnterLobby(Time.time + 1);
         SeatPlayers(1, 1);
+        var shove = (ConfigEntry<int>)_advanced.Config.Items[("Match", "ShoveTenths")];
+        shove.Value = tenths;
         StartRound(Time.time + 1, new[] { Job.Strongman }, ChefStyle.Listen);
+        shove.Value = 35;
         PickFood(Runner, 4301, .35f).CompleteInstantInteraction(Runner);
         Tick(Time.time + .125f);
         var body = Runner.CharacterController;
@@ -133,8 +150,39 @@ internal static partial class Scenarios
             Runner.PhysicsTick();
         var hit = Effects(before, EffectKind.Rush).Single();
         Require(hit.Id == Chef.OwnerClientId && hit.Cast.Actor == Chef.NetworkObjectId && hit.Cast.Yaw == 1 &&
+            hit.Cast.Y == tenths / 10f &&
             body.transform.position.z is > 1.4f and < 1.7f && Last(Runner).Energy == 0 && Last(Runner).Wait == 5,
-            "a collision in the second metre stops charging, pushes the chef once and retains the original payment");
+            "a second-metre collision keeps the opening shove distance and the original payment");
+        AsGuest(Chef, messages =>
+        {
+            var target = Chef.CharacterController;
+            target.SimulateMovement = true;
+            var start = target.transform.position;
+            messages.Inject(0, hit.Bytes);
+            for (int step = 0; step < 30; step++)
+                Chef.PhysicsTick();
+            Require(Vector3.Distance(target.transform.position - start, Vector3.forward * (tenths / 10f)) < .001f,
+                "the remote chef uses the host's distance, independent of local settings");
+
+            // Repeat on a fresh stamp. Neither a swept wall nor native side contact may leave stored movement.
+            foreach (bool swept in new[] { true, false })
+            {
+                Time.time += 1;
+                var beforeWall = target.transform.position;
+                var next = (byte[])hit.Bytes.Clone();
+                BitConverter.GetBytes((double)Time.time).CopyTo(next, 16);
+                messages.Inject(0, next);
+                Chef.PhysicsTick();
+                var atWall = target.transform.position;
+                Physics.Wall = swept;
+                target.Contact = swept ? CollisionFlags.None : CollisionFlags.Sides;
+                Chef.PhysicsTick();
+                Physics.Wall = false;
+                target.Contact = CollisionFlags.None;
+                Chef.PhysicsTick();
+                Require(atWall.z > beforeWall.z && target.transform.position == atWall, "a blocked push ends immediately at contact");
+            }
+        });
     }
 
     private static void CheckRemoteRush()

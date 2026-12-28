@@ -1,0 +1,216 @@
+using System;
+using System.Linq;
+using BepInEx.Configuration;
+using RatLab.Advanced;
+using Unity.Netcode;
+using UnityEngine;
+
+internal static partial class Scenarios
+{
+    private static void CheckChefChoice()
+    {
+        var options = JobDraw.Styles.ToDictionary(style => style,
+            style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]);
+        var old = options.ToDictionary(pair => pair.Key, pair => pair.Value.Value);
+        void Pool(params ChefStyle[] enabled)
+        {
+            foreach (var pair in options)
+                pair.Value.Value = enabled.Contains(pair.Key);
+        }
+        void Begin(ulong id = 4, ulong rats = 4, bool bot = false)
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(rats, id);
+            Chef.IsBotVar.Value = bot;
+            StartRound(Time.time);
+        }
+        // Use the normal opening draw, never the drill override. The fixture picks the first available entry.
+        Pool(ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Hunter);
+        Begin();
+        var opening = Snapshot(Chef);
+        int before = Bus.Sent.Count;
+        Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Wait == 0,
+            "the original draw is active before any client announces support");
+        Request(1, 4);
+        Request(1, 2);
+        Request(4, 2);
+        Require(Bus.Sent.Count == before, "neither a rat nor an early selection can open or change the chef's offer");
+        Request(4, 4);
+        var packet = Effects(before, EffectKind.ChefChoice).Single();
+        var offer = packet.Cast;
+        Require(Bus.Sent.Count == before + 1 && packet.Id == 4 && offer.Actor == Chef.NetworkObjectId &&
+            offer.Start == Time.time + 8 && offer.X == (int)ChefStyle.Listen && offer.Y == (int)ChefStyle.Scarecrow &&
+            offer.Z == (int)ChefStyle.Cloak && offer.Yaw == 0, "three options and the deadline reach only the chef");
+        Request(4, 4);
+        Request(1, 3);
+        Request(4, 99);
+        Require(Bus.Sent.Count == before + 1, "duplicate readiness and wrong-role requests cannot extend or redraw");
+        Request(4, 2);
+        Require(Bus.Sent.Count == before + 2 && Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 0,
+            "one private confirmation updates the chosen style without spending a cooldown");
+        var confirmed = Snapshot(Chef);
+        Request(4, 3);
+        Request(4, 4);
+        Require(Bus.Sent.Count == before + 2, "a confirmed choice cannot be replaced or reopened");
+        Request(4, 0);
+        Require(Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 30 &&
+            Effects(before, EffectKind.Scarecrow).Length == 4, "the chosen style is usable immediately");
+        CheckGuestChoice(opening, packet.Bytes, confirmed);
+
+        Begin(0);
+        Tick(Time.time);
+        UiProbe.ChefSlot = 3;
+        Tick(Time.time);
+        Require(UiProbe.ChefSlot == 0 && Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0,
+            "the host chef can take the third option through the local input path");
+        Begin(0);
+        InputController.instance.sprint = true;
+        Tick(Time.time);
+        Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 30,
+            "a primary skill on the first playable tick takes priority over opening the chooser");
+
+        Begin();
+        Request(4, 4);
+        Request(4, 1);
+        before = Bus.Sent.Count;
+        Request(4, 2);
+        Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen,
+            "explicitly keeping the first option also locks the choice");
+        Begin();
+        Request(4, 4);
+        Request(4, 0);
+        before = Bus.Sent.Count;
+        Request(4, 3);
+        Request(4, 4);
+        Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup &&
+            Last(Chef).Wait == 30, "using the default skill while choosing locks it without a second cast or refund");
+        Begin();
+        Request(4, 4);
+        Time.time += 8;
+        before = Bus.Sent.Count;
+        Request(4, 2);
+        Request(4, 4);
+        Require(Bus.Sent.Count == before, "the exact eight-second deadline rejects late choices without waiting for a tick");
+        Request(4, 0);
+        Require(Last(Chef).Style == ChefStyle.Listen && Last(Chef).Cue == Cue.Windup,
+            "timing out keeps the original draw ready to cast");
+        Begin();
+        Time.time += 19;
+        before = Bus.Sent.Count;
+        Request(4, 4);
+        Require(Effects(before, EffectKind.ChefChoice).Single().Cast.Start == Time.time + 1,
+            "late readiness cannot extend the opening window");
+        Time.time += .875f;
+        Request(4, 2);
+        Require(Last(Chef).Style == ChefStyle.Scarecrow, "the last fraction before the cutoff is playable");
+        Begin();
+        Time.time += 20;
+        before = Bus.Sent.Count;
+        Request(4, 4);
+        Request(4, 2);
+        Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen,
+            "an unmodified chef sees the usual draw and cannot reopen it later in the round");
+
+        Begin(bot: true);
+        before = Bus.Sent.Count;
+        Request(4, 4);
+        Request(4, 2);
+        Require(Bus.Sent.Count == before && Last(Chef).Style == ChefStyle.Listen,
+            "a non-owned bot is excluded even if its remote connection requests an offer");
+        Begin();
+        Request(4, 4);
+        before = Bus.Sent.Count;
+        Net.Disconnect(4);
+        Net.ConnectedClients.Add(4, new object());
+        Request(4, 2);
+        Request(4, 4);
+        Require(Bus.Sent.Count == before, "a new connection cannot inherit the former chef's options");
+        Begin();
+        Request(4, 4);
+        before = Bus.Sent.Count;
+        SeatPlayers(4, 4);
+        Request(4, 2);
+        Require(Bus.Sent.Count == before, "a replacement chef body cannot inherit the previous offer");
+
+        Pool(ChefStyle.Listen, ChefStyle.Shepherd, ChefStyle.Hunter);
+        Begin(1, 1);
+        before = Bus.Sent.Count;
+        Request(1, 4);
+        var two = Effects(before, EffectKind.ChefChoice).Single().Cast;
+        Require(two.X == (int)ChefStyle.Listen && two.Y == (int)ChefStyle.Hunter && two.Z == (int)ChefStyle.None,
+            "a solo rat removes shepherd before drawing two distinct options");
+        Request(1, 3);
+        Require(Bus.Sent.Count == before + 1, "an empty third slot cannot consume the choice");
+        Request(1, 2);
+        Require(Last(Chef).Style == ChefStyle.Hunter, "a valid second slot still works after an invalid third slot");
+        foreach (var style in new[] { ChefStyle.Listen, ChefStyle.None })
+        {
+            Pool(style);
+            Begin();
+            before = Bus.Sent.Count;
+            Request(4, 4);
+            Request(4, 1);
+            Require(Bus.Sent.Count == before && Last(Chef).Style == style,
+                "zero or one available style retains the original assignment with no offer");
+        }
+        foreach (var pair in old)
+            options[pair.Key].Value = pair.Value;
+    }
+
+    private static void CheckGuestChoice(byte[] opening, byte[] offer, byte[] confirmed)
+    {
+        AsGuest(Chef, messages =>
+        {
+            void SendSlot(byte slot)
+            {
+                UiProbe.ChefSlot = slot;
+                Tick(Time.time);
+                UiProbe.ChefSlot = 0;
+            }
+            messages.Inject(1, offer);
+            var wrong = (byte[])offer.Clone();
+            BitConverter.GetBytes(Chef.NetworkObjectId + 1).CopyTo(wrong, 8);
+            messages.Inject(0, wrong);
+            foreach (double until in new[] { double.NaN, double.PositiveInfinity, Time.time, Time.time + 90d })
+            {
+                var invalid = (byte[])offer.Clone();
+                BitConverter.GetBytes(until).CopyTo(invalid, 16);
+                messages.Inject(0, invalid);
+            }
+            SendSlot(2);
+            Require(messages.Sent.Count == 0, "a peer, wrong body or invalid deadline cannot enable the guest's number keys");
+            messages.Inject(0, offer);
+            SendSlot(2);
+            var selection = messages.Sent.Single();
+            Require(selection.Channel == TestProtocol.Channel && selection.Id == NetworkManager.ServerClientId &&
+                selection.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 2 })),
+                "the guest submits the slot to the server without a client-supplied identity or style");
+            Draw();
+            Require(UiProbe.Style == (int)ChefStyle.Listen, "the guest waits for the authoritative style change");
+            messages.Inject(0, offer);
+            SendSlot(3);
+            messages.Inject(0, confirmed);
+            messages.Inject(0, offer);
+            SendSlot(1);
+            Draw();
+            Require(messages.Sent.Count == 1 && UiProbe.Style == (int)ChefStyle.Scarecrow,
+                "duplicate offers cannot resubmit a choice before or after confirmation");
+        }, opening);
+        AsGuest(Chef, messages =>
+        {
+            Time.time += 1.625f;
+            messages.Inject(0, opening);
+            messages.Inject(0, offer);
+            UiProbe.ChefSlot = 2;
+            Tick(Time.time);
+            UiProbe.ChefSlot = 0;
+            Require(messages.Sent.Count == 0, "a late offer cannot reopen a prompt after the response timeout");
+            InputController.instance.sprint = true;
+            Tick(Time.time);
+            var cast = messages.Sent.Single();
+            Require(cast.Id == NetworkManager.ServerClientId &&
+                cast.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
+                "a guest whose server did not answer still has the normal primary action");
+        }, opening);
+    }
+}

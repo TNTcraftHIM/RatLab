@@ -308,11 +308,13 @@ class CatalogueTests(unittest.TestCase):
         self.reject(ping["cases"][0], "results", ["root"])
         self.reject(ping["cases"][0], "noRisk", True)
 
-    def test_bowling_aim_is_private_and_only_a_release_spends_the_throw(self):
+    def test_bowling_aim_is_private_and_only_poison_spends_a_dose(self):
         throw = self.moves["bowler.throw"]
         self.assertTrue({"preview_aim", "show_range", "cancel_aim", "lock_aim"} <= set(throw["groups"]["process"]))
         self.assertNotIn("tell", throw["groups"])
-        self.assertEqual(throw["groups"]["pay"], ["spend_throw", "spend_dose"])
+        self.assertEqual(throw["groups"]["pay"], ["spend_dose"])
+        self.assertIn("check_flight", throw["groups"]["gate"])
+        self.assertIn("投掷无冷却", throw["cost"])
         self.assertEqual({c["name"]: c["used"] for c in throw["cases"] if not c["results"]}, {
             "已投出但未命中": True, "瞄准取消或出手受阻": False, "起手无合格投掷物": False})
 
@@ -430,6 +432,37 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"{name}" + ("每次" if action == "tug" else "") + f"花 {points} 点", strong["job"]["effect"])
             self.assertIn(f"{points} 点", self.moves["strongman." + action]["cost"])
 
+    def test_host_only_distances_and_times_are_not_counted_as_synced_skill_fields(self):
+        src = budget.HERE.parent / "src/RatLab.Advanced"
+        tuning = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
+        settings = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"\bpublic byte \w+;", tuning)), 41)
+        for key in ("WatchTenths", "ThrowStunTenths", "ShoveTenths"):
+            self.assertNotIn(key, tuning)
+            self.assertIn(f"nameof(Plugin.{key})", settings)
+        for file, field, move, op, unit in (
+            ("RushRules", "DefaultShoveTenths", "strongman.rush", "push_chef", "米"),
+            ("BowlingRules", "DefaultStunTenths", "bowler.throw", "stun_target", "秒"),
+            ("BowlingRules", "DefaultStunTenths", "bowler.throw", "stun_passenger", "秒"),
+        ):
+            rules = (src / "Rules" / f"{file}.cs").read_text(encoding="utf-8")
+            amount = int(re.search(rf"\b{field}\s*=\s*(\d+)", rules)[1]) / 10
+            effect = next(a["effect"] for a in self.moves[move]["atoms"] if a["op"] == op)
+            self.assertIn(f"{amount:g} {unit}", effect)
+
+    def test_hunt_defaults_and_drain_cap_match_the_room_rules(self):
+        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
+        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
+        hunt = (rules / "HuntRules.cs").read_text(encoding="utf-8")
+        seconds = int(re.search(r"\bHuntSeconds\s*=\s*(\d+)", tuning)[1])
+        pressure = int(re.search(r"\bHuntPressure\s*=\s*(\d+)", tuning)[1])
+        cap = int(re.search(r"\bMaxTier\s*=\s*(\d+)", hunt)[1])
+        action = self.moves["hunter.hunt"]
+        self.assertIn(f"默认追猎 {seconds} 秒", action["trigger"])
+        for atom in action["atoms"]:
+            if atom["op"] in {"drain_food", "drain_sprint"}:
+                self.assertIn(f"每档追加 {pressure}%，最多 {cap * pressure}%", atom["effect"])
+
     def test_exemption_requires_a_real_risk_and_a_valid_branch(self):
         move = self.moves["scarecrow.double"]
         exempt = next(c for c in move["cases"] if c.get("noRisk"))
@@ -532,25 +565,27 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("slow_transition", move["groups"]["risk"])
         self.assertEqual(move["groups"]["push"], ["boost_hidden"])
         self.reject(move, "cases", move["cases"] + [{"name": "显形后继续加速", "results": ["push"], "used": True}])
-        self.assertEqual(effects["ring_bell"], "CloakSound.cs#Apply")
+        self.assertEqual(effects["heavy_steps"], "CloakSound.cs#Apply")
         self.assertEqual(effects["block_grab"], "CloakGuard.cs#Grab")
         self.assertEqual(effects["block_pickup"], "CloakGuard.cs#PickUp")
         self.assertEqual(effects["block_interactions"], "CloakGuard.cs#PrepareInteractions")
         self.assertEqual(effects["block_breath"], "Stealth.cs#Tick")
-        self.assertEqual(effects["hide_outline"], "ScoutVision.cs#Show")
+        self.assertEqual(effects["scout_counter"], "ScoutVision.cs#Show")
         self.assertEqual(effects["reveal_on_use"], "LocalView.cs#ActionPressed")
-        self.assertEqual(effects["reenter_cloak"], "ChefSkills.cs#Begin")
+        self.assertEqual(effects["start_cooldown"], "Rules/CloakRules.cs#Tick")
+        self.assertIn("scout_counter", move["groups"]["tell"])
         self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
-        self.assertTrue({"start_cooldown", "hide_proximity", "show_outline"}.isdisjoint(effects))
+        self.assertTrue({"hide_proximity", "hide_outline", "show_outline"}.isdisjoint(effects))
 
     def test_cloak_and_mole_recruitment_are_distinct_in_the_team_planner(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
-        self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐行者"])
+        self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["投掷手"])
+        self.assertEqual([idea["name"] for idea in styles if idea.get("revealCooldown") == 8], ["隐行者"])
         self.assertEqual([idea["name"] for idea in styles if idea.get("recruitsMole")], ["牧羊人"])
         self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
-        self.assertIn("无冷却", cloak["cost"])
+        self.assertIn("完全显形后冷却 8 秒", cloak["cost"])
         self.assertIn("使用键", cloak["trigger"])
 
     def test_integer_scales_are_closed_and_complete(self):

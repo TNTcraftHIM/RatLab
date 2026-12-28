@@ -45,6 +45,14 @@ public sealed partial class TrioProbe
             GuestEmit(cast, recipient);
             return;
         }
+        if (Read(cast, "Kind").ToString() == "Rush" && (float)Read(cast, "Yaw") == 1)
+        {
+            float metres = (float)Read(cast, "Y");
+            _badPacket |= !Host || recipient != _chef.OwnerClientId || (ulong)Read(cast, "Actor") != _chef.NetworkObjectId ||
+                metres != DefaultShove || Mathf.Abs((float)Read(cast, "X") - 1f) > .001f || Mathf.Abs((float)Read(cast, "Z")) > .001f;
+            Log($"pushCast recipient={recipient} metres={metres:F3}");
+            return;
+        }
         if (!IsPull(cast))
             return;
         ulong actor = (ulong)Read(cast, "Actor");

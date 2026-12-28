@@ -915,11 +915,15 @@ internal static partial class Scenarios
             Draw("技能鼠上限+");
         BackToRules();
         OpenPage("厨师流派");
+        Require(UiProbe.Steps.Count == 2 && Draw("报警前等待（秒）+") && Draw("投掷击晕（秒）-") &&
+            UiProbe.Steps["报警前等待（秒）"] == 7 && UiProbe.Steps["投掷击晕（秒）"] == 34,
+            "both host timers remain editable on the chef styles page with the styles disabled");
         Draw("恢复本页默认");
         Draw();
         Require(UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
-            UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
-            "reset restores all six chef styles");
+            UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"] &&
+            UiProbe.Steps["报警前等待（秒）"] == 6 && UiProbe.Steps["投掷击晕（秒）"] == 35,
+            "reset restores all six chef styles and their two timers");
         BackToRules();
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait < 0,
@@ -985,7 +989,7 @@ internal static partial class Scenarios
             Reject(186, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
             var body = BitConverter.GetBytes(Runner.NetworkObjectId);
             Reject(187, body.Concat(body).ToArray(), "a puppet cannot wear itself");
-            Reject(227, new byte[] { 4 }, "pressure cannot exceed three caged rats");
+            Reject(227, new byte[] { 32 }, "a room with one chef cannot hold more than 31 caged rats");
             foreach (float distance in new[] { -2, -.1f, 12.1f, float.NaN, float.PositiveInfinity })
                 Reject(228, BitConverter.GetBytes(distance), "trap distance must be the disabled sentinel or between zero and twelve");
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
@@ -1208,7 +1212,7 @@ internal static partial class Scenarios
     {
         SeatPlayers(12, 4);
         UnityEngine.Random.PickLast = true;
-        EnterLobby(480);
+        EnterLobby(479);
         var cloak = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Cloak))];
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
         var bowler = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Bowler))];
@@ -1228,15 +1232,15 @@ internal static partial class Scenarios
             Draw("恢复本页默认");
             BackToRules();
         }
-        StartRound(481);
+        StartRound(479.75f);
         Require(Last(Chef).Style == ChefStyle.Cloak && Last(Chef).Wait == 0 && Last(Chef).Cloak == CloakPhase.None,
             "the selected cloak style starts visible");
         Request(4, 0);
-        Tick(481.75f);
+        Tick(481);
         Request(4, 0);
         Tick(482.8125f);
-        Require(Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0 && Last(Chef).Cloak == CloakPhase.None,
-            "even the largest room applies no cooldown to a completed cloak");
+        Require(Last(Chef).Wait is > 7.95f and <= 8f && Last(Chef).Cooldown == 8 && Last(Chef).Cloak == CloakPhase.None,
+            "cloak recovery stays at eight seconds even in the largest cooldown tier");
         AssignDrill(Game.RatControllers.Select(rat => Last(rat).Job).ToArray(), ChefStyle.Listen);
         Request(4, 0);
         Require(Last(Chef).Wait == 22 && Last(Chef).Cooldown == 22 && Last(Chef).Cue == Cue.Windup,
@@ -1251,8 +1255,8 @@ internal static partial class Scenarios
         bowler.Value = true;
         StartRound(484);
         Require(Last(Chef).Style == ChefStyle.Bowler && Last(Chef).Layout != 0 &&
-            Last(Chef).TaskProgress == 0 && Last(Chef).Cooldown == 22,
-            "bowler joins the draw with default map rules and the largest cooldown tier in a full room");
+            Last(Chef).TaskProgress == 0 && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0,
+            "bowler joins the draw with default map rules and no throw cooldown even in a full room");
         var frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
         var rotating = frames.Single(frame => frame.RotationAt > 0);
         var fixedJobs = frames.Where(frame => frame.RotationAt == 0).Select(frame => frame.Job).ToArray();
@@ -1354,27 +1358,33 @@ internal static partial class Scenarios
             "resetting chef settings preserves the chase page");
         BackToRules();
         OpenPage("冲锋与追猎参数");
-        var controls = new (string Title, string Field, int Default, int Min, int Max)[]
+        var shove = (ConfigEntry<int>)_advanced.Config.Items[("Match", "ShoveTenths")];
+        var controls = new (string Title, ConfigEntry<int> Entry, int Default, int Min, int Max, int Scale)[]
         {
-            ("冲锋冷却", nameof(Tuning.StrongCd), 5, 1, 60),
-            ("冲锋耗能", nameof(Tuning.StrongCost), 35, 10, 100),
-            ("拉扯耗能", nameof(Tuning.PullCost), 5, 1, 20),
-            ("追猎时长", nameof(Tuning.HuntSeconds), 8, 2, 20),
-            ("循迹加速 %", nameof(Tuning.HuntSpeed), 25, 5, 60),
-            ("每只笼鼠加耗 %", nameof(Tuning.HuntPressure), 10, 0, 20)
+            ("冲锋冷却", Skill(nameof(Tuning.StrongCd)), 5, 1, 60, 1),
+            ("冲锋耗能", Skill(nameof(Tuning.StrongCost)), 35, 10, 100, 1),
+            ("拉扯耗能", Skill(nameof(Tuning.PullCost)), 5, 1, 20, 1),
+            ("击退厨师（米）", shove, 35, 5, 50, 10),
+            ("追猎时长", Skill(nameof(Tuning.HuntSeconds)), 20, 2, 20, 1),
+            ("循迹加速 %", Skill(nameof(Tuning.HuntSpeed)), 25, 5, 60, 1),
+            ("每只笼鼠加耗 %", Skill(nameof(Tuning.HuntPressure)), 15, 0, 20, 1)
         };
-        Require(UiProbe.Steps.Count == controls.Length, "rush, tug and hunt share a separate six-control page");
-        foreach (var (title, field, initial, min, max) in controls)
+        Require(UiProbe.Steps.Count == controls.Length, "the rush and hunt page has exactly seven controls");
+        foreach (var (title, value, initial, min, max, scale) in controls)
         {
-            var value = Skill(field);
-            Require(UiProbe.Steps[title] == initial && UiProbe.Scales[title] == 1 && Draw(title + "+") && value.Value == initial + 1,
-                $"{field} increases in whole units");
+            int step = initial == max ? -1 : 1;
+            Require(UiProbe.Steps[title] == initial && UiProbe.Scales[title] == scale &&
+                Draw(title + (step > 0 ? "+" : "-")) && value.Value == initial + step,
+                $"{title} changes by one step from its default");
             value.Value = min;
-            Require(!Draw(title + "-") && value.Value == min, $"{field} stops at {min}");
+            Require(!Draw(title + "-") && value.Value == min && Draw(title + "+") && value.Value == min + 1,
+                $"{title} stops at {min} and moves up");
             value.Value = max;
-            Require(!Draw(title + "+") && value.Value == max, $"{field} stops at {max}");
+            Require(!Draw(title + "+") && value.Value == max && Draw(title + "-") && value.Value == max - 1,
+                $"{title} stops at {max} and moves down");
         }
-        Require(Draw("恢复本页默认") && controls.All(c => Skill(c.Field).Value == c.Default) && cooldown.Value == 119,
+        Require(Draw("恢复本页默认") && controls.All(c => c.Entry.Value == c.Default && UiProbe.Steps[c.Title] == c.Default) &&
+            cooldown.Value == 119,
             "resetting rush and hunt preserves the separate chase page");
         BackToRules();
         OpenPage("追逐参数");
@@ -1388,13 +1398,16 @@ internal static partial class Scenarios
     private static void CheckSkillSettings()
     {
         var defaults = Tuning.Defaults;
+        int HostSetting(string key) => ((ConfigEntry<int>)_advanced.Config.Items[("Match", key)]).Value;
+        Require(HostSetting("WatchTenths") == 6 && HostSetting("ThrowStunTenths") == 35 && HostSetting("ShoveTenths") == 35,
+            "the host keeps alert time, throw stun and knockback outside the per-frame skill payload");
         Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.PullCost == 5,
             "the scarecrow keeps the standard return windup and a tug costs five energy");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 41 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
-            defaults.StrongCd == 5 && defaults.StrongCost == 35 && defaults.HuntSeconds == 8 &&
-            defaults.HuntSpeed == 25 && defaults.HuntPressure == 10 &&
+            defaults.StrongCd == 5 && defaults.StrongCost == 35 && defaults.HuntSeconds == 20 &&
+            defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
             "all 41 settings bind independently to defaults without obsolete keys");
@@ -1416,7 +1429,7 @@ internal static partial class Scenarios
         custom.StrongCd = 60;
         custom.StrongCost = 10;
         custom.PullCost = 20;
-        custom.HuntSeconds = 20;
+        custom.HuntSeconds = 8;
         custom.HuntSpeed = 5;
         custom.HuntPressure = 0;
         void Configure(Tuning settings)

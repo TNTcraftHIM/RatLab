@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>房主追踪原物的实际位移。鼠由身体拥有者移动，药瓶走原版脱手后的刚体。</summary>
+/// <summary>房主追踪原物的实际位移。鼠由身体拥有者移动，物品走原版脱手后的刚体。</summary>
 internal sealed class Bowling
 {
     private const float Launch = 1, Stop = 2;
@@ -22,7 +22,7 @@ internal sealed class Bowling
     private readonly ChefController _chef;
     private readonly RatController _rat;
     private readonly PickUpInteractable _item;
-    private readonly Rigidbody _bottle;
+    private readonly Rigidbody _body;
     private readonly NetworkVariable<NetworkBehaviourReference> _holder;
     private readonly float _radius;
     private readonly double _start;
@@ -47,7 +47,7 @@ internal sealed class Bowling
         }
     }
 
-    private Vector3 Position => _bottle ? _bottle.worldCenterOfMass : _rat.CharacterController.bounds.center;
+    private Vector3 Position => _body ? _body.worldCenterOfMass : _rat.CharacterController.bounds.center;
 
     // 客机只用本机可见的控制权预估接触点。房主结算时仍核对在线名单。
     private static bool Target(RatController rat) => RatStatus.CanLocate(rat) &&
@@ -68,7 +68,7 @@ internal sealed class Bowling
 
     public static bool Ready(ChefController chef)
     {
-        if (!chef || !chef.IsSpawned)
+        if (_shot != null || !chef || !chef.IsSpawned)
             return false;
         var rat = chef.HeldRat;
         if (rat)
@@ -84,14 +84,25 @@ internal sealed class Bowling
         _chef = chef;
         _rat = chef.HeldRat;
         _item = chef.HeldObject;
-        _bottle = _item ? _item.GetComponent<Rigidbody>() : null;
+        _body = _item ? _item.GetComponent<Rigidbody>() : null;
         _holder = _rat ? _rat.HeldByVar : _item.HeldByVar;
-        _radius = _rat ? _rat.CharacterController.bounds.extents.x : BottleRadius(_item);
+        _radius = _rat ? _rat.CharacterController.bounds.extents.x : ItemRadius(_item);
         _start = chef.NetworkManager.ServerTime.Time;
     }
 
-    private static float BottleRadius(PickUpInteractable item)
+    private static float ItemRadius(PickUpInteractable item)
     {
+        if (item is not RatPoison)
+        {
+            // 食物与枪没有统一的盒体轴向。使用实体碰撞体短边，避免把枪管长度当半径。
+            var collider = item.GetComponentInChildren<Collider>();
+            if (collider && !collider.isTrigger && collider.enabled)
+            {
+                var half = collider.bounds.extents;
+                return BowlingRules.ItemRadius(half.x, half.y, half.z);
+            }
+            return Mathf.Clamp(item.HoldRadius, .025f, .12f);
+        }
         var box = item.GetComponentInChildren<BoxCollider>();
         if (!box)
             return Mathf.Clamp(item.HoldRadius, .025f, .08f);
@@ -101,7 +112,7 @@ internal sealed class Bowling
 
     public static bool Aiming => _aim != null;
 
-    // 只有按下才能进入瞄准。中途捡起新投掷物、冷却刚好结束或菜单返回都不能补发。
+    // 只有按下才能进入瞄准。中途捡起新投掷物、上次飞行刚结束或菜单返回都不能补发。
     public static bool PollAim(ChefController chef, bool ready)
     {
         var input = InputController.instance;
@@ -161,7 +172,7 @@ internal sealed class Bowling
 
     public static bool Begin(ChefController chef)
     {
-        if (_shot != null || !Ready(chef) || !chef.IsServer || !chef.CameraPositionTransform ||
+        if (Aiming || !Ready(chef) || !chef.IsServer || !chef.CameraPositionTransform ||
             !chef.CharacterController || Round.ControlledPlayer(chef.OwnerClientId) != chef || RatStatus.Interacting(chef))
             return false;
         var shot = new Bowling(chef);
@@ -246,8 +257,8 @@ internal sealed class Bowling
         if (!BowlingPoison.Throw(_chef, _item, _velocity))
             return false;
         _impact = _item.gameObject.AddComponent<Impact>();
-        _impact.PreviousMode = _bottle.collisionDetectionMode;
-        _bottle.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        _impact.PreviousMode = _body.collisionDetectionMode;
+        _body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         return true;
     }
 
@@ -255,7 +266,7 @@ internal sealed class Bowling
     {
         if (_rat ? !_rat.IsSpawned || !Projectile(_rat) || !_rat.CharacterController || !RatStatus.Free(_rat) ||
                 Puppet.IsShell(_rat) || _rat.IsInCage() :
-            !_bottle || !_item || !_item.IsSpawned || !_item.IsOwner || _item.HeldBy)
+            !_body || !_item || !_item.IsSpawned || !_item.IsOwner || _item.HeldBy)
             return Finish(null);
         bool touched = _impact && _impact.Touched;
         var current = touched ? _impact.Contact.point : Position;
@@ -274,7 +285,7 @@ internal sealed class Bowling
         if (hit)
             return Finish(hit);
         if (blocked)
-            return Finish(BowlingRules.CanSplash(_bottle, wall.normal.y) ? Splash(SplashCenter(wall.point)) : null);
+            return Finish(BowlingRules.CanSplash(_item is RatPoison, wall.normal.y) ? Splash(SplashCenter(wall.point)) : null);
         if (touched)
         {
             var contact = _impact.Contact;
@@ -282,7 +293,7 @@ internal sealed class Bowling
             var rat = other ? other.GetComponentInParent<RatController>() : null;
             if (rat)
                 return Finish(Target(rat) ? rat : null);
-            return Finish(BowlingRules.CanSplash(_bottle, contact.normal.y) ? Splash(SplashCenter(contact.point)) : null);
+            return Finish(BowlingRules.CanSplash(_item is RatPoison, contact.normal.y) ? Splash(SplashCenter(contact.point)) : null);
         }
         if (_rat && _airborne && _rat.IsGroundedVar.Value)
             return Finish(null);
@@ -307,7 +318,7 @@ internal sealed class Bowling
                 continue;
             var bounds = rat.CharacterController.bounds;
             var delta = bounds.center - origin;
-            float radius = BowlingRules.ContactRadius(_radius, bounds.extents.x, _bottle);
+            float radius = BowlingRules.ContactRadius(_radius, bounds.extents.x, _body);
             float first = BowlingRules.Contact(Vector3.Dot(delta, direction), delta.sqrMagnitude, radius, length, limit);
             if (!(first < best) || !Target(rat))
                 continue;
@@ -350,11 +361,13 @@ internal sealed class Bowling
             Send(Stop);
         if (!target)
             return false;
-        if (_item)
+        if (_item is RatPoison)
             return BowlingPoison.Hit(_item, target);
+        // 命中才开始计时。房主只取一次本局设置，两只鼠分别走原版拥有端的眩晕。
+        float stun = BowlingRules.StunSeconds(Plugin.ThrowStunTenths);
         if (_rat && _rat.RatStateVar.Value != RatController.RatState.Dead)
-            _rat.StunClientRpc(BowlingRules.Stun);
-        target.StunClientRpc(BowlingRules.Stun);
+            _rat.StunClientRpc(stun);
+        target.StunClientRpc(stun);
         return true;
     }
 
@@ -368,8 +381,8 @@ internal sealed class Bowling
         }
         if (!_impact)
             return;
-        if (_bottle)
-            _bottle.collisionDetectionMode = _impact.PreviousMode;
+        if (_body)
+            _body.collisionDetectionMode = _impact.PreviousMode;
         Object.Destroy(_impact);
     }
 
@@ -510,7 +523,7 @@ internal sealed class Bowling
                 point = wall.point;
                 normal = wall.normal;
                 // 撞墙只画球扫本身的半径。药瓶先落到合格表面才有溅射。
-                if (BowlingRules.CanSplash(_bottle, normal.y))
+                if (BowlingRules.CanSplash(_item is RatPoison, normal.y))
                 {
                     radius = BowlingRules.Splash;
                     offset = SplashCenter(point) - point;

@@ -1,22 +1,22 @@
-# Rat Lab v18 · Experimental quick start
+# Rat Lab v19 · Experimental quick start
 
-Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.18
+Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.19
 
-This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v18 build on every PC.
+This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v19 build on every PC.
 
-**For Advanced Versus, install the same four v18 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v18`. For player limits and rescue options alone, only the host needs API, Config and QoL.
+**For Advanced Versus, install the same four v19 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v19`. For player limits and rescue options alone, only the host needs API, Config and QoL.
 
 ## Install or update
 
 1. Close the game. Back up Rat Lab plugins outside the game folder. Move out duplicates and legacy files (`RatLab.dll`, `RatLab.Multiplayer.dll`). For v8 or earlier, move out all old Rat Lab plugins.
 2. Extract **one** ZIP into the folder containing `Rat Game.exe`.
-   - **First install** — `RatLab-v18.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
-   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v18-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change.
-3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.18.
+   - **First install** — `RatLab-v19.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
+   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v19-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change.
+3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.19.
 
-The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v18.zip`. The four core plugins run without the optional map modules or the practice room.
+The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v19.zip`. The four core plugins run without the optional map modules or the practice room.
 
-**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v18-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v18-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
+**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v19-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v19-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 
@@ -35,11 +35,19 @@ Open **RAT LAB → Room rules** on the title screen to set your own hosting defa
 
 Versus has one human chef. **Player limit** includes the host (default 16, range 2–32). Large lobbies and Steam play across computers still need testing.
 
-Each round, the game draws one chef style and gives up to three rats a special role by default. In **Rat Roles**, change **Skilled rat cap** (0–10) or enable **Roles for all** to ignore it. With all ten roles on, the default three slots give a team of three or more rats one Vanguard, one Ranger and one Support. With Roles for all, the game draws from all eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. A lone rat can play Strongman if the host enables only that role.
+Each round, the chef can choose a style. Up to three rats receive a special role by default. In **Rat Roles**, change **Skilled rat cap** (0–10) or enable **Roles for all** to ignore it. With all ten roles on, the default three slots give a team of three or more rats one Vanguard, one Ranger and one Support. With Roles for all, the game draws from all eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. A lone rat can play Strongman if the host enables only that role.
 
-The host can adjust 41 skill settings across **Chase Settings** (15), **Scouting & Support** (10), **Chef Settings** (10) and **Rush & Hunt** (6). **Reset this page** affects just that page. **Apply balance update** restores eight values for Echo, Warden, Medium and Glider. It leaves the other 33 values alone. If an older configuration still gives the scarecrow 6 seconds, you can change just its duration to 10 seconds.
+The host can adjust 41 synced skill settings across **Chase Settings** (15), **Scouting & Support** (10), **Chef Settings** (10) and **Rush & Hunt** (6). **Reset this page** affects just that page. **Apply balance update** restores eight values for Echo, Warden, Medium and Glider. It leaves the other 33 values alone. If an older configuration still gives the scarecrow 6 seconds, you can change just its duration to 10 seconds.
 
-To adjust the Warden’s alarm delay, open **Chef Styles → Time to alert (s)**. The default is **0.6 seconds**, adjustable from **0.2 to 2 seconds** in **0.1-second steps**. The host checks continuous visibility using the value set for the next round. This option is separate from the 41 skill settings. Scarecrow duration (10 seconds) and return windup (0.8 seconds) remain under **Chef Settings**.
+Three additional host settings take effect next round. Each changes in steps of 0.1 m or 0.1 seconds. These settings are separate from the 41 values synced each round.
+
+| Page | Setting | Default | Range |
+| --- | --- | ---: | ---: |
+| Rush & Hunt | Chef knockback (m) | 3.5 m | 0.5–5.0 m |
+| Chef Styles | Throw stun (s) | 3.5 s | 1.0–6.0 s |
+| Chef Styles | Time to alert (s) | 0.6 s | 0.2–2.0 s |
+
+**Upgrading keeps your existing settings.** To use the v19 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
 
 ## Rat roles
 
@@ -48,9 +56,9 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
 - **Trickster** — On the ground with empty hands, send a mirrored decoy and gain a burst of sprint acceleration.
 - **Brawler** — Sprint without spending stamina for 4 seconds or tap Taunt 10 times to escape a grab. Both share a 45-second cooldown.
 - **Puppeteer** — Disguise yourself as a nearby teammate or corpse. The chef grabs them instead. A live teammate can only watch and talk until the disguise ends.
-- **Strongman** — Finish eating to build Power, even when full. A meal worth half a Fullness bar gives 50 Power. Start at 0 and store up to 100. Empty your hands and press Taunt to rush up to 2 m in 0.28 seconds. You can rush alone. The first hit shoves the chef up to 1 m or tosses a free teammate up to 2 m forward and 1.05 m upward. Walls stop you. The chef keeps their grip and can still grab you. Each rush costs 35 Power by default and starts a 5-second cooldown, even if you miss.
+- **Strongman** — Finish eating to build Power, even when full. A meal worth half a Fullness bar gives 50 Power. Start at 0 and store up to 100. Empty your hands and press Taunt to rush up to 2 m in 0.28 seconds. You can rush alone. The first hit shoves the chef up to 3.5 m by default without stunning them, or tosses a free teammate up to 2 m forward and 1.05 m upward. Walls stop you. The chef keeps their grip and can still grab you. Each rush costs 35 Power by default and starts a 5-second cooldown, even if you miss.
   - **Tug** — While held, tap Taunt repeatedly to tug the chef sideways and turn their view slightly left or right. Each tug costs 5 Power, with at least 0.2 seconds between tugs. You can tug while Rush is cooling down. Tugging briefly slows the chef’s forward movement. The chef can steer back, look up or down and interact. Tugging alone won’t free you.
-- **Scout** — See the chef and nearest revealed, unfinished goal through walls. Toggle off to save charge.
+- **Scout** — See the chef through walls, even while the Phantom is invisible. You also see the nearest revealed, unfinished goal. Toggle off to save charge.
 - **Glider** — Empty your hands. Walk into walls to climb, tap Jump to push off or hold Jump while falling to glide.
 - **Wildcard** — Switch skills every 30 seconds. Some turns have no skill. You gain Power from eating only while your current skill is Strongman. Switching skills or reviving preserves Power and cooldowns. A new round resets them.
 - **Medium** — Leave your body, even in the cage. Press Taunt near your purple outline before your reserve runs out (max 16 seconds) or your body dies.
@@ -61,32 +69,35 @@ In the cage, only Medium and Magician can use their skills. Wildcard follows the
 
 ## Chef styles
 
-The chef draws one of six styles. A one-rat round excludes Shepherd. Use **Sprint** (Left Shift or RT). Tap for most styles. Hold to aim as the Bowler. Start empty-handed unless you're the Shepherd or Bowler. **Use** defaults to E. F controls the flashlight.
+At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. If time runs out, the first option stays selected. A one-rat round excludes Shepherd. Use **Sprint** (Left Shift or RT). Tap for most styles. Hold to aim as the Bowler. Start empty-handed unless you're the Shepherd or Bowler. **Use** defaults to E. F controls the flashlight.
 
 - **Echo** — After a 1.8-second warning, mark free rats still running. If you hit anyone, tap **Sprint** again with empty hands within 6 seconds of that first check. The second strike warns only the rats you marked. After 0.4 seconds, it roots those still detectable for 0.6 seconds and marks their new positions. Each marker lasts 1.5 seconds by default.
   - **As a rat**, stop to dodge the first strike. Stopping won’t save you from the second. Hide in a container before it lands. A new body after a revive is safe. While rooted you can still turn, fall and use nearby objects, but you can’t walk or jump.
 - **Warden** — Tap Sprint with empty hands to place a robot chef scarecrow. It stays still for 10 seconds by default, faces the direction you placed it and cannot grab rats. It watches for free rats up to 10 m ahead. Picking something up or grabbing a rat ends the watch early.
   - **As a rat**, watch for the warning and countdown. Break line of sight to reset your timer. If the same rat stays in sight for the full delay (0.6 seconds by default), the scarecrow’s eyes turn red and stay red until it disappears. It alerts the chef once, marking only the scarecrow’s position.
   - **To return**, tap Sprint again while the scarecrow is still there. It shakes silently during the 0.8-second windup. You cannot grab until you land. Press Use as soon as you arrive. Earlier inputs do not queue a grab.
-- **Phantom** — Two bells fade you out in 0.7 seconds. Tap Sprint or Use while invisible to fade back in over 1.05 seconds with three bells. Walking and crouch-walking acceleration drops to 70% of normal during either transition, rises to 130% while fully invisible and returns to normal once visible. Going prone is unchanged. Press Use again to grab. There is no cooldown.
+- **Phantom** — Tap **Sprint** with empty hands. Two heavy, shaking steps signal a 1.2-second fade into invisibility. Tap **Sprint** or **Use** to reappear over 1.8 seconds with three heavy steps and camera shake. Walking and crouch-walking acceleration drops to 20% of normal during both transitions and rises to 130% while invisible. A Scout can see you with their skill. Once visible, press **Use** again to grab. The fixed 8-second cooldown starts when you finish reappearing.
 - **Shepherd** — While holding a conscious rat, tap **Sprint** to release it and recruit it as your **Mole**. Every recruitment requires another connected rat who can act freely outside the cage. Only one Mole can serve at a time.
+  - **Swap with your Mole.** You see your Mole outlined when in sight. If a ping finds at least one free rat, you can see the Mole through walls for up to 3 seconds. Tap **Sprint** with empty hands during that window to swap places with the Mole once. Both participants need safe destinations.
   - **Follow a ping.** With empty hands, face an active ping and move toward it on the ground. Walking and crouch-walking acceleration increase by 25%. The marker stays where the rat was seen and lasts 1.5 seconds by default. Multiple markers do not stack. The boost ends if you stop, move sideways, back up, leave the ground, pick something up or let the marker expire.
   - **Replace a Mole.** You can recruit again only after your Mole dies and before they revive. A disconnect alone does not count. If the Mole revives first, they keep their role. If you recruit someone else first, the former Mole rejoins the rat team and revives as a regular rat. The new Mole inherits the remaining ping cooldown.
   - **As the Mole**, you win with the chef and stay full. Press **Taunt** to ping visible free rats for the chef. A ping with no targets still starts cooldown. Each meal you finish cuts 3 seconds off the current cooldown, down to zero. You cannot save extra seconds for the next ping.
-- **Bowler** — Hold **Sprint** to aim and release to throw. Only you see the arc, the predicted point of contact and a thin ring showing the collision or splash radius. Turn to adjust your aim, up to 6 m. Holding longer adds no range. A live rat stuns itself and the first rat it hits for 2 seconds. A corpse only stuns the target. Poison affects at most one rat and costs a dose only on a hit. A successful throw starts cooldown, even if you miss. Dropping or switching items, losing your grip or opening the menu cancels aim without a cooldown.
-- **Hunter** — Start an 8-second Hunt. Look down and follow fresh pawprints with empty hands for a 25% movement boost. You can grab any rat. Crossing tracks, running against them or carrying something gives no trail boost. Prints stay on the ground and cannot be seen through walls.
+- **Bowler** — Hold **Sprint** to aim and release to throw. Only you see the arc, the predicted point of contact and a thin ring showing the collision or splash radius. Turn to adjust your aim, up to 6 m. Holding longer adds no range. A live rat stuns itself and the first rat it hits for 3.5 seconds by default. A corpse, gun or food that restores Fullness stuns only the target for the same duration. The stun setting does not affect poison bottles. Poison affects at most one rat and costs a dose only on a hit. Throwing has no skill cooldown. Once the previous throw lands or hits, pick up another eligible item or rat to throw again. Dropping or switching items, losing your grip or opening the menu cancels aim.
+- **Hunter** — Start a Hunt lasting 20 seconds by default. Look down and follow fresh pawprints with empty hands for a 25% acceleration boost. You can grab any rat. Crossing tracks, running against them or carrying something gives no trail boost. Prints stay on the ground and cannot be seen through walls.
 
-Hunt starts its cooldown when activated. Echo, Warden, Bowler, Hunter and the Mole’s ping use the opening rat count. The base cooldown is 30 seconds for 1–7 rats, 26 for 8–11 and 22 for 12 or more. Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. Skipping it costs nothing extra.
+Hunt starts its cooldown when activated. Echo, Warden, Hunter and the Mole’s ping use the opening rat count. The base cooldown is 30 seconds for 1–7 rats, 26 for 8–11 and 22 for 12 or more. Using Echo’s second strike extends the original cooldown by 5 seconds even if it misses. Skipping it costs nothing extra.
 
-During Hunt, each live caged rat counts immediately, up to three. Prints last 4 seconds plus 0.5 seconds per caged rat. Each adds 5 percentage points to the trail boost and increases other rats’ normal Fullness drain and sprint cost outside the cage by 10% of the original cost. With two caged, the chef gains 35% acceleration on the trail and sprinting costs rats 24% stamina per second instead of 20%. Rat speed stays the same. Rescues reduce the bonus immediately. The Mole is exempt.
+During Hunt the lower-left display shows the actual number of live rats in the cage. Only the first three count toward bonuses. Each adds 0.5 seconds to the 4-second pawprint history and 5 percentage points to the 25% trail acceleration boost. By default, each also raises normal Fullness drain and sprint cost for rats outside the cage by 15%, up to 45%. The Mole is exempt. Rat speed stays the same.
 
-If an older configuration still charges 50 Power for a rush, change **Rush cost** to 35. **Rush & Hunt** lets the host set Rush cooldown (1–60 s), Rush cost (10–100 Power), Tug cost (1–20 Power), Hunt duration (2–20 s), Trail speed (5–60%) and Drain per rat (0–20%).
+For example, four caged rats show as four, but the added cost stays at 45%. A sprint that normally costs 20% stamina per second now costs 29%. Rescuing one leaves three and the same bonus. Rescuing a second leaves two and drops sprint cost to 26% per second.
+
+If an older configuration still charges 50 Power for a rush, change **Rush cost** to 35. Alongside **Chef knockback (m)**, **Rush & Hunt** offers six synced controls. Set **Rush cooldown** (1–60 s), **Rush cost** (10–100 Power), **Tug cost** (1–20 Power), **Hunt duration** (2–20 s), **Trail speed %** (5–60%) and **Drain % per rat** (0–20%).
 
 **Move empty cage** is off by default. If enabled, approach a closed, empty cage with empty hands. Aim at the door or the cage body. Follow the on-screen prompt and hold **Use** (E by default) for 0.8 seconds. Other regular interactions take priority. Releasing the key or looking away cancels the move. A successful move starts a 60-second cooldown.
 
 ## Map & Goals
 
-Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs.
+Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
 
 Press **Tab** for the rooms of revealed goals. The 384 restaurant layouts can move the coffee machine, sleeping pills, TV, tape, safe and wine bottle. Look in Storage, the bar or the dining room for the junction box. The computer stays in the office. The revive circle shuffles separately.
 
@@ -94,8 +105,8 @@ Press **Tab** for the rooms of revealed goals. The 384 restaurant layouts can mo
   - **If you’re injured**, you’ll let out a short squeak of pain after moving continuously for 0.4 seconds once awake. Squeaks are at least 2 seconds apart. Stop moving to stay quiet. Walk a total of 12 m to recover. Pausing keeps your progress. Only horizontal movement counts. Being carried, jumping, teleporting and swapping don’t count.
   - **To help a teammate**, approach with empty hands, aim at the injured rat and hold Use for 1 second. The prompt reads **Treat injury** or, if they’re still stunned, **Revive and treat injury**.
 - **Mixed math puzzles** (on) — The office computer keeps the original number of problems. Aim at a digit and press Use once to wake the screen. Enter the missing number, then use Enter on the in-game keypad. Expect addition, subtraction, multiplication and missing terms. For `?+9 = 14`, enter 5. A wrong answer clears your input and keeps the problem.
-- **Goal lock** (off) — Finish a main goal to pause the others for 15 seconds (range 1–60). The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — If everyone reports the same Advanced version before the round starts, three new tasks can appear in the restaurant. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each counts toward the main objective, costs a star on completion and follows Goal lock.
+- **Goal lock** (off) — Finish a main goal to pause the others for 15 seconds (range 1–60). A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
+- **More tasks** (on) — If everyone reports the same Advanced version before the round starts, three new tasks can appear in the restaurant. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each counts toward the main objective, costs a star on completion and follows Goal lock. The chef hears an alert and sees the direction of the device just used. Both sides briefly see where the action happened. This reveals neither the rat nor the next target.
   - **Run both microwaves at once.** Shut the doors on the kitchen and storage microwaves and make sure their running times overlap. If both were running when the task appeared, restart one.
   - **Drop a paper ball into each toilet.** Put one in the men’s restroom and one in the women’s. Two balls in the same toilet only count once.
   - **Keep two kitchen doors ajar for 2 seconds.** Choose any two of the east, north and west doors. Fully open doors do not count. If prompted, close doors until only one is ajar, then crack another open.
@@ -110,10 +121,10 @@ The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in you
 | **6**, then **V** | Cycle to Warden. Tap **Left Shift** to place a scarecrow and again to return. **G** toggles movement. **Y** starts or exits the bait demonstration. |
 | **6**, then **V** | Cycle to Hunter. Press **Left Shift** and follow the moving rat. Press **G** to cycle through 0–3 caged rats. |
 | **6**, then **V** | Cycle to Shepherd. Press **Left Shift** to recruit a rat. As the Mole, press **F** to ping and return to the chef’s view. |
-| Shepherd practice · Chef | With empty hands, press **Y** to simulate the Mole’s death and pick up a candidate. If you are still empty-handed, press **Y** again. Press **Left Shift** to recruit again. Check the new Mole’s remaining ping cooldown. |
+| Shepherd practice · Chef | If a ping finds a rat, press **Left Shift** with empty hands within 3 seconds to swap with your Mole once. To try recruiting again, press **Y** to simulate the Mole’s death and pick up a candidate. If you are still empty-handed, press **Y** again. Press **Left Shift** to recruit again. Check the new Mole’s remaining ping cooldown. |
 | Shepherd practice · Mole | Press **G** to switch back to the Mole. With empty hands, press **Y** for a cheese wedge and hold the right mouse button to eat it. Press **G** to return to the chef. |
 | **6** / **8** | Cycle to Echo in lesson **6**. Tap **Left Shift** to mark the running rat, press **G** to stop it and tap **Left Shift** again. In lesson **8**, keep running through the first warning to experience the root. |
-| **6**, then **V** | Cycle to Bowler. Hold **Left Shift** to adjust the arc and release to throw. Press **G** to switch between a live rat, a corpse and a bottle. |
+| **6**, then **V** | Cycle to Bowler. Hold **Left Shift** to adjust the arc and release to throw. Press **G** to switch between a live rat, a corpse, a bottle, a gun and a piece of cheese. |
 | **M** | Place a trap, then press **G** to trigger it. **T** cycles through the injured rat, a teammate and the chef. Hold **E** as the teammate to treat the injury. |
 | **,** / **.** | Comma starts computer practice. Period starts the toilet challenge. Press **G** to get paper and **G** again to drop it. **T** switches sides. |
 | **Semicolon** / **Apostrophe** | Semicolon starts door practice. Press **E** to push a door and **T** to switch doors. Apostrophe starts the escort drill. Press **G** for one tug or **T** for repeated tugs. |

@@ -39,6 +39,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢一团纸", "让两扇厨房门留缝 2 秒",
       "任务锁定", "强化鼠夹", "41 项技能参数",
+      "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停，不会击晕", "两只都晕 3.5 秒",
+      "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
+      "锁定开始时收到通知", "任务交互行显示剩余时间",
       "飞鼠", "萨满", "35 点", "前后移动短暂变慢", "不会自动回正", "食物不会触发鼠夹",
       "实点表示预计接触点", "细圈表示判定范围", "撞墙不溅射",
       "回声者", "敲锅听声", "守望者", "稻草人", "被抱时连按 F 拉扯厨师", "每次花 5 点",
@@ -50,7 +53,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
       "预警 1.8 秒", "首声命中后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
-      "真正投出才开始冷却", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 70%，完全隐身时为 130%"
+      "投掷无冷却", "枪和食物", "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
+      "两步重脚步", "三步重脚步", "1.2 秒渐隐", "1.8 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 20%，完全隐身时为 130%"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
       /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/,
@@ -59,10 +63,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const stale = page.match(/__(?:VERSION|SLOTS)__|弧线预警|看到弧线就横移|预警后中断或投空/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
   }
-  for (const key of ["Scarecrow", "WatchTenths", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
+  for (const key of ["Scarecrow", "WatchTenths", "ThrowStunTenths", "ShoveTenths", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（6 项）",
     "「厨师流派」单独调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
+    "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）", "投掷击晕 3.5 秒（1–6 秒），默认填 35（10–60）",
+    "击退厨师 3.5 米（0.5–5 米），默认填 35（5–50）", "追猎时长 20 秒", "每只笼鼠加耗 15%",
     "快躲开，稻草人要报警了！", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
 });
@@ -78,8 +84,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
   const run = new Function("ideas", "Math", source +
-    "\nreturn {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleTiming};");
-  const {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleTiming} =
+    "\nreturn {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming};");
+  const {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming} =
     run(ideas, Object.assign(Object.create(Math), {random}));
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼鼠");
@@ -92,13 +98,19 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.equal(stylePool(2).length, 6);
   assert.deepEqual(stylePool(2).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
   assert.ok(hunter);
+  for (const n of [1, 2, 10]) {
+    const offer = styleOffer(n);
+    assert.equal(offer.length, 3);
+    assert.equal(new Set(offer).size, offer.length);
+    assert.ok(offer.every(style => stylePool(n).includes(style)));
+  }
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
     assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，冷却期间每吃完一份食物减 3 秒");
-    assert.equal(styleTiming(bowler, n), "按住瞄准，松开投出，投出后冷却 " + seconds + " 秒");
+    assert.match(styleTiming(bowler, n), /投掷无冷却/);
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
-    assert.match(styleTiming(cloak, n), /无冷却.*70%.*130%.*可立即再隐身/);
+    assert.match(styleTiming(cloak, n), /20%.*130%.*完全显形后冷却 8 秒/);
     assert.equal(styleTiming(hunter, n), "默认个人冷却 " + seconds + " 秒");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
@@ -207,6 +219,8 @@ test("a second strike extends the initial timer even on a miss and both marks co
 });
 
 test("rush, active hunt and trap estimates and CSV use the edited prices", () => {
+  for (const id of ["strongman.rush", "bowler.throw", "hunter.hunt"])
+    assert.match(find(id).reason, /沿用原设计估值，实际影响待实测/);
   assert.deepEqual(points("strongman.rush"), [7, 7, 5, 4, 5, 0, 0]);
   assert.deepEqual(points("hunter.hunt"), [8, 8, 8, 8, 8, 8, 8, 6, 8, 6, 6, 0, 0]);
   assert.deepEqual(points("trap.set"), [7, 5, 5, 0, 0, 0]);
@@ -270,7 +284,9 @@ test("a hidden chef gains movement only while moving, multiple concealed cues co
   const original = Budget.score(model, move, c);
   assert.deepEqual(Budget.score(model, move, moving, "push"), original);
   assert.deepEqual(original, {direct: 3, primary: 3, extra: 0, value: 6});
-  assert.equal(move.groups.conceal.length, 6);
+  assert.equal(move.groups.conceal.length, 5);
+  assert.ok(move.groups.tell.includes("scout_counter"));
+  assert.ok(move.groups.pay.includes("start_cooldown"));
   assert.deepEqual(Budget.score(model, move, {...c, results:[...c.results, ...c.results]}), original);
   assert.equal(Budget.score(model, move, c, "conceal").value, 0);
 });

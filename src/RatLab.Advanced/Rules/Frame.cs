@@ -13,6 +13,7 @@ internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Ro
 internal partial struct Frame
 {
     public ulong Actor;
+    // 鼠的技能增益或牧羊人本人收到的换位截止时间，均按服务器时钟。
     public double BoostUntil;
     public Phase Phase;
     public Job Job;
@@ -47,6 +48,7 @@ internal partial struct Frame
     // 内鬼身份跟随玩家。0 表示没有内鬼，1 表示房主本人。
     public ulong MoleOwnerPlusOne;
     public double HuntUntil;
+    // 界面显示实际在笼鼠数，效果在 HuntRules 内统一封顶。
     public byte HuntTier;
     // −1 禁用鼠夹改动，0 无夹伤，正值是本人恢复前还要走的距离。
     public float TrapMeters;
@@ -55,10 +57,10 @@ internal partial struct Frame
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap, Alert
+    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap, Alert, ChefChoice, ShepherdSwap
 }
 
-// 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。
+// 魔术师的换位提示用 Actor 指对方。牧羊人落点仅发给厨师，Actor 指自己，Start 对应报点窗口截止。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast
 {

@@ -1,7 +1,8 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
 label.pair	{0}  ·  {1}	{0}  ·  {1}
-goals.lock	主线锁定 {0} 秒	Goals locked {0}s
+goals.lock	任务暂停 {0} 秒	Goals paused {0}s
+goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
 round.chef	本局厨师  ·  {0}	Chef style  ·  {0}
 round.no-style	本局是{0}，未分配流派	{0}  ·  No style this round
 round.no-job	本局是{0}，未分配鼠职	{0}  ·  No special role this round
@@ -49,13 +50,15 @@ hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
 hunt.follow	顺着脚印追，移速 +{0}%	Follow tracks for +{0}%
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
 hunt.hands	空手才能循迹加速	Free your hands for speed
-hunt.tier	笼鼠加成 {0} 层	Cage bonus ×{0}
-hunt.pressure	笼鼠加成 {0} 层，笼外鼠饱食和冲刺消耗 +{1}%	Cage ×{0} · Food/sprint cost +{1}%
-hunt.warning	厨师正在追猎，剩 {0} 秒	Chef hunting · {0}s left
-hunt.drain	追猎 {0} 秒  ·  饱食和体力消耗 +{1}%	Hunt {0}s · Hunger and stamina drain +{1}%
-hunt.hunger	追猎 {0} 秒  ·  饱食消耗 +{1}%	Hunt {0}s · Hunger drain +{1}%
-hunt.notice	追猎中，饱食和体力消耗 +{0}%	Hunt active! Hunger and stamina drain +{0}%
-hunt.notice-food	追猎中，饱食消耗 +{0}%	Hunt active! Hunger drain +{0}%
+hunt.tier	追猎中 · 笼内 {0} 只鼠	Hunting · {0} caged
+hunt.tier-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计）	Hunting · {0} caged (only 3 count)
+hunt.pressure	笼外鼠饱食消耗、冲刺耗体 +{0}%	Free rats · Hunger and sprint costs +{0}%
+hunt.warning	追猎中 · 笼内 {0} 只鼠 · 剩 {1} 秒	Hunt · {0} caged · {1}s left
+hunt.warning-capped	追猎中 · 笼内 {0} 只鼠（按 3 只计）· 剩 {1} 秒	Hunt · {0} caged (only 3 count) · {1}s left
+hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
+hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
+hunt.notice	笼内有鼠，追猎时饱食消耗、冲刺耗体 +{0}%	Hunt · Caged rats raise hunger and sprint costs by {0}%
+hunt.notice-food	笼内有鼠，追猎时饱食消耗 +{0}%	Hunt · Caged rats raise hunger drain by {0}%
 trap.help	跑动会痛叫，再走 {0:0.#} 米恢复	Movement makes you squeak · {0:0.#}m to recover
 trap.stunned	队友能处理夹伤，或醒后走 {0:0.#} 米	Get help or walk {0:0.#}m after waking up
 trap.paused	脱身后再走 {0:0.#} 米恢复	Walk {0:0.#}m once free to heal
@@ -74,7 +77,9 @@ puppet.ready	用身旁的队友或鼠尸挡一次抓捕	Use a nearby rat or corp
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
-shepherd.pace	空手朝报点跑，移速提升	Run empty-handed toward a ping for a boost.
+shepherd.pace	朝报点跑可加速，报点后 3 秒内可换位	Run toward a ping for a boost. Swap within 3s.
+action.mole-swap	与内鬼换位	Swap with mole
+shepherd.swap	空手换位  ·  剩 {0:F1} 秒	Swap empty-handed  ·  {0:F1}s left
 shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit again before they revive.
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
@@ -82,7 +87,9 @@ action.recruit	策反并放走	Recruit & free
 shepherd.ally	笼外还要有另一只活鼠	Another live rat must be outside the cage.
 bowler.empty-bottle	药瓶已空	Empty bottle
 bowler.empty	先拿东西	Pick up an item
-bowler.ready	先拿起鼠、鼠尸或药瓶	Pick up a rat, a corpse or a poison bottle.
+bowler.ready	拿起活鼠、鼠尸、枪、食物或药瓶	Pick up a rat, corpse, gun, food or poison.
+bowler.gun	扔枪击晕老鼠，不耗子弹	Throw the gun to stun a rat without using ammo.
+bowler.food	扔食物击晕老鼠	Throw food to stun a rat.
 action.aim	按住瞄准	Hold to aim
 action.release	松开投掷	Release to throw
 bowler.aiming	瞄准中	Aiming
@@ -97,8 +104,8 @@ cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
 cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.enter	渐隐中	Fading out
 cloak.exit	渐显中	Fading in
-cloak.enter-hint	两声钟后隐身  ·  暂时不能抓鼠或互动	Invisible after two bells. No grabs or interactions yet.
-cloak.exit-hint	三声钟后显形  ·  显形后再按交互键抓鼠	After three bells, press Use to grab a rat.
+cloak.enter-hint	两声脚步后隐身  ·  暂时不能抓鼠	Two steps to vanish. You can't grab yet.
+cloak.exit-hint	三声脚步后显形，再按交互键抓鼠	After three steps, press Use to grab.
 breath.decoy	稻草人放哨中	Scarecrow active
 breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
@@ -154,7 +161,7 @@ chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Sta
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.recall	再按一次，折返到稻草人处	Press again to return to the scarecrow.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.cloak	空手隐身  ·  显形后可立即再次隐身	Vanish empty-handed. Reuse as soon as you reappear.
+chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
 chef.scarecrow	让稻草人放哨 {0:0.#} 秒，最多报警一次	Post a scarecrow for {0:0.#}s. It can alert you once.
 chef.listen	敲锅听声，{0:0.#} 秒后标记全图仍在跑动的鼠	After {0:0.#}s, mark all rats still running on the map.
 mole.meal	每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts your ping cooldown by {0}s.
@@ -169,7 +176,7 @@ fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this che
 fighter.struggle	连按 {0} 次挣脱	Press {0} times in a row to break free.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后可挣脱	No sprint cost for {0}s. Break free if caught.
 trickster.ready	放出分身，冲刺加速 {0} 秒	Send out a decoy and sprint faster for {0}s.
-scout.ready	隔墙看厨师和最近的任务	See the chef and nearest objective through walls.
+scout.ready	看穿隐身，隔墙看厨师和最近的任务	See the chef even when invisible, plus the nearest objective.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
 swap.held	花 {0}% 饱食度换队友到厨师手里	Spend {0}% Fullness to put a teammate in the chef's grip.
 spirit.ready	离体后可借尸  ·  超时死亡	Possess a corpse in spirit form. You die if time runs out.

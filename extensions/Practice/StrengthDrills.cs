@@ -68,7 +68,8 @@ internal static partial class Exercises
     private static void PlaceRushTargets()
     {
         // 与投手共用开阔地。正面只放一个目标，侧面的陪练不会抢先碰到冲锋路径。
-        var start = Floor(_center + Vector3.left * 1.35f + Vector3.back * .66f);
+        // 推厨师的起点后移 1.2 米，给击退留出空地，不改变抛队友的柜面落点。
+        var start = Floor(_center + Vector3.left * (LaunchAlly ? 1.35f : 2.55f) + Vector3.back * .66f);
         var target = Floor(start + Vector3.right * (LaunchAlly ? .72f : 1.82f));
         var side = Floor(target + Vector3.forward * 1.1f);
         Chef.ControllingClientIdVar.Value = VesselSeat;

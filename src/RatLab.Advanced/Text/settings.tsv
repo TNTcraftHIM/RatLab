@@ -24,14 +24,15 @@ home.notice	开局自动生效，所有人请使用同版	Same version for all. 
 rats.repeat	仅{0}、{1}和{2}可重复	Only {0}, {1} and {2} repeat.
 rats.pool	只抽已开启的职业，缺位补普通鼠	Enabled roles only. Extras stay ordinary.
 rats.slots	技能鼠上限	Skilled rat cap
-chef.draw	单厨随机抽一种，全关则无主技	Random style. All off means no main skill.
+chef.draw	最多三选一，超时选第一种。全关则无主技。	Pick 1 of up to 3. First by default. All off means no skill.
 chef.listen	敲锅听声，{0:0.#} 秒后标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
 chef.watch	报警前等待（秒）	Time to alert (s)
 chef.scarecrow	稻草人放哨 {0} 秒，最多报警一次，再按折返	Scarecrow watch {0}s, one alarm. Press again to return.
-chef.cloak	两声钟隐身，三声钟显形，无冷却	2 bells hide, 3 reveal. No cooldown.
-chef.shepherd	策反手里的鼠，朝报点跑能加速	Recruit a rat. Run faster toward its pings.
+chef.cloak	进出隐身减速 80%，显形后冷却 8 秒	80% slower while fading. 8s cooldown on reveal.
+chef.shepherd	策反一只鼠，报点后 3 秒内可换位	Recruit a mole. Swap within 3s of a ping.
 chef.mole-food	内鬼每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts the mole's ping cooldown by {0}s.
-chef.bowler	按住瞄准，松开投掷活鼠、鼠尸或药瓶	Hold to aim. Release to throw a rat, corpse or poison.
+chef.throw-stun	投掷击晕（秒）	Throw stun (s)
+chef.bowler	按住瞄准，松开扔鼠、枪、食物或药瓶	Aim and release to throw rats, guns, food or poison.
 chef.hunter	追猎 {0} 秒，顺着新鲜脚印跑得更快	Follow fresh tracks to run faster for {0}s.
 chef.common	厨师通用	All chefs
 chef.carry	6 / 8 / 12 鼠起，抱鼠时快 15% / 25% / 35%	Carry +15/25/35% at 6/8/12 rats.
@@ -84,6 +85,7 @@ skill.cage-cd	搬笼冷却	Move cage CD
 skill.strong-note	{0}吃东西攒力量，最多存 100 点	{0} gains Power from food, up to 100.
 skill.strong-cd	冲锋冷却	Rush cooldown
 skill.strong-cost	冲锋耗能	Rush cost
+skill.push-distance	击退厨师（米）	Chef knockback (m)
 skill.pull-cost	拉扯耗能	Tug cost
 skill.rush-note	空手冲锋，被抱时可连按拉扯厨师	Rush empty-handed. Tap repeatedly to tug when held.
 skill.hunt-note	{0}循迹时，每关一鼠再快 5%，最多算 {1} 只	{0} gains 5% speed per caged rat, up to {1}.
@@ -92,6 +94,6 @@ skill.hunt-speed	循迹加速 %	Trail speed %
 skill.hunt-pressure	每只笼鼠加耗 %	Drain % per rat
 skill.pressure-note	加耗只影响笼外鼠的饱食和冲刺体力	Extra hunger and sprint costs outside cages.
 skill.rescue-note	救出队友后立即重算，{0}不受影响	Rescues update costs. The {0} is immune.
-skill.chef-note	厨师按鼠数缩短冷却，隐身与策反除外	More rats cut CDs, except cloak/recruit.
+skill.chef-note	鼠越多，听声、警戒和追猎冷却越短	More rats shorten Echo, Sentry and Hunt cooldowns.
 skill.rebalance	应用本版平衡	Apply balance update
 skill.note	时间单位为秒，下一局生效	Times in seconds. Active next round.

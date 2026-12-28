@@ -159,6 +159,16 @@ internal static class FieldEffects
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.ChefChoice)
+        {
+            ChefChoice.Receive(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.ShepherdSwap)
+        {
+            ShepherdSwap.Apply(cast);
+            return;
+        }
         UiProbe.LastActor = cast.Actor;
         if (cast.Kind == EffectKind.Rush)
         {
@@ -279,8 +289,15 @@ internal static class Bowling
             return false;
         if (chef.HeldRat is RatController rat)
             return !chef.HeldObject && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef;
-        return chef.HeldObject is RatPoison poison && poison.IsSpawned && poison.UsesLeftVar.Value > 0 &&
-            poison.HeldBy == chef && poison.OwnerClientId == chef.OwnerClientId;
+        var item = chef.HeldObject;
+        if (!item || !item.IsSpawned || !item.HoldableByChef || item.HeldBy != chef ||
+            item.OwnerClientId != chef.OwnerClientId)
+            return false;
+        if (item is RatPoison poison)
+            return poison.UsesLeftVar.Value > 0;
+        if (item.TryGetComponent<GunInteractable>(out var gun))
+            return gun.IsSpawned;
+        return item.TryGetComponent<RatEatable>(out var meal) && meal.IsSpawned && meal.FoodAmount > 0;
     }
 
     public static bool Begin(ChefController chef)
@@ -289,8 +306,10 @@ internal static class Bowling
             return false;
         if (chef.HeldObject)
         {
-            chef.HeldObject.DropServerRpc(new(chef));
-            return !chef.HeldObject;
+            var item = chef.HeldObject;
+            // The native Drop wrapper forwards to this RPC, including the return of ownership.
+            item.DropServerRpc(new(chef));
+            return !chef.HeldObject && !item.HeldBy;
         }
         var rat = chef.HeldRat;
         rat.pickup.DropRatServerRpc(new(rat), new(chef));

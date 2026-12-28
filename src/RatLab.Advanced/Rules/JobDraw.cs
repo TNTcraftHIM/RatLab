@@ -76,12 +76,11 @@ internal static class JobDraw
         return Deal(ids, jobs, Job.None, pick);
     }
 
-    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled = null)
-    {
-        var styles = Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) &&
-            (enabled == null || enabled(style))).ToList();
-        return Deal(ids, styles, ChefStyle.None, pick);
-    }
+    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled = null) =>
+        Deal(ids, ChefPool(rats, enabled), ChefStyle.None, pick);
+
+    internal static List<ChefStyle> ChefPool(int rats, Func<ChefStyle, bool> enabled) =>
+        Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) && (enabled == null || enabled(style))).ToList();
 
     private static Dictionary<ulong, T> Deal<T>(IReadOnlyList<ulong> ids, List<T> pool, T ordinary, Func<int, int> pick)
     {
@@ -97,7 +96,7 @@ internal static class JobDraw
         return result;
     }
 
-    private static T Take<T>(List<T> pool, Func<int, int> pick)
+    internal static T Take<T>(List<T> pool, Func<int, int> pick)
     {
         int index = pool.Count == 1 ? 0 : pick(pool.Count);
         var value = pool[index];

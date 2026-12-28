@@ -91,7 +91,7 @@ internal static class Swap
         !rat.IsStunnedOrDead() &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
 
-    private static bool Fits(RatController rat, Vector3 destination)
+    internal static bool Fits(RatController rat, Vector3 destination)
     {
         var item = rat.HeldObject;
         if (!item)

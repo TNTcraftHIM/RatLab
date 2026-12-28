@@ -15,6 +15,7 @@ public sealed partial class TrioProbe
     // Independent expectations for the package defaults. The host deliberately
     // omits both prices. Clients have conflicting local values of 33 and 17.
     private const int ChargePrice = 35, PullPrice = 5;
+    private const float DefaultShove = 3.5f;
     private const int AfterCharge = 100 - ChargePrice, AfterToss = AfterCharge - ChargePrice;
     private const int PaidPulls = AfterCharge / PullPrice;
     private const int AllPresses = 3 + PaidPulls + 2; // three charges and two rejected taps
@@ -100,7 +101,8 @@ public sealed partial class TrioProbe
                 byte level = data[p + 231];
                 _badPacket |= level > 1 || F(232) != -1 || I(137) != 0 ||
                     (I(24) != 0 && I(24) != 12 && !(GuestCooks && I(24) == 4)) ||
-                    data[p + 177] != PullPrice || data[p + 186] != ChargePrice || I(24) != 12 && F(96) != 0;
+                    data[p + 177] != PullPrice || data[p + 186] != ChargePrice || I(24) != 12 && F(96) != 0 ||
+                    data[p + 187] != 20 || data[p + 188] != 25 || data[p + 189] != 15;
                 if (level == 1 && BitConverter.ToDouble(data, p + 223) > 0)
                     _tierFrames++;
             }
@@ -255,7 +257,7 @@ public sealed partial class TrioProbe
         {
             var step = Body(target) - initial;
             peak = Mathf.Max(peak, step.y);
-            return step.x * direction > (toss ? 1.6f : .72f) &&
+            return step.x * direction > (toss ? 1.6f : DefaultShove - .3f) &&
                 (!Strong || (_taunts == index && _charges == index && _stops == index && Wait > 0 && Power == (toss ? AfterToss : AfterCharge))) &&
                 (!Host || _aimed == index) && (!Shell || !toss || _tosses == 1);
         }, 4);
@@ -275,7 +277,8 @@ public sealed partial class TrioProbe
             Mathf.Abs(dashed.z) < .12f && (!Strong || (_taunts == index && _charges == index && _stops == index &&
             (float)Read(State, "Cooldown") == 5 && Wait > 0 && Power == (toss ? AfterToss : AfterCharge))) &&
             (!Host || _aimed == index) && (!Shell || _tosses == (toss ? 1 : 0)));
-        Require(task + " physical result and witness", distance > (toss ? 1.6f : .8f) && distance < (toss ? 2.2f : 1.17f) &&
+        Require(task + " physical result and witness", (toss ? distance is > 1.6f and < 2.2f :
+            Mathf.Abs(distance - DefaultShove) < .17f && Mathf.Abs(displacement.y) < .10f && (!Cook || _chef.CanControlCharacter())) &&
             Mathf.Abs(displacement.z) < .15f && drift < .15f && (!toss || (!Shell || peak is > .8f and < 1.2f) &&
                 !_shell.IsStunnedOrDead() && _shell.IsGroundedOrClimbing));
         yield return Gate(task + "-done");
@@ -308,7 +311,7 @@ public sealed partial class TrioProbe
             yield return Until(label + " sprint released", () => !_actor.IsSprinting, 3);
             Log($"sprint kind={label} tier={Tier} steps={_steps} native={_native:F6} actual={_spent:F6} ratio={_spent / _native:F4}");
             Require(label + " physical sprint multiplier", Fresh && Tier == tier && HuntUntil > Net.ServerTime.Time &&
-                _native > 0 && Mathf.Abs(_spent / _native - (tier == 1 ? 1.1f : 1f)) < .005f);
+                _native > 0 && Mathf.Abs(_spent / _native - (tier == 1 ? 1.15f : 1f)) < .005f);
         }
         yield return Gate(label + "-end");
     }
@@ -332,10 +335,18 @@ public sealed partial class TrioProbe
         yield return Until("walking rat reached host", () => Body(_actor).x - from.x > .5f &&
             (!Host || (int)Read(Advanced("TrailView"), "_count") > old), 5);
         yield return Gate("walked");
+        double beforeShift = Net.ServerTime.Time;
         if (Host)
             Sprint();
         yield return Until("Shift hunt", () => Fresh && HuntUntil > Net.ServerTime.Time && Tier == 0 && (!Host || (Track && Track.vertexCount >= 4)));
         double stamp = HuntUntil;
+        if (Host)
+        {
+            double observed = Net.ServerTime.Time;
+            Log($"huntWindow before={beforeShift:R} observed={observed:R} until={stamp:R}");
+            Require("twenty second hunt begins on Shift", stamp >= beforeShift + 20 && stamp <= observed + 20 &&
+                observed - beforeShift < 1);
+        }
         yield return Gate("hunt", stamp.ToString("R", Culture));
         int marks = (int)Read(Advanced("TrailView"), "_count");
         int vertices = Track ? Track.vertexCount : 0;
@@ -397,7 +408,7 @@ public sealed partial class TrioProbe
             yield return Delay(.85f);
             float a = free - _actor.HungerAmountVar.Value, b = prisoner - _shell.HungerAmountVar.Value;
             Log($"hunger free={a:F7} prisoner={b:F7} ratio={a / b:F4}");
-            Require("native hunger pressure excludes prisoner", b > 0 && Mathf.Abs(a / b - 1.1f) < .02f);
+            Require("native hunger pressure excludes prisoner", b > 0 && Mathf.Abs(a / b - 1.15f) < .02f);
         }
         foreach (var wait in Meter("pressure-cost", 1))
             yield return wait;
@@ -524,14 +535,15 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"prices charge={Tuned("StrongCost")} pull={Tuned("PullCost")} cooldown={Tuned("StrongCd")}");
-        Require("v18 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v19 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Strongman" or "None") &&
             Tuned("StrongCd") == 5 && Tuned("StrongCost") == ChargePrice && Tuned("PullCost") == PullPrice &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "StrongCost").ToInt32() == 37 &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "PullCost").ToInt32() == 28 && Tuned("HuntSeconds") == 20 &&
-            Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 10);
+            Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);
+        Log($"huntSettings seconds={Tuned("HuntSeconds")} speed={Tuned("HuntSpeed")} pressure={Tuned("HuntPressure")}");
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         RatController Rat(string job)
         {

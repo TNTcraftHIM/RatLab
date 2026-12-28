@@ -6,6 +6,14 @@ namespace RatLab.Tests;
 
 public sealed class BowlingTests
 {
+    [Fact]
+    public void NativeStunUsesTheHostsTenthsWithoutRoundingToWholeSeconds()
+    {
+        Assert.Equal(3.5f, BowlingRules.StunSeconds(BowlingRules.DefaultStunTenths));
+        Assert.Equal(2f, BowlingRules.StunSeconds(20));
+        Assert.Equal(3.6f, BowlingRules.StunSeconds(36));
+    }
+
     [Theory]
     [InlineData(25)]
     [InlineData(50)]
@@ -69,10 +77,21 @@ public sealed class BowlingTests
         float bottle = BowlingRules.BottleRadius(.059269f, .237076f, -2f, .5f);
         Assert.Equal(.059269f, bottle, 6);
         Assert.Equal(.059269f, BowlingRules.BottleRadius(.118538f, .118538f, 1f, 1f), 6);
-        Assert.Equal(.179269f, BowlingRules.ContactRadius(bottle, .10f, bottle: true), 6);
-        Assert.Equal(.30f, BowlingRules.ContactRadius(.10f, .10f, bottle: false), 4);
-        Assert.Equal(.35f, BowlingRules.ContactRadius(.10f, .15f, bottle: false), 4);
+        Assert.Equal(.179269f, BowlingRules.ContactRadius(bottle, .10f, item: true), 6);
+        Assert.Equal(.30f, BowlingRules.ContactRadius(.10f, .10f, item: false), 4);
+        Assert.Equal(.35f, BowlingRules.ContactRadius(.10f, .15f, item: false), 4);
         Assert.Equal(.40f, BowlingRules.Splash, 4);
+    }
+
+    [Fact]
+    public void GunsAndFoodUseShortBodyContactsWithoutBottleSplash()
+    {
+        float gun = BowlingRules.ItemRadius(.46f, .034f, .18f);
+        Assert.Equal(.034f, gun);
+        Assert.Equal(.154f, BowlingRules.ContactRadius(gun, .10f, item: true), 5);
+        Assert.Equal(.025f, BowlingRules.ItemRadius(.023f, .017f, .06f));
+        Assert.Equal(.12f, BowlingRules.ItemRadius(.16f, .14f, .19f));
+        Assert.False(BowlingRules.CanSplash(false, 1f));
     }
 
     [Fact]

@@ -21,6 +21,7 @@ internal static class Shepherd
 
     public static void Reset()
     {
+        ShepherdSwap.Reset();
         Watch(null);
         _reportedDown = false;
         _owner = null;
@@ -30,6 +31,7 @@ internal static class Shepherd
 
     public static bool Recruited => _owner.HasValue;
     public static bool IsMole(ulong owner) => _owner == owner;
+    internal static bool CanSwap(ChefController chef) => ShepherdSwap.Ready(chef);
     public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
         (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
 
@@ -45,9 +47,13 @@ internal static class Shepherd
             rat.RatStateVar.OnValueChanged += StateChanged;
     }
 
-    private static void StateChanged(RatController.RatState previous, RatController.RatState current) =>
+    private static void StateChanged(RatController.RatState previous, RatController.RatState current)
+    {
         _observedDeath = current == RatController.RatState.Dead && _body && _body.IsSpawned &&
             _body.NetworkObjectId == _bodyId && _owner == Plugin.Seat(_body) && _body != Projection.Body;
+        if (_observedDeath)
+            ShepherdSwap.Close();
+    }
 
     private static bool Down(ulong owner, PlayerController current)
     {
@@ -64,12 +70,16 @@ internal static class Shepherd
 
     public static bool Begin(ChefController chef)
     {
-        if (_report == null || !Plugin.Active || !chef || chef.HeldObject || !CanRecruit ||
+        if (_report == null || !Plugin.Active || !chef || chef.HeldObject ||
             Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
             return false;
 
         var rat = chef.HeldRat;
-        if (!rat || !rat.IsSpawned || Plugin.Seat(rat) == ulong.MaxValue || IsMole(Plugin.Seat(rat)) || rat.IsStunnedOrDead() ||
+        if (!rat)
+            return ShepherdSwap.Try(chef);
+        if (!CanRecruit)
+            return false;
+        if (!rat.IsSpawned || Plugin.Seat(rat) == ulong.MaxValue || IsMole(Plugin.Seat(rat)) || rat.IsStunnedOrDead() ||
             Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !rat.HeldByVar.Value.TryGet(out ChefController holder) ||
             holder != chef || !HasTeammate(rat))
             return false;
@@ -83,6 +93,7 @@ internal static class Shepherd
             rat.IsStunnedOrDead() || !HasTeammate(rat))
             return false;
         Jobs.BecomeMole(id, previous);
+        ShepherdSwap.Close();
         _owner = id;
         _chef = chefId;
         _reportedDown = false;
@@ -115,8 +126,9 @@ internal static class Shepherd
                 rat.HungerAmountVar.Value = 1f;
         }
         bool down = Down(owner, current);
+        bool closed = ShepherdSwap.Tick();
         if (_reportedDown == down)
-            return false;
+            return closed;
         _reportedDown = down;
         return true;
     }
@@ -126,8 +138,13 @@ internal static class Shepherd
         if (_owner is not ulong owner)
             return;
         frame.MoleOwnerPlusOne = owner + 1;
-        if (player is ChefController && frame.Style == ChefStyle.Shepherd && Plugin.Seat(player) == _chef && CanRecruit)
-            frame.Cue = Cue.MoleDown;
+        if (player is ChefController chef && frame.Style == ChefStyle.Shepherd && Plugin.Seat(player) == _chef)
+        {
+            if (CanRecruit)
+                frame.Cue = Cue.MoleDown;
+            else
+                frame.BoostUntil = ShepherdSwap.Until(chef);
+        }
         if (Plugin.Seat(player) != owner || player is not RatController)
             return;
         frame.Job = Job.Mole;
@@ -148,6 +165,7 @@ internal static class Shepherd
         {
             _owner = frame.MoleOwnerPlusOne == 0 ? null : frame.MoleOwnerPlusOne - 1;
             _reportedDown = frame.Cue == Cue.MoleDown;
+            ShepherdSwap.Observe(frame);
         }
     }
 
@@ -165,7 +183,7 @@ internal static class Shepherd
     {
         if (_report == null || !Plugin.Active || !rat || !IsMole(Plugin.Seat(rat)) ||
             Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !RatStatus.CanLocate(rat) ||
-            Round.ControlledPlayer(_chef) is not ChefController)
+            Round.ControlledPlayer(_chef) is not ChefController chef)
             return false;
 
         double now = rat.NetworkManager.ServerTime.Time;
@@ -174,11 +192,13 @@ internal static class Shepherd
 
         _report.Spend(now);
         double until = now + Listen.MarkerSeconds;
+        bool hit = false;
         foreach (var other in GameManager.instance.RatControllers)
         {
             if (!other || !other.IsSpawned || IsMole(Plugin.Seat(other)) ||
                 !rat.NetworkManager.ConnectedClients.ContainsKey(other.OwnerClientId) || !sight.Seen(other))
                 continue;
+            hit = true;
             var point = other.CharacterController.transform.position;
             Session.Emit(new Cast
             {
@@ -190,6 +210,8 @@ internal static class Shepherd
                 Z = point.z
             }, _chef);
         }
+        if (hit)
+            ShepherdSwap.Open(chef, rat, now);
         return true;
     }
 }

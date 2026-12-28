@@ -139,6 +139,16 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.ChefChoice)
+        {
+            ChefChoice.Receive(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.ShepherdSwap)
+        {
+            ShepherdSwap.Apply(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Alert)
         {
             if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||

@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class BreathAudio
 {
-    // 同一距离有两处用途。保留隐身鬼的接近音乐，只让跳吓判断读到范围外的值。
+    // 同一距离有两处用途。保留隐行者的接近音乐，只让跳吓判断读到范围外的值。
     [HarmonyTranspiler, HarmonyPatch(typeof(MusicPlayer), "Update")]
     private static IEnumerable<CodeInstruction> FilterProximity(IEnumerable<CodeInstruction> instructions)
     {
@@ -38,7 +38,7 @@ internal static class BreathAudio
         }
     }
 
-    // 厨师左右脚的动画事件共用此处发声和触发震动。鼠脚步、枪声和受击震动走其他入口。
+    // 隐身全程拦截左右脚的走路声和震动。进出时由 CloakSound 单独踏响，避免与走路动画重叠。
     [HarmonyPrefix, HarmonyPatch(typeof(FootstepPlayer), "PlaySound")]
     private static bool PlayFootstep(ChefController ___chefController) => !LocalView.Cloaked(___chefController);
 

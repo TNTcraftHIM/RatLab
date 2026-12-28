@@ -2,10 +2,12 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>房主从自己同步到的身体位置还原相机，检查原版可见点与遮挡。</summary>
+/// <summary>报点由房主还原鼠眼，牧羊人高亮直接读本机相机。两者共用原版可见点和遮挡检查。</summary>
 internal readonly struct MoleVision
 {
     private static readonly RaycastHit[] Hits = new RaycastHit[16];
+    private static readonly int Scenery = LayerMask.GetMask("Default", "DontPush", "Cage",
+        "SmellovisionHighlight", "Item", "ItemNoHighlight");
     private readonly Vector3 _eye;
     private readonly Quaternion _inverse;
     private readonly float _near, _far, _height, _aspect;
@@ -62,11 +64,45 @@ internal readonly struct MoleVision
         return true;
     }
 
-    internal bool Seen(RatController target)
+    // 本地专用。房主核对在线名单，客机查游戏同步的当前控制身体，不能依赖房主专用的连接表。
+    internal static RatController VisibleMole(ChefController chef, in Frame frame, out bool reveal)
     {
-        // 只报实际移动的活鼠，套上的身体、离体本体和尸体不另报点。
-        if (target == Projection.Body || !RatStatus.CanLocate(target) || !RatStatus.CurrentBody(target))
-            return false;
+        reveal = false;
+        var game = GameManager.instance;
+        var rig = GameCamera.instance;
+        if (!game || !rig || rig.InFreeModeOrEndOfGame || !rig.Cam || !rig.Cam.isActiveAndEnabled ||
+            !chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || game.GetControlledPlayerController() != chef ||
+            frame.Actor != chef.NetworkObjectId || frame.Phase != Phase.Match || frame.Job != Job.Chef ||
+            frame.Style != ChefStyle.Shepherd || frame.MoleOwnerPlusOne == 0 || frame.Cue == Cue.MoleDown)
+            return null;
+
+        ulong owner = frame.MoleOwnerPlusOne - 1;
+        var actor = game.IsHost ? API.Round.ControlledPlayer(owner) : game.GetControlledPlayerControllerForClient(owner);
+        if (actor is not RatController rat || !rat || !rat.IsSpawned || Plugin.Seat(rat) != owner ||
+            !Shepherd.IsMole(owner) || rat.RatStateVar.Value == RatController.RatState.Dead ||
+            rat.EnteredObject || rat.GetCurrentTeleport() || rat == Projection.Body || Puppet.IsShell(rat))
+            return null;
+
+        // 截止时间只来自牧羊人的个人帧。每帧按服务器时钟复核，不能因延迟收包续时。
+        if (ShepherdSwap.Revealing(chef, frame.BoostUntil))
+        {
+            reveal = true;
+            return rat;
+        }
+
+        var camera = rig.Cam;
+        var sight = new MoleVision(camera.transform.position, camera.transform.rotation, camera,
+            new MoleView { Fov = camera.fieldOfView, Aspect = camera.aspect });
+        return sight.Visible(rat, rat.VisibilityCheckMask | Scenery) ? rat : null;
+    }
+
+    // 只报实际移动的活鼠，套上的身体、离体本体和尸体不另报点。
+    internal bool Seen(RatController target) =>
+        target != Projection.Body && RatStatus.CanLocate(target) && RatStatus.CurrentBody(target) &&
+        Visible(target, target.VisibilityCheckMask);
+
+    private bool Visible(RatController target, int mask)
+    {
         var hiding = target.HideInObjectHelper;
         if (hiding != null && hiding.IsInObject && !hiding.VisibleToCamera(_eye))
             return false;
@@ -76,7 +112,7 @@ internal readonly struct MoleVision
                 continue;
             var local = _inverse * (point.position - _eye);
             if (MoleView.OnScreen(local.x, local.y, local.z, _near, _far, _height, _aspect) &&
-                Clear(point.position, _eye, target.VisibilityCheckMask))
+                Clear(point.position, _eye, mask))
                 return true;
         }
         return false;

@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.18' -or $meta.maps -ne $false -or
+if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.19' -or $meta.maps -ne $false -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }
 function Get-RemoteLine([string]$pattern) {
@@ -29,7 +29,7 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v18 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v19 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Strongman|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -44,15 +44,16 @@ foreach ($role in 'host','one','two') {
     $frames = if ($hostSide) { '0' } else { '[1-9]\d*' }
     $count = [int]$hostSide * $pullCount
     $null = Get-RemoteLine ' prices charge=35 pull=5 cooldown=5$'
+    $null = Get-RemoteLine ' huntSettings seconds=20 speed=25 pressure=15$'
     $null = Get-RemoteLine " PASS checks=[1-9]\d* epoch=$($seat.epoch) frames=$frames aimed=$([int]$hostSide * $pressCount) charges=$([int]$strong * $charges) tosses=$([int]$guest) pulls=$count/$count/0 voice=Disabled$"
-    $null = Get-RemoteLine " plugins=0\.0\.17 maps=False MVID=$($first.Split('|')[5])$"
+    $null = Get-RemoteLine " plugins=0\.0\.19 maps=False MVID=$($first.Split('|')[5])$"
     foreach ($stage in 'initial','final') {
         $null = Get-RemoteLine " voice stage=$stage mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$"
     }
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'v18 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'v19 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
         'partial meal grants no energy','one native meal grants private power','push follows owned camera once',
         'toss follows owned camera once','push physical result and witness','toss physical result and witness',
         'refill-partial meal grants no energy','refill-one native meal grants private power',
@@ -104,22 +105,41 @@ foreach ($role in 'host','one','two') {
     if (@($lines -cmatch ' emit kind=13 phase=4 ').Count -ne $count -or @($lines -cmatch ' play phase=4 ').Count -ne $count -or
         @($lines -cmatch ' rush bytes=40 .* phase=4 ').Count -or @($lines -cmatch ' aim bytes=8 ').Count -ne ($pressCount * [int]$hostSide) -or
         @($lines -cmatch ' nativeF actor=').Count -ne ($pressCount * [int]$strong)) { throw "$role event count mismatch" }
-    $null = Get-RemoteLine " trail before=\d+ after=\d+ vertices=\d+ forward=$hostSide until=[0-9.,]+ tier=0 "
-    $null = Get-RemoteLine " prison tier=1 until=[0-9.,]+ guestFrames=$frames score=1$"
+    if ($hostSide) {
+        $null = Get-RemoteLine ' OK twenty second hunt begins on Shift$'
+        $window = Get-RemoteLine ' huntWindow before='
+        if ($window -cnotmatch ' before=([0-9.,]+) observed=([0-9.,]+) until=([0-9.,]+)$') { throw 'Missing hunt window' }
+        $before = Read-RemoteNumber $Matches[1]
+        $observed = Read-RemoteNumber $Matches[2]
+        $until = Read-RemoteNumber $Matches[3]
+        if ($observed -lt $before -or $observed - $before -ge 1 -or $until -lt ($before + 20) -or $until -gt ($observed + 20)) {
+            throw 'Bad hunt duration'
+        }
+        $huntDeadline = [regex]::Escape($Matches[3])
+        $hunger = Get-RemoteLine ' hunger free='
+        if ($hunger -cnotmatch ' free=([0-9.,]+) prisoner=([0-9.,]+) ratio=([0-9.,]+)$' -or
+            (Read-RemoteNumber $Matches[2]) -le 0 -or
+            [math]::Abs((Read-RemoteNumber $Matches[1]) / (Read-RemoteNumber $Matches[2]) - 1.15) -gt .02 -or
+            [math]::Abs((Read-RemoteNumber $Matches[3]) - 1.15) -gt .02) { throw 'Bad hunger pressure sample' }
+    }
+    $null = Get-RemoteLine " trail before=\d+ after=\d+ vertices=\d+ forward=$hostSide until=$huntDeadline tier=0 "
+    $null = Get-RemoteLine " prison tier=1 until=$huntDeadline guestFrames=$frames score=1$"
     foreach ($kind in 'push','toss') {
         $reserve = if (!$strong) { 0 } elseif ($kind -ceq 'push') { 65 } else { 30 }
         $line = Get-RemoteLine " impact kind=$kind .* energy=$reserve wait="
         if ($line -cnotmatch ' eye=([0-9.,]+) wire=([0-9.,]+) dash=([0-9.,]+) .* forward=([0-9.,]+) peak=([0-9.,]+) ') { throw "$role missing impact data" }
         $yaw = if ($kind -ceq 'push') { 90 } else { 270 }
-        $dist = if ($kind -ceq 'push') { 1 } else { 2 }
+        $dist = if ($kind -ceq 'push') { 3.5 } else { 2 }
+        $tolerance = if ($kind -ceq 'push') { .17 } else { .4 }
         if ([math]::Abs((Read-RemoteNumber $Matches[1]) - $yaw) -gt .3 -or
             [math]::Abs((Read-RemoteNumber $Matches[2]) - $yaw) -gt .3 -or
-            (Read-RemoteNumber $Matches[3]) -lt .044 -or [math]::Abs((Read-RemoteNumber $Matches[4]) - $dist) -gt .4 -or
+            (Read-RemoteNumber $Matches[3]) -lt .044 -or [math]::Abs((Read-RemoteNumber $Matches[4]) - $dist) -gt $tolerance -or
             ($guest -and $kind -ceq 'toss' -and (Read-RemoteNumber $Matches[5]) -lt .8)) { throw "$role $kind angle or travel mismatch" }
         if ($shared.ContainsKey($kind) -and $shared[$kind] -cne $Matches[1]) { throw "$role different F angle" }
         $shared[$kind] = $Matches[1]
     }
     if ($hostSide) {
+        $null = Get-RemoteLine ' pushCast recipient=0 metres=3[.,]500$'
         $null = Get-RemoteLine ' OK chef starts at native contact height$'
         $null = Get-RemoteLine ' OK single fixed steps stay level and within drag cap$'
         $place = Get-RemoteLine ' placement ground='
@@ -194,7 +214,7 @@ foreach ($role in 'host','one','two') {
         }
         foreach ($label in 'baseline','pressure-cost','released') {
             $meter = Get-RemoteLine " sprint kind=$label tier=$([int]($label -ceq 'pressure-cost')) steps=\d+ "
-            $ratio = if ($label -ceq 'pressure-cost') { 1.1 } else { 1.0 }
+            $ratio = if ($label -ceq 'pressure-cost') { 1.15 } else { 1.0 }
             if ($meter -cnotmatch ' steps=(\d+) native=([0-9.,]+) actual=([0-9.,]+) ratio=([0-9.,]+)$' -or
                 [int]$Matches[1] -lt 12 -or (Read-RemoteNumber $Matches[2]) -le 0 -or
                 [math]::Abs((Read-RemoteNumber $Matches[3]) / (Read-RemoteNumber $Matches[2]) - $ratio) -gt .006 -or
@@ -205,7 +225,7 @@ foreach ($role in 'host','one','two') {
     if ($guest) {
         foreach ($phase in 2,3) { $null = Get-RemoteLine " rush bytes=40 id=$($seat.actor) phase=$phase " }
     }
-    $lines | Where-Object { $_ -cmatch ' (prices charge=|meal id=|impact kind=|solo metres=|placement ground=|single lateral=|fixed dt=|impulse sample=|correction input=|counter opposite=|earlyDrop turn=|pulls issued=|series balance=|walk tug=|trail before=|cage closeBefore=|sprint kind=|hunger free=|prison tier=|computer generated=|roomDoor |PASS checks=)' }
+    $lines | Where-Object { $_ -cmatch ' (prices charge=|meal id=|impact kind=|solo metres=|placement ground=|single lateral=|fixed dt=|impulse sample=|correction input=|counter opposite=|earlyDrop turn=|pulls issued=|series balance=|walk tug=|huntSettings |huntWindow |trail before=|cage closeBefore=|sprint kind=|hunger free=|prison tier=|computer generated=|roomDoor |PASS checks=)' }
 }
 $parts = $first.Split('|')
 if ($parts.Count -ne 6 -or $parts[0] -cne $jobs.Chef.epoch -or $jobs.Chef.client -cne '0' -or

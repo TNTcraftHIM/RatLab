@@ -13,6 +13,7 @@ internal static partial class Scenarios
         CheckGlideInput();
         CheckGuestGlide();
         CheckCagedScan();
+        CheckScoutCloak();
         CheckPuppetView();
         CheckCloak();
         CheckRemoteCloak();
@@ -159,6 +160,32 @@ internal static partial class Scenarios
         InputController.instance.use = false;
     }
 
+    private static void CheckScoutCloak()
+    {
+        var gate = _advanced.GetType().Assembly.GetType("RatLab.Advanced.LocalView")
+            .GetMethod("Scouting", BindingFlags.Static | BindingFlags.NonPublic);
+        bool Active(RatController rat) => (bool)gate.Invoke(null, new object[] { rat });
+        SeatPlayers(4, 4);
+        EnterLobby(925);
+        StartRound(926, new[] { Job.Scout, Job.None, Job.None, Job.None }, ChefStyle.Cloak);
+        Request(Chef.OwnerClientId, 0);
+        Require(!Active(Runner), "an idle scout has no special sight during cloak entry");
+        Runner.TauntServerRpc();
+        Require(Last(Runner).Cloak == CloakPhase.Entering && Active(Runner) && !Active(Fighter),
+            "only the active scout sees the entering chef");
+        Tick(927.25f);
+        Require(Last(Runner).Cloak == CloakPhase.Hidden && Active(Runner), "the scout retains sight at zero opacity");
+        Runner.caged = true;
+        Require(!Active(Runner), "a cage blocks the silhouette even before the next personal frame");
+        Runner.caged = false;
+        Request(Chef.OwnerClientId, 0);
+        Require(Last(Runner).Cloak == CloakPhase.Leaving && Active(Runner), "the scout sees the entire exit transition");
+        Tick(927.75f);
+        Runner.TauntServerRpc();
+        Require(!Active(Runner) && Last(Runner).Cloak == CloakPhase.Leaving,
+            "stopping scout sight leaves the chef's cloak untouched");
+    }
+
     private static void CheckCloak()
     {
         SeatPlayers(4, 0);
@@ -172,7 +199,10 @@ internal static partial class Scenarios
         var body = Chef.CharacterController.transform;
         body.position = Game.RatCage.transform.position;
         var input = InputController.instance;
-        AudioProbe.Bells.Clear();
+        AudioProbe.Clear();
+        var camera = GameCamera.instance;
+        var originalPosition = camera.transform.position;
+        camera.transform.position = body.position;
         int alerts = Game.alerts.Count;
         int moves = UiProbe.Moves;
         int sent = Bus.Sent.Count;
@@ -180,12 +210,12 @@ internal static partial class Scenarios
             "the visible chef starts with native sound and an available cage prompt");
         CheckCloakMovement(1f);
         PressUse(930.125f);
-        Require(Last(Chef).Cloak == CloakPhase.None && AudioProbe.Bells.Count == 0,
+        Require(Last(Chef).Cloak == CloakPhase.None && AudioProbe.Beats(0),
             "the ordinary use key cannot initiate a cloak while visible");
         var item = Chef.HoldCheese(930);
         input.sprint = true;
         Tick(930.25f);
-        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Wait == 0 && AudioProbe.Bells.Count == 0,
+        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Wait == 0 && AudioProbe.Beats(0),
             "a chef holding food cannot enter cloak or spend cooldown");
         item.Drop(Chef);
         door.StartInteract(Chef);
@@ -197,78 +227,88 @@ internal static partial class Scenarios
                 Last(rat).CloakActor == entering.CloakActor && Last(rat).CloakAt == entering.CloakAt),
             "all recipients receive the chef actor and the same start time without a cooldown");
         Draw();
-        Require(AudioProbe.Bells.Count == 1 && AudioProbe.Bells[0].x == body.position.x &&
-            !door.CanBeInteractedBy(Chef), "the first bell plays once at the chef and disables the cage prompt");
+        Require(AudioProbe.Beats(1) && AudioProbe.Stomps[0].x == body.position.x &&
+            AudioProbe.Stomps[0].y == Chef.CharacterController.bounds.min.y && camera.Screenshake == 0 &&
+            !door.CanBeInteractedBy(Chef), "entry stamps once at the chef's feet without shaking the chef's own view");
         CheckCloakRestrictions(CloakPhase.Entering);
         input.sprint = true;
-        Tick(931.3125f);
-        Require(Last(Chef).CloakAt == 931 && AudioProbe.Bells.Count == 1, "a repeated press cannot restart entry or ring early");
+        Tick(931.59375f);
+        Require(Last(Chef).CloakAt == 931 && AudioProbe.Beats(1), "a repeated press cannot restart entry or play a beat early");
         body.position.x += .125f;
+        Chef.MovementStateVar.Value = ChefMovementState.Crouching;
         GameCanvas.instance.SetScreen<PauseScreen>();
-        Tick(931.375f);
+        Tick(931.609375f);
         Draw();
         Draw();
         Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Entering &&
-            AudioProbe.Bells.Count == 2 && AudioProbe.Bells[1].x == body.position.x,
-            "the second bell follows the chef exactly once even while the skill bar is hidden");
+            AudioProbe.Beats(2) && AudioProbe.Stomps[1].x == body.position.x,
+            "the next standing stomp follows even a crouched chef while the skill bar is hidden");
+        Chef.MovementStateVar.Value = ChefMovementState.Default;
         GameCanvas.instance.SetScreen<GameScreen>();
-        Tick(931.6875f);
-        Require(Last(Chef).Cloak == CloakPhase.Entering, "entry cannot finish before 0.70 seconds");
-        Tick(931.703125f);
-        Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 && AudioProbe.Bells.Count == 2,
-            "entry completes after two beats without a third bell");
+        Tick(932.1875f);
+        Require(Last(Chef).Cloak == CloakPhase.Entering, "entry cannot finish before 1.2 seconds");
+        Tick(932.203125f);
+        Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 && AudioProbe.Beats(2),
+            "entry completes after two beats without a third footstep");
         CheckCloakRestrictions(CloakPhase.Hidden);
         door.Advance(.8f);
         Require(!door.IsTimingVar.Value && UiProbe.Moves == moves && Last(Chef).MoveWait == 0,
             "a hold started before cloaking cannot complete a cage move while hidden");
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
-        Tick(932);
-        Tick(932.75f);
+        Tick(932.25f);
+        Tick(933f);
         Require(Last(Chef).HiddenUntil == 0 && !UiProbe.Hidden(Chef.NetworkObjectId, Time.time),
             "lying prone cannot stack breath with cloak");
         Chef.MovementStateVar.Value = ChefMovementState.Default;
         Tick(970);
-        Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 && AudioProbe.Bells.Count == 2,
-            "remaining hidden for an extended interval neither exits nor repeats the bells");
+        Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 && AudioProbe.Beats(2),
+            "remaining hidden for an extended interval neither exits nor repeats the footsteps");
         PressUse(971);
         Require(Last(Chef).Cloak == CloakPhase.Leaving && Last(Chef).CloakAt == 971 &&
-            AudioProbe.Bells.Count == 3, "the native use key starts the three-bell exit only after full concealment");
+            AudioProbe.Beats(3), "the native use key starts the three-footstep exit only after full concealment");
         CheckCloakRestrictions(CloakPhase.Leaving);
         input.sprint = true;
-        Tick(971.375f);
-        Require(Last(Chef).CloakAt == 971 && AudioProbe.Bells.Count == 4, "a repeated press cannot restart the exit sequence");
-        PressUse(971.6875f);
-        Require(Last(Chef).Cloak == CloakPhase.Leaving && AudioProbe.Bells.Count == 4, "the third exit bell cannot play early");
-        Tick(971.703125f);
+        Tick(971.609375f);
+        Require(Last(Chef).CloakAt == 971 && AudioProbe.Beats(4), "a repeated press cannot restart the exit sequence");
+        PressUse(972.1875f);
+        Require(Last(Chef).Cloak == CloakPhase.Leaving && AudioProbe.Beats(4), "the third exit footstep cannot play early");
+        Tick(972.203125f);
         Draw();
-        Tick(972.046875f);
-        Require(Last(Chef).Cloak == CloakPhase.Leaving && Last(Chef).Wait == 0 && AudioProbe.Bells.Count == 5,
-            "three exit bells leave the last partial beat protected");
+        Tick(972.796875f);
+        Require(Last(Chef).Cloak == CloakPhase.Leaving && Last(Chef).Wait == 0 && AudioProbe.Beats(5),
+            "three exit footsteps leave the last partial beat protected");
         CheckCloakRestrictions(CloakPhase.Leaving);
-        Time.time = 972.0625f;
+        Time.time = 972.8125f;
         CheckCloakMovement(1f);
         CheckRestoredInteractions();
         Tick(Time.time);
         var visible = Last(Chef);
-        Require(visible.Cloak == CloakPhase.None && visible.CloakActor == 0 && visible.Wait == 0 && visible.Cooldown == 0 &&
-            AudioProbe.Matches(false) && UiProbe.CloakPhase == 0 && AudioProbe.Bells.Count == 5,
-            "the chef is tangible and immediately ready after the 1.05-second exit");
+        Require(visible.Cloak == CloakPhase.None && visible.CloakActor == 0 && visible.Wait is > 7.95f and <= 8f &&
+            visible.Cooldown == 8 && AudioProbe.Matches(false) && UiProbe.CloakPhase == 0 && AudioProbe.Beats(5) &&
+            camera.Screenshake == 0, "visibility restores interaction and starts the eight-second cooldown after the third stomp");
+        camera.transform.position = originalPosition;
         Require(Game.alerts.Count == alerts && Bus.Sent.Skip(sent).All(packet => packet.Bytes.Length == FrameBytes),
             "cloaking sends no separate casts or task alerts");
         input.sprint = true;
-        Tick(972.09375f);
-        PressUse(972.125f);
-        Require(Last(Chef).Cloak == CloakPhase.Entering && Last(Chef).CloakAt == 972.09375 &&
-            AudioProbe.Bells.Count == 6, "Shift can cloak again next frame and Use cannot cut entry short");
-        Tick(973);
+        Tick(972.875f);
+        Tick(980.75f);
+        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Wait > 0 && AudioProbe.Beats(5),
+            "retrying during cooldown cannot start a new sound sequence");
+        Tick(981.25f);
         input.sprint = true;
-        Tick(973.125f);
+        Tick(981.28125f);
+        PressUse(981.3125f);
+        Require(Last(Chef).Cloak == CloakPhase.Entering && Last(Chef).CloakAt == 981.28125 &&
+            AudioProbe.Beats(6), "Shift starts one new beat after cooldown and Use cannot cut entry short");
+        Tick(982.5f);
+        input.sprint = true;
+        Tick(982.625f);
         Require(Last(Chef).Cloak == CloakPhase.Leaving, "Shift remains available as a second exit control");
     }
 
     private static void CheckCloakRestrictions(CloakPhase phase)
     {
-        CheckCloakMovement(phase == CloakPhase.Hidden ? 1.3f : .7f);
+        CheckCloakMovement(phase == CloakPhase.Hidden ? 1.3f : .2f);
         int calls = Chef.ProcessedTargets;
         Chef.PossibleInteractables.Add(Game.RatCage.CageDoorInteractable);
         Chef.Interact();
@@ -340,7 +380,13 @@ internal static partial class Scenarios
         Require(Runner.IsHeldByChef && Last(Chef).Cloak == CloakPhase.None && Last(Chef).Wait == 0,
             "the host refuses a remote cloak request while carrying a rat");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
-        AudioProbe.Bells.Clear();
+        AudioProbe.Clear();
+        var camera = GameCamera.instance;
+        var previousPosition = camera.transform.position;
+        var previousRotation = camera.transform.rotation;
+        var feet = Chef.CharacterController.bounds.center;
+        feet.y = Chef.CharacterController.bounds.min.y;
+        camera.transform.position = feet + Vector3.up * 2.5f;
         Request(4, 0);
         var entering = Snapshot(Chef);
         var enteringRat = Snapshot(Fighter);
@@ -348,55 +394,67 @@ internal static partial class Scenarios
         Request(4, 0);
         Draw();
         Require(Bus.Sent.Count == sent && Last(Runner).Cloak == CloakPhase.Entering &&
-            AudioProbe.Bells.Count == 1 && AudioProbe.Matches(true),
-            "a duplicate request cannot restart entry and the rat host keeps music without footsteps or jump scares");
+            AudioProbe.Beats(1) && AudioProbe.Matches(true),
+            "a duplicate request cannot restart entry and the rat host keeps music without ordinary steps or jump scares");
+        Require(Almost(camera.Screenshake, .2f) && SameAim(camera.transform.rotation, previousRotation),
+            "one near stomp applies native distance falloff without rotating the camera");
         CheckHostRestrictions(CloakPhase.Entering);
         UiProbe.AllowSceneEffect = true;
         Runner.TauntServerRpc();
         Draw();
-        Require(Game.GetControlledPlayerController() is GhostController && AudioProbe.Bells.Count == 1 &&
+        Require(Game.GetControlledPlayerController() is GhostController && AudioProbe.Beats(1) &&
             AudioProbe.Matches(true), "a medium changing bodies during the first beat cannot replay it or restore footsteps");
         InputController.instance.taunt = true;
         Tick(991.375f);
         Require(Runner.IsControlled && Game.Ghosts.Count == 0, "cloak does not interfere with a medium returning to its body");
-        Tick(991.75f);
+        Tick(992.25f);
         var hidden = Snapshot(Chef);
         var hiddenRat = Snapshot(Fighter);
         Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Chef).Wait == 0 &&
-            AudioProbe.Bells.Count == 1 && AudioProbe.Matches(true),
-            "a delayed update skips a missed bell without ending cloak or starting cooldown");
+            AudioProbe.Beats(1) && AudioProbe.Matches(true),
+            "a delayed update skips a missed footstep without ending cloak or starting cooldown");
+        Require(Almost(camera.Screenshake, .2f), "full concealment adds no shake or delayed stomp");
         CheckHostRestrictions(CloakPhase.Hidden);
         var item = new PickUpInteractable();
         item.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
         Require(item.HeldBy == Fighter, "a hidden chef never disables another player's pickups");
         item.Drop(Fighter);
-        Tick(992);
+        Tick(993);
         Request(4, 0);
         var leaving = Snapshot(Chef);
         var leavingRat = Snapshot(Fighter);
         sent = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == sent && Last(Chef).CloakAt == 992 && Last(Chef).Wait == 0,
+        Require(Bus.Sent.Count == sent && Last(Chef).CloakAt == 993 && Last(Chef).Wait == 0,
             "the host refuses another remote press while leaving cloak");
         CheckHostRestrictions(CloakPhase.Leaving);
-        Tick(993.125f);
+        Tick(994.8125f);
         var visible = Snapshot(Chef);
-        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Cooldown == 0 && Last(Chef).Wait == 0 && AudioProbe.Matches(false),
-            "a visible remote chef has no eight-rat cooldown");
+        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Cooldown == 8 &&
+            Last(Chef).Wait is > 7.95f and <= 8f && AudioProbe.Matches(false),
+            "a remote chef starts the same eight-second cooldown after becoming visible");
+        Time.time = 1002.75f;
         Request(4, 0);
-        Require(Last(Chef).Cloak == CloakPhase.Entering && Last(Chef).CloakAt == 993.125,
-            "the host accepts a new remote cloak immediately after the exit completes");
-        // RPCs can reach the host after a phase deadline but before its next Update.
-        Time.time = 993.828125f;
+        Require(Last(Chef).Cloak == CloakPhase.None, "the host rejects a remote retry just before cooldown ends");
+        Time.time = 1002.8125f;
+        Request(4, 0);
+        Require(Last(Chef).Cloak == CloakPhase.Entering && Last(Chef).CloakAt == Time.time,
+            "the host accepts a new cloak after the full cooldown");
+        // RPCs can arrive after a phase deadline but before the host's next Update.
+        Time.time = 1004.015625f;
         Request(4, 0);
         Require(Last(Chef).Cloak == CloakPhase.Leaving && Last(Chef).CloakAt == Time.time,
             "a remote press just after the entry deadline can reveal without an intervening update");
-        Time.time = 994.890625f;
+        Time.time = 1005.828125f;
         Request(4, 0);
-        Require(Last(Chef).Cloak == CloakPhase.Entering && Last(Chef).CloakAt == Time.time,
-            "a remote press just after the exit deadline can cloak without an intervening update");
+        Tick(1005.875f);
+        Require(Last(Chef).Cloak == CloakPhase.None && Last(Chef).Wait is > 7.9f and <= 8f,
+            "a remote press at the exit deadline cannot bypass the cooldown");
+        Time.time = 1013.875f;
+        Request(4, 0);
+        Require(Last(Chef).Cloak == CloakPhase.Entering, "remote concealment is available after cooldown");
         Net.Disconnect(4);
-        Tick(995);
+        Tick(1014);
         Require(Chef.IsSpawned && Last(Runner).Cloak == CloakPhase.None && AudioProbe.Matches(false),
             "a disconnected chef stops affecting rats before the old controller despawns");
 
@@ -410,17 +468,19 @@ internal static partial class Scenarios
             Chef.Interact();
             Require(messages.Sent.Count == 0 && Chef.PossibleInteractables.Count == 0,
                 "the remote owner cannot interact or send extra commands while entering");
-            Time.time = 991.75f;
+            Time.time = 992.25f;
             messages.Inject(0, hidden);
-            PressUse(992);
+            PressUse(993);
             var stop = messages.Sent.Single();
             Require(stop.Id == 0 && stop.Bytes.SequenceEqual(System.BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })),
                 "a hidden guest pressing Use sends exactly one normal action command to leave");
             messages.Inject(0, leaving);
             InputController.instance.sprint = true;
-            Tick(992.5f);
+            Tick(993.5f);
             Require(messages.Sent.Count == 1 && AudioProbe.Matches(true), "the guest cannot interrupt the exit transition");
-            Time.time = 993.125f;
+            Time.time = 994.25f;
+            messages.Inject(0, leaving);
+            Time.time = 994.8125f;
             Require(AudioProbe.Matches(false), "the server deadline restores sound before the next packet");
             messages.Inject(0, visible);
             Chef.PossibleInteractables.Add(Game.RatCage.CageDoorInteractable);
@@ -432,51 +492,61 @@ internal static partial class Scenarios
         Time.time = 991;
         AsGuest(Chef, messages =>
         {
-            PressUse(991.6875f);
-            CheckCloakMovement(.7f);
+            PressUse(992.1875f);
+            CheckCloakMovement(.2f);
             Require(messages.Sent.Count == 0, "Use cannot reveal during the final fraction of entry");
-            PressUse(991.703125f);
+            PressUse(992.203125f);
             CheckCloakMovement(1.3f);
             Require(messages.Sent.Count == 1, "Use can reveal at the entry deadline before the hidden packet arrives");
-            Time.time = 992;
+            Time.time = 994.25f;
             messages.Inject(0, leaving);
             InputController.instance.sprint = true;
-            Tick(993.046875f);
-            CheckCloakMovement(.7f);
+            Tick(994.796875f);
+            CheckCloakMovement(.2f);
             Require(messages.Sent.Count == 1, "Shift cannot cloak during the final fraction of exit");
-            InputController.instance.sprint = true;
-            Tick(993.0625f);
+            Tick(994.8125f);
             CheckCloakMovement(1f);
-            Require(messages.Sent.Count == 2, "Shift can cloak at the exit deadline before the visible packet arrives");
+            messages.Inject(0, visible);
+            InputController.instance.sprint = true;
+            Tick(994.875f);
+            Require(messages.Sent.Count == 1 && AudioProbe.Matches(false),
+                "the visible guest restores footsteps but cannot spend another cloak during cooldown");
         }, entering);
 
-        AudioProbe.Bells.Clear();
-        Time.time = 991.375f;
+        AudioProbe.Clear();
+        camera.transform.position = feet + Vector3.up * 6f;
+        Time.time = 991.625f;
         AsGuest(Fighter, messages =>
         {
             messages.Inject(0, enteringRat);
             Draw();
-            Require(AudioProbe.Bells.Count == 1 && AudioProbe.Matches(true),
-                "a late recipient plays only the current beat even if the same frame repeats");
-            Time.time = 991.75f;
+            Require(AudioProbe.Beats(1) && AudioProbe.Matches(true) && camera.Screenshake == 0,
+                "a late distant recipient receives one beat without screen shake on duplicate frames");
+            Time.time = 992.25f;
             messages.Inject(0, hiddenRat);
             Draw();
-            Require(AudioProbe.Bells.Count == 1 && UiProbe.CloakPhase == (int)CloakPhase.Hidden && AudioProbe.Matches(true),
-                "the guest receives hidden state without a delayed entry bell");
+            Require(AudioProbe.Beats(1) && UiProbe.CloakPhase == (int)CloakPhase.Hidden && AudioProbe.Matches(true),
+                "the guest receives hidden state without a delayed entry footstep");
             Chef.NetworkObjectId++;
             Require(AudioProbe.Matches(false), "a replacement chef cannot inherit the old body's audio suppression");
             Chef.NetworkObjectId--;
-            Time.time = 992;
+            camera.transform.position = feet + Vector3.up * 1.25f;
+            Time.time = 993;
             messages.Inject(0, leavingRat);
             Draw();
-            Require(AudioProbe.Bells.Count == 2 && AudioProbe.Matches(true), "the guest receives the first exit bell");
+            Draw();
+            Require(AudioProbe.Beats(2) && AudioProbe.Matches(true) && Almost(camera.Screenshake, .3f),
+                "the nearby guest receives exactly one localized exit stomp and shake");
             Game.CurrentGameState.Value = GameState.InLobby;
             Require(AudioProbe.Matches(false) && UiProbe.CloakPhase == 0,
                 "leaving the world immediately removes the audio filter and releases the cloak view");
-            Tick(992.375f);
+            Tick(993.625f);
             Draw();
-            Require(AudioProbe.Bells.Count == 2, "an unfinished sequence cannot ring in the lobby");
+            Require(AudioProbe.Beats(2) && Almost(camera.Screenshake, .3f),
+                "an unfinished sequence cannot play or shake the camera in the lobby");
         }, enteringRat);
+        camera.transform.position = previousPosition;
+        AudioProbe.Clear();
     }
 
     private static void CheckCloakLifetime()
@@ -487,25 +557,25 @@ internal static partial class Scenarios
         StartRound(1021, OpeningDrill, ChefStyle.Cloak);
         InputController.instance.sprint = true;
         Tick(1021.125f);
-        Tick(1022);
+        Tick(1022.375f);
         Require(Last(Chef).Cloak == CloakPhase.Hidden && Last(Runner).CloakActor == 0 && AudioProbe.Matches(true),
             "a valid network object zero can cloak without being confused with an empty frame");
         Chef.NetworkObjectId = 501;
         CheckRestoredInteractions();
-        Tick(1022.0625f);
+        Tick(1022.4375f);
         Require(Last(Chef).Actor == 501 && Last(Chef).Cloak == CloakPhase.None && Last(Runner).Cloak == CloakPhase.None &&
             AudioProbe.Matches(false), "reusing a controller with a new network ID clears the old cloak on both sides");
 
         InputController.instance.sprint = true;
-        Tick(1022.25f);
+        Tick(1022.5f);
         Require(Last(Chef).Cloak == CloakPhase.Entering, "the replacement chef can start a distinct cloak");
         Chef.IsSpawned = false;
-        Tick(1022.375f);
+        Tick(1022.625f);
         Draw();
         Require(Last(Runner).Cloak == CloakPhase.None && UiProbe.CloakPhase == 0 && UiProbe.Hud == null,
             "despawning the source mid-transition clears the recipients and local view");
         Chef.IsSpawned = true;
-        Tick(1023);
+        Tick(1023.0625f);
         InputController.instance.sprint = true;
         Tick(1023.125f);
         var entry = Snapshot(Runner);
@@ -540,7 +610,7 @@ internal static partial class Scenarios
         Fighter.TauntServerRpc();
         var ghost = Game.Ghosts.Single();
         var ghostFrame = Snapshot(ghost);
-        Tick(1031.75f);
+        Tick(1032.25f);
         var hidden = Snapshot(ghost);
         Request(1, 0);
 
@@ -570,25 +640,25 @@ internal static partial class Scenarios
 
         // Replay the opposite order, including a frame with no controlled character.
         Time.time = 1031;
-        AudioProbe.Bells.Clear();
+        AudioProbe.Clear();
         AsGuest(Fighter, messages =>
         {
             Fighter.ControllingClientIdVar.Value = 999;
             Draw();
-            Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Entering && AudioProbe.Bells.Count == 1,
+            Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Entering && AudioProbe.Beats(1),
                 "relinquishing a body hides only the personal HUD");
             ghost.IsOwner = true;
             Game.Ghosts.Add(ghost);
             InputController.instance.taunt = true;
-            Tick(1031.375f);
+            Tick(1031.625f);
             Draw();
-            Require(UiProbe.Hud == null && messages.Sent.Count == 0 && AudioProbe.Matches(true) && AudioProbe.Bells.Count == 2,
-                "the new ghost hears the second bell without footsteps and cannot recall using the old body's frame");
+            Require(UiProbe.Hud == null && messages.Sent.Count == 0 && AudioProbe.Matches(true) && AudioProbe.Beats(2),
+                "the new ghost hears the second stomp without ordinary footsteps and cannot recall using the old body's frame");
             messages.Inject(0, ghostFrame);
             Draw();
-            Require(UiProbe.Hud != null && AudioProbe.Bells.Count == 2 && AudioProbe.Matches(true),
-                "receiving the ghost frame restores its HUD without repeating the bell");
-            Time.time = 1031.75f;
+            Require(UiProbe.Hud != null && AudioProbe.Beats(2) && AudioProbe.Matches(true),
+                "receiving the ghost frame restores its HUD without repeating the footstep");
+            Time.time = 1032.25f;
             messages.Inject(0, hidden);
             Game.Ghosts.Remove(ghost);
             var revived = new RatController(Fighter.OwnerClientId) { IsOwner = true, NetworkObjectId = 881 };
@@ -596,7 +666,7 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null && UiProbe.CloakPhase == (int)CloakPhase.Hidden && AudioProbe.Matches(true),
                 "a revived rat keeps proximity music without footsteps, shake or scare before its own frame");
-            Tick(1033.5f);
+            Tick(1034f);
             Draw();
             Require(UiProbe.Hud == null && UiProbe.CloakPhase == 0 && AudioProbe.Matches(false),
                 "a stale shared frame cannot suppress the new rat's audio");
