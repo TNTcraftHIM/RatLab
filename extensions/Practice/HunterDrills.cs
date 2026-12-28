@@ -1,0 +1,118 @@
+using RatLab.Advanced;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class Exercises
+{
+    internal static PracticeBall Ball;
+    internal static RatController Mole { get; private set; }
+    private static PickUpInteractable _practiceBottle;
+
+    // Reset 已经用原生接口让当前持有人放手。只回收这次练习新建的瓶子。
+    private static void ClearHunterProps()
+    {
+        Mole = null;
+        if (_practiceBottle && _practiceBottle.IsSpawned)
+            _practiceBottle.NetworkObject.Despawn();
+        _practiceBottle = null;
+    }
+
+    private static void PrepareHunter()
+    {
+        foreach (var rat in Mice)
+            rat.ControllingClientIdVar.Value = VesselSeat;
+        PlaceHunterTargets();
+        if (Room.MoleLesson || Ball != PracticeBall.Poison)
+        {
+            if (!Room.MoleLesson && Ball == PracticeBall.Corpse)
+                Rat.KillMeServerRpc();
+            Hold(Rat);
+            return;
+        }
+
+        var prefab = PrefabManager.instance.PoisonBottlePrefab;
+        if (!prefab)
+        {
+            Room.Toast("未找到原版药瓶，按 G 换活鼠");
+            return;
+        }
+        _practiceBottle = Object.Instantiate(prefab, Chef.GetItemPosition(), Quaternion.identity);
+        _practiceBottle.NetworkObject.Spawn(destroyWithScene: true);
+        _practiceBottle.StartInteract(Chef);
+        if (_practiceBottle.HeldBy != Chef)
+            Room.Toast("药瓶未拿到，按 R 重练");
+    }
+
+    // 沿原敲锅课已验证的空地布置。投手只有一个正面目标；内鬼正面两只，身后再放一只作对照。
+    internal static void PlaceHunterTargets()
+    {
+        var cook = Floor(_center + Vector3.left * 1.35f);
+        var goal = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
+        var direction = Vector3.ProjectOnPlane(goal - cook, Vector3.up).normalized;
+        var side = Vector3.Cross(Vector3.up, direction);
+        var aim = goal + Vector3.up * .075f;
+        FaceChef(cook, aim);
+        if (Room.MoleLesson)
+        {
+            var recruit = Mole ? Mole : Rat;
+            var start = Floor(cook + direction * .95f);
+            if (!recruit.IsHeldByChef)
+                FaceRat(recruit, start, aim);
+            int index = 0;
+            foreach (var target in Mice)
+            {
+                if (target == recruit || target.IsHeldByChef)
+                    continue;
+                var spot = index < 2 ? goal + side * (index == 0 ? -.55f : .55f) :
+                    start - direction * .68f + side * .78f;
+                FaceRat(target, Floor(spot), start + Vector3.up * .1f);
+                index++;
+            }
+        }
+        else
+        {
+            if (!Mice[1].IsHeldByChef)
+                FaceRat(Mice[1], goal, cook + Vector3.up * .12f);
+            if (Ball == PracticeBall.Poison && !Rat.IsHeldByChef)
+                FaceRat(Rat, Floor(cook - direction * .55f), goal);
+            for (int i = 2; i < Mice.Length; i++)
+                if (!Mice[i].IsHeldByChef)
+                    FaceRat(Mice[i], Floor(cook + side * (i == 2 ? -.95f : .95f)), goal);
+        }
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+    }
+
+    internal static void EnterMole(RatController rat)
+    {
+        Mole = rat;
+        ControlMole(true);
+        PlaceHunterTargets();
+        Room.Toast("已接手内鬼，面向老鼠按 F 报点");
+    }
+
+    internal static void ControlMole(bool watchMole)
+    {
+        ulong local = _game.NetworkManagerReal.LocalClientId;
+        if (watchMole)
+        {
+            Chef.ControllingClientIdVar.Value = RatStatus.Parked;
+            Mole.ControllingClientIdVar.Value = local;
+            // 原生标记有淡出时间，切回内鬼时立刻移除厨师专属标记。
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            foreach (var pin in screen.AlertMessageParent.GetComponentsInChildren<AlertMessageElement>())
+                if (pin.Id != null && pin.Id.StartsWith("ratlab-echo-", System.StringComparison.Ordinal))
+                {
+                    pin.gameObject.SetActive(false);
+                    Object.Destroy(pin.gameObject);
+                }
+        }
+        else
+        {
+            Mole.ControllingClientIdVar.Value = VesselSeat;
+            Chef.ControllingClientIdVar.Value = local;
+        }
+        GameCamera.instance.HardsetPosition();
+    }
+}

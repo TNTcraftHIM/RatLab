@@ -12,7 +12,7 @@ public class JobDrawTests
         { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wildcard };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
+        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler };
 
     private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Puppeteer);
 
@@ -141,6 +141,15 @@ public class JobDrawTests
     }
 
     [Fact]
+    public void ShepherdNeedsAnotherMouseToOpposeTheRecruit()
+    {
+        var chefs = new ulong[] { 0 };
+        bool OnlyShepherd(ChefStyle style) => style == ChefStyle.Shepherd;
+        Assert.Equal(ChefStyle.None, JobDraw.Chefs(chefs, 1, _ => 0, OnlyShepherd)[0]);
+        Assert.Equal(ChefStyle.Shepherd, JobDraw.Chefs(chefs, 2, _ => 0, OnlyShepherd)[0]);
+    }
+
+    [Fact]
     public void EveryChefSelectionDealsEachEnabledStyleAtMostOnce()
     {
         var random = new Random(36);
@@ -150,7 +159,7 @@ public class JobDrawTests
             for (int count = 0; count <= 31; count++)
             {
                 var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 13).ToArray();
-                var jobs = JobDraw.Chefs(ids, random.Next, enabled.Contains);
+                var jobs = JobDraw.Chefs(ids, 3, random.Next, enabled.Contains);
                 Assert.Equal(ids, jobs.Keys.OrderBy(id => id));
                 var drawn = jobs.Values.Where(style => style != ChefStyle.None).ToArray();
                 Assert.Empty(drawn.Except(enabled));
@@ -238,11 +247,12 @@ public class JobDrawTests
     [Fact]
     public void WildcardIsASingleRangerAndCanBeDisabled()
     {
-        Assert.Equal(11, (int)Job.Wildcard);
-        Assert.Equal("游侠", JobDraw.Duty(Job.Wildcard));
+        Assert.Equal(12, (int)Job.Wildcard);
+        Assert.Equal("duty.ranger", JobDraw.Duty(Job.Wildcard));
         var ids = Enumerable.Range(0, 31).Select(i => (ulong)i).ToArray();
         var full = JobDraw.Rats(ids, _ => 0, fill: true);
         Assert.Single(full.Values, job => job == Job.Wildcard);
+        Assert.DoesNotContain(Job.Mole, full.Values);
         var classic = JobDraw.Rats(ids, _ => 0, job => job != Job.Wildcard, fill: true);
         Assert.DoesNotContain(Job.Wildcard, classic.Values);
         Assert.Equal(Roles.Length - 1, classic.Values.Distinct().Count());
@@ -251,8 +261,8 @@ public class JobDrawTests
     [Fact]
     public void NineSlotsCoverThreeRolesInEachDutyOnceAndLeaveExtraRatsOrdinary()
     {
-        Assert.Equal("先锋", JobDraw.Duty(Job.Puppeteer));
-        foreach (string duty in new[] { "先锋", "游侠", "支援" })
+        Assert.Equal("duty.vanguard", JobDraw.Duty(Job.Puppeteer));
+        foreach (string duty in new[] { "duty.vanguard", "duty.ranger", "duty.support" })
             Assert.Equal(3, Roles.Count(job => JobDraw.Duty(job) == duty));
         var ids = Enumerable.Range(0, 12).Select(i => (ulong)i).ToArray();
         var jobs = JobDraw.Rats(ids, _ => 0, slots: 9);
@@ -285,7 +295,7 @@ public class JobDrawTests
             foreach (ulong id in ids)
                 Assert.Equal(winners.Length / ids.Length, winners.Count(winner => winner == id));
         }
-        Assert.Equal("鼠队", JobDraw.Duty(Job.None));
+        Assert.Equal("duty.rat", JobDraw.Duty(Job.None));
     }
 
     [Fact]
@@ -298,7 +308,7 @@ public class JobDrawTests
             for (int count = 1; count <= roster.Length; count++)
             {
                 var ids = roster.Take(count).ToArray();
-                var draws = EveryDraw(pick => JobDraw.Chefs(ids, pick, enabled.Contains)).ToArray();
+                var draws = EveryDraw(pick => JobDraw.Chefs(ids, 3, pick, enabled.Contains)).ToArray();
                 foreach (ulong id in ids)
                 {
                     int ordinary = Math.Max(0, count - enabled.Length);
@@ -317,7 +327,7 @@ public class JobDrawTests
         var ids = new ulong[] { 0, 25, 4, 92 };
         Assert.All(JobDraw.Rats(ids, Unexpected, slots: 0).Values, job => Assert.Equal(Job.None, job));
         Assert.All(JobDraw.Rats(ids, Unexpected, _ => false).Values, job => Assert.Equal(Job.None, job));
-        Assert.All(JobDraw.Chefs(ids, Unexpected, _ => false).Values, style => Assert.Equal(ChefStyle.None, style));
+        Assert.All(JobDraw.Chefs(ids, 3, Unexpected, _ => false).Values, style => Assert.Equal(ChefStyle.None, style));
         var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job is Job.Magician or Job.Puppeteer);
         Assert.Equal(Job.None, solo[25]);
     }
@@ -331,7 +341,7 @@ public class JobDrawTests
         {
             var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 31).ToArray();
             Assert.Equal(JobDraw.Rats(ids, defaults.Next), JobDraw.Rats(ids, all.Next, _ => true));
-            Assert.Equal(JobDraw.Chefs(ids, defaults.Next), JobDraw.Chefs(ids, all.Next, _ => true));
+            Assert.Equal(JobDraw.Chefs(ids, 3, defaults.Next), JobDraw.Chefs(ids, 3, all.Next, _ => true));
         }
     }
 
@@ -352,7 +362,7 @@ public class JobDrawTests
     {
         var ids = new ulong[] { 2, 7, 2 };
         Assert.Throws<ArgumentException>(() => JobDraw.Rats(ids, _ => 0));
-        Assert.Throws<ArgumentException>(() => JobDraw.Chefs(ids, _ => 0));
+        Assert.Throws<ArgumentException>(() => JobDraw.Chefs(ids, 3, _ => 0));
         Assert.Throws<ArgumentOutOfRangeException>(() => JobDraw.Rats(ids, _ => -1));
         Assert.Throws<ArgumentOutOfRangeException>(() => JobDraw.Rats(ids, limit => limit));
     }

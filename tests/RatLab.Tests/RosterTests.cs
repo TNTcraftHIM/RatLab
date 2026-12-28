@@ -9,30 +9,35 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobCodesMatchV14IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV15IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wildcard };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
+        ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash,
+            ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler, ChefStyle.None };
+        Assert.Equal(styles, Enum.GetValues<ChefStyle>());
+        for (int code = 0; code < styles.Length; code++)
+            Assert.Equal(code, (int)styles[code]);
     }
 
     [Fact]
-    public void ProtocolV14HasTheExpectedFixedLayout()
+    public void ProtocolV15HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v14", Session.Channel);
+        Assert.Equal("ratlab.advanced.v15", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
-        Assert.Equal(2, (int)ChefStyle.Cloak);
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(CloakPhase)));
         CloakPhase[] phases = { CloakPhase.None, CloakPhase.Entering, CloakPhase.Hidden, CloakPhase.Leaving };
         Assert.Equal(phases, Enum.GetValues<CloakPhase>());
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
-        Assert.Equal(206, Marshal.SizeOf<Frame>());
-        Assert.Equal(210, sizeof(uint) + Marshal.SizeOf<Frame>());
+        // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
+        Assert.Equal(214, Marshal.SizeOf<Frame>());
+        Assert.Equal(218, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -69,6 +74,10 @@ public class RosterTests
         Offset(182, nameof(Frame.PuppetActor));
         Offset(190, nameof(Frame.PuppetShell));
         Offset(198, nameof(Frame.GoalLockUntil));
+        Offset(206, nameof(Frame.MoleOwnerPlusOne));
+
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
+        Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
     }
 
     [Fact]
@@ -125,10 +134,11 @@ public class RosterTests
         Assert.Equal(12, (int)EffectKind.Dash);
         Assert.Equal(13, (int)EffectKind.Ticket);
         Assert.Equal(14, (int)EffectKind.Torn);
-        Assert.Equal(14, Enum.GetValues<EffectKind>().Length);
+        Assert.Equal(15, (int)EffectKind.Bowling);
+        Assert.Equal(15, Enum.GetValues<EffectKind>().Length);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
-        Assert.Equal(40, sizeof(uint) + Marshal.SizeOf<Cast>());
+        Assert.Equal(40, sizeof(uint) + Unsafe.SizeOf<Cast>());
         Assert.Equal(0, Marshal.OffsetOf<Cast>(nameof(Cast.Kind)).ToInt32());
         Assert.Equal(4, Marshal.OffsetOf<Cast>(nameof(Cast.Actor)).ToInt32());
         Assert.Equal(12, Marshal.OffsetOf<Cast>(nameof(Cast.Start)).ToInt32());

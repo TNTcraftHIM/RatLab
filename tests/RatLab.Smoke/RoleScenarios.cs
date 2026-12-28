@@ -731,9 +731,9 @@ internal static partial class Scenarios
         EnterLobby(210.5f);
         Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 9 &&
             JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value), "all nine jobs default on");
-        Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "先锋") &&
-            new[] { Job.Scout, Job.Glider, Job.Wildcard }.All(job => JobDraw.Duty(job) == "游侠") &&
-            new[] { Job.Magician, Job.Medium, Job.Shaman }.All(job => JobDraw.Duty(job) == "支援"),
+        Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
+            new[] { Job.Scout, Job.Glider, Job.Wildcard }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
+            new[] { Job.Magician, Job.Medium, Job.Shaman }.All(job => JobDraw.Duty(job) == "duty.support"),
             "the roster has three vanguards, three rangers and three supports");
         JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
@@ -917,7 +917,8 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles["飞扑"] && UiProbe.Toggles["小票封条"], "reset restores both new styles");
+        Require(UiProbe.Toggles["飞扑"] && UiProbe.Toggles["小票封条"] &&
+            UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["保龄球投手"], "reset restores all four optional active styles");
         BackToRules();
         StartRound(479);
         Require(Last(4).BreathWait == 0 && Last(4).MoveWait < 0,
@@ -930,7 +931,7 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
-                UiProbe.Ovens == (int)OvenProgress.Done, "v14 accepts chefs without styles and delivers oven progress");
+                UiProbe.Ovens == (int)OvenProgress.Done, "v15 accepts chefs without styles and delivers oven progress");
         }, chef, messages =>
         {
             void Reject(int offset, byte[] value, string reason)
@@ -945,7 +946,7 @@ internal static partial class Scenarios
             messages.Inject(1, chef);
             Draw();
             Require(UiProbe.Hud == null, "another client cannot send a match frame");
-            foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 211 })
+            foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211, 217, 219 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -955,6 +956,8 @@ internal static partial class Scenarios
             }
             Reject(133, BitConverter.GetBytes((int)OvenProgress.Done + 1), "unknown oven states are rejected");
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
+            Reject(20, BitConverter.GetBytes((int)Job.Mole), "a mole cannot be assigned without a matching owner");
+            Reject(96, BitConverter.GetBytes((int)ChefStyle.None + 1), "unknown chef styles cannot open a guest session");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 176, 177 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
@@ -1143,8 +1146,11 @@ internal static partial class Scenarios
         var dash = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", "Dash")];
         var ticket = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", "Ticket")];
         var cloak = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Cloak))];
-        Require(cloak.Value && dash.Value && ticket.Value, "cloak, dash and ticket are available before filtering");
-        dash.Value = ticket.Value = false;
+        var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
+        var bowler = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Bowler))];
+        Require(cloak.Value && dash.Value && ticket.Value && shepherd.Value && bowler.Value,
+            "cloak and the four later styles are available before filtering");
+        dash.Value = ticket.Value = shepherd.Value = bowler.Value = false;
         if (_config == null)
         {
             JobSwitch(Job.Wildcard).Value = true;
@@ -1206,6 +1212,7 @@ internal static partial class Scenarios
         JobSwitch(Job.Wildcard).Value = false;
         foreach (var job in RatJobs)
             JobSwitch(job).Value = true;
+        shepherd.Value = bowler.Value = true;
         UnityEngine.Random.PickLast = false;
     }
 
@@ -1233,11 +1240,11 @@ internal static partial class Scenarios
         Require(UiProbe.Steps["滑翔水平加速 %"] == 25 && UiProbe.Steps["滑翔冲刺追加 %"] == 45 &&
             Draw("滑翔水平加速 %+") && Draw("滑翔冲刺追加 %-") && Skill(nameof(Tuning.GlideSpeed)).Value == 26 &&
             Skill(nameof(Tuning.GlideSprint)).Value == 44, "the two glide bonuses change independently by a percentage point");
-        Require(UiProbe.Steps["套上耗饱食 %"] == 5 && UiProbe.Scales["套上耗饱食 %"] == 1 &&
-            Draw("套上耗饱食 %+") && Skill(nameof(Tuning.PuppetCost)).Value == 6,
+        Require(UiProbe.Steps["伪装消耗 %"] == 5 && UiProbe.Scales["伪装消耗 %"] == 1 &&
+            Draw("伪装消耗 %+") && Skill(nameof(Tuning.PuppetCost)).Value == 6,
             "the puppeteer's initial hunger cost changes by a percentage point");
-        Require(UiProbe.Steps["额外耗饱食 %/秒"] == 10 && UiProbe.Scales["额外耗饱食 %/秒"] == 10 &&
-            Draw("额外耗饱食 %/秒-") && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9,
+        Require(UiProbe.Steps["维持伪装 %/秒"] == 10 && UiProbe.Scales["维持伪装 %/秒"] == 10 &&
+            Draw("维持伪装 %/秒-") && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9,
             "the additional hunger drain changes by a tenth of a point per second");
         var cooldown = Skill(nameof(Tuning.PuppetCd));
         Require(UiProbe.Steps["傀儡师冷却"] == 20 && UiProbe.Scales["傀儡师冷却"] == 1,
@@ -1291,7 +1298,7 @@ internal static partial class Scenarios
     {
         var defaults = Tuning.Defaults;
         Require(defaults.Scarecrow == 6 && defaults.RecallWindupTenths == 8 && defaults.RecallRecoveryTenths == 10,
-            "v14 preserves the configured scarecrow return windows");
+            "v15 preserves the configured scarecrow return windows");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 36 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&

@@ -16,6 +16,7 @@ internal static class ChefSkills
         _styles = styles;
         _carryBoost = quickCarry ? ChefCooldown.CarryPercent(rats) : (byte)0;
         _cooldown = new ChefCooldown(rats);
+        Shepherd.Start(rats);
     }
 
     public static void End()
@@ -24,6 +25,8 @@ internal static class ChefSkills
         _carryBoost = 0;
         _cooldown = null;
         Cloak.Reset();
+        Shepherd.Reset();
+        Bowling.Reset();
         Listening.Reset();
     }
 
@@ -32,6 +35,13 @@ internal static class ChefSkills
         if (!chef || !chef.IsServer || !chef.IsSpawned)
             return false;
         var style = Style(chef.OwnerClientId);
+        if (style == ChefStyle.Shepherd)
+        {
+            if (!Shepherd.Begin(chef))
+                return false;
+            Stealth.Break(chef);
+            return true;
+        }
         if (style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(chef.NetworkObjectId))
             return Recall.Begin(chef);
         if (style == ChefStyle.Cloak)
@@ -45,10 +55,14 @@ internal static class ChefSkills
         }
 
         double now = chef.NetworkManager.ServerTime.Time;
-        if (!_cooldown.Ready(now, !chef.IsHoldingItem))
+        if (!_cooldown.Ready(now, style == ChefStyle.Bowler ? Bowling.Ready(chef) : !chef.IsHoldingItem))
             return false;
         switch (style)
         {
+            case ChefStyle.Bowler:
+                if (!Bowling.Begin(chef))
+                    return false;
+                break;
             case ChefStyle.Listen:
                 if (!Listening.Begin(chef))
                     return false;
@@ -78,6 +92,8 @@ internal static class ChefSkills
         changed |= Listening.Resolve();
         changed |= Recall.Tick();
         changed |= Ticket.Tick();
+        changed |= Bowling.Tick();
+        changed |= Shepherd.Tick();
         return changed;
     }
 
@@ -87,12 +103,13 @@ internal static class ChefSkills
         {
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
-            if (frame.Style != ChefStyle.Cloak)
+            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
                 frame.Cooldown = _cooldown.Duration;
             }
         }
+        Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
         Listening.Write(player, ref frame);
     }

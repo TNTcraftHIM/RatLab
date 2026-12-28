@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.14")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.15")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -33,6 +33,7 @@ public sealed class Room : BaseUnityPlugin
     internal static bool Silent { get; private set; }
     internal static bool Enabled { get; private set; }
     internal static Course Current { get; private set; } = Course.Sprint;
+    internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool ShowSkills => !TrainingRules.KitchenCourse(Current) &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
@@ -155,9 +156,12 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(_checking ? Course.Sprint : HasArg("-ratlab-puppet") ? Course.PuppetAlly :
-                HasArg("-ratlab-cloak") ? Course.Cloak :
-                HasArg("-ratlab-kitchen") ? Course.TwinOvens : Course.Swap);
+            if (!_checking && HasArg("-ratlab-bowler"))
+                StartHunters(ChefStyle.Bowler);
+            else
+                Select(_checking ? Course.Sprint : HasArg("-ratlab-puppet") ? Course.PuppetAlly :
+                    HasArg("-ratlab-cloak") ? Course.Cloak :
+                    HasArg("-ratlab-kitchen") ? Course.TwinOvens : Course.Swap);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
             return;
@@ -216,14 +220,22 @@ public sealed class Room : BaseUnityPlugin
         }
         if (Current == Course.Listening && input.GetKeyDown(Key.V))
         {
-            Session.Style = TrainingRules.NextStyle(Session.Style);
-            Select(Current);
+            StartHunters(TrainingRules.NextStyle(Session.Style));
             Toast(NativeHud.StyleName(Session.Style));
+            return;
         }
         else if (input.GetKeyDown(Key.V))
         {
             Quick = !Quick;
             Toast(Quick ? "逆风开笼 · 开启" : "逆风开笼 · 关闭");
+        }
+        if (TrainingRules.HunterCourse(Current, Session.Style))
+        {
+            if (input.GetKeyDown(Key.G))
+                HunterG();
+            else if (input.GetKeyDown(Key.T))
+                HunterT();
+            return;
         }
         if (Projection.Active && Current is Course.Spirit or Course.Wildcard)
         {
@@ -280,6 +292,36 @@ public sealed class Room : BaseUnityPlugin
                 Refresh();
             }
         }
+    }
+
+    internal static void StartHunters(ChefStyle style)
+    {
+        if (!Round.Active)
+            return;
+        Session.Style = style;
+        Exercises.Ball = PracticeBall.Live;
+        Select(Course.Listening);
+    }
+
+    internal static void HunterG()
+    {
+        if (!Round.Active || !TrainingRules.HunterCourse(Current, Session.Style))
+            return;
+        if (MoleLesson && Exercises.Mole && Exercises.Mole.IsSpawned)
+        {
+            Exercises.ControlMole(!Exercises.Mole.IsControlled);
+            Refresh();
+            return;
+        }
+        if (Session.Style == ChefStyle.Bowler)
+            Exercises.Ball = TrainingRules.NextBall(Exercises.Ball);
+        Select(Current);
+    }
+
+    internal static void HunterT()
+    {
+        if (Round.Active && TrainingRules.HunterCourse(Current, Session.Style))
+            Exercises.PlaceHunterTargets();
     }
 
     internal static void KitchenG()
@@ -340,7 +382,14 @@ public sealed class Room : BaseUnityPlugin
         ulong player = GameManager.instance.NetworkManagerReal.LocalClientId;
         Capture.Reset();
         Capture.GuardThisRound();
+        Session.ResetReport();
         var roster = new Dictionary<ulong, Job> { [player] = job };
+        if (MoleLesson)
+        {
+            roster.Clear();
+            foreach (var rat in Exercises.Mice)
+                roster[Plugin.Seat(rat)] = Job.None;
+        }
         // 单机陪练共享房主的网络所有权。抽签只需知道有队友，不另授予它们技能。
         if (course == Course.Wildcard)
             for (int i = 1; i < Exercises.Mice.Length; i++)
@@ -362,8 +411,13 @@ public sealed class Room : BaseUnityPlugin
 
     internal static bool TryChefSkill()
     {
-        if (!Round.Active || TrainingRules.KitchenCourse(Current) || !ChefSkills.Begin(Exercises.Chef))
+        if (!Round.Active || TrainingRules.KitchenCourse(Current))
             return false;
+        var candidate = Exercises.Chef.HeldRat;
+        if (!ChefSkills.Begin(Exercises.Chef))
+            return false;
+        if (MoleLesson && candidate && Shepherd.Recruited)
+            Exercises.EnterMole(candidate);
         Refresh();
         return true;
     }
@@ -409,6 +463,8 @@ public sealed class Room : BaseUnityPlugin
             NativeHud.Hide();
             return;
         }
+        if (MoleLesson && Exercises.Mole && Exercises.Mole.IsControlled)
+            LocalView.SendDecoy();
         PracticeHud.Draw(Current, _showMenu);
         if (ShowSkills)
             LocalView.Draw();

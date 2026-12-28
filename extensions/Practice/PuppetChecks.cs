@@ -8,6 +8,46 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    private static void CheckPuppetHud(string step)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var practice = screen.transform.Find("Room practice");
+        var hud = screen.transform.Find("RatLab Skill");
+        var taunt = screen.InteractElements.Find(e => e && e.Enable && e.ControlName?.ToLowerInvariant() == "taunt");
+        var labels = screen.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
+            .Where(l => l.transform.IsChildOf(hud) || l.transform.IsChildOf(practice))
+            .Select(l => l.text).ToArray();
+        Room.Trace($"Hud {step} {taunt?.InteractText.text} / " + string.Join(" | ", labels));
+        if (step == "passenger")
+        {
+            Check("the passenger sees the reason, not the pilot's controls", !practice.gameObject.activeInHierarchy &&
+                !taunt && labels.Any(s => s.Contains("说话")));
+            return;
+        }
+        if (step == "active")
+        {
+            var emote = screen.InteractElements.Find(e => e && e.Enable && e.ControlName?.ToLowerInvariant() == "emote");
+            Check("the emote line has the correct native binding", emote &&
+                emote.ControlText.text == InputController.instance.GetActionDisplayString(emote.ControlName));
+            if (emote)
+            {
+                emote.ControlText.text = InputController.instance.GetActionDisplayString(InteractionKey.Use);
+                emote.UpdateText();
+                Check("a row reused for interaction restores the emote key", emote.ControlText.text ==
+                    InputController.instance.GetActionDisplayString(emote.ControlName));
+            }
+        }
+        Check($"{step} has a bound skill and a single cooldown", practice.gameObject.activeInHierarchy &&
+            !labels.Any(s => s.Contains("未绑定")) && labels.Count(s => s.Contains("冷却")) <= 1);
+        if (step == "released")
+            Check("release leaves only a cooldown", labels.Any(s => s.StartsWith("冷却 ")) &&
+                !labels.Contains("伪装中"));
+        else
+            Check($"{step} labels the actual binding", taunt &&
+                taunt.InteractText.text == (step == "active" ? "解除伪装" : "伪装") &&
+                labels.Any(s => s.Contains(HudArt.Binding("Taunt"))) && !labels.Any(s => s.Contains("冷却")));
+    }
+
     private static bool VisibleRat(RatController rat)
     {
         var point = GameCamera.instance.Cam.WorldToViewportPoint(rat.AllVisuals.position);
@@ -154,6 +194,8 @@ internal static partial class RoomChecks
         float initial = rat.HungerAmountVar.Value;
         Check($"{scene} starts in native first person", !PuppetPracticeView.ThirdPerson && rat.InFirstPerson() &&
             Vector3.Angle(GameCamera.instance.transform.forward, rat.FirstPersonCameraPosition.forward) < 2f);
+        CheckPuppetHud("ready");
+        Snapshot(scene + "-ready");
         PuppetPracticeView.Toggle();
         yield return Delay(.55f);
         Room.Trace($"{scene} positions actor={rat.AllVisuals.position} target={helper.AllVisuals.position} camera={GameCamera.instance.transform.position}");
@@ -204,6 +246,7 @@ internal static partial class RoomChecks
         yield return Delay(.3f);
         Check($"{scene} T returns to unobstructed first person", rat.InFirstPerson() &&
             !rat.RatAnimation.RatRenderers.Any(r => r.enabled && !r.forceRenderingOff) && MaskedRat(helper));
+        CheckPuppetHud("active");
         Snapshot(scene + "-eyes");
         if (!dead)
             yield return CheckPuppetView(rat, helper, true);
@@ -227,6 +270,7 @@ internal static partial class RoomChecks
             helper.RatAnimation.Animator.GetBool("IsDead") == dead &&
             helper.RatAnimation.Animator.fireEvents == events && helper.RatStateVar.Value == expected &&
             rat.CanControlCharacter() && !chef.HeldRat);
+        CheckPuppetHud("released");
         PuppetShot(scene + "-released", rat, helper);
         if (!dead)
             yield return CheckPuppetView(rat, helper, false);
@@ -282,6 +326,7 @@ internal static partial class RoomChecks
                 !shell.IsLocallyMuted && pilot.InFirstPerson() && GameCamera.instance.Cam.cullingMask != 0 &&
                 Vector3.Angle(forward, pilot.FirstPersonCameraPosition.forward) < 2f &&
                 Vector3.Angle(forward, shell.FirstPersonCameraPosition.forward) > 45f);
+            CheckPuppetHud("passenger");
             Snapshot("puppet-live-teammate");
             CheckPuppetWall(pilot, shell);
             pilot.InFirstPersonVar.Value = false;

@@ -52,6 +52,28 @@ public partial class GameManager
         foreach (var goal in GetCurrentGoals())
             if (GoalIsCompleteNow(goal) && _completed.Add(goal))
                 RestaurantRatingVar.Value--;
+
+        // Only the settlement drills run victory checks. Keep both native call sites in this
+        // method so the real transpiler runs alongside the goal-lock prefix and postfix.
+        if (!CheckResults)
+            return;
+        if (!AnyRatAlive())
+            EndGame(GameResult.RatsDead);
+        if (ChefControllers.Count == 0)
+            EndGame(GameResult.ChefsDead);
+        if (RestaurantRatingVar.Value <= 0)
+            EndGame(GameResult.RatsCompletedGoals);
+        bool all = !RatCage.CageDoorInteractable.IsOpenVar.Value;
+        if (all)
+            foreach (var rat in RatControllers)
+                if (rat && rat.RatStateVar.Value != RatController.RatState.Dead && !rat.IsInCage())
+                {
+                    all = false;
+                    break;
+                }
+        AllCaught = all ? AllCaught + UnityEngine.Time.deltaTime : 0;
+        if (AllCaught >= 2)
+            EndGame(GameResult.RatsCaught);
     }
 
     public void SettleGoals(params GameGoal[] ready)

@@ -44,12 +44,14 @@ internal partial struct Frame
     // 两个身体编号同时为 0 表示未套身。单个编号为 0 仍是有效网络对象。
     public ulong PuppetActor, PuppetShell;
     public double GoalLockUntil;
+    // 内鬼身份跟随玩家。0 表示没有内鬼，1 表示房主本人。
+    public ulong MoleOwnerPlusOne;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn
+    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn, Bowling
 }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。

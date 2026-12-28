@@ -5,12 +5,13 @@ param(
     [string]$GameDir = $env:RATLAB_GAME_DIR,
     [switch]$Kitchen,
     [switch]$Cloak,
-    [switch]$Puppet
+    [switch]$Puppet,
+    [switch]$Bowler
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-if ([int]$Kitchen.IsPresent + [int]$Cloak.IsPresent + [int]$Puppet.IsPresent -gt 1) {
-    throw 'Choose one starting course, -Kitchen, -Cloak or -Puppet.'
+if ([int]$Kitchen.IsPresent + [int]$Cloak.IsPresent + [int]$Puppet.IsPresent + [int]$Bowler.IsPresent -gt 1) {
+    throw 'Choose one starting course, -Kitchen, -Cloak, -Puppet or -Bowler.'
 }
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
 $source = (Resolve-Path -LiteralPath $GameDir).Path
@@ -52,5 +53,6 @@ $shortcut.Arguments = '-ratlab-practice -monitor 2 -ratlab-silent -noaudio -scre
 if ($Kitchen) { $shortcut.Arguments += ' -ratlab-kitchen' }
 if ($Cloak) { $shortcut.Arguments += ' -ratlab-cloak' }
 if ($Puppet) { $shortcut.Arguments += ' -ratlab-puppet' }
+if ($Bowler) { $shortcut.Arguments += ' -ratlab-bowler' }
 $shortcut.Save()
 Write-Host "Practice copy ready in $dest"

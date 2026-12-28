@@ -1,0 +1,88 @@
+using RatLab.Advanced;
+using RatLab.API;
+
+internal static partial class Scenarios
+{
+    private static void CheckLanguage()
+    {
+        var locale = SokLoc.instance;
+        int sent = Bus.Sent.Count;
+        var api = new TextTable(_api.GetType(), "api");
+        Require(api["page.back"] == "返回房间规则", "the API loads its embedded Simplified Chinese table");
+        SokLoc.instance = null;
+        Require(api["page.back"] == "Back to room rules", "the API falls back to English before the game language is available");
+        SokLoc.instance = locale;
+        locale.CurrentLanguage = "unsupported";
+        Require(api["page.back"] == "Back to room rules", "unknown language names use the English column");
+        locale.CurrentLanguage = "Chinese (Traditional)";
+        Require(api["page.back"] != "Back to room rules", "Traditional Chinese uses a Chinese caption even without a dedicated column");
+        locale.CurrentLanguage = "English";
+        if (_config != null)
+        {
+            var config = new TextTable(_config.GetType(), "config");
+            Require(config["note.title"] == "Mod settings" && config.Format("note.open", "F8").Contains("F8"),
+                "the config assembly provides its own lobby shortcut strings");
+        }
+        if (_qol != null)
+        {
+            var qol = new TextTable(_qol.GetType(), "qol");
+            Require(qol["room.limit"] == "Player limit", "QoL strings load even without Config");
+            if (_config != null)
+            {
+                Draw();
+                Require(UiProbe.Steps.ContainsKey("Player limit") && UiProbe.Toggles.ContainsKey("Chef rotation") &&
+                    UiProbe.Toggles["Faster rescue"] && UiProbe.Toggles["Sudoku rescue"] && !UiProbe.Toggles.ContainsKey("数独开笼"),
+                    "changing the game language refreshes QoL controls without changing their values");
+            }
+        }
+        if (_advanced != null)
+        {
+            var hud = new TextTable(_advanced.GetType(), "hud");
+            var names = new TextTable(_advanced.GetType(), "roles");
+            Require(hud.Format("goals.lock", 15) == "Goals locked 15s" && names["job.mole"] == "Mole",
+                "the advanced assembly embeds both its HUD and role names");
+            if (_config != null)
+                CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);
+        }
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(api["page.back"] == "返回房间规则" && Bus.Sent.Count == sent,
+            "restoring the language reloads the original captions without network traffic");
+    }
+
+    private static void CheckTranslatedPages(SokLoc locale, TextTable settings, TextTable names)
+    {
+        Draw();
+        Require(UiProbe.Toggles["Advanced Versus"] && !UiProbe.Toggles.ContainsKey("进阶对抗"),
+            "the home page switches languages without reopening settings");
+        OpenPage("Rat Roles");
+        Require(!UiProbe.Toggles.ContainsKey("Advanced Versus") && UiProbe.Toggles["Puppeteer"] &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] &&
+            UiProbe.Steps["Skilled rat cap"] == 3 && !Draw("傀儡师") && Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
+            "English captions operate the same stored roles and ignore stale Chinese clicks");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Notes.Contains("老鼠职业") && !UiProbe.Notes.Contains("Rat Roles") &&
+            !UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") && UiProbe.Steps["技能鼠上限"] == 3,
+            "the active page title and option labels refresh while preserving its selection");
+        Require(Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "the original caption restores the same role");
+        BackToRules();
+        OpenPage("厨师流派");
+        locale.CurrentLanguage = "English";
+        Draw();
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Bowler"] &&
+            UiProbe.Toggles[settings["host.cage"]] && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.8f)),
+            "translated styles, utilities and timing hints refresh on the selected chef page");
+        Require(Draw("Back to room rules"), "the API return button uses the new language");
+        Draw();
+        OpenPage("Chase Settings");
+        Require(UiProbe.Steps.Count == 15 && UiProbe.Steps[settings.Format("skill.puppet-cd", names["job.puppeteer"])] == 20 &&
+            UiProbe.Steps[settings["skill.mask-cost"]] == 5 && UiProbe.Scales[settings["skill.mask-drain"]] == 10,
+            "a role-based caption and both hunger controls retain their units across languages");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Notes.Contains("追逐参数") && UiProbe.Steps["傀儡师冷却"] == 20,
+            "skill names in the open page return to Chinese without a reload");
+        BackToRules();
+    }
+}

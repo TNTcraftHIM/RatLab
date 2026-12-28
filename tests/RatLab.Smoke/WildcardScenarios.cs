@@ -215,7 +215,7 @@ internal static partial class Scenarios
         EnterLobby(785);
         JobSwitch(Job.Glider).Value = true;
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
-        var otherStyles = new[] { "Listen", "Scarecrow", "Dash", "Ticket" }
+        var otherStyles = new[] { "Listen", "Scarecrow", "Dash", "Ticket", "Shepherd", "Bowler" }
             .Select(key => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", key)]).ToArray();
         foreach (var style in otherStyles)
             style.Value = false;

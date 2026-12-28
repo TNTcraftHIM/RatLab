@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 // Record only what LocalView passed to the client HUD. No font, sprite or game resources required.
 internal static class NativeHud
 {
+    private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     public static void Reset() => Hide();
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";
@@ -15,7 +16,7 @@ internal static class NativeHud
     {
         UiProbe.CageNotices++;
         UiProbe.LastCageSite = site;
-        RatLab.API.Panel.Notify($"鼠笼已移至{CageMove.Name(site)}");
+        RatLab.API.Panel.Notify(Text.Format("cage.moved", CageMove.Name(site)));
     }
     public static void Draw(PlayerController actor, Frame state, float age)
     {

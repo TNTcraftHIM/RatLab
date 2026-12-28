@@ -55,7 +55,7 @@ internal static class Ticket
                 return;
             RemovePaper();
             if (IsLocalChef(cast.Actor))
-                NativeHud.Say("小票被撕开了！", 2f);
+                NativeHud.Say(Words.Events["ticket.trip"], 2f);
             return;
         }
         if (cast.Kind != EffectKind.Ticket)
@@ -63,7 +63,7 @@ internal static class Ticket
         if (cast.Start == Rejected)
         {
             if (IsLocalChef(cast.Actor))
-                NativeHud.Say("前方需要一片平地 · 未进入冷却");
+                NativeHud.Say(Words.Events["ticket.flat"]);
             return;
         }
         if (!_ticket.Place(cast.Actor, cast.Start, game.NetworkManager.ServerTime.Time))
@@ -79,7 +79,7 @@ internal static class Ticket
         }
         _paper = TicketPaper.Show(_center, _rotation, cast.Start + TicketRules.Seconds);
         if (IsLocalChef(cast.Actor))
-            NativeHud.Say("已贴小票 · 10 秒");
+            NativeHud.Say(Words.Events["ticket.ok"]);
     }
 
     private static bool IsLocalChef(ulong actor) =>

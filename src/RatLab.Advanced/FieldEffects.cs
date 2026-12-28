@@ -28,6 +28,7 @@ internal sealed class FieldEffects : MonoBehaviour
     {
         Recall.Reset();
         Dash.Reset();
+        Bowling.Reset();
         Ticket.Reset();
         Stealth.ClearView();
         _chef = null;
@@ -131,6 +132,11 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.Bowling)
+        {
+            Bowling.Apply(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Dash)
         {
             Dash.Apply(cast);
@@ -158,22 +164,23 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         if (cast.Kind == EffectKind.NoSwap)
         {
-            NativeHud.Say("没人能换  ·  未扣饱食度");
+            NativeHud.Say(Words.Events["swap.miss"]);
             return;
         }
         var game = GameManager.instance;
         var actor = game.AllPlayerControllers.Find(p => p && p.IsSpawned && p.NetworkObjectId == cast.Actor);
         if (cast.Kind == EffectKind.ThunderDrop)
         {
-            NativeHud.Say(actor && actor.IsControlled ? "雷击脱手！快捡回来" : "雷击命中，厨师松手了！");
+            NativeHud.Say(Words.Events[actor && actor.IsControlled ? "thunder.chef" : "thunder.team"]);
             return;
         }
         if (cast.Kind is EffectKind.Swapped or EffectKind.Swapping)
         {
-            string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null);
+            string other = SwapRules.DisplayName(actor ? actor.UserNameVar.Value.ToString() : null) ?? Words.Events["swap.name"];
             bool spirit = game.GetControlledPlayerController() is GhostController;
-            NativeHud.Say(cast.Kind == EffectKind.Swapping ? $"和 {other} 换位  ·  饱食度 -{Tuning.Current.SwapCost}%" :
-                spirit ? $"{other} 换走了你的身体！" : $"{other} 和你换了位置！", 2f);
+            NativeHud.Say(cast.Kind == EffectKind.Swapping
+                ? Words.Events.Format("swap.self", other, Tuning.Current.SwapCost)
+                : Words.Events.Format(spirit ? "swap.body" : "swap.other", other), 2f);
             return;
         }
         if (!actor)

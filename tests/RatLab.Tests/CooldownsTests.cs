@@ -41,6 +41,8 @@ public class CooldownsTests
                     "glider" or "cloak" => 0, // 受体力或状态限制，按需使用，没有固定冷却。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
+                    "mole" => new ChefCooldown(rats).Duration,
+                    "shepherd" => double.PositiveInfinity, // 一局仅能策反一名玩家，不能靠等待重复使用。
                     "breath" => Breath.Cooldown,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" => new ChefCooldown(rats).Duration,

@@ -1,0 +1,145 @@
+key	Chinese (Simplified)	English
+binding.unbound	未绑定	Unbound
+label.pair	{0}  ·  {1}	{0}  ·  {1}
+goals.ovens-idle	双炉齐鸣  0/2  ·  两台微波炉要同时运转	0/2 · Run Kitchen and Storage microwaves together
+goals.ovens-kitchen	双炉齐鸣  1/2  ·  还需开启储藏室微波炉	Microwaves 1/2 · Storage still off
+goals.ovens-storage	双炉齐鸣  1/2  ·  还需开启厨房微波炉	Microwaves 1/2 · Kitchen still off
+goals.ovens-done	双炉齐鸣  2/2  ·  已完成	Microwaves 2/2 · Complete
+goals.lock	主线锁定 {0} 秒	Goals locked {0}s
+round.chef	本局厨师  ·  {0}	Chef style  ·  {0}
+round.no-style	本局是{0}，未分配流派	{0}  ·  No style this round
+round.no-job	本局是{0}，未分配鼠职	{0}  ·  No special role this round
+round.mole	你成了内鬼，帮厨师抓鼠	You're the mole! Help the chef catch rats.
+round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
+puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
+puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
+breath.name	屏息	Hold breath
+breath.cloaked	隐身时禁用	Can't use hidden
+wildcard.next	{0} 秒后轮换	Switch in {0}s
+wildcard.return	归位后轮换	Switch on return
+wildcard.switching	轮换中	Switching
+wildcard.gap	空档	No skill
+wildcard.switch	自动	Auto
+meter.caged	笼内禁用	Caged
+meter.cooldown	冷却 {0} 秒	Cooldown {0}s
+meter.ready	就绪	Ready
+meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
+meter.remaining	剩 {0:F1} 秒	{0:F1}s left
+meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
+meter.stamina	{0}% 体力	Stamina {0}%
+meter.listen	听声 {0:F1} 秒	Listen {0:F1}s
+meter.struggle	挣脱 {0} / {1}	Escape {0} / {1}
+meter.decoy	替身 {0:F1} 秒	Decoy {0:F1}s
+meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
+meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
+meter.spirit	灵魂出窍	Spirit form
+action.report	向厨师报点	Ping for chef
+action.decoy	放出分身	Send decoy
+action.escape	挣脱	Break free
+action.burst	爆发	Burst
+action.stop-scout	结束侦察	Stop scouting
+action.scout	侦察	Scout
+action.project	离体	Leave body
+action.lightning	落雷	Lightning
+action.swap	换位	Swap
+action.drop-disguise	解除伪装	Drop disguise
+puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
+puppet.corpse	厨师只会抓到鼠尸	The chef will only grab the corpse.
+puppet.ally	厨师会抓走队友，你能脱身	The chef grabs your teammate instead of you.
+action.disguise	伪装	Disguise
+puppet.cost	饱食 -{0}%	Fullness -{0}%
+puppet.ready	用身旁的队友或鼠尸挡一次抓捕	Use a nearby rat or corpse to block one grab.
+puppet.active	伪装中	Disguised
+chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
+shepherd.used	已策反	Recruited
+shepherd.empty	先抓住鼠	Grab a rat first
+shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
+action.recruit	策反并放走	Recruit & free
+shepherd.ally	笼外还要有另一只活鼠	Another live rat must be outside the cage.
+bowler.empty-bottle	药瓶已空	Empty bottle
+bowler.empty	先拿东西	Pick up an item
+bowler.ready	先拿起鼠、鼠尸或药瓶	Pick up a rat, a corpse or a poison bottle.
+action.throw-corpse	投掷鼠尸	Throw corpse
+action.throw-rat	投掷活鼠	Throw live rat
+bowler.corpse	瞄准它的前路，撞晕它	Aim ahead of the rat to stun it.
+bowler.live	撞中两只都晕，投空就放跑了	A hit stuns both rats. Miss and the rat gets away.
+action.throw-bottle	投掷药瓶	Throw poison
+bowler.bottle	瞄准鼠脚边，溅到才耗药	Aim at their feet. Only a hit uses poison.
+cloak.hidden	隐身中	Invisible
+cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
+cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
+cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
+cloak.enter	渐隐中	Fading out
+cloak.exit	渐显中	Fading in
+cloak.enter-hint	两声钟后隐身  ·  暂时不能抓鼠或互动	Invisible after two bells. No grabs or interactions yet.
+cloak.exit-hint	三声钟后显形  ·  显形后再按交互键抓鼠	After three bells, press Use to grab a rat.
+breath.decoy	替身生效中	Decoy active
+breath.charging	准备中	Charging
+breath.ready	趴下屏息	Go prone
+cage.moved	鼠笼已移至{0}	Cage moved to {0}
+cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
+listen.heard	有脚步！	Footsteps!
+listen.miss	没听见动静	No footsteps.
+listen.detected	你暴露了脚步！	The chef heard your footsteps!
+listen.quiet	躲过了听声	You went unheard.
+listen.chef	听声中…	Listening…
+listen.rat	停下！厨师正在听声	Stop! The chef is listening.
+blocked.unavailable	暂不可用	Unavailable
+blocked.stunned	眩晕结束后再试	Try again once the stun wears off.
+blocked.swap	恢复自由行动后再换位	Wait until you can move freely to swap.
+blocked.hungry	饱食不足	Too hungry
+blocked.swap-cost	饱食度达到 {0}% 就能换位	Reach {0}% Fullness to swap.
+blocked.held	被抱住	Caught
+blocked.held-hint	被厨师抱住时无法使用	You can't use this while the chef is holding you.
+blocked.hidden	先离开藏身处或管道	Leave your hiding spot or pipe first.
+blocked.hands	需要空手	Hands full
+blocked.hands-hint	先放下手里的东西	Put down what you're holding first.
+blocked.puppet-cost	先吃东西，饱食度要超过 {0}%	Eat first. Fullness must be above {0}%.
+blocked.exhausted	体力耗尽	Exhausted
+blocked.land	落地后再滑翔或爬墙	Land before gliding or climbing again.
+blocked.busy	正在交互	Busy
+blocked.project	结束操作后才能离体	Finish interacting before leaving your body.
+glide.climb	爬墙中  ·  按跳跃蹬开	Climbing  ·  Press Jump to push off.
+glide.ready	下落时按住跳跃滑翔  ·  朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
+glide.fast	冲刺滑翔更快，也更费体力	Sprinting makes you glide faster but costs more stamina.
+glide.wall	滑翔中  ·  朝墙移动即可爬墙	Gliding  ·  Move toward a wall to climb.
+glide.sprint	滑翔中  ·  按住 {0} 冲刺	Gliding  ·  Hold {0} to sprint.
+spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your old body dies.
+spirit.lost	身体已失去联系	You've lost contact with your body.
+spirit.held	身体被抱走，暂不能归位  ·  相距 {0:F1}	The chef has your body. You can't return  ·  {0:F1} away
+spirit.far	飞回紫色身体旁  ·  相距 {0:F1}  ·  超时死亡	Reach your purple body in time or die  ·  {0:F1} away
+spirit.blocked	中间有阻挡，绕到身体旁	The way is blocked. Go around to reach your body.
+spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
+spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
+spirit.return	回到身体里	Return to your body.
+chef.recalling	正在折返	Returning to your decoy.
+chef.no-grab	暂时不能抓鼠	You can't grab rats yet.
+chef.empty-hands	空手才能施放	Free your hands to use your ability.
+chef.breath-empty	空手才能屏息	Free your hands to hold your breath.
+chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Standing or using your skill reveals you.
+chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
+chef.recall	再按一次，回到假人处	Press again to return to your decoy.
+chef.immune	{0} 秒内格斗者无法挣脱	Brawlers can't break free for {0}s.
+chef.cloak	空手隐身  ·  显形后可立即再次隐身	Vanish empty-handed. Reuse as soon as you reappear.
+chef.scarecrow	留下假人 {0:0.#} 秒  ·  再按折返	Leave a decoy for {0:0.#}s. Press again to return.
+chef.dash	朝准星飞扑，停下后抓鼠	Lunge toward the crosshair. Grab a rat when you stop.
+chef.ticket	在地上贴封条，碰到就报警	Set a tripwire on the floor. Touching it alerts you.
+chef.listen	全图听声，{0:0.#} 秒后标记仍在跑动的鼠	After {0:0.#}s, mark all rats still running on the map.
+mole.team	你和厨师一起赢	You win with the chef.
+mole.report	让厨师看见你眼前的鼠	Show the chef the rats you can see.
+scout.active	提前结束可保留储备	Stop early to save the rest of your charge.
+trickster.active	冲刺加速中	Sprint boost active
+fighter.active	冲刺不耗体力	Sprinting costs no stamina.
+fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Break Free share a {0}s cooldown.
+meter.wait	{0} 秒后可用	Ready in {0}s.
+wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
+fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
+fighter.struggle	连按 {0} 次挣脱	Press {0} times in a row to break free.
+fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后可挣脱	No sprint cost for {0}s. Break free if caught.
+trickster.ready	放出分身，冲刺加速 {0} 秒	Send out a decoy and sprint faster for {0}s.
+scout.ready	隔墙看厨师和最近的任务	See the chef and nearest objective through walls.
+shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
+swap.held	花 {0}% 饱食度换队友到厨师手里	Spend {0}% Fullness to put a teammate in the chef's grip.
+spirit.ready	离体后可借尸  ·  超时死亡	Possess a corpse in spirit form. You die if time runs out.
+swap.caged	花 {0}% 饱食度换队友进笼  ·  门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
+swap.ready	随机换位  ·  消耗 {0}% 饱食度	Swap at random  ·  Costs {0}% Fullness.

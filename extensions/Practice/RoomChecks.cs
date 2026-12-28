@@ -125,7 +125,7 @@ internal static partial class RoomChecks
     {
         internal static Vector2? Move;
         internal static bool HoldJump;
-        internal static bool PressDoor, PressUse;
+        internal static bool PressDoor, PressUse, PressTaunt;
         internal static bool HoldSprint, PressSprint;
 
         [HarmonyPrepare]
@@ -143,6 +143,9 @@ internal static partial class RoomChecks
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprint))]
         private static void Sprint(ref bool __result) => __result |= HoldSprint;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetTauntTriggered))]
+        private static void Taunt(ref bool __result) => __result |= PressTaunt;
 
         [HarmonyPostfix, HarmonyPatch(typeof(Movement), "JumpHeld")]
         private static void Jump(ref bool __result)
@@ -528,6 +531,14 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.HasArg("-ratlab-hunters-check"))
+        {
+            if (_failed == 0)
+                yield return CheckHunters();
+            Room.Trace($"HUNTERS CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-goal-lock-check"))
         {
             yield return GoalLockChecks();
@@ -1103,6 +1114,7 @@ internal static partial class RoomChecks
         yield return CheckCageSkills(rat);
         yield return CheckCagedSpirit(rat, chef);
         yield return CheckPuppeteer(rat, chef);
+        yield return CheckHunters();
         yield return CheckVessel(rat);
         yield return KitchenChecks();
     }

@@ -1,0 +1,26 @@
+key	Chinese (Simplified)	English
+job.none	普通鼠	Rat
+job.chef	厨师	Chef
+job.ghost	幽灵	Ghost
+job.fighter	格斗者	Brawler
+job.trickster	诈骗师	Trickster
+job.glider	飞鼠	Glider
+job.shaman	萨满	Shaman
+job.medium	通灵师	Medium
+job.magician	魔术师	Magician
+job.puppeteer	傀儡师	Puppeteer
+job.mole	内鬼鼠	Mole
+job.scout	侦察员	Scout
+job.wildcard	百变鼠	Wildcard
+style.none	普通厨师	Chef
+style.listen	敲锅听声	Echo
+style.scarecrow	稻草人	Scarecrow
+style.cloak	隐身鬼	Phantom
+style.dash	飞扑	Lunge
+style.ticket	小票封条	Tripwire
+style.shepherd	牧羊人	Shepherd
+style.bowler	保龄球投手	Bowler
+duty.rat	鼠队	Rats
+duty.vanguard	先锋	Vanguard
+duty.ranger	游侠	Ranger
+duty.support	支援	Support

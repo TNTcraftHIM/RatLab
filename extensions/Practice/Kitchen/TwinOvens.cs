@@ -1,4 +1,5 @@
 using RatLab.API;
+using RatLab.Advanced;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -101,7 +102,7 @@ internal static class TwinOvens
         var rat = Exercises.Mice[0];
         float distance = Vector3.Distance(rat.FirstPersonCameraPosition.position, oven.transform.position);
         string action = oven.MicrowaveDoor.IsOpenVar.Value ? "先关炉门" :
-            rat.PossibleInteractables.Contains(oven) ? "E 开机" : "瞄准下旋钮";
+            rat.PossibleInteractables.Contains(oven) ? $"{HudArt.Binding("Interact_Use")} 开机" : "瞄准下旋钮";
         Text = $"{running} / 2    {room} {distance:F1} 米    {action}    T 换炉";
     }
 }

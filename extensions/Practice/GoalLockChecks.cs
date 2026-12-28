@@ -47,7 +47,7 @@ internal static partial class RoomChecks
             if (_failed != 0 || !Round.Active || !Room.HasArg("-ratlab-verify") || !Room.HasArg("-ratlab-goal-lock-check"))
                 yield break;
 
-            const int seconds = 3;
+            const int seconds = 15;
             const GameGoal a = GameGoal.RingBell, b = GameGoal.OverflowSinkKitchen;
             const GameGoal c = GameGoal.HackComputer, d = GameGoal.PrankCall;
             var screen = GameCanvas.instance.GetScreen<GameScreen>();

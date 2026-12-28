@@ -50,11 +50,28 @@ public class TrainingRulesTests
         Assert.False(TrainingRules.InCage(Course.Cloak, 0));
         Assert.True(TrainingRules.ChefCourse(Course.Listening));
         var style = ChefStyle.Listen;
-        foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket, ChefStyle.Listen })
+        foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket,
+                     ChefStyle.Bowler, ChefStyle.Shepherd, ChefStyle.Listen })
         {
             style = TrainingRules.NextStyle(style);
             Assert.Equal(next, style);
         }
+    }
+
+    [Fact]
+    public void HunterAssistsAreOnlyActiveInTheTwoChefDrills()
+    {
+        foreach (var style in Enum.GetValues<ChefStyle>())
+        {
+            var courses = Enum.GetValues<Course>().Where(course => TrainingRules.HunterCourse(course, style)).ToArray();
+            if (style is ChefStyle.Bowler or ChefStyle.Shepherd)
+                Assert.Equal(new[] { Course.Listening }, courses);
+            else
+                Assert.Empty(courses);
+        }
+        Assert.Equal(PracticeBall.Corpse, TrainingRules.NextBall(PracticeBall.Live));
+        Assert.Equal(PracticeBall.Poison, TrainingRules.NextBall(PracticeBall.Corpse));
+        Assert.Equal(PracticeBall.Live, TrainingRules.NextBall(PracticeBall.Poison));
     }
 
     [Fact]

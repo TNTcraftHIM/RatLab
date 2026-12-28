@@ -142,7 +142,8 @@ internal static partial class Exercises
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
         _wasOpen = false;
-        Moving = course == Course.Listening && Session.Style != ChefStyle.Cloak;
+        Moving = course == Course.Listening && Session.Style != ChefStyle.Cloak &&
+            !TrainingRules.HunterCourse(course, Session.Style);
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
         LiveStatus = "";
@@ -167,6 +168,7 @@ internal static partial class Exercises
             if (actor is GhostController && actor.IsOwner)
                 actor.NetworkObject.Despawn();
         }
+        ClearHunterProps();
         PlayerController focus = chefMode ? Chef : Rat;
         focus.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
         Chef.FlashlightOnVar.Value = true;
@@ -327,7 +329,9 @@ internal static partial class Exercises
             FaceChef(cook, observer + Vector3.forward * .85f + Vector3.up * .5f);
             FaceRat(Rat, observer, cook + Vector3.up * 1.1f);
         }
-        if (course == Course.Listening)
+        if (TrainingRules.HunterCourse(course, Session.Style))
+            PrepareHunter();
+        else if (course == Course.Listening)
         {
             _runDirection = 1;
             // 隐身鬼沿用抓鼠课的起点，方便比较显形键和下一次抓取。

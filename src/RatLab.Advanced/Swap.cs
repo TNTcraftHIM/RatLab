@@ -27,8 +27,7 @@ internal static class Swap
             if (!other || other == rat || Puppet.IsShell(other) || !Available(other))
                 continue;
             // 离体中的活鼠仍是合法目标。原版单人陪练也暂时没有控制者。
-            if (!game.InTestModeVar.Value && other != Projection.Body &&
-                other.ControllingClientIdVar.Value != other.OwnerClientId)
+            if (!RatStatus.CurrentBody(other, includeProjection: true))
                 continue;
             var point = other.CharacterController.transform.position;
             if (SwapRules.CanTrade(inside, other.IsInCage(), (point - origin).sqrMagnitude) &&
@@ -58,6 +57,7 @@ internal static class Swap
 
     internal static void Exchange(RatController rat, RatController target)
     {
+        Bowling.InterruptSwap(rat, target);
         // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
         var origin = rat.CharacterController.transform.position;
         var destination = target.CharacterController.transform.position;
@@ -83,7 +83,7 @@ internal static class Swap
     }
 
     private static bool Available(RatController rat) =>
-        rat.IsSpawned && Free(rat) &&
+        rat.IsSpawned && !Shepherd.IsMole(Plugin.Seat(rat)) && Free(rat) &&
         (!rat.HeldByVar.Value.TryGet(out ChefController chef) || chef.HeldRat == rat);
 
     public static bool Free(RatController rat) =>

@@ -6,6 +6,10 @@
   <!-- Build the training room with the live rules, without the multiplayer handshake or a Steam lobby. -->
   <ItemGroup>
     <Compile Include="$(GameSource)/RatLab.API/Capture.cs" />
+    <Compile Include="$(GameSource)/RatLab.API/TextTable.cs" />
+    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" LogicalName="RatLab.%(Filename).tsv" />
+    <EmbeddedResource Include="$(GameSource)/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.qol.tsv" />
+    <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.Advanced/Rules/*.cs" />
     <Compile Include="$(GameSource)/RatLab.Advanced/*.cs" Exclude="$(GameSource)/RatLab.Advanced/Plugin.cs" />
     <Compile Include="$(GameSource)/RatLab.QoL/Rules/Rescue.cs;$(GameSource)/RatLab.QoL/Jailbreak.cs" />

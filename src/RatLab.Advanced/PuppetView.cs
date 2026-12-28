@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -10,6 +11,9 @@ internal static class PuppetView
 {
     private static readonly int Obstacles = LayerMask.GetMask("Default", "DontPush", "Cage",
         "SmellovisionHighlight", "Item", "ItemNoHighlight");
+    private static readonly AccessTools.FieldRef<NetworkTransform, Vector3> TargetAngles =
+        AccessTools.Field(typeof(NetworkTransform), "m_TargetRotation") is { IsStatic: false } field &&
+        field.FieldType == typeof(Vector3) ? AccessTools.FieldRefAccess<NetworkTransform, Vector3>(field) : null;
     private static RatController _viewer;
 
     internal static bool Watching(RatController rat) =>
@@ -61,6 +65,19 @@ internal static class PuppetView
     private static Vector2 Look(InputController input) =>
         Watching(Puppet.Shell) ? Vector2.zero : input.GetLook();
 
+    // 原版 Lerp 把两次转向之间的静止时间也算进插值。只让远端观战相机读取已收到的世界角度。
+    private static void FollowAim(RatController rat, Transform view)
+    {
+        if (rat.IsOwner || TargetAngles == null || !rat.FirstPersonCameraPosition.TryGetComponent<NetworkTransform>(out var sync) ||
+            !sync.IsSpawned || sync.CanCommitToTransform || !sync.Interpolate || sync.InLocalSpace ||
+            sync.UseQuaternionSynchronization || !sync.SyncRotAngleX || !sync.SyncRotAngleY || !sync.SyncRotAngleZ)
+            return;
+
+        var angles = TargetAngles(sync);
+        if (angles.sqrMagnitude < float.PositiveInfinity)
+            view.rotation = Quaternion.Euler(angles.x, angles.y, angles.z);
+    }
+
     // 原版 BlocksCamera 恒为 false，且跟随插值之后还有震动。只校验观战镜头和交还本人的第一帧。
     [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
     private static void Guard(GameCamera __instance, ref Vector3 ___camVelo)
@@ -91,6 +108,8 @@ internal static class PuppetView
         var position = camera.transform.position;
         if (rat.InFirstPersonVar.Value)
         {
+            if (_viewer)
+                FollowAim(rat, camera.transform);
             var eye = rat.FirstPersonCameraPosition.position;
             // 两只鼠的观察点可能分处墙两侧，切换时不在两个视角之间插值。
             float reach = rat.CharacterController.bounds.extents.x;

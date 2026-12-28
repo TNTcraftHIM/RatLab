@@ -29,7 +29,7 @@ public class SwapTests
     }
 
     [Theory]
-    [InlineData("  ", "队友")]
+    [InlineData("  ", null)]
     [InlineData(" 小鼠\n二号  ", "小鼠 二号")]
     [InlineData("1234567890🐭123", "1234567890🐭…")]
     public void SwapAnnouncementsFitOneLine(string user, string label) =>

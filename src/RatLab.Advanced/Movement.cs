@@ -35,6 +35,11 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
+        if (Bowling.Move(rat))
+        {
+            ___inputJumpStart = ___inputJumpEnd = false;
+            return false;
+        }
         if (Puppet.IsShell(rat))
         {
             // 外层只跟随内部角色。不能在同一物理步又按自己原来的输入跳跃或执行摔落。

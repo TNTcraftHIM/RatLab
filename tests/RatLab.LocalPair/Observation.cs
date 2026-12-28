@@ -12,7 +12,8 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 210;
+    private const int FrameBytes = 218;
+    private const int ReportBytes = 32;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -63,13 +64,19 @@ public sealed partial class PairProbe
         var frame = Advanced("Frame");
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} plugins={ProbeBuild.Version}");
-        Require("v14 frame 206 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v14" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 206 && Marshal.SizeOf(tuning) == 36 &&
+        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} plugins={ProbeBuild.Version}");
+        Require("v15 frame 214 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v15" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 214 && Marshal.SizeOf(tuning) == 36 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
             Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 181 &&
-            Offset("PuppetActor") == 182 && Offset("PuppetShell") == 190 && Offset("GoalLockUntil") == 198);
+            Offset("PuppetActor") == 182 && Offset("PuppetShell") == 190 && Offset("GoalLockUntil") == 198 &&
+            Offset("MoleOwnerPlusOne") == 206);
+        var view = Advanced("MoleView");
+        int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
+        Require("v15 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+            ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
+            ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
 
     // Passive copy. A FastBufferReader passed by value still shares its cursor with NGO.
@@ -79,7 +86,7 @@ public sealed partial class PairProbe
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
         int remaining = reader.Length - reader.Position;
-        if (remaining is not (5 or FrameBytes))
+        if (remaining is not (5 or ReportBytes or FrameBytes))
             return;
         __state = new byte[remaining];
         Buffer.BlockCopy(reader.ToArray(), reader.Position, __state, 0, remaining);
@@ -109,6 +116,7 @@ public sealed partial class PairProbe
         }
         var f = State;
         ulong actor = BitConverter.ToUInt64(wire, 4);
+        ulong mole = BitConverter.ToUInt64(wire, 210);
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
@@ -118,7 +126,8 @@ public sealed partial class PairProbe
             Int(137) == Convert.ToInt32(Read(f, "Ovens")) && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
             wire[185] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 186) == (ulong)Read(f, "PuppetActor") &&
             BitConverter.ToUInt64(wire, 194) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 202) == (double)Read(f, "GoalLockUntil");
+            BitConverter.ToDouble(wire, 202) == (double)Read(f, "GoalLockUntil") &&
+            mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne");
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -130,7 +139,7 @@ public sealed partial class PairProbe
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
             Check("first frame all 36 tuning bytes", fields.Length == 36 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
-            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]}");
+            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]} moleOwnerPlusOne={mole}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;
@@ -189,8 +198,9 @@ public sealed partial class PairProbe
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
             ((int)Read(f, "Layout") >> 3) > 0 && ((int)Read(f, "Layout") & 7) != 0);
-        Check("no puppet or goal lock on round start", (ulong)Read(f, "PuppetActor") == 0 &&
-            (ulong)Read(f, "PuppetShell") == 0 && (double)Read(f, "GoalLockUntil") == 0);
+        Check("no puppet, goal lock or mole on round start", (ulong)Read(f, "PuppetActor") == 0 &&
+            (ulong)Read(f, "PuppetShell") == 0 && (double)Read(f, "GoalLockUntil") == 0 &&
+            (ulong)Read(f, "MoleOwnerPlusOne") == 0);
         bool HasState(PlayerController player) => (bool)AccessTools.Method(_local, "TryGetState",
             new[] { player.GetType(), Advanced("Frame").MakeByRefType() }).Invoke(null, new object[] { player, null });
         Check("local frame authorizes only owned controller", HasState(_chef) == OwnChef && HasState(_rat) != OwnChef);

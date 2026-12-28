@@ -2,6 +2,12 @@
 using System;
 using System.Collections.Generic;
 
+public sealed class SokLoc
+{
+    public static SokLoc instance = new();
+    public string CurrentLanguage { get; set; } = "Chinese (Simplified)";
+}
+
 public static class UiProbe
 {
     public static string Click, Hud, Message;
@@ -106,7 +112,35 @@ namespace UnityEngine
         public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
             UiProbe.Toast = new GameMessageElement();
     }
-    public struct Quaternion { }
+    // Unity applies Euler rotations in Z, X, Y order. Reports omit roll, replicated eyes may include it.
+    public struct Quaternion
+    {
+        private double _pitch, _yaw, _roll;
+        private bool _inverse;
+
+        public static Quaternion Euler(float pitch, float yaw, float roll)
+        {
+            return new Quaternion { _pitch = pitch * Math.PI / 180, _yaw = yaw * Math.PI / 180, _roll = roll * Math.PI / 180 };
+        }
+
+        public static Quaternion Inverse(Quaternion q)
+        {
+            q._inverse = !q._inverse;
+            return q;
+        }
+
+        public static Vector3 operator *(Quaternion q, Vector3 v)
+        {
+            static Vector3 Pitch(Vector3 p, double a) => new(p.x,
+                (float)(p.y * Math.Cos(a) - p.z * Math.Sin(a)), (float)(p.z * Math.Cos(a) + p.y * Math.Sin(a)));
+            static Vector3 Yaw(Vector3 p, double a) => new((float)(p.x * Math.Cos(a) + p.z * Math.Sin(a)),
+                p.y, (float)(p.z * Math.Cos(a) - p.x * Math.Sin(a)));
+            static Vector3 Roll(Vector3 p, double a) => new((float)(p.x * Math.Cos(a) - p.y * Math.Sin(a)),
+                (float)(p.y * Math.Cos(a) + p.x * Math.Sin(a)), p.z);
+            return q._inverse ? Roll(Pitch(Yaw(v, -q._yaw), -q._pitch), -q._roll)
+                : Yaw(Pitch(Roll(v, q._roll), q._pitch), q._yaw);
+        }
+    }
     public static class Random
     {
         public static bool PickLast;
@@ -116,7 +150,7 @@ namespace UnityEngine
     public class MonoBehaviour : Component { }
     public class Camera : Component
     {
-        public float nearClipPlane = .01f, fieldOfView = 75, aspect = 16f / 9;
+        public float nearClipPlane = .01f, farClipPlane = 100, fieldOfView = 75, aspect = 16f / 9;
         public int cullingMask = -1;
     }
     public class Transform : Object
@@ -124,6 +158,12 @@ namespace UnityEngine
         public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation;
+        public Unity.Netcode.Components.NetworkTransform Sync;
+        public bool TryGetComponent<T>(out T component) where T : class
+        {
+            component = Sync as T;
+            return component != null;
+        }
     }
     public struct Bounds { public Vector3 center, extents; }
     public class CharacterController : Component
@@ -248,6 +288,12 @@ namespace Unity.Netcode.Components
 {
     public sealed class NetworkTransform
     {
+        private UnityEngine.Vector3 m_TargetRotation;
+        public UnityEngine.Vector3 Target { get => m_TargetRotation; set => m_TargetRotation = value; }
+        public bool IsSpawned = true, Interpolate = true;
+        public bool CanCommitToTransform, InLocalSpace, UseQuaternionSynchronization;
+        public bool SyncRotAngleX = true, SyncRotAngleY = true, SyncRotAngleZ = true;
+
         public void Teleport(UnityEngine.Vector3 point, UnityEngine.Quaternion rotation, UnityEngine.Vector3 scale)
         {
             GameManager.instance.RatCage.transform.position = point;

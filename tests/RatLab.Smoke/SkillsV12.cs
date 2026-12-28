@@ -117,9 +117,9 @@ internal static partial class Scenarios
             // Only the receive boundary is under test here. Scene contact is outside the simulated world.
             var torn = (byte[])ticket.Clone();
             UiProbe.LastActor = 0;
-            BitConverter.GetBytes((int)EffectKind.Torn + 1).CopyTo(torn, sizeof(uint));
+            BitConverter.GetBytes((int)EffectKind.Bowling + 1).CopyTo(torn, sizeof(uint));
             messages.Inject(0, torn);
-            Require(UiProbe.LastActor == 0, "an unknown effect beyond the v14 range cannot reach the scene");
+            Require(UiProbe.LastActor == 0, "an unknown effect beyond the v15 range cannot reach the scene");
             BitConverter.GetBytes((int)EffectKind.Torn).CopyTo(torn, sizeof(uint));
             messages.Inject(0, torn);
             Require(UiProbe.LastActor == Chef.NetworkObjectId, "the guest accepts a server tear notice");

@@ -25,6 +25,8 @@ Scarecrow = false
 Cloak = true
 Dash = false
 Ticket = false
+Shepherd = false
+Bowler = false
 Breath = true
 QuickCarry = true
 

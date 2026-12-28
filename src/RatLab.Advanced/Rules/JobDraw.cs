@@ -11,14 +11,14 @@ internal static class JobDraw
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
     private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
+        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
     internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
 
-    public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" :
-        Support.Contains(job) ? "支援" : "鼠队";
+    public static string Duty(Job job) => Vanguard.Contains(job) ? "duty.vanguard" : Rangers.Contains(job) ? "duty.ranger" :
+        Support.Contains(job) ? "duty.support" : "duty.rat";
 
     public static Dictionary<ulong, Job> Rats(IReadOnlyList<ulong> ids, Func<int, int> pick,
         Func<Job, bool> enabled = null, int slots = 3, bool fill = false)
@@ -74,9 +74,10 @@ internal static class JobDraw
         return Deal(ids, jobs, Job.None, pick);
     }
 
-    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, Func<int, int> pick, Func<ChefStyle, bool> enabled = null)
+    public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled = null)
     {
-        var styles = enabled == null ? Styles.ToList() : Styles.Where(enabled).ToList();
+        var styles = Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) &&
+            (enabled == null || enabled(style))).ToList();
         return Deal(ids, styles, ChefStyle.None, pick);
     }
 

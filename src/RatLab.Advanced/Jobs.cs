@@ -95,10 +95,23 @@ internal static class Jobs
         return true;
     }
 
+    public static void BecomeMole(ulong id)
+    {
+        if (_deck != null && id == _wildcard)
+        {
+            _deck = null;
+            _rotationAt = 0;
+        }
+        EndStruggle(id);
+        Energy.Remove((id, Job.Scout));
+        Energy.Remove((id, Job.Medium));
+        _assigned[id] = Job.Mole;
+    }
+
     public static bool Use(RatController rat, float? yaw = null)
     {
         ulong id = rat.OwnerClientId;
-        if (_assigned == null || !_assigned.TryGetValue(id, out var job) || job == Job.None ||
+        if (_assigned == null || !_assigned.TryGetValue(id, out var job) || job is Job.None or Job.Mole ||
             rat.ControllingClientIdVar.Value != id || Puppet.IsShell(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。

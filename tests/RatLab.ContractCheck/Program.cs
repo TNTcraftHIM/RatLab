@@ -22,7 +22,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 41)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 49)
 };
 
 foreach (var item in expected)
@@ -93,8 +93,12 @@ foreach (var item in expected)
         CheckBellSound(module);
         CheckPuppetCapture(patches);
         CheckPuppetLook(patches);
+        RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPostfix", "NativeHud");
         CheckPuppetView(patches);
         CheckGoalLock(patches);
+        CheckMoleResult(patches);
+        CheckMoleVision(game.MainModule, module);
+        CheckBowling(game.MainModule, module);
     }
 
     int refs = 0;
@@ -159,15 +163,15 @@ static void CheckBellSound(ModuleDefinition module)
         "Cloaking may play a local sound without ringing the task bell or invoking RPCs.");
 }
 
-static Hook RequireHook(List<Hook> patches, string signature, string kind, string? owner = null)
+static Hook RequireHook(List<Hook> patches, string signature, string kind, string? owner = null, bool hasThis = true)
 {
     var matches = patches.Where(p => p.Original.FullName == signature &&
         (owner == null || p.Handler.DeclaringType.Name == owner) &&
         p.Handler.CustomAttributes.Any(a => a.AttributeType.Name == kind)).ToArray();
     Require(matches.Length == 1, $"{signature}: expected one {kind} from {owner ?? "Advanced"}, found {matches.Length}.");
     var hook = matches[0];
-    Require(hook.Original.HasThis && hook.Original.HasBody && hook.Handler.IsStatic,
-        $"Expected a static patch on an instance method with IL: {signature}");
+    Require(hook.Original.HasThis == hasThis && hook.Original.HasBody && hook.Handler.IsStatic,
+        $"Expected a static patch on {(hasThis ? "an instance" : "a static")} method with IL: {signature}");
     return hook;
 }
 
@@ -320,12 +324,188 @@ static void CheckGoalLock(List<Hook> patches)
     Calls(toilet, "System.Void ClogToiletInteractable::IncreaseClogAmountServerRpc(Unity.Netcode.NetworkBehaviourReference)");
 }
 
+static void CheckVictory(MethodDefinition original)
+{
+    // 策反仅替换敌鼠存活和入笼判断。锁机沿用同一个方法的任务结算，闭门计时仍由原版推进。
+    var goal = Calls(original, "System.Boolean GameManager::GoalIsCompleteNow(GameGoal)")[0];
+    var score = Calls(original, "System.Void GameManager::UpdateScoreDataRatServerRpc(System.UInt64,ScoreDataField_Rat,System.Int32)")[0];
+    var alive = Calls(original, "System.Boolean GameManager::AnyRatAlive()")[0];
+    var cage = Calls(original, "System.Boolean RatController::IsInCage()")[0];
+    var ends = Calls(original, "System.Void GameManager::EndGame(GameResult)", 4);
+    Require(goal.Offset < score.Offset && score.Offset < alive.Offset && alive.Offset < ends[0].Offset &&
+        alive.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && ends[2].Offset < cage.Offset &&
+        cage.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && cage.Offset < ends[3].Offset,
+        "Expected task scoring, survival checks, rating victory, then the cage check.");
+    var timer = original.Body.Instructions.LastOrDefault(i => LoadsField(i, "System.Single GameManager::allRatsInCageTimer"));
+    Require(original.Body.Instructions.Any(i => i.Offset > ends[2].Offset && i.Offset < cage.Offset &&
+            i.Operand is FieldReference { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> CageDoorInteractable::IsOpenVar" }) &&
+        timer != null && timer.Offset > cage.Offset && timer.Offset < ends[3].Offset &&
+        timer.Next?.OpCode.Code == Code.Ldc_R4 && timer.Next.Operand is 2f &&
+        timer.Next.Next?.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S &&
+        timer.Next.Next.Operand is Instruction skip && skip.Offset > ends[3].Offset,
+        "The closed cage must still require two seconds before ending the game.");
+}
+
+static void CheckMoleResult(List<Hook> patches)
+{
+    Hook Result(string signature, string kind, bool hasThis = true) =>
+        RequireHook(patches, signature, kind, "MoleResult", hasThis);
+
+    var victory = Result("System.Void GameManager::CheckWinConditions()", "HarmonyTranspiler");
+    var stats = Result("System.Void GameScreen::UpdateRatStats()", "HarmonyPostfix");
+    var report = Calls(stats.Original, "RatReport TrapRatInteractable::GetRatReport()")[0];
+    Require(report.Next?.OpCode.Code == Code.Stfld &&
+        report.Next.Operand is FieldReference { FullName: "RatReport GameScreen::LatestRatReport" },
+        "Only adjust the chef's LatestRatReport after the original inspection.");
+
+    var bonus = Result("System.String ScoreScreen::GetScore(ScoreData,System.Boolean)", "HarmonyPrefix");
+    var name = Result("System.String GameManager::GetNameForScoreData(ScoreData)", "HarmonyPostfix");
+    var screen = Result("System.Void ScoreScreen::EnterScreen()", "HarmonyPostfix");
+    Calls(screen.Original, bonus.Original.FullName, 2);
+    Calls(screen.Original, name.Original.FullName);
+    Require(bonus.Handler.Parameters.Any(p => p.Name == "hasBonus" && p.ParameterType.IsByReference) &&
+        name.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
+        "The mole's bonus and displayed name must be adjustable.");
+    var won = Calls(bonus.Handler, "System.Boolean GameManager::IsRatWin(GameResult)", hasThis: false)[0];
+    Require(won.Next?.OpCode.Code == Code.Ldc_I4_0 && won.Next.Next?.OpCode.Code == Code.Ceq &&
+        won.Next.Next.Next?.OpCode.Code == Code.Stind_I1, "The mole's victory bonus must follow the chef.");
+
+    var manager = victory.Original.DeclaringType;
+    var end = manager.Methods.Single(m => m.Name == "EndGame");
+    var state = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameState>::set_Value(!0)")[0];
+    var result = Calls(end, "System.Void Unity.Netcode.NetworkVariable`1<GameResult>::set_Value(!0)")[0];
+    Require(state.Offset < result.Offset, "Recheck when the mole identity is saved relative to GameEnd and the result.");
+
+    // 原版在进入记分榜前先安排胜负动作并发奖。内鬼只拦错发的鼠胜奖励。
+    var hat = Result("System.Void GameManager::UnlockHat(System.String)", "HarmonyPrefix");
+    var achievement = Result("System.Void GameManager::UnlockSteamAchievement(System.String)", "HarmonyPrefix", hasThis: false);
+    var callback = manager.Methods.Single(m => m.Name.StartsWith("<GoToScoreScreenClientRpc>b__", StringComparison.Ordinal) &&
+        m.HasBody && m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == hat.Original.FullName));
+    var show = Calls(callback, "System.Void GameCanvas::SetScreen<ScoreScreen>()")[0];
+    foreach (string pose in new[] { "SetWinAnimation", "SetLoseAnimation" })
+    {
+        string signature = $"System.Void FakePlayer::{pose}()";
+        Require(Calls(callback, signature, 2).All(i => i.Offset < show.Offset), $"Expected {pose} before entering the scoreboard.");
+        Calls(screen.Handler, signature);
+    }
+    foreach (var (gate, keys) in new[]
+    {
+        (hat, new[] { "chef", "bow" }),
+        (achievement, new[] { "ACH_BEAT_RATS", "ACH_BEAT_ROBOT", "ACH_BEAT_CHEF" })
+    })
+    {
+        var grants = Calls(callback, gate.Original.FullName, keys.Length, gate.Original.HasThis);
+        var filtered = gate.Handler.Body.Instructions.Where(i => i.OpCode.Code == Code.Ldstr).Select(i => (string)i.Operand);
+        Require(gate.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+            grants.Select(i => i.Previous?.Operand as string).SequenceEqual(keys) &&
+            filtered.ToHashSet().SetEquals(keys.Skip(1)),
+            $"Check the original reward IDs and gate for {gate.Original.FullName}.");
+        Calls(gate.Handler, "System.Boolean RatLab.Advanced.MoleResult::get_LostAsMole()", hasThis: false);
+        foreach (var method in gate.Handler.DeclaringType.Methods.Where(m => m.HasBody))
+            Calls(method, gate.Original.FullName, 0, gate.Original.HasThis);
+    }
+}
+
+static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
+{
+    var rig = game.GetType("GameCamera").Methods.Single(m => m.Name == "LateUpdate");
+    var vision = plugin.GetType("RatLab.Advanced.MoleVision");
+    var read = vision.Methods.Single(m => m.Name == "TryRead");
+    var create = vision.Methods.Single(m => m.Name == "TryCreate");
+    var seen = vision.Methods.Single(m => m.Name == "Seen");
+    var clear = vision.Methods.Single(m => m.Name == "Clear");
+    // 客机取本人镜头，房主按同一套原版视场和跟随距离校验，分别检查镜头路径和目标可见点。
+    Calls(read, "UnityEngine.Vector3 UnityEngine.Transform::get_eulerAngles()");
+    Calls(read, "System.Single UnityEngine.Camera::get_fieldOfView()");
+    Calls(read, "System.Single UnityEngine.Camera::get_aspect()");
+    Calls(create, "System.Boolean RatLab.Advanced.MoleView::Matches(System.UInt64,System.Boolean,System.Single,System.Single)");
+    foreach (string field in new[]
+    {
+        "System.Single GameCamera::FirstPersonRatFov", "System.Single GameCamera::FirstPersonSprintingRatFov",
+        "System.Single GameCamera::RatFov", "System.Single GameCamera::FollowDistance",
+        "UnityEngine.Transform RatController::FirstPersonCameraPosition", "UnityEngine.Transform RatController::AllVisuals"
+    })
+        foreach (var method in new[] { rig, create })
+            Require(method.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference f && f.FullName == field), $"{method.FullName} must still read {field}.");
+    Calls(create, clear.FullName, hasThis: false);
+    Calls(seen, clear.FullName, hasThis: false);
+    Calls(seen, "System.Boolean RatLab.Advanced.RatStatus::CanLocate(RatController)", hasThis: false);
+    Calls(seen, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
+    Calls(seen, "System.Boolean RatLab.Advanced.MoleView::OnScreen(System.Single,System.Single,System.Single," +
+        "System.Single,System.Single,System.Single,System.Single)", hasThis: false);
+    Calls(clear, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+
+    var shepherd = plugin.GetType("RatLab.Advanced.Shepherd");
+    var request = shepherd.Methods.Single(m => m.Name == "SendReport");
+    Calls(request, read.FullName, hasThis: false);
+    var session = plugin.GetType("RatLab.Advanced.Session");
+    var submit = session.Methods.Single(m => m.Name == "RequestReport");
+    Calls(request, submit.FullName, hasThis: false);
+    var host = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "RequestReport");
+    foreach (var route in new[] { submit, session.Methods.Single(m => m.Name == "Receive") })
+        Calls(route, host.FullName, hasThis: false);
+    var report = shepherd.Methods.Single(m => m.Name == "Report");
+    var source = Calls(host, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    Require(source.Offset < Calls(host, report.FullName, hasThis: false)[0].Offset,
+        "Resolve the sender's current body before checking the sighting.");
+    var validate = Calls(report, create.FullName, hasThis: false)[0];
+    var spend = Calls(report, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0];
+    var filter = Calls(report, seen.FullName)[0];
+    var send = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
+        hasThis: false)[0];
+    Require(validate.Offset < spend.Offset && spend.Offset < filter.Offset && filter.Offset < send.Offset &&
+        report.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Previous?.OpCode.Code == Code.Ldc_I4_8 &&
+            i.Operand is FieldReference { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
+        send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
+        send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
+        "Validate the view, spend once before scanning, then send Echo only to the recruiting chef.");
+}
+
+static void CheckBowling(ModuleDefinition game, ModuleDefinition plugin)
+{
+    var shot = plugin.GetType("RatLab.Advanced.Bowling");
+    Calls(shot.Methods.Single(m => m.Name == "Release"), "System.Void RatPickupInteractable::DropRatServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)");
+    Calls(shot.Methods.Single(m => m.Name == "Finish"), "System.Void RatController::StunClientRpc(System.Single)", 2);
+    var move = shot.Methods.Single(m => m.Name == "Move");
+    Calls(plugin.GetType("RatLab.Advanced.Movement").Methods.Single(m => m.Name == "Before"), move.FullName, hasThis: false);
+    Calls(move, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)");
+    // 原版放手先清零速度并收回物权，药瓶必须在放手之后再施加初速度。
+    var pickup = game.GetType("PickUpInteractable");
+    var drop = pickup.Methods.Single(m => m.Name == "Drop");
+    var rpc = pickup.Methods.Single(m => m.Name == "DropServerRpc");
+    Calls(drop, rpc.FullName);
+    const string velocity = "System.Void UnityEngine.Rigidbody::set_linearVelocity(UnityEngine.Vector3)";
+    var reset = Calls(rpc, velocity)[0];
+    var owner = Calls(rpc, "System.Void Unity.Netcode.NetworkObject::RemoveOwnership()")[0];
+    var poison = plugin.GetType("RatLab.Advanced.BowlingPoison");
+    var launch = poison.Methods.Single(m => m.Name == "Throw");
+    Require(reset.Previous?.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Vector3::get_zero()" } &&
+        reset.Offset < owner.Offset && Calls(launch, drop.FullName)[0].Offset < Calls(launch, velocity)[0].Offset,
+        "Bowling must launch the original bottle after Drop clears its velocity and returns ownership.");
+    var hit = poison.Methods.Single(m => m.Name == "Hit");
+    var apply = game.GetType("RatController").Methods.Single(m => m.Name == "PoisonMeClientRpc");
+    var spend = Calls(hit, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
+    Require(spend.Offset < Calls(hit, apply.FullName)[0].Offset && spend.Previous?.OpCode.Code == Code.Sub &&
+        spend.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1, "A hit must consume one use before delivering poison.");
+    var local = Calls(apply, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+    Require(local.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && local.Next.Next?.OpCode.Code == Code.Ret &&
+        local.Next.Operand is Instruction body && body.Next?.OpCode.Code == Code.Ldc_I4_1 &&
+        body.Next.Next?.Operand is FieldReference { FullName: "System.Boolean RatController::IsPoisoned" },
+        "Only the target's owner should apply poison.");
+}
+
 static void CheckTranspiler(MethodDefinition original)
 {
     Require(original.HasBody && !original.IsStatic,
         $"Unexpected method kind or missing IL: {original.FullName}");
     switch (original.FullName)
     {
+        case "System.Void GameManager::CheckWinConditions()":
+            CheckVictory(original);
+            break;
         case "System.Void MusicPlayer::Update()":
             CheckMusic(original);
             break;

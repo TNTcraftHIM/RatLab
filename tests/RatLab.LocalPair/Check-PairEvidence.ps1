@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$HostLog,
     [Parameter(Mandatory)][string]$GuestLog,
-    [Parameter(Mandatory)][ValidatePattern('^pair14_[A-Za-z0-9_-]{1,49}$')][string]$Token,
+    [Parameter(Mandatory)][ValidatePattern('^pair15_[A-Za-z0-9_-]{1,49}$')][string]$Token,
     [version]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -16,7 +16,7 @@ foreach ($role in 'host','one') {
     $isHost = $role -eq 'host'
     $log = if ($isHost) { $HostLog } else { $GuestLog }
     $all = Get-Content -LiteralPath $log
-    $lines = @($all | Where-Object { $_ -match "\[Pair14\] role=$role " })
+    $lines = @($all | Where-Object { $_ -match "\[Pair15\] role=$role " })
     $nativeIssues = @($all | Where-Object { $_ -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin' })
     Test-PairCondition ($nativeIssues.Count -eq 0) "$role has native errors. See $($nativeIssues | Select-Object -First 5)"
     Test-PairCondition (@($lines -cmatch "boot token=$Token batch=True timeout=240 transport=127\.0\.0\.1:27841").Count -eq 1) "$role missing unique batch run"
@@ -24,7 +24,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition (@($lines -match ' FAIL ').Count -eq 0) "$role reported failures"
     Test-PairCondition (@($lines -match ' CHECKS count=[1-9][0-9]* errors=0 exit=completed').Count -eq 1) "$role missing final successful completion"
     $build = @($lines -match ' MVID=')
-    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v14 payload=210 frame=206( |$)') "$role wrong wire version or missing module IDs"
+    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v15 payload=218 frame=214 report=32( |$)') "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     }
@@ -36,6 +36,7 @@ foreach ($role in 'host','one') {
         $expectedJob = if ($isChef) { 'Chef style=Cloak' } else { 'Scout style=Listen' }
         $expectedVisual = if ($isChef) { 0 } else { 15 }
         $expectedWire = if ($isHost) { 0 } else { 15 }
+        $expectedFrames = if ($isHost) { '0' } else { '(?:[5-9]|[1-9][0-9]+)' }
         $expectedRequests = if ($isChef) { 3 } else { 0 }
         $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
@@ -61,7 +62,7 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
-            $header = " first accepted bytes=210 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 glide=25/45 puppet=7/13/27"
+            $header = " first accepted bytes=218 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 glide=25/45 puppet=7/13/27 moleOwnerPlusOne=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }
         $end = @($roundLines -match ' ROUND END ')
@@ -70,9 +71,9 @@ foreach ($role in 'host','one') {
             Test-PairCondition (@($roundLines -match ' OK closed connection drops NGO bindings and previous epoch').Count -eq 1) "$label missing native disconnect"
         }
         $evidence = @($roundLines -match ' evidence requests=')
-        $prefix = "requests=$expectedRequests remoteActions=$expectedActions frames=[0-9]+ wirePhases=$expectedWire wireErrors=0 visual=$expectedVisual"
+        $prefix = "requests=$expectedRequests remoteActions=$expectedActions frames=$expectedFrames wirePhases=$expectedWire wireErrors=0 visual=$expectedVisual"
         $beats = 'beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7'
-        Test-PairCondition ($evidence.Count -eq 1 -and $evidence[0] -match "$prefix $beats") "$label incomplete input, transport, visuals or bell evidence"
+        Test-PairCondition ($evidence.Count -eq 1 -and $evidence[0] -match " evidence $prefix $beats( |$)") "$label incomplete input, transport, visuals or bell evidence"
         Write-Output $match
         Write-Output $evidence
     }

@@ -8,14 +8,17 @@ namespace RatLab.Advanced;
 /// <summary>大厅编辑配置；开局复制一次，游戏期间只读快照。</summary>
 internal sealed class SkillOptions
 {
+    private static TextTable Text => HostOptions.Text;
+
     private readonly struct Slider
     {
-        private readonly string _title;
+        private readonly Func<string> _title;
         private readonly ConfigEntry<int> _entry;
         private readonly int _initial, _min, _max, _scale;
         private readonly Action<byte> _set;
 
-        internal Slider(ConfigFile config, string key, string title, byte initial, int min, int max, int scale, Action<byte> set)
+        internal Slider(ConfigFile config, string key, Func<string> title, byte initial, int min, int max,
+            int scale, Action<byte> set)
         {
             _title = title;
             _initial = initial;
@@ -24,7 +27,7 @@ internal sealed class SkillOptions
             _scale = scale;
             _set = set;
             _entry = config.Bind("Skills", key, (int)initial, new ConfigDescription(
-                title + (scale == 10 ? "（十分之一单位）" : ""), new AcceptableValueRange<int>(min, max)));
+                scale == 10 ? Text.Format("skill.tenths", title()) : title(), new AcceptableValueRange<int>(min, max)));
         }
 
         internal bool Changed => _entry.Value != _initial;
@@ -34,7 +37,7 @@ internal sealed class SkillOptions
 
         internal void Draw(Panel panel, bool reset)
         {
-            int value = panel.Step(_title, reset ? _initial : _entry.Value, _min, _max, _scale);
+            int value = panel.Step(_title(), reset ? _initial : _entry.Value, _min, _max, _scale);
             if (value != _entry.Value)
                 _entry.Value = value;
         }
@@ -46,7 +49,7 @@ internal sealed class SkillOptions
 
     internal SkillOptions(ConfigFile config)
     {
-        Slider Bind(string key, string title, byte initial, int min, int max, Action<byte> set, int scale = 1,
+        Slider Bind(string key, Func<string> title, byte initial, int min, int max, Action<byte> set, int scale = 1,
             bool rebalanced = false)
         {
             var setting = new Slider(config, key, title, initial, min, max, scale, set);
@@ -56,51 +59,85 @@ internal sealed class SkillOptions
         }
         _chase = new[]
         {
-            Bind(nameof(Tuning.TricksterCd), "分身冷却", _values.TricksterCd, 5, 120, n => _values.TricksterCd = n),
-            Bind(nameof(Tuning.Boost), "冲刺加速时长", _values.Boost, 1, 10, n => _values.Boost = n),
-            Bind(nameof(Tuning.Acceleration), "冲刺加速度（%）", _values.Acceleration, 5, 100, n => _values.Acceleration = n),
-            Bind(nameof(Tuning.DecoyTenths), "分身时长", _values.DecoyTenths, 5, 100, n => _values.DecoyTenths = n, 10),
-            Bind(nameof(Tuning.FighterCd), "格斗共用冷却", _values.FighterCd, 5, 120, n => _values.FighterCd = n),
-            Bind(nameof(Tuning.Stamina), "无限体力时长", _values.Stamina, 1, 15, n => _values.Stamina = n),
-            Bind(nameof(Tuning.EscapePresses), "挣脱按键次数", _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
-            Bind(nameof(Tuning.GlideCost), "滑翔耗体 %/秒", _values.GlideCost, 5, 100, n => _values.GlideCost = n, rebalanced: true),
-            Bind(nameof(Tuning.GlideDescentTenths), "滑翔下降速度", _values.GlideDescentTenths, 3, 30, n => _values.GlideDescentTenths = n, 10, rebalanced: true),
-            Bind(nameof(Tuning.GlideSpeed), "滑翔水平加速 %", _values.GlideSpeed, 0, 100, n => _values.GlideSpeed = n),
-            Bind(nameof(Tuning.GlideSprint), "滑翔冲刺追加 %", _values.GlideSprint, 0, 100, n => _values.GlideSprint = n),
-            Bind(nameof(Tuning.WallCost), "蹬墙耗体 %", _values.WallCost, 10, 60, n => _values.WallCost = n),
-            Bind(nameof(Tuning.PuppetCost), "套上耗饱食 %", _values.PuppetCost,
-                Tuning.PuppetCostMin, Tuning.PuppetCostMax, n => _values.PuppetCost = n),
-            Bind(nameof(Tuning.PuppetDrainTenths), "额外耗饱食 %/秒", _values.PuppetDrainTenths,
-                Tuning.PuppetDrainTenthsMin, Tuning.PuppetDrainTenthsMax, n => _values.PuppetDrainTenths = n, 10),
-            Bind(nameof(Tuning.PuppetCd), "傀儡师冷却", _values.PuppetCd,
-                Tuning.PuppetCdMin, Tuning.PuppetCdMax, n => _values.PuppetCd = n)
+            Bind(nameof(Tuning.TricksterCd), () => Text["skill.decoy-cd"],
+                _values.TricksterCd, 5, 120, n => _values.TricksterCd = n),
+            Bind(nameof(Tuning.Boost), () => Text["skill.boost"],
+                _values.Boost, 1, 10, n => _values.Boost = n),
+            Bind(nameof(Tuning.Acceleration), () => Text["skill.acceleration"],
+                _values.Acceleration, 5, 100, n => _values.Acceleration = n),
+            Bind(nameof(Tuning.DecoyTenths), () => Text["skill.decoy"],
+                _values.DecoyTenths, 5, 100, n => _values.DecoyTenths = n, 10),
+            Bind(nameof(Tuning.FighterCd), () => Text["skill.fighter-cd"],
+                _values.FighterCd, 5, 120, n => _values.FighterCd = n),
+            Bind(nameof(Tuning.Stamina), () => Text["skill.stamina"],
+                _values.Stamina, 1, 15, n => _values.Stamina = n),
+            Bind(nameof(Tuning.EscapePresses), () => Text["skill.escape"],
+                _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
+            Bind(nameof(Tuning.GlideCost), () => Text["skill.glide-cost"],
+                _values.GlideCost, 5, 100, n => _values.GlideCost = n, rebalanced: true),
+            Bind(nameof(Tuning.GlideDescentTenths), () => Text["skill.glide-drop"],
+                _values.GlideDescentTenths, 3, 30, n => _values.GlideDescentTenths = n, 10, rebalanced: true),
+            Bind(nameof(Tuning.GlideSpeed), () => Text["skill.glide-speed"],
+                _values.GlideSpeed, 0, 100, n => _values.GlideSpeed = n),
+            Bind(nameof(Tuning.GlideSprint), () => Text["skill.glide-sprint"],
+                _values.GlideSprint, 0, 100, n => _values.GlideSprint = n),
+            Bind(nameof(Tuning.WallCost), () => Text["skill.kick-cost"],
+                _values.WallCost, 10, 60, n => _values.WallCost = n),
+            Bind(nameof(Tuning.PuppetCost), () => Text["skill.mask-cost"],
+                _values.PuppetCost, Tuning.PuppetCostMin, Tuning.PuppetCostMax, n => _values.PuppetCost = n),
+            Bind(nameof(Tuning.PuppetDrainTenths), () => Text["skill.mask-drain"],
+                _values.PuppetDrainTenths, Tuning.PuppetDrainTenthsMin, Tuning.PuppetDrainTenthsMax,
+                n => _values.PuppetDrainTenths = n, 10),
+            Bind(nameof(Tuning.PuppetCd), () => Text.Format("skill.puppet-cd", Words.JobName(Job.Puppeteer)),
+                _values.PuppetCd, Tuning.PuppetCdMin, Tuning.PuppetCdMax, n => _values.PuppetCd = n)
         };
         _support = new[]
         {
-            Bind(nameof(Tuning.Scout), "侦察储备", _values.Scout, 2, 15, n => _values.Scout = n),
-            Bind(nameof(Tuning.ScoutRest), "侦察回充前冷却", _values.ScoutRest, 1, 60, n => _values.ScoutRest = n),
-            Bind(nameof(Tuning.ScoutRecharge), "侦察回充 1 秒需", _values.ScoutRecharge, 1, 20, n => _values.ScoutRecharge = n),
-            Bind(nameof(Tuning.Spirit), "离体储备", _values.Spirit, 4, 30, n => _values.Spirit = n, rebalanced: true),
-            Bind(nameof(Tuning.SpiritRest), "离体回充前冷却", _values.SpiritRest, 1, 60, n => _values.SpiritRest = n, rebalanced: true),
-            Bind(nameof(Tuning.SpiritRecharge), "离体回充 1 秒需", _values.SpiritRecharge, 1, 20, n => _values.SpiritRecharge = n, rebalanced: true),
-            Bind(nameof(Tuning.ThunderCd), "落雷冷却", _values.ThunderCd, 10, 180, n => _values.ThunderCd = n),
-            Bind(nameof(Tuning.SwapCd), "换位冷却", _values.SwapCd, 5, 120, n => _values.SwapCd = n),
-            Bind(nameof(Tuning.SwapCost), "换位耗饱食 %", _values.SwapCost, 0, 60, n => _values.SwapCost = n),
-            Bind(nameof(Tuning.RotationSeconds), "百变鼠轮换", _values.RotationSeconds, 10, 90, n => _values.RotationSeconds = n)
+            Bind(nameof(Tuning.Scout), () => Text["skill.scan"],
+                _values.Scout, 2, 15, n => _values.Scout = n),
+            Bind(nameof(Tuning.ScoutRest), () => Text["skill.scan-rest"],
+                _values.ScoutRest, 1, 60, n => _values.ScoutRest = n),
+            Bind(nameof(Tuning.ScoutRecharge), () => Text["skill.scan-refill"],
+                _values.ScoutRecharge, 1, 20, n => _values.ScoutRecharge = n),
+            Bind(nameof(Tuning.Spirit), () => Text["skill.spirit"],
+                _values.Spirit, 4, 30, n => _values.Spirit = n, rebalanced: true),
+            Bind(nameof(Tuning.SpiritRest), () => Text["skill.spirit-rest"],
+                _values.SpiritRest, 1, 60, n => _values.SpiritRest = n, rebalanced: true),
+            Bind(nameof(Tuning.SpiritRecharge), () => Text["skill.spirit-refill"],
+                _values.SpiritRecharge, 1, 20, n => _values.SpiritRecharge = n, rebalanced: true),
+            Bind(nameof(Tuning.ThunderCd), () => Text["skill.thunder-cd"],
+                _values.ThunderCd, 10, 180, n => _values.ThunderCd = n),
+            Bind(nameof(Tuning.SwapCd), () => Text["skill.swap-cd"],
+                _values.SwapCd, 5, 120, n => _values.SwapCd = n),
+            Bind(nameof(Tuning.SwapCost), () => Text["skill.swap-cost"],
+                _values.SwapCost, 0, 60, n => _values.SwapCost = n),
+            Bind(nameof(Tuning.RotationSeconds), () => Text.Format("skill.rotation", Words.JobName(Job.Wildcard)),
+                _values.RotationSeconds, 10, 90, n => _values.RotationSeconds = n)
         };
         _chef = new[]
         {
-            Bind(nameof(Tuning.ChefCd), "1–7鼠冷却", _values.ChefCd, 5, 120, n => _values.ChefCd = n),
-            Bind(nameof(Tuning.ChefMidCd), "8–11鼠冷却", _values.ChefMidCd, 5, 120, n => _values.ChefMidCd = n),
-            Bind(nameof(Tuning.ChefLargeCd), "12+鼠冷却", _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
-            Bind(nameof(Tuning.Scarecrow), "稻草人时长", _values.Scarecrow, 1, 20, n => _values.Scarecrow = n),
-            Bind(nameof(Tuning.RecallWindupTenths), "折返读条", _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10),
-            Bind(nameof(Tuning.RecallRecoveryTenths), "落地禁抓", _values.RecallRecoveryTenths, 3, 30, n => _values.RecallRecoveryTenths = n, 10),
-            Bind(nameof(Tuning.WarningTenths), "敲锅预警", _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10, rebalanced: true),
-            Bind(nameof(Tuning.EchoTenths), "听声标记", _values.EchoTenths, 5, 100, n => _values.EchoTenths = n, 10, rebalanced: true),
-            Bind(nameof(Tuning.BreathSeconds), "屏息时长", _values.BreathSeconds, 1, 15, n => _values.BreathSeconds = n),
-            Bind(nameof(Tuning.BreathCd), "屏息冷却", _values.BreathCd, 5, 120, n => _values.BreathCd = n),
-            Bind(nameof(Tuning.CageCd), "搬笼冷却", _values.CageCd, 5, 180, n => _values.CageCd = n)
+            Bind(nameof(Tuning.ChefCd), () => Text["skill.chef-cd"],
+                _values.ChefCd, 5, 120, n => _values.ChefCd = n),
+            Bind(nameof(Tuning.ChefMidCd), () => Text["skill.chef-mid-cd"],
+                _values.ChefMidCd, 5, 120, n => _values.ChefMidCd = n),
+            Bind(nameof(Tuning.ChefLargeCd), () => Text["skill.chef-large-cd"],
+                _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
+            Bind(nameof(Tuning.Scarecrow), () => Text.Format("skill.scarecrow", Words.StyleName(ChefStyle.Scarecrow)),
+                _values.Scarecrow, 1, 20, n => _values.Scarecrow = n),
+            Bind(nameof(Tuning.RecallWindupTenths), () => Text["skill.recall-windup"],
+                _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10),
+            Bind(nameof(Tuning.RecallRecoveryTenths), () => Text["skill.recall-recovery"],
+                _values.RecallRecoveryTenths, 3, 30, n => _values.RecallRecoveryTenths = n, 10),
+            Bind(nameof(Tuning.WarningTenths), () => Text["skill.warning"],
+                _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10, rebalanced: true),
+            Bind(nameof(Tuning.EchoTenths), () => Text["skill.echo"],
+                _values.EchoTenths, 5, 100, n => _values.EchoTenths = n, 10, rebalanced: true),
+            Bind(nameof(Tuning.BreathSeconds), () => Text["skill.breath"],
+                _values.BreathSeconds, 1, 15, n => _values.BreathSeconds = n),
+            Bind(nameof(Tuning.BreathCd), () => Text["skill.breath-cd"],
+                _values.BreathCd, 5, 120, n => _values.BreathCd = n),
+            Bind(nameof(Tuning.CageCd), () => Text["skill.cage-cd"],
+                _values.CageCd, 5, 180, n => _values.CageCd = n)
         };
     }
 
@@ -117,18 +154,18 @@ internal sealed class SkillOptions
 
     internal void Draw(Panel panel)
     {
-        panel.Page("追逐参数", p => Page(p, _chase));
-        panel.Page("侦察与支援参数", p => Page(p, _support));
-        panel.Page("厨师参数", p => Page(p, _chef, "隐身鬼无冷却，其余按鼠数分档"));
-        if (_rebalanced.Exists(s => s.Changed) && panel.Button("应用本版平衡"))
+        panel.Page(Text, "page.chase", p => Page(p, _chase));
+        panel.Page(Text, "page.support", p => Page(p, _support));
+        panel.Page(Text, "page.chef-skills", p => Page(p, _chef, Text["skill.chef-note"]));
+        if (_rebalanced.Exists(s => s.Changed) && panel.Button(Text["skill.rebalance"]))
             foreach (var setting in _rebalanced)
                 setting.Restore();
     }
 
-    private static void Page(Panel panel, Slider[] entries, string note = "时间单位为秒，下一局生效")
+    private static void Page(Panel panel, Slider[] entries, string note = null)
     {
-        bool reset = panel.Button("恢复本页默认");
-        panel.Note(note);
+        bool reset = panel.Button(Text["page.reset"]);
+        panel.Note(note ?? Text["skill.note"]);
         foreach (var entry in entries)
             entry.Draw(panel, reset);
     }

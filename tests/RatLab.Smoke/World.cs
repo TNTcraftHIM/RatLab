@@ -29,9 +29,9 @@ public class Behaviour : Component
     public bool IsServer => NetworkManager.IsHost;
     public ulong OwnerClientId, NetworkObjectId;
 }
-public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd }
+public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd, ScoreScreen }
 public enum GameMode { Versus, Coop, Party }
-public enum GameResult { None, Over }
+public enum GameResult { None, Over, RatsDead, ChefsDead, RatsCaught, RatsCompletedGoals }
 public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
 public enum ChefMovementState { Default, Crouching, Prone }
 public enum InteractionKey { Use }
@@ -49,6 +49,9 @@ public class GameScreen
     public GameMessageElement GameMessageElementPrefab = new();
     public Transform GameMessageParent = new();
     public PlayerController EmoteTarget;
+    public RatReport LatestRatReport;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void UpdateRatStats() => LatestRatReport = GameManager.instance.RatCage.GetRatReport();
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void UpdateEmoteMenu(PlayerController localPlayer) => EmoteTarget = localPlayer;
 }
@@ -72,6 +75,8 @@ public class GameCamera : Component
     public PlayerController Target;
     public Vector2 Look;
     public Camera Cam = new();
+    public Quaternion OrbitRotation;
+    public float FollowDistance = 10, FirstPersonRatFov = 75, FirstPersonSprintingRatFov = 85, RatFov = 50;
     private Vector3 camVelo;
     public Vector3 Smoothing { get => camVelo; set => camVelo = value; }
 
@@ -81,6 +86,8 @@ public class GameCamera : Component
     {
         Target = GameManager.instance.GetControlledPlayerController();
         Look = InputController.instance.GetLook();
+        if (Target is RatController rat && !InFreeModeOrEndOfGame && GameCanvas.instance.CurrentScreen is not CustomizationScreen)
+            Cam.transform.rotation = rat.InFirstPersonVar.Value ? rat.FirstPersonCameraPosition.rotation : OrbitRotation;
         Cam.cullingMask = -1;
     }
 }
@@ -158,6 +165,7 @@ public partial class GameManager : Behaviour
 }
 public class PlayerController : Behaviour
 {
+    public FakePlayer MyFakePlayer = new();
     public List<Interactable> PossibleInteractables = new();
     public int ProcessedTargets;
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -257,6 +265,10 @@ public class StealInteractable : PickUpInteractable, IGameGoalObject
 {
     public GameGoal GameGoal { get; set; }
 }
+public class RatPoison : PickUpInteractable
+{
+    public V<int> UsesLeftVar = new(1);
+}
 public sealed class HideInObjectHelper
 {
     public bool IsInObject;
@@ -264,6 +276,8 @@ public sealed class HideInObjectHelper
 }
 public class RatController : PlayerController
 {
+    public Transform AllVisuals = new();
+    public List<Transform> VisibilityCheckPoints = new();
     public Transform FirstPersonCameraPosition = new();
     public int VisibilityCheckMask = 1;
     public Transform BodyTransform = new() { localScale = new Vector3(1, 1, 1) };
@@ -414,8 +428,20 @@ public class TrapRatInteractable : Behaviour
     public T GetComponent<T>() where T : new() => new T();
     public CageDoorInteractable CageDoorInteractable = new();
     public V<Location> LocationVar = new();
-    public TrapRatInteractable GetRatReport() => this;
-    public int CaughtCount => GameManager.instance.RatControllers.Count(x => x.caged);
+    public RatReport GetRatReport()
+    {
+        RatReport result = default;
+        foreach (var rat in GameManager.instance.RatControllers)
+        {
+            if (rat.RatStateVar.Value == RatController.RatState.Dead)
+                result.DeadCount++;
+            else if (rat.IsInCage())
+                result.CaughtCount++;
+            else if (rat.RatStateVar.Value == RatController.RatState.Normal)
+                result.FreeCount++;
+        }
+        return result;
+    }
 }
 public abstract class Interactable : Behaviour
 {

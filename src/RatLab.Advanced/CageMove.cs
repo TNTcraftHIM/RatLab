@@ -49,7 +49,7 @@ internal static class CageMove
     private static void Caption(PlayerController po, ref string __result)
     {
         if (po is ChefController chef && LocalView.CanMoveCage(chef))
-            __result = "搬空笼";
+            __result = Words.Events["cage.move"];
     }
 
     [HarmonyPostfix, HarmonyPatch(nameof(CageDoorInteractable.InteractionTime), MethodType.Getter)]
@@ -63,7 +63,7 @@ internal static class CageMove
     private static void Progress(CageDoorInteractable __instance, ref string __result)
     {
         if (__instance.InteractingPlayer is ChefController)
-            __result = "正在搬笼";
+            __result = Words.Events["cage.moving"];
     }
 
     [HarmonyPrefix, HarmonyPatch(nameof(CageDoorInteractable.CompleteStatusInteraction))]
@@ -114,12 +114,12 @@ internal static class CageMove
 
     internal static string Name(int site) => (Location)site switch
     {
-        Location.Kitchen => "厨房",
-        Location.StorageRoom => "储藏室",
-        Location.MainRestaurant => "餐厅",
-        Location.Hearth => "壁炉旁",
-        Location.Bar => "吧台",
-        Location.BackOffice => "办公室",
-        _ => "未知区域"
+        Location.Kitchen => Words.Events["room.kitchen"],
+        Location.StorageRoom => Words.Events["room.storage"],
+        Location.MainRestaurant => Words.Events["room.dining"],
+        Location.Hearth => Words.Events["room.hearth"],
+        Location.Bar => Words.Events["room.bar"],
+        Location.BackOffice => Words.Events["room.office"],
+        _ => Words.Events["room.unknown"]
     };
 }

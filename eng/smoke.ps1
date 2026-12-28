@@ -23,28 +23,32 @@ Push-Location $base
 try {
     $fixture = "$root/tests/RatLab.Smoke"
     Compile-Fixture /out:Engine.dll /target:library "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs" `
-        "$fixture/Audio.cs" "$fixture/GoalWorld.cs"
+        "$fixture/Audio.cs" "$fixture/GoalWorld.cs" "$fixture/ShepherdWorld.cs"
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ScoutVision.cs',
-            'Dash.cs','CloakVisual.cs','PuppetLook.cs','Ticket.cs','TicketPaper.cs',
+            'Dash.cs','CloakVisual.cs','PuppetLook.cs','Ticket.cs','TicketPaper.cs','Bowling.cs','BowlingPoison.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','BonusOvens.cs','FieldEffects.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
-        Compile-Fixture /target:library "/out:RatLab.$mod.dll" @paths
+        # Match the per-assembly manifest names from Directory.Build.props.
+        $resources = @(Get-ChildItem -LiteralPath "$root/src/RatLab.$mod/Text" -File -Filter '*.tsv' |
+            ForEach-Object { "/resource:$($_.FullName),RatLab.$($_.Name)" })
+        Compile-Fixture /target:library "/out:RatLab.$mod.dll" @resources @paths
         if ($mod -eq 'API') { $flags += '/r:RatLab.API.dll' }
     }
     # Decode captured packets using the real field layout, without loading Advanced in API-only runs.
     $advanced = "$root/src/RatLab.Advanced"
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
-        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs")
+        "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
+        "$advanced/Rules/MoleView.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
-        "$fixture/GoalLockScenarios.cs" "$fixture/LifecycleScenarios.cs" @schema
+        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask
         if ($LASTEXITCODE -ne 0) { throw "Simulated module combination $mask failed." }

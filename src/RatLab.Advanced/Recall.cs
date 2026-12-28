@@ -73,7 +73,7 @@ internal static class Recall
             return;
         if (cast.Kind == EffectKind.RecallBlocked || chef.IsHoldingItem)
         {
-            NativeHud.Say("折返已取消");
+            NativeHud.Say(Words.Events["recall.cancel"]);
             return;
         }
         chef.TeleportTo(new Vector3(cast.X, cast.Y, cast.Z), chef.CharacterController.transform.rotation);

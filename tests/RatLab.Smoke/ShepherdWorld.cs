@@ -1,0 +1,53 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using UnityEngine;
+
+public struct RatReport { public int CaughtCount, DeadCount, FreeCount; }
+public struct ScoreData { public bool IsChefData; public ulong ClientId; }
+
+public class FakePlayer : Component
+{
+    public bool IsGameEndPlayer = true;
+    public bool? Win;
+    public void SetWinAnimation() => Win = true;
+    public void SetLoseAnimation() => Win = false;
+}
+
+public class ScoreScreen
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private string GetScore(ScoreData score, bool hasBonus) => hasBonus ? "bonus" : "none";
+    public string Score(ScoreData score, bool hasBonus) => GetScore(score, hasBonus);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void EnterScreen()
+    {
+        var game = GameManager.instance;
+        foreach (var player in game.AllPlayerControllers)
+            player.MyFakePlayer.Win = GameManager.IsRatWin(game.CurrentGameResult.Value) != (player is ChefController);
+    }
+}
+
+public partial class GameManager
+{
+    public bool CheckResults;
+    public float AllCaught;
+    public readonly List<string> Hats = new();
+    public static readonly List<string> Achievements = new();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void UnlockSteamAchievement(string achievementId) => Achievements.Add(achievementId);
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void UnlockHat(string hatName) => Hats.Add(hatName);
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public string GetNameForScoreData(ScoreData scoreData) => "player" + scoreData.ClientId;
+    public static bool IsRatWin(GameResult result) => result is GameResult.ChefsDead or GameResult.RatsCompletedGoals;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private bool AnyRatAlive() => RatControllers.Any(rat => rat && rat.RatStateVar.Value != RatController.RatState.Dead);
+
+    public void EndGame(GameResult result)
+    {
+        CurrentGameState.Value = GameState.GameEnd;
+        CurrentGameResult.Value = result;
+    }
+}

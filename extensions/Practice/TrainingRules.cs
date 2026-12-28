@@ -8,6 +8,8 @@ internal enum Course
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak
 }
 
+internal enum PracticeBall { Live, Corpse, Poison }
+
 internal static class TrainingRules
 {
     internal const string Shortcuts = "1234567890-=XJKPBUIN";
@@ -17,6 +19,14 @@ internal static class TrainingRules
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
     public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
+    public static bool HunterCourse(Course course, ChefStyle style) =>
+        course == Course.Listening && style is ChefStyle.Bowler or ChefStyle.Shepherd;
+    public static PracticeBall NextBall(PracticeBall ball) => ball switch
+    {
+        PracticeBall.Live => PracticeBall.Corpse,
+        PracticeBall.Corpse => PracticeBall.Poison,
+        _ => PracticeBall.Live
+    };
     public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter;
     public static ChefStyle NextStyle(ChefStyle style) => style switch
     {
@@ -24,6 +34,8 @@ internal static class TrainingRules
         ChefStyle.Scarecrow => ChefStyle.Cloak,
         ChefStyle.Cloak => ChefStyle.Dash,
         ChefStyle.Dash => ChefStyle.Ticket,
+        ChefStyle.Ticket => ChefStyle.Bowler,
+        ChefStyle.Bowler => ChefStyle.Shepherd,
         _ => ChefStyle.Listen
     };
 

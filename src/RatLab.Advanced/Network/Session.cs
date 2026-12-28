@@ -7,9 +7,10 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v14";
+    internal const string Channel = "ratlab.advanced.v15";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
+    private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int DecoyBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -153,6 +154,21 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
+    public static void RequestReport(MoleView view)
+    {
+        if (Epoch == 0 || !view.Valid)
+            return;
+        if (_host)
+        {
+            Plugin.RequestReport(_network.LocalClientId, view);
+            return;
+        }
+        using var packet = new FastBufferWriter(ReportBytes, Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(in view);
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+    }
+
     private static void Receive(ulong sender, FastBufferReader reader)
     {
         if (!Playing)
@@ -161,7 +177,7 @@ internal static class Session
         if (_network.IsHost)
         {
             if (_epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != DecoyBytes))
+                (size != ActionBytes && size != DecoyBytes && size != ReportBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
@@ -173,7 +189,13 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (size == DecoyBytes)
+            if (size == ReportBytes)
+            {
+                reader.ReadValueSafe(out MoleView view);
+                if (view.Valid)
+                    Plugin.RequestReport(sender, view);
+            }
+            else if (size == DecoyBytes)
             {
                 reader.ReadValueSafe(out float yaw);
                 if (yaw >= 0 && yaw < 360)
@@ -191,7 +213,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Torn)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Bowling)
                 FieldEffects.Play(cast);
             return;
         }
@@ -202,7 +224,7 @@ internal static class Session
             EndMatch();
             return;
         }
-        if (frame.Phase != Phase.Match || !ValidRole(frame) || !ValidTuning(frame.Tuning) ||
+        if (frame.Phase != Phase.Match || !ValidRole(frame, _network.LocalClientId) || !ValidTuning(frame.Tuning) ||
             frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
             frame.Cue is < Cue.None or > Cue.Quiet ||
             frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
@@ -213,7 +235,8 @@ internal static class Session
     }
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Puppeteer &&
+    private static bool ValidRole(in Frame frame, ulong recipient) => frame.Job is >= Job.None and <= Job.Mole &&
+        (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         ValidTime(frame.GoalLockUntil);
@@ -245,7 +268,7 @@ internal static class Session
 
     public static void Send(ulong to, Frame value)
     {
-        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value))
+        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value, to))
             return;
         if (to == _network.LocalClientId)
         {

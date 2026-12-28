@@ -1,0 +1,385 @@
+using System.Collections;
+using System.Linq;
+using RatLab.Advanced;
+using RatLab.API;
+using TMPro;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    internal static bool TestingHunger { get; private set; }
+
+    private static IEnumerator CheckHunters()
+    {
+        var previous = Session.Style;
+        DrillInput.Move = Vector2.zero;
+        try
+        {
+            Room.StartHunters(ChefStyle.Bowler);
+            yield return Delay(.7f);
+            var chef = Exercises.Chef;
+            var rat = Exercises.Mice[0];
+            var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+            Check("bowler starts holding the live rat", chef.HeldRat == rat && rat.IsHeldByChef &&
+                grip.CanBeInteractedBy(chef) && HunterLabel("保龄球投手"));
+            if (chef.HeldRat == rat)
+                grip.StartInteract(chef);
+            Check("empty hands cannot start or spend a throw", !chef.IsHoldingItem &&
+                !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Wait == 0);
+
+            Room.StartHunters(ChefStyle.Bowler);
+            yield return Delay(.7f);
+            bool started = HunterShift();
+            if (started)
+            {
+                Snapshot("bowler-warning");
+                grip.StartInteract(chef);
+                grip.StartInteract(chef);
+            }
+            yield return Delay(.65f);
+            Check("dropping and regrabbing the same rat cancels the windup without refund", started &&
+                chef.HeldRat == rat && rat.IsHeldByChef && Jobs.State(chef).Wait > 0 &&
+                !Exercises.Mice[1].IsStunnedOrDead());
+
+            Room.StartHunters(ChefStyle.Bowler);
+            yield return BowlingShot(PracticeBall.Live, miss: false);
+            Room.Select(Course.Listening);
+            yield return BowlingShot(PracticeBall.Live, miss: true);
+            Room.HunterG();
+            yield return BowlingShot(PracticeBall.Corpse, miss: false);
+            Room.HunterG();
+            yield return BowlingShot(PracticeBall.Poison, miss: true);
+            Room.Select(Course.Listening);
+            yield return BowlingShot(PracticeBall.Poison, miss: false);
+            yield return CheckShepherd();
+        }
+        finally
+        {
+            DrillInput.Move = null;
+            DrillInput.PressSprint = DrillInput.PressTaunt = false;
+            Session.Style = previous;
+            Room.Select(Course.Sprint);
+        }
+        yield return Delay(.4f);
+        Check("leaving hunters clears identity, poison, stun and warning", !Shepherd.Recruited &&
+            !GameObject.Find("RatLab · 保龄球") && !Exercises.Chef.IsHoldingItem &&
+            Exercises.Mice[0].IsControlled && Exercises.Mice.All(r => !r.IsPoisoned && !r.IsStunnedOrDead() &&
+                Jobs.State(r).MoleOwnerPlusOne == 0) && GameManager.instance.InTestModeVar.Value);
+    }
+
+    private static bool HunterShift()
+    {
+        DrillInput.PressSprint = true;
+        bool pressed = LocalView.ActionPressed();
+        DrillInput.PressSprint = false;
+        return pressed && Room.TryChefSkill();
+    }
+
+    private static bool HunterLabel(string text)
+    {
+        var root = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill");
+        return root && root.GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.isActiveAndEnabled && label.text == text);
+    }
+
+    private static IEnumerator BowlingShot(PracticeBall kind, bool miss)
+    {
+        var chef = Exercises.Chef;
+        var mice = Exercises.Mice;
+        var ball = mice[0];
+        var target = mice[1];
+        bool poison = kind == PracticeBall.Poison, dead = kind == PracticeBall.Corpse;
+        string sample = kind.ToString().ToLowerInvariant() + (miss ? " miss" : " hit");
+        yield return Delay(.75f);
+        var bottle = chef.HeldObject as RatPoison;
+        var body = bottle ? bottle.GetComponent<Rigidbody>() : null;
+        int uses = bottle ? bottle.UsesLeftVar.Value : 0;
+        bool held = poison ? bottle && body && bottle.IsSpawned && uses > 0 && bottle.HeldBy == chef :
+            chef.HeldRat == ball && ball.IsHeldByChef && (ball.RatStateVar.Value == RatController.RatState.Dead) == dead;
+        Check($"{sample} starts with the intended original object", Exercises.Ball == kind && held && Bowling.Ready(chef) &&
+            Jobs.State(chef) is { Style: ChefStyle.Bowler, Wait: 0 } && !target.IsStunnedOrDead() && !target.IsPoisoned);
+        if (!held)
+            yield break;
+        if (miss)
+        {
+            // 保留预先瞄准的方向，只把目标移到旁观鼠身旁。投掷仍由同一手位和准星起步。
+            target.TeleportTo(mice[2].CharacterController.transform.position + Vector3.right * .3f, Quaternion.identity);
+            Physics.SyncTransforms();
+            yield return Delay(.14f);
+        }
+        Vector3 Position() => poison ? body.worldCenterOfMass : ball.CharacterController.bounds.center;
+        bool Attached() => poison ? bottle.HeldBy == chef : ball.IsHeldByChef;
+        double Now() => chef.NetworkManager.ServerTime.Time;
+        var origin = Position();
+        var goal = target.CharacterController.bounds.center;
+        var eye = chef.CameraPositionTransform;
+        var mode = body ? body.collisionDetectionMode : default;
+        Room.Trace($"Bowl {sample} eye={eye.position:F3} forward={eye.forward:F3} hand={origin:F3} target={goal:F3} uses={uses}");
+        double start = Now();
+        bool fired = HunterShift();
+        Check($"{sample} Shift commits once", fired && Jobs.State(chef).Wait > Tuning.Current.ChefCd - .15f &&
+            !HunterShift() && !Room.TryChefSkill());
+        if (!fired)
+            yield break;
+        var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
+        Check($"{sample} warning arc precedes release", Attached() && line && line.enabled &&
+            line.positionCount > 1 && Vector3.Distance(line.GetPosition(0), origin) < .05f);
+
+        // 原版先设 StunTimer 再写入 Stunned。同步读取起始秒数，避免下一个 Update 已扣一帧。
+        int targetHits = 0, ballHits = 0;
+        float targetStun = 0, ballStun = 0;
+        void TargetChanged(RatController.RatState before, RatController.RatState after)
+        {
+            if (after != RatController.RatState.Stunned)
+                return;
+            targetHits++;
+            targetStun = target.StunTimer;
+        }
+        void BallChanged(RatController.RatState before, RatController.RatState after)
+        {
+            if (after != RatController.RatState.Stunned)
+                return;
+            ballHits++;
+            ballStun = ball.StunTimer;
+        }
+
+        // 仅观察实际同步位移，投掷的运动、碰撞和命中均由正式代码结算。
+        double released = -1;
+        float travel = 0, nearest = float.PositiveInfinity;
+        bool bystander = false;
+        float timeout = Time.realtimeSinceStartup + 4f;
+        target.RatStateVar.OnValueChanged += TargetChanged;
+        ball.RatStateVar.OnValueChanged += BallChanged;
+        try
+        {
+            while (Now() < start + BowlingRules.Windup + BowlingRules.Flight + .18 && Time.realtimeSinceStartup < timeout)
+            {
+                yield return null;
+                if (Attached())
+                    continue;
+                if (released < 0)
+                    released = Now() - start;
+                var point = Position();
+                travel = Mathf.Max(travel, Vector3.ProjectOnPlane(point - origin, Vector3.up).magnitude);
+                nearest = Mathf.Min(nearest, Vector3.Distance(point, goal));
+                foreach (var rat in mice)
+                    if (rat != target && (poison || rat != ball))
+                        bystander |= rat.IsPoisoned || rat.IsStunnedOrDead();
+            }
+        }
+        finally
+        {
+            target.RatStateVar.OnValueChanged -= TargetChanged;
+            ball.RatStateVar.OnValueChanged -= BallChanged;
+        }
+        Room.Trace($"Bowl {sample} release={released:F3} travel={travel:F3} nearest={nearest:F3} end={Position():F3} stuns={ballStun:F3}/{targetStun:F3} poison={target.IsPoisoned} uses={bottle?.UsesLeftVar.Value}");
+        Check($"{sample} actual release, flight and cooldown", released >= BowlingRules.Windup - .01 &&
+            released < BowlingRules.Windup + .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
+            !line && Jobs.State(chef).Wait > 0 && !bystander);
+        if (poison)
+        {
+            Check($"{sample} bottle physics and charges", bottle.IsSpawned && bottle.IsOwner && !body.isKinematic &&
+                body.collisionDetectionMode == mode && bottle.UsesLeftVar.Value == uses - (miss ? 0 : 1) &&
+                bottle.LiquidRenderer.gameObject.activeSelf == (bottle.UsesLeftVar.Value > 0));
+            Check($"{sample} original poison advances only on contact", targetHits == 0 &&
+                target.IsPoisoned == !miss && (miss ? target.PoisonTimer == 0 : target.PoisonTimer > 0));
+            if (miss)
+            {
+                bottle.StartInteract(chef);
+                Check("missed bottle remains usable", bottle.HeldBy == chef && chef.HeldObject == bottle &&
+                    Bowling.Ready(chef) && bottle.UsesLeftVar.Value == uses);
+            }
+        }
+        else
+        {
+            Check($"{sample} victim receives the native two-second stun only on impact",
+                !target.IsPoisoned && (miss ? targetHits == 0 : targetHits == 1 && targetStun == 2f));
+            Check($"{sample} only a live projectile that hits is stunned",
+                (dead || miss ? ballHits == 0 : ballHits == 1 && ballStun == 2f) &&
+                (ball.RatStateVar.Value == RatController.RatState.Dead) == dead);
+            if (!miss && !dead)
+            {
+                Snapshot("bowler-hit");
+                yield return Delay(1.65f);
+                Check("both live rats recover naturally", !target.IsStunnedOrDead() && !ball.IsStunnedOrDead());
+            }
+        }
+    }
+
+    private static IEnumerator CheckShepherd()
+    {
+        var game = GameManager.instance;
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var chef = Exercises.Chef;
+        var mice = Exercises.Mice;
+        var mole = mice[0];
+        Room.StartHunters(ChefStyle.Shepherd);
+        yield return Delay(.65f);
+        Check("shepherd begins with a live passenger", chef.IsControlled && chef.HeldRat == mole &&
+            !Shepherd.Recruited && HunterLabel("牧羊人") && HunterLabel("策反并放走"));
+        mole.StunClientRpc(1f);
+        Check("stunned passenger is not recruited", !HunterShift() && !Room.TryChefSkill() &&
+            !Shepherd.Recruited && chef.HeldRat == mole);
+        mole.ReviveClientRpc();
+        foreach (var other in mice.Skip(1))
+            other.StunClientRpc(1f);
+        Check("last eligible mouse cannot be recruited", !Room.TryChefSkill() && chef.HeldRat == mole &&
+            !Shepherd.Recruited && Jobs.State(chef).Wait == 0);
+
+        Room.StartHunters(ChefStyle.Shepherd);
+        yield return Delay(.75f);
+        ulong owner = Plugin.Seat(mole);
+        int CaughtScore()
+        {
+            int count = 0;
+            for (int i = 0; i < game.ScoreDatas.Count; i++)
+                if (game.ScoreDatas[i].IsChefData)
+                    count += game.ScoreDatas[i].GetValue(ScoreDataField_Chef.RatsCaught);
+            return count;
+        }
+        int caught = CaughtScore();
+        mole.HungerAmountVar.Value = .48f;
+        bool recruited = HunterShift();
+        Check("Shift recruits, releases both grip references and restores hunger without cage points", recruited &&
+            !chef.HeldRat && !mole.IsHeldByChef && !mole.IsInCage() && CaughtScore() == caught &&
+            mole.HungerAmountVar.Value == 1f && Shepherd.IsMole(owner));
+        if (!recruited)
+            yield break;
+        yield return Delay(.75f);
+        var state = Jobs.State(mole);
+        Check("only the former passenger gets the mole role and personal report clock", mole == Exercises.Mole &&
+            game.GetControlledPlayerController() == mole && mole.CanControlCharacter() && !chef.IsControlled &&
+            state.Job == Job.Mole && state.Actor == mole.NetworkObjectId && state.MoleOwnerPlusOne == owner + 1 &&
+            state.Wait == 0 && state.Cooldown == Tuning.Current.ChefCd && Jobs.State(chef).MoleOwnerPlusOne == owner + 1 &&
+            mice.Skip(1).All(r => Jobs.State(r).Job != Job.Mole && !Shepherd.IsMole(Plugin.Seat(r))) &&
+            HunterLabel("内鬼鼠") && !Jobs.Use(mole));
+        Check("separate practice seats still share one local network connection",
+            game.NetworkManagerReal.ConnectedClientsIds.Count == 1 && Plugin.Seat(chef) != owner &&
+            Round.ControlledPlayer(Plugin.Seat(chef)) == chef &&
+            mice.All(r => Round.ControlledPlayer(Plugin.Seat(r)) == r && r.OwnerClientId == chef.OwnerClientId));
+        yield return CheckMoleHunger(mole, mice[1]);
+        Snapshot("shepherd-mole");
+        yield return CheckMoleReport(mole, chef, screen);
+
+        if (!chef.IsControlled)
+            Room.HunterG();
+        yield return Delay(.25f);
+        var second = mice[1];
+        var grip = second.GetComponentInChildren<RatPickupInteractable>();
+        grip.StartInteract(chef);
+        Check("second live passenger cannot replace the mole", chef.HeldRat == second && !HunterShift() &&
+            !Room.TryChefSkill() && chef.HeldRat == second && Shepherd.IsMole(owner) && Jobs.State(second).Job != Job.Mole);
+    }
+
+    private static IEnumerator CheckMoleHunger(RatController mole, RatController other)
+    {
+        // 原版测试模式把所有鼠的自然扣减设为零。仅在已验证的单人副本中短暂恢复原生饥饿。
+        var game = GameManager.instance;
+        if (!Round.Active || !Room.HasArg("-ratlab-verify") || !game.InTestModeVar.Value)
+        {
+            Check("local isolation required for the hunger comparison", false);
+            yield break;
+        }
+        float start = Time.time;
+        float baseline = other.HungerAmountVar.Value;
+        try
+        {
+            TestingHunger = true;
+            game.InTestModeVar.Value = false;
+            yield return Delay(.95f);
+            float loss = baseline - other.HungerAmountVar.Value;
+            float expected = (Time.time - start) / game.HungerTimeVar.Value;
+            float moleLoss = 1f - mole.HungerAmountVar.Value;
+            Room.Trace($"Mole hunger in normal play expected={expected:F6} control={loss:F6} recruit={moleLoss:F6}");
+            Check("ordinary mouse loses hunger at the native rate", Round.Active && loss > 0 &&
+                Mathf.Abs(loss - expected) < expected * .15f);
+            Check("only the mole stays fed across native hunger ticks", moleLoss < loss / 2 &&
+                moleLoss <= Time.deltaTime / game.HungerTimeVar.Value + .0001f);
+        }
+        finally
+        {
+            if (game && game.IsSpawned)
+                game.InTestModeVar.Value = true;
+            TestingHunger = false;
+        }
+    }
+
+    private static IEnumerator CheckMoleReport(RatController mole, ChefController chef, GameScreen screen)
+    {
+        var mice = Exercises.Mice;
+        var left = mice[1];
+        var right = mice[2];
+        var behind = mice[3];
+        bool read = MoleVision.TryRead(mole, out var view);
+        bool created = MoleVision.TryCreate(mole, view, out var sight);
+        var cam = GameCamera.instance.Cam;
+        Vector3 View(RatController rat) => cam.WorldToViewportPoint(rat.CharacterController.bounds.center);
+        Room.Trace($"Mole eye={cam.transform.position:F3} heading={cam.transform.forward:F3} fov={view.Fov:F2} viewport={View(left):F3}/{View(right):F3}/{View(behind):F3}");
+        Check("two visible mice in the real camera and one behind the observer", read && created &&
+            view.Actor == mole.NetworkObjectId && VisibleRat(left) && VisibleRat(right) && View(behind).z < 0 &&
+            sight.Seen(left) && sight.Seen(right) && !sight.Seen(behind));
+        if (!read || !created)
+            yield break;
+        var wrong = view;
+        wrong.Actor = left.NetworkObjectId;
+        Check("another body or another sender cannot spend the report", !Shepherd.Report(mole, wrong) &&
+            !Shepherd.Report(left, wrong) && Jobs.State(mole).Wait == 0 && Session.LastReport.Count == 0);
+
+        // 同一个屏内目标，插入真实不透明碰撞面再撤走。检查原版可见点的遮挡和恢复。
+        var wall = new GameObject("Practice sight blocker");
+        try
+        {
+            var eye = mole.FirstPersonCameraPosition.position;
+            var target = right.CharacterController.bounds.center;
+            wall.transform.SetPositionAndRotation(Vector3.Lerp(eye, target, .68f), Quaternion.LookRotation(target - eye));
+            wall.AddComponent<BoxCollider>().size = new Vector3(.48f, .55f, .04f);
+            Physics.SyncTransforms();
+            Check("on-screen mouse behind a solid collider is not reportable",
+                Physics.Linecast(eye, target, out var hit, right.VisibilityCheckMask, QueryTriggerInteraction.Ignore) &&
+                hit.collider.gameObject == wall && !sight.Seen(right) && sight.Seen(left));
+        }
+        finally
+        {
+            wall.SetActive(false);
+            Object.Destroy(wall);
+            Physics.SyncTransforms();
+        }
+        Check("revealing the same mouse restores sight", sight.Seen(right));
+        var points = new[] { left, right }.ToDictionary(r => r.NetworkObjectId, r => r.CharacterController.transform.position);
+        double cast = chef.NetworkManager.ServerTime.Time;
+        DrillInput.PressTaunt = true;
+        yield return null;
+        DrillInput.PressTaunt = false;
+        yield return Delay(.25f);
+        var reports = Session.LastReport;
+        string Id(RatController rat) => $"ratlab-echo-{rat.NetworkObjectId}";
+        Room.Trace($"Mole report owner={Plugin.Seat(mole)} actors={string.Join(",", reports.Select(c => c.Actor))} expected={left.NetworkObjectId},{right.NetworkObjectId} chef={chef.IsControlled} wait={Jobs.State(mole).Wait:F2}");
+        Check("F sends one chef-only position per visible rat with one expiry", reports.Count == 2 &&
+            reports[0].Actor != reports[1].Actor && reports[0].Start == reports[1].Start &&
+            System.Math.Abs(reports[0].Start - cast - Listen.MarkerSeconds) < .2 &&
+            reports.All(marker => marker.Kind == EffectKind.Echo && points.TryGetValue(marker.Actor, out var point) &&
+                Vector3.Distance(point, new Vector3(marker.X, marker.Y, marker.Z)) < .05f));
+        bool Marked(RatController rat)
+        {
+            var pin = screen.GetAlertWithId(Id(rat));
+            return pin && pin.isActiveAndEnabled && pin.transform.localScale.x > .1f &&
+                Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
+        }
+        Check("chef receives both native markers without a self or rear marker", chef.IsControlled &&
+            HunterLabel("牧羊人") && HunterLabel("已策反") && Marked(left) && Marked(right) &&
+            !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));
+        screen.UpdateRatStats();
+        Check("chef report excludes the mole without removing the physical body",
+            GameManager.instance.RatCage.GetRatReport().FreeCount == 4 && screen.LatestRatReport.FreeCount == 3);
+        Check("report cooldown belongs to the mole only", Jobs.State(mole).Wait > Tuning.Current.ChefCd - 1 &&
+            Jobs.State(chef).Wait == 0 && !Shepherd.Report(mole, view) && reports.Count == 2);
+        if (!chef.IsControlled)
+            yield break;
+        Snapshot("shepherd-report");
+        Room.HunterG();
+        yield return Delay(.2f);
+        Check("switching back to the mole cannot reveal the chef markers", mole.IsControlled &&
+            HunterLabel("内鬼鼠") && !screen.GetAlertWithId(Id(left)) && !screen.GetAlertWithId(Id(right)));
+    }
+}

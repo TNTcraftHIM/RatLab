@@ -27,6 +27,7 @@ internal static class LocalView
 
     public static void Receive(Frame frame)
     {
+        Shepherd.Receive(frame);
         if (frame.Phase != Phase.Match)
         {
             _state = default;
@@ -102,6 +103,11 @@ internal static class LocalView
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
     public static void SendDecoy()
     {
+        if (_state.Job == Job.Mole && AcceptInput)
+        {
+            Shepherd.SendReport();
+            return;
+        }
         if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
             !InputController.instance.GetTauntTriggered())
             return;
@@ -141,7 +147,13 @@ internal static class LocalView
             return false;
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
             !Recall.Pending(_state.Actor);
-        if (chef.IsHoldingItem || (_state.Wait != 0 && !recall))
+        bool ready = _state.Style switch
+        {
+            ChefStyle.Shepherd => _state.MoleOwnerPlusOne == 0 && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead(),
+            ChefStyle.Bowler => Bowling.Ready(chef),
+            _ => !chef.IsHoldingItem
+        };
+        if (!ready || (_state.Wait != 0 && !recall))
         {
             NativeHud.Denied();
             return false;

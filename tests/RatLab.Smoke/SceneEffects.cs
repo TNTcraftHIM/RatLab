@@ -221,6 +221,40 @@ internal static class Ticket
     }
 }
 
+// Exercise the real chef dispatch, cooldown and network warning. Flight, contact and bottle
+// physics require the scene. The warning names the held object, not the chef.
+internal static class Bowling
+{
+    public static void InterruptSwap(RatController first, RatController second) { }
+    public static bool Ready(ChefController chef)
+    {
+        if (!chef || !chef.IsSpawned)
+            return false;
+        if (chef.HeldRat is RatController rat)
+            return !chef.HeldObject && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef;
+        return chef.HeldObject is RatPoison poison && poison.IsSpawned && poison.UsesLeftVar.Value > 0 &&
+            poison.HeldBy == chef && poison.OwnerClientId == chef.OwnerClientId;
+    }
+
+    public static bool Begin(ChefController chef)
+    {
+        if (!UiProbe.AllowSceneEffect || !Ready(chef))
+            return false;
+        Session.Emit(new Cast
+        {
+            Kind = EffectKind.Bowling,
+            Actor = chef.HeldRat ? chef.HeldRat.NetworkObjectId : chef.HeldObject.NetworkObjectId,
+            Start = Time.time,
+            Z = BowlingRules.Speed
+        });
+        return true;
+    }
+
+    public static bool Tick() => false;
+    public static bool Move(RatController rat) => false;
+    public static void Reset() { }
+}
+
 // Camera and controls still run through PuppetView. Rendering needs the Unity scene.
 internal static class PuppetLook
 {

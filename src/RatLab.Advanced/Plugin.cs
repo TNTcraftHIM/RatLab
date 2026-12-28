@@ -19,6 +19,9 @@ public sealed class Plugin : BaseUnityPlugin
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
 
+    // 练习房的多只陪练共享本机所有权，使用独立席位。联机以原生所有者为准。
+    internal static ulong Seat(PlayerController player) => player.OwnerClientId;
+
     private void Awake()
     {
         _settings = new HostOptions(Config);
@@ -73,7 +76,7 @@ public sealed class Plugin : BaseUnityPlugin
                 chefs.Add(id);
         }
         int Pick(int count) => Random.Range(0, count);
-        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, Pick, _settings.Allows),
+        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, rats.Count, Pick, _settings.Allows),
             Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows, _settings.QuickCarry);
     }
 
@@ -107,6 +110,12 @@ public sealed class Plugin : BaseUnityPlugin
         var game = GameManager.instance;
         if (Round.ControlledPlayer(sender) is RatController rat && !rat.IsOwner && !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
             Broadcast(game);
+    }
+
+    internal static void RequestReport(ulong sender, MoleView view)
+    {
+        if (Active && Round.ControlledPlayer(sender) is RatController rat && Shepherd.Report(rat, view))
+            Broadcast(GameManager.instance);
     }
 
     private static void OnTaunt(RatController rat)

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RatLab.Practice;
 using UnityEngine;
 
@@ -10,7 +11,20 @@ namespace RatLab.API
 
         public static PlayerController ControlledPlayer(ulong clientId)
         {
-            var player = Active ? GameManager.instance.GetControlledPlayerController() : null;
+            if (!Active)
+                return null;
+            if (Room.MoleLesson)
+            {
+                var chef = Exercises.Chef;
+                if (chef && chef.IsSpawned && chef.OwnerClientId == clientId)
+                    return chef;
+                foreach (var rat in Exercises.Mice)
+                    if (rat && rat.IsSpawned && Advanced.Plugin.Seat(rat) == clientId &&
+                        (rat.IsControlled || rat.ControllingClientIdVar.Value == Exercises.VesselSeat))
+                        return rat;
+                return null;
+            }
+            var player = GameManager.instance.GetControlledPlayerController();
             return player && player.IsSpawned && player.OwnerClientId == clientId ? player : null;
         }
 
@@ -22,9 +36,9 @@ namespace RatLab.API
                 if (!Room.Enabled || !game || !game.NetworkManagerReal || !game.NetworkManagerReal.IsHost)
                     return false;
                 var net = game.NetworkManagerReal;
-                // 锁机专项需暂时关闭原生测试标志，才能读取正式的已揭晓任务；仍须通过全部本地隔离检查。
+                // 专项检查暂时关闭原生测试标志，以读取真实任务和饥饿变化。仍须通过全部本地隔离检查。
                 return TrainingRules.Ready(net.IsHost, net.NetworkConfig.NetworkTransport is LocalOnly,
-                    game.InTestModeVar.Value || RoomChecks.TestingGoalLock, net.ConnectedClientsIds.Count,
+                    game.InTestModeVar.Value || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger, net.ConnectedClientsIds.Count,
                     game.CurrentGameState.Value == GameState.InGame);
             }
         }
@@ -44,15 +58,52 @@ namespace RatLab.Advanced
         public static bool BreathEnabled => true;
         public static bool ExtraTasks => false;
         public static int GoalLockSeconds { get; set; }
+
+        // 只有牧羊人需要同时代表厨师与四只鼠。网络所有者和传输中的真实连接数保持不变。
+        public static ulong Seat(PlayerController player)
+        {
+            if (Room.MoleLesson && player is RatController rat)
+            {
+                int index = System.Array.IndexOf(Exercises.Mice, rat);
+                if (index >= 0)
+                    return 1300UL + (ulong)index;
+            }
+            return player.OwnerClientId;
+        }
     }
     internal static class Session
     {
         public static uint Epoch { get; set; }
         public static ChefStyle Style { get; set; }
+        private static readonly List<Cast> Reports = new();
+        internal static IReadOnlyList<Cast> LastReport => Reports;
+        internal static void ResetReport() => Reports.Clear();
         public static void Emit(Cast cast, ulong? recipient = null)
         {
+            // 先收齐房主发给厨师的标记，切回厨师视角后再调用正式 HUD，内鬼不能看到这些坐标。
+            if (Room.MoleLesson && cast.Kind == EffectKind.Echo)
+            {
+                if (recipient == Plugin.Seat(Exercises.Chef))
+                    Reports.Add(cast);
+                return;
+            }
             if (!recipient.HasValue || recipient == GameManager.instance.NetworkManagerReal.LocalClientId)
                 FieldEffects.Play(cast);
+        }
+
+        public static void RequestReport(MoleView view)
+        {
+            var rat = Exercises.Mole;
+            if (!Room.MoleLesson || !API.Round.Active || !view.Valid || !rat || !rat.IsControlled ||
+                API.Round.ControlledPlayer(Plugin.Seat(rat)) != rat)
+                return;
+            Reports.Clear();
+            if (!Shepherd.Report(rat, view))
+                return;
+            Room.HunterG();
+            foreach (var mark in Reports)
+                FieldEffects.Play(mark);
+            Room.Toast(Reports.Count == 0 ? "没看到自由鼠，已切回厨师" : $"厨师收到 {Reports.Count} 个位置");
         }
         // 练习房本人就是房主，发起分身直接走原版嘲讽事件。
         public static void RequestDecoy(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
@@ -63,6 +114,7 @@ namespace RatLab.QoL
 {
     internal static class Plugin
     {
+        internal static readonly API.TextTable Copy = new(typeof(Plugin), "qol");
         public static bool FasterRescue => API.Round.Active && Room.Quick;
         public static bool Sudoku => API.Round.Active;
     }

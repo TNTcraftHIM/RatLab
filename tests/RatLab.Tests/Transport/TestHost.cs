@@ -20,9 +20,11 @@ namespace RatLab.Advanced
         // 记录传输层转交给房主的真实发送者。职业和持有权由正式插件另行判定。
         public static readonly List<ulong> ActionRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> DecoyRequests = new();
+        public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
         public static int Exits;
         public static void Exit() => Exits++;
         public static void RequestDecoy(ulong sender, float yaw) => DecoyRequests.Add((sender, yaw));
+        public static void RequestReport(ulong sender, MoleView view) => ReportRequests.Add((sender, view));
         public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
     }
 

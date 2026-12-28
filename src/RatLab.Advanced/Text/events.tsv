@@ -1,0 +1,22 @@
+key	Chinese (Simplified)	English
+cage.move	搬空笼	Move empty cage
+cage.moving	正在搬笼	Moving cage
+room.kitchen	厨房	Kitchen
+room.storage	储藏室	Storage
+room.dining	餐厅	Dining room
+room.hearth	壁炉旁	Fireplace
+room.bar	吧台	Bar
+room.office	办公室	Office
+room.unknown	未知区域	Unknown area
+swap.miss	没有可换位的队友	No teammate to swap with
+swap.name	队友	a teammate
+swap.self	和{0}换位，饱食度 -{1}%	Swapped with {0}. Fullness -{1}%.
+swap.body	{0}换走了你的身体！	{0} moved your body!
+swap.other	{0}和你换了位置！	{0} swapped places with you!
+thunder.chef	雷击脱手！快捡回来	Thunder! You dropped what you were holding.
+thunder.team	雷击命中，厨师松手了！	Thunder! The chef let go.
+recall.cancel	折返已取消	Return canceled
+ticket.trip	小票被撕开了！	Tripwire triggered!
+ticket.flat	前方需要一片平地 · 未进入冷却	Need flat ground ahead. No cooldown spent.
+ticket.ok	已贴小票 · 10 秒	Tripwire set for 10s
+mole.name	[内鬼] {0}	[Mole] {0}

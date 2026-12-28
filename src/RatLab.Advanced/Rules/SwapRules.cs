@@ -19,7 +19,7 @@ internal static class SwapRules
     public static string DisplayName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))
-            return "队友";
+            return null;
         var text = new System.Globalization.StringInfo(name.Trim().Replace('\r', ' ').Replace('\n', ' '));
         return text.LengthInTextElements <= 12 ? text.String : text.SubstringByTextElements(0, 11) + "…";
     }
