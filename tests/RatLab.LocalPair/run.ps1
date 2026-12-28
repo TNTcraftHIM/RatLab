@@ -9,7 +9,7 @@ $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.
 if (!$version -or $pair.pluginVersion -cne $version) {
     throw "Expected plugin version $version. Prepare a fresh pair from the matching package."
 }
-$token = 'pair15_' + [guid]::NewGuid().ToString('N')
+$token = 'pair16_' + [guid]::NewGuid().ToString('N')
 $roles = 'host','one'
 $plugins = 'API','Config','QoL','Advanced','LocalPair' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
 $expected = $plugins + @('Rat Game.exe','Rat Game_Data/Managed/Assembly-CSharp.dll','winhttp.dll','doorstop_config.ini')

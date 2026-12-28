@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BepInEx.Configuration;
 using RatLab.API;
 
@@ -10,7 +11,7 @@ internal sealed class HostOptions
 {
     internal static readonly TextTable Text = new(typeof(HostOptions), "settings");
 
-    private const int DefaultSlots = 3, MaxSlots = 9;
+    private const int DefaultSlots = 3;
     private const int DefaultGoalLockSeconds = 15, MaxGoalLockSeconds = 60;
 
     private sealed class Option
@@ -41,12 +42,14 @@ internal sealed class HostOptions
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
-    private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _extra, _breath, _cage, _carry;
+    private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _extra, _traps, _puzzles, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
-        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", MaxSlots));
+        _rats = JobDraw.Roles.ToDictionary(job => job,
+            job => new Option(config, "Rats", job.ToString(), () => Words.JobName(job)));
+        _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", _rats.Count));
         _all = new Option(config, "Match", "FillRoles", () => Text["host.fill"], false);
         _enabled = new Option(config, "Match", "Enabled", () => Text["host.enabled"], false);
         _shuffle = new Option(config, "Match", "ShuffleGoals", () => Text["host.goals"]);
@@ -55,37 +58,17 @@ internal sealed class HostOptions
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
             new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
         _extra = new Option(config, "Match", "ExtraTasks", () => Text["host.extra"], false);
+        _traps = new Option(config, "Match", "Traps", () => Text["host.traps"]);
+        _puzzles = new Option(config, "Match", "Puzzles", () => Text["host.puzzles"]);
         _cage = new Option(config, "Match", "MoveEmptyCage", () => Text["host.cage"], false);
         _breath = new Option(config, "Chef", "Breath", () => Text["host.breath"]);
         _carry = new Option(config, "Chef", "QuickCarry", () => Text["host.carry"]);
 
-        Option Rat(Job job) => new(config, "Rats", job.ToString(), () => Words.JobName(job));
-        Option Style(ChefStyle style) => new(config, "Chef", style.ToString(), () => Words.StyleName(style));
-        _rats = new()
-        {
-            [Job.Trickster] = Rat(Job.Trickster),
-            [Job.Fighter] = Rat(Job.Fighter),
-            [Job.Puppeteer] = Rat(Job.Puppeteer),
-            [Job.Scout] = Rat(Job.Scout),
-            [Job.Glider] = Rat(Job.Glider),
-            [Job.Wildcard] = Rat(Job.Wildcard),
-            [Job.Medium] = Rat(Job.Medium),
-            [Job.Shaman] = Rat(Job.Shaman),
-            [Job.Magician] = Rat(Job.Magician)
-        };
-        _chefs = new()
-        {
-            [ChefStyle.Listen] = Style(ChefStyle.Listen),
-            [ChefStyle.Scarecrow] = Style(ChefStyle.Scarecrow),
-            [ChefStyle.Cloak] = Style(ChefStyle.Cloak),
-            [ChefStyle.Dash] = Style(ChefStyle.Dash),
-            [ChefStyle.Ticket] = Style(ChefStyle.Ticket),
-            [ChefStyle.Shepherd] = Style(ChefStyle.Shepherd),
-            [ChefStyle.Bowler] = Style(ChefStyle.Bowler)
-        };
+        _chefs = JobDraw.Styles.ToDictionary(style => style,
+            style => new Option(config, "Chef", style.ToString(), () => Words.StyleName(style)));
     }
 
-    public int Slots => System.Math.Min(MaxSlots, System.Math.Max(0, _slots.Value));
+    public int Slots => Math.Min(_rats.Count, Math.Max(0, _slots.Value));
     public bool Fill => _all.Enabled;
     public bool Requested => _enabled.Enabled;
     public bool Shuffle => _shuffle.Enabled;
@@ -93,6 +76,8 @@ internal sealed class HostOptions
     public int GoalLockSeconds => _goalLock.Enabled
         ? System.Math.Min(MaxGoalLockSeconds, System.Math.Max(1, _goalLockSeconds.Value)) : 0;
     public bool ExtraTasks => _extra.Enabled;
+    public bool TrapsEnabled => _traps.Enabled;
+    public bool PuzzleVariants => _puzzles.Enabled;
     public bool QuickCarry => _carry.Enabled;
     public bool Breath => _breath.Enabled;
     public bool MovingCage => _cage.Enabled;
@@ -120,7 +105,7 @@ internal sealed class HostOptions
         _all.Draw(panel, reset);
         if (Fill)
             return;
-        int slots = panel.Step(Text["rats.slots"], reset ? DefaultSlots : Slots, 0, MaxSlots);
+        int slots = panel.Step(Text["rats.slots"], reset ? DefaultSlots : Slots, 0, _rats.Count);
         if (_slots.Value != slots)
             _slots.Value = slots;
     }
@@ -136,14 +121,13 @@ internal sealed class HostOptions
         panel.Note(Text.Format("chef.scarecrow", skills.Scarecrow));
         _chefs[ChefStyle.Cloak].Draw(panel, reset);
         panel.Note(Text["chef.cloak"]);
-        _chefs[ChefStyle.Dash].Draw(panel, reset);
-        panel.Note(Text.Format("chef.dash", DashRules.Windup, DashRules.Distance));
-        _chefs[ChefStyle.Ticket].Draw(panel, reset);
-        panel.Note(Text.Format("chef.ticket", TicketRules.Seconds));
         _chefs[ChefStyle.Shepherd].Draw(panel, reset);
         panel.Note(Text["chef.shepherd"]);
+        panel.Note(Text.Format("chef.mole-food", Shepherd.MealReduction));
         _chefs[ChefStyle.Bowler].Draw(panel, reset);
         panel.Note(Text["chef.bowler"]);
+        _chefs[ChefStyle.Hunter].Draw(panel, reset);
+        panel.Note(Text.Format("chef.hunter", skills.HuntSeconds));
         panel.Note(Text["chef.common"]);
         _carry.Draw(panel, reset);
         panel.Note(Text["chef.carry"]);
@@ -157,7 +141,12 @@ internal sealed class HostOptions
     {
         bool reset = panel.Button(Text["page.reset"]);
         _shuffle.Draw(panel, reset);
+        panel.Note(Text["map.sites"]);
         _ritual.Draw(panel, reset);
+        _traps.Draw(panel, reset);
+        panel.Note(Text.Format("map.traps", SnareRules.Distance));
+        _puzzles.Draw(panel, reset);
+        panel.Note(Text["map.puzzles"]);
         _goalLock.Draw(panel, reset);
         if (reset && _goalLockSeconds.Value != DefaultGoalLockSeconds)
             _goalLockSeconds.Value = DefaultGoalLockSeconds;
@@ -170,7 +159,7 @@ internal sealed class HostOptions
         panel.Note(Text["map.lock-trigger"]);
         panel.Note(Text["map.lock-final"]);
         _extra.Draw(panel, reset);
-        panel.Note(Text["map.ovens"]);
+        panel.Note(Text["map.bonus"]);
         panel.Note(Text["map.extra"]);
     }
 

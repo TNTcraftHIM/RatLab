@@ -4,6 +4,8 @@ SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExtraTasks = false
+Traps = false
+Puzzles = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
@@ -18,15 +20,15 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
+Strongman = false
 
 [Chef]
 Listen = false
 Scarecrow = false
 Cloak = true
-Dash = false
-Ticket = false
 Shepherd = false
 Bowler = false
+Hunter = false
 Breath = true
 QuickCarry = true
 
@@ -36,3 +38,8 @@ GlideSprint = 45
 PuppetCost = 7
 PuppetDrainTenths = 13
 PuppetCd = 27
+StrongCd = 9
+StrongCost = 61
+HuntSeconds = 11
+HuntSpeed = 32
+HuntPressure = 14

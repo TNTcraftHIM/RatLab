@@ -71,7 +71,7 @@ internal static class LocalView
         actor && actor.IsSpawned && actor.IsControlled && _state.Actor == actor.NetworkObjectId;
 
     // 百变鼠换招只影响自己的技能，厨师的隐身效果仍跟随本局状态。
-    private static bool TryGetActorFrame(PlayerController actor, out Frame state)
+    internal static bool TryGetActorFrame(PlayerController actor, out Frame state)
     {
         state = _state;
         return InMatch && Matches(actor);
@@ -101,24 +101,26 @@ internal static class LocalView
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
-    public static void SendDecoy()
+    public static void SendAimed()
     {
         if (_state.Job == Job.Mole && AcceptInput)
         {
             Shepherd.SendReport();
             return;
         }
-        if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
+        if (_state.Job is not (Job.Trickster or Job.Strongman) || !AcceptInput || GameManager.instance.IsHost ||
             !InputController.instance.GetTauntTriggered())
             return;
         if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner &&
             TryGetState(rat, out var state) && !RatStatus.CageBlocks(rat, state.Job) &&
             rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
-            Session.RequestDecoy(rat.FirstPersonCameraPosition.eulerAngles.y);
+            Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
     }
 
     public static bool ActionPressed()
     {
+        if (Bowling.Aiming && (!AcceptInput || _state.Style != ChefStyle.Bowler || _state.Job != Job.Chef))
+            Bowling.CancelAim();
         if (!AcceptInput)
             return false;
 
@@ -133,7 +135,12 @@ internal static class LocalView
 
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
             !Matches(chef) || !chef.CanControlCharacter())
+        {
+            Bowling.CancelAim();
             return false;
+        }
+        if (_state.Style == ChefStyle.Bowler)
+            return Bowling.PollAim(chef, _state.Wait == 0f);
 
         bool pressed = InputController.instance.GetSprintStarted();
         if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
@@ -150,10 +157,11 @@ internal static class LocalView
         bool ready = _state.Style switch
         {
             ChefStyle.Shepherd => _state.MoleOwnerPlusOne == 0 && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead(),
-            ChefStyle.Bowler => Bowling.Ready(chef),
             _ => !chef.IsHoldingItem
         };
-        if (!ready || (_state.Wait != 0 && !recall))
+        bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
+            _state.CueUntil > chef.NetworkManager.ServerTime.Time;
+        if (!ready || (_state.Wait != 0 && !recall && !follow))
         {
             NativeHud.Denied();
             return false;
@@ -169,6 +177,8 @@ internal static class LocalView
             if (!Plugin.Active)
                 Puppet.Release();
             PuppetLook.Reset();
+            Hunt.ClearView();
+            TrapView.Clear();
             NativeHud.Hide();
             return;
         }
@@ -186,6 +196,8 @@ internal static class LocalView
             ResetCloak();
 
         var actor = game.GetControlledPlayerController();
+        Hunt.Draw(actor as ChefController, _state);
+        TrapView.Draw(_state);
         var canvas = GameCanvas.instance;
         if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))
         {

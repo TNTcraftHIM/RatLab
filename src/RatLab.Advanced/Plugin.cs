@@ -15,6 +15,8 @@ public sealed class Plugin : BaseUnityPlugin
     private static float _nextFrame;
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
+    internal static bool TrapsEnabled { get; private set; }
+    internal static bool PuzzleVariants { get; private set; }
     internal static bool ExtraTasks { get; private set; }
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
@@ -63,6 +65,8 @@ public sealed class Plugin : BaseUnityPlugin
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
         ExtraTasks = _settings.ExtraTasks;
+        TrapsEnabled = _settings.TrapsEnabled;
+        PuzzleVariants = _settings.PuzzleVariants;
         GoalLockSeconds = _settings.GoalLockSeconds;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
@@ -83,7 +87,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal static void Exit()
     {
         Jobs.End();
-        MovingCage = BreathEnabled = ExtraTasks = false;
+        MovingCage = BreathEnabled = ExtraTasks = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         _nextFrame = 0;
     }
@@ -103,7 +107,7 @@ public sealed class Plugin : BaseUnityPlugin
             Broadcast(game);
     }
 
-    internal static void RequestDecoy(ulong sender, float yaw)
+    internal static void RequestAimed(ulong sender, float yaw)
     {
         if (!Active)
             return;
@@ -137,7 +141,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
-        LocalView.SendDecoy();
+        LocalView.SendAimed();
         LocalView.Draw();
     }
 }

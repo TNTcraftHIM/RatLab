@@ -15,6 +15,7 @@ internal sealed class Cooldowns
         Job.Shaman => Tuning.Current.ThunderCd,
         Job.Magician => Tuning.Current.SwapCd,
         Job.Puppeteer => Tuning.Current.PuppetCd,
+        Job.Strongman => Tuning.Current.StrongCd,
         _ => 0f
     };
 
@@ -26,7 +27,12 @@ internal sealed class Cooldowns
     {
         if (!_last.TryGetValue((id, job), out var use) || use.Actor != actor)
             return 0;
-        return use.At + (job == Job.Fighter ? Balance.StaminaSeconds : Balance.BoostSeconds);
+        return job switch
+        {
+            Job.Fighter => use.At + Balance.StaminaSeconds,
+            Job.Trickster => use.At + Balance.BoostSeconds,
+            _ => 0
+        };
     }
 
     public bool TryUse(Job job, ulong id, ulong actor, double now, Func<bool> activate)

@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#153f3c">
+<meta name="description" content="离线绘制 Rat Lab 拼房地图，检查鼠路、送笼和守门，导出单人练习用的 Practice.room。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>拼房编辑器 · Rat Lab 练习房</title>
+<style>
+:root {
+  --bg:#f3f2eb; --ink:#193c39; --muted:#566d67; --border:#d3dbd0; --paper:#fffef9;
+  --dark:#153f3c; --green:#156450; --soft:#e3f2e8; --gold:#ffd57b; --red:#a03522;
+  --alert:#ffede2; --mono:Consolas,"SFMono-Regular",monospace;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
+h1,h2,h3,p {margin:0}
+h1 {font-size:27px; letter-spacing:.08em; line-height:1.38}
+h2 {font-size:18px; line-height:1.5}
+h3 {font-size:15px}
+small {font-size:13px}
+code,kbd {font:600 .98em var(--mono); color:var(--ink)}
+kbd {display:inline-block; padding:1px 7px; background:var(--paper); border-radius:5px; border:1px solid #afbea9; box-shadow:0 2px 0 #c4cdbd}
+.wrap {width:min(1080px,94%); margin:auto}
+.row,button,.slot h3,.legend span {display:flex; align-items:center; gap:8px}
+.row {justify-content:space-between}
+.icon {width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; stroke-width:2}
+.flip {transform:scaleX(-1)}
+button,input,select,textarea {border-radius:9px; background:var(--paper); border:1px solid #bdcbbf; color:inherit; font:inherit; min-height:40px; padding:7px 13px}
+button,select,summary {cursor:pointer; touch-action:manipulation}
+button {justify-content:center; font-size:14px; font-weight:650; white-space:nowrap; gap:6px; line-height:1.3}
+input,select {min-width:0}
+button:disabled {opacity:.48; cursor:default}
+button:enabled:hover,select:enabled:hover {border-color:var(--green); background:#ebf1e9}
+button:enabled:active {transform:translateY(1px)}
+button.primary,.switch button[aria-pressed=true] {color:var(--paper); border-color:var(--dark); background:var(--dark)}
+button.primary:hover,.switch button[aria-pressed=true]:hover {background:#1b5952}
+:focus-visible {outline:3px solid #d0601c; outline-offset:3px}
+header {background:var(--dark); color:var(--paper)}
+header .wrap {padding:14px 0}
+.brand {gap:14px}
+.brand small {font:650 11px/1.4 "Segoe UI","Microsoft YaHei UI",sans-serif; letter-spacing:.13em; color:var(--gold)}
+.logo {width:66px}
+.actions {gap:12px}
+.actions button {min-height:44px; padding:10px 17px; color:inherit; border-color:#71928a; background:#214d48}
+.actions button:hover {color:var(--dark); background:var(--paper)}
+#export {color:#153831; background:var(--gold); border-color:var(--gold)}
+#export:enabled:hover {background:#ffe4a3; border-color:#ffe4a3}
+.toolbar {padding:16px 0}
+.toolbar label {font-weight:700; margin-right:3px}
+#seed {width:136px; font:600 16px/1.3 var(--mono); padding-inline:10px}
+#notice {margin-bottom:12px; padding:9px 15px; background:var(--soft); color:#124833; border-left:4px solid var(--green); border-radius:5px; font-size:14px; overflow-wrap:anywhere}
+#notice.error,#reason.error,#verdict.error {color:var(--red); background:var(--alert); border-color:var(--red)}
+.layout {display:grid; gap:17px; grid-template-columns:minmax(0, 2fr) minmax(305px, 1fr); align-items:start}
+.sheet {background:var(--paper); border:1px solid var(--border); border-radius:16px; box-shadow:0 2px 3px #13383206}
+.mainSheet {overflow:hidden}
+.mapHead {padding:12px 20px}
+.titleLine {gap:9px; flex-wrap:wrap}
+.titleLine small {background:#f9edc9; color:#734407; padding:1px 7px; border-radius:5px; white-space:nowrap}
+.switch {padding:3px; border-radius:10px; background:#e9eee7; gap:0}
+.switch button {background:transparent; color:#41605a; border-color:transparent; padding:6px 13px; min-height:34px; border-radius:7px; flex:1}
+.switch button:enabled:hover {border-color:transparent; background:#f9fbf8}
+.switch button[aria-pressed=true]:enabled:hover {background:#1b5952}
+.draft {border-block:1px solid var(--border); background-color:#f4f6ef; background-image:radial-gradient(#617e6926 1px,transparent 1px); background-size:13px 13px}
+.frame {padding:34px 26px 0 43px; max-width:716px; margin:auto}
+.board {position:relative; width:100%; aspect-ratio:3 / 2; user-select:none; -webkit-user-select:none; touch-action:manipulation}
+.board::before {content:""; display:block; padding-bottom:66.6667%}
+#map,#hits {position:absolute; top:0; left:0; width:100%; height:100%; overflow:visible}
+#map text {text-anchor:middle; dominant-baseline:central; font-weight:700}
+#hits {--edge:clamp(24px,6%,42px)}
+.hit {position:absolute; padding:0; min-width:0; min-height:0; background:transparent; border-color:transparent; transform:translate(-50%,-50%); border-radius:8px; -webkit-tap-highlight-color:transparent}
+.hit:enabled:active {transform:translate(-50%,-50%)}
+.hit.cell {width:calc(16.6667% - var(--edge)); height:calc(25% - clamp(24px,9%,42px)); min-width:24px; min-height:24px}
+.hit.horizontal {width:10%; height:clamp(24px,9%,42px)}
+.hit.vertical {width:var(--edge); height:15%}
+.hit:enabled:hover {background:transparent; border-color:transparent}
+@media(hover:hover) {
+  .hit:enabled:hover {background:#ffffff50; border:2px dashed #965017}
+  .hit.cell:enabled:hover {background:var(--paint); border:2px solid var(--dark); opacity:.63}
+}
+.hit:focus-visible {outline-offset:0; outline:3px solid #bb3818; box-shadow:0 0 0 5px white}
+.legend {justify-content:center; gap:12px; padding:14px 4px; font-size:14px; color:var(--muted)}
+.legend span {gap:6px}
+.legend b {color:#788e83; font-family:var(--mono)}
+.legend i {display:block; width:21px; height:6px; border-radius:2px; background:var(--dark)}
+.legend .door {background:#efa833; height:12px; border-inline:4px solid var(--dark); border-radius:0}
+.legend .hole {border-radius:50%; width:15px; height:15px; border:3px solid #136381; background:#e7fbff}
+.legend .route {background:#107b56}
+.legend .guard {height:16px; width:16px; border-radius:50%; background:#b33e28; position:relative}
+.legend .guard::after {content:"×"; position:absolute; color:white; inset:0; text-align:center; font:bold 15px/16px sans-serif}
+.legend .hatch {height:15px; background:repeating-linear-gradient(-45deg,#e19773 0 2px,transparent 2px 5px)}
+.mapTools {padding:13px 20px 17px}
+.mapTools p,.anchors,details p,footer {font-size:13px; color:var(--muted)}
+.mapTools>.row {justify-content:flex-start; gap:12px}
+#palette {display:grid; grid-template-columns:repeat(8,1fr); gap:9px; margin-top:9px}
+#palette button {padding:0; border:1px solid #193c392e; color:var(--ink); background:var(--tint); min-height:40px; font:bold 17px var(--mono)}
+#palette button[aria-pressed=true] {outline:2px solid var(--ink); outline-offset:2px}
+#palette button.error {border:2px dashed var(--red); color:#922812}
+#palette button:hover {box-shadow:inset 0 0 0 2px #193c3977}
+#palette small {font-size:13px}
+#routeInputs {flex-wrap:wrap; gap:8px}
+#routeInputs label {font-weight:bold}
+#guard {flex:auto; padding:6px; font:600 15px var(--mono)}
+#steps {font-size:14px; margin-top:10px}
+aside {display:grid; gap:14px}
+aside .sheet {padding:16px 19px}
+.slot {margin-top:11px}
+.slot .icon {width:21px; height:21px}
+.slot button {min-width:68px; font:bold 16px var(--mono)}
+.anchors {margin-top:12px}
+#verdict {font-size:13px; background:var(--soft); color:var(--green); padding:4px 10px; border-radius:6px}
+#rules {margin:9px 0 12px}
+#rules .row {font-size:14px; padding:7px 0; border-bottom:1px dashed #d0d9ce; font-variant-numeric:tabular-nums}
+#rules .row span::before {content:"✓"; color:#187859; font:bold 15px/1 sans-serif; display:inline-block; width:22px}
+#rules .error span::before {content:"!"; color:var(--red)}
+#rules .muted span::before {content:"−"; color:var(--muted)}
+#rules .row.muted {color:var(--muted)}
+.error {color:var(--red)}
+#reason {font-size:14px; padding:10px 12px; border-radius:9px; color:var(--green); background:var(--soft); line-height:1.7}
+#shortReason {display:none; padding:10px 13px; background:var(--alert); color:var(--red); font-size:14px}
+.guide {background:#fff7df; border-color:#e9dcae}
+.guide h2 {font-size:16px}
+.guide p {font-size:14px; margin-top:6px; line-height:1.75}
+details {margin-top:12px; padding:0 19px}
+summary {font-weight:bold; padding:13px 0; color:var(--green)}
+summary small {font:400 13px var(--mono); color:var(--muted)}
+details[open] {padding-bottom:15px}
+details p {line-height:1.7; margin:5px 0; font-size:14px}
+textarea {font:15px/1.42 var(--mono); width:100%; display:block; padding:12px; resize:vertical; margin:10px 0; background:#f6f8f2}
+.dataActions {justify-content:start; flex-wrap:wrap}
+footer {padding:17px 0 22px; flex-wrap:wrap}
+@media(min-width:841px) and (max-height:820px) {
+  .wrap {width:min(1010px,94%)}
+  .layout {grid-template-columns:minmax(0, 1.85fr) minmax(305px,1fr)}
+  header .wrap {padding:8px 0}
+  .toolbar {padding:11px 0}
+  .mapHead {padding-block:9px}
+  .mapTools {padding-block:10px 14px}
+  .frame {max-width:calc(58vh + 240px)}
+  .legend {padding-block:10px}
+  aside {gap:10px}
+  aside .sheet {padding:12px 16px}
+  .slot,.anchors {margin-top:8px}
+  #rules .row {padding-block:5px}
+}
+@media(max-width:960px) {
+  .wrap {width:96%}
+  .layout {gap:11px}
+  .frame {padding:30px 18px 0 31px}
+  .mapHead,.mapTools,aside .sheet {padding-inline:14px}
+  .toolbar button {padding-inline:10px}
+  #palette {gap:8px}
+}
+@media(max-width:840px) {
+  .wrap {width:min(94%,680px)}
+  .layout {grid-template-columns:1fr}
+  #shortReason:not(:empty) {display:block}
+  .toolbar {flex-wrap:wrap; padding:11px 0; gap:9px}
+  .toolbar>*,.actions {flex:1}
+  #generate,#seed {flex:auto}
+  .history {justify-content:flex-end}
+  aside {grid-template-columns:1fr 1fr; gap:11px; align-items:start}
+  .checks {grid-row:1/3; grid-column:2}
+  .actions {justify-content:flex-end; gap:8px}
+  .actions button {padding:8px 10px}
+  header .wrap {flex-wrap:wrap; padding:11px 0}
+  .brand {gap:8px}
+  .logo {width:51px}
+  h1 {font-size:22px}
+  h2 {font-size:17px}
+}
+@media(max-width:620px) {
+  .wrap {width:94%}
+  .actions,.history {flex-basis:100%}
+  .actions button,.history button {flex:auto; min-height:39px}
+  .toolbar button,button {font-size:13px; padding:7px 9px}
+  #generate {gap:6px}
+  #seed {width:0; padding-inline:7px}
+  .toolbar label {font-size:13px}
+  #random .icon {display:none}
+  .mapHead {padding:10px 11px}
+  .titleLine {gap:3px}
+  .titleLine small {font-size:11px}
+  .mapHead .switch button {padding-inline:9px}
+  .mapHead .icon {display:none}
+  .frame {padding:23px 11px 0 22px}
+  .legend {gap:7px; font-size:12px; padding-block:11px}
+  .legend i {width:16px; height:5px}
+  .legend span {gap:4px}
+  .legend .hole {width:13px; height:13px}
+  .mapTools {padding:10px 12px 14px}
+  .mapTools>.row {gap:7px}
+  .mapTools p {font-size:12px}
+  #palette {gap:7px}
+  #palette button {min-height:36px; font-size:15px; gap:2px}
+  #palette small {font-size:11px}
+  #routeInputs .switch {width:100%}
+  aside {grid-template-columns:1fr}
+  .checks {grid-row:auto; grid-column:auto}
+  aside .sheet {padding:13px 16px}
+  .slot {margin-top:6px}
+  .slot button {min-width:78px; min-height:36px}
+  .controls {display:grid; grid-template-columns:1fr 1fr; gap:4px}
+  .controls h2,.anchors {grid-column:1 / -1}
+  .slot {flex-direction:column; align-items:stretch; gap:5px}
+  .slot h3 {font-size:14px; justify-content:center}
+  .slot button {min-width:0}
+  .anchors {text-align:center; margin-top:6px}
+  details {padding-inline:13px}
+}
+@media(max-width:360px) {
+  .actions button {font-size:12px; padding-inline:6px}
+  .mapHead .switch button {padding-inline:6px}
+  .legend {gap:5px}
+  #palette {grid-template-columns:repeat(4,1fr); gap:9px}
+  #palette button {min-height:34px}
+  .dataActions {gap:5px}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <defs>
+    <symbol id="importIcon" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></symbol>
+    <symbol id="exportIcon" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 3v12m-5-5 5 5 5-5"/></symbol>
+    <symbol id="shuffleIcon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path stroke-width="3.5" d="M8 8h0M12 12h0M16 16h0"/></symbol>
+    <symbol id="undoIcon" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h11q7 0 7 9"/></symbol>
+    <symbol id="bellIcon" viewBox="0 0 24 24"><path d="M3 16C3 7 7 6 12 6s9 3 9 10H3ZM12 6V3M10 3h4M2 20h20M7 12l1-1"/></symbol>
+    <symbol id="sinkIcon" viewBox="0 0 24 24"><path d="M3 13h18v3q0 5-5 5H8q-5 0-5-5ZM6 13V7a3 3 0 0 1 6 0v1M17 13V9m-2 0h4"/></symbol>
+    <symbol id="cageIcon" viewBox="0 0 24 24"><path d="M3 6h18v15H3ZM9 6V3h6v3M8 6v15m8-15v15M3 17h18"/></symbol>
+    <symbol id="nestIcon" viewBox="0 0 24 24"><path d="M3 20v-8a9 9 0 0 1 18 0v8h-5v-5a4 4 0 0 0-8 0v5Z"/></symbol>
+    <symbol id="penIcon" viewBox="0 0 24 24"><path d="m3 21 5-1L21 7l-4-4L4 16ZM13 7l4 4M4 16l4 4"/></symbol>
+    <symbol id="routeIcon" viewBox="0 0 24 24"><circle cx="5" cy="18" r="3"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h13m-4-4 4 4-4 4"/></symbol>
+  </defs>
+</svg>
+<header>
+  <div class="wrap row">
+    <div class="brand row">
+      <svg class="logo" viewBox="0 0 64 58" fill="none" aria-hidden="true">
+        <g stroke="#143c39" stroke-width="3.1" stroke-linejoin="round">
+          <path fill="#fadd9a" d="M5 13Q7 6 16 6h31q10 0 11 10v29q-2 9-11 9H13Q5 53 5 45Z"/>
+          <path fill="#f8ba60" d="M8 27h47v18q-2 6-10 6H15q-7 0-7-7Z" stroke="none"/>
+          <path fill="#f3a080" d="M33 19C33 4 49 2 52 14q2 10-9 12"/>
+          <path fill="#fffaf0" d="M18 40q-6-4 4-10 6-16 20-12 14 3 10 17-6 17-34 5Z"/>
+          <path fill="#f3a080" d="M29 26C16 30 15 9 27 10q11 0 8 12"/>
+          <circle fill="#143c39" cx="27.5" cy="32" r="1.4"/><circle fill="#143c39" cx="15.8" cy="36" r="1.8"/>
+          <path d="M21 39 11 45m13-3-5 6" stroke-linecap="round" stroke-width="2"/>
+        </g>
+      </svg>
+      <div><small>RAT LAB　/　单人练习房</small><h1>拼房编辑器</h1></div>
+    </div>
+    <div class="row actions">
+      <input type="file" id="file" accept=".room" hidden>
+      <button id="import"><svg class="icon"><use href="#importIcon"/></svg>导入 .room</button>
+      <button id="export" disabled><svg class="icon"><use href="#exportIcon"/></svg>导出 Practice.room</button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar row">
+    <form id="generate" class="row" novalidate>
+      <label for="seed">种子</label>
+      <input id="seed" type="text" required value="130" maxlength="12" autocomplete="off" spellcheck="false" aria-label="32 位整数种子">
+      <button class="primary">生成地图</button>
+      <button type="button" id="random"><svg class="icon"><use href="#shuffleIcon"/></svg>随机</button>
+    </form>
+    <div class="row history">
+      <button id="sample">码头样例</button>
+      <button id="undo" title="撤销 (Ctrl+Z)" disabled><svg class="icon"><use href="#undoIcon"/></svg>撤销</button>
+      <button id="redo" title="重做 (Ctrl+Y)" disabled><svg class="icon flip"><use href="#undoIcon"/></svg>重做</button>
+    </div>
+  </div>
+  <div id="notice" role="status" aria-live="polite" hidden></div>
+  <div class="layout">
+    <section class="sheet mainSheet" aria-label="编辑地图">
+      <div class="row mapHead">
+        <div class="row titleLine"><h2 id="source"></h2><small id="modified" hidden>已修改</small></div>
+        <div class="switch row" role="group" aria-label="地图操作">
+          <button id="edit"><svg class="icon"><use href="#penIcon"/></svg>绘制</button>
+          <button id="test"><svg class="icon"><use href="#routeIcon"/></svg>试守</button>
+        </div>
+      </div>
+      <div class="draft">
+        <div class="frame">
+          <div class="board" id="board" role="group" aria-label="六列四行，点击格心刷房号，点击不同房区之间的共边改变通道">
+            <svg viewBox="0 0 600 400" id="map" aria-hidden="true"></svg>
+            <div id="hits"></div>
+          </div>
+        </div>
+        <div class="row legend" id="editLegend">
+          <span>点房界切换</span>
+          <span><i class="wall"></i>封墙</span><b>→</b>
+          <span><i class="door"></i>厨门</span><b>→</b>
+          <span><i class="hole"></i>鼠洞</span>
+        </div>
+        <div class="row legend" id="testLegend" hidden>
+          <span><i class="route"></i>鼠路</span><span><i class="guard"></i>试守处</span>
+          <span><i class="hatch"></i>鼠无法到达</span>
+        </div>
+      </div>
+      <div id="paintTools" class="mapTools">
+        <div class="row"><h3>房区</h3><p>选房号，再点格心涂色。每区 3 格。</p></div>
+        <div id="palette" role="group" aria-label="选择房区"></div>
+      </div>
+      <div id="routeTools" class="mapTools" hidden>
+        <div class="row" id="routeInputs">
+          <label for="guard">守门</label><select id="guard"></select>
+          <div class="switch row" id="targets" role="group" aria-label="鼠的目标">
+            <button>服务铃</button><button>水槽</button><button>鼠笼</button>
+          </div>
+        </div>
+        <p id="steps" role="status"></p>
+      </div>
+      <p id="shortReason" aria-hidden="true"></p>
+    </section>
+    <aside>
+      <section class="sheet controls">
+        <h2>机关位置</h2>
+        <div class="row slot">
+          <h3><svg class="icon"><use href="#bellIcon"/></svg>服务铃</h3>
+          <div class="switch row" id="bell" role="group" aria-label="服务铃位置"><button>E1</button><button>F1</button></div>
+        </div>
+        <div class="row slot">
+          <h3><svg class="icon"><use href="#sinkIcon"/></svg>水槽</h3>
+          <div class="switch row" id="sink" role="group" aria-label="水槽位置"><button>D4</button><button>E4</button></div>
+        </div>
+        <p class="anchors">固定位置　鼠窝 A2　·　鼠笼 F3</p>
+      </section>
+      <section class="sheet checks" aria-labelledby="checkTitle" aria-live="polite">
+        <div class="row"><h2 id="checkTitle">布局检查</h2><strong id="verdict"></strong></div>
+        <div id="rules"></div>
+        <p id="reason"></p>
+      </section>
+      <section class="sheet guide">
+        <h2>去练习房试跑</h2>
+        <p>把导出的 <code>Practice.room</code> 放进练习房快捷方式旁的 <code>Layouts</code> 文件夹。进入单人练习课，按 <kbd>\</kbd> 反斜杠键读取。</p>
+      </section>
+    </aside>
+  </div>
+  <details id="dataPanel" class="sheet">
+    <summary>查看或粘贴地图文本　<small id="size"></small></summary>
+    <p>导入会先检查整张地图。失败时保留当前地图，成功后可以撤销。</p>
+    <textarea id="data" rows="10" maxlength="1025" spellcheck="false" aria-label="地图文本" wrap="off" autocomplete="off"></textarea>
+    <div class="row dataActions">
+      <button id="apply" class="primary">导入文本</button>
+      <button id="resetText">读回当前图</button>
+      <button id="copy">复制文本</button>
+      <small id="textResult" role="status"></small>
+    </div>
+  </details>
+  <details class="sheet">
+    <summary>绘制规则与快捷键</summary>
+    <p>8 个房区各占 3 格，既要有直廊，也要有折廊。改房号时，同区的边自动打通，拆出的新房界默认封墙，其余门洞保留。</p>
+    <p>厨门供双方通行，鼠洞只供鼠通过。两边都要能走遍 24 格，且至少留一个鼠洞。守住任意一扇厨门后，鼠到服务铃、水槽、鼠笼的路线最多只能断一条。</p>
+    <p>点击「试守」，再点任意厨门或选下拉列表，查看鼠到各个目标的最短路。一步跨一格。斜纹表示当前检查中走不到的格子。二维检查不包含实机碰撞与跳跃。</p>
+    <p>生成地图会从输入的种子开始检查，最多尝试 16 次，必要时采用备用种子。图上显示实际采用的编号。手改后请导出保存，种子只会还原原始布局。</p>
+    <p>按 A–H 切换房号，Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 导出。若浏览器添加了「(1)」等后缀，请把下载文件重命名为 <code>Practice.room</code>。此文件仅供单人练习使用。</p>
+  </details>
+  <footer class="row"><span>离线编辑 · 关闭页面前请导出保存</span><span>RatLab.Rooms/1　·　UTF-8</span></footer>
+</main>
+<script id="model">
+"use strict";
+// 生成、编辑和文件导入共用同一份格子与边。下标从左上角开始，逐行递增。
+const W = 6, H = 4, N = W * H, nest = 6, cage = 17;
+const letters = "ABCDEFGH", names = ["服务铃", "水槽", "鼠笼", "鼠窝"];
+const slots = [[4, 5], [21, 22]];
+const forms = [
+  [[0,0],[1,0],[2,0]],  [[0,0],[0,1],[0,2]],
+  [[0,0],[1,0],[0,1]],  [[0,0],[1,0],[1,1]],
+  [[0,0],[0,1],[1,1]],  [[0,0],[-1,1],[0,1]]
+];
+const maxBytes = 1024, header = "RatLab.Rooms/1";
+const sample = `RatLab.Rooms/1
+AAABBC
+DDEBCC
+DFEEGG
+FFHHHG
+bell F1
+valve D4
+doors A1-A2 C1-C2 C1-D1 D2-E2 F2-F3 A3-A4 B2-C2 D2-D3 C3-C4 D3-E3 B4-C4 E4-F4
+holes E1-E2 B3-C3 E3-E4
+`;
+const cellName = i => letters[i % W] + (Math.floor(i / W) + 1);
+const doorName = e => cellName(e.a) + "-" + cellName(e.b);
+const byteSize = text => new TextEncoder().encode(text).length;
+const openings = (g, kind) => g.edges.filter(e => e.kind === kind);
+const nextKind = {wall:"door", door:"hole", hole:"wall"};
+const edgeName = {wall:"封墙", door:"厨门", hole:"鼠洞"};
+
+function cellsAt(start, form) {
+  return form.map(([x,y]) => start % W + x < 0 || start % W + x >= W ||
+    start + x + y * W >= N ? -1 : start + x + y * W);
+}
+
+// 形状、抽取顺序和 32 位回绕与 RoomPlan.cs 一致。同区边也消耗一次随机数。
+function makePlan(rooms, bell, valve, pick = () => 100) {
+  const edges = [];
+  for (let a = 0; a < N; a++) {
+    for (const b of [a + 1, a + W]) {
+      if (b >= N || (b === a + 1 && b % W === 0)) continue;
+      const roll = pick(100);
+      const kind = rooms[a] === rooms[b] ? "open" :
+        roll < 43 ? "door" : roll < 56 ? "hole" : "wall";
+      edges.push({a, b, kind});
+    }
+  }
+  return {rooms, goals:[bell, valve, cage], edges};
+}
+
+function assemble(seed) {
+  let state = seed;
+  function pick(n) {
+    let x = state = (state + 0x6d2b79f5) | 0;
+    x = Math.imul(x ^ x >>> 15, x | 1);
+    x ^= x + Math.imul(x ^ x >>> 7, x | 61);
+    return Math.floor(((x ^ x >>> 14) >>> 0) * n / 4294967296);
+  }
+  const rooms = Array(N).fill(-1);
+  function tile(id, seen) {
+    const start = rooms.indexOf(-1);
+    if (start < 0) return seen === 3;
+    const choices = [0,1,2,3,4,5];
+    while (choices.length) {
+      const f = choices.splice(pick(choices.length), 1)[0];
+      const cells = cellsAt(start, forms[f]);
+      if (cells.some(i => rooms[i] !== -1)) continue;
+      for (const i of cells) rooms[i] = id;
+      if (tile(id + 1, seen | (f < 2 ? 1 : 2))) return true;
+      for (const i of cells) rooms[i] = -1;
+    }
+    return false;
+  }
+  if (!tile(0, 0)) throw new Error("没有可用的拼法。");
+  return makePlan(rooms, 4 + pick(2), 21 + pick(2), pick);
+}
+
+function generate(request) {
+  if (!Number.isInteger(request) || (request | 0) !== request)
+    throw new Error("请输入 −2147483648 至 2147483647 之间的整数。");
+  for (let i = 0; i <= 16; i++) {
+    const seed = i < 16 ? (request + i) | 0 : [130, 12, 7][(request >>> 0) % 3];
+    const g = assemble(seed);
+    if (!inspect(g).problem) return {g, seed, reserve:i === 16};
+  }
+  throw new Error("备用种子未通过检查。");
+}
+
+// 一次涂色只处理共边。合并后敞开，拆出的新房界封墙，其余门洞保持不变。
+function paintCell(g, cell, id) {
+  if (g.rooms[cell] === id) return;
+  g.rooms[cell] = id;
+  for (const e of g.edges) {
+    if (e.a !== cell && e.b !== cell) continue;
+    if (g.rooms[e.a] === g.rooms[e.b]) e.kind = "open";
+    else if (e.kind === "open") e.kind = "wall";
+  }
+}
+
+// 复用 room-lab 的广度优先寻路。手绘途中同一房号可能散开，所以按格检查可达性。
+function walk(g, chef, held = null) {
+  const from = chef ? cage : nest;
+  const near = Array.from({length:N}, () => []);
+  for (const e of g.edges) {
+    if (e === held || e.kind === "wall" || (chef && e.kind === "hole")) continue;
+    near[e.a].push(e.b);
+    near[e.b].push(e.a);
+  }
+  const paths = Array(N).fill(null), queue = [from];
+  paths[from] = [from];
+  for (const a of queue) {
+    for (const b of near[a]) {
+      if (paths[b]) continue;
+      paths[b] = [...paths[a], b];
+      queue.push(b);
+    }
+  }
+  return {paths, reached:queue.length};
+}
+
+function inspect(g) {
+  const rooms = Array.from(letters, (name, id) => {
+    const cells = [];
+    g.rooms.forEach((room, i) => { if (room === id) cells.push(i); });
+    const shape = cells.length === 3 ?
+      forms.findIndex(f => cellsAt(cells[0], f).every(i => g.rooms[i] === id)) : -1;
+    return {name, cells, shape};
+  });
+  const bad = rooms.filter(r => r.shape < 0);
+  const straight = rooms.filter(r => r.shape === 0 || r.shape === 1).length;
+  const corner = rooms.filter(r => r.shape > 1).length;
+  const rat = walk(g, false), chef = walk(g, true);
+  const holes = openings(g, "hole").length;
+  const trials = openings(g, "door").map(edge => {
+    const after = walk(g, false, edge);
+    const lost = g.goals.filter(i => rat.paths[i] && !after.paths[i]);
+    return {edge, after, lost};
+  });
+  const cuts = trials.filter(t => t.lost.length >= 2);
+  const first = view => cellName(view.paths.indexOf(null));
+  const bridge = (view, kind) => g.edges.find(e => e.kind === kind &&
+    Boolean(view.paths[e.a]) !== Boolean(view.paths[e.b]));
+  const missing = bad.map(r => r.name + " 区" +
+    (r.cells.length === 3 ? "不连通" : "有 " + r.cells.length + " 格"));
+  let problem = "";
+  if (!slots.every((list, i) => list.includes(g.goals[i])))
+    problem = "服务铃只能放 E1 或 F1，水槽只能放 D4 或 E4。";
+  else if (bad.length)
+    problem = missing.slice(0, 2).join("，") + "。每区要有 3 格共边相连。";
+  else if (!straight || !corner)
+    problem = "至少保留一间直廊和一间折廊。";
+  else if (rat.reached < N)
+    problem = "鼠从 A2 到不了 " + first(rat) + "。先在 " + doorName(bridge(rat,"wall")) + " 开一扇厨门。";
+  else if (chef.reached < N)
+    problem = "厨师从 " + first(chef) + " 回不了 F3。把 " + doorName(bridge(chef,"hole")) + " 的鼠洞改成厨门。";
+  else if (cuts.length) {
+    const {edge, lost, after} = cuts[0];
+    problem = "守住 " + doorName(edge) + " 会封住" +
+      lost.map(i => names[g.goals.indexOf(i)]).join("、") + "。可在 " + doorName(bridge(after,"wall")) + " 开鼠洞绕行。";
+  } else if (!holes) {
+    const spare = openings(g, "wall")[0] || trials.find(t => walk(g, true, t.edge).reached === N).edge;
+    problem = "至少留一个鼠洞。可把 " + doorName(spare) + " 改成鼠洞。";
+  }
+  return {rooms, bad, straight, corner, rat, chef, holes, trials, cuts, problem};
+}
+
+// 统一输出一份九行的 UTF-8 数据，游戏不会读取编辑器的笔刷、路线或历史记录。
+function encodeRoom(g) {
+  const rows = g.rooms.map(id => letters[id]).join("").match(/.{6}/g);
+  return [header, ...rows, "bell " + cellName(g.goals[0]), "valve " + cellName(g.goals[1]),
+    ["doors", ...openings(g, "door").map(doorName)].join(" "),
+    ["holes", ...openings(g, "hole").map(doorName)].join(" "), ""].join("\n");
+}
+
+function exportRoom(g) {
+  const {problem} = inspect(g);
+  if (problem) throw new Error(problem);
+  const text = encodeRoom(g);
+  if (byteSize(text) > maxBytes) throw new Error("地图超出 1024 字节。");
+  return text;
+}
+
+function parseRoom(text) {
+  if (text.length > maxBytes || byteSize(text) > maxBytes)
+    throw new Error("地图超过 1024 字节，请缩短后再导入。");
+  // 与 .NET StringReader 相同，允许一个 BOM 和一个末尾换行，禁用其他额外数据。
+  const lines = text.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+  if (lines[lines.length - 1] === "") lines.pop();
+  if (lines[0] !== header) throw new Error("首行应为 " + header + "。");
+  if (lines.length !== 9) throw new Error("地图应有 9 行，末尾不能再加空行或注释。");
+  const rooms = [];
+  for (let row = 1; row <= H; row++) {
+    if (!/^[A-H]{6}$/.test(lines[row]))
+      throw new Error("第 " + (row + 1) + " 行要填 6 个大写房号 A–H。");
+    for (const letter of lines[row]) rooms.push(letters.indexOf(letter));
+  }
+  function cell(code) {
+    if (!/^[A-F][1-4]$/.test(code)) throw new Error("格坐标须在 A1 至 F4 之间。");
+    return (Number(code[1]) - 1) * W + letters.indexOf(code[0]);
+  }
+  function slot(line, key) {
+    if (!line.startsWith(key + " ") || line.length !== key.length + 3)
+      throw new Error(key + " 后要有一个空格和一个坐标。");
+    return cell(line.slice(-2));
+  }
+  const g = makePlan(rooms, slot(lines[5], "bell"), slot(lines[6], "valve"));
+  for (const [row, key, kind] of [[7,"doors","door"], [8,"holes","hole"]]) {
+    const [word, ...tokens] = lines[row].split(" ").filter(Boolean);
+    if (word !== key || !tokens.length) throw new Error(key + " 行至少要列出一条边。");
+    for (const token of tokens) {
+      if (token.length !== 5 || token[2] !== "-") throw new Error(key + " 行的边应写成 A1-A2。");
+      let a = cell(token.slice(0, 2)), b = cell(token.slice(3));
+      if (a > b) [a, b] = [b, a];
+      const edge = g.edges.find(e => e.a === a && e.b === b);
+      if (!edge || edge.kind !== "wall")
+        throw new Error(token + " 应是两个不同房区的共边，且只能使用一次。");
+      edge.kind = kind;
+    }
+  }
+  const {problem} = inspect(g);
+  if (problem) throw new Error(problem);
+  return g;
+}
+
+function readBytes(bytes) {
+  if (bytes.byteLength > maxBytes) throw new Error("文件超过 1024 字节。");
+  let text;
+  try { text = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(bytes); }
+  catch { throw new Error("请使用 UTF-8 编码的 .room 文件。"); }
+  return parseRoom(text);
+}
+</script>
+<script id="view">
+"use strict";
+const el = id => document.getElementById(id);
+const colors = ["#b9e1d0","#ffd2b4","#cdddf7","#f7e4a5","#d9d4f2","#acdfe5","#f5cbd2","#d6e8b2"];
+const stationIcons = ["bellIcon","sinkIcon","cageIcon","nestIcon"];
+const stationTones = ["#fbd26c","#d4ecf4","#e9eff8","#20584d"];
+const cx = i => 50 + (i % W) * 100, cy = i => 50 + Math.floor(i / W) * 100;
+const steps = path => path ? (path.length - 1) + " 步" : "不通";
+const pressed = (button, state) => button.setAttribute("aria-pressed", String(state));
+const label = (button, text) => {
+  button.title = text;
+  button.setAttribute("aria-label", text);
+};
+const past = [], future = [];
+let current, check, brush = 0, testing = false, target = 0, held = null;
+let textEdited = false;
+
+// 图面仅绘制已检查的编号与枚举。文件名和任意输入只交给文本控件。
+function station(index, chosen) {
+  const ink = index === 3 ? "#fffef9" : "#183f3b";
+  return `<g transform="translate(0 -8)">
+    ${chosen ? '<circle r="27" fill="#fffdf6" stroke="#126745" stroke-width="3"/>' : ""}
+    <circle r="21.5" fill="${stationTones[index]}" stroke="#183f3b" stroke-width="2.8"/>
+    <use href="#${stationIcons[index]}" x="-14" y="-14" width="28" height="28" fill="none"
+      stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="0" y="36" fill="#143b38" font-size="17">${names[index]}</text>
+  </g>`;
+}
+
+function passage(edge, warning, guarded) {
+  const {a, b, kind} = edge;
+  if (kind === "open") return "";
+  const x = (cx(a) + cx(b))/2, y = (cy(a) + cy(b))/2;
+  const gap = {wall:0, door:19, hole:10}[kind];
+  const door = `<rect x="-5.5" y="-19" width="11" height="38" fill="#f3ad32"/>
+    <path d="M-6 -19h12M-6 19h12" stroke="#193c39" stroke-width="4" stroke-linecap="round"/>`;
+  const hole = `<circle r="11" stroke="#136381" stroke-width="4" fill="#e7fbff"/>`;
+  const mark = `<circle r="14" fill="#b13c26" stroke="#fffdf6" stroke-width="2"/>
+    <path d="M-5-5 5 5M-5 5 5-5" stroke="white" stroke-width="3" stroke-linecap="round"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${a + 1 === b ? 0 : 90})">
+    <path d="M0 -50V-${gap}M0 50V${gap}" stroke="#193c39" stroke-width="6" stroke-linecap="round"/>
+    ${kind === "door" ? door : kind === "hole" ? hole : ""}
+    ${warning ? '<rect x="-12" y="-26" width="24" height="52" rx="8" fill="none" stroke="#bd3d20" stroke-width="4"/>' : ""}
+    ${guarded ? mark : ""}
+  </g>`;
+}
+
+function drawMap() {
+  const {g} = current;
+  const {rat, chef, bad, cuts} = check;
+  const view = testing ? (held ? held.after : rat) : rat.reached < N ? rat : chef;
+  const path = testing && view.paths[g.goals[target]];
+  const anchors = [...g.goals, nest];
+  let floor = "", marks = "", walls = "";
+  for (let i = 0; i < N; i++) {
+    const x = cx(i), y = cy(i), id = g.rooms[i];
+    const at = `translate(${x} ${y})`;
+    if (i < W) floor += `<text x="${x}" y="-17">${cellName(i)[0]}</text>`;
+    if (i % W === 0) floor += `<text x="-19" y="${y}">${cellName(i)[1]}</text>`;
+    floor += `<g transform="${at}">
+      <rect x="-50" y="-50" width="100" height="100" fill="${colors[id]}" stroke="#2b624e" stroke-opacity=".23" stroke-width="2" stroke-dasharray="4 5"/>
+      ${!view.paths[i] ? '<rect x="-49" y="-49" width="98" height="98" fill="url(#stripes)"/>' : ""}
+      ${!testing && bad.some(r => r.name === letters[id]) ? '<rect x="-42" y="-42" width="84" height="84" rx="10" fill="none" stroke="#b5311c" stroke-width="3" stroke-dasharray="5 4"/>' : ""}
+    </g>`;
+    const index = anchors.indexOf(i);
+    const small = index >= 0 || testing;
+    marks += `<g transform="${at}">
+      <text x="${small ? -30 : 0}" y="${small ? -30 : 0}" font-size="${small ? 17 : 25}" fill="#274942">${letters[id]}</text>
+      ${index >= 0 ? station(index, testing && index === target) : ""}
+    </g>`;
+    const hit = el("c" + i);
+    hit.hidden = testing;
+    const marker = index >= 0 ? "，" + names[index] : "";
+    label(hit, `${cellName(i)} · ${letters[id]} 区${marker}。点按涂为 ${letters[brush]} 区`);
+  }
+  g.edges.forEach((e, i) => {
+    const warning = !testing && rat.reached === N && chef.reached === N && cuts.some(t => t.edge === e);
+    walls += passage(e, warning, testing && held && held.edge === e);
+    const hit = el("e" + i);
+    hit.hidden = testing ? e.kind !== "door" : e.kind === "open";
+    if (!hit.hidden) label(hit, testing ? "守住 " + doorName(e) :
+      `${doorName(e)} · ${edgeName[e.kind]}，点按改为${edgeName[nextKind[e.kind]]}`);
+  });
+  let route = "";
+  if (path) {
+    const points = path.map(i => cx(i) + "," + cy(i)).join(" ");
+    route = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="${points}" stroke="#fffef9" stroke-width="10"/>
+      <polyline points="${points}" stroke="#107b56" stroke-width="5.5"/>
+    </g>`;
+  }
+  el("map").innerHTML = `
+    <defs><pattern id="stripes" patternUnits="userSpaceOnUse" width="12" height="12">
+      <path d="M-2 2L2-2M0 12L12 0M10 14L14 10" stroke="#b84424" stroke-width="3" opacity=".46"/>
+    </pattern></defs>
+    <g fill="#536c63" font-family="Consolas,monospace" font-size="18">${floor}</g>
+    ${walls}<rect width="600" height="400" rx="4" fill="none" stroke="#193c39" stroke-width="8"/>
+    ${route}${marks}`;
+  el("board").setAttribute("aria-label", testing ? "点厨门试守，查看鼠的路线" : "六列四行，点格心刷房号，点房区共边切换通道");
+}
+
+function showRules() {
+  const {bad, straight, corner, rat, chef, trials, cuts, holes, problem} = check;
+  const both = rat.reached === N && chef.reached === N;
+  const shape = bad.length ? bad.map(r => r.name).join(" ") + " 待修" : straight + " 直 · " + corner + " 折";
+  const row = (title, value, valid) =>
+    `<div class="row ${valid === null ? "muted" : valid ? "" : "error"}"><span>${title}</span><b>${value}</b></div>`;
+  el("rules").innerHTML =
+    row("房区形状", shape, !bad.length && straight && corner) +
+    row("鼠从窝口出发", rat.reached + " / 24 格", rat.reached === N) +
+    row("厨师能送回笼", chef.reached + " / 24 格", chef.reached === N) +
+    row("一门封多处", both ? cuts.length + " / " + trials.length + " 扇" : "先连通", both ? !cuts.length : null) +
+    row("鼠洞", holes + " 处", holes > 0);
+  el("verdict").textContent = problem ? "暂不能导出" : "可以导出";
+  el("reason").textContent = problem || "两边都能走遍全图。厨师只守一扇门，最多能封住一个目标。";
+  el("shortReason").textContent = problem;
+  el("verdict").className = el("reason").className = problem ? "error" : "";
+  el("export").disabled = !!problem;
+  el("export").title = problem || "下载 Practice.room (Ctrl+S)";
+}
+
+function showPalette() {
+  el("board").style.setProperty("--paint", colors[brush]);
+  check.rooms.forEach(({name, cells, shape}, id) => {
+    const button = el("palette").children[id];
+    button.innerHTML = name + (shape < 0 ? "<small>" + cells.length + "</small>" : "");
+    button.className = shape < 0 ? "error" : "";
+    label(button, `${name} 区 · ${cells.length} 格${shape < 0 ? "，需要调整" : shape < 2 ? "，直廊" : "，折廊"}`);
+    pressed(button, brush === id);
+  });
+}
+
+function showRoute() {
+  const options = check.trials.map((trial, i) =>
+    `<option value="${i}">${doorName(trial.edge)}${trial.lost.length >= 2 ? " · 封多处" : ""}</option>`);
+  el("guard").innerHTML = '<option value="-1">无人守门</option>' + options.join("");
+  el("guard").value = String(check.trials.indexOf(held));
+  const goal = current.g.goals[target];
+  const before = check.rat.paths[goal], after = held ? held.after.paths[goal] : before;
+  el("steps").textContent = `到${names[target]} · 无人守 ${steps(before)}` +
+    (held ? `　守门后 ${steps(after)}` : "") + `　厨师送笼 ${steps(check.chef.paths[goal])}`;
+  Array.from(el("targets").children).forEach((b, i) => pressed(b, i === target));
+}
+
+function updateMode() {
+  el("paintTools").hidden = el("editLegend").hidden = testing;
+  el("routeTools").hidden = el("testLegend").hidden = !testing;
+  pressed(el("edit"), !testing);
+  pressed(el("test"), testing);
+  if (testing) showRoute();
+  else showPalette();
+  drawMap();
+}
+
+function suggestGuard() {
+  if (check.cuts.length) return check.cuts[0];
+  const goal = current.g.goals[target], before = check.rat.paths[goal];
+  if (!before) return null;
+  const slower = check.trials.filter(t => t.after.paths[goal] && t.after.paths[goal].length > before.length);
+  slower.sort((a,b) => b.after.paths[goal].length - a.after.paths[goal].length);
+  return slower[0] || check.trials.find(t => !t.after.paths[goal]) || check.trials[0] || null;
+}
+
+// 历史快照只含地图和来源。切换路线、选房号、检查失败都不会消耗撤销记录。
+function notify(message = "", error = false) {
+  const node = el("notice");
+  node.hidden = !message;
+  node.className = error ? "error" : "";
+  node.textContent = message;
+}
+
+function showCurrent(message = "") {
+  const {g, source, base, seed} = current;
+  check = inspect(g);
+  if (!testing) held = null;
+  else if (held) held = check.trials.find(t => doorName(t.edge) === doorName(held.edge)) || suggestGuard();
+  el("source").textContent = source;
+  el("modified").hidden = encodeRoom(g) === base;
+  if (seed !== null) el("seed").value = String(seed);
+  el("undo").disabled = !past.length;
+  el("redo").disabled = !future.length;
+  [el("bell"), el("sink")].forEach((group, i) => {
+    Array.from(group.children).forEach((b, j) => pressed(b, g.goals[i] === slots[i][j]));
+  });
+  notify(message);
+  showRules();
+  updateMode();
+  if (!textEdited) resetText();
+}
+
+function commit(next, message = "") {
+  if (current) past.push(current);
+  if (past.length > 100) past.shift();
+  future.length = 0;
+  current = next;
+  showCurrent(message);
+}
+
+function load(g, source, seed = null, message = "") {
+  testing = false;
+  target = 0;
+  commit({g, source, base:encodeRoom(g), seed}, message);
+}
+
+function change(edit) {
+  const g = current.g;
+  const next = {rooms:g.rooms.slice(), goals:g.goals.slice(), edges:g.edges.map(e => ({...e}))};
+  edit(next);
+  if (encodeRoom(g) !== encodeRoom(next)) commit({...current, g:next});
+}
+
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(current);
+  current = from.pop();
+  showCurrent();
+}
+
+function loadSeed(request) {
+  try {
+    const {g, seed, reserve} = generate(request);
+    const note = reserve ? `从 ${request} 起连续 16 组均未通过，已采用备用种子 ${seed}。` :
+      seed !== request ? `种子 ${request} 未通过检查，已顺延至 ${seed}。` : "";
+    load(g, "种子 " + seed, seed, note);
+  } catch (error) { notify(error.message, true); }
+}
+
+function selectBrush(id) {
+  brush = id;
+  testing = false;
+  updateMode();
+}
+
+function chooseGuard(trial) {
+  held = trial;
+  showRoute();
+  drawMap();
+}
+
+function makeHit(id, type, x, y, activate) {
+  const b = document.createElement("button");
+  b.id = id;
+  b.className = "hit " + type;
+  b.style.left = (x / 6) + "%";
+  b.style.top = (y / 4) + "%";
+  b.onclick = activate;
+  el("hits").appendChild(b);
+}
+
+function buildControls() {
+  for (let i = 0; i < N; i++) {
+    makeHit("c" + i, "cell", cx(i), cy(i), () => change(g => paintCell(g, i, brush)));
+  }
+  // 38 条相邻边的位置固定。保留按钮节点，重绘后键盘焦点仍在原位置。
+  makePlan(Array(N).fill(0), 4, 21).edges.forEach(({a,b}, i) => {
+    makeHit("e" + i, b === a + 1 ? "vertical" : "horizontal",
+      (cx(a) + cx(b))/2, (cy(a) + cy(b))/2, () => {
+        const edge = current.g.edges[i];
+        if (testing) chooseGuard(check.trials.find(t => t.edge === edge) || null);
+        else if (edge.kind !== "open") change(g => { g.edges[i].kind = nextKind[edge.kind]; });
+      });
+  });
+  colors.forEach((color, id) => {
+    const b = document.createElement("button");
+    b.style.setProperty("--tint", color);
+    b.onclick = () => selectBrush(id);
+    el("palette").appendChild(b);
+  });
+  [el("bell"), el("sink")].forEach((group, i) => {
+    Array.from(group.children).forEach((b, j) => {
+      b.onclick = () => change(g => { g.goals[i] = slots[i][j]; });
+    });
+  });
+  Array.from(el("targets").children).forEach((b, i) => {
+    b.onclick = () => { target = i; updateMode(); };
+  });
+}
+
+el("generate").onsubmit = event => {
+  event.preventDefault();
+  const value = el("seed").value.trim();
+  loadSeed(/^[+-]?\d+$/.test(value) ? Number(value) : NaN);
+};
+el("random").onclick = () => loadSeed(Math.floor(Math.random() * 1000000));
+el("sample").onclick = () => load(parseRoom(sample), "码头样例");
+el("undo").onclick = () => restore(past, future);
+el("redo").onclick = () => restore(future, past);
+el("edit").onclick = () => { testing = false; updateMode(); };
+el("test").onclick = () => {
+  if (testing) return;
+  testing = true;
+  if (check.cuts.length) target = current.g.goals.indexOf(check.cuts[0].lost[0]);
+  held = suggestGuard();
+  updateMode();
+};
+el("guard").onchange = () => chooseGuard(check.trials[Number(el("guard").value)] || null);
+
+// 文件操作只读用户明确选择的一个文件，先检查长度，再严格解码。导出永远用固定文件名。
+el("import").onclick = () => el("file").click();
+el("file").onchange = async event => {
+  const [file] = event.target.files;
+  event.target.value = "";
+  if (!file) return;
+  try {
+    if (!/\.room$/i.test(file.name)) throw new Error("请选择一个 .room 文件。");
+    if (file.size > maxBytes) throw new Error("文件超过 1024 字节。");
+    const bytes = await file.arrayBuffer();
+    load(readBytes(bytes), "导入地图", null, "已导入 " + file.name + "。");
+  } catch (error) {
+    notify("导入失败。 " + error.message + " 当前地图已保留。", true);
+  }
+};
+
+el("export").onclick = () => {
+  try {
+    const bytes = new TextEncoder().encode(exportRoom(current.g));
+    const file = new Blob([bytes], {type:"application/octet-stream"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = "Practice.room";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    notify("已请求下载 Practice.room（" + bytes.length + " 字节）。请将它放进练习房快捷方式旁的 Layouts 文件夹。");
+  } catch (error) { notify(error.message, true); }
+};
+
+function textStatus(message = "", error = false) {
+  const bytes = byteSize(el("data").value);
+  el("size").textContent = bytes + " / 1024 B";
+  el("textResult").className = error || bytes > maxBytes ? "error" : "";
+  el("textResult").textContent = bytes > maxBytes ? "文本过长，无法导入。" : message;
+}
+
+function resetText() {
+  textEdited = false;
+  el("data").value = encodeRoom(current.g);
+  textStatus();
+}
+
+el("resetText").onclick = resetText;
+el("data").oninput = () => {
+  textEdited = true;
+  textStatus("文本尚未导入，导出时仍使用上方地图。");
+};
+el("apply").onclick = () => {
+  try {
+    const g = parseRoom(el("data").value);
+    textEdited = false;
+    load(g, "导入地图");
+    textStatus("已导入文本。");
+  } catch (error) { textStatus(error.message + " 当前地图已保留。", true); }
+};
+el("copy").onclick = async () => {
+  const input = el("data");
+  try {
+    await navigator.clipboard.writeText(input.value);
+    textStatus("已复制文本。");
+  } catch {
+    input.focus();
+    input.select();
+    textStatus("已选中文本，请手动复制。");
+  }
+};
+
+document.addEventListener("keydown", event => {
+  if (event.isComposing || event.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+  const key = event.key.toUpperCase();
+  if (event.ctrlKey || event.metaKey) {
+    if (key === "Z") el(event.shiftKey ? "redo" : "undo").click();
+    else if (key === "Y") el("redo").click();
+    else if (key === "S") {
+      if (check.problem) notify(check.problem, true);
+      else el("export").click();
+    } else return;
+    event.preventDefault();
+  } else if (/^[A-H]$/.test(key)) selectBrush(letters.indexOf(key));
+});
+buildControls();
+loadSeed(130);
+</script>
+</body>
+</html>

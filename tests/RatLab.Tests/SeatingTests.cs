@@ -10,8 +10,8 @@ public class SeatingTests
     [Fact]
     public void NetworkAcceptsOnlyKnownAltarsAndWholePlans()
     {
-        for (int layout = 0; layout < 256; layout++)
-            Assert.Equal(layout % 8 <= 6 && layout / 8 <= 8, Seating.Valid(layout));
+        for (int layout = 0; layout < 512; layout++)
+            Assert.Equal(layout % 8 <= 6 && layout / 8 <= 32, Seating.Valid(layout));
         Assert.False(Seating.Valid(-1));
         Assert.False(Seating.Valid(int.MinValue));
         Assert.False(Seating.Valid(int.MaxValue));
@@ -29,21 +29,26 @@ public class SeatingTests
     [InlineData(8, 10, 8, 9, 14)]
     public void PlanNumberSelectsOnlyItsReviewedStations(int plan, int bell, int phone, int ring, int computer)
     {
-        for (int altar = 0; altar <= Seating.Altars; altar++)
+        var walls = plan == 0 ? new[] { (0, 0) } : new[] { (17, 18), (15, 18), (17, 16), (15, 16) };
+        foreach (var (alarm, cables) in walls)
         {
-            int layout = Seating.Compose(altar, plan);
-            Assert.Equal(plan * 8 + altar, layout);
-            var sites = Enumerable.Range(0, Seating.Objects).Select(i => Seating.Site(layout, i)).ToArray();
-            Assert.Equal(new[] { altar, bell, phone, ring, computer }, sites);
-            Assert.Distinct(sites.Where(site => site != 0));
-            Assert.Equal(altar == 3, Seating.Uses(layout, 3));
+            for (int altar = 0; altar <= Seating.Altars; altar++)
+            {
+                int layout = Seating.Compose(altar, plan);
+                Assert.Equal(plan * 8 + altar, layout);
+                var sites = Enumerable.Range(0, Seating.Objects).Select(i => Seating.Site(layout, i)).ToArray();
+                Assert.Equal(new[] { altar, bell, phone, ring, computer, alarm, cables }, sites);
+                Assert.Distinct(sites.Where(site => site != 0));
+                Assert.Equal(altar == 3, Seating.Uses(layout, 3));
+            }
+            plan += 8;
         }
     }
 
     [Fact]
     public void EveryValidLayoutAvoidsTheTwoEnclosedShelves()
     {
-        foreach (int layout in Enumerable.Range(0, 256).Where(Seating.Valid))
+        foreach (int layout in Enumerable.Range(0, 264).Where(Seating.Valid))
         {
             Assert.False(Seating.Uses(layout, 11));
             Assert.False(Seating.Uses(layout, 13));
@@ -60,11 +65,11 @@ public class SeatingTests
     public void PlansUseDistinctSurfacesAndSplitRingLocationsEvenly()
     {
         var layouts = Enumerable.Range(1, Seating.Plans).Select(plan => Seating.Compose(0, plan)).ToArray();
-        Assert.Equal(8, layouts.Length);
+        Assert.Equal(32, layouts.Length);
         Assert.Distinct(layouts.Select(layout =>
-            string.Join(",", Enumerable.Range(1, 3).Select(i => Seating.Site(layout, i)).OrderBy(site => site))));
+            string.Join(",", Enumerable.Range(1, 6).Select(i => Seating.Site(layout, i)).OrderBy(site => site))));
         foreach (int site in new[] { 9, 12 })
-            Assert.Equal(4, layouts.Count(layout => Seating.Site(layout, 3) == site));
+            Assert.Equal(16, layouts.Count(layout => Seating.Site(layout, 3) == site));
     }
 
     [Theory]
@@ -75,14 +80,15 @@ public class SeatingTests
     public void EveryAllowedDrawOccursOnceWithoutRepeatsOrStorageCageConflicts(bool goals, bool ritual)
     {
         foreach (bool storageCage in new[] { false, true })
-            foreach (int previous in Enumerable.Range(0, 72).Where(Seating.Valid))
+            foreach (int previous in Enumerable.Range(0, 264).Where(Seating.Valid))
             {
                 int lastAltar = Math.Max(1, previous % 8);
                 var expected = (from altar in Enumerable.Range(0, Seating.Altars + 1)
                                 from plan in Enumerable.Range(0, Seating.Plans + 1)
                                 where (altar != 0) == ritual && altar != lastAltar
                                 where !storageCage || altar != 3
-                                where (plan != 0) == goals && (!goals || plan != previous / 8)
+                                where (plan != 0) == goals
+                                where !goals || previous < 8 || plan % 8 != previous / 8 % 8
                                 select Seating.Compose(altar, plan)).ToHashSet();
 
                 int paths = expected.Count;

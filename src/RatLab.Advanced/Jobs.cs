@@ -61,6 +61,8 @@ internal static class Jobs
         Swap.Reset();
         Puppet.Release();
         GoalLock.Reset();
+        TrapSnare.Reset();
+        Strongman.Reset();
     }
 
     private static void PrepareEnergy(ulong id, Job job)
@@ -108,6 +110,10 @@ internal static class Jobs
         _assigned[id] = Job.Mole;
     }
 
+    internal static bool HasJob(ulong id, Job job) =>
+        _assigned != null && _assigned.TryGetValue(id, out var assigned) && assigned == job &&
+        !(_deck != null && _wildcard == id && GameManager.instance.NetworkManager.ServerTime.Time >= _rotationAt);
+
     public static bool Use(RatController rat, float? yaw = null)
     {
         ulong id = rat.OwnerClientId;
@@ -118,10 +124,11 @@ internal static class Jobs
         double now = rat.NetworkManager.ServerTime.Time;
         if (_deck != null && id == _wildcard && now >= _rotationAt)
             return false;
-        // 客机诈骗师只走带朝向的请求。原版嘲讽 RPC 先到或后到都不再触发第二次。
-        if (yaw.HasValue && (job != Job.Trickster || rat.IsOwner || yaw.Value is not (>= 0f and < 360f)))
+        // 需要朝向的客机技能只走带角度的请求，同一次原版嘲讽不能再发动。
+        bool aimed = job is Job.Trickster or Job.Strongman;
+        if (yaw.HasValue && (!aimed || rat.IsOwner || yaw.Value is not (>= 0f and < 360f)))
             return false;
-        if (!yaw.HasValue && job == Job.Trickster && !rat.IsOwner && !GameManager.instance.InTestModeVar.Value)
+        if (!yaw.HasValue && aimed && !rat.IsOwner && !GameManager.instance.InTestModeVar.Value)
             return false;
         if (Energy.TryGetValue((id, job), out var energy))
         {
@@ -145,6 +152,7 @@ internal static class Jobs
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),
+            Job.Strongman => Strongman.Charge(rat, yaw),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
@@ -166,6 +174,9 @@ internal static class Jobs
         if (_assigned == null)
             return false;
         bool changed = Plugin.BreathEnabled && Stealth.Tick();
+        StrongRush.Tick();
+        changed |= Strongman.Tick();
+        changed |= TrapSnare.Tick();
         changed |= Puppet.Tick();
         changed |= GoalLock.Tick();
         changed |= BonusOvens.Tick(Plugin.ExtraTasks);
@@ -261,6 +272,7 @@ internal static class Jobs
         ulong id = player.OwnerClientId;
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
         result.GoalLockUntil = GoalLock.Until;
+        result.TrapMeters = TrapSnare.Remaining(player);
         if (Puppet.Active)
         {
             result.PuppetActor = Puppet.Actor.NetworkObjectId;
@@ -290,6 +302,8 @@ internal static class Jobs
             }
             else
             {
+                if (result.Job == Job.Strongman)
+                    result.Energy = Strongman.Energy(id);
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
                 if (result.Job is Job.Trickster or Job.Fighter)

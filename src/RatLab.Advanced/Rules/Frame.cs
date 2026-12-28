@@ -7,7 +7,7 @@ internal enum Phase { Off, Match }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
 
-internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet }
+internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Frame
@@ -46,12 +46,16 @@ internal partial struct Frame
     public double GoalLockUntil;
     // 内鬼身份跟随玩家。0 表示没有内鬼，1 表示房主本人。
     public ulong MoleOwnerPlusOne;
+    public double HuntUntil;
+    public byte HuntTier;
+    // −1 禁用鼠夹改动，0 无夹伤，正值是本人恢复前还要走的距离。
+    public float TrapMeters;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn, Bowling
+    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap
 }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。

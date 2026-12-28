@@ -14,13 +14,14 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.LocalTrio;
 
-[BepInPlugin("test.localtrio15.offline", "Local trio probe", ProbeBuild.Version)]
+[BepInPlugin("test.localtrio16.offline", "Local trio probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.advanced")]
 [BepInDependency("ratlab.qol")]
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
+    private const int FrameBytes = 236;
     internal static string Role { get; private set; }
     // The two-player isolation patch asks for exactly one of Sprint/Use on the current frame.
     internal static bool Pressed(bool use) => !use && PressSprint;
@@ -54,7 +55,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static float _deadline, _progress, _quitAt;
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
-    private static void Log(string text) => Debug.Log($"[Trio15] {Role} t={Now:F3} {text}");
+    private static void Log(string text) => Debug.Log($"[Trio16] {Role} t={Now:F3} {text}");
     private static void Require(string name, bool condition)
     {
         if (!condition)
@@ -124,7 +125,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             if (!Application.isBatchMode || !args.Contains("-ratlab-silent") || !args.Contains("-noaudio") ||
                 !Roles.Contains(Role) || folder.Name != Role ||
-                !_token.StartsWith("trio15_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
+                !_token.StartsWith("trio16_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
                 !File.Exists(Path.Combine(_root, "trio.json")) || !Has("permit") || Has(Role + "-start") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")) ||
@@ -135,7 +136,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 24;
-            var harmony = new Harmony("test.localtrio15.offline");
+            var harmony = new Harmony("test.localtrio16.offline");
             harmony.PatchAll(typeof(TrioProbe).Assembly);
             Put("start");
             _advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
@@ -210,9 +211,19 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require("exact plugin set and version", string.Join(",", names) == expected &&
             names.All(n => all[n].Instance && all[n].Metadata.Version.ToString() == ProbeBuild.Version));
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
-        Require("v15 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v15" &&
-            (int)Read(_session, "FrameBytes") == 218 && (int)Read(_session, "ReportBytes") == 32 &&
-            (int)Read(_session, "CastBytes") == 40 && Marshal.SizeOf(Advanced("MoleView")) == 28);
+        var frame = Advanced("Frame");
+        int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
+        Require("v16 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v16" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
+            (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
+            (int)Read(_session, "CastBytes") == 40 &&
+            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 232 &&
+            Marshal.SizeOf(Advanced("Tuning")) == 41 && Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 &&
+            Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
+            Offset("TrapMeters") == 228);
+        Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
+            $"report={Read(_session, "ReportBytes")} cast={Read(_session, "CastBytes")} " +
+            $"action={Read(_session, "ActionBytes")} aimed={Read(_session, "AimedBytes")}");
         Log($"plugins={ProbeBuild.Version} maps={maps} MVID={_modules}");
     }
     private static void Voice(string phase)

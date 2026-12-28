@@ -10,21 +10,21 @@ public class SwapTests
         Assert.Equal(0, SwapRules.Draw(1, 0, _ => throw new System.InvalidOperationException()));
 
     [Fact]
-    public void EveryEligibleTargetExceptTheLastHasOneTicket()
+    public void EveryEligibleTargetExceptTheLastIsDrawnOnce()
     {
         for (int count = 2; count <= 30; count++)
             for (int last = -1; last < count; last++)
             {
                 int available = last < 0 ? count : count - 1;
-                var tickets = new int[count];
+                var draws = new int[count];
                 for (int i = 0; i < available; i++)
-                    tickets[SwapRules.Draw(count, last, size =>
+                    draws[SwapRules.Draw(count, last, size =>
                     {
                         Assert.Equal(available, size);
                         return i;
                     })]++;
                 for (int i = 0; i < count; i++)
-                    Assert.Equal(i == last ? 0 : 1, tickets[i]);
+                    Assert.Equal(i == last ? 0 : 1, draws[i]);
             }
     }
 

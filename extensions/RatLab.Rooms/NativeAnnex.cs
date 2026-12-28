@@ -1,0 +1,91 @@
+using HarmonyLib;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RatLab.Rooms;
+
+/// <summary>用原图西侧空地连接办公室与储藏室。只替换通风管，原后厨路线保持开放。</summary>
+[HarmonyPatch]
+internal static class NativeAnnex
+{
+    private static GameObject _root;
+
+    public const int Slots = 3;
+    public static int Spot { get; private set; }
+
+    // 原生铃的落点与巡览朝向在同一行。每个插槽都要从地面实际跳上去，再用原版按键按响。
+    private static readonly (Vector3 Point, Vector3 Facing)[,] Seats =
+    {
+        {
+            (new Vector3(-9.775f, .384f, -14.70f), Vector3.left),
+            (new Vector3(-6.695f, .384f, -12.08f), Vector3.right),
+            (new Vector3(-13.28f, .384f, -13.62f), Vector3.left)
+        },
+        {
+            (new Vector3(-11.855f, .452f, -9.67f), Vector3.left),
+            (new Vector3(-10.855f, .842f, -16.595f), Vector3.back),
+            (new Vector3(-7.17f, 1.10f, -10.275f), Vector3.right)
+        }
+    };
+
+    public static Vector3 BellPoint(int room, int slot) => Seats[room, slot].Point;
+    public static Vector3 Approach(int room, int slot) => Seats[room, slot].Facing;
+
+    public static void Build(bool office, int slot = 0)
+    {
+        Clear();
+        Spot = slot;
+        _root = new GameObject("RatLab · Annex");
+        _root.SetActive(false);
+        try
+        {
+            if (office)
+                NativeRoomComposer.Build(_root.transform, new Bounds(new Vector3(-10, 2.4f, -2), new Vector3(8, 5.2f, 10)),
+                    new Vector3(-9, 0, 3), NativeDoorways.Office, 0, new Vector3(-6, 0, -6));
+            else
+                NativeRoomComposer.Build(_root.transform, new Bounds(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10)),
+                    new Vector3(-1, 0, -13), NativeDoorways.Office, 0, new Vector3(2, 0, -22));
+            _root.SetActive(true);
+            NativeDoorways.Open();
+            RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
+        }
+        catch
+        {
+            Clear();
+            throw;
+        }
+    }
+
+    public static void Clear()
+    {
+        if (!_root)
+            return;
+        RoomStations.Restore();
+        NativeDoorways.Restore();
+        _root.SetActive(false);
+        Object.Destroy(_root);
+        _root = null;
+    }
+
+    // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。
+    private static bool Inside(Vector3 p) => p.x is > -14 and < -6 && p.z is < -7 and > -17 && p.y is >= 0 and <= 4.4f;
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SoundOcclusionManager), "GetOcclusionForPoint", typeof(Vector3), typeof(Vector3))]
+    private static bool Sound(Vector3 listenerPosition, Vector3 soundPosition,
+        ref SoundOcclusionManager.OcclusionResult __result) =>
+        Evaluate(listenerPosition, soundPosition, ref __result);
+
+    [HarmonyPrefix, HarmonyPatch(typeof(SoundOcclusionManager), "GetOcclusionForPoint", typeof(Vector3))]
+    private static bool CameraSound(Vector3 soundPosition, ref SoundOcclusionManager.OcclusionResult __result) =>
+        !_root || !GameCamera.instance || Evaluate(GameCamera.instance.transform.position, soundPosition, ref __result);
+
+    private static bool Evaluate(Vector3 ear, Vector3 source, ref SoundOcclusionManager.OcclusionResult result)
+    {
+        if (!_root || !(Inside(ear) || Inside(source)))
+            return true;
+        bool wall = Physics.Linecast(ear, source, out var hit, 1, QueryTriggerInteraction.Ignore) &&
+            (hit.point - source).sqrMagnitude > .04f;
+        result = new SoundOcclusionManager.OcclusionResult { Occlusion = wall ? 1f : 0f };
+        return false;
+    }
+}

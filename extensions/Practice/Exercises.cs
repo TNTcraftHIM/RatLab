@@ -66,6 +66,8 @@ internal static partial class Exercises
         }
     }
     internal static int Trapped => Cage ? Cage.GetRatReport().CaughtCount : 0;
+    internal static int CageCount => _latestCount;
+    internal static Computer PracticeComputer { get; private set; }
     internal static string LiveStatus { get; private set; }
     private static RatController Rat => Mice[0];
 
@@ -169,6 +171,15 @@ internal static partial class Exercises
                 actor.NetworkObject.Despawn();
         }
         ClearHunterProps();
+        ClearStrengthFood();
+        ClearTraps();
+        ClearToilets();
+        // 离开电脑课时归零原版会话，下一次巡览办公室仍可直接操作键盘。
+        if (PracticeComputer && course != Course.Computer)
+        {
+            ClearComputer(PracticeComputer);
+            PracticeComputer = null;
+        }
         PlayerController focus = chefMode ? Chef : Rat;
         focus.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
         Chef.FlashlightOnVar.Value = true;
@@ -310,6 +321,23 @@ internal static partial class Exercises
             _table = -1;
             NextTable();
         }
+        if (course == Course.Strongman)
+            PrepareStrongman();
+        if (course == Course.Traps)
+            PrepareTraps();
+        if (course == Course.Toilets)
+            PrepareToilets();
+        if (course == Course.Computer)
+        {
+            PracticeComputer = Object.FindAnyObjectByType<Computer>();
+            if (PracticeComputer)
+            {
+                ResetComputer(PracticeComputer);
+                FocusStation(4);
+            }
+            else
+                Room.Toast("未找到办公室电脑，按 R 重试");
+        }
         if (course == Course.TwinOvens)
         {
             TwinOvens.Bind();
@@ -338,8 +366,7 @@ internal static partial class Exercises
             _runOrigin = Rat.CharacterController.transform.position;
             if (Moving)
             {
-                float lane = Session.Style == ChefStyle.Ticket ? .1f : 1.4f;
-                _runOrigin = Floor(_center + Vector3.right * lane + Vector3.back * .66f);
+                _runOrigin = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
                 FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
                 FaceChef(Floor(_center + Vector3.left * 1.35f), _runOrigin);
             }
@@ -347,6 +374,21 @@ internal static partial class Exercises
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
         GameCanvas.instance.GetScreen<GameScreen>().ClearMessages();
+    }
+
+    internal static void ResetComputer(Computer pc)
+    {
+        ClearComputer(pc);
+        pc.GeneratePuzzles();
+    }
+
+    private static void ClearComputer(Computer pc)
+    {
+        pc.CurrentPuzzleIndexVar.Value = 0;
+        pc.CurrentInputVar.Value = "";
+        pc.IsCompletedVar.Value = false;
+        pc.IsBeingHackedVar.Value = false;
+        pc.CompletedBy = null;
     }
 
     private static void CleanBoard()
@@ -383,7 +425,13 @@ internal static partial class Exercises
     internal static void FocusStation(int station)
     {
         _table = station;
-        int site = Seating.Site(Restaurant.Layout, _table);
+        // 单独练电脑不改任务布局，仍从办公室原键盘一侧开始。
+        int site = Room.Current == Course.Computer ? 14 : Seating.Site(Restaurant.Layout, _table);
+        if (LayoutDrills.TryFocus(Rat, site))
+        {
+            LabelWall(station, site);
+            return;
+        }
         var point = Restaurant.Place(site);
         // 练习入口也要落在原生窄台面上。办公室电脑沿原键盘方向接近。
         var turn = Restaurant.Rotation(site);
@@ -541,6 +589,15 @@ internal static partial class Exercises
         MoveOnFloor(Chef.CharacterController, target, 1f);
     }
 
+    internal static void SwitchSide()
+    {
+        PlayerController from = Chef.IsControlled ? Chef : Rat;
+        PlayerController to = from == Chef ? Rat : Chef;
+        from.ControllingClientIdVar.Value = 999;
+        to.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
+        GameCamera.instance.HardsetPosition();
+    }
+
     public static void Observe(bool playing)
     {
         if (_attempted == Time.frameCount)
@@ -548,6 +605,8 @@ internal static partial class Exercises
         _attempted = Time.frameCount;
         if (playing && Room.Current == Course.TwinOvens)
             TwinOvens.Tick();
+        if (playing && Room.Current == Course.Traps)
+            ObserveTraps();
         bool open = Door.IsOpenVar.Value;
         if (open && !_wasOpen)
             _openedAt = Time.time;
@@ -605,7 +664,9 @@ internal static partial class Exercises
         if (_autoListen > 0 && Time.time >= _autoListen)
         {
             _autoListen = 0;
-            Room.TryChefSkill();
+            bool first = Jobs.State(Chef).Cue != Cue.Heard;
+            if (Room.TryChefSkill() && first)
+                _autoListen = Time.time + Listen.Windup + 1.25f;
         }
     }
 
@@ -615,6 +676,11 @@ internal static partial class Exercises
         if (Room.Current != Course.Listening || !Moving || Mice == null || rat != Rat ||
             rat.IsControlled || rat.IsHeldByChef || rat.IsInCage() || rat.IsStunnedOrDead())
             return;
+        if (Jobs.State(rat).Cue == Cue.Rooted)
+        {
+            rat.Velocity.x = rat.Velocity.z = 0;
+            return;
+        }
         float offset = rat.CharacterController.transform.position.x - _runOrigin.x;
         if (Mathf.Abs(offset) > 1.35f)
             _runDirection = -Mathf.Sign(offset);

@@ -18,10 +18,11 @@ internal sealed class NativePanel : IPanelView
     private readonly List<Row> _rows = new();
     private readonly LobbyNote _note = new();
     private RectTransform _root, _body;
+    private GameObject _pauseMenu;
     private Sprite _sprite;
     private TMP_FontAsset _font;
     private string _language;
-    private Key _tab, _pressed;
+    private Key _tab, _close, _pressed;
     private int _index;
     private float _height;
     public bool Expanded { get; private set; }
@@ -30,6 +31,7 @@ internal sealed class NativePanel : IPanelView
 
     private void Clear()
     {
+        SetGuestScreen(null);
         _note.Clear();
         if (_root)
         {
@@ -37,8 +39,27 @@ internal sealed class NativePanel : IPanelView
             Object.Destroy(_root.gameObject);
         }
         _root = _body = null;
-        _tab = _pressed = null;
+        _tab = _close = _pressed = null;
         _rows.Clear();
+    }
+
+    private void SetGuestScreen(PauseScreen screen)
+    {
+        // 原版每帧重新启用大厅的开始键。只隐藏按钮所在的 Layout，保留暂停页响应取消键。
+        var layout = screen && screen.StartGameButton ? screen.StartGameButton.transform.parent : null;
+        if (_pauseMenu && (!layout || _pauseMenu != layout.gameObject))
+        {
+            _pauseMenu.SetActive(true);
+            if (_pauseMenu.activeInHierarchy && GameCanvas.instance && GameCanvas.instance.CurrentScreen is PauseScreen pause)
+                pause.FixNavigation();
+            _pauseMenu = null;
+        }
+        // 不接管原本已隐藏的菜单，也不能误关 PauseScreen 本身。
+        if (layout && layout.parent == screen.transform && layout.gameObject.activeSelf)
+        {
+            _pauseMenu = layout.gameObject;
+            _pauseMenu.SetActive(false);
+        }
     }
 
     public void Begin(bool visible, bool expand, bool lobbyNote)
@@ -51,6 +72,9 @@ internal sealed class NativePanel : IPanelView
             _language = TextTable.Language;
         }
         _note.Update(lobbyNote);
+        // 点击墙贴时 OpenSettings 已切换屏幕，API 到下一帧才绘制只读页。
+        SetGuestScreen((visible && Panel.ReadOnly || lobbyNote) && GameCanvas.instance
+            ? GameCanvas.instance.CurrentScreen as PauseScreen : null);
         if (!visible)
         {
             if (_root && _root.gameObject.activeSelf)
@@ -78,7 +102,14 @@ internal sealed class NativePanel : IPanelView
         else if (_pressed == _tab)
             Expanded = !Expanded;
 
-        _tab.Display(Expanded ? Plugin.Copy["rules.hide"] : Plugin.Copy["rules.show"], true, Gold);
+        string tab = Panel.ReadOnly
+            ? (Expanded ? "guest.hide" : "guest.show")
+            : (Expanded ? "rules.hide" : "rules.show");
+        _tab.Display(Plugin.Copy[tab], true, Gold);
+        if (_close.Button.gameObject.activeSelf != Panel.ReadOnly)
+            _close.Button.gameObject.SetActive(Panel.ReadOnly);
+        if (Panel.ReadOnly)
+            _close.Display("×", true, Wheat);
         if (_body.gameObject.activeSelf != Expanded)
             _body.gameObject.SetActive(Expanded);
         _height = 18;
@@ -92,9 +123,23 @@ internal sealed class NativePanel : IPanelView
             _rows[i].Root.gameObject.SetActive(false);
 
         _body.sizeDelta = new Vector2(Width, _height + 14f);
-        // 左侧留给主菜单或居中 750 宽的原版设置页，右下留出版本号。
         var area = ((RectTransform)_root.parent).rect;
-        float room = GameCanvas.instance.CurrentScreen is LobbySettingsScreen ? (area.width - 750f) / 2f : area.width - 778f;
+        if (_pauseMenu)
+        {
+            // 客机面板包含底部关闭键和折叠栏。翻页后按实际内容高度重新居中。
+            float height = Expanded ? _body.sizeDelta.y + 78f : 66f;
+            float zoom = Mathf.Clamp(Mathf.Min((area.width - 80f) / Width, (area.height - 80f) / height), .35f, 1.12f);
+            _root.localScale = Vector3.one * zoom;
+            _root.anchoredPosition = new Vector2((Width * zoom - area.width) / 2, (area.height - height * zoom) / 2);
+            return;
+        }
+        _root.anchoredPosition = new Vector2(-24f, 86f);
+        float room = GameCanvas.instance.CurrentScreen switch
+        {
+            LobbySettingsScreen => (area.width - 750f) / 2f,
+            PauseScreen => (area.width - 420f) / 2f - 20f,
+            _ => area.width - 778f
+        };
         float width = Expanded ? Width : 325f;
         float scale = Mathf.Min(1.12f, (room - 48f) / width);
         if (Expanded)
@@ -114,6 +159,13 @@ internal sealed class NativePanel : IPanelView
 
     public bool Toggle(string title, bool value)
     {
+        if (Panel.ReadOnly)
+        {
+            var display = Next(title, Kind.Value);
+            display.Amount.text = value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"];
+            display.LastAmount = null;
+            return value;
+        }
         var row = Next(title, Kind.Toggle);
         if (_pressed == row.Right)
             value = !value;
@@ -123,13 +175,16 @@ internal sealed class NativePanel : IPanelView
 
     public int Step(string title, int value, int min, int max, int scale)
     {
-        var row = Next(title, Kind.Step);
-        if (_pressed == row.Left && value > min)
-            value--;
-        else if (_pressed == row.Right && value < max)
-            value++;
-        row.Left.Display("-", value > min, Wheat);
-        row.Right.Display("+", value < max, Wheat);
+        var row = Next(title, Panel.ReadOnly ? Kind.Value : Kind.Step);
+        if (row.Type == Kind.Step)
+        {
+            if (_pressed == row.Left && value > min)
+                value--;
+            else if (_pressed == row.Right && value < max)
+                value++;
+            row.Left.Display("-", value > min, Wheat);
+            row.Right.Display("+", value < max, Wheat);
+        }
         if (row.LastAmount != value || row.LastScale != scale)
         {
             row.Amount.text = scale == 1 ? value.ToString() : ((float)value / scale).ToString("0.0");
@@ -148,12 +203,18 @@ internal sealed class NativePanel : IPanelView
         _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(1, 0);
         _root.localRotation = Quaternion.Euler(0, 0, -1f);
         _tab = Button(_root, Width - 325, 0, 325, 66);
+        _close = Button(_root, 0, 0, 66, 66, () =>
+        {
+            if (Panel.ReadOnly && GameCanvas.instance && GameCanvas.instance.CurrentScreen is PauseScreen)
+                GameCanvas.instance.SetScreen<GameScreen>();
+        });
+        _close.Button.gameObject.name = "Close";
         _body = Rect(_root, "Options", 0, -12, Width, 0);
         _body.pivot = Vector2.zero;
         Paper(_body, Cream, 5);
     }
 
-    private enum Kind { Note, Title, Step, Toggle, Button }
+    private enum Kind { Note, Title, Step, Toggle, Button, Value }
 
     private sealed class Row
     {
@@ -194,6 +255,13 @@ internal sealed class NativePanel : IPanelView
                 row.Title.fontSizeMin = 15;
                 row.Title.color = new Color32(109, 74, 41, 255);
             }
+            else if (kind == Kind.Value)
+            {
+                // 原版按钮即使禁用也会播放悬停音。客机的设置行只放文字。
+                row.Title = Label(row.Root, 26, 252, height, 27, TextAlignmentOptions.Left);
+                row.Amount = Label(row.Root, 282, 110, height, 27, TextAlignmentOptions.Right);
+                row.LastAmount = null;
+            }
             else
                 row.Title = Label(row.Root, 26, kind == Kind.Toggle ? 230 : 197, height, 27, TextAlignmentOptions.Left);
             if (kind == Kind.Toggle)
@@ -232,7 +300,7 @@ internal sealed class NativePanel : IPanelView
         }
     }
 
-    private Key Button(RectTransform parent, float x, float y, float width, float height)
+    private Key Button(RectTransform parent, float x, float y, float width, float height, System.Action click = null)
     {
         var root = Rect(parent, "Control", x, y, width, height);
         var key = new Key
@@ -243,7 +311,7 @@ internal sealed class NativePanel : IPanelView
         };
         key.Button.SelectableWithController = false;
         key.Button.transition = Selectable.Transition.None;
-        key.Button.Clicked += () => _pressed = key;
+        key.Button.Clicked += click ?? (() => _pressed = key);
         return key;
     }
 
@@ -278,7 +346,10 @@ internal sealed class NativePanel : IPanelView
         text.fontStyle = FontStyles.Bold;
         text.color = Ink;
         text.alignment = align;
+        // 名单含玩家自选昵称。标签和反斜杠转义均按原文显示。
         text.richText = false;
+        text.parseCtrlCharacters = false;
+        text.overflowMode = TextOverflowModes.Ellipsis;
         text.raycastTarget = false;
         return text;
     }

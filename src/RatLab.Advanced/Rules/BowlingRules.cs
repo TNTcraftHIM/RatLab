@@ -2,10 +2,9 @@ using System;
 
 namespace RatLab.Advanced;
 
-/// <summary>速度用米/秒。预警、真实运动与命中共用同一条抛物线和终止条件。</summary>
+/// <summary>速度用米/秒。预览、真实运动与命中共用同一条抛物线和终止条件。</summary>
 internal static class BowlingRules
 {
-    public const float Windup = .30f;
     public const float Speed = 9f;
     public const float Range = 6f;
     public const float Flight = .90f;

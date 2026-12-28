@@ -1,0 +1,103 @@
+#Requires -Version 7.0
+[CmdletBinding(DefaultParameterSetName='Check')]
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [ValidateSet('All','Both','Missing')][string]$Scenario = 'All',
+    [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
+    [Parameter(ParameterSetName='Launch',Mandatory)][switch]$Run
+)
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'Windows is required.' }
+. "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+$target = Resolve-TrioDestination $Destination
+if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
+$manifest = Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json -AsHashtable
+$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+if (!$version -or $manifest.scope -cne 'RatLab.RoomsPair' -or $manifest.pluginVersion -cne $version -or
+    $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $manifest.hashes['Rat Game_Data/Managed/Assembly-CSharp.dll'] -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
+    throw 'Unexpected rooms fixture or game version.'
+}
+$plugins = @('API','Config','Advanced','QoL','MapLoader','Rooms','RoomsPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+$core = @($manifest.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
+$fixed = @('Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','winhttp.dll','doorstop_config.ini',
+    'Rat Game_Data/Managed/Assembly-CSharp.dll','Rat Game_Data/Managed/SokLoc.dll')
+foreach ($name in $plugins + $fixed + $core + @('BepInEx/core/BepInEx.Preloader.dll','BepInEx/core/0Harmony.dll','BepInEx/core/BepInEx.dll')) {
+    if ($manifest.hashes[$name] -cnotmatch '^[A-F0-9]{64}$') { throw "Missing checksum for $name" }
+}
+function Test-RoomsEndpoint([string]$Role, [string]$Subdir) {
+    $dir = Join-Path $target $Subdir
+    $missing = $Subdir -ceq 'missing'
+    $expected = @($plugins | Where-Object { !$missing -or $_ -cnotmatch 'RatLab\.Rooms\.dll$' })
+    if ((Get-Content -LiteralPath "$dir/.probe" -Raw).Trim() -cne $Role -or
+        (Test-Path -LiteralPath "$dir/.ratlab-solo") -or (Test-Path -LiteralPath "$dir/.trio-no-profile") -or
+        @(Get-ChildItem -LiteralPath "$dir/BepInEx/plugins" -File -Filter '*.dll' -Recurse -Force).Count -ne $expected.Count -or
+        @(Get-ChildItem -LiteralPath "$dir/BepInEx/core" -File -Filter '*.dll' -Recurse -Force).Count -ne $core.Count -or
+        ((Test-Path -LiteralPath "$dir/BepInEx/patchers") -and
+            @(Get-ChildItem -LiteralPath "$dir/BepInEx/patchers" -File -Filter '*.dll' -Recurse -Force).Count)) {
+        throw "Invalid endpoint or profile markers: $Subdir"
+    }
+    foreach ($file in $fixed + $core + $expected) {
+        if ((Get-FileHash -LiteralPath "$dir/$file").Hash -cne $manifest.hashes[$file]) { throw "Changed fixture $Subdir/$file" }
+    }
+    $advanced = "$dir/BepInEx/config/ratlab.advanced.cfg"
+    if ((Get-TrioSettings $advanced)['Match/Enabled'] -ne 'false') { throw "Advanced must be disabled on $Subdir." }
+    $rooms = "$dir/BepInEx/config/ratlab.rooms.cfg"
+    if ($missing) {
+        if (Test-Path -LiteralPath $rooms) { throw 'Unexpected Rooms config on guest with missing module.' }
+        return
+    }
+    $settings = Get-TrioSettings $rooms
+    if ($settings['Match/Enabled'] -ne 'false' -or $settings['Match/Shortcut'] -ne 'false' -or $settings['Match/Room'] -ne '0') {
+        throw "Expected disabled Rooms switches in $Subdir. Prepare a fresh fixture if a previous run stopped mid-round."
+    }
+}
+function Invoke-RoomsCase([string]$Mode) {
+    $folders = @{ host='host'; one=$(if ($Mode -ceq 'missing') { 'missing' } else { 'one' }) }
+    foreach ($role in 'host','one') { Test-RoomsEndpoint $role $folders[$role] }
+    Write-Host "Verified $($manifest.package) mode=$Mode version=$version SHA256=$($manifest.sha256)"
+    if (!$Run) { return }
+    if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open and was left untouched.' }
+    $token = 'rooms16_' + [guid]::NewGuid().ToString('N')
+    Set-Content -LiteralPath "$target/$token-permit" -Encoding ascii -Value $Mode
+    $peers = @{}
+    Write-Host "Rooms pair token=$token"
+    try {
+        foreach ($role in 'host','one') {
+            $dir = Join-Path $target $folders[$role]
+            $options = @('-batchmode','--no-intro','-monitor','2','-ratlab-silent','-noaudio',
+                '-screen-fullscreen','0','-screen-width','640','-screen-height','360','-rooms-probe',$token)
+            if ($Mode -ceq 'missing') { $options += '-rooms-missing' }
+            $options += @('-logFile',('"{0}"' -f "$target/$token-$role.log"))
+            $proc = Start-Process -FilePath "$dir/Rat Game.exe" -WorkingDirectory $dir -ArgumentList $options -WindowStyle Hidden -PassThru
+            $peers[$role] = $proc
+            $proc.PriorityClass = 'BelowNormal'
+            Write-Host "$role PID $($proc.Id)"
+        }
+        $timer = [Diagnostics.Stopwatch]::StartNew()
+        while (!$peers.host.HasExited -or !$peers.one.HasExited) {
+            if ($timer.Elapsed.TotalSeconds -ge 455) { throw "Timed out. Check $token-*.log" }
+            if (($peers.host.HasExited -and $peers.host.ExitCode) -or ($peers.one.HasExited -and $peers.one.ExitCode) -or
+                @(Get-ChildItem -LiteralPath $target -Filter "$token-*-abort" -File).Count) { break }
+            Start-Sleep -Milliseconds 400
+        }
+    } finally {
+        if (@($peers.Values | Where-Object { !$_.HasExited }).Count) {
+            Set-Content -LiteralPath "$target/$token-abort" -Value abort -ErrorAction Continue
+        }
+        foreach ($role in $peers.Keys) {
+            $proc = $peers[$role]
+            $exe = [IO.Path]::GetFullPath((Join-Path $target "$($folders[$role])/Rat Game.exe"))
+            if (!$proc.WaitForExit(8500) -and $proc.Path -eq $exe) {
+                $proc.Kill()
+                $null = $proc.WaitForExit(8500)
+            }
+            Write-Host "$role exit $($proc.ExitCode)"
+        }
+    }
+    if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Rooms pair failed. Check $token-*.log" }
+    & "$PSScriptRoot/Check-RoomsEvidence.ps1" -Destination $target -Token $token -PluginVersion $version
+}
+if ($Scenario -in 'All','Both') { Invoke-RoomsCase 'both' }
+if ($Scenario -in 'All','Missing') { Invoke-RoomsCase 'missing' }
+if (!$Run) { Write-Host 'Only files checked. No games launched.' }

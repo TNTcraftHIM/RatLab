@@ -3,12 +3,12 @@
 $ErrorActionPreference = 'Stop'
 $checker = "$PSScriptRoot/Check-PairEvidence.ps1"
 $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-$token = 'pair15_fixture'
+$token = 'pair16_fixture'
 function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
-    $prefix = "[Pair15] role=$Role"
+    $prefix = "[Pair16] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=a,b,c,d assemblyCSharp=e channel=ratlab.advanced.v15 payload=218 frame=214 report=32 plugins=$version"
+    "$prefix round=0 t=1 MVID=a,b,c,d assemblyCSharp=e channel=ratlab.advanced.v16 payload=236 frame=232 report=32 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -26,9 +26,9 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted bytes=218 epoch=$epoch sender=0 actor=$actor job=$wire layout=15 cloak=0 glide=25/45 puppet=7/13/27 moleOwnerPlusOne=0"
+            "$line first accepted bytes=236 epoch=$epoch sender=0 actor=$actor job=$wire layout=262 cloak=0 glide=25/45 puppet=7/13/27 strong=9/61 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1"
         }
-        "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=15"
+        "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=262"
         "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 taskRings=0->0"
         "$line ROUND END epoch=$epoch localErrors=0 peerErrors=0"
         if ($round -ge 2) { "$line OK closed connection drops NGO bindings and previous epoch" }
@@ -38,6 +38,7 @@ function New-PairLog([string]$Role) {
 
 function Test-Rejection([string]$Side, [string]$From, [string]$To, [string]$Expected) {
     $original = Get-Content -LiteralPath $Side -Raw
+    if (!$original.Contains($From)) { throw "Missing sample: $From" }
     try {
         Set-Content -LiteralPath $Side -Value $original.Replace($From, $To) -NoNewline
         & $checker @logs | Out-Null
@@ -55,17 +56,23 @@ try {
     New-PairLog 'host' | Set-Content -LiteralPath $logs.HostLog
     New-PairLog 'one' | Set-Content -LiteralPath $logs.GuestLog
     & $checker @logs | Out-Null
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v15' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=218 frame=214 report=32' 'payload=185 frame=181' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v16' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v16' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=185 frame=181' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'bytes=218 epoch=27 ' 'bytes=185 epoch=27 ' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'bytes=218 epoch=27 ' 'bytes=209 epoch=27 ' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'bytes=218 epoch=27 ' 'bytes=210 epoch=27 ' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'bytes=218 epoch=27 ' 'bytes=217 epoch=27 ' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'bytes=218 epoch=27 ' 'bytes=218 epoch=4294967295 ' 'one round 2 expected one first frame'
+    foreach ($size in 185,209,210,217,218,235,237) {
+        Test-Rejection $logs.GuestLog 'bytes=236 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
+    }
+    Test-Rejection $logs.HostLog 'layout=262' 'layout=263' 'host round 2 invalid shuffled layout'
+    Test-Rejection $logs.HostLog 'layout=262' 'layout=265' 'host round 2 invalid shuffled layout'
+    Test-Rejection $logs.GuestLog 'bytes=236 epoch=27 ' 'bytes=236 epoch=4294967295 ' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'strong=9/61' 'strong=2/33' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'hunt=11/32/14' 'hunt=7/19/3' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=0' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'moleOwnerPlusOne=0' 'moleOwnerPlusOne=1' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'frames=16 wirePhases=15' 'frames=4 wirePhases=15' 'one round 2 incomplete input'
     Test-Rejection $logs.HostLog 'frames=0 wirePhases=0' 'frames=1 wirePhases=0' 'host round 2 incomplete input'

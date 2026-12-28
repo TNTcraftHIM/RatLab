@@ -7,12 +7,12 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v15";
+    internal const string Channel = "ratlab.advanced.v16";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
-    private const int DecoyBytes = sizeof(uint) + sizeof(float);
+    private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static GameManager _game;
@@ -144,11 +144,11 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
-    public static void RequestDecoy(float yaw)
+    public static void RequestAimed(float yaw)
     {
         if (Epoch == 0 || _host || !(yaw >= 0 && yaw < 360))
             return;
-        using var packet = new FastBufferWriter(DecoyBytes, Allocator.Temp);
+        using var packet = new FastBufferWriter(AimedBytes, Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(yaw);
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
@@ -177,7 +177,7 @@ internal static class Session
         if (_network.IsHost)
         {
             if (_epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != DecoyBytes && size != ReportBytes))
+                (size != ActionBytes && size != AimedBytes && size != ReportBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
@@ -195,11 +195,11 @@ internal static class Session
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
             }
-            else if (size == DecoyBytes)
+            else if (size == AimedBytes)
             {
                 reader.ReadValueSafe(out float yaw);
                 if (yaw >= 0 && yaw < 360)
-                    Plugin.RequestDecoy(sender, yaw);
+                    Plugin.RequestAimed(sender, yaw);
             }
             else
             {
@@ -213,7 +213,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Bowling)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Trap)
                 FieldEffects.Play(cast);
             return;
         }
@@ -224,10 +224,7 @@ internal static class Session
             EndMatch();
             return;
         }
-        if (frame.Phase != Phase.Match || !ValidRole(frame, _network.LocalClientId) || !ValidTuning(frame.Tuning) ||
-            frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
-            frame.Cue is < Cue.None or > Cue.Quiet ||
-            frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
+        if (!ValidMatch(frame, _network.LocalClientId))
             return;
         if (_epoch == 0)
             Open(epoch);
@@ -235,16 +232,26 @@ internal static class Session
     }
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidRole(in Frame frame, ulong recipient) => frame.Job is >= Job.None and <= Job.Mole &&
+    private static bool ValidMatch(in Frame frame, ulong recipient) => frame.Phase == Phase.Match &&
+        frame.Job is >= Job.None and <= Job.Strongman &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
-        frame.CarryBoost <= 35 && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
+        (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
+        frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
+        frame.Cue is >= Cue.None and <= Cue.Rooted && frame.Ovens is >= OvenProgress.Off and <= OvenProgress.ToiletsDone &&
+        frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
-        ValidTime(frame.GoalLockUntil);
+        ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) && frame.HuntTier <= HuntRules.MaxTier &&
+        frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) && ValidTuning(frame.Tuning);
 
     private static bool ValidTuning(in Tuning tuning) => tuning.GlideSpeed <= 100 && tuning.GlideSprint <= 100 &&
         tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&
         tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
-        tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax;
+        tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
+        tuning.StrongCd is >= Tuning.StrongCdMin and <= Tuning.StrongCdMax &&
+        tuning.StrongCost is >= Tuning.StrongCostMin and <= Tuning.StrongCostMax &&
+        tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&
+        tuning.HuntSpeed is >= Tuning.HuntSpeedMin and <= Tuning.HuntSpeedMax &&
+        tuning.HuntPressure is >= Tuning.HuntPressureMin and <= Tuning.HuntPressureMax;
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 
@@ -268,7 +275,8 @@ internal static class Session
 
     public static void Send(ulong to, Frame value)
     {
-        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) || !ValidRole(value, to))
+        if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) ||
+            (value.Phase != Phase.Off && !ValidMatch(value, to)))
             return;
         if (to == _network.LocalClientId)
         {

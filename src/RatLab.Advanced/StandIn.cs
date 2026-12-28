@@ -10,16 +10,31 @@ internal sealed class StandIn
     private readonly Dictionary<Transform, Transform> _bones = new();
     private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
 
-    public static StandIn Dress(Transform target, Animator model, Transform mirrorRoot = null)
+    public static StandIn Mirror(Transform target, RatController rat) =>
+        Dress(target, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
+
+    // 原版双手和动画器同属 Visuals。只取当前启用的网格，避开动画器下停用的旧手。
+    public static void Scarecrow(Transform target, ChefController chef) =>
+        Dress(target, chef.Visuals, chef.Visuals, mirror: false);
+
+    // AI 和玩家共用厨师骨架。仅读取机器人材质，不调用会改动真身的 UpdateAppearance。
+    private static Material RobotMaterial(SkinnedMeshRenderer shape)
     {
-        var source = model.transform;
-        var root = mirrorRoot ? mirrorRoot : source;
+        if (shape.TryGetComponent(out UpdateMaterialBasedOnChefSkin skin))
+            return skin.RobotMaterial;
+        if (shape.TryGetComponent(out ChefEyeUpdater eyes) && eyes.Renderer == shape)
+            return eyes.RobotEyeNormal;
+        return null;
+    }
+
+    private static StandIn Dress(Transform target, Transform source, Transform root, bool mirror)
+    {
         var pose = new StandIn();
         var bones = pose._bones;
         bones.Add(root, target);
         // 只反转替身的局部横轴。左右脚、头部和帽子随当前姿势一起镜像。
         var scale = root.lossyScale;
-        if (mirrorRoot)
+        if (mirror)
             scale.x = -scale.x;
         target.localScale = scale;
 
@@ -35,13 +50,16 @@ internal sealed class StandIn
             return copy;
         }
 
-        foreach (var shape in source.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        foreach (var shape in source.GetComponentsInChildren<SkinnedMeshRenderer>(includeInactive: mirror))
         {
-            if (!shape.sharedMesh || shape.name == "eyes_dead")
+            if (!shape.sharedMesh || (mirror ? shape.name == "eyes_dead" : !shape.enabled))
                 continue;
             var copy = Bone(shape.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
             copy.sharedMesh = shape.sharedMesh;
             copy.sharedMaterials = shape.sharedMaterials;
+            var robot = mirror ? null : RobotMaterial(shape);
+            if (robot)
+                copy.sharedMaterial = robot;
             copy.bones = shape.bones.Select(Bone).ToArray();
             copy.rootBone = Bone(shape.rootBone);
             copy.localBounds = shape.localBounds;
@@ -51,7 +69,7 @@ internal sealed class StandIn
                 pose._faces.Add((shape, copy, count));
         }
 
-        var hats = mirrorRoot ? source.GetComponentInChildren<HatHolder>(true) : null;
+        var hats = mirror ? source.GetComponentInChildren<HatHolder>(true) : null;
         if (hats && hats.CurrentHat)
             foreach (var part in hats.CurrentHat.GetComponentsInChildren<MeshRenderer>())
             {

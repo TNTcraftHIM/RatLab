@@ -29,17 +29,40 @@ internal static class CloakVisual
 internal static class Restaurant
 {
     public static int Layout { get; private set; }
-    public static int Draw(bool goals, bool ritual) => Seating.Draw(goals, ritual, Layout, _ => 0);
+    public static int Draw(bool goals, bool ritual) => Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count));
     public static void Apply(int layout) => Layout = layout;
     public static void PlaceRing() { }
 }
 
-internal static class BonusOvens
+// The renderer returns whether the owner is following visible tracks.
+internal static class TrailView
 {
-    private static readonly OvenGoal Goal = new();
-    public static OvenProgress State => Goal.State;
-    public static void Reset() => Goal.Reset();
-    public static bool Tick(bool enabled) => Goal.Tick(enabled, UiProbe.KitchenRunning, UiProbe.StorageRunning);
+    public static bool Tick(ChefController chef, bool active, float seconds)
+    {
+        UiProbe.TrailSeconds = active ? seconds : 0;
+        return active && UiProbe.Following;
+    }
+    public static void Reset() => UiProbe.TrailSeconds = 0;
+}
+
+// Keep attachment identities for the real interaction patches, leaving meshes and audio to Unity.
+internal static class TrapView
+{
+    private static readonly HashSet<ulong> Actors = new();
+    public static void Clear() => Actors.Clear();
+    public static bool Attached(RatController rat) => rat && LocalView.InMatch && Actors.Contains(rat.NetworkObjectId);
+    public static void Apply(Cast cast)
+    {
+        if (cast.Yaw > 0)
+            Actors.Add(cast.Actor);
+        if (cast.Yaw == 0)
+            Actors.Remove(cast.Actor);
+    }
+    public static void Draw(Frame frame)
+    {
+        if (frame.TrapMeters < 0)
+            Clear();
+    }
 }
 
 // Drive the real host broadcast. The test replaces only the scene lookup and drawing.
@@ -71,9 +94,14 @@ internal static class FieldEffects
     {
         Stealth.ClearView();
         Recall.Reset();
+        Bowling.Reset();
+        StrongRush.Reset();
+        Hunt.ClearView();
+        TrapView.Clear();
         _decoy = null;
     }
-    public static Transform DecoyFor(ulong actor) => actor == _actor && Time.time < _expires ? _decoy : null;
+    public static Transform DecoyFor(ulong actor) =>
+        actor == _actor && (Time.time < _expires || Recall.Pending(actor)) ? _decoy : null;
     internal static Transform ChefDouble => DecoyFor(_actor);
     public static float ScarecrowLeft(ulong actor, double now) =>
         DecoyFor(actor) ? Mathf.Max(0, (float)(_expires - now)) : 0;
@@ -113,6 +141,10 @@ internal static class FieldEffects
     public static void Play(Cast cast)
     {
         UiProbe.LastActor = cast.Actor;
+        if (cast.Kind == EffectKind.Rush)
+            StrongRush.Apply(cast);
+        if (cast.Kind == EffectKind.Trap)
+            TrapView.Apply(cast);
         if (cast.Kind == EffectKind.Breath)
             Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
@@ -197,34 +229,15 @@ internal static class Projection
     }
 }
 
-internal static class Dash
-{
-    public static bool Begin(ChefController chef)
-    {
-        if (!UiProbe.AllowSceneEffect)
-            return false;
-        RatLab.API.Capture.BlockGrabs(chef, DashRules.Duration);
-        FieldEffects.Emit(chef, EffectKind.Dash);
-        return true;
-    }
-}
-
-internal static class Ticket
-{
-    public static bool Tick() => false;
-    public static bool Begin(ChefController chef)
-    {
-        if (!UiProbe.AllowSceneEffect)
-            return false;
-        FieldEffects.Emit(chef, EffectKind.Ticket);
-        return true;
-    }
-}
-
-// Exercise the real chef dispatch, cooldown and network warning. Flight, contact and bottle
-// physics require the scene. The warning names the held object, not the chef.
+// Keep the local hold/release boundary and targeted launch. Flight, aiming geometry,
+// contact and bottle physics require the scene.
 internal static class Bowling
 {
+    private static ChefController _chef;
+    private static RatController _rat;
+    private static PickUpInteractable _item;
+    public static bool Aiming => _chef;
+
     public static void InterruptSwap(RatController first, RatController second) { }
     public static bool Ready(ChefController chef)
     {
@@ -238,21 +251,64 @@ internal static class Bowling
 
     public static bool Begin(ChefController chef)
     {
-        if (!UiProbe.AllowSceneEffect || !Ready(chef))
+        if (!UiProbe.AllowSceneEffect || !Ready(chef) || !chef.IsServer || RatStatus.Interacting(chef))
+            return false;
+        if (chef.HeldObject)
+        {
+            chef.HeldObject.DropServerRpc(new(chef));
+            return !chef.HeldObject;
+        }
+        var rat = chef.HeldRat;
+        rat.pickup.DropRatServerRpc(new(rat), new(chef));
+        if (rat.IsHeldByChef || chef.HeldRat)
             return false;
         Session.Emit(new Cast
         {
             Kind = EffectKind.Bowling,
-            Actor = chef.HeldRat ? chef.HeldRat.NetworkObjectId : chef.HeldObject.NetworkObjectId,
+            Actor = rat.NetworkObjectId,
             Start = Time.time,
-            Z = BowlingRules.Speed
-        });
+            Z = BowlingRules.Speed,
+            Yaw = 1
+        }, rat.OwnerClientId);
         return true;
+    }
+
+    public static bool PollAim(ChefController chef, bool ready)
+    {
+        var input = InputController.instance;
+        bool started = input.GetSprintStarted();
+        bool released = input.GetSprintEnded();
+        if (!started && !Aiming)
+            return false;
+        if (!ready || !Ready(chef) || !UiProbe.AllowSceneEffect ||
+            (Aiming && (_chef != chef || _rat != chef.HeldRat || _item != chef.HeldObject)))
+        {
+            CancelAim();
+            if (started)
+                NativeHud.Denied();
+            return false;
+        }
+        if (released || !input.GetSprint())
+        {
+            CancelAim();
+            return released;
+        }
+        _chef = chef;
+        _rat = chef.HeldRat;
+        _item = chef.HeldObject;
+        return false;
+    }
+
+    public static void CancelAim()
+    {
+        _chef = null;
+        _rat = null;
+        _item = null;
     }
 
     public static bool Tick() => false;
     public static bool Move(RatController rat) => false;
-    public static void Reset() { }
+    public static void Reset() => CancelAim();
 }
 
 // Camera and controls still run through PuppetView. Rendering needs the Unity scene.

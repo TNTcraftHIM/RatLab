@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace RatLab.Config;
 
-/// <summary>房主本地的大厅便签。只读原场景的排版，不参与网络生成或物理交互。</summary>
+/// <summary>每位玩家本地的大厅便签。只读原场景的排版，不参与网络生成或物理交互。</summary>
 internal sealed class LobbyNote
 {
     private Transform _note, _slot;
@@ -17,7 +17,7 @@ internal sealed class LobbyNote
         if (!enabled && !_ink)
             return;
         var game = GameManager.instance;
-        if (!game || !game.IsHost || game.CurrentGameState.Value != GameState.InLobby)
+        if (!game || game.CurrentGameState.Value != GameState.InLobby)
         {
             if (_ink)
                 Clear();

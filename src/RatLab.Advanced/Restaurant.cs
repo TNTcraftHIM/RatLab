@@ -12,7 +12,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Restaurant
 {
-    // 1–6 为法阵的原茶几和五块地面。7–13 是实测家具表面，14 是保留原位的电脑。
+    // 1–6 为法阵，7–13 为家具表面，14 为原电脑。15、16 为墙上新点，17、18 只供巡览原位。
     private static readonly (Location Room, float X, float Y, float Z, float Turn)[] Sites =
     {
         (Location.BackOffice, -11.855f, .454f, .330f, 0),
@@ -28,13 +28,21 @@ internal static class Restaurant
         (Location.Kitchen, -2.45f, .359f, -2.27f, 0),        // 中岛下层
         (Location.MainRestaurant, 0, 1.146f, 7.225f, 180),   // 靠窗双人桌
         (Location.Bar, 5.63f, .345f, -5.20f, 270),           // 出酒台下层
-        (Location.BackOffice, -6.785f, 1.104f, .850f, 246.69f)
+        (Location.BackOffice, -6.785f, 1.104f, .850f, 246.69f),
+        (Location.MainRestaurant, -3.80f, 2.360f, 8.799f, 0), // 西侧书柜旁
+        (Location.StorageRoom, .949f, 2.311f, -14.350f, 180), // 东墙壁架
+        (Location.Entrance, 13.593f, 1.533f, 8.789f, 0),
+        (Location.StorageRoom, -4.949f, 1.747f, -14.099f, 0)
     };
     internal static readonly GameGoal[] Goals =
-        { GameGoal.RingBell, GameGoal.PrankCall, GameGoal.StealRing, GameGoal.HackComputer };
+    {
+        GameGoal.RingBell, GameGoal.PrankCall, GameGoal.StealRing, GameGoal.HackComputer,
+        GameGoal.TriggerAlarm, GameGoal.ChewCables
+    };
     private static readonly List<(Transform Item, Pose Home)> Originals = new();
     private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
     private static (GameObject Item, Transform Box) _ring;
+    private static (NewAlarmInteractable Device, Vector3 ButtonHome) _alarm;
     private static int _last, _layout;
     // 切换场景后，已销毁的机关不能继续提供上一局地点。
     internal static int Layout
@@ -68,7 +76,7 @@ internal static class Restaurant
     internal static Quaternion Rotation(int site) => Quaternion.Euler(0, Sites[site - 1].Turn, 0);
     internal static Location Room(int site) => Sites[site - 1].Room;
 
-    internal static string SiteName(int site) => site is > 0 and <= 14 and not 11 and not 13
+    internal static string SiteName(int site) => site is > 0 and not 11 and not 13 && site <= Sites.Length
         ? Room(site).TranslateEnum() : string.Empty;
 
     private static int RevealedSite(GameGoal goal)
@@ -118,6 +126,9 @@ internal static class Restaurant
             if (entry.Item)
                 entry.Item.SetPositionAndRotation(entry.Home.position, entry.Home.rotation);
         Originals.Clear();
+        if (_alarm.Device && _alarm.Device.Button)
+            SetButtonRest(_alarm.Device, _alarm.ButtonHome);
+        _alarm = default;
         foreach (var entry in Detached)
             if (entry.Mesh)
                 entry.Group.PushRuntimeRenderer(entry.Mesh);
@@ -167,12 +178,18 @@ internal static class Restaurant
         int bellSite = Seating.Site(layout, 1);
         int phoneSite = Seating.Site(layout, 2);
         int boxSite = Seating.Site(layout, 3);
+        int alarmSite = Seating.Site(layout, 5);
+        int cableSite = Seating.Site(layout, 6);
         var altar = altarSite == 0 ? null : Object.FindAnyObjectByType<Pentagram>();
         var bell = bellSite == 0 ? null : Object.FindAnyObjectByType<BellInteractable>();
         var phone = phoneSite == 0 ? null : Object.FindAnyObjectByType<PhoneInteractable>();
         var box = boxSite == 0 ? null : GameObject.Find("ring_box");
+        var alarm = alarmSite == Seating.DiningAlarm ? Object.FindAnyObjectByType<NewAlarmInteractable>() : null;
+        var cables = cableSite == Seating.EastBox ? Object.FindAnyObjectByType<ElectricalBox>() : null;
         if ((altarSite != 0 && !altar) || (bellSite != 0 && !bell) ||
-            (phoneSite != 0 && !phone) || (boxSite != 0 && !box))
+            (phoneSite != 0 && !phone) || (boxSite != 0 && !box) ||
+            (alarmSite == Seating.DiningAlarm && !CanMoveAlarm(alarm)) ||
+            (cableSite == Seating.EastBox && !CanMoveCables(cables)))
             return false;
         if (altar)
             Move(altar.transform, Place(altarSite), Rotation(altarSite));
@@ -188,7 +205,46 @@ internal static class Restaurant
             _ring = (GameObject.Find("RingInteractable"), box.transform);
             Move(box.transform, Place(boxSite) + Vector3.up * .045f, Rotation(boxSite));
         }
+        if (alarm)
+        {
+            _alarm = (alarm, ButtonRest(alarm));
+            var offset = _alarm.ButtonHome - alarm.transform.position;
+            var turn = Rotation(alarmSite);
+            Move(alarm.transform, Place(alarmSite), turn);
+            SetButtonRest(alarm, alarm.transform.position + turn * offset);
+        }
+        if (cables)
+            Move(cables.transform, Place(cableSite), Rotation(cableSite));
         return true;
+    }
+
+    private static bool CanMoveAlarm(NewAlarmInteractable alarm) =>
+        alarm && alarm.IsSpawned && alarm.NetworkManager == NetworkManager.Singleton &&
+        alarm.Button && alarm.Button.IsChildOf(alarm.transform) &&
+        alarm.ButtonTarget && alarm.ButtonTarget.IsChildOf(alarm.transform);
+
+    // 即使已咬断，原线和断线模型也要一同换位。开关门和谜题进度仍由原版控制。
+    private static bool CanMoveCables(ElectricalBox box)
+    {
+        if (!box || !box.IsSpawned || box.NetworkManager != NetworkManager.Singleton ||
+            !box.DoorHingeTransform || !box.DoorHingeTransform.IsChildOf(box.transform))
+            return false;
+        var cables = box.GetComponentsInChildren<CutCableInteractable>(true);
+        foreach (var cable in cables)
+            if (!cable.BrokenCable || !cable.BrokenCable.transform.IsChildOf(box.transform))
+                return false;
+        return cables.Length == 4;
+    }
+
+    // 原版 OnNetworkSpawn 缓存弹簧的世界坐标。以原静止点为准，不能把正在按下的位置当成新原点。
+    private static ref Vector3 ButtonRest(NewAlarmInteractable alarm) =>
+        ref AccessTools.FieldRefAccess<NewAlarmInteractable, Vector3>(alarm, "buttonStartPos");
+
+    private static void SetButtonRest(NewAlarmInteractable alarm, Vector3 point)
+    {
+        alarm.Button.position = point;
+        ButtonRest(alarm) = point;
+        AccessTools.FieldRefAccess<NewAlarmInteractable, Vector3>(alarm, "buttonVelo") = Vector3.zero;
     }
 
     // 静态遮挡数据仍以旧房间为准。只移出已搬动的模型，保留全场其它物体的剔除。

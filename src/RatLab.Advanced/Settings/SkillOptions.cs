@@ -44,7 +44,7 @@ internal sealed class SkillOptions
     }
 
     private Tuning _values = Tuning.Defaults;
-    private readonly Slider[] _chase, _support, _chef;
+    private readonly Slider[] _chase, _support, _chef, _rush, _hunt;
     private readonly List<Slider> _rebalanced = new();
 
     internal SkillOptions(ConfigFile config)
@@ -123,7 +123,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.ChefLargeCd), () => Text["skill.chef-large-cd"],
                 _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
             Bind(nameof(Tuning.Scarecrow), () => Text.Format("skill.scarecrow", Words.StyleName(ChefStyle.Scarecrow)),
-                _values.Scarecrow, 1, 20, n => _values.Scarecrow = n),
+                _values.Scarecrow, 1, 20, n => _values.Scarecrow = n, rebalanced: true),
             Bind(nameof(Tuning.RecallWindupTenths), () => Text["skill.recall-windup"],
                 _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10),
             Bind(nameof(Tuning.RecallRecoveryTenths), () => Text["skill.recall-recovery"],
@@ -139,6 +139,22 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.CageCd), () => Text["skill.cage-cd"],
                 _values.CageCd, 5, 180, n => _values.CageCd = n)
         };
+        _rush = new[]
+        {
+            Bind(nameof(Tuning.StrongCd), () => Text["skill.strong-cd"],
+                _values.StrongCd, Tuning.StrongCdMin, Tuning.StrongCdMax, n => _values.StrongCd = n),
+            Bind(nameof(Tuning.StrongCost), () => Text["skill.strong-cost"],
+                _values.StrongCost, Tuning.StrongCostMin, Tuning.StrongCostMax, n => _values.StrongCost = n)
+        };
+        _hunt = new[]
+        {
+            Bind(nameof(Tuning.HuntSeconds), () => Text["skill.hunt-time"],
+                _values.HuntSeconds, Tuning.HuntSecondsMin, Tuning.HuntSecondsMax, n => _values.HuntSeconds = n),
+            Bind(nameof(Tuning.HuntSpeed), () => Text["skill.hunt-speed"],
+                _values.HuntSpeed, Tuning.HuntSpeedMin, Tuning.HuntSpeedMax, n => _values.HuntSpeed = n),
+            Bind(nameof(Tuning.HuntPressure), () => Text["skill.hunt-pressure"],
+                _values.HuntPressure, Tuning.HuntPressureMin, Tuning.HuntPressureMax, n => _values.HuntPressure = n)
+        };
     }
 
     internal Tuning Snapshot()
@@ -149,6 +165,10 @@ internal sealed class SkillOptions
             slider.Read();
         foreach (var slider in _chef)
             slider.Read();
+        foreach (var slider in _rush)
+            slider.Read();
+        foreach (var slider in _hunt)
+            slider.Read();
         return _values;
     }
 
@@ -157,9 +177,25 @@ internal sealed class SkillOptions
         panel.Page(Text, "page.chase", p => Page(p, _chase));
         panel.Page(Text, "page.support", p => Page(p, _support));
         panel.Page(Text, "page.chef-skills", p => Page(p, _chef, Text["skill.chef-note"]));
+        panel.Page(Text, "page.rush-hunt", RushAndHunt);
         if (_rebalanced.Exists(s => s.Changed) && panel.Button(Text["skill.rebalance"]))
             foreach (var setting in _rebalanced)
                 setting.Restore();
+    }
+
+    private void RushAndHunt(Panel panel)
+    {
+        bool reset = panel.Button(Text["page.reset"]);
+        panel.Note(Text["skill.note"]);
+        panel.Note(Text.Format("skill.strong-note", Words.JobName(Job.Strongman)));
+        foreach (var entry in _rush)
+            entry.Draw(panel, reset);
+        panel.Note(Text["skill.rush-note"]);
+        panel.Note(Text.Format("skill.hunt-note", Words.StyleName(ChefStyle.Hunter), HuntRules.MaxTier));
+        foreach (var entry in _hunt)
+            entry.Draw(panel, reset);
+        panel.Note(Text["skill.pressure-note"]);
+        panel.Note(Text.Format("skill.rescue-note", Words.JobName(Job.Mole)));
     }
 
     private static void Page(Panel panel, Slider[] entries, string note = null)

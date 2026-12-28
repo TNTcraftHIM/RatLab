@@ -9,15 +9,14 @@ namespace RatLab.Advanced;
 /// <summary>房主追踪原物的实际位移。鼠由身体拥有者移动，药瓶走原版脱手后的刚体。</summary>
 internal sealed class Bowling
 {
-    private const float Warning = 0, Launch = 1, Stop = 2;
+    private const float Launch = 1, Stop = 2;
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly RaycastHit[] Hits = new RaycastHit[32];
     private static readonly Collider[] Overlaps = new Collider[16];
-    private static Bowling _shot;
-    private static GameObject _warning;
+    private static Bowling _aim, _shot;
     private static RatController _owner;
     private static Vector3 _speed;
-    private static double _lastWarning = -1, _lastLaunch = -1;
+    private static double _lastLaunch = -1;
     private static float _elapsed;
 
     private readonly ChefController _chef;
@@ -26,10 +25,10 @@ internal sealed class Bowling
     private readonly Rigidbody _bottle;
     private readonly NetworkVariable<NetworkBehaviourReference> _holder;
     private readonly float _radius;
-    private readonly Vector3 _aim;
     private readonly double _start;
+    private LineRenderer _arc, _marker;
     private Vector3 _origin, _previous, _velocity;
-    private bool _released, _airborne;
+    private bool _airborne;
     private Impact _impact;
 
     // 刚体可能在两次 Update 之间落地并弹起。只记录第一次物理接触，不覆盖原版碰撞音效。
@@ -50,7 +49,9 @@ internal sealed class Bowling
 
     private Vector3 Position => _bottle ? _bottle.worldCenterOfMass : _rat.CharacterController.bounds.center;
 
-    private static bool Target(RatController rat) => RatStatus.CanLocate(rat) && RatStatus.CurrentBody(rat);
+    // 客机只用本机可见的控制权预估接触点。房主结算时仍核对在线名单。
+    private static bool Target(RatController rat) => RatStatus.CanLocate(rat) &&
+        (rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId);
 
     // 尸体和暂时离体的原身仍可投掷，但已掉线的拥有者无法执行飞行。
     private static bool Projectile(RatController rat) => rat.RatStateVar.Value == RatController.RatState.Dead
@@ -61,7 +62,7 @@ internal sealed class Bowling
     internal static void InterruptSwap(RatController first, RatController second)
     {
         var shot = _shot;
-        if (shot != null && shot._released && shot._rat && (shot._rat == first || shot._rat == second))
+        if (shot != null && shot._rat && (shot._rat == first || shot._rat == second))
             shot.Finish(null);
     }
 
@@ -87,10 +88,6 @@ internal sealed class Bowling
         _holder = _rat ? _rat.HeldByVar : _item.HeldByVar;
         _radius = _rat ? _rat.CharacterController.bounds.extents.x : BottleRadius(_item);
         _start = chef.NetworkManager.ServerTime.Time;
-        var eye = chef.CameraPositionTransform;
-        var ray = eye.forward * BowlingRules.Range;
-        float distance = Blocked(eye.position, ray, 0, _item, out var wall) ? wall.distance : BowlingRules.Range;
-        _aim = eye.position + eye.forward * distance;
     }
 
     private static float BottleRadius(PickUpInteractable item)
@@ -102,35 +99,100 @@ internal sealed class Bowling
         return BowlingRules.BottleRadius(box.size.x, box.size.z, scale.x, scale.z);
     }
 
+    public static bool Aiming => _aim != null;
+
+    // 只有按下才能进入瞄准。中途捡起新投掷物、冷却刚好结束或菜单返回都不能补发。
+    public static bool PollAim(ChefController chef, bool ready)
+    {
+        var input = InputController.instance;
+        bool started = input.GetSprintStarted();
+        if (!started && !Aiming)
+            return false;
+        if (!ready || !Ready(chef) || !chef.CameraPositionTransform || !chef.CharacterController || chef.GetCurrentInteractable() ||
+            (Aiming && (_aim._chef != chef || _aim._rat != chef.HeldRat || _aim._item != chef.HeldObject)))
+        {
+            CancelAim();
+            if (started)
+                NativeHud.Denied();
+            return false;
+        }
+
+        // 同帧松开和暂停或丢弃时，原版可能还没切屏或清空持有关系。
+        bool released = input.GetSprintEnded();
+        if ((!released && !input.GetSprint()) || input.GetPauseTriggered() || DropRequested(chef, input))
+        {
+            CancelAim();
+            return false;
+        }
+        var aim = _aim ?? new Bowling(chef);
+        if (!aim.Prepare())
+        {
+            CancelAim();
+            NativeHud.Denied();
+            return false;
+        }
+        if (released)
+        {
+            CancelAim();
+            return true;
+        }
+        if (!Aiming)
+        {
+            _aim = aim;
+            aim._holder.OnValueChanged += aim.Interrupted;
+        }
+        aim.Preview();
+        return false;
+    }
+
+    private static bool DropRequested(ChefController chef, InputController input)
+    {
+        if (!input.GetInteractionStartTriggered(InteractionKey.Use))
+            return false;
+        Interactable held = chef.HeldRat ? chef.HeldRat.GetComponentInChildren<RatPickupInteractable>() : chef.HeldObject;
+        return held && chef.PossibleInteractables.Contains(held);
+    }
+
+    public static void CancelAim()
+    {
+        _aim?.Detach();
+        _aim = null;
+    }
+
     public static bool Begin(ChefController chef)
     {
         if (_shot != null || !Ready(chef) || !chef.IsServer || !chef.CameraPositionTransform ||
             !chef.CharacterController || Round.ControlledPlayer(chef.OwnerClientId) != chef || RatStatus.Interacting(chef))
             return false;
         var shot = new Bowling(chef);
-        if (!shot.Prepare())
+        if (!shot.Prepare() || !shot.Release())
             return false;
         _shot = shot;
         shot._holder.OnValueChanged += shot.Interrupted;
-        shot.Send(Warning);
+        if (shot._rat)
+            shot.Send(Launch);
         return true;
     }
 
-    // 预警期间可以移动。锁住起手时的准星点，在脱手前按实际手位重新计算，不追踪目标。
+    // 预览每帧跟随手位和准星。松开只请求施放，房主独立计算同一条弹道。
     private bool Prepare()
     {
-        var delta = _aim - Position;
+        _origin = Position;
+        var eye = _chef.CameraPositionTransform;
+        var ray = eye.forward * BowlingRules.Range;
+        float distance = Blocked(eye.position, ray, 0, _item, out var wall) ? wall.distance : BowlingRules.Range;
+        var delta = eye.position + eye.forward * distance - _origin;
         float seconds = BowlingRules.TravelTime(delta.magnitude);
         _velocity = delta / seconds - Physics.gravity * (.5f * seconds);
         if (!Valid(_velocity))
             return false;
         // 转身时手可能已穿过薄墙。检查从身体到手的整段及手上的空间。
         var center = _chef.CharacterController.bounds.center;
-        int count = Physics.OverlapSphereNonAlloc(Position, _radius * .95f, Overlaps, Walls, QueryTriggerInteraction.Ignore);
+        int count = Physics.OverlapSphereNonAlloc(_origin, _radius * .95f, Overlaps, Walls, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < count; i++)
             if (Obstacle(Overlaps[i], _item))
                 return false;
-        return count < Overlaps.Length && !Blocked(center, Position - center, _radius, _item, out _);
+        return count < Overlaps.Length && !Blocked(center, _origin - center, _radius, _item, out _);
     }
 
     private static bool Valid(Vector3 velocity) => velocity.sqrMagnitude is > .01f and < 225f;
@@ -140,19 +202,21 @@ internal sealed class Bowling
         Session.Emit(new Cast
         {
             Kind = EffectKind.Bowling,
-            Actor = _rat ? _rat.NetworkObjectId : _item.NetworkObjectId,
+            Actor = _rat.NetworkObjectId,
             Start = _start,
             X = _velocity.x,
             Y = _velocity.y,
             Z = _velocity.z,
             Yaw = phase
-        }, phase == Warning ? null : _rat.OwnerClientId);
+        }, _rat.OwnerClientId);
     }
 
-    // 放下又拿回同一件物品也算中断。主动投出前先退订，飞行中重新被拿起也会失效。
+    // 放下又拿回同一件物品也算中断。脱手前预览已经退订，飞行中重新被拿起则停止飞行。
     private void Interrupted(NetworkBehaviourReference previous, NetworkBehaviourReference current)
     {
-        if (_shot == this)
+        if (_aim == this)
+            CancelAim();
+        else if (_shot == this)
             Finish(null);
     }
 
@@ -165,40 +229,25 @@ internal sealed class Bowling
             Round.ControlledPlayer(shot._chef.OwnerClientId) != shot._chef)
             return shot.Finish(null);
         float age = (float)(shot._chef.NetworkManager.ServerTime.Time - shot._start);
-        if (age >= BowlingRules.Windup + BowlingRules.Flight)
-            return shot.Finish(null);
-        if (!shot._released)
-            return age >= BowlingRules.Windup && shot.Release();
-        return shot.Sample(age - BowlingRules.Windup);
+        return age >= BowlingRules.Flight ? shot.Finish(null) : shot.Sample(age);
     }
 
     private bool Release()
     {
-        if (!Ready(_chef) || _chef.HeldRat != _rat || _chef.HeldObject != _item || !_chef.CharacterController || !Prepare() ||
-            RatStatus.Interacting(_chef))
-            return Finish(null);
-        _holder.OnValueChanged -= Interrupted;
-        _origin = _previous = Position;
+        _previous = _origin;
         if (_rat)
         {
             var grip = _rat.GetComponentInChildren<RatPickupInteractable>();
             if (!grip || !grip.IsSpawned || grip.Rat != _rat)
-                return Finish(null);
+                return false;
             grip.DropRatServerRpc(new(_rat), new(_chef));
-            if (_shot != this || _rat.IsHeldByChef || _chef.HeldRat)
-                return Finish(null);
-            Send(Launch);
+            return !_rat.IsHeldByChef && !_chef.HeldRat;
         }
-        else
-        {
-            if (!BowlingPoison.Throw(_chef, _item, _velocity) || _shot != this)
-                return Finish(null);
-            _impact = _item.gameObject.AddComponent<Impact>();
-            _impact.PreviousMode = _bottle.collisionDetectionMode;
-            _bottle.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-        }
-        _released = true;
-        _holder.OnValueChanged += Interrupted;
+        if (!BowlingPoison.Throw(_chef, _item, _velocity))
+            return false;
+        _impact = _item.gameObject.AddComponent<Impact>();
+        _impact.PreviousMode = _bottle.collisionDetectionMode;
+        _bottle.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         return true;
     }
 
@@ -221,8 +270,7 @@ internal sealed class Bowling
         if (!BowlingRules.OnArc(age, (current - _origin).magnitude, Mathf.Sqrt(deviation)))
             return Finish(null);
 
-        bool blocked = Blocked(_previous, step, _radius, _item, out var wall);
-        var hit = First(_previous, step, blocked ? wall.distance : float.PositiveInfinity);
+        var hit = First(_previous, step, out bool blocked, out var wall, out _);
         if (hit)
             return Finish(hit);
         if (blocked)
@@ -243,21 +291,23 @@ internal sealed class Bowling
         return false;
     }
 
-    private RatController First(Vector3 origin, Vector3 step, float wall)
+    private RatController First(Vector3 origin, Vector3 step, out bool blocked, out RaycastHit wall, out float best)
     {
+        blocked = Blocked(origin, step, _radius, _item, out wall);
+        float limit = blocked ? wall.distance : float.PositiveInfinity;
         var direction = step.normalized;
         float length = step.magnitude;
-        float best = float.PositiveInfinity;
+        best = float.PositiveInfinity;
         RatController target = null;
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (rat == _rat || !Target(rat) || !rat.CharacterController)
+            if (!rat || rat == _rat || !rat.CharacterController)
                 continue;
             var bounds = rat.CharacterController.bounds;
             var delta = bounds.center - origin;
             float radius = _radius + bounds.extents.x + (_bottle ? BowlingRules.BottleMargin : BowlingRules.RatMargin);
-            float first = BowlingRules.Contact(Vector3.Dot(delta, direction), delta.sqrMagnitude, radius, length, wall);
-            if (!(first < best))
+            float first = BowlingRules.Contact(Vector3.Dot(delta, direction), delta.sqrMagnitude, radius, length, limit);
+            if (!(first < best) || !Target(rat))
                 continue;
             var contact = origin + direction * first;
             if (Blocked(contact, bounds.center - contact, 0, _item, out _))
@@ -291,7 +341,7 @@ internal sealed class Bowling
             return false;
         _shot = null;
         Detach();
-        if (_released && _rat && _rat.IsSpawned)
+        if (_rat && _rat.IsSpawned)
             Send(Stop);
         if (!target)
             return false;
@@ -306,6 +356,11 @@ internal sealed class Bowling
     private void Detach()
     {
         _holder.OnValueChanged -= Interrupted;
+        if (_arc)
+        {
+            _arc.gameObject.SetActive(false);
+            Object.Destroy(_arc.gameObject);
+        }
         if (!_impact)
             return;
         if (_bottle)
@@ -351,20 +406,7 @@ internal sealed class Bowling
         var speed = new Vector3(cast.X, cast.Y, cast.Z);
         if (!Valid(speed))
             return;
-        if (cast.Yaw == Warning)
-        {
-            var chef = Stealth.CurrentChef(game);
-            float left = (float)(cast.Start + BowlingRules.Windup - now);
-            if (!chef || !BowlingRules.Newer(cast.Start, _lastWarning, now, BowlingRules.Windup))
-                return;
-            _lastWarning = cast.Start;
-            if (chef.HeldRat && chef.HeldRat.NetworkObjectId == cast.Actor && chef.HeldRat.CharacterController)
-                Warn(chef.HeldRat.CharacterController.bounds.center, speed, left, null);
-            else if (chef.HeldObject && chef.HeldObject.NetworkObjectId == cast.Actor && BowlingPoison.Ready(chef.HeldObject))
-                Warn(chef.HeldObject.GetComponent<Rigidbody>().worldCenterOfMass, speed, left, chef.HeldObject);
-            return;
-        }
-        if (cast.Yaw != Launch || !BowlingRules.Newer(cast.Start, _lastLaunch, now, BowlingRules.Windup + BowlingRules.Flight))
+        if (cast.Yaw != Launch || !BowlingRules.Newer(cast.Start, _lastLaunch, now, BowlingRules.Flight))
             return;
         foreach (var rat in game.RatControllers)
             if (rat && rat.IsOwner && rat.IsSpawned && rat.NetworkObjectId == cast.Actor)
@@ -383,7 +425,7 @@ internal sealed class Bowling
         if (!_owner || _owner != rat)
             return false;
         if (Session.Epoch == 0 || !rat.IsOwner || !rat.IsSpawned || !rat.CharacterController || !rat.CharacterController.enabled ||
-            rat.NetworkManager.ServerTime.Time >= _lastLaunch + BowlingRules.Windup + BowlingRules.Flight ||
+            rat.NetworkManager.ServerTime.Time >= _lastLaunch + BowlingRules.Flight ||
             rat.EnteredObject || rat.GetCurrentTeleport() || rat.IsInCage() || Puppet.IsShell(rat) ||
             (_elapsed > 0 && rat.IsHeldByChef))
         {
@@ -393,7 +435,7 @@ internal sealed class Bowling
         if (rat.IsHeldByChef)
             return false;
         float dt = Time.fixedDeltaTime;
-        var step = (_speed + Physics.gravity * BowlingRules.Midpoint(_elapsed, dt)) * dt;
+        var step = Step(_speed, _elapsed, dt);
         var body = rat.CharacterController;
         var flags = body.Move(step);
         rat.Velocity = Vector3.zero;
@@ -405,44 +447,77 @@ internal sealed class Bowling
         return true;
     }
 
-    private static void Warn(Vector3 point, Vector3 velocity, float seconds, PickUpInteractable item)
+    private static Vector3 Step(Vector3 velocity, float elapsed, float dt) =>
+        (velocity + Physics.gravity * BowlingRules.Midpoint(elapsed, dt)) * dt;
+
+    private void CreatePreview()
     {
-        if (_warning)
-            Object.Destroy(_warning);
-        _warning = new GameObject("RatLab · 保龄球");
-        var line = _warning.AddComponent<LineRenderer>();
-        line.sharedMaterial = Graphic.defaultGraphicMaterial;
-        line.startColor = new Color32(255, 86, 25, 255);
-        line.endColor = new Color32(255, 221, 71, 255);
-        line.startWidth = .055f;
-        line.endWidth = .025f;
-        line.positionCount = 19;
-        line.SetPosition(0, point);
-        const float dt = .05f;
-        for (int i = 1; i <= 18; i++)
+        _arc = new GameObject("RatLab · 保龄球").AddComponent<LineRenderer>();
+        _arc.sharedMaterial = Graphic.defaultGraphicMaterial;
+        _arc.startColor = new Color32(255, 103, 25, 225);
+        _arc.endColor = new Color32(255, 230, 78, 255);
+        _arc.startWidth = .015f;
+        _arc.endWidth = .027f;
+        _marker = new GameObject("落点").AddComponent<LineRenderer>();
+        _marker.transform.SetParent(_arc.transform, false);
+        _marker.useWorldSpace = false;
+        _marker.sharedMaterial = _arc.sharedMaterial;
+        _marker.startColor = _marker.endColor = _arc.endColor;
+        _marker.startWidth = _marker.endWidth = .025f;
+        _marker.loop = true;
+        _marker.positionCount = 28;
+        for (int i = 0; i < _marker.positionCount; i++)
         {
-            var step = (velocity + Physics.gravity * BowlingRules.Midpoint((i - 1) * dt, dt)) * dt;
-            if (Blocked(point, step, 0, item, out var wall))
+            float angle = 2 * Mathf.PI * i / _marker.positionCount;
+            _marker.SetPosition(i, new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)));
+        }
+    }
+
+    // 用本帧的位置估算首次接触，实际命中仍只认房主收到的位移和刚体碰撞。
+    private void Preview()
+    {
+        if (!_arc)
+            CreatePreview();
+        const int steps = 24;
+        const float dt = BowlingRules.Flight / steps;
+        var point = _origin;
+        var normal = -_chef.CameraPositionTransform.forward;
+        float radius = .14f;
+        _arc.positionCount = steps + 1;
+        _arc.SetPosition(0, point);
+        for (int i = 1; i <= steps; i++)
+        {
+            var step = Step(_velocity, (i - 1) * dt, dt);
+            var hit = First(point, step, out bool blocked, out var wall, out float distance);
+            if (hit)
+                point += step.normalized * distance;
+            else if (!blocked)
+                point += step;
+            else if (wall.collider)
             {
-                line.SetPosition(i, wall.point);
-                line.positionCount = i + 1;
+                point = wall.point;
+                normal = wall.normal;
+                if (_bottle && normal.y > .65f)
+                    radius = BowlingRules.Splash;
+            }
+            _arc.SetPosition(i, point);
+            if (hit || blocked)
+            {
+                _arc.positionCount = i + 1;
                 break;
             }
-            point += step;
-            line.SetPosition(i, point);
         }
-        Object.Destroy(_warning, seconds);
+        _marker.transform.localScale = Vector3.one * radius;
+        _marker.transform.SetPositionAndRotation(point + normal * .012f, Quaternion.FromToRotation(Vector3.up, normal));
     }
 
     public static void Reset()
     {
+        CancelAim();
         _shot?.Detach();
         _shot = null;
         _owner = null;
-        _lastWarning = _lastLaunch = -1;
-        if (_warning)
-            Object.Destroy(_warning);
-        _warning = null;
+        _lastLaunch = -1;
         System.Array.Clear(Overlaps, 0, Overlaps.Length);
     }
 }

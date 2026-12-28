@@ -8,10 +8,14 @@ namespace RatLab.Advanced;
 internal static class CloakGuard
 {
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerController), "PerformInteractions")]
-    private static void HideInteractions(PlayerController __instance)
+    private static void PrepareInteractions(PlayerController __instance)
     {
-        if (__instance is ChefController chef && chef.IsControlled && LocalView.Cloaked(chef))
+        if (__instance is not ChefController chef || !chef.IsControlled)
+            return;
+        if (LocalView.Cloaked(chef))
             chef.PossibleInteractables.Clear();
+        else
+            CageMove.OfferBody(chef);
     }
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。

@@ -1,0 +1,263 @@
+using System;
+using System.Linq;
+using System.Text;
+using BepInEx;
+using BepInEx.Bootstrap;
+using RatLab.API;
+using Unity.Netcode;
+using UnityEngine;
+using Xunit;
+
+namespace RatLab.Tests.Transport;
+
+[Collection("Network transport")]
+public sealed class LobbySyncTests : IDisposable
+{
+    private const string Api = "ratlab.api=0.0.16";
+    private const string Local = "ratlab.advanced=0.0.16|" + Api;
+    private readonly NetworkManager _net = new() { IsHost = true };
+    private CustomMessagingManager Bus => _net.CustomMessagingManager;
+    private static GameManager Game => GameManager.instance;
+
+    public LobbySyncTests()
+    {
+        Time.unscaledTime = 0;
+        NetworkManager.Singleton = _net;
+        GameManager.instance = new GameManager();
+        _net.ConnectedClients.Add(0, new object());
+        _net.ConnectedClients.Add(7, new object());
+        foreach (string id in new[] { "ratlab.api", "other.mod", "ratlab.advanced", "ratlab.disabled" })
+            Chainloader.PluginInfos.Add(id, new PluginInfo
+            {
+                Metadata = new BepInPlugin(id, id, "0.0.16"),
+                Instance = id == "ratlab.disabled" ? null : new TestObject()
+            });
+    }
+
+    public void Dispose()
+    {
+        LobbySync.Close();
+        RatLab.Advanced.Session.Close();
+        Chainloader.PluginInfos.Clear();
+        GameManager.instance = null;
+        NetworkManager.Singleton = null;
+        Time.unscaledTime = 0;
+    }
+
+    private static byte[] Packet(byte kind, uint token, string text) =>
+        [kind, .. BitConverter.GetBytes(token), .. Encoding.UTF8.GetBytes(text)];
+
+    private void Poll(float at)
+    {
+        Time.unscaledTime = at;
+        LobbySync.Poll(Game);
+    }
+
+    private uint Guest()
+    {
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Poll(0);
+        var report = Assert.Single(Bus.Sent);
+        Assert.Equal(TestProtocol.Lobby, report.Channel);
+        Assert.Equal(0ul, report.Id);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, report.Delivery);
+        uint token = BitConverter.ToUInt32(report.Bytes, 1);
+        Assert.NotEqual(0u, token);
+        Assert.Equal(Packet(1, token, Local), report.Bytes);
+        return token;
+    }
+
+    [Fact]
+    public void HostCoalescesSettingsAndSendsOnlyToReportedMembers()
+    {
+        _net.ConnectedClients.Add(12, new object());
+        Poll(0);
+        Assert.Equal(TestProtocol.Lobby, LobbySync.Channel);
+        Assert.Equal(Local, LobbySync.Local);
+        Assert.Equal(Local, LobbySync.Reports[0]);
+        LobbySync.Publish("first");
+        Poll(.5f);
+        Assert.Empty(Bus.Sent);
+        Bus.Inject(7, Packet(1, 42, Api), TestProtocol.Lobby);
+        LobbySync.Publish("房间规则\t5\n地图");
+        Poll(1);
+        var packet = Assert.Single(Bus.Sent);
+        Assert.Equal(7ul, packet.Id);
+        Assert.Equal(TestProtocol.Lobby, packet.Channel);
+        Assert.Equal(NetworkDelivery.ReliableFragmentedSequenced, packet.Delivery);
+        Assert.Equal(Packet(2, 42, $"0\t{Local}\n7\t{Api}\n\n房间规则\t5\n地图"), packet.Bytes);
+        Bus.Inject(7, Packet(1, 42, Api), TestProtocol.Lobby);
+        Poll(2);
+        Assert.Single(Bus.Sent);
+        LobbySync.Publish("next");
+        Poll(2.125f);
+        Assert.Equal(2, Bus.Sent.Count);
+        LobbySync.Publish("latest");
+        Poll(2.5f);
+        Assert.Equal(2, Bus.Sent.Count);
+        Poll(2.625f);
+        Assert.Equal(3, Bus.Sent.Count);
+        Assert.Equal(Packet(2, 42, $"0\t{Local}\n7\t{Api}\n\nlatest"), Bus.Sent[^1].Bytes);
+        Bus.Inject(12, Packet(1, 91, Local), TestProtocol.Lobby);
+        Poll(4);
+        string roster = $"0\t{Local}\n7\t{Api}\n12\t{Local}\n\nlatest";
+        Assert.Equal(Packet(2, 42, roster), Bus.Sent.Last(p => p.Id == 7).Bytes);
+        Assert.Equal(Packet(2, 91, roster), Bus.Sent.Last(p => p.Id == 12).Bytes);
+        _net.Disconnect(7);
+        Assert.False(LobbySync.Reports.ContainsKey(7));
+        Poll(5);
+        Assert.Equal(Packet(2, 91, $"0\t{Local}\n12\t{Local}\n\nlatest"), Bus.Sent[^1].Bytes);
+    }
+
+    [Fact]
+    public void SnapshotLimitCountsUtf8BytesAndRejectedUpdatesKeepThePreviousRules()
+    {
+        Poll(0);
+        Bus.Inject(7, Packet(1, 77, Api), TestProtocol.Lobby);
+        string full = new string('鼠', 5461) + "\n";
+        Assert.Equal(16 * 1024, Encoding.UTF8.GetByteCount(full));
+        LobbySync.Publish(full);
+        Poll(1);
+        var sent = Assert.Single(Bus.Sent);
+        Assert.Equal(Packet(2, 77, $"0\t{Local}\n7\t{Api}\n\n" + full), sent.Bytes);
+        LobbySync.Publish(full + ".");
+        LobbySync.Publish("nul\0");
+        LobbySync.Publish("\ud800");
+        Poll(2);
+        Assert.Single(Bus.Sent);
+        Assert.Equal(full, LobbySync.Snapshot);
+        LobbySync.Publish("");
+        Poll(3);
+        Assert.Equal(Packet(2, 77, $"0\t{Local}\n7\t{Api}\n\n"), Bus.Sent[^1].Bytes);
+    }
+
+    [Fact]
+    public void RejoiningWithTheSameClientIdCannotReceiveUntilTheNewReport()
+    {
+        Poll(0);
+        Bus.Inject(7, Packet(1, 17, Api), TestProtocol.Lobby);
+        Poll(1);
+        Assert.Single(Bus.Sent);
+        _net.Disconnect(7);
+        _net.ConnectedClients.Add(7, new object());
+        LobbySync.Publish("updated");
+        Poll(2);
+        Assert.Single(Bus.Sent);
+        Bus.Inject(7, Packet(1, 18, Local), TestProtocol.Lobby);
+        Poll(3);
+        Assert.Equal(Packet(2, 18, $"0\t{Local}\n7\t{Local}\n\nupdated"), Bus.Sent[^1].Bytes);
+        var old = Bus;
+        _net.ShutdownInProgress = true;
+        Poll(4);
+        Assert.False(old.Registered(TestProtocol.Lobby));
+        Assert.Empty(LobbySync.Reports);
+        Assert.Equal(0, _net.DisconnectSubscribers);
+    }
+
+    [Fact]
+    public void GuestRetriesUntilItsOwnSnapshotArrivesAndDropsThePreviousLobbyToken()
+    {
+        uint token = Guest();
+        Poll(1.875f);
+        Assert.Single(Bus.Sent);
+        Poll(2);
+        Assert.Equal(2, Bus.Sent.Count);
+        Assert.Equal(Bus.Sent[0].Bytes, Bus.Sent[1].Bytes);
+        var snapshot = Packet(2, token, $"0\t{Api}\n7\t{Local}\n\n地图\t1");
+        Bus.Inject(0, snapshot, TestProtocol.Lobby);
+        Assert.Equal("地图\t1", LobbySync.Snapshot);
+        Assert.Equal(Api, LobbySync.Reports[0]);
+        Assert.Equal(Local, LobbySync.Reports[7]);
+        Poll(20);
+        Assert.Equal(2, Bus.Sent.Count);
+        Game.CurrentGameState.Value = GameState.InGame;
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Equal(0, _net.DisconnectSubscribers);
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+        Assert.True(string.IsNullOrEmpty(LobbySync.Snapshot));
+        Game.CurrentGameState.Value = GameState.InLobby;
+        Poll(21);
+        Assert.NotEqual(token, BitConverter.ToUInt32(Bus.Sent[^1].Bytes, 1));
+        Bus.Inject(0, snapshot, TestProtocol.Lobby);
+        Assert.True(string.IsNullOrEmpty(LobbySync.Snapshot));
+        _net.Disconnect(0);
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.Equal(0, Game.CurrentGameState.Subscribers);
+    }
+
+    [Fact]
+    public void HostRejectsMalformedOrUnattributedReports()
+    {
+        Poll(0);
+        var valid = Packet(1, 17, Api);
+        Bus.Inject(0, valid, TestProtocol.Lobby);
+        Bus.Inject(99, valid, TestProtocol.Lobby);
+        Bus.Inject(7, valid, TestProtocol.Channel);
+        Bus.Inject(7, Packet(2, 17, Api), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 0, Api), TestProtocol.Lobby);
+        Bus.Inject(7, [1, 17], TestProtocol.Lobby);
+        Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
+        foreach (string invalid in new[] { "", "other=0.0.16", "ratlab.config=0.0.16", "ratlab.api=oops",
+            Api + "|" + Api, Api + "|ratlab.advanced=0.0.16", Api + "\n", Api + "\0", new string('x', 513) })
+            Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
+        Poll(1);
+        Assert.Empty(Bus.Sent);
+        Assert.Single(LobbySync.Reports);
+        Bus.Inject(7, valid, TestProtocol.Lobby);
+        Assert.Equal(Api, LobbySync.Reports[7]);
+        Bus.Inject(7, Packet(1, 17, "bad"), TestProtocol.Lobby);
+        Assert.Equal(Api, LobbySync.Reports[7]);
+    }
+
+    [Fact]
+    public void GuestAdoptsOnlyAnIntactHostSnapshotForThisConnection()
+    {
+        uint token = Guest();
+        string header = $"0\t{Api}\n7\t{Local}\n\n";
+        Bus.Inject(0, Packet(2, token, header + "original"), TestProtocol.Lobby);
+        Assert.Equal("original", LobbySync.Snapshot);
+        var replacement = Packet(2, token, header + "new");
+        Bus.Inject(7, replacement, TestProtocol.Lobby);
+        Bus.Inject(0, replacement, TestProtocol.Channel);
+        Bus.Inject(0, Packet(2, token ^ 1u, header + "wrong lobby"), TestProtocol.Lobby);
+        Bus.Inject(0, Packet(1, token, Api), TestProtocol.Lobby);
+        Bus.Inject(0, [.. replacement, 0xff], TestProtocol.Lobby);
+        foreach (string invalid in new[] { "", header + "\0", header + new string('界', 5500),
+            $"0\t{Api}\n\nx", $"0\t{Api}\n7\t{Api}\n\nx", $"0\t{Api}\n7\t{Local}\n7\t{Local}\n\nx",
+            $"0\t{Api}\n7\0\t{Local}\n\nx", $"0\t{Api}\n07\t{Local}\n\nx",
+            $"7\t{Local}\n0\t{Api}\n\nx", $"1\t{Api}\n7\t{Local}\n\nx" })
+            Bus.Inject(0, Packet(2, token, invalid), TestProtocol.Lobby);
+        Assert.Equal("original", LobbySync.Snapshot);
+        Assert.Equal(2, LobbySync.Reports.Count);
+        Bus.Inject(0, replacement, TestProtocol.Lobby);
+        Assert.Equal("new", LobbySync.Snapshot);
+    }
+
+    [Fact]
+    public void LobbyAndMatchChannelsHaveIndependentLifetimes()
+    {
+        RatLab.Advanced.Session.Poll();
+        Poll(0);
+        Poll(1);
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        Assert.NotNull(Bus.Handler);
+        Assert.Equal(2, _net.DisconnectSubscribers);
+        var old = Bus;
+        _net.CustomMessagingManager = new CustomMessagingManager();
+        Poll(2);
+        Assert.False(old.Registered(TestProtocol.Lobby));
+        Assert.NotNull(old.Handler);
+        Assert.True(Bus.Registered(TestProtocol.Lobby));
+        RatLab.Advanced.Session.Poll();
+        Assert.Null(old.Handler);
+        Game.CurrentGameState.Value = GameState.InGame;
+        Assert.False(Bus.Registered(TestProtocol.Lobby));
+        Assert.NotNull(Bus.Handler);
+        Assert.Equal(1, _net.DisconnectSubscribers);
+        Assert.True(RatLab.Advanced.Session.BeginMatch(true));
+        Assert.NotEqual(0u, RatLab.Advanced.Session.Epoch);
+        LobbySync.Close();
+        Assert.NotNull(Bus.Handler);
+    }
+}

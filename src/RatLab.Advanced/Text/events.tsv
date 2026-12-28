@@ -16,7 +16,4 @@ swap.other	{0}和你换了位置！	{0} swapped places with you!
 thunder.chef	雷击脱手！快捡回来	Thunder! You dropped what you were holding.
 thunder.team	雷击命中，厨师松手了！	Thunder! The chef let go.
 recall.cancel	折返已取消	Return canceled
-ticket.trip	小票被撕开了！	Tripwire triggered!
-ticket.flat	前方需要一片平地 · 未进入冷却	Need flat ground ahead. No cooldown spent.
-ticket.ok	已贴小票 · 10 秒	Tripwire set for 10s
 mole.name	[内鬼] {0}	[Mole] {0}

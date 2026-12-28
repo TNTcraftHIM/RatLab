@@ -129,13 +129,15 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly }, i) => {
+    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool }, i) => {
       if (mode !== modes[0] && mode !== tag) return "";
+      const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
+        chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
       return (
         '<div class="idea"><div class="between"><span class="idx">' +
         String(i + 1).padStart(2, "0") +
         '</span><span class="tag">' +
-        esc(job ? tag + " · " + job.group + " · " + job.position : chefAlly ? tag + " · 策反身份" : tag) +
+        esc(category ? tag + " · " + category : tag) +
         "</span></div><h2>" +
         esc(title) +
         "</h2><p>" +
@@ -146,7 +148,7 @@ function recipes(mode) {
         (practice ? "<p>" + esc(practice) + "</p>" : "") +
         '<div class="foot"><button data-query="' +
         esc(term) +
-        '">查「' +
+        '">查原版「' +
         esc(term) +
         "」 ↗</button><details><summary>实现线索</summary><code>" +
         esc(code) +
@@ -172,8 +174,10 @@ function stylePool(rats) {
 
 function styleTiming(chef, rats) {
   const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
-  if (chef.noCooldown) return "无冷却，完全显形后可立即再隐身";
-  if (chef.oncePerMatch) return "每局限策反 1 只，内鬼鼠报点冷却 " + seconds + " 秒";
+  if (chef.noCooldown) return "无冷却，渐隐和渐显时移动倍率为 70%，完全隐身时为 130%，完全显形后可立即再隐身";
+  if (chef.oncePerMatch) return "每局限策反 1 只，内鬼鼠报点基础冷却 " + seconds + " 秒，冷却期间每吃完一份食物减 3 秒";
+  if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
+  if (chef.releaseToThrow) return "按住瞄准，松开投出，投出后冷却 " + seconds + " 秒";
   return "默认个人冷却 " + seconds + " 秒";
 }
 
@@ -272,18 +276,20 @@ function previewRotation(roster, rats) {
 
 function explainSplit(rats, count, allJobs) {
   if (allJobs && rats < jobs.length) return rats === 1
-    ? "单鼠排除魔术师和傀儡师，其余七职等概率抽取。"
-    : "从九职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
+    ? "单鼠排除魔术师和傀儡师，其余 " + jobs.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
+    : "从 " + jobs.length + " 职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员、飞鼠和百变鼠中抽一职。";
-  if (count === 1) return "多只鼠只发 1 个职业，九职等概率抽取。";
+  if (count === 1) return "多只鼠只发 1 个职业，" + jobs.length + " 职等概率抽取。";
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
-  if (count === 3) return "先锋、游侠、支援各 1 只。";
-  if (count < 6) return "三组先各抽一职，再随机选 " + (count - 3) + " 组各补一职。";
-  if (count === 6) return "先锋、游侠、支援各抽两职。";
-  if (count < 9) return "三组先各抽两职，再随机选 " + (count - 6) + " 组各补一职。";
-  if (count === jobs.length) return "九职到齐，先锋、游侠、支援各 3 只。";
-  return "九职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
+  if (count < jobs.length) {
+    const full = Math.floor(count / teams.length), left = count % teams.length;
+    return duties.join("、") + "各 " + full + " 只" +
+      (left ? "，再随机选 " + left + " 组各补一职。" : "。");
+  }
+  const split = teams.map((team, i) => duties[i] + " " + team.length + " 只").join("、");
+  return jobs.length + " 职到齐，" + split + "。" + (count === jobs.length ? "" :
+    "剩余 " + (count - jobs.length) + " 个名额在" + repeatable.map(r => r.name).join("、") + "中逐轮分配。");
 }
 
 function simulate() {

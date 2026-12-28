@@ -10,9 +10,9 @@ internal static partial class Scenarios
 
     private static void CheckRotatingJobs()
     {
-        SeatPlayers(8, 0);
+        SeatPlayers(9, 0);
         EnterLobby(600);
-        // All five unique seats are occupied. Scout is the only repeatable job still enabled.
+        // All six unique seats are occupied. Scout is the only repeatable job still enabled.
         JobSwitch(Job.Wildcard).Value = true;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         StartRound(600);
@@ -22,7 +22,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630 &&
             Last(Chef).RotationAt == 0 && rats.All(rat => Last(rat).Job != Job.Wildcard),
             "only the rotating rat receives a deadline and the wire role is its actual skill");
-        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer }
+        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Strongman }
             .All(job => rats.Count(rat => Last(rat).Job == job) == 1) && rats.Count(rat => Last(rat).Job == Job.None) == 1,
             "the rotating rat does not steal a unique seat or fill the spare slot");
 
@@ -215,7 +215,7 @@ internal static partial class Scenarios
         EnterLobby(785);
         JobSwitch(Job.Glider).Value = true;
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
-        var otherStyles = new[] { "Listen", "Scarecrow", "Dash", "Ticket", "Shepherd", "Bowler" }
+        var otherStyles = new[] { "Listen", "Scarecrow", "Shepherd", "Bowler", "Hunter" }
             .Select(key => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", key)]).ToArray();
         foreach (var style in otherStyles)
             style.Value = false;

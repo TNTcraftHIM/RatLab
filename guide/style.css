@@ -390,6 +390,19 @@ footer {
 #ideas .intro b {
   white-space: nowrap;
 }
+.settings-keys {
+  padding: 9px 14px;
+  background: var(--light);
+  border-radius: 8px;
+}
+.settings-keys summary {
+  color: var(--green);
+  font-weight: bold;
+}
+.settings-keys code {
+  color: var(--ink);
+  font-size: 14px;
+}
 .settings {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

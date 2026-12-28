@@ -163,7 +163,7 @@ internal static partial class RoomChecks
             for (int i = 0; i < pc.Puzzles.Count; i++)
             {
                 var puzzle = pc.Puzzles[i];
-                string answer = (puzzle.InputA + puzzle.InputB).ToString();
+                string answer = puzzle.Result.ToString();
                 foreach (char digit in answer)
                     keys.First(key => key.GetComponentInChildren<TextMeshPro>().text == digit.ToString()).StartInteract(rat);
                 Check($"C native answer {i + 1}", pc.CurrentPuzzleIndexVar.Value == i &&

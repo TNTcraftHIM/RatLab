@@ -9,8 +9,8 @@
 在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包或升级包均可，需与可信的 `SHA256SUMS.txt` 放在一起。
 
 ~~~powershell
-$target = './.artifacts/trio-v15'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v15-Update.zip -Destination $target -Maps
+$target = './.artifacts/trio-v16'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v16-Update.zip -Destination $target -Maps
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
 ~~~
@@ -25,8 +25,8 @@ $target = './.artifacts/trio-v15'
 
 ## 判据
 
-1. 三端的局次、角色、身体归属、布局和模块编号必须一致。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
-2. 傀儡师按 F，三端从[协议 v15](../../docs/protocol.md)的 218 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
+1. 三端的局次、角色、身体归属、布局和模块编号必须一致。探针核对频道、三种请求与状态和事件包的长度。本场关闭鼠夹改动，无追猎者，三端均须读到 `TrapMeters = −1`，追猎截止时间和档位为 0。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
+2. 傀儡师按 F，三端从[协议 v16](../../docs/protocol.md)的 236 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
 3. 傀儡师拥有端将本人视角转动 35°。以该端实际相机朝向为参照，在 0、0.2、0.5、1 秒附近记录真实采样时间、网络目标、原版插值和观战画面的角误差。普通鼠收到目标朝向后的下一帧画面误差须小于 1°，0.5 和 1 秒两次采样须小于 6°。房主仍保持厨师视角。
 4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层，并恢复原生抱持第三人称视角。
 5. 牧羊人策反并放走外层。内鬼可见 `Ping for chef`，按 F 发送 32 字节视角请求，进入个人冷却后恢复原生 `Taunt` 提示。房主必须只标出另一只可见鼠，两个客机均不得收到该位置。检查 HUD 文字和溢出标记，返回大厅并断开后验证会话、身份和绑定都已清除。

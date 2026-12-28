@@ -19,7 +19,10 @@ public static class UiProbe
     public static int CloakPhase;
     public static ulong CloakActor;
     public static bool Gliding;
-    public static bool KitchenRunning, StorageRunning;
+    public static bool Following;
+    public static float TrailSeconds;
+    public static bool KitchenRunning { get => TaskScene.Kitchen.IsOnVar.Value; set => TaskScene.Kitchen.IsOnVar.Value = value; }
+    public static bool StorageRunning { get => TaskScene.Storage.IsOnVar.Value; set => TaskScene.Storage.IsOnVar.Value = value; }
     public static int Ovens;
     public static float Energy, Wait, MarkX;
     public static double BoostUntil;
@@ -40,6 +43,7 @@ public static class UiProbe
     public static int Thunder, Projections;
     public static int Denials;
     public static readonly List<string> Notes = new();
+    public static readonly HashSet<string> Buttons = new();
     public static readonly Dictionary<string, bool> Toggles = new();
     public static readonly Dictionary<string, int> Steps = new();
     public static readonly Dictionary<string, int> Scales = new();
@@ -72,7 +76,6 @@ namespace BepInEx.Configuration
 }
 namespace BepInEx
 {
-    public sealed class BepInPlugin : Attribute { public BepInPlugin(string id, string name, string version) { } }
     public sealed class BepInDependency : Attribute
     {
         public string DependencyGUID { get; }
@@ -84,7 +87,7 @@ namespace BepInEx
             MinimumVersion = new Version(version);
         }
     }
-    public class BaseUnityPlugin { public Configuration.ConfigFile Config = new(); }
+    public class BaseUnityPlugin : UnityEngine.TestObject { public Configuration.ConfigFile Config = new(); }
 }
 namespace UnityEngine.InputSystem
 {
@@ -100,15 +103,21 @@ namespace UnityEngine.InputSystem
         public readonly Dictionary<string, InputAction> actions = new() { ["Jump"] = new() };
     }
 }
+namespace UnityEngine.UI
+{
+    public static class Graphic { public static object defaultGraphicMaterial = new(); }
+}
 namespace UnityEngine
 {
     public enum FindObjectsSortMode { None }
     public class Object
     {
+        public static void Destroy(Object target, float delay = 0) { }
         public static implicit operator bool(Object o) => o != null;
         public static T FindAnyObjectByType<T>() where T : Object => AudioProbe.Bell as T;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
-            typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] : CageSpawn.Spots as T[];
+            typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
+            typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
         public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
             UiProbe.Toast = new GameMessageElement();
     }
@@ -146,7 +155,12 @@ namespace UnityEngine
         public static bool PickLast;
         public static int Range(int l, int h) => PickLast && h > l ? h - 1 : l;
     }
-    public class Component : Object { public Transform transform = new Transform(); }
+    public class Component : Object
+    {
+        public Transform transform = new();
+        public bool enabled = true;
+        public bool isActiveAndEnabled => enabled;
+    }
     public class MonoBehaviour : Component { }
     public class Camera : Component
     {
@@ -165,7 +179,14 @@ namespace UnityEngine
             return component != null;
         }
     }
-    public struct Bounds { public Vector3 center, extents; }
+    public struct Bounds
+    {
+        public Vector3 center, extents;
+        public Vector3 min => center - extents;
+        public Vector3 max => center + extents;
+    }
+    [Flags]
+    public enum CollisionFlags { None = 0, Sides = 1, Above = 2, Below = 4 }
     public class CharacterController : Component
     {
         // The rat's scaled world capsule is twice its local radius and starts above the floor.
@@ -176,23 +197,56 @@ namespace UnityEngine
             extents = new Vector3(.1f, .12f, .1f)
         };
         public bool SimulateMovement, Ceiling;
-        public Vector3 AppliedStep;
-        public void Move(Vector3 displacement)
+        public Vector3 AppliedStep, velocity;
+        public CollisionFlags Contact;
+        public CollisionFlags collisionFlags => Contact;
+        public bool isGrounded = true;
+        public CollisionFlags Move(Vector3 displacement)
         {
+            if ((Contact & CollisionFlags.Sides) != 0)
+                displacement.x = displacement.z = 0;
+            if ((Contact & CollisionFlags.Below) != 0 && displacement.y < 0)
+                displacement.y = 0;
             AppliedStep = displacement;
+            velocity = displacement * (1 / Time.fixedDeltaTime);
             if (SimulateMovement && !(Ceiling && displacement.y > 0))
                 transform.position += displacement;
+            return Contact;
         }
+    }
+    public class GameObject : Object
+    {
+        public GameObject(string name = null) { }
+        public T AddComponent<T>() where T : new() => new T();
+        public bool activeInHierarchy = true;
+        public int layer;
+    }
+    public struct Color32 { public Color32(byte r, byte g, byte b, byte a) { } }
+    public class LineRenderer : Component
+    {
+        public object sharedMaterial;
+        public Color32 startColor, endColor;
+        public float startWidth, endWidth;
+        public int positionCount;
+        public void SetPosition(int index, Vector3 point) { }
     }
     public class Collider : Component
     {
         public Component Parent;
+        public GameObject gameObject = new();
+        public Bounds bounds;
+        public bool isTrigger;
+        public string Tag;
+        public Object attachedRigidbody;
+        public bool CompareTag(string tag) => tag == Tag;
+        public bool TryGetComponent<T>(out T value) where T : class => (value = Parent as T) != null;
         public T GetComponentInParent<T>() where T : class => Parent as T;
     }
+    public class BoxCollider : Collider { public Collider[] Contacts = Array.Empty<Collider>(); }
     public struct RaycastHit
     {
         public Collider collider;
-        public Vector3 normal;
+        public Vector3 normal, point;
         public float distance;
     }
     public struct Vector2
@@ -203,6 +257,9 @@ namespace UnityEngine
     public struct Vector3
     {
         public static Vector3 zero => default;
+        public static Vector3 forward => new(0, 0, 1);
+        public static Vector3 up => new(0, 1);
+        public static Vector3 down => new(0, -1);
         public static Vector3 ClampMagnitude(Vector3 value, float max) =>
             value.sqrMagnitude > max * max ? value.normalized * max : value;
         public static Vector3 Scale(Vector3 a, Vector3 b) => new(a.x * b.x, a.y * b.y, a.z * b.z);
@@ -210,15 +267,22 @@ namespace UnityEngine
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
         public static Vector3 operator +(Vector3 l, Vector3 r) => new(l.x + r.x, l.y + r.y, l.z + r.z);
         public static Vector3 operator -(Vector3 l, Vector3 r) => new(l.x - r.x, l.y - r.y, l.z - r.z);
+        public static bool operator ==(Vector3 l, Vector3 r) => (l - r).sqrMagnitude < 1e-10f;
+        public static bool operator !=(Vector3 l, Vector3 r) => !(l == r);
+        public override bool Equals(object obj) => obj is Vector3 p && x == p.x && y == p.y && z == p.z;
+        public override int GetHashCode() => x.GetHashCode() ^ y.GetHashCode() ^ z.GetHashCode();
         public float sqrMagnitude => x * x + y * y + z * z;
         public static Vector3 operator *(Vector3 a, float n) => new(a.x * n, a.y * n, a.z * n);
         public static float Distance(Vector3 a, Vector3 b) => (float)Math.Sqrt(Math.Pow(a.x - b.x, 2) + Math.Pow(a.y - b.y, 2) + Math.Pow(a.z - b.z, 2));
         public static float Dot(Vector3 a, Vector3 b) => a.x * b.x + a.y * b.y + a.z * b.z;
+        public static Vector3 Cross(Vector3 a, Vector3 b) => new(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
         public float magnitude => (float)Math.Sqrt(sqrMagnitude);
         public Vector3 normalized => magnitude > 0 ? this * (1 / magnitude) : default;
     }
-    public static class LayerMask
+    public struct LayerMask
     {
+        public int value;
+        public static implicit operator int(LayerMask mask) => mask.value;
         public static int GetMask(params string[] layers) => 1;
     }
     public enum QueryTriggerInteraction { Ignore }
@@ -226,12 +290,25 @@ namespace UnityEngine
     {
         public static bool Wall;
         public static Collider[] Path = Array.Empty<Collider>();
+        public static Collider[] Pressure = Array.Empty<Collider>();
+        public static int OverlapBoxNonAlloc(Vector3 center, Vector3 extents, Collider[] contacts, Quaternion rotation,
+            int mask, QueryTriggerInteraction triggers)
+        {
+            int length = Math.Min(contacts.Length, Pressure.Length);
+            Array.Copy(Pressure, contacts, length);
+            return length;
+        }
         public static float WallDistance = .12f;
         public static Vector3 WallNormal = new(-1);
         public static Vector3 WallOrigin;
         public static bool Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float distance, int mask,
             QueryTriggerInteraction triggers)
         {
+            if (direction == Vector3.down)
+            {
+                hit = new RaycastHit { normal = Vector3.up, point = new Vector3(origin.x, 0, origin.z), distance = origin.y };
+                return UiProbe.AllowSceneEffect && origin.y >= 0 && origin.y <= distance;
+            }
             hit = new RaycastHit { normal = WallNormal, distance = WallDistance };
             if (!Wall || direction.x <= .9f || distance < hit.distance)
                 return false;
@@ -242,6 +319,13 @@ namespace UnityEngine
         public static float CameraWallX = float.PositiveInfinity;
         public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) =>
             Wall || (start.x < CameraWallX) != (end.x < CameraWallX);
+        public static Collider FirstHit;
+        public static bool Linecast(Vector3 start, Vector3 end, out RaycastHit hit, int mask,
+            QueryTriggerInteraction triggers)
+        {
+            hit = new RaycastHit { collider = FirstHit ?? new Collider() };
+            return FirstHit != null || Linecast(start, end, mask, triggers);
+        }
         public static bool CheckSphere(Vector3 position, float radius, int mask, QueryTriggerInteraction triggers) =>
             Math.Abs(position.x - CameraWallX) <= radius;
         public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hit,
@@ -253,6 +337,9 @@ namespace UnityEngine
             hit.distance = (CameraWallX - origin.x - radius) / direction.x;
             return hit.distance >= 0 && hit.distance <= distance;
         }
+        public static int SphereCastNonAlloc(Vector3 origin, float radius, Vector3 direction, RaycastHit[] hits,
+            float distance, int mask, QueryTriggerInteraction triggers) =>
+            RaycastNonAlloc(origin, direction, hits, distance, mask, triggers);
         public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance,
             int mask, QueryTriggerInteraction triggers)
         {
@@ -273,6 +360,7 @@ namespace UnityEngine
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);
+        public static float Clamp(float value, float min, float max) => Max(min, Min(max, value));
     }
 }
 namespace Unity.Collections

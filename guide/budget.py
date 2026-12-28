@@ -123,7 +123,10 @@ def check_cases(move, positive):
         require_text(case, "name")
         label = case["name"].strip()
         if case.get("noRisk", False) is not False:
-            if case["noRisk"] is not True or "risk" not in move["groups"] or not case.get("results"):
+            # A missed first strike consumes the base timer but never enables the extra cost.
+            missed_ping = name == "listen.ping" and case.get("used") is True
+            if (case["noRisk"] is not True or "risk" not in move["groups"] or
+                    not (case.get("results") or missed_ping)):
                 raise ValueError(f"Invalid exemption from commitment: {name} / {label}")
         if label in labels or set(case) - {"noRisk"} != {"name", "used", "results"}:
             raise ValueError(f"Duplicate or invalid case {label} in {name}")
@@ -136,8 +139,15 @@ def check_cases(move, positive):
         # One grab has one outcome, just as one movement step uses one locomotion mode.
         if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
                 len(results & {"glide", "climb", "kick"}) > 1 or
+                {"shove", "toss"} <= results or
                 ("poison" in results and results & {"stun", "passenger"})):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
+        if name == "hunter.hunt" and "push" in results and "trail" not in results:
+            raise ValueError(f"Following requires a visible trail: {name} / {label}")
+        if name == "cloak.hide" and "push" in results and "conceal" not in results:
+            raise ValueError(f"Faster movement requires full concealment: {name} / {label}")
+        if "root" in results and ("point" not in results or case.get("noRisk")):
+            raise ValueError(f"Rooting requires a first hit and a paid second strike: {name} / {label}")
         if "passenger" in results and "stun" not in results:
             raise ValueError(f"A thrown live rat is stunned only on impact with a target: {name} / {label}")
         if "fall" in results and not results & {"glide", "climb"}:
@@ -155,8 +165,8 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Expected lists of roles and ideas")
     for role in roles:
         require_text(role, "id name kind duty")
-    if Counter(r["kind"] for r in roles) != {"rat": 9, "style": 7, "ally": 1, "tool": 2}:
-        raise ValueError("Expected nine jobs, seven chef styles, one recruited ally and two tools")
+    if {r["id"] for r in roles if r["kind"] == "tool"} != {"breath", "cage", "trap"}:
+        raise ValueError("Expected breath, cage and trap as independent chef tools")
     if [(r["id"], r["name"]) for r in roles if r["kind"] == "ally"] != [("mole", "内鬼鼠")]:
         raise ValueError("The recruited mole must be separate from drawable jobs and chef styles")
     expected = Counter()
@@ -182,16 +192,32 @@ def validate(roles, ideas, effects=None):
     if expected != Counter((r["name"], r["kind"], r["duty"]) for r in roles):
         raise ValueError("Ability roles and duties disagree with ideas.json")
     # Match names to actual IDs. Comparing the two name sets alone misses a swap within a duty.
-    host = (HERE.parent / "src/RatLab.Advanced/Settings/HostOptions.cs").read_text(encoding="utf-8")
-    with (HERE.parent / "src/RatLab.Advanced/Text/roles.tsv").open(encoding="utf-8") as stream:
+    advanced = HERE.parent / "src/RatLab.Advanced"
+    host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+    draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
+    with (advanced / "Text/roles.tsv").open(encoding="utf-8") as stream:
         titles = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
-    entries = re.findall(r'^\s*\[(Job|ChefStyle)\.(\w+)\]\s*=\s*(?:Rat|Style)\(\1\.\2\)', host, re.M)
-    labels = {name.lower(): titles.get(("job." if kind == "Job" else "style.") + name.lower())
-              for kind, name in entries}
+    # The host binds both rosters from JobDraw. Every style also needs a visible toggle.
+    duties = {}
+    for group, duty in (("Vanguard", "先锋"), ("Rangers", "游侠"), ("Support", "支援")):
+        members = re.search(rf"\b{group}\s*=\s*\{{([^}}]*)\}}", draw)
+        jobs = re.findall(r"\bJob\.(\w+)", members[1]) if members else []
+        if not jobs or any(j.lower() in duties for j in jobs):
+            raise ValueError(f"Missing or duplicate rat roles in {group}")
+        duties.update((j.lower(), duty) for j in jobs)
+    if duties != {r["id"]: r["duty"] for r in roles if r["kind"] == "rat"}:
+        raise ValueError("Rat duties disagree with JobDraw")
+    members = re.search(r"\bStyles\s*\{\s*get;\s*\}\s*=\s*new\[\]\s*\{([^}]*)\}", draw)
+    styles = re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []
+    visible = re.findall(r"\b_chefs\[ChefStyle\.(\w+)\]\.Draw\(", host)
+    if not styles or len(set(styles)) != len(styles) or Counter(styles) != Counter(visible):
+        raise ValueError("Missing or duplicate chef styles in JobDraw or HostOptions")
+    labels = {key: titles.get("job." + key) for key in duties}
+    labels.update((name.lower(), titles.get("style." + name.lower())) for name in styles)
     if titles.get("job.mole") != next((r["name"] for r in roles if r["id"] == "mole"), None):
         raise ValueError("The recruited mole label disagrees with the in-game roster")
     if labels != {r["id"]: r["name"] for r in roles if r["kind"] in {"rat", "style"}}:
-        raise ValueError("A roster ID does not match its game label in HostOptions")
+        raise ValueError("A roster ID does not match its game label in JobDraw")
     supports = {r["id"] for r in roles if r["duty"] == "支援"}
     if supports != {"shaman", "medium", "magician"}:
         raise ValueError("Unexpected support roles in the comparison")

@@ -12,6 +12,9 @@ public interface IGameGoalObject { GameGoal GameGoal { get; } }
 
 public partial class GameManager
 {
+    public Level CurrentLevel = new();
+    public IReadOnlyList<GameGoal> ChosenGoals => _chosen;
+    public bool ChosenGoalsContains(GameGoal goal) => System.Array.IndexOf(_chosen, goal) >= 0;
     public readonly V<int> RestaurantRatingVar = new();
     private readonly List<GameGoal> _current = new();
     private readonly HashSet<GameGoal> _ready = new();
@@ -120,9 +123,25 @@ public class GasLeakGoal : GoalDevice
     public void Tick() => Update();
 }
 
+public class ComputerPuzzle
+{
+    public int InputA, InputB, Result;
+    private string txt;
+    public string GetText() => txt ??= $"{InputA}+{InputB} = ?";
+}
+
 public class Computer : GoalDevice
 {
     public override GameGoal GameGoal => GameGoal.HackComputer;
+    public readonly List<ComputerPuzzle> Puzzles = new();
+    public int Count = 4;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GeneratePuzzles()
+    {
+        Puzzles.Clear();
+        for (int i = 0; i < Count; i++)
+            Puzzles.Add(new ComputerPuzzle { InputA = 3, InputB = 12, Result = 15 });
+    }
     [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
 }
 
@@ -140,7 +159,11 @@ public class PhoneInteractable : GoalDevice
 
 public class ClogToiletInteractable : Interactable, IGameGoalObject
 {
-    public GameGoal GameGoal => GameGoal.ClogToiletMale;
+    public bool IsMaleToilet = true;
+    public GameGoal GameGoal => IsMaleToilet ? GameGoal.ClogToiletMale : GameGoal.ClogToiletFemale;
+    public UnityEngine.BoxCollider ClogCheckCollider = new();
+    public UnityEngine.LayerMask ClogCheckMask = new() { value = 1 };
+    public V<int> ClogAmountVar = new();
     public int Updates;
     [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
 }

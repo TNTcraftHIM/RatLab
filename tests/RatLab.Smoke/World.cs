@@ -9,6 +9,7 @@ using Unity.Netcode;
 public sealed class V<T>
 {
     public event Action<T, T> OnValueChanged;
+    public int Subscribers => OnValueChanged?.GetInvocationList().Length ?? 0;
     private T _value;
     public T Value
     {
@@ -46,6 +47,11 @@ public class GameMessageElement
 }
 public class GameScreen
 {
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private string GetTextForInteractionKey(InteractionKey key, InteractionType interactionType) =>
+        (interactionType == InteractionType.Status_RequireInteraction ? "Hold " : "") +
+        InputController.instance.GetActionDisplayString(key);
+    public string UseKey(InteractionType type) => GetTextForInteractionKey(InteractionKey.Use, type);
     public GameMessageElement GameMessageElementPrefab = new();
     public Transform GameMessageParent = new();
     public PlayerController EmoteTarget;
@@ -100,12 +106,15 @@ public class MinimapCamera : MonoBehaviour
 public class InputController : Component
 {
     public static InputController instance = new();
+    public string Binding = "E";
+    public string GetActionDisplayString(InteractionKey key) => Binding;
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
-    public bool sprint, sprintHeld, taunt, use;
+    public bool sprint, sprintHeld, sprintEnded, taunt, use;
     public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use && use;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
+    public bool GetSprintEnded() { bool released = sprintEnded; sprintEnded = false; return released; }
     public bool GetSprint() => sprintHeld;
     public bool GetKeyDown(UnityEngine.InputSystem.Key key)
     {
@@ -138,6 +147,7 @@ public partial class GameManager : Behaviour
     public V<GameState> CurrentGameState = new();
     public V<GameResult> CurrentGameResult = new();
     public V<GameMode> GameModeVar = new();
+    public V<float> HungerTimeVar = new(140);
     public V<bool> InTestModeVar = new();
     public bool IsHost => NetworkManager.IsHost;
     public List<RatController> RatControllers = new();
@@ -165,6 +175,7 @@ public partial class GameManager : Behaviour
 }
 public class PlayerController : Behaviour
 {
+    public V<Unity.Collections.FixedString64Bytes> UserNameVar = new(new("Player"));
     public FakePlayer MyFakePlayer = new();
     public List<Interactable> PossibleInteractables = new();
     public int ProcessedTargets;
@@ -195,6 +206,20 @@ public class PlayerController : Behaviour
 public class GhostController : PlayerController { }
 public class ChefController : PlayerController
 {
+    public float MaxGrabDistance = 2f;
+    public float Acceleration = 1, CrouchAcceleration = .5f, Drag = 1;
+    public float WalkDuringStep, CrouchDuringStep;
+    public Vector3 Velocity;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private void FixedUpdate()
+    {
+        if (!IsOwner)
+            return;
+        WalkDuringStep = Acceleration;
+        CrouchDuringStep = CrouchAcceleration;
+        CharacterController.Move(Velocity * Drag);
+    }
+    public void PhysicsTick() => FixedUpdate();
     public int Teleports;
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
@@ -216,6 +241,14 @@ public class ChefController : PlayerController
 }
 public class PickUpInteractable : Interactable
 {
+    public bool HoldableByRat = true;
+    public string ItemId;
+    public PlayerController LastHeldBy;
+    public void DespawnServerRpc()
+    {
+        if (IsServer)
+            IsSpawned = false;
+    }
     public Vector3 holdOffset;
     public Transform HoldPosition;
     public float HoldRadius = .05f;
@@ -257,6 +290,7 @@ public class PickUpInteractable : Interactable
     }
     public void Drop(PlayerController actor)
     {
+        LastHeldBy = actor;
         HeldByVar.Value = default;
         actor.HeldObject = null;
     }
@@ -269,6 +303,33 @@ public class RatPoison : PickUpInteractable
 {
     public V<int> UsesLeftVar = new(1);
 }
+
+// Both native completions increment the meal counter before restoring hunger and dropping the food.
+public class RatEatable : Interactable
+{
+    public float FoodAmount;
+    public PickUpInteractable PickupInteractable = new();
+    public bool InstantlyEat;
+    public int Meals;
+    public override InteractionType InteractionType => InstantlyEat ? InteractionType.Instant : InteractionType.Status_RequireInteraction;
+    public override float InteractionTime => 1.5f;
+    public override void CompleteInstantInteraction(PlayerController po) => FinishEating((RatController)po);
+    public override void CompleteStatusInteraction(PlayerController po)
+    {
+        FinishEating((RatController)po);
+        base.CompleteStatusInteraction(po);
+    }
+    private void FinishEating(RatController rat)
+    {
+        IncrementFoodEatenServerRpc(rat.OwnerClientId);
+        rat.HungerAmountVar.Value = Math.Min(1, rat.HungerAmountVar.Value + FoodAmount);
+        PickupInteractable.DropServerRpc(new(rat));
+        IsSpawned = PickupInteractable.IsSpawned = false;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void IncrementFoodEatenServerRpc(ulong clientId) => Meals++;
+}
+
 public sealed class HideInObjectHelper
 {
     public bool IsInObject;
@@ -276,6 +337,8 @@ public sealed class HideInObjectHelper
 }
 public class RatController : PlayerController
 {
+    public float MaxInteractDistance = .5f, InteractRadius = .2f;
+    public readonly RatReviveInteractable Revive;
     public Transform AllVisuals = new();
     public List<Transform> VisibilityCheckPoints = new();
     public Transform FirstPersonCameraPosition = new();
@@ -327,8 +390,16 @@ public class RatController : PlayerController
         public float SprintDuration = 5f;
     }
     public Speed Movement = new();
-    public RatController(ulong id) { OwnerClientId = id; NetworkObjectId = id + 100; ControllingClientIdVar.Value = id; IsOwner = id == 0; pickup = new RatPickupInteractable { Rat = this }; }
-    public T GetComponentInChildren<T>() where T : class => pickup as T;
+    public RatController(ulong id)
+    {
+        OwnerClientId = id;
+        NetworkObjectId = id + 100;
+        ControllingClientIdVar.Value = id;
+        IsOwner = id == 0;
+        pickup = new RatPickupInteractable { Rat = this };
+        Revive = new RatReviveInteractable { Target = this };
+    }
+    public T GetComponentInChildren<T>() where T : class => pickup as T ?? Revive as T;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void TauntServerRpc()
     {
@@ -344,12 +415,20 @@ public class RatController : PlayerController
         Velocity.y = verticalSpeed;
     }
 
+    // TapJump and ReleaseJump supply the two edges normally buffered by Update.
+    public bool ControlDuringUpdate;
+    public Vector3 MoveDuringStep;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update() => ControlDuringUpdate = CanControlCharacter();
+
     // A minimal unmodified sprint, regeneration and gravity step between the real Harmony patches.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void FixedUpdate()
     {
         if (!IsOwner || !IsControlled || IsHeldByChef)
             return;
+        var direction = InputController.instance.GetMove();
+        MoveDuringStep = CanControlCharacter() ? direction : Vector3.zero;
         if (inputJumpStart)
         {
             inputJumpStart = false;
@@ -388,11 +467,25 @@ public class RatController : PlayerController
             HardLandings++;
         wasGrounded = IsGroundedOrClimbing;
     }
-    public void PhysicsTick() => FixedUpdate();
+    public void PhysicsTick()
+    {
+        bool previous = Time.inFixedTimeStep;
+        Time.inFixedTimeStep = true;
+        try
+        {
+            FixedUpdate();
+        }
+        finally
+        {
+            Time.inFixedTimeStep = previous;
+        }
+    }
     public void Grab(ChefController chef) => pickup.PickUpRatServerRpc(new(this), new(chef));
 }
 public class RatPickupInteractable : Behaviour
 {
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public bool CanBeInteractedBy(PlayerController po) => po is ChefController && !Rat.IsHeldByChef;
     public float timer = .5f;
     public RatController Rat;
     public V<bool> CanDropVar = new(true);
@@ -423,8 +516,10 @@ public class CageSpawn : Component
         transform.position = new Vector3(x);
     }
 }
-public class TrapRatInteractable : Behaviour
+public class TrapRatInteractable : Interactable
 {
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => po is ChefController chef && chef.HeldRat;
     public T GetComponent<T>() where T : new() => new T();
     public CageDoorInteractable CageDoorInteractable = new();
     public V<Location> LocationVar = new();
@@ -447,7 +542,7 @@ public abstract class Interactable : Behaviour
 {
     private float interactionTimer;
     public IGameGoalObject GoalParent;
-    public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T;
+    public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T ?? (this as RatReviveInteractable)?.Target as T;
     public int Starts;
     public int Taps;
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -471,6 +566,7 @@ public abstract class Interactable : Behaviour
     public virtual bool CanBeInteractedBy(PlayerController po) => false;
     public virtual string GetText(PlayerController po) => "";
     public virtual string GetStatusBarText() => "";
+    public virtual void CompleteInstantInteraction(PlayerController po) { }
     public virtual void CompleteStatusInteraction(PlayerController po) => StopInteract(po);
     [MethodImpl(MethodImplOptions.NoInlining)]
     public virtual void StartInteract(PlayerController po)

@@ -1,0 +1,5 @@
+key	Chinese (Simplified)	English
+goals.toilets-idle	两厕都堵  0/2  ·  往男女厕马桶各丢一团纸	0/2 · Drop a paper ball into each toilet
+goals.toilets-male	两厕都堵  1/2  ·  还差女厕，往马桶里丢一团纸	1/2 · Drop a paper ball into the women's toilet
+goals.toilets-female	两厕都堵  1/2  ·  还差男厕，往马桶里丢一团纸	1/2 · Drop a paper ball into the men's toilet
+goals.toilets-done	两厕都堵  2/2  ·  已完成	Toilets 2/2 · Complete

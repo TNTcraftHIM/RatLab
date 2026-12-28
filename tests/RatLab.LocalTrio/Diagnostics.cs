@@ -17,7 +17,7 @@ public sealed partial class TrioProbe
     private static void CheckIsolation(string step)
     {
         bool saveHook = Harmony.GetPatchInfo(AccessTools.Method(typeof(SettingsScreen), nameof(SettingsScreen.SaveSettings)))
-            ?.Prefixes.Any(patch => patch.owner == "test.localtrio15.offline" &&
+            ?.Prefixes.Any(patch => patch.owner == "test.localtrio16.offline" &&
                 patch.PatchMethod.DeclaringType == typeof(RatLab.LocalPair.Isolation) &&
                 patch.PatchMethod.ReturnType == typeof(bool)) == true;
         bool absent = !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("settings.json")));

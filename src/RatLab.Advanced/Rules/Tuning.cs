@@ -44,10 +44,20 @@ internal struct Tuning
     public byte PuppetCost;
     public byte PuppetDrainTenths;
     public byte PuppetCd;
+    public byte StrongCd;
+    public byte StrongCost;
+    public byte HuntSeconds;
+    public byte HuntSpeed;
+    public byte HuntPressure;
 
     internal const byte PuppetCostMin = 1, PuppetCostMax = 30;
     internal const byte PuppetDrainTenthsMin = 1, PuppetDrainTenthsMax = 50;
     internal const byte PuppetCdMin = 5, PuppetCdMax = 120;
+    internal const byte StrongCdMin = 1, StrongCdMax = 60;
+    internal const byte StrongCostMin = 10, StrongCostMax = 100;
+    internal const byte HuntSecondsMin = 2, HuntSecondsMax = 20;
+    internal const byte HuntSpeedMin = 5, HuntSpeedMax = 60;
+    internal const byte HuntPressureMin = 0, HuntPressureMax = 20;
 
     public static Tuning Defaults => new()
     {
@@ -72,7 +82,7 @@ internal struct Tuning
         ChefCd = 30,
         ChefMidCd = 26,
         ChefLargeCd = 22,
-        Scarecrow = 6,
+        Scarecrow = 10,
         WarningTenths = 18,
         EchoTenths = 15,
         BreathSeconds = 5,
@@ -86,7 +96,12 @@ internal struct Tuning
         GlideSprint = 45,
         PuppetCost = 5,
         PuppetDrainTenths = 10,
-        PuppetCd = 20
+        PuppetCd = 20,
+        StrongCd = 5,
+        StrongCost = 50,
+        HuntSeconds = 8,
+        HuntSpeed = 25,
+        HuntPressure = 10
     };
 
     public static Tuning Current = Defaults;

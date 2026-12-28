@@ -96,7 +96,7 @@ def publish(stage, names):
         raise
 
 
-def build():
+def build(maps=False):
     notes = install_notes()
     packages, plugins = {}, {}
     for module in PLUGINS:
@@ -115,6 +115,20 @@ def build():
     all_files["RatLab-Docs/README.txt"] = notes
     all_files["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
     packages[f"{BUNDLE}.zip"] = all_files
+    if maps:
+        extra = {}
+        for name in ("RatLab.MapLoader", "RatLab.Rooms"):
+            filename = name + ".dll"
+            data = (ROOT / "extensions" / name / "bin/Release/netstandard2.1" / filename).read_bytes()
+            if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
+                raise ValueError(f"Unexpected map binary or embedded debug path in {filename}")
+            extra["BepInEx/plugins/" + filename] = data
+        instructions = (ROOT / "extensions/RatLab.Rooms/安装说明.txt").read_text(encoding="utf-8")
+        packages["RatLab-Maps.zip"] = extra
+        packages[f"{BUNDLE}-WithMaps-Update.zip"] = plugins | extra
+        packages[f"{BUNDLE}-WithMaps.zip"] = all_files | extra | {
+            "RatLab-Docs/Maps.txt": instructions.encode("utf-8-sig")
+        }
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)
         checksums = [write_package(stage / name, entries) for name, entries in packages.items()]
@@ -125,4 +139,7 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--maps", action="store_true")
+    build(parser.parse_args().maps)

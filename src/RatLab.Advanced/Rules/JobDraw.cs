@@ -6,12 +6,14 @@ namespace RatLab.Advanced;
 
 internal static class JobDraw
 {
-    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer };
+    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer, Job.Strongman };
     private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard };
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
-    private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler };
+    internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
+    {
+        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Bowler, ChefStyle.Hunter
+    };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;

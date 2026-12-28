@@ -1,0 +1,304 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Globalization;
+using System.Text;
+using BepInEx.Bootstrap;
+using Unity.Collections;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RatLab.API;
+
+/// <summary>大厅内自报已加载的 Rat Lab 模块。房主汇总并附上只读房规，未上报的玩家没有记录。</summary>
+internal static class LobbySync
+{
+    internal const string Channel = "ratlab.lobby.1";
+    private const byte Report = 1, State = 2;
+    private const int Header = sizeof(byte) + sizeof(uint);
+    private const int MaxMembers = 32, MaxManifest = 512, MaxSnapshot = 16 * 1024;
+    private const int MaxRoster = MaxMembers * (20 + 1 + MaxManifest + 1);
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+    private static readonly SortedDictionary<ulong, string> Members = new();
+    private static readonly Dictionary<ulong, uint> Recipients = new();
+    private static GameManager _game;
+    private static NetworkManager _network;
+    private static CustomMessagingManager _messages;
+    private static ulong _localId;
+    private static uint _token;
+    private static bool _host, _dirty;
+    private static float _nextSend, _retry;
+
+    public static IReadOnlyDictionary<ulong, string> Reports { get; } = new ReadOnlyDictionary<ulong, string>(Members);
+    public static string Local { get; private set; } = "";
+    public static string Snapshot { get; private set; } = "";
+
+    private static bool InLobby(GameManager game) => ReferenceEquals(game, GameManager.instance) &&
+        Round.Connected(game) && game.CurrentGameState.Value == GameState.InLobby;
+
+    private static bool Current => _messages != null && InLobby(_game) && ReferenceEquals(_network, _game.NetworkManager) &&
+        ReferenceEquals(_messages, _network.CustomMessagingManager) && _host == _network.IsHost && _localId == _network.LocalClientId;
+
+    public static void Poll(GameManager game)
+    {
+        if (!ReferenceEquals(game, _game) || !Current)
+        {
+            Close();
+            if (!InLobby(game) || game.NetworkManager.CustomMessagingManager == null)
+                return;
+            _game = game;
+            _network = game.NetworkManager;
+            _messages = _network.CustomMessagingManager;
+            _host = _network.IsHost;
+            _localId = _network.LocalClientId;
+            Local = Manifest();
+            if (Local.Length != 0)
+                Members.Add(_localId, Local);
+            // 同一个客户端、同一条连接返厅，也不能复用上次大厅的下发包或回调。
+            uint token = unchecked((uint)Guid.NewGuid().GetHashCode()) | 1u;
+            _token = token;
+            _game.CurrentGameState.OnValueChanged += StateChanged;
+            _network.OnClientDisconnectCallback += Disconnected;
+            _messages.RegisterNamedMessageHandler(Channel, (sender, reader) => Receive(token, sender, reader));
+            _nextSend = 0;
+            _retry = 2;
+        }
+
+        float now = Time.unscaledTime;
+        if (now < _nextSend || Local.Length == 0)
+            return;
+        if (_host)
+        {
+            if (!_dirty || Recipients.Count == 0)
+                return;
+            _dirty = false;
+            _nextSend = now + 0.5f;
+            Broadcast();
+        }
+        else
+        {
+            // 首包可能早于房主注册。收到本次大厅的快照后即停止重发。
+            _nextSend = now + _retry;
+            _retry = Math.Min(_retry * 2, 30f);
+            byte[] data = Utf8.GetBytes(Local);
+            using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
+            packet.WriteByteSafe(Report);
+            packet.WriteValueSafe(_token);
+            packet.WriteBytesSafe(data, data.Length);
+            _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+        }
+    }
+
+    private static void StateChanged(GameState previous, GameState current)
+    {
+        if (current != GameState.InLobby)
+            Close();
+    }
+
+    private static void Disconnected(ulong id)
+    {
+        if (id == _localId || id == NetworkManager.ServerClientId)
+            Close();
+        else if (Members.Remove(id))
+        {
+            Recipients.Remove(id);
+            _dirty = _host;
+        }
+    }
+
+    public static void Close()
+    {
+        if (_messages == null)
+            return;
+        _game.CurrentGameState.OnValueChanged -= StateChanged;
+        _network.OnClientDisconnectCallback -= Disconnected;
+        _messages.UnregisterNamedMessageHandler(Channel);
+        _messages = null;
+        _network = null;
+        _game = null;
+        _token = 0;
+        _dirty = _host = false;
+        Members.Clear();
+        Recipients.Clear();
+        Local = Snapshot = "";
+    }
+
+    public static void Publish(string value)
+    {
+        if (!_host || !Current || value == Snapshot || !ValidSnapshot(value))
+            return;
+        Snapshot = value;
+        _dirty = true;
+    }
+
+    private static void Broadcast()
+    {
+        // 成员按网络编号排序。空行之后是原样保留换行和制表符的房主参数。
+        var text = new StringBuilder();
+        foreach (var pair in Members)
+            text.Append(pair.Key.ToString(CultureInfo.InvariantCulture)).Append('\t').Append(pair.Value).Append('\n');
+        byte[] data = Utf8.GetBytes(text.Append('\n').Append(Snapshot).ToString());
+        foreach (var pair in Recipients)
+        {
+            if (!_network.ConnectedClients.ContainsKey(pair.Key))
+                continue;
+            using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
+            packet.WriteByteSafe(State);
+            packet.WriteValueSafe(pair.Value);
+            packet.WriteBytesSafe(data, data.Length);
+            _messages.SendNamedMessage(Channel, pair.Key, packet, NetworkDelivery.ReliableFragmentedSequenced);
+        }
+    }
+
+    private static void Receive(uint registration, ulong sender, FastBufferReader reader)
+    {
+        int size = reader.Length - reader.Position - Header;
+        if (registration != _token || !Current || size <= 0)
+            return;
+        if (_host)
+        {
+            if (sender == _localId || !_network.ConnectedClients.ContainsKey(sender) || size > MaxManifest ||
+                (Members.Count >= MaxMembers && !Members.ContainsKey(sender)))
+                return;
+        }
+        else if (sender != NetworkManager.ServerClientId || size > MaxRoster + 1 + MaxSnapshot)
+            return;
+
+        reader.ReadByteSafe(out byte kind);
+        reader.ReadValueSafe(out uint token);
+        if (token == 0 || (_host ? kind != Report : kind != State || token != _token))
+            return;
+        var data = new byte[size];
+        reader.ReadBytesSafe(ref data, size);
+        string text;
+        try
+        {
+            text = Utf8.GetString(data);
+        }
+        catch (DecoderFallbackException)
+        {
+            return;
+        }
+        if (!_host)
+        {
+            AcceptState(text);
+            return;
+        }
+        // 上报包没有可指定的玩家编号，房主只根据 NGO 的实际发送者记账。
+        if ((Recipients.TryGetValue(sender, out uint previous) && token == previous && Members[sender] == text) ||
+            !ValidManifest(text))
+            return;
+        Recipients[sender] = token;
+        Members[sender] = text;
+        _dirty = true;
+    }
+
+    private static void AcceptState(string text)
+    {
+        int end = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (end <= 0 || end >= MaxRoster)
+            return;
+        string snapshot = text.Substring(end + 2);
+        if (!ValidSnapshot(snapshot))
+            return;
+        string[] rows = text.Substring(0, end).Split('\n');
+        if (rows.Length is < 2 or > MaxMembers)
+            return;
+        var reports = new Dictionary<ulong, string>(rows.Length);
+        ulong last = 0;
+        foreach (string row in rows)
+        {
+            int tab = row.IndexOf('\t');
+            if (tab is <= 0 or > 20)
+                return;
+            string number = row.Substring(0, tab);
+            // TryParse 即使设为 NumberStyles.None 也容许尾随空字符。
+            if (!ulong.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ||
+                id.ToString(CultureInfo.InvariantCulture) != number ||
+                (reports.Count == 0 ? id != NetworkManager.ServerClientId : id <= last))
+                return;
+            string manifest = row.Substring(tab + 1);
+            if (!ValidManifest(manifest))
+                return;
+            reports.Add(id, manifest);
+            last = id;
+        }
+        // 任何一行无效都保留上一份完整快照。本机清单也不能由远端改写。
+        if (!reports.TryGetValue(_localId, out string own) || own != Local)
+            return;
+        Members.Clear();
+        foreach (var pair in reports)
+            Members.Add(pair.Key, pair.Value);
+        Snapshot = snapshot;
+        _nextSend = float.PositiveInfinity;
+    }
+
+    private static string Manifest()
+    {
+        var modules = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        foreach (var pair in Chainloader.PluginInfos)
+        {
+            if (!ValidId(pair.Key) || pair.Value?.Instance == null || pair.Value.Metadata?.Version == null)
+                continue;
+            modules.Add(pair.Key, pair.Value.Metadata.Version.ToString());
+        }
+        var text = new StringBuilder();
+        foreach (var pair in modules)
+        {
+            if (text.Length != 0)
+                text.Append('|');
+            text.Append(pair.Key).Append('=').Append(pair.Value);
+        }
+        string manifest = text.ToString();
+        return ValidManifest(manifest) ? manifest : "";
+    }
+
+    private static bool ValidManifest(string text)
+    {
+        if (text.Length is 0 or > MaxManifest)
+            return false;
+        string previous = null;
+        bool api = false;
+        foreach (string item in text.Split('|'))
+        {
+            int split = item.IndexOf('=');
+            if (split <= 0)
+                return false;
+            string id = item.Substring(0, split);
+            string version = item.Substring(split + 1);
+            if (!ValidId(id) || string.CompareOrdinal(previous, id) >= 0 ||
+                !Version.TryParse(version, out var number) || number.ToString() != version)
+                return false;
+            api |= id == "ratlab.api";
+            previous = id;
+        }
+        return api;
+    }
+
+    private static bool ValidId(string id)
+    {
+        if (id.Length is < 8 or > 64 || !id.StartsWith("ratlab.", StringComparison.Ordinal))
+            return false;
+        foreach (char c in id)
+            if (c is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '-' or '_'))
+                return false;
+        return true;
+    }
+
+    private static bool ValidSnapshot(string value)
+    {
+        if (value == null || value.Length > MaxSnapshot)
+            return false;
+        foreach (char c in value)
+            if (char.IsControl(c) && c is not ('\n' or '\t' or '\r'))
+                return false;
+        try
+        {
+            return Utf8.GetByteCount(value) <= MaxSnapshot;
+        }
+        catch (EncoderFallbackException)
+        {
+            return false;
+        }
+    }
+}

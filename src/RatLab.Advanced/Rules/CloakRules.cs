@@ -11,6 +11,14 @@ internal struct CloakRules
     public CloakPhase Phase { get; private set; }
     public double At { get; private set; }
 
+    // 用同一个时钟决定外观、抓取和移速。完全显形后不保留突进加成。
+    public static int SpeedPercent(CloakPhase phase) => phase switch
+    {
+        CloakPhase.Hidden => 30,
+        CloakPhase.Entering or CloakPhase.Leaving => -30,
+        _ => 0
+    };
+
     public bool Toggle(double now)
     {
         // 输入可能先于本帧的状态更新到达。过渡一结束即可再次发动。

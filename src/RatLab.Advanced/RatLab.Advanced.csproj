@@ -3,6 +3,7 @@
     <ProjectReference Include="../RatLab.API/RatLab.API.csproj" Private="false" />
     <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(Managed)/Sirenix.Serialization.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
     <Reference Include="$(Managed)/PerfectCullingRuntime.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AnimationModule.dll" Private="false" />

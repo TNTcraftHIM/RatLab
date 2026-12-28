@@ -15,6 +15,7 @@ internal sealed class NativePanel : RatLab.API.IPanelView
     public void Begin(bool visible, bool expand, bool lobbyNote)
     {
         UiProbe.Notes.Clear();
+        UiProbe.Buttons.Clear();
         UiProbe.Toggles.Clear();
         UiProbe.Steps.Clear();
         UiProbe.Scales.Clear();
@@ -47,12 +48,19 @@ internal sealed class NativePanel : RatLab.API.IPanelView
 
     public void Note(string text) => UiProbe.Notes.Add(text);
     public void Title(string text) => Note(text);
-    public bool Button(string caption) => Pressed(caption);
-    public bool Toggle(string title, bool value) => UiProbe.Toggles[title] = Pressed(title) ? !value : value;
+    public bool Button(string caption)
+    {
+        UiProbe.Buttons.Add(caption);
+        return Pressed(caption);
+    }
+    public bool Toggle(string title, bool value) =>
+        UiProbe.Toggles[title] = !RatLab.API.Panel.ReadOnly && Pressed(title) ? !value : value;
 
     public int Step(string title, int value, int min, int max, int scale)
     {
         UiProbe.Scales[title] = scale;
+        if (RatLab.API.Panel.ReadOnly)
+            return UiProbe.Steps[title] = value;
         if (value > min && Pressed(title + "-"))
             value--;
         else if (value < max && Pressed(title + "+"))

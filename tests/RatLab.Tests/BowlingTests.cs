@@ -89,8 +89,9 @@ public sealed class BowlingTests
     [Fact]
     public void LateEffectsAndRepeatedLaunchMessagesDoNotRestartFlight()
     {
-        float lifetime = BowlingRules.Windup + BowlingRules.Flight;
-        Assert.True(BowlingRules.Newer(0, -1, BowlingRules.Windup, lifetime));
+        float lifetime = BowlingRules.Flight;
+        Assert.True(BowlingRules.Newer(0, -1, 0, lifetime));
+        Assert.True(BowlingRules.Newer(0, -1, lifetime - .01f, lifetime));
         Assert.False(BowlingRules.Newer(1, 1, 1.4, lifetime));
         Assert.False(BowlingRules.Newer(1, 2, 1.4, lifetime));
         Assert.False(BowlingRules.Newer(1, 0, 1d + lifetime, lifetime));

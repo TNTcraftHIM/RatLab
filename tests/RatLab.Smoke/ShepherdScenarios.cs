@@ -40,21 +40,26 @@ internal static partial class Scenarios
         UiProbe.AllowSceneEffect = false;
         Request(Chef.OwnerClientId, 0);
         Require(Bus.Sent.Count == before && Last(Chef).Wait == 0 && Chef.HeldRat == Fighter,
-            "empty hands, unrelated items and a failed windup cannot spend a bowling charge");
+            "empty hands, unrelated items and a failed release cannot spend a bowling charge");
         UiProbe.AllowSceneEffect = true;
         Request(Chef.OwnerClientId, 0);
-        var warning = KitchenCast(before, EffectKind.Bowling, Fighter);
-        Require(Last(Chef).Wait == 30 && Last(Chef).Cooldown == 30, "the bowler starts cooldown on a successful windup");
+        var launch = Effects(before, EffectKind.Bowling).Single();
+        Require(!Fighter.IsHeldByChef && !Chef.HeldRat && Last(Chef).Wait == 30 && Last(Chef).Cooldown == 30 &&
+            launch.Id == Fighter.OwnerClientId && launch.Cast.Actor == Fighter.NetworkObjectId &&
+            launch.Cast.Yaw == 1 && launch.Cast.Start == Time.time,
+            "a successful release starts cooldown immediately and sends only the thrown rat's owner a launch");
+        Scout.Grab(Chef);
         before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
-        Require(Bus.Sent.Count == before, "a duplicate command cannot send another warning");
-        AsGuest(Scout, messages =>
+        Require(Bus.Sent.Count == before && Chef.HeldRat == Scout, "a duplicate command cannot throw a new passenger");
+        Scout.pickup.DropRatServerRpc(new(Scout), new(Chef));
+        AsGuest(Fighter, messages =>
         {
             UiProbe.LastActor = 0;
-            messages.Inject(Fighter.OwnerClientId, warning);
-            Require(UiProbe.LastActor == 0, "a peer cannot broadcast a bowling warning");
-            messages.Inject(0, warning);
-            Require(UiProbe.LastActor == Fighter.NetworkObjectId, "the server's warning identifies the projectile");
+            messages.Inject(Scout.OwnerClientId, launch.Bytes);
+            Require(UiProbe.LastActor == 0, "a peer cannot launch another player's rat");
+            messages.Inject(0, launch.Bytes);
+            Require(UiProbe.LastActor == Fighter.NetworkObjectId, "the server's launch identifies the thrown rat");
         });
 
         SeatPlayers(8, 0);
@@ -63,17 +68,36 @@ internal static partial class Scenarios
         var poison = new RatPoison { NetworkObjectId = 1307 };
         poison.PickupServerRpc(new(Chef), Chef.OwnerClientId);
         poison.UsesLeftVar.Value = 0;
-        InputController.instance.sprint = true;
+        var input = InputController.instance;
+        input.sprint = input.sprintHeld = true;
         Tick(1307.125f);
         Require(Last(Chef).Wait == 0, "an empty poison bottle cannot start the local bowler skill");
         poison.UsesLeftVar.Value = 1;
         before = Bus.Sent.Count;
-        InputController.instance.sprint = true;
+        input.sprintHeld = false;
+        input.sprintEnded = true;
         Tick(1307.25f);
-        var notices = Effects(before, EffectKind.Bowling);
-        Require(Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26 && notices.Length == 8 &&
-            notices.All(item => item.Cast.Actor == poison.NetworkObjectId),
-            "the local bowler can wind up with a usable poison bottle at the eight-rat tier");
+        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef, "an invalid press cannot throw on a later release");
+        input.sprint = input.sprintHeld = true;
+        Tick(1307.375f);
+        Tick(1308);
+        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef && Effects(before, EffectKind.Bowling).Length == 0,
+            "holding Shift past the old delay keeps the bottle in hand without a warning or cooldown");
+        GameCanvas.instance.SetScreen<PauseScreen>();
+        Tick(1308.125f);
+        GameCanvas.instance.SetScreen<GameScreen>();
+        input.sprintHeld = false;
+        input.sprintEnded = true;
+        Tick(1308.25f);
+        Require(Last(Chef).Wait == 0 && poison.HeldBy == Chef, "pausing cancels aim without queuing a throw");
+        input.sprint = input.sprintHeld = true;
+        Tick(1308.375f);
+        input.sprintHeld = false;
+        input.sprintEnded = true;
+        Tick(1308.5f);
+        Require(Last(Chef).Wait == 26 && Last(Chef).Cooldown == 26 && !poison.HeldBy && !Chef.HeldObject &&
+            poison.Drops == 1 && Effects(before, EffectKind.Bowling).Length == 0,
+            "releasing Shift throws the bottle once with the eight-rat cooldown and no rat motion packet");
         foreach (var pair in previous)
             options[pair.Key].Value = pair.Value;
     }
@@ -86,6 +110,7 @@ internal static partial class Scenarios
         CheckRecruitment();
         CheckConvertedJobs();
         CheckMoleReports();
+        CheckMoleFood();
         CheckMoleResults();
         CheckMoleGuest();
         Game.CheckResults = false;
@@ -223,9 +248,15 @@ internal static partial class Scenarios
 
     private static void CheckConvertedJobs()
     {
-        foreach (var job in new[] { Job.Wildcard, Job.Fighter, Job.Scout, Job.Medium, Job.Puppeteer, Job.None })
+        foreach (var job in new[] { Job.Wildcard, Job.Fighter, Job.Scout, Job.Medium, Job.Puppeteer, Job.Strongman, Job.None })
         {
             ShepherdRound(3, first: job);
+            if (job == Job.Strongman)
+            {
+                PickFood(Runner, 4100, .5f).CompleteInstantInteraction(Runner);
+                Tick(Time.time + .125f);
+                Require(Last(Runner).Energy == 50, "the strongman has a full rush payment before recruitment");
+            }
             if (job == Job.Scout)
             {
                 Runner.TauntServerRpc();
@@ -278,7 +309,7 @@ internal static partial class Scenarios
         Recruit(Runner);
         int decoys = UiProbe.Decoys;
         UiProbe.AllowSceneEffect = true;
-        Bus.Inject(Runner.OwnerClientId, DecoyRequest(45));
+        Bus.Inject(Runner.OwnerClientId, AimedRequest(45));
         Runner.TauntServerRpc();
         Require(UiProbe.Decoys == decoys && Last(Runner).Wait == 0, "neither old decoy input route casts after recruitment");
     }
@@ -339,7 +370,12 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Require(Last(revived).Job == Job.Mole && Last(revived).Wait == 24 && revived.HungerAmountVar.Value == 1,
             "replacement bodies retain the mole's allegiance, feeding and remaining cooldown");
-        Tick(Time.time + 24);
+        PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
+        PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
+        Tick(Time.time + .125f);
+        Require(Last(revived).Wait == 20.875f && Last(revived).Cooldown == 26,
+            "only the host's replacement body can shorten the inherited report cooldown");
+        Tick(Time.time + 20.875f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
@@ -390,6 +426,50 @@ internal static partial class Scenarios
         Require(UiProbe.Echoes == local + 1 && UiProbe.EchoActor == Fighter.NetworkObjectId && UiProbe.EchoX == 2 &&
             Last(Runner).Wait == 22 && Effects(before, EffectKind.Echo).Length == 0,
             "a remote third-person report reaches the local chef once without broadcasting the position");
+    }
+
+    private static void CheckMoleFood()
+    {
+        ShepherdRound(3, localChef: true, second: Job.Strongman);
+        Recruit(Runner);
+        Runner.InFirstPersonVar.Value = false;
+        ulong owner = Runner.OwnerClientId;
+        var packet = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Yaw = 90, Distance = 4, Fov = 43, Aspect = 2 });
+        PickFood(Runner, 4200, .5f).CompleteInstantInteraction(Runner);
+        Bus.Inject(owner, packet);
+        Require(Last(Runner).Wait == 30, "food before the first report cannot bank a discount");
+        float start = Time.time;
+        var other = PickFood(Fighter, 4201, .5f);
+        other.IncrementFoodEatenServerRpc(owner);
+        other.CompleteInstantInteraction(Fighter);
+        Runner.HungerAmountVar.Value = .25f;
+        var meal = PickFood(Runner, 4202, 1f, false);
+        meal.StartInteract(Runner);
+        meal.Advance(1.25f);
+        meal.StopInteract(Runner);
+        Tick(start + .5f);
+        Require(Last(Runner).Wait == 29.5f && Last(Fighter).Energy == 50 && Runner.HungerAmountVar.Value == 1 &&
+            meal.Meals == 0, "feeding, an interrupted bite and another player's food leave the report clock alone");
+
+        meal.StartInteract(Runner);
+        meal.Advance(meal.InteractionTime);
+        Tick(start + .625f);
+        Require(Last(Runner).Wait == 26.375f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
+            meal.Meals == 1 && !Runner.HeldObject, "finishing a timed meal at full hunger saves three seconds immediately");
+        var snack = PickFood(Runner, 4203, .1f);
+        snack.IncrementFoodEatenServerRpc(owner);
+        snack.CompleteInstantInteraction(Runner);
+        Tick(start + .75f);
+        Require(snack.Meals == 2 && Last(Runner).Wait == 23.25f && Last(Runner).Cooldown == 30,
+            "a smaller instant snack pays once even if the native meal counter runs twice");
+        Tick(start + 23.875f);
+        Bus.Inject(owner, packet);
+        Require(Last(Runner).Wait == .125f, "the final fraction still blocks a report");
+        PickFood(Runner, 4204, .5f).CompleteInstantInteraction(Runner);
+        Tick(start + 23.875f);
+        Require(Last(Runner).Wait == 0, "the last bite cannot reduce the clock below zero");
+        Bus.Inject(owner, packet);
+        Require(Last(Runner).Wait == 30, "the next report always costs the full opening tier");
     }
 
     private static void CheckMoleBoard(bool won, ulong owner)
@@ -540,7 +620,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v15" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v16" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

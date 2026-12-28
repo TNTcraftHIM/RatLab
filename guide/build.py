@@ -1,6 +1,5 @@
 """Build one offline guide from the catalog, no network access or Python dependencies."""
 import json
-from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
 from budget import load_json, render_budget
@@ -30,10 +29,6 @@ def build():
         raise ValueError("Duplicate interactable class")
     ideas = load("ideas")
     jobs = [idea["job"] for idea in ideas if "job" in idea]
-    if Counter(job["group"] for job in jobs) != {"先锋": 3, "游侠": 3, "支援": 3}:
-        raise ValueError("Expected three rat jobs in each of the three teams")
-    if sum(bool(idea.get("chefStyle")) for idea in ideas) != 7:
-        raise ValueError("Expected seven chef styles")
     for idea in ideas:
         if idea["status"] not in {"进阶", "QoL", "原版可试"}:
             raise ValueError(f"Unknown status in {idea['name']}")
@@ -41,6 +36,7 @@ def build():
             raise ValueError(f"No catalog match for {idea['name']}")
     data = json.dumps({"rows": rows, "ideas": ideas}, ensure_ascii=False, separators=(",", ":"))
     html = (HERE / "template.html").read_text(encoding="utf-8")
+    html = html.replace("__SLOTS__", str(len(jobs)))
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
     html = html.replace("__SCRIPT__", (HERE / "app.js").read_text(encoding="utf-8"))
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))

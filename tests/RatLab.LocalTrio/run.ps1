@@ -48,7 +48,7 @@ Write-Host "Verified trio for $($meta.package) SHA256=$($meta.sha256) plugins=$v
 if (!$Run) { return }
 if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is running. It was left untouched.' }
 
-$token = 'trio15_' + [guid]::NewGuid().ToString('N')
+$token = 'trio16_' + [guid]::NewGuid().ToString('N')
 $mode = if ($meta.maps) { 'maps' } else { 'plain' }
 $peers = @{}
 try {

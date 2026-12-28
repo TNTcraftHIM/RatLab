@@ -7,7 +7,7 @@ namespace RatLab.Tests;
 
 public class RotationDeckTests
 {
-    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer };
+    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Strongman };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
 
@@ -46,14 +46,17 @@ public class RotationDeckTests
         Assert.Equal(skill, pair.Next());
     }
 
-    [Fact]
-    public void SoloWildcardCanRollFighterButNotTeamSkills()
+    [Theory]
+    [InlineData((int)Job.Fighter)]
+    [InlineData((int)Job.Strongman)]
+    public void SoloWildcardCanRollIndependentVanguardsButNotTeamSkills(int number)
     {
+        var skill = (Job)number;
         var deck = new RotationDeck(new[] { Job.Wildcard },
-            job => job is Job.Fighter or Job.Puppeteer or Job.Magician, limit => limit - 1);
-        Assert.Equal(Job.Fighter, deck.Next());
+            job => job == skill || job is Job.Puppeteer or Job.Magician, limit => limit - 1);
+        Assert.Equal(skill, deck.Next());
         Assert.Equal(Job.None, deck.Next());
-        Assert.Equal(Job.Fighter, deck.Next());
+        Assert.Equal(skill, deck.Next());
     }
 
     [Fact]

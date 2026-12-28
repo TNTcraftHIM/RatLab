@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using RatLab.Advanced;
 using Xunit;
 
@@ -9,16 +10,21 @@ namespace RatLab.Tests;
 public class JobDrawTests
 {
     private static readonly Job[] Roles =
-        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wildcard };
+    {
+        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium,
+        Job.Magician, Job.Puppeteer, Job.Strongman, Job.Wildcard
+    };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly ChefStyle[] Styles =
-        { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler };
+    {
+        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Bowler, ChefStyle.Hunter
+    };
 
     private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Puppeteer);
 
     private static int Group(Job job) => job switch
     {
-        Job.Fighter or Job.Trickster or Job.Puppeteer => 0,
+        Job.Fighter or Job.Trickster or Job.Puppeteer or Job.Strongman => 0,
         Job.Scout or Job.Glider or Job.Wildcard => 1,
         Job.Medium or Job.Shaman or Job.Magician => 2,
         _ => throw new ArgumentException("Not a rat role.")
@@ -35,6 +41,7 @@ public class JobDrawTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
+    [InlineData(10)]
     public void EveryRatSelectionCoversAvailableDutiesWithinItsSlotLimit(int slots)
     {
         var random = new Random(72);
@@ -141,6 +148,19 @@ public class JobDrawTests
     }
 
     [Fact]
+    public void GuideAndHostOptionsMatchTheDefaultSingleChefDraw()
+    {
+        using var stream = typeof(JobDrawTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        var listed = guide.RootElement.EnumerateArray().Where(role => role.GetProperty("kind").GetString() == "style")
+            .Select(role => role.GetProperty("id").GetString()).OrderBy(id => id);
+        Assert.Equal(Styles.Select(style => style.ToString().ToLowerInvariant()).OrderBy(id => id), listed);
+        Assert.Equal(Styles, JobDraw.Styles);
+        var draws = EveryDraw(pick => JobDraw.Chefs(new ulong[] { 0 }, 2, pick)[0]);
+        Assert.Equal(Styles, draws);
+    }
+
+    [Fact]
     public void ShepherdNeedsAnotherMouseToOpposeTheRecruit()
     {
         var chefs = new ulong[] { 0 };
@@ -211,10 +231,10 @@ public class JobDrawTests
 
     [Theory]
     [InlineData(1, 3, 3, false)]
-    [InlineData(2, 3, 36, false)]
-    [InlineData(3, 3, 162, false)]
-    [InlineData(4, 2, 216, false)]
-    [InlineData(4, 3, 648, false)]
+    [InlineData(2, 3, 42, false)]
+    [InlineData(3, 3, 216, false)]
+    [InlineData(4, 2, 252, false)]
+    [InlineData(4, 3, 864, false)]
     [InlineData(1, 3, 1, true)]
     [InlineData(2, 3, 6, true)]
     [InlineData(3, 3, 12, true)]
@@ -247,7 +267,7 @@ public class JobDrawTests
     [Fact]
     public void WildcardIsASingleRangerAndCanBeDisabled()
     {
-        Assert.Equal(12, (int)Job.Wildcard);
+        Assert.Equal(13, (int)Job.Wildcard);
         Assert.Equal("duty.ranger", JobDraw.Duty(Job.Wildcard));
         var ids = Enumerable.Range(0, 31).Select(i => (ulong)i).ToArray();
         var full = JobDraw.Rats(ids, _ => 0, fill: true);
@@ -259,15 +279,29 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void NineSlotsCoverThreeRolesInEachDutyOnceAndLeaveExtraRatsOrdinary()
+    public void TenSlotsCoverFourVanguardsThreeRangersThreeSupportAndLeaveExtraRatsOrdinary()
     {
         Assert.Equal("duty.vanguard", JobDraw.Duty(Job.Puppeteer));
-        foreach (string duty in new[] { "duty.vanguard", "duty.ranger", "duty.support" })
-            Assert.Equal(3, Roles.Count(job => JobDraw.Duty(job) == duty));
+        Assert.Equal("duty.vanguard", JobDraw.Duty(Job.Strongman));
+        Assert.Equal(4, Roles.Count(job => JobDraw.Duty(job) == "duty.vanguard"));
+        Assert.Equal(3, Roles.Count(job => JobDraw.Duty(job) == "duty.ranger"));
+        Assert.Equal(3, Roles.Count(job => JobDraw.Duty(job) == "duty.support"));
         var ids = Enumerable.Range(0, 12).Select(i => (ulong)i).ToArray();
-        var jobs = JobDraw.Rats(ids, _ => 0, slots: 9);
+        var jobs = JobDraw.Rats(ids, _ => 0, slots: 10);
         Assert.Equal(Roles.OrderBy(job => job), jobs.Values.Where(job => job != Job.None).OrderBy(job => job));
-        Assert.Equal(3, jobs.Values.Count(job => job == Job.None));
+        Assert.Equal(2, jobs.Values.Count(job => job == Job.None));
+    }
+
+    [Fact]
+    public void StrongmanAndHunterWorkWithOneRatAndStrongmanCannotRepeat()
+    {
+        var single = new ulong[] { 7 };
+        static bool OnlyStrongman(Job job) => job == Job.Strongman;
+        Assert.Equal(Job.Strongman, JobDraw.Rats(single, _ => 0, OnlyStrongman)[7]);
+        Assert.Equal(ChefStyle.Hunter, JobDraw.Chefs(single, 1, _ => 0, style => style == ChefStyle.Hunter)[7]);
+        var full = JobDraw.Rats(new ulong[] { 0, 1, 2 }, _ => 0, OnlyStrongman, fill: true);
+        Assert.Single(full.Values, job => job == Job.Strongman);
+        Assert.Equal(2, full.Values.Count(job => job == Job.None));
     }
 
     [Fact]

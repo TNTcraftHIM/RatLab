@@ -22,6 +22,13 @@ internal static partial class Exercises
     {
         foreach (var rat in Mice)
             rat.ControllingClientIdVar.Value = VesselSeat;
+        if (Session.Style == ChefStyle.Hunter)
+        {
+            Moving = true;
+            PlaceHuntHelpers(0);
+            PlaceHunterTargets();
+            return;
+        }
         PlaceHunterTargets();
         if (Room.MoleLesson || Ball != PracticeBall.Poison)
         {
@@ -44,9 +51,47 @@ internal static partial class Exercises
             Room.Toast("药瓶未拿到，按 R 重练");
     }
 
-    // 沿原敲锅课已验证的空地布置。投手只有一个正面目标；内鬼正面两只，身后再放一只作对照。
+    // 只移动三只陪练，不重开技能或冷却。笼内数量由正式逻辑按实际位置判断。
+    internal static void NextHuntTier()
+    {
+        if (Chef.HeldRat)
+        {
+            Room.Toast("先放下老鼠，再调整笼内数量");
+            return;
+        }
+        PlaceHuntHelpers((Trapped + 1) % Mice.Length);
+    }
+
+    private static void PlaceHuntHelpers(int count)
+    {
+        for (int i = 1; i < Mice.Length; i++)
+        {
+            var point = i <= count
+                ? Cage.RatTargetTransform.position + Cage.transform.forward * (.2f * (i - 2))
+                : Floor(_center + Vector3.forward * 1.05f + Vector3.right * (.7f * (i - 2)));
+            FaceRat(Mice[i], point, i <= count ? DoorPoint() : _center);
+        }
+        Physics.SyncTransforms();
+    }
+
+    // 沿原敲锅课的空地布置。追猎者沿跑道瞄准，投手正面一个目标，内鬼前方两只、身后一只。
     internal static void PlaceHunterTargets()
     {
+        if (Session.Style == ChefStyle.Hunter)
+        {
+            if (Chef.HeldRat)
+            {
+                Room.Toast("放下老鼠后按 T 重新追踪");
+                return;
+            }
+            _runDirection = 1;
+            _runOrigin = Floor(_center + Vector3.right * .1f + Vector3.back * .66f);
+            FaceRat(Rat, _runOrigin, _runOrigin + Vector3.right);
+            FaceChef(Floor(_runOrigin + Vector3.left * 1.45f), _runOrigin + Vector3.up * .1f);
+            Physics.SyncTransforms();
+            GameCamera.instance.HardsetPosition();
+            return;
+        }
         var cook = Floor(_center + Vector3.left * 1.35f);
         var goal = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
         var direction = Vector3.ProjectOnPlane(goal - cook, Vector3.up).normalized;

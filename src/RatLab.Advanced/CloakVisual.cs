@@ -12,7 +12,6 @@ internal static class CloakVisual
         bool Off, ShadowCastingMode Shadows)> Parts = new();
     private static readonly List<(Light Lamp, bool Enabled)> Lights = new();
     private static readonly Dictionary<Material, Material> Copies = new();
-    private static readonly int Tint = Shader.PropertyToID("_BaseColor");
     private static ChefController _chef;
     private static Material[] _flashlight;
     private static bool _hidden;
@@ -50,9 +49,9 @@ internal static class CloakVisual
             _hidden = opacity <= 0;
             foreach (var copy in Copies.Values)
             {
-                var color = copy.GetColor(Tint);
+                var color = copy.GetColor(FadedLit.Tint);
                 color.a = opacity;
-                copy.SetColor(Tint, color);
+                copy.SetColor(FadedLit.Tint, color);
             }
             foreach (var part in Parts)
                 if (part.Mesh)
@@ -99,27 +98,15 @@ internal static class CloakVisual
     private static Material Transparent(Material source, Material lit)
     {
         bool custom = source.HasProperty("_Texture");
-        var copy = new Material(custom ? lit : source);
+        var copy = FadedLit.Copy(custom ? lit : source);
         if (custom)
         {
             copy.SetTexture("_BaseColorMap", source.GetTexture("_Texture"));
-            copy.SetColor(Tint, source.GetColor("_Color"));
+            copy.SetColor(FadedLit.Tint, source.GetColor("_Color"));
             copy.SetFloat("_Metallic", source.GetFloat("_Metallic"));
             copy.SetFloat("_Smoothness", source.GetFloat("_Smoothness"));
         }
         copy.SetColor("_EmissiveColor", Color.black);
-        copy.SetFloat("_SurfaceType", 1);
-        copy.SetFloat("_BlendMode", 0);
-        copy.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
-        copy.SetFloat("_SrcBlend", (float)BlendMode.One);
-        copy.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        copy.SetFloat("_AlphaDstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        copy.SetFloat("_ZWrite", 0);
-        copy.SetFloat("_ZTestDepthEqualForOpaque", (float)CompareFunction.LessEqual);
-        copy.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        copy.EnableKeyword("_ENABLE_FOG_ON_TRANSPARENT");
-        copy.SetOverrideTag("RenderType", "Transparent");
-        copy.renderQueue = (int)RenderQueue.Transparent;
         return copy;
     }
 

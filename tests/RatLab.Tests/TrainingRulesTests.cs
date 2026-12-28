@@ -14,6 +14,7 @@ public class TrainingRulesTests
         var keys = TrainingRules.Shortcuts;
         Assert.Equal(Enum.GetValues<Course>().Length, keys.Length);
         Assert.Distinct(keys);
+        Assert.StartsWith("1234567890-=XJKPBUIN", keys);
         Assert.Equal('6', keys[(int)Course.Listening - 1]);
         Assert.Equal('9', keys[(int)Course.Flight - 1]);
         Assert.Equal('0', keys[(int)Course.Spirit - 1]);
@@ -24,6 +25,28 @@ public class TrainingRulesTests
         Assert.False(TrainingRules.KitchenCourse(Course.Wildcard));
         Assert.False(TrainingRules.ChefCourse(Course.Wildcard));
         Assert.False(TrainingRules.InCage(Course.Wildcard, 0));
+    }
+
+    [Fact]
+    public void NewLessonsLeaveNativeActionsAndPracticeControlsAvailable()
+    {
+        var keys = TrainingRules.Shortcuts;
+        Assert.Equal('O', keys[(int)Course.Strongman - 1]);
+        Assert.Equal('M', keys[(int)Course.Traps - 1]);
+        Assert.Equal(',', keys[(int)Course.Computer - 1]);
+        Assert.Equal('.', keys[(int)Course.Toilets - 1]);
+        Assert.Equal('/', keys[(int)Course.Branch - 1]);
+        Assert.Equal('[', keys[(int)Course.Tubes - 1]);
+        Assert.Equal(']', keys[(int)Course.Annex - 1]);
+        Assert.Empty(keys.Intersect("WASDFEQCZVHGRTY"));
+        foreach (var course in new[] { Course.Strongman, Course.Traps, Course.Computer, Course.Toilets, Course.Branch, Course.Tubes, Course.Annex })
+        {
+            Assert.Equal(course == Course.Traps, TrainingRules.ChefCourse(course));
+            Assert.False(TrainingRules.KitchenCourse(course));
+            Assert.False(TrainingRules.PuppetCourse(course));
+            for (int index = 0; index < 4; index++)
+                Assert.False(TrainingRules.InCage(course, index));
+        }
     }
 
     [Fact]
@@ -50,8 +73,8 @@ public class TrainingRulesTests
         Assert.False(TrainingRules.InCage(Course.Cloak, 0));
         Assert.True(TrainingRules.ChefCourse(Course.Listening));
         var style = ChefStyle.Listen;
-        foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket,
-                     ChefStyle.Bowler, ChefStyle.Shepherd, ChefStyle.Listen })
+        foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
+                     ChefStyle.Bowler, ChefStyle.Hunter, ChefStyle.Listen })
         {
             style = TrainingRules.NextStyle(style);
             Assert.Equal(next, style);
@@ -59,12 +82,12 @@ public class TrainingRulesTests
     }
 
     [Fact]
-    public void HunterAssistsAreOnlyActiveInTheTwoChefDrills()
+    public void HunterAssistsAreOnlyActiveInTheThreeChefDrills()
     {
         foreach (var style in Enum.GetValues<ChefStyle>())
         {
             var courses = Enum.GetValues<Course>().Where(course => TrainingRules.HunterCourse(course, style)).ToArray();
-            if (style is ChefStyle.Bowler or ChefStyle.Shepherd)
+            if (style is ChefStyle.Bowler or ChefStyle.Shepherd or ChefStyle.Hunter)
                 Assert.Equal(new[] { Course.Listening }, courses);
             else
                 Assert.Empty(courses);

@@ -178,6 +178,7 @@ internal static partial class Scenarios
         int sent = Bus.Sent.Count;
         Require(Last(Chef).Cloak == CloakPhase.None && door.CanBeInteractedBy(Chef) && AudioProbe.Matches(false),
             "the visible chef starts with native sound and an available cage prompt");
+        CheckCloakMovement(1f);
         PressUse(930.125f);
         Require(Last(Chef).Cloak == CloakPhase.None && AudioProbe.Bells.Count == 0,
             "the ordinary use key cannot initiate a cloak while visible");
@@ -245,6 +246,7 @@ internal static partial class Scenarios
             "three exit bells leave the last partial beat protected");
         CheckCloakRestrictions(CloakPhase.Leaving);
         Time.time = 972.0625f;
+        CheckCloakMovement(1f);
         CheckRestoredInteractions();
         Tick(Time.time);
         var visible = Last(Chef);
@@ -266,6 +268,7 @@ internal static partial class Scenarios
 
     private static void CheckCloakRestrictions(CloakPhase phase)
     {
+        CheckCloakMovement(phase == CloakPhase.Hidden ? 1.3f : .7f);
         int calls = Chef.ProcessedTargets;
         Chef.PossibleInteractables.Add(Game.RatCage.CageDoorInteractable);
         Chef.Interact();
@@ -273,6 +276,15 @@ internal static partial class Scenarios
             UiProbe.CloakActor == Chef.NetworkObjectId && UiProbe.CloakPhase == (int)phase && AudioProbe.Matches(true),
             $"{phase} blocks local interactions and routes the visual and audio state for the same actor");
         CheckHostRestrictions(phase);
+    }
+
+    private static void CheckCloakMovement(float factor)
+    {
+        float walk = Chef.Acceleration, crouch = Chef.CrouchAcceleration;
+        Chef.PhysicsTick();
+        Require(Almost(Chef.WalkDuringStep, walk * factor) && Almost(Chef.CrouchDuringStep, crouch * factor) &&
+            Chef.Acceleration == walk && Chef.CrouchAcceleration == crouch,
+            $"cloak scales walking and crouching by {factor} only for the current physics step");
     }
 
     private static void CheckHostRestrictions(CloakPhase phase)
@@ -421,16 +433,20 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             PressUse(991.6875f);
+            CheckCloakMovement(.7f);
             Require(messages.Sent.Count == 0, "Use cannot reveal during the final fraction of entry");
             PressUse(991.703125f);
+            CheckCloakMovement(1.3f);
             Require(messages.Sent.Count == 1, "Use can reveal at the entry deadline before the hidden packet arrives");
             Time.time = 992;
             messages.Inject(0, leaving);
             InputController.instance.sprint = true;
             Tick(993.046875f);
+            CheckCloakMovement(.7f);
             Require(messages.Sent.Count == 1, "Shift cannot cloak during the final fraction of exit");
             InputController.instance.sprint = true;
             Tick(993.0625f);
+            CheckCloakMovement(1f);
             Require(messages.Sent.Count == 2, "Shift can cloak at the exit deadline before the visible packet arrives");
         }, entering);
 

@@ -1,0 +1,70 @@
+using RatLab.Advanced;
+using Xunit;
+
+namespace RatLab.Tests;
+
+public class SnareTests
+{
+    [Fact]
+    public void WaitingForTheOwnerAndStandingStillCannotShakeOffTheTrap()
+    {
+        var snare = new SnareRules(10);
+        for (int i = 0; i < 10; i++)
+            snare.Sample(10 + .1 * i, true, i * .3f, 0);
+        snare.Sample(11, false, 3, 0);
+        snare.Sample(20, true, 8, 0);
+        for (int i = 1; i < 600; i++)
+            snare.Sample(20 + .1 * i, true, 8, 0);
+        Assert.Equal(12, snare.Remaining);
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(30)]
+    [InlineData(120)]
+    public void WalkingOutAndBackCountsTheWholePathAndStopsAtZero(int samples)
+    {
+        var snare = new SnareRules(0);
+        for (int i = 0; i <= samples; i++)
+            snare.Sample(10 + 2d * i / samples, true, 0, 6f * i / samples);
+        Assert.Equal(6, snare.Remaining, 4);
+        for (int i = 1; i < samples; i++)
+            snare.Sample(12 + 2d * i / samples, true, 0, 6 - 6f * i / samples);
+        Assert.True(snare.Remaining > 0);
+        snare.Sample(14, true, 0, 0);
+        Assert.Equal(0, snare.Remaining);
+        snare.Sample(14.1, true, 0, -.25f);
+        Assert.Equal(0, snare.Remaining);
+    }
+
+    [Fact]
+    public void BeingCarriedAndReturningFromATubeDoNotCountAsWalking()
+    {
+        var snare = new SnareRules(0);
+        snare.Sample(1, true, 0, 0);
+        snare.Sample(1.1, true, .3f, .4f);
+        snare.Sample(1.2, false, .5f, .5f);
+        snare.Sample(1.3, false, 1, 1);
+        snare.Sample(1.4, true, 1.25f, 1);
+        Assert.Equal(11.5f, snare.Remaining, 4);
+        snare.Sample(1.5, true, 40, 50);
+        snare.Sample(1.6, true, 40.5f, 50);
+        Assert.Equal(11, snare.Remaining, 4);
+        Assert.Equal(12, new SnareRules(1.6).Remaining);
+    }
+
+    [Fact]
+    public void StaleSameFrameAndInvalidSamplesNeverContributeDistance()
+    {
+        var snare = new SnareRules(0);
+        snare.Sample(1, true, 1, 0);
+        snare.Sample(2, true, 1.5f, 0);
+        snare.Sample(2, true, 2, 0);
+        snare.Sample(2.01, true, 2.5f, 0);
+        snare.Sample(2.1, true, float.NaN, 1);
+        snare.Sample(2.2, true, 2.75f, 0);
+        snare.Sample(2.3, true, 3, float.PositiveInfinity);
+        snare.Sample(2.4, true, 3, 0);
+        Assert.Equal(12, snare.Remaining);
+    }
+}

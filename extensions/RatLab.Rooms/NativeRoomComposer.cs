@@ -1,0 +1,349 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace RatLab.Rooms;
+
+/// <summary>在餐厅内组合完整的原生房间。只引用本局已有的网格、材质和碰撞，扩建根负责统一回收。</summary>
+internal static class NativeRoomComposer
+{
+    private const string Prefix = "RatLab · ";
+    private const float Height = 4.4f;
+
+    // 所有输入均为世界坐标。门位取原房外围任意两米格边的中心。跨缝木套由 NativeDoorways 统一放置。
+    internal static GameObject Build(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
+        int yaw, params Vector3[] moreDoors)
+    {
+        var group = new GameObject(Prefix + "Native room");
+        group.SetActive(false);
+        try
+        {
+            group.transform.SetParent(root, false);
+            group.transform.SetPositionAndRotation(destinationDoor, Quaternion.Euler(0, yaw, 0));
+            var origin = new GameObject(Prefix + "Structure").transform;
+            origin.SetParent(group.transform, false);
+            origin.localPosition = -sourceDoor;
+            var nodes = new Dictionary<Transform, Transform>();
+            var eligible = new Dictionary<Transform, bool>();
+            var scene = root.gameObject.scene;
+            var lo = source.min;
+            var hi = source.max;
+            var doors = new List<Vector3>(moreDoors) { sourceDoor };
+            var clear = new List<Bounds>();
+            var omitted = new HashSet<Transform>();
+            var renderers = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            var colliders = Object.FindObjectsByType<Collider>(FindObjectsSortMode.None);
+            int visuals = 0, solids = 0;
+
+            // 中间地板铺满整个房间，墙面、门洞和踢脚线单独沿外围放置。
+            Perimeter(origin, source, doors, clear, ref visuals, ref solids);
+            foreach (var part in renderers)
+                if (part.gameObject.scene == scene && part.enabled)
+                    ClearPath(part.transform, part.bounds);
+            foreach (var part in colliders)
+                if (part.gameObject.scene == scene && part.enabled && !part.isTrigger)
+                    ClearPath(part.transform, part.bounds);
+
+            foreach (var part in renderers)
+            {
+                if (part.gameObject.scene != scene || !part.enabled || part.isPartOfStaticBatch ||
+                    !Inside(part.bounds) || !Allowed(part.transform) ||
+                    !part.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
+                    continue;
+                Visual(Node(part.transform).gameObject, part, filter.sharedMesh);
+                visuals++;
+            }
+
+            foreach (var part in colliders)
+            {
+                if (part.gameObject.scene != scene || !part.enabled || part.isTrigger || part.attachedRigidbody ||
+                    !Inside(part.bounds) || !Allowed(part.transform))
+                    continue;
+                if (Solid(Node(part.transform).gameObject, part))
+                    solids++;
+            }
+
+            int lights = NativeRoomLights.Build(group.transform, source, sourceDoor, destinationDoor, yaw);
+            group.SetActive(true);
+            Debug.Log($"[RatLab.Rooms] Native {sourceDoor} -> {destinationDoor}, yaw {yaw}: " +
+                $"{visuals} renderers, {solids} colliders, {lights} lights.");
+            return group;
+
+            // 原版地面和墙由两米小块及整房地板组成。按几何中心选，跳过门槛、跨房梁和地下鼠道。
+            bool Inside(Bounds b)
+            {
+                var p = b.center;
+                return p.x > lo.x + .002f && p.x < hi.x - .002f && p.z > lo.z + .002f && p.z < hi.z - .002f &&
+                    p.y >= lo.y && p.y <= hi.y && b.min.y < sourceDoor.y + Height && b.max.y >= sourceDoor.y &&
+                    b.min.x >= lo.x - .22f && b.max.x <= hi.x + .22f &&
+                    b.min.z >= lo.z - .22f && b.max.z <= hi.z + .22f;
+            }
+
+            // 新开的口子可能原本摆有整架杂物。按家具根移除，节日布置仅移除对应的一件。
+            void ClearPath(Transform t, Bounds bounds)
+            {
+                if (!Inside(bounds) || !clear.Exists(bounds.Intersects))
+                    return;
+                while (t.parent && !t.parent.GetComponent<SetActiveBasedOnTheme>())
+                    t = t.parent;
+                if (!Shell(t.name))
+                    omitted.Add(t);
+            }
+
+            bool Allowed(Transform t)
+            {
+                if (eligible.TryGetValue(t, out bool result))
+                    return result;
+                if (t == root || omitted.Contains(t) || (!t.parent && Shell(t.name)) ||
+                    t.gameObject.layer != 0 || t.name.StartsWith(Prefix, StringComparison.Ordinal) ||
+                    t.name is "ChefBlocker" or "WaterPlane" || t.name.StartsWith("doorframe", StringComparison.Ordinal) ||
+                    (t.parent && !Allowed(t.parent)))
+                    return eligible[t] = false;
+                // 柜台和吊柜的根也挂有网络组件。只有已核对的固定家具可借用几何，脚本一概不复制。
+                foreach (var c in t.GetComponents<Component>())
+                    if (!c || c is Rigidbody || c.GetType().Name is "Animation" or "Animator" ||
+                        c is MonoBehaviour and not (SurfaceData or Lamp or SetActiveBasedOnTheme or
+                            HideInObject or CeilingFanRotater) && !Fixture(t.root.name, c))
+                        return eligible[t] = false;
+                return eligible[t] = true;
+            }
+
+            // 保留祖先局部变换，避免非均匀缩放或镜像家具用 lossyScale 重建后碰撞错位。
+            Transform Node(Transform original)
+            {
+                if (nodes.TryGetValue(original, out var known))
+                    return known;
+                var parent = original.parent ? Node(original.parent) : origin;
+                var copy = new GameObject(Prefix + original.name).transform;
+                copy.SetParent(parent, false);
+                // 原版抽屉可能开局随机拉开。副本不跟随网络插值，柜门和抽屉固定在闭合姿态。
+                copy.localPosition = original.TryGetComponent<DrawerInteractable>(out var drawer)
+                    ? drawer.NormalPos : original.localPosition;
+                copy.localRotation = original.TryGetComponent<RotatingDoorInteractable>(out var door)
+                    ? Quaternion.Euler(door.NormalAngle) : original.localRotation;
+                copy.localScale = original.localScale;
+                CopySurface(original, copy.gameObject);
+                return nodes[original] = copy;
+            }
+        }
+        catch
+        {
+            group.SetActive(false);
+            Object.Destroy(group);
+            throw;
+        }
+    }
+
+    private static bool Fixture(string root, Component component)
+    {
+        if (root is not ("SinkInteractable" or "GasLeakGoal" or "moccamaster" or "Microwave" or "Microwave (1)" or
+            "Fridge" or "Fridge (1)" or "Fridge (2)") && !root.StartsWith("Kastje (", StringComparison.Ordinal) &&
+            !root.StartsWith("Cabinet (", StringComparison.Ordinal))
+            return false;
+        return component is Unity.Netcode.NetworkObject or RotatingDoorInteractable or DrawerInteractable or
+            FMODUnity.StudioEventEmitter or SetEmitterOcclusion or HighlightIfActive or SinkOverflow or
+            RequireBotInteraction_Faucet or OpenFaucetInteractable or GasLeakGoal or FurnaceDialInteractable or
+            MicrowaveTimerInteractable or CoffeeMachineInteractable;
+    }
+
+    private static void CopySurface(Component original, GameObject copy)
+    {
+        if (!original.TryGetComponent<SurfaceData>(out var surface))
+            return;
+        var data = copy.AddComponent<SurfaceData>();
+        data.MySurfaceType = surface.MySurfaceType;
+        data.DisplacementType = surface.DisplacementType;
+    }
+
+    private static void Visual(GameObject target, MeshRenderer part, Mesh mesh)
+    {
+        target.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = target.AddComponent<MeshRenderer>();
+        renderer.sharedMaterials = NativeRoomLights.Materials(part);
+        renderer.shadowCastingMode = part.shadowCastingMode;
+        renderer.receiveShadows = part.receiveShadows;
+        renderer.renderingLayerMask = part.renderingLayerMask;
+        renderer.allowOcclusionWhenDynamic = false;
+    }
+
+    private static bool Solid(GameObject target, Collider part)
+    {
+        Collider copy;
+        if (part is MeshCollider mesh && mesh.sharedMesh)
+        {
+            var collider = target.AddComponent<MeshCollider>();
+            collider.cookingOptions = mesh.cookingOptions;
+            collider.convex = mesh.convex;
+            collider.sharedMesh = mesh.sharedMesh;
+            copy = collider;
+        }
+        else if (part is BoxCollider box)
+        {
+            var collider = target.AddComponent<BoxCollider>();
+            collider.center = box.center;
+            collider.size = box.size;
+            copy = collider;
+        }
+        else
+            return false;
+        copy.sharedMaterial = part.sharedMaterial;
+        copy.contactOffset = part.contactOffset;
+        return true;
+    }
+
+    // 原房的地面、墙片和转角统一由 Perimeter 装配，不再随家具复制第二次。
+    private static bool Shell(string name)
+    {
+        int suffix = name.IndexOf(" (", StringComparison.Ordinal);
+        string model = suffix < 0 ? name : name.Substring(0, suffix);
+        return model is "wall" or "doorway" or "orderwindow" or "wall_with_rathole" or "wall_ventilation_hole" or
+            "corner_90_degrees" or "corner_90_degrees_with_rathole" or "floor_hole" or "floor_ceiling_hole" or
+            "ceiling_wall" or "floor" or "floor_new";
+    }
+
+    private static void Perimeter(Transform origin, Bounds source, List<Vector3> doors, List<Bounds> clear,
+        ref int visuals, ref int solids)
+    {
+        var lo = source.min;
+        var hi = source.max;
+        var originals = origin.gameObject.scene.GetRootGameObjects();
+        var (wall, gate, corner, middle) = (Mathf.RoundToInt(lo.x), Mathf.RoundToInt(lo.z)) switch
+        {
+            (-14, -7) => (Find("wall (46)"), Find("doorway (10)"), Find("corner_90_degrees (18)"), Find("floor (9)")),
+            (-6, -23) => (Find("wall (60)"), Find("doorway (9)"), Find("corner_90_degrees (16)"), Find("floor_new (1)")),
+            (-6, -13) => (Find("wall (29)"), Find("doorway (4)"), Find("corner_90_degrees (10)"), Find("floor (10)")),
+            _ => throw new ArgumentException($"Unknown restaurant room at {lo}.")
+        };
+        var core = middle.GetComponent<MeshRenderer>();
+        if (!core || !core.enabled || !middle.GetComponent<MeshCollider>() ||
+            Mathf.Abs(core.bounds.size.x + 4 - source.size.x) > .01f ||
+            Mathf.Abs(core.bounds.size.z + 4 - source.size.z) > .01f)
+            throw new InvalidOperationException("Missing native restaurant floor.");
+        int rowCount = Mathf.RoundToInt(source.size.z * .5f);
+        int colCount = Mathf.RoundToInt(source.size.x * .5f);
+        int parts = 0, exits = 0;
+        // 三个原房的整块地面沿局部 X/Y 铺设，Z 为高度。地板、吊顶与夹层都用世界三平面投射，
+        // 扩大水平尺寸不改变木纹密度。整间只留一份原生水平网格和它的碰撞，避免分块接缝。
+        var deck = new GameObject(Prefix + middle.name).transform;
+        deck.SetParent(origin, false);
+        deck.localPosition = new Vector3(source.center.x, 0, source.center.z);
+        deck.localRotation = middle.rotation;
+        deck.localScale = Vector3.Scale(middle.lossyScale, new Vector3(
+            source.size.x / core.bounds.size.x, source.size.z / core.bounds.size.z, 1));
+        Copy(middle, deck);
+
+        for (int x = 0; x < colCount; x++)
+        {
+            for (int z = 0; z < rowCount; z++)
+            {
+                var dx = x == 0 ? Vector3.left : x == colCount - 1 ? Vector3.right : Vector3.zero;
+                var dz = z == 0 ? Vector3.back : z == rowCount - 1 ? Vector3.forward : Vector3.zero;
+                if (dx == Vector3.zero && dz == Vector3.zero)
+                    continue;
+                var center = new Vector3(lo.x + 1 + 2 * x, 0, lo.z + 1 + 2 * z);
+                bool doorX = dx != Vector3.zero && Open(center, dx);
+                bool doorZ = dz != Vector3.zero && Open(center, dz);
+                if (dx != Vector3.zero && dz != Vector3.zero && !doorX && !doorZ)
+                {
+                    Tile(corner, center, dx + dz, Vector3.zero);
+                    continue;
+                }
+                // 转角的一侧开门时，另一侧的直墙只延伸到门墙内面。
+                if (dx != Vector3.zero)
+                    Tile(doorX ? gate : wall, center, dx, doorZ && !doorX ? dz : Vector3.zero);
+                if (dz != Vector3.zero)
+                    Tile(doorZ ? gate : wall, center, dz, doorX && !doorZ ? dx : Vector3.zero);
+            }
+        }
+        if (exits != doors.Count)
+            throw new ArgumentException("Each restaurant door must occupy a separate two-metre wall segment.");
+        visuals += parts;
+        solids += parts;
+        return;
+
+        Transform Find(string name)
+        {
+            var found = Array.Find(originals, go => go.name == name);
+            if (!found)
+                throw new InvalidOperationException($"Missing restaurant piece: {name}.");
+            return found.transform;
+        }
+
+        bool Open(Vector3 center, Vector3 outward)
+        {
+            if (!doors.Exists(point => (point - center - outward).sqrMagnitude < .0001f))
+                return false;
+            exits++;
+            // 现成门口已留出通道。宽一些的清理范围可能只碰到箱堆下层，让上层悬空。
+            if (Array.Exists(originals, go => go.name.StartsWith("doorway (", StringComparison.Ordinal) &&
+                (go.transform.position - center).sqrMagnitude < .0001f &&
+                Vector3.Dot(go.transform.right, outward) > .99f))
+                return true;
+            var size = new Vector3(1.65f, 3.1f, 1.65f) +
+                new Vector3(Mathf.Abs(outward.x), 0, Mathf.Abs(outward.z)) * .37f;
+            clear.Add(new Bounds(center + Vector3.up * 1.57f, size));
+            return true;
+        }
+
+        void Tile(Transform donor, Vector3 center, Vector3 outward, Vector3 stopAt)
+        {
+            var facing = donor == corner
+                ? (donor.position.x < source.center.x ? Vector3.left : Vector3.right) + Vector3.forward
+                : donor == gate && donor.name == "doorway (9)" ? Vector3.forward : Vector3.right;
+            var rotation = Quaternion.LookRotation(outward) * Quaternion.Inverse(Quaternion.LookRotation(facing));
+            var holder = new GameObject(Prefix + donor.name).transform;
+            holder.SetParent(origin, false);
+            holder.localPosition = center;
+            holder.localRotation = rotation * donor.rotation;
+            holder.localScale = donor.lossyScale;
+            CopySurface(donor, holder.gameObject);
+            if (stopAt != Vector3.zero)
+            {
+                // 门墙厚 0.20，直墙从 2.00 收至 1.80。只移动与门相接的一端。
+                holder.localPosition -= stopAt * .10f;
+                holder.localScale = Vector3.Scale(holder.localScale, new Vector3(1, .90f, 1));
+            }
+            if (donor == gate)
+            {
+                Trim(donor.Find("Plane.036"), holder);
+                Trim(donor.Find("Cube.102"), holder);
+            }
+            else
+                Trim(donor.Find(donor == corner ? "Plane.043" : "Plane.021"), holder, stopAt);
+        }
+
+        void Trim(Transform part, Transform parent, Vector3 stopAt = default)
+        {
+            if (!part)
+                throw new InvalidOperationException("Missing restaurant wall panel.");
+            var copy = new GameObject(Prefix + part.name).transform;
+            copy.SetParent(parent, false);
+            copy.localPosition = part.localPosition;
+            copy.localRotation = part.localRotation;
+            copy.localScale = part.localScale;
+            if (stopAt != Vector3.zero && part.name == "Cube.332")
+            {
+                // 门边踢脚线再外伸 0.05。相邻踢脚线长度 1.75，避免顶面叠在一起。
+                copy.localPosition -= parent.InverseTransformVector(origin.TransformVector(stopAt * .025f));
+                copy.localScale = Vector3.Scale(copy.localScale, new Vector3(1, 1.75f / 1.80f, 1));
+            }
+            Copy(part, copy);
+            foreach (Transform child in part)
+                if (child.gameObject.activeSelf)
+                    Trim(child, copy, stopAt);
+        }
+
+        void Copy(Transform part, Transform target)
+        {
+            if (!part.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled ||
+                renderer.isPartOfStaticBatch || !part.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
+                !part.TryGetComponent<MeshCollider>(out var collider) || !collider.enabled || collider.isTrigger ||
+                !Solid(target.gameObject, collider))
+                throw new InvalidOperationException($"Incomplete restaurant panel: {part.name}.");
+            Visual(target.gameObject, renderer, filter.sharedMesh);
+            CopySurface(part, target.gameObject);
+            parts++;
+        }
+    }
+}

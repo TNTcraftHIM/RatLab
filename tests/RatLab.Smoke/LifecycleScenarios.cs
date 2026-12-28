@@ -49,6 +49,7 @@ internal static partial class Scenarios
         {
             Game.GameModeVar.Value = mode;
             Game.StartRound();
+            CheckOriginalQuestions();
             var sign = new StealInteractable { GameGoal = GameGoal.StealReservedSign };
             sign.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
             Require(Round.ControlledPlayer(Fighter.OwnerClientId) == Fighter && sign.HeldBy == Fighter &&
@@ -138,16 +139,29 @@ internal static partial class Scenarios
         {
             Fighter.Grab(Chef);
             Fighter.TauntServerRpc();
-            Require(Last(Fighter).Struggle == 1 && Bus.Handler != null, "unload during a live struggle and network session");
+            Require(Last(Fighter).Struggle == 1 && Bus.Handler != null && Net.DisconnectSubscribers == 1 &&
+                Game.CurrentGameState.Subscribers == 1 && Fighter.HeldByVar.Subscribers == 1,
+                "one live struggle and session remain after repeated manager replacements and direct restarts");
+            new Mousetrap().Hit(Scout);
+            Scout.RatStateVar.Value = RatController.RatState.Normal;
+            Scout.Revive.StartInteract(Runner);
+            Scout.Revive.Advance(.5f);
+            Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "处理夹伤",
+                "unload while a teammate is helping an awake rat");
         }
         Invoke(_advanced, "OnDestroy");
         Invoke(_qol, "OnDestroy");
         _advanced = _qol = null;
-        Require(Bus.Handler == null && !Harmony.HasAnyPatches("ratlab.advanced") && !Harmony.HasAnyPatches("ratlab.qol")
+        Scout.Revive.Advance(1);
+        Require(!Scout.Revive.IsTimingVar.Value && Scout.Revive.Revives == 0 && Net.DisconnectSubscribers == 0 &&
+            Bus.Handler == null && !Harmony.HasAnyPatches("ratlab.advanced") && !Harmony.HasAnyPatches("ratlab.qol")
             && Harmony.HasAnyPatches(Panel.Id), "unloading gameplay releases its transport and only its own patches");
+        CheckOriginalQuestions();
         RequireNoListeners(typeof(Round));
         RequireNoListeners(Game.CurrentGameState.GetType(), Game.CurrentGameState);
         RequireNoListeners(Fighter.HeldByVar.GetType(), Fighter.HeldByVar);
+        RequireNoListeners(Scout.RatStateVar.GetType(), Scout.RatStateVar);
+        RequireNoListeners(Scout.Revive.IsTimingVar.GetType(), Scout.Revive.IsTimingVar);
         if (_config != null)
             CheckPanelRelease();
 
@@ -205,7 +219,11 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         GameCanvas.instance.SetScreen<GameScreen>();
         var old = Load("Config");
-        Require(!Panel.OpenSettings(), "gameplay unload removes both option groups");
+        Require(Panel.OpenSettings(), "the lobby still offers module status after gameplay plugins unload");
+        Draw();
+        Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 0,
+            "unloading the gameplay plugins removes their editable settings");
+        PressF8();
         int cleared = UiProbe.LobbyNoteClears;
         var current = Load("Config");
         Invoke(current, "Awake");

@@ -5,9 +5,38 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-internal static class TestProtocol
+public static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v15";
+    public const string Channel = "ratlab.advanced.v16";
+    public const string Lobby = "ratlab.lobby.1";
+}
+
+namespace BepInEx
+{
+    public sealed class BepInPlugin : Attribute
+    {
+        public string GUID { get; }
+        public Version Version { get; }
+        public BepInPlugin(string guid, string name, string version)
+        {
+            GUID = guid;
+            Version = new Version(version);
+        }
+    }
+
+    public sealed class PluginInfo
+    {
+        public BepInPlugin Metadata { get; set; }
+        public UnityEngine.TestObject Instance { get; set; }
+    }
+}
+
+namespace BepInEx.Bootstrap
+{
+    public static class Chainloader
+    {
+        public static Dictionary<string, PluginInfo> PluginInfos { get; } = new();
+    }
 }
 
 namespace UnityEngine
@@ -20,6 +49,7 @@ namespace UnityEngine
     public static class Time
     {
         public static float unscaledTime { get; set; }
+        public static bool inFixedTimeStep { get; set; }
         public static float time { get => unscaledTime; set => unscaledTime = value; }
         public static float deltaTime = 0.1f;
         public const float fixedDeltaTime = 0.02f;
@@ -45,6 +75,7 @@ namespace Steamworks.Data
 namespace Unity.Netcode
 {
     public interface INetworkSerializeByMemcpy { }
+    public enum NetworkDelivery { ReliableSequenced = 3, ReliableFragmentedSequenced = 4 }
 
     public sealed class FastBufferReader
     {
@@ -60,6 +91,11 @@ namespace Unity.Netcode
         public int Position => (int)_reader.BaseStream.Position;
         public int Length => (int)_reader.BaseStream.Length;
         public void ReadByteSafe(out byte value) => value = _reader.ReadByte();
+        public void ReadBytesSafe(ref byte[] value, int size, int offset = 0)
+        {
+            if (_reader.Read(value, offset, size) != size)
+                throw new EndOfStreamException();
+        }
         public void ReadValueSafe(out uint value) => value = _reader.ReadUInt32();
         public void ReadValueSafe(out float value) => value = _reader.ReadSingle();
         public void ReadValueSafe<T>(out T value) where T : unmanaged, INetworkSerializeByMemcpy
@@ -81,11 +117,14 @@ namespace Unity.Netcode
         public FastBufferWriter(int size, Unity.Collections.Allocator allocator)
         {
             _stream = new MemoryStream(new byte[size]);
+            _stream.SetLength(0);
             _writer = new BinaryWriter(_stream);
         }
 
         public byte[] Data => _stream.ToArray();
         public void WriteByteSafe(byte value) => _writer.Write(value);
+        public void WriteBytesSafe(byte[] value, int size = -1, int offset = 0) =>
+            _writer.Write(value, offset, size < 0 ? value.Length - offset : size);
         public void WriteValueSafe(in uint value) => _writer.Write(value);
         public void WriteValueSafe(in float value) => _writer.Write(value);
         public void WriteValueSafe<T>(in T value) where T : unmanaged, INetworkSerializeByMemcpy
@@ -106,13 +145,16 @@ namespace Unity.Netcode
         private readonly Dictionary<string, Action<ulong, FastBufferReader>> _handlers = new();
         public Action<ulong, FastBufferReader> Handler =>
             _handlers.TryGetValue(TestProtocol.Channel, out var callback) ? callback : null;
-        public readonly List<(ulong Id, byte[] Bytes, string Channel)> Sent = new();
+        public bool Registered(string channel) => _handlers.ContainsKey(channel);
+        public readonly List<(ulong Id, byte[] Bytes, string Channel, NetworkDelivery Delivery)> Sent = new();
 
         public void RegisterNamedMessageHandler(string channel, Action<ulong, FastBufferReader> callback) =>
             _handlers.Add(channel, callback);
 
         public void UnregisterNamedMessageHandler(string channel) => _handlers.Remove(channel);
-        public void SendNamedMessage(string channel, ulong to, FastBufferWriter packet) => Sent.Add((to, packet.Data, channel));
+        public void SendNamedMessage(string channel, ulong to, FastBufferWriter packet,
+            NetworkDelivery networkDelivery = NetworkDelivery.ReliableSequenced) =>
+            Sent.Add((to, packet.Data, channel, networkDelivery));
         public void Inject(ulong from, byte[] bytes, string channel = TestProtocol.Channel)
         {
             if (_handlers.TryGetValue(channel, out var callback))
@@ -128,6 +170,7 @@ namespace Unity.Netcode
         public static NetworkManager Singleton { get; set; }
         public bool IsConnectedClient { get; set; } = true;
         public bool ShutdownInProgress { get; set; }
+        public bool IsListening => IsConnectedClient && !ShutdownInProgress;
         public bool IsHost { get; set; }
         public ulong LocalClientId { get; set; }
         public CustomMessagingManager CustomMessagingManager { get; set; } = new();

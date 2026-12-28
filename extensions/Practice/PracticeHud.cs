@@ -11,9 +11,12 @@ internal static class PracticeHud
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
         "飞鼠爬墙与滑翔", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐身鬼观摩"
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐身鬼观摩",
+        "大力士", "布夹与处理夹伤", "电脑运算", "两厕投纸", "拼房餐厅", "鼠道换位", "餐厅扩建"
     };
-    private static string _taunt, _sprint, _jump, _use;
+    private static string _taunt, _sprint, _jump, _use, _eat, _map;
+    internal static string UseKey => _use;
+    internal static string PlaceKey => _eat;
     private static bool _pad;
     private static float _nextBindings;
     private static string[] _hints;
@@ -26,10 +29,11 @@ internal static class PracticeHud
             return false;
         _pad = pad;
         _nextBindings = Time.unscaledTime + .2f;
-        var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"), HudArt.Binding("Interact_Use"));
-        if (_hints != null && keys == (_taunt, _sprint, _jump, _use))
+        var keys = (HudArt.Binding("Taunt"), HudArt.Binding("Sprint"), HudArt.Binding("Jump"),
+            HudArt.Binding("Interact_Use"), HudArt.Binding("Interact_RMB"), HudArt.Binding("ShowToDo"));
+        if (_hints != null && keys == (_taunt, _sprint, _jump, _use, _eat, _map))
             return false;
-        (_taunt, _sprint, _jump, _use) = keys;
+        (_taunt, _sprint, _jump, _use, _eat, _map) = keys;
         _hints = Hints();
         return true;
     }
@@ -55,7 +59,14 @@ internal static class PracticeHud
         "试试本轮抽到的技能",
         "靠近队友",
         "靠近鼠尸",
-        "观察厨师的身体和手电"
+        "观察厨师的身体和手电",
+        "吃完食物再冲锋",
+        "对准地面布夹",
+        "唤醒办公室电脑",
+        "在男厕和女厕各投一团纸",
+        "按响服务铃，放满一池水",
+        "走进鼠道，看看通向哪里",
+        "穿过新开的门"
     };
 
     private static RectTransform _root, _menu, _banner;
@@ -81,21 +92,29 @@ internal static class PracticeHud
         _buttons = HudArt.Label(HudArt.Rect(_root, "Controls", HudArt.Left, 6, -151, 668, 36),
             22, Color.white, TextAlignmentOptions.Left, true);
 
-        // 数字键一列，其余快捷键一列，给下方原版体力条和技能提示留出空间。
-        const int rows = 10;
-        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 566, 30 + 42 * rows);
+        // 顶排数字、减号和等号在左列，其余快捷键在右列。保留下方体力条和技能提示的空间。
+        int rows = (Items.Length + 1) / 2;
+        const int pitch = 34;
+        _menu = HudArt.Rect(_root, "Courses", HudArt.Left, 0, -204, 566, 30 + pitch * rows);
         _menu.localRotation = Quaternion.Euler(0, 0, 1f);
         HudArt.Ribbon(screen, _menu, HudArt.Milk);
         for (int i = 0; i < Items.Length; i++)
         {
             var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left,
-                26 + i / rows * 270, -14 - i % rows * 42, 252, 40);
+                26 + i / rows * 270, -14 - i % rows * pitch, 252, pitch);
             Items[i] = HudArt.Label(label, 26, HudArt.Ink);
         }
         _previous = 0;
     }
 
     public static void Hide() => HudArt.Visible(_root, false);
+
+    private static string KeyName(int index) => Keys[index] switch
+    {
+        ',' => "逗号",
+        '.' => "句号",
+        var key => key.ToString()
+    };
 
     public static void Draw(Course course, bool menu)
     {
@@ -119,18 +138,23 @@ internal static class PracticeHud
         {
             _previous = number;
             _changed = Time.unscaledTime;
-            _title.text = $"[ {Keys[number - 1]} ]     {Names[number - 1]}";
+            _title.text = $"[ {KeyName(number - 1)} ]     {Names[number - 1]}";
             for (int i = 0; i < Items.Length; i++)
             {
-                Items[i].text = $"{Keys[i]}     {Names[i]}";
+                Items[i].text = $"{KeyName(i)}     {Names[i]}";
                 Items[i].color = i + 1 == number ? new Color32(180, 54, 22, 255) : HudArt.Ink;
             }
         }
         _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
+        if (course == Course.Annex)
+            HudArt.Set(_title, AnnexLab.Title);
+        if (course == Course.Branch)
+            HudArt.Set(_title, BranchLab.Plan.LayoutName.Length > 0 ? "手绘餐厅" : $"拼房餐厅  #{BranchLab.Plan.Seed}");
         if (course == Course.Listening)
         {
             HudArt.Set(_title, !hunters ? "[ 6 ]     厨师流派" : Session.Style == ChefStyle.Bowler ? "[ 6 ]     保龄球投手" :
+                Session.Style == ChefStyle.Hunter ? (Exercises.Chef.IsControlled ? "[ 6 ]     追猎者" : "[ 6 ]     追猎·鼠视角") :
                 Exercises.Mole && Exercises.Mole.IsControlled ? "[ 6 ]     内鬼鼠" : "[ 6 ]     牧羊人");
             if (!hunters)
                 HudArt.Set(_instruction, _hints[number - 1]);
@@ -148,16 +172,12 @@ internal static class PracticeHud
             Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 =>
                 "T 跟到新笼位    G 切换陪练跑动",
             Course.Listening when CageMove.Distance(Exercises.Chef) <= Balance.CageMoveReach =>
-                $"空手对准笼门，按住 {_use} 搬笼",
+                $"空手对准空笼，按住 {_use} 搬笼",
             Course.Listening when Session.Style == ChefStyle.Cloak =>
                 "空手隐身    G 切换陪练跑动    N 观摩",
             Course.Cloak => CloakHint(),
             Course.Listening when Session.Style == ChefStyle.Scarecrow =>
                 $"放下假人后，再按 {_sprint} 折返",
-            Course.Listening when Session.Style == ChefStyle.Dash =>
-                $"对准老鼠飞扑，停下后按 {_use} 抓鼠",
-            Course.Listening when Session.Style == ChefStyle.Ticket =>
-                Exercises.Moving ? "在陪练脚下铺小票    G 让它停下" : "铺好小票，按 G 让陪练跑过封条",
             Course.Listening => Exercises.Moving ? "敲锅找跑动的鼠    G 让陪练停下" : "G 让陪练跑动，再敲锅找它",
             Course.Swap => (Exercises.SwapScene switch
             {
@@ -170,6 +190,13 @@ internal static class PracticeHud
             Course.PrepCounter => !PrepCounter.Root ? "备餐柜未载入    R 重试" :
                 Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
+            Course.Strongman => StrengthHint(),
+            Course.Traps => Lesson(Exercises.TrapLesson),
+            Course.Computer => ComputerHint(),
+            Course.Toilets => Lesson(Exercises.ToiletLesson),
+            Course.Branch => Lesson(BranchLab.Lesson) + "    \\ 读图",
+            Course.Tubes => Lesson(TubeLab.Lesson),
+            Course.Annex => Lesson(AnnexLab.Lesson),
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight when Movement.Climbing => $"松开方向停爬，离墙后按住 {_jump} 滑翔",
             Course.Flight => $"G 到空中    下落时按住 {_jump} 滑翔",
@@ -177,16 +204,66 @@ internal static class PracticeHud
             Course.PuppetAlly or Course.PuppetCorpse => PuppetHint(course),
             Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或拿奶酪",
-            Course.Dodge => "也可躲进容器，侦察时仍会被听见",
+            Course.Dodge => "第一声被听到，厨师就会再敲一次定住你",
             _ => ""
         };
         HudArt.Set(_hint, hint);
         const string controls = "H  练习菜单      R  重练";
         HudArt.Set(_buttons, hunters ? controls + "      V  下一流派" :
             course == Course.Listening ? controls + "      T  到笼门前" :
+            course == Course.Branch ? controls + (BranchLab.ShowMap ? "      Y  收起地图" : "      Y  打开地图") + $"      {_map}  大地图" :
+            course == Course.Traps ? controls + "      T  切换角色" :
+            course == Course.Toilets && BonusOvens.State is OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female
+                ? controls + "      T  去另一厕" :
+            course == Course.Computer ? controls + "      T  回键盘" :
             TrainingRules.PuppetCourse(course) ? controls + (PuppetPracticeView.ThirdPerson ? "      T  第一人称" : "      T  第三人称") :
             !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
             ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
+    }
+
+    private static string Lesson((string Goal, string Hint) lesson)
+    {
+        HudArt.Set(_instruction, lesson.Goal);
+        return lesson.Hint;
+    }
+
+    private static string ComputerHint()
+    {
+        var pc = Exercises.PracticeComputer;
+        if (!pc)
+            return Lesson(("未找到办公室电脑", "按 R 重试"));
+        if (pc.IsCompleted)
+            return Lesson(("全部答对！", "按 R 换一组题"));
+        if (!pc.IsBeingHackedVar.Value)
+            return Lesson(($"瞄准数字键，按 {_use} 唤醒电脑", "第一下只开机，第二下才输入数字"));
+        // 鼠眼看向数字键时显示器上半截会出画，直接复用原生屏幕的题面与输入。
+        string entry = pc.InputText.text;
+        if (string.IsNullOrEmpty(entry))
+            entry = "_";
+        else if (entry.Length > 7)
+            entry = "…" + entry.Substring(entry.Length - 6);
+        return Lesson(($"{pc.PuzzleText.text}    已输入  {entry}", $"瞄准按键按 {_use}    回车提交    退格删一位"));
+    }
+
+    private static string EatAction(RatController rat)
+    {
+        var food = rat.HeldObject.GetComponent<RatEatable>();
+        return food ? $"{(food.InstantlyEat ? "按" : "按住")} {_eat} 吃完食物积力" : $"按 {_use} 放下物品，腾出双手";
+    }
+
+    private static string StrengthHint()
+    {
+        var rat = Exercises.Mice[0];
+        bool ally = Exercises.LaunchAlly;
+        var frame = Jobs.State(rat);
+        string swap = ally ? "T 换厨师" : "T 换队友";
+        if (rat.HeldObject)
+            return Lesson((EatAction(rat), swap));
+        if (frame.Energy < Tuning.Current.StrongCost)
+            return Lesson(("按 G 拿奶酪块，吃完恢复力量", swap));
+        string action = frame.Wait > 0 ? $"再等 {Mathf.CeilToInt(frame.Wait)} 秒就能冲锋" :
+            ally ? $"对准队友按 {_taunt}，把它弹上台阶" : $"对准厨师按 {_taunt}，把他撞开";
+        return Lesson((action, "G 拿奶酪块    " + swap));
     }
 
     private static string CaptureHint()
@@ -207,12 +284,10 @@ internal static class PracticeHud
 
     private static string BowlerAction(ChefController chef, RatController target)
     {
-        if (chef.HeldRat)
-            return chef.HeldRat.RatStateVar.Value == RatController.RatState.Dead
-                ? $"瞄准另一只鼠，按 {_sprint} 投出鼠尸" : $"瞄准另一只鼠，按 {_sprint} 投出";
-        if (chef.HeldObject)
-            return chef.HeldObject is RatPoison poison && poison.UsesLeftVar.Value > 0
-                ? $"瞄准鼠脚边，按 {_sprint} 扔药瓶" : "换成活鼠、鼠尸或有药的瓶子";
+        if (Bowling.Aiming)
+            return $"松开 {_sprint} 投出";
+        if (chef.HeldRat || chef.HeldObject)
+            return Bowling.Ready(chef) ? $"按住 {_sprint} 瞄准，松开投出" : "换成活鼠、鼠尸或有药的瓶子";
         if (target.IsPoisoned)
             return "命中，陪练已中毒";
         return target.IsStunnedOrDead() ? "命中，陪练已眩晕" : "看看落点，调整准星再试";
@@ -220,6 +295,19 @@ internal static class PracticeHud
 
     private static string HunterHint()
     {
+        if (Session.Style == ChefStyle.Hunter)
+        {
+            var chef = Exercises.Chef;
+            var frame = Jobs.State(chef);
+            bool hunting = frame.HuntUntil > chef.NetworkManager.ServerTime.Time;
+            if (!chef.IsControlled)
+                return Lesson((hunting ? "你在被追踪，试着转弯甩开厨师" : "追猎已结束",
+                    $"笼内 {Exercises.CageCount} 只    G 改数量    R 切回厨师重练"));
+            string goal = chef.IsHoldingItem ? $"按 {_use} 放手，腾出双手" :
+                hunting ? "看向地面，顺着脚印跑就能加速" :
+                frame.Wait > 0 ? $"再等 {Mathf.CeilToInt(frame.Wait)} 秒就能追踪" : $"空手按 {_sprint} 查看脚印";
+            return Lesson((goal, $"笼内 {Exercises.CageCount} 只    G 改数量    T 重新瞄准"));
+        }
         if (Session.Style == ChefStyle.Bowler)
         {
             HudArt.Set(_instruction, BowlerAction(Exercises.Chef, Exercises.Mice[1]));
@@ -240,7 +328,7 @@ internal static class PracticeHud
         bool cooling = mole && LocalView.TryGetState(Exercises.Mole, out var state) && state.Wait > 0;
         HudArt.Set(_instruction, !mole ? "跟着标记找鼠" :
             cooling ? "报点冷却中" : $"看着其他鼠，按 {_taunt} 向厨师报点");
-        return mole ? "G 切回厨师    T 重摆目标" : "G 切到内鬼视角    T 重摆目标";
+        return mole ? (Exercises.Mole.HeldObject ? $"按住 {_eat} 吃完，报点冷却减 3 秒" : "Y 拿奶酪    G 切回厨师    T 重摆目标") : "G 切到内鬼视角    T 重摆目标";
     }
 
     private static string PuppetHint(Course course)
@@ -302,6 +390,7 @@ internal static class PracticeHud
             Job.Magician => "魔术师",
             Job.Medium => "通灵师",
             Job.Puppeteer => "傀儡师",
+            Job.Strongman => "大力士",
             _ => "空档"
         };
         HudArt.Set(_instruction, Projection.Active ? "通灵师    离体结束后轮换" : $"本轮能力    {role}");
@@ -323,6 +412,8 @@ internal static class PracticeHud
             Job.Medium => $"按 {_taunt} 离体    Y 准备借尸    G 回起点",
             Job.Puppeteer when !Puppet.Active && state.Wait > 0 => "G 叫来队友",
             Job.Puppeteer => Puppet.Active ? "G 让厨师来抓，换招时解除伪装" : "G 叫来队友，靠近后伪装",
+            Job.Strongman when Exercises.Mice[0].HeldObject => EatAction(Exercises.Mice[0]),
+            Job.Strongman => state.Energy < Tuning.Current.StrongCost ? "G 拿奶酪块，吃完积力" : $"G 叫来厨师    按 {_taunt} 冲锋",
             Job.Trickster => $"G 回起点    按 {_taunt} 放出镜像",
             _ => "等待下一次轮换"
         };

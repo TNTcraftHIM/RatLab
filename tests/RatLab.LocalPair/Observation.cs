@@ -12,7 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 218;
+    private const int FrameBytes = 236;
     private const int ReportBytes = 32;
     private static ChefController _chef;
     private static RatController _rat;
@@ -65,16 +65,19 @@ public sealed partial class PairProbe
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} plugins={ProbeBuild.Version}");
-        Require("v15 frame 214 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v15" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 214 && Marshal.SizeOf(tuning) == 36 &&
+        Require("v16 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v16" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 181 &&
-            Offset("PuppetActor") == 182 && Offset("PuppetShell") == 190 && Offset("GoalLockUntil") == 198 &&
-            Offset("MoleOwnerPlusOne") == 206);
+            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 186 &&
+            Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
+            Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
+            Offset("TrapMeters") == 228);
+        Require("v16 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+            (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v15 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v16 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -86,8 +89,12 @@ public sealed partial class PairProbe
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
         int remaining = reader.Length - reader.Position;
-        if (remaining is not (5 or ReportBytes or FrameBytes))
+        if (remaining is not (5 or 8 or ReportBytes or FrameBytes))
+        {
+            if (remaining != 40)
+                _wireErrors++;
             return;
+        }
         __state = new byte[remaining];
         Buffer.BlockCopy(reader.ToArray(), reader.Position, __state, 0, remaining);
     }
@@ -116,7 +123,7 @@ public sealed partial class PairProbe
         }
         var f = State;
         ulong actor = BitConverter.ToUInt64(wire, 4);
-        ulong mole = BitConverter.ToUInt64(wire, 210);
+        ulong mole = BitConverter.ToUInt64(wire, 215);
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
@@ -124,10 +131,12 @@ public sealed partial class PairProbe
             Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == Convert.ToInt32(Read(f, "Ovens")) && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[185] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 186) == (ulong)Read(f, "PuppetActor") &&
-            BitConverter.ToUInt64(wire, 194) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 202) == (double)Read(f, "GoalLockUntil") &&
-            mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne");
+            wire[190] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 191) == (ulong)Read(f, "PuppetActor") &&
+            BitConverter.ToUInt64(wire, 199) == (ulong)Read(f, "PuppetShell") &&
+            BitConverter.ToDouble(wire, 207) == (double)Read(f, "GoalLockUntil") &&
+            mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
+            BitConverter.ToDouble(wire, 223) == (double)Read(f, "HuntUntil") && wire[231] == (byte)Read(f, "HuntTier") &&
+            BitConverter.ToSingle(wire, 232) == (float)Read(f, "TrapMeters");
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -137,9 +146,11 @@ public sealed partial class PairProbe
             _firstActor = actor;
             var tuning = Read(f, "Tuning");
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 36 tuning bytes", fields.Length == 36 && fields.All(field =>
+            Check("first frame all 41 tuning bytes", fields.Length == 41 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
-            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]} moleOwnerPlusOne={mole}");
+            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
+                $"glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]} strong={wire[185]}/{wire[186]} " +
+                $"hunt={wire[187]}/{wire[188]}/{wire[189]} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 232)}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;
@@ -194,10 +205,15 @@ public sealed partial class PairProbe
         Require("host draw controls both roles", OwnChef ? Read(f, "Job").ToString() == "Chef" &&
             Read(f, "Style").ToString() == "Cloak" : Read(f, "Job").ToString() == "Scout");
         var tuning = Read(f, "Tuning");
+        int layout = (int)Read(f, "Layout");
         Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
-            ((int)Read(f, "Layout") >> 3) > 0 && ((int)Read(f, "Layout") & 7) != 0);
+            (byte)Read(tuning, "StrongCd") == 9 && (byte)Read(tuning, "StrongCost") == 61 &&
+            (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
+            (byte)Read(tuning, "HuntPressure") == 14 && (layout >> 3) is >= 1 and <= 32 && (layout & 7) is >= 1 and <= 6);
+        Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
+            (byte)Read(f, "HuntTier") == 0 && (float)Read(f, "TrapMeters") == -1);
         Check("no puppet, goal lock or mole on round start", (ulong)Read(f, "PuppetActor") == 0 &&
             (ulong)Read(f, "PuppetShell") == 0 && (double)Read(f, "GoalLockUntil") == 0 &&
             (ulong)Read(f, "MoleOwnerPlusOne") == 0);

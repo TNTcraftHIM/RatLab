@@ -23,13 +23,14 @@ Push-Location $base
 try {
     $fixture = "$root/tests/RatLab.Smoke"
     Compile-Fixture /out:Engine.dll /target:library "$root/tests/TestTransport.cs" "$fixture/Engine.cs" "$fixture/World.cs" `
-        "$fixture/Audio.cs" "$fixture/GoalWorld.cs" "$fixture/ShepherdWorld.cs"
+        "$fixture/Audio.cs" "$fixture/GoalWorld.cs" "$fixture/ShepherdWorld.cs" "$fixture/TaskScene.cs" "$fixture/TrapWorld.cs"
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ScoutVision.cs',
-            'Dash.cs','CloakVisual.cs','PuppetLook.cs','Ticket.cs','TicketPaper.cs','Bowling.cs','BowlingPoison.cs',
-            'Projection.cs','StandIn.cs','Restaurant.cs','BonusOvens.cs','FieldEffects.cs'
+            'CloakVisual.cs','FadedLit.cs','PuppetLook.cs','Bowling.cs','BowlingPoison.cs',
+            'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs','TrapView.cs',
+            'TrapModel.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
@@ -48,7 +49,9 @@ try {
         "$advanced/Rules/MoleView.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
-        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" @schema
+        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/TaskScenarios.cs" `
+        "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/HunterScenarios.cs" `
+        "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask
         if ($LASTEXITCODE -ne 0) { throw "Simulated module combination $mask failed." }

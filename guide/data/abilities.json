@@ -127,7 +127,7 @@
           {"op": "borrow_hat", "effect": "本人暂时戴上目标的帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hat"},
           {"op": "hide_shell", "effect": "暂时隐藏目标的真实身体和帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hide"},
           {"op": "follow_actor", "effect": "活队友的镜头跟随傀儡师", "source": "src/RatLab.Advanced/PuppetView.cs#Follow"},
-          {"op": "block_control", "effect": "活队友暂停角色操作，语音照常", "source": "src/RatLab.Advanced/PuppetView.cs#Control"},
+          {"op": "block_control", "effect": "活队友暂停角色操作，语音照常", "source": "src/RatLab.Advanced/Movement.cs#Control"},
           {"op": "block_emote", "effect": "活队友暂时不能自行选择表情", "source": "src/RatLab.Advanced/PuppetView.cs#Emote"},
           {"op": "catch_teammate", "effect": "厨师抓住活队友，傀儡师脱身", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
           {"op": "catch_corpse", "effect": "厨师抓住尸体，傀儡师脱身，没有活鼠被抓", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
@@ -154,6 +154,51 @@
         ],
         "reason": "皮肤、帽子和隐藏目标合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "strongman",
+    "name": "大力士",
+    "kind": "rat",
+    "duty": "先锋",
+    "moves": [
+      {
+        "id": "strongman.rush",
+        "name": "冲锋",
+        "intent": "花一份积攒的力量，自己抢先通过路口、推偏厨师，或把队友送上台阶。",
+        "mechanisms": ["机动与位置", "资源"],
+        "trigger": "当前是大力士，吃完正补给食物积力。笼外自由、空手且有 50 点力量时，朝目标方向按 F。没有目标也能冲。",
+        "cost": "初始 0，上限 100。起步扣 50 点并开始个人冷却 5 秒。冲空或随后撞墙也扣。复活和百变轮换保留余额，换局重置。",
+        "resourceKey": "self.strongman.rush",
+        "counter": "厨师横移让出冲线、背靠墙缩短被推距离，或仍伸手抓鼠。队友可先让路，低顶会挡住抛起。预先移走食物也能减少下一次冲锋。",
+        "metric": "标出冲锋前后两人落点、谁先碰到墙和厨师手中的鼠数。另记冲空后的被抓率、补回 50 点用时和队友停工时间。",
+        "tags": ["积力", "直线冲锋", "仅首个目标"],
+        "atoms": [
+          {"op": "credit_meal", "effect": "房主核对当前职业、持有者和原版进食事件，每份按 FoodAmount × 100 积力一次。即食、读条和饱食已满都可积力", "source": "src/RatLab.Advanced/Strongman.cs#Eat"},
+          {"op": "check_charge", "effect": "核对有效身体、空手和起手朝向。起步时固定水平冲线", "source": "src/RatLab.Advanced/StrongRush.cs#Begin"},
+          {"op": "spend_power", "effect": "力量达标且确实起步才扣除本次费用", "source": "src/RatLab.Advanced/Strongman.cs#Charge"},
+          {"op": "start_cooldown", "effect": "发动成功后记录本人的大力士冷却", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
+          {"op": "move_self", "effect": "本人沿起手方向短冲，默认 0.16 秒最多前进 1 米，仍受碰撞限制", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
+          {"op": "first_contact", "effect": "房主沿实际经过的路段检查遮挡，取首个合格目标。排除内鬼和不自由的队友", "source": "src/RatLab.Advanced/StrongRush.cs#Tick"},
+          {"op": "push_chef", "effect": "厨师在原有移动外受一次水平推动，最多 1 米。抓鼠和原有持物照常", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
+          {"op": "lift_ally", "effect": "自由队友受到一次向前的抛投，无遮挡时水平最多 2 米，碰撞提前结束", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
+          {"op": "stop_swap", "effect": "换位打断尚在判定的路段，不能把交换前后的位置连成一次命中", "source": "src/RatLab.Advanced/StrongRush.cs#InterruptSwap"}
+        ],
+        "purpose": "开路",
+        "baseline": "同样的路线只能自行跑跳，吃完食物没有额外冲锋。碰到厨师或队友不会给对方这段位移。",
+        "groups": {"gate": ["check_charge"], "pay": ["credit_meal", "spend_power", "start_cooldown"], "process": ["first_contact", "stop_swap"], "lunge": ["move_self"], "shove": ["push_chef"], "toss": ["lift_ally"]},
+        "cases": [
+          {"name": "冲出并推开厨师", "results": ["lunge", "shove"], "used": true},
+          {"name": "冲出并抛起队友", "results": ["lunge", "toss"], "used": true},
+          {"name": "只有自己前进", "results": ["lunge"], "used": true},
+          {"name": "贴身只推开厨师", "results": ["shove"], "used": true},
+          {"name": "贴身只抛起队友", "results": ["toss"], "used": true},
+          {"name": "起步即受阻，均未移动", "results": [], "used": true},
+          {"name": "手中有物或力量不足", "results": [], "used": false}
+        ],
+        "reason": "本人和目标分开看实际位移。只命中首个目标，推厨师与抛队友互斥，均无松手、禁抓或眩晕。F 按已存满可连用两次估计，耗尽后必须再觅食。",
+        "budget": {"A": 1, "F": 2, "R": 0, "C": 1}
       }
     ]
   },
@@ -409,26 +454,45 @@
     "moves": [
       {
         "id": "listen.ping",
-        "name": "听声",
-        "intent": "看清全图还在跑动的鼠分布在哪里，决定下一处巡查点，或迫使鼠队停步。",
-        "mechanisms": ["信息与误导"],
-        "trigger": "厨师空手时点按左 Shift 或手柄 RT，贴笼也能用。",
-        "cost": "发出预警即进入个人冷却，扫空也消耗。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。",
+        "name": "听声与定身",
+        "intent": "先听出跑动的鼠在哪里，再决定是否多等 5 秒冷却，换一次定身和新的位置标记。",
+        "mechanisms": ["信息与误导", "控制"],
+        "trigger": "空手按左 Shift 或手柄 RT，贴笼也能用。首声预警 1.8 秒，标记仍在跑动的自由鼠。命中后 6 秒内，空手再按一次敲出第二声。预警 0.4 秒后，只复查首声命中的同一具身体。仍能被探测的自由鼠会被定身 0.6 秒，即使已停步也会重新标记。",
+        "cost": "首声发出就开始冷却，落空也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。只有敲出第二声才把首声的冷却延长 5 秒，追加落空也照算。",
         "resourceKey": "self.listen.ping",
-        "counter": "预警结束前停步或躲进容器，侦察员也须避开听声。被标记后立刻改道，标记会留在原地。",
-        "metric": "按开局鼠数分别记录每次预警后的停步数、标记数、扫空率和根据标记抓到鼠的次数。",
-        "tags": ["预警", "全图", "快照", "同流派限一人"],
+        "counter": "首声预警结束前停步或藏进容器。已被首声标记就尽快躲进容器或钻管，单靠停步躲不开第二声。定身时仍可转动镜头、使用物品，也能被厨师抓起。",
+        "metric": "分开记录首声命中数、是否追加、第二声定身数、更新标记后抓到的鼠和下次可用时刻。另测停步、躲藏、复活换身和追加落空。",
+        "tags": ["预警", "全图", "快照", "第二声", "定身"],
         "atoms": [
           {"op": "warn_targets", "effect": "起手时锁定全图能自由行动的笼外活鼠，向它们预警 1.8 秒", "source": "src/RatLab.Advanced/Listening.cs#Begin"},
+          {"op": "spend_ping", "effect": "发出首声即开始本轮主技能冷却，首声落空也计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
           {"op": "snapshot", "effect": "预警结束时只检查起手名单，记录仍在笼外自由行动且水平速度大于 0.5 的鼠的位置。傀儡师正在模仿的队友不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
-          {"op": "show_marker", "effect": "仅敲锅的厨师看见固定标记。首个位置随个人状态显示，其余由 Echo 补充，均在判定 1.5 秒后消失", "source": "src/RatLab.Advanced/NativeHud.cs#Feedback"}
+          {"op": "show_marker", "effect": "只有敲锅的厨师看见固定位置。每声的标记默认显示 1.5 秒，不跟随移动", "source": "src/RatLab.Advanced/NativeHud.cs#Feedback"},
+          {"op": "check_window", "effect": "从首声命中时算起，6 秒内允许追加一次。标记消失后仍可追加", "source": "src/RatLab.Advanced/Rules/Listen.cs#CanFollow"},
+          {"op": "warn_follow", "effect": "原厨师空手再按一次。仅向首声命中的鼠发出第二声预警，持续 0.4 秒", "source": "src/RatLab.Advanced/Listening.cs#Follow"},
+          {"op": "extend_cooldown", "effect": "一旦发出第二声，就把首声确定的下次可用时刻推迟 5 秒，追加落空也不退还", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
+          {"op": "check_body", "effect": "只复查首声命中的同一具鼠身，仍在笼外、自由且能被探测才命中。第二声不查跑动速度", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
+          {"op": "refresh_point", "effect": "再次标出第二声命中时的位置，默认保留 1.5 秒", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
+          {"op": "root_rat", "effect": "第二声命中后定身 0.6 秒，限制走动、跳跃、攀墙和滑翔。保留镜头、交互和重力", "source": "src/RatLab.Advanced/Movement.cs#Rooted"}
         ],
-        "purpose": "侦察",
-        "baseline": "厨师没有预警后的全图位置快照。",
-        "groups": {"tell": ["warn_targets"], "point": ["snapshot", "show_marker"]},
-        "cases": [{"name": "至少命中一只鼠", "results": ["point"], "used": true}, {"name": "发出预警但没有命中", "results": [], "used": true}],
-        "reason": "所有命中位置只给一个判定时刻。对手停步是自主选择，不能当作强控。厨师空手可全图发动，鼠能预先躲避。",
-        "budget": {"A": 2, "F": 1, "R": 0, "C": 0}
+        "purpose": "侦察与截击",
+        "baseline": "厨师没有全图位置快照，也不能凭先前听见的脚步定住鼠。",
+        "groups": {
+          "tell": ["warn_targets", "warn_follow"],
+          "pay": ["spend_ping"],
+          "gate": ["check_window", "check_body"],
+          "risk": ["extend_cooldown"],
+          "point": ["snapshot", "show_marker", "refresh_point"],
+          "root": ["root_rat"]
+        },
+        "cases": [
+          {"name": "首声命中并追加定身", "results": ["point", "root"], "used": true},
+          {"name": "首声命中，未追加", "results": ["point"], "used": true, "noRisk": true},
+          {"name": "首声命中，追加落空", "results": ["point"], "used": true},
+          {"name": "首声落空", "results": [], "used": true, "noRisk": true}
+        ],
+        "reason": "两次标记合计一组位置线索，人数和更新次数另记。主动停步不计控制，只有第二声实际定身才计。两声共用一次机会，只有追加才承担延长冷却的代价。",
+        "budget": {"A": 2, "F": 1, "R": 0, "C": 1}
       }
     ]
   },
@@ -443,14 +507,14 @@
         "name": "替身与折返",
         "intent": "用假人误导鼠队，诱使老鼠改道，再决定是否回到假人处堵住退路。",
         "mechanisms": ["信息与误导", "机动与位置"],
-        "trigger": "空手时点按左 Shift 或手柄 RT 留下假人。6 秒内假人仍在时，空手再按一次发起折返，读条 0.8 秒。",
+        "trigger": "空手点按左 Shift 或手柄 RT，留下机器人厨师外观的假人。10 秒内假人仍在时，空手再按一次发起折返，读条 0.8 秒。",
         "cost": "放假人和折返只计一次主技能冷却。读条期间及落地后 1 秒内不能抓鼠。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。拿物或抱鼠会让假人提前消失。读条时拿物或落点受阻会取消折返。",
         "resourceKey": "self.scarecrow.double",
         "counter": "听脚步或用侦察找真身。假人摇动会预告落点，趁读条和落地后的禁抓时间离开。",
         "metric": "固定巡查路线，对照放出后继续追逐与折返的抓捕结果。另记折返取消次数和老鼠在禁抓期间脱身的次数。",
         "tags": ["替身", "接近音乐", "折返", "落点预告"],
         "atoms": [
-          {"op": "spawn_double", "effect": "原地留下厨师假人。未折返时最多存在 6 秒，已开始折返时可保留至读条结束", "source": "src/RatLab.Advanced/FieldEffects.cs#Play"},
+          {"op": "spawn_double", "effect": "原地留下机器人厨师外观的假人，默认持续 10 秒。若已开始折返，假人保留至读条结束", "source": "src/RatLab.Advanced/FieldEffects.cs#Play"},
           {"op": "redirect_proximity", "effect": "用假人位置替代真身位置计算接近音乐", "source": "src/RatLab.Advanced/BreathAudio.cs#Distance"},
           {"op": "begin_recall", "effect": "再次按主技能键开始折返，读条 0.8 秒内不能抓鼠", "source": "src/RatLab.Advanced/Recall.cs#Begin"},
           {"op": "warn_landing", "effect": "假人在原地摇动，向附近玩家预告落点", "source": "src/RatLab.Advanced/FieldEffects.cs#LateUpdate"},
@@ -487,18 +551,20 @@
         "id": "cloak.hide",
         "name": "隐身与显形",
         "intent": "隐去身影，走到鼠队准备经过的路口，选准时机显形拦截。",
-        "mechanisms": ["信息与误导", "交互与任务"],
-        "trigger": "厨师空手按左 Shift 或手柄 RT，响两声钟，0.7 秒内逐渐隐身。隐身不限时，移动速度照常。完全隐身后按左 Shift、手柄 RT 或原版使用键（默认 E），响三声钟，1.05 秒内逐渐显形。过渡中不能切换。",
+        "mechanisms": ["信息与误导", "交互与任务", "机动与位置"],
+        "trigger": "厨师空手按左 Shift 或手柄 RT，响两声钟，0.7 秒内逐渐隐身。完全隐身后按左 Shift、手柄 RT 或原版使用键（默认 E），响三声钟，1.05 秒内逐渐显形。渐隐和渐显时移动倍率为 70%，完全隐身时为 130%，完全显形后恢复正常。隐身不限时，过渡中不能切换。",
         "cost": "无冷却，完全显形后可立即再隐身。起手打断屏息。完全显形前不能抓鼠、拿物、操作机关、搬笼或屏息。按使用键显形不会自动抓鼠，完全显形后要再按一次。",
         "resourceKey": "self.cloak.hide",
         "counter": "留意照常播放的近身音乐。听到显形的第一声钟就离开路口，趁厨师还不能抓鼠时绕到遮挡后。",
-        "metric": "固定路线和起始距离，对照显形后继续追逐与立即再隐身。记录显形后 2 秒内抓获率、连续切换次数和鼠队借钟声改道脱险的次数。",
-        "tags": ["两声隐身", "三声显形", "近身音乐", "禁抓", "无冷却"],
+        "metric": "固定路线和起始距离，分别记录两段过渡和完全隐身时的行进距离。对照显形后继续追逐与立即再隐身，记录显形后 2 秒内抓获率和鼠队借钟声改道脱险的次数。",
+        "tags": ["两声隐身", "三声显形", "移动加速", "过渡减速", "禁抓", "无冷却"],
         "atoms": [
           {"op": "toggle_cloak", "effect": "完全隐身后再按才会显形，过渡中不能切换", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Toggle"},
           {"op": "reveal_on_use", "effect": "完全隐身时按使用键也可显形，这次按键不会自动抓鼠", "source": "src/RatLab.Advanced/LocalView.cs#ActionPressed"},
           {"op": "ring_bell", "effect": "隐身响两声钟，显形响三声，每隔 0.35 秒一声，迟到的提示不补响。只播放铃声，不触发任务、警报或计分", "source": "src/RatLab.Advanced/CloakSound.cs#Apply"},
           {"op": "fade_body", "effect": "0.7 秒内渐隐，可保持隐身直至主动显形，显形用时 1.05 秒", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Opacity"},
+          {"op": "slow_transition", "effect": "渐隐和渐显时移动倍率为 70%，完全显形后恢复正常", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#SpeedPercent"},
+          {"op": "boost_hidden", "effect": "完全隐身时，行走和蹲行的加速度均为原来的 130%，不叠加抱鼠或循迹加速", "source": "src/RatLab.Advanced/ChefMovement.cs#Before"},
           {"op": "hide_flashlight", "effect": "隐藏手电光，保留玩家的手电开关状态", "source": "src/RatLab.Advanced/CloakVisual.cs#SuppressFlashlight"},
           {"op": "mute_footsteps", "effect": "隐藏厨师脚步声，近身音乐照常", "source": "src/RatLab.Advanced/BreathAudio.cs#PlayFootstep"},
           {"op": "mute_vibration", "effect": "不触发厨师脚步引起的接近震动", "source": "src/RatLab.Advanced/BreathAudio.cs#PlayFootstep"},
@@ -506,7 +572,7 @@
           {"op": "hide_outline", "effect": "侦察员看不到厨师轮廓，任务标记仍在", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
           {"op": "block_grab", "effect": "完全显形前不能抓鼠", "source": "src/RatLab.Advanced/CloakGuard.cs#Grab"},
           {"op": "block_pickup", "effect": "完全显形前不能拿物", "source": "src/RatLab.Advanced/CloakGuard.cs#PickUp"},
-          {"op": "block_interactions", "effect": "完全显形前不能操作机关", "source": "src/RatLab.Advanced/CloakGuard.cs#HideInteractions"},
+          {"op": "block_interactions", "effect": "完全显形前不能操作机关", "source": "src/RatLab.Advanced/CloakGuard.cs#PrepareInteractions"},
           {"op": "block_breath", "effect": "从起手到完全显形不能叠加屏息", "source": "src/RatLab.Advanced/Stealth.cs#Tick"},
           {"op": "reenter_cloak", "effect": "完全显形后，空手可立即再次隐身", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"}
         ],
@@ -516,81 +582,16 @@
           "process": ["toggle_cloak", "reveal_on_use", "reenter_cloak"],
           "tell": ["ring_bell"],
           "conceal": ["fade_body", "hide_flashlight", "mute_footsteps", "mute_vibration", "suppress_scare", "hide_outline"],
-          "risk": ["block_grab", "block_pickup", "block_interactions", "block_breath"]
+          "push": ["boost_hidden"],
+          "risk": ["slow_transition", "block_grab", "block_pickup", "block_interactions", "block_breath"]
         },
-        "cases": [{"name": "完成隐蔽接近", "results": ["conceal"], "used": true}, {"name": "持物或过渡中拒绝切换", "results": [], "used": false}],
-        "reason": "多条感官线索共同遮住一次接近。原配乐仍在，钟声给出反制时机。隐身不计冷却，过渡和禁止交互只扣一次。",
+        "cases": [
+          {"name": "隐身加速接近", "results": ["conceal", "push"], "used": true},
+          {"name": "隐身未移动", "results": ["conceal"], "used": true},
+          {"name": "持物或过渡中拒绝切换", "results": [], "used": false}
+        ],
+        "reason": "多条感官线索合计一次隐蔽。完全隐身时实际加速移动才另计增推。近身音乐仍在，钟声给出反制时机。无冷却，两段过渡减速和禁止交互合计一次代价。",
         "budget": {"A": 2, "F": 2, "R": 0, "C": 1}
-      }
-    ]
-  },
-  {
-    "id": "dash",
-    "name": "飞扑",
-    "kind": "style",
-    "duty": "主技",
-    "moves": [
-      {
-        "id": "dash.lunge",
-        "name": "飞扑",
-        "intent": "预判老鼠要经过的路口，先扑到前面，再亲手抓鼠。",
-        "mechanisms": ["机动与位置"],
-        "trigger": "厨师空手站在地面，朝要扑的方向按左 Shift 或手柄 RT。",
-        "cost": "预告和飞扑期间不能抓鼠。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。",
-        "resourceKey": "self.dash.lunge",
-        "counter": "看到地面预告线就横切或回头，趁厨师不能抓鼠时离开直线。",
-        "metric": "固定起跑距离，对照步行拦截和飞扑，记录鼠改道、扑空及停下后 2 秒内抓到目标的次数。",
-        "tags": ["预告", "直线", "禁抓"],
-        "atoms": [
-          {"op": "block_grab", "effect": "起手后 0.72 秒内不能抓鼠", "source": "src/RatLab.Advanced/Dash.cs#Begin"},
-          {"op": "warn_path", "effect": "地面预告飞扑方向 0.4 秒", "source": "src/RatLab.Advanced/Dash.cs#Apply"},
-          {"op": "dash_forward", "effect": "沿起手方向贴地直扑 0.32 秒，最远 2.4 米。离地、持物或侧面碰撞会提前结束位移", "source": "src/RatLab.Advanced/Dash.cs#Before"}
-        ],
-        "purpose": "截击",
-        "baseline": "沿同样方向只能用原版移动赶到截击点。",
-        "groups": {"risk": ["block_grab"], "tell": ["warn_path"], "lunge": ["dash_forward"]},
-        "cases": [
-          {"name": "沿原方向扑出", "results": ["lunge"], "used": true},
-          {"name": "已起手但未位移", "results": [], "used": true},
-          {"name": "无有效地面", "results": [], "used": false}
-        ],
-        "reason": "一条轨迹不等于自动抓捕。直线预警让对手可预判，自己在预警与滑行时均不能抓。移动期间没有第二次扣费。",
-        "budget": {"A": 2, "F": 1, "R": 0, "C": 1}
-      }
-    ]
-  },
-  {
-    "id": "ticket",
-    "name": "小票封条",
-    "kind": "style",
-    "duty": "主技",
-    "moves": [
-      {
-        "id": "ticket.seal",
-        "name": "小票封条",
-        "intent": "暂时离开岔口，等小票被扯断后再判断是否回头。",
-        "mechanisms": ["信息与误导"],
-        "trigger": "厨师空手面向平地，按左 Shift 或手柄 RT 横贴一张小票。",
-        "cost": "成功贴好后计个人冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。",
-        "resourceKey": "self.ticket.seal",
-        "counter": "看见小票就跳过去，或让物件先碰断封条，引厨师回头。",
-        "metric": "按老鼠踩断、物件碰断、自然过期分别记录。对照徒手巡查，观察厨师回头后 5 秒内能否接上追逐。",
-        "tags": ["平地", "一次触发", "误报"],
-        "atoms": [
-          {"op": "place_ticket", "effect": "在前方平地横贴小票，最多保留 10 秒", "source": "src/RatLab.Advanced/Ticket.cs#Begin"},
-          {"op": "tear_ticket", "effect": "笼外自由活鼠的脚底或无人持有、带刚体的可拾取物首次接触纸面时撕票。贴下时已压住的鼠和物件须离开再碰才算", "source": "src/RatLab.Advanced/Ticket.cs#Tick"},
-          {"op": "notify_chef", "effect": "只提示厨师小票已被扯断，不显示触发者或位置", "source": "src/RatLab.Advanced/Ticket.cs#Apply"}
-        ],
-        "purpose": "侦察",
-        "baseline": "离开岔口后不知道是否有人或物经过。",
-        "groups": {"alarm": ["place_ticket", "tear_ticket", "notify_chef"]},
-        "cases": [
-          {"name": "纸面首次新接触", "results": ["alarm"], "used": true},
-          {"name": "过期未触发", "results": [], "used": true},
-          {"name": "无有效落点", "results": [], "used": false}
-        ],
-        "reason": "票面变化和提示只提供一次匿名信号。跳过或用物件骗掉都有效，无法用信号识别真正的触发者。",
-        "budget": {"A": 1, "F": 1, "R": 0, "C": 0}
       }
     ]
   },
@@ -654,17 +655,18 @@
         "name": "投掷",
         "intent": "瞄准跑动路线，投出手中鼠撞晕目标，或投出鼠药瓶让一只鼠中毒。",
         "mechanisms": ["控制", "资源", "机动与位置"],
-        "trigger": "手中有活鼠、鼠尸或仍有药量的鼠药瓶，瞄准后按左 Shift 或手柄 RT。弧线预警 0.3 秒，锁定最远 6 米的起手瞄准点。途中只取墙前首个有效目标。",
-        "cost": "预警开始即进入主技冷却。开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。投出活鼠就放弃这次送笼。药瓶只有命中才扣一次药量。",
+        "trigger": "抱住活鼠、鼠尸或拿着有药的鼠药瓶，按住左 Shift 或手柄 RT 瞄准。只有投手能看见随准星更新的弧线和预计落点。松开投出，瞄准最远 6 米。途中只取墙前首个有效目标。",
+        "cost": "真正投出才开始冷却，投空也计时。瞄准时掉落或更换投掷物、打开菜单都会取消，出手受阻也不计冷却。开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。投出活鼠就放弃这次送笼。药瓶只有命中才扣一次药量。",
         "resourceKey": "self.bowler.throw",
-        "counter": "看到弧线就横移或绕墙。躲药瓶还要离开落点 0.4 米以内的范围。投手扔空后，趁他回头捡瓶转点。",
-        "metric": "按活鼠、尸体和药瓶分组。分别记起手中断、首个命中对象、两只鼠的眩晕时间、药量变化和命中后是否重新抓住。",
-        "tags": ["弧线预警", "活鼠", "尸体", "鼠药瓶", "首次命中"],
+        "counter": "看投手的朝向，及时横移或绕墙。躲药瓶还要离开落点 0.4 米以内的范围。投手扔空后，趁他回头捡瓶转点。",
+        "metric": "按活鼠、尸体和药瓶分组。对照最后一次瞄准和实际落点，区分瞄准取消、出手受阻和投空，记下冷却起点、命中对象、眩晕时间、药量变化和重抓结果。",
+        "tags": ["按住瞄准", "松开投出", "活鼠", "尸体", "鼠药瓶"],
         "atoms": [
           {"op": "check_load", "effect": "核对手中鼠的持有关系，或鼠药瓶的药量、持有人和可投状态", "source": "src/RatLab.Advanced/Bowling.cs#Ready"},
-          {"op": "lock_aim", "effect": "起手固定准星落点，脱手前按实际手位重算抛物线，不追踪移动的鼠", "source": "src/RatLab.Advanced/Bowling.cs#Prepare"},
-          {"op": "warn_arc", "effect": "投出前显示 0.3 秒弧线预警", "source": "src/RatLab.Advanced/Bowling.cs#Warn"},
-          {"op": "spend_throw", "effect": "预警开始时消耗本次主技能机会，活鼠、尸体和药瓶共用计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
+          {"op": "preview_aim", "effect": "按住主技能，随准星实时更新弧线和预计落点，只有投手本人可见", "source": "src/RatLab.Advanced/Bowling.cs#PollAim"},
+          {"op": "cancel_aim", "effect": "掉落或更换投掷物、打开菜单、切换角色或离场时清除瞄准，不消耗冷却", "source": "src/RatLab.Advanced/Bowling.cs#CancelAim"},
+          {"op": "lock_aim", "effect": "松开主技能时确定投掷方向，房主复核手边空间。受阻时不投出", "source": "src/RatLab.Advanced/Bowling.cs#Begin"},
+          {"op": "spend_throw", "effect": "实际投出才开始本次主技能冷却，活鼠、尸体和药瓶共用计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
           {"op": "release_load", "effect": "复核手中目标并放手，出手后须重新抓鼠或捡瓶", "source": "src/RatLab.Advanced/Bowling.cs#Release"},
           {"op": "move_rat", "effect": "被投出的鼠沿抛物线移动，碰撞后结束飞行", "source": "src/RatLab.Advanced/Bowling.cs#Move"},
           {"op": "move_bottle", "effect": "鼠药瓶脱手后沿抛物线飞出", "source": "src/RatLab.Advanced/BowlingPoison.cs#Throw"},
@@ -679,10 +681,9 @@
         "baseline": "厨师继续持鼠或持瓶。普通放手不会通过这次碰撞让另一只鼠眩晕或中毒。",
         "groups": {
           "gate": ["check_load", "first_hit", "splash_target"],
-          "tell": ["warn_arc"],
           "pay": ["spend_throw", "spend_dose"],
           "risk": ["release_load"],
-          "process": ["lock_aim", "move_rat", "move_bottle"],
+          "process": ["preview_aim", "cancel_aim", "lock_aim", "move_rat", "move_bottle"],
           "stun": ["stun_target"],
           "passenger": ["stun_passenger"],
           "poison": ["apply_poison"]
@@ -692,11 +693,64 @@
           {"name": "尸体撞中自由鼠", "results": ["stun"], "used": true},
           {"name": "药瓶直接命中", "results": ["poison"], "used": true},
           {"name": "药瓶落点命中最近一只", "results": ["poison"], "used": true},
-          {"name": "预警后中断或投空", "results": [], "used": true},
+          {"name": "已投出但未命中", "results": [], "used": true},
+          {"name": "瞄准取消或出手受阻", "results": [], "used": false},
           {"name": "起手无合格投掷物", "results": [], "used": false}
         ],
-        "reason": "一次只投一种东西。两只活鼠各眩晕 2 秒，不能合成一只鼠眩晕 4 秒。药瓶只结算一次原版中毒，直击和落点不会叠加，也不会附送眩晕。飞行与落点选择属于过程。",
-        "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
+        "reason": "瞄准预览只给投手看，鼠要靠投手朝向和出手后的轨迹判断，仍能横移或找遮挡。两只活鼠各眩晕 2 秒，不能合成一只鼠眩晕 4 秒。药瓶直击和落点只结算一次中毒，不附送眩晕。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "hunter",
+    "name": "追猎者",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "hunter.hunt",
+        "name": "追猎",
+        "intent": "选好时机读地面脚印，沿鼠走过的路追上去，或借关押迫使笼外鼠提早回援。",
+        "mechanisms": ["信息与误导", "机动与位置", "资源"],
+        "trigger": "厨师空手按左 Shift 或手柄 RT，主动开启 8 秒。无需先关鼠。期间仍能抓任一鼠，拿物或抱鼠会停用循迹加速。",
+        "cost": "成功起手即计主技冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。没有新鲜脚印也照计。不能在追猎中续开。",
+        "resourceKey": "self.hunter.hunt",
+        "counter": "跳离原路、进洞或躲藏，迫使厨师判断断点后去了哪里。横穿或逆向走旧印不能续速。笼外队友救鼠可立刻降档，免耗时没有额外冲刺支出。",
+        "metric": "分开记录看见足迹、实际加速、改追和首次抓捕。按每档停留时长及实际冲刺时长，比较笼外鼠多花的饱食和体力、被救后再次被抓的间隔。",
+        "tags": ["主动追猎", "方向脚印", "实时关押数"],
+        "atoms": [
+          {"op": "start_hunt", "effect": "只在空手且当前窗口已结束时开新窗口，按房主时间确定结束点", "source": "src/RatLab.Advanced/Hunt.cs#Begin"},
+          {"op": "start_cooldown", "effect": "发动成功即消耗本人的主技机会，打断屏息", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
+          {"op": "count_captives", "effect": "实时统计笼内活鼠，排除内鬼，上限 3 只。被救或死亡后重算", "source": "src/RatLab.Advanced/Hunt.cs#Count"},
+          {"op": "sample_steps", "effect": "厨师本机沿合格鼠连续落地移动取样，不跨墙、过洞或跳跃补线", "source": "src/RatLab.Advanced/TrailView.cs#Sample"},
+          {"op": "show_trail", "effect": "追猎期间只画近处可见的脚印，基准回看 4 秒，每档再加 0.5 秒。暖色爪尖指向当时行进方向", "source": "src/RatLab.Advanced/TrailView.cs#Draw"},
+          {"op": "follow_print", "effect": "比较厨师当前水平移动与前方脚印方向。停步、横穿、逆行不加速", "source": "src/RatLab.Advanced/Rules/TrailRules.cs#Following"},
+          {"op": "boost_chef", "effect": "空手循迹时移动加速度默认提高 25%，每档再加 5 个百分点。抱鼠加速另判，不相叠", "source": "src/RatLab.Advanced/ChefMovement.cs#Before"},
+          {"op": "drain_food", "effect": "追猎期间，房主按笼外活鼠自然饱食消耗每档追加 10%。不改鼠速，内鬼免疫", "source": "src/RatLab.Advanced/Hunt.cs#Tick"},
+          {"op": "drain_sprint", "effect": "笼外未被抱的鼠按实际冲刺耗体每档追加 10%。内鬼、免耗和体力恢复除外", "source": "src/RatLab.Advanced/Hunt.cs#SpendSprint"},
+          {"op": "end_hunt", "effect": "计时结束或原厨师失去控制权时清空追猎与档位", "source": "src/RatLab.Advanced/Hunt.cs#Reset"}
+        ],
+        "purpose": "追踪",
+        "baseline": "同一厨师靠视听找鼠，关押数不改变笼外鼠的自然饱食和冲刺消耗。",
+        "groups": {"process": ["start_hunt", "count_captives", "end_hunt"], "pay": ["start_cooldown"], "trail": ["sample_steps", "show_trail"], "push": ["follow_print", "boost_chef"], "hunger": ["drain_food"], "fatigue": ["drain_sprint"]},
+        "cases": [
+          {"name": "循迹加速且两项加耗", "results": ["trail", "push", "hunger", "fatigue"], "used": true},
+          {"name": "循迹加速且饱食加耗", "results": ["trail", "push", "hunger"], "used": true},
+          {"name": "循迹加速且冲刺加耗", "results": ["trail", "push", "fatigue"], "used": true},
+          {"name": "循迹加速，未加耗", "results": ["trail", "push"], "used": true},
+          {"name": "看见脚印且两项加耗", "results": ["trail", "hunger", "fatigue"], "used": true},
+          {"name": "看见脚印且饱食加耗", "results": ["trail", "hunger"], "used": true},
+          {"name": "看见脚印且冲刺加耗", "results": ["trail", "fatigue"], "used": true},
+          {"name": "只看见脚印", "results": ["trail"], "used": true},
+          {"name": "无印，两项加耗", "results": ["hunger", "fatigue"], "used": true},
+          {"name": "只有饱食加耗", "results": ["hunger"], "used": true},
+          {"name": "只有冲刺加耗", "results": ["fatigue"], "used": true},
+          {"name": "追猎中无印也无加耗", "results": [], "used": true},
+          {"name": "持物或重复起手", "results": [], "used": false}
+        ],
+        "reason": "循迹必须先看见脚印。加耗作用于全图，不依赖厨师看到谁。饱食已为零仍可能冲刺，格斗者免耗时仍会挨饿。按一整次追猎各算一次，不乘档位、人数或脚印数。",
+        "budget": {"A": 2, "F": 1, "R": 1, "C": 0}
       }
     ]
   },
@@ -712,16 +766,17 @@
         "intent": "把此刻看得见的自由鼠位置告诉牧羊人，让厨师决定下一步追谁。",
         "mechanisms": ["信息与误导"],
         "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
-        "cost": "报点成功发动就开始个人冷却，视野里没有目标也计时。按开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。死亡复活保留身份和剩余冷却。",
+        "cost": "报点成功发动就开始个人冷却，视野里没有目标也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。每吃完一份食物，报点剩余冷却减少 3 秒，最低降到 0，多余的秒数不留到下次。复活保留身份和剩余冷却。",
         "resourceKey": "self.mole.report",
         "counter": "避开内鬼的视线，借墙角或障碍物掩护。进入视野后及时改道，快照不会跟着你移动。",
-        "metric": "记录命中几只、厨师是否改道、到达标记时目标是否还在。另测视野外、墙后、笼中和多人同时可见。",
+        "metric": "记录命中几只、厨师是否改道、到达标记时目标是否还在。另测视野外、墙后、笼中和多人同时可见。对照冷却中、剩余不足 3 秒和已就绪时进食后的报点时间。",
         "tags": ["策反后获得", "仅厨师可见", "视野", "位置快照"],
         "atoms": [
           {"op": "read_view", "effect": "按键时读取内鬼鼠当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
           {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
           {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
+          {"op": "reduce_report", "effect": "饱食度保持全满。每吃完一份食物，当前报点冷却缩短 3 秒，不足 3 秒立即就绪，已就绪时没有额外收益", "source": "src/RatLab.Advanced/Shepherd.cs#FinishMeal"},
           {"op": "send_points", "effect": "把各目标当时的位置只发给厨师", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "show_points", "effect": "原地标记保留 1.5 秒，不持续追踪", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"}
         ],
@@ -729,7 +784,7 @@
         "baseline": "内鬼鼠已改换阵营并免饿，厨师尚未从这次按键收到位置。",
         "groups": {
           "gate": ["read_view", "check_view", "check_target"],
-          "pay": ["spend_report"],
+          "pay": ["spend_report", "reduce_report"],
           "point": ["send_points", "show_points"]
         },
         "cases": [
@@ -737,7 +792,7 @@
           {"name": "已报点但没有可见目标", "results": [], "used": true},
           {"name": "身份或视角不合格", "results": [], "used": false}
         ],
-        "reason": "一次报点只提供同一时刻的一批位置。目标人数另记。身份替换和免饿已经在策反时成立，不随报点重复计入。",
+        "reason": "一次报点只提供同一时刻的一批位置。进食只改变下次报点的时机，不增加这次报点的收益。目标人数另记。身份替换和免饿已经在策反时成立，不随报点重复计入。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
       }
     ]
@@ -773,6 +828,50 @@
     ]
   },
   {
+    "id": "trap",
+    "name": "强化鼠夹",
+    "kind": "tool",
+    "duty": "通用",
+    "moves": [
+      {
+        "id": "trap.set",
+        "name": "布夹与复位",
+        "intent": "守住一处交叉口，决定循着痛叫找鼠，还是抢在下一只鼠过来前把原夹复位。",
+        "mechanisms": ["交互与任务", "信息与误导"],
+        "trigger": "房主开启强化鼠夹。厨师持夹瞄准地面按放置键，或空手对准已触发且无人、无物压住的夹口，按放置键原地复位。默认右键。",
+        "cost": "复位要返回现场、空手且能看清夹口。没有独立冷却，复位不加游戏分。一次布夹或复位只观察到下一次触发及其留下的线索。",
+        "resourceKey": "self.trap.set",
+        "counter": "先扔物件试探，或绕路。醒后连续走动 0.4 秒会短促痛叫，之后每声至少间隔 2 秒，停下就安静。累计走满 12 米，夹伤恢复。空手队友靠近、对准并按住交互键 1 秒处理夹伤，昏迷时还能一并扶醒。",
+        "metric": "同一路口比较复位耗时、被物品骗回头次数、听见痛叫后首次改道、队友处理夹伤的停工时间和重抓。另记首次发声、两声间隔、停步和恢复时刻。",
+        "tags": ["原版捕鼠夹", "原地复位", "痛叫", "处理夹伤"],
+        "atoms": [
+          {"op": "preview_mouth", "effect": "可放位置显示半透明预览，采用张开的原版鼠夹模型，可核对夹口和朝向，模型不可交互", "source": "src/RatLab.Advanced/TrapPreview.cs#Draw"},
+          {"op": "check_mouth", "effect": "检查实际触发范围，仍有鼠或未持有物压住时拒绝复位", "source": "src/RatLab.Advanced/TrapSnare.cs#Clear"},
+          {"op": "reset_trap", "effect": "房主复核持有、距离、遮挡与夹口占用，合格时让原夹原地恢复待发", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishReset"},
+          {"op": "record_injury", "effect": "沿用原版命中，鼠夹留在地上。物件触发不造成夹伤。按中夹鼠的当前身体登记夹伤，再次夹中时重算剩余路程并取消旧读条", "source": "src/RatLab.Advanced/TrapSnare.cs#Trigger"},
+          {"op": "mark_ground", "effect": "厨师在触发原位看见最多 3 秒的地圈。原版已有提示音和方向，补发不重复报警", "source": "src/RatLab.Advanced/TrapPreview.cs#Mark"},
+          {"op": "sync_injury", "effect": "各端按同一具身体同步夹伤。重复收到同次命中只续期，不重置痛叫间隔", "source": "src/RatLab.Advanced/TrapView.cs#Apply"},
+          {"op": "play_cry", "effect": "醒后在地面连续走动 0.4 秒会短促痛叫，之后每声至少间隔 2 秒，停下就安静。现场声音受距离与遮挡影响", "source": "src/RatLab.Advanced/TrapView.cs#Follow"},
+          {"op": "count_steps", "effect": "累计走满 12 米，夹伤恢复。只算有效水平路程，不补算暂停段、传送跳变或竖向距离", "source": "src/RatLab.Advanced/Rules/SnareRules.cs#Sample"},
+          {"op": "treat_injury", "effect": "队友按住交互键 1 秒后，房主重验双方资格，成功处理夹伤。若仍眩晕，同时走原版扶醒", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishHelp"}
+        ],
+        "purpose": "封路",
+        "baseline": "原版鼠夹能报警、眩晕、记分和被物件触发，厨师须拿起来再摆。鼠醒后走动不会因夹伤痛叫。",
+        "groups": {"gate": ["check_mouth"], "tell": ["preview_mouth", "mark_ground"], "process": ["record_injury", "sync_injury", "count_steps", "treat_injury"], "rearm": ["reset_trap"], "cry": ["play_cry"]},
+        "cases": [
+          {"name": "复位后再次夹中并留下线索", "results": ["rearm", "cry"], "used": true},
+          {"name": "只复位，物件触发或无人经过", "results": ["rearm"], "used": true},
+          {"name": "普通布夹后受伤鼠走动痛叫", "results": ["cry"], "used": true},
+          {"name": "普通布夹，被物件骗响", "results": [], "used": true},
+          {"name": "痛叫前队友已处理夹伤", "results": [], "used": true},
+          {"name": "夹口被压，复位遭拒", "results": [], "used": false}
+        ],
+        "reason": "只计原地复位省下的操作和实际出现的痛叫线索。原位地圈与原警报描述同一触发。同一次夹伤多次痛叫仍只计一条线索。没有新增眩晕、减速或抓持。",
+        "budget": {"A": 1, "F": 2, "R": 0, "C": 0}
+      }
+    ]
+  },
+  {
     "id": "cage",
     "name": "搬空笼",
     "kind": "tool",
@@ -783,19 +882,20 @@
         "name": "搬笼",
         "intent": "改变送笼终点，让双方重新安排巡逻和救援路线。",
         "mechanisms": ["机动与位置", "交互与任务"],
-        "trigger": "房主开启后，厨师空手靠近至距笼 2.5 以内，瞄准关好的空笼门，按住使用键（默认 E，可改键）0.8 秒。松开或移开准星即取消。有人开锁、厨师抱鼠或隐身鬼尚未完全显形时不能搬。",
+        "trigger": "房主开启后，厨师空手靠近至距笼 2.5 以内。笼门关好且里面没鼠时，对准笼身或笼门，看到「搬空笼」提示后按住交互键（默认 E，可改键）0.8 秒。松开或移开准星即取消。有人开锁、厨师抱鼠或隐身鬼尚未完全显形时不能搬。",
         "cost": "成功后个人冷却 60 秒。没有合格笼位时不消耗。",
         "resourceKey": "self.cage.move",
         "counter": "看新笼位调整救援路线，原笼的门和数独进度保留。",
         "metric": "固定任务布局，比较搬笼前后的送笼路程、守笼时长和回援耗时。",
         "tags": ["房主可选", "随机落点"],
         "atoms": [
+          {"op": "offer_cage", "effect": "对准笼身时，若没有抓鼠、拾取或笼门等原版交互候选，则显示同一个搬笼提示，沿用笼门的长按操作", "source": "src/RatLab.Advanced/CageMove.cs#OfferBody"},
           {"op": "move_cage", "effect": "读条结束时房主复核厨师仍由本人控制，再随机选距原笼大于 2、距非幽灵角色至少 1.8 的原版笼位，避开储藏室法阵，连同数独搬走原笼并更新所属区域", "source": "src/RatLab.Advanced/CageMove.cs#TryMove"},
           {"op": "update_site", "effect": "向全员提示新区域，并在新笼位显示 5 秒地点标记", "source": "src/RatLab.Advanced/NativeHud.cs#CageMoved"}
         ],
         "purpose": "封路",
         "baseline": "送笼与救援终点保持原位。",
-        "groups": {"relocate": ["move_cage", "update_site"]},
+        "groups": {"gate": ["offer_cage"], "relocate": ["move_cage", "update_site"]},
         "cases": [{"name": "原笼成功迁移", "results": ["relocate"], "used": true}, {"name": "读条取消或没有落点", "results": [], "used": false}],
         "reason": "移动原笼和更新标记共同改变一个终点。需要合格空笼和落点，鼠队能看到新位置。没有直接救援或额外计分。",
         "budget": {"A": 1, "F": 0, "R": 1, "C": 0}

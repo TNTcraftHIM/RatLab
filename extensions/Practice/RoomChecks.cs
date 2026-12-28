@@ -126,7 +126,7 @@ internal static partial class RoomChecks
         internal static Vector2? Move;
         internal static bool HoldJump;
         internal static bool PressDoor, PressUse, PressTaunt;
-        internal static bool HoldSprint, PressSprint;
+        internal static bool HoldSprint, PressSprint, ReleaseSprint;
 
         [HarmonyPrepare]
         private static bool Prepare() => Room.HasArg("-ratlab-verify") && !Room.HasArg("-ratlab-kitchen-check");
@@ -140,6 +140,9 @@ internal static partial class RoomChecks
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintStarted))]
         private static void SprintStart(ref bool __result) => __result |= PressSprint;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprintEnded))]
+        private static void SprintEnd(ref bool __result) => __result |= ReleaseSprint;
 
         [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetSprint))]
         private static void Sprint(ref bool __result) => __result |= HoldSprint;
@@ -184,10 +187,11 @@ internal static partial class RoomChecks
         Check("the practice player controls the chef moving the cage", Round.ControlledPlayer(chef.OwnerClientId) == chef);
         Check("T aims at the closed empty door", LocalView.CanMoveCage(chef) && Aimed() && door.InteractionKey == InteractionKey.Use &&
             door.InteractionType == InteractionType.Status_RequireInteraction && Jobs.State(chef).MoveWait == 0);
-        string hold = "Hold " + InputController.instance.GetActionDisplayString(door.InteractionKey);
-        var prompt = screen.InteractElements.FirstOrDefault(e => e && e.isActiveAndEnabled && e.Enable &&
-            e.ControlText.text == hold && e.InteractText.text == "搬空笼");
-        Check("native Hold prompt uses the current binding", door.GetText(chef) == "搬空笼" && prompt);
+        string hold = "长按 " + InputController.instance.GetActionDisplayString(door.InteractionKey);
+        bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == "搬空笼";
+        var prompt = screen.InteractElements.FirstOrDefault(MoveRow);
+        Check("the door shows one localized hold with the current binding", prompt &&
+            prompt.ControlText.text == hold && screen.InteractElements.Count(MoveRow) == 1);
         var canvas = (RectTransform)GameCanvas.instance.MyCanvas.transform;
         var hint = prompt ? prompt.InteractText.rectTransform : null;
         var corner = hint ? Rect.PointToNormalized(canvas.rect,
@@ -210,6 +214,16 @@ internal static partial class RoomChecks
         yield return Delay(.15f);
         Check("releasing the key cancels without cooldown", !door.IsTimingVar.Value && Unmoved());
 
+        // 越过笼门上沿瞄准笼顶，另外核对这条射线确实没有碰到门。
+        eye.rotation = Quaternion.LookRotation(cage.RatTargetTransform.position - eye.position);
+        yield return Delay(.25f);
+        var hits = Physics.RaycastAll(eye.position, eye.forward, chef.MaxGrabDistance);
+        Check("aiming at the cage body alone offers one native hold", Aimed() &&
+            hits.Any(h => h.collider.GetComponentInParent<TrapRatInteractable>() == cage) &&
+            !hits.Any(h => h.collider.GetComponentInParent<CageDoorInteractable>() == door) &&
+            screen.InteractElements.Count(MoveRow) == 1 && screen.InteractElements.First(MoveRow).ControlText.text == hold);
+        Snapshot("cage-body");
+
         // 经原版 PerformInteractions 登记本次按键，转头后必须由它调用 StopInteract。
         DrillInput.PressDoor = true;
         yield return Delay(.2f);
@@ -218,7 +232,8 @@ internal static partial class RoomChecks
             chef.GetCurrentInteractable() == door);
         eye.rotation = Quaternion.LookRotation(-Vector3.ProjectOnPlane(eye.forward, Vector3.up));
         yield return Delay(.25f);
-        Check("looking away cancels the move", !chef.PossibleInteractables.Contains(door) &&
+        Check("looking away cancels the move and removes its prompt", !screen.InteractElements.Any(MoveRow) &&
+            !chef.PossibleInteractables.Contains(door) &&
             !chef.LastInteractedInteractables.Contains(door) && !door.IsTimingVar.Value && Unmoved());
         Exercises.ToCage();
         yield return Delay(.5f);
@@ -247,7 +262,7 @@ internal static partial class RoomChecks
         yield return Delay(.45f);
         Check("T follows the moved cage, cooldown prevents a new hold",
             CageMove.Distance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
-            !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door));
+            !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
     }
 
     private static IEnumerator CheckMirror(RatController rat)
@@ -431,8 +446,8 @@ internal static partial class RoomChecks
         var grip = mouse.GetComponentInChildren<RatPickupInteractable>();
         var anchor = chef.CharacterController.transform.position;
         float placed = Time.time;
-        Check("six second scarecrow creates one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
-            Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - 6f) < .01f &&
+        Check("ten second scarecrow creates one cooldown", Room.TryChefSkill() && FieldEffects.DecoyFor(actor) &&
+            Mathf.Abs(FieldEffects.ScarecrowLeft(actor, chef.NetworkManager.ServerTime.Time) - 10f) < .01f &&
             Mathf.Abs(Jobs.State(chef).Wait - 30) < .01f);
         chef.TeleportTo(anchor + Vector3.right * 2f, Quaternion.LookRotation(Vector3.left));
         yield return Delay(.4f);
@@ -501,9 +516,49 @@ internal static partial class RoomChecks
             grip.DropRatServerRpc(new(mouse), new(chef));
     }
 
+    private static IEnumerator CheckV16(string section)
+    {
+        bool all = section == "v16";
+        if (section == "chase")
+            yield return CheckChase();
+        if (section == "drawing")
+            yield return CheckDrawing();
+        if (section == "sites")
+            yield return CheckAnnexSites();
+        if (section == "annex")
+            yield return CheckAnnexRoutes();
+        if (section == "tubes")
+            yield return CheckTubes();
+        if (section == "branch")
+            yield return CheckBranch();
+        if (all || section == "strongman")
+            yield return CheckStrongman();
+        if (all || section == "hunter")
+            yield return CheckHunter();
+        if (all || section == "traps")
+            yield return CheckTraps();
+        if (all || section == "computer")
+        {
+            Room.Select(Course.Computer);
+            yield return Delay();
+            yield return CheckComputer(Exercises.Mice[0]);
+        }
+        if (all || section == "toilets")
+            yield return CheckToilets();
+        if (all || section == "layout")
+            yield return CheckLayouts();
+        Room.Select(Course.Sprint);
+        yield return Delay();
+        Check("v16 drills return to normal practice", Round.Active && GameManager.instance.InTestModeVar.Value &&
+            !Plugin.ExtraTasks && Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
+            Restaurant.Layout == 0 && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster);
+    }
+
     public static IEnumerator Run()
     {
         yield return Delay(.8f);
+        if (Room.HasArg("-ratlab-lightweight"))
+            Application.targetFrameRate = 60;
         // 正式插件都依赖 API。练习房已自行编入这些补丁，混装会重复执行。
         Check("练习副本的 BepInEx/plugins 中只放 RatLab.Practice.dll", !Harmony.HasAnyPatches("ratlab.api"));
         if (Room.HasArg("-ratlab-kitchen-check"))
@@ -531,6 +586,16 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        var section = new[] { "chase", "sites", "drawing", "annex", "tubes", "branch", "v16", "strongman", "hunter", "traps", "computer", "toilets", "layout" }
+            .FirstOrDefault(name => Room.HasArg("-ratlab-" + name + "-check"));
+        if (section != null)
+        {
+            if (_failed == 0)
+                yield return CheckV16(section);
+            Room.Trace($"{section.ToUpperInvariant()} CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-hunters-check"))
         {
             if (_failed == 0)
@@ -763,13 +828,15 @@ internal static partial class RoomChecks
         Check("rat warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Mathf.Max(.01f, listenAt + 2f - Time.time));
         var heard = Jobs.State(chef);
-        Check("moving target detected for 1.5 seconds", heard.Cue == Cue.Heard &&
-            System.Math.Abs(heard.CueUntil - warningAt - 3.3) < .2);
+        Check("moving target enables the follow-up for six seconds", heard.Cue == Cue.Heard &&
+            System.Math.Abs(heard.CueUntil - warningAt - 7.8) < .2);
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
         Check("personal listen cooldown", Mathf.Abs(Jobs.State(chef).Wait + Time.time - listenAt - 30) < .05f);
         yield return Delay(Mathf.Max(.01f, listenAt + 3.6f - Time.time));
-        Check("listen marks and warnings expire", Jobs.State(chef).Cue == Cue.None && Jobs.State(rat).Cue == Cue.None);
+        Check("the follow-up window outlives the pin", Jobs.State(chef).Cue == Cue.Heard && Jobs.State(rat).Cue == Cue.Detected);
+        yield return Delay(Mathf.Max(.01f, listenAt + 8.15f - Time.time));
+        Check("listen prompts expire", Jobs.State(chef).Cue == Cue.None && Jobs.State(rat).Cue == Cue.None);
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
         yield return Delay(.9f);
@@ -799,6 +866,7 @@ internal static partial class RoomChecks
         Check("dummy stays behind and has no gameplay body", FieldEffects.ChefDouble &&
             Vector3.Distance(home, FieldEffects.ChefDouble.position) < .01f &&
             !FieldEffects.ChefDouble.GetComponentInChildren<PlayerController>() && game.ChefControllers.Count == 1);
+        CheckScarecrowModel(chef);
         Snapshot("double");
         Exercises.ToCage();
         yield return Delay(.5f);
@@ -1081,34 +1149,7 @@ internal static partial class RoomChecks
         Room.Select(Course.RescueRelay);
         yield return Delay(RescueRelay.Seconds + .3f);
         Check("relay timeout is a loss", Exercises.Relay.Finished && !Exercises.Relay.Won);
-        Room.Select(Course.Layout);
-        yield return Delay(.65f);
-        int firstPlan = Restaurant.Layout;
-        int altar = Seating.Site(firstPlan, 0);
-        var pentagram = Object.FindAnyObjectByType<Pentagram>();
-        Check("ritual and all five lights moved together", altar != 1 &&
-            Vector3.Distance(pentagram.transform.position, Restaurant.Place(altar)) < .1f &&
-            pentagram.GetComponentsInChildren<WaxineInteractable>().Count(x =>
-                Vector3.Distance(x.transform.position, pentagram.transform.position) < .8f) == 5 &&
-            pentagram.UsesLeftVar.Value == 3);
-        Snapshot("ritual");
-        for (int i = 0; i < Restaurant.Goals.Length; i++)
-        {
-            Exercises.NextTable();
-            yield return Delay(.38f);
-            int site = Seating.Site(firstPlan, i + 1);
-            var goal = Restaurant.Goals[i];
-            Check("map label " + goal, goal.GetGoalLocation() == Restaurant.Room(site));
-            Check("tour room label " + goal, Exercises.Station.Contains(Restaurant.SiteName(site)));
-            Snapshot("station-" + i);
-        }
-        Room.Select(Course.Layout);
-        yield return Delay(.4f);
-        Check("reshuffle changes altar", Seating.Site(Restaurant.Layout, 0) != altar);
-        yield return CheckStations();
-        Room.Select(Course.Sprint);
-        yield return Delay(.7f);
-        Check("original locations restored", Restaurant.Layout == 0 && GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
+        yield return CheckV16("v16");
         Check("reset", Jobs.State(rat).Wait == 0 && !rat.IsHeldByChef && !rat.IsInCage() && rat.IsControlled);
         yield return CheckWildcard(rat);
         yield return CheckCageSkills(rat);
@@ -1117,118 +1158,6 @@ internal static partial class RoomChecks
         yield return CheckHunters();
         yield return CheckVessel(rat);
         yield return KitchenChecks();
-    }
-
-    private static IEnumerator CheckStations()
-    {
-        var screen = GameCanvas.instance.GetScreen<GameScreen>();
-        var altar = Object.FindAnyObjectByType<Pentagram>();
-        var bell = Object.FindAnyObjectByType<BellInteractable>();
-        var phone = Object.FindAnyObjectByType<PhoneInteractable>();
-        var computer = Object.FindAnyObjectByType<Computer>();
-        var ring = GameObject.Find("RingInteractable");
-        var mouse = Exercises.Mice[0];
-        var lighter = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
-            .First(p => p.ItemId == "lighter" && !p.HeldBy);
-        var desk = computer.transform.position;
-        var originals = Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length;
-        var landings = new System.Collections.Generic.HashSet<(int, int)>();
-        for (int n = 1; n <= Seating.Plans; n++)
-        {
-            int plan = Seating.Compose((n - 1) % Seating.Altars + 1, n);
-            Check($"layout {n} excludes closed shelves", !Seating.Uses(plan, 11) && !Seating.Uses(plan, 13));
-            Restaurant.Apply(plan);
-            // InitializePlanElements 将旧行安排在帧末销毁，下一帧才只剩当前方案的行。
-            yield return null;
-            // 电脑留在原位。三件换位任务使用原版 Tab 条目，缺项时仅临时补一条用于验证原版 Update。
-            var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
-            var entries = new PlanElement[3];
-            for (int i = 0; i < entries.Length; i++)
-            {
-                var goal = Restaurant.Goals[i];
-                entries[i] = pages.FirstOrDefault(page => page.MyGoal == goal);
-                if (!entries[i])
-                {
-                    entries[i] = Object.Instantiate(screen.PlanElementPrefab, screen.PlanParent);
-                    entries[i].SetGoal(goal);
-                }
-            }
-            yield return Delay(.32f);
-            for (int i = 0; i < entries.Length; i++)
-            {
-                var goal = Restaurant.Goals[i];
-                string location = Restaurant.SiteName(Seating.Site(plan, i + 1));
-                Check($"layout {n} short location {goal}", location.Length > 0 &&
-                    PlanElement.GetGoalText(goal, true, true).Contains(location));
-                Check($"layout {n} Tab location {goal}", entries[i] && entries[i].GoalText.text.Contains(location));
-                if (entries[i] && !pages.Contains(entries[i]))
-                    Object.Destroy(entries[i].gameObject);
-            }
-            Check($"layout {n} original furniture", !GameObject.Find("salontafel(Clone)") &&
-                computer.transform.position == desk &&
-                Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length == originals);
-            Vector3 Table(int station) => Restaurant.Place(Seating.Site(plan, station));
-            Check($"layout {n} ritual and lights", Vector3.Distance(altar.transform.position, Table(0)) < .02f &&
-                altar.GetComponentsInChildren<WaxineInteractable>().Count(x => Vector3.Distance(x.transform.position, Table(0)) < .75f) == 5);
-            Check($"layout {n} bell and sound", Vector3.Distance(bell.transform.position, Table(1)) < .02f &&
-                Vector3.Distance(bell.AlertTransform.position, Table(1)) < .5f);
-            Check($"layout {n} phone and controls", phone.GetComponentsInChildren<PhoneButtonInteractable>()
-                .Count(key => Vector3.Distance(key.transform.position, Table(2)) < .52f) >= 10);
-            Check($"layout {n} ring stays in box", Vector3.Distance(ring.transform.position, Table(3)) < .21f);
-            Check($"layout {n} computer and keys", Vector3.Distance(computer.transform.position, Table(4)) < .25f &&
-                computer.GetComponentsInChildren<Interactable>().Count(x => Vector3.Distance(x.transform.position, Table(4)) < 1) >= 10);
-            Check($"layout {n} devices remain visible", new Component[] { altar, phone, bell, computer }
-                .All(device => device.GetComponentsInChildren<MeshRenderer>().All(r => !r.forceRenderingOff)));
-            for (int station = 0; station < Seating.Objects; station++)
-            {
-                int site = Seating.Site(plan, station);
-                if (!landings.Add((station, site)))
-                    continue;
-                Exercises.FocusStation(station);
-                yield return Delay(.45f);
-                var offset = mouse.CharacterController.transform.position - Table(station);
-                Check($"tour {site}/{station} lands on furniture", offset.y is > -.02f and < .48f &&
-                    Vector3.ProjectOnPlane(offset, Vector3.up).magnitude < 1.1f);
-                Room.Trace($"Tour {site}/{station} offset={offset}");
-                if (station == 0 || site is 9 or 12)
-                    Snapshot($"spot-{site}-{station}");
-            }
-            // 近距离采用游戏实际选择出的目标，不以场景中存在 Collider 代替可操作性。
-            var candles = altar.GetComponentsInChildren<WaxineInteractable>();
-            lighter.StartInteract(mouse);
-            foreach (var candle in candles)
-                yield return CanReach(n, 0, candle, Table(0));
-            lighter.Drop(mouse);
-            yield return CanReach(n, 1, bell, Table(1));
-            yield return CanReach(n, 2, phone.GetComponentsInChildren<PhoneButtonInteractable>()[0], Table(2));
-            yield return CanReach(n, 3, ring.GetComponent<StealInteractable>(), Table(3));
-            if (n == 1)
-                yield return CanReach(n, 4, computer.GetComponentsInChildren<NumpadInteractable>()[0], Table(4));
-        }
-    }
-
-    private static IEnumerator CanReach(int row, int station, Interactable control, Vector3 top)
-    {
-        var mouse = Exercises.Mice[0];
-        var collider = control.GetComponentInChildren<Collider>();
-        Vector3 target = collider ? collider.bounds.center : control.transform.position;
-        var axis = Restaurant.Rotation(Seating.Site(Restaurant.Layout, station));
-        foreach (var direction in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
-        {
-            var point = target + axis * direction * .17f;
-            point.y = top.y + .14f;
-            mouse.TeleportTo(point, Quaternion.identity);
-            yield return Delay(.12f);
-            mouse.FirstPersonCameraPosition.LookAt(target);
-            yield return Delay(.09f);
-            if (mouse.PossibleInteractables.Contains(control))
-            {
-                Check($"layout {row} usable {control.GetType().Name}", true);
-                yield break;
-            }
-        }
-        Room.Trace($"Site {Seating.Site(Restaurant.Layout, station)} target={target} eye={mouse.FirstPersonCameraPosition.position} accepts={control.CanBeInteractedBy(mouse)} held={mouse.HeldObject?.ItemId}");
-        Check($"layout {row} usable {control.GetType().Name}", false);
     }
 
     private static void MoveGhost(GhostController ghost, Vector3 point) =>

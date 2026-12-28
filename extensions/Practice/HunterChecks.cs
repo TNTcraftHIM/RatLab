@@ -31,16 +31,17 @@ internal static partial class RoomChecks
 
             Room.StartHunters(ChefStyle.Bowler);
             yield return Delay(.7f);
-            bool started = HunterShift();
+            bool started = StartAim();
             if (started)
             {
-                Snapshot("bowler-warning");
+                yield return Delay(.16f);
+                Snapshot("bowler-aim");
                 grip.StartInteract(chef);
                 grip.StartInteract(chef);
             }
             yield return Delay(.65f);
-            Check("dropping and regrabbing the same rat cancels the windup without refund", started &&
-                chef.HeldRat == rat && rat.IsHeldByChef && Jobs.State(chef).Wait > 0 &&
+            Check("dropping and regrabbing the same rat cancels without cost", started && !Bowling.Aiming && !EndAim() &&
+                chef.HeldRat == rat && rat.IsHeldByChef && Jobs.State(chef).Wait == 0 &&
                 !Exercises.Mice[1].IsStunnedOrDead());
 
             Room.StartHunters(ChefStyle.Bowler);
@@ -58,7 +59,7 @@ internal static partial class RoomChecks
         finally
         {
             DrillInput.Move = null;
-            DrillInput.PressSprint = DrillInput.PressTaunt = false;
+            DrillInput.PressSprint = DrillInput.HoldSprint = DrillInput.ReleaseSprint = DrillInput.PressTaunt = false;
             Session.Style = previous;
             Room.Select(Course.Sprint);
         }
@@ -67,6 +68,23 @@ internal static partial class RoomChecks
             !GameObject.Find("RatLab · 保龄球") && !Exercises.Chef.IsHoldingItem &&
             Exercises.Mice[0].IsControlled && Exercises.Mice.All(r => !r.IsPoisoned && !r.IsStunnedOrDead() &&
                 Jobs.State(r).MoleOwnerPlusOne == 0) && GameManager.instance.InTestModeVar.Value);
+    }
+
+    private static bool StartAim()
+    {
+        DrillInput.PressSprint = DrillInput.HoldSprint = true;
+        bool fired = LocalView.ActionPressed();
+        DrillInput.PressSprint = false;
+        return !fired && Bowling.Aiming;
+    }
+
+    private static bool EndAim()
+    {
+        DrillInput.HoldSprint = false;
+        DrillInput.ReleaseSprint = true;
+        bool released = LocalView.ActionPressed();
+        DrillInput.ReleaseSprint = false;
+        return released && Room.TryChefSkill();
     }
 
     private static bool HunterShift()
@@ -116,15 +134,21 @@ internal static partial class RoomChecks
         var eye = chef.CameraPositionTransform;
         var mode = body ? body.collisionDetectionMode : default;
         Room.Trace($"Bowl {sample} eye={eye.position:F3} forward={eye.forward:F3} hand={origin:F3} target={goal:F3} uses={uses}");
+        bool aiming = StartAim();
+        var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
+        Check($"{sample} holds to preview before any spend", aiming && Attached() && line && line.enabled &&
+            line.positionCount > 1 && Vector3.Distance(line.GetPosition(0), origin) < .05f &&
+            line.transform.Find("落点") && Jobs.State(chef).Wait == 0);
+        yield return Delay(.42f);
+        Check($"{sample} holding keeps the original object and updates the arc", !LocalView.ActionPressed() &&
+            Attached() && Bowling.Aiming && Jobs.State(chef).Wait == 0);
+        Snapshot("bowl-" + kind);
         double start = Now();
-        bool fired = HunterShift();
-        Check($"{sample} Shift commits once", fired && Jobs.State(chef).Wait > Tuning.Current.ChefCd - .15f &&
-            !HunterShift() && !Room.TryChefSkill());
+        bool fired = EndAim();
+        Check($"{sample} release commits once", fired && Jobs.State(chef).Wait > Tuning.Current.ChefCd - .15f &&
+            !EndAim() && !Room.TryChefSkill() && !Bowling.Aiming);
         if (!fired)
             yield break;
-        var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
-        Check($"{sample} warning arc precedes release", Attached() && line && line.enabled &&
-            line.positionCount > 1 && Vector3.Distance(line.GetPosition(0), origin) < .05f);
 
         // 原版先设 StunTimer 再写入 Stunned。同步读取起始秒数，避免下一个 Update 已扣一帧。
         int targetHits = 0, ballHits = 0;
@@ -153,7 +177,7 @@ internal static partial class RoomChecks
         ball.RatStateVar.OnValueChanged += BallChanged;
         try
         {
-            while (Now() < start + BowlingRules.Windup + BowlingRules.Flight + .18 && Time.realtimeSinceStartup < timeout)
+            while (Now() < start + BowlingRules.Flight + .18 && Time.realtimeSinceStartup < timeout)
             {
                 yield return null;
                 if (Attached())
@@ -174,8 +198,8 @@ internal static partial class RoomChecks
             ball.RatStateVar.OnValueChanged -= BallChanged;
         }
         Room.Trace($"Bowl {sample} release={released:F3} travel={travel:F3} nearest={nearest:F3} end={Position():F3} stuns={ballStun:F3}/{targetStun:F3} poison={target.IsPoisoned} uses={bottle?.UsesLeftVar.Value}");
-        Check($"{sample} actual release, flight and cooldown", released >= BowlingRules.Windup - .01 &&
-            released < BowlingRules.Windup + .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
+        Check($"{sample} actual release, flight and cooldown", released >= 0 &&
+            released < .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
             !line && Jobs.State(chef).Wait > 0 && !bystander);
         if (poison)
         {
@@ -261,6 +285,9 @@ internal static partial class RoomChecks
         yield return CheckMoleHunger(mole, mice[1]);
         Snapshot("shepherd-mole");
         yield return CheckMoleReport(mole, chef, screen);
+        if (chef.IsControlled)
+            Room.HunterG();
+        yield return CheckMoleFood();
 
         if (!chef.IsControlled)
             Room.HunterG();

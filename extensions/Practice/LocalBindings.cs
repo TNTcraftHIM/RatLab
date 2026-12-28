@@ -13,7 +13,7 @@ namespace RatLab.API
         {
             if (!Active)
                 return null;
-            if (Room.MoleLesson)
+            if (Room.SeparateSeats)
             {
                 var chef = Exercises.Chef;
                 if (chef && chef.IsSpawned && chef.OwnerClientId == clientId)
@@ -36,10 +36,11 @@ namespace RatLab.API
                 if (!Room.Enabled || !game || !game.NetworkManagerReal || !game.NetworkManagerReal.IsHost)
                     return false;
                 var net = game.NetworkManagerReal;
-                // 专项检查暂时关闭原生测试标志，以读取真实任务和饥饿变化。仍须通过全部本地隔离检查。
+                // 两厕课及专项检查暂时关闭原生测试标志，仍须通过全部本地隔离检查。
                 return TrainingRules.Ready(net.IsHost, net.NetworkConfig.NetworkTransport is LocalOnly,
-                    game.InTestModeVar.Value || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger, net.ConnectedClientsIds.Count,
-                    game.CurrentGameState.Value == GameState.InGame);
+                    game.InTestModeVar.Value || RoomChecks.TestingGoalLock || RoomChecks.TestingHunger ||
+                    RoomChecks.TestingLayouts || RoomChecks.TestingBonus,
+                    net.ConnectedClientsIds.Count, game.CurrentGameState.Value == GameState.InGame);
             }
         }
     }
@@ -56,13 +57,15 @@ namespace RatLab.Advanced
         public static bool Active => API.Round.Active;
         public static bool MovingCage => Room.Current == Course.Listening;
         public static bool BreathEnabled => true;
-        public static bool ExtraTasks => false;
+        public static bool TrapsEnabled { get; set; } = true;
+        public static bool PuzzleVariants { get; set; } = true;
+        public static bool ExtraTasks { get; set; }
         public static int GoalLockSeconds { get; set; }
 
-        // 只有牧羊人需要同时代表厨师与四只鼠。网络所有者和传输中的真实连接数保持不变。
+        // 牧羊人和追猎者需要区分四只鼠。网络所有者和传输中的真实连接数保持不变。
         public static ulong Seat(PlayerController player)
         {
-            if (Room.MoleLesson && player is RatController rat)
+            if (Room.SeparateSeats && player is RatController rat)
             {
                 int index = System.Array.IndexOf(Exercises.Mice, rat);
                 if (index >= 0)
@@ -105,8 +108,8 @@ namespace RatLab.Advanced
                 FieldEffects.Play(mark);
             Room.Toast(Reports.Count == 0 ? "没看到自由鼠，已切回厨师" : $"厨师收到 {Reports.Count} 个位置");
         }
-        // 练习房本人就是房主，发起分身直接走原版嘲讽事件。
-        public static void RequestDecoy(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
+        // 练习房本人就是房主，分身和冲锋都直接走原版嘲讽事件。
+        public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
     }
 }
 

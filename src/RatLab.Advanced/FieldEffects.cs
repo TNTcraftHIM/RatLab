@@ -27,9 +27,10 @@ internal sealed class FieldEffects : MonoBehaviour
     internal static void Clear()
     {
         Recall.Reset();
-        Dash.Reset();
         Bowling.Reset();
-        Ticket.Reset();
+        StrongRush.Reset();
+        Hunt.ClearView();
+        TrapView.Clear();
         Stealth.ClearView();
         _chef = null;
         if (_root)
@@ -132,19 +133,19 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.Rush)
+        {
+            StrongRush.Apply(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.Trap)
+        {
+            TrapView.Apply(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Bowling)
         {
             Bowling.Apply(cast);
-            return;
-        }
-        if (cast.Kind == EffectKind.Dash)
-        {
-            Dash.Apply(cast);
-            return;
-        }
-        if (cast.Kind is EffectKind.Ticket or EffectKind.Torn)
-        {
-            Ticket.Apply(cast);
             return;
         }
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)
@@ -206,7 +207,7 @@ internal sealed class FieldEffects : MonoBehaviour
                 Destroy(effect.gameObject);
                 return;
             }
-            effect._pose = StandIn.Dress(anchor, effect._rat.RatAnimation.Animator, effect._rat.AllVisuals);
+            effect._pose = StandIn.Mirror(anchor, effect._rat);
         }
         else
         {
@@ -214,10 +215,7 @@ internal sealed class FieldEffects : MonoBehaviour
             if (_chef)
                 RemoveDecoy(_chef._cast.Actor);
             _chef = effect;
-            var body = new GameObject("替身").transform;
-            body.SetParent(anchor, false);
-            body.localPosition = effect._cook.Animator.transform.localPosition;
-            StandIn.Dress(body, effect._cook.Animator);
+            StandIn.Scarecrow(anchor, effect._cook);
         }
     }
 

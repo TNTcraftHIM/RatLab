@@ -8,10 +8,10 @@ namespace RatLab.API;
 
 /// <summary>房主设置面板和本地提示。绘制事件中只在值变化时写配置。</summary>
 [BepInPlugin(Id, "Rat Lab Base API", Version)]
-public sealed class Panel : BaseUnityPlugin
+public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.15";
+    public const string Version = "0.0.16";
 
     public static event Action<Panel> RoomOptions
     {
@@ -25,6 +25,7 @@ public sealed class Panel : BaseUnityPlugin
         remove => SetOptions(_roomOptions, _gameOptions - value);
     }
 
+    public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
     public int Present { get; private set; }
 
@@ -42,6 +43,8 @@ public sealed class Panel : BaseUnityPlugin
 
     private void OnDestroy()
     {
+        LobbySync.Close();
+        ReadOnly = _guest = false;
         Harmony.UnpatchID(Id);
         SetOptions(null, null);
         _notice = default;
@@ -100,19 +103,23 @@ public sealed class Panel : BaseUnityPlugin
 
     private static bool HasOptions(bool versus) => _roomOptions != null || (versus && _gameOptions != null);
 
-    private static bool HostLobby(GameManager game) => Round.Connected(game) && game.IsHost &&
+    private static bool Lobby(GameManager game) => Round.Connected(game) &&
         game.CurrentGameState.Value == GameState.InLobby;
 
-    /// <summary>从房主的大厅等待画面进入原版设置页，展开房间规则。</summary>
+    /// <summary>房主进入原版设置页。客机在本机暂停页看房主已发布的值，不能打开房主控件。</summary>
     public static bool OpenSettings()
     {
         var canvas = GameCanvas.instance;
         var game = GameManager.instance;
         if (_registered == null || !canvas || canvas.ShowLoadingScreen || canvas.CurrentScreen is not GameScreen ||
-            !HostLobby(game) || canvas.TransitionScreen.InTransition || !HasOptions(game.GameModeVar.Value == GameMode.Versus))
+            !Lobby(game) || canvas.TransitionScreen.InTransition)
             return false;
 
-        canvas.SetScreen<LobbySettingsScreen>();
+        _guest = !game.IsHost;
+        if (_guest)
+            canvas.SetScreen<PauseScreen>();
+        else
+            canvas.SetScreen<LobbySettingsScreen>();
         _expand = true;
         return true;
     }
@@ -121,6 +128,8 @@ public sealed class Panel : BaseUnityPlugin
     {
         var game = GameManager.instance;
         Round.Poll(game);
+        LobbySync.Poll(game);
+        ReadOnly = false;
         var canvas = GameCanvas.instance;
         var view = _registered;
         Hosting = false;
@@ -132,7 +141,7 @@ public sealed class Panel : BaseUnityPlugin
         if (!canvas || !game || canvas.ShowLoadingScreen)
         {
             _page = default;
-            _expand = false;
+            _guest = _expand = false;
             view?.Begin(false, false, false);
             return;
         }
@@ -147,32 +156,38 @@ public sealed class Panel : BaseUnityPlugin
             toast.PlaySoundOnDestroy = false;
             _notice = default;
         }
+        bool lobby = Lobby(game);
+        bool versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
+        if (lobby && game.IsHost)
+        {
+            Present = game.NetworkManager.ConnectedClientsIds.Count;
+            PublishOptions(versus);
+        }
         if (view == null)
             return;
 
-        bool lobby = HostLobby(game);
-        bool versus = !lobby || game.GameModeVar.Value == GameMode.Versus;
-        bool options = HasOptions(versus);
-        bool ready = lobby && options && !canvas.TransitionScreen.InTransition;
+        bool ready = lobby && !canvas.TransitionScreen.InTransition;
         if (!_expand && ready && InputController.instance && InputController.instance.GetKeyDown(Key.F8))
         {
             if (canvas.CurrentScreen is GameScreen)
                 OpenSettings();
-            else if (canvas.CurrentScreen is LobbySettingsScreen)
+            else if ((game.IsHost && canvas.CurrentScreen is LobbySettingsScreen) || (_guest && canvas.CurrentScreen is PauseScreen))
                 canvas.SetScreen<GameScreen>();
         }
 
         var screen = canvas.CurrentScreen;
-        Hosting = lobby && options && screen is LobbySettingsScreen;
-        bool visible = Hosting || (options && screen is StartScreen);
-        if (Hosting)
-            Present = game.NetworkManager.ConnectedClientsIds.Count;
+        Hosting = lobby && game.IsHost && screen is LobbySettingsScreen;
+        ReadOnly = _guest = _guest && lobby && !game.IsHost && screen is PauseScreen;
+        bool visible = Hosting || ReadOnly || (HasOptions(versus) && screen is StartScreen);
         // 墙贴可在 Begin 里请求打开，不能清掉本帧刚产生的请求。
-        bool expand = _expand && Hosting;
+        bool expand = _expand && (Hosting || ReadOnly);
         _expand = false;
         if (expand || !visible || !ReferenceEquals(_page.Screen, screen) ||
             (!versus && _page.Owner != null && Array.IndexOf(_common, _page.Owner) < 0))
             _page = default;
+
+        if (expand || !visible || !view.Expanded)
+            _lobbyPage = 0;
 
         _drawing = view;
         try
@@ -207,6 +222,8 @@ public sealed class Panel : BaseUnityPlugin
 
     private void DrawOptions(bool versus)
     {
+        if ((Hosting || ReadOnly) && _page.Draw == null && DrawLobby())
+            return;
         if (_page.Draw != null)
         {
             var page = _page;
@@ -231,14 +248,37 @@ public sealed class Panel : BaseUnityPlugin
     /// <summary>本机切换语言后，已打开的子页标题也按同一个键刷新。</summary>
     public void Page(TextTable text, string key, Action<Panel> draw)
     {
+        if (_recording != null)
+        {
+            _recording.Pages.Add((text == null ? key : text[key], draw));
+            return;
+        }
         if (_owner != null && Button(text == null ? key : text[key]) &&
             ReferenceEquals(_drawing, _registered) && Array.IndexOf(_home, _owner) >= 0)
             _page = (GameCanvas.instance.CurrentScreen, _owner, key, text, draw);
     }
 
     /// <summary>只在按下按钮的这一帧返回 true。</summary>
-    public bool Button(string caption) => _drawing.Button(caption);
-    public void Note(string text) => _drawing.Note(text);
-    public bool Toggle(string title, bool value) => _drawing.Toggle(title, value);
-    public int Step(string title, int value, int min, int max, int scale = 1) => _drawing.Step(title, value, min, max, scale);
+    public bool Button(string caption) => _recording == null && _drawing.Button(caption);
+    public void Note(string text)
+    {
+        if (_recording == null)
+            _drawing.Note(text);
+    }
+
+    public bool Toggle(string title, bool value)
+    {
+        if (_recording == null)
+            return _drawing.Toggle(title, value);
+        _recording.Add("B", title, value ? 1 : 0);
+        return value;
+    }
+
+    public int Step(string title, int value, int min, int max, int scale = 1)
+    {
+        if (_recording == null)
+            return _drawing.Step(title, value, min, max, scale);
+        _recording.Add("N", title, value, scale);
+        return value;
+    }
 }

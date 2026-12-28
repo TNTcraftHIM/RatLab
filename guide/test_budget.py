@@ -91,11 +91,26 @@ class CatalogueTests(unittest.TestCase):
             drawn = {name.lower() for name in re.findall(rf"\b{enum}\.(\w+)", source) if name != "None"}
             self.assertEqual({r["id"] for r in self.roles if r["kind"] == kind}, drawn)
 
+    def test_each_drawable_style_has_one_host_toggle(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        read = budget.Path.read_text
+        for filename, token in (("Settings/HostOptions.cs", "_chefs[ChefStyle.Listen].Draw("),
+                                ("Rules/JobDraw.cs", "ChefStyle.Listen,")):
+            source = advanced / filename
+            code = read(source, encoding="utf-8")
+            for replacement in ("", token * 2):
+                def altered(path, **kwargs):
+                    return code.replace(token, replacement) if path == source else read(path, **kwargs)
+
+                with self.subTest(file=filename, replacement=replacement), patch.object(budget.Path, "read_text", altered):
+                    with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
+                        self.validate()
+
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
-        self.assertEqual(len(jobs), 9)
+        self.assertEqual(len(jobs), 10)
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "先锋"},
-                         {"诈骗师", "格斗者", "傀儡师"})
+                         {"诈骗师", "格斗者", "傀儡师", "大力士"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "支援"},
                          {"通灵师", "萨满", "魔术师"})
         self.assertEqual({name for name, job in jobs.items() if job.get("repeatable")},
@@ -123,21 +138,36 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (0, 1))
         self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit", "fed"})
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
+        self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report"])
         self.assertNotEqual(recruit["resourceKey"], report["resourceKey"])
 
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
             ("puppeteer", "Puppet", {"CanPay", "Available", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
-            ("puppeteer", "PuppetView", {"Follow", "Control", "Emote"}),
+            ("puppeteer", "PuppetView", {"Follow", "Emote"}),
+            ("puppeteer", "Movement", {"Control"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
             ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Tick"}),
             ("shepherd", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
-            ("mole", "Shepherd", {"Report"}),
-            ("bowler", "Bowling", {"Ready", "Prepare", "Release", "First", "Splash", "Finish"}),
+            ("mole", "Shepherd", {"Report", "FinishMeal"}),
+            ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
+            ("listen", "Rules/Listen", {"CanFollow"}),
+            ("listen", "Movement", {"Rooted"}),
+            ("listen", "ChefSkills", {"Begin"}),
+            ("bowler", "Bowling", {"Ready", "PollAim", "CancelAim", "Begin", "Release", "First", "Splash", "Finish"}),
             ("bowler", "BowlingPoison", {"Throw", "Hit"}),
-            ("dash", "Dash", {"Begin", "Apply", "Before"}),
-            ("ticket", "Ticket", {"Begin", "Tick"}),
+            ("strongman", "Strongman", {"Eat", "Charge"}),
+            ("strongman", "StrongRush", {"Begin", "Tick", "Move", "InterruptSwap"}),
+            ("hunter", "Hunt", {"Begin", "Count", "Tick", "SpendSprint", "Reset"}),
+            ("hunter", "TrailView", {"Sample", "Draw"}),
+            ("hunter", "Rules/TrailRules", {"Following"}),
+            ("hunter", "ChefMovement", {"Before"}),
+            ("trap", "TrapSnare", {"Trigger", "Clear", "FinishReset", "FinishHelp"}),
+            ("trap", "TrapPreview", {"Draw", "Mark"}),
+            ("trap", "TrapView", {"Apply", "Follow"}),
+            ("trap", "Rules/SnareRules", {"Sample"}),
+            ("cage", "CageMove", {"OfferBody", "TryMove"}),
         ):
             with self.subTest(role=key):
                 move, = self.by_id[key]["moves"]
@@ -230,13 +260,32 @@ class CatalogueTests(unittest.TestCase):
             self.reject(scout, field, " ", None)
 
     def test_empty_results_preserve_the_difference_between_miss_and_rejection(self):
-        dash = self.moves["dash.lunge"]
-        self.assertEqual({case["used"] for case in dash["cases"] if not case["results"]}, {False, True})
+        report = self.moves["mole.report"]
+        self.assertEqual({case["used"] for case in report["cases"] if not case["results"]}, {False, True})
         thunder = self.moves["shaman.thunder"]
         self.assertCountEqual([(case["used"], case["results"]) for case in thunder["cases"]],
                               [(True, ["free"]), (True, ["drop"]), (True, [])])
-        self.assertEqual(self.moves["listen.ping"]["groups"]["tell"], ["warn_targets"])
-        self.assertEqual(self.moves["listen.ping"]["groups"]["point"], ["snapshot", "show_marker"])
+
+    def test_second_strike_requires_a_first_hit_and_extends_the_same_timer(self):
+        ping = self.moves["listen.ping"]
+        self.assertEqual(ping["groups"]["tell"], ["warn_targets", "warn_follow"])
+        self.assertEqual(ping["groups"]["point"], ["snapshot", "show_marker", "refresh_point"])
+        self.assertEqual(ping["groups"]["risk"], ["extend_cooldown"])
+        self.assertEqual(ping["groups"]["pay"], ["spend_ping"])
+        self.assertEqual(ping["groups"]["root"], ["root_rat"])
+        self.assertCountEqual([(c["used"], c["results"], c.get("noRisk", False)) for c in ping["cases"]], [
+            (True, ["point", "root"], False), (True, ["point"], True),
+            (True, ["point"], False), (True, [], True)])
+        self.reject(ping["cases"][0], "results", ["root"])
+        self.reject(ping["cases"][0], "noRisk", True)
+
+    def test_bowling_aim_is_private_and_only_a_release_spends_the_throw(self):
+        throw = self.moves["bowler.throw"]
+        self.assertTrue({"preview_aim", "cancel_aim", "lock_aim"} <= set(throw["groups"]["process"]))
+        self.assertNotIn("tell", throw["groups"])
+        self.assertEqual(throw["groups"]["pay"], ["spend_throw", "spend_dose"])
+        self.assertEqual({c["name"]: c["used"] for c in throw["cases"] if not c["results"]}, {
+            "已投出但未命中": True, "瞄准取消或出手受阻": False, "起手无合格投掷物": False})
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
         move = self.moves["puppeteer.mask"]
@@ -257,6 +306,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_mutually_exclusive_results_cannot_be_scored_together(self):
         for move_id, results in (("shaman.thunder", ["free", "drop"]),
+                                 ("strongman.rush", ["lunge", "shove", "toss"]),
                                  ("puppeteer.mask", ["pose", "redirect", "shield"]),
                                  ("bowler.throw", ["stun", "poison"]),
                                  ("bowler.throw", ["stun", "passenger", "poison"]),
@@ -276,12 +326,49 @@ class CatalogueTests(unittest.TestCase):
         invalid = {"name": "被投活鼠独自眩晕", "results": ["passenger"], "used": True}
         self.reject(throw, "cases", throw["cases"] + [invalid])
 
-    def test_exemption_requires_a_real_risk_and_a_scored_branch(self):
+    def test_hunt_advantage_requires_tracks_but_drains_can_happen_across_the_map(self):
+        hunt = self.moves["hunter.hunt"]
+        branches = [(case["used"], frozenset(case["results"])) for case in hunt["cases"]]
+        expected = [(True, frozenset(traces + costs))
+                    for traces in ([], ["trail"], ["trail", "push"])
+                    for costs in ([], ["hunger"], ["fatigue"], ["hunger", "fatigue"])]
+        self.assertCountEqual(branches, expected + [(False, frozenset())])
+        invalid = {"name": "看不见脚印仍加速", "used": True, "results": ["push", "hunger"]}
+        self.reject(hunt, "cases", hunt["cases"] + [invalid])
+
+    def test_rush_and_traps_do_not_add_grab_protection_or_duplicate_stock_stun(self):
+        for key, groups in (("strongman.rush", {"lunge", "shove", "toss"}),
+                            ("trap.set", {"cry", "rearm"})):
+            move = self.moves[key]
+            self.assertEqual(move["groups"].keys() - budget.ZERO, groups)
+            self.assertEqual({case["used"] for case in move["cases"] if not case["results"]}, {True, False})
+        self.assertEqual(self.moves["trap.set"]["groups"]["cry"], ["play_cry"])
+        self.assertIn("sync_injury", self.moves["trap.set"]["groups"]["process"])
+        self.assertIn("mark_ground", self.moves["trap.set"]["groups"]["tell"])
+
+    def test_catalogue_separates_stock_queries_from_plugin_sources(self):
+        root = budget.HERE.parent / "src"
+        for status, project in (("进阶", "RatLab.Advanced"), ("QoL", "RatLab.QoL")):
+            symbols = {}
+            for file in (root / project).rglob("*.cs"):
+                code = file.read_text(encoding="utf-8")
+                for name in re.findall(r"\b(?:class|struct)\s+(\w+)", code):
+                    symbols.setdefault(name, set()).update(re.findall(r"\b\w+\b", code))
+            for idea in self.ideas:
+                if idea["status"] != status:
+                    continue
+                module, _, references = idea["source"].partition(" / ")
+                self.assertEqual(module, project)
+                for ref in references.split(" · "):
+                    owner, _, symbol = ref.partition(".")
+                    self.assertIn(symbol, symbols.get(owner, set()), ref)
+
+    def test_exemption_requires_a_real_risk_and_a_valid_branch(self):
         move = self.moves["scarecrow.double"]
         exempt = next(c for c in move["cases"] if c.get("noRisk"))
         self.reject(exempt, "noRisk", 1, "false", None)
         self.reject(exempt, "results", [])
-        self.reject(self.moves["listen.ping"]["cases"][0], "noRisk", True)
+        self.reject(self.moves["mole.report"]["cases"][0], "noRisk", True)
 
     def test_a_later_step_needs_its_in_game_precondition(self):
         for key, required in (("fighter.escape", {"free", "disarm"}), ("medium.project", {"remote"})):
@@ -289,9 +376,10 @@ class CatalogueTests(unittest.TestCase):
                 if case["results"]:
                     self.assertTrue(required <= set(case["results"]), (key, case["name"]))
 
-    def test_only_skipping_the_recall_skips_its_risk(self):
+    def test_only_skipping_an_optional_second_step_skips_its_risk(self):
         skipped = [(key, c["name"]) for key, m in self.moves.items() for c in m["cases"] if c.get("noRisk")]
-        self.assertEqual(skipped, [("scarecrow.double", "只放假人")])
+        self.assertCountEqual(skipped, [("scarecrow.double", "只放假人"),
+                                        ("listen.ping", "首声命中，未追加"), ("listen.ping", "首声落空")])
 
     def test_effects_must_be_used_and_match_the_mechanism(self):
         self.reject(self.types, "unused", self.types["point"])
@@ -360,16 +448,21 @@ class CatalogueTests(unittest.TestCase):
         effects = {a["op"]: a["source"].removeprefix("src/RatLab.Advanced/") for a in move["atoms"]}
         self.assertEqual(effects["toggle_cloak"], "Rules/CloakRules.cs#Toggle")
         self.assertEqual(effects["fade_body"], "Rules/CloakRules.cs#Opacity")
+        self.assertEqual(effects["slow_transition"], "Rules/CloakRules.cs#SpeedPercent")
+        self.assertEqual(effects["boost_hidden"], "ChefMovement.cs#Before")
+        self.assertIn("slow_transition", move["groups"]["risk"])
+        self.assertEqual(move["groups"]["push"], ["boost_hidden"])
+        self.reject(move, "cases", move["cases"] + [{"name": "显形后继续加速", "results": ["push"], "used": True}])
         self.assertEqual(effects["ring_bell"], "CloakSound.cs#Apply")
         self.assertEqual(effects["block_grab"], "CloakGuard.cs#Grab")
         self.assertEqual(effects["block_pickup"], "CloakGuard.cs#PickUp")
-        self.assertEqual(effects["block_interactions"], "CloakGuard.cs#HideInteractions")
+        self.assertEqual(effects["block_interactions"], "CloakGuard.cs#PrepareInteractions")
         self.assertEqual(effects["block_breath"], "Stealth.cs#Tick")
         self.assertEqual(effects["hide_outline"], "ScoutVision.cs#Show")
         self.assertEqual(effects["reveal_on_use"], "LocalView.cs#ActionPressed")
         self.assertEqual(effects["reenter_cloak"], "ChefSkills.cs#Begin")
         self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
-        self.assertTrue({"start_cooldown", "accelerate", "hide_proximity", "show_outline"}.isdisjoint(effects))
+        self.assertTrue({"start_cooldown", "hide_proximity", "show_outline"}.isdisjoint(effects))
 
     def test_cloak_and_once_per_match_recruitment_are_distinct_in_the_team_planner(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]

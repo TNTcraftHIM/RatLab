@@ -4,6 +4,8 @@ SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExtraTasks = false
+Traps = false
+Puzzles = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
@@ -18,15 +20,15 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = true
+Strongman = false
 
 [Chef]
 Listen = false
 Scarecrow = false
 Cloak = false
-Dash = false
-Ticket = false
 Shepherd = true
 Bowler = false
+Hunter = false
 Breath = true
 QuickCarry = true
 

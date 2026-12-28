@@ -38,7 +38,7 @@ public class CooldownsTests
 
                 double wait = id switch
                 {
-                    "glider" or "cloak" => 0, // 受体力或状态限制，按需使用，没有固定冷却。
+                    "glider" or "cloak" or "trap" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
@@ -59,6 +59,7 @@ public class CooldownsTests
     [InlineData((int)Job.Trickster, 30)]
     [InlineData((int)Job.Magician, 20)]
     [InlineData((int)Job.Puppeteer, 20)]
+    [InlineData((int)Job.Strongman, 5)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
         var job = (Job)number;
@@ -78,21 +79,25 @@ public class CooldownsTests
     }
 
     [Fact]
-    public void WildcardKeepsTheHostPuppeteerCooldownSeparateFromOtherSkills()
+    public void WildcardKeepsHostCooldownsSeparateAndRushDoesNotGrantASprintBoost()
     {
-        byte previous = Tuning.Current.PuppetCd;
+        var previous = Tuning.Current;
         try
         {
             Tuning.Current.PuppetCd = 37;
+            Tuning.Current.StrongCd = 14;
             var timers = new Cooldowns();
+            Assert.True(timers.TryUse(Job.Strongman, 7, 17, 1, () => true));
+            Assert.Equal(0d, timers.BoostUntil(Job.Strongman, 7, 17));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Magician, 7, 17, 3, () => true));
+            Assert.Equal(11f, timers.Wait(Job.Strongman, 7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(19f, timers.Wait(Job.Magician, 7, 4));
         }
         finally
         {
-            Tuning.Current.PuppetCd = previous;
+            Tuning.Current = previous;
         }
     }
 }

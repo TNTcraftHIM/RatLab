@@ -7,14 +7,13 @@ namespace RatLab.Advanced;
 internal static class Seating
 {
     public const int Altars = 6;
-    public const int Plans = 8;
-    public const int Objects = 5;
+    public const int Objects = 7;
+    public const int DiningAlarm = 15;
+    public const int EastBox = 16;
 
-    // 每行依次为铃、电话、戒指、电脑。只抽整行，避免单独可用的点组合后互相遮挡。
-    // 保留原站点编号。厨房中岛和出酒台的封闭下层（11、13）不能从外侧进入。
-    private static readonly int[,] Stations =
+    // 铃、电话、戒指、电脑仍按整行抽。11、13 号是封闭的下层柜。
+    private static readonly int[,] Tables =
     {
-        { 0, 0, 0, 0 },
         { 7, 8, 9, 14 },
         { 8, 10, 12, 14 },
         { 10, 7, 9, 14 },
@@ -25,10 +24,29 @@ internal static class Seating
         { 10, 8, 9, 14 }
     };
 
+    // 每组沿用相同的八套桌面。前八案保留警报器和接线盒的原位（17、18）。
+    private static readonly int[,] Walls =
+    {
+        { 17, 18 },
+        { DiningAlarm, 18 },
+        { 17, EastBox },
+        { DiningAlarm, EastBox }
+    };
+
+    private static readonly int TableCount = Tables.GetLength(0);
+    public static readonly int Plans = TableCount * Walls.GetLength(0);
+
     public static int Compose(int altar, int plan) => (plan << 3) | altar;
 
-    public static int Site(int layout, int index) =>
-        index == 0 ? layout & 7 : Stations[layout >> 3, index - 1];
+    public static int Site(int layout, int index)
+    {
+        if (index == 0)
+            return layout & 7;
+        int plan = layout >> 3;
+        if (plan == 0)
+            return 0;
+        return index <= 4 ? Tables[(plan - 1) % TableCount, index - 1] : Walls[(plan - 1) / TableCount, index - 5];
+    }
 
     public static bool Valid(int layout) =>
         layout >= 0 && (layout & 7) <= Altars && (layout >> 3) <= Plans;
@@ -57,7 +75,10 @@ internal static class Seating
 
         // 法阵原位就是 1 号茶几。3 号点与储藏室鼠笼共用一条通道。
         int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0) : 0;
-        int plan = goals ? Choose(Plans, previous >> 3) : 0;
+        // 即使墙上机关换了，也不重复上局的桌面。四种墙面搭配与桌面、法阵独立抽取。
+        int lastPlan = previous >> 3;
+        int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
+        int plan = goals ? Choose(TableCount, lastTable) + pick(Walls.GetLength(0)) * TableCount : 0;
         return Compose(altar, plan);
     }
 }

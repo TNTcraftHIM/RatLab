@@ -5,14 +5,15 @@ namespace RatLab.Practice;
 internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
-    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak
+    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
+    Strongman, Traps, Computer, Toilets, Branch, Tubes, Annex
 }
 
 internal enum PracticeBall { Live, Corpse, Poison }
 
 internal static class TrainingRules
 {
-    internal const string Shortcuts = "1234567890-=XJKPBUIN";
+    internal const string Shortcuts = "1234567890-=XJKPBUINOM,./[]";
     public static bool Ready(bool host, bool localTransport, bool practice, int participants, bool inGame)
         => host && localTransport && practice && participants == 1 && inGame;
 
@@ -20,22 +21,22 @@ internal static class TrainingRules
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
     public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
     public static bool HunterCourse(Course course, ChefStyle style) =>
-        course == Course.Listening && style is ChefStyle.Bowler or ChefStyle.Shepherd;
+        course == Course.Listening && style is ChefStyle.Bowler or ChefStyle.Shepherd or ChefStyle.Hunter;
     public static PracticeBall NextBall(PracticeBall ball) => ball switch
     {
         PracticeBall.Live => PracticeBall.Corpse,
         PracticeBall.Corpse => PracticeBall.Poison,
         _ => PracticeBall.Live
     };
-    public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter;
+    public static bool ChefCourse(Course course) =>
+        course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter or Course.Traps;
     public static ChefStyle NextStyle(ChefStyle style) => style switch
     {
         ChefStyle.Listen => ChefStyle.Scarecrow,
         ChefStyle.Scarecrow => ChefStyle.Cloak,
-        ChefStyle.Cloak => ChefStyle.Dash,
-        ChefStyle.Dash => ChefStyle.Ticket,
-        ChefStyle.Ticket => ChefStyle.Bowler,
-        ChefStyle.Bowler => ChefStyle.Shepherd,
+        ChefStyle.Cloak => ChefStyle.Shepherd,
+        ChefStyle.Shepherd => ChefStyle.Bowler,
+        ChefStyle.Bowler => ChefStyle.Hunter,
         _ => ChefStyle.Listen
     };
 

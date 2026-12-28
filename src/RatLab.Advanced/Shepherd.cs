@@ -5,6 +5,7 @@ namespace RatLab.Advanced;
 /// <summary>一次策反跟随玩家，报点与免饿只作用于其当前的活鼠身体。</summary>
 internal static class Shepherd
 {
+    internal const int MealReduction = 3;
     private static ulong? _owner;
     private static ulong _chef;
     private static ChefCooldown _report;
@@ -24,6 +25,10 @@ internal static class Shepherd
 
     public static bool Recruited => _owner.HasValue;
     public static bool IsMole(ulong owner) => _owner == owner;
+
+    // 满腹也能吃。只缩短本人的这次报点冷却，不改变标记的持续时间。
+    internal static bool FinishMeal(RatController rat) =>
+        !rat.IsStunnedOrDead() && _report.Reduce(rat.NetworkManager.ServerTime.Time, MealReduction);
 
     public static bool Begin(ChefController chef)
     {

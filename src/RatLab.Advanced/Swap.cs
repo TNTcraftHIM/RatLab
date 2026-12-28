@@ -58,6 +58,7 @@ internal static class Swap
     internal static void Exchange(RatController rat, RatController target)
     {
         Bowling.InterruptSwap(rat, target);
+        StrongRush.InterruptSwap(rat, target);
         // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
         var origin = rat.CharacterController.transform.position;
         var destination = target.CharacterController.transform.position;

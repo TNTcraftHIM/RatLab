@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace RatLab.Advanced;
 
-[HarmonyPatch(typeof(RatController), "FixedUpdate")]
+[HarmonyPatch]
 internal static class Movement
 {
     private enum Step { None, FreeSprint, Glide, FastGlide, WallJump, Climb }
@@ -27,7 +27,29 @@ internal static class Movement
     public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
-    [HarmonyPrefix]
+    // 定身跟随被命中的身体。百变鼠在这期间换招也不能提前解除。
+    private static bool Rooted(RatController rat) =>
+        rat.IsOwner && LocalView.TryGetActorFrame(rat, out var state) && state.Cue == Cue.Rooted &&
+        state.CueUntil > rat.NetworkManager.ServerTime.Time && RatStatus.CanLocate(rat);
+
+    // 套身接管全部角色输入。敲锅只挡物理步的移动方向，保留 Update 中的镜头和交互。
+    [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
+    private static void Control(PlayerController __instance, ref bool __result)
+    {
+        if (__result && __instance is RatController rat &&
+            (PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
+            __result = false;
+    }
+
+    // 最后一帧收到的跳跃可能到解除定身后的物理步才会执行。
+    [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.Update))]
+    private static void DiscardRootedJump(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
+    {
+        if ((___inputJumpStart || ___inputJumpEnd) && Rooted(__instance))
+            ___inputJumpStart = ___inputJumpEnd = false;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
     private static bool Before(RatController __instance, float ___timeSinceGrounded, ref bool ___inputJumpStart, ref bool ___inputJumpEnd,
         out (Step Action, float Energy, float Height) __state)
     {
@@ -35,7 +57,7 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
-        if (Bowling.Move(rat))
+        if (Bowling.Move(rat) || StrongRush.Move(rat))
         {
             ___inputJumpStart = ___inputJumpEnd = false;
             return false;
@@ -68,10 +90,17 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
+        if (Rooted(rat))
+        {
+            // 清除命中前的跳跃和水平惯性。保留垂直速度，原版重力和格斗者免耗继续结算。
+            ___inputJumpStart = ___inputJumpEnd = false;
+            rat.Velocity.x = rat.Velocity.z = 0f;
+        }
         if (!LocalView.TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job))
             return true;
 
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
+        __state = (Step.None, energy, 0f);
         if (state.Job == Job.Glider)
         {
             if (rat.HeldObject || !Free(rat))
@@ -122,13 +151,15 @@ internal static class Movement
         return true;
     }
 
-    [HarmonyPostfix]
+    [HarmonyPostfix, HarmonyPatch(typeof(RatController), "FixedUpdate")]
     private static void After(RatController __instance, ref float ___startJumpY,
         (Step Action, float Energy, float Height) __state)
     {
         var rat = __instance;
         if (__state.Action == Step.FreeSprint)
             rat.SprintAmountVar.Value = __state.Energy;
+        else if (rat.IsSprinting && __state.Energy > 0f)
+            Hunt.SpendSprint(rat, __state.Energy);
         if (__state.Action == Step.Climb)
         {
             float height = rat.CharacterController.transform.position.y;

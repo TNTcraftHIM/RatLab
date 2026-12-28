@@ -56,20 +56,35 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ## 设置与规则的归属
 
-[Panel](../src/RatLab.API/Panel.cs) 调度界面和本机提示。玩法插件保存自己的配置，在开局时读取规则。没有 Config 时仍能使用配置和提示。
+[Panel](../src/RatLab.API/Panel.cs) 调度界面和本机提示。玩法插件保存自己的配置，在开局时读取规则。没有 Config 时仍能使用配置、本机提示和[大厅同步](protocol.md#大厅同步)。
 
 | 接口 | 调用时机与用途 |
 | --- | --- |
-| `Panel.RoomOptions`、`Panel.GameOptions` | 首页按此顺序调用 `Action<Panel>`。标题页和房主对抗大厅显示两组，其他模式的房主大厅只显示通用选项 |
-| `panel.Hosting`、`panel.Present` | 房主大厅设置页中可读取是否正在主持、实际连接人数（含房主）。标题页分别为 `false`、0 |
+| `Panel.RoomOptions`、`Panel.GameOptions` | 首页按此顺序调用 `Action<Panel>`。标题页和房主对抗大厅显示两组，其他模式的房主大厅只显示通用选项。房主采集只读房规时也会调用这些订阅 |
+| `panel.Hosting`、`panel.Present` | 房主在大厅绘制设置和采集快照时，分别为 `true` 和实际连接人数（含房主）。标题页分别为 `false`、0 |
+| `Panel.ReadOnly` | 公共静态属性。客机查看独立房规页时为 `true`。界面实现据此只显示值，保留导航与关闭按钮 |
 | `panel.Page(title, draw)` | 在对应分组可见的首页放置入口。`RoomOptions` 的页面在合作大厅也可用。点击后下一帧只调用该页的 `Action<Panel>`。收起、离页或退订提供入口的回调后清除子页 |
 | `panel.Button(caption)`、`panel.Note(text)` | 按钮仅在点击当帧返回 `true`。说明文字不接收输入 |
 | `panel.Toggle(title, value)`、`panel.Step(title, value, min, max, scale = 1)` | 返回布尔值或整数，值变化时再写回配置。Config 用 `scale` 换算显示，例如整数 15 配合 10 显示 1.5 |
-| `Panel.OpenSettings()` | 房主在大厅等待画面、有界面与可用选项、没有加载或转场时，请求进入原版设置页并展开规则。成功发起返回 `true` |
+| `Panel.OpenSettings()` | 已注册视图、在大厅 `GameScreen` 且没有加载或转场时，房主进入 `LobbySettingsScreen`，客机进入独立只读的 `PauseScreen`。不要求存在可调房规。成功发起返回 `true` |
 | `Panel.Notify(message)` | 在本机普通对抗中显示原版消息。需要同步时由联网插件传递事实，客机收到后自行调用 |
 
 [Config](../src/RatLab.Config/Plugin.cs) 保留同一个 [IPanelView](../src/RatLab.API/IPanelView.cs) 实例，在加载时调用 `Panel.Register(view)`，销毁时调用 `Panel.Unregister(view)`。注册拒绝 `null`。迟到的旧实例注销不影响新界面。
 
 每帧 `Begin(visible, expand, lobbyNote)` 更新可见性、展开请求和大厅便签。可见帧的 `Begin` 成功后，即使绘制抛错也会调用一次 `End()`。Panel 负责在替换或注销时调用旧视图的 `Dispose()`。若在绘制回调中替换，旧视图会先完成本帧的 `End()`。
+
+### 让扩展的房规出现在客机页面
+
+[大厅采集](../src/RatLab.API/LobbyOptions.cs)复用首页和各个一级子页的绘制回调。即使房主没有展开面板或没有安装 Config，回调也可能运行。将配置写入放在值发生变化或按钮确实按下的分支中。不要在绘制回调里无条件执行重置、发送消息或开始游戏。
+
+采集时 `Page` 登记标题和绘制函数。`Toggle` 与 `Step` 记录显示值并返回传入值。`Button` 始终返回 `false`，`Note` 不进入快照。只有公开给大厅成员查看的选项才适合放到这些行。普通按钮和说明不进入快照。API 不读取配置文件或插件私有字段。
+
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。页名和选项标签保留房主语言。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
+
+### 模块报告与界面
+
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本。扩展无需另发报告。报告不包含其他前缀的插件。更新插件版本时同步检查 BepInEx 元数据。
+
+[NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
 [HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 示范了子页和恢复本页默认值。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了常驻房间选项。[厨师轮班](../src/RatLab.QoL/ChefRotation.cs) 在选人时保留手动点名，等 `Round.Started` 才记录实际厨师，轮班历史随房间保留，关闭轮班或停服才清空。

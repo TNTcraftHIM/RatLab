@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../RatLab.LocalPair/Isolation.cs;../RatLab.LocalPair/LoopbackTransport.cs;../RatLab.LocalTrio/TrioIsolation.cs" />
+    <Reference Include="$(Managed)/Facepunch Transport for Netcode for GameObjects.dll;$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />
+    <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.Networking.Transport.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.AudioModule.dll;$(Managed)/UnityEngine.PhysicsModule.dll" Private="false" />
+    <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="GenerateProbeVersion" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)ProbeBuild.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace RatLab.LocalTrio { internal static class ProbeBuild { internal const string Version = &quot;$(Version)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

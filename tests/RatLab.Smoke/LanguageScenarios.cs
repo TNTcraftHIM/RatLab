@@ -39,8 +39,13 @@ internal static partial class Scenarios
         {
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
-            Require(hud.Format("goals.lock", 15) == "Goals locked 15s" && names["job.mole"] == "Mole",
+            Require(hud.Format("goals.lock", 15) == "Goals locked 15s" && names["job.mole"] == "Mole" &&
+                names["job.strongman"] == "Strongman" && names["style.hunter"] == "Hunter",
                 "the advanced assembly embeds both its HUD and role names");
+            var traps = new TextTable(_advanced.GetType(), "traps");
+            var tasks = new TextTable(_advanced.GetType(), "bonus");
+            Require(traps["release"] == "Treat injury" && tasks["goals.toilets-done"].Contains("2/2"),
+                "trap prompts and both-toilet progress load without a settings plugin");
             if (_config != null)
                 CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);
         }
@@ -57,7 +62,7 @@ internal static partial class Scenarios
             "the home page switches languages without reopening settings");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Advanced Versus") && UiProbe.Toggles["Puppeteer"] &&
-            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Strongman"] &&
             UiProbe.Steps["Skilled rat cap"] == 3 && !Draw("傀儡师") && Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English captions operate the same stored roles and ignore stale Chinese clicks");
         locale.CurrentLanguage = "Chinese (Simplified)";
@@ -71,10 +76,25 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Bowler"] &&
-            UiProbe.Toggles[settings["host.cage"]] && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.8f)),
+            UiProbe.Toggles["Hunter"] && UiProbe.Notes.Contains(settings.Format("chef.hunter", 8)) &&
+            UiProbe.Toggles[settings["host.cage"]] && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.8f)) &&
+            UiProbe.Notes.Contains(settings.Format("chef.scarecrow", 10)),
             "translated styles, utilities and timing hints refresh on the selected chef page");
         Require(Draw("Back to room rules"), "the API return button uses the new language");
         Draw();
+        OpenPage("Map & Goals");
+        Require(UiProbe.Toggles["Enhanced traps"] && UiProbe.Toggles["Mixed math puzzles"] &&
+            Draw("Back to room rules"), "the localized trap and computer switches preserve their values");
+        Draw();
+        OpenPage("Rush & Hunt");
+        Require(UiProbe.Steps.Count == 5 && UiProbe.Steps["Rush cost"] == 50 && UiProbe.Steps["Hunt duration"] == 8 &&
+            Draw("Trail speed %+"), "the English trail setting is editable by one percentage point");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Steps["循迹加速 %"] == 26 && Draw("循迹加速 %-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
+            "changing language on the rush and hunt page preserves the active setting");
+        BackToRules();
+        locale.CurrentLanguage = "English";
         OpenPage("Chase Settings");
         Require(UiProbe.Steps.Count == 15 && UiProbe.Steps[settings.Format("skill.puppet-cd", names["job.puppeteer"])] == 20 &&
             UiProbe.Steps[settings["skill.mask-cost"]] == 5 && UiProbe.Scales[settings["skill.mask-drain"]] == 10,

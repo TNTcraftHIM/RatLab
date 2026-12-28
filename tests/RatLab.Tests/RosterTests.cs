@@ -9,24 +9,25 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV15IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV16IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Strongman, Job.Wildcard };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
-        ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash,
-            ChefStyle.Ticket, ChefStyle.Shepherd, ChefStyle.Bowler, ChefStyle.None };
+        ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak,
+            ChefStyle.Shepherd, ChefStyle.Bowler, ChefStyle.Hunter, ChefStyle.None };
         Assert.Equal(styles, Enum.GetValues<ChefStyle>());
         for (int code = 0; code < styles.Length; code++)
             Assert.Equal(code, (int)styles[code]);
     }
 
     [Fact]
-    public void ProtocolV15HasTheExpectedFixedLayout()
+    public void ProtocolV16HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v15", Session.Channel);
+        Assert.Equal("ratlab.advanced.v16", Session.Channel);
+        Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -36,8 +37,8 @@ public class RosterTests
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(214, Marshal.SizeOf<Frame>());
-        Assert.Equal(218, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(232, Marshal.SizeOf<Frame>());
+        Assert.Equal(236, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -70,11 +71,21 @@ public class RosterTests
         Offset(133, nameof(Frame.Ovens));
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
-        Offset(181, nameof(Frame.CarryBoost));
-        Offset(182, nameof(Frame.PuppetActor));
-        Offset(190, nameof(Frame.PuppetShell));
-        Offset(198, nameof(Frame.GoalLockUntil));
-        Offset(206, nameof(Frame.MoleOwnerPlusOne));
+        Offset(186, nameof(Frame.CarryBoost));
+        Offset(187, nameof(Frame.PuppetActor));
+        Offset(195, nameof(Frame.PuppetShell));
+        Offset(203, nameof(Frame.GoalLockUntil));
+        Offset(211, nameof(Frame.MoleOwnerPlusOne));
+        Offset(219, nameof(Frame.HuntUntil));
+        Offset(227, nameof(Frame.HuntTier));
+        Offset(228, nameof(Frame.TrapMeters));
+
+        Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
+        OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage,
+            OvenProgress.Done, OvenProgress.Toilets, OvenProgress.Male, OvenProgress.Female, OvenProgress.ToiletsDone };
+        Assert.Equal(tasks, Enum.GetValues<OvenProgress>());
+        for (int code = 0; code < tasks.Length; code++)
+            Assert.Equal(code, (int)tasks[code]);
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
@@ -84,7 +95,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(36, Marshal.SizeOf<Tuning>());
+        Assert.Equal(41, Marshal.SizeOf<Tuning>());
+        Assert.Equal(41, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
@@ -96,7 +108,9 @@ public class RosterTests
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
             nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.RecallRecoveryTenths),
             nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
-            nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd)
+            nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd),
+            nameof(Tuning.StrongCd), nameof(Tuning.StrongCost), nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed),
+            nameof(Tuning.HuntPressure)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         for (int i = 0; i < fields.Length; i++)
@@ -124,18 +138,14 @@ public class RosterTests
     }
 
     [Fact]
-    public void CastLayoutIsUnchanged()
+    public void V16CastCodesAreContiguousAndThePacketLayoutIsUnchanged()
     {
-        Assert.Equal(7, (int)EffectKind.Breath);
-        Assert.Equal(8, (int)EffectKind.Echo);
-        Assert.Equal(9, (int)EffectKind.RecallStart);
-        Assert.Equal(10, (int)EffectKind.RecallLand);
-        Assert.Equal(11, (int)EffectKind.RecallBlocked);
-        Assert.Equal(12, (int)EffectKind.Dash);
-        Assert.Equal(13, (int)EffectKind.Ticket);
-        Assert.Equal(14, (int)EffectKind.Torn);
-        Assert.Equal(15, (int)EffectKind.Bowling);
-        Assert.Equal(15, Enum.GetValues<EffectKind>().Length);
+        EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
+            EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
+            EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Bowling, EffectKind.Rush, EffectKind.Trap };
+        Assert.Equal(kinds, Enum.GetValues<EffectKind>());
+        for (int index = 0; index < kinds.Length; index++)
+            Assert.Equal(index + 1, (int)kinds[index]);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
         Assert.Equal(40, sizeof(uint) + Unsafe.SizeOf<Cast>());

@@ -18,4 +18,14 @@ internal sealed class ChefCooldown
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
     public void Spend(double now) => _readyAt = now + Duration;
+
+    public void Extend(float seconds) => _readyAt += seconds;
+
+    public bool Reduce(double now, float seconds)
+    {
+        if (now >= _readyAt || !(seconds > 0f))
+            return false;
+        _readyAt = Math.Max(now, _readyAt - seconds);
+        return true;
+    }
 }

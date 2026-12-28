@@ -37,15 +37,18 @@ public sealed partial class TrioProbe
     private static bool Incoming(ulong sender, FastBufferReader reader)
     {
         int n = reader.Length - reader.Position;
-        if (n is not (218 or 32 or 40))
+        if (n is not (FrameBytes or 32 or 40))
+        {
+            _badPacket = true;
             return true;
+        }
         byte[] data = reader.ToArray();
         int p = reader.Position;
         ulong U(int offset) => BitConverter.ToUInt64(data, p + offset);
         int I(int offset) => BitConverter.ToInt32(data, p + offset);
         float F(int offset) => BitConverter.ToSingle(data, p + offset);
         uint e = BitConverter.ToUInt32(data, p);
-        if (n == 218)
+        if (n == FrameBytes)
         {
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
@@ -54,11 +57,13 @@ public sealed partial class TrioProbe
             }
             _frames++;
             _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
+            if (I(20) == 1)
+                _badPacket |= BitConverter.ToDouble(data, p + 223) != 0 || data[p + 231] != 0 || F(232) != -1;
             if (_actor && _shell && I(20) == 1)
             {
-                if (U(186) == _actor.NetworkObjectId && U(194) == _shell.NetworkObjectId)
+                if (U(191) == _actor.NetworkObjectId && U(199) == _shell.NetworkObjectId)
                     _wornFrames++;
-                if (U(210) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
+                if (U(215) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
                     _moleFrames++;
             }
         }
@@ -190,6 +195,9 @@ public sealed partial class TrioProbe
             Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value && _chef.OwnerClientId == 0 &&
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
+        int layout = (int)Read(State, "Layout");
+        Require("shuffled v16 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 32 && (layout & 7) is >= 1 and <= 6 &&
+            (double)Read(State, "HuntUntil") == 0 && (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();
         RatController Rat(string job)

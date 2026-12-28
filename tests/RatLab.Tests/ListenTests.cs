@@ -46,6 +46,38 @@ public class ListenTests
         }
     }
 
+    [Fact]
+    public void FollowUsesTheFirstHitTimeAndOnlyConsumesOneAdditionalPress()
+    {
+        var pulse = new Listen();
+        Assert.False(pulse.TryBegin(1, true));
+        Assert.True(pulse.TryBegin(2));
+        Assert.False(pulse.TryBegin(3, true));
+        Assert.True(pulse.TryResolve(4));
+        Assert.Equal(5.5, pulse.Until);
+        Assert.Equal(10, pulse.FollowUntil);
+        Assert.False(pulse.CanFollow(10));
+        Assert.True(pulse.TryBegin(9.9, true));
+        Assert.Equal(10.3, pulse.Until, 5);
+        Assert.False(pulse.TryBegin(10, true));
+        Assert.True(pulse.TryResolve(10.31));
+        Assert.Equal(10.91, pulse.RootUntil, 5);
+        Assert.Equal(11.81, pulse.Until, 5);
+        Assert.False(pulse.TryBegin(11, true));
+        Assert.True(pulse.TryBegin(31));
+        Assert.False(pulse.Follow);
+    }
+
+    [Fact]
+    public void FollowAddsTimeToTheOriginalCooldown()
+    {
+        var clock = new ChefCooldown(7);
+        clock.Spend(10);
+        clock.Extend(Listen.ExtraCooldown);
+        Assert.Equal(30, clock.Remaining(15));
+        Assert.True(clock.Ready(45, true));
+    }
+
     [Theory]
     [InlineData(0f, 0f, false)]
     [InlineData(0.499f, 0f, false)]

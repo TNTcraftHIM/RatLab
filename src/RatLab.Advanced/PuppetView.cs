@@ -19,14 +19,6 @@ internal static class PuppetView
     internal static bool Watching(RatController rat) =>
         Puppet.IsShell(rat) && rat.IsOwner && rat.IsControlled && !rat.IsStunnedOrDead();
 
-    // 原版移动、视角、跳跃、冲刺、嘲讽和交互都检查这个条件。按键说话由 GameManager 独立读取。
-    [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
-    private static void Control(PlayerController __instance, ref bool __result)
-    {
-        if (__result && __instance is RatController rat && Watching(rat))
-            __result = false;
-    }
-
     // 表情轮盘单独读按键。让它走原版无角色分支，也会收起套上前已打开的轮盘。
     [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), "UpdateEmoteMenu")]
     private static void Emote(ref PlayerController localPlayer)

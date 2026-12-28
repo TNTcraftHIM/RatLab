@@ -26,6 +26,7 @@ internal static class ChefSkills
         _cooldown = null;
         Cloak.Reset();
         Shepherd.Reset();
+        Hunt.Reset();
         Bowling.Reset();
         Listening.Reset();
     }
@@ -55,10 +56,20 @@ internal static class ChefSkills
         }
 
         double now = chef.NetworkManager.ServerTime.Time;
+        if (style == ChefStyle.Listen && Listening.Follow(chef, now))
+        {
+            Stealth.Break(chef);
+            _cooldown.Extend(Listen.ExtraCooldown);
+            return true;
+        }
         if (!_cooldown.Ready(now, style == ChefStyle.Bowler ? Bowling.Ready(chef) : !chef.IsHoldingItem))
             return false;
         switch (style)
         {
+            case ChefStyle.Hunter:
+                if (!Hunt.Begin(chef))
+                    return false;
+                break;
             case ChefStyle.Bowler:
                 if (!Bowling.Begin(chef))
                     return false;
@@ -69,14 +80,6 @@ internal static class ChefSkills
                 break;
             case ChefStyle.Scarecrow:
                 FieldEffects.Scarecrow(chef);
-                break;
-            case ChefStyle.Dash:
-                if (!Dash.Begin(chef))
-                    return false;
-                break;
-            case ChefStyle.Ticket:
-                if (!Ticket.Begin(chef))
-                    return false;
                 break;
             default:
                 return false;
@@ -91,9 +94,9 @@ internal static class ChefSkills
         bool changed = Cloak.Tick();
         changed |= Listening.Resolve();
         changed |= Recall.Tick();
-        changed |= Ticket.Tick();
         changed |= Bowling.Tick();
         changed |= Shepherd.Tick();
+        changed |= Hunt.Tick();
         return changed;
     }
 
@@ -106,9 +109,11 @@ internal static class ChefSkills
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
-                frame.Cooldown = _cooldown.Duration;
+                frame.Cooldown = _cooldown.Duration +
+                    (frame.Style == ChefStyle.Listen && Listening.Repeated ? Listen.ExtraCooldown : 0);
             }
         }
+        Hunt.Write(ref frame);
         Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
         Listening.Write(player, ref frame);

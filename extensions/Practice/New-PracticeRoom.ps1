@@ -6,12 +6,24 @@ param(
     [switch]$Kitchen,
     [switch]$Cloak,
     [switch]$Puppet,
-    [switch]$Bowler
+    [switch]$Bowler,
+    [switch]$Layout,
+    [switch]$Strongman,
+    [switch]$Hunter,
+    [switch]$Traps,
+    [switch]$Computer,
+    [switch]$Toilets,
+    [switch]$Branch,
+    [switch]$Annex,
+    [switch]$Tubes
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-if ([int]$Kitchen.IsPresent + [int]$Cloak.IsPresent + [int]$Puppet.IsPresent + [int]$Bowler.IsPresent -gt 1) {
-    throw 'Choose one starting course, -Kitchen, -Cloak, -Puppet or -Bowler.'
+$start = ''
+foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Branch','Annex','Tubes') {
+    if (!$PSBoundParameters[$course]) { continue }
+    if ($start) { throw 'Choose only one starting course.' }
+    $start = $course.ToLowerInvariant()
 }
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
 $source = (Resolve-Path -LiteralPath $GameDir).Path
@@ -45,14 +57,13 @@ foreach ($name in $required) {
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $dest)
 New-Item -Path "$dest\BepInEx\plugins" -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice.dll" -Destination "$dest\BepInEx\plugins"
+New-Item -ItemType Directory -Path "$dest/Layouts" | Out-Null
+Copy-Item -LiteralPath "$repo/extensions/RatLab.Rooms/Layouts/Quayside.room" -Destination "$dest/Layouts/Practice.room"
 Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii
 $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut("$dest\RatLab-Practice.lnk")
 $shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
 $shortcut.WorkingDirectory = $dest
-$shortcut.Arguments = '-ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
-if ($Kitchen) { $shortcut.Arguments += ' -ratlab-kitchen' }
-if ($Cloak) { $shortcut.Arguments += ' -ratlab-cloak' }
-if ($Puppet) { $shortcut.Arguments += ' -ratlab-puppet' }
-if ($Bowler) { $shortcut.Arguments += ' -ratlab-bowler' }
+$shortcut.Arguments = '--no-intro -ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
+if ($start) { $shortcut.Arguments += " -ratlab-$start" }
 $shortcut.Save()
 Write-Host "Practice copy ready in $dest"
