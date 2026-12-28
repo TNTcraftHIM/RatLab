@@ -85,30 +85,45 @@ test("choosing one of several moves cannot add free power; a rotating seat has n
   assert.throws(()=>Budget.adjust(ru,a,"C",NaN));
 });
 
-test("all legal context values conserve direct points, satisfy caps and respect the zero floor", () => {
-  let checked=0;
+test("the full price and condition grid agrees with a sorted reference, including each removal", t => {
+  const rules = structuredClone(model);
+  let inputs = 0, removals = 0;
+  // Independent calculation: sort and cap the remainder, so tied maxima are handled explicitly.
+  function reference(prices, offset) {
+    const [primary = 0, ...rest] = [...prices].sort((x, y) => y - x);
+    const other = rest.reduce((x, y) => x + y, 0);
+    const extra = Math.min(model.extraLimit, other);
+    const value = prices.length ? Math.max(0, primary + extra + offset) : 0;
+    return {direct: primary + other, primary, extra, value};
+  }
+
   for (const role of roles) for (const move of role.moves) {
     if (move.delegates) continue;
     for (const branch of move.cases) {
-      const list = branch.results.map(id => model.types[id].points).sort((a,b)=>b-a);
-      const sum = list.reduce((x,y)=>x+y,0);
-      const top = list[0] || 0;
-      const base = Math.min(sum,top + model.extraLimit);
-      for (let n=0;n<81;n++){
-        const [A,F,R,C] = [1,3,9,27].map(x=>Math.floor(n/x)%3);
-        const score = Budget.score(model,{...move,budget:{A,F,R,C}},branch);
-        assert.equal(score.direct,sum);
-        assert.equal(score.primary+score.extra,base);
-        assert.equal(score.value,list.length ? Math.max(0,base+A+F+R-(branch.noRisk?0:C)) : 0);
-        for(const g of branch.results) {
-          const other = Budget.score(model,{...move,budget:{A,F,R,C}},branch,g);
-          assert.ok(other.value<=score.value && other.direct<score.direct);
+      const keys = branch.results;
+      // Only vary prices that can affect this branch. No Cartesian product over unrelated jobs.
+      for (let row = 0; row < 5 ** keys.length; row++) {
+        const prices = keys.map((key, i) => 1 + Math.floor(row / 5 ** i) % 5);
+        keys.forEach((key, i) => { rules.types[key].points = prices[i]; });
+        for (let n = 0; n < 3 ** 4; n++) {
+          const [A, F, R, C] = [1, 3, 9, 27].map(k => Math.floor(n / k) % 3);
+          const action = {...move, budget: {A, F, R, C}};
+          const offset = A + F + R - (branch.noRisk ? 0 : C);
+          const score = Budget.score(rules, action, branch);
+          assert.deepEqual(score, reference(prices, offset), move.id);
+          inputs++;
+          for (const [index, key] of keys.entries()) {
+            const without = Budget.score(rules, action, branch, key);
+            assert.deepEqual(without, reference(prices.filter((_, i) => i !== index), offset), move.id);
+            assert.ok(without.value <= score.value && without.direct < score.direct);
+            removals++;
+          }
         }
-        checked++;
       }
     }
   }
-  assert.ok(checked>0);
+  assert.ok(inputs && removals);
+  t.diagnostic(inputs + " inputs, " + removals + " single-result removals");
 });
 
 test("every branch exports its own operation, score, cost state and actor cap", () => {
