@@ -129,13 +129,13 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job }, i) => {
+    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly }, i) => {
       if (mode !== modes[0] && mode !== tag) return "";
       return (
         '<div class="idea"><div class="between"><span class="idx">' +
         String(i + 1).padStart(2, "0") +
         '</span><span class="tag">' +
-        esc(job ? tag + " · " + job.group + " · " + job.position : tag) +
+        esc(job ? tag + " · " + job.group + " · " + job.position : chefAlly ? tag + " · 策反身份" : tag) +
         "</span></div><h2>" +
         esc(title) +
         "</h2><p>" +
@@ -165,6 +165,17 @@ const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));
 const wildcard = jobs.find((r) => r.name === "百变鼠");
 const chefStyles = ideas.filter((idea) => idea.chefStyle);
 const repeatable = jobs.filter((r) => r.job.repeatable);
+
+function stylePool(rats) {
+  return chefStyles.filter((style) => rats >= (style.minRats ?? 1));
+}
+
+function styleTiming(chef, rats) {
+  const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
+  if (chef.noCooldown) return "无冷却，完全显形后可立即再隐身";
+  if (chef.oncePerMatch) return "每局限策反 1 只，内鬼鼠报点冷却 " + seconds + " 秒";
+  return "默认个人冷却 " + seconds + " 秒";
+}
 
 function pick(items) {
   return items[Math.floor(Math.random() * items.length)];
@@ -292,7 +303,7 @@ function simulate() {
   const roster = drawJobs(rats, slots, allJobs);
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
-  const chef = pick(chefStyles);
+  const chef = pick(stylePool(rats));
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +
     lineup.map((r) => r
@@ -315,10 +326,7 @@ function simulate() {
   $("split").textContent = explainSplit(rats, roster.length, allJobs) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
   previewRotation(roster, rats);
-  const timing = chef.noCooldown
-    ? "无冷却，完全显形后可立即再隐身"
-    : "默认个人冷却 " + (rats <= 7 ? 30 : rats <= 11 ? 26 : 22) + " 秒";
-  $("cooldown").textContent = "本局厨师 · " + chef.name + " · " + timing;
+  $("cooldown").textContent = "本局厨师 · " + chef.name + " · " + styleTiming(chef, rats);
   const hints = [];
   if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");

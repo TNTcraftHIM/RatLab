@@ -109,11 +109,33 @@ class CatalogueTests(unittest.TestCase):
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/SkillRules.cs").read_text(encoding="utf-8")
         self.assertEqual({self.by_id[key.lower()]["name"] for key in re.findall(r"\bJob\.(\w+)", rules)}, allowed)
 
+    def test_mole_is_recruited_only_and_has_its_own_report(self):
+        ally, = [idea for idea in self.ideas if idea.get("chefAlly")]
+        self.assertEqual(ally["name"], "内鬼鼠")
+        self.assertEqual(self.by_id["mole"]["kind"], "ally")
+        self.assertTrue({"job", "chefStyle", "chefTool"}.isdisjoint(ally))
+        self.reject(ally, "chefAlly", False, "true", 1)
+        self.reject(ally, "job", {"group": "游侠", "repeatable": True})
+        self.reject(ally, "chefStyle", True)
+        self.reject(self.by_id["mole"], "id", "shepherd", "other")
+        recruit = self.moves["shepherd.recruit"]
+        report = self.moves["mole.report"]
+        self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (0, 1))
+        self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit", "fed"})
+        self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
+        self.assertNotEqual(recruit["resourceKey"], report["resourceKey"])
+
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
             ("puppeteer", "Puppet", {"CanPay", "Available", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Control", "Emote"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
+            ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Tick"}),
+            ("shepherd", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
+            ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
+            ("mole", "Shepherd", {"Report"}),
+            ("bowler", "Bowling", {"Ready", "Prepare", "Release", "First", "Splash", "Finish"}),
+            ("bowler", "BowlingPoison", {"Throw", "Hit"}),
             ("dash", "Dash", {"Begin", "Apply", "Before"}),
             ("ticket", "Ticket", {"Begin", "Tick"}),
         ):
@@ -236,6 +258,8 @@ class CatalogueTests(unittest.TestCase):
     def test_mutually_exclusive_results_cannot_be_scored_together(self):
         for move_id, results in (("shaman.thunder", ["free", "drop"]),
                                  ("puppeteer.mask", ["pose", "redirect", "shield"]),
+                                 ("bowler.throw", ["stun", "poison"]),
+                                 ("bowler.throw", ["stun", "passenger", "poison"]),
                                  ("glider.glide", ["climb", "kick"]),
                                  ("glider.glide", ["glide", "fall", "kick"])):
             move = self.moves[move_id]
@@ -248,6 +272,9 @@ class CatalogueTests(unittest.TestCase):
         for step in (["kick", "fall"], ["fall"]):
             invalid = {"name": "不满足重计落差条件", "results": step, "used": True}
             self.reject(glide, "cases", glide["cases"] + [invalid])
+        throw = self.moves["bowler.throw"]
+        invalid = {"name": "被投活鼠独自眩晕", "results": ["passenger"], "used": True}
+        self.reject(throw, "cases", throw["cases"] + [invalid])
 
     def test_exemption_requires_a_real_risk_and_a_scored_branch(self):
         move = self.moves["scarecrow.double"]
@@ -344,9 +371,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
         self.assertTrue({"start_cooldown", "accelerate", "hide_proximity", "show_outline"}.isdisjoint(effects))
 
-    def test_only_cloak_has_no_cooldown_in_the_team_planner(self):
+    def test_cloak_and_once_per_match_recruitment_are_distinct_in_the_team_planner(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
         self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐身鬼"])
+        self.assertEqual([idea["name"] for idea in styles if idea.get("oncePerMatch")], ["牧羊人"])
+        self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
         self.assertIn("无冷却", cloak["cost"])

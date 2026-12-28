@@ -33,6 +33,14 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 结算、离场、断线、切换模式或替换实例后，API 在 `LateUpdate` 开头检查并结束旧局，加载中或没装 Config 也照常检查。停服、卸载 API 或直接重开会立即结束旧局。直接重开的顺序是 `Ended`、局号递增、`Started`。仅恢复游戏状态不会重新开局。事件同步调用，订阅者抛出的异常会传给调用方。
 
+## 可翻译的界面
+
+用 [TextTable](../src/RatLab.API/TextTable.cs) 读取自己模块的嵌入词表，`Panel.Page(table, key, draw)` 在子页打开期间也按当前语言显示标题。普通标题仍可用 `Page(title, draw)`。用法、表头和回退策略见[多语言说明](localization.md)。
+
+## 场景扩展
+
+选择与角色、房规无关的地图问题时，可在 API 之上依赖独立的 [Map Loader](../extensions/RatLab.MapLoader/README.md)。它在房主完成地图初始化后提供当前场景、地点、已揭晓主线和场景交互物的快照。[Map Notes 示例](../extensions/RatLab.MapLoader/Example/MapNotes.cs)演示订阅、取值和退出。此插件不参与普通四模块的加载，关卡生成和选图同步见[后续研究](research/map-loader.md)。
+
 ## 抓取与挣脱
 
 [Capture](../src/RatLab.API/Capture.cs) 默认让原版处理抓取。需要保护的房主插件在 `Round.Started` 调用 `Capture.GuardThisRound()`。保护只持续到当局结束。

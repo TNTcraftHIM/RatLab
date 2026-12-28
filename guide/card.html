@@ -112,12 +112,17 @@
       }
       @media print {
         @page { size: A4; margin: 5mm; }
-        body { print-color-adjust: exact; font-size: 12.5px; line-height: 1.16; }
-        article { padding: 1.5px 0; grid-template-columns: 131px 1fr; gap: 10px; margin-inline: 16px; }
-        article p + p { margin-top: 0; font-size: 11.5px; }
-        h2, .energy, footer { padding: 2px 16px; }
-        h2 { font-size: 16px; line-height: 1.2; }
-        h3 { font-size: 15px; line-height: 1.2; }
+        body { print-color-adjust: exact; font-size: 12px; line-height: 1.16; }
+        main { display: grid; grid-template-columns: 52% 48%; }
+        header, main > .energy, footer { grid-column: 1 / -1; }
+        article { display: block; padding: 2px 0; margin-inline: 10px; }
+        .name { display: flex; justify-content: space-between; align-items: baseline; }
+        section p { text-wrap: pretty; }
+        section p br { display: none; }
+        article p + p { margin-top: 0; font-size: 11px; }
+        h2, .energy, footer { padding: 3px 10px; }
+        h2 { gap: 1px; font-size: 16px; line-height: 1.2; }
+        h3 { font-size: 14px; line-height: 1.2; }
         h3 small { font-size: 12px; }
         .name span { margin-top: 1px; }
         .name span, h2 span, footer, kbd, .energy, header p { font-size: 12px; }
@@ -162,7 +167,7 @@
         <article>
           <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
-            <p>空手在地面按 <kbd>F</kbd> 放假身。<b>2 秒</b>内空手冲刺加速度 +35%，正常耗体力。</p>
+            <p>地面空手按 <kbd>F</kbd> 放假身。<b>2 秒</b>内空手冲刺加速度 +35%，照常耗体。</p>
             <p>假身镜像模仿你的动作、转弯和速度，最多持续 2.2 秒，碰墙或遇断崖就消失。</p>
           </div>
         </article>
@@ -174,10 +179,10 @@
           </div>
         </article>
         <article>
-          <div class="name"><h3>傀儡师<small class="vanguard">先锋 · 伪装</small></h3><span>套上即冷却 20 秒</span></div>
+          <div class="name"><h3>傀儡师<small class="vanguard">先锋 · 伪装</small></h3><span>伪装成功即冷却 20 秒</span></div>
           <div>
-            <p>空手按 <kbd>F</kbd> 套上 0.75 内无遮挡的活队友或尸体。随时再按脱下，冷却中不能重套。</p>
-            <p>你借用皮肤和帽子，走跑和表情照常。外层替你被抓。活队友看你的视角，暂停操作，语音照常。<br>饱食度须<b>高于 5%</b>。套上扣 5 个百分点，每秒额外扣 1 个百分点，耗尽自动脱下。</p>
+            <p>空手按 <kbd>F</kbd> 伪装成 0.75 内无遮挡的活队友或鼠尸。随时再按解除，冷却中不能再次伪装。</p>
+            <p>你借用皮肤和帽子，动作照常。厨师抓走被模仿的目标。活队友看你的视角，暂停操作，语音照常。<br>饱食度须<b>高于 5%</b>。伪装扣 5 个百分点，每秒额外扣 1 个百分点，耗尽自动解除。</p>
           </div>
         </article>
         <article>
@@ -198,7 +203,7 @@
           <div class="name"><h3>百变鼠<small class="ranger">游侠 · 轮换</small></h3><span>每 30 秒换技能</span></div>
           <div>
             <p>按当前技能用 <kbd>F</kbd> 或跳跃键。有技能时首抽不空，之后不连抽同项。无技能则一直空档。</p>
-            <p>队友已占用的限量职业不入池。离体时延后轮换。换招会脱下傀儡外层，冷却与储备保留。</p>
+            <p>队友已占用的限量职业不入池。离体时延后轮换。换招会解除伪装，冷却与储备保留。</p>
           </div>
         </article>
         <article>
@@ -225,7 +230,22 @@
         <p class="energy"><b>笼内仅能用通灵师和魔术师的技能</b>，百变鼠按当前技能判定。入笼保留冷却和剩余储备。<br>侦察冷却 12 秒，离体冷却 10 秒，冷却结束后才恢复各自储备。</p>
       </section>
       <section class="chefs">
-        <h2>单厨 · 五选一，全关为普通厨师<span>空手时按左 Shift 或手柄 RT，笼边也能用</span></h2>
+        <h2>单厨 · 七选一，无可用流派时为普通厨师<span>左 Shift 或 RT。牧羊人和投手须持有目标，其余空手发动</span></h2>
+        <article>
+          <div class="name"><h3>牧羊人</h3><span>每局限策反 1 只</span></div>
+          <div>
+            <p>抱住未眩晕的活鼠时按主技能，放走并策反它。单鼠局抽不到牧羊人。</p>
+            <p>还须有另一只可自主行动的笼外活鼠。放走不记关押分。内鬼鼠死亡或离线也不能再策反。</p>
+          </div>
+        </article>
+        <aside class="energy"><b>内鬼鼠 · 策反身份</b>　取代原职业，免饿，随厨师胜负，复活保留。开局和百变鼠都抽不到。笼外自由行动时按 <kbd>F</kbd> 报点，只有厨师能看到视野内无遮挡自由鼠的位置快照，持续 1.5 秒。报空也计冷却。</aside>
+        <article>
+          <div class="name"><h3>保龄球投手</h3><span>弧线预警 0.3 秒</span></div>
+          <div>
+            <p>抱鼠瞄准后按主技能。活鼠撞中第一只自由鼠，两只都晕 <b>2 秒</b>。扔尸体只晕被撞的鼠。</p>
+            <p>鼠药瓶直击使一只鼠中毒。先落地时只影响落点 0.4 米内最近的无遮挡自由鼠。投空不扣药量。</p>
+          </div>
+        </article>
         <article>
           <div class="name"><h3>敲锅听声</h3><span>寻找脚步</span></div>
           <div>
@@ -261,7 +281,7 @@
             <p>贴下时压住的鼠和物件须离开再碰才算。只提醒厨师票断了，可扔东西骗他回头。</p>
           </div>
         </article>
-        <p class="energy">除隐身鬼外，四种流派按<b>开局鼠数</b>冷却。1–7 只等 30 秒，8–11 只等 26 秒，12 只及以上等 22 秒。<br>抱鼠加速默认开启，6 / 8 / 12 只鼠起分别加 15% / 25% / 35%。</p>
+        <p class="energy">除牧羊人、隐身鬼外的五种流派及内鬼鼠报点按<b>开局鼠数</b>冷却。1–7 只等 30 秒，8–11 只等 26 秒，12 只及以上等 22 秒。<br>抱鼠加速默认开启，6 / 8 / 12 只鼠起分别加 15% / 25% / 35%。</p>
         <h2 class="common">厨师 · 通用操作<span>屏息默认开，搬空笼默认关。F 仍是手电。</span></h2>
         <article>
           <div class="name"><h3>屏息</h3><span>个人冷却 20 秒</span></div>
@@ -278,8 +298,8 @@
           </div>
         </article>
       </section>
-      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>任务锁定</b>　默认关。开启后，每完成一项主线照常揭晓新目标，主线暂停 15 秒（可调 1–60 秒）。最后一项立即结算。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>练习房</b>　默认 X「魔术师」，G 切普通换位、笼里换手中、手中换笼里。J「魔术师救援」练开笼。<br><b>隐身鬼</b>　按 N 观摩，G 切换隐身与显形，F 试侦察。按 6 接手厨师，V 轮换流派，T 到笼边。<br><b>鼠队练习</b>　9 选飞鼠，T 到墙脚，G 到空中。B 练百变，减号键练萨满，0 练离体，Y 到尸体旁，R 重置。<br><b>傀儡师</b>　U 选活队友，I 选尸体。F 套上或脱下，G 让厨师抓或放。默认鼠眼，T 切换第一、第三人称。</p>
-      <footer><span>开局自动分配 · 复活不重抽 · 厨师轮班默认关 · 房主可调 36 项技能参数</span><span>Rat Lab　/　ratlab.advanced.v14</span></footer>
+      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>任务锁定</b>　默认关。开启后，每完成一项主线照常揭晓新目标，主线暂停 15 秒（可调 1–60 秒）。最后一项立即结算。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>练习房</b>　默认 X「魔术师」，G 切普通换位、笼里换手中、手中换笼里。J「魔术师救援」练开笼。<br><b>隐身鬼</b>　按 N 观摩，G 切换隐身与显形，F 试侦察。按 6 接手厨师，V 轮换流派。<br><b>鼠队练习</b>　9 选飞鼠，T 到墙脚，G 到空中。B 练百变，减号键练萨满，0 练离体，Y 到尸体旁，R 重置。<br><b>厨师练习</b>　投手按 G 换投掷物，牧羊人策反后按 G 换视角，两课按 T 重摆目标。其他流派按 T 到笼边。<br><b>傀儡师</b>　U 选活队友，I 选尸体。F 伪装或解除，G 让厨师抓或放。默认鼠眼，T 切换第一、第三人称。</p>
+      <footer><span>开局自动分配 · 复活不重抽 · 厨师轮班默认关 · 房主可调 36 项技能参数</span><span>Rat Lab　/　ratlab.advanced.v15</span></footer>
     </main>
   </body>
 </html>

@@ -113,6 +113,7 @@ def build():
     for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
         all_files["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
     all_files["RatLab-Docs/README.txt"] = notes
+    all_files["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
     packages[f"{BUNDLE}.zip"] = all_files
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)

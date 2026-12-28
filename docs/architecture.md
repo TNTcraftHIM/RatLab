@@ -17,9 +17,11 @@ flowchart BT
 | [API](../src/RatLab.API) | 设置入口权限、绘制事件、图形接口、本地提示、当前角色查询、对抗生命周期与抓取校验 | 房间政策、控件外观、职业数值 |
 | [Config](../src/RatLab.Config) | 原生画布、控件与大厅“模组设置”便签 | 房规、配置值、网络同步 |
 | [QoL](../src/RatLab.QoL) | Steam 容量、厨师轮班、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
-| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、场景布局、主线锁定、额外任务、道具和 HUD | 上限、厨师人选、原版胜负与奖励 |
+| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、策反身份与胜负归属、场景布局、主线锁定、额外任务、道具和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
 
 **进阶联机统一安装。** 首次安装用完整包。已装兼容加载器的用户按[安装说明](install.txt)覆盖四个插件。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+
+[MapLoader](../extensions/RatLab.MapLoader/README.md) 为依赖同版 API 的独立原型，向其他模组提供房主本局的只读地图快照。正式四插件不依赖它，安装包也不含它。
 
 **技术边界。** Config、QoL、Advanced 各有一条项目引用和一条 BepInEx 硬依赖，均指向 API。构建后由 [契约检查器](../tests/RatLab.ContractCheck/Program.cs) 读取成品核对。进阶客机最小依赖为同版 API + Advanced。只玩房主 QoL 时朋友可用原版。单装 API 不增加房规，API + Config 缺少功能插件时没有可调选项。
 
@@ -31,20 +33,34 @@ flowchart BT
 2. 房主开启进阶对抗即可开局。大厅不发布进阶标识，也不收集玩家回执。
 3. 游戏调用 `GetChefStartClientIds`，普通对抗沿用单厨。开启轮班后，QoL 只调整随机选出的唯一人选，手动点名结果保持不变。原版生成角色和计分项。
 4. `InitializeWorld` 返回时，API 先结束上一局。房主进入有效普通对抗才更新局号并发布 `Round.Started`。结算、重开、停服或切换房间都会使上一局失效，API 清空抓取保护后发布 `Round.Ended`。QoL 只记录实际生成的厨师。切换模式或主客身份时，上一局的普通对抗开关不会继续作用于新场景。轮班记录在关服或关闭开关时清空。此时 `GameManager.RatCage` 可能尚未赋值，笼子相关逻辑等实际交互再取。
-5. 厨师确定后，启用进阶的房主在开局时生成 `Session.Epoch` 并锁定进阶规则。房主按技能鼠上限或全员职业模式[分配鼠职和流派](design.md#怎么分队)，普通身份一起洗牌。[九职](../src/RatLab.Advanced/Rules/JobDraw.cs)按先锋、游侠、支援各三职入池，单鼠排除傀儡师与魔术师。全员职业只允许启用的侦察员、诈骗师、飞鼠重复上场。除隐身鬼外，开局总鼠数决定[主技能冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽职业或刷新冷却。房主分别抽取任务方案和法阵点，储藏笼只排除 3 号法阵。客机从本局首个有效 Match 帧取得局次标识。后来加入的玩家不会触发整局停用。百变鼠的轮换池由[开局阵容和职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)决定，轮换只换当前技能，身份仍归本人。
-6. 活鼠沿用原版嘲讽，飞鼠使用跳跃。厨师主技能和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼门后，按住使用键 0.8 秒。房主在读条结束时复核条件，搬笼不会开门或结算救援分。远端诈骗师另发 8 字节请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
+5. 厨师确定后，启用进阶的房主在开局时生成 `Session.Epoch` 并锁定进阶规则。房主按技能鼠上限或全员职业模式[分配鼠职和流派](design.md#怎么分队)，普通身份一起洗牌。[九职](../src/RatLab.Advanced/Rules/JobDraw.cs)按先锋、游侠、支援各三职入池，单鼠排除傀儡师与魔术师。全员职业只允许启用的侦察员、诈骗师、飞鼠重复上场。七种厨师流派中，单鼠局排除牧羊人。内鬼鼠仅由局内策反产生。开局总鼠数决定[五种主技能和内鬼报点的冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽职业或刷新冷却。房主分别抽取任务方案和法阵点，储藏笼只排除 3 号法阵。客机从本局首个有效 Match 帧取得局次标识。后来加入的玩家不会触发整局停用。百变鼠的轮换池由[开局阵容和职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)决定，轮换只换当前技能，身份仍归本人。
+6. 多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。内鬼鼠按嘲讽键时发送 32 字节的报点请求。厨师主技能和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼门后，按住使用键 0.8 秒。房主在读条结束时复核条件，搬笼不会开门或结算救援分。远端诈骗师另发 8 字节请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. “任务锁定”与“额外任务”是两个独立开关。开启额外任务时，房主的 [BonusOvens](../src/RatLab.Advanced/BonusOvens.cs) 读取两台原版微波炉及炉门的网络状态。[OvenGoal](../src/RatLab.Advanced/Rules/OvenGoal.cs) 记录本局首次同时运转的结果，下一局重置。原版主线、分数、成就和胜负逻辑照常。
-8. [协议 v14](protocol.md) 使用 `ratlab.advanced.v14`。含 4 字节局次标识，Frame 为 210 字节，Cast 为 40 字节。Frame 同步厨师隐身阶段与时间、房主锁定的 36 项技能参数、个人冷却、本人的屏息状态、双炉进度、套身双方的身体编号与任务锁定截止时间。Cast 广播飞扑、小票、假鼠、稻草人和折返，以及按对象区分的屏息。敲锅对全图自由鼠预警，侦察员同样按跑动状态判定。首个命中位置随厨师 Frame 发送，其他位置用 Echo 单发给厨师。换位和落雷脱手提示只发给当事人。原生幽灵、物品归属、传送和鼠笼位置继续沿用游戏本身的机制。
+8. [协议 v15](protocol.md) 使用 `ratlab.advanced.v15`。含 4 字节局次标识，Frame 为 218 字节，Cast 为 40 字节。Frame 同步厨师隐身阶段与时间、房主锁定的 36 项技能参数、个人冷却、本人的屏息状态、双炉进度、伪装双方的身体编号、任务锁定截止时间和内鬼鼠的玩家编号。Cast 广播投掷预警、飞扑、小票、假鼠、稻草人、折返和屏息。敲锅对全图自由鼠预警，侦察员同样按跑动状态判定。首个命中位置随厨师 Frame 发送，其他位置用 Echo 单发给厨师。换位和落雷脱手提示只发给当事人。原生幽灵、物品归属、传送和鼠笼位置继续沿用游戏本身的机制。
+
+### 牧羊人和内鬼鼠
+
+[Shepherd](../src/RatLab.Advanced/Shepherd.cs) 复核持有关系和笼外队友。成功放走活鼠后，[Jobs](../src/RatLab.Advanced/Jobs.cs) 将其原身份替换为内鬼鼠，结束百变轮换并清除旧职业储备。每局最多一名，复活保留阵营、免饿与报点冷却。换局清空。策反提示仅发给两名当事人，身份编号随全员 Frame 同步。
+
+[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠产生一条仅发给厨师的 Echo，使用同一截止时间。没有目标时不发位置。
+
+[MoleResult](../src/RatLab.Advanced/MoleResult.cs) 在全灭、全员入笼和厨师视察统计中排除内鬼鼠。原生身体和鼠笼仍然存在，搬空笼仍须检查全部活鼠。结算画面保留内鬼标识，胜负加成跟随厨师，回到大厅清理。
+
+### 保龄球投手
+
+[Bowling](../src/RatLab.Advanced/Bowling.cs) 锁定按键时的瞄准点，发出预警后开始冷却。0.3 秒后复核原持有关系、手边空间和起投位置。放下、换物或被震落会取消投掷。鼠由身体拥有端移动，房主按同步到的实际轨迹判定首个命中和遮挡。投掷物为活鼠时，命中后两只活鼠都晕 2 秒。鼠尸只晕目标。
+
+[BowlingPoison](../src/RatLab.Advanced/BowlingPoison.cs) 等药瓶放下并归还物权后驱动原版刚体。直接命中或落地溅射最多使一只鼠中毒，只在命中后扣一次药量。[投掷规则](../src/RatLab.Advanced/Rules/BowlingRules.cs) 维护瞄准范围、飞行时间和碰撞阈值。
 
 ### 傀儡师的控制与显示
 
-房主通过 [Puppet](../src/RatLab.Advanced/Puppet.cs) 选取最近的合格目标，结算套身、消耗和抓取。距离、遮挡及读条由 [RatStatus](../src/RatLab.Advanced/RatStatus.cs) 核对。两端从 `PuppetActor` 和 `PuppetShell` 找到内外两只鼠。两项都为 0 表示未套身，单个 0 可以是有效对象编号。套身不交换玩家身份。厨师抓外层后解除关系，抓持继续走原版。
+房主通过 [Puppet](../src/RatLab.Advanced/Puppet.cs) 选择最近的合格目标，排除内鬼鼠。[RatStatus](../src/RatLab.Advanced/RatStatus.cs) 核对距离、遮挡及读条。`PuppetActor` 和 `PuppetShell` 分别标识傀儡师和伪装目标，两项都为 0 表示没有伪装。单个 0 可以是有效对象编号。厨师抓走被模仿的队友或鼠尸，伪装随之解除。
 
-[Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动脱下，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 裁决新套身。成功套上才按 `Tuning.PuppetCd` 开始个人冷却，默认 20 秒，可调 5～120 秒。脱下不清除或重启冷却，冷却归零也不强制解除套身。
+[Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动解除伪装，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 判断能否再次发动。成功伪装时开始个人冷却，默认 20 秒，可调 5～120 秒。解除伪装不改变冷却，冷却归零也不强制解除。
 
-[PuppetLook](../src/RatLab.Advanced/PuppetLook.cs) 隐藏被套身体和帽子，让傀儡师自己的模型使用对方的皮肤和帽子。动作、表情和第一人称显隐由原版处理。套上尸体时，显示的鼠仍会跑跳，尸体本身保持死亡。
+[PuppetLook](../src/RatLab.Advanced/PuppetLook.cs) 隐藏目标模型，让傀儡师使用对方的皮肤和帽子，动作和表情由原版处理。伪装成鼠尸时，显示的鼠仍会跑跳，鼠尸本身保持死亡。
 
-[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 仅在被套活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。结束后恢复各自视角与显示。
+[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在被模仿的活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。结束后恢复各自视角与显示。
 
 ### 主线任务锁定
 
@@ -54,7 +70,7 @@ flowchart BT
 
 ### 厨师主技能的归属
 
-[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐身鬼只检查进出阶段，没有冷却。其余四种流派按开局总鼠数确定冷却。稻草人放下即扣费，折返只消费已有的假人。敲锅起手扣费，[Listening](../src/RatLab.Advanced/Listening.cs) 单独维护预警名单和标记，服从同一个服务器截止时间。飞扑和小票封条在房主确认有可用地面后扣费。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
+[ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐身鬼只检查进出阶段，没有冷却。牧羊人每局只可成功策反一次。其余五种流派按开局总鼠数确定冷却。稻草人放下即扣费，折返只消费已有的假人。敲锅起手扣费，[Listening](../src/RatLab.Advanced/Listening.cs) 单独维护预警名单和标记，服从同一个服务器截止时间。飞扑和小票封条在房主确认有可用地面后扣费。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
 
 [目标条件](../src/RatLab.Advanced/RatStatus.cs) 区分鼠能否自由行动和厨师能否定位它。关笼后不能被敲锅标记，只有通灵师与魔术师可以使用职业技能。百变鼠依当前能力判断。抓持中的换位与挣脱仍各自检查条件。只有 Advanced 需要判断这些关系，暂不扩展 API。
 

@@ -36,8 +36,21 @@ test("the offline planner draws nine jobs and respects solo bans, repeats and ro
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
   const run = new Function("ideas", "Math", source +
-    "\nreturn {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange};");
-  const {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange} = run(ideas, Object.assign(Object.create(Math), {random}));
+    "\nreturn {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleTiming};");
+  const {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleTiming} =
+    run(ideas, Object.assign(Object.create(Math), {random}));
+  const ally = ideas.find(idea => idea.chefAlly);
+  assert.equal(ally.name, "内鬼鼠");
+  assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
+  const shepherd = stylePool(2).find(s => s.name === "牧羊人");
+  const bowler = stylePool(2).find(s => s.name === "保龄球投手");
+  assert.equal(stylePool(2).length, 7);
+  assert.ok(!stylePool(2).includes(ally));
+  assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
+  for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
+    assert.equal(styleTiming(shepherd, n), "每局限策反 1 只，内鬼鼠报点冷却 " + seconds + " 秒");
+    assert.equal(styleTiming(bowler, n), "默认个人冷却 " + seconds + " 秒");
+  }
   const mask = jobs.find(r => r.name === "傀儡师");
   assert.equal(jobs.length, 9);
   assert.equal(mask.job.group, "先锋");
@@ -109,6 +122,20 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   assert.deepEqual(points(id, rules), points(id));
   rules.types.shield.points = 1;
   assert.deepEqual(points(id, rules), [7, 4, 3, 0]);
+});
+
+test("recruitment, the mole's report and bowling use separate outcome branches", () => {
+  assert.deepEqual(points("shepherd.recruit"), [8, 0]);
+  assert.deepEqual(points("mole.report"), [5, 0, 0]);
+  assert.deepEqual(find("mole.report").cases.map(c => c.used), [true, true, false]);
+  assert.deepEqual(points("bowler.throw"), [6, 4, 5, 5, 0, 0]);
+  assert.deepEqual(find("bowler.throw").cases.map(c => c.used), [true, true, true, true, true, false]);
+  const rules = structuredClone(model);
+  rules.types.point.points = 1;
+  assert.deepEqual(points("mole.report", rules), [4, 0, 0]);
+  assert.deepEqual(points("shepherd.recruit", rules), points("shepherd.recruit"));
+  rules.types.poison.points = 2;
+  assert.deepEqual(points("bowler.throw", rules), [6, 4, 3, 3, 0, 0]);
 });
 
 test("one effect may have many operations, a duplicate contributes nothing", () => {
@@ -255,7 +282,7 @@ test("published action ceilings and worked examples use the current catalogue", 
   for (const r of roles) for (const m of r.moves) {
     const row = actions.find(row => row[0] === "`"+m.id+"`");
     assert.ok(row && row[2].split(" · ")[0] === r.name, m.id);
-    assert.equal(row[1],r.kind === "rat" ? r.duty : r.kind === "style" ? "厨师流派" : r.duty+"工具");
+    assert.equal(row[1],r.kind === "style" ? "厨师流派" : r.kind === "tool" ? r.duty+"工具" : r.duty);
     assert.equal(row[3],String(Budget.peak(model,{moves:[m]}) ?? "随本轮"),m.id);
     for (const c of m.cases) {
       const {direct,primary,extra,value} = Budget.score(model,m,c);

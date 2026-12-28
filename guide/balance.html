@@ -45,6 +45,7 @@ header .links a{color:var(--light);font-weight:600;text-decoration-thickness:1px
 .limit b{font-weight:740;font-size:21px}#moves{margin-bottom:12px;max-width:22em}
 .step{padding-top:16px;margin-top:17px;border-top:1px solid var(--line)}
 #cases{margin:8px 0 12px}.case{flex:1 0 125px;text-align:left;min-height:69px;padding:9px 12px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;line-height:1.5;font-weight:610}
+#cases:has(> :nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 .case small{margin-top:4px;font-weight:500;font-size:13px}.case[aria-pressed=true] small{color:var(--amber)}
 .breakdown{border-radius:12px;background:var(--sun);padding:15px 16px;display:grid;grid-template-columns:auto 1fr;gap:19px;align-items:center}
 .tally{display:flex;align-items:baseline;gap:4px;white-space:nowrap}.tally strong{font-size:44px;font-weight:780;line-height:1.2;letter-spacing:-.035em}
@@ -89,6 +90,7 @@ footer{padding:20px 0 38px;font-size:13px;color:var(--soft)}
 header svg{width:60px}.side .hint{margin:6px 0}.side .soft{padding:8px 10px;margin-top:8px}.entry b{font-size:15px}
 }
 @media(max-width:600px){
+#cases:has(> :nth-child(6)){grid-template-columns:repeat(2,minmax(0,1fr))}
 header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:13px;gap:15px}header .mark{font-size:10px}header svg{width:48px}
 .wrap{padding-inline:11px}.card{padding:14px}.entry b,.entry .n{font-size:13px}.entry .between{gap:2px 3px}
 .pills{gap:5px}.pills button{padding:5px 7px}button,select{min-height:44px}.lead{padding-block:10px}.lead p{font-size:13px}
@@ -159,15 +161,15 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <details><summary>计算方法与边界</summary>
 <p><b>直接点 D</b> 是这次真正成立的独立结果点值之和。主项 P 取最高点，附项 B 取其他结果合计，最多计 <b id="cap"></b> 分。保留 D 是为了让被截去的附效仍然可见。</p>
 <p><b>局面分</b> 为 P ＋ B ＋ 发动条件 A ＋ 使用机会 F ＋ 应对压力 R − 自身风险 C，最低 0。没有直接结果时整招为 0，即使这次已经消耗冷却。互斥局面分开，单次上限取最高的一条，不给可选项固定加分。</p>
-<ul><li>1 点为弱线索，2 点为一次明确变化，3 点为持续信息、资源或路线，4 点为转移位置、抓持风险、权限或任务终点，5 点为挡下或解除一次活鼠抓持。</li>
-<li>A 从窄窗口、局部条件到自主或全图。F 从慢于 45 秒、超过 15 至 45 秒、至多 15 秒或按需使用。以默认参数从耗尽回到可启动门槛计。</li>
+<ul><li>1 点为弱线索，2 点为一次明确变化，3 点为持续信息、资源、路线或短时眩晕，4 点为转移位置、抓持风险、权限、任务终点或施加中毒，5 点为挡下或解除一次活鼠抓持，或改变本局胜负归属。</li>
+<li>A 从窄窗口、局部条件到自主或全图。F 从每局限一次或慢于 45 秒、超过 15 至 45 秒、至多 15 秒或按需使用。以默认参数从耗尽回到可启动门槛计。</li>
 <li>R 从可提前规避、能事后补救到缺少直接回应。C 从无额外承诺、消耗或暴露到真死等严重后果。四项均取 0、1、2。</li></ul>
 <p>这是一套有上限的设计估值。分值和档距尚未由玩家校准，同分可能对应完全不同的对局。角色上限不相加，参考占用也不能换算成胜率。</p>
 </details>
 </section>
 <section class="card notes">
 <div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
-<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，保持笼位和房规不变，关闭任务点和法阵换场。记录实际任务差异，顺序对调再试一次。</p>
+<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，保持笼位和房规不变，关闭任务点和法阵换场。三种支援与七种流派共 21 组。牧羊人局另记策反时刻和被替换的职业。记录实际任务差异，顺序对调再试一次。</p>
 <div class="line"><label class="pick">第五席<select id="support"></select></label></div>
 <div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
 </section>
@@ -185,8 +187,8 @@ const catalogue = __ABILITIES__;
 const model = __EFFECTS__;
 const $ = id => document.getElementById(id);
 const initial = structuredClone({catalogue, model});
-const kinds = {rat:"鼠队", style:"厨师", tool:"通用"};
-const defaultId = {rat:"shaman",style:"cloak",tool:"breath"};
+const kinds = {rat:"鼠队", style:"厨师", ally:"内鬼", tool:"通用"};
+const defaultId = {rat:"shaman",style:"cloak",ally:"mole",tool:"breath"};
 const roleById = id => catalogue.find(r=>r.id===id);
 let role = roleById("shaman"), part = 0, selected = 0;
 
@@ -248,6 +250,7 @@ function sidebar(){
   $("list").replaceChildren(...items);
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
     role.moves.length>1?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
+    role.kind==="ally"?"内鬼鼠只由牧羊人策反产生，随厨师胜负。报点和策反分开计。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
 
@@ -313,7 +316,7 @@ function results(){
   sidebar();team();
 }
 
-const levels={A:["窄窗口","局部条件","自主或全图"],F:["超过 45 秒","16–45 秒","按需或短间隔"],R:["事前可防","事后可补救","缺少回应"],C:["无额外承诺","资源或暴露","严重损失"]};
+const levels={A:["窄窗口","局部条件","自主或全图"],F:["限一次或超过 45 秒","16–45 秒","按需或短间隔"],R:["事前可防","事后可补救","缺少回应"],C:["无额外承诺","资源或暴露","严重损失"]};
 function draw(){
   const r=actual(),m=currentMove();
   $("borrow").hidden=!role.moves[0].delegates;

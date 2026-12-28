@@ -32,8 +32,8 @@ def build():
     jobs = [idea["job"] for idea in ideas if "job" in idea]
     if Counter(job["group"] for job in jobs) != {"先锋": 3, "游侠": 3, "支援": 3}:
         raise ValueError("Expected three rat jobs in each of the three teams")
-    if sum(bool(idea.get("chefStyle")) for idea in ideas) != 5:
-        raise ValueError("Expected five chef styles")
+    if sum(bool(idea.get("chefStyle")) for idea in ideas) != 7:
+        raise ValueError("Expected seven chef styles")
     for idea in ideas:
         if idea["status"] not in {"进阶", "QoL", "原版可试"}:
             raise ValueError(f"Unknown status in {idea['name']}")

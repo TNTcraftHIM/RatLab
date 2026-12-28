@@ -1,4 +1,5 @@
 """Validate the ability catalogue and embed it in the offline budget page."""
+import csv
 import json
 import math
 import re
@@ -49,9 +50,9 @@ def check_effects(effects):
     if not isinstance(effects, dict) or set(effects) != {"reference", "extraLimit", "types"}:
         raise ValueError("Expected reference, extraLimit and types in effects.json")
     reference = effects["reference"]
-    if (not isinstance(reference, dict) or set(reference) != {"rat", "style", "tool"} or
+    if (not isinstance(reference, dict) or set(reference) != {"rat", "style", "ally", "tool"} or
             any(type(n) is not int or n <= 0 for n in reference.values())):
-        raise ValueError("Expected positive integer references for rat, style and tool")
+        raise ValueError("Expected positive integer references for rat, style, ally and tool")
     limit = effects["extraLimit"]
     if type(limit) is not int or limit < 0:
         raise ValueError("Invalid secondary effect limit")
@@ -133,9 +134,12 @@ def check_cases(move, positive):
         if not results <= positive:
             raise ValueError(f"Unknown or non-scoring results {results - positive} in {name} / {label}")
         # One grab has one outcome, just as one movement step uses one locomotion mode.
-        if (len(results & {"free", "drop", "redirect", "shield"}) > 1 or
-                len(results & {"glide", "climb", "kick"}) > 1):
+        if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
+                len(results & {"glide", "climb", "kick"}) > 1 or
+                ("poison" in results and results & {"stun", "passenger"})):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
+        if "passenger" in results and "stun" not in results:
+            raise ValueError(f"A thrown live rat is stunned only on impact with a target: {name} / {label}")
         if "fall" in results and not results & {"glide", "climb"}:
             raise ValueError(f"Fall-distance reset requires gliding or climbing in {name} / {label}")
         covered.update(results)
@@ -151,8 +155,10 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Expected lists of roles and ideas")
     for role in roles:
         require_text(role, "id name kind duty")
-    if Counter(r["kind"] for r in roles) != {"rat": 9, "style": 5, "tool": 2}:
-        raise ValueError("Expected nine jobs, five chef styles and two tools")
+    if Counter(r["kind"] for r in roles) != {"rat": 9, "style": 7, "ally": 1, "tool": 2}:
+        raise ValueError("Expected nine jobs, seven chef styles, one recruited ally and two tools")
+    if [(r["id"], r["name"]) for r in roles if r["kind"] == "ally"] != [("mole", "内鬼鼠")]:
+        raise ValueError("The recruited mole must be separate from drawable jobs and chef styles")
     expected = Counter()
     for idea in ideas:
         require_text(idea, "status")
@@ -166,6 +172,10 @@ def validate(roles, ideas, effects=None):
             raise ValueError(f"Invalid chefStyle for {idea['name']}")
         if idea.get("chefStyle"):
             expected[idea["name"], "style", "主技"] += 1
+        if "chefAlly" in idea:
+            if idea["chefAlly"] is not True or any(k in idea for k in ("job", "chefStyle", "chefTool")):
+                raise ValueError(f"Invalid recruited identity: {idea['name']}")
+            expected[idea["name"], "ally", "策反身份"] += 1
         if "chefTool" in idea:
             require_text(idea, "chefTool")
             expected[idea["name"], "tool", idea["chefTool"]] += 1
@@ -173,9 +183,14 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Ability roles and duties disagree with ideas.json")
     # Match names to actual IDs. Comparing the two name sets alone misses a swap within a duty.
     host = (HERE.parent / "src/RatLab.Advanced/Settings/HostOptions.cs").read_text(encoding="utf-8")
-    labels = {key.lower(): title for key, title in re.findall(
-        r'^\s*\[(?:Job|ChefStyle)\.(\w+)\]\s*=.*,\s*"([^"]+)"\s*\)', host, re.M)}
-    if labels != {r["id"]: r["name"] for r in roles if r["kind"] != "tool"}:
+    with (HERE.parent / "src/RatLab.Advanced/Text/roles.tsv").open(encoding="utf-8") as stream:
+        titles = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
+    entries = re.findall(r'^\s*\[(Job|ChefStyle)\.(\w+)\]\s*=\s*(?:Rat|Style)\(\1\.\2\)', host, re.M)
+    labels = {name.lower(): titles.get(("job." if kind == "Job" else "style.") + name.lower())
+              for kind, name in entries}
+    if titles.get("job.mole") != next((r["name"] for r in roles if r["id"] == "mole"), None):
+        raise ValueError("The recruited mole label disagrees with the in-game roster")
+    if labels != {r["id"]: r["name"] for r in roles if r["kind"] in {"rat", "style"}}:
         raise ValueError("A roster ID does not match its game label in HostOptions")
     supports = {r["id"] for r in roles if r["duty"] == "支援"}
     if supports != {"shaman", "medium", "magician"}:

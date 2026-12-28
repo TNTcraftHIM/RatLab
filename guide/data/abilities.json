@@ -106,34 +106,34 @@
     "moves": [
       {
         "id": "puppeteer.mask",
-        "name": "套上傀儡",
-        "intent": "借活队友或尸体的皮肤和帽子引开厨师。被抓时让外层留在厨师手中，自己脱身。",
+        "name": "伪装",
+        "intent": "借活队友或鼠尸的皮肤和帽子引开厨师。厨师抓走被模仿的目标，自己脱身。",
         "mechanisms": ["信息与误导", "机动与位置", "资源"],
-        "trigger": "技能就绪且本人饱食度高于 5%。双方在笼外、空手且未读条，按 F 套上 0.75 以内无遮挡的最近合格活队友或尸体。随时再按 F 脱下。单鼠局不入池。",
-        "cost": "成功套上就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动脱下。维持没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
+        "trigger": "技能就绪且本人饱食度高于 5%。双方在笼外、空手且未读条，按 F 伪装成 0.75 以内无遮挡的最近合格活队友或鼠尸。随时再按 F 解除伪装。单鼠局不入池。",
+        "cost": "伪装成功就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动解除。伪装没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
         "resourceKey": "self.puppeteer.mask",
         "counter": "留意两鼠合到一起的位置。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
-        "metric": "固定路线和抓取时机，比较不套、套活队友和套尸体。记下厨师手中对象、本人再被抓的时间、队友停工时长和饱食消耗。",
+        "metric": "固定路线和抓取时机，比较不伪装、模仿活队友和模仿鼠尸。记下厨师手中对象、本人再被抓的时间、队友停工时长和饱食消耗。",
         "tags": ["活队友", "尸体", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
-          {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。活鼠须能自主行动，尸体须已交出控制权", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，尸体须已交出控制权", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
           {"op": "choose_shell", "effect": "双方空手，选择 0.75 以内无遮挡的最近合格目标。本人读条时不能套，目标读条时跳过该目标", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
-          {"op": "pay_hunger", "effect": "套上时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
-          {"op": "start_cooldown", "effect": "成功套上时开始 20 秒个人冷却，失败不计时，冷却期间不能重套", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
+          {"op": "pay_hunger", "effect": "伪装成功时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "start_cooldown", "effect": "伪装成功时开始 20 秒个人冷却，失败不计时，冷却期间不能再次伪装", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
           {"op": "drain_hunger", "effect": "维持期间每秒额外扣本人 1 个百分点饱食度，耗尽结束", "source": "src/RatLab.Advanced/Puppet.cs#Tick"},
-          {"op": "move_shell", "effect": "外层身体跟随傀儡师的位置，由傀儡师控制移动", "source": "src/RatLab.Advanced/Puppet.cs#Follow"},
-          {"op": "wear_shell", "effect": "本人模型借用外层皮肤。套尸体时也保留本人的步态和表情", "source": "src/RatLab.Advanced/PuppetLook.cs#Tick"},
-          {"op": "borrow_hat", "effect": "本人暂时戴上外层鼠的帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hat"},
-          {"op": "hide_shell", "effect": "暂时隐藏外层鼠的真实身体和帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hide"},
+          {"op": "move_shell", "effect": "被模仿的身体跟随傀儡师的位置，由傀儡师控制移动", "source": "src/RatLab.Advanced/Puppet.cs#Follow"},
+          {"op": "wear_shell", "effect": "本人借用目标皮肤。模仿鼠尸时也保留本人的步态和表情", "source": "src/RatLab.Advanced/PuppetLook.cs#Tick"},
+          {"op": "borrow_hat", "effect": "本人暂时戴上目标的帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hat"},
+          {"op": "hide_shell", "effect": "暂时隐藏目标的真实身体和帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hide"},
           {"op": "follow_actor", "effect": "活队友的镜头跟随傀儡师", "source": "src/RatLab.Advanced/PuppetView.cs#Follow"},
           {"op": "block_control", "effect": "活队友暂停角色操作，语音照常", "source": "src/RatLab.Advanced/PuppetView.cs#Control"},
           {"op": "block_emote", "effect": "活队友暂时不能自行选择表情", "source": "src/RatLab.Advanced/PuppetView.cs#Emote"},
           {"op": "catch_teammate", "effect": "厨师抓住活队友，傀儡师脱身", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
           {"op": "catch_corpse", "effect": "厨师抓住尸体，傀儡师脱身，没有活鼠被抓", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
-          {"op": "record_grab", "effect": "外层一旦被抓就结束伪装，即使下一次更新前厨师又松手", "source": "src/RatLab.Advanced/Puppet.cs#Grabbed"},
-          {"op": "release_early", "effect": "套用期间可随时再按 F 脱下，不检查或重算冷却", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
-          {"op": "release_shell", "effect": "主动脱下、饱食耗尽、被抓、被换位、百变换招或身体不再合格时解除关系并复原外观", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
+          {"op": "record_grab", "effect": "目标一旦被抓就结束伪装，即使下一次更新前厨师又松手", "source": "src/RatLab.Advanced/Puppet.cs#Grabbed"},
+          {"op": "release_early", "effect": "伪装期间可随时再按 F 解除，不检查或重算冷却", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
+          {"op": "release_shell", "effect": "主动解除、饱食耗尽、被抓、被换位、百变换招或身体不再合格时解除关系并复原外观", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
         ],
         "purpose": "脱困",
         "baseline": "同一路线、同一次抓取本会抓到本人。队友能独立行动，尸体留在原地。",
@@ -149,10 +149,10 @@
         "cases": [
           {"name": "厨师抓到活队友", "results": ["pose", "redirect"], "used": true},
           {"name": "厨师抓到尸体", "results": ["pose", "shield"], "used": true},
-          {"name": "未被抓就脱下", "results": ["pose"], "used": true},
+          {"name": "未被抓就解除伪装", "results": ["pose"], "used": true},
           {"name": "起手条件不足", "results": [], "used": false}
         ],
-        "reason": "皮肤、帽子和隐藏外层合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
+        "reason": "皮肤、帽子和隐藏目标合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
@@ -267,7 +267,7 @@
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
           {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
-          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、脱下傀儡外层，清空挣脱连按进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
+          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空挣脱连按进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
           {"op": "check_cage", "effect": "入笼后按当前技能判定，只有通灵师和魔术师仍可施放", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
@@ -339,7 +339,7 @@
           {"op": "restore_body", "effect": "归位时恢复对原身的控制并移除临时幽灵，原身在笼中则仍在笼中", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "kill_body", "effect": "若超时则原身死亡，保留同一只幽灵及其持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "spend_reserve", "effect": "离体结束时按实际时长扣一次储备，最少扣 3 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"},
-          {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正套着的尸体", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
+          {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正在模仿的鼠尸", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
           {"op": "inhabit_body", "effect": "永久借尸，原身死亡。本人以原饱食度在尸体处继续存活，原主的幽灵不受影响", "source": "src/RatLab.Advanced/Projection.cs#Inhabit"},
           {"op": "keep_reserve", "effect": "按玩家和技能建立个人储备，归位和借尸都沿用同一份离体储备，换身体不重置", "source": "src/RatLab.Advanced/Jobs.cs#PrepareEnergy"}
         ],
@@ -378,7 +378,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼、原地空换和傀儡外层。换到傀儡师时先脱下外层。有其他人可换就跳过上次目标，只有一人仍可换。",
+        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼、原地空换、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣饱食度、不进冷却。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -420,7 +420,7 @@
         "tags": ["预警", "全图", "快照", "同流派限一人"],
         "atoms": [
           {"op": "warn_targets", "effect": "起手时锁定全图能自由行动的笼外活鼠，向它们预警 1.8 秒", "source": "src/RatLab.Advanced/Listening.cs#Begin"},
-          {"op": "snapshot", "effect": "预警结束时只检查起手名单，记录仍在笼外自由行动且水平速度大于 0.5 的鼠的位置。傀儡师的外层不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
+          {"op": "snapshot", "effect": "预警结束时只检查起手名单，记录仍在笼外自由行动且水平速度大于 0.5 的鼠的位置。傀儡师正在模仿的队友不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
           {"op": "show_marker", "effect": "仅敲锅的厨师看见固定标记。首个位置随个人状态显示，其余由 Echo 补充，均在判定 1.5 秒后消失", "source": "src/RatLab.Advanced/NativeHud.cs#Feedback"}
         ],
         "purpose": "侦察",
@@ -591,6 +591,154 @@
         ],
         "reason": "票面变化和提示只提供一次匿名信号。跳过或用物件骗掉都有效，无法用信号识别真正的触发者。",
         "budget": {"A": 1, "F": 1, "R": 0, "C": 0}
+      }
+    ]
+  },
+  {
+    "id": "shepherd",
+    "name": "牧羊人",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "shepherd.recruit",
+        "name": "策反",
+        "intent": "在送笼和放走眼前的活鼠之间选择，换一名能为厨师报点的同伴。",
+        "mechanisms": ["交互与任务", "资源"],
+        "trigger": "抱住未眩晕的活鼠时按左 Shift 或手柄 RT。还须有另一只在线、存活、未眩晕、未被傀儡师模仿且能自主控制身体的笼外鼠。单鼠局不抽牧羊人。",
+        "cost": "成功后用掉本局唯一一次策反，放走手中鼠，放弃这次送笼和关押分。内鬼鼠死亡或离线也不补名额。条件不符不消耗。",
+        "resourceKey": "self.shepherd.recruit",
+        "counter": "被抓前分散行动。策反一旦成功无法反悔。其余鼠可用转角和遮挡切断内鬼鼠的视线。",
+        "metric": "固定第一次抱鼠的位置和任务进度，对照送笼与策反。分别记对手剩余人数、首次有效报点、下一次抓捕和被策反者的参与意愿。",
+        "tags": ["改换阵营", "每局一次", "活鼠", "免饿"],
+        "atoms": [
+          {"op": "check_hold", "effect": "核对手中活鼠与厨师的双向持有关系，已策反、目标眩晕或失去控制权时拒绝", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "check_opponent", "effect": "除目标外还须有合格的在线笼外活鼠，防止直接策反最后一只", "source": "src/RatLab.Advanced/Shepherd.cs#HasTeammate"},
+          {"op": "let_go", "effect": "按原版流程放手，放弃这次送笼机会。放手失败不改阵营", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "use_recruit", "effect": "成功后本局不再恢复策反名额", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "replace_job", "effect": "被策反者改为内鬼鼠，替换原职业及其技能", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
+          {"op": "exclude_alive", "effect": "判定对手全灭时不计内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AnyOpponent"},
+          {"op": "exclude_cage", "effect": "判定对手全部入笼时不要求关住内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AccountedFor"},
+          {"op": "score_side", "effect": "内鬼鼠随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
+          {"op": "fill_hunger", "effect": "策反成功补满内鬼鼠的饱食度", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "maintain_hunger", "effect": "内鬼鼠当前活鼠身体保持满饱食度，复活后仍有效", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
+          {"op": "identify_mole", "effect": "在记分榜标明内鬼身份", "source": "src/RatLab.Advanced/MoleResult.cs#Name"}
+        ],
+        "purpose": "策反",
+        "baseline": "厨师继续抱着一只敌鼠，可以送笼。这只鼠仍为鼠队作战。",
+        "groups": {
+          "gate": ["check_hold", "check_opponent"],
+          "risk": ["let_go"],
+          "pay": ["use_recruit"],
+          "recruit": ["replace_job", "exclude_alive", "exclude_cage", "score_side"],
+          "fed": ["fill_hunger", "maintain_hunger"],
+          "tell": ["identify_mole"]
+        },
+        "cases": [
+          {"name": "放走并策反活鼠", "results": ["recruit", "fed"], "used": true},
+          {"name": "目标不合格或已用过", "results": [], "used": false}
+        ],
+        "reason": "改职业、清场条件和胜负归属共同实现一次策反。主动放手计机会成本，不能再计解救。免饿单列，后来按 F 报点是内鬼鼠自己的决定。",
+        "budget": {"A": 0, "F": 0, "R": 2, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "bowler",
+    "name": "保龄球投手",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "bowler.throw",
+        "name": "投掷",
+        "intent": "瞄准跑动路线，投出手中鼠撞晕目标，或投出鼠药瓶让一只鼠中毒。",
+        "mechanisms": ["控制", "资源", "机动与位置"],
+        "trigger": "手中有活鼠、鼠尸或仍有药量的鼠药瓶，瞄准后按左 Shift 或手柄 RT。弧线预警 0.3 秒，锁定最远 6 米的起手瞄准点。途中只取墙前首个有效目标。",
+        "cost": "预警开始即进入主技冷却。开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。投出活鼠就放弃这次送笼。药瓶只有命中才扣一次药量。",
+        "resourceKey": "self.bowler.throw",
+        "counter": "看到弧线就横移或绕墙。躲药瓶还要离开落点 0.4 米以内的范围。投手扔空后，趁他回头捡瓶转点。",
+        "metric": "按活鼠、尸体和药瓶分组。分别记起手中断、首个命中对象、两只鼠的眩晕时间、药量变化和命中后是否重新抓住。",
+        "tags": ["弧线预警", "活鼠", "尸体", "鼠药瓶", "首次命中"],
+        "atoms": [
+          {"op": "check_load", "effect": "核对手中鼠的持有关系，或鼠药瓶的药量、持有人和可投状态", "source": "src/RatLab.Advanced/Bowling.cs#Ready"},
+          {"op": "lock_aim", "effect": "起手固定准星落点，脱手前按实际手位重算抛物线，不追踪移动的鼠", "source": "src/RatLab.Advanced/Bowling.cs#Prepare"},
+          {"op": "warn_arc", "effect": "投出前显示 0.3 秒弧线预警", "source": "src/RatLab.Advanced/Bowling.cs#Warn"},
+          {"op": "spend_throw", "effect": "预警开始时消耗本次主技能机会，活鼠、尸体和药瓶共用计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
+          {"op": "release_load", "effect": "复核手中目标并放手，出手后须重新抓鼠或捡瓶", "source": "src/RatLab.Advanced/Bowling.cs#Release"},
+          {"op": "move_rat", "effect": "被投出的鼠沿抛物线移动，碰撞后结束飞行", "source": "src/RatLab.Advanced/Bowling.cs#Move"},
+          {"op": "move_bottle", "effect": "鼠药瓶脱手后沿抛物线飞出", "source": "src/RatLab.Advanced/BowlingPoison.cs#Throw"},
+          {"op": "first_hit", "effect": "沿实际经过的路线取首个无遮挡的有效目标，跳过被投出的鼠", "source": "src/RatLab.Advanced/Bowling.cs#First"},
+          {"op": "splash_target", "effect": "药瓶没有直击且先触地时，在落点 0.4 米以内只选最近的无遮挡自由鼠", "source": "src/RatLab.Advanced/Bowling.cs#Splash"},
+          {"op": "stun_target", "effect": "鼠或尸体命中另一只自由鼠，使目标进入原版眩晕 2 秒", "source": "src/RatLab.Advanced/Bowling.cs#Finish"},
+          {"op": "stun_passenger", "effect": "撞中目标时，被投出的鼠若还活着也眩晕 2 秒", "source": "src/RatLab.Advanced/Bowling.cs#Finish"},
+          {"op": "apply_poison", "effect": "仅一只有效目标受到原版鼠药效果，直击与触地择一", "source": "src/RatLab.Advanced/BowlingPoison.cs#Hit"},
+          {"op": "spend_dose", "effect": "命中扣一份药量，空投不扣", "source": "src/RatLab.Advanced/BowlingPoison.cs#Hit"}
+        ],
+        "purpose": "截击",
+        "baseline": "厨师继续持鼠或持瓶。普通放手不会通过这次碰撞让另一只鼠眩晕或中毒。",
+        "groups": {
+          "gate": ["check_load", "first_hit", "splash_target"],
+          "tell": ["warn_arc"],
+          "pay": ["spend_throw", "spend_dose"],
+          "risk": ["release_load"],
+          "process": ["lock_aim", "move_rat", "move_bottle"],
+          "stun": ["stun_target"],
+          "passenger": ["stun_passenger"],
+          "poison": ["apply_poison"]
+        },
+        "cases": [
+          {"name": "活鼠撞中自由鼠", "results": ["stun", "passenger"], "used": true},
+          {"name": "尸体撞中自由鼠", "results": ["stun"], "used": true},
+          {"name": "药瓶直接命中", "results": ["poison"], "used": true},
+          {"name": "药瓶落点命中最近一只", "results": ["poison"], "used": true},
+          {"name": "预警后中断或投空", "results": [], "used": true},
+          {"name": "起手无合格投掷物", "results": [], "used": false}
+        ],
+        "reason": "一次只投一种东西。两只活鼠各眩晕 2 秒，不能合成一只鼠眩晕 4 秒。药瓶只结算一次原版中毒，直击和落点不会叠加，也不会附送眩晕。飞行与落点选择属于过程。",
+        "budget": {"A": 1, "F": 1, "R": 0, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "mole",
+    "name": "内鬼鼠",
+    "kind": "ally",
+    "duty": "策反身份",
+    "moves": [
+      {
+        "id": "mole.report",
+        "name": "报点",
+        "intent": "把此刻看得见的自由鼠位置告诉牧羊人，让厨师决定下一步追谁。",
+        "mechanisms": ["信息与误导"],
+        "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
+        "cost": "报点成功发动就开始个人冷却，视野里没有目标也计时。按开局鼠数 1–7、8–11、12 只及以上分别等 30、26、22 秒。死亡复活保留身份和剩余冷却。",
+        "resourceKey": "self.mole.report",
+        "counter": "避开内鬼的视线，借墙角或障碍物掩护。进入视野后及时改道，快照不会跟着你移动。",
+        "metric": "记录命中几只、厨师是否改道、到达标记时目标是否还在。另测视野外、墙后、笼中和多人同时可见。",
+        "tags": ["策反后获得", "仅厨师可见", "视野", "位置快照"],
+        "atoms": [
+          {"op": "read_view", "effect": "按键时读取内鬼鼠当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
+          {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
+          {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
+          {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
+          {"op": "send_points", "effect": "把各目标当时的位置只发给厨师", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
+          {"op": "show_points", "effect": "原地标记保留 1.5 秒，不持续追踪", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"}
+        ],
+        "purpose": "侦察",
+        "baseline": "内鬼鼠已改换阵营并免饿，厨师尚未从这次按键收到位置。",
+        "groups": {
+          "gate": ["read_view", "check_view", "check_target"],
+          "pay": ["spend_report"],
+          "point": ["send_points", "show_points"]
+        },
+        "cases": [
+          {"name": "看见至少一只自由鼠", "results": ["point"], "used": true},
+          {"name": "已报点但没有可见目标", "results": [], "used": true},
+          {"name": "身份或视角不合格", "results": [], "used": false}
+        ],
+        "reason": "一次报点只提供同一时刻的一批位置。目标人数另记。身份替换和免饿已经在策反时成立，不随报点重复计入。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
       }
     ]
   },

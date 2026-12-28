@@ -43,6 +43,7 @@ class UpgradePackage(unittest.TestCase):
         (self.artifacts / "plugins/RatLab.Multiplayer.dll").write_bytes(b"MZold")
         for item in ("Card", "Guide", "Balance"):
             (self.artifacts / "guide" / f"RatLab-{item}.html").write_bytes(b"guide")
+        self.notes.with_name("install.en.md").write_bytes(b"English quick start")
         self.panel.write_text(f'public const string Version = "{package.VERSION}";', encoding="utf-8")
         # A patch release can keep the previous wire protocol.
         session.write_text('internal const string Channel = "ratlab.advanced.v7";', encoding="utf-8")
@@ -83,10 +84,11 @@ class UpgradePackage(unittest.TestCase):
 
         with ZipFile(self.dist / self.full) as full, ZipFile(self.dist / self.update) as update:
             self.assertEqual(sorted(self.expected), sorted(update.namelist()))
-            docs = {"RatLab-Docs/README.txt", "RatLab-Docs/BepInEx-changelog.txt",
+            docs = {"RatLab-Docs/README.txt", "RatLab-Docs/README.en.md", "RatLab-Docs/BepInEx-changelog.txt",
                     "RatLab-Docs/RatLab-Guide.html", "RatLab-Docs/RatLab-Card.html", "RatLab-Docs/RatLab-Balance.html"}
             self.assertEqual(sorted(set(self.expected) | docs | {"winhttp.dll"}), sorted(full.namelist()))
             self.assertEqual(b"loader", full.read("winhttp.dll"))
+            self.assertEqual(b"English quick start", full.read("RatLab-Docs/README.en.md"))
             self.assertEqual(b"loader notes", full.read("RatLab-Docs/BepInEx-changelog.txt"))
             self.assertEqual(self.notes.read_text(encoding="utf-8").encode("utf-8-sig"), full.read("RatLab-Docs/README.txt"))
             for path, data in self.expected.items():
