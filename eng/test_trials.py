@@ -19,7 +19,7 @@ def pair(key, a, b, **changes):
                 厨师代号="C1", 厨师流派="敲锅听声", 鼠数="5", 先锋="诈骗师+格斗者", 游侠="侦察员+飞鼠",
                 组队方式="熟人语音", 主要假设="通灵师加快首项", 观察终点="首项任务秒", 观察窗="整局", 配对编号=key)
     base.update(changes)
-    return [dict(base, 局序="1", 基线或改动="基线", 支援="跳板鼠", 首项任务秒=a),
+    return [dict(base, 局序="1", 基线或改动="基线", 支援="魔术师", 首项任务秒=a),
             dict(base, 局序="2", 基线或改动="改动", 支援="通灵师", 首项任务秒=b)]
 
 
@@ -48,7 +48,7 @@ class TrialTests(unittest.TestCase):
         a, b = pair("R", "1.2", "1.1")
         rows = pair("P", 52, 45) + pair("Q", 51, 56, 厨师流派="隐身鬼") + [dict(b, 局序=1), dict(a, 局序=2)]
         text = report(rows)
-        for fragment in ("R BA", "中位差 -7", "中位差 +5", "中位差 -0.1"):
+        for fragment in ("支援 魔术师 → 通灵师", "R BA", "中位差 -7", "中位差 +5", "中位差 -0.1"):
             self.assertIn(fragment, text)
 
     def test_missing_and_incomplete(self):

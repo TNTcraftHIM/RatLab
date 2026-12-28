@@ -24,7 +24,7 @@ internal static class Swap
         var candidates = new List<RatController>();
         foreach (var other in game.RatControllers)
         {
-            if (!other || other == rat || !Available(other))
+            if (!other || other == rat || Puppet.IsShell(other) || !Available(other))
                 continue;
             // 离体中的活鼠仍是合法目标。原版单人陪练也暂时没有控制者。
             if (!game.InTestModeVar.Value && other != Projection.Body &&
@@ -44,6 +44,8 @@ internal static class Swap
         int previous = candidates.FindIndex(other => other.OwnerClientId == _lastTarget);
         int index = SwapRules.Draw(candidates.Count, previous, n => Random.Range(0, n));
         var target = candidates[index];
+        if (Puppet.IsActor(target))
+            Puppet.Release();
         Exchange(rat, target);
         _lastTarget = target.OwnerClientId;
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。

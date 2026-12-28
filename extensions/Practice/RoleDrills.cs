@@ -100,39 +100,64 @@ internal static partial class Exercises
         return Vector3.zero;
     }
 
-    private static void EnterBowl()
+    private static RatController _puppetTarget;
+    private static int _originalSkin, _originalHat;
+
+    private static void ResetPuppetTarget()
     {
-        if (Rat.EnteredObject || Rat.IsHeldByChef || Rat.HeldObject)
+        PuppetPracticeView.Reset();
+        if (!_puppetTarget || !_puppetTarget.IsSpawned)
             return;
-        var bowl = Object.FindObjectsByType<RatEnterable>(FindObjectsSortMode.None)
-            .FirstOrDefault(b => b.IsSpawned && !b.EnteredBy && b.TryGetComponent<PickUpInteractable>(out var item) &&
-                item.ItemId == "bowl" && b.CanBeInteractedBy(Rat));
-        if (!bowl)
-        {
-            Room.Toast("没有空碗可用");
-            return;
-        }
-        var spot = Floor(_center + _forward);
-        FaceChef(Floor(_center + Vector3.forward * 1.25f), spot);
-        FaceRat(Rat, spot, _center + Vector3.up * .1f);
-        bowl.CompleteInstantInteraction(Rat);
+        _puppetTarget.RatAnimation.SetSkin(_originalSkin);
+        _puppetTarget.HatIndexVar.Value = _originalHat;
+        _puppetTarget = null;
     }
 
-    private static void JumpHelper()
+    private static void PreparePuppetTarget(bool corpse)
     {
         var helper = Mice[1];
-        if (!helper.IsGroundedOrClimbing || helper.IsHeldByChef || helper.IsStunnedOrDead())
-            return;
-        // 仅在同步调用借跳判定时让本机代按。下一步仍由原版处理起跳、撞顶和落地。
-        var seat = helper.ControllingClientIdVar;
-        ulong previous = seat.Value;
-        try
+        if (!_puppetTarget)
         {
-            seat.Value = helper.OwnerClientId;
-            Springboard.Jump(helper, true);
-            HarmonyLib.AccessTools.FieldRefAccess<RatController, bool>(helper, "inputJumpStart") = true;
+            // 陪练和本机共用网络所有者，默认外观相同。只改陪练，换课时恢复。
+            _puppetTarget = helper;
+            var model = helper.RatAnimation;
+            _originalSkin = model.RatMaterials.IndexOf(model.GetRatMaterial());
+            _originalHat = helper.HatIndexVar.Value;
+            var own = Rat.RatAnimation.GetRatMaterial();
+            int other = model.RatMaterials.FindIndex(material => material && material != own);
+            if (other >= 0)
+                model.SetSkin(other);
+            var hat = _game.RatHats.FirstOrDefault(h => h && !h.NeedsUnlock);
+            helper.HatIndexVar.Value = Rat.HatIndexVar.Value < 0 && hat ? hat.Id : -1;
         }
-        finally { seat.Value = previous; }
+        helper.ControllingClientIdVar.Value = VesselSeat;
+        var side = Vector3.Cross(Vector3.up, _forward);
+        var start = Floor(_center + _forward);
+        var next = Floor(start - _forward * .62f + side * .08f);
+        FaceRat(Rat, start, next + Vector3.up * .09f);
+        FaceRat(helper, next, start + Vector3.up * .09f);
+        FaceChef(Floor(_center - _forward * .55f), start);
+        for (int i = 2; i < Mice.Length; i++)
+            FaceRat(Mice[i], Floor(_center - _forward * 1.35f + side * (i == 2 ? -.65f : .65f)), start);
+        if (corpse)
+            helper.KillMeServerRpc();
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+    }
+
+    private static void TryPuppetGrab()
+    {
+        if (Chef.HeldRat)
+        {
+            var held = Chef.HeldRat;
+            held.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(held), new(Chef));
+            return;
+        }
+        // 始终瞄准玩家。由正式抓取逻辑决定谁进手，不在练习房直接替换目标。
+        var position = Rat.CharacterController.transform.position;
+        var ahead = Vector3.ProjectOnPlane(Rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+        FaceChef(Floor(position + ahead * .95f), position);
+        Hold(Rat);
     }
 
     internal static void WildcardAssist()
@@ -148,11 +173,11 @@ internal static partial class Exercises
             case Job.Glider:
                 Assist(Course.Flight);
                 break;
-            case Job.Bowl:
-                EnterBowl();
-                break;
-            case Job.Spring:
-                JumpHelper();
+            case Job.Puppeteer:
+                if (Puppet.Active)
+                    TryPuppetGrab();
+                else
+                    PreparePuppetTarget(false);
                 break;
             case Job.Scout:
                 Wall();

@@ -10,46 +10,7 @@ internal static partial class RoomChecks
     private static IEnumerator CheckKitchenSkills(ChefController chef, RatController rat)
     {
         var step = new WaitForFixedUpdate();
-        Room.Select(Course.Bowl);
-        yield return Delay(.65f);
-        if (!rat.EnteredObject)
-            Exercises.Assist(Course.Bowl);
-        yield return Delay(.25f);
-        var bowl = rat.EnteredObject;
-        Check("pilot can get under a real bowl", bowl && BowlTrick.IsUnderBowl(rat));
-        if (bowl)
-        {
-            DrillInput.Move = Vector2.up;
-            yield return Delay(.3f);
-            var origin = bowl.transform.position;
-            var velocity = rat.SyncedVelocity.Value;
-            rat.TauntServerRpc();
-            DrillInput.Move = Vector2.zero;
-            var rigid = bowl.GetComponent<Rigidbody>();
-            Room.Trace($"Bowl: incoming={velocity}, slide={rigid.linearVelocity}, owner={bowl.IsOwner}, grounded={rat.IsGroundedVar.Value}");
-            Check("exit leaves only the empty bowl sliding", !rat.EnteredObject && !bowl.EnteredBy &&
-                Jobs.State(rat).Wait > 17 && Vector3.Dot(velocity, rigid.linearVelocity) > 0);
-            yield return Delay(.45f);
-            Check("the original bowl moves away", Vector3.Distance(origin, bowl.transform.position) > .12f);
-        }
-
-        Room.Select(Course.Spring);
-        yield return Delay(.65f);
-        var helper = Exercises.Mice[1];
-        rat.TauntServerRpc();
-        yield return Delay(.1f);
-        Check("the trampoline is armed", Springboard.Left(rat) > 0 && Jobs.State(rat).Wait > 24);
-        Exercises.Assist(Course.Spring);
-        Room.Trace($"Spring: helper lift={helper.Velocity.y}, native impulse={helper.Movement.JumpStrength}");
-        Check("the helper can claim the jump", helper.Velocity.y > helper.Movement.JumpStrength * .35f);
-        var y = helper.CharacterController.transform.position.y;
-        yield return Delay(.15f);
-        Check("the helper actually rises", helper.CharacterController.transform.position.y > y + .05f);
-        DrillInput.Move = Vector2.up;
-        yield return Delay(.4f);
         DrillInput.Move = Vector2.zero;
-        Check("the board folds when the owner runs", Springboard.Left(rat) == 0);
-
         Session.Style = ChefStyle.Dash;
         Room.Select(Course.Listening);
         yield return Delay(.6f);

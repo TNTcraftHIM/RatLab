@@ -7,7 +7,7 @@ namespace RatLab.Tests.Transport;
 
 public class SessionTests : IDisposable
 {
-    private const string PreviousChannel = "ratlab.advanced.v12";
+    private const string PreviousChannel = "ratlab.advanced.v13";
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -55,14 +55,15 @@ public class SessionTests : IDisposable
             30, 2, 35, 22, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
             30, 26, 22, 6, 18, 15, 5, 20, 60,
-            8, 10, 25, 30, 18, 25, 25, 45
+            8, 10, 25, 30, 25, 45, 5, 10, 20
         };
         Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));
         Assert.Equal((byte)CloakPhase.None, sent.Bytes[136]);
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 141));
-        Assert.Equal(defaults, sent.Bytes[149..184]);
-        Assert.Equal(0, sent.Bytes[184]);
+        Assert.Equal(defaults, sent.Bytes[149..185]);
+        Assert.Equal(0, sent.Bytes[185]);
+        Assert.Equal(new byte[24], sent.Bytes[186..]);
         Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
@@ -417,22 +418,26 @@ public class SessionTests : IDisposable
             RecallRecoveryTenths = 15,
             WallCost = 30,
             RotationSeconds = 45,
-            BowlCd = 19,
-            SpringCd = 29,
             GlideSpeed = 0,
-            GlideSprint = 100
+            GlideSprint = 100,
+            PuppetCost = 30,
+            PuppetDrainTenths = 1,
+            PuppetCd = 120
         };
         var frame = new Frame
         {
             Phase = Phase.Match,
-            Job = Job.Fighter,
-            Actor = 107,
-            RotationAt = 112.625,
+            Job = Job.Puppeteer,
+            Actor = (1ul << 40) + 107,
+            RotationAt = 172.625,
             Tuning = tuning,
             CloakActor = (1ul << 40) + 100,
             CloakAt = 128.375,
             Cloak = CloakPhase.Hidden,
-            Ovens = OvenProgress.Kitchen
+            Ovens = OvenProgress.Kitchen,
+            PuppetActor = (1ul << 40) + 107,
+            PuppetShell = (1ul << 48) + 108,
+            GoalLockUntil = 141.125
         };
         var chef = frame with { Actor = frame.CloakActor, Job = Job.Chef, Style = ChefStyle.Cloak, RotationAt = 0 };
         Session.Send(0, chef);
@@ -443,7 +448,7 @@ public class SessionTests : IDisposable
         var sent = Assert.Single(Bus.Sent);
         Assert.Equal(7ul, sent.Id);
         Assert.Equal(Session.Channel, sent.Channel);
-        Assert.Equal(185, sent.Bytes.Length);
+        Assert.Equal(210, sent.Bytes.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(sent.Bytes));
         Assert.Equal(chef.Actor, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, 128));
@@ -457,11 +462,15 @@ public class SessionTests : IDisposable
         Assert.Equal(tuning.RecallRecoveryTenths, sent.Bytes[177]);
         Assert.Equal(tuning.WallCost, sent.Bytes[178]);
         Assert.Equal(tuning.RotationSeconds, sent.Bytes[179]);
-        Assert.Equal(tuning.BowlCd, sent.Bytes[180]);
-        Assert.Equal(tuning.SpringCd, sent.Bytes[181]);
-        Assert.Equal(tuning.GlideSpeed, sent.Bytes[182]);
-        Assert.Equal(tuning.GlideSprint, sent.Bytes[183]);
-        Assert.Equal(0, sent.Bytes[184]);
+        Assert.Equal(tuning.GlideSpeed, sent.Bytes[180]);
+        Assert.Equal(tuning.GlideSprint, sent.Bytes[181]);
+        Assert.Equal(tuning.PuppetCost, sent.Bytes[182]);
+        Assert.Equal(tuning.PuppetDrainTenths, sent.Bytes[183]);
+        Assert.Equal(tuning.PuppetCd, sent.Bytes[184]);
+        Assert.Equal(0, sent.Bytes[185]);
+        Assert.Equal(frame.PuppetActor, BitConverter.ToUInt64(sent.Bytes, 186));
+        Assert.Equal(frame.PuppetShell, BitConverter.ToUInt64(sent.Bytes, 194));
+        Assert.Equal(frame.GoalLockUntil, BitConverter.ToDouble(sent.Bytes, 202));
 
         // 切到新接收端，直接重放房主实际发出的包，避免测试自己编码掩盖发送错误。
         ReconnectAsClient();
@@ -469,6 +478,43 @@ public class SessionTests : IDisposable
         var received = Assert.Single(LocalView.Received);
         Assert.NotEqual(Tuning.Defaults, received.Tuning);
         Assert.Equal(frame, received);
+    }
+
+    [Theory]
+    [InlineData(0, 9)]
+    [InlineData(9, 0)]
+    public void ObserversReceiveBothPuppetBodiesAndTheirReleaseInSnapshots(ulong actor, ulong shell)
+    {
+        StartHostRound();
+        var idle = Match with { Tuning = Tuning.Defaults with { PuppetCost = 1, PuppetDrainTenths = 50, PuppetCd = 5 } };
+        var active = idle with { PuppetActor = actor, PuppetShell = shell };
+        Session.Send(7, active);
+        Session.Send(7, idle);
+        Assert.Equal(2, Bus.Sent.Count);
+        ReconnectAsClient();
+        Bus.Inject(0, Bus.Sent[0].Bytes);
+        Bus.Inject(9, Bus.Sent[1].Bytes);
+        Assert.Equal(active, Assert.Single(LocalView.Received));
+        Bus.Inject(0, Bus.Sent[1].Bytes);
+        Assert.Equal(new[] { active, idle }, LocalView.Received);
+        Assert.Empty(FieldEffects.Events);
+    }
+
+    [Fact]
+    public void ABodyCannotBeItsOwnPuppetShellOnEitherEnd()
+    {
+        uint epoch = StartHostRound();
+        var invalid = Match with { PuppetActor = 9, PuppetShell = 9 };
+        Session.Send(0, invalid);
+        Session.Send(7, invalid);
+        Assert.Empty(LocalView.Received);
+        Assert.Empty(Bus.Sent);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, invalid));
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(epoch, Match));
+        Bus.Inject(0, Encode(epoch, invalid));
+        Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
     [Fact]
@@ -495,7 +541,7 @@ public class SessionTests : IDisposable
         foreach (var state in states)
             Session.Send(7, state);
         Assert.Equal(states.Length, Bus.Sent.Count);
-        Assert.Equal(35, Bus.Sent[0].Bytes[184]);
+        Assert.Equal(35, Bus.Sent[0].Bytes[185]);
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
         {
@@ -509,9 +555,15 @@ public class SessionTests : IDisposable
     [Theory]
     [InlineData(136, 4)]
     [InlineData(136, 255)]
-    [InlineData(182, 101)]
-    [InlineData(183, 101)]
-    public void InvalidCloakPhaseOrGlideSpeedCannotStartOrReplaceAView(int offset, byte invalid)
+    [InlineData(180, 101)]
+    [InlineData(181, 101)]
+    [InlineData(182, 0)]
+    [InlineData(182, 31)]
+    [InlineData(183, 0)]
+    [InlineData(183, 51)]
+    [InlineData(184, 4)]
+    [InlineData(184, 121)]
+    public void InvalidCloakPhaseOrTuningCannotStartOrReplaceAView(int offset, byte invalid)
     {
         SetClient();
         ChangeState(GameState.InGame);
@@ -551,34 +603,30 @@ public class SessionTests : IDisposable
     [InlineData(double.NaN)]
     [InlineData(double.NegativeInfinity)]
     [InlineData(double.PositiveInfinity)]
-    public void InvalidRotationOrCloakTimesCannotSetOrReplaceTheSnapshot(double time)
+    public void InvalidRotationCloakOrGoalLockTimesCannotSetOrReplaceTheSnapshot(double time)
     {
         SetClient();
         ChangeState(GameState.InGame);
         var rotation = Encode(81, Match with { RotationAt = time });
         var cloak = Encode(81, Match with { Cloak = CloakPhase.Hidden, CloakActor = 12, CloakAt = time });
+        var goalLock = Encode(81, Match with { GoalLockUntil = time });
         Bus.Inject(0, rotation);
         Bus.Inject(0, cloak);
+        Bus.Inject(0, goalLock);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
         Bus.Inject(0, rotation);
         Bus.Inject(0, cloak);
+        Bus.Inject(0, goalLock);
         Assert.Equal(Match, Assert.Single(LocalView.Received));
     }
 
     [Fact]
-    public void V12SnapshotCannotSetOrReplaceTheViewEvenOnTheCurrentChannel()
+    public void V13SnapshotCannotSetOrReplaceTheViewEvenOnTheCurrentChannel()
     {
-        // v12 的 35 个设置从含局号的第 152 字节偏移开始。
-        byte[] old = new byte[188];
-        Encode(81, Match).AsSpan(0, 120).CopyTo(old);
-        byte[] settings =
-        [
-            30, 2, 35, 22, 45, 4, 10, 18, 6,
-            4, 12, 6, 16, 10, 3, 90, 20, 15,
-            30, 26, 22, 0, 7, 6, 18, 15, 5, 20, 60, 8, 10, 25, 30, 18, 25
-        ];
-        settings.CopyTo(old, 152);
+        // v13 的最后五个字节是溜碗、跳板、两项滑翔参数与抱鼠加速。
+        byte[] old = Encode(81, Match)[..185];
+        new byte[] { 18, 25, 25, 45, 0 }.CopyTo(old, 180);
         SetClient();
         ChangeState(GameState.InGame);
         Bus.Inject(0, old, PreviousChannel);
@@ -720,7 +768,6 @@ public class SessionTests : IDisposable
     [InlineData((int)EffectKind.Dash)]
     [InlineData((int)EffectKind.Ticket)]
     [InlineData((int)EffectKind.Torn)]
-    [InlineData((int)EffectKind.Springboard)]
     public void OnlyCurrentHostCanSpawnAnEffectInGame(int kind)
     {
         StartClientRound();
@@ -732,7 +779,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)16 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)15 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

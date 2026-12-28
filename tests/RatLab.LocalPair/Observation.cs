@@ -12,6 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
+    private const int FrameBytes = 210;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -63,11 +64,12 @@ public sealed partial class PairProbe
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} plugins={ProbeBuild.Version}");
-        Require("v13 frame 181 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v13" &&
-            (int)Read(_session, "FrameBytes") == 185 && Marshal.SizeOf(frame) == 181 && Marshal.SizeOf(tuning) == 35 &&
+        Require("v14 frame 206 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v14" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 206 && Marshal.SizeOf(tuning) == 36 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 180);
+            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 181 &&
+            Offset("PuppetActor") == 182 && Offset("PuppetShell") == 190 && Offset("GoalLockUntil") == 198);
     }
 
     // Passive copy. A FastBufferReader passed by value still shares its cursor with NGO.
@@ -77,7 +79,7 @@ public sealed partial class PairProbe
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
         int remaining = reader.Length - reader.Position;
-        if (remaining is not (5 or 185))
+        if (remaining is not (5 or FrameBytes))
             return;
         __state = new byte[remaining];
         Buffer.BlockCopy(reader.ToArray(), reader.Position, __state, 0, remaining);
@@ -100,7 +102,7 @@ public sealed partial class PairProbe
             Log($"RX action bytes={wire.Length} epoch={epoch} sender={sender} valid={valid}");
             return;
         }
-        if (wire.Length != 185 || epoch != Epoch || sender != NetworkManager.ServerClientId)
+        if (wire.Length != FrameBytes || epoch != Epoch || sender != NetworkManager.ServerClientId)
         {
             _wireErrors++;
             return;
@@ -114,7 +116,9 @@ public sealed partial class PairProbe
             Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == Convert.ToInt32(Read(f, "Ovens")) && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[184] == (byte)Read(f, "CarryBoost");
+            wire[185] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 186) == (ulong)Read(f, "PuppetActor") &&
+            BitConverter.ToUInt64(wire, 194) == (ulong)Read(f, "PuppetShell") &&
+            BitConverter.ToDouble(wire, 202) == (double)Read(f, "GoalLockUntil");
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -124,9 +128,9 @@ public sealed partial class PairProbe
             _firstActor = actor;
             var tuning = Read(f, "Tuning");
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 35 tuning bytes", fields.Length == 35 && fields.All(field =>
+            Check("first frame all 36 tuning bytes", fields.Length == 36 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
-            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[182]}/{wire[183]}");
+            Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;
@@ -182,7 +186,11 @@ public sealed partial class PairProbe
             Read(f, "Style").ToString() == "Cloak" : Read(f, "Job").ToString() == "Scout");
         var tuning = Read(f, "Tuning");
         Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
-            (byte)Read(tuning, "GlideSprint") == 45 && ((int)Read(f, "Layout") >> 3) > 0 && ((int)Read(f, "Layout") & 7) != 0);
+            (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
+            (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
+            ((int)Read(f, "Layout") >> 3) > 0 && ((int)Read(f, "Layout") & 7) != 0);
+        Check("no puppet or goal lock on round start", (ulong)Read(f, "PuppetActor") == 0 &&
+            (ulong)Read(f, "PuppetShell") == 0 && (double)Read(f, "GoalLockUntil") == 0);
         bool HasState(PlayerController player) => (bool)AccessTools.Method(_local, "TryGetState",
             new[] { player.GetType(), Advanced("Frame").MakeByRefType() }).Invoke(null, new object[] { player, null });
         Check("local frame authorizes only owned controller", HasState(_chef) == OwnChef && HasState(_rat) != OwnChef);

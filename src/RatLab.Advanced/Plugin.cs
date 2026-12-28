@@ -16,6 +16,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool MovingCage { get; private set; }
     internal static bool BreathEnabled { get; private set; }
     internal static bool ExtraTasks { get; private set; }
+    internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
 
     private void Awake()
@@ -59,6 +60,7 @@ public sealed class Plugin : BaseUnityPlugin
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
         ExtraTasks = _settings.ExtraTasks;
+        GoalLockSeconds = _settings.GoalLockSeconds;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
         var chefs = new List<ulong>();
@@ -79,6 +81,7 @@ public sealed class Plugin : BaseUnityPlugin
     {
         Jobs.End();
         MovingCage = BreathEnabled = ExtraTasks = false;
+        GoalLockSeconds = 0;
         _nextFrame = 0;
     }
 
@@ -125,7 +128,6 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void LateUpdate()
     {
-        Springboard.Tick();
         LocalView.SendDecoy();
         LocalView.Draw();
     }

@@ -8,13 +8,13 @@ internal static class LocalView
     private static Frame _state;
     private static uint _epoch;
     private static float _receivedAt;
-    private static bool Fresh => _epoch != 0 && _epoch == Session.Epoch &&
-        Time.unscaledTime - _receivedAt < 1.6f;
     private static bool Playing => GameManager.instance &&
         GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
         GameManager.instance.CurrentGameResult.Value == GameResult.None;
-    internal static bool InMatch => Fresh && _state.Phase == Phase.Match && Playing;
+    private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase == Phase.Match && Playing;
+    internal static bool InMatch => CurrentRound && Time.unscaledTime - _receivedAt < 1.6f;
+    internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
     private static bool AcceptInput => InMatch &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
@@ -34,6 +34,7 @@ internal static class LocalView
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
             ResetCloak();
+            Puppet.Release();
             NativeHud.Reset();
             FieldEffects.Clear();
             Restaurant.Apply(0);
@@ -58,6 +59,7 @@ internal static class LocalView
         _epoch = epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
+        Puppet.Receive(frame);
     }
 
     // 等待新帧时，活鼠的上一招已经到期。离体的幽灵仍按原来的归位流程结算。
@@ -152,10 +154,15 @@ internal static class LocalView
         if (!InMatch)
         {
             ResetCloak();
+            if (!Plugin.Active)
+                Puppet.Release();
+            PuppetLook.Reset();
             NativeHud.Hide();
             return;
         }
 
+        Puppet.Follow();
+        PuppetLook.Tick();
         // 离体和复活时，控制权与个人帧可能先后抵达。隐身和钟声只随厨师变化。
         var game = GameManager.instance;
         if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))

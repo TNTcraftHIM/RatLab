@@ -41,12 +41,15 @@ internal partial struct Frame
     public double RotationAt;
     public Tuning Tuning;
     public byte CarryBoost;
+    // 两个身体编号同时为 0 表示未套身。单个编号为 0 仍是有效网络对象。
+    public ulong PuppetActor, PuppetShell;
+    public double GoalLockUntil;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn, Springboard
+    RecallStart, RecallLand, RecallBlocked, Dash, Ticket, Torn
 }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。

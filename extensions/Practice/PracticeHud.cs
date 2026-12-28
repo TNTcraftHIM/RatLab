@@ -11,7 +11,7 @@ internal static class PracticeHud
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
         "飞鼠爬墙与滑翔", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "溜碗鼠", "跳板鼠", "隐身鬼观摩"
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·活鼠", "傀儡师·尸体", "隐身鬼观摩"
     };
     private static readonly string[] Hints =
     {
@@ -32,8 +32,8 @@ internal static class PracticeHud
         "瞄准下旋钮按 E，让两台微波炉同时运转",
         "横摆或竖摆备餐柜，比较两侧绕路距离",
         "每 30 秒随机轮换一次",
-        "钻在碗底跑起来，按 F 脱身让空碗前滑",
-        "空手站稳按 F 架跳板，按 G 让陪练跳",
+        "空手靠近队友，按 F 套上最近的鼠",
+        "空手靠近尸体，按 F 套上最近的鼠",
         "鼠视角    G 让厨师隐身或显形    6 接手厨师"
     };
 
@@ -143,8 +143,7 @@ internal static class PracticeHud
             Course.Flight when Movement.Climbing => "松开方向停爬    按跳跃蹬开，离墙后按住跳跃滑翔",
             Course.Flight => "G 到空中    下落时按住跳跃和方向，按住 Shift 冲刺",
             Course.Spirit => SpiritHint(),
-            Course.Bowl => "G 重新钻碗    前方避开夹子和可拾取物",
-            Course.Spring => "跳板持续 3 秒，移动会收起    同一队友限用一次",
+            Course.PuppetAlly or Course.PuppetCorpse => PuppetHint(course),
             Course.Wildcard => WildcardHint(),
             Course.Thunder => "G 切换抱鼠或奶酪    R 重练",
             Course.Dodge => "1.8 秒内停步或躲进容器    开侦察也会被听见",
@@ -153,8 +152,33 @@ internal static class PracticeHud
         HudArt.Set(_hint, hint);
         const string controls = "H  练习菜单      R  重练";
         HudArt.Set(_buttons, course == Course.Listening ? controls + "      T  到笼门前" :
+            TrainingRules.PuppetCourse(course) ? controls + (PuppetPracticeView.ThirdPerson ? "      T  第一人称" : "      T  第三人称") :
             !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
             ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
+    }
+
+    private static string PuppetHint(Course course)
+    {
+        var held = Exercises.Chef.HeldRat;
+        if (held)
+        {
+            string result = held == Exercises.Mice[0] ? "你被抓住了" :
+                course == Course.PuppetCorpse ? "厨师抓到尸体，你仍能跑" : "厨师抓到队友，你仍能跑";
+            HudArt.Set(_instruction, result);
+            return "G 让厨师放手    R 从头再练";
+        }
+        if (Puppet.Active)
+        {
+            HudArt.Set(_instruction, PuppetPracticeView.ThirdPerson ? "转动镜头看外观    G 让厨师来抓" : "T 切到第三人称看外观    G 让厨师来抓");
+            return "冷却中也能按 F 脱下    每秒多耗 1% 饱食度";
+        }
+        if (LocalView.TryGetState(Exercises.Mice[0], out var frame) && frame.Wait > 0)
+        {
+            HudArt.Set(_instruction, "冷却结束后可再次套上");
+            return "冷却从套上时开始    R 立即重练";
+        }
+        HudArt.Set(_instruction, Hints[(int)course - 1]);
+        return "套上消耗 5% 饱食度，冷却 20 秒    G 试试直接被抓";
     }
 
     private static string CloakHint()
@@ -187,8 +211,7 @@ internal static class PracticeHud
             Job.Shaman => "萨满",
             Job.Magician => "魔术师",
             Job.Medium => "通灵师",
-            Job.Bowl => "溜碗鼠",
-            Job.Spring => "跳板鼠",
+            Job.Puppeteer => "傀儡师",
             _ => "空档"
         };
         HudArt.Set(_instruction, left == 0 && Projection.Active ? "通灵师    离体结束后轮换" : $"{role}    {left} 秒后轮换");
@@ -208,8 +231,8 @@ internal static class PracticeHud
             Job.Shaman => "G 让厨师抱住陪练    F 落雷",
             Job.Magician => "G 让厨师抱住陪练    F 随机换位",
             Job.Medium => "F 离体    Y 准备借尸    G 回起点",
-            Job.Bowl => "G 钻碗    跑动时按 F 脱身",
-            Job.Spring => "空手站稳按 F 架跳板    G 让陪练跳",
+            Job.Puppeteer when !Puppet.Active && state.Wait > 0 => "冷却结束后可再次套上    G 安排队友",
+            Job.Puppeteer => Puppet.Active ? "F 脱下    G 让厨师来抓    换招自动脱下" : "G 安排队友    空手靠近按 F 套上",
             Job.Trickster => "G 回起点    F 放出镜像",
             _ => "等待下一次轮换"
         };

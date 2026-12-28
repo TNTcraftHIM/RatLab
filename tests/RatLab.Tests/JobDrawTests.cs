@@ -9,18 +9,18 @@ namespace RatLab.Tests;
 public class JobDrawTests
 {
     private static readonly Job[] Roles =
-        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring, Job.Wildcard };
+        { Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wildcard };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly ChefStyle[] Styles =
         { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
 
-    private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Spring);
+    private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Puppeteer);
 
     private static int Group(Job job) => job switch
     {
-        Job.Fighter or Job.Trickster or Job.Bowl => 0,
+        Job.Fighter or Job.Trickster or Job.Puppeteer => 0,
         Job.Scout or Job.Glider or Job.Wildcard => 1,
-        Job.Medium or Job.Shaman or Job.Magician or Job.Spring => 2,
+        Job.Medium or Job.Shaman or Job.Magician => 2,
         _ => throw new ArgumentException("Not a rat role.")
     };
 
@@ -35,7 +35,6 @@ public class JobDrawTests
     [InlineData(7)]
     [InlineData(8)]
     [InlineData(9)]
-    [InlineData(10)]
     public void EveryRatSelectionCoversAvailableDutiesWithinItsSlotLimit(int slots)
     {
         var random = new Random(72);
@@ -203,10 +202,10 @@ public class JobDrawTests
 
     [Theory]
     [InlineData(1, 3, 3, false)]
-    [InlineData(2, 3, 42, false)]
-    [InlineData(3, 3, 216, false)]
-    [InlineData(4, 2, 252, false)]
-    [InlineData(4, 3, 864, false)]
+    [InlineData(2, 3, 36, false)]
+    [InlineData(3, 3, 162, false)]
+    [InlineData(4, 2, 216, false)]
+    [InlineData(4, 3, 648, false)]
     [InlineData(1, 3, 1, true)]
     [InlineData(2, 3, 6, true)]
     [InlineData(3, 3, 12, true)]
@@ -239,7 +238,7 @@ public class JobDrawTests
     [Fact]
     public void WildcardIsASingleRangerAndCanBeDisabled()
     {
-        Assert.Equal(12, (int)Job.Wildcard);
+        Assert.Equal(11, (int)Job.Wildcard);
         Assert.Equal("游侠", JobDraw.Duty(Job.Wildcard));
         var ids = Enumerable.Range(0, 31).Select(i => (ulong)i).ToArray();
         var full = JobDraw.Rats(ids, _ => 0, fill: true);
@@ -250,14 +249,15 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void TenSlotsCoverAllRolesOnceAndLeaveExtraRatsOrdinary()
+    public void NineSlotsCoverThreeRolesInEachDutyOnceAndLeaveExtraRatsOrdinary()
     {
-        Assert.Equal("先锋", JobDraw.Duty(Job.Bowl));
-        Assert.Equal("支援", JobDraw.Duty(Job.Spring));
+        Assert.Equal("先锋", JobDraw.Duty(Job.Puppeteer));
+        foreach (string duty in new[] { "先锋", "游侠", "支援" })
+            Assert.Equal(3, Roles.Count(job => JobDraw.Duty(job) == duty));
         var ids = Enumerable.Range(0, 12).Select(i => (ulong)i).ToArray();
-        var jobs = JobDraw.Rats(ids, _ => 0, slots: 10);
+        var jobs = JobDraw.Rats(ids, _ => 0, slots: 9);
         Assert.Equal(Roles.OrderBy(job => job), jobs.Values.Where(job => job != Job.None).OrderBy(job => job));
-        Assert.Equal(2, jobs.Values.Count(job => job == Job.None));
+        Assert.Equal(3, jobs.Values.Count(job => job == Job.None));
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class JobDrawTests
         Assert.All(JobDraw.Rats(ids, Unexpected, slots: 0).Values, job => Assert.Equal(Job.None, job));
         Assert.All(JobDraw.Rats(ids, Unexpected, _ => false).Values, job => Assert.Equal(Job.None, job));
         Assert.All(JobDraw.Chefs(ids, Unexpected, _ => false).Values, style => Assert.Equal(ChefStyle.None, style));
-        var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job is Job.Magician or Job.Spring);
+        var solo = JobDraw.Rats(new ulong[] { 25 }, Unexpected, job => job is Job.Magician or Job.Puppeteer);
         Assert.Equal(Job.None, solo[25]);
     }
 

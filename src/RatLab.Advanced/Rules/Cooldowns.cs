@@ -14,8 +14,7 @@ internal sealed class Cooldowns
         Job.Fighter => Tuning.Current.FighterCd,
         Job.Shaman => Tuning.Current.ThunderCd,
         Job.Magician => Tuning.Current.SwapCd,
-        Job.Bowl => Tuning.Current.BowlCd,
-        Job.Spring => Tuning.Current.SpringCd,
+        Job.Puppeteer => Tuning.Current.PuppetCd,
         _ => 0f
     };
 

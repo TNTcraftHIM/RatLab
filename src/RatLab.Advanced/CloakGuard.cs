@@ -28,5 +28,10 @@ internal static class CloakGuard
     private static bool Tap(NetworkBehaviourReference playerReference) => Allowed(playerReference);
 
     private static bool Allowed(NetworkBehaviourReference actor) =>
-        !Cloak.Active || !actor.TryGet(out ChefController chef) || !Cloak.IsActive(chef);
+        !actor.TryGet(out PlayerController player) || player switch
+        {
+            ChefController chef => !Cloak.IsActive(chef),
+            RatController rat => !Puppet.IsShell(rat),
+            _ => true
+        };
 }

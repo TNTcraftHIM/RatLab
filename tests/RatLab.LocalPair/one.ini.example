@@ -11,3 +11,6 @@ Listen = true
 [Skills]
 GlideSpeed = 10
 GlideSprint = 15
+PuppetCost = 9
+PuppetDrainTenths = 20
+PuppetCd = 42

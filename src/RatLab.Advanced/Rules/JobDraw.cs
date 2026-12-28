@@ -6,16 +6,16 @@ namespace RatLab.Advanced;
 
 internal static class JobDraw
 {
-    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Bowl };
+    private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer };
     private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard };
-    private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician, Job.Spring };
+    private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
     private static readonly ChefStyle[] Styles =
         { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Dash, ChefStyle.Ticket };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
-    internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Spring;
+    internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
 
     public static string Duty(Job job) => Vanguard.Contains(job) ? "先锋" : Rangers.Contains(job) ? "游侠" :
         Support.Contains(job) ? "支援" : "鼠队";
@@ -28,10 +28,10 @@ internal static class JobDraw
         if (limit <= 0)
             return Deal(ids, jobs, Job.None, pick);
 
-        enabled ??= _ => true;
-        var vanguard = Vanguard.Where(enabled).ToList();
-        var rangers = Rangers.Where(enabled).ToList();
-        var support = Support.Where(enabled).Where(job => ids.Count > 1 || !NeedsTeammate(job)).ToList();
+        bool Available(Job job) => (enabled == null || enabled(job)) && (ids.Count > 1 || !NeedsTeammate(job));
+        var vanguard = Vanguard.Where(Available).ToList();
+        var rangers = Rangers.Where(Available).ToList();
+        var support = Support.Where(Available).ToList();
         // 全员职业的人数不够发齐时，直接按职业等概率抽取，不优先任何职责。
         if (fill && ids.Count < vanguard.Count + rangers.Count + support.Count)
             return Deal(ids, vanguard.Concat(rangers).Concat(support).ToList(), Job.None, pick);
@@ -42,7 +42,7 @@ internal static class JobDraw
         var pool = new List<List<Job>>();
         if (limit == 1 && ids.Count > 1)
         {
-            // 只有一个技能名额时，普通队友也能配合魔术师和跳板鼠，按职业等概率抽。
+            // 只有一个技能名额时，普通队友也能配合魔术师和傀儡师，按职业等概率抽。
             pool.Add(vanguard.Concat(rangers).Concat(support).ToList());
         }
         else

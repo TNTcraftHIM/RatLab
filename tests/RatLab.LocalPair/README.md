@@ -7,7 +7,7 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v13.1-Update.zip -Destination ./.artifacts/pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v14-Update.zip -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
@@ -17,9 +17,11 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 判据
 
-四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v13](../../docs/protocol.md) 的频道 `ratlab.advanced.v13` 和 185 字节状态包。即使频道相同，也不能混用不同版本。
+四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v14](../../docs/protocol.md) 的频道 `ratlab.advanced.v14` 和 210 字节状态包。即使频道相同，也不能混用不同版本。
 
 房主只开放侦察员与隐身鬼，客机本地关闭进阶。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
+
+客机首帧按字节核对 36 项参数。末五项依次为滑翔水平加速、冲刺追加、套身消耗、每秒额外消耗（以 0.1 个百分点为单位）和傀儡师冷却秒数。日志应显示房主的 `glide=25/45 puppet=7/13/27`，客机本地配置为 `10/15` 和 `9/20/42`。每局开局还要核对两个套身编号及任务锁定截止时间均为 0。这三局不触发套身或任务锁定。
 
 两端核对局次、角色归属、地图、参数、控制权限和解绑。鼠端检查厨师材质、阴影及手电的渐隐与恢复。每局按两声进入、三声离开、立即再按两声进入，核对铃声事件来源与任务铃计数。第一局保持隐身约 12 秒。静音下观察 FMOD 创建请求和距离判断，无法据此评价实际听感。材质采样不覆盖最终像素、Steam 邀请、跨机延迟或大房表现。
 

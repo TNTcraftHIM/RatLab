@@ -528,6 +528,19 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.HasArg("-ratlab-goal-lock-check"))
+        {
+            yield return GoalLockChecks();
+            yield break;
+        }
+        if (Room.HasArg("-ratlab-puppet-check"))
+        {
+            if (_failed == 0)
+                yield return CheckPuppeteer(rat, chef);
+            Room.Trace($"PUPPET CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         if (Room.HasArg("-ratlab-v13-check"))
         {
             if (_failed == 0)
@@ -1089,6 +1102,7 @@ internal static partial class RoomChecks
         yield return CheckWildcard(rat);
         yield return CheckCageSkills(rat);
         yield return CheckCagedSpirit(rat, chef);
+        yield return CheckPuppeteer(rat, chef);
         yield return CheckVessel(rat);
         yield return KitchenChecks();
     }

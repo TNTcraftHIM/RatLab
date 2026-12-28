@@ -28,13 +28,22 @@ internal static class Movement
     public static bool NeedsLanding => _flight.Exhausted;
 
     [HarmonyPrefix]
-    private static void Before(RatController __instance, float ___timeSinceGrounded, ref bool ___inputJumpStart,
+    private static bool Before(RatController __instance, float ___timeSinceGrounded, ref bool ___inputJumpStart, ref bool ___inputJumpEnd,
         out (Step Action, float Energy, float Height) __state)
     {
         __state = default;
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
-            return;
+            return true;
+        if (Puppet.IsShell(rat))
+        {
+            // 外层只跟随内部角色。不能在同一物理步又按自己原来的输入跳跃或执行摔落。
+            ___inputJumpStart = ___inputJumpEnd = false;
+            rat.IsSprinting = false;
+            rat.Velocity = Vector3.zero;
+            Puppet.Follow();
+            return false;
+        }
         if (!rat.IsControlled)
         {
             if (_owner == rat)
@@ -42,7 +51,7 @@ internal static class Movement
             // 幽灵接管后身体收不到松开冲刺的输入。体力写权限仍在原玩家一端。
             if (rat.IsSprinting && Projection.IsBody(rat))
                 rat.IsSprinting = false;
-            return;
+            return true;
         }
 
         bool onWall = _owner == rat && Climbing;
@@ -55,14 +64,13 @@ internal static class Movement
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
         if (!LocalView.TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job))
-            return;
+            return true;
 
-        Springboard.Jump(rat, ___inputJumpStart && !onWall);
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
         if (state.Job == Job.Glider)
         {
             if (rat.HeldObject || !Free(rat))
-                return;
+                return true;
             var position = rat.CharacterController.transform.position;
             var direction = MoveDirection();
             _flight.ObservePosition(position.x, position.z);
@@ -77,25 +85,25 @@ internal static class Movement
             else if (!rat.IsGroundedOrClimbing && rat.Velocity.y < 0f && JumpHeld() &&
                 _flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
                 __state = (Glide(rat, direction), energy, position.y);
-            return;
+            return true;
         }
 
         bool trick = state.Job == Job.Trickster;
         if (!trick && state.Job != Job.Fighter)
-            return;
+            return true;
         double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
         if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.StaminaSeconds))
-            return;
+            return true;
 
         if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))
-            return;
+            return true;
         if (!rat.IsSprinting && rat.CanControlCharacter() && InputController.instance.GetSprint())
             rat.IsSprinting = true;
         if (trick)
         {
             if (rat.IsSprinting && energy > 0)
                 Accelerate(rat);
-            return;
+            return true;
         }
 
         // 原版先检查体力再扣费。仅在当前物理步托底，结束时还原，不补满体力条。
@@ -106,6 +114,7 @@ internal static class Movement
             if (energy < reserve)
                 rat.SprintAmountVar.Value = reserve;
         }
+        return true;
     }
 
     [HarmonyPostfix]

@@ -13,11 +13,12 @@ internal static partial class Scenarios
         CheckGlideInput();
         CheckGuestGlide();
         CheckCagedScan();
-        CheckSpringCage();
+        CheckPuppetView();
         CheckCloak();
         CheckRemoteCloak();
         CheckCloakLifetime();
         CheckObserverSwitch();
+        CheckPuppet();
         CheckHeldDisconnect();
     }
 

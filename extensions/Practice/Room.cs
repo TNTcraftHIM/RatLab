@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.13.1")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.14")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -155,7 +155,8 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            Select(_checking ? Course.Sprint : HasArg("-ratlab-cloak") ? Course.Cloak :
+            Select(_checking ? Course.Sprint : HasArg("-ratlab-puppet") ? Course.PuppetAlly :
+                HasArg("-ratlab-cloak") ? Course.Cloak :
                 HasArg("-ratlab-kitchen") ? Course.TwinOvens : Course.Swap);
             if (_checking)
                 StartCoroutine(RoomChecks.Run());
@@ -184,6 +185,14 @@ public sealed class Room : BaseUnityPlugin
             Select(Current);
         if (input.GetKeyDown(Key.H))
             _showMenu = !_showMenu;
+        if (TrainingRules.PuppetCourse(Current))
+        {
+            if (input.GetKeyDown(Key.T))
+                PuppetPracticeView.Toggle();
+            if (input.GetKeyDown(Key.G))
+                Exercises.Assist(Current);
+            return;
+        }
         if (Current == Course.Cloak)
         {
             if (input.GetKeyDown(Key.G))
@@ -322,8 +331,7 @@ public sealed class Room : BaseUnityPlugin
             Course.Flight => Job.Glider,
             Course.Spirit => Job.Medium,
             Course.Wildcard => Job.Wildcard,
-            Course.Bowl => Job.Bowl,
-            Course.Spring => Job.Spring,
+            Course.PuppetAlly or Course.PuppetCorpse => Job.Puppeteer,
             Course.Thunder => Job.Shaman,
             Course.Swap or Course.RescueRelay => Job.Magician,
             _ when TrainingRules.KitchenCourse(course) => Job.None,
@@ -401,7 +409,6 @@ public sealed class Room : BaseUnityPlugin
             NativeHud.Hide();
             return;
         }
-        Springboard.Tick();
         PracticeHud.Draw(Current, _showMenu);
         if (ShowSkills)
             LocalView.Draw();

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$HostLog,
     [Parameter(Mandatory)][string]$GuestLog,
-    [Parameter(Mandatory)][ValidatePattern('^pair13_[A-Za-z0-9_-]{1,49}$')][string]$Token,
+    [Parameter(Mandatory)][ValidatePattern('^pair14_[A-Za-z0-9_-]{1,49}$')][string]$Token,
     [version]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -16,7 +16,7 @@ foreach ($role in 'host','one') {
     $isHost = $role -eq 'host'
     $log = if ($isHost) { $HostLog } else { $GuestLog }
     $all = Get-Content -LiteralPath $log
-    $lines = @($all | Where-Object { $_ -match "\[Pair13\] role=$role " })
+    $lines = @($all | Where-Object { $_ -match "\[Pair14\] role=$role " })
     $nativeIssues = @($all | Where-Object { $_ -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin' })
     Test-PairCondition ($nativeIssues.Count -eq 0) "$role has native errors. See $($nativeIssues | Select-Object -First 5)"
     Test-PairCondition (@($lines -cmatch "boot token=$Token batch=True timeout=240 transport=127\.0\.0\.1:27841").Count -eq 1) "$role missing unique batch run"
@@ -24,7 +24,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition (@($lines -match ' FAIL ').Count -eq 0) "$role reported failures"
     Test-PairCondition (@($lines -match ' CHECKS count=[1-9][0-9]* errors=0 exit=completed').Count -eq 1) "$role missing final successful completion"
     $build = @($lines -match ' MVID=')
-    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v13 payload=185 frame=181( |$)') "$role wrong wire version or missing module IDs"
+    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v14 payload=210 frame=206( |$)') "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     }
@@ -61,8 +61,8 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
-            $header = " first accepted bytes=185 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) "
-            Test-PairCondition ($first.Count -eq 1 -and $first[0].Contains($header)) "$label expected one first frame for epoch $epoch and local actor"
+            $header = " first accepted bytes=210 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 glide=25/45 puppet=7/13/27"
+            Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }
         $end = @($roundLines -match ' ROUND END ')
         Test-PairCondition ($end.Count -eq 1 -and $end[0].EndsWith(" ROUND END epoch=$epoch localErrors=0 peerErrors=0")) "$label expected one clean end for epoch $epoch"

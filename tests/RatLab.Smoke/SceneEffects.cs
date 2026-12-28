@@ -69,7 +69,6 @@ internal static class FieldEffects
     }
     public static void Clear()
     {
-        Springboard.Reset();
         Stealth.ClearView();
         Recall.Reset();
         _decoy = null;
@@ -114,8 +113,6 @@ internal static class FieldEffects
     public static void Play(Cast cast)
     {
         UiProbe.LastActor = cast.Actor;
-        if (cast.Kind == EffectKind.Springboard)
-            Springboard.Apply(cast);
         if (cast.Kind == EffectKind.Breath)
             Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
@@ -224,7 +221,9 @@ internal static class Ticket
     }
 }
 
-internal static class BowlTrick
+// Camera and controls still run through PuppetView. Rendering needs the Unity scene.
+internal static class PuppetLook
 {
-    public static bool TryUse(RatController rat) => UiProbe.AllowSceneEffect && rat.EnteredObject;
+    public static void Tick() { }
+    public static void Reset() { }
 }

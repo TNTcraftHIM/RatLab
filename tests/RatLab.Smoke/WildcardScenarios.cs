@@ -12,7 +12,7 @@ internal static partial class Scenarios
     {
         SeatPlayers(8, 0);
         EnterLobby(600);
-        // All six unique seats are occupied. Scout is the only repeatable job still enabled.
+        // All five unique seats are occupied. Scout is the only repeatable job still enabled.
         JobSwitch(Job.Wildcard).Value = true;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         StartRound(600);
@@ -22,8 +22,9 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630 &&
             Last(Chef).RotationAt == 0 && rats.All(rat => Last(rat).Job != Job.Wildcard),
             "only the rotating rat receives a deadline and the wire role is its actual skill");
-        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring }
-            .All(job => rats.Count(rat => Last(rat).Job == job) == 1), "the rotating rat does not steal a unique seat");
+        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer }
+            .All(job => rats.Count(rat => Last(rat).Job == job) == 1) && rats.Count(rat => Last(rat).Job == Job.None) == 1,
+            "the rotating rat does not steal a unique seat or fill the spare slot");
 
         // A change to the saved options applies only on the next opening draw.
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = true;
@@ -163,6 +164,49 @@ internal static partial class Scenarios
         Tick(830.5f);
         Require(Runner.IsControlled && Game.Ghosts.Count == 0 && Last(Runner).Job == Job.None &&
             Last(Runner).RotationAt == 840.5, "returning to the body ends the expired skill and rotates exactly once");
+    }
+
+    private static void CheckPuppetRotation()
+    {
+        SeatPlayers(2, 0);
+        EnterLobby(831);
+        JobSwitch(Job.Medium).Value = false;
+        JobSwitch(Job.Puppeteer).Value = true;
+        StartRound(831);
+        var wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
+        Require(Last(wildcard).Job == Job.None && Game.RatControllers.Count(rat => Last(rat).Job == Job.Puppeteer) == 1,
+            "the only enabled skill cannot be borrowed when a fixed puppeteer already has it");
+
+        // One skill slot leaves an ordinary teammate. The last eligible choice is the wildcard.
+        EnterLobby(832);
+        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
+        int original = slots.Value;
+        slots.Value = 1;
+        UnityEngine.Random.PickLast = true;
+        StartRound(832);
+        UnityEngine.Random.PickLast = false;
+        slots.Value = original;
+        wildcard = Game.RatControllers.Single(rat => Last(rat).RotationAt > 0);
+        var partner = Game.RatControllers.Single(rat => rat != wildcard);
+        Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).RotationAt == 842 && Last(partner).Job == Job.None,
+            "the wildcard can borrow puppetry if the fixed seat is absent");
+        Tick(841.875f);
+        wildcard.TauntServerRpc();
+        Require(Last(Chef).PuppetActor == wildcard.NetworkObjectId && Last(Chef).PuppetShell == partner.NetworkObjectId &&
+            Last(wildcard).Wait == 20,
+            "a borrowed puppet can wear an ordinary teammate right up to rotation");
+        Tick(842);
+        Require(Last(wildcard).Job == Job.None && Last(wildcard).RotationAt == 852 &&
+            Last(Chef).PuppetActor == 0 && Last(partner).PuppetShell == 0,
+            "switching skills releases the passenger for both teams at the cutoff");
+        Tick(852);
+        int sent = Bus.Sent.Count;
+        wildcard.TauntServerRpc();
+        Require(Last(wildcard).Job == Job.Puppeteer && Last(wildcard).Wait == 9.875f && Last(wildcard).Cooldown == 20 &&
+            Bus.Sent.Count == sent && Last(partner).PuppetShell == 0,
+            "a wildcard returning to puppetry cannot bypass its personal cooldown");
+        JobSwitch(Job.Puppeteer).Value = false;
+        JobSwitch(Job.Medium).Value = true;
     }
 
     private static void CheckDelayedGliderFrame()

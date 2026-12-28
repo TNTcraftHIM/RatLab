@@ -30,6 +30,7 @@ public static class UiProbe
     public static float EchoX;
     public static double EchoUntil;
     public static bool AllowSceneEffect;
+    public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
     public static int Denials;
     public static readonly List<string> Notes = new();
@@ -100,7 +101,8 @@ namespace UnityEngine
     {
         public static implicit operator bool(Object o) => o != null;
         public static T FindAnyObjectByType<T>() where T : Object => AudioProbe.Bell as T;
-        public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) => CageSpawn.Spots as T[];
+        public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
+            typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] : CageSpawn.Spots as T[];
         public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
             UiProbe.Toast = new GameMessageElement();
     }
@@ -112,6 +114,11 @@ namespace UnityEngine
     }
     public class Component : Object { public Transform transform = new Transform(); }
     public class MonoBehaviour : Component { }
+    public class Camera : Component
+    {
+        public float nearClipPlane = .01f, fieldOfView = 75, aspect = 16f / 9;
+        public int cullingMask = -1;
+    }
     public class Transform : Object
     {
         public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
@@ -137,14 +144,27 @@ namespace UnityEngine
                 transform.position += displacement;
         }
     }
+    public class Collider : Component
+    {
+        public Component Parent;
+        public T GetComponentInParent<T>() where T : class => Parent as T;
+    }
     public struct RaycastHit
     {
+        public Collider collider;
         public Vector3 normal;
         public float distance;
+    }
+    public struct Vector2
+    {
+        public float x, y;
+        public static Vector2 zero => default;
     }
     public struct Vector3
     {
         public static Vector3 zero => default;
+        public static Vector3 ClampMagnitude(Vector3 value, float max) =>
+            value.sqrMagnitude > max * max ? value.normalized * max : value;
         public static Vector3 Scale(Vector3 a, Vector3 b) => new(a.x * b.x, a.y * b.y, a.z * b.z);
         public float x, y, z;
         public Vector3(float a, float b = 0, float c = 0) { x = a; y = b; z = c; }
@@ -165,6 +185,7 @@ namespace UnityEngine
     public static class Physics
     {
         public static bool Wall;
+        public static Collider[] Path = Array.Empty<Collider>();
         public static float WallDistance = .12f;
         public static Vector3 WallNormal = new(-1);
         public static Vector3 WallOrigin;
@@ -177,11 +198,38 @@ namespace UnityEngine
             WallOrigin = origin;
             return true;
         }
-        public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) => Wall;
+        // An infinite plane perpendicular to +X gives the camera guard a known contact distance.
+        public static float CameraWallX = float.PositiveInfinity;
+        public static bool Linecast(Vector3 start, Vector3 end, int mask, QueryTriggerInteraction triggers) =>
+            Wall || (start.x < CameraWallX) != (end.x < CameraWallX);
+        public static bool CheckSphere(Vector3 position, float radius, int mask, QueryTriggerInteraction triggers) =>
+            Math.Abs(position.x - CameraWallX) <= radius;
+        public static bool SphereCast(Vector3 origin, float radius, Vector3 direction, out RaycastHit hit,
+            float distance, int mask, QueryTriggerInteraction triggers)
+        {
+            hit = default;
+            if (direction.x <= 0 || mask == 0)
+                return false;
+            hit.distance = (CameraWallX - origin.x - radius) / direction.x;
+            return hit.distance >= 0 && hit.distance <= distance;
+        }
+        public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance,
+            int mask, QueryTriggerInteraction triggers)
+        {
+            int count = Math.Min(Path.Length, hits.Length);
+            for (int i = 0; i < count; i++)
+                hits[i] = new RaycastHit { collider = Path[i] };
+            if (Wall && count < hits.Length)
+                hits[count++] = new RaycastHit { collider = new Collider() };
+            return count;
+        }
         public static bool CheckCapsule(Vector3 start, Vector3 end, float radius, int mask, QueryTriggerInteraction triggers) => Wall;
     }
     public static class Mathf
     {
+        public const float Deg2Rad = (float)(Math.PI / 180);
+        public static float Sqrt(float n) => (float)Math.Sqrt(n);
+        public static float Tan(float n) => (float)Math.Tan(n);
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static float Max(float a, float b) => Math.Max(a, b);
         public static float Min(float a, float b) => Math.Min(a, b);

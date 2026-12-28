@@ -14,7 +14,6 @@ internal enum Job
     Shaman,
     Medium,
     Magician,
-    Bowl,
-    Spring,
-    Wildcard = 12
+    Puppeteer = 10,
+    Wildcard = 11
 }

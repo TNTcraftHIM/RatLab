@@ -5,7 +5,7 @@ namespace RatLab.Practice;
 internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
-    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, Bowl, Spring, Cloak
+    Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak
 }
 
 internal static class TrainingRules
@@ -16,6 +16,7 @@ internal static class TrainingRules
 
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
+    public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
     public static bool ChefCourse(Course course) => course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter;
     public static ChefStyle NextStyle(ChefStyle style) => style switch
     {

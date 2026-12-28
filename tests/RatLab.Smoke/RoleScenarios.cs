@@ -9,7 +9,7 @@ internal static partial class Scenarios
 {
     private static readonly Job[] RatJobs =
     {
-        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring
+        Job.Scout, Job.Trickster, Job.Fighter, Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer
     };
 
     private static bool Almost(float value, float expected) => Math.Abs(value - expected) < .00001f;
@@ -556,12 +556,12 @@ internal static partial class Scenarios
         foreach (var rat in Game.RatControllers)
             rat.CharacterController.transform.position = new Vector3(6);
         EnterLobby(299);
-        JobSwitch(Job.Bowl).Value = JobSwitch(Job.Spring).Value = true;
-        ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 9;
+        JobSwitch(Job.Puppeteer).Value = true;
+        ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 8;
         StartRound(299.75f);
         var roles = Game.RatControllers.ToLookup(rat => Last(rat).Job);
-        Require(roles[Job.None].Count() == 2 && RatJobs.All(job => roles[job].Count() == 1),
-            "eleven rats get nine distinct skills and two ordinary seats");
+        Require(roles[Job.None].Count() == 3 && RatJobs.All(job => roles[job].Count() == 1),
+            "eleven rats get eight distinct skills and three ordinary seats");
         var fighter = roles[Job.Fighter].Single();
         var trickster = roles[Job.Trickster].Single();
         var scout = roles[Job.Scout].Single();
@@ -724,18 +724,23 @@ internal static partial class Scenarios
         EnterLobby(210);
         StartRound(210.25f);
         var defaults = Game.RatControllers.Select(r => Last(r).Job).ToArray();
-        Require(defaults.Count(job => job == Job.None) == 4 && defaults.Any(job => job is Job.Trickster or Job.Fighter or Job.Bowl) &&
+        Require(defaults.Count(job => job == Job.None) == 4 && defaults.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
             defaults.Any(job => job is Job.Scout or Job.Glider) &&
-            defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman or Job.Spring),
+            defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
-        Require(JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value), "all ten jobs default on");
-        JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Bowl).Value = JobSwitch(Job.Spring).Value = false;
+        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 9 &&
+            JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value), "all nine jobs default on");
+        Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "先锋") &&
+            new[] { Job.Scout, Job.Glider, Job.Wildcard }.All(job => JobDraw.Duty(job) == "游侠") &&
+            new[] { Job.Magician, Job.Medium, Job.Shaman }.All(job => JobDraw.Duty(job) == "支援"),
+            "the roster has three vanguards, three rangers and three supports");
+        JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
         StartRound(211);
         var roles = Game.RatControllers.Select(r => Last(r).Job).ToArray();
-        Require(roles.Length == 7 && RatJobs.Where(job => job is not (Job.Bowl or Job.Spring)).All(roles.Contains),
-            "seven slots still deal every original skill when the two new jobs and wildcard are disabled");
+        Require(roles.Length == 7 && RatJobs.Where(job => job != Job.Puppeteer).All(roles.Contains),
+            "seven slots still deal every original skill when the puppeteer and wildcard are disabled");
         var chef = Last(Chef);
         Require(chef.Job == Job.Chef && chef.Wait == 0 && chef.BreathWait == 0 && chef.Cooldown == 30,
             "seven rats retain the thirty-second cooldown and a fresh chef");
@@ -767,7 +772,7 @@ internal static partial class Scenarios
 
     private static void CheckFillRoles()
     {
-        // Four extra seats guarantee a second scout and trickster regardless of the repeat draw.
+        // Five extra seats guarantee a second scout and trickster regardless of the repeat draw.
         SeatPlayers(13, 4);
         EnterLobby(473.1f);
         OpenPage("老鼠职业");
@@ -809,7 +814,7 @@ internal static partial class Scenarios
         BackToRules();
         StartRound(473.8f);
         var jobs = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(jobs.Count(job => job == Job.None) == 7 && RatJobs.Except(repeatable).All(job => jobs.Count(x => x == job) == 1),
+        Require(jobs.Count(job => job == Job.None) == 8 && RatJobs.Except(repeatable).All(job => jobs.Count(x => x == job) == 1),
             "fill cannot duplicate a unique job or re-enable a disabled one");
         Require(Last(second).BoostUntil == 0, "a new round clears unfinished scans");
         SeatPlayers(11, 4);
@@ -819,12 +824,12 @@ internal static partial class Scenarios
     {
         EnterLobby(472);
         OpenPage("老鼠职业");
-        string[] names = { "格斗者", "诈骗师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "溜碗鼠", "跳板鼠", "百变鼠" };
+        string[] names = { "格斗者", "诈骗师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
         Require(!UiProbe.Toggles["百变鼠"] && names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
-            "disabling wildcard leaves all nine fixed jobs available");
-        Require(UiProbe.Steps["技能鼠上限"] == 9 && Draw("技能鼠上限+") && !Draw("技能鼠上限+") &&
-            UiProbe.Steps["技能鼠上限"] == 10, "the skill limit stops at ten");
-        for (int i = 0; i < 10; i++)
+            "disabling wildcard leaves all eight fixed jobs available");
+        Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && !Draw("技能鼠上限+") &&
+            UiProbe.Steps["技能鼠上限"] == 9, "the skill limit stops at nine");
+        for (int i = 0; i < 9; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
         BackToRules();
@@ -906,7 +911,7 @@ internal static partial class Scenarios
             "map options persist while oven completion resets on a new round");
         EnterLobby(478);
         OpenPage("老鼠职业");
-        for (int i = 3; i < 10; i++)
+        for (int i = 3; i < 9; i++)
             Draw("技能鼠上限+");
         BackToRules();
         OpenPage("厨师流派");
@@ -925,7 +930,7 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.Hud == $"match/Chef/None/{Chef.NetworkObjectId}" && UiProbe.Style == (int)ChefStyle.None &&
-                UiProbe.Ovens == (int)OvenProgress.Done, "v13 accepts chefs without styles and delivers oven progress");
+                UiProbe.Ovens == (int)OvenProgress.Done, "v14 accepts chefs without styles and delivers oven progress");
         }, chef, messages =>
         {
             void Reject(int offset, byte[] value, string reason)
@@ -940,7 +945,7 @@ internal static partial class Scenarios
             messages.Inject(1, chef);
             Draw();
             Require(UiProbe.Hud == null, "another client cannot send a match frame");
-            foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 186, 188 })
+            foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 211 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -951,13 +956,22 @@ internal static partial class Scenarios
             Reject(133, BitConverter.GetBytes((int)OvenProgress.Done + 1), "unknown oven states are rejected");
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
-            foreach (int offset in new[] { 178, 179 })
+            foreach (int offset in new[] { 176, 177 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
-            Reject(180, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
+            foreach (byte cost in new byte[] { 0, 31 })
+                Reject(178, new[] { cost }, "the puppet cost must be between one and thirty percentage points");
+            foreach (byte drain in new byte[] { 0, 51 })
+                Reject(179, new[] { drain }, "the puppet drain must be between one and fifty tenths");
+            foreach (byte cooldown in new byte[] { 0, 4, 121 })
+                Reject(180, new[] { cooldown }, "the puppet cooldown must be between five and 120 seconds");
+            Reject(181, new byte[] { 36 }, "an invalid carry tier cannot start the guest session");
+            var body = BitConverter.GetBytes(Runner.NetworkObjectId);
+            Reject(182, body.Concat(body).ToArray(), "a puppet cannot wear itself");
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(137, BitConverter.GetBytes(time), "invalid rotation deadlines cannot start the guest session");
                 Reject(124, BitConverter.GetBytes(time), "invalid cloak deadlines cannot start the guest session");
+                Reject(198, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
             }
         });
         AsGuest(ordinary, messages =>
@@ -1134,7 +1148,7 @@ internal static partial class Scenarios
         if (_config == null)
         {
             JobSwitch(Job.Wildcard).Value = true;
-            ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 10;
+            ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 9;
         }
         if (_config != null)
         {
@@ -1170,9 +1184,9 @@ internal static partial class Scenarios
         var frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
         var rotating = frames.Single(frame => frame.RotationAt > 0);
         var fixedJobs = frames.Where(frame => frame.RotationAt == 0).Select(frame => frame.Job).ToArray();
-        Require(frames.Length == 15 && fixedJobs.Count(job => job == Job.None) == 5 &&
+        Require(frames.Length == 15 && fixedJobs.Count(job => job == Job.None) == 6 &&
             RatJobs.All(job => fixedJobs.Count(role => role == job) == 1) && JobDraw.CanRepeat(rotating.Job),
-            "a full room has nine fixed jobs, one rotating job and five ordinary rats");
+            "a full room has eight fixed jobs, one rotating job and six ordinary rats");
         JobSwitch(Job.Wildcard).Value = false;
         SeatPlayers(1, 0);
         EnterLobby(485);
@@ -1182,7 +1196,7 @@ internal static partial class Scenarios
             "ticket joins the draw and a single rat gets a ranger");
         EnterLobby(486.25f);
         foreach (var job in RatJobs)
-            JobSwitch(job).Value = job is Job.Magician or Job.Spring;
+            JobSwitch(job).Value = job is Job.Magician or Job.Puppeteer;
         StartRound(486.5f);
         Require(Last(1).Job == Job.None, "a lone rat cannot draw either skill that requires a teammate");
         EnterLobby(486.625f);
@@ -1214,13 +1228,25 @@ internal static partial class Scenarios
         Require(Skill(nameof(Tuning.Scarecrow)).Value == 11 && Skill("FighterCd").Value == 33,
             "the balance preset preserves custom values for unchanged skills");
         OpenPage("追逐参数");
-        Require(UiProbe.Steps.Count == 13 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
+        Require(UiProbe.Steps.Count == 15 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
             "chase settings distinguish tenths from whole presses");
         Require(UiProbe.Steps["滑翔水平加速 %"] == 25 && UiProbe.Steps["滑翔冲刺追加 %"] == 45 &&
             Draw("滑翔水平加速 %+") && Draw("滑翔冲刺追加 %-") && Skill(nameof(Tuning.GlideSpeed)).Value == 26 &&
             Skill(nameof(Tuning.GlideSprint)).Value == 44, "the two glide bonuses change independently by a percentage point");
-        Require(UiProbe.Steps["溜碗鼠冷却"] == 18 && UiProbe.Scales["溜碗鼠冷却"] == 1 &&
-            Draw("溜碗鼠冷却+") && Skill(nameof(Tuning.BowlCd)).Value == 19, "bowl cooldown advances by one second");
+        Require(UiProbe.Steps["套上耗饱食 %"] == 5 && UiProbe.Scales["套上耗饱食 %"] == 1 &&
+            Draw("套上耗饱食 %+") && Skill(nameof(Tuning.PuppetCost)).Value == 6,
+            "the puppeteer's initial hunger cost changes by a percentage point");
+        Require(UiProbe.Steps["额外耗饱食 %/秒"] == 10 && UiProbe.Scales["额外耗饱食 %/秒"] == 10 &&
+            Draw("额外耗饱食 %/秒-") && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9,
+            "the additional hunger drain changes by a tenth of a point per second");
+        var cooldown = Skill(nameof(Tuning.PuppetCd));
+        Require(UiProbe.Steps["傀儡师冷却"] == 20 && UiProbe.Scales["傀儡师冷却"] == 1,
+            "the puppeteer starts with a twenty-second cooldown in whole seconds");
+        cooldown.Value = 5;
+        Require(!Draw("傀儡师冷却-") && cooldown.Value == 5, "the shortest puppet cooldown is five seconds");
+        cooldown.Value = 120;
+        Require(!Draw("傀儡师冷却+") && cooldown.Value == 120, "the longest puppet cooldown is 120 seconds");
+        Require(Draw("傀儡师冷却-") && cooldown.Value == 119, "one click removes one second of puppet cooldown");
         Draw("分身时长+");
         Draw("挣脱按键次数-");
         Require(Draw("蹬墙耗体 %+") && Skill(nameof(Tuning.WallCost)).Value == 26,
@@ -1229,18 +1255,16 @@ internal static partial class Scenarios
             "one click changes one tenth or one press in the saved settings");
         BackToRules();
         OpenPage("侦察与支援参数");
-        Require(UiProbe.Steps.Count == 11 && UiProbe.Steps["侦察储备"] == 4 &&
-            UiProbe.Steps["跳板鼠冷却"] == 25 && UiProbe.Scales["跳板鼠冷却"] == 1,
-            "eleven support settings include the springboard cooldown in seconds");
-        Require(Draw("跳板鼠冷却-") && Skill(nameof(Tuning.SpringCd)).Value == 24,
-            "springboard cooldown decreases by one second");
+        Require(UiProbe.Steps.Count == 10 && UiProbe.Steps["侦察储备"] == 4 && UiProbe.Scales["侦察储备"] == 1,
+            "ten support settings include the scout reserve in seconds");
         Draw("侦察储备+");
         Require(Draw("百变鼠轮换-") && Skill(nameof(Tuning.RotationSeconds)).Value == 29,
             "the wildcard period is editable in seconds");
         Draw("恢复本页默认");
         Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.EscapePresses)).Value == 9 &&
             Skill(nameof(Tuning.RotationSeconds)).Value == 30 && Skill(nameof(Tuning.WallCost)).Value == 26 &&
-            Skill(nameof(Tuning.SpringCd)).Value == 25 && Skill(nameof(Tuning.BowlCd)).Value == 19,
+            Skill(nameof(Tuning.PuppetCost)).Value == 6 && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9 &&
+            cooldown.Value == 119,
             "resetting support does not change chase settings");
         BackToRules();
         OpenPage("厨师参数");
@@ -1257,8 +1281,9 @@ internal static partial class Scenarios
         BackToRules();
         OpenPage("追逐参数");
         Draw("恢复本页默认");
-        Require(Skill(nameof(Tuning.BowlCd)).Value == 18 && Skill(nameof(Tuning.GlideSpeed)).Value == 25 &&
-            Skill(nameof(Tuning.GlideSprint)).Value == 45, "resetting chase restores the bowl cooldown and glide settings");
+        Require(cooldown.Value == 20 && Skill(nameof(Tuning.PuppetCost)).Value == 5 && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 10 &&
+            Skill(nameof(Tuning.GlideSpeed)).Value == 25 && Skill(nameof(Tuning.GlideSprint)).Value == 45,
+            "resetting chase restores the puppet cooldown, both hunger costs and both glide settings");
         BackToRules();
     }
 
@@ -1266,13 +1291,13 @@ internal static partial class Scenarios
     {
         var defaults = Tuning.Defaults;
         Require(defaults.Scarecrow == 6 && defaults.RecallWindupTenths == 8 && defaults.RecallRecoveryTenths == 10,
-            "v13 preserves the configured scarecrow return windows");
+            "v14 preserves the configured scarecrow return windows");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(fields.Length == 35 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 &&
-            defaults.BowlCd == 18 && defaults.SpringCd == 25 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
+        Require(fields.Length == 36 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
+            defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&
             fields.All(field => Skill(field.Name).Value == (byte)field.GetValue(defaults)),
-            "all 35 settings bind independently to defaults without obsolete keys");
+            "all 36 settings bind independently to defaults without obsolete keys");
 
         SeatPlayers(7, 0);
         EnterLobby(487);
@@ -1283,8 +1308,9 @@ internal static partial class Scenarios
         custom.EscapePresses = 6;
         custom.Stamina = 3;
         custom.ChefCd = 25;
-        custom.BowlCd = 23;
-        custom.SpringCd = 28;
+        custom.PuppetCost = 30;
+        custom.PuppetDrainTenths = 1;
+        custom.PuppetCd = 120;
         custom.GlideSpeed = 0;
         custom.GlideSprint = 100;
         void Configure(Tuning settings)
@@ -1293,8 +1319,9 @@ internal static partial class Scenarios
             Skill(nameof(Tuning.EscapePresses)).Value = settings.EscapePresses;
             Skill(nameof(Tuning.Stamina)).Value = settings.Stamina;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
-            Skill(nameof(Tuning.BowlCd)).Value = settings.BowlCd;
-            Skill(nameof(Tuning.SpringCd)).Value = settings.SpringCd;
+            Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
+            Skill(nameof(Tuning.PuppetDrainTenths)).Value = settings.PuppetDrainTenths;
+            Skill(nameof(Tuning.PuppetCd)).Value = settings.PuppetCd;
             Skill(nameof(Tuning.GlideSpeed)).Value = settings.GlideSpeed;
             Skill(nameof(Tuning.GlideSprint)).Value = settings.GlideSprint;
         }

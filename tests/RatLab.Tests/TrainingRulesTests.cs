@@ -20,14 +20,25 @@ public class TrainingRulesTests
         Assert.Equal('K', keys[(int)Course.TwinOvens - 1]);
         Assert.Equal('P', keys[(int)Course.PrepCounter - 1]);
         Assert.Equal('B', keys[(int)Course.Wildcard - 1]);
-        Assert.Equal('U', keys[(int)Course.Bowl - 1]);
-        Assert.Equal('I', keys[(int)Course.Spring - 1]);
         Assert.DoesNotContain('L', keys);
-        foreach (var course in new[] { Course.Wildcard, Course.Bowl, Course.Spring })
+        Assert.False(TrainingRules.KitchenCourse(Course.Wildcard));
+        Assert.False(TrainingRules.ChefCourse(Course.Wildcard));
+        Assert.False(TrainingRules.InCage(Course.Wildcard, 0));
+    }
+
+    [Fact]
+    public void PuppetCoursesStartWithTwoFreeRatsBeforePreparingTheTarget()
+    {
+        var courses = Enum.GetValues<Course>().Where(TrainingRules.PuppetCourse).ToArray();
+        Assert.Equal(new[] { Course.PuppetAlly, Course.PuppetCorpse }, courses);
+        Assert.Equal('U', TrainingRules.Shortcuts[(int)Course.PuppetAlly - 1]);
+        Assert.Equal('I', TrainingRules.Shortcuts[(int)Course.PuppetCorpse - 1]);
+        foreach (var course in courses)
         {
             Assert.False(TrainingRules.KitchenCourse(course));
             Assert.False(TrainingRules.ChefCourse(course));
             Assert.False(TrainingRules.InCage(course, 0));
+            Assert.False(TrainingRules.InCage(course, 1));
         }
     }
 

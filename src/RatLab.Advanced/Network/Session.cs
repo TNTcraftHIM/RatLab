@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v13";
+    internal const string Channel = "ratlab.advanced.v14";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
@@ -191,7 +191,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Springboard)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Torn)
                 FieldEffects.Play(cast);
             return;
         }
@@ -202,9 +202,8 @@ internal static class Session
             EndMatch();
             return;
         }
-        if (frame.Phase != Phase.Match || !ValidRole(frame) ||
+        if (frame.Phase != Phase.Match || !ValidRole(frame) || !ValidTuning(frame.Tuning) ||
             frame.Style is < ChefStyle.Listen or > ChefStyle.None || !Seating.Valid(frame.Layout) ||
-            frame.Tuning.GlideSpeed > 100 || frame.Tuning.GlideSprint > 100 ||
             frame.Cue is < Cue.None or > Cue.Quiet ||
             frame.Ovens is < OvenProgress.Off or > OvenProgress.Done)
             return;
@@ -214,9 +213,15 @@ internal static class Session
     }
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Spring &&
+    private static bool ValidRole(in Frame frame) => frame.Job is >= Job.None and <= Job.Puppeteer &&
         frame.CarryBoost <= 35 && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
-        frame.Cloak <= CloakPhase.Leaving;
+        frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
+        ValidTime(frame.GoalLockUntil);
+
+    private static bool ValidTuning(in Tuning tuning) => tuning.GlideSpeed <= 100 && tuning.GlideSprint <= 100 &&
+        tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&
+        tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
+        tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax;
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 

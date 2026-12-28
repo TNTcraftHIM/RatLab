@@ -59,6 +59,8 @@ internal static class Jobs
         BonusOvens.Reset();
         CageMove.Reset();
         Swap.Reset();
+        Puppet.Release();
+        GoalLock.Reset();
     }
 
     private static void PrepareEnergy(ulong id, Job job)
@@ -77,8 +79,8 @@ internal static class Jobs
         if (now < _rotationAt)
             return false;
         var last = _assigned[_wildcard];
-        if (last == Job.Spring)
-            Springboard.Cancel();
+        if (last == Job.Puppeteer)
+            Puppet.Release();
         if (Energy.TryGetValue((_wildcard, last), out var energy) && energy.Active)
         {
             if (last == Job.Medium)
@@ -97,7 +99,7 @@ internal static class Jobs
     {
         ulong id = rat.OwnerClientId;
         if (_assigned == null || !_assigned.TryGetValue(id, out var job) || job == Job.None ||
-            rat.ControllingClientIdVar.Value != id || RatStatus.CageBlocks(rat, job))
+            rat.ControllingClientIdVar.Value != id || Puppet.IsShell(rat) || RatStatus.CageBlocks(rat, job))
             return false;
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
@@ -123,12 +125,13 @@ internal static class Jobs
             }
             return energy.Begin(Time.time);
         }
+        if (job == Job.Puppeteer && Puppet.IsActor(rat))
+            return Puppet.Release();
         if (job == Job.Fighter && rat.IsHeldByChef)
             return Strain(rat);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
-            Job.Bowl => BowlTrick.TryUse(rat),
-            Job.Spring => Springboard.Begin(rat),
+            Job.Puppeteer => Puppet.TryStart(rat),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
@@ -150,6 +153,8 @@ internal static class Jobs
         if (_assigned == null)
             return false;
         bool changed = Plugin.BreathEnabled && Stealth.Tick();
+        changed |= Puppet.Tick();
+        changed |= GoalLock.Tick();
         changed |= BonusOvens.Tick(Plugin.ExtraTasks);
         changed |= ChefSkills.Tick();
         foreach (var pair in Energy)
@@ -242,6 +247,12 @@ internal static class Jobs
             return default;
         ulong id = player.OwnerClientId;
         var result = new Frame { Phase = Phase.Match, Actor = player.NetworkObjectId, Layout = Restaurant.Layout, Tuning = Tuning.Current };
+        result.GoalLockUntil = GoalLock.Until;
+        if (Puppet.Active)
+        {
+            result.PuppetActor = Puppet.Actor.NetworkObjectId;
+            result.PuppetShell = Puppet.Shell.NetworkObjectId;
+        }
         result.MoveWait = CageMove.Remaining(id);
         result.Ovens = BonusOvens.State;
         result.CageSite = CageMove.LastSite;

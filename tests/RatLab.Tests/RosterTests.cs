@@ -9,19 +9,19 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobCodesStayStableIncludingTheHostOnlyWildcard()
+    public void JobCodesMatchV14IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Bowl, Job.Spring, Job.Wildcard };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wildcard };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
     }
 
     [Fact]
-    public void ProtocolV13HasTheExpectedFixedLayout()
+    public void ProtocolV14HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v13", Session.Channel);
+        Assert.Equal("ratlab.advanced.v14", Session.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
         Assert.Equal(1, (int)Phase.Match);
@@ -31,8 +31,8 @@ public class RosterTests
         Assert.Equal(phases, Enum.GetValues<CloakPhase>());
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
-        Assert.Equal(181, Marshal.SizeOf<Frame>());
-        Assert.Equal(185, sizeof(uint) + Marshal.SizeOf<Frame>());
+        Assert.Equal(206, Marshal.SizeOf<Frame>());
+        Assert.Equal(210, sizeof(uint) + Marshal.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -65,14 +65,17 @@ public class RosterTests
         Offset(133, nameof(Frame.Ovens));
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
-        Offset(180, nameof(Frame.CarryBoost));
+        Offset(181, nameof(Frame.CarryBoost));
+        Offset(182, nameof(Frame.PuppetActor));
+        Offset(190, nameof(Frame.PuppetShell));
+        Offset(198, nameof(Frame.GoalLockUntil));
     }
 
     [Fact]
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(35, Marshal.SizeOf<Tuning>());
+        Assert.Equal(36, Marshal.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
@@ -83,8 +86,8 @@ public class RosterTests
             nameof(Tuning.ChefLargeCd), nameof(Tuning.Scarecrow),
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
             nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.RecallRecoveryTenths),
-            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.BowlCd), nameof(Tuning.SpringCd),
-            nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint)
+            nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
+            nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         for (int i = 0; i < fields.Length; i++)
@@ -103,6 +106,15 @@ public class RosterTests
     }
 
     [Fact]
+    public void PuppeteerDefaultsIncludeInitialCostExtraDrainAndCooldown()
+    {
+        var tuning = Tuning.Defaults;
+        Assert.Equal(5, tuning.PuppetCost);
+        Assert.Equal(10, tuning.PuppetDrainTenths);
+        Assert.Equal(20, tuning.PuppetCd);
+    }
+
+    [Fact]
     public void CastLayoutIsUnchanged()
     {
         Assert.Equal(7, (int)EffectKind.Breath);
@@ -113,7 +125,7 @@ public class RosterTests
         Assert.Equal(12, (int)EffectKind.Dash);
         Assert.Equal(13, (int)EffectKind.Ticket);
         Assert.Equal(14, (int)EffectKind.Torn);
-        Assert.Equal(15, (int)EffectKind.Springboard);
+        Assert.Equal(14, Enum.GetValues<EffectKind>().Length);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Cast>());
         Assert.Equal(36, Marshal.SizeOf<Cast>());
         Assert.Equal(40, sizeof(uint) + Marshal.SizeOf<Cast>());

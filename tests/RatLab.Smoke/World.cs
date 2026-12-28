@@ -32,10 +32,10 @@ public class Behaviour : Component
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over }
-public enum GameGoal { StealReservedSign, StealRing }
 public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
 public enum ChefMovementState { Default, Crouching, Prone }
 public enum InteractionKey { Use }
+public enum InteractionType { Instant, Status_Automatic, Status_RequireInteraction, Status_Tap }
 public class StartScreen { }
 public class GameMessageElement
 {
@@ -48,6 +48,9 @@ public class GameScreen
 {
     public GameMessageElement GameMessageElementPrefab = new();
     public Transform GameMessageParent = new();
+    public PlayerController EmoteTarget;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void UpdateEmoteMenu(PlayerController localPlayer) => EmoteTarget = localPlayer;
 }
 public class PauseScreen { }
 public class LobbySettingsScreen { }
@@ -62,7 +65,25 @@ public class GameCanvas : Component
     public void SetScreen<T>() where T : new() => CurrentScreen = new T();
     public T GetScreen<T>() where T : new() => CurrentScreen is T screen ? screen : new T();
 }
-public class GameCamera : Component { public static GameCamera instance = new(); }
+public class GameCamera : Component
+{
+    public static GameCamera instance = new();
+    public bool InFreeModeOrEndOfGame;
+    public PlayerController Target;
+    public Vector2 Look;
+    public Camera Cam = new();
+    private Vector3 camVelo;
+    public Vector3 Smoothing { get => camVelo; set => camVelo = value; }
+
+    // Exercise both original call sites replaced by the camera transpiler.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LateUpdate()
+    {
+        Target = GameManager.instance.GetControlledPlayerController();
+        Look = InputController.instance.GetLook();
+        Cam.cullingMask = -1;
+    }
+}
 public class MinimapCamera : MonoBehaviour
 {
     public static MinimapCamera instance = new();
@@ -94,6 +115,8 @@ public class InputController : Component
     }
     public Vector3 Move = new(1);
     public Vector3 GetMove() => Move;
+    public Vector2 Look = new() { x = 2, y = -3 };
+    public Vector2 GetLook() => Look;
 }
 public class SteamNetworkManager : Component
 {
@@ -102,7 +125,7 @@ public class SteamNetworkManager : Component
     public uint accepted;
     [MethodImpl(MethodImplOptions.NoInlining)] public void StartHost(uint maxMembers) => accepted = maxMembers;
 }
-public class GameManager : Behaviour
+public partial class GameManager : Behaviour
 {
     public static GameManager instance = new();
     public V<GameState> CurrentGameState = new();
@@ -138,7 +161,11 @@ public class PlayerController : Behaviour
     public List<Interactable> PossibleInteractables = new();
     public int ProcessedTargets;
     [MethodImpl(MethodImplOptions.NoInlining)]
-    protected void PerformInteractions() => ProcessedTargets += PossibleInteractables.Count;
+    protected void PerformInteractions()
+    {
+        if (CanControlCharacter())
+            ProcessedTargets += PossibleInteractables.Count;
+    }
     public void Interact() => PerformInteractions();
     public PickUpInteractable HeldObject;
     public bool ControllerEnabled = true;
@@ -152,12 +179,12 @@ public class PlayerController : Behaviour
     public CharacterController CharacterController = new();
     public V<ulong> ControllingClientIdVar = new();
     public bool IsControlled => NetworkManager.LocalClientId == ControllingClientIdVar.Value;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual bool CanControlCharacter() => !GameCamera.instance.InFreeModeOrEndOfGame &&
+        GameCanvas.instance.CurrentScreen is GameScreen && IsOwner && IsControlled;
     public float TeleporterFadeProgress;
 }
-public class GhostController : PlayerController
-{
-    public bool CanControlCharacter() => IsOwner && IsSpawned && IsControlled;
-}
+public class GhostController : PlayerController { }
 public class ChefController : PlayerController
 {
     public int Teleports;
@@ -178,9 +205,8 @@ public class ChefController : PlayerController
         HeldObject.HeldByVar.Value = new(this);
         return HeldObject;
     }
-    public bool CanControlCharacter() => IsOwner && IsSpawned;
 }
-public class PickUpInteractable : Behaviour
+public class PickUpInteractable : Interactable
 {
     public Vector3 holdOffset;
     public Transform HoldPosition;
@@ -227,7 +253,7 @@ public class PickUpInteractable : Behaviour
         actor.HeldObject = null;
     }
 }
-public class StealInteractable : PickUpInteractable
+public class StealInteractable : PickUpInteractable, IGameGoalObject
 {
     public GameGoal GameGoal { get; set; }
 }
@@ -239,6 +265,7 @@ public sealed class HideInObjectHelper
 public class RatController : PlayerController
 {
     public Transform FirstPersonCameraPosition = new();
+    public int VisibilityCheckMask = 1;
     public Transform BodyTransform = new() { localScale = new Vector3(1, 1, 1) };
     public enum RatMovementState { Normal }
     public V<RatMovementState> MovementStateVar = new();
@@ -254,9 +281,10 @@ public class RatController : PlayerController
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
     public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
     private float timeSinceGrounded, startJumpY;
-    private bool inputJumpStart;
+    private bool inputJumpStart, inputJumpEnd;
     public int NativeJumps;
     public void TapJump() => inputJumpStart = true;
+    public void ReleaseJump() => inputJumpEnd = true;
     private bool wasGrounded = true;
     public int HardLandings;
     public Component EnteredObject;
@@ -268,7 +296,11 @@ public class RatController : PlayerController
     public Component Teleport;
     public Component GetCurrentTeleport() => Teleport;
     public bool IsStunnedOrDead() => RatStateVar.Value != RatState.Normal;
-    public bool CanControlCharacter() => true;
+    public V<bool> InFirstPersonVar = new();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public bool InFirstPerson() => GameManager.instance.GetControlledPlayerController() == this &&
+        InFirstPersonVar.Value && GameCanvas.instance.CurrentScreen is not CustomizationScreen &&
+        !GameCamera.instance.InFreeModeOrEndOfGame;
     public float TimeSinceTaunt;
     public int TauntCalls;
     public RatPickupInteractable pickup;
@@ -312,6 +344,12 @@ public class RatController : PlayerController
                 NativeJumps++;
                 Velocity.y += Movement.JumpStrength;
             }
+        }
+        if (inputJumpEnd)
+        {
+            inputJumpEnd = false;
+            if (Velocity.y > 0)
+                Velocity.y *= .5f;
         }
         if (SprintAmountVar.Value <= 0)
             IsSprinting = false;
@@ -382,12 +420,15 @@ public class TrapRatInteractable : Behaviour
 public abstract class Interactable : Behaviour
 {
     private float interactionTimer;
+    public IGameGoalObject GoalParent;
+    public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T;
+    public int Starts;
     public int Taps;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void StartTimedInteractionServerRpc(NetworkBehaviourReference playerReference)
     {
         if (IsServer && playerReference.TryGet(out PlayerController player))
-            StartInteract(player);
+            BeginTimer(player);
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PerformTapServerRpc(NetworkBehaviourReference playerReference)
@@ -399,12 +440,28 @@ public abstract class Interactable : Behaviour
     public V<float> FillAmountVar = new();
     public V<NetworkBehaviourReference> InteractingPlayerVar = new();
     public PlayerController InteractingPlayer => InteractingPlayerVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public virtual InteractionType InteractionType => InteractionType.Instant;
     public virtual float InteractionTime => 5;
     public virtual bool CanBeInteractedBy(PlayerController po) => false;
     public virtual string GetText(PlayerController po) => "";
     public virtual string GetStatusBarText() => "";
     public virtual void CompleteStatusInteraction(PlayerController po) => StopInteract(po);
-    public void StartInteract(PlayerController po)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void StartInteract(PlayerController po)
+    {
+        Starts++;
+        if (this is PickUpInteractable item)
+        {
+            if (item.HeldBy)
+                item.DropServerRpc(new(po));
+            else
+                item.PickupServerRpc(new(po), po.OwnerClientId);
+            return;
+        }
+        if (InteractionType is InteractionType.Status_RequireInteraction or InteractionType.Status_Automatic)
+            BeginTimer(po);
+    }
+    private void BeginTimer(PlayerController po)
     {
         if (IsTimingVar.Value)
             return;
@@ -413,6 +470,8 @@ public abstract class Interactable : Behaviour
         interactionTimer = FillAmountVar.Value = 0;
     }
     public void StopInteract(PlayerController po) => IsTimingVar.Value = false;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void LateUpdate() => Advance(Time.deltaTime);
     public void Advance(float seconds)
     {
         if (!IsServer || !IsTimingVar.Value)
@@ -425,6 +484,7 @@ public abstract class Interactable : Behaviour
 }
 public class CageDoorInteractable : Interactable
 {
+    public override InteractionType InteractionType => InteractionType.Status_RequireInteraction;
     public V<bool> IsOpenVar = new();
     public override float InteractionTime { [MethodImpl(MethodImplOptions.NoInlining)] get => IsOpenVar.Value ? .5f : 5f; }
     [MethodImpl(MethodImplOptions.NoInlining)]

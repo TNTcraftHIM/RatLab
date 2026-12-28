@@ -1,0 +1,403 @@
+using System.Collections;
+using System.Linq;
+using HarmonyLib;
+using RatLab.Advanced;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    private static bool VisibleRat(RatController rat)
+    {
+        var point = GameCamera.instance.Cam.WorldToViewportPoint(rat.AllVisuals.position);
+        return point.z > 0 && point.x is > .05f and < .95f && point.y is > .05f and < .95f &&
+            rat.RatAnimation.RatRenderers.Any(r => r && r.enabled && !r.forceRenderingOff);
+    }
+
+    private static bool MaskedRat(RatController rat) => rat.RatAnimation.RatRenderers.Count > 0 &&
+        rat.RatAnimation.RatRenderers.All(r => r && r.forceRenderingOff);
+
+    // 只在导出自检截图的同步调用中临时取景。输入、移动与每个正常渲染帧都用原版镜头。
+    private static void PuppetShot(string name, RatController rat, RatController helper)
+    {
+        if (!Room.HasArg("-ratlab-preview"))
+            return;
+        var camera = GameCamera.instance;
+        var position = camera.transform.position;
+        var rotation = camera.transform.rotation;
+        float fov = camera.Cam.fieldOfView;
+        var origin = rat.AllVisuals.position;
+        var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+        var side = Vector3.Cross(Vector3.up, forward);
+        var focus = (origin + helper.AllVisuals.position) * .5f;
+        var offset = side * 1.12f + Vector3.up * .42f;
+        Light fill = null;
+        if (helper.IsHeldByChef)
+        {
+            var cook = Exercises.Chef.CharacterController.transform;
+            offset = (cook.right + cook.forward * .86f + Vector3.up * .53f).normalized *
+                Mathf.Max(.85f, Vector3.Distance(origin, helper.AllVisuals.position) * 1.48f);
+        }
+        else if (Puppet.Active)
+        {
+            focus = origin + forward * .07f;
+            offset = side * .63f + forward * .07f + Vector3.up * .24f;
+        }
+        try
+        {
+            camera.transform.SetPositionAndRotation(focus + offset, Quaternion.LookRotation(-offset));
+            camera.Cam.fieldOfView = 44f;
+            if (helper.IsHeldByChef)
+            {
+                // 右手与地面都在厨师阴影里。只给这一对比的两次离屏渲染补同一盏灯。
+                fill = Object.Instantiate(rat.MyFpsLight);
+                fill.transform.position = focus + offset * .5f + Vector3.up * .18f;
+                fill.type = LightType.Point;
+                fill.shadows = LightShadows.None;
+                fill.range = 2.5f;
+                fill.intensity = 2.4f;
+                fill.enabled = true;
+                fill.gameObject.SetActive(true);
+                Check($"{name} the held rat is visible beside the chef", CaptureVisible(helper, name));
+            }
+            else
+                Snapshot(name);
+        }
+        finally
+        {
+            if (fill)
+            {
+                fill.gameObject.SetActive(false);
+                Object.Destroy(fill.gameObject);
+            }
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.Cam.fieldOfView = fov;
+        }
+    }
+
+    // 投影中心在画面内仍可能被厨师的腿挡住。对比同一帧的两次渲染，确认看得到手中鼠的身体。
+    private static bool CaptureVisible(RatController rat, string scene)
+    {
+        var full = Snapshot(scene, true);
+        if (!VisibleRat(rat))
+            return false;
+        var meshes = rat.RatAnimation.RatRenderers.Where(r => r && r.enabled && !r.forceRenderingOff).ToArray();
+        Color32[] empty;
+        try
+        {
+            foreach (var mesh in meshes)
+                mesh.forceRenderingOff = true;
+            empty = Snapshot(null, true);
+        }
+        finally
+        {
+            foreach (var mesh in meshes)
+                mesh.forceRenderingOff = false;
+        }
+        var point = GameCamera.instance.Cam.WorldToViewportPoint(rat.AllVisuals.position);
+        int cx = Mathf.RoundToInt(point.x * 1600), cy = Mathf.RoundToInt(point.y * 900);
+        int changed = 0;
+        for (int y = Mathf.Max(0, cy - 120); y < Mathf.Min(900, cy + 120); y += 2)
+            for (int x = Mathf.Max(0, cx - 120); x < Mathf.Min(1600, cx + 120); x += 2)
+            {
+                int i = y * 1600 + x;
+                var a = full[i];
+                var b = empty[i];
+                if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 45)
+                    changed++;
+            }
+        Room.Trace($"{scene} held rat viewport={point} changed samples={changed}");
+        return changed > 200;
+    }
+
+    private static IEnumerator CheckPuppeteer(RatController rat, ChefController chef)
+    {
+        var helper = Exercises.Mice[1];
+        var original = helper.RatAnimation.GetRatMaterial();
+        int hat = helper.HatIndexVar.Value;
+        DrillInput.Move = Vector2.zero;
+        try
+        {
+            yield return CheckPuppetTarget(rat, helper, chef, Course.PuppetAlly);
+            yield return CheckPuppetTarget(rat, helper, chef, Course.PuppetCorpse);
+            yield return CheckPuppetLimits(rat, helper, chef);
+        }
+        finally
+        {
+            DrillInput.Move = null;
+            Room.Select(Course.Sprint);
+        }
+        yield return Delay(.45f);
+        Check("leaving the puppet course restores the solo room", !Puppet.Active && !PuppetPracticeView.ThirdPerson &&
+            rat.IsControlled && rat.InFirstPerson() && rat.CanControlCharacter() && !chef.HeldRat &&
+            helper.RatStateVar.Value == RatController.RatState.Normal && helper.HatIndexVar.Value == hat &&
+            helper.RatAnimation.GetRatMaterial() == original && !MaskedRat(rat) && !MaskedRat(helper) &&
+            GameManager.instance.RatControllers.Count(r => r && r.IsSpawned) == 4);
+    }
+
+    private static IEnumerator CheckPuppetTarget(RatController rat, RatController helper, ChefController chef, Course course)
+    {
+        bool dead = course == Course.PuppetCorpse;
+        string scene = dead ? "puppet-corpse" : "puppet-live";
+        var expected = dead ? RatController.RatState.Dead : RatController.RatState.Normal;
+        Room.Select(course);
+        // 原版死后三秒才申请幽灵，套上后外层的运动更新会暂停。先等过原版申请时刻。
+        yield return Delay(dead ? 3.35f : .6f);
+        if (dead)
+            Check("the prepared corpse stays dead without spawning a ghost", helper.RatStateVar.Value == expected &&
+                !GameManager.instance.AllPlayerControllers.Any(player => player && player.IsSpawned && player is GhostController));
+        var own = rat.RatAnimation.GetRatMaterial();
+        var material = helper.RatAnimation.GetRatMaterial();
+        int hat = rat.HatIndexVar.Value;
+        bool events = helper.RatAnimation.Animator.fireEvents;
+        float initial = rat.HungerAmountVar.Value;
+        Check($"{scene} starts in native first person", !PuppetPracticeView.ThirdPerson && rat.InFirstPerson() &&
+            Vector3.Angle(GameCamera.instance.transform.forward, rat.FirstPersonCameraPosition.forward) < 2f);
+        PuppetPracticeView.Toggle();
+        yield return Delay(.55f);
+        Room.Trace($"{scene} positions actor={rat.AllVisuals.position} target={helper.AllVisuals.position} camera={GameCamera.instance.transform.position}");
+        Check($"{scene} T shows two distinct rats in native third person", PuppetPracticeView.ThirdPerson &&
+            !rat.InFirstPerson() && !rat.InFirstPersonVar.Value && !Puppet.Active && rat.IsControlled &&
+            rat.CanControlCharacter() && !rat.HeldObject && !helper.IsControlled && !helper.IsHeldByChef &&
+            helper.ControllingClientIdVar.Value == Exercises.VesselSeat && helper.RatStateVar.Value == expected &&
+            material != own && VisibleRat(rat) && VisibleRat(helper) &&
+            Jobs.State(rat) is { Job: Job.Puppeteer, Wait: 0, Cooldown: 20 });
+        PuppetShot(scene + "-before", rat, helper);
+
+        // 饥饿按游戏帧的 deltaTime 结算。首次离屏截图可能使网络时钟比游戏时间多走一段。
+        float start = Time.time;
+        double cast = rat.NetworkManager.ServerTime.Time;
+        rat.TauntServerRpc();
+        rat.TauntServerRpc();
+        Check($"{scene} F charges five hunger points and starts twenty seconds of cooldown", Puppet.Active &&
+            Puppet.Actor == rat && Puppet.Shell == helper && Mathf.Abs(initial - rat.HungerAmountVar.Value - .05f) < .001f &&
+            Jobs.State(rat) is { Wait: > 19.9f and <= 20f, Cooldown: 20 } &&
+            Jobs.State(rat).PuppetActor == rat.NetworkObjectId && Jobs.State(chef).PuppetShell == helper.NetworkObjectId);
+        if (!Puppet.Active)
+            yield break;
+        yield return Delay(.4f);
+        var from = rat.CharacterController.transform.position;
+        DrillInput.Move = Vector2.up;
+        yield return Delay(.18f);
+        Check($"{scene} the living pilot runs in the borrowed skin", rat.RatAnimation.Animator.GetFloat("Speed") > .01f &&
+            !rat.RatAnimation.Animator.GetBool("IsDead") && rat.RatAnimation.EyeTransform.gameObject.activeSelf &&
+            !rat.RatAnimation.DeadEyeTransform.gameObject.activeSelf && !rat.IsStunnedOrDead() && MaskedRat(helper));
+        Snapshot(scene + "-third");
+        PuppetShot(scene + "-wearing", rat, helper);
+        DrillInput.Move = Vector2.zero;
+        yield return Delay(.6f);
+        float elapsed = Time.time - start;
+        float used = initial - rat.HungerAmountVar.Value;
+        Room.Trace($"{scene} time={elapsed:F3} cost={used:F4} actor={rat.AllVisuals.position} shell={helper.AllVisuals.position}");
+        Check($"{scene} one hunger point per second while cooldown ticks from the cast", Puppet.Active &&
+            Mathf.Abs(used - .05f - elapsed * .01f) < .0005f &&
+            System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - cast - 20) < .05);
+        Check($"{scene} only the pilot shows the borrowed material and hat", Vector3.Distance(from, rat.CharacterController.transform.position) > .03f &&
+            VisibleRat(rat) && MaskedRat(helper) && rat.RatAnimation.GetRatMaterial() == material &&
+            rat.RatAnimation.RatRenderers.Any(r => r.enabled && r.sharedMaterial == material) &&
+            rat.HatHolder.HatId == helper.HatIndexVar.Value && rat.HatIndexVar.Value == hat &&
+            helper.RatAnimation.Animator.fireEvents == events && helper.RatAnimation.GetRatMaterial() == material &&
+            helper.RatStateVar.Value == expected && !rat.IsLocallyMuted && (dead || !helper.IsLocallyMuted));
+
+        PuppetPracticeView.Toggle();
+        yield return Delay(.3f);
+        Check($"{scene} T returns to unobstructed first person", rat.InFirstPerson() &&
+            !rat.RatAnimation.RatRenderers.Any(r => r.enabled && !r.forceRenderingOff) && MaskedRat(helper));
+        Snapshot(scene + "-eyes");
+        if (!dead)
+            yield return CheckPuppetView(rat, helper, true);
+        PuppetPracticeView.Toggle();
+        yield return Delay(.35f);
+        float beforeRelease = rat.HungerAmountVar.Value;
+        rat.TauntServerRpc();
+        Check($"{scene} F releases during cooldown without a second fee", !Puppet.Active && Jobs.State(rat).Wait > 0 &&
+            Mathf.Abs(rat.HungerAmountVar.Value - beforeRelease) < .001f);
+        // 沿原版跟随镜头后退，分开两只鼠且仍在下次施法范围内。
+        DrillInput.Move = Vector2.down;
+        float until = Time.time + .55f;
+        while (Time.time < until && Vector3.Distance(rat.CharacterController.transform.position,
+                   helper.CharacterController.transform.position) < .48f)
+            yield return null;
+        DrillInput.Move = Vector2.zero;
+        yield return Delay(.35f);
+        Check($"{scene} release restores both models", VisibleRat(rat) && VisibleRat(helper) &&
+            Vector3.Distance(rat.AllVisuals.position, helper.AllVisuals.position) > .05f &&
+            rat.RatAnimation.GetRatMaterial() == own && rat.HatHolder.HatId == hat &&
+            helper.RatAnimation.Animator.GetBool("IsDead") == dead &&
+            helper.RatAnimation.Animator.fireEvents == events && helper.RatStateVar.Value == expected &&
+            rat.CanControlCharacter() && !chef.HeldRat);
+        PuppetShot(scene + "-released", rat, helper);
+        if (!dead)
+            yield return CheckPuppetView(rat, helper, false);
+        float afterRelease = rat.HungerAmountVar.Value;
+        rat.TauntServerRpc();
+        Check($"{scene} another F during cooldown cannot charge again or restart the timer", !Puppet.Active &&
+            rat.HungerAmountVar.Value == afterRelease && Jobs.State(rat).Wait > 0 &&
+            System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - cast - 20) < .05);
+        Room.Select(course);
+        yield return Delay(.5f);
+        Check($"{scene} R restarts in first person with no remaining cooldown", !PuppetPracticeView.ThirdPerson &&
+            rat.InFirstPerson() && Jobs.State(rat).Wait == 0 && rat.HungerAmountVar.Value == initial);
+        PuppetPracticeView.Toggle();
+        rat.TauntServerRpc();
+        yield return Delay(.45f);
+        Check($"{scene} F works again after R", Puppet.IsActor(rat) && Puppet.IsShell(helper));
+        Exercises.Assist(course);
+        yield return Delay(.65f);
+        Room.Trace($"{scene} held={chef.HeldRat?.NetworkObjectId} pilot={rat.NetworkObjectId} target={helper.NetworkObjectId}");
+        Check($"{scene} G delivers only the outer rat to the chef", !Puppet.Active && chef.HeldRat == helper &&
+            helper.IsHeldByChef && !rat.IsHeldByChef && rat.CanControlCharacter() &&
+            helper.RatStateVar.Value == expected && !MaskedRat(rat) && !MaskedRat(helper) &&
+            rat.RatAnimation.GetRatMaterial() == own && rat.HatHolder.HatId == hat && Jobs.State(rat).Wait > 0);
+        PuppetShot(scene + "-caught", rat, helper);
+        Exercises.Assist(course);
+        yield return Delay(.2f);
+        Check($"{scene} G puts down the same rat", !chef.HeldRat && !helper.IsHeldByChef && !rat.IsHeldByChef);
+    }
+
+    // 两只练习鼠都归本机所有。仅切换原版控制码，让真实相机连续跟随被套队友的视角。
+    private static IEnumerator CheckPuppetView(RatController pilot, RatController shell, bool fitted)
+    {
+        var local = pilot.ControllingClientIdVar.Value;
+        var seat = shell.ControllingClientIdVar.Value;
+        var original = shell.FirstPersonCameraPosition.rotation;
+        try
+        {
+            pilot.ControllingClientIdVar.Value = seat;
+            shell.ControllingClientIdVar.Value = local;
+            shell.FirstPersonCameraPosition.rotation = Quaternion.Euler(0, 90, 0) * pilot.FirstPersonCameraPosition.rotation;
+            yield return Delay(.35f);
+            var forward = GameCamera.instance.transform.forward;
+            if (!fitted)
+            {
+                Check("released teammate controls their own view and movement", !PuppetView.Watching(shell) &&
+                    GameManager.instance.GetControlledPlayerController() == shell && shell.CanControlCharacter() &&
+                    Vector3.Distance(GameCamera.instance.transform.position, shell.GetCameraPosition()) < .08f &&
+                    Vector3.Angle(forward, shell.FirstPersonCameraPosition.forward) < 2f);
+                yield break;
+            }
+            Check("the live teammate watches the pilot without receiving movement or losing voice", PuppetView.Watching(shell) &&
+                GameManager.instance.GetControlledPlayerController() == shell && !shell.CanControlCharacter() &&
+                !shell.IsLocallyMuted && pilot.InFirstPerson() && GameCamera.instance.Cam.cullingMask != 0 &&
+                Vector3.Angle(forward, pilot.FirstPersonCameraPosition.forward) < 2f &&
+                Vector3.Angle(forward, shell.FirstPersonCameraPosition.forward) > 45f);
+            Snapshot("puppet-live-teammate");
+            CheckPuppetWall(pilot, shell);
+            pilot.InFirstPersonVar.Value = false;
+            Check("teammate third-person view follows the pilot", !shell.InFirstPerson());
+        }
+        finally
+        {
+            pilot.InFirstPersonVar.Value = true;
+            shell.FirstPersonCameraPosition.rotation = original;
+            shell.ControllingClientIdVar.Value = seat;
+            pilot.ControllingClientIdVar.Value = local;
+            GameCamera.instance.HardsetPosition();
+        }
+    }
+
+    // 模拟同步点先落在薄墙另一侧。调用实际相机更新后，机位和近裁面四角都应留在鼠这一侧。
+    private static void CheckPuppetWall(RatController pilot, RatController shell)
+    {
+        var camera = GameCamera.instance;
+        var cam = camera.Cam;
+        var eye = pilot.FirstPersonCameraPosition;
+        var original = eye.position;
+        var rotation = eye.rotation;
+        var wall = new GameObject("Practice spectator wall");
+        wall.AddComponent<BoxCollider>().size = new Vector3(1, 1, .04f);
+        var origin = pilot.CharacterController.transform.position;
+        var update = AccessTools.Method(typeof(GameCamera), "LateUpdate");
+        try
+        {
+            foreach (bool first in new[] { true, false })
+            {
+                var facing = first ? Vector3.forward : Vector3.back;
+                float edge = first ? .105f : .2f;
+                wall.transform.position = origin + facing * (edge + .02f);
+                Physics.SyncTransforms();
+                var otherSide = origin + facing * .45f;
+                pilot.InFirstPersonVar.Value = first;
+                eye.SetPositionAndRotation(otherSide, Quaternion.identity);
+                camera.transform.SetPositionAndRotation(otherSide, Quaternion.identity);
+                update.Invoke(camera, null);
+                float depth = Vector3.Dot(cam.transform.position - origin, facing);
+                for (int x = 0; x <= 1; x++)
+                    for (int y = 0; y <= 1; y++)
+                    {
+                        var corner = cam.ViewportToWorldPoint(new Vector3(x, y, cam.nearClipPlane));
+                        depth = Mathf.Max(depth, Vector3.Dot(corner - origin, facing));
+                    }
+                Room.Trace($"Puppet wall first={first} near={cam.nearClipPlane:F3} depth={depth:F3} edge={edge:F3} layers={cam.cullingMask}");
+                Check($"teammate camera and near plane stay clear of the wall first={first}",
+                    PuppetView.Watching(shell) && pilot.InFirstPerson() == first && shell.InFirstPerson() == first &&
+                    cam.cullingMask != 0 && depth < edge);
+            }
+        }
+        finally
+        {
+            wall.SetActive(false);
+            Object.Destroy(wall);
+            pilot.InFirstPersonVar.Value = true;
+            eye.SetPositionAndRotation(original, rotation);
+            camera.HardsetPosition();
+            Physics.SyncTransforms();
+        }
+    }
+
+    private static IEnumerator CheckPuppetLimits(RatController rat, RatController helper, ChefController chef)
+    {
+        Room.Select(Course.PuppetAlly);
+        yield return Delay(.45f);
+        float hunger = rat.HungerAmountVar.Value;
+        var point = helper.CharacterController.transform.position;
+        var rotation = helper.FirstPersonCameraPosition.rotation;
+        helper.TeleportTo(point + Vector3.right * 3f, rotation);
+        Check("no nearby target does not charge hunger", !Jobs.Use(rat) && !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+        helper.TeleportTo(point, rotation);
+        rat.HungerAmountVar.Value = .05f;
+        Check("the five-point threshold cannot be spent down to zero", !Jobs.Use(rat) && !Puppet.Active &&
+            rat.HungerAmountVar.Value == .05f);
+        rat.HungerAmountVar.Value = hunger;
+        var cheese = Object.FindObjectsByType<PickUpInteractable>(FindObjectsSortMode.None)
+            .FirstOrDefault(item => item.IsSpawned && item.ItemId == "cheese" && !item.HeldBy && item.HoldableByRat);
+        if (cheese)
+            cheese.StartInteract(rat);
+        Check("carrying an item blocks a cast without charge", cheese && rat.HeldObject == cheese && !Jobs.Use(rat) &&
+            !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+        if (rat.HeldObject)
+            rat.HeldObject.Drop(rat);
+        Exercises.Assist(Course.PuppetAlly);
+        yield return Delay(.3f);
+        Check("without a shell the chef really grabs the pilot", chef.HeldRat == rat && rat.IsHeldByChef && !Jobs.Use(rat) &&
+            rat.HungerAmountVar.Value == hunger);
+        Room.Select(Course.PuppetAlly);
+        var cell = GameManager.instance.RatCage.RatTargetTransform;
+        rat.TeleportTo(cell.position, cell.rotation);
+        helper.TeleportTo(cell.position + Vector3.right * .1f, cell.rotation);
+        yield return Delay(.4f);
+        Check("caged puppeteers cannot wear another prisoner", rat.IsInCage() && helper.IsInCage() &&
+            !Jobs.Use(rat) && !Puppet.Active && rat.HungerAmountVar.Value == hunger);
+        Room.Select(Course.PuppetAlly);
+        yield return Delay(.4f);
+        var nearer = Exercises.Mice[2];
+        nearer.ControllingClientIdVar.Value = Exercises.VesselSeat;
+        var behind = Vector3.ProjectOnPlane(-rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+        nearer.TeleportTo(rat.CharacterController.transform.position + behind * .22f, rotation);
+        Physics.SyncTransforms();
+        rat.TauntServerRpc();
+        Check("F takes the closer rat even behind the camera", Puppet.IsShell(nearer) && !Puppet.IsShell(helper));
+        rat.HungerAmountVar.Value = .002f;
+        yield return Delay(.5f);
+        Check("running out of hunger releases the shell", !Puppet.Active && rat.HungerAmountVar.Value == 0 && !MaskedRat(rat));
+
+        Room.Select(Course.Wildcard, job => job == Job.Puppeteer);
+        Exercises.WildcardAssist();
+        yield return Delay(.45f);
+        rat.TauntServerRpc();
+        yield return Delay(.35f);
+        Check("wildcard G prepares a live ally and F fits the shell", Jobs.State(rat).Job == Job.Puppeteer &&
+            Puppet.IsActor(rat) && Puppet.IsShell(helper) && !helper.IsStunnedOrDead());
+    }
+}

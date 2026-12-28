@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 185;
+    private const int FrameBytes = 210;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -73,9 +73,11 @@ internal static partial class Scenarios
                 CheckRotatingJobs();
                 CheckDirectRestart();
                 CheckProjectedWildcard();
+                CheckPuppetRotation();
                 CheckKitchenSkills();
                 CheckQuickCarry();
                 CheckGameplay();
+                CheckGoalLock();
             }
             else
                 CheckVanilla();
@@ -116,7 +118,8 @@ internal static partial class Scenarios
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
-        Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version, $"{name} matches the API plugin version");
+        Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
+            RatLab.API.Panel.Version == "0.0.14", $"{name} matches the v14 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         Invoke(plugin, "Awake");
         return plugin;
@@ -136,12 +139,12 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 14 : 0);
+        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 32 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
             .Sum(p => p.Prefixes.Count + p.Postfixes.Count + p.Transpilers.Count);
-        Require(registrations == expected, "patch count");
+        Require(registrations == expected, $"patch count {registrations}, expected {expected}");
         if (_advanced != null)
         {
             Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes &&
@@ -150,23 +153,27 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 133 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
-                Marshal.SizeOf<Tuning>() == 35 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.BowlCd)).ToInt32() == 31 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.SpringCd)).ToInt32() == 32 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSpeed)).ToInt32() == 33 &&
-                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSprint)).ToInt32() == 34 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 180,
-                "v13 includes the shared cloak transition, 35 settings and the carry tier at wire byte 184");
+                Marshal.SizeOf<Tuning>() == 36 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSpeed)).ToInt32() == 31 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSprint)).ToInt32() == 32 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetCost)).ToInt32() == 33 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetDrainTenths)).ToInt32() == 34 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetCd)).ToInt32() == 35 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 181 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 182 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 190 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 198,
+                "v14 carries 36 settings, the carry tier, both puppet bodies and the goal deadline in 210 bytes");
             Require((int)CloakPhase.None == 0 && (int)CloakPhase.Entering == 1 && (int)CloakPhase.Hidden == 2 &&
                 (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
-            Require((int)Job.Bowl == 10 && (int)Job.Spring == 11 && (int)Job.Wildcard == 12 &&
+            Require((int)Job.Puppeteer == 10 && (int)Job.Wildcard == 11 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Dash == 3 && (int)ChefStyle.Ticket == 4 && (int)ChefStyle.None == 5 &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Echo == 8 && (int)EffectKind.RecallStart == 9 &&
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Dash == 12 && (int)EffectKind.Ticket == 13 && (int)EffectKind.Torn == 14 &&
-                (int)EffectKind.Springboard == 15, "v13 keeps role and effect codes and the cast layout");
+                Enum.GetValues(typeof(EffectKind)).Length == 14, "v14 uses nine jobs and fourteen effects with the same cast layout");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -446,6 +453,18 @@ internal static partial class Scenarios
             OpenPage("地图与任务");
             Require(UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] && !UiProbe.Toggles["额外任务"],
                 "only the original map shuffles default on");
+            Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒"),
+                "goal locking starts disabled and hides its duration");
+            Require(Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 15 && Draw("任务锁定 秒+") &&
+                UiProbe.Steps["任务锁定 秒"] == 16, "goal locking starts at fifteen seconds and steps in seconds");
+            var seconds = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
+            seconds.Value = 1;
+            Require(!Draw("任务锁定 秒-") && UiProbe.Steps["任务锁定 秒"] == 1, "the shortest goal lock is one second");
+            seconds.Value = 60;
+            Require(!Draw("任务锁定 秒+") && UiProbe.Steps["任务锁定 秒"] == 60, "the longest goal lock is sixty seconds");
+            Require(Draw("恢复本页默认") && !UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒") &&
+                Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 15 && Draw("任务锁定"),
+                "reset restores both the goal switch and its duration");
             Draw("panel");
             Draw("panel");
             Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("额外任务"), "folding exits a page");
@@ -456,8 +475,8 @@ internal static partial class Scenarios
             Require(Draw("厨师可搬空笼"), "host can enable cage movement");
             BackToRules();
             OpenPage("老鼠职业");
-            Require(UiProbe.Toggles["溜碗鼠"] && UiProbe.Toggles["跳板鼠"] && UiProbe.Steps["技能鼠上限"] == 3,
-                "both new jobs are enabled without increasing the default cap");
+            Require(UiProbe.Toggles.Count == 10 && UiProbe.Toggles["傀儡师"] && UiProbe.Steps["技能鼠上限"] == 3,
+                "nine job toggles include the puppeteer alongside the fill switch and a three-slot default");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(!Draw("萨满") && !UiProbe.Toggles.ContainsKey("进阶对抗"), "co-op cannot edit a stale versus page");
             Game.GameModeVar.Value = GameMode.Versus;
@@ -516,8 +535,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v13"),
-            "the host starts v13 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v14"),
+            "the host starts v14 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -1072,6 +1091,7 @@ internal static partial class Scenarios
             messages.Inject(2, snapshot);
             messages.Inject(0, snapshot, "ratlab.advanced.v11");
             messages.Inject(0, snapshot, "ratlab.advanced.v12");
+            messages.Inject(0, snapshot, "ratlab.advanced.v13");
             Draw();
             Require(UiProbe.Decoys == decoys && UiProbe.Hud == null,
                 "a cast, peer or obsolete channel cannot start a guest session");
@@ -1093,9 +1113,9 @@ internal static partial class Scenarios
         StartRound(60.5f);
         Draw();
         var roles = Game.RatControllers.Select(rat => Last(rat).Job).ToArray();
-        Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Bowl) &&
+        Require(roles.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
             roles.Any(job => job is Job.Scout or Job.Glider) &&
-            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician or Job.Spring) && roles.Contains(Job.None),
+            roles.Any(job => job is Job.Medium or Job.Shaman or Job.Magician) && roles.Contains(Job.None),
             "three skilled rats cover the three groups alongside an ordinary rat");
         Require(UiProbe.Hud == "match/Chef/None/500" && UiProbe.Style != (int)ChefStyle.None,
             "the host chef receives a style");

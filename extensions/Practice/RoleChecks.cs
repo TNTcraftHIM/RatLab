@@ -122,12 +122,6 @@ internal static partial class RoomChecks
             caged.RotationAt == scout.RotationAt && !Jobs.Use(rat));
         Snapshot("cage-wildcard");
 
-        Room.Select(Course.Spring);
-        rat.TeleportTo(cell.position, cell.rotation);
-        yield return Delay(.5f);
-        Check("caged rats cannot start a springboard or spend its cooldown", rat.IsInCage() &&
-            rat.IsGroundedOrClimbing && !Jobs.Use(rat) && Springboard.Left(rat) == 0 && Jobs.State(rat).Wait == 0);
-
         Room.Select(Course.Wildcard, job => job == Job.Magician);
         rat.TeleportTo(cell.position, cell.rotation);
         yield return Delay(.45f);

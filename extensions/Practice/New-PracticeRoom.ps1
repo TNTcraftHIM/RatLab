@@ -4,11 +4,14 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
     [switch]$Kitchen,
-    [switch]$Cloak
+    [switch]$Cloak,
+    [switch]$Puppet
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-if ($Kitchen -and $Cloak) { throw 'Choose one starting course, -Kitchen or -Cloak.' }
+if ([int]$Kitchen.IsPresent + [int]$Cloak.IsPresent + [int]$Puppet.IsPresent -gt 1) {
+    throw 'Choose one starting course, -Kitchen, -Cloak or -Puppet.'
+}
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
 $source = (Resolve-Path -LiteralPath $GameDir).Path
 $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
@@ -48,5 +51,6 @@ $shortcut.WorkingDirectory = $dest
 $shortcut.Arguments = '-ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
 if ($Kitchen) { $shortcut.Arguments += ' -ratlab-kitchen' }
 if ($Cloak) { $shortcut.Arguments += ' -ratlab-cloak' }
+if ($Puppet) { $shortcut.Arguments += ' -ratlab-puppet' }
 $shortcut.Save()
 Write-Host "Practice copy ready in $dest"

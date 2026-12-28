@@ -137,6 +137,7 @@ internal static partial class Exercises
 
     internal static void Reset(Course course, bool counterMouse = false)
     {
+        ResetPuppetTarget();
         ClearPracticeBodies();
         if (Cage.LocationVar.Value != Location.Kitchen)
             Bind(_game);
@@ -242,10 +243,8 @@ internal static partial class Exercises
         }
         if (course == Course.Sprint)
             FaceChef(Floor(_center + side * 1.2f), Rat.CharacterController.transform.position);
-        if (course == Course.Bowl)
-            EnterBowl();
-        if (course == Course.Spring)
-            FaceRat(Mice[1], Floor(Rat.CharacterController.transform.position + _forward * .4f), _center);
+        if (TrainingRules.PuppetCourse(course))
+            PreparePuppetTarget(course == Course.PuppetCorpse);
         if (course == Course.ClosingTime)
         {
             // Four reachable floor positions around the kitchen cage (Build 27255890).
@@ -443,11 +442,12 @@ internal static partial class Exercises
 
     public static void Assist(Course course)
     {
-        if (course == Course.Bowl)
-            EnterBowl();
-        else if (course == Course.Spring)
-            JumpHelper();
-        else if (course == Course.Escape)
+        if (TrainingRules.PuppetCourse(course))
+        {
+            TryPuppetGrab();
+            return;
+        }
+        if (course == Course.Escape)
         {
             if (Chef.HeldRat)
                 Rat.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(Rat), new(Chef));

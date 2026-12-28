@@ -22,7 +22,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 22)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 41)
 };
 
 foreach (var item in expected)
@@ -51,7 +51,7 @@ foreach (var item in expected)
             dependency[1].Value as string == version, $"{name} must require Base {version} as a hard dependency.");
     }
 
-    int patches = 0;
+    var patches = new List<Hook>();
     MethodDefinition? taunt = null;
     foreach (var type in module.Types)
     {
@@ -81,15 +81,21 @@ foreach (var item in expected)
                 CheckParameters(method, candidates[0]);
             else
                 CheckTranspiler(candidates[0]);
-            patches++;
+            patches.Add(new Hook(candidates[0], method));
             Console.WriteLine($"  {target}.{member} -> {type.Name}.{method.Name}");
         }
     }
-    Require(patches == item.Value.Patches, $"{name}: {patches} unexpected patch count.");
+    Require(patches.Count == item.Value.Patches, $"{name}: expected {item.Value.Patches} patches, found {patches.Count}.");
     if (name == "RatLab.API")
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
     if (name == "RatLab.Advanced")
+    {
         CheckBellSound(module);
+        CheckPuppetCapture(patches);
+        CheckPuppetLook(patches);
+        CheckPuppetView(patches);
+        CheckGoalLock(patches);
+    }
 
     int refs = 0;
     foreach (var member in module.GetMemberReferences())
@@ -100,7 +106,7 @@ foreach (var item in expected)
         Require(member.Resolve() != null, $"Unresolved member: {member.FullName}");
         refs++;
     }
-    Console.WriteLine($"{name}: {patches} patch targets, {refs} external member references verified.");
+    Console.WriteLine($"{name}: {patches.Count} patch registrations, {refs} external member references verified.");
 }
 return 0;
 
@@ -153,6 +159,167 @@ static void CheckBellSound(ModuleDefinition module)
         "Cloaking may play a local sound without ringing the task bell or invoking RPCs.");
 }
 
+static Hook RequireHook(List<Hook> patches, string signature, string kind, string? owner = null)
+{
+    var matches = patches.Where(p => p.Original.FullName == signature &&
+        (owner == null || p.Handler.DeclaringType.Name == owner) &&
+        p.Handler.CustomAttributes.Any(a => a.AttributeType.Name == kind)).ToArray();
+    Require(matches.Length == 1, $"{signature}: expected one {kind} from {owner ?? "Advanced"}, found {matches.Length}.");
+    var hook = matches[0];
+    Require(hook.Original.HasThis && hook.Original.HasBody && hook.Handler.IsStatic,
+        $"Expected a static patch on an instance method with IL: {signature}");
+    return hook;
+}
+
+static void CheckPuppetCapture(List<Hook> patches)
+{
+    const string grab = "System.Void RatPickupInteractable::PickUpRatServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)";
+    var cloak = RequireHook(patches, grab, "HarmonyPrefix", "CloakGuard");
+    var puppet = RequireHook(patches, grab, "HarmonyPrefix", "Puppet");
+    Require(cloak.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        puppet.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        puppet.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute"),
+        "Cloaking and puppetry must both be able to stop the original grab RPC.");
+    // HarmonyX 在前一个前缀拒绝后仍会执行后续前缀。转抓须最后读取裁决，不能绕过禁抓。
+    Require(puppet.Handler.Parameters.Any(p => p.Name == "__runOriginal" && !p.ParameterType.IsByReference) &&
+        puppet.Handler.CustomAttributes.Any(a => a.AttributeType.FullName == "HarmonyLib.HarmonyPriority" &&
+            a.ConstructorArguments.Single().Value is 0),
+        "The puppet redirect must read __runOriginal at Priority.Last.");
+    Calls(puppet.Handler, grab);
+    var instant = puppet.Original.DeclaringType.Methods.Single(m => m.Name == "CompleteInstantInteraction");
+    Calls(instant, grab);
+    const string reference = "Unity.Netcode.NetworkVariable`1<Unity.Netcode.NetworkBehaviourReference>";
+    var writes = Calls(puppet.Original, $"System.Void {reference}::set_Value(!0)", 2);
+    Require(writes[0].Previous?.Previous?.Previous?.Operand is FieldReference rat &&
+        rat.FullName == reference + " RatController::HeldByVar" &&
+        writes[1].Previous?.Previous?.Previous?.Operand is FieldReference chef &&
+        chef.FullName == reference + " ChefController::HeldRatVar",
+        "The original grab must update both sides of the holding relationship.");
+}
+
+static void CheckPuppetLook(List<Hook> patches)
+{
+    var hat = RequireHook(patches, "System.Void HatHolder::SetIndex(System.Int32)", "HarmonyPrefix", "PuppetLook");
+    Require(hat.Handler.Parameters.Any(p => p.Name == "__instance") &&
+        hat.Handler.Parameters.Any(p => p.Name == "id" && p.ParameterType.IsByReference),
+        "The disguise must replace the hat ID only on the actor's holder.");
+    // 只改当前调用的参数，下一帧仍由原版从玩家自己的网络变量读取帽子编号。
+    var update = hat.Original.Module.GetType("PlayerController").Methods.Single(m => m.Name == "Update");
+    var set = Calls(update, hat.Original.FullName)[0];
+    Require(set.Previous?.Operand is MethodReference read &&
+        read.FullName == "!0 Unity.Netcode.NetworkVariable`1<System.Int32>::get_Value()" &&
+        LoadsField(set.Previous.Previous, "Unity.Netcode.NetworkVariable`1<System.Int32> PlayerController::HatIndexVar"),
+        "PlayerController.Update must pass the player's own HatIndexVar to HatHolder.SetIndex.");
+    Calls(hat.Handler, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)", 0);
+    foreach (string method in new[] { "Tick", "Reset" })
+        Calls(hat.Handler.DeclaringType.Methods.Single(m => m.Name == method), "System.Void RatAnimation::SetSkin(System.Int32)");
+}
+
+static void CheckPuppetView(List<Hook> patches)
+{
+    const string control = "System.Boolean PlayerController::CanControlCharacter()";
+    var camera = RequireHook(patches, "System.Void GameCamera::LateUpdate()", "HarmonyTranspiler");
+    var guard = RequireHook(patches, camera.Original.FullName, "HarmonyPostfix", "PuppetView");
+    Require(guard.Handler.Parameters.Any(p => p.Name == "___camVelo" && p.ParameterType.IsByReference) &&
+        camera.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldflda &&
+            i.Operand is FieldReference { FullName: "UnityEngine.Vector3 GameCamera::camVelo" }),
+        "The spectator guard must be able to reset the camera smoothing velocity.");
+    Calls(guard.Handler, "System.Boolean UnityEngine.Physics::CheckSphere(UnityEngine.Vector3,System.Single," +
+        "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    Calls(guard.Handler, "System.Boolean UnityEngine.Physics::SphereCast(UnityEngine.Vector3,System.Single," +
+        "UnityEngine.Vector3,UnityEngine.RaycastHit&,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    foreach (var signature in new[] { control, "System.Boolean RatController::InFirstPerson()" })
+    {
+        var hook = RequireHook(patches, signature, "HarmonyPostfix");
+        Require(hook.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
+            $"{signature}: the spectator postfix must be able to change the result.");
+    }
+    var emote = RequireHook(patches, "System.Void GameScreen::UpdateEmoteMenu(PlayerController)", "HarmonyPrefix");
+    Require(emote.Handler.Parameters.Any(p => p.Name == "localPlayer" && p.ParameterType.IsByReference),
+        "The emote gate must be able to clear the local player for this call.");
+
+    // 观战只暂停角色操作。按键说话和语音追踪仍按本来的玩家身份处理。
+    var movement = RequireHook(patches, "System.Void RatController::FixedUpdate()", "HarmonyPrefix");
+    Require(movement.Handler.ReturnType.MetadataType == MetadataType.Boolean,
+        "The outer rat must be able to skip its own movement.");
+    Calls(movement.Original, control);
+    Calls(RequireHook(patches, "System.Void PlayerController::PerformInteractions()", "HarmonyPrefix").Original, control);
+    MethodDefinition Update(string type) => camera.Original.Module.GetType(type)?.Methods.SingleOrDefault(m =>
+        m.FullName == $"System.Void {type}::Update()" && m.HasThis && m.HasBody)
+        ?? throw new InvalidDataException($"Missing {type}.Update().");
+    Calls(Update("RatController"), control, 7);
+    var manager = Update("GameManager");
+    Calls(manager, "System.Boolean InputController::GetPushToTalk()");
+    Calls(manager, control, 0);
+    var tracker = Update("Dissonance.Integrations.Unity_NFGO.CustomPlayerTracker");
+    Calls(tracker, "System.Boolean PlayerController::get_IsControlled()", 2);
+    Calls(tracker, control, 0);
+    Require(tracker.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference field &&
+        field.FullName == "Unity.Netcode.NetworkVariable`1<System.UInt64> PlayerController::ControllingClientIdVar"),
+        "Voice tracking must still read the controlling client's identity.");
+}
+
+static void CheckGoalLock(List<Hook> patches)
+{
+    Hook Gate(string signature)
+    {
+        var hook = RequireHook(patches, signature, "HarmonyPrefix");
+        Require(hook.Handler.ReturnType.MetadataType == MetadataType.Boolean, $"{signature}: expected a bool gate.");
+        return hook;
+    }
+
+    const string check = "System.Void GameManager::CheckWinConditions()";
+    var before = RequireHook(patches, check, "HarmonyPrefix");
+    var after = RequireHook(patches, check, "HarmonyPostfix");
+    Require(before.Handler.DeclaringType == after.Handler.DeclaringType &&
+        before.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == "System.Int32&") &&
+        after.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == "System.Int32"),
+        "CheckWinConditions must share the original rating through Harmony __state.");
+
+    // 只跳过这一项的扣星，保留同一轮的其他胜负检查。整批任务结算后再起锁。
+    var goal = Gate("System.Boolean GameManager::GoalIsCompleteNow(GameGoal)");
+    Calls(goal.Original, "System.Boolean IGameGoalObject::get_IsCompleted()");
+    // 两个查询都会清空 CheckWinConditions 正在遍历的列表。
+    Calls(goal.Handler, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
+    Calls(goal.Handler, "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()", 0);
+    var test = Calls(before.Original, goal.Original.FullName)[0];
+    var write = Calls(before.Original, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
+    Require(test.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && test.Next.Operand is Instruction skip &&
+        skip.Offset > write.Offset && before.Original.Body.Instructions.Any(i => i.Offset > test.Offset &&
+            i.Offset < write.Offset && LoadsField(i, "Unity.Netcode.NetworkVariable`1<System.Int32> GameManager::RestaurantRatingVar")) &&
+        write.Previous?.OpCode.Code == Code.Sub && write.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1,
+        "A false GoalIsCompleteNow must bypass the one-star rating deduction.");
+
+    var start = Gate("System.Void Interactable::StartInteract(PlayerController)");
+    Require(start.Handler.Parameters.Any(p => p.Name == "po"), "The goal lock must identify who is dropping the item.");
+    Calls(start.Original, "System.Void Interactable::CompleteInstantInteraction(PlayerController)");
+    Calls(start.Original, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)", 2);
+    Calls(start.Original, "System.Void Interactable::PerformTapServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    var timer = Gate("System.Void Interactable::LateUpdate()").Original;
+    var complete = Calls(timer, "System.Void Interactable::CompleteStatusInteraction(PlayerController)")[0];
+    Require(timer.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Offset < complete.Offset &&
+        i.Operand is FieldReference { FullName: "System.Single Interactable::interactionTimer" }),
+        "LateUpdate must still advance the interaction timer before completion.");
+
+    // 自动判定装置在各自的 Update 写入完成标记。马桶还会消耗掉进检测区的物品。
+    foreach (var (type, field) in new[]
+    {
+        ("SinkOverflow", "IsOverflownVar"), ("BeerTapGoal", "IsCompletedVar"), ("GasLeakGoal", "IsCompletedVar"),
+        ("Computer", "IsCompletedVar"), ("SafeInteractable", "WasCrackedVar"), ("PhoneInteractable", "IsCompletedVar")
+    })
+    {
+        var update = Gate($"System.Void {type}::Update()").Original;
+        var set = Calls(update, "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)")[0];
+        Require(set.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+            LoadsField(set.Previous.Previous, $"Unity.Netcode.NetworkVariable`1<System.Boolean> {type}::{field}"),
+            $"{type}.Update must still set {field} to true.");
+    }
+    var toilet = Gate("System.Void ClogToiletInteractable::Update()").Original;
+    Calls(toilet, "System.Void PickUpInteractable::DespawnServerRpc(System.Boolean)");
+    Calls(toilet, "System.Void ClogToiletInteractable::IncreaseClogAmountServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+}
+
 static void CheckTranspiler(MethodDefinition original)
 {
     Require(original.HasBody && !original.IsStatic,
@@ -164,6 +331,14 @@ static void CheckTranspiler(MethodDefinition original)
             break;
         case "System.Void RatAnimation::LateUpdate()":
             Calls(original, "System.Boolean RatController::IsStunnedOrDead()", 4);
+            break;
+        case "System.Void GameCamera::LateUpdate()":
+            Calls(original, "PlayerController GameManager::GetControlledPlayerController()");
+            Calls(original, "UnityEngine.Vector2 InputController::GetLook()");
+            Calls(original, "System.Boolean GameCamera::BlocksCamera(UnityEngine.RaycastHit,RatController)");
+            var blocks = original.DeclaringType.Methods.Single(m => m.Name == "BlocksCamera").Body.Instructions;
+            Require(blocks.Count == 2 && blocks[0].OpCode.Code == Code.Ldc_I4_0 && blocks[1].OpCode.Code == Code.Ret,
+                "Native camera collision changed. Recheck the spectator guard.");
             break;
         default:
             throw new InvalidDataException($"Unknown transpiler target or changed signature: {original.FullName}");
@@ -211,6 +386,7 @@ static void CheckParameters(MethodDefinition patch, MethodDefinition original)
         {
             "__instance" => original.DeclaringType.FullName,
             "__result" => original.ReturnType.FullName,
+            "__runOriginal" => "System.Boolean",
             _ when arg.Name.StartsWith("___", StringComparison.Ordinal) =>
                 original.DeclaringType.Fields.FirstOrDefault(f => f.Name == arg.Name[3..])?.FieldType.FullName,
             _ => original.Parameters.FirstOrDefault(p => p.Name == arg.Name)?.ParameterType.FullName
@@ -224,3 +400,5 @@ static void Require(bool ok, string message)
     if (!ok)
         throw new InvalidDataException(message);
 }
+
+sealed record Hook(MethodDefinition Original, MethodDefinition Handler);

@@ -24,7 +24,7 @@ internal static class Isolation
     private static bool SkipAchievements() => false;
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "CheckWinConditions")]
-    private static bool KeepPracticing() => !API.Round.Active;
+    private static bool KeepPracticing() => RoomChecks.TestingGoalLock || !API.Round.Active;
 
     // 1200 是原版无人的练习鼠。它死亡后不能给本机玩家再生成一只幽灵。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.CreateGhostRatServerRpc))]

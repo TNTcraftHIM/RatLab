@@ -4,6 +4,7 @@ SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
 ExtraTasks = false
+GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
 
@@ -16,8 +17,7 @@ Fighter = false
 Shaman = false
 Medium = false
 Magician = false
-Bowl = false
-Spring = false
+Puppeteer = false
 
 [Chef]
 Listen = false
@@ -31,3 +31,6 @@ QuickCarry = true
 [Skills]
 GlideSpeed = 25
 GlideSprint = 45
+PuppetCost = 7
+PuppetDrainTenths = 13
+PuppetCd = 27

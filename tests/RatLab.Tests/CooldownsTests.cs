@@ -54,8 +54,9 @@ public class CooldownsTests
     }
 
     [Theory]
-    [InlineData((int)Job.Bowl, 18)]
-    [InlineData((int)Job.Spring, 25)]
+    [InlineData((int)Job.Trickster, 30)]
+    [InlineData((int)Job.Magician, 20)]
+    [InlineData((int)Job.Puppeteer, 20)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
         var job = (Job)number;
@@ -75,22 +76,21 @@ public class CooldownsTests
     }
 
     [Fact]
-    public void WildcardKeepsSeparateBowlAndSpringCooldownsWithHostSettings()
+    public void WildcardKeepsTheHostPuppeteerCooldownSeparateFromOtherSkills()
     {
-        var previous = Tuning.Current;
+        byte previous = Tuning.Current.PuppetCd;
         try
         {
-            Tuning.Current.BowlCd = 12;
-            Tuning.Current.SpringCd = 33;
+            Tuning.Current.PuppetCd = 37;
             var timers = new Cooldowns();
-            Assert.True(timers.TryUse(Job.Bowl, 7, 17, 2, () => true));
-            Assert.True(timers.TryUse(Job.Spring, 7, 17, 3, () => true));
-            Assert.Equal(10f, timers.Wait(Job.Bowl, 7, 4));
-            Assert.Equal(32f, timers.Wait(Job.Spring, 7, 4));
+            Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
+            Assert.True(timers.TryUse(Job.Magician, 7, 17, 3, () => true));
+            Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
+            Assert.Equal(19f, timers.Wait(Job.Magician, 7, 4));
         }
         finally
         {
-            Tuning.Current = previous;
+            Tuning.Current.PuppetCd = previous;
         }
     }
 }

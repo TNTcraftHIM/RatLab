@@ -7,7 +7,8 @@ namespace RatLab.Advanced;
 /// <summary>房间内只改下一局的配置。名额与实际抽到的职业由开局时的房主决定。</summary>
 internal sealed class HostOptions
 {
-    private const int DefaultSlots = 3, MaxSlots = 10;
+    private const int DefaultSlots = 3, MaxSlots = 9;
+    private const int DefaultGoalLockSeconds = 15, MaxGoalLockSeconds = 60;
 
     private sealed class Option
     {
@@ -36,8 +37,8 @@ internal sealed class HostOptions
     public Tuning Skills => _skills.Snapshot();
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
-    private readonly ConfigEntry<int> _slots;
-    private readonly Option _all, _enabled, _shuffle, _ritual, _extra, _breath, _cage, _carry;
+    private readonly ConfigEntry<int> _slots, _goalLockSeconds;
+    private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _extra, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
@@ -47,6 +48,9 @@ internal sealed class HostOptions
         _enabled = new Option(config, "Match", "Enabled", "进阶对抗", false);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "随机任务点");
         _ritual = new Option(config, "Match", "ShuffleRitual", "随机复活法阵");
+        _goalLock = new Option(config, "Match", "GoalLock", "任务锁定", false);
+        _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
+            new ConfigDescription("任务锁定时长（秒）", new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
         _extra = new Option(config, "Match", "ExtraTasks", "额外任务", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "厨师可搬空笼", false);
         _breath = new Option(config, "Chef", "Breath", "屏息");
@@ -57,14 +61,13 @@ internal sealed class HostOptions
         {
             [Job.Trickster] = Rat(Job.Trickster, "诈骗师"),
             [Job.Fighter] = Rat(Job.Fighter, "格斗者"),
+            [Job.Puppeteer] = Rat(Job.Puppeteer, "傀儡师"),
             [Job.Scout] = Rat(Job.Scout, "侦察员"),
             [Job.Glider] = Rat(Job.Glider, "飞鼠"),
-            [Job.Shaman] = Rat(Job.Shaman, "萨满"),
-            [Job.Medium] = Rat(Job.Medium, "通灵师"),
-            [Job.Magician] = Rat(Job.Magician, "魔术师"),
             [Job.Wildcard] = Rat(Job.Wildcard, "百变鼠"),
-            [Job.Bowl] = Rat(Job.Bowl, "溜碗鼠"),
-            [Job.Spring] = Rat(Job.Spring, "跳板鼠")
+            [Job.Medium] = Rat(Job.Medium, "通灵师"),
+            [Job.Shaman] = Rat(Job.Shaman, "萨满"),
+            [Job.Magician] = Rat(Job.Magician, "魔术师")
         };
         _chefs = new()
         {
@@ -81,6 +84,8 @@ internal sealed class HostOptions
     public bool Requested => _enabled.Enabled;
     public bool Shuffle => _shuffle.Enabled;
     public bool Ritual => _ritual.Enabled;
+    public int GoalLockSeconds => _goalLock.Enabled
+        ? System.Math.Min(MaxGoalLockSeconds, System.Math.Max(1, _goalLockSeconds.Value)) : 0;
     public bool ExtraTasks => _extra.Enabled;
     public bool QuickCarry => _carry.Enabled;
     public bool Breath => _breath.Enabled;
@@ -141,6 +146,17 @@ internal sealed class HostOptions
         bool reset = panel.Button("恢复本页默认");
         _shuffle.Draw(panel, reset);
         _ritual.Draw(panel, reset);
+        _goalLock.Draw(panel, reset);
+        if (reset && _goalLockSeconds.Value != DefaultGoalLockSeconds)
+            _goalLockSeconds.Value = DefaultGoalLockSeconds;
+        if (_goalLock.Enabled)
+        {
+            int seconds = panel.Step("任务锁定 秒", GoalLockSeconds, 1, MaxGoalLockSeconds);
+            if (seconds != _goalLockSeconds.Value)
+                _goalLockSeconds.Value = seconds;
+        }
+        panel.Note("完成一项主线后，其他主线暂时锁定。");
+        panel.Note("任务信息可读，最后一项照常结算。");
         _extra.Draw(panel, reset);
         panel.Note("双炉齐鸣 · 两地同时开机");
         panel.Note("附加挑战，不改变原版胜负");

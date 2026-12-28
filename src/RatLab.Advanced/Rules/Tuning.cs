@@ -39,10 +39,15 @@ internal struct Tuning
     public byte RecallRecoveryTenths;
     public byte WallCost;
     public byte RotationSeconds;
-    public byte BowlCd;
-    public byte SpringCd;
     public byte GlideSpeed;
     public byte GlideSprint;
+    public byte PuppetCost;
+    public byte PuppetDrainTenths;
+    public byte PuppetCd;
+
+    internal const byte PuppetCostMin = 1, PuppetCostMax = 30;
+    internal const byte PuppetDrainTenthsMin = 1, PuppetDrainTenthsMax = 50;
+    internal const byte PuppetCdMin = 5, PuppetCdMax = 120;
 
     public static Tuning Defaults => new()
     {
@@ -77,10 +82,11 @@ internal struct Tuning
         RecallRecoveryTenths = 10,
         WallCost = 25,
         RotationSeconds = 30,
-        BowlCd = 18,
-        SpringCd = 25,
         GlideSpeed = 25,
-        GlideSprint = 45
+        GlideSprint = 45,
+        PuppetCost = 5,
+        PuppetDrainTenths = 10,
+        PuppetCd = 20
     };
 
     public static Tuning Current = Defaults;
