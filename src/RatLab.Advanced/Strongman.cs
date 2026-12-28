@@ -56,7 +56,7 @@ internal static class Strongman
             return;
         if (mole)
         {
-            _changed |= Shepherd.FinishMeal(rat);
+            _changed |= Shepherd.FinishMeal(rat, __instance.FoodAmount);
             return;
         }
         Gain(id, __instance.FoodAmount * 100f);

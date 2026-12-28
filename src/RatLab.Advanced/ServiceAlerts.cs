@@ -17,7 +17,7 @@ internal static class ServiceAlerts
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
     private static readonly Dictionary<string, float> QuietUntil = new();
-    private static (GameGoal Goal, string Station, float Expires) _notice;
+    private static (GameGoal Goal, string Station, float Expires, int Before) _notice;
     private static float _nextNotice;
 
     internal static void Report(GameGoal goal, string station, Vector3 point, bool complete)
@@ -74,7 +74,7 @@ internal static class ServiceAlerts
                 return;
         }
         if (ServiceTask.Revealed(goal))
-            _notice = (goal, station, Time.unscaledTime + 1.6f);
+            _notice = (goal, station, Time.unscaledTime + 1.6f, ServiceTask.Status(goal));
     }
 
     internal static void Notify()
@@ -82,23 +82,27 @@ internal static class ServiceAlerts
         if (_notice.Station == null)
             return;
         float now = Time.unscaledTime;
-        if (now >= _notice.Expires || !ServiceTask.Revealed(_notice.Goal))
+        int status = ServiceTask.Status(_notice.Goal);
+        if (now >= _notice.Expires || !ServiceTask.Revealed(_notice.Goal) ||
+            (_notice.Goal == ServiceTask.Toilets && status == TaskProgress.ToiletsDone))
         {
             _notice = default;
             return;
         }
-        int status = ServiceTask.Status(_notice.Goal);
+        // 每侧能连续收纸。只有报警这一侧的计数增加，才显示新的双侧进度。
         bool active = _notice.Station switch
         {
             Kitchen => status == (int)OvenProgress.Kitchen,
             Storage => status == (int)OvenProgress.Storage,
-            Male => status == (int)OvenProgress.Male,
-            Female => status == (int)OvenProgress.Female,
-            _ => status is 1 or >= 11 and <= 30
+            Male => TaskProgress.Male(status) > TaskProgress.Male(_notice.Before),
+            Female => TaskProgress.Female(status) > TaskProgress.Female(_notice.Before),
+            _ => status is 1 or >= 11 and <= TaskProgress.DoorMax
         };
         if (!active)
             return;
-        Panel.Notify(Copy[_notice.Station]);
+        Panel.Notify(_notice.Goal == ServiceTask.Toilets
+            ? Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet)
+            : Copy[_notice.Station]);
         _notice = default;
         _nextNotice = now + 4f;
     }

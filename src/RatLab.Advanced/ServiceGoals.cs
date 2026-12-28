@@ -14,14 +14,15 @@ internal sealed class ServiceGoals : System.IDisposable
     private MicrowaveTimerInteractable[] _ovens;
     private ToiletPair _toilets;
     private BigRotatingDoorInteractable[] _doors;
-    private PlayerController _ovenActor, _doorActor;
+    private PlayerController _ovenActor, _doorActor, _thirdActor;
+    private int _pair;
     private bool _paused, _doorsDone;
     private double _remaining;
     private float _nextToiletScan, _nextDoorScan;
 
     public OvenProgress OvenState { get; private set; }
     public bool OvenRearm { get; private set; }
-    public OvenProgress ToiletState => _toilets?.State ?? OvenProgress.Off;
+    public int ToiletState => _toilets?.Status ?? 0;
     public int DoorCount { get; private set; }
     public double DoorUntil { get; private set; }
     public double DoorRemaining => DoorUntil > 0 ? System.Math.Max(0, DoorUntil - Now) : _remaining;
@@ -30,7 +31,7 @@ internal sealed class ServiceGoals : System.IDisposable
     private static double Now => NetworkManager.Singleton.ServerTime.Time;
     private static bool Restaurant => Round.Active && GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     public static bool CanCook() => Restaurant && Ready(OvenPair.Find());
-    public static bool CanClog() => Restaurant && ToiletPair.Find(requireNearby: true) != null;
+    public static bool CanClog() => Restaurant && ToiletPair.CanOffer();
     public static bool CanUseDoors() => Restaurant && FindDoors() != null;
 
     // 揭晓时纸团可能已不足，门也可能暂时不可用。只限频重新找场景对象，不延迟已找到的机关判定。
@@ -98,7 +99,7 @@ internal sealed class ServiceGoals : System.IDisposable
                     if (_toilets != null)
                         _toilets.Delivered = Delivered;
                 }
-                if (_toilets == null || !_toilets.TryTick() || ToiletState != OvenProgress.ToiletsDone)
+                if (_toilets == null || !_toilets.TryTick() || ToiletState != TaskProgress.ToiletsDone)
                     return false;
                 finishedBy = Current(_toilets.LastDropper);
                 return true;
@@ -119,7 +120,7 @@ internal sealed class ServiceGoals : System.IDisposable
 
     private void Delivered(ClogToiletInteractable bowl) =>
         ServiceAlerts.Report(ServiceTask.Toilets, bowl.IsMaleToilet ? ServiceAlerts.Male : ServiceAlerts.Female,
-            bowl.ClogCheckCollider.bounds.center, ToiletState == OvenProgress.ToiletsDone);
+            bowl.ClogCheckCollider.bounds.center, ToiletState == TaskProgress.ToiletsDone);
 
     // 原版两种即时交互没有 InteractingPlayer。只有接收端生成的处理器保留发送连接，
     // 房主自己的操作也走这里。等原版写完开关与角度再读，避免发送端和执行端重复计数。
@@ -144,7 +145,7 @@ internal sealed class ServiceGoals : System.IDisposable
             return;
         var actor = Sender(rpcParams);
         int before = _current.DoorCount;
-        _current.ReadDoors(actor);
+        _current.ReadDoors(Gap((BigRotatingDoorInteractable)target) ? actor : null);
         if (!actor || _current._paused || _current._doorsDone || _current.DoorRearm ||
             _current.DoorCount <= before || _current.DoorCount > 2 || !Gap((BigRotatingDoorInteractable)target))
             return;
@@ -187,31 +188,52 @@ internal sealed class ServiceGoals : System.IDisposable
         }
     }
 
+    internal static int ReadGaps(BigRotatingDoorInteractable[] doors, out int mask)
+    {
+        mask = 0;
+        int gaps = 0;
+        for (int i = 0; i < doors.Length; i++)
+        {
+            var door = doors[i];
+            if (!Ready(door))
+                return -1;
+            if (Gap(door))
+            {
+                gaps++;
+                mask |= 1 << i;
+            }
+        }
+        return gaps;
+    }
+
     private void ReadDoors(PlayerController actor)
     {
         if (_doorsDone)
             return;
-        int gaps = 0;
-        foreach (var door in _doors)
+        int gaps = ReadGaps(_doors, out int mask);
+        if (gaps < 0)
         {
-            if (!Ready(door))
-            {
-                DoorCount = 0;
-                CancelHold();
-                return;
-            }
-            if (Gap(door))
-                gaps++;
-        }
-        double now = Now;
-        if (DoorUntil > 0 && now >= DoorUntil)
-        {
-            _doorsDone = true;
+            DoorCount = 0;
+            CancelHold();
             return;
         }
+        double now = Now;
+        // 在判断截止时刻之前检查原来那两扇门。第三扇门不能接续已经中断的时间。
+        if (_pair != 0 && (mask & _pair) != _pair)
+        {
+            // 三扇变两扇时，应记开第三扇的鼠，不能把分给刚关门的人。
+            actor = _thirdActor;
+            CancelHold();
+        }
+        if (gaps == 3 && DoorCount == 2 && _pair != 0)
+            _thirdActor = _paused ? null : actor;
+        else if (gaps < 3)
+            _thirdActor = null;
         DoorCount = gaps;
         if (gaps < 2)
             CancelHold();
+        else if (DoorUntil > 0 && now >= DoorUntil)
+            _doorsDone = true;
         else if (!_paused && _remaining > 0)
         {
             DoorUntil = now + _remaining;
@@ -220,11 +242,12 @@ internal sealed class ServiceGoals : System.IDisposable
         else if (DoorUntil == 0 && _remaining == 0 && !DoorRearm)
         {
             // 揭晓时或锁定期间已有两条缝，先降到不足两条再由鼠补足。
-            DoorRearm = _paused || !actor;
+            DoorRearm = _paused || !actor || gaps != 2;
             if (!DoorRearm)
             {
+                _pair = mask;
                 _doorActor = actor;
-                DoorUntil = now + 2;
+                DoorUntil = now + TaskProgress.DoorSeconds;
             }
         }
     }
@@ -232,11 +255,12 @@ internal sealed class ServiceGoals : System.IDisposable
     private void CancelHold()
     {
         DoorRearm = false;
+        _pair = 0;
         DoorUntil = _remaining = 0;
-        _doorActor = null;
+        _doorActor = _thirdActor = null;
     }
 
-    // 锁期不累计时间。仍观察原生门的变化，期间若只剩一条缝，丢弃锁前进度。
+    // 锁期不累计时间。原来两扇门中有任何一扇不再留缝，就丢弃锁前进度。
     public void Pause()
     {
         _paused = true;

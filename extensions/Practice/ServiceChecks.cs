@@ -5,7 +5,6 @@ using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -30,26 +29,18 @@ internal static partial class RoomChecks
             var doors = ServiceGoals.FindDoors();
             var bowls = Object.FindObjectsByType<ClogToiletInteractable>(FindObjectsSortMode.None)
                 .OrderByDescending(bowl => bowl.IsMaleToilet).ToArray();
-            var prefab = Object.FindObjectsByType<TrashSpawnArea>(FindObjectsSortMode.None)
-                .SelectMany(area => area.ObjectsToSpawn)
-                .FirstOrDefault(p => p && p.TryGetComponent<NetworkObject>(out _) && p.TryGetComponent<Cloggable>(out _) &&
-                    p.TryGetComponent<PickUpInteractable>(out var item) && item.ItemId == "paper");
             Check("service starts with a local rat, two microwaves, two bowls and three closed doors",
-                Round.ControlledPlayer(rat.OwnerClientId) == rat && OvenPair.Ready(ovens) && prefab &&
+                Round.ControlledPlayer(rat.OwnerClientId) == rat && OvenPair.Ready(ovens) &&
                 bowls.Length == 2 && bowls[0].IsMaleToilet && !bowls[1].IsMaleToilet &&
                 doors is { Length: 3 } && doors.All(door => !door.IsOpenVar.Value));
             if (_failed != 0)
                 yield break;
 
             // 首次揭晓会登记可用纸团的网络编号，要先生成再开局。
-            var paper = new PickUpInteractable[2];
-            for (int i = 0; i < paper.Length; i++)
-            {
-                var point = new Vector3(7.6f + i, .06f, -13.57f);
-                paper[i] = Object.Instantiate(prefab, point, Quaternion.identity).GetComponent<PickUpInteractable>();
-                paper[i].NetworkObject.Spawn(destroyWithScene: true);
-            }
-            Physics.SyncTransforms();
+            var paper = new PickUpInteractable[2 * TaskProgress.PerToilet];
+            Check("eight paper balls are available before reveal", paper.Length == 8 && Exercises.SpawnPaper(paper));
+            if (_failed != 0)
+                yield break;
             // 借用锁定专项的本机开关，恢复 CheckWinConditions 和原版两张揭晓上限。
             TestingGoalLock = true;
             game.InTestModeVar.Value = false;
@@ -80,7 +71,8 @@ internal static partial class RoomChecks
                 order.Take(3).All(g => targets.TryGetValue(g, out var item) && item is ServiceTask && item.GameGoal == g) &&
                 pages.Select(p => p.MyGoal).SequenceEqual(order) && screen.TodoList.localScale.x > .5f &&
                 Pair(0) && Score(0) && pages[0].GoalText.text.Contains(copy["ovens.plan"]) &&
-                pages[1].GoalText.text.Contains(copy["toilets.plan"]));
+                pages[1].GoalText.text.Contains(copy.Format("toilets.plan", 0, 0, 4)) &&
+                screen.TodoText.text.Contains(copy.Format("toilets.short", 0, 0, 4)));
             if (_failed != 0)
                 yield break;
             Snapshot("service-book");
@@ -112,7 +104,7 @@ internal static partial class RoomChecks
                 if (_failed != 0)
                     yield break;
                 // 只对齐持纸鼠。走原版松手、重力落入检测区和房主消耗。
-                var area = bowls[i].ClogCheckCollider.bounds;
+                var area = bowls[i / TaskProgress.PerToilet].ClogCheckCollider.bounds;
                 var target = new Vector3(area.center.x, area.max.y + .32f, area.center.z);
                 var pos = target + new Vector3(0, .04f, .18f);
                 rat.TeleportTo(pos, facing);
@@ -123,17 +115,24 @@ internal static partial class RoomChecks
                 yield return Delay(.75f);
                 Check($"paper {i} is consumed without advancing the original single bowls",
                     (!item || !item.IsSpawned) && bowls.All(bowl => bowl.ClogAmountVar.Value == 0));
-                if (i == 0)
+                if (i + 1 < paper.Length)
                 {
-                    Check("the remaining toilet appears on both native lists", Pair(1) && Score(1) &&
-                        pages[1].GoalText.text.Contains(copy["toilets.need-female"]) &&
-                        screen.TodoText.text.Contains(copy["toilets.female"]));
-                    Snapshot("service-next");
+                    int male = Mathf.Min(i + 1, 4), female = i + 1 - male;
+                    string plan = male == 4 ? "toilets.female" : "toilets.plan";
+                    string brief = male == 4 ? "toilets.female" : "toilets.short";
+                    Check($"toilet progress {male} and {female} updates both lists with no early score",
+                        Pair(1) && Score(1) && !game.GoalCompleted(ServiceTask.Toilets) &&
+                        ServiceTask.Status(ServiceTask.Toilets) == TaskProgress.ToiletCode(male, female) &&
+                        pages[1].GoalText.text.Contains(copy.Format(plan, male, female, 4)) &&
+                        screen.TodoText.text.Contains(copy.Format(brief, male, female, 4)));
+                    if (i == 3)
+                        Snapshot("service-next");
                 }
                 if (_failed != 0)
                     yield break;
             }
-            Check("toilets score once and expose the stock reserve", Credit(2, "toilets.complete") &&
+            Check("the eighth paper scores once and exposes the stock reserve", Credit(2, "toilets.complete") &&
+                pages[1].GoalText.text.Contains(copy.Format("toilets.ready", 4, 4, 4)) &&
                 Pair(2) && ServiceTask.Status(ServiceTask.Doors) == 1);
             if (_failed != 0)
                 yield break;
@@ -141,7 +140,7 @@ internal static partial class RoomChecks
             doors[1].StartInteract(rat);
             yield return Delay();
             Check("two gaps start the timer without immediate credit", Score(2) &&
-                ServiceTask.Status(ServiceTask.Doors) is > 10 and <= 30);
+                ServiceTask.Status(ServiceTask.Doors) is > 30 and <= TaskProgress.DoorMax);
             doors[1].StartInteract(Exercises.Chef);
             yield return Delay(.25f);
             Check("widening one gap cancels the hold", doors[1].IsFullyOpen && Score(2) &&
@@ -150,13 +149,17 @@ internal static partial class RoomChecks
                 yield break;
             double start = game.NetworkManager.ServerTime.Time;
             doors[2].StartInteract(rat);
-            float timeout = Time.realtimeSinceStartup + 5;
+            yield return Delay(1.1f);
+            Check("one second cannot finish the kitchen doors", Score(2) && !game.GoalCompleted(ServiceTask.Doors) &&
+                ServiceTask.Status(ServiceTask.Doors) is > 30 and <= TaskProgress.DoorMax);
+            float timeout = Time.realtimeSinceStartup + TaskProgress.DoorSeconds + 3;
             while (game.CurrentGameState.Value == GameState.InGame && Time.realtimeSinceStartup < timeout)
                 yield return null;
             double elapsed = game.NetworkManager.ServerTime.Time - start;
             yield return Delay(.2f);
             Room.Trace($"Service final hold={elapsed:F3}s rating={game.RestaurantRatingVar.Value} result={game.CurrentGameResult.Value}");
-            Check("two fresh seconds win with the stock reserve unused", elapsed >= 2 && Credit(3, "doors.complete") &&
+            Check("eight fresh seconds win with the stock reserve unused", elapsed >= TaskProgress.DoorSeconds &&
+                Credit(3, "doors.complete") &&
                 !game.GoalCompleted(GameGoal.RingBell) && game.CurrentGameState.Value == GameState.GameEnd &&
                 game.CurrentGameResult.Value == GameResult.RatsCompletedGoals);
             if (_failed != 0)

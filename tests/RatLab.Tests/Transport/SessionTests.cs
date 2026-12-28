@@ -486,7 +486,7 @@ public class SessionTests : IDisposable
             CloakActor = (1ul << 40) + 100,
             CloakAt = 128.375,
             Cloak = CloakPhase.Hidden,
-            TaskProgress = TaskProgress.Pack((int)OvenProgress.Kitchen, (int)OvenProgress.Male, 26),
+            TaskProgress = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90),
             PuppetActor = (1ul << 40) + 107,
             PuppetShell = (1ul << 48) + 108,
             GoalLockUntil = 141.125,
@@ -508,7 +508,7 @@ public class SessionTests : IDisposable
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, 128));
         Assert.Equal((byte)CloakPhase.Hidden, sent.Bytes[136]);
         Assert.Equal(frame.TaskProgress, BitConverter.ToInt32(sent.Bytes, 137));
-        Assert.Equal(new byte[] { 2, 6, 26, 0 }, sent.Bytes[137..141]);
+        Assert.Equal(new byte[] { 2, 18, 90, 0 }, sent.Bytes[137..141]);
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 141));
         Assert.Equal(tuning.TricksterCd, sent.Bytes[149]);
         Assert.Equal(tuning.Scarecrow, sent.Bytes[170]);
@@ -620,8 +620,8 @@ public class SessionTests : IDisposable
         StartHostRound();
         var states = new System.Collections.Generic.List<Frame>();
         foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
-            foreach (int toilets in new[] { 0, 5, 6, 7, 8 })
-                for (int doors = 0; doors <= 30; doors++)
+            for (int toilets = 0; toilets <= 25; toilets++)
+                for (int doors = 0; doors <= 90; doors++)
                 {
                     if (doors is >= 4 and <= 7)
                         continue;
@@ -635,7 +635,7 @@ public class SessionTests : IDisposable
                     states.Add(state);
                     Session.Send(7, state);
                 }
-        Assert.Equal(810, Bus.Sent.Count);
+        Assert.Equal(13572, Bus.Sent.Count);
         ReconnectAsClient();
         for (int i = 0; i < states.Count; i++)
         {
@@ -691,8 +691,9 @@ public class SessionTests : IDisposable
             strong with { Cue = Cue.Rooted, CueUntil = double.PositiveInfinity },
             strong with { Layout = -1 }, strong with { Layout = 3079 }, strong with { Layout = 3080 },
             strong with { TaskProgress = 5 }, strong with { TaskProgress = 10 },
-            strong with { TaskProgress = 1 << 8 }, strong with { TaskProgress = 9 << 8 },
-            strong with { TaskProgress = 4 << 16 }, strong with { TaskProgress = 31 << 16 },
+            strong with { TaskProgress = 26 << 8 }, strong with { TaskProgress = 255 << 8 },
+            strong with { TaskProgress = 4 << 16 }, strong with { TaskProgress = 7 << 16 },
+            strong with { TaskProgress = 91 << 16 }, strong with { TaskProgress = 255 << 16 },
             strong with { TaskProgress = 1 << 24 }, strong with { TaskProgress = int.MinValue },
             strong with { Style = (ChefStyle)7 },
             strong with { Tuning = Tuning.Defaults with { StrongCost = 9 } }
@@ -712,6 +713,61 @@ public class SessionTests : IDisposable
         foreach (var state in invalid)
             Bus.Inject(0, Encode(epoch, state));
         Assert.Equal(strong, Assert.Single(LocalView.Received));
+    }
+
+    [Fact]
+    public void MoleResultsArePrivateAndUseTheExistingCastLayout()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var point = new Cast
+        {
+            Kind = EffectKind.MoleMark,
+            Actor = (1ul << 47) + 6,
+            Start = 24.125,
+            X = -3.75f,
+            Y = 2,
+            Z = .25f
+        };
+        var miss = new Cast { Kind = EffectKind.MoleMark, Actor = 33, Start = 54.125, Yaw = 1 };
+        var invalid = new[]
+        {
+            point with { Start = 0 }, point with { Start = double.NaN }, point with { Start = double.PositiveInfinity },
+            point with { X = float.PositiveInfinity }, point with { Y = float.NaN }, point with { Z = float.NegativeInfinity },
+            point with { Yaw = -1 }, point with { Yaw = float.NaN }, point with { Yaw = 2 }, point with { Yaw = 1 },
+            miss with { X = .01f }, miss with { Y = .01f }, miss with { Z = .01f }
+        };
+        Session.Emit(point);
+        Session.Emit(miss);
+        foreach (var cast in invalid)
+        {
+            Session.Emit(cast, 7);
+            Session.Emit(cast, 0);
+        }
+        Assert.Empty(FieldEffects.Events);
+        Assert.Empty(Bus.Sent);
+        Session.Emit(point, 7);
+        Session.Emit(miss, 7);
+        Assert.Equal(2, Bus.Sent.Count);
+        Assert.All(Bus.Sent, packet =>
+        {
+            Assert.Equal(7ul, packet.Id);
+            Assert.Equal(40, packet.Bytes.Length);
+            Assert.Equal(18, BitConverter.ToInt32(packet.Bytes, 4));
+        });
+        Assert.Empty(FieldEffects.Events);
+        ReconnectAsClient();
+        Bus.Inject(0, Bus.Sent[0].Bytes);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(epoch, Match with { Job = Job.Mole, MoleOwnerPlusOne = 8 }));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Bus.Inject(9, Bus.Sent[0].Bytes);
+        Bus.Inject(0, Encode(epoch + 1, point));
+        Assert.Empty(FieldEffects.Events);
+        foreach (var packet in Bus.Sent)
+            Bus.Inject(0, packet.Bytes);
+        Assert.Equal(new[] { point, miss }, FieldEffects.Events);
     }
 
     [Fact]
@@ -1484,7 +1540,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)18 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)19 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

@@ -102,6 +102,8 @@ internal sealed class ServiceTask : IGameGoalObject
             var goal = (GameGoal)chosen[i];
             if (IsCustom(goal))
             {
+                if (game.ChosenGoalsContains(Toilets))
+                    ToiletPair.Prepare();
                 _goals = new ServiceGoals();
                 return;
             }
@@ -130,7 +132,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Offer(Doors, ServiceGoals.CanUseDoors());
         for (int i = 0; i < hand.Length; i++)
         {
-            if (!IsCustom(hand[i]))
+            if (!IsCustom(hand[i]) || (hand[i] == Toilets && !ToiletPair.Prepare()))
                 continue;
             _goals ??= new ServiceGoals();
             chosen[slots[i]] = (int)hand[i];
@@ -204,8 +206,8 @@ internal sealed class ServiceTask : IGameGoalObject
             oven.MicrowaveDoor.isActiveAndEnabled && status != (int)OvenProgress.Done &&
             status != (int)(index == 0 ? OvenProgress.Kitchen : OvenProgress.Storage),
         ClogToiletInteractable bowl => bowl.ClogCheckCollider && bowl.ClogCheckCollider.enabled &&
-            bowl.ClogCheckCollider.gameObject.activeInHierarchy && status != (int)OvenProgress.ToiletsDone &&
-            status != (int)(bowl.IsMaleToilet ? OvenProgress.Male : OvenProgress.Female),
+            bowl.ClogCheckCollider.gameObject.activeInHierarchy &&
+            (bowl.IsMaleToilet ? TaskProgress.Male(status) : TaskProgress.Female(status)) < TaskProgress.PerToilet,
         BigRotatingDoorInteractable door => door.CanBeInteractedBy(null) && status is not (2 or 3 or 9) &&
             ServiceGoals.Gap(door) == (status == 8 || status >= 10),
         _ => false
@@ -225,10 +227,10 @@ internal sealed class ServiceTask : IGameGoalObject
                 if (Revealed(card.GameGoal))
                     card.Observe();
         }
-        double remaining = System.Math.Min(2, _goals.DoorRemaining);
+        double remaining = System.Math.Min(TaskProgress.DoorSeconds, _goals.DoorRemaining);
         int doors = _goals.DoorRearm ? 8 : remaining > 0 ? 10 + (int)System.Math.Ceiling(remaining * 10) :
             _goals.DoorCount;
-        int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, (int)_goals.ToiletState, doors);
+        int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, _goals.ToiletState, doors);
         bool changed = Progress != next;
         Progress = next;
         ServiceAlerts.Notify();
@@ -241,6 +243,7 @@ internal sealed class ServiceTask : IGameGoalObject
         _goals = null;
         Progress = 0;
         ServiceAlerts.Reset();
+        ToiletSupply.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();

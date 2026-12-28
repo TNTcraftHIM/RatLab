@@ -93,7 +93,14 @@ namespace RatLab.Advanced
 
         public static void Emit(Cast cast, ulong? recipient = null)
         {
-            // 先收齐房主发给厨师的标记，切回厨师视角后再调用正式 HUD，内鬼不能看到这些坐标。
+            // 练习鼠用虚拟席位。只在操控报点者时交付本人的结果，切回厨师后重画独立的 Echo。
+            if (cast.Kind == EffectKind.MoleMark)
+            {
+                var mole = Exercises.Mole;
+                if (Room.MoleLesson && mole && mole.IsControlled && recipient == Plugin.Seat(mole))
+                    FieldEffects.Play(cast);
+                return;
+            }
             if (Room.MoleLesson && cast.Kind == EffectKind.Echo)
             {
                 if (recipient == Plugin.Seat(Exercises.Chef))

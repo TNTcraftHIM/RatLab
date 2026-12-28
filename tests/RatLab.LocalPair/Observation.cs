@@ -46,6 +46,8 @@ public sealed partial class PairProbe
         _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
         _readySent = _readyReceived = 0;
         _bellEvents = _leaks = _shakeCount = 0;
+        _mixMask = _mixErrors = 0;
+        _music = null;
         _inSignal = _nativeTest = false;
         _step = default;
         _enter = _exit = _poseBits = 0;
@@ -70,10 +72,10 @@ public sealed partial class PairProbe
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var meal = Advanced("MealIntent");
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)} plugins={ProbeBuild.Version}");
-        Require("v21 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
+        Require("v22 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
             Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
             Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
-        Require("v21 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v21" &&
+        Require("v22 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v22" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 &&
@@ -82,11 +84,11 @@ public sealed partial class PairProbe
             Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
             Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
             Offset("TrapMeters") == 228);
-        Require("v21 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v22 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v21 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v22 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -207,10 +209,12 @@ public sealed partial class PairProbe
     {
         _chef = Game.ChefControllers.Single();
         _rat = Game.RatControllers.Single();
-        _bell = UnityEngine.Object.FindAnyObjectByType<BellInteractable>();
+        _bell = UnityEngine.Object.FindAnyObjectByType<BellInteractable>(FindObjectsInactive.Include);
+        _music = UnityEngine.Object.FindAnyObjectByType<MusicPlayer>();
+        Require("the rat has an active native music emitter", OwnChef || (_music && _music.RatMusic));
         Require("one native chef, rat and service bell", _chef && _rat && _chef.IsSpawned && _rat.IsSpawned && _bell);
         _feet = _chef.GetComponentInChildren<FootstepPlayer>(true);
-        Require("live chef footstep is distinct from task bell", _feet && !_feet.Sound.IsNull &&
+        Require("live chef footstep is distinct from task bell", _feet && !_feet.Sound.IsNull && !_bell.BellSound.IsNull &&
             !_feet.Sound.Guid.Equals(_bell.BellSound.Guid));
         _rings = _bell.RingTimesVar.Value;
         var actor = Game.GetControlledPlayerController();
@@ -352,7 +356,7 @@ public sealed partial class PairProbe
             Require("live visible remote chef and flashlight", _body.Length > 0 &&
             _chef.FlashlightOnVar.Value && _chef.FlashlightLight.enabled);
         _observing = true;
-        NativeStep(true);
+        NativeStep("None");
         if (!OwnChef)
             Pulse();
         yield return Gate("negative");
@@ -362,10 +366,11 @@ public sealed partial class PairProbe
         if (OwnChef)
             Pulse();
         yield return Until("entering", () => _enter == 1, 5);
+        NativeStep("Entering");
         if (OwnChef && Net.ServerTime.Time - _enterAt < .38)
             Pulse(true);
         yield return Until("hidden", () => Phase == "Hidden" && _last == "Hidden", 5);
-        NativeStep(false);
+        NativeStep("Hidden");
         yield return Gate("hidden", _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         Check("same entering timestamp on peers", PeerData("hidden") == _enterAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         double began = Net.ServerTime.Time;
@@ -379,11 +384,12 @@ public sealed partial class PairProbe
         if (OwnChef)
             Pulse(_round != 2);
         yield return Until("leaving", () => _exit == 1, 5);
+        NativeStep("Leaving");
         if (OwnChef && Net.ServerTime.Time - _leaveAt < .65)
             Pulse();
         yield return Until("fully visible", () => Phase == "None" && _last == "None", 5);
         Check("no queued interaction or extra request", !_chef.HeldRat && !_rat.IsHeldByChef && _requests == (OwnChef ? 2 : 0));
-        Check("two entry and three exit footsteps", _beatInstances == 5 && _shakeCount == 5 && _bellEvents == 0 && _leaks == 0 &&
+        Check("two entry and three exit chimes", _beatInstances == 5 && _shakeCount == 0 && _bellEvents == 5 && _leaks == 0 &&
             Beats.SequenceEqual(new[] { "Entering1", "Entering2", "Leaving1", "Leaving2", "Leaving3" }) &&
             _bell.RingTimesVar.Value == _rings);
         if (!OwnChef)
@@ -392,9 +398,12 @@ public sealed partial class PairProbe
         Check("same leaving timestamp on peers", PeerData("visible") == _leaveAt.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
         foreach (var wait in CheckRecovery())
             yield return wait;
-        Check("second cloak after recovery and two new steps", _exit == 1 && _requests == (OwnChef ? 3 : 0) &&
-            Beats.SequenceEqual(ExpectedSteps) && _beatInstances == 7 && _shakeCount == 7 && _bellEvents == 0 && _leaks == 0 &&
+        Check("second cloak after recovery and two new chimes", _exit == 1 && _requests == (OwnChef ? 3 : 0) &&
+            Beats.SequenceEqual(ExpectedSteps) && _beatInstances == 7 && _shakeCount == 0 && _bellEvents == 7 && _leaks == 0 &&
             _bell.RingTimesVar.Value == _rings);
+        Check("proximity parameters are silent only while fully hidden", _mixErrors == 0 &&
+            _mixMask == (OwnChef ? 0 : 1023));
+        Log($"music mask={_mixMask} errors={_mixErrors}");
         Check("wire payloads and actor ownership", _wireErrors == 0 &&
             _readySent == (!Host && OwnChef ? 1 : 0) && _readyReceived == (Host && !OwnChef ? 1 : 0) &&
             (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));

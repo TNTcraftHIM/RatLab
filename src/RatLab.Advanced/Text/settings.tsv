@@ -28,9 +28,9 @@ chef.draw	最多三选一，超时选第一种。全关则无主技。	Pick 1 of
 chef.listen	敲锅听声，{0:0.#} 秒后标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
 chef.watch	报警前等待（秒）	Time to alert (s)
 chef.scarecrow	稻草人放哨 {0} 秒，最多报警一次，再按折返	Scarecrow watch {0}s, one alarm. Press again to return.
-chef.cloak	进出隐身减速 80%，显形后冷却 8 秒	80% slower while fading. 8s cooldown on reveal.
+chef.cloak	隐身时没有心跳和近身音乐，显形后冷却 8 秒	No heartbeat or chase music while hidden. 8s cooldown.
 chef.shepherd	策反一只鼠，报点后 3 秒内可换位	Recruit a mole. Swap within 3s of a ping.
-chef.mole-food	内鬼每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts the mole's ping cooldown by {0}s.
+chef.mole-food	食物每补 {0}% 饱食度，报点冷却减 1 秒，吃饱也算	Each {0}% of food cuts ping cooldown by 1s, even when full.
 chef.throw-stun	投掷击晕（秒）	Throw stun (s)
 chef.bowler	按住瞄准，松开扔鼠、枪、食物或药瓶	Aim and release to throw rats, guns, food or poison.
 chef.hunter	追猎 {0} 秒，顺着新鲜脚印跑得更快	Follow fresh tracks to run faster for {0}s.
@@ -44,7 +44,7 @@ map.puzzles	电脑随机出加法、减法、乘法和填空题	Mix sums, subtra
 map.lock-time	任务锁定 秒	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。	Finish a main goal to pause the rest.
 map.lock-final	任务信息可读，最后一项照常结算。	Goals stay visible. The last still counts.
-map.goals	让两台微波炉同时运转、往两厕各丢一团纸、让两扇厨房门留缝	Run both microwaves, clog both toilets or leave two kitchen doors ajar.
+map.goals	让两台微波炉同时运转、往男女厕各丢 4 团纸、让两扇厨房门连续留缝 8 秒	Run both microwaves, clog both toilets or keep two kitchen doors ajar for 8s.
 map.draw	混入原版任务，总数不变	Adds variety without increasing the task count.
 skill.tenths	{0}（十分之一单位）	{0} (stored in tenths)
 skill.decoy-cd	分身冷却	Decoy cooldown

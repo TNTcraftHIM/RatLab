@@ -12,7 +12,7 @@ internal sealed class HostOptions
     internal static readonly TextTable Text = new(typeof(HostOptions), "settings");
 
     private const int DefaultSlots = 3;
-    private const int DefaultGoalLockSeconds = 15, MaxGoalLockSeconds = 60;
+    private const int DefaultGoalLockSeconds = 30, MaxGoalLockSeconds = 60;
 
     private sealed class Option
     {

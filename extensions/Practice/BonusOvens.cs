@@ -10,6 +10,7 @@ internal static class BonusOvens
     private static ToiletPair _toilets;
 
     internal static OvenProgress State { get; private set; }
+    internal static int ToiletStatus => _toilets?.Status ?? 0;
     internal static bool CanDrop => State is OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female;
 
     internal static void Reset()

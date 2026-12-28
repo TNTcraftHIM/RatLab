@@ -63,11 +63,11 @@ internal static class PracticeHud
         "吃完食物再冲锋",
         "对准地面布夹",
         "唤醒办公室电脑",
-        "在男厕和女厕各投一团纸",
+        "往男厕和女厕的马桶各投 4 团纸",
         "按响服务铃，放满一池水",
         "走进鼠道，看看通向哪里",
         "穿过新开的门",
-        "让任意两扇厨房门同时留缝",
+        $"任选两扇厨房门，连续留缝 {TaskProgress.DoorSeconds} 秒",
         "抱稳大力士，送进笼子",
         "探索重新组合的后厨"
     };
@@ -356,7 +356,7 @@ internal static class PracticeHud
         bool cooling = mole && LocalView.TryGetState(Exercises.Mole, out var state) && state.Wait > 0;
         HudArt.Set(_instruction, !mole ? "跟着标记找鼠" :
             cooling ? "报点冷却中" : $"看着其他鼠，按 {_taunt} 向厨师报点");
-        return mole ? (Exercises.Mole.HeldObject ? $"按住 {_eat} 吃完，报点冷却减 3 秒" : "Y 拿奶酪    G 切回厨师    T 重摆目标") : "G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标";
+        return mole ? (Exercises.Mole.HeldObject ? $"按住 {_eat} 吃完，每 {Shepherd.MealReduction}% 食量减 1 秒报点冷却" : "Y 拿奶酪    G 切回厨师    T 重摆目标") : "G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标";
     }
 
     private static string PuppetHint(Course course)

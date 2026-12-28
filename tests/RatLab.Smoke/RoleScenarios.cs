@@ -964,7 +964,7 @@ internal static partial class Scenarios
                 Draw();
                 Require(UiProbe.Hud == null, $"a {length}-byte frame cannot update the chef HUD");
             }
-            foreach (int invalid in new[] { 5, 10, 4 << 8, 9 << 8, 4 << 16, 31 << 16, 1 << 24, -1 })
+            foreach (int invalid in new[] { 5, 10, 26 << 8, 255 << 8, 4 << 16, 7 << 16, 91 << 16, 255 << 16, 1 << 24, -1 })
                 Reject(133, BitConverter.GetBytes(invalid), "unknown or reserved task progress bytes are rejected");
             Reject(100, BitConverter.GetBytes(3079), "altar seven is invalid even within the last arrangement");
             Reject(100, BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");

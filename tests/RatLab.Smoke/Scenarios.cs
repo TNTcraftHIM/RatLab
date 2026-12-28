@@ -147,7 +147,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.21", $"{name} matches the v21 API plugin version");
+            RatLab.API.Panel.Version == "0.0.22", $"{name} matches the v22 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -205,10 +205,13 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v21 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+                "v22 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
             Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
                 (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
-                "the toilet task extends the oven codes without reassigning completion");
+                "the practice summary keeps its historical oven and toilet codes");
+            Require(TaskProgress.PerToilet == 4 && TaskProgress.ToiletsDone == 25 &&
+                TaskProgress.ToiletCode(0, 0) == 1 && TaskProgress.ToiletCode(4, 4) == 25,
+                "the multiplayer progress byte tracks four papers independently in each toilet");
             Require(sizeof(uint) + Marshal.SizeOf<MoleView>() == 32 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Actor)).ToInt32() == 0 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Yaw)).ToInt32() == 8 &&
@@ -235,8 +238,8 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Bowling == 12 && (int)EffectKind.Rush == 13 && (int)EffectKind.Trap == 14 &&
                 (int)EffectKind.Alert == 15 && (int)EffectKind.ChefChoice == 16 && (int)EffectKind.ShepherdSwap == 17 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 17,
-                "six chef styles and seventeen effects share the existing 36-byte cast payload");
+                (int)EffectKind.MoleMark == 18 && Enum.GetValues(typeof(EffectKind)).Length == 18,
+                "six chef styles and eighteen effects share the existing 36-byte cast payload");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -488,15 +491,15 @@ internal static partial class Scenarios
                 UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"], "each map feature has its own switch and resets on");
             Require(!UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒"),
                 "goal locking starts disabled and hides its duration");
-            Require(Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 15 && Draw("任务锁定 秒+") &&
-                UiProbe.Steps["任务锁定 秒"] == 16, "goal locking starts at fifteen seconds and steps in seconds");
+            Require(Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 30 && Draw("任务锁定 秒+") &&
+                UiProbe.Steps["任务锁定 秒"] == 31, "goal locking starts at thirty seconds and steps in seconds");
             var seconds = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
             seconds.Value = 1;
             Require(!Draw("任务锁定 秒-") && UiProbe.Steps["任务锁定 秒"] == 1, "the shortest goal lock is one second");
             seconds.Value = 60;
             Require(!Draw("任务锁定 秒+") && UiProbe.Steps["任务锁定 秒"] == 60, "the longest goal lock is sixty seconds");
             Require(Draw("恢复本页默认") && !UiProbe.Toggles["任务锁定"] && !UiProbe.Steps.ContainsKey("任务锁定 秒") &&
-                Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 15 && Draw("任务锁定"),
+                Draw("任务锁定") && UiProbe.Steps["任务锁定 秒"] == 30 && Draw("任务锁定"),
                 "reset restores both the goal switch and its duration");
             Draw("panel");
             Draw("panel");
@@ -575,8 +578,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v21"),
-            "the host starts v21 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v22"),
+            "the host starts v22 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");

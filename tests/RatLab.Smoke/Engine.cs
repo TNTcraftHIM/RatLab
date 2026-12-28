@@ -39,6 +39,7 @@ public static class UiProbe
     public static int SwapNotices;
     public static ulong LastActor;
     public static int Echoes;
+    public static readonly List<(ulong Actor, double Until, float X, float Y, float Z, float Yaw)> MoleMarks = new();
     public static int SentrySignals;
     public static ulong EchoActor;
     public static float EchoX;
@@ -115,10 +116,13 @@ namespace UnityEngine.UI
 namespace UnityEngine
 {
     public enum FindObjectsSortMode { None }
+    public enum FindObjectsInactive { Exclude, Include }
     public class Object
     {
         public static void Destroy(Object target, float delay = 0) { }
         public static implicit operator bool(Object o) => o != null;
+        public static T FindAnyObjectByType<T>(FindObjectsInactive inactive) where T : Object =>
+            inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();

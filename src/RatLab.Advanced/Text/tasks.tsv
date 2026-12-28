@@ -7,21 +7,19 @@ ovens.start-kitchen	去厨房开微波炉 1/2	Start the kitchen microwave 1/2
 ovens.restart	关掉一台微波炉再开	Turn one microwave off and on
 ovens.ready	两台微波炉同时运转 2/2	Both microwaves running 2/2
 ovens.complete	{0}让两台微波炉同时转了起来！	{0} got both microwaves running!
-toilets.plan	往男厕和女厕的马桶里各丢一团纸	Drop a paper ball into each toilet
-toilets.short	往男女厕马桶各丢一团纸 0/2	Drop paper in both toilets 0/2
-toilets.female	往女厕马桶丢纸团 1/2	Drop paper in the women's toilet 1/2
-toilets.male	往男厕马桶丢纸团 1/2	Drop paper in the men's toilet 1/2
-toilets.need-female	往女厕马桶里丢一团纸 1/2	Drop a paper ball in the women's toilet 1/2
-toilets.need-male	往男厕马桶里丢一团纸 1/2	Drop a paper ball in the men's toilet 1/2
-toilets.ready	男厕和女厕的马桶都堵住了 2/2	Both toilets clogged 2/2
+toilets.plan	往男女厕马桶各丢 {2} 团纸 · 男 {0}/{2} 女 {1}/{2}	Drop {2} paper balls per toilet · Men {0}/{2} · Women {1}/{2}
+toilets.short	往马桶丢纸团 · 男 {0}/{2} 女 {1}/{2}	Drop paper · Men {0}/{2} · Women {1}/{2}
+toilets.female	去女厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Women's toilet · Men {0}/{2} · Women {1}/{2}
+toilets.male	去男厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Men's toilet · Men {0}/{2} · Women {1}/{2}
+toilets.ready	两边马桶已堵 · 男 {0}/{2} 女 {1}/{2}	Both clogged · Men {0}/{2} · Women {1}/{2}
 toilets.complete	{0}堵住了男、女厕的马桶！	{0} clogged both toilets!
-doors.plan	从厨房东、北、西门任选两扇，留缝保持 2 秒	Keep two kitchen doors ajar for 2s (east, north or west)
-doors.short	让两扇厨房门留缝 2 秒 · 0/2	Keep 2 kitchen doors ajar for 2s · 0/2
+doors.plan	厨房东、北、西门任选两扇，连续留缝 8 秒。换门重计	Keep the same two kitchen doors ajar for 8s (east, north or west)
+doors.short	让两扇厨房门留缝 8 秒 · 0/2	Keep 2 kitchen doors ajar for 8s · 0/2
 doors.another	再开一扇厨房门留缝 1/2	Leave another kitchen door ajar 1/2
 doors.close	先把厨房门关到只剩一条缝	Leave just one kitchen door ajar
-doors.hold	保持厨房门缝，还差 {0:F1} 秒	Keep kitchen doors ajar {0:F1}s more
-doors.ready	两扇厨房门已留缝 2/2	Kitchen doors ajar 2/2
-doors.complete	{0}让两扇厨房门留缝满了 2 秒！	{0} kept two kitchen doors ajar for 2s!
+doors.hold	保持这两扇门的缝隙，还差 {0:F1} 秒	Keep the same doors ajar for {0:F1}s more
+doors.ready	两扇厨房门已连续留缝 8 秒 · 2/2	Two kitchen doors stayed ajar for 8s · 2/2
+doors.complete	{0}让两扇厨房门连续留缝满了 8 秒！	{0} kept two kitchen doors ajar for 8s!
 layout.nest	鼠窝	Rat nest
 layout.pill	安眠药起点 · {0}	Pill starts in {0}
 layout.tape	录像带起点 · {0}	Tape starts in {0}

@@ -195,7 +195,7 @@ function styleOffer(rats) {
 function styleTiming(chef, rats) {
   const seconds = rats <= 7 ? 30 : rats <= 11 ? 26 : 22;
   if (chef.revealCooldown) return "进出隐身移动倍率 20%，完全隐身 130%，完全显形后冷却 " + chef.revealCooldown + " 秒";
-  if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，冷却期间每吃完一份食物减 3 秒";
+  if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒";
   if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
   if (chef.releaseToThrow) return "按住瞄准，松开投出，投掷无冷却，上一投结束后可再投";
   return "默认个人冷却 " + seconds + " 秒";

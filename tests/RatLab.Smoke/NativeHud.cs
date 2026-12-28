@@ -23,6 +23,8 @@ internal static class NativeHud
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
     public static void Say(string text, float duration = 2) => UiProbe.Message = text;
+    public static void MoleMark(Cast cast) =>
+        UiProbe.MoleMarks.Add((cast.Actor, cast.Start, cast.X, cast.Y, cast.Z, cast.Yaw));
     public static void CageMoved(int site)
     {
         UiProbe.CageNotices++;

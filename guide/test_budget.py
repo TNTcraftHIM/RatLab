@@ -402,14 +402,33 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(set(ids), {"Ovens", "Toilets", "Doors"})
         with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
             labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
-        names = {task: labels[task.lower() + ".short"].split("0/2")[0].rstrip(" ·") for task in ids}
+        names = {task: labels[task.lower() + ".short"].split("0/2")[0].rstrip(" ·")
+                 for task in ids if task != "Toilets"}
+        progress = (advanced / "Rules/TaskProgress.cs").read_text(encoding="utf-8")
+        each = int(re.search(r"\bPerToilet\s*=\s*(\d+)", progress)[1])
+        seconds = int(re.search(r"\bDoorSeconds\s*=\s*(\d+)", progress)[1])
+        names["Toilets"] = labels["toilets.plan"].split(" · ")[0].format(0, 0, each)
         self.assertEqual(set(cards), set(names.values()))
         for card in cards.values():
             self.assertEqual(card["status"], "进阶")
             self.assertIn("ServiceTask.Draw", card["source"])
-        self.assertIn("保持 2 秒", cards[names["Doors"]]["play"])
-        self.assertIn("各丢一团", cards[names["Toilets"]]["play"])
+        self.assertIn(f"连续保持 {seconds} 秒", cards[names["Doors"]]["play"])
+        self.assertIn(f"共 {2 * each} 团", cards[names["Toilets"]]["play"])
         self.assertIn("同时运转", cards[names["Ovens"]]["play"])
+
+    def test_intro_lock_and_food_values_follow_game_defaults(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        options = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
+        intro = (advanced / "RoleIntro.cs").read_text(encoding="utf-8")
+        shepherd = (advanced / "Shepherd.cs").read_text(encoding="utf-8")
+        seconds = int(re.search(r"\bDefaultGoalLockSeconds\s*=\s*(\d+)", options)[1])
+        duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
+        meal = int(re.search(r"\bMealReduction\s*=\s*(\d+)", shepherd)[1])
+        self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
+        lock = next(i for i in self.ideas if i["name"] == "任务锁定")
+        self.assertIn("默认关闭", lock["play"])
+        self.assertIn(f"默认锁定 {seconds} 秒", lock["play"])
+        self.assertIn(f"每 {meal}% 饱食度缩短 1 秒报点冷却", self.moves["mole.report"]["cost"])
 
     def test_sentry_warning_and_recall_use_separate_defaults(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"
@@ -571,7 +590,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("slow_transition", move["groups"]["risk"])
         self.assertEqual(move["groups"]["push"], ["boost_hidden"])
         self.reject(move, "cases", move["cases"] + [{"name": "显形后继续加速", "results": ["push"], "used": True}])
-        self.assertEqual(effects["heavy_steps"], "CloakSound.cs#Apply")
+        self.assertEqual(effects["position_bells"], "CloakSound.cs#Apply")
         self.assertEqual(effects["block_grab"], "CloakGuard.cs#Grab")
         self.assertEqual(effects["block_pickup"], "CloakGuard.cs#PickUp")
         self.assertEqual(effects["block_interactions"], "CloakGuard.cs#PrepareInteractions")
@@ -580,7 +599,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(effects["reveal_on_use"], "LocalView.cs#ActionPressed")
         self.assertEqual(effects["start_cooldown"], "Rules/CloakRules.cs#Tick")
         self.assertIn("scout_counter", move["groups"]["tell"])
-        self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
+        self.assertTrue({"mute_footsteps", "mute_proximity", "suppress_scare", "hide_flashlight"} <= effects.keys())
         self.assertTrue({"hide_proximity", "hide_outline", "show_outline"}.isdisjoint(effects))
 
     def test_cloak_and_mole_recruitment_are_distinct_in_the_team_planner(self):

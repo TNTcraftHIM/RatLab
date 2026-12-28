@@ -224,22 +224,18 @@ static void CheckFootsteps(MethodDefinition patch, MethodDefinition play)
 static void CheckCloakSound(ModuleDefinition module)
 {
     var sound = module.GetType("RatLab.Advanced.CloakSound")
-        ?? throw new InvalidDataException("Missing cloak footstep playback.");
+        ?? throw new InvalidDataException("Missing cloak chime playback.");
     var apply = sound.Methods.Single(m => m.Name == "Apply");
     Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
-        i.Operand is FieldReference { FullName: "FMODUnity.EventReference FootstepPlayer::Sound" }) == 1,
-        "Cloaking must use the chef's original footstep event.");
-    Calls(apply, "SurfaceDataStore GameManager::GetSurfaceDataAtPosition(UnityEngine.Vector3)");
-    Calls(apply, "SoundOcclusionManager/OcclusionResult SoundOcclusionManager::GetOcclusion(UnityEngine.Vector3)", hasThis: false);
-    Calls(apply, "System.Void GameCamera::FootstepShake(UnityEngine.Vector3)");
-    Calls(apply, "System.Void Extensions::PlayOneShotWithParameters(FMODUnity.EventReference,UnityEngine.Vector3," +
-        "UnityEngine.Vector3,System.ValueTuple`2<System.String,System.Single>[])", hasThis: false);
+        i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
+        "Cloaking must borrow the ordinary service bell sound.");
+    Calls(apply, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
     Require(!sound.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
-        i.Operand is MemberReference member && (member.DeclaringType?.Name == "BellInteractable" ||
+        i.Operand is MemberReference member && (member.DeclaringType?.Name is "FootstepPlayer" or "GameCamera" ||
+            member.DeclaringType?.Name == "BellInteractable" && member.Name != "BellSound" ||
             member.Name.EndsWith("Rpc", StringComparison.Ordinal) ||
-            member is FieldReference && i.OpCode.Code == Code.Stfld && member.DeclaringType?.Name == "GameCamera" ||
             member.DeclaringType?.FullName == "UnityEngine.Transform" && member.Name.StartsWith("set_", StringComparison.Ordinal))),
-        "Cloak footsteps must not touch the task bell, send RPCs or write camera and player transforms.");
+        "Cloak chimes must not ring the task bell, send RPCs, simulate footsteps or move the camera.");
 }
 
 static Hook RequireHook(List<Hook> patches, string signature, string kind, string? owner = null, bool hasThis = true)
@@ -659,14 +655,21 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var validate = Calls(report, create.FullName, hasThis: false)[0];
     var spend = Calls(report, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0];
     var filter = Calls(report, seen.FullName)[0];
-    var send = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
-        hasThis: false)[0];
+    var sends = Calls(report, "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
+        count: 3, hasThis: false);
+    var send = sends[0];
     Require(validate.Offset < spend.Offset && spend.Offset < filter.Offset && filter.Offset < send.Offset &&
         report.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Previous?.OpCode.Code == Code.Ldc_I4_8 &&
             i.Operand is FieldReference { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
         send.Previous?.OpCode.Code == Code.Newobj && send.Previous.Previous?.OpCode.Code == Code.Ldsfld &&
         send.Previous.Previous.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.Shepherd::_chef" },
         "Validate the view, spend once before scanning, then send Echo only to the recruiting chef.");
+    Require(sends.Skip(1).All(mark => mark.Previous?.OpCode.Code == Code.Newobj &&
+        mark.Previous.Previous?.Operand is MethodReference { FullName: "System.UInt64 RatLab.Advanced.Plugin::Seat(PlayerController)" } &&
+        mark.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0),
+        "Both the copied positions and the empty report must go to the reporting rat's seat.");
+    var effects = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
+    Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
 }
 
 static void CheckChefChoice(ModuleDefinition plugin)
@@ -1070,14 +1073,27 @@ static void CheckTranspiler(MethodDefinition original)
 
 static void CheckMusic(MethodDefinition original)
 {
-    // 原版同一帧两次读取厨师距离。保持音乐参数和跳吓的比较分开，幽灵分支只读常量。
+    // 活鼠读取实际距离和最近见过厨师的时间。幽灵的远距离和不可见值是隐身时使用的中性参数。
+    const string source = "FMODUnity.StudioEventEmitter MusicPlayer::RatMusic";
+    const string setter = "System.Void FMODUnity.StudioEventEmitter::SetParameter(System.String,System.Single,System.Boolean)";
+    foreach (var (name, field, neutral) in new[] { ("ChefDistance", "DistanceToChef", 1000f), ("ChefInView", "timeSinceChefVisible", 0f) })
+    {
+        var labels = original.Body.Instructions.Where(i => i.OpCode.Code == Code.Ldstr &&
+            i.Operand as string == name && LoadsField(i.Previous, source)).ToArray();
+        Require(labels.Length == 2 && LoadsField(labels[0].Next?.Next, $"System.Single MusicPlayer::{field}") &&
+            labels[1].Next?.OpCode.Code == Code.Ldc_R4 && labels[1].Next.Operand is float value && value == neutral,
+            $"MusicPlayer: expected live {field} and neutral ghost {name}.");
+        foreach (var label in labels)
+        {
+            var write = label.Next;
+            while (write != null && write.OpCode.FlowControl != FlowControl.Call)
+                write = write.Next;
+            Require(write?.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+                write.Operand is MethodReference call && call.FullName == setter,
+                $"MusicPlayer: expected the native FMOD setter and seek behavior for {name}.");
+        }
+    }
     var reads = original.Body.Instructions.Where(i => LoadsField(i, "System.Single MusicPlayer::DistanceToChef")).ToArray();
-    var music = reads.Where(i => i.Previous.Previous?.Operand as string == "ChefDistance" &&
-        LoadsField(i.Previous.Previous.Previous, "FMODUnity.StudioEventEmitter MusicPlayer::RatMusic")).ToArray();
-    Require(music.Length == 1 && music[0].Next?.OpCode.Code == Code.Ldc_I4_0 &&
-        music[0].Next.Next?.Operand is MethodReference setParameter &&
-        setParameter.FullName == "System.Void FMODUnity.StudioEventEmitter::SetParameter(System.String,System.Single,System.Boolean)",
-        "MusicPlayer: expected one live rat ChefDistance update from DistanceToChef.");
     var scare = reads.Where(i => i.Next?.OpCode.Code == Code.Ldc_R4 && i.Next.Operand is 10f).ToArray();
     Require(scare.Length == 1 && scare[0].Next.Next?.OpCode.Code is Code.Bgt_Un or Code.Bgt_Un_S &&
         scare[0].Next.Next.Operand is Instruction after &&

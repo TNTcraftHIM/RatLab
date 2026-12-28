@@ -64,17 +64,36 @@ internal static partial class Scenarios
             locale.CurrentLanguage = "English";
             var traps = new TextTable(_advanced.GetType(), "traps");
             var tasks = new TextTable(_advanced.GetType(), "tasks");
-            Require(traps["release"] == "Treat injury" && tasks["toilets.ready"].Contains("2/2") &&
+            var alerts = new TextTable(_advanced.GetType(), "service-alerts");
+            string Toilet(string key, int male, int female) => tasks.Format("toilets." + key, male, female, TaskProgress.PerToilet);
+            Require(traps["release"] == "Treat injury" && Toilet("ready", 4, 4) == "Both clogged · Men 4/4 · Women 4/4" &&
                 tasks["ovens.ready"].Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
                 "trap prompts and all three task captions load without a settings plugin");
             Require(tasks["ovens.short"].Contains("microwaves together") && tasks["ovens.start-storage"].Contains("storage") &&
-                tasks["toilets.female"].Contains("women's toilet") && tasks["doors.short"].Contains("kitchen doors"),
+                Toilet("female", 4, 2) == "Women's toilet · Men 4/4 · Women 2/4" &&
+                Toilet("male", 3, 4) == "Men's toilet · Men 3/4 · Women 4/4" && tasks["doors.short"].Contains("kitchen doors"),
                 "English task captions name the action and destination without relying on a location suffix");
+            Require(Toilet("plan", 0, 0) == "Drop 4 paper balls per toilet · Men 0/4 · Women 0/4" &&
+                Toilet("short", 2, 1) == "Drop paper · Men 2/4 · Women 1/4" &&
+                alerts.Format("ratlab.toilet.male", 2, 1, TaskProgress.PerToilet) == "Paper in men's toilet · Men 2/4 · Women 1/4",
+                "English task captions and a delivery notice keep the two paper counts in order");
+            Require(tasks["doors.plan"].Contains("same two kitchen doors ajar for 8s") &&
+                tasks["doors.short"].Contains("ajar for 8s") && tasks.Format("doors.hold", 7.9f).Contains("7.9s") &&
+                tasks["doors.ready"].Contains("8s") && tasks.Format("doors.complete", "Ada").Contains("for 8s"),
+                "the English door plan, countdown and completion refer to the same eight-second hold");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(tasks["ovens.short"].Contains("两台微波炉同时运转") && tasks["ovens.start-storage"] == "去储藏室开微波炉 1/2" &&
-                tasks["ovens.start-kitchen"] == "去厨房开微波炉 1/2" && tasks["toilets.female"].Contains("女厕马桶丢纸团") &&
-                tasks["toilets.male"].Contains("男厕马桶丢纸团") && tasks["doors.short"].Contains("厨房门留缝 2 秒"),
+                tasks["ovens.start-kitchen"] == "去厨房开微波炉 1/2" && Toilet("female", 4, 2) == "去女厕丢纸团 · 男 4/4 女 2/4" &&
+                Toilet("male", 3, 4) == "去男厕丢纸团 · 男 3/4 女 4/4" && tasks["doors.short"].Contains("厨房门留缝 8 秒"),
                 "Chinese task captions give the next action even on the scout marker");
+            Require(Toilet("plan", 0, 0) == "往男女厕马桶各丢 4 团纸 · 男 0/4 女 0/4" &&
+                Toilet("short", 2, 1) == "往马桶丢纸团 · 男 2/4 女 1/4" && Toilet("ready", 4, 4) == "两边马桶已堵 · 男 4/4 女 4/4" &&
+                alerts.Format("ratlab.toilet.female", 2, 1, TaskProgress.PerToilet) == "女厕收到纸团 · 男 2/4 女 1/4",
+                "Chinese task captions and a delivery notice keep the two paper counts in order");
+            Require(tasks["doors.plan"].Contains("连续留缝 8 秒") && tasks["doors.plan"].Contains("换门重计") &&
+                tasks.Format("doors.hold", .1f).Contains("0.1 秒") &&
+                tasks["doors.ready"].Contains("8 秒") && tasks.Format("doors.complete", "小米").Contains("8 秒"),
+                "Chinese captions identify the same pair and show the last tenth before settlement");
             locale.CurrentLanguage = "English";
             if (_config != null)
                 CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);

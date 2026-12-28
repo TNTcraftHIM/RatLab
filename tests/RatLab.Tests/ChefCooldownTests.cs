@@ -58,18 +58,21 @@ public class ChefCooldownTests
     {
         const double now = 86400.125;
         var report = new ChefCooldown(rats);
-        Assert.False(report.Reduce(now, 3));
+        Assert.False(report.Reduce(now, 10));
         report.Spend(now);
         Assert.Equal(seconds, report.Remaining(now));
-        Assert.True(report.Reduce(now + .25, 3));
-        Assert.True(report.Reduce(now + .25, 3));
-        Assert.Equal(seconds - 6.25f, report.Remaining(now + .25));
-        double lastBite = now + seconds - 6.125;
-        Assert.True(report.Reduce(lastBite, 3));
+        Assert.False(report.Reduce(now + .25, 0));
+        Assert.False(report.Reduce(now + .25, -1));
+        Assert.True(report.Reduce(now + .25, 1));
+        Assert.True(report.Reduce(now + .25, 2.5f));
+        Assert.Equal(seconds - 3.75f, report.Remaining(now + .25));
+        double lastBite = now + seconds - 3.625;
+        Assert.Equal(.125f, report.Remaining(lastBite));
+        Assert.True(report.Reduce(lastBite, 5));
         Assert.True(report.Ready(lastBite, true));
-        Assert.False(report.Reduce(lastBite, 3));
+        Assert.False(report.Reduce(lastBite, 1));
         report.Spend(lastBite);
         Assert.Equal(seconds, report.Remaining(lastBite));
-        Assert.False(report.Reduce(lastBite + seconds, 3));
+        Assert.False(report.Reduce(lastBite + seconds, 2.5f));
     }
 }

@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows / Steam 模组。**v21 朋友局测试版**面向 **Build 27255890**，四个插件的版本均为 **0.0.21**。普通对抗固定一名真人厨师。本版尚待实机联机验证。
+Rat Game 的非官方 Windows / Steam 模组。**v22 朋友局测试版**面向 **Build 27255890**，四个插件的版本均为 **0.0.22**。普通对抗固定一名真人厨师。本版尚待实机联机验证。
 
 [English quick start](docs/install.en.md) · [中文对抗手册](docs/design.md) · [翻译与词表](docs/localization.md)
 
@@ -10,17 +10,17 @@ Rat Game 的非官方 Windows / Steam 模组。**v21 朋友局测试版**面向 
 
 ## 怎么装
 
-**进阶联机请全员更新到同一套 v21 四插件。** 先退出游戏，把对应压缩包解压到 `Rat Game.exe` 所在目录。进阶频道为 `ratlab.advanced.v21`。开局前可在大厅的[模组状态](docs/design.md#大厅房规与模组状态)逐人核对版本。
+**进阶联机请全员更新到同一套 v22 四插件。** 先退出游戏，把对应压缩包解压到 `Rat Game.exe` 所在目录。进阶频道为 `ratlab.advanced.v22`。开局前可在大厅的[模组状态](docs/design.md#大厅房规与模组状态)逐人核对版本。
 
 | 当前安装情况 | 操作 |
 | --- | --- |
-| 首次安装 | 解压 `RatLab-v21.zip`。包内含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南 |
-| 已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 解压 `RatLab-v21-Update.zip`，同名文件选**全部替换**。只覆盖四个插件，保留加载器、配置和其他模组 |
+| 首次安装 | 解压 `RatLab-v22.zip`。包内含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南 |
+| 已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 解压 `RatLab-v22-Update.zip`，同名文件选**全部替换**。只覆盖四个插件，保留加载器、配置和其他模组 |
 | 有旧版单文件或重复副本 | 先把旧副本移出游戏目录，尤其是 `RatLab.Multiplayer.dll` 和 `RatLab.dll`，再按上面两种情况选包 |
 
 进阶局只需 API、Config、QoL 和 Advanced 四个插件。若只想调人数或救援，房主可只装 API、Config 和 QoL，朋友可用原版。独立模块包均不含加载器。检查版本、更新离线指南和回退步骤见[安装说明](docs/install.txt)。
 
-**一起体验地图。** 全员首次安装可用 `RatLab-v21-WithMaps.zip`，已有加载器可选 `RatLab-v21-WithMaps-Update.zip`。两者都含相同的六个插件。进入原餐厅大厅按 F8，关闭进阶对抗后从「地图玩法」二选一。餐厅捷径在办公室和仓库间加新房，拼房挑战是 2～4 人的按铃放水短局。手绘图可从[单机练习](extensions/Practice/README.md)单独加载。
+**一起体验地图。** 全员首次安装可用 `RatLab-v22-WithMaps.zip`，已有加载器可选 `RatLab-v22-WithMaps-Update.zip`。两者都含相同的六个插件。进入原餐厅大厅按 F8，关闭进阶对抗后从「地图玩法」二选一。餐厅捷径在办公室和仓库间加新房，拼房挑战是 2～4 人的按铃放水短局。手绘图可从[单机练习](extensions/Practice/README.md)单独加载。
 
 ## 大厅里怎么看房规和版本
 

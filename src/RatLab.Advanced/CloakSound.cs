@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>各端按服务器时间播放进出隐身的重脚步。普通走路的动画事件仍由 BreathAudio 拦截。</summary>
+/// <summary>各端按服务器时间在厨师身边播放两声渐隐、三声渐显的提示铃。</summary>
 internal static class CloakSound
 {
     private static (ulong Actor, CloakPhase Phase, double At) _sequence;
@@ -44,19 +44,9 @@ internal static class CloakSound
         if (beat <= _played)
             return;
         _played = beat;
-        // 站定、蹲下或趴下也要踏响。用脚底中心取地面材质，镜头距离衰减和厨师本人免震沿用原版。
-        var bounds = chef.CharacterController.bounds;
-        var point = bounds.center;
-        point.y = bounds.min.y;
-        if (GameCamera.instance)
-            GameCamera.instance.FootstepShake(point);
-        var feet = chef.GetComponentInChildren<FootstepPlayer>(true);
-        if (!feet || feet.Sound.IsNull)
-            return;
-        var surface = game.GetSurfaceDataAtPosition(point);
-        var occlusion = SoundOcclusionManager.GetOcclusion(point);
-        Extensions.PlayOneShotWithParameters(feet.Sound, point, Vector3.zero,
-            ("Surface", (float)surface.SurfaceType), ("Crouching", 0f),
-            ("Occlusion", occlusion.Occlusion), ("Robot", chef.IsBotVar.Value ? 1f : 0f));
+        // 只借用普通铃声。定位播放沿用原版距离衰减和遮挡，不触发任务、警报或震动。
+        var bell = Object.FindAnyObjectByType<BellInteractable>(FindObjectsInactive.Include);
+        if (bell && !bell.BellSound.IsNull)
+            bell.BellSound.Play(chef.CharacterController.transform.position);
     }
 }

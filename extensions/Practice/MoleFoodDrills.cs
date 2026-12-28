@@ -63,8 +63,10 @@ internal static partial class RoomChecks
         Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
-        bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole);
-        Check("Y serves a timed meal to the recruited rat", ready && mole.IsControlled && Jobs.State(mole).Wait > 6);
+        float expected = meal ? meal.FoodAmount * 10f : 0;
+        bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole) &&
+            mole.IsControlled && expected > 0 && Jobs.State(mole).Wait > expected + meal.InteractionTime + 1;
+        Check("Y serves a timed meal with room for the full portion discount", ready);
         if (!ready)
             yield break;
 
@@ -85,9 +87,9 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         var state = Jobs.State(mole);
         double saved = before - ReadyAt();
-        Room.Trace($"Mole meal saved={saved:F3} wait={state.Wait:F2}");
-        Check("finishing at full hunger saves three seconds on the mole's report only", (!meal || !meal.IsSpawned) &&
-            !mole.HeldObject && mole.HungerAmountVar.Value == 1 && System.Math.Abs(saved - 3) < .01 &&
+        Room.Trace($"Mole meal saved={saved:F3} expected={expected:F3} wait={state.Wait:F2}");
+        Check("full hunger still counts one second per ten percent on the mole's report only", (!meal || !meal.IsSpawned) &&
+            !mole.HeldObject && mole.HungerAmountVar.Value == 1 && System.Math.Abs(saved - expected) < .01 &&
             state.Energy == 0 && Jobs.State(Exercises.Chef).Wait == 0 && LocalView.TryGetState(mole, out var shown) &&
             Mathf.Abs(shown.Wait - state.Wait) < .5f);
     }

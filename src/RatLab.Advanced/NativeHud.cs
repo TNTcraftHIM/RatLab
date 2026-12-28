@@ -112,7 +112,7 @@ internal static class HudArt
 
 
 [HarmonyPatch]
-internal static class NativeHud
+internal static partial class NativeHud
 {
     private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     internal static string Unbound => Text["binding.unbound"];
@@ -268,6 +268,8 @@ internal static class NativeHud
     public static void Hide()
     {
         ChefChoiceHud.Hide();
+        RoleIntro.Hide();
+        ClearMoleMarks();
         ClearLockNotice();
         ActionPrompt(null, null);
         _nextText = 0;
@@ -446,21 +448,12 @@ internal static class NativeHud
         bool primary = playing && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
         bool breath = chef && state.BreathWait >= 0;
         bool wildcard = playing && !mole && state.RotationAt > 0;
-        if (_announcedRound != Session.Epoch && playing && !ghost && !ChefChoice.Pending)
+        bool teach = playing && !ghost && !ChefChoice.Pending && !GameManager.instance.InTestModeVar.Value;
+        if (_announcedRound != Session.Epoch && teach && actor.CanControlCharacter())
         {
             _announcedRound = Session.Epoch;
-            if (!GameManager.instance.InTestModeVar.Value && !mole && !recruited)
-            {
-                if (wildcard)
-                    Say(Text.Format("label.pair", Words.JobName(Job.Wildcard),
-                        state.Job == Job.None ? Text["wildcard.gap"] : Words.JobName(state.Job)), 2.5f);
-                else if (primary)
-                    Say(chef ? Text.Format("round.chef", StyleName(state.Style)) :
-                        Text.Format("label.pair", Words.Duty(state.Job), Words.JobName(state.Job)), 2.5f);
-                else
-                    RatLab.API.Panel.Notify(chef ? Text.Format("round.no-style", Words.StyleName(ChefStyle.None)) :
-                        Text.Format("round.no-job", Words.JobName(Job.None)));
-            }
+            if (!mole)
+                RoleIntro.Show(screen, state);
         }
         // 只向当事人提示换队，不公开下一位内鬼。换身体不重复宣布。
         var recruit = (Session.Epoch, state.Job, state.MoleOwnerPlusOne);
@@ -479,8 +472,11 @@ internal static class NativeHud
         {
             _announcedRecruit = recruit;
             _nextText = 0;
+            if (mole && teach)
+                RoleIntro.Show(screen, state);
             Say(mole ? Text["round.mole"] : Text["round.recruited"], 2.5f);
         }
+        RoleIntro.Draw(screen, state, teach);
         HudArt.Visible(_root, true);
         HudArt.Visible(_primary.Root, primary);
         HudArt.Visible(_breath.Root, breath || wildcard);
@@ -519,6 +515,7 @@ internal static class NativeHud
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
         ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
+        TickMoleMarks(mole, server);
         if (!playing)
         {
             ScoutVision.Hide();

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Runtime.CompilerServices;
 using UnityEngine;
 
@@ -15,7 +14,7 @@ namespace UnityEngine
 // Exercise the real Harmony patches on the two live-rat field reads and the ghost constants.
 public sealed class MusicPlayer
 {
-    public readonly AudioProbe RatMusic = new();
+    public readonly FMODUnity.StudioEventEmitter RatMusic = new(), OtherSound = new();
     public float DistanceToChef = 2f;
     private float timeSinceChefVisible = .25f;
     public bool Scare;
@@ -24,11 +23,16 @@ public sealed class MusicPlayer
     public void Update()
     {
         var actor = GameManager.instance.GetControlledPlayerController();
+        // An unrelated emitter using identical parameter names must never be redirected.
+        OtherSound.SetParameter("ChefDistance", DistanceToChef);
+        OtherSound.SetParameter("ChefInView", timeSinceChefVisible <= 3f ? 1f : 0f);
         if (actor is RatController)
         {
+            RatMusic.SetParameter("RatInHand", 1f);
             RatMusic.SetParameter("ChefDistance", DistanceToChef);
             RatMusic.SetParameter("ChefInView", timeSinceChefVisible <= 3f ? 1f : 0f);
             RatMusic.SetParameter("Freedom", 4f);
+            RatMusic.SetParameter("GameState", 2f);
             Scare = DistanceToChef <= 10f && timeSinceChefVisible == .25f;
         }
         else if (actor is GhostController)
@@ -42,7 +46,6 @@ public sealed class MusicPlayer
 public sealed class FootstepPlayer : Component
 {
     private readonly ChefController chefController;
-    public readonly FMODUnity.EventReference Sound = new();
     public int Sounds, Shakes;
     public FootstepPlayer(ChefController chef) => chefController = chef;
     public void Left() => PlaySound(default, default);
@@ -60,52 +63,57 @@ public sealed class FootstepPlayer : Component
 
 namespace FMODUnity
 {
+    public sealed class StudioEventEmitter
+    {
+        public float Distance = -1, Seen = -1, Freedom = -1, Held = -1, State = -1;
+        public bool DistanceInstant, SeenInstant, OtherInstant;
+        public int Calls;
+
+        public void SetParameter(string name, float value, bool ignoreSeekSpeed = false)
+        {
+            Calls++;
+            switch (name)
+            {
+                case "ChefDistance":
+                    Distance = value;
+                    DistanceInstant = ignoreSeekSpeed;
+                    return;
+                case "ChefInView":
+                    Seen = value;
+                    SeenInstant = ignoreSeekSpeed;
+                    return;
+                case "Freedom":
+                    Freedom = value;
+                    break;
+                case "RatInHand":
+                    Held = value;
+                    break;
+                case "GameState":
+                    State = value;
+                    break;
+            }
+            OtherInstant |= ignoreSeekSpeed;
+        }
+    }
+
     public sealed class EventReference
     {
         public bool IsNull;
     }
 }
 
-public partial class ChefController
+public sealed class BellInteractable : Component
 {
-    private FootstepPlayer _feet;
-    public FootstepPlayer Feet => _feet ??= new FootstepPlayer(this);
-    public T GetComponentInChildren<T>(bool includeInactive) where T : class => Feet as T;
-}
-
-public struct SurfaceDataStore { public int SurfaceType; }
-public partial class GameManager
-{
-    public SurfaceDataStore GetSurfaceDataAtPosition(Vector3 pos)
-    {
-        AudioProbe.SurfaceAt = pos;
-        return new SurfaceDataStore { SurfaceType = 3 };
-    }
-}
-
-public static class SoundOcclusionManager
-{
-    public struct OcclusionResult { public float Occlusion; }
-    public static OcclusionResult GetOcclusion(Vector3 pos)
-    {
-        AudioProbe.OcclusionAt = pos;
-        return new OcclusionResult { Occlusion = .625f };
-    }
+    public FMODUnity.EventReference BellSound = new();
 }
 
 public static class Extensions
 {
-    public static void PlayOneShotWithParameters(FMODUnity.EventReference sound, Vector3 point, Vector3 velocity,
-        params (string name, float value)[] parameters)
+    public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
-        var chef = GameManager.instance.ChefControllers[0];
-        if (sound != chef.Feet.Sound || sound.IsNull || velocity != Vector3.zero ||
-            point != AudioProbe.SurfaceAt || point != AudioProbe.OcclusionAt || parameters.Length != 4 ||
-            Array.IndexOf(parameters, ("Surface", 3f)) < 0 || Array.IndexOf(parameters, ("Crouching", 0f)) < 0 ||
-            Array.IndexOf(parameters, ("Occlusion", .625f)) < 0 ||
-            Array.IndexOf(parameters, ("Robot", chef.IsBotVar.Value ? 1f : 0f)) < 0)
-            throw new InvalidOperationException("Expected the chef's standing footstep at the sampled surface and occlusion.");
-        AudioProbe.Stomps.Add(point);
+        if (!AudioProbe.Bell || sound != AudioProbe.Bell.BellSound || sound.IsNull)
+            throw new InvalidOperationException("Only the native bell at the chef's current position is allowed.");
+        AudioProbe.Chimes.Add(point);
     }
 }
 
@@ -125,27 +133,16 @@ public partial class GameCamera
 
 public sealed class AudioProbe
 {
-    public static Vector3 SurfaceAt, OcclusionAt;
-    public static readonly List<Vector3> Stomps = new(), Shakes = new();
+    public static BellInteractable Bell = new();
+    public static readonly List<Vector3> Chimes = new(), Shakes = new();
     public static void Clear()
     {
-        Stomps.Clear();
+        Chimes.Clear();
         Shakes.Clear();
         GameCamera.instance.Screenshake = 0;
     }
 
-    public static bool Beats(int count) => Stomps.Count == count && Stomps.SequenceEqual(Shakes);
-    private float _distance = -1, _seen = -1, _freedom = -1;
-
-    public void SetParameter(string name, float value, bool ignoreSeekSpeed = false)
-    {
-        if (name == "ChefDistance")
-            _distance = value;
-        if (name == "ChefInView")
-            _seen = value;
-        if (name == "Freedom")
-            _freedom = value;
-    }
+    public static bool Beats(int count) => Chimes.Count == count && Shakes.Count == 0;
 
     public static bool Matches(bool cloaked, float distance = 2f)
     {
@@ -156,14 +153,17 @@ public sealed class AudioProbe
         feet.Right();
         var output = music.RatMusic;
         var actor = GameManager.instance.GetControlledPlayerController();
-        if (feet.Sounds != (cloaked ? 0 : 2) || feet.Shakes != (cloaked ? 0 : 2))
+        if (feet.Sounds != (cloaked ? 0 : 2) || feet.Shakes != (cloaked ? 0 : 2) ||
+            music.OtherSound is not { Distance: 2f, Seen: 1f, Calls: 2, DistanceInstant: false, SeenInstant: false })
             return false;
         return actor switch
         {
-            RatController => output._distance == distance && output._seen == 1f &&
-                output._freedom == 4f && music.Scare != cloaked && music.DistanceToChef == 2f,
-            GhostController => output._distance == 1000f && output._seen == 0f,
-            ChefController => output._distance == -1f && output._seen == -1f,
+            RatController => output.Distance == (cloaked ? 1000f : distance) && output.Seen == (cloaked ? 0f : 1f) &&
+                output.DistanceInstant == cloaked && output.SeenInstant == cloaked &&
+                output is { Freedom: 4f, Held: 1f, State: 2f, Calls: 5, OtherInstant: false } &&
+                music.Scare != cloaked && music.DistanceToChef == 2f,
+            GhostController => output is { Distance: 1000f, Seen: 0f, Calls: 2, DistanceInstant: false, SeenInstant: false },
+            ChefController => output.Calls == 0,
             _ => false
         };
     }

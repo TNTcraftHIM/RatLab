@@ -1,8 +1,8 @@
-Rat Lab v21 · 朋友局地图扩展
+Rat Lab v22 · 朋友局地图扩展
 
 所有人用同一个包，先完全退出游戏。
-首次安装请解压 RatLab-v21-WithMaps.zip 到 Rat Game.exe 所在目录。
-已安装 BepInEx 5 Windows x64 可解压 RatLab-v21-WithMaps-Update.zip 覆盖六个插件，保留配置。
+首次安装请解压 RatLab-v22-WithMaps.zip 到 Rat Game.exe 所在目录。
+已安装 BepInEx 5 Windows x64 可解压 RatLab-v22-WithMaps-Update.zip 覆盖六个插件，保留配置。
 仅给同版四件套加地图时，可以只解压 RatLab-Maps.zip。
 以上文件不含原版游戏。房主和客机用同样的文件，换人开房不需要重新安装。
 

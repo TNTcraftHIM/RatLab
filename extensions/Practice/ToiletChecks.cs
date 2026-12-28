@@ -73,26 +73,33 @@ internal static partial class RoomChecks
             var text = pages.Select(p => p.GoalText.text).ToArray();
             var goals = game.GetCurrentGoals().ToArray();
             var supply = Paper().Except(stock).ToArray();
+            var copy = new TextTable(typeof(TaskBook), "tasks");
             bool NativeUnchanged() => stars == game.RestaurantRatingVar.Value && score == Score() && scores.SequenceEqual(Scores()) &&
                 goals.SequenceEqual(game.GetCurrentGoals()) && cards.SequenceEqual(Cards()) &&
                 text.SequenceEqual(screen.PlanParent.GetComponentsInChildren<PlanElement>().Select(p => p.GoalText.text)) &&
                 screen.TodoText.text == screen.GetGoalsText() &&
                 bowls.All(b => !game.GoalIsActive(b.GameGoal) && b.ClogAmountVar.Value == 0 && !b.IsCompleted);
-            bool Progress(OvenProgress state, string fraction)
+            bool Progress(int male, int female)
             {
                 var goal = screen.transform.Find("Room practice/Goal")?.GetComponent<TextMeshProUGUI>();
                 var hint = screen.transform.Find("Room practice/Action")?.GetComponent<TextMeshProUGUI>();
                 var lesson = Exercises.ToiletLesson;
-                return BonusOvens.State == state && !Room.ShowSkills &&
-                    goal && goal.isActiveAndEnabled && goal.text == lesson.Goal && goal.text.Contains(fraction) &&
-                    hint && hint.isActiveAndEnabled && hint.text == lesson.Hint &&
-                    (state != OvenProgress.Male || goal.text.Contains("女厕")) &&
-                    (state != OvenProgress.Female || goal.text.Contains("男厕"));
+                string key = (male, female) switch
+                {
+                    (4, 4) => "toilets.ready",
+                    (4, _) => "toilets.female",
+                    (_, 4) => "toilets.male",
+                    _ => "toilets.plan"
+                };
+                return BonusOvens.ToiletStatus == TaskProgress.ToiletCode(male, female) &&
+                    BonusOvens.CanDrop == (male + female < 8) && !Room.ShowSkills &&
+                    goal && goal.isActiveAndEnabled && goal.text == copy.Format(key, male, female, 4) &&
+                    hint && hint.isActiveAndEnabled && hint.text == lesson.Hint;
             }
             Check("toilets practice uses the local rat and both real bowls", Round.Active && TestingBonus &&
                 !game.InTestModeVar.Value && ServiceTask.Progress == 0 && rat.IsControlled && Jobs.State(rat).Job == Job.None &&
-                bowls.Length == 2 && bowls[0].IsMaleToilet != bowls[1].IsMaleToilet && supply.Length == 3 &&
-                !rat.HeldObject && Progress(OvenProgress.Toilets, "0/2"));
+                bowls.Length == 2 && bowls[0].IsMaleToilet != bowls[1].IsMaleToilet && supply.Length is 8 or 9 &&
+                TaskProgress.PerToilet == 4 && !rat.HeldObject && Progress(0, 0));
             Room.Trace($"Toilet cards={string.Join(",", cards)} pages={string.Join(",", pages.Select(p => (int)p.MyGoal))} " +
                 $"goals={string.Join(",", goals)} stars={stars} score={score} rows={scores.Length} " +
                 $"chefRows={scores.Count(s => s.IsChefData)} todo={screen.TodoText.text == screen.GetGoalsText()}");
@@ -105,17 +112,17 @@ internal static partial class RoomChecks
                 yield break;
             Snapshot("toilets");
 
-            IEnumerator Drop(bool male, OvenProgress expected, bool duplicate = false)
+            IEnumerator Drop(bool male, int men, int women, bool duplicate = false)
             {
                 var bowl = bowls.Single(b => b.IsMaleToilet == male);
-                var before = BonusOvens.State;
+                int before = BonusOvens.ToiletStatus;
                 var live = Paper();
                 Exercises.ToiletG();
                 yield return Delay(.22f);
                 var paper = rat.HeldObject;
                 Check($"G picks up paper for {bowl.GameGoal} without credit", Present(paper) &&
                     supply.Contains(paper) && paper.HeldBy == rat && paper.LastHeldBy == rat &&
-                    !bowl.CanBeInteractedBy(rat) && before == BonusOvens.State && live.All(Present));
+                    !bowl.CanBeInteractedBy(rat) && before == BonusOvens.ToiletStatus && live.All(Present));
                 if (_failed != initialFailures)
                     yield break;
                 string key = InputController.instance.GetActionDisplayString(paper.InteractionKey);
@@ -127,7 +134,7 @@ internal static partial class RoomChecks
                 var area = bowl.ClogCheckCollider.bounds;
                 bool above = Present(paper) && !paper.HeldBy && !rat.HeldObject && paper.LastHeldBy == rat &&
                     paper.GetComponent<Collider>().bounds.min.y > area.max.y &&
-                    before == BonusOvens.State;
+                    before == BonusOvens.ToiletStatus;
                 // 协程若等到普通帧尾才看，房主已经在 Update 中收走了纸团。
                 var step = new WaitForFixedUpdate();
                 var hits = new Collider[32];
@@ -141,43 +148,52 @@ internal static partial class RoomChecks
                         touched |= hits[i] && hits[i].GetComponent<PickUpInteractable>() == paper;
                 }
                 yield return Delay(.35f);
-                string fraction = expected == OvenProgress.ToiletsDone ? "2/2" : "1/2";
                 Room.Trace($"Toilet {bowl.GameGoal} paper={id} above={above} duplicate={duplicate} overlap={touched} " +
-                    $"present={Present(paper)} state={BonusOvens.State} stars={game.RestaurantRatingVar.Value} score={Score()}");
-                Check(duplicate ? "another real drop in the same bowl stays unconsumed" :
+                    $"present={Present(paper)} status={BonusOvens.ToiletStatus} men={men} women={women} stars={game.RestaurantRatingVar.Value} score={Score()}");
+                Check(duplicate ? "a fifth drop in a full bowl stays unconsumed" :
                     $"only the released paper is consumed at {bowl.GameGoal}", above && touched &&
                     (duplicate ? live.All(Present) : !Present(paper) && live.Count(Present) == live.Length - 1) &&
-                    Progress(expected, fraction) && NativeUnchanged());
+                    Progress(men, women) && NativeUnchanged());
             }
 
-            yield return Drop(true, OvenProgress.Male);
-            if (_failed != initialFailures)
-                yield break;
+            for (int i = 1; i <= 4; i++)
+            {
+                yield return Drop(true, i, 0);
+                if (_failed != initialFailures)
+                    yield break;
+            }
             Snapshot("toilets-male");
-            yield return Drop(true, OvenProgress.Male, duplicate: true);
+            yield return Drop(true, 4, 0, duplicate: true);
             if (_failed != initialFailures)
                 yield break;
             Exercises.ToiletT();
-            yield return Drop(false, OvenProgress.ToiletsDone);
-            if (_failed != initialFailures)
-                yield break;
+            for (int i = 1; i <= 4; i++)
+            {
+                yield return Drop(false, 4, i);
+                if (_failed != initialFailures)
+                    yield break;
+            }
             Exercises.ToiletG();
             Exercises.ToiletT();
             yield return Delay(.3f);
-            Check("two drops stay complete without changing native rating or rat score", !rat.HeldObject &&
-                stock.All(Present) && supply.Count(Present) == 1 && Progress(OvenProgress.ToiletsDone, "2/2") &&
+            Check("only eight drops count and practice changes neither rating nor rat score", !rat.HeldObject &&
+                stock.All(Present) && supply.Count(Present) == supply.Length - 8 && Progress(4, 4) &&
                 NativeUnchanged() && (!TestingBonusScore || ToiletScoreProbe.Reads > 0));
             Snapshot("toilets-done");
 
             Room.Select(Course.Toilets);
             yield return Delay();
             Check("R clears the duplicate and restores a fresh pair", supply.All(p => !Present(p)) &&
-                stock.All(Present) && Progress(OvenProgress.Toilets, "0/2") && NativeUnchanged());
+                stock.All(Present) && Progress(0, 0) && NativeUnchanged());
             supply = Paper().Except(stock).ToArray();
             Exercises.ToiletT();
-            yield return Drop(false, OvenProgress.Female);
-            if (_failed != initialFailures)
-                yield break;
+            for (int i = 1; i <= 4; i++)
+            {
+                yield return Drop(false, 0, i);
+                if (_failed != initialFailures)
+                    yield break;
+            }
+            Exercises.ToiletT();
             Exercises.ToiletG();
             yield return Delay(.2f);
             Check("can change courses while still holding the next paper", Present(rat.HeldObject));

@@ -82,9 +82,7 @@ internal static partial class Scenarios
         var male = new ClogToiletInteractable();
         var female = new ClogToiletInteractable { IsMaleToilet = false };
         TaskScene.Bowls = new[] { female, male };
-        var first = new Cloggable(3801);
-        var second = new Cloggable(3802);
-        TaskScene.Paper = new[] { first, second };
+        var paper = PreparePaper(3801);
         var east = new BigRotatingDoorInteractable(2, -4.6f);
         var north = new BigRotatingDoorInteractable(-2.4f, 3);
         var west = new BigRotatingDoorInteractable(-5.983f, -4.6f);
@@ -93,12 +91,22 @@ internal static partial class Scenarios
         Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.ClogToiletMale);
         StartRound(Time.time + 1);
         Require(!TaskScene.Eligible().Toilets, "an unrevealed single-toilet goal still reserves the paper");
+        Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.ClogToiletFemale);
+        Require(!TaskScene.Eligible().Toilets, "either native toilet task excludes the paired task");
         Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OverflowSinkToilet);
         Require(!TaskScene.Eligible().Toilets, "the washroom sink goal excludes double-toilet delivery");
         Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
-        second.Item.transform.position.x = 7;
-        Require(!TaskScene.Eligible().Toilets, "one nearby paper ball is insufficient for both toilets");
-        second.Item.transform.position.x = 0;
+        paper[7].Item.transform.position.x = 7;
+        Require(!TaskScene.Eligible().Toilets, "seven nearby papers and no refill cannot supply both toilets");
+        paper[7].Item.transform.position.x = 6;
+        Require(TaskScene.Eligible().Toilets, "a paper on the six-metre boundary counts as the eighth");
+        paper[7].Item.transform.position.x = 0;
+        paper[7].Hit.enabled = false;
+        Require(!TaskScene.Eligible().Toilets, "a disabled paper collider does not supply the eighth delivery");
+        paper[7].Hit.enabled = true;
+        paper[7].Item.NetworkObjectId = paper[0].Item.NetworkObjectId;
+        Require(!TaskScene.Eligible().Toilets, "duplicate references do not double the paper supply");
+        paper[7].Item.NetworkObjectId = 3808;
         east.transform.position.x += .25f;
         Require(!TaskScene.Eligible().Doors, "a different door cannot substitute for a missing hinge");
         east.transform.position.x -= .25f;
@@ -107,22 +115,35 @@ internal static partial class Scenarios
         TaskScene.Kitchen.MicrowaveDoor.enabled = true;
         Require(TaskScene.Eligible() == (true, true, true), "three independently playable scene goals can enter the pool");
         CheckServiceAdmission();
-        CheckMissingTargets(second, east);
+        CheckMissingTargets(male, east);
         CheckOvenAlerts();
-        CheckToiletTask(male, female, first, second);
+        CheckToiletTask(male, female, paper);
         CheckSameFrameToilets(male, female);
+        CheckToiletBatch(male, female);
+        CheckToiletLock(male, female);
         CheckDoorTask(east, north, unrelated);
+        CheckDoorSubstitution(east, north, west);
         CheckDoorLock(east, north);
+        CheckLockedDoorSubstitution(east, north, west);
         TaskScene.Doors = Array.Empty<BigRotatingDoorInteractable>();
         TaskScene.Bowls = Array.Empty<ClogToiletInteractable>();
         TaskScene.Paper = Array.Empty<Cloggable>();
         Game.SetGoals();
     }
 
-    private static void CheckMissingTargets(Cloggable paper, BigRotatingDoorInteractable door)
+    private static Cloggable[] PreparePaper(int first)
+    {
+        foreach (var bowl in TaskScene.Bowls)
+            bowl.ClogCheckCollider.Contacts = Array.Empty<Collider>();
+        return TaskScene.Paper = Enumerable.Range(first, 8).Select(id => new Cloggable((ulong)id)).ToArray();
+    }
+
+    private static void CheckMissingTargets(ClogToiletInteractable bowl, BigRotatingDoorInteractable door)
     {
         BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Toilets, Doors);
-        paper.Item.IsSpawned = door.Available = false;
+        Require(TaskProgress.Toilets(Last(Chef).TaskProgress) == 0 && TaskScene.Nearest(Toilets, bowl.transform.position) == null,
+            "an unrevealed toilet card has no progress or scout target");
+        bowl.IsSpawned = door.Available = false;
         Game.SettleGoals(GameGoal.RingBell, GameGoal.PlayTape);
         Tick(Time.time + .5f);
         Require(TaskScene.Nearest(Doors, door.transform.position) == null &&
@@ -135,10 +156,10 @@ internal static partial class Scenarios
             TaskScene.Nearest(Doors, door.transform.position);
         }
         Require(TaskScene.Searches == searches, "neither the host nor the scout scans the scene every frame");
-        paper.Item.IsSpawned = door.Available = true;
+        bowl.IsSpawned = door.Available = true;
         Tick(Time.time + .5f);
         Require(TaskScene.Nearest(Doors, door.transform.position) == door &&
-            TaskProgress.Toilets(Last(Runner).TaskProgress) == (int)OvenProgress.Toilets,
+            TaskProgress.Toilets(Last(Runner).TaskProgress) == 1,
             "both cards recover independently when their objects return");
         door.Push(10, Runner.OwnerClientId);
         Tick(Time.time + 1f / 60f);
@@ -236,7 +257,7 @@ internal static partial class Scenarios
         duration.Value = 2;
         BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        duration.Value = 15;
+        duration.Value = 30;
         Game.SettleGoals(GameGoal.RingBell);
         kitchen.Toggle(Runner.OwnerClientId);
         Tick(Time.time + 2);
@@ -314,59 +335,114 @@ internal static partial class Scenarios
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
     }
 
-    private static void CheckToiletTask(ClogToiletInteractable male, ClogToiletInteractable female, Cloggable first, Cloggable second)
+    private static void ReleasePaper(ClogToiletInteractable bowl, Cloggable paper, RatController actor)
     {
-        male.ClogCheckCollider.bounds.center = new Vector3(1, .25f, 1);
-        female.ClogCheckCollider.bounds.center = new Vector3(-1, .25f, 1);
+        paper.Item.PickupServerRpc(new(actor), actor.OwnerClientId);
+        paper.Item.DropServerRpc(new(actor));
+        bowl.ClogCheckCollider.Contacts = new[] { paper.Hit };
+    }
+
+    private static int ToiletStatus() => TaskProgress.Toilets(Last(Fighter).TaskProgress);
+
+    private static void CheckToiletTask(ClogToiletInteractable male, ClogToiletInteractable female, Cloggable[] paper)
+    {
+        male.transform.position = male.ClogCheckCollider.bounds.center = new Vector3(1, .25f, 1);
+        female.transform.position = female.ClogCheckCollider.bounds.center = new Vector3(-1, .25f, 1);
         BeginServiceRound(Ovens, Toilets, GameGoal.PlayTape, GameGoal.RingBell);
         int alerts = Game.NamedAlerts.Count;
         int stars = Game.RestaurantRatingVar.Value;
         Require(stars == 3 && Game.ChosenGoals.Count == 4 && Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, Toilets }) &&
-            TaskProgress.Toilets(Last(Runner).TaskProgress) == (int)OvenProgress.Toilets &&
-            Last(Runner).TaskProgress == Last(Chef).TaskProgress,
-            "two formal goals occupy the native active slots while the last task remains a spare");
+            ToiletStatus() == 1 && Last(Runner).TaskProgress == Last(Chef).TaskProgress,
+            "two formal goals occupy the native active slots and both toilet counts start at zero");
         var open = Snapshot(Fighter);
+        var first = paper[0];
         first.Item.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         male.ClogCheckCollider.Contacts = new[] { first.Hit };
         first.Item.LastHeldBy = Fighter;
         SettleService();
-        Require(first.Item.IsSpawned && TaskProgress.Toilets(Last(Chef).TaskProgress) == (int)OvenProgress.Toilets,
-            "held paper cannot count as a drop");
+        Require(first.Item.IsSpawned && ToiletStatus() == 1, "held paper cannot count as a drop");
         first.Item.DropServerRpc(new(Runner));
         first.Item.IsOwner = false;
         SettleService();
-        Require(first.Item.IsSpawned && TaskProgress.Toilets(Last(Chef).TaskProgress) == (int)OvenProgress.Toilets,
-            "even a released ball must return to the host before consumption");
+        Require(first.Item.IsSpawned && ToiletStatus() == 1 && Game.NamedAlerts.Count == alerts,
+            "unreturned paper gives neither credit nor a false bathroom alert");
         first.Item.IsOwner = true;
-        Require(Game.NamedAlerts.Count == alerts, "held or unreturned paper gives no false bathroom direction");
         TaskScene.Kitchen.Toggle(Runner.OwnerClientId);
         SettleService();
-        Require(!first.Item.IsSpawned && TaskProgress.Toilets(Last(Chef).TaskProgress) == (int)OvenProgress.Male &&
+        Require(!first.Item.IsSpawned && ToiletStatus() == 2 &&
             TaskProgress.Ovens(Last(Runner).TaskProgress) == (int)OvenProgress.Kitchen &&
             Last(Runner).TaskProgress == Last(Chef).TaskProgress && Game.RestaurantRatingVar.Value == stars,
-            "both sides receive independent oven and toilet progress before either earns a star");
-        Require(TaskScene.Nearest(Toilets, male.transform.position) == female &&
+            "both teams receive independent oven and toilet progress before either earns a star");
+        Require(TaskScene.Nearest(Toilets, male.transform.position) == male &&
             TaskScene.Nearest(Ovens, TaskScene.Kitchen.transform.position) == TaskScene.Storage,
-            "scouting skips the completed side of each revealed pair");
+            "a single delivery keeps its toilet eligible while a running oven is skipped");
         Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts.Last().Id == "ratlab.toilet.male" &&
             Game.NamedAlerts.Last().Point == male.ClogCheckCollider.bounds.center,
-            "the chef alert points to the confirmed delivery, not the scout's next toilet");
-        var partial = Snapshot(Fighter);
-        second.Item.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
-        second.Item.DropServerRpc(new(Fighter));
-        male.ClogCheckCollider.Contacts = new[] { second.Hit };
+            "a confirmed delivery points the chef to its actual bowl");
+        var oneZero = Snapshot(Fighter);
+        var firstAlert = Game.NamedAlerts.Last();
+
+        // Keep one accepted drop while the eighth paper is temporarily absent. The
+        // scene fixture cannot mint a replacement. Restoring it unblocks the next drop.
+        paper[7].Item.IsSpawned = false;
+        ReleasePaper(female, paper[1], Fighter);
         SettleService();
-        Require(second.Item.IsSpawned && TaskProgress.Toilets(Last(Fighter).TaskProgress) == (int)OvenProgress.Male,
-            "a repeat drop on one side keeps the paper");
-        Require(Game.NamedAlerts.Count == alerts + 2, "a repeated drop cannot create an alert");
-        female.ClogCheckCollider.Contacts = new[] { second.Hit };
+        Require(paper[1].Item.IsSpawned && ToiletStatus() == 2 && Game.NamedAlerts.Count == alerts + 2,
+            "a temporary supply failure preserves progress and does not consume another paper");
+        paper[7].Item.IsSpawned = true;
         SettleService();
-        Require(!second.Item.IsSpawned && Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == stars - 1 &&
-            Game.GoalCredits.Single() == (Toilets, Fighter.OwnerClientId) && Game.GoalIsActive(GameGoal.PlayTape) &&
-            male.ClogAmountVar.Value == 0 && female.ClogAmountVar.Value == 0,
-            "the second drop earns one native star and credits its player without changing the single-toilet counters");
-        Require(Game.NamedAlerts.Count == alerts + 3 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female" &&
-            Game.NamedAlerts.Last().Point == female.ClogCheckCollider.bounds.center, "the actual other toilet alerts once on completion");
+        Require(!paper[1].Item.IsSpawned && ToiletStatus() == 7 && !Game.GoalCompleted(Toilets) &&
+            Game.NamedAlerts.Count == alerts + 3 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female",
+            "one delivery to each toilet is only partial progress and each station can alert independently");
+        var oneOne = Snapshot(Fighter);
+        var femaleAlert = Game.NamedAlerts.Last();
+        ReleasePaper(male, paper[2], Runner);
+        SettleService();
+        Require(!paper[2].Item.IsSpawned && ToiletStatus() == 8 && Game.NamedAlerts.Count == alerts + 3,
+            "a second distinct ball counts on the same side during its three-second sound cooldown");
+        var twoOne = Snapshot(Fighter);
+        for (int i = 3; i <= 4; ++i)
+        {
+            ReleasePaper(male, paper[i], Scout);
+            SettleService();
+            Require(!paper[i].Item.IsSpawned && ToiletStatus() == TaskProgress.ToiletCode(i, 1) &&
+                !Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == stars, "male paper " + i);
+        }
+        Require(TaskScene.Nearest(Toilets, male.transform.position) == female,
+            "a full male toilet leaves only the female toilet on the scout marker");
+        int beforeFull = Game.NamedAlerts.Count;
+        ReleasePaper(male, paper[5], Fighter);
+        SettleService();
+        Require(paper[5].Item.IsSpawned && ToiletStatus() == 10 && Game.NamedAlerts.Count == beforeFull,
+            "a fifth ball at the full toilet stays available without a new alert");
+        male.ClogCheckCollider.Contacts = Array.Empty<Collider>();
+        var late = new byte[2][];
+        for (int i = 5; i < 7; ++i)
+        {
+            ReleasePaper(female, paper[i], Fighter);
+            SettleService();
+            Require(!paper[i].Item.IsSpawned && ToiletStatus() == TaskProgress.ToiletCode(4, i - 3) &&
+                Game.RestaurantRatingVar.Value == stars && Game.GoalCredits.Count == 0,
+                "partial female delivery preserves the remaining star and no player receives credit");
+            late[i - 5] = Snapshot(Fighter);
+        }
+        Tick(Time.time + 4.5f);
+        alerts = Game.NamedAlerts.Count;
+        UiProbe.Toast = null;
+        ReleasePaper(female, paper[7], Fighter);
+        Tick(Time.time + .125f);
+        Require(ToiletStatus() == 25 && !Game.GoalCompleted(Toilets) && TaskScene.Nearest(Toilets, male.transform.position) == null &&
+            Game.NamedAlerts.Count == alerts, "the eighth delivery hides both targets and waits for native settlement");
+        SettleService();
+        SettleService();
+        Draw();
+        Require(paper.All(p => !p.Item.IsSpawned) && Game.GoalCompleted(Toilets) && ToiletStatus() == 25 &&
+            Game.RestaurantRatingVar.Value == stars - 1 && Game.GoalCredits.Single() == (Toilets, Fighter.OwnerClientId) &&
+            Game.GoalIsActive(GameGoal.PlayTape) && male.ClogAmountVar.Value == 0 && female.ClogAmountVar.Value == 0,
+            "only the eighth drop earns a star and credits its owner without changing the single-toilet counters");
+        Require(Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.toilet.female" &&
+            Game.NamedAlerts.Last().Point == female.ClogCheckCollider.bounds.center && UiProbe.Toast == null,
+            "settlement alerts once at the last toilet without a stale progress notice");
         TaskScene.Storage.Toggle(Scout.OwnerClientId);
         SettleService();
         SettleService();
@@ -374,43 +450,147 @@ internal static partial class Scenarios
             Game.GoalCredits.Last() == (Ovens, Scout.OwnerClientId), "the second microwave earns exactly one star for its operator");
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
         var done = Snapshot(Fighter);
+        Game.SetGoals(Ovens, Toilets, GameGoal.PlayTape, GameGoal.RingBell);
         AsGuest(Fighter, messages =>
         {
-            Require(TaskProgress.Toilets(UiProbe.TaskProgress) == (int)OvenProgress.Toilets,
-                "a guest starts with both sides remaining");
-            messages.Inject(Chef.OwnerClientId, partial);
+            int Status() => TaskProgress.Toilets(UiProbe.TaskProgress);
+            Require(Status() == 1, "a guest starts with both sides remaining");
+            messages.Inject(Chef.OwnerClientId, oneZero);
             Draw();
-            Require(TaskProgress.Toilets(UiProbe.TaskProgress) == (int)OvenProgress.Toilets,
-                "a peer cannot advance a personal copy of the host's goals");
-            messages.Inject(0, partial);
+            Require(Status() == 1, "a peer cannot advance a personal copy of the host's goals");
+            UiProbe.Toast = null;
+            messages.Inject(0, oneZero);
             Draw();
-            Require(TaskProgress.Toilets(UiProbe.TaskProgress) == (int)OvenProgress.Male &&
-                TaskProgress.Ovens(UiProbe.TaskProgress) == (int)OvenProgress.Kitchen, "both partial states reach the guest");
+            Require(Status() == 2 && TaskProgress.Ovens(UiProbe.TaskProgress) == (int)OvenProgress.Kitchen &&
+                UiProbe.Toast == null, "a snapshot without an alert updates both counts silently");
+            Game.ShowAlertWithIdClientRpc(firstAlert.Point, new Unity.Collections.FixedString64Bytes(firstAlert.Id));
+            messages.Inject(0, oneZero);
+            Draw();
+            Require(UiProbe.Toast == null, "duplicate progress cannot replay the previous paper delivery");
+            messages.Inject(0, oneOne);
+            Draw();
+            Require(Status() == 7 && UiProbe.Toast == null, "female progress cannot confirm a pending male alert");
+            messages.Inject(0, twoOne);
+            Draw();
+            Require(Status() == 8 && UiProbe.Toast?.MessageText.text == "男厕收到纸团 · 男 2/4 女 1/4",
+                "a fresh same-side increase confirms the alert with both current counts");
+            UiProbe.Toast = null;
+            void FemaleAlert() => Game.ShowAlertWithIdClientRpc(femaleAlert.Point, new Unity.Collections.FixedString64Bytes(femaleAlert.Id));
+            float shown = Time.time;
+            Tick(shown + 3.875f);
+            messages.Inject(0, twoOne);
+            FemaleAlert();
+            messages.Inject(0, late[0]);
+            Draw();
+            Require(Status() == 15 && UiProbe.Toast == null, "both stations share one four-second text cooldown");
+            Tick(shown + 4);
+            FemaleAlert();
+            messages.Inject(0, late[1]);
+            Draw();
+            Require(Status() == 20 && UiProbe.Toast?.MessageText.text == "女厕收到纸团 · 男 4/4 女 3/4",
+                "the next eligible alert shows current progress for the other station");
+            UiProbe.Toast = null;
+            Tick(shown + 8);
+            messages.Inject(0, late[1]);
+            FemaleAlert();
             messages.Inject(0, done);
             Draw();
-            Require(UiProbe.TaskProgress == Decode<Frame>(done).TaskProgress,
-                "the newest server snapshot recovers the settled states after a missed frame");
+            Require(Status() == 25 && UiProbe.TaskProgress == Decode<Frame>(done).TaskProgress && UiProbe.Toast == null,
+                "the final frame resolves both tasks and suppresses a pending partial-progress notice");
         }, open);
     }
 
     private static void CheckSameFrameToilets(ClogToiletInteractable male, ClogToiletInteractable female)
     {
-        var first = new Cloggable(3803);
-        var second = new Cloggable(3804);
-        TaskScene.Paper = new[] { first, second };
+        var paper = PreparePaper(3821);
         BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape);
         int alerts = Game.NamedAlerts.Count;
-        first.Item.LastHeldBy = Fighter;
-        second.Item.LastHeldBy = Runner;
-        // This fixture enumerates the women's bowl first. Both papers land before the same settlement.
-        female.ClogCheckCollider.Contacts = new[] { first.Hit };
-        male.ClogCheckCollider.Contacts = new[] { second.Hit };
+        int stars = Game.RestaurantRatingVar.Value;
+        // The fixture enumerates the women's bowl first. Credit belongs to the final
+        // actual drop when both sides finish before the same settlement.
+        for (int round = 0; round < 4; ++round)
+        {
+            if (round == 3)
+                Tick(Time.time + 4);
+            ReleasePaper(female, paper[round * 2], Fighter);
+            ReleasePaper(male, paper[round * 2 + 1], Runner);
+            SettleService();
+            Require(ToiletStatus() == TaskProgress.ToiletCode(round + 1, round + 1) &&
+                Game.RestaurantRatingVar.Value == stars - (round == 3 ? 1 : 0),
+                "both confirmed drops are counted in the same tick, pair " + (round + 1));
+        }
         SettleService();
-        SettleService();
-        Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts[alerts].Point == female.ClogCheckCollider.bounds.center &&
+        Require(Game.NamedAlerts.Count == alerts + 4 && Game.NamedAlerts[alerts].Point == female.ClogCheckCollider.bounds.center &&
             Game.NamedAlerts[alerts + 1].Point == male.ClogCheckCollider.bounds.center &&
+            Game.NamedAlerts.Last().Point == male.ClogCheckCollider.bounds.center &&
             Game.GoalCredits.Single() == (Toilets, Runner.OwnerClientId),
-            "simultaneous deliveries preserve both actual station positions and one native goal credit");
+            "simultaneous deliveries preserve both station positions and a single native goal credit");
+    }
+
+    private static void CheckToiletBatch(ClogToiletInteractable male, ClogToiletInteractable female)
+    {
+        var paper = PreparePaper(3831);
+        BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape);
+        int alerts = Game.NamedAlerts.Count;
+        int stars = Game.RestaurantRatingVar.Value;
+        foreach (var ball in paper)
+            ReleasePaper(female, ball, Fighter);
+        var duplicate = new Cloggable(paper[0].Item.NetworkObjectId);
+        duplicate.Item.LastHeldBy = Runner;
+        // One collider can appear twice, and an unregistered clone can reuse an ID.
+        // Four valid contacts must be accepted in this tick. The fifth stays available.
+        female.ClogCheckCollider.Contacts = new[] { duplicate.Hit, paper[0].Hit, paper[0].Hit,
+            paper[1].Hit, paper[2].Hit, paper[3].Hit, paper[4].Hit };
+        Tick(Time.time + .125f);
+        Require(ToiletStatus() == 21 && paper.Take(4).All(p => !p.Item.IsSpawned) &&
+            paper.Skip(4).All(p => p.Item.IsSpawned) && duplicate.Item.IsSpawned &&
+            Game.RestaurantRatingVar.Value == stars && Game.NamedAlerts.Count == alerts + 1,
+            "one batch accepts exactly four original papers, leaving duplicates and excess unconsumed");
+        female.ClogCheckCollider.Contacts = Array.Empty<Collider>();
+        ReleasePaper(male, paper[7], Scout);
+        male.ClogCheckCollider.Contacts = paper.Skip(4).Select(p => p.Hit).ToArray();
+        Tick(Time.time + .125f);
+        Require(ToiletStatus() == 25 && paper.All(p => !p.Item.IsSpawned) && !Game.GoalCompleted(Toilets),
+            "the other batch consumes all four remaining papers before the next settlement");
+        SettleService();
+        SettleService();
+        Require(Game.RestaurantRatingVar.Value == stars - 1 && Game.GoalCredits.Single() == (Toilets, Scout.OwnerClientId) &&
+            Game.NamedAlerts.Count == alerts + 2, "one station alert per batch and one star for the last accepted owner");
+    }
+
+    private static void CheckToiletLock(ClogToiletInteractable male, ClogToiletInteractable female)
+    {
+        var paper = PreparePaper(3841);
+        var enabled = MatchOption("GoalLock");
+        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
+        enabled.Value = true;
+        duration.Value = 2;
+        BeginServiceRound(Toilets, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+        enabled.Value = false;
+        duration.Value = 30;
+        for (int i = 0; i < 7; ++i)
+        {
+            ReleasePaper(i < 4 ? female : male, paper[i], Runner);
+            SettleService();
+        }
+        Require(ToiletStatus() == 24 && TaskScene.Nearest(Toilets, female.transform.position) == male,
+            "a full female toilet leaves the final male drop pending");
+        float start = Time.time;
+        Game.SettleGoals(GameGoal.RingBell);
+        Tick(start);
+        int alerts = Game.NamedAlerts.Count;
+        ReleasePaper(male, paper[7], Fighter);
+        Tick(start + 1.875f);
+        Game.SettleGoals();
+        Require(Last(Chef).GoalLockUntil == start + 2 && ToiletStatus() == 24 && paper[7].Item.IsSpawned &&
+            !Game.GoalCompleted(Toilets) && Game.RestaurantRatingVar.Value == 2 && Game.NamedAlerts.Count == alerts,
+            "the lock freezes the final paper, both counts and alerts");
+        Tick(start + 2);
+        SettleService();
+        SettleService();
+        Require(!paper[7].Item.IsSpawned && ToiletStatus() == 25 && Game.GoalCompleted(Toilets) &&
+            Game.RestaurantRatingVar.Value == 1 && Game.GoalCredits.Single() == (Toilets, Fighter.OwnerClientId),
+            "after unlocking the eighth paper is credited once to its actual dropper");
     }
 
     private static void CheckDoorTask(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north,
@@ -441,27 +621,76 @@ internal static partial class Scenarios
             "a chef opening the second gap cannot start the rat timer");
         Require(Game.NamedAlerts.Count == alerts, "the hidden, unrelated, wide and chef-opened doors cannot alert");
         east.Push(0, Fighter.OwnerClientId);
+        UiProbe.Toast = null;
         east.Push(-10, Fighter.OwnerClientId);
         Require(Game.NamedAlerts.Count == alerts + 1 && Game.NamedAlerts.Last().Id == "ratlab.door.east" &&
             Game.NamedAlerts.Last().Point == east.transform.position, "the second gap alerts while the chef can still stop the hold");
-        Tick(Time.time + 1.875f);
+        float opened = Time.time;
+        Tick(opened);
+        Require(DoorStatus() == 90 && TaskProgress.Doors(Last(Chef).TaskProgress) == 90 &&
+            Snapshot(Chef)[139] == 90 && TaskScene.Nearest(Doors, east.transform.position) == east &&
+            UiProbe.Toast?.MessageText.text == "厨房东门留了条缝",
+            "an eight-second hold starts at code 90 on both teams and scouting points to an active gap");
+        Tick(opened + 2);
         Game.SettleGoals();
-        Require(!Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2, "two gaps cannot score early");
+        Require(DoorStatus() == 70 && !Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2,
+            "the former two-second deadline leaves six seconds and no star");
+        Tick(opened + 7.999f);
+        Require(DoorStatus() == 11 && !Game.GoalCompleted(Doors),
+            "a partial final tenth rounds up to one instead of showing a completed goal");
         north.Push(0, Scout.OwnerClientId);
         north.Push(10, Scout.OwnerClientId);
         float restart = Time.time;
-        Tick(restart + 1.875f);
+        Tick(restart);
+        Require(DoorStatus() == 90, "even a same-frame close and reopen restarts all eight seconds");
+        Tick(restart + 7.999f);
         Game.SettleGoals();
-        Require(!Game.GoalCompleted(Doors), "a brief close breaks the previous two-second interval");
-        Tick(restart + 2);
+        Require(DoorStatus() == 11 && !Game.GoalCompleted(Doors), "the second hold cannot settle at 7.999 seconds");
+        Tick(restart + 8);
         Game.SettleGoals();
         Game.SettleGoals();
-        Require(Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
+        Require(DoorStatus() == 2 && Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
             Game.GoalCredits.Single() == (Doors, Scout.OwnerClientId),
-            "two uninterrupted seconds earn a single star for the player who reopened the second gap");
+            "eight uninterrupted seconds earn a single star for the player who reopened the second gap");
         Require(Game.NamedAlerts.Count == alerts + 2 && Game.NamedAlerts.Last().Id == "ratlab.door.north" &&
             Game.NamedAlerts.Last().Point == north.transform.position,
             "the new gap gets its own direction and settlement never doubles a recent alert");
+    }
+
+    private static int DoorStatus() => TaskProgress.Doors(Last(Runner).TaskProgress);
+
+    private static void CheckDoorSubstitution(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north,
+        BigRotatingDoorInteractable west)
+    {
+        east.Push(0, Runner.OwnerClientId);
+        north.Push(0, Fighter.OwnerClientId);
+        BeginServiceRound(Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+        east.Push(10, Runner.OwnerClientId);
+        north.Push(-10, Fighter.OwnerClientId);
+        float started = Time.time;
+        Tick(started + 5);
+        int alerts = Game.NamedAlerts.Count;
+        west.Push(-10, Scout.OwnerClientId);
+        Tick(started + 6);
+        Require(DoorStatus() == 30 && Game.NamedAlerts.Count == alerts,
+            "opening an extra gap leaves the original pair's countdown and alerts alone");
+        east.Push(70, Chef.OwnerClientId);
+        float swapped = Time.time;
+        Tick(swapped);
+        Require(DoorStatus() == 90 && !Game.GoalCompleted(Doors),
+            "opening an original hinge wide restarts the remaining pair from eight seconds");
+        Tick(started + 8);
+        Game.SettleGoals();
+        Require(DoorStatus() == 70 && !Game.GoalCompleted(Doors),
+            "two gaps on a different pair do not inherit the abandoned pair's deadline");
+        Tick(swapped + 7.999f);
+        Game.SettleGoals();
+        Require(DoorStatus() == 11 && Game.GoalCredits.Count == 0, "the replacement pair still needs its final millisecond");
+        Tick(swapped + 8);
+        Game.SettleGoals();
+        Require(Game.GoalCredits.Single() == (Doors, Scout.OwnerClientId) && Game.RestaurantRatingVar.Value == 2,
+            "credit goes to the player who opened the third gap, not the one who broke the previous pair");
+        west.Push(0, Scout.OwnerClientId);
     }
 
     private static void CheckDoorLock(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north)
@@ -474,7 +703,7 @@ internal static partial class Scenarios
         duration.Value = 2;
         BeginServiceRound(Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
         enabled.Value = false;
-        duration.Value = 15;
+        duration.Value = 30;
         int alerts = Game.NamedAlerts.Count;
         east.Push(10, Runner.OwnerClientId);
         north.Push(10, Fighter.OwnerClientId);
@@ -484,21 +713,66 @@ internal static partial class Scenarios
         float start = Time.time;
         Game.SettleGoals(GameGoal.RingBell);
         Tick(start);
-        Require(Last(Chef).GoalLockUntil == start + 2 && !Game.GoalCompleted(Doors),
-            "an ordinary goal can lock a door hold already in progress");
+        Require(Last(Chef).GoalLockUntil == start + 2 && DoorStatus() == 85 && !Game.GoalCompleted(Doors),
+            "an ordinary goal freezes the door timer with 7.5 seconds left");
+        Tick(start + 1.875f);
+        Require(DoorStatus() == 85 && TaskProgress.Doors(Last(Chef).TaskProgress) == 85,
+            "the paused countdown stays unchanged on both teams");
         Tick(start + 2);
         Game.SettleGoals();
-        Require(!Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2,
-            "the locked period cannot count toward the two-second door hold");
-        Tick(start + 3.375f);
+        Require(DoorStatus() == 85 && !Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 2,
+            "unlocking resumes the same pair without using paused time or resetting the hold");
+        Tick(start + 9.499f);
         Game.SettleGoals();
-        Require(!Game.GoalCompleted(Doors), "the hold still needs its last fraction after unlocking");
-        Tick(start + 3.5f);
+        Require(DoorStatus() == 11 && !Game.GoalCompleted(Doors), "the hold needs its last millisecond after unlocking");
+        Tick(start + 9.5f);
         Game.SettleGoals();
         Require(Game.GoalCompleted(Doors) && Game.RestaurantRatingVar.Value == 1 &&
             Game.GoalCredits.Single() == (Doors, Fighter.OwnerClientId),
             "the remaining hold resumes after unlocking and awards the original operator");
         Require(Game.NamedAlerts.Count == alerts + 2,
             "a lock that outlasts the alert cooldown cannot re-announce an old door at settlement");
+    }
+
+    private static void CheckLockedDoorSubstitution(BigRotatingDoorInteractable east, BigRotatingDoorInteractable north,
+        BigRotatingDoorInteractable west)
+    {
+        east.Push(0, Runner.OwnerClientId);
+        north.Push(0, Fighter.OwnerClientId);
+        var enabled = MatchOption("GoalLock");
+        var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
+        bool original = enabled.Value;
+        int seconds = duration.Value;
+        enabled.Value = true;
+        duration.Value = 2;
+        BeginServiceRound(Doors, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+        enabled.Value = original;
+        duration.Value = seconds;
+        east.Push(10, Runner.OwnerClientId);
+        north.Push(10, Fighter.OwnerClientId);
+        Tick(Time.time + 6);
+        float paused = Time.time;
+        Game.SettleGoals(GameGoal.RingBell);
+        Tick(paused);
+        Require(DoorStatus() == 30 && Last(Chef).GoalLockUntil == paused + 2, "the lock begins with two seconds left");
+        int alerts = Game.NamedAlerts.Count;
+        west.Push(10, Scout.OwnerClientId);
+        east.Push(0, Runner.OwnerClientId);
+        Tick(paused + 2);
+        Tick(paused + 10);
+        Game.SettleGoals();
+        Require(DoorStatus() == 8 && !Game.GoalCompleted(Doors) && Game.NamedAlerts.Count == alerts,
+            "changing a paused pair cancels the old hold and cannot automatically start the new one");
+        north.Push(0, Fighter.OwnerClientId);
+        Tick(Time.time);
+        Require(DoorStatus() == 1, "dropping below two gaps rearms the hold");
+        north.Push(-10, Fighter.OwnerClientId);
+        float rearmed = Time.time;
+        Tick(rearmed);
+        Require(DoorStatus() == 90 && Game.NamedAlerts.Count == alerts + 1, "a fresh rat action restarts all eight seconds");
+        Tick(rearmed + 8);
+        Game.SettleGoals();
+        Require(Game.GoalCredits.Single() == (Doors, Fighter.OwnerClientId) && Game.RestaurantRatingVar.Value == 1,
+            "the newly armed pair gives one star to the new opener after the full hold");
     }
 }

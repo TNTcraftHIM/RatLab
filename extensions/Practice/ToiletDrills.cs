@@ -12,7 +12,7 @@ internal static partial class Exercises
     private static int _toilet;
     private static int _swappedCard = -1, _originalCard;
     private static bool _addedCards;
-    private static readonly PickUpInteractable[] PaperBalls = new PickUpInteractable[3];
+    private static readonly PickUpInteractable[] PaperBalls = new PickUpInteractable[2 * TaskProgress.PerToilet + 1];
 
     private static bool BathroomGoal(GameGoal goal) =>
         goal is GameGoal.ClogToiletMale or GameGoal.ClogToiletFemale or GameGoal.OverflowSinkToilet;
@@ -47,25 +47,41 @@ internal static partial class Exercises
         }
         GameCanvas.instance.GetScreen<GameScreen>().UpdateTodo();
 
-        // 用原版垃圾生成区的纸团。多备一团供试投同侧，不动场景里原有的存量。
+        // 两侧各四团。多备一团试投已满的一侧，不改场景原有的纸。
+        if (!SpawnPaper(PaperBalls))
+        {
+            Room.Toast("马桶附近没有足够空位，按 R 重练");
+            return;
+        }
+        FacePaper(PaperBalls[0]);
+        BonusOvens.Draw();
+    }
+
+    internal static bool SpawnPaper(PickUpInteractable[] paper)
+    {
         var prefab = Object.FindObjectsByType<TrashSpawnArea>(FindObjectsSortMode.None)
             .SelectMany(area => area.ObjectsToSpawn)
             .FirstOrDefault(p => p && p.TryGetComponent<NetworkObject>(out _) && p.TryGetComponent<Cloggable>(out _) &&
-                p.TryGetComponent<PickUpInteractable>(out var item) && item.ItemId == "paper");
-        if (prefab)
+                p.TryGetComponent<PickUpInteractable>(out var item) && item.ItemId == "paper" && item.HoldableByRat);
+        if (!prefab)
+            return false;
+        Physics.SyncTransforms();
+        var points = new Vector3[paper.Length];
+        int count = paper.Length;
+        // 用正式场地的空位判定。放不下第九团时可把误投的纸捡回来用，不能占用原有物件的位置。
+        if (!ToiletSupply.FindSpace(count, points))
         {
-            var points = new[] { new Vector3(7.60f, .06f, -13.57f), new Vector3(8.66f, .06f, -13.64f),
-                new Vector3(9.47f, .06f, -13.65f) };
-            for (int i = 0; i < PaperBalls.Length; i++)
-            {
-                var item = Object.Instantiate(prefab, points[i], Quaternion.identity).GetComponent<PickUpInteractable>();
-                item.NetworkObject.Spawn(destroyWithScene: true);
-                PaperBalls[i] = item;
-            }
-            FacePaper(PaperBalls[0]);
+            count = 2 * TaskProgress.PerToilet;
+            if (count == paper.Length || !ToiletSupply.FindSpace(count, points))
+                return false;
+        }
+        for (int i = 0; i < count; i++)
+        {
+            paper[i] = Object.Instantiate(prefab, points[i], Quaternion.identity).GetComponent<PickUpInteractable>();
+            paper[i].NetworkObject.Spawn(destroyWithScene: true);
         }
         Physics.SyncTransforms();
-        BonusOvens.Draw();
+        return true;
     }
 
     // Reset 已经让持有人放手。在恢复原版测试模式之前，先收走投偏和重复投放的纸团。
@@ -128,7 +144,7 @@ internal static partial class Exercises
         var paper = Rat.HeldObject;
         if (!paper)
         {
-            // 优先拿还没投过的纸，重复落在同一边的纸仍可捡回来。
+            // 优先拿还没投过的纸，投进已满马桶的纸仍可捡回来。
             var free = PaperBalls.Where(p => p && p.IsSpawned && !p.HeldBy && p.CanBeInteractedBy(Rat));
             paper = free.FirstOrDefault(p => !p.LastHeldBy) ?? free.FirstOrDefault();
             if (!paper)
@@ -164,23 +180,19 @@ internal static partial class Exercises
         get
         {
             var state = BonusOvens.State;
+            string goal = TaskBook.Toilets(BonusOvens.ToiletStatus, brief: false);
             if (state == OvenProgress.ToiletsDone)
-                return ("两边都投进了    2/2", "练习不扣星，按 R 换个顺序再试");
+                return (goal, "练习不扣星，按 R 换个顺序再试");
             if (!BonusOvens.CanDrop)
                 return ("投纸练习暂不可用", "按 R 重新布置纸团");
-            string goal = state switch
-            {
-                OvenProgress.Male => "还差女厕的马桶    1/2",
-                OvenProgress.Female => "还差男厕的马桶    1/2",
-                _ => "往男厕和女厕的马桶各丢一团纸    0/2"
-            };
             // 拿取和放下的按键由原版根据实际瞄准对象提示。这里只说明投法和练习辅助键。
             var held = Rat.HeldObject;
             if (held && held.ItemId != "paper")
                 return (goal, "先放下手里的东西，再按 G 取纸");
             if (state == (_toilet == 0 ? OvenProgress.Male : OvenProgress.Female))
-                return (goal, "同一边再投不计数，纸团还能捡回来");
-            return (goal, held ? "瞄准桶口放下纸团    G 辅助投纸" : "靠近纸团捡起    G 取纸到马桶边");
+                return (goal, _toilet == 0 ? "男厕已满，按 T 去女厕" : "女厕已满，按 T 去男厕");
+            string side = _toilet == 0 ? "男厕" : "女厕";
+            return (goal, held ? $"瞄准{side}马桶松手    G 辅助投纸" : $"靠近纸团捡起    G 取纸到{side}");
         }
     }
 }

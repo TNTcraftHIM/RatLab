@@ -567,7 +567,7 @@ internal static partial class RoomChecks
         var reports = Session.LastReport;
         string Id(RatController rat) => $"ratlab-echo-{rat.NetworkObjectId}";
         Room.Trace($"Mole report owner={Plugin.Seat(mole)} actors={string.Join(",", reports.Select(c => c.Actor))} expected={left.NetworkObjectId},{right.NetworkObjectId} chef={chef.IsControlled} wait={Jobs.State(mole).Wait:F2}");
-        Check("F sends one chef-only position per visible rat with one expiry", reports.Count == 2 &&
+        Check("F queues one chef Echo per visible rat with one expiry", reports.Count == 2 &&
             reports[0].Actor != reports[1].Actor && reports[0].Start == reports[1].Start &&
             System.Math.Abs(reports[0].Start - cast - Listen.MarkerSeconds) < .2 &&
             reports.All(marker => marker.Kind == EffectKind.Echo && points.TryGetValue(marker.Actor, out var point) &&

@@ -14,12 +14,29 @@ $hostRounds = @{}
 $hostPhases = @{}
 $modules = @{}
 function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Chef, [bool]$Server) {
-    foreach ($check in 'native control step created and shaken per role','hidden native step cannot sound or shake',
-        'early sprint rejected 0','early sprint rejected 7','no deferred sprint on recovery') {
+    foreach ($check in 'early sprint rejected 0','early sprint rejected 7','no deferred sprint on recovery') {
         Test-PairCondition (@($Rows -cmatch " OK $([regex]::Escape($check))$").Count -eq 1) "$Label missing $check"
     }
     $phases = @($Rows -cmatch ' transition phase=')
-    $steps = @($Rows -cmatch ' step index=')
+    $steps = @($Rows -cmatch ' chime index=')
+    $walk = @($Rows -cmatch ' walk phase=')
+    $music = @($Rows -cmatch ' music mask=')
+    $mask = if ($Chef) { 0 } else { 1023 }
+    Test-PairCondition ($music.Count -eq 1 -and $music[0] -cmatch " music mask=$mask errors=0$") "$Label wrong music window"
+    Test-PairCondition ($walk.Count -eq 4) "$Label wrong walk count"
+    foreach ($i in 0..3) {
+        $phase = @('None','Entering','Hidden','Leaving')[$i]
+        $audible = [int]($phase -ne 'Hidden')
+        if ($walk.Count -le $i -or $walk[$i] -cnotmatch " walk phase=$phase created=$audible shakes=$audible delta=(?<delta>-?\d+) expected=(?<expected>\d+) matched=True$") {
+            $bad.Add("$Label wrong native walk $phase")
+            continue
+        }
+        $delta = [long]$Matches.delta
+        $expected = [long]$Matches.expected
+        $quiet = $Chef -or !$audible
+        Test-PairCondition (($quiet -and $delta -eq 0 -and $expected -eq 0) -or
+            (!$quiet -and $delta -gt 0 -and $expected -gt 0 -and [math]::Abs($delta - $expected) -le 10)) "$Label wrong camera response $phase"
+    }
     $reentries = @($Rows -cmatch ' reentry start=')
     $samples = @($Rows -cmatch ' recovery sample=')
     if ($phases.Count -ne 3 -or $steps.Count -ne 7 -or $reentries.Count -ne 1 -or
@@ -45,22 +62,18 @@ function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Ch
     if ($Server) { $hostPhases[$Round] = $starts -join ',' }
     else { Test-PairCondition ($hostPhases[$Round] -ceq ($starts -join ',')) "$Label cloak timestamps differ from host" }
     $keys = 'Entering1','Entering2','Leaving1','Leaving2','Leaving3','Entering1','Entering2'
-    $stepPattern = ' step index=(?<i>\d+) key=(?<key>\w+) start=(?<at>\d+) elapsed=(?<us>-?\d+) ' +
-        'sourceUm=(?<error>\d+) params=True created=1 shakes=1 delta=(?<delta>-?\d+) expected=(?<expected>\d+) matched=True$'
+    $stepPattern = ' chime index=(?<i>\d+) key=(?<key>\w+) start=(?<at>\d+) elapsed=(?<us>-?\d+) ' +
+        'sourceUm=(?<error>\d+) params=True created=1 shakes=0 matched=True$'
     foreach ($i in 0..6) {
         if ($steps[$i] -cnotmatch $stepPattern) {
-            $bad.Add("$Label missing native sound or shake $i")
+            $bad.Add("$Label missing native sound or extra shake $i")
             continue
         }
         $phaseIndex = @(0,0,1,1,1,2,2)[$i]
         $lag = [long]$Matches.us - @(0,600000,0,600000,1200000,0,600000)[$i]
-        $delta = [long]$Matches.delta
-        $expected = [long]$Matches.expected
         Test-PairCondition ([int]$Matches.i -eq $i + 1 -and $Matches.key -ceq $keys[$i] -and
             [long]$Matches.at -eq $starts[$phaseIndex] -and $lag -ge -10 -and $lag -lt 250000) "$Label wrong step timing or order $i"
-        Test-PairCondition ([long]$Matches.error -lt 20000) "$Label misplaced footstep $i"
-        Test-PairCondition (($Chef -and $delta -eq 0 -and $expected -eq 0) -or
-            (!$Chef -and $delta -gt 0 -and $expected -gt 0 -and [math]::Abs($delta - $expected) -le 10)) "$Label wrong camera response $i"
+        Test-PairCondition ([long]$Matches.error -lt 20000) "$Label misplaced chime $i"
     }
     if ($Chef) {
         foreach ($i in 0,1) {
@@ -94,7 +107,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v21 payload=236 frame=232 report=32 meal=21 intent=17 plugins=\S+$'
+        'channel=ratlab\.advanced\.v22 payload=236 frame=232 report=32 meal=21 intent=17 plugins=\S+$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
@@ -161,8 +174,8 @@ foreach ($role in 'host','one') {
         $evidence = @($roundLines -match ' evidence requests=')
         Test-CloakRound $roundLines $label $round $isChef $isHost
         $prefix = "requests=$expectedRequests remoteActions=$expectedActions frames=$expectedFrames wirePhases=$expectedWire wireErrors=0 visual=$expectedVisual"
-        $beats = 'beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 shakes=7 bells=0 leaks=0 taskRings=(?<rings>\d+)->\k<rings>$'
-        Test-PairCondition ($evidence.Count -eq 1 -and $evidence[0] -cmatch " evidence $prefix $beats") "$label incomplete input, transport, visuals or footstep evidence"
+        $beats = 'beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 shakes=0 bells=7 leaks=0 taskRings=(?<rings>\d+)->\k<rings>$'
+        Test-PairCondition ($evidence.Count -eq 1 -and $evidence[0] -cmatch " evidence $prefix $beats") "$label incomplete input, transport, visuals or chime evidence"
         Write-Output $match
         Write-Output $evidence
     }

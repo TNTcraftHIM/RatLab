@@ -1,22 +1,22 @@
-# Rat Lab v21 · Experimental quick start
+# Rat Lab v22 · Experimental quick start
 
-Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.21
+Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.22
 
-This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v21 build on every PC.
+This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v22 build on every PC.
 
-**For Advanced Versus, install the same four v21 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v21`. For player limits and rescue options alone, only the host needs API, Config and QoL.
+**For Advanced Versus, install the same four v22 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v22`. For player limits and rescue options alone, only the host needs API, Config and QoL.
 
 ## Install or update
 
 1. Close the game. Back up Rat Lab plugins outside the game folder. Move out duplicates and legacy files (`RatLab.dll`, `RatLab.Multiplayer.dll`). For v8 or earlier, move out all old Rat Lab plugins.
 2. Extract **one** ZIP into the folder containing `Rat Game.exe`.
-   - **First install** — `RatLab-v21.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
-   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v21-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change. If you have older copies of MapLoader and Rooms, move them out or use the six-plugin map update below.
-3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.21.
+   - **First install** — `RatLab-v22.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
+   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v22-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change. If you have older copies of MapLoader and Rooms, move them out or use the six-plugin map update below.
+3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.22.
 
-The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v21.zip`. The four core plugins run without the optional map modules or the practice room.
+The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v22.zip`. The four core plugins run without the optional map modules or the practice room.
 
-**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v21-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v21-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. Extract the map update into the game folder, replace all matching files and check that everyone has all six at 0.0.21. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
+**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v22-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v22-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. Extract the map update into the game folder, replace all matching files and check that everyone has all six at 0.0.22. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 
@@ -35,6 +35,8 @@ Open **RAT LAB → Room rules** on the title screen to set your own hosting defa
 
 Versus has one human chef. **Player limit** includes the host (default 16, range 2–32). Large lobbies and Steam play across computers still need testing.
 
+An 8-second tip at the top of the screen shows your role, controls and what to do. Keep playing without confirming it. Chefs see it after choosing a style. Recruited Moles get a new tip when they switch sides.
+
 Each round, the chef can choose a style. Up to three rats receive a special role by default. In **Rat Roles**, change **Skilled rat cap** (0–10) or enable **Roles for all** to ignore it. With all ten roles on, the default three slots give a team of three or more rats one Vanguard, one Ranger and one Support. With Roles for all, the game draws from all eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. A lone rat can play Strongman if the host enables only that role.
 
 The host can adjust 41 synced skill settings across **Chase Settings** (14), **Scouting & Support** (10), **Chef Settings** (10) and **Rush & Hunt** (7). **Reset this page** affects just that page. **Apply balance update** restores eight values for Echo, Warden, Medium and Glider. It leaves the other 33 values alone. If an older configuration still gives the scarecrow 6 seconds, you can change just its duration to 10 seconds.
@@ -47,7 +49,7 @@ Three additional host settings take effect next round. Each changes in steps of 
 | Chef Styles | Throw stun (s) | 3.5 s | 1.0–6.0 s |
 | Chef Styles | Time to alert (s) | 0.6 s | 0.2–2.0 s |
 
-**Upgrading keeps your existing settings.** To use the v21 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
+**Upgrading keeps your existing settings.** To use the v22 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
 
 ## Rat roles
 
@@ -78,12 +80,14 @@ At the start, the chef has up to 8 seconds to choose from up to three eligible s
 - **Warden** — Tap Sprint with empty hands to place a robot chef scarecrow. It stays still for 10 seconds by default, faces the direction you placed it and cannot grab rats. It watches for free rats up to 10 m ahead. Picking something up or grabbing a rat ends the watch early.
   - **As a rat**, watch for the warning and countdown. Break line of sight to reset your timer. If the same rat stays in sight for the full delay (0.6 seconds by default), the scarecrow’s eyes turn red and stay red until it disappears. It alerts the chef once, marking only the scarecrow’s position.
   - **To return**, tap Sprint again while the scarecrow is still there. It shakes silently during the 0.8-second windup. You cannot grab until you land. Press Use as soon as you arrive. Earlier inputs do not queue a grab.
-- **Phantom** — Tap **Sprint** with empty hands. Two heavy, shaking steps signal a 1.2-second fade into invisibility. Tap **Sprint** or **Use** to reappear over 1.8 seconds with three heavy steps and camera shake. Walking and crouch-walking acceleration drops to 20% of normal during both transitions and rises to 130% while invisible. A Scout can see you with their skill. Once visible, press **Use** again to grab. The fixed 8-second cooldown starts when you finish reappearing.
+- **Phantom** — Tap **Sprint** with empty hands to fade out over 1.2 seconds. Tap **Sprint** or **Use** to reappear over 1.8 seconds. Two bell sounds mark your location as you fade out and three as you return. They add no camera shake. Footsteps, heartbeat and chase music sound normally during both transitions. Only full invisibility silences them. An active Scout can still see you.
+  - Walking and crouch-walking acceleration drops to 20% during both transitions and rises to 130% while fully invisible. Once visible, press **Use** again to grab. The fixed 8-second cooldown starts when you finish reappearing.
 - **Shepherd** — While holding a conscious rat, tap **Sprint** to release it and recruit it as your **Mole**. Every recruitment requires another connected rat who can act freely outside the cage. Only one Mole can serve at a time.
   - **Swap with your Mole.** You see your Mole outlined when in sight. If a ping finds at least one free rat, you can see the Mole through walls for up to 3 seconds. Tap **Sprint** with empty hands during that window to swap places with the Mole once. Both participants need safe destinations.
   - **Follow a ping.** With empty hands, face an active ping and move toward it on the ground. Walking and crouch-walking acceleration increase by 25%. The marker stays where the rat was seen and lasts 1.5 seconds by default. Multiple markers do not stack. The boost ends if you stop, move sideways, back up, leave the ground, pick something up or let the marker expire.
   - **Replace a Mole.** You can recruit again only after your Mole dies and before they revive. A disconnect alone does not count. If the Mole revives first, they keep their role. If you recruit someone else first, the former Mole rejoins the rat team and revives as a regular rat. The new Mole inherits the remaining ping cooldown.
-  - **As the Mole**, you win with the chef and stay full. Press **Taunt** to ping visible free rats for the chef. A ping with no targets still starts cooldown. Each meal you finish cuts 3 seconds off the current cooldown, down to zero. You cannot save extra seconds for the next ping.
+  - **As the Mole**, you win with the chef and stay full. Press **Taunt** to ping visible free rats. You and the Shepherd see their fixed positions for 1.5 seconds by default. You also see their names. A miss shows “No rats in sight” and still starts the cooldown.
+  - **Eat to ping sooner.** Each 10% of Fullness a food normally restores cuts 1 second off the current ping cooldown. A 50% meal saves up to 5 seconds, even when you are full. Finish the food to get the benefit. Extra time never carries over.
 - **Bowler** — Hold **Sprint** to aim and release to throw. Only you see the arc, the predicted point of contact and a thin ring showing the collision or splash radius. Turn to adjust your aim, up to 6 m. Holding longer adds no range. A live rat stuns itself and the first rat it hits for 3.5 seconds by default. A corpse, gun or food that restores Fullness stuns only the target for the same duration. The stun setting does not affect poison bottles. Poison affects at most one rat and costs a dose only on a hit. Throwing has no skill cooldown. Once the previous throw lands or hits, pick up another eligible item or rat to throw again. Dropping or switching items, losing your grip or opening the menu cancels aim.
 - **Hunter** — Start a Hunt lasting 20 seconds by default. Look down and follow fresh pawprints with empty hands for a 25% acceleration boost. You can grab any rat. Crossing tracks, running against them or carrying something gives no trail boost. Prints stay on the ground and cannot be seen through walls.
 
@@ -107,11 +111,11 @@ Press **Tab** for the rooms of revealed goals. The 384 restaurant layouts can mo
   - **If you’re injured**, you’ll let out a short squeak of pain after moving continuously for 0.4 seconds once awake. Squeaks are at least 2 seconds apart. Stop moving to stay quiet. Walk a total of 12 m to recover. Pausing keeps your progress. Only horizontal movement counts. Being carried, jumping, teleporting and swapping don’t count.
   - **To help a teammate**, approach with empty hands, aim at the injured rat and hold Use for 1 second. The prompt reads **Treat injury** or, if they’re still stunned, **Revive and treat injury**.
 - **Mixed math puzzles** (on) — The office computer keeps the original number of problems. Aim at a digit and press Use once to wake the screen. Enter the missing number, then use Enter on the in-game keypad. Expect addition, subtraction, multiplication and missing terms. For `?+9 = 14`, enter 5. A wrong answer clears your input and keeps the problem.
-- **Goal lock** (off) — Finish a main goal to pause the others for 15 seconds (range 1–60). A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
+- **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Upgrades keep existing settings. If you still see 15 seconds, change the duration to 30 in the lobby. A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
 - **More tasks** (on) — If everyone reports the same Advanced version before the round starts, three new tasks can appear in the restaurant. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each counts toward the main objective, costs a star on completion and follows Goal lock. The chef hears an alert and sees the direction of the device just used. Both sides briefly see where the action happened. This reveals neither the rat nor the next target.
   - **Run both microwaves at once.** Shut the doors on the kitchen and storage microwaves and make sure their running times overlap. If both were running when the task appeared, restart one.
-  - **Drop a paper ball into each toilet.** Put one in the men’s restroom and one in the women’s. Two balls in the same toilet only count once.
-  - **Keep two kitchen doors ajar for 2 seconds.** Choose any two of the east, north and west doors. Fully open doors do not count. If prompted, close doors until only one is ajar, then crack another open.
+  - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls when this task is selected. Taking a ball away does not spawn a replacement.
+  - **Keep two kitchen doors ajar for 8 seconds.** Pick any two of the east, north and west doors. Keep the same pair slightly open for the full 8 seconds. Fully open doors do not count. If prompted, close doors until only one is ajar, then crack another open.
 
 ## Separate practice room
 

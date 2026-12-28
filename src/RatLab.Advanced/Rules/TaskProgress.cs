@@ -5,6 +5,25 @@ namespace RatLab.Advanced;
 // 复用个人状态帧中的四字节槽。三个任务各占一字节，最高字节保留为零。
 internal static class TaskProgress
 {
+    public const int DoorSeconds = 8;
+    public const int DoorMax = 10 + DoorSeconds * 10;
+    public const int PerToilet = 4;
+    private const int Radix = PerToilet + 1;
+    public const int ToiletsDone = Radix * Radix;
+
+    // 零表示尚未揭晓或机关未就绪。其余 25 种组合仍在原双厕字节内。
+    public static int ToiletCode(int male, int female)
+    {
+        if (male is < 0 or > PerToilet)
+            throw new ArgumentOutOfRangeException(nameof(male));
+        if (female is < 0 or > PerToilet)
+            throw new ArgumentOutOfRangeException(nameof(female));
+        return 1 + male + Radix * female;
+    }
+
+    public static int Male(int status) => status > 0 && ValidToilets(status) ? (status - 1) % Radix : 0;
+    public static int Female(int status) => status > 0 && ValidToilets(status) ? (status - 1) / Radix : 0;
+
     public static int Pack(int ovens, int toilets, int doors)
     {
         if (!ValidOvens(ovens))
@@ -24,6 +43,6 @@ internal static class TaskProgress
         ValidOvens(Ovens(value)) && ValidToilets(Toilets(value)) && ValidDoors(Doors(value));
 
     private static bool ValidOvens(int code) => code is >= 0 and <= 4 or 9;
-    private static bool ValidToilets(int code) => code is 0 or >= 5 and <= 8;
-    private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= 30;
+    private static bool ValidToilets(int code) => code is >= 0 and <= ToiletsDone;
+    private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= DoorMax;
 }

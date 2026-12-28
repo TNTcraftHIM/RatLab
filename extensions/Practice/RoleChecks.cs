@@ -48,6 +48,7 @@ internal static partial class RoomChecks
         Check("G begins the fade only once", Room.TryChefSkill() && !Room.TryChefSkill());
         rat.TauntServerRpc();
         yield return Delay(.75f);
+        CloakStepProbe.Walk(true);
         Phase("entering", CloakPhase.Entering);
         yield return Delay(.65f);
         Phase("hidden", CloakPhase.Hidden);
@@ -78,10 +79,11 @@ internal static partial class RoomChecks
             wall.SetActive(false);
             Object.Destroy(wall);
         }
-        CloakStepProbe.Walk();
+        CloakStepProbe.Walk(false);
         CloakStepProbe.Verify(2);
         Check("G starts the reveal only once", Room.TryChefSkill() && !Room.TryChefSkill());
         yield return Delay(.85f);
+        CloakStepProbe.Walk(true);
         Phase("leaving", CloakPhase.Leaving);
         rat.TauntServerRpc();
         yield return null;

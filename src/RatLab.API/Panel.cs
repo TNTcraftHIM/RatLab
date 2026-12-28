@@ -11,7 +11,7 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.21";
+    public const string Version = "0.0.22";
 
     public static event Action<Panel> RoomOptions
     {

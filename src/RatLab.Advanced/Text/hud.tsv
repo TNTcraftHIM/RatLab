@@ -111,8 +111,8 @@ cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
 cloak.exit-time	渐显 {0:F2} 秒	Fade in {0:F2}s
 cloak.enter	渐隐中	Fading out
 cloak.exit	渐显中	Fading in
-cloak.enter-hint	两声脚步后隐身  ·  暂时不能抓鼠	Two steps to vanish. You can't grab yet.
-cloak.exit-hint	三声脚步后显形，再按交互键抓鼠	After three steps, press Use to grab.
+cloak.enter-hint	两声铃后隐身，暂时不能抓鼠	Two chimes to vanish. You can't grab yet.
+cloak.exit-hint	三声铃后显形，再按交互键抓鼠	After three chimes, press Use to grab.
 breath.decoy	稻草人放哨中	Scarecrow active
 breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
@@ -171,8 +171,11 @@ chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
 chef.scarecrow	让稻草人放哨 {0:0.#} 秒，最多报警一次	Post a scarecrow for {0:0.#}s. It can alert you once.
 chef.listen	敲锅听声，{0:0.#} 秒后标记全图仍在跑动的鼠	After {0:0.#}s, mark all rats still running on the map.
-mole.meal	每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts your ping cooldown by {0}s.
-mole.report	让厨师看见你眼前的鼠	Show the chef the rats you can see.
+mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Every {0}% of food cuts ping cooldown by 1s.
+mole.mark	已标记 {0}	Marked {0}
+mole.empty	没看到可标记的鼠	No rats in sight
+mole.unknown	老鼠 {0}	Rat {0}
+mole.report	标记眼前的鼠，你和厨师都能看见	Mark rats in sight for yourself and the chef.
 scout.active	提前结束可保留储备	Stop early to save the rest of your charge.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.

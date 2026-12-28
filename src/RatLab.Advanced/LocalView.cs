@@ -102,6 +102,10 @@ internal static class LocalView
             CloakRules.Active(_state.Cloak, net.ServerTime.Time - _state.CloakAt);
     }
 
+    // 渐隐和渐显仍保留脚步、震动及近身音乐。音效只在完全隐身期间静默。
+    internal static bool FullyHidden(ChefController chef) => Cloaked(chef) &&
+        CloakRules.AtTime(_state.Cloak, chef.NetworkManager.ServerTime.Time - _state.CloakAt) == CloakPhase.Hidden;
+
     public static int CarryBoost(ChefController chef) =>
         TryGetState(chef, out var state) && chef.HeldRat ? state.CarryBoost : 0;
 
@@ -195,7 +199,7 @@ internal static class LocalView
 
         Puppet.Follow();
         PuppetLook.Tick();
-        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和重脚步只随厨师变化。
+        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
         var game = GameManager.instance;
         if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
         {

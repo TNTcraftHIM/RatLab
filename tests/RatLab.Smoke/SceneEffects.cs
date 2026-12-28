@@ -3,6 +3,17 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// The fixture supplies real test items to ToiletPair. Unity prefab generation and
+// replacement of lost papers are deliberately unavailable in this static scene.
+internal static class ToiletSupply
+{
+    internal static bool CanSupply(int nearby) => nearby >= 8;
+    internal static bool Ensure(int needed) => needed <= 0;
+    internal static bool Recover(int missing, Dictionary<ulong, PickUpInteractable> paper) => false;
+    internal static void ReturnLost(PickUpInteractable item) { }
+    internal static void Reset() { }
+}
+
 // Only the boundaries are simulated. Cooldowns and actor checks run in the real Jobs code.
 internal static class ScoutVision
 {
@@ -167,6 +178,11 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.ShepherdSwap)
         {
             ShepherdSwap.Apply(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.MoleMark)
+        {
+            NativeHud.MoleMark(cast);
             return;
         }
         UiProbe.LastActor = cast.Actor;

@@ -183,10 +183,10 @@
     "chefStyle": true,
     "query": "开关手电",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，两步重脚步，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），三步重脚步，1.8 秒显形。每步间隔 0.6 秒，伴随震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
-    "counter": "隐身打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。完全隐身时普通脚步、近身震动、跳吓和手电光消失，近身音乐照常。侦察员仍能看到隐行者的轮廓。听到显形第一步就离开路口。",
+    "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.8 秒显形。铃声间隔 0.6 秒，不额外震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
+    "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。隐身会打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。",
     "practice": "练习房按 N 观摩，G 控制厨师隐身或显形，F 试侦察。按 6 接手隐行者，V 轮换流派，R 重练。",
-    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab",
+    "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",
     "revealCooldown": 8
   },
   {
@@ -208,10 +208,10 @@
     "chefAlly": true,
     "query": "饥饿",
     "status": "进阶",
-    "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。只有牧羊人能看到视野内无遮挡自由鼠的位置标记。标记默认保留 1.5 秒，不跟随目标。每吃完一份食物，报点剩余冷却减少 3 秒。不足 3 秒时立即就绪，多余的秒数不留到下次。",
-    "counter": "报点命中至少一只鼠才开放 3 秒透视和换位，报空也计冷却。躲到墙后或及时转弯可避开报点或甩开追赶。开局鼠数为 1–7、8–11、12 只及以上时，报点冷却分别为 30、26、22 秒。复活或换人不重置冷却。只有当前内鬼随厨师胜负，旧内鬼回到鼠队。",
+    "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后自己能看到目标名字和固定标记，牧羊人也能看到固定位置。标记默认保留 1.5 秒，不跟随移动。报空有提示，也计冷却。",
+    "counter": "按吃完的食物计算，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。奶酪块补 50%，可减 5 秒。剩余不足 5 秒就立即就绪。报点命中才给牧羊人 3 秒透视和换位机会。开局鼠数 1–7、8–11、12 只及以上时，报点冷却分别为 30、26、22 秒。复活或换人不重置冷却。只有当前内鬼随厨师胜负。",
     "practice": "牧羊人课里，策反后按 F 报点。按 G 切回内鬼鼠，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
-    "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Strongman.Eat · Shepherd.FinishMeal · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus"
+    "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Strongman.Eat · Shepherd.FinishMeal · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark"
   },
   {
     "name": "投掷手",
@@ -293,22 +293,22 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Running · TaskBook.Caption"
   },
   {
-    "name": "往男女厕马桶各丢一团纸",
-    "title": "往男女厕马桶各丢一团纸 · 扩展任务池",
+    "name": "往男女厕马桶各丢 4 团纸",
+    "title": "往男女厕马桶各丢 4 团纸 · 扩展任务池",
     "query": "厕纸",
     "status": "进阶",
-    "play": "揭晓后，老鼠往男厕、女厕的马桶里各丢一团不同的纸。要松手让纸落进马桶，不能手持直接塞。已完成的一侧会保留进度，同一边丢两团不算。短清单会提示还缺哪一侧。",
-    "counter": "开局时两侧马桶都要可用，附近至少有两团合格的纸。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
-    "practice": "按句号键练习。按 G 取纸，再按 G 松手。确认一侧进度后，按 T 切到另一侧。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.Conflict · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
+    "play": "男厕和女厕各丢 4 团纸，共 8 团。对准马桶口松手，让纸落进去。两侧分别计数，同一边多丢不能替另一边完成。任务清单显示两侧进度。",
+    "counter": "开局时两侧马桶都要可用。抽中后，附近纸团不足时会尝试补足。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
+    "practice": "按句号键练习。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
   },
   {
-    "name": "让两扇厨房门留缝 2 秒",
-    "title": "让两扇厨房门留缝 2 秒 · 扩展任务池",
+    "name": "让两扇厨房门留缝 8 秒",
+    "title": "让两扇厨房门留缝 8 秒 · 扩展任务池",
     "query": "推大门",
     "status": "进阶",
-    "play": "厨房东、北、西门任选两扇，轻推到只开一条缝，同时保持 2 秒。全开、关紧和洗手间的门都不算。若任务揭晓时已有两条缝，先关到只剩一条，再推开第二条。",
-    "counter": "厨师可以把留缝的门推到全开。少于两条缝时重新计时。任务锁定期间倒计时暂停，若此时只剩一条缝，原来的进度也会清掉。",
+    "play": "厨房东、北、西门任选两扇，轻推到只开一条缝。同一对门连续保持 8 秒，换门重计。全开、关紧和洗手间的门都不算。若任务揭晓时已有两条缝，先关到只剩一条，再推开第二条。",
+    "counter": "厨师可以把留缝的门推到全开。原先两扇门中有一扇不再留缝，就得重新计时。任务锁定期间暂停倒计时，若这时门缝中断，原进度也会清掉。",
     "practice": "按英文分号键练习。瞄准门按 E，按 T 换门。试着在倒计时结束前关上一扇，再看进度。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.FindDoors · ServiceGoals.Gap · ServiceGoals.ReadDoors · ServiceGoals.Pause · TaskBook.Caption"
   },
@@ -316,7 +316,7 @@
     "name": "任务锁定",
     "query": "任务",
     "status": "进阶",
-    "play": "房主可在「地图与任务」开启「任务锁定」，默认关闭。每完成一项主线，新目标照常揭晓，主线暂停推进。锁定开始时收到通知，左下角和被暂停的任务交互行显示剩余时间。默认锁定 15 秒，可调 1–60 秒。最后一项完成后立即结算。",
+    "play": "房主可在「地图与任务」开启「任务锁定」，默认关闭。每完成一项主线，新目标照常揭晓，主线暂停推进。锁定开始时收到通知，左下角和被暂停的任务交互行显示剩余时间。默认锁定 30 秒，可调 1–60 秒。最后一项完成后立即结算。",
     "counter": "扩展任务池的三项主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
     "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick · GoalLock.Hint · NativeHud.DrawGoalLock"
   },

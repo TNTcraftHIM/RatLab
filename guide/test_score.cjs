@@ -37,8 +37,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
-      "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢一团纸", "让两扇厨房门留缝 2 秒",
-      "任务锁定", "强化鼠夹", "41 项技能参数",
+      "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "让两扇厨房门留缝 8 秒",
+      "任务锁定", "30 秒", "强化鼠夹", "41 项技能参数",
       "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停", "两只都晕 3.5 秒",
       "被抱时按一次 F 挣脱", "按住 E 1 秒", "15 秒冲刺免耗", "拉扯满 20 次", "击晕厨师 1 秒", "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "锁定开始时收到通知", "任务交互行显示剩余时间",
@@ -49,12 +49,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "落地后可立即手动抓鼠，提前按无效",
       "体验版", "内鬼死亡且尚未复活", "先复活就保留身份", "复活为普通鼠", "新人继承报点剩余冷却",
       "固定报点", "加速 25%",
-      "每吃完一份食物，报点剩余冷却减少 3 秒", "饱食度始终全满", "按 Y 拿三角奶酪",
+      "每 10% 饱食度缩短 1 秒报点冷却", "满腹也算，不预存", "目标名字和固定标记", "报空有提示", "饱食度始终全满", "按 Y 拿三角奶酪",
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
       "预警 1.8 秒", "首声命中后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
       "投掷无冷却", "枪和食物", "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
-      "两步重脚步", "三步重脚步", "1.2 秒渐隐", "1.8 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 20%，完全隐身时为 130%"
+      "共 8 团", "换门重计", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.2 秒渐隐", "1.8 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 20%，完全隐身时为 130%"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
       /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/,
@@ -138,7 +138,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，冷却期间每吃完一份食物减 3 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒");
     assert.match(styleTiming(bowler, n), /投掷无冷却/);
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /20%.*130%.*完全显形后冷却 8 秒/);

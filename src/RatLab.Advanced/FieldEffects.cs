@@ -149,6 +149,11 @@ internal sealed class FieldEffects : MonoBehaviour
             ShepherdSwap.Apply(cast);
             return;
         }
+        if (cast.Kind == EffectKind.MoleMark)
+        {
+            NativeHud.MoleMark(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Alert)
         {
             if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||

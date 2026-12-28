@@ -7,8 +7,8 @@ using System.Runtime.InteropServices;
 
 public static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v21";
-    public const string PreviousChannel = "ratlab.advanced.v20";
+    public const string Channel = "ratlab.advanced.v22";
+    public const string PreviousChannel = "ratlab.advanced.v21";
     public const string Lobby = "ratlab.lobby.1";
 }
 

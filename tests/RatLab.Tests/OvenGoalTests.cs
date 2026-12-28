@@ -64,7 +64,7 @@ public class OvenGoalTests
     }
 
     [Fact]
-    public void OvenAndToiletRulesKeepTheirOriginalStateCodes()
+    public void PracticeSummaryKeepsItsOriginalStateCodes()
     {
         Assert.Equal(new[]
         {
@@ -76,11 +76,14 @@ public class OvenGoalTests
     }
 
     [Theory]
-    [InlineData(true, 6, true, false)]
-    [InlineData(true, 6, false, false)]
+    [InlineData(true, 8, true, false)]
+    [InlineData(true, 9, false, false)]
     [InlineData(false, 0, false, false)]
     [InlineData(false, 1, true, false)]
-    [InlineData(false, 2, false, true)]
+    [InlineData(false, 2, false, false)]
+    [InlineData(false, 7, true, false)]
+    [InlineData(false, 8, false, true)]
+    [InlineData(false, 9, false, true)]
     public void AConflictOrInsufficientSupplySkipsTheDraw(bool conflict, int nearby, bool ovens, bool expected)
     {
         Assert.Equal(expected, ToiletGoal.Draw(conflict, nearby, ovens, _ => throw new System.InvalidOperationException()));
@@ -92,7 +95,7 @@ public class OvenGoalTests
     public void BothPlayableGoalsShareOneDraw(int choice, bool toilets)
     {
         int calls = 0;
-        Assert.Equal(toilets, ToiletGoal.Draw(false, 2, true, count =>
+        Assert.Equal(toilets, ToiletGoal.Draw(false, 8, true, count =>
         {
             calls++;
             Assert.Equal(2, count);
@@ -104,30 +107,102 @@ public class OvenGoalTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void EachSideConsumesOneDistinctPaperInEitherOrder(bool firstMale)
+    public void EachSideNeedsFourDistinctPapersAndOnlyCommittedDropsCount(bool firstMale)
     {
         var goal = new ToiletGoal();
         int consumed = 0;
         bool Consume() => ++consumed > 0;
 
         Assert.Equal(OvenProgress.Toilets, goal.State);
-        Assert.Equal(2, goal.Remaining);
+        Assert.Equal(8, goal.Remaining);
+        Assert.Equal(1, goal.Status);
         Assert.False(goal.TryDrop(firstMale, 0, () => false));
-        Assert.Equal(OvenProgress.Toilets, goal.State);
-        Assert.True(goal.TryDrop(firstMale, 0, Consume));
+        Assert.Equal(1, goal.Status);
+        Assert.False(goal.Delivered(0));
+        for (int count = 1; count <= 4; count++)
+        {
+            ulong paper = (ulong)(count - 1);
+            Assert.True(goal.TryDrop(firstMale, paper, Consume));
+            Assert.True(goal.Delivered(paper));
+            Assert.False(goal.TryDrop(firstMale, paper, Consume));
+            Assert.False(goal.TryDrop(!firstMale, paper, Consume));
+            Assert.Equal(count, consumed);
+            Assert.Equal(8 - count, goal.Remaining);
+            Assert.Equal(firstMale ? count : 0, goal.MaleCount);
+            Assert.Equal(firstMale ? 0 : count, goal.FemaleCount);
+            Assert.Equal(1 + count * (firstMale ? 1 : 5), goal.Status);
+            Assert.Equal(count < 4, goal.Needs(firstMale));
+            if (count < 4)
+                Assert.Equal(OvenProgress.Toilets, goal.State);
+        }
         Assert.Equal(firstMale ? OvenProgress.Male : OvenProgress.Female, goal.State);
         Assert.False(goal.Needs(firstMale));
         Assert.True(goal.Needs(!firstMale));
-        Assert.False(goal.TryDrop(firstMale, 1, Consume));
+        Assert.False(goal.TryDrop(firstMale, 4, Consume));
+        Assert.False(goal.Delivered(4));
+        Assert.Equal(4, consumed);
+        for (ulong paper = 4; paper < 7; paper++)
+            Assert.True(goal.TryDrop(!firstMale, paper, Consume));
         Assert.False(goal.TryDrop(!firstMale, 0, Consume));
+        Assert.False(goal.TryDrop(!firstMale, 7, () => false));
+        Assert.False(goal.Delivered(7));
         Assert.Equal(1, goal.Remaining);
-        Assert.Equal(1, consumed);
+        Assert.Equal(7, consumed);
+        Assert.Equal(firstMale ? 20 : 24, goal.Status);
 
-        Assert.True(goal.TryDrop(!firstMale, 1, Consume));
+        Assert.True(goal.TryDrop(!firstMale, 7, Consume));
         Assert.Equal(OvenProgress.ToiletsDone, goal.State);
+        Assert.Equal(25, goal.Status);
+        Assert.Equal(4, goal.MaleCount);
+        Assert.Equal(4, goal.FemaleCount);
         Assert.Equal(0, goal.Remaining);
-        Assert.False(goal.TryDrop(true, 2, Consume));
-        Assert.False(goal.TryDrop(false, 3, Consume));
-        Assert.Equal(2, consumed);
+        Assert.False(goal.TryDrop(true, 8, Consume));
+        Assert.False(goal.TryDrop(false, 9, Consume));
+        Assert.Equal(8, consumed);
+    }
+
+    [Fact]
+    public void DespawnCallbacksCannotReenterAndAnExceptionLeavesThePaperRetryable()
+    {
+        var goal = new ToiletGoal();
+        bool Unexpected() => throw new System.InvalidOperationException("nested consumption");
+        Assert.True(goal.TryDrop(true, 0, () =>
+        {
+            Assert.False(goal.TryDrop(true, 0, Unexpected));
+            Assert.False(goal.TryDrop(false, 1, Unexpected));
+            Assert.Equal(1, goal.Status);
+            return true;
+        }));
+        Assert.Equal(2, goal.Status);
+        Assert.Throws<System.InvalidOperationException>(() => goal.TryDrop(false, 1, Unexpected));
+        Assert.False(goal.Delivered(1));
+        Assert.Equal(7, goal.Remaining);
+        Assert.True(goal.TryDrop(false, 1, () => true));
+        Assert.Equal(7, goal.Status);
+    }
+
+    [Fact]
+    public void AllSeventyInterleavingsFinishOnTheEighthDistinctPaper()
+    {
+        int orders = 0;
+        for (int bits = 0; bits < 256; bits++)
+        {
+            if (System.Numerics.BitOperations.PopCount((uint)bits) != 4)
+                continue;
+            var goal = new ToiletGoal();
+            int male = 0;
+            for (int i = 0; i < 8; ++i)
+            {
+                bool side = (bits & (1 << i)) != 0;
+                if (side)
+                    male++;
+                Assert.True(goal.TryDrop(side, (ulong)i, () => true));
+                Assert.Equal(1 + male + 5 * (i + 1 - male), goal.Status);
+                Assert.Equal(7 - i, goal.Remaining);
+                Assert.Equal(i == 7, goal.State == OvenProgress.ToiletsDone);
+            }
+            orders++;
+        }
+        Assert.Equal(70, orders);
     }
 }

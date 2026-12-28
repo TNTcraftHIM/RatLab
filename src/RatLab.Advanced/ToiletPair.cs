@@ -9,15 +9,18 @@ internal sealed class ToiletPair
     private readonly ToiletGoal _goal = new();
     private readonly Collider[] _hits = new Collider[100];
     private readonly ClogToiletInteractable[] _bowls;
-    private readonly Dictionary<ulong, PickUpInteractable> _paper;
+    private readonly Dictionary<ulong, PickUpInteractable> _paper = new();
+    private readonly bool _main;
+    private float _nextSupplyCheck;
 
-    private ToiletPair(ClogToiletInteractable[] bowls, Dictionary<ulong, PickUpInteractable> paper)
+    private ToiletPair(ClogToiletInteractable[] bowls, bool main)
     {
         _bowls = bowls;
-        _paper = paper;
+        _main = main;
     }
 
     internal OvenProgress State => _goal.State;
+    internal int Status => _goal.Status;
     internal PlayerController LastDropper { get; private set; }
     internal System.Action<ClogToiletInteractable> Delivered { get; set; }
 
@@ -37,11 +40,28 @@ internal sealed class ToiletPair
     private static bool Usable(PickUpInteractable item) =>
         item && item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat && item.ItemId == "paper";
 
-    // 主线已由整局任务池抽取。只在入池时查附近供给，揭晓时纸团可能已经被搬远。
-    internal static ToiletPair Find(bool requireNearby) => Draw(false, null, requireNearby);
+    // 入池只查供给能力。抽中并确定保留这张卡后，才按附近现有纸团数补足缺额。
+    internal static bool CanOffer() => Inspect(true, out int nearby) != null &&
+        (nearby >= 2 * TaskProgress.PerToilet || ToiletSupply.CanSupply(nearby));
 
-    internal static ToiletPair Draw(bool ovensReady, System.Func<int, int> pick, bool requireNearby = true)
+    internal static bool Prepare()
     {
+        if (Inspect(true, out int nearby) == null)
+            return false;
+        int missing = 2 * TaskProgress.PerToilet - nearby;
+        return ToiletSupply.Ensure(System.Math.Max(0, missing));
+    }
+
+    // 投纸课自行提供纸团。正式揭晓时保留搬远的纸，丢失的纸由 TryTick 按实际缺额补回。
+    internal static ToiletPair Find(bool requireNearby)
+    {
+        var pair = Inspect(!requireNearby, out int nearby);
+        return !requireNearby || ToiletGoal.Draw(false, nearby, false, null) ? pair : null;
+    }
+
+    private static ToiletPair Inspect(bool main, out int nearby)
+    {
+        nearby = 0;
         var game = GameManager.instance;
         if (Conflict(game))
             return null;
@@ -50,21 +70,28 @@ internal sealed class ToiletPair
             bowls[0].IsMaleToilet == bowls[1].IsMaleToilet)
             return null;
 
-        int nearby = 0;
-        var paper = new Dictionary<ulong, PickUpInteractable>();
+        var pair = new ToiletPair(bowls, main);
+        pair.RegisterPaper(out nearby);
+        return pair;
+    }
+
+    private int RegisterPaper(out int nearby)
+    {
+        int found = 0;
+        nearby = 0;
         foreach (var tag in Object.FindObjectsByType<Cloggable>(FindObjectsSortMode.None))
         {
             // 原版检测盒从命中的碰撞体取同一物体上的纸团，纸架和装饰物不计。
             if (!tag.TryGetComponent<PickUpInteractable>(out var item) || !Usable(item) ||
                 !tag.TryGetComponent<Collider>(out var hit) || !hit.enabled ||
-                (bowls[0].ClogCheckMask.value & bowls[1].ClogCheckMask.value & (1 << hit.gameObject.layer)) == 0 ||
-                !paper.TryAdd(item.NetworkObjectId, item))
+                (_bowls[0].ClogCheckMask.value & _bowls[1].ClogCheckMask.value & (1 << hit.gameObject.layer)) == 0 ||
+                !_paper.TryAdd(item.NetworkObjectId, item))
                 continue;
-            if (!requireNearby || Near(item, bowls[0]) || Near(item, bowls[1]))
+            found++;
+            if (Near(item, _bowls[0]) || Near(item, _bowls[1]))
                 nearby++;
         }
-        return ToiletGoal.Draw(false, nearby, ovensReady, pick)
-            ? new ToiletPair(bowls, paper) : null;
+        return found;
     }
 
     // 开局只计洗手间附近的供给。开局后搬远的纸团仍可交付。
@@ -82,16 +109,31 @@ internal sealed class ToiletPair
             return true;
         if (Conflict(GameManager.instance) || !Ready(_bowls[0]) || !Ready(_bowls[1]))
             return false;
+        if (_main && (GoalLock.Until > 0 || !ServiceTask.Revealed(ServiceTask.Toilets)))
+            return false;
 
+        // 补给检查限频。只把确实离场的纸算作缺失，抱走或暂时隐藏的仍属于本局。
+        bool check = _main && ServiceGoals.ScanDue(ref _nextSupplyCheck);
         foreach (var entry in _paper)
         {
-            if (Usable(entry.Value) && entry.Value.NetworkObjectId == entry.Key)
-                needed--;
-            if (needed == 0)
+            var item = entry.Value;
+            if (!item || !item.IsSpawned || item.NetworkObjectId != entry.Key || _goal.Delivered(entry.Key))
+                continue;
+            if (check && Usable(item))
+                ToiletSupply.ReturnLost(item);
+            needed--;
+            if (needed == 0 && !check)
                 break;
         }
         if (needed > 0)
-            return false;
+        {
+            if (!check)
+                return false;
+            // 首次揭晓时暂不可见的纸可能已经归位。先认回已有纸团，再按缺额申请替补。
+            needed -= RegisterPaper(out _);
+            if (needed > 0 && !ToiletSupply.Recover(needed, _paper))
+                return false;
+        }
 
         foreach (var bowl in _bowls)
             if (_goal.Needs(bowl.IsMaleToilet))
@@ -102,7 +144,7 @@ internal sealed class ToiletPair
     private void CheckDrops(ClogToiletInteractable bowl)
     {
         int count = PhysicsExtensions.OverlapBoxNonAlloc(bowl.ClogCheckCollider, _hits, bowl.ClogCheckMask);
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < count && _goal.Needs(bowl.IsMaleToilet); i++)
         {
             var hit = _hits[i];
             if (!hit || !hit.TryGetComponent<PickUpInteractable>(out var item) || !Usable(item) ||
@@ -113,7 +155,6 @@ internal sealed class ToiletPair
             {
                 LastDropper = rat;
                 Delivered?.Invoke(bowl);
-                break;
             }
         }
     }

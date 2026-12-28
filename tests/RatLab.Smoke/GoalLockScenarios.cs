@@ -41,7 +41,7 @@ internal static partial class Scenarios
     {
         var enabled = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "GoalLock")];
         var duration = (ConfigEntry<int>)_advanced.Config.Items[("Match", "GoalLockSeconds")];
-        Require(!enabled.Value && duration.Value == 15, "goal locking is opt-in even without a settings panel");
+        Require(!enabled.Value && duration.Value == 30, "goal locking is opt-in even without a settings panel");
         SeatPlayers(4, 4);
         EnterLobby(1220);
         StartRound(1221);
@@ -53,6 +53,8 @@ internal static partial class Scenarios
         Require(Game.RestaurantRatingVar.Value == 1 && Last(Chef).GoalLockUntil == 0,
             "enabling the rule mid-match leaves consecutive native completions alone");
 
+        // 以自定义 15 秒校验同一局内改配置不应改变既有截止时刻。
+        duration.Value = 15;
         EnterLobby(1222);
         StartRound(1223, OpeningDrill, ChefStyle.Listen);
         duration.Value = 2;
@@ -195,7 +197,7 @@ internal static partial class Scenarios
 
         CheckGoalDevices();
         enabled.Value = false;
-        duration.Value = 15;
+        duration.Value = 30;
         Game.SetGoals();
     }
 

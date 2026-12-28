@@ -1,6 +1,6 @@
 namespace RatLab.Advanced;
 
-/// <summary>房主把隐身绑定在发动的厨师身体上。各端根据同一阶段起点还原渐变和脚步。</summary>
+/// <summary>房主把隐身绑定在发动的厨师身体上。各端根据同一阶段起点还原渐变和提示铃。</summary>
 internal static class Cloak
 {
     private static ChefController _chef;

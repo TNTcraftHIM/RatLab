@@ -11,8 +11,8 @@ public sealed class TaskProgressTests
     {
         int count = 0;
         foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
-            foreach (int toilets in new[] { 0, 5, 6, 7, 8 })
-                for (int doors = 0; doors <= 30; doors++)
+            for (int toilets = 0; toilets <= 25; toilets++)
+                for (int doors = 0; doors <= 90; doors++)
                 {
                     if (doors is >= 4 and <= 7)
                         continue;
@@ -24,7 +24,37 @@ public sealed class TaskProgressTests
                     Assert.Equal(doors, TaskProgress.Doors(packed));
                     count++;
                 }
-        Assert.Equal(810, count);
+        Assert.Equal(13572, count);
+    }
+
+    [Fact]
+    public void DoorCountdownCoversEightSecondsWithoutUsingTheReservedByte()
+    {
+        Assert.Equal(8, TaskProgress.DoorSeconds);
+        Assert.Equal(90, TaskProgress.DoorMax);
+        for (int tenths = 1; tenths <= 80; tenths++)
+        {
+            int packed = TaskProgress.Pack(9, 25, 10 + tenths);
+            Assert.Equal(tenths, TaskProgress.Doors(packed) - 10);
+            Assert.Equal(0, packed >> 24);
+        }
+    }
+
+    [Fact]
+    public void RevealedToiletsEncodeBothCountsWithoutAliasingHiddenOrFinished()
+    {
+        Assert.Equal(4, TaskProgress.PerToilet);
+        Assert.Equal(25, TaskProgress.ToiletsDone);
+        Assert.Equal(0, TaskProgress.Toilets(TaskProgress.Pack(9, 0, 90)));
+        for (int female = 0; female <= 4; female++)
+            for (int male = 0; male <= 4; male++)
+            {
+                int status = TaskProgress.ToiletCode(male, female);
+                Assert.Equal(1 + male + 5 * female, status);
+                Assert.Equal(male, TaskProgress.Male(status));
+                Assert.Equal(female, TaskProgress.Female(status));
+                Assert.Equal(male == 4 && female == 4, status == TaskProgress.ToiletsDone);
+            }
     }
 
     [Fact]
@@ -32,11 +62,37 @@ public sealed class TaskProgressTests
     {
         for (int n = 0; n <= byte.MaxValue; n++)
         {
-            Assert.Equal(n <= 4 || n == 9, TaskProgress.Valid(n | 8 << 8 | 30 << 16));
-            Assert.Equal(n == 0 || n is >= 5 and <= 8, TaskProgress.Valid(9 | n << 8 | 30 << 16));
-            Assert.Equal(n <= 3 || n is >= 8 and <= 30, TaskProgress.Valid(9 | 8 << 8 | n << 16));
-            Assert.Equal(n == 0, TaskProgress.Valid(9 | 8 << 8 | 30 << 16 | n << 24));
+            Assert.Equal(n <= 4 || n == 9, TaskProgress.Valid(n | 25 << 8 | 90 << 16));
+            Assert.Equal(n <= 25, TaskProgress.Valid(9 | n << 8 | 90 << 16));
+            Assert.Equal(n <= 3 || n is >= 8 and <= 90, TaskProgress.Valid(9 | 25 << 8 | n << 16));
+            Assert.Equal(n == 0, TaskProgress.Valid(9 | 25 << 8 | 90 << 16 | n << 24));
+            if (n > 25)
+                Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.Pack(9, n, 90));
+            if (n is >= 4 and <= 7 or > 90)
+                Assert.Throws<ArgumentOutOfRangeException>("doors", () => TaskProgress.Pack(9, 25, n));
         }
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(5)]
+    [InlineData(255)]
+    [InlineData(int.MaxValue)]
+    public void OutOfRangeCountsCannotSpillIntoAnotherSide(int n)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>("male", () => TaskProgress.ToiletCode(n, 0));
+        Assert.Throws<ArgumentOutOfRangeException>("female", () => TaskProgress.ToiletCode(0, n));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(26)]
+    [InlineData(255)]
+    [InlineData(-1)]
+    public void HiddenOrReservedStatusesNeverRevealProgress(int status)
+    {
+        Assert.Equal(0, TaskProgress.Male(status));
+        Assert.Equal(0, TaskProgress.Female(status));
     }
 
     [Theory]

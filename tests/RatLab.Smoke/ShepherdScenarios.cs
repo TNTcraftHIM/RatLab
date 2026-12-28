@@ -686,6 +686,8 @@ internal static partial class Scenarios
     {
         ShepherdRound(8);
         Recruit(Runner);
+        var marks = UiProbe.MoleMarks;
+        marks.Clear();
         var rats = Game.RatControllers;
         for (int i = 1; i < rats.Count; i++)
             rats[i].CharacterController.transform.position = new Vector3(i, 0, 6);
@@ -697,7 +699,8 @@ internal static partial class Scenarios
         Fighter.VisibilityCheckPoints.Add(Fighter.CharacterController.transform);
         int before = Bus.Sent.Count;
         Runner.TauntServerRpc();
-        Require(Last(Runner).Wait == 0 && Effects(before, EffectKind.Echo).Length == 0, "native F cannot duplicate a camera report");
+        Require(Last(Runner).Wait == 0 && Effects(before, EffectKind.Echo).Length == 0 && marks.Count == 0,
+            "native F cannot duplicate a camera report");
         GameCamera.instance.Cam.transform.eulerAngles = default;
         Physics.Path = new[] { new Collider { Parent = Runner }, new Collider { Parent = Fighter } };
         InputController.instance.taunt = true;
@@ -705,12 +708,16 @@ internal static partial class Scenarios
         var echoes = Effects(before, EffectKind.Echo);
         Require(echoes.Length == 2 && echoes[0].Cast.X == 1 && echoes[1].Cast.X == 2 &&
             echoes.All(e => e.Id == Chef.OwnerClientId && e.Cast.Start == Time.time + 1.5),
-            "only the shepherd receives one position per visible enemy with the same marker expiry");
+            "only the shepherd receives Echo for each visible enemy");
+        Require(Effects(before, EffectKind.MoleMark).Length == 0 && marks.Count == 2 &&
+            marks.SequenceEqual(echoes.Select(e => (e.Cast.Actor, e.Cast.Start, e.Cast.X, e.Cast.Y, e.Cast.Z, 0f))),
+            "the host mole gets the same two targets, coordinates and deadlines locally without broadcasting either position");
         Require(Last(Runner).Wait == 26 && Last(Runner).Cooldown == 26, "reports use the eight-rat cooldown tier");
         Fighter.CharacterController.transform.position = new Vector3(25);
         InputController.instance.taunt = true;
         Draw();
-        Require(Effects(before, EffectKind.Echo).Length == 2 && Effects(before, EffectKind.Echo)[0].Cast.X == 1,
+        Require(Effects(before, EffectKind.Echo).Length == 2 && Effects(before, EffectKind.Echo)[0].Cast.X == 1 &&
+            marks.Count == 2 && marks[0].X == 1,
             "a retry cannot refresh the fixed positions during cooldown");
         Runner.HungerAmountVar.Value = .001f;
         Fighter.HungerAmountVar.Value = .5f;
@@ -733,27 +740,31 @@ internal static partial class Scenarios
         PickFood(Runner, 4198, .5f).CompleteInstantInteraction(Runner);
         PickFood(revived, 4199, .5f).CompleteInstantInteraction(revived);
         Tick(Time.time + .125f);
-        Require(Last(revived).Wait == 20.875f && Last(revived).Cooldown == 26,
-            "only the host's replacement body can shorten the inherited report cooldown");
-        Tick(Time.time + 20.875f);
+        Require(Last(revived).Wait == 18.875f && Last(revived).Cooldown == 26,
+            "only the host's replacement body can take five seconds off the inherited report cooldown");
+        Tick(Time.time + 18.875f);
         Net.Disconnect(Chef.OwnerClientId);
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 0, "a missing shepherd cannot receive intelligence or consume a charge");
+        Require(Last(revived).Wait == 0 && marks.Count == 2,
+            "a missing shepherd cannot receive intelligence, consume a charge or trigger empty feedback");
         Net.ConnectedClients.Add(Chef.OwnerClientId, new object());
         Physics.Wall = true;
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2,
+        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 3 &&
+            marks[2] == (revived.NetworkObjectId, Net.ServerTime.Time + 1.5, 0f, 0f, 0f, 1f),
             "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
         Physics.Wall = false;
         Tick(Time.time + 26);
         Physics.Path = Enumerable.Range(0, 16).Select(_ => new Collider { Parent = revived }).ToArray();
         InputController.instance.taunt = true;
         Draw();
-        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2,
+        Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 4 &&
+            marks[3].Yaw == 1 && Effects(before, EffectKind.MoleMark).Length == 0,
             "a saturated visibility query cannot prove a clear line of sight");
 
+        marks.Clear();
         ShepherdRound(12, localChef: true);
         Recruit(Runner);
         Runner.InFirstPersonVar.Value = false;
@@ -786,6 +797,55 @@ internal static partial class Scenarios
         Require(UiProbe.Echoes == local + 1 && UiProbe.EchoActor == Fighter.NetworkObjectId && UiProbe.EchoX == 2 &&
             Last(Runner).Wait == 22 && Effects(before, EffectKind.Echo).Length == 0,
             "a remote third-person report reaches the local chef once without broadcasting the position");
+        var personal = Effects(before, EffectKind.MoleMark).Single();
+        Require(marks.Count == 0 && personal.Id == Runner.OwnerClientId && personal.Cast.Actor == UiProbe.EchoActor &&
+            personal.Cast.X == UiProbe.EchoX && personal.Cast.Start == UiProbe.EchoUntil && personal.Cast.Yaw == 0,
+            "the chef never receives the remote mole's separate result");
+
+        // A bystander hosts the round. Both private recipients are remote.
+        ShepherdRound(4);
+        Recruit(Fighter);
+        Fighter.FirstPersonCameraPosition.position = Vector3.zero;
+        Runner.CharacterController.transform.position = new Vector3(-1, .25f, 5);
+        Scout.CharacterController.transform.position = new Vector3(1, -.5f, 6);
+        Other.CharacterController.transform.position = new Vector3(0, 0, -4);
+        var report = ReportPacket(new MoleView { Actor = Fighter.NetworkObjectId, Fov = 60, Aspect = 1.5f });
+        before = Bus.Sent.Count;
+        Bus.Inject(Fighter.OwnerClientId, report);
+        var sent = Effects(before, EffectKind.MoleMark);
+        echoes = Effects(before, EffectKind.Echo);
+        Require(marks.Count == 0 && UiProbe.Echoes == local + 1 && sent.Length == 2 && echoes.Length == 2 &&
+            sent.All(mark => mark.Id == Fighter.OwnerClientId) && echoes.All(e => e.Id == Chef.OwnerClientId) &&
+            sent.Zip(echoes, (mark, echo) => mark.Bytes.Skip(8).SequenceEqual(echo.Bytes.Skip(8))).All(same => same),
+            "both remote recipients get identical report payloads except for the effect code and neither bystander gets a copy");
+        var active = Snapshot(Fighter);
+        float reported = Time.time;
+        Tick(reported + 30);
+        Physics.Wall = true;
+        before = Bus.Sent.Count;
+        Bus.Inject(Fighter.OwnerClientId, report);
+        Physics.Wall = false;
+        var miss = Effects(before, EffectKind.MoleMark).Single();
+        Require(miss.Id == Fighter.OwnerClientId && miss.Cast.Actor == Fighter.NetworkObjectId &&
+            miss.Cast.Start == Net.ServerTime.Time + 1.5 && miss.Cast.Yaw == 1 &&
+            miss.Cast.X == 0 && miss.Cast.Y == 0 && miss.Cast.Z == 0 && Effects(before, EffectKind.Echo).Length == 0 &&
+            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 30,
+            "a valid empty scan sends one private miss and opens no swap");
+        Time.time = reported;
+        AsGuest(Fighter, messages =>
+        {
+            messages.Inject(Other.OwnerClientId, sent[0].Bytes);
+            Require(marks.Count == 0, "another client cannot inject a report result");
+            foreach (var mark in sent)
+                messages.Inject(0, mark.Bytes);
+            Require(marks.Count == 2 && marks[0].Actor == Runner.NetworkObjectId && marks[1].Actor == Scout.NetworkObjectId &&
+                UiProbe.Echoes == local + 1, "the reporting guest receives personal marks without entering the chef Echo route");
+            Tick(reported + 30);
+            messages.Inject(0, miss.Bytes);
+            Require(marks.Count == 3 && marks[2].Yaw == 1 && UiProbe.Echoes == local + 1,
+                "the reporting guest also receives the private empty result once");
+        }, active);
+        marks.Clear();
     }
 
     private static void CheckMoleFood()
@@ -814,19 +874,28 @@ internal static partial class Scenarios
         meal.StartInteract(Runner);
         meal.Advance(meal.InteractionTime);
         Tick(start + .625f);
-        Require(Last(Runner).Wait == 26.375f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
-            meal.Meals == 1 && !Runner.HeldObject, "finishing a timed meal at full hunger saves three seconds immediately");
+        Require(Last(Runner).Wait == 19.375f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0 &&
+            meal.Meals == 1 && !Runner.HeldObject, "finishing a full bar of food at full hunger saves ten seconds");
         var snack = PickFood(Runner, 4203, .1f);
         snack.IncrementFoodEatenServerRpc(owner);
         snack.CompleteInstantInteraction(Runner);
         Tick(start + .75f);
-        Require(snack.Meals == 2 && Last(Runner).Wait == 23.25f && Last(Runner).Cooldown == 30,
-            "a smaller instant snack pays once even if the native meal counter runs twice");
-        Tick(start + 23.875f);
+        Require(snack.Meals == 2 && Last(Runner).Wait == 18.25f && Last(Runner).Cooldown == 30,
+            "ten percent saves one second even if the native meal counter runs twice");
+        PickFood(Runner, 4204, .25f).CompleteInstantInteraction(Runner);
+        Tick(start + .875f);
+        Require(Last(Runner).Wait == 15.625f && Last(Runner).Energy == 0 && Last(Chef).Wait == 0,
+            "a quarter bar saves two and a half seconds only on the mole's report");
+        PickFood(Runner, 4205, 0f).CompleteInstantInteraction(Runner);
+        PickFood(Runner, 4206, -.25f).CompleteInstantInteraction(Runner);
+        // No discount means no immediate frame. Wait for the ordinary 0.4-second broadcast.
+        Tick(start + 1.375f);
+        Require(Last(Runner).Wait == 15.125f, "empty and negative food leave the report deadline unchanged");
+        Tick(start + 16.375f);
         Bus.Inject(owner, packet);
         Require(Last(Runner).Wait == .125f, "the final fraction still blocks a report");
-        PickFood(Runner, 4204, .5f).CompleteInstantInteraction(Runner);
-        Tick(start + 23.875f);
+        PickFood(Runner, 4207, .5f).CompleteInstantInteraction(Runner);
+        Tick(start + 16.375f);
         Require(Last(Runner).Wait == 0, "the last bite cannot reduce the clock below zero");
         Bus.Inject(owner, packet);
         Require(Last(Runner).Wait == 30, "the next report always costs the full opening tier");
@@ -991,7 +1060,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v21" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v22" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

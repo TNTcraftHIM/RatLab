@@ -5,7 +5,7 @@ namespace RatLab.Advanced;
 /// <summary>同一时间只有一名内鬼。死亡开放替换，下一次策反成功才改变归属。</summary>
 internal static class Shepherd
 {
-    internal const int MealReduction = 3;
+    internal const int MealReduction = 10; // 食物每提供 10 个饱食度百分点，报点提前 1 秒。
     private static ulong? _owner;
     private static ulong _chef;
     private static ChefCooldown _report;
@@ -64,9 +64,10 @@ internal static class Shepherd
         return current is GhostController && _observedDeath;
     }
 
-    // 满腹也能吃。只缩短本人的这次报点冷却，不改变标记的持续时间。
-    internal static bool FinishMeal(RatController rat) =>
-        !rat.IsStunnedOrDead() && _report.Reduce(rat.NetworkManager.ServerTime.Time, MealReduction);
+    // 满腹也按食物本身的分量计算。只缩短本次报点冷却，保留不足一秒的部分。
+    internal static bool FinishMeal(RatController rat, float foodAmount) =>
+        !rat.IsStunnedOrDead() && foodAmount is > 0f and < float.PositiveInfinity &&
+        _report.Reduce(rat.NetworkManager.ServerTime.Time, foodAmount * 100f / MealReduction);
 
     public static bool Begin(ChefController chef)
     {
@@ -200,7 +201,7 @@ internal static class Shepherd
                 continue;
             hit = true;
             var point = other.CharacterController.transform.position;
-            Session.Emit(new Cast
+            var mark = new Cast
             {
                 Kind = EffectKind.Echo,
                 Actor = other.NetworkObjectId,
@@ -208,10 +209,22 @@ internal static class Shepherd
                 X = point.x,
                 Y = point.y,
                 Z = point.z
-            }, _chef);
+            };
+            Session.Emit(mark, _chef);
+            // 复用同一次视野判断与坐标。内鬼收到自己的结果，不进入厨师的循迹加速。
+            mark.Kind = EffectKind.MoleMark;
+            Session.Emit(mark, Plugin.Seat(rat));
         }
         if (hit)
             ShepherdSwap.Open(chef, rat, now);
+        else
+            Session.Emit(new Cast
+            {
+                Kind = EffectKind.MoleMark,
+                Actor = rat.NetworkObjectId,
+                Start = until,
+                Yaw = 1
+            }, Plugin.Seat(rat));
         return true;
     }
 }

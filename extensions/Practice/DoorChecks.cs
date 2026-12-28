@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using RatLab.Advanced;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -53,14 +54,22 @@ internal static partial class RoomChecks
                     yield return Delay(.25f);
                     Check("chef widens a gap without closing it and cancels the hold",
                         d.IsFullyOpen && Gap(doors[0]) && DoorLesson.Lesson.Goal.Contains("1/2"));
+                    d.StartInteract(rat);
+                    d.StartInteract(rat);
+                    yield return Delay(1.2f);
+                    Check("the first pair cannot finish in one second",
+                        Gap(d) && Gap(doors[0]) && DoorLesson.Lesson.Hint.Contains("保持") && !DoorLesson.Done);
                 }
             }
-            // 改用第一和第三扇。此时跨过旧截止时刻，不能继承上一段时间。
-            yield return Delay(1.12f);
-            Check("replacement pair still needs its own two seconds", Gap(doors[0]) && Gap(doors[2]) &&
-                !DoorLesson.Done && DoorLesson.Lesson.Hint.Contains("保持"));
-            yield return Delay(.9f);
-            Check("two uninterrupted seconds complete the challenge", DoorLesson.Lesson.Goal.Contains("完成") &&
+            // 先开第三扇，再推宽原来的一扇。一直有两条缝，新组合仍要重新计时。
+            doors[1].StartInteract(Exercises.Chef);
+            float restart = Time.time;
+            yield return Delay(TaskProgress.DoorSeconds - 1f);
+            Check("replacement pair still needs its own eight seconds", Gap(doors[0]) && Gap(doors[2]) &&
+                doors[1].IsFullyOpen && DoorLesson.Lesson.Hint.Contains("保持") && !DoorLesson.Done);
+            yield return Delay(1.15f);
+            Check("eight uninterrupted seconds complete the challenge", Time.time - restart >= TaskProgress.DoorSeconds &&
+                DoorLesson.Lesson.Goal.Contains("完成") &&
                 DoorLesson.Done && stars == game.RestaurantRatingVar.Value && scores.SequenceEqual(Scores()));
             Snapshot("door-done");
             Room.Select(Course.Doors);

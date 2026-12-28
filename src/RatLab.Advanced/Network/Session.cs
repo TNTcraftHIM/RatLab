@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v21";
+    internal const string Channel = "ratlab.advanced.v22";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -241,7 +241,8 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap ||
+                (cast.Kind == EffectKind.MoleMark && ValidMoleMark(cast)))
                 FieldEffects.Play(cast);
             return;
         }
@@ -292,9 +293,18 @@ internal static class Session
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 
+    private static bool ValidMoleMark(in Cast cast) => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw switch
+    {
+        0 => cast.X is > float.NegativeInfinity and < float.PositiveInfinity &&
+             cast.Y is > float.NegativeInfinity and < float.PositiveInfinity &&
+             cast.Z is > float.NegativeInfinity and < float.PositiveInfinity,
+        1 => cast.X == 0 && cast.Y == 0 && cast.Z == 0,
+        _ => false
+    };
+
     public static void Emit(Cast cast, ulong? recipient = null)
     {
-        if (Epoch == 0 || !_host)
+        if (Epoch == 0 || !_host || (cast.Kind == EffectKind.MoleMark && (!recipient.HasValue || !ValidMoleMark(cast))))
             return;
         if (!recipient.HasValue || recipient == _network.LocalClientId)
         {

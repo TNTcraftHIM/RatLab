@@ -62,7 +62,7 @@ public class CloakTests
     }
 
     [Fact]
-    public void TwoHeavyStepsFadeOutAndThreeFadeBackIn()
+    public void TwoChimesFadeOutAndThreeFadeBackIn()
     {
         Assert.Equal(.6f, CloakRules.Beat);
         Assert.Equal(1.2f, CloakRules.EnterSeconds);

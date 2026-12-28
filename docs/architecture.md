@@ -34,9 +34,9 @@ flowchart BT
 3. 厨师人选沿用原版随机或手动点名。QoL 不再干预选人。原版生成角色和计分项。
 4. `InitializeWorld` 返回时，API 先结束上一局。房主进入有效普通对抗才更新局号并发布 `Round.Started`。结算、重开、停服或切换房间都会使上一局失效，API 清空抓取保护后发布 `Round.Ended`。切换模式或主客身份时，上一局的普通对抗开关不会继续作用于新场景。此时 `GameManager.RatCage` 可能尚未赋值，笼子相关逻辑等实际交互再取。
 5. 厨师确定后，启用进阶的房主在开局时生成 `Session.Epoch` 并锁定进阶规则。房主按技能鼠上限或全员职业模式[分配鼠职和流派](design.md#怎么分队)，普通身份一起洗牌。[十职](../src/RatLab.Advanced/Rules/JobDraw.cs)按先锋 4 职、游侠和支援各 3 职入池，单鼠排除傀儡师与魔术师。全员职业只允许启用的侦察员、欺诈师、飞鼠重复上场。[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)在可用流派中提供至多三项，单鼠局排除牧羊人。真人厨师最多有 8 秒选一项，超时沿用第一项。内鬼鼠仅由局内策反产生。开局总鼠数决定[敲锅、稻草人、追猎和内鬼报点的冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽职业或刷新冷却。房主分别抽取任务方案和法阵点，储藏笼只排除 3 号法阵。客机从本局首个有效 Match 帧取得局次标识。后来加入的玩家不会触发整局停用。百变鼠的轮换池由[开局阵容和职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)决定，轮换只换当前技能，身份仍归本人。
-6. 多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。内鬼鼠按嘲讽键时发送 32 字节的报点请求。大力士选中吃鼠时发送 21 字节的 [MealIntent](protocol.md#mealintent)。厨师主技能和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。远端欺诈师和大力士共用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
+6. 开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。内鬼鼠按嘲讽键时发送 32 字节的报点请求。大力士选中吃鼠时发送 21 字节的 [MealIntent](protocol.md#mealintent)。厨师主技能和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。远端欺诈师和大力士共用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 扩展任务池默认开启。只有房主确认每条连接都报告了同版 Advanced，才会让 [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 抽换可用主线。抽中后按原版流程扣星、计分和推进胜负，进度写入 `Frame.TaskProgress`。
-8. [协议 v21](protocol.md) 使用 `ratlab.advanced.v21`。含 4 字节局次标识，Frame 为 236 字节，Cast 为 40 字节。Frame 同步厨师隐身阶段与时间、房主锁定的 41 项同步技能参数、个人冷却、本人的屏息状态、扩展任务池进度、伪装双方的身体编号、任务锁定截止时间、内鬼鼠的玩家编号、追猎时限与实际关押数及本人夹伤恢复所需的剩余路程。Cast 广播假鼠、稻草人、折返、屏息与鼠夹事件。投鼠、冲锋和受撞位移只发给相应角色的拥有端。拉扯仅发给抱鼠厨师。稻草人报警广播用于同步红眼，只有守望者收到位置提示。[敲锅](protocol.md#敲锅的两次判定)首声对全图自由鼠预警，第二声只查首声命中的原身体。每声首个命中位置随厨师 Frame 发送，其他位置用 Echo 单发给厨师。换位和落雷脱手提示只发给当事人。原生幽灵、物品归属、传送和鼠笼位置继续沿用游戏本身的机制。
+8. [协议 v22](protocol.md) 使用 `ratlab.advanced.v22`。含 4 字节局次标识，Frame 为 236 字节，Cast 为 40 字节。Frame 同步厨师隐身阶段与时间、房主锁定的 41 项同步技能参数、个人冷却、本人的屏息状态、扩展任务池进度、伪装双方的身体编号、任务锁定截止时间、内鬼鼠的玩家编号、追猎时限与实际关押数及本人夹伤恢复所需的剩余路程。Cast 广播假鼠、稻草人、折返、屏息与鼠夹事件。投鼠、冲锋和受撞位移只发给相应角色的拥有端。拉扯仅发给抱鼠厨师。稻草人报警广播用于同步红眼，只有守望者收到位置提示。[敲锅](protocol.md#敲锅的两次判定)首声对全图自由鼠预警，第二声只查首声命中的原身体。每声首个命中位置随厨师 Frame 发送，其他位置用 Echo 单发给厨师。换位和落雷脱手提示只发给当事人。原生幽灵、物品归属、传送和鼠笼位置继续沿用游戏本身的机制。
 
 ### 大厅里的模块报告和房规
 
@@ -74,15 +74,15 @@ flowchart BT
 
 [扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)保留原版已抽中的录像带、安眠药和保险箱槽位。其余槽位接纳符合条件的新候选。只替换，不增加任务总数。可能未抽到，也可能抽到多项。原版每次揭晓前两项未完成任务。只有已经揭晓且未锁定的任务参与结算。
 
-[ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对厨房、储藏室微波炉同时关门运转，或厨房东、北、西三门中至少两扇留小缝满 2 秒。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有一团由鼠松手的有效纸团。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
+[ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对厨房、储藏室微波炉同时关门运转，或厨房东、北、西三门中同两扇连续留小缝满 8 秒。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有 4 团由鼠松手的有效纸团。[ToiletSupply](../src/RatLab.Advanced/ToiletSupply.cs)在餐厅由房主补足初始缺口，后续只替换确实退场的缺失纸团，累计最多补回 8 团。被人拿走不补。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
 
 ### 牧羊人和内鬼鼠
 
 [Shepherd](../src/RatLab.Advanced/Shepherd.cs) 复核持有关系和笼外队友。成功放走活鼠后，[Jobs](../src/RatLab.Advanced/Jobs.cs) 将其原身份替换为内鬼鼠，结束百变轮换并清除侦察和离体储备。同一时间一名。房主确认原身体死亡且仍未复活时，才允许替换。新策反成功后旧玩家改为普通鼠，新玩家继承报点剩余冷却。换局清空。通知只给厨师和新旧内鬼本人，身份编号随 Frame 同步。
 
-[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠产生一条仅发给厨师的 Echo，使用同一截止时间。没有目标时不发位置。[ShepherdSwap](../src/RatLab.Advanced/ShepherdSwap.cs) 只在命中目标后启用，借用厨师个人帧的 `BoostUntil`。牧羊人平时能看见视野内的内鬼描边，报点命中后最多 3 秒内能隔墙看见内鬼，空手按主技能键可与其换位一次。房主检查双方实时位置和落点。[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 从本人的现有标记读取位置和截止时间。牧羊人空手朝任一有效位置前进时，水平加速度提升 25%。不更新鼠的坐标，不叠加多个方向的收益。
+[MoleVision](../src/RatLab.Advanced/MoleVision.cs) 结合玩家上报的[相机参数](protocol.md#moleview)及房主同步到的身体位置，逐鼠核对视野和遮挡。报点生效即开始冷却。每只可见的自由鼠各产生一条给厨师的 `Echo` 和一条给内鬼的 [MoleMark](../src/RatLab.Advanced/MoleMarks.cs)，坐标和截止时间相同。内鬼本人可见姓名，报空仅给本人提示。[ShepherdSwap](../src/RatLab.Advanced/ShepherdSwap.cs) 只在命中目标后启用，借用厨师个人帧的 `BoostUntil`。牧羊人平时能看见视野内的内鬼描边，报点命中后最多 3 秒内能隔墙看见内鬼，空手按主技能键可与其换位一次。房主检查双方实时位置和落点。[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 从本人的现有标记读取位置和截止时间。牧羊人空手朝任一有效位置前进时，水平加速度提升 25%。不更新鼠的坐标，不叠加多个方向的收益。
 
-内鬼偷吃与大力士共用[进食完成检查](../src/RatLab.Advanced/Strongman.cs)。房主认定内鬼吃完一份食物后，`Shepherd.FinishMeal` 调用 [`ChefCooldown.Reduce`](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 缩短本人的报点剩余冷却，最多减 3 秒。就绪时不预存，不给力量，不改厨师冷却。
+内鬼偷吃与大力士共用[进食完成检查](../src/RatLab.Advanced/Strongman.cs)。房主认定内鬼吃完一份食物后，`Shepherd.FinishMeal` 调用 [`ChefCooldown.Reduce`](../src/RatLab.Advanced/Rules/ChefCooldown.cs) 按食物原本能补的饱食度缩短本人的报点冷却，每 10% 减 1 秒，满腹也算。就绪时不预存，不给力量，不改厨师冷却。
 
 [MoleResult](../src/RatLab.Advanced/MoleResult.cs) 在全灭、全员入笼和厨师视察统计中排除内鬼鼠。原生身体和鼠笼仍然存在，搬空笼仍须检查全部活鼠。结算画面保留内鬼标识，胜负加成跟随厨师，回到大厅清理。
 
@@ -112,7 +112,7 @@ flowchart BT
 
 [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 保存本局流派，统一处理起手、主技能扣费和对外状态。隐行者按阶段决定交互和移动倍率，完全显形后固定冷却 8 秒。牧羊人只能在没有内鬼或内鬼已死亡而未复活时策反。投掷不设技能冷却。其余三种流派按开局总鼠数确定冷却。守望者放下稻草人即扣费，默认 10 秒内可折返。敲锅首声起手即开始冷却。发出第二声才将原冷却截止时间推迟 5 秒。大房抱鼠加速按开局鼠数确定，仅由本机厨师在抱鼠时应用。搬笼和屏息各有独立的个人冷却。
 
-[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 在厨师拥有端核对身体编号，用 [`CloakRules.AtTime`](../src/RatLab.Advanced/Rules/CloakRules.cs) 和服务器时间确定阶段。渐隐 1.2 秒与渐显 1.8 秒期间，`Acceleration` 和 `CrouchAcceleration` 乘 0.2。两段分别有两步和三步重脚步，近处伴随震动。侦察员仍能看见厨师轮廓。完全隐身期间乘 1.3。每个物理步后恢复字段原值，不叠加抱鼠或循迹加速，也不修改趴下动作。
+[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 在厨师拥有端核对身体编号，用 [`CloakRules.AtTime`](../src/RatLab.Advanced/Rules/CloakRules.cs) 和服务器时间确定阶段。渐隐 1.2 秒与渐显 1.8 秒期间，`Acceleration` 和 `CrouchAcceleration` 乘 0.2。两段分别在厨师位置响两声和三声铃，不额外震动。只在完全隐身时屏蔽常规脚步、心跳和近身音乐。侦察员仍能看见厨师轮廓。完全隐身期间乘 1.3。每个物理步后恢复字段原值，不叠加抱鼠或循迹加速，也不修改趴下动作。
 
 [Sentry](../src/RatLab.Advanced/Sentry.cs) 在房主端固定放置时的站立眼位和方向，沿用原版 `ChefBot` 的 75° 垂直视角和 16∶9 画幅。每 0.05 秒检查前方 10 米内的自由鼠，至少两个身体可见点在视野内且无遮挡才开始该鼠的 0.6 秒计时。断视、换身体或采样间隔超过 0.2 秒会重算。`Cue.Watched` 只写入对应鼠的帧。首次满足条件后各端通过 `Alert` 点亮红眼，厨师得到稻草人所在地的提示。一次放置只报一次。
 

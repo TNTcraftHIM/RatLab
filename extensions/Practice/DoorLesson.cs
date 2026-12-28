@@ -1,4 +1,5 @@
 using System.Linq;
+using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
 
@@ -7,30 +8,25 @@ namespace RatLab.Practice;
 // 只读原版门的网络状态。换课和重练都不替玩家开关门。
 internal static class DoorLesson
 {
-    private static readonly Vector3[] Hinges = { new(2, 1.45f, -4.6f), new(-2.4f, 1.45f, 3), new(-5.983f, 1.45f, -4.6f) };
     private static readonly string[] Names = { "东门", "北门", "西门" };
     private static BigRotatingDoorInteractable[] _doors;
-    private static int _focus;
+    private static int _focus, _pair;
     private static bool _rearm;
     private static float _until;
     internal static bool Done { get; private set; }
     internal static BigRotatingDoorInteractable Target => _doors?[_focus];
 
     private static bool Ready => _doors != null && Round.Active && Room.Current == Course.Doors &&
-        _doors.All(d => d && d.IsSpawned && d.isActiveAndEnabled && d.CanBeInteractedBy(Exercises.Mice[0]));
+        _doors.All(d => d && d.transform.parent && d.IsSpawned && d.isActiveAndEnabled && d.CanBeInteractedBy(Exercises.Mice[0]));
 
-    private static bool Gap(BigRotatingDoorInteractable d) =>
-        d.IsOpenVar.Value && Mathf.Abs(d.OpenAmountVar.Value) == d.SmallOpenAmount;
+    private static bool Gap(BigRotatingDoorInteractable d) => ServiceGoals.Gap(d);
 
     internal static void Start()
     {
         End();
         if (!Round.Active || Room.Current != Course.Doors || GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
             return;
-        var all = Object.FindObjectsByType<BigRotatingDoorInteractable>(FindObjectsSortMode.None);
-        _doors = Hinges.Select(p => all.FirstOrDefault(d => d.IsSpawned && d.transform.parent &&
-            d.SmallOpenAmount > 0 && d.NormalOpenAmount > d.SmallOpenAmount &&
-            Vector3.Distance(p, d.transform.position) < .12f)).ToArray();
+        _doors = ServiceGoals.FindDoors();
         if (!Ready)
         {
             End();
@@ -50,6 +46,7 @@ internal static class DoorLesson
                 if (door)
                     door.OpenAmountVar.OnValueChanged -= Changed;
         _doors = null;
+        _pair = 0;
         _until = 0;
         Done = _rearm = false;
     }
@@ -61,19 +58,28 @@ internal static class DoorLesson
     {
         if (!Ready)
         {
+            _pair = 0;
             _until = 0;
             return -1;
         }
-        int count = _doors.Count(Gap);
-        if (_until > 0 && Time.time >= _until)
-            Done = true;
+        int count = ServiceGoals.ReadGaps(_doors, out int mask);
+        if ((_pair & mask) != _pair)
+        {
+            _until = 0;
+            _pair = 0;
+        }
         if (count < 2)
         {
             _rearm = false;
             _until = 0;
         }
-        else if (!_rearm && _until == 0)
-            _until = Time.time + 2f;
+        else if (_until > 0 && Time.time >= _until)
+            Done = true;
+        else if (!_rearm && _until == 0 && count == 2)
+        {
+            _pair = mask;
+            _until = Time.time + TaskProgress.DoorSeconds;
+        }
         return count;
     }
 
@@ -111,10 +117,10 @@ internal static class DoorLesson
             if (count < 0)
                 return ("厨房门暂不可用", "按 R 重试");
             if (Done)
-                return ("留缝两秒，挑战完成！", "按 R 重练，门保持原样");
+                return ($"连续留缝 {TaskProgress.DoorSeconds} 秒，挑战完成！", "按 R 重练，门保持原样");
             if (_until > 0)
-                return ("至少两扇门留缝", $"保持住，还差 {Mathf.Ceil((_until - Time.time) * 10) / 10:0.0} 秒");
-            string goal = _rearm ? "先关到只剩一条门缝" : $"两扇门留缝两秒    {count}/2";
+                return ("保持这两扇门的缝隙", $"保持住，还差 {Mathf.Ceil((_until - Time.time) * 10) / 10:0.0} 秒");
+            string goal = _rearm ? "先关到只剩一条门缝" : $"两扇门连续留缝 {TaskProgress.DoorSeconds} 秒    {count}/2";
             var rat = Exercises.Mice[0];
             int i = System.Array.FindIndex(_doors, d => rat.PossibleInteractables.Contains(d));
             string action = i < 0 ? "靠近并对准厨房门板" :
