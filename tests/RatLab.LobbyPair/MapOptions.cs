@@ -133,7 +133,9 @@ public sealed partial class TrioProbe
 
     private static bool MapHints(int mode, int drawing, string[] records)
     {
-        var notes = Rows.Where(r => r.name == "Note").SelectMany(Texts).ToArray();
+        // Reused UI rows keep their original sibling indices. Compare top-to-bottom as displayed.
+        var notes = Rows.Where(r => r.name == "Note").OrderByDescending(r => ((RectTransform)r).anchoredPosition.y)
+            .SelectMany(Texts).ToArray();
         if (!notes.SequenceEqual(records.Where(s => s.StartsWith("D\t", StringComparison.Ordinal)).Select(s => s.Substring(2))))
             return false;
         string text = string.Join(" ", notes);

@@ -34,7 +34,7 @@ This build uses `ratlab.rooms.7.0.0.23`. Older previews may also display `0.0.23
 
 **Shortcut with Advanced Versus.** Choose the regular or holiday theme. Everyone needs matching map plugins and Advanced. Guests can leave their own Advanced preset off. Check that **Mod status** shows the same Advanced version reported by everyone. Only the passage is added. Advanced still determines bell placement, objective hints and the revive circle.
 
-**Host drawing.** The three named maps are built into `RatLab.Rooms.dll`. To share a layout, open `extensions/RatLab.Rooms/Editor/room-editor.html` from the source tree in a browser. Draw a layout or import a supported Tiled `.tmj` template. Check the routes and select **导出 Practice.room**. Only the host needs a file. Create the folders under the directory containing `Rat Game.exe` and save the export at this exact path.
+**Host drawing.** The three named maps are built into `RatLab.Rooms.dll`. To share a layout, open `RatLab-Docs/room-editor.html` from the full map bundle, or `room-editor.html` from the map kit, in a browser. Draw a layout or import a supported Tiled `.tmj` template. Check the routes and select **导出 Practice.room**. Only the host needs a file. Create the folders under the directory containing `Rat Game.exe` and save the export at this exact path.
 
 `BepInEx/config/RatLab/Layouts/Practice.room`
 
@@ -44,7 +44,7 @@ Set **Maps → Map mode → Room shuffle challenge**, then **Room map → Host d
 
 Choose **Original restaurant** (Mode 0) to restore the regular map. If a mode is incompatible with the current settings or not all clients acknowledge the map, the game keeps the original restaurant. Late joiners must wait until the lobby returns.
 
-**Test coverage.** Two game processes on one PC completed both objectives on the three built-in room maps and all 12 remixed layout and bell combinations. Local checks also covered the standard shortcut, generated rooms and fallback when a guest lacked Rooms. Host drawing and the Advanced shortcut require separate tests. Some checks placed the rat next to the objective. Three processes on the same PC also verified capture, caging and a teammate rescue in Staggered Stockrooms. Human navigation from spawn, cross-PC Steam play and four-player map sessions remain untested.
+**Local checks.** Two game processes on one PC completed the objectives on all three built-in maps, two host drawings and 12 remixed layout and bell combinations. We tested both shortcuts with and without Advanced, generated rooms, reconnection and fallback. On Staggered Stockrooms we also checked a three-seat rescue and a four-seat load, movement and return to lobby. Some checks started by the objective. Cross-PC Steam play, unaided navigation and large lobbies remain untested.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 

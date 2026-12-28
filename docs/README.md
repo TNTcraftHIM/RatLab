@@ -18,7 +18,7 @@
 - [验证记录](verification.md)给出环境、证据与缺口。[对局计划](playtest.md)和[平衡试验空表](balance-trials.csv)描述如何收集下一批证据。
 - [Agent 工程依据](research/agent-engineering.md)和[玩法方法依据](research/game-design.md)保留原始文献、时效和适用范围。[动作时序案例](research/ability-timing.md)和[中文提示研究](research/game-copy.md)记录引用边界。游戏接口与工具的官方链接见[参考资料](references.md)。
 - [餐厅研究](research/restaurant.md)和[离线交互图](research/restaurant-lab.html)保留本次取样和待检验的变体。用实际 ZIP 复测[双端重连](../tests/RatLab.LocalPair/README.md)或[三端伪装、策反与多语言](../tests/RatLab.LocalTrio/README.md)。
-- [地图玩法、编辑与选点](../extensions/RatLab.Rooms/README.md)说明进阶捷径、房主自带图和单机试跑的路径。联机交换与回退见[地图协议](protocol.md#地图扩展联机)。[地图分享研究](research/room-sharing.md)保留早期方案对照。
+- [地图玩法、编辑与选点](../extensions/RatLab.Rooms/README.md)说明进阶捷径、房主自带图和单机试跑的路径。联机交换与回退见[地图协议](protocol.md#地图扩展联机)。[地图分享研究](research/room-sharing.md)记录早期方案与两张外置图的实测。
 - [地图研究](research/map-loader.md)与[Map Loader 观察接口](../extensions/RatLab.MapLoader/README.md)供扩展作者使用，四个常规模块无需该插件。
 - [多语言与词表](localization.md)说明玩家看到的文本如何随本机语言变化，平台要求与已知缺口见[公开分发准备](distribution.md)。
 

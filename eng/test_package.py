@@ -62,9 +62,23 @@ class UpgradePackage(unittest.TestCase):
         paths.start()
         self.addCleanup(paths.stop)
 
-    def build(self):
+    def build(self, maps=False):
         with redirect_stdout(io.StringIO()):
-            package.build()
+            package.build(maps)
+
+    def prepare_maps(self):
+        extras = {}
+        for name in ("RatLab.MapLoader", "RatLab.Rooms"):
+            path = self.root / "extensions" / name / "bin/Release/netstandard2.1" / f"{name}.dll"
+            path.parent.mkdir(parents=True)
+            data = b"MZ" + name.encode()
+            path.write_bytes(data)
+            extras["BepInEx/plugins/" + path.name] = data
+        (self.root / "extensions/RatLab.Rooms/安装说明.txt").write_text("地图说明", encoding="utf-8")
+        for path in ("extensions/RatLab.Rooms/Editor/room-editor.html", "docs/research/remix-paths.html"):
+            (self.root / path).parent.mkdir(parents=True)
+            (self.root / path).write_text("offline map help", encoding="utf-8")
+        return extras
 
     def snapshot(self):
         return {p.name: p.read_bytes() for p in self.dist.iterdir() if p.is_file()}
@@ -122,6 +136,48 @@ class UpgradePackage(unittest.TestCase):
                 self.assertEqual(self.expected[path], archive.read(path))
         self.build()
         self.assertEqual(first, self.snapshot())
+
+    def test_map_overlay_can_be_reapplied_without_touching_the_hosts_drawing(self):
+        extra = self.prepare_maps()
+        self.build(maps=True)
+        bundle = package.BUNDLE + "-WithMaps"
+        expected = self.expected | extra
+        with ZipFile(self.dist / f"{bundle}.zip") as full, ZipFile(self.dist / f"{bundle}-Update.zip") as update:
+            self.assertEqual(expected, {k: update.read(k) for k in update.namelist()})
+            self.assertEqual(expected, {k: full.read(k) for k in full.namelist() if k.startswith("BepInEx/plugins/")})
+            self.assertIn("RatLab-Docs/Maps.txt", full.namelist())
+            for name in ("room-editor.html", "remix-paths.html"):
+                self.assertEqual(b"offline map help", full.read(f"RatLab-Docs/{name}"))
+            self.assertFalse(any(k.startswith("BepInEx/config/") for k in full.namelist()))
+            game = self.root / "game"
+            drawing = game / "BepInEx/config/RatLab/Layouts/Practice.room"
+            drawing.parent.mkdir(parents=True)
+            drawing.write_bytes(b"personal layout")
+            update.extractall(game)
+            previous = {k: (game / k).read_bytes() for k in expected}
+            self.assertEqual(previous, expected)
+            (game / "BepInEx/plugins/RatLab.Rooms.dll").write_bytes(b"MZother")
+            update.extractall(game)
+            self.assertEqual(previous, {k: (game / k).read_bytes() for k in expected})
+            self.assertEqual(drawing.read_bytes(), b"personal layout")
+        with ZipFile(self.dist / "RatLab-Maps.zip") as maps:
+            self.assertEqual(extra, {k: maps.read(k) for k in maps.namelist()})
+        checksums = (self.dist / "SHA256SUMS.txt").read_text(encoding="ascii").splitlines()
+        self.assertEqual(9, len(checksums))
+        for line in checksums:
+            self.assertEqual(sha256((self.dist / line[66:]).read_bytes()).hexdigest(), line[:64])
+
+    def test_invalid_room_assembly_never_publishes_a_partial_build(self):
+        self.prepare_maps()
+        self.build(maps=True)
+        before = self.snapshot()
+        binary = self.root / "extensions/RatLab.Rooms/bin/Release/netstandard2.1/RatLab.Rooms.dll"
+        for invalid in (b"not a plugin", b"MZdemo.pdb\x00"):
+            with self.subTest(invalid=invalid):
+                binary.write_bytes(invalid)
+                with self.assertRaisesRegex(ValueError, "RatLab.Rooms.dll"):
+                    self.build(maps=True)
+                self.assertEqual(before, self.snapshot())
 
     def test_loader_failure_leaves_the_previous_set_intact(self):
         self.build()

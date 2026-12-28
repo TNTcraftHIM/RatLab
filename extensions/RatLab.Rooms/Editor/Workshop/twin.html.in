@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双闸回廊 · Twin Locks</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#173630;--mute:#42685f;--line:#c5cbbd;--red:#af381d;--blue:#245995;--cream:#fffaf0}
+body{background:#f3efe3;color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;margin:0}
+main{width:min(1170px,94%);margin:clamp(12px,4vw,42px) auto}
+header,nav,.legend,.keys,.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.top{justify-content:space-between}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(38px,5.6vw,72px);line-height:1.13;letter-spacing:-.042em;margin:8px 0}
+h2{font-size:clamp(22px,2.5vw,31px);line-height:1.3}
+.eyebrow{font:700 13px/1.4 ui-monospace,monospace;color:var(--mute);letter-spacing:.12em}
+.subtitle{font-size:17px;max-width:52em}
+button{border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;padding:9px 16px;font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #00837d;outline-offset:3px}
+button:hover{background:#e4e4cd}
+button[aria-pressed=true]{color:var(--cream);background:var(--ink);border-color:var(--ink)}
+nav{margin:25px 0 16px;padding-top:18px;border-top:2px solid var(--ink)}
+nav button{font-weight:650}
+section{display:grid;grid-template-columns:1.55fr 1fr;gap:clamp(18px,3vw,40px);align-items:center}
+figure{background:var(--cream);border:1px solid var(--line);border-radius:12px;padding:12px 15px 16px}
+svg{display:block;width:100%;font:600 16px system-ui,"Microsoft YaHei",sans-serif;fill:var(--ink);stroke-linejoin:round}
+.legend,.keys{font-size:14px;line-height:1.5}
+.legend{justify-content:center;gap:10px 20px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+i{display:inline-block}
+i.wall{width:20px;border-top:5px solid var(--ink)}
+i.door{height:14px;width:18px;border-left:3px solid var(--ink);border-right:3px solid var(--ink)}
+i.hole{height:14px;width:14px;border-radius:50%;box-shadow:0 0 0 2px #006d61 inset;background:#b6f6d5}
+i.food{height:12px;width:12px;transform:rotate(45deg);background:#f9cf62;border:2px solid #6d5416}
+article>p{margin:13px 0 18px}
+.route{padding:13px 0;border-top:1px solid var(--line)}
+.route b:before{content:"";display:inline-block;width:28px;border-top:4px solid;margin-right:9px;vertical-align:middle}
+#first{color:var(--red)}
+#second{color:var(--blue)}
+#second b:before{border-top-style:dashed}
+.path{font:600 16px/1.7 ui-monospace,Consolas,monospace;color:var(--ink);margin-top:5px}
+.count{font-size:14px;font-weight:bold}
+#detail{color:var(--mute);font-size:15px;margin-bottom:0}
+footer{display:grid;grid-template-columns:1fr 1fr;gap:16px 34px;margin-top:24px;padding:17px 0;border-top:2px solid var(--ink);font-size:14px}
+.keys{align-content:flex-start;gap:7px 14px}
+.keys span{white-space:nowrap}
+code,kbd{overflow-wrap:anywhere;font:600 14px ui-monospace,Consolas,monospace}
+kbd{border:1px solid var(--line);border-radius:4px;padding:2px 5px;background:var(--cream)}
+@media(max-width:860px){section,footer{grid-template-columns:1fr}figure{padding:4px 3px 12px}.subtitle{font-size:15px}nav{margin-top:16px;gap:6px}nav button{padding:7px 10px;font-size:14px}.legend{font-size:13px;gap:6px 12px}}
+@media print{body{background:white}main{width:100%;margin:0}button{display:none}nav{margin:14px 0 0;padding:5px}section{grid-template-columns:1.5fr 1fr}h1{font-size:30px}figure{padding:4px}*{print-color-adjust:exact}}
+</style>
+<main>
+  <header>
+    <div class="eyebrow">RATLAB &nbsp; / &nbsp; PRACTICE.ROOM &nbsp; / &nbsp; 06 × 04</div>
+    <button id="language" type="button">English</button>
+  </header>
+  <h1 id="title"></h1><p class="subtitle" id="subtitle"></p>
+  <nav id="tabs">
+    <button type="button" id="r0"></button><button type="button" id="r1"></button>
+    <button type="button" id="r2"></button><button type="button" id="r3"></button>
+  </nav>
+  <section>
+    <figure>
+      <!-- board -->
+      <figcaption class="legend" id="legend"></figcaption>
+    </figure>
+    <article aria-live="polite">
+      <h2 id="headline"></h2><p id="choice"></p>
+      <div class="route" id="first"></div><div class="route" id="second"></div>
+      <p id="detail"></p>
+    </article>
+  </section>
+  <footer><p id="load"></p><div class="keys" id="keys"></div></footer>
+</main>
+<script id="routes">
+"use strict";
+const $ = id => document.getElementById(id);
+const paths = /* paths */;
+const cn = {
+  title:"双闸回廊", alt:"English", subtitle:"从 A2 出发，连续敲响服务铃，再让水槽溢水。也可以反过来，先开水再赶去敲铃。",
+  tabs:["找服务铃","开水阀","穿双闸","救同伴"], labels:["起点","服务铃","水槽","鼠笼"], legend:["实墙","普通门","鼠洞","食物"],
+  heads:["铃在北端，选哪条走廊？","水槽前还可以改道","近路快两格","看厨师守哪一边"],
+  choices:["从 E2 钻洞能甩开跟来的厨师。厨师若已在 E2 等你，就走北廊，路程一样长。","穿 C2 的洞后，留意 D3 的动静。E3 有人时，从 D3 向南进 D4，走普通门到水槽，仍是六格。","铃响后，沿 E 列从北到南穿过两个鼠洞。厨师进不了洞，可以沿 F 列绕到水槽，也能提前守在中间的 E2。","从 E2 进 F2 再南下，或沿第三排从西面靠近 F3。厨师守在一侧时，就从另一侧进。"],
+  routes:[["内廊穿洞","北边绕行"],["中央切入","南边外廊"],["老鼠穿洞","厨师绕笼"],["从北边进","从西边进"]],
+  notes:["E1 在 C 区。面向北墙跳上矮桌，按原版提示重复敲响服务铃。","E4 在 H 区。面向南墙，先从西侧踩上矮凳，再跳上台面，打开水阀并等水溢出。","两条线可反向走。先开水再赴铃位，可以利用水槽蓄水的时间。格数表示相邻格之间的移动次数，未计跳跃和操作。","这是鼠笼的路线练习。单人场可按 V 切厨师，从 F3 经 F2 去 E2 抓陪练鼠，再原路送回。"],
+  count:n=>n+" 格", load:"原图可在拼房挑战里直接选“双闸回廊”。改图后，组队时由房主放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>，选择“房主自带图”。单人练习另用 <code>Layouts/Practice.room</code>。此卡中 E1 是坐标，C 是分区。",
+  controls:["读图","重练","放大地图","显隐地图","切换角色","随机地图"]
+};
+const en = {
+  title:"Twin Locks", alt:"简体中文", subtitle:"Start at A2. Ring the service bell repeatedly and overflow the sink. Try opening the tap first to make the most of the filling time.",
+  tabs:["Service bell","Turn on the tap","Two locks","Rescue"], labels:["Nest","Bell","Sink","Cage"], legend:["Wall","Door","Rat hole","Food"],
+  heads:["Two ways to the bell","One last turn before the sink","A two-cell lead","Which way is the chef facing?"],
+  choices:["Take the hole at E2 to shake a pursuer. If the chef is already waiting at E2, use the north hall. The two routes are equally short.","Slip through at C2, then check E3 from D3. If the chef is guarding the hole, turn south at D3 and use the door at D4 instead. The trip still takes six moves.","Follow column E through both rat holes. The chef has to go around via F3, but can also wait in the middle at E2.","Turn south at F2 to reach the cage from the north, or take the third row in from the west. If the chef guards one approach, try the other."],
+  routes:[["Inner hall and hole","North hall"],["Middle crossing","South hall"],["Rat shortcut","Chef detour"],["From the north","From the west"]],
+  notes:["E1 is in Zone C. Face north and jump onto the low table. Follow the game prompt to ring the bell repeatedly.","E4 is in Zone H. Face south. Jump onto the stool on the west side, then onto the counter. Turn on the tap and wait for the water to overflow.","Try the reverse trip while the sink fills. One move crosses one cell boundary. Jumps and interactions take extra time.","Practice the cage route solo. Press V to play as the chef. Walk from F3 via F2 to E2, pick up the training rat and carry it back."],
+  count:n=>n+" moves", load:"Choose Twin Locks directly in Room shuffle challenge. For an edited layout the host puts one file at <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code> in the practice copy.",
+  controls:["Read map","Restart","Expand map","Toggle map","Switch role","Random map"]
+};
+let lang = cn, pick = 2;
+function renderMap(){
+  lang.labels.forEach((title,i)=>$("station"+i).textContent=title);
+  paths.forEach((_,i)=>$("pair"+i).style.display=i===pick?"inline":"none");
+  $("board").setAttribute("aria-label",lang.heads[pick]+" "+paths[pick].map(p=>p.join(" ")).join(" / "));
+}
+function render(){
+  document.documentElement.lang=lang===cn?"zh-CN":"en";
+  $("language").textContent=lang.alt;
+  for(const key of ["title","subtitle"]) $(key).textContent=lang[key];
+  lang.tabs.forEach((name,i)=>{ $("r"+i).textContent=name; $("r"+i).setAttribute("aria-pressed",String(i===pick)); });
+  $("legend").innerHTML=lang.legend.map((name,i)=>'<span><i class="'+["wall","door","hole","food"][i]+'"></i>'+name+'</span>').join("");
+  $("headline").textContent=lang.heads[pick]; $("choice").textContent=lang.choices[pick]; $("detail").textContent=lang.notes[pick];
+  paths[pick].forEach((p,r)=>$(r?"second":"first").innerHTML='<div class="top"><b>'+lang.routes[pick][r]+'</b><span class="count">'+lang.count(p.length-1)+'</span></div><div class="path">'+p.join(" → ")+'</div>');
+  $("load").innerHTML=lang.load;
+  $("keys").innerHTML=["&#92;","R","Tab","Y","V","G"].map((key,i)=>'<span><kbd>'+key+'</kbd> '+lang.controls[i]+'</span>').join("");
+  renderMap();
+}
+$("language").onclick=()=>{lang=lang===cn?en:cn;render()};
+paths.forEach((p,i)=>$("r"+i).onclick=()=>{pick=i;render()});
+render();
+</script>
+</html>

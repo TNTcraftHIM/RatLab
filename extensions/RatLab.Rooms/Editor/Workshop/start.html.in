@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>拼房地图工坊 · Rat Lab v23</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.7 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}a{color:var(--green);text-underline-offset:4px}a:hover{color:var(--red)}
+button,input,a,.switch{touch-action:manipulation}
+a:focus-visible,.switch input:focus-visible+span{outline:3px solid #e8712a;outline-offset:4px}
+.wrap{width:min(1150px,94%);margin:auto}
+header{color:var(--paper);background:#123d38;padding:24px 0 27px}
+.row,nav,.legend,footer,.summary,.menu,.links,.switch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row,.summary,footer,.menu{justify-content:space-between}
+.eyebrow,.tag,small{font:700 13px/1.5 ui-monospace,Consolas,"Microsoft YaHei",monospace;letter-spacing:.04em}
+.eyebrow{color:var(--gold);letter-spacing:.15em}
+h1{font-size:clamp(36px,4vw,54px);line-height:1.2;letter-spacing:.01em}
+header p{margin-top:8px;color:#d5ece6}
+nav{gap:22px;font-size:14px}
+nav a{color:#f4f2e7}nav a:hover{color:var(--gold)}
+.menu{margin-bottom:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;border-radius:8px;line-height:1.5;padding:9px 14px;color:white;background:var(--ink)}
+.btn:hover{color:white;background:#0f6a53}
+.start{background:var(--gold);color:var(--ink);font-size:17px;padding:13px 21px}
+.start:hover{background:#ffe8a7;color:#11342f}
+.intro{margin:26px 0 14px}
+h2{font-size:24px;line-height:1.35}h3{font-size:23px;line-height:1.45}
+.muted,.legend,small{color:var(--muted)}
+.muted,.legend,footer{font-size:14px}
+.legend{gap:18px}.legend b{display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.legend i{display:block;width:24px;height:4px;background:#146448;border-radius:2px}
+.legend i.hole{width:14px;height:14px;border:3px solid #007463;border-radius:50%;background:#cff2d6}
+.legend i.block{background:var(--red);color:white;width:17px;height:17px;text-align:center;font:700 16px/16px system-ui}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+article,.run,details{padding:18px 21px;border:1px solid var(--line);background:var(--paper);border-radius:15px}
+article{display:flex;flex-direction:column;align-items:stretch}
+.summary{align-items:flex-start}
+.tag{background:#edf1dc;border-radius:5px;padding:3px 7px;color:#405c36;line-height:1.5}
+.hand .tag{background:#ffedc0;color:#7f4b14}
+article p{margin:6px 0 12px;font-size:15px}
+.board{width:100%;margin:6px 0}
+svg{display:block;width:100%;font:700 15px "Microsoft YaHei",sans-serif;stroke-linejoin:round;max-height:240px}
+.hand svg{max-height:275px}
+.switch{display:flex;background:#e8f2eb;border-radius:9px;cursor:pointer;position:relative;padding:8px 10px;font-size:14px;gap:8px;color:#205e4b}
+.switch input{accent-color:#006049;width:18px;height:18px;margin:0}
+.switch b{margin-left:auto;font-size:15px}
+article .after{display:none}
+article:has(input:checked) .before{display:none}
+article:has(input:checked) .after{display:inline}
+.links{margin-top:auto;gap:10px 16px;font-size:14px}
+.links .btn{margin-right:auto}
+.try{margin-top:11px;font-size:15px}
+.run{padding:20px 23px}
+.run h3{font-size:20px}
+.host{background:#e6f1e6;border-color:#bdcfc0}
+code,kbd{font:600 15px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+kbd{padding:0 5px;background:white;border-radius:4px;border:1px solid #a8bfae;box-shadow:0 1px 0 #adbcaf}
+.path{display:block;border-radius:7px;background:var(--ink);color:white;padding:10px 12px;margin-top:12px;user-select:all}
+ol{padding-left:1.5em;margin-block:12px 0}
+li::marker{font-weight:700}
+li+li{margin-top:4px}
+details{margin-top:16px;padding-block:12px}
+summary{cursor:pointer;font-weight:bold}details p{margin-top:9px;font-size:15px}
+footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
+@media(max-width:980px){.trio{grid-template-columns:1fr 1fr}.grid{gap:12px}article,.run{padding:14px}.links{gap:9px}.trio article:last-child{grid-column:1/-1}.trio article:last-child svg{max-height:220px}.menu{gap:14px}}
+@media(max-width:700px){.wrap{max-width:555px}.grid,.trio{grid-template-columns:1fr}.intro{gap:7px;margin-top:20px}.links{gap:13px}.legend,nav{gap:8px 14px}header{padding-block:20px}.start{font-size:16px;padding:11px 16px}.menu{margin-bottom:16px}.hand svg{max-height:230px}.run{font-size:15px}.switch{font-size:13px}.btn{padding:8px 10px}}
+@media(max-width:370px){.links{gap:10px;font-size:13px}.links .btn{margin-right:0}.switch{gap:4px}.tag{font-size:12px}article{padding:12px}}
+@media print{body{font-size:11pt;background:white}.btn,nav,.links{display:none}.grid{grid-template-columns:1fr 1fr}article,.run{break-inside:avoid}header{padding-block:12px}h1{font-size:25pt}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="menu"><div class="eyebrow">RAT LAB　/　V23　/　离线工坊</div>
+    <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
+  </div>
+  <div class="row"><div><h1>拼房地图工坊</h1>
+    <p>选一张图，守住一扇门。看看鼠会绕到哪里，再动手改图。</p></div>
+    <a class="btn start" href="room-editor.html">打开编辑器　↗</a>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="players" class="row intro">
+    <h2>两张手绘图</h2>
+    <div class="legend"><b><i></i>鼠的路线</b><b><i class="hole"></i>鼠洞</b><b><i class="block">×</i>守门处</b></div>
+  </div>
+  <div class="grid hand">
+    <!-- preview ScreenedHatch | 从水槽去敲铃。D2–D3 的传菜窗只有鼠能过，守南边门口可以把鼠逼回外廊。 -->
+    <!-- preview SplitDining | 从鼠窝去敲铃。守在 C2 东边能拖慢这条路，鼠也可以改去开水，仍然只需五步。 -->
+  </div>
+  <p class="muted try">勾选“守住”可切换两条路线。点“试守这张图”能换起点、目标和守门位置。一步跨一格，不包含跳跃或操作时间。</p>
+  <div id="play" class="row intro"><h2>选好图，接下来怎么玩？</h2><span class="muted">用一份 <code>.room</code> 的副本，改名为 <code>Practice.room</code>。先备份原图。</span></div>
+  <div class="grid">
+    <section class="run host">
+      <h3>和朋友玩　·　房主放一张图</h3>
+      <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
+      <ol>
+        <li>全员使用同一份 v23 六插件，支持地图频道 <code>ratlab.rooms.7.0.0.23</code>。旧候选版本号可能相同，请使用同一份包。</li>
+        <li>只有房主把文件放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
+        <li>在原餐厅开 2～4 人真人单厨对抗，人数含厨师。按 F8 关闭进阶对抗。</li>
+        <li>在“地图玩法”把“地图模式”设为<strong>拼房挑战</strong>，再把“拼房地图”设为<strong>房主自带图</strong>（Drawing 4）。下局换图只需替换文件。</li>
+      </ol>
+    </section>
+    <section class="run">
+      <h3>自己试跑　·　用单人练习副本</h3>
+      <code class="path">Layouts/Practice.room</code>
+      <ol>
+        <li>右击“本机练习”文件夹里的“自制地图”快捷方式，选“打开文件所在的位置”。也可在“属性 → 快捷方式”中打开文件位置。</li>
+        <li>找到练习副本内与 <code>Rat Game.exe</code> 同级的 <code>Layouts</code>。替换这里的 <code>Practice.room</code>。本工坊中的同名目录存放样例。</li>
+        <li>双击“自制地图”启动。已经在普通练习课里时，按 <kbd>\</kbd> 读图。改完后重新导出并替换文件，再按一次即可。</li>
+        <li>按住 <kbd>Tab</kbd> 放大地图，<kbd>R</kbd> 重练，<kbd>V</kbd> 切换鼠厨，<kbd>G</kbd> 回随机图。</li>
+      </ol>
+    </section>
+  </div>
+  <div id="original" class="row intro"><h2>三张内置图</h2><span class="muted">原图可以在“拼房地图”直接选。改过的版本用“房主自带图”。</span></div>
+  <div class="grid trio">
+    <!-- preview Quayside | 从水槽去敲铃。厨师守在笼边时，沿北廊绕过 F2–F3。 -->
+    <!-- preview TwinLocks | 从鼠窝去敲铃。北廊被守住时，钻 E2–E1 的洞仍是五步。 -->
+    <!-- preview Switchback | 从鼠窝去敲铃。厨师守北廊时，B2 右边的洞能保住近路。 -->
+  </div>
+  <details id="edit" open>
+    <summary>自己改一处门洞，或者用 Tiled 改图</summary>
+    <p>在<a href="room-editor.html#Switchback">折返廊</a>点 B2–C2 的鼠洞一次，换成封墙。点图上的“试守”，守 D1–E1，从鼠窝去服务铃会从 6 步增加到 8 步。<kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销修改。</p>
+    <p>选“编辑”可以直接在浏览器改图。也可以用 Tiled 打开本包 <code>Tiled</code> 里的同名 <code>.tmj</code>。另存后，在离线编辑器点“导入地图”，再点“导出 Practice.room”。游戏只读取转好的 <code>.room</code>。<a href="Tiled/编辑说明.txt">查看 Tiled 步骤</a></p>
+  </details>
+  <details>
+    <summary>仍然进了原餐厅，或改图后没有变化？</summary>
+    <p>先核对目录和文件名。浏览器可能自动加上“(1)”或隐藏了第二个扩展名。每次导出后请保留一个完整文件名 <code>Practice.room</code>。把该文件重新导入编辑器，确认显示的是修改后的图。</p>
+    <p>联机每局开始时读一次图，局中替换只影响下一局。缺图、格式错误、超过 1024 字节或有玩家未确认兼容版本时会保留原餐厅。检查全员包版本、房主的进阶开关和人数。练习课内重读失败时会保留当前图。</p>
+  </details>
+  <details>
+    <summary>这些数字和实机检查能说明什么？</summary>
+    <p>图上第一个坐标是左上角 A1，任务书里的单个字母表示房区。五张图都经过房区、通行与守门检查。路线显示一种最短走法，格数不能直接预测对局胜负。</p>
+    <p>版本 0.0.23 的同机双端 PlayerMaps 测试使用地图频道 <code>ratlab.rooms.7.0.0.23</code>。传菜窗、分席厅各完成一局，两项任务都由游戏计分，返厅后恢复原设置。客机本地放着另一张图，两局都按房主当局的图纸游玩，自己的文件保持不变。</p>
+    <p>传菜窗首局，鼠从 A2 穿过两扇门，跳上 E1 铃桌并选中服务铃。全程记录 957 个物理步，水平路程 18.745 米。首局水槽和第二局两项任务采用就近定位。跨电脑、三四人对局和修改后的地图仍需另测。</p>
+  </details>
+  <footer><span>请完整解压后使用。编辑器离线运行，导出后再关闭页面。</span><a href="开始与试图.txt">纯文字说明</a><a href="TwinLocks.html">双闸回廊中英路线卡</a><a href="Tiled/README.md">Tiled 模板规范</a></footer>
+</main>
+</body>
+</html>

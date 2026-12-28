@@ -88,7 +88,7 @@
 
 ### K、P · 备餐柜练习
 
-按 **G** 切换横柜或纵柜并重练，按 **R** 保留当前摆法重练。两项练习中不能使用职业技能。正式联机中，[让两台微波炉同时运转](../../docs/design.md#让两台微波炉同时运转)由扩展任务池混入主线抽签，揭晓后显示在任务书和短清单。练习用传送、P 视角对照和备餐柜只在练习房提供。
+按 **G** 换个方向摆放备餐柜并重练，按 **R** 保留当前摆法重练。两项练习中不能使用职业技能。正式联机中，[让两台微波炉同时运转](../../docs/design.md#让两台微波炉同时运转)由扩展任务池混入主线抽签，揭晓后显示在任务书和短清单。练习用传送、P 视角对照和备餐柜只在练习房提供。
 
 - **K** 要让厨房和储藏室的微波炉同时关门运转。第一台已停机时，回去重新启动它。
 - **P** 每次重练都从厨师视角开始。比较两种摆法，看看老鼠从哪边绕出时最晚被发现。
@@ -170,8 +170,8 @@
 
 - 用 `-CoffeeReturn` 练习咖啡机。先瞄准机器，用原版交互键倒入鼠药，留着空瓶。**G** 可试空瓶压夹，**T** 换成原版安眠药，**R** 重置。注意喝药与交付是两个动作。此变化只在这项单人练习生效。
 - 用 `-Candles` 练习两桌吹烛。服务区的双人桌、长桌各吹灭一支，顺序不限。**T** 换桌型，**G** 找同类的另一支，照常用原版交互键吹灭。看任务书、短清单和剩余星数。仅在该专用练习进程生效，退出后恢复原玩法。
-- 用 `-Template TwinLocks` 或 `-Template Switchback` 从内置样例进入。也可指定 `Quayside` 或 `Practice`。要测试自制图，把[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)的导出文件放到练习副本的 `Layouts/Practice.room`，按反斜杠读取。无效布局保留上一张图。**R** 重练当前地图，**G** 恢复随机生成。
-- 导入的本地文件不会传给好友。联机拼房挑战从同一包的三个内置样例和随机生成中选择。
+- 用 `-Template TwinLocks` 或 `-Template Switchback` 从内置样例进入。也可以选 `Quayside`（码头）、`ScreenedHatch`（传菜窗）、`SplitDining`（分席厅）或 `Practice`（自制图）。要测试自制图，把[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)的导出文件放到练习副本的 `Layouts/Practice.room`，按反斜杠读取。无效布局保留上一张图。**R** 重练当前地图，**G** 恢复随机生成。
+- 单机练习只读本副本里的图。带朋友玩时，房主将选好的那一份另存为联机目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`，在「地图玩法 → 拼房挑战」选择「房主自带图」。全员用同版六插件，关闭进阶对抗。客机不用复制这张图。
 
 ## 练习自检
 
@@ -192,7 +192,7 @@
 | 拉扯和押送 | `-ratlab-tug-check` | `TUG CHECKS COMPLETE failures=0` |
 | 稻草人警戒 | `-ratlab-sentry-check` | `SENTRY CHECKS COMPLETE failures=0` |
 | 原房重组 | `-ratlab-remix-check` | `REMIX CHECKS COMPLETE failures=0` |
-| 32 个基础方案和另 11 个配套组抽样 | `-ratlab-layout-check` | `LAYOUT CHECKS COMPLETE failures=0` |
+| 逐一摆放 384 套任务组合，巡览按物件与点位去重 | `-ratlab-layout-check` | `LAYOUT CHECKS COMPLETE failures=0` |
 | 鼠道与出口复原 | `-ratlab-tubes-check` | `TUBES CHECKS COMPLETE failures=0` |
 | 捷径门缝和书柜鼠洞 | `-ratlab-annex-check` | `ANNEX CHECKS COMPLETE failures=0` |
 | 捷径六处实跳按铃 | `-ratlab-sites-check` | `SITES CHECKS COMPLETE failures=0` |

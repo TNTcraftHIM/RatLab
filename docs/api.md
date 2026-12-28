@@ -64,36 +64,21 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 玩法插件保存自己的 BepInEx 配置，自己决定何时读取。API 负责登记、导航和大厅只读快照。Config 只负责绘制。其他模组引用 RatLab.API 即可获得入口，无须引用 Config 或 Advanced。
 
-~~~csharp
-private System.IDisposable _menu;
-private BepInEx.Configuration.ConfigEntry<bool> _enabled;
-private BepInEx.Configuration.ConfigEntry<int> _seconds;
+[茶歇示例](../examples/TeaBreak/README.md)可以复制到仓库外，直接引用已安装的 API DLL。它有自己的插件 ID、总开关、详情页、数值和互斥选项。要在仓库里新建模块，可先用[生成器](../eng/new-module.ps1)。
 
-private void Awake()
+```csharp
+private System.IDisposable _page;
+
+private void OnEnable() => _page = Panel.RegisterOptions(Id, "茶歇示例", MainPage);
+
+private void OnDisable()
 {
-    _enabled = Config.Bind("Match", "Enabled", false, "Enable the example next round");
-    _seconds = Config.Bind("Match", "Seconds", 5, "Duration in seconds");
-    _menu = Panel.RegisterOptions("sample.timer", "示例计时器", Draw);
+    _page?.Dispose();
+    _page = null;
 }
+```
 
-private void Draw(Panel panel)
-{
-    bool next = panel.Feature("倒计时", _enabled.Value, Timing);
-    if (next != _enabled.Value)
-        _enabled.Value = next;
-}
-
-private void Timing(Panel panel)
-{
-    int next = panel.Step("时长（秒）", _seconds.Value, 1, 60);
-    if (next != _seconds.Value)
-        _seconds.Value = next;
-}
-
-private void OnDestroy() => _menu?.Dispose();
-~~~
-
-示例只展示房规如何登记。真实模块在开局回调取值，避免同一局里各端先后读取本地配置。可编译的最小插件由[生成器](../eng/new-module.ps1)提供。
+[完整代码](../examples/TeaBreak/TeaBreak.cs)只保存房规。绘制回调可能在大厅采集时再次执行，返回值变化后才写配置。真实玩法在开局事件取值，避免各端在同一局先后读自己的配置。
 
 | 接口 | 使用方式 |
 | --- | --- |

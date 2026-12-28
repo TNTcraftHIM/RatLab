@@ -26,6 +26,8 @@ tar -tf $file
 
 到这里没有解压、加载、执行或替换任何插件。查包无需执行打包入口或双端准备。后者会编译探针并新建两个副本，只提取指定的插件路径，不能代替完整的归档清单检查。
 
+**带地图的更新包**名为 `RatLab-v23-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
+
 ### 本地打包
 
 在检出目录的根部运行。路径只在当前终端有效。
@@ -35,6 +37,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 ./eng/prepare.ps1
 ./eng/package.ps1
 ~~~
+
+加 `-Maps` 另打包地图扩展、六插件完整包和六插件更新包。需要[地图工坊](../extensions/RatLab.Rooms/Editor/Workshop/README.md)及两份房主覆盖包时，指定新目录运行 `python -B eng/workshop.py .artifacts/workshop`。两个房主覆盖包共用同一目标文件，一次只安装一张。
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。传给构建或打包入口的相对游戏路径按调用目录解析。
 
@@ -61,9 +65,11 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 - **联机**用房主游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。按需创建普通目录，不用目录联接或符号链接。每局开局读取一次。客机只在内存中接收和校验。重启一局后再核对更换的文件。
 - **单机**用练习副本根目录下的 `Layouts/Practice.room`。按反斜杠键读取。`-Candles` 练双人桌和长桌各吹灭一支蜡烛，`-CoffeeReturn` 练咖啡机鼠药和空瓶压夹。两项都不进入联机任务池。
 
-已有[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。新增房主自带图与进阶捷径按实际运行版本另记结果。跨电脑 Steam、其他布局的三人局和四人局仍需另验。
+已有[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
 
 ## 分层验证
+
+先在 PowerShell 7 运行 `./eng/check-evidence.ps1`，用合成记录检查角色、大厅和地图的验收脚本能否拒绝不一致的结果。它不启动游戏。吞食、任务和其他需要真实记录的反例按各测试目录说明在实测后运行。
 
 | 层次 | 能说明什么 | 不能说明什么 |
 | --- | --- | --- |
@@ -102,7 +108,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 拉扯与押送 | `-ratlab-tug-check` | `TUG CHECKS COMPLETE failures=0` |
 | 押送大力士 | `-ratlab-escort-check` | `ESCORT CHECKS COMPLETE failures=0` |
 | 原房重组 | `-ratlab-remix-check` | `REMIX CHECKS COMPLETE failures=0` |
-| 32 个基础方案和另 11 个配套组抽样 | `-ratlab-layout-check` | `LAYOUT CHECKS COMPLETE failures=0` |
+| 逐一摆放 384 套任务组合，巡览按物件与点位去重 | `-ratlab-layout-check` | `LAYOUT CHECKS COMPLETE failures=0` |
 | 牧羊人、内鬼报点与偷吃、五种投掷物 | `-ratlab-hunters-check` | `HUNTERS CHECKS COMPLETE failures=0` |
 | 伪装成活队友或鼠尸后的抓取 | `-ratlab-puppet-check` | `PUPPET CHECKS COMPLETE failures=0` |
 | 主线锁定、恢复与结算 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |

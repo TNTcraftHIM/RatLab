@@ -96,14 +96,19 @@ def publish(stage, names):
         raise
 
 
+def read_plugin(path):
+    data = path.read_bytes()
+    if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
+        raise ValueError(f"Unexpected binary or embedded debug path in {path.name}")
+    return data
+
+
 def build(maps=False):
     notes = install_notes()
     packages, plugins = {}, {}
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
-        data = (ARTIFACTS / "plugins" / filename).read_bytes()
-        if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
-            raise ValueError(f"Unexpected binary or embedded debug path in {filename}")
+        data = read_plugin(ARTIFACTS / "plugins" / filename)
         path = "BepInEx/plugins/" + filename
         packages[f"RatLab-{module}.zip"] = {path: data}
         plugins[path] = data
@@ -119,15 +124,16 @@ def build(maps=False):
         extra = {}
         for name in ("RatLab.MapLoader", "RatLab.Rooms"):
             filename = name + ".dll"
-            data = (ROOT / "extensions" / name / "bin/Release/netstandard2.1" / filename).read_bytes()
-            if not data.startswith(b"MZ") or re.search(rb"(?i)(\.pdb\x00|[a-z]:[\\/]users[\\/]|/home/|/users/)", data):
-                raise ValueError(f"Unexpected map binary or embedded debug path in {filename}")
-            extra["BepInEx/plugins/" + filename] = data
-        instructions = (ROOT / "extensions/RatLab.Rooms/安装说明.txt").read_text(encoding="utf-8")
+            binary = ROOT / "extensions" / name / "bin/Release/netstandard2.1" / filename
+            extra["BepInEx/plugins/" + filename] = read_plugin(binary)
+        rooms = ROOT / "extensions/RatLab.Rooms"
+        instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8")
         packages["RatLab-Maps.zip"] = extra
         packages[f"{BUNDLE}-WithMaps-Update.zip"] = plugins | extra
         packages[f"{BUNDLE}-WithMaps.zip"] = all_files | extra | {
-            "RatLab-Docs/Maps.txt": instructions.encode("utf-8-sig")
+            "RatLab-Docs/Maps.txt": instructions.encode("utf-8-sig"),
+            "RatLab-Docs/room-editor.html": (rooms / "Editor/room-editor.html").read_bytes(),
+            "RatLab-Docs/remix-paths.html": (ROOT / "docs/research/remix-paths.html").read_bytes(),
         }
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)

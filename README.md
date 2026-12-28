@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 **Build 27255890**，四个插件的版本均为 **0.0.23**。普通对抗固定一名真人厨师。已做本机隔离联机测试，异地 Steam 联机与大房平衡待验证。
+Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 **Build 27255890**，核心四插件和可选地图两插件的版本均为 **0.0.23**。普通对抗固定一名真人厨师。已做本机隔离联机测试，异地 Steam 联机与大房平衡待验证。
 
 [English quick start](docs/install.en.md) · [中文对抗手册](docs/design.md) · [翻译与词表](docs/localization.md)
 

@@ -38,9 +38,9 @@ jobs:
         run: |
           ./eng/new-module.ps1 -Name RoundNotes
           dotnet format whitespace extensions/RatLab.RoundNotes --folder --verify-no-changes
-      - name: Check paired log evidence against negative examples
+      - name: Check role, lobby and map evidence against negative examples
         shell: pwsh
-        run: ./tests/RatLab.LocalPair/Test-PairEvidence.ps1
+        run: ./eng/check-evidence.ps1
       - name: Verify loader and exercise eight synthetic configurations
         shell: pwsh
         run: |

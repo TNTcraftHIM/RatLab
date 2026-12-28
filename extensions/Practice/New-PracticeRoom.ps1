@@ -16,7 +16,7 @@ param(
     [switch]$Remix,
     [switch]$DoubleLoop,
     [switch]$MousePassage,
-    [ValidateSet("Quayside","TwinLocks","Switchback","Practice")][string]$Template,
+    [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
     [switch]$Candles,
     [switch]$CoffeeReturn,
     [switch]$Branch,
@@ -71,6 +71,9 @@ Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice
 New-Item -ItemType Directory -Path "$dest/Layouts" | Out-Null
 foreach ($drawing in 'Quayside','TwinLocks','Switchback') {
     Copy-Item -LiteralPath "$repo/extensions/RatLab.Rooms/Layouts/$drawing.room" -Destination "$dest/Layouts"
+}
+foreach ($drawing in 'ScreenedHatch','SplitDining') {
+    Copy-Item -LiteralPath "$repo/extensions/RatLab.Rooms/Editor/Samples/$drawing.room" -Destination "$dest/Layouts"
 }
 Copy-Item -LiteralPath "$dest/Layouts/Quayside.room" -Destination "$dest/Layouts/Practice.room"
 Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii

@@ -231,8 +231,7 @@ internal static class PracticeHud
                 ? controls + "      T  去另一厕" :
             course == Course.Computer ? controls + "      T  回键盘" :
             TrainingRules.PuppetCourse(course) ? controls + (PuppetPracticeView.ThirdPerson ? "      T  第一人称" : "      T  第三人称") :
-            !TrainingRules.KitchenCourse(course) ? controls : Exercises.AlternateCounter
-            ? controls + "      G  换横柜重练" : controls + "      G  换纵柜重练");
+            TrainingRules.KitchenCourse(course) ? controls + "      G  换个摆法重练" : controls);
     }
 
     private static string Lesson((string Goal, string Hint) lesson)

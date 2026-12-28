@@ -9,6 +9,10 @@ flowchart BT
     C[Config · 可选图形设置] --> A[Base API]
     Q[QoL · 房主规则与本地检查] --> A
     X[Advanced · 全员] --> A
+    L[MapLoader · 场景快照] --> A
+    R[Rooms · 可选地图] --> L
+    R --> A
+    T[第三方模组] --> A
     A --> B[BepInEx 5 / HarmonyX]
 ~~~
 
@@ -18,8 +22,12 @@ flowchart BT
 | [Config](../src/RatLab.Config) | 原生画布、房主控件、客机只读页与大厅“模组设置”便签 | 房规、配置值、网络同步 |
 | [QoL](../src/RatLab.QoL) | Steam 容量、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
 | [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、策反身份与胜负归属、场景布局、主线锁定、电脑题型、扩展任务池、鼠夹和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
+| [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
+| [Rooms](../extensions/RatLab.Rooms) | 捷径、重组、拼房、图纸读取、开局协商和场景回收 | 职业分配、进阶局的铃位、普通任务规则 |
 
-**进阶联机统一安装。** 首次安装用完整包。已装兼容加载器的用户按[安装说明](install.txt)覆盖四个插件。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+**进阶联机统一安装。** 首次安装用完整包。已有兼容加载器时，按[安装说明](install.txt)覆盖四个核心插件或含地图的六件套。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+
+第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
 [MapLoader](../extensions/RatLab.MapLoader/README.md) 为依赖同版 API 的独立原型，向其他模组提供房主本局的只读地图快照。[Rooms](../extensions/RatLab.Rooms/README.md) 提供独立地图玩法。两项扩展都包含在可选的六插件地图包里。房主通过“地图玩法 → 地图模式”选餐厅捷径、拼房挑战或原房重组。客机自动跟随，详见[地图协商与放行](protocol.md#地图扩展联机)。仅用四插件时，进阶对抗只移动既有机关和法阵。安装六插件后，进阶可与餐厅捷径一起开启。
 

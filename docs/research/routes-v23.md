@@ -46,6 +46,8 @@
 
 编辑器支持 [Tiled 对象层和三张样例](../../extensions/RatLab.Rooms/Editor/Tiled/README.md)。只读受支持的有限正交网格、分区、门、洞和任务点。内置联机图由房主发送图号。自带图由房主把一份导出的 `Practice.room` 放入 `BepInEx/config/RatLab/Layouts/`，每局读一次，最多 1024 字节。客机只在内存里校验和使用这份布局。编辑时仍可先在单机练习副本的 `Layouts/` 里试跑。图层约定参考 [Tiled JSON 格式](https://doc.mapeditor.org/en/stable/reference/json-map-format/) 与[对象说明](https://doc.mapeditor.org/en/stable/manual/objects/)。自制模型与任意第三方游戏地图不在此次交付范围内。
 
+另有两张[房主自带的外置图](room-sharing.md#两张外置图的首轮试验)。传菜窗让鼠在任务间少走两格，分席厅让鼠钻过北洞后再决定要敲铃还是开水。
+
 **首先问哪条路改变了选择。** 例如在折返廊删掉 B2–C2 鼠洞，再让厨师守 D1–E1。鼠窝到铃从 6 步增加为 8 步。若改为普通通门，厨师返鼠窝也从 8 步降到 6 步。同一个墙格能影响两方的回程，不必扩大地图。
 
 ## 任务试验

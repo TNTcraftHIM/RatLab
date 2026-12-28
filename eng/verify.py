@@ -3,6 +3,7 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -33,7 +34,9 @@ def main():
             *(f"{rooms}/Layouts/{name}.room" for name in builtin),
             *(f"{rooms}/Editor/Samples/{name}.room" for name in samples),
             *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
-        for folder in ("src", "tests", "extensions/Practice", "extensions/RatLab.Rooms"):
+        with TemporaryDirectory() as scratch:
+            run(*python, "eng/workshop.py", str(Path(scratch) / "workshop"))
+        for folder in ("src", "tests", "examples", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []
         run("dotnet", "restore", "tests/RatLab.Tests", "--locked-mode", *flags)

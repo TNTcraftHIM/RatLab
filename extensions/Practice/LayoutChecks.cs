@@ -249,11 +249,9 @@ internal static partial class RoomChecks
         var buttonOffset = alarm.ButtonTarget.position - alarm.Button.position;
         var homeTurn = Quaternion.Inverse(Restaurant.Rotation(Seating.Site(Restaurant.Layout, 6))) * box.transform.rotation;
         bool sample = Room.HasArg("-ratlab-v17-check") && !Room.HasArg("-ratlab-layout-check");
-        // 附属物每组挑一个换接线盒的方案，末组取 384，兼查餐厅警报和吧台接线盒。最后用 32 实操。
-        var plans = sample ? new[] { 1, 9, 17, 25, 32 } : Enumerable.Range(1, Seating.MainPlans - 1)
-            .Concat(Enumerable.Range(1, Seating.Plans / Seating.MainPlans - 2).Select(i => i * Seating.MainPlans + 17))
-            .Append(Seating.Plans)
-            .Append(Seating.MainPlans).ToArray();
+        // 综合检查保留五个代表场景。专项逐一摆放，最后留下基础组末案给后面的机关操作。
+        var plans = sample ? new[] { 1, 9, 17, 25, 32 } :
+            Enumerable.Range(1, Seating.Plans).Where(n => n != Seating.MainPlans).Append(Seating.MainPlans).ToArray();
         foreach (int n in plans)
         {
             int plan = Seating.Compose((n - 1) % Seating.Altars + 1, n);
