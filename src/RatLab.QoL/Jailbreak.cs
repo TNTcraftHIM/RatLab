@@ -60,7 +60,7 @@ internal static class Jailbreak
         _pendingTimer = door;
         door.IsOpenVar.Value = true;
         door.PlayCageOpenSoundClientRpc();
-        Panel.Notify("数独解开，笼门开启 5 秒。");
+        Panel.Notify(Plugin.Copy["sudoku.solved"]);
     }
 
     // 在原版首次扣时间前设置倒计时。厨师提前关门和之后的计时仍由原版处理。

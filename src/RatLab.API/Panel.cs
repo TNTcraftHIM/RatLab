@@ -11,7 +11,7 @@ namespace RatLab.API;
 public sealed class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.14";
+    public const string Version = "0.0.15";
 
     public static event Action<Panel> RoomOptions
     {
@@ -31,7 +31,8 @@ public sealed class Panel : BaseUnityPlugin
     private static Action<Panel> _roomOptions, _gameOptions;
     private static Delegate[] _common = Array.Empty<Delegate>();
     private static Delegate[] _home = Array.Empty<Delegate>();
-    private static (object Screen, Action<Panel> Owner, string Title, Action<Panel> Draw) _page;
+    private static readonly TextTable Text = new(typeof(Panel), "api");
+    private static (object Screen, Action<Panel> Owner, string Title, TextTable Words, Action<Panel> Draw) _page;
     private static IPanelView _registered, _drawing;
     private static bool _expand;
     private static (GameManager Game, int RoundId, string Text, float Expires) _notice;
@@ -209,9 +210,9 @@ public sealed class Panel : BaseUnityPlugin
         if (_page.Draw != null)
         {
             var page = _page;
-            if (Button("返回房间规则"))
+            if (Button(Text["page.back"]))
                 _page = default;
-            _drawing.Title(page.Title);
+            _drawing.Title(page.Words == null ? page.Title : page.Words[page.Title]);
             page.Draw(this);
             return;
         }
@@ -225,10 +226,14 @@ public sealed class Panel : BaseUnityPlugin
     }
 
     /// <summary>在首页放置入口。子页打开时只调用该页的绘制函数。</summary>
-    public void Page(string title, Action<Panel> draw)
+    public void Page(string title, Action<Panel> draw) => Page(null, title, draw);
+
+    /// <summary>本机切换语言后，已打开的子页标题也按同一个键刷新。</summary>
+    public void Page(TextTable text, string key, Action<Panel> draw)
     {
-        if (_owner != null && Button(title) && ReferenceEquals(_drawing, _registered) && Array.IndexOf(_home, _owner) >= 0)
-            _page = (GameCanvas.instance.CurrentScreen, _owner, title, draw);
+        if (_owner != null && Button(text == null ? key : text[key]) &&
+            ReferenceEquals(_drawing, _registered) && Array.IndexOf(_home, _owner) >= 0)
+            _page = (GameCanvas.instance.CurrentScreen, _owner, key, text, draw);
     }
 
     /// <summary>只在按下按钮的这一帧返回 true。</summary>

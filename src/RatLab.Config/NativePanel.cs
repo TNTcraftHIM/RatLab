@@ -20,12 +20,15 @@ internal sealed class NativePanel : IPanelView
     private RectTransform _root, _body;
     private Sprite _sprite;
     private TMP_FontAsset _font;
+    private string _language;
     private Key _tab, _pressed;
     private int _index;
     private float _height;
     public bool Expanded { get; private set; }
 
-    public void Dispose()
+    public void Dispose() => Clear();
+
+    private void Clear()
     {
         _note.Clear();
         if (_root)
@@ -33,11 +36,20 @@ internal sealed class NativePanel : IPanelView
             _root.gameObject.SetActive(false);
             Object.Destroy(_root.gameObject);
         }
+        _root = _body = null;
+        _tab = _pressed = null;
+        _rows.Clear();
     }
 
     public void Begin(bool visible, bool expand, bool lobbyNote)
     {
         ViewDiagnostics.Sample();
+        // 原版切换语言时也切换字体，便签材质和已缓存的控件需一并更新。
+        if ((visible || lobbyNote) && _language != TextTable.Language)
+        {
+            Clear();
+            _language = TextTable.Language;
+        }
         _note.Update(lobbyNote);
         if (!visible)
         {
@@ -66,7 +78,7 @@ internal sealed class NativePanel : IPanelView
         else if (_pressed == _tab)
             Expanded = !Expanded;
 
-        _tab.Display(Expanded ? "RAT LAB    收起规则   -" : "RAT LAB    房间规则   +", true, Gold);
+        _tab.Display(Expanded ? Plugin.Copy["rules.hide"] : Plugin.Copy["rules.show"], true, Gold);
         if (_body.gameObject.activeSelf != Expanded)
             _body.gameObject.SetActive(Expanded);
         _height = 18;
@@ -105,7 +117,7 @@ internal sealed class NativePanel : IPanelView
         var row = Next(title, Kind.Toggle);
         if (_pressed == row.Right)
             value = !value;
-        row.Right.Display(value ? "开启" : "关闭", true, value ? Gold : Wheat);
+        row.Right.Display(value ? Plugin.Copy["toggle.on"] : Plugin.Copy["toggle.off"], true, value ? Gold : Wheat);
         return value;
     }
 
@@ -130,7 +142,7 @@ internal sealed class NativePanel : IPanelView
     private void Build(Transform parent)
     {
         _sprite = GameCanvas.instance.GetScreen<StartScreen>().HostButton.GetComponent<Image>().sprite;
-        _font = FontManager.instance.GetFont(FontType.Regular, "Chinese (Simplified)");
+        _font = FontManager.instance.GetFont(FontType.Regular, _language);
         _rows.Clear();
         _root = Rect(parent, "RatLab", -24, -86, Width, 66);
         _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(1, 0);
@@ -178,6 +190,8 @@ internal sealed class NativePanel : IPanelView
             else if (kind == Kind.Note)
             {
                 row.Title = Label(row.Root, 26, 366, height, 22, TextAlignmentOptions.Left);
+                // 较长的说明可在同一行控件里排成两行文字。
+                row.Title.fontSizeMin = 15;
                 row.Title.color = new Color32(109, 74, 41, 255);
             }
             else
@@ -259,6 +273,7 @@ internal sealed class NativePanel : IPanelView
         text.font = _font;
         text.fontSize = text.fontSizeMax = size;
         text.fontSizeMin = size - 5f;
+        text.textWrappingMode = TextWrappingModes.Normal;
         text.enableAutoSizing = true;
         text.fontStyle = FontStyles.Bold;
         text.color = Ink;

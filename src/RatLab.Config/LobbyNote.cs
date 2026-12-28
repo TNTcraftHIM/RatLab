@@ -51,7 +51,7 @@ internal sealed class LobbyNote
         if (_binding != binding)
         {
             _binding = binding;
-            _prompt.text = $"[ {binding} ]  打开";
+            _prompt.text = Plugin.Copy.Format("note.open", binding);
         }
         if (input.GetInteractionStartTriggered(InteractionKey.Use))
             Panel.OpenSettings();
@@ -97,10 +97,10 @@ internal sealed class LobbyNote
         _note.gameObject.AddComponent<MeshFilter>().sharedMesh = invite.GetComponent<MeshFilter>().sharedMesh;
         _note.gameObject.AddComponent<MeshRenderer>().sharedMaterials = invite.GetComponent<MeshRenderer>().sharedMaterials;
 
-        // 使用游戏的中文字体和世界文字着色器，避免切换语言时替换其他便签的字库。
-        var font = fonts.GetFont(FontType.World, "Chinese (Simplified)");
+        // 使用独立材质，不修改原版便签的字体或着色器。
+        var font = fonts.GetFont(FontType.World, TextTable.Language);
         _ink = new Material(font.material) { shader = fonts.WorldFontShader };
-        Label("模组设置", 0, source.fontSizeMax);
+        Label(Plugin.Copy["note.title"], 0, source.fontSizeMax);
         _prompt = Label("", .055f, 21);
         return true;
 
@@ -119,7 +119,9 @@ internal sealed class LobbyNote
             text.color = source.color;
             text.fontStyle = source.fontStyle;
             text.fontSize = text.fontSizeMax = size;
-            text.fontSizeMin = source.fontSizeMin;
+            // 标题和按键提示各占一行，长绑定名称也要给另一行留出位置。
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.fontSizeMin = Mathf.Min(source.fontSizeMin, size * .5f);
             text.enableAutoSizing = true;
             text.richText = false;
             text.text = caption;

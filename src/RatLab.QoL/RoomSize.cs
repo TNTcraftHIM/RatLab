@@ -14,7 +14,7 @@ internal static class RoomSize
     internal static void Bind(ConfigFile config)
     {
         _seats = config.Bind("Room", "Players", Teams.DefaultSeats, new ConfigDescription(
-            "Steam 大厅总人数，包含房主。", new AcceptableValueRange<int>(Teams.MinSeats, Teams.MaxSeats)));
+            Plugin.Copy["room.description"], new AcceptableValueRange<int>(Teams.MinSeats, Teams.MaxSeats)));
         Panel.RoomOptions += Draw;
     }
 
@@ -33,7 +33,8 @@ internal static class RoomSize
         int? members = room?.MemberCount;
         DrawCapacity(panel, room, Teams.MinimumSeats(panel.Present, members ?? 0));
         if (panel.Hosting)
-            panel.Note(members.HasValue ? $"已连入 {panel.Present} 人 · Steam 大厅 {members} 人" : $"已连入 {panel.Present} 人");
+            panel.Note(members.HasValue ? Plugin.Copy.Format("room.lobby", panel.Present, members.Value)
+                : Plugin.Copy.Format("room.connected", panel.Present));
     }
 
     private static void DrawCapacity(Panel panel, Lobby? room, int minimum)
@@ -41,7 +42,7 @@ internal static class RoomSize
         int current = room?.MaxMembers ?? _seats.Value;
         if (current < Teams.MinSeats)
             current = _seats.Value;
-        int next = panel.Step("总人数", current, minimum, Teams.MaxSeats);
+        int next = panel.Step(Plugin.Copy["room.limit"], current, minimum, Teams.MaxSeats);
         if (next == current || minimum > Teams.MaxSeats)
             return;
 
