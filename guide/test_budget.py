@@ -10,24 +10,62 @@ import budget
 class CatalogueTests(unittest.TestCase):
     def setUp(self):
         data = budget.HERE / "data"
-        self.roles = json.loads((data / "abilities.json").read_text(encoding="utf-8"))
-        self.ideas = json.loads((data / "ideas.json").read_text(encoding="utf-8"))
+        self.roles = budget.load_json(data / "abilities.json")
+        self.ideas = budget.load_json(data / "ideas.json")
+        self.effects = budget.load_json(data / "effects.json")
+        self.types = self.effects["types"]
         self.by_id = {role["id"]: role for role in self.roles}
+        self.moves = {m["id"]: m for role in self.roles for m in role["moves"]}
         self.move = self.by_id["trickster"]["moves"][0]
+
+    def validate(self):
+        budget.validate(self.roles, self.ideas, self.effects)
 
     def reject(self, record, field, *values):
         for value in values:
             with self.subTest(field=field, value=value), patch.dict(record, {field: value}):
                 with self.assertRaises(ValueError):
-                    budget.validate(self.roles, self.ideas)
+                    self.validate()
+
+    def test_loader_rejects_duplicate_keys_at_any_depth_and_non_finite_numbers(self):
+        for data in ('{"a":1,"a":2}', r'[{"groups":{"free":[],"\u0066ree":[]}}]',
+                     '{"F":1,"F":1}', 'NaN', '-Infinity', 'Infinity', '1e400'):
+            with self.subTest(data=data), patch.object(budget.Path, "read_text", return_value=data):
+                with self.assertRaises(ValueError):
+                    budget.load_json("test.json")
 
     def test_embedded_json_round_trips_without_closing_the_script(self):
-        self.move["intent"] = '中文 "</script><p>\n&'
-        before, after = (budget.HERE / "balance.html").read_text(encoding="utf-8").split("__ABILITIES__")
-        page = budget.render_budget(self.roles, self.ideas)
-        data = page.removeprefix(before).removesuffix(after)
-        self.assertNotIn("<", data)
-        self.assertEqual(json.loads(data), self.roles)
+        self.move["intent"] = '中文 "</script><p>\n& __EFFECTS__ __SCORE_CODE__ __VERSION__'
+        self.types["point"]["rule"] = "</SCRIPT> __ABILITIES__"
+        with patch.object(budget, "load_json", return_value=self.effects):
+            page = budget.render_budget(self.roles, self.ideas)
+        self.assertIn("__VERSION__", page)
+        source = (budget.HERE / "score.js").read_text(encoding="utf-8")
+        self.assertTrue(source.strip())
+        self.assertIn(source, page)
+        for variable, expected in (("catalogue", self.roles), ("model", self.effects)):
+            declaration = re.search(rf"^\s*const {variable}\s*=\s*", page, re.M)
+            self.assertIsNotNone(declaration)
+            start = declaration.end()
+            decoded, end = json.JSONDecoder().raw_decode(page, start)
+            self.assertNotIn("<", page[start:end])
+            self.assertNotIn("__VERSION__", page[start:end])
+            self.assertEqual(decoded, expected)
+
+    def test_missing_or_repeated_template_slots_are_an_error(self):
+        read = budget.Path.read_text
+
+        def read_template(path, **kwargs):
+            return altered if path == budget.HERE / "balance.html" else read(path, **kwargs)
+
+        template = "__ABILITIES__ __EFFECTS__ __SCORE_CODE__"
+        for token in template.split():
+            for replacement in ("", token * 2):
+                altered = template.replace(token, replacement)
+                with self.subTest(token=token, replacement=replacement), patch.object(
+                        budget.Path, "read_text", read_template):
+                    with self.assertRaisesRegex(ValueError, token):
+                        budget.render_budget(self.roles, self.ideas)
 
     def test_non_finite_metadata_cannot_escape_into_json(self):
         self.move["sample"] = float("nan")
@@ -79,6 +117,12 @@ class CatalogueTests(unittest.TestCase):
                 self.assertTrue({f"src/RatLab.Advanced/{file}.cs#{method}" for method in methods} <= sources)
                 self.assertEqual(move["resourceKey"], "self." + move["id"])
 
+    def test_role_names_cannot_move_to_another_id_in_the_same_team(self):
+        first, other = self.by_id["trickster"], self.by_id["bowl"]
+        first["name"], other["name"] = other["name"], first["name"]
+        with self.assertRaisesRegex(ValueError, "game label"):
+            self.validate()
+
     def test_names_and_duties_match_the_guide(self):
         for key in ("scout", "listen", "breath", "cage"):
             role = self.by_id[key]
@@ -88,6 +132,13 @@ class CatalogueTests(unittest.TestCase):
         self.ideas.append(next(idea for idea in self.ideas if "job" in idea))
         with self.assertRaises(ValueError):
             budget.validate(self.roles, self.ideas)
+
+    def test_incomplete_role_records_fail_before_counting_names(self):
+        rat = next(i for i in self.ideas if "job" in i)
+        self.reject(rat, "job", None, {}, {"group": []})
+        self.reject(rat, "name", [], " ")
+        self.reject(next(i for i in self.ideas if i.get("chefStyle")), "chefStyle", 1, "true")
+        self.reject(next(i for i in self.ideas if "chefTool" in i), "chefTool", [])
 
     def test_each_action_has_a_personal_resource(self):
         actions = [action for role in self.roles for action in role["moves"]]
@@ -120,11 +171,102 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("reset_fall_distance", ops["glider.glide"])
         self.assertTrue({"mirror_pose", "move_double", "accelerate"} <= ops["trickster.decoy"])
 
-    def test_extra_points_have_a_named_secondary_effect(self):
-        for role in self.roles:
-            for move in role["moves"]:
-                with self.subTest(action=move["id"]):
-                    self.assertEqual(move["extra"] != "无", move["budget"]["B"] > 0)
+    def test_every_operation_has_one_owner_even_when_method_names_differ(self):
+        self.validate()
+        for move in self.moves.values():
+            atoms = move["atoms"]
+            for i, atom in enumerate(atoms):
+                with self.subTest(action=move["id"], removed=atom["op"]):
+                    with self.assertRaises(ValueError):
+                        budget.check_groups(dict(move, atoms=atoms[:i] + atoms[i + 1:]), self.types)
+        scout = self.moves["scout.scan"]
+        first, second, *_ = scout["atoms"]
+        self.reject(scout, "atoms", scout["atoms"] + [dict(first, source=second["source"])],
+                    scout["atoms"] + [dict(first, op="outline_copy")])
+        groups = scout["groups"]
+        self.reject(groups, "track", [], "show_outline", [None], ["missing_op"],
+                    ["show_outline", "show_outline"], ["show_outline", "show_objectives"])
+        self.reject(scout, "groups", None, {}, [], dict(groups, unknown=["show_outline"]))
+
+    def test_positive_results_are_local_unique_and_covered(self):
+        scout = self.moves["scout.scan"]
+        both = next(c for c in scout["cases"] if len(c["results"]) == 2)
+        one = next(c for c in scout["cases"] if len(c["results"]) == 1)
+        self.reject(both, "results", None, "point", [["point"]], ["point", "point"],
+                    ["missing"], ["decoy"], ["pay"], ["process"])
+        self.reject(both, "used", False, 1, "true", None)
+        self.reject(both, "name", " ", one["name"])
+        self.reject(scout, "cases", [], {}, [None], [one],
+                    [{"name": "缺少状态", "results": []}], [dict(both, points=2)])
+        for field in ("purpose", "baseline", "reason"):
+            self.reject(scout, field, " ", None)
+
+    def test_empty_results_preserve_the_difference_between_miss_and_rejection(self):
+        bowl = self.moves["bowl.slide"]
+        self.assertEqual({case["used"] for case in bowl["cases"] if not case["results"]}, {False, True})
+        thunder = self.moves["shaman.thunder"]
+        self.assertCountEqual([(case["used"], case["results"]) for case in thunder["cases"]],
+                              [(True, ["free"]), (True, ["drop"]), (True, [])])
+        self.assertEqual(self.moves["listen.ping"]["groups"]["tell"], ["warn_targets"])
+        self.assertEqual(self.moves["listen.ping"]["groups"]["point"], ["snapshot", "show_marker"])
+
+    def test_mutually_exclusive_results_cannot_be_scored_together(self):
+        for move_id, results in (("shaman.thunder", ["free", "drop"]),
+                                 ("glider.glide", ["climb", "kick"]),
+                                 ("glider.glide", ["glide", "fall", "kick"])):
+            move = self.moves[move_id]
+            conflict = {"name": "不可能同时成立", "results": results, "used": True}
+            with self.subTest(move=move_id, results=results), patch.dict(move, cases=move["cases"] + [conflict]):
+                with self.assertRaisesRegex(ValueError, "Mutually exclusive"):
+                    self.validate()
+        glide = self.moves["glider.glide"]
+        self.assertIn({"climb", "fall"}, [set(c["results"]) for c in glide["cases"]])
+        for step in (["kick", "fall"], ["fall"]):
+            invalid = {"name": "不满足重计落差条件", "results": step, "used": True}
+            self.reject(glide, "cases", glide["cases"] + [invalid])
+
+    def test_exemption_requires_a_real_risk_and_a_scored_branch(self):
+        move = self.moves["scarecrow.double"]
+        exempt = next(c for c in move["cases"] if c.get("noRisk"))
+        self.reject(exempt, "noRisk", 1, "false", None)
+        self.reject(exempt, "results", [])
+        self.reject(self.moves["listen.ping"]["cases"][0], "noRisk", True)
+
+    def test_a_later_step_needs_its_in_game_precondition(self):
+        for key, required in (("fighter.escape", {"free", "disarm"}), ("medium.project", {"remote"})):
+            for case in self.moves[key]["cases"]:
+                if case["results"]:
+                    self.assertTrue(required <= set(case["results"]), (key, case["name"]))
+
+    def test_only_skipping_the_recall_skips_its_risk(self):
+        skipped = [(key, c["name"]) for key, m in self.moves.items() for c in m["cases"] if c.get("noRisk")]
+        self.assertEqual(skipped, [("scarecrow.double", "只放假人")])
+
+    def test_effects_must_be_used_and_match_the_mechanism(self):
+        self.reject(self.types, "unused", self.types["point"])
+        self.reject(self.types["decoy"], "mechanism", "控制", "不存在", None)
+        self.reject(self.types["gate"], "mechanism", "控制")
+        self.reject(self.move, "mechanisms", ["信息与误导"])
+        self.reject(self.effects, "types", {}, [], {k: v for k, v in self.types.items() if k != "decoy"})
+        for field in ("name", "rule"):
+            self.reject(self.types["push"], field, " ", None)
+
+    def test_only_the_six_non_scoring_groups_can_have_zero_points(self):
+        zero = {"gate", "process", "pay", "risk", "tell", "rotation"}
+        self.assertEqual({k for k, t in self.types.items() if t["points"] == 0}, zero)
+        for key in zero:
+            self.reject(self.types[key], "points", 1, False)
+        self.reject(self.types["decoy"], "points", -1, 0, 6, True, 2.0, "2")
+        for key in self.types.keys() - zero:
+            for points in range(1, 6):
+                with self.subTest(effect=key, points=points), patch.dict(self.types[key], points=points):
+                    budget.check_effects(self.effects)
+
+    def test_budget_parameters_are_valid_numbers(self):
+        ref = self.effects["reference"]
+        self.reject(self.effects, "reference", {}, [], dict(ref, unknown=7))
+        self.reject(ref, "rat", -1, 0, True, 8.0, "8")
+        self.reject(self.effects, "extraLimit", -1, False, 2.0, "2")
 
     def test_wildcard_is_one_rotating_skill_not_a_sum_of_other_roles(self):
         wildcard = self.by_id["wildcard"]
@@ -133,6 +275,12 @@ class CatalogueTests(unittest.TestCase):
         move = wildcard["moves"][0]
         self.assertEqual(move["resourceKey"], "self.wildcard.rotate")
         self.assertEqual({a["op"] for a in move["atoms"]}, {"draw_skill", "rotate_skill", "show_skill", "check_cage"})
+        self.assertIs(move["delegates"], True)
+        self.assertNotIn("budget", move)
+        self.reject(move, "budget", None, self.move["budget"])
+        self.reject(move, "delegates", False, "true", 1)
+        self.reject(move["cases"][0], "used", True)
+        self.reject(self.move, "delegates", True)
         self.reject(wildcard, "moves", wildcard["moves"] + [self.move])
 
     def test_glide_and_projection_include_their_optional_branches(self):
@@ -180,16 +328,14 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("无冷却", cloak["cost"])
         self.assertIn("使用键", cloak["trigger"])
 
-
     def test_integer_scales_are_closed_and_complete(self):
         scores = self.move["budget"]
-        for key in "PBAFRC":
-            low, high = (1, 5) if key == "P" else (0, 2)
-            self.reject(scores, key, low - 1, high + 1, True, 1.0, "1")
-            for edge in (low, high):
+        for key in "AFRC":
+            self.reject(scores, key, -1, 3, True, 1.0, "1")
+            for edge in (0, 2):
                 with patch.dict(scores, {key: edge}):
-                    budget.validate(self.roles, self.ideas)
-        self.reject(self.move, "budget", {}, dict(scores, unknown=1), list(scores))
+                    self.validate()
+        self.reject(self.move, "budget", {}, dict(scores, P=3, B=2), dict(scores, unknown=1), list(scores))
 
     def test_mechanisms_tags_and_effects_are_distinct(self):
         self.reject(self.move, "mechanisms", ["未知"], ["控制", "控制"])

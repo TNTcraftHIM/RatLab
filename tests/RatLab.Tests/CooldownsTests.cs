@@ -1,3 +1,5 @@
+using System;
+using System.Text.Json;
 using RatLab.Advanced;
 using Xunit;
 
@@ -5,6 +7,52 @@ namespace RatLab.Tests;
 
 public class CooldownsTests
 {
+    private static float WaitAfterDepletion(Reservoir meter)
+    {
+        float end = meter.Left(0);
+        Assert.True(meter.Begin(0));
+        Assert.True(meter.End(end));
+        Assert.Equal(0f, meter.Left(end));
+        return meter.Wait(end);
+    }
+
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(12)]
+    public void GuideFrequencyMatchesDefaultRecoveryInEachRoomSize(int rats)
+    {
+        using var stream = typeof(CooldownsTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        foreach (var role in guide.RootElement.EnumerateArray())
+        {
+            string id = role.GetProperty("id").GetString();
+            foreach (var move in role.GetProperty("moves").EnumerateArray())
+            {
+                if (id == "wildcard")
+                {
+                    Assert.True(move.GetProperty("delegates").GetBoolean());
+                    Assert.False(move.TryGetProperty("budget", out _));
+                    continue;
+                }
+
+                double wait = id switch
+                {
+                    "glider" or "cloak" => 0, // 受体力或状态限制，按需使用，没有固定冷却。
+                    "scout" => WaitAfterDepletion(Reservoir.Scout()),
+                    "medium" => WaitAfterDepletion(Reservoir.Spirit()),
+                    "breath" => Breath.Cooldown,
+                    "cage" => Tuning.Current.CageCd,
+                    _ when role.GetProperty("kind").GetString() == "style" => new ChefCooldown(rats).Duration,
+                    _ => Cooldowns.Duration(Enum.Parse<Job>(id, ignoreCase: true))
+                };
+                int expected = wait <= 15 ? 2 : wait <= 45 ? 1 : 0;
+                int actual = move.GetProperty("budget").GetProperty("F").GetInt32();
+                Assert.True(actual == expected, $"{move.GetProperty("id")}: {wait}s requires F={expected}, got {actual}");
+            }
+        }
+    }
+
     [Theory]
     [InlineData((int)Job.Bowl, 18)]
     [InlineData((int)Job.Spring, 25)]

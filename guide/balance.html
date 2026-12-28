@@ -1,199 +1,384 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rat Lab · 能力预算工作台</title>
 <style>
-:root{--ink:#153b32;--soft:#537066;--paper:#faf8ef;--line:#dcded1;--teal:#246c5c;--amber:#ffcf67;--red:#a93e24}
-*{box-sizing:border-box}body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.62 system-ui,"Microsoft YaHei UI",sans-serif}
-button,a,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button{border:1px solid #93a69b;background:transparent;padding:.42em .86em;border-radius:7px;font-weight:650}
-button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #df8a2b;outline-offset:3px}
-button:hover{background:#e9eee3}button[aria-pressed=true],button.solid{color:white;background:var(--ink);border-color:var(--ink)}
-main{max-width:1180px;padding:25px clamp(15px,4vw,45px) 45px;margin:auto}
-header,.flex,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}header{border-bottom:2px solid;padding-bottom:15px}
-.mark{font:bold 15px/1.4 Consolas,monospace;letter-spacing:.12em}.mark b{color:#a84428}
-h1,h2,h3,p{margin:0}h1{font-size:clamp(31px,4vw,47px);line-height:1.15;letter-spacing:-.05em}
-h2{font-size:24px}h3{font-size:18px}p{margin-top:7px}.quiet,small{color:var(--soft)}small{font-size:14px}
-.lead{padding:30px 0 24px}.lead a{font-weight:700}a{color:#185848}
-.tag{font-size:13px;font-weight:bold;color:#754115;background:#ffedc3;padding:3px 9px;border-radius:40px;display:inline-block}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.work{display:grid;grid-template-columns: .92fr 1.28fr;gap:20px;align-items:start}
-.card{border:1px solid #cdd5c8;background:#fffef8;border-radius:12px;padding:20px}.row{border:0;border-bottom:1px solid var(--line);display:block;width:100%;text-align:left;border-radius:0;padding:12px 9px}
-.row[aria-pressed=true]{color:var(--ink);background:#e4eee5;box-shadow:inset 4px 0 var(--teal)}
-.row strong{font-size:19px}.row small{font-weight:500}.row em{font-style:normal;font-variant-numeric:tabular-nums}.track{height:7px;background:#e8e9df;display:block;border-radius:3px;position:relative;margin:9px 0 2px}
-.track b{height:100%;background:#317e6a;display:block;border-radius:3px}.over .track b{background:#bf582e}.over em{color:var(--red)}
-.track i{height:15px;position:absolute;top:-4px;background:#294139;width:2px}
-.ref{display:flex;justify-content:space-between;margin-top:10px;gap:12px}#role{font-size:28px}
-#big{font:bold 36px/1.25 Consolas,monospace}.detail{background:var(--ink);border-radius:9px;color:white;padding:15px 17px;margin:16px 0}
-.detail small{color:#e4f1e7}.bar[hidden]{display:none}.bar{display:flex;height:10px;overflow:hidden;border-radius:2px;background:var(--amber);margin:9px 0}.bar span{background:#72c3a1}
-label.adjust{display:grid;grid-template-columns:104px 1fr 30px;align-items:center;gap:10px;padding:6px 0}
-input{accent-color:#257561;min-width:0;width:100%}output{font-weight:750;text-align:right;font-variant-numeric:tabular-nums}
-#math{border-top:1px dashed #c2cec1;padding-top:10px;font-weight:650}#about{font-size:15px}#moves:empty{display:none}
-#intent{font-weight:650}.label{color:#246c5c;margin-right:.6em;font-weight:700}
-#atoms{padding:0;list-style:none;counter-reset:atom;margin:6px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px 15px;font-size:14px}
-#atoms li{counter-increment:atom;display:flex;align-items:baseline;gap:7px}
-#atoms li:before{content:counter(atom);flex:none;font:bold 12px/20px Consolas,monospace;width:20px;text-align:center;background:#e4eee5;color:#185848;border-radius:50%}
-.card{min-width:0}#trace{font-size:14px;overflow-wrap:anywhere;margin-bottom:14px}#sources{padding-left:1.6em;margin:8px 0 0}
-#sources code{display:block;font:13px/1.6 Consolas,monospace;color:var(--soft)}#sources li+li{margin-top:6px}
-#duel{font-size:15px;background:#f5f1df;padding:12px 14px;border-radius:6px;border-left:4px solid #b77738;margin:14px 0}
-#case{background:#f3f5eb;margin-top:22px}.controls{justify-content:flex-start}.controls label{font-weight:700}
-select{border:1px solid #819589;background:white;border-radius:5px;padding:6px 10px;max-width:100%}
-#teamInfo{padding:14px 0 3px}.badge{display:inline-flex;gap:7px;align-items:center;padding:6px 11px;margin:6px 6px 0 0;background:#e0eee6;color:#164e43;border:1px solid #b1cdc0;border-radius:5px;font-weight:650}
-details{border-bottom:1px solid var(--line);padding:13px 0}summary{font-weight:700;cursor:pointer}footer{padding-top:20px;font-size:14px;color:var(--soft)}.note{font-size:14px;line-height:1.6}
-@media(max-width:830px){.work{grid-template-columns:1fr}.card{padding:15px}.row{padding:9px 8px}#list{display:grid;grid-template-columns:1fr 1fr;gap:4px}.row small{display:none}.row strong{font-size:16px}.row em{font-size:14px}.track{height:5px}.row .flex{gap:4px}.ref{flex-wrap:wrap}.ref small{font-size:12px}.lead{padding:22px 0 11px}#big{font-size:30px}}
-@media(max-width:400px){#list{grid-template-columns:1fr}.row small{display:inline}.row .flex{flex-wrap:nowrap}.row strong{font-size:15px}.row small{font-size:12px}}
+:root{--bg:#f4f1e7;--ink:#123d34;--soft:#4b665c;--paper:#fffef8;--line:#d7ddcf;--amber:#ffd374;--green:#116149;--sun:#fff2ce;--mint:#e4f0e7;--orange:#a53516;--dark:#123d34;--light:#fff9ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.64 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;accent-color:var(--green)}button,select{min-height:40px;cursor:pointer;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:6px 12px}
+button:hover,select:hover{border-color:var(--green)}button[aria-pressed=true],button.solid{background:var(--dark);color:var(--light);border-color:var(--dark)}
+a{color:var(--green);text-underline-offset:3px}
+:focus-visible{outline:3px solid #dd8c21;outline-offset:3px}button:disabled{opacity:.55;cursor:default}
+h1,h2,h3,p,ol,ul{margin:0}
+h1{font-size:clamp(24px,3.2vw,35px);line-height:1.27;letter-spacing:.025em}
+h2{font-size:21px;line-height:1.4}h3{font-size:17px;line-height:1.4}small,.quiet,.hint{color:var(--soft);font-size:13px}small{display:block}
+[hidden]{display:none!important}
+.wrap{max-width:1220px;margin:auto;padding:0 26px}
+header{color:var(--light);background:var(--dark);border-bottom:4px solid var(--amber)}
+header .wrap{padding-block:21px;display:flex;align-items:center;gap:18px}
+header .mark{font:750 12px system-ui;letter-spacing:.2em;color:var(--amber);margin-bottom:5px}
+header svg{flex:none;width:71px}
+header .links{margin-left:auto;align-self:center}
+header .links a{color:var(--light);font-weight:600;text-decoration-thickness:1px}
+.links,.line,.between,.pills{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.links{gap:18px}.between{justify-content:space-between;row-gap:6px}
+.lead{padding-block:16px}.lead p{font-size:14px;max-width:56em}.label{display:inline-block;font-size:12px;font-weight:700;color:var(--green);background:var(--mint);padding:2px 9px;border-radius:20px}
+.layout{display:grid;grid-template-columns:minmax(260px, .8fr) minmax(0,1.88fr);align-items:start;gap:18px}
+.card{background:var(--paper);padding:20px 21px;border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 0 #173c3110;min-width:0}
+.pills button{flex:1;font-size:14px;white-space:nowrap;padding:6px 9px;font-weight:650}
+#sides{margin-top:14px}#list{margin-top:13px;display:grid;gap:4px}
+.entry{display:block;border:1px solid transparent;padding:9px 11px;width:100%;text-align:left;background:transparent}
+.entry .between{align-items:baseline;font-weight:700}.entry b{font-size:16px}.entry small{display:inline;margin-left:7px;font-weight:400}.entry .n{font-weight:730}
+.entry.over .n{color:var(--orange)}
+.entry[aria-pressed=true]{color:var(--ink);background:var(--mint);border-color:var(--green)}
+.track{height:6px;border-radius:4px;display:block;position:relative;background:#163c3314;margin:6px 0 1px}
+.track i{background:var(--green);height:100%;display:block;border-radius:4px}
+.track em{position:absolute;top:-3px;height:12px;width:2px;border-radius:2px;background:var(--ink)}
+.over .track i{background:#cc602f}
+.soft{margin-top:13px;padding:12px 14px;background:var(--bg);border-radius:10px}
+.side .hint{margin:9px 0;line-height:1.55}
+#role{font-size:29px;line-height:1.3}#classification{font-size:13px;color:var(--green);font-weight:680;letter-spacing:.035em;margin-bottom:3px}
+#summary{margin:9px 0 14px;line-height:1.6}
+#ref{font-weight:600}.top{align-items:flex-start}.top .limit{text-align:right}
+.limit b{font-weight:740;font-size:21px}#moves{margin-bottom:12px;max-width:22em}
+.step{padding-top:16px;margin-top:17px;border-top:1px solid var(--line)}
+#cases{margin:8px 0 12px}.case{flex:1 0 125px;text-align:left;min-height:69px;padding:9px 12px;display:flex;flex-direction:column;justify-content:space-between;font-size:14px;line-height:1.5;font-weight:610}
+.case small{margin-top:4px;font-weight:500;font-size:13px}.case[aria-pressed=true] small{color:var(--amber)}
+.breakdown{border-radius:12px;background:var(--sun);padding:15px 16px;display:grid;grid-template-columns:auto 1fr;gap:19px;align-items:center}
+.tally{display:flex;align-items:baseline;gap:4px;white-space:nowrap}.tally strong{font-size:44px;font-weight:780;line-height:1.2;letter-spacing:-.035em}
+#score .quiet,#math{font-size:14px}#math{font-weight:650;line-height:1.6}
+#math sub{font-weight:400}#delta{color:#6e511c;font-size:13px;margin-top:4px}
+#atoms{margin:6px 0 0;display:grid;gap:7px;list-style:none;padding:0}
+.group{border-radius:10px;border:1px solid var(--line);padding:9px 13px}
+.group.active{border-left:4px solid var(--green);padding-left:10px}
+.group h3{font-size:15px;display:flex;gap:10px;align-items:center}
+.group h3 b{font-size:17px;color:var(--green)}
+.group .line span{font-size:13px;color:var(--soft)}
+.group .rule{font-size:14px;color:var(--soft);margin-top:3px}
+.group details,.group summary{font-size:13px}.group summary{color:var(--green);font-weight:600;cursor:pointer}summary{cursor:pointer}
+.group details{margin-top:5px}
+.ops{padding:4px 0 0 18px}.ops li{margin:6px 0}.ops li::marker{color:var(--soft)}
+code{font:12px/1.5 Consolas,monospace;word-break:break-all;white-space:normal;display:block;color:var(--soft)}
+.pair{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:16px;margin-top:14px}
+.pair p{font-size:14px;margin-top:3px}.pair div{min-width:0}
+.info{font-size:14px;margin:10px 0}.info b{font-weight:720;margin-right:7px}
+.editor{margin-top:15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+.editor label{display:grid;gap:3px;grid-template-columns:1fr auto;font-size:14px;font-weight:600}
+.editor output{font-size:14px;font-weight:720;color:var(--green)}
+.editor input{width:100%;margin:3px 0;grid-column:1/-1}input[type=range]{cursor:pointer}
+summary strong{font-size:15px}
+.settings{background:var(--bg);padding:13px 14px;border-radius:11px;margin-top:13px}.settings small{margin-top:4px}
+#allPrices{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.price{padding:13px 2px;border-top:1px solid var(--line)}.price p{font-size:14px;margin-top:4px}.price .quiet{display:inline}
+.price input{width:100%;margin:6px 0 0}.price code{display:inline}.price output{font-weight:800}
+.notes{margin-top:18px}.notes details{margin-top:12px}.notes p{margin-top:8px}.notes p,.notes li{max-width:78em;font-size:14px}.notes ul{padding-left:20px}
+#borrow{margin-bottom:12px}
+#borrow select,.pick select{min-width:0;max-width:100%;margin-left:7px}
+.noteRow{background:var(--mint);padding:12px 15px;margin-top:12px;border-radius:10px}
+#duel{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}
+#duel h3{margin-top:12px;font-size:15px;margin-bottom:4px}
+#duel p{font-size:14px}
+#teamInfo{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
+#teamInfo span{border:1px solid var(--line);padding:4px 10px;border-radius:6px;font-size:14px}
+#teamInfo span:last-child{background:var(--mint)}
+footer{padding:20px 0 38px;font-size:13px;color:var(--soft)}
+@media(max-width:860px){
+.wrap{padding-inline:16px}.layout{grid-template-columns:1fr;gap:14px}.side{padding-block:14px}#list{grid-template-columns:repeat(3,1fr)}.entry{min-width:0;padding:7px}.entry small{display:none}#sides{margin-top:8px}
+header svg{width:60px}.side .hint{margin:6px 0}.side .soft{padding:8px 10px;margin-top:8px}.entry b{font-size:15px}
+}
+@media(max-width:600px){
+header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:13px;gap:15px}header .mark{font-size:10px}header svg{width:48px}
+.wrap{padding-inline:11px}.card{padding:14px}.entry b,.entry .n{font-size:13px}.entry .between{gap:2px 3px}
+.pills{gap:5px}.pills button{padding:5px 7px}button,select{min-height:44px}.lead{padding-block:10px}.lead p{font-size:13px}
+#list{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px;gap:2px}
+.top .limit{text-align:left}.top .limit b{font-size:18px}#role{font-size:24px}
+#allPrices,.pair,#duel{grid-template-columns:1fr}.pair{gap:10px}
+.breakdown{gap:9px;padding:12px;grid-template-columns:1fr}
+.tally strong{font-size:34px}.case{flex-basis:111px}.group{padding-inline:10px}
+.price{padding-block:9px}.price input,.editor input{height:24px}
+.editor{gap:9px 11px}.editor label{font-size:13px}
+#teamInfo span{font-size:13px}.group .between{gap:2px}.group .line{gap:5px}.top{gap:6px}
+}
 </style>
-<main>
-<header><div class="mark">RAT LAB <b>/</b> BALANCE　V__VERSION__</div><div class="controls"><a href="RatLab-Guide.html#teams">分队试算 ↗</a><a href="RatLab-Card.html">速查卡 ↗</a></div></header>
-<section class="lead"><div class="flex"><h1>能力预算工作台</h1><span class="tag">设计估值 · 尚无真人胜率结论</span></div>
-<p>按房主 35 项参数的默认值估算。F8 页面里的「应用本版平衡」只重置指定的 7 项。调整分数只影响本页。</p></section>
-<div class="work">
-<section class="card">
-<div class="flex"><h2>角色比较</h2><small id="ref"></small></div>
-<div class="tabs" id="sides"></div>
-<div id="list"></div>
-<div class="ref"><small>刻度线代表本侧参考值</small><small>橙色表示需要复核</small></div>
-<p class="note quiet" id="foot"></p>
-</section>
-<section class="card">
-<div class="flex"><div><small id="classification"></small><h2 id="role"></h2></div><div id="big"></div></div>
-<div class="tabs" id="moves"></div>
-<p><span class="label">意图</span><span id="intent"></span></p>
-<p id="about"></p>
-<p class="note"><span class="label">原子操作</span><span class="quiet">按实际条件生效，每个结果只计一次。</span></p>
-<ol id="atoms" aria-label="原子操作"></ol>
-<div class="detail"><div class="flex"><strong id="actionName"></strong><small id="score"></small></div><div class="bar"><span id="power"></span></div><div class="flex"><small id="mainPart"></small><small id="extraPart"></small></div></div>
-<div id="sliders"></div>
-<p id="math"></p><p id="sensitivity" class="note quiet" aria-live="polite"></p><div id="duel"><div><span class="label">反制</span><span id="counter"></span></div>
-<p><span class="label">验证</span><span id="metric"></span></p></div>
-<details id="trace"><summary>查看标签与 C# 源码位置</summary>
-<p id="tags"></p><p class="quiet" id="identity"></p><ol id="sources"></ol></details>
-<div class="flex"><button id="reset">恢复本招</button><button id="export" class="solid">导出本次试算 CSV</button></div>
-</section>
+</head>
+<body>
+<header><div class="wrap">
+<svg viewBox="0 0 78 70" aria-hidden="true"><g stroke="#153b32" stroke-width="2.5" stroke-linejoin="round">
+<path d="M8 39C0 27 9 16 20 19q8-20 24-7 19-7 23 6 9 13-5 19l-2 13H23l-2-10Z" fill="#fff8e7"/>
+<path d="M20 37q10 6 41 0M32 26l2 8m10-12-1 11" fill="none"/>
+<path fill="#ffd374" d="M5 44 32 36 70 47 68 63 22 66 5 59Z"/><path d="m8 45 15 6 45-4M23 51v13" fill="none"/>
+<g fill="#b8702f" stroke="none"><circle cx="16" cy="54" r="3.1"/><circle cx="36" cy="56" r="2.7"/><circle cx="56" cy="54" r="2.1"/></g></g></svg>
+<div><div class="mark">RAT LAB　/　BALANCE　V__VERSION__</div><h1>能力预算工作台</h1></div>
+<div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
+</div></header>
+<main class="wrap">
+<div class="lead between"><p><b>先选局面，再看分数。</b> 把每招拆成可验证的变化。改动只影响本页，不改变游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="layout">
+<aside class="card side">
+<div class="between"><h2>单次上限</h2><small id="ref"></small></div>
+<div id="sides" class="pills" role="group" aria-label="阵营与类别"></div>
+<div id="list" aria-label="选择职业或工具"></div>
+<p class="hint">短线为本侧参考值。橙色表示优先复查。上限只考虑列出的可行局面。</p>
+<p id="foot" class="soft hint"></p>
+</aside>
+<article class="card" id="detail">
+<div class="top between"><div><div id="classification"></div><h2 id="role"></h2></div><div class="limit"><small>角色上限 / 参考占用</small><b id="big"></b></div></div>
+<p id="summary"></p>
+<div id="borrow" hidden><div class="soft"><label>本轮假设借到<select id="current"></select></label>
+<p id="drawn" class="info"></p><small>只比较本轮借到的招式。冷却、储备和入笼权限仍按当前技能。此处不预测职业池与实际出场率。</small></div></div>
+<div id="moves" class="pills" role="group" aria-label="动作"></div>
+<h3>这次发生了什么？</h3>
+<div id="cases" class="line" role="group" aria-label="场景分支"></div>
+<div class="breakdown" id="score" aria-live="polite">
+<div><small id="used"></small><div class="tally"><strong id="value"></strong>分</div></div>
+<div><div id="math"></div><div id="delta"></div></div>
 </div>
-<section class="card" id="case">
-<div class="flex"><h2>同一个单厨，换一位支援</h2><span class="tag">五鼠对照局</span></div>
-<p class="quiet">关闭全员职业，设 5 个鼠职名额。只启用诈骗师、格斗者、侦察员、飞鼠和本轮要试的支援。固定厨师流派，轮换四种支援，比较谁能改变下一次抓捕。以下从笼外开始对照，入笼后只有通灵师和魔术师的技能仍能使用。</p>
-<div id="teamInfo"></div>
-<div class="controls"><label for="support">第五人</label><select id="support"></select>
-<label for="target">落雷时厨师</label><select id="target"><option value="rat">抱着老鼠</option><option value="item">拿着物品</option><option value="none">空着手</option></select></div>
-<p id="scenario" aria-live="polite"></p>
-</section>
-<details open><summary>怎样读预算占用</summary>
-<p>预算占用等于角色分除以固定参考值。老鼠参考 8 分，厨师流派和通用操作参考 6 分。侦察员的追踪和任务定位初始估值合计 9 分，占鼠队参考值的 112.5%。调整分数不会移动参考线。招式内部按主效果和附效的影响点拆分占比。</p>
-<p>格斗者的两招共用本人 45 秒冷却，使用机会都取 1。被抱后连按 10 次的门槛只计入挣脱的可兑现性。未按满不消耗冷却，成功自动获得 4 秒冲刺免耗，冷却只计一次。体力爆发默认 7 分，挣脱 8 分。两招都得正分时，取较高分加 1 分，估计能择机出招的价值，默认合计 9 分。只有一招得正分时取该招分值。</p>
-<p>百变鼠默认 6 分是十职开启时对轮换玩法的估值。试算页不读取当局阵容，也不累加借来的技能分。只开百变鼠时全程空档。若只有一个合格技能，它与空档交替出现。对照局按每轮实际技能和资源记录结果。</p>
-<p>稻草人按一次主技能估算。假人误导为 3 分，折返能改变位置，附效估 2 分。假人会摇动预告，读条和落地后都不能抓鼠，自身风险扣 1 分。总分为 6 分。应对照放出后折返与继续追逐的抓捕结果。</p>
-<p>隐身鬼的身影、手电光、侦察轮廓、脚步和接近震动一起消失，合计一次隐蔽效果。厨师可自主决定显形时机。隐身不限时且无冷却，完全显形后可立即再隐身，使用机会估 2 分。鼠队可听近身音乐和钟声提前改道。完全显形前不能抓鼠或操作，计一次自身风险。</p>
-<p>飞鼠滑翔提速计入转点路线，蹬墙转向保留为附效。冲刺滑翔每秒共耗体 38%，评估时要同时比较落地体力和到达时间。百变鼠入笼后按当前技能判断能否使用。</p>
-<p>溜碗鼠要先找到碗，跳板鼠要配合队友主动起跳，两者的发动机会都受场景限制。飞扑在预告与移动期间不能抓鼠，自身风险扣 1 分。小票封条只提醒厨师断票，物件也能触发，不能把每次提醒都算成找到老鼠。</p>
-<p>参考线用于发现值得验证的假设。高于参考不等于应该削弱。把对照局中真的脱险、马上重抓、队友代价分开记录。</p>
+<p class="info"><b>原本</b><span id="baseline"></span></p>
+<p class="info"><b>这次怎么算</b><span id="why"></span></p>
+<details class="settings" id="adjust">
+<summary><strong>调整这招的条件</strong>　<small id="profile" style="display:inline"></small></summary>
+<div class="editor" id="sliders"></div>
+<div class="between"><small id="shared"></small><button id="reset">恢复本招条件</button></div>
 </details>
-<details><summary>每项如何取值</summary>
-<p>主效果 1–5，依次为轻提示、改变判断、改变路线或行动、改变交锋、撤销已完成抓捕。独立附效 0–2，无、有限、可独立改变结果。兑现 0–2，严苛、局部、自己掌握或全图。机会 0–2，慢于 45 秒、16–45 秒、至多 15 秒或按需使用。储备耗尽到再次满足启动门槛，侦察需 21 秒，离体需 22 秒。压力 0–2，可事前规避、能事后补救、难以应对。自损 0–2，无、消耗或不可选风险、死亡风险。各档由设计者先估，避免把同一后果算两次。</p></details>
-<footer>本地离线版 · 刷新还原初值。设计方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/champion-insights-gwen/">Riot 格温复盘</a>、<a href="https://news.blizzard.com/en-us/article/24057477/directors-take-welcoming-venture-to-overwatch">暴雪开发者说明</a>、<a href="https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html">第五人格平衡调整</a>。刻度和赋值由 Rat Lab 提出。</footer>
+<section class="step">
+<div class="between"><h3>哪些变化值得计分？</h3><span id="counts" class="quiet"></span></div>
+<p class="hint">同一组只算一次。展开可核对每一步和源码。试删一组显示当前局面会少多少分。</p>
+<ol id="atoms" aria-label="结果分组和原子操作"></ol>
+</section>
+<div class="pair"><div><h3>怎样发动</h3><p id="trigger"></p></div><div><h3>需要付出什么</h3><p id="cost"></p></div></div>
+<div id="duel" class="noteRow"><div><h3>对手如何应对</h3><p id="counter"></p></div><div><h3>怎样验证</h3><p id="metric"></p></div></div>
+<small id="identity" style="margin-top:12px;overflow-wrap:anywhere"></small>
+</article>
+</div>
+<section class="card notes">
+<div class="between"><h2>结果类型与基准点</h2><button id="restore">恢复全部试算</button></div>
+<p class="hint">同一结果同价。调低“解除抓持”，格斗者和萨满将一起变化。零分步骤仅说明条件、支付、反制与结算。</p>
+<details id="prices"><summary id="priceTitle"></summary><div id="allPrices"></div></details>
+<details><summary>计算方法与边界</summary>
+<p><b>直接点 D</b> 是这次真正成立的独立结果点值之和。主项 P 取最高点，附项 B 取其他结果合计，最多计 <b id="cap"></b> 分。保留 D 是为了让被截去的附效仍然可见。</p>
+<p><b>局面分</b> 为 P ＋ B ＋ 发动条件 A ＋ 使用机会 F ＋ 应对压力 R − 自身风险 C，最低 0。没有直接结果时整招为 0，即使这次已经消耗冷却。互斥局面分开，单次上限取最高的一条，不给可选项固定加分。</p>
+<ul><li>1 点为弱线索，2 点为一次明确变化，3 点为持续信息、资源或路线，4 点为直接转移位置、权限或任务终点，5 点为真正撤回一次抓持。</li>
+<li>A 从窄窗口、局部条件到自主或全图。F 从慢于 45 秒、超过 15 至 45 秒、至多 15 秒或按需使用。以默认参数从耗尽回到可启动门槛计。</li>
+<li>R 从可提前规避、能事后补救到缺少直接回应。C 从无额外承诺、消耗或暴露到真死等严重后果。四项均取 0、1、2。</li></ul>
+<p>这是一套有上限的设计估值。分值和档距尚未由玩家校准，同分可能对应完全不同的对局。角色上限不相加，参考占用也不能换算成胜率。</p>
+</details>
+</section>
+<section class="card notes">
+<div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
+<p>关闭全员职业，名额设 5。固定厨师、其他四只鼠、笼位和房规，关闭任务点和法阵换场。只开启本轮待测的五个职业与同一厨师流派，记录实际任务差异。顺序对调再试一次。</p>
+<div class="line"><label class="pick">第五席<select id="support"></select></label></div>
+<div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
+</section>
+<section class="card notes between">
+<div><h3>带走本次试算</h3><p class="hint" id="exportLabel"></p></div>
+<div class="line"><button id="exportAtoms">原子操作 CSV</button><button class="solid" id="export">全部局面 CSV</button></div>
+</section>
+<footer>离线试算 · 所有修改只在此页生效，刷新恢复初值。方法参考 <a href="https://www.leagueoflegends.com/en-us/news/dev/quick-gameplay-thoughts-may-14/">Riot 反制设计</a>、<a href="https://www.itl.nist.gov/div898/handbook/pri/section3/pri332.htm">NIST 分组对照</a>。评分与数值由 Rat Lab 提出。</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);
-const rows=__ABILITIES__;
-const keys=['主效果','独立附效','可兑现性','使用机会','应对压力','自身风险'];
-const defaults=m=>Array.from('PBAFRC',k=>m.budget[k]);
-for(const r of rows)for(const m of r.moves)m.x=defaults(m);
-const score=m=>Math.max(0,m.x.reduce((a,b,i)=>a+(i===5?-b:b),0));
-const extraName=m=>!m.x[1]?'无':m.extra==='无'?'假设新增附效':m.extra;
-const bonus=r=>r.moves.filter(m=>score(m)>0).length>1?1:0;
-const total=r=>Math.max(...r.moves.map(score))+bonus(r);
-const share=(m,i)=>score(m)?pct(m.x[i],m.x[0]+m.x[1]):'';
-const ref=r=>r.kind==='rat'?8:6;
-const pct=(a,b)=>Number((100*a/b).toFixed(1))+'%';
-const sides=['rat','style','tool'];
-const shaman=rows.find(r=>r.id==='shaman');
-let role=shaman,part=0;
-function adjust(m,i,value){
- for(const action of role.moves){
-  if(action===m || (i===3 && action.resourceKey===m.resourceKey))action.x[i]=value;
- }
-}
-function buttons(id,labels,current,click){
- $(id).replaceChildren(...labels.map((label,i)=>{const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',i===current);b.onclick=()=>click(i);return b}))
-}
-function team(){
- const support=rows[+$('support').value],what=$('target').value;
- const members=rows.filter(r=>['trickster','fighter','scout','glider'].includes(r.id)).concat(support);
- $('teamInfo').replaceChildren(...members.map(r=>{
-  const span=document.createElement('span'),b=document.createElement('b');
-  span.className='badge';b.textContent=total(r);span.append(r.name,b);return span
- }));
- $('target').disabled=support!==shaman;
- const text=support===shaman?(what==='rat'?'落雷让厨师松手。记录老鼠是否真正逃脱，或马上又被抓住。':what==='item'?'物品原地掉落，厨师可以立即捡回。记录回收耽误的时间。':'本次没有掉落，萨满仍进入 90 秒个人冷却。任务警报和声音照常。'):support.moves[0].metric;
- $('scenario').textContent='第五席相对参考 '+pct(total(support),ref(support))+'。'+text;
-}
-function refresh(){
- const m=role.moves[part],x=m.x,base=ref(role),value=score(m);
- $('big').textContent=pct(total(role),base);$('score').textContent='本招 '+value+' 分';
- $('power').parentElement.hidden=!value;
- $('power').style.width=share(m,0)||'0%';$('mainPart').textContent=value?m.main+' '+share(m,0):'该招为零分，暂无可分摊的预算';
- $('extraPart').textContent=!value?'':x[1]?extraName(m)+' '+share(m,1):'单一效果';
- $('math').textContent='max(0, '+x.slice(0,5).join(' + ')+' − '+x[5]+') = '+value+
-   (role.moves.length>1?'　两招共用本人 45 秒冷却。较高分 + '+bonus(role)+' 分情境估值，角色合计 '+total(role)+' 分。':'');
- const difference=total(role)-base;
- $('sensitivity').textContent=(difference?'比参考'+(difference>0?'高':'低')+' '+Math.abs(difference)+' 分。':'与参考同分。')+
-   (difference?'先用对照局验证差距。':'同分仍可能有不同克制关系。');
- $('list').replaceChildren();
- for(const row of rows){
-  if(row.kind!==role.kind)continue;
-  const n=total(row),b=document.createElement('button');
-  b.className='row'+(n>base?' over':'');b.setAttribute('aria-pressed',role===row);
-  b.innerHTML='<span class="flex"><strong></strong><em></em></span><span class="track"><b></b><i></i></span>';
-  const duty=document.createElement('small');duty.textContent=row.duty;
-  b.querySelector('strong').append(row.name+' ',duty);b.querySelector('em').textContent=n+' 分';
-  b.querySelector('b').style.width=pct(n,14);b.querySelector('i').style.left=pct(base,14);
-  b.onclick=()=>{role=row;part=0;draw()};$('list').append(b)
- }
- team()
-}
-function draw(){
- const m=role.moves[part];
- $('ref').textContent='参考 '+ref(role)+' 分';
- buttons('sides',['老鼠十职','厨师流派','通用操作'],sides.indexOf(role.kind),i=>{
-  role=i===0?shaman:rows.find(r=>r.kind===sides[i]);part=0;draw()
- });
- buttons('moves',role.moves.length>1?role.moves.map(a=>a.name):[],part,i=>{part=i;draw()});
- $('role').textContent=role.name;
- $('classification').textContent=role.duty+'　/　'+m.mechanisms.join(' · ');
- for(const field of ['intent','counter','metric'])$(field).textContent=m[field];
- $('about').textContent=m.trigger+m.cost;
- $('tags').textContent=m.tags.join(' · ');
- $('identity').textContent='动作 ID　'+m.id+'　个人资源　'+m.resourceKey;
- $('atoms').replaceChildren();$('sources').replaceChildren();
- for(const a of m.atoms){
-  const effect=document.createElement('li'),source=document.createElement('li'),code=document.createElement('code');
-  effect.textContent=a.effect;code.textContent=a.op+'　'+a.source;
-  source.append(a.effect,code);$('atoms').append(effect);$('sources').append(source)
- }
- $('foot').textContent=role.id==='wildcard'?'按十职开启估算轮换价值。具体阵容会改变技能池，空池时全程空档。':role.id==='fighter'?'两招共用本人 45 秒冷却。调整或恢复「使用机会」会同步另一招，其余五项只改本招。':role.kind==='rat'?'鼠队参考值固定为 8 分。同一结果只计一次。':'固定单厨，参考值为 6 分。五种流派只抽一种，通用操作单独估值。';
- $('actionName').textContent=m.name+' · 技能内占比';
- $('sliders').replaceChildren(...keys.map((key,i)=>{
-  const l=document.createElement('label');l.className='adjust';l.textContent=key;
-  const q=document.createElement('input'),o=document.createElement('output');
-  q.type='range';q.min=i?0:1;q.max=i?2:5;q.step=1;q.setAttribute('aria-label',key);q.value=o.value=m.x[i];
-  q.oninput=()=>{adjust(m,i,Number(q.value));o.value=q.value;refresh()};l.append(q,o);return l
- }));refresh()
-}
-rows.forEach((r,i)=>{if(r.duty==='支援')$('support').add(new Option(r.name,i,false,r===shaman))});
-$('reset').onclick=()=>{const m=role.moves[part];defaults(m).forEach((v,i)=>adjust(m,i,v));draw()};
-$('support').onchange=$('target').onchange=team;
-$('export').onclick=()=>{
- const data=[['身份','职责','动作',...keys,'动作分','角色分','参考点数','参考占用','主效果占比','独立附效占比','证据',
-  '身份 ID','动作 ID','类别','意图','机制','触发条件','代价','个人资源','对手反制','验证指标','标签','主效果名称','附效名称','原子操作','操作 ID','源码定位']];
- for(const r of rows)for(const m of r.moves){
-  const steps=field=>m.atoms.map(a=>a[field]).join(' | ');
-  data.push([r.name,r.duty,m.name,...m.x,score(m),total(r),ref(r),pct(total(r),ref(r)),share(m,0),share(m,1),'设计估值',
-   r.id,m.id,r.kind,m.intent,m.mechanisms.join(' | '),m.trigger,m.cost,m.resourceKey,m.counter,m.metric,m.tags.join(' | '),m.main,extraName(m),steps('effect'),steps('op'),steps('source')])
- }
- const cell=value=>/[",\r\n]/.test(value)?'"'+String(value).replaceAll('"','""')+'"':value;
- const csv=data.map(r=>r.map(cell).join(',')).join('\r\n');
- const a=document.createElement('a');a.download='RatLab-Budget.csv';a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
-};
-draw()
+__SCORE_CODE__
 </script>
+<script>
+const catalogue = __ABILITIES__;
+const model = __EFFECTS__;
+const $ = id => document.getElementById(id);
+const initial = structuredClone({catalogue, model});
+const kinds = {rat:"鼠队", style:"厨师", tool:"通用"};
+const defaultId = {rat:"shaman",style:"cloak",tool:"breath"};
+const roleById = id => catalogue.find(r=>r.id===id);
+let role = roleById("shaman"), part = 0, selected = 0;
+
+function el(tag,text,css){
+  const box = document.createElement(tag);
+  if(text!=null) box.textContent=text;
+  if(css) box.className=css;
+  return box;
+}
+function button(label,active,click){
+  const b=el("button",label);
+  b.type="button"; b.setAttribute("aria-pressed",active); b.onclick=click;
+  return b;
+}
+function changeRole(r){
+  role=r; part=0; selected=0;
+  $("current").value="";
+  draw();
+}
+function actual(){
+  return roleById($("current").value) || role;
+}
+function currentMove(){
+  return actual().moves[part];
+}
+function slider(label, value, min, max, onChange, caption){
+  const input=el("input"), output=el("output",value);
+  input.type="range"; input.min=min; input.max=max; input.value=value;
+  input.setAttribute("aria-label",label);
+  const update=()=>{output.value=caption?caption(+input.value):input.value;};
+  update();
+  input.oninput=()=>{update();onChange(+input.value)};
+  return {input,output};
+}
+
+function sidebar(){
+  const ref=model.reference[role.kind];
+  $("ref").textContent="参考 "+ref+" 分";
+  $("sides").replaceChildren(...Object.entries(kinds).map(([key,name])=>
+    button(name,key===role.kind,()=>changeRole(roleById(defaultId[key])))));
+  const full=5+model.extraLimit+6;
+  const items=catalogue.filter(r=>r.kind===role.kind).map(r=>{
+    const max=Budget.peak(model,r);
+    const b=button(null,role===r,()=>changeRole(r));
+    b.className="entry"+(max>ref?" over":"");
+    b.dataset.role=r.id;
+    const name=el("b",r.name);
+    name.append(el("small",r.duty));
+    const row=el("span",null,"between");
+    row.append(name,el("span",max==null?"随本轮":max+" 分","n"));
+    const track=el("span",null,"track");
+    const fill=el("i"), marker=el("em");
+    fill.style.width=(max==null?0:max/full*100)+"%";
+    marker.style.left=ref/full*100+"%";
+    track.append(fill,marker); b.append(row);
+    if(max!=null)b.append(track);
+    return b;
+  });
+  $("list").replaceChildren(...items);
+  $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
+    role.moves.length>1?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
+    role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
+}
+
+function team(){
+  const support=roleById($("support").value);
+  const list=["trickster","fighter","scout","glider"].map(roleById).concat(support);
+  $("teamInfo").replaceChildren(...list.map(r=>el("span",r.name+"  "+Budget.peak(model,r))));
+  $("scenario").textContent="观察第五席 · "+support.moves[0].metric;
+}
+
+function results(){
+  const r=actual(),m=currentMove(),branch=m.cases[selected];
+  const ref=model.reference[r.kind], best=Budget.peak(model,r), score=Budget.score(model,m,branch);
+  const copy=m.delegates;
+  $("big").textContent=best==null?"按当轮技能":(r!==role?"本轮 ":"")+best+" 分 · "+Budget.percent(best,ref);
+  $("used").textContent=copy?"轮换本身":branch.used?"已发动":"未发动";
+  $("value").textContent=score.value;
+  $("cases").replaceChildren(...m.cases.map((c,i)=>{
+    const b=button(c.name,selected===i,()=>{
+      selected=i;results();
+      $("cases").children[i].focus({preventScroll:true});
+    });
+    b.className="case";b.append(el("small",Budget.score(model,m,c).value+" 分"));
+    return b;
+  }));
+  const {direct,primary,extra}=score;
+  const context=Budget.profile(m,branch),{A,F,R,C}=context;
+  $("math").textContent=direct?
+    "max(0, 主项 "+primary+" ＋ 附项 "+extra+" ＋ A "+A+" ＋ F "+F+" ＋ R "+R+" − C "+C+") ＝ "+score.value:
+    copy?"空档无可用技能":branch.used?"发动成功，没有产生独立结果":"发动条件未满足";
+  const cutoff=direct-primary-extra;
+  $("delta").textContent=direct?
+    "直接点 "+direct+"　·　"+(cutoff?"附项封顶，未再计入 "+cutoff+" 点":"本局面占本侧参考 "+Budget.percent(score.value,ref)):
+    copy?"只看实际借到的一招。":branch.used?"消耗仍按技能规则结算，条件修正不产生分数。":"资源没有消耗。";
+  $("profile").textContent=copy?"":Object.keys(Budget.factors).map(k=>k+" "+context[k]).join("　");
+  const riskInput=$("sliders").querySelector('[aria-label="自身风险"]');
+  if(riskInput){
+    riskInput.disabled=!!branch.noRisk;
+    riskInput.value=C;
+    riskInput.parentElement.querySelector("output").value=C+"  "+levels.C[C];
+  }
+  if(branch.noRisk)$("profile").textContent+=" · 此局面未承担额外风险";
+  $("adjust").hidden=!!copy;
+  const groups=Budget.breakdown(model,m,branch);
+  $("counts").textContent=m.atoms.length+" 个操作 · "+groups.filter(g=>g.included).length+" 项生效";
+  const open=new Set([...$("atoms").querySelectorAll("details[open]")].map(d=>d.dataset.key));
+  $("atoms").replaceChildren(...groups.sort((a,b)=>Number(b.included)-Number(a.included)||b.points-a.points).map(g=>{
+    const box=el("li",null,"group"+(g.included?" active":""));
+    const top=el("div",null,"between"), title=el("h3",g.name);
+    title.append(el("b",g.included?"+"+g.points:"0"));
+    const note=g.included?"试删后少 "+g.delta+" 分":g.points?"这个局面未触发":"不单独加分";
+    top.append(title,el("small",note));box.append(top,el("p",g.rule,"rule"));
+    const details=el("details");details.dataset.key=g.key;details.open=open.has(g.key);
+    details.append(el("summary","核对 "+g.ops.length+" 个操作与源码"));
+    const ops=el("ol",null,"ops");
+    for(const key of g.ops){
+      const atom=m.atoms.find(a=>a.op===key);
+      const row=el("li",atom.effect);row.append(el("code",key+"  ·  "+atom.source));ops.append(row);
+    }
+    details.append(ops);box.append(details);
+    return box;
+  }));
+  sidebar();team();
+}
+
+const levels={A:["窄窗口","局部条件","自主或全图"],F:["超过 45 秒","16–45 秒","按需或短间隔"],R:["事前可防","事后可补救","缺少回应"],C:["无额外承诺","资源或暴露","严重损失"]};
+function draw(){
+  const r=actual(),m=currentMove();
+  $("borrow").hidden=!role.moves[0].delegates;
+  $("classification").textContent=role.duty+"　/　"+m.purpose+"　/　"+m.mechanisms.join(" · ");
+  $("role").textContent=role.name+(r===role?"":" · "+r.name);
+  $("summary").textContent=m.intent;
+  $("drawn").textContent=r===role?"轮换不额外计分。":"正在查看"+r.name+"的实际能力。以下试算修改也会作用于该职业。";
+  $("moves").replaceChildren(...r.moves.map((act,i)=>button(act.name,i===part,()=>{part=i;selected=0;draw()})));
+  $("moves").hidden=r.moves.length<2;
+  $("atoms").replaceChildren();
+  for(const k of ["baseline","trigger","cost","reason","counter","metric"])$(k==="reason"?"why":k).textContent=m[k];
+  $("identity").textContent=m.id+"　·　"+m.resourceKey+"　·　"+m.tags.join(" / ");
+  $("sliders").replaceChildren(...(m.delegates?[]:Object.keys(Budget.factors).map(k=>{
+    const t=el("label",k+" · "+Budget.factors[k]);
+    const control=slider(Budget.factors[k],m.budget[k],0,2,n=>{Budget.adjust(r,m,k,n);results()},n=>n+"  "+levels[k][n]);
+    t.append(control.output,control.input); return t;
+  })));
+  $("shared").textContent=r.moves.length>1?"共用的使用机会 F 随两招一起调整。":"只修改本招的条件。";
+  results();
+}
+function priceBook(){
+  const keys=Object.keys(model.types).sort((a,b)=>model.types[b].points-model.types[a].points);
+  $("priceTitle").textContent="核对 "+keys.length+" 类结果与过程，试改共用点值";
+  $("allPrices").replaceChildren(...keys.map(key=>{
+    const t=model.types[key],box=el("div",null,"price"),row=el("div",null,"between");
+    const label=el("b",t.name),use=catalogue.filter(r=>r.moves.some(m=>Object.hasOwn(m.groups,key)));
+    row.append(label,el("small",t.mechanism||"过程"));
+    box.append(row,el("p",t.rule));
+    if(t.points){
+      const s=slider(t.name,t.points,1,5,n=>{t.points=n;results()},n=>n+" 点");
+      row.append(s.output);box.append(s.input);
+    }
+    box.append(el("small",use.map(r=>r.name).join("、")+" · "+key+(t.points?"":" · 0 点")));
+    return box;
+  }));
+}
+$("current").add(new Option("空档",""));
+catalogue.filter(r=>r.kind==="rat"&&!r.moves[0].delegates).forEach(r=>$("current").add(new Option(r.name,r.id)));
+catalogue.filter(r=>r.duty==="支援").forEach(r=>$("support").add(new Option(r.name,r.id,false,r.id==="shaman")));
+$("current").onchange=()=>{part=selected=0;draw()};
+$("support").onchange=team;
+$("cap").textContent=model.extraLimit;
+$("reset").onclick=()=>{
+  const r=actual(),m=currentMove(),origin=initial.catalogue.find(x=>x.id===r.id).moves[part];
+  for(const k of Object.keys(Budget.factors))Budget.adjust(r,m,k,origin.budget[k]);
+  draw();
+};
+$("restore").onclick=()=>{
+  for(const [k,t] of Object.entries(model.types))t.points=initial.model.types[k].points;
+  for(const r of catalogue)for(const m of r.moves)
+    if(m.budget)m.budget={...initial.catalogue.find(x=>x.id===r.id).moves.find(a=>a.id===m.id).budget};
+  priceBook();draw();
+};
+$("exportLabel").textContent=(Budget.atomTable(model,catalogue).length-1)+" 条操作可查源码，"+
+  (Budget.table(model,catalogue).length-1)+" 个局面可复算。两表都使用当前试算值。";
+function download(name,rows){
+  const item=document.createElement("a");
+  item.download=name;
+  item.href=URL.createObjectURL(new Blob(["\ufeff"+Budget.csv(rows)],{type:"text/csv;charset=utf-8"}));
+  item.click();setTimeout(()=>URL.revokeObjectURL(item.href),1000);
+}
+$("export").onclick=()=>download("RatLab-Budget.csv",Budget.table(model,catalogue));
+$("exportAtoms").onclick=()=>download("RatLab-Atoms.csv",Budget.atomTable(model,catalogue));
+priceBook();
+draw();
+</script>
+</body>
 </html>

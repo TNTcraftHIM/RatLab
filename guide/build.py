@@ -3,7 +3,7 @@ import json
 from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
-from budget import render_budget
+from budget import load_json, render_budget
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -14,7 +14,7 @@ SECTIONS = {
 
 
 def load(name):
-    return json.loads((HERE / "data" / (name + ".json")).read_text(encoding="utf-8"))
+    return load_json(HERE / "data" / (name + ".json"))
 
 
 def build():

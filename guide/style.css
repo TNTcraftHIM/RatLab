@@ -727,7 +727,7 @@ footer {
   }
   .tabs {
     display: flex;
-    overflow: auto;
+    flex-wrap: wrap;
     padding-bottom: 5px;
   }
   .tabs button {

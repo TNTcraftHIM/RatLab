@@ -12,5 +12,6 @@
     <Compile Include="../../src/RatLab.Advanced/Network/*.cs" Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../TestTransport.cs" Link="Transport/TestTransport.cs" />
     <Compile Include="../../extensions/Practice/TrainingRules.cs" Link="TrainingRules.cs" />
+    <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
   </ItemGroup>
 </Project>

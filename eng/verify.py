@@ -23,6 +23,7 @@ def main():
     run(*python, "-m", "unittest", "discover", "-s", "guide", "-p", "test_*.py")
     run(*python, "guide/build.py")
     if not args.content_only:
+        run("node", "guide/test_score.cjs")
         for folder in ("src", "tests", "extensions/Practice"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []
