@@ -6,6 +6,7 @@
 
 ~~~powershell
 ./eng/new-module.ps1 -Name RoundNotes
+dotnet format whitespace extensions/RatLab.RoundNotes --folder --verify-no-changes
 dotnet build extensions/RatLab.RoundNotes -c Release
 ~~~
 

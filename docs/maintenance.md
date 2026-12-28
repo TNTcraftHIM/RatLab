@@ -12,6 +12,20 @@
 | Node.js 20+ | 执行工作台计分与示例测试，使用内置模块，无需安装 npm 依赖 |
 | BepInEx 5.4.23.5 Windows x64 | 加载器与 HarmonyX。准备脚本固定原始压缩包的 SHA-256 |
 
+### 只核对现有更新包
+
+只查朋友传来的 ZIP 时保留原件。Windows 自带命令可直接核对文件摘要和整个归档目录。把路径换成实际文件。
+
+~~~powershell
+$file = (Get-Item -LiteralPath './RatLab-v13.1-Update.zip').FullName
+(Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
+tar -tf $file
+~~~
+
+用[对应构建的记录](verification.md)或分发方单独提供的可信摘要比对整个文件。再确认**恰好四行**，分别是 `BepInEx/plugins/` 下的 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`。重复条目、其他路径和额外文件都应指出。只有文件名相符时，插件身份、版本和来源仍未证实。完整包还有加载器与指南，不能用更新包的清单判断。
+
+到这里没有解压、加载、执行或替换任何插件。查包无需执行打包入口或双端准备。后者会编译探针并新建两个副本，只提取指定的插件路径，不能代替完整的归档清单检查。
+
 ### 本地打包
 
 在检出目录的根部运行。路径只在当前终端有效。
