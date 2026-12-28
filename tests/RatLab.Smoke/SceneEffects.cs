@@ -74,6 +74,8 @@ internal static class FieldEffects
 
     static FieldEffects()
     {
+        TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
+        TaskScene.Nearest = ServiceTask.FindNearest;
         UiProbe.Hidden = Stealth.Hidden;
         UiProbe.NotifySwap = (actor, recipient) =>
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);
@@ -96,6 +98,8 @@ internal static class FieldEffects
         Recall.Reset();
         Bowling.Reset();
         StrongRush.Reset();
+        Tug.Reset();
+        Sentry.Reset();
         Hunt.ClearView();
         TrapView.Clear();
         _decoy = null;
@@ -108,10 +112,17 @@ internal static class FieldEffects
     public static void RemoveDecoy(ulong actor)
     {
         if (actor == _actor)
+        {
+            Sentry.Reset();
             _decoy = null;
+        }
     }
     public static bool SafeReturn(ChefController chef, Vector3 point) => !Physics.Wall;
-    public static void Scarecrow(ChefController chef) => Emit(chef, EffectKind.Scarecrow);
+    public static void Scarecrow(ChefController chef)
+    {
+        var forward = chef.CharacterController.transform.forward;
+        Emit(chef, EffectKind.Scarecrow, (float)(System.Math.Atan2(forward.x, forward.z) * 180 / System.Math.PI));
+    }
     public static bool TryDecoy(RatController rat, float? yaw = null)
     {
         if (!UiProbe.AllowSceneEffect || !rat.IsGroundedOrClimbing)
@@ -142,7 +153,15 @@ internal static class FieldEffects
     {
         UiProbe.LastActor = cast.Actor;
         if (cast.Kind == EffectKind.Rush)
-            StrongRush.Apply(cast);
+        {
+            if (cast.Yaw == RushRules.Pull)
+                Tug.Apply(cast);
+            else
+                StrongRush.Apply(cast);
+        }
+        // Count network delivery only. ContractCheck checks the owner gate on the actual HUD call.
+        if (cast.Kind == EffectKind.Alert)
+            UiProbe.SentrySignals++;
         if (cast.Kind == EffectKind.Trap)
             TrapView.Apply(cast);
         if (cast.Kind == EffectKind.Breath)
@@ -163,7 +182,9 @@ internal static class FieldEffects
         {
             _actor = cast.Actor;
             _expires = cast.Start + Balance.ScarecrowSeconds;
-            _decoy = new Transform { position = new Vector3(cast.X, cast.Y, cast.Z) };
+            _decoy = new Transform { position = new Vector3(cast.X, cast.Y, cast.Z), rotation = Quaternion.Euler(0, cast.Yaw, 0) };
+            var chef = GameManager.instance.ChefControllers.Find(candidate => candidate.NetworkObjectId == cast.Actor);
+            Sentry.Watch(chef, _decoy, cast.Start);
             UiProbe.Doubles++;
         }
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)

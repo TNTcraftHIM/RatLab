@@ -155,16 +155,6 @@ public sealed partial class Panel
         return true;
     }
 
-    private static string VersionOf(string manifest, string id)
-    {
-        if (manifest == null)
-            return null;
-        foreach (string pair in manifest.Split('|'))
-            if (pair.StartsWith(id + "=", StringComparison.Ordinal))
-                return pair.Substring(id.Length + 1);
-        return null;
-    }
-
     private static string Summary(string host, string peer)
     {
         if (peer == null || host == null)
@@ -177,7 +167,7 @@ public sealed partial class Panel
             if (stop < 0)
                 continue;
             string module = part.Substring(0, stop);
-            string version = VersionOf(peer, module);
+            string version = LobbySync.VersionOf(peer, module);
             string name = module.Substring("ratlab.".Length);
             if (version == null)
                 return Text["lobby.missing"] + " " + name;
@@ -214,8 +204,8 @@ public sealed partial class Panel
         else
             foreach (var module in names)
             {
-                var own = VersionOf(peer, module);
-                var expected = VersionOf(host, module);
+                var own = LobbySync.VersionOf(peer, module);
+                var expected = LobbySync.VersionOf(host, module);
                 string status = own == null ? Text["lobby.missing"] : expected == null
                     ? (host == null ? own : $"{own} · {Text["lobby.extra"]}") :
                     expected == own ? own : $"{own} · {Text["lobby.mismatch"]} ({expected})";
@@ -259,8 +249,8 @@ public sealed partial class Panel
             return;
         }
         _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));
-        _drawing.Note(host != null ? Text.Format("lobby.version", VersionOf(host, Id)) : Text["lobby.host-unknown"]);
-        _drawing.Note(Text.Format("lobby.your-version", VersionOf(LobbySync.Local, Id) ?? Version));
+        _drawing.Note(host != null ? Text.Format("lobby.version", LobbySync.VersionOf(host, Id)) : Text["lobby.host-unknown"]);
+        _drawing.Note(Text.Format("lobby.your-version", LobbySync.VersionOf(LobbySync.Local, Id) ?? Version));
         if (_memberOffset >= players.Count)
             _memberOffset = 0;
         int index = 0;

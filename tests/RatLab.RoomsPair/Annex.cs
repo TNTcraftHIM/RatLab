@@ -85,17 +85,31 @@ public sealed partial class TrioProbe
         _draws++;
     }
 
-    private static bool Open(Vector3 point, Vector3 direction)
+    private static void CheckGate(Vector3 point, Vector3 direction, string wall)
     {
-        foreach (float height in new[] { .14f, 1.25f, 2.4f })
-            foreach (int side in new[] { -1, 1 })
-            {
-                var start = point + Vector3.up * height - direction * (side * .57f);
-                if (Physics.RaycastAll(start, direction * side, 1.14f, Physics.DefaultRaycastLayers,
-                    QueryTriggerInteraction.Ignore).Any(hit => !hit.collider.GetComponentInParent<PlayerController>()))
-                    return false;
-            }
-        return true;
+        int rays = 0, floors = 0;
+        foreach (float offset in new[] { -.4f, 0f, .4f })
+        {
+            var sample = point + Vector3.Cross(Vector3.up, direction) * offset;
+            if (Physics.RaycastAll(sample + Vector3.up * .1f, Vector3.down, .25f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore).Any(hit => hit.collider.name == "Flush threshold" && Mathf.Abs(hit.point.y) < .01f))
+                floors++;
+            foreach (float height in new[] { .14f, 1.25f, 2.4f })
+                foreach (int side in new[] { -1, 1 })
+                {
+                    var start = sample + Vector3.up * height - direction * (side * .57f);
+                    var hits = Physics.RaycastAll(start, direction * side, 1.14f, Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore).Where(hit => !hit.collider.GetComponentInParent<PlayerController>()).ToArray();
+                    // 原图每一条射线都应命中原通风墙。一件纸箱挡住其中一条不足以证明墙已恢复。
+                    if (Annex > 0 ? hits.Length != 0 : !hits.Any(hit => hit.collider.transform.root.name == wall))
+                        throw new InvalidOperationException($"Wrong west wall {wall} offset={offset} height={height} side={side}: " +
+                            string.Join(",", hits.Select(hit => hit.collider.name)));
+                    rays++;
+                }
+        }
+        if (floors != (Annex > 0 ? 3 : 0))
+            throw new InvalidOperationException($"Wrong threshold coverage at {wall}: {floors}/3");
+        Log($"GATE wall={wall} rays={rays} threshold={floors}");
     }
 
     private static string VerifyAnnex()
@@ -110,9 +124,8 @@ public sealed partial class TrioProbe
             Vector3.Distance(_sink.transform.position, NativeSink) < .012f && _bell.IsSpawned && _sink.IsSpawned &&
             Vector3.Distance(_bell.AlertTransform.position, _expectedBell) < .5f &&
             _bell.RingTimesVar.Value == 0 && Points() == 0, "expected service bell, original sink, clean score");
-        bool office = Open(new Vector3(-9, 0, -7), Vector3.back);
-        bool store = Open(new Vector3(-6, 0, -16), Vector3.right);
-        Require(office == (Annex > 0) && store == (Annex > 0), "two west doorways match mode");
+        CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
+        CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
         Require(Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None).Any(x =>
             Vector3.Distance(Game.RatCage.transform.position, x.transform.position) < .04f) &&
             Object.FindObjectsByType<RatSpawn>(FindObjectsSortMode.None).Any(x => !x.InLevel &&
@@ -153,14 +166,25 @@ public sealed partial class TrioProbe
             else
                 location = Annex == 1 ? "备货间" : "值班室";
             string label = plans.Single(p => p.MyGoal == goal).GoalText.text;
+            string title = label.Split('\n').First();
             string detail = label.Split('\n').Last();
             string shortLine = PlanElement.GetGoalText(goal, preferShort: true, addLocation: true);
             string kitchen = Location.Kitchen.TranslateEnum();
-            Log($"LABEL goal={goal} location={location} card={detail} short={shortLine}");
-            Require(detail.Contains(location) && !detail.Contains(kitchen) && !detail.Contains("Kitchen") &&
-                shortLine.Contains("(" + location + ")") && !shortLine.Contains("(" + kitchen + ")") &&
+            string expected = goal == GameGoal.RingBell ? "连续敲响服务铃" : "让水槽溢水";
+            Log($"LABEL goal={goal} location={location} title={title} card={detail} short={shortLine}");
+            Require(title == "• " + expected && detail.Contains(location) && !detail.Contains(kitchen) && !detail.Contains("Kitchen") &&
+                shortLine == title + " <size=70%>(" + location + ")</size>" &&
                 screen.TodoText.text.Contains(shortLine), "native long and short locations");
         }
+    }
+
+    private static void CheckNotice(GameGoal goal)
+    {
+        string expected = Rat.UserNameVar.Value.ToString() +
+            (goal == GameGoal.RingBell ? "连续敲响了服务铃！" : "让水槽溢水了！");
+        var notices = Canvas.GetScreen<GameScreen>().GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
+        Require(notices.Count(n => n.MessageText.text == expected) == 1, "single completion message with current location");
+        Log($"NOTICE goal={goal} title={expected}");
     }
 
     private static IEnumerable<Func<bool>> RingAnnex()
@@ -191,6 +215,7 @@ public sealed partial class TrioProbe
         }
         yield return Until("native annex bell point", () => Game.GoalCompleted(GameGoal.RingBell) &&
             _bell.RingTimesVar.Value == count && Points() == 1 && Game.RestaurantRatingVar.Value == 3, 50);
+        CheckNotice(GameGoal.RingBell);
         var active = Game.GetCurrentGoals().ToArray();
         Require(active.Length == 2 && !active.Contains(GameGoal.RingBell) && Game.ChosenGoals.Count == 5 &&
             Game.GoalCountVar.Value == 4 && Game.CurrentGameState.Value == GameState.InGame &&

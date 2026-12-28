@@ -106,7 +106,6 @@ internal static partial class RoomChecks
     {
         var rat = Exercises.Mice[0];
         var bell = Object.FindAnyObjectByType<BellInteractable>();
-        var cc = rat.CharacterController;
         int spot = NativeAnnex.Spot;
         string label = (office ? "annex office jump " : "annex storage jump ") + spot;
         if (!bell || !bell.IsSpawned || !rat.CanControlCharacter() || !rat.InFirstPersonVar.Value ||
@@ -115,7 +114,6 @@ internal static partial class RoomChecks
             Check(label + " requires the original bell and a controlled rat", false);
             yield break;
         }
-        var point = bell.transform.position;
         // 起跳点按台边和鼠控制器的半径留出助跑。高书桌要等接近跳跃顶点才能越过桌沿。
         var (face, run) = (office, spot) switch
         {
@@ -127,7 +125,16 @@ internal static partial class RoomChecks
             (true, 2) => (Vector3.right, 1.175f),
             _ => throw new System.ArgumentOutOfRangeException(nameof(spot))
         };
-        var start = LayoutDrills.Flat(point) - face * run;
+        yield return ApproachNativeBell(label, office, face, run, 0);
+    }
+
+    private static IEnumerator ApproachNativeBell(string label, bool office, Vector3 face, float run, float floor)
+    {
+        var rat = Exercises.Mice[0];
+        var cc = rat.CharacterController;
+        var bell = RoomStations.Bell;
+        var point = bell.transform.position;
+        var start = LayoutDrills.Flat(point) - face * run + Vector3.up * floor;
         var target = point - face * .245f;
         if (!LayoutDrills.Supported(rat, start, bell.transform) || !LayoutDrills.Supported(rat, target, bell.transform))
         {
@@ -161,14 +168,14 @@ internal static partial class RoomChecks
                 longest = Mathf.Max(longest, Vector3.Distance(current, previous));
                 previous = current;
                 if (!rat.CanControlCharacter() || rat.IsHeldByChef || rat.GetCurrentTeleport() ||
-                    rat.HeldObject || rat.IsStunnedOrDead() || y < -.08f || longest > .16f)
+                    rat.HeldObject || rat.IsStunnedOrDead() || y < floor - .08f || longest > .16f)
                     break;
                 if (requested && !cc.isGrounded)
                 {
                     LayoutInput.Jump = false;
-                    flying |= y > .08f;
+                    flying |= y > floor + .08f;
                     // 货架下层的上沿仅 1.10 米，鼠跳到半高时要松开跳跃键。
-                    if (!office && !released && y >= .41f)
+                    if (!office && !released && y >= floor + .41f)
                         released = AnnexInput.Release = true;
                 }
                 if (flying && cc.isGrounded)

@@ -20,17 +20,31 @@ public sealed class RushTests
             for (float elapsed = 0; !done && elapsed < 1; elapsed += dt)
             {
                 var step = Step(phase, elapsed, dt);
-                Assert.InRange(step.Forward, 0f, 7f * dt);
+                Assert.InRange(step.Forward, 0f, (2f / .28f + .001f) * dt);
                 x += step.Forward;
                 y += step.Up;
                 peak = Math.Max(peak, y);
                 done = step.Done;
             }
             Assert.True(done);
-            Assert.Equal(phase == Toss ? 2f : 1f, x, 4);
+            Assert.Equal(phase == Push ? 1f : 2f, x, 4);
             Assert.Equal(0f, y, 4);
             Assert.Equal(phase == Toss ? 1.05f : 0f, peak, 2);
         }
+    }
+
+    [Fact]
+    public void ChargeTravelsTwoMetresInPointTwoEightSeconds()
+    {
+        var first = Step(Charge, 0, .14f);
+        var second = Step(Charge, .14f, .14f);
+        Assert.False(first.Done);
+        Assert.Equal(1f, first.Forward, 5);
+        Assert.True(second.Done);
+        Assert.Equal(1f, second.Forward, 5);
+        Assert.Equal(.58f, Lifetime(Charge), 5);
+        Assert.True(OnPath(.28f, 2f, 0, 0));
+        Assert.False(OnPath(.20f, 2f, 0, 0));
     }
 
     [Fact]
@@ -55,9 +69,9 @@ public sealed class RushTests
     [Fact]
     public void BatchedLocalPhysicsStepsCanFinishBeforeTheNextNetworkTick()
     {
-        Assert.False(OnPath(0, 1, 0, 0));
-        Assert.True(OnPath(0, 1, 0, 0, .16f));
-        Assert.False(OnPath(Lifetime(Charge), 1, 0, 0, .16f));
+        Assert.False(OnPath(0, 2, 0, 0));
+        Assert.True(OnPath(0, 2, 0, 0, .28f));
+        Assert.False(OnPath(Lifetime(Charge), 2, 0, 0, .28f));
     }
 
     [Fact]
@@ -66,7 +80,8 @@ public sealed class RushTests
         Assert.True(OnPath(.04f, .25f, .01f, .01f));
         Assert.True(OnPath(.3f, 1f, 0, 0));
         Assert.False(OnPath(.01f, 1f, 0, 0));
-        Assert.False(OnPath(.3f, 1.2f, 0, 0));
+        Assert.True(OnPath(.3f, 1.8f, 0, 0));
+        Assert.False(OnPath(.3f, 2.1f, 0, 0));
         Assert.False(OnPath(.3f, .4f, .7f, 0));
         Assert.False(OnPath(.3f, .4f, 0, 2f));
         Assert.False(OnPath(Lifetime(Charge), 1f, 0, 0));

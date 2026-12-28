@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v16";
+    internal const string Channel = "ratlab.advanced.v17";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -213,7 +213,7 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Trap)
+            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.Alert)
                 FieldEffects.Play(cast);
             return;
         }
@@ -237,7 +237,7 @@ internal static class Session
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
-        frame.Cue is >= Cue.None and <= Cue.Rooted && frame.Ovens is >= OvenProgress.Off and <= OvenProgress.ToiletsDone &&
+        frame.Cue is >= Cue.None and <= Cue.Watched && TaskProgress.Valid(frame.TaskProgress) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) && frame.HuntTier <= HuntRules.MaxTier &&
@@ -248,6 +248,7 @@ internal static class Session
         tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
         tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
         tuning.StrongCd is >= Tuning.StrongCdMin and <= Tuning.StrongCdMax &&
+        tuning.PullCost is >= Tuning.PullCostMin and <= Tuning.PullCostMax &&
         tuning.StrongCost is >= Tuning.StrongCostMin and <= Tuning.StrongCostMax &&
         tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&
         tuning.HuntSpeed is >= Tuning.HuntSpeedMin and <= Tuning.HuntSpeedMax &&

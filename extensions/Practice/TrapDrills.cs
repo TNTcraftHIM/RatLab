@@ -84,8 +84,7 @@ internal static partial class Exercises
         spot.y = box.max.y + .02f + Rat.CharacterController.transform.position.y - Rat.CharacterController.bounds.min.y;
         FaceRat(Rat, spot, spot + Vector3.right);
         Physics.SyncTransforms();
-        _aimPoint = box.center;
-        _aimUntil = Time.time + .32f;
+        BeginAim(box.center);
     }
 
     private static void StopHelping()
@@ -105,6 +104,7 @@ internal static partial class Exercises
         var helper = Mice[1];
         PlayerController next = Chef.IsControlled ? Rat : Rat.IsControlled ? helper : Chef;
         StopHelping();
+        _aimUntil = _helpAimUntil = 0;
         // 单人换角色共用同一张原生画布，避免把厨师刚收到的匿名警报带到鼠的视角。
         if (Chef.IsControlled && PracticeTrap.HasTriggeredVar.Value)
         {
@@ -127,18 +127,19 @@ internal static partial class Exercises
             _helpAimUntil = Time.time + .32f;
         }
         if (next == Chef && !Chef.IsHoldingItem)
-        {
-            _aimPoint = PracticeTrap.CheckCollider.bounds.center;
-            _aimUntil = Time.time + .32f;
-        }
+            BeginAim(PracticeTrap.CheckCollider.bounds.center);
         Physics.SyncTransforms();
-        GameCamera.instance.HardsetPosition();
+        SnapView();
         LocalView.Receive(Jobs.State(next));
     }
 
     private static void ObserveTraps()
     {
-        if (Time.time < _helpAimUntil && Mice[1].IsControlled)
+        if (Time.time >= _helpAimUntil || !Mice[1].IsControlled)
+            return;
+        if (Steering())
+            _helpAimUntil = 0;
+        else
             Mice[1].FirstPersonCameraPosition.LookAt(Rat.CharacterController.bounds.center);
     }
 

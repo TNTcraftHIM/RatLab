@@ -48,8 +48,7 @@ internal static class BranchLab
         }
         var chef = Exercises.Chef;
         float feet = chef.CharacterController.height * .5f - chef.CharacterController.center.y;
-        chef.TeleportTo(RoomProps.ChefSpawn + Vector3.up * (feet + .04f), Quaternion.LookRotation(Vector3.left));
-        chef.CameraPositionTransform.localRotation = Quaternion.identity;
+        Exercises.PlaceChef(RoomProps.ChefSpawn + Vector3.up * (feet + .04f), Vector3.left, 0);
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
         Room.Trace($"分店 #{Plan.Seed} {Plan.LayoutName} · 铃 {Plan.Bell} 水槽 {Plan.Valve}");
@@ -89,9 +88,8 @@ internal static class BranchLab
         if (chef.IsControlled)
         {
             var cc = chef.CharacterController;
-            chef.TeleportTo(cell + Vector3.up * (cc.height * .5f - cc.center.y + .04f),
-                Quaternion.LookRotation(_valve ? Vector3.back : Vector3.forward));
-            chef.CameraPositionTransform.localEulerAngles = Vector3.right * (_valve ? 12 : 42);
+            Exercises.PlaceChef(cell + Vector3.up * (cc.height * .5f - cc.center.y + .04f),
+                _valve ? Vector3.back : Vector3.forward, _valve ? 12 : 42);
         }
         else if (!rat.IsHeldByChef && !rat.IsInCage())
         {

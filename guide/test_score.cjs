@@ -37,7 +37,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
-      "32 套", "双炉齐鸣", "两厕都堵", "任务锁定", "强化鼠夹", "41 项技能参数",
+      "384 套", "扩展任务池", "双炉齐鸣", "两厕都堵", "留条缝", "任务锁定", "强化鼠夹", "41 项技能参数",
+      "飞鼠", "萨满", "35 点", "前后移动短暂变慢", "不会自动回正", "食物不会触发鼠夹",
+      "实点表示预计接触点", "细圈表示判定范围", "撞墙不溅射",
+      "回声者", "敲锅听声", "守望者", "稻草人", "被抱时连按 F 拉扯厨师", "每次花 5 点",
+      "至少间隔 0.2 秒", "0.28 秒内冲出最多 2 米", "1.05 米", "连续看见同一只自由鼠 1.2 秒",
+      "落地后可立即手动抓鼠，提前按无效",
       "每吃完一份食物，报点剩余冷却减少 3 秒", "饱食度始终全满", "按 Y 拿三角奶酪",
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
@@ -51,8 +56,11 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const stale = page.match(/__(?:VERSION|SLOTS)__|弧线预警|看到弧线就横移|预警后中断或投空/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
   }
-  for (const key of ["Scarecrow", "StrongCd", "StrongCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExtraTasks"])
+  for (const key of ["Scarecrow", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
+  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（6 项）",
+    "快躲开，稻草人要报警了！", "视距 10 米", "垂直视角 75°", "16∶9"])
+    assert.ok(html.includes(key), key);
 });
 
 test("the offline planner matches the full roster, solo bans, repeats and rotation", () => {
@@ -73,9 +81,9 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.equal(ally.name, "内鬼鼠");
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
   const shepherd = stylePool(2).find(s => s.name === "牧羊人");
-  const bowler = stylePool(2).find(s => s.name === "保龄球投手");
-  const listener = stylePool(2).find(s => s.name === "敲锅听声");
-  const cloak = stylePool(2).find(s => s.name === "隐身鬼");
+  const bowler = stylePool(2).find(s => s.name === "投掷手");
+  const listener = stylePool(2).find(s => s.name === "回声者");
+  const cloak = stylePool(2).find(s => s.name === "隐行者");
   const hunter = stylePool(1).find(s => s.name === "追猎者");
   assert.equal(stylePool(2).length, 6);
   assert.deepEqual(stylePool(2).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
@@ -144,9 +152,41 @@ test("zero effect is zero even if used, a paid miss is not a rejected cast", () 
   assert.equal(find("shaman.thunder").cases[2].used, true);
   assert.deepEqual(points("strongman.rush").slice(-2), [0, 0]);
   assert.deepEqual(find("strongman.rush").cases.slice(-2).map(c => c.used), [true, false]);
-  assert.deepEqual(points("scarecrow.double"), [7, 5, 4, 0]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [9, 7, 6, 0]);
+});
+
+test("the sentry's alarm is local and its return is optional, with a capped second result", () => {
+  const id = "scarecrow.double", m = find(id);
+  assert.deepEqual(points(id), [7, 7, 6, 5, 5, 4, 0]);
+  assert.deepEqual(m.cases.map(c => Budget.profile(m, c).C), [1, 1, 0, 0, 1, 1, 1]);
+  assert.deepEqual(Budget.score(model, m, m.cases[0]), {direct:8, primary:4, extra:2, value:7});
+  const without = Budget.score(model, m, m.cases[0], "alarm");
+  assert.equal(without.direct, 7);
+  assert.equal(without.value, 7);
+  const modified = structuredClone(model);
+  modified.types.alarm.points = 2;
+  assert.deepEqual(points(id, modified), [7, 7, 7, 5, 6, 4, 0]);
+  assert.deepEqual(points("listen.ping", modified), points("listen.ping"));
+});
+
+test("a tug uses strength without sharing the charge timer or awarding an escape", () => {
+  const r = structuredClone(actor("strongman")), [rush, tug] = r.moves;
+  assert.deepEqual(points("strongman.tug"), [4, 0, 0]);
+  assert.deepEqual(tug.cases.map(c => c.used), [true, true, false]);
+  assert.equal(Budget.peak(model, r), 7);
+  const changed = structuredClone(model);
+  changed.types.free.points = 1;
+  changed.types.shove.points = 1;
+  assert.deepEqual(points("strongman.tug", changed), [4, 0, 0]);
+  Budget.adjust(r, tug, "F", 0);
+  assert.equal(rush.budget.F, 2);
+  assert.equal(Budget.peak(model, r), 7);
+  const [head, ...rows] = Budget.table(model, [r]);
+  const forTug = rows.filter(row => row[head.indexOf("动作 ID")] === tug.id);
+  assert.deepEqual(forTug.map(row => row[head.indexOf("局面分")]), [2, 0, 0]);
+  assert.deepEqual(forTug.map(row => row[head.indexOf("角色上限")]), [7, 7, 7]);
+  assert.deepEqual(forTug.map(row => row[head.indexOf("发动")]), ["是", "是", "否"]);
 });
 
 test("a second strike extends the initial timer even on a miss and both marks count once", () => {

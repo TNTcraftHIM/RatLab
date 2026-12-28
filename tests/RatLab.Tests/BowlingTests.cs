@@ -69,9 +69,21 @@ public sealed class BowlingTests
         float bottle = BowlingRules.BottleRadius(.059269f, .237076f, -2f, .5f);
         Assert.Equal(.059269f, bottle, 6);
         Assert.Equal(.059269f, BowlingRules.BottleRadius(.118538f, .118538f, 1f, 1f), 6);
-        Assert.Equal(.179269f, bottle + .10f + BowlingRules.BottleMargin, 6);
-        Assert.Equal(.30f, .10f + .10f + BowlingRules.RatMargin, 4);
+        Assert.Equal(.179269f, BowlingRules.ContactRadius(bottle, .10f, bottle: true), 6);
+        Assert.Equal(.30f, BowlingRules.ContactRadius(.10f, .10f, bottle: false), 4);
+        Assert.Equal(.35f, BowlingRules.ContactRadius(.10f, .15f, bottle: false), 4);
         Assert.Equal(.40f, BowlingRules.Splash, 4);
+    }
+
+    [Fact]
+    public void SplashRequiresABottleAndAnUpwardSurfaceAboveTheOriginalThreshold()
+    {
+        Assert.True(BowlingRules.CanSplash(true, 1f));
+        Assert.True(BowlingRules.CanSplash(true, .6501f));
+        Assert.False(BowlingRules.CanSplash(true, .65f));
+        Assert.False(BowlingRules.CanSplash(true, 0f));
+        Assert.False(BowlingRules.CanSplash(true, -1f));
+        Assert.False(BowlingRules.CanSplash(false, 1f));
     }
 
     [Fact]

@@ -11,7 +11,7 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.16";
+    public const string Version = "0.0.17";
 
     public static event Action<Panel> RoomOptions
     {
@@ -28,6 +28,9 @@ public sealed partial class Panel : BaseUnityPlugin
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
     public int Present { get; private set; }
+
+    /// <summary>房主在大厅、加载和 Round.Started 中核对本机与每条在线连接的模块版本。未上报时返回 false。</summary>
+    public static bool AllHave(string id, string version) => LobbySync.AllHave(id, version);
 
     private static Action<Panel> _roomOptions, _gameOptions;
     private static Delegate[] _common = Array.Empty<Delegate>();

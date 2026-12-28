@@ -42,7 +42,7 @@ internal sealed class HostOptions
     private readonly Dictionary<Job, Option> _rats;
     private readonly Dictionary<ChefStyle, Option> _chefs;
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
-    private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _extra, _traps, _puzzles, _breath, _cage, _carry;
+    private readonly Option _all, _enabled, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _puzzles, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
@@ -57,7 +57,7 @@ internal sealed class HostOptions
         _goalLock = new Option(config, "Match", "GoalLock", () => Text["host.lock"], false);
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
             new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
-        _extra = new Option(config, "Match", "ExtraTasks", () => Text["host.extra"], false);
+        _expandedGoals = new Option(config, "Match", "ExpandedGoals", () => Text["host.expanded-goals"], true);
         _traps = new Option(config, "Match", "Traps", () => Text["host.traps"]);
         _puzzles = new Option(config, "Match", "Puzzles", () => Text["host.puzzles"]);
         _cage = new Option(config, "Match", "MoveEmptyCage", () => Text["host.cage"], false);
@@ -75,7 +75,7 @@ internal sealed class HostOptions
     public bool Ritual => _ritual.Enabled;
     public int GoalLockSeconds => _goalLock.Enabled
         ? System.Math.Min(MaxGoalLockSeconds, System.Math.Max(1, _goalLockSeconds.Value)) : 0;
-    public bool ExtraTasks => _extra.Enabled;
+    public bool ExpandedGoals => _expandedGoals.Enabled;
     public bool TrapsEnabled => _traps.Enabled;
     public bool PuzzleVariants => _puzzles.Enabled;
     public bool QuickCarry => _carry.Enabled;
@@ -106,7 +106,7 @@ internal sealed class HostOptions
         if (Fill)
             return;
         int slots = panel.Step(Text["rats.slots"], reset ? DefaultSlots : Slots, 0, _rats.Count);
-        if (_slots.Value != slots)
+        if (slots != Slots)
             _slots.Value = slots;
     }
 
@@ -158,9 +158,9 @@ internal sealed class HostOptions
         }
         panel.Note(Text["map.lock-trigger"]);
         panel.Note(Text["map.lock-final"]);
-        _extra.Draw(panel, reset);
-        panel.Note(Text["map.bonus"]);
-        panel.Note(Text["map.extra"]);
+        _expandedGoals.Draw(panel, reset);
+        panel.Note(Text["map.goals"]);
+        panel.Note(Text["map.draw"]);
     }
 
     private static bool DrawOptions(Panel panel, IEnumerable<Option> options)

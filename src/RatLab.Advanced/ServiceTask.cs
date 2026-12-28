@@ -1,0 +1,239 @@
+using System.Collections.Generic;
+using HarmonyLib;
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+// InitGoals 会缓存一次，扣星后原版又按编号查询一次。两次都要拿到同一个完成者。
+[HarmonyPatch]
+internal sealed class ServiceTask : IGameGoalObject
+{
+    public const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
+    private static readonly ServiceTask[] Cards = { new(Ovens), new(Toilets), new(Doors) };
+    private static ServiceGoals _goals;
+    private Interactable[] _targets;
+    private float _nextScan;
+    private PlayerController _actor;
+    private bool _finished;
+
+    private ServiceTask(GameGoal goal) => GameGoal = goal;
+
+    public GameGoal GameGoal { get; }
+    public PlayerController CompletedBy
+    {
+        get => ServiceGoals.Current(_actor);
+        set => _actor = value;
+    }
+
+    // CheckWinConditions 正在遍历原版共享列表，这里不能重调 GetCurrentGoals 或 GoalIsActive。
+    public bool IsCompleted => _goals != null && Round.Active && GoalLock.Until == 0 &&
+        Revealed(GameGoal) && Observe();
+
+    private bool Observe()
+    {
+        if (_finished)
+            return true;
+        if (!_goals.Tick(GameGoal, out var actor))
+            return false;
+        CompletedBy = actor;
+        _finished = true;
+        return true;
+    }
+
+    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors;
+    private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
+
+    // 原版只揭晓头两项未完成任务。直接读清单和完成集合，不改动遍历中的 currentGoals。
+    private static bool Revealed(GameGoal goal)
+    {
+        var game = GameManager.instance;
+        if (!game || game.ChosenGoals == null)
+            return false;
+        int visible = 0;
+        for (int i = 0; i < game.ChosenGoals.Count && visible < 2; i++)
+        {
+            var candidate = (GameGoal)game.ChosenGoals[i];
+            if (game.GoalCompleted(candidate))
+                continue;
+            if (candidate == goal)
+                return true;
+            visible++;
+        }
+        return false;
+    }
+
+    // 客机的任务清单可能晚于 InitGoals 到达。这里只登记可查的编号，不改原版候选池。
+    [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "GetAllGoals")]
+    private static void GetAllGoals(List<GameGoal> __result)
+    {
+        foreach (var card in Cards)
+        {
+            card.ClearTargets();
+            __result.Add(card.GameGoal);
+        }
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "GetObjectForGoal")]
+    private static bool GetObjectForGoal(GameGoal goal, ref IGameGoalObject __result)
+    {
+        if (!IsCustom(goal))
+            return true;
+        __result = Card(goal);
+        return false;
+    }
+
+    // 原版已按笼位和互斥规则抽完，并激活录像带或安眠药、生成保险柜便签。
+    // 固定这些槽，给剩余原版样本依次加入可玩的新候选。只替换，不增加星数或备用位。
+    public static void Draw(GameManager game)
+    {
+        Reset();
+        if (!Round.Active || game != GameManager.instance || game.ChosenGoals == null || game.ChosenGoals.Count == 0)
+            return;
+        var chosen = game.ChosenGoals;
+        var slots = new List<int>(chosen.Count);
+        for (int i = 0; i < chosen.Count; i++)
+        {
+            var goal = (GameGoal)chosen[i];
+            if (IsCustom(goal))
+            {
+                _goals = new ServiceGoals();
+                return;
+            }
+            if (goal is not (GameGoal.PlayTape or GameGoal.SleepingPill or GameGoal.OpenSafe))
+                slots.Add(i);
+        }
+        if (slots.Count == 0)
+            return;
+
+        int seen = System.Math.Max(slots.Count, game.GetPickableGoals().Count - (chosen.Count - slots.Count));
+        var hand = new GameGoal[slots.Count];
+        for (int i = 0; i < slots.Count; i++)
+            hand[i] = (GameGoal)chosen[slots[i]];
+
+        void Offer(GameGoal goal, bool available)
+        {
+            if (!available)
+                return;
+            int index = Random.Range(0, ++seen);
+            if (index < hand.Length)
+                hand[index] = goal;
+        }
+
+        Offer(Ovens, ServiceGoals.CanCook());
+        Offer(Toilets, ServiceGoals.CanClog());
+        Offer(Doors, ServiceGoals.CanUseDoors());
+        for (int i = 0; i < hand.Length; i++)
+        {
+            if (!IsCustom(hand[i]))
+                continue;
+            _goals ??= new ServiceGoals();
+            chosen[slots[i]] = (int)hand[i];
+        }
+    }
+
+    public static int Progress { get; private set; }
+
+    public static int Status(GameGoal goal) => goal switch
+    {
+        Ovens => TaskProgress.Ovens(Progress),
+        Toilets => TaskProgress.Toilets(Progress),
+        Doors => TaskProgress.Doors(Progress),
+        _ => 0
+    };
+
+    public static void Receive(int packed)
+    {
+        if (!Round.Active && TaskProgress.Valid(packed))
+            Progress = packed;
+    }
+
+    private void ClearTargets()
+    {
+        _targets = null;
+        _nextScan = 0;
+    }
+
+    // 侦察在各端按本人位置选点。找到后复用场景对象，进度只读房主同步的状态。
+    internal static Component FindNearest(GameGoal goal, Vector3 origin)
+    {
+        if (!IsCustom(goal) || !Revealed(goal))
+            return null;
+        var card = Card(goal);
+        if (card._targets == null && !ServiceGoals.ScanDue(ref card._nextScan))
+            return null;
+        var targets = card._targets ??= goal switch
+        {
+            Ovens => OvenPair.Find(),
+            Toilets => Object.FindObjectsByType<ClogToiletInteractable>(FindObjectsSortMode.None),
+            _ => ServiceGoals.FindDoors()
+        };
+        if (targets == null || targets.Length != (goal == Doors ? 3 : 2))
+            return null;
+        int status = Status(goal);
+        float shortest = float.PositiveInfinity;
+        Component nearest = null;
+        for (int i = 0; i < targets.Length; i++)
+        {
+            var target = targets[i];
+            if (!target || !target.IsSpawned || !target.isActiveAndEnabled || !Pending(target, i, status))
+                continue;
+            float distance = (target.transform.position - origin).sqrMagnitude;
+            if (distance >= shortest)
+                continue;
+            shortest = distance;
+            nearest = target;
+        }
+        return nearest;
+    }
+
+    private static bool Pending(Interactable target, int index, int status) => target switch
+    {
+        MicrowaveTimerInteractable oven => oven.MicrowaveDoor && oven.MicrowaveDoor.IsSpawned &&
+            oven.MicrowaveDoor.isActiveAndEnabled && status != (int)OvenProgress.Done &&
+            status != (int)(index == 0 ? OvenProgress.Kitchen : OvenProgress.Storage),
+        ClogToiletInteractable bowl => bowl.ClogCheckCollider && bowl.ClogCheckCollider.enabled &&
+            bowl.ClogCheckCollider.gameObject.activeInHierarchy && status != (int)OvenProgress.ToiletsDone &&
+            status != (int)(bowl.IsMaleToilet ? OvenProgress.Male : OvenProgress.Female),
+        BigRotatingDoorInteractable door => door.CanBeInteractedBy(null) && status is not (2 or 3 or 9) &&
+            ServiceGoals.Gap(door) == (status == 8 || status >= 10),
+        _ => false
+    };
+
+    internal static void Pause() => _goals?.Pause();
+
+    public static bool Tick()
+    {
+        if (_goals == null || !Round.Active)
+            return false;
+        if (GoalLock.Until > 0)
+            Pause();
+        else
+        {
+            foreach (var card in Cards)
+                if (Revealed(card.GameGoal))
+                    card.Observe();
+        }
+        double remaining = System.Math.Min(2, _goals.DoorRemaining);
+        int doors = _goals.DoorRearm ? 8 : remaining > 0 ? 10 + (int)System.Math.Ceiling(remaining * 10) :
+            _goals.DoorCount;
+        int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, (int)_goals.ToiletState, doors);
+        if (Progress == next)
+            return false;
+        Progress = next;
+        return true;
+    }
+
+    public static void Reset()
+    {
+        _goals?.Dispose();
+        _goals = null;
+        Progress = 0;
+        foreach (var card in Cards)
+        {
+            card.ClearTargets();
+            card._finished = false;
+            card.CompletedBy = null;
+        }
+    }
+}

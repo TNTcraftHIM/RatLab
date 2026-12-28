@@ -373,9 +373,22 @@ footer {
   line-height: 1.8;
   margin-bottom: 13px;
 }
-.idea p + p {
+.idea p + p,
+.throw-guide + p {
   font-size: 14px;
   color: var(--soft);
+}
+.throw-guide {
+  margin: 0 0 14px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.throw-guide svg {
+  display: block;
+  width: 100%;
+  margin-bottom: 7px;
+  background: var(--ink);
+  border-radius: 9px;
 }
 .idea .foot {
   margin-top: auto;

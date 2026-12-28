@@ -14,6 +14,45 @@ internal static partial class RoomChecks
 
     private static readonly GameGoal[] WallPair = { GameGoal.TriggerAlarm, GameGoal.ChewCables };
 
+    // 消耗原生道具的测试各用一局，不能复用上一项留下的物品和计分。
+    private static IEnumerator CheckStationSection(string section)
+    {
+        if (!Room.HasArg("-ratlab-verify") || !Room.Silent || !Round.Active ||
+            !GameManager.instance.InTestModeVar.Value || GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
+        {
+            Check("station checks require an isolated original restaurant", false);
+            yield break;
+        }
+        switch (section)
+        {
+            case "tv":
+                yield return CheckTVStations();
+                break;
+            case "coffee":
+                yield return CheckCoffeeStations();
+                break;
+            case "safe":
+                yield return CheckSafeStations();
+                break;
+            case "phone":
+                Room.Select(Course.Layout);
+                yield return Delay(.45f);
+                yield return CheckPhoneClue();
+                break;
+            case "wine":
+                Room.Select(Course.Layout);
+                yield return Delay(.45f);
+                yield return CheckWineStations();
+                break;
+            case "wiring":
+                yield return CheckCrossRoomCables();
+                break;
+            default:
+                Check("known station section " + section, false);
+                break;
+        }
+    }
+
     private static int[] LayoutGoals()
     {
         var chosen = GameManager.instance.ChosenGoals;
@@ -26,7 +65,6 @@ internal static partial class RoomChecks
         chosen.Clear();
         foreach (int goal in goals)
             chosen.Add(goal);
-        GameCanvas.instance.GetScreen<GameScreen>().UpdateTodo();
     }
 
     private static Vector3 ButtonHome(NewAlarmInteractable alarm) =>
@@ -98,16 +136,19 @@ internal static partial class RoomChecks
                     Vector3.Distance(x.transform.position, pentagram.transform.position) < .8f) == 5 &&
                 pentagram.UsesLeftVar.Value == 3);
             Snapshot("ritual");
-            for (int i = 0; i < Restaurant.Goals.Length; i++)
+            for (int i = 1; i < Seating.Objects; i++)
             {
                 Exercises.NextTable();
                 yield return Delay(.38f);
-                int site = Seating.Site(firstPlan, i + 1);
-                var goal = Restaurant.Goals[i];
-                Check("map label " + goal, goal.GetGoalLocation() == Restaurant.Room(site));
-                Check("tour room label " + goal, Exercises.Station.Contains(Restaurant.SiteName(site)));
+                int site = Seating.Site(firstPlan, i);
+                foreach (var goal in Restaurant.Goals.Where(g => Restaurant.Station(g) == i))
+                    Check("map label " + goal, goal.GetGoalLocation() == Restaurant.Room(site));
+                Check("tour room label " + i, Exercises.Station.Contains(Restaurant.SiteName(site)) &&
+                    (i < 5 || Exercises.Station.Contains(LayoutDrills.Label(i))));
                 Snapshot("station-" + i);
             }
+            Exercises.NextTable();
+            Check("tour cycles back to the altar", Exercises.Station.Contains("复活法阵"));
             Room.Select(Course.Layout);
             yield return Delay(.4f);
             Check("reshuffle changes altar", Seating.Site(Restaurant.Layout, 0) != altar);
@@ -118,7 +159,7 @@ internal static partial class RoomChecks
                 Check("wall pair ready in the local round", false);
                 yield break;
             }
-            yield return CheckWallRoutes(alarm, box, cables);
+            yield return CheckWallRoutes(alarm, box, cables, Seating.DiningAlarm, Seating.EastBox);
             // 先查已经完成的机关能否带着进度回家，再由练习房还原题目。
             Restaurant.Apply(0);
             yield return Delay(.35f);
@@ -179,7 +220,7 @@ internal static partial class RoomChecks
         var saved = LayoutGoals();
         try
         {
-            // 练习模式允许全部任务。让六个真实任务卡都执行原版 Update，短清单只显示前两个。
+            // 练习模式允许全部任务。让真实任务卡都执行原版 Update，短清单只显示前两个。
             LayoutGoals(WallPair.Concat(Restaurant.Goals.Except(WallPair)).Select(g => (int)g));
             yield return CheckStationPlans();
         }
@@ -204,30 +245,73 @@ internal static partial class RoomChecks
         var originals = Object.FindObjectsByType<HighlightIfActive>(FindObjectsSortMode.None).Length;
         var landings = new HashSet<(int, int)>();
         var rows = new HashSet<string>();
+        var captions = new TextTable(typeof(Restaurant), "tasks");
         var buttonOffset = alarm.ButtonTarget.position - alarm.Button.position;
         var homeTurn = Quaternion.Inverse(Restaurant.Rotation(Seating.Site(Restaurant.Layout, 6))) * box.transform.rotation;
-        bool sample = Room.HasArg("-ratlab-v16-check") && !Room.HasArg("-ratlab-layout-check");
-        var plans = sample ? new[] { 1, 9, 17, 25, 32 } : Enumerable.Range(1, Seating.Plans).ToArray();
+        bool sample = Room.HasArg("-ratlab-v17-check") && !Room.HasArg("-ratlab-layout-check");
+        // 附属物每组挑一个换接线盒的方案，末组取 384，兼查餐厅警报和吧台接线盒。最后用 32 实操。
+        var plans = sample ? new[] { 1, 9, 17, 25, 32 } : Enumerable.Range(1, Seating.MainPlans - 1)
+            .Concat(Enumerable.Range(1, Seating.Plans / Seating.MainPlans - 2).Select(i => i * Seating.MainPlans + 17))
+            .Append(Seating.Plans)
+            .Append(Seating.MainPlans).ToArray();
         foreach (int n in plans)
         {
             int plan = Seating.Compose((n - 1) % Seating.Altars + 1, n);
             int Site(int station) => Seating.Site(plan, station);
             Vector3 Table(int station) => Restaurant.Place(Site(station));
-            rows.Add(string.Join(",", Enumerable.Range(1, 6).Select(Site)));
+            rows.Add(string.Join(",", Enumerable.Range(1, Seating.Objects - 1).Select(Site)));
             Restaurant.Apply(plan);
+            if (n == Seating.Plans)
+            {
+                Restaurant.Apply(plan + 1);
+                Restaurant.Apply(plan + 2);
+                Restaurant.Apply(-1);
+                Check("last allowed layout survives invalid altar and plan numbers",
+                    Restaurant.Layout == plan && Site(5) == Seating.DiningAlarm && Site(6) == Seating.BarBox);
+            }
             yield return null;
             yield return Delay(.10f);
             Check($"layout {n} applied without closed shelves", Restaurant.Layout == plan &&
-                !Seating.Uses(plan, 11) && !Seating.Uses(plan, 13));
+                !Seating.Uses(plan, 11) && !Seating.Uses(plan, 13) && !Seating.Uses(plan, 27));
+            if (Restaurant.Layout != plan)
+                yield break;
             var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
-            for (int i = 0; i < Restaurant.Goals.Length; i++)
+            foreach (var goal in Restaurant.Goals)
             {
-                var goal = Restaurant.Goals[i];
-                string location = Restaurant.SiteName(Site(i + 1));
+                int site = Site(Restaurant.Station(goal));
+                string location = Restaurant.SiteName(site);
                 var page = pages.FirstOrDefault(p => p.MyGoal == goal);
                 Check($"layout {n} short and Tab location {goal}", location.Length > 0 &&
-                    goal.GetGoalLocation() == Restaurant.Room(Site(i + 1)) &&
+                    goal.GetGoalLocation() == Restaurant.Room(site) &&
                     PlanElement.GetGoalText(goal, true, true).Contains(location) && page && page.GoalText.text.Contains(location));
+                string key = goal switch
+                {
+                    GameGoal.RingBell when site != 7 => "layout.bell",
+                    GameGoal.OpenSafe when site != 33 => "layout.safe",
+                    GameGoal.PushBottle when site != 36 => "layout.bottle",
+                    _ => null
+                };
+                if (key != null)
+                {
+                    string caption = captions[key];
+                    Check($"layout {n} neutral title for {goal} on Tab, todo and scout", page &&
+                        page.GoalText.text.Contains(caption) && PlanElement.GetGoalText(goal, true, true).Contains(caption) &&
+                        PlanElement.GetGoalText(goal, true).Contains(caption));
+                }
+                if (goal is GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe)
+                {
+                    string clueRoom = goal switch
+                    {
+                        GameGoal.SleepingPill => Restaurant.SiteName(Site(8)),
+                        GameGoal.PlayTape => Restaurant.SiteName(Site(10)),
+                        _ => SafeStations.ClueRoom(site).TranslateEnum()
+                    };
+                    string clue = Restaurant.ClueText(goal);
+                    Check($"layout {n} clue for {goal} appears on both lists only", clueRoom.Length > 0 &&
+                        clue.Contains(clueRoom) && page && page.GoalText.text.Contains(clue) &&
+                        PlanElement.GetGoalText(goal, true, true).Contains(clue) &&
+                        !PlanElement.GetGoalText(goal, true).Contains(clue));
+                }
             }
             Check($"layout {n} cached pair", screen.TodoText.text == screen.GetGoalsText() &&
                 WallPair.All(goal => screen.TodoText.text.Contains(PlanElement.GetGoalText(goal, true, true))));
@@ -252,7 +336,7 @@ internal static partial class RoomChecks
                 Mathf.Abs(Mathf.DeltaAngle(box.DoorHingeTransform.localEulerAngles.z, 160)) < .2f);
             bool Visible(Component device) => device.GetComponentsInChildren<MeshRenderer>().All(r => !r.forceRenderingOff);
             Check($"layout {n} devices remain visible", Visible(altar) && Visible(phone) && Visible(bell) && Visible(computer) &&
-                (Site(5) != Seating.DiningAlarm || Visible(alarm)) && (Site(6) != Seating.EastBox || Visible(box)));
+                (Site(5) != Seating.DiningAlarm || Visible(alarm)) && (Site(6) == 18 || Visible(box)));
             for (int station = 0; station < Seating.Objects; station++)
             {
                 int site = Site(station);
@@ -261,22 +345,25 @@ internal static partial class RoomChecks
                 Exercises.FocusStation(station);
                 yield return Delay(.45f);
                 var offset = mouse.CharacterController.transform.position - Table(station);
-                Check($"tour {site}/{station} lands on furniture", station >= 5
-                    ? LayoutDrills.Standing(mouse, LayoutDrills.Feet(site))
-                    : offset.y is > -.02f and < .48f && LayoutDrills.Flat(offset).magnitude < 1.1f);
+                Check($"tour {site}/{station} lands on furniture", station switch
+                {
+                    >= 5 and <= 8 or 11 or 12 => LayoutDrills.Standing(mouse, LayoutDrills.Feet(site)),
+                    >= 9 => mouse.CharacterController.isGrounded && LayoutDrills.Flat(offset).magnitude < 1.3f,
+                    _ => offset.y is > -.02f and < .48f && LayoutDrills.Flat(offset).magnitude < 1.1f
+                });
                 Room.Trace($"Tour {site}/{station} offset={offset}");
                 if (station == 0 || site is 9 or 12 || station >= 5)
                     Snapshot($"spot-{site}-{station}");
                 if (station >= 5)
                 {
-                    string label = station == 5 ? "警报器" : "接线盒";
-                    Check($"tour {site} displays the wall device and room", Exercises.Station.Contains(label) &&
+                    string label = LayoutDrills.Label(station);
+                    Check($"tour {site} displays the object and room", Exercises.Station.Contains(label) &&
                         Exercises.Station.Contains(Restaurant.SiteName(site)) && screen.GetComponentsInChildren<TMPro.TextMeshProUGUI>()
                             .Any(text => text.isActiveAndEnabled && text.text == Exercises.Station));
                 }
                 if (site == 17)
                     yield return SelectWallControl(site, alarm);
-                if (site == 18)
+                if (site is 18 or Seating.BarBox or Seating.DiningBox)
                     foreach (var cable in cables)
                         yield return SelectWallControl(site, cable);
             }
@@ -297,8 +384,11 @@ internal static partial class RoomChecks
             if (n == 1)
                 yield return CanReach(n, 4, computer.GetComponentsInChildren<NumpadInteractable>()[0], Table(4));
         }
-        int expected = sample ? 5 : 32;
-        Check($"{expected} unique layouts and four wall landings", rows.Count == expected && landings.Count(pair => pair.Item1 >= 5) == 4);
+        Check($"{plans.Length} unique layouts and all wall landings", rows.Count == plans.Length &&
+            landings.Count(pair => pair.Item1 is 5 or 6) == (sample ? 4 : 6));
+        if (!sample)
+            foreach (int site in Enumerable.Range(19, 19).Where(s => s != 27))
+                Check($"tour covers site {site}", landings.Any(pair => pair.Item2 == site));
     }
 
     private static IEnumerator CanReach(int row, int station, Interactable control, Vector3 top)
@@ -333,7 +423,13 @@ internal static partial class RoomChecks
         game.InTestModeVar.Value = false;
         LayoutInput.Book = true;
         var other = new[] { GameGoal.RingBell, GameGoal.PrankCall };
-        LayoutGoals(other.Concat(WallPair).Select(g => (int)g));
+        var locked = new[] { GameGoal.SleepingPill, GameGoal.PlayTape, GameGoal.OpenSafe };
+        LayoutGoals(other.Concat(WallPair).Concat(locked).Select(g => (int)g));
+        // 原版 Destroy 延至帧尾，末尾一张才是刚创建的保险箱卡片。
+        var parent = screen.PlanParent;
+        var last = parent.childCount == 0 ? null : parent.GetChild(parent.childCount - 1).GetComponent<PlanElement>();
+        Check("late native list hides queued safe before its first Update", last &&
+            last.MyGoal == GameGoal.OpenSafe && last.GoalText.text.Contains("???"));
         yield return Delay(.45f);
         bool Page(GameGoal goal, string text) =>
             screen.PlanParent.GetComponentsInChildren<PlanElement>().Any(p => p.MyGoal == goal &&
@@ -342,6 +438,8 @@ internal static partial class RoomChecks
             game.GetCurrentGoals().SequenceEqual(other) && screen.TodoList.localScale.x > .5f &&
             WallPair.All(g => Page(g, "???")) && GameGoal.TriggerAlarm.GetGoalLocation() == Location.Entrance &&
             Mathf.Abs(Mathf.DeltaAngle(box.DoorHingeTransform.localEulerAngles.z, 0)) < .2f);
+        Check("locked pickup and code locations stay hidden",
+            locked.All(g => Page(g, "???") && Restaurant.ClueText(g).Length == 0));
         LayoutGoals(WallPair.Concat(other).Select(g => (int)g));
         yield return Delay(.4f);
         Check("Tab reveals the moved pair only and the cable door opens", game.GetCurrentGoals().SequenceEqual(WallPair) &&
@@ -377,7 +475,13 @@ internal static partial class RoomChecks
     private static IEnumerator SelectWallControl(int site, Interactable control)
     {
         var rat = Exercises.Mice[0];
-        var face = site switch { Seating.EastBox => Vector3.right, 18 => Vector3.left, _ => Vector3.forward };
+        var face = site switch
+        {
+            Seating.EastBox => Vector3.right,
+            Seating.BarBox => Vector3.back,
+            18 => Vector3.left,
+            _ => Vector3.forward
+        };
         foreach (var delay in LayoutDrills.Aim(rat, control, face))
             yield return delay;
         string key = InputController.instance.GetActionDisplayString(control.InteractionKey);
@@ -393,21 +497,114 @@ internal static partial class RoomChecks
             !string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(prompt));
     }
 
-    private static IEnumerator CheckWallRoutes(NewAlarmInteractable alarm, ElectricalBox box, CutCableInteractable[] cables)
+    private static IEnumerator CheckCrossRoomCables()
     {
-        foreach (int site in new[] { Seating.DiningAlarm, Seating.EastBox })
+        var box = Object.FindAnyObjectByType<ElectricalBox>();
+        if (!box || !box.IsSpawned || box.CurrentCableIndexVar.Value != 0 || Restaurant.Layout != 0)
+        {
+            Check("a fresh cable box is present", false);
+            yield break;
+        }
+        var cables = box.GetComponentsInChildren<CutCableInteractable>();
+        if (cables.Length != 4 || cables.Any(c => !c.IsSpawned || !c.BrokenCable || c.BrokenCable.activeSelf))
+        {
+            Check("four working cables for cross-room routes", false);
+            yield break;
+        }
+        var home = new Pose(box.transform.position, box.transform.rotation);
+        var owner = box.CompletedBy;
+        var saved = LayoutGoals();
+        var move = DrillInput.Move;
+        void ResetBox()
+        {
+            box.CurrentCableIndexVar.Value = 0;
+            box.CompletedBy = owner;
+            foreach (var wire in cables)
+            {
+                wire.BrokenCable.SetActive(false);
+                wire.gameObject.SetActive(true);
+            }
+        }
+        try
+        {
+            Room.Select(Course.Layout);
+            yield return Delay(.5f);
+            LayoutGoals(new[] { (int)GameGoal.ChewCables });
+            foreach (int site in new[] { Seating.BarBox, Seating.DiningBox })
+            {
+                int layout = Enumerable.Range(1, Seating.Plans).Select(p => Seating.Compose(2, p))
+                    .First(p => Seating.Site(p, 6) == site);
+                Restaurant.Apply(layout);
+                yield return Delay(.4f);
+                Check($"cable box {site} and open door", Restaurant.Layout == layout &&
+                    GameGoal.ChewCables.GetGoalLocation() == Restaurant.Room(site) &&
+                    Near(box.transform.position, Restaurant.Place(site)) &&
+                    Quaternion.Angle(box.transform.rotation, Restaurant.Rotation(site) * home.rotation) < .1f &&
+                    Mathf.Abs(Mathf.DeltaAngle(box.DoorHingeTransform.localEulerAngles.z, 160)) < .2f);
+                if (Restaurant.Layout != layout)
+                    yield break;
+                yield return CheckWallRoutes(null, box, cables, site);
+                // 记录复位前的实际进度。即使到达或选线失败，也独立检查原位置和已完成的步骤有没有改变。
+                bool solved = box.IsCompleted && box.CompletedBy == Exercises.Mice[0] &&
+                    cables.All(c => !c.gameObject.activeSelf && c.BrokenCable.activeInHierarchy);
+                int progress = box.CurrentCableIndexVar.Value;
+                var credited = box.CompletedBy;
+                var models = cables.Select(c => (c.gameObject.activeSelf, c.BrokenCable.activeInHierarchy)).ToArray();
+                Room.Trace($"Cable box {site} before restore index={progress} solved={solved}");
+                Restaurant.Apply(0);
+                yield return Delay(.2f);
+                Check($"cable box {site} restores original pose and keeps progress", box.CurrentCableIndexVar.Value == progress &&
+                    box.CompletedBy == credited && Near(box.transform.position, home.position) &&
+                    Quaternion.Angle(box.transform.rotation, home.rotation) < .1f &&
+                    cables.Select(c => (c.gameObject.activeSelf, c.BrokenCable.activeInHierarchy)).SequenceEqual(models));
+                Check($"cable box {site} restores with original completion", solved && box.IsCompleted &&
+                    box.CompletedBy == Exercises.Mice[0] && cables.All(c => !c.gameObject.activeSelf && c.BrokenCable.activeInHierarchy));
+                ResetBox();
+            }
+        }
+        finally
+        {
+            LayoutInput.Jump = false;
+            DrillInput.Move = move;
+            Restaurant.Apply(0);
+            ResetBox();
+            LayoutGoals(saved);
+        }
+    }
+
+    private static IEnumerator CheckWallRoutes(NewAlarmInteractable alarm, ElectricalBox box,
+        CutCableInteractable[] cables, params int[] sites)
+    {
+        foreach (int site in sites)
         {
             bool button = site == Seating.DiningAlarm;
-            var starts = button
-                ? new[] { new Vector3(-4.40f, 2.2473f, 8.50f), new Vector3(-3.45f, 2.2473f, 8.50f), new Vector3(-3.60f, 1.541f, 7.65f) }
-                : new[] { new Vector3(1.30f, 1.9063f, -14.05f), new Vector3(1.27f, 1.9063f, -14.45f), new Vector3(.30f, 1.508f, -14.05f) };
+            var starts = site switch
+            {
+                Seating.DiningAlarm => new[] { new Vector3(-4.40f, 2.2473f, 8.50f), new Vector3(-3.45f, 2.2473f, 8.50f), new Vector3(-3.60f, 1.541f, 7.65f) },
+                Seating.EastBox => new[] { new Vector3(1.30f, 1.9063f, -14.05f), new Vector3(1.27f, 1.9063f, -14.45f), new Vector3(.30f, 1.508f, -14.05f) },
+                Seating.BarBox => new[] { new Vector3(3.70f, 2.21245f, -10.40f), new Vector3(4.36f, 2.21245f, -10.37f), new Vector3(3.02f, 1.394f, -9.95f) },
+                Seating.DiningBox => new[] { new Vector3(-3.74f, 2.2473f, 8.48f), new Vector3(-4.46f, 2.2473f, 8.37f), new Vector3(-3.65f, 1.5407f, 7.60f) },
+                _ => throw new System.ArgumentOutOfRangeException(nameof(site))
+            };
             for (int i = 0; i < starts.Length; i++)
             {
                 int before = _failed;
                 bool jump = i == starts.Length - 1;
-                yield return ApproachWall(site, button ? alarm.transform : box.transform, starts[i], jump);
+                bool fromFloor = jump && site is Seating.BarBox or Seating.DiningBox;
+                if (fromFloor)
+                    yield return CheckWireClimb(site);
                 if (_failed != before)
                     continue;
+                yield return ApproachWall(site, button ? alarm.transform : box.transform, starts[i], jump, fromFloor);
+                if (_failed != before)
+                    continue;
+                if (site is Seating.BarBox or Seating.DiningBox)
+                {
+                    // 原生阻尼使鼠在停键后仍缓行数毫米，先让眼位稳定再对准只有几毫米余量的弯线。
+                    yield return Delay(.30f);
+                    Check($"wire {site} stopped on shelf before aiming", LayoutDrills.Flat(Exercises.Mice[0].Velocity).magnitude < .001f &&
+                        LayoutDrills.Standing(Exercises.Mice[0], LayoutDrills.Feet(site)));
+                }
                 if (button)
                     yield return SelectWallControl(site, alarm);
                 else
@@ -419,7 +616,7 @@ internal static partial class RoomChecks
                 if (button)
                     yield return RingAlarm(alarm);
                 else
-                    yield return ReadAndCut(box, cables);
+                    yield return ReadAndCut(site, box, cables);
             }
         }
     }
@@ -499,13 +696,14 @@ internal static partial class RoomChecks
         Snapshot(name);
     }
 
-    private static IEnumerator ReadAndCut(ElectricalBox box, CutCableInteractable[] cables)
+    private static IEnumerator ReadAndCut(int site, ElectricalBox box, CutCableInteractable[] cables)
     {
         var rat = Exercises.Mice[0];
         var anchor = rat.CharacterController.bounds.center;
         var eye = rat.FirstPersonCameraPosition;
         var puzzle = box.CurrentPuzzle;
-        yield return InspectCard(box, "layout-wiring-angle");
+        string suffix = site == Seating.EastBox ? "" : "-" + site;
+        yield return InspectCard(box, "layout-wiring-angle" + suffix);
         var sequence = puzzle.Sequence;
         if (sequence.Count != 4 || sequence.Distinct().Count() != 4 || cables.Any(c => !sequence.Contains(c.Cable)))
         {
@@ -515,8 +713,8 @@ internal static partial class RoomChecks
         for (int i = 0; i < sequence.Count; i++)
         {
             var wire = cables.Single(c => c.Cable == sequence[i]);
-            yield return SelectWallControl(Seating.EastBox, wire);
-            if (!LayoutDrills.Selected(rat, wire) || !LayoutDrills.Standing(rat, LayoutDrills.Feet(Seating.EastBox)) ||
+            yield return SelectWallControl(site, wire);
+            if (!LayoutDrills.Selected(rat, wire) || !LayoutDrills.Standing(rat, LayoutDrills.Feet(site)) ||
                 Vector3.Distance(anchor, rat.CharacterController.bounds.center) > .025f ||
                 box.CurrentPuzzle != puzzle || box.CurrentCableIndexVar.Value != i)
             {
@@ -524,7 +722,7 @@ internal static partial class RoomChecks
                 yield break;
             }
             if (i == 0)
-                Snapshot("layout-wiring");
+                Snapshot("layout-wiring" + suffix);
             // 在同一帧开关门，防止 ElectricalBox.Update 按任务状态自动开门干扰遮挡反例。
             try
             {
@@ -556,6 +754,6 @@ internal static partial class RoomChecks
         }
         Check("cables solved on the ledge", box.IsCompleted && !rat.IsStunnedOrDead() &&
             Vector3.Distance(anchor, rat.CharacterController.bounds.center) <= .025f);
-        Snapshot("layout-wiring-done");
+        Snapshot("layout-wiring-done" + suffix);
     }
 }

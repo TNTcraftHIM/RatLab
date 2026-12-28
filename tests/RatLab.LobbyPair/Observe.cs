@@ -61,7 +61,7 @@ public sealed partial class TrioProbe
             return false;
         string[] lines = Snapshot.Replace("\r", "").Split('\n');
         return lines.Contains("B\t进阶对抗\t1") && lines.Contains("B\t魔术师\t0") &&
-            lines.Contains("B\t强化鼠夹\t0") && lines.Contains("B\t隐身鬼\t" + (cloak ? "1" : "0")) &&
+            lines.Contains("B\t强化鼠夹\t0") && lines.Contains("B\t隐行者\t" + (cloak ? "1" : "0")) &&
             lines.Contains("N\t稻草人时长\t13\t1") && lines.Contains("N\t总人数\t12\t1");
     }
 
@@ -256,9 +256,9 @@ public sealed partial class TrioProbe
         Require(Value("稻草人时长", "13", true), "chef skills scarecrow 13");
         Dump("chef-skills");
         yield return Back();
-        yield return Open("厨师流派", () => Value("隐身鬼", ToggleText(false)));
+        yield return Open("厨师流派", () => Value("隐行者", ToggleText(false)));
         NavigationOnly(true);
-        Require(Value("隐身鬼", ToggleText(false)), "chef cloak off");
+        Require(Value("隐行者", ToggleText(false)), "chef cloak off");
         Dump("chef");
         Picture("chef");
         foreach (bool on in new[] { true, false })
@@ -268,12 +268,12 @@ public sealed partial class TrioProbe
             yield return Gate("arm-" + edge);
             if (Host)
             {
-                var button = FindRow("Toggle", "隐身鬼");
+                var button = FindRow("Toggle", "隐行者");
                 long tick = Stopwatch.GetTimestamp();
                 Click(button);
                 Put("tick-" + edge, tick.ToString(CultureInfo.InvariantCulture));
             }
-            yield return Until("refresh " + edge, () => Value("隐身鬼", ToggleText(on)) && HasRules(on), 5);
+            yield return Until("refresh " + edge, () => Value("隐行者", ToggleText(on)) && HasRules(on), 5);
             if (!Host)
             {
                 long received = Stopwatch.GetTimestamp();
@@ -286,7 +286,7 @@ public sealed partial class TrioProbe
             }
             else
                 Require(Setting<bool>("advanced", "Chef", "Cloak") == on, "local click reached real config " + edge);
-            Require(Value("隐身鬼", ToggleText(on)), "chef cloak " + edge);
+            Require(Value("隐行者", ToggleText(on)), "chef cloak " + edge);
             yield return Gate("sync-" + edge, RecordSnapshot(edge));
             Require(PeerData("sync-" + edge) == Digest(Snapshot), "snapshot agreed " + edge);
         }

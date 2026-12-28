@@ -9,6 +9,7 @@ internal sealed class StandIn
 {
     private readonly Dictionary<Transform, Transform> _bones = new();
     private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
+    private readonly List<(SkinnedMeshRenderer Source, Mesh Frame)> _skins = new();
 
     public static StandIn Mirror(Transform target, RatController rat) =>
         Dress(target, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
@@ -16,6 +17,22 @@ internal sealed class StandIn
     // 原版双手和动画器同属 Visuals。只取当前启用的网格，避开动画器下停用的旧手。
     public static void Scarecrow(Transform target, ChefController chef) =>
         Dress(target, chef.Visuals, chef.Visuals, mirror: false);
+
+    // 原版追鼠时在红眼和熄灯之间交替。假人只切到红眼一次，保持到该替身消失。
+    public static void Alert(Transform anchor, ChefController chef)
+    {
+        if (!anchor || !chef || !chef.Visuals)
+            return;
+        var eyes = chef.Visuals.GetComponentInChildren<ChefEyeUpdater>();
+        if (!eyes || !eyes.RobotEyeChasing || eyes.Renderer is not SkinnedMeshRenderer face || !face)
+            return;
+        foreach (var copy in anchor.GetComponentsInChildren<SkinnedMeshRenderer>())
+            if (copy != face && copy.sharedMesh == face.sharedMesh && copy.sharedMaterial == eyes.RobotEyeNormal)
+            {
+                copy.sharedMaterial = eyes.RobotEyeChasing;
+                return;
+            }
+    }
 
     // AI 和玩家共用厨师骨架。仅读取机器人材质，不调用会改动真身的 UpdateAppearance。
     private static Material RobotMaterial(SkinnedMeshRenderer shape)
@@ -50,14 +67,30 @@ internal sealed class StandIn
             return copy;
         }
 
+        var hats = mirror ? source.GetComponentInChildren<HatHolder>(true) : null;
         foreach (var shape in source.GetComponentsInChildren<SkinnedMeshRenderer>(includeInactive: mirror))
         {
             if (!shape.sharedMesh || (mirror ? shape.name == "eyes_dead" : !shape.enabled))
                 continue;
-            var copy = Bone(shape.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
+            var node = Bone(shape.transform).gameObject;
+            if (mirror)
+            {
+                // 带负缩放的蒙皮会让画出的身体倒立，即使骨骼坐标正确。先在真鼠上完成蒙皮，
+                // 再由普通网格做水平反射。每个部件只分配一份网格，随替身一起回收。
+                var frame = new Mesh { name = "RatLab " + shape.name };
+                frame.MarkDynamic();
+                pose._skins.Add((shape, frame));
+                node.AddComponent<MeshFilter>().sharedMesh = frame;
+                var surface = node.AddComponent<MeshRenderer>();
+                surface.sharedMaterials = shape.sharedMaterials;
+                if (hats && hats.CurrentHat && !hats.CurrentHat.ShowEars && shape.name == "ears")
+                    surface.enabled = false;
+                continue;
+            }
+            var copy = node.AddComponent<SkinnedMeshRenderer>();
             copy.sharedMesh = shape.sharedMesh;
             copy.sharedMaterials = shape.sharedMaterials;
-            var robot = mirror ? null : RobotMaterial(shape);
+            var robot = RobotMaterial(shape);
             if (robot)
                 copy.sharedMaterial = robot;
             copy.bones = shape.bones.Select(Bone).ToArray();
@@ -69,7 +102,6 @@ internal sealed class StandIn
                 pose._faces.Add((shape, copy, count));
         }
 
-        var hats = mirror ? source.GetComponentInChildren<HatHolder>(true) : null;
         if (hats && hats.CurrentHat)
             foreach (var part in hats.CurrentHat.GetComponentsInChildren<MeshRenderer>())
             {
@@ -98,5 +130,16 @@ internal sealed class StandIn
             if (source)
                 for (int i = 0; i < count; i++)
                     copy.SetBlendShapeWeight(i, source.GetBlendShapeWeight(i));
+        // Unity 6 的 useScale=true 会抵消蒙皮节点的缩放。副本保留原有层级，缩放只由它应用一次。
+        foreach (var (source, frame) in _skins)
+            if (source)
+                source.BakeMesh(frame, useScale: true);
+    }
+
+    public void Release()
+    {
+        foreach (var (_, frame) in _skins)
+            Object.Destroy(frame);
+        _skins.Clear();
     }
 }

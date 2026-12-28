@@ -56,7 +56,7 @@ internal static class Jobs
         Projection.End(false);
         ChefSkills.End();
         Stealth.Reset();
-        BonusOvens.Reset();
+        ServiceTask.Reset();
         CageMove.Reset();
         Swap.Reset();
         Puppet.Release();
@@ -147,6 +147,8 @@ internal static class Jobs
         }
         if (job == Job.Puppeteer && Puppet.IsActor(rat))
             return Puppet.Release();
+        if (job == Job.Strongman && rat.IsHeldByChef)
+            return Strongman.Pull(rat);
         if (job == Job.Fighter && rat.IsHeldByChef)
             return Strain(rat);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
@@ -179,7 +181,7 @@ internal static class Jobs
         changed |= TrapSnare.Tick();
         changed |= Puppet.Tick();
         changed |= GoalLock.Tick();
-        changed |= BonusOvens.Tick(Plugin.ExtraTasks);
+        changed |= ServiceTask.Tick();
         changed |= ChefSkills.Tick();
         foreach (var pair in Energy)
         {
@@ -279,12 +281,12 @@ internal static class Jobs
             result.PuppetShell = Puppet.Shell.NetworkObjectId;
         }
         result.MoveWait = CageMove.Remaining(id);
-        result.Ovens = BonusOvens.State;
+        result.TaskProgress = ServiceTask.Progress;
         result.CageSite = CageMove.LastSite;
         if (player is ChefController)
         {
             result.Job = Job.Chef;
-            result.GripLock = Capture.BlockSecondsLeft(id);
+            result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, player.NetworkManager.ServerTime.Time));
             result.EscapeLock = EscapeLock;
         }
         else if (player is RatController || player == Projection.Spirit)

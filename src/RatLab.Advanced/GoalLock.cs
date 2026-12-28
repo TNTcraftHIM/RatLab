@@ -23,8 +23,12 @@ internal static class GoalLock
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "CheckWinConditions")]
     private static void AfterCheck(GameManager __instance, int __state)
     {
-        if (__state > 0 && Plugin.Active)
-            Clock.Settled(__state, __instance.RestaurantRatingVar.Value, Plugin.GoalLockSeconds, Now);
+        if (__state <= 0 || !Plugin.Active)
+            return;
+        Clock.Settled(__state, __instance.RestaurantRatingVar.Value, Plugin.GoalLockSeconds, Now);
+        // 同帧稍后的开门或微波炉 RPC 已处在锁内，不能等下一次逐帧更新才暂停。
+        if (Locked)
+            ServiceTask.Pause();
     }
 
     // 只挡扣星入口。已发出的交付 RPC 仍与原版销毁配对，解锁后原版读取结果。

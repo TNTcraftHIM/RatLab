@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^trio16_[a-f0-9]{32}$')][string]$Token
+    [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
@@ -23,13 +23,13 @@ function Require-TrioRecord([string]$Pattern, [string]$What) {
 foreach ($role in 'host','one','two') {
     $logs[$role] = "$dest/$Token-$role.log"
     $all = Get-Content -LiteralPath $logs[$role] -Encoding utf8
-    $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio16\].* FAIL ')
+    $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio17\].* FAIL ')
     if ($problems.Count) { throw "$role failed: $($problems | Select-Object -First 3)" }
-    $lines = @($all -cmatch "\[Trio16\] $role t=[0-9.,]+ ")
+    $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v16 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$' 'v16 wire layout'
-    Require-TrioRecord ' OK shuffled v16 layout and no hunt or trap$' 'v16 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v17 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$' 'v17 wire layout'
+    Require-TrioRecord ' OK shuffled v17 layout and no hunt or trap$' 'v17 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or

@@ -64,7 +64,7 @@ public class OvenGoalTests
     }
 
     [Fact]
-    public void BonusStatesKeepAllFiveOvenValuesAndAppendFourToiletValues()
+    public void OvenAndToiletRulesKeepTheirOriginalStateCodes()
     {
         Assert.Equal(new[]
         {

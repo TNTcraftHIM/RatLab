@@ -73,12 +73,11 @@ internal static class AnnexLab
             if (!rat.IsHeldByChef && !rat.EnteredObject && !rat.IsInCage())
                 rat.TeleportTo(new Vector3(-3f, .125f, -8.5f), Quaternion.identity);
             float feet = chef.CharacterController.height * .5f - chef.CharacterController.center.y;
-            chef.TeleportTo(pos + Vector3.up * (feet + .04f), Quaternion.LookRotation(heading));
-            chef.CameraPositionTransform.localEulerAngles = new Vector3(7, 0, 0);
+            Exercises.PlaceChef(pos + Vector3.up * (feet + .04f), heading, 7);
         }
         else
         {
-            chef.TeleportTo(new Vector3(-3, 1.25f, -8.5f), Quaternion.identity);
+            Exercises.PlaceChef(new Vector3(-3, 1.25f, -8.5f), Vector3.forward, 0);
             if (!rat.IsInCage() && !rat.IsHeldByChef && !rat.EnteredObject)
                 rat.TeleportTo(pos + Vector3.up * .125f, Quaternion.LookRotation(heading + Vector3.up * .09f));
         }

@@ -13,7 +13,7 @@ using Clock = UnityEngine.Time;
 
 namespace RatLab.LocalPair;
 
-[BepInPlugin("test.pair16.offline", "Local pair probe", ProbeBuild.Version)]
+[BepInPlugin("test.pair17.offline", "Local pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.advanced")]
 [BepInDependency("ratlab.qol")]
 [BepInDependency("ratlab.config")]
@@ -52,7 +52,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
     private static void Log(string message) =>
-        Debug.Log($"[Pair16] role={Role} round={_round} t={Now:F3} {message}");
+        Debug.Log($"[Pair17] role={Role} round={_round} t={Now:F3} {message}");
     private static void Check(string label, bool ok)
     {
         _checks++;
@@ -114,12 +114,12 @@ public sealed partial class PairProbe : BaseUnityPlugin
         Role = File.ReadAllText(file).Trim();
         _root = Directory.GetParent(Paths.GameRootPath).FullName;
         if (!Application.isBatchMode || Role is not ("host" or "one") ||
-            !_token.StartsWith("pair16_", StringComparison.Ordinal) || _token.Length is < 8 or > 56 ||
+            !_token.StartsWith("pair17_", StringComparison.Ordinal) || _token.Length is < 8 or > 56 ||
             _token.Any(c => !(c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '_' or '-')) ||
             args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") || Has(Role + "-start") ||
             !File.Exists(Path.Combine(_root, "pair.json")) || File.Exists(Path.Combine(Paths.GameRootPath, ".ratlab-solo")))
         {
-            Debug.LogError("[Pair16] Invalid batch role, startup flags or reused run ID");
+            Debug.LogError("[Pair17] Invalid batch role, startup flags or reused run ID");
             enabled = false;
             Application.Quit(2);
             return;
@@ -131,7 +131,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 30;
-            var harmony = new Harmony("test.pair16.offline");
+            var harmony = new Harmony("test.pair17.offline");
             harmony.PatchAll(typeof(PairProbe).Assembly);
             Put("start");
             var plugins = Chainloader.PluginInfos;

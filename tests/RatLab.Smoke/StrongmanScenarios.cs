@@ -66,18 +66,18 @@ internal static partial class Scenarios
         float start = Time.time;
         int before = Bus.Sent.Count;
         Runner.TauntServerRpc();
-        Require(Last(Runner).Energy == 50 && Last(Runner).Wait == 5, "the accepted rush pays exactly fifty and starts its cooldown");
+        Require(Last(Runner).Energy == 65 && Last(Runner).Wait == 5, "the accepted rush pays exactly thirty-five and starts its cooldown");
         Runner.PhysicsTick();
         Runner.PhysicsTick();
         var push = Effects(before, EffectKind.Rush).Single();
         var viewer = Snapshot(Chef);
         Require(push.Id == Chef.OwnerClientId && push.Cast.Actor == Chef.NetworkObjectId && push.Cast.Yaw == 1 &&
-            Almost(push.Cast.X, 1) && Almost(push.Cast.Z, 0) && Almost(body.transform.position.x, .25f) &&
+            Almost(push.Cast.X, 1) && Almost(push.Cast.Z, 0) && Almost(body.transform.position.x, 2f / 7f) &&
             Fighter.IsHeldByChef && Chef.HeldRat == Fighter && Decode<Frame>(viewer).GripLock == 0,
             "the first collision stops the charge and sends only the chef a push without dropping the passenger or banning grabs");
         Tick(start + 4.875f);
         Runner.TauntServerRpc();
-        Require(Last(Runner).Energy == 50 && Last(Runner).Wait == .125f, "the last fraction of cooldown blocks a second payment");
+        Require(Last(Runner).Energy == 65 && Last(Runner).Wait == .125f, "the last fraction of cooldown blocks a second payment");
         Chef.CharacterController.transform.position = new Vector3(5);
         Tick(start + 5);
         Runner.TauntServerRpc();
@@ -85,8 +85,8 @@ internal static partial class Scenarios
         Runner.PhysicsTick();
         body.Contact = CollisionFlags.Below;
         Runner.PhysicsTick();
-        Require(Last(Runner).Energy == 0 && Last(Runner).Wait == 5 && Almost(body.transform.position.x, .25f),
-            "the exact cost is accepted on the deadline and a side collision ends movement on the first step");
+        Require(Last(Runner).Energy == 30 && Last(Runner).Wait == 5 && Almost(body.transform.position.x, 2f / 7f),
+            "a second payment is accepted on the deadline and a side collision ends movement on the first step");
 
         Time.time = start;
         Chef.CharacterController.SimulateMovement = true;
@@ -108,6 +108,33 @@ internal static partial class Scenarios
 
         CheckRemoteRush();
         CheckStrongmanRotation();
+        CheckLongRush();
+        CheckTug();
+    }
+
+    private static void CheckLongRush()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(1, 1);
+        StartRound(Time.time + 1, new[] { Job.Strongman }, ChefStyle.Listen);
+        PickFood(Runner, 4301, .35f).CompleteInstantInteraction(Runner);
+        Tick(Time.time + .125f);
+        var body = Runner.CharacterController;
+        body.Contact = CollisionFlags.Below;
+        body.SimulateMovement = true;
+        Chef.CharacterController.transform.position = new Vector3(0, 0, 1.7f);
+        int before = Bus.Sent.Count;
+        Runner.TauntServerRpc();
+        for (int step = 0; step < 7; step++)
+            Runner.PhysicsTick();
+        Require(Almost(body.transform.position.z, 1) && Effects(before, EffectKind.Rush).Length == 0,
+            "the first metre cannot hit a chef in the second metre");
+        for (int step = 0; step < 8; step++)
+            Runner.PhysicsTick();
+        var hit = Effects(before, EffectKind.Rush).Single();
+        Require(hit.Id == Chef.OwnerClientId && hit.Cast.Actor == Chef.NetworkObjectId && hit.Cast.Yaw == 1 &&
+            body.transform.position.z is > 1.4f and < 1.7f && Last(Runner).Energy == 0 && Last(Runner).Wait == 5,
+            "a collision in the second metre stops charging, pushes the chef once and retains the original payment");
     }
 
     private static void CheckRemoteRush()
@@ -117,7 +144,7 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.StrongCost)).Value = 30;
         Skill(nameof(Tuning.StrongCd)).Value = 7;
         StartRound(Time.time + 1, new[] { Job.None, Job.Strongman, Job.None }, ChefStyle.Listen);
-        Skill(nameof(Tuning.StrongCost)).Value = 50;
+        Skill(nameof(Tuning.StrongCost)).Value = 35;
         Skill(nameof(Tuning.StrongCd)).Value = 5;
         var meal = PickFood(Fighter, 4104, .5f);
         // Deliver the food counter twice before the remaining native RPCs release the item.
@@ -136,6 +163,7 @@ internal static partial class Scenarios
         Bus.Inject(id, AimedRequest(float.NaN));
         Bus.Inject(id, AimedRequest(360));
         Bus.Inject(id, AimedRequest(90), "ratlab.advanced.v15");
+        Bus.Inject(id, AimedRequest(90), TestProtocol.PreviousChannel);
         Require(Bus.Sent.Count == before, "the native remote taunt, old channel and invalid yaw cannot rush");
         Bus.Inject(id, AimedRequest(90));
         Bus.Inject(id, AimedRequest(90));
@@ -210,13 +238,16 @@ internal static partial class Scenarios
         Chef.CharacterController.transform.position = new Vector3(5);
         Runner.CharacterController.Contact = CollisionFlags.Below;
         Runner.CharacterController.SimulateMovement = true;
-        PickFood(Runner, 4105, .5f).CompleteInstantInteraction(Runner);
+        PickFood(Runner, 4105, .35f).CompleteInstantInteraction(Runner);
         Tick(Time.time + .125f);
         Runner.TauntServerRpc();
-        for (int step = 0; step < 10; step++)
+        for (int step = 0; step < 7; step++)
             Runner.PhysicsTick();
-        Require(Almost(Runner.CharacterController.transform.position.z, 1) && Last(Runner).Energy == 0 &&
-            Last(Runner).Wait == 5, "a new round may reuse a food ID and rush one unit without any collision target");
+        Require(Almost(Runner.CharacterController.transform.position.z, 1), "the rush covers one metre in the first 0.14 seconds");
+        for (int step = 0; step < 8; step++)
+            Runner.PhysicsTick();
+        Require(Almost(Runner.CharacterController.transform.position.z, 2) && Last(Runner).Energy == 0 &&
+            Last(Runner).Wait == 5, "a new round may reuse a food ID and rush two metres in 0.28 seconds without overshooting");
         foreach (var pair in saved)
             JobSwitch(pair.Key).Value = pair.Value;
     }

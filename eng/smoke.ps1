@@ -30,7 +30,7 @@ try {
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','ScoutVision.cs',
             'CloakVisual.cs','FadedLit.cs','PuppetLook.cs','Bowling.cs','BowlingPoison.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs','TrapView.cs',
-            'TrapModel.cs'
+            'TrapModel.cs','TaskBook.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
@@ -46,11 +46,12 @@ try {
     $advanced = "$root/src/RatLab.Advanced"
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
-        "$advanced/Rules/MoleView.cs")
+        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/TaskScenarios.cs" `
-        "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/HunterScenarios.cs" `
+        "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/TugScenarios.cs" `
+        "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask

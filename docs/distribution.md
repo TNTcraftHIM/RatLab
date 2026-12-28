@@ -23,7 +23,7 @@
 **Thunderstore**
 
 - 按[包格式](https://wiki.thunderstore.io/mods/creating-a-package)在 ZIP 根放 `icon.png`（256×256）、UTF-8 的 `README.md` 和 `manifest.json`，大小写须一致。DLL 按 [BepInEx 路径](https://wiki.thunderstore.io/mods/packaging-your-mods)放在 `BepInEx/plugins/`，再核对管理器实际落点。
-- 清单填 `name`（英文字母、数字、下划线，最多 128 字符）、`description`（最多 250 字符）、`version_number`（如 `0.0.16`）、`website_url`（可填空字符串）、`dependencies`（从实际包页复制 `Team-Package-Version` 字符串组成数组）。本次未确认该分区的加载器依赖串，勿拿上游四段版本拼接。选定团队后用[校验器](https://thunderstore.io/tools/manifest-v1-validator/)检查。[更新二进制](https://wiki.thunderstore.io/mods/updating-a-package)沿用团队和包名，递增三段版本。
+- 清单填 `name`（英文字母、数字、下划线，最多 128 字符）、`description`（最多 250 字符）、`version_number`（如 `0.0.17`）、`website_url`（可填空字符串）、`dependencies`（从实际包页复制 `Team-Package-Version` 字符串组成数组）。本次未确认该分区的加载器依赖串，勿拿上游四段版本拼接。选定团队后用[校验器](https://thunderstore.io/tools/manifest-v1-validator/)检查。[更新二进制](https://wiki.thunderstore.io/mods/updating-a-package)沿用团队和包名，递增三段版本。
 - [全站规则](https://wiki.thunderstore.io/moderation/global-rules)将未经测试或不可用的 AI 生成模组列为垃圾内容。代码或素材有 AI 生成时，分区若提供 `AI Generated` 类别就应勾选。仅 README 或图标通常不强制。按[首次提交指南](https://wiki.thunderstore.io/mods/your-first-upload)用干净配置实测 ZIP。
 
 ## 玩家页与验收

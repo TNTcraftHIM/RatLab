@@ -64,7 +64,7 @@ function Invoke-LobbyCase([string]$Mode) {
     Write-Host "Verified $($manifest.package) mode=$Mode version=$version SHA256=$($manifest.sha256)"
     if (!$Run) { return }
     if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open and was left untouched.' }
-    $token = 'lobby16_' + [guid]::NewGuid().ToString('N')
+    $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$target/$token-permit" -Encoding ascii -Value $Mode
     $peers = @{}
     Write-Host "Lobby pair token=$token"

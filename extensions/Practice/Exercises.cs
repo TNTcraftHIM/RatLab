@@ -130,11 +130,70 @@ internal static partial class Exercises
         if (heading.sqrMagnitude < .001f)
             heading = _forward;
         float feet = Chef.CharacterController.height * .5f - Chef.CharacterController.center.y;
-        Chef.TeleportTo(pos + Vector3.up * feet, Quaternion.LookRotation(heading));
         var angle = Mathf.Atan2(pos.y + 1.48f - target.y, heading.magnitude) * Mathf.Rad2Deg;
-        Chef.CameraPositionTransform.localEulerAngles = new Vector3(Mathf.Clamp(angle, -65f, 70f), 0, 0);
+        PlaceChef(pos + Vector3.up * feet, heading, angle);
+        BeginAim(target);
+    }
+
+    internal static void PlaceChef(Vector3 position, Vector3 direction, float pitch)
+    {
+        _aimUntil = 0;
+        var flat = Vector3.ProjectOnPlane(direction, Vector3.up);
+        var rotation = Quaternion.LookRotation(flat.sqrMagnitude > .0001f ? flat : _forward);
+        Chef.TeleportTo(position, rotation);
+        // 原版只传送碰撞体，眼睛在另一个平滑跟随的分支上。
+        Chef.Visuals.SetPositionAndRotation(position, rotation);
+        SetChefPitch(pitch);
+        if (Chef.IsControlled)
+            SnapView();
+    }
+
+    private static void SetChefPitch(float pitch)
+    {
+        var camera = GameCamera.instance;
+        Chef.CameraPositionTransform.localRotation =
+            Quaternion.Euler(Mathf.Clamp(pitch, camera.ChefAngleMin, camera.ChefAngleMax), 0, 0);
+    }
+
+    // 原版 HardsetPosition 只处理鼠和幽灵。厨师切回第一人称时从当前眼位起步。
+    internal static void SnapView()
+    {
+        var camera = GameCamera.instance;
+        if (!Chef.IsControlled)
+        {
+            camera.HardsetPosition();
+            return;
+        }
+        if (camera.InFreeModeOrEndOfGame)
+            return;
+        var eye = Chef.CameraPositionTransform;
+        camera.transform.SetPositionAndRotation(eye.position, eye.rotation);
+    }
+
+    private static void BeginAim(Vector3 target)
+    {
         _aimPoint = target;
         _aimUntil = Time.time + .32f;
+    }
+
+    private static bool Steering()
+    {
+        var input = InputController.instance;
+        return input.GetLook().sqrMagnitude > .0001f || input.GetMove().sqrMagnitude > .0001f;
+    }
+
+    private static void AimChef(Vector3 target)
+    {
+        // WASD 取碰撞体的水平轴。只转眼睛会把局部偏航永久留给下一次鼠标转向。
+        var body = Chef.CharacterController.transform;
+        var heading = Vector3.ProjectOnPlane(target - body.position, Vector3.up);
+        if (heading.sqrMagnitude > .0001f)
+            body.rotation = Quaternion.LookRotation(heading);
+        Chef.Visuals.rotation = body.rotation;
+        var delta = target - Chef.CameraPositionTransform.position;
+        var flat = Vector3.ProjectOnPlane(delta, Vector3.up);
+        SetChefPitch(Mathf.Atan2(-delta.y, flat.magnitude) * Mathf.Rad2Deg);
+        SnapView();
     }
 
     internal static void Reset(Course course, bool counterMouse = false)
@@ -318,11 +377,14 @@ internal static partial class Exercises
         }
         if (course == Course.Layout)
         {
+            RoomChecks.PrepareSafeNotes();
             _table = -1;
             NextTable();
         }
         if (course == Course.Strongman)
             PrepareStrongman();
+        if (course == Course.Escort)
+            PrepareEscort();
         if (course == Course.Traps)
             PrepareTraps();
         if (course == Course.Toilets)
@@ -362,7 +424,7 @@ internal static partial class Exercises
         else if (course == Course.Listening)
         {
             _runDirection = 1;
-            // 隐身鬼沿用抓鼠课的起点，方便比较显形键和下一次抓取。
+            // 隐行者沿用抓鼠课的起点，方便比较显形键和下一次抓取。
             _runOrigin = Rat.CharacterController.transform.position;
             if (Moving)
             {
@@ -415,8 +477,7 @@ internal static partial class Exercises
         Vector3 behind = new(-3.65f, 1.25f, -2.7f);
         Rat.TeleportTo(eye, Quaternion.LookRotation(behind - eye));
         Rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(behind - eye);
-        Chef.TeleportTo(behind, Quaternion.LookRotation(eye - behind));
-        _aimUntil = 0;
+        PlaceChef(behind, eye - behind, Quaternion.LookRotation(eye - behind).eulerAngles.x);
         GameCamera.instance.HardsetPosition();
     }
 
@@ -427,6 +488,11 @@ internal static partial class Exercises
         _table = station;
         // 单独练电脑不改任务布局，仍从办公室原键盘一侧开始。
         int site = Room.Current == Course.Computer ? 14 : Seating.Site(Restaurant.Layout, _table);
+        if (site == 0)
+        {
+            Station = "本局没有这处点位    T 下一站    G 重排";
+            return;
+        }
         if (LayoutDrills.TryFocus(Rat, site))
         {
             LabelWall(station, site);
@@ -444,11 +510,12 @@ internal static partial class Exercises
             14 => turn * new Vector3(-.24f, 0, .75f),
             _ => turn * Vector3.forward * (_table == 0 ? .76f : .35f)
         };
-        // 茶几朝向最近的烛台。矮柜上的电话从机壳左前角看向按键，避开礼盒。
+        // 茶几朝向最近的烛台。电话尽量把按键和背墙上的号码便签一起收入视野。
         var aim = site switch
         {
             1 => new Vector3(.5449f, .0256f, -.0155f),
-            9 when _table == 2 => new Vector3(-.045f, .108f, .127f),
+            7 or 10 when _table == 2 => Vector3.up * .19f,
+            9 when _table == 2 => new Vector3(-.05f, .242f, -.07f),
             9 when _table == 3 => Vector3.up * .085f,
             _ => Vector3.up * .07f
         };
@@ -595,7 +662,9 @@ internal static partial class Exercises
         PlayerController to = from == Chef ? Rat : Chef;
         from.ControllingClientIdVar.Value = 999;
         to.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
-        GameCamera.instance.HardsetPosition();
+        if (from == Chef)
+            _aimUntil = 0;
+        SnapView();
     }
 
     public static void Observe(bool playing)
@@ -605,6 +674,8 @@ internal static partial class Exercises
         _attempted = Time.frameCount;
         if (playing && Room.Current == Course.TwinOvens)
             TwinOvens.Tick();
+        if (playing && Room.Current == Course.Escort)
+            ObserveEscort();
         if (playing && Room.Current == Course.Traps)
             ObserveTraps();
         bool open = Door.IsOpenVar.Value;
@@ -626,13 +697,13 @@ internal static partial class Exercises
         }
         if (Time.time < _aimUntil)
         {
-            if (Chef.IsControlled)
+            if (!playing || Steering())
+                _aimUntil = 0;
+            else if (Chef.IsControlled)
             {
-                var eye = Chef.CameraPositionTransform;
                 var target = Room.Current is Course.Capture or Course.ClosingTime && !Chef.HeldRat
                     ? Rat.CharacterController.transform.position : _aimPoint;
-                if ((target - eye.position).sqrMagnitude > .001f)
-                    eye.rotation = Quaternion.LookRotation(target - eye.position);
+                AimChef(target);
             }
             else if (Room.Current is Course.Sudoku or Course.Rescue)
             {

@@ -20,7 +20,7 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.qol", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
 {
-    private const string Id = "test.lobby16.offline";
+    private const string Id = "test.lobby17.offline";
     internal static string Role { get; private set; }
     internal static bool Pressed(bool use) => use && _placingEye && Time.frameCount == _useFrame;
     internal static bool PressF => false;
@@ -62,7 +62,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
 
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
-    private static void Log(string line) => Debug.Log($"[Lobby16] {Role} {line}");
+    private static void Log(string line) => Debug.Log($"[Lobby17] {Role} {line}");
     private static void Require(bool ok, string what)
     {
         if (!ok)
@@ -117,7 +117,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             int monitor = Array.IndexOf(args, "-monitor");
             if (!Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 monitor < 0 || args[monitor + 1] != "2" || args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
-                !_token.StartsWith("lobby16_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(8), "N", out _) ||
+                !_token.StartsWith("lobby17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(8), "N", out _) ||
                 Role is not ("host" or "one") || folder.Name != (Host ? "host" : _missing ? "missing" : "one") ||
                 !File.Exists(Path.Combine(_root, "lobby-pair.json")) || !Has("permit") || Has(Role + "-start") ||
                 File.ReadAllText(Marker("permit")).Trim() != Mode || File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) ||

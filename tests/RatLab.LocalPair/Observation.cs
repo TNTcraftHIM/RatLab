@@ -65,19 +65,19 @@ public sealed partial class PairProbe
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} plugins={ProbeBuild.Version}");
-        Require("v16 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v16" &&
+        Require("v17 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v17" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("Ovens") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 186 &&
+            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 186 &&
             Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
             Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
             Offset("TrapMeters") == 228);
-        Require("v16 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v17 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v16 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v17 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -130,7 +130,7 @@ public sealed partial class PairProbe
             Int(24) == Convert.ToInt32(Read(f, "Job")) && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
             Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
-            Int(137) == Convert.ToInt32(Read(f, "Ovens")) && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
+            Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
             wire[190] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 191) == (ulong)Read(f, "PuppetActor") &&
             BitConverter.ToUInt64(wire, 199) == (ulong)Read(f, "PuppetShell") &&
             BitConverter.ToDouble(wire, 207) == (double)Read(f, "GoalLockUntil") &&
@@ -211,7 +211,7 @@ public sealed partial class PairProbe
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
             (byte)Read(tuning, "StrongCd") == 9 && (byte)Read(tuning, "StrongCost") == 61 &&
             (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
-            (byte)Read(tuning, "HuntPressure") == 14 && (layout >> 3) is >= 1 and <= 32 && (layout & 7) is >= 1 and <= 6);
+            (byte)Read(tuning, "HuntPressure") == 14 && (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6);
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
             (byte)Read(f, "HuntTier") == 0 && (float)Read(f, "TrapMeters") == -1);
         Check("no puppet, goal lock or mole on round start", (ulong)Read(f, "PuppetActor") == 0 &&

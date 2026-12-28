@@ -10,9 +10,9 @@ internal static class PracticeHud
     {
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
-        "飞鼠爬墙与滑翔", "通灵与借尸", "萨满呼雷", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐身鬼观摩",
-        "大力士", "布夹与处理夹伤", "电脑运算", "两厕投纸", "拼房餐厅", "鼠道换位", "餐厅扩建"
+        "飞鼠", "通灵与借尸", "萨满", "随机餐厅", "魔术师", "魔术师救援",
+        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐行者观摩",
+        "大力士", "布夹与处理夹伤", "电脑运算", "两厕投纸", "自制拼房", "鼠道换位", "餐厅扩建", "留条缝", "押送大力士", "原房重组"
     };
     private static string _taunt, _sprint, _jump, _use, _eat, _map;
     internal static string UseKey => _use;
@@ -66,7 +66,10 @@ internal static class PracticeHud
         "在男厕和女厕各投一团纸",
         "按响服务铃，放满一池水",
         "走进鼠道，看看通向哪里",
-        "穿过新开的门"
+        "穿过新开的门",
+        "让任意两扇厨房门同时留缝",
+        "抱稳大力士，送进笼子",
+        "探索重新组合的后厨"
     };
 
     private static RectTransform _root, _menu, _banner;
@@ -111,6 +114,8 @@ internal static class PracticeHud
 
     private static string KeyName(int index) => Keys[index] switch
     {
+        ';' => "分号",
+        '\'' => "引号",
         ',' => "逗号",
         '.' => "句号",
         var key => key.ToString()
@@ -147,13 +152,15 @@ internal static class PracticeHud
         }
         _banner.localScale = Vector3.one * (1f + .08f * Mathf.Sin(Mathf.Clamp01((Time.unscaledTime - _changed) * 4f) * Mathf.PI));
         bool hunters = TrainingRules.HunterCourse(course, Session.Style);
+        if (course == Course.Remix)
+            HudArt.Set(_title, RemixLab.Title);
         if (course == Course.Annex)
             HudArt.Set(_title, AnnexLab.Title);
         if (course == Course.Branch)
-            HudArt.Set(_title, BranchLab.Plan.LayoutName.Length > 0 ? "手绘餐厅" : $"拼房餐厅  #{BranchLab.Plan.Seed}");
+            HudArt.Set(_title, BranchLab.Plan.LayoutName.Length > 0 ? "手绘餐厅" : $"自制拼房  #{BranchLab.Plan.Seed}");
         if (course == Course.Listening)
         {
-            HudArt.Set(_title, !hunters ? "[ 6 ]     厨师流派" : Session.Style == ChefStyle.Bowler ? "[ 6 ]     保龄球投手" :
+            HudArt.Set(_title, !hunters ? "[ 6 ]     " + NativeHud.StyleName(Session.Style) : Session.Style == ChefStyle.Bowler ? "[ 6 ]     投掷手" :
                 Session.Style == ChefStyle.Hunter ? (Exercises.Chef.IsControlled ? "[ 6 ]     追猎者" : "[ 6 ]     追猎·鼠视角") :
                 Exercises.Mole && Exercises.Mole.IsControlled ? "[ 6 ]     内鬼鼠" : "[ 6 ]     牧羊人");
             if (!hunters)
@@ -176,8 +183,10 @@ internal static class PracticeHud
             Course.Listening when Session.Style == ChefStyle.Cloak =>
                 "空手隐身    G 切换陪练跑动    N 观摩",
             Course.Cloak => CloakHint(),
+            Course.Listening when Session.Style == ChefStyle.Scarecrow && !Exercises.Chef.IsControlled =>
+                Lesson(("跑出稻草人的视野，躲开警报", "Y 切回守望者")),
             Course.Listening when Session.Style == ChefStyle.Scarecrow =>
-                $"放下假人后，再按 {_sprint} 折返",
+                $"再按 {_sprint} 折返    Y 试被盯住",
             Course.Listening => Exercises.Moving ? "敲锅找跑动的鼠    G 让陪练停下" : "G 让陪练跑动，再敲锅找它",
             Course.Swap => (Exercises.SwapScene switch
             {
@@ -191,12 +200,15 @@ internal static class PracticeHud
                 Exercises.CounterMouse ? "鼠视角    T 切到厨师视角" : "厨师视角    T 切到鼠视角",
             Course.Layout => Exercises.Station,
             Course.Strongman => StrengthHint(),
+            Course.Escort => Lesson(Exercises.EscortLesson),
             Course.Traps => Lesson(Exercises.TrapLesson),
             Course.Computer => ComputerHint(),
             Course.Toilets => Lesson(Exercises.ToiletLesson),
             Course.Branch => Lesson(BranchLab.Lesson) + "    \\ 读图",
             Course.Tubes => Lesson(TubeLab.Lesson),
+            Course.Doors => Lesson(DoorLesson.Lesson),
             Course.Annex => Lesson(AnnexLab.Lesson),
+            Course.Remix => Lesson(RemixLab.Lesson),
             Course.ClosingTime => Exercises.ChallengeText,
             Course.Flight when Movement.Climbing => $"松开方向停爬，离墙后按住 {_jump} 滑翔",
             Course.Flight => $"G 到空中    下落时按住 {_jump} 滑翔",
@@ -212,8 +224,10 @@ internal static class PracticeHud
         HudArt.Set(_buttons, hunters ? controls + "      V  下一流派" :
             course == Course.Listening ? controls + "      T  到笼门前" :
             course == Course.Branch ? controls + (BranchLab.ShowMap ? "      Y  收起地图" : "      Y  打开地图") + $"      {_map}  大地图" :
+            course == Course.Strongman ? controls + "      V  试厨师视角" :
+            course == Course.Escort ? controls + "      V  试老鼠视角" :
             course == Course.Traps ? controls + "      T  切换角色" :
-            course == Course.Toilets && BonusOvens.State is OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female
+            course == Course.Toilets && BonusOvens.CanDrop
                 ? controls + "      T  去另一厕" :
             course == Course.Computer ? controls + "      T  回键盘" :
             TrainingRules.PuppetCourse(course) ? controls + (PuppetPracticeView.ThirdPerson ? "      T  第一人称" : "      T  第三人称") :
@@ -256,6 +270,9 @@ internal static class PracticeHud
         var rat = Exercises.Mice[0];
         bool ally = Exercises.LaunchAlly;
         var frame = Jobs.State(rat);
+        if (rat.IsHeldByChef)
+            return Lesson((frame.Energy < Tuning.Current.PullCost ? "力量不足，放下后吃点东西" :
+                $"连按 {_taunt}，拉偏厨师的准星", "Y 让厨师放手"));
         string swap = ally ? "T 换厨师" : "T 换队友";
         if (rat.HeldObject)
             return Lesson((EatAction(rat), swap));
@@ -263,7 +280,7 @@ internal static class PracticeHud
             return Lesson(("按 G 拿奶酪块，吃完恢复力量", swap));
         string action = frame.Wait > 0 ? $"再等 {Mathf.CeilToInt(frame.Wait)} 秒就能冲锋" :
             ally ? $"对准队友按 {_taunt}，把它弹上台阶" : $"对准厨师按 {_taunt}，把他撞开";
-        return Lesson((action, "G 拿奶酪块    " + swap));
+        return Lesson((action, "G 拿奶酪块    " + swap + "    Y 试被抓"));
     }
 
     private static string CaptureHint()
@@ -382,8 +399,8 @@ internal static class PracticeHud
         var state = Jobs.State(Exercises.Mice[0]);
         string role = state.Job switch
         {
-            Job.Trickster => "诈骗师",
-            Job.Fighter => "格斗者",
+            Job.Trickster => "欺诈师",
+            Job.Fighter => "格斗家",
             Job.Glider => "飞鼠",
             Job.Scout => "侦察员",
             Job.Shaman => "萨满",

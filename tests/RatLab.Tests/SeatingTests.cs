@@ -10,8 +10,9 @@ public class SeatingTests
     [Fact]
     public void NetworkAcceptsOnlyKnownAltarsAndWholePlans()
     {
-        for (int layout = 0; layout < 512; layout++)
-            Assert.Equal(layout % 8 <= 6 && layout / 8 <= 32, Seating.Valid(layout));
+        Assert.Equal(384, Seating.Plans);
+        for (int layout = 0; layout < 4096; layout++)
+            Assert.Equal(layout % 8 <= 6 && layout / 8 <= 384, Seating.Valid(layout));
         Assert.False(Seating.Valid(-1));
         Assert.False(Seating.Valid(int.MinValue));
         Assert.False(Seating.Valid(int.MaxValue));
@@ -37,7 +38,8 @@ public class SeatingTests
                 int layout = Seating.Compose(altar, plan);
                 Assert.Equal(plan * 8 + altar, layout);
                 var sites = Enumerable.Range(0, Seating.Objects).Select(i => Seating.Site(layout, i)).ToArray();
-                Assert.Equal(new[] { altar, bell, phone, ring, computer, alarm, cables }, sites);
+                var extras = plan == 0 ? new int[6] : new[] { 19, 22, 25, 28, 33, 36 };
+                Assert.Equal(new[] { altar, bell, phone, ring, computer, alarm, cables }.Concat(extras), sites);
                 Assert.Distinct(sites.Where(site => site != 0));
                 Assert.Equal(altar == 3, Seating.Uses(layout, 3));
             }
@@ -46,18 +48,33 @@ public class SeatingTests
     }
 
     [Fact]
-    public void EveryValidLayoutAvoidsTheTwoEnclosedShelves()
+    public void ExtendedLayoutsKeepTheReviewedTablesAndAvoidOverlappingObjects()
     {
-        foreach (int layout in Enumerable.Range(0, 264).Where(Seating.Valid))
+        foreach (int layout in Enumerable.Range(0, 3080).Where(Seating.Valid))
         {
             Assert.False(Seating.Uses(layout, 11));
             Assert.False(Seating.Uses(layout, 13));
+            Assert.False(Seating.Uses(layout, 27));
             if (layout >> 3 == 0)
                 continue;
-            Assert.Contains(Seating.Site(layout, 1), new[] { 7, 8, 9, 10, 12 });
-            Assert.Contains(Seating.Site(layout, 2), new[] { 7, 8, 9, 10 });
-            Assert.Contains(Seating.Site(layout, 3), new[] { 9, 12 });
-            Assert.Equal(14, Seating.Site(layout, 4));
+            int primary = Seating.Compose(layout % 8, (layout / 8 - 1) % 32 + 1);
+            var row = Enumerable.Range(0, Seating.Objects).Select(i => Seating.Site(layout, i)).ToArray();
+            Assert.Distinct(row);
+            for (int i = 0; i <= 5; i++)
+                Assert.Equal(Seating.Site(primary, i), row[i]);
+            if (Seating.Site(primary, 6) == 18)
+                Assert.Equal(18, row[6]);
+            else
+                Assert.Contains(row[6], new[] { 16, 31, 32 });
+            Assert.False(row[5] == 15 && row[6] == 32);
+            Assert.False(row[8] == 24 && row[10] == 29);
+            Assert.False(row[7] == 20 && row[12] == 36);
+            Assert.InRange(row[7], 19, 21);
+            Assert.InRange(row[8], 22, 24);
+            Assert.InRange(row[9], 25, 26);
+            Assert.InRange(row[10], 28, 30);
+            Assert.InRange(row[11], 33, 35);
+            Assert.InRange(row[12], 36, 37);
         }
     }
 
@@ -65,11 +82,19 @@ public class SeatingTests
     public void PlansUseDistinctSurfacesAndSplitRingLocationsEvenly()
     {
         var layouts = Enumerable.Range(1, Seating.Plans).Select(plan => Seating.Compose(0, plan)).ToArray();
-        Assert.Equal(32, layouts.Length);
+        Assert.Equal(32, Seating.MainPlans);
+        Assert.Equal(384, layouts.Length);
         Assert.Distinct(layouts.Select(layout =>
-            string.Join(",", Enumerable.Range(1, 6).Select(i => Seating.Site(layout, i)).OrderBy(site => site))));
-        foreach (int site in new[] { 9, 12 })
-            Assert.Equal(16, layouts.Count(layout => Seating.Site(layout, 3) == site));
+            string.Join(",", Enumerable.Range(1, Seating.Objects - 1).Select(i => Seating.Site(layout, i)).OrderBy(site => site))));
+        foreach (int index in new[] { 3, 7, 8, 9, 10, 11, 12 })
+        {
+            var groups = layouts.GroupBy(layout => Seating.Site(layout, index)).ToArray();
+            Assert.Equal(index is 3 or 9 or 12 ? 2 : 3, groups.Length);
+            Assert.All(groups, group => Assert.Equal(layouts.Length / groups.Length, group.Count()));
+        }
+        Assert.Equal(new[] { 16, 18, 31, 32 }, layouts.Select(layout => Seating.Site(layout, 6)).Distinct().OrderBy(i => i));
+        Assert.Equal(12, layouts.Select(layout =>
+            string.Join(",", Enumerable.Range(7, 6).Select(i => Seating.Site(layout, i)))).Distinct().Count());
     }
 
     [Theory]
@@ -80,34 +105,35 @@ public class SeatingTests
     public void EveryAllowedDrawOccursOnceWithoutRepeatsOrStorageCageConflicts(bool goals, bool ritual)
     {
         foreach (bool storageCage in new[] { false, true })
-            foreach (int previous in Enumerable.Range(0, 264).Where(Seating.Valid))
+            foreach (int previous in Enumerable.Range(0, 3080).Where(Seating.Valid))
             {
                 int lastAltar = Math.Max(1, previous % 8);
-                var expected = (from altar in Enumerable.Range(0, Seating.Altars + 1)
-                                from plan in Enumerable.Range(0, Seating.Plans + 1)
-                                where (altar != 0) == ritual && altar != lastAltar
-                                where !storageCage || altar != 3
-                                where (plan != 0) == goals
-                                where !goals || previous < 8 || plan % 8 != previous / 8 % 8
-                                select Seating.Compose(altar, plan)).ToHashSet();
-
-                int paths = expected.Count;
+                int altars = !ritual ? 1 : storageCage && lastAltar != 3 ? 4 : 5;
+                int plans = !goals ? 1 : previous < 8 ? 8 * 4 * 12 : 7 * 4 * 11;
+                int paths = altars * plans;
+                var seen = new bool[3080];
                 for (int path = 0; path < paths; path++)
                 {
                     int cursor = path, branches = 1;
                     int Pick(int count)
                     {
-                        Assert.InRange(count, 1, Seating.Plans);
+                        if (count < 1 || count > Seating.Plans)
+                            Assert.Fail($"Invalid branch count {count}");
                         branches *= count;
                         int index = cursor % count;
                         cursor /= count;
                         return index;
                     }
                     int layout = Seating.Draw(goals, ritual, previous, Pick, storageCage);
-                    Assert.Equal(paths, branches);
-                    Assert.True(expected.Remove(layout), $"Unexpected or repeated draw {layout} after {previous}");
+                    int altar = layout % 8;
+                    int plan = layout / 8;
+                    bool repeats = goals && previous >= 8 && (plan % 8 == previous / 8 % 8 ||
+                        (plan - 1) / 32 == (previous / 8 - 1) / 32);
+                    if (branches != paths || !Seating.Valid(layout) || seen[layout] || repeats ||
+                        (plan != 0) != goals || (altar != 0) != ritual || altar == lastAltar || storageCage && altar == 3)
+                        Assert.Fail($"Unexpected or repeated draw {layout} after {previous} on path {path} of {paths}");
+                    seen[layout] = true;
                 }
-                Assert.Empty(expected);
             }
     }
 

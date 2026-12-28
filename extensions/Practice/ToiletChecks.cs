@@ -80,19 +80,23 @@ internal static partial class RoomChecks
                 bowls.All(b => !game.GoalIsActive(b.GameGoal) && b.ClogAmountVar.Value == 0 && !b.IsCompleted);
             bool Progress(OvenProgress state, string fraction)
             {
-                var label = screen.transform.Find("RatLab Skill/Goals")?.GetComponent<TextMeshProUGUI>();
-                return BonusOvens.State == state && Jobs.State(rat).Ovens == state &&
-                    LocalView.TryGetState(rat, out var frame) && frame.Ovens == state &&
-                    label && label.isActiveAndEnabled && label.text.Contains(fraction);
+                var goal = screen.transform.Find("Room practice/Goal")?.GetComponent<TextMeshProUGUI>();
+                var hint = screen.transform.Find("Room practice/Action")?.GetComponent<TextMeshProUGUI>();
+                var lesson = Exercises.ToiletLesson;
+                return BonusOvens.State == state && !Room.ShowSkills &&
+                    goal && goal.isActiveAndEnabled && goal.text == lesson.Goal && goal.text.Contains(fraction) &&
+                    hint && hint.isActiveAndEnabled && hint.text == lesson.Hint &&
+                    (state != OvenProgress.Male || goal.text.Contains("女厕")) &&
+                    (state != OvenProgress.Female || goal.text.Contains("男厕"));
             }
             Check("toilets practice uses the local rat and both real bowls", Round.Active && TestingBonus &&
-                !game.InTestModeVar.Value && Plugin.ExtraTasks && rat.IsControlled && Jobs.State(rat).Job == Job.None &&
+                !game.InTestModeVar.Value && ServiceTask.Progress == 0 && rat.IsControlled && Jobs.State(rat).Job == Job.None &&
                 bowls.Length == 2 && bowls[0].IsMaleToilet != bowls[1].IsMaleToilet && supply.Length == 3 &&
                 !rat.HeldObject && Progress(OvenProgress.Toilets, "0/2"));
             Room.Trace($"Toilet cards={string.Join(",", cards)} pages={string.Join(",", pages.Select(p => (int)p.MyGoal))} " +
                 $"goals={string.Join(",", goals)} stars={stars} score={score} rows={scores.Length} " +
                 $"chefRows={scores.Count(s => s.IsChefData)} todo={screen.TodoText.text == screen.GetGoalsText()}");
-            Check("native cards and stars stay separate from the bonus", stars > 0 && score >= 0 &&
+            Check("native cards and stars stay separate from practice progress", stars > 0 && score >= 0 &&
                 cards.Length == (original.Length == 0 ? 3 : original.Length) &&
                 pages.Select(p => (int)p.MyGoal).SequenceEqual(cards) &&
                 goals.Length == 2 && !game.ChosenGoalsContains(GameGoal.OverflowSinkToilet) &&
@@ -114,6 +118,10 @@ internal static partial class RoomChecks
                     !bowl.CanBeInteractedBy(rat) && before == BonusOvens.State && live.All(Present));
                 if (_failed != initialFailures)
                     yield break;
+                string key = InputController.instance.GetActionDisplayString(paper.InteractionKey);
+                Check("the native prompt offers to release the held paper", rat.PossibleInteractables.Contains(paper) &&
+                    !string.IsNullOrEmpty(key) && screen.InteractElements.Any(e => e && e.isActiveAndEnabled && e.Enable &&
+                        e.ControlText.text == key && e.InteractText.text == paper.GetText(rat)));
                 ulong id = paper.NetworkObjectId;
                 Exercises.ToiletG();
                 var area = bowl.ClogCheckCollider.bounds;
@@ -191,7 +199,7 @@ internal static partial class RoomChecks
                 {
                     game.ChosenGoals[2] = cards[2];
                 }
-                BonusOvens.Draw(_ => 1);
+                BonusOvens.Draw();
                 yield return Delay(.3f);
                 Check("removing a conflict cannot redraw this round", Ovens() && NativeUnchanged());
             }
@@ -203,8 +211,8 @@ internal static partial class RoomChecks
         }
         yield return Delay(.3f);
         Check("changing lessons restores all cards, paper supply and practice mode", Round.Active &&
-            !TestingBonus && !Plugin.ExtraTasks && game.InTestModeVar.Value && !rat.HeldObject &&
-            Jobs.State(rat).Ovens == OvenProgress.Off && original.SequenceEqual(Cards()) &&
+            !TestingBonus && ServiceTask.Progress == 0 && game.InTestModeVar.Value && !rat.HeldObject &&
+            BonusOvens.State == OvenProgress.Off && original.SequenceEqual(Cards()) &&
             Paper().Length == stock.Length && stock.All(Present) && stars == game.RestaurantRatingVar.Value &&
             score == Score() && scores.SequenceEqual(Scores()));
     }

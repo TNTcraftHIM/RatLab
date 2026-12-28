@@ -6,7 +6,7 @@ host.goals	随机任务点	Shuffle goal sites
 host.ritual	随机复活法阵	Shuffle revive circle
 host.lock	任务锁定	Goal lock
 host.lock-description	任务锁定时长（秒）	Goal lock time in seconds
-host.extra	额外任务	Bonus goals
+host.expanded-goals	扩展任务池	More tasks
 host.traps	强化鼠夹	Enhanced traps
 host.puzzles	电脑题型混排	Mixed math puzzles
 host.cage	厨师可搬空笼	Move empty cage
@@ -25,8 +25,8 @@ rats.repeat	仅{0}、{1}和{2}可重复	Only {0}, {1} and {2} repeat.
 rats.pool	只抽已开启的职业，缺位补普通鼠	Enabled roles only. Extras stay ordinary.
 rats.slots	技能鼠上限	Skilled rat cap
 chef.draw	单厨随机抽一种，全关则无主技	Random style. All off means no main skill.
-chef.listen	预警 {0:0.#} 秒，全图标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
-chef.scarecrow	假人留 {0} 秒，再按一次折返	Dummy lasts {0}s. Press again to return.
+chef.listen	敲锅听声，{0:0.#} 秒后标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
+chef.scarecrow	稻草人放哨 {0} 秒，最多报警一次，再按折返	Scarecrow watch {0}s, one alarm. Press again to return.
 chef.cloak	两声钟隐身，三声钟显形，无冷却	2 bells hide, 3 reveal. No cooldown.
 chef.shepherd	放走手里的鼠，让它替你报点	Free a rat to recruit it as your mole.
 chef.mole-food	内鬼每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts the mole's ping cooldown by {0}s.
@@ -36,14 +36,14 @@ chef.common	厨师通用	All chefs
 chef.carry	6 / 8 / 12 鼠起，抱鼠时快 15% / 25% / 35%	Carry +15/25/35% at 6/8/12 rats.
 chef.breath	空手趴下 0.6 秒，隐藏心跳最多 {0} 秒	Go prone with empty hands for 0.6s. Mute pulse up to {0}s.
 chef.cage	空手对准空笼，长按交互键换笼位	With hands free, hold Use on an empty cage to move it.
-map.sites	服务铃、电话、戒指、警报器和接线盒	Bell, phone, ring, alarm and junction box.
+map.sites	随机调整九项任务和相关线索的位置	Shuffle nine tasks and their clues.
 map.traps	夹伤后跑动会痛叫。走满 {0} 米或找队友处理。	Injured rats squeak when moving. Walk {0} m or get help.
 map.puzzles	电脑随机出加法、减法、乘法和填空题	Mix sums, subtraction, times tables and blanks.
 map.lock-time	任务锁定 秒	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。	Finish a main goal to pause the rest.
 map.lock-final	任务信息可读，最后一项照常结算。	Goals stay visible. The last still counts.
-map.bonus	随机抽到双炉齐鸣或两厕都堵	Run both microwaves or clog both toilets.
-map.extra	附加挑战，不改变原版胜负	Optional. Win conditions stay the same.
+map.goals	双炉齐鸣、两厕都堵、留条缝	Run both microwaves, clog both toilets or leave doors ajar.
+map.draw	混入原版任务，总数不变	Adds variety without increasing the task count.
 skill.tenths	{0}（十分之一单位）	{0} (stored in tenths)
 skill.decoy-cd	分身冷却	Decoy cooldown
 skill.boost	冲刺加速时长	Sprint boost (s)
@@ -73,9 +73,8 @@ skill.rotation	{0}轮换	{0} cycle
 skill.chef-cd	1–7鼠冷却	CD (1–7 rats)
 skill.chef-mid-cd	8–11鼠冷却	CD (8–11 rats)
 skill.chef-large-cd	12+鼠冷却	CD (12+ rats)
-skill.scarecrow	{0}时长	{0} time
+skill.scarecrow	稻草人时长	Scarecrow time
 skill.recall-windup	折返读条	Recall windup
-skill.recall-recovery	落地禁抓	Grab lock on land
 skill.warning	敲锅预警	Echo warning
 skill.echo	听声标记	Echo mark time
 skill.breath	屏息时长	Hold breath time
@@ -84,7 +83,8 @@ skill.cage-cd	搬笼冷却	Move cage CD
 skill.strong-note	{0}吃东西攒力量，最多存 100 点	{0} gains Power from food, up to 100.
 skill.strong-cd	冲锋冷却	Rush cooldown
 skill.strong-cost	冲锋耗能	Rush cost
-skill.rush-note	空手冲锋，推开厨师或抛起队友	Rush to shove the chef or toss a teammate.
+skill.pull-cost	拉扯耗能	Tug cost
+skill.rush-note	空手冲锋，被抱时可连按拉扯厨师	Rush empty-handed. Tap repeatedly to tug when held.
 skill.hunt-note	{0}循迹时，每关一鼠再快 5%，最多算 {1} 只	{0} gains 5% speed per caged rat, up to {1}.
 skill.hunt-time	追猎时长	Hunt duration
 skill.hunt-speed	循迹加速 %	Trail speed %

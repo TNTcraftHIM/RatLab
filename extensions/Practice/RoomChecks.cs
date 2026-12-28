@@ -322,24 +322,9 @@ internal static partial class RoomChecks
             Mathf.Abs(Vector3.Dot(travel - copy, forward)) < .015f && Mathf.Abs(Vector3.Dot(travel + copy, right)) < .015f);
         Check("mirror reverses the turn around the original axis", echo && Mathf.Abs(turn) > 30 &&
             Mathf.Abs(Mathf.DeltaAngle(yaw - turn, echo.transform.eulerAngles.y)) < 2f);
-        var source = rat.RatAnimation.Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        Check("mirror has a separate skinned skeleton", echo && echo.transform.localScale.x * body.lossyScale.x < 0 &&
-            echo.GetComponentsInChildren<SkinnedMeshRenderer>().Any(mesh => mesh.enabled && mesh.sharedMesh &&
-                source.Any(original => original.sharedMesh == mesh.sharedMesh) &&
-                mesh.bones.Any(bone => bone && bone.IsChildOf(echo.transform))));
-        if (echo)
-        {
-            var original = source.First(r => r.sharedMesh && r.bones.Length > 5);
-            var duplicate = echo.GetComponentsInChildren<SkinnedMeshRenderer>().First(r => r.sharedMesh == original.sharedMesh);
-            var peers = duplicate.bones;
-            var joints = original.bones;
-            float deltaY = 0;
-            for (int i = 0; i < joints.Length; i++)
-                if (joints[i] && peers[i])
-                    deltaY = Mathf.Max(deltaY, Mathf.Abs(joints[i].position.y - peers[i].position.y));
-            Room.Trace($"Mirror height after turn real={body.position.y:F4} copy={echo.transform.position.y:F4} joints={joints.Length} maxDeltaY={deltaY:F4}");
-            Check("mirror skeleton stays level while turning", deltaY < .025f);
-        }
+        Check("mirror uses baked meshes without a second skinner", echo &&
+            echo.GetComponentsInChildren<MeshFilter>().Count(m => m.sharedMesh && m.sharedMesh.vertexCount > 0) >= 6 &&
+            !echo.GetComponentInChildren<SkinnedMeshRenderer>());
         Snapshot("decoy");
         yield return Delay(Mathf.Max(0, (float)(cast + 1.8 - game.NetworkManager.ServerTime.Time)));
         Check("decoy and sprint boost are both active", echo && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
@@ -493,11 +478,10 @@ internal static partial class RoomChecks
             else
             {
                 Check("recall returns to the exact cast position", Vector3.Distance(landing, anchor) < .08f);
-                Check("one second of recovery starts on landing", Jobs.State(chef).GripLock is > .85f and <= 1.01f);
-                yield return Delay(.55f);
+                Check("landing releases the cast lock without a queued grab", Jobs.State(chef).GripLock == 0 &&
+                    !chef.HeldRat && !mouse.IsHeldByChef);
                 grip.PickUpRatServerRpc(new(mouse), new(chef));
-                Check("cannot grab during recovery", !chef.HeldRat && !mouse.IsHeldByChef && Jobs.State(chef).GripLock > 0);
-                yield return Delay(.6f);
+                Check("a fresh grab on the landing frame works", chef.HeldRat == mouse && mouse.IsHeldByChef);
             }
         }
         finally
@@ -509,16 +493,33 @@ internal static partial class RoomChecks
             }
         }
         yield return Delay(.1f);
-        grip.PickUpRatServerRpc(new(mouse), new(chef));
-        Check(blocked ? "cancelled recall adds no recovery" : "grab available after recovery",
+        if (!chef.HeldRat)
+            grip.PickUpRatServerRpc(new(mouse), new(chef));
+        Check(blocked ? "cancelled recall adds no recovery" : "grab remains valid after landing",
             Jobs.State(chef).GripLock == 0 && chef.HeldRat == mouse && mouse.IsHeldByChef);
         if (chef.HeldRat == mouse)
             grip.DropRatServerRpc(new(mouse), new(chef));
     }
 
-    private static IEnumerator CheckV16(string section)
+    private static IEnumerator CheckV17(string section)
     {
-        bool all = section == "v16";
+        bool all = section == "v17";
+        if (section is "coffee" or "tv" or "safe" or "wine" or "phone" or "wiring")
+            yield return CheckStationSection(section);
+        if (section == "heading")
+            yield return CheckHeading();
+        if (section == "remix")
+            yield return CheckRemix();
+        if (section == "mirror")
+            yield return CheckMirrorPose();
+        if (section == "doors")
+            yield return CheckDoors();
+        if (all || section == "tug")
+            yield return CheckPull();
+        if (all || section is "escort" or "tug")
+            yield return CheckEscort();
+        if (section == "sentry")
+            yield return CheckSentry();
         if (section == "chase")
             yield return CheckChase();
         if (section == "drawing")
@@ -549,8 +550,8 @@ internal static partial class RoomChecks
             yield return CheckLayouts();
         Room.Select(Course.Sprint);
         yield return Delay();
-        Check("v16 drills return to normal practice", Round.Active && GameManager.instance.InTestModeVar.Value &&
-            !Plugin.ExtraTasks && Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
+        Check("v17 drills return to normal practice", Round.Active && GameManager.instance.InTestModeVar.Value &&
+            !TestingBonus && BonusOvens.State == OvenProgress.Off && Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
             Restaurant.Layout == 0 && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster);
     }
 
@@ -586,12 +587,17 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
-        var section = new[] { "chase", "sites", "drawing", "annex", "tubes", "branch", "v16", "strongman", "hunter", "traps", "computer", "toilets", "layout" }
+        if (Room.HasArg("-ratlab-service-check"))
+        {
+            yield return CheckService();
+            yield break;
+        }
+        var section = new[] { "heading", "coffee", "tv", "safe", "wine", "phone", "wiring", "remix", "mirror", "doors", "escort", "tug", "sentry", "chase", "sites", "drawing", "annex", "tubes", "branch", "v17", "strongman", "hunter", "traps", "computer", "toilets", "layout" }
             .FirstOrDefault(name => Room.HasArg("-ratlab-" + name + "-check"));
         if (section != null)
         {
             if (_failed == 0)
-                yield return CheckV16(section);
+                yield return CheckV17(section);
             Room.Trace($"{section.ToUpperInvariant()} CHECKS COMPLETE failures={_failed}");
             Application.Quit();
             yield break;
@@ -647,6 +653,7 @@ internal static partial class RoomChecks
         Room.Trace($"Pilot at {rat.CharacterController.transform.position}, chef {chef.CharacterController.transform.position}");
         var openFloor = rat.CharacterController.transform.position;
         yield return CheckMirror(rat);
+        yield return CheckMirrorPose();
         Room.Select(Course.Escape);
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
         Check("fighter starts struggling as soon as grabbed", rat.IsHeldByChef && !grip.CanDropVar.Value &&
@@ -1149,7 +1156,7 @@ internal static partial class RoomChecks
         Room.Select(Course.RescueRelay);
         yield return Delay(RescueRelay.Seconds + .3f);
         Check("relay timeout is a loss", Exercises.Relay.Finished && !Exercises.Relay.Won);
-        yield return CheckV16("v16");
+        yield return CheckV17("v17");
         Check("reset", Jobs.State(rat).Wait == 0 && !rat.IsHeldByChef && !rat.IsInCage() && rat.IsControlled);
         yield return CheckWildcard(rat);
         yield return CheckCageSkills(rat);

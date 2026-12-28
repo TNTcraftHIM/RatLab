@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace RatLab.Advanced;
 
@@ -7,9 +6,11 @@ namespace RatLab.Advanced;
 internal static class Seating
 {
     public const int Altars = 6;
-    public const int Objects = 7;
+    public const int Objects = 13;
     public const int DiningAlarm = 15;
     public const int EastBox = 16;
+    public const int BarBox = 31;
+    public const int DiningBox = 32;
 
     // 铃、电话、戒指、电脑仍按整行抽。11、13 号是封闭的下层柜。
     private static readonly int[,] Tables =
@@ -33,8 +34,28 @@ internal static class Seating
         { DiningAlarm, EastBox }
     };
 
+    // 每行沿用原来的 32 套主表。接线盒在 18 号时不动，原来换到东墙的方案
+    // 按警报器位置选择前两列之一。餐厅两件机关不能挤在一起，货架也只能摆一件。
+    // 20 号咖啡机占用 36 号酒瓶摔落处。后六列依次为咖啡机、安眠药、电视、录像带、保险箱、酒瓶。
+    private static readonly int[,] Sets =
+    {
+        { EastBox,   EastBox, 19, 22, 25, 28, 33, 36 },
+        { BarBox,    BarBox,  20, 23, 25, 29, 35, 37 },
+        { DiningBox, EastBox, 21, 24, 26, 30, 34, 36 },
+        { EastBox,   BarBox,  20, 22, 26, 30, 35, 37 },
+        { BarBox,    EastBox, 21, 23, 25, 28, 33, 36 },
+        { DiningBox, BarBox,  19, 24, 26, 28, 34, 37 },
+        { EastBox,   EastBox, 21, 22, 25, 29, 35, 37 },
+        { BarBox,    BarBox,  19, 23, 26, 29, 35, 36 },
+        { DiningBox, EastBox, 20, 24, 25, 30, 34, 37 },
+        { EastBox,   BarBox,  19, 22, 26, 29, 34, 36 },
+        { BarBox,    EastBox, 20, 23, 26, 28, 33, 37 },
+        { DiningBox, BarBox,  21, 24, 25, 30, 33, 36 }
+    };
+
     private static readonly int TableCount = Tables.GetLength(0);
-    public static readonly int Plans = TableCount * Walls.GetLength(0);
+    public static readonly int MainPlans = TableCount * Walls.GetLength(0);
+    public static readonly int Plans = MainPlans * Sets.GetLength(0);
 
     public static int Compose(int altar, int plan) => (plan << 3) | altar;
 
@@ -45,7 +66,14 @@ internal static class Seating
         int plan = layout >> 3;
         if (plan == 0)
             return 0;
-        return index <= 4 ? Tables[(plan - 1) % TableCount, index - 1] : Walls[(plan - 1) / TableCount, index - 5];
+        if (index <= 4)
+            return Tables[(plan - 1) % TableCount, index - 1];
+        int set = (plan - 1) / MainPlans;
+        if (index >= 7)
+            return Sets[set, index - 5];
+        int wall = (plan - 1) % MainPlans / TableCount;
+        int site = Walls[wall, index - 5];
+        return site == EastBox ? Sets[set, Walls[wall, 0] == DiningAlarm ? 1 : 0] : site;
     }
 
     public static bool Valid(int layout) =>
@@ -66,19 +94,26 @@ internal static class Seating
     {
         int Choose(int count, int last, int blocked = 0)
         {
-            var choices = new List<int>(count);
+            int choices = count;
+            if (last > 0)
+                choices--;
+            if (blocked > 0 && blocked != last)
+                choices--;
+            int choice = pick(choices);
             for (int i = 1; i <= count; i++)
-                if (i != last && i != blocked)
-                    choices.Add(i);
-            return choices[pick(choices.Count)];
+                if (i != last && i != blocked && choice-- == 0)
+                    return i;
+            throw new ArgumentOutOfRangeException(nameof(pick));
         }
 
         // 法阵原位就是 1 号茶几。3 号点与储藏室鼠笼共用一条通道。
         int altar = ritual ? Choose(Altars, Math.Max(1, Site(previous, 0)), storageCage ? 3 : 0) : 0;
-        // 即使墙上机关换了，也不重复上局的桌面。四种墙面搭配与桌面、法阵独立抽取。
+        // 桌面和整组附属物都避开上一局。墙面保留原来四种选择。
         int lastPlan = previous >> 3;
         int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
-        int plan = goals ? Choose(TableCount, lastTable) + pick(Walls.GetLength(0)) * TableCount : 0;
+        int lastSet = lastPlan == 0 ? 0 : (lastPlan - 1) / MainPlans + 1;
+        int plan = goals ? Choose(TableCount, lastTable) + pick(Walls.GetLength(0)) * TableCount +
+            (Choose(Sets.GetLength(0), lastSet) - 1) * MainPlans : 0;
         return Compose(altar, plan);
     }
 }

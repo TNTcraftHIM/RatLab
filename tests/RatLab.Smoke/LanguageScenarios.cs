@@ -30,7 +30,7 @@ internal static partial class Scenarios
             if (_config != null)
             {
                 Draw();
-                Require(UiProbe.Steps.ContainsKey("Player limit") && UiProbe.Toggles.ContainsKey("Chef rotation") &&
+                Require(UiProbe.Steps.ContainsKey("Player limit") &&
                     UiProbe.Toggles["Faster rescue"] && UiProbe.Toggles["Sudoku rescue"] && !UiProbe.Toggles.ContainsKey("数独开笼"),
                     "changing the game language refreshes QoL controls without changing their values");
             }
@@ -40,12 +40,15 @@ internal static partial class Scenarios
             var hud = new TextTable(_advanced.GetType(), "hud");
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Goals locked 15s" && names["job.mole"] == "Mole" &&
-                names["job.strongman"] == "Strongman" && names["style.hunter"] == "Hunter",
+                names["job.strongman"] == "Strongman" && names["style.hunter"] == "Hunter" &&
+                names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
+                names["style.cloak"] == "Phantom" && names["style.bowler"] == "Bowler",
                 "the advanced assembly embeds both its HUD and role names");
             var traps = new TextTable(_advanced.GetType(), "traps");
-            var tasks = new TextTable(_advanced.GetType(), "bonus");
-            Require(traps["release"] == "Treat injury" && tasks["goals.toilets-done"].Contains("2/2"),
-                "trap prompts and both-toilet progress load without a settings plugin");
+            var tasks = new TextTable(_advanced.GetType(), "tasks");
+            Require(traps["release"] == "Treat injury" && tasks["toilets.ready"].Contains("2/2") &&
+                tasks["ovens.ready"].Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
+                "trap prompts and all three task captions load without a settings plugin");
             if (_config != null)
                 CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);
         }
@@ -87,7 +90,8 @@ internal static partial class Scenarios
             Draw("Back to room rules"), "the localized trap and computer switches preserve their values");
         Draw();
         OpenPage("Rush & Hunt");
-        Require(UiProbe.Steps.Count == 5 && UiProbe.Steps["Rush cost"] == 50 && UiProbe.Steps["Hunt duration"] == 8 &&
+        Require(UiProbe.Steps.Count == 6 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
+            UiProbe.Steps["Hunt duration"] == 8 &&
             Draw("Trail speed %+"), "the English trail setting is editable by one percentage point");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();

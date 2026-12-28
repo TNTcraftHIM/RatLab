@@ -65,8 +65,7 @@ internal static partial class Exercises
             FacePaper(PaperBalls[0]);
         }
         Physics.SyncTransforms();
-        BonusOvens.Draw(_ => 1);
-        BonusOvens.Tick(Plugin.ExtraTasks);
+        BonusOvens.Draw();
     }
 
     // Reset 已经让持有人放手。在恢复原版测试模式之前，先收走投偏和重复投放的纸团。
@@ -74,6 +73,7 @@ internal static partial class Exercises
     {
         if (!RoomChecks.TestingBonus)
             return;
+        BonusOvens.Reset();
         for (int i = 0; i < PaperBalls.Length; i++)
         {
             var item = PaperBalls[i];
@@ -95,7 +95,7 @@ internal static partial class Exercises
     }
 
     private static bool CanPracticeDrop => Room.Current == Course.Toilets && Round.Active && RoomChecks.TestingBonus &&
-        BonusOvens.State is OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female &&
+        BonusOvens.CanDrop &&
         Rat.IsControlled && !Rat.IsHeldByChef && !Rat.IsStunnedOrDead() && !Rat.EnteredObject;
 
     private static void FacePaper(PickUpInteractable paper)
@@ -165,19 +165,22 @@ internal static partial class Exercises
         {
             var state = BonusOvens.State;
             if (state == OvenProgress.ToiletsDone)
-                return ("两边都投进了，星数不变", "再试一次，换个顺序投");
-            if (state is not (OvenProgress.Toilets or OvenProgress.Male or OvenProgress.Female))
-                return ("两厕任务暂不可用", "R 重新布置纸团");
-            if (Rat.HeldObject && Rat.HeldObject.ItemId != "paper")
-                return ("先放下手里的东西", "空手按 G 取纸");
-            bool male = _toilet == 0;
-            string side = male ? "男厕" : "女厕";
-            bool done = state == (male ? OvenProgress.Male : OvenProgress.Female);
-            if (done)
-                return ($"{side}投过了，去{(male ? "女厕" : "男厕")}吧", "同一边再投，纸团还能捡回来");
-            return Rat.HeldObject
-                ? ($"对准马桶口，按 {PracticeHud.UseKey} 松手", $"{side}    G 辅助投纸")
-                : ("往男厕和女厕的马桶各丢一团纸", $"{side}    {PracticeHud.UseKey} 捡纸    G 取纸到马桶边");
+                return ("两边都投进了    2/2", "练习不扣星，按 R 换个顺序再试");
+            if (!BonusOvens.CanDrop)
+                return ("投纸练习暂不可用", "按 R 重新布置纸团");
+            string goal = state switch
+            {
+                OvenProgress.Male => "还差女厕的马桶    1/2",
+                OvenProgress.Female => "还差男厕的马桶    1/2",
+                _ => "往男厕和女厕的马桶各丢一团纸    0/2"
+            };
+            // 拿取和放下的按键由原版根据实际瞄准对象提示。这里只说明投法和练习辅助键。
+            var held = Rat.HeldObject;
+            if (held && held.ItemId != "paper")
+                return (goal, "先放下手里的东西，再按 G 取纸");
+            if (state == (_toilet == 0 ? OvenProgress.Male : OvenProgress.Female))
+                return (goal, "同一边再投不计数，纸团还能捡回来");
+            return (goal, held ? "瞄准桶口放下纸团    G 辅助投纸" : "靠近纸团捡起    G 取纸到马桶边");
         }
     }
 }

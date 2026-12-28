@@ -7,7 +7,7 @@ internal enum Phase { Off, Match }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
 
-internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted }
+internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted, Watched }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Frame
@@ -36,7 +36,7 @@ internal partial struct Frame
     public ulong CloakActor;
     public double CloakAt;
     public CloakPhase Cloak;
-    public OvenProgress Ovens;
+    public int TaskProgress;
     // 百变鼠下次轮换的服务器时间。普通身份为 0，Job 始终是当前实际职业。
     public double RotationAt;
     public Tuning Tuning;
@@ -55,7 +55,7 @@ internal partial struct Frame
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap
+    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap, Alert
 }
 
 // 场景效果广播，换位提示单发。换位时 Actor 指对方，只在接收端读取显示名。

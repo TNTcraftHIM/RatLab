@@ -1,0 +1,236 @@
+using System.Linq;
+using RatLab.Advanced;
+using UnityEngine;
+
+internal static partial class Scenarios
+{
+    private static void CheckTug()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        StartRound(Time.time + 1, new[] { Job.Strongman, Job.None, Job.None }, ChefStyle.Listen);
+        PickFood(Runner, 4311, .475f).CompleteInstantInteraction(Runner);
+        Tick(Time.time + .125f);
+        float charge = Time.time;
+        Runner.TauntServerRpc();
+        Require(Last(Runner).Energy == 12.5f && Last(Runner).Wait == 5, "a normal rush spends thirty-five before the chef grabs the rat");
+        Runner.Grab(Chef);
+        Tick(charge + .125f);
+        float first = Time.time;
+        int before = Bus.Sent.Count;
+        Runner.TauntServerRpc();
+        var tug = Effects(before, EffectKind.Rush).Single();
+        var viewer = Snapshot(Chef);
+        Require(tug.Id == Chef.OwnerClientId && tug.Cast.Yaw == 4 && tug.Cast.Actor == Runner.NetworkObjectId &&
+            tug.Cast.Start == first && tug.Cast.X is -1 or 1 && tug.Cast.Y == 0 && tug.Cast.Z == 0 &&
+            Last(Runner).Energy == 7.5f && Last(Runner).Wait == 4.875f && Last(Chef).GripLock == 0 &&
+            Runner.IsHeldByChef && Chef.HeldRat == Runner,
+            "a captive can spend five during rush cooldown and send one signed tug only to the actual holder");
+        before = Bus.Sent.Count;
+        Runner.TauntServerRpc();
+        Tick(first + .1875f);
+        Runner.TauntServerRpc();
+        Require(Effects(before, EffectKind.Rush).Length == 0 && Last(Runner).Energy == 7.5f,
+            "duplicate presses inside the 0.2-second interval never spend energy or move the chef");
+        Tick(first + .203125f);
+        Runner.TauntServerRpc();
+        Require(Effects(before, EffectKind.Rush).Length == 1 && Last(Runner).Energy == 2.5f &&
+            Last(Runner).Wait == charge + 5 - Time.time && Runner.IsHeldByChef,
+            "the next tug is available after 0.2 seconds and leaves the opening rush deadline unchanged");
+        Tick(first + .5f);
+        Runner.TauntServerRpc();
+        Require(Effects(before, EffectKind.Rush).Length == 1 && Last(Runner).Energy == 2.5f &&
+            Runner.pickup.drops == 0 && Chef.HeldRat == Runner,
+            "insufficient reserve never causes an overdraft or a free escape");
+        Time.time = first;
+        CheckTugOwner(viewer, tug.Bytes, tug.Cast.X);
+        CheckRemoteTug();
+        CheckTugBalance();
+    }
+
+    private static void CheckTugOwner(byte[] viewer, byte[] tug, float side)
+    {
+        var body = Chef.CharacterController;
+        body.SimulateMovement = true;
+        body.transform.position = Vector3.zero;
+        body.transform.eulerAngles = new Vector3(5, 30, 2);
+        float time = Time.time;
+        int listeners = Runner.HeldByVar.Subscribers;
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(Fighter.OwnerClientId, tug);
+            foreach (var (offset, value) in new[] { (24, 0f), (24, float.NaN), (24, 2f), (28, 1f), (32, 1f) })
+            {
+                var invalid = (byte[])tug.Clone();
+                System.BitConverter.GetBytes(value).CopyTo(invalid, offset);
+                messages.Inject(0, invalid);
+            }
+            var wrongRat = (byte[])tug.Clone();
+            System.BitConverter.GetBytes(Scout.NetworkObjectId).CopyTo(wrongRat, 8);
+            messages.Inject(0, wrongRat);
+            Chef.PhysicsTick();
+            Require(body.transform.position == Vector3.zero && body.transform.eulerAngles.y == 30,
+                "a peer, invalid impulse or unrelated rat cannot move or turn the holder");
+            messages.Inject(0, tug);
+            Chef.Velocity = new Vector3(0, .01f, .02f);
+            for (int step = 0; step < 5; step++)
+            {
+                Time.time = time + step * Time.fixedDeltaTime;
+                Chef.PhysicsTick();
+            }
+            Require(body.transform.position.x * side > 0 && Almost(body.transform.position.y, .05f) &&
+                body.transform.position.z is > 0 and < .08f && Chef.HeldRat == Runner && Runner.IsHeldByChef &&
+                Chef.CanControlCharacter(), "the tug reduces forward travel while leaving vertical motion, input and grip intact");
+            Require((body.transform.eulerAngles.y - 30) * side is > 5.3f and < 5.45f && body.transform.eulerAngles.x == 5 &&
+                body.transform.eulerAngles.z == 2 && Almost(Chef.Velocity.x, 0) && Almost(Chef.Velocity.z, .02f),
+                "the first tenth turns the chef gradually and restores the native velocity after every step");
+            body.transform.eulerAngles.y += 13;
+            float interrupted = body.transform.eulerAngles.y;
+            Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+            float released = body.transform.position.x;
+            Require(!Chef.HeldRat && Runner.HeldByVar.Subscribers == listeners,
+                "a normal drop unbinds the old passenger immediately");
+            Runner.Grab(Chef);
+            messages.Inject(0, tug);
+            Time.time += Time.fixedDeltaTime;
+            Chef.PhysicsTick();
+            Require(Almost(body.transform.position.x, released),
+                "a same-frame re-grab and replay cannot revive the interrupted pull");
+            for (int step = 0; step < 20; step++)
+            {
+                Time.time += Time.fixedDeltaTime;
+                Chef.PhysicsTick();
+            }
+            Require(Almost(body.transform.position.x, released) && body.transform.eulerAngles.y == interrupted &&
+                Almost(body.AppliedStep.z, .02f), "a drop preserves the angle already reached and restores full forward movement");
+        }, viewer);
+
+        Time.time = time;
+        Chef.Drag = .8f;
+        Chef.Velocity = Vector3.zero;
+        body.transform.position = Vector3.zero;
+        body.transform.eulerAngles = new Vector3(5, 30, 2);
+        float exitHeading = 0;
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(0, tug);
+            for (int step = 0; step < 30; step++)
+            {
+                Time.time = time + step * Time.fixedDeltaTime;
+                if (step == 6)
+                    messages.Inject(0, tug);
+                Chef.PhysicsTick();
+            }
+            Require(body.transform.position.x * side is > .378f and < .382f &&
+                System.Math.Abs(body.transform.eulerAngles.y - 30 - 10 * side) < .0001f &&
+                Almost(Chef.Velocity.x, 0) && Runner.HeldByVar.Subscribers == listeners,
+                "one pull moves about 38 centimetres after native drag and leaves ten degrees of turn despite a duplicate");
+            var next = (byte[])tug.Clone();
+            System.BitConverter.GetBytes((double)Time.time).CopyTo(next, 16);
+            messages.Inject(0, next);
+            Chef.Velocity = new Vector3(-.04f * side);
+            Chef.PhysicsTick();
+            exitHeading = body.transform.eulerAngles.y;
+            Require(body.AppliedStep.x * side < 0 && Almost(Chef.Velocity.x, -.032f * side),
+                "the chef can steer against a fresh pull and keeps the normal drag-adjusted input");
+        }, viewer);
+        Require(body.transform.eulerAngles.y == exitHeading && Runner.HeldByVar.Subscribers == listeners,
+            "the end of a session removes the active impulse without forcing a turn back");
+
+        // A physical step can run before the next session poll or the native release notification.
+        void Interrupt(System.Action<bool> invalidate, string reason)
+        {
+            Time.time = time;
+            body.transform.position = Vector3.zero;
+            body.transform.eulerAngles = Vector3.zero;
+            Chef.Velocity = Vector3.zero;
+            AsGuest(Chef, messages =>
+            {
+                messages.Inject(0, tug);
+                Require(Runner.HeldByVar.Subscribers == listeners + 1, "the guest accepted a fresh tug");
+                invalidate(true);
+                Chef.PhysicsTick();
+                Require(body.transform.position == Vector3.zero && body.transform.eulerAngles.y == 0 &&
+                    Runner.HeldByVar.Subscribers == listeners, $"{reason} cancels tug before the next poll");
+                invalidate(false);
+            }, viewer);
+        }
+        Interrupt(stop => Game.CurrentGameResult.Value = stop ? GameResult.Over : GameResult.None, "a game result");
+        Interrupt(stop => Unity.Netcode.NetworkManager.Singleton.ShutdownInProgress = stop, "network shutdown");
+        Interrupt(stop => Runner.IsSpawned = !stop, "passenger despawn");
+    }
+
+    private static void CheckRemoteTug()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(3, 3);
+        Skill(nameof(Tuning.PullCost)).Value = 20;
+        StartRound(Time.time + 1, new[] { Job.None, Job.Strongman, Job.None }, ChefStyle.Listen);
+        Skill(nameof(Tuning.PullCost)).Value = 5;
+        PickFood(Fighter, 4312, .2f).CompleteInstantInteraction(Fighter);
+        Tick(Time.time + .125f);
+        ulong id = Fighter.OwnerClientId;
+        Fighter.Grab(Chef);
+        int before = Bus.Sent.Count;
+        Fighter.TauntServerRpc();
+        Bus.Inject(Scout.OwnerClientId, AimedRequest(90));
+        Bus.Inject(id, AimedRequest(float.NaN));
+        Bus.Inject(id, AimedRequest(90), TestProtocol.PreviousChannel);
+        Chef.IsBotVar.Value = true;
+        Bus.Inject(id, AimedRequest(90));
+        Chef.IsBotVar.Value = false;
+        Chef.HeldRat = Scout;
+        Bus.Inject(id, AimedRequest(90));
+        Chef.HeldRat = Fighter;
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        Bus.Inject(id, AimedRequest(90));
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
+        Require(Bus.Sent.Count == before && Last(Fighter).Energy == 20 && Last(Fighter).Wait == 0,
+            "a native remote taunt, wrong sender, invalid aim, bot holder, broken grip or stunned rat cannot tug");
+        var ready = Snapshot(Fighter);
+        Bus.Inject(id, AimedRequest(90));
+        Bus.Inject(id, AimedRequest(90));
+        var pull = Effects(before, EffectKind.Rush).Single();
+        Require(pull.Id == Chef.OwnerClientId && pull.Cast.Actor == Fighter.NetworkObjectId && pull.Cast.Yaw == 4 &&
+            Last(Fighter).Energy == 0 && Last(Fighter).Wait == 0 && Last(Fighter).Cooldown == 5 &&
+            Fighter.IsHeldByChef && Chef.HeldRat == Fighter,
+            "the host accepts the exact opening tug cost once without triggering a rush cooldown");
+        AsGuest(Fighter, messages =>
+        {
+            Fighter.FirstPersonCameraPosition.eulerAngles = new Vector3(5, 123);
+            InputController.instance.taunt = true;
+            Draw();
+            var command = messages.Sent.Single();
+            Require(command.Id == 0 && command.Bytes.SequenceEqual(AimedRequest(123)),
+                "a held remote strongman sends one normal aimed request without a client-selected tug direction");
+        }, ready);
+    }
+
+    private static void CheckTugBalance()
+    {
+        foreach (bool right in new[] { false, true })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 3);
+            StartRound(Time.time + 1, new[] { Job.Strongman, Job.None, Job.None }, ChefStyle.Listen);
+            PickFood(Runner, 4313, 1f).CompleteInstantInteraction(Runner);
+            Tick(Time.time + .125f);
+            Runner.Grab(Chef);
+            UnityEngine.Random.PickLast = right;
+            float balance = 0;
+            for (int i = 0; i < 20; i++)
+            {
+                Tick(Time.time + .25f);
+                int before = Bus.Sent.Count;
+                Runner.TauntServerRpc();
+                var pulse = Effects(before, EffectKind.Rush).Single();
+                balance += pulse.Cast.X;
+                Require(pulse.Id == Chef.OwnerClientId && pulse.Cast.Actor == Runner.NetworkObjectId &&
+                    pulse.Cast.Yaw == 4 && pulse.Cast.X is -1 or 1 && balance is >= -2 and <= 2 &&
+                    Last(Runner).Energy == 95 - i * 5 && Last(Runner).Wait == 0 && Runner.IsHeldByChef,
+                    "twenty paid tugs stay within two net turns even with a one-sided random source");
+            }
+            UnityEngine.Random.PickLast = false;
+        }
+    }
+}

@@ -34,8 +34,6 @@ internal static partial class Scenarios
         try
         {
             LoadCombination(mask);
-            if (_qol != null && _config != null)
-                CheckChefRotation();
             CheckOptions();
             CheckLanguage();
             EnterLobby();
@@ -86,6 +84,7 @@ internal static partial class Scenarios
                 CheckStrongman();
                 CheckHunter();
                 CheckListenFollow();
+                CheckSentry();
             }
             else
                 CheckVanilla();
@@ -145,7 +144,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.16", $"{name} matches the v16 API plugin version");
+            RatLab.API.Panel.Version == "0.0.17", $"{name} matches the v17 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -167,7 +166,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 8 : 0) + (_advanced != null ? 55 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 59 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -181,9 +180,10 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.CloakActor)).ToInt32() == 116 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.CloakAt)).ToInt32() == 124 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Ovens)).ToInt32() == 133 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.TaskProgress)).ToInt32() == 133 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
                 Marshal.SizeOf<Tuning>() == 41 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.PullCost)).ToInt32() == 28 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSpeed)).ToInt32() == 31 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.GlideSprint)).ToInt32() == 32 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.PuppetCost)).ToInt32() == 33 &&
@@ -202,7 +202,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v16 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+                "v17 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
             Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
                 (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
                 "the toilet task extends the oven codes without reassigning completion");
@@ -218,8 +218,8 @@ internal static partial class Scenarios
                 (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
             Require((int)Cue.None == 0 && (int)Cue.Windup == 1 && (int)Cue.Heard == 2 && (int)Cue.Miss == 3 &&
                 (int)Cue.Detected == 4 && (int)Cue.Quiet == 5 && (int)Cue.FollowWindup == 6 && (int)Cue.Rooted == 7 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
-                "both follow-up cues use the existing cue field");
+                (int)Cue.Watched == 8 && Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
+                "both listen stages and individual scarecrow exposure use the existing cue field");
             Require((int)Job.Puppeteer == 10 && (int)Job.Mole == 11 && (int)Job.Strongman == 12 && (int)Job.Wildcard == 13 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Shepherd == 3 && (int)ChefStyle.Bowler == 4 && (int)ChefStyle.Hunter == 5 &&
@@ -231,8 +231,8 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallStart == 9 &&
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Bowling == 12 && (int)EffectKind.Rush == 13 && (int)EffectKind.Trap == 14 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 14,
-                "v16 carries six chef styles and fourteen effects with a 36-byte cast payload");
+                (int)EffectKind.Alert == 15 && Enum.GetValues(typeof(EffectKind)).Length == 15,
+                "six chef styles and fifteen effects share the existing 36-byte cast payload");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -419,65 +419,18 @@ internal static partial class Scenarios
         }), "every remote receives the same host cast");
     }
 
-    private static void CheckChefRotation()
-    {
-        var originalChefs = Game.ChefControllers;
-        var originalRats = Game.RatControllers;
-        ulong[] Play()
-        {
-            Game.CurrentGameState.Value = GameState.InitializingGame;
-            var ids = Game.SelectChefs();
-            Game.ChefControllers = ids.Select(id => new ChefController
-            {
-                OwnerClientId = id,
-                ControllingClientIdVar = new(id)
-            }).ToList();
-            Game.RatControllers = Net.ConnectedClientsIds.Except(ids).Select(id => new RatController(id)).ToList();
-            Game.StartRound();
-            Game.CurrentGameState.Value = GameState.InLobby;
-            return ids.ToArray();
-        }
-
-        Require(Play().Single() == 4 && Play().Single() == 4, "rotation defaults off");
-        Draw("厨师轮班");
-        Require(Play().Single() == 4, "first random chef retained");
-        Game.ChefClientIdVar.Value = 0;
-        Require(Play().Single() == 0 && Play().Single() == 0, "manual chef can repeat");
-        Game.ChefClientIdVar.Value = GameManager.CHEF_RANDOM;
-        Require(Play().Single() == 1, "manual turns count toward the next random draw");
-
-        Game.InTestModeVar.Value = true;
-        Require(Game.SelectChefs().Single() == 4, "test mode unaffected");
-        Game.InTestModeVar.Value = false;
-        foreach (var mode in new[] { GameMode.Coop, GameMode.Party })
-        {
-            Game.GameModeVar.Value = mode;
-            Require(Game.SelectChefs().Single() == 4, "non-versus draw unaffected");
-        }
-        Game.GameModeVar.Value = GameMode.Versus;
-        Net.IsHost = false;
-        Require(Game.SelectChefs().Single() == 4, "only host can rotate");
-        Net.IsHost = true;
-        Require(Game.SelectChefs().Single() == 2, "excluded draws leave history unchanged");
-
-        Net.StopServer();
-        Net.IsHost = true;
-        Require(Play().Single() == 4, "rehosting clears history even with recycled IDs");
-        Draw("厨师轮班");
-        Require(Play().Single() == 4, "rotation off restores original draw");
-        Draw("厨师轮班");
-        Require(Play().Single() == 4, "reenabling starts fresh");
-        Require(Play().Single() == 0, "new rotation still records each round");
-
-        Draw("厨师轮班");
-        Game.ChefControllers = originalChefs;
-        Game.RatControllers = originalRats;
-        Game.CurrentGameState.Value = GameState.InLobby;
-    }
-
     private static void CheckOptions()
     {
-        Require(Game.SelectChefs().Count == 1, "one default chef");
+        Require(!Harmony.GetAllPatchedMethods().Any(method =>
+            method.DeclaringType == typeof(GameManager) && method.Name == "GetChefStartClientIds"),
+            "chef selection belongs entirely to the game");
+        Require(Game.SelectChefs().Single() == 4 && Game.SelectChefs().Single() == 4, "native random picks may repeat");
+        Game.ChefClientIdVar.Value = 0;
+        Require(Game.SelectChefs().Single() == 0, "a manual pick keeps the selected chef");
+        Game.ChefClientIdVar.Value = GameManager.CHEF_RANDOM;
+        if (_qol != null)
+            Require(_qol.Config.Items.Keys.Single(item => item.Section == "Room").Key == "Players",
+                "QoL only configures capacity in the room section");
         if (_config == null)
         {
             // Without a menu the gameplay plugins still honor their own BepInEx settings.
@@ -498,8 +451,8 @@ internal static partial class Scenarios
         }
         if (_qol != null)
         {
-            Require(!Draw("厨师数+") && !UiProbe.Steps.ContainsKey("厨师数") && !_qol.Config.Items.ContainsKey(("Room", "Chefs")) &&
-                Game.SelectChefs().Single() == 4, "QoL retains the original single chef with no extra seats");
+            Require(!Draw("厨师数+") && !UiProbe.Steps.ContainsKey("厨师数") && Game.SelectChefs().Single() == 4,
+                "QoL retains the original single chef with no extra seats");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(Game.SelectChefs().Count == 1, "co-op unchanged");
             Game.GameModeVar.Value = GameMode.Versus;
@@ -510,9 +463,11 @@ internal static partial class Scenarios
                 "advanced defaults off and hides its pages");
             Require(Draw("进阶对抗") && !Draw("厨师可搬空笼"), "secondary settings stay off the home page");
             OpenPage("地图与任务");
-            Require(UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] && !UiProbe.Toggles["额外任务"] &&
+            Require(UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] && UiProbe.Toggles["扩展任务池"] &&
                 UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"],
-                "the map shuffles, traps and puzzle variants default on while extra tasks remain opt-in");
+                "map shuffles, traps, puzzles and the expanded goal pool all default on");
+            Require(Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"] && Draw("恢复本页默认") &&
+                UiProbe.Toggles["扩展任务池"], "disabling and resetting the expanded goal pool takes effect independently");
             Require(Draw("强化鼠夹") && !UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"] &&
                 Draw("电脑题型混排") && !UiProbe.Toggles["电脑题型混排"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles["电脑题型混排"], "each map feature has its own switch and resets on");
@@ -530,16 +485,16 @@ internal static partial class Scenarios
                 "reset restores both the goal switch and its duration");
             Draw("panel");
             Draw("panel");
-            Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("额外任务"), "folding exits a page");
+            Require(UiProbe.Toggles["进阶对抗"] && !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits a page");
             OpenPage("厨师流派");
             Require(UiProbe.Toggles.Count == 9 && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] &&
-                UiProbe.Toggles["敲锅听声"] && UiProbe.Toggles["稻草人"] && UiProbe.Toggles["隐身鬼"] &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["保龄球投手"] && UiProbe.Toggles["追猎者"],
+                UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
+                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
                 "all six chef styles default on");
-            Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["保龄球投手"] &&
-                Draw("保龄球投手") && !UiProbe.Toggles["保龄球投手"] && UiProbe.Toggles["追猎者"] &&
+            Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] &&
+                Draw("投掷手") && !UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"] &&
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && Draw("恢复本页默认") &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["保龄球投手"] && UiProbe.Toggles["追猎者"],
+                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
                 "shepherd, bowler and hunter have independent switches and reset together");
             Require(Draw("厨师可搬空笼"), "host can enable cage movement");
             BackToRules();
@@ -566,7 +521,7 @@ internal static partial class Scenarios
         Require(Draw(title) && !UiProbe.Notes.Contains(title), $"open {title} from room rules");
         Draw();
         Require(UiProbe.Notes.Contains(title) && !UiProbe.Toggles.ContainsKey("进阶对抗") &&
-            !UiProbe.Toggles.ContainsKey("厨师轮班"), $"only {title} draws on the next frame");
+            !UiProbe.Toggles.ContainsKey("逆风开笼"), $"only {title} draws on the next frame");
     }
 
     private static void BackToRules()
@@ -604,8 +559,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v16"),
-            "the host starts v16 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v17"),
+            "the host starts v17 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");

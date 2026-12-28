@@ -9,7 +9,7 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV16IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV17IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
             Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Strongman, Job.Wildcard };
@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV16HasTheExpectedFixedLayout()
+    public void ProtocolV17HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v16", Session.Channel);
+        Assert.Equal("ratlab.advanced.v17", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -68,7 +68,8 @@ public class RosterTests
         Offset(116, nameof(Frame.CloakActor));
         Offset(124, nameof(Frame.CloakAt));
         Offset(132, nameof(Frame.Cloak));
-        Offset(133, nameof(Frame.Ovens));
+        Offset(133, nameof(Frame.TaskProgress));
+        Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.TaskProgress))?.FieldType);
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
         Offset(186, nameof(Frame.CarryBoost));
@@ -106,13 +107,14 @@ public class RosterTests
             nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),
             nameof(Tuning.ChefLargeCd), nameof(Tuning.Scarecrow),
             nameof(Tuning.WarningTenths), nameof(Tuning.EchoTenths), nameof(Tuning.BreathSeconds), nameof(Tuning.BreathCd),
-            nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.RecallRecoveryTenths),
+            nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths), nameof(Tuning.PullCost),
             nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
             nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd),
             nameof(Tuning.StrongCd), nameof(Tuning.StrongCost), nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed),
             nameof(Tuning.HuntPressure)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
+        Assert.Equal(5, Tuning.Defaults.PullCost);
         for (int i = 0; i < fields.Length; i++)
         {
             Assert.Equal(typeof(byte), typeof(Tuning).GetField(fields[i])?.FieldType);
@@ -138,11 +140,12 @@ public class RosterTests
     }
 
     [Fact]
-    public void V16CastCodesAreContiguousAndThePacketLayoutIsUnchanged()
+    public void V17CastCodesAreContiguousAndThePacketLayoutIsUnchanged()
     {
         EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
-            EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Bowling, EffectKind.Rush, EffectKind.Trap };
+            EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Bowling, EffectKind.Rush, EffectKind.Trap,
+            EffectKind.Alert };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

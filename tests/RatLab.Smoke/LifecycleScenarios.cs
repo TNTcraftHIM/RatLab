@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using BepInEx.Configuration;
 using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
@@ -129,11 +128,6 @@ internal static partial class Scenarios
     {
         CheckRoundEvents();
         SeatPlayers(4, 4);
-        if (_qol != null)
-        {
-            ((ConfigEntry<bool>)_qol.Config.Items[("Room", "ChefRotation")]).Value = true;
-            Game.SelectChefs();
-        }
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Listen);
         if (_advanced != null)
         {

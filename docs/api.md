@@ -52,7 +52,13 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Capture.BlockGrabs(chef, seconds)` | 开启保护后暂停该厨师的新抓取。不会放下已有目标，较短的请求也不会缩短禁抓时间 |
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
-格斗者被抓后可以立即开始连按。原版 `CanDropVar` 控制厨师手动放下。连按间隔、重新抓持时清空进度、共用冷却和厨师免疫挣脱的时长由 [Advanced](../src/RatLab.Advanced/Jobs.cs) 决定，只有挣脱成功才扣技能资源。
+格斗家被抓后可以立即开始连按。原版 `CanDropVar` 控制厨师手动放下。连按间隔、重新抓持时清空进度、共用冷却和厨师免疫挣脱的时长由 [Advanced](../src/RatLab.Advanced/Jobs.cs) 决定，只有挣脱成功才扣技能资源。
+
+## 查询开局模块
+
+`Panel.AllHave(id, version)` 供房主在大厅或进入对局的 `Round.Started` 回调中检查当前每条连接的模块报告。模块 ID 和版本必须完全匹配。房主按连接实例核对，不能拿复用玩家编号的旧报告代替新报告。缺报时返回 `false`。报告来自各端自报，无法证明安装文件内容。
+
+[Advanced](../src/RatLab.Advanced/Plugin.cs) 用它决定是否加入扩展任务候选。不符合时保留原版任务清单，仍可开局。快照在开局回调结束后释放，不能用它判断中途加入者的能力。
 
 ## 设置与规则的归属
 
@@ -87,4 +93,4 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 示范了子页和恢复本页默认值。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了常驻房间选项。[厨师轮班](../src/RatLab.QoL/ChefRotation.cs) 在选人时保留手动点名，等 `Round.Started` 才记录实际厨师，轮班历史随房间保留，关闭轮班或停服才清空。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 示范了子页和恢复本页默认值。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了常驻房间选项。

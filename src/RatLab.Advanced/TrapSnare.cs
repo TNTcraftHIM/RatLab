@@ -12,7 +12,7 @@ internal sealed class TrapSnare
 {
     private static readonly TextTable Copy = new(typeof(TrapSnare), "traps");
     private static readonly List<TrapSnare> Attached = new();
-    private static readonly Collider[] Pressure = new Collider[32];
+    private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
     private readonly RatController _rat;
     private readonly Cast _notice;
@@ -51,15 +51,21 @@ internal sealed class TrapSnare
         return player is RatController rat ? Find(rat)?._walk.Remaining ?? 0 : 0;
     }
 
-    // 原版只在归还物权且无人拿着的待发夹上检查碰撞。保留原命中、警报、眩晕和记分。
-    [HarmonyPostfix, HarmonyPatch(typeof(Mousetrap), "IsHittingAnything")]
-    private static void Trigger(Mousetrap __instance, RatController rc, bool __result)
+    private static bool Target(RatController rat) => RatStatus.CurrentBody(rat) &&
+        rat.RatStateVar.Value != RatController.RatState.Dead && !rat.IsHeldByChef &&
+        !rat.EnteredObject && !Puppet.IsShell(rat);
+
+    // 只替换强化局房主的夹口查询。原版 Update 仍负责触发、警报、眩晕和记分。
+    [HarmonyPrefix, HarmonyPatch(typeof(Mousetrap), "IsHittingAnything")]
+    private static bool Trigger(Mousetrap __instance, ref RatController rc, ref bool __result)
     {
-        if (!__result || !Enabled || !__instance.IsServer || !__instance.IsOwner || !__instance.IsSpawned ||
+        if (!Enabled || !__instance.IsServer || !__instance.IsOwner || !__instance.IsSpawned ||
             __instance.HasTriggeredVar.Value || __instance.Pickup.HeldBy)
-            return;
-        bool caught = RatStatus.CurrentBody(rc) && rc.RatStateVar.Value != RatController.RatState.Dead && !rc.IsHeldByChef &&
-            !rc.EnteredObject && !Puppet.IsShell(rc);
+            return true;
+        __result = Pressed(__instance, out rc);
+        if (!__result)
+            return false;
+        bool caught = Target(rc);
         var point = __instance.transform.position;
         var notice = new Cast
         {
@@ -86,6 +92,7 @@ internal sealed class TrapSnare
             Attached.Add(new TrapSnare(rc, notice));
         }
         Session.Emit(notice);
+        return false;
     }
 
     public static bool Tick()
@@ -211,25 +218,41 @@ internal sealed class TrapSnare
         return false;
     }
 
-    // 复位和原版触发用同一个盒体。检查全部命中，避免手持物挡在前面漏掉仍压着夹子的鼠。
-    private static bool Clear(Mousetrap trap)
+    // 触发与复位共用原版盒体。碰撞顺序不固定，物件先压到也要继续找鼠。
+    private static bool Pressed(Mousetrap trap, out RatController target)
     {
         var box = trap.CheckCollider;
         var bounds = box.bounds;
-        int count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, Pressure, box.transform.rotation,
-            trap.CheckLayerMask, QueryTriggerInteraction.Ignore);
-        bool clear = count < Pressure.Length;
-        for (int i = 0; clear && i < count; i++)
+        int count;
+        // 食物堆满缓冲区时再查一次，避免漏掉后面的鼠。扩容后继续复用。
+        while ((count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, Pressure, box.transform.rotation,
+            trap.CheckLayerMask, QueryTriggerInteraction.Ignore)) == Pressure.Length)
+            Pressure = new Collider[Pressure.Length * 2];
+
+        target = null;
+        bool loose = false;
+        for (int i = 0; i < count; i++)
         {
             var hit = Pressure[i];
             if (hit.isTrigger || hit.CompareTag("NotReallyRat"))
                 continue;
-            if (hit.GetComponentInParent<RatController>() || (hit.attachedRigidbody &&
-                hit.GetComponentInParent<PickUpInteractable>() is { } item && item != trap.Pickup && !item.HeldBy))
-                clear = false;
+            var rat = hit.GetComponentInParent<RatController>();
+            if (rat)
+            {
+                // 保留原版对其它鼠身体的判断，同时优先让真正能受伤的鼠中夹。
+                target = rat;
+                if (trap.HasTriggeredVar.Value || Target(rat))
+                    break;
+                continue;
+            }
+            if (loose || !hit.attachedRigidbody || hit.GetComponentInParent<PickUpInteractable>() is not { } item ||
+                item == trap.Pickup || item.HeldBy)
+                continue;
+            // 香烟也有 RatEatable，只有能补饱食的食物不压夹。
+            loose = !item.TryGetComponent<RatEatable>(out var food) || !(food.FoodAmount > 0);
         }
         System.Array.Clear(Pressure, 0, count);
-        return clear;
+        return target || loose;
     }
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>
@@ -247,7 +270,7 @@ internal sealed class TrapSnare
     private static void OfferReset(Placeable __instance, PlayerController po, ref bool __result)
     {
         if (!__result && po is ChefController chef && LocalTrap(__instance, chef, out var trap))
-            __result = Ready(chef, trap) && !LocalView.Cloaked(chef) && Clear(trap);
+            __result = Ready(chef, trap) && !LocalView.Cloaked(chef) && !Pressed(trap, out _);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Placeable), nameof(Placeable.GetText))]
@@ -286,7 +309,7 @@ internal sealed class TrapSnare
         if (!(Vector3.Distance(eye, point) <= chef.MaxGrabDistance + .2f) ||
             (Physics.Linecast(eye, point, out var hit, Walls, QueryTriggerInteraction.Ignore) &&
                 hit.collider.GetComponentInParent<Mousetrap>() != trap) ||
-            !Clear(trap))
+            Pressed(trap, out _))
             return;
         trap.PlacedBy = chef;
         trap.HasTriggeredVar.Value = false;

@@ -101,6 +101,39 @@ internal static partial class Scenarios
             Require(Almost(Step(), .496f), "a late frame cannot extend pressure past its server deadline");
         }, active);
         CheckRemoteHunt();
+        CheckHuntExceptions();
+    }
+
+    private static void CheckHuntExceptions()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, new[] { Job.Fighter, Job.None, Job.None, Job.None }, ChefStyle.Hunter);
+        Scout.caged = Other.caged = true;
+        Runner.TauntServerRpc();
+        Request(4, 0);
+        float delta = Time.deltaTime;
+        float hungerTime = Game.HungerTimeVar.Value;
+        Time.deltaTime = .25f;
+        Game.HungerTimeVar.Value = 10;
+        Runner.SprintAmountVar.Value = .5f;
+        Runner.IsSprinting = true;
+        Runner.PhysicsTick();
+        Tick(Time.time + .25f);
+        Require(Last(Runner).HuntTier == 2 && Last(Runner).BoostUntil > Time.time &&
+            Runner.SprintAmountVar.Value == .5f && Almost(Runner.HungerAmountVar.Value, .995f),
+            "a boosted fighter under two-tier pressure pays only the extra hunger drain");
+        Runner.Grab(Chef);
+        Tick(Time.time + .25f);
+        Require(Runner.IsHeldByChef && Almost(Runner.HungerAmountVar.Value, .99f) &&
+            Scout.HungerAmountVar.Value == 1 && Other.HungerAmountVar.Value == 1,
+            "a held rat still pays the extra hunger drain while both caged rats remain exempt");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Runner.RatStateVar.Value = RatController.RatState.Dead;
+        Tick(Time.time + .25f);
+        Require(Almost(Runner.HungerAmountVar.Value, .99f), "a dead body receives no additional hunger drain");
+        Time.deltaTime = delta;
+        Game.HungerTimeVar.Value = hungerTime;
     }
 
     private static void CheckRemoteHunt()

@@ -127,11 +127,14 @@ internal static partial class RoomChecks
             var door = Exercises.Door;
             door.StartInteract(rat);
             yield return Delay(.4f);
-            var label = screen.transform.Find("RatLab Skill/Goals").GetComponent<TextMeshProUGUI>();
+            var label = screen.transform.Find("RatLab Skill/GoalLock")?.GetComponent<TextMeshProUGUI>();
+            bool chinese = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
+            bool ShowsLock(int left) => label && label.isActiveAndEnabled &&
+                label.text == (chinese ? $"主线锁定 {left} 秒" : $"Goals locked {left}s");
             Check("Tab crosses off A, shows B/C and keeps D hidden", Pair(b, c) && Hidden(d) &&
                 pages[a].GoalText.text.Contains("<s>") && !game.GoalIsActive(a) && game.GoalIsActive(c));
             Check("host frame and visible HUD count down the same lock", Jobs.State(rat).GoalLockUntil == firstEnd &&
-                label.isActiveAndEnabled && label.text.Contains($"主线锁定 {seconds} 秒"));
+                ShowsLock(seconds));
             Check("B faucet and newly revealed C keypad reject input", sink.IsOpenVar.Value &&
                 !pc.IsBeingHackedVar.Value && pc.CurrentInputVar.Value.Length == 0);
             Check("unrelated cage door timer still advances", door.InteractingPlayer == rat &&
@@ -145,7 +148,7 @@ internal static partial class RoomChecks
             while (Now() < firstEnd && Time.realtimeSinceStartup < timeout)
             {
                 frozen &= sink.FillAmountVar.Value == water && Stars() == 2 && Score() == 1 && GoalLock.Until == firstEnd;
-                countedDown |= label.isActiveAndEnabled && label.text.Contains("主线锁定 1 秒");
+                countedDown |= ShowsLock(1);
                 yield return null;
             }
             yield return Delay(.24f);
@@ -153,7 +156,7 @@ internal static partial class RoomChecks
             Check("B water is frozen for the lock and resumes on expiry", frozen && Now() >= firstEnd &&
                 sink.FillAmountVar.Value > water && !sink.IsCompleted && Stars() == 2);
             Check("countdown reaches 1 then clears from the host and HUD", countedDown && GoalLock.Until == 0 &&
-                Jobs.State(rat).GoalLockUntil == 0 && !label.isActiveAndEnabled);
+                Jobs.State(rat).GoalLockUntil == 0 && label && !label.isActiveAndEnabled);
             if (_failed != 0)
                 yield break;
 

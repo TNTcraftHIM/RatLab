@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory)][string]$HostLog,
     [Parameter(Mandatory)][string]$GuestLog,
-    [Parameter(Mandatory)][ValidatePattern('^pair16_[A-Za-z0-9_-]{1,49}$')][string]$Token,
+    [Parameter(Mandatory)][ValidatePattern('^pair17_[A-Za-z0-9_-]{1,49}$')][string]$Token,
     [version]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -16,15 +16,18 @@ foreach ($role in 'host','one') {
     $isHost = $role -eq 'host'
     $log = if ($isHost) { $HostLog } else { $GuestLog }
     $all = Get-Content -LiteralPath $log
-    $lines = @($all | Where-Object { $_ -match "\[Pair16\] role=$role " })
+    $lines = @($all | Where-Object { $_ -match "\[Pair17\] role=$role " })
     $nativeIssues = @($all | Where-Object { $_ -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin' })
     Test-PairCondition ($nativeIssues.Count -eq 0) "$role has native errors. See $($nativeIssues | Select-Object -First 5)"
     Test-PairCondition (@($lines -cmatch "boot token=$Token batch=True timeout=240 transport=127\.0\.0\.1:27841").Count -eq 1) "$role missing unique batch run"
     Test-PairCondition (@($lines -match ' FMOD=NOSOUND paused=True ').Count -eq 2) "$role missing silent startup or reconnect"
     Test-PairCondition (@($lines -match ' FAIL ').Count -eq 0) "$role reported failures"
-    Test-PairCondition (@($lines -match ' CHECKS count=[1-9][0-9]* errors=0 exit=completed').Count -eq 1) "$role missing final successful completion"
+    $summary = @($lines -cmatch ' CHECKS ')
+    Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
-    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v16 payload=236 frame=232 report=32( |$)') "$role wrong wire version or missing module IDs"
+    $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
+        'channel=ratlab\.advanced\.v17 payload=236 frame=232 report=32 plugins=\S+$'
+    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
     }
@@ -53,7 +56,8 @@ foreach ($role in 'host','one') {
         Test-PairCondition ($epochs.Add($epoch)) "$label reused epoch $epoch"
         Test-PairCondition ($record.host -ceq "$isHost" -and $record.job -ceq $expectedJob) "$label role mismatch"
         $layout = [uint64]$record.layout
-        Test-PairCondition (($layout -shr 3) -in 1..32 -and ($layout -band 7) -in 1..6) "$label invalid shuffled layout"
+        Test-PairCondition (($layout -shr 3) -in 1..384 -and ($layout -band 7) -in 1..6) "$label invalid shuffled layout"
+        Test-PairCondition ($record.chef.Split('/')[0] -cne $record.rat.Split('/')[0]) "$label chef and rat share an actor"
         $owned = if ($isChef) { $record.chef } else { $record.rat }
         Test-PairCondition ($owned -ceq "$($record.actor)/$($record.local)" -and ($record.local -eq '0') -eq $isHost) "$label actor or owner mismatch"
         $first = @($roundLines -match ' first accepted ')

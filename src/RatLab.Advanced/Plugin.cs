@@ -17,7 +17,6 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
-    internal static bool ExtraTasks { get; private set; }
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
 
@@ -64,7 +63,6 @@ public sealed class Plugin : BaseUnityPlugin
         Tuning.Current = _settings.Skills;
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
-        ExtraTasks = _settings.ExtraTasks;
         TrapsEnabled = _settings.TrapsEnabled;
         PuzzleVariants = _settings.PuzzleVariants;
         GoalLockSeconds = _settings.GoalLockSeconds;
@@ -82,12 +80,14 @@ public sealed class Plugin : BaseUnityPlugin
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, rats.Count, Pick, _settings.Allows),
             Restaurant.Draw(_settings.Shuffle, _settings.Ritual), _settings.Allows, _settings.QuickCarry);
+        if (_settings.ExpandedGoals && Panel.AllHave(Id, Panel.Version))
+            ServiceTask.Draw(game);
     }
 
     internal static void Exit()
     {
         Jobs.End();
-        MovingCage = BreathEnabled = ExtraTasks = TrapsEnabled = PuzzleVariants = false;
+        MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         _nextFrame = 0;
     }

@@ -129,7 +129,7 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool }, i) => {
+    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool, releaseToThrow }, i) => {
       if (mode !== modes[0] && mode !== tag) return "";
       const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
         chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
@@ -142,7 +142,9 @@ function recipes(mode) {
         esc(title) +
         "</h2><p>" +
         esc(play) +
-        "</p><p>" +
+        "</p>" +
+        (releaseToThrow ? $("throwGuide").innerHTML : "") +
+        "<p>" +
         esc(counter) +
         "</p>" +
         (practice ? "<p>" + esc(practice) + "</p>" : "") +

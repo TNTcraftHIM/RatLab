@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using Unity.Netcode;
 using UnityEngine;
 
 // Return fresh arrays like the Unity scene scan. Deliver contacts explicitly for each bowl.
@@ -8,11 +10,19 @@ public static class TaskScene
     public static readonly MicrowaveTimerInteractable Kitchen = new(2), Storage = new(-2);
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
+    public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
+    public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
+    public static Func<GameGoal, Vector3, Component> Nearest;
 
-    public static T[] Find<T>() =>
-        typeof(T) == typeof(MicrowaveTimerInteractable) ? new[] { Storage, Kitchen } as T[] :
-        typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
-        typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
+    public static int Searches;
+    public static T[] Find<T>()
+    {
+        Searches++;
+        return typeof(T) == typeof(MicrowaveTimerInteractable) ? new[] { Storage, Kitchen } as T[] :
+            typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
+            typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
+            typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
+    }
 
     // Dictionary.TryAdd is available in the game's runtime but absent from the CLR 4.8 reference assemblies.
     public static bool TryAdd<TKey, TValue>(this Dictionary<TKey, TValue> dictionary, TKey key, TValue value)
@@ -33,6 +43,56 @@ public class MicrowaveTimerInteractable : Interactable
     public Door MicrowaveDoor = new();
     public V<bool> IsOnVar = new();
     public MicrowaveTimerInteractable(float z) => transform.position.z = z;
+
+    // The native handler writes the timer first. The real postfix reads its NGO sender.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_2804497390(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        var oven = (MicrowaveTimerInteractable)target;
+        oven.IsOnVar.Value = !oven.IsOnVar.Value;
+    }
+    public void Toggle(ulong sender) => __rpc_handler_2804497390(this, null, new __RpcParams(sender));
+}
+
+public class BigRotatingDoorInteractable : Interactable
+{
+    public V<bool> IsOpenVar = new();
+    public V<float> OpenAmountVar = new();
+    public float SmallOpenAmount = 10, NormalOpenAmount = 70;
+    public bool Available = true;
+    public BigRotatingDoorInteractable(float x, float z) => transform.position = new Vector3(x, 1.45f, z);
+    public override bool CanBeInteractedBy(PlayerController po) => Available;
+
+    // The fixture supplies the settled native angle, including the side of the hinge.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_1837078540(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        var door = (BigRotatingDoorInteractable)target;
+        reader.ReadValueSafe(out float angle);
+        door.IsOpenVar.Value = angle != 0;
+        door.OpenAmountVar.Value = angle;
+    }
+    public void Push(float angle, ulong sender) =>
+        __rpc_handler_1837078540(this, new FastBufferReader(BitConverter.GetBytes(angle)), new __RpcParams(sender));
+}
+
+namespace Unity.Netcode
+{
+    public sealed class NetworkList<T> : List<T> { }
+    public class NetworkBehaviour : Component
+    {
+        public bool IsSpawned = true, IsOwner = true;
+        public NetworkManager NetworkManager => NetworkManager.Singleton;
+        public bool IsServer => NetworkManager.IsHost;
+        public ulong OwnerClientId, NetworkObjectId;
+    }
+    public struct ServerRpcReceiveParams { public ulong SenderClientId; }
+    public struct ServerRpcParams { public ServerRpcReceiveParams Receive; }
+    public struct __RpcParams
+    {
+        public ServerRpcParams Server;
+        public __RpcParams(ulong sender) => Server = new ServerRpcParams { Receive = new() { SenderClientId = sender } };
+    }
 }
 
 public class Cloggable : Component

@@ -1,10 +1,10 @@
 key	Chinese (Simplified)	English
 rooms.title	拼房挑战	Room shuffle challenge
 rooms.note	餐厅 · 2–4 人单厨。全员需同版扩展，否则沿用原图。	Restaurant · 2–4 players, one chef. Everyone needs the same add-on version or the original map is used.
-rooms.blocked	进阶对抗已开启。关闭进阶对抗后才能拼房。	Advanced mode takes priority. Turn it off to play the room challenge.
-rooms.fallback	拼房未就绪，本局沿用原图。	Room challenge unavailable. Using the original map this round.
+rooms.blocked	进阶对抗已开启。关闭后才能使用捷径或拼房。	Advanced mode takes priority. Turn it off to use the shortcut or room challenge.
+rooms.fallback	地图扩展未就绪，本局沿用原图。	Map add-on unavailable. Using the original map this round.
 rooms.ready	拼房挑战 · 地图编号 {0}	Room challenge · Map {0}
-rooms.late	拼房挑战正在进行。请等房主回到大厅后再加入。	A room challenge is in progress. Please rejoin when the host returns to the lobby.
+rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	A custom map is in play. Please rejoin when the host returns to the lobby.
 rooms.menu	地图玩法	Maps
 rooms.loop	餐厅捷径	Restaurant shortcut
 rooms.choose	捷径房间	Shortcut room
@@ -13,3 +13,7 @@ rooms.shortcut	办公室和仓库间加一条近路。全员安装，原任务�
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.zone	{0} 区	Zone {0}
+rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
+rooms.sink	让水槽溢水	Overflow the sink
+rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
+rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!

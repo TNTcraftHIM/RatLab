@@ -47,11 +47,38 @@ internal static partial class Scenarios
         }
 
         CheckOriginalView(actor);
+        // 本人切第三人称时仍使用原版环绕输入和方向。墙只缩短镜距，不能改写角色或队友的视角。
+        var pilotAim = actor.FirstPersonCameraPosition.rotation;
+        var savedShellAim = shell.FirstPersonCameraPosition.rotation;
+        actor.InFirstPersonVar.Value = false;
+        Physics.CameraWallX = .4f;
+        camera.Cam.transform.position = new Vector3(1);
+        camera.Smoothing = new Vector3(2);
+        CheckOriginalView(actor);
+        Require(camera.Cam.transform.position.x is > .3f and < .4f && camera.Smoothing.sqrMagnitude == 0 &&
+            !actor.InFirstPersonVar.Value && SameAim(actor.FirstPersonCameraPosition.rotation, pilotAim) &&
+            SameAim(shell.FirstPersonCameraPosition.rotation, savedShellAim),
+            "the puppeteer's own orbit stops at a wall without rotating either rat");
+        actor.EnteredObject = new Component();
+        camera.Cam.transform.position = new Vector3(1);
+        CheckOriginalView(actor);
+        Require(camera.Cam.transform.position.x == 1, "entering a real bowl leaves its native camera alone");
+        actor.EnteredObject = null;
+        actor.InFirstPersonVar.Value = true;
+        CheckOriginalView(actor);
+        Require(camera.Cam.transform.position.x == 1, "the pilot's own first-person camera remains native");
+        Physics.CameraWallX = float.PositiveInfinity;
         Tick(926.625f);
         actor.TauntServerRpc();
         var released = Snapshot(shell);
         Require(Decode<Frame>(released).PuppetActor == 0 && Decode<Frame>(released).PuppetShell == 0,
             "a release clears the two body IDs together");
+        actor.InFirstPersonVar.Value = false;
+        Physics.CameraWallX = .4f;
+        CheckOriginalView(actor);
+        Require(camera.Cam.transform.position.x == 1, "the pilot's orbit is no longer guarded after release");
+        Physics.CameraWallX = float.PositiveInfinity;
+        actor.InFirstPersonVar.Value = true;
         AsGuest(shell, messages =>
         {
             actor.FirstPersonCameraPosition.position = new Vector3(.08f);

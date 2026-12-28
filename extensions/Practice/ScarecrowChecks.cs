@@ -36,4 +36,18 @@ internal static partial class RoomChecks
             eyes.Renderer is SkinnedMeshRenderer face && face.sharedMaterial == eyes.NormalEyes &&
             parts.Any(p => p.sharedMesh == face.sharedMesh && p.sharedMaterial == eyes.RobotEyeNormal));
     }
+
+    private static void CheckAlertEyes(ChefController chef)
+    {
+        var anchor = FieldEffects.ChefDouble;
+        var eyes = chef.Visuals.GetComponentInChildren<ChefEyeUpdater>();
+        var parts = anchor ? anchor.GetComponentsInChildren<SkinnedMeshRenderer>() : null;
+        Check("robot alarm uses the native red eye material", eyes && eyes.RobotEyeChasing &&
+            eyes.RobotEyeChasing == eyes.RobotEyeSearching && eyes.RobotEyeChasing != eyes.RobotEyeNormal &&
+            eyes.RobotEyeChasing != eyes.NormalEyes && eyes.RobotEyeChasing != eyes.RobotEyeOff);
+        Check("only the alerted dummy's eyes turn red", parts != null && eyes &&
+            eyes.Renderer is SkinnedMeshRenderer face && face.sharedMaterial == eyes.NormalEyes &&
+            parts.Count(p => p.sharedMaterial == eyes.RobotEyeChasing) == 1 &&
+            parts.Any(p => p.sharedMesh == face.sharedMesh && p.sharedMaterial == eyes.RobotEyeChasing));
+    }
 }

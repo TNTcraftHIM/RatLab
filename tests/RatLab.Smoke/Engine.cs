@@ -23,7 +23,7 @@ public static class UiProbe
     public static float TrailSeconds;
     public static bool KitchenRunning { get => TaskScene.Kitchen.IsOnVar.Value; set => TaskScene.Kitchen.IsOnVar.Value = value; }
     public static bool StorageRunning { get => TaskScene.Storage.IsOnVar.Value; set => TaskScene.Storage.IsOnVar.Value = value; }
-    public static int Ovens;
+    public static int TaskProgress;
     public static float Energy, Wait, MarkX;
     public static double BoostUntil;
     public static int Style, Sequence, Decoys, Doubles, Moves;
@@ -35,6 +35,7 @@ public static class UiProbe
     public static int SwapNotices;
     public static ulong LastActor;
     public static int Echoes;
+    public static int SentrySignals;
     public static ulong EchoActor;
     public static float EchoX;
     public static double EchoUntil;
@@ -356,6 +357,7 @@ namespace UnityEngine
     {
         public const float Deg2Rad = (float)(Math.PI / 180);
         public static float Sqrt(float n) => (float)Math.Sqrt(n);
+        public static float Abs(float n) => Math.Abs(n);
         public static float Tan(float n) => (float)Math.Tan(n);
         public static int CeilToInt(float n) => (int)Math.Ceiling(n);
         public static float Max(float a, float b) => Math.Max(a, b);

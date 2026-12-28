@@ -110,11 +110,11 @@ class CatalogueTests(unittest.TestCase):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
         self.assertEqual(len(jobs), 10)
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "先锋"},
-                         {"诈骗师", "格斗者", "傀儡师", "大力士"})
+                         {"欺诈师", "格斗家", "傀儡师", "大力士"})
         self.assertEqual({name for name, job in jobs.items() if job["group"] == "支援"},
                          {"通灵师", "萨满", "魔术师"})
         self.assertEqual({name for name, job in jobs.items() if job.get("repeatable")},
-                         {"侦察员", "诈骗师", "飞鼠"})
+                         {"侦察员", "欺诈师", "飞鼠"})
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
                          {"魔术师", "傀儡师"})
 
@@ -155,22 +155,32 @@ class CatalogueTests(unittest.TestCase):
             ("listen", "Rules/Listen", {"CanFollow"}),
             ("listen", "Movement", {"Rooted"}),
             ("listen", "ChefSkills", {"Begin"}),
-            ("bowler", "Bowling", {"Ready", "PollAim", "CancelAim", "Begin", "Release", "First", "Splash", "Finish"}),
+            ("bowler", "Bowling", {"Ready", "PollAim", "Preview", "CancelAim", "Begin", "Release", "First", "Splash", "Finish"}),
             ("bowler", "BowlingPoison", {"Throw", "Hit"}),
-            ("strongman", "Strongman", {"Eat", "Charge"}),
-            ("strongman", "StrongRush", {"Begin", "Tick", "Move", "InterruptSwap"}),
+            ("strongman.rush", "Strongman", {"Eat", "Charge"}),
+            ("strongman.rush", "StrongRush", {"Begin", "Tick", "Move", "InterruptSwap"}),
+            ("strongman.tug", "Jobs", {"Use"}),
+            ("strongman.tug", "Strongman", {"Pull"}),
+            ("strongman.tug", "Tug", {"Try", "Apply", "Before"}),
+            ("strongman.tug", "Rules/RushPull", {"Step"}),
+            ("scarecrow", "Sentry", {"Watch", "Visible", "Tick", "Write"}),
+            ("scarecrow", "StandIn", {"Alert"}),
+            ("scarecrow", "NativeHud", {"Sentry"}),
             ("hunter", "Hunt", {"Begin", "Count", "Tick", "SpendSprint", "Reset"}),
             ("hunter", "TrailView", {"Sample", "Draw"}),
             ("hunter", "Rules/TrailRules", {"Following"}),
             ("hunter", "ChefMovement", {"Before"}),
-            ("trap", "TrapSnare", {"Trigger", "Clear", "FinishReset", "FinishHelp"}),
+            ("trap", "TrapSnare", {"Trigger", "Pressed", "FinishReset", "FinishHelp"}),
             ("trap", "TrapPreview", {"Draw", "Mark"}),
             ("trap", "TrapView", {"Apply", "Follow"}),
             ("trap", "Rules/SnareRules", {"Sample"}),
             ("cage", "CageMove", {"OfferBody", "TryMove"}),
         ):
             with self.subTest(role=key):
-                move, = self.by_id[key]["moves"]
+                if "." in key:
+                    move = self.moves[key]
+                else:
+                    move, = self.by_id[key]["moves"]
                 sources = {atom["source"] for atom in move["atoms"]}
                 self.assertTrue({f"src/RatLab.Advanced/{file}.cs#{method}" for method in methods} <= sources)
                 self.assertEqual(move["resourceKey"], "self." + move["id"])
@@ -212,6 +222,21 @@ class CatalogueTests(unittest.TestCase):
         for move in self.by_id["fighter"]["moves"]:
             self.assertEqual(move["resourceKey"], "self.fighter")
             self.reject(move, "resourceKey", "self." + move["id"])
+
+    def test_strongman_tug_is_not_an_escape_and_has_its_own_interval(self):
+        strong = self.by_id["strongman"]
+        rush, tug = strong["moves"]
+        self.assertEqual([rush["id"], tug["id"]], ["strongman.rush", "strongman.tug"])
+        self.assertNotEqual(tug["resourceKey"], rush["resourceKey"])
+        self.reject(tug, "resourceKey", rush["resourceKey"])
+        self.reject(strong, "moves", [rush], [tug])
+        self.assertEqual(tug["groups"].keys() - budget.ZERO, {"tug"})
+        self.assertEqual(tug["groups"]["tug"], ["pull_sideways", "slow_stride", "turn_chef"])
+        self.assertEqual(tug["groups"]["pay"], ["spend_tug"])
+        self.assertEqual({c["used"] for c in tug["cases"] if not c["results"]}, {False, True})
+        with patch.dict(tug["budget"], F=0):
+            self.validate()
+            self.assertEqual(rush["budget"]["F"], 2)
 
     def test_fighter_frequency_is_shared_and_the_escape_window_only_affects_access(self):
         moves = {m["id"]: m["budget"] for m in self.by_id["fighter"]["moves"]}
@@ -281,7 +306,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_bowling_aim_is_private_and_only_a_release_spends_the_throw(self):
         throw = self.moves["bowler.throw"]
-        self.assertTrue({"preview_aim", "cancel_aim", "lock_aim"} <= set(throw["groups"]["process"]))
+        self.assertTrue({"preview_aim", "show_range", "cancel_aim", "lock_aim"} <= set(throw["groups"]["process"]))
         self.assertNotIn("tell", throw["groups"])
         self.assertEqual(throw["groups"]["pay"], ["spend_throw", "spend_dose"])
         self.assertEqual({c["name"]: c["used"] for c in throw["cases"] if not c["results"]}, {
@@ -363,6 +388,28 @@ class CatalogueTests(unittest.TestCase):
                     owner, _, symbol = ref.partition(".")
                     self.assertIn(symbol, symbols.get(owner, set()), ref)
 
+    def test_expanded_tasks_have_separate_cards_and_match_the_live_selection(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        draw = (advanced / "ServiceTask.cs").read_text(encoding="utf-8")
+        cards = {idea["name"]: idea for idea in self.ideas if "扩展任务池" in idea.get("title", "")}
+        names = {"Ovens": "双炉齐鸣", "Toilets": "两厕都堵", "Doors": "留条缝"}
+        self.assertEqual(set(re.findall(r"\bOffer\((\w+),\s*ServiceGoals\.", draw)), set(names))
+        self.assertEqual(set(cards), set(names.values()))
+        for card in cards.values():
+            self.assertEqual(card["status"], "进阶")
+            self.assertIn("ServiceTask.Draw", card["source"])
+        self.assertIn("保持 2 秒", cards["留条缝"]["play"])
+        self.assertIn("各丢一团", cards["两厕都堵"]["play"])
+        self.assertIn("同时运转", cards["双炉齐鸣"]["play"])
+
+    def test_charge_price_and_pull_cost_match_the_host_defaults(self):
+        defaults = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        strong = next(r for r in self.ideas if r["name"] == "大力士")
+        for key, name, action in (("StrongCost", "冲锋", "rush"), ("PullCost", "拉扯", "tug")):
+            points = re.search(rf"^\s*{key}\s*=\s*(\d+),", defaults, re.M)[1]
+            self.assertIn(f"{name}" + ("每次" if action == "tug" else "") + f"花 {points} 点", strong["job"]["effect"])
+            self.assertIn(f"{points} 点", self.moves["strongman." + action]["cost"])
+
     def test_exemption_requires_a_real_risk_and_a_valid_branch(self):
         move = self.moves["scarecrow.double"]
         exempt = next(c for c in move["cases"] if c.get("noRisk"))
@@ -378,7 +425,8 @@ class CatalogueTests(unittest.TestCase):
 
     def test_only_skipping_an_optional_second_step_skips_its_risk(self):
         skipped = [(key, c["name"]) for key, m in self.moves.items() for c in m["cases"] if c.get("noRisk")]
-        self.assertCountEqual(skipped, [("scarecrow.double", "只放假人"),
+        self.assertCountEqual(skipped, [("scarecrow.double", "只放稻草人"),
+                                        ("scarecrow.double", "稻草人报警，未折返"),
                                         ("listen.ping", "首声命中，未追加"), ("listen.ping", "首声落空")])
 
     def test_effects_must_be_used_and_match_the_mechanism(self):
@@ -435,6 +483,17 @@ class CatalogueTests(unittest.TestCase):
         for effect, method in (("begin_recall", "Begin"), ("check_landing", "Tick"), ("return_to_double", "Apply")):
             self.assertEqual(effects[effect], "src/RatLab.Advanced/Recall.cs#" + method)
         self.assertEqual(effects["warn_landing"], "src/RatLab.Advanced/FieldEffects.cs#LateUpdate")
+        sentry = moves[0]
+        self.assertEqual(sentry["groups"]["alarm"], ["watch_mouse", "show_alarm"])
+        self.assertEqual(set(sentry["groups"]["tell"]), {"warn_mouse", "red_eyes", "warn_landing"})
+        self.assertEqual(sentry["groups"].keys() - budget.ZERO, {"alarm", "decoy", "return"})
+        branches = [(c["used"], "alarm" in c["results"], "return" in c["results"], c.get("noRisk", False))
+                    for c in sentry["cases"]]
+        expected = [(True, alarm, landed, skipped) for alarm in (True, False)
+                    for landed, skipped in ((True, False), (False, False), (False, True))]
+        self.assertCountEqual(branches, expected + [(False, False, False, False)])
+        self.reject(sentry["cases"][0], "results", ["alarm"], ["return"], ["alarm", "return"])
+        self.reject(sentry["cases"][0], "noRisk", True)
 
     def test_glide_keeps_horizontal_and_sprint_acceleration_in_one_action(self):
         glide, = self.by_id["glider"]["moves"]
@@ -466,7 +525,7 @@ class CatalogueTests(unittest.TestCase):
 
     def test_cloak_and_once_per_match_recruitment_are_distinct_in_the_team_planner(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
-        self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐身鬼"])
+        self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐行者"])
         self.assertEqual([idea["name"] for idea in styles if idea.get("oncePerMatch")], ["牧羊人"])
         self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
         cloak, = self.by_id["cloak"]["moves"]

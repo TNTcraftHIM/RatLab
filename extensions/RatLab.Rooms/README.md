@@ -4,7 +4,7 @@
 
 | 玩法 | 地图和目标 | 谁来选 |
 | --- | --- | --- |
-| 增强餐厅 | 原餐厅的桌面和墙面机关、复活法阵换位，电脑混排题型。可另开组合任务 | 打开进阶对抗，从「地图与任务」选 |
+| 增强餐厅 | 原餐厅的桌面和墙面机关、复活法阵换位，电脑混排题型。扩展任务池默认开启，全员同版时三项新候选混入原版主线 | 打开进阶对抗，从「地图与任务」选 |
 | 餐厅捷径 | 原办公室与仓库之间多一间房。经后厨的原路仍在。服务铃如被抽到，会在捷径里。任务数和抽卡沿用原版 | 关闭进阶，打开餐厅捷径。0 随机、1 备货间、2 值班室 |
 | 拼房挑战 | 八间房拼成独立地图。只需按响服务铃、让厨房水槽溢水。顺序任选，剩余星数按原版结算 | 关闭进阶，打开拼房挑战。2～4 人，原餐厅、真人单厨 |
 
@@ -42,6 +42,6 @@ dotnet run --project extensions/RatLab.Rooms/tests -c Release
 node extensions/RatLab.Rooms/Editor/verify-room-editor.cjs extensions/RatLab.Rooms/Layouts/Quayside.room
 ~~~
 
-基础四件套保持原样，另出 `RatLab-v16-WithMaps.zip`（含加载器和六个插件）、`RatLab-v16-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
+基础四件套保持原样，另出 `RatLab-v17-WithMaps.zip`（含加载器和六个插件）、`RatLab-v17-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
 
 [RoomsPair](../../tests/RatLab.RoomsPair/README.md)在原版进程中核对两端同图、原生计分、地点标注和返厅复位。[练习自检](../Practice/README.md)另从实际控制器测试整条路线、鼠洞、跳跃和操作。物理判据和联机证据要分别保留。

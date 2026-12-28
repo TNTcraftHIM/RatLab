@@ -9,7 +9,8 @@ namespace RatLab.Rooms;
 /// <summary>一次原版开局的一次提议。版本在频道名中，载荷恒为操作、房型与实际种子。</summary>
 internal sealed class RoomSync : IDisposable
 {
-    private const string Channel = RoomsPlugin.Id + ".2." + RoomsPlugin.Version;
+    // 旧版值班室缺少电脑和录像机碰撞。即便插件版本相同，两种几何也不能共同开局。
+    private const string Channel = RoomsPlugin.Id + ".3." + RoomsPlugin.Version;
     private const byte Offer = 1, Ready = 2, Start = 3;
     private const int Size = 2 * sizeof(byte) + sizeof(int);
     private readonly GameManager _game;
@@ -17,10 +18,12 @@ internal sealed class RoomSync : IDisposable
     private readonly CustomMessagingManager _messages;
     private readonly WaitingForClientsToShowLoadingScreenEvent _load;
     private readonly bool _host;
-    private readonly HashSet<ulong> _players, _ready;
+    private readonly HashSet<ulong> _players;
+    private readonly Dictionary<ulong, object> _ready;
     private int? _seed;
     private byte _shortcut;
     internal int Seed => _seed.Value;
+    internal bool Offered => _seed.HasValue;
 
     internal RoomSync(GameManager game)
     {
@@ -32,7 +35,8 @@ internal sealed class RoomSync : IDisposable
         {
             _load = game.WaitingForClientsEvent;
             _players = new HashSet<ulong>(_net.ConnectedClientsIds);
-            _ready = new HashSet<ulong> { _net.LocalClientId };
+            _ready = new Dictionary<ulong, object>();
+            Remember(_net.LocalClientId);
         }
     }
 
@@ -42,6 +46,15 @@ internal sealed class RoomSync : IDisposable
         _net.IsHost == _host && _messages != null && ReferenceEquals(_net.CustomMessagingManager, _messages);
 
     internal bool SameLoad(GameManager game) => Current(game) && ReferenceEquals(game.WaitingForClientsEvent, _load);
+
+    internal bool AllLoaded(List<ulong> completed) => _host && completed != null && _players.SetEquals(completed);
+
+    internal void CancelLoad()
+    {
+        // 断开连接后 GameManager 仍会复用。只清理本次开局的等待名单，不能清下一间房的。
+        if (_host && _game && _load != null && ReferenceEquals(_game.WaitingForClientsEvent, _load))
+            _game.WaitingForClientsEvent = null;
+    }
 
     internal void Open()
     {
@@ -62,9 +75,13 @@ internal sealed class RoomSync : IDisposable
 
     internal bool Commit()
     {
-        if (!_host || !_seed.HasValue || _load.LoadingClients.Count != 0 ||
-            !_players.SetEquals(_net.ConnectedClientsIds) || !_players.SetEquals(_ready))
+        if (!_host || !_seed.HasValue || _load.LoadingClients.Count != 0 || !RoomsPlugin.StillSelected(_shortcut) ||
+            !_players.SetEquals(_net.ConnectedClientsIds) || _players.Count != _ready.Count)
             return false;
+        // 回执属于具体连接。重连后即使复用了同一个编号，也不能沿用之前的确认。
+        foreach (var peer in _ready)
+            if (!_net.ConnectedClients.TryGetValue(peer.Key, out var client) || !ReferenceEquals(peer.Value, client))
+                return false;
         try
         {
             BranchRound.Begin(_seed.Value, _shortcut);
@@ -77,7 +94,14 @@ internal sealed class RoomSync : IDisposable
         if (!BranchRound.Enabled)
             return false;
         Broadcast(Start);
+        _ready.Clear();
         return true;
+    }
+
+    private void Remember(ulong sender)
+    {
+        if (_players.Contains(sender) && _net.ConnectedClients.TryGetValue(sender, out var client))
+            _ready[sender] = client;
     }
 
     private void Receive(ulong sender, FastBufferReader reader)
@@ -91,9 +115,8 @@ internal sealed class RoomSync : IDisposable
             return;
         if (_host)
         {
-            if (kind == Ready && _seed == seed && _players.Contains(sender) && sender != _net.LocalClientId &&
-                _net.ConnectedClients.ContainsKey(sender))
-                _ready.Add(sender);
+            if (kind == Ready && _seed == seed && sender != _net.LocalClientId)
+                Remember(sender);
             return;
         }
         if (sender != NetworkManager.ServerClientId)

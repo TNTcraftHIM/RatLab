@@ -1,4 +1,5 @@
 using HarmonyLib;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -6,7 +7,7 @@ namespace RatLab.Advanced;
 internal static class ChefMovement
 {
     [HarmonyPrefix]
-    private static void Before(ChefController __instance, out (float Walk, float Crouch)? __state)
+    private static void Before(ChefController __instance, out (float Walk, float Crouch, Vector3 Pull)? __state)
     {
         __state = null;
         var chef = __instance;
@@ -21,18 +22,25 @@ internal static class ChefMovement
         }
         else
             boost = chef.IsHoldingItem ? LocalView.CarryBoost(chef) : Hunt.Boost(chef);
-        if (boost == 0)
+        var pull = Tug.Before(chef);
+        if (boost == 0 && pull == Vector3.zero)
             return;
-        __state = (chef.Acceleration, chef.CrouchAcceleration);
+        // 原版先给水平速度乘 Drag 再调用 Move。后缀只扣掉本步临时施加的分量。
+        __state = (chef.Acceleration, chef.CrouchAcceleration, pull * chef.Drag);
+        chef.Velocity += pull;
         chef.Acceleration *= 1f + boost * .01f;
         chef.CrouchAcceleration *= 1f + boost * .01f;
     }
 
     [HarmonyPostfix]
-    private static void After(ChefController __instance, (float Walk, float Crouch)? __state)
+    private static void After(ChefController __instance, (float Walk, float Crouch, Vector3 Pull)? __state)
     {
-        if (__state.HasValue)
-            (__instance.Acceleration, __instance.CrouchAcceleration) = __state.Value;
+        if (__state is { } saved)
+        {
+            __instance.Acceleration = saved.Walk;
+            __instance.CrouchAcceleration = saved.Crouch;
+            __instance.Velocity -= saved.Pull;
+        }
         StrongRush.Move(__instance);
     }
 }

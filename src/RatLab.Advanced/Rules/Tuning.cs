@@ -36,7 +36,8 @@ internal struct Tuning
     public byte BreathCd;
     public byte CageCd;
     public byte RecallWindupTenths;
-    public byte RecallRecoveryTenths;
+    public byte PullCost;
+    public const byte PullCostMin = 1, PullCostMax = 20;
     public byte WallCost;
     public byte RotationSeconds;
     public byte GlideSpeed;
@@ -89,7 +90,7 @@ internal struct Tuning
         BreathCd = 20,
         CageCd = 60,
         RecallWindupTenths = 8,
-        RecallRecoveryTenths = 10,
+        PullCost = 5,
         WallCost = 25,
         RotationSeconds = 30,
         GlideSpeed = 25,
@@ -98,7 +99,7 @@ internal struct Tuning
         PuppetDrainTenths = 10,
         PuppetCd = 20,
         StrongCd = 5,
-        StrongCost = 50,
+        StrongCost = 35,
         HuntSeconds = 8,
         HuntSpeed = 25,
         HuntPressure = 10

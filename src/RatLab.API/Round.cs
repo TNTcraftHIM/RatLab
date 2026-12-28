@@ -59,16 +59,23 @@ public static class Round
         if (!ReferenceEquals(__instance, GameManager.instance))
             return;
 
-        // 直接重开可能赶在下一次 LateUpdate 之前。
-        End();
-        if (!Playing(__instance))
-            return;
+        try
+        {
+            // 直接重开可能赶在下一次 LateUpdate 之前。
+            End();
+            if (!Playing(__instance))
+                return;
 
-        _game = __instance;
-        _host = __instance.NetworkManager;
-        _host.OnServerStopped += OnStopped;
-        Id++;
-        Started?.Invoke(__instance);
+            _game = __instance;
+            _host = __instance.NetworkManager;
+            _host.OnServerStopped += OnStopped;
+            Id++;
+            Started?.Invoke(__instance);
+        }
+        finally
+        {
+            LobbySync.FinishLoading();
+        }
     }
 
     private static void OnStopped(bool wasHost) => End();

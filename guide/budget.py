@@ -87,7 +87,9 @@ def check_atom(atom):
     if not path.is_file():
         raise ValueError(f"Missing C# file: {file}")
     text = path.read_text(encoding="utf-8")
-    if not re.search(rf"^\s*(?:private|internal|public) (?:static )?\w+ {method}\(", text, re.M):
+    # The pull step returns a named tuple (sideways motion, turn, forward multiplier).
+    result_type = r"(?:\w+|\(\w+ \w+(?:, \w+ \w+)+\))"
+    if not re.search(rf"^\s*(?:private|internal|public) (?:static )?{result_type} {method}\(", text, re.M):
         raise ValueError(f"Missing C# method: {atom['source']}")
 
 
@@ -148,6 +150,9 @@ def check_cases(move, positive):
             raise ValueError(f"Faster movement requires full concealment: {name} / {label}")
         if "root" in results and ("point" not in results or case.get("noRisk")):
             raise ValueError(f"Rooting requires a first hit and a paid second strike: {name} / {label}")
+        if name == "scarecrow.double" and results and (
+                "decoy" not in results or ("return" in results and case.get("noRisk"))):
+            raise ValueError(f"An alarm needs a sentry and a return requires a windup: {name} / {label}")
         if "passenger" in results and "stun" not in results:
             raise ValueError(f"A thrown live rat is stunned only on impact with a target: {name} / {label}")
         if "fall" in results and not results & {"glide", "climb"}:
@@ -227,7 +232,8 @@ def validate(roles, ideas, effects=None):
     for role in roles:
         key = role["id"]
         moves = role.get("moves")
-        if key in seen or not isinstance(moves, list) or len(moves) != (2 if key == "fighter" else 1):
+        expected_moves = 2 if key in {"fighter", "strongman"} else 1
+        if key in seen or not isinstance(moves, list) or len(moves) != expected_moves:
             raise ValueError(f"Duplicate role or wrong move count: {key}")
         seen.add(key)
         for move in moves:
@@ -258,8 +264,8 @@ def validate(roles, ideas, effects=None):
                 raise ValueError(f"Invalid budget: {name}")
             if frequency.setdefault(resource, budget["F"]) != budget["F"]:
                 raise ValueError(f"Conflicting frequency for shared timer: {resource}")
-    if not {"fighter", "wildcard"} <= seen:
-        raise ValueError("Missing fighter or wildcard in the comparison")
+    if not {"fighter", "wildcard", "strongman.rush", "strongman.tug"} <= seen:
+        raise ValueError("Missing fighter, wildcard or a strongman action in the comparison")
     if types.keys() != referenced:
         raise ValueError(f"Unreferenced effect types: {types.keys() - referenced}")
 

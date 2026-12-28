@@ -4,9 +4,9 @@ namespace RatLab.Advanced;
 
 internal static class RushRules
 {
-    public const float Charge = 0, Push = 1, Toss = 2, Stop = 3;
-    public const float Range = 1f, PushDistance = 1f, TossDistance = 2f;
-    private const float Travel = .16f, PushTime = .18f, Flight = .60f, Height = 1.05f;
+    public const float Charge = 0, Push = 1, Toss = 2, Stop = 3, Pull = 4;
+    public const float Range = 2f, PushDistance = 1f, TossDistance = 2f;
+    private const float Travel = .28f, PushTime = .18f, Flight = .60f, Height = 1.05f;
 
     // 房主等一次下行施放和上行位置同步。迟到的消息不能在一帧内补完位移。
     public static float Lifetime(float phase) => Duration(phase) + .30f;

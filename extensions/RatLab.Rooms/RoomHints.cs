@@ -19,10 +19,22 @@ internal static class RoomHints
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
-    private static void ShortName(GameGoal goal, bool addLocation, ref string __result)
+    private static void Describe(GameGoal goal, bool addLocation, ref string __result)
     {
-        if (addLocation && LocationFor(goal) is string location)
-            __result = __result.Replace("(" + goal.GetGoalLocation().TranslateEnum() + ")", "(" + location + ")");
+        // 原版铃和水槽在题名中写死了“厨房”。改地点时，任务卡、短清单与完成划线必须一起改。
+        if (LocationFor(goal) is not string place)
+            return;
+        __result = "• " + RoomsPlugin.Words[goal == GameGoal.RingBell ? "rooms.bell" : "rooms.sink"];
+        if (addLocation)
+            __result += " <size=70%>(" + place + ")</size>";
+    }
+
+    [HarmonyPostfix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.InitializePlanElements))]
+    private static void Refresh(GameScreen __instance)
+    {
+        // 客机上牌组变更可能晚于首次绘制。地图扩展单独安装时也要刷新右下角清单。
+        if (BranchRound.Enabled)
+            __instance.UpdateTodo();
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlanElement), "Update")]
@@ -36,5 +48,22 @@ internal static class RoomHints
         var goal = __instance.MyGoal;
         __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +
             "label_location".Translate(LocParam.Create("location", place));
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.ShowGoalCompletedMessage))]
+    private static void BeforeMessage(GameScreen __instance, GameGoal goal, out int __state) =>
+        __state = LocationFor(goal) == null ? -1 : __instance.GameMessageParent.childCount;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(GameScreen), nameof(GameScreen.ShowGoalCompletedMessage))]
+    private static void AfterMessage(GameScreen __instance, GameGoal goal, string userName, int __state)
+    {
+        // 原版先追加标题，再选择性追加剩余星数。只改本次新标题，保留原声效与旧消息。
+        if (__state < 0 || __state >= __instance.GameMessageParent.childCount)
+            return;
+        var item = __instance.GameMessageParent.GetChild(__state).GetComponent<GameMessageElement>();
+        if (item && item.MessageText)
+            item.MessageText.text = RoomsPlugin.Words.Format(
+                goal == GameGoal.RingBell ? "rooms.bell-complete" : "rooms.sink-complete",
+                string.IsNullOrEmpty(userName) ? "Rat" : userName);
     }
 }

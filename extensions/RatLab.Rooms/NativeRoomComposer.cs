@@ -97,7 +97,9 @@ internal static class NativeRoomComposer
                     return result;
                 if (t == root || omitted.Contains(t) || (!t.parent && Shell(t.name)) ||
                     t.gameObject.layer != 0 || t.name.StartsWith(Prefix, StringComparison.Ordinal) ||
-                    t.name is "ChefBlocker" or "WaterPlane" || t.name.StartsWith("doorframe", StringComparison.Ordinal) ||
+                    t.name is "ChefBlocker" or "WaterPlane" or "HauntedTapePlane" ||
+                    t.name.StartsWith("doorframe", StringComparison.Ordinal) ||
+                    (t.parent && t.parent.name == "PlayTapeInteractable" && t.name != "vhs_player") ||
                     (t.parent && !Allowed(t.parent)))
                     return eligible[t] = false;
                 // 柜台和吊柜的根也挂有网络组件。只有已核对的固定家具可借用几何，脚本一概不复制。
@@ -137,6 +139,12 @@ internal static class NativeRoomComposer
 
     private static bool Fixture(string root, Component component)
     {
+        // 录像机托住电视，电脑托住节日礼物。只取机身与按键，屏幕 UI、播放动画和网络状态不随房间复制。
+        if (root == "PlayTapeInteractable")
+            return component is Unity.Netcode.NetworkObject or PlayTapeInteractable or HighlightIfActive;
+        if (root == "ComputerInteractable")
+            return component is Unity.Netcode.NetworkObject or Computer or HighlightIfActive or
+                NumpadInteractable or ComputerSpecialKeyInteractable;
         if (root is not ("SinkInteractable" or "GasLeakGoal" or "moccamaster" or "Microwave" or "Microwave (1)" or
             "Fridge" or "Fridge (1)" or "Fridge (2)") && !root.StartsWith("Kastje (", StringComparison.Ordinal) &&
             !root.StartsWith("Cabinet (", StringComparison.Ordinal))

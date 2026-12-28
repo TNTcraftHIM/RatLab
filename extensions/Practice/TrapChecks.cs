@@ -150,6 +150,7 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             yield return Delay(.5f);
             yield return HelpWithTrap(helper, rat, help, stunned: true);
+            yield return CheckTrapBait(chef);
 
             // 在下一次处理夹伤的读条中换课，检查尚未自行消失的状态和物件。
             Room.Select(Course.Traps);
@@ -186,6 +187,66 @@ internal static partial class RoomChecks
         Check("native stock restored after retries", Object.FindObjectsByType<Mousetrap>(FindObjectsSortMode.None).Length == original &&
             (rack is Pose pose ? trap && trap.IsSpawned && !trap.Pickup.HeldBy &&
                 Vector3.Distance(trap.transform.position, pose.position) < .1f : !trap));
+    }
+
+    // 单独开一次练习，把原版物件固定在夹口，先验证确实重叠，再等原版 Update 裁决。
+    private static IEnumerator CheckTrapBait(ChefController chef)
+    {
+        Room.Select(Course.Traps);
+        yield return Delay(.85f);
+        var trap = Exercises.PracticeTrap;
+        yield return TrapButton(InteractionKey.RightMouseButton);
+        yield return Delay(.4f);
+        bool ready = trap && trap.IsOwner && !trap.Pickup.HeldBy && !trap.HasTriggeredVar.Value && chef.IsControlled;
+        Check("decoy test starts with a placed, armed trap", ready);
+        if (!ready)
+            yield break;
+
+        var box = trap.CheckCollider;
+        var bounds = box.bounds;
+        PickUpInteractable Spawn(PickUpInteractable prefab)
+        {
+            var item = Object.Instantiate(prefab, bounds.center, Quaternion.identity);
+            item.NetworkObject.Spawn(destroyWithScene: true);
+            item.GetComponent<Rigidbody>().constraints = RigidbodyConstraints.FreezeAll;
+            Physics.SyncTransforms();
+            var shape = item.GetComponentsInChildren<Collider>().First(c => !c.isTrigger && c.attachedRigidbody);
+            item.transform.position += bounds.center - shape.bounds.center;
+            Physics.SyncTransforms();
+            return item;
+        }
+        bool Touches(PickUpInteractable item) => !item.HeldBy &&
+            Physics.OverlapBox(bounds.center, bounds.extents, box.transform.rotation, trap.CheckLayerMask,
+                QueryTriggerInteraction.Ignore).Any(c => c.attachedRigidbody && c.GetComponentInParent<PickUpInteractable>() == item);
+
+        int score = TrapScore();
+        PickUpInteractable cheese = null, bottle = null;
+        try
+        {
+            cheese = Spawn(PrefabManager.instance.CheeseCubePrefab);
+            yield return Delay(.25f);
+            Check("a loose cheese cube overlaps the pressure box without spending the trap",
+                Touches(cheese) && !trap.HasTriggeredVar.Value && !GameObject.Find(MarkRoot) &&
+                !TrapAlert(trap) && TrapScore() == score);
+            bottle = Spawn(PrefabManager.instance.PoisonBottlePrefab);
+            yield return Delay(.35f);
+            Check("a loose bottle alongside the cheese trips the trap without scoring or injuring a rat",
+                Touches(cheese) && Touches(bottle) && trap.HasTriggeredVar.Value && GameObject.Find(MarkRoot) &&
+                TrapAlert(trap) && TrapScore() == score && !trap.Placeable.CanBeInteractedBy(chef) &&
+                Exercises.Mice.All(r => !r.IsStunnedOrDead() && !TrapView.Attached(r)));
+            bottle.NetworkObject.Despawn();
+            yield return Delay(.2f);
+            Check("removing just the bottle enables reset even with cheese in the pressure box",
+                Touches(cheese) && trap.HasTriggeredVar.Value && trap.Placeable.CanBeInteractedBy(chef));
+        }
+        finally
+        {
+            if (bottle && bottle.IsSpawned)
+                bottle.NetworkObject.Despawn();
+            if (cheese && cheese.IsSpawned)
+                cheese.NetworkObject.Despawn();
+        }
+        Exercises.TrapT();
     }
 
     // 预览用原件的三个网格，保持手中夹子张开时的姿势。

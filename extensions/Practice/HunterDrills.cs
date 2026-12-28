@@ -144,6 +144,7 @@ internal static partial class Exercises
         {
             Chef.ControllingClientIdVar.Value = RatStatus.Parked;
             Mole.ControllingClientIdVar.Value = local;
+            _aimUntil = 0;
             // 原生标记有淡出时间，切回内鬼时立刻移除厨师专属标记。
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             foreach (var pin in screen.AlertMessageParent.GetComponentsInChildren<AlertMessageElement>())
@@ -158,6 +159,6 @@ internal static partial class Exercises
             Mole.ControllingClientIdVar.Value = VesselSeat;
             Chef.ControllingClientIdVar.Value = local;
         }
-        GameCamera.instance.HardsetPosition();
+        SnapView();
     }
 }

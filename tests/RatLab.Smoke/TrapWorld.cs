@@ -49,25 +49,43 @@ public class Mousetrap : Behaviour
     public Transform VisiblityCheckPoint;
     public int CheckLayerMask = 1, Resets;
     public PlayerController PlacedBy;
-    private RatController _contact;
     public Mousetrap() => Placeable = new Placeable { Trap = this };
 
-    // The original checks a free, armed trap before stunning the contacted rat. Null models a loose item.
+    // In stock play the first rigidbody ends the search, even when it is food or a held item.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private bool IsHittingAnything(out RatController rc)
     {
-        rc = _contact;
-        return true;
+        rc = null;
+        foreach (var hit in Physics.Pressure)
+        {
+            if (hit.isTrigger || hit.CompareTag("NotReallyRat"))
+                continue;
+            rc = hit.GetComponentInParent<RatController>();
+            if (rc)
+                return true;
+            if (hit.attachedRigidbody)
+                return hit.GetComponentInParent<PickUpInteractable>() is { } item && !item.HeldBy;
+        }
+        return false;
     }
-    public void Hit(RatController rat)
+    public void Hit(RatController rat) => Press(new Collider { Parent = rat });
+    public void Press(params Collider[] contacts)
     {
-        _contact = rat;
-        if (!IsOwner || HasTriggeredVar.Value || Pickup.HeldBy || !IsHittingAnything(out var rc))
-            return;
-        HasTriggeredVar.Value = true;
-        GameManager.instance.ShowAlertClientRpc(transform.position);
-        if (rc && !rc.EnteredObject)
-            rc.RatStateVar.Value = RatController.RatState.Stunned;
+        var previous = Physics.Pressure;
+        Physics.Pressure = contacts;
+        try
+        {
+            if (!IsOwner || HasTriggeredVar.Value || Pickup.HeldBy || !IsHittingAnything(out var rc))
+                return;
+            HasTriggeredVar.Value = true;
+            GameManager.instance.ShowAlertClientRpc(transform.position);
+            if (rc && !rc.EnteredObject)
+                rc.RatStateVar.Value = RatController.RatState.Stunned;
+        }
+        finally
+        {
+            Physics.Pressure = previous;
+        }
     }
     public void ResetTrapClientRpc() => Resets++;
 }

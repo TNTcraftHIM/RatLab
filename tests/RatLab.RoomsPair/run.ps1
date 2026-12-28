@@ -58,7 +58,7 @@ function Invoke-RoomsCase([string]$Mode) {
     Write-Host "Verified $($manifest.package) mode=$Mode version=$version SHA256=$($manifest.sha256)"
     if (!$Run) { return }
     if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open and was left untouched.' }
-    $token = 'rooms16_' + [guid]::NewGuid().ToString('N')
+    $token = 'rooms17_' + [guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$target/$token-permit" -Encoding ascii -Value $Mode
     $peers = @{}
     Write-Host "Rooms pair token=$token"

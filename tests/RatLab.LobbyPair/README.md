@@ -9,7 +9,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 在仓库根目录运行以下命令。前两条只准备和预检。最后一条才会启动进程。
 
 ~~~powershell
-./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v16-Update.zip -Destination ./.artifacts/lobby
+./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v17-Update.zip -Destination ./.artifacts/lobby
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -CheckOnly
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -Pictures -Run
 ~~~
@@ -25,7 +25,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 探针通过原生输入查询提供单帧 F8。房主进入 LobbySettingsScreen，客机进入 PauseScreen 并隐藏原生的开始游戏菜单。用原生按钮的鼠标进入、按下、松开及离开事件翻页。检查名单的姓名、自己标记、版本、匹配或缺少信息。在模块详情中切换两名玩家，核对每项版本。缺件时需分别显示 advanced 和 qol 缺失。
 
-房主开启进阶对抗、容量 12 人、魔术师与强化鼠夹关闭、稻草人 13 秒、隐身鬼关闭。客机本地值故意不同。客机依次查看对应子页，值行不得有按钮，也不能出现可编辑开关、步进或重置控件。保持双方均在厨师流派页，由房主点击启用隐身鬼再关闭。两次点击前均留出 0.75 秒稳定时间。记录从房主点击到客机显示新值的时间，两次各不超过 500 毫秒。检查原始设置快照的摘要、字节数和关键值，恢复后需与初始快照一致。
+房主开启进阶对抗、容量 12 人、魔术师与强化鼠夹关闭、稻草人 13 秒、隐行者关闭。客机本地值故意不同。客机依次查看对应子页，值行不得有按钮，也不能出现可编辑开关、步进或重置控件。保持双方均在厨师流派页，由房主点击启用隐行者再关闭。两次点击前均留出 0.75 秒稳定时间。记录从房主点击到客机显示新值的时间，两次各不超过 500 毫秒。检查原始设置快照的摘要、字节数和关键值，恢复后需与初始快照一致。
 
 再次按 F8 返回大厅，客机普通暂停菜单须恢复。随后只在面板读取输入期间把本机鼠的第一人称视点放在便签前，并提供一次使用键输入。实际走插件的射线、距离、遮挡、交互优先级、按键提示和打开逻辑。客机通过 × 关闭并恢复原生布局。断开后清除名单和快照。
 
@@ -33,7 +33,7 @@ BepInEx 首次绑定时会补全配置。以绑定完成后的主菜单为起点
 
 ## 复查证据
 
-两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。单独复核时传入副本目录和本轮代号。若仅复制了证据文件，另传 -PluginVersion 0.0.16。
+两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。单独复核时传入副本目录和本轮代号。若仅复制了证据文件，另传 -PluginVersion 0.0.17。
 
 ~~~powershell
 ./tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1 -Destination ./.artifacts/lobby -Token <本轮代号>

@@ -17,6 +17,11 @@ internal static class BowlingRules
     public static float BottleRadius(float width, float depth, float scaleX, float scaleZ) =>
         Math.Min(Math.Abs(width * scaleX), Math.Abs(depth * scaleZ)) * .5f;
 
+    public static float ContactRadius(float projectile, float target, bool bottle) =>
+        projectile + target + (bottle ? BottleMargin : RatMargin);
+
+    public static bool CanSplash(bool bottle, float normalY) => bottle && normalY > .65f;
+
     public static float TravelTime(float distance) => Math.Max(.12f, distance / Speed);
 
     // 每一物理步取区间中点的速度，物理频率不会改变斜抛轨迹。

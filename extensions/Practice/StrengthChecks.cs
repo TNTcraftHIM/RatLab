@@ -17,6 +17,8 @@ internal static partial class RoomChecks
             var cheese = rat.HeldObject;
             var meal = cheese ? cheese.GetComponent<RatEatable>() : null;
             bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(rat);
+            Check("default prices are 35 for a rush and 5 for a held pull",
+                Tuning.Current.StrongCost == 35 && Tuning.Current.PullCost == 5);
             Check("O starts with a timed meal, full hunger and no strength", ready && rat.IsControlled &&
                 rat.HungerAmountVar.Value == 1 && HunterLabel(Words.JobName(Job.Strongman)) &&
                 Jobs.State(rat) is { Job: Job.Strongman, Energy: 0, Wait: 0 });
@@ -57,19 +59,20 @@ internal static partial class RoomChecks
             yield return CheckStrengthPush(rat);
             yield return CheckStrengthToss(rat);
 
+            // 满储备冲两次应剩 30，吃一块加 50，再冲一次剩 45。饱食变化本身不结算力量。
             rat.ChangeHungerAmountServerRpc(-.75f);
             rat.ChangeHungerAmountServerRpc(.125f);
             Check("changing hunger without eating cannot grant strength", rat.HungerAmountVar.Value == .375f &&
-                Jobs.State(rat).Energy == 0);
+                Jobs.State(rat).Energy == 30);
             Exercises.StrengthG();
             yield return Delay(.12f);
             yield return EatStrengthCube(rat);
-            Check("instant food works during cooldown without resetting it", Jobs.State(rat) is { Energy: 50, Wait: > 0 });
+            Check("instant food works during cooldown without resetting it", Jobs.State(rat) is { Energy: 80, Wait: > 0 });
             yield return CheckStrengthRun(rat);
             Exercises.StrengthG();
             yield return Delay(.12f);
             yield return EatStrengthCube(rat);
-            Check("the outgoing round still owns its food and cooldown", Jobs.State(rat) is { Energy: 50, Wait: > 0 });
+            Check("the outgoing round still owns its food and cooldown", Jobs.State(rat) is { Energy: 95, Wait: > 0 });
             Room.Select(Course.Strongman);
             yield return Delay(.3f);
             Check("restarting O clears the reserve, cooldown and step", !PrepCounter.Root && !Exercises.LaunchAlly &&
@@ -117,7 +120,7 @@ internal static partial class RoomChecks
         yield return null;
         DrillInput.PressTaunt = false;
         var cast = Jobs.State(rat);
-        Check("F spends 50 once and starts five seconds of cooldown", cast is { Energy: 50, Cooldown: 5 } &&
+        Check("F spends 35 once and starts five seconds of cooldown", cast is { Energy: 65, Cooldown: 5 } &&
             cast.Wait > 4.75f && !Jobs.Use(rat) && Jobs.State(rat).Energy == cast.Energy);
         bool kept = Held();
         float until = Time.fixedTime + .45f;
@@ -131,7 +134,7 @@ internal static partial class RoomChecks
         float push = Vector3.Dot(chef.CharacterController.transform.position - target, ahead);
         Room.Trace($"Strongman impact run={travel:F3} push={push:F3} held={kept}");
         Check("forward contact pushes the chef one metre and keeps both grip references",
-            travel is > .06f and < .9f && push is > .85f and < 1.12f && kept);
+            travel is > 1.1f and < 1.75f && push is > .85f and < 1.12f && kept);
         Snapshot("strongman-push");
         if (Held())
             grip.StartInteract(chef);
@@ -154,10 +157,10 @@ internal static partial class RoomChecks
         var start = ally.CharacterController.transform.position;
         var ahead = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         var pending = Jobs.State(rat);
-        Check("T switches targets without refreshing F", Exercises.LaunchAlly && pending is { Energy: 50, Wait: > 0 } &&
+        Check("T switches targets without refreshing F", Exercises.LaunchAlly && pending is { Energy: 65, Wait: > 0 } &&
             !Jobs.Use(rat) && Jobs.State(rat).Energy == pending.Energy);
         yield return Delay(pending.Wait + .15f);
-        Check("the same reserve survives cooldown", Jobs.State(rat) is { Energy: 50, Wait: 0 });
+        Check("the same reserve survives cooldown", Jobs.State(rat) is { Energy: 65, Wait: 0 });
         rat.TauntServerRpc();
         // 抬头跟拍，不改变发动时的水平朝向。
         rat.FirstPersonCameraPosition.LookAt(start + ahead + Vector3.up * .8f);
@@ -179,7 +182,7 @@ internal static partial class RoomChecks
         Room.Trace($"Strongman toss peak={high:F3} distance={travel:F3} landing={offset.y:F3}");
         Check("only the free ally arcs forward without stunning", high is > .9f and < 1.2f &&
             travel is > 1.45f and < 2.15f && !ally.IsStunnedOrDead() && ally.IsGroundedOrClimbing &&
-            Vector3.Distance(chefStart, chef.position) < .05f && Jobs.State(rat) is { Energy: 0, Wait: > 0 });
+            Vector3.Distance(chefStart, chef.position) < .05f && Jobs.State(rat) is { Energy: 30, Wait: > 0 });
         if (PrepCounter.Root)
             Check("the launched ally lands on the counter", offset.y > .35f &&
                 Physics.Raycast(ally.CharacterController.bounds.center, Vector3.down, out var hit, .3f,
@@ -203,10 +206,10 @@ internal static partial class RoomChecks
         var stop = rat.CharacterController.transform.position;
         yield return Delay(.18f);
         Room.Trace($"Strongman solo delta={stop - start:F3} ahead={ahead:F3}");
-        Check("an empty lane gives one metre of forward motion and no drift",
-            Vector3.Distance(stop - start, ahead) < .08f &&
+        Check("an empty lane gives two metres of forward motion and no drift",
+            Vector3.Distance(stop - start, ahead * 2f) < .08f &&
             Vector3.Distance(rat.CharacterController.transform.position, stop) < .025f &&
-            Jobs.State(rat) is { Energy: 0, Wait: > 0 });
+            Jobs.State(rat) is { Energy: 45, Wait: > 0 });
     }
 
     private static IEnumerator CheckStrengthWall(RatController rat)
@@ -234,6 +237,16 @@ internal static partial class RoomChecks
         Room.Trace($"Strongman wall distance={distance:F3} gap={hit.distance - body.bounds.extents.x:F3}");
         Check("a real wall stops a moving rush before it passes through", wall && distance > .08f &&
             Mathf.Abs(distance + body.bounds.extents.x - hit.distance) < .07f &&
-            Jobs.State(rat) is { Energy: 0, Wait: > 0 });
+            Jobs.State(rat) is { Energy: 15, Wait: > 0 });
+
+        // 撞墙后的余额不够再冲，但被抱时仍能用 F 拉扯，且不会重新开始冲锋冷却。
+        var waiting = Jobs.State(rat).Wait;
+        Exercises.StrengthY();
+        yield return PressPullKey();
+        var pulled = Jobs.State(rat);
+        Room.Trace($"Strongman held after wall reserve={pulled.Energy:F0} wait={waiting:F3}->{pulled.Wait:F3}");
+        Check("a held pull costs five even when the remaining reserve cannot cover a rush",
+            rat.IsHeldByChef && Exercises.Chef.HeldRat == rat && pulled is { Energy: 10, Wait: > 0 } &&
+            pulled.Wait <= waiting && !Jobs.Use(rat) && Jobs.State(rat).Energy == 10);
     }
 }

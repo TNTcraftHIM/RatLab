@@ -20,13 +20,14 @@ internal static class LobbySync
     private const int MaxRoster = MaxMembers * (20 + 1 + MaxManifest + 1);
     private static readonly UTF8Encoding Utf8 = new(false, true);
     private static readonly SortedDictionary<ulong, string> Members = new();
-    private static readonly Dictionary<ulong, uint> Recipients = new();
+    private static readonly Dictionary<ulong, (uint Token, object Client, string Manifest)> Recipients = new();
     private static GameManager _game;
     private static NetworkManager _network;
     private static CustomMessagingManager _messages;
     private static ulong _localId;
     private static uint _token;
-    private static bool _host, _dirty;
+    private static bool _host, _dirty, _loading;
+    private static object _hostClient;
     private static float _nextSend, _retry;
 
     public static IReadOnlyDictionary<ulong, string> Reports { get; } = new ReadOnlyDictionary<ulong, string>(Members);
@@ -36,11 +37,36 @@ internal static class LobbySync
     private static bool InLobby(GameManager game) => ReferenceEquals(game, GameManager.instance) &&
         Round.Connected(game) && game.CurrentGameState.Value == GameState.InLobby;
 
-    private static bool Current => _messages != null && InLobby(_game) && ReferenceEquals(_network, _game.NetworkManager) &&
-        ReferenceEquals(_messages, _network.CustomMessagingManager) && _host == _network.IsHost && _localId == _network.LocalClientId;
+    private static bool Attached => _messages != null && ReferenceEquals(_game, GameManager.instance) && Round.Connected(_game) &&
+        ReferenceEquals(_network, _game.NetworkManager) && ReferenceEquals(_messages, _network.CustomMessagingManager) &&
+        _host == _network.IsHost && _localId == _network.LocalClientId;
+
+    private static bool Current => !_loading && Attached && _game.CurrentGameState.Value == GameState.InLobby;
+    private static bool Starting => _loading && Attached &&
+        _game.CurrentGameState.Value is GameState.InitializingGame or GameState.InGame;
+
+    internal static bool AllHave(string id, string version)
+    {
+        if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version) ||
+            !Chainloader.PluginInfos.TryGetValue(id, out var plugin) || plugin?.Instance == null ||
+            plugin.Metadata?.GUID != id || plugin.Metadata.Version?.ToString() != version)
+            return false;
+
+        // 房主没有上报包。客机必须仍是上报时那条 NGO 连接，重连后复用编号也不能沿用旧报告。
+        var clients = _network.ConnectedClients;
+        if (_hostClient == null || !clients.TryGetValue(_localId, out var host) || !ReferenceEquals(_hostClient, host))
+            return false;
+        foreach (var pair in clients)
+            if (pair.Key != _localId && (!Recipients.TryGetValue(pair.Key, out var report) ||
+                !ReferenceEquals(report.Client, pair.Value) || VersionOf(report.Manifest, id) != version))
+                return false;
+        return true;
+    }
 
     public static void Poll(GameManager game)
     {
+        if (ReferenceEquals(game, _game) && Starting)
+            return;
         if (!ReferenceEquals(game, _game) || !Current)
         {
             Close();
@@ -51,6 +77,12 @@ internal static class LobbySync
             _messages = _network.CustomMessagingManager;
             _host = _network.IsHost;
             _localId = _network.LocalClientId;
+            if (_host)
+            {
+                _network.ConnectedClients.TryGetValue(_localId, out var host);
+                _hostClient = host;
+                _network.OnServerStopped += Stopped;
+            }
             Local = Manifest();
             if (Local.Length != 0)
                 Members.Add(_localId, Local);
@@ -91,7 +123,16 @@ internal static class LobbySync
 
     private static void StateChanged(GameState previous, GameState current)
     {
-        if (current != GameState.InLobby)
+        if (_loading && previous == GameState.InitializingGame && current == GameState.InGame)
+            return;
+        Close(_host && Attached && previous == GameState.InLobby && current is GameState.InitializingGame or GameState.InGame);
+    }
+
+    private static void Stopped(bool _) => Close();
+
+    internal static void FinishLoading()
+    {
+        if (_loading)
             Close();
     }
 
@@ -106,21 +147,32 @@ internal static class LobbySync
         }
     }
 
-    public static void Close()
+    public static void Close(bool starting = false)
     {
         if (_messages == null)
             return;
+        if (!_loading)
+        {
+            _network.OnClientDisconnectCallback -= Disconnected;
+            _messages.UnregisterNamedMessageHandler(Channel);
+            _token = 0;
+            _dirty = false;
+            Members.Clear();
+            Local = Snapshot = "";
+        }
+        // 离厅立即关闭消息和界面快照，只给本次开局保留房主收到的连接报告。
+        _loading = starting;
+        if (starting)
+            return;
         _game.CurrentGameState.OnValueChanged -= StateChanged;
-        _network.OnClientDisconnectCallback -= Disconnected;
-        _messages.UnregisterNamedMessageHandler(Channel);
+        if (_host)
+            _network.OnServerStopped -= Stopped;
         _messages = null;
         _network = null;
         _game = null;
-        _token = 0;
-        _dirty = _host = false;
-        Members.Clear();
+        _hostClient = null;
+        _host = false;
         Recipients.Clear();
-        Local = Snapshot = "";
     }
 
     public static void Publish(string value)
@@ -140,11 +192,11 @@ internal static class LobbySync
         byte[] data = Utf8.GetBytes(text.Append('\n').Append(Snapshot).ToString());
         foreach (var pair in Recipients)
         {
-            if (!_network.ConnectedClients.ContainsKey(pair.Key))
+            if (!_network.ConnectedClients.TryGetValue(pair.Key, out var client) || !ReferenceEquals(client, pair.Value.Client))
                 continue;
             using var packet = new FastBufferWriter(Header + data.Length, Allocator.Temp);
             packet.WriteByteSafe(State);
-            packet.WriteValueSafe(pair.Value);
+            packet.WriteValueSafe(pair.Value.Token);
             packet.WriteBytesSafe(data, data.Length);
             _messages.SendNamedMessage(Channel, pair.Key, packet, NetworkDelivery.ReliableFragmentedSequenced);
         }
@@ -155,11 +207,13 @@ internal static class LobbySync
         int size = reader.Length - reader.Position - Header;
         if (registration != _token || !Current || size <= 0)
             return;
+        object client = null;
         if (_host)
         {
-            if (sender == _localId || !_network.ConnectedClients.ContainsKey(sender) || size > MaxManifest ||
+            if (sender == _localId || !_network.ConnectedClients.TryGetValue(sender, out var connection) || connection == null || size > MaxManifest ||
                 (Members.Count >= MaxMembers && !Members.ContainsKey(sender)))
                 return;
+            client = connection;
         }
         else if (sender != NetworkManager.ServerClientId || size > MaxRoster + 1 + MaxSnapshot)
             return;
@@ -185,10 +239,11 @@ internal static class LobbySync
             return;
         }
         // 上报包没有可指定的玩家编号，房主只根据 NGO 的实际发送者记账。
-        if ((Recipients.TryGetValue(sender, out uint previous) && token == previous && Members[sender] == text) ||
+        if ((Recipients.TryGetValue(sender, out var previous) && token == previous.Token &&
+            ReferenceEquals(client, previous.Client) && previous.Manifest == text) ||
             !ValidManifest(text))
             return;
-        Recipients[sender] = token;
+        Recipients[sender] = (token, client, text);
         Members[sender] = text;
         _dirty = true;
     }
@@ -251,6 +306,16 @@ internal static class LobbySync
         }
         string manifest = text.ToString();
         return ValidManifest(manifest) ? manifest : "";
+    }
+
+    internal static string VersionOf(string manifest, string id)
+    {
+        if (manifest == null)
+            return null;
+        foreach (string pair in manifest.Split('|'))
+            if (pair.StartsWith(id + "=", StringComparison.Ordinal))
+                return pair.Substring(id.Length + 1);
+        return null;
     }
 
     private static bool ValidManifest(string text)

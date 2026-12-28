@@ -28,6 +28,7 @@ internal static class LocalView
     public static void Receive(Frame frame)
     {
         Shepherd.Receive(frame);
+        ServiceTask.Receive(frame.Phase == Phase.Match ? frame.TaskProgress : 0);
         if (frame.Phase != Phase.Match)
         {
             _state = default;

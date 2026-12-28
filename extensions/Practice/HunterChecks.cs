@@ -23,7 +23,7 @@ internal static partial class RoomChecks
             var rat = Exercises.Mice[0];
             var grip = rat.GetComponentInChildren<RatPickupInteractable>();
             Check("bowler starts holding the live rat", chef.HeldRat == rat && rat.IsHeldByChef &&
-                grip.CanBeInteractedBy(chef) && HunterLabel("保龄球投手"));
+                grip.CanBeInteractedBy(chef) && HunterLabel("投掷手"));
             if (chef.HeldRat == rat)
                 grip.StartInteract(chef);
             Check("empty hands cannot start or spend a throw", !chef.IsHoldingItem &&
@@ -138,11 +138,35 @@ internal static partial class RoomChecks
         var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
         Check($"{sample} holds to preview before any spend", aiming && Attached() && line && line.enabled &&
             line.positionCount > 1 && Vector3.Distance(line.GetPosition(0), origin) < .05f &&
-            line.transform.Find("落点") && Jobs.State(chef).Wait == 0);
+            line.transform.Find("落点") && line.transform.Find("范围") && Jobs.State(chef).Wait == 0);
         yield return Delay(.42f);
         Check($"{sample} holding keeps the original object and updates the arc", !LocalView.ActionPressed() &&
             Attached() && Bowling.Aiming && Jobs.State(chef).Wait == 0);
-        Snapshot("bowl-" + kind);
+        var marker = line ? line.transform.Find("落点")?.GetComponent<LineRenderer>() : null;
+        var ring = line ? line.transform.Find("范围")?.GetComponent<LineRenderer>() : null;
+        Check($"{sample} tip and range are separate visible loops", marker && ring && marker != ring &&
+            marker.enabled && ring.enabled && marker.loop && ring.loop && !marker.useWorldSpace && !ring.useWorldSpace);
+        if (marker && ring && line.positionCount > 1)
+        {
+            var cam = GameCamera.instance.Cam;
+            var depth = Vector3.Dot(marker.transform.position - cam.transform.position, cam.transform.forward);
+            float diameter = (2 * marker.transform.localScale.x + marker.startWidth) /
+                (2 * depth * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f));
+            var end = line.GetPosition(line.positionCount - 1);
+            // 练习场空投先碰平地，直击时用实际弧线终点与目标圆心间距独立复核接触半径。
+            float expected = miss ? (poison ? .4f : ball.CharacterController.bounds.extents.x) :
+                Vector3.Distance(end, target.CharacterController.bounds.center);
+            float radius = ring.transform.TransformVector(ring.GetPosition(0)).magnitude;
+            Room.Trace($"Bowl {sample} dot={diameter:P2} depth={depth:F3} ring={radius:F3} expected={expected:F3}");
+            Check($"{sample} fixed small solid tip at the center of the range", diameter is > .008f and < .013f &&
+                marker.startWidth >= 2 * marker.transform.localScale.x &&
+                Vector3.Distance(marker.transform.position, ring.transform.position) < .001f &&
+                Vector3.Distance(marker.transform.position, end) < .021f);
+            Check($"{sample} hollow ring matches the physical contact or splash", radius > 0 &&
+                Mathf.Abs(radius - expected) < .002f && ring.startWidth > 0 && ring.startWidth < radius * .1f &&
+                ring.endWidth == ring.startWidth && (!miss || Vector3.Dot(ring.transform.up, Vector3.up) > .99f));
+        }
+        Snapshot("bowl-" + kind + (miss ? "-miss" : ""));
         double start = Now();
         bool fired = EndAim();
         Check($"{sample} release commits once", fired && Jobs.State(chef).Wait > Tuning.Current.ChefCd - .15f &&
@@ -200,7 +224,7 @@ internal static partial class RoomChecks
         Room.Trace($"Bowl {sample} release={released:F3} travel={travel:F3} nearest={nearest:F3} end={Position():F3} stuns={ballStun:F3}/{targetStun:F3} poison={target.IsPoisoned} uses={bottle?.UsesLeftVar.Value}");
         Check($"{sample} actual release, flight and cooldown", released >= 0 &&
             released < .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
-            !line && Jobs.State(chef).Wait > 0 && !bystander);
+            !line && !marker && !ring && Jobs.State(chef).Wait > 0 && !bystander);
         if (poison)
         {
             Check($"{sample} bottle physics and charges", bottle.IsSpawned && bottle.IsOwner && !body.isKinematic &&

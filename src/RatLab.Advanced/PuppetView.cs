@@ -70,14 +70,21 @@ internal static class PuppetView
             view.rotation = Quaternion.Euler(angles.x, angles.y, angles.z);
     }
 
-    // 原版 BlocksCamera 恒为 false，且跟随插值之后还有震动。只校验观战镜头和交还本人的第一帧。
+    // 原版 BlocksCamera 恒为 false，且跟随插值之后还有震动。按最终镜位检查墙面。
     [HarmonyPostfix, HarmonyPatch(typeof(GameCamera), "LateUpdate")]
     private static void Guard(GameCamera __instance, ref Vector3 ___camVelo)
     {
         var previous = _viewer;
         _viewer = Watching(Puppet.Shell) ? Puppet.Shell : null;
         var owner = _viewer ? _viewer : previous;
-        if (!owner || !owner.IsSpawned || !owner.IsControlled || __instance.InFreeModeOrEndOfGame ||
+        if (!owner)
+        {
+            // 傀儡师本人只在原版第三人称下收短镜距。保留绕身转角，WASD 仍以原版镜头为准。
+            owner = Puppet.Actor;
+            if (!owner || !Puppet.IsActor(owner) || !owner.IsOwner || owner.InFirstPersonVar.Value || owner.EnteredObject)
+                return;
+        }
+        if (!owner.IsSpawned || !owner.IsControlled || __instance.InFreeModeOrEndOfGame ||
             GameCanvas.instance.CurrentScreen is CustomizationScreen || GameManager.instance.GetControlledPlayerController() != owner)
             return;
 
@@ -114,7 +121,8 @@ internal static class PuppetView
             position = origin + Vector3.ClampMagnitude(position - origin, reach);
         }
         var path = position - origin;
-        if (Physics.SphereCast(origin, radius, path.normalized, out var hit, path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
+        if (path.sqrMagnitude > 0f &&
+            Physics.SphereCast(origin, radius, path.normalized, out var hit, path.magnitude, Obstacles, QueryTriggerInteraction.Ignore))
         {
             position = origin + path.normalized * Mathf.Max(0f, hit.distance - .002f);
             ___camVelo = Vector3.zero;

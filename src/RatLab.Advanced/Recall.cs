@@ -1,4 +1,3 @@
-using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -10,7 +9,6 @@ internal static class Recall
     private static double _until;
 
     public static float Windup => Tuning.Current.RecallWindupTenths / 10f;
-    public static float Recovery => Tuning.Current.RecallRecoveryTenths / 10f;
     public static bool Pending(ulong actor) => _until > 0 && _actor == actor;
     public static float Left(ulong actor, double now) => Pending(actor) ? Mathf.Max(0, (float)(_until - now)) : 0;
 
@@ -23,7 +21,7 @@ internal static class Recall
             FieldEffects.ScarecrowLeft(chef.NetworkObjectId, now) <= 0)
             return false;
 
-        Capture.BlockGrabs(chef, Windup);
+        Sentry.Reset();
         Session.Emit(new Cast { Kind = EffectKind.RecallStart, Actor = chef.NetworkObjectId, Start = now + Windup });
         return true;
     }
@@ -41,8 +39,6 @@ internal static class Recall
 
         Vector3 target = anchor ? anchor.position : Vector3.zero;
         bool safe = valid && FieldEffects.SafeReturn(chef, target);
-        if (safe)
-            Capture.BlockGrabs(chef, Recovery);
         Session.Emit(new Cast
         {
             Kind = safe ? EffectKind.RecallLand : EffectKind.RecallBlocked,

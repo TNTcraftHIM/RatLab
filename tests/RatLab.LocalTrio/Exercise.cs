@@ -58,7 +58,7 @@ public sealed partial class TrioProbe
             _frames++;
             _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
             if (I(20) == 1)
-                _badPacket |= BitConverter.ToDouble(data, p + 223) != 0 || data[p + 231] != 0 || F(232) != -1;
+                _badPacket |= I(137) != 0 || BitConverter.ToDouble(data, p + 223) != 0 || data[p + 231] != 0 || F(232) != -1;
             if (_actor && _shell && I(20) == 1)
             {
                 if (U(191) == _actor.NetworkObjectId && U(199) == _shell.NetworkObjectId)
@@ -196,8 +196,9 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v16 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 32 && (layout & 7) is >= 1 and <= 6 &&
-            (double)Read(State, "HuntUntil") == 0 && (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
+        Require("shuffled v17 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+            (int)Read(State, "TaskProgress") == 0 && (double)Read(State, "HuntUntil") == 0 &&
+            (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();
         RatController Rat(string job)

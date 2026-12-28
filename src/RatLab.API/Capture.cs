@@ -10,7 +10,7 @@ namespace RatLab.API;
 public static class Capture
 {
     private static readonly Dictionary<ulong, float> ProtectedUntil = new();
-    private static readonly Dictionary<ulong, float> BlockedUntil = new();
+    private static readonly Dictionary<ulong, double> BlockedUntil = new();
     private static bool _guarded;
     private static bool Guarded => _guarded && Round.Active;
 
@@ -26,12 +26,12 @@ public static class Capture
     public static float BlockSecondsLeft(ulong chefId) => Guarded ? Remaining(chefId) : 0f;
 
     private static float Remaining(ulong chefId) =>
-        BlockedUntil.TryGetValue(chefId, out float until) ? Mathf.Max(0f, until - Time.time) : 0f;
+        BlockedUntil.TryGetValue(chefId, out double until) ? (float)System.Math.Max(0, until - NetworkManager.Singleton.ServerTime.Time) : 0f;
 
     public static void BlockGrabs(ChefController chef, float seconds)
     {
         if (Guarded && chef && chef.IsSpawned && seconds > Remaining(chef.OwnerClientId))
-            BlockedUntil[chef.OwnerClientId] = Time.time + seconds;
+            BlockedUntil[chef.OwnerClientId] = chef.NetworkManager.ServerTime.Time + seconds;
     }
 
     public static bool TryEscape(RatController rat, float disarmSeconds, float safeSeconds)

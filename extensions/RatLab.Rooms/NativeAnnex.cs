@@ -58,13 +58,25 @@ internal static class NativeAnnex
 
     public static void Clear()
     {
-        if (!_root)
+        if (_root is null)
             return;
-        RoomStations.Restore();
-        NativeDoorways.Restore();
-        _root.SetActive(false);
-        Object.Destroy(_root);
+        // 断开时场景可能已经卸载，Unity 对象等于 null，仍要释放两端通道的缓存。
+        var root = _root;
         _root = null;
+        Spot = 0;
+        if (root)
+        {
+            root.SetActive(false);
+            Object.Destroy(root);
+        }
+        try
+        {
+            NativeDoorways.Restore();
+        }
+        finally
+        {
+            RoomStations.Restore();
+        }
     }
 
     // 旧声音网格只认识原来的通风管。新增房间的声音改查实际隔墙，其他房间继续走原烘焙。

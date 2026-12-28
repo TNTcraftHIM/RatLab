@@ -26,7 +26,7 @@ internal sealed class Bowling
     private readonly NetworkVariable<NetworkBehaviourReference> _holder;
     private readonly float _radius;
     private readonly double _start;
-    private LineRenderer _arc, _marker;
+    private LineRenderer _arc, _marker, _ring;
     private Vector3 _origin, _previous, _velocity;
     private bool _airborne;
     private Impact _impact;
@@ -270,11 +270,11 @@ internal sealed class Bowling
         if (!BowlingRules.OnArc(age, (current - _origin).magnitude, Mathf.Sqrt(deviation)))
             return Finish(null);
 
-        var hit = First(_previous, step, out bool blocked, out var wall, out _);
+        var hit = First(_previous, step, out bool blocked, out var wall, out _, out _);
         if (hit)
             return Finish(hit);
         if (blocked)
-            return Finish(_bottle && wall.normal.y > .65f ? Splash(wall.point + Vector3.up * .02f) : null);
+            return Finish(BowlingRules.CanSplash(_bottle, wall.normal.y) ? Splash(SplashCenter(wall.point)) : null);
         if (touched)
         {
             var contact = _impact.Contact;
@@ -282,7 +282,7 @@ internal sealed class Bowling
             var rat = other ? other.GetComponentInParent<RatController>() : null;
             if (rat)
                 return Finish(Target(rat) ? rat : null);
-            return Finish(contact.normal.y > .65f ? Splash(contact.point + Vector3.up * .02f) : null);
+            return Finish(BowlingRules.CanSplash(_bottle, contact.normal.y) ? Splash(SplashCenter(contact.point)) : null);
         }
         if (_rat && _airborne && _rat.IsGroundedVar.Value)
             return Finish(null);
@@ -291,13 +291,15 @@ internal sealed class Bowling
         return false;
     }
 
-    private RatController First(Vector3 origin, Vector3 step, out bool blocked, out RaycastHit wall, out float best)
+    private RatController First(Vector3 origin, Vector3 step, out bool blocked, out RaycastHit wall,
+        out float best, out float contactRadius)
     {
         blocked = Blocked(origin, step, _radius, _item, out wall);
         float limit = blocked ? wall.distance : float.PositiveInfinity;
         var direction = step.normalized;
         float length = step.magnitude;
         best = float.PositiveInfinity;
+        contactRadius = _radius;
         RatController target = null;
         foreach (var rat in GameManager.instance.RatControllers)
         {
@@ -305,7 +307,7 @@ internal sealed class Bowling
                 continue;
             var bounds = rat.CharacterController.bounds;
             var delta = bounds.center - origin;
-            float radius = _radius + bounds.extents.x + (_bottle ? BowlingRules.BottleMargin : BowlingRules.RatMargin);
+            float radius = BowlingRules.ContactRadius(_radius, bounds.extents.x, _bottle);
             float first = BowlingRules.Contact(Vector3.Dot(delta, direction), delta.sqrMagnitude, radius, length, limit);
             if (!(first < best) || !Target(rat))
                 continue;
@@ -314,9 +316,12 @@ internal sealed class Bowling
                 continue;
             target = rat;
             best = first;
+            contactRadius = radius;
         }
         return target;
     }
+
+    private static Vector3 SplashCenter(Vector3 point) => point + Vector3.up * .02f;
 
     private RatController Splash(Vector3 origin)
     {
@@ -457,20 +462,25 @@ internal sealed class Bowling
         _arc.startColor = new Color32(255, 103, 25, 225);
         _arc.endColor = new Color32(255, 230, 78, 255);
         _arc.startWidth = .015f;
-        _arc.endWidth = .027f;
-        _marker = new GameObject("落点").AddComponent<LineRenderer>();
-        _marker.transform.SetParent(_arc.transform, false);
-        _marker.useWorldSpace = false;
-        _marker.sharedMaterial = _arc.sharedMaterial;
-        _marker.startColor = _marker.endColor = _arc.endColor;
-        _marker.startWidth = _marker.endWidth = .025f;
-        _marker.loop = true;
-        _marker.positionCount = 28;
-        for (int i = 0; i < _marker.positionCount; i++)
+        _marker = Circle("落点", _arc.endColor);
+        _ring = Circle("范围", new Color32(255, 218, 80, 210));
+    }
+
+    private LineRenderer Circle(string name, Color color)
+    {
+        var circle = new GameObject(name).AddComponent<LineRenderer>();
+        circle.transform.SetParent(_arc.transform, false);
+        circle.useWorldSpace = false;
+        circle.sharedMaterial = _arc.sharedMaterial;
+        circle.startColor = circle.endColor = color;
+        circle.loop = true;
+        circle.positionCount = 40;
+        for (int i = 0; i < circle.positionCount; i++)
         {
-            float angle = 2 * Mathf.PI * i / _marker.positionCount;
-            _marker.SetPosition(i, new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)));
+            float angle = 2 * Mathf.PI * i / circle.positionCount;
+            circle.SetPosition(i, new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)));
         }
+        return circle;
     }
 
     // 用本帧的位置估算首次接触，实际命中仍只认房主收到的位移和刚体碰撞。
@@ -481,14 +491,16 @@ internal sealed class Bowling
         const int steps = 24;
         const float dt = BowlingRules.Flight / steps;
         var point = _origin;
-        var normal = -_chef.CameraPositionTransform.forward;
-        float radius = .14f;
+        var cam = GameCamera.instance.Cam;
+        var normal = -cam.transform.forward;
+        var offset = Vector3.zero;
+        float radius = _radius;
         _arc.positionCount = steps + 1;
         _arc.SetPosition(0, point);
         for (int i = 1; i <= steps; i++)
         {
             var step = Step(_velocity, (i - 1) * dt, dt);
-            var hit = First(point, step, out bool blocked, out var wall, out float distance);
+            var hit = First(point, step, out bool blocked, out var wall, out float distance, out radius);
             if (hit)
                 point += step.normalized * distance;
             else if (!blocked)
@@ -497,8 +509,14 @@ internal sealed class Bowling
             {
                 point = wall.point;
                 normal = wall.normal;
-                if (_bottle && normal.y > .65f)
+                // 撞墙只画球扫本身的半径。药瓶先落到合格表面才有溅射。
+                if (BowlingRules.CanSplash(_bottle, normal.y))
+                {
                     radius = BowlingRules.Splash;
+                    offset = SplashCenter(point) - point;
+                }
+                else
+                    offset = normal * .012f;
             }
             _arc.SetPosition(i, point);
             if (hit || blocked)
@@ -507,8 +525,17 @@ internal sealed class Bowling
                 break;
             }
         }
-        _marker.transform.localScale = Vector3.one * radius;
-        _marker.transform.SetPositionAndRotation(point + normal * .012f, Quaternion.FromToRotation(Vector3.up, normal));
+        // 实点保持约屏高 1%，细圈始终按世界距离绘制。直击时沿用 First 选中目标的判定半径。
+        var center = point + offset;
+        float depth = Vector3.Dot(center - cam.transform.position, cam.transform.forward);
+        float dot = Mathf.Max(.001f, depth * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f) * .005f);
+        _arc.endWidth = Mathf.Min(.018f, dot * 1.1f);
+        _marker.startWidth = _marker.endWidth = 2.05f * dot;
+        _marker.transform.localScale = Vector3.one * dot;
+        _marker.transform.SetPositionAndRotation(center, Quaternion.FromToRotation(Vector3.up, -cam.transform.forward));
+        _ring.startWidth = _ring.endWidth = Mathf.Min(radius * .08f, Mathf.Clamp(dot * .56f, .003f, .012f));
+        _ring.transform.localScale = Vector3.one * radius;
+        _ring.transform.SetPositionAndRotation(center, Quaternion.FromToRotation(Vector3.up, normal));
     }
 
     public static void Reset()

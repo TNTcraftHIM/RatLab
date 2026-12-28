@@ -8,7 +8,7 @@ namespace RatLab.Tests.Transport;
 [Collection("Network transport")]
 public class SessionTests : IDisposable
 {
-    private const string PreviousChannel = "ratlab.advanced.v15";
+    private const string PreviousChannel = TestProtocol.PreviousChannel;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -66,8 +66,8 @@ public class SessionTests : IDisposable
             30, 2, 35, 22, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
             30, 26, 22, 10, 18, 15, 5, 20, 60,
-            8, 10, 25, 30, 25, 45, 5, 10, 20,
-            5, 50, 8, 25, 10
+            8, 5, 25, 30, 25, 45, 5, 10, 20,
+            5, 35, 8, 25, 10
         };
         Assert.Equal(0ul, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 128));
@@ -187,7 +187,7 @@ public class SessionTests : IDisposable
             BreathCharge = .75f,
             Energy = .625f,
             MoveWait = 7.5f,
-            Ovens = OvenProgress.Storage
+            TaskProgress = TaskProgress.Pack((int)OvenProgress.Storage, 0, 0)
         };
         byte[] valid = Encode(81, frame);
         Bus.Inject(0, valid);
@@ -211,8 +211,8 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, frame with { CarryBoost = 36 }));
         Bus.Inject(0, Encode(81, frame with { Cue = (Cue)99 }));
         Bus.Inject(0, Encode(81, frame with { Layout = 7 }));
-        Bus.Inject(0, Encode(81, frame with { Ovens = (OvenProgress)(-1) }));
-        Bus.Inject(0, Encode(81, frame with { Ovens = (OvenProgress)9 }));
+        Bus.Inject(0, Encode(81, frame with { TaskProgress = -1 }));
+        Bus.Inject(0, Encode(81, frame with { TaskProgress = 5 }));
         Assert.Empty(LocalView.Received);
         Assert.Empty(FieldEffects.Events);
         Assert.Equal(0u, Session.Epoch);
@@ -432,7 +432,7 @@ public class SessionTests : IDisposable
             EchoTenths = 30,
             CageCd = 75,
             RecallWindupTenths = 12,
-            RecallRecoveryTenths = 15,
+            PullCost = 15,
             WallCost = 30,
             RotationSeconds = 45,
             GlideSpeed = 0,
@@ -456,7 +456,7 @@ public class SessionTests : IDisposable
             CloakActor = (1ul << 40) + 100,
             CloakAt = 128.375,
             Cloak = CloakPhase.Hidden,
-            Ovens = OvenProgress.Kitchen,
+            TaskProgress = TaskProgress.Pack((int)OvenProgress.Kitchen, (int)OvenProgress.Male, 26),
             PuppetActor = (1ul << 40) + 107,
             PuppetShell = (1ul << 48) + 108,
             GoalLockUntil = 141.125,
@@ -477,13 +477,14 @@ public class SessionTests : IDisposable
         Assert.Equal(chef.Actor, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, 128));
         Assert.Equal((byte)CloakPhase.Hidden, sent.Bytes[136]);
-        Assert.Equal((int)frame.Ovens, BitConverter.ToInt32(sent.Bytes, 137));
+        Assert.Equal(frame.TaskProgress, BitConverter.ToInt32(sent.Bytes, 137));
+        Assert.Equal(new byte[] { 2, 6, 26, 0 }, sent.Bytes[137..141]);
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 141));
         Assert.Equal(tuning.TricksterCd, sent.Bytes[149]);
         Assert.Equal(tuning.Scarecrow, sent.Bytes[170]);
         Assert.Equal(tuning.CageCd, sent.Bytes[175]);
         Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[176]);
-        Assert.Equal(tuning.RecallRecoveryTenths, sent.Bytes[177]);
+        Assert.Equal(tuning.PullCost, sent.Bytes[177]);
         Assert.Equal(tuning.WallCost, sent.Bytes[178]);
         Assert.Equal(tuning.RotationSeconds, sent.Bytes[179]);
         Assert.Equal(tuning.GlideSpeed, sent.Bytes[180]);
@@ -521,7 +522,7 @@ public class SessionTests : IDisposable
             Job = Job.Chef,
             Style = ChefStyle.Hunter,
             Actor = 50,
-            Layout = 262,
+            Layout = 3078,
             Tuning = tuning,
             HuntUntil = 182.125,
             HuntTier = 3,
@@ -550,7 +551,7 @@ public class SessionTests : IDisposable
         byte[] wire = Bus.Sent[0].Bytes;
         Assert.Equal(12, BitConverter.ToInt32(wire, 24));
         Assert.Equal(100f, BitConverter.ToSingle(wire, 96));
-        Assert.Equal(262, BitConverter.ToInt32(wire, 104));
+        Assert.Equal(3078, BitConverter.ToInt32(wire, 104));
         Assert.Equal(182.125, BitConverter.ToDouble(wire, 223));
         Assert.Equal(3, wire[231]);
         Assert.Equal(12f, BitConverter.ToSingle(wire, 232));
@@ -562,19 +563,35 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
-    public void EveryBonusStateUsesTheOriginalFourByteSlot()
+    public void ThreeIndependentTaskStatesUseTheSameFourByteSlot()
     {
         StartHostRound();
-        foreach (var task in Enum.GetValues<OvenProgress>())
-            Session.Send(7, Match with { Ovens = task, RotationAt = 11.25 });
-        Assert.Equal(9, Bus.Sent.Count);
+        var states = new System.Collections.Generic.List<Frame>();
+        foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
+            foreach (int toilets in new[] { 0, 5, 6, 7, 8 })
+                for (int doors = 0; doors <= 30; doors++)
+                {
+                    if (doors is >= 4 and <= 7)
+                        continue;
+                    int packed = TaskProgress.Pack(ovens, toilets, doors);
+                    Assert.Equal(ovens | toilets << 8 | doors << 16, packed);
+                    Assert.True(TaskProgress.Valid(packed));
+                    Assert.Equal(ovens, TaskProgress.Ovens(packed));
+                    Assert.Equal(toilets, TaskProgress.Toilets(packed));
+                    Assert.Equal(doors, TaskProgress.Doors(packed));
+                    var state = Match with { TaskProgress = packed, RotationAt = 11.25 };
+                    states.Add(state);
+                    Session.Send(7, state);
+                }
+        Assert.Equal(810, Bus.Sent.Count);
         ReconnectAsClient();
-        for (int code = 0; code <= 8; code++)
+        for (int i = 0; i < states.Count; i++)
         {
-            byte[] wire = Bus.Sent[code].Bytes;
-            Assert.Equal(code, BitConverter.ToInt32(wire, 137));
+            byte[] wire = Bus.Sent[i].Bytes;
+            Assert.Equal(236, wire.Length);
+            Assert.Equal(states[i].TaskProgress, BitConverter.ToInt32(wire, 137));
             Bus.Inject(0, wire);
-            Assert.Equal(Match with { Ovens = (OvenProgress)code, RotationAt = 11.25 }, LocalView.Received[code]);
+            Assert.Equal(states[i], LocalView.Received[i]);
         }
         Assert.Empty(FieldEffects.Events);
     }
@@ -609,12 +626,16 @@ public class SessionTests : IDisposable
             strong with { TrapMeters = -.5f }, strong with { TrapMeters = 12.01f },
             strong with { TrapMeters = float.NaN }, strong with { TrapMeters = float.PositiveInfinity },
             strong with { HuntTier = 4 }, strong with { HuntUntil = double.NaN },
-            strong with { Cue = (Cue)8 }, strong with { Cue = (Cue)(-1) },
+            strong with { Cue = (Cue)9 }, strong with { Cue = (Cue)(-1) },
             strong with { Cue = Cue.Rooted, CueUntil = -1 }, strong with { Cue = Cue.Rooted, CueUntil = double.NaN },
             strong with { Cue = Cue.Rooted, CueUntil = double.NegativeInfinity },
             strong with { Cue = Cue.Rooted, CueUntil = double.PositiveInfinity },
-            strong with { Layout = -1 }, strong with { Layout = 263 }, strong with { Layout = 264 },
-            strong with { Ovens = (OvenProgress)9 }, strong with { Style = (ChefStyle)7 },
+            strong with { Layout = -1 }, strong with { Layout = 3079 }, strong with { Layout = 3080 },
+            strong with { TaskProgress = 5 }, strong with { TaskProgress = 10 },
+            strong with { TaskProgress = 1 << 8 }, strong with { TaskProgress = 9 << 8 },
+            strong with { TaskProgress = 4 << 16 }, strong with { TaskProgress = 31 << 16 },
+            strong with { TaskProgress = 1 << 24 }, strong with { TaskProgress = int.MinValue },
+            strong with { Style = (ChefStyle)7 },
             strong with { Tuning = Tuning.Defaults with { StrongCost = 9 } }
         };
         foreach (var state in invalid)
@@ -766,6 +787,8 @@ public class SessionTests : IDisposable
     [Theory]
     [InlineData(136, 4)]
     [InlineData(136, 255)]
+    [InlineData(177, 0)]
+    [InlineData(177, 21)]
     [InlineData(180, 101)]
     [InlineData(181, 101)]
     [InlineData(182, 0)]
@@ -863,7 +886,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, v13);
         Bus.Inject(0, v14, "ratlab.advanced.v14");
         Bus.Inject(0, v14);
-        Bus.Inject(0, v15, PreviousChannel);
+        Bus.Inject(0, v15, "ratlab.advanced.v15");
         Bus.Inject(0, v15);
         Assert.Equal(0u, Session.Epoch);
         Assert.Empty(LocalView.Received);
@@ -1115,6 +1138,50 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
+    public void PreviousChannelCannotRepurposeTheOldRecoveryByteAsTugCost()
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        byte[] old = Encode(81, Match);
+        old[177] = 10;
+        Assert.Equal(236, old.Length);
+        Bus.Inject(0, old, PreviousChannel);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(81, Match));
+        Bus.Inject(0, old, PreviousChannel);
+        Bus.Inject(0, Encode(81, default(Frame)), PreviousChannel);
+        Assert.Equal(81u, Session.Epoch);
+        Assert.Equal(5, Assert.Single(LocalView.Received).Tuning.PullCost);
+    }
+
+    [Fact]
+    public void ScarecrowExposureIsPersonalWhileTheAlarmNamesTheDecoyAndTheTugNamesThePassenger()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var watched = Match with { Cue = Cue.Watched, CueUntil = 29.25 };
+        var tug = new Cast { Kind = EffectKind.Rush, Actor = watched.Actor, Start = 25.125, X = -1, Yaw = 4 };
+        var alert = new Cast { Kind = EffectKind.Alert, Actor = 81, Start = 24.5 };
+        Session.Send(7, watched);
+        Session.Emit(tug, 9);
+        Session.Emit(alert);
+        Assert.Equal(alert, Assert.Single(FieldEffects.Events));
+        Assert.Equal(4, Bus.Sent.Count);
+        var rat = Bus.Sent.FindAll(packet => packet.Id == 7);
+        var chef = Bus.Sent.FindAll(packet => packet.Id == 9);
+        Assert.Equal(2, rat.Count);
+        Assert.Equal(2, chef.Count);
+        Assert.Equal(8, BitConverter.ToInt32(rat[0].Bytes, 44));
+        Assert.Equal(29.25, BitConverter.ToDouble(rat[0].Bytes, 64));
+        Assert.Equal(Encode(epoch, tug), chef[0].Bytes);
+        Assert.Equal(Encode(epoch, alert), rat[1].Bytes);
+        Assert.Equal(rat[1].Bytes, chef[1].Bytes);
+        ReconnectAsClient();
+        Bus.Inject(0, rat[0].Bytes);
+        Assert.Equal(watched, Assert.Single(LocalView.Received));
+    }
+
+    [Fact]
     public void RushIsPrivateToTheMovingBodyWhileTrapNoticesReachEveryParticipant()
     {
         uint epoch = StartHostRound();
@@ -1166,6 +1233,7 @@ public class SessionTests : IDisposable
     [InlineData((int)EffectKind.Bowling)]
     [InlineData((int)EffectKind.Rush)]
     [InlineData((int)EffectKind.Trap)]
+    [InlineData((int)EffectKind.Alert)]
     public void OnlyCurrentHostCanSpawnAnEffectInGame(int kind)
     {
         StartClientRound();
@@ -1184,7 +1252,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)15 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)16 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

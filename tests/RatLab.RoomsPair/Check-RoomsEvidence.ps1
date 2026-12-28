@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^rooms16_[a-f0-9]{32}$')][string]$Token,
+    [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -30,17 +30,20 @@ function Get-RoomsRecord([string]$Pattern) {
 function Test-RoomsLabel([string]$Goal, [string]$Place) {
     $line = Get-RoomsRecord " r=$r LABEL goal=$Goal "
     $placeText = [regex]::Escape($Place)
-    if ($line -cnotmatch " location=$placeText card=(?<detail>.+) short=(?<short>.+)$" -or
-        !$Matches.detail.Contains($Place) -or $Matches.detail -match '厨房|Kitchen' -or
-        !$Matches.short.Contains("($Place)") -or $Matches.short -match '\((厨房|Kitchen)\)') {
+    $title = if ($Goal -ceq 'RingBell') { '连续敲响服务铃' } else { '让水槽溢水' }
+    $notice = if ($Goal -ceq 'RingBell') { '连续敲响了服务铃！' } else { '让水槽溢水了！' }
+    $rat = if ($r % 2 -eq 1) { 'one' } else { 'host' }
+    if ($line -cnotmatch " location=$placeText title=• $title card=(?<detail>.+) short=• $title <size=70%>\($placeText\)</size>$" -or
+        !$Matches.detail.Contains($Place) -or $Matches.detail -match '厨房|Kitchen') {
         throw "$role wrong native card or compact location for $Goal, expected $Place"
     }
+    $null = Get-RoomsRecord " r=$r NOTICE goal=$Goal title=$rat$notice$"
 }
 foreach ($role in 'host','one') {
     $log = Get-Content -LiteralPath "$target/$Token-$role.log" -Encoding utf8
-    $errors = @($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Rooms16\].* FAIL ')
+    $errors = @($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Rooms17\].* FAIL ')
     if ($errors.Count) { throw "$role has errors: $($errors | Select-Object -First 3)" }
-    $lines = @($log -cmatch "\[Rooms16\] $role r=\d+ ")
+    $lines = @($log -cmatch "\[Rooms17\] $role r=\d+ ")
     $null = Get-RoomsRecord " r=0 boot token=$Token missing=$missing batch=True loopback=127\.0\.0\.1:27841$"
     $null = Get-RoomsRecord ' r=0 OK silent, local transport, isolated profile$'
     $moduleLine = Get-RoomsRecord " r=0 version=$([regex]::Escape($PluginVersion)) modules="
@@ -49,6 +52,9 @@ foreach ($role in 'host','one') {
     }
     if (($Matches.room -eq 'absent') -ne ($missing -and $role -eq 'one')) { throw "Unexpected Rooms plugin on $role" }
     $modules[$role] = $Matches
+    if ($modules[$role].room -ne 'absent') {
+        $null = Get-RoomsRecord " r=0 channel=ratlab\.rooms\.3\.$([regex]::Escape($PluginVersion))$"
+    } elseif (@($lines -cmatch ' r=0 channel=').Count) { throw 'Unexpected Rooms channel on missing guest.' }
     foreach ($r in 1..$rounds) {
         $identity = (Get-RoomsRecord " r=$r identity=") -replace '^.* identity=', ''
         $ids["$role-$r"] = $identity
@@ -74,7 +80,10 @@ foreach ($role in 'host','one') {
             $null = Get-RoomsRecord " r=$r END result=RatsCompletedGoals points=2$"
         } else {
             $null = Get-RoomsRecord " r=$r OK original mouse, chef and cage spawn positions$"
-            $null = Get-RoomsRecord " r=$r OK two west doorways match mode$"
+            $floor = if (!$missing -and $room -gt 0) { 3 } else { 0 }
+            foreach ($wall in 2,3) {
+                $null = Get-RoomsRecord " r=$r GATE wall=wall_ventilation_hole \($wall\) rays=18 threshold=$floor$"
+            }
             $parts = $identity -split '\|'
             if ($parts.Count -ne 7 -or $parts[3] -cnotmatch '^[A-Za-z]+(?:,[A-Za-z]+){4}$' -or $parts[6] -ne '-535,23,-769') {
                 throw "Expected original five-card deck and kitchen sink for $role round $r"
@@ -99,7 +108,7 @@ foreach ($role in 'host','one') {
                 $null = Get-RoomsRecord " r=$r OK annex seed selects bell slot$"
                 Test-RoomsLabel RingBell $place
                 $null = Get-RoomsRecord " r=$r WORLD room=$room doors=open stars=4 cards=5$"
-                $null = Get-RoomsRecord " r=$r ANNEX room=$room rings=[1-9]\d* points=1 remaining=3 result=None$"
+                $null = Get-RoomsRecord " r=$r ANNEX room=$room rings=10 points=1 remaining=3 result=None$"
             } else {
                 if ($parts[0] -cne 'native' -or $parts[5] -cne '-143,130,290') { throw "Bell did not return home on $role round $r" }
                 $null = Get-RoomsRecord " r=$r WORLD room=0 doors=closed stars=4 cards=5$"

@@ -26,7 +26,7 @@ internal static class NativeHud
         UiProbe.LocalFrame = packet.Data;
         UiProbe.Gliding = Movement.Gliding;
         UiProbe.Style = (int)state.Style;
-        UiProbe.Ovens = (int)state.Ovens;
+        UiProbe.TaskProgress = state.TaskProgress;
         UiProbe.Energy = state.Energy;
         UiProbe.Wait = state.Wait;
         UiProbe.MarkX = state.X;

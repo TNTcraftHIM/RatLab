@@ -17,7 +17,7 @@ namespace RatLab.LocalTrio;
 
 // Keep the exact LocalPair and TrioIsolation patches. This is a separate, non-distributable probe.
 [HarmonyPatch]
-[BepInPlugin("test.rooms16.offline", "Rooms pair probe", ProbeBuild.Version)]
+[BepInPlugin("test.rooms17.offline", "Rooms pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
@@ -59,7 +59,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
 
-    private static void Log(string line) => Debug.Log($"[Rooms16] {Role} r={_round} {line}");
+    private static void Log(string line) => Debug.Log($"[Rooms17] {Role} r={_round} {line}");
     private static void Require(bool ok, string what)
     {
         if (!ok)
@@ -122,7 +122,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _missing = args.Contains("-rooms-missing");
             if (!Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
-                !_token.StartsWith("rooms16_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(8), "N", out _) ||
+                !_token.StartsWith("rooms17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(8), "N", out _) ||
                 Role is not ("host" or "one") || folder.Name != (Host ? "host" : _missing ? "missing" : "one") ||
                 !File.Exists(Path.Combine(_root, "rooms-pair.json")) || !Has("permit") || Has(Role + "-start") ||
                 File.ReadAllText(Marker("permit")).Trim() != (_missing ? "missing" : "both") ||
@@ -133,7 +133,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 24;
-            new Harmony("test.rooms16.offline").PatchAll(typeof(TrioProbe).Assembly);
+            new Harmony("test.rooms17.offline").PatchAll(typeof(TrioProbe).Assembly);
             Put("start");
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} missing={_missing} batch=True loopback=127.0.0.1:27841");
@@ -202,6 +202,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (plugins.TryGetValue("ratlab.rooms", out var loaded))
             _rooms = loaded.Instance.GetType().Assembly;
         Require((_rooms != null) == (Host || !_missing), "Rooms installed on expected endpoints");
+        if (_rooms != null)
+        {
+            var channel = (string)Rooms("RoomSync", "Channel");
+            Require(channel == "ratlab.rooms.3." + ProbeBuild.Version, "compatible geometry channel");
+            Log("channel=" + channel);
+        }
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
         Require(actual.Count == (_rooms == null ? 5 : 6) && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version), "runtime plugin version and set");
@@ -385,6 +391,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             }
             yield return Until("score " + goal, () => Game.GoalCompleted(goal) && Game.RestaurantRatingVar.Value == 1 - index &&
                 Points() == 1 + index, Mathf.Max(38, GameDifficultySettings.Current.SinkOverflowTime + 12));
+            CheckNotice(goal);
             if (index == 0)
                 Require(Game.CurrentGameState.Value == GameState.InGame && Game.GetCurrentGoals().SequenceEqual(goals.Skip(1)),
                     "only remaining native card is active");

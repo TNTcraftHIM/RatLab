@@ -4,13 +4,13 @@
 
 ## 准备和运行
 
-使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经校验的 v16 整包或升级包。将压缩包与可信的 SHA256SUMS.txt 放在一起。把 RATLAB_GAME_DIR 指向游戏目录，也可以给准备命令加 `-GameDir`。首次离线准备可加 `-LoaderArchive` 指定锁定版本的 BepInEx 原包。
+使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经校验的 v17 整包或升级包。将压缩包与可信的 SHA256SUMS.txt 放在一起。把 RATLAB_GAME_DIR 指向游戏目录，也可以给准备命令加 `-GameDir`。首次离线准备可加 `-LoaderArchive` 指定锁定版本的 BepInEx 原包。
 
 在仓库根目录运行以下命令。只有带 `-Run` 的最后一条会启动游戏。
 
 ~~~powershell
 $target = './.artifacts/rooms-l2'
-./tests/RatLab.RoomsPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v16-Update.zip -Destination $target
+./tests/RatLab.RoomsPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v17-Update.zip -Destination $target
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $target
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $target -Scenario All -Run
 ~~~
@@ -31,15 +31,19 @@ $target = './.artifacts/rooms-l2'
 
 每次返厅核对四星设置、扩展状态与临时物件清理。两组结束时都要复位开关并走正常断开流程。
 
+两端还要核对地图频道修订号、任务卡标题、短清单和完成通知。捷径只移动服务铃，厨房水槽仍在原位。拼房里两件机关都移走，标题里不能再写厨房。通知应保留完成任务的玩家名。
+
 两种捷径房间各有三个铃位。备货间的三处货架朝向依次是左、右、左，值班室的茶几、矮柜、书桌依次朝左、后、右。每局用两端收到的同一个种子除以 3 取余，按 0、1、2 选取铃位。日志记录种子、铃位、接近方向和毫米坐标。双端每次各测一种房型的一个落点，检查器的合成样本另覆盖全部六个落点。
 
 为了让两种捷径都测到服务铃，探针只在这两轮的房主抽题期间调整候选顺序。它预读并还原 Unity 的随机状态，将铃换到原版第一次抽取的位置，保留候选数量和后续原版抽题。正式插件不包含这条补丁。其他局仍按各自正式逻辑抽题。
 
-探针会把鼠移到机关旁，等真实冷却后调用原版 `StartInteract`，由游戏发出 RPC、推进水位并结算。门口检查使用多高度双向射线。测试不证明真人能独立寻路、瞄准，也不覆盖 Steam 邀请、跨机延迟或最终画面。隔离补丁本身阻止奖励，单凭此项不能验证正式插件的奖励保护。
+探针会把鼠移到机关旁，等真实冷却后调用原版 `StartInteract`，由游戏发出 RPC、推进水位并结算。两处门口分别从三种高度、三个横向位置双向检测。捷径开放时每门 18 条射线均应穿过，门槛三处有地面支撑。回到原图时每一条射线都要命中对应的原通风墙，临时门槛必须消失。
+
+测试不证明真人能独立寻路、瞄准，也不覆盖 Steam 邀请、跨机延迟或最终画面。隔离补丁本身阻止奖励，单凭此项不能验证正式插件的奖励保护。
 
 ## 复核日志
 
-成功退出后脚本自动调用[证据检查](Check-RoomsEvidence.ps1)。在副本目录保留同一代号的两端 Unity 日志、许可标记和 `rooms-pair.json`。单独复核时传入运行代号，若缺少清单可另传 `-PluginVersion 0.0.16`。第二条只在临时目录生成合成记录，检查错图、错误地点、缺分、缺件和未复位等反例，不启动游戏。
+成功退出后脚本自动调用[证据检查](Check-RoomsEvidence.ps1)。在副本目录保留同一代号的两端 Unity 日志、许可标记和 `rooms-pair.json`。单独复核时传入运行代号，若缺少清单可另传 `-PluginVersion 0.0.17`。第二条只在临时目录生成合成记录，检查错图、错误地点、缺分、缺件和未复位等反例，不启动游戏。
 
 ~~~powershell
 ./tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1 -Destination $target -Token <本轮代号>

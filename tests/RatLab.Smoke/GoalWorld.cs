@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using Unity.Netcode;
 
 public enum GameGoal
 {
@@ -8,34 +9,68 @@ public enum GameGoal
     SleepingPill, ExtinguishCandles, TriggerAlarm, GasLeak
 }
 
-public interface IGameGoalObject { GameGoal GameGoal { get; } }
+public interface IGameGoalObject
+{
+    GameGoal GameGoal { get; }
+    bool IsCompleted { get; }
+    PlayerController CompletedBy { get; set; }
+}
 
 public partial class GameManager
 {
     public Level CurrentLevel = new();
-    public IReadOnlyList<GameGoal> ChosenGoals => _chosen;
-    public bool ChosenGoalsContains(GameGoal goal) => System.Array.IndexOf(_chosen, goal) >= 0;
+    public NetworkList<int> ChosenGoals = new();
+    public bool ChosenGoalsContains(GameGoal goal) => ChosenGoals.Contains((int)goal);
     public readonly V<int> RestaurantRatingVar = new();
+    public readonly V<int> GoalCountVar = new();
+    public readonly List<(GameGoal Goal, ulong Owner)> GoalCredits = new();
     private readonly List<GameGoal> _current = new();
     private readonly HashSet<GameGoal> _ready = new();
     private readonly HashSet<GameGoal> _completed = new();
-    private GameGoal[] _chosen = System.Array.Empty<GameGoal>();
+    private readonly Dictionary<GameGoal, IGameGoalObject> goalToObject = new();
 
     public void SetGoals(params GameGoal[] goals)
     {
-        _chosen = goals;
+        ChosenGoals.Clear();
+        foreach (var goal in goals)
+            ChosenGoals.Add((int)goal);
         _ready.Clear();
         _completed.Clear();
+        GoalCredits.Clear();
         // The native draw includes one fallback goal beyond the remaining star count.
-        RestaurantRatingVar.Value = System.Math.Max(0, goals.Length - 1);
+        RestaurantRatingVar.Value = GoalCountVar.Value = System.Math.Max(0, goals.Length - 1);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private List<GameGoal> GetAllGoals() => new((GameGoal[])System.Enum.GetValues(typeof(GameGoal)));
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public List<GameGoal> GetPickableGoals()
+    {
+        var goals = new List<GameGoal>((GameGoal[])System.Enum.GetValues(typeof(GameGoal)));
+        goals.Remove(GameGoal.SetOffTraps);
+        return goals;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private IGameGoalObject GetObjectForGoal(GameGoal goal) => null;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void InitGoals()
+    {
+        _completed.Clear();
+        goalToObject.Clear();
+        foreach (var goal in GetAllGoals())
+            goalToObject[goal] = GetObjectForGoal(goal);
     }
 
     // Like the native short list, GoalIsActive rebuilds the very list CheckWinConditions enumerates.
-    private List<GameGoal> GetCurrentGoals()
+    public List<GameGoal> GetCurrentGoals()
     {
         _current.Clear();
-        foreach (var goal in _chosen)
+        foreach (int code in ChosenGoals)
         {
+            var goal = (GameGoal)code;
             if (!_completed.Contains(goal))
                 _current.Add(goal);
             if (_current.Count == 2)
@@ -45,16 +80,24 @@ public partial class GameManager
     }
 
     public bool GoalIsActive(GameGoal goal) => GetCurrentGoals().Contains(goal);
+    public bool GoalCompleted(GameGoal goal) => _completed.Contains(goal);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public bool GoalIsCompleteNow(GameGoal goal) => CurrentGameState.Value == GameState.InGame && _ready.Contains(goal);
+    public bool GoalIsCompleteNow(GameGoal goal) => CurrentGameState.Value == GameState.InGame &&
+        (_ready.Contains(goal) || (goalToObject.TryGetValue(goal, out var item) && item != null && item.IsCompleted));
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private void CheckWinConditions()
     {
         foreach (var goal in GetCurrentGoals())
             if (GoalIsCompleteNow(goal) && _completed.Add(goal))
+            {
                 RestaurantRatingVar.Value--;
+                // The native settlement asks the goal object again before crediting the owner.
+                var owner = GetObjectForGoal(goal)?.CompletedBy;
+                if (owner)
+                    GoalCredits.Add((goal, owner.OwnerClientId));
+            }
 
         // Only the settlement drills run victory checks. Keep both native call sites in this
         // method so the real transpiler runs alongside the goal-lock prefix and postfix.
@@ -101,6 +144,8 @@ public class RotatingDoorInteractable : Interactable { }
 public abstract class GoalDevice : Behaviour, IGameGoalObject
 {
     public abstract GameGoal GameGoal { get; }
+    public bool IsCompleted { get; set; }
+    public PlayerController CompletedBy { get; set; }
     public int Updates;
 }
 

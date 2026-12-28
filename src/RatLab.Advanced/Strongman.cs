@@ -47,6 +47,16 @@ internal static class Strongman
         return true;
     }
 
+    public static bool Pull(RatController rat)
+    {
+        ulong id = rat.OwnerClientId;
+        float left = Energy(id) - Tuning.Current.PullCost;
+        if (left < 0 || !Tug.Try(rat))
+            return false;
+        Power[id] = left;
+        return true;
+    }
+
     public static bool Tick()
     {
         bool changed = _changed;
@@ -60,5 +70,6 @@ internal static class Strongman
         Meals.Clear();
         _changed = false;
         StrongRush.Reset();
+        Tug.Reset();
     }
 }

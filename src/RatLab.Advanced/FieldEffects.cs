@@ -13,8 +13,10 @@ internal sealed class FieldEffects : MonoBehaviour
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private Cast _cast;
     private ChefController _cook;
+    private bool _alerted;
     private RatController _rat;
     private MirrorMotion _mirror;
+    private Vector3 _mirrorNormal;
     private StandIn _pose;
     private Vector3 _ground;
     private float _sourceFloorY;
@@ -26,9 +28,11 @@ internal sealed class FieldEffects : MonoBehaviour
 
     internal static void Clear()
     {
+        Sentry.Reset();
         Recall.Reset();
         Bowling.Reset();
         StrongRush.Reset();
+        Tug.Reset();
         Hunt.ClearView();
         TrapView.Clear();
         Stealth.ClearView();
@@ -123,6 +127,7 @@ internal sealed class FieldEffects : MonoBehaviour
     {
         if (!DecoyFor(actor))
             return;
+        Sentry.Reset();
         _chef.gameObject.SetActive(false);
         Destroy(_chef.gameObject);
         _chef = null;
@@ -133,9 +138,24 @@ internal sealed class FieldEffects : MonoBehaviour
 
     public static void Play(Cast cast)
     {
+        if (cast.Kind == EffectKind.Alert)
+        {
+            if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||
+                !_chef._cook || _chef._cook.IsHoldingItem || Recall.Pending(cast.Actor) ||
+                ScarecrowLeft(cast.Actor, _chef._cook.NetworkManager.ServerTime.Time) <= 0)
+                return;
+            _chef._alerted = true;
+            StandIn.Alert(_chef.transform, _chef._cook);
+            if (_chef._cook.IsControlled)
+                NativeHud.Sentry(_chef.transform.position);
+            return;
+        }
         if (cast.Kind == EffectKind.Rush)
         {
-            StrongRush.Apply(cast);
+            if (cast.Yaw == RushRules.Pull)
+                Tug.Apply(cast);
+            else
+                StrongRush.Apply(cast);
             return;
         }
         if (cast.Kind == EffectKind.Trap)
@@ -200,6 +220,7 @@ internal sealed class FieldEffects : MonoBehaviour
         {
             effect._rat = (RatController)actor;
             effect._mirror = new MirrorMotion(cast.X, cast.Z, cast.Yaw);
+            effect._mirrorNormal = anchor.right;
             effect._ground = anchor.position;
             effect._sourceFloorY = cast.Y;
             if (!effect.Run())
@@ -216,8 +237,11 @@ internal sealed class FieldEffects : MonoBehaviour
                 RemoveDecoy(_chef._cast.Actor);
             _chef = effect;
             StandIn.Scarecrow(anchor, effect._cook);
+            Sentry.Watch(effect._cook, anchor, cast.Start);
         }
     }
+
+    private void OnDestroy() => _pose?.Release();
 
     private void LateUpdate()
     {
@@ -242,7 +266,9 @@ internal sealed class FieldEffects : MonoBehaviour
             _ => (returning || (float)(now - _cast.Start) < Balance.ScarecrowSeconds) && _cook && _cook.IsSpawned &&
                 !_cook.IsHoldingItem
         };
-        if (!keep)
+        if (!keep && this == _chef)
+            RemoveDecoy(_cast.Actor);
+        else if (!keep)
             Destroy(gameObject);
         else
             _pose?.Follow();
@@ -263,7 +289,10 @@ internal sealed class FieldEffects : MonoBehaviour
         float previousLift = Mathf.Max(0, transform.position.y - _ground.y - Center.y);
         if (!Path(_ground, new Vector3(goal.X, 0, goal.Z), out _ground, previousLift, Mathf.Max(0, height - Center.y)))
             return false;
-        transform.SetPositionAndRotation(_ground + Vector3.up * height, Quaternion.Euler(0, goal.Yaw, 0));
+        // 原版会沿地面法线倾斜身体。保持抬头、侧倾和转身，局部横轴的镜像由 StandIn 负责。
+        var rotation = Quaternion.LookRotation(Vector3.Reflect(body.forward, _mirrorNormal),
+            Vector3.Reflect(body.up, _mirrorNormal));
+        transform.SetPositionAndRotation(_ground + Vector3.up * height, rotation);
         return true;
     }
 }

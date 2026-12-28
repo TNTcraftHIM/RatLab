@@ -23,13 +23,7 @@ public sealed class V<T>
     }
     public V(T n = default) { _value = n; }
 }
-public class Behaviour : Component
-{
-    public bool IsSpawned = true, IsOwner = true;
-    public NetworkManager NetworkManager => NetworkManager.Singleton;
-    public bool IsServer => NetworkManager.IsHost;
-    public ulong OwnerClientId, NetworkObjectId;
-}
+public class Behaviour : NetworkBehaviour { }
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd, ScoreScreen }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over, RatsDead, ChefsDead, RatsCaught, RatsCompletedGoals }
@@ -166,7 +160,7 @@ public partial class GameManager : Behaviour
     public PlayerController GetControlledPlayerController() => GetControlledPlayerControllerForClient(NetworkManager.LocalClientId);
     public const ulong CHEF_RANDOM = 999;
     public V<ulong> ChefClientIdVar = new(CHEF_RANDOM);
-    // Repeat the same random draw so a second round exposes missed rotation patches.
+    // A deterministic native draw lets tests distinguish a random pick from a manual one.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private List<ulong> GetChefStartClientIds() => new() { ChefClientIdVar.Value == CHEF_RANDOM ? 4UL : ChefClientIdVar.Value };
     public List<ulong> SelectChefs() => GetChefStartClientIds();
@@ -204,8 +198,18 @@ public class PlayerController : Behaviour
     public float TeleporterFadeProgress;
 }
 public class GhostController : PlayerController { }
+public class ChefBot : Behaviour
+{
+    // Constants from the game's ChefBot. ContractCheck verifies their values against the installed assembly.
+    public const float BotFov = 75f, BotAspect = 1.7778f;
+    public LayerMask VisibilityMask = new() { value = 1 };
+}
 public class ChefController : PlayerController
 {
+    public ChefBot Bot = new();
+    public V<bool> IsBotVar = new();
+    public bool IsBotControlled() => IsOwner && IsBotVar.Value;
+    public Transform HeadTransform = new(), DefaultBodyPosition = new(), BodyTargetTransform = new();
     public float MaxGrabDistance = 2f;
     public float Acceleration = 1, CrouchAcceleration = .5f, Drag = 1;
     public float WalkDuringStep, CrouchDuringStep;
@@ -217,7 +221,9 @@ public class ChefController : PlayerController
             return;
         WalkDuringStep = Acceleration;
         CrouchDuringStep = CrouchAcceleration;
-        CharacterController.Move(Velocity * Drag);
+        Velocity.x *= Drag;
+        Velocity.z *= Drag;
+        CharacterController.Move(Velocity);
     }
     public void PhysicsTick() => FixedUpdate();
     public int Teleports;
@@ -241,6 +247,8 @@ public class ChefController : PlayerController
 }
 public class PickUpInteractable : Interactable
 {
+    public RatEatable Food;
+    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T) != null;
     public bool HoldableByRat = true;
     public string ItemId;
     public PlayerController LastHeldBy;
@@ -330,7 +338,7 @@ public class RatEatable : Interactable
     public void IncrementFoodEatenServerRpc(ulong clientId) => Meals++;
 }
 
-public sealed class HideInObjectHelper
+public sealed class HideInObjectHelper : Component
 {
     public bool IsInObject;
     public bool VisibleToCamera(Vector3 eye) => !IsInObject;
@@ -540,6 +548,8 @@ public class TrapRatInteractable : Interactable
 }
 public abstract class Interactable : Behaviour
 {
+    public bool IsCompleted { get; set; }
+    public PlayerController CompletedBy { get; set; }
     private float interactionTimer;
     public IGameGoalObject GoalParent;
     public T GetComponentInParent<T>() where T : class => this as T ?? GoalParent as T ?? (this as RatReviveInteractable)?.Target as T;

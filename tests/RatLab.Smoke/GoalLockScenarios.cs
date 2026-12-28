@@ -22,11 +22,7 @@ internal static partial class Scenarios
             "enabling the rule mid-match leaves consecutive native completions alone");
 
         EnterLobby(1222);
-        var extras = (ConfigEntry<bool>)_advanced.Config.Items[("Match", "ExtraTasks")];
-        bool previous = extras.Value;
-        extras.Value = true;
         StartRound(1223, OpeningDrill, ChefStyle.Listen);
-        extras.Value = previous;
         duration.Value = 2;
         enabled.Value = false;
         Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape, GameGoal.ExtinguishCandles, GameGoal.StealRing, GameGoal.OpenSafe);
@@ -65,8 +61,8 @@ internal static partial class Scenarios
         UiProbe.KitchenRunning = UiProbe.StorageRunning = true;
         Tick(1223.5f);
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
-        Require(Last(Scout).BoostUntil == 1227.25 && Last(Chef).Ovens == OvenProgress.Done &&
-            Last(Chef).GoalLockUntil == 1238.125, "scouting and the optional oven challenge still work during a main goal lock");
+        Require(Last(Scout).BoostUntil == 1227.25 && Last(Chef).TaskProgress == 0 &&
+            Last(Chef).GoalLockUntil == 1238.125, "scouting works during a goal lock and unselected ovens award no progress");
         Game.SettleGoals(GameGoal.ExtinguishCandles);
         Tick(1238);
         Game.SettleGoals();

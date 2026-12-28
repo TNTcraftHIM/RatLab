@@ -20,7 +20,7 @@ internal static class CloakGuard
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。
     [HarmonyPrefix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickUpRatServerRpc))]
-    private static bool Grab(NetworkBehaviourReference chef) => Allowed(chef);
+    private static bool Grab(NetworkBehaviourReference chef) => Allowed(chef, grab: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(NetworkBehaviourReference player) => Allowed(player);
@@ -31,10 +31,11 @@ internal static class CloakGuard
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "PerformTapServerRpc")]
     private static bool Tap(NetworkBehaviourReference playerReference) => Allowed(playerReference);
 
-    private static bool Allowed(NetworkBehaviourReference actor) =>
+    private static bool Allowed(NetworkBehaviourReference actor, bool grab = false) =>
         !actor.TryGet(out PlayerController player) || player switch
         {
-            ChefController chef => !Cloak.IsActive(chef),
+            // 折返可能提前取消，也可能到时还没落地。只在本次折返仍待裁决时挡住抓鼠。
+            ChefController chef => !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)),
             RatController rat => !Puppet.IsShell(rat),
             _ => true
         };

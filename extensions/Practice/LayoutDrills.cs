@@ -8,34 +8,94 @@ namespace RatLab.Practice;
 
 internal static partial class Exercises
 {
+    // 换场只重排未被拿过的道具。把手里的物品放回原地后，巡览仍要说明这是本案的起始点。
+    private static string PickupHint(int station)
+    {
+        bool pill = station is 7 or 8;
+        if (pill && Object.FindAnyObjectByType<CoffeeMachineInteractable>() is { IsCompleted: true })
+            return "安眠药已投放";
+        if (!pill && Object.FindAnyObjectByType<PlayTapeInteractable>() is { IsCompleted: true })
+            return "录像带已播放";
+        Component marker = pill ? Object.FindAnyObjectByType<SleepingPill>() : Object.FindAnyObjectByType<HauntedTape>();
+        string name = pill ? "安眠药" : "录像带";
+        if (!marker || !marker.TryGetComponent<PickUpInteractable>(out var item) || !item.IsSpawned)
+            return $"本局没有{name}";
+        if (item.HeldBy)
+            return item.HeldBy == Rat ? $"你拿着{name}" : $"{name}已被拿走";
+        int start = Seating.Site(Restaurant.Layout, pill ? 8 : 10);
+        if (start > 0 && Vector3.Distance(item.transform.position, Restaurant.Place(start)) > .25f)
+            return station is 8 or 10 ? "初始点，物品已移走" : $"{name}已移走";
+        return station is 8 or 10 ? string.Empty : Restaurant.ClueText(pill ? GameGoal.SleepingPill : GameGoal.PlayTape);
+    }
+
     // 自检从家具出发时也显示当前这站，不调用巡览传送。
     internal static void LabelWall(int station, int site)
     {
         _table = station;
-        Station = $"{(station == 5 ? "警报器" : "接线盒")}  ·  {Restaurant.SiteName(site)}    T 下一站    G 重排";
+        string clue = station switch
+        {
+            7 or 8 or 9 or 10 => PickupHint(station),
+            11 => Restaurant.ClueText(GameGoal.OpenSafe),
+            _ => string.Empty
+        };
+        string detail = clue.Length == 0 ? "" : "  ·  " + clue;
+        Station = $"{LayoutDrills.Label(station)}  ·  {Restaurant.SiteName(site)}{detail}    T 下一站    G 重排";
+        GameCamera.instance.HardsetPosition();
     }
 }
 
 // 记录脚底而非机关根节点。接线盒的原点在墙内，和线相距约 0.8。
 internal static class LayoutDrills
 {
+    internal static string Label(int station) => station switch
+    {
+        5 => "警报器",
+        6 => "接线盒",
+        7 => "咖啡机",
+        8 => "安眠药",
+        9 => "电视",
+        10 => "录像带",
+        11 => "保险箱",
+        12 => "酒瓶",
+        _ => throw new System.ArgumentOutOfRangeException(nameof(station))
+    };
+
     internal static Vector3 Feet(int site) => site switch
     {
         Seating.DiningAlarm => new(-3.80f, 2.2473f, 8.55f),
         Seating.EastBox => new(1.50f, 1.9063f, -14.35f),
+        Seating.BarBox => new(4.06f, 2.21245f, -10.50f),
+        Seating.DiningBox => new(-4.16f, 2.2473f, 8.50f),
         17 => new(13.593f, 1.4405f, 8.54f),
         18 => new(-5.60f, 1.3417f, -14.099f),
+        19 or 20 or 21 => Restaurant.Place(site) + new Vector3(.0074f, -.0595f, .5f),
+        22 => new(34.602f, .0046f, -12.20f),
+        23 => Restaurant.Place(site) + new Vector3(0, -.0163f, .22f),
+        24 => Restaurant.Place(site) + new Vector3(.235f, -.0163f, 0),
+        33 or 34 or 35 => SafeStations.Feet(site),
+        36 or 37 => WineStations.Feet(site),
         _ => throw new System.ArgumentOutOfRangeException(nameof(site))
     };
 
     internal static bool TryFocus(RatController rat, int site)
     {
-        if (site is not (Seating.DiningAlarm or Seating.EastBox or 17 or 18))
+        if (site is 25 or 26 or 28 or 29 or 30)
+            return TVStations.Focus(rat, site);
+        if (site is 36 or 37)
+            return WineStations.Focus(rat, site);
+        if (site is 33 or 34 or 35)
+            return SafeStations.Focus(rat, site);
+        if (site is not (>= Seating.DiningAlarm and <= 24 or Seating.BarBox or Seating.DiningBox))
             return false;
         var face = site switch
         {
             Seating.EastBox => new Vector3(1, .52f, 0),
+            Seating.BarBox => new Vector3(0, .52f, -1),
+            Seating.DiningBox => new Vector3(0, .52f, 1),
             18 => new Vector3(-1, .52f, 0),
+            19 or 20 or 21 => new Vector3(0, .43f, -1),
+            22 or 23 => new Vector3(0, -.70f, -1),
+            24 => new Vector3(-1, -.70f, 0),
             _ => new Vector3(0, -.27f, 1)
         };
         rat.TeleportTo(Feet(site) + Vector3.up * .125f, Quaternion.LookRotation(face));
@@ -82,13 +142,20 @@ internal static class LayoutDrills
     {
         var eye = rat.FirstPersonCameraPosition;
         var lateral = Vector3.Cross(Vector3.up, face);
+        // 蓝线实际直径约 0.014，整根弯线的包围盒宽约 0.11。沿较直的下段多取几处，
+        // 每次仍要求中心射线和原版球形检测都选中同一根线，不改交互半径或距离。
+        bool wire = control is CutCableInteractable;
+        float[] heights = wire ? new[] { .09f, .12f, .16f, .20f, .24f, .07f, .27f, .30f, .33f, .38f, .5f, .63f, .80f, .93f } :
+            new[] { .5f, .12f, .24f, .07f, .38f, .63f, .80f, .93f };
+        float[] sides = wire ? new[] { .78f, .84f, .71f, -.93f, .65f, .50f, .35f, .2f, 0, -.2f, -.35f, -.50f, -.65f, -.75f, -.83f } :
+            new[] { 0f, -.50f, .50f, -.83f, .83f };
         foreach (var shape in control.GetComponentsInChildren<Collider>().Where(c => c.enabled))
         {
             var bounds = shape.bounds;
             float width = Mathf.Abs(Vector3.Dot(bounds.extents, lateral));
-            foreach (float y in new[] { .5f, .12f, .24f, .07f, .38f, .63f, .80f, .93f })
+            foreach (float y in heights)
             {
-                foreach (float side in new[] { 0f, -.50f, .50f, -.83f, .83f })
+                foreach (float side in sides)
                 {
                     var point = bounds.center + Vector3.up * (bounds.size.y * (y - .5f)) + lateral * (width * side);
                     var direction = (point - eye.position).normalized;
@@ -137,12 +204,12 @@ internal static partial class RoomChecks
     }
 
     // 只在起点放鼠。之后只给移动和跳跃输入，逐个物理步记录越障、落地和最大位移。
-    private static IEnumerator ApproachWall(int site, Transform device, Vector3 start, bool jump)
+    private static IEnumerator ApproachWall(int site, Transform device, Vector3 start, bool jump, bool fromFloor = false)
     {
         var rat = Exercises.Mice[0];
         var cc = rat.CharacterController;
         var finish = LayoutDrills.Feet(site);
-        Exercises.LabelWall(site == Seating.DiningAlarm ? 5 : 6, site);
+        Exercises.LabelWall(site switch { Seating.DiningAlarm => 5, 33 or 34 or 35 => 11, _ => 6 }, site);
         string route = $"layout {site} {(jump ? "jump" : "walk")} from {start:F3}";
         if (!LayoutDrills.Supported(rat, start, device) || !LayoutDrills.Supported(rat, finish, device))
         {
@@ -150,8 +217,16 @@ internal static partial class RoomChecks
             yield break;
         }
         var direction = LayoutDrills.Flat(finish - start).normalized;
-        float height = cc.transform.position.y - cc.bounds.min.y;
-        rat.TeleportTo(start + Vector3.up * (height + .012f), Quaternion.LookRotation(direction));
+        if (fromFloor)
+        {
+            rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(direction);
+            GameCamera.instance.HardsetPosition();
+        }
+        else
+        {
+            float height = cc.transform.position.y - cc.bounds.min.y;
+            rat.TeleportTo(start + Vector3.up * (height + .012f), Quaternion.LookRotation(direction));
+        }
         Physics.SyncTransforms();
         yield return Delay(.20f);
         if (!LayoutDrills.Standing(rat, start, .065f))
@@ -159,10 +234,11 @@ internal static partial class RoomChecks
             Check(route + $" grounded start, observed {cc.bounds.center:F3}", false);
             yield break;
         }
-        if (site == Seating.EastBox && !jump && start.z > finish.z)
+        if (!jump && (site == Seating.EastBox && start.z > finish.z ||
+            site == Seating.BarBox && start.x > 4.30f || site == Seating.DiningBox && start.x < -4.40f))
         {
             // 沿壁架从左边接近时先正视纸条。恢复朝向后继续用正常移动输入走到线前。
-            yield return InspectCard(device.GetComponent<ElectricalBox>(), "layout-wiring-card");
+            yield return InspectCard(device.GetComponent<ElectricalBox>(), $"layout-wiring-card-{site}");
             rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(direction);
             GameCamera.instance.HardsetPosition();
         }

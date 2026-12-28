@@ -122,12 +122,10 @@ internal sealed class SkillOptions
                 _values.ChefMidCd, 5, 120, n => _values.ChefMidCd = n),
             Bind(nameof(Tuning.ChefLargeCd), () => Text["skill.chef-large-cd"],
                 _values.ChefLargeCd, 5, 120, n => _values.ChefLargeCd = n),
-            Bind(nameof(Tuning.Scarecrow), () => Text.Format("skill.scarecrow", Words.StyleName(ChefStyle.Scarecrow)),
+            Bind(nameof(Tuning.Scarecrow), () => Text["skill.scarecrow"],
                 _values.Scarecrow, 1, 20, n => _values.Scarecrow = n, rebalanced: true),
             Bind(nameof(Tuning.RecallWindupTenths), () => Text["skill.recall-windup"],
                 _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10),
-            Bind(nameof(Tuning.RecallRecoveryTenths), () => Text["skill.recall-recovery"],
-                _values.RecallRecoveryTenths, 3, 30, n => _values.RecallRecoveryTenths = n, 10),
             Bind(nameof(Tuning.WarningTenths), () => Text["skill.warning"],
                 _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10, rebalanced: true),
             Bind(nameof(Tuning.EchoTenths), () => Text["skill.echo"],
@@ -144,7 +142,9 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.StrongCd), () => Text["skill.strong-cd"],
                 _values.StrongCd, Tuning.StrongCdMin, Tuning.StrongCdMax, n => _values.StrongCd = n),
             Bind(nameof(Tuning.StrongCost), () => Text["skill.strong-cost"],
-                _values.StrongCost, Tuning.StrongCostMin, Tuning.StrongCostMax, n => _values.StrongCost = n)
+                _values.StrongCost, Tuning.StrongCostMin, Tuning.StrongCostMax, n => _values.StrongCost = n),
+            Bind(nameof(Tuning.PullCost), () => Text["skill.pull-cost"],
+                _values.PullCost, Tuning.PullCostMin, Tuning.PullCostMax, n => _values.PullCost = n)
         };
         _hunt = new[]
         {

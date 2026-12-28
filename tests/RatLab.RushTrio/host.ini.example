@@ -1,0 +1,40 @@
+[Match]
+Enabled = true
+SkillSlots = 1
+FillRoles = false
+MoveEmptyCage = false
+ExpandedGoals = false
+Traps = false
+Puzzles = true
+GoalLock = false
+ShuffleGoals = true
+ShuffleRitual = true
+
+[Rats]
+Scout = false
+Glider = false
+Wildcard = false
+Trickster = false
+Fighter = false
+Shaman = false
+Medium = false
+Magician = false
+Puppeteer = false
+Strongman = true
+
+[Chef]
+Listen = false
+Scarecrow = false
+Cloak = false
+Shepherd = false
+Bowler = false
+Hunter = true
+Breath = true
+QuickCarry = true
+
+[Skills]
+ChefCd = 30
+StrongCd = 5
+HuntSeconds = 20
+HuntSpeed = 25
+HuntPressure = 10

@@ -88,6 +88,13 @@ internal static partial class Scenarios
             Draw();
             changed = replies.Last().Bytes;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
+            foreach (int raw in new[] { -2, 55 })
+            {
+                slots.Value = raw;
+                Time.time += .375f;
+                Draw();
+                Require(slots.Value == raw, "publishing a clamped slot count cannot rewrite the host configuration");
+            }
             slots.Value = 3;
         }
         if (menu)
@@ -119,7 +126,7 @@ internal static partial class Scenarios
             host.CustomMessagingManager.Inject(id, packet, TestProtocol.Lobby);
         }
 
-        Report(2, manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.15"));
+        Report(2, manifest.Replace("ratlab.api=" + Panel.Version, "ratlab.api=0.0.16"));
         Report(3, string.Join("|", manifest.Split('|').Where(item => !item.StartsWith("ratlab.config="))));
         Report(4, manifest + "|ratlab.ztest=" + Panel.Version);
         for (ulong id = 5; id <= 9; id++)
@@ -128,7 +135,7 @@ internal static partial class Scenarios
         Scout.UserNameVar.Value = new("Luna\n\u202e星");
         PressF8();
         OpenPage("模组状态");
-        Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 api 0.0.15")) &&
+        Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 api 0.0.16")) &&
             UiProbe.Notes.Any(note => note.Contains("缺少 config")) && UiProbe.Notes.Any(note => note.Contains("额外安装")) &&
             UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("一致")),
             "the host can distinguish matching, mismatched, missing, additional and unreported modules");
@@ -137,7 +144,7 @@ internal static partial class Scenarios
         Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
         Draw();
         Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
-            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.15") && note.Contains("0.0.16")),
+            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains("0.0.17")),
             "a version mismatch shows the reported and expected versions on the selected member");
         Draw("下一页");
         Draw();
@@ -203,7 +210,7 @@ internal static partial class Scenarios
             BackToRules();
         }
         if (_qol != null)
-            Require(!Draw("总人数-") && !Draw("厨师轮班"), "guest room controls never write player limits or rotation");
+            Require(!Draw("总人数-") && !Draw("逆风开笼"), "guests cannot change player limits or rescue rules");
         OpenPage("模组状态");
         Require(UiProbe.Notes.Contains("5 人 · 2 人已上报") && UiProbe.Notes.Any(note => note.Contains("· 你")) &&
             UiProbe.Notes.Any(note => note.Contains("· 房主")), "the guest identifies the host, their own report and absent peers");

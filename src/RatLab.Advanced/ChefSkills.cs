@@ -29,6 +29,7 @@ internal static class ChefSkills
         Hunt.Reset();
         Bowling.Reset();
         Listening.Reset();
+        Sentry.Reset();
     }
 
     public static bool Begin(ChefController chef)
@@ -93,6 +94,7 @@ internal static class ChefSkills
     {
         bool changed = Cloak.Tick();
         changed |= Listening.Resolve();
+        changed |= Sentry.Tick();
         changed |= Recall.Tick();
         changed |= Bowling.Tick();
         changed |= Shepherd.Tick();
@@ -117,5 +119,6 @@ internal static class ChefSkills
         Shepherd.Write(player, ref frame);
         Cloak.Write(ref frame);
         Listening.Write(player, ref frame);
+        Sentry.Write(player, ref frame);
     }
 }

@@ -38,6 +38,7 @@ public class CooldownsTests
 
                 double wait = id switch
                 {
+                    "strongman" when move.GetProperty("id").GetString() == "strongman.tug" => RushPull.Interval,
                     "glider" or "cloak" or "trap" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),

@@ -11,9 +11,32 @@ internal static partial class Scenarios
         SeatPlayers(3, 0);
         StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
         var trap = new Mousetrap { NetworkObjectId = 4700 };
+        static Collider Touch(PickUpInteractable item) => new() { Parent = item, attachedRigidbody = item };
+        var cheese = new PickUpInteractable { Food = new RatEatable { FoodAmount = 1 } };
+        var crumb = new PickUpInteractable { Food = new RatEatable { FoodAmount = .5f, InstantlyEat = true } };
+        var cigarette = new PickUpInteractable { Food = new RatEatable { FoodAmount = -.1f } };
+        var tool = new PickUpInteractable();
         int before = Bus.Sent.Count;
+        trap.Press(Touch(cheese), Touch(crumb));
+        Require(!trap.HasTriggeredVar.Value && Effects(before, EffectKind.Trap).Length == 0,
+            "loose food leaves the trap armed and silent");
+        foreach (var bait in new[] { tool, cigarette })
+        {
+            var decoy = new Mousetrap { NetworkObjectId = 4701 };
+            before = Bus.Sent.Count;
+            decoy.Press(Touch(cheese), Touch(bait));
+            Require(decoy.HasTriggeredVar.Value && Effects(before, EffectKind.Trap)
+                .Any(m => m.Cast.Actor == decoy.NetworkObjectId && m.Cast.Yaw == -1),
+                "a loose non-food item can still trigger a false alert");
+        }
+        Fighter.HeldObject = cheese;
+        cheese.HeldByVar.Value = new(Fighter);
+        before = Bus.Sent.Count;
         float hitAt = Time.time;
-        trap.Hit(Fighter);
+        trap.Press(Touch(cheese), Touch(tool), new Collider { Parent = Fighter });
+        Require(Fighter.HeldObject == cheese && cheese.HeldBy == Fighter,
+            "a carried item cannot mask a real rat or change hands");
+        cheese.Drop(Fighter);
         var notice = KitchenCast(before, EffectKind.Trap, Fighter);
         var help = Fighter.Revive;
         Require(Decode<Cast>(notice).Yaw == 12 && Fighter.IsStunnedOrDead() && trap.HasTriggeredVar.Value &&
@@ -23,7 +46,7 @@ internal static partial class Scenarios
         Require(Last(Fighter).TrapMeters == 12 && Last(Runner).TrapMeters == 0 && Last(Chef).TrapMeters == 0,
             "only the trapped body receives its walking distance");
         var snapshot = Snapshot(Runner);
-        CheckResetTrap(trap);
+        CheckResetTrap(trap, crumb);
 
         before = Bus.Sent.Count;
         Fighter.CharacterController.transform.position = new Vector3(3);
@@ -64,7 +87,7 @@ internal static partial class Scenarios
         CheckTrapHelp();
     }
 
-    private static void CheckResetTrap(Mousetrap trap)
+    private static void CheckResetTrap(Mousetrap trap, PickUpInteractable food)
     {
         var place = trap.Placeable;
         Physics.Pressure = new[] { new Collider { Parent = Fighter } };
@@ -80,11 +103,14 @@ internal static partial class Scenarios
         place.StartTimedInteractionServerRpc(new(Scout));
         Require(trap.Resets == 0 && !place.IsTimingVar.Value && trap.HasTriggeredVar.Value,
             "the host rechecks pressure, walls, distance and the caller before resetting");
-        Require(place.CanBeInteractedBy(Chef) && place.GetText(Chef) == "原地复位鼠夹", "the chef can reset a clear trap in place");
+        Physics.Pressure = new[] { new Collider { Parent = food, attachedRigidbody = food } };
+        Require(place.CanBeInteractedBy(Chef) && place.GetText(Chef) == "原地复位鼠夹",
+            "the same loose food also permits an in-place reset");
         // The reticle may hit the trap's own mesh before reaching the center of its trigger.
         Physics.FirstHit = new Collider { Parent = trap };
         place.CompleteInstantInteraction(Chef);
         Physics.FirstHit = null;
+        Physics.Pressure = Array.Empty<Collider>();
         place.StartTimedInteractionServerRpc(new(Chef));
         Require(trap.Resets == 1 && !trap.HasTriggeredVar.Value && trap.PlacedBy == Chef &&
             place.Placements == 0 && !place.CanBeInteractedBy(Chef), "only one reset occurs without native movement or a duplicate timer");

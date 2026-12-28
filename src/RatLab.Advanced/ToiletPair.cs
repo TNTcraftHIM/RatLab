@@ -18,6 +18,7 @@ internal sealed class ToiletPair
     }
 
     internal OvenProgress State => _goal.State;
+    internal PlayerController LastDropper { get; private set; }
 
     // 检查整局清单，连还没揭晓的任务也要避开。测试模式下原版两侧都能收纸。
     private static bool Conflict(GameManager game) =>
@@ -35,10 +36,13 @@ internal sealed class ToiletPair
     private static bool Usable(PickUpInteractable item) =>
         item && item.IsSpawned && item.isActiveAndEnabled && item.HoldableByRat && item.ItemId == "paper";
 
-    internal static ToiletPair Draw(bool ovensReady, System.Func<int, int> pick)
+    // 主线已由整局任务池抽取。只在入池时查附近供给，揭晓时纸团可能已经被搬远。
+    internal static ToiletPair Find(bool requireNearby) => Draw(false, null, requireNearby);
+
+    internal static ToiletPair Draw(bool ovensReady, System.Func<int, int> pick, bool requireNearby = true)
     {
         var game = GameManager.instance;
-        if (!game || game.CurrentLevel.Id != LevelId.Restaurant)
+        if (Conflict(game))
             return null;
         var bowls = Object.FindObjectsByType<ClogToiletInteractable>(FindObjectsSortMode.None);
         if (bowls.Length != 2 || !Ready(bowls[0]) || !Ready(bowls[1]) ||
@@ -55,10 +59,10 @@ internal sealed class ToiletPair
                 (bowls[0].ClogCheckMask.value & bowls[1].ClogCheckMask.value & (1 << hit.gameObject.layer)) == 0 ||
                 !paper.TryAdd(item.NetworkObjectId, item))
                 continue;
-            if (Near(item, bowls[0]) || Near(item, bowls[1]))
+            if (!requireNearby || Near(item, bowls[0]) || Near(item, bowls[1]))
                 nearby++;
         }
-        return ToiletGoal.Draw(Conflict(game), nearby, ovensReady, pick)
+        return ToiletGoal.Draw(false, nearby, ovensReady, pick)
             ? new ToiletPair(bowls, paper) : null;
     }
 
@@ -101,11 +105,14 @@ internal sealed class ToiletPair
         {
             var hit = _hits[i];
             if (!hit || !hit.TryGetComponent<PickUpInteractable>(out var item) || !Usable(item) ||
-                !item.IsOwner || item.HeldBy || !item.LastHeldBy || item.LastHeldBy is not RatController ||
+                !item.IsOwner || item.HeldBy || !item.LastHeldBy || item.LastHeldBy is not RatController rat ||
                 !_paper.TryGetValue(item.NetworkObjectId, out var original) || original != item)
                 continue;
             if (Drop(bowl.IsMaleToilet, item))
+            {
+                LastDropper = rat;
                 break;
+            }
         }
     }
 

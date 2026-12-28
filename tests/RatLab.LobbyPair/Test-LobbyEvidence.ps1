@@ -11,9 +11,9 @@ function Get-FixtureDigest([string]$Value) {
     finally { $stream.Dispose() }
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
-    $token = 'lobby16_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.16|ratlab.api=0.0.16|ratlab.config=0.0.16|ratlab.qol=0.0.16'
-    $guest = if ($Mode -ceq 'both') { $full } else { 'ratlab.api=0.0.16|ratlab.config=0.0.16' }
+    $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
+    $full = 'ratlab.advanced=0.0.17|ratlab.api=0.0.17|ratlab.config=0.0.17|ratlab.qol=0.0.17'
+    $guest = if ($Mode -ceq 'both') { $full } else { 'ratlab.api=0.0.17|ratlab.config=0.0.17' }
     $status = if ($Mode -ceq 'both') { 'match' } else { 'missing' }
     $cfg = if ($Mode -ceq 'both') { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' } else { '' }
     Set-Content -LiteralPath "$dir/$token-permit" -Encoding ascii -Value $Mode
@@ -28,7 +28,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.16",
+            "roster host=match one=$status names=host,one version=0.0.17",
             'OK host module details','OK guest module details',
             'OK home enabled','OK rats magician off','OK map traps off','OK chef skills scarecrow 13',
             'OK chef cloak off','OK chef cloak on','OK chef cloak restored',
@@ -36,7 +36,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             'OK lobby state released','OK profile still isolated')
         foreach ($stage in 'before','on','restored') {
             $bit = if ($stage -eq 'on') { '1' } else { '0' }
-            $rules = [regex]::Unescape("B\t隐身鬼\t$bit\nN\t稻草人时长\t13\t1\n")
+            $rules = [regex]::Unescape("B\t隐行者\t$bit\nN\t稻草人时长\t13\t1\n")
             if ($Fault -eq 'stale' -and $role -eq 'one' -and $stage -eq 'on') { $rules += 'old' }
             $rows += "snapshot=$stage sha256=$(Get-FixtureDigest $rules) bytes=$([Text.Encoding]::UTF8.GetByteCount($rules))"
             if ($Fault -eq 'snapshot' -and $role -eq 'host') { $rules += 'lost' }
@@ -57,16 +57,16 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.16','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.17','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK home enabled' }
             }
         }
         $rows += "PASS checks=20 token=$token"
-        $rows | ForEach-Object { "[Lobby16] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
+        $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.16' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.17' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"

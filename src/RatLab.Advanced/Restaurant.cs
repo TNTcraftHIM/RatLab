@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using Koenigz.PerfectCulling;
+using RatLab.API;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -12,7 +13,9 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Restaurant
 {
-    // 1–6 为法阵，7–13 为家具表面，14 为原电脑。15、16 为墙上新点，17、18 只供巡览原位。
+    private static readonly TextTable Copy = new(typeof(Restaurant), "tasks");
+
+    // 编号与 Seating 一致。27 号未通过复核，保留空位。
     private static readonly (Location Room, float X, float Y, float Z, float Turn)[] Sites =
     {
         (Location.BackOffice, -11.855f, .454f, .330f, 0),
@@ -32,12 +35,32 @@ internal static class Restaurant
         (Location.MainRestaurant, -3.80f, 2.360f, 8.799f, 0), // 西侧书柜旁
         (Location.StorageRoom, .949f, 2.311f, -14.350f, 180), // 东墙壁架
         (Location.Entrance, 13.593f, 1.533f, 8.789f, 0),
-        (Location.StorageRoom, -4.949f, 1.747f, -14.099f, 0)
+        (Location.StorageRoom, -4.949f, 1.747f, -14.099f, 0),
+        (Location.Kitchen, -5.249f, 1.457f, -5.553f, 0),      // 咖啡机、安眠药
+        (Location.Bar, 2.751f, 1.454f, -8.14f, 0),
+        (Location.Kitchen, -5.249f, 1.201f, -2.32f, 0),
+        (Location.None, 34.6015f, .0133f, -12.4396f, 0),
+        (Location.BackOffice, -11.79f, .857f, -6.615f, 0),
+        (Location.StorageRoom, -1.775f, .399f, -20.70f, 0),
+        (Location.BackOffice, -12.651f, .611f, 1.906f, 0),    // 电视、录像带
+        (Location.MainRestaurant, 10.43f, .611f, -9.896f, 180),
+        default,
+        (Location.None, 34.474f, .0954f, -12.5335f, 0),
+        (Location.StorageRoom, -1.775f, .414f, -20.70f, 90),
+        (Location.BackOffice, -7.835f, .795f, .55f, 90),
+        (Location.Bar, 4.060f, 2.6172f, -9.949f, 270),        // 跨房接线盒
+        (Location.MainRestaurant, -4.160f, 2.652f, 7.949f, 90),
+        (Location.Bar, 5.666f, .500f, -8.419f, 0),           // 保险箱
+        (Location.BackOffice, -12.39f, .164f, -6.355f, 90),
+        (Location.StorageRoom, -.65f, .164f, -22.38f, 90),
+        (Location.Bar, 2.798f, 2.223f, -7.952f, 0),         // 酒瓶
+        (Location.Kitchen, -.777f, 1.145f, -2.22f, 0)
     };
     internal static readonly GameGoal[] Goals =
     {
         GameGoal.RingBell, GameGoal.PrankCall, GameGoal.StealRing, GameGoal.HackComputer,
-        GameGoal.TriggerAlarm, GameGoal.ChewCables
+        GameGoal.TriggerAlarm, GameGoal.ChewCables, GameGoal.SleepingPill, GameGoal.PlayTape,
+        GameGoal.OpenSafe, GameGoal.PushBottle
     };
     private static readonly List<(Transform Item, Pose Home)> Originals = new();
     private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
@@ -76,19 +99,34 @@ internal static class Restaurant
     internal static Quaternion Rotation(int site) => Quaternion.Euler(0, Sites[site - 1].Turn, 0);
     internal static Location Room(int site) => Sites[site - 1].Room;
 
-    internal static string SiteName(int site) => site is > 0 and not 11 and not 13 && site <= Sites.Length
-        ? Room(site).TranslateEnum() : string.Empty;
+    internal static string SiteName(int site) => site switch
+    {
+        22 or 28 => Copy["layout.nest"],
+        > 0 and not 11 and not 13 and not 27 when site <= Sites.Length => Room(site).TranslateEnum(),
+        _ => string.Empty
+    };
 
-    private static int RevealedSite(GameGoal goal)
+    // 药片和录像带各有巡览站，但对应的是咖啡机和电视的同一个任务。
+    internal static int Station(GameGoal goal) => goal switch
+    {
+        GameGoal.PlayTape => 9,
+        GameGoal.OpenSafe => 11,
+        GameGoal.PushBottle => 12,
+        _ => System.Array.IndexOf(Goals, goal) + 1
+    };
+
+    private static int RevealedSite(GameGoal goal, bool includeCompleted = false)
     {
         int layout = Layout;
         if (layout == 0 || goal == GameGoal.HackComputer)
             return 0;
-        int index = System.Array.IndexOf(Goals, goal);
-        int site = index < 0 ? 0 : Seating.Site(layout, index + 1);
+        int index = Station(goal);
+        int site = index == 0 ? 0 : Seating.Site(layout, index);
         var game = GameManager.instance;
-        if (site == 0 || !game || game.CurrentGameState.Value != GameState.InGame || game.GoalCompleted(goal))
+        if (site == 0 || !game || game.CurrentGameState.Value != GameState.InGame)
             return 0;
+        if (game.GoalCompleted(goal))
+            return includeCompleted ? site : 0;
         if (game.InTestModeVar.Value)
             return site;
 
@@ -113,8 +151,51 @@ internal static class Restaurant
             __result = Room(site);
     }
 
+    // 只告诉玩家已揭晓任务的起始房间。拾取后不跟踪持有者，也不把线索追加到侦察标记上。
+    [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
+    private static void ClueHint(GameGoal goal, bool preferShort, bool addLocation, ref string __result)
+    {
+        // 这三条原版题名写死了厨房或吧台。跨房时只换题名，保留清单的地点格式和侦察标记。
+        if (goal is GameGoal.RingBell or GameGoal.OpenSafe or GameGoal.PushBottle)
+        {
+            int site = RevealedSite(goal, includeCompleted: true);
+            if (site > 0 && Room(site) != (goal == GameGoal.RingBell ? Location.Kitchen : Location.Bar))
+            {
+                string key = goal switch
+                {
+                    GameGoal.RingBell => "layout.bell",
+                    GameGoal.OpenSafe => "layout.safe",
+                    _ => "layout.bottle"
+                };
+                __result = __result.Replace(goal.TranslateEnum(), Copy[key]);
+            }
+        }
+        if (preferShort && !addLocation)
+            return;
+        string clue = ClueText(goal);
+        if (clue.Length != 0)
+            __result += " <size=70%>· " + clue + "</size>";
+    }
+
+    internal static string ClueText(GameGoal goal)
+    {
+        if (goal is not (GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe))
+            return string.Empty;
+        int site = RevealedSite(goal);
+        if (site == 0)
+            return string.Empty;
+        return goal switch
+        {
+            GameGoal.SleepingPill => Copy.Format("layout.pill", SiteName(Seating.Site(_layout, 8))),
+            GameGoal.PlayTape => Copy.Format("layout.tape", SiteName(Seating.Site(_layout, 10))),
+            _ => Copy.Format("layout.note", SafeStations.ClueRoom(site).TranslateEnum())
+        };
+    }
+
     public static void Apply(int layout)
     {
+        if (!Seating.Valid(layout))
+            return;
         int previous = _layout;
         if (layout == previous && layout == Layout)
             return;
@@ -138,11 +219,16 @@ internal static class Restaurant
         var net = game ? game.NetworkManager : null;
         bool playing = net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsConnectedClient &&
             !net.ShutdownInProgress && game.IsSpawned && game.CurrentGameState?.Value == GameState.InGame;
+        TVStations.Restore(playing && net.IsHost);
+        SafeStations.Restore(playing && net.IsHost);
+        WineStations.Restore(playing && net.IsHost);
+        PhoneClue.Restore();
         if (layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant && TryPlace(layout))
         {
             _layout = layout;
             UpdateVisibility();
         }
+        CoffeeStations.PlacePill(Seating.Site(_layout, 8), playing && net.IsHost);
         if (previous == 0 && _layout == 0)
             return;
         if (Seating.RingMoved(previous, _layout) || (_ring.Item && _ring.Item != previousRing.Item))
@@ -185,11 +271,17 @@ internal static class Restaurant
         var phone = phoneSite == 0 ? null : Object.FindAnyObjectByType<PhoneInteractable>();
         var box = boxSite == 0 ? null : GameObject.Find("ring_box");
         var alarm = alarmSite == Seating.DiningAlarm ? Object.FindAnyObjectByType<NewAlarmInteractable>() : null;
-        var cables = cableSite == Seating.EastBox ? Object.FindAnyObjectByType<ElectricalBox>() : null;
+        bool moveCables = cableSite is Seating.EastBox or Seating.BarBox or Seating.DiningBox;
+        var cables = moveCables ? Object.FindAnyObjectByType<ElectricalBox>() : null;
         if ((altarSite != 0 && !altar) || (bellSite != 0 && !bell) ||
             (phoneSite != 0 && !phone) || (boxSite != 0 && !box) ||
             (alarmSite == Seating.DiningAlarm && !CanMoveAlarm(alarm)) ||
-            (cableSite == Seating.EastBox && !CanMoveCables(cables)))
+            (moveCables && !CanMoveCables(cables)) ||
+            !PhoneClue.Prepare(phone, phoneSite) ||
+            !SafeStations.Prepare(Seating.Site(layout, 11)) ||
+            !WineStations.Prepare(Seating.Site(layout, 12)) ||
+            !TVStations.Prepare(Seating.Site(layout, 9), Seating.Site(layout, 10)) ||
+            !CoffeeStations.TryPlace(Seating.Site(layout, 7), Seating.Site(layout, 8), Move))
             return false;
         if (altar)
             Move(altar.transform, Place(altarSite), Rotation(altarSite));
@@ -215,6 +307,10 @@ internal static class Restaurant
         }
         if (cables)
             Move(cables.transform, Place(cableSite), Rotation(cableSite));
+        PhoneClue.Move(Move);
+        SafeStations.Move(Move);
+        WineStations.Move(Move);
+        TVStations.Move(Move);
         return true;
     }
 
@@ -277,11 +373,22 @@ internal static class Restaurant
         var respawn = ring.GetComponent<RespawnIfBelowMap>();
         if (respawn)
             AccessTools.FieldRefAccess<RespawnIfBelowMap, Vector3>(respawn, "spawnPos") = point;
-        var pickup = ring.GetComponent<PickUpInteractable>();
-        if (!host || !pickup || !pickup.IsSpawned || pickup.NetworkManager != NetworkManager.Singleton ||
-            pickup.HeldBy || pickup.LastHeldBy is not null)
+        if (host)
+            MoveUnused(ring.GetComponent<PickUpInteractable>(), new Pose(point, ring.transform.rotation));
+    }
+
+    // 拾取和丢下会转移联网刚体归属。持有字段与归属可能分帧到达，任一条件不符就保留玩家的位置。
+    internal static void MoveUnused(PickUpInteractable item, Pose pose)
+    {
+        if (!item || !item.isActiveAndEnabled || !item.IsSpawned || item.NetworkManager != NetworkManager.Singleton ||
+            !item.IsHost || !item.IsOwner || item.HeldBy || item.LastHeldBy is not null ||
+            !item.TryGetComponent<NetworkTransform>(out var sync) || !sync.CanCommitToTransform ||
+            !item.TryGetComponent<Rigidbody>(out var body))
             return;
-        ring.GetComponent<Rigidbody>().position = point;
-        ring.GetComponent<NetworkTransform>().Teleport(point, ring.transform.rotation, ring.transform.localScale);
+        if (!body.isKinematic)
+            body.linearVelocity = body.angularVelocity = Vector3.zero;
+        body.position = pose.position;
+        body.rotation = pose.rotation;
+        sync.Teleport(pose.position, pose.rotation, item.transform.localScale);
     }
 }

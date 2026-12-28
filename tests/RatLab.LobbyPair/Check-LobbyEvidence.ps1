@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^lobby16_[a-f0-9]{32}$')][string]$Token,
+    [Parameter(Mandatory)][ValidatePattern('^lobby17_[a-f0-9]{32}$')][string]$Token,
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
@@ -29,9 +29,9 @@ function Get-LobbyRecord([string]$Pattern) {
 }
 foreach ($role in 'host','one') {
     $log = Get-Content -LiteralPath "$dir/$Token-$role.log" -Encoding utf8
-    $errors = @($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Lobby16\].* FAIL ')
+    $errors = @($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Lobby17\].* FAIL ')
     if ($errors.Count) { throw "$role errors $($errors | Select-Object -First 3)" }
-    $lines = @($log -cmatch "\[Lobby16\] $role ")
+    $lines = @($log -cmatch "\[Lobby17\] $role ")
     $local = if ($role -ceq 'host') { $full } else { $guest }
     $screen = if ($role -ceq 'host') { 'LobbySettingsScreen readonly=False' } else { 'PauseScreen readonly=True' }
     $null = Get-LobbyRecord " boot token=$Token mode=$mode batch=True loopback=127\.0\.0\.1:27841$"
@@ -51,7 +51,7 @@ foreach ($role in 'host','one') {
         if ($Matches.length -ne [Text.Encoding]::UTF8.GetByteCount($rules).ToString() -or
             $digests["$role-$stage"] -cne (Get-LobbyDigest $rules)) { throw "Snapshot evidence lost $role-$stage" }
         $bit = if ($stage -ceq 'on') { '1' } else { '0' }
-        if ($rules -cnotmatch "(?m)^B\t隐身鬼\t$bit\r?$" -or $rules -cnotmatch '(?m)^N\t稻草人时长\t13\t1\r?$') {
+        if ($rules -cnotmatch "(?m)^B\t隐行者\t$bit\r?$" -or $rules -cnotmatch '(?m)^N\t稻草人时长\t13\t1\r?$') {
             throw "Unexpected host rules $role-$stage"
         }
     }
@@ -92,4 +92,4 @@ foreach ($stage in 'before','on','restored') {
 if ($digests['host-before'] -ceq $digests['host-on'] -or $digests['host-before'] -cne $digests['host-restored']) {
     throw 'Unexpected transition or rollback.'
 }
-Write-Host "Validated both Lobby16 logs token=$Token mode=$mode"
+Write-Host "Validated both Lobby17 logs token=$Token mode=$mode"

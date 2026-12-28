@@ -156,7 +156,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </div>
 <section class="card notes">
 <div class="between"><h2>结果类型与基准点</h2><button id="restore">恢复全部试算</button></div>
-<p class="hint">同一结果同价。调低“解除抓持”，格斗者和萨满将一起变化。零分步骤仅说明条件、支付、反制与结算。</p>
+<p class="hint">同一结果同价。调低“解除抓持”，格斗家和萨满将一起变化。零分步骤仅说明条件、支付、反制与结算。</p>
 <details id="prices"><summary id="priceTitle"></summary><div id="allPrices"></div></details>
 <details><summary>计算方法与边界</summary>
 <p><b>直接点 D</b> 是这次真正成立的独立结果点值之和。主项 P 取最高点，附项 B 取其他结果合计，最多计 <b id="cap"></b> 分。保留 D 是为了让被截去的附效仍然可见。</p>
@@ -169,7 +169,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </section>
 <section class="card notes">
 <div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
-<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，保持笼位和房规不变，关闭任务点和法阵换场、电脑题型混排与额外任务。三种支援与六种流派共 18 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。记录实际任务差异，顺序对调再试一次。</p>
+<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，保持笼位和房规不变，关闭随机任务点、随机复活法阵、电脑题型混排与扩展任务池。三种支援与六种流派共 18 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。记录实际任务差异，顺序对调再试一次。</p>
 <div class="line"><label class="pick">第五席<select id="support"></select></label></div>
 <div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
 </section>
@@ -249,7 +249,8 @@ function sidebar(){
   });
   $("list").replaceChildren(...items);
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
-    role.moves.length>1?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
+    role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限取两招中的较高分。":
+    role.id==="fighter"?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
     role.kind==="ally"?"内鬼鼠只由牧羊人策反产生，随厨师胜负。报点和策反分开计。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
@@ -334,7 +335,9 @@ function draw(){
     const control=slider(Budget.factors[k],m.budget[k],0,2,n=>{Budget.adjust(r,m,k,n);results()},n=>n+"  "+levels[k][n]);
     t.append(control.output,control.input); return t;
   })));
-  $("shared").textContent=r.moves.length>1?"共用的使用机会 F 随两招一起调整。":"只修改本招的条件。";
+  $("shared").textContent=r.moves.some(other=>other!==m&&other.resourceKey===m.resourceKey)?
+    "共用的使用机会 F 随两招一起调整。":r.id==="strongman"?
+    "两招共用力量。冲锋冷却和拉扯间隔独立，使用机会 F 可分别调整。":"只修改本招的条件。";
   results();
 }
 function priceBook(){

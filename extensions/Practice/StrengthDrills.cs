@@ -46,6 +46,17 @@ internal static partial class Exercises
             Room.Toast($"没拿到奶酪，空手按 {key} 再试");
     }
 
+    internal static void StrengthY()
+    {
+        var grip = Rat.GetComponentInChildren<RatPickupInteractable>();
+        if (Chef.HeldRat == Rat)
+            grip.DropRatServerRpc(new(Rat), new(Chef));
+        else if (Rat.HeldObject)
+            Room.Toast("先吃完或放下手里的东西");
+        else if (!Chef.HeldRat && !Rat.IsStunnedOrDead() && !Rat.EnteredObject && !Rat.IsInCage())
+            grip.PickUpRatServerRpc(new(Rat), new(Chef));
+    }
+
     internal static void StrengthT()
     {
         if (Rat.IsHeldByChef || Rat.IsStunnedOrDead() || Rat.EnteredObject || Chef.HeldRat)
@@ -58,7 +69,7 @@ internal static partial class Exercises
     {
         // 与投手共用开阔地。正面只放一个目标，侧面的陪练不会抢先碰到冲锋路径。
         var start = Floor(_center + Vector3.left * 1.35f + Vector3.back * .66f);
-        var target = Floor(start + Vector3.right * .72f);
+        var target = Floor(start + Vector3.right * (LaunchAlly ? .72f : 1.82f));
         var side = Floor(target + Vector3.forward * 1.1f);
         Chef.ControllingClientIdVar.Value = VesselSeat;
         Mice[1].ControllingClientIdVar.Value = VesselSeat;
