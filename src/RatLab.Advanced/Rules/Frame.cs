@@ -60,6 +60,15 @@ internal enum EffectKind
     RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap, Alert, ChefChoice, ShepherdSwap
 }
 
+// 救援只用原版消息。吃鼠须由操作者明确选择，校验两具身体及当时看到的生死状态。
+[StructLayout(LayoutKind.Sequential, Pack = 1)]
+internal partial struct MealIntent
+{
+    public ulong Eater, Target;
+    public byte Corpse;
+    public bool Valid => Eater != Target && Corpse <= 1;
+}
+
 // 魔术师的换位提示用 Actor 指对方。牧羊人落点仅发给厨师，Actor 指自己，Start 对应报点窗口截止。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast

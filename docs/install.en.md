@@ -1,22 +1,22 @@
-# Rat Lab v20 · Experimental quick start
+# Rat Lab v21 · Experimental quick start
 
-Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.20
+Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.21
 
-This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v20 build on every PC.
+This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v21 build on every PC.
 
-**For Advanced Versus, install the same four v20 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v20`. For player limits and rescue options alone, only the host needs API, Config and QoL.
+**For Advanced Versus, install the same four v21 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v21`. For player limits and rescue options alone, only the host needs API, Config and QoL.
 
 ## Install or update
 
 1. Close the game. Back up Rat Lab plugins outside the game folder. Move out duplicates and legacy files (`RatLab.dll`, `RatLab.Multiplayer.dll`). For v8 or earlier, move out all old Rat Lab plugins.
 2. Extract **one** ZIP into the folder containing `Rat Game.exe`.
-   - **First install** — `RatLab-v20.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
-   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v20-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change.
-3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.20.
+   - **First install** — `RatLab-v21.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
+   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v21-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change. If you have older copies of MapLoader and Rooms, move them out or use the six-plugin map update below.
+3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.21.
 
-The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v20.zip`. The four core plugins run without the optional map modules or the practice room.
+The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v21.zip`. The four core plugins run without the optional map modules or the practice room.
 
-**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v20-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v20-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
+**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v21-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v21-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. Extract the map update into the game folder, replace all matching files and check that everyone has all six at 0.0.21. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 
@@ -47,7 +47,7 @@ Three additional host settings take effect next round. Each changes in steps of 
 | Chef Styles | Throw stun (s) | 3.5 s | 1.0–6.0 s |
 | Chef Styles | Time to alert (s) | 0.6 s | 0.2–2.0 s |
 
-**Upgrading keeps your existing settings.** To use the v20 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
+**Upgrading keeps your existing settings.** To use the v21 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
 
 ## Rat roles
 
@@ -57,9 +57,9 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
 - **Brawler** — Press **Taunt** (F by default) once to burst. Sprinting costs no stamina for 4 seconds. While held, press once to break free and trigger the same burst. Both actions share a 45-second cooldown. After a successful escape you have 0.5 seconds of protection. The chef cannot grab for 1.25 seconds and is immune to another Brawler escape for 10 seconds. This immunity does not block Strongman tugs.
 - **Puppeteer** — Disguise yourself as a nearby teammate or corpse. The chef grabs them instead. A live teammate can only watch and talk until the disguise ends.
 - **Strongman** — Finish eating to build Power, even when full. A meal worth half a Fullness bar gives 50 Power. Start at 0 and store up to 100. Empty your hands and press Taunt to rush up to 2 m in 0.28 seconds. You can rush alone. A normal rush shoves the chef up to 3.5 m by default without stunning them, or tosses a free teammate up to 2 m forward and 1.05 m upward. Walls stop you. A normal shove leaves the chef free to grab you. Each rush costs 35 Power by default and starts a 5-second cooldown, even if you miss.
-  - **Eat a rat** — With empty hands, aim at a nearby live rat or corpse outside a cage and hold **Use** (E by default) for 1 second. Helping a stunned or trap-injured rat takes priority. A live rat gets a warning and can run away. If eaten, the rat dies and the player becomes a ghost who can still revive at the altar.
+  - **Eat a rat** — With empty hands, aim at a nearby live rat or corpse outside a cage and hold **Use** (E by default) for 1 second. Helping a stunned or trap-injured rat takes priority. A rescue stays a rescue even if the rat wakes up. To eat, start when the prompt says **Eat rat** or **Eat dead rat**. A live rat gets a warning and can run away. If eaten, the rat dies and the player becomes a ghost who can still revive at the altar.
   - **After eating a rat**, gain enough Power for one rush (35 by default, capped at 100 total). Your existing cooldown keeps running. For 15 seconds, sprinting costs no stamina and rushing into the chef also stuns them for 1 second. You cannot eat another rat during this time.
-  - **Tug** — While held, press **Taunt** repeatedly to pull the chef sideways and turn their view. Each tug costs 5 Power by default, at least 0.2 seconds apart. You can tug while Rush is cooling down. By default, 20 successful tugs during the same grab cost 100 Power, free you and stun the chef for 1 second. Pausing keeps your progress. Being released resets it.
+  - **Tug** — While held, press **Taunt** repeatedly to pull the chef sideways and turn their view. Each tug costs 5 Power by default, at least 0.2 seconds apart. You can tug while Rush is cooling down. By default, 20 successful tugs during the same grab cost 100 Power, free you and stun the chef for 1 second. Pausing keeps your progress. Being released resets it. If you can still tug but cannot afford to escape, the HUD shows how many tugs you have left. The host sees a warning if the total cost exceeds the 100 Power cap.
 - **Scout** — See the chef through walls, even while the Phantom is invisible. You also see the nearest revealed, unfinished goal. Toggle off to save charge.
 - **Glider** — Empty your hands. Walk into walls to climb, tap Jump to push off or hold Jump while falling to glide.
 - **Wildcard** — Switch skills every 30 seconds. Some turns have no skill. You gain Power from eating only while your current skill is Strongman. Switching skills or reviving preserves Power and cooldowns. A new round resets them.
@@ -130,6 +130,7 @@ The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in you
 | **M** | Place a trap, then press **G** to trigger it. **T** cycles through the injured rat, a teammate and the chef. Hold **E** as the teammate to treat the injury. |
 | **,** / **.** | Comma starts computer practice. Period starts the toilet challenge. Press **G** to get paper and **G** again to drop it. **T** switches sides. |
 | **Semicolon** / **Apostrophe** | Semicolon starts door practice. Press **E** to push a door and **T** to switch doors. Apostrophe starts the escort drill. Press **G** for one tug or **T** for repeated tugs. |
+| **Backtick** | Open the room remix. Press **G** to cycle layouts. The fifth layout, Double Loop Kitchen, adds a door between the two kitchens. Solo practice only. |
 | **K** / **=** | **K** starts microwave practice. **=** starts the restaurant tour. Press **T** to visit the next station. |
 
 ## Language

@@ -71,7 +71,7 @@
     "query": "吃掉食物",
     "status": "进阶",
     "play": "吃完食物积力，上限 100。空手按 F 花 35 点，0.28 秒内冲出最多 2 米，冷却 5 秒。只撞首个目标，击退厨师最多 3.5 米，撞墙即停。抛队友最远 2 米、最高 1.05 米。空手对准活鼠或鼠尸按住 E 1 秒，优先扶醒和处理夹伤。活鼠会收到警告，被吃后死亡变成幽灵，仍可复活。吃鼠后获得一次冲锋所需的力量，不重置冷却。接下来 15 秒冲刺免耗，冲锋命中可击晕厨师 1 秒。",
-    "counter": "被抱时连按 F 拉扯厨师，每次花 5 点，至少间隔 0.2 秒。厨师侧移，前后移动短暂变慢，视角不会自动回正。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。停顿不清零，放下重抓重新计数。默认需要 100 点力量。拉扯不受冲锋冷却限制。",
+    "counter": "被抱时连按 F 拉扯厨师，默认每次花 5 点，至少间隔 0.2 秒。厨师侧移，前后移动短暂变慢，视角不会自动回正。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。停顿不清零，放下重抓重新计数。默认正好需要 100 点。若房主设置的每次耗能 × 挣脱次数超过 100 点，只能拉扯，不能挣脱。拉扯不受冲锋冷却限制。",
     "practice": "按字母 O 练大力士，按住右键吃完三角奶酪。T 换冲锋目标，空手按 G 拿奶酪块。按 Y 让厨师抱起或放下你。以 50 点力量为例，冲一次还剩 15 点，正好够拉扯 3 次。",
     "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before · Devour.Warn · Devour.Finish · Strongman.Feed · Jobs.TugFree · Struggle.RecordTug · ChefStun.Escape"
   },

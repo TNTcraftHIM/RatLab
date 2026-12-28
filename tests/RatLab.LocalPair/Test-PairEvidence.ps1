@@ -10,7 +10,7 @@ function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v20 payload=236 frame=232 report=32 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v21 payload=236 frame=232 report=32 meal=21 intent=17 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -31,6 +31,15 @@ function New-PairLog([string]$Role) {
             "$line first accepted bytes=236 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 glide=25/45 puppet=7/13/27 strong=9/61 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1"
         }
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
+        $readySent = [int](!$isHost -and $requests -eq 3)
+        $readyReceived = [int]($isHost -and $requests -eq 0)
+        "$line choice readySent=$readySent readyReceived=$readyReceived meals=0"
+        if ($readySent) { "$line request action=4 epoch=$epoch sender=$guest valid=True" }
+        if ($readyReceived) { "$line RX action=4 bytes=5 epoch=$epoch sender=$guest valid=True" }
+        foreach ($i in 1..3) {
+            if ($requests) { "$line request action=0 epoch=$epoch sender=$local valid=True" }
+            if ($readyReceived) { "$line RX action=0 bytes=5 epoch=$epoch sender=$guest valid=True" }
+        }
         $leave = if ($round -eq 1) { 23500000 } else { 12500000 }
         $shown = $leave + 1800000
         $again = $shown + 8150000
@@ -89,12 +98,24 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v20' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v20' 'ratlab.advanced.v15' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v20' 'ratlab.advanced.v16' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v21' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v21' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v21' 'ratlab.advanced.v16' 'host wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=185 frame=181' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'meal=21' 'meal=17' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'intent=17' 'intent=21' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'meals=0' 'meals=1' 'invalid ready or meal count'
+    Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready or meal count'
+    Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready or meal count'
+    Test-Rejection $logs.HostLog 'RX action=4 bytes=5' 'RX action=1 bytes=5' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX action=4 bytes=5 epoch=108 sender=2' 'RX action=4 bytes=5 epoch=108 sender=1' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX action=4 bytes=5 epoch=108' 'RX action=4 bytes=5 epoch=27' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=4 bytes=5' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=0 bytes=21' 'invalid incoming actions'
+    Test-Rejection $logs.GuestLog 'request action=4' 'request action=0' 'invalid local actions'
+    Test-Rejection $logs.HostLog 'request action=0' 'request action=4' 'invalid local actions'
     foreach ($size in 185,209,210,217,218,235,237) {
         Test-Rejection $logs.GuestLog 'bytes=236 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
     }

@@ -32,6 +32,7 @@ public class SessionTests : IDisposable
         Plugin.ChoiceRequests.Clear();
         Plugin.AimedRequests.Clear();
         Plugin.ReportRequests.Clear();
+        Plugin.MealRequests.Clear();
         Plugin.Exits = 0;
         LocalView.Received.Clear();
         FieldEffects.Events.Clear();
@@ -129,6 +130,34 @@ public class SessionTests : IDisposable
         Assert.Null(Bus.Handler);
         Assert.Equal(0, GameManager.instance.CurrentGameState.Subscribers);
         Assert.Equal(0, _net.DisconnectSubscribers);
+    }
+
+    [Fact]
+    public void MealIntentBindsBothBodiesAndOnlyTheActiveRound()
+    {
+        var meal = new MealIntent { Eater = (1ul << 50) + 3, Target = 0, Corpse = 1 };
+        uint epoch = StartHostRound();
+        Bus.Inject(7, Encode(epoch - 1, meal));
+        Bus.Inject(8, Encode(epoch, meal));
+        Bus.Inject(7, Encode(epoch, meal with { Eater = 0 }));
+        Bus.Inject(7, Encode(epoch, meal with { Corpse = 2 }));
+        Bus.Inject(7, Encode(epoch, meal)[..^1]);
+        Assert.Empty(Plugin.MealRequests);
+        Bus.Inject(7, Encode(epoch, meal));
+        var live = meal with { Corpse = 0 };
+        Session.RequestMeal(live);
+        Assert.Equal(new[] { (7ul, meal), (0ul, live) }, Plugin.MealRequests);
+        Assert.Empty(Plugin.ReportRequests);
+        Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(Plugin.ActionRequests);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(81, Match with { Actor = meal.Eater, Job = Job.Strongman }));
+        Session.RequestMeal(meal);
+        Session.RequestMeal(meal with { Target = meal.Eater });
+        var sent = Assert.Single(Bus.Sent);
+        Assert.Equal(21, sent.Bytes.Length);
+        Assert.Equal(Encode(81, meal), sent.Bytes);
+        Assert.Equal(NetworkManager.ServerClientId, sent.Id);
     }
 
     [Fact]

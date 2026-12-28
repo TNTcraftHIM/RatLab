@@ -40,13 +40,14 @@ action.escape	挣脱	Break free
 action.burst	爆发	Burst
 action.rush	冲锋	Rush
 action.tug	拉扯	Tug
-strong.eat	吃饱后也能蓄力，冲锋需 {0} 点力量	Eat even when full. Rush at {0} Power.
+strong.eat	吃东西攒 {0} 点冲锋，吃鼠能撞晕厨师	Eat for {0} Power to rush. Eat a rat to stun on impact.
 strong.ready	消耗 {0} 点力量冲锋，推开厨师或抛起队友	Rush for {0} Power to push the chef or toss a teammate.
-strong.tug	每次消耗 {0} 点，挣脱后厨师晕 1 秒	Each tug costs {0}. Escape to stun the chef for 1s.
+strong.tug	力量剩 {0} 点，每次消耗 {1} 点	{0} Power left · {1} per tug
+strong.tug-short	还能拉 {0} 次，力量不足以挣脱	{0} tugs left. Not enough Power to escape.
 strong.meal	吃掉这只鼠	Eat rat
 strong.corpse	吃掉死鼠	Eat dead rat
 strong.feeding	正在吃鼠	Eating rat
-strong.danger	大力士要吃你，快跑！	The Strongman is eating you! Run!
+strong.danger	你要被吃了，快跑！	You're being eaten! Run!
 strong.fed	冲刺免耗，冲锋能撞晕厨师  ·  {0} 秒	Free sprint and stunning rushes · {0}s
 strong.stun	你被大力士击晕了	Stunned by the Strongman
 strong.tug-cost	力量不足，拉扯一次需要 {0} 点	Not enough Power. Each tug costs {0}.

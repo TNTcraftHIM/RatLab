@@ -13,7 +13,14 @@ internal static class NativeRoomComposer
 
     // 所有输入均为世界坐标。门位取原房外围任意两米格边的中心。跨缝木套由 NativeDoorways 统一放置。
     internal static GameObject Build(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
-        int yaw, params Vector3[] moreDoors)
+        int yaw, params Vector3[] moreDoors) => Assemble(root, source, sourceDoor, destinationDoor, yaw, moreDoors, false);
+
+    internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
+        Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link) =>
+        Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor, link }, true);
+
+    private static GameObject Assemble(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
+        int yaw, Vector3[] moreDoors, bool kitchenPassage)
     {
         var group = new GameObject(Prefix + "Native room");
         group.SetActive(false);
@@ -38,6 +45,9 @@ internal static class NativeRoomComposer
 
             // 中间地板铺满整个房间，墙面、门洞和踢脚线单独沿外围放置。
             Perimeter(origin, source, doors, clear, ref visuals, ref solids);
+            // 这里是两间厨房之间的第三个出口。门旁的架子和物品要一起搬，不能按门洞截掉一半。
+            if (kitchenPassage && clear.RemoveAll(b => b.Contains(new Vector3(-5, 1.57f, -10))) != 1)
+                throw new InvalidOperationException("Kitchen shelf slot not found.");
             foreach (var part in renderers)
                 if (part.gameObject.scene == scene && part.enabled)
                     ClearPath(part.transform, part.bounds);
@@ -64,6 +74,8 @@ internal static class NativeRoomComposer
                     solids++;
             }
 
+            if (kitchenPassage)
+                MoveShelves(origin, nodes);
             int lights = NativeRoomLights.Build(group.transform, source, sourceDoor, destinationDoor, yaw);
             group.SetActive(true);
             Debug.Log($"[RatLab.Rooms] Native {sourceDoor} -> {destinationDoor}, yaw {yaw}: " +
@@ -135,6 +147,47 @@ internal static class NativeRoomComposer
             Object.Destroy(group);
             throw;
         }
+    }
+
+    // 全部坐标为原厨房世界坐标。只变换副本的静态根，食品和节日礼物保持相对架子的原始姿态。
+    private static void MoveShelves(Transform origin, Dictionary<Transform, Transform> nodes)
+    {
+        bool north = false, east = false, box = false;
+        foreach (var (source, copy) in nodes)
+        {
+            var pos = source.position;
+            if (source.name == "cardboardbox_with_hole (1)" && source.parent &&
+                source.parent.name == "CardboardStack (1)")
+            {
+                // 东墙的纸箱移到原货架后角，开口转向可通行的一侧。
+                Shift(pos, new Vector3(-5.19f, pos.y, -11.65f), 90);
+                box = true;
+                continue;
+            }
+            if (source.parent && !source.parent.GetComponent<SetActiveBasedOnTheme>())
+                continue;
+            if (pos.x is < -5.76f or > -4.72f || pos.z is < -11.86f or > -8.30f || pos.y is < .1f or > 3.1f)
+                continue;
+            if (pos.z < -10.08f)
+            {
+                Shift(new Vector3(-5.243f, 0, -10.978f), new Vector3(-3, 0, 2.20f), 90);
+                north |= source.name == "stellingkast (11)";
+            }
+            else
+            {
+                Shift(new Vector3(-5.243f, 0, -9.179226f), new Vector3(1.22f, 0, -4.29f), 180);
+                east |= source.name == "stellingkast (12)";
+            }
+
+            void Shift(Vector3 pivot, Vector3 target, int yaw)
+            {
+                var turn = Quaternion.Euler(0, yaw, 0);
+                copy.SetPositionAndRotation(origin.TransformPoint(target + turn * (pos - pivot)),
+                    origin.rotation * turn * source.rotation);
+            }
+        }
+        if (!north || !east || !box)
+            throw new InvalidOperationException("Missing original kitchen shelves or cardboard box.");
     }
 
     private static bool Fixture(string root, Component component)

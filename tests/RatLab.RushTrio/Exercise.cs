@@ -535,7 +535,7 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"prices charge={Tuned("StrongCost")} pull={Tuned("PullCost")} cooldown={Tuned("StrongCd")}");
-        Require("v20 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v21 Hunter Strongman versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Strongman" or "None") &&

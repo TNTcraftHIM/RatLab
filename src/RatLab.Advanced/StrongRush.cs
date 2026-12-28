@@ -14,7 +14,7 @@ internal static class StrongRush
     private static Cast _sent;
     private static Vector3 _origin, _previous;
 
-    private static readonly Dictionary<ulong, double> Last = new();
+    private static readonly Dictionary<ulong, double> LastMove = new();
     private static PlayerController _owner;
     private static Cast _move;
     private static float _elapsed;
@@ -170,24 +170,25 @@ internal static class StrongRush
                 _owner = null;
             return;
         }
-        double previous = Last.TryGetValue(cast.Actor, out double stamp) ? stamp : -1;
+        if (!Valid(cast.Yaw, cast.X, cast.Y, cast.Z))
+            return;
+        // 挣脱与击退可能同帧到达，分开判断。迟到的强化命中也可以只剩眩晕。
+        double previous = LastMove.TryGetValue(cast.Actor, out double stamp) ? stamp : -1;
         double now = game.NetworkManager.ServerTime.Time;
-        bool stun = cast.Yaw is StunPush or EscapeStun;
-        float life = Lifetime(cast.Yaw, cast.Y);
-        if (!Valid(cast.Yaw, cast.X, cast.Y, cast.Z) ||
-            !BowlingRules.Newer(cast.Start, previous, now, stun ? StunSeconds : life))
+        bool move = cast.Yaw != EscapeStun && BowlingRules.Newer(cast.Start, previous, now, Lifetime(cast.Yaw, cast.Y));
+        bool stun = cast.Yaw is StunPush or EscapeStun && BowlingRules.Newer(cast.Start, -1, now, StunSeconds);
+        if (!move && !stun)
             return;
         foreach (var player in game.AllPlayerControllers)
         {
             if (!player || !player.IsSpawned || !player.IsOwner || player.NetworkObjectId != cast.Actor ||
                 (stun || cast.Yaw == Push ? player is not ChefController : player is not RatController))
                 continue;
-            Last[cast.Actor] = cast.Start;
             if (stun && player is ChefController chef && !chef.IsServer)
                 ChefStun.Apply(chef, cast.Start);
-            // 挣脱不产生位移。迟到的强化包只能补剩余眩晕，不能重放已过期的击退。
-            if (cast.Yaw == EscapeStun || now >= cast.Start + life)
+            if (!move)
                 return;
+            LastMove[cast.Actor] = cast.Start;
             _owner = player;
             _move = cast;
             _elapsed = 0;
@@ -278,6 +279,6 @@ internal static class StrongRush
         ChefStun.Reset();
         _tracked = null;
         _owner = null;
-        Last.Clear();
+        LastMove.Clear();
     }
 }

@@ -13,6 +13,8 @@ param(
     [switch]$Traps,
     [switch]$Computer,
     [switch]$Toilets,
+    [switch]$Remix,
+    [switch]$DoubleLoop,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Tubes,
@@ -24,7 +26,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
 $start = ''
-foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
+foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Remix','DoubleLoop','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
     if (!$PSBoundParameters[$course]) { continue }
     if ($start) { throw 'Choose only one starting course.' }
     $start = $course.ToLowerInvariant()

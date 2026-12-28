@@ -427,6 +427,12 @@ class CatalogueTests(unittest.TestCase):
     def test_charge_price_and_pull_cost_match_the_host_defaults(self):
         defaults = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         strong = next(r for r in self.ideas if r["name"] == "大力士")
+        page = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        for key, control in (("PullCost", "pullCost"), ("StrongTugs", "strongTugs")):
+            value = re.search(rf"^\s*{key}\s*=\s*(\d+),", defaults, re.M)[1]
+            self.assertRegex(page, rf'<input id="{control}"[^>]*value="{value}"')
+        cap = re.search(r"\bMaxPower\s*=\s*(\d+)", defaults)[1]
+        self.assertIn(f'id="tugEstimate" data-cap="{cap}"', page)
         for key, name, action in (("StrongCost", "冲锋", "rush"), ("PullCost", "拉扯", "tug")):
             points = re.search(rf"^\s*{key}\s*=\s*(\d+),", defaults, re.M)[1]
             self.assertIn(f"{name}" + ("每次" if action == "tug" else "") + f"花 {points} 点", strong["job"]["effect"])

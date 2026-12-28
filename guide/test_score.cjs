@@ -73,6 +73,37 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.ok(html.includes(key), key);
 });
 
+test("the offline tug estimate checks the full host range and allows exactly the power cap", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+  const source = html.slice(html.indexOf("function updateTugEstimate()"), html.indexOf("const jobs = ideas.filter"));
+  const cap = Number(html.match(/id="tugEstimate" data-cap="(\d+)"/)[1]);
+  const fields = {tugResult:{}, tugEstimate:{dataset:{cap}}};
+  for (const id of ["pullCost", "strongTugs"]) {
+    const tag = html.match(new RegExp('<input id="' + id + '"[^>]*>'))[0];
+    const [min, max, valueAsNumber] = ["min", "max", "value"].map(key =>
+      Number(tag.match(new RegExp(key + '="(\\d+)"'))[1]));
+    fields[id] = {min, max, valueAsNumber, validity:{valid:true}};
+  }
+  const {pullCost, strongTugs, tugEstimate, tugResult} = fields;
+  assert.deepEqual([cap,pullCost.min,pullCost.max,strongTugs.min,strongTugs.max], [100,1,20,1,30]);
+  new Function("$", source)(id => fields[id]);
+  assert.match(tugResult.textContent, /共需 100 点力量.*还剩 0 点/);
+  for (let cost=pullCost.min; cost<=pullCost.max; cost++)
+    for (let count=strongTugs.min; count<=strongTugs.max; count++) {
+      pullCost.valueAsNumber=cost;
+      strongTugs.valueAsNumber=count;
+      tugEstimate.oninput();
+      const msg = tugResult.textContent;
+      assert.ok(msg.includes("共需 " + cost*count + " 点力量"));
+      assert.equal(msg.includes("只能拉扯，不能挣脱"), count > Math.floor(cap/cost));
+      if (cost*count>cap) assert.ok(msg.includes("最多拉 " + Math.floor(cap/cost) + " 次"));
+      else assert.ok(msg.includes("还剩 " + (cap-cost*count) + " 点"));
+    }
+  pullCost.validity.valid=false;
+  tugEstimate.oninput();
+  assert.match(tugResult.textContent, /填写整数/);
+});
+
 test("the offline planner matches the full roster, solo bans, repeats and rotation", () => {
   const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
   const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);

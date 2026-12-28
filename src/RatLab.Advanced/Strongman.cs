@@ -35,7 +35,7 @@ internal static class Strongman
 
     private static void Gain(ulong id, float amount)
     {
-        Power[id] = Math.Min(100f, Energy(id) + amount);
+        Power[id] = Math.Min(Tuning.MaxPower, Energy(id) + amount);
         _changed = true;
     }
 

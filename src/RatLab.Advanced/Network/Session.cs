@@ -7,10 +7,11 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v20";
+    internal const string Channel = "ratlab.advanced.v21";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
+    private static readonly int MealBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MealIntent>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -158,6 +159,21 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
+    public static void RequestMeal(MealIntent meal)
+    {
+        if (Epoch == 0 || !meal.Valid)
+            return;
+        if (_host)
+        {
+            Plugin.RequestMeal(_network.LocalClientId, meal);
+            return;
+        }
+        using var packet = new FastBufferWriter(MealBytes, Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(in meal);
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
+    }
+
     public static void RequestReport(MoleView view)
     {
         if (Epoch == 0 || !view.Valid)
@@ -181,7 +197,7 @@ internal static class Session
         if (_network.IsHost)
         {
             if (_epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != AimedBytes && size != ReportBytes))
+                (size != ActionBytes && size != AimedBytes && size != MealBytes && size != ReportBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
@@ -198,6 +214,12 @@ internal static class Session
                 reader.ReadValueSafe(out MoleView view);
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
+            }
+            else if (size == MealBytes)
+            {
+                reader.ReadValueSafe(out MealIntent meal);
+                if (meal.Valid)
+                    Plugin.RequestMeal(sender, meal);
             }
             else if (size == AimedBytes)
             {
@@ -241,7 +263,7 @@ internal static class Session
     private static bool ValidMatch(in Frame frame, ulong recipient) => frame.Phase == Phase.Match &&
         frame.Job is >= Job.None and <= Job.Strongman &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
-        (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
+        (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= Tuning.MaxPower) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
         frame.Cue is >= Cue.None and <= Cue.Devour && TaskProgress.Valid(frame.TaskProgress) &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&

@@ -302,8 +302,6 @@ internal sealed class TrapSnare
     [HarmonyPostfix, HarmonyPatch(typeof(Interactable), nameof(Interactable.StartTimedInteractionServerRpc))]
     private static void FinishReset(Interactable __instance)
     {
-        if (__instance is RatReviveInteractable help)
-            Devour.Start(help);
         if (__instance is not Placeable place || !place.IsServer || !place.IsTimingVar.Value ||
             !place.TryGetComponent<Mousetrap>(out var trap) || trap.Placeable != place)
             return;

@@ -14,13 +14,15 @@ internal static class NativeRemix
     private static readonly Bounds Store = new(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
     private static readonly Vector3[] Headings = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
     internal static readonly Vector3 Origin = new(40, 1, 35);
-    internal const int Layouts = 4;
+    internal const int Layouts = 5;
+    internal const int DoubleLoop = 4;
+    internal static int DoorCount => Layout == DoubleLoop ? 5 : 4;
     internal static GameObject Root { get; private set; }
     internal static int Layout { get; private set; }
     internal static int Spot { get; private set; }
     internal static Vector3 StartPoint => Door(0) - Facing * 1.35f;
     internal static Vector3 Facing => Direction(0);
-    internal static Vector3 Direction(int index) => Headings[index];
+    internal static Vector3 Direction(int index) => index == 4 && Layout == DoubleLoop ? Vector3.right : Headings[index];
     internal static Vector3 BellPoint => BellAt(Spot);
     internal static Vector3 Approach => Layout is 1 or 2 && Spot == 0 ? Vector3.left : Vector3.right;
 
@@ -28,7 +30,8 @@ internal static class NativeRemix
     {
         0 => new Vector3(3, 0, 16),
         1 => new Vector3(8, 0, 19),
-        2 => new Vector3(Layout == 0 ? 13 : 11, 0, Layout == 0 ? 10 : 16),
+        2 => Layout is 0 or DoubleLoop ? new Vector3(13, 0, 10) : new Vector3(11, 0, 16),
+        4 when Layout == DoubleLoop => new Vector3(8, 0, 13),
         3 => Layout switch
         {
             1 => new Vector3(8, 0, 9),
@@ -40,8 +43,8 @@ internal static class NativeRemix
 
     internal static Vector3 BellAt(int spot) => Origin + ((Layout, spot) switch
     {
-        (0, 0) => new Vector3(13.855f, .452f, 2.67f),
-        (0 or 2, 1) => new Vector3(3.775f, .384f, 23.70f),
+        (0 or DoubleLoop, 0) => new Vector3(13.855f, .452f, 2.67f),
+        (0 or 2 or DoubleLoop, 1) => new Vector3(3.775f, .384f, 23.70f),
         (1, 0) => new Vector3(2.145f, .452f, 23.33f),
         (1 or 3, 1) => new Vector3(11.775f, .384f, 23.70f),
         (2, 0) => new Vector3(10.145f, .452f, 23.33f),
@@ -72,6 +75,7 @@ internal static class NativeRemix
             switch (layout)
             {
                 case 0:
+                case DoubleLoop:
                     Add(Kitchen, 180, 0, new Vector3(-1, 0, -13), 3, new Vector3(-6, 0, -4));
                     Add(Store, 180, 0, new Vector3(-1, 0, -13), 1, new Vector3(-6, 0, -16));
                     Add(Kitchen, 0, 1, new Vector3(-6, 0, -4), 2, new Vector3(-1, 0, -13));
@@ -96,7 +100,7 @@ internal static class NativeRemix
                     Add(Office, 180, 2, new Vector3(-11, 0, -7), 3, new Vector3(-6, 0, -4));
                     break;
             }
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < DoorCount; i++)
                 Frame(frame, i);
             Root.SetActive(true);
             PlaceBell(spot);
@@ -113,7 +117,13 @@ internal static class NativeRemix
         var target = Door(first);
         if ((target + Quaternion.Euler(0, yaw, 0) * (b - a) - Door(second)).sqrMagnitude > .00001f)
             throw new InvalidOperationException($"Misaligned restaurant connection {first}/{second}.");
-        var room = NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
+        bool passage = Layout == DoubleLoop && source == Kitchen;
+        var link = new Vector3(-6, 0, -10);
+        if (passage && (target + Quaternion.Euler(0, yaw, 0) * (link - a) - Door(4)).sqrMagnitude > .00001f)
+            throw new InvalidOperationException("Misaligned kitchen passage.");
+        var room = passage
+            ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link)
+            : NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
         room.name = $"RatLab · Room {first}-{second}";
     }
 

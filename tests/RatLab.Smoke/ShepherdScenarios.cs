@@ -991,7 +991,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v20" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v21" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

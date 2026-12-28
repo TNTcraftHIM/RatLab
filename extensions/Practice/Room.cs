@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.20")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.21")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -170,7 +170,9 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            if (!_checking && HasArg("-ratlab-shepherd"))
+            if (!_checking && HasArg("-ratlab-doubleloop"))
+                RemixLab.Select(RatLab.Rooms.NativeRemix.DoubleLoop, 0);
+            else if (!_checking && HasArg("-ratlab-shepherd"))
                 StartHunters(ChefStyle.Shepherd);
             else if (!_checking && HasArg("-ratlab-warden"))
                 StartHunters(ChefStyle.Scarecrow);

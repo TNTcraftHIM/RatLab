@@ -51,6 +51,13 @@ internal static partial class RoomChecks
                 detour = new[] { start, P(3, 19), P(10.55f, 19), P(10.55f, 23.7f), P(10.55f, 19), P(11, 19),
                     P(11, 13), P(9, 13), P(9, 8.67f), P(9.8f, 8.67f), P(9, 8.67f), P(9, 13), P(3, 13), start };
                 break;
+            case NativeRemix.DoubleLoop:
+                // 两个短环共用中门。先走北环再走南环，原路反向再跑，确保五扇门两侧都能穿过。
+                route = new[] { start, P(3, 17.95f), P(5.65f, 17.95f), P(5.65f, 19), P(10.5f, 19),
+                    P(10.5f, 17.4f), P(13, 17.4f), P(13, 13), P(3, 13), P(3, 8.6f), P(5.5f, 8.6f),
+                    P(5.5f, 7), P(13, 7), P(13, 13), P(3, 13), start };
+                detour = route;
+                break;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(NativeRemix.Layout));
         }
@@ -96,6 +103,9 @@ internal static partial class RoomChecks
         var previous = body.bounds.center;
         float low = body.bounds.min.y, high = low, peak = 0, distance = 0;
         int steps = 0, air = 0, longestAir = 0;
+        // 门序以 1 起计，符号为沿门法线方向。两个短环各穿过一次共用中门。
+        bool linked = NativeRemix.Layout == NativeRemix.DoubleLoop;
+        int[] sequence = linked ? new[] { 1, 2, -5, -4, -3, -5 } : new[] { 1, 2, 3, 4 };
         for (int lap = 0; lap < 2; lap++)
         {
             bool back = lap == 1;
@@ -136,7 +146,7 @@ internal static partial class RoomChecks
                         if (!Free() || low < floor - .06f || high > floor + .12f || peak > .17f || air > 9)
                             break;
                         // 线段与门平面的交点必须在窄口内。忽略同一平面远处的另一间房。
-                        for (int gate = 0; gate < 4; gate++)
+                        for (int gate = 0; gate < NativeRemix.DoorCount; gate++)
                         {
                             var center = NativeRemix.Door(gate);
                             var normal = NativeRemix.Direction(gate);
@@ -148,7 +158,9 @@ internal static partial class RoomChecks
                             float lateral = LayoutDrills.Flat(cross - center).magnitude;
                             if (lateral > .72f)
                                 continue;
-                            ordered &= gate == (back ? 3 - gates : gates) && (b < 0) == back && lateral < .22f;
+                            int expected = gates >= sequence.Length ? 0 :
+                                back ? -sequence[sequence.Length - 1 - gates] : sequence[gates];
+                            ordered &= expected == (gate + 1) * (b < 0 ? -1 : 1) && lateral < .22f;
                             gates++;
                             Room.Trace($"{id} lap={lap} gate={gate} at={cross:F3} lateral={lateral:F3} foot={body.bounds.min.y:F4}");
                         }
@@ -188,8 +200,9 @@ internal static partial class RoomChecks
             }
             Room.Trace($"{id} lap={lap} gates={gates} distance={distance:F2} steps={steps} " +
                 $"feet={low:F4}..{high:F4} maxStep={peak:F4} longestAir={longestAir}");
-            Check($"{id} {(back ? "counterclockwise via both bell stations" : "clockwise")} through all four native doors",
-                gates == 4 && ordered && At(route[0]) && Free() && high - low < .12f && longestAir <= 9);
+            string label = linked ? $"{id} lap={lap} both loops through five native doors" :
+                $"{id} {(back ? "counterclockwise via both bell stations" : "clockwise")} through all four native doors";
+            Check(label, gates == sequence.Length && ordered && At(route[0]) && Free() && high - low < .12f && longestAir <= 9);
         }
     }
 }

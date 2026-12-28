@@ -26,7 +26,7 @@ public class RosterTests
     [Fact]
     public void ProtocolV17HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v20", Session.Channel);
+        Assert.Equal("ratlab.advanced.v21", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);

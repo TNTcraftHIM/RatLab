@@ -38,6 +38,7 @@ internal struct Tuning
     public byte RecallWindupTenths;
     public byte PullCost;
     public const byte PullCostMin = 1, PullCostMax = 20;
+    public const int MaxPower = 100;
     public byte WallCost;
     public byte RotationSeconds;
     public byte GlideSpeed;

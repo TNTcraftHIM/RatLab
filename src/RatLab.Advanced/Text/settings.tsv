@@ -87,7 +87,8 @@ skill.strong-cd	冲锋冷却	Rush cooldown
 skill.strong-cost	冲锋耗能	Rush cost
 skill.push-distance	击退厨师（米）	Chef knockback (m)
 skill.pull-cost	拉扯耗能	Tug cost
-skill.rush-note	拉扯够次数就能挣脱，厨师会晕 1 秒	Finish all tugs to escape and stun the chef for 1s.
+skill.rush-note	挣脱共需 {0} 点力量，厨师会晕 1 秒	Escape costs {0} Power in total and stuns the chef for 1s.
+skill.tug-limit	挣脱需 {0} 点，超过上限 {1} 点，只能拉扯	Escape costs {0}, above the {1} Power cap. Tug only.
 skill.hunt-note	{0}循迹时，每关一鼠再快 5%，最多算 {1} 只	{0} gains 5% speed per caged rat, up to {1}.
 skill.hunt-time	追猎时长	Hunt duration
 skill.hunt-speed	循迹加速 %	Trail speed %

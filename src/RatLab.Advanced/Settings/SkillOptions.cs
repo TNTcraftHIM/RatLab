@@ -199,7 +199,10 @@ internal sealed class SkillOptions
         foreach (var entry in _rush)
             entry.Draw(panel, reset);
         Shove.Draw(panel, reset);
-        panel.Note(Text["skill.rush-note"]);
+        int needed = Struggle.PowerNeeded(Snapshot());
+        panel.Note(needed > Tuning.MaxPower
+            ? Text.Format("skill.tug-limit", needed, Tuning.MaxPower)
+            : Text.Format("skill.rush-note", needed));
         panel.Note(Text.Format("skill.hunt-note", Words.StyleName(ChefStyle.Hunter), HuntRules.MaxTier));
         foreach (var entry in _hunt)
             entry.Draw(panel, reset);

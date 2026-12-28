@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RatLab.API;
 
 namespace RatLab.Advanced;
 
@@ -6,7 +7,7 @@ namespace RatLab.Advanced;
 internal static class StrongMeal
 {
     // 远端拥有者确认死亡、原版交出控制是两件事。等待期间同一具身体不能再结算。
-    private static readonly List<(RatController Body, ulong Id)> Pending = new();
+    private static readonly List<(RatController Body, ulong Id, ulong Owner)> Pending = new();
 
     internal static bool Consumed(RatController target)
     {
@@ -24,7 +25,7 @@ internal static class StrongMeal
             target == Projection.Body || Puppet.IsShell(target) || !RatStatus.Free(target))
             return false;
 
-        Pending.Add((target, target.NetworkObjectId));
+        Pending.Add((target, target.NetworkObjectId, target.OwnerClientId));
         DropItem(target);
         if (target.RatStateVar.Value != RatController.RatState.Dead)
             target.KillMeServerRpc();
@@ -38,18 +39,21 @@ internal static class StrongMeal
             return;
         for (int i = Pending.Count - 1; i >= 0; i--)
         {
-            var (body, id) = Pending[i];
-            if (!body || !body.IsSpawned || body.NetworkObjectId != id || !body.IsServer)
+            var (body, id, owner) = Pending[i];
+            if (!body || !body.IsSpawned || body.NetworkObjectId != id || !body.IsServer || body.OwnerClientId != owner)
             {
                 Pending.RemoveAt(i);
                 continue;
             }
 
-            // 原版死亡约三秒后才请求创建幽灵。不要提前移除玩家正在控制的鼠，
-            // 也不要替拥有者写死或再生成一个幽灵。厨师拿起尸体时等原版松手。
             if (body.RatStateVar.Value != RatController.RatState.Dead ||
                 body.ControllingClientIdVar.Value != RatStatus.Parked || body == Projection.Body ||
                 Puppet.IsShell(body) || !RatStatus.Free(body))
+                continue;
+
+            // 原版先停放旧鼠再生成幽灵。确认原主已接手幽灵或复活后的新鼠，才能移除旧身体。
+            var current = Round.ControlledPlayer(owner);
+            if (current == body || current is not (GhostController or RatController))
                 continue;
 
             DropItem(body);

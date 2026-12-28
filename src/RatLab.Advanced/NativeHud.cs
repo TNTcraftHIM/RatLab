@@ -682,7 +682,7 @@ internal static class NativeHud
             tint = Coral;
         if (state.Job == Job.Strongman)
         {
-            ratio = tug ? state.Struggle / (float)Struggle.Required : state.Energy / 100f;
+            ratio = tug ? state.Struggle / (float)Struggle.Required : state.Energy / Tuning.MaxPower;
             tint = lowPower ? Coral : cooling ? Amber : Speed;
         }
         if (hunting)
@@ -874,8 +874,12 @@ internal static class NativeHud
         {
             if (!lowPower)
                 action = Text["action.tug"];
-            hint = lowPower ? Text.Format("strong.tug-cost", Tuning.Current.PullCost) :
-                Text.Format("strong.tug", Tuning.Current.PullCost);
+            int cost = Tuning.Current.PullCost;
+            int power = Mathf.FloorToInt(state.Energy);
+            hint = lowPower ? Text.Format("strong.tug-cost", cost) :
+                power < Struggle.PowerNeeded(Tuning.Current, state.Struggle)
+                    ? Text.Format("strong.tug-short", power / cost)
+                    : Text.Format("strong.tug", power, cost);
         }
         else if (hint == null)
         {

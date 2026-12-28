@@ -142,6 +142,12 @@ public sealed class Plugin : BaseUnityPlugin
             Broadcast(game);
     }
 
+    internal static void RequestMeal(ulong sender, MealIntent meal)
+    {
+        if (Active && Round.ControlledPlayer(sender) is RatController rat)
+            Devour.Start(rat, meal);
+    }
+
     internal static void RequestReport(ulong sender, MoleView view)
     {
         if (Active && Round.ControlledPlayer(sender) is RatController rat && Shepherd.Report(rat, view))

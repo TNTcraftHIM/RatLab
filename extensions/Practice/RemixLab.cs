@@ -16,7 +16,8 @@ internal static class RemixLab
         0 => "环线 · 交错厨房",
         1 => "环线 · 并排厨房",
         2 => "环线 · 双厨换向",
-        _ => "环线 · 交错库房"
+        3 => "环线 · 交错库房",
+        _ => "环线 · 双环厨房"
     };
     internal static (string Goal, string Hint) Lesson
     {
@@ -25,8 +26,10 @@ internal static class RemixLab
             bool chef = Exercises.Chef.IsControlled;
             string hint = chef ? "G 换布局    T 下一扇门    V 切到老鼠" :
                 "G 换布局    T 下一扇门    Y 到铃旁    V 切厨师";
-            string goal = chef ? "沿四扇门走一圈，熟悉回程路线" :
-                RoomStations.Bell.IsCompleted ? "服务铃完成，试试从另一扇门回来" :
+            string goal = chef ? (_layout == NativeRemix.DoubleLoop ? "穿过厨房中门，试着抢先拦住回程" :
+                "沿四扇门走一圈，熟悉回程路线") :
+                RoomStations.Bell.IsCompleted ? (_layout == NativeRemix.DoubleLoop ? "服务铃完成，试试走厨房中门回来" :
+                    "服务铃完成，试试从另一扇门回来") :
                 Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position, NativeRemix.BellPoint) < .45f
                     ? $"对准服务铃，按 {PracticeHud.UseKey} 响铃" :
                 _layout == 3 ? (_spot == 0 ? "去东南办公室，跳上茶几按铃" : "去东北备货间，轻跳上货架底层按铃") :
@@ -70,7 +73,7 @@ internal static class RemixLab
 
     internal static void Focus()
     {
-        _door = (_door + 1) % 4;
+        _door = (_door + 1) % NativeRemix.DoorCount;
         Position();
     }
 

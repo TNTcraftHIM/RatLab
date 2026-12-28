@@ -163,6 +163,20 @@ function recipes(mode) {
     .forEach((b) => (b.onclick = () => showQuery(b.dataset.query)));
 }
 $("tryTeams").onclick = () => page("teams");
+function updateTugEstimate() {
+  const cost = $("pullCost"), count = $("strongTugs"), result = $("tugResult");
+  if (!cost.validity.valid || !count.validity.valid) {
+    result.textContent = "请按房主设置填写整数，耗能 " + cost.min + "–" + cost.max + " 点，次数 " + count.min + "–" + count.max + "。";
+    return;
+  }
+  const cap = Number($("tugEstimate").dataset.cap);
+  const needed = cost.valueAsNumber * count.valueAsNumber;
+  result.textContent = "挣脱共需 " + needed + " 点力量。" + (needed > cap
+    ? "超过上限 " + cap + " 点，只能拉扯，不能挣脱。满力量最多拉 " + Math.floor(cap / cost.valueAsNumber) + " 次。"
+    : "同一次被抱时拉满即可挣脱，满力量起步还剩 " + (cap - needed) + " 点。");
+}
+$("tugEstimate").oninput = updateTugEstimate;
+updateTugEstimate();
 const jobs = ideas.filter((idea) => idea.job);
 const duties = ["先锋", "游侠", "支援"];
 const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));

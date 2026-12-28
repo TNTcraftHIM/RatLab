@@ -35,6 +35,8 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, byte Action)> ChoiceRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> AimedRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
+        public static readonly List<(ulong Sender, MealIntent Meal)> MealRequests = new();
+        public static void RequestMeal(ulong sender, MealIntent meal) => MealRequests.Add((sender, meal));
         public static int Exits;
         public static void Exit() => Exits++;
         public static void RequestAimed(ulong sender, float yaw) => AimedRequests.Add((sender, yaw));

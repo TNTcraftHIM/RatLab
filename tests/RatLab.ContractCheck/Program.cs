@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 7),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 73)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 74)
 };
 
 foreach (var item in expected)
@@ -390,8 +390,9 @@ static void CheckGoalLock(List<Hook> patches)
         write.Previous?.OpCode.Code == Code.Sub && write.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1,
         "A false GoalIsCompleteNow must bypass the one-star rating deduction.");
 
-    var start = Gate("System.Void Interactable::StartInteract(PlayerController)");
-    Require(start.Handler.Parameters.Any(p => p.Name == "po"), "The goal lock must identify who is dropping the item.");
+    var start = RequireHook(patches, "System.Void Interactable::StartInteract(PlayerController)", "HarmonyPrefix", "GoalLock");
+    Require(start.Handler.ReturnType.MetadataType == MetadataType.Boolean && start.Handler.Parameters.Any(p => p.Name == "po"),
+        "The goal lock must gate interactions and identify who is dropping the item.");
     Calls(start.Original, "System.Void Interactable::CompleteInstantInteraction(PlayerController)");
     Calls(start.Original, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)", 2);
     Calls(start.Original, "System.Void Interactable::PerformTapServerRpc(Unity.Netcode.NetworkBehaviourReference)");
@@ -914,6 +915,15 @@ static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
         Require(offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
             $"{signature}: the trap interaction must be able to replace the result.");
     }
+    var bite = RequireHook(patches, "System.Void Interactable::StartInteract(PlayerController)", "HarmonyPrefix", "Devour");
+    Require(bite.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        bite.Handler.Parameters.Any(p => p.Name == "po") && bite.Handler.Parameters.Any(p => p.Name == "__runOriginal"),
+        "Only explicit eating may replace a native revive start that was not cancelled.");
+    Calls(bite.Handler, "System.Void RatLab.Advanced.Session::RequestMeal(RatLab.Advanced.MealIntent)", hasThis: false);
+    var consume = plugin.GetType("RatLab.Advanced.Devour").Methods.Single(m => m.Name == "Start");
+    Calls(consume, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    var settle = plugin.GetType("RatLab.Advanced.StrongMeal").Methods.Single(m => m.Name == "Consume");
+    Calls(settle, "System.Void RatController::KillMeServerRpc()");
     var help = Trap("System.Void RatReviveInteractable::CompleteStatusInteraction(PlayerController)", "HarmonyPrefix");
     var place = Trap("System.Void Placeable::CompleteInstantInteraction(PlayerController)", "HarmonyPrefix");
     foreach (var gate in new[] { help, place })

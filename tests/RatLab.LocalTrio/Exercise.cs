@@ -33,10 +33,21 @@ public sealed partial class TrioProbe
         }
     }
 
+    private static void UnexpectedMeal()
+    {
+        _badPacket = true;
+        Log("FAIL unexpected meal request");
+    }
+
     // Inspect an independent copy. The only fault injected is a short pause in the shell's inbound Match frames.
     private static bool Incoming(ulong sender, FastBufferReader reader)
     {
         int n = reader.Length - reader.Position;
+        if (n == 21)
+        {
+            UnexpectedMeal();
+            return true;
+        }
         if (n is not (FrameBytes or 32 or 40))
         {
             _badPacket = true;
@@ -196,7 +207,7 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v20 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v21 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             (int)Read(State, "TaskProgress") == 0 && (double)Read(State, "HuntUntil") == 0 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

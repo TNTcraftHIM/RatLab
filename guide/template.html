@@ -121,6 +121,7 @@
               <p><code>[Match]</code>　<code>Enabled</code> 进阶对抗默认关，<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认关。<code>[Rats] Strongman</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
               <p><code>[Match]</code>　<code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>Traps</code> 强化鼠夹、<code>Puzzles</code> 电脑题型混排、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 15 秒（1–60）。</p>
               <p><code>[Skills]</code>　<code>Scarecrow</code> 稻草人持续 10 秒（1–20）。<code>StrongCd</code> 冲锋冷却 5 秒（1–60），<code>StrongCost</code> 冲锋耗能 35 点（10–100），<code>StrongTugs</code> 拉扯挣脱次数 20 次（1–30），<code>PullCost</code> 拉扯耗能 5 点（1–20）。<code>HuntSeconds</code> 追猎时长 20 秒（2–20），<code>HuntSpeed</code> 循迹加速 25%（5–60），<code>HuntPressure</code> 每只笼鼠加耗 15%（0–20）。加耗设为 0 仍可循迹，仍随关押数延长足迹时间、增加循迹加速。</p>
+              <p id="tugEstimate" data-cap="100">大力士离线试算　<label>拉扯耗能 <input id="pullCost" type="number" min="1" max="20" value="5" required /> 点</label> × <label>拉扯挣脱次数 <input id="strongTugs" type="number" min="1" max="30" value="20" required /> 次</label>　<output id="tugResult" for="pullCost strongTugs" aria-live="polite"></output></p>
               <p><code>[Match]</code>　以下三项在配置文件中都按十分之一单位填写。游戏内每次调整 0.1 秒或 0.1 米。</p>
               <p>「厨师流派」　<code>WatchTenths</code> 报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）。<code>ThrowStunTenths</code> 投掷击晕 3.5 秒（1–6 秒），默认填 35（10–60）。药瓶不会击晕。</p>
               <p>「冲锋与追猎参数」　<code>ShoveTenths</code> 击退厨师 3.5 米（0.5–5 米），默认填 35（5–50）。只改厨师被推开的距离，大力士自身冲锋仍为 2 米。</p>

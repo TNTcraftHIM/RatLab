@@ -11,6 +11,7 @@ internal static class ScoutVision
 {
     private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
     private static readonly Dictionary<SkinnedMeshRenderer, Mesh> Silhouettes = new();
+    private static readonly Plane[] Frustum = new Plane[6];
     private static RawImage _image;
     private static Material _ink;
     private static RenderTexture _mask;
@@ -92,15 +93,25 @@ internal static class ScoutVision
             Hide();
         var game = GameManager.instance;
         var view = GameCamera.instance;
-        if (!game || !view || !view.Cam || view.InFreeModeOrEndOfGame ||
+        if (!game || !view || !view.Cam || !view.Cam.isActiveAndEnabled || view.InFreeModeOrEndOfGame ||
             (!quarry.HasValue && !LocalView.Scouting(game.GetControlledPlayerController() as RatController)))
         {
             Hide();
             return;
         }
         var camera = view.Cam;
-        if (!_image)
-            Create(camera);
+        int width = camera.pixelWidth / 2, height = camera.pixelHeight / 2;
+        if (width < 1 || height < 1)
+        {
+            Hide();
+            return;
+        }
+        // 分辨率或图形设备变化时，画布、临时纹理和命令缓冲不一定一起失效。
+        if (!_image || !_mask || !_mask.IsCreated() || _mask.width != width || _mask.height != height)
+        {
+            Hide();
+            Create(width, height);
+        }
         _draw.Clear();
         _draw.SetRenderTarget(_mask);
         _draw.ClearRenderTarget(false, true, Color.clear);
@@ -117,20 +128,33 @@ internal static class ScoutVision
             _image.color = new Color32(75, 222, 247, 220);
             foreach (var chef in game.ChefControllers)
                 if (chef && chef.IsSpawned)
-                    Draw(chef.Animator, LocalView.Cloaked(chef));
+                    Draw(chef.Animator, LocalView.Cloaked(chef) ? camera : null);
         }
         Graphics.ExecuteCommandBuffer(_draw);
     }
 
-    private static void Draw(Animator actor, bool cloaked = false)
+    private static void Draw(Animator actor, Camera cloakedView = null)
     {
+        if (!actor)
+            return;
         if (!Bodies.TryGetValue(actor, out var shapes))
             Bodies[actor] = shapes = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+        // 只在整个人都离开镜头时省去蒙皮。墙后的角色和伸进画面边缘的肢体仍要画。
+        if (cloakedView)
+        {
+            GeometryUtility.CalculateFrustumPlanes(cloakedView, Frustum);
+            var bounds = new Bounds(actor.transform.position, Vector3.zero);
+            foreach (var part in shapes)
+                if (part && part.gameObject.activeInHierarchy)
+                    bounds.Encapsulate(part.bounds);
+            if (!GeometryUtility.TestPlanesAABB(Frustum, bounds))
+                return;
+        }
         foreach (var shape in shapes)
         {
             if (!shape || !shape.gameObject.activeInHierarchy || !shape.sharedMesh)
                 continue;
-            if (!cloaked)
+            if (!cloakedView)
             {
                 _draw.DrawRenderer(shape, _ink, 0, 0);
                 continue;
@@ -147,7 +171,7 @@ internal static class ScoutVision
         }
     }
 
-    private static void Create(Camera camera)
+    private static void Create(int width, int height)
     {
         var root = new GameObject("RatLab · 侦察轮廓", typeof(RectTransform));
         var rect = (RectTransform)root.transform;
@@ -156,7 +180,7 @@ internal static class ScoutVision
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = rect.offsetMax = Vector2.zero;
-        _mask = RenderTexture.GetTemporary(camera.pixelWidth / 2, camera.pixelHeight / 2, 0, RenderTextureFormat.ARGB32);
+        _mask = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32);
         _image = root.AddComponent<RawImage>();
         _image.texture = _mask;
         _image.raycastTarget = false;
@@ -189,8 +213,11 @@ internal static class ScoutVision
             Object.Destroy(_image.gameObject);
         }
         _image = null;
-        RenderTexture.ReleaseTemporary(_mask);
+        if (_mask)
+            RenderTexture.ReleaseTemporary(_mask);
+        _mask = null;
         Object.Destroy(_ink);
+        _ink = null;
         foreach (var pose in Silhouettes.Values)
             Object.Destroy(pose);
         Silhouettes.Clear();

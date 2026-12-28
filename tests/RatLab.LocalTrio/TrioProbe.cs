@@ -144,6 +144,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _session = Advanced("Session");
             _puppet = Advanced("Puppet");
             harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(Incoming)));
+            harmony.Patch(AccessTools.Method(_session, "RequestMeal"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(UnexpectedMeal)));
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} batch=True loopback=127.0.0.1:27841");
         }
@@ -213,7 +214,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        Require("v20 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v20" &&
+        var meal = Advanced("MealIntent");
+        Require("v21 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == 21 && Marshal.SizeOf(meal) == 17 &&
+            Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
+            Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
+        Require("v21 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v21" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "CastBytes") == 40 &&
@@ -224,7 +229,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Offset("TrapMeters") == 228);
         Log($"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} cast={Read(_session, "CastBytes")} " +
-            $"action={Read(_session, "ActionBytes")} aimed={Read(_session, "AimedBytes")}");
+            $"action={Read(_session, "ActionBytes")} aimed={Read(_session, "AimedBytes")} " +
+            $"meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)}");
         Log($"plugins={ProbeBuild.Version} maps={maps} MVID={_modules}");
     }
     private static void Voice(string phase)

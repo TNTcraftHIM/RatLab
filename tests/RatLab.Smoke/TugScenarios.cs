@@ -326,6 +326,66 @@ internal static partial class Scenarios
             Chef.PhysicsTick();
             Require(Chef.WalkDuringStep == Chef.Acceleration && Chef.CrouchDuringStep == Chef.CrouchAcceleration,
                 "a delayed or duplicate stun cannot extend the original server deadline");
+
+            // 两种效果都以厨师为收件人。同帧挣脱不能吞掉击退，后到的普通击退也不能盖掉尚有效的眩晕。
+            byte[] Event(double at, float phase)
+            {
+                var data = (byte[])stun.Bytes.Clone();
+                System.BitConverter.GetBytes(at).CopyTo(data, 16);
+                if (phase != 6)
+                {
+                    System.BitConverter.GetBytes(1f).CopyTo(data, 24);
+                    System.BitConverter.GetBytes(3.5f).CopyTo(data, 28);
+                    System.BitConverter.GetBytes(phase).CopyTo(data, 36);
+                }
+                return data;
+            }
+            Tick(start + 2);
+            messages.Inject(0, Event(start + 2, 6));
+            messages.Inject(0, Event(start + 2, 5));
+            Chef.PhysicsTick();
+            Require(Chef.WalkDuringStep == 0 && Chef.CharacterController.AppliedStep.x > 0,
+                "an escape and a hit sharing a stamp still deliver both stun and shove");
+            Tick(start + 3);
+            messages.Inject(0, Event(start + 3, 1));
+            messages.Inject(0, Event(start + 2.875, 6));
+            Chef.PhysicsTick();
+            Require(Chef.WalkDuringStep == 0 && Chef.CharacterController.AppliedStep.x > 0,
+                "a late but live escape still stuns after a newer ordinary shove");
+            Tick(start + 4);
+            var early = Event(start + 4.125, 6);
+            messages.Inject(0, early);
+            Chef.PhysicsTick();
+            Require(Chef.WalkDuringStep == 0, "a small clock offset does not delay the stun");
+            Tick(start + 5);
+            messages.Inject(0, early);
+            Chef.PhysicsTick();
+            Require(Chef.WalkDuringStep == Chef.Acceleration, "clock skew and replay cannot exceed one local second");
+
+            // 模拟持有关系比最后两份效果更晚同步。无论先收到拉扯还是挣脱，醒来都不补播最后一次拉扯。
+            var lastPull = Effects(before, EffectKind.Rush).Single(effect => effect.Cast.Yaw == 4);
+            foreach (bool escapeFirst in new[] { false, true })
+            {
+                float at = Time.time + 1;
+                Tick(at);
+                Fighter.HeldByVar.Value = new(Chef);
+                Chef.HeldRat = Fighter;
+                var pull = (byte[])lastPull.Bytes.Clone();
+                System.BitConverter.GetBytes((double)at).CopyTo(pull, 16);
+                var escaped = Event(at, 6);
+                var heading = Chef.CharacterController.transform.eulerAngles;
+                Chef.Velocity = Vector3.zero;
+                messages.Inject(0, escapeFirst ? escaped : pull);
+                messages.Inject(0, escapeFirst ? pull : escaped);
+                Chef.PhysicsTick();
+                Tick(at + 1.125f);
+                Chef.PhysicsTick();
+                Require(Chef.CharacterController.AppliedStep == Vector3.zero &&
+                    Chef.CharacterController.transform.eulerAngles == heading && Chef.WalkDuringStep == Chef.Acceleration,
+                    "an overdue release cannot make the last tug move or turn the recovered chef");
+                Fighter.HeldByVar.Value = default;
+                Chef.HeldRat = null;
+            }
         });
     }
 }

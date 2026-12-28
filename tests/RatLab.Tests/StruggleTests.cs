@@ -18,6 +18,19 @@ public class StruggleTests
         }
     }
 
+    [Theory]
+    [InlineData(20, 5, 0, 100)]
+    [InlineData(20, 5, 19, 5)]
+    [InlineData(20, 6, 2, 108)]
+    [InlineData(3, 7, 3, 0)]
+    [InlineData(3, 7, 4, 0)]
+    [InlineData(30, 20, 0, 600)]
+    public void CostCountsOnlyUnpaidTugs(byte required, byte cost, int pulls, int expected)
+    {
+        var settings = Tuning.Defaults with { StrongTugs = required, PullCost = cost };
+        Assert.Equal(expected, Struggle.PowerNeeded(settings, pulls));
+    }
+
     [Fact]
     public void AChangedHolderCannotInheritOrRecoverThePreviousGrip()
     {

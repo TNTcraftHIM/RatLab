@@ -8,7 +8,7 @@ internal static class ChefStun
 {
     private static ChefController _chef;
     private static ulong _actor;
-    private static double _until;
+    private static double _start, _until;
 
     // 只在房主确认同一次抱持已成功挣脱后调用。原版放手同步与本包到达的次序不作假设。
     internal static void Escape(ChefController chef)
@@ -28,13 +28,21 @@ internal static class ChefStun
 
     internal static void Apply(ChefController chef, double start)
     {
+        // 同一击的原始时刻用于去重。服务器时钟略领先时，本地也最多锁住一秒。
+        if (_chef == chef && _actor == chef.NetworkObjectId && start <= _start)
+            return;
         _chef = chef;
         _actor = chef.NetworkObjectId;
-        _until = start + RushRules.StunSeconds;
+        _start = start;
+        _until = System.Math.Min(start, chef.NetworkManager.ServerTime.Time) + RushRules.StunSeconds;
         if (chef.IsServer)
             Capture.BlockGrabs(chef, Left(chef));
         if (chef.IsOwner)
+        {
+            // 放手同步可能比眩晕包晚到。只清本机尚未播放的拉扯，不重置房主的间隔和方向记录。
+            Tug.Unbind();
             Bowling.CancelAim();
+        }
     }
 
     internal static float Left(ChefController chef) =>

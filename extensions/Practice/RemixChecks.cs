@@ -54,9 +54,9 @@ internal static partial class RoomChecks
                     CheckRemixStructure(label, root);
                     // 连续行走先测。完成后再逐门使用巡览，不把巡览传送计入行程。
                     yield return CheckRemixRoute();
-                    for (int i = 1; i <= 4; i++)
+                    for (int i = 1; i <= NativeRemix.DoorCount; i++)
                     {
-                        int gate = i % 4;
+                        int gate = i % NativeRemix.DoorCount;
                         RemixLab.Focus();
                         yield return Delay(.40f);
                         var feet = NativeRemix.Door(gate) - NativeRemix.Direction(gate) * 1.35f;
@@ -109,12 +109,12 @@ internal static partial class RoomChecks
         float area = floors.Sum(m => m.bounds.size.x * m.bounds.size.z);
         int frames = meshes.Count(m => m.name.StartsWith("RatLab · Door ", System.StringComparison.Ordinal));
         Room.Trace($"{label} geometry meshes={meshes.Length} floors={floors.Length} area={area:F3} lights={lights} frames={frames}");
-        Check(label + " four original rooms and no copied network objects", meshes.Length > 900 && frames == 4 &&
+        Check(label + " four original rooms and no copied network objects", meshes.Length > 900 && frames == NativeRemix.DoorCount &&
             lights >= 12 && floors.Length == 4 && Mathf.Abs(area - expectedArea) < .1f &&
             floors.All(m => m.GetComponent<MeshCollider>() && m.sharedMaterial) &&
             root.GetComponentsInChildren<NetworkObject>(true).Length == 0 &&
             root.GetComponentsInChildren<Interactable>(true).Length == 0);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < NativeRemix.DoorCount; i++)
         {
             var hits = Physics.OverlapBox(NativeRemix.Door(i) + Vector3.up * 1.215f,
                 new Vector3(.535f, 1.19f, 1.34f), Quaternion.LookRotation(NativeRemix.Direction(i)),

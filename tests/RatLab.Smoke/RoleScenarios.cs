@@ -1369,6 +1369,11 @@ internal static partial class Scenarios
             ("每只笼鼠加耗 %", Skill(nameof(Tuning.HuntPressure)), 15, 0, 20, 1)
         };
         Require(UiProbe.Steps.Count == controls.Length, "the rush and hunt page has exactly eight controls");
+        Require(UiProbe.Notes.Contains("挣脱共需 100 点力量，厨师会晕 1 秒"), "default tug cost fits one full reserve");
+        Require(Draw("拉扯耗能+") && UiProbe.Notes.Contains("挣脱需 120 点，超过上限 100 点，只能拉扯") &&
+            Skill(nameof(Tuning.PullCost)).Value == 6, "a costly combination warns without overriding the host");
+        Require(Draw("恢复本页默认") && UiProbe.Notes.Contains("挣脱共需 100 点力量，厨师会晕 1 秒"),
+            "resetting the page clears the warning immediately");
         foreach (var (title, value, initial, min, max, scale) in controls)
         {
             int step = initial == max || title == "拉扯挣脱次数" ? -1 : 1;

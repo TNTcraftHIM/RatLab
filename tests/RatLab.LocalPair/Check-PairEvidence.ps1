@@ -94,7 +94,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v20 payload=236 frame=232 report=32 plugins=\S+$'
+        'channel=ratlab\.advanced\.v21 payload=236 frame=232 report=32 meal=21 intent=17 plugins=\S+$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
@@ -121,6 +121,19 @@ foreach ($role in 'host','one') {
         }
         $record = $Matches
         $epoch = $record.epoch
+        $chefId = $record.chef.Split('/')[1]
+        $readySent = [int](!$isHost -and $isChef)
+        $readyReceived = [int]($isHost -and !$isChef)
+        $choice = @($roundLines -cmatch ' choice readySent=')
+        Test-PairCondition ($choice.Count -eq 1 -and $choice[0].EndsWith(" choice readySent=$readySent readyReceived=$readyReceived meals=0")) "$label invalid ready or meal count"
+        $tx = @($roundLines -cmatch ' request action=')
+        $rx = @($roundLines -cmatch ' RX action=')
+        Test-PairCondition ($tx.Count -eq $expectedRequests + $readySent -and
+            @($tx -cmatch " request action=0 epoch=$epoch sender=$chefId valid=True$").Count -eq $expectedRequests -and
+            (!$readySent -or $tx[0].EndsWith(" request action=4 epoch=$epoch sender=$chefId valid=True"))) "$label invalid local actions"
+        Test-PairCondition ($rx.Count -eq $expectedActions + $readyReceived -and
+            @($rx -cmatch " RX action=0 bytes=5 epoch=$epoch sender=$chefId valid=True$").Count -eq $expectedActions -and
+            (!$readyReceived -or $rx[0].EndsWith(" RX action=4 bytes=5 epoch=$epoch sender=$chefId valid=True"))) "$label invalid incoming actions"
         Test-PairCondition ($epochs.Add($epoch)) "$label reused epoch $epoch"
         Test-PairCondition ($record.host -ceq "$isHost" -and $record.job -ceq $expectedJob) "$label role mismatch"
         $layout = [uint64]$record.layout

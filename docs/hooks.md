@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 85 次补丁注册
+## 插件接入的 86 次补丁注册
 
-v20 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 73 次，共涉及 73 个游戏方法。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
+v21 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 74 次，共涉及 73 个游戏方法。`Interactable.StartInteract` 有两个前缀，分别检查任务锁定和吃鼠意图。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -74,6 +74,7 @@ v20 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 73 次，共涉�
 | Advanced | GameManager.CheckWinConditions | 前、后 | 前缀记下餐厅星数，后缀比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |
 | Advanced | GameManager.GoalIsCompleteNow | 前 | 锁内返回未完成，跳过任务扣星。原版仍检查存活、入笼等其他胜负条件 |
 | Advanced | Interactable.StartInteract | 前 | 房主和客机按剩余锁定时间暂停已揭晓任务的新交互。放下手中任务物仍可用，吹蜡烛单独匹配 |
+| Advanced | Interactable.StartInteract | 前 | [Devour.Choose](../src/RatLab.Advanced/Devour.cs) 最后运行。前缀已拦截时不发请求。仅明确选中吃鼠时改发 `MealIntent`，普通救援沿用原版 |
 | Advanced | Interactable.LateUpdate | 前 | 房主暂停正在计时的主线任务装置，松开取消仍走原版 |
 | Advanced | SinkOverflow.Update | 前 | 锁内暂停水槽蓄水及溢出判定 |
 | Advanced | BeerTapGoal.Update | 前 | 暂停累计啤酒龙头开启时长 |

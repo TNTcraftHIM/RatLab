@@ -9,7 +9,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 在仓库根目录运行以下命令。前两条只准备和预检。最后一条才会启动进程。
 
 ~~~powershell
-./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v20-Update.zip -Destination ./.artifacts/lobby
+./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v21-Update.zip -Destination ./.artifacts/lobby
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -CheckOnly
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -Pictures -Run
 ~~~
@@ -33,7 +33,7 @@ BepInEx 首次绑定时会补全配置。以绑定完成后的主菜单为起点
 
 ## 复查证据
 
-两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。单独复核时传入副本目录和本轮代号。若仅复制了证据文件，另传 -PluginVersion 0.0.20。
+两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。单独复核时传入副本目录和本轮代号。若仅复制了证据文件，另传 -PluginVersion 0.0.21。
 
 ~~~powershell
 ./tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1 -Destination ./.artifacts/lobby -Token <本轮代号>

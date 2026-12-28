@@ -17,6 +17,16 @@ internal static partial class Scenarios
             input.sprintHeld = false;
             StartMealRound(false);
             CheckMealPriority();
+            // 客机按的是救援。请求到达房主前，这只鼠已自然醒来。
+            var delayed = Fighter.Revive;
+            delayed.StartTimedInteractionServerRpc(new(Runner));
+            delayed.Advance(.5f);
+            Tick(Time.time + .5f);
+            Require(Last(Fighter).Cue != Cue.Devour, "a delayed native rescue must never become a bite");
+            delayed.Advance(.5f);
+            Tick(Time.time + .5f);
+            Require(!Fighter.IsStunnedOrDead() && Last(Runner).Energy == 0 && Last(Runner).BoostUntil == 0,
+                "a stale rescue pays no meal and the intended teammate stays alive");
             CheckMealTiming();
             StartMealRound(true);
             CheckMealLocalVictim();
@@ -31,6 +41,14 @@ internal static partial class Scenarios
         }
     }
 
+    private static byte[] MealPacket(RatController eater, RatController victim, byte corpse = 0)
+    {
+        using var packet = new Unity.Netcode.FastBufferWriter(21, Unity.Collections.Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(new MealIntent { Eater = eater.NetworkObjectId, Target = victim.NetworkObjectId, Corpse = corpse });
+        return packet.Data;
+    }
+
     private static void CheckMealLocalVictim()
     {
         var victim = Runner;
@@ -38,8 +56,13 @@ internal static partial class Scenarios
         var action = victim.Revive;
         var carried = new PickUpInteractable { NetworkObjectId = 6700 };
         carried.PickupServerRpc(new(victim), victim.OwnerClientId);
-        action.StartTimedInteractionServerRpc(new(eater));
+        var request = MealPacket(eater, victim);
+        Bus.Inject(Scout.OwnerClientId, request);
+        Bus.Inject(eater.OwnerClientId, MealPacket(eater, victim, 1));
+        Require(!action.IsTimingVar.Value, "a different eater or changed life state cannot begin a meal");
+        Bus.Inject(eater.OwnerClientId, request);
         action.Advance(.5f);
+        Bus.Inject(eater.OwnerClientId, request);
         Tick(Time.time + .5f);
         Require(Last(victim).Cue == Cue.Devour && Last(eater).Cue != Cue.Devour,
             "an eater on a client also warns a live victim on the host");
@@ -107,10 +130,22 @@ internal static partial class Scenarios
             Last(Fighter).Cue == Cue.Devour && Last(Scout).Cue != Cue.Devour && Last(Chef).Cue != Cue.Devour &&
             Last(Runner).Energy == 0, "only the live victim is warned before completion");
         action.StopInteract(Runner);
+        Require(Last(Fighter).Cue != Cue.Devour && action.IsTimingVar.Subscribers == 0,
+            "releasing the input immediately clears the personal warning and timer binding");
         action.Advance(1);
         Tick(Time.time + .5f);
         Require(Last(Fighter).Cue != Cue.Devour && Last(Runner).Energy == 0 && Last(Runner).BoostUntil == 0 &&
             !Fighter.IsStunnedOrDead() && !action.IsTimingVar.Value, "letting go cancels the bite and clears the warning");
+
+        // 两次原版交互可能在同一帧收齐。第二个请求是救援，不能继承已经取消的进食。
+        action.StartInteract(Runner);
+        action.Advance(.25f);
+        action.StopInteract(Runner);
+        action.StartTimedInteractionServerRpc(new(Runner));
+        action.Advance(1f);
+        Tick(Time.time + 1);
+        Require(Last(Runner).Energy == 0 && Last(Runner).BoostUntil == 0 && !Fighter.IsStunnedOrDead() &&
+            action.IsTimingVar.Subscribers == 0, "a same-tick native rescue cannot inherit a cancelled meal");
 
         action.StartInteract(Runner);
         action.Advance(.5f);
@@ -128,7 +163,7 @@ internal static partial class Scenarios
         action.Advance(.25f);
         float end = Time.time + 15;
         Tick(Time.time + .25f);
-        Require(!action.IsTimingVar.Value && Last(Runner).Energy == 35 && Last(Runner).BoostUntil == end &&
+        Require(!action.IsTimingVar.Value && Last(Runner).Energy == 35 && Last(Runner).BoostUntil == end && action.IsTimingVar.Subscribers == 0 &&
             Last(Fighter).Cue != Cue.Devour && !Scout.Revive.CanBeInteractedBy(Runner) && Last(Scout).BoostUntil == 0,
             "a finished meal grants exactly one rush and fifteen seconds only to the eater");
 
@@ -170,7 +205,7 @@ internal static partial class Scenarios
         var corpse = Runner;
         corpse.RatStateVar.Value = RatController.RatState.Dead;
         var action = corpse.Revive;
-        action.StartTimedInteractionServerRpc(new(eater));
+        Bus.Inject(eater.OwnerClientId, MealPacket(eater, corpse, 1));
         action.Advance(.5f);
         Tick(Time.time + .5f);
         Require(Last(corpse).Cue != Cue.Devour && Last(eater).Energy == 0, "a corpse needs no victim warning");
@@ -186,16 +221,19 @@ internal static partial class Scenarios
         Tick(Time.time + .5f);
         Require(Last(next).Actor == next.NetworkObjectId && Last(next).BoostUntil == 0,
             "a replacement body inherits no feast");
-        action.StartTimedInteractionServerRpc(new(next));
+        Bus.Inject(next.OwnerClientId, MealPacket(next, corpse, 1));
         action.Advance(1);
         Tick(Time.time + .5f);
         Require(Last(next).BoostUntil == 0 && Last(next).Energy == 35,
             "replaying the original corpse cannot pay the new body");
 
         var other = Scout;
-        AsGuest(next, _ =>
+        AsGuest(next, messages =>
         {
             Require(other.Revive.CanBeInteractedBy(next), "the remote strongman sees the live interaction");
+            other.Revive.StartInteract(next);
+            Require(messages.Sent.Count == 1 && System.Linq.Enumerable.SequenceEqual(messages.Sent[0].Bytes, MealPacket(next, other)),
+                "a living target uses an explicit meal request, not the rescue RPC");
             other.RatStateVar.Value = RatController.RatState.Dead;
             Require(other.Revive.CanBeInteractedBy(next), "the remote strongman sees the corpse interaction");
         });

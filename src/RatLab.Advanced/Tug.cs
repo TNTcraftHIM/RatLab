@@ -49,7 +49,7 @@ internal static class Tug
         if (cast.X is not (-1 or 1) || cast.Y != 0 || cast.Z != 0 || Session.Epoch == 0)
             return;
         var chef = Stealth.CurrentChef(GameManager.instance);
-        if (!chef || !chef.IsOwner || !chef.HeldRat || chef.HeldRat.NetworkObjectId != cast.Actor ||
+        if (!chef || !chef.IsOwner || ChefStun.Active(chef) || !chef.HeldRat || chef.HeldRat.NetworkObjectId != cast.Actor ||
             !BowlingRules.Newer(cast.Start, _last, chef.NetworkManager.ServerTime.Time, .4f))
             return;
         if (_holder != chef || _passenger != chef.HeldRat)
@@ -65,7 +65,7 @@ internal static class Tug
 
     private static void Released(NetworkBehaviourReference _, NetworkBehaviourReference __) => Unbind();
 
-    private static void Unbind()
+    internal static void Unbind()
     {
         if (_passenger)
             _passenger.HeldByVar.OnValueChanged -= Released;

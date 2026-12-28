@@ -14,6 +14,7 @@ public sealed partial class PairProbe
 {
     private const int FrameBytes = 236;
     private const int ReportBytes = 32;
+    private const int MealBytes = 21;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -21,6 +22,7 @@ public sealed partial class PairProbe
     private static Material[] _original;
     private static ShadowCastingMode[] _shadows;
     private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings;
+    private static int _readySent, _readyReceived;
     private static int _enter, _exit, _poseBits, _lobbyTraffic;
     private static double _enterAt, _leaveAt;
     private static bool _observing, _firstAccepted;
@@ -34,6 +36,7 @@ public sealed partial class PairProbe
         harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: Hook(nameof(BeforeReceive)),
             postfix: Hook(nameof(AfterReceive)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
+        harmony.Patch(AccessTools.Method(_session, "RequestMeal"), prefix: Hook(nameof(UnexpectedMeal)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
         InstallSteps(harmony);
     }
@@ -41,6 +44,7 @@ public sealed partial class PairProbe
     private static void ResetObservers()
     {
         _actions = _requests = _wireFrames = _wireBits = _wireErrors = _beatInstances = 0;
+        _readySent = _readyReceived = 0;
         _bellEvents = _leaks = _shakeCount = 0;
         _inSignal = _nativeTest = false;
         _step = default;
@@ -64,8 +68,12 @@ public sealed partial class PairProbe
         var frame = Advanced("Frame");
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} plugins={ProbeBuild.Version}");
-        Require("v20 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v20" &&
+        var meal = Advanced("MealIntent");
+        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)} plugins={ProbeBuild.Version}");
+        Require("v21 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
+            Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
+            Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
+        Require("v21 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v21" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 &&
@@ -74,11 +82,11 @@ public sealed partial class PairProbe
             Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
             Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
             Offset("TrapMeters") == 228);
-        Require("v20 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v21 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v20 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v21 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -90,6 +98,11 @@ public sealed partial class PairProbe
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
         int remaining = reader.Length - reader.Position;
+        if (remaining == MealBytes)
+        {
+            UnexpectedMeal();
+            return;
+        }
         if (remaining is not (5 or 8 or ReportBytes or FrameBytes))
         {
             if (remaining != 40)
@@ -103,20 +116,28 @@ public sealed partial class PairProbe
     private static void AfterReceive(ulong sender, byte[] __state)
     {
         var wire = __state;
-        if (wire == null || _stopped || Epoch == 0)
+        if (wire == null || _stopped)
             return;
         uint epoch = BitConverter.ToUInt32(wire, 0);
         if (Host)
         {
-            bool valid = wire.Length == 5 && wire[4] == 0 && epoch == Epoch && _chef &&
-                sender == _chef.OwnerClientId && sender != Net.LocalClientId;
-            if (valid)
+            // Ready can precede VerifyRound, when the cached chef is still the previous body.
+            int action = wire.Length == 5 ? wire[4] : -1;
+            bool valid = epoch != 0 && epoch == Epoch && sender != Net.LocalClientId && Net.ConnectedClients.ContainsKey(sender) &&
+                Game.GetControlledPlayerControllerForClient(sender) is ChefController chef && chef && chef.IsSpawned &&
+                chef.OwnerClientId == sender && chef.ControllingClientIdVar.Value == sender && !chef.IsBotVar.Value &&
+                (action == 4 ? _readyReceived == 0 && _actions == 0 : action == 0 && _observing && chef == _chef);
+            if (valid && action == 4)
+                _readyReceived++;
+            else if (valid)
                 _actions++;
             else
                 _wireErrors++;
-            Log($"RX action bytes={wire.Length} epoch={epoch} sender={sender} valid={valid}");
+            Log($"RX action={action} bytes={wire.Length} epoch={epoch} sender={sender} valid={valid}");
             return;
         }
+        if (Epoch == 0)
+            return;
         if (wire.Length != FrameBytes || epoch != Epoch || sender != NetworkManager.ServerClientId)
         {
             _wireErrors++;
@@ -158,12 +179,28 @@ public sealed partial class PairProbe
         _wireBits |= 1 << phase;
     }
 
-    private static void AfterRequest()
+    private static void UnexpectedMeal()
     {
-        if (!_observing)
+        _wireErrors++;
+        Check("unexpected meal request", false);
+    }
+
+    private static void AfterRequest(byte __0)
+    {
+        bool valid = Fresh && Epoch != 0 && OwnChef && Game.GetControlledPlayerController() is ChefController chef &&
+            chef && chef.IsOwner && chef.IsSpawned && !chef.IsBotVar.Value && chef.OwnerClientId == Net.LocalClientId &&
+            chef.NetworkObjectId == (ulong)Read(State, "Actor");
+        if (__0 == 4 && valid && !Host && _readySent == 0 && _requests == 0)
+            _readySent++;
+        else if (__0 == 0 && valid && _observing)
+            _requests++;
+        else
+        {
+            _wireErrors++;
+            Check("unexpected local action " + __0, false);
             return;
-        _requests++;
-        Log($"action via Session.RequestAction local={Net.LocalClientId} epoch={Epoch} frame={Time.frameCount}");
+        }
+        Log($"request action={__0} epoch={Epoch} sender={Net.LocalClientId} valid=True");
     }
 
     private static void VerifyRound(uint previous, int apiId)
@@ -359,7 +396,9 @@ public sealed partial class PairProbe
             Beats.SequenceEqual(ExpectedSteps) && _beatInstances == 7 && _shakeCount == 7 && _bellEvents == 0 && _leaks == 0 &&
             _bell.RingTimesVar.Value == _rings);
         Check("wire payloads and actor ownership", _wireErrors == 0 &&
+            _readySent == (!Host && OwnChef ? 1 : 0) && _readyReceived == (Host && !OwnChef ? 1 : 0) &&
             (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));
+        Log($"choice readySent={_readySent} readyReceived={_readyReceived} meals=0");
         Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} shakes={_shakeCount} bells={_bellEvents} leaks={_leaks} taskRings={_rings}->{_bell.RingTimesVar.Value}");
     }
 

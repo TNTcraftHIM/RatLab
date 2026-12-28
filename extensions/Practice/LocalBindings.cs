@@ -104,6 +104,12 @@ namespace RatLab.Advanced
                 FieldEffects.Play(cast);
         }
 
+        public static void RequestMeal(MealIntent meal)
+        {
+            if (API.Round.Active && GameManager.instance.GetControlledPlayerController() is RatController rat)
+                Devour.Start(rat, meal);
+        }
+
         public static void RequestReport(MoleView view)
         {
             var rat = Exercises.Mole;

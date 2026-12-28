@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.20' -or $meta.maps -ne $false -or
+if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.21' -or $meta.maps -ne $false -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted guest run.' }
 function Get-GuestLine([string]$pattern) {
@@ -27,7 +27,7 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($raw -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-GuestLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-GuestLine ' channel=ratlab\.advanced\.v20 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
+    $null = Get-GuestLine ' channel=ratlab\.advanced\.v21 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
     $seat = Get-GuestLine ' match epoch='
     if ($seat -cnotmatch ' match epoch=(\d+) local=(\d+) job=(Chef|Strongman|None) actor=(\d+) identity=(.+)$') { throw 'Bad identity' }
     $epoch,$client,$job,$body,$fingerprint = $Matches[1],$Matches[2],$Matches[3],$Matches[4],$Matches[5]
@@ -44,14 +44,14 @@ foreach ($role in 'host','one','two') {
     $seats.Add($job, "$body/$client")
     if ($identity -cne $fingerprint -or $identity.Split('|')[0] -cne $epoch -or $isHost -ne ($client -ceq '0') -or
         $cook -ne ($client -ceq $chefId)) { throw "$role mismatched chef, session or modules" }
-    $null = Get-GuestLine " plugins=0\.0\.20 maps=False MVID=$modules$"
+    $null = Get-GuestLine " plugins=0\.0\.21 maps=False MVID=$modules$"
     foreach ($stage in 'initial','final') {
         $null = Get-GuestLine " voice stage=$stage mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$"
     }
     foreach ($stage in 'baseline','exit') {
         $null = Get-GuestLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($test in 'v20 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
+    foreach ($test in 'v21 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
         'partial meal grants no energy','one native meal grants private power','non-host chef and two real rats',
         'guest signed displacement 1','guest signed displacement 3','replacement and ordinary taunt cause no motion or extra debit',
         'guest route clean and ownership unchanged','lobby retires match','no NGO bindings after disconnect') {
