@@ -37,12 +37,12 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RushRejection host 'channel=ratlab\.advanced\.v23' 'channel=ratlab.advanced.v22' 'channel='
-    Test-RushRejection $seats.Chef 'plugins=0\.0\.23 ' 'plugins=0.0.22 ' 'plugins='
+    Test-RushRejection host 'channel=ratlab\.advanced\.v24' 'channel=ratlab.advanced.v23' 'channel='
+    Test-RushRejection $seats.Chef 'plugins=0\.0\.24 ' 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection $seats.Chef ' meal=21 ' ' meal=17 ' 'channel='
     Test-RushRejection $seats.None ' intent=17' ' intent=16' 'channel='
-    Test-RushRejection $seats.Strongman ' OK v23 meal 17 \+ epoch 4' ' FAIL unexpected meal request' 'unexpected errors'
-    Test-RushRejection host ' OK v23 wire sizes' ' unexpected packet bytes=21 sender=1' 'unexpected errors'
+    Test-RushRejection $seats.Strongman ' OK v24 meal 17 \+ epoch 4' ' FAIL unexpected meal request' 'unexpected errors'
+    Test-RushRejection host ' OK v24 wire sizes' ' unexpected packet bytes=21 sender=1' 'unexpected errors'
     Test-RushRejection $seats.Strongman ' payload=236 ' ' payload=218 ' 'payload='
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'
     Test-RushRejection $seats.Strongman 'score=0->1 amount=100 energy=100' 'score=0->1 amount=100 energy=95' 'meal id='

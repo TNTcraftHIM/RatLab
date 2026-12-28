@@ -4,8 +4,11 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+$version = Get-TrioVersion
+$versionPattern = [regex]::Escape($version)
 $meta=Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.RoomTrio' -or $meta.pluginVersion -cne '0.0.23' -or $meta.maps -ne $true -or
+if ($meta.scope -cne 'RatLab.RoomTrio' -or $meta.pluginVersion -cne $version -or $meta.maps -ne $true -or
     $meta.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'room-cage' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {throw 'Invalid or aborted room trio'}
 function Get-RoomRecord([string]$Pattern) {
@@ -25,7 +28,7 @@ foreach($role in 'host','one','two'){
     if($errors.Count){throw "$role errors $($errors | Select-Object -First 3)"}
     $lines=@($raw -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null=Get-RoomRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null=Get-RoomRecord ' roomChannel=ratlab\.rooms\.7\.0\.0\.23 bytes=6$'
+    $null=Get-RoomRecord " roomChannel=ratlab\.rooms\.7\.$versionPattern bytes=6$"
     $row=Get-RoomRecord ' identity local='
     if($row -cnotmatch ' identity local=(\d+) seat=(chef|prisoner|helper) actor=(\d+) value=(.+)$'){throw 'invalid identity'}
     $client,$seat,$body,$stamp=$Matches[1],$Matches[2],$Matches[3],$Matches[4]
@@ -50,7 +53,7 @@ foreach($role in 'host','one','two'){
     }
     $chef=$seat -ceq 'chef'
     if($identity -cne $stamp -or $chef -ne ($role -ceq 'host')){throw "$role inconsistent world"}
-    $null=Get-RoomRecord " plugins=0\.0\.23 maps=True MVID=$modules$"
+    $null=Get-RoomRecord " plugins=$versionPattern maps=True MVID=$modules$"
     $configs=@($lines -cmatch ' config mode=')
     $firstConfig=if($chef){'mode=3 layout=4'}else{'mode=0 layout=0'}
     if($configs.Count -ne 2 -or $configs[0] -cnotmatch " config $firstConfig advanced=False$" -or

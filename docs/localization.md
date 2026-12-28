@@ -30,7 +30,7 @@
 | 策反身份 | 内鬼鼠 Mole |
 | 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、投掷手 Bowler、追猎者 Hunter |
 
-### v23 的设置与提示
+### v24 的设置与提示
 
 开局[职业教学](../src/RatLab.Advanced/RoleIntro.cs)使用[中英文词表](../src/RatLab.Advanced/Text/intro.tsv)，按当前键位显示 8 秒。改键、换输入设备、切语言或百变轮换时核对教学文字是否刷新，原 8 秒期限不延长。当前设备没有绑定操作时，显示“未绑定”。另查被策反者的提示、报点姓名与报空提示。
 

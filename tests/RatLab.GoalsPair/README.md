@@ -19,7 +19,7 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v23-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v24-Update.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Run
 ~~~

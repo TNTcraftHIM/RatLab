@@ -17,7 +17,7 @@ $dest = Resolve-TrioDestination $Destination
 $roles = 'host','one','two'
 if (@(Get-ChildItem -LiteralPath $dest -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Refusing linked files.' }
 $meta = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
-$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$version = Get-TrioVersion
 if (!$version -or $meta.scenario -cne $Scenario -or $meta.pluginVersion -cne $version -or
     $meta.maps -isnot [bool] -or $meta.guestChef -isnot [bool] -or $meta.sha256 -notmatch '^[0-9a-f]{64}$') {
     throw "Expected prepared $Scenario trio for version $version."

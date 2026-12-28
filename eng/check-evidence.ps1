@@ -6,7 +6,7 @@ $temp = [IO.Path]::GetTempPath()
 & "$tests/RatLab.LocalPair/Test-PairEvidence.ps1"
 & "$tests/RatLab.LobbyPair/Test-LobbyEvidence.ps1" -Destination $temp
 $rooms = Join-Path $tests 'RatLab.RoomsPair'
-foreach ($group in 'Rooms', 'Combo', 'Drawings', 'Remix') {
+foreach ($group in 'Rooms', 'Combo', 'Drawings', 'Remix', 'Interrupt') {
     & "$rooms/Test-$($group)Evidence.ps1" -Destination $temp
 }
 & "$rooms/Test-RemixEvidence.ps1" -Destination $temp -CaptureOnly

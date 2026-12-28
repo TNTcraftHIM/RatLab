@@ -62,11 +62,12 @@ internal sealed class RoomSync : IDisposable
     internal bool AllLoaded(List<ulong> completed) => _host && completed != null &&
         new HashSet<ulong>(completed).SetEquals(_players.Keys);
 
-    internal bool CancelLoad()
+    internal bool CancelLoad(bool ownsMask)
     {
-        // 每个客机都会监听开局，只有参与地图协商的连接或读图失败的房主负责取消。
+        // 房主读图失败不会发送提议。此时客机只能撤销本次原生过场实际打开的遮罩。
         // 断线后消息管理器可能已释放。若已换连接或等待名单，不能动新房的过场。
-        if (_disposed || (!Offered && !InvalidHostMap) || !_game || !ReferenceEquals(_game, GameManager.instance) ||
+        if (_disposed || (!Offered && !(_host ? InvalidHostMap : ownsMask)) ||
+            !_game || !ReferenceEquals(_game, GameManager.instance) ||
             !_net || !ReferenceEquals(_net, NetworkManager.Singleton) ||
             (_net.CustomMessagingManager != null && !ReferenceEquals(_messages, _net.CustomMessagingManager)) ||
             (_net.IsConnectedClient && !_net.ShutdownInProgress && !Current(_game)) ||

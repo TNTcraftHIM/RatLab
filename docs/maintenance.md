@@ -17,7 +17,7 @@
 只查朋友传来的 ZIP 时保留原件。Windows 自带命令可直接核对文件摘要和整个归档目录。把路径换成实际文件。
 
 ~~~powershell
-$file = (Get-Item -LiteralPath './RatLab-v23-Update.zip').FullName
+$file = (Get-Item -LiteralPath './RatLab-v24-Update.zip').FullName
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 tar -tf $file
 ~~~
@@ -26,7 +26,7 @@ tar -tf $file
 
 到这里没有解压、加载、执行或替换任何插件。查包无需执行打包入口或双端准备。后者会编译探针并新建两个副本，只提取指定的插件路径，不能代替完整的归档清单检查。
 
-**带地图的更新包**名为 `RatLab-v23-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
+**带地图的更新包**名为 `RatLab-v24-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
 
 ### 本地打包
 
@@ -42,17 +42,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。传给构建或打包入口的相对游戏路径按调用目录解析。
 
-`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v23.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v23-WithMaps.zip` 和 `RatLab-v23-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。升级后由房主在原餐厅大厅进入“地图玩法 → 地图模式”重新选择。拼房挑战和原房重组须关闭进阶。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
+`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v24.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v24-WithMaps.zip` 和 `RatLab-v24-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。升级后由房主在原餐厅大厅进入“地图玩法 → 地图模式”重新选择。拼房挑战和原房重组须关闭进阶。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
 
 `RatLab-Docs/README.en.md` 是[英文上手指南](install.en.md)。[内置词表](localization.md)由各个插件单独打包，不依赖外部语言文件。准备公开上架见[分发核对](distribution.md)。
 
-已有兼容的加载器时，退出后将 `RatLab-v23-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
+已有兼容的加载器时，退出后将 `RatLab-v24-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
 
 分发以这一次生成的 `SHA256SUMS.txt` 为准。本次生成的单模块包、完整包、更新包及可选地图包全部验证通过后才替换，清单最后写入。其他旧包和个人文件可能仍留在目录中，不要整目录分发。脚本在替换异常时按逆序回滚。若断电留下 `.artifacts/.dist-publishing`，先排除正在打包的进程，再比对上次清单并保留可恢复的原件。详见[玩家安装与回退](install.txt)。
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)由房主从“地图玩法 → 地图模式”选择。当前[地图协议](protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.23`。旧候选包也可能显示 `0.0.23`。所有玩家都应安装同一份六插件包，客机不用改本机地图预设。
+[地图扩展](../extensions/RatLab.Rooms/README.md)由房主从“地图玩法 → 地图模式”选择。当前[地图协议](protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.24`。先核对六个插件均为 `0.0.24`。所有玩家都应安装同一份六插件包，客机不用改本机地图预设。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -65,7 +65,9 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 - **联机**用房主游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。按需创建普通目录，不用目录联接或符号链接。每局开局读取一次。客机只在内存中接收和校验。重启一局后再核对更换的文件。
 - **单机**用练习副本根目录下的 `Layouts/Practice.room`。按反斜杠键读取。`-Candles` 练双人桌和长桌各吹灭一支蜡烛，`-CoffeeReturn` 练咖啡机鼠药和空瓶压夹。两项都不进入联机任务池。
 
-已有[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
+v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。v24 复验另记。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
+
+**提前返厅后仍被加载画面挡住。** 房主自带图无效时，正常加载会保留原餐厅。另有一种情况是原生加载遮罩刚出现，房间便被强制送回大厅。v24 修复了客机已在大厅却仍被本次遮罩挡住的问题。复核时区分正常回退、提前中断和下一局重新加载。尚未确认此前的全员黑屏与此问题同源。若再次发生，请按下方说明在重启前保留各端日志。
 
 ## 分层验证
 
@@ -127,18 +129,18 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K、P 和大力士抛起队友的台阶会用到练习柜，切回等号后检查柜体和碰撞均已移除。
 
-真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v23 插件（0.0.23），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、三项新增主线进度和下一局重置。按[本版重点](playtest.md#本版重点)核对大力士冲锋方向、拉扯时的反向控制与持有关系、追猎加耗、夹伤处理与短痛叫、题面同步、双厕入池条件和留缝计时。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃，按 B1～B4 核对投掷手瞄准、松键、碰撞和耗药。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v24 插件（0.0.24），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、三项新增主线进度和下一局重置。按[本版重点](playtest.md#本版重点)核对大力士冲锋方向、拉扯时的反向控制与持有关系、追猎加耗、夹伤处理与短痛叫、题面同步、双厕入池条件和留缝计时。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃，按 B1～B4 核对投掷手瞄准、松键、碰撞和耗药。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
 [双端验收工具](../tests/RatLab.LocalPair/README.md)不装进普通游戏。它在全新的目录内创建两个独立副本，只使用本机回环通信。Windows 下设置好 `RATLAB_GAME_DIR`，按前文准备加载器。以下命令直接核对已经打好的包，没有重新打包步骤。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v23-Update.zip -Destination ./.artifacts/v23-pair
-./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/v23-pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v24-Update.zip -Destination ./.artifacts/v24-pair
+./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/v24-pair
 ~~~
 
-将目标 ZIP 和同一次打包的可信 `SHA256SUMS.txt` 放在一起，先确认来源、哈希和磁盘空间。第二条加 `-CheckOnly` 可只核对隔离副本。完整测试会运行三局，交换厨师身份，退回大厅并切断后重连。先比对两端实际加载模块，再检查同局号、个人消息、实体渲染、渐隐与渐显的定位铃、完全隐身期间的声音和显形后 8 秒冷却，最后读取两份日志。这三局只开侦察员与隐行者。v23 核对 236 字节状态包、32 字节报点请求、41 项参数、任务方案和法阵。两端应收到 `TrapMeters = −1`，追猎截止时间、关押数与内鬼编号应为 0。这些初值不能证明实际施放或处理夹伤。大力士的 21 字节吃鼠请求、冲锋、追猎、鼠夹、策反、报点、投掷、伪装和任务锁定另测。只看进程退出码可能漏掉原版异常。可在不启动游戏的情况下执行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1`，验证校验器能发现错局、错人和缺失记录。它不能评价真实玩家选择、Steam 邀请或听感。
+将目标 ZIP 和同一次打包的可信 `SHA256SUMS.txt` 放在一起，先确认来源、哈希和磁盘空间。第二条加 `-CheckOnly` 可只核对隔离副本。完整测试会运行三局，交换厨师身份，退回大厅并切断后重连。先比对两端实际加载模块，再检查同局号、个人消息、实体渲染、渐隐与渐显的定位铃、完全隐身期间的声音和显形后 8 秒冷却，最后读取两份日志。这三局只开侦察员与隐行者。v24 核对 236 字节状态包、32 字节报点请求、41 项参数、任务方案和法阵。两端应收到 `TrapMeters = −1`，追猎截止时间、关押数与内鬼编号应为 0。这些初值不能证明实际施放或处理夹伤。大力士的 21 字节吃鼠请求、冲锋、追猎、鼠夹、策反、报点、投掷、伪装和任务锁定另测。只看进程退出码可能漏掉原版异常。可在不启动游戏的情况下执行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1`，验证校验器能发现错局、错人和缺失记录。它不能评价真实玩家选择、Steam 邀请或听感。
 
 ### 三端检查
 
@@ -170,7 +172,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 退出后移出四个 RatLab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
 | 房间人数显示不一致 | 分别记录 Steam 成员数与实际连接数 | 让好友从游戏内列表加入，单独复现直接邀请 |
 | 同一人连续当厨师 | 查原版随机选人或点名设置 | 由原版选人，不根据上局结果调整 |
-| 看不到职业 | 核对普通对抗模式、房主开关和本机 API、Advanced 版本 | 开局前在“模组状态”核对各人模块详情。房主无需等报告即可开局。未装 Advanced 看不到本地进阶界面。共用频道的不同补丁可能互收消息，实际规则仍可能不同。核对本机是否收到 `ratlab.advanced.v23` 的有效 Match 帧 |
+| 看不到职业 | 核对普通对抗模式、房主开关和本机 API、Advanced 版本 | 开局前在“模组状态”核对各人模块详情。房主无需等报告即可开局。未装 Advanced 看不到本地进阶界面。共用频道的不同补丁可能互收消息，实际规则仍可能不同。核对本机是否收到 `ratlab.advanced.v24` 的有效 Match 帧 |
 | 大厅没显示鼠职或厨师流派 | 等确定厨师后查看本局身份 | 正式对局开局自动分配鼠职，厨师最多 8 秒内从至多三个候选中选一个，超时保留第一项。想练指定角色，进[独立练习房](../extensions/Practice/README.md)选项目，在第 6 项可按 V 换流派 |
 | 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、技能鼠上限、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认 3 个名额。全员职业忽略上限，但只允许启用的侦察员、欺诈师和飞鼠重复。六种厨师流派都关闭时无主技能。单鼠局只开牧羊人时也没有主技能 |
 | 唯一一只技能鼠没有抽到游侠 | 区分开局只有一只鼠和多人只有一个名额 | 按名额分配时，单鼠有名额就优先抽启用的游侠，排除魔术师和傀儡师。多鼠单名额时从所有启用职业中等概率抽取。中途减员不换职 |

@@ -10,12 +10,27 @@ internal enum Course
 }
 
 internal enum PracticeBall { Live, Corpse, Poison, Gun, Cheese }
+internal enum TaskLesson { None, Candles, CoffeeReturn, LastCall }
 
 internal static class TrainingRules
 {
     internal const string Shortcuts = "1234567890-=XJKPBUINOM,./[];'`";
     public static bool Ready(bool host, bool localTransport, bool practice, int participants, bool inGame)
         => host && localTransport && practice && participants == 1 && inGame;
+
+    // 专用任务只在启动时选一次。验证入口只认对应的 -check，普通入口不注册自检补丁。
+    internal static TaskLesson SelectTask(string[] args)
+    {
+        bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
+        if (Has("-ratlab-template"))
+            return TaskLesson.None;
+        string suffix = Has("-ratlab-verify") ? "-check" : "";
+        if (Has("-ratlab-candles" + suffix))
+            return TaskLesson.Candles;
+        if (Has("-ratlab-coffee-return" + suffix))
+            return TaskLesson.CoffeeReturn;
+        return Has("-ratlab-last-call" + suffix) ? TaskLesson.LastCall : TaskLesson.None;
+    }
 
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;

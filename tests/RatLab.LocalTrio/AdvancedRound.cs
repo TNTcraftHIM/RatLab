@@ -37,10 +37,10 @@ public sealed partial class TrioProbe
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var meal = Advanced("MealIntent");
-        Require("v23 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == 21 && Marshal.SizeOf(meal) == 17 &&
+        Require("v24 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == 21 && Marshal.SizeOf(meal) == 17 &&
             Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
             Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
-        Require("v23 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v23" &&
+        Require("v24 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v24" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "CastBytes") == 40 &&

@@ -4,12 +4,12 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 从成品复跑
 
-只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v23-Update.zip -CheckPackage`。它核对 ZIP 摘要和四个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
+只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v24-Update.zip -CheckPackage`。它核对 ZIP 摘要和四个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
 
 使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v23-Update.zip -Destination ./.artifacts/pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v24-Update.zip -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
@@ -21,7 +21,7 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 第一、三局的客机厨师在能操作后各发一次操作码 4，房主按当前厨师、发送连接和局号核对。第二局房主自己当厨师，只有一种流派时不发就绪请求。每局三次操作码 0 单独统计，不能用就绪请求补足。另核对 21 字节进食请求和 17 字节意图的字段偏移。本场景不得发起或收到进食请求。
 
-四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v23](../../docs/protocol.md) 的频道 `ratlab.advanced.v23`、236 字节状态包和 32 字节内鬼鼠请求的布局。即使频道相同，也不能混用不同版本。
+四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v24](../../docs/protocol.md) 的频道 `ratlab.advanced.v24`、236 字节状态包和 32 字节内鬼鼠请求的布局。即使频道相同，也不能混用不同版本。
 
 房主只开放侦察员与隐行者，客机本地关闭进阶。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 

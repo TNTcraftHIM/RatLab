@@ -26,7 +26,7 @@ public sealed partial class TrioProbe
         "guest-map" => 4,
         "drawings" => 3,
         "missing" or "remix" or "reconnect" or "player-maps" => 2,
-        _ when Capture => 2,
+        _ when Capture || Interrupt => 2,
         _ => 1
     };
     private static int Layout => _singleLayout >= 0 ? _singleLayout : 4;
@@ -56,7 +56,7 @@ public sealed partial class TrioProbe
             _singleSpot = _scenario[1] - '0';
         }
         _remix = _singleLayout >= 0 || _scenario == "remix" || _reconnect;
-        if (!Combo && !Trial && !Drawings && !GuestMap && _scenario is not ("both" or "missing"))
+        if (!Interrupt && !Combo && !Trial && !Drawings && !GuestMap && _scenario is not ("both" or "missing"))
             throw new ArgumentException("Invalid test case.");
     }
 
@@ -95,7 +95,7 @@ public sealed partial class TrioProbe
         selected.Value = mode;
         variant.Value = room;
         plan.Value = layout;
-        int map = Host && mode == 2 ? GuestMap ? 4 : Drawings ? _round : 0 : 0;
+        int map = Host && mode == 2 ? (GuestMap || BadDrawing ? 4 : Drawings || Interrupt ? _round : 0) : 0;
         drawing.Value = map;
         Require(selected.Value == mode && variant.Value == room && plan.Value == layout && drawing.Value == map,
             "map settings accepted");

@@ -15,8 +15,8 @@ function New-ComboLog([string]$role) {
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"
-    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.23"}
-    "$prefix r=0 version=0.0.23 modules=$ids rooms=$dll"
+    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.24"}
+    "$prefix r=0 version=0.0.24 modules=$ids rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
         $p="$prefix r=$r"
         $adv = $r -lt $rounds
@@ -72,7 +72,7 @@ foreach ($mode in 'combo','combo-missing') {
         $logs[$role]=($lines+"[Rooms17] $role r=$($rounds+1) PASS checks=$checks token=$token") -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.23
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.24
     $faults = @{
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
@@ -86,7 +86,7 @@ foreach ($mode in 'combo','combo-missing') {
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             $failed=$false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.23 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.24 }
             catch { $failed=$true; $rejected++ }
             if (!$failed) {throw "Accepted invalid $mode $role record for $($fault.Key)"}
         }

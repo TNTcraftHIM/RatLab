@@ -8,6 +8,30 @@ namespace RatLab.Tests;
 
 public class TrainingRulesTests
 {
+    [Theory]
+    [InlineData("-ratlab-candles", "Candles")]
+    [InlineData("-ratlab-coffee-return", "CoffeeReturn")]
+    [InlineData("-ratlab-last-call", "LastCall")]
+    public void DedicatedTaskAndVerificationFlagsStaySeparate(string flag, string name)
+    {
+        var expected = Enum.Parse<TaskLesson>(name);
+        Assert.Equal(expected, TrainingRules.SelectTask(new[] { "-ratlab-practice", flag }));
+        Assert.Equal(expected, TrainingRules.SelectTask(new[] { flag + "-check", "-ratlab-verify" }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-verify", flag }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { flag + "-check" }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-template", "TwinLocks", flag }));
+    }
+
+    [Fact]
+    public void ConflictingFlagsCannotRegisterTwoTaskLessons()
+    {
+        string[] flags = { "-ratlab-last-call", "-ratlab-coffee-return", "-ratlab-candles" };
+        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(flags));
+        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(flags.Reverse().ToArray()));
+        Assert.Equal(TaskLesson.CoffeeReturn, TrainingRules.SelectTask(flags[..2]));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-practice", "-ratlab-coffee-check" }));
+    }
+
     [Fact]
     public void NewRatShortcutsPreserveExistingCourses()
     {

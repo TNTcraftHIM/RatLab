@@ -38,6 +38,16 @@ public sealed partial class TrioProbe
         _sync = api.GetType("RatLab.API.LobbySync", true);
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.2", "channel ratlab.lobby.2");
+        if (Host || !_missing)
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v24");
+        if (_maps)
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.24");
+    }
+
+    private static void CheckChannel(string plugin, string type, string expected)
+    {
+        var sync = Chainloader.PluginInfos[plugin].Instance.GetType().Assembly.GetType(type, true);
+        Require((string)AccessTools.Field(sync, "Channel").GetRawConstantValue() == expected, "channel " + expected);
     }
 
     private static string Snapshot => (string)AccessTools.Property(_sync, "Snapshot").GetValue(null);

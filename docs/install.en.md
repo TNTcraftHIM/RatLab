@@ -1,26 +1,26 @@
-# Rat Lab v23 · Experimental quick start
+# Rat Lab v24 · Experimental quick start
 
-Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.23
+Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.24
 
-Use the same v23 build on every PC. See **Optional maps** below for the scope of local multiplayer testing.
+Use the same v24 build on every PC. See **Optional maps** below for the scope of local multiplayer testing.
 
-**For Advanced Versus, install the same four v23 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v23`. For player limits and rescue options alone, only the host needs API, Config and QoL.
+**For Advanced Versus, install the same four v24 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v24`. For player limits and rescue options alone, only the host needs API, Config and QoL.
 
 ## Install or update
 
 1. Close the game. Back up Rat Lab plugins outside the game folder. Move out duplicates and legacy files (`RatLab.dll`, `RatLab.Multiplayer.dll`). For v8 or earlier, move out all old Rat Lab plugins.
 2. Extract **one** ZIP into the folder containing `Rat Game.exe`.
-   - **First install** — `RatLab-v23.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
-   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v23-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change. If you have older copies of MapLoader and Rooms, move them out or use the six-plugin map update below.
-3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.23.
+   - **First install** — `RatLab-v24.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
+   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v24-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change. If you have older copies of MapLoader and Rooms, move them out or use the six-plugin map update below.
+3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.24.
 
-The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v23.zip`. The four core plugins run without the optional map modules or the practice room.
+The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v24.zip`. The four core plugins run without the optional map modules or the practice room.
 
 ## Optional maps
 
-Use the same six-plugin build on every PC. Extract `RatLab-v23-WithMaps.zip` into the folder containing `Rat Game.exe`. If BepInEx is already installed, use `RatLab-v23-WithMaps-Update.zip` and **replace all** matching files. To add just the two map plugins to the current four-plugin build, use `RatLab-Maps.zip`.
+Use the same six-plugin build on every PC. Extract `RatLab-v24-WithMaps.zip` into the folder containing `Rat Game.exe`. If BepInEx is already installed, use `RatLab-v24-WithMaps-Update.zip` and **replace all** matching files. To add just the two map plugins to the current four-plugin build, use `RatLab-Maps.zip`.
 
-This build uses `ratlab.rooms.7.0.0.23`. Older previews may also display `0.0.23`. If anyone has an earlier preview, install the same six-plugin update on every PC.
+The map channel is `ratlab.rooms.7.0.0.24`. Every host and guest needs the same v24 six-plugin package. Replace the older set on every PC before playing.
 
 1. The host selects the original restaurant in Versus with one human chef. In the lobby, press **F8 → Mod status**. Check the four core plugins plus MapLoader and Rooms.
 2. Under **Advanced Versus**, turn **Enable Advanced Versus** off for Room shuffle challenge or Remixed restaurant. You can leave it on for Restaurant shortcut.
@@ -44,7 +44,9 @@ Set **Maps → Map mode → Room shuffle challenge**, then **Room map → Host d
 
 Choose **Original restaurant** (Mode 0) to restore the regular map. If a mode is incompatible with the current settings or not all clients acknowledge the map, the game keeps the original restaurant. Late joiners must wait until the lobby returns.
 
-**Local checks.** Two game processes on one PC completed the objectives on all three built-in maps, two host drawings and 12 remixed layout and bell combinations. We tested both shortcuts with and without Advanced, generated rooms, reconnection and fallback. On Staggered Stockrooms we also checked a three-seat rescue and a four-seat load, movement and return to lobby. Some checks started by the objective. Cross-PC Steam play, unaided navigation and large lobbies remain untested.
+**Early return to the lobby.** v24 fixes a loading screen that could stay over a guest’s lobby when the host’s `Practice.room` was invalid and the game was forced back just as loading began. Whether this explains earlier reports of everyone seeing a black screen is unknown.
+
+**Test coverage.** The v23 map baseline covered 30 groups and 52 rounds with two game processes on one PC, including interrupted loads and fallback cases. Separate checks in Staggered stockrooms covered a three-player capture, caging and rescue, and a short four-player session. v24 results are recorded separately.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 
@@ -169,10 +171,11 @@ The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in you
 | **Backtick** | Open a solo preview of Remixed restaurant. Press **G** to cycle through all six layouts. |
 | **K** / **=** | **K** starts microwave practice. **=** starts the restaurant tour. Press **T** to visit the next station. |
 
-For solo testing, put the export in `Layouts/Practice.room` under the practice copy and press **Backslash**. To share the same layout with friends, also place it under the host’s `BepInEx/config/RatLab/Layouts/` directory as described above. The following two drills are solo only.
+For solo testing, put the export in `Layouts/Practice.room` under the practice copy and press **Backslash**. To share the same layout with friends, also place it under the host’s `BepInEx/config/RatLab/Layouts/` directory as described above. These drills are solo only.
 
 - In the candle drill, blow out one candle at a table for two and one at a long table. Press **T** to switch tables.
 - In the coffee drill, use the poison on the coffee machine. Press **G** to try the empty bottle on a trap, or **T** to try sleeping pills.
+- In Last Call, open a beer tap. At 80%, aim at the stream and drink to help finish. A fully drunk rat gets no bonus. Press **T** to aim, **V** to switch sides and **R** to retry.
 
 ## Language
 

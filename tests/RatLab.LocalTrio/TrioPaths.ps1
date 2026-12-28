@@ -1,5 +1,11 @@
 #Requires -Version 7.0
 
+function Get-TrioVersion {
+    $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+    if ($version -cne '0.0.24') { throw 'Review the v24 protocol checks before changing version.' }
+    return $version
+}
+
 function Resolve-TrioDestination([string]$Path) {
     $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
     $dest = [IO.Path]::GetFullPath($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)).TrimEnd('\')

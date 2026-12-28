@@ -1,0 +1,88 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$Destination)
+$ErrorActionPreference = 'Stop'
+$folder = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-interrupt-' + [guid]::NewGuid().ToString('N')))).FullName
+Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption records only. No game has been launched.'
+$checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
+$version = '0.0.24'
+$ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
+$rooms = [guid]::NewGuid().ToString('N')
+$count = 0
+foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop') {
+    $token='rooms17_'+[guid]::NewGuid().ToString('N')
+    Set-Content -LiteralPath "$folder/$token-permit" -Value $mode -Encoding ascii
+    $api=if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
+    $target=if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'menu' } else { 'lobby' }
+    $same=$target -ceq 'lobby'
+    $native=if ($same) { 'GameScreen' } else { 'StartScreen' }
+    $offered=$mode -cnotin 'interrupt-bad','interrupt-baddrop'
+    $code=if ($offered) {1000001} else {0}
+    $guest = if ($same) { 1 } else { 2 }
+    foreach ($role in 'host','one') {
+        $invalid = !$offered -and $role -ceq 'host'
+        $actor=if ($role -ceq 'host') {'rat'} else {'chef'}
+        $prefix="[Rooms17] $role"
+        $lines=@(
+            "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
+            "$prefix r=0 channel=ratlab.rooms.7.$version"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v24"
+            "$prefix r=0 version=$version modules=$ids rooms=$rooms"
+            "$prefix r=0 OK silent, local transport, isolated profile"
+            "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
+            if ($role -ceq 'host') { "$prefix r=1 INTERRUPT api=$api ready=2 pending=True built=0" }
+            "$prefix r=1 OBSERVED screen=$native mask=False visible=False waiting=False sync=False active=False"
+            "$prefix r=1 CLEAN to=$target mask=False waiting=False sync=False active=False sameConnection=$same"
+            if (!$same) { "$prefix r=2 OK new network session after restart" }
+            if (!$same) { "$prefix r=2 SESSION index=2 fresh=True guest=$guest" }
+            "$prefix r=2 STOCK role=$actor control=True mask=False waiting=False active=False goals=4"
+            "$prefix r=2 identity=native|$($guest):352|0:351|PushBottle,OverflowSinkKitchen,EmptyBeerTaps,RingBell,ChewCables|-222,0,-680|-143,130,290|-535,23,-769"
+            "$prefix r=2 OK both peers agree on map, stations, players, cards"
+            "$prefix r=2 RETURN count=4 enabled=False shortcut=0"
+            "$prefix r=3 OK clean exit"
+            "$prefix r=3 PASS checks=33 token=$token"
+        )
+        Set-Content -LiteralPath "$folder/$token-$role.log" -Encoding utf8 -Value $lines
+    }
+    & $checker -Destination $folder -Token $token -PluginVersion $version
+    foreach ($role in 'host','one') {
+        $log = "$folder/$token-$role.log"
+        $before=Get-Content -LiteralPath $log -Encoding utf8 -Raw
+        $broken = @(
+            $before.Replace('visible=True','visible=False')
+            $before.Replace('visible=False','visible=True')
+            $before.Replace('OBSERVED screen=','SKIPPED screen=')
+            $before.Replace("offered=$offered","offered=$(!$offered)")
+            $before.Replace('built=0','built=1')
+            $before.Replace('mask=False','mask=True')
+            $before.Replace('waiting=False','waiting=True')
+            $before.Replace('sync=False','sync=True')
+            $before.Replace('control=True','control=False')
+            $before.Replace('rooms.7.','rooms.6.')
+            $before.Replace('advanced.v24','advanced.v0')
+            $before.Replace("version=$version",'version=0.0.0')
+            $before.Replace('PASS checks=','FAIL checks=')
+            $before.Replace("sameConnection=$same","sameConnection=$(!$same)")
+            $before.Replace('goals=4','goals=2')
+            $before.Replace('PushBottle','PlayTape')
+            $before.Replace('-535,23,-769','-535,23,-768')
+            $before.Replace($token,'rooms17_'+[guid]::NewGuid().ToString('N'))
+            $before.Replace($rooms,[guid]::NewGuid().ToString('N'))
+            $before.Replace('STOCK role=','CLEAN role=')
+            $before + "[Rooms17] $role r=3 FAIL peer exit"
+            if ($role -ceq 'host') { $before.Replace('ready=2 pending=True','ready=1 pending=False') }
+            if (!$same) { $before.Replace('new network session','reused session') }
+            if (!$same) { $before.Replace("guest=$guest",'guest=3') }
+        )
+        foreach ($bad in $broken) {
+            if ($bad -ceq $before) { throw "Missing synthetic field for $mode $role" }
+            Set-Content -LiteralPath $log -Encoding utf8 -Value $bad
+            $rejected=$false
+            try { & $checker -Destination $folder -Token $token -PluginVersion $version } catch { $rejected=$true }
+            if (!$rejected) { throw "Accepted synthetic error $mode $role at case $count" }
+            $count++
+        }
+        Set-Content -LiteralPath $log -Encoding utf8 -Value $before
+    }
+}
+Write-Host "Synthetic only. Four valid scenarios, $count altered evidence records rejected."

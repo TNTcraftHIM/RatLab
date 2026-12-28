@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [ValidateSet('All','Both','Missing','Drawings','MissingDrawing','GuestMap','MissingGuestMap','PlayerMaps','Combo','ComboMissing',
+                 'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
                  'Capture','CaptureD','CaptureE','CaptureF','CaptureOpen','CaptureDrop')][string]$Scenario = 'All',
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
@@ -15,8 +16,10 @@ $target = Resolve-TrioDestination $Destination
 if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
 $manifest = Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$stem = 'RatLab-v' + ([version]$version).Build
 if (!$version -or $manifest.scope -cne 'RatLab.RoomsPair' -or $manifest.pluginVersion -cne $version -or
-    $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $manifest.package -cne "$stem-WithMaps-Update.zip" -or $manifest.basePackage -cne "$stem-Update.zip" -or
+    $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or $manifest.baseSha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.hashes['Rat Game_Data/Managed/Assembly-CSharp.dll'] -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
     throw 'Unexpected rooms fixture or game version.'
 }
@@ -65,6 +68,8 @@ function Invoke-RoomsCase([string]$Mode) {
                 throw "Source layout mismatch. Prepare a fresh fixture for $fixture"
             }
         }
+    }
+    if ($Mode -cin 'guest-map','missing-guest-map','player-maps' -or $Mode.StartsWith('interrupt-')) {
         foreach ($folder in $folders.Values) {
             if (Test-Path -LiteralPath "$target/$folder/BepInEx/config/RatLab/Layouts/Practice.room") {
                 throw "Existing layout left untouched in $folder. Use a fresh isolated fixture."
@@ -113,6 +118,9 @@ function Invoke-RoomsCase([string]$Mode) {
     }
     if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Rooms pair failed. Check $token-*.log" }
     & "$PSScriptRoot/Check-RoomsEvidence.ps1" -Destination $target -Token $token -PluginVersion $version
+}
+foreach ($case in 'Bad','BadDrop','Return','Drop') {
+    if ($Scenario -in 'Interrupt',$case) { Invoke-RoomsCase ('interrupt-' + $case.ToLowerInvariant()) }
 }
 if ($Scenario -in 'Capture','CaptureD') { Invoke-RoomsCase 'capture-d' }
 if ($Scenario -in 'Capture','CaptureE') { Invoke-RoomsCase 'capture-e' }

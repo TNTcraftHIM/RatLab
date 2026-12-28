@@ -12,6 +12,10 @@ if (!$PluginVersion) {
     if (!$PluginVersion) { throw 'Supply -PluginVersion for standalone log checks.' }
 }
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
+if ($mode.StartsWith('interrupt-')) {
+    & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
+    return
+}
 if ($mode -cin 'combo','combo-missing') {
     & "$PSScriptRoot/Check-ComboEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return

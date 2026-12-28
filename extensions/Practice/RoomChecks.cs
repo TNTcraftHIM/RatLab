@@ -11,6 +11,21 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
+    // 陪练生成后才切回原版两张揭晓和计分。每课保留自己的顺序、锁定时长及机关复位。
+    internal static void StartGoals(GameGoal first, GameGoal second = GameGoal.RingBell,
+        GameGoal third = GameGoal.HackComputer, int lockSeconds = 0)
+    {
+        var game = GameManager.instance;
+        TestingGoalLock = true;
+        game.InTestModeVar.Value = false;
+        Plugin.GoalLockSeconds = lockSeconds;
+        game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
+        game.ChosenGoals.Clear();
+        foreach (var goal in new[] { first, second, third, GameGoal.PrankCall })
+            game.ChosenGoals.Add((int)goal);
+        game.LevelStartClientRpc();
+    }
+
     private static Color32[] Snapshot(string name, bool measure = false)
     {
         if (!measure && !Room.HasArg("-ratlab-preview"))
@@ -602,15 +617,17 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
-        if (CoffeeReturnLesson.Requested)
+        switch (Room.Lesson)
         {
-            yield return CheckCoffeeReturn();
-            yield break;
-        }
-        if (CandleLesson.Requested)
-        {
-            yield return CheckCandles();
-            yield break;
+            case TaskLesson.Candles:
+                yield return CheckCandles();
+                yield break;
+            case TaskLesson.CoffeeReturn:
+                yield return CheckCoffeeReturn();
+                yield break;
+            case TaskLesson.LastCall:
+                yield return CheckLastCall();
+                yield break;
         }
         if (Room.HasArg("-ratlab-service-check"))
         {

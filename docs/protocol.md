@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v23
+# Rat Lab 联机协议 v24
 
-本页描述 v23 试验分支（`0.0.23`）。进阶频道为 `ratlab.advanced.v23`。含局次标识的 Frame 仍为 236 字节。
+本页描述 v24 试验分支（`0.0.24`）。进阶频道为 `ratlab.advanced.v24`。含局次标识的 Frame 仍为 236 字节。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -17,7 +17,7 @@
 | 客机到房主 | 1 · Report | 本机模块清单，最多 512 字节 | `ReliableSequenced` |
 | 房主到客机 | 2 · State | 成员清单、一个空行、房主设置快照。正文最多 33,473 字节 | `ReliableFragmentedSequenced`，按收件人单发 |
 
-**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.23|ratlab.config=0.0.23`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。
+**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.24|ratlab.config=0.0.24`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。
 
 **汇总。** 房主保留自己的清单和收到的有效报告，最多 32 人。每行按“十进制网络编号、制表符、模块清单、换行”排列，先房主，再按编号严格递增。名字取自各端已有的游戏角色，未写入消息。客机只接受来自服务器且标识与本次大厅相符的汇总。成员行必须有 2～32 条，含本机且本机清单与本地相同。任一成员行无效会保留上次完整汇总。
 
@@ -45,7 +45,7 @@
 
 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs)用于原餐厅、真人单厨对抗。房主在“地图玩法 → 地图模式”选择模式。餐厅捷径允许 2～16 人。拼房挑战与原房重组允许 2～4 人，须关闭进阶对抗。进阶捷径与原房重组限普通或节日主题。进阶捷径要求各端已加载同版 Advanced，房主还需收到全员匹配的 Advanced 版本报告。
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs)使用 `ratlab.rooms.7.0.0.23`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。**只有房主自带图的提议**在头部后追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。原餐厅不协商，网络房型与菜单 `Mode` 分开编码。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs)使用 `ratlab.rooms.7.0.0.24`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。**只有房主自带图的提议**在头部后追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。原餐厅不协商，网络房型与菜单 `Mode` 分开编码。
 
 | 网络房型 | 房主设置 | 编号含义 |
 | --- | --- | --- |
@@ -62,15 +62,17 @@
 2. 房主复核连接、模式、房型和选图。文件缺失或无效、确认不齐、载入不全或开局条件改变时，保留原餐厅。确认后发 `Start = 3`。
 3. 三张内置图、房主自带图、原房重组和进阶捷径等到原版 `InitLevel` 完成后实际建图，再回 `Built = 4`。房主等齐后放行。建图失败、换人或超时 15 秒会请求整房返厅。普通捷径和随机拼房不走这一步。
 
+房主自带图无效时不会发送地图提议，原版加载正常继续则保留原餐厅。若此时强制返厅，客机即使未收到提议，也可撤销本次原生加载实际打开的遮罩。清理前核对当前画布、网络连接与加载状态，避免迟到回调干扰下一局。
+
 [RemixPlan](../extensions/RatLab.Rooms/RemixPlan.cs)接受 `0 ≤ seed < 999984`。`seed % 6` 为布局索引 0～5。`(seed / 6) % 2` 以整数除法计算铃位 0 或 1。`seed % 24` 小于 12 时为普通主题，否则为节日主题。“房间布局”的随机选项只抽 A～E，指定值 1～6 对应 A～F。
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v23` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与 MealIntent](../src/RatLab.Advanced/Rules/Frame.cs) 和 [MoleView](../src/RatLab.Advanced/Rules/MoleView.cs) 描述固定布局。其他三个插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v24` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame、Cast 与 MealIntent](../src/RatLab.Advanced/Rules/Frame.cs) 和 [MoleView](../src/RatLab.Advanced/Rules/MoleView.cs) 描述固定布局。其他三个插件不使用该频道。
 
 ## 对局生命周期
 
-1. 房主开启进阶对抗即可开局。0.0.23 使用对局消息频道 `ratlab.advanced.v23`。对局频道不等待大厅版本报告，也不要求 Steam 大厅公告或确认回执。
+1. 房主开启进阶对抗即可开局。0.0.24 使用对局消息频道 `ratlab.advanced.v24`。对局频道不等待大厅版本报告，也不要求 Steam 大厅公告或确认回执。
 2. 房主每次开局先结束旧会话，即使两局之间没有轮询到大厅。进阶开启时才生成非零 `Session.Epoch`。客机从房主发来的首个有效 Match 帧取得局次，之后只处理匹配该局次的消息。提前到达的 Cast 不会建立会话。
 3. 选出唯一厨师、生成角色后，房主锁定本局玩法。房主按技能鼠名额或全员职业模式、实际鼠数和启用项分配身份，通过 Match 帧告知本人。全员同装时客机的本地配置不参与裁决。每局独立重抽，详见[分配规则](design.md#怎么分队)。复活沿用房主当前分配的身份和剩余冷却。策反换人后原内鬼的身份为 `Job.None`。冲刺增益另验当前身体编号。禁抓和短时免抓按对应玩家编号记录。
 4. 房主根据玩家当前控制对象裁决请求。房主自身直接走同一判定。本地显示读最近的本人状态，超过 1.6 秒无刷新时停用旧 HUD 与移动授权。
@@ -350,4 +352,4 @@
 
 ## 更新与排查
 
-改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本和首个有效 Match 帧。v16、v17、v18、v19、v20、v21、v22 和 v23 的 Frame 均长 236 字节。v17 更改了参数偏移 173 的含义，v18 增加了提示值 9。v19 改用 `Rush` 中 `Push` 阶段的 `Y` 传水平击退距离，`HuntTier` 传实际关押数。v20 复用参数偏移 151 传 `StrongTugs`，新增提示 10 和 `Rush` 阶段 5、6。v21 新增 21 字节的吃鼠请求。v22 新增事件 18，调整双厕和门缝的进度编码。v23 保留这套字段布局，对局改用新频道。相同长度的消息必须按频道隔离。v15 的 218 字节、v14 的 210 字节和 v13 的 185 字节状态帧即使发往新频道也会被丢弃。Cast 长度未变，接收端只处理 1～18 号事件。相同长度的旧版事件和请求靠频道区分。实际延迟、报点视野、投掷与冲锋轨迹、套身与处理夹伤的时序、换位、搬笼和物品归属需[真人复核](playtest.md)。
+改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本和首个有效 Match 帧。v16、v17、v18、v19、v20、v21、v22、v23 和 v24 的 Frame 均长 236 字节。v17 更改了参数偏移 173 的含义，v18 增加了提示值 9。v19 改用 `Rush` 中 `Push` 阶段的 `Y` 传水平击退距离，`HuntTier` 传实际关押数。v20 复用参数偏移 151 传 `StrongTugs`，新增提示 10 和 `Rush` 阶段 5、6。v21 新增 21 字节的吃鼠请求。v22 新增事件 18，调整双厕和门缝的进度编码。v23 保留这套字段布局，对局改用新频道。v24 继续沿用布局，对局与地图频道按新版号隔离。相同长度的消息必须按频道隔离。v15 的 218 字节、v14 的 210 字节和 v13 的 185 字节状态帧即使发往新频道也会被丢弃。Cast 长度未变，接收端只处理 1～18 号事件。相同长度的旧版事件和请求靠频道区分。实际延迟、报点视野、投掷与冲锋轨迹、套身与处理夹伤的时序、换位、搬笼和物品归属需[真人复核](playtest.md)。

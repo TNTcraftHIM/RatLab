@@ -10,8 +10,6 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    internal static void EnableCoffeeScoring() => TestingGoalLock = true;
-
     private static IEnumerator CheckCoffeeReturn()
     {
         var game = GameManager.instance;

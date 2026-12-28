@@ -12,8 +12,6 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal static class CoffeeReturnLesson
 {
-    internal static readonly bool Requested = !CandleLesson.Requested && (Room.HasArg("-ratlab-verify")
-        ? Room.HasArg("-ratlab-coffee-return-check") : Room.HasArg("-ratlab-coffee-return"));
     internal static CoffeeMachineInteractable Machine { get; private set; }
     internal static RatPoison Bottle { get; private set; }
     internal static PickUpInteractable Pill { get; private set; }
@@ -22,9 +20,7 @@ internal static class CoffeeReturnLesson
     private static Pose _home, _rack;
     private static RatController Rat => Exercises.Mice[0];
     private static bool Zh => TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
-    private static bool Local => Requested && Room.Enabled && Round.Active &&
-        GameManager.instance.CurrentLevel.Id == LevelId.Restaurant &&
-        GameManager.instance.NetworkManagerReal.NetworkConfig.NetworkTransport is LocalOnly;
+    private static bool Local => Room.LocalLesson(TaskLesson.CoffeeReturn);
     internal static bool Active => Local && Machine && Machine.IsSpawned;
     internal static string Pour => Zh ? "倒入鼠药，留下空瓶" : "Pour into the coffee maker and keep the bottle";
     internal static string Wrong => Zh ? "喝错了！按 R 重练，稍后自动重来" : "You drank it! Press R or wait for a retry.";
@@ -32,14 +28,13 @@ internal static class CoffeeReturnLesson
     internal static string CoffeeTitle(string user) => Zh ? $"{user}把鼠药倒进了咖啡机！" : $"{user} put rat poison in the coffee maker!";
 
     [HarmonyPrepare]
-    private static bool Prepare() => Requested;
+    private static bool Prepare() => Room.Lesson == TaskLesson.CoffeeReturn;
 
     internal static bool Begin()
     {
         if (!Local)
             return false;
         Room.Select(Course.Sprint);
-        var game = GameManager.instance;
         Machine = Object.FindAnyObjectByType<CoffeeMachineInteractable>();
         if (!Pill)
         {
@@ -81,14 +76,7 @@ internal static class CoffeeReturnLesson
         Machine.IsCompletedVar.Value = false;
         Machine.CompletedBy = null;
         ServedBottle = false;
-        RoomChecks.EnableCoffeeScoring();
-        game.InTestModeVar.Value = false;
-        Plugin.GoalLockSeconds = 0;
-        game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
-        game.ChosenGoals.Clear();
-        foreach (var id in new[] { GameGoal.SleepingPill, GameGoal.RingBell, GameGoal.HackComputer, GameGoal.PrankCall })
-            game.ChosenGoals.Add((int)id);
-        game.LevelStartClientRpc();
+        RoomChecks.StartGoals(GameGoal.SleepingPill);
         return Equip(Bottle);
     }
 

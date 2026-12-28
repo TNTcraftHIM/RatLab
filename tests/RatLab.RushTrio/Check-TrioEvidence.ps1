@@ -4,8 +4,11 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+$version = Get-TrioVersion
+$versionPattern = [regex]::Escape($version)
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.23' -or $meta.maps -ne $false -or
+if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne $version -or $meta.maps -ne $false -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }
 function Get-RemoteLine([string]$pattern) {
@@ -29,9 +32,9 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v23 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$'
-    $null = Get-RemoteLine ' OK v23 meal 17 \+ epoch 4$'
-    $null = Get-RemoteLine ' OK v23 wire sizes$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v24 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$'
+    $null = Get-RemoteLine ' OK v24 meal 17 \+ epoch 4$'
+    $null = Get-RemoteLine ' OK v24 wire sizes$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Strongman|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -55,14 +58,14 @@ foreach ($role in 'host','one','two') {
     if (@($lines -cmatch ' chefReady ').Count) { throw "$role unexpected chef readiness packet" }
     $null = Get-RemoteLine ' huntSettings seconds=20 speed=25 pressure=15$'
     $null = Get-RemoteLine " PASS checks=[1-9]\d* epoch=$($seat.epoch) frames=$frames aimed=$([int]$hostSide * $pressCount) charges=$([int]$strong * $charges) tosses=$([int]$guest) pulls=$count/$count/0 voice=Disabled$"
-    $null = Get-RemoteLine " plugins=0\.0\.23 maps=False MVID=$($first.Split('|')[5])$"
+    $null = Get-RemoteLine " plugins=$versionPattern maps=False MVID=$($first.Split('|')[5])$"
     foreach ($stage in 'initial','final') {
         $null = Get-RemoteLine " voice stage=$stage mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$"
     }
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'v23 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'v24 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
         'partial meal grants no energy','one native meal grants private power','push follows owned camera once',
         'toss follows owned camera once','push physical result and witness','toss physical result and witness',
         'refill-partial meal grants no energy','refill-one native meal grants private power',

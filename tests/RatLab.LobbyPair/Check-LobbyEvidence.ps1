@@ -55,6 +55,11 @@ foreach ($role in 'host','one') {
     $null = Get-LobbyRecord " boot token=$Token mode=$mode batch=True loopback=127\.0\.0\.1:27841$"
     $null = Get-LobbyRecord ' OK offline silent isolated$'
     $null = Get-LobbyRecord ' OK channel ratlab\.lobby\.2$'
+    $channels = @($lines -cmatch ' OK channel ratlab\.')
+    $advanced = $role -ceq 'host' -or $mode -cne 'missing'
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v24$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.24$' }
+    if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
     $null = Get-LobbyRecord ' OK visible lobby note$'

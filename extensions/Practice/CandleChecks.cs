@@ -9,9 +9,6 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    // 沿用独立计分自检的隔离入口。正常单机练习和任何联机房不开启。
-    internal static void EnableCandleScoring() => TestingGoalLock = true;
-
     private static IEnumerator CheckCandles()
     {
         var game = GameManager.instance;

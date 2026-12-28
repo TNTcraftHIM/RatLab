@@ -4,7 +4,7 @@
 
 ## 构建
 
-将本目录放在独立项目中，使用 .NET SDK 10。把下面的路径替换为装有 BepInEx 和 Rat Lab v23 的游戏副本目录。
+将本目录放在独立项目中，使用 .NET SDK 10。把下面的路径替换为装有 BepInEx 和 Rat Lab v24 的游戏副本目录。
 
 ```powershell
 dotnet build ./TeaBreak.csproj -c Release "-p:GameDir=D:\Games\RatLabTest"

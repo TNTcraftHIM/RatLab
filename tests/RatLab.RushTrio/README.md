@@ -1,6 +1,6 @@
 # 大力士与追猎者的三端回环验收
 
-使用 Windows PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v23 的完整包或更新包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
+使用 Windows PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v24 的完整包或更新包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
 
 ## 准备与启动
 
@@ -15,7 +15,7 @@
 
 ~~~powershell
 $probe = './tests/RatLab.RushTrio'
-$package = './.artifacts/dist/RatLab-v23-Update.zip'
+$package = './.artifacts/dist/RatLab-v24-Update.zip'
 $local = './.artifacts/rush-host'
 $remote = './.artifacts/rush-guest'
 & "$probe/prepare.ps1" -Package $package -Destination $local
@@ -35,7 +35,7 @@ $remote = './.artifacts/rush-guest'
 
 ## 两组判据
 
-三端须处于普通 Versus 同一局，使用相同的身体、控制人、布局、四插件版本与模块编号。厨师由玩家控制。两名鼠玩家自然抽取大力士和普通鼠。核对 `ratlab.advanced.v23` 频道、236 字节状态、40 字节事件以及 21 字节吃鼠请求的布局。吃鼠意图占 17 字节，局次占 4 字节。此处只吃原版奶酪，任意一端发出或收到吃鼠请求即失败。
+三端须处于普通 Versus 同一局，使用相同的身体、控制人、布局、四插件版本与模块编号。厨师由玩家控制。两名鼠玩家自然抽取大力士和普通鼠。核对 `ratlab.advanced.v24` 频道、236 字节状态、40 字节事件以及 21 字节吃鼠请求的布局。吃鼠意图占 17 字节，局次占 4 字节。此处只吃原版奶酪，任意一端发出或收到吃鼠请求即失败。
 
 房主配置不写两项费用，客机本地故意设置冲锋 33 点、拉扯 17 点。实收帧和本局设置都须采用正式插件的默认冲锋 35 点、拉扯 5 点、挣脱 20 次。房主生成原版奶酪，大力士本人拾取并吃完。检查读条中途、计分、物件消失和个人储备。奶酪不会赋予吃鼠强化。
 

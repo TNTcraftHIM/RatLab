@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>拼房地图工坊 · Rat Lab v23</title>
+<title>拼房地图工坊 · Rat Lab v24</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
@@ -76,7 +76,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="menu"><div class="eyebrow">RAT LAB　/　V23　/　离线工坊</div>
+  <div class="menu"><div class="eyebrow">RAT LAB　/　V24　/　离线工坊</div>
     <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
   </div>
   <div class="row"><div><h1>拼房地图工坊</h1>
@@ -100,7 +100,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <h3>和朋友玩　·　房主放一张图</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
-        <li>全员使用同一份 v23 六插件，支持地图频道 <code>ratlab.rooms.7.0.0.23</code>。旧候选版本号可能相同，请使用同一份包。</li>
+        <li>全员使用同一份 v24 六插件，支持地图频道 <code>ratlab.rooms.7.0.0.24</code>。房主和客机请一起更新。</li>
         <li>只有房主把文件放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
         <li>在原餐厅开 2～4 人真人单厨对抗，人数含厨师。按 F8 关闭进阶对抗。</li>
         <li>在“地图玩法”把“地图模式”设为<strong>拼房挑战</strong>，再把“拼房地图”设为<strong>房主自带图</strong>（Drawing 4）。下局换图只需替换文件。</li>

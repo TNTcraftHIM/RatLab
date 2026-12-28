@@ -1,15 +1,19 @@
-# v23 地图与进阶捷径双端探针
+# v24 地图与进阶捷径双端探针
 
-仅用于 Windows x64 上的独立游戏副本。当前候选使用 `ratlab.rooms.7.0.0.23`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing`。通常客机保持这四项为 0，进阶捷径的对照局故意让客机选原房重组，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
+仅用于 Windows x64 上的独立游戏副本。两端检查地图频道 `ratlab.rooms.7.0.0.24` 和进阶频道 `ratlab.advanced.v24`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing`。通常客机保持这四项为 0，进阶捷径的对照局故意让客机选原房重组，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
 ## 准备与复跑
 
-以下命令以候选仓库为当前目录。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890 和通过 SHA256SUMS 校验的同版 v23 四插件包。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
+以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v24-Update.zip`、`RatLab-v24-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
 $target = './.artifacts/rooms-pair'
 $pair = './tests/RatLab.RoomsPair'
-& "$pair/prepare.ps1" -Package ./.artifacts/dist/RatLab-v23-Update.zip -Destination $target
+$package = './.artifacts/dist/RatLab-v24-Update.zip'
+& "$pair/prepare.ps1" -Package $package -CheckPackage
+& "$pair/prepare.ps1" -Package $package -Destination $target
+& "$pair/run.ps1" -Destination $target -Scenario Interrupt -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Interrupt -Run
 & "$pair/run.ps1" -Destination $target -Scenario PlayerMaps -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario PlayerMaps -Run
 & "$pair/run.ps1" -Destination $target -Scenario GuestMap -Run
@@ -22,7 +26,7 @@ $pair = './tests/RatLab.RoomsPair'
 & "$pair/run.ps1" -Destination $target -Scenario CaptureD -Run
 ~~~
 
-准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，需保留三份独立副本的空间。准备脚本复用 LocalPair 的游戏、加载器及包验证，编译本次 Rooms、MapLoader 与探针，生成主机 host、客机 one、缺件客机 missing。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
+准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，需保留三份独立副本的空间。`-CheckPackage` 仅验证两包摘要、六插件清单及四个共有插件的字节是否相同，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从六件包直接取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
 | 场景 | 内容 |
 | --- | --- |
@@ -31,6 +35,9 @@ $pair = './tests/RatLab.RoomsPair'
 | Remix | 同一组主客连续 E1 和 E0，换边并更换任务完成顺序。 |
 | Matrix | 每局重新启动两个进程。先 E1 和 E0，然后 A、B、C、D、F 各两个铃位。失败后可指定单一场次复跑。 |
 | Reconnect | E1 进入对局、核对初始食物后，房主从进行中断开。双方回到主菜单并检查状态清理。同一批进程重开房，确认消息管理器已替换，再完整完成 E0。 |
+| Bad / BadDrop | 房主选择自带图并放入一份无效的 `Practice.room`。双方都没有地图提议。加载中分别请求返厅或断开重连。 |
+| Return / Drop | 房主指定码头。两端都看到 1000001 的提议后，在建图前分别请求返厅或断开重连。 |
+| Interrupt | 依次独立运行 Bad、BadDrop、Return、Drop。每项都要在同一组进程再开一局普通餐厅。 |
 | CaptureD / CaptureE / CaptureF | 分别跑 D1 货架下、E0 和 F1 警报旁。厨师从出生点步行拦截、瞄准抓鼠、抱鼠过门、投笼，验证原版鼠全被捕终局。E 由客机当厨师。每种用例会交换角色再开一局普通餐厅，核验原机关、出生点及计分回收。 |
 | Capture | 依次独立执行 CaptureD、CaptureE、CaptureF。 |
 | CaptureOpen | D1 的鼠先走到空笼门口，按原生交互键等待开锁和自动回关，再走到货架下进行完整抓捕。 |
@@ -50,6 +57,10 @@ $pair = './tests/RatLab.RoomsPair'
 所有进程用副屏、静音、隐藏批处理、低优先级、24 帧上限以及 `127.0.0.1:27841`。沿用 LocalPair 和 TrioIsolation 的平台、语音、存档、输入与奖励隔离。若发现已打开的游戏则停止。单组内部限时 420 秒，外部看护 455 秒。中断时可在副本父目录放置空文件 `<运行代号>-abort`。仅对本次创建且路径仍匹配的进程执行超时清理。
 
 ## 证据含义
+
+[加载中断](Interrupt.cs)使用原版加载画面。两端都要在原大厅观察到画布上的遮罩实际启用，且地图尚未开始建造。房主收到两份原生就绪回执后，趁一秒额外等待还未结束，直接调用原生 `ReturnToLobbyServerRpc` 或 `DisconnectAndRestart(false)`。探针不改加载标记、不延长倒计时。返厅调用用来检查中断路径，不代表加载界面有返厅按钮。
+
+返厅场次检查大厅场景已重新载入、连接未更换。断线场次检查已进入标题画面，再重连验证消息管理器已更换。两端等待超过原定加载窗口之后复查遮罩、等待名单和地图对象是否已清理。随后交换角色，进入关闭地图和进阶的普通四星餐厅，检查双方本地角色均可操作。错过窗口、残留遮罩或第二局无法操作都会失败。
 
 内置拼房、房主自带图、原房重组和进阶捷径都要等待建图回执。两端必须在原生加载遮罩仍显示、建图已放行时，观察到本地角色仍无法控制。遮罩消失后，同一端必须恢复原生控制。随机拼房、普通捷径和未启用地图的回退局沿用原版流程。
 
@@ -86,11 +97,13 @@ $pair = './tests/RatLab.RoomsPair'
 
 ## 日志与离线检查
 
-成功退出后脚本自动按运行许可标记选择 [原图与旧模式检查](Check-RoomsEvidence.ps1) 或 [重组、重连和回退检查](Check-RemixEvidence.ps1)。复查时使用同一代号的两端日志和许可文件。单独验证日志检查器时指定已有的临时目录，生成的记录含 SYNTHETIC 标记，不能作为实机结果。
+成功退出后[统一检查入口](Check-RoomsEvidence.ps1)按运行许可标记选择对应的日志检查器，包含[中断检查](Check-InterruptEvidence.ps1)、[进阶捷径检查](Check-ComboEvidence.ps1)和[重组、重连与回退检查](Check-RemixEvidence.ps1)。复查时使用同一代号的两端日志和许可文件。单独验证日志检查器时指定已有的临时目录，生成的记录含 SYNTHETIC 标记，不能作为实机结果。
 
 ~~~powershell
 ./tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1 -Destination $target -Token <运行代号>
 ./tests/RatLab.RoomsPair/Test-RoomsEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-InterruptEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-ComboEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-DrawingsEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-RemixEvidence.ps1 -Destination <临时目录>
 ~~~

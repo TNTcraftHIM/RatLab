@@ -12,8 +12,6 @@ namespace RatLab.Practice;
 [HarmonyPatch]
 internal sealed class CandleLesson : IGameGoalObject
 {
-    internal static readonly bool Requested = Room.HasArg("-ratlab-verify")
-        ? Room.HasArg("-ratlab-candles-check") : Room.HasArg("-ratlab-candles");
     internal const GameGoal Goal = GameGoal.ExtinguishCandles;
     internal static CandleLesson Active { get; private set; }
     internal readonly TablePair Pair = new();
@@ -23,14 +21,13 @@ internal sealed class CandleLesson : IGameGoalObject
     private RatController _last;
     private bool _refresh;
     private static bool Chinese => TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
-    private bool Local => _game && _game == GameManager.instance && Round.Active &&
-        _game.CurrentLevel.Id == LevelId.Restaurant && _game.NetworkManagerReal.NetworkConfig.NetworkTransport is LocalOnly;
+    private bool Local => _game && _game == GameManager.instance && Room.LocalLesson(TaskLesson.Candles);
     public GameGoal GameGoal => Goal;
     public bool IsCompleted => Pair.Done && Local && GoalLock.Until == 0 && ServiceTask.Revealed(Goal);
     public PlayerController CompletedBy { get => ServiceGoals.Current(_last); set => _last = value as RatController; }
 
     [HarmonyPrepare]
-    private static bool Prepare() => Requested;
+    private static bool Prepare() => Room.Lesson == TaskLesson.Candles;
 
     internal static bool Begin(bool hidden)
     {
@@ -59,16 +56,8 @@ internal sealed class CandleLesson : IGameGoalObject
             return false;
 
         Active = lesson;
-        var game = lesson._game;
-        RoomChecks.EnableCandleScoring();
-        game.InTestModeVar.Value = false;
-        Plugin.GoalLockSeconds = 3;
-        game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
-        game.ChosenGoals.Clear();
-        foreach (var card in new[] { GameGoal.RingBell, hidden ? GameGoal.HackComputer : Goal,
-            hidden ? Goal : GameGoal.HackComputer, GameGoal.PrankCall })
-            game.ChosenGoals.Add((int)card);
-        game.LevelStartClientRpc();
+        RoomChecks.StartGoals(GameGoal.RingBell, hidden ? GameGoal.HackComputer : Goal,
+            hidden ? Goal : GameGoal.HackComputer, lockSeconds: 3);
         if (!hidden)
         {
             lesson.Focus(Room.HasArg("-ratlab-long-first") ? DiningTable.Long : DiningTable.Small);

@@ -1,6 +1,6 @@
 # 餐厅捷径、拼房挑战与原房重组
 
-按[安装说明](安装说明.txt)给所有人安装同一份 v23 六插件包。旧候选可能同样显示 `0.0.23`，请核对安装包。当前[地图频道](../../docs/protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.23`。
+按[安装说明](安装说明.txt)给所有人安装同一份 v24 六插件包。房主与客机都要更新，不能混用旧版。当前[地图频道](../../docs/protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.24`。
 
 1. 房主选择原餐厅、真人单厨对抗。进大厅按 **F8 → 模组状态**，检查六个插件和成员报告。
 2. 先在“进阶对抗”选择是否启用。**餐厅捷径可以和进阶对抗同开**。拼房挑战与原房重组需关闭进阶对抗。
@@ -19,6 +19,8 @@
 
 - **关闭进阶**时沿用原版任务抽取。抽到服务铃就去捷径房间找，任务书会提示房间。
 - **开启进阶**时选普通或节日主题。全员须加载同版 Advanced 和地图扩展，房主还须收到全员的同版 Advanced 报告。此时只加通道，服务铃、任务书、位置提示和复活法阵仍按进阶设置。若本局没有这条通道，先在大厅核对“模组状态”。
+
+**加载中断。** 若房主的 `Practice.room` 无效，正常加载仍回退到原餐厅。若原生加载画面刚出现就强制返厅，v24 会清除这次过场留在客机大厅上的遮罩。尚未确认这能解释此前全员黑屏的情况。
 
 ## 拼房地图怎么选
 
@@ -49,7 +51,7 @@
 | E | 双环厨房 | 双方都能走厨房之间的中门 |
 | F | 鼠道厨房 | 只有鼠能钻中洞，厨师可从两边拦截 |
 
-**验证范围。** 同一台电脑上运行房主和客机两个游戏进程，A0、A1 至 F0、F1 共 12 种组合都完成了服务铃和警报器两项任务。数字 0、1 代表两个铃位。在交错库房用[同机三端](../../tests/RatLab.RoomsTrio/README.md)验证了抓鼠、关笼、队友开门、被关鼠自行走出和回厅。同一布局四端另验了建图、控制和返厅。两端跑通了进阶捷径、普通捷径、三张内置图和两张房主自带图。详见[验证记录](../../docs/verification.md)。部分机关从附近开始操作，跨机 Steam 仍待验证。
+**v23 验证基线。** 同一台电脑上运行房主和客机两个游戏进程，A0、A1 至 F0、F1 共 12 种组合都完成了服务铃和警报器两项任务。数字 0、1 代表两个铃位。在交错库房用[同机三端](../../tests/RatLab.RoomsTrio/README.md)验证了抓鼠、关笼、队友开门、被关鼠自行走出和回厅。同一布局四端另验了建图、控制和返厅。两端跑通了进阶捷径、普通捷径、三张内置图和两张房主自带图。详见[验证记录](../../docs/verification.md)。部分机关从附近开始操作，跨机 Steam 仍待验证。v24 的复验另记。
 
 [RemixPlan](RemixPlan.cs)决定布局、铃位和主题。[RemixStage](RemixStage.cs)布置出生点、铃、警报器、鼠笼与食物。地图消息和进阶任务点分别见[地图协议](../../docs/protocol.md#地图扩展联机)和[任务点范围](../../docs/design.md#餐厅换场)。
 
@@ -93,6 +95,6 @@ dotnet run --project extensions/RatLab.Rooms/tests -c Release
 node extensions/RatLab.Rooms/Editor/verify-room-editor.cjs extensions/RatLab.Rooms/Layouts/Quayside.room
 ~~~
 
-基础四件套保持原样，另出 `RatLab-v23-WithMaps.zip`（含加载器和六个插件）、`RatLab-v23-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
+基础四件套保持原样，另出 `RatLab-v24-WithMaps.zip`（含加载器和六个插件）、`RatLab-v24-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
 
 [RoomsPair](../../tests/RatLab.RoomsPair/README.md)在原版进程中核对两端同图、原生计分、地点标注和返厅复位。[练习自检](../Practice/README.md)另从实际控制器测试整条路线、鼠洞、跳跃和操作。物理判据和联机证据要分别保留。

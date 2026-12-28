@@ -32,7 +32,7 @@ function Test-MealRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-MealRejection host 'channel=ratlab\.advanced\.v23' 'channel=ratlab.advanced.v22' 'channel='
+    Test-MealRejection host 'channel=ratlab\.advanced\.v24' 'channel=ratlab.advanced.v23' 'channel='
     Test-MealRejection host 'mealWire index=1 bytes=21' 'mealWire index=1 bytes=17' 'mealWire index=1'
     Test-MealRejection host ' target=\d+ corpse=0' ' target=999999 corpse=0' 'mealWire index='
     Test-MealRejection host 'hold attempt=2 elapsed=\S+' 'hold attempt=2 elapsed=0.200' 'bad timer span'

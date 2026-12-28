@@ -19,7 +19,7 @@ $p = './tests/RatLab.MealTrio'
 
 ~~~powershell
 $d = './.artifacts/meal-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v23-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v24-Update.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Run
 ~~~
@@ -27,6 +27,8 @@ $d = './.artifacts/meal-round'
 房主为厨师，两名客机随机分配大力士和普通鼠，使用真实 NGO 回环连接。通用启动器保留无 Steam、静音和独立档案保护，检测到其他游戏进程便停止。退出前各端须回到大厅、断开连接并确认对局编号、角色状态和网络订阅已清理，随后再次核对存档和设置隔离。中止测试时在 `$d` 中创建名为 `<运行代号>-abort` 的空文件。
 
 ## 判据
+
+三端先核对插件版本 `0.0.24`、进阶频道 `ratlab.advanced.v24`、236 字节状态帧和 21 字节进食请求。
 
 1. 大力士连续三帧获得准星候选和可见按键提示，实体射线命中受害鼠。两次按下使用键都必须通过原版 `PerformInteractions`，显示「正在吃鼠」进度条。第一次松开取消，第二次读满 1 秒。房主只收到两份 21 字节的活鼠请求。
 2. 仅目标客机两次看到「你要被吃了，快跑！」，记录实际字号、可见性和溢出。取消后警告消失，目标存活，大力士力量不变。

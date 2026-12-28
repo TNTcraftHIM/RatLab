@@ -31,6 +31,7 @@ New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
     & $check -Destination $temp -Token $Token *> $null
+    Test-GoalRejection one 'version=0\.0\.24 modules=' 'version=0.0.23 modules=' 'expected exactly one ^version='
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection host 'pool=5 canClog=False' 'pool=5 canClog=True' 'Invalid draw'
     Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'

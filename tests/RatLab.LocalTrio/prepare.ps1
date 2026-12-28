@@ -22,8 +22,7 @@ if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringCompari
 $rooms = $Scenario -ceq 'Rooms'
 $mapsEnabled = $rooms -or $Maps
 $case = Get-TrioCase $Scenario $mapsEnabled $GuestChef
-$version = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-if ($version -cne '0.0.23') { throw 'Review the v23 protocol checks before changing version.' }
+$version = Get-TrioVersion
 
 if ($BuildOnly) {
     if ((Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -ne

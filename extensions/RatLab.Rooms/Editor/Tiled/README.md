@@ -17,7 +17,7 @@
 
 **单人试图**时，双击“自制地图”启动，或在普通练习课按反斜杠键重新读图。按 R 重练当前图，按 G 回随机图。
 
-**组队**时，全员使用同一份支持地图频道 `ratlab.rooms.7.0.0.23` 的 v23 六插件。选择原餐厅、2～4 人真人单厨，关闭进阶对抗。在 F8 的“地图玩法”里把“地图模式”选成“拼房挑战”，再把“拼房地图”选成“房主自带图”（Drawing 4）。客机无需复制文件或重复选图。每局开始时读一次，替换文件在下一局生效。缺图、坏图或未收到全员确认时使用原餐厅。
+**组队**时，全员使用同一份支持地图频道 `ratlab.rooms.7.0.0.24` 的 v24 六插件。选择原餐厅、2～4 人真人单厨，关闭进阶对抗。在 F8 的“地图玩法”里把“地图模式”选成“拼房挑战”，再把“拼房地图”选成“房主自带图”（Drawing 4）。客机无需复制文件或重复选图。每局开始时读一次，替换文件在下一局生效。缺图、坏图或未收到全员确认时使用原餐厅。
 
 也可以先导入已有 .room，再导出 .tmj 继续改。社区分享时可同时给出可编辑的 .tmj 和已经核对的 .room，玩家无需安装 Tiled。
 
@@ -62,7 +62,7 @@ Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and en
 
 Click **导出 Practice.room** to download the game file. Keep a backup of your current map. Place the file at Layouts/Practice.room under the solo practice root. Press backslash in practice to load it. Press R to restart or G for a random layout. **导出 Tiled .tmj** creates an editable template from any valid .room file.
 
-For multiplayer, the host alone puts one file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. All players need the same six v23 plugins with map channel `ratlab.rooms.7.0.0.23`. Choose the restaurant and 2–4 players with one human chef. With Advanced off, select Maps → Room shuffle challenge → Host drawing. Guests need no map file. Replacing the file takes effect next round.
+For multiplayer, the host alone puts one file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. All players need the same six v24 plugins with map channel `ratlab.rooms.7.0.0.24`. Choose the restaurant and 2–4 players with one human chef. With Advanced off, select Maps → Room shuffle challenge → Host drawing. Guests need no map file. Replacing the file takes effect next round.
 
 Use a finite orthogonal 6 × 4 map with square tiles. Place three unnamed one-tile rectangles on each layer A through H. Put unnamed points at shared edge midpoints on Doors or Holes. Use the Stations layer for Bell, Valve and the optional fixed Nest and Cage markers. Tile A1 is at the top left. The vertical coordinate increases downwards. Tiled uses pixel positions for this orientation. A 128-pixel tile puts E1 at (576, 64) and the E1–E2 boundary at (576, 128).
 

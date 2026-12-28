@@ -4,8 +4,11 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+$version = Get-TrioVersion
+$versionPattern = [regex]::Escape($version)
 $metadata = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($metadata.scope -cne 'RatLab.LocalTrio' -or $metadata.pluginVersion -cne '0.0.23' -or $metadata.maps -ne $false -or
+if ($metadata.scope -cne 'RatLab.LocalTrio' -or $metadata.pluginVersion -cne $version -or $metadata.maps -ne $false -or
     $metadata.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {throw 'Invalid or aborted meal lobby'}
 function Read-MealRecord([string]$Pattern) {
@@ -25,7 +28,7 @@ foreach($role in 'host','one','two') {
     if($errors.Count){throw "$role errors $($errors | Select-Object -First 3)"}
     $lines=@($raw -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null=Read-MealRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null=Read-MealRecord ' channel=ratlab\.advanced\.v23 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$'
+    $null=Read-MealRecord ' channel=ratlab\.advanced\.v24 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$'
     $row=Read-MealRecord ' match epoch='
     if($row -cnotmatch ' match epoch=(\d+) local=(\d+) job=(Chef|Strongman|None) actor=(\d+) identity=(.+)$'){throw 'invalid match record'}
     $epoch,$client,$job,$actor,$fingerprint=$Matches[1],$Matches[2],$Matches[3],$Matches[4],$Matches[5]
@@ -39,7 +42,7 @@ foreach($role in 'host','one','two') {
     $strong=$job -ceq 'Strongman'
     $prey=$job -ceq 'None'
     if($identity -cne $fingerprint -or $epoch -cne $identity.Split('|')[0] -or $chef -ne ($role -ceq 'host')){throw "$role wrong epoch or owner"}
-    $null=Read-MealRecord " plugins=0\.0\.23 maps=False MVID=$modules$"
+    $null=Read-MealRecord " plugins=$versionPattern maps=False MVID=$modules$"
     foreach ($stage in 'boot','initial','final') {
         $null=Read-MealRecord " voice stage=$stage mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$"
     }
@@ -47,7 +50,7 @@ foreach($role in 'host','one','two') {
         $null=Read-MealRecord " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
         $null=Read-MealRecord " OK $stage native profile isolated$"
     }
-    foreach ($test in 'Steam disabled','v23 meal 17 \+ epoch 4','v23 wire sizes','same lobby actors and four plugin builds','cancelled with no debit or death',
+    foreach ($test in 'Steam disabled','v24 meal 17 \+ epoch 4','v24 wire sizes','same lobby actors and four plugin builds','cancelled with no debit or death',
         'devour warning only on victim','one owner receives fifteen seconds and 35 power','old body removed after stock ghost spawn',
         'shared ghost identity','one stock revive with the same owner and new body','one paid charge and original knockback',
         'revival stable past feast expiry','only two matching meal intents and no stale state','lobby retires match','no NGO bindings after disconnect'){

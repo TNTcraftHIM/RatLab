@@ -213,7 +213,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         {
             if (ticket != _loadTicket)
                 return;
-            if (_sync != null && _sync.Current(GameManager.instance))
+            if (_sync != null && _sync.Current(GameManager.instance) &&
+                GameCanvas.instance != null && !GameCanvas.instance.ShowLoadingScreen)
                 _loadingCanvas = GameCanvas.instance;
             show();
         }, hold, startSound, endSound);
@@ -322,6 +323,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     {
         if (_sync == null)
             return;
+        // 原版退场后，不能再把同一画布上的其他遮罩当成本局加载。
+        if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
+            _loadingCanvas = null;
         var game = GameManager.instance;
         if (!_sync.Current(game))
             Leave();
@@ -362,10 +366,12 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     private static void Leave()
     {
         // 异常加载会跳过原版 FinishLoadLevelClientRpc，跨场景保留的画布仍遮着大厅。
-        if (_sync?.CancelLoad() == true)
+        bool ownsMask = _loadingCanvas != null && ReferenceEquals(_loadingCanvas, GameCanvas.instance) &&
+            _loadingCanvas.ShowLoadingScreen;
+        if (_sync?.CancelLoad(ownsMask) == true)
         {
             _loadTicket++;
-            if (_loadingCanvas != null && ReferenceEquals(_loadingCanvas, GameCanvas.instance))
+            if (ownsMask)
                 _loadingCanvas.ShowLoadingScreen = false;
         }
         Close();

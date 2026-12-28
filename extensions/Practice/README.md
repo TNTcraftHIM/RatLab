@@ -170,6 +170,7 @@
 
 - 用 `-CoffeeReturn` 练习咖啡机。先瞄准机器，用原版交互键倒入鼠药，留着空瓶。**G** 可试空瓶压夹，**T** 换成原版安眠药，**R** 重置。注意喝药与交付是两个动作。此变化只在这项单人练习生效。
 - 用 `-Candles` 练习两桌吹烛。服务区的双人桌、长桌各吹灭一支，顺序不限。**T** 换桌型，**G** 找同类的另一支，照常用原版交互键吹灭。看任务书、短清单和剩余星数。仅在该专用练习进程生效，退出后恢复原玩法。
+- 用 `-LastCall` 练习吧台放酒。抬头对准酒头开阀，进度达到 80% 后，低头对准酒流喝一口就能加快进度。醉意满了再喝没有加成。只开阀不喝也能完成。**T** 回到中间酒头，**V** 切到厨师关阀或切回老鼠，**R** 重练。
 - 用 `-Template TwinLocks` 或 `-Template Switchback` 从内置样例进入。也可以选 `Quayside`（码头）、`ScreenedHatch`（传菜窗）、`SplitDining`（分席厅）或 `Practice`（自制图）。要测试自制图，把[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)的导出文件放到练习副本的 `Layouts/Practice.room`，按反斜杠读取。无效布局保留上一张图。**R** 重练当前地图，**G** 恢复随机生成。
 - 单机练习只读本副本里的图。带朋友玩时，房主将选好的那一份另存为联机目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`，在「地图玩法 → 拼房挑战」选择「房主自带图」。全员用同版六插件，关闭进阶对抗。客机不用复制这张图。
 
@@ -186,6 +187,7 @@
 | 两厕与原版计分 | `-ratlab-toilets-check` | `TOILETS CHECKS COMPLETE failures=0` |
 | 咖啡机与鼠药 | `-ratlab-coffee-return-check` | `COFFEE RETURN CHECKS COMPLETE failures=0` |
 | 两桌吹烛 | `-ratlab-candles-check`，加 `-ratlab-long-first` 对照反向 | `CANDLES Small CHECKS COMPLETE failures=0` 或 `CANDLES Long CHECKS COMPLETE failures=0` |
+| 吧台尾酒 | `-ratlab-last-call-check`，只开一个酒头，等原版放到 80% | `LAST CALL CHECKS COMPLETE failures=0` |
 | 三项正式任务 | `-ratlab-service-check` | `SERVICE CHECKS COMPLETE failures=0` |
 | 厨房门留缝 | `-ratlab-doors-check` | `DOORS CHECKS COMPLETE failures=0` |
 | 押送大力士 | `-ratlab-escort-check` | `ESCORT CHECKS COMPLETE failures=0` |
@@ -261,6 +263,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 原房重组第六套 · 鼠道厨房 | `-MousePassage` | `-ratlab-mousepassage` |
 | 咖啡机与鼠药 | `-CoffeeReturn` | `-ratlab-coffee-return` |
 | 双人桌和长桌吹烛 | `-Candles` | `-ratlab-candles` |
+| 吧台尾酒 | `-LastCall` | `-ratlab-last-call` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 每次指定一个起始课程。双击副本中的 `RatLab-Practice.lnk`，默认在副屏以静音、1600 × 900 窗口运行。练习副本阻止保存设置、解锁帽子和成就，不修改 Windows 音量。请勿把练习 DLL 放进 Steam 游戏目录。

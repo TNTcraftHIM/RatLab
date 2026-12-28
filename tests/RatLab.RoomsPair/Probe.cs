@@ -40,7 +40,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static Assembly _rooms;
     private static bool Host => Role == "host";
     private static string Peer => Host ? "one" : "host";
-    private static bool RequestBranch => !Capture && !Trial && (GuestMap || Drawings || _round == 1 || (!_missing && _round == 2));
+    private static bool RequestBranch => Interrupt ? _round == 1 :
+        !Capture && !Trial && (GuestMap || Drawings || _round == 1 || (!_missing && _round == 2));
     private static bool Branch => GuestMap ? GuestMapActive : !_missing && RequestBranch;
     private static int RequestRoom => Trial || Drawings || GuestMap ? 0 : _missing ? (_round == 2 ? 1 : 0) : _round switch { 3 => 1, 4 => 2, _ => 0 };
     private static int Annex => _missing ? 0 : Combo ? ComboRoom : RequestRoom;
@@ -251,6 +252,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Require(channel == "ratlab.rooms.7." + ProbeBuild.Version, "compatible geometry channel");
             Log("channel=" + channel);
         }
+        var advancedChannel = (string)Advanced("Session", "Channel");
+        Require(advancedChannel == "ratlab.advanced.v" + new Version(ProbeBuild.Version).Build, "compatible advanced channel");
+        Log("advancedChannel=" + advancedChannel);
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
         Require(actual.Count == (_rooms == null ? 5 : 6) && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version), "runtime plugin version and set");
@@ -282,11 +286,11 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         object previousBus = null;
         for (_round = 1; _round <= Rounds; _round++)
         {
-            if (_round == 1 || _reconnect)
+            if (_round == 1 || _reconnect || InterruptDrop)
                 foreach (var wait in ConnectPair())
                     yield return wait;
             yield return Until("both playable in lobby", Lobby, 70);
-            if (_reconnect)
+            if (_reconnect || InterruptDrop)
             {
                 Require(Net.CustomMessagingManager != null && !ReferenceEquals(Net.CustomMessagingManager, previousBus),
                     "new network session after restart");
@@ -330,6 +334,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Require(!Active && ActualRoom == 0 && Net.NetworkConfig.NetworkTransport is LoopbackTransport && Host == Net.IsHost, "clean lobby");
             if (GuestMap)
                 PrepareGuestMap();
+            if (Interrupt && _round == 1)
+            {
+                Require(NoGuestMaps, "clean isolated layout folder");
+                if (BadDrawing && Host)
+                    WriteGuestFixture("RatLab.Rooms/1\nBAD\n");
+            }
             yield return Gate("lobby");
             if (Host)
             {
@@ -343,11 +353,21 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 else if (_advanced)
                     Require(Rooms("RoomsPlugin", "_sync") == null, "advanced excluded the map proposal");
             }
+            if (Interrupt && _round == 1)
+            {
+                if (Host && BadDrawing)
+                    ArchiveGuestFixture();
+                foreach (var wait in InterruptBeforeBuild())
+                    yield return wait;
+                continue;
+            }
             yield return WaitForPlay(_remix || GuestMapActive || (Drawings && !_missing));
             yield return Delay(1.2f);
             Require(Game.CurrentLevel.Id == LevelId.Restaurant && !Game.InTestModeVar.Value && Active == (Branch || Annex != 0 || _remix) &&
                 ActualRoom == (_remix ? 3 : Annex) &&
                 Game.GameModeVar.Value == GameMode.Versus && Rat.IsOwner != IsChef && Chef.IsOwner == IsChef, "expected game, roles and activation");
+            if (Interrupt)
+                VerifyStockAfterInterruption();
             _bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
             _sink = Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None).Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
             _tap = _sink.GetComponentInChildren<OpenFaucetInteractable>();

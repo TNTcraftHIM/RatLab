@@ -218,7 +218,7 @@ const examplesToCheck = [
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
-assert.match(html,/ratlab\.rooms\.7\.0\.0\.23/);
+assert.match(html,/ratlab\.rooms\.7\.0\.0\.24/);
 assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
 const options = html.split('id="example"')[1].split("</select>")[0];
 assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),

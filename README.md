@@ -2,9 +2,11 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 **Build 27255890**，核心四插件和可选地图两插件的版本均为 **0.0.23**。普通对抗固定一名真人厨师。已做本机隔离联机测试，异地 Steam 联机与大房平衡待验证。
+Rat Game 的非官方 Windows / Steam 模组。**v24 朋友局测试版**面向 **Build 27255890**，核心四插件和可选地图两插件的版本均为 **0.0.24**。普通对抗固定一名真人厨师。v23 的本机联测记录保留为基线，v24 单独复验。异地 Steam 联机与大房平衡仍待验证。
 
 [English quick start](docs/install.en.md) · [中文对抗手册](docs/design.md) · [翻译与词表](docs/localization.md)
+
+**提前返厅修复。** 房主自带图无效，且加载画面刚出现就被强制送回大厅时，客机可能已经回到大厅，却仍被加载画面挡住。v24 会清除本次中断留下的遮罩。尚未确认这与此前全员黑屏有关。
 
 ## 怎么装
 
@@ -12,8 +14,8 @@ Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 
 
 | 玩法 | 首次安装，含 BepInEx | 已有 BepInEx 5 Windows x64 |
 | --- | --- | --- |
-| 进阶对抗、房规和人数 | `RatLab-v23.zip` | `RatLab-v23-Update.zip` |
-| 以上内容和可选地图 | `RatLab-v23-WithMaps.zip` | `RatLab-v23-WithMaps-Update.zip` |
+| 进阶对抗、房规和人数 | `RatLab-v24.zip` | `RatLab-v24-Update.zip` |
+| 以上内容和可选地图 | `RatLab-v24-WithMaps.zip` | `RatLab-v24-WithMaps-Update.zip` |
 
 只用人数和救援时，房主保留 API、Config 和 QoL 即可，朋友可用原版。旧的单文件插件、同名副本和回退操作见[安装说明](docs/install.txt)。仓库不含原版文件。运行时只使用本机的游戏资源。
 
@@ -44,7 +46,7 @@ Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 
 - 「扩展任务池」提供三个独立开关。两台微波炉同时运转、男女厕各投 4 团纸、同两扇厨房门留缝 8 秒，抽中后按普通任务计分。
 - 「任务锁定」默认关闭，开启后默认 30 秒。暂停时可以看见新目标，倒计时在左下角。最后一星直接结算。
 
-**再试地图。** 全员安装同一份 v23 六插件包。地图频道为 `ratlab.rooms.7.0.0.23`，旧候选包也可能显示 `0.0.23`。房主选原餐厅、真人单厨对抗，在大厅按 **F8 → 地图玩法 → 地图模式**。升级后重新选一次。客机自动跟随。
+**再试地图。** 全员安装同一份 v24 六插件包。地图频道为 `ratlab.rooms.7.0.0.24`。请房主和客机一起更新，不要混用旧包。房主选原餐厅、真人单厨对抗，在大厅按 **F8 → 地图玩法 → 地图模式**。升级后重新选一次。客机自动跟随。
 
 | 模式 | 人数含厨师 | 进阶对抗 | 玩法 |
 | --- | --- | --- | --- |
@@ -60,7 +62,7 @@ Rat Game 的非官方 Windows / Steam 模组。**v23 朋友局测试版**面向 
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、六个厨师流派和全部[技能参数](docs/design.md#技能参数)。
-- [单人练习房](extensions/Practice/README.md)从自己的游戏副本建立。可对照双环厨房和鼠道厨房、尝试两桌吹烛和咖啡机鼠药实验，或载入自己的布局。练习插件不放进 Steam。
+- [单人练习房](extensions/Practice/README.md)从自己的游戏副本建立。可对照双环厨房和鼠道厨房、尝试两桌吹烛、鼠药咖啡和吧台尾酒，或载入自己的布局。练习插件不放进 Steam。
 - [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按反斜杠键加载。这个目录和房主联机目录相互独立。
 - 完整包内的 `RatLab-Docs/` 有速查卡、图鉴和强度试算。若出现黑屏或操作失灵，请在重启前[保存日志](docs/maintenance.md)。
 

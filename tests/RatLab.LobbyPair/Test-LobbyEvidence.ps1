@@ -12,10 +12,10 @@ function Get-FixtureDigest([string]$Value) {
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.23|ratlab.api=0.0.23|ratlab.config=0.0.23|ratlab.qol=0.0.23'
+    $full = 'ratlab.advanced=0.0.24|ratlab.api=0.0.24|ratlab.config=0.0.24|ratlab.qol=0.0.24'
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.23|ratlab.qol=') + '|ratlab.rooms=0.0.23' }
-    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.23|ratlab.config=0.0.23' } else { $full }
+    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.24|ratlab.qol=') + '|ratlab.rooms=0.0.24' }
+    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.24|ratlab.config=0.0.24' } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
     $stages = 'before','on','restored','ShuffleGoals-off','ShuffleGoals-restored','ExpandedGoals-off','ExpandedGoals-restored'
@@ -40,7 +40,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.23",
+            "roster host=match one=$status names=host,one version=0.0.24",
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK one rat role preview on advanced','OK one rat role preview on roles','OK two independent task feature rows',
@@ -51,7 +51,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             'OK chef cloak off','OK chef cloak on','OK chef cloak restored',
             'OK f8 closed and note restored','OK wall shows Use prompt','OK wall Use opened correct panel',
             'OK lobby state released','OK profile still isolated')
-        if ($maps) { $rows += 'OK initial named map selection','OK host drawing navigation preserves selections','OK original map restored' }
+        if ($role -ceq 'host' -or $Mode -cne 'missing') { $rows += 'OK channel ratlab.advanced.v24' }
+        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.24','OK initial named map selection','OK host drawing navigation preserves selections','OK original map restored' }
         if ($maps -and $role -ceq 'host') { $rows += 'OK host drawing stops at upper bound' }
         foreach ($stage in $stages) {
             $bit = if ($stage -eq 'on') { '1' } else { '0' }
@@ -159,11 +160,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.23','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.24','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.2','ratlab.lobby.1' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v24','ratlab.advanced.v23' }
+                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.24','ratlab.rooms.7.0.0.23' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v24' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -180,7 +184,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=20 token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.23' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.24' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"
@@ -192,12 +196,13 @@ Test-LobbySample both ''
 Test-LobbySample missing ''
 Test-LobbySample maps ''
 foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','details','writes','disk','wrongModules','stale','snapshot','slow','exception','duplicate',
-    'oldChannel','root','back','detailWrite','guestSwitch','wrongSwitch','missingStrongman','wrongParent','noNoteData','extraChange','duplicateFeature',
+    'oldChannel','oldAdvanced','root','back','detailWrite','guestSwitch','wrongSwitch','missingStrongman','wrongParent','noNoteData','extraChange','duplicateFeature',
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool') {
     Test-LobbySample both $fault
 }
 Test-LobbySample missing wrongStatus
-foreach ($fault in 'choiceIndex','choiceLeak','staleChoice','notRestored','editableChoice','missingMapStep','wrongRootCount','wrongDrawing','noDrawing',
+Test-LobbySample missing unloadedAdvanced
+foreach ($fault in 'oldRooms','choiceIndex','choiceLeak','staleChoice','notRestored','editableChoice','missingMapStep','wrongRootCount','wrongDrawing','noDrawing',
     'wrongHostDrawing','wrongFolder','wrongFile','guestCopy','noConflict','noRequirements','staleDrawing','staleFolder','blockedShortcut','missingReadback',
     'missingUpperBound','guestArrows','clippedDrawing') {
     Test-LobbySample maps $fault

@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
     [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
-    [string]$PluginVersion='0.0.23'
+    [string]$PluginVersion='0.0.24'
 )
 $ErrorActionPreference='Stop'
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
@@ -20,11 +20,11 @@ if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
 }
 $meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-if ($PluginVersion -cne '0.0.23' -or $meta.pluginVersion -cne $PluginVersion -or
-    $meta.package -cnotin 'RatLab-v23.zip','RatLab-v23-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
-    $fixture.scope -cne 'Expanded23' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
+if ($PluginVersion -cne '0.0.24' -or $meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cnotin 'RatLab-v24.zip','RatLab-v24-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.scope -cne 'Expanded24' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
     $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
-    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded23' -or
+    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded24' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {
     throw 'Invalid or aborted goals pair.'
 }
@@ -52,9 +52,9 @@ foreach ($role in 'host','one') {
     if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
     $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
     $log=Get-Content -LiteralPath $path -Encoding utf8
-    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded23\].* FAIL |No goal object found for goal')
+    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded24\].* FAIL |No goal object found for goal')
     if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
-    $events=@($log | Where-Object { $_ -cmatch '\[Expanded23\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded23\] ','' })
+    $events=@($log | Where-Object { $_ -cmatch '\[Expanded24\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded24\] ','' })
     if (@($events -cnotmatch "^$role r=[0-3] ").Count) { throw "Wrong peer or round in $role" }
     $round=0
     $rows=@($events -cmatch "^$role r=0 " -creplace "^$role r=0 ",'')
@@ -62,7 +62,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK only host enables Advanced and expanded goals$'
-    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.23 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.24 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
     $previous=0
     foreach ($round in 1,2) {
         $rows=@($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
@@ -235,4 +235,4 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK clean exit$'
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
-Write-Host "Verified Expanded23 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores."
+Write-Host "Verified Expanded24 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores."

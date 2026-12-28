@@ -19,6 +19,7 @@ param(
     [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
     [switch]$Candles,
     [switch]$CoffeeReturn,
+    [switch]$LastCall,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Tubes,
@@ -29,12 +30,15 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-$start = if ($Template) { "template $Template" } elseif ($CoffeeReturn) { "coffee-return" } else { '' }
-if ($Template -and $CoffeeReturn) { throw 'Choose only one starting course.' }
-foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Remix','DoubleLoop','MousePassage','Candles','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
+$start = if ($Template) { "template $Template" } else { '' }
+foreach ($course in 'Kitchen','Cloak','Puppet','Bowler','Layout','Strongman','Hunter','Traps','Computer','Toilets','Remix','DoubleLoop','MousePassage','Candles','CoffeeReturn','LastCall','Branch','Annex','Tubes','Doors','Shepherd','Warden','Escort') {
     if (!$PSBoundParameters[$course]) { continue }
     if ($start) { throw 'Choose only one starting course.' }
-    $start = $course.ToLowerInvariant()
+    $start = switch ($course) {
+        'CoffeeReturn' { 'coffee-return' }
+        'LastCall' { 'last-call' }
+        default { $course.ToLowerInvariant() }
+    }
 }
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
 $source = (Resolve-Path -LiteralPath $GameDir).Path
