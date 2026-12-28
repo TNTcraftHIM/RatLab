@@ -93,10 +93,15 @@ class CatalogueTests(unittest.TestCase):
 
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
+        self.assertEqual(len(jobs), 9)
+        self.assertEqual({name for name, job in jobs.items() if job["group"] == "先锋"},
+                         {"诈骗师", "格斗者", "傀儡师"})
+        self.assertEqual({name for name, job in jobs.items() if job["group"] == "支援"},
+                         {"通灵师", "萨满", "魔术师"})
         self.assertEqual({name for name, job in jobs.items() if job.get("repeatable")},
                          {"侦察员", "诈骗师", "飞鼠"})
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
-                         {"魔术师", "跳板鼠"})
+                         {"魔术师", "傀儡师"})
 
     def test_rotation_uses_the_current_skills_cage_permission(self):
         allowed = {i["name"] for i in self.ideas if i.get("job", {}).get("inCage")}
@@ -106,8 +111,9 @@ class CatalogueTests(unittest.TestCase):
 
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
-            ("bowl", "BowlTrick", {"TryUse"}),
-            ("spring", "Springboard", {"Begin", "Jump"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
+            ("puppeteer", "PuppetView", {"Follow", "Control", "Emote"}),
+            ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
             ("dash", "Dash", {"Begin", "Apply", "Before"}),
             ("ticket", "Ticket", {"Begin", "Tick"}),
         ):
@@ -118,7 +124,7 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(move["resourceKey"], "self." + move["id"])
 
     def test_role_names_cannot_move_to_another_id_in_the_same_team(self):
-        first, other = self.by_id["trickster"], self.by_id["bowl"]
+        first, other = self.by_id["trickster"], self.by_id["puppeteer"]
         first["name"], other["name"] = other["name"], first["name"]
         with self.assertRaisesRegex(ValueError, "game label"):
             self.validate()
@@ -202,16 +208,34 @@ class CatalogueTests(unittest.TestCase):
             self.reject(scout, field, " ", None)
 
     def test_empty_results_preserve_the_difference_between_miss_and_rejection(self):
-        bowl = self.moves["bowl.slide"]
-        self.assertEqual({case["used"] for case in bowl["cases"] if not case["results"]}, {False, True})
+        dash = self.moves["dash.lunge"]
+        self.assertEqual({case["used"] for case in dash["cases"] if not case["results"]}, {False, True})
         thunder = self.moves["shaman.thunder"]
         self.assertCountEqual([(case["used"], case["results"]) for case in thunder["cases"]],
                               [(True, ["free"]), (True, ["drop"]), (True, [])])
         self.assertEqual(self.moves["listen.ping"]["groups"]["tell"], ["warn_targets"])
         self.assertEqual(self.moves["listen.ping"]["groups"]["point"], ["snapshot", "show_marker"])
 
+    def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
+        move = self.moves["puppeteer.mask"]
+        self.assertEqual(move["budget"]["F"], 1)
+        self.assertGreater(move["budget"]["C"], 0)
+        self.assertEqual(move["groups"]["pay"], ["pay_hunger", "start_cooldown", "drain_hunger"])
+        self.assertEqual(move["groups"]["pose"], ["wear_shell", "borrow_hat", "hide_shell"])
+        sources = {a["op"]: a["source"] for a in move["atoms"]}
+        self.assertEqual(sources["start_cooldown"], "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse")
+        self.assertEqual(sources["release_early"], "src/RatLab.Advanced/Jobs.cs#Use")
+        self.assertIn("release_early", move["groups"]["process"])
+        self.assertEqual(move["groups"]["risk"], ["block_control", "block_emote"])
+        self.assertEqual(move["groups"]["redirect"], ["catch_teammate"])
+        self.assertEqual(move["groups"]["shield"], ["catch_corpse"])
+        self.assertNotIn("free", move["groups"])
+        self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
+            (True, ["pose", "redirect"]), (True, ["pose", "shield"]), (True, ["pose"]), (False, [])])
+
     def test_mutually_exclusive_results_cannot_be_scored_together(self):
         for move_id, results in (("shaman.thunder", ["free", "drop"]),
+                                 ("puppeteer.mask", ["pose", "redirect", "shield"]),
                                  ("glider.glide", ["climb", "kick"]),
                                  ("glider.glide", ["glide", "fall", "kick"])):
             move = self.moves[move_id]

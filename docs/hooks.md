@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 35 次补丁注册
+## 插件接入的 54 次补丁注册
 
-v13.1 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉及 30 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，笼门时间、抓鼠和拾取各有两个模块参与。
+v14 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 41 次，共涉及 46 个游戏方法。厨师和老鼠的 `FixedUpdate`、`GameManager.CheckWinConditions` 各有一对前后缀。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -28,9 +28,10 @@ v13.1 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉
 | Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时按在线玩家当前控制的厨师复核，取消不计冷却，搬笼不触发开门、计分或成就 |
 | Advanced | ChefController.FixedUpdate | 前、后 | 本机厨师在飞扑期间按起手方向移动，碰墙结束位移。抱鼠加速只在本次物理步调整原版加速度，结束后恢复 |
 | Advanced | RatPickupInteractable.CanBeInteractedBy | 前 | 飞扑中不发起抓鼠，房主另用原有禁抓检查复核 |
-| Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |
+| Advanced | RatController.FixedUpdate | 前、后 | 外层鼠跟随傀儡师时跳过自身运动。其余鼠按拥有者处理缓降、攀墙和冲刺，后缀按规则结算体力 |
 | Advanced | PlayerController.PerformInteractions | 前 | 隐身厨师清空候选，保留原生取消流程 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 房主拒收隐身厨师的抓鼠请求，显形后不代抓 |
+| Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 命中套身中的傀儡师时，房主改用外层鼠自己的原版抓取入口，仍受禁抓与隐身限制 |
 | Advanced | PickUpInteractable.PickupServerRpc | 前 | 房主拒收隐身厨师拾取，老鼠拿放不受影响 |
 | Advanced | Interactable.StartTimedInteractionServerRpc | 前 | 隐身期间不允许新读条，仍可取消先前读条 |
 | Advanced | Interactable.PerformTapServerRpc | 前 | 隐身期间不推进连按交互 |
@@ -41,12 +42,34 @@ v13.1 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉
 | Advanced | Pentagram.CanBeInteractedBy | 后 | 身体尚在时不显示法阵复活。其他交互完全沿用原版 |
 | Advanced | GameManager.CreateGhostRatServerRpc | 前 | 身体已交出控制权时忽略死后三秒的重复生成请求 |
 | Advanced | GameManager.ReviveGhostRatServerRpc | 前 | 房主拒绝用临时幽灵创建第二个活鼠 |
+| Advanced | PlayerController.CanControlCharacter | 后 | 仅被套活鼠的本机暂停角色输入，保留控制人身份 |
+| Advanced | GameScreen.UpdateEmoteMenu | 前 | 表情轮盘单独读按键。临时观战时让本次调用走无角色分支，收起已开的轮盘 |
+| Advanced | HatHolder.SetIndex | 前 | 只将傀儡师本次戴帽的编号换成外层鼠的编号，两人的帽子网络变量保持原值 |
+| Advanced | RatController.InFirstPerson | 后 | 临时观战时两只鼠都按傀儡师的第一人称开关处理显隐。自由镜头、结算和装扮界面沿用原版 |
+| Advanced | GameCamera.LateUpdate | 指令替换 | 只在本次相机更新中改换跟随对象、屏蔽被套者的转向输入 |
+| Advanced | GameCamera.LateUpdate | 后 | 观战期间及交还镜头首帧，检查身体到最终镜位的障碍。遇阻时收回镜头并清零 `camVelo` |
+| Advanced | GameManager.CheckWinConditions | 前、后 | 前缀记下餐厅星数，后缀比较原版结算结果。同一批完成两项只起一次锁，星数归零时不再上锁 |
+| Advanced | GameManager.GoalIsCompleteNow | 前 | 锁内返回未完成，跳过任务扣星。原版仍检查存活、入笼等其他胜负条件 |
+| Advanced | Interactable.StartInteract | 前 | 锁内暂停已揭晓任务的新交互，允许玩家放下本人持有的任务物。吹蜡烛单独匹配任务 |
+| Advanced | Interactable.LateUpdate | 前 | 房主暂停正在计时的主线任务装置，松开取消仍走原版 |
+| Advanced | SinkOverflow.Update | 前 | 锁内暂停水槽蓄水及溢出判定 |
+| Advanced | BeerTapGoal.Update | 前 | 暂停累计啤酒龙头开启时长 |
+| Advanced | GasLeakGoal.Update | 前 | 暂停根据已开阀门比例判定漏气任务完成 |
+| Advanced | Computer.Update | 前 | 暂停按当前题号判定电脑任务完成 |
+| Advanced | SafeInteractable.Update | 前 | 暂停保险箱密码核对和输码超时 |
+| Advanced | PhoneInteractable.Update | 前 | 暂停电话号码核对和输码超时 |
+| Advanced | ClogToiletInteractable.Update | 前 | 暂停检测投入物，避免锁内消耗物品并增加堵塞进度 |
 
 ## 核对权限与场景
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
 - `CharacterController` 在物理子对象上。厨师听声、换位和侦察任务测距取 `CharacterController.transform.position`。假鼠起点使用 `AllVisuals.position` 并按地面高度校正。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
+- [套身抓取](../src/RatLab.Advanced/Puppet.cs)在 `Priority.Last` 读取 `__runOriginal`，先前的前缀已拒绝时不再转抓。直接选中外层仍走原版。命中内层时，外层抓取失败也不能改抓内层。验证时同时检查鼠的 `HeldByVar` 和厨师的 `HeldRatVar`。
+- [套身外观](../src/RatLab.Advanced/PuppetLook.cs)只借外层鼠的皮肤和帽子。傀儡师本体照常行动，保留自己的动作、表情和眼睛。外层鼠的模型和后到的帽子暂时隐藏，解除后恢复。原版 `PlayerController.Update` 每帧重新读取本人的 `HatIndexVar`。
+- [临时观战](../src/RatLab.Advanced/PuppetView.cs)只借用镜头。原版第一人称眼位由 `ClientNetworkTransform` 同步，第三人称跟随角色，傀儡师的本地绕身角没有同步。按键说话由 `GameManager.Update` 读取，语音追踪仍看 `IsControlled` 和 `ControllingClientIdVar`。实测需分别核对两端视角、语音归属和脱离后的输入。
+- 本版原生 `GameCamera.BlocksCamera` 恒为假。观战后缀按视场角、画幅和近裁面计算扫球半径。如果起点已和障碍重叠，本帧清空相机剔除遮罩，下一帧由原版重设。实测需分别核对贴墙、冲刺和解除套身后的首帧。
+- [锁机](../src/RatLab.Advanced/GoalLock.cs)只管原版当前主线。房主暂停结算与装置推进，各端按[同步截止时间](protocol.md#frame)拦截新交互。已发出的交付、按键等 RPC 仍可到达，解锁后由原版复判。不要在 `GoalIsCompleteNow` 的前缀中调用 `GoalIsActive`，后者会重填原版正在遍历的任务列表。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
 - [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
@@ -67,4 +90,4 @@ v13.1 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉
 
 ## 更新后复核
 
-先运行[本机验证](maintenance.md)。[契约检查器](../tests/RatLab.ContractCheck/Program.cs)核对补丁参数和转译目标签名，检查嘲讽计时清零顺序、接近音乐的距离来源和离体动画的倒地判断。再到游戏中复核 RPC 执行端、写权限与场景挂载。
+先运行[本机验证](maintenance.md)。[契约检查器](../tests/RatLab.ContractCheck/Program.cs)核对补丁参数和转译目标签名，检查嘲讽清零顺序、接近音乐的距离来源和离体动画的倒地判断。套身另查抓取关系、换肤与戴帽、相机取景和遮挡、语音输入的调用位置。锁机另查扣星分支、交互读条与各装置写入完成状态的位置。再到游戏中复核 RPC 执行端、写权限与场景挂载。

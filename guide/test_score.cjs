@@ -26,16 +26,89 @@ test("the built offline page runs exactly the tested calculation and source data
   }
 });
 
+test("the offline planner draws nine jobs and respects solo bans, repeats and rotation", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+  const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  assert.ok(rows.some(r => r.group === "可拿物品" && r.id === "bowl"));
+  assert.match(html, /id="slots"[^>]*min="0" max="9" value="3"/);
+  // Run the packaged draw functions without a DOM. A fixed stream keeps the roster sample reproducible.
+  const source = html.slice(html.indexOf("const jobs = ideas.filter"), html.indexOf("function previewRotation("));
+  let state = 14;
+  const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
+  const run = new Function("ideas", "Math", source +
+    "\nreturn {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange};");
+  const {jobs, drawJobs, skillPool, wildcard, repeatable, jobRange} = run(ideas, Object.assign(Object.create(Math), {random}));
+  const mask = jobs.find(r => r.name === "傀儡师");
+  assert.equal(jobs.length, 9);
+  assert.equal(mask.job.group, "先锋");
+  assert.equal(drawJobs(2, 1, false, [mask])[0], mask);
+  assert.deepEqual(drawJobs(1, 1, false, [mask]), []);
+  assert.deepEqual(drawJobs(1, 0, true, [mask]), []);
+  assert.deepEqual(drawJobs(12, 0, true, [mask]), [mask]);
+  assert.deepEqual(drawJobs(9, 0, false), []);
+  assert.ok(!skillPool([wildcard], 1).includes(mask));
+  assert.ok(skillPool([wildcard], 2).includes(mask));
+  assert.deepEqual(skillPool(jobs, 9), repeatable);
+  const manual = fs.readFileSync(path.join(__dirname, "../docs/roles.md"), "utf8");
+  for (const [all, label] of [[false, "按名额分配，名额充足"], [true, "全员职业"]]) {
+    const line = manual.split(/\r?\n/).find(row => row.startsWith("| " + label + " |"));
+    const counts = line.split("|").slice(2, -1).map(Number);
+    assert.equal(counts.length, jobs.length);
+    for (let rats = 1; rats <= jobs.length; rats++) {
+      const seen = new Set();
+      for (let i = 0; i < 2048; i++) {
+        const roster = drawJobs(rats, all ? 0 : 9, all);
+        assert.equal(new Set(roster).size, rats);
+        if (rats === 1) assert.ok(!roster[0].job.needsTeammate);
+        seen.add(roster.map(r => r.name).sort().join(","));
+      }
+      assert.equal(seen.size, counts[rats - 1], label + " " + rats);
+    }
+  }
+  for (let rats = 9; rats <= 31; rats++) {
+    const roster = drawJobs(rats, 0, true);
+    assert.equal(roster.length, rats);
+    for (const job of jobs) {
+      const count = roster.filter(r => r === job).length;
+      assert.ok(jobRange(job, 3, rats, rats, true).split("–").map(Number).includes(count));
+      if (!job.job.repeatable) assert.equal(count, 1);
+    }
+  }
+});
+
 test("zero effect is zero even if used, a paid miss is not a rejected cast", () => {
   assert.deepEqual(points("shaman.thunder"), [8, 5, 0]);
   assert.equal(find("shaman.thunder").cases[2].used, true);
-  assert.deepEqual(points("bowl.slide"), [4, 0, 0]);
-  assert.equal(find("bowl.slide").cases[1].used, true);
-  assert.equal(find("bowl.slide").cases[2].used, false);
+  assert.deepEqual(points("dash.lunge"), [5, 0, 0]);
+  assert.equal(find("dash.lunge").cases[1].used, true);
+  assert.equal(find("dash.lunge").cases[2].used, false);
   assert.deepEqual(points("listen.ping"), [5, 0]);
   assert.deepEqual(points("scarecrow.double"), [7, 5, 4, 0]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [9, 7, 6, 0]);
+});
+
+test("a teammate takes the grab, only a corpse prevents a live capture", () => {
+  const id = "puppeteer.mask", move = find(id), [live, dead, released, rejected] = move.cases;
+  assert.deepEqual(points(id), [7, 8, 3, 0]);
+  assert.equal(released.used, true);
+  assert.equal(rejected.used, false);
+  assert.equal(Budget.score(model, move, live, "redirect").value, 3);
+  assert.equal(Budget.score(model, move, dead, "shield").value, 3);
+  assert.deepEqual(Budget.score(model, move, released), {direct:1, primary:1, extra:0, value:3});
+  for (const c of [live, dead, released]) {
+    const groups = Budget.breakdown(model, move, c);
+    for (const key of ["risk", "pay", "process"]) {
+      const row = groups.find(g => g.key === key);
+      assert.equal(row.points, 0);
+      assert.equal(row.included, false);
+    }
+  }
+  const rules = structuredClone(model);
+  rules.types.free.points = 1;
+  assert.deepEqual(points(id, rules), points(id));
+  rules.types.shield.points = 1;
+  assert.deepEqual(points(id, rules), [7, 4, 3, 0]);
 });
 
 test("one effect may have many operations, a duplicate contributes nothing", () => {

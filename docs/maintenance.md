@@ -17,7 +17,7 @@
 只查朋友传来的 ZIP 时保留原件。Windows 自带命令可直接核对文件摘要和整个归档目录。把路径换成实际文件。
 
 ~~~powershell
-$file = (Get-Item -LiteralPath './RatLab-v13.1-Update.zip').FullName
+$file = (Get-Item -LiteralPath './RatLab-v14-Update.zip').FullName
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 tar -tf $file
 ~~~
@@ -38,9 +38,9 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。传给构建或打包入口的相对游戏路径按调用目录解析。
 
-`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v13.1.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
+`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v14.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
 
-已有兼容的加载器时，退出后将 `RatLab-v13.1-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。
+已有兼容的加载器时，退出后将 `RatLab-v14-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。
 
 分发以这一次生成的 `SHA256SUMS.txt` 为准。四个单模块包、完整包和更新包全部验证通过后才替换，清单最后写入。其他旧包和个人文件可能仍留在目录中，不要整目录分发。脚本在替换异常时按逆序回滚。若断电留下 `.artifacts/.dist-publishing`，先排除正在打包的进程，再比对上次清单并保留可恢复的原件。详见[玩家安装与回退](install.txt)。
 
@@ -67,24 +67,37 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 自动验收截图使用单独的 HDRP 渲染请求，游戏正常显示仍用原版叠加画布。第三人称被抱场景曾出现离屏字体呈实心方块的问题。核对预览时检查 10 次连按挣脱的文字进度和书柜后剪影的朝向，只有状态值正确还不足以证明画面可读。
 
-按[练习房说明](../extensions/Practice/README.md)创建独立副本，在副屏静音测试。不要关闭正在使用的窗口。独立副本只放 `RatLab.Practice.dll`，它已包含玩法源码。再装联机插件会重复打补丁，可能导致搬笼失败和重复扣体力。自检用 `-ratlab-verify`，检查日志中有最终完成行、失败数为零并核对异常。快速核对隐身、飞鼠和笼内限制时，另加 `-ratlab-v13-check`，确认末行 `V13 CHECKS COMPLETE failures=0`。核对 v12 的四个技能与抱鼠加速可另选 `-ratlab-skills-check`。自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K、P 共用练习备餐柜，切回等号后检查柜体和碰撞均已移除。
+按[练习房说明](../extensions/Practice/README.md)创建独立副本，在副屏静音测试。不要关闭正在使用的窗口。独立副本只放 `RatLab.Practice.dll`，它已包含玩法源码。再装联机插件会重复打补丁，可能导致搬笼失败和重复扣体力。自检保留 `-ratlab-practice -ratlab-verify -noaudio`，每次选一项。核对对应完成行和日志中的异常。
 
-真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v13.1 插件，验证设置入口、重启后选项、开局锁定、双炉同步和下一局重置。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+| 复核内容 | 追加参数 | 应有的完成行 |
+| --- | --- | --- |
+| 套活队友、套尸体与抓取 | `-ratlab-puppet-check` | `PUPPET CHECKS COMPLETE failures=0` |
+| 主线锁定、恢复与结算 | `-ratlab-goal-lock-check` | `GOAL LOCK CHECKS COMPLETE failures=0` |
+| 隐身、飞鼠和笼内限制 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
+| 飞扑、小票和抱鼠加速 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |
+
+核对画面时，在 U、I 两课按 T 切换原生第一、第三人称，按 R 重练并返回第一人称。检查套上前后、贴墙转身与解除时的画面。第一人称不能被帽子或第二个身体挡住，第三人称只显示一只借用皮肤和帽子的鼠。被套队友的镜头也要检查墙面穿模。
+
+锁定自检使用 3 秒短锁，单独核对水槽进度、延迟提交与最后一项结算。正式房间默认关闭，启用后默认 15 秒。
+
+自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K、P 共用练习备餐柜，切回等号后检查柜体和碰撞均已移除。
+
+真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v14 插件（0.0.14），验证设置入口、重启后选项、开局锁定、双炉同步和下一局重置。按 P1～P7 验证活队友和尸体的套身、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
 [双端验收工具](../tests/RatLab.LocalPair/README.md)不装进普通游戏。它在全新的目录内创建两个独立副本，只使用本机回环通信。Windows 下设置好 `RATLAB_GAME_DIR`，按前文准备加载器。以下命令直接核对已经打好的包，没有重新打包步骤。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v13.1-Update.zip -Destination ./.artifacts/v13.1-pair
-./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/v13.1-pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v14-Update.zip -Destination ./.artifacts/v14-pair
+./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/v14-pair
 ~~~
 
-先确认来源、哈希和磁盘空间。第二条加 `-CheckOnly` 可只核对隔离副本。完整测试会运行三局，交换厨师身份，退回大厅并切断后重连。先比对两端实际加载模块，再检查同局号、个人消息、实体渲染和钟声，最后读取两份日志。只看进程退出码可能漏掉原版异常。可在不启动游戏的情况下执行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1`，验证校验器能发现错局、错人和缺失记录。它不能评价真实玩家选择、Steam 邀请或听感。
+先确认来源、哈希和磁盘空间。第二条加 `-CheckOnly` 可只核对隔离副本。完整测试会运行三局，交换厨师身份，退回大厅并切断后重连。先比对两端实际加载模块，再检查同局号、个人消息、实体渲染和钟声，最后读取两份日志。对 v14 新增功能，这三局仅核对傀儡师消耗、冷却参数和新增状态的初值，实际套身与任务锁定另测。只看进程退出码可能漏掉原版异常。可在不启动游戏的情况下执行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1`，验证校验器能发现错局、错人和缺失记录。它不能评价真实玩家选择、Steam 邀请或听感。
 
 ## 定位异常
 
-技能数值请先对照房主开局锁定的 35 项参数。下表使用默认值。`BepInEx/config/ratlab.advanced.cfg` 的 `[Skills]` 采用整数，`Tenths` 后缀表示 0.1 个单位。
+技能数值请先对照房主开局锁定的 36 项参数。下表使用默认值。`BepInEx/config/ratlab.advanced.cfg` 的 `[Skills]` 采用整数，`Tenths` 后缀表示 0.1 个单位。傀儡师的 `PuppetCost=5` 和 `PuppetDrainTenths=10` 分别表示起手扣 5 个百分点和每秒另扣 1 个百分点。`PuppetCd=20` 表示成功套上后个人冷却 20 秒，可调 5～120 秒。任务锁定另在 `[Match]` 中设置，`GoalLock` 默认关，`GoalLockSeconds` 为 1～60 秒，默认 15 秒。
 
 | 现象 | 先看什么 | 下一步 |
 | --- | --- | --- |
@@ -95,10 +108,14 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 退出后移出四个 RatLab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
 | 房间人数显示不一致 | 分别记录 Steam 成员数与实际连接数 | 让好友从游戏内列表加入，单独复现直接邀请 |
 | 轮班仍有人连续当厨师 | 确认房主已开“厨师轮班”且当前随机选人 | 先比较本房间实际当厨次数，再比较是否连任。手动点名保留，关闭轮班或结束房间会清空记录 |
-| 看不到职业 | 核对普通对抗模式、房主开关和本机 API、Advanced 版本 | 房主打开即可开局。房主不做版本握手。未装 Advanced 看不到本地进阶界面。共用频道的不同补丁可能互收消息，实际规则仍可能不同。核对本机是否收到 `ratlab.advanced.v13` 的有效 Match 帧 |
+| 看不到职业 | 核对普通对抗模式、房主开关和本机 API、Advanced 版本 | 房主打开即可开局。房主不做版本握手。未装 Advanced 看不到本地进阶界面。共用频道的不同补丁可能互收消息，实际规则仍可能不同。核对本机是否收到 `ratlab.advanced.v14` 的有效 Match 帧 |
 | 大厅没显示鼠职或厨师流派 | 等确定厨师后查看本局身份 | 正式对局开局自动抽取。想练指定角色，进[独立练习房](../extensions/Practice/README.md)选项目，在第 6 项可按 V 换流派 |
 | 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、技能鼠上限、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认 3 个名额。全员职业忽略上限，但只允许启用的侦察员、诈骗师和飞鼠重复。五种厨师流派都关闭时无主技能 |
-| 唯一一只技能鼠没有抽到游侠 | 区分开局只有一只鼠和多人只有一个名额 | 按名额分配时，单鼠有名额就优先抽启用的游侠，排除魔术师。多鼠单名额时从所有启用职业中等概率抽取。中途减员不换职 |
+| 唯一一只技能鼠没有抽到游侠 | 区分开局只有一只鼠和多人只有一个名额 | 按名额分配时，单鼠有名额就优先抽启用的游侠，排除魔术师和傀儡师。多鼠单名额时从所有启用职业中等概率抽取。中途减员不换职 |
+| 任务看得见却做不了 | 核对房主“地图与任务”里的“任务锁定”和上一项完成时间。默认关闭，开启后默认 15 秒 | 新揭晓的任务和原有任务一起暂停，期满恢复。若救援或复活法阵也被挡，记录任务组合、锁定截止时间和两端动作 |
+| 套不上或提前脱下 | 核对是否空手、有合格目标、饱食度高于起手消耗，百变鼠是否正好换招 | 练习房按 U 或 I，对照活队友和尸体。默认套上耗 5 个百分点，每秒另耗 1 个。再按 F、被抓、耗尽或换招都会脱下 |
+| 脱下后无法立即重套 | 冷却从上一次成功套上开始，默认 20 秒 | 套上 5 秒后按 F 脱下，还须等约 15 秒。等满 20 秒仍套着时，可以继续维持。核对提前脱下和重复按键都没有重置计时 |
+| 被套后不能操作 | 被套的活队友暂时只能跟随镜头观战和说话。确认房主是否已解除套身 | 若脱下后仍无法控制，记录双方当前身体、抓持、换招和断线时点，对照 [Frame 两个身体编号](protocol.md#frame) |
 | 双炉齐鸣进度不动 | 核对“地图与任务”中已开启“额外任务”，本机插件与房主同版，当前为餐厅 | 看 1/2 提示里还需开启哪台炉。开门或停机都会中断，两炉须同时关门运转。完成后直到换局仍为 2/2 |
 | 进阶动作有按键无效果 | 先看开局锁定的开关，再检查体力、手上物品、是否在笼内、该技能的个人冷却和角色所有权 | 屏息与搬笼各自开关。记录主客身份、时序和最近一次复活。区分“未触发”和“触发后未同步” |
 | 侦察或离体冷却结束却无法启动 | 检查个人储备。侦察至少需 1.5 秒，离体至少需 4 秒 | 侦察冷却 12 秒、离体冷却 10 秒，之后侦察每 6 秒、离体每 3 秒恢复 1 秒储备 |

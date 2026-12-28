@@ -132,8 +132,9 @@ def check_cases(move, positive):
             raise ValueError(f"Invalid use or results before activation: {name} / {label}")
         if not results <= positive:
             raise ValueError(f"Unknown or non-scoring results {results - positive} in {name} / {label}")
-        # A single chef drops one held object. One movement step uses one locomotion mode.
-        if {"free", "drop"} <= results or len(results & {"glide", "climb", "kick"}) > 1:
+        # One grab has one outcome, just as one movement step uses one locomotion mode.
+        if (len(results & {"free", "drop", "redirect", "shield"}) > 1 or
+                len(results & {"glide", "climb", "kick"}) > 1):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
         if "fall" in results and not results & {"glide", "climb"}:
             raise ValueError(f"Fall-distance reset requires gliding or climbing in {name} / {label}")
@@ -150,8 +151,8 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Expected lists of roles and ideas")
     for role in roles:
         require_text(role, "id name kind duty")
-    if Counter(r["kind"] for r in roles) != {"rat": 10, "style": 5, "tool": 2}:
-        raise ValueError("Expected ten jobs, five chef styles and two tools")
+    if Counter(r["kind"] for r in roles) != {"rat": 9, "style": 5, "tool": 2}:
+        raise ValueError("Expected nine jobs, five chef styles and two tools")
     expected = Counter()
     for idea in ideas:
         require_text(idea, "status")
@@ -177,7 +178,7 @@ def validate(roles, ideas, effects=None):
     if labels != {r["id"]: r["name"] for r in roles if r["kind"] != "tool"}:
         raise ValueError("A roster ID does not match its game label in HostOptions")
     supports = {r["id"] for r in roles if r["duty"] == "支援"}
-    if supports != {"shaman", "medium", "magician", "spring"}:
+    if supports != {"shaman", "medium", "magician"}:
         raise ValueError("Unexpected support roles in the comparison")
     seen = set()
     referenced = set()

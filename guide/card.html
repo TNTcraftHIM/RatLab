@@ -112,18 +112,21 @@
       }
       @media print {
         @page { size: A4; margin: 5mm; }
-        body { print-color-adjust: exact; font-size: 13px; line-height: 1.2; }
-        article { padding: 2px 0; grid-template-columns: 131px 1fr; gap: 10px; margin-inline: 16px; }
-        article p + p { margin-top: 0; }
+        body { print-color-adjust: exact; font-size: 12.5px; line-height: 1.16; }
+        article { padding: 1.5px 0; grid-template-columns: 131px 1fr; gap: 10px; margin-inline: 16px; }
+        article p + p { margin-top: 0; font-size: 11.5px; }
         h2, .energy, footer { padding: 2px 16px; }
-        h2, h3 { font-size: 16px; line-height: 1.2; }
+        h2 { font-size: 16px; line-height: 1.2; }
+        h3 { font-size: 15px; line-height: 1.2; }
         h3 small { font-size: 12px; }
         .name span { margin-top: 1px; }
-        .name span, h2 span, footer, kbd { font-size: 12px; }
-        article p + p, .energy, header p { font-size: 12px; }
+        .name span, h2 span, footer, kbd, .energy, header p { font-size: 12px; }
+        kbd { line-height: 1.1; padding-block: 0; border-bottom-width: 1px; }
         main > .energy { line-height: 1.27; }
-        header { padding: 5px 23px; }
-        header svg { width: 86px; top: 17px; }
+        header { display: grid; grid-template-columns: 210px 1fr; column-gap: 14px; align-items: center; padding: 6px 16px; }
+        header small { font-size: 11px; letter-spacing: 1.5px; }
+        header p { grid-column: 2; grid-row: 1 / 3; max-width: none; }
+        header svg { display: none; }
         h1 { font-size: 28px; line-height: 1.2; margin-block: 2px; }
       }
     </style>
@@ -155,7 +158,7 @@
       </header>
       <section>
         <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠用移动和跳跃键</span></h2>
-        <p class="energy"><b>名额可调 0–10 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。开启后忽略名额，等概率抽取，发齐后只有侦察员、诈骗师和飞鼠能重复。<br>两种模式和百变鼠轮换都在单鼠局排除魔术师和跳板鼠。</p>
+        <p class="energy"><b>名额可调 0–9 个</b>。每职限 1 只，余下为普通鼠。单鼠优先游侠，多鼠仅发 1 个时等概率。<br><b>全员职业</b>默认关。开启后忽略名额，等概率抽取，发齐后只有侦察员、诈骗师和飞鼠能重复。<br>两种模式和百变鼠轮换都在单鼠局排除魔术师和傀儡师。</p>
         <article>
           <div class="name"><h3>诈骗师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
@@ -171,10 +174,10 @@
           </div>
         </article>
         <article>
-          <div class="name"><h3>溜碗鼠<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 18 秒</span></div>
+          <div class="name"><h3>傀儡师<small class="vanguard">先锋 · 伪装</small></h3><span>套上即冷却 20 秒</span></div>
           <div>
-            <p>空手按 <kbd>E</kbd> 钻进碗里，跑起来按 <kbd>F</kbd> 脱碗。趁空碗前滑时拐弯。</p>
-            <p>选没有杂物的路。成功脱碗即冷却，即使碗没滑出去也计时。</p>
+            <p>空手按 <kbd>F</kbd> 套上 0.75 内无遮挡的活队友或尸体。随时再按脱下，冷却中不能重套。</p>
+            <p>你借用皮肤和帽子，走跑和表情照常。外层替你被抓。活队友看你的视角，暂停操作，语音照常。<br>饱食度须<b>高于 5%</b>。套上扣 5 个百分点，每秒额外扣 1 个百分点，耗尽自动脱下。</p>
           </div>
         </article>
         <article>
@@ -195,7 +198,7 @@
           <div class="name"><h3>百变鼠<small class="ranger">游侠 · 轮换</small></h3><span>每 30 秒换技能</span></div>
           <div>
             <p>按当前技能用 <kbd>F</kbd> 或跳跃键。有技能时首抽不空，之后不连抽同项。无技能则一直空档。</p>
-            <p>队友已占用的限量职业不入池。离体时延后轮换，冷却与储备保留。练习房按 B 试用。</p>
+            <p>队友已占用的限量职业不入池。离体时延后轮换。换招会脱下傀儡外层，冷却与储备保留。</p>
           </div>
         </article>
         <article>
@@ -217,13 +220,6 @@
           <div>
             <p>按 <kbd>F</kbd> 随机换位，被抓也能用。可换笼中鼠、手上鼠或离体肉身。</p>
             <p>有其他人就跳过上次目标，只有一人仍可换。物品随身，换到厨师手里才放下持物。<br>饱食度至少 <b>15%</b>，成功只扣自己 15 个百分点。没人能换时不扣费、不进冷却。</p>
-          </div>
-        </article>
-        <article>
-          <div class="name"><h3>跳板鼠<small class="support">支援 · 登高</small></h3><span>个人冷却 25 秒</span></div>
-          <div>
-            <p>空手站稳按 <kbd>F</kbd>，保持原位。<b>3 秒</b>内，身边队友自己按跳跃键就能跳得更高。</p>
-            <p>每人可借力一次。笼内不能架板或借跳。跳板鼠走开、拿物或入笼就会收招。</p>
           </div>
         </article>
         <p class="energy"><b>笼内仅能用通灵师和魔术师的技能</b>，百变鼠按当前技能判定。入笼保留冷却和剩余储备。<br>侦察冷却 12 秒，离体冷却 10 秒，冷却结束后才恢复各自储备。</p>
@@ -282,8 +278,8 @@
           </div>
         </article>
       </section>
-      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>练习房</b>　默认 X「魔术师」，G 切普通换位、笼里换手中、手中换笼里。J「魔术师救援」练开笼。<br><b>隐身鬼</b>　按 N 观摩，G 切换隐身与显形，F 试侦察。按 6 接手厨师，V 轮换流派，T 到笼边。<br><b>鼠队练习</b>　9 选飞鼠，T 到墙脚，G 到空中。减号键练萨满，0 练离体，Y 到尸体旁，R 重置。</p>
-      <footer><span>开局自动分配 · 复活不重抽 · 厨师轮班默认关 · 房主可调 35 项参数</span><span>Rat Lab　/　ratlab.advanced.v13</span></footer>
+      <p class="energy"><b>任务书</b>　按 Tab 查看任务所在房间。服务铃、电话和戒指盒有 8 套摆放组合，电脑固定在办公室。<br><b>任务锁定</b>　默认关。开启后，每完成一项主线照常揭晓新目标，主线暂停 15 秒（可调 1–60 秒）。最后一项立即结算。<br><b>随机复活法阵</b>　默认开。法阵和五支蜡烛在原茶几与 5 块地面间换位。储藏室有笼就不放法阵。<br><b>额外任务</b>　默认关。「双炉齐鸣」要求两台微波炉关门同时运转。谁都能开关，不计分，不改主线和胜负。<br><b>练习房</b>　默认 X「魔术师」，G 切普通换位、笼里换手中、手中换笼里。J「魔术师救援」练开笼。<br><b>隐身鬼</b>　按 N 观摩，G 切换隐身与显形，F 试侦察。按 6 接手厨师，V 轮换流派，T 到笼边。<br><b>鼠队练习</b>　9 选飞鼠，T 到墙脚，G 到空中。B 练百变，减号键练萨满，0 练离体，Y 到尸体旁，R 重置。<br><b>傀儡师</b>　U 选活队友，I 选尸体。F 套上或脱下，G 让厨师抓或放。默认鼠眼，T 切换第一、第三人称。</p>
+      <footer><span>开局自动分配 · 复活不重抽 · 厨师轮班默认关 · 房主可调 36 项技能参数</span><span>Rat Lab　/　ratlab.advanced.v14</span></footer>
     </main>
   </body>
 </html>

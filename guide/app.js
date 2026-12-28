@@ -261,19 +261,18 @@ function previewRotation(roster, rats) {
 
 function explainSplit(rats, count, allJobs) {
   if (allJobs && rats < jobs.length) return rats === 1
-    ? "单鼠排除魔术师和跳板鼠，其余八职等概率抽取。"
-    : "从十职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
+    ? "单鼠排除魔术师和傀儡师，其余七职等概率抽取。"
+    : "从九职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
   if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员、飞鼠和百变鼠中抽一职。";
-  if (count === 1) return "多只鼠只发 1 个职业，十职等概率抽取。";
+  if (count === 1) return "多只鼠只发 1 个职业，九职等概率抽取。";
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
   if (count === 3) return "先锋、游侠、支援各 1 只。";
   if (count < 6) return "三组先各抽一职，再随机选 " + (count - 3) + " 组各补一职。";
   if (count === 6) return "先锋、游侠、支援各抽两职。";
   if (count < 9) return "三组先各抽两职，再随机选 " + (count - 6) + " 组各补一职。";
-  if (count === 9) return "先锋和游侠全出场，四种支援中抽三职。";
-  if (count === jobs.length) return "十职到齐，每职刚好 1 只。";
-  return "十职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
+  if (count === jobs.length) return "九职到齐，先锋、游侠、支援各 3 只。";
+  return "九职各 1 只。剩余 " + (count - jobs.length) + " 个名额在侦察员、诈骗师、飞鼠中逐轮分配。";
 }
 
 function simulate() {

@@ -99,36 +99,61 @@
     ]
   },
   {
-    "id": "bowl",
-    "name": "溜碗鼠",
+    "id": "puppeteer",
+    "name": "傀儡师",
     "kind": "rat",
     "duty": "先锋",
     "moves": [
       {
-        "id": "bowl.slide",
-        "name": "脱碗",
-        "intent": "让厨师追着滑走的空碗跑，自己从岔路溜走。",
-        "mechanisms": ["信息与误导", "交互与任务"],
-        "trigger": "笼外空手钻进碗，在前方没有可拾取物的地面跑起来，水平速度大于 0.5 时按 F。",
-        "cost": "成功脱碗即失去遮掩并进入 18 秒个人冷却，碗没滑出去也计时。",
-        "resourceKey": "self.bowl.slide",
-        "counter": "先看碗后有没有鼠拐弯，再决定要不要追碗。",
-        "metric": "在同一岔路交替试普通出碗和按 F 脱碗，分别记录厨师追错方向和本人成功脱身的次数。",
-        "tags": ["空碗", "诱饵", "同职业限一人"],
+        "id": "puppeteer.mask",
+        "name": "套上傀儡",
+        "intent": "借活队友或尸体的皮肤和帽子引开厨师。被抓时让外层留在厨师手中，自己脱身。",
+        "mechanisms": ["信息与误导", "机动与位置", "资源"],
+        "trigger": "技能就绪且本人饱食度高于 5%。双方在笼外、空手且未读条，按 F 套上 0.75 以内无遮挡的最近合格活队友或尸体。随时再按 F 脱下。单鼠局不入池。",
+        "cost": "成功套上就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动脱下。维持没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
+        "resourceKey": "self.puppeteer.mask",
+        "counter": "留意两鼠合到一起的位置。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
+        "metric": "固定路线和抓取时机，比较不套、套活队友和套尸体。记下厨师手中对象、本人再被抓的时间、队友停工时长和饱食消耗。",
+        "tags": ["活队友", "尸体", "饱食度", "同职业限一人"],
         "atoms": [
-          {"op": "leave_bowl", "effect": "跑动中的老鼠离开碗", "source": "src/RatLab.Advanced/BowlTrick.cs#TryUse"},
-          {"op": "slide_bowl", "effect": "脱碗后，若房主已收回控制权、碗仍空置且刚体可动，沿原跑动方向把水平速度设为 3", "source": "src/RatLab.Advanced/BowlTrick.cs#TryUse"}
+          {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
+          {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。活鼠须能自主行动，尸体须已交出控制权", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "choose_shell", "effect": "双方空手，选择 0.75 以内无遮挡的最近合格目标。本人读条时不能套，目标读条时跳过该目标", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "pay_hunger", "effect": "套上时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "start_cooldown", "effect": "成功套上时开始 20 秒个人冷却，失败不计时，冷却期间不能重套", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
+          {"op": "drain_hunger", "effect": "维持期间每秒额外扣本人 1 个百分点饱食度，耗尽结束", "source": "src/RatLab.Advanced/Puppet.cs#Tick"},
+          {"op": "move_shell", "effect": "外层身体跟随傀儡师的位置，由傀儡师控制移动", "source": "src/RatLab.Advanced/Puppet.cs#Follow"},
+          {"op": "wear_shell", "effect": "本人模型借用外层皮肤。套尸体时也保留本人的步态和表情", "source": "src/RatLab.Advanced/PuppetLook.cs#Tick"},
+          {"op": "borrow_hat", "effect": "本人暂时戴上外层鼠的帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hat"},
+          {"op": "hide_shell", "effect": "暂时隐藏外层鼠的真实身体和帽子", "source": "src/RatLab.Advanced/PuppetLook.cs#Hide"},
+          {"op": "follow_actor", "effect": "活队友的镜头跟随傀儡师", "source": "src/RatLab.Advanced/PuppetView.cs#Follow"},
+          {"op": "block_control", "effect": "活队友暂停角色操作，语音照常", "source": "src/RatLab.Advanced/PuppetView.cs#Control"},
+          {"op": "block_emote", "effect": "活队友暂时不能自行选择表情", "source": "src/RatLab.Advanced/PuppetView.cs#Emote"},
+          {"op": "catch_teammate", "effect": "厨师抓住活队友，傀儡师脱身", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
+          {"op": "catch_corpse", "effect": "厨师抓住尸体，傀儡师脱身，没有活鼠被抓", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
+          {"op": "record_grab", "effect": "外层一旦被抓就结束伪装，即使下一次更新前厨师又松手", "source": "src/RatLab.Advanced/Puppet.cs#Grabbed"},
+          {"op": "release_early", "effect": "套用期间可随时再按 F 脱下，不检查或重算冷却", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
+          {"op": "release_shell", "effect": "主动脱下、饱食耗尽、被抓、被换位、百变换招或身体不再合格时解除关系并复原外观", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
         ],
-        "purpose": "误导",
-        "baseline": "普通离碗也会失去遮掩，但不会主动推出空碗。",
-        "groups": {"process": ["leave_bowl"], "falseTrail": ["slide_bowl"]},
+        "purpose": "脱困",
+        "baseline": "同一路线、同一次抓取本会抓到本人。队友能独立行动，尸体留在原地。",
+        "groups": {
+          "pose": ["wear_shell", "borrow_hat", "hide_shell"],
+          "redirect": ["catch_teammate"],
+          "shield": ["catch_corpse"],
+          "gate": ["check_hunger", "check_state", "choose_shell"],
+          "pay": ["pay_hunger", "start_cooldown", "drain_hunger"],
+          "risk": ["block_control", "block_emote"],
+          "process": ["move_shell", "follow_actor", "record_grab", "release_early", "release_shell"]
+        },
         "cases": [
-          {"name": "脱碗并成功滑出", "results": ["falseTrail"], "used": true},
-          {"name": "已脱碗但未推成", "results": [], "used": true},
-          {"name": "起手检查失败", "results": [], "used": false}
+          {"name": "厨师抓到活队友", "results": ["pose", "redirect"], "used": true},
+          {"name": "厨师抓到尸体", "results": ["pose", "shield"], "used": true},
+          {"name": "未被抓就脱下", "results": ["pose"], "used": true},
+          {"name": "起手条件不足", "results": [], "used": false}
         ],
-        "reason": "需要原碗、速度和路径同时成立。脱碗后才复核物权与刚体，厨师能回头检查真鼠。离碗本身不再计价。",
-        "budget": {"A": 0, "F": 1, "R": 1, "C": 0}
+        "reason": "皮肤、帽子和隐藏外层合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
   },
@@ -241,8 +266,8 @@
         "metric": "按实际技能和笼内外分组，记录可用时间、空档、冷却或储备不足、成功使用和脱险次数。没有合格技能时全程空档。",
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
-          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和跳板鼠", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
-          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察或跳板，清空挣脱连按进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
+          {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
+          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、脱下傀儡外层，清空挣脱连按进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
           {"op": "check_cage", "effect": "入笼后按当前技能判定，只有通灵师和魔术师仍可施放", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
@@ -314,7 +339,7 @@
           {"op": "restore_body", "effect": "归位时恢复对原身的控制并移除临时幽灵，原身在笼中则仍在笼中", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "kill_body", "effect": "若超时则原身死亡，保留同一只幽灵及其持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "spend_reserve", "effect": "离体结束时按实际时长扣一次储备，最少扣 3 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"},
-          {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
+          {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正套着的尸体", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
           {"op": "inhabit_body", "effect": "永久借尸，原身死亡。本人以原饱食度在尸体处继续存活，原主的幽灵不受影响", "source": "src/RatLab.Advanced/Projection.cs#Inhabit"},
           {"op": "keep_reserve", "effect": "按玩家和技能建立个人储备，归位和借尸都沿用同一份离体储备，换身体不重置", "source": "src/RatLab.Advanced/Jobs.cs#PrepareEnergy"}
         ],
@@ -353,7 +378,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼和原地空换。有其他人可换就跳过上次目标，只有一人仍可换。",
+        "trigger": "饱食度至少 15% 时按 F，被抱或入笼也能用。随机选择合格活鼠，排除同笼、原地空换和傀儡外层。换到傀儡师时先脱下外层。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣饱食度、不进冷却。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -377,41 +402,6 @@
     ]
   },
   {
-    "id": "spring",
-    "name": "跳板鼠",
-    "kind": "rat",
-    "duty": "支援",
-    "moves": [
-      {
-        "id": "spring.boost",
-        "name": "借力跳",
-        "intent": "帮身边的队友跳上平时够不到的台面，换条路摆脱追逐。",
-        "mechanisms": ["机动与位置"],
-        "trigger": "笼外空手落地、水平速度不超过 0.5 时按 F。3 秒内，笼外落地的队友可主动借跳。须与跳板水平距离不超过 0.55、高差不超过 0.12，且中间无遮挡。",
-        "cost": "架板即冷却 25 秒，无人借跳也计时。离开原位超过 0.18、离地、拿物、被抱或入笼会收板。单鼠局不参与抽取。",
-        "resourceKey": "self.spring.boost",
-        "counter": "看准两鼠会合的位置，先逼开跳板鼠，或去守队友的落点。",
-        "metric": "在同一台面比较普通跳与借力跳的登台率，另记无人起跳、借力后被抓和跳板鼠被抓的次数。",
-        "tags": ["队友主动", "起跳", "同职业限一人"],
-        "atoms": [
-          {"op": "open_spring", "effect": "开启 3 秒借力窗口", "source": "src/RatLab.Advanced/Springboard.cs#Begin"},
-          {"op": "check_cage", "effect": "被关的鼠既不能架板或维持跳板，也不能借跳", "source": "src/RatLab.Advanced/Springboard.cs#Grounded"},
-          {"op": "boost_jump", "effect": "每名队友主动起跳可借力一次，竖直起跳速度增加 40%，路过不会被弹走", "source": "src/RatLab.Advanced/Springboard.cs#Jump"}
-        ],
-        "purpose": "支援",
-        "baseline": "队友用普通跳跃尝试相同落点。",
-        "groups": {"process": ["open_spring"], "gate": ["check_cage"], "jump": ["boost_jump"]},
-        "cases": [
-          {"name": "队友实际借跳", "results": ["jump"], "used": true},
-          {"name": "开窗但无人借跳", "results": [], "used": true},
-          {"name": "条件不符未架板", "results": [], "used": false}
-        ],
-        "reason": "跳板需要自己站稳、队友主动在窗口内起跳。一次开窗只记一种增跳，另记借力人数。厨师可以守落点。",
-        "budget": {"A": 0, "F": 1, "R": 1, "C": 0}
-      }
-    ]
-  },
-  {
     "id": "listen",
     "name": "敲锅听声",
     "kind": "style",
@@ -430,7 +420,7 @@
         "tags": ["预警", "全图", "快照", "同流派限一人"],
         "atoms": [
           {"op": "warn_targets", "effect": "起手时锁定全图能自由行动的笼外活鼠，向它们预警 1.8 秒", "source": "src/RatLab.Advanced/Listening.cs#Begin"},
-          {"op": "snapshot", "effect": "预警结束时只检查起手名单，记录仍在笼外自由行动且水平速度大于 0.5 的鼠的位置", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
+          {"op": "snapshot", "effect": "预警结束时只检查起手名单，记录仍在笼外自由行动且水平速度大于 0.5 的鼠的位置。傀儡师的外层不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
           {"op": "show_marker", "effect": "仅敲锅的厨师看见固定标记。首个位置随个人状态显示，其余由 Echo 补充，均在判定 1.5 秒后消失", "source": "src/RatLab.Advanced/NativeHud.cs#Feedback"}
         ],
         "purpose": "侦察",
