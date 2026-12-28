@@ -5,6 +5,10 @@ $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This test requires Windows.' }
 $local = (Resolve-Path -LiteralPath $Destination).Path
 $pair = Get-Content -LiteralPath "$local/pair.json" -Raw | ConvertFrom-Json -AsHashtable
+$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+if (!$version -or $pair.pluginVersion -cne $version) {
+    throw "Expected plugin version $version. Prepare a fresh pair from the matching package."
+}
 $token = 'pair13_' + [guid]::NewGuid().ToString('N')
 $roles = 'host','one'
 $plugins = 'API','Config','QoL','Advanced','LocalPair' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
@@ -24,7 +28,7 @@ foreach ($role in $roles) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -ne $pair.hashes[$file]) { throw "Changed file: $role/$file" }
     }
 }
-Write-Host "Verified pair files for $($pair.package) SHA256=$($pair.sha256)"
+Write-Host "Verified pair files for $($pair.package) plugins=$version SHA256=$($pair.sha256)"
 if ($CheckOnly) { return }
 Write-Host "Pair token=$token"
 if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open. Its process was left untouched.' }
@@ -60,4 +64,4 @@ try {
     }
 }
 if ($peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Pair failed. Inspect $token-*.log." }
-& "$PSScriptRoot/Check-PairEvidence.ps1" -HostLog "$local/$token-host.log" -GuestLog "$local/$token-one.log" -Token $token
+& "$PSScriptRoot/Check-PairEvidence.ps1" -HostLog "$local/$token-host.log" -GuestLog "$local/$token-one.log" -Token $token -PluginVersion $version

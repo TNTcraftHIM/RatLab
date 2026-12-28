@@ -143,15 +143,39 @@ def link_error(source, link, targets, documents):
     return None
 
 
-def check_graph():
-    projects = sorted((ROOT / "src").glob("*/*.csproj"))
-    expected = {"RatLab.API", "RatLab.Config", "RatLab.QoL", "RatLab.Advanced"}
-    if {project.stem for project in projects} != expected:
-        yield "Update the module manifest and shipping checks before changing the four-plugin boundary."
-    for project in projects:
+def check_graph(files):
+    # Compare repository paths with Git's spelling, independent of the host filesystem.
+    def project_path(path, parent=""):
+        return posixpath.normpath(posixpath.join(parent, path.replace("\\", "/")))
+
+    modules = {f"src/RatLab.{name}/RatLab.{name}.csproj" for name in ("API", "Config", "QoL", "Advanced")}
+    required = modules | {"tests/RatLab.Tests/RatLab.Tests.csproj",
+                          "tests/RatLab.ContractCheck/RatLab.ContractCheck.csproj"}
+    paths = {path.relative_to(ROOT).as_posix() for path in files}
+    projects = {path for path in paths if path.lower().endswith(".csproj")}
+    for path in sorted(required - projects):
+        yield f"Missing project: {path}"
+    for path in sorted(projects - modules):
+        if path.startswith("src/"):
+            yield f"Unexpected module: {path}"
+
+    if "RatLab.slnx" not in paths:
+        yield "Missing solution: RatLab.slnx"
+        return
+    solution = ElementTree.parse(ROOT / "RatLab.slnx")
+    listed = [project_path(node.get("Path", "")) for node in solution.iter("Project")]
+    for path in sorted(required | set(listed)):
+        count = listed.count(path)
+        expected = 1 if path in required else 0
+        if count != expected:
+            yield f"RatLab.slnx: {path} appears {count} times, expected {expected}"
+
+    api = "src/RatLab.API/RatLab.API.csproj"
+    for name in sorted(modules & projects):
+        project = ROOT / name
         tree = ElementTree.parse(project)
-        refs = [Path(ref.get("Include")).stem for ref in tree.iter("ProjectReference")]
-        if refs != ([] if project.stem == "RatLab.API" else ["RatLab.API"]):
+        refs = [project_path(ref.get("Include", ""), posixpath.dirname(name)) for ref in tree.iter("ProjectReference")]
+        if refs != ([] if name == api else [api]):
             yield f"Unexpected module dependencies for {project.name}: {refs}"
         for path in (project.parent / "Rules").glob("*.cs"):
             if re.search(r"\b(UnityEngine|Unity\.Netcode|BepInEx|HarmonyLib|Steamworks)\b", path.read_text(encoding="utf-8")):
@@ -159,18 +183,25 @@ def check_graph():
 
 
 def check_skills():
+    def value(line):
+        # These fields use one line. A comment requires whitespace before '#', unlike C#.
+        return re.split(r"(?:^|\s)#", line, maxsplit=1)[0].strip(" \t\"'")
+
     for folder in (ROOT / ".agents/skills").iterdir():
         text = (folder / "SKILL.md").read_text(encoding="utf-8")
-        if not text.startswith(f"---\nname: {folder.name}\ndescription: ") or "[TODO" in text:
+        name = re.escape(folder.name)
+        header = re.match(rf"---\nname: {name}\ndescription: ([^\n]*)\n---\n", text)
+        if not header or not value(header[1]) or not text[header.end():].strip() or "[TODO" in text:
             yield f"Invalid skill metadata: {folder.name}"
         ui = (folder / "agents/openai.yaml").read_text(encoding="utf-8")
-        if f"${folder.name}" not in ui:
+        prompts = re.findall(r"^  default_prompt: (.*)$", ui, re.M)
+        if len(prompts) != 1 or not re.search(rf"(?<![\w$-])\${name}(?![\w-])", value(prompts[0]), re.ASCII):
             yield f"Invalid default prompt: {folder.name}"
 
 
 if __name__ == "__main__":
     files = source_files()
-    errors = [*check_tree(files), *check_graph(), *check_skills()]
+    errors = [*check_tree(files), *check_graph(files), *check_skills()]
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Checked {len(files)} source files, module boundaries, documentation links and skill metadata.")

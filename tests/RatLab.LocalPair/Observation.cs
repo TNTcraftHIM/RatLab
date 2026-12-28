@@ -56,13 +56,13 @@ public sealed partial class PairProbe
         var plugins = Chainloader.PluginInfos;
         var names = plugins.Keys.Where(n => n.StartsWith("ratlab.", StringComparison.OrdinalIgnoreCase))
             .OrderBy(n => n, StringComparer.Ordinal).ToArray();
-        Require("exact v13 production modules", string.Join(",", names) == "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" &&
-            names.All(n => plugins[n].Instance && plugins[n].Metadata.Version.ToString() == "0.0.13"));
+        Require($"exact {ProbeBuild.Version} production modules", string.Join(",", names) == "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" &&
+            names.All(n => plugins[n].Instance && plugins[n].Metadata.Version.ToString() == ProbeBuild.Version));
         _modules = string.Join(",", names.Select(n => plugins[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         var frame = Advanced("Frame");
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)}");
+        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} plugins={ProbeBuild.Version}");
         Require("v13 frame 181 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v13" &&
             (int)Read(_session, "FrameBytes") == 185 && Marshal.SizeOf(frame) == 181 && Marshal.SizeOf(tuning) == 35 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Style") == 96 && Offset("Layout") == 100 &&

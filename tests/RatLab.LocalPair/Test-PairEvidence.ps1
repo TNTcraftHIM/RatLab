@@ -1,0 +1,70 @@
+#Requires -Version 7.0
+# Offline regression. Generate only the records consumed by the checker.
+$ErrorActionPreference = 'Stop'
+$checker = "$PSScriptRoot/Check-PairEvidence.ps1"
+$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$token = 'pair13_fixture'
+function New-PairLog([string]$Role) {
+    $isHost = $Role -eq 'host'
+    $prefix = "[Pair13] role=$Role"
+    "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
+    "$prefix round=0 t=1 MVID=a,b,c,d assemblyCSharp=e channel=ratlab.advanced.v13 payload=185 frame=181 plugins=$version"
+    foreach ($round in 1..3) {
+        $line = "$prefix round=$round t=$round"
+        $epoch = @(4294967295, 27, 108)[$round - 1]
+        $guest = if ($round -eq 3) { 2 } else { 1 }
+        $local = if ($isHost) { 0 } else { $guest }
+        $api = if ($isHost) { $round } else { 0 }
+        $owners = if ($round -eq 2) { "chef=6/0 rat=5/$guest" } else { "chef=6/$guest rat=5/0" }
+        if ($round -ne 2) { "$line FMOD=NOSOUND paused=True gfx=Direct3D12" }
+        if ($isHost -eq ($round -eq 2)) {
+            $actor, $job, $wire, $requests, $visual = 6, 'Chef style=Cloak', '4 style=2', 3, 0
+        } else {
+            $actor, $job, $wire, $requests, $visual = 5, 'Scout style=Listen', '1 style=0', 0, 15
+        }
+        if ($isHost) {
+            $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
+        } else {
+            $traffic = 'remoteActions=0 frames=16 wirePhases=15'
+            "$line first accepted bytes=185 epoch=$epoch sender=0 actor=$actor job=$wire layout=15 cloak=0 glide=25/45"
+        }
+        "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=15"
+        "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 taskRings=0->0"
+        "$line ROUND END epoch=$epoch localErrors=0 peerErrors=0"
+        if ($round -ge 2) { "$line OK closed connection drops NGO bindings and previous epoch" }
+    }
+    "$prefix round=3 t=4 CHECKS count=148 errors=0 exit=completed"
+}
+
+function Test-Rejection([string]$Side, [string]$From, [string]$To, [string]$Expected) {
+    $original = Get-Content -LiteralPath $Side -Raw
+    try {
+        Set-Content -LiteralPath $Side -Value $original.Replace($From, $To) -NoNewline
+        & $checker @logs | Out-Null
+    } catch {
+        if (!$_.Exception.Message.Contains($Expected)) { throw }
+        return
+    } finally {
+        Set-Content -LiteralPath $Side -Value $original -NoNewline
+    }
+    throw "Accepted invalid evidence: $From -> $To"
+}
+
+$logs = @{ HostLog = (New-TemporaryFile).FullName; GuestLog = (New-TemporaryFile).FullName; Token = $token; PluginVersion = $version }
+try {
+    New-PairLog 'host' | Set-Content -LiteralPath $logs.HostLog
+    New-PairLog 'one' | Set-Content -LiteralPath $logs.GuestLog
+    & $checker @logs | Out-Null
+    Test-Rejection $logs.GuestLog 'bytes=185 epoch=27 ' 'bytes=185 epoch=4294967295 ' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'ROUND END epoch=27 ' 'ROUND END epoch=99 ' 'one round 2 expected one clean end'
+    Test-Rejection $logs.HostLog 'ROUND END epoch=27 ' 'ROUND END epoch=270 ' 'host round 2 expected one clean end'
+    Test-Rejection $logs.GuestLog 'epoch=27 ' 'epoch=99 ' 'one round 2 epoch 99 differs from host'
+    Test-Rejection $logs.GuestLog 'epoch=27 ' 'epoch=108 ' 'one round 3 reused epoch'
+    Test-Rejection $logs.GuestLog 'sender=0 actor=5' 'sender=0 actor=6' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'job=Scout' 'job=Chef' 'one round 2 role mismatch'
+    Test-Rejection $logs.GuestLog 'chef=6/0' 'chef=9/0' 'one round 2 bodies, owners or layout'
+    Test-Rejection $logs.HostLog "plugins=$version" 'plugins=0.0.0' 'host expected plugins'
+    Write-Output 'Pair evidence regression passed.'
+} finally {
+    Remove-Item -LiteralPath $logs.HostLog,$logs.GuestLog
+}

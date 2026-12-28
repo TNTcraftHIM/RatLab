@@ -2,17 +2,19 @@
 param(
     [Parameter(Mandatory)][string]$HostLog,
     [Parameter(Mandatory)][string]$GuestLog,
-    [Parameter(Mandatory)][ValidatePattern('^pair13_[A-Za-z0-9_-]{1,49}$')][string]$Token
+    [Parameter(Mandatory)][ValidatePattern('^pair13_[A-Za-z0-9_-]{1,49}$')][string]$Token,
+    [version]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
 $bad = [Collections.Generic.List[string]]::new()
 function Test-PairCondition([bool]$Passed, [string]$Detail) {
     if (-not $Passed) { $bad.Add($Detail) }
 }
-$epochs = @{}
+$hostRounds = @{}
 $modules = @{}
 foreach ($role in 'host','one') {
-    $log = if ($role -eq 'host') { $HostLog } else { $GuestLog }
+    $isHost = $role -eq 'host'
+    $log = if ($isHost) { $HostLog } else { $GuestLog }
     $all = Get-Content -LiteralPath $log
     $lines = @($all | Where-Object { $_ -match "\[Pair13\] role=$role " })
     $nativeIssues = @($all | Where-Object { $_ -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin' })
@@ -22,25 +24,48 @@ foreach ($role in 'host','one') {
     Test-PairCondition (@($lines -match ' FAIL ').Count -eq 0) "$role reported failures"
     Test-PairCondition (@($lines -match ' CHECKS count=[1-9][0-9]* errors=0 exit=completed').Count -eq 1) "$role missing final successful completion"
     $build = @($lines -match ' MVID=')
-    Test-PairCondition ($build.Count -eq 1 -and $build[0] -match 'channel=ratlab\.advanced\.v13 payload=185 frame=181') "$role wrong wire version or missing module IDs"
+    Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch 'channel=ratlab\.advanced\.v13 payload=185 frame=181( |$)') "$role wrong wire version or missing module IDs"
+    if ($PluginVersion) {
+        Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
+    }
     if ($build.Count -eq 1) { $modules[$role] = ($build[0] -split ' MVID=')[1] }
-    $epochs[$role] = @()
+    $epochs = [Collections.Generic.HashSet[uint32]]::new()
     foreach ($round in 1..3) {
         $roundLines = @($lines -match " round=$round ")
-        $isChef = ($role -eq 'host') -eq ($round -eq 2)
-        $expectedJob = if ($isChef) { 'job=Chef style=Cloak' } else { 'job=Scout' }
+        $isChef = $isHost -eq ($round -eq 2)
+        $expectedJob = if ($isChef) { 'Chef style=Cloak' } else { 'Scout style=Listen' }
         $expectedVisual = if ($isChef) { 0 } else { 15 }
-        $expectedWire = if ($role -eq 'host') { 0 } else { 15 }
+        $expectedWire = if ($isHost) { 0 } else { 15 }
         $expectedRequests = if ($isChef) { 3 } else { 0 }
-        $expectedActions = if ($role -eq 'host' -and -not $isChef) { 3 } else { 0 }
+        $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
         $match = @($roundLines -match ' match epoch=')
-        Test-PairCondition ($match.Count -eq 1 -and $match[0] -match $expectedJob) "$label role mismatch"
-        if ($match.Count -eq 1 -and $match[0] -match ' match epoch=([1-9][0-9]*) ') { $epochs[$role] += $Matches[1] }
-        Test-PairCondition (@($roundLines -match ' ROUND END epoch=[0-9]+ localErrors=0 peerErrors=0').Count -eq 1) "$label missing peer agreement"
-        if ($role -eq 'one') {
-            Test-PairCondition (@($roundLines -match ' first accepted bytes=185 epoch=[1-9][0-9]* sender=0 ').Count -eq 1) "$label missing accepted wire frame"
+        $pattern = ' match epoch=(?<epoch>[1-9][0-9]{0,9}) api=[0-9]+ host=(?<host>True|False) local=(?<local>[0-9]+) ' +
+            'actor=(?<actor>[0-9]+) job=(?<job>[A-Za-z]+ style=[A-Za-z]+) ' +
+            '(?<identity>chef=(?<chef>[0-9]+/[0-9]+) rat=(?<rat>[0-9]+/[0-9]+) layout=(?<layout>[0-9]+))$'
+        if ($match.Count -ne 1 -or $match[0] -cnotmatch $pattern -or [uint64]$Matches.epoch -gt [uint32]::MaxValue) {
+            $bad.Add("$label missing unique match with valid epoch")
+            continue
         }
+        $record = $Matches
+        $epoch = $record.epoch
+        Test-PairCondition ($epochs.Add($epoch)) "$label reused epoch $epoch"
+        Test-PairCondition ($record.host -ceq "$isHost" -and $record.job -ceq $expectedJob) "$label role mismatch"
+        $owned = if ($isChef) { $record.chef } else { $record.rat }
+        Test-PairCondition ($owned -ceq "$($record.actor)/$($record.local)" -and ($record.local -eq '0') -eq $isHost) "$label actor or owner mismatch"
+        $first = @($roundLines -match ' first accepted ')
+        if ($isHost) {
+            $hostRounds[$round] = $record
+            Test-PairCondition ($first.Count -eq 0) "$label unexpected client frame"
+        } else {
+            Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
+            Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
+            $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
+            $header = " first accepted bytes=185 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) "
+            Test-PairCondition ($first.Count -eq 1 -and $first[0].Contains($header)) "$label expected one first frame for epoch $epoch and local actor"
+        }
+        $end = @($roundLines -match ' ROUND END ')
+        Test-PairCondition ($end.Count -eq 1 -and $end[0].EndsWith(" ROUND END epoch=$epoch localErrors=0 peerErrors=0")) "$label expected one clean end for epoch $epoch"
         if ($round -ge 2) {
             Test-PairCondition (@($roundLines -match ' OK closed connection drops NGO bindings and previous epoch').Count -eq 1) "$label missing native disconnect"
         }
@@ -51,9 +76,7 @@ foreach ($role in 'host','one') {
         Write-Output $match
         Write-Output $evidence
     }
-    Test-PairCondition (@($epochs[$role] | Select-Object -Unique).Count -eq 3) "$role requires three distinct epochs"
 }
 Test-PairCondition ($modules.host -eq $modules.one) 'Different plugin IDs or native game versions'
-Test-PairCondition (($epochs.host -join ',') -eq ($epochs.one -join ',')) 'Different epochs between peers'
 if ($bad.Count) { throw ($bad -join [Environment]::NewLine) }
 Write-Output "Pair evidence complete for $Token"

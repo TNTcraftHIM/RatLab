@@ -8,6 +8,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or supply -GameDir.' }
+# MSBuild resolves relative reference paths in each project directory.
+$GameDir = (Resolve-Path -LiteralPath $GameDir).Path
 $managed = (Resolve-Path -LiteralPath (Join-Path $GameDir 'Rat Game_Data/Managed')).Path
 $core = Join-Path $root '.deps/BepInEx/core'
 if (!(Test-Path -LiteralPath "$core/BepInEx.dll")) { throw 'Run ./eng/prepare.ps1 first.' }

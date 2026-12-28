@@ -23,6 +23,82 @@ class WorktreeInputs(unittest.TestCase):
             self.assertIn("Missing link target", next(check.check_tree(files)))
 
 
+class ProjectGraph(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.solution = self.root / "RatLab.slnx"
+        self.qol = self.root / "src/RatLab.QoL/RatLab.QoL.csproj"
+        for source in (check.ROOT / "RatLab.slnx", *check.ROOT.glob("src/*/*.csproj"),
+                       *check.ROOT.glob("tests/*/*.csproj")):
+            target = self.root / source.relative_to(check.ROOT)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(source.read_bytes())
+
+    def errors(self, omit=None):
+        with patch.object(check, "ROOT", self.root):
+            files = (p for p in self.root.rglob("*") if p.is_file() and p.name != omit)
+            return list(check.check_graph(files))
+
+    def test_api_reference_uses_the_project_path_on_both_platforms(self):
+        self.assertEqual([], self.errors())
+        valid = r"..\RatLab.API\RatLab.API.csproj"
+        for path in (valid, "../absent/RatLab.API.csproj", "../ratlab.api/RatLab.API.csproj"):
+            with self.subTest(path=path):
+                self.qol.write_text(f'<Project><ProjectReference Include="{path}" /></Project>', encoding="utf-8")
+                if path == valid:
+                    self.assertEqual([], self.errors())
+                else:
+                    self.assertIn("RatLab.QoL.csproj", "\n".join(self.errors()))
+
+    def test_solution_and_projects_must_be_in_the_source_inventory(self):
+        for name in ("RatLab.slnx", "RatLab.Config.csproj", "RatLab.ContractCheck.csproj"):
+            with self.subTest(name=name):
+                self.assertIn(name, "\n".join(self.errors(omit=name)))
+
+    def test_same_named_project_in_another_directory_is_not_a_module(self):
+        copy = self.root / "src/Other/RatLab.QoL.csproj"
+        copy.parent.mkdir()
+        copy.write_bytes(self.qol.read_bytes())
+        self.assertIn("src/Other/RatLab.QoL.csproj", "\n".join(self.errors()))
+
+    def test_solution_includes_each_required_project_once_and_no_local_probe(self):
+        original = self.solution.read_text(encoding="utf-8")
+        config = '<Project Path="src/RatLab.Config/RatLab.Config.csproj" />'
+        probe = '<Project Path="tests/RatLab.LocalPair/RatLab.LocalPair.csproj" />'
+        for replacement in ("", config + config, config + probe):
+            with self.subTest(replacement=replacement):
+                self.solution.write_text(original.replace(config, replacement), encoding="utf-8")
+                self.assertIn("RatLab.slnx", "\n".join(self.errors()))
+
+
+class SkillMetadata(unittest.TestCase):
+    metadata = "---\nname: ratlab-test\ndescription: 核对交付件。\n---\n\n检查内容。\n"
+    prompt = '  default_prompt: "检查 C# 时使用 $ratlab-test 核对交付件。"'
+
+    def errors(self, metadata=metadata, prompt=prompt):
+        with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):
+            skill = check.ROOT / ".agents/skills/ratlab-test"
+            (skill / "agents").mkdir(parents=True)
+            (skill / "SKILL.md").write_text(metadata, encoding="utf-8")
+            (skill / "agents/openai.yaml").write_text(f"interface:\n{prompt}\n", encoding="utf-8")
+            return list(check.check_skills())
+
+    def test_description_closing_marker_and_instructions_are_required(self):
+        self.assertEqual([], self.errors())
+        for text in (self.metadata.replace("核对交付件。", "  "), self.metadata.replace("核对交付件。", '""'),
+                     self.metadata.replace("\n---\n", "\n"), self.metadata.replace("检查内容。", "  ")):
+            with self.subTest(text=text):
+                self.assertEqual(["Invalid skill metadata: ratlab-test"], self.errors(metadata=text))
+
+    def test_prompt_must_name_the_skill_outside_comments(self):
+        for line in ('  # default_prompt: "$ratlab-test"', '  default_prompt: "测试" # $ratlab-test',
+                     '  display_name: "$ratlab-test"', '  default_prompt: "$ratlab-test-extra"'):
+            with self.subTest(line=line):
+                self.assertEqual(["Invalid default prompt: ratlab-test"], self.errors(prompt=line))
+
+
 class DocumentationLinks(unittest.TestCase):
     def errors(self, body, **others):
         with TemporaryDirectory() as folder, patch.object(check, "ROOT", Path(folder)):

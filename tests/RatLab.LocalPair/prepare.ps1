@@ -43,6 +43,8 @@ try {
     }
 
     $props = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup
+    $assemblyVersion = [version]$props.Version
+    if ($assemblyVersion.Revision -lt 0) { $assemblyVersion = [version]"$assemblyVersion.0" }
     $loader = "$repo/.deps/BepInEx_win_x64_$($props.BepInExVersion).zip"
     if ($LoaderArchive) { & "$repo/eng/prepare.ps1" -Archive $LoaderArchive }
     if (!(Test-Path -LiteralPath $loader)) { throw 'Run eng/prepare.ps1 first or supply -LoaderArchive.' }
@@ -70,22 +72,28 @@ try {
     New-Item -ItemType Directory -Path $dest | Out-Null
     foreach ($role in 'host','one') {
         $copy = (New-Item -ItemType Directory -Path "$dest/$role").FullName
-        foreach ($part in $parts) {
-            Copy-Item -LiteralPath "$game/$part" -Destination $copy -Recurse
-        }
         [IO.Compression.ZipFile]::ExtractToDirectory($loader, $copy)
         New-Item -ItemType Directory -Path "$copy/BepInEx/plugins","$copy/BepInEx/config" -Force | Out-Null
         foreach ($entry in $entries) {
             [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $copy $entry.FullName))
         }
         Copy-Item -LiteralPath $dll -Destination "$copy/BepInEx/plugins"
+        foreach ($plugin in $plugins + "BepInEx/plugins/$probe") {
+            $actual = [Reflection.AssemblyName]::GetAssemblyName("$copy/$plugin")
+            if ($actual.Version -ne $assemblyVersion -or $actual.Name -cne [IO.Path]::GetFileNameWithoutExtension($plugin)) {
+                throw "Expected $plugin from version $($props.Version), found $actual"
+            }
+        }
+        foreach ($part in $parts) {
+            Copy-Item -LiteralPath "$game/$part" -Destination $copy -Recurse
+        }
         Copy-Item -LiteralPath "$PSScriptRoot/$role.ini.example" -Destination "$copy/BepInEx/config/ratlab.advanced.cfg"
         Set-Content -LiteralPath "$copy/.probe" -Value $role -Encoding ascii
     }
     # Written last so a partial copy cannot be run.
-    @{ package = $file.Name; sha256 = $digest; hashes = $hashes } |
+    @{ package = $file.Name; sha256 = $digest; pluginVersion = $props.Version; hashes = $hashes } |
         ConvertTo-Json | Set-Content -LiteralPath "$dest/pair.json" -Encoding utf8
-    Write-Host "Prepared $($file.Name) SHA256=$digest"
+    Write-Host "Prepared $($file.Name) plugins=$($props.Version) SHA256=$digest"
 } finally {
     if ($zip) { $zip.Dispose() }
     $stream.Dispose()

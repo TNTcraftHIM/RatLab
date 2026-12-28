@@ -11,4 +11,13 @@
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
   </ItemGroup>
+  <!-- BepInPlugin needs a constant. Use the project version without linking a production DLL. -->
+  <Target Name="GenerateProbeVersion" BeforeTargets="CoreCompile">
+    <WriteLinesToFile File="$(IntermediateOutputPath)ProbeBuild.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace RatLab.LocalPair { internal static class ProbeBuild { internal const string Version = &quot;$(Version)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
+    </ItemGroup>
+  </Target>
 </Project>

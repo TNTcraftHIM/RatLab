@@ -13,7 +13,7 @@ using Clock = UnityEngine.Time;
 
 namespace RatLab.LocalPair;
 
-[BepInPlugin("test.pair13.offline", "Local pair probe", "0.0.13")]
+[BepInPlugin("test.pair13.offline", "Local pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.advanced")]
 [BepInDependency("ratlab.qol")]
 [BepInDependency("ratlab.config")]

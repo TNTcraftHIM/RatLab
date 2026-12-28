@@ -1,54 +1,49 @@
 # Agent 工程依据与取舍
 
-核验于 2026-12-27。近期窗口取 2026-09-29 至 2026-12-27，共 90 个自然日。以 OpenAI [GPT‑6.3 Astra 发布公告](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra)的 2026-12-11 为第二条分界。下文的“发布”指公开资料或版本的发布时间。没有署期的滚动文档只记查阅日。研究与外部模板提供证据，采用什么由本仓库的目的决定。
+核对日期为 2026-12-28。近 90 个自然日取 09-30 至 12-28，另看 [GPT‑6.3 Astra 公告](https://learn.chatgpt.com/docs/whats-new/gpt-63-astra)（12-11）之后的变化。下文月日均指 2026 年。滚动文档只记查阅日，项目发布日与单个文件修订日分开。
 
-## 先核对真实项目
+## 为什么保留三行任务入口
 
-**Piik，2026-12-26 的 [f293842](https://github.com/TNTcraftHIM/Piik/commit/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6)**。已从公开 Git 对象核对同一版本下的[仓库指引](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/AGENTS.md)、[长期原则](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/canon.md)、[文档归属表](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/standards/documentation.md#owners)、[上下文治理研究](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/research/agent-context-governance.md)及[文档检查程序](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/scripts/check-docs.mjs)。同一个默认分支的网页和 raw 缓存可能对应不同修订，评审应固定提交。
+[OpenAI 的技能文档](https://learn.chatgpt.com/docs/build-skills)说明，Codex CLI 从 [0.176.0（12-10 发布）](https://github.com/openai/codex/releases/tag/rust-v0.176.0)起，默认只在初始技能清单中提供名称和位置。描述仍是 [Agent Skills 规范](https://agentskills.io/specification)要求的元数据。`default_prompt` 是界面可用的起始提示，不能假定每次调用都带上它。因此[项目入口](../../AGENTS.md)直接把任务指向相应的技能文件，正文说明怎么做。
 
-Rat Lab 借用了三个判断。换掉技术栈后仍成立的设计取舍放进白皮书。每条事实只有一个维护位置。现状、未决事项和验证证据要能分开查找。这里已有设计手册和公共 API，不另外建一套同义目录，也没有继承 Piik 的媒体、部署、版本承诺或维护权限。
+[仓库指引](https://learn.chatgpt.com/docs/agent-configuration/agents-md)按项目根到工作目录的路径加载，技能从工作目录向上查找。从仓库外层打开会话时，不能假设子目录中的入口、技能或[钩子](https://learn.chatgpt.com/docs/hooks)已经加载。钩子还取决于项目是否受信任和实际工具调用。图片预览保留[直接调用方式](../../CONTRIBUTING.md#核对画面)。
 
-**OpenCode [v2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)，2026-12-22**。对照[基础提示](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/runner/prompt/system.txt)、[模型适配](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/optimize.ts)、[角色](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/agent.ts)与[压缩交接](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/compaction.ts)。模型、角色和项目上下文一起决定一次请求收到的内容。借用最小入口、探索与执行分工、交接保留决策和证据。上游工具名和专用提示只在其运行环境内成立。没有找到能证明某个系统提示对所有模型普遍最优的对照研究。
+以“只定位故障”和“修复并验证”为对照。两者都需要追到首次偏差，只有后者需要写入。原来的模块起始提示预设要开发新玩法，容易让两类任务混在一起。另一组对照是“只查成品”和“重新打包”。[发布技能](../../.agents/skills/ratlab-release/SKILL.md)先明确待测对象，避免用新包替换原证据。检验这类修改要看实际选择和操作，文件格式通过不能证明触发正确。
 
-## 近期官方建议
+## 成熟项目怎样分工
 
-| 日期与一手资料 | 采纳及边界 |
+**Piik**　[12-26 合入的 f293842](https://github.com/TNTcraftHIM/Piik/pull/624)用于固定取样。核对同一提交的[指引](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/AGENTS.md)、[长期设计](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/canon.md)、[文档归属](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/standards/documentation.md#owners)、[治理依据](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/docs/research/agent-context-governance.md)和[链接检查](https://github.com/TNTcraftHIM/Piik/blob/f293842155cc4c52eb24cdb7c1b8c96304ea0bb6/scripts/check-docs.mjs)。Rat Lab 将重写实现后仍成立的取舍放在[白皮书](../whitepaper.md)，现状、待办与证据按[维护索引](../README.md)分开查找。Piik 的部署权限与兼容承诺只适用于原项目。
+
+**OpenCode**　[12-22 发布的 v2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7)把[基础提示](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/runner/prompt/system.txt)、[模型适配](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/optimize.ts)和[角色](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/plugin/agent.ts)分开。[压缩交接](https://github.com/anomalyco/opencode/blob/v2.6.7/packages/core/src/session/compaction.ts#L163-L205)保留决定、工作状态和阻塞，省略由宿主重新加载的项目说明。Rat Lab 交接保留差异，接手时重新核对实际工作树。上游专属工具和模型模板没有跨环境最优的证据。
+
+## 官方做法与适用条件
+
+| 一手资料 | 对本项目的影响 |
 | --- | --- |
-| 2026-12-16　[Anthropic 重新审视 Claude Code 工程实践](https://claude.dev/blog/rethinking-claude-code-best-practices/) | 删除能轻易从树中恢复的目录说明。入口保留关键边界和理由，专项方法按需展开。能验证的约束交给工具 |
-| 2026-12-21　[Anthropic 的 Opus 5.6 使用建议](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) | 提供成败判据，需求变化后保留旧行为中仍有效的验收项。模型效果需在本地重新验证 |
-| 2026-12-17 与 12-23　[OpenAI Codex 版本记录](https://learn.chatgpt.com/docs/changelog) | 权限与工具能力属于实际执行环境。交接要保留进度和边界，恢复时检查环境，不能假定工具或审批已继承 |
-| 仅查阅　[OpenAI 长周期任务](https://learn.chatgpt.com/docs/long-running-work?surface=app)、[仓库指引](https://developers.openai.com/codex/guides/agents-md/)、[Skills](https://developers.openai.com/codex/skills/) 与 [Hooks](https://developers.openai.com/codex/hooks/) | 让具体任务决定加载哪些流程。并行工作分开写入，共用部分由整合者复核。钩子是否生效要看实际信任与工具路径 |
+| OpenAI [10-14 软件维护案例](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)与较早的 [02-11 工程案例](https://openai.com/index/harness-engineering/) | 清理前确定要保留的行为，把能稳定判断的条件交给工具。沿用仓库现有检查，不移植整套基础设施 |
+| Anthropic [12-08 流程实验](https://claude.dev/blog/unhobbling-agent-harnesses/)和 [12-16 Claude Code 工程实践](https://claude.dev/blog/rethinking-claude-code-best-practices/) | 去掉可从代码直接读出的重复说明。模型和工具变化后，重查旧流程能否阻止具体错误 |
+| Anthropic [12-21 Opus 5.6 案例](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) | 需求改变时重跑仍有效的验收项，按影响控制检查范围。演示结果限于所测模型和任务 |
+| OpenAI [12-17、12-23 Codex CLI 记录](https://learn.chatgpt.com/docs/changelog)与[长任务指南](https://learn.chatgpt.com/docs/long-running-work?surface=app) | 恢复线程与获得权限是两件事。并行工作分开写入，整合后复查共同路径。具体审批由当前环境决定 |
 
-较早的 [OpenAI 工程案例](https://openai.com/index/harness-engineering/)说明仓库可以承载持久上下文，机械检查可以防止文档与代码分离。这里选择已有 Python 校验、C# 规则测试和本机实测。项目规模不要求复制案例的全部基础设施。
+## 社区技能值得借用的部分
 
-## 社区 Skill 怎样取样
+12-28 查阅的 Skills.sh 显示 [systematic-debugging](https://www.skills.sh/obra/superpowers/systematic-debugging) 约 39 万次安装，[tdd](https://www.skills.sh/mattpocock/skills/tdd) 和 [improve-codebase-architecture](https://www.skills.sh/mattpocock/skills/improve-codebase-architecture) 各约 140 万。安装量不等于好评率。[11-25 的使用者讨论](https://www.reddit.com/r/ClaudeCode/comments/1y5domw/matt_pocock_skills_token_usage/)有人推荐架构评审来减少重复查找。[10-01 的单仓库对照](https://www.reddit.com/r/claudeskills/comments/1wv6eoq/matt_pocock_and_superpowers_are_overratedfor/)中，两套调试技能与普通提示各解决了 15 个问题中的 9 个，具体问题不同。两例均为个人报告。
 
-以实际文件的修订和验证方式筛选。关注度用于找到候选，星标不能证明单个 Skill 的质量。只读了源码，没有安装外部指令、脚本或插件。
+- [Superpowers v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0) 于 12-12 发布。这一版的[调试方法](https://github.com/obra/superpowers/blob/v7.1.0/skills/systematic-debugging/SKILL.md)沿组件边界比对输入输出。跨端故障先看哪一端最早偏离，普通文案修改无需套用。
+- Matt Pocock 在 [12-03 的维护答复](https://github.com/mattpocock/skills/issues/1484)中要求指出真实误判。[12-11 的 TDD 修订](https://github.com/mattpocock/skills/pull/1580)提醒用独立依据校对替身，[12-14 的架构技能修订](https://github.com/mattpocock/skills/commit/257dd28df846e3efef340922a6053963467a3d1f)避免假设宿主支持特定斜杠命令。[同版架构评审](https://github.com/mattpocock/skills/blob/257dd28df846e3efef340922a6053963467a3d1f/skills/engineering/improve-codebase-architecture/SKILL.md)还给出一个实用问题。拿掉这层后，哪些细节需要调用者自行处理？
+- Cursor 插件库 [12-04 的 pstack 修订](https://github.com/cursor/plugins/pull/1422)引入文档审计并更新[评测手册](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/eval.md)。用相似但不应触发的请求做负对照，优先检查可观察结果。按[插件清单](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/.cursor-plugin/plugin.json)归于 Lauren Tan，无法据此称为 Grok 官方规范。
 
-- 2026-12-12 的 [Superpowers v7.1.0](https://github.com/obra/superpowers/releases/tag/v7.1.0) 及[调试 Skill](https://github.com/obra/superpowers/blob/v7.1.0/skills/systematic-debugging/SKILL.md)强调先定位偏差。对跨端故障先看哪一端最早产生错误事实。无需每个修文案的任务都进入调试流程。
-- 2026-12-11 的 [Matt Pocock TDD](https://github.com/mattpocock/skills/blob/5bcbabacf49c8158152a05ce361e0b5b846dd888/skills/engineering/tdd/SKILL.md)提醒模拟依赖可能偏离真实接口。用程序集契约核对签名，再用进程间测试核对时序。
-- 2026-12-04 的 [Cursor pstack 评测手册](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/skills/poteto-mode/playbooks/eval.md)用于规划对照和负例。[作者清单](https://github.com/cursor/plugins/blob/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack/.cursor-plugin/plugin.json)署名 Lauren Tan。材料归于作者与项目，不能称为 Grok 官方规范。
+## 研究能支持到哪里
 
-## 近三个月的研究证据
+以下为作者报告的结果，未在 Rat Lab 复现。
 
-以下是论文作者的结果，均未在本项目复现。arXiv 版本按首次公开或明确修订日期标注。不同框架、语言和任务之间不能直接移用百分比。
+| 论文与版本 | 观察及限制 |
+| --- | --- |
+| [技能效用](https://arxiv.org/abs/2610.08875v2)，10-06 首发，10-08 修订 | 87 项任务中 32 项的效果随模型或框架改变而反向。应在目标环境比较有无该技能的表现 |
+| [过期指引](https://arxiv.org/abs/2610.30571)，10-22 | 40 个合成 Python 项目故意让说明与代码冲突。实验预设说明过期，实际项目仍需区分新目标和旧事实 |
+| [FeatureArc](https://arxiv.org/abs/2610.37434)，10-27 | 73 项多阶段任务，首阶段与最终完整功能通过率为 62.7% 和 28.5%。两次验收范围不同，差值不能当作回归率 |
+| [ARCBench](https://arxiv.org/abs/2611.03223)，11-02 | 17 个英文场景。所测框架中三次至少一次违规的比例从 9.6% 上升到压缩后的 37.8%。无法外推为本项目的交接失败率 |
 
-| 来源 | 实验与限制 | 我们如何验证采用价值 |
-| --- | --- | --- |
-| ETH Zurich 与 LogicStar.ai　[Evaluating AGENTS.md](https://arxiv.org/abs/2602.11988v3)，2 月首发，9 月 29 日修订 | 两批 Python 任务中自动生成说明的平均成本上升约 20% 和 23%，通过率变化没有显著证据。单次采样不能定义通用长度上限 | 只保留难以从代码推断的约定，比较一次干净交接的正确性和阅读量 |
-| Georgia Tech 与 CU Boulder　[过期说明实验](https://arxiv.org/abs/2610.30571)，10 月 22 日 | 40 个合成项目刻意写入过期说明。代理即使发现冲突也可能照旧执行。实验预设代码较新 | 旧行为先查实际版本与证据。新迁移要求依然是目标，发现冲突时标明哪一边需要更新 |
-| 腾讯混元与香港中文大学　[FeatureArc](https://arxiv.org/abs/2610.37434)，10 月 27 日 | 73 项连续开发任务，首阶段通过率 62.7%，最终全功能通过率 28.5%。二者验收范围不同，不能相减当回归率 | 修改公开行为后重跑依然有效的前序场景，在整合版本验收 |
-| 阿姆斯特丹自由大学　[ARCBench](https://arxiv.org/abs/2611.03223)，11 月 2 日 | 17 个英文场景，在所测框架下三次中至少一次违规的比例从 9.6% 上升到压缩后的 37.8%。环境是模拟的 | 关键约定保留在仓库，交接后先看主入口和本次实际改动 |
-| 浙江大学、江西师大、CSIRO Data61　[Skill 下游效用](https://arxiv.org/abs/2610.08875v2)，10 月 8 日修订 | 87 个任务中 32 个任务在不同配置下出现相反效果。执行时还有额外使用提示 | 同测正例与误触发。只靠通过格式校验无法判断路由质量 |
+窗口外的 [Evaluating AGENTS.md](https://arxiv.org/abs/2602.11988v3) 于 02-12 首发，09-29 修订。两组任务中，自动生成说明的平均成本增加约 20% 和 23%，通过率变化未见显著证据。这不足以设定通用字数上限。
 
-## 从案例落回仓库
-
-[OpenAI 的软件维护案例](https://developers.openai.com/blog/maintaining-software-with-the-gpt-6-family)把清理代码与明确的验证条件配合使用。[Anthropic 的流程实验](https://claude.dev/blog/unhobbling-agent-harnesses/)提醒在能力变化后重新测试旧约束是否仍有帮助。在本次审计中，发布技能的默认提示会把“只查已有包”引到重新构建。默认提示已改为按目标核对，具体构建步骤留在维护手册。没有从外部实验的成本数据推断本仓库的收益。
-
-新增的自动检查对应具体失败。删除文件但尚未暂存时，链接检查要报告仍在引用它的文档。测试筛选为空时，[VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest#exit-codes) 入口要求非零退出。打包时先校对程序集、安装说明和频道，再生成整套候选文件。保留故障注入测试，避免把这些局部条件写进每次任务的提示。
-
-[Fabric 的事件接口](https://docs.fabricmc.net/develop/events/)展示把已有事实提供给多方订阅的办法。本仓库只把房主对抗的开始、结束与有效嘲讽放进基础层。隐身、场景和抓取后的特定收益留在功能模块，具体触发时序由[本地 API 契约](../api.md)定义。
-
-## 何时重审
-
-出现模型或产品更新、同类交接失误、工具路径变化、重复误触发时，查对应发布页和实测。保留支持具体决定的最小证据。若一种做法增加工作而不能提高可复核性，移除做法并保留失败原因。
+具体技术判断还需核对工具与代码。[VSTest](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest#exit-codes) 默认允许零项测试返回成功，[便携入口](../../eng/verify.py)显式要求空筛选失败。[Fabric 事件](https://docs.fabricmc.net/develop/events/)可参考订阅方式，本项目的执行端、事件时机和生命周期由[本地 API](../api.md)定义。
