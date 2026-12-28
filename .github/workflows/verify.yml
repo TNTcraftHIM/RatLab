@@ -33,6 +33,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
+      - name: Check generated module formatting on Windows
+        shell: pwsh
+        run: |
+          ./eng/new-module.ps1 -Name RoundNotes
+          dotnet format whitespace extensions/RatLab.RoundNotes --folder --verify-no-changes
       - name: Check paired log evidence against negative examples
         shell: pwsh
         run: ./tests/RatLab.LocalPair/Test-PairEvidence.ps1

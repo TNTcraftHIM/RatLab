@@ -56,6 +56,7 @@ public sealed class Plugin : BaseUnityPlugin
 '@
 $plugin = $plugin.Replace('__NAME__', $Name).Replace('__ID__', $Name.ToLowerInvariant())
 New-Item -ItemType Directory -Path $path | Out-Null
-Set-Content -LiteralPath "$path/RatLab.$Name.csproj" -Value $project -Encoding utf8NoBOM
-Set-Content -LiteralPath "$path/Plugin.cs" -Value $plugin -Encoding utf8NoBOM
+# Keep the template's LF convention at the end of each generated file on Windows.
+[IO.File]::WriteAllText("$path/RatLab.$Name.csproj", $project.Replace("`r`n", "`n") + "`n")
+[IO.File]::WriteAllText("$path/Plugin.cs", $plugin.Replace("`r`n", "`n") + "`n")
 Write-Host "Created $path. To build: dotnet build extensions/RatLab.$Name -c Release"
