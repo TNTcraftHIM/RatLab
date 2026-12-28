@@ -66,7 +66,7 @@ internal static partial class Scenarios
             var invalid = (byte[])current.Clone();
             BitConverter.GetBytes((int)EffectKind.Alert + 1).CopyTo(invalid, sizeof(uint));
             messages.Inject(0, invalid);
-            Require(UiProbe.LastActor == 0, "an unknown effect beyond the v17 range cannot reach the scene");
+            Require(UiProbe.LastActor == 0, "an unknown effect beyond the v18 range cannot reach the scene");
             messages.Inject(0, current);
             Require(UiProbe.LastActor == Chef.NetworkObjectId, "the host's scarecrow reaches the guest");
         });

@@ -2,13 +2,16 @@ using RatLab.API;
 
 namespace RatLab.Advanced;
 
-/// <summary>一次策反跟随玩家，报点与免饿只作用于其当前的活鼠身体。</summary>
+/// <summary>同一时间只有一名内鬼。死亡开放替换，下一次策反成功才改变归属。</summary>
 internal static class Shepherd
 {
     internal const int MealReduction = 3;
     private static ulong? _owner;
     private static ulong _chef;
     private static ChefCooldown _report;
+    private static RatController _body;
+    private static ulong _bodyId;
+    private static bool _observedDeath, _reportedDown;
 
     public static void Start(int rats)
     {
@@ -18,6 +21,8 @@ internal static class Shepherd
 
     public static void Reset()
     {
+        Watch(null);
+        _reportedDown = false;
         _owner = null;
         _chef = 0;
         _report = null;
@@ -25,6 +30,33 @@ internal static class Shepherd
 
     public static bool Recruited => _owner.HasValue;
     public static bool IsMole(ulong owner) => _owner == owner;
+    public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
+        (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
+
+    // 只跟随当前确认过的身体。原主人变成幽灵后，尸体即使被借走也保留死亡证据。
+    private static void Watch(RatController rat)
+    {
+        if (_body is not null)
+            _body.RatStateVar.OnValueChanged -= StateChanged;
+        _body = rat;
+        _bodyId = rat ? rat.NetworkObjectId : 0;
+        _observedDeath = false;
+        if (rat)
+            rat.RatStateVar.OnValueChanged += StateChanged;
+    }
+
+    private static void StateChanged(RatController.RatState previous, RatController.RatState current) =>
+        _observedDeath = current == RatController.RatState.Dead && _body && _body.IsSpawned &&
+            _body.NetworkObjectId == _bodyId && _owner == Plugin.Seat(_body) && _body != Projection.Body;
+
+    private static bool Down(ulong owner, PlayerController current)
+    {
+        if (!current || (Projection.Body && Plugin.Seat(Projection.Body) == owner))
+            return false;
+        if (current is RatController rat)
+            return rat == _body && rat.NetworkObjectId == _bodyId && rat.RatStateVar.Value == RatController.RatState.Dead;
+        return current is GhostController && _observedDeath;
+    }
 
     // 满腹也能吃。只缩短本人的这次报点冷却，不改变标记的持续时间。
     internal static bool FinishMeal(RatController rat) =>
@@ -32,22 +64,29 @@ internal static class Shepherd
 
     public static bool Begin(ChefController chef)
     {
-        if (_owner.HasValue || _report == null || !Plugin.Active || !chef || chef.HeldObject ||
+        if (_report == null || !Plugin.Active || !chef || chef.HeldObject || !CanRecruit ||
             Round.ControlledPlayer(Plugin.Seat(chef)) != chef)
             return false;
 
         var rat = chef.HeldRat;
-        if (!rat || !rat.IsSpawned || Plugin.Seat(rat) == ulong.MaxValue || rat.IsStunnedOrDead() ||
+        if (!rat || !rat.IsSpawned || Plugin.Seat(rat) == ulong.MaxValue || IsMole(Plugin.Seat(rat)) || rat.IsStunnedOrDead() ||
             Round.ControlledPlayer(Plugin.Seat(rat)) != rat || !rat.HeldByVar.Value.TryGet(out ChefController holder) ||
             holder != chef || !HasTeammate(rat))
             return false;
 
         // API 复核双向抱持，原版解绑成功且局次未变才替换职业。放走不送笼、不记抓获分。
-        if (!Capture.TryEscape(rat, 0f, 0f))
+        ulong id = Plugin.Seat(rat);
+        ulong chefId = Plugin.Seat(chef);
+        var previous = _owner;
+        if (!Capture.TryEscape(rat, 0f, 0f) || !Plugin.Active || _owner != previous || !CanRecruit ||
+            Round.ControlledPlayer(chefId) != chef || Round.ControlledPlayer(id) != rat ||
+            rat.IsStunnedOrDead() || !HasTeammate(rat))
             return false;
-        _owner = Plugin.Seat(rat);
-        _chef = Plugin.Seat(chef);
-        Jobs.BecomeMole(Plugin.Seat(rat));
+        Jobs.BecomeMole(id, previous);
+        _owner = id;
+        _chef = chefId;
+        _reportedDown = false;
+        Watch(rat);
         rat.HungerAmountVar.Value = 1f;
         return true;
     }
@@ -55,8 +94,8 @@ internal static class Shepherd
     private static bool HasTeammate(RatController target)
     {
         foreach (var other in GameManager.instance.RatControllers)
-            if (other && other.IsSpawned && Plugin.Seat(other) != Plugin.Seat(target) &&
-                !other.IsStunnedOrDead() && !Puppet.IsShell(other) && !other.IsInCage() &&
+            if (RatStatus.CanLocate(other) && other != Projection.Body &&
+                Plugin.Seat(other) != Plugin.Seat(target) && !IsMole(Plugin.Seat(other)) &&
                 Round.ControlledPlayer(Plugin.Seat(other)) == other)
                 return true;
         return false;
@@ -65,10 +104,21 @@ internal static class Shepherd
     public static bool Tick()
     {
         // 原版只在房主端扣减饱食度。复活换身体仍按玩家查找，不处理尸体或新加入的观战者。
-        if (_owner is ulong owner && Round.ControlledPlayer(owner) is RatController rat &&
-            rat.RatStateVar.Value != RatController.RatState.Dead && rat.HungerAmountVar.Value < 1f)
-            rat.HungerAmountVar.Value = 1f;
-        return false;
+        if (_owner is not ulong owner)
+            return false;
+        var current = Round.ControlledPlayer(owner);
+        if (current is RatController rat && rat != Projection.Body && rat.RatStateVar.Value != RatController.RatState.Dead)
+        {
+            if (rat != _body || rat.NetworkObjectId != _bodyId)
+                Watch(rat);
+            if (rat.HungerAmountVar.Value < 1f)
+                rat.HungerAmountVar.Value = 1f;
+        }
+        bool down = Down(owner, current);
+        if (_reportedDown == down)
+            return false;
+        _reportedDown = down;
+        return true;
     }
 
     public static void Write(PlayerController player, ref Frame frame)
@@ -76,6 +126,8 @@ internal static class Shepherd
         if (_owner is not ulong owner)
             return;
         frame.MoleOwnerPlusOne = owner + 1;
+        if (player is ChefController && frame.Style == ChefStyle.Shepherd && Plugin.Seat(player) == _chef && CanRecruit)
+            frame.Cue = Cue.MoleDown;
         if (Plugin.Seat(player) != owner || player is not RatController)
             return;
         frame.Job = Job.Mole;
@@ -93,7 +145,10 @@ internal static class Shepherd
         }
         MoleResult.Observe(GameManager.instance);
         if (!GameManager.instance.IsHost)
+        {
             _owner = frame.MoleOwnerPlusOne == 0 ? null : frame.MoleOwnerPlusOne - 1;
+            _reportedDown = frame.Cue == Cue.MoleDown;
+        }
     }
 
     public static void SendReport()

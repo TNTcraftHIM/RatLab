@@ -95,31 +95,23 @@ internal static class TaskBook
         bool completed = GameManager.instance.GoalCompleted(goal);
         int status = completed ? 0 : ServiceTask.Status(goal);
         __result = "• " + Caption(goal, status, preferShort && !completed);
-        if (addLocation)
-            __result += " <size=70%>(" + Room(goal, status) + ")</size>";
+        // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
+        if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
+            status is 0 or (int)OvenProgress.Idle or 9)
+            __result += " <size=70%>(" + Copy["ovens.rooms"] + ")</size>";
         return false;
     }
 
-    // 进度记录的是已做的一侧，短清单括号里指向还缺的一侧。
-    private static string Room(GameGoal goal, int status) => (goal, status) switch
-    {
-        (ServiceTask.Ovens, (int)OvenProgress.Kitchen) => Location.StorageRoom.TranslateEnum(),
-        (ServiceTask.Ovens, (int)OvenProgress.Storage) => Location.Kitchen.TranslateEnum(),
-        (ServiceTask.Ovens, _) => Copy["ovens.rooms"],
-        (ServiceTask.Toilets, (int)OvenProgress.Male) => Copy["toilets.female"],
-        (ServiceTask.Toilets, (int)OvenProgress.Female) => Copy["toilets.male"],
-        _ => goal.GetGoalLocation().TranslateEnum()
-    };
-
+    // 进度记录的是已做的一侧，提示指向还缺的一侧。
     private static string Caption(GameGoal goal, int status, bool brief) => (goal, status) switch
     {
         (ServiceTask.Ovens, 9) => Copy["ovens.restart"],
-        (ServiceTask.Ovens, (int)OvenProgress.Kitchen) => Copy[brief ? "ovens.half" : "ovens.start-storage"],
-        (ServiceTask.Ovens, (int)OvenProgress.Storage) => Copy[brief ? "ovens.half" : "ovens.start-kitchen"],
+        (ServiceTask.Ovens, (int)OvenProgress.Kitchen) => Copy["ovens.start-storage"],
+        (ServiceTask.Ovens, (int)OvenProgress.Storage) => Copy["ovens.start-kitchen"],
         (ServiceTask.Ovens, (int)OvenProgress.Done) => Copy["ovens.ready"],
         (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
-        (ServiceTask.Toilets, (int)OvenProgress.Male) => Copy[brief ? "toilets.half" : "toilets.need-female"],
-        (ServiceTask.Toilets, (int)OvenProgress.Female) => Copy[brief ? "toilets.half" : "toilets.need-male"],
+        (ServiceTask.Toilets, (int)OvenProgress.Male) => Copy[brief ? "toilets.female" : "toilets.need-female"],
+        (ServiceTask.Toilets, (int)OvenProgress.Female) => Copy[brief ? "toilets.male" : "toilets.need-male"],
         (ServiceTask.Toilets, (int)OvenProgress.ToiletsDone) => Copy["toilets.ready"],
         (ServiceTask.Toilets, _) => Copy[brief ? "toilets.short" : "toilets.plan"],
         (ServiceTask.Doors, 8) => Copy["doors.close"],

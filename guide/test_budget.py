@@ -1,4 +1,5 @@
 """Exercise the real offline catalogue without writing generated files."""
+import csv
 import json
 import re
 import unittest
@@ -136,6 +137,9 @@ class CatalogueTests(unittest.TestCase):
         recruit = self.moves["shepherd.recruit"]
         report = self.moves["mole.report"]
         self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (0, 1))
+        self.assertIn("check_replacement", recruit["groups"]["gate"])
+        for move in (recruit, report):
+            self.assertIn("分值不含本次体验版的报点加速", move["reason"])
         self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit", "fed"})
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
         self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report"])
@@ -147,7 +151,7 @@ class CatalogueTests(unittest.TestCase):
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
-            ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Tick"}),
+            ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
             ("shepherd", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
             ("mole", "Shepherd", {"Report", "FinishMeal"}),
@@ -392,15 +396,31 @@ class CatalogueTests(unittest.TestCase):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "ServiceTask.cs").read_text(encoding="utf-8")
         cards = {idea["name"]: idea for idea in self.ideas if "扩展任务池" in idea.get("title", "")}
-        names = {"Ovens": "双炉齐鸣", "Toilets": "两厕都堵", "Doors": "留条缝"}
-        self.assertEqual(set(re.findall(r"\bOffer\((\w+),\s*ServiceGoals\.", draw)), set(names))
+        ids = re.findall(r"\bOffer\((\w+),\s*ServiceGoals\.", draw)
+        self.assertEqual(set(ids), {"Ovens", "Toilets", "Doors"})
+        with (advanced / "Text/tasks.tsv").open(encoding="utf-8-sig") as stream:
+            labels = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
+        names = {task: labels[task.lower() + ".short"].split("0/2")[0].rstrip(" ·") for task in ids}
         self.assertEqual(set(cards), set(names.values()))
         for card in cards.values():
             self.assertEqual(card["status"], "进阶")
             self.assertIn("ServiceTask.Draw", card["source"])
-        self.assertIn("保持 2 秒", cards["留条缝"]["play"])
-        self.assertIn("各丢一团", cards["两厕都堵"]["play"])
-        self.assertIn("同时运转", cards["双炉齐鸣"]["play"])
+        self.assertIn("保持 2 秒", cards[names["Doors"]]["play"])
+        self.assertIn("各丢一团", cards[names["Toilets"]]["play"])
+        self.assertIn("同时运转", cards[names["Ovens"]]["play"])
+
+    def test_sentry_warning_and_recall_use_separate_defaults(self):
+        src = budget.HERE.parent / "src/RatLab.Advanced"
+        sentry = (src / "Sentry.cs").read_text(encoding="utf-8")
+        rules = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
+        watch = int(re.search(r"\bDefaultWatchTenths\s*=\s*(\d+)", sentry)[1]) / 10
+        recall = int(re.search(r"\bRecallWindupTenths\s*=\s*(\d+)", rules)[1]) / 10
+        move = self.moves["scarecrow.double"]
+        effects = {atom["op"]: atom["effect"] for atom in move["atoms"]}
+        self.assertIn(f"连续看见同一只自由鼠 {watch:g} 秒", move["trigger"])
+        self.assertIn(f"报警前等待默认 {watch:g} 秒", effects["watch_mouse"])
+        self.assertIn(f"读条 {recall:g} 秒", effects["begin_recall"])
+        self.assertNotIn("WatchTenths", rules)
 
     def test_charge_price_and_pull_cost_match_the_host_defaults(self):
         defaults = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
@@ -523,10 +543,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertTrue({"mute_footsteps", "mute_vibration", "suppress_scare", "hide_flashlight"} <= effects.keys())
         self.assertTrue({"start_cooldown", "hide_proximity", "show_outline"}.isdisjoint(effects))
 
-    def test_cloak_and_once_per_match_recruitment_are_distinct_in_the_team_planner(self):
+    def test_cloak_and_mole_recruitment_are_distinct_in_the_team_planner(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
         self.assertEqual([idea["name"] for idea in styles if idea.get("noCooldown")], ["隐行者"])
-        self.assertEqual([idea["name"] for idea in styles if idea.get("oncePerMatch")], ["牧羊人"])
+        self.assertEqual([idea["name"] for idea in styles if idea.get("recruitsMole")], ["牧羊人"])
         self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)

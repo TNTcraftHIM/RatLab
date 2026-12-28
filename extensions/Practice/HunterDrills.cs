@@ -7,6 +7,7 @@ internal static partial class Exercises
 {
     internal static PracticeBall Ball;
     internal static RatController Mole { get; private set; }
+    internal static bool MoleDown => Mole && Mole.IsSpawned && Mole.RatStateVar.Value == RatController.RatState.Dead;
     private static PickUpInteractable _practiceBottle;
 
     // Reset 已经用原生接口让当前持有人放手。只回收这次练习新建的瓶子。
@@ -101,13 +102,18 @@ internal static partial class Exercises
         if (Room.MoleLesson)
         {
             var recruit = Mole ? Mole : Rat;
-            var start = Floor(cook + direction * .95f);
-            if (!recruit.IsHeldByChef)
+            // 在旧内鬼身前留出接手位置，重摆只移动活鼠。
+            float distance = .95f;
+            foreach (var mouse in Mice)
+                if (mouse && mouse.RatStateVar.Value == RatController.RatState.Dead)
+                    distance += .25f;
+            var start = Floor(cook + direction * distance);
+            if (!recruit.IsHeldByChef && !MoleDown)
                 FaceRat(recruit, start, aim);
             int index = 0;
             foreach (var target in Mice)
             {
-                if (target == recruit || target.IsHeldByChef)
+                if (target == recruit || target.IsHeldByChef || target.RatStateVar.Value == RatController.RatState.Dead)
                     continue;
                 var spot = index < 2 ? goal + side * (index == 0 ? -.55f : .55f) :
                     start - direction * .68f + side * .78f;
@@ -139,6 +145,13 @@ internal static partial class Exercises
 
     internal static void ControlMole(bool watchMole)
     {
+        if (!Room.MoleLesson || !Mole || !Mole.IsSpawned || !Shepherd.IsMole(Plugin.Seat(Mole)))
+            return;
+        if (watchMole && MoleDown)
+        {
+            Room.Toast("内鬼已死，请先策反另一只活鼠");
+            return;
+        }
         ulong local = _game.NetworkManagerReal.LocalClientId;
         if (watchMole)
         {

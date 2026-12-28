@@ -7,7 +7,7 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v17-Update.zip -Destination ./.artifacts/pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v18-Update.zip -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
@@ -17,7 +17,7 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 判据
 
-四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v17](../../docs/protocol.md) 的频道 `ratlab.advanced.v17`、236 字节状态包和 32 字节内鬼鼠请求的布局。即使频道相同，也不能混用不同版本。
+四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v18](../../docs/protocol.md) 的频道 `ratlab.advanced.v18`、236 字节状态包和 32 字节内鬼鼠请求的布局。即使频道相同，也不能混用不同版本。
 
 房主只开放侦察员与隐行者，客机本地关闭进阶。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 

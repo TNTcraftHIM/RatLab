@@ -11,8 +11,8 @@ internal static class PracticeHud
         "假鼠分身", "爆发与挣脱", "隔墙侦察", "抓鼠送笼",
         "数独越狱", "厨师流派", "打烊前 60 秒", "静步躲避",
         "飞鼠", "通灵与借尸", "萨满", "随机餐厅", "魔术师", "魔术师救援",
-        "双炉齐鸣", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐行者观摩",
-        "大力士", "布夹与处理夹伤", "电脑运算", "两厕投纸", "自制拼房", "鼠道换位", "餐厅扩建", "留条缝", "押送大力士", "原房重组"
+        "同时开两台微波炉", "摆柜绕路实验", "百变鼠", "傀儡师·队友", "傀儡师·鼠尸", "隐行者观摩",
+        "大力士", "布夹与处理夹伤", "电脑运算", "往两厕丢纸团", "自制拼房", "鼠道换位", "餐厅扩建", "厨房门留缝", "押送大力士", "原房重组"
     };
     private static string _taunt, _sprint, _jump, _use, _eat, _map;
     internal static string UseKey => _use;
@@ -341,11 +341,18 @@ internal static class PracticeHud
             HudArt.Set(_instruction, ready ? $"按 {_sprint} 策反手里的鼠" : "G 抱起活鼠");
             return ready ? "策反后，你将扮演内鬼" : "需要一只清醒的活鼠";
         }
+        if (Exercises.MoleDown)
+        {
+            var held = Exercises.Chef.HeldRat;
+            bool ready = held && !held.IsStunnedOrDead() && held != Exercises.Mole && Shepherd.CanRecruit;
+            HudArt.Set(_instruction, ready ? $"按 {_sprint} 策反手里的鼠" : "内鬼已死，空手按 Y 抱起活鼠");
+            return "新内鬼沿用报点冷却    R 重练";
+        }
         bool mole = Exercises.Mole.IsControlled;
         bool cooling = mole && LocalView.TryGetState(Exercises.Mole, out var state) && state.Wait > 0;
         HudArt.Set(_instruction, !mole ? "跟着标记找鼠" :
             cooling ? "报点冷却中" : $"看着其他鼠，按 {_taunt} 向厨师报点");
-        return mole ? (Exercises.Mole.HeldObject ? $"按住 {_eat} 吃完，报点冷却减 3 秒" : "Y 拿奶酪    G 切回厨师    T 重摆目标") : "G 切到内鬼视角    T 重摆目标";
+        return mole ? (Exercises.Mole.HeldObject ? $"按住 {_eat} 吃完，报点冷却减 3 秒" : "Y 拿奶酪    G 切回厨师    T 重摆目标") : "G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标";
     }
 
     private static string PuppetHint(Course course)

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.17")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.18")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -153,6 +153,11 @@ public sealed class Room : BaseUnityPlugin
         }
         if (_ready && Current == Course.Toilets && RoomChecks.TestingBonus)
             BonusOvens.Tick();
+        if (_ready && MoleLesson && Exercises.MoleDown && Exercises.Mole.IsControlled)
+        {
+            Exercises.ControlMole(false);
+            Refresh();
+        }
         if (_ready && !TrainingRules.KitchenCourse(Current) && Jobs.Tick())
             Refresh();
         if (!(screen is GameScreen))
@@ -165,7 +170,9 @@ public sealed class Room : BaseUnityPlugin
             _loading = false;
             Phase("餐厅练习房已就绪");
             Exercises.Bind(game);
-            if (!_checking && HasArg("-ratlab-warden"))
+            if (!_checking && HasArg("-ratlab-shepherd"))
+                StartHunters(ChefStyle.Shepherd);
+            else if (!_checking && HasArg("-ratlab-warden"))
                 StartHunters(ChefStyle.Scarecrow);
             else if (!_checking && HasArg("-ratlab-bowler"))
                 StartHunters(ChefStyle.Bowler);
@@ -363,7 +370,7 @@ public sealed class Room : BaseUnityPlugin
         if (TrainingRules.HunterCourse(Current, Session.Style))
         {
             if (MoleLesson && input.GetKeyDown(Key.Y))
-                Exercises.MoleY();
+                HunterY();
             else if (input.GetKeyDown(Key.G))
                 HunterG();
             else if (input.GetKeyDown(Key.T))
@@ -460,6 +467,14 @@ public sealed class Room : BaseUnityPlugin
     {
         if (Round.Active && TrainingRules.HunterCourse(Current, Session.Style))
             Exercises.PlaceHunterTargets();
+    }
+
+    internal static void HunterY()
+    {
+        if (!Round.Active || !MoleLesson)
+            return;
+        Exercises.MoleY();
+        Refresh();
     }
 
     internal static void KitchenG()

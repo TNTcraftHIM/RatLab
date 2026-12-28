@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v17";
+    internal const string Channel = "ratlab.advanced.v18";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -237,7 +237,9 @@ internal static class Session
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
-        frame.Cue is >= Cue.None and <= Cue.Watched && TaskProgress.Valid(frame.TaskProgress) &&
+        frame.Cue is >= Cue.None and <= Cue.MoleDown && TaskProgress.Valid(frame.TaskProgress) &&
+        (frame.Cue != Cue.MoleDown || (frame.Job == Job.Chef && frame.Style == ChefStyle.Shepherd &&
+            frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 != recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
         ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) && frame.HuntTier <= HuntRules.MaxTier &&

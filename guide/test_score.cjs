@@ -37,12 +37,15 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
-      "384 套", "扩展任务池", "双炉齐鸣", "两厕都堵", "留条缝", "任务锁定", "强化鼠夹", "41 项技能参数",
+      "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢一团纸", "让两扇厨房门留缝 2 秒",
+      "任务锁定", "强化鼠夹", "41 项技能参数",
       "飞鼠", "萨满", "35 点", "前后移动短暂变慢", "不会自动回正", "食物不会触发鼠夹",
       "实点表示预计接触点", "细圈表示判定范围", "撞墙不溅射",
       "回声者", "敲锅听声", "守望者", "稻草人", "被抱时连按 F 拉扯厨师", "每次花 5 点",
-      "至少间隔 0.2 秒", "0.28 秒内冲出最多 2 米", "1.05 米", "连续看见同一只自由鼠 1.2 秒",
+      "至少间隔 0.2 秒", "0.28 秒内冲出最多 2 米", "1.05 米", "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
       "落地后可立即手动抓鼠，提前按无效",
+      "体验版", "内鬼死亡且尚未复活", "先复活就保留身份", "复活为普通鼠", "新人继承报点剩余冷却",
+      "固定报点", "加速 25%",
       "每吃完一份食物，报点剩余冷却减少 3 秒", "饱食度始终全满", "按 Y 拿三角奶酪",
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
@@ -56,9 +59,10 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const stale = page.match(/__(?:VERSION|SLOTS)__|弧线预警|看到弧线就横移|预警后中断或投空/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
   }
-  for (const key of ["Scarecrow", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
+  for (const key of ["Scarecrow", "WatchTenths", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（6 项）",
+    "「厨师流派」单独调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "快躲开，稻草人要报警了！", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
 });
@@ -91,7 +95,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
-    assert.equal(styleTiming(shepherd, n), "每局限策反 1 只，内鬼鼠报点基础冷却 " + seconds + " 秒，冷却期间每吃完一份食物减 3 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，冷却期间每吃完一份食物减 3 秒");
     assert.equal(styleTiming(bowler, n), "按住瞄准，松开投出，投出后冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /无冷却.*70%.*130%.*可立即再隐身/);

@@ -157,7 +157,7 @@ internal static class LocalView
             !Recall.Pending(_state.Actor);
         bool ready = _state.Style switch
         {
-            ChefStyle.Shepherd => _state.MoleOwnerPlusOne == 0 && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead(),
+            ChefStyle.Shepherd => Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead(),
             _ => !chef.IsHoldingItem
         };
         bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&

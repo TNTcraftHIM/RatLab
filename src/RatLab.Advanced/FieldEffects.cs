@@ -33,6 +33,7 @@ internal sealed class FieldEffects : MonoBehaviour
         Bowling.Reset();
         StrongRush.Reset();
         Tug.Reset();
+        ChefMovement.ClearReports();
         Hunt.ClearView();
         TrapView.Clear();
         Stealth.ClearView();

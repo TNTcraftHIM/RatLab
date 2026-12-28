@@ -320,7 +320,81 @@ internal static partial class RoomChecks
         var grip = second.GetComponentInChildren<RatPickupInteractable>();
         grip.StartInteract(chef);
         Check("second live passenger cannot replace the mole", chef.HeldRat == second && !HunterShift() &&
-            !Room.TryChefSkill() && chef.HeldRat == second && Shepherd.IsMole(owner) && Jobs.State(second).Job != Job.Mole);
+            !Room.TryChefSkill() && chef.HeldRat == second && Shepherd.IsMole(owner) && !Shepherd.CanRecruit &&
+            Jobs.State(second).Job != Job.Mole);
+        Room.HunterY();
+        Check("chef Y with occupied hands keeps the current mole alive", !Exercises.MoleDown &&
+            chef.HeldRat == second && Shepherd.IsMole(owner));
+        yield return Delay(.65f);
+        if (chef.HeldRat == second && grip.CanBeInteractedBy(chef))
+            grip.StartInteract(chef);
+        Check("chef can release the refused passenger", !chef.IsHoldingItem && !second.IsHeldByChef);
+        if (chef.IsHoldingItem)
+            yield break;
+
+        double Deadline(RatController rat) => rat.NetworkManager.ServerTime.Time + Jobs.State(rat).Wait;
+        double deadline = Deadline(mole);
+        int round = Round.Id;
+        ulong next = Plugin.Seat(second);
+        Room.HunterY();
+        yield return Delay(.3f);
+        bool pending = Exercises.MoleDown && Exercises.Mole == mole && Shepherd.CanRecruit && Shepherd.IsMole(owner) &&
+            !Shepherd.IsMole(next) && chef.HeldRat == second && second.IsHeldByChef && chef.IsControlled &&
+            mole.ControllingClientIdVar.Value == Exercises.VesselSeat && Round.ControlledPlayer(owner) == mole &&
+            Jobs.State(chef).Cue == Cue.MoleDown && Jobs.State(mole).Job == Job.Mole &&
+            Jobs.State(second).Job == Job.None && System.Math.Abs(Deadline(mole) - deadline) < .01;
+        Check("chef Y creates a real vacancy and holds a new rat without transferring the seat", pending);
+        if (!pending)
+            yield break;
+        Exercises.ControlMole(true);
+        bool stayed = game.GetControlledPlayerController() == chef && !mole.IsControlled;
+        Room.HunterG();
+        Room.HunterT();
+        Check("neither direct control nor G or T follows the dead mole", stayed && chef.IsControlled &&
+            game.GetControlledPlayerController() == chef && !mole.IsControlled && chef.HeldRat == second &&
+            Round.Id == round && Exercises.MoleDown && HunterLabel("策反并放走"));
+
+        // Recheck eligibility at Shift time, even after Y prepared a valid passenger.
+        foreach (var other in mice.Skip(2))
+            other.StunClientRpc(1f);
+        Check("replacement still needs another free enemy at Shift", !HunterShift() &&
+            chef.HeldRat == second && Shepherd.IsMole(owner) && !Shepherd.IsMole(next) &&
+            System.Math.Abs(Deadline(mole) - deadline) < .01);
+        yield return Delay(1.3f);
+        bool replaced = HunterShift();
+        Check("Shift transfers the one mole seat only after a successful release", replaced && Exercises.Mole == second &&
+            Shepherd.IsMole(next) && !Shepherd.IsMole(owner) && !Shepherd.CanRecruit && !chef.HeldRat &&
+            !second.IsHeldByChef && second.IsControlled && !chef.IsControlled && !mole.IsControlled &&
+            mole.RatStateVar.Value == RatController.RatState.Dead && Jobs.State(mole).Job == Job.None &&
+            Jobs.State(second).Job == Job.Mole && Jobs.State(chef).MoleOwnerPlusOne == next + 1 &&
+            Jobs.State(chef).Cue != Cue.MoleDown && Round.Id == round && CaughtScore() == caught);
+        if (!replaced)
+            yield break;
+        yield return Delay(.3f);
+        var inherited = Jobs.State(second);
+        Room.Trace($"Mole replacement {owner}->{next} deadline={deadline:F4}->{Deadline(second):F4} wait={inherited.Wait:F3}");
+        Check("new mole inherits the old report deadline and cannot immediately report", inherited.Wait > 0 &&
+            inherited.Cooldown == state.Cooldown && System.Math.Abs(Deadline(second) - deadline) < .01 &&
+            MoleVision.TryRead(second, out var eye) && !Shepherd.Report(second, eye) && Jobs.State(chef).Wait == 0 &&
+            HunterLabel("内鬼鼠"));
+        Room.HunterG();
+        bool watchingChef = chef.IsControlled && !second.IsControlled;
+        Room.HunterG();
+        yield return Delay(1.45f);
+        Check("G follows only the new mole and no practice ghost steals control", watchingChef &&
+            game.GetControlledPlayerController() == second && second.CanControlCharacter() && !mole.IsControlled &&
+            !game.AllPlayerControllers.Any(p => p is GhostController && p.IsSpawned) &&
+            mice.All(r => Round.ControlledPlayer(Plugin.Seat(r)) == r) && System.Math.Abs(Deadline(second) - deadline) < .01);
+
+        Room.Select(Course.Listening);
+        yield return Delay(.25f);
+        Check("restarting shepherd restores the original four seats and clears replacement state",
+            Round.Id != round && !Exercises.Mole && !Shepherd.Recruited && Shepherd.CanRecruit &&
+            chef.IsControlled && chef.HeldRat == mole && !Exercises.MoleDown && Jobs.State(chef).Cue != Cue.MoleDown &&
+            Session.LastReport.Count == 0 && mice.All(r => !r.IsStunnedOrDead() && Jobs.State(r).Job == Job.None &&
+                Jobs.State(r).MoleOwnerPlusOne == 0 && Round.ControlledPlayer(Plugin.Seat(r)) == r));
+        Check("a fresh shepherd run starts with a ready report", HunterShift() && Exercises.Mole == mole &&
+            Jobs.State(mole).Wait == 0);
     }
 
     private static IEnumerator CheckMoleHunger(RatController mole, RatController other)

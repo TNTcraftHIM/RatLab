@@ -65,6 +65,13 @@ internal static class TrapView
     }
 }
 
+// NativeHud.Echo sets these once. The native icon can outlive its deadline while fading.
+internal sealed class AlertMessageElement : MonoBehaviour
+{
+    public Vector3 WorldPos;
+    public float MaxTime;
+}
+
 // Drive the real host broadcast. The test replaces only the scene lookup and drawing.
 internal static class FieldEffects
 {
@@ -95,6 +102,7 @@ internal static class FieldEffects
     public static void Clear()
     {
         Stealth.ClearView();
+        ChefMovement.ClearReports();
         Recall.Reset();
         Bowling.Reset();
         StrongRush.Reset();
@@ -168,6 +176,11 @@ internal static class FieldEffects
             Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
         {
+            ChefMovement.Report(new AlertMessageElement
+            {
+                WorldPos = new Vector3(cast.X, cast.Y, cast.Z),
+                MaxTime = Listen.MarkerSeconds
+            }, cast);
             UiProbe.Echoes++;
             UiProbe.EchoActor = cast.Actor;
             UiProbe.EchoX = cast.X;

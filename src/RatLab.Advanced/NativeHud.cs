@@ -128,7 +128,7 @@ internal static class NativeHud
     private static float _pop, _denied, _until, _nextText;
     private static int _lastSequence;
     private static uint _announcedRound;
-    private static (uint Epoch, Job Viewer) _announcedRecruit;
+    private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, double Until) _announcedHunt;
     private static bool _huntNotice;
     private static Cue _lastCue;
@@ -387,7 +387,7 @@ internal static class NativeHud
         bool mole = playing && state.Job == Job.Mole;
         bool heldSkill = playing && chef && state.Style is ChefStyle.Shepherd or ChefStyle.Bowler;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
-        bool recruited = chef && state.Style == ChefStyle.Shepherd && state.MoleOwnerPlusOne != 0;
+        bool recruited = chef && state.Style == ChefStyle.Shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         bool taunt = playing && actor is RatController && state.Job is not (Job.Glider or Job.None);
         string control = taunt ? "Taunt" : heldSkill || hunter ? "Sprint" : null;
         if (control == null && _promptAction != null)
@@ -414,10 +414,22 @@ internal static class NativeHud
                         Text.Format("round.no-job", Words.JobName(Job.None)));
             }
         }
-        // 只通知牧羊人和被策反者。复活会重建本地身体，同局不再重复宣布。
-        if ((mole || recruited) && _announcedRecruit != (Session.Epoch, state.Job))
+        // 只向当事人提示换队，不公开下一位内鬼。换身体不重复宣布。
+        var recruit = (Session.Epoch, state.Job, state.MoleOwnerPlusOne);
+        if (_announcedRecruit.Epoch == Session.Epoch && _announcedRecruit.Viewer == Job.Mole &&
+            state.MoleOwnerPlusOne != 0 && _announcedRecruit.Mole != state.MoleOwnerPlusOne && !chef && !mole)
         {
-            _announcedRecruit = (Session.Epoch, state.Job);
+            _announcedRecruit = default;
+            // 幽灵没有技能横幅，换身体还会清空待播文字。原版个人通知能跨过这次切换。
+            if (_pending == Text["round.mole"])
+                _pending = null;
+            RatLab.API.Panel.Notify(Text["round.released"]);
+        }
+        if (state.Cue == Cue.MoleDown && _pending == Text["round.recruited"])
+            _pending = null;
+        if ((mole || recruited) && _announcedRecruit != recruit)
+        {
+            _announcedRecruit = recruit;
             _nextText = 0;
             Say(mole ? Text["round.mole"] : Text["round.recruited"], 2.5f);
         }
@@ -435,7 +447,8 @@ internal static class NativeHud
             ? CloakRules.AtTime(state.Cloak, cloakElapsed) : CloakPhase.None;
         float active = Left(state.BoostUntil, server);
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
-        var cue = signal > 0 ? state.Cue : Cue.None;
+        // 内鬼死亡是持续状态，没有 CueUntil。复活或换人时要立即撤掉再次策反的按键。
+        var cue = signal > 0 || state.Cue == Cue.MoleDown ? state.Cue : Cue.None;
         // 原版 IsInCage 会查询周围的碰撞体。技能限制和追猎提示共用一次结果。
         var localRat = playing ? actor as RatController : null;
         bool checkCage = primary && !SkillRules.CanUseInCage(state.Job);
@@ -867,12 +880,15 @@ internal static class NativeHud
         string hint = "";
         if (state.Style == ChefStyle.Shepherd)
         {
-            if (state.MoleOwnerPlusOne != 0)
+            if (state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown)
+            {
                 value = Text["shepherd.used"];
+                hint = Text["shepherd.pace"];
+            }
             else if (!chef.HeldRat || chef.HeldRat.IsStunnedOrDead() || chef.HeldObject)
             {
                 value = Text["shepherd.empty"];
-                hint = Text["shepherd.ready"];
+                hint = state.Cue == Cue.MoleDown ? Text["shepherd.vacant"] : Text["shepherd.ready"];
             }
             else if (!cooling)
             {
@@ -1057,6 +1073,7 @@ internal static class NativeHud
         marker.transform.SetParentClean(screen.AlertMessageParent);
         marker.WorldPos = new Vector3(cast.X, cast.Y, cast.Z);
         marker.MaxTime = Mathf.Min(left, Listen.MarkerSeconds);
+        ChefMovement.Report(marker, cast);
     }
 
     // 原版在显示方向标记时一并播放警报。只在接收端调用，不广播给其他人。

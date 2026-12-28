@@ -1,6 +1,6 @@
 # 大力士与追猎者的三端回环验收
 
-使用 Windows PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v17 的完整包或更新包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
+使用 Windows PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v18 的完整包或更新包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
 
 ## 准备与启动
 
@@ -8,7 +8,7 @@
 
 ~~~powershell
 $probe = './tests/RatLab.RushTrio'
-$package = './.artifacts/dist/RatLab-v17-Update.zip'
+$package = './.artifacts/dist/RatLab-v18-Update.zip'
 $local = './.artifacts/rush-host'
 $remote = './.artifacts/rush-guest'
 & "$probe/prepare.ps1" -Package $package -Destination $local
@@ -24,11 +24,11 @@ $remote = './.artifacts/rush-guest'
 & "$probe/run.ps1" -Destination $remote -Run
 ~~~
 
-启动和隔离沿用[标准三端](../RatLab.LocalTrio/README.md)与[双端回环传输](../RatLab.LocalPair/LoopbackTransport.cs)。准备脚本在 .rush 下生成专用测试副本，沿用启动、Steam 隔离、隐藏副屏、静音、用户设置和存档隔离、退出看护和文件校验。场景替换只在生成的副本中生效。原测试、插件源码和发行包不写入。探针程序集沿用 RatLab.LocalTrio.dll，只能在本机隔离副本中使用。准备目录位于仓库外或仓库的 .artifacts 下。如探针目录单独存放，两条脚本均可加 -SourceRoot 指向带标准测试的 v17 仓库根目录。
+启动和隔离沿用[标准三端](../RatLab.LocalTrio/README.md)与[双端回环传输](../RatLab.LocalPair/LoopbackTransport.cs)。准备脚本在 .rush 下生成专用测试副本，沿用启动、Steam 隔离、隐藏副屏、静音、用户设置和存档隔离、退出看护和文件校验。场景替换只在生成的副本中生效。原测试、插件源码和发行包不写入。探针程序集沿用 RatLab.LocalTrio.dll，只能在本机隔离副本中使用。准备目录位于仓库外或仓库的 .artifacts 下。如探针目录单独存放，两条脚本均可加 -SourceRoot 指向带标准测试的 v18 仓库根目录。
 
 ## 两组判据
 
-三端须处于普通 Versus 同一局，使用相同的身体、控制人、布局、四插件版本与模块编号。厨师由玩家控制。两名鼠玩家自然抽取大力士和普通鼠。核对 ratlab.advanced.v17 频道、236 字节状态和 40 字节事件。房主配置不写两项费用，客机本地故意设置冲锋 33 点、拉扯 17 点。实收帧和本局设置都须采用正式插件的默认冲锋 35 点、拉扯 5 点。原版奶酪由房主生成，大力士本人拾取并吃完。检查读条中途、计分、物件消失和个人储备。
+三端须处于普通 Versus 同一局，使用相同的身体、控制人、布局、四插件版本与模块编号。厨师由玩家控制。两名鼠玩家自然抽取大力士和普通鼠。核对 ratlab.advanced.v18 频道、236 字节状态和 40 字节事件。房主配置不写两项费用，客机本地故意设置冲锋 33 点、拉扯 17 点。实收帧和本局设置都须采用正式插件的默认冲锋 35 点、拉扯 5 点。原版奶酪由房主生成，大力士本人拾取并吃完。检查读条中途、计分、物件消失和个人储备。
 
 ### 房主厨师
 

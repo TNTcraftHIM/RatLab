@@ -116,7 +116,7 @@ internal static partial class RoomChecks
         Room.StartHunters(ChefStyle.Scarecrow);
         yield return Delay(.4f);
         Exercises.SentryY();
-        yield return Delay(.47f);
+        yield return Delay(Mathf.Min(.2f, (float)Sentry.Seconds * .4f));
         Check("Y starts the rat-side sentry preview with the real warning", mouse.IsControlled && !chef.IsControlled &&
             Jobs.State(mouse).Cue == Cue.Watched);
         Snapshot("warden-demo");

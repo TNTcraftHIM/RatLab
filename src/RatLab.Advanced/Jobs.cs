@@ -97,8 +97,11 @@ internal static class Jobs
         return true;
     }
 
-    public static void BecomeMole(ulong id)
+    public static void BecomeMole(ulong id, ulong? former)
     {
+        // 换人不恢复上一位被策反前的职业、百变牌组或旧技能储备。
+        if (former is ulong previous)
+            _assigned[previous] = Job.None;
         if (_deck != null && id == _wildcard)
         {
             _deck = null;

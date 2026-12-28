@@ -966,7 +966,7 @@ internal static partial class Scenarios
             Reject(100, BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
             Reject(20, BitConverter.GetBytes((int)Job.Mole), "a mole cannot be assigned without a matching owner");
-            Reject(40, BitConverter.GetBytes((int)Cue.Watched + 1), "unknown ability cues cannot open a guest session");
+            Reject(40, BitConverter.GetBytes((int)Cue.MoleDown + 1), "unknown ability cues cannot open a guest session");
             foreach (byte cost in new byte[] { 0, 21 })
                 Reject(173, new[] { cost }, "the tug cost must be between one and twenty energy");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.None + 1), "unknown chef styles cannot open a guest session");

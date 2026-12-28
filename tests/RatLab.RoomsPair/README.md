@@ -4,13 +4,13 @@
 
 ## 准备和运行
 
-使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经校验的 v17 整包或升级包。将压缩包与可信的 SHA256SUMS.txt 放在一起。把 RATLAB_GAME_DIR 指向游戏目录，也可以给准备命令加 `-GameDir`。首次离线准备可加 `-LoaderArchive` 指定锁定版本的 BepInEx 原包。
+使用 PowerShell 7、.NET 10 SDK、原版 Build 27255890 和经校验的 v18 整包或升级包。将压缩包与可信的 SHA256SUMS.txt 放在一起。把 RATLAB_GAME_DIR 指向游戏目录，也可以给准备命令加 `-GameDir`。首次离线准备可加 `-LoaderArchive` 指定锁定版本的 BepInEx 原包。
 
 在仓库根目录运行以下命令。只有带 `-Run` 的最后一条会启动游戏。
 
 ~~~powershell
 $target = './.artifacts/rooms-l2'
-./tests/RatLab.RoomsPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v17-Update.zip -Destination $target
+./tests/RatLab.RoomsPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v18-Update.zip -Destination $target
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $target
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $target -Scenario All -Run
 ~~~
@@ -43,7 +43,7 @@ $target = './.artifacts/rooms-l2'
 
 ## 复核日志
 
-成功退出后脚本自动调用[证据检查](Check-RoomsEvidence.ps1)。在副本目录保留同一代号的两端 Unity 日志、许可标记和 `rooms-pair.json`。单独复核时传入运行代号，若缺少清单可另传 `-PluginVersion 0.0.17`。第二条只在临时目录生成合成记录，检查错图、错误地点、缺分、缺件和未复位等反例，不启动游戏。
+成功退出后脚本自动调用[证据检查](Check-RoomsEvidence.ps1)。在副本目录保留同一代号的两端 Unity 日志、许可标记和 `rooms-pair.json`。单独复核时传入运行代号，若缺少清单可另传 `-PluginVersion 0.0.18`。第二条只在临时目录生成合成记录，检查错图、错误地点、缺分、缺件和未复位等反例，不启动游戏。
 
 ~~~powershell
 ./tests/RatLab.RoomsPair/Check-RoomsEvidence.ps1 -Destination $target -Token <本轮代号>

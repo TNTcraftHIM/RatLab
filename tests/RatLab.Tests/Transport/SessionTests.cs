@@ -626,7 +626,10 @@ public class SessionTests : IDisposable
             strong with { TrapMeters = -.5f }, strong with { TrapMeters = 12.01f },
             strong with { TrapMeters = float.NaN }, strong with { TrapMeters = float.PositiveInfinity },
             strong with { HuntTier = 4 }, strong with { HuntUntil = double.NaN },
-            strong with { Cue = (Cue)9 }, strong with { Cue = (Cue)(-1) },
+            strong with { Cue = (Cue)10 }, strong with { Cue = (Cue)(-1) },
+            strong with { Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },
+            strong with { Job = Job.Chef, Style = ChefStyle.Shepherd, Cue = Cue.MoleDown },
+            strong with { Job = Job.Chef, Style = ChefStyle.Listen, Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },
             strong with { Cue = Cue.Rooted, CueUntil = -1 }, strong with { Cue = Cue.Rooted, CueUntil = double.NaN },
             strong with { Cue = Cue.Rooted, CueUntil = double.NegativeInfinity },
             strong with { Cue = Cue.Rooted, CueUntil = double.PositiveInfinity },
@@ -653,6 +656,30 @@ public class SessionTests : IDisposable
         foreach (var state in invalid)
             Bus.Inject(0, Encode(epoch, state));
         Assert.Equal(strong, Assert.Single(LocalView.Received));
+    }
+
+    [Fact]
+    public void OnlyTheShepherdCanReceiveTheCurrentMolesDeathCue()
+    {
+        uint epoch = StartHostRound();
+        var down = Match with { Job = Job.Chef, Style = ChefStyle.Shepherd, Cue = Cue.MoleDown, MoleOwnerPlusOne = 1 };
+        Session.Send(0, down);
+        Session.Send(7, down with { MoleOwnerPlusOne = 8 });
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LocalView.Received);
+        Session.Send(7, down);
+        byte[] wire = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal(236, wire.Length);
+        Assert.Equal(9, BitConverter.ToInt32(wire, 44));
+        Assert.Equal(1ul, BitConverter.ToUInt64(wire, 215));
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, down with { MoleOwnerPlusOne = 8 }));
+        Bus.Inject(0, Encode(epoch, down with { Job = Job.None }));
+        Bus.Inject(0, Encode(epoch, down with { Style = ChefStyle.None }));
+        Bus.Inject(9, wire);
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, wire);
+        Assert.Equal(down, Assert.Single(LocalView.Received));
     }
 
     [Fact]

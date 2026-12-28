@@ -92,7 +92,7 @@ internal static partial class RoomChecks
             Check("one microwave points to storage while the two gaps stay hidden", Pair(0) && Score(0) &&
                 ServiceTask.Status(ServiceTask.Ovens) == (int)OvenProgress.Kitchen && ServiceTask.Status(ServiceTask.Doors) == 0 &&
                 pages[0].GoalText.text.Contains(copy["ovens.start-storage"]) &&
-                screen.TodoText.text.Contains(Location.StorageRoom.TranslateEnum()));
+                screen.TodoText.text.Contains(copy["ovens.start-storage"]));
             ovens[1].StartInteract(rat);
             yield return Delay();
             Check("microwaves score once and reveal the existing gaps without credit", Credit(1, "ovens.complete") &&

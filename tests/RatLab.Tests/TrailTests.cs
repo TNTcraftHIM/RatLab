@@ -48,4 +48,19 @@ public class TrailTests
     public void OnlyMovingAlongANearbyPrintCounts(float ahead, float side, float height, float forward,
         float speedSquared, bool expected) =>
         Assert.Equal(expected, TrailRules.Following(ahead, side, height, forward, speedSquared));
+
+    [Theory]
+    [InlineData(1, 1, 3, 9, true)]
+    [InlineData(.65f, .65f, .65f, 1, true)]
+    [InlineData(.64f, 1, 1, 1, false)]
+    [InlineData(1, .64f, 1, 1, false)]
+    [InlineData(1, 1, .64f, 1, false)]
+    [InlineData(1, 0, 1, 1, false)]
+    [InlineData(1, -1, 1, 1, false)]
+    [InlineData(1, 1, -1, 1, false)]
+    [InlineData(1, 1, 0, 0, false)]
+    [InlineData(1, 1, .1f, .01f, false)]
+    public void ReportNeedsFacingInputAndActualTravel(float facing, float input, float forwardSpeed,
+        float speedSquared, bool expected) =>
+        Assert.Equal(expected, TrailRules.TowardReport(facing, input, forwardSpeed, speedSquared));
 }

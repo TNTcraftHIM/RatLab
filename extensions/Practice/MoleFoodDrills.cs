@@ -1,5 +1,6 @@
 using System.Collections;
 using RatLab.Advanced;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -8,8 +9,49 @@ internal static partial class Exercises
 {
     internal static void MoleY()
     {
-        if (Room.MoleLesson && Mole && Mole.IsControlled)
-            ServeCheese(Mole, PrefabManager.instance.CheeseTrianglePrefab, "Y");
+        if (!Room.MoleLesson || !Round.Active || !Mole || !Mole.IsSpawned || !Shepherd.IsMole(Plugin.Seat(Mole)))
+            return;
+        if (Mole.IsControlled)
+        {
+            if (!MoleDown)
+                ServeCheese(Mole, PrefabManager.instance.CheeseTrianglePrefab, "Y");
+            return;
+        }
+        if (!Chef.IsControlled || Mole.ControllingClientIdVar.Value != VesselSeat)
+            return;
+        if (Chef.IsHoldingItem)
+        {
+            Room.Toast("请先放下手里的东西");
+            return;
+        }
+        if (!MoleDown && (Mole.HeldObject || !RatStatus.CanLocate(Mole)))
+        {
+            Room.Toast("内鬼需空手、清醒且在笼外");
+            return;
+        }
+
+        // 先找好乘客和另一只笼外活鼠，避免练习陷入死局。
+        RatController next = null;
+        foreach (var rat in Mice)
+        {
+            if (rat == Mole || !RatStatus.CanLocate(rat) || rat.ControllingClientIdVar.Value != VesselSeat ||
+                Round.ControlledPlayer(Plugin.Seat(rat)) != rat)
+                continue;
+            if (!next)
+            {
+                next = rat;
+                continue;
+            }
+            // 只让无人控制的旧身体死亡。换队和报点冷却由按下 Shift 时的正式逻辑裁定。
+            if (!MoleDown)
+                Mole.KillMeServerRpc();
+            if (MoleDown && Shepherd.CanRecruit)
+                Hold(next);
+            if (Chef.HeldRat != next)
+                Room.Toast("未能抱起候选鼠，按 Y 重试");
+            return;
+        }
+        Room.Toast("还需要两只笼外活鼠，按 R 重练");
     }
 }
 
@@ -18,7 +60,7 @@ internal static partial class RoomChecks
     private static IEnumerator CheckMoleFood()
     {
         var mole = Exercises.Mole;
-        Exercises.MoleY();
+        Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
         bool ready = meal && meal.IsSpawned && !meal.InstantlyEat && meal.CanBeInteractedBy(mole);

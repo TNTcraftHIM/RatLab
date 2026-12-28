@@ -1,15 +1,12 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
 label.pair	{0}  ·  {1}	{0}  ·  {1}
-goals.ovens-idle	双炉齐鸣  0/2  ·  两台微波炉要同时运转	0/2 · Run Kitchen and Storage microwaves together
-goals.ovens-kitchen	双炉齐鸣  1/2  ·  还需开启储藏室微波炉	Microwaves 1/2 · Storage still off
-goals.ovens-storage	双炉齐鸣  1/2  ·  还需开启厨房微波炉	Microwaves 1/2 · Kitchen still off
-goals.ovens-done	双炉齐鸣  2/2  ·  已完成	Microwaves 2/2 · Complete
 goals.lock	主线锁定 {0} 秒	Goals locked {0}s
 round.chef	本局厨师  ·  {0}	Chef style  ·  {0}
 round.no-style	本局是{0}，未分配流派	{0}  ·  No style this round
 round.no-job	本局是{0}，未分配鼠职	{0}  ·  No special role this round
 round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
+round.released	你已回到鼠队，不再是内鬼	You're back on the rat team.
 round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
@@ -77,6 +74,8 @@ puppet.ready	用身旁的队友或鼠尸挡一次抓捕	Use a nearby rat or corp
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
+shepherd.pace	空手朝报点跑，移速提升	Run empty-handed toward a ping for a boost.
+shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit again before they revive.
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
 action.recruit	策反并放走	Recruit & free

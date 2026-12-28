@@ -6,7 +6,8 @@ namespace RatLab.Advanced;
 /// <summary>只有房主从稻草人的固定眼位采样。预警按鼠身体计时，警报只带假人的身份。</summary>
 internal static class Sentry
 {
-    public const double Seconds = 1.2;
+    public const int DefaultWatchTenths = 6;
+    public static double Seconds => Plugin.WatchTenths / 10d;
     private const double Interval = .05;
     // 服务器时钟与“首次看见 + 时长”分别取整，跨过同一拍时可能相差一个浮点尾数。
     private const double Epsilon = 1e-9;

@@ -144,7 +144,7 @@ internal static partial class Scenarios
         Require(Draw("模块详情") && Draw("下一页") && Draw("下一页"), "module details let the host step through players");
         Draw();
         Require(UiProbe.Notes.Any(note => note.Contains("第 3/10 人")) &&
-            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains("0.0.17")),
+            UiProbe.Notes.Any(note => note.StartsWith("api") && note.Contains("0.0.16") && note.Contains("0.0.18")),
             "a version mismatch shows the reported and expected versions on the selected member");
         Draw("下一页");
         Draw();

@@ -52,7 +52,7 @@
 | 原地复位鼠夹 | Reset trap in place | 厨师对准触发过的原夹，用放置键。复位不影响夹伤 |
 | 处理夹伤、扶起队友并处理夹伤 | Treat injury, Revive and treat injury | 队友按住使用键 1 秒。后一句只在受伤鼠尚未清醒时出现 |
 | 电脑题型混排 | Mixed math puzzles | “地图与任务”中的开关。题面复用电脑原有字体和键盘，乘法写作 `x`，问号可以在等号左侧 |
-| 扩展任务池 | More tasks | 进阶对抗默认开启。双炉齐鸣、两厕都堵、留条缝混入正式主线。任务书和原版短清单显示已揭晓的任务 |
+| 扩展任务池 | More tasks | 进阶对抗默认开启。同时开两台微波炉、往两间厕所丢纸团、让厨房门留缝混入正式主线。任务书和原版短清单显示已揭晓的任务 |
 
 [职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.strongman` 与 `style.hunter`。房规、身份和技能提示共用这些名称。地点由[餐厅逻辑](../src/RatLab.Advanced/Restaurant.cs)返回原版房间标识或调用原版翻译。自定义题面与结果由房主生成，客机读同一道题。
 

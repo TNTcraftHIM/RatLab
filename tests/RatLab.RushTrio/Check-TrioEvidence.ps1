@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.17' -or $meta.maps -ne $false -or
+if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne '0.0.18' -or $meta.maps -ne $false -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }
 function Get-RemoteLine([string]$pattern) {
@@ -29,7 +29,7 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v17 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v18 payload=236 frame=232 report=32 cast=40 action=5 aimed=8$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Strongman|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -52,7 +52,7 @@ foreach ($role in 'host','one','two') {
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'v17 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'v18 Hunter Strongman versus setup','same epoch bodies owners layout and modules',
         'partial meal grants no energy','one native meal grants private power','push follows owned camera once',
         'toss follows owned camera once','push physical result and witness','toss physical result and witness',
         'refill-partial meal grants no energy','refill-one native meal grants private power',

@@ -112,7 +112,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <path d="M20 37q10 6 41 0M32 26l2 8m10-12-1 11" fill="none"/>
 <path fill="#ffd374" d="M5 44 32 36 70 47 68 63 22 66 5 59Z"/><path d="m8 45 15 6 45-4M23 51v13" fill="none"/>
 <g fill="#b8702f" stroke="none"><circle cx="16" cy="54" r="3.1"/><circle cx="36" cy="56" r="2.7"/><circle cx="56" cy="54" r="2.1"/></g></g></svg>
-<div><div class="mark">RAT LAB　/　BALANCE　V__VERSION__</div><h1>能力预算工作台</h1></div>
+<div><div class="mark">RAT LAB　/　BALANCE　V__VERSION__ 体验版</div><h1>能力预算工作台</h1></div>
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
@@ -251,7 +251,7 @@ function sidebar(){
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
     role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限取两招中的较高分。":
     role.id==="fighter"?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
-    role.kind==="ally"?"内鬼鼠只由牧羊人策反产生，随厨师胜负。报点和策反分开计。":
+    role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入朝固定报点前进的 25% 加速，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
 
@@ -332,7 +332,8 @@ function draw(){
   $("identity").textContent=m.id+"　·　"+m.resourceKey+"　·　"+m.tags.join(" / ");
   $("sliders").replaceChildren(...(m.delegates?[]:Object.keys(Budget.factors).map(k=>{
     const t=el("label",k+" · "+Budget.factors[k]);
-    const control=slider(Budget.factors[k],m.budget[k],0,2,n=>{Budget.adjust(r,m,k,n);results()},n=>n+"  "+levels[k][n]);
+    const caption=n=>r.id==="shepherd"&&k==="F"&&n===0?"0  沿用原估值":n+"  "+levels[k][n];
+    const control=slider(Budget.factors[k],m.budget[k],0,2,n=>{Budget.adjust(r,m,k,n);results()},caption);
     t.append(control.output,control.input); return t;
   })));
   $("shared").textContent=r.moves.some(other=>other!==m&&other.resourceKey===m.resourceKey)?

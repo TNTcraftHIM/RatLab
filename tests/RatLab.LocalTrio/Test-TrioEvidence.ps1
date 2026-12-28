@@ -36,11 +36,11 @@ try {
     $shell = if (Select-String -LiteralPath "$temp/$Token-one.log" -CaseSensitive -Pattern ' match epoch=.* job=None ' -Quiet) { 'one' } else { 'two' }
     $pilot = if ($shell -ceq 'one') { 'two' } else { 'one' }
     Test-TrioRejection host 'loopback=127\.0\.0\.1:27841' 'loopback=wrong' 'loopback boot'
-    Test-TrioRejection host ' channel=ratlab\.advanced\.v17' ' channel=ratlab.advanced.v15' 'v17 wire layout'
-    Test-TrioRejection host ' channel=ratlab\.advanced\.v17' ' channel=ratlab.advanced.v16' 'v17 wire layout'
-    Test-TrioRejection $pilot ' payload=236 frame=232' ' payload=218 frame=214' 'v17 wire layout'
-    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v17 wire layout'
-    Test-TrioRejection $pilot ' OK shuffled v17 layout and no hunt or trap' ' missing settings' 'v17 round settings'
+    Test-TrioRejection host ' channel=ratlab\.advanced\.v18' ' channel=ratlab.advanced.v15' 'v18 wire layout'
+    Test-TrioRejection host ' channel=ratlab\.advanced\.v18' ' channel=ratlab.advanced.v16' 'v18 wire layout'
+    Test-TrioRejection $pilot ' payload=236 frame=232' ' payload=218 frame=214' 'v18 wire layout'
+    Test-TrioRejection $shell ' aimed=8' ' aimed=7' 'v18 wire layout'
+    Test-TrioRejection $pilot ' OK shuffled v18 layout and no hunt or trap' ' missing settings' 'v18 round settings'
     Test-TrioRejection host ' profile stage=exit saveHook=True' ' profile stage=exit saveHook=False' 'profile guard'
     Test-TrioRejection host ' report bytes=32' ' report bytes=31' 'Wrong report sender'
     Test-TrioRejection host ' sender=\d+ actor=' ' sender=0 actor=' 'Wrong report sender'

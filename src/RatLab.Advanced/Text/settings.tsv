@@ -26,9 +26,10 @@ rats.pool	只抽已开启的职业，缺位补普通鼠	Enabled roles only. Extr
 rats.slots	技能鼠上限	Skilled rat cap
 chef.draw	单厨随机抽一种，全关则无主技	Random style. All off means no main skill.
 chef.listen	敲锅听声，{0:0.#} 秒后标出跑动的鼠，再敲可定身	Mark runners after {0:0.#}s. Strike again to root them.
+chef.watch	报警前等待（秒）	Time to alert (s)
 chef.scarecrow	稻草人放哨 {0} 秒，最多报警一次，再按折返	Scarecrow watch {0}s, one alarm. Press again to return.
 chef.cloak	两声钟隐身，三声钟显形，无冷却	2 bells hide, 3 reveal. No cooldown.
-chef.shepherd	放走手里的鼠，让它替你报点	Free a rat to recruit it as your mole.
+chef.shepherd	策反手里的鼠，朝报点跑能加速	Recruit a rat. Run faster toward its pings.
 chef.mole-food	内鬼每吃完一份食物，报点冷却缩短 {0} 秒	Each meal cuts the mole's ping cooldown by {0}s.
 chef.bowler	按住瞄准，松开投掷活鼠、鼠尸或药瓶	Hold to aim. Release to throw a rat, corpse or poison.
 chef.hunter	追猎 {0} 秒，顺着新鲜脚印跑得更快	Follow fresh tracks to run faster for {0}s.
@@ -42,7 +43,7 @@ map.puzzles	电脑随机出加法、减法、乘法和填空题	Mix sums, subtra
 map.lock-time	任务锁定 秒	Lock time (s)
 map.lock-trigger	完成一项主线后，其他主线暂时锁定。	Finish a main goal to pause the rest.
 map.lock-final	任务信息可读，最后一项照常结算。	Goals stay visible. The last still counts.
-map.goals	双炉齐鸣、两厕都堵、留条缝	Run both microwaves, clog both toilets or leave doors ajar.
+map.goals	让两台微波炉同时运转、往两厕各丢一团纸、让两扇厨房门留缝	Run both microwaves, clog both toilets or leave two kitchen doors ajar.
 map.draw	混入原版任务，总数不变	Adds variety without increasing the task count.
 skill.tenths	{0}（十分之一单位）	{0} (stored in tenths)
 skill.decoy-cd	分身冷却	Decoy cooldown

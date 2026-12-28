@@ -17,6 +17,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool BreathEnabled { get; private set; }
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
+    internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
 
@@ -66,6 +67,7 @@ public sealed class Plugin : BaseUnityPlugin
         TrapsEnabled = _settings.TrapsEnabled;
         PuzzleVariants = _settings.PuzzleVariants;
         GoalLockSeconds = _settings.GoalLockSeconds;
+        WatchTenths = _settings.WatchTenths;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
         var chefs = new List<ulong>();
@@ -89,6 +91,7 @@ public sealed class Plugin : BaseUnityPlugin
         Jobs.End();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
+        WatchTenths = Sentry.DefaultWatchTenths;
         _nextFrame = 0;
     }
 

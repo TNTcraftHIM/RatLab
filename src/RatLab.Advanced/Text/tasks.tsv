@@ -1,28 +1,26 @@
 key	Chinese (Simplified)	English
-ovens.plan	双炉齐鸣 · 关好炉门，让厨房和储藏室的微波炉同时运转	Run the kitchen and storage microwaves together, doors shut
-ovens.short	双炉齐鸣 0/2	Run both microwaves 0/2
-ovens.half	双炉齐鸣 1/2	Start the other microwave 1/2
+ovens.plan	关好炉门，让厨房和储藏室的微波炉同时运转	Run the kitchen and storage microwaves together, doors shut
+ovens.short	让两台微波炉同时运转 0/2	Run both microwaves together 0/2
 ovens.rooms	厨房、储藏室	Kitchen and storage
-ovens.start-storage	双炉齐鸣 1/2 · 启动储藏室的微波炉	1/2 · Start the storage microwave
-ovens.start-kitchen	双炉齐鸣 1/2 · 启动厨房的微波炉	1/2 · Start the kitchen microwave
-ovens.restart	双炉齐鸣 · 先关掉一台微波炉再开	Restart one microwave
-ovens.ready	双炉齐鸣 2/2	Microwaves 2/2
+ovens.start-storage	去储藏室开微波炉 1/2	Start the storage microwave 1/2
+ovens.start-kitchen	去厨房开微波炉 1/2	Start the kitchen microwave 1/2
+ovens.restart	关掉一台微波炉再开	Turn one microwave off and on
+ovens.ready	两台微波炉同时运转 2/2	Both microwaves running 2/2
 ovens.complete	{0}让两台微波炉同时转了起来！	{0} got both microwaves running!
-toilets.plan	两厕都堵 · 往男、女厕的马桶里各丢一团纸	Drop a paper ball into each toilet
-toilets.short	两厕都堵 0/2 · 丢纸团	Drop paper in both toilets 0/2
-toilets.half	两厕都堵 1/2	Drop a paper ball 1/2
-toilets.female	女厕	women's toilet
-toilets.male	男厕	men's toilet
-toilets.need-female	两厕都堵 1/2 · 往女厕马桶里丢一团纸	1/2 · Drop a paper ball in the women's toilet
-toilets.need-male	两厕都堵 1/2 · 往男厕马桶里丢一团纸	1/2 · Drop a paper ball in the men's toilet
-toilets.ready	两厕都堵 2/2	Toilets 2/2
+toilets.plan	往男厕和女厕的马桶里各丢一团纸	Drop a paper ball into each toilet
+toilets.short	往男女厕马桶各丢一团纸 0/2	Drop paper in both toilets 0/2
+toilets.female	往女厕马桶丢纸团 1/2	Drop paper in the women's toilet 1/2
+toilets.male	往男厕马桶丢纸团 1/2	Drop paper in the men's toilet 1/2
+toilets.need-female	往女厕马桶里丢一团纸 1/2	Drop a paper ball in the women's toilet 1/2
+toilets.need-male	往男厕马桶里丢一团纸 1/2	Drop a paper ball in the men's toilet 1/2
+toilets.ready	男厕和女厕的马桶都堵住了 2/2	Both toilets clogged 2/2
 toilets.complete	{0}堵住了男、女厕的马桶！	{0} clogged both toilets!
-doors.plan	留条缝 · 东、北、西门任选两扇，开条缝保持 2 秒	Keep two doors ajar for 2s (east, north or west)
-doors.short	留条缝 0/2 · 保持 2 秒	Leave 2 doors ajar for 2s · 0/2
-doors.another	留条缝 1/2 · 再开一条缝，保持 2 秒	1/2 · Leave another door ajar for 2s
-doors.close	留条缝 · 先关到只剩一条门缝	Close doors until only one is ajar
-doors.hold	留条缝 · 还差 {0:F1} 秒	Keep doors ajar for {0:F1}s more
-doors.ready	留条缝 2/2	Doors ajar 2/2
+doors.plan	从厨房东、北、西门任选两扇，留缝保持 2 秒	Keep two kitchen doors ajar for 2s (east, north or west)
+doors.short	让两扇厨房门留缝 2 秒 · 0/2	Keep 2 kitchen doors ajar for 2s · 0/2
+doors.another	再开一扇厨房门留缝 1/2	Leave another kitchen door ajar 1/2
+doors.close	先把厨房门关到只剩一条缝	Leave just one kitchen door ajar
+doors.hold	保持厨房门缝，还差 {0:F1} 秒	Keep kitchen doors ajar {0:F1}s more
+doors.ready	两扇厨房门已留缝 2/2	Kitchen doors ajar 2/2
 doors.complete	{0}让两扇厨房门留缝满了 2 秒！	{0} kept two kitchen doors ajar for 2s!
 layout.nest	鼠窝	Rat nest
 layout.pill	安眠药起点 · {0}	Pill starts in {0}

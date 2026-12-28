@@ -59,6 +59,7 @@ namespace RatLab.Advanced
         public static bool BreathEnabled => true;
         public static bool TrapsEnabled { get; set; } = true;
         public static bool PuzzleVariants { get; set; } = true;
+        public static int WatchTenths => Sentry.DefaultWatchTenths;
         public static int GoalLockSeconds { get; set; }
 
         // 牧羊人和追猎者需要区分四只鼠。网络所有者和传输中的真实连接数保持不变。

@@ -543,7 +543,7 @@
         "name": "放置与折返",
         "intent": "让稻草人盯住一条路线。收到警报后，决定是继续巡查还是折返堵住退路。",
         "mechanisms": ["信息与误导", "机动与位置"],
-        "trigger": "空手按左 Shift 或手柄 RT 放置稻草人，默认持续 10 秒。它连续看见同一只自由鼠 1.2 秒时报警一次。稻草人还在时，空手再按一次可折返，无需等到报警。",
+        "trigger": "空手按左 Shift 或手柄 RT 放置稻草人，默认持续 10 秒。默认连续看见同一只自由鼠 0.6 秒就报警。房主可在「厨师流派」调整报警前等待。稻草人还在时，空手再按一次可折返，无需等到报警。",
         "cost": "放置和折返只计一次主技能冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。拿物或抱鼠会让稻草人提前消失。折返读条 0.8 秒内不能抓鼠，落地后可立即手动抓鼠，提前按无效。读条时拿物或落点受阻会取消折返。",
         "resourceKey": "self.scarecrow.double",
         "counter": "看到倒计时就躲到遮挡物后或绕到稻草人背后，视线中断就重新计时。眼睛变红表示已经报过警。稻草人晃动时立刻离开落点，折返没有额外提示音。",
@@ -555,7 +555,7 @@
           {"op": "fix_view", "effect": "固定放置时的朝向与站立眼高。守望者转身或趴下不改变稻草人的视野", "source": "src/RatLab.Advanced/Sentry.cs#Watch"},
           {"op": "check_view", "effect": "沿用机器人厨师的垂直视角 75°、画幅 16∶9，视距 10 米。鼠身至少两个检测点在视野内且无遮挡", "source": "src/RatLab.Advanced/Sentry.cs#Visible"},
           {"op": "warn_mouse", "effect": "鼠首次进入视野时收到「快躲开，稻草人要报警了！」和倒计时。不同鼠分别计时", "source": "src/RatLab.Advanced/Sentry.cs#Write"},
-          {"op": "watch_mouse", "effect": "只计有效自由鼠。持续看见同一具鼠身满 1.2 秒触发一次警报，中断视线重计。每个稻草人最多报警一次", "source": "src/RatLab.Advanced/Sentry.cs#Tick"},
+          {"op": "watch_mouse", "effect": "连续看见同一只自由鼠才累计时间，视线中断重计。报警前等待默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。每个稻草人最多报警一次", "source": "src/RatLab.Advanced/Sentry.cs#Tick"},
           {"op": "show_alarm", "effect": "仅守望者收到稻草人所在位置的警报，标记持续 1.5 秒，不显示鼠的位置", "source": "src/RatLab.Advanced/NativeHud.cs#Sentry"},
           {"op": "red_eyes", "effect": "报警后切到原版红眼外观，保持到稻草人消失", "source": "src/RatLab.Advanced/StandIn.cs#Alert"},
           {"op": "begin_recall", "effect": "再次按主技能键开始折返，稻草人停止警戒。读条 0.8 秒内不能抓鼠", "source": "src/RatLab.Advanced/Recall.cs#Begin"},
@@ -652,40 +652,39 @@
         "name": "策反",
         "intent": "在送笼和放走眼前的活鼠之间选择，换一名能为厨师报点的同伴。",
         "mechanisms": ["交互与任务", "资源"],
-        "trigger": "抱住未眩晕的活鼠时按左 Shift 或手柄 RT。还须有另一只在线、存活、未眩晕、未被傀儡师模仿且能自主控制身体的笼外鼠。单鼠局不抽牧羊人。",
-        "cost": "成功后用掉本局唯一一次策反，放走手中鼠，放弃这次送笼和关押分。内鬼鼠死亡或离线也不补名额。条件不符不消耗。",
+        "trigger": "抱住清醒活鼠时按左 Shift 或手柄 RT。还须有另一只在线、能自主行动的笼外自由鼠。已有内鬼时，只有内鬼死亡且尚未复活才可换人。单鼠局不抽牧羊人。",
+        "cost": "放走手中鼠，放弃这次送笼和关押分。同时只能有一只内鬼鼠。旧内鬼先复活就保留身份。换人后旧内鬼回归鼠队，复活为普通鼠。新人继承报点剩余冷却。",
         "resourceKey": "self.shepherd.recruit",
-        "counter": "被抓前分散行动。策反一旦成功无法反悔。其余鼠可用转角和遮挡切断内鬼鼠的视线。",
-        "metric": "固定第一次抱鼠的位置和任务进度，对照送笼与策反。分别记对手剩余人数、首次有效报点、下一次抓捕和被策反者的参与意愿。",
-        "tags": ["改换阵营", "每局一次", "活鼠", "免饿"],
+        "counter": "用转角和遮挡切断内鬼的视线。被标记后及时改道。牧羊人空手着地、朝固定报点前进时，行走和蹲走的加速度提高 25%。标记不会跟着鼠移动。",
+        "metric": "同一路线比较朝标记前进和横穿的到达时间。另核对先复活和先换人时的身份、胜负归属与下次可报点时刻。",
+        "tags": ["改换阵营", "同时一只", "死亡后可替换", "免饿"],
         "atoms": [
-          {"op": "check_hold", "effect": "核对手中活鼠与厨师的双向持有关系，已策反、目标眩晕或失去控制权时拒绝", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "check_opponent", "effect": "除目标外还须有合格的在线笼外活鼠，防止直接策反最后一只", "source": "src/RatLab.Advanced/Shepherd.cs#HasTeammate"},
+          {"op": "check_hold", "effect": "核对双方抱持关系。目标是当前内鬼、眩晕或失去控制权时拒绝", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
+          {"op": "check_opponent", "effect": "除目标外还须有另一只可探测的笼外自由敌鼠，排除内鬼、离体肉身和被傀儡师模仿的鼠", "source": "src/RatLab.Advanced/Shepherd.cs#HasTeammate"},
+          {"op": "check_replacement", "effect": "已有内鬼时，房主确认旧内鬼确已死亡且尚未复活。离线、离体或入笼不能替代死亡", "source": "src/RatLab.Advanced/Shepherd.cs#Down"},
           {"op": "let_go", "effect": "按原版流程放手，放弃这次送笼机会。放手失败不改阵营", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "use_recruit", "effect": "成功后本局不再恢复策反名额", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "replace_job", "effect": "被策反者改为内鬼鼠，替换原职业及其技能", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
+          {"op": "replace_job", "effect": "策反成功后新人改为内鬼鼠，原内鬼回归普通鼠队，复活时不恢复原职业", "source": "src/RatLab.Advanced/Jobs.cs#BecomeMole"},
           {"op": "exclude_alive", "effect": "判定对手全灭时不计内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AnyOpponent"},
           {"op": "exclude_cage", "effect": "判定对手全部入笼时不要求关住内鬼鼠", "source": "src/RatLab.Advanced/MoleResult.cs#AccountedFor"},
           {"op": "score_side", "effect": "内鬼鼠随厨师胜负结算，保留已有个人统计", "source": "src/RatLab.Advanced/MoleResult.cs#Bonus"},
           {"op": "fill_hunger", "effect": "策反成功补满内鬼鼠的饱食度", "source": "src/RatLab.Advanced/Shepherd.cs#Begin"},
-          {"op": "maintain_hunger", "effect": "内鬼鼠当前活鼠身体保持满饱食度，复活后仍有效", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
+          {"op": "maintain_hunger", "effect": "当前内鬼鼠的活鼠身体保持满饱食度。先复活且未被替换时仍有效", "source": "src/RatLab.Advanced/Shepherd.cs#Tick"},
           {"op": "identify_mole", "effect": "在记分榜标明内鬼身份", "source": "src/RatLab.Advanced/MoleResult.cs#Name"}
         ],
         "purpose": "策反",
         "baseline": "厨师继续抱着一只敌鼠，可以送笼。这只鼠仍为鼠队作战。",
         "groups": {
-          "gate": ["check_hold", "check_opponent"],
+          "gate": ["check_hold", "check_opponent", "check_replacement"],
           "risk": ["let_go"],
-          "pay": ["use_recruit"],
           "recruit": ["replace_job", "exclude_alive", "exclude_cage", "score_side"],
           "fed": ["fill_hunger", "maintain_hunger"],
           "tell": ["identify_mole"]
         },
         "cases": [
           {"name": "放走并策反活鼠", "results": ["recruit", "fed"], "used": true},
-          {"name": "目标不合格或已用过", "results": [], "used": false}
+          {"name": "目标不合格或当前内鬼仍活着", "results": [], "used": false}
         ],
-        "reason": "改职业、清场条件和胜负归属共同实现一次策反。主动放手计机会成本，不能再计解救。免饿单列，后来按 F 报点是内鬼鼠自己的决定。",
+        "reason": "改职业、清场条件和胜负归属合计一次策反，放手计机会成本，免饿单列。沿用原单次设计估值，使用机会尚未按换人频率重估。分值不含本次体验版的报点加速。",
         "budget": {"A": 0, "F": 0, "R": 2, "C": 1}
       }
     ]
@@ -813,7 +812,7 @@
         "intent": "把此刻看得见的自由鼠位置告诉牧羊人，让厨师决定下一步追谁。",
         "mechanisms": ["信息与误导"],
         "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
-        "cost": "报点成功发动就开始个人冷却，视野里没有目标也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。每吃完一份食物，报点剩余冷却减少 3 秒，最低降到 0，多余的秒数不留到下次。复活保留身份和剩余冷却。",
+        "cost": "发动即开始报点冷却，视野里没有目标也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。每吃完一份食物，报点剩余冷却减少 3 秒，最低降到 0，多余的秒数不留到下次。复活或换人都不重置报点冷却。",
         "resourceKey": "self.mole.report",
         "counter": "避开内鬼的视线，借墙角或障碍物掩护。进入视野后及时改道，快照不会跟着你移动。",
         "metric": "记录命中几只、厨师是否改道、到达标记时目标是否还在。另测视野外、墙后、笼中和多人同时可见。对照冷却中、剩余不足 3 秒和已就绪时进食后的报点时间。",
@@ -822,7 +821,7 @@
           {"op": "read_view", "effect": "按键时读取内鬼鼠当前身体和镜头视野", "source": "src/RatLab.Advanced/MoleVision.cs#TryRead"},
           {"op": "check_view", "effect": "房主核对身体、视角和镜头位置，不接受失效视角", "source": "src/RatLab.Advanced/MoleVision.cs#TryCreate"},
           {"op": "check_target", "effect": "只选视野内无遮挡的其他自由活鼠，跳过被抱、眩晕、离体肉身、尸体和笼中鼠。傀儡师只报本人位置，被模仿的队友不重复标记", "source": "src/RatLab.Advanced/MoleVision.cs#Seen"},
-          {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
+          {"op": "spend_report", "effect": "身份、身体、冷却与视角通过后即计报点冷却，未命中也计时。换人沿用原截止时刻", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "reduce_report", "effect": "饱食度保持全满。每吃完一份食物，当前报点冷却缩短 3 秒，不足 3 秒立即就绪，已就绪时没有额外收益", "source": "src/RatLab.Advanced/Shepherd.cs#FinishMeal"},
           {"op": "send_points", "effect": "把各目标当时的位置只发给厨师", "source": "src/RatLab.Advanced/Shepherd.cs#Report"},
           {"op": "show_points", "effect": "原地标记保留 1.5 秒，不持续追踪", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"}
@@ -839,7 +838,7 @@
           {"name": "已报点但没有可见目标", "results": [], "used": true},
           {"name": "身份或视角不合格", "results": [], "used": false}
         ],
-        "reason": "一次报点只提供同一时刻的一批位置。进食只改变下次报点的时机，不增加这次报点的收益。目标人数另记。身份替换和免饿已经在策反时成立，不随报点重复计入。",
+        "reason": "按同一时刻的一批位置计一次线索。进食只改变下次报点的时机，换人不重置冷却。沿用原设计估值，分值不含本次体验版的报点加速。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
       }
     ]

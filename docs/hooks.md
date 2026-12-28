@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 插件接入的 84 次补丁注册
 
-v17 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 72 次，共涉及 72 个游戏方法。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
+v18 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 72 次，共涉及 72 个游戏方法。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -119,7 +119,7 @@ v17 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 72 次，共涉�
 - [内鬼报点](../src/RatLab.Advanced/MoleVision.cs)按 F 提交[身体编号与镜头参数](protocol.md#moleview)。房主从第一人称眼位或第三人称模型位置还原镜头，检查镜头路径、画幅、原版可见点与遮挡。套身中的鼠只按实际行动的本体判定。有效请求先计冷却，每个命中位置只向牧羊人单发 `Echo`。实测时对照内鬼实际画面、厨师标记和其他人的收件记录。
 - [投掷手](../src/RatLab.Advanced/Bowling.cs)沿用原生冲刺输入，按住时仅本人看见预计弧线与首个接触点，松开才请求投掷。房主复核持有关系、读条、手位与周围空间，成功出手才扣冷却。投鼠走 `DropRatServerRpc`，拥有者在实际脱手后移动，房主按同步轨迹判定命中。活鼠相撞复用 `StunClientRpc`。[投药瓶](../src/RatLab.Advanced/BowlingPoison.cs)先走 `PickUpInteractable.Drop`，等原版清零速度、收回物权后再给原刚体初速度。命中扣一次药量，目标拥有者通过 `PoisonMeClientRpc` 中毒。
 - [本地相机诊断](../src/RatLab.Config/ViewDiagnostics.cs) 在大厅或对局中每秒采样一次，持续六次异常才记一条 [RatLab.View]。恢复后再记一次。只记录场景、角色数、遮罩和相机距离，不改画面、输入或玩家位置。
-- [守望者警戒](../src/RatLab.Advanced/Sentry.cs)沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。固定站立眼位，至少两个鼠身可见点通过视野、距离与遮挡检查。同一身体连续可见 1.2 秒后触发一次[红眼](../src/RatLab.Advanced/StandIn.cs)，厨师端只用稻草人位置生成提示。
+- [守望者警戒](../src/RatLab.Advanced/Sentry.cs)沿用 `ChefBot.BotFov`、`BotAspect` 和原版遮挡层。固定站立眼位，至少两个鼠身可见点通过视野、距离与遮挡检查。同一身体默认连续可见 0.6 秒后触发一次[红眼](../src/RatLab.Advanced/StandIn.cs)，厨师端只用稻草人位置生成提示。
 - [稻草人折返](../src/RatLab.Advanced/Recall.cs)复用放置点和原版角色拥有者传送。起手终止警戒，读条默认 0.8 秒，期间禁止抓鼠。房主核对持物和落点。成功落地即可重新抓取，不执行读条中的旧输入。
 - [鼠夹预览](../src/RatLab.Advanced/TrapPreview.cs)调用原版私有实例方法 `Placeable.GetFreePlacePosition()`，其返回类型是 `Vector3?`。只在能放置时绘制原版鼠夹的半透明模型。预览不参与碰撞，实际放置仍由原版重新求点。触发后厨师可见原地标记，警报音沿用原版。
 - [LobbySync](../src/RatLab.API/LobbySync.cs) 由 `Panel.LateUpdate` 驱动。进入大厅时注册 NGO 命名消息、状态变化和断线回调。模块名和版本读 BepInEx 的 `Chainloader.PluginInfos`。离厅时注销，正常开局保留报告到 `Round.Started` 回调结束。断线、换网络实例和卸载时清理。详见[大厅协议](protocol.md#大厅同步)。

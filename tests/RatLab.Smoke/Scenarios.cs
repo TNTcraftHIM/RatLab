@@ -79,6 +79,7 @@ internal static partial class Scenarios
                 CheckGoalLock();
                 CheckNewChefStyles();
                 CheckShepherd();
+                CheckReportPace();
                 CheckTaskVariants();
                 CheckEnhancedTraps();
                 CheckStrongman();
@@ -144,7 +145,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.17", $"{name} matches the v17 API plugin version");
+            RatLab.API.Panel.Version == "0.0.18", $"{name} matches the v18 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -202,7 +203,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v17 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+                "v18 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
             Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
                 (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
                 "the toilet task extends the oven codes without reassigning completion");
@@ -218,7 +219,7 @@ internal static partial class Scenarios
                 (int)CloakPhase.Leaving == 3, "cloak transition codes remain stable");
             Require((int)Cue.None == 0 && (int)Cue.Windup == 1 && (int)Cue.Heard == 2 && (int)Cue.Miss == 3 &&
                 (int)Cue.Detected == 4 && (int)Cue.Quiet == 5 && (int)Cue.FollowWindup == 6 && (int)Cue.Rooted == 7 &&
-                (int)Cue.Watched == 8 && Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
+                (int)Cue.Watched == 8 && (int)Cue.MoleDown == 9 && Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
                 "both listen stages and individual scarecrow exposure use the existing cue field");
             Require((int)Job.Puppeteer == 10 && (int)Job.Mole == 11 && (int)Job.Strongman == 12 && (int)Job.Wildcard == 13 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
@@ -491,6 +492,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
                 UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"],
                 "all six chef styles default on");
+            CheckSentryOptions();
             Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["投掷手"] &&
                 Draw("投掷手") && !UiProbe.Toggles["投掷手"] && UiProbe.Toggles["追猎者"] &&
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && Draw("恢复本页默认") &&
@@ -559,8 +561,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v17"),
-            "the host starts v17 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v18"),
+            "the host starts v18 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");

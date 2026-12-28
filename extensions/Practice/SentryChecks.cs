@@ -16,6 +16,7 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         ulong owner = chef.OwnerClientId;
+        float glimpse = Mathf.Min(.2f, (float)Sentry.Seconds * .4f);
         double Now() => chef.NetworkManager.ServerTime.Time;
         bool Watching() => Jobs.State(rat).Cue == Cue.Watched;
         string Feedback()
@@ -49,7 +50,7 @@ internal static partial class RoomChecks
         CheckScarecrowModel(chef);
         chef.TeleportTo(away, Quaternion.LookRotation(home - away));
         chef.CameraPositionTransform.localRotation = Quaternion.Euler(7, 0, 0);
-        yield return Delay(.24f);
+        yield return Delay(glimpse);
         var flash = Jobs.State(rat);
         rat.TeleportTo(side, gaze);
         yield return Delay(.2f);
@@ -88,10 +89,11 @@ internal static partial class RoomChecks
 
         double clear = Now();
         Exercises.SwitchSide();
-        yield return Delay(.3f);
+        yield return Delay(glimpse);
         var warning = Jobs.State(rat);
         Check("only the exposed mouse receives a fresh full warning", rat.IsControlled && chef.OwnerClientId == owner &&
             warning.Cue == Cue.Watched && warning.CueUntil >= clear + Sentry.Seconds - .001 &&
+            warning.CueUntil <= clear + Sentry.Seconds + .2 &&
             warning.CueUntil > Now() && Jobs.State(chef).Cue == Cue.None &&
             Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue == Cue.None));
         Check("the exposed mouse sees its countdown before the alarm", LocalView.TryGetActorFrame(rat, out var local) &&
@@ -99,14 +101,19 @@ internal static partial class RoomChecks
                 System.StringComparison.Ordinal) && Pins() == 0);
         Snapshot("sentry-warning");
         Exercises.SwitchSide();
-        float timeout = Time.unscaledTime + 3f;
+        float timeout = Time.unscaledTime + (float)Sentry.Seconds + 1.5f;
+        // 离屏渲染可能耗掉几个采样周期。若房主重启了计时，按实际下发的最后一个截止点验收。
+        double due = warning.CueUntil;
         while (Watching() && Time.unscaledTime < timeout)
+        {
+            due = Jobs.State(rat).CueUntil;
             yield return null;
+        }
         double alarm = Now();
         yield return Delay(.15f);
-        Room.Trace($"Sentry home={home:F2} front={front:F2} clear={clear:F3} due={warning.CueUntil:F3} alarm={alarm:F3}");
+        Room.Trace($"Sentry home={home:F2} front={front:F2} clear={clear:F3} due={due:F3} alarm={alarm:F3}");
         Check("alarm clears the watched mouse and marks the dummy for the chef", chef.IsControlled &&
-            chef.OwnerClientId == owner && alarm >= warning.CueUntil - .001 && !Watching() &&
+            chef.OwnerClientId == owner && alarm >= due - .001 && alarm <= due + .2 && !Watching() &&
             Pins() == 1 && Feedback() == text["sentry.alert"] && Jobs.State(chef).Cue == Cue.None);
         CheckAlertEyes(chef);
         Snapshot("sentry-alert");
@@ -121,10 +128,10 @@ internal static partial class RoomChecks
         var origin = chef.CharacterController.transform.position;
         Check("a new sentry can watch the same body again", Room.TryChefSkill() && FieldEffects.ChefDouble);
         chef.TeleportTo(away, Quaternion.LookRotation(origin - away));
-        yield return Delay(.24f);
+        yield return Delay(glimpse);
         Check("recall immediately cancels the current warning", Watching() && Room.TryChefSkill() &&
             Recall.Pending(chef.NetworkObjectId) && !Watching());
-        yield return Delay(1.4f);
+        yield return Delay(Mathf.Max(Recall.Windup, (float)Sentry.Seconds) + .35f);
         Check("recall removes the sentry without a late alert", !FieldEffects.ChefDouble && !Watching() &&
             !Recall.Pending(chef.NetworkObjectId) && Pins() == 0 && Feedback() != text["sentry.alert"] &&
             Vector3.Distance(chef.CharacterController.transform.position, origin) < .12f);
@@ -136,7 +143,7 @@ internal static partial class RoomChecks
         var other = Exercises.Mice[1];
         other.TeleportTo(side, gaze);
         Check("sentry starts before the chef catches a different mouse", Room.TryChefSkill());
-        yield return Delay(.24f);
+        yield return Delay(glimpse);
         var grip = other.GetComponentInChildren<RatPickupInteractable>();
         Check("the observer still watches only the runner", Watching() && Jobs.State(other).Cue == Cue.None);
         grip.PickUpRatServerRpc(new(other), new(chef));
@@ -145,7 +152,7 @@ internal static partial class RoomChecks
             RatStatus.CanLocate(rat) && !FieldEffects.ChefDouble && !Watching());
         if (chef.HeldRat == other)
             grip.DropRatServerRpc(new(other), new(chef));
-        yield return Delay(1.25f);
+        yield return Delay((float)Sentry.Seconds + .15f);
         Check("dropping the passenger never restores the old alarm", !chef.HeldRat && !other.IsHeldByChef &&
             !FieldEffects.ChefDouble && !Watching() && Pins() == 0 && Feedback() != text["sentry.alert"]);
     }

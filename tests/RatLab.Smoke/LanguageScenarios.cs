@@ -44,11 +44,28 @@ internal static partial class Scenarios
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.bowler"] == "Bowler",
                 "the advanced assembly embeds both its HUD and role names");
+            Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
+                hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
+                "English distinguishes a new ally, the replacement window and the former mole's return");
+            locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
+                hud["shepherd.vacant"].Contains("复活前") && hud["round.recruited"].Contains("策反成功"),
+                "the same notices follow a language change without exposing the replacement's name");
+            locale.CurrentLanguage = "English";
             var traps = new TextTable(_advanced.GetType(), "traps");
             var tasks = new TextTable(_advanced.GetType(), "tasks");
             Require(traps["release"] == "Treat injury" && tasks["toilets.ready"].Contains("2/2") &&
                 tasks["ovens.ready"].Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
                 "trap prompts and all three task captions load without a settings plugin");
+            Require(tasks["ovens.short"].Contains("microwaves together") && tasks["ovens.start-storage"].Contains("storage") &&
+                tasks["toilets.female"].Contains("women's toilet") && tasks["doors.short"].Contains("kitchen doors"),
+                "English task captions name the action and destination without relying on a location suffix");
+            locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(tasks["ovens.short"].Contains("两台微波炉同时运转") && tasks["ovens.start-storage"] == "去储藏室开微波炉 1/2" &&
+                tasks["ovens.start-kitchen"] == "去厨房开微波炉 1/2" && tasks["toilets.female"].Contains("女厕马桶丢纸团") &&
+                tasks["toilets.male"].Contains("男厕马桶丢纸团") && tasks["doors.short"].Contains("厨房门留缝 2 秒"),
+                "Chinese task captions give the next action even on the scout marker");
+            locale.CurrentLanguage = "English";
             if (_config != null)
                 CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"), names);
         }

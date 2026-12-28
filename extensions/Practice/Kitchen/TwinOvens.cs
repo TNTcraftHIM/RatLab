@@ -90,7 +90,7 @@ internal static class TwinOvens
         {
             Won = true;
             Text = "2 / 2    两台同时运转！    R 重练";
-            Room.Toast("双炉齐鸣！");
+            Room.Toast("两台微波炉都转起来了！");
             return;
         }
         if (Time.time < _nextHint)

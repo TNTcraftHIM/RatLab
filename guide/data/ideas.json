@@ -172,7 +172,7 @@
     "chefStyle": true,
     "query": "厨师",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，留下机器人厨师外观的稻草人和接近音乐。稻草人默认持续 10 秒，不能移动或抓鼠。它朝放置时的方向看，视距 10 米。连续看见同一只自由鼠 1.2 秒就报警一次，眼睛变红直到消失。只有守望者收到稻草人所在位置的警报，鼠的位置不会显示。稻草人还在时空手再按一次即可折返，无需等到报警。读条 0.8 秒内不能抓鼠，落地后可立即手动抓鼠，提前按无效。",
+    "play": "空手按左 Shift 或手柄 RT，留下机器人厨师外观的稻草人和接近音乐。稻草人默认持续 10 秒，不能移动或抓鼠。它朝放置时的方向看，视距 10 米。默认连续看见同一只自由鼠 0.6 秒就报警一次，眼睛变红直到消失。只有守望者收到稻草人所在位置的警报，鼠的位置不会显示。稻草人还在时空手再按一次即可折返，无需等到报警。读条 0.8 秒内不能抓鼠，落地后可立即手动抓鼠，提前按无效。",
     "counter": "看到「快躲开，稻草人要报警了！」和倒计时，赶紧绕到背后或躲到遮挡物后。停步仍会被看见，视线中断才重置计时。折返时稻草人停止警戒并原地晃动，没有额外提示音。守望者拿物或抱鼠会让稻草人消失。读条中拿物或落点受阻会取消折返。放置时开始冷却，折返不追加冷却。开局鼠数 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
     "practice": "按 6 接手厨师，用 V 切到守望者。按 G 切换陪练是否跑动，按 Y 进入或退出诱饵演示。试一次躲到墙后，再试一次留在正面，观察倒计时和红眼。",
     "source": "RatLab.Advanced / FieldEffects.Scarecrow · StandIn.Scarecrow · BreathAudio.Distance · Sentry.Watch · Sentry.Visible · Sentry.Tick · Sentry.Write · StandIn.Alert · NativeHud.Sentry · Recall.Begin · Recall.Tick · Recall.Apply"
@@ -191,16 +191,16 @@
   },
   {
     "name": "牧羊人",
-    "title": "牧羊人 · 策反",
+    "title": "牧羊人 · 策反与追赶",
     "chefStyle": true,
-    "oncePerMatch": true,
+    "recruitsMole": true,
     "minRats": 2,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "抱住一只清醒、由玩家控制的活鼠，按左 Shift 或手柄 RT 放走并策反它。还须有另一只在线、清醒、能自主控制身体的笼外活鼠。正在被傀儡师模仿的队友不算。单鼠局抽不到牧羊人。条件不符不会消耗本局机会。",
-    "counter": "每局只能成功一次。放走不计本次关押分。被策反者失去原职业，成为内鬼鼠，自行决定何时报点，随厨师胜负。其他鼠全部死亡或入笼时，厨师无需再抓内鬼鼠。内鬼鼠死亡或离线也不能重新策反。",
-    "practice": "按 6 接手厨师，V 切到牧羊人。按左 Shift 策反手中鼠，练习房会让你接手内鬼鼠。按 F 报点后切回厨师看标记，G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
-    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Jobs.BecomeMole · MoleResult.AnyOpponent · MoleResult.AccountedFor"
+    "play": "抱住清醒的活鼠，按左 Shift 或手柄 RT 放走并策反它。还须有另一只在线、能自主行动的笼外自由鼠。单鼠局抽不到牧羊人。内鬼报点后，趁标记还在，空手着地，面向固定报点往前走。行走和蹲走的加速度提高 25%，多个标记不叠加。停步、横穿、倒退或撞墙不加速，抱鼠加速另算。",
+    "counter": "同时只能有一只内鬼鼠。内鬼死亡且尚未复活时，满足同样条件可再策反。离线、被关或离体都不算死亡。旧内鬼先复活就保留身份。换人成功后，旧内鬼回到鼠队，复活为普通鼠，不恢复原职业。新人继承报点剩余冷却。躲开内鬼的视线，被标记后及时改道。",
+    "practice": "按 6 接手厨师，V 切到牧羊人。按左 Shift 策反手中鼠，练习房会让你接手内鬼鼠。按 F 报点后切回厨师，试着朝标记前进，再横穿比较。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
+    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor"
   },
   {
     "name": "内鬼鼠",
@@ -208,8 +208,8 @@
     "chefAlly": true,
     "query": "饥饿",
     "status": "进阶",
-    "play": "只能由牧羊人策反获得，不占开局名额，百变鼠也抽不到。饱食度始终全满，复活仍是内鬼鼠。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。视野内无遮挡的自由鼠会留下 1.5 秒的位置快照，只有厨师看得见。每吃完一份食物，报点剩余冷却减少 3 秒。不足 3 秒时立即就绪，多余的秒数不留到下次。",
-    "counter": "停步也会暴露，躲到墙后或及时转弯，标记不会跟随。开局鼠数为 1–7、8–11、12 只及以上时，报点基础冷却分别为 30、26、22 秒。报空也计时，复活保留剩余冷却。记分榜会标出内鬼身份，胜负加成随厨师结算。",
+    "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。只有牧羊人能看到视野内无遮挡自由鼠的位置标记。标记默认保留 1.5 秒，不跟随目标。每吃完一份食物，报点剩余冷却减少 3 秒。不足 3 秒时立即就绪，多余的秒数不留到下次。",
+    "counter": "停步也会暴露，躲到墙后或及时转弯。开局鼠数为 1–7、8–11、12 只及以上时，报点基础冷却分别为 30、26、22 秒。报空也计时，复活或换人都不重置报点冷却。只有当前内鬼随厨师胜负，厨师无需关住它。被替换后，旧内鬼随鼠队胜负。",
     "practice": "牧羊人课里，策反后按 F 报点。按 G 切回内鬼鼠，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
     "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Strongman.Eat · Shepherd.FinishMeal · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus"
   },
@@ -282,33 +282,33 @@
     "source": "RatLab.Advanced / ComputerVariants.Mix · ComputerQuestions.Draw · ComputerQuestions.Make"
   },
   {
-    "name": "双炉齐鸣",
-    "title": "双炉齐鸣 · 扩展任务池",
+    "name": "让两台微波炉同时运转",
+    "title": "让两台微波炉同时运转 · 扩展任务池",
     "query": "微波炉",
     "status": "进阶",
     "play": "任务揭晓后，关好厨房和储藏室两台微波炉的炉门。趁第一台还在转，启动另一台，让两台同时运转。短清单会提示还缺哪一间。若揭晓时两台都在转，先关掉一台再开。",
     "counter": "提前打开任一炉门就能中断运转。两台都关门且同时运转才完成。和原版主线一起抽取，完成后照常扣星、计分并揭晓下一项。",
-    "practice": "按 K 练双炉。关好炉门，瞄准下方旋钮按 E 启动，按 T 去另一台。",
+    "practice": "按 K 练习。关好炉门，瞄准下方旋钮按 E 启动，按 T 去另一台。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Running · TaskBook.Caption"
   },
   {
-    "name": "两厕都堵",
-    "title": "两厕都堵 · 扩展任务池",
+    "name": "往男女厕马桶各丢一团纸",
+    "title": "往男女厕马桶各丢一团纸 · 扩展任务池",
     "query": "厕纸",
     "status": "进阶",
     "play": "揭晓后，老鼠往男厕、女厕的马桶里各丢一团不同的纸。要松手让纸落进马桶，不能手持直接塞。已完成的一侧会保留进度，同一边丢两团不算。短清单会提示还缺哪一侧。",
     "counter": "开局时两侧马桶都要可用，附近至少有两团合格的纸。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
-    "practice": "按句号键练双厕，按 G 取纸，再按 G 松手。确认一侧进度后，按 T 切到另一侧。",
+    "practice": "按句号键练习。按 G 取纸，再按 G 松手。确认一侧进度后，按 T 切到另一侧。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.Conflict · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
   },
   {
-    "name": "留条缝",
-    "title": "留条缝 · 扩展任务池",
+    "name": "让两扇厨房门留缝 2 秒",
+    "title": "让两扇厨房门留缝 2 秒 · 扩展任务池",
     "query": "推大门",
     "status": "进阶",
     "play": "厨房东、北、西门任选两扇，轻推到只开一条缝，同时保持 2 秒。全开、关紧和洗手间的门都不算。若任务揭晓时已有两条缝，先关到只剩一条，再推开第二条。",
     "counter": "厨师可以把留缝的门推到全开。少于两条缝时重新计时。任务锁定期间倒计时暂停，若此时只剩一条缝，原来的进度也会清掉。",
-    "practice": "按英文分号键练留条缝。瞄准门按 E，按 T 换门。试着在倒计时结束前关上一扇，再看进度。",
+    "practice": "按英文分号键练习。瞄准门按 E，按 T 换门。试着在倒计时结束前关上一扇，再看进度。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.FindDoors · ServiceGoals.Gap · ServiceGoals.ReadDoors · ServiceGoals.Pause · TaskBook.Caption"
   },
   {
@@ -316,7 +316,7 @@
     "query": "任务",
     "status": "进阶",
     "play": "房主可在「地图与任务」开启「任务锁定」，默认关闭。开启后，每完成一项主线，新目标照常揭晓，两项主线暂时都不能推进。默认锁定 15 秒，可调 1–60 秒。最后一项完成后立即结算。",
-    "counter": "双炉齐鸣、两厕都堵、留条缝也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
+    "counter": "扩展任务池的三项主线也受锁定限制。等待期间可以转点、开笼或点亮复活法阵。正在流的水和啤酒暂停累计，解锁后再看任务进度。",
     "source": "RatLab.Advanced / HostOptions.GoalLockSeconds · GoalLock.Tick"
   },
   {
