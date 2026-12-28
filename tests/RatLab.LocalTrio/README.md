@@ -1,0 +1,45 @@
+# 同机三端验收
+
+用三个独立的 Windows x64 游戏副本，在一局普通对抗中验证傀儡师、牧羊人和内鬼。房主当厨师，两名客机分别控制傀儡师和普通鼠。可选的地图检查同时验证房主能看到已揭晓的任务，两名客机都收不到地图快照。
+
+本项目只用于本机验收。解决方案、常规测试和发行包均不包含探针。只通过下列脚本运行，勿双击副本中的游戏程序，也不要把探针装到日常游戏中。
+
+## 准备和运行
+
+在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包或升级包均可，需与可信的 `SHA256SUMS.txt` 放在一起。
+
+~~~powershell
+$target = './.artifacts/trio-v15'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v15-Update.zip -Destination $target -Maps
+./tests/RatLab.LocalTrio/run.ps1 -Destination $target
+./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
+~~~
+
+**只有最后一条命令会启动游戏。** 默认行为与 `-CheckOnly` 相同。准备时另选一个尚不存在的目录，位于游戏目录外，且在仓库外或仓库的 `.artifacts` 下。预留三份原版游戏的空间。换包或更新探针后，使用新的目标目录。
+
+- 准备脚本复用[双端准备与验标](../RatLab.LocalPair/README.md)，校验原版程序集、加载器、发行包摘要及四个插件。初次离线准备可加 `-LoaderArchive` 指定锁定版本的官方加载器原包。脚本只替换新副本中的双端探针，创建第三份副本，记录角色和关键文件摘要。正式插件仍从指定 ZIP 提取。
+- `-Maps` 会额外编译并装入 [MapLoader 和 MapNotes](../../extensions/RatLab.MapLoader/) 两个测试扩展。省略该参数即可仅用四个正式插件和三端探针。
+- 运行前关闭其他 Rat Game 实例。脚本若检测到已有游戏会退出。三端复用[回环传输](../RatLab.LocalPair/LoopbackTransport.cs)，只绑定 `127.0.0.1:27841`。隐藏批处理模式保留图形设备，使用低画质、低进程优先级、静音和 24 帧上限。
+- [双端隔离](../RatLab.LocalPair/Isolation.cs)禁用 Steam 初始化、大厅、成就、帽子解锁和设置保存。[三端隔离](TrioIsolation.cs)让设置及存档的读取路径指向副本内不存在的目录。仅在进程内切换语言，保持语音广播关闭。
+- 进程内限时 230 秒，外层看护 265 秒。中止时在目标目录创建空文件 `<运行代号>-abort`。脚本先通知正常退出，必要时只终止本次启动、路径仍匹配的进程。
+
+## 判据
+
+1. 三端的局次、角色、身体归属、布局和模块编号必须一致。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
+2. 傀儡师按 F，三端从[协议 v15](../../docs/protocol.md)的 218 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
+3. 傀儡师拥有端将本人视角转动 35°。以该端实际相机朝向为参照，在 0、0.2、0.5、1 秒附近记录真实采样时间、网络目标、原版插值和观战画面的角误差。普通鼠收到目标朝向后的下一帧画面误差须小于 1°，0.5 和 1 秒两次采样须小于 6°。房主仍保持厨师视角。
+4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层，并恢复原生抱持第三人称视角。
+5. 牧羊人策反并放走外层。内鬼可见 `Ping for chef`，按 F 发送 32 字节视角请求，进入个人冷却后恢复原生 `Taunt` 提示。房主必须只标出另一只可见鼠，两个客机均不得收到该位置。检查 HUD 文字和溢出标记，返回大厅并断开后验证会话、身份和绑定都已清除。
+6. 启用地图扩展时，对每名客机各运行一次 [Check-MapNotes.ps1](../../extensions/RatLab.MapLoader/Example/Check-MapNotes.ps1)，核对房主的地标、交互物、两项已揭晓任务，以及返回大厅时的撤回记录。
+
+测试覆盖本机网络、实际组件和部分显示文字。丢帧由探针主动注入，抓取从原版 RPC 开始。Steam 邀请、跨机网络、真人瞄准、麦克风通话和最终显示像素仍需单独复核。
+
+## 复核已有日志
+
+启动时会打印运行代号。三个日志和同步标记都在目标目录，和 `trio.json` 一起保留在本机。下列命令只读取指定轮次，第二条在临时副本中逐项改错，验证错误样本会被拒绝。
+
+~~~powershell
+$token = '<运行代号>'
+./tests/RatLab.LocalTrio/Check-TrioEvidence.ps1 -Destination $target -Token $token
+./tests/RatLab.LocalTrio/Test-TrioEvidence.ps1 -Destination $target -Token $token
+~~~

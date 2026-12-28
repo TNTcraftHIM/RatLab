@@ -1,0 +1,367 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace RatLab.LocalTrio;
+
+public sealed partial class TrioProbe
+{
+    private static uint _epoch;
+    private static ChefController _chef;
+    private static RatController _actor, _shell;
+    private static bool Pilot => _actor && _actor.IsOwner;
+    private static bool Shell => _shell && _shell.IsOwner;
+    private static int _f = -1, _sprint = -1, _taunts, _reports, _echoes, _frames, _dropped, _wornFrames, _moleFrames;
+    private static bool _drop, _badPacket;
+    private static Vector3 _center, _forward;
+    private static string _pilotPeer;
+    private static bool _eyeMismatch;
+    internal static bool PressF => !_stopped && Time.frameCount == _f;
+    internal static bool PressSprint => !_stopped && Time.frameCount == _sprint;
+    internal static Vector2 Move, Look;
+    private static void Taunt() => _f = Time.frameCount + 1;
+    private static void Sprint() => _sprint = Time.frameCount + 1;
+    internal static void ObserveTaunt(RatController rat)
+    {
+        if (rat && rat.IsOwner && _epoch != 0)
+        {
+            _taunts++;
+            Log($"nativeF actor={rat.NetworkObjectId} count={_taunts} canControl={rat.CanControlCharacter()}");
+        }
+    }
+
+    // Inspect an independent copy. The only fault injected is a short pause in the shell's inbound Match frames.
+    private static bool Incoming(ulong sender, FastBufferReader reader)
+    {
+        int n = reader.Length - reader.Position;
+        if (n is not (218 or 32 or 40))
+            return true;
+        byte[] data = reader.ToArray();
+        int p = reader.Position;
+        ulong U(int offset) => BitConverter.ToUInt64(data, p + offset);
+        int I(int offset) => BitConverter.ToInt32(data, p + offset);
+        float F(int offset) => BitConverter.ToSingle(data, p + offset);
+        uint e = BitConverter.ToUInt32(data, p);
+        if (n == 218)
+        {
+            if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
+            {
+                _dropped++;
+                return false;
+            }
+            _frames++;
+            _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
+            if (_actor && _shell && I(20) == 1)
+            {
+                if (U(186) == _actor.NetworkObjectId && U(194) == _shell.NetworkObjectId)
+                    _wornFrames++;
+                if (U(210) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
+                    _moleFrames++;
+            }
+        }
+        else if (n == 32)
+        {
+            bool ok = Host && _shell && sender == _shell.OwnerClientId && e == _epoch &&
+                U(4) == _shell.NetworkObjectId && F(12) is >= 0f and < 360f && F(16) is >= -90f and <= 90f &&
+                F(20) == 0f && F(24) is > 0f and <= 120f && F(28) is >= .2f and <= 5;
+            _reports++;
+            _badPacket |= !ok;
+            Log($"report bytes=32 epoch={e} sender={sender} actor={U(4)} yaw={F(12):F3} pitch={F(16):F3} distance={F(20):F3} fov={F(24):F3} aspect={F(28):F3} valid={ok}");
+        }
+        else if (I(4) == 8)
+        {
+            _echoes++;
+            _badPacket = true;
+            Log("unexpected guest echo");
+        }
+        return true;
+    }
+
+    private static Vector3 Floor(Vector3 at)
+    {
+        if (Physics.Raycast(new Vector3(at.x, 1.85f, at.z), Vector3.down, out var hit, 5f,
+                LayerMask.GetMask("Default", "DontPush"), QueryTriggerInteraction.Ignore))
+            return hit.point + Vector3.up * .035f;
+        throw new InvalidOperationException("no restaurant floor " + at);
+    }
+    private static Vector3 Body(PlayerController player) => player.CharacterController.transform.position;
+    private static void SetChef(Vector3 at, Vector3 aim)
+    {
+        float feet = _chef.CharacterController.height * .5f - _chef.CharacterController.center.y;
+        var heading = Vector3.ProjectOnPlane(aim - at, Vector3.up);
+        _chef.TeleportTo(at + Vector3.up * feet, Quaternion.LookRotation(heading));
+        _chef.CameraPositionTransform.localEulerAngles = new Vector3(
+            Mathf.Clamp(Mathf.Atan2(at.y + 1.48f - aim.y, heading.magnitude) * Mathf.Rad2Deg, -65f, 70f), 0, 0);
+    }
+    private static void Place(bool report)
+    {
+        var cook = Floor(report ? _center + Vector3.left * 1.35f : _center - _forward * .55f);
+        var a = Floor(report ? _center + Vector3.right * 1.4f + Vector3.back * .66f : _center + _forward);
+        var s = Floor(report ? cook + Vector3.ProjectOnPlane(a - cook, Vector3.up).normalized * .95f :
+            a - _forward * .62f + Vector3.Cross(Vector3.up, _forward) * .08f);
+        if (Host)
+            SetChef(cook, a + Vector3.up * .07f);
+        else if (Pilot)
+            _actor.TeleportTo(a, Quaternion.LookRotation(s - a + Vector3.up * .005f));
+        else if (Shell)
+            _shell.TeleportTo(s, Quaternion.LookRotation(a - s - Vector3.up * .01f));
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+        Log($"place report={report} chef={cook:F3} pilot={a:F3} shell={s:F3}");
+    }
+    private static bool Masked => _shell.RatAnimation.RatRenderers.Count > 0 &&
+        _shell.RatAnimation.RatRenderers.All(r => r && r.forceRenderingOff);
+    private static bool PairOn => Fresh && Paired && Id("PuppetActor") == _actor.NetworkObjectId &&
+        Id("PuppetShell") == _shell.NetworkObjectId && (RatController)Read(_puppet, "Actor") == _actor &&
+        (RatController)Read(_puppet, "Shell") == _shell;
+    private static bool PairOff => !Paired && !Masked && Read(_puppet, "Actor") == null && Read(_puppet, "Shell") == null;
+    private static bool Controls(PlayerController who) => who && who.IsSpawned &&
+        who.IsControlled == who.IsOwner && who.OwnerClientId == who.ControllingClientIdVar.Value &&
+        Game.GetControlledPlayerControllerForClient(who.OwnerClientId) == who;
+    private static void Ownership(string label)
+    {
+        Require(label + " owners preserved", Controls(_chef) && Controls(_actor) && Controls(_shell) &&
+            Game.GetControlledPlayerController().NetworkObjectId == Id("Actor") &&
+            Game.GetControlledPlayerController().OwnerClientId == Net.LocalClientId && Epoch == _epoch);
+    }
+    private static void CameraCheck(string label, bool followPilot)
+    {
+        if (Host)
+            return;
+        var who = followPilot || Pilot ? _actor : _shell;
+        var other = who == _actor ? _shell : _actor;
+        var camera = GameCamera.instance.Cam;
+        var reference = Shell && followPilot ? _pilotHeading : who.FirstPersonCameraPosition.forward;
+        float yawError = Vector3.Angle(camera.transform.forward, reference);
+        float otherError = Vector3.Angle(camera.transform.forward, other.FirstPersonCameraPosition.forward);
+        float eyeError = Vector3.Distance(camera.transform.position, who.FirstPersonCameraPosition.position);
+        Log($"view stage={label} follows={who.NetworkObjectId} own={Id("Actor")} angle={yawError:F3} otherAngle={otherError:F3} eyeError={eyeError:F3} fov={camera.fieldOfView:F2} mask={camera.cullingMask} control={Game.GetControlledPlayerController().CanControlCharacter()}");
+        Require(label + " first-person camera follows correct body", who.InFirstPersonVar.Value &&
+            !GameCamera.instance.InFreeModeOrEndOfGame && camera.cullingMask != 0 && yawError < 6f &&
+            (!Shell || !followPilot || otherError > 35f) && eyeError < .24f);
+    }
+
+    // Only the initial placement waits for the stock eye to settle. While moving we compare the
+    // shell's camera directly with the live owner's view, even if NGO is still interpolating the eye.
+    private static IEnumerable<Func<bool>> ReplicatedEye(string phase)
+    {
+        string key = "eye-" + phase;
+        var cam = GameCamera.instance.Cam;
+        var direction = cam.transform.forward;
+        yield return Gate(key, string.Join("|", new[] { direction.x, direction.y, direction.z }
+            .Select(v => v.ToString("R", CultureInfo.InvariantCulture))));
+        var values = Data(_pilotPeer, key).Split('|').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        var reference = new Vector3(values[0], values[1], values[2]);
+        _pilotHeading = reference;
+        float Error() => Vector3.Angle(reference, _actor.FirstPersonCameraPosition.forward);
+        float start = Now, initial = Error();
+        if (phase == "before")
+            yield return Until("initial placement replication", () => Error() < 4f || Now - start > 6f, 9f);
+        var error = Error();
+        float cameraError = Vector3.Angle(reference, cam.transform.forward);
+        Log($"syncView stage={phase} initial={initial:F2} elapsed={Now - start:F3} replicaError={error:F3} cameraError={cameraError:F3} target={reference:F3} replica={_actor.FirstPersonCameraPosition.forward:F3} shell={_shell.FirstPersonCameraPosition.forward:F3}");
+        if ((Pilot || (Shell && PairOn)) && cameraError >= 6f)
+            _eyeMismatch = true;
+        yield return Gate(key + "-sampled");
+    }
+    private static void PairCheck(string label)
+    {
+        Ownership(label);
+        Require(label + " both network bodies and borrowed shell", PairOn && Masked &&
+            Vector3.Distance(Body(_actor), Body(_shell)) < .12f && (Host || _wornFrames > 0));
+        Require(label + " only pilot and chef retain character input", _actor.CanControlCharacter() == Pilot &&
+            !_shell.CanControlCharacter() && _chef.CanControlCharacter() == Host);
+        CameraCheck(label, true);
+        Voice(label);
+        Hud(label);
+    }
+    private static AlertMessageElement Pin() => Canvas.GetScreen<GameScreen>().AlertMessageParent
+        .GetComponentsInChildren<AlertMessageElement>().FirstOrDefault(a => a && a.isActiveAndEnabled && a.Id == "ratlab-echo-" + _actor.NetworkObjectId);
+
+    private static IEnumerable<Func<bool>> Exercise()
+    {
+        _epoch = Epoch;
+        _chef = Game.ChefControllers.Single();
+        var me = Game.GetControlledPlayerController();
+        Require("ordinary versus with local input", _epoch != 0 && me && me.IsOwner && me.IsControlled && me.CanControlCharacter() &&
+            Game.GameModeVar.Value == GameMode.Versus && !Game.InTestModeVar.Value && _chef.OwnerClientId == 0 &&
+            Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
+                Job is "None" or "Puppeteer"));
+        yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
+        var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();
+        RatController Rat(string job)
+        {
+            var seat = seats.Single(s => s[1] == job);
+            return Game.RatControllers.Single(r => r && r.IsSpawned && r.NetworkObjectId == ulong.Parse(seat[2]) &&
+                r.OwnerClientId == ulong.Parse(seat[0]));
+        }
+        _actor = Rat("Puppeteer");
+        _shell = Rat("None");
+        _pilotPeer = Roles.Single(r => Data(r, "seat").Split('|')[1] == "Puppeteer");
+        Require("language follows the assigned seat", _language == (Shell ? "English" : Chinese));
+        Ownership("initial");
+        Voice("initial");
+        string match = $"{_epoch}|{_chef.NetworkObjectId}/{_chef.OwnerClientId}|{_actor.NetworkObjectId}/{_actor.OwnerClientId}|{_shell.NetworkObjectId}/{_shell.OwnerClientId}|{Read(State, "Layout")}|{_modules}";
+        Log($"match epoch={_epoch} local={Net.LocalClientId} job={Job} actor={me.NetworkObjectId} identity={match}");
+        if (Host)
+        {
+            var spawn = Game.GetChefSpawnPoint();
+            var dir = Vector3.ProjectOnPlane(spawn.forward, Vector3.up).normalized;
+            if (dir.sqrMagnitude < .5f)
+                dir = Vector3.forward;
+            Put("anchor", string.Join("|", new[] { spawn.position.x, spawn.position.z, dir.x, dir.z }.Select(v => v.ToString("R", CultureInfo.InvariantCulture))));
+        }
+        yield return Gate("identity", match);
+        Require("same epoch bodies owners layout and modules", Roles.All(r => Data(r, "identity") == match));
+        var q = Data("host", "anchor").Split('|').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+        _center = Floor(new Vector3(q[0], 0, q[1]));
+        _forward = new Vector3(q[2], 0, q[3]);
+        Place(false);
+        yield return Gate("placed");
+        yield return Delay(1f);
+        float apart = Vector3.Distance(Body(_actor), Body(_shell));
+        Log($"ready separation={apart:F3} pilot={Body(_actor):F3} shell={Body(_shell):F3} chef={Body(_chef):F3}");
+        Require("independent bodies within native reach", apart is > .2f and <= .75f && PairOff && Fresh &&
+            _actor.CanControlCharacter() == Pilot && _shell.CanControlCharacter() == Shell);
+        foreach (var wait in ReplicatedEye("before"))
+            yield return wait;
+        CameraCheck("before", false);
+        Hud("before");
+        yield return Gate("armed");
+        if (Pilot)
+            Taunt();
+        yield return Until("network puppet", () => PairOn && Masked);
+        yield return Delay(.55f);
+        PairCheck("worn");
+        Require("one native cast", _taunts == (Pilot ? 1 : 0));
+        if (Pilot)
+            Require("host charged cooldown", (float)Read(State, "Cooldown") == 20f && (float)Read(State, "Wait") > 0);
+        yield return Gate("worn");
+        var from = Body(_actor);
+        var initialDirection = _actor.FirstPersonCameraPosition.forward;
+        var before = _shell.FirstPersonCameraPosition.forward;
+        _turnFrame = Time.frameCount;
+        if (Pilot)
+        {
+            _actor.FirstPersonCameraPosition.rotation = Quaternion.AngleAxis(35f, Vector3.up) * _actor.FirstPersonCameraPosition.rotation;
+            Move = Vector2.up;
+        }
+        if (Shell)
+        {
+            Move = Vector2.down;
+            Look = new Vector2(10f, 4f);
+            Taunt();
+            Sprint();
+        }
+        yield return Delay(.19f);
+        Move = Look = Vector2.zero;
+        yield return Gate("moved");
+        yield return Until("measured first second", () => _turnIndex == TurnTimes.Length, 6);
+        float moved = Vector3.Distance(from, Body(_actor));
+        foreach (var wait in ReplicatedEye("moving"))
+            yield return wait;
+        float turned = Vector3.Angle(initialDirection, _actor.FirstPersonCameraPosition.forward);
+        Log($"motion moved={moved:F3} turned={turned:F2} shellTurn={Vector3.Angle(before, _shell.FirstPersonCameraPosition.forward):F2} ownF={_taunts}");
+        Require("remote pilot moved and turned", moved > .025f && (!Pilot || turned is > 20 and < 55));
+        Require("shell cannot sprint turn or taunt", !_shell.IsSprinting && _taunts == (Pilot ? 1 : 0) &&
+            (!Shell || Vector3.Angle(before, _shell.FirstPersonCameraPosition.forward) < 3f));
+        PairCheck("moving");
+        yield return Gate("moving");
+        if (Shell)
+        {
+            _drop = true;
+            float begin = Now;
+            yield return Until("stale snapshot", () => !Fresh && PairOff && _shell.CanControlCharacter(), 7);
+            yield return Delay(.45f);
+            Log($"stale delta={Now - begin:F3} age={Time.unscaledTime - (float)Read(_local, "_receivedAt"):F3} skipped={_dropped}");
+            Require("stale frame frees only local controls", !Fresh && PairOff && Epoch == _epoch && _dropped > 0 &&
+                Time.unscaledTime - (float)Read(_local, "_receivedAt") >= 1.6f && _shell.CanControlCharacter());
+            CameraCheck("stale", false);
+            Voice("stale");
+            Hud("stale");
+        }
+        yield return Gate("expired");
+        if (!Shell)
+            Require("other peers stayed paired throughout loss", PairOn);
+        _drop = false;
+        yield return Until("pair resynchronization", () => PairOn && Masked);
+        yield return Delay(.45f);
+        PairCheck("resumed");
+        yield return Gate("caught-ready");
+        if (Host)
+        {
+            var grab = _actor.GetComponentInChildren<RatPickupInteractable>();
+            Require("chef invokes pilot's original grab RPC", grab && grab.IsSpawned && grab.Rat == _actor && !_chef.IsHoldingItem);
+            grab.PickUpRatServerRpc(new NetworkBehaviourReference(_actor), new NetworkBehaviourReference(_chef));
+        }
+        yield return Until("grab outer shell", () => PairOff && _chef.HeldRat == _shell && _shell.IsHeldByChef &&
+            Id("PuppetActor") == 0 && Id("PuppetShell") == 0);
+        yield return Delay(.55f);
+        Ownership("caught");
+        Require("grab hit outer shell and restored controls", !_actor.IsHeldByChef && _chef.HeldRat == _shell &&
+            _shell.CanControlCharacter() == Shell && !Masked && !_shell.InFirstPersonVar.Value);
+        Voice("caught");
+        Hud("caught");
+        if (Shell)
+        {
+            var camera = GameCamera.instance.Cam;
+            var offset = _shell.AllVisuals.position - camera.transform.position;
+            float error = Vector3.Angle(camera.transform.forward, offset);
+            Log($"heldView distance={offset.magnitude:F3} angle={error:F3} fov={camera.fieldOfView:F2} nativeFov={GameCamera.instance.RatFov:F2}");
+            Require("native held third-person camera", !GameCamera.instance.InFreeModeOrEndOfGame &&
+                camera.cullingMask != 0 && offset.magnitude > .08f && error < 8f &&
+                Mathf.Abs(camera.fieldOfView - GameCamera.instance.RatFov) < .5f);
+        }
+        yield return Gate("caught");
+        if (Host)
+            Sprint();
+        yield return Until("recruited", () => _chef.HeldRat == null && !_shell.IsHeldByChef && Fresh &&
+            Id("MoleOwnerPlusOne") == _shell.OwnerClientId + 1 && (!Shell || Job == "Mole"));
+        yield return Delay(.65f);
+        Ownership("recruited");
+        Require("shepherd released shell and preserved other jobs", PairOff && _shell.InFirstPersonVar.Value &&
+            (Host ? Job == "Chef" : _moleFrames > 0 && Job == (Shell ? "Mole" : "Puppeteer")) &&
+            _shell.CanControlCharacter() == Shell && _actor.CanControlCharacter() == Pilot);
+        Hud("recruited");
+        Place(true);
+        yield return Gate("report-position");
+        yield return Delay(1.2f);
+        CameraCheck("free", false);
+        Voice("free");
+        Hud("free");
+        if (Shell)
+        {
+            var vp = GameCamera.instance.Cam.WorldToViewportPoint(_actor.CharacterController.bounds.center);
+            Log($"viewpoint pilot={vp:F3} distance={Vector3.Distance(Body(_actor), Body(_shell)):F3} wait={Read(State, "Wait")}");
+            Require("former shell can see the other rat", vp.z > 0 && vp.x is > .05f and < .95f &&
+                vp.y is > .05f and < .95f && (float)Read(State, "Wait") == 0 && _taunts == 0);
+        }
+        yield return Gate("report-ready");
+        if (Shell)
+            Taunt();
+        if (Host)
+        {
+            yield return Until("private chef Echo", () => _reports == 1 && Pin(), 7);
+            var pin = Pin();
+            float error = Vector3.Distance(pin.WorldPos, Body(_actor));
+            Log($"Echo id={pin.Id} error={error:F4} maxTime={pin.MaxTime:F3}");
+            Require("only observed rat marked on chef", error < .12f && pin.MaxTime is > 0 and <= 1.55f);
+        }
+        else if (Shell)
+        {
+            yield return Until("report cooldown", () => Job == "Mole" && (float)Read(State, "Wait") > 0, 7);
+            Require("unblocked native F starts private cooldown", _taunts == 1 && (float)Read(State, "Cooldown") == 30f);
+        }
+        yield return Gate("reported");
+        yield return Delay(.55f);
+        Hud("cooldown");
+        Require("one private camera report no leaked echo", !_badPacket && _echoes == 0 &&
+            (Host ? _reports == 1 && _frames == 0 : _reports == 0 && !Pin() && _wornFrames > 0 && _moleFrames > 0));
+        Log($"wire accepted={_frames} paired={_wornFrames} recruited={_moleFrames} lost={_dropped} report={_reports} leaked={_echoes}");
+        if (Host)
+            yield return Until("natural marker expiry", () => !Pin(), 5);
+    }
+}

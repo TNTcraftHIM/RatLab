@@ -1,6 +1,6 @@
 # 项目状态
 
-当前工作树为 **v15 开发预览**，目标是 Rat Game Build 27255890。[对局计划](playtest.md)列出期望结果。[中英翻译](localization.md)、[版本发布准备](distribution.md)与[地图扩展](research/map-loader.md)各自维护。接手时先比对分支与改动，再查对应构建的[验证记录](verification.md)。
+当前工作树为 **v15 开发预览**，目标是 Rat Game Build 27255890。[对局计划](playtest.md)列出期望结果。[中英翻译](localization.md)、[版本发布准备](distribution.md)与[地图扩展](research/map-loader.md)各自维护。接手时先比对分支与改动，再查对应构建的[验证记录](verification.md#v15-伪装锁定两种厨师与双语)。
 
 | 当前范围 | 已确定的行为 | 查证入口 |
 | --- | --- | --- |

@@ -1,0 +1,40 @@
+[Match]
+Enabled = true
+SkillSlots = 1
+FillRoles = false
+MoveEmptyCage = false
+ExtraTasks = false
+GoalLock = false
+ShuffleGoals = true
+ShuffleRitual = true
+
+[Rats]
+Scout = false
+Glider = false
+Wildcard = false
+Trickster = false
+Fighter = false
+Shaman = false
+Medium = false
+Magician = false
+Puppeteer = true
+
+[Chef]
+Listen = false
+Scarecrow = false
+Cloak = false
+Dash = false
+Ticket = false
+Shepherd = true
+Bowler = false
+Breath = true
+QuickCarry = true
+
+[Skills]
+ChefCd = 30
+EchoTenths = 15
+GlideSpeed = 25
+GlideSprint = 45
+PuppetCost = 5
+PuppetDrainTenths = 10
+PuppetCd = 20

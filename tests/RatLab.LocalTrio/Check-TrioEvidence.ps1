@@ -1,0 +1,133 @@
+#Requires -Version 7.0
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Destination,
+    [Parameter(Mandatory)][ValidatePattern('^trio15_[a-f0-9]{32}$')][string]$Token
+)
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/TrioPaths.ps1"
+$dest = Resolve-TrioDestination $Destination
+$manifest = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
+$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$maps = $manifest.maps
+$mode = if ($maps) { 'maps' } else { 'plain' }
+if (!$version -or $manifest.scope -cne 'RatLab.LocalTrio' -or $manifest.pluginVersion -cne $version -or
+    $maps -isnot [bool] -or (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne $mode) {
+    throw 'Version or map profile differs from the recorded run.'
+}
+$logs = @{}
+$seats = @{}
+function Require-TrioRecord([string]$Pattern, [string]$What) {
+    if (@($lines -cmatch $Pattern).Count -ne 1) { throw "$role expected one $What" }
+}
+foreach ($role in 'host','one','two') {
+    $logs[$role] = "$dest/$Token-$role.log"
+    $all = Get-Content -LiteralPath $logs[$role] -Encoding utf8
+    $problems = @($all -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Trio15\].* FAIL ')
+    if ($problems.Count) { throw "$role failed: $($problems | Select-Object -First 3)" }
+    $lines = @($all -cmatch "\[Trio15\] $role t=[0-9.,]+ ")
+    Require-TrioRecord ' boot token=' 'boot record'
+    Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
+    $modules = @($lines -cmatch ' plugins=')
+    $moduleCount = if ($maps) { 6 } else { 4 }
+    if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
+        ($Matches[1] -split ',').Count -ne $moduleCount -or @($Matches[1] -split ',' -cnotmatch '^[a-f0-9]{32}$').Count) {
+        throw "$role unexpected plugin set"
+    }
+    $ids = $Matches[1]
+    $match = @($lines -cmatch ' match epoch=')
+    $pattern = ' match epoch=(?<epoch>[1-9]\d{0,9}) local=(?<local>\d+) job=(?<job>Chef|Puppeteer|None) ' +
+        'actor=(?<actor>\d+) identity=(?<identity>.+)$'
+    if ($match.Count -ne 1 -or $match[0] -cnotmatch $pattern -or [uint64]$Matches.epoch -gt [uint32]::MaxValue) {
+        throw "$role missing unique match"
+    }
+    $seat = $Matches
+    $seats[$role] = $seat
+    $epoch = $seat.epoch
+    $shell = $seat.job -ceq 'None'
+    $hostSide = $role -ceq 'host'
+    if (!$seat.identity.EndsWith("|$ids")) { throw "$role module IDs changed" }
+    $frames = if ($hostSide) { '0' } else { '[1-9]\d*' }
+    $lost = if ($shell) { '[1-9]\d*' } else { '0' }
+    $reports = if ($hostSide) { 1 } else { 0 }
+    Require-TrioRecord ' PASS checks=' 'completion record'
+    Require-TrioRecord " PASS checks=[1-9]\d* epoch=$epoch frames=$frames dropped=$lost reports=$reports echoes=0 voice=Disabled$" 'clean exit'
+    foreach ($phase in 'baseline','exit') {
+        Require-TrioRecord " profile stage=$phase saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* " "profile guard at $phase"
+    }
+    foreach ($phase in 'boot','initial','worn','moving','resumed','caught','free') {
+        Require-TrioRecord " voice stage=$phase mode=Disabled triggerMuted=True output=NOSOUND actorMuted=False shellMuted=False$" "silent voice at $phase"
+    }
+    foreach ($rule in 'remote pilot moved and turned','shell cannot sprint turn or taunt','grab hit outer shell and restored controls',
+        'shepherd released shell and preserved other jobs','one private camera report no leaked echo','lobby retires match',
+        'no NGO bindings after disconnect','received pilot heading converged with actual pilot camera') {
+        Require-TrioRecord " OK $rule$" $rule
+    }
+    foreach ($index in 0..3) { Require-TrioRecord " turn step=$index " "turn sample $index" }
+    $locale = if ($shell) { 'English' } else { 'Chinese \(Simplified\)' }
+    foreach ($stage in 'before','worn','moving','resumed','caught','recruited','free','cooldown') {
+        Require-TrioRecord " hud stage=$stage lang=$locale .* overflow=0 " "HUD at $stage"
+        Require-TrioRecord " buttons stage=$stage lang=$locale " "controls at $stage"
+    }
+    if (!$hostSide) {
+        if (@($lines -cmatch ' (report bytes=|Echo id=|unexpected guest echo)').Count) { throw "$role received a private report" }
+        foreach ($stage in 'before','worn','moving','resumed','free') {
+            Require-TrioRecord " OK $stage first-person camera follows correct body$" "view at $stage"
+        }
+        Require-TrioRecord " nativeF actor=$($seat.actor) count=1 canControl=True$" 'owned F press'
+        Require-TrioRecord ' wire accepted=[1-9]\d* paired=[1-9]\d* recruited=[1-9]\d* ' 'paired and recruited snapshots'
+    } else {
+        Require-TrioRecord ' report bytes=' 'camera report'
+        Require-TrioRecord ' Echo id=' 'private echo'
+        $hostLines = $lines
+    }
+    if ($shell) {
+        $shellLines = $lines
+        # Compare the spectator camera to the owner's view, not the delayed interpolated eye.
+        Require-TrioRecord ' goalNextFrame age=\S+ rawError=0[.,]\d+ cameraError=0[.,]\d+ ' 'first frame after target'
+        foreach ($index in 2,3) {
+            Require-TrioRecord " turn step=$index .* cameraError=[0-5][.,]\d+ " "camera follow at sample $index"
+        }
+        foreach ($rule in 'stale frame frees only local controls','stale first-person camera follows correct body',
+            'native held third-person camera','unblocked native F starts private cooldown') {
+            Require-TrioRecord " OK $rule$" $rule
+        }
+        Require-TrioRecord ' hud stage=worn lang=English .*cjk=0 .*Puppeteer' 'spectator hint'
+        Require-TrioRecord ' hud stage=free lang=English job=Mole .*cjk=0 .*chef' 'mole hint'
+        Require-TrioRecord ' hud stage=cooldown lang=English job=Mole .*cjk=0 .*Cooldown' 'mole cooldown'
+        Require-TrioRecord ' buttons stage=free lang=English native=.*taunt\[.+?\]=Ping for chef' 'English ping prompt'
+        Require-TrioRecord ' buttons stage=cooldown lang=English native=.*taunt\[.+?\]=Taunt' 'restored native taunt'
+    } else {
+        Require-TrioRecord ' hud stage=worn .*cjk=[1-9]\d* ' 'Chinese skill text'
+    }
+    Write-Output $match[0]
+    Write-Output ($lines -cmatch ' (goalNextFrame |turn step=2 |motion moved=|stale delta=|report bytes=|Echo id=|wire accepted=|PASS checks=)')
+}
+$pilots = @($seats.Values | Where-Object { $_.job -ceq 'Puppeteer' })
+$shells = @($seats.Values | Where-Object { $_.job -ceq 'None' })
+$chef = $seats.host
+if ($chef.job -cne 'Chef' -or $chef.local -cne '0' -or $pilots.Count -ne 1 -or $shells.Count -ne 1) {
+    throw 'Expected one host chef, one puppeteer and one ordinary rat.'
+}
+$pilot = $pilots[0]
+$outer = $shells[0]
+$prefix = "$($chef.epoch)|$($chef.actor)/0|$($pilot.actor)/$($pilot.local)|$($outer.actor)/$($outer.local)|"
+if (!$chef.identity.StartsWith($prefix) -or $chef.identity -cne $pilot.identity -or $chef.identity -cne $outer.identity -or
+    @($seats.Values.epoch | Select-Object -Unique).Count -ne 1 -or @($seats.Values.local | Select-Object -Unique).Count -ne 3 -or
+    @($seats.Values.actor | Select-Object -Unique).Count -ne 3) { throw 'Different epochs, actors, owners, layouts or module IDs.' }
+if (@($hostLines -cmatch " report bytes=32 epoch=$($chef.epoch) sender=$($outer.local) actor=$($outer.actor) .* valid=True$").Count -ne 1 -or
+    @($hostLines -cmatch " Echo id=ratlab-echo-$($pilot.actor) ").Count -ne 1) { throw 'Wrong report sender, body or target.' }
+foreach ($stage in 'worn','moving','stale','resumed','free') {
+    $free = $stage -in 'stale','free'
+    $follow = if ($free) { $outer.actor } else { $pilot.actor }
+    $pattern = " view stage=$stage follows=$follow own=$($outer.actor) angle=[0-5][.,]\d+ .* control=$free$"
+    if (@($shellLines -cmatch $pattern).Count -ne 1) { throw "Wrong camera or controls at $stage." }
+}
+if ($maps) {
+    $checker = "$PSScriptRoot/../../extensions/RatLab.MapLoader/Example/Check-MapNotes.ps1"
+    foreach ($guest in 'one','two') { & $checker -HostLog $logs.host -GuestLog $logs[$guest] -Rounds 1 }
+    if (@((Get-Content -LiteralPath $logs.host) -cmatch '\[MapNotes\] snapshot .*goals=2 \[').Count -eq 0) {
+        throw 'Missing the two revealed host objectives.'
+    }
+}
+Write-Output "Trio evidence complete for $Token"
