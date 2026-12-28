@@ -2,16 +2,16 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows / Steam 模组。**v13 开发预览**面向 **Build 27255890**，四个插件的版本均为 **0.0.13**。普通对抗固定一名真人厨师。Steam 跨机联机与大房压力仍待验证。
+Rat Game 的非官方 Windows / Steam 模组。**v13.1 开发预览**面向 **Build 27255890**，四个插件的版本均为 **0.0.13.1**。普通对抗固定一名真人厨师。Steam 跨机联机与大房压力仍待验证。
 
 ## 怎么装
 
-**进阶联机请全员更新到同一套 v13 四插件。** 先退出游戏，把对应压缩包解压到 `Rat Game.exe` 所在目录。进阶频道为 `ratlab.advanced.v13`，与旧版不互通。
+**进阶联机请全员更新到同一套 v13.1 四插件。** 先退出游戏，把对应压缩包解压到 `Rat Game.exe` 所在目录。进阶频道为 `ratlab.advanced.v13`，进同一房间请使用同版插件。
 
 | 当前安装情况 | 操作 |
 | --- | --- |
-| 首次安装 | 解压 `RatLab-v13.zip`。包内含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南 |
-| 已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 解压 `RatLab-v13-Update.zip`，同名文件选**全部替换**。只覆盖四个插件，保留加载器、配置和其他模组 |
+| 首次安装 | 解压 `RatLab-v13.1.zip`。包内含 BepInEx 5.4.23.5 Windows x64、四个插件和 `RatLab-Docs/` 指南 |
+| 已有兼容的 [BepInEx 5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) | 解压 `RatLab-v13.1-Update.zip`，同名文件选**全部替换**。只覆盖四个插件，保留加载器、配置和其他模组 |
 | 有旧版单文件或重复副本 | 先把旧副本移出游戏目录，尤其是 `RatLab.Multiplayer.dll` 和 `RatLab.dll`，再按上面两种情况选包 |
 
 进阶局使用 API、Config、QoL 和 Advanced 四个模块。若只想调人数、轮班或救援，房主可只装 API、Config 和 QoL，朋友可用原版。独立模块包均不含加载器。检查版本、更新离线指南和回退步骤见[安装说明](docs/install.txt)。
@@ -50,7 +50,7 @@ Rat Game 的非官方 Windows / Steam 模组。**v13 开发预览**面向 **Buil
 
 打开[独立练习房](extensions/Practice/README.md)后，默认练 **X 魔术师**。按 **N** 从侦察员视角看隐身鬼，**G** 切换隐身与显形，**F** 试侦察。按 **6** 操作厨师，**V** 换流派。按 **9** 练飞鼠，**T** 到墙脚，**G** 到空中。**H** 打开练习选单，**R** 重练。
 
-完整包内的 `RatLab-Docs/` 提供速查卡、图鉴和预算试算。仓库内可查[对抗手册](docs/design.md)、[职业与能力预算](docs/roles.md)和[项目状态](docs/status.md)。若持预订牌后卡住或黑屏，请在重启前[保存日志](docs/maintenance.md)。
+完整包内的 `RatLab-Docs/` 提供速查卡、图鉴和预算试算。预算工作台可逐个查看动作、切换局面、调整共享点值，再导出操作与评分两张表。试算只影响当前页面。仓库内可查[对抗手册](docs/design.md)、[职业与能力预算](docs/roles.md)和[项目状态](docs/status.md)。若持预订牌后卡住或黑屏，请在重启前[保存日志](docs/maintenance.md)。
 
 ## 开发入口
 
@@ -58,13 +58,13 @@ Rat Game 的非官方 Windows / Steam 模组。**v13 开发预览**面向 **Buil
 
 | 任务 | 入口 |
 | --- | --- |
-| 设计与评审 | [白皮书](docs/whitepaper.md) · [单厨对抗研究](docs/party-design.md) · [候选点验收](docs/slot-review.md) |
+| 设计与评审 | [白皮书](docs/whitepaper.md) · [能力模型](docs/ability-model.md) · [点值和示例](docs/roles.md) · [单厨对抗研究](docs/party-design.md) · [候选点验收](docs/slot-review.md) |
 | 模组开发 | [架构](docs/architecture.md) · [API 与脚手架](docs/api.md) · [接入点](docs/hooks.md) · [协议](docs/protocol.md) |
 | 验证与交付 | [实测计划](docs/playtest.md) · [维护手册](docs/maintenance.md) · [变更记录](CHANGELOG.md) |
 | 日常协作 | [代码规范](CONTRIBUTING.md) · [仓库入口](AGENTS.md) · [提示词](docs/prompts.md) · [项目技能](.agents/skills) |
 | 调研 | [参考来源](docs/references.md) · [厨师反制与冷却](docs/chef-study.md) |
 
-有 .NET 10 SDK 时，运行 `dotnet test tests/RatLab.Tests -c Release` 即可测试纯规则与模拟会话。离线图鉴用 `python guide/build.py` 生成。实际打包另需 Windows x64、PowerShell 7、Python 3.10+ 和本机游戏副本。
+有 .NET 10 SDK 时，运行 `dotnet test tests/RatLab.Tests -c Release` 即可测试纯规则与模拟会话。离线图鉴用 `python guide/build.py` 生成。完整仓库检查用 `python -B eng/verify.py`，需 Python 3.10+、Node.js 20+ 与 .NET 10 SDK，无需安装 npm 包。实际打包另需 Windows x64、PowerShell 7 和本机游戏副本。
 
 ~~~powershell
 $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
