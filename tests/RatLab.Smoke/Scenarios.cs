@@ -601,8 +601,8 @@ internal static partial class Scenarios
 
     private static void CheckReservedSign()
     {
-        var first = new PlayerController { OwnerClientId = 1 };
-        var second = new PlayerController { OwnerClientId = 2 };
+        var first = Fighter;
+        var second = Scout;
         var ring = new StealInteractable { GameGoal = GameGoal.StealRing };
         ring.PickupServerRpc(new(first), 1);
         ring.PickupServerRpc(new(second), 2);
@@ -616,6 +616,7 @@ internal static partial class Scenarios
         if (_qol == null)
         {
             Require(sign.Pickups == 2 && sign.HeldBy == second, "without QoL the original pickup still runs");
+            first.HeldObject = second.HeldObject = null;
             return;
         }
         Require(sign.Pickups == 1 && sign.HeldBy == first && first.HeldObject == sign && !second.HeldObject &&
@@ -624,6 +625,23 @@ internal static partial class Scenarios
         first.AlignDuringTeleport();
         Require(sign.Drops == 0 && first.ControllerEnabled && sign.Alignments == 1, "a foreign drop cannot break teleport alignment");
         sign.DropServerRpc(new(first));
+        first.Grab(Chef);
+        sign.PickupServerRpc(new(first), 1);
+        Require(first.IsHeldByChef && !first.HeldObject && !sign.HeldBy && sign.Pickups == 1,
+            "a pickup sent before capture cannot put the sign back in the carried rat's hands");
+        first.pickup.DropRatServerRpc(new(first), new(Chef));
+        first.ControllingClientIdVar.Value = 999;
+        sign.PickupServerRpc(new(first), 1);
+        first.ControllingClientIdVar.Value = 1;
+        sign.PickupServerRpc(new(new RatController(1)), 1);
+        first.RatStateVar.Value = RatController.RatState.Stunned;
+        sign.PickupServerRpc(new(first), 1);
+        first.RatStateVar.Value = RatController.RatState.Normal;
+        first.EnteredObject = new Component();
+        sign.PickupServerRpc(new(first), 1);
+        first.EnteredObject = null;
+        Require(!sign.HeldBy && !first.HeldObject && sign.Pickups == 1,
+            "a parked, replaced, stunned or hidden body cannot take the sign");
         sign.PickupServerRpc(new(second), 1);
         Require(!sign.HeldBy && !second.HeldObject, "a mismatched owner cannot claim the sign");
         sign.PickupServerRpc(new(second), 2);
@@ -648,6 +666,7 @@ internal static partial class Scenarios
         Net.IsHost = true;
         Require(first.ControllerEnabled && second.ControllerEnabled && sign.Alignments == 1 && sign.Sends == 2,
             "both endpoints finish a teleport without a synced holder and client RPCs still reach the transport");
+        first.HeldObject = second.HeldObject = null;
     }
 
     private static void CheckQuickCarry()
@@ -1262,6 +1281,19 @@ internal static partial class Scenarios
         Require(food.HeldBy == Chef && !door.IsOpenVar.Value && !door.IsTimingVar.Value && UiProbe.Moves == 1,
             "the host rechecks occupied hands at completion");
         food.Drop(Chef);
+        var oldChef = Chef;
+        door.StartInteract(oldChef);
+        Game.ChefControllers[0] = new ChefController
+        {
+            OwnerClientId = oldChef.OwnerClientId,
+            ControllingClientIdVar = new(oldChef.OwnerClientId),
+            NetworkObjectId = oldChef.NetworkObjectId + 1,
+            IsOwner = false
+        };
+        door.Advance(.8f);
+        Require(!door.IsOpenVar.Value && !door.IsTimingVar.Value && UiProbe.Moves == 1,
+            "a replaced chef cannot finish an old cage hold under the same client ID");
+        Game.ChefControllers[0] = oldChef;
         door.StartInteract(Chef);
         Request(4, 0);
         before = Bus.Sent.Count;

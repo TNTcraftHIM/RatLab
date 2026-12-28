@@ -1,4 +1,5 @@
 using HarmonyLib;
+using RatLab.API;
 using Unity.Netcode;
 
 namespace RatLab.QoL;
@@ -16,8 +17,9 @@ internal static class ReservedSignGuard
         if (!__instance.IsServer || !IsSign(__instance))
             return true;
 
-        return !__instance.HeldBy && player.TryGet(out PlayerController actor) && actor
-            && actor.OwnerClientId == clientId && !actor.HeldObject;
+        // 请求在路上时，老鼠可能已被抓住或交出了身体的控制权。
+        return !__instance.HeldBy && player.TryGet(out RatController rat) && rat && Round.ControlledPlayer(clientId) == rat
+            && !rat.IsHeldByChef && !rat.IsStunnedOrDead() && !rat.EnteredObject && !rat.HeldObject;
     }
 
     // 其他人按交互键也会请求放牌。迟到或不匹配的放下不能拆散当前持有关系。

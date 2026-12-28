@@ -23,6 +23,18 @@ public static class Round
 
     public static bool Active => IsCurrent(GameManager.instance);
 
+    /// <summary>房主查询在线玩家本人拥有并控制的当前角色。各对局模式均可用，无法确认时返回 null。</summary>
+    public static PlayerController ControlledPlayer(ulong clientId)
+    {
+        var game = GameManager.instance;
+        if (!Connected(game) || !game.IsHost || !InGame(game) || !game.NetworkManager.ConnectedClients.ContainsKey(clientId))
+            return null;
+
+        var player = game.GetControlledPlayerControllerForClient(clientId);
+        return player && player.IsSpawned && player.OwnerClientId == clientId &&
+            ReferenceEquals(player.NetworkManager, game.NetworkManager) ? player : null;
+    }
+
     internal static bool Connected(GameManager game)
     {
         var net = NetworkManager.Singleton;
@@ -30,9 +42,11 @@ public static class Round
             net.IsConnectedClient && !net.ShutdownInProgress;
     }
 
-    internal static bool InVersus(GameManager game) => game.CurrentGameState.Value == GameState.InGame &&
-        game.GameModeVar.Value == GameMode.Versus && !game.InTestModeVar.Value &&
-        game.CurrentGameResult.Value == GameResult.None;
+    private static bool InGame(GameManager game) =>
+        game.CurrentGameState.Value == GameState.InGame && game.CurrentGameResult.Value == GameResult.None;
+
+    internal static bool InVersus(GameManager game) =>
+        InGame(game) && game.GameModeVar.Value == GameMode.Versus && !game.InTestModeVar.Value;
 
     private static bool Playing(GameManager game) => Connected(game) && game.IsHost && InVersus(game);
 
@@ -97,11 +111,11 @@ public static class Round
     private static void OnTaunt(RatController __instance)
     {
         var rat = __instance;
-        if (Taunted == null || !Active || !rat.IsSpawned || rat.TimeSinceTaunt != 0f || rat.IsStunnedOrDead())
+        if (Taunted == null || !Active || !rat || rat.TimeSinceTaunt != 0f)
             return;
 
         ulong owner = rat.OwnerClientId;
-        if (rat.ControllingClientIdVar.Value != owner || _game.GetControlledPlayerControllerForClient(owner) != rat)
+        if (ControlledPlayer(owner) != rat || rat.IsStunnedOrDead())
             return;
 
         // 房主操作自己的角色时，同一次 RPC 可能经过发送和执行两条路径。

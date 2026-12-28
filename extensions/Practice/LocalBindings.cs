@@ -7,6 +7,13 @@ namespace RatLab.API
     internal static class Round
     {
         internal static int Id { get; set; }
+
+        public static PlayerController ControlledPlayer(ulong clientId)
+        {
+            var player = Active ? GameManager.instance.GetControlledPlayerController() : null;
+            return player && player.IsSpawned && player.OwnerClientId == clientId ? player : null;
+        }
+
         public static bool Active
         {
             get

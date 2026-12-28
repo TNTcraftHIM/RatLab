@@ -15,7 +15,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 2. 作为房主开一局普通对抗。查看 `BepInEx/LogOutput.log`，开局有局号和厨师数，结束有同一局号和有效嘲讽总数。再开一局，计数从零开始。合作、派对和测试局不计数。
 3. 退出后移走样例 DLL。若其他插件依赖 API，请保留 API。
 
-样例用 `[BepInDependency(Panel.Id, Panel.Version)]` 声明编译所用 API 的最低版本。v13 对应 `0.0.13`，缺少依赖或版本过低时，BepInEx 跳过该插件并记录原因。联机模块仍须按[协议](protocol.md)使用同版。
+样例用 `[BepInDependency(Panel.Id, Panel.Version)]` 声明编译所用 API 的最低版本。当前版本以 [Directory.Build.props](../Directory.Build.props) 为准，缺少依赖或版本过低时，BepInEx 跳过该插件并记录原因。联机模块仍须按[协议](protocol.md)使用同版。
 
 ## 房主对局事件
 
@@ -26,7 +26,8 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.Started` · `Action<GameManager>` | `InitializeWorld` 完成后，按实际角色初始化本局状态。此时厨师已选定，鼠笼引用可能还没就绪 |
 | `Round.Id` | 每次有效开局先加一再通知。局号只在本机有意义，跨端同步另用会话标识 |
 | `Round.Active` | 本局已开始，仍是原来的房主、游戏和网络实例，且普通对抗仍在进行。客机始终为 `false` |
-| `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认本人当前控制、已生成且未昏迷或死亡的鼠。每名玩家每帧最多一次 |
+| `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
+| `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次 |
 | `Round.Ended` · `Action` | 每局结束一次。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重和抓取保护均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
 
 结算、离场、断线、切换模式或替换实例后，API 在 `LateUpdate` 开头检查并结束旧局，加载中或没装 Config 也照常检查。停服、卸载 API 或直接重开会立即结束旧局。直接重开的顺序是 `Ended`、局号递增、`Started`。仅恢复游戏状态不会重新开局。事件同步调用，订阅者抛出的异常会传给调用方。

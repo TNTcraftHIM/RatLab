@@ -64,7 +64,7 @@ public sealed class Plugin : BaseUnityPlugin
         var chefs = new List<ulong>();
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
-            var player = Controlled(game, id);
+            var player = Round.ControlledPlayer(id);
             if (player is RatController)
                 rats.Add(id);
             else if (player is ChefController)
@@ -82,18 +82,12 @@ public sealed class Plugin : BaseUnityPlugin
         _nextFrame = 0;
     }
 
-    private static PlayerController Controlled(GameManager game, ulong id)
-    {
-        var player = game.GetControlledPlayerControllerForClient(id);
-        return player && player.IsSpawned && player.OwnerClientId == id ? player : null;
-    }
-
     internal static void RequestAction(ulong sender)
     {
         if (!Active)
             return;
         var game = GameManager.instance;
-        bool used = Controlled(game, sender) switch
+        bool used = Round.ControlledPlayer(sender) switch
         {
             ChefController chef => ChefSkills.Begin(chef),
             GhostController => Jobs.Return(sender),
@@ -108,7 +102,7 @@ public sealed class Plugin : BaseUnityPlugin
         if (!Active)
             return;
         var game = GameManager.instance;
-        if (Controlled(game, sender) is RatController rat && !rat.IsOwner && !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
+        if (Round.ControlledPlayer(sender) is RatController rat && !rat.IsOwner && !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
             Broadcast(game);
     }
 
@@ -123,7 +117,7 @@ public sealed class Plugin : BaseUnityPlugin
         _nextFrame = Time.unscaledTime + 0.4f;
         foreach (ulong id in game.NetworkManager.ConnectedClientsIds)
         {
-            var player = Controlled(game, id);
+            var player = Round.ControlledPlayer(id);
             if (player)
                 Session.Send(id, Jobs.State(player));
         }

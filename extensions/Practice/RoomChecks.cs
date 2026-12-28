@@ -178,6 +178,7 @@ internal static partial class RoomChecks
         bool moving = Exercises.Moving;
         Exercises.Assist(Course.Listening);
         Check("G only toggles the runner at the cage", moving != Exercises.Moving && Unmoved());
+        Check("the practice player controls the chef moving the cage", Round.ControlledPlayer(chef.OwnerClientId) == chef);
         Check("T aims at the closed empty door", LocalView.CanMoveCage(chef) && Aimed() && door.InteractionKey == InteractionKey.Use &&
             door.InteractionType == InteractionType.Status_RequireInteraction && Jobs.State(chef).MoveWait == 0);
         string hold = "Hold " + InputController.instance.GetActionDisplayString(door.InteractionKey);
@@ -500,6 +501,8 @@ internal static partial class RoomChecks
     public static IEnumerator Run()
     {
         yield return Delay(.8f);
+        // 正式插件都依赖 API。练习房已自行编入这些补丁，混装会重复执行。
+        Check("练习副本的 BepInEx/plugins 中只放 RatLab.Practice.dll", !Harmony.HasAnyPatches("ratlab.api"));
         if (Room.HasArg("-ratlab-kitchen-check"))
         {
             yield return KitchenChecks();

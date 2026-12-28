@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using RatLab.API;
 using Unity.Netcode.Components;
 using UnityEngine;
 
@@ -84,10 +85,12 @@ internal static class CageMove
 
     public static bool TryMove(ChefController chef)
     {
+        if (!Plugin.Active || !chef || Round.ControlledPlayer(chef.OwnerClientId) != chef)
+            return false;
+
         var game = GameManager.instance;
         var cage = game.RatCage;
-        if (!Plugin.Active || !game.IsHost || !cage || !cage.IsSpawned || !chef || !chef.IsSpawned ||
-            Remaining(chef.OwnerClientId) != 0 || chef.IsHoldingItem || Cloak.IsActive(chef) ||
+        if (!cage || !cage.IsSpawned || Remaining(chef.OwnerClientId) != 0 || chef.IsHoldingItem || Cloak.IsActive(chef) ||
             Distance(chef) > Balance.CageMoveReach || cage.CageDoorInteractable.IsOpenVar.Value ||
             cage.CageDoorInteractable.IsTimingVar.Value || cage.GetRatReport().CaughtCount != 0 ||
             game.ChefControllers.Exists(c => c && c.HeldRat))

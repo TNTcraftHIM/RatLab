@@ -4,16 +4,16 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 插件接入的 35 次补丁注册
 
-v13 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉及 30 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，笼门时间、抓鼠和拾取各有两个模块参与。
+v13.1 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉及 30 个游戏方法。`ChefController.FixedUpdate` 与 `RatController.FixedUpdate` 的前缀和后缀各计一次，笼门时间、抓鼠和拾取各有两个模块参与。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
 | API | GameManager.InitializeWorld | 后 | 角色已生成，RatCage 引用在稍后的 InitLevel 设置 |
-| API | RatController.TauntClientRpc | 前 | 房主在 `TauntServerRpc` 将 `TimeSinceTaunt` 清零后触发技能。同一帧按玩家去重 |
+| API | RatController.TauntClientRpc | 前 | 房主在原版清零 `TimeSinceTaunt` 后，核对在线玩家当前控制对象再按帧去重。迟到的旧鼠不能抢占这一帧 |
 | API | RatPickupInteractable.PickUpRatServerRpc | 前 | 核对目标对象、双方空手、保护窗口 |
 | API | RatPickupInteractable.DropRatServerRpc | 前 | 仅允许实际持有者释放 |
 | API | RatPickupInteractable.DropRatAndTeleportServerRpc | 前 | 同样验归属，防止迟到送笼 |
-| QoL | PickUpInteractable.PickupServerRpc | 前 | 只有预订牌在房主端检查本人空手、牌未被拿起 |
+| QoL | PickUpInteractable.PickupServerRpc | 前 | 仅检查预订牌。房主要求牌无人持有，当前操控的鼠自由、空手且未钻进容器。被抱后到达的旧请求无效 |
 | QoL | PickUpInteractable.DropServerRpc | 前 | 预订牌只接受双向一致的放手请求 |
 | QoL | PickUpInteractable.HardSetPosition | 前 | 原版传送期间若预订牌仍在同步，跳过这次持物对齐，继续执行启用控制器的步骤 |
 | QoL | SteamNetworkManager.StartHost | 前 | RoomSize 修改 uint 参数 maxMembers，原版调用点为 10 |
@@ -25,7 +25,7 @@ v13 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 22 次。共涉�
 | Advanced | CageDoorInteractable.GetText | 后 | 复用原版交互键与提示位置，只替换搬笼时的说明 |
 | Advanced | CageDoorInteractable.InteractionTime | 属性读取后 | 厨师搬空笼使用 0.8 秒，保留老鼠救援时长 |
 | Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
-| Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时房主复核，取消不计冷却，搬笼不触发开门、计分或成就 |
+| Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时按在线玩家当前控制的厨师复核，取消不计冷却，搬笼不触发开门、计分或成就 |
 | Advanced | ChefController.FixedUpdate | 前、后 | 本机厨师在飞扑期间按起手方向移动，碰墙结束位移。抱鼠加速只在本次物理步调整原版加速度，结束后恢复 |
 | Advanced | RatPickupInteractable.CanBeInteractedBy | 前 | 飞扑中不发起抓鼠，房主另用原有禁抓检查复核 |
 | Advanced | RatController.FixedUpdate | 前、后 | 只处理授权给当前拥有者的运动。前缀保存本帧体力，并给缓降或冲刺施加修正。后缀按规则结算体力 |

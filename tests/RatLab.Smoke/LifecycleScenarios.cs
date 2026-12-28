@@ -14,6 +14,7 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         Draw();
         SeatPlayers(4, 4);
+        Require(Round.ControlledPlayer(Fighter.OwnerClientId) == null, "the lobby has no active match controllers");
         int previous = Round.Id;
         int starts = 0, ends = 0, taunts = 0;
         void Started(GameManager game)
@@ -42,11 +43,17 @@ internal static partial class Scenarios
 
         Net.IsHost = false;
         Game.StartRound();
+        Require(Round.ControlledPlayer(Fighter.OwnerClientId) == null, "a guest cannot authorize another player's actions");
         Net.IsHost = true;
         foreach (var mode in new[] { GameMode.Coop, GameMode.Party })
         {
             Game.GameModeVar.Value = mode;
             Game.StartRound();
+            var sign = new StealInteractable { GameGoal = GameGoal.StealReservedSign };
+            sign.PickupServerRpc(new(Fighter), Fighter.OwnerClientId);
+            Require(Round.ControlledPlayer(Fighter.OwnerClientId) == Fighter && sign.HeldBy == Fighter &&
+                Fighter.HeldObject == sign, $"valid {mode} sign pickups stay available");
+            sign.DropServerRpc(new(Fighter));
         }
         Game.GameModeVar.Value = GameMode.Versus;
         Game.InTestModeVar.Value = true;
@@ -55,8 +62,16 @@ internal static partial class Scenarios
         Require(!Round.Active && Round.Id == previous && starts == 0, "excluded worlds never consume or revive a host ID");
 
         StartRound(Time.time + 1, OpeningDrill, ChefStyle.Listen);
+        int thunder = UiProbe.Thunder;
+        Net.Disconnect(Other.OwnerClientId);
+        Other.TauntServerRpc();
+        Require(Other.IsSpawned && taunts == 0 && UiProbe.Thunder == thunder,
+            "a disconnected player's last taunt cannot fire a skill before despawn");
+        Net.ConnectedClients.Add(Other.OwnerClientId, new object());
         Runner.Grab(Chef);
         Chef.IsSpawned = false;
+        Require(Round.ControlledPlayer(Runner.OwnerClientId) == Runner && Round.ControlledPlayer(Chef.OwnerClientId) == null,
+            "a held rat still controls its body but a despawned chef cannot act");
         Require(!Capture.TryEscape(Runner, 9, 2) && Runner.IsHeldByChef && Runner.pickup.drops == 0,
             "a missing holder cannot trigger a drop");
         Chef.IsSpawned = true;
@@ -86,6 +101,7 @@ internal static partial class Scenarios
 
         GameCanvas.instance.ShowLoadingScreen = true;
         Game.CurrentGameResult.Value = GameResult.Over;
+        Require(Round.ControlledPlayer(Runner.OwnerClientId) == null, "a result closes authority before the next poll");
         Draw();
         Draw();
         Game.CurrentGameResult.Value = GameResult.None;
