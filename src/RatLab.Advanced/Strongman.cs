@@ -12,6 +12,32 @@ internal static class Strongman
     private static readonly Dictionary<ulong, float> Power = new();
     private static readonly HashSet<ulong> Meals = new();
     private static bool _changed;
+    public const float MealSeconds = 15f;
+    private static readonly Dictionary<ulong, (ulong Body, double Until)> MealsUntil = new();
+
+    internal static double Until(RatController rat)
+    {
+        if (!rat || !rat.IsSpawned || !MealsUntil.TryGetValue(Plugin.Seat(rat), out var meal) ||
+            meal.Body != rat.NetworkObjectId || meal.Until <= rat.NetworkManager.ServerTime.Time)
+            return 0;
+        return meal.Until;
+    }
+
+    internal static bool Fed(RatController rat) => Until(rat) > 0 && Jobs.HasJob(Plugin.Seat(rat), Job.Strongman);
+
+    internal static void Feed(RatController rat)
+    {
+        ulong id = Plugin.Seat(rat);
+        MealsUntil[id] = (rat.NetworkObjectId, rat.NetworkManager.ServerTime.Time + MealSeconds);
+        // 一餐提供一次冲锋所需力量，不重置已有冷却。
+        Gain(id, Tuning.Current.StrongCost);
+    }
+
+    private static void Gain(ulong id, float amount)
+    {
+        Power[id] = Math.Min(100f, Energy(id) + amount);
+        _changed = true;
+    }
 
     public static float Energy(ulong id) => Power.TryGetValue(id, out float value) ? value : 0f;
 
@@ -33,8 +59,7 @@ internal static class Strongman
             _changed |= Shepherd.FinishMeal(rat);
             return;
         }
-        Power[id] = Math.Min(100f, Energy(id) + __instance.FoodAmount * 100f);
-        _changed = true;
+        Gain(id, __instance.FoodAmount * 100f);
     }
 
     public static bool Charge(RatController rat, float? yaw)
@@ -59,7 +84,8 @@ internal static class Strongman
 
     public static bool Tick()
     {
-        bool changed = _changed;
+        StrongMeal.Tick();
+        bool changed = Devour.Tick() || _changed;
         _changed = false;
         return changed;
     }
@@ -68,6 +94,9 @@ internal static class Strongman
     {
         Power.Clear();
         Meals.Clear();
+        MealsUntil.Clear();
+        Devour.Reset();
+        StrongMeal.Reset();
         _changed = false;
         StrongRush.Reset();
         Tug.Reset();

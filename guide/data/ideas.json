@@ -34,14 +34,14 @@
     "job": {
       "group": "先锋",
       "position": "冲刺脱身",
-      "action": "F 体力爆发，被抓后立即连按 10 次 F 挣脱",
+      "action": "自由时按 F 体力爆发，被抱时按一次 F 挣脱",
       "effect": "两招共用本人 45 秒冷却，挣脱成功自动获得 4 秒冲刺免耗"
     },
     "query": "抓鼠",
     "status": "进阶",
-    "play": "在笼外自由行动时按 F 发动「体力爆发」，4 秒内冲刺不消耗体力。技能就绪且厨师不在免疫期时，被抓后连按 10 次 F 挣脱。在笼边被抱仍能用，关进笼后停用。两招共用本人 45 秒冷却。未满 10 次不消耗冷却，挣脱成功自动获得 4 秒冲刺免耗，冷却只计一次。",
-    "counter": "有效连按至少间隔 0.12 秒。间隔超过 1.2 秒、换人抱或被放下会清空进度。挣脱后你免抓 0.5 秒。原本抱着你的厨师 1.25 秒内不能抓鼠，10 秒内免疫挣脱。",
-    "source": "RatLab.Advanced / Movement.After · Struggle.Press · Jobs.Strain"
+    "play": "笼外自由时按 F 发动体力爆发，4 秒内冲刺免耗。技能就绪且厨师不在免疫期时，被抱时按一次 F 挣脱，同时获得体力爆发。两招共用 45 秒冷却。入笼后不能用。",
+    "counter": "挣脱后本人免抓 0.5 秒，厨师 1.25 秒内不能抓鼠，10 秒内免疫格斗家挣脱。",
+    "source": "RatLab.Advanced / Movement.After · Jobs.Escape"
   },
   {
     "name": "傀儡师",
@@ -61,19 +61,19 @@
   },
   {
     "name": "大力士",
-    "title": "大力士 · 冲锋与拉扯",
+    "title": "大力士 · 吃鼠、冲锋与拉扯",
     "job": {
       "group": "先锋",
       "position": "开路与干扰",
-      "action": "吃完食物积力，空手按 F 冲锋 2 米，击退厨师最多 3.5 米。被抱时连按 F 拉扯厨师",
-      "effect": "共用 0–100 点力量。冲锋花 35 点，冷却 5 秒。拉扯每次花 5 点，至少间隔 0.2 秒。厨师会侧移、前后移动短暂变慢、视角偏转，仍可送笼"
+      "action": "空手按 F 冲锋，对准活鼠或鼠尸按住 E 吃鼠。被抱时连按 F 拉扯厨师",
+      "effect": "冲锋花 35 点，拉扯每次花 5 点。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。吃鼠后 15 秒冲刺免耗，冲锋可撞晕厨师"
     },
     "query": "吃掉食物",
     "status": "进阶",
-    "play": "吃完食物按补给量积力，吃饱也算。奶酪块给 50 点，三角奶酪给 100 点，上限 100 点。笼外空手朝镜头方向按 F，花 35 点在 0.28 秒内冲出最多 2 米，起步即冷却 5 秒。只撞首个合格目标。击退厨师最多 3.5 米，撞墙即停，不会击晕或让厨师松手。自由队友会被向前抛起，水平最远 2 米，最高升 1.05 米。内鬼鼠不算。冲空照扣。",
-    "counter": "被抱时连按 F 拉扯厨师，每次花 5 点，至少间隔 0.2 秒，两招共用力量。冲锋冷却中也能拉扯。厨师会向左或向右侧移，前后移动短暂变慢，视角也会水平偏转。偏转后不会自动回正，厨师可反向修正，仍能上下瞄准、交互和送笼。拉扯不能直接挣脱。力量不足或按得太快不扣费，换招和复活保留力量。",
+    "play": "吃完食物积力，上限 100。空手按 F 花 35 点，0.28 秒内冲出最多 2 米，冷却 5 秒。只撞首个目标，击退厨师最多 3.5 米，撞墙即停。抛队友最远 2 米、最高 1.05 米。空手对准活鼠或鼠尸按住 E 1 秒，优先扶醒和处理夹伤。活鼠会收到警告，被吃后死亡变成幽灵，仍可复活。吃鼠后获得一次冲锋所需的力量，不重置冷却。接下来 15 秒冲刺免耗，冲锋命中可击晕厨师 1 秒。",
+    "counter": "被抱时连按 F 拉扯厨师，每次花 5 点，至少间隔 0.2 秒。厨师侧移，前后移动短暂变慢，视角不会自动回正。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。停顿不清零，放下重抓重新计数。默认需要 100 点力量。拉扯不受冲锋冷却限制。",
     "practice": "按字母 O 练大力士，按住右键吃完三角奶酪。T 换冲锋目标，空手按 G 拿奶酪块。按 Y 让厨师抱起或放下你。以 50 点力量为例，冲一次还剩 15 点，正好够拉扯 3 次。",
-    "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before"
+    "source": "RatLab.Advanced / Strongman.Eat · Strongman.Charge · StrongRush.Begin · StrongRush.Tick · StrongRush.Move · RushRules.Step · Cooldowns.TryUse · Strongman.Pull · Tug.Try · Tug.Apply · Tug.Before · RushPull.Step · ChefMovement.Before · Devour.Warn · Devour.Finish · Strongman.Feed · Jobs.TugFree · Struggle.RecordTug · ChefStun.Escape"
   },
   {
     "name": "飞鼠",

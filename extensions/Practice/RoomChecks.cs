@@ -656,16 +656,7 @@ internal static partial class RoomChecks
         yield return CheckMirrorPose();
         Room.Select(Course.Escape);
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
-        Check("fighter starts struggling as soon as grabbed", rat.IsHeldByChef && !grip.CanDropVar.Value &&
-            Struggle.Required == 10);
-        for (int tap = 1; tap < Struggle.Required; tap++)
-        {
-            rat.TauntServerRpc();
-            yield return Delay(.2f);
-            Check($"struggle progress {tap}/{Struggle.Required}", Jobs.State(rat).Struggle == tap &&
-                Jobs.State(rat).Wait == 0 && rat.IsHeldByChef);
-        }
-        yield return Delay(.13f);
+        Check("fighter can break free on the first press", rat.IsHeldByChef && !grip.CanDropVar.Value);
         Snapshot("struggle");
         double escapedAt = game.NetworkManager.ServerTime.Time;
         rat.TauntServerRpc();

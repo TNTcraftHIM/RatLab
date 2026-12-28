@@ -41,7 +41,7 @@ internal static class PracticeHud
     private static string[] Hints() => new[]
     {
         $"按 {_taunt} 放出假鼠，左右变向试试",
-        $"被抓后连按 {_taunt} 挣脱",
+        $"被抓后按 {_taunt} 挣脱",
         $"按 {_taunt} 看厨师和最近的任务",
         $"瞄准老鼠，按 {_use} 抓住它",
         $"对准中间空格，按 {_use} 填 1",
@@ -434,7 +434,7 @@ internal static class PracticeHud
         {
             Job.Glider => $"T 到墙脚    G 到空中，按住 {_jump} 滑翔",
             Job.Scout => $"G 到书柜前    按 {_taunt} 侦察或收回",
-            Job.Fighter => $"G 模拟被抓    按 {_taunt} 爆发或连按挣脱",
+            Job.Fighter => $"G 模拟被抓    按 {_taunt} 爆发或挣脱",
             Job.Shaman => $"G 让厨师抱住陪练    按 {_taunt} 落雷",
             Job.Magician => $"G 让厨师抱住陪练    按 {_taunt} 换位",
             Job.Medium => $"按 {_taunt} 离体    Y 准备借尸    G 回起点",

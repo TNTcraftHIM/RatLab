@@ -83,6 +83,7 @@ internal static partial class Scenarios
                 CheckTaskVariants();
                 CheckEnhancedTraps();
                 CheckStrongman();
+                CheckStrongMeal();
                 CheckHunter();
                 CheckListenFollow();
                 CheckSentry();
@@ -146,7 +147,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.19", $"{name} matches the v19 API plugin version");
+            RatLab.API.Panel.Version == "0.0.20", $"{name} matches the v20 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -204,7 +205,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 219 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 227 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 228,
-                "v19 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
+                "v20 carries 41 settings, hunt deadline, pressure tier and trap distance in 236 bytes including the epoch");
             Require((int)OvenProgress.Done == 4 && (int)OvenProgress.Toilets == 5 && (int)OvenProgress.Male == 6 &&
                 (int)OvenProgress.Female == 7 && (int)OvenProgress.ToiletsDone == 8,
                 "the toilet task extends the oven codes without reassigning completion");
@@ -574,8 +575,8 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v19"),
-            "the host starts v19 without lobby replies or Steam metadata");
+        Require(packets.Length > 0 && packets.All(packet => packet.Channel == "ratlab.advanced.v20"),
+            "the host starts v20 without lobby replies or Steam metadata");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == Phase.Match),
             "every opening snapshot carries the host's nonzero match epoch");
@@ -1037,48 +1038,32 @@ internal static partial class Scenarios
             reflected.Yaw == 90, "the mirror uses the owner's captured yaw once even if the host sees a later rotation");
     }
 
-    private static void Struggle(RatController rat, float finish, int presses = 10)
+    private static void EscapeOnce(RatController rat, float time)
     {
-        for (int tap = 1; tap <= presses; tap++)
-        {
-            Tick(finish - (presses - tap) * .125f);
-            rat.TauntServerRpc();
-            if (tap < presses)
-                Require(rat.IsHeldByChef && Last(rat.OwnerClientId).Struggle == tap &&
-                    Last(rat.OwnerClientId).Wait == 0, $"held after tap {tap}/{presses} with no cooldown");
-        }
+        Tick(time);
+        rat.TauntServerRpc();
+        Require(!rat.IsHeldByChef && Last(rat).Struggle == 0 && rat.HeldByVar.Subscribers == 0,
+            "one held fighter press frees the rat without subscribing to tug progress");
     }
 
     private static void CheckEscape()
     {
         Fighter.CharacterController.transform.position = Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        int drops = Fighter.pickup.drops;
         Fighter.Grab(Chef);
         Fighter.caged = true;
         Fighter.pickup.CanDropVar.Value = false;
         Tick(17.26f);
+        Fighter.pickup.IsSpawned = false;
         Fighter.TauntServerRpc();
-        Require(Fighter.IsHeldByChef && !Fighter.IsInCage() && Last(1).Struggle == 1,
-            "a held fighter can struggle even inside the cage volume");
+        Require(Fighter.IsHeldByChef && !Fighter.IsInCage() && Last(1).Struggle == 0 && Last(1).Wait == 0 &&
+            Last(4).EscapeLock == 0, "failed release spends neither the fighter burst nor the chef immunity");
+        Fighter.pickup.IsSpawned = true;
         Fighter.caged = false;
-        Tick(17.31f);
-        Fighter.TauntServerRpc();
-        Require(Last(1).Struggle == 1 && Fighter.IsHeldByChef, "too-fast tap ignored");
+        EscapeOnce(Fighter, 20.5f);
         Fighter.pickup.CanDropVar.Value = true;
-        Tick(17.8f);
         Fighter.TauntServerRpc();
-        Require(Last(1).Struggle == 2, "a later valid tap adds to the same hold");
-        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
-        Tick(18);
-        Fighter.Grab(Chef);
-        Fighter.pickup.CanDropVar.Value = false;
-        Tick(18.01f);
-        Fighter.TauntServerRpc();
-        Require(Last(1).Struggle == 1, "same chef re-grab resets previous progress");
-        Fighter.pickup.CanDropVar.Value = true;
-        Tick(19.3f);
-        Require(Last(1).Struggle == 0 && Fighter.IsHeldByChef, "long pause resets progress");
-        Struggle(Fighter, 20.5f);
-        Require(!Fighter.IsHeldByChef && Chef.HeldRat == null, "ten valid taps free the fighter even at the cage");
+        Require(!Chef.HeldRat && Fighter.pickup.drops == drops + 1, "a repeated press cannot drop the cage-side fighter twice");
         Require(Last(1).Wait == 45 && Last(1).Cooldown == 45 && Last(1).BoostUntil == 24.5 && Last(4).EscapeLock == 10,
             "escape grants a four-second burst, starts shared cooldown and protects the chef");
         Fighter.pickup.DropRatAndTeleportServerRpc(new(Fighter), new(Chef));

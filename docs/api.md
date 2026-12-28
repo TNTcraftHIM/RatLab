@@ -52,7 +52,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Capture.BlockGrabs(chef, seconds)` | 开启保护后暂停该厨师的新抓取。不会放下已有目标，较短的请求也不会缩短禁抓时间 |
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
-格斗家被抓后可以立即开始连按。原版 `CanDropVar` 控制厨师手动放下。连按间隔、重新抓持时清空进度、共用冷却和厨师免疫挣脱的时长由 [Advanced](../src/RatLab.Advanced/Jobs.cs) 决定，只有挣脱成功才扣技能资源。
+原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 在格斗家被抱时接受一次按键，成功挣脱才启动共用冷却和厨师对格斗家挣脱的免疫。大力士另在同一次抓持中累计实际扣费的拉扯，达到次数才调用 `Capture.TryEscape`，成功后另行击晕厨师 1 秒。
 
 ## 查询开局模块
 

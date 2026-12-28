@@ -46,7 +46,7 @@ internal static class ChefSkills
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsServer || !chef.IsSpawned)
+        if (!chef || !chef.IsServer || !chef.IsSpawned || ChefStun.Active(chef))
             return false;
         ChefChoice.Lock();
         var style = Style(chef.OwnerClientId);

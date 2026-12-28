@@ -21,10 +21,10 @@ if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $root) -or
     throw 'Choose a fresh destination outside the game and source tree, or within the repository .artifacts directory.'
 }
 $props = ([xml](Get-Content -LiteralPath "$source/Directory.Build.props" -Raw)).Project.PropertyGroup
-if ($props.Version -cne '0.0.19' -or
+if ($props.Version -cne '0.0.20' -or
     (Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -ne
         '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
-    throw 'This probe targets v19 and stock game Build 27255890.'
+    throw 'This probe targets v20 and stock game Build 27255890.'
 }
 
 # Keep the shipped LocalTrio launch guard, transport, profile isolation and lifecycle.

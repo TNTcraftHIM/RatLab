@@ -79,8 +79,6 @@ internal sealed class SkillOptions
                 _values.FighterCd, 5, 120, n => _values.FighterCd = n),
             Bind(nameof(Tuning.Stamina), () => Text["skill.stamina"],
                 _values.Stamina, 1, 15, n => _values.Stamina = n),
-            Bind(nameof(Tuning.EscapePresses), () => Text["skill.escape"],
-                _values.EscapePresses, 1, 30, n => _values.EscapePresses = n),
             Bind(nameof(Tuning.GlideCost), () => Text["skill.glide-cost"],
                 _values.GlideCost, 5, 100, n => _values.GlideCost = n, rebalanced: true),
             Bind(nameof(Tuning.GlideDescentTenths), () => Text["skill.glide-drop"],
@@ -151,6 +149,8 @@ internal sealed class SkillOptions
                 _values.StrongCd, Tuning.StrongCdMin, Tuning.StrongCdMax, n => _values.StrongCd = n),
             Bind(nameof(Tuning.StrongCost), () => Text["skill.strong-cost"],
                 _values.StrongCost, Tuning.StrongCostMin, Tuning.StrongCostMax, n => _values.StrongCost = n),
+            Bind(nameof(Tuning.StrongTugs), () => Text["skill.escape"],
+                _values.StrongTugs, 1, 30, n => _values.StrongTugs = n),
             Bind(nameof(Tuning.PullCost), () => Text["skill.pull-cost"],
                 _values.PullCost, Tuning.PullCostMin, Tuning.PullCostMax, n => _values.PullCost = n)
         };

@@ -26,7 +26,7 @@ public class RosterTests
     [Fact]
     public void ProtocolV17HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v19", Session.Channel);
+        Assert.Equal("ratlab.advanced.v20", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -101,7 +101,7 @@ public class RosterTests
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
-            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.EscapePresses), nameof(Tuning.GlideCost),
+            nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.StrongTugs), nameof(Tuning.GlideCost),
             nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
             nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),
             nameof(Tuning.SwapCd), nameof(Tuning.SwapCost), nameof(Tuning.ChefCd), nameof(Tuning.ChefMidCd),

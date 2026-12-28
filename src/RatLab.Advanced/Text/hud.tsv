@@ -42,7 +42,13 @@ action.rush	冲锋	Rush
 action.tug	拉扯	Tug
 strong.eat	吃饱后也能蓄力，冲锋需 {0} 点力量	Eat even when full. Rush at {0} Power.
 strong.ready	消耗 {0} 点力量冲锋，推开厨师或抛起队友	Rush for {0} Power to push the chef or toss a teammate.
-strong.tug	连按拉扯厨师，每次消耗 {0} 点力量	Press repeatedly to tug the chef. Costs {0} Power per tug.
+strong.tug	每次消耗 {0} 点，挣脱后厨师晕 1 秒	Each tug costs {0}. Escape to stun the chef for 1s.
+strong.meal	吃掉这只鼠	Eat rat
+strong.corpse	吃掉死鼠	Eat dead rat
+strong.feeding	正在吃鼠	Eating rat
+strong.danger	大力士要吃你，快跑！	The Strongman is eating you! Run!
+strong.fed	冲刺免耗，冲锋能撞晕厨师  ·  {0} 秒	Free sprint and stunning rushes · {0}s
+strong.stun	你被大力士击晕了	Stunned by the Strongman
 strong.tug-cost	力量不足，拉扯一次需要 {0} 点	Not enough Power. Each tug costs {0}.
 action.hunt	追猎	Hunt
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
@@ -73,7 +79,7 @@ puppet.corpse	厨师只会抓到鼠尸	The chef will only grab the corpse.
 puppet.ally	厨师会抓走队友，你能脱身	The chef grabs your teammate instead of you.
 action.disguise	伪装	Disguise
 puppet.cost	饱食 -{0}%	Fullness -{0}%
-puppet.ready	用身旁的队友或鼠尸挡一次抓捕	Use a nearby rat or corpse to block one grab.
+puppet.ready	用附近的活鼠或死鼠躲一次抓捕	Use a nearby rat or corpse to block one grab.
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
@@ -149,7 +155,7 @@ spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	身体被抱走，暂不能归位  ·  相距 {0:F1}	The chef has your body. You can't return  ·  {0:F1} away
 spirit.far	飞回紫色身体旁  ·  相距 {0:F1}  ·  超时死亡	Reach your purple body in time or die  ·  {0:F1} away
-spirit.blocked	中间有阻挡，绕到身体旁	The way is blocked. Go around to reach your body.
+spirit.blocked	前面不通，走到身体附近再试	The way is blocked. Move closer to your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
 spirit.return	回到身体里	Return to your body.
@@ -173,7 +179,7 @@ fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Break Free share a 
 meter.wait	{0} 秒后可用	Ready in {0}s.
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
-fighter.struggle	连按 {0} 次挣脱	Press {0} times in a row to break free.
+fighter.struggle	按一次挣脱，立刻爆发	Press once to break free and burst.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后可挣脱	No sprint cost for {0}s. Break free if caught.
 trickster.ready	放出分身，冲刺加速 {0} 秒	Send out a decoy and sprint faster for {0}s.
 scout.ready	看穿隐身，隔墙看厨师和最近的任务	See the chef even when invisible, plus the nearest objective.

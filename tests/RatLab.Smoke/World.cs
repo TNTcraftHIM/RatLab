@@ -390,6 +390,18 @@ public class RatController : PlayerController
     public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
+    // 原版 KillMeClientRpc 只由拥有者写死亡。客机的确认与交出控制由场景分别送达。
+    public void KillMeServerRpc()
+    {
+        if (IsServer && IsOwner)
+            RatStateVar.Value = RatState.Dead;
+    }
+    public RatController NetworkObject => this;
+    public void Despawn()
+    {
+        IsSpawned = false;
+        GameManager.instance.RatControllers.Remove(this);
+    }
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
     public V<float> HungerAmountVar = new(1f);
@@ -628,7 +640,12 @@ public abstract class Interactable : Behaviour
             return;
         }
         if (InteractionType is InteractionType.Status_RequireInteraction or InteractionType.Status_Automatic)
-            BeginTimer(po);
+        {
+            StartTimedInteractionServerRpc(new(po));
+            // 客机测试没有第二个进程，沿用原夹具对房主计时状态回传的模拟。
+            if (!IsServer)
+                BeginTimer(po);
+        }
     }
     private void BeginTimer(PlayerController po)
     {

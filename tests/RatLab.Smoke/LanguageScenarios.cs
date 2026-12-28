@@ -119,7 +119,8 @@ internal static partial class Scenarios
             Draw("Back to room rules"), "the localized trap and computer switches preserve their values");
         Draw();
         OpenPage("Rush & Hunt");
-        Require(UiProbe.Steps.Count == 7 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
+        Require(UiProbe.Steps.Count == 8 && UiProbe.Steps["Rush cost"] == 35 && UiProbe.Steps["Tug cost"] == 5 &&
+            UiProbe.Steps[settings["skill.escape"]] == 20 && UiProbe.Scales[settings["skill.escape"]] == 1 &&
             UiProbe.Steps["Hunt duration"] == 20 && UiProbe.Steps["Drain % per rat"] == 15 &&
             UiProbe.Steps["Chef knockback (m)"] == 35 && UiProbe.Scales["Chef knockback (m)"] == 10 &&
             Draw("Chef knockback (m)+") && Draw("Trail speed %+"),
@@ -132,7 +133,7 @@ internal static partial class Scenarios
         BackToRules();
         locale.CurrentLanguage = "English";
         OpenPage("Chase Settings");
-        Require(UiProbe.Steps.Count == 15 && UiProbe.Steps[settings.Format("skill.puppet-cd", names["job.puppeteer"])] == 20 &&
+        Require(UiProbe.Steps.Count == 14 && UiProbe.Steps[settings.Format("skill.puppet-cd", names["job.puppeteer"])] == 20 &&
             UiProbe.Steps[settings["skill.mask-cost"]] == 5 && UiProbe.Scales[settings["skill.mask-drain"]] == 10,
             "a role-based caption and both hunger controls retain their units across languages");
         locale.CurrentLanguage = "Chinese (Simplified)";

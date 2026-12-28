@@ -42,6 +42,6 @@ dotnet run --project extensions/RatLab.Rooms/tests -c Release
 node extensions/RatLab.Rooms/Editor/verify-room-editor.cjs extensions/RatLab.Rooms/Layouts/Quayside.room
 ~~~
 
-基础四件套保持原样，另出 `RatLab-v19-WithMaps.zip`（含加载器和六个插件）、`RatLab-v19-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
+基础四件套保持原样，另出 `RatLab-v20-WithMaps.zip`（含加载器和六个插件）、`RatLab-v20-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
 
 [RoomsPair](../../tests/RatLab.RoomsPair/README.md)在原版进程中核对两端同图、原生计分、地点标注和返厅复位。[练习自检](../Practice/README.md)另从实际控制器测试整条路线、鼠洞、跳跃和操作。物理判据和联机证据要分别保留。

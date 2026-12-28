@@ -27,10 +27,8 @@ internal static partial class Scenarios
     {
         SeatPlayers(4, 4);
         EnterLobby(1210);
-        StartRound(1211, OpeningDrill, ChefStyle.Listen);
-        Fighter.Grab(Chef);
-        Fighter.TauntServerRpc();
-        Require(Last(Fighter).Struggle == 1, "the held player has a live struggle");
+        StartRound(1211, TugDrill, ChefStyle.Listen);
+        StartHeldTug();
         Net.Disconnect(Fighter.OwnerClientId);
         RequireNoListeners(Fighter.HeldByVar.GetType(), Fighter.HeldByVar);
         Require(RatLab.API.Round.Active, "a remote player's departure does not stop the match");

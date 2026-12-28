@@ -12,8 +12,8 @@ function Get-FixtureDigest([string]$Value) {
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.19|ratlab.api=0.0.19|ratlab.config=0.0.19|ratlab.qol=0.0.19'
-    $guest = if ($Mode -ceq 'both') { $full } else { 'ratlab.api=0.0.19|ratlab.config=0.0.19' }
+    $full = 'ratlab.advanced=0.0.20|ratlab.api=0.0.20|ratlab.config=0.0.20|ratlab.qol=0.0.20'
+    $guest = if ($Mode -ceq 'both') { $full } else { 'ratlab.api=0.0.20|ratlab.config=0.0.20' }
     $status = if ($Mode -ceq 'both') { 'match' } else { 'missing' }
     $cfg = if ($Mode -ceq 'both') { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' } else { '' }
     Set-Content -LiteralPath "$dir/$token-permit" -Encoding ascii -Value $Mode
@@ -28,7 +28,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.19",
+            "roster host=match one=$status names=host,one version=0.0.20",
             'OK host module details','OK guest module details',
             'OK home enabled','OK rats magician off','OK map traps off','OK chef skills scarecrow 13',
             'OK chef cloak off','OK chef cloak on','OK chef cloak restored',
@@ -57,7 +57,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.19','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.20','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK home enabled' }
@@ -66,7 +66,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=20 token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.19' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.20' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"

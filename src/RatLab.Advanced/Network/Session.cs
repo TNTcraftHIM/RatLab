@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v19";
+    internal const string Channel = "ratlab.advanced.v20";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -243,7 +243,7 @@ internal static class Session
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= 100) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
-        frame.Cue is >= Cue.None and <= Cue.MoleDown && TaskProgress.Valid(frame.TaskProgress) &&
+        frame.Cue is >= Cue.None and <= Cue.Devour && TaskProgress.Valid(frame.TaskProgress) &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
@@ -261,6 +261,7 @@ internal static class Session
         tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
         tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
         tuning.StrongCd is >= Tuning.StrongCdMin and <= Tuning.StrongCdMax &&
+        tuning.StrongTugs is >= 1 and <= 30 &&
         tuning.PullCost is >= Tuning.PullCostMin and <= Tuning.PullCostMax &&
         tuning.StrongCost is >= Tuning.StrongCostMin and <= Tuning.StrongCostMax &&
         tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&

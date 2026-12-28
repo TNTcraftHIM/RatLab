@@ -151,9 +151,9 @@ internal static class Jobs
         if (job == Job.Puppeteer && Puppet.IsActor(rat))
             return Puppet.Release();
         if (job == Job.Strongman && rat.IsHeldByChef)
-            return Strongman.Pull(rat);
+            return TugFree(rat);
         if (job == Job.Fighter && rat.IsHeldByChef)
-            return Strain(rat);
+            return Escape(rat, now);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),
@@ -211,30 +211,29 @@ internal static class Jobs
         return changed;
     }
 
-    // 只有挣脱赋予短时免疫。稻草人的禁抓窗口不会影响下一只格斗者。
+    // 只有格斗家挣脱会开启厨师的格斗免疫。大力士单独结算眩晕。
     private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
-    private static bool Strain(RatController rat)
+    private static bool Escape(RatController rat, double now)
     {
-        var id = rat.OwnerClientId;
-        double now = rat.NetworkManager.ServerTime.Time;
-        if (_cooldowns.Wait(Job.Fighter, id, now) > 0 ||
-            !rat.HeldByVar.Value.TryGet(out ChefController chef) || EscapeLock > 0)
-        {
-            EndStruggle(id);
+        if (EscapeLock > 0 || !_cooldowns.TryUse(Job.Fighter, rat.OwnerClientId, rat.NetworkObjectId, now, () =>
+            Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds)))
             return false;
-        }
-        var grip = StruggleFor(rat);
-        if (!grip.Press(chef.NetworkObjectId, now))
+        _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
+        return true;
+    }
+
+    private static bool TugFree(RatController rat)
+    {
+        // 原版抱持组件可能先于持有引用销毁。先确认仍能放手，避免扣掉最后一笔力量。
+        var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
+        if (!pickup || !pickup.IsSpawned || pickup.Rat != rat ||
+            !rat.HeldByVar.Value.TryGet(out ChefController chef) || !Strongman.Pull(rat))
             return false;
-        if (grip.Count(chef.NetworkObjectId, now) < Struggle.Required)
-            return true;
-        EndStruggle(id);
-        bool escaped = _cooldowns.TryUse(Job.Fighter, id, rat.NetworkObjectId, now, () =>
-            Capture.TryEscape(rat, Balance.GrabLockSeconds, Balance.ProtectionSeconds));
-        if (escaped)
-            _escapeUntil = Time.time + Balance.EscapeImmunitySeconds;
-        return escaped;
+        if (StruggleFor(rat).RecordTug(chef.NetworkObjectId) &&
+            Capture.TryEscape(rat, 0f, Balance.ProtectionSeconds))
+            ChefStun.Escape(chef);
+        return true;
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
@@ -308,16 +307,20 @@ internal static class Jobs
             else
             {
                 if (result.Job == Job.Strongman)
+                {
                     result.Energy = Strongman.Energy(id);
+                    result.BoostUntil = Strongman.Until((RatController)player);
+                }
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
                 if (result.Job is Job.Trickster or Job.Fighter)
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
-                if (result.Job == Job.Fighter && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
-                {
+                if (result.Job == Job.Fighter && ((RatController)player).IsHeldByChef)
                     result.EscapeLock = EscapeLock;
+                if (result.Job == Job.Strongman && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
+                {
                     if (Grips.TryGetValue(id, out var grip) && grip.Rat == player)
-                        result.Struggle = grip.Progress.Count(chef.NetworkObjectId, player.NetworkManager.ServerTime.Time);
+                        result.Struggle = grip.Progress.Count(chef.NetworkObjectId);
                 }
                 else
                     EndStruggle(id);
@@ -333,6 +336,7 @@ internal static class Jobs
         else
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
+        Devour.Warn(player, ref result);
         return result;
     }
 }

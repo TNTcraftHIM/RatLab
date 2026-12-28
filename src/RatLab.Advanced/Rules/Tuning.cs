@@ -12,7 +12,7 @@ internal struct Tuning
     public byte DecoyTenths;
     public byte FighterCd;
     public byte Stamina;
-    public byte EscapePresses;
+    public byte StrongTugs;
     public byte GlideCost;
     public byte GlideDescentTenths;
 
@@ -68,7 +68,7 @@ internal struct Tuning
         DecoyTenths = 22,
         FighterCd = 45,
         Stamina = 4,
-        EscapePresses = 10,
+        StrongTugs = 20,
         GlideCost = 18,
         GlideDescentTenths = 6,
         Scout = 4,

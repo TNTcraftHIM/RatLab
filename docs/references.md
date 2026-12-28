@@ -24,7 +24,7 @@
 
 - [Dead by Daylight 的反守点设计说明](https://deadbydaylight.com/news/anniversary-gameplay-updates/) 讨论了距离、救援者到场和可解释的触发条件。Rat Lab 按受困比例调整救援读条，侦察员能短时看到厨师轮廓，厨师仍可在笼边使用技能。
 - [第五人格 2026 年 7 月 2 日调整记录](https://www.identityvgame.com/en/news/announcement/20260702/35288_1306387.html) 展示了怎样改变冷却的归属与作用范围。Rat Lab 的技能各自按人计时，萨满的落雷影响全场，冷却只属于施法者。另见[技能冷却的对照与计算](chef-study.md#技能为什么可以反复使用)。
-- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、0.12 秒最短按键间隔等都是本项目的试验值，应通过 [对照局](playtest.md) 再定。
+- 上述案例没有提供 Rat Game 的平衡证据。2 秒短冲、1.25 秒禁抓、大力士两次拉扯至少间隔 0.2 秒等都是本项目的试验值，应通过 [对照局](playtest.md) 再定。
 
 ## 工程与代理协作
 

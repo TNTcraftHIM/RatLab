@@ -83,6 +83,14 @@ namespace RatLab.Advanced
         private static readonly List<Cast> Reports = new();
         internal static IReadOnlyList<Cast> LastReport => Reports;
         internal static void ResetReport() => Reports.Clear();
+        // 陪练没有远端玩家。当前操作者仍由练习房每帧更新个人状态。
+        public static void Send(ulong id, Frame frame)
+        {
+            var player = GameManager.instance.GetControlledPlayerController();
+            if (player && player.NetworkObjectId == frame.Actor)
+                LocalView.Receive(frame);
+        }
+
         public static void Emit(Cast cast, ulong? recipient = null)
         {
             // 先收齐房主发给厨师的标记，切回厨师视角后再调用正式 HUD，内鬼不能看到这些坐标。

@@ -227,7 +227,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(move["resourceKey"], "self.fighter")
             self.reject(move, "resourceKey", "self." + move["id"])
 
-    def test_strongman_tug_is_not_an_escape_and_has_its_own_interval(self):
+    def test_single_tug_and_charge_have_independent_intervals(self):
         strong = self.by_id["strongman"]
         rush, tug = strong["moves"]
         self.assertEqual([rush["id"], tug["id"]], ["strongman.rush", "strongman.tug"])

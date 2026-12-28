@@ -65,19 +65,19 @@
         "name": "挣脱",
         "intent": "让已经抓住自己的厨师松手，赶在入笼前跑开。",
         "mechanisms": ["强制脱手", "控制", "资源"],
-        "trigger": "被抱时，若技能已就绪且厨师不在挣脱免疫期，连按 10 次 F 挣脱。笼边被抱仍可用，关进笼后不能用。",
-        "cost": "成功后自动获得 4 秒冲刺免耗，两招共用本人 45 秒冷却，只计一次。未满 10 次不消耗冷却。换人抱或放下会清空进度。",
+        "trigger": "被抱时，若技能已就绪且厨师不在挣脱免疫期，按一次 F 挣脱。笼边被抱仍可用，关进笼后不能用。",
+        "cost": "成功后自动获得 4 秒冲刺免耗，两招共用本人 45 秒冷却，只计一次。挣脱失败不计冷却。",
         "resourceKey": "self.fighter",
-        "counter": "赶在第 10 次有效按键前把鼠送进笼。被挣脱后继续跟住，等 1.25 秒禁抓结束再抓。",
-        "metric": "分开记录被抱时冷却已好、按满 10 次、成功松手和重新被抓的次数。禁抓与免抓重叠的时间只记一次。",
-        "tags": ["被抱", "连按", "禁抓", "同职业限一人"],
+        "counter": "留意格斗家的共用冷却。被挣脱后继续跟住，等 1.25 秒禁抓结束再抓。",
+        "metric": "分开记录被抱时冷却已好、按下一次 F、成功松手和重新被抓的次数。禁抓与免抓重叠的时间只记一次。",
+        "tags": ["被抱", "单按", "禁抓", "同职业限一人"],
         "atoms": [
-          {"op": "count_press", "effect": "同一次抱持中，距上次有效按键不足 0.12 秒不计，超过 1.2 秒重新累计", "source": "src/RatLab.Advanced/Rules/Struggle.cs#Press"},
-          {"op": "release_rat", "effect": "第 10 次有效按键让持有者放下本人", "source": "src/RatLab.API/Capture.cs#TryEscape"},
+          {"op": "count_press", "effect": "被抱时按一次 F，检查共用冷却和厨师免疫期", "source": "src/RatLab.Advanced/Jobs.cs#Escape"},
+          {"op": "release_rat", "effect": "一次有效按键让持有者放下本人", "source": "src/RatLab.API/Capture.cs#TryEscape"},
           {"op": "block_grab", "effect": "原持有者 1.25 秒内不能抓鼠", "source": "src/RatLab.API/Capture.cs#BlockGrabs"},
           {"op": "protect_rat", "effect": "本人同时获得 0.5 秒免抓", "source": "src/RatLab.API/Capture.cs#TryEscape"},
           {"op": "preserve_stamina", "effect": "挣脱成功自动获得 4 秒冲刺免耗，不重复计冷却", "source": "src/RatLab.Advanced/Movement.cs#After"},
-          {"op": "protect_chef", "effect": "原持有者从松手起 10 秒内免疫挣脱", "source": "src/RatLab.Advanced/Jobs.cs#Strain"}
+          {"op": "protect_chef", "effect": "原持有者从松手起 10 秒内免疫挣脱", "source": "src/RatLab.Advanced/Jobs.cs#Escape"}
         ],
         "purpose": "脱困",
         "baseline": "同一次抱持继续，厨师能将鼠送笼。",
@@ -91,9 +91,9 @@
         "cases": [
           {"name": "挣脱后冲刺", "results": ["free", "disarm", "stamina"], "used": true},
           {"name": "挣脱后未冲刺", "results": ["free", "disarm"], "used": true},
-          {"name": "按键不足或免疫中", "results": [], "used": false}
+          {"name": "技能冷却或免疫中", "results": [], "used": false}
         ],
-        "reason": "三项变化可以同次成立。单厨对本人免抓的 0.5 秒完全落在禁抓的 1.25 秒内，只算一次。被抱与连按计在发动门槛。",
+        "reason": "三项变化可以同次成立。单厨对本人免抓的 0.5 秒完全落在禁抓的 1.25 秒内，只算一次。被抱和冷却就绪计在发动门槛。",
         "budget": {"A": 0, "F": 1, "R": 1, "C": 0}
       }
     ]
@@ -168,7 +168,7 @@
         "name": "冲锋",
         "intent": "花一份积攒的力量，自己抢先通过路口、推偏厨师，或把队友送上台阶。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "吃完能补饱食的食物积力。笼外自由、空手且至少有 35 点力量时，朝目标方向按 F，在 0.28 秒内冲出最多 2 米。没有目标也能冲。首先撞到厨师时，默认击退厨师最多 3.5 米，撞墙即停，不会击晕。",
+        "trigger": "吃完能补饱食的食物积力。笼外自由、空手且至少有 35 点力量时，朝目标方向按 F，在 0.28 秒内冲出最多 2 米。没有目标也能冲。空手对准活鼠或鼠尸按住 E 1 秒，优先扶醒和处理夹伤。活鼠先收到警告，被吃后死亡变幽灵，可复活。补一次冲锋所需力量，15 秒冲刺免耗，冲锋命中击晕厨师 1 秒。首先撞到厨师时，默认击退厨师最多 3.5 米，撞墙即停。",
         "cost": "冲锋和拉扯共用力量，初始 0，上限 100。冲锋起步扣 35 点并开始个人冷却 5 秒。冲空或随后撞墙也扣。复活和百变轮换保留余额，换局重置。",
         "resourceKey": "self.strongman.rush",
         "counter": "厨师横移让出冲线、背靠墙缩短被推距离，或仍伸手抓鼠。队友可先让路，低顶会挡住抛起。预先移走食物也能减少下一次冲锋。",
@@ -181,7 +181,7 @@
           {"op": "start_cooldown", "effect": "成功起步才开始本人的冲锋冷却，冷却期间仍能拉扯", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
           {"op": "move_self", "effect": "本人沿起手方向短冲，0.28 秒内最多前进 2 米，仍受碰撞限制", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
           {"op": "first_contact", "effect": "房主沿实际经过的路段检查遮挡，取首个合格目标。排除内鬼和不自由的队友", "source": "src/RatLab.Advanced/StrongRush.cs#Tick"},
-          {"op": "push_chef", "effect": "默认击退厨师最多 3.5 米，撞墙即停，不会击晕。抓鼠和原有持物照常，击退距离可调 0.5–5 米", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
+          {"op": "push_chef", "effect": "默认击退厨师最多 3.5 米，撞墙即停。吃鼠强化期间命中另晕厨师 1 秒，击退距离可调 0.5–5 米", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
           {"op": "lift_ally", "effect": "自由队友受到一次向前的抛投，无遮挡时水平最远 2 米，最高升 1.05 米，碰撞提前结束", "source": "src/RatLab.Advanced/StrongRush.cs#Move"},
           {"op": "stop_swap", "effect": "换位打断尚在判定的路段，不能把交换前后的位置连成一次命中", "source": "src/RatLab.Advanced/StrongRush.cs#InterruptSwap"}
         ],
@@ -205,10 +205,10 @@
         "name": "拉扯",
         "intent": "被抱时干扰厨师的脚步和朝向，争取队友救援的时间，或留住力量等脱身再冲锋。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "被厨师抱住时连按 F 或手柄方向键右。两次有效拉扯至少间隔 0.2 秒。冲锋冷却中也能拉扯。",
+        "trigger": "被厨师抱住时连按 F 或手柄方向键右。两次有效拉扯至少间隔 0.2 秒。冲锋冷却中也能拉扯。同一次被抱拉扯满 20 次可挣脱并击晕厨师 1 秒。",
         "cost": "和冲锋共用本人 0–100 点力量。每次有效拉扯花 5 点，不启动或刷新冲锋冷却。力量不足、按得太快或已经脱手时不扣费。",
         "resourceKey": "self.strongman.tug",
-        "counter": "厨师会侧移，前后移动短暂变慢，视角水平偏转后不会自动回正。反向移动和转头可以修正。上下瞄准、交互和送笼照常，拉扯不能直接挣脱。",
+        "counter": "厨师会侧移，前后移动短暂变慢，视角水平偏转后不会自动回正。反向移动和转头可以修正。上下瞄准、交互和送笼照常，同一次被抱拉扯满 20 次可挣脱。",
         "metric": "同一起点沿相同路线送笼，对照不拉扯、连续拉扯和只在转角拉扯。记录有效次数、剩余力量、侧移距离、前后速度、偏转后朝向和送笼用时。",
         "tags": ["被抱", "连按", "共用力量", "独立间隔"],
         "atoms": [
@@ -233,7 +233,7 @@
           {"name": "已扣费，施力前持有关系中断", "results": [], "used": true},
           {"name": "力量不足或按得过快", "results": [], "used": false}
         ],
-        "reason": "一次有效按键算一次拉扯。侧移、短暂减速与偏头合计一次干扰，厨师仍能控制方向。连按次数、实际绕路和是否获救另记。与冲锋共用力量，使用间隔单独判断。",
+        "reason": "一次有效按键算一次拉扯。侧移、短暂减速与偏头合计一次干扰，厨师仍能控制方向。连按次数、实际绕路和是否获救另记。沿用单次干扰估值，拉扯达标的挣脱和击晕待实测。",
         "budget": {"A": 0, "F": 2, "R": 1, "C": 1}
       }
     ]
@@ -348,7 +348,7 @@
         "tags": ["自动轮换", "单项生效", "空档", "同职业限一人"],
         "atoms": [
           {"op": "draw_skill", "effect": "有合格技能时首抽不空，后续抽取排除上一轮结果。禁用职业和队友已占的限量职业不入池，单鼠再排除魔术师和傀儡师", "source": "src/RatLab.Advanced/Rules/RotationDeck.cs#Next"},
-          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空挣脱连按进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
+          {"op": "rotate_skill", "effect": "每 30 秒轮换，离体时延后。换招会收回侦察、解除伪装，清空大力士拉扯进度", "source": "src/RatLab.Advanced/Jobs.cs#Rotate"},
           {"op": "check_cage", "effect": "入笼后按当前技能判定，只有通灵师和魔术师仍可施放", "source": "src/RatLab.Advanced/Rules/SkillRules.cs#CanUseInCage"},
           {"op": "show_skill", "effect": "向本人显示当前技能或空档与轮换时间", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
@@ -467,7 +467,7 @@
         "tags": ["随机队友", "活身体", "被抱", "笼内", "同职业限一人"],
         "atoms": [
           {"op": "swap_holder", "effect": "交换两只鼠的抓持关系", "source": "src/RatLab.Advanced/Swap.cs#Exchange"},
-          {"op": "reset_grip", "effect": "被换进厨师手里时重置厨师的放手计时，不限制格斗家开始连按", "source": "src/RatLab.Advanced/Swap.cs#Move"},
+          {"op": "reset_grip", "effect": "被换进厨师手里时重置厨师的放手计时，格斗家就绪即可挣脱", "source": "src/RatLab.Advanced/Swap.cs#Move"},
           {"op": "move_body", "effect": "未被抱的身体移至对方原位置，灵魂留在原处", "source": "src/RatLab.Advanced/Swap.cs#Move"},
           {"op": "drop_item", "effect": "换进厨师手里的鼠放下持物", "source": "src/RatLab.Advanced/Swap.cs#Move"},
           {"op": "spend_hunger", "effect": "扣发起者的饱食度", "source": "src/RatLab.Advanced/Swap.cs#Try"},

@@ -39,8 +39,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "往男女厕马桶各丢一团纸", "让两扇厨房门留缝 2 秒",
       "任务锁定", "强化鼠夹", "41 项技能参数",
-      "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停，不会击晕", "两只都晕 3.5 秒",
-      "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
+      "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停", "两只都晕 3.5 秒",
+      "被抱时按一次 F 挣脱", "按住 E 1 秒", "15 秒冲刺免耗", "拉扯满 20 次", "击晕厨师 1 秒", "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "锁定开始时收到通知", "任务交互行显示剩余时间",
       "飞鼠", "萨满", "35 点", "前后移动短暂变慢", "不会自动回正", "食物不会触发鼠夹",
       "实点表示预计接触点", "细圈表示判定范围", "撞墙不溅射",
@@ -63,9 +63,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const stale = page.match(/__(?:VERSION|SLOTS)__|弧线预警|看到弧线就横移|预警后中断或投空/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
   }
-  for (const key of ["Scarecrow", "WatchTenths", "ThrowStunTenths", "ShoveTenths", "StrongCd", "StrongCost", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
+  for (const key of ["Scarecrow", "WatchTenths", "ThrowStunTenths", "ShoveTenths", "StrongCd", "StrongCost", "StrongTugs", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（6 项）",
+  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "「厨师参数」（10 项）", "「冲锋与追猎参数」（7 项）",
     "「厨师流派」单独调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）", "投掷击晕 3.5 秒（1–6 秒），默认填 35（10–60）",
     "击退厨师 3.5 米（0.5–5 米），默认填 35（5–50）", "追猎时长 20 秒", "每只笼鼠加耗 15%",

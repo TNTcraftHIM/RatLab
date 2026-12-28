@@ -143,7 +143,7 @@ internal static class LocalView
             return false;
 
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || !chef.CanControlCharacter())
+            !Matches(chef) || !chef.CanControlCharacter() || ChefStun.Active(chef))
         {
             Bowling.CancelAim();
             return false;

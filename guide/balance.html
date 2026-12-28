@@ -249,7 +249,7 @@ function sidebar(){
   });
   $("list").replaceChildren(...items);
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
-    role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限取两招中的较高分。":
+    role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限沿用原估值，吃鼠强化和拉扯挣脱待实测。":
     role.id==="fighter"?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
     role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入报点加速、描边、透视和换位，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";

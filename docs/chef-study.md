@@ -24,7 +24,7 @@
 
 - [《黎明杀机》2v8 第二版](https://deadbydaylight.com/news/2v8-mode-everything-to-know-v2/)把主动技交给职业，冷却后可再使用。[麦格的短跑爆发](https://deadbydaylight.com/game/characters/meg-thomas/)和[简的迎头痛击](https://deadbydaylight.com/game/characters/jane-romero/)都由个人疲劳限制连续触发。这个思路适用于短冲和挣脱。
 - 同一游戏的[9.5.0 更新](https://support.deadbydaylight.com/hc/en-us/articles/47138866657044-9-5-0-All-Kill-Comeback)也有每局一次的倒地自救。它适合给一次翻盘机会。这里希望玩家反复利用职业，所以没有沿用这种限制。
-- [《德州电锯杀人狂》2023 年 9 月补丁](https://www.txchainsawgame.com/hub/patch-notes-sept-26)在部分眩晕结束后给受控者 10 秒免疫。Rat Lab 从挣脱成功时直接计 10 秒，其中前 1.25 秒不能抓鼠，接下来 8.75 秒能抓且不再被挣脱。
+- [《德州电锯杀人狂》2023 年 9 月补丁](https://www.txchainsawgame.com/hub/patch-notes-sept-26)在部分眩晕结束后给受控者 10 秒免疫。Rat Lab 从格斗家挣脱成功时直接计 10 秒，其中前 1.25 秒不能抓鼠，接下来 8.75 秒能抓且免疫格斗家再次挣脱。大力士靠拉扯挣脱不受这项免疫影响。
 - [《Among Us》幽灵职业 Influencer](https://www.innersloth.com/new-ghost-crewmate-role-the-influencer-emergency-meeting-44/)把幽灵能力的冷却列为可调参数。通灵师沿用本作死亡幽灵的交互，约束集中在离体时长、回身距离和回充时间上。每件物品不再单独加一层规则。
 
 ### 用两分钟检查初值

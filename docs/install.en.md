@@ -1,22 +1,22 @@
-# Rat Lab v19 · Experimental quick start
+# Rat Lab v20 · Experimental quick start
 
-Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.19
+Unofficial preview for Rat Game · Steam on Windows x64 · Game Build 27255890 · Plugins 0.0.20
 
-This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v19 build on every PC.
+This experimental branch has not been tested in the game. The ZIP names below are build targets. Use the same v20 build on every PC.
 
-**For Advanced Versus, install the same four v19 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v19`. For player limits and rescue options alone, only the host needs API, Config and QoL.
+**For Advanced Versus, install the same four v20 plugins on every PC.** Use **Mod status** in the lobby to compare versions. Missing reports and version differences never block a match. The network channel is `ratlab.advanced.v20`. For player limits and rescue options alone, only the host needs API, Config and QoL.
 
 ## Install or update
 
 1. Close the game. Back up Rat Lab plugins outside the game folder. Move out duplicates and legacy files (`RatLab.dll`, `RatLab.Multiplayer.dll`). For v8 or earlier, move out all old Rat Lab plugins.
 2. Extract **one** ZIP into the folder containing `Rat Game.exe`.
-   - **First install** — `RatLab-v19.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
-   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v19-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change.
-3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.19.
+   - **First install** — `RatLab-v20.zip` includes BepInEx 5.4.23.5 and guides. Check for `winhttp.dll` beside the game executable.
+   - **Compatible BepInEx 5 Windows x64 already installed** — use `RatLab-v20-Update.zip`. **Replace all** matching files regardless of date. Only the four plugins change.
+3. Check `BepInEx/plugins/` for one copy each of `RatLab.API.dll`, `RatLab.Config.dll`, `RatLab.QoL.dll` and `RatLab.Advanced.dll`. Launch through Steam. Missing menu or skills? Check each player's `BepInEx/LogOutput.log` for all four at 0.0.20.
 
-The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v19.zip`. The four core plugins run without the optional map modules or the practice room.
+The update keeps the previous guides. To refresh them, extract just `RatLab-Docs/` from `RatLab-v20.zip`. The four core plugins run without the optional map modules or the practice room.
 
-**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v19-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v19-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
+**Optional maps** — For the restaurant shortcut or the 2–4 player room challenge, everyone should install `RatLab-v20-WithMaps.zip` or, with a compatible loader already installed, `RatLab-v20-WithMaps-Update.zip`. These packages include MapLoader and Rooms alongside the four core plugins. In the restaurant lobby, press F8, turn off Advanced Versus and choose one map mode.
 
 **Roll back** — Close the game, move out the four core plugins and any installed RatLab.MapLoader.dll and RatLab.Rooms.dll files. Restore the previous set together. Keep BepInEx, settings and other mods. Recheck room rules.
 
@@ -37,7 +37,7 @@ Versus has one human chef. **Player limit** includes the host (default 16, range
 
 Each round, the chef can choose a style. Up to three rats receive a special role by default. In **Rat Roles**, change **Skilled rat cap** (0–10) or enable **Roles for all** to ignore it. With all ten roles on, the default three slots give a team of three or more rats one Vanguard, one Ranger and one Support. With Roles for all, the game draws from all eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. A lone rat can play Strongman if the host enables only that role.
 
-The host can adjust 41 synced skill settings across **Chase Settings** (15), **Scouting & Support** (10), **Chef Settings** (10) and **Rush & Hunt** (6). **Reset this page** affects just that page. **Apply balance update** restores eight values for Echo, Warden, Medium and Glider. It leaves the other 33 values alone. If an older configuration still gives the scarecrow 6 seconds, you can change just its duration to 10 seconds.
+The host can adjust 41 synced skill settings across **Chase Settings** (14), **Scouting & Support** (10), **Chef Settings** (10) and **Rush & Hunt** (7). **Reset this page** affects just that page. **Apply balance update** restores eight values for Echo, Warden, Medium and Glider. It leaves the other 33 values alone. If an older configuration still gives the scarecrow 6 seconds, you can change just its duration to 10 seconds.
 
 Three additional host settings take effect next round. Each changes in steps of 0.1 m or 0.1 seconds. These settings are separate from the 41 values synced each round.
 
@@ -47,17 +47,19 @@ Three additional host settings take effect next round. Each changes in steps of 
 | Chef Styles | Throw stun (s) | 3.5 s | 1.0–6.0 s |
 | Chef Styles | Time to alert (s) | 0.6 s | 0.2–2.0 s |
 
-**Upgrading keeps your existing settings.** To use the v19 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
+**Upgrading keeps your existing settings.** To use the v20 Hunt defaults without changing other rules, set **Hunt duration** to 20 seconds and **Drain % per rat** to 15 under **Rush & Hunt**. Resetting the whole page also resets chef knockback.
 
 ## Rat roles
 
 Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custom bindings. Times below are defaults.
 
 - **Trickster** — On the ground with empty hands, send a mirrored decoy and gain a burst of sprint acceleration.
-- **Brawler** — Sprint without spending stamina for 4 seconds or tap Taunt 10 times to escape a grab. Both share a 45-second cooldown.
+- **Brawler** — Press **Taunt** (F by default) once to burst. Sprinting costs no stamina for 4 seconds. While held, press once to break free and trigger the same burst. Both actions share a 45-second cooldown. After a successful escape you have 0.5 seconds of protection. The chef cannot grab for 1.25 seconds and is immune to another Brawler escape for 10 seconds. This immunity does not block Strongman tugs.
 - **Puppeteer** — Disguise yourself as a nearby teammate or corpse. The chef grabs them instead. A live teammate can only watch and talk until the disguise ends.
-- **Strongman** — Finish eating to build Power, even when full. A meal worth half a Fullness bar gives 50 Power. Start at 0 and store up to 100. Empty your hands and press Taunt to rush up to 2 m in 0.28 seconds. You can rush alone. The first hit shoves the chef up to 3.5 m by default without stunning them, or tosses a free teammate up to 2 m forward and 1.05 m upward. Walls stop you. The chef keeps their grip and can still grab you. Each rush costs 35 Power by default and starts a 5-second cooldown, even if you miss.
-  - **Tug** — While held, tap Taunt repeatedly to tug the chef sideways and turn their view slightly left or right. Each tug costs 5 Power, with at least 0.2 seconds between tugs. You can tug while Rush is cooling down. Tugging briefly slows the chef’s forward movement. The chef can steer back, look up or down and interact. Tugging alone won’t free you.
+- **Strongman** — Finish eating to build Power, even when full. A meal worth half a Fullness bar gives 50 Power. Start at 0 and store up to 100. Empty your hands and press Taunt to rush up to 2 m in 0.28 seconds. You can rush alone. A normal rush shoves the chef up to 3.5 m by default without stunning them, or tosses a free teammate up to 2 m forward and 1.05 m upward. Walls stop you. A normal shove leaves the chef free to grab you. Each rush costs 35 Power by default and starts a 5-second cooldown, even if you miss.
+  - **Eat a rat** — With empty hands, aim at a nearby live rat or corpse outside a cage and hold **Use** (E by default) for 1 second. Helping a stunned or trap-injured rat takes priority. A live rat gets a warning and can run away. If eaten, the rat dies and the player becomes a ghost who can still revive at the altar.
+  - **After eating a rat**, gain enough Power for one rush (35 by default, capped at 100 total). Your existing cooldown keeps running. For 15 seconds, sprinting costs no stamina and rushing into the chef also stuns them for 1 second. You cannot eat another rat during this time.
+  - **Tug** — While held, press **Taunt** repeatedly to pull the chef sideways and turn their view. Each tug costs 5 Power by default, at least 0.2 seconds apart. You can tug while Rush is cooling down. By default, 20 successful tugs during the same grab cost 100 Power, free you and stun the chef for 1 second. Pausing keeps your progress. Being released resets it.
 - **Scout** — See the chef through walls, even while the Phantom is invisible. You also see the nearest revealed, unfinished goal. Toggle off to save charge.
 - **Glider** — Empty your hands. Walk into walls to climb, tap Jump to push off or hold Jump while falling to glide.
 - **Wildcard** — Switch skills every 30 seconds. Some turns have no skill. You gain Power from eating only while your current skill is Strongman. Switching skills or reviving preserves Power and cooldowns. A new round resets them.
@@ -91,7 +93,7 @@ During Hunt the lower-left display shows the actual number of live rats in the c
 
 For example, four caged rats show as four, but the added cost stays at 45%. A sprint that normally costs 20% stamina per second now costs 29%. Rescuing one leaves three and the same bonus. Rescuing a second leaves two and drops sprint cost to 26% per second.
 
-If an older configuration still charges 50 Power for a rush, change **Rush cost** to 35. Alongside **Chef knockback (m)**, **Rush & Hunt** offers six synced controls. Set **Rush cooldown** (1–60 s), **Rush cost** (10–100 Power), **Tug cost** (1–20 Power), **Hunt duration** (2–20 s), **Trail speed %** (5–60%) and **Drain % per rat** (0–20%).
+If an older configuration still charges 50 Power for a rush, change **Rush cost** to 35. Alongside **Chef knockback (m)**, **Rush & Hunt** offers seven synced controls. Set **Rush cooldown** (1–60 s), **Rush cost** (10–100 Power), **Tug cost** (1–20 Power), **Tugs to escape** (1–30, default 20), **Hunt duration** (2–20 s), **Trail speed %** (5–60%) and **Drain % per rat** (0–20%).
 
 **Move empty cage** is off by default. If enabled, approach a closed, empty cage with empty hands. Aim at the door or the cage body. Follow the on-screen prompt and hold **Use** (E by default) for 0.8 seconds. Other regular interactions take priority. Releasing the key or looking away cancels the move. A successful move starts a 60-second cooldown.
 

@@ -45,10 +45,12 @@ internal static class StrongRush
             Start = player.NetworkManager.ServerTime.Time,
             X = direction.x,
             // XZ 始终是水平单位方向。仅推厨师时，Y 随本次命中传房主开局锁定的水平米数。
-            Y = phase == Push ? Plugin.ShoveTenths / 10f : 0f,
+            Y = phase is Push or StunPush ? Plugin.ShoveTenths / 10f : 0f,
             Z = direction.z,
             Yaw = phase
         };
+        if (phase == StunPush && player is ChefController chef)
+            ChefStun.Apply(chef, _sent.Start);
         Session.Emit(_sent, player.OwnerClientId);
     }
 
@@ -126,7 +128,11 @@ internal static class StrongRush
         if (target || wall < float.PositiveInfinity)
             Finish();
         if (target)
-            Send(target, target is ChefController ? Push : Toss, forward);
+        {
+            // 房主在命中时检查强化。飞行队友、拉扯和普通击退都不带眩晕。
+            float phase = target is not ChefController ? Toss : Strongman.Fed(rat) ? StunPush : Push;
+            Send(target, phase, forward);
+        }
     }
 
     private static bool Eligible(PlayerController player) => player switch
@@ -165,15 +171,23 @@ internal static class StrongRush
             return;
         }
         double previous = Last.TryGetValue(cast.Actor, out double stamp) ? stamp : -1;
+        double now = game.NetworkManager.ServerTime.Time;
+        bool stun = cast.Yaw is StunPush or EscapeStun;
+        float life = Lifetime(cast.Yaw, cast.Y);
         if (!Valid(cast.Yaw, cast.X, cast.Y, cast.Z) ||
-            !BowlingRules.Newer(cast.Start, previous, game.NetworkManager.ServerTime.Time, Lifetime(cast.Yaw, cast.Y)))
+            !BowlingRules.Newer(cast.Start, previous, now, stun ? StunSeconds : life))
             return;
         foreach (var player in game.AllPlayerControllers)
         {
             if (!player || !player.IsSpawned || !player.IsOwner || player.NetworkObjectId != cast.Actor ||
-                (cast.Yaw == Push ? player is not ChefController : player is not RatController))
+                (stun || cast.Yaw == Push ? player is not ChefController : player is not RatController))
                 continue;
             Last[cast.Actor] = cast.Start;
+            if (stun && player is ChefController chef && !chef.IsServer)
+                ChefStun.Apply(chef, cast.Start);
+            // 挣脱不产生位移。迟到的强化包只能补剩余眩晕，不能重放已过期的击退。
+            if (cast.Yaw == EscapeStun || now >= cast.Start + life)
+                return;
             _owner = player;
             _move = cast;
             _elapsed = 0;
@@ -232,7 +246,7 @@ internal static class StrongRush
         if (!Moving(chef))
             return;
         float dt = Time.fixedDeltaTime;
-        var (forward, _, done) = Step(Push, _elapsed, dt, _move.Y);
+        var (forward, _, done) = Step(_move.Yaw, _elapsed, dt, _move.Y);
         var body = chef.CharacterController;
         var direction = new Vector3(_move.X, 0, _move.Z).normalized;
         // 原版已走完这一步。只抵消实际后退的分量，横移、视角、抓持与原有速度都保留。
@@ -261,6 +275,7 @@ internal static class StrongRush
 
     public static void Reset()
     {
+        ChefStun.Reset();
         _tracked = null;
         _owner = null;
         Last.Clear();

@@ -533,7 +533,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartAs(190, Job.Fighter);
         Runner.Grab(Chef);
-        Struggle(Runner, 191.125f);
+        EscapeOnce(Runner, 191.125f);
         Runner.IsSprinting = true;
         Runner.SprintAmountVar.Value = .5f;
         Runner.PhysicsTick();
@@ -570,7 +570,7 @@ internal static partial class Scenarios
         var glider = roles[Job.Glider].Single();
         var ordinary = roles[Job.None].First();
         fighter.Grab(Chef);
-        Struggle(fighter, 301);
+        EscapeOnce(fighter, 301);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 305 && Last(Chef).EscapeLock == 10,
             "escaping grants a four-second burst and starts the fighter's shared cooldown");
         CheckRemoteDecoy(trickster, ordinary);
@@ -703,9 +703,9 @@ internal static partial class Scenarios
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 0 && Last(fighter).BoostUntil <= Time.time,
             "thunder releases a fighter without granting an escape burst");
         fighter.Grab(Chef);
-        Struggle(fighter, 392.125f);
+        EscapeOnce(fighter, 392.125f);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 396.125 && Last(Chef).EscapeLock == 10,
-            "ten presses can escape once manual stamina recovers, granting another burst");
+            "one press escapes once manual stamina recovers, granting another burst");
         Tick(393);
         fighter.Grab(Chef);
         Require(!fighter.IsHeldByChef, "the chef cannot grab during the 1.25 seconds after escape");
@@ -970,7 +970,7 @@ internal static partial class Scenarios
             Reject(100, BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
             Reject(20, BitConverter.GetBytes((int)Job.Mole), "a mole cannot be assigned without a matching owner");
-            Reject(40, BitConverter.GetBytes((int)Cue.MoleDown + 1), "unknown ability cues cannot open a guest session");
+            Reject(40, BitConverter.GetBytes((int)Cue.Devour + 1), "unknown ability cues cannot open a guest session");
             foreach (byte cost in new byte[] { 0, 21 })
                 Reject(173, new[] { cost }, "the tug cost must be between one and twenty energy");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.None + 1), "unknown chef styles cannot open a guest session");
@@ -1307,8 +1307,8 @@ internal static partial class Scenarios
         Require(Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill("FighterCd").Value == 33,
             "the preset also resets a custom scarecrow duration while preserving unrelated skills");
         OpenPage("追逐参数");
-        Require(UiProbe.Steps.Count == 15 && UiProbe.Scales["分身时长"] == 10 && UiProbe.Scales["挣脱按键次数"] == 1,
-            "chase settings distinguish tenths from whole presses");
+        Require(UiProbe.Steps.Count == 14 && UiProbe.Scales["分身时长"] == 10 && !UiProbe.Steps.ContainsKey("挣脱按键次数"),
+            "chase settings omit the retired fighter press count");
         Require(UiProbe.Steps["滑翔水平加速 %"] == 25 && UiProbe.Steps["滑翔冲刺追加 %"] == 45 &&
             Draw("滑翔水平加速 %+") && Draw("滑翔冲刺追加 %-") && Skill(nameof(Tuning.GlideSpeed)).Value == 26 &&
             Skill(nameof(Tuning.GlideSprint)).Value == 44, "the two glide bonuses change independently by a percentage point");
@@ -1327,11 +1327,9 @@ internal static partial class Scenarios
         Require(!Draw("傀儡师冷却+") && cooldown.Value == 120, "the longest puppet cooldown is 120 seconds");
         Require(Draw("傀儡师冷却-") && cooldown.Value == 119, "one click removes one second of puppet cooldown");
         Draw("分身时长+");
-        Draw("挣脱按键次数-");
         Require(Draw("蹬墙耗体 %+") && Skill(nameof(Tuning.WallCost)).Value == 26,
             "the wall jump cost is editable in percentage points");
-        Require(Skill(nameof(Tuning.DecoyTenths)).Value == 23 && Skill(nameof(Tuning.EscapePresses)).Value == 9,
-            "one click changes one tenth or one press in the saved settings");
+        Require(Skill(nameof(Tuning.DecoyTenths)).Value == 23, "one click adds a tenth to the saved decoy duration");
         BackToRules();
         OpenPage("侦察与支援参数");
         Require(UiProbe.Steps.Count == 10 && UiProbe.Steps["侦察储备"] == 4 && UiProbe.Scales["侦察储备"] == 1,
@@ -1340,7 +1338,7 @@ internal static partial class Scenarios
         Require(Draw("百变鼠轮换-") && Skill(nameof(Tuning.RotationSeconds)).Value == 29,
             "the wildcard period is editable in seconds");
         Draw("恢复本页默认");
-        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.EscapePresses)).Value == 9 &&
+        Require(Skill(nameof(Tuning.Scout)).Value == 4 && Skill(nameof(Tuning.DecoyTenths)).Value == 23 &&
             Skill(nameof(Tuning.RotationSeconds)).Value == 30 && Skill(nameof(Tuning.WallCost)).Value == 26 &&
             Skill(nameof(Tuning.PuppetCost)).Value == 6 && Skill(nameof(Tuning.PuppetDrainTenths)).Value == 9 &&
             cooldown.Value == 119,
@@ -1364,15 +1362,16 @@ internal static partial class Scenarios
             ("冲锋冷却", Skill(nameof(Tuning.StrongCd)), 5, 1, 60, 1),
             ("冲锋耗能", Skill(nameof(Tuning.StrongCost)), 35, 10, 100, 1),
             ("拉扯耗能", Skill(nameof(Tuning.PullCost)), 5, 1, 20, 1),
+            ("拉扯挣脱次数", Skill(nameof(Tuning.StrongTugs)), 20, 1, 30, 1),
             ("击退厨师（米）", shove, 35, 5, 50, 10),
             ("追猎时长", Skill(nameof(Tuning.HuntSeconds)), 20, 2, 20, 1),
             ("循迹加速 %", Skill(nameof(Tuning.HuntSpeed)), 25, 5, 60, 1),
             ("每只笼鼠加耗 %", Skill(nameof(Tuning.HuntPressure)), 15, 0, 20, 1)
         };
-        Require(UiProbe.Steps.Count == controls.Length, "the rush and hunt page has exactly seven controls");
+        Require(UiProbe.Steps.Count == controls.Length, "the rush and hunt page has exactly eight controls");
         foreach (var (title, value, initial, min, max, scale) in controls)
         {
-            int step = initial == max ? -1 : 1;
+            int step = initial == max || title == "拉扯挣脱次数" ? -1 : 1;
             Require(UiProbe.Steps[title] == initial && UiProbe.Scales[title] == scale &&
                 Draw(title + (step > 0 ? "+" : "-")) && value.Value == initial + step,
                 $"{title} changes by one step from its default");
@@ -1401,8 +1400,8 @@ internal static partial class Scenarios
         int HostSetting(string key) => ((ConfigEntry<int>)_advanced.Config.Items[("Match", key)]).Value;
         Require(HostSetting("WatchTenths") == 6 && HostSetting("ThrowStunTenths") == 35 && HostSetting("ShoveTenths") == 35,
             "the host keeps alert time, throw stun and knockback outside the per-frame skill payload");
-        Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.PullCost == 5,
-            "the scarecrow keeps the standard return windup and a tug costs five energy");
+        Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.PullCost == 5 && defaults.StrongTugs == 20,
+            "the scarecrow keeps the standard return windup and twenty default tugs cost exactly one full reserve");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
         Require(fields.Length == 41 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
@@ -1418,7 +1417,7 @@ internal static partial class Scenarios
             CheckSkillPages();
         var custom = defaults;
         custom.FighterCd = 35;
-        custom.EscapePresses = 6;
+        custom.StrongTugs = 19;
         custom.Stamina = 3;
         custom.ChefCd = 25;
         custom.PuppetCost = 30;
@@ -1435,7 +1434,7 @@ internal static partial class Scenarios
         void Configure(Tuning settings)
         {
             Skill(nameof(Tuning.FighterCd)).Value = settings.FighterCd;
-            Skill(nameof(Tuning.EscapePresses)).Value = settings.EscapePresses;
+            Skill(nameof(Tuning.StrongTugs)).Value = settings.StrongTugs;
             Skill(nameof(Tuning.Stamina)).Value = settings.Stamina;
             Skill(nameof(Tuning.ChefCd)).Value = settings.ChefCd;
             Skill(nameof(Tuning.PuppetCost)).Value = settings.PuppetCost;
@@ -1463,11 +1462,11 @@ internal static partial class Scenarios
         Tick(488.125f);
         Require(Last(Chef).Wait == 25 && Last(Chef).Cooldown == 25, "the chef uses the opening cooldown");
         fighter.Grab(Chef);
-        Struggle(fighter, 489, custom.EscapePresses);
+        EscapeOnce(fighter, 489);
         var escaped = Last(fighter);
         Require(!fighter.IsHeldByChef && escaped.Tuning.Equals(custom) && escaped.Wait == 35 &&
             escaped.Cooldown == 35 && escaped.BoostUntil == 492,
-            "the sixth tap frees the fighter with the configured burst and cooldown");
+            "one press frees the fighter regardless of the custom strongman tug threshold");
         Tick(523.875f);
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == .125f && Last(fighter).BoostUntil <= Time.time,
@@ -1482,8 +1481,8 @@ internal static partial class Scenarios
         Require(Last(Chef).Tuning.Equals(defaults) && Last(fighter).Tuning.Equals(defaults) && Last(Chef).Cooldown == 30,
             "edits made during the previous match take effect on the next draw");
         fighter.Grab(Chef);
-        Struggle(fighter, 527.25f);
+        EscapeOnce(fighter, 527.25f);
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 531.25,
-            "the next match uses ten presses, a four-second burst and a forty-five-second cooldown again");
+            "the next match restores the four-second burst and forty-five-second cooldown on one press");
     }
 }

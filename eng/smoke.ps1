@@ -51,7 +51,7 @@ try {
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" `
-        "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/TugScenarios.cs" `
+        "$fixture/TrapScenarios.cs" "$fixture/StrongmanScenarios.cs" "$fixture/StrongMealScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {

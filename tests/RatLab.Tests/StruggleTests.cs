@@ -6,25 +6,30 @@ namespace RatLab.Tests;
 public class StruggleTests
 {
     [Fact]
-    public void BothTimingBoundariesCountTowardEscape()
+    public void TwentyDefaultTugsSpendTheReserveOnePaymentAtATime()
     {
         var bar = new Struggle();
-        Assert.True(bar.Press(8, 44));
-        Assert.False(bar.Press(8, 44.119));
-        Assert.True(bar.Press(8, 44.12));
-        Assert.True(bar.Press(8, 45.32));
-        Assert.True(bar.Press(8, 45.44));
-        Assert.Equal(4, bar.Count(8, 45.44));
+        Assert.Equal(20, Struggle.Required);
+        Assert.Equal(100, Struggle.Required * Tuning.Defaults.PullCost);
+        for (int tug = 1; tug <= 20; tug++)
+        {
+            Assert.Equal(tug == 20, bar.RecordTug(8));
+            Assert.Equal(tug, bar.Count(8));
+        }
     }
 
     [Fact]
-    public void OnlyAPauseLongerThanTheWindowResetsProgress()
+    public void AChangedHolderCannotInheritOrRecoverThePreviousGrip()
     {
         var bar = new Struggle();
-        Assert.True(bar.Press(8, 44));
-        Assert.Equal(1, bar.Count(8, 45.2));
-        Assert.Equal(0, bar.Count(8, 45.201));
-        Assert.True(bar.Press(8, 45.201));
-        Assert.Equal(1, bar.Count(8, 45.201));
+        for (int i = 0; i < 19; i++)
+            Assert.False(bar.RecordTug(8));
+        Assert.Equal(19, bar.Count(8));
+        Assert.Equal(0, bar.Count(9));
+        Assert.False(bar.RecordTug(9));
+        Assert.Equal(1, bar.Count(9));
+        Assert.Equal(0, bar.Count(8));
+        Assert.False(bar.RecordTug(8));
+        Assert.Equal(1, bar.Count(8));
     }
 }

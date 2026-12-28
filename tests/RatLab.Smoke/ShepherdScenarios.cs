@@ -621,11 +621,12 @@ internal static partial class Scenarios
                 Runner.TauntServerRpc();
                 Require(Last(Runner).BoostUntil > Time.time, "the scout has an active ability before recruitment");
             }
-            if (job == Job.Fighter)
+            if (job == Job.Strongman)
             {
                 Runner.Grab(Chef);
                 Runner.TauntServerRpc();
-                Require(Last(Runner).Struggle == 1, "the captive fighter has a pending struggle");
+                Require(Last(Runner).Struggle == 1 && Last(Runner).Energy == 45,
+                    "the captive strongman has one paid tug before recruitment");
             }
             Recruit(Runner);
             Tick(Time.time + 100);
@@ -990,7 +991,7 @@ internal static partial class Scenarios
             Draw();
             var request = messages.Sent.Single();
             var view = Decode<MoleView>(request.Bytes);
-            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v19" && request.Bytes.Length == 32 &&
+            Require(request.Id == 0 && request.Channel == "ratlab.advanced.v20" && request.Bytes.Length == 32 &&
                 view.Actor == recipient.NetworkObjectId && view.Distance == 0 && view.Yaw == 45 && view.Pitch == -10 &&
                 view.Aspect == GameCamera.instance.Cam.aspect && view.Fov == GameCamera.instance.Cam.fieldOfView,
                 "the guest sends only its own 32-byte camera request with signed pitch");

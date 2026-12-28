@@ -213,7 +213,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         _modules = string.Join(",", names.Select(n => all[n].Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        Require("v19 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v19" &&
+        Require("v20 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v20" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "CastBytes") == 40 &&

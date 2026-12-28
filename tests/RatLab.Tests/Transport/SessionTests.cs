@@ -64,7 +64,7 @@ public class SessionTests : IDisposable
         Assert.Equal(Encode(first, Match), sent.Bytes);
         byte[] defaults =
         {
-            30, 2, 35, 22, 45, 4, 10, 18, 6,
+            30, 2, 35, 22, 45, 4, 20, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
             30, 26, 22, 10, 18, 15, 5, 20, 60,
             8, 5, 25, 30, 25, 45, 5, 10, 20,
@@ -423,7 +423,7 @@ public class SessionTests : IDisposable
         {
             TricksterCd = 35,
             FighterCd = 50,
-            EscapePresses = 8,
+            StrongTugs = 8,
             GlideDescentTenths = 12,
             Scout = 5,
             SpiritRecharge = 6,
@@ -649,7 +649,7 @@ public class SessionTests : IDisposable
             strong with { TrapMeters = -.5f }, strong with { TrapMeters = 12.01f },
             strong with { TrapMeters = float.NaN }, strong with { TrapMeters = float.PositiveInfinity },
             strong with { HuntTier = 32 }, strong with { HuntUntil = double.NaN },
-            strong with { Cue = (Cue)10 }, strong with { Cue = (Cue)(-1) },
+            strong with { Cue = (Cue)11 }, strong with { Cue = (Cue)(-1) },
             strong with { Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },
             strong with { Job = Job.Chef, Style = ChefStyle.Shepherd, Cue = Cue.MoleDown },
             strong with { Job = Job.Chef, Style = ChefStyle.Listen, Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },

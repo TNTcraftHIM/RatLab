@@ -128,11 +128,10 @@ internal static partial class Scenarios
     {
         CheckRoundEvents();
         SeatPlayers(4, 4);
-        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Listen);
+        StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
         if (_advanced != null)
         {
-            Fighter.Grab(Chef);
-            Fighter.TauntServerRpc();
+            StartHeldTug();
             Require(Last(Fighter).Struggle == 1 && Bus.Handler != null && Net.DisconnectSubscribers == 1 &&
                 Game.CurrentGameState.Subscribers == 1 && Fighter.HeldByVar.Subscribers == 1,
                 "one live struggle and session remain after repeated manager replacements and direct restarts");

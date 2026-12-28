@@ -65,6 +65,14 @@ internal static class ChefMovement
         var chef = __instance;
         if (!chef.IsOwner || !chef.IsSpawned)
             return;
+        if (ChefStun.Active(chef))
+        {
+            // 清掉原有水平惯性并阻止本步加速。保留重力、镜头、手里已有的鼠和后缀的正常击退。
+            __state = (chef.Acceleration, chef.CrouchAcceleration, Vector3.zero);
+            chef.Acceleration = chef.CrouchAcceleration = 0;
+            chef.Velocity.x = chef.Velocity.z = 0;
+            return;
+        }
         int boost;
         bool current = LocalView.TryGetState(chef, out var state);
         if (current && state.Cloak != CloakPhase.None && state.CloakActor == chef.NetworkObjectId)

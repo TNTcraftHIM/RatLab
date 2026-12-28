@@ -37,7 +37,7 @@ function Test-RushRejection([string]$Role,[string]$Pattern,[string]$Replacement,
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RushRejection host 'channel=ratlab\.advanced\.v19' 'channel=ratlab.advanced.v16' 'channel='
+    Test-RushRejection host 'channel=ratlab\.advanced\.v20' 'channel=ratlab.advanced.v16' 'channel='
     Test-RushRejection $seats.Strongman ' payload=236 ' ' payload=218 ' 'payload='
     Test-RushRejection $seats.None ' saveHook=True ' ' saveHook=False ' 'saveHook=True'
     Test-RushRejection $seats.Strongman 'score=0->1 amount=100 energy=100' 'score=0->1 amount=100 energy=95' 'meal id='

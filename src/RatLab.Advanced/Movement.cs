@@ -123,10 +123,12 @@ internal static class Movement
         }
 
         bool trick = state.Job == Job.Trickster;
-        if (!trick && state.Job != Job.Fighter)
+        if (!trick && state.Job is not (Job.Fighter or Job.Strongman))
             return true;
         double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
-        if (!Flight.Active(remaining, trick ? Balance.BoostSeconds : Balance.StaminaSeconds))
+        float duration = state.Job == Job.Strongman ? Strongman.MealSeconds :
+            trick ? Balance.BoostSeconds : Balance.StaminaSeconds;
+        if (!Flight.Active(remaining, duration))
             return true;
 
         if (rat.IsStunnedOrDead() || rat.IsHeldByChef || (trick && (!Free(rat) || rat.HeldObject)))

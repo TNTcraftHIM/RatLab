@@ -6,24 +6,15 @@ namespace RatLab.Tests;
 public class ChaseTests
 {
     [Fact]
-    public void TenDistinctTapsInTheSameGrip()
+    public void AFailedReleaseCostsNothingAndOneSuccessfulEscapeSharesTheFighterBurst()
     {
-        var bar = new Struggle();
-        Assert.True(bar.Press(10, 3));
-        Assert.False(bar.Press(10, 3.05));
-        Assert.Equal(1, bar.Count(10, 3.1));
-        Assert.True(bar.Press(10, 3.2));
-        Assert.True(bar.Press(10, 3.4));
-        Assert.Equal(3, bar.Count(10, 3.4));
-        for (int tap = 4; tap <= 10; tap++)
-            Assert.True(bar.Press(10, 3 + (tap - 1) * .2));
-        Assert.Equal(10, Struggle.Required);
-        Assert.Equal(Struggle.Required, bar.Count(10, 4.8));
-        Assert.Equal(0, bar.Count(11, 4.8));
-        Assert.True(bar.Press(11, 4.9));
-        Assert.Equal(1, bar.Count(11, 4.9));
-        Assert.Equal(0, bar.Count(11, 6.2));
-        Assert.True(bar.Press(11, 6.2));
-        Assert.Equal(1, bar.Count(11, 6.2));
+        var cooldown = new Cooldowns();
+        Assert.False(cooldown.TryUse(Job.Fighter, 7, 70, 100, () => false));
+        Assert.Equal(0, cooldown.Wait(Job.Fighter, 7, 100));
+        Assert.Equal(0, cooldown.BoostUntil(Job.Fighter, 7, 70));
+        Assert.True(cooldown.TryUse(Job.Fighter, 7, 70, 101, () => true));
+        Assert.Equal(105, cooldown.BoostUntil(Job.Fighter, 7, 70));
+        Assert.False(cooldown.TryUse(Job.Fighter, 7, 70, 145.999, () => throw new System.InvalidOperationException()));
+        Assert.True(cooldown.TryUse(Job.Fighter, 7, 70, 146, () => true));
     }
 }

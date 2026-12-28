@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 插件接入的 85 次补丁注册
 
-v19 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 73 次，共涉及 73 个游戏方法。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
+v20 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 73 次，共涉及 73 个游戏方法。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -27,15 +27,15 @@ v19 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 73 次，共涉�
 | Advanced | CageDoorInteractable.InteractionTime | 属性读取后 | 厨师搬空笼使用 0.8 秒，保留老鼠救援时长 |
 | Advanced | CageDoorInteractable.GetStatusBarText | 后 | 厨师读条期间显示“正在搬笼” |
 | Advanced | CageDoorInteractable.CompleteStatusInteraction | 前 | 完成时按在线玩家当前控制的厨师复核，取消不计冷却，搬笼不触发开门、计分或成就 |
-| Advanced | ChefController.FixedUpdate | 前、后 | [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 本步按隐身阶段调整行走和蹲走加速度，渐隐和渐显为 20%，完全隐身为 130%。其他时候分别判定抱鼠或循迹加成。后缀恢复原值。大力士被抱时拉扯只影响厨师的横向受力和水平朝向。被冲锋撞到时，后缀另做有碰撞的水平位移，保留抓持 |
+| Advanced | ChefController.FixedUpdate | 前、后 | [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 本步按隐身阶段调整行走和蹲走加速度，渐隐和渐显为 20%，完全隐身为 130%。其他时候分别判定抱鼠或循迹加成。后缀恢复原值。大力士拉扯干扰厨师走向。强化冲锋或拉扯挣脱引起的眩晕期间，清除水平惯性、禁止加速，保留重力和视角。被冲锋撞到时，后缀另做有碰撞的水平位移，保留抓持 |
 | Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。被投出、冲锋或被弹起时，拥有者执行位移并跳过自身运动。定身时清除水平惯性与缓存跳跃，保留重力与落地。其余鼠按原规则处理缓降、攀墙和冲刺。追猎期间在后缀按实际冲刺消耗追加体力开销 |
 | Advanced | RatController.Update | 后 | [Movement.DiscardRootedJump](../src/RatLab.Advanced/Movement.cs) 在本人被定身时清除 `inputJumpStart` 和 `inputJumpEnd`，避免解禁后自动起跳 |
 | Advanced | RatEatable.IncrementFoodEatenServerRpc | 前 | 即食与读条吃完后都走此处。房主在放手前核对持有人，按食物编号去重。大力士按 `FoodAmount` 充能，内鬼每份最多减 3 秒报点剩余冷却，保留原版计分 |
 | Advanced | Mousetrap.IsHittingAnything | 前 | 强化开启且原夹已归房主管理时，用原版夹口和图层查询，写回命中结果与 `out RatController rc`。优先命中能受伤的鼠，忽略手持物和补饱食的食物。其它散落物能触发警报。关闭时走原版 |
-| Advanced | RatReviveInteractable.CanBeInteractedBy | 后 | 受伤鼠醒来后，附近空手队友仍可为它处理夹伤，沿用原版瞄准和读条 |
-| Advanced | RatReviveInteractable.GetText | 后 | 按目标是否仍在眩晕显示“扶起队友并处理夹伤”或“处理夹伤” |
-| Advanced | RatReviveInteractable.GetStatusBarText | 后 | 读条文字随目标状态切换 |
-| Advanced | RatReviveInteractable.CompleteStatusInteraction | 前 | 房主复核操作者、目标、距离与遮挡。成功处理夹伤时，只有仍在眩晕的目标继续走原版救醒 |
+| Advanced | RatReviveInteractable.CanBeInteractedBy | 后 | 受伤鼠醒来后，附近空手队友仍可为它处理夹伤。扶起和处理夹伤优先，其他合格目标可向空手大力士提供吃鼠操作 |
+| Advanced | RatReviveInteractable.GetText | 后 | 按目标是否仍在眩晕显示“扶起队友并处理夹伤”或“处理夹伤”。吃鼠区分活鼠和鼠尸 |
+| Advanced | RatReviveInteractable.GetStatusBarText | 后 | 读条文字随目标状态切换，吃鼠时显示“正在吃鼠” |
+| Advanced | RatReviveInteractable.CompleteStatusInteraction | 前 | 房主复核操作者、目标、距离与遮挡。[吃鼠](../src/RatLab.Advanced/Devour.cs)须复核开始时的意图和目标状态，成功处理夹伤时只有仍在眩晕的目标继续走原版救醒 |
 | Advanced | Placeable.CanBeInteractedBy | 后 | 只为能操作的空手厨师提供已触发鼠夹的原地复位。夹口被压住时不提供 |
 | Advanced | Placeable.GetText | 后 | 瞄准可复位的原夹时替换放置提示 |
 | Advanced | Placeable.CompleteInstantInteraction | 前 | 复位借用原版计时交互请求，跳过放手和传送。手持鼠夹时仍按原版放置 |

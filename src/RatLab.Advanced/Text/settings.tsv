@@ -53,7 +53,7 @@ skill.acceleration	冲刺加速度（%）	Sprint accel. %
 skill.decoy	分身时长	Decoy duration
 skill.fighter-cd	格斗共用冷却	Shared brawl CD
 skill.stamina	无限体力时长	Infinite stamina
-skill.escape	挣脱按键次数	Escape presses
+skill.escape	拉扯挣脱次数	Tugs to escape
 skill.glide-cost	滑翔耗体 %/秒	Glide drain %/s
 skill.glide-drop	滑翔下降速度	Glide fall speed
 skill.glide-speed	滑翔水平加速 %	Glide thrust %
@@ -82,12 +82,12 @@ skill.echo	听声标记	Echo mark time
 skill.breath	屏息时长	Hold breath time
 skill.breath-cd	屏息冷却	Hold breath CD
 skill.cage-cd	搬笼冷却	Move cage CD
-skill.strong-note	{0}吃东西攒力量，最多存 100 点	{0} gains Power from food, up to 100.
+skill.strong-note	{0}吃鼠后 15 秒冲刺免耗，冲锋能撞晕厨师	{0} gets 15s of free sprint and stunning rushes after eating a rat.
 skill.strong-cd	冲锋冷却	Rush cooldown
 skill.strong-cost	冲锋耗能	Rush cost
 skill.push-distance	击退厨师（米）	Chef knockback (m)
 skill.pull-cost	拉扯耗能	Tug cost
-skill.rush-note	空手冲锋，被抱时可连按拉扯厨师	Rush empty-handed. Tap repeatedly to tug when held.
+skill.rush-note	拉扯够次数就能挣脱，厨师会晕 1 秒	Finish all tugs to escape and stun the chef for 1s.
 skill.hunt-note	{0}循迹时，每关一鼠再快 5%，最多算 {1} 只	{0} gains 5% speed per caged rat, up to {1}.
 skill.hunt-time	追猎时长	Hunt duration
 skill.hunt-speed	循迹加速 %	Trail speed %

@@ -348,14 +348,18 @@ internal static class NativeHud
         float hunt, bool boosted, CloakPhase cloak)
     {
         bool hunting = chef && state.Style == ChefStyle.Hunter && hunt > 0;
-        bool freeSprint = boosted && state.Job == Job.Fighter;
+        bool freeSprint = boosted && state.Job is Job.Fighter or Job.Strongman;
         int cloakSpeed = CloakRules.SpeedPercent(cloak);
-        if (cloakSpeed != 0)
+        if (chef && ChefStun.Active(chef))
+            _boost.Draw(ref bottom, "strong.stun", negative: true);
+        else if (cloakSpeed != 0)
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
         else if (chef && chef.HeldRat && state.CarryBoost > 0)
             _boost.Draw(ref bottom, "chef.carry", state.CarryBoost);
         else if (hunting && !chef.IsHoldingItem && Hunt.OnTrail)
             _boost.Draw(ref bottom, "hunt.faster", HuntRules.Speed(state.HuntTier));
+        else if (freeSprint && state.Job == Job.Strongman)
+            _boost.Draw(ref bottom, "strong.fed", Mathf.CeilToInt(Left(state.BoostUntil, rat.NetworkManager.ServerTime.Time)));
         else if (freeSprint)
             _boost.Draw(ref bottom, "fighter.active");
         else if (boosted && state.Job == Job.Trickster && !rat.HeldObject && RatStatus.Free(rat))
@@ -662,8 +666,6 @@ internal static class NativeHud
         }
         if (chef && winding)
             ratio = signal / (cue == Cue.FollowWindup ? Listen.FollowWindup : Listen.Windup);
-        if (straining)
-            ratio = state.Struggle / (float)Struggle.Required;
         if (decoy > 0)
             ratio = decoy / Balance.ScarecrowSeconds;
         if (!straining && state.Job is Job.Trickster or Job.Fighter && active > 0f)
@@ -680,7 +682,7 @@ internal static class NativeHud
             tint = Coral;
         if (state.Job == Job.Strongman)
         {
-            ratio = state.Energy / 100f;
+            ratio = tug ? state.Struggle / (float)Struggle.Required : state.Energy / 100f;
             tint = lowPower ? Coral : cooling ? Amber : Speed;
         }
         if (hunting)
@@ -734,7 +736,7 @@ internal static class NativeHud
                 key = null;
             }
             if (straining)
-                value = Text.Format("meter.struggle", state.Struggle, Struggle.Required);
+                value = Text["action.escape"];
             if (decoy > 0)
                 value = Text.Format("meter.decoy", decoy);
             if (grip > 0)
@@ -891,7 +893,8 @@ internal static class NativeHud
             hint = hint == null ? value : Text.Format("label.pair", value, hint);
         string key = ActionPrompt("Taunt", action);
         _primary.Label(key == null ? Words.JobName(Job.Strongman) : action,
-            Text.Format("meter.power", Mathf.FloorToInt(state.Energy)), key);
+            tug ? Text.Format("meter.struggle", state.Struggle, Struggle.Required) :
+                Text.Format("meter.power", Mathf.FloorToInt(state.Energy)), key);
         HudArt.Set(_hint, hint);
     }
 
@@ -1172,13 +1175,14 @@ internal static class NativeHud
     private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh)
     {
         // 稻草人按当前视线逐帧显示。视线中断或报警后立即撤下，不走敲锅的响铃和延时消息。
-        if (cue == Cue.Watched)
+        if (cue is Cue.Watched or Cue.Devour)
         {
             _pending = null;
             HudArt.Visible(_callout, true);
             if (refresh)
             {
-                HudArt.Set(_warning, Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f));
+                HudArt.Set(_warning, cue == Cue.Devour ? Text["strong.danger"] :
+                    Text.Format("sentry.watched", Mathf.CeilToInt(signal * 10f) / 10f));
                 _warning.color = Coral;
                 _callout.localScale = Vector3.one;
             }
@@ -1342,7 +1346,7 @@ internal static class NativeHud
         {
             Job.None when s.RotationAt > 0 => Text["wildcard.idle"],
             Job.Fighter when s.EscapeLock > 0 => Text["fighter.immune"],
-            Job.Fighter when mouse.IsHeldByChef => Text.Format("fighter.struggle", Struggle.Required),
+            Job.Fighter when mouse.IsHeldByChef => Text["fighter.struggle"],
             Job.Fighter => Text.Format("fighter.ready", Balance.StaminaSeconds),
             Job.Trickster => Text.Format("trickster.ready", Balance.BoostSeconds),
             Job.Scout => Text["scout.ready"],
