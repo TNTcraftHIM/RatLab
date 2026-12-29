@@ -56,7 +56,7 @@ public sealed partial class TrioProbe
         int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         int pour = data[pos + 140];
         if (sender != NetworkManager.ServerClientId || epoch == 0 || epoch != _observedEpoch ||
-            (PourScenario ? pour > 117 || (oven | toilet | door) != 0 : pour != 0) ||
+            (PourScenario ? pour > 117 || (oven | toilet | door) != 0 : pour != 0) || (SinkScenario && _latestPacked != 0) ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
             !(door is <= 3 or >= 8 and <= 90) || !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
             _wireBad++;
@@ -108,8 +108,15 @@ public sealed partial class TrioProbe
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
         string[] keys = { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour" };
         string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛", "别让这杯溢了" };
+        if (SinkScenario)
+        {
+            Require(config.TryGetEntry<bool>("Match", "GoalSinks", out var sinkOption) && sinkOption.Value == Host,
+                "only the host enables both faucets");
+            keys = keys.Append("GoalSinks").ToArray();
+            titles = titles.Append("两边放水").ToArray();
+        }
         int index = 0;
-        foreach (int mask in ThirdCard ? new[] { PoolMask } : PaperRound ? new[] { 7 } : new[] { 5, 4, 0, 2, 3, 7, 5 })
+        foreach (int mask in ThirdCard || SinkScenario ? new[] { PoolMask } : PaperRound ? new[] { 7 } : new[] { 5, 4, 0, 2, 3, 7, 5 })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");

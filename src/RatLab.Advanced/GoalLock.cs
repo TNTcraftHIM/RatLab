@@ -62,6 +62,8 @@ internal static class GoalLock
             return false;
         if (target is BeerTapInteractable && ServiceTask.Revealed(ServiceTask.Pour))
             return true;
+        if (target is OpenFaucetInteractable && ServiceTask.Revealed(ServiceTask.Sinks))
+            return true;
         if (target is CandleInteractable)
             return ServiceTask.Revealed(ServiceTask.Candles) ||
                 GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);

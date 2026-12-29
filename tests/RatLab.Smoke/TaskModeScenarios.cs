@@ -219,9 +219,10 @@ internal static partial class Scenarios
                     "only a missing task setting inherits the imported role switch");
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "GoalPour")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Match", "GoalSinks")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value,
-                    "upgraded presets leave priority, pouring, bait alerts and the wisp disabled");
+                    "upgraded presets leave priority, pouring, both faucets, bait alerts and the wisp disabled");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }

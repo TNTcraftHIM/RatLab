@@ -434,7 +434,8 @@ class CatalogueTests(unittest.TestCase):
                                        ("Toilets", "Toilets", "ServiceGoals.CanClog"),
                                        ("Doors", "Doors", "ServiceGoals.CanUseDoors"),
                                        ("Candles", "Candles", "TableCandles.TryPrepare"),
-                                       ("Pour", "Pour", "ServicePour.TryPrepare")])
+                                       ("Pour", "Pour", "ServicePour.TryPrepare"),
+                                       ("Sinks", "Sinks", "ServiceSinks.TryPrepare")])
         ids = [task for task, _, _ in offers]
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
         self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals | (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None))",
@@ -453,6 +454,9 @@ class CatalogueTests(unittest.TestCase):
         pour = (advanced / "Rules/MeteredPour.cs").read_text(encoding="utf-8")
         marks = dict(re.findall(r"\b(\w+Marks)\s*=\s*(\d+)", pour))
         names["Pour"] = labels["pour.short"].format(marks["MinMarks"], marks["MaxMarks"])
+        sinks = (advanced / "Rules/FaucetHold.cs").read_text(encoding="utf-8")
+        duration = int(re.search(r"\bSeconds\s*=\s*(\d+)", sinks)[1])
+        names["Sinks"] = labels["sinks.short"].split(" · ")[0]
         self.assertEqual(set(cards), set(names.values()))
         for task, name in names.items():
             card = cards[name]
@@ -467,6 +471,10 @@ class CatalogueTests(unittest.TestCase):
         pour_card = cards[names["Pour"]]
         self.assertIn("ServicePour.TryPrepare", pour_card["source"])
         self.assertIn(f'{marks["SipMarks"]} 格', pour_card["play"] + pour_card["counter"])
+        sinks_card = cards[names["Sinks"]]
+        self.assertIn("ServiceSinks.TryPrepare", sinks_card["source"])
+        self.assertIn(f"同时放水累计 {duration} 秒", sinks_card["play"])
+        self.assertIn(f"累计 {duration} 秒", settings["pool.sinks-note"].format(duration))
         self.assertIn(f"{{0}}/{len(offers)}", settings["map.goals"])
 
     def test_intro_lock_and_food_values_follow_game_defaults(self):
@@ -553,7 +561,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 81, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 82, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -588,7 +596,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertEqual(binding.endswith(", false);"), key != "Puzzles")
             self.assertEqual(sum(row["name"] == title for row in self.ideas), 1)
         self.assertEqual(sum(value.startswith(page) for value in index.values()), 4)
-        self.assertEqual(sum(value.startswith(home) for value in index.values()), 19)
+        self.assertEqual(sum(value.startswith(home) for value in index.values()), 20)
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -638,13 +646,13 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertIn("bool initial = true", host)
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
-                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Doors", "Candles", "Pour")))
+                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Doors", "Candles", "Pour", "Sinks")))
         for parent, prefix, label, keys in groups:
             path = "房间规则 → 职业与任务 → 原版任务增强 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
             for item in keys:
                 self.assertTrue(index[f"[Match] {prefix}{item}"].startswith(path))
-                initial = ", false" if item in {"Priority", "Candles", "Pour"} else ""
+                initial = ", false" if item in {"Priority", "Candles", "Pour", "Sinks"} else ""
                 self.assertIn(f'_{item.lower()} = new Option(config, "Match", "{prefix}{item}", "{label}.{item.lower()}"{initial});', host)
         rooms = root / "extensions/RatLab.Rooms"
         plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")

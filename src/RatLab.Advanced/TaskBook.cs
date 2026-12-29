@@ -17,7 +17,8 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Toilets}_completed"] = "toilets.complete",
         [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
         [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete",
-        [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete"
+        [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
+        [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -93,7 +94,7 @@ internal static class TaskBook
     {
         __result = goal switch
         {
-            ServiceTask.Ovens => Location.Multiple,
+            ServiceTask.Ovens or ServiceTask.Sinks => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles => Location.MainRestaurant,
@@ -118,6 +119,8 @@ internal static class TaskBook
             status = 3;
         if (completed && goal == ServiceTask.Pour)
             status = MeteredPour.Complete;
+        if (completed && goal == ServiceTask.Sinks)
+            status = FaucetHold.Seconds << 2;
         __result = "• " + Caption(goal, status, preferShort && !completed);
         if (addLocation && goal == ServiceTask.Candles)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
@@ -161,6 +164,19 @@ internal static class TaskBook
         return brief ? next : next + "\n" + Copy.Format("pour.target", MeteredPour.MinMarks, MeteredPour.MaxMarks);
     }
 
+    private static string Sinks(int status, bool brief)
+    {
+        int seconds = status >> 2;
+        string key = seconds >= FaucetHold.Seconds ? "sinks.ready" : (status & 3) switch
+        {
+            1 => "sinks.restroom",
+            2 => "sinks.kitchen",
+            3 => "sinks.running",
+            _ => brief ? "sinks.short" : "sinks.plan"
+        };
+        return Copy.Format(key, seconds, FaucetHold.Seconds);
+    }
+
     private static string Caption(GameGoal goal, int status, bool brief) => (goal, status) switch
     {
         (ServiceTask.Ovens, 9) => Copy["ovens.restart"],
@@ -170,6 +186,7 @@ internal static class TaskBook
         (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
         (ServiceTask.Toilets, _) => Toilets(status, brief),
         (ServiceTask.Pour, _) => Pour(status, brief),
+        (ServiceTask.Sinks, _) => Sinks(status, brief),
         (ServiceTask.Candles, 1) => Copy["candles.long"],
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],

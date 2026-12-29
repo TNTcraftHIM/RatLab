@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(ParameterSetName='Check')][switch]$CheckOnly,
     [Parameter(Mandatory,ParameterSetName='Launch')][switch]$Run,
-    [ValidateSet('Native','Expanded','Candles','Pour','All')][string]$Scenario = 'All',
+    [ValidateSet('Native','Expanded','Candles','Pour','Sinks','All')][string]$Scenario = 'All',
     [string]$SourceRoot = "$PSScriptRoot/../.."
 )
 $ErrorActionPreference = 'Stop'

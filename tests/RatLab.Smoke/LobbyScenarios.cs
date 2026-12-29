@@ -103,6 +103,7 @@ internal static partial class Scenarios
             MatchOption("GoalDoors").Value = false;
             MatchOption("GoalCandles").Value = true;
             MatchOption("GoalPour").Value = true;
+            MatchOption("GoalSinks").Value = true;
             MatchOption("PoisonAlarm").Value = true;
             JobSwitch(Job.Wisp).Value = true;
             expansion = 3;
@@ -117,6 +118,7 @@ internal static partial class Scenarios
             MatchOption("GoalDoors").Value = true;
             MatchOption("GoalCandles").Value = false;
             MatchOption("GoalPour").Value = false;
+            MatchOption("GoalSinks").Value = false;
             MatchOption("PoisonAlarm").Value = false;
             JobSwitch(Job.Wisp).Value = false;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
@@ -342,6 +344,7 @@ internal static partial class Scenarios
             Require(UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
                 !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles["厨房门留缝"] &&
                 UiProbe.Toggles["两桌吹烛"] && !Draw("两桌吹烛") && !MatchOption("GoalCandles").Value &&
+                UiProbe.Toggles["两边放水"] && !Draw("两边放水") && !MatchOption("GoalSinks").Value &&
                 UiProbe.Toggles["别让这杯溢了"] && !Draw("别让这杯溢了") && !MatchOption("GoalPour").Value &&
                 !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
                 "the guest can inspect a disabled feature but cannot edit its saved choices");
@@ -349,13 +352,15 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(copy["pool.priority-note"]) &&
                 !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
+                UiProbe.Toggles["Both faucets"] && UiProbe.Notes.Contains(copy.Format("pool.sinks-note", 8)) &&
+                !Draw("Both faucets") && !MatchOption("GoalSinks").Value &&
                 UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(copy.Format("pool.pour-note", 85, 100, 15)) &&
                 !Draw("Don't spill it") && !MatchOption("GoalPour").Value, "translated host options remain read-only");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["两桌吹烛"] && !UiProbe.Toggles["别让这杯溢了"] &&
-                UiProbe.Toggles.Values.Count(v => v) == 3 && UiProbe.Notes.Any(n => n.Contains("3/5")), "an incoming preset refreshes the open nested task page");
+            Require(UiProbe.Toggles.Count == 7 && !UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["两桌吹烛"] && !UiProbe.Toggles["别让这杯溢了"] &&
+                UiProbe.Toggles.Values.Count(v => v) == 3 && UiProbe.Notes.Any(n => n.Contains("3/6")), "an incoming preset refreshes the open nested task page");
             BackToPage("原版任务增强");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();

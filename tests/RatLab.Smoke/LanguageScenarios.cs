@@ -220,11 +220,12 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+        Require(UiProbe.Toggles.Count == 7 && !UiProbe.Toggles["Prioritize extra tasks"] &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
             UiProbe.Toggles["Kitchen doors"] && !UiProbe.Toggles["Candles at two tables"] && UiProbe.Notes.Contains(settings["pool.candles-note"]) &&
             !UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(settings.Format("pool.pour-note", 85, 100, 15)) &&
-            UiProbe.Notes.Exists(n => n.Contains("Selected 3/5")) &&
+            !UiProbe.Toggles["Both faucets"] && UiProbe.Notes.Contains(settings.Format("pool.sinks-note", 8)) &&
+            UiProbe.Notes.Exists(n => n.Contains("Selected 3/6")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
             "the English task page uses the live counts and duration");
         BackToPage("Vanilla Task Enhancements");

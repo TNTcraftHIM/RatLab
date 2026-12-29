@@ -171,7 +171,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 81 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 85 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)

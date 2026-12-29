@@ -148,7 +148,7 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K 和 P会用到练习柜，切回等号后检查柜体和碰撞均已移除。
 
-真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v26 插件（0.0.26），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、五项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时和两桌吹烛的去重与计分。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v26 插件（0.0.26），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、六项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时、两桌吹烛的去重与计分和两边放水中断后续计。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
@@ -181,6 +181,7 @@ $lobby = './.artifacts/v26-lobby'
 ./tests/RatLab.GoalsPair/run.ps1 -Destination $goals -Scenario All -Run
 ./tests/RatLab.GoalsPair/run.ps1 -Destination $goals -Scenario Candles -Run
 ./tests/RatLab.GoalsPair/run.ps1 -Destination $goals -Scenario Pour -Run
+./tests/RatLab.GoalsPair/run.ps1 -Destination $goals -Scenario Sinks -Run
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario Terrain -Run
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario Mix -Run
 ./tests/RatLab.RoomsPair/run.ps1 -Destination $maps -Scenario ScreenMatrix -Run
@@ -189,11 +190,12 @@ $lobby = './.artifacts/v26-lobby'
 
 | 入口 | 判定依据 |
 | --- | --- |
-| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 使用 `-Maps` 准备后，`All` 包含同包、客机缺件与地图三组。六插件共 89 个配置键，Advanced 81 个、QoL 3 个、Rooms 5 个。分开核对职业、任务两项开关和桌间隔断四档，检查短局提示、切回后的预设、中英文详情、逐级返回、客机只读以及配置未被写入 |
+| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 使用 `-Maps` 准备后，`All` 包含同包、客机缺件与地图三组。六插件共 90 个配置键，Advanced 82 个、QoL 3 个、Rooms 5 个。分开核对职业、任务两项开关和桌间隔断四档，检查短局提示、切回后的预设、中英文详情、逐级返回、客机只读以及配置未被写入 |
 | [职业双端](../tests/RatLab.LocalPair/README.md) | 侦察员与隐行者换边、断开重连共三局。房主两项总开关均开，保留任务点和法阵换位。检查 `Phase.Match`、234 字节状态包、38 项参数和末字节 `Features = 0`。核对 `FighterTugs` 为房主指定的 12，客机本地为 6。对照角色归属、铃声、隐身与 8 秒冷却。静音不能证明听感 |
-| [任务双端](../tests/RatLab.GoalsPair/README.md) | `All` 分别启动 `Native` 和 `Expanded`，每批有独立代号。两端关闭职业，房主单开任务。启用时核对 `Phase.Tasks`、`Features = 7`，原版站点与法阵不动。`Native` 前两局交换鼠厨核对电线判题颜色、整线与断线材质、原网格碰撞、推瓶和密码，第三局关闭任务检查恢复。`Expanded` 两局核对双炉、双厕八团纸、锁定暂停与换门重计。两批均关闭两桌吹烛和「别让这杯溢了」。测试锁定设为 3 秒，正式默认 30 秒且关闭 |
+| [任务双端](../tests/RatLab.GoalsPair/README.md) | `All` 分别启动 `Native` 和 `Expanded`，每批有独立代号。两端关闭职业，房主单开任务。启用时核对 `Phase.Tasks`、`Features = 7`，原版站点与法阵不动。`Native` 前两局交换鼠厨核对电线判题颜色、整线与断线材质、原网格碰撞、推瓶和密码，第三局关闭任务检查恢复。`Expanded` 两局核对双炉、双厕八团纸、锁定暂停与换门重计。两批均关闭两桌吹烛、「别让这杯溢了」和「两边放水」。测试锁定设为 3 秒，正式默认 30 秒且关闭 |
 | [两桌吹烛双端](../tests/RatLab.GoalsPair/README.md#两桌吹烛-candles) | `Candles` 须另选，分别从双人桌和长桌开始。查未揭晓、两次锁定、同桌型重发、第二支计分和原法阵蜡烛。探针定位到桌面，不能替代从出生点寻路 |
 | [别让这杯溢了双端](../tests/RatLab.GoalsPair/README.md) | `Pour` 须另选。查锁定期间的杯量、饮酒减量、鼠和厨师分别关完酒头后的得分归属、返厅清理 |
+| [两边放水双端](../tests/RatLab.GoalsPair/SinkRound.cs) | `Sinks` 须另选。查单开不累计、两边水位同步、厨师关水、重开续计、满 8 秒后自动关水与计分、返厅清理 |
 | [地图双端](../tests/RatLab.RoomsPair/README.md) | `Terrain` 检查六间扩建房的普通、节日主题与回原图。`Mix` 核对单开职业或任务、进短局与恢复。`AdvancedConflict` 核对双开预设与坏图回退。`MissingChallenge` 查地图回执不齐。`NativeBell` 查扩建时原位敲铃。`All` 不覆盖所有场景。`Interrupt`、`PlayerMaps`、`Matrix` 等需另选 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
@@ -242,7 +244,7 @@ $trio = './.artifacts/v26-trio'
 
 `[Skills]` 的 `Scarecrow=10` 表示守望者的稻草人默认存在 10 秒，`WarningTenths=18` 仍表示敲锅预警 1.8 秒。升级保留旧配置。只调整稻草人时长可单独改这一项，点击“应用本版平衡（8 项）”会同时恢复[指定的 8 项](design.md#技能参数)。
 
-在“职业对抗 → 老鼠职业 → 格斗家”可调“挣脱所需按键（次）”，对应 `[Skills]` 的 `FighterTugs=10`。每两次有效输入拉扯一次。界面只选 2～30 内的偶数，手写配置先限制范围再向下取偶数。追猎改在“职业对抗 → 厨师流派 → 追猎者”，对应 `HuntSeconds=20`、`HuntSpeed=25`、`HuntPressure=15`。[范围与单位](design.md#技能参数)按界面显示。“应用本版平衡（8 项）”保留这些值。`[Match]` 下 `Traps`（鼠夹与受伤）随职业总开关，`Puzzles` 和 `ExpandedGoals` 随任务总开关，这三个子项默认开。任务内容中的 `ShuffleCables`、`BottleWeight`、`SafeSum` 初始均关。扩展任务池中的 `GoalOvens`、`GoalToilets`、`GoalDoors` 默认开，`GoalCandles`、`GoalPour` 和 `GoalPriority`（扩展任务优先）默认关。职业对抗的 `[Match] PoisonAlarm` 和 `[Rats] Wisp` 也默认关。
+在“职业对抗 → 老鼠职业 → 格斗家”可调“挣脱所需按键（次）”，对应 `[Skills]` 的 `FighterTugs=10`。每两次有效输入拉扯一次。界面只选 2～30 内的偶数，手写配置先限制范围再向下取偶数。追猎改在“职业对抗 → 厨师流派 → 追猎者”，对应 `HuntSeconds=20`、`HuntSpeed=25`、`HuntPressure=15`。[范围与单位](design.md#技能参数)按界面显示。“应用本版平衡（8 项）”保留这些值。`[Match]` 下 `Traps`（鼠夹与受伤）随职业总开关，`Puzzles` 和 `ExpandedGoals` 随任务总开关，这三个子项默认开。任务内容中的 `ShuffleCables`、`BottleWeight`、`SafeSum` 初始均关。扩展任务池中的 `GoalOvens`、`GoalToilets`、`GoalDoors` 默认开，`GoalCandles`、`GoalPour`、`GoalSinks` 和 `GoalPriority`（扩展任务优先）默认关。职业对抗的 `[Match] PoisonAlarm` 和 `[Rats] Wisp` 也默认关。
 
 | 现象 | 先看什么 | 下一步 |
 | --- | --- | --- |
@@ -283,6 +285,7 @@ $trio = './.artifacts/v26-trio'
 | 队友暂时不能操作 | 被模仿的活队友只能跟随镜头观战和说话。确认是否已解除伪装 | 若解除后仍无法控制，记录双方当前身体、抓持、换招和断线时点，对照 [Frame 两个身体编号](protocol.md#frame) |
 | 扩展任务或新变体没有出现 | 先确认当前在原版餐厅（包括扩建或桌间隔断），再核对“原版任务增强”、扩展池或“任务内容”的具体开关，以及开局前全员同版 Advanced 报告 | 扩展任务仍须符合场景与抽签条件。三种变体核对 `Features` 的掩码值 1、2、4。纯任务局缺报告时沿用原版，不应有任务会话。职业局缺报告时仍可见职业 |
 | 开了扩展任务优先仍没有接酒 | 按 Tab 查开局两项。若已有其他扩展任务，或两项都在录像带、安眠药和保险箱之中，开局清单就不再调整 | 检查勾选的任务、酒头是否就绪、原版清单含备用位是否已抽到放空啤酒。见[扩展任务池](design.md#扩展任务池) |
+| 两边放水不计时 | 先按 Tab 确认已揭晓、没有任务锁定，检查厨房和洗手间的龙头是否都开着 | 单开不计时。两处 `FillAmountVar` 应同步，每累计整秒增加 1/8。客机查两处 `IsOpenVar`，房主查[计时](../src/RatLab.Advanced/Rules/FaucetHold.cs)。该任务不占 `TaskProgress` |
 | 向两个马桶投纸后进度没变 | 任务已揭晓且未锁定，纸团须由鼠放手落进未满的一侧 | 两厕各 4 团，共 8 团。检查原版任务冲突、马桶与纸团供给，房主只补剩余交付量与全场存量之间的差额，累计补发不设上限。手持纸仍算存量 |
 | 吹灭两支仍是 1/2 | 查任务书中的桌型和锁定状态 | [两桌吹烛](design.md#两桌吹烛)只认双人桌和长桌各一支。检查先灭的桌型、另一端的 `IsOnVar` 和短清单。任务编号为 1004。“别让这杯溢了”（1005）使用 `TaskProgress` 最高字节，和两桌吹烛的进度无关 |
 | 厨房门留缝后没有开始计时 | 东、北、西三扇厨房门中至少两扇留小缝，大开不算 | 若原先已有两条缝，先关到不足两条，再由鼠方重新操作。同两扇门连续保持 8 秒，锁定会暂停 |

@@ -14,7 +14,7 @@ public sealed partial class TrioProbe
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
     private const GameGoal Candles = (GameGoal)1004, Pour = (GameGoal)1005;
     private static bool ThirdCard => CandleScenario || PourScenario;
-    private static bool PriorityOpening => Scenario == "Expanded" && _round == 1;
+    private static bool PriorityOpening => SinkScenario || Scenario == "Expanded" && _round == 1;
     private static readonly GameGoal[] ThirdStock =
         { GameGoal.PushBottle, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
     private static readonly GameGoal[] CandleDeck =
@@ -25,13 +25,13 @@ public sealed partial class TrioProbe
         { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
     private static readonly GameGoal[] NativeStock =
         { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
-    private static GameGoal[] Stock => Native ? NativeStock : ThirdCard ? ThirdStock : ServiceStock;
-    private static GameGoal[] Expected => CandleScenario ? CandleDeck : PourScenario ? PourDeck :
+    private static GameGoal[] Stock => Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
+    private static GameGoal[] Expected => CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
         new[] { Ovens, _round == 1 ? GameGoal.RingBell : Toilets, Doors, GameGoal.HackComputer };
     private static bool _drawing;
     private static int _stockDraws, _draws;
     private static readonly ulong[] Papers = new ulong[8];
-    private static int PoolMask => PourScenario ? 16 : CandleScenario ? 8 : !Native && _round == 1 ? 5 : 7;
+    private static int PoolMask => SinkScenario ? 32 : PourScenario ? 16 : CandleScenario ? 8 : !Native && _round == 1 ? 5 : 7;
     private static Type _supplyType;
     private static int _poolSeed, _poolSize, _clogCalls;
     private static bool _canClog, _poolVerified;
@@ -60,11 +60,13 @@ public sealed partial class TrioProbe
         {
             config.SaveOnConfigSet = false;
             Set("GoalPriority", PriorityOpening);
-            Set("GoalOvens", !ThirdCard);
-            Set("GoalToilets", !ThirdCard && _round == 2);
-            Set("GoalDoors", !ThirdCard);
+            Set("GoalOvens", !ThirdCard && !SinkScenario);
+            Set("GoalToilets", !ThirdCard && !SinkScenario && _round == 2);
+            Set("GoalDoors", !ThirdCard && !SinkScenario);
             Set("GoalCandles", CandleScenario);
             Set("GoalPour", PourScenario);
+            if (SinkScenario)
+                Set("GoalSinks", true);
         }
         finally { config.SaveOnConfigSet = persist; }
         var settings = Read(plugin, "_settings");
@@ -161,6 +163,22 @@ public sealed partial class TrioProbe
             _draws != 0 || game.InTestModeVar.Value || !Deck().SequenceEqual(Stock) ||
             __args.Length != 2 || Convert.ToInt32(__args[1]) != (PoolMask | (PriorityOpening ? 1 << 30 : 0)))
             throw new InvalidOperationException("Unexpected production draw: " + string.Join(",", Deck()));
+        if (SinkScenario)
+        {
+            _poolSize = game.GetPickableGoals().Count;
+            for (int seed = 1; seed <= 2000; seed++)
+            {
+                Random.InitState(seed);
+                int ordinary = Random.Range(0, _poolSize + 1);
+                if (ordinary < Stock.Length || Random.Range(0, 2) != 1)
+                    continue;
+                Log($"SINK-DRAW stock={string.Join(",", Stock.Select(g => (int)g))} count={_poolSize} seed={seed} ordinary={ordinary} pool={PoolMask}");
+                _draws++;
+                Random.InitState(seed);
+                return;
+            }
+            throw new InvalidOperationException("No priority seed for the second main slot.");
+        }
         if (ThirdCard)
         {
             _poolSize = game.GetPickableGoals().Count;
@@ -223,6 +241,12 @@ public sealed partial class TrioProbe
     {
         if (Native)
             return;
+        if (SinkScenario)
+        {
+            Require(Deck().SequenceEqual(SinkDeck) && _clogCalls == 0, "priority adds faucets to the second slot after a miss");
+            _poolVerified = true;
+            return;
+        }
         if (ThirdCard)
         {
             string card = PourScenario ? "pour" : "candle";

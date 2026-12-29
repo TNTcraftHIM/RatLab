@@ -51,7 +51,7 @@ internal sealed class HostOptions
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets, _doors, _candles, _pour;
+    private readonly Option _priority, _ovens, _toilets, _doors, _candles, _pour, _sinks;
     private readonly Option _puzzles, _cables, _bottle, _sum;
     private readonly Option _poisonAlarm;
     private readonly Option _all, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
@@ -85,6 +85,7 @@ internal sealed class HostOptions
         _doors = new Option(config, "Match", "GoalDoors", "pool.doors");
         _candles = new Option(config, "Match", "GoalCandles", "pool.candles", false);
         _pour = new Option(config, "Match", "GoalPour", "pool.pour", false);
+        _sinks = new Option(config, "Match", "GoalSinks", "pool.sinks", false);
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _puzzles = new Option(config, "Match", "Puzzles", "host.puzzles");
@@ -115,7 +116,8 @@ internal sealed class HostOptions
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
         (_doors.Enabled ? GoalPool.Doors : GoalPool.None) |
         (_candles.Enabled ? GoalPool.Candles : GoalPool.None) |
-        (_pour.Enabled ? GoalPool.Pour : GoalPool.None);
+        (_pour.Enabled ? GoalPool.Pour : GoalPool.None) |
+        (_sinks.Enabled ? GoalPool.Sinks : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool PuzzleVariants => Tasks && _puzzles.Enabled;
@@ -270,13 +272,15 @@ internal sealed class HostOptions
         panel.Note(Text.Label("pool.candles-note"));
         _pour.Draw(panel, reset);
         panel.Note(Text.Label("pool.pour-note", MeteredPour.MinMarks, MeteredPour.MaxMarks, MeteredPour.SipMarks));
+        _sinks.Draw(panel, reset);
+        panel.Note(Text.Label("pool.sinks-note", FaucetHold.Seconds));
         panel.Note(GoalSummary);
     }
 
     private Caption GoalSummary => !Tasks ? Text.Label("tasks.off") : !ExpandedGoals ? Text.Label("pool.off") :
         AllowedGoals == GoalPool.None ? Text.Label("pool.empty") :
         Text.Label("map.goals", (_ovens.Enabled ? 1 : 0) + (_toilets.Enabled ? 1 : 0) +
-            (_doors.Enabled ? 1 : 0) + (_candles.Enabled ? 1 : 0) + (_pour.Enabled ? 1 : 0));
+            (_doors.Enabled ? 1 : 0) + (_candles.Enabled ? 1 : 0) + (_pour.Enabled ? 1 : 0) + (_sinks.Enabled ? 1 : 0));
 
     private void TaskRules(Panel panel)
     {

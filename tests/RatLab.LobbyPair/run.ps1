@@ -72,7 +72,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/BottleWeight'] -ne "$(!$isHost)" -or $settings['Match/SafeSum'] -ne "$(!$isHost)" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Match/GoalPour'] -ne "$(!$isHost)" -or
-        $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
+        $settings['Match/GoalSinks'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
         $room['Room/Players'] -ne "$seats") {

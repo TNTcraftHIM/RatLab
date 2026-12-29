@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 89)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 93)
 };
 
 foreach (var item in expected)
@@ -545,7 +545,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(cards.Interfaces.Any(i => i.InterfaceType.FullName == "IGameGoalObject"),
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
-    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004), ("Pour", 1005) })
+    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004), ("Pour", 1005), ("Sinks", 1006) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
@@ -562,6 +562,25 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(completed, "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()", 0);
     Calls(completed, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
     const string input = "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
+    var faucet = RequireHook(patches, "System.Void OpenFaucetInteractable::__rpc_handler_1907421309" + input,
+        "HarmonyPrefix", "ServiceSinks", hasThis: false);
+    var confirmed = RequireHook(patches, faucet.Original.FullName, "HarmonyPostfix", "ServiceSinks", hasThis: false);
+    RequireHook(patches, "System.Boolean OpenFaucetInteractable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPrefix", "ServiceSinks");
+    RequireHook(patches, "System.Void SinkOverflow::Update()", "HarmonyTranspiler", "ServiceSinks");
+    var (toggle, matched) = CheckActorRequest(faucet, "ToggleOpenFaucetServerRpc");
+    var state = faucet.Handler.Parameters.Single(p => p.Name == "__state");
+    Require(Calls(faucet.Handler, "System.Void Unity.Netcode.FastBufferReader::Seek(System.Int32)")[0].Offset > matched.Offset &&
+        state.IsOut && state.ParameterType is ByReferenceType snapshot &&
+        confirmed.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == snapshot.ElementType.FullName),
+        "The stock faucet toggle must read the unconsumed request before its new state is observed.");
+    var flip = Calls(toggle, "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)")[0];
+    Require(toggle.Body.Instructions.Any(i => i.Offset < flip.Offset && i.Operand is FieldReference
+    { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> SinkOverflow::IsOpenVar" } &&
+        LoadsField(i.Previous, "SinkOverflow OpenFaucetInteractable::sinkOverflow")) &&
+        flip.Previous?.OpCode.Code == Code.Ceq && flip.Previous.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        flip.Offset < Calls(toggle, "System.Void GameManager::ShowAlertClientRpc(UnityEngine.Vector3)")[0].Offset,
+        "Recheck the stock faucet switch and its opening alert.");
     var candles = RequireHook(patches, "System.Void CandleInteractable::__rpc_handler_1968221274" + input,
         "HarmonyPrefix", "TableCandles", hasThis: false);
     RequireHook(patches, "System.Boolean CandleInteractable::CanBeInteractedBy(PlayerController)",
@@ -623,7 +642,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         score.Previous?.OpCode.Code == Code.Ldc_I4_1, "Recheck how the original star and goal credit are settled.");
 }
 
-// 这三种原生交互只传一个角色引用。补丁先查实际发送者，再核对引用。
+// 这些原生交互只传一个角色引用。补丁先查实际发送者，再核对引用。
 static (MethodDefinition Rpc, Instruction Match) CheckActorRequest(Hook hook, string name)
 {
     const string read = "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<Unity.Netcode.NetworkBehaviourReference>" +
@@ -1340,6 +1359,14 @@ static void CheckTranspiler(MethodDefinition original)
             break;
         case "System.Void MusicPlayer::Update()":
             CheckMusic(original);
+            break;
+        case "System.Void SinkOverflow::Update()":
+            var owner = Calls(original, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+            var fill = Calls(original, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
+            var water = Calls(original, "System.Void UnityEngine.Transform::set_position(UnityEngine.Vector3)")[0];
+            Require(owner.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && owner.Next.Operand is Instruction visual &&
+                owner.Offset < fill.Offset && fill.Offset < visual.Offset && visual.Offset < water.Offset,
+                "Replacing the sink owner check must leave water rendering and sound active.");
             break;
         case "System.Void RatAnimation::LateUpdate()":
             Calls(original, "System.Boolean RatController::IsStunnedOrDead()", 4);

@@ -353,6 +353,15 @@
     "source": "RatLab.Advanced / ServiceTask.Draw · ServicePour.TryPrepare · ServicePour.Toggle · ServicePour.AfterSip · MeteredPour.Advance · MeteredPour.ConfirmTap · MeteredPour.ConfirmSip · TaskBook.Caption"
   },
   {
+    "name": "厨房和洗手间同时放水",
+    "title": "两边放水 · 扩展任务池",
+    "query": "开关水龙头",
+    "status": "进阶",
+    "play": "在「原版任务增强 → 扩展任务池」开启，默认关。任务揭晓后，打开厨房和洗手间的水龙头。只开一边时，清单会提示去哪里开另一边。两边同时放水累计 8 秒后自动关水，最后一次让两边同时出水的鼠得分。",
+    "counter": "厨师只能关水。关掉任意一边就暂停，重开后接着计时。清单和水位按整秒显示，不足一秒的进度也会保留。任务锁定时暂停计时，双方都不能开关。已抽中水槽溢出、堵马桶或安眠药时，本项不入池，备用任务也算。没有备用任务，或抽中燃气泄漏且笼子在厨房或笼位不明时，也会跳过。",
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceSinks.TryPrepare · ServiceSinks.BeforeToggle · ServiceSinks.AfterToggle · FaucetHold.Observe · TaskBook.Sinks"
+  },
+  {
     "name": "任务锁定",
     "query": "任务",
     "status": "进阶",

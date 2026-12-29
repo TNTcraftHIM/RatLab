@@ -279,6 +279,8 @@
 
 [吧台接酒](../src/RatLab.Advanced/ServicePour.cs)和原版放空啤酒互斥。房主核对原生开关请求的连接、当前身体、距离和把手。三只酒头共用一杯，按原生 `IsOpenVar` 还原开关，杯量只取房主同步的字节 140。房主按[实际流量](../src/RatLab.Advanced/Rules/MeteredPour.cs)结算，超出 100 格时向上取整显示，避免把超量报成可交杯。锁定期间暂停计量。超量时，房主只按对应酒流实际增加的醉意扣量，喝酒本身不交杯。关掉最后一只酒头才检查是否达标。
 
+[两边放水](../src/RatLab.Advanced/ServiceSinks.cs)使用任务编号 1006，不占 `TaskProgress`。房主按服务器时钟累计双开时间，两个水槽的原版 `FillAmountVar` 都等于已累计的整秒数除以 8。任务书从厨房水位还原累计整秒，按两处 `IsOpenVar` 提示还要去哪边开水。房主保留不足一秒的部分。满 8 秒关闭两个龙头，不写原版单槽的 `IsOverflownVar`。
+
 任务编号由房主同步。[任务卡](../src/RatLab.Advanced/TaskBook.cs)和短清单按本机[任务词表](../src/RatLab.Advanced/Text/tasks.tsv)显示具体操作与当前进度。双厕分开显示男女厕进度，一侧投满 4 团后提示另一侧。门缝足够时提示改为剩余秒数。任务文字的变化不会改变编号、抽签或计分规则。
 
 [操作警报](../src/RatLab.Advanced/ServiceAlerts.cs)沿用原版 `ShowAlertWithIdClientRpc`，厨师收到方向和声音。收到事件且任务进度匹配时，双方会短暂看到已操作的地点。相同地点 3 秒内不重复，文字提示至少间隔 4 秒。未揭晓、锁定或未确认操作时不报。不新增进阶消息。
@@ -298,7 +300,7 @@
 
 `FixedSites` 仅用于房主筛选原方案。`Walls = 1` 固定警报器与接线盒，`Equipment = 2` 固定设备并只选第 1 组，`Safe = 4` 单独固定保险箱时只选第 1、5、11、12 组。各组仍按原编号编码，不重新编号。六种有效范围见[换场表](design.md#餐厅换场)。
 
-`GoalPool` 的五个任务位分别为微波炉 1、双厕 2、厨房门 4、两桌吹烛 8、吧台接酒 16。`GoalPool.Priority = 1 << 30` 只控制房主的[开局抽法](design.md#扩展任务池)，不计入五项候选。关闭总开关或五项全关时不替换原任务。`FixedSites` 和 `GoalPool` 均不写入 `Features`，客机按原版同步的任务清单显示结果。
+`GoalPool` 的六个任务位分别为微波炉 1、双厕 2、厨房门 4、两桌吹烛 8、吧台接酒 16、两边放水 32。`GoalPool.Priority = 1 << 30` 只控制房主的[开局抽法](design.md#扩展任务池)，不计入六项候选。关闭总开关或六项全关时不替换原任务。`FixedSites` 和 `GoalPool` 均不写入 `Features`，客机按原版同步的任务清单显示结果。
 
 ### 任务内容与生效顺序
 

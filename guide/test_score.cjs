@@ -48,7 +48,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸", "让两扇厨房门留缝 8 秒",
-      "默认选中 3/5 项", "「两桌吹烛」默认关", "双人桌和长桌各吹灭一支蜡烛",
+      "默认选中 3/6 项", "「两桌吹烛」默认关", "双人桌和长桌各吹灭一支蜡烛",
+      "「两边放水」默认关", "同时放水累计 8 秒", "厨师只能关水", "关水暂停，重开继续",
       "「别让这杯溢了」默认关", "85～100 格", "厨师关完也算", "最多减 15 格", "115 格",
       "幽影鼠", "被动", "1.5 米/秒", "10%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
       "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
@@ -86,13 +87,14 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.ok(!stale, name + " stale text " + stale?.[0]);
     assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
-    assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[三四]项都关只抽原版|\b0–9\b|五种扩建/);
+    assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[三四五]项都关只抽原版|默认选中 3\/5 项|\b0–9\b|五种扩建/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建关闭",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 时生效",
-    "五项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
+    "六项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
+    "两边放水用 <code>GoalSinks</code>，默认关闭",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "开局前两项都没抽到扩展任务", "有可替换的主线", "不计入已选项数",
     "1 为原版餐厅加扩建，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals",
@@ -141,7 +143,7 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const [group, keys] of [
     ["任务内容", {Puzzles:"电脑题型混排", ShuffleCables:"咬线换位", BottleWeight:"酒瓶重量变化", SafeSum:"保险箱缺位提示"}],
     ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视和酒瓶", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝", GoalCandles:"两桌吹烛", GoalPour:"别让这杯溢了"}]
+    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝", GoalCandles:"两桌吹烛", GoalPour:"别让这杯溢了", GoalSinks:"两边放水"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
       const expected = "房间规则 → 职业与任务 → 原版任务增强 → " + group + " → " + label + "　·　[Match] " + key;
@@ -160,9 +162,9 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 桌间隔断 · 0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
   for (const [key, menu] of Object.entries(settings))
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
-  assert.equal(Object.keys(settings).length, 89);
+  assert.equal(Object.keys(settings).length, 90);
   assert.equal(search("地图与房间").split("\n").length, 5);
-  assert.equal(search("原版任务增强").split("\n").length, 19);
+  assert.equal(search("原版任务增强").split("\n").length, 20);
   assert.equal(search("职业对抗").split("\n").length, 62);
   assert.equal(search("厨师流派").split("\n").length, 13);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
@@ -206,6 +208,10 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.equal(pour.query, "放空啤酒");
   assert.match(pour.play, /默认关.*每秒加 5 格.*85～100 格.*厨师/);
   assert.match(pour.counter, /101～115 格.*最多减 15 格.*放空啤酒.*不入池/);
+  const sinks = task("厨房和洗手间同时放水");
+  assert.equal(sinks.query, "开关水龙头");
+  assert.match(sinks.play, /默认关.*同时放水累计 8 秒.*自动关水.*最后一次让两边同时出水的鼠得分/);
+  assert.match(sinks.counter, /厨师只能关水.*暂停.*接着计时.*不足一秒.*保留.*安眠药.*不入池/);
 });
 
 test("the fighter estimate pairs effective presses over the full even host range", () => {

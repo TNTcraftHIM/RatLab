@@ -51,9 +51,11 @@ function Test-GoalInput([string]$Station, [string[]]$Ids) {
 $native = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Native$' -Quiet)
 $candles = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Candles$' -Quiet)
 $pour = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Pour$' -Quiet)
+$sinks = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Sinks$' -Quiet)
 if ($native) { . "$PSScriptRoot/Check-NativeEvidence.ps1" }
 if ($candles) { . "$PSScriptRoot/Check-CandleEvidence.ps1" }
 if ($pour) { . "$PSScriptRoot/Check-PourEvidence.ps1" }
+if ($sinks) { . "$PSScriptRoot/Check-SinkEvidence.ps1" }
 foreach ($role in 'host','one') {
     if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
     $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
@@ -70,7 +72,11 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
     Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.26 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
-    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour)$')
+    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour|Sinks)$')
+    if ($sinks) {
+        Test-SinkRecords
+        continue
+    }
     if ($pour) {
         Test-PourRecords
         continue
@@ -262,5 +268,6 @@ foreach ($role in 'host','one') {
 }
 if ($candles) { Write-Host "Verified candle tasks token=$Token, both orders, four locks and six native scores." }
 elseif ($pour) { Write-Host "Verified pouring token=$Token, rat and chef closes, one rescue, four locks and six native scores." }
+elseif ($sinks) { Write-Host "Verified faucets token=$Token, both opening orders, chef interruptions, four locks and six native scores." }
 elseif ($native) { Write-Host "Verified native tasks token=$Token, two enhanced rounds, stock control and six awards." }
 else { Write-Host "Verified Expanded26 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }

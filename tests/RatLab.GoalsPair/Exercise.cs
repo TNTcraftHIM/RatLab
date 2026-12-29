@@ -48,6 +48,8 @@ public sealed partial class TrioProbe
         Log($"diagnostic progress={Progress} state={Game.CurrentGameState.Value} epoch={Epoch} stars={Game.RestaurantRatingVar.Value} " +
             $"chosen={string.Join(",", Deck())} notices={Awards.Count} " +
             $"pages={string.Join("|", Pages.Select(p => DumpText(p.GoalText.text)))} todo={DumpText(Screen.TodoText.text)}");
+        if (SinkScenario)
+            DumpSinks();
     }
 
     private static int Points()
@@ -77,6 +79,7 @@ public sealed partial class TrioProbe
             Doors => "让两扇厨房门连续留缝满了 8 秒！",
             Candles => "吹灭了两桌的蜡烛！",
             Pour => "接好了这杯酒！",
+            Sinks => "让厨房和洗手间同时放够了水！",
             _ => null
         };
         bool title = suffix == null || __instance.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)

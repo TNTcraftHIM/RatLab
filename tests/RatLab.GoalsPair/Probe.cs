@@ -34,6 +34,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static bool Native => Scenario == "Native";
     private static bool CandleScenario => Scenario == "Candles";
     private static bool PourScenario => Scenario == "Pour";
+    private static bool SinkScenario => Scenario == "Sinks";
     private static int _round, _checks;
     private static float _deadline, _report;
     private static Type _task, _session, _local, _panel, _lobby, _restaurant, _goals;
@@ -157,6 +158,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 ObserveNative(harmony);
             if (CandleScenario)
                 ObserveCandles(harmony);
+            if (SinkScenario && Host)
+                harmony.Patch(AccessTools.Method(typeof(OpenFaucetInteractable), "__rpc_handler_1907421309"),
+                    postfix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveFaucet)));
             Put("start");
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} batch=True monitor=2 loopback=127.0.0.1:27841");
@@ -313,15 +317,15 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
             previous = Epoch;
             string identity = Native ? VerifyNativeWorld(enhanced) : CandleScenario ? VerifyCandles() :
-                PourScenario ? VerifyPour() : VerifyWorld();
+                PourScenario ? VerifyPour() : SinkScenario ? VerifySinks() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
             Require(PeerData("identity") == identity, "same world and chosen goals");
-            if (!Native && !ThirdCard)
+            if (!Native && !ThirdCard && !SinkScenario)
                 foreach (var wait in VerifySupply())
                     yield return wait;
             foreach (var wait in Native ? ExerciseNative(enhanced) : CandleScenario ? ExerciseCandles() :
-                PourScenario ? ExercisePour() : Exercise())
+                PourScenario ? ExercisePour() : SinkScenario ? ExerciseSinks() : Exercise())
                 yield return wait;
             if (Native)
                 VerifyNativeWire(enhanced, previous, actorId);
@@ -329,6 +333,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 VerifyCandleWire();
             else if (PourScenario)
                 VerifyPourWire();
+            else if (SinkScenario)
+                VerifySinkWire();
             else
                 VerifyWire();
             yield return Gate("done");
@@ -346,6 +352,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 VerifyCandleReset();
             if (PourScenario)
                 VerifyPourReset();
+            if (SinkScenario)
+                VerifySinkReset();
             yield return Gate("returned");
         }
         if (Host)
