@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
+using TMPro;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -10,6 +11,7 @@ namespace RatLab.Practice;
 internal static class PhoneRelay
 {
     internal const int PaperSite = 9;
+    private const int PrefixLength = 6;
     private static PhoneInteractable _phone;
     private static System.Action _restore;
     private static string _prefix, _language, _hint;
@@ -48,7 +50,9 @@ internal static class PhoneRelay
         try
         {
             _phone = phone;
-            _prefix = phone.WantedNumber.Substring(0, 6);
+            if (!ShowSuffix(paper, phone.WantedNumber))
+                return false;
+            _prefix = phone.WantedNumber.Substring(0, PrefixLength);
             _restore = Save(game, phone);
             phone.InputtedCode = LastInput(phone) = string.Empty;
             ResetTimer(phone) = WrongTimer(phone) = 0;
@@ -75,6 +79,24 @@ internal static class PhoneRelay
             if (!ready)
                 End();
         }
+    }
+
+    // 在本帧绘制前缩短 PhoneDial 创建的临时文字。电话仍核对十位，离课由 PhoneDial 一并撤下。
+    private static bool ShowSuffix(GameObject paper, string number)
+    {
+        var ink = System.Array.Find(paper.GetComponentsInChildren<TextMeshPro>(), text => text.text == number);
+        if (!ink)
+            return false;
+        string suffix = number.Substring(PrefixLength);
+        ink.text = suffix;
+        ink.ForceMeshUpdate();
+        var info = ink.textInfo;
+        if (info.characterCount != 4 || info.lineCount != 1 || ink.isTextOverflowing)
+            return false;
+        for (int i = 0; i < info.characterCount; i++)
+            if (!info.characterInfo[i].isVisible || info.characterInfo[i].character != suffix[i])
+                return false;
+        return true;
     }
 
     // 练习中原版不执行 CheckWinConditions。仅借用已完成集合划掉任务卡，不扣星或发奖。

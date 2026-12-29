@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using System.Text.RegularExpressions;
 using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
@@ -42,12 +43,26 @@ internal static partial class RoomChecks
         }
         var keys = phone.GetComponentsInChildren<PhoneButtonInteractable>();
         var stars = game.RestaurantRatingVar.Value;
-        string Number() => paper.GetComponentsInChildren<TextMeshPro>()
-            .FirstOrDefault(t => t.text?.Length == 10 && t.text.All(char.IsDigit))?.text;
+        // 本课只有一项任务。忽略 TMP 排版标记，所有可见数字都必须来自线索。
+        static string Digits(string text) => Regex.Replace(text ?? "", "<[^>]*>|[^0-9]", "");
+        string PaperDigits() => string.Concat(paper.GetComponentsInChildren<TextMeshPro>().Select(t => Digits(t.text)));
+        string CardText() => screen.PlanParent.GetComponentsInChildren<PlanElement>()
+            .FirstOrDefault(p => p.MyGoal == GameGoal.PrankCall)?.GoalText.text ?? "";
+        bool CardOpen() => Mathf.Abs(screen.TodoList.localScale.x - 1f) < .03f;
+        IEnumerator OpenCard()
+        {
+            // 截图会拖长下一帧，原生弹簧可能短时越过 1。等书页回到正常尺寸再读。
+            LayoutInput.Book = true;
+            float deadline = Time.unscaledTime + 2f;
+            do
+                yield return null;
+            while (!CardOpen() && Time.unscaledTime < deadline);
+            Check("the phone task card finishes opening", CardOpen());
+        }
         bool Fresh() => Round.Active && PhoneRelay.Active && !PhoneRelay.Completed && !Room.ShowSkills &&
             !phone.IsCompleted && !phone.CompletedBy && phone.InputtedCode == "" && !game.GoalCompleted(GameGoal.PrankCall) &&
-            phone.WantedNumber.Length == 10 && phone.WantedNumber == Number() &&
-            PhoneRelay.Hint.Contains(phone.WantedNumber.Substring(0, 6)) &&
+            mesh.sharedMaterial && mesh.sharedMaterial.name == "postitempty" && phone.WantedNumber.Length == 10 &&
+            PaperDigits() == phone.WantedNumber.Substring(6) && Digits(PhoneRelay.Hint) == phone.WantedNumber.Substring(0, 6) &&
             LayoutGoals().SequenceEqual(new[] { (int)GameGoal.PrankCall });
 
         Check("phone relay opens with one fresh task and ten native digits", Fresh() &&
@@ -62,28 +77,29 @@ internal static partial class RoomChecks
         var goals = LayoutGoals();
         var position = phone.transform.position;
         Check("phone relay returns the printed paper and phone to the hearth", !PhoneRelay.Active &&
-            material.name.StartsWith("postit_mom", System.StringComparison.Ordinal) && Number() == null &&
+            material.name.StartsWith("postit_mom", System.StringComparison.Ordinal) && PaperDigits() == "" &&
             GameGoal.PrankCall.GetGoalLocation() == Location.Hearth);
         Room.StartPhoneRelay();
         yield return Delay(.6f);
         try
         {
-            Check("bar telephone and visible office note use the current round's number", Fresh() &&
+            Check("office note shows only the last four digits of the bar telephone number", Fresh() &&
                 phone.WantedNumber == PhoneNumber.Draw(original, phone.SecretNumber, Session.Epoch) &&
                 GameGoal.PrankCall.GetGoalLocation() == Location.Bar && InFrame(mesh) &&
                 Vector3.Distance(paper.transform.position, Restaurant.Place(9)) < .5f &&
                 Vector3.Distance(phone.transform.position, Restaurant.Place(10)) < .3f);
             Snapshot("relay-paper");
-            LayoutInput.Book = true;
-            yield return Delay(.45f);
+            yield return OpenCard();
             string clue = PhoneRelay.Hint;
-            Check("Tab and the short list show both locations and the same six digits", clue.Length > 0 &&
-                clue.Contains(Restaurant.SiteName(9)) && !clue.Contains(phone.WantedNumber) &&
-                screen.TodoText.text == screen.GetGoalsText() && screen.TodoText.text.Contains(clue) &&
-                screen.TodoText.text.Contains(Restaurant.SiteName(10)) && screen.TodoList.localScale.x > .5f &&
-                screen.PlanParent.GetComponentsInChildren<PlanElement>().Any(p => p.MyGoal == GameGoal.PrankCall &&
-                    p.GoalText.text.Contains(clue) && p.GoalText.text.Contains(Restaurant.SiteName(10))) &&
+            string card = CardText();
+            string list = screen.TodoText.text;
+            bool Matched(string text) => Digits(text) == phone.WantedNumber.Substring(0, 6) &&
+                text.Contains(clue) && text.Contains(Restaurant.SiteName(10));
+            Check("Tab and the short list show both locations and only the first six digits",
+                Matched(card) && Matched(list) && list == screen.GetGoalsText() && clue.Contains(Restaurant.SiteName(9)) &&
                 !PlanElement.GetGoalText(GameGoal.PrankCall, preferShort: true).Contains(clue));
+            if (_failed != 0)
+                Room.Trace($"Phone relay card={card} list={list} clue={clue} scale={screen.TodoList.localScale.x}");
             Snapshot("relay-book");
             LayoutInput.Book = false;
             if (_failed != 0)
@@ -125,19 +141,21 @@ internal static partial class RoomChecks
             Check("retry begins with a partial number", phone.InputtedCode == "01");
             Room.Retry();
             yield return Delay(.55f);
-            Check("R clears input and rebuilds the card with exactly one printed number", Fresh() &&
+            string suffix = PaperDigits();
+            yield return OpenCard();
+            string prefix = Digits(CardText());
+            LayoutInput.Book = false;
+            Check("R clears input and the new card and note supply six plus four digits", Fresh() &&
                 Session.Epoch != epoch && phone.WantedNumber == PhoneNumber.Draw(original, phone.SecretNumber, Session.Epoch) &&
-                screen.TodoText.text.Contains(PhoneRelay.Hint) &&
-                paper.GetComponentsInChildren<TextMeshPro>().Count(t => t.text == phone.WantedNumber) == 1);
+                prefix.Length == 6 && suffix.Length == 4 && prefix + suffix == phone.WantedNumber &&
+                Digits(screen.TodoText.text) == prefix && screen.TodoText.text.Contains(PhoneRelay.Hint));
             if (_failed != 0)
                 yield break;
-            string paperNumber = Number();
             string currentClue = PhoneRelay.Hint;
             Exercises.FocusStation(2);
             yield return Delay(.35f);
-            yield return Dial(paperNumber);
-            LayoutInput.Book = true;
-            yield return Delay(.35f);
+            yield return Dial(prefix + suffix);
+            yield return OpenCard();
             Check("ten native digits complete and mark only the practice card without scoring",
                 PhoneRelay.Completed && phone.CompletedBy == rat && game.GoalCompleted(GameGoal.PrankCall) &&
                 game.RestaurantRatingVar.Value == stars && !keys.Any(k => k.CanBeInteractedBy(rat)) &&
@@ -160,6 +178,6 @@ internal static partial class RoomChecks
             !game.GoalCompleted(GameGoal.PrankCall) && !phone.IsCompleted && phone.WantedNumber == original &&
             phone.InputtedCode == "" && Near(phone.transform.position, position) &&
             Near(paper.transform.position, home.position) && Quaternion.Angle(paper.transform.rotation, home.rotation) < .1f &&
-            mesh.sharedMaterial == material && Number() == null && Restaurant.ClueText(GameGoal.PrankCall) == "");
+            mesh.sharedMaterial == material && PaperDigits() == "" && Restaurant.ClueText(GameGoal.PrankCall) == "");
     }
 }

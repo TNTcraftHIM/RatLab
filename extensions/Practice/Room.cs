@@ -729,7 +729,8 @@ public sealed class Room : BaseUnityPlugin
             Session.Style = ChefStyle.Cloak;
         Round.Id++;
         _tauntFrame = -1;
-        Session.Epoch = (uint)Round.Id;
+        // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
+        Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
         bool special = phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None || variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
