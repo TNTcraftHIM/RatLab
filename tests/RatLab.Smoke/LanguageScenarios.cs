@@ -48,10 +48,13 @@ internal static partial class Scenarios
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
-                names["style.gunslinger"] == "Gunslinger",
+                names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
             var choice = new TextTable(_advanced.GetType(), "choice");
+            Require(choice["style.exile"].Contains("Banish") && hud["action.exile"] == "Banish" &&
+                intro.Format("style.exile", "RT").Contains("RT") && intro["style.exile.tip"].Contains("Order Memory") &&
+                intro["style.exile.tip"].Contains("Lava Jump Rope"), "English uses the current Exiler binding and both course names");
             Require(choice["style.gunslinger"].Contains("bullet") &&
                 intro.Format("style.gunslinger", "Shift").Contains("Shift") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("Fire") &&
@@ -75,6 +78,10 @@ internal static partial class Scenarios
                 hud["listen.exposed"].Contains("after listening") && hud.Format("chef.listen", 1.8, 1.5).Contains("1.5"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
+                intro.Format("style.exile", "左 Shift").Contains("左 Shift") && hud["action.exile"] == "放逐" &&
+                intro["style.exile.tip"].Contains("记单") && intro["style.exile.tip"].Contains("跳绳"),
+                "the same Exiler controls and courses follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
                 intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
                 hud.Format("duel.active", 10, 3).Contains("剩 3 发") && hud["duel.win"].Contains("普通子弹") &&
@@ -197,10 +204,17 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 7 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
-            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] && !UiProbe.Toggles["Gunslinger"],
-            "the English style list preserves five enabled switches and the opt-in Gunslinger");
+            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
+            !UiProbe.Toggles["Gunslinger"] && !UiProbe.Toggles["Exiler"],
+            "the English style list preserves five enabled switches and two opt-in challenges");
+        OpenFeature("Exiler");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
+            UiProbe.Notes.Contains(settings["chef.exile-return"]) && settings["chef.exile-return"].Contains("20%") &&
+            !Draw("Reset this page"),
+            "the English Exiler detail covers the deadline and return");
+        BackToPage("Chef Styles");
         OpenFeature("Gunslinger");
         Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
             UiProbe.Notes.Exists(note => note.Contains("3 shots in 10s") && note.Contains("stunned for 3s")) && !Draw("Reset this page"),

@@ -9,7 +9,7 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV28IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesAppendExileAndKeepTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
             Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp };
@@ -17,16 +17,16 @@ public class RosterTests
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
         ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak,
-            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None, ChefStyle.Gunslinger };
+            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None, ChefStyle.Gunslinger, ChefStyle.Exile };
         Assert.Equal(styles, Enum.GetValues<ChefStyle>());
         for (int code = 0; code < styles.Length; code++)
             Assert.Equal(code, (int)styles[code]);
     }
 
     [Fact]
-    public void ProtocolV28HasTheExpectedFixedLayout()
+    public void ExileChannelAppendsToTheV28FixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v28", Session.Channel);
+        Assert.Equal("ratlab.advanced.v290", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -46,8 +46,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(296, Marshal.SizeOf<Frame>());
-        Assert.Equal(300, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(341, Marshal.SizeOf<Frame>());
+        Assert.Equal(345, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -93,6 +93,7 @@ public class RosterTests
         Offset(225, nameof(Frame.TrapMeters));
         Offset(229, nameof(Frame.Features));
         Offset(230, nameof(Frame.Duel));
+        Offset(296, nameof(Frame.Exile));
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
         OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
@@ -102,6 +103,45 @@ public class RosterTests
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
+    }
+
+    [Fact]
+    public void ExileStateAndReportHaveDistinctFixedWireLayouts()
+    {
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(ExileKind)));
+        ExileKind[] kinds = { ExileKind.None, ExileKind.Rope, ExileKind.Order };
+        Assert.Equal(kinds, Enum.GetValues<ExileKind>());
+        for (int i = 0; i < kinds.Length; i++)
+            Assert.Equal(i, (int)kinds[i]);
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(ExileEvent)));
+        ExileEvent[] events = { ExileEvent.None, ExileEvent.Entered, ExileEvent.Miss,
+            ExileEvent.Won, ExileEvent.Fell, ExileEvent.Cancelled };
+        Assert.Equal(events, Enum.GetValues<ExileEvent>());
+        for (int i = 0; i < events.Length; i++)
+            Assert.Equal(i, (int)events[i]);
+
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ExileState>());
+        Assert.Equal(45, Marshal.SizeOf<ExileState>());
+        Assert.Equal(45, Unsafe.SizeOf<ExileState>());
+        static void State(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<ExileState>(field).ToInt32());
+        State(0, nameof(ExileState.Kind));
+        State(1, nameof(ExileState.Seed));
+        State(5, nameof(ExileState.Chef));
+        State(13, nameof(ExileState.Rat));
+        State(21, nameof(ExileState.Until));
+        State(29, nameof(ExileState.RatX));
+        State(33, nameof(ExileState.RatY));
+        State(37, nameof(ExileState.RatZ));
+        State(41, nameof(ExileState.RatYaw));
+
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ExileReport>());
+        Assert.Equal(18, Marshal.SizeOf<ExileReport>());
+        Assert.Equal(22, sizeof(uint) + Unsafe.SizeOf<ExileReport>());
+        static void Report(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<ExileReport>(field).ToInt32());
+        Report(0, nameof(ExileReport.Rat));
+        Report(8, nameof(ExileReport.Until));
+        Report(16, nameof(ExileReport.Event));
+        Report(17, nameof(ExileReport.Misses));
     }
 
     [Fact]

@@ -286,8 +286,9 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value,
-                    "upgraded presets select both approved cards and leave priority, bait alerts, Wisp and Gunslinger disabled");
+                    !((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value,
+                    "upgraded presets select both approved cards and leave priority, bait alerts, Wisp, Gunslinger and Exiler disabled");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }

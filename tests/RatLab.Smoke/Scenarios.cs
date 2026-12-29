@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 300;
+    private const int FrameBytes = 345;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -91,6 +91,7 @@ internal static partial class Scenarios
                 CheckPoisonAlarm();
                 CheckWisp();
                 CheckDuel();
+                CheckExile();
             }
             else
                 CheckVanilla();
@@ -150,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.28", $"{name} matches the v28 API plugin version");
+            RatLab.API.Panel.Version == "0.0.290", $"{name} matches the isolated Exiler prototype version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -175,7 +176,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 75 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 76 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -225,9 +226,11 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 225 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 229 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 230 && Marshal.SizeOf<DuelState>() == 66 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 296 && Marshal.SizeOf<ExileState>() == 45 &&
+                sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.All == 7 && (int)Phase.Tasks == 2,
-                "the 300-byte v28 message preserves the v27 field layout including both trickster timers");
+                "the 345-byte message appends exile to the v28 frame and keeps both trickster timers");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -266,9 +269,11 @@ internal static partial class Scenarios
                 (int)Job.Wisp == 13 && Enum.GetValues(typeof(Job)).Length == 14 && JobDraw.Roles.Count() == 10 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Shepherd == 3 && (int)ChefStyle.Hunter == 4 && (int)ChefStyle.None == 5 &&
-                (int)ChefStyle.Gunslinger == 6 && Enum.GetValues(typeof(ChefStyle)).Length == 7 && JobDraw.Styles.SequenceEqual(new[]
+                (int)ChefStyle.Gunslinger == 6 && (int)ChefStyle.Exile == 7 &&
+                Enum.GetValues(typeof(ChefStyle)).Length == 8 && JobDraw.Styles.SequenceEqual(new[]
                 {
-                    ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Gunslinger
+                    ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter,
+                    ChefStyle.Gunslinger, ChefStyle.Exile
                 }) &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
@@ -279,7 +284,7 @@ internal static partial class Scenarios
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdSwap == 16 && (int)EffectKind.MoleMark == 17 &&
                 (int)EffectKind.PoisonAlarm == 18 && Enum.GetValues(typeof(EffectKind)).Length == 18,
-                "Gunslinger follows None and preserves the five style codes, eighteen effect codes and 36-byte cast");
+                "Exile follows Gunslinger and preserves the six style codes, eighteen effect codes and 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -679,12 +684,12 @@ internal static partial class Scenarios
                 !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenFeature("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
+            Require(UiProbe.Toggles.Count == 7 && UiProbe.Steps.Count == 0 &&
                 UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["枪手"] &&
-                Draw("枪手") && UiProbe.Toggles.Values.All(enabled => enabled) &&
-                Draw("恢复本页默认") && !UiProbe.Toggles["枪手"],
-                "Gunslinger alone defaults off and its independent switch resets to off");
+                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["枪手"] && !UiProbe.Toggles["放逐者"] &&
+                Draw("枪手") && !UiProbe.Toggles["放逐者"] && Draw("放逐者") && UiProbe.Toggles.Values.All(enabled => enabled) &&
+                Draw("恢复本页默认") && !UiProbe.Toggles["枪手"] && !UiProbe.Toggles["放逐者"],
+                "Gunslinger and Exiler are independent opt-in switches and reset to off");
             CheckSentryOptions();
             Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["牧羊人"] && Draw("恢复本页默认") &&
@@ -836,7 +841,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v28 session on the current channel");
+            "the host opens a session on the prototype channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

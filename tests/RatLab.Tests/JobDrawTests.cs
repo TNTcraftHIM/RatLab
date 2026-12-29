@@ -19,7 +19,8 @@ public class JobDrawTests
     {
         ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter
     };
-    private static readonly ChefStyle[] Styles = DefaultStyles.Append(ChefStyle.Gunslinger).ToArray();
+    private static readonly ChefStyle[] PublishedStyles = DefaultStyles.Append(ChefStyle.Gunslinger).ToArray();
+    private static readonly ChefStyle[] Styles = PublishedStyles.Append(ChefStyle.Exile).ToArray();
 
     private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Puppeteer);
 
@@ -149,27 +150,29 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void GuideAndHostOptionsCoverAllStylesButTheDefaultDrawKeepsFive()
+    public void ThePrototypeAddsOneOptInStyleToThePublishedListAndKeepsFiveDefaults()
     {
         using var stream = typeof(JobDrawTests).Assembly.GetManifestResourceStream("abilities.json");
         using var guide = JsonDocument.Parse(stream);
         var listed = guide.RootElement.EnumerateArray().Where(role => role.GetProperty("kind").GetString() == "style")
             .Select(role => role.GetProperty("id").GetString()).OrderBy(id => id);
-        Assert.Equal(Styles.Select(style => style.ToString().ToLowerInvariant()).OrderBy(id => id), listed);
+        Assert.Equal(PublishedStyles.Select(style => style.ToString().ToLowerInvariant()).OrderBy(id => id), listed);
         Assert.Equal(Styles, JobDraw.Styles);
         Assert.Equal(DefaultStyles, JobDraw.Styles.Where(JobDraw.EnabledByDefault));
         var draws = EveryDraw(pick => JobDraw.Chefs(new ulong[] { 0 }, 2, pick)[0]);
         Assert.Equal(DefaultStyles, draws);
     }
 
-    [Fact]
-    public void GunslingerCanBeTheOnlyStyleAgainstOneRatWithoutAnExtraChoice()
+    [Theory]
+    [InlineData((int)ChefStyle.Gunslinger)]
+    [InlineData((int)ChefStyle.Exile)]
+    public void AnOptInStyleCanBeTheOnlyStyleAgainstOneRatWithoutAnExtraChoice(int code)
     {
         static int Unexpected(int _) => throw new InvalidOperationException();
-        static bool OnlyGunslinger(ChefStyle style) => style == ChefStyle.Gunslinger;
-        var first = JobDraw.Chefs(new ulong[] { 7 }, 1, Unexpected, OnlyGunslinger)[7];
-        Assert.Equal(ChefStyle.Gunslinger, first);
-        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected, OnlyGunslinger).Count);
+        bool OnlySelected(ChefStyle style) => style == (ChefStyle)code;
+        var first = JobDraw.Chefs(new ulong[] { 7 }, 1, Unexpected, OnlySelected)[7];
+        Assert.Equal((ChefStyle)code, first);
+        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected, OnlySelected).Count);
         Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected).Count);
     }
 
@@ -183,14 +186,17 @@ public class JobDrawTests
     }
 
     [Theory]
-    [InlineData(2, false, 60)]
-    [InlineData(1, false, 24)]
-    [InlineData(2, true, 120)]
-    [InlineData(1, true, 60)]
-    public void ChefDrawAndDecodingPreserveEveryOrderedTriple(int rats, bool gunslinger, int expected)
+    [InlineData(2, 5, 60)]
+    [InlineData(1, 5, 24)]
+    [InlineData(2, 6, 120)]
+    [InlineData(1, 6, 60)]
+    [InlineData(2, 7, 210)]
+    [InlineData(1, 7, 120)]
+    public void ChefDrawAndDecodingPreserveEveryOrderedTriple(int rats, int styleCount, int expected)
     {
         var chef = new ulong[] { 7 };
-        Func<ChefStyle, bool> enabled = gunslinger ? _ => true : null;
+        var pool = Styles.Take(styleCount).ToArray();
+        Func<ChefStyle, bool> enabled = styleCount == DefaultStyles.Length ? null : pool.Contains;
         var triples = EveryDraw(pick =>
         {
             var first = JobDraw.Chefs(chef, rats, pick, enabled)[7];
@@ -209,7 +215,7 @@ public class JobDrawTests
             Assert.Equal(offer.At(3), received.At(3));
             return (received.At(1), received.At(2), received.At(3));
         }).ToArray();
-        var eligible = (gunslinger ? Styles : DefaultStyles).Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
+        var eligible = pool.Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
         var all = from a in eligible
                   from b in eligible
                   from c in eligible
@@ -300,13 +306,13 @@ public class JobDrawTests
             packet with { Y = (int)ChefStyle.None }
         })
             Assert.Equal(0, ChefOffer.Read(invalid, ChefStyle.Cloak).Count);
-        foreach (float bad in new[] { -1f, .5f, 7f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
+        foreach (float bad in new[] { -1f, .5f, 8f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
         {
             Assert.Equal(0, ChefOffer.Read(packet with { X = bad }, ChefStyle.Cloak).Count);
             Assert.Equal(0, ChefOffer.Read(packet with { Y = bad }, ChefStyle.Cloak).Count);
             Assert.Equal(0, ChefOffer.Read(packet with { Z = bad }, ChefStyle.Cloak).Count);
         }
-        Assert.Equal(0, ChefOffer.Read(packet with { X = 7 }, (ChefStyle)7).Count);
+        Assert.Equal(0, ChefOffer.Read(packet with { X = 8 }, (ChefStyle)8).Count);
     }
 
     [Fact]

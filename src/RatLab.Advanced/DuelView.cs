@@ -75,7 +75,9 @@ internal static class DuelView
             if (!GameManager.instance || !GameCamera.instance || !GameCanvas.instance ||
                 !network || !network.IsConnectedClient || network.ShutdownInProgress)
             {
-                Retreat(player, previous);
+                Retreat(player, player is ChefController ?
+                    new Vector3(previous.ChefX, previous.ChefY, previous.ChefZ) :
+                    new Vector3(previous.RatX, previous.RatY, previous.RatZ));
                 return;
             }
             if (player is ChefController chef && player.NetworkObjectId == previous.Chef)
@@ -90,14 +92,12 @@ internal static class DuelView
         }
     }
 
-    private static void Retreat(PlayerController player, DuelState previous)
+    internal static void Retreat(PlayerController player, Vector3 point)
     {
         var body = player.CharacterController;
         var enabled = body.enabled;
         body.enabled = false;
         var chef = player as ChefController;
-        var point = chef ? new Vector3(previous.ChefX, previous.ChefY, previous.ChefZ) :
-            new Vector3(previous.RatX, previous.RatY, previous.RatZ);
         body.transform.position = point;
         var visuals = chef ? chef.Visuals : ((RatController)player).AllVisuals;
         if (visuals)
@@ -106,7 +106,7 @@ internal static class DuelView
     }
 
     // 地图给的是地面。胶囊的世界尺寸包含缩放，鼠和不同姿态的厨师都保留自己的脚底偏移。
-    private static Vector3 Spawn(PlayerController player, Vector3 floor)
+    internal static Vector3 Spawn(PlayerController player, Vector3 floor)
     {
         var body = player.CharacterController;
         return floor + Vector3.up * (body.transform.position.y - body.bounds.min.y + .01f);
@@ -150,7 +150,7 @@ internal static class DuelView
         }
     }
 
-    private static void MoveRat(RatController rat, Vector3 point, Quaternion look)
+    internal static void MoveRat(RatController rat, Vector3 point, Quaternion look)
     {
         // 不沿用另一张地板的起跳高度，也不执行切场前缓存的跳跃。
         AccessTools.FieldRefAccess<RatController, float>(rat, "startJumpY") = point.y;

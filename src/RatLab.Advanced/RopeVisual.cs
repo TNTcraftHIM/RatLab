@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 // 绳子、轨道和熔岩共用餐厅木板的材质。按颜色合批，装饰不参与角色或镜头碰撞。
 internal sealed class RopeVisual

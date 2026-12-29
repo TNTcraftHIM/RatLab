@@ -60,6 +60,8 @@ chef.mole-food	内鬼每吃下相当于 {0}% 饱食度的食物，报点冷却�
 chef.hunter	空手追猎，循迹加速。对准脚印再按一次分析，立即标出那只鼠的位置，3 秒和 6 秒后各再报一次。	Hunt empty-handed for a speed boost along tracks. Aim at a track and press again to ping its owner now, in 3s and in 6s.
 chef.hunter.analysis	每次追猎只能分析一只鼠，没对准可重试。标记不跟着鼠移动，追猎结束就停止报点。	Analyze one rat per hunt. Missed the track? Try again. Pings stay in place and stop when the hunt ends.
 chef.gunslinger	持枪瞄准真人鼠决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得一发普通子弹。打空或超时，回场掉枪并眩晕 {2} 秒，枪内余弹保留。	Aim at a rat player, even with an empty gun. {1} shots in {0}s. Hit for +1 bullet. Miss all or time out and you drop the gun with its ammo, stunned for {2}s.
+chef.exile	空手瞄准能自由行动的真人鼠，按冲刺键放逐一只。随机挑战熔岩跳绳或记单，限时 {0} 秒。	Aim at a free rat player with empty hands and tap Sprint. Banish one rat at a time to Lava Jump Rope or Order Memory at random for up to {0}s.
+chef.exile-return	碰绳、按错或记单超时各算一次失误，第三次就回场。回场时每次失误扣 20% 饱食度，通关不补。	Each rope hit, wrong key or Order Memory timeout counts as one mistake. The third sends the rat back. Each costs 20% Fullness on return, with no refill for winning.
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
 chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
 chef.cage	空手对准关好的空笼，长按交互键换笼位。	Aim at a closed, empty cage with empty hands and hold Use to move it.
@@ -127,6 +129,6 @@ skill.hunt-note	每关一只鼠，循迹再快 5%，最多算 {0} 只。其余�
 skill.hunt-time	追猎时长（秒）	Hunt duration (s)
 skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
-skill.chef-note	回声者、守望者、追猎者、枪手和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger and mole pings use the starting rat count for cooldowns.
+skill.chef-note	回声者、守望者、追猎者、枪手、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger, Exiler and mole pings use the starting rat count for cooldowns.
 skill.rebalance	应用本版平衡（8 项）	Apply balance (8 values)
 skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、回声者 2 项和稻草人时长。	Restore only glide drain and descent, the 3 Medium values, both Echo values and scarecrow duration.

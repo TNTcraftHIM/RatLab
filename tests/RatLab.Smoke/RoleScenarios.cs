@@ -1117,10 +1117,11 @@ internal static partial class Scenarios
         BackToPage("厨师流派");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
+        Require(UiProbe.Toggles.Count == 7 && !UiProbe.Toggles["枪手"] && !UiProbe.Toggles["放逐者"] &&
+            UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
             HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
-            "the chef list reset restores all six quick switches without editing detail values");
+            "the chef list reset restores all seven quick switches without editing detail values");
         OpenFeature("守望者");
         Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "resetting Warden preserves Hunter");
@@ -1165,11 +1166,12 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null, "another client cannot send a match frame");
             messages.Inject(0, chef, "ratlab.advanced.v15");
+            messages.Inject(0, chef, "ratlab.advanced.v27");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
             foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211,
-                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 301 })
+                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 346 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -1189,9 +1191,11 @@ internal static partial class Scenarios
             Reject(104, BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (byte presses in new byte[] { 0, 1, 3, 9, 29, 31, 32 })
                 Reject(151, new[] { presses }, "the fighter must need an even number of presses from two to thirty");
-            Reject(96, BitConverter.GetBytes((int)ChefStyle.Gunslinger + 1), "unknown chef styles cannot open a guest session");
+            Reject(96, BitConverter.GetBytes((int)ChefStyle.Exile + 1), "unknown chef styles cannot open a guest session");
             Reject(230, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(231, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
+            Reject(296, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
+            Reject(297, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 175, 176 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
@@ -1447,8 +1451,9 @@ internal static partial class Scenarios
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(cloak.Value && shepherd.Value && hunter.Value &&
             !((ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Gunslinger))]).Value &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 8,
-            "the chef section binds six styles and two utilities before filtering");
+            !((ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Exile))]).Value &&
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 9,
+            "the chef section binds seven styles and two utilities before filtering");
         shepherd.Value = hunter.Value = false;
         if (_config == null)
         {

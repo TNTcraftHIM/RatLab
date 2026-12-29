@@ -377,8 +377,9 @@ internal static partial class Scenarios
             BackToPage("老鼠职业");
             BackToPage("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 6 && ChefPages.All(style => UiProbe.Toggles[style.Page] == (style.Key != "Gunslinger")) &&
-                !Draw("追猎者") && !Draw("枪手"), "the guest can see all six host switches and cannot change them");
+            Require(UiProbe.Toggles.Count == 7 &&
+                ChefPages.All(style => UiProbe.Toggles[style.Page] == (style.Key is not ("Gunslinger" or "Exile"))) &&
+                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者"), "the guest sees all seven read-only host switches");
             OpenFeature("隐行者");
             Require(UiProbe.Notes.Count > 1 && UiProbe.Steps.Count == 0, "description-only styles are readable");
             BackToPage("厨师流派");

@@ -443,6 +443,7 @@ public class RatController : PlayerController
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
     public int Teleports;
+    public int BodyMoves;
     private (Vector3 Point, Quaternion Rotation)? _delayedTeleport;
     public void MoveToCageClientRpc(Vector3 position, Quaternion rotation)
     {
@@ -459,6 +460,7 @@ public class RatController : PlayerController
     }
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        BodyMoves++;
         Velocity = Vector3.zero;
         CharacterController.transform.position = position;
         FirstPersonCameraPosition.rotation = rotation;

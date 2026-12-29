@@ -1,6 +1,6 @@
 namespace RatLab.Advanced;
 
-internal enum ChefStyle { Listen, Scarecrow, Cloak, Shepherd, Hunter, None, Gunslinger }
+internal enum ChefStyle { Listen, Scarecrow, Cloak, Shepherd, Hunter, None, Gunslinger, Exile }
 
 internal enum Job
 {

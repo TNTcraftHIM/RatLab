@@ -38,3 +38,5 @@ style.hunter	空手按 {0} 开始追猎，顺着脚印跑会加速	Press {0} emp
 style.hunter.tip	对准脚印再按 {0} 分析，每 3 秒标出那只鼠的位置，最多 3 次	Aim at a track and press {0} again to ping that rat every 3s, up to 3 times.
 style.gunslinger	持枪瞄准真人鼠，按 {0} 发起决斗。空枪也行	Aim your gun at a rat player and press {0} to duel. An empty gun works too.
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，打空或超时掉枪并眩晕 {2} 秒	Press {1} to fire. Hit for +1 bullet. Run out of shots or time and you drop the gun, stunned for {2}s.
+style.exile	空手瞄准能自由行动的真人鼠，按 {0} 放逐它	With empty hands, aim at a free rat player and press {0} to banish them.
+style.exile.tip	鼠随机去熔岩跳绳或记单，你留在餐厅继续抓鼠	The rat gets Lava Jump Rope or Order Memory at random. You keep hunting.

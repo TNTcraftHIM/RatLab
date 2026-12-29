@@ -133,8 +133,10 @@ internal static class DuelGun
         if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId)
             return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
                 actor.HeldObject == __instance;
-        return state.Phase != DuelPhase.Active || (__instance.NetworkObjectId != state.Gun &&
-            (!player.TryGet(out PlayerController holder) || !Duel.Contains(holder)));
+        if (state.Phase == DuelPhase.Active && __instance.NetworkObjectId == state.Gun)
+            return false;
+        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) ||
+            !player.TryGet(out PlayerController holder) || !Duel.Contains(holder);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]

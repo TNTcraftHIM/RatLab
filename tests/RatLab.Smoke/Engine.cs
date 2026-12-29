@@ -69,6 +69,9 @@ public static class UiProbe
     public static int Denials, DuelMisses;
     public static UnityEngine.Transform DuelRoom;
     public static (ulong Chef, ulong Rat)? DuelGhosts;
+    public static ulong? ExileGhost;
+    public static bool ExileRoom;
+    public static int OrderDirection = -1;
     public static readonly List<string> Notes = new();
     public static readonly HashSet<string> Buttons = new();
     public static readonly Dictionary<string, bool> Toggles = new();

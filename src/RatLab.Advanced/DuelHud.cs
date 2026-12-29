@@ -17,28 +17,29 @@ internal static partial class NativeHud
         Say(Text["duel.miss"], 1f);
     }
 
-    private static void DrawGunslinger(bool busy, bool cooling, string value, DuelPhase phase)
+    private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing)
     {
+        bool exile = style == ChefStyle.Exile;
         string action = null;
-        string hint = "";
+        string hint = exile && ongoing ? Text["exile.active"] : "";
         if (!cooling)
         {
-            // 房主可把冷却调得比决斗还短。结果消退前不能再发起下一场。
-            if (phase != DuelPhase.None)
+            // 房主可把冷却调得比挑战还短。结束前不能再发起下一场。
+            if (ongoing)
                 value = Text["blocked.unavailable"];
             else if (busy)
             {
-                value = Text["duel.gun"];
-                hint = Text["duel.equip"];
+                value = Text[exile ? "blocked.hands" : "duel.gun"];
+                hint = Text[exile ? "chef.empty-hands" : "duel.equip"];
             }
             else
             {
-                action = Text["action.duel"];
-                hint = Text["duel.aim"];
+                action = Text[exile ? "action.exile" : "action.duel"];
+                hint = Text[exile ? "exile.aim" : "duel.aim"];
             }
         }
         string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(ChefStyle.Gunslinger), key == null ? value : action, key);
+        _primary.Label(StyleName(style), key == null ? value : action, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

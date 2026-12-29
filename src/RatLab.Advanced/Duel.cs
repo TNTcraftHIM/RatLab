@@ -19,7 +19,9 @@ internal static class Duel
     internal static bool Contains(ulong actor)
     {
         var state = State;
-        return state.Phase == DuelPhase.Active && (state.Chef == actor || state.Rat == actor);
+        // 两种挑战共用餐厅交互、职业技能和目标筛选。放逐时只有鼠离场。
+        return (state.Phase == DuelPhase.Active && (state.Chef == actor || state.Rat == actor)) ||
+            Exile.Contains(actor);
     }
 
     internal static bool Stunned(ChefController chef)

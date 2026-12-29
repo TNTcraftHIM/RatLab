@@ -8,11 +8,11 @@ using UnityEngine.InputSystem;
 namespace RatLab.API;
 
 /// <summary>房主设置面板和本地提示。绘制事件中只在值变化时写配置。</summary>
-[BepInPlugin(Id, "Rat Lab Base API", Version)]
+[BepInPlugin(Id, "Rat Lab Base API · Exile Experiment", Version)]
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.28";
+    public const string Version = "0.0.290";
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }

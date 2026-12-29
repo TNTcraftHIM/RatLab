@@ -134,7 +134,7 @@ internal static partial class Scenarios
     private static readonly (string Page, string Key)[] ChefPages =
     {
         ("回声者", "Listen"), ("守望者", "Scarecrow"), ("隐行者", "Cloak"),
-        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger")
+        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger"), ("放逐者", "Exile")
     };
 
     private static void CheckBalancePreset(TextTable text)
@@ -183,12 +183,18 @@ internal static partial class Scenarios
                 $"{title} shows only its own numeric controls in the right units");
             if (controls.Length == 0)
             {
-                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
+                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" or "放逐者" &&
+                    !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
                     $"{title} offers an explanation without a meaningless reset");
                 if (title == "枪手")
                     Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
                         UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
                         "the Chinese description states the duel limits, gun drop and three-second stun");
+                if (title == "放逐者")
+                    Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
+                        UiProbe.Notes.Contains(text["chef.exile-return"]) && text["chef.exile-return"].Contains("20%") &&
+                        UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳绳") && note.Contains("记单")),
+                        "the Chinese Exiler detail names both courses and the shared deadline");
                 return;
             }
             foreach (var preset in controls)

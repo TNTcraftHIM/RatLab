@@ -258,6 +258,10 @@ internal sealed class SkillOptions
             case ChefStyle.Gunslinger:
                 panel.Note(Text.Label(key, DuelState.Seconds, DuelState.Shots, DuelState.StunSeconds));
                 return;
+            case ChefStyle.Exile:
+                panel.Note(Text.Label(key, ExileState.Seconds));
+                panel.Note(Text.Label("chef.exile-return"));
+                return;
         }
         Page(panel, _chefs[style], Text.Label(key));
         if (style == ChefStyle.Hunter)

@@ -55,14 +55,15 @@ internal static class Movement
         if (__instance is ChefController chef && Duel.Stunned(chef))
             __result = false;
         else if (__instance is RatController rat &&
-            (PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
+            (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
             __result = false;
     }
 
     // 最后一帧收到的跳跃可能到解除定身后的物理步才会执行。
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.Update))]
-    private static void DiscardRootedJump(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
+    private static void AfterInput(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
     {
+        ExileStage.KeepView(__instance);
         if ((___inputJumpStart || ___inputJumpEnd) && Rooted(__instance))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
@@ -106,9 +107,12 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
+        if (ExileStage.Move(rat, ref ___inputJumpStart, ref ___inputJumpEnd))
+            return true;
         if (Duel.Contains(rat))
         {
-            if (!rat.IsHeldByChef && !rat.IsStunnedOrDead() && rat.CanControlCharacter())
+            if (!Exile.Contains(rat.NetworkObjectId) && !rat.IsHeldByChef &&
+                !rat.IsStunnedOrDead() && rat.CanControlCharacter())
                 RunDuel(rat);
             return true;
         }

@@ -6,10 +6,10 @@ using Xunit;
 namespace RatLab.Tests.Transport;
 
 [Collection("Network transport")]
-public class SessionTests : IDisposable
+public partial class SessionTests : IDisposable
 {
     private const string PreviousChannel = TestProtocol.PreviousChannel;
-    private const int FrameBytes = 300;
+    private const int FrameBytes = 345;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -73,6 +73,7 @@ public class SessionTests : IDisposable
         Plugin.AimedRequests.Clear();
         Plugin.ReportRequests.Clear();
         Plugin.DuelRequests.Clear();
+        Plugin.ExileRequests.Clear();
         Jobs.EndedStruggles.Clear();
         Plugin.Exits = 0;
         LocalView.Received.Clear();
@@ -214,6 +215,7 @@ public class SessionTests : IDisposable
         {
             Tasks with { Job = Job.Fighter }, Tasks with { Style = ChefStyle.Listen }, Tasks with { TrapMeters = 0 },
             Tasks with { Duel = Arena }, Tasks with { Duel = new DuelState { Rat = 33 } },
+            Tasks with { Exile = Banishment }, Tasks with { Exile = new ExileState { Rat = 33 } },
             Tasks with { BreathWait = 0 }, Tasks with { BoostUntil = 1 }, Tasks with { EscapeLock = 1 },
             Tasks with { Wait = 1 }, Tasks with { GripLock = 1 }, Tasks with { Cooldown = 1 },
             Tasks with { Cue = Cue.Heard }, Tasks with { Sequence = 1 }, Tasks with { X = 1 },
@@ -263,6 +265,7 @@ public class SessionTests : IDisposable
             Session.RequestAimed(90);
             Session.RequestReport(Camera);
             Session.RequestDuel(Aim);
+            Session.RequestExile(Entered);
         }
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, false, TaskFeatures.All));
@@ -273,6 +276,7 @@ public class SessionTests : IDisposable
         Bus.Inject(7, Direction(epoch, 90));
         Bus.Inject(7, Encode(epoch, Camera));
         Bus.Inject(7, Encode(epoch, Aim));
+        Bus.Inject(7, Encode(epoch, Entered));
         Session.Emit(cast);
         Session.Emit(cast, 7);
         Assert.Empty(Plugin.ActionRequests);
@@ -280,6 +284,7 @@ public class SessionTests : IDisposable
         Assert.Empty(Plugin.AimedRequests);
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.DuelRequests);
+        Assert.Empty(Plugin.ExileRequests);
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
         Assert.True(Session.BeginMatch(true));
@@ -301,7 +306,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(82, cast));
         Assert.Equal(cast, Assert.Single(FieldEffects.Events));
         Press();
-        Assert.Equal(8, Bus.Sent.Count);
+        Assert.Equal(9, Bus.Sent.Count);
     }
 
     [Fact]
@@ -362,6 +367,7 @@ public class SessionTests : IDisposable
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.ReportRequests);
         Assert.Empty(Plugin.AimedRequests);
+        Assert.Empty(Plugin.ExileRequests);
         Assert.Empty(Bus.Sent);
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(7, Command(epoch, 0));
@@ -462,7 +468,8 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, frame with { Job = Job.Wildcard, RotationAt = 120 }));
         Bus.Inject(0, Encode(81, frame with { Job = (Job)(-1) }));
         Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)(-1) }));
-        Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)7 }));
+        Bus.Inject(0, Encode(81, frame with { Style = ChefStyle.Exile }));
+        Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)8 }));
         Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)99 }));
         Bus.Inject(0, Encode(81, frame with { CarryBoost = 36 }));
         Bus.Inject(0, Encode(81, frame with { Cue = (Cue)99 }));
@@ -1081,7 +1088,7 @@ public class SessionTests : IDisposable
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
             Match with { Features = (TaskFeatures)16 },
-            Match with { Style = (ChefStyle)7 },
+            Match with { Style = ChefStyle.Exile }, Match with { Job = Job.Chef, Style = (ChefStyle)8 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };
         foreach (var state in invalid)
@@ -1271,7 +1278,7 @@ public class SessionTests : IDisposable
             chef with { Style = ChefStyle.Hunter, HuntUntil = 82, HuntTier = 1 },
             chef with { Style = ChefStyle.None },
             Match with { Job = Job.Mole, MoleOwnerPlusOne = 8 },
-            chef with { Style = ChefStyle.Gunslinger }
+            chef with { Style = ChefStyle.Gunslinger }, chef with { Style = ChefStyle.Exile }
         };
         foreach (var state in states)
             Session.Send(7, state);
@@ -1283,6 +1290,7 @@ public class SessionTests : IDisposable
         Assert.Equal(11, BitConverter.ToInt32(Bus.Sent[3].Bytes, 24));
         Assert.Equal(8ul, BitConverter.ToUInt64(Bus.Sent[3].Bytes, 212));
         Assert.Equal(6, BitConverter.ToInt32(Bus.Sent[4].Bytes, 100));
+        Assert.Equal(7, BitConverter.ToInt32(Bus.Sent[5].Bytes, 100));
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
@@ -1608,6 +1616,7 @@ public class SessionTests : IDisposable
     [Theory]
     [InlineData((int)ChefStyle.None)]
     [InlineData((int)ChefStyle.Cloak)]
+    [InlineData((int)ChefStyle.Exile)]
     public void ChefOfferUsesOnePrivateCastAndCannotOpenOrCrossSessions(int third)
     {
         uint epoch = StartHostRound();
@@ -1881,7 +1890,7 @@ public class SessionTests : IDisposable
         {
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
-            Assert.Equal("ratlab.advanced.v28", packet.Channel);
+            Assert.Equal(TestProtocol.Channel, packet.Channel);
             Assert.Equal(45, packet.Bytes.Length);
         });
         Assert.Equal(0, Bus.Sent[0].Bytes[36]);
@@ -1954,7 +1963,8 @@ public class SessionTests : IDisposable
         Assert.Equal(Arena.ChefX, BitConverter.ToSingle(wire, 267));
         Assert.Equal(Arena.RatYaw, BitConverter.ToSingle(wire, 295));
         Assert.Equal(3, wire[299]);
-        Assert.Equal(new byte[66], Bus.Sent[^1].Bytes[234..]);
+        Assert.Equal(new byte[66], Bus.Sent[^1].Bytes[234..300]);
+        Assert.All(Bus.Sent, packet => Assert.Equal(new byte[45], packet.Bytes[300..]));
         LocalView.Received.Clear();
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
@@ -2032,6 +2042,7 @@ public class SessionTests : IDisposable
     [InlineData(234)]
     [InlineData(236)]
     [InlineData(237)]
+    [InlineData(300)]
     public void PreviousChannelAndRetiredLayoutsCannotStartOverwriteOrEndAMatch(int length)
     {
         SetClient();
@@ -2041,16 +2052,23 @@ public class SessionTests : IDisposable
         byte[] draft = [.. live[..177], 5, .. live[177..184], 5, 35, .. live[184..]];
         draft[155] = 20;
         Assert.Equal(237, draft.Length);
-        byte[] old = length == 234 ? live : draft[..length];
+        byte[] old = length switch
+        {
+            234 => live,
+            300 => Encode(81, Match with { Actor = 99, Duel = Arena })[..300],
+            _ => draft[..length]
+        };
         Bus.Inject(0, old, PreviousChannel);
         Bus.Inject(0, old);
         Bus.Inject(0, Encode(81, Match), PreviousChannel);
+        Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v27");
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
         Bus.Inject(0, old, PreviousChannel);
         Bus.Inject(0, old);
         Bus.Inject(0, [.. BitConverter.GetBytes(81u), .. new byte[length - 4]]);
         Bus.Inject(0, Encode(81, default(Frame)), PreviousChannel);
+        Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v27");
         Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Match, Assert.Single(LocalView.Received));
     }

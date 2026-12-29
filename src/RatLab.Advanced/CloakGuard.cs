@@ -26,6 +26,7 @@ internal static class CloakGuard
             chef.PossibleInteractables.Clear();
         else
         {
+            ExileGuard.HidePickup(chef);
             CageMove.OfferBody(chef);
             TrapSnare.OfferCarryReset(chef);
         }

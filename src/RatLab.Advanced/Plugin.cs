@@ -55,17 +55,24 @@ public sealed class Plugin : BaseUnityPlugin
         Session.Poll();
         if (LocalView.ActionPressed())
         {
-            ChefChoice.Dismiss();
             if (GameManager.instance.GetControlledPlayerController() is ChefController chef &&
-                LocalView.TryGetState(chef, out var state) && state.Style == ChefStyle.Gunslinger)
+                LocalView.TryGetState(chef, out var state) && ChefSkills.RequiresAim(state.Style))
             {
-                if (DuelAim.TryRequest(chef, out var request))
+                bool aimed = state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
+                    DuelAim.TryRequest(chef, out request);
+                if (aimed)
+                {
+                    ChefChoice.Dismiss();
                     Session.RequestDuel(request);
+                }
                 else
                     NativeHud.DuelMiss();
             }
             else
+            {
+                ChefChoice.Dismiss();
                 Session.RequestAction();
+            }
         }
         else
         {
@@ -126,10 +133,10 @@ public sealed class Plugin : BaseUnityPlugin
             else if (player is ChefController)
                 chefs.Add(id);
         }
-        // 对决需要两端都能建场和回程。缺报只从开局抽签和备选中移除枪手。
+        // 枪手与放逐者都需要各端能建场和回程。初抽与备选使用同一份开局条件。
         var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
-        bool canDuel = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
-        bool Allows(ChefStyle style) => (style != ChefStyle.Gunslinger || canDuel) && _settings.Allows(style);
+        bool canChallenge = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
+        bool Allows(ChefStyle style) => (canChallenge || !ChefSkills.RequiresAim(style)) && _settings.Allows(style);
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill),
             JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), _settings.Allows, _settings.QuickCarry);
@@ -178,6 +185,14 @@ public sealed class Plugin : BaseUnityPlugin
             return;
         bool changed = request.Shot == 0 ? ChefSkills.Challenge(chef, request) : Duel.Fire(chef, request);
         if (changed && CanUseRoles)
+            Broadcast(GameManager.instance);
+    }
+
+    internal static void RequestExile(ulong sender, ExileReport report)
+    {
+        if (!CanUseRoles || !report.Valid)
+            return;
+        if (Exile.Report(sender, report) && CanUseRoles)
             Broadcast(GameManager.instance);
     }
 

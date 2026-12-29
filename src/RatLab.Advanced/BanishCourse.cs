@@ -1,16 +1,15 @@
-using RatLab.Rooms;
 using UnityEngine;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal static class BanishCourse
 {
-    internal static readonly Vector3 Spawn = new(48, 2, 44);
-    private const float Drop = .32f, Radius = RopeRound.Radius;
+    internal static Vector3 Spawn => ExileStage.Spawn;
+    private const float Drop = ExileStage.Drop, Radius = RopeRound.Radius;
     private const float Half = 1.05f, Rail = 1.21f, Edge = -RopeRound.Step * (RopeRound.Limit - .5f);
     private const float Front = RopeRound.Front + .32f;
     private const int Iron = 0x302838, Steel = 0x635669, Brass = 0xe39d46, Twine = 0x59d7c8;
-    internal static float LavaY => Spawn.y - Drop;
+    internal static float LavaY => ExileStage.LavaY;
     private static GameObject _root;
     private static Transform _rope, _shadow, _cords, _arms;
     private static RopeVisual _art;
@@ -18,16 +17,21 @@ internal static class BanishCourse
 
     internal static void Build(RopeRound game)
     {
-        Clear();
-        _root = new GameObject("RatLab · Banish");
+        _root = new GameObject(game == null ? "RatLab · Orders" : "RatLab · Banish");
         _root.SetActive(false);
-        try
+        var root = _root.transform;
+        var room = new GameObject("RatLab · Room").transform;
+        room.SetParent(root, false);
+        room.position = Spawn;
+        if (game == null)
+            DuelStageRoom.Build(room, cover: false);
+        else
         {
-            var root = _root.transform;
             // 原房地板直接承接落进熔岩的鼠，木台只有一块连续的承重面。
-            var wood = TrialRoom.BuildShell(root, Spawn + new Vector3(0, -Drop, -.60f), "plankje (4)");
+            room.position += new Vector3(0, -Drop, -.60f);
+            var wood = DuelStageRoom.Build(room, cover: false, prop: "plankje (4)");
             _root.AddComponent<SurfaceData>().MySurfaceType = SurfaceType.Wood;
-            NativeRoomComposer.Panel(root, wood, Quaternion.LookRotation(Vector3.up, Vector3.back),
+            DuelStageRoom.Panel(root, wood, Quaternion.LookRotation(Vector3.up, Vector3.back),
                 Spawn + new Vector3(0, -Drop * .5f, (Front + Edge) * .5f), new Vector3(Half * 2, Drop, Front - Edge));
             _art = new RopeVisual(root, wood.GetComponent<MeshRenderer>().sharedMaterial);
             _art.Lava(.006f - Drop);
@@ -36,14 +40,9 @@ internal static class BanishCourse
             Deck();
             Cable();
             Draw(game);
-            _root.SetActive(true);
-            Physics.SyncTransforms();
         }
-        catch
-        {
-            Clear();
-            throw;
-        }
+        _root.SetActive(true);
+        Physics.SyncTransforms();
     }
 
     internal static void Clear()

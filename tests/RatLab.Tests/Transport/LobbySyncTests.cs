@@ -13,7 +13,7 @@ namespace RatLab.Tests.Transport;
 [Collection("Network transport")]
 public sealed class LobbySyncTests : IDisposable
 {
-    private const string Version = "0.0.28";
+    private const string Version = "0.0.290";
     private const string Api = "ratlab.api=" + Version;
     private const string Local = "ratlab.advanced=" + Version + "|" + Api;
     private readonly NetworkManager _net = new() { IsHost = true };
@@ -250,11 +250,12 @@ public sealed class LobbySyncTests : IDisposable
         Assert.Equal("new", LobbySync.Snapshot);
     }
 
-    [Fact]
-    public void ExpandedGoalsAndGunslingerRequireTheSameLoadedVersionOnEveryCurrentConnection()
+    [Theory]
+    [InlineData("0.0.27")]
+    [InlineData("0.0.28")]
+    public void ExpandedGoalsAndChallengesRequireTheSameLoadedVersionOnEveryCurrentConnection(string previous)
     {
         const string module = "ratlab.advanced";
-        const string previous = "0.0.27";
         Poll(0);
         Assert.False(LobbySync.AllHave(module, Version));
         Bus.Inject(7, Packet(1, 1, Api), TestProtocol.Lobby);
