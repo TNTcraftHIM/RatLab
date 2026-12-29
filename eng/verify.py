@@ -25,6 +25,7 @@ def main():
     run(*python, "guide/build.py")
     run(*python, "RatLabTheory/labs/tasks/odds.py", "--check")
     if not args.content_only:
+        run("node", "eng/install-card/check-files.test.mjs")
         run("node", "guide/test_score.cjs")
         run("node", "RatLabTheory/labs/check-cage.cjs")
         run("node", "RatLabTheory/labs/draw/check.cjs")

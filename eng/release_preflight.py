@@ -80,7 +80,10 @@ def check_content(name, data):
 def inspect_bundle(path, digest, loader):
     if path.name != package.BUNDLE:
         raise ValueError(f"Expected the current friends bundle {package.BUNDLE}")
-    data = read_file(path, "friends ZIP")
+    return inspect_bytes(read_file(path, "friends ZIP"), digest, loader)
+
+
+def inspect_bytes(data, digest, loader):
     actual = sha256(data).hexdigest()
     if actual != digest.lower():
         raise ValueError(f"Friends ZIP checksum mismatch. Actual SHA-256 {actual}")

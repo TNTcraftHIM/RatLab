@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>安装文件核对 · Rat Lab</title>
+<style>
+:root{--ink:#153b32;--green:#14604b;--soft:#51695e;--mint:#e5f1e6;--gold:#ffd473;--rust:#904217;--line:#cbd9cb;--paper:#faf9f1}
+*{box-sizing:border-box}
+:root:lang(zh) .en,:root:lang(en) .zh,[hidden]{display:none}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+:root:lang(en) body{font-family:"Segoe UI",system-ui,sans-serif;line-height:1.5}
+h1,h2,p,ul{margin:0}
+h1{font-size:clamp(28px,4vw,38px);margin:5px 0 9px;line-height:1.22}
+h2{font-size:20px;line-height:1.35}
+code,kbd{font:600 .93em/1.45 Consolas,monospace;overflow-wrap:anywhere}
+button{font:inherit;font-size:15px;font-weight:600;line-height:1.4;background:none;cursor:pointer;border:1px solid;border-radius:7px;min-height:44px;padding:8px 15px}
+button:focus-visible{outline:3px solid #d87918;outline-offset:4px}
+.wrap{width:min(944px,100% - 40px);margin:auto}
+header{background:var(--ink);color:#fffef8;padding:24px 0 46px}
+.mast{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:0 26px}
+.mast h1,.mast p,.brand{grid-column:1}
+.brand{font:700 14px/1.5 Arial,sans-serif;letter-spacing:.09em;color:var(--gold)}
+.art{grid-area:1/2/4/3;width:162px}
+#language{grid-area:1/3/4/4;align-self:start;color:white;border-color:#88a89c}
+#language:hover{background:var(--green)}
+main.wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.12fr);margin-top:-22px;background:#fffef9;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 0 #153b3206}
+section{padding:clamp(18px,3vw,28px)}
+.pick{display:flex;flex-direction:column;gap:19px;border-right:1px solid var(--line)}
+.pick h2{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.pick h2 svg{flex:none;width:27px;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.pick p,#advice,footer p{color:var(--soft);overflow-wrap:anywhere}
+.pick code{color:var(--ink)}
+.option+.option{padding-top:18px;border-top:1px dashed var(--line)}
+#drop{margin-top:22px;text-align:center;background:var(--mint);padding:20px 8px;border:2px dashed #96b8a2;border-radius:10px}
+#drop.over{background:#fff0c8;border-color:var(--rust)}
+#choose{padding:11px 28px;background:var(--green);border-color:var(--green);color:white;font-size:17px}
+#choose:hover,#clear:enabled:hover{background:var(--ink);color:white}
+#drop p{font-size:14px;margin-top:8px}
+.row,li{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#clear{flex:none;color:var(--green);border-color:#a9c3b0;padding-inline:12px}
+#clear:disabled{color:var(--soft);opacity:.6;cursor:default}
+#advice{margin-top:5px;font-size:15px}
+ul{padding:0;list-style:none;margin-top:12px}
+li{border-top:1px solid var(--line);min-height:36px;padding:5px 0}
+li:first-child{padding-bottom:10px;border-bottom:1px dashed #acc0ae}
+li:nth-child(2){padding-top:10px;border-top:0}
+li code{min-width:0;unicode-bidi:isolate;direction:ltr}
+li span{flex:none;font-size:14px;color:var(--soft)}
+.match span,.match h2{color:var(--green);font-weight:700}
+.warn span,.warn h2{color:var(--rust);font-weight:700}
+footer.wrap{padding:23px 4px 32px;display:flex;align-items:baseline;gap:16px}
+footer h2{flex:none;font-size:17px}
+footer p{font-size:15px}
+kbd{padding:1px 5px;color:var(--ink);background:white;border:1px solid #b4c8ba;border-bottom-width:2px;border-radius:4px}
+@media(max-width:780px){
+  .wrap{width:min(100% - 24px,540px)}
+  header{padding:18px 0 36px}
+  .mast{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
+  .mast p{grid-column:1/-1;font-size:14px}
+  .art{display:none}
+  #language{grid-area:1/2/3/3;padding-inline:10px}
+  main.wrap{grid-template-columns:minmax(0,1fr);margin-top:-16px}
+  .pick{border-right:0;border-bottom:1px solid var(--line);gap:13px}
+  .option+.option{padding-top:13px}
+  #drop{margin-top:0;padding:13px 6px}
+  footer.wrap{display:block;padding-top:18px}
+  footer h2{margin-bottom:4px}
+}
+@media(max-width:400px){
+  section{padding:14px}
+  body{font-size:15px}
+  :root:lang(en) h1{font-size:clamp(24px,7.5vw,28px)}
+  h2{font-size:18px}
+  li{gap:6px}
+  li span{font-size:13px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <div class="brand">RAT LAB　/　<span id="release"></span></div>
+    <h1><span class="zh">安装文件核对</span><span class="en">Check your files</span></h1>
+    <p class="zh">非官方完整性对照。只在本机核对 SHA-256，不上传、不修改文件。</p>
+    <p class="en">Unofficial SHA-256 integrity check. Files stay on this device and are never modified.</p>
+    <svg class="art" viewBox="0 0 180 108" aria-hidden="true" fill="none" stroke="#fffef8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="53" cy="43" r="30"/>
+      <path d="M35 66 14 95Q6 100 5 90L28 61Z" stroke="#ffd473" fill="#ffd473"/>
+      <path d="M35 35 53 26 71 35V53L53 62 35 53ZM35 35 53 44 71 35M53 44V62M44 31 62 40V47" stroke="#ffd473" stroke-width="2"/>
+      <path d="M83 80Q88 65 104 52C84 33 108 16 120 38Q128 35 135 36C144 9 176 31 155 49Q164 64 151 80T83 80Z" fill="#153b32"/>
+      <path d="M102 38q4-7 9 1m28-2q5-7 9 2M136 68l34-7m-33 14 31 7m-37-1 18 16"/>
+      <circle cx="108" cy="63" r="3" fill="#ffd473" stroke="#ffd473"/>
+      <circle cx="83" cy="80" r="4" fill="#ffd473" stroke="#ffd473"/>
+    </svg>
+    <button id="language" lang="en" hidden>English</button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="pick">
+    <div class="option">
+      <h2>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 8H25V24H3Z"/><path fill="#ffd473" d="M2 3H26V9H2Z"/><path d="M10 14H18"/></svg>
+        <span class="zh">解压前，选一个 ZIP</span><span class="en">Before extraction · One ZIP</span>
+      </h2>
+      <p><code id="archive"></code></p>
+    </div>
+    <div class="option">
+      <h2>
+        <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 22V5H12L15 8H25V22Z"/><path fill="#ffd473" d="M2 11H26L24 23H4Z"/></svg>
+        <span class="zh">解压后，选 6 个 DLL</span><span class="en">After extraction · Six DLLs</span>
+      </h2>
+      <p class="zh">在游戏目录下打开 <code>BepInEx/plugins</code>，按住 <kbd>Ctrl</kbd> 选齐清单里的 6 个插件。</p>
+      <p class="en">Open <code>BepInEx/plugins</code> in the game folder. Hold <kbd>Ctrl</kbd> to select all six listed plugins at once.</p>
+    </div>
+    <div id="drop">
+      <input id="files" type="file" multiple accept=".zip,.dll" hidden>
+      <button id="choose" aria-describedby="hint" disabled><span class="zh">选择文件</span><span class="en">Choose files</span></button>
+      <p id="hint"><span class="zh">也可把文件拖到这里。重选会替换上一组。</span><span class="en">Or drop files here. Each selection replaces the last.</span></p>
+      <noscript>请启用 JavaScript 后再核对。 Enable JavaScript to check files.</noscript>
+    </div>
+  </section>
+  <section aria-labelledby="verdict">
+    <div id="result">
+      <div class="row">
+        <h2 id="verdict" aria-live="polite" aria-atomic="true" aria-describedby="advice"></h2>
+        <button id="clear" disabled><span class="zh">清空</span><span class="en">Clear</span></button>
+      </div>
+      <p id="advice"></p>
+    </div>
+    <ul id="list"></ul>
+  </section>
+</main>
+<footer class="wrap">
+  <h2><span class="zh">进游戏确认加载</span><span class="en">Check in the lobby</span></h2>
+  <p class="zh">文件一致不代表插件已加载。进大厅按 <kbd>F8</kbd> →「模组状态」，确认每人都上报了 6 个插件，版本均为 <code id="version"></code>。</p>
+  <p class="en">Matching files don’t confirm that plugins loaded. Press <kbd>F8</kbd> → <b>Mod status</b> in the lobby. Check that each player reports all six plugins at <code id="versionEn"></code>.</p>
+</footer>
+<script>
+"use strict";
+const manifest = /* MANIFEST */;
+/* MATCH */
+
+const $ = id => document.getElementById(id);
+const release = "v" + manifest.version.replace(/^0\.0\./, "");
+$("release").textContent = release;
+$("archive").textContent = manifest.zip.name;
+$("version").textContent = $("versionEn").textContent = manifest.version;
+let english = location.hash === "#en";
+const t = (zh, en) => english ? en : zh;
+let report = null;
+let reading = false;
+let revision = 0;
+
+function summary() {
+  const retry = t("选 1 个 ZIP，或一次选齐 6 个 DLL。", "Choose one ZIP or all six DLLs together.");
+  if (reading) return ["", t("正在核对…", "Checking…"), t("正在本机比对文件。", "Comparing files on this device.")];
+  if (!report) return ["", t("朋友包清单", "Package contents"), retry];
+  const {ok, zip, dlls, mixed, tooMany, readError, unsupported, extras} = report;
+  if (unsupported) return ["warn", t("浏览器无法核对 SHA-256", "SHA-256 unavailable"),
+    t("请用支持 Web Crypto 的浏览器打开此页。", "Open this page in a browser that supports Web Crypto.")];
+  if (readError) return ["warn", t("有文件无法读取", "Couldn’t read all files"),
+    t("请从本机重新选择文件，不要拖入文件夹。", "Select the local files again. Leave out folders.")];
+  if (tooMany) return ["warn", t("选的文件太多了", "Too many files"), retry];
+  if (mixed) return ["warn", t("ZIP 和 DLL 请分开核对", "Check ZIP and DLLs separately"), retry];
+  if (ok && zip.status === "match") return ["match", t("ZIP 与朋友包一致", "ZIP matches the package"),
+    t("只核对了压缩包，无法确认是否已安装。解压后可再选 6 个 DLL 核对。", "This checks only the ZIP. It can’t confirm installation. After extraction, check the six DLLs.")];
+  if (ok) return ["match", t("所选 6 个 DLL 与原包一致", "All six selected DLLs match"),
+    t("只核对了所选文件。请确认它们位于游戏目录下的 BepInEx/plugins。", "Only the selected files were checked. Confirm they are in BepInEx/plugins in the game folder.")];
+  if (zip.status === "duplicate" || dlls.some(f => f.status === "duplicate"))
+    return ["warn", t("同一项选了多份", "Duplicate selection"), retry];
+  if (extras.some(f => f.status === "mismatch")) return ["warn", t("有 DLL 改过文件名", "Renamed DLL found"),
+    t("内容与原包中的插件相同。请按清单中的文件名重选。", "The contents match a plugin in the ZIP. Select the files under their original names.")];
+  if (extras.length) return ["warn", t("选到了清单外的文件", "Extra files selected"),
+    t("只选清单里的文件。请勿拖入文件夹。", "Select only the listed files. Leave out folders.")];
+  if (zip.status === "mismatch") return ["warn", t("ZIP 与朋友包不同", "ZIP differs from the package"),
+    t("请和朋友确认是否使用了同一份 ZIP。重新打包或更新说明也会改变结果。", "Check that everyone has the same ZIP. Repacking it or updating a guide can also change the result.")];
+  if (dlls.some(f => f.status === "mismatch")) return ["warn", t("有 DLL 与原包不同", "Some DLLs differ"),
+    t("请和朋友核对完整包，避免混用不同版本的插件。", "Check that everyone used the same full ZIP. Avoid mixing plugin versions.")];
+  return ["warn", t("还没选齐 6 个 DLL", "Select all six DLLs"),
+    t("按住 Ctrl 重新选齐 6 个文件。未选中不代表未安装。", "Hold Ctrl and reselect all six files. Unselected files may still be installed.")];
+}
+
+function render() {
+  const [tone, title, advice] = summary();
+  $("result").className = tone;
+  $("verdict").textContent = title;
+  $("advice").textContent = advice;
+  $("clear").disabled = !reading && !report;
+  const captions = {
+    match: t("一致", "Match"), missing: t("未选中", "Not selected"),
+    mismatch: t("不同", "Different"), duplicate: t("重复", "Duplicate"),
+    unchecked: t("未核对", "Unchecked")
+  };
+  function row(name, status, extra = false) {
+    const li = document.createElement("li");
+    const file = document.createElement("code");
+    const label = document.createElement("span");
+    file.textContent = name || t("其他项目", "Other item");
+    label.textContent = extra && status === "unchecked" ? t("清单外", "Unlisted") : captions[status] || "—";
+    li.className = status === "match" ? "match" : extra || (status && status !== "unchecked") ? "warn" : "";
+    li.append(file, label);
+    return li;
+  }
+  const data = report || manifest;
+  const selected = data.zip.selected;
+  const zipName = selected?.length === 1 ? selected[0] : data.zip.name;
+  const rows = [row(zipName, data.zip.status), ...data.dlls.map(f => row(f.name, f.status))];
+  if (report) for (const f of report.extras) rows.push(row(f.name, f.status, true));
+  $("list").replaceChildren(...rows);
+}
+
+function language(useEnglish) {
+  english = useEnglish;
+  document.documentElement.lang = t("zh-CN", "en");
+  document.title = t("安装文件核对", "Check your files") + " · Rat Lab " + release;
+  $("language").lang = t("en", "zh-CN");
+  $("language").textContent = t("English", "简体中文");
+  render();
+}
+
+async function check(files) {
+  if (!files?.length) return;
+  const current = ++revision;
+  report = null;
+  reading = true;
+  render();
+  let next;
+  try {
+    next = await matchFiles(files, manifest);
+  } catch {
+    next = {...manifest, readError:true, extras:[]};
+  }
+  if (revision !== current) return;
+  reading = false;
+  report = next;
+  render();
+}
+
+$("choose").addEventListener("click", () => $("files").click());
+$("files").addEventListener("change", () => {
+  const files = Array.from($("files").files);
+  $("files").value = "";
+  return check(files);
+});
+$("clear").addEventListener("click", () => {
+  ++revision;
+  report = null;
+  reading = false;
+  render();
+  $("choose").focus();
+});
+document.addEventListener("dragover", event => {
+  event.preventDefault();
+  if (event.dataTransfer.types.includes("Files")) $("drop").className = "over";
+});
+document.addEventListener("dragleave", event => {
+  if (!event.relatedTarget) $("drop").className = "";
+});
+document.addEventListener("drop", event => {
+  event.preventDefault();
+  $("drop").className = "";
+  return check(Array.from(event.dataTransfer.files));
+});
+$("language").addEventListener("click", () => language(!english));
+window.addEventListener("hashchange", () => language(location.hash === "#en"));
+language(english);
+$("language").hidden = $("choose").disabled = false;
+</script>
+</body>
+</html>

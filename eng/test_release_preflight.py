@@ -10,9 +10,10 @@ from unittest.mock import patch
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 if __package__:
-    from . import package, release_preflight as preflight
+    from . import install_card, package, release_preflight as preflight
     from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
+    import install_card
     import package
     import release_preflight as preflight
     from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
@@ -78,6 +79,31 @@ class Preflight(unittest.TestCase):
                        "LGPL", "Nexus Mods", "README.md", "icon.png", "manifest.json"):
             self.assertIn(marker, output)
         self.assertEqual(before, snapshot())
+
+    def test_file_card_identifies_each_plugin_and_the_whole_archive(self):
+        before = self.zip.read_bytes()
+        record = install_card.reference(self.dist)
+        self.assertEqual(record["version"], package.VERSION)
+        self.assertEqual(record["zip"], {"name": package.BUNDLE, "size": len(before),
+                                         "sha256": sha256(before).hexdigest()})
+        self.assertEqual([f["name"] for f in record["dlls"]],
+                         [f"RatLab.{name}.dll" for name in package.PLUGINS])
+        for entry in record["dlls"]:
+            content = self.files["BepInEx/plugins/" + entry["name"]]
+            self.assertEqual((entry["size"], entry["sha256"]), (len(content), sha256(content).hexdigest()))
+        page = install_card.render(record)
+        self.assertIn(record["zip"]["sha256"], page)
+        self.assertNotIn("/* MATCH */", page)
+        self.assertNotIn("/* MANIFEST */", page)
+        self.assertEqual(self.zip.read_bytes(), before)
+
+    def test_file_card_rejects_stale_checksum_and_unlisted_entries(self):
+        self.zip.write_bytes(self.zip.read_bytes() + b"changed")
+        with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            install_card.reference(self.dist)
+        self.write({**self.files, "BepInEx/plugins/Copy.dll": b"extra"})
+        with self.assertRaisesRegex(ValueError, "Unlisted"):
+            install_card.reference(self.dist)
 
     def test_independent_digest_or_external_manifest(self):
         separate = self.root / "receipt.txt"
