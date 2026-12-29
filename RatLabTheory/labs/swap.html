@@ -1,0 +1,116 @@
+<div class="rl-swap" role="group" aria-label="放开我！换位顺序推演" hidden>
+<style>
+.rl-swap{--fir:#123d36;--red:#ad391f;color:var(--fir);font-size:1rem;line-height:1.6;text-align:left}
+.rl-swap[hidden]{display:none!important}
+.rl-swap .s-head,.rl-swap .s-picks{display:flex;align-items:center;justify-content:space-between;gap:.4em;flex-wrap:wrap}
+.rl-swap .s-head b{font-size:1.2em}
+.rl-swap .s-note{font-size:.9em;margin:.35em 0;line-height:1.6}
+.rl-swap button{box-sizing:border-box;min-height:44px;cursor:pointer;padding:.35em .45em;border:1px solid var(--fir);border-radius:6px;background:transparent;color:var(--fir);font:inherit;font-weight:600;line-height:1.3}
+.rl-swap .s-reset{border:0;text-decoration:underline;text-underline-offset:.24em;font-size:.89em}
+.rl-swap .s-picks button{flex:1 0 auto;font-size:.94em}
+.rl-swap button:hover{background:#f9df8b}
+.rl-swap button[aria-pressed="true"]{background:var(--fir);color:#fffbee}
+.rl-swap button:focus-visible{outline:3px solid #c7492d;outline-offset:2px}
+.rl-swap .s-stage{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));max-width:31em;margin:.9em auto;text-align:center;padding-top:1.5em;line-height:1.5}
+.rl-swap .s-arc{box-sizing:border-box;position:absolute;top:0;left:50%;width:33.333%;height:1em;border:2px solid var(--red);border-bottom:none;border-radius:1em 1em 0 0}
+.rl-swap .s-arc::after,.rl-swap [data-swap] .s-arc::before{content:"";position:absolute;bottom:0;right:-.32em;width:.52em;height:.52em;border:solid var(--red);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.rl-swap [data-swap] .s-arc{left:16.667%}
+.rl-swap [data-swap] .s-arc::before{left:-.32em}
+.rl-swap [data-swap="2"] .s-arc{width:66.666%}
+.rl-swap .s-rat,.rl-swap .s-bars{grid-row:1;grid-column:1}
+.rl-swap .s-rat{transform:translateX(var(--slot))}
+.rl-swap .s-bars{z-index:1;pointer-events:none}
+.rl-swap .s-stage svg{display:block;margin:0 auto .25em;width:min(96%,6em);height:auto;stroke:var(--fir);stroke-linejoin:round;stroke-linecap:round;stroke-width:2.2;fill:none}
+.rl-swap .s-rat span{display:block;font-size:.88em}
+.rl-swap .s-rat[data-caged] span{color:var(--red);font-weight:700}
+.rl-swap .s-verdict{margin-top:.75em;font-size:1.08em;font-weight:700}
+.rl-swap .s-foot{border-top:1px solid #123d3630;padding-top:.65em;margin-top:.8em}
+@media print{.rl-swap{display:none!important}}
+</style>
+<div class="s-head"><b>侦察员喊「放开我！」</b><button type="button" class="s-reset">重来</button></div>
+<div>一厨三鼠。魔术师在笼里，换位已就绪，上次换的是傀儡师。笼外两只鼠都空着手，傀儡师正套着侦察员。除了这层伪装，两只鼠都符合换位条件。</div>
+<div class="s-stage">
+  <div class="s-arc" aria-hidden="true"></div>
+  <div class="s-rat">
+    <svg viewBox="0 0 96 84" aria-hidden="true">
+      <defs>
+        <g id="rl-swap-mouse">
+          <circle cx="26" cy="40" r="12" fill="#fec3a7"/><circle cx="70" cy="40" r="12" fill="#fec3a7"/>
+          <path d="M48 25C19 25 14 58 34 65L48 73 62 65C82 58 77 25 48 25Z" fill="currentColor"/>
+          <path d="M35 57 16 54m19 7-17 4m43-8 19-3m-19 7 17 4"/>
+          <g fill="#123d36"><circle cx="38" cy="49" r="1.8"/><circle cx="58" cy="49" r="1.8"/><path d="M44 62Q48 60 52 62L48 66Z"/></g>
+        </g>
+      </defs>
+      <use href="#rl-swap-mouse" color="#f5ca60"/>
+      <path d="M35 32 33 12H63L61 32M26 32H70" fill="#123d36" stroke-width="4"/>
+      <path d="M37 26H59" stroke="#f5ca60" stroke-width="4"/>
+    </svg>
+    <b>魔术师</b><span></span>
+  </div>
+  <div class="s-rat">
+    <svg viewBox="0 0 96 84" aria-hidden="true">
+      <path d="M30 12 25 34M66 12 71 34M48 14V29" stroke-width="1.4"/>
+      <path d="M27 13H69M42 19 54 7" stroke-width="5"/>
+      <use href="#rl-swap-mouse" color="#f79769"/>
+      <path d="M35 42 41 44M55 44 61 42"/>
+    </svg>
+    <b>傀儡师</b><span></span>
+  </div>
+  <div class="s-rat">
+    <svg viewBox="0 0 96 84" aria-hidden="true">
+      <use href="#rl-swap-mouse" color="#a1d7c4"/>
+      <g stroke-width="3.5"><path d="M25 44 52 36 71 44"/><circle cx="37" cy="46" r="9" fill="#123d36"/><circle cx="59" cy="46" r="9" fill="#123d36"/></g>
+      <path d="M32 46Q32 41 37 41M54 46Q54 41 59 41" stroke="#fffbee"/>
+      <path d="M65 23 70 15M72 26 81 21" stroke="#c7492d" stroke-width="3"/>
+    </svg>
+    <b>侦察员</b><span></span>
+  </div>
+  <div class="s-bars" aria-hidden="true">
+    <svg viewBox="0 0 96 84"><rect x="7" y="5" width="82" height="74" rx="9" stroke-width="3"/>
+      <path d="M20 6V78M76 6V78M7 17H89" stroke-width="3"/><path d="M31 6V78M65 6V78" opacity=".55"/>
+    </svg>
+  </div>
+</div>
+<div class="s-picks">
+  <button type="button" aria-pressed="false">先换位</button>
+  <button type="button" aria-pressed="false">先解除伪装</button>
+</div>
+<div aria-live="polite" aria-atomic="true">
+  <div class="s-verdict"></div>
+  <div class="s-note s-why"></div>
+</div>
+<div class="s-note s-foot">每次都从同一刻推演。实战以房主结算的先后为准。</div>
+<script>
+(() => {
+  const box = document.currentScript.parentElement, stage = box.querySelector('.s-stage');
+  const rats = [...stage.querySelectorAll('.s-rat')], picks = [...box.querySelectorAll('.s-picks button')];
+  const scenes = [
+    [['笼内','套着','被套'], '你是侦察员，希望朋友先做哪一步？', ''],
+    [['出笼','进笼','重获自由'], '傀儡师进笼，侦察员自由了。', '被套的侦察员不参加抽签。只有傀儡师能换，连着两次也得选他。选中后，先自动解除伪装，再交换位置。'],
+    [['出笼','留在笼外','进笼'], '侦察员刚被放开，就进了笼子。', '先松手，两只鼠就都能换。系统避开上次换过的傀儡师，魔术师便和侦察员交换位置。']
+  ];
+  function show(target) {
+    const [states, headline, why] = scenes[target];
+    if (target) stage.dataset.swap = target;
+    else delete stage.dataset.swap;
+    rats.forEach((rat, i) => {
+      const slot = i === 0 ? target : i === target ? 0 : i;
+      rat.getAnimations?.().forEach(a => a.cancel());
+      rat.style.setProperty('--slot', slot * 100 + '%');
+      rat.toggleAttribute('data-caged', slot === 0);
+      rat.querySelector('span').textContent = states[i];
+      if (target && slot !== i && rat.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        rat.animate([{transform:'translateX(' + i * 100 + '%)'},{transform:'translateX(' + slot * 100 + '%)'}], {duration:360,easing:'ease-in-out'});
+      }
+    });
+    picks.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === target));
+    box.querySelector('.s-verdict').textContent = headline;
+    box.querySelector('.s-why').textContent = why;
+  }
+  picks.forEach((b, i) => b.onclick = () => show(i + 1));
+  box.querySelector('.s-reset').onclick = () => show(0);
+  show(0);
+  box.hidden = false;
+})();
+</script>
+</div>

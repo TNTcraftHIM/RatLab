@@ -1,0 +1,155 @@
+<style>
+.worksheet:has(>.rl-card){margin:1em 0 0}
+.rl-card{--ink:#123d36;--rule:#92a89d;--accent:#c7492d;container:rlcard / inline-size;
+  color:var(--ink);background:#faf7ee;border:1px solid var(--rule);padding:0 1.1em 1em;
+  font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;text-align:left;letter-spacing:normal}
+.rl-card *{box-sizing:border-box;min-width:0}
+details.rl-card summary{cursor:pointer;font-size:1.25em;font-weight:700;padding:.7em 0 0;color:inherit}
+.rl-card summary::marker{color:var(--accent)}
+.rl-card .rc-tools,.rl-card .rc-step{display:flex;align-items:center;flex-wrap:wrap;gap:.5em;margin:.85em 0}
+.rl-card button{background:transparent;color:inherit;font:inherit;cursor:pointer;min-height:44px;border:1px solid var(--ink);border-radius:4px;padding:.32em .78em}
+.rl-card button:hover,.rl-card button:first-child{background:var(--ink);color:#faf7ee}
+.rl-card :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rl-card .rc-step{font-size:1.05em;font-weight:700;border-top:1px solid var(--ink);padding-top:.72em}
+.rl-card .rc-step b,.rl-card .rc-round b{font:700 1.1em/1.4 Georgia,serif;color:var(--accent)}
+.rl-card .rc-tip,.rl-card .rc-tools span{font-size:.9em;line-height:1.55;color:#385d54}
+.rl-card .rc-tip{margin:.65em 0}
+.rl-card .rc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em 1em;margin-top:.75em}
+.rl-card .rc-meta{grid-template-columns:1.25fr 1fr 1.6fr;align-items:end}
+.rl-card .rc-round{grid-template-columns:1em .65fr 1fr 1.25fr 2.4fr;align-items:end}
+.rl-card .rc-round+.rc-round label{font-size:0}
+.rl-card .rc-wide{grid-column:1/-1}
+.rl-card label{display:block;color:inherit;font:600 .94em/1.45 system-ui,"Microsoft YaHei",sans-serif}
+.rl-card textarea,.rl-card label i{font:400 16px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:var(--ink);display:block;
+  border:0;border-radius:0;border-bottom:1px solid var(--rule);background:transparent;width:100%;padding:3px 0;
+  min-height:2em;resize:vertical;field-sizing:content;white-space:pre-wrap;overflow-wrap:anywhere}
+.rl-card textarea:focus{background:#fffdf7}
+.rl-card textarea::placeholder{color:#617569;font-size:.88em}
+.rl-card textarea[readonly]{max-height:8em}
+@supports (field-sizing:content){.rl-card textarea{resize:none}}
+.rl-card label i,.rl-card [hidden],body>.rc-proof{display:none}
+@container rlcard (max-width:570px){
+  .rl-card .rc-row{grid-template-columns:1fr}
+  .rl-card .rc-meta{grid-template-columns:1fr 1fr}
+  .rl-card .rc-meta label:last-child{grid-column:1/-1}
+  .rl-card .rc-round{grid-template-columns:1em .72fr 1fr 1.45fr;column-gap:.6em}
+  .rl-card .rc-round+.rc-round label{font-size:.94em}
+  .rl-card .rc-round label:last-child{grid-column:2/-1}
+  .rl-card button{padding:.5em .65em}
+}
+@page rcSingle{size:A4;margin:18mm}
+@media print{
+  .worksheet:has(>.rl-card){margin:0}
+  body:has(> .rc-proof){page:rcSingle;margin:0!important;padding:0!important}
+  body:has(> .rc-proof)>:not(.rc-proof){display:none!important}
+  .rl-card,body>.rc-proof{display:block;container:none;background:none;font-size:10pt;padding:0 4mm 2mm;
+    border:1px solid var(--rule);break-inside:auto;max-width:none;box-shadow:none}
+  details.rl-card summary{display:block;padding-top:2.5mm}
+  .rl-card summary::marker,.rl-card summary::after{content:none}
+  .rl-card .rc-tools,.rl-card .rc-ready textarea{display:none!important}
+  .rl-card .rc-ready i{display:block}
+  .rl-card .rc-step{margin:2.5mm 0 1.8mm;padding-top:1.6mm;break-after:avoid}
+  .rl-card .rc-tip{margin:1.3mm 0}
+  .rl-card .rc-row{margin-top:1.7mm;gap:1.6mm 4mm;align-items:start}
+  .rl-card .rc-step+.rc-round b{margin-top:1.3em}
+  .rl-card textarea,.rl-card label i{font-size:10pt;min-height:7mm;padding:.7mm 0;resize:none}
+  .rl-card textarea::placeholder{color:transparent}
+}
+</style>
+<details class="rl-card" open>
+  <summary>配对试玩卡</summary>
+  <div class="rc-tools" hidden>
+    <button type="button">打印此卡</button><button type="button">复制纯文本</button><button type="button">下载 Markdown</button>
+    <span role="status">内容不会自动保存，关页前请另存。</span>
+    <textarea hidden readonly aria-label="待复制的试玩卡"></textarea>
+  </div>
+  <div class="rc-step"><b>01</b> 开局前，先写下能被推翻的预测</div>
+  <div class="rc-tip">人员只记代号。随机决定先打 A 还是 B，下一对倒序。除所测的一项，其余条件保持一致。</div>
+  <div class="rc-row rc-meta">
+    <label>场次 / 玩家组 / 厨师<textarea rows="1"></textarea></label>
+    <label>鼠数 / 技能鼠名额<textarea rows="1"></textarea></label>
+    <label>版本 / 房规 / 布局 / 笼位<textarea rows="1"></textarea></label>
+  </div>
+  <div class="rc-row">
+    <label>A · 原版房规或现有的最佳打法<textarea rows="1"></textarea></label>
+    <label>B · 只改哪一项<textarea rows="1"></textarea></label>
+    <label>当时谁能看见或听见什么<textarea rows="1"></textarea></label>
+    <label>预计谁会改招，对方能怎么应对<textarea rows="1"></textarea></label>
+    <label>观察窗 · 从哪一刻看到哪一刻<textarea rows="1"></textarea></label>
+    <label>主结果 · 只选一个，预计 B 比 A 怎样变<textarea rows="1"></textarea></label>
+    <label class="rc-wide">看到什么结果就撤回 B<textarea rows="1"></textarea></label>
+  </div>
+  <div class="rc-step"><b>02</b> 记下实际顺序。同局练习写轮次，别算成多局</div>
+  <div class="rc-row rc-round" role="group" aria-label="A">
+    <b>A</b><label>局或轮<textarea rows="1" placeholder="如第 3 轮"></textarea></label>
+    <label>操作者<textarea rows="1"></textarea></label><label>主结果<textarea rows="1"></textarea></label>
+    <label>谁多了或少了哪一次行动<textarea rows="1"></textarea></label>
+  </div>
+  <div class="rc-row rc-round" role="group" aria-label="B">
+    <b>B</b><label>局或轮<textarea rows="1" placeholder="如第 4 轮"></textarea></label>
+    <label>操作者<textarea rows="1"></textarea></label><label>主结果<textarea rows="1"></textarea></label>
+    <label>谁多了或少了哪一次行动<textarea rows="1"></textarea></label>
+  </div>
+  <div class="rc-tip">按约定的一方记结果。守到时限记 1，失守记 0。提前结算按事先约定，没遇到起始场面记“无样本”。</div>
+  <div class="rc-tip">首项任务从开局计秒，看满还没做完记“未完成”。次数确认是零才写 0。没用上技能也保留这局。</div>
+  <div class="rc-tip">中途断开且结果未知记“观察中断”，漏记填“缺失”，不适用就注明。条件不匹配或结果不明，先不比。</div>
+  <div class="rc-step"><b>03</b> 比完一对，分开问当事人，再判断</div>
+  <div class="rc-row">
+    <label>操作者愿意再来吗？为什么？<textarea rows="1"></textarea></label>
+    <label>被坑的人愿意再来吗？为什么？<textarea rows="1"></textarea></label>
+    <label class="rc-wide">请没读过规则的旁观者看静音片段，复述发生了什么<textarea rows="1"></textarea></label>
+    <label>这一对支持预测、推翻预测，还是看不出？<textarea rows="1"></textarea></label>
+    <label>下一对倒序复测后，再查哪一项<textarea rows="1"></textarea></label>
+  </div>
+</details>
+<script>
+(() => {
+  const card = document.currentScript.previousElementSibling;
+  const [print, copy, save] = card.querySelectorAll('button');
+  const status = card.querySelector('[role=status]'), fallback = card.querySelector('[readonly]');
+  const hint = status.textContent;
+  print.parentNode.hidden = false;
+  let wasClosed = false;
+  for (const field of card.querySelectorAll('label textarea')) {
+    field.autocomplete = 'off';
+    const paper = document.createElement('i');
+    paper.setAttribute('aria-hidden', 'true');
+    field.after(paper);
+    field.parentNode.classList.add('rc-ready');
+    field.addEventListener('input', () => { paper.textContent = field.value; fallback.hidden = true; status.textContent = hint; });
+  }
+  window.addEventListener('beforeprint', () => { wasClosed = !card.open; card.open = true; });
+  window.addEventListener('afterprint', () => { if (wasClosed) card.open = false; });
+  print.onclick = () => {
+    const proof = card.cloneNode(true);
+    proof.classList.add('rc-proof');
+    document.body.append(proof);
+    try { window.print(); } finally { proof.remove(); }
+  };
+  function render(md) {
+    return Array.from(card.querySelectorAll('summary,.rc-step,.rc-tip,label'), node => {
+      const field = node.querySelector('textarea');
+      if (!field) return (md && !node.matches('.rc-tip') ? node.matches('summary') ? '# ' : '## ' : '') + node.textContent;
+      const arm = node.parentNode.getAttribute('aria-label') || '';
+      const title = (arm ? arm + ' · ' : '') + node.firstChild.textContent;
+      const value = field.value || '________';
+      return md ? '**' + title + '**\n\n    ' + value.replaceAll('\n', '\n    ') : title + '　' + value;
+    }).join(md ? '\n\n' : '\n') + '\n';
+  }
+  copy.onclick = async () => {
+    const value = render(false);
+    try { await navigator.clipboard.writeText(value); status.textContent = '已复制纯文本。'; fallback.hidden = true; }
+    catch {
+      fallback.value = value; fallback.hidden = false; fallback.select();
+      status.textContent = '浏览器未允许复制，已选中全文，请手动复制。';
+    }
+  };
+  save.onclick = () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([render(true)], {type:'text/markdown;charset=utf-8'}));
+    link.download = 'RatLab-配对试玩卡.md';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  };
+})();
+</script>

@@ -1,0 +1,119 @@
+<div class="rl-door" role="group" aria-label="押送还是推门" hidden>
+<style>
+.rl-door{--fir:#123d36;--red:#c7492d;--yolk:#f4c64c;container-type:inline-size;color:var(--fir);font-size:1rem;line-height:1.6;font-variant-numeric:tabular-nums;text-align:left}
+.rl-door[hidden],.rl-door [hidden]{display:none!important}
+.rl-door .d-head,.rl-door .d-picks,.rl-door .d-swap{display:flex;align-items:center;flex-wrap:wrap;gap:.5em}
+.rl-door .d-head,.rl-door .d-swap{justify-content:space-between}
+.rl-door .d-head b{font-size:1.2em}
+.rl-door .d-note{font-size:.9em;line-height:1.6;margin:.35em 0}
+.rl-door button{box-sizing:border-box;min-height:44px;cursor:pointer;padding:.4em .75em;border:1px solid var(--fir);border-radius:6px;background:transparent;color:var(--fir);font:inherit;font-weight:600;line-height:1.35}
+.rl-door button.d-link{font-size:.89em;text-decoration:underline;text-underline-offset:.24em;border:none;padding:0 .25em}
+.rl-door button:hover{background:#f9df8b}
+.rl-door button[aria-pressed="true"]{background:var(--fir);color:#fffbee}
+.rl-door :is(button,input):focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.rl-door .d-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:0 1.5em;margin-top:.9em}
+.rl-door label{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 .5em;font-size:.94em;font-weight:600}
+.rl-door label span{justify-self:end;white-space:nowrap}
+.rl-door input[type="range"]{grid-column:1/-1;box-sizing:border-box;display:block;width:100%;min-width:0;height:44px;padding:0;margin:0;accent-color:var(--fir);cursor:pointer}
+.rl-door .d-picks{margin:.5em 0;gap:.4em}
+.rl-door .d-picks button{flex:1 0 auto;padding:.55em .4em;font-size:.94em}
+.rl-door .d-reveal{border-top:1px solid #123d3640;margin-top:.9em;padding-top:.8em}
+.rl-door .d-answer{font-size:1.08em;font-weight:700}
+.rl-door .d-chart{display:grid;grid-template-columns:3.5em 1fr 3.5em;align-items:center;row-gap:.42em;font-size:.88em;line-height:1.35;margin:1em 0}
+.rl-door .d-scale{display:flex;justify-content:space-between;grid-column:2}
+.rl-door .d-scale span{width:0;display:flex;justify-content:center}
+.rl-door .d-track{height:1.05em;background:#123d3610;display:flex;position:relative}
+.rl-door .d-track::after{content:"";position:absolute;left:var(--deadline);bottom:-.6em;height:2em;border-left:2px dashed var(--red);transform:translateX(-1px)}
+.rl-door .d-track:last-of-type::after{bottom:0}
+.rl-door .d-track i{display:block;box-sizing:border-box}
+.rl-door .d-gap{background:var(--red);width:var(--deadline)}
+.rl-door .d-haul,.rl-door .d-push{background:var(--yolk);width:var(--haul)}
+.rl-door .d-push{width:var(--push)}
+.rl-door .d-hold{background:var(--fir);width:25%}
+.rl-door .d-chart b{justify-self:end;white-space:nowrap}
+.rl-door .d-swap{font-size:.91em}
+.rl-door .d-swap button{font-size:1em}
+@container (max-width:34em){
+  .rl-door .d-params{grid-template-columns:1fr;margin-top:.3em}
+  .rl-door label{grid-template-columns:auto minmax(0,1fr) 3em}
+  .rl-door input[type="range"]{grid-column:2;grid-row:1}
+}
+@media print{.rl-door{display:none!important}}
+</style>
+<div class="d-head"><b>押送还是推门？</b><button type="button" class="d-link d-reset">重置</button></div>
+<div>只剩一星。两鼠在笼，你抱着第三只。同两扇厨房门连续留缝 8&nbsp;秒就扣星，三鼠全关满 2&nbsp;秒你就赢。</div>
+<div class="d-note">假设另一项任务无人推进，没人挣脱或开笼，直送后赶不回厨房。你可以换个路程用时再推演。</div>
+<div class="d-params">
+  <label>门缝剩余 <span>3 秒</span><input type="range" min=".5" max="8" step=".5" value="3" aria-label="门缝剩余时间"></label>
+  <label>送鼠入笼 <span>2 秒</span><input type="range" min=".5" max="6" step=".5" value="2" aria-label="送到并关笼用时"></label>
+  <label>推到大开 <span>1 秒</span><input type="range" min=".5" max="8" step=".5" value="1" aria-label="抱鼠推开一扇门用时"></label>
+</div>
+<div class="d-note">先猜哪招更有把握，再看时间线。</div>
+<div class="d-picks">
+  <button type="button" aria-pressed="false">直接送笼</button>
+  <button type="button" aria-pressed="false">先推门</button>
+  <button type="button" aria-pressed="false">都没把握</button>
+</div>
+<div class="d-reveal" hidden>
+  <div aria-live="polite" aria-atomic="true">
+    <div class="d-answer"></div>
+    <div class="d-note d-why"></div>
+  </div>
+  <div class="d-chart" aria-hidden="true">
+    <div class="d-scale"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span></div><span></span>
+    <span>扣末星</span><div class="d-track"><i class="d-gap"></i></div><b></b>
+    <span>直送</span><div class="d-track"><i class="d-haul"></i><i class="d-hold"></i></div><b></b>
+    <span>推门</span><div class="d-track"><i class="d-push"></i></div><b></b>
+  </div>
+  <div class="d-note">从抱住算起。黄色是赶路和操作，深绿是全关的 2&nbsp;秒。若门缝不变，到了红线就扣星。</div>
+  <div class="d-swap"><span>拖动滑块再试。</span><button type="button" class="d-link"></button></div>
+</div>
+<script>
+(() => {
+  const root = document.currentScript.parentElement;
+  const find = selector => root.querySelector(selector);
+  const sliders = [...root.querySelectorAll('input')], picks = [...root.querySelectorAll('.d-picks button')];
+  const reveal = find('.d-reveal'), swap = find('.d-swap button'), chart = find('.d-chart');
+  const select = choice => picks.forEach(button => button.setAttribute('aria-pressed', button === choice));
+  function update(choice) {
+    const [left, haul, push] = sliders.map(input => {
+      const text = input.value + ' 秒';
+      input.previousElementSibling.textContent = text;
+      input.setAttribute('aria-valuetext', text);
+      return input.valueAsNumber;
+    });
+    if (reveal.hidden) return;
+    const win = haul + 2, canWin = win < left, canStop = push < left;
+    const tied = win === left || push === left;
+    let answer = tied ? '信息不足，要看同帧结算顺序。' : '两条路都赶不上。';
+    if (canWin) {
+      const comparison = canStop ? '推门能打断，但' : push === left ? '推门没把握，' : '推门来不及，';
+      answer = (choice === picks[1] ? comparison : '') + '直送能先赢。';
+    } else if (canStop) {
+      const comparison = win === left ? '直送没把握，' : '直送会丢星，';
+      answer = (choice === picks[0] ? comparison : '') + '先推门能打断这轮留缝。';
+    }
+    find('.d-answer').textContent = answer;
+    const direct = canWin ? `直送比扣星早 ${left - win} 秒满足胜利条件。`
+      : win === left ? '全关满 2 秒恰好撞上扣星。' : `直送要 ${win} 秒才算关满，比扣星晚 ${win - left} 秒。`;
+    const door = canStop ? `推门能提前 ${left - push} 秒清掉进度，之后能否赢还不知道。`
+      : push === left ? '推开门恰好撞上扣星。' : `推开门比扣星晚 ${push - left} 秒。`;
+    find('.d-why').textContent = direct + door + (tied ? '同一时刻谁先结算，要看实战中房主的处理顺序。' : '');
+    chart.style.setProperty('--deadline', left * 12.5 + '%');
+    chart.style.setProperty('--haul', haul * 12.5 + '%');
+    chart.style.setProperty('--push', push * 12.5 + '%');
+    chart.querySelectorAll('b').forEach((el, i) => el.textContent = [left, win, push][i] + ' 秒');
+    swap.textContent = '只把门缝余时改成 ' + (left === 5 ? 3 : 5) + ' 秒';
+  }
+  picks.forEach(button => button.onclick = () => { select(button); reveal.hidden = false; update(button); });
+  sliders.forEach(input => input.oninput = () => { select(null); update(); });
+  swap.onclick = () => { sliders[0].value = sliders[0].valueAsNumber === 5 ? 3 : 5; select(null); update(); };
+  find('.d-reset').onclick = () => {
+    sliders.forEach(input => input.value = input.defaultValue);
+    select(null); reveal.hidden = true; update();
+  };
+  root.hidden = false;
+  update();
+})();
+</script>
+</div>
