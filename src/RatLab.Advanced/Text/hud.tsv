@@ -29,7 +29,7 @@ meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
 meter.stamina	{0}% 体力	Stamina {0}%
 meter.warning	预警 {0:F1} 秒	Warning {0:F1}s
 meter.listen	监听 {0:F1} 秒	Listening {0:F1}s
-meter.follow	再敲一次 {0:F1} 秒	Strike again {0:F1}s
+meter.follow	再敲一次 · 剩 {0:F1} 秒	Strike within {0:F1}s
 meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.decoy	机器厨师 {0:F1} 秒	Robot chef {0:F1}s
@@ -143,7 +143,7 @@ action.recruit	策反并放走	Recruit & free
 shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
 cloak.hidden	隐身中	Invisible
 cloak.faster	隐身移速 +{0}%	Invisible · Speed +{0}%
-cloak.slower	显隐过程中，移速 −{0}%	Fading · Speed −{0}%
+cloak.slower	渐显中，移速 −{0}%	Fading in · Speed −{0}%
 cloak.reveal	按 {0} 或 {1} 显形，显形后才能抓鼠	Press {0} or {1} to reappear, then grab rats.
 cloak.reveal-one	按 {0} 显形，显形后才能抓鼠	Press {0} to reappear, then grab rats.
 cloak.enter-time	渐隐 {0:F2} 秒	Fade out {0:F2}s
@@ -204,7 +204,7 @@ glide.wall	低头俯冲，抬头或后拉升高  ·  失速时低头加速	Look 
 glide.sprint	低头俯冲，抬头或后拉升高  ·  按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your old body dies.
 spirit.lost	身体已失去联系	You've lost contact with your body.
-spirit.held	身体被抱走，暂不能归位  ·  相距 {0:F1}	The chef has your body. You can't return  ·  {0:F1} away
+spirit.held	原身被抱走，暂不能归位  ·  相距 {0:F1} 米	The chef has your body. You can't return  ·  {0:F1}m away
 spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Reach your purple body ({0:F1}m) or a teal corpse in time to live.
 spirit.blocked	前面不通，走到身体附近再试	The way is blocked. Move closer to your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.

@@ -333,7 +333,7 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
-**Multiplayer Gunslinger.** With empty hands, tap Sprint to recall the original gun if nobody holds it. A successful recall starts a separate cooldown of 90 seconds by default. The host can change it. With the gun in hand, aim at a rat player and tap Sprint to start a duel. A hit returns both players to their original positions and awards the Gunslinger two live rounds.
+**Multiplayer Gunslinger.** With empty hands, tap Sprint to recall the original gun if nobody holds it. A successful recall starts a separate cooldown of 90 seconds by default. The host can change it. With the gun in hand, aim at a rat player and tap Sprint to start a duel. A hit returns both players to their original positions and awards the Gunslinger two regular bullets.
 
 **Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning.
 
@@ -354,17 +354,17 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <details>
 <summary>Tips for individual lessons</summary>
 
-- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and gives your gun two live rounds. Bonus ammo is spent first. Retry or leave after one shot and only the unused bonus round is removed. If you run out of shots or time, you drop the original gun with its original rounds. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
+- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and adds two regular bullets to your gun. You spend the bonus bullets first. If you fire one, restarting or leaving removes only the unused bonus bullet. If you run out of shots or time, you drop the gun with its original ammo. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
-Both Exile trials last up to 30 seconds. A translucent rat stays at your starting spot. **Each mistake immediately costs 20 hunger points. The third sends you back.** You start at 65% and drop to 45%, 25% and 5%. You keep the remaining hunger on success. At zero hunger, the game's usual 30-second starvation timer applies.
+Both Exile trials last up to 30 seconds. A translucent rat stays at your starting spot. **Each mistake immediately costs 20 Fullness points. The third sends you back.** You start at 65% and drop to 45%, 25% and 5%. You keep your remaining Fullness on success. At zero Fullness, the game's usual 30-second starvation timer applies.
 
-- **Memory & tempo** Each wrong key or missed beat counts once across all three sets. Running out of time adds one mistake and sends you back. For example, one wrong key followed by a timeout leaves you at 25% hunger. If a beat and the 30-second timer expire together, you only pay once.
+- **Memory & tempo** Each wrong key or missed beat counts once across all three sets. Running out of time adds one mistake and sends you back. For example, one wrong key followed by a timeout leaves you at 25% Fullness. If a beat and the 30-second timer expire together, you only pay once.
 - **Jump Rope & Gap Jump** Each hit counts as one mistake. Press **G** to give up for a total of three hits. **R**, **T** and **Y** restart for free.
 
-**Catch & rescue → Struggle** Tap **F** twice while held to tug the chef off course. Follow the on-screen binding if you changed the key. A Fighter with Burst ready breaks free after 10 valid presses by default.
+**Catch & rescue → Struggle** Tap **F** twice while held to tug the chef off course. Follow the on-screen binding if you changed the key. A Brawler with Burst ready breaks free after 10 valid presses by default.
 
 **Cage hunger multiplier** is a multiplayer option. While caged, a player delivered by a human chef loses Fullness at 2×, 4× and then 6× the natural rate on successive captures. The multiplier stops on release. Solo practice keeps this option off.
 
@@ -381,7 +381,7 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 
 **Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor. Each scan costs at least 1.5s of the 4s reserve. Scan again as soon as you have 1.5s left. After you stop, recharge starts in 6s and restores 1s every 6s. Solo practice estimates the chef's view locally. Multiplayer uses the chef's camera.
 
-**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts immediately and restores 1s every 3s. Each use costs at least 3s of the 16s reserve. While projecting, look for your purple body or a green outline around an eligible corpse. Press **Y** to prepare a practice corpse. Approach within 0.75 m with a clear path before pressing **F**. Your original body takes priority if both are in reach.
+**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts immediately and restores 1s every 3s. Each use costs at least 3s of the 16s reserve. While projecting, look for your purple body or a teal outline around an eligible corpse. Press **Y** to prepare a practice corpse. Approach within 0.75 m with a clear path before pressing **F**. Your original body takes priority if both are in reach.
 
 In multiplayer, the host can set the two refill delays independently from 0 to 60 seconds. The delay affects when refilling begins. A sufficient reserve lets you use the skill immediately.
 
@@ -393,7 +393,7 @@ In multiplayer, the host can set the two refill delays independently from 0 to 6
 
 **Tunnels and bowls** Disguise first, then enter a tunnel. Your stand-in follows you to the exit. You can hide under an empty bowl while disguised. The chef can lift the bowl but cannot grab you through it. Lifting the bowl leaves your disguise intact. You only get the boost when the chef catches your stand-in.
 
-**Chefs → Echo** Press **Left Shift** with empty hands. A 0.5-second warning precedes a 2.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again. After a 0.4-second warning, the rats you heard freeze for 1.2 seconds. Try **Field drills → Dodge Echo** as a rat.
+**Chefs → Echo** Press **Left Shift** with empty hands. After a 0.5-second warning, you listen for 2.5 seconds. Each rat moving on the ground during that time is marked once. If you heard a rat, strike again within 6 seconds after listening ends. After a 0.4-second warning, the rats you heard freeze for 1.2 seconds. Try **Field drills → Dodge Echo** as a rat.
 
 **Chefs → Phantom** Press **Left Shift** with empty hands to fade out in 1.5 seconds. Once hidden, press it again or use **E** to fade back in over 1.5 seconds. When fully visible, you can grab rats again. A 1-second burst raises acceleration by up to 50% as the 8-second cooldown starts. Keep moving to feel the burst. Press **E** again to grab a rat.
 
