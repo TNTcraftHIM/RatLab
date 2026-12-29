@@ -8,7 +8,7 @@
 
 ## 本版覆盖
 
-v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计范围只含模组词表，实机还要看字体和排版。
+v27 六个联机模块的源码共 **15 张词表、641 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计范围只含模组词表，实机还要看字体和排版。
 
 [取词逻辑](../src/RatLab.API/TextTable.cs)读取原版 `SokLoc.instance.CurrentLanguage`，按原版语言名精确匹配表头。当前各表都没有独立繁中列，选择繁体中文时显示简体中文。其他未覆盖语言、语言尚未初始化或已匹配列里的空白单元格均回退到英文。原版自带文字仍按原版规则显示。
 
@@ -17,7 +17,7 @@ v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都�
 | API | 1 | 25 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
-| Advanced | 11 | 483 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Advanced | 11 | 516 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | 1 | 79 | [对局类型、扩建房间、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
@@ -32,7 +32,7 @@ v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都�
 
 ## 职业用语与显示位置
 
-称呼人物用职业名，提示按键用动作名。守望者放置的物件叫稻草人，回声者使用的技能叫敲锅听声。下表列出 v26 的十种开局鼠职、策反身份和五种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
+称呼人物用职业名，提示按键用动作名。守望者放置的物件叫稻草人，回声者使用的技能叫敲锅听声。下表列出 v27 的十种开局鼠职、策反身份和六种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
 
 | 分组 | 中文和英文 |
 | --- | --- |
@@ -40,7 +40,7 @@ v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都�
 | 游侠 | 侦察员 Scout、飞鼠 Glider、百变鼠 Wildcard、幽影鼠 Wisp |
 | 支援 | 萨满 Shaman、通灵师 Medium、魔术师 Magician |
 | 策反身份 | 内鬼鼠 Mole |
-| 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter |
+| 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger |
 
 ## 设置与提示
 
@@ -62,10 +62,13 @@ v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都�
 | 第二声、定身 | Second strike, Root | 首声命中后提示追加期限。`listen.follow-rat` 是 0.4 秒预警，`listen.rooted` 是命中后 0.6 秒的定身提示。只在首声提示鼠停步 |
 | 稻草人时长（秒） | Scarecrow duration (s) | 守望者详情与流派提示均读取本局时长，默认 10 秒。稻草人使用机器厨师外观 |
 | 快躲开，稻草人要报警了！ | Hide! Scarecrow alarm in … | `sentry.watched` 只显示给正在被看见的鼠，带剩余秒数。`sentry.alert` 只提示守望者稻草人所在位置 |
-| 幽影鼠、可见度 {0}% | Wisp, Visibility {0}% | [幽影鼠](design.md#幽影鼠)默认关闭。被动技能不提示施放键。可见度表示厨师眼中的鼠身，叼着的物品仍可见 |
+| 幽影鼠、可见度 {0}% | Wisp, Visibility {0}% | [幽影鼠](design.md#幽影鼠)默认关闭。被动技能不提示施放键。可见度跟随鼠身渐变，长按交互开始读条时立即显形。叼着的物品始终可见 |
+| 读条中，完全显形 | Fully visible during this action. | `wisp.reading` 只在交互真的开始计时时显示，瞄准和叼物沿用原提示 |
 | 牧羊人、内鬼鼠 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。报点命中后 3 秒内牧羊人可空手换位，内鬼可叼物 |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。人数显示实际关押数，超过 3 只时另提示只按 3 只计 |
+| 枪手、发起决斗、需要持枪 | Gunslinger, Duel, Gun required | [枪手](design.md#枪手)用冲刺键发起。原枪空膛时也能挑战，手里没有枪才提示持枪 |
+| 决斗、剩 {1} 发 | Duel, Ammo {1} | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
 | 房间与救援 | Room & Rescue | 首页入口，设置人数和对抗模式的开笼规则 |
 | 职业与任务 | Roles & Tasks | 首页入口。点名称看详情，右侧分别开关“职业对抗”和“原版任务增强” |
 | 职业对抗 | Versus Roles | 全员职业、技能鼠上限、老鼠职业、厨师流派、厨师通用、鼠夹与受伤、毒饵警报 |

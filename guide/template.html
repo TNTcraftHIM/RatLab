@@ -97,6 +97,15 @@
             <p><strong>Rat Lab v__VERSION__ 朋友局体验版</strong>　全员退出游戏，把同一份安装包解压到 <b>Rat Game.exe</b> 所在目录。玩扩建、桌间隔断或短局，首次安装用 <b>RatLab-v__VERSION__-WithMaps.zip</b>。已有兼容的 BepInEx 5 x64，用 <b>RatLab-v__VERSION__-WithMaps-Update.zip</b> 全部替换六个插件。</p>
             <p>只玩职业和任务，可用四插件包（API、Config、QoL、Advanced）。地图另需 MapLoader 和 Rooms。升级前备份插件、配置和自制图。更新包只换插件，旧指南和编辑器会保留。开局前按 F8，在「模组状态」核对全员所用插件都是 <b>__PLUGIN_VERSION__</b>。</p>
             <p><b>开局职业教学</b>　职业对抗生效时自动显示 8 秒，无需确认。看屏幕上方的职业、按键和提示就能直接行动。厨师选定流派后再看教学，按住 Tab 看任务书时教学暂时隐藏。</p>
+            <p><b>枪手 · 真人决斗</b>　全员同版，开真人单厨餐厅。房主按 <b>F8 → 职业与任务 → 职业对抗</b>，打开职业对抗，再进「厨师流派」开启枪手。想每局都玩，就只开枪手。两人也能玩，四插件包即可。</p>
+            <p>开局选定枪手，发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或 RT，无读条。没对准或隔墙都不扣冷却。进场后 <b>10 秒内最多 3 发</b>，左键开火，不消耗原枪的子弹。鼠跑得更快，可跳跃、绕掩体。双方都不能用职业技能。</p>
+            <p>命中、全空或超时，两人都活着回原地。最后一发命中也算赢。赢一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。全空或超时，厨师回场后晕 1.25 秒。</p>
+            <details lang="en">
+              <summary>Gunslinger · How to duel a friend</summary>
+              <p>Use the same version and play the restaurant with one human chef. The host opens F8 → Roles &amp; Tasks, enables Versus Roles, then turns on Gunslinger under Chef Styles. It’s off by default. Leave only Gunslinger on to guarantee the pick.</p>
+              <p>Keep your hands free when you pick Gunslinger. You get the restaurant’s pistol once, unless someone else holds it. It starts empty. Any rounds already loaded stay in the gun. You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT. The duel starts instantly. If you miss or a wall blocks your aim, there’s no cooldown. The rat drops any item where they stood. Two silhouettes stay behind while the others keep playing.</p>
+              <p>As chef, fire with left click or Y/△. You have 10 seconds and 3 shots, separate from the pistol’s regular ammo. As the rat, use your extra speed to dodge, jump and get behind cover. Neither player can use role abilities. Both return alive to their starting spots. A hit, even on the last shot, adds one regular bullet to the pistol. With empty hands you receive the bullet directly. If you’re holding something else, it lands at your feet. Miss all three or run out of time and the chef is stunned for 1.25 seconds on return. No kills or achievements.</p>
+            </details>
             <p><b>被抓后怎么挣扎？</b>　职业对抗开启时，被真人厨师抱住的清醒活鼠都能挣扎，包括普通鼠。连按嘲讽键，默认是 <b>F</b> 或手柄方向键右。按住不放不会自动连按。右下角「挣扎」会显示当前按键。每两次有效按键摇晃一次，画面中下方的原版救援条第一下填半条，第二下填满。厨师会向一侧偏移，前后移动短暂变慢，视角需自己转回。两次摇晃至少间隔 0.2 秒，第二下按早了，第一下仍保留。魔术师能换位时优先换位。</p>
             <p><b>格斗家</b>　只有格斗家能靠挣扎脱手。看左下角的挣脱进度，默认同一次被抱按满 10 次（5 组）就能挣脱，同时获得 4 秒体力爆发，冲刺不耗体力。主动爆发与成功挣脱共用 45 秒冷却。冷却或免疫期间仍可挣扎，不能预存挣脱次数。松手、换位或重抓后重新计数。</p>
             <p><b>追猎者</b>　默认追猎 20 秒。左下角显示实际关押数和加耗原因，每只笼鼠多耗 15%，默认最多 45%。</p>
@@ -118,7 +127,7 @@
               </div>
               <div>
                 <dt>厨师流派</dt>
-                <dd>五种流派默认全开，共 8 项参数。隐行者和牧羊人的详情只有说明。开局最多三选一，8 秒内未选或先用主技能就保留第一项。只有一种时直接使用，全关则为普通厨师。单鼠局排除牧羊人。</dd>
+                <dd>六种流派共 8 项参数。枪手默认关，其余五种默认开。枪手、隐行者和牧羊人的详情只有说明。开局最多三选一，8 秒内未选或先用主技能就保留第一项。只有一种时直接使用，全关则为普通厨师。单鼠局排除牧羊人。</dd>
               </div>
               <div>
                 <dt>厨师通用</dt>
@@ -160,7 +169,7 @@
             <details class="fine settings-keys">
               <summary>核对房主配置键、默认值和范围</summary>
               <p>房主在开局前修改，开局时锁定。<code>ratlab.advanced.cfg</code> 中的 <code>[Match]</code>、<code>[Rats]</code> 等为分组。开关的默认值以下方说明为准。</p>
-              <p><code>[Match]</code>　<code>Enabled</code> 职业对抗和 <code>Tasks</code> 原版任务增强新装默认关。<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认关。<code>[Rats] Wisp</code> 幽影鼠默认关，<code>[Rats] Fighter</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
+              <p><code>[Match]</code>　<code>Enabled</code> 职业对抗和 <code>Tasks</code> 原版任务增强新装默认关。<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认关。<code>[Rats] Wisp</code> 幽影鼠和 <code>[Chef] Gunslinger</code> 枪手默认关，<code>[Rats] Fighter</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
               <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认开，<code>PoisonAlarm</code> 毒饵警报默认关。原版任务增强中的 <code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
               <p><code>[Match]</code>　任务内容中的 <code>Puzzles</code> 电脑题型混排默认开。<code>ShuffleCables</code> 咬线换位、<code>BottleWeight</code> 酒瓶重量变化和 <code>SafeSum</code> 保险箱缺位提示默认关。</p>
               <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的微波炉、马桶、厨房门分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalDoors</code>。这六项默认开启。两桌吹烛用 <code>GoalCandles</code>，默认关闭。别让这杯溢了用 <code>GoalPour</code>，默认关闭。两边放水用 <code>GoalSinks</code>，默认关闭。扩展任务优先用 <code>GoalPriority</code>，默认关闭。</p>
@@ -173,9 +182,9 @@
             <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。换位成功后，内鬼叼着的东西留在原地。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
             <p><b>回声者 · 敲锅听声</b>　首声命中后 6 秒内可空手再敲一次。第二声能定住刚才听见的鼠，停步躲不开。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
             <p><b>守望者 · 放置与折返</b>　房主在「厨师流派 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。这项设置独立于折返读条，后者默认 0.8 秒。稻草人按放置时的朝向和站立眼高观察前方 10 米。视野沿用机器人厨师的垂直视角 75° 和 16∶9 画幅。只有守望者看到稻草人处的警报，鼠的位置不会显示。每个稻草人只报警一次。</p>
-            <p><b>冷却</b>　隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
+            <p><b>冷却</b>　隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手从成功入场起算。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
             <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。朝落点移动时，水平推力提高 25%，同时冲刺则在原冲刺推力上提高 70%。</p>
-            <p><b>幽影鼠 · 被动</b>　无需按键。在厨师眼里，你走得越慢，身影越淡。停步时可见度为 10%，速度达到 1.5 米/秒就完全显形。叼着的东西不会变淡。厨师仍能听见脚步，也能抓住你。</p>
+            <p><b>幽影鼠 · 被动</b>　无需按键。在厨师眼里，你走得越慢，身影越淡。左下角的可见度随身影渐变，停稳后降至 10%，速度达到 1.5 米/秒后升至 100%。从最淡到完全显形需 0.15 秒，反向需 0.4 秒。长按交互开始读条就完全显形，取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，但叼着的物品一直可见。厨师仍能听见脚步，也能抓住你。</p>
             <p><b>笼内只可用通灵师和魔术师的技能。</b>百变鼠按当前技能判定。入笼会中断侦察和滑翔。职业、个人冷却和剩余储备保留。笼中鼠不会被敲锅标记。</p>
             <p class="fine">独立练习房按 H 查课程，R 重练。数字 2 练格斗家，字母 O 练挣扎，M 练鼠夹，逗号键练电脑，句号键练投纸，K 练开微波炉，分号键练厨房门留缝。按 6 接手厨师，V 轮换流派。追猎者按 G 调笼鼠数，T 重新瞄准。各课按键见下方卡片。距离均为游戏单位。</p>
             <p class="fine"><b>预订牌</b>　QoL 修正了旧持有关系可能与当前状态不一致的问题。实际卡死的原因尚未确认。</p>
@@ -192,7 +201,7 @@
             <h1>这局怎么分职业？</h1>
             <a href="RatLab-Balance.html">查看各招的单次预算和对照试算 ↗</a>
             <p><b>8 人单厨，默认 3 个职业名额。</b>7 只鼠里，先锋、游侠、支援各 1 只，另有 4 只普通鼠。开局前在大厅按 F8，进入「职业与任务 → 职业对抗」，关闭「全员职业」后调整「技能鼠上限」。</p>
-            <p>试算默认开启九种鼠职和五种厨师流派，单鼠局排除牧羊人。选 10 人并打开「全员职业」，九职各出场一次。再打开「幽影鼠」并选 11 人，就能看到十职同场。内鬼鼠只由牧羊人策反产生，替换被抓鼠的原职业，不占额外名额，也不进百变鼠轮换池。内鬼被替换后回归普通鼠队。搭配扩建或桌间隔断时照常分配职业。两种短局不使用职业。</p>
+            <p>试算默认开启九种鼠职和五种厨师流派，单鼠局排除牧羊人。打开「枪手」可将它加入候选，仍最多三选一。选 10 人并打开「全员职业」，九职各出场一次。再打开「幽影鼠」并选 11 人，就能看到十职同场。内鬼鼠只由牧羊人策反产生，替换被抓鼠的原职业，不占额外名额，也不进百变鼠轮换池。内鬼被替换后回归普通鼠队。搭配扩建或桌间隔断时照常分配职业。两种短局不使用职业。</p>
           </div>
         </div>
         <div class="bench">
@@ -206,6 +215,7 @@
               ><input id="joined" type="range" min="2" max="16" value="8" />
             </div>
             <label class="toggle" for="wisp">幽影鼠 <input id="wisp" type="checkbox" role="switch" /></label>
+            <label class="toggle" for="gunslinger">枪手 <input id="gunslinger" type="checkbox" role="switch" /></label>
             <label class="toggle" for="allJobs">全员职业 <input id="allJobs" type="checkbox" role="switch" /></label>
             <div class="quota">
               <label for="slots">技能鼠上限（0–__SLOTS__）<output id="slotsN">3</output></label>
@@ -247,7 +257,7 @@
               <small>默认每 30 秒换一次，离体时延后。换招时会解除伪装。保留各技能的冷却和剩余储备。</small>
             </div>
             <div class="legend">
-              <small>金色格子显示试选结果。切换候选流派不影响鼠职。隐行者显形后冷却 8 秒，牧羊人同一时间只能有一只内鬼鼠。回声者、守望者、追猎者及内鬼报点按开局鼠数计算冷却。</small>
+              <small>金色格子显示试选结果。切换候选流派不影响鼠职。隐行者显形后冷却 8 秒，牧羊人同一时间只能有一只内鬼鼠。回声者、守望者、追猎者、枪手及内鬼报点按开局鼠数计算冷却。</small>
             </div>
           </div>
         </div>

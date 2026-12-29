@@ -96,12 +96,8 @@ internal static class GoalLock
         }
     }
 
-    [HarmonyPrefix, HarmonyPatch(typeof(Interactable), nameof(Interactable.LateUpdate))]
-    private static bool AdvanceTimer(Interactable __instance) =>
-        Clock.Until == 0 || __instance is not IGameGoalObject goal || !__instance.IsTimingVar.Value || CanAdvance(goal);
-
     // 仅房主暂停已揭晓任务的自动增长、输码超时和掉落检测。其他装置仍更新画面。
-    private static bool CanAdvance(IGameGoalObject goal) => !Locked || !GameManager.instance.GoalIsActive(goal.GameGoal);
+    internal static bool CanAdvance(IGameGoalObject goal) => !Locked || !GameManager.instance.GoalIsActive(goal.GameGoal);
 
     [HarmonyPrefix, HarmonyPatch(typeof(SinkOverflow), nameof(SinkOverflow.Update))]
     private static bool Sink(SinkOverflow __instance) => CanAdvance(__instance);

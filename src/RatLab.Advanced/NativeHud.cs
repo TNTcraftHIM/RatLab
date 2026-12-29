@@ -156,6 +156,8 @@ internal static partial class NativeHud
     private static Color _trackColor;
     private static float _fullUntil;
     private static bool _heldSwap, _ordinaryHalf;
+    private static int _wispPercent;
+    private static string _wispLabel;
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
@@ -290,6 +292,12 @@ internal static partial class NativeHud
 
     public static void Hide()
     {
+        HudArt.Visible(_duelRibbon, false);
+        HideSkills();
+    }
+
+    private static void HideSkills()
+    {
         HideStruggleBar();
         ChefChoiceHud.Hide();
         RoleIntro.Hide(dismiss: false);
@@ -315,6 +323,7 @@ internal static partial class NativeHud
         if (_language == language)
             return;
         _language = language;
+        _wispLabel = null;
         _nextText = _until = 0;
         _pending = null;
         ActionPrompt(null, null);
@@ -444,6 +453,18 @@ internal static partial class NativeHud
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root || _screen != screen)
             Build(screen);
+        double server = actor.NetworkManager.ServerTime.Time;
+        var duel = DrawDuel(state, server);
+        if (duel == DuelPhase.Active || (duel == DuelPhase.Lost && state.Job == Job.Chef))
+        {
+            // 双方在房内都不能用技能。回场后只有失手的厨师要等眩晕结束。
+            if (_root.gameObject.activeSelf)
+            {
+                HideSkills();
+                _pending = null;
+            }
+            return;
+        }
         if (actor is ChefController owner && ChefChoice.Showing(owner, out var offer, out int seconds))
             ChefChoiceHud.Draw(screen, offer, seconds);
         else
@@ -460,12 +481,13 @@ internal static partial class NativeHud
         bool mole = playing && state.Job == Job.Mole;
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
+        var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
         bool taunt = localRat && (tug || state.Job is not (Job.Glider or Job.Wisp or Job.None));
-        string control = taunt ? "Taunt" : shepherd || hunter ? "Sprint" : null;
+        string control = taunt ? "Taunt" : shepherd || hunter || gunslinger ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -474,7 +496,8 @@ internal static partial class NativeHud
         bool primary = playing && (chef ? state.Style != ChefStyle.None : state.Job != Job.None);
         bool breath = chef && state.BreathWait >= 0;
         bool wildcard = playing && !mole && state.RotationAt > 0;
-        bool teach = playing && !ghost && !ChefChoice.Pending && !GameManager.instance.InTestModeVar.Value && InputController.instance;
+        bool teach = playing && !ghost && duel == DuelPhase.None && !ChefChoice.Pending &&
+            !GameManager.instance.InTestModeVar.Value && InputController.instance;
         var recruit = (Session.Epoch, state.Job, state.MoleOwnerPlusOne);
         if (teach && ((_announcedRound != Session.Epoch && actor.CanControlCharacter()) ||
             (mole && _announcedRecruit != recruit)))
@@ -508,7 +531,6 @@ internal static partial class NativeHud
         _root.anchoredPosition = new Vector2(10, chef ? Mathf.Max(180, screen.RatStatusPanel.rect.height + 20) : ghost ? 15 : 110);
         _breath.Root.anchoredPosition = new Vector2(0, primary ? 50 : 0);
         float top = (primary ? 50 : 0) + (breath || wildcard ? 50 : 0) + 9;
-        double server = actor.NetworkManager.ServerTime.Time;
         float hunt = Left(state.HuntUntil, server);
         double cloakElapsed = Math.Max(0d, server - state.CloakAt);
         var cloak = chef && state.Style == ChefStyle.Cloak && state.CloakActor == state.Actor
@@ -596,9 +618,11 @@ internal static partial class NativeHud
         if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
-        bool busy = actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
+        bool busy = gunslinger ? duel != DuelPhase.None || !Duel.CanChallenge(gunslinger) :
+            actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
-        bool interacting = state.Job == Job.Medium && actor.GetCurrentInteractable();
+        bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
+            state.Job == Job.Medium && actor.GetCurrentInteractable();
         bool hunting = hunter && hunt > 0;
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
@@ -641,6 +665,14 @@ internal static partial class NativeHud
             }
         }
         Feedback(state, chef, cue, signal, now, refresh);
+        if (state.Job == Job.Wisp)
+        {
+            DrawWisp(localRat, interacting, stunned || cageBlocked, refresh);
+            // 被抱时原版按键行和救援条仍显示挣扎，不把可见度条当作技能冷却清空。
+            if (struggling)
+                DrawStruggle(state, false, wait, age, refresh);
+            return;
+        }
         if (struggling)
         {
             DrawStruggle(state, primary, wait, age, refresh);
@@ -680,20 +712,6 @@ internal static partial class NativeHud
             _primary.Set(0, Coral);
             _primary.Label(Words.JobName(state.Job), Text["meter.caged"], null);
             HudArt.Set(_hint, "");
-            return;
-        }
-        if (state.Job == Job.Wisp)
-        {
-            // 只读鼠身当前的不透明度。被抱时沿用上面的挣扎提示，平时不占用嘲讽键。
-            float opacity = Wisp.Opacity(localRat);
-            _primary.Set(opacity, Lilac);
-            if (refresh)
-            {
-                var blocked = Blocked(localRat, state.Job);
-                _primary.Label(Words.JobName(state.Job),
-                    blocked.Status ?? Text.Format("wisp.visibility", Mathf.RoundToInt(opacity * 100f)), null);
-                HudArt.Set(_hint, blocked.Hint ?? Text[localRat.HeldObject ? "wisp.item" : "wisp.passive"]);
-            }
             return;
         }
         if (cloak != CloakPhase.None)
@@ -769,6 +787,11 @@ internal static partial class NativeHud
             if (hunter)
             {
                 DrawHunter(hunter, state, hunt, following, value, grip);
+                return;
+            }
+            if (gunslinger)
+            {
+                DrawGunslinger(busy, cooling, value, duel);
                 return;
             }
             if (shepherd)
@@ -972,6 +995,27 @@ internal static partial class NativeHud
             fighter ? Text.Format("meter.immunity", Mathf.Max(1, Mathf.CeilToInt(state.EscapeLock - age))) :
             Text["blocked.held"];
         _primary.Label(Words.JobName(state.Job), value, null);
+    }
+
+    private static void DrawWisp(RatController rat, bool reading, bool blocked, bool refresh)
+    {
+        // 与厨师看到的鼠身共用同一个值。百分比变化或读条开始时不等普通文案刷新。
+        float visibility = Wisp.Opacity(rat);
+        _primary.Set(visibility, Lilac);
+        int percent = Mathf.RoundToInt(visibility * 100f);
+        if (_wispLabel == null || percent != _wispPercent)
+        {
+            _wispPercent = percent;
+            _wispLabel = Text.Format("wisp.visibility", percent);
+        }
+        else if (!refresh)
+            return;
+        _primary.Root.localScale = Vector3.one;
+        _primary.Root.anchoredPosition = Vector2.zero;
+        _primary.Label(Words.JobName(Job.Wisp), _wispLabel, null);
+        _hint.color = Color.white;
+        HudArt.Set(_hint, reading ? Text["wisp.reading"] : blocked || !RatStatus.Free(rat) ? "" :
+            rat.HeldObject ? Text["wisp.item"] : visibility >= 1f ? Text["wisp.passive"] : "");
     }
 
     private static void DrawPuppet(RatController rat, bool carrying, bool cooling, string value)

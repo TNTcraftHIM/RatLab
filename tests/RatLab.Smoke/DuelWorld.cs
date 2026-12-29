@@ -1,0 +1,153 @@
+using System;
+using System.Runtime.CompilerServices;
+using Unity.Netcode;
+using UnityEngine;
+
+// Independent sphere contacts along an arbitrary ray. Return them in scene order, as Unity
+// does not guarantee nearest-first ordering for Physics.RaycastNonAlloc.
+public static class GunRange
+{
+    public const int Layer = 1 << 8;
+    public static Collider[] Objects;
+
+    public static int Cast(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance, int mask,
+        QueryTriggerInteraction triggers)
+    {
+        int count = 0;
+        var dir = direction.normalized;
+        foreach (var obj in Objects)
+        {
+            if ((mask & (1 << obj.gameObject.layer)) == 0 || obj.isTrigger && triggers == QueryTriggerInteraction.Ignore)
+                continue;
+            var delta = obj.bounds.center - origin;
+            float projection = Vector3.Dot(delta, dir);
+            float radius = obj.bounds.extents.x;
+            float square = radius * radius - (delta.sqrMagnitude - projection * projection);
+            if (square < 0)
+                continue;
+            float entry = projection - Mathf.Sqrt(square);
+            if (entry < 0 || entry > distance)
+                continue;
+            hits[count++] = new RaycastHit { collider = obj, distance = entry, point = origin + dir * entry };
+            if (count == hits.Length)
+                break;
+        }
+        return count;
+    }
+}
+
+public sealed class PrefabManager : Component
+{
+    public static readonly PrefabManager instance = new();
+    public readonly GunInteractable GunPrefab = new();
+    public readonly BulletInteractable BulletPrefab = new();
+}
+
+// The pickup, shooting and reload scripts share one native network object. Mirror the calls
+// from the stock GunInteractable and count entry to the lethal/score-awarding server path.
+public sealed class GunInteractable : Interactable
+{
+    public static GunInteractable[] InScene = Array.Empty<GunInteractable>();
+    public readonly V<int> BulletCountVar = new();
+    public LayerMask ShootMask = new() { value = GunRange.Layer };
+    private readonly PickUpInteractable myPickupInteractable;
+    private PlayerController lastHeldBy;
+    public PickUpInteractable Pickup => myPickupInteractable;
+    public readonly ReloadGunInteractable Reload;
+    public int StockShots, Effects, EquipAwards;
+
+    public GunInteractable(ulong id = 0)
+    {
+        NetworkObjectId = id;
+        myPickupInteractable = new PickUpInteractable { NetworkObjectId = id, Gun = this };
+        Reload = new ReloadGunInteractable { NetworkObjectId = id, Gun = this };
+    }
+
+    public void SetOwner(ulong id)
+    {
+        OwnerClientId = Reload.OwnerClientId = Pickup.OwnerClientId = id;
+        IsOwner = Reload.IsOwner = Pickup.IsOwner = id == NetworkManager.LocalClientId;
+    }
+
+    public bool TryGetComponent<T>(out T value) where T : class => (value = Pickup as T ?? Reload as T) != null;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update()
+    {
+        if (IsOwner && Pickup.HeldBy != lastHeldBy && Pickup.HeldBy == GameManager.instance.GetControlledPlayerController())
+            EquipAwards++;
+        lastHeldBy = Pickup.HeldBy;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "interact_shoot".Translate(LocParam.Plural("amount", BulletCountVar.Value));
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override void CompleteInstantInteraction(PlayerController po)
+    {
+        if (BulletCountVar.Value > 0)
+        {
+            var ray = GameCamera.instance.Cam.ViewportPointToRay(new Vector3(.5f, .5f));
+            ShootServerRpc(ray.origin, ray.direction, po.OwnerClientId);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ShootServerRpc(Vector3 origin, Vector3 direction, ulong clientId)
+    {
+        StockShots++;
+        if (IsServer)
+            BulletCountVar.Value--;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GunEffectClientRpc(Vector3 hitTarget)
+    {
+        Effects++;
+        GameCamera.instance.Screenshake = .3f;
+    }
+}
+
+public sealed class ReloadGunInteractable : Interactable
+{
+    public GunInteractable Gun;
+    public int Loads;
+    public void PlayLoadGunSoundClientRpc() => Loads++;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LoadGunServerRpc(NetworkBehaviourReference bulletReference)
+    {
+        if (!IsServer || !bulletReference.TryGet(out PickUpInteractable bullet))
+            return;
+        Gun.BulletCountVar.Value++;
+        if (bullet.HeldBy)
+            bullet.Drop(bullet.HeldBy);
+        bullet.IsSpawned = false;
+        PlayLoadGunSoundClientRpc();
+    }
+}
+
+public sealed class BulletInteractable : Interactable
+{
+    public static BulletInteractable Spawned;
+    public readonly GameObject gameObject = new();
+    private readonly PickUpInteractable _pickup = new();
+    public T GetComponent<T>() where T : class => _pickup as T;
+    public BulletInteractable NetworkObject => this;
+    public void Spawn(bool destroyWithScene)
+    {
+        Spawned = this;
+        IsSpawned = true;
+        _pickup.transform = transform;
+    }
+}
+
+public sealed class RatEnterable : Interactable
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LetRatEnterServerRpc(NetworkBehaviourReference ratReference)
+    {
+        if (ratReference.TryGet(out RatController rat))
+            rat.EnteredObject = this;
+    }
+}

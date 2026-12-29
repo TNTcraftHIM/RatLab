@@ -9,12 +9,12 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 在仓库根目录运行以下命令。前两条只准备和预检。最后一条才会启动进程。
 
 ~~~powershell
-./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v26-Update.zip -Destination ./.artifacts/lobby -Maps
+./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v27-Update.zip -Destination ./.artifacts/lobby -Maps
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -CheckOnly
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -Pictures -Run
 ~~~
 
-- 每次准备使用空闲的新目录。沿用[双端验收](../RatLab.LocalPair/README.md)的归档、加载器和原版文件校验。省略 -Maps 时只需四插件成品和三份游戏副本的空间。加 -Maps 时再预留两份，并把同一批次的 RatLab-v26-WithMaps-Update.zip 放在四插件更新包旁边。也可使用对应的两个整包。准备脚本核对两份归档的摘要及四个基础插件逐项一致，再取 MapLoader 和 Rooms。直接指定 WithMaps 包也会启用这一步。若测试在切换期间中止，预检会拒绝错误的初始配置，此时换新目录重建。
+- 每次准备使用空闲的新目录。沿用[双端验收](../RatLab.LocalPair/README.md)的归档、加载器和原版文件校验。省略 -Maps 时只需四插件成品和三份游戏副本的空间。加 -Maps 时再预留两份，并把同一批次的 RatLab-v27-WithMaps-Update.zip 放在四插件更新包旁边。也可使用对应的两个整包。准备脚本核对两份归档的摘要及四个基础插件逐项一致，再取 MapLoader 和 Rooms。直接指定 WithMaps 包也会启用这一步。若测试在切换期间中止，预检会拒绝错误的初始配置，此时换新目录重建。
 - 默认 Both，两端都装 API、Config、QoL、Advanced。Missing 使用只有 API 和 Config 的另一份客机。Maps 使用双方都装六个插件的专用副本。All 依次验证已准备的各组，每次只启动房主和一个客机。单独验地图可用 `-Scenario Maps -Pictures -Run`。可选 -Pictures 保存首页、名单、模块详情、房间与救援、职业与任务、职业与流派列表、任务内容和地图选择的离屏 JPEG。
 - 探针链接[平台隔离](../RatLab.LocalPair/Isolation.cs)、[本机传输](../RatLab.LocalPair/LoopbackTransport.cs)与[临时存档路径](../RatLab.LocalTrio/TrioIsolation.cs)。启动时检查插件、关键文件摘要及角色标记。游戏已在运行时拒绝启动。进程使用隐藏批处理、低优先级、副屏参数及静音，保留图形设备。只允许连接 127.0.0.1 的 27841 端口，禁用 Steam、语音广播、设置保存和奖励。
 - 探针限时 200 秒，外层看护 230 秒。若要中止，在副本父目录创建名为「本轮代号-abort」的空文件。看护先请求正常退出，超时仅处理由本次脚本启动且路径匹配的进程。
@@ -23,7 +23,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的模组设置便签。打开面板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v26`，Maps 两端另核对 `ratlab.rooms.7.0.0.26`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 82 个键、QoL 3 个键和 Rooms 5 个键。四插件共 85 个，六插件共 90 个，缺件客机为 0。
+两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v27`，Maps 两端另核对 `ratlab.rooms.7.0.0.27`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 83 个键、QoL 3 个键和 Rooms 5 个键。四插件共 86 个，六插件共 91 个，缺件客机为 0。
 
 探针通过原生输入查询提供单帧 F8。房主进入 LobbySettingsScreen，客机进入 PauseScreen 并隐藏原生的开始游戏菜单。用原生按钮的鼠标进入、按下、松开及离开事件翻页。检查名单的姓名、自己标记、版本、匹配或缺少信息。在模块详情中切换两名玩家，核对每项版本。缺件时需分别显示 advanced 和 qol 缺失。
 
@@ -38,7 +38,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 “职业对抗”中检查全员职业、技能鼠上限、鼠夹与受伤、毒饵警报及老鼠职业、厨师流派、厨师通用三个分类。“鼠夹与受伤”沿用 `[Match] Traps`，房主预设关，客机预设开。英文客机应看到 Traps & injuries 关闭，缺件客机应看到房主中文标题和 Off。两端均须完整显示走满 12 米恢复和队友治疗的说明。切换毒饵警报不得联动此项。
 
-老鼠职业有十种，厨师流派有回声者、守望者、隐行者、牧羊人、追猎者五种。核对 38 项同步技能参数和房主单独裁决的稻草人报警等待时间。原版餐厅两名玩家中一人当厨师，职业开启时在本页和老鼠职业页各预告 1 只技能鼠、0 只普通鼠。关闭时两处均应说明开局不抽鼠职。
+老鼠职业有十种，厨师流派有回声者、守望者、隐行者、牧羊人、追猎者、枪手六种。枪手默认关闭。客机本地预设开启，仍应看到房主的 Gunslinger 关闭。核对 38 项同步技能参数和房主单独裁决的稻草人报警等待时间。原版餐厅两名玩家中一人当厨师，职业开启时在本页和老鼠职业页各预告 1 只技能鼠、0 只普通鼠。关闭时两处均应说明开局不抽鼠职。
 
 左侧点击“魔术师”“幽影鼠”“格斗家”“守望者”和“隐行者”打开各自详情。检查关闭中的魔术师仍能查看参数、格斗家的三个数值相互独立、守望者的稻草人时长为 13 秒、隐行者有说明。幽影鼠的被动说明须写明静止时不透明度为 10%，达到 1.5 米/秒完全显形，并说明叼着的东西、脚步声和探测不变。浏览和返回不得改写任一端的配置。房主的 Feature 行须有独立的 Details 与 Switch 按钮，客机的 FeatureValue 行只有 Details 按钮和一个不可点击的值标签。客机所有页面均不得出现可编辑开关、步进或重置控件。
 
@@ -80,7 +80,7 @@ BepInEx 首次绑定时会补全配置。以绑定完成后的主菜单为起点
 
 两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。
 
-单独复核时传入副本目录和本轮代号。[词表读取脚本](LobbyLabels.ps1)按清单验证探针 SHA-256 后，直接从 DLL 的资源段读取该批次词表，不执行插件代码。若只复制了日志和证据文件，另传 -PluginVersion 0.0.26，并在与该批次相同的源码修订上运行，以便读取对应词表。
+单独复核时传入副本目录和本轮代号。[词表读取脚本](LobbyLabels.ps1)按清单验证探针 SHA-256 后，直接从 DLL 的资源段读取该批次词表，不执行插件代码。若只复制了日志和证据文件，另传 -PluginVersion 0.0.27，并在与该批次相同的源码修订上运行，以便读取对应词表。
 
 ~~~powershell
 ./tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1 -Destination ./.artifacts/lobby -Token <本轮代号>

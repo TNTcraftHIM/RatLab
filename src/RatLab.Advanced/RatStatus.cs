@@ -80,8 +80,9 @@ internal static class RatStatus
         return count < PathHits.Length;
     }
 
+    // 决斗者仍是餐厅里的活鼠。只在技能、治疗和定位时排除，胜负判定继续查 CurrentBody。
     public static bool Free(RatController rat) =>
-        !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
+        !Duel.Contains(rat) && !rat.IsHeldByChef && !rat.EnteredObject && !rat.GetCurrentTeleport();
 
     // 原版 IsInCage 已排除被抱住的鼠，格斗者在厨师手上仍能挣脱。
     public static bool CageBlocks(RatController rat, Job job) =>

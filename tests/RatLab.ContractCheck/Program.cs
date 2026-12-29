@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 93)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 105)
 };
 
 foreach (var item in expected)
@@ -103,6 +103,8 @@ foreach (var item in expected)
     if (name == "RatLab.Advanced")
     {
         CheckChefChoice(module);
+        CheckDuel(game.MainModule, module, patches);
+        CheckDuelGun(patches);
         CheckCloakSound(module);
         CheckRatPickup(patches);
         CheckMoveDrop(game.MainModule, module);
@@ -482,11 +484,29 @@ static void CheckGoalLock(List<Hook> patches)
     Calls(start.Original, "System.Void Interactable::CompleteInstantInteraction(PlayerController)");
     Calls(start.Original, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)", 2);
     Calls(start.Original, "System.Void Interactable::PerformTapServerRpc(Unity.Netcode.NetworkBehaviourReference)");
-    var timer = Gate("System.Void Interactable::LateUpdate()").Original;
+    var tick = Gate("System.Void Interactable::LateUpdate()");
+    var timer = tick.Original;
     var complete = Calls(timer, "System.Void Interactable::CompleteStatusInteraction(PlayerController)")[0];
     Require(timer.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Offset < complete.Offset &&
         i.Operand is FieldReference { FullName: "System.Single Interactable::interactionTimer" }),
         "LateUpdate must still advance the interaction timer before completion.");
+    // 幽影鼠需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
+    const string timing = "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar";
+    const string actor = "PlayerController Interactable::get_InteractingPlayer()";
+    var observe = Calls(tick.Handler, "System.Void RatLab.Advanced.Wisp::Observe(Interactable)", hasThis: false)[0];
+    var advance = Calls(tick.Handler, "System.Boolean RatLab.Advanced.GoalLock::CanAdvance(IGameGoalObject)", hasThis: false)[0];
+    Require(tick.Handler.DeclaringType.Name == "InteractionTimer" && observe.Offset < advance.Offset &&
+        tick.Handler.Body.Instructions.Any(i => i.Offset < observe.Offset && LoadsField(i, timing)) &&
+        Calls(timer, actor)[0].Offset < complete.Offset,
+        "Observe a running interaction before the host's goal gate and resolve its player before completion.");
+    var wisp = tick.Handler.Module.GetType("RatLab.Advanced.Wisp");
+    var reading = wisp.Methods.Single(m => m.Name == "Reading");
+    Calls(wisp.Methods.Single(m => m.Name == "Observe"), actor);
+    Calls(wisp.Methods.Single(m => m.Name == "Opacity"), reading.FullName, hasThis: false);
+    var current = Calls(reading, actor)[0];
+    Require(reading.Body.Instructions.Any(i => i.Offset < current.Offset && i.OpCode.Code == Code.Ldfld &&
+        i.Operand is FieldReference field && field.FullName == timing),
+        "Check the live timer and current actor before revealing the Wisp.");
 
     // 自动判定装置在各自的 Update 写入完成标记。马桶还会消耗掉进检测区的物品。
     foreach (var (type, field) in new[]
@@ -523,9 +543,10 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
     var checkVersions = Calls(start, "System.Boolean RatLab.API.Panel::AllHave(System.String,System.String)", hasThis: false)[0];
-    // 纯任务和职业局共用 PrepareTasks。按实际调用找入口，不依赖编译器生成的闭包编号。
+    // PrepareTasks 和厨师候选筛选共用闭包。按实际调用找到唯一抽签入口，再核对两处调用。
     const string draw = "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)";
-    var prepare = start.DeclaringType.Methods.Single(m => m.HasBody && m.Body.Instructions.Any(i =>
+    var localMethods = start.DeclaringType.Methods.Concat(start.DeclaringType.NestedTypes.SelectMany(t => t.Methods));
+    var prepare = localMethods.Single(m => m.HasBody && m.Body.Instructions.Any(i =>
         i.Operand is MethodReference called && called.FullName == draw));
     var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
         hasThis: false)[0];
@@ -946,8 +967,9 @@ static void CheckChefChoice(ModuleDefinition plugin)
 {
     var styles = plugin.GetType("RatLab.Advanced.ChefStyle").Fields;
     Require(styles.Single(f => f.Name == "Hunter").Constant is 4 && styles.Single(f => f.Name == "None").Constant is 5 &&
+        styles.Single(f => f.Name == "Gunslinger").Constant is 6 &&
         plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "ChefChoice").Constant is 15,
-        "Opening offers use event 15, with 4 for Hunter and 5 for an empty third slot.");
+        "Opening offers use event 15, with 4 for Hunter, 5 for an empty third slot and 6 for Gunslinger.");
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var request = entry.Methods.Single(m => m.Name == "RequestChoice");
     var session = plugin.GetType("RatLab.Advanced.Session");
@@ -970,6 +992,286 @@ static void CheckChefChoice(ModuleDefinition plugin)
     var hud = plugin.GetType("RatLab.Advanced.ChefChoiceHud");
     Calls(plugin.GetType("RatLab.Advanced.NativeHud").Methods.Single(m => m.Name == "Draw"),
         hud.Methods.Single(m => m.Name == "Draw").FullName, hasThis: false);
+}
+
+static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 按键、两条上报路径与房主复核。只查方法存在会漏掉已写好却没有接入的分支。
+    var input = game.GetType("InputController").Methods.Single(m => m.Name == "GetSprintStarted");
+    Calls(input, "System.Boolean UnityEngine.InputSystem.InputAction::WasPressedThisFrame()");
+    Calls(Method("LocalView", "ActionPressed"), input.FullName);
+    var update = Method("Plugin", "Update");
+    var pressed = Call(update, "LocalView", "ActionPressed");
+    var aim = Call(update, "DuelAim", "TryRequest");
+    Require(pressed.Offset < aim.Offset && aim.Offset < Call(update, "Session", "RequestDuel").Offset,
+        "Check the crosshair after the chef's key press and before sending a challenge.");
+    var local = Method("DuelAim", "TryRequest");
+    var hit = Method("DuelAim", "Hit");
+    var held = Method("DuelGun", "Held");
+    foreach (var check in new[] { Method("Duel", "CanChallenge"), Method("DuelGun", "Begin"), Method("DuelGun", "Ready") })
+        Calls(check, held.FullName, hasThis: false);
+    Calls(held, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(held, "PlayerController PickUpInteractable::get_HeldBy()");
+    Calls(held, "System.Boolean UnityEngine.Component::TryGetComponent<GunInteractable>(!!0&)");
+    var camera = Method("DuelAim", "TryView");
+    Calls(local, camera.FullName, hasThis: false);
+    var center = Calls(camera, "UnityEngine.Ray UnityEngine.Camera::ViewportPointToRay(UnityEngine.Vector3)")[0];
+    Require(center.Previous?.OpCode.Code == Code.Newobj && center.Previous.Previous?.Operand is 0f &&
+        center.Previous.Previous.Previous?.Operand is .5f && center.Previous.Previous.Previous.Previous?.Operand is .5f,
+        "Use the actual center of the chef's camera.");
+    foreach (var source in new[] { local, Method("DuelAim", "Resolve") })
+    {
+        Call(source, "Duel", "CanChallenge");
+        var test = Call(source, "DuelAim", "Hit");
+        Require(Call(source, "DuelAim", "Ray").Offset < test.Offset &&
+            test.Offset < Call(source, "DuelAim", "Eligible").Offset,
+            "Both peers must check the sight line and the first rat before accepting a challenge.");
+    }
+    Calls(hit, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    Calls(hit, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    var request = Method("Plugin", "RequestDuel");
+    foreach (string route in new[] { "RequestDuel", "Receive" })
+        Calls(Method("Session", route), request.FullName, hasThis: false);
+    foreach (string route in new[] { "Poll", "RequestDuel", "Send" })
+        Require(Method("Session", route).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr &&
+            i.Operand as string == $"ratlab.advanced.v{plugin.Assembly.Name.Version.Build}"),
+            $"Recheck the match channel used by Session.{route}.");
+    var sender = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
+    Require(sender.Offset < Call(request, "ChefSkills", "Challenge").Offset &&
+        sender.Offset < Call(request, "Duel", "Fire").Offset,
+        "Resolve the current chef from the connection for both challenges and shots.");
+    foreach (string route in new[] { "Broadcast", "RequestChoice" })
+        Call(Method("Plugin", route), "ChefSkills", "Grant");
+    Call(Method("ChefSkills", "Grant"), "DuelSupply", "Grant");
+    var challenge = Method("ChefSkills", "Challenge");
+    var begin = Method("Duel", "Begin");
+    Require(Call(challenge, "Duel", "Begin").Offset <
+        Calls(challenge, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0].Offset,
+        "Spend the cooldown only after entering the duel.");
+    var target = Call(begin, "DuelAim", "Resolve");
+    var allowed = Call(begin, "DuelGuard", "CanEnter");
+    var room = Call(begin, "DuelStage", "Ensure");
+    var armed = Call(begin, "DuelGun", "Begin");
+    Require(target.Offset < allowed.Offset && allowed.Offset < room.Offset && room.Offset < armed.Offset &&
+        armed.Offset < Call(begin, "DuelGuard", "Release").Offset,
+        "Only release the rat's item after validating both bodies, room and gun.");
+    Call(Method("DuelGuard", "Release"), "RatStatus", "DropForMove");
+    var fire = Method("Duel", "Fire");
+    var shot = Call(fire, "DuelGun", "Fire");
+    Require(Call(fire, "Duel", "Tick").Offset < shot.Offset && shot.Offset < Call(fire, "Duel", "Finish").Offset,
+        "Check for timeout and disconnect before resolving the shot.");
+    foreach (var (field, expected) in new[] { ("Target", "Gun"), ("Until", "Until"), ("Shot", "Ammo") })
+        Require(fire.Body.Instructions.Any(i => i.Offset < shot.Offset && i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "DuelRequest" } key && key.Name == field &&
+            i.Next?.Next?.Operand is FieldReference { DeclaringType.Name: "DuelState" } value && value.Name == expected &&
+            i.Next.Next.Next?.OpCode.FlowControl == FlowControl.Cond_Branch),
+            $"Check {field} against the current {expected} before firing.");
+    Calls(Method("Duel", "get_Current"), "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", 2, hasThis: false);
+    Call(Method("ChefSkills", "Tick"), "Duel", "Tick");
+    Call(Method("ChefSkills", "End"), "Duel", "Reset");
+    Call(Method("Duel", "Reset"), "DuelGun", "Clear");
+    var finish = Method("Duel", "Finish");
+    var reward = Call(finish, "DuelSupply", "Reward");
+    Require(Call(finish, "DuelGun", "Clear").Offset < reward.Offset && finish.Body.Instructions.Any(i =>
+        i.Offset < reward.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
+        i.Previous?.OpCode.Code == Code.Ldc_I4_2 && i.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
+        i.Operand is Instruction skip && skip.Offset > reward.Offset),
+        "Return to restaurant ammunition and grant the prize only on a win.");
+    var write = Method("ChefSkills", "Write");
+    Require(write.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "RatLab.Advanced.DuelState RatLab.Advanced.Frame::Duel" }),
+        "Send the duel state in personal match frames.");
+    Call(Method("NativeHud", "Draw"), "NativeHud", "DrawDuel");
+
+    // 两种角色都由拥有端传送。鼠身还要更新外观，物品的原版对齐在传送之后。
+    Call(Method("LocalView", "Receive"), "DuelView", "Receive");
+    Calls(Method("LocalView", "Receive"), Method("DuelView", "Clear").FullName, 2, hasThis: false);
+    Call(Method("LocalView", "Draw"), "DuelView", "Tick");
+    Call(Method("DuelView", "Tick"), "DuelView", "Clear");
+    var receive = Method("DuelView", "Receive");
+    var leave = Method("DuelView", "Leave");
+    Call(receive, "DuelView", "Leave");
+    Call(Method("DuelView", "Clear"), "DuelView", "Leave");
+    Call(receive, "DuelStage", "Ensure");
+    Call(receive, "DuelGhost", "Show");
+    Call(leave, "DuelGhost", "Clear");
+    Call(leave, "DuelStage", "Clear");
+    Call(leave, "DuelView", "Retreat");
+    Call(Method("DuelView", "MoveChef"), "DuelView", "SnapArms");
+    Calls(Method("DuelGhost", "BakeChef"), "System.Void UnityEngine.SkinnedMeshRenderer::BakeMesh(UnityEngine.Mesh,System.Boolean)");
+    Call(Method("DuelGhost", "Show"), "StandIn", "Mirror");
+    foreach (var (role, transforms) in new[] { ("Chef", 1), ("Rat", 2) })
+    {
+        string actor = role + "Controller";
+        var move = Method("DuelView", "Move" + role);
+        const string owner = "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()";
+        foreach (var route in new[] { receive, leave })
+            Require(Calls(route, owner)[0].Offset < Calls(route, move.FullName, hasThis: false)[0].Offset,
+                $"Check ownership before moving the {role}.");
+        Calls(move, "System.Void PlayerController::TeleportTo(UnityEngine.Vector3,UnityEngine.Quaternion)");
+        Call(move, "DuelView", "SnapCamera");
+        var teleport = game.GetType(actor).Methods.Single(m => m.Name == "TeleportTo");
+        var sync = Calls(teleport, "System.Void Unity.Netcode.Components.NetworkTransform::Teleport(" +
+            "UnityEngine.Vector3,UnityEngine.Quaternion,UnityEngine.Vector3)", transforms);
+        Require(teleport.IsVirtual && !teleport.IsNewSlot &&
+            sync[^1].Offset < Calls(teleport, "System.Void PickUpInteractable::HardSetPosition()")[0].Offset,
+            $"Recheck held-item alignment after {actor} teleport.");
+    }
+    foreach (var (type, method, field, value) in new[]
+    {
+        ("ChefController", "SnapArms", "leftArmTarget", "UnityEngine.Vector3"),
+        ("ChefController", "SnapArms", "rightArmTarget", "UnityEngine.Vector3"),
+        ("RatController", "MoveRat", "startJumpY", "System.Single"),
+        ("RatController", "MoveRat", "inputJumpStart", "System.Boolean"),
+        ("RatController", "MoveRat", "inputJumpEnd", "System.Boolean"),
+        ("GameCamera", "SnapCamera", "camYaw", "System.Single"),
+        ("GameCamera", "SnapCamera", "camVelo", "UnityEngine.Vector3")
+    })
+    {
+        var member = game.GetType(type).Fields.Single(f => f.Name == field);
+        Require(member.IsPrivate && !member.IsStatic && !member.IsInitOnly && member.FieldType.FullName == value &&
+            Method("DuelView", method).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr &&
+                i.Operand as string == field && i.Next?.Operand is GenericInstanceMethod { Name: "FieldRefAccess" } bind &&
+                bind.GenericArguments[0].FullName == type && bind.GenericArguments[1].FullName == value),
+            $"Duel travel requires a writable {type}.{field} of type {value}.");
+    }
+    var align = RequireHook(patches, "System.Void PickUpInteractable::FixedUpdate()", "HarmonyPrefix", "DuelGuard");
+    Require(align.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        Calls(align.Original, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0].Offset <
+        Calls(align.Original, "System.Void PickUpInteractable::UpdateTargetPosAndRot()")[0].Offset,
+        "Block stale item alignment on the previous owner before physics moves the item.");
+    var enter = RequireHook(patches, "System.Void RatEnterable::LetRatEnterServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "DuelGuard");
+    var thunder = RequireHook(patches, "System.Void GameCamera::DoThunder()", "HarmonyPrefix", "DuelGuard");
+    Require(enter.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        thunder.Handler.ReturnType.MetadataType == MetadataType.Boolean,
+        "Block late container requests and thunder only for duelists.");
+    Calls(enter.Original, "System.Void RatEnterable::set_EnteredBy(RatController)");
+    foreach (var gate in new[] { align.Handler, enter.Handler, thunder.Handler, Method("Jobs", "Use"),
+        Method("Swap", "Free"), Method("CloakGuard", "PrepareInteractions") })
+        Calls(gate, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
+    Call(Method("Movement", "Control"), "Duel", "Stunned");
+    Call(Method("Movement", "Before"), "Movement", "RunDuel");
+    Require(thunder.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "System.Single GameCamera::Screenshake" }),
+        "Recheck the camera shake from thunder.");
+}
+
+static void CheckDuelGun(List<Hook> patches)
+{
+    Hook Gun(string name) =>
+        RequireHook(patches, "System.Void GunInteractable::" + name, "HarmonyPrefix", "DuelGun");
+    var update = RequireHook(patches, "System.Void GunInteractable::Update()", "HarmonyPrefix", "DuelSupply");
+    var fire = Gun("CompleteInstantInteraction(PlayerController)");
+    var shoot = Gun("ShootServerRpc(UnityEngine.Vector3,UnityEngine.Vector3,System.UInt64)");
+    var effect = Gun("GunEffectClientRpc(UnityEngine.Vector3)");
+    var text = RequireHook(patches, "System.String GunInteractable::GetText(PlayerController)", "HarmonyPrefix", "DuelGun");
+    var drop = RequireHook(patches, "System.Void PickUpInteractable::DropServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "DuelGun");
+    var pickup = RequireHook(patches, "System.Void PickUpInteractable::PickupServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference,System.UInt64)", "HarmonyPrefix", "DuelGun");
+    var manual = RequireHook(patches, "System.Void PickUpInteractable::CompleteInstantInteraction(PlayerController)",
+        "HarmonyPrefix", "DuelSupply");
+    var reload = RequireHook(patches, "System.Void ReloadGunInteractable::LoadGunServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference)", "HarmonyPrefix", "DuelGun");
+    var active = fire.Handler.DeclaringType.Methods.Single(m => m.Name == "Active");
+    foreach (var gate in new[] { fire, effect, text, pickup, reload, shoot, drop })
+    {
+        Require(gate.Handler.ReturnType.MetadataType == MetadataType.Boolean,
+            $"Expected a conditional prefix for the current duel gun: {gate.Original.FullName}.");
+        if (gate != shoot && gate != drop)
+            Calls(gate.Handler, active.FullName, hasThis: false);
+    }
+    foreach (var guard in new[] { active, shoot.Handler, drop.Handler })
+        Require(guard.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.DuelState::Gun" }),
+            $"Check the current gun before blocking an ordinary interaction: {guard.FullName}.");
+    Calls(shoot.Handler, "Unity.Netcode.NetworkTime Unity.Netcode.NetworkManager::get_ServerTime()");
+    Calls(drop.Handler, "System.Boolean Unity.Netcode.NetworkBehaviourReference::TryGet<PlayerController>(!!0&,Unity.Netcode.NetworkManager)");
+    Calls(drop.Handler, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
+
+    // 拿枪本身有一条独立的成就路径。只在开局自动装备时抑制持有人变化。
+    Calls(manual.Original, pickup.Original.FullName);
+    const string holder = "PlayerController GunInteractable::lastHeldBy";
+    var previous = update.Original.Body.Instructions.Single(i => LoadsField(i, holder));
+    var award = Calls(update.Original, "System.Void GameManager::UnlockSteamAchievement(System.String)", hasThis: false)[0];
+    Require(update.Handler.Parameters.Any(p => p.Name == "___lastHeldBy" && p.ParameterType.IsByReference) &&
+        previous.Next?.Operand is MethodReference { Name: "op_Inequality" } &&
+        previous.Next.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        previous.Next.Next.Operand is Instruction skip && skip.Offset > award.Offset &&
+        award.Previous?.Operand is "ACH_COWBOY",
+        "Recheck the gun pickup achievement and the lastHeldBy guard.");
+    Calls(update.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
+
+    // 原版开火和网络分发都必须经过拦截点。原版命中会发击杀、帽子、成就和计分。
+    var gun = shoot.Original.DeclaringType;
+    var dispatch = gun.Methods.Single(m => m.Name.StartsWith("__rpc_handler_", StringComparison.Ordinal) &&
+        m.Body.Instructions.Any(i => i.Operand is MethodReference r && r.FullName == shoot.Original.FullName));
+    Calls(dispatch, shoot.Original.FullName);
+    Calls(fire.Original, "UnityEngine.Ray UnityEngine.Camera::ViewportPointToRay(UnityEngine.Vector3)");
+    Calls(fire.Original, shoot.Original.FullName);
+    Require(shoot.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute") &&
+        effect.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute"),
+        "Recheck the native shot and the separate client effect.");
+    Calls(shoot.Original, "System.Void RatController::KillMeServerRpc()");
+    Calls(shoot.Original, "System.Void GameManager::UpdateScoreDataChefServerRpc(System.UInt64,ScoreDataField_Chef,System.Int32)");
+    var plugin = shoot.Handler.Module;
+    var hit = plugin.GetType("RatLab.Advanced.DuelAim").Methods.Single(m => m.Name == "Hit");
+    foreach (var ray in new[] { shoot.Original, hit })
+    {
+        Calls(ray, "!!0 UnityEngine.Component::GetComponentInParent<RatController>()");
+        Require(ray.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { FullName: "UnityEngine.LayerMask GunInteractable::ShootMask" }) &&
+            Calls(ray, "System.Boolean UnityEngine.Component::CompareTag(System.String)")[0].Previous?.Operand is "GunHitbox",
+            "Recheck the native gun mask and rat hitbox tag.");
+    }
+    var duel = plugin.Types.Where(t => t.Name.StartsWith("Duel", StringComparison.Ordinal))
+        .SelectMany(t => t.Methods).Where(m => m.HasBody);
+    foreach (var method in duel.Append(effect.Original))
+        Require(!method.Body.Instructions.Any(i => i.Operand is MethodReference call &&
+            call.Name is "ShootServerRpc" or "KillMeServerRpc" or "UnlockHatServerRpc" or "UnlockSteamAchievement" or
+                "UnlockSteamAchievementForClientRpc" or "UpdateScoreDataChefServerRpc"),
+            $"Duel shots must not invoke native kills, scoring or unlocks: {method.FullName}.");
+    var trigger = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "RequestDuel");
+    Calls(fire.Handler, "System.Boolean RatLab.Advanced.DuelAim::TryView(ChefController,RatLab.Advanced.DuelRequest&)",
+        hasThis: false);
+    Calls(fire.Handler, trigger.FullName, hasThis: false);
+    var resolve = shoot.Handler.DeclaringType.Methods.Single(m => m.Name == "Fire");
+    var rayCheck = hit.DeclaringType.Methods.Single(m => m.Name == "Ray");
+    var impact = Calls(resolve, hit.FullName, hasThis: false)[0];
+    Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
+        impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,
+        "Validate the shot and find its impact before invoking the client effect.");
+    // 原枪沿用开场时的普通弹量。正常命中奖励直接加一，无法装弹才生成一枚实体弹。
+    var supply = update.Handler.DeclaringType;
+    var grant = supply.Methods.Single(m => m.Name == "Grant");
+    var reward = supply.Methods.Single(m => m.Name == "Reward");
+    Calls(grant, pickup.Original.FullName);
+    Calls(grant, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)", 0);
+    foreach (var method in duel.Where(m => m != reward))
+        Require(!method.Body.Instructions.Any(i => i.Operand is FieldReference
+        { DeclaringType.Name: "GunInteractable", Name: "BulletCountVar" }),
+            $"Keep restaurant bullets separate from duel ammunition: {method.FullName}.");
+    foreach (var method in new[] { reload.Original, reward })
+    {
+        var load = Calls(method, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
+        Require(load.Previous?.OpCode.Code == Code.Add && load.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+            method.Body.Instructions.Any(i => i.Offset < load.Offset && i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference { DeclaringType.Name: "GunInteractable", Name: "BulletCountVar" }),
+            $"Recheck the ordinary one-bullet reload: {method.FullName}.");
+    }
+    var sound = Calls(reward, "System.Void ReloadGunInteractable::PlayLoadGunSoundClientRpc()")[0];
+    var spawn = Calls(reward, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)")[0];
+    Require(sound.Next?.OpCode.Code == Code.Ret && sound.Offset < spawn.Offset &&
+        spawn.Offset < Calls(reward, pickup.Original.FullName)[0].Offset,
+        "Do not spawn a second prize after loading the gun.");
 }
 
 static void CheckMoleFood(List<Hook> patches)

@@ -7,10 +7,11 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v26";
+    internal const string Channel = "ratlab.advanced.v27";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
+    private static readonly int DuelBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<DuelRequest>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -184,6 +185,21 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
+    public static void RequestDuel(DuelRequest request)
+    {
+        if (!Roles || !request.Valid)
+            return;
+        if (_host)
+        {
+            Plugin.RequestDuel(_network.LocalClientId, request);
+            return;
+        }
+        using var packet = new FastBufferWriter(DuelBytes, Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(in request);
+        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet, NetworkDelivery.ReliableSequenced);
+    }
+
     private static void Receive(ulong sender, FastBufferReader reader)
     {
         if (!Playing)
@@ -192,7 +208,7 @@ internal static class Session
         if (_network.IsHost)
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != AimedBytes && size != ReportBytes))
+                (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != DuelBytes))
                 return;
         }
         else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && (size != CastBytes || _phase != Phase.Match)))
@@ -204,7 +220,13 @@ internal static class Session
 
         if (_network.IsHost)
         {
-            if (size == ReportBytes)
+            if (size == DuelBytes)
+            {
+                reader.ReadValueSafe(out DuelRequest request);
+                if (request.Valid)
+                    Plugin.RequestDuel(sender, request);
+            }
+            else if (size == ReportBytes)
             {
                 reader.ReadValueSafe(out MoleView view);
                 if (view.Valid)
@@ -238,7 +260,7 @@ internal static class Session
         reader.ReadValueSafe(out Frame frame);
         if (frame.Phase == Phase.Off)
         {
-            if (_epoch != 0 && frame.Features == TaskFeatures.None)
+            if (_epoch != 0 && frame.Features == TaskFeatures.None && frame.Duel.Empty)
                 EndMatch();
             return;
         }
@@ -264,7 +286,7 @@ internal static class Session
         f.WispActorPlusOne == 0 && f.HiddenUntil == 0 && f.BreathCharge == 0 && f.Energy == 0 && f.Struggle == 0 &&
         f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
         f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
-        f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Tuning.Equals(Tuning.Defaults);
+        f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Duel.Empty && f.Tuning.Equals(Tuning.Defaults);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
@@ -274,7 +296,7 @@ internal static class Session
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         ValidTime(frame.Wait) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
-        frame.Style is >= ChefStyle.Listen and <= ChefStyle.None &&
+        frame.Style is >= ChefStyle.Listen and <= ChefStyle.Gunslinger && ValidDuel(frame) &&
         frame.Cue is >= Cue.None and <= Cue.MoleDown &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
@@ -283,6 +305,19 @@ internal static class Session
         ValidTime(frame.BoostUntil) && ValidTime(frame.HuntUntil) &&
         frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) &&
         ValidTuning(frame.Tuning);
+
+    private static bool ValidDuel(in Frame frame)
+    {
+        if (!frame.Duel.Valid || (frame.Style == ChefStyle.Gunslinger && frame.Job != Job.Chef))
+            return false;
+        // 取消时身体可能已经更换，仍须把双方送回，清理临时场景。
+        if (frame.Duel.Phase != DuelPhase.Active)
+            return true;
+        if (frame.Job == Job.Chef)
+            return frame.Style == ChefStyle.Gunslinger && frame.Actor == frame.Duel.Chef;
+        return frame.Actor != frame.Duel.Chef && frame.Actor != frame.Duel.Gun &&
+            (frame.Actor != frame.Duel.Rat || frame.Job != Job.Ghost);
+    }
 
     private static bool ValidStruggle(in Frame frame) => frame.Job switch
     {
@@ -349,7 +384,8 @@ internal static class Session
     public static void Send(ulong to, Frame value)
     {
         if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) ||
-            (value.Phase == Phase.Off ? value.Features != TaskFeatures.None : value.Phase != _phase || !ValidMatch(value, to)))
+            (value.Phase == Phase.Off ? value.Features != TaskFeatures.None || !value.Duel.Empty :
+                value.Phase != _phase || !ValidMatch(value, to)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;
@@ -361,6 +397,6 @@ internal static class Session
         using var packet = new FastBufferWriter(FrameBytes, Allocator.Temp);
         packet.WriteValueSafe(_epoch);
         packet.WriteValueSafe(in value);
-        _messages.SendNamedMessage(Channel, to, packet);
+        _messages.SendNamedMessage(Channel, to, packet, NetworkDelivery.ReliableSequenced);
     }
 }

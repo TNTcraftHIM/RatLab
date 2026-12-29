@@ -36,7 +36,11 @@ internal static class Movement
     [HarmonyPostfix, HarmonyPatch(typeof(PlayerController), nameof(PlayerController.CanControlCharacter))]
     private static void Control(PlayerController __instance, ref bool __result)
     {
-        if (__result && __instance is RatController rat &&
+        if (!__result)
+            return;
+        if (__instance is ChefController chef && Duel.Stunned(chef))
+            __result = false;
+        else if (__instance is RatController rat &&
             (PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
             __result = false;
     }
@@ -85,6 +89,12 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
+        if (Duel.Contains(rat))
+        {
+            if (!rat.IsHeldByChef && !rat.IsStunnedOrDead() && rat.CanControlCharacter())
+                RunDuel(rat);
+            return true;
+        }
         if (Rooted(rat))
         {
             // 清除命中前的跳跃和水平惯性。保留垂直速度，原版重力和格斗者免耗继续结算。
@@ -254,6 +264,26 @@ internal static class Movement
         Vector3 forward = camera.forward, right = camera.right;
         forward.y = right.y = 0f;
         return forward.normalized * move.y + right.normalized * move.x;
+    }
+
+    private static void RunDuel(RatController rat)
+    {
+        // 原版 Velocity 是每步位移。给转向和停步约 0.1 秒，保留原版跳跃、重力及碰撞。
+        const float speed = 3.8f;
+        float dt = Time.fixedDeltaTime;
+        var direction = MoveDirection();
+        var step = new Vector3(rat.Velocity.x, 0, rat.Velocity.z);
+        step += Vector3.ClampMagnitude(direction * (speed * dt) - step, 40f * dt * dt);
+
+        // 原版随后还会加一次推力再乘阻力。只补齐这一步的差额，其他鼠共用的移动参数不变。
+        var movement = rat.Movement;
+        bool ground = rat.IsGroundedOrClimbing;
+        float drag = ground ? movement.Drag : movement.AirDrag;
+        float thrust = rat.IsSprinting && rat.SprintAmountVar.Value > 0f ? movement.SprintAcceleration :
+            ground ? movement.Acceleration : movement.AirAcceleration;
+        var before = step * (1f / drag) - direction * (thrust * dt);
+        rat.Velocity.x = before.x;
+        rat.Velocity.z = before.z;
     }
 
     private static void Accelerate(RatController rat)

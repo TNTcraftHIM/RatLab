@@ -10,7 +10,7 @@ internal static class Powers
         game.ThunderClientRpc(); // 各玩家自己的雷电设置决定是否播放。
         foreach (var chef in game.ChefControllers)
         {
-            if (!chef || !chef.IsSpawned || !DropHeld(chef))
+            if (!chef || !chef.IsSpawned || Duel.Contains(chef) || !DropHeld(chef))
                 continue;
             var notice = new Cast { Kind = EffectKind.ThunderDrop, Actor = chef.NetworkObjectId };
             Session.Emit(notice, chef.OwnerClientId);

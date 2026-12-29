@@ -254,18 +254,18 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
   <dl id="points"></dl>
   <p class="quiet">职业看同一个名额换谁，平时贡献连没出手的局也算。技能行只看这一招。四项分开评，技能多也不叠分。同一次救援用上几招，结果只算一次。节目效果还得问问被坑的人。</p>
   <p class="quiet"><b>关键一手怎么比？</b>　初评 15 个身份里有 13 个得了 4 分。这次从双方还能改招时看起，和熟手原本能做的办法比。魔术师换人后仍有一只活鼠被抱，给 3 分。傀儡师披上鼠尸，这一抓没抓到活鼠，给 4 分。全队快被关完时，通灵师借尸让笼外又有人能救，给 5 分。</p>
-  <p class="quiet">主表沿用 v25 r9 的持物规则。v26 换位、伪装等强制位移会把东西留在原地。领班试招中，鼠主动过门仍能带货。</p>
+  <p class="quiet">主表沿用 v25 r9 的持物规则。自 v26 起，换位、伪装等强制位移把东西留在原地。v27 决斗入场时鼠也要松口。领班练习中，鼠主动过门仍能带货。</p>
 </dialog>
 <dialog id="idea" aria-labelledby="ideaTitle">
   <div class="line"><h2 id="ideaTitle">试一个新点子</h2><button class="guide" id="example" hidden>看个例子</button><button class="close">返回</button></div>
   <div class="line" id="trials" hidden>
-    <select id="trial" aria-label="选择单机试招" autocomplete="off">
-      <option value="">单机试招</option>
-      <option value="exile">放逐者</option>
-      <option value="foreman">领班</option>
-      <option value="duel">枪手</option>
+    <select id="trial" aria-label="选择试招样例" autocomplete="off">
+      <option value="">换个样例</option>
+      <option value="exile">放逐者 · 练习</option>
+      <option value="foreman">领班 · 练习</option>
+      <option value="duel">枪手 · 联机</option>
     </select>
-    <small>这三招只供单机练习，多人场景是推演。「看个例子」保留幽影鼠旧稿。v26 已可选联机，默认关闭，站定时可见度 10%。</small>
+    <small>「看个例子」打开幽影鼠。v27 可联机选枪手和幽影鼠，默认都关闭。放逐者和领班只供单机练习，多人场面是推演。</small>
   </div>
   <p class="quiet">想一局最值的，再想一局根本没用上。时机难度越高越难。 <button class="guide">每档怎么判</button></p>
   <div class="fields">

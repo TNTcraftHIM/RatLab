@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 234;
+    private const int FrameBytes = 300;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -90,6 +90,7 @@ internal static partial class Scenarios
                 CheckChefChoice();
                 CheckPoisonAlarm();
                 CheckWisp();
+                CheckDuel();
             }
             else
                 CheckVanilla();
@@ -149,7 +150,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.26", $"{name} matches the v26 API plugin version");
+            RatLab.API.Panel.Version == "0.0.27", $"{name} matches the v27 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -171,7 +172,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 85 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 97 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -210,9 +211,19 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 224 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 225 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 229 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 230 && Marshal.SizeOf<DuelState>() == 66 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.All == 7 && (int)Phase.Tasks == 2,
-                "v26 packs 38 skill values and the three task switches into a 234-byte message including the epoch");
+                "the 300-byte v27 message appends the duel to the v26 fields without moving any of them");
+            Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
+                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
+                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
+                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Dx)).ToInt32() == 20 &&
+                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Shot)).ToInt32() == 32 &&
+                Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Until)).ToInt32() == 33 &&
+                (byte)DuelPhase.None == 0 && (byte)DuelPhase.Active == 1 && (byte)DuelPhase.Won == 2 &&
+                (byte)DuelPhase.Lost == 3 && (byte)DuelPhase.Cancelled == 4,
+                "v27 assigns stable phase codes and sends the epoch, target, eye, direction, shot count and deadline");
             Require((int)OvenProgress.Done == 4 && TaskProgress.Valid(9) &&
                 Enumerable.Range(5, 4).All(n => !TaskProgress.Valid(n) && TaskProgress.Valid(n << 8)),
                 "the four reserved oven codes stay invalid as ovens and valid as independent toilet counts");
@@ -241,9 +252,9 @@ internal static partial class Scenarios
                 (int)Job.Wisp == 13 && Enum.GetValues(typeof(Job)).Length == 14 && JobDraw.Roles.Count() == 10 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Shepherd == 3 && (int)ChefStyle.Hunter == 4 && (int)ChefStyle.None == 5 &&
-                Enum.GetValues(typeof(ChefStyle)).Length == 6 && JobDraw.Styles.SequenceEqual(new[]
+                (int)ChefStyle.Gunslinger == 6 && Enum.GetValues(typeof(ChefStyle)).Length == 7 && JobDraw.Styles.SequenceEqual(new[]
                 {
-                    ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter
+                    ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Gunslinger
                 }) &&
                 (int)Phase.Off == 0 && (int)Phase.Match == 1 &&
                 Marshal.SizeOf<Cast>() == 36 && (int)EffectKind.Rat == 1 && (int)EffectKind.Scarecrow == 2 &&
@@ -254,7 +265,7 @@ internal static partial class Scenarios
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdSwap == 16 && (int)EffectKind.MoleMark == 17 &&
                 (int)EffectKind.PoisonAlarm == 18 && Enum.GetValues(typeof(EffectKind)).Length == 18,
-                "five chef styles and eighteen effects use the v26 codes and 36-byte cast payload");
+                "Gunslinger follows None and preserves the five style codes, eighteen effect codes and 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -619,10 +630,12 @@ internal static partial class Scenarios
                 !UiProbe.Toggles.ContainsKey("扩展任务池"), "folding exits all nested pages");
             OpenFeature("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 5 && UiProbe.Steps.Count == 0 &&
+            Require(UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
                 UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] && UiProbe.Toggles["隐行者"] &&
-                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"],
-                "all five chef styles default on");
+                UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["枪手"] &&
+                Draw("枪手") && UiProbe.Toggles.Values.All(enabled => enabled) &&
+                Draw("恢复本页默认") && !UiProbe.Toggles["枪手"],
+                "Gunslinger alone defaults off and its independent switch resets to off");
             CheckSentryOptions();
             Require(Draw("牧羊人") && !UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
                 Draw("追猎者") && !UiProbe.Toggles["追猎者"] && !UiProbe.Toggles["牧羊人"] && Draw("恢复本页默认") &&
@@ -774,7 +787,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v26 session on the current channel");
+            "the host opens a v27 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

@@ -1,0 +1,128 @@
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+/// <summary>挑战和决斗射击都用屏幕中心射线。房主复核视点、遮挡和最先命中的原版鼠身。</summary>
+internal static class DuelAim
+{
+    private const float Range = 100f;
+    private const float MinFacing = .7f;
+    private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage", "SmellovisionHighlight");
+    private static readonly RaycastHit[] Hits = new RaycastHit[128];
+
+    internal static bool TryView(ChefController chef, out DuelRequest request)
+    {
+        request = default;
+        var rig = GameCamera.instance;
+        if (!GameManager.instance || !rig || rig.InFreeModeOrEndOfGame || !rig.Cam || !rig.Cam.isActiveAndEnabled ||
+            !chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || chef.IsBotVar.Value ||
+            GameManager.instance.GetControlledPlayerController() != chef)
+            return false;
+
+        // 用实际镜头位置，近裁面之前的薄墙也必须挡住准星。
+        var eye = rig.Cam.transform.position;
+        var aim = rig.Cam.ViewportPointToRay(new Vector3(.5f, .5f, 0f)).direction;
+        request = new DuelRequest { X = eye.x, Y = eye.y, Z = eye.z, Dx = aim.x, Dy = aim.y, Dz = aim.z };
+        return request.Valid;
+    }
+
+    internal static bool TryRequest(ChefController chef, out DuelRequest request)
+    {
+        request = default;
+        if (!TryView(chef, out var view) || !Duel.CanChallenge(chef) ||
+            !Ray(chef, view, out var origin, out var direction))
+            return false;
+        var rat = Hit(origin, direction, chef, out _);
+        if (!Eligible(rat, chef))
+            return false;
+        view.Target = rat.NetworkObjectId;
+        request = view;
+        return true;
+    }
+
+    internal static RatController Resolve(ChefController chef, DuelRequest request)
+    {
+        if (request.Shot != 0 || !chef || !chef.IsServer || Round.ControlledPlayer(chef.OwnerClientId) != chef ||
+            !Duel.CanChallenge(chef) || !Ray(chef, request, out var origin, out var direction))
+            return null;
+
+        // 两次判定之间可能有另一只鼠跑过。原目标失效时不改拉准星下的新目标。
+        var rat = Hit(origin, direction, chef, out _);
+        return rat && rat.NetworkObjectId == request.Target && Eligible(rat, chef) ? rat : null;
+    }
+
+    private static bool Eligible(RatController rat, ChefController chef)
+    {
+        if (!rat || !rat.CharacterController || !rat.CharacterController.enabled || !RatStatus.CanLocate(rat) ||
+            rat.OwnerClientId == chef.OwnerClientId || rat.ControllingClientIdVar.Value == RatStatus.Parked ||
+            Shepherd.IsMole(Plugin.Seat(rat)) || Puppet.IsActor(rat) || rat == Projection.Body)
+            return false;
+        return chef.IsServer ? Round.ControlledPlayer(rat.OwnerClientId) == rat :
+            GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat;
+    }
+
+    // 客机厨师的视角由本人提供。允许镜头平滑和网络插值引起的小幅偏差，不修正瞄准方向。
+    internal static bool Ray(ChefController chef, DuelRequest request, out Vector3 origin, out Vector3 direction)
+    {
+        origin = new Vector3(request.X, request.Y, request.Z);
+        direction = new Vector3(request.Dx, request.Dy, request.Dz);
+        if (!request.Valid || !chef || !chef.IsSpawned || chef.IsBotVar.Value || !chef.CharacterController ||
+            !chef.CharacterController.enabled || !chef.CameraPositionTransform)
+            return false;
+        var eye = chef.CameraPositionTransform;
+        var body = chef.CharacterController;
+        // 客机的身体和相机独立同步。转身后房主可能已收到新镜头，身体朝向仍是上一枪的。
+        var facing = chef.IsOwner ? body.transform.forward : eye.forward;
+        facing.y = 0;
+        var flat = new Vector3(direction.x, 0, direction.z);
+        if (!((origin - eye.position).sqrMagnitude <= 1f && Vector3.Dot(eye.forward, direction) >= MinFacing &&
+            Vector3.Dot(facing.normalized, flat.normalized) >= MinFacing))
+            return false;
+
+        // 收包可能在下一次物理步之前。同步视觉层的鼠身胶囊，也拒绝角色传送后尚未跟上的旧视点。
+        Physics.SyncTransforms();
+        var bounds = body.bounds;
+        return Vector3.Distance(bounds.center, origin) <= bounds.extents.y + 1f &&
+            !Physics.CheckSphere(origin, .01f, Walls, QueryTriggerInteraction.Ignore) &&
+            !Physics.Linecast(bounds.center, origin, Walls, QueryTriggerInteraction.Ignore) &&
+            !Physics.Linecast(eye.position, origin, Walls, QueryTriggerInteraction.Ignore);
+    }
+
+    internal static RatController Hit(Vector3 origin, Vector3 direction, ChefController chef, out Vector3 point)
+    {
+        point = origin + direction * Range;
+        var gun = PrefabManager.instance ? PrefabManager.instance.GunPrefab : null;
+        if (!gun)
+            return null;
+        // GunHitbox 是鼠身上的触发胶囊。抓取球、角色移动碰撞和交互触发器都不算命中。
+        int count = Physics.RaycastNonAlloc(origin, direction, Hits, Range, gun.ShootMask | Walls,
+            QueryTriggerInteraction.Collide);
+        if (count == Hits.Length)
+            return null;
+        RatController target = null;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = Hits[i];
+            if (hit.distance > nearest)
+                continue;
+            var collider = hit.collider;
+            var rat = collider.GetComponentInParent<RatController>();
+            if (rat)
+            {
+                if (!collider.CompareTag("GunHitbox") || hit.distance == nearest)
+                    continue;
+            }
+            else if (collider.isTrigger || collider.GetComponentInParent<ChefController>() == chef)
+                continue;
+            nearest = hit.distance;
+            point = hit.point;
+            target = rat;
+        }
+        if (!target || Physics.Linecast(chef.CameraPositionTransform.position, point, Walls, QueryTriggerInteraction.Ignore))
+            return null;
+        var hiding = target.HideInObjectHelper;
+        return hiding && hiding.IsInObject && !hiding.VisibleToCamera(origin) ? null : target;
+    }
+}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using RatLab.API;
 
 namespace RatLab.Advanced;
 
@@ -8,6 +9,7 @@ internal static class ChefSkills
     private static ChefCooldown _cooldown;
     private static byte _carryBoost;
     private static Dictionary<ulong, ChefStyle> _styles;
+    private static ChefController _pendingGun;
 
     private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
@@ -22,6 +24,8 @@ internal static class ChefSkills
     public static void End()
     {
         ChefChoice.Lock();
+        _pendingGun = null;
+        Duel.Reset();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
@@ -32,23 +36,55 @@ internal static class ChefSkills
         Sentry.Reset();
     }
 
-    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled) =>
+    internal static void Offer(ChefController chef, int rats, System.Func<int, int> pick, System.Func<ChefStyle, bool> enabled)
+    {
         ChefChoice.Prepare(chef, Style(chef.OwnerClientId), rats, pick, enabled);
+        if (Style(chef.OwnerClientId) == ChefStyle.Gunslinger)
+            _pendingGun = chef;
+    }
 
     internal static bool Choose(ChefController chef, byte action)
     {
         if (!ChefChoice.Select(chef, action, out var style))
             return false;
         _styles[chef.OwnerClientId] = style;
+        _pendingGun = style == ChefStyle.Gunslinger ? chef : null;
+        return true;
+    }
+
+    // 无备选、确认选择和选择到期共用一次发枪机会。先发该玩家的身份帧，再走原版拾取。
+    internal static void Grant()
+    {
+        if (!_pendingGun || ChefChoice.CanChange)
+            return;
+        var chef = _pendingGun;
+        _pendingGun = null;
+        if (chef.IsSpawned && Round.ControlledPlayer(chef.OwnerClientId) == chef)
+            DuelSupply.Grant(chef);
+    }
+
+    internal static bool Challenge(ChefController chef, DuelRequest request)
+    {
+        if (!chef || !chef.IsServer || !chef.IsSpawned || Style(chef.OwnerClientId) != ChefStyle.Gunslinger)
+            return false;
+        double now = chef.NetworkManager.ServerTime.Time;
+        if (_cooldown.Remaining(now) > 0 || !Duel.Begin(chef, request, now))
+            return false;
+        ChefChoice.Lock();
+        _pendingGun = null;
+        Stealth.Break(chef);
+        _cooldown.Spend(now);
         return true;
     }
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsServer || !chef.IsSpawned)
+        if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef))
+            return false;
+        var style = Style(chef.OwnerClientId);
+        if (style == ChefStyle.Gunslinger)
             return false;
         ChefChoice.Lock();
-        var style = Style(chef.OwnerClientId);
         if (style == ChefStyle.Shepherd)
         {
             if (!Shepherd.Begin(chef))
@@ -106,11 +142,13 @@ internal static class ChefSkills
         changed |= Recall.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
+        changed |= Duel.Tick();
         return changed;
     }
 
     public static void Write(PlayerController player, ref Frame frame)
     {
+        frame.Duel = Duel.State;
         if (player is ChefController)
         {
             frame.Style = Style(player.OwnerClientId);

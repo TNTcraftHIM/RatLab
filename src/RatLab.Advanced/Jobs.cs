@@ -118,7 +118,8 @@ internal static class Jobs
 
     public static bool Use(RatController rat, float? yaw = null)
     {
-        if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat))
+        if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat) ||
+            Duel.Contains(rat))
             return false;
         ulong id = rat.OwnerClientId;
         if (rat.ControllingClientIdVar.Value != id)
@@ -201,7 +202,7 @@ internal static class Jobs
             {
                 var player = GameManager.instance.GetControlledPlayerControllerForClient(pair.Key.Player);
                 if (!expired && player is RatController rat && rat.IsSpawned && !rat.IsStunnedOrDead() &&
-                    !rat.IsHeldByChef && !RatStatus.CageBlocks(rat, pair.Key.Skill))
+                    !rat.IsHeldByChef && !Duel.Contains(rat) && !RatStatus.CageBlocks(rat, pair.Key.Skill))
                     continue;
             }
             changed |= energy.End(Time.time);
@@ -286,7 +287,7 @@ internal static class Jobs
         {
             if (pair.Value != Job.Wisp || (_deck != null && pair.Key == _wildcard && now >= _rotationAt))
                 continue;
-            if (Round.ControlledPlayer(pair.Key) is RatController rat)
+            if (Round.ControlledPlayer(pair.Key) is RatController rat && !Duel.Contains(rat))
                 return rat.NetworkObjectId + 1;
         }
         return 0;
@@ -337,7 +338,8 @@ internal static class Jobs
                 if (result.Job == Job.Fighter && player is RatController fighter && fighter.IsHeldByChef)
                     result.EscapeLock = EscapeLock;
             }
-            if (result.BoostUntil > 0 && player is RatController rat && RatStatus.CageBlocks(rat, result.Job))
+            if (result.BoostUntil > 0 && player is RatController rat &&
+                (Duel.Contains(rat) || RatStatus.CageBlocks(rat, result.Job)))
                 result.BoostUntil = 0;
         }
         else

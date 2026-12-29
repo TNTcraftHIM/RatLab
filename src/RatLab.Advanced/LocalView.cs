@@ -18,7 +18,7 @@ internal static class LocalView
     internal static bool InMatch => CurrentRound && Time.unscaledTime - _receivedAt < 1.6f;
     internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
-    private static bool AcceptInput => HasRoles &&
+    private static bool AcceptInput => HasRoles && !Duel.Contains(_state.Actor) &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
@@ -38,6 +38,7 @@ internal static class LocalView
         ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
         if (frame.Phase == Phase.Off)
         {
+            DuelView.Clear();
             ChefChoice.Dismiss();
             _state = default;
             _epoch = 0;
@@ -63,6 +64,8 @@ internal static class LocalView
             SafeSum.Apply();
         uint epoch = Session.Epoch;
         bool newRound = _epoch != epoch;
+        if (newRound)
+            DuelView.Clear();
         if (frame.Phase == Phase.Match)
             ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
@@ -85,6 +88,7 @@ internal static class LocalView
         _receivedAt = Time.unscaledTime;
         if (frame.Phase == Phase.Match)
             Puppet.Receive(frame);
+        DuelView.Receive(frame.Duel, frame.Actor);
     }
 
     // 等待新帧时，活鼠的上一招已经到期。离体的幽灵仍按原来的归位流程结算。
@@ -116,7 +120,7 @@ internal static class LocalView
     }
 
     public static bool TryGetState(RatController rat, out Frame state) =>
-        TryGetActorFrame(rat, out state) && !SkillExpired(rat);
+        TryGetActorFrame(rat, out state) && !Duel.Contains(rat) && !SkillExpired(rat);
 
     public static bool TryGetState(ChefController chef, out Frame state) =>
         TryGetActorFrame(chef, out state) && state.Job == Job.Chef;
@@ -145,7 +149,7 @@ internal static class LocalView
         TryGetState(chef, out var state) && chef.HeldRat ? state.CarryBoost : 0;
 
     public static bool CanMoveCage(ChefController chef) => AcceptInput && _state.Job == Job.Chef &&
-        _state.MoveWait == 0 && Matches(chef) && !Cloaked(chef) &&
+        _state.MoveWait == 0 && Matches(chef) && !Duel.Stunned(chef) && !Cloaked(chef) &&
         GameManager.instance.GetControlledPlayerController() == chef && chef.CanControlCharacter();
 
     // 原版在 RatController.Update 里先转镜头再读嘲讽。等本帧 Update 完成再读取本人的水平角。
@@ -181,7 +185,7 @@ internal static class LocalView
             return false;
 
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || !chef.CanControlCharacter())
+            !Matches(chef) || Duel.Stunned(chef) || !chef.CanControlCharacter())
             return false;
 
         bool pressed = InputController.instance.GetSprintStarted();
@@ -198,6 +202,7 @@ internal static class LocalView
             !Recall.Pending(_state.Actor);
         bool ready = _state.Style switch
         {
+            ChefStyle.Gunslinger => Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef),
             ChefStyle.Shepherd => Shepherd.CanSwap(chef) ||
                 (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
             _ => !chef.IsHoldingItem
@@ -214,6 +219,8 @@ internal static class LocalView
 
     public static void Draw()
     {
+        if (DuelView.State.Phase != DuelPhase.None)
+            DuelView.Tick(CurrentRound);
         if (!InMatch)
         {
             ResetCloak();
@@ -243,7 +250,10 @@ internal static class LocalView
         }
 
         var actor = game.GetControlledPlayerController();
-        WispVisual.Apply(actor as ChefController, _state);
+        if (Duel.Contains(actor))
+            WispVisual.Reset();
+        else
+            WispVisual.Apply(actor as ChefController, _state);
         if (_state.Phase == Phase.Match)
         {
             Hunt.Draw(actor as ChefController, _state);
@@ -256,6 +266,7 @@ internal static class LocalView
             return;
         }
         var state = _state;
+        state.Duel = DuelView.State;
         if (actor is RatController rat)
         {
             if (SkillExpired(rat))

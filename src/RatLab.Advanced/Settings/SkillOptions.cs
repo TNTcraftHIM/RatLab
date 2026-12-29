@@ -244,6 +244,9 @@ internal sealed class SkillOptions
                 panel.Note(Text.Label(key, ShepherdSwap.Seconds));
                 panel.Note(Text.Label("chef.mole-food", Shepherd.MealReduction));
                 return;
+            case ChefStyle.Gunslinger:
+                panel.Note(Text.Label(key, DuelState.Seconds, DuelState.Shots));
+                return;
         }
         Page(panel, _chefs[style], Text.Label(key));
         if (style == ChefStyle.Hunter)

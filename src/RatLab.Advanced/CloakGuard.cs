@@ -10,9 +10,19 @@ internal static class CloakGuard
     [HarmonyPrefix, HarmonyPatch(typeof(PlayerController), "PerformInteractions")]
     private static void PrepareInteractions(PlayerController __instance)
     {
+        if (Duel.Contains(__instance))
+        {
+            // 不跳过原版收尾。厨师只保留这把枪的开火键，不能放下、补弹或另捡物品。
+            var actions = __instance.PossibleInteractables;
+            for (int i = actions.Count - 1; i >= 0; i--)
+                if (__instance is not ChefController || actions[i] is not GunInteractable gun ||
+                    !gun.IsSpawned || gun.NetworkObjectId != Duel.State.Gun)
+                    actions.RemoveAt(i);
+            return;
+        }
         if (__instance is not ChefController chef || !chef.IsControlled)
             return;
-        if (LocalView.Cloaked(chef))
+        if (Duel.Stunned(chef) || LocalView.Cloaked(chef))
             chef.PossibleInteractables.Clear();
         else
         {
@@ -23,7 +33,8 @@ internal static class CloakGuard
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。
     [HarmonyPrefix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickUpRatServerRpc))]
-    private static bool Grab(NetworkBehaviourReference chef) => Allowed(chef, grab: true);
+    private static bool Grab(RatPickupInteractable __instance, NetworkBehaviourReference chef) =>
+        !Duel.Contains(__instance.Rat) && Allowed(chef, grab: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(NetworkBehaviourReference player) => Allowed(player);
@@ -38,8 +49,9 @@ internal static class CloakGuard
         !actor.TryGet(out PlayerController player) || player switch
         {
             // 折返可能提前取消，也可能到时还没落地。只在本次折返仍待裁决时挡住抓鼠。
-            ChefController chef => !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)),
-            RatController rat => !Puppet.IsShell(rat),
+            ChefController chef => !Duel.Contains(chef) && !Duel.Stunned(chef) &&
+                !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)),
+            RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat),
             _ => true
         };
 }

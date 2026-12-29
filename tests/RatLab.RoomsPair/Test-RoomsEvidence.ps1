@@ -23,9 +23,9 @@ foreach ($seed in 0,301,999983,-1) {
         $mock = @(
             "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 OK silent, local transport, isolated profile"
-            "$prefix r=0 version=0.0.26 modules=$ids rooms=$module"
+            "$prefix r=0 version=0.0.27 modules=$ids rooms=$module"
         )
-        if ($module -ne 'absent') { $mock += "$prefix r=0 channel=ratlab.rooms.7.0.0.26" }
+        if ($module -ne 'absent') { $mock += "$prefix r=0 channel=ratlab.rooms.7.0.0.27" }
         foreach ($r in 1..$rounds) {
             $challenge = ($r -eq 1 -or (!$missing -and $r -eq 2))
             $rat = if ($r % 2 -eq 1) { 'one' } else { 'host' }
@@ -76,7 +76,7 @@ foreach ($seed in 0,301,999983,-1) {
         $mock += "$prefix r=$($rounds+1) PASS checks=31 token=$token"
         $mock | Set-Content -LiteralPath "$dir/$token-$role.log"
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.26
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.27
     $path = "$dir/$token-one.log"
     $original = Get-Content -LiteralPath $path -Raw
     $broken = @(
@@ -98,8 +98,8 @@ foreach ($seed in 0,301,999983,-1) {
         $broken += $original.Replace('short=• 让水槽溢水','short=• 让厨房水槽溢水')
         $broken += $original.Replace('敲响了服务铃','敲响了厨房铃铛')
         $broken += $original.Replace('title=one让水槽','title=host让水槽')
-        $broken += $original.Replace('rooms.7.0.0.26','rooms.6.0.0.26')
-        $broken += $original.Replace('rooms.7.0.0.26','rooms.7.0.0.25')
+        $broken += $original.Replace('rooms.7.0.0.27','rooms.6.0.0.27')
+        $broken += $original.Replace('rooms.7.0.0.27','rooms.7.0.0.26')
         $broken += $original.Replace('original=True count=1','original=False count=1')
         $broken += $original.Replace('doors=open','doors=closed')
         $broken += $original.Replace('rings=10 points=1','rings=9 points=1')
@@ -115,7 +115,7 @@ foreach ($seed in 0,301,999983,-1) {
     foreach ($bad in $broken) {
         $bad | Set-Content -LiteralPath $path
         $failed = $false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.26 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.27 }
         catch { $failed = $true; $rejected++ }
         if (!$failed) { throw 'Accepted a synthetic negative case.' }
     }
@@ -134,7 +134,7 @@ foreach ($seed in 0,301,999983,-1) {
             $hostLog.Replace($replacement.Old, $replacement.New) | Set-Content -LiteralPath $hostPath
             $original.Replace($replacement.Old, $replacement.New) | Set-Content -LiteralPath $path
             $failed = $false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.26 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.27 }
             catch { $failed = $true; $rejected++ }
             if (!$failed) { throw "Accepted identical but invalid passage data for seed $seed." }
         }

@@ -250,16 +250,19 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp" }) &&
             Code("Job", "Wisp") == 13 && rats.All(job => settings.TryGetEntry<bool>("Rats", job, out var flag) &&
                 (bool)flag.DefaultValue == (job != "Wisp") && flag.Value == (job != "Wisp")) &&
-            chefs.Length == 5 && new HashSet<string>(chefs).SetEquals(new[] {
-                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter" }), "nine default mouse jobs, optional Wisp and five chef styles");
+            chefs.Length == 6 && new HashSet<string>(chefs).SetEquals(new[] {
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger" }) &&
+            Code("ChefStyle", "Gunslinger") == 6 && settings.TryGetEntry<bool>("Chef", "Gunslinger", out var gunslinger) &&
+            gunslinger.DefaultValue is false && !gunslinger.Value, "nine default mouse jobs, optional Wisp and six chef styles");
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");
-        Require(bytes == 234 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 38 &&
+        Require(bytes == 300 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 38 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 38 &&
-            Marshal.OffsetOf(frame, "Features").ToInt32() == 229 && Code("Job", "Mole") == 11 &&
+            Marshal.OffsetOf(frame, "Features").ToInt32() == 229 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 230 &&
+            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Code("Job", "Mole") == 11 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "MoleMark") == 17,
-            "234-byte Advanced state, 38 settings and current action numbers");
+            "300-byte Advanced state, 38 settings and current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()

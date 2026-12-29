@@ -12,11 +12,12 @@ internal static class JobDraw
 
     internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
     {
-        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter
+        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Gunslinger
     };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
     internal static bool EnabledByDefault(Job job) => job != Job.Wisp;
+    internal static bool EnabledByDefault(ChefStyle style) => style != ChefStyle.Gunslinger;
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
     internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
 
@@ -81,8 +82,11 @@ internal static class JobDraw
     public static Dictionary<ulong, ChefStyle> Chefs(IReadOnlyList<ulong> ids, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled = null) =>
         Deal(ids, ChefPool(rats, enabled), ChefStyle.None, pick);
 
-    internal static List<ChefStyle> ChefPool(int rats, Func<ChefStyle, bool> enabled) =>
-        Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) && (enabled == null || enabled(style))).ToList();
+    internal static List<ChefStyle> ChefPool(int rats, Func<ChefStyle, bool> enabled)
+    {
+        enabled ??= EnabledByDefault;
+        return Styles.Where(style => (style != ChefStyle.Shepherd || rats >= 2) && enabled(style)).ToList();
+    }
 
     private static Dictionary<ulong, T> Deal<T>(IReadOnlyList<ulong> ids, List<T> pool, T ordinary, Func<int, int> pick)
     {

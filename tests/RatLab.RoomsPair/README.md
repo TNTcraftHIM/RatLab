@@ -1,15 +1,15 @@
-# v26 餐厅扩建、桌间隔断与短局双端探针
+# v27 餐厅扩建、桌间隔断与短局双端探针
 
-仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.26` 和职业与任务频道 `ratlab.advanced.v26`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。通常客机保持这五项为 0，扩建和隔断对照局故意让客机预设不同，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
+仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.27` 和职业与任务频道 `ratlab.advanced.v27`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。通常客机保持这五项为 0，扩建和隔断对照局故意让客机预设不同，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
 ## 准备与复跑
 
-以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v26-Update.zip`、`RatLab-v26-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
+以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v27-Update.zip`、`RatLab-v27-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
 $target = './.artifacts/rooms-pair'
 $pair = './tests/RatLab.RoomsPair'
-$package = './.artifacts/dist/RatLab-v26-Update.zip'
+$package = './.artifacts/dist/RatLab-v27-Update.zip'
 & "$pair/prepare.ps1" -Package $package -CheckPackage
 & "$pair/prepare.ps1" -Package $package -Destination $target
 & "$pair/run.ps1" -Destination $target -Scenario Terrain6 -CheckOnly
@@ -99,7 +99,7 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 
 两端各在 X=7.70 和 9.80、Z=2.39 处按四个高度双向检测，共 16 条射线。只在本局开孔一侧的 0.14 米和 0.26 米高度放行，关闭时全部放行。另查五件静态网格和碰撞、顶盖及厨师胶囊的双向阻挡。每次过洞由鼠端在洞前定位一次，然后只输入原生移动轴，要求实际交点在洞心 7.5 厘米内，另一端也须看到出口。扩建局还有独立的两门通行。两段路线之间会重新定位，未检验厨师主动绕行、救援、大房拥挤或跨机延迟。日志要求见[隔断证据](DiningEvidence.ps1)。
 
-装有 Advanced 的两端均从实际加载的程序集读取开局池和协议布局。核对九种默认开启的鼠职、默认关闭的幽影鼠（编号 13）、五种厨师流派、234 字节状态包（4 字节局次与 230 字节帧）、38 项同步参数、内鬼职业编号 11、拉扯事件 12 和内鬼标记事件 17。这里核对的是载入版本与布局，实际发包另由联机专项检查。地图场景关闭扩展任务池，编号 1001～1005 的扩展牌不应出现在普通五张候选卡中。
+装有 Advanced 的两端均从实际加载的程序集读取开局池和协议布局。核对九种默认开启的鼠职、默认关闭的幽影鼠（编号 13）、六种厨师流派（枪手默认关闭）、300 字节状态包（4 字节局次与 296 字节帧）、38 项同步参数、内鬼职业编号 11、拉扯事件 12 和内鬼标记事件 17。这里核对的是载入版本与布局，实际发包另由联机专项检查。地图场景关闭扩展任务池，编号 1001～1005 的扩展牌不应出现在普通五张候选卡中。
 
 [加载中断](Interrupt.cs)使用原版加载画面。两端都要在原大厅观察到画布上的遮罩实际启用，且地图尚未开始建造。房主收到两份原生就绪回执后，趁一秒额外等待还未结束，直接调用原生 `ReturnToLobbyServerRpc` 或 `DisconnectAndRestart(false)`。探针不改加载标记、不延长倒计时。返厅调用用来检查中断路径，不代表加载界面有返厅按钮。
 

@@ -1,12 +1,59 @@
+using System.Collections.Generic;
+using UnityEngine;
+
 namespace RatLab.Advanced;
 
 internal static class Wisp
 {
+    private static readonly List<Interactable> Timers = new();
+    private static RatController _body;
+    private static float _opacity, _at;
+    private static uint _epoch;
+
+    // 候选交互只在操作者本机更新。厨师也能从原版机关上读到计时和实际操作人。
+    internal static void Observe(Interactable action)
+    {
+        if (action.InteractionType == InteractionType.Status_RequireInteraction &&
+            LocalView.HasRoles && action.InteractingPlayer is RatController && !Timers.Contains(action))
+            Timers.Add(action);
+    }
+
+    internal static bool Reading(RatController rat)
+    {
+        bool reading = false;
+        for (int i = Timers.Count - 1; i >= 0; i--)
+        {
+            var action = Timers[i];
+            if (!action || !action.IsSpawned || !action.isActiveAndEnabled || !action.IsTimingVar.Value)
+                Timers.RemoveAt(i);
+            else if (action.InteractingPlayer == rat)
+                reading = true;
+        }
+        return reading;
+    }
+
+    internal static void Reset()
+    {
+        _body = null;
+        Timers.Clear();
+    }
+
     // 本人的提示和厨师所见取同一份原版动画速度。叼的物品另有原生模型。
-    internal static float Opacity(RatController rat) =>
-        RatStatus.CanLocate(rat) && !Shepherd.IsMole(Plugin.Seat(rat)) &&
-        (rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId)
-            ? WispRules.Opacity(rat.SyncedVelocity.Value.magnitude) : 1f;
+    internal static float Opacity(RatController rat)
+    {
+        bool reveal = !RatStatus.CanLocate(rat) || Shepherd.IsMole(Plugin.Seat(rat)) ||
+            !(rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId) ||
+            Reading(rat);
+        float target = reveal ? 1f : WispRules.Opacity(rat.SyncedVelocity.Value.magnitude);
+        // unscaledTime 在同一帧内不变。重复读取不会再次推进，读条和失去自由则当场显形。
+        float now = Time.unscaledTime;
+        _opacity = reveal || _body != rat || _epoch != Session.Epoch ? target :
+            WispRules.Step(_opacity, target, now - _at);
+        _at = now;
+        _body = rat;
+        _epoch = Session.Epoch;
+        return _opacity;
+    }
 
     internal static RatController Target(ChefController chef, in Frame state)
     {

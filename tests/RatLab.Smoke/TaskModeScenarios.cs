@@ -6,6 +6,7 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
+    private const int FeaturesByte = sizeof(uint) + 229;
     // All gameplay logic runs through the ordinary host start, lobby reports and private frames.
     private static void CheckIndependentTasks()
     {
@@ -22,7 +23,7 @@ internal static partial class Scenarios
         cables.Value = bottle.Value = notes.Value = true;
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -94,7 +95,7 @@ internal static partial class Scenarios
             bottle.Value = (mask & 2) != 0;
             notes.Value = (mask & 4) != 0;
             BeginServiceRound(original);
-            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[FrameBytes - 1] == mask &&
+            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[FeaturesByte] == mask &&
                 UiProbe.CableOrder == (cables.Value ? 1 + _epoch % 23 : 0) && Game.ChosenGoals.Contains((int)Doors),
                 $"task settings {mask} reach both teams and draw custom cards without a role roster");
             CheckBottle(bottle.Value);
@@ -115,7 +116,7 @@ internal static partial class Scenarios
             var state = Last(actor);
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.All &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
-                state.WispActorPlusOne == 0 &&
+                state.WispActorPlusOne == 0 && state.Duel.Empty &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
@@ -168,7 +169,7 @@ internal static partial class Scenarios
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a task frame cannot introduce a wisp marker");
             changed = (byte[])snapshot.Clone();
-            changed[FrameBytes - 1] = 0;
+            changed[FeaturesByte] = 0;
             messages.Inject(0, changed);
             InputController.instance.sprint = true;
             Tick(Time.time + .125f);
@@ -221,8 +222,9 @@ internal static partial class Scenarios
                     !((ConfigEntry<bool>)config.Items[("Match", "GoalPour")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "GoalSinks")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value,
-                    "upgraded presets leave priority, pouring, both faucets, bait alerts and the wisp disabled");
+                    !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value,
+                    "upgraded presets leave priority, pouring, both faucets, bait alerts, Wisp and Gunslinger disabled");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }
@@ -232,7 +234,7 @@ internal static partial class Scenarios
     private static void CheckGuestBottleGrades(byte[] snapshot)
     {
         var sample = (byte[])snapshot.Clone();
-        sample[FrameBytes - 1] = (byte)TaskFeatures.Bottle;
+        sample[FeaturesByte] = (byte)TaskFeatures.Bottle;
         for (uint grade = 0; grade < 3; grade++)
         {
             _epoch = 300 + grade;

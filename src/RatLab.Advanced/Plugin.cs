@@ -55,7 +55,16 @@ public sealed class Plugin : BaseUnityPlugin
         if (LocalView.ActionPressed())
         {
             ChefChoice.Dismiss();
-            Session.RequestAction();
+            if (GameManager.instance.GetControlledPlayerController() is ChefController chef &&
+                LocalView.TryGetState(chef, out var state) && state.Style == ChefStyle.Gunslinger)
+            {
+                if (DuelAim.TryRequest(chef, out var request))
+                    Session.RequestDuel(request);
+                else
+                    NativeHud.DuelMiss();
+            }
+            else
+                Session.RequestAction();
         }
         else
         {
@@ -77,7 +86,8 @@ public sealed class Plugin : BaseUnityPlugin
         bool replaced = Round.GoalsReplaced(preview: false);
         bool roles = !replaced && _settings.Requested;
         bool tasks = !replaced && _settings.Tasks;
-        bool ready = tasks && Panel.AllHave(Id, Panel.Version);
+        bool sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version);
+        bool ready = tasks && sameVersion;
         // 纯任务局要求全员同版。职业局的电脑题和换位保留原兼容策略。
         var features = ready ? _settings.Features : TaskFeatures.None;
         if (!Session.BeginMatch(roles || ready, roles, features))
@@ -118,12 +128,16 @@ public sealed class Plugin : BaseUnityPlugin
             else if (player is ChefController)
                 chefs.Add(id);
         }
+        // 对决需要两端都能建场和回程。缺报只从开局抽签和备选中移除枪手。
+        var chef = chefs.Count == 1 ? Round.ControlledPlayer(chefs[0]) as ChefController : null;
+        bool canDuel = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0;
+        bool Allows(ChefStyle style) => (style != ChefStyle.Gunslinger || canDuel) && _settings.Allows(style);
         int Pick(int count) => Random.Range(0, count);
-        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, rats.Count, Pick, _settings.Allows),
-            Layout(), _settings.Allows, _settings.QuickCarry);
+        Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill),
+            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), _settings.Allows, _settings.QuickCarry);
         PrepareTasks();
-        if (chefs.Count == 1 && Round.ControlledPlayer(chefs[0]) is ChefController chef)
-            ChefSkills.Offer(chef, rats.Count, Pick, _settings.Allows);
+        if (chef)
+            ChefSkills.Offer(chef, rats.Count, Pick, Allows);
     }
 
     internal static void Exit()
@@ -154,7 +168,19 @@ public sealed class Plugin : BaseUnityPlugin
     internal static void RequestChoice(ulong sender, byte action)
     {
         if (CanUseRoles && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
+        {
             Session.Send(sender, Jobs.State(chef));
+            ChefSkills.Grant();
+        }
+    }
+
+    internal static void RequestDuel(ulong sender, DuelRequest request)
+    {
+        if (!CanUseRoles || !request.Valid || Round.ControlledPlayer(sender) is not ChefController chef)
+            return;
+        bool changed = request.Shot == 0 ? ChefSkills.Challenge(chef, request) : Duel.Fire(chef, request);
+        if (changed && CanUseRoles)
+            Broadcast(GameManager.instance);
     }
 
     internal static void RequestAimed(ulong sender, float yaw)
@@ -169,7 +195,8 @@ public sealed class Plugin : BaseUnityPlugin
 
     internal static void RequestReport(ulong sender, MoleView view)
     {
-        if (CanUseRoles && Round.ControlledPlayer(sender) is RatController rat && Shepherd.Report(rat, view))
+        if (CanUseRoles && Round.ControlledPlayer(sender) is RatController rat && !Duel.Contains(rat) &&
+            Shepherd.Report(rat, view))
             Broadcast(GameManager.instance);
     }
 
@@ -199,6 +226,8 @@ public sealed class Plugin : BaseUnityPlugin
                     BreathWait = -1
                 });
         }
+        if (Session.Roles)
+            ChefSkills.Grant();
     }
 
     private void LateUpdate()

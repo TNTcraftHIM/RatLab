@@ -1,0 +1,116 @@
+using HarmonyLib;
+using Unity.Netcode;
+
+namespace RatLab.Advanced;
+
+/// <summary>决斗只借餐厅枪的模型、左键和开火效果。弹数由房主写进 DuelState。</summary>
+[HarmonyPatch]
+internal static class DuelGun
+{
+    private static GunInteractable _gun;
+
+    internal static GunInteractable Held(ChefController chef)
+    {
+        if (!chef || !chef.IsSpawned || chef.HeldRat)
+            return null;
+        var item = chef.HeldObject;
+        return item && item.IsSpawned && item.HeldBy == chef && item.OwnerClientId == chef.OwnerClientId &&
+            item.TryGetComponent<GunInteractable>(out var gun) && gun.IsSpawned ? gun : null;
+    }
+
+    internal static bool Begin(ChefController chef, out ulong gun)
+    {
+        gun = 0;
+        var held = Held(chef);
+        if (!held || !held.IsServer || _gun)
+            return false;
+        _gun = held;
+        gun = held.NetworkObjectId;
+        return true;
+    }
+
+    internal static bool Ready(ChefController chef, ulong gun) =>
+        _gun && _gun.IsServer && _gun.NetworkObjectId == gun && Held(chef) == _gun;
+
+    internal static void Clear() => _gun = null;
+
+    private static bool Active(Interactable item)
+    {
+        var state = Duel.State;
+        return state.Phase == DuelPhase.Active && item.IsSpawned && state.Gun == item.NetworkObjectId;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GetText))]
+    private static bool Prompt(GunInteractable __instance, ref string __result)
+    {
+        if (!Active(__instance))
+            return true;
+        __result = "interact_shoot".Translate(LocParam.Plural("amount", Duel.State.Ammo));
+        return false;
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.CompleteInstantInteraction))]
+    private static bool Shoot(GunInteractable __instance, PlayerController po)
+    {
+        if (!Active(__instance))
+            return true;
+        var state = Duel.State;
+        if (po is ChefController chef && chef.NetworkObjectId == state.Chef && Held(chef) == __instance &&
+            chef.CanControlCharacter() && DuelAim.TryView(chef, out var request))
+        {
+            request.Target = state.Gun;
+            request.Shot = state.Ammo;
+            request.Until = state.Until;
+            Session.RequestDuel(request);
+        }
+        return false;
+    }
+
+    // 原版射击会扣实弹、杀鼠、发帽子和成就并记分。连同延迟抵达的物权和装填请求一起挡在入口。
+    [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.ShootServerRpc))]
+    private static bool LiveRound(GunInteractable __instance)
+    {
+        var state = Duel.State;
+        if (!__instance.IsSpawned || state.Gun != __instance.NetworkObjectId)
+            return true;
+        // 客机可能刚因倒计时归零回到餐厅，短晕的结果帧还在路上。
+        return state.Phase != DuelPhase.Active &&
+            (state.Phase != DuelPhase.Lost || __instance.NetworkManager.ServerTime.Time >= state.Until);
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.DropServerRpc))]
+    private static bool Drop(PickUpInteractable __instance, NetworkBehaviourReference player)
+    {
+        // 鼠已在进场前松口。迟到的原版放下请求会直接清掉新持有人或厨师刚拿到的枪。
+        var state = Duel.State;
+        return state.Phase != DuelPhase.Active || (__instance.NetworkObjectId != state.Gun &&
+            (!player.TryGet(out PlayerController holder) || !Duel.Contains(holder)));
+    }
+
+    [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
+    private static bool PickUp(PickUpInteractable __instance) => !Active(__instance);
+
+    [HarmonyPrefix, HarmonyPatch(typeof(ReloadGunInteractable), nameof(ReloadGunInteractable.LoadGunServerRpc))]
+    private static bool Load(ReloadGunInteractable __instance) => !Active(__instance);
+
+    // 原版效果会摇动所有人的镜头。客机只给当事人播放，房主仍需执行 RPC 的发送分支。
+    [HarmonyPrefix, HarmonyPatch(typeof(GunInteractable), nameof(GunInteractable.GunEffectClientRpc))]
+    private static bool Effect(GunInteractable __instance) =>
+        __instance.IsServer || !Active(__instance) || Duel.Contains(GameManager.instance.GetControlledPlayerController());
+
+    internal static bool Fire(ChefController chef, RatController rat, DuelRequest request, out bool hit)
+    {
+        hit = false;
+        if (!Ready(chef, request.Target) || !rat || !rat.IsSpawned ||
+            !DuelAim.Ray(chef, request, out var origin, out var direction) || !DuelStage.Contains(origin))
+            return false;
+
+        hit = DuelAim.Hit(origin, direction, chef, out var point) == rat;
+        var camera = GameCamera.instance;
+        float shake = camera.Screenshake;
+        _gun.GunEffectClientRpc(point);
+        if (!Duel.Contains(GameManager.instance.GetControlledPlayerController()))
+            camera.Screenshake = shake;
+        return true;
+    }
+}

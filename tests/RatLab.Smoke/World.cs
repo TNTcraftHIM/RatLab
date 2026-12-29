@@ -88,6 +88,11 @@ public partial class GameCamera : Component
     public float FollowDistance = 10, FirstPersonRatFov = 75, FirstPersonSprintingRatFov = 85, RatFov = 50;
     private Vector3 camVelo;
     public Vector3 Smoothing { get => camVelo; set => camVelo = value; }
+    private float camYaw;
+    public float Yaw { get => camYaw; set => camYaw = value; }
+    public int Thunders;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void DoThunder() => Thunders++;
 
     // Exercise both original call sites replaced by the camera transpiler.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -233,7 +238,11 @@ public partial class ChefController : PlayerController
     public ChefBot Bot = new();
     public V<bool> IsBotVar = new();
     public bool IsBotControlled() => IsOwner && IsBotVar.Value;
-    public Transform HeadTransform = new(), DefaultBodyPosition = new(), BodyTargetTransform = new();
+    public Transform HeadTransform = new(), DefaultBodyPosition = new(), BodyTargetTransform = new(), Visuals = new();
+    public Transform LeftArmTransform = new(), RightArmTransform = new();
+    public Rigidbody LeftArmRigidbody = new(), RightArmRigidbody = new();
+    private Vector3 leftArmTarget = default, rightArmTarget = default;
+    public (Vector3 Left, Vector3 Right) ArmTargets => (leftArmTarget, rightArmTarget);
     public float MaxGrabDistance = 2f;
     public float Acceleration = 1, CrouchAcceleration = .5f, Drag = 1;
     public float WalkDuringStep, CrouchDuringStep;
@@ -253,8 +262,10 @@ public partial class ChefController : PlayerController
     public int Teleports;
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        Velocity = Vector3.zero;
         CharacterController.transform.position = position;
         CharacterController.transform.rotation = rotation;
+        AlignDuringTeleport();
         Teleports++;
     }
     public Transform CameraPositionTransform = new();
@@ -272,8 +283,10 @@ public partial class ChefController : PlayerController
 public class PickUpInteractable : Interactable
 {
     public RatEatable Food;
-    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T) != null;
-    public bool HoldableByRat = true;
+    public GunInteractable Gun;
+    public bool TryGetComponent<T>(out T value) where T : class =>
+        (value = Food as T ?? Gun as T ?? Gun?.Reload as T) != null;
+    public bool HoldableByRat = true, HoldableByChef = true;
     public string ItemId;
     public PlayerController LastHeldBy;
     public void DespawnServerRpc()
@@ -291,7 +304,24 @@ public class PickUpInteractable : Interactable
         if (HeldBy)
             LastHeldBy = HeldBy;
     }
-    public int Pickups, Drops, Alignments, Sends;
+    public int Pickups, Drops, Alignments, Sends, FollowSteps;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void FixedUpdate()
+    {
+        if (!HeldBy || !IsOwner)
+            return;
+        FollowSteps++;
+        if (HeldBy is ChefController)
+            HardSetPosition();
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override void CompleteInstantInteraction(PlayerController po)
+    {
+        if (HeldBy)
+            Drop(po);
+        else
+            PickupServerRpc(new(po), po.OwnerClientId);
+    }
     public Vector3 DroppedFrom;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PickupServerRpc(NetworkBehaviourReference player, ulong clientId)
@@ -306,6 +336,8 @@ public class PickUpInteractable : Interactable
         actor.HeldObject = this;
         OwnerClientId = clientId;
         IsOwner = OwnerClientId == NetworkManager.LocalClientId;
+        if (Gun)
+            Gun.SetOwner(clientId);
         Pickups++;
     }
     // Stock Drop sends the RPC. Only the host clears the links and returns network ownership.
@@ -325,6 +357,8 @@ public class PickUpInteractable : Interactable
         actor.HeldObject = null;
         OwnerClientId = NetworkManager.ServerClientId;
         IsOwner = OwnerClientId == NetworkManager.LocalClientId;
+        if (Gun)
+            Gun.SetOwner(OwnerClientId);
         Drops++;
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -425,6 +459,7 @@ public class RatController : PlayerController
     }
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        Velocity = Vector3.zero;
         CharacterController.transform.position = position;
         FirstPersonCameraPosition.rotation = rotation;
         AlignDuringTeleport();
@@ -443,6 +478,7 @@ public class RatController : PlayerController
     public RatPickupInteractable pickup;
     public class Speed
     {
+        public float Acceleration = .35f, Drag = .8f, AirDrag = .95f;
         public float SprintAcceleration = .42f;
         public float AirAcceleration = .30f;
         public float Gravity = .25f;
@@ -450,6 +486,7 @@ public class RatController : PlayerController
         public float SprintDuration = 5f;
     }
     public Speed Movement = new();
+    public bool SimulateThrust;
     public RatController(ulong id)
     {
         OwnerClientId = id;
@@ -519,6 +556,16 @@ public class RatController : PlayerController
             : Math.Min(1, SprintAmountVar.Value + delta);
         if (!IsGroundedOrClimbing || (CharacterController.SimulateMovement && Velocity.y > 0))
             Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
+        if (SimulateThrust)
+        {
+            // Grounded stock movement on level ground, with the camera facing +Z.
+            float thrust = IsSprinting ? Movement.SprintAcceleration :
+                IsGroundedOrClimbing ? Movement.Acceleration : Movement.AirAcceleration;
+            float drag = IsGroundedOrClimbing ? Movement.Drag : Movement.AirDrag;
+            Velocity += MoveDuringStep * (Time.fixedDeltaTime * thrust);
+            Velocity.x *= drag;
+            Velocity.z *= drag;
+        }
         // CharacterController.Move receives a displacement, before the Harmony postfix runs.
         CharacterController.Move(Velocity);
         if (CharacterController.Ceiling && Velocity.y > 0)

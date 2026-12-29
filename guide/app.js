@@ -196,14 +196,15 @@ const duties = ["先锋", "游侠", "支援"];
 const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));
 const wildcard = jobs.find((r) => r.name === "百变鼠");
 const chefStyles = ideas.filter((idea) => idea.chefStyle);
+const defaultStyles = chefStyles.filter((style) => style.enabledByDefault !== false);
 const repeatable = jobs.filter((r) => r.job.repeatable);
 
-function stylePool(rats) {
-  return chefStyles.filter((style) => rats >= (style.minRats ?? 1));
+function stylePool(rats, enabled = defaultStyles) {
+  return enabled.filter((style) => rats >= (style.minRats ?? 1));
 }
 
-function styleOffer(rats) {
-  return shuffle(stylePool(rats)).slice(0, 3);
+function styleOffer(rats, enabled) {
+  return shuffle(stylePool(rats, enabled)).slice(0, 3);
 }
 
 function styleTiming(chef, rats) {
@@ -350,7 +351,7 @@ function simulate() {
   const roster = drawJobs(rats, slots, allJobs, enabled);
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
-  const offer = styleOffer(rats);
+  const offer = styleOffer(rats, $("gunslinger").checked ? chefStyles : defaultStyles);
   const chef = offer[0];
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +

@@ -265,26 +265,30 @@
         "name": "淡影",
         "intent": "在厨师经过时放慢脚步，借桌脚遮住淡淡的身影，等他走过再去做任务。",
         "mechanisms": ["信息与误导"],
-        "trigger": "房主开启幽影鼠，默认关，每局最多 1 只。在笼外自由行动时自动生效。移动越慢，厨师越难看清你。静止时可见度 10%，速度达到 1.5 米/秒完全显形。",
-        "cost": "不消耗技能储备，没有冷却。想保持淡影就得放慢脚步。叼着的物品不会变淡。",
+        "trigger": "房主开启幽影鼠，默认关，每局最多 1 只。在笼外自由行动时自动生效。停稳后可见度降至 10%，速度达到 1.5 米/秒后升至 100%。从最淡到完全显形需 0.15 秒，反向需 0.4 秒。长按交互开始读条就完全显形。",
+        "cost": "不消耗技能储备，没有冷却。想保持淡影就得放慢脚步。取消或完成读条后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。",
         "resourceKey": "self.wisp.fade",
         "counter": "看桌脚边的轮廓和悬着的物品，听脚步。探测和抓取照常。被抱、眩晕或入笼后身影恢复。",
-        "metric": "固定位置和光照，分别让普通鼠与幽影鼠停步、慢走和跑动。记录厨师首次发现、转身追赶和抓到鼠的时刻，另记叼物和等待时间。",
+        "metric": "固定位置和光照，分别让普通鼠与幽影鼠停步、慢走和跑动。对照瞄准笼门和开笼读条，记录厨师首次发现、转身追赶和抓到鼠的时刻。",
         "tags": ["被动", "可见度", "同职业限一人"],
         "atoms": [
           {"op": "identify_wisp", "effect": "在厨师的对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
           {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Wisp.cs#Opacity"},
-          {"op": "read_speed", "effect": "按三维速度计算可见度，静止保留 10%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
+          {"op": "observe_hold", "effect": "只登记已开始计时且需要持续按住的原版交互", "source": "src/RatLab.Advanced/Wisp.cs#Observe"},
+          {"op": "check_hold", "effect": "读条中的鼠立即完全显形，取消或完成后解除限制", "source": "src/RatLab.Advanced/Wisp.cs#Reading"},
+          {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止保留 10%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
+          {"op": "smooth_visibility", "effect": "鼠方提示和厨师眼中的身影都从当前可见度逐渐过渡到目标值", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Step"},
           {"op": "fade_body", "effect": "只有厨师看到鼠身和帽子变淡，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
           {"op": "show_visibility", "effect": "本人左下角显示可见度，叼物时提示手中物品仍然可见", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
         "purpose": "藏身",
         "baseline": "普通鼠在同一处停步，厨师仍能看清鼠身和帽子。",
-        "groups": {"gate": ["identify_wisp", "check_body"], "process": ["read_speed"], "pose": ["fade_body"], "tell": ["show_visibility"]},
+        "groups": {"gate": ["identify_wisp", "check_body", "observe_hold", "check_hold"], "process": ["read_speed", "smooth_visibility"], "pose": ["fade_body"], "tell": ["show_visibility"]},
         "cases": [
           {"name": "放慢脚步，厨师看见淡影", "results": ["pose"], "used": true},
           {"name": "叼物停步，物品仍可见", "results": ["pose"], "used": true},
-          {"name": "速度达到 1.5 米/秒，完全显形", "results": [], "used": false},
+          {"name": "持续跑到 1.5 米/秒以上，完全显形", "results": [], "used": false},
+          {"name": "正在长按交互读条，立即显形", "results": [], "used": false},
           {"name": "被抱或入笼，不再淡化", "results": [], "used": false}
         ],
         "reason": "本人随时可以停步。鼠身和帽子一起变淡，只算一次外观变化。脚步、探测和抓取不变。厨师仍能靠近辨认，是否漏看另记。",
@@ -335,7 +339,7 @@
         "name": "全图落雷",
         "intent": "让厨师松手，给被抓的队友一次逃跑机会。",
         "mechanisms": ["强制脱手"],
-        "trigger": "在笼外自由行动时按 F，全图生效。厨师只在落雷瞬间松手一次。",
+        "trigger": "在笼外自由行动时按 F，全图生效。正在决斗的厨师不受影响。其余时候厨师只在落雷瞬间松手一次。",
         "cost": "落雷后个人冷却 90 秒，厨师空手也会消耗。",
         "resourceKey": "self.shaman.thunder",
         "counter": "立即重抓或捡回物品。机关声音和任务警报照常生效。",
@@ -351,7 +355,7 @@
         "cases": [
           {"name": "厨师抱鼠", "results": ["free"], "used": true},
           {"name": "厨师持物", "results": ["drop"], "used": true},
-          {"name": "厨师空手", "results": [], "used": true}
+          {"name": "厨师空手或正在决斗", "results": [], "used": true}
         ],
         "reason": "单厨一次最多放下一种对象，空手也付冷却。全图可用，施放间隔长，事后可以立刻重抓。",
         "budget": {"A": 2, "F": 0, "R": 1, "C": 0}
@@ -422,7 +426,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，叼着东西或入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，排除同笼、原地空换、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
+        "trigger": "饱食度至少 15% 时按 F，叼着东西或入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，排除同笼、原地空换、正在决斗的鼠、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣饱食度、不进冷却。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -702,6 +706,63 @@
         ],
         "reason": "循迹须先看见脚印。加耗作用于全图，格斗家免耗时仍会挨饿。每项按一整次追猎计一次，不乘档位、人数或脚印数。时长和加耗改变后沿用原设计估值，实际影响待实测。",
         "budget": {"A": 2, "F": 1, "R": 1, "C": 0}
+      }
+    ]
+  },
+  {
+    "id": "gunslinger",
+    "name": "枪手",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "gunslinger.duel",
+        "name": "决斗",
+        "intent": "让叼物的鼠停下交付，争取带一枚普通子弹回餐厅。",
+        "mechanisms": ["强制脱手", "资源"],
+        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。用准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
+        "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回原地晕 1.25 秒。",
+        "resourceKey": "self.gunslinger.duel",
+        "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，鼠跑得更快，可在岔路改向、跳过障碍或绕到掩体后。最后一发命中仍算厨师赢。",
+        "metric": "记下鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。分开统计赢得子弹、成功装填和回场后的抓捕。",
+        "tags": ["真人决斗", "限时射击", "子弹奖励"],
+        "atoms": [
+          {"op": "starting_gun", "effect": "开局选定枪手时，空手可领一次餐厅原枪。保留已装弹药，不抢他人手中的枪", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
+          {"op": "hold_gun", "effect": "必须手持原枪，空枪也能挑战。空手或拿着别的物品不能发动", "source": "src/RatLab.Advanced/Duel.cs#CanChallenge"},
+          {"op": "aim", "effect": "点按时读取准星射线，只请求实际对准的鼠，不吸附附近目标", "source": "src/RatLab.Advanced/DuelAim.cs#TryRequest"},
+          {"op": "verify_target", "effect": "房主核对准星目标与遮挡，不穿墙选人", "source": "src/RatLab.Advanced/DuelAim.cs#Resolve"},
+          {"op": "check_pair", "effect": "核对双方是否能参加决斗，允许鼠叼着能放下的物品", "source": "src/RatLab.Advanced/DuelGuard.cs#CanEnter"},
+          {"op": "drop_item", "effect": "成功进场时，鼠叼着的东西留在原地", "source": "src/RatLab.Advanced/DuelGuard.cs#Release"},
+          {"op": "start_cooldown", "effect": "只有决斗开始才消耗厨师本人的主技机会", "source": "src/RatLab.Advanced/ChefSkills.cs#Challenge"},
+          {"op": "begin_duel", "effect": "保存双方出发点，开始限时决斗", "source": "src/RatLab.Advanced/Duel.cs#Begin"},
+          {"op": "enter_room", "effect": "两名玩家各自控制原来的角色，暂时离开餐厅", "source": "src/RatLab.Advanced/DuelView.cs#Receive"},
+          {"op": "block_chef_skill", "effect": "厨师不能再发动主技能", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
+          {"op": "block_rat_skill", "effect": "决斗中的鼠不能发动职业技能", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
+          {"op": "dodge", "effect": "鼠跑得更快，可转向、跳跃、绕掩体躲枪", "source": "src/RatLab.Advanced/Movement.cs#RunDuel"},
+          {"op": "leave_images", "effect": "两具半透明虚影标出离场位置，不能碰撞或交互", "source": "src/RatLab.Advanced/DuelGhost.cs#Show"},
+          {"op": "keep_gun", "effect": "沿用手中这把枪，不额外生成枪", "source": "src/RatLab.Advanced/DuelGun.cs#Begin"},
+          {"op": "fire", "effect": "核对每一枪，不消耗原枪弹药，不触发原版击杀", "source": "src/RatLab.Advanced/DuelGun.cs#Fire"},
+          {"op": "resolve_shot", "effect": "只扣决斗弹药，先判命中，再判空膛。最后一发命中也算赢", "source": "src/RatLab.Advanced/Duel.cs#Fire"},
+          {"op": "timeout", "effect": "到时仍未命中，立即结束决斗", "source": "src/RatLab.Advanced/Duel.cs#Tick"},
+          {"op": "resolve_duel", "effect": "胜负一分，立即停止决斗射击，余弹作废", "source": "src/RatLab.Advanced/Duel.cs#Finish"},
+          {"op": "return_pair", "effect": "双方活着回各自原地，撤掉虚影和房间", "source": "src/RatLab.Advanced/DuelView.cs#Leave"},
+          {"op": "give_round", "effect": "命中赢得一枚普通子弹。持枪直接装入，空手放进手中，拿着别的东西则落在脚边", "source": "src/RatLab.Advanced/DuelSupply.cs#Reward"},
+          {"op": "stun_chef", "effect": "全空或超时，按结果截止时间判定厨师短晕", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
+          {"op": "block_control", "effect": "短晕期间厨师不能控制角色", "source": "src/RatLab.Advanced/Movement.cs#Control"},
+          {"op": "clear_duel", "effect": "结束对局时清空决斗状态", "source": "src/RatLab.Advanced/Duel.cs#Reset"}
+        ],
+        "purpose": "打断交付与补弹",
+        "baseline": "同一地点直接追鼠或回去守笼，厨师要另外寻找子弹。",
+        "groups": {"gate": ["starting_gun", "hold_gun", "aim", "verify_target", "check_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["begin_duel", "enter_room", "block_chef_skill", "block_rat_skill", "keep_gun", "fire", "resolve_shot", "timeout", "resolve_duel", "return_pair", "clear_duel"], "tell": ["leave_images", "dodge"], "ammo": ["give_round"], "risk": ["stun_chef", "block_control"]},
+        "cases": [
+          {"name": "鼠放下物品，末发命中", "results": ["drop", "ammo"], "used": true},
+          {"name": "鼠空嘴，厨师命中", "results": ["ammo"], "used": true},
+          {"name": "鼠放下物品，三发全空或超时", "results": ["drop"], "used": true},
+          {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
+          {"name": "未持枪、准星偏离、隔墙或目标不合格", "results": [], "used": false}
+        ],
+        "reason": "掉物和奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。另记厨师离场时间、失败短晕和谁先拿到落地的奖励。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
   },

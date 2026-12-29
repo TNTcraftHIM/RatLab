@@ -8,8 +8,8 @@ job.fighter.tip	被抓后连按 {0} {2} 次挣脱并爆发，两招共用冷却	
 job.glider	空手下落时按住 {0} 滑翔，再按住 {1} 加速	When falling empty-handed, hold {0} to glide and {1} to speed up.
 job.glide-only	空手跳起，下落时按住 {0} 滑翔	Jump empty-handed. Hold {0} as you fall to glide.
 job.glider.tip	贴墙往前爬，按 {0} 蹬墙跳	Move into a wall to climb. Press {0} to kick off.
-job.wisp	无需按键。走得越慢，厨师越难看清你	No button needed. Slow down to make it harder for the chef to see you.
-job.wisp.tip	停下时仍隐约可见。叼着的东西不会变淡	You stay faintly visible at rest. Items you carry never fade.
+job.wisp	走得越慢，可见度条越短，厨师越难看清你	Slow down to fade. A shorter bar means the chef has a harder time seeing you.
+job.wisp.tip	读条时立即显形，结束后按移速渐变。叼着的东西仍可见	Progress bars reveal you. Slow down afterwards to fade. Items you carry stay visible.
 job.scout	按 {0} 隔墙找厨师和最近的任务，厨师隐身也可见	Press {0} to see the nearest task and even a cloaked chef through walls.
 job.scout.tip	再按一次收回，剩下至少 1.5 秒就能马上再开	Press again to stop. With 1.5s left, you can scan again right away.
 job.shaman	按 {0} 全图打雷，让厨师松手	Press {0} to make the chef drop whatever they hold, anywhere.
@@ -37,3 +37,5 @@ style.shepherd.tip	内鬼标到鼠后 {2} 秒内，空手按 {0} 和它换位。
 style.hunter	空手按 {0} 开始追猎，顺着脚印跑会加速	Press {0} empty-handed to hunt. Follow tracks to speed up.
 style.hunter.tip	每关一只鼠，笼外鼠的饱食和冲刺消耗都会增加，最多算 3 只	Up to 3 caged rats raise hunger and sprint costs for free rats.
 style.hunter.tracks	笼里的鼠越多，脚印留得越久，循迹越快，最多算 3 只	Up to 3 caged rats make tracks last longer and boost your speed on them.
+style.gunslinger	持枪瞄准真人鼠，按 {0} 发起决斗。空枪也行	Aim your gun at a rat player and press {0} to duel. An empty gun works too.
+style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发普通子弹，打空或超时会眩晕	Press {1} to shoot in a duel. Hit to earn a bullet. Run out of time or shots and you're stunned.

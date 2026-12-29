@@ -9,6 +9,7 @@ namespace RatLab.Tests.Transport;
 public class SessionTests : IDisposable
 {
     private const string PreviousChannel = TestProtocol.PreviousChannel;
+    private const int FrameBytes = 300;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static Frame Match => new() { Actor = 33, Phase = Phase.Match, Job = Job.Magician, Tuning = Tuning.Defaults };
@@ -34,6 +35,32 @@ public class SessionTests : IDisposable
         Fov = 72,
         Aspect = 1.75f
     };
+    private static DuelState Arena => new()
+    {
+        Phase = DuelPhase.Active,
+        Chef = 0,
+        Rat = 33,
+        Gun = (1ul << 48) + 7,
+        Until = 110.25,
+        Ammo = 3,
+        ChefX = -1.5f,
+        ChefY = .25f,
+        ChefZ = 3,
+        ChefYaw = 177,
+        RatX = 7,
+        RatY = 1.125f,
+        RatZ = -4,
+        RatYaw = -45
+    };
+    private static DuelRequest Aim => new()
+    {
+        Target = Arena.Rat,
+        X = -1.5f,
+        Y = 1.75f,
+        Z = 3,
+        Dx = .6f,
+        Dy = -.8f
+    };
 
     public SessionTests()
     {
@@ -45,6 +72,7 @@ public class SessionTests : IDisposable
         Plugin.ChoiceRequests.Clear();
         Plugin.AimedRequests.Clear();
         Plugin.ReportRequests.Clear();
+        Plugin.DuelRequests.Clear();
         Jobs.EndedStruggles.Clear();
         Plugin.Exits = 0;
         LocalView.Received.Clear();
@@ -89,7 +117,7 @@ public class SessionTests : IDisposable
         Assert.Equal(0d, BitConverter.ToDouble(sent.Bytes, 141));
         Assert.Equal(defaults, sent.Bytes[149..187]);
         Assert.Equal(0, sent.Bytes[187]);
-        Assert.Equal(new byte[46], sent.Bytes[188..]);
+        Assert.Equal(new byte[FrameBytes - 188], sent.Bytes[188..]);
         Session.BeginMatch(true);
         Assert.NotEqual(first, Session.Epoch);
         Assert.NotEqual(0u, Session.Epoch);
@@ -126,7 +154,7 @@ public class SessionTests : IDisposable
                 Assert.Equal((roles, features), LocalView.SettingsAtDelivery);
                 Assert.Equal(expected, Assert.Single(LocalView.Received));
                 var packet = Assert.Single(Bus.Sent);
-                Assert.Equal(234, packet.Bytes.Length);
+                Assert.Equal(FrameBytes, packet.Bytes.Length);
                 Assert.Equal(mask, packet.Bytes[233]);
                 Assert.Equal(Encode(epoch, expected), packet.Bytes);
                 LocalView.Received.Clear();
@@ -185,6 +213,7 @@ public class SessionTests : IDisposable
         var invalid = new[]
         {
             Tasks with { Job = Job.Fighter }, Tasks with { Style = ChefStyle.Listen }, Tasks with { TrapMeters = 0 },
+            Tasks with { Duel = Arena }, Tasks with { Duel = new DuelState { Rat = 33 } },
             Tasks with { BreathWait = 0 }, Tasks with { BoostUntil = 1 }, Tasks with { EscapeLock = 1 },
             Tasks with { Wait = 1 }, Tasks with { GripLock = 1 }, Tasks with { Cooldown = 1 },
             Tasks with { Cue = Cue.Heard }, Tasks with { Sequence = 1 }, Tasks with { X = 1 },
@@ -233,6 +262,7 @@ public class SessionTests : IDisposable
                 Session.RequestAction(command);
             Session.RequestAimed(90);
             Session.RequestReport(Camera);
+            Session.RequestDuel(Aim);
         }
         ChangeState(GameState.InGame);
         Assert.True(Session.BeginMatch(true, false, TaskFeatures.All));
@@ -242,12 +272,14 @@ public class SessionTests : IDisposable
             Bus.Inject(7, Command(epoch, command));
         Bus.Inject(7, Direction(epoch, 90));
         Bus.Inject(7, Encode(epoch, Camera));
+        Bus.Inject(7, Encode(epoch, Aim));
         Session.Emit(cast);
         Session.Emit(cast, 7);
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.AimedRequests);
         Assert.Empty(Plugin.ReportRequests);
+        Assert.Empty(Plugin.DuelRequests);
         Assert.Empty(FieldEffects.Events);
         Assert.Empty(Bus.Sent);
         Assert.True(Session.BeginMatch(true));
@@ -269,7 +301,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(82, cast));
         Assert.Equal(cast, Assert.Single(FieldEffects.Events));
         Press();
-        Assert.Equal(7, Bus.Sent.Count);
+        Assert.Equal(8, Bus.Sent.Count);
     }
 
     [Fact]
@@ -430,7 +462,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, frame with { Job = Job.Wildcard, RotationAt = 120 }));
         Bus.Inject(0, Encode(81, frame with { Job = (Job)(-1) }));
         Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)(-1) }));
-        Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)6 }));
+        Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)7 }));
         Bus.Inject(0, Encode(81, frame with { Style = (ChefStyle)99 }));
         Bus.Inject(0, Encode(81, frame with { CarryBoost = 36 }));
         Bus.Inject(0, Encode(81, frame with { Cue = (Cue)99 }));
@@ -693,7 +725,7 @@ public class SessionTests : IDisposable
         var sent = Assert.Single(Bus.Sent);
         Assert.Equal(7ul, sent.Id);
         Assert.Equal(Session.Channel, sent.Channel);
-        Assert.Equal(234, sent.Bytes.Length);
+        Assert.Equal(FrameBytes, sent.Bytes.Length);
         Assert.Equal(epoch, BitConverter.ToUInt32(sent.Bytes));
         Assert.Equal(chef.Actor, BitConverter.ToUInt64(sent.Bytes, 120));
         Assert.Equal(chef.CloakAt, BitConverter.ToDouble(sent.Bytes, 128));
@@ -939,7 +971,7 @@ public class SessionTests : IDisposable
         for (int i = 0; i < states.Length; i++)
         {
             byte[] wire = Bus.Sent[i].Bytes;
-            Assert.Equal(234, wire.Length);
+            Assert.Equal(FrameBytes, wire.Length);
             Assert.Equal(states[i].WispActorPlusOne, BitConverter.ToUInt64(wire, 72));
             Assert.Equal(states[i].HiddenUntil, BitConverter.ToDouble(wire, 80));
             Bus.Inject(0, wire);
@@ -980,7 +1012,7 @@ public class SessionTests : IDisposable
         for (int i = 0; i < states.Count; i++)
         {
             byte[] wire = Bus.Sent[i].Bytes;
-            Assert.Equal(234, wire.Length);
+            Assert.Equal(FrameBytes, wire.Length);
             Assert.Equal(states[i].TaskProgress, BitConverter.ToInt32(wire, 137));
             Bus.Inject(0, wire);
             Assert.Equal(states[i], LocalView.Received[i]);
@@ -1043,7 +1075,7 @@ public class SessionTests : IDisposable
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
             Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
             Match with { Features = (TaskFeatures)16 },
-            Match with { Style = (ChefStyle)6 },
+            Match with { Style = (ChefStyle)7 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };
         foreach (var state in invalid)
@@ -1180,7 +1212,7 @@ public class SessionTests : IDisposable
         Assert.All(Bus.Sent, packet => Assert.Equal(7ul, packet.Id));
         byte[] open = Bus.Sent[0].Bytes;
         byte[] cast = Bus.Sent[1].Bytes;
-        Assert.Equal(234, open.Length);
+        Assert.Equal(FrameBytes, open.Length);
         Assert.Equal(17.25, BitConverter.ToDouble(open, 12));
         Assert.Equal(40, cast.Length);
         Assert.Equal(16, BitConverter.ToInt32(cast, 4));
@@ -1209,7 +1241,7 @@ public class SessionTests : IDisposable
         Assert.Empty(LocalView.Received);
         Session.Send(7, down);
         byte[] wire = Assert.Single(Bus.Sent).Bytes;
-        Assert.Equal(234, wire.Length);
+        Assert.Equal(FrameBytes, wire.Length);
         Assert.Equal(9, BitConverter.ToInt32(wire, 44));
         Assert.Equal(1ul, BitConverter.ToUInt64(wire, 212));
         ReconnectAsClient();
@@ -1232,7 +1264,8 @@ public class SessionTests : IDisposable
             chef with { Style = ChefStyle.Shepherd, MoleOwnerPlusOne = 1 },
             chef with { Style = ChefStyle.Hunter, HuntUntil = 82, HuntTier = 1 },
             chef with { Style = ChefStyle.None },
-            Match with { Job = Job.Mole, MoleOwnerPlusOne = 8 }
+            Match with { Job = Job.Mole, MoleOwnerPlusOne = 8 },
+            chef with { Style = ChefStyle.Gunslinger }
         };
         foreach (var state in states)
             Session.Send(7, state);
@@ -1243,6 +1276,7 @@ public class SessionTests : IDisposable
         Assert.Equal(5, BitConverter.ToInt32(Bus.Sent[2].Bytes, 100));
         Assert.Equal(11, BitConverter.ToInt32(Bus.Sent[3].Bytes, 24));
         Assert.Equal(8ul, BitConverter.ToUInt64(Bus.Sent[3].Bytes, 212));
+        Assert.Equal(6, BitConverter.ToInt32(Bus.Sent[4].Bytes, 100));
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
@@ -1786,6 +1820,190 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
+    public void DuelRequestsUseTheCurrentSenderAndRoundForBothShiftAndShots()
+    {
+        Session.RequestDuel(Aim);
+        Assert.Empty(Plugin.DuelRequests);
+        uint epoch = StartHostRound();
+        var shot = Aim with { Target = Arena.Gun, Shot = 1, Until = Arena.Until, X = 30, Dx = 0, Dy = 0, Dz = 1 };
+        byte[] wire = Encode(epoch, shot);
+        Bus.Inject(7, wire, PreviousChannel);
+        Bus.Inject(7, wire[..^1]);
+        Bus.Inject(7, [.. wire, 0]);
+        Bus.Inject(0, wire);
+        Bus.Inject(9, wire);
+        Bus.Inject(7, Encode(epoch ^ 1, shot));
+        Assert.Empty(Plugin.DuelRequests);
+        Session.RequestDuel(Aim);
+        Session.RequestDuel(shot);
+        Bus.Inject(7, Encode(epoch, Aim));
+        Bus.Inject(7, wire);
+        Assert.Equal(new[] { (0ul, Aim), (0ul, shot), (7ul, Aim), (7ul, shot) }, Plugin.DuelRequests);
+        Assert.Empty(Bus.Sent);
+        _net.Disconnect(7);
+        Bus.Inject(7, wire);
+        _net.ConnectedClients.Add(7, new object());
+        Session.BeginMatch(true);
+        Bus.Inject(7, wire);
+        GameManager.instance.CurrentGameResult.Value = GameResult.Over;
+        Session.RequestDuel(Aim);
+        Bus.Inject(7, Encode(epoch, Aim));
+        Assert.Equal(4, Plugin.DuelRequests.Count);
+    }
+
+    [Fact]
+    public void ClientBindsTheRayTargetAndRemainingAmmoToTheCurrentRoundAndDuel()
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        Session.RequestDuel(Aim);
+        Bus.Inject(0, Encode(81, Aim));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(Bus.Sent);
+        var chef = Match with { Actor = Arena.Chef, Job = Job.Chef, Style = ChefStyle.Gunslinger };
+        Bus.Inject(0, Encode(81, chef));
+        Session.RequestDuel(Aim);
+        Bus.Inject(0, Encode(81, chef with { Duel = Arena }));
+        var shot = Aim with { Target = Arena.Gun, Shot = 3, Until = Arena.Until, X = 35 };
+        Session.RequestDuel(shot);
+        _net.Disconnect(0);
+        Session.RequestDuel(shot);
+        Assert.Equal(2, Bus.Sent.Count);
+        Assert.Equal(Encode(81, Aim), Bus.Sent[0].Bytes);
+        Assert.Equal(Encode(81, shot), Bus.Sent[1].Bytes);
+        Assert.All(Bus.Sent, packet =>
+        {
+            Assert.Equal(NetworkManager.ServerClientId, packet.Id);
+            Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+            Assert.Equal("ratlab.advanced.v27", packet.Channel);
+            Assert.Equal(45, packet.Bytes.Length);
+        });
+        Assert.Equal(0, Bus.Sent[0].Bytes[36]);
+        Assert.Equal(0, BitConverter.ToDouble(Bus.Sent[0].Bytes, 37));
+        Assert.Equal(Arena.Gun, BitConverter.ToUInt64(Bus.Sent[1].Bytes, 4));
+        Assert.Equal(shot.X, BitConverter.ToSingle(Bus.Sent[1].Bytes, 12));
+        Assert.Equal(shot.Dx, BitConverter.ToSingle(Bus.Sent[1].Bytes, 24));
+        Assert.Equal(3, Bus.Sent[1].Bytes[36]);
+        Assert.Equal(Arena.Until, BitConverter.ToDouble(Bus.Sent[1].Bytes, 37));
+        Assert.Empty(Plugin.DuelRequests);
+        Assert.Equal(Phase.Off, LocalView.Received[^1].Phase);
+    }
+
+    [Fact]
+    public void MalformedDuelRaysCannotReachTheHostOrLeaveTheClient()
+    {
+        uint epoch = StartHostRound();
+        DuelRequest[] invalid =
+        [
+            default, Aim with { Shot = 4, Until = Arena.Until }, Aim with { Shot = 255, Until = Arena.Until },
+            Aim with { Until = Arena.Until }, Aim with { Shot = 1 }, Aim with { Shot = 1, Until = -1 },
+            Aim with { Shot = 2, Until = double.NaN }, Aim with { Shot = 3, Until = double.PositiveInfinity },
+            Aim with { X = float.NaN },
+            Aim with { Y = float.NegativeInfinity }, Aim with { Z = float.PositiveInfinity },
+            Aim with { Dx = float.NaN }, Aim with { Dy = float.PositiveInfinity },
+            Aim with { Dz = float.MaxValue }, Aim with { Dx = .5f }, Aim with { Dy = 1.2f }
+        ];
+        foreach (var request in invalid)
+        {
+            Session.RequestDuel(request);
+            Bus.Inject(7, Encode(epoch, request));
+        }
+        Assert.Empty(Plugin.DuelRequests);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match));
+        foreach (var request in invalid)
+            Session.RequestDuel(request);
+        Assert.Empty(Bus.Sent);
+    }
+
+    [Theory]
+    [InlineData(0, 2, 0)] // 厨师收到末发命中
+    [InlineData(33, 3, 0)] // 鼠收到空膛
+    [InlineData(77, 3, 1)] // 餐厅旁观者收到超时
+    [InlineData(33, 4, 1)] // 中断
+    public void DuelSnapshotsPreserveTheSameBodiesHomesAndServerClockThroughReturn(ulong actor, int result, byte left)
+    {
+        uint epoch = StartHostRound();
+        var frame = actor == Arena.Chef
+            ? Match with { Actor = actor, Job = Job.Chef, Style = ChefStyle.Gunslinger }
+            : Match with { Actor = actor };
+        var final = Arena with { Phase = (DuelPhase)result, Until = 111.5, Ammo = left };
+        Frame[] frames = [frame with { Duel = Arena }, frame with { Duel = Arena with { Ammo = 1 } },
+            frame with { Duel = final }, frame];
+        foreach (var state in frames)
+        {
+            Session.Send(0, state);
+            Session.Send(7, state);
+        }
+        Assert.Equal(frames, LocalView.Received);
+        Assert.Equal(frames.Length, Bus.Sent.Count);
+        Assert.All(Bus.Sent, packet => Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery));
+        var wire = Bus.Sent[0].Bytes;
+        Assert.Equal(FrameBytes, wire.Length);
+        Assert.Equal(1, wire[234]);
+        Assert.Equal(Arena.Chef, BitConverter.ToUInt64(wire, 235));
+        Assert.Equal(Arena.Rat, BitConverter.ToUInt64(wire, 243));
+        Assert.Equal(Arena.Gun, BitConverter.ToUInt64(wire, 251));
+        Assert.Equal(Arena.Until, BitConverter.ToDouble(wire, 259));
+        Assert.Equal(Arena.ChefX, BitConverter.ToSingle(wire, 267));
+        Assert.Equal(Arena.RatYaw, BitConverter.ToSingle(wire, 295));
+        Assert.Equal(3, wire[299]);
+        Assert.Equal(new byte[66], Bus.Sent[^1].Bytes[234..]);
+        LocalView.Received.Clear();
+        ReconnectAsClient();
+        foreach (var packet in Bus.Sent)
+            Bus.Inject(0, packet.Bytes);
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(frames, LocalView.Received);
+        ChangeState(GameState.InLobby);
+        ChangeState(GameState.InGame);
+        Bus.Inject(0, wire);
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(Phase.Off, LocalView.Received[^1].Phase);
+    }
+
+    [Fact]
+    public void InvalidDuelSnapshotsCannotReplaceAnActivePairOrEndTheirRound()
+    {
+        uint epoch = StartHostRound();
+        DuelState[] broken =
+        [
+            Arena with { Phase = DuelPhase.None }, Arena with { Phase = (DuelPhase)5 }, Arena with { Ammo = 0 },
+            Arena with { Ammo = 4 }, Arena with { Phase = DuelPhase.Won, Ammo = 4 },
+            Arena with { Chef = Arena.Rat }, Arena with { Gun = Arena.Chef }, Arena with { Rat = Arena.Gun },
+            Arena with { Until = 0 }, Arena with { Until = double.NaN }, Arena with { Until = double.PositiveInfinity },
+            Arena with { ChefX = float.NaN }, Arena with { RatY = float.NegativeInfinity },
+            Arena with { ChefYaw = 361 }, Arena with { RatYaw = float.NaN }
+        ];
+        var live = Match with { Duel = Arena };
+        Frame[] invalid =
+        [
+            live with { Job = Job.Ghost }, live with { Actor = Arena.Chef }, live with { Actor = Arena.Gun },
+            live with { Job = Job.Chef, Actor = Arena.Chef, Style = ChefStyle.Hunter },
+            live with { Job = Job.Chef, Style = ChefStyle.Gunslinger }, live with { Style = ChefStyle.Gunslinger },
+            new Frame { Duel = Arena }
+        ];
+        void TryInvalid(Action<Frame> send)
+        {
+            foreach (var state in broken)
+                send(live with { Duel = state });
+            foreach (var frame in invalid)
+                send(frame);
+        }
+        TryInvalid(frame => { Session.Send(0, frame); Session.Send(7, frame); });
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LocalView.Received);
+        ReconnectAsClient();
+        TryInvalid(frame => Bus.Inject(0, Encode(epoch, frame)));
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(epoch, live));
+        TryInvalid(frame => Bus.Inject(0, Encode(epoch, frame)));
+        Assert.Equal(live, Assert.Single(LocalView.Received));
+        _net.Disconnect(0);
+        Assert.Equal(default(Frame), LocalView.Received[^1]);
+    }
+
+    [Fact]
     public void HostSendsPrivateEffectsOnlyToTheConnectedRecipient()
     {
         uint epoch = StartHostRound();
@@ -1805,18 +2023,19 @@ public class SessionTests : IDisposable
     }
 
     [Theory]
+    [InlineData(234)]
     [InlineData(236)]
     [InlineData(237)]
     public void PreviousChannelAndRetiredLayoutsCannotStartOverwriteOrEndAMatch(int length)
     {
         SetClient();
         ChangeState(GameState.InGame);
-        // v24 有三个旧参数，v25 早期测试帧在其后另带任务开关。
-        byte[] live = Encode(81, Match with { Actor = 99 });
+        // v26 无决斗。v24 有三个旧参数，v25 早期测试帧在其后另带任务开关。
+        byte[] live = Encode(81, Match with { Actor = 99 })[..234];
         byte[] draft = [.. live[..177], 5, .. live[177..184], 5, 35, .. live[184..]];
         draft[155] = 20;
         Assert.Equal(237, draft.Length);
-        byte[] old = draft[..length];
+        byte[] old = length == 234 ? live : draft[..length];
         Bus.Inject(0, old, PreviousChannel);
         Bus.Inject(0, old);
         Bus.Inject(0, Encode(81, Match), PreviousChannel);

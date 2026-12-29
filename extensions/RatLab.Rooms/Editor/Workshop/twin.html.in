@@ -84,7 +84,7 @@ const cn = {
   choices:["从 E2 钻洞能甩开跟来的厨师。厨师若已在 E2 等你，就走北廊，路程一样长。","穿 C2 的洞后，留意 D3 的动静。E3 有人时，从 D3 向南进 D4，走普通门到水槽，仍是六格。","铃响后，沿 E 列从北到南穿过两个鼠洞。厨师进不了洞，可以沿 F 列绕到水槽，也能提前守在中间的 E2。","从 E2 进 F2 再南下，或沿第三排从西面靠近 F3。厨师守在一侧时，就从另一侧进。"],
   routes:[["内廊穿洞","北边绕行"],["中央切入","南边外廊"],["老鼠穿洞","厨师绕笼"],["从北边进","从西边进"]],
   notes:["E1 在 C 区。面向北墙跳上矮桌，按原版提示重复敲响服务铃。","E4 在 H 区。面向南墙，先从西侧踩上矮凳，再跳上台面，打开水阀并等水溢出。","两条线可反向走。先开水再赴铃位，可以利用水槽蓄水的时间。格数表示相邻格之间的移动次数，未计跳跃和操作。","这是鼠笼的路线练习。单人场可按 V 切厨师，从 F3 经 F2 去 E2 抓陪练鼠，再原路送回。"],
-  count:n=>n+" 格", load:"v26 原餐厅对抗，2–4 人含一名真人厨师。房主按 F8 打开“地图与房间”。“对局类型”选“自定义地图挑战”，“拼房地图”选“双闸回廊”。挑战期间自动暂停职业和任务增强，切回餐厅后沿用原设置。改图后，由房主放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>，改选“房主自带图”。单人练习另用 <code>Layouts/Practice.room</code>。",
+  count:n=>n+" 格", load:"v27 原餐厅对抗，2–4 人含一名真人厨师。房主按 F8 打开“地图与房间”。“对局类型”选“自定义地图挑战”，“拼房地图”选“双闸回廊”。挑战期间自动暂停职业和任务增强，切回餐厅后沿用原设置。改图后，由房主放到 <code>BepInEx/config/RatLab/Layouts/Practice.room</code>，改选“房主自带图”。单人练习另用 <code>Layouts/Practice.room</code>。",
   controls:["读图","重练","放大地图","显隐地图","切换角色","随机地图"]
 };
 const en = {
@@ -94,7 +94,7 @@ const en = {
   choices:["Take the hole at E2 to shake a pursuer. If the chef is already waiting at E2, use the north hall. The two routes are equally short.","Slip through at C2, then check E3 from D3. If the chef is guarding the hole, turn south at D3 and use the door at D4 instead. The trip still takes six moves.","Follow column E through both rat holes. The chef has to go around via F3, but can also wait in the middle at E2.","Turn south at F2 to reach the cage from the north, or take the third row in from the west. If the chef guards one approach, try the other."],
   routes:[["Inner hall and hole","North hall"],["Middle crossing","South hall"],["Rat shortcut","Chef detour"],["From the north","From the west"]],
   notes:["E1 is in Zone C. Face north and jump onto the low table. Follow the game prompt to ring the bell repeatedly.","E4 is in Zone H. Face south. Jump onto the stool on the west side, then onto the counter. Turn on the tap and wait for the water to overflow.","Try the reverse trip while the sink fills. One move crosses one cell boundary. Jumps and interactions take extra time.","Practice the cage route solo. Press V to play as the chef. Walk from F3 via F2 to E2, pick up the training rat and carry it back."],
-  count:n=>n+" moves", load:"v26 Restaurant Versus, 2–4 players including one human chef. Press F8 and open Maps &amp; Rooms. Set Match type to Custom map challenge and Room map to Twin Locks. Roles and task enhancements pause for this challenge. Your restaurant settings stay saved. For an edited map, the host saves <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code>.",
+  count:n=>n+" moves", load:"v27 Restaurant Versus, 2–4 players including one human chef. Press F8 and open Maps &amp; Rooms. Set Match type to Custom map challenge and Room map to Twin Locks. Roles and task enhancements pause for this challenge. Your restaurant settings stay saved. For an edited map, the host saves <code>BepInEx/config/RatLab/Layouts/Practice.room</code> and selects Host drawing. Solo practice reads <code>Layouts/Practice.room</code>.",
   controls:["Read map","Restart","Expand map","Toggle map","Switch role","Random map"]
 };
 let lang = cn, pick = 2;

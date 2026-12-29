@@ -60,7 +60,9 @@ public static class UiProbe
     public static bool AllowSceneEffect;
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
-    public static int Denials;
+    public static int Denials, DuelMisses;
+    public static UnityEngine.Transform DuelRoom;
+    public static (ulong Chef, ulong Rat)? DuelGhosts;
     public static readonly List<string> Notes = new();
     public static readonly HashSet<string> Buttons = new();
     public static readonly Dictionary<string, bool> Toggles = new();
@@ -133,13 +135,18 @@ namespace UnityEngine
     public enum FindObjectsInactive { Exclude, Include }
     public class Object
     {
-        public static void Destroy(Object target, float delay = 0) { }
+        public static void Destroy(Object target, float delay = 0)
+        {
+            if (target is GameObject obj && UiProbe.DuelRoom == obj.transform)
+                UiProbe.DuelRoom = null;
+        }
         public static implicit operator bool(Object o) => o != null;
         public static T FindAnyObjectByType<T>() where T : Object =>
             typeof(T) == typeof(TrapRatInteractable) ? GameManager.instance.RatCage as T : TaskScene.Safe as T;
         public static T FindAnyObjectByType<T>(FindObjectsInactive inactive) where T : Object =>
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
+            typeof(T) == typeof(GunInteractable) ? GunInteractable.InScene as T[] :
             typeof(T) == typeof(Interactable) ? UiProbe.Interactables as T[] :
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
         public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) =>
@@ -149,6 +156,12 @@ namespace UnityEngine
             UiProbe.ToastCount++;
             UiProbe.PreviousToast = UiProbe.Toast;
             return UiProbe.Toast = new GameMessageElement();
+        }
+        public static BulletInteractable Instantiate(BulletInteractable prefab, Vector3 position, Quaternion rotation)
+        {
+            var bullet = new BulletInteractable { IsSpawned = false };
+            bullet.transform.SetPositionAndRotation(position, rotation);
+            return bullet;
         }
     }
     // Unity applies Euler rotations in Z, X, Y order. Reports omit roll, replicated eyes may include it.
@@ -194,18 +207,36 @@ namespace UnityEngine
         public bool isActiveAndEnabled => enabled;
     }
     public class MonoBehaviour : Component { }
+    public class Rigidbody : Component
+    {
+        public Vector3 position, linearVelocity;
+        public bool isKinematic;
+    }
     public class Camera : Component
     {
         public float nearClipPlane = .01f, farClipPlane = 100, fieldOfView = 75, aspect = 16f / 9;
         public int cullingMask = -1;
+        public Ray ViewportPointToRay(Vector3 point)
+        {
+            if (point.x != .5f || point.y != .5f)
+                throw new ArgumentOutOfRangeException(nameof(point), "Only the crosshair is modeled.");
+            return new Ray { origin = transform.position + transform.forward * nearClipPlane, direction = transform.forward };
+        }
     }
+    public struct Ray { public Vector3 origin, direction; }
     public class Transform : Object
     {
         public Transform parent;
         public string name;
         public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
-        public Quaternion rotation;
+        public Quaternion rotation, localRotation;
+        public void SetPositionAndRotation(Vector3 point, Quaternion facing)
+        {
+            position = point;
+            rotation = facing;
+            forward = facing * Vector3.forward;
+        }
         public Unity.Netcode.Components.NetworkTransform Sync;
         public bool TryGetComponent<T>(out T component) where T : class
         {
@@ -252,6 +283,8 @@ namespace UnityEngine
     public class GameObject : Object
     {
         public GameObject(string name = null) { }
+        public Transform transform = new();
+        public void SetActive(bool active) => activeSelf = activeInHierarchy = active;
         public T AddComponent<T>() where T : new() => new T();
         public bool activeSelf = true;
         public bool activeInHierarchy = true;
@@ -324,6 +357,7 @@ namespace UnityEngine
     public enum QueryTriggerInteraction { Ignore, Collide }
     public static class Physics
     {
+        public static void SyncTransforms() { }
         public static bool Wall;
         public static Collider[] Path = Array.Empty<Collider>();
         public static Collider[] Pressure = Array.Empty<Collider>();
@@ -394,6 +428,8 @@ namespace UnityEngine
         public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance,
             int mask, QueryTriggerInteraction triggers)
         {
+            if (GunRange.Objects != null && (mask & GunRange.Layer) != 0)
+                return GunRange.Cast(origin, direction, hits, distance, mask, triggers);
             int count = Math.Min(Path.Length, hits.Length);
             for (int i = 0; i < count; i++)
                 hits[i] = new RaycastHit { collider = Path[i] };

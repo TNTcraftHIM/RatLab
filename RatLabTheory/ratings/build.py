@@ -19,7 +19,7 @@ def assemble():
     if len({r["id"] for r in roles}) != len(roles) or sum(len(r["skills"]) for r in roles) != 43:
         raise ValueError("职业编号重复或技能数不符")
     if data["trials"].keys() != {"exile", "foreman", "duel"}:
-        raise ValueError("请核对单机试招菜单")
+        raise ValueError("请核对试招样例菜单")
     samples = [data["idea"], *data["trials"].values()]
     for sample in samples:
         if sample.keys() != data["idea"].keys() or sample["reasons"].keys() != set(AXES):

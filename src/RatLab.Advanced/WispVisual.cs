@@ -15,6 +15,9 @@ internal static class WispVisual
 
     internal static void Apply(ChefController chef, in Frame state)
     {
+        // 鼠本人只看 HUD，不能因没有厨师视角就每帧清掉自己的渐变。
+        if (state.Job == Job.Wisp)
+            return;
         var rat = Wisp.Target(chef, state);
         if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef.FlashlightLightOff)
         {
@@ -24,7 +27,7 @@ internal static class WispVisual
         var hat = rat.HatHolder ? rat.HatHolder.HatRenderers : null;
         var skin = rat.RatAnimation.GetRatMaterial();
         if (_rat != rat || _hat != hat || _skin != skin)
-            Reset();
+            Release();
 
         float opacity = Wisp.Opacity(rat);
         if (opacity >= 1f)
@@ -118,6 +121,12 @@ internal static class WispVisual
     }
 
     internal static void Reset()
+    {
+        Wisp.Reset();
+        Release();
+    }
+
+    private static void Release()
     {
         if (ReferenceEquals(_rat, null))
             return;

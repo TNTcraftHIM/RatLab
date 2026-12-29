@@ -63,7 +63,7 @@ internal sealed class HostOptions
             job => new Option(config, "Rats", job.ToString(), Words.JobKey(job), initial: JobDraw.EnabledByDefault(job),
                 detail: p => _skills.Rat(p, job), labels: Words.Names));
         _chefs = JobDraw.Styles.ToDictionary(style => style,
-            style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style),
+            style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style), initial: JobDraw.EnabledByDefault(style),
                 detail: p => _skills.Chef(p, style), labels: Words.Names));
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", _rats.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);

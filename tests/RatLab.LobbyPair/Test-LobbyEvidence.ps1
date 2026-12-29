@@ -84,10 +84,10 @@ function Get-FixturePool([string]$Stage, [int]$Candles, [int]$Pour, [int]$Priori
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.26|ratlab.api=0.0.26|ratlab.config=0.0.26|ratlab.qol=0.0.26'
+    $full = 'ratlab.advanced=0.0.27|ratlab.api=0.0.27|ratlab.config=0.0.27|ratlab.qol=0.0.27'
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.26|ratlab.qol=') + '|ratlab.rooms=0.0.26' }
-    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.26|ratlab.config=0.0.26' } else { $full }
+    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.27|ratlab.qol=') + '|ratlab.rooms=0.0.27' }
+    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.27|ratlab.config=0.0.27' } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
     $candleNote = '餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。'
@@ -151,7 +151,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.26",
+            "roster host=match one=$status names=host,one version=0.0.27",
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK task content opens with all four presets','OK all room rules restored',
@@ -162,19 +162,19 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             'OK chef utilities separate from styles',
             'OK left details never toggle or write','OK nested back returns to each parent',
             'OK rats magician off','OK traps on role page only','OK chef skills scarecrow 13',
-            'OK five chef styles and cloak off','OK chef cloak on','OK chef cloak restored',
+            'OK six chef styles and cloak off','OK chef cloak on','OK chef cloak restored',
             'OK f8 closed and note restored','OK wall shows Use prompt','OK wall Use opened correct panel',
             'OK lobby state released','OK profile still isolated')
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v26','OK fighter default 10 and range 2 to 30',
-                'OK wisp poison pour sinks and priority default off','OK wisp is ranger 13'
+            $rows += 'OK channel ratlab.advanced.v27','OK fighter default 10 and range 2 to 30',
+                'OK gunslinger wisp poison pour sinks and priority default off','OK wisp is ranger 13'
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=90 advanced=82 synced=38 hostOnly=1 rats=10 styles=5' }
-            else { 'config keys=85 advanced=82 synced=38 hostOnly=1 rats=10 styles=5' }
+            elseif ($maps) { 'config keys=91 advanced=83 synced=38 hostOnly=1 rats=10 styles=6' }
+            else { 'config keys=86 advanced=83 synced=38 hostOnly=1 rats=10 styles=6' }
         $rows += Get-FixtureFighter fighter 10
         $toggleKind = if ($role -eq 'host') { 'Toggle' } else { 'Value' }
         $featureKind = if ($role -eq 'host') { 'Feature' } else { 'FeatureValue' }
@@ -202,7 +202,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += 'labels language=en source=local readonly=True',
                 'view=home active=[Button=Room & Rescue | Button=Roles & Tasks]',
                 'view=room active=[Title=Room & Rescue | Value=Player limit/12 | Note=2 connected]',
-                'view=chef active=[Title=Chef Styles | FeatureValue=Echo/On | FeatureValue=Warden/On | FeatureValue=Phantom/Off | FeatureValue=Shepherd/On | FeatureValue=Hunter/On]',
+                'view=chef active=[Title=Chef Styles | FeatureValue=Echo/On | FeatureValue=Warden/On | FeatureValue=Phantom/Off | FeatureValue=Shepherd/On | FeatureValue=Hunter/On | FeatureValue=Gunslinger/Off]',
                 'view=warden active=[Title=Warden | Value=Scarecrow duration (s)/13]',
                 'view=warden-zh active=[Title=守望者 | Value=稻草人时长（秒）/13]',
                 'view=warden-en active=[Title=Warden | Value=Scarecrow duration (s)/13]',
@@ -219,10 +219,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += 'labels language=zh source=fallback readonly=True',
                 'view=home active=[Button=房间与救援 | Button=职业与任务]',
                 'view=room active=[Title=房间与救援 | Value=总人数/12 | Note=已连入 2 人]',
-                'view=chef active=[Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On]',
+                'view=chef active=[Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off]',
                 'view=warden active=[Title=守望者 | Value=稻草人时长（秒）/13]'
         }
-        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.26','OK host drawing navigation preserves selections' }
+        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.27','OK host drawing navigation preserves selections' }
         if ($maps -and $role -ceq 'host') {
             $rows += 'OK host drawing stops at upper bound','OK pantry stops at upper bound','OK divider stops at boundary choice-combined-8',
                 'OK divider stops at boundary choice-combined-20'
@@ -334,7 +334,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "F\tratlab.advanced/host.enabled/page.chefs/style.cloak\t隐行者\t$bit",
                 'D\t空手隐身，再按技能或交互键显形。完全显形后才能抓鼠，冷却 8 秒。','E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.shepherd\t牧羊人\t1','E',
-                'F\tratlab.advanced/host.enabled/page.chefs/style.hunter\t追猎者\t1',$hunterRows,'E','E',
+                'F\tratlab.advanced/host.enabled/page.chefs/style.hunter\t追猎者\t1',$hunterRows,'E',
+                'F\tratlab.advanced/host.enabled/page.chefs/style.gunslinger\t枪手\t0','E','E',
                 'P\tratlab.advanced/host.enabled/page.common\t厨师通用',$commonRows,'B\t屏息\t1','E',
                 'B\t鼠夹与受伤\t0',"D\t$(Get-LobbyLabel 'map.traps,12')","D\t$(Get-LobbyLabel 'map.heal')",
                 "B\t毒饵警报\t$poison","D\t$(Get-LobbyLabel 'map.poison-alarm')",'E',
@@ -443,6 +444,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'wrongPlans') { $rules = $rules.Replace('384 套摆位','321 套摆位') }
             if ($Fault -eq 'oldPool') { $rules = $rules.Replace('两台微波炉同时运转','过期任务标题') }
             if ($Fault -eq 'wrongParent') { $rules = $rules.Replace('page.chefs/style.cloak','page.rats/style.cloak') }
+            if ($Fault -eq 'gunslingerOn') { $rules = $rules.Replace("枪手`t0","枪手`t1") }
             if ($Fault -eq 'noNoteData') { $rules = $rules.Replace('隐身，','潜行，') }
             if ($Fault -eq 'extraChange' -and $stage -eq 'on') { $rules = $rules.Replace([regex]::Unescape('B\t屏息\t1'),[regex]::Unescape('B\t屏息\t0')) }
             if ($Fault -eq 'onePlayer') { $rules = $rules.Replace('已连入 2 人','已连入 1 人') }
@@ -520,14 +522,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.26','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.27','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
-                'oldConfig' { $rows = $rows -replace 'keys=90 advanced=82','keys=89 advanced=81' }
+                'oldConfig' { $rows = $rows -replace 'keys=91 advanced=83','keys=90 advanced=82' }
                 'wrongWispRole' { $rows = $rows -replace 'wisp is ranger 13','wisp is support 13' }
-                'wrongDefaults' { $rows = $rows -notmatch 'wisp poison pour sinks and priority default off' }
+                'wrongDefaults' { $rows = $rows -notmatch 'gunslinger wisp poison pour sinks and priority default off' }
                 'staleSinksView' { $rows = $rows -replace 'Both faucets/On','Both faucets/Off' }
                 'localSinks' { $rows = $rows -replace '两边放水/关闭','两边放水/开启' }
                 'writableSinks' { $rows = $rows -replace 'Value=Both faucets','Toggle=Both faucets' }
@@ -553,9 +555,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Scarecrow duration \(s\)/13','Scarecrow duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v26','ratlab.advanced.v25' }
-                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.26','ratlab.rooms.7.0.0.25' }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v26' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v27','ratlab.advanced.v26' }
+                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.27','ratlab.rooms.7.0.0.26' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v27' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -584,7 +586,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=$checks token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.26' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.27' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"
@@ -607,7 +609,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',
     'misplacedWispNote','misplacedPoison','misplacedPourNote',
     'misplacedTraps','misplacedHeal','wrongTrapTitle','localTraps','wrongTrapDistance',
-    'noTag','wrongTag','wrongTagArg','swappedRefill','extraStyle','missingParameter','untranslated','localValue','badHotSwitch',
+    'noTag','wrongTag','wrongTagArg','swappedRefill','extraStyle','gunslingerOn','missingParameter','untranslated','localValue','badHotSwitch',
     'linkedTasks','linkedRoles','staleDisabled','livePoolOff','lostSolo','noSoloRoot','noSoloDetail','wrongSoloParent',
     'missingOriginalSites','missingDisabledPool','wrongCheckCount',
     'wrongVariant','otherVariant','missingVersion','guestWritableMode') {

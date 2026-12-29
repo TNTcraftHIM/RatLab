@@ -154,7 +154,9 @@ internal static class ChefChoiceHud
             {
                 string skill = HudArt.Binding("Sprint");
                 string name = Words.StyleName(style);
-                HudArt.Set(_hint, skill == NativeHud.Unbound ? Copy.Format("timeout", name) : Copy.Format("keep", skill, name));
+                // 枪手选定后才领枪。选项还在时不能让空手厨师按技能键确认。
+                HudArt.Set(_hint, skill == NativeHud.Unbound || style == ChefStyle.Gunslinger
+                    ? Copy.Format("timeout", name) : Copy.Format("keep", skill, name));
             }
         }
         if (_seconds != seconds)

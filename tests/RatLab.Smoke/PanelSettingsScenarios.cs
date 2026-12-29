@@ -141,7 +141,7 @@ internal static partial class Scenarios
     private static readonly (string Page, string Key)[] ChefPages =
     {
         ("回声者", "Listen"), ("守望者", "Scarecrow"), ("隐行者", "Cloak"),
-        ("牧羊人", "Shepherd"), ("追猎者", "Hunter")
+        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger")
     };
 
     private static void CheckBalancePreset(TextTable text)
@@ -190,8 +190,12 @@ internal static partial class Scenarios
                 $"{title} shows only its own numeric controls in the right units");
             if (controls.Length == 0)
             {
-                Require(title is "隐行者" or "牧羊人" or "幽影鼠" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
+                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
                     $"{title} offers an explanation without a meaningless reset");
+                if (title == "枪手")
+                    Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3)) &&
+                        UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3")),
+                        "the Chinese description states the fixed ten seconds and three shots");
                 return;
             }
             foreach (var preset in controls)

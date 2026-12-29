@@ -34,8 +34,10 @@ public sealed partial class TrioProbe
     };
     private static readonly (string Key, string Title)[] ChefStyles =
     {
-        ("Listen", "回声者"), ("Scarecrow", "守望者"), ("Cloak", "隐行者"), ("Shepherd", "牧羊人"), ("Hunter", "追猎者")
+        ("Listen", "回声者"), ("Scarecrow", "守望者"), ("Cloak", "隐行者"), ("Shepherd", "牧羊人"), ("Hunter", "追猎者"),
+        ("Gunslinger", "枪手")
     };
+    private static bool StyleEnabled(string key, bool cloak) => key != "Gunslinger" && (key != "Cloak" || cloak);
     private static string LocalModules => string.Join("|", Chainloader.PluginInfos
         .Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal) && p.Value.Instance)
         .OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Metadata.Version));
@@ -50,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v26");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v27");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.26");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.27");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -101,7 +103,7 @@ public sealed partial class TrioProbe
             lines.Contains($"B\t{Traps}\t0") && lines.Contains("P\t" + RolePath + "/page.chefs\t厨师流派") &&
             lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath}/page.chefs/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
-                (style.Key != "Cloak" || cloak ? "1" : "0"))) &&
+                (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
             lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 41 &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t稻草人时长（秒）\t13\t1") &&
@@ -138,6 +140,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "Traps") != Host &&
             Setting<bool>("advanced", "Rats", "Magician") != Host &&
             Setting<bool>("advanced", "Chef", "Cloak") != Host &&
+            Setting<bool>("advanced", "Chef", "Gunslinger") != Host &&
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
@@ -152,8 +155,8 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 82 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 90 : installed ? 85 : 0) &&
+        Require(advanced.Length == (installed ? 83 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 91 : installed ? 86 : 0) &&
             synced == (installed ? 38 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
@@ -165,8 +168,8 @@ public sealed partial class TrioProbe
             var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
             bool Off(string section, string key) =>
                 config.TryGetEntry<bool>(section, key, out var entry) && entry.DefaultValue is false;
-            Require(Off("Rats", "Wisp") && Off("Match", "PoisonAlarm") && Off("Match", "GoalPour") &&
-                Off("Match", "GoalSinks") && Off("Match", "GoalPriority"), "wisp poison pour sinks and priority default off");
+            Require(Off("Chef", "Gunslinger") && Off("Rats", "Wisp") && Off("Match", "PoisonAlarm") && Off("Match", "GoalPour") &&
+                Off("Match", "GoalSinks") && Off("Match", "GoalPriority"), "gunslinger wisp poison pour sinks and priority default off");
             var assembly = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             var wisp = Enum.Parse(assembly.GetType("RatLab.Advanced.Job", true), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
@@ -316,7 +319,7 @@ public sealed partial class TrioProbe
         RatJobs.All(job => Feature(job.Title, job.Key == "Wisp" ? wisp : job.Key != "Magician"));
     private static bool Chefs(bool cloak) => Page("厨师流派", RoleTitle) &&
         Rows.Count(r => r.name == FeatureKind) == ChefStyles.Length &&
-        ChefStyles.All(style => Feature(style.Title, style.Key != "Cloak" || cloak));
+        ChefStyles.All(style => Feature(style.Title, StyleEnabled(style.Key, cloak)));
     private static Func<bool> Open(string page, Func<bool> visible)
     {
         Click(FindRow("Button", page));
@@ -450,7 +453,7 @@ public sealed partial class TrioProbe
         yield return Back(RoleTitle, RolesEnabled);
         yield return Open("厨师流派", () => Chefs(false));
         NavigationOnly(true);
-        Require(Chefs(false), "five chef styles and cloak off");
+        Require(Chefs(false), "six chef styles and cloak off");
         Dump("chef");
         Picture("chef");
         yield return OpenDetails("守望者", "厨师流派", () => Value("稻草人时长（秒）", "13", true));

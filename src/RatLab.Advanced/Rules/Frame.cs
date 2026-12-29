@@ -59,8 +59,10 @@ internal partial struct Frame
     public byte HuntTier;
     // −1 禁用鼠夹改动，0 无夹伤，正值是本人恢复前还要走的距离。
     public float TrapMeters;
-    // 本局锁定的任务内容。追加到末尾以保留前面所有字段的位置。
+    // 本局锁定的任务内容。
     public TaskFeatures Features;
+    // 决斗双方与留在餐厅的玩家都需要原地、阶段与截止时刻。
+    public DuelState Duel;
 }
 
 internal enum EffectKind

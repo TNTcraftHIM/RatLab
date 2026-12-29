@@ -110,6 +110,22 @@ class CatalogueTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
                     self.validate()
 
+    def test_only_gunslinger_is_opt_in_and_the_duel_has_two_independent_results(self):
+        styles = [idea for idea in self.ideas if idea.get("chefStyle")]
+        optional = [s for s in styles if not s.get("enabledByDefault", True)]
+        self.assertEqual([s["name"] for s in optional], ["枪手"])
+        self.reject(optional[0], "enabledByDefault", 0, "false", None)
+        draw = (budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
+        self.assertIn("EnabledByDefault(ChefStyle style) => style != ChefStyle.Gunslinger", draw)
+        move = self.moves["gunslinger.duel"]
+        self.assertEqual(move["groups"]["pay"], ["start_cooldown"])
+        self.assertEqual(move["groups"]["drop"], ["drop_item"])
+        self.assertEqual(move["groups"]["ammo"], ["give_round"])
+        self.assertIn("stun_chef", move["groups"]["risk"])
+        self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
+            (True, ["drop", "ammo"]), (True, ["ammo"]), (True, ["drop"]), (True, []), (False, [])])
+        self.reject(move["cases"][-1], "results", ["drop"], ["ammo"])
+
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
         self.assertEqual(len(jobs), 10)
@@ -180,12 +196,23 @@ class CatalogueTests(unittest.TestCase):
             ("hunter", "TrailView", {"Sample", "Draw"}),
             ("hunter", "Rules/TrailRules", {"Following"}),
             ("hunter", "ChefMovement", {"Before"}),
+            ("gunslinger", "ChefSkills", {"Challenge", "Begin"}),
+            ("gunslinger", "Jobs", {"Use"}),
+            ("gunslinger", "Movement", {"RunDuel", "Control"}),
+            ("gunslinger", "DuelAim", {"TryRequest", "Resolve"}),
+            ("gunslinger", "DuelGuard", {"CanEnter", "Release"}),
+            ("gunslinger", "Duel", {"CanChallenge", "Begin", "Fire", "Tick", "Finish", "Stunned", "Reset"}),
+            ("gunslinger", "DuelGun", {"Begin", "Fire"}),
+            ("gunslinger", "DuelSupply", {"Grant", "Reward"}),
+            ("gunslinger", "DuelGhost", {"Show"}),
+            ("gunslinger", "DuelView", {"Receive", "Leave"}),
             ("trap", "TrapSnare", {"Trigger", "Pressed", "FinishReset", "FinishHelp", "OfferCarryReset", "ObserveStun", "Injure"}),
             ("trap", "TrapPreview", {"Draw", "Mark"}),
             ("trap", "TrapView", {"Apply", "Follow"}),
             ("trap", "Rules/SnareRules", {"Sample"}),
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
-            ("wisp", "Rules/WispRules", {"Opacity"}),
+            ("wisp", "Rules/WispRules", {"Opacity", "Step"}),
+            ("wisp", "Wisp", {"Observe", "Reading", "Opacity"}),
             ("wisp", "WispVisual", {"Apply"}),
             ("cage", "CageMove", {"OfferBody", "TryMove"}),
         ):
@@ -325,6 +352,7 @@ class CatalogueTests(unittest.TestCase):
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
             "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed"},
             "追猎者": {"trail", "push", "hunger", "fatigue"},
+            "枪手": {"drop", "ammo"},
         })
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
@@ -400,6 +428,13 @@ class CatalogueTests(unittest.TestCase):
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/WispRules.cs").read_text(encoding="utf-8")
         opacity = float(re.search(r"\bMinOpacity\s*=\s*([.\d]+)f", rules)[1])
         speed = float(re.search(r"\bFullSpeed\s*=\s*([.\d]+)f", rules)[1])
+        reveal = float(re.search(r"\bRevealSeconds\s*=\s*([.\d]+)f", rules)[1])
+        fade = float(re.search(r"\bFadeSeconds\s*=\s*([.\d]+)f", rules)[1])
+        for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
+            self.assertIn(f"完全显形需 {reveal:g} 秒，反向需 {fade:g} 秒", text)
+        self.assertIn("check_hold", wisp["groups"]["gate"])
+        self.assertIn("smooth_visibility", wisp["groups"]["process"])
+        self.assertIn({"name": "正在长按交互读条，立即显形", "results": [], "used": False}, wisp["cases"])
         for text in (wisp["trigger"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
             self.assertIn(f"{opacity:.0%}", text)
             self.assertIn(f"{speed:g} 米/秒", text)
@@ -549,8 +584,9 @@ class CatalogueTests(unittest.TestCase):
             for role, key in re.findall(r'\("([^"]+)", "(\w+)"\)', rows):
                 pages[role] = home + group + " → " + role
                 self.assertTrue(index[f"[{section}] {key}"].startswith(pages[role] + "（右侧开关"))
-        self.assertEqual(len(pages), 16)
+        self.assertEqual(len(pages), 17)
         self.assertEqual(index["[Rats] Wisp"], pages["幽影鼠"] + "（右侧开关，详情仅有说明）")
+        self.assertEqual(index["[Chef] Gunslinger"], pages["枪手"] + "（右侧开关，详情仅有说明）")
         rows = re.findall(r'new\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
         self.assertEqual(len(rows), 39)
         self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 39)
@@ -561,7 +597,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 82, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 83, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -578,8 +614,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: _enabled.Enabled, resetValue: false', host)
-        self.assertIn("tasks && Panel.AllHave(Id, Panel.Version)", plugin)
+        self.assertIn("sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version)", plugin)
+        self.assertIn("ready = tasks && sameVersion", plugin)
         self.assertIn("ready ? _settings.Features : TaskFeatures.None", plugin)
+        self.assertIn("canDuel = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
+        self.assertIn("(style != ChefStyle.Gunslinger || canDuel) && _settings.Allows(style)", plugin)
         index = build.settings_index()
         home = "房间规则 → 职业与任务 → 原版任务增强"
         self.assertEqual(index["[Match] Tasks"], home)

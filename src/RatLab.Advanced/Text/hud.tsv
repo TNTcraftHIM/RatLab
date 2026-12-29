@@ -31,13 +31,30 @@ meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
 wisp.visibility	可见度 {0}%	Visibility {0}%
-wisp.passive	走得越慢，身影越淡。厨师仍能抓住你	Slow down to fade. The chef can still grab you.
-wisp.item	叼着的东西不会变淡	Items you carry stay visible.
+wisp.passive	减速会变淡	Slow down to fade.
+wisp.item	叼着的东西仍可见	Carried items stay visible.
+wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
 action.decoy	放出分身	Send decoy
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 action.hunt	追猎	Hunt
+action.duel	发起决斗	Duel
+duel.gun	需要持枪	Gun required
+duel.equip	拿起餐厅的枪，空枪也能决斗	Pick up the restaurant gun. An empty gun works too.
+duel.aim	准星对准真人鼠  ·  没选中就不进冷却	Aim at a rat player. No target, no cooldown.
+duel.miss	没选中鼠，技能仍可用	No target. Duel is still ready.
+duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo {1}
+duel.shoot	按 {0} 开枪，打中一次就赢	Press {0} to shoot. One hit wins.
+duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
+duel.wait	等待决斗结果	Waiting for the result
+duel.back	已回到原地	Back in the restaurant
+duel.win	打中了！赢得一发普通子弹	Hit! You earned a bullet.
+duel.hit	你被击中了，厨师赢得一发子弹	You were hit. The chef earned a bullet.
+duel.empty	子弹打空了  ·  眩晕 {0:0.##} 秒	Out of ammo  ·  Stunned for {0:0.##}s
+duel.timeout	时间到  ·  眩晕 {0:0.##} 秒	Time's up  ·  Stunned for {0:0.##}s
+duel.escape	躲过了！厨师眩晕 {0:0.##} 秒	You dodged it! Chef stunned for {0:0.##}s
+duel.cancelled	决斗取消	Duel cancelled
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
 hunt.follow	顺着脚印追，移速 +{0}%	Follow tracks for +{0}%

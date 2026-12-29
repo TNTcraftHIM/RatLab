@@ -9,7 +9,7 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV26IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV27IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
             Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp };
@@ -17,16 +17,16 @@ public class RosterTests
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
         ChefStyle[] styles = { ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak,
-            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None };
+            ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.None, ChefStyle.Gunslinger };
         Assert.Equal(styles, Enum.GetValues<ChefStyle>());
         for (int code = 0; code < styles.Length; code++)
             Assert.Equal(code, (int)styles[code]);
     }
 
     [Fact]
-    public void ProtocolV26HasTheExpectedFixedLayout()
+    public void ProtocolV27HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v26", Session.Channel);
+        Assert.Equal("ratlab.advanced.v27", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -46,8 +46,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(230, Marshal.SizeOf<Frame>());
-        Assert.Equal(234, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(296, Marshal.SizeOf<Frame>());
+        Assert.Equal(300, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -92,6 +92,7 @@ public class RosterTests
         Offset(224, nameof(Frame.HuntTier));
         Offset(225, nameof(Frame.TrapMeters));
         Offset(229, nameof(Frame.Features));
+        Offset(230, nameof(Frame.Duel));
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
         OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
@@ -101,6 +102,49 @@ public class RosterTests
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
+    }
+
+    [Fact]
+    public void DuelPhasesStateAndRequestMatchV27()
+    {
+        Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(DuelPhase)));
+        DuelPhase[] phases = { DuelPhase.None, DuelPhase.Active, DuelPhase.Won, DuelPhase.Lost, DuelPhase.Cancelled };
+        Assert.Equal(phases, Enum.GetValues<DuelPhase>());
+        for (int code = 0; code < phases.Length; code++)
+            Assert.Equal(code, (int)phases[code]);
+
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<DuelState>());
+        Assert.Equal(66, Marshal.SizeOf<DuelState>());
+        Assert.Equal(66, Unsafe.SizeOf<DuelState>());
+        static void State(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<DuelState>(field).ToInt32());
+        State(0, nameof(DuelState.Phase));
+        State(1, nameof(DuelState.Chef));
+        State(9, nameof(DuelState.Rat));
+        State(17, nameof(DuelState.Gun));
+        State(25, nameof(DuelState.Until));
+        State(33, nameof(DuelState.ChefX));
+        State(37, nameof(DuelState.ChefY));
+        State(41, nameof(DuelState.ChefZ));
+        State(45, nameof(DuelState.ChefYaw));
+        State(49, nameof(DuelState.RatX));
+        State(53, nameof(DuelState.RatY));
+        State(57, nameof(DuelState.RatZ));
+        State(61, nameof(DuelState.RatYaw));
+        State(65, nameof(DuelState.Ammo));
+
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<DuelRequest>());
+        Assert.Equal(41, Marshal.SizeOf<DuelRequest>());
+        Assert.Equal(45, sizeof(uint) + Unsafe.SizeOf<DuelRequest>());
+        static void Request(int offset, string field) => Assert.Equal(offset, Marshal.OffsetOf<DuelRequest>(field).ToInt32());
+        Request(0, nameof(DuelRequest.Target));
+        Request(8, nameof(DuelRequest.X));
+        Request(12, nameof(DuelRequest.Y));
+        Request(16, nameof(DuelRequest.Z));
+        Request(20, nameof(DuelRequest.Dx));
+        Request(24, nameof(DuelRequest.Dy));
+        Request(28, nameof(DuelRequest.Dz));
+        Request(32, nameof(DuelRequest.Shot));
+        Request(33, nameof(DuelRequest.Until));
     }
 
     [Fact]

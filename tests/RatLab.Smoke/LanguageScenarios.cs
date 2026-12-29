@@ -47,8 +47,17 @@ internal static partial class Scenarios
                 hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
-                names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd",
+                names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
+                names["style.gunslinger"] == "Gunslinger",
                 "the advanced assembly embeds both its HUD and role names");
+            var intro = new TextTable(_advanced.GetType(), "intro");
+            var choice = new TextTable(_advanced.GetType(), "choice");
+            Require(choice["style.gunslinger"].Contains("bullet") &&
+                intro.Format("style.gunslinger", "Shift").Contains("Shift") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire").Contains("Fire") &&
+                hud.Format("duel.active", 10, 3).Contains("Ammo 3") &&
+                hud.Format("duel.timeout", 1.25).Contains("1.25") && hud["duel.win"].Contains("bullet"),
+                "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
                 "English distinguishes a new ally, the replacement window and the former mole's return");
@@ -56,6 +65,11 @@ internal static partial class Scenarios
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
             locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
+                intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
+                hud.Format("duel.active", 10, 3).Contains("剩 3 发") && hud["duel.win"].Contains("普通子弹") &&
+                hud.Format("duel.escape", 1.25).Contains("1.25") && hud["duel.miss"].Contains("仍可用"),
+                "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
                 "the goal pause notice and the countdown use the local language and remaining seconds");
             Require(hud.Format("hunt.warning", 2, 6).Contains("笼内 2 只鼠") &&
@@ -159,10 +173,15 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 5 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
-            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"],
-            "the translated style list contains only the five quick switches");
+            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] && !UiProbe.Toggles["Gunslinger"],
+            "the English style list preserves five enabled switches and the opt-in Gunslinger");
+        OpenFeature("Gunslinger");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3)) &&
+            UiProbe.Notes.Exists(note => note.Contains("10") && note.Contains("3")) && !Draw("Reset this page"),
+            "the English Gunslinger detail describes the fixed time and shots");
+        BackToPage("Chef Styles");
         OpenFeature("Echo");
         Require(UiProbe.Notes.Contains(settings["chef.listen"]) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
             UiProbe.Scales[settings["skill.warning"]] == 10, "the English echo detail displays the 1.8 s warning");

@@ -51,7 +51,7 @@ foreach ($role in 'host','one') {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
         $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)"
-        $null = Read-ComboLine $role 0 'OK nine default mouse jobs, optional Wisp and five chef styles'
+        $null = Read-ComboLine $role 0 'OK nine default mouse jobs, optional Wisp and six chef styles'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count

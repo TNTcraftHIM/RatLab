@@ -15,6 +15,9 @@ internal static class ChefChoice
     private static double _deadline;
     private static bool _sent;
 
+    // 备选还没过期时，初抽的枪手仍可改选。此时不能提前拿走餐厅里的枪。
+    internal static bool CanChange => _chef && _chef.IsSpawned && _chef.NetworkManager.ServerTime.Time < _deadline;
+
     internal static void Prepare(ChefController chef, ChefStyle first, int rats, Func<int, int> pick, Func<ChefStyle, bool> enabled)
     {
         Lock();

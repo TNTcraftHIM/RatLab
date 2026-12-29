@@ -1,6 +1,6 @@
 # 用 Tiled 画一张自定义挑战地图
 
-在 Rat Lab v26 的第三级整图挑战中，你可以用 6 × 4 格重新安排八个房区。**自定义地图挑战**供 2–4 人游玩，含一名真人厨师。两项任务是敲响服务铃和让厨房水槽溢水。
+在 Rat Lab v27 的第三级整图挑战中，你可以用 6 × 4 格重新安排八个房区。**自定义地图挑战**供 2–4 人游玩，含一名真人厨师。两项任务是敲响服务铃和让厨房水槽溢水。
 
 试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入[离线编辑器](../room-editor.html)，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
 
@@ -19,7 +19,7 @@
 
 **单人试图**时，双击“自制地图”启动，或在普通练习课按反斜杠键重新读图。按 R 重练当前图，按 G 回随机图。
 
-**组队**时，全员使用同一份 v26 六插件包，地图频道为 `ratlab.rooms.7.0.0.26`。房主选择原餐厅对抗，按以下步骤开局。
+**组队**时，全员使用同一份 v27 六插件包，地图频道为 `ratlab.rooms.7.0.0.27`。房主选择原餐厅对抗，按以下步骤开局。
 
 1. 在大厅按 **F8 → 地图与房间 → 对局类型**，选“自定义地图挑战”。
 2. 将“拼房地图”设为“房主自带图”。客机无需复制文件或重复选图。房主每局开始时读一次，替换文件在下一局生效。
@@ -69,7 +69,7 @@ Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and en
 
 Click **导出 Practice.room** to download the game file. Keep a backup of your current map. Place the file at Layouts/Practice.room under the solo practice root. Press backslash in practice to load it. Press R to restart or G for a random layout. **导出 Tiled .tmj** creates an editable template from any valid .room file.
 
-For multiplayer, only the host puts a file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. Everyone needs the same six v26 plugins with map channel `ratlab.rooms.7.0.0.26`. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, press **F8** and open **Maps & Rooms**. Set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Guests need no map file. Replacing the file takes effect next round.
+For multiplayer, only the host puts a file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. Everyone needs the same six v27 plugins with map channel `ratlab.rooms.7.0.0.27`. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, press **F8** and open **Maps & Rooms**. Set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Guests need no map file. Replacing the file takes effect next round.
 
 **Versus Roles** and **Vanilla Task Enhancements** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text.Json;
 using RatLab.Advanced;
 using Xunit;
@@ -20,6 +21,7 @@ public class CooldownsTests
     [Theory]
     [InlineData(7)]
     [InlineData(8)]
+    [InlineData(11)]
     [InlineData(12)]
     public void GuideFrequencyMatchesDefaultRecoveryInEachRoomSize(int rats)
     {
@@ -43,7 +45,7 @@ public class CooldownsTests
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
-                    "shepherd" => double.PositiveInfinity, // 一局仅能策反一名玩家，不能靠等待重复使用。
+                    "shepherd" => double.PositiveInfinity, // 换人取决于内鬼状态，不能靠等待重复使用。
                     "breath" => Breath.Cooldown,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" => new ChefCooldown(rats).Duration,
@@ -54,6 +56,21 @@ public class CooldownsTests
                 Assert.True(actual == expected, $"{move.GetProperty("id")}: {wait}s requires F={expected}, got {actual}");
             }
         }
+    }
+
+    [Fact]
+    public void GunslingerGuideSeparatesDuelTimeFromThePersonalCooldown()
+    {
+        using var stream = typeof(CooldownsTests).Assembly.GetManifestResourceStream("abilities.json");
+        using var guide = JsonDocument.Parse(stream);
+        var role = guide.RootElement.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "gunslinger");
+        var duel = Assert.Single(role.GetProperty("moves").EnumerateArray());
+        Assert.Equal("gunslinger.duel", duel.GetProperty("id").GetString());
+        Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
+        string cost = duel.GetProperty("cost").GetString();
+        Assert.Contains(FormattableString.Invariant($"晕 {DuelState.ResultSeconds} 秒"), cost);
+        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
+        Assert.Contains(string.Join("、", waits) + " 秒", cost);
     }
 
     [Theory]

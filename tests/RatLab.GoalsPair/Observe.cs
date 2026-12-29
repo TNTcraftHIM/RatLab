@@ -35,7 +35,7 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 234 || _round is not (1 or 2 or 3))
+        if (Host || reader.Length - reader.Position != 300 || _round is not (1 or 2 or 3))
             return;
         var data = reader.ToArray();
         int pos = reader.Position;

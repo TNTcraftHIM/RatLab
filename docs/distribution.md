@@ -1,13 +1,13 @@
 # Rat Lab 公开分发准备
 
-2026-12-29 核对。**[v26](../Directory.Build.props) 仍是本地候选**，目标为 [Rat Game（Steam 3347910）](https://store.steampowered.com/app/3347910/Rat_Game/) Windows x64、Build 27255890。建议先向 Sokpop 确认分享范围，并行准备四插件手装版。未登录、占名、发帖或上传。
+平台资料核对日期为 2026-12-29。**当前 [v27](../Directory.Build.props) 仍是本地候选**，目标为 [Rat Game（Steam 3347910）](https://store.steampowered.com/app/3347910/Rat_Game/) Windows x64、Build 27255890。建议先向 Sokpop 确认分享范围，并行准备四插件手装版。未登录、占名、发帖或上传。
 
 ## 选包
 
 | 去向 | 选什么 |
 | --- | --- |
 | 朋友局 | 按[安装说明](install.txt)全员用六插件 `WithMaps` 包。完整包另带加载器和离线指南 |
-| Nexus Mods | 建议一个模组页。主文件用 [`RatLab-v26-Update.zip`](../eng/package.py)，Requirements 注明先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) |
+| Nexus Mods | 建议一个模组页。主文件用 [`RatLab-v27-Update.zip`](../eng/package.py)，Requirements 注明先装 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) |
 | Thunderstore | 同批四个 DLL 加平台必需文件，依赖 [`BepInEx-BepInExPack-5.4.2305`](https://thunderstore.io/c/rat-game/p/BepInEx/BepInExPack/)。[分区接口](https://thunderstore.io/c/rat-game/api/v1/package/)列为有效版本，包页注明对应上游 `5.4.23.5` |
 
 建议首发前[核对原包清单](maintenance.md#只核对现有更新包)，只取 `BepInEx/plugins/` 下同批的 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll` 和 `RatLab.Advanced.dll`。按平台和许可要求附说明、署名与自有图像。排除加载器、MapLoader、Rooms、练习房、配置、日志、测试工具、游戏文件和反编译材料。传菜间等地图内容只在六件套页面介绍。
@@ -16,7 +16,7 @@
 
 - 仓库尚未列出项目许可。发布者需确认贡献者授权、允许的再分发和源码分享范围、第三方素材条款及署名。对照[Steam 协议第 2.G、4.B 节](https://store.steampowered.com/subscriber_agreement/?l=english)和游戏适用条款核实联机改动。未查到 Sokpop 对本模组的公开授权。
 - Steam 商店的 Discord 按钮通往 [Sokpop 服务器](https://discord.com/invite/Ye3HrWW)。未核实服务器内的频道、AI、外链及附件规则。先读置顶，必要时只问能否公开插件、使用实机截图和在哪个频道分享。获准后再按要求贴链接，隐去玩家资料，遵守 [Discord 社区准则](https://discord.com/guidelines)。
-- 建议仅在全员同意的好友房使用。即使职业和任务都关，[客机](protocol.md#大厅同步)仍通过游戏连接上报 Rat Lab 模块 ID 和版本。房主向已上报的客机发送网络编号、清单与房规。[QoL](../src/RatLab.QoL/RoomSize.cs)可调整 Steam 大厅容量，[进阶对局](protocol.md#进阶对局)按模式同步职业、操作与任务进度。向玩家说明这些行为。
+- 建议仅在全员同意的好友房使用。即使职业和任务都关，[客机](protocol.md#大厅同步)仍通过游戏连接上报 Rat Lab 模块 ID 和版本。房主向已上报的客机发送网络编号、清单与房规。[QoL](../src/RatLab.QoL/RoomSize.cs)可调整 Steam 大厅容量，[进阶对局](protocol.md#进阶对局)按模式同步职业、操作与任务进度。启用[枪手](protocol.md#枪手决斗)后，向房主传递瞄准射线，向本局各端同步决斗双方的身体编号、出发位置、时限和余弹。向玩家说明这些行为。
 
 ## 平台检查
 
@@ -30,7 +30,7 @@
 ### Thunderstore
 
 - [Rat Game 分区](https://thunderstore.io/c/rat-game/)的[官方配置](https://github.com/thunderstore-io/ecosystem-schema/blob/master/games/data/rat-game.yml)对应 Steam 3347910，DLL 放 `BepInEx/plugins/`，类别选 `Mods`。代码或素材含 AI 生成内容时加选已有的 `AI Generated`。仅 README 或图标通常不强制。[全站规则](https://wiki.thunderstore.io/moderation/global-rules)禁止未经测试或不可用的 AI 模组、未经许可的搬运和秘密收集个人信息，更新交给管理器。
-- [ZIP 根目录](https://wiki.thunderstore.io/mods/creating-a-package)放 256×256 的 `icon.png`、UTF-8 的 `README.md` 和 `manifest.json`，大小写一致。清单填 `name`（建议 `RatLab`）、`version_number`（`0.0.26`）、`description`（最多 250 字符）、`website_url`（可填空字符串）和 `dependencies`（`["BepInEx-BepInExPack-5.4.2305"]`）。
+- [ZIP 根目录](https://wiki.thunderstore.io/mods/creating-a-package)放 256×256 的 `icon.png`、UTF-8 的 `README.md` 和 `manifest.json`，大小写一致。清单填 `name`（建议 `RatLab`）、`version_number`（`0.0.27`）、`description`（最多 250 字符）、`website_url`（可填空字符串）和 `dependencies`（`["BepInEx-BepInExPack-5.4.2305"]`）。
 - 按[首次提交指南](https://wiki.thunderstore.io/mods/your-first-upload)选定团队，[校验清单](https://thunderstore.io/tools/manifest-v1-validator/)，在全新管理器配置用 `Import local mod` 导入最终 ZIP，实测依赖、启动、F8、对局、升级和停用。[更新](https://wiki.thunderstore.io/mods/updating-a-package)沿用团队和包名，递增无后缀的三段版本。页面 README 和更新日志可另改，已发 ZIP 不能原位替换。[弃用](https://wiki.thunderstore.io/moderation/removing-a-package)后仍可能作为依赖下载。
 
 ## 玩家页与验收

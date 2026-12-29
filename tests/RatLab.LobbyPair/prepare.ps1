@@ -80,7 +80,7 @@ foreach ($role in 'host','one') {
         '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)","Puzzles = $isHost",
         "ShuffleCables = $(!$isHost)","BottleWeight = $(!$isHost)","SafeSum = $(!$isHost)",
         "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalPour = $(!$isHost)","GoalSinks = $(!$isHost)",
-        '[Chef]',"Cloak = $(!$isHost)",
+        '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)",
         '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses",'[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }

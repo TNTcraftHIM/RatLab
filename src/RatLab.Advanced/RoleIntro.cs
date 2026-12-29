@@ -48,7 +48,8 @@ internal static class RoleIntro
         bool wildcard = !chef && frame.Job != Job.Mole && frame.RotationAt > 0;
         string primary = chef ? frame.Style == ChefStyle.None ? "Interact_Use" : "Sprint" :
             frame.Job switch { Job.Glider => "Jump", Job.None => "ShowTodo", _ => "Taunt" };
-        string secondary = frame.Job is Job.Glider or Job.Trickster ? "Sprint" : "Interact_Use";
+        string secondary = chef && frame.Style == ChefStyle.Gunslinger ? "Interact_LMB" :
+            frame.Job is Job.Glider or Job.Trickster ? "Sprint" : "Interact_Use";
         // 只比较当前设备的有效按键路径。改键和百变轮换更新说明，不延长八秒期限。
         var current = (frame.Job, frame.Style, wildcard, HudArt.Binding(primary, true), HudArt.Binding(secondary, true));
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)

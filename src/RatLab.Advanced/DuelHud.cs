@@ -1,0 +1,99 @@
+using System;
+using TMPro;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+internal static partial class NativeHud
+{
+    private static RectTransform _duelRibbon;
+    private static TextMeshProUGUI _duelScore, _duelHint;
+    private static string _duelLanguage;
+    private static (DuelPhase Phase, bool Chef, double Left, byte Ammo, string Control) _lastDuel;
+
+    internal static void DuelMiss()
+    {
+        Denied();
+        Say(Text["duel.miss"], 1f);
+    }
+
+    private static void DrawGunslinger(bool busy, bool cooling, string value, DuelPhase phase)
+    {
+        string action = null;
+        string hint = "";
+        if (!cooling)
+        {
+            // 房主可把冷却调得比决斗还短。结果消退前不能再发起下一场。
+            if (phase != DuelPhase.None)
+                value = Text["blocked.unavailable"];
+            else if (busy)
+            {
+                value = Text["duel.gun"];
+                hint = Text["duel.equip"];
+            }
+            else
+            {
+                action = Text["action.duel"];
+                hint = Text["duel.aim"];
+            }
+        }
+        string key = ActionPrompt("Sprint", action);
+        _primary.Label(StyleName(ChefStyle.Gunslinger), key == null ? value : action, key);
+        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
+    }
+
+    private static void BuildDuel()
+    {
+        HudArt.DestroyOwned(_duelRibbon);
+        _duelRibbon = HudArt.Rect(_screen.transform, "RatLab Duel", HudArt.Top, 0, -16, 490, 56);
+        HudArt.Ribbon(_screen, _duelRibbon, HudArt.Gold);
+        _duelScore = HudArt.SingleLine(HudArt.Rect(_duelRibbon, "Score", HudArt.Mid, 0, 0, 458, 49),
+            32, 22, HudArt.Ink, TextAlignmentOptions.Center);
+        _duelHint = HudArt.SingleLine(HudArt.Rect(_duelRibbon, "Hint", HudArt.Mid, 0, -54, 800, 40),
+            25, 16, Color.white, TextAlignmentOptions.Center, true);
+        _duelLanguage = _language;
+        _lastDuel = default;
+    }
+
+    // 身体编号可以为零。旁观者照常看自己的技能，结果只留到房主下发的截止时刻。
+    private static DuelPhase DrawDuel(in Frame state, double server)
+    {
+        var duel = state.Duel;
+        bool chef = state.Actor == duel.Chef;
+        bool active = duel.Phase == DuelPhase.Active;
+        if (state.Phase != Phase.Match || duel.Phase == DuelPhase.None || (!chef && state.Actor != duel.Rat) ||
+            (!active && duel.Until <= server))
+        {
+            HudArt.Visible(_duelRibbon, false);
+            return DuelPhase.None;
+        }
+
+        if (!_duelRibbon || _duelRibbon.parent != _screen.transform || _duelLanguage != _language)
+            BuildDuel();
+        if (_screen.transform is RectTransform canvas)
+            _duelRibbon.localScale = Vector3.one * Mathf.Clamp01((canvas.rect.width - 24) / 800f);
+        HudArt.Visible(_duelRibbon, true);
+
+        // 个人帧可能稍迟于截止时刻。倒计时到零后等判定，末发命中仍可赢。
+        double left = active || duel.Phase == DuelPhase.Lost
+            ? Math.Min(active ? DuelState.Seconds : DuelState.ResultSeconds,
+                Math.Ceiling(Math.Max(0d, duel.Until - server) * 10) / 10d) : 0;
+        string control = active && chef ? HudArt.Binding("Interact_LMB", true) : null;
+        var current = (duel.Phase, chef, left, duel.Ammo, control);
+        if (_lastDuel == current)
+            return duel.Phase;
+        _lastDuel = current;
+        HudArt.Set(_duelScore, active ? Text.Format("duel.active", left, duel.Ammo) : Text["duel.back"]);
+        string hint = duel.Phase switch
+        {
+            DuelPhase.Active when left == 0 => Text["duel.wait"],
+            DuelPhase.Active when !chef => Text["duel.dodge"],
+            DuelPhase.Active => control == Unbound ? MissingBinding : Text.Format("duel.shoot", HudArt.Binding("Interact_LMB")),
+            DuelPhase.Won => Text[chef ? "duel.win" : "duel.hit"],
+            DuelPhase.Lost => Text.Format(!chef ? "duel.escape" : duel.Ammo == 0 ? "duel.empty" : "duel.timeout", left),
+            _ => Text["duel.cancelled"]
+        };
+        HudArt.Set(_duelHint, hint);
+        return duel.Phase;
+    }
+}

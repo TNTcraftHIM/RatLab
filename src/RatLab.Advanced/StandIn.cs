@@ -111,7 +111,16 @@ internal sealed class StandIn
             }
 
         bones.Remove(root);
-        pose.Follow();
+        try
+        {
+            pose.Follow();
+        }
+        catch
+        {
+            // 首次烘焙失败时调用方还没拿到 pose，无法替它释放已分配的网格。
+            pose.Release();
+            throw;
+        }
         return pose;
     }
 

@@ -3,6 +3,18 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+// Preserve the real stage's spawn points, bounds and lifetime. Only the mesh and renderer calls are replaced.
+internal static class DuelStageRoom
+{
+    internal static void Build(Transform root) => UiProbe.DuelRoom = root;
+}
+
+internal static class DuelGhost
+{
+    internal static void Show(DuelState state) => UiProbe.DuelGhosts = (state.Chef, state.Rat);
+    internal static void Clear() => UiProbe.DuelGhosts = null;
+}
+
 // The fixture supplies real test items to ToiletPair. Unity prefab generation and
 // replacement of lost papers are deliberately unavailable in this static scene.
 internal static class ToiletSupply
@@ -50,6 +62,7 @@ internal static class WispVisual
 
     internal static void Reset()
     {
+        Wisp.Reset();
         UiProbe.WispRat = null;
         UiProbe.WispChef = null;
         UiProbe.WispOpacity = 1f;

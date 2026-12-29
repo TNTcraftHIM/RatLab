@@ -15,7 +15,7 @@ internal static class Swap
             GameManager.instance.GetControlledPlayerController() is not RatController rat ||
             !rat.IsOwner || rat.HeldObject != __instance)
             return true;
-        return __instance.IsOwner && __instance.HeldBy == rat;
+        return !Duel.Contains(rat) && __instance.IsOwner && __instance.HeldBy == rat;
     }
 
     // 每局至多一名魔术师。按玩家记录上一次成功换位，复活换身体不影响抽签。
@@ -125,6 +125,6 @@ internal static class Swap
         (!rat.HeldByVar.Value.TryGet(out ChefController chef) || (chef && chef.IsSpawned && chef.HeldRat == rat));
 
     public static bool Free(RatController rat) =>
-        !rat.IsStunnedOrDead() &&
+        !Duel.Contains(rat) && !rat.IsStunnedOrDead() &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
 }

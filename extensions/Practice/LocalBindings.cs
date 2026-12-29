@@ -80,6 +80,8 @@ namespace RatLab.Advanced
     internal static class Session
     {
         public static uint Epoch { get; set; }
+        // 练习房没有联机职业会话，自动发枪只在真人对抗启用。
+        public static bool Roles => false;
         public static ChefStyle Style { get; set; }
         private static readonly List<Cast> Reports = new();
         internal static IReadOnlyList<Cast> LastReport => Reports;
@@ -134,6 +136,7 @@ namespace RatLab.Advanced
         }
         // 练习房本人就是房主，分身直接走原版嘲讽事件。
         public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
+        public static void RequestDuel(DuelRequest request) => throw new System.InvalidOperationException("Solo room has no opposing player.");
     }
 }
 

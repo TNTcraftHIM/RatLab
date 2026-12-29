@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.26') { throw 'Expected the v26 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.27') { throw 'Expected the v27 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -156,12 +156,12 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 90 } elseif ($advanced) { 85 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=82 synced=38 hostOnly=1 rats=10 styles=5' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 91 } elseif ($advanced) { 86 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=83 synced=38 hostOnly=1 rats=10 styles=6' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$'
-        $null = Get-LobbyRecord ' OK wisp poison pour sinks and priority default off$'
+        $null = Get-LobbyRecord ' OK gunslinger wisp poison pour sinks and priority default off$'
         $null = Get-LobbyRecord ' OK wisp is ranger 13$'
     }
     $toggleKind = if ($role -ceq 'host') { 'Toggle' } else { 'Value' }
@@ -187,7 +187,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView advanced @('Back to Roles & Tasks','Value=Traps & injuries/Off','Current lobby · Roles 1 · Ordinary rats 0')
         Assert-LobbyView rats @('FeatureValue=Magician/Off','FeatureValue=Brawler/On')
         Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10','Tap your skill repeatedly')
-        Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On')
+        Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off')
         Assert-LobbyView warden @('Title=Warden','Value=Scarecrow duration (s)/13')
         Assert-LobbyView warden-zh @('Title=守望者','Value=稻草人时长（秒）/13') $false
         Assert-LobbyView warden-en @('Title=Warden','Value=Scarecrow duration (s)/13')
@@ -206,11 +206,11 @@ foreach ($role in 'host','one') {
         Assert-LobbyView room @('Title=房间与救援','Value=总人数/12','Note=已连入 2 人')
         Assert-LobbyView rules @('FeatureValue=职业对抗/On','FeatureValue=原版任务增强/On')
         Assert-LobbyView advanced @('Back to 职业与任务','Value=鼠夹与受伤/Off','按当前人数，抽到职业 1 只，普通鼠 0 只。')
-        Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On')
+        Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off')
         Assert-LobbyView warden @('Title=守望者','Value=稻草人时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v26$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.26$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v27$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.27$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -368,9 +368,9 @@ foreach ($role in 'host','one') {
             ForEach-Object { [regex]::Unescape("F\t$rolePage/page.rats/job.$_") }
         if (($jobs -join '|') -cne ($expectedJobs -join '|')) { throw "Expected ten rat jobs $role-$stage" }
         $styles = @($records -cmatch '^F\tratlab\.advanced/host\.enabled/page\.chefs/')
-        $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1","hunter\t追猎者\t1") |
+        $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1","hunter\t追猎者\t1","gunslinger\t枪手\t0") |
             ForEach-Object { [regex]::Unescape("F\t$rolePage/page.chefs/style.$_") }
-        if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected five chef styles $role-$stage" }
+        if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected six chef styles $role-$stage" }
         # 38 synced parameters, one host-only parameter, player limit and skilled rat cap.
         if (@($records -cmatch '^N\t').Count -ne 41 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
             throw "Wrong numeric settings inventory $role-$stage"
@@ -593,7 +593,7 @@ foreach ($role in 'host','one') {
     $null = Get-LobbyRecord ' OK rats magician off$'
     $null = Get-LobbyRecord ' OK traps on role page only$'
     $null = Get-LobbyRecord ' OK chef skills scarecrow 13$'
-    $null = Get-LobbyRecord ' OK five chef styles and cloak off$'
+    $null = Get-LobbyRecord ' OK six chef styles and cloak off$'
     $null = Get-LobbyRecord ' OK chef cloak on$'
     $null = Get-LobbyRecord ' OK chef cloak restored$'
     $null = Get-LobbyRecord ' OK f8 closed and note restored$'

@@ -7,6 +7,7 @@ namespace UnityEngine
 {
     public static class Debug
     {
+        public static void LogException(Exception error) => throw new InvalidOperationException("Unexpected Unity exception", error);
         public static Action<string> SettingsWarning;
         public static void LogWarning(string message)
         {

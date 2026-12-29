@@ -24,10 +24,21 @@ internal static partial class Scenarios
         Runner.Velocity = new Vector3(20);
         Visible(.1f, "the chef uses synchronized movement instead of a remote body's local velocity");
         Runner.SyncedVelocity.Value = new Vector3(.45f, -.6f);
+        Tick(Time.time + .0625f);
+        Visible(.475f, "ordinary movement reveals the Wisp at six opacity units per second");
+        Visible(.475f, "drawing twice in one frame cannot advance the fade");
+        Tick(Time.time + .0625f);
         Visible(.55f, "vertical movement contributes to the Wisp's speed");
         Runner.SyncedVelocity.Value = new Vector3(0, 0, -1.5f);
+        Tick(Time.time + .0625f);
+        Visible(.925f, "the next increase continues from the current opacity");
+        Tick(Time.time + .0625f);
         Visible(1, "the Wisp is fully visible at the speed threshold");
         Runner.SyncedVelocity.Value = Vector3.zero;
+        Visible(1, "an abrupt stop cannot flash straight to minimum opacity");
+        Tick(Time.time + .125f);
+        Visible(.71875f, "the stopped body fades more slowly than it appeared");
+        Tick(Time.time + .375f);
         var food = new PickUpInteractable();
         food.PickupServerRpc(new(Runner), Runner.OwnerClientId);
         Visible(.1f, "a carrying Wisp still fades");
@@ -38,6 +49,7 @@ internal static partial class Scenarios
             Runner.HeldObject == food && food.HeldBy == Runner && food.Drops == 0,
             "an unheld Wisp's native taunt cannot cast, spend or drop the carried item");
         food.DropServerRpc(new(Runner));
+        CheckWispTimers();
         Runner.caged = true;
         Visible(1, "cage entry restores opacity before the next broadcast");
         Runner.caged = false;
@@ -52,6 +64,7 @@ internal static partial class Scenarios
         Runner.RatStateVar.Value = RatController.RatState.Dead;
         Visible(1, "a dead Wisp is visible");
         Runner.RatStateVar.Value = RatController.RatState.Normal;
+        Tick(Time.time + .5f);
         Visible(.1f, "normal movement rules resume after recovery");
         Runner.Grab(Chef);
         Visible(1, "a capture immediately reveals the Wisp");
@@ -60,7 +73,10 @@ internal static partial class Scenarios
         Require(Last(Runner).Struggle == 1 && Last(Runner).Wait == 0 &&
             Last(Chef).WispActorPlusOne == identity, "a held Wisp can struggle while keeping its identity");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
-        Visible(.1f, "a release can restore the fade between two broadcasts");
+        Tick(Time.time + .125f);
+        Visible(.71875f, "a release starts fading between two broadcasts");
+        Tick(Time.time + .375f);
+        Visible(.1f, "a released stationary Wisp fades back to minimum opacity");
 
         Scout.CharacterController.transform.position = new Vector3(5);
         Tick(Time.time + .125f);
@@ -69,6 +85,7 @@ internal static partial class Scenarios
         Visible(1, "a puppet shell cannot lend the Wisp fade to another rat");
         Tick(Time.time + .125f);
         Fighter.TauntServerRpc();
+        Tick(Time.time + .5f);
         Visible(.1f, "unpairing restores the Wisp's own appearance");
         Runner.ControllingClientIdVar.Value = 999;
         Tick(Time.time + .5f);
@@ -85,6 +102,69 @@ internal static partial class Scenarios
         Require(Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat, "recruitment withdraws the Wisp identity");
         CheckGuestWisp();
         CheckWispRotation();
+    }
+
+    private static void CheckWispTimers()
+    {
+        var door = Game.RatCage.CageDoorInteractable;
+        bool wasOpen = door.IsOpenVar.Value;
+        door.IsOpenVar.Value = false;
+        int opens = door.opens;
+        void Check(float expected, string reason)
+        {
+            Draw();
+            Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, expected), reason);
+        }
+
+        // Only the owner maintains PossibleInteractables. The chef sees the timer on the mechanism.
+        door.StartInteract(Fighter);
+        door.LateUpdate();
+        Require(door.IsTimingVar.Value && door.InteractingPlayer == Fighter, "another rat started opening the cage");
+        Check(.1f, "a teammate's timer leaves the stationary Wisp faded");
+        door.StopInteract(Fighter);
+        door.StartInteract(Runner);
+        door.LateUpdate();
+        Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && door.FillAmountVar.Value is > 0 and < 1 &&
+            Runner.PossibleInteractables.Count == 0, "the chef receives the opener and progress without the owner's candidates");
+        Check(1, "starting a hold reveals the Wisp immediately, even in the same frame");
+        Tick(Time.time + .5f);
+        door.LateUpdate();
+        Check(1, "holding the door keeps a stationary Wisp completely visible");
+        door.StopInteract(Runner);
+        Require(!door.IsTimingVar.Value && door.InteractingPlayer == Runner && !door.IsOpenVar.Value && door.opens == opens,
+            "cancellation leaves the last opener reference without completing the interaction");
+        Check(1, "releasing the interaction cannot jump directly to the faded state");
+        Tick(Time.time + .125f);
+        Check(.71875f, "the inactive opener reference cannot prolong the reveal");
+        door.StartInteract(Runner);
+        door.LateUpdate();
+        Check(1, "starting another hold midway through fading restores full visibility immediately");
+        door.Advance(door.InteractionTime);
+        Require(door.IsOpenVar.Value && door.opens == opens + 1 && !door.IsTimingVar.Value,
+            "completing the native hold opens the cage once");
+        Runner.SyncedVelocity.Value = new Vector3(.75f);
+        Tick(Time.time + .125f);
+        Check(.71875f, "completion starts the same gradual fade as cancellation");
+        Tick(Time.time + .125f);
+        Check(.55f, "the fade stops at the current movement opacity");
+        door.IsOpenVar.Value = wasOpen;
+
+        Runner.SyncedVelocity.Value = Vector3.zero;
+        Tick(Time.time + .25f);
+        Check(.1f, "stopping after the rescue finishes the fade");
+        Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+        var help = Fighter.Revive;
+        help.StartInteract(Runner);
+        help.LateUpdate();
+        Require(help.IsTimingVar.Value && help.InteractingPlayer == Runner, "the Wisp starts treating a teammate");
+        Check(1, "a treatment hold also reveals the helper immediately");
+        help.Advance(help.InteractionTime);
+        Require(!help.IsTimingVar.Value && help.Revives == 1 && !Fighter.IsStunnedOrDead(),
+            "the Wisp's appearance does not interfere with the revive");
+        Tick(Time.time + .5f);
+        Check(.1f, "after treatment the passive fade resumes without another key press");
+        Require(Last(Runner).Job == Job.Wisp && Last(Runner).Wait == 0 && Last(Runner).Cooldown == 0,
+            "the passive role is still active without a cooldown");
     }
 
     private static void CheckGuestWisp()
@@ -119,6 +199,17 @@ internal static partial class Scenarios
         {
             Require(UiProbe.WispRat == Runner && UiProbe.WispChef == Chef && Almost(UiProbe.WispOpacity, .1f),
                 "a guest chef can resolve a host rat without the host's connection table");
+            var door = Game.RatCage.CageDoorInteractable;
+            door.StartInteract(Runner);
+            door.LateUpdate();
+            Draw();
+            Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && UiProbe.WispOpacity == 1,
+                "a guest chef sees the native timer even before another role frame arrives");
+            door.StopInteract(Runner);
+            Tick(Time.time + .125f);
+            Draw();
+            Require(Almost(UiProbe.WispOpacity, .71875f) && messages.Sent.Count == 0,
+                "the guest fades the released Wisp without sending a request");
             Runner.ControllingClientIdVar.Value = 999;
             Draw();
             Require(UiProbe.WispOpacity == 1, "a guest restores the parked body before a replacement frame");

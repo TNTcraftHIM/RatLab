@@ -19,7 +19,7 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v26-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v27-Update.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario All -Run
 ~~~
@@ -32,9 +32,9 @@ Keep the four-plugin ZIP with `SHA256SUMS.txt`. Preparation creates and checks b
 
 `All` runs `Native` then `Expanded`, restarting the same two copies between batches. Each batch has a separate token. Both peers disable roles. Only the host enables task variants and the expanded pool. The original task sites and ritual stay put.
 
-`Native` 和 `Expanded` 均核对「两桌吹烛」和「别让这杯溢了」关闭。`Expanded` 同时检查编号 1004 和 1005 已登记，只有开启的候选能被抽中。每批都核对四个插件为 0.0.26，对局频道为 `ratlab.advanced.v26`，状态消息为 234 字节。
+`Native` 和 `Expanded` 均核对「两桌吹烛」和「别让这杯溢了」关闭。`Expanded` 同时检查编号 1004 和 1005 已登记，只有开启的候选能被抽中。每批都核对四个插件为 0.0.27，对局频道为 `ratlab.advanced.v27`，状态消息为 300 字节。
 
-Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.26 plugins, channel `ratlab.advanced.v26` and 234-byte state messages.
+Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.27 plugins, channel `ratlab.advanced.v27` and 300-byte state messages.
 
 ### 两边放水 / Sinks
 
@@ -72,7 +72,7 @@ Run `-Scenario Candles` separately. The guest rat starts at a table for two, the
 | 2 | 房主 | 中等难度，推瓶 15 秒变 22.5 秒，红蓝绿紫所在原路径为 3012。每张纸只显示原有半段，缺位不能从另一张读到 |
 | 3 | 客机 | 房主关闭任务总开关。保留子项配置，检查原题、酒瓶原时长与 16 个接线部件的原位，不计分即返厅 |
 
-前两局先推瓶，再开保险箱，最后按原色序咬断四根线。真实输入前预摆老鼠和镜头，要求原生准星、球形交互候选和屏幕提示选择同一件机关，然后调用 `StartInteract`。推瓶中途松手，同一只鼠再次续推，房主核对两段耗时。保险箱在第三张卡，未揭晓时不显示合计。揭晓后仅完整任务书和鼠方按键显示合计，短清单与侦察标签均不展示。两纸完成首次填字后由房主分开发送两次原题原掩码，核对再次填字后的显示。检查原生星数、归属、两端 234 字节协议和下一局复原。
+前两局先推瓶，再开保险箱，最后按原色序咬断四根线。真实输入前预摆老鼠和镜头，要求原生准星、球形交互候选和屏幕提示选择同一件机关，然后调用 `StartInteract`。推瓶中途松手，同一只鼠再次续推，房主核对两段耗时。保险箱在第三张卡，未揭晓时不显示合计。揭晓后仅完整任务书和鼠方按键显示合计，短清单与侦察标签均不展示。两纸完成首次填字后由房主分开发送两次原题原掩码，核对再次填字后的显示。检查原生星数、归属、两端 300 字节协议和下一局复原。
 
 三局均使用原版对抗模式，关闭游戏内测试模式。探针控制任务候选顺序和扩展抽签种子，保证每局都抽到酒瓶、配电箱、保险箱和备用电脑。前两局仅房主探针在建立会话前按上表筛选局号，保留随机的密码缺位。客机从正式协议取得同一局号。正式插件仍按局号选变体。
 

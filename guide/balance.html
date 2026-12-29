@@ -116,7 +116,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。幽影鼠和毒饵警报默认关闭，开启后可按下方局面复算。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。幽影鼠、枪手和毒饵警报默认关闭，开启后可按下方局面复算。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
@@ -169,7 +169,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </section>
 <section class="card notes">
 <div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
-<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，选择原版餐厅，关闭「原版地图增强」和「原版任务增强」，把「桌间隔断」设为「保留原布局」。保持笼位和其他房规不变。三种支援与五种流派共 15 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。记录实际任务差异，顺序对调再试一次。</p>
+<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，选择原版餐厅，关闭「原版地图增强」和「原版任务增强」，把「桌间隔断」设为「保留原布局」。保持笼位和其他房规不变。三种支援与五种默认流派共 15 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。另测枪手时增加 3 组，记双方离场多久、鼠掉下的东西由谁捡走、奖励子弹是否用上。记录实际任务差异，顺序对调再试一次。</p>
 <div class="line"><label class="pick">第五席<select id="support"></select></label></div>
 <div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
 </section>
@@ -250,6 +250,7 @@ function sidebar(){
   $("list").replaceChildren(...items);
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
     role.id==="fighter"?"爆发和挣脱共用个人冷却。上限只取两招中的较高分。普通挣扎不另计分，未按满时挣脱为 0 分。":
+    role.id==="gunslinger"?"枪手默认关。成功进场才冷却。掉物在进场时算，子弹只在命中后算。决斗不计击杀或成就。":
     role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入报点加速、描边、透视和换位，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }

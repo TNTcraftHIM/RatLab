@@ -13,7 +13,7 @@
 
 - [RatLabTheory](../RatLabTheory/README.md) 维护跨学科白皮书、纸上实验和试玩卡。判断一个设计想改善什么，用[项目原则](whitepaper.md)。查玩家今天能用的规则，用[对抗手册](design.md)。
 
-- 评职业或单招，用[四项评分（v25 r9）](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。新提案可参考[三个职业的对照局面](research/role-trials.md)。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。两套估分都未经真人校准，也不能与单次预算互换。
+- 评职业或单招，用[四项评分（v25 r9）](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。[四个职业的对照局面](research/role-trials.md)区分 v27 联机可选的幽影鼠、枪手与单人练习版的放逐者、领班。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。两套估分都未经真人校准，也不能与单次预算互换。
 
 - 做房规、交互提示或 HUD，用[控件库](controls.md)找现成实现和自查方法。要知道能订阅什么、何时读当前值、换局后谁清理，看[事件与状态](events.md)。
 

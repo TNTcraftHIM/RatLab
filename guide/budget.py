@@ -202,6 +202,8 @@ def validate(roles, ideas, effects=None):
         if type(idea.get("chefStyle", False)) is not bool:
             raise ValueError(f"Invalid chefStyle for {idea['name']}")
         if idea.get("chefStyle"):
+            if type(idea.get("enabledByDefault", True)) is not bool:
+                raise ValueError(f"Invalid style default for {idea['name']}")
             expected[idea["name"], "style", "主技"] += 1
         if "chefAlly" in idea:
             if idea["chefAlly"] is not True or any(k in idea for k in ("job", "chefStyle", "chefTool")):

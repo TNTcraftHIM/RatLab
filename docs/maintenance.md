@@ -17,7 +17,7 @@
 只查朋友传来的 ZIP 时保留原件。Windows 自带命令可直接核对文件摘要和整个归档目录。把路径换成实际文件。
 
 ~~~powershell
-$file = (Get-Item -LiteralPath './RatLab-v26-Update.zip').FullName
+$file = (Get-Item -LiteralPath './RatLab-v27-Update.zip').FullName
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 tar -tf $file
 ~~~
@@ -26,7 +26,7 @@ tar -tf $file
 
 到这里没有解压、加载、执行或替换任何插件。查包无需执行打包入口或双端准备。后者会编译探针并新建两个副本，只提取指定的插件路径，不能代替完整的归档清单检查。
 
-**带地图的更新包**名为 `RatLab-v26-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
+**带地图的更新包**名为 `RatLab-v27-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
 
 ### 本地打包
 
@@ -42,17 +42,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。传给构建或打包入口的相对游戏路径按调用目录解析。
 
-`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v26.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v26-WithMaps.zip` 和 `RatLab-v26-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。在原餐厅大厅由房主按 F8 进入“地图与房间 → 对局类型”选图。两种挑战都能直接选，成功进入后自动暂停本局职业对抗和原版任务增强。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
+`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v27.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v27-WithMaps.zip` 和 `RatLab-v27-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。在原餐厅大厅由房主按 F8 进入“地图与房间 → 对局类型”选图。两种挑战都能直接选，成功进入后自动暂停本局职业对抗和原版任务增强。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
 
 `RatLab-Docs/README.en.md` 是[英文上手指南](install.en.md)。[内置词表](localization.md)由各个插件单独打包，不依赖外部语言文件。准备公开上架见[分发核对](distribution.md)。
 
-已有兼容的加载器时，退出后将 `RatLab-v26-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
+已有兼容的加载器时，退出后将 `RatLab-v27-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
 
 分发以这一次生成的 `SHA256SUMS.txt` 为准。本次生成的单模块包、完整包、更新包及可选地图包全部验证通过后才替换，清单最后写入。其他旧包和个人文件可能仍留在目录中，不要整目录分发。脚本在替换异常时按逆序回滚。若断电留下 `.artifacts/.dist-publishing`，先排除正在打包的进程，再比对上次清单并保留可恢复的原件。详见[玩家安装与回退](install.txt)。
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。地图频道 `ratlab.rooms.7.0.0.26`。使用同版地图扩展，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。地图频道 `ratlab.rooms.7.0.0.27`。使用同版地图扩展，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -148,20 +148,20 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K 和 P会用到练习柜，切回等号后检查柜体和碰撞均已移除。
 
-真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v26 插件（0.0.26），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、六项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时、两桌吹烛的去重与计分和两边放水中断后续计。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v27 插件（0.0.27），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、六项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时、两桌吹烛的去重与计分和两边放水中断后续计。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
 以下命令从仓库根目录运行，使用已打包的正式插件。Windows 下先设置 `RATLAB_GAME_DIR` 并准备加载器。把目标 ZIP 与同一次打包的可信 `SHA256SUMS.txt` 放在一起。每种探针使用新的独立目录，不要互换副本。各项实机检查使用同一回环端口，依次运行。
 
-**预检，不启动游戏。** `LocalPair/prepare.ps1 -CheckPackage` 只核对四插件包和同目录摘要。其余准备命令会编译探针并建立隔离副本，`-CheckOnly` 校验已建副本。地图检查传入四插件更新包，同时要求同目录有 `RatLab-v26-WithMaps-Update.zip`，据此核对共享的四个 DLL 和两件地图扩展。
+**预检，不启动游戏。** `LocalPair/prepare.ps1 -CheckPackage` 只核对四插件包和同目录摘要。其余准备命令会编译探针并建立隔离副本，`-CheckOnly` 校验已建副本。地图检查传入四插件更新包，同时要求同目录有 `RatLab-v27-WithMaps-Update.zip`，据此核对共享的四个 DLL 和两件地图扩展。
 
 ~~~powershell
-$package = './.artifacts/dist/RatLab-v26-Update.zip'
-$pair = './.artifacts/v26-pair'
-$goals = './.artifacts/v26-goals'
-$maps = './.artifacts/v26-maps'
-$lobby = './.artifacts/v26-lobby'
+$package = './.artifacts/dist/RatLab-v27-Update.zip'
+$pair = './.artifacts/v27-pair'
+$goals = './.artifacts/v27-goals'
+$maps = './.artifacts/v27-maps'
+$lobby = './.artifacts/v27-lobby'
 ./tests/RatLab.LocalPair/prepare.ps1 -Package $package -CheckPackage
 ./tests/RatLab.LobbyPair/prepare.ps1 -Package $package -Destination $lobby -Maps
 ./tests/RatLab.LobbyPair/run.ps1 -Destination $lobby -Scenario All -CheckOnly
@@ -190,8 +190,8 @@ $lobby = './.artifacts/v26-lobby'
 
 | 入口 | 判定依据 |
 | --- | --- |
-| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 使用 `-Maps` 准备后，`All` 包含同包、客机缺件与地图三组。六插件共 90 个配置键，Advanced 82 个、QoL 3 个、Rooms 5 个。分开核对职业、任务两项开关和桌间隔断四档，检查短局提示、切回后的预设、中英文详情、逐级返回、客机只读以及配置未被写入 |
-| [职业双端](../tests/RatLab.LocalPair/README.md) | 侦察员与隐行者换边、断开重连共三局。房主两项总开关均开，保留任务点和法阵换位。检查 `Phase.Match`、234 字节状态包、38 项参数和末字节 `Features = 0`。核对 `FighterTugs` 为房主指定的 12，客机本地为 6。对照角色归属、铃声、隐身与 8 秒冷却。静音不能证明听感 |
+| [大厅双端](../tests/RatLab.LobbyPair/README.md) | 使用 `-Maps` 准备后，`All` 包含同包、客机缺件与地图三组。六插件共 91 个配置键，Advanced 83 个、QoL 3 个、Rooms 5 个。分开核对职业、任务两项开关和桌间隔断四档，检查短局提示、切回后的预设、中英文详情、逐级返回、客机只读以及配置未被写入 |
+| [职业双端](../tests/RatLab.LocalPair/README.md) | 侦察员与隐行者换边、断开重连共三局。房主两项总开关均开，保留任务点和法阵换位。检查 `Phase.Match`、300 字节状态包和 38 项参数。本场第 234 字节 `Features = 0`，其后 66 字节决斗状态全为 0。核对 `FighterTugs` 为房主指定的 12，客机本地为 6。对照角色归属、铃声、隐身与 8 秒冷却。静音不能证明听感 |
 | [任务双端](../tests/RatLab.GoalsPair/README.md) | `All` 分别启动 `Native` 和 `Expanded`，每批有独立代号。两端关闭职业，房主单开任务。启用时核对 `Phase.Tasks`、`Features = 7`，原版站点与法阵不动。`Native` 前两局交换鼠厨核对电线判题颜色、整线与断线材质、原网格碰撞、推瓶和密码，第三局关闭任务检查恢复。`Expanded` 两局核对双炉、双厕八团纸、锁定暂停与换门重计。两批均关闭两桌吹烛、「别让这杯溢了」和「两边放水」。测试锁定设为 3 秒，正式默认 30 秒且关闭 |
 | [两桌吹烛双端](../tests/RatLab.GoalsPair/README.md#两桌吹烛-candles) | `Candles` 须另选，分别从双人桌和长桌开始。查未揭晓、两次锁定、同桌型重发、第二支计分和原法阵蜡烛。探针定位到桌面，不能替代从出生点寻路 |
 | [别让这杯溢了双端](../tests/RatLab.GoalsPair/README.md) | `Pour` 须另选。查锁定期间的杯量、饮酒减量、鼠和厨师分别关完酒头后的得分归属、返厅清理 |
@@ -199,7 +199,7 @@ $lobby = './.artifacts/v26-lobby'
 | [地图双端](../tests/RatLab.RoomsPair/README.md) | `Terrain` 检查六间扩建房的普通、节日主题与回原图。`Mix` 核对单开职业或任务、进短局与恢复。`AdvancedConflict` 核对双开预设与坏图回退。`MissingChallenge` 查地图回执不齐。`NativeBell` 查扩建时原位敲铃。`All` 不覆盖所有场景。`Interrupt`、`PlayerMaps`、`Matrix` 等需另选 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
-**日志验收。** 保留每批代号、角色日志、清单及许可标记。任务探针的清单作用域和许可均为 `Expanded26`，代号仍以 `pair17_` 开头。只用匹配的 v26 校验器核对本批记录，历史结果按当时版本保留。核对同一批主客记录和预期状态，不能只看进程退出码。用实际任务批次代号替换下面的占位符。第一条只读回放，第二条在临时日志副本上检查反例，均不启动游戏。`./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 另用合成日志检查职业双端的错局、错人、旧版长度和缺失记录。
+**日志验收。** 保留每批代号、角色日志、清单及许可标记。任务探针的清单作用域和许可均为 `Expanded27`，代号仍以 `pair17_` 开头。只用匹配的 v27 校验器核对本批记录，历史结果按当时版本保留。核对同一批主客记录和预期状态，不能只看进程退出码。用实际任务批次代号替换下面的占位符。第一条只读回放，第二条在临时日志副本上检查反例，均不启动游戏。`./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 另用合成日志检查职业双端的错局、错人、旧版长度和缺失记录。
 
 ~~~powershell
 $token = '<该批次的 pair17_ 代号>'
@@ -212,8 +212,8 @@ $token = '<该批次的 pair17_ 代号>'
 在新目录准备，预检后再决定是否执行最后一行。`-Marks -Miss` 在同一批检查内鬼报点命中和报空。
 
 ~~~powershell
-$trio = './.artifacts/v26-trio'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v26-Update.zip -Destination $trio
+$trio = './.artifacts/v27-trio'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v27-Update.zip -Destination $trio
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -CheckOnly
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -Marks -Miss -Run
 ~~~
@@ -258,9 +258,12 @@ $trio = './.artifacts/v26-trio'
 | 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 退出后移出四个 RatLab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
 | 房间人数显示不一致 | 分别记录 Steam 成员数与实际连接数 | 让好友从游戏内列表加入，单独复现直接邀请 |
 | 同一人连续当厨师 | 查原版随机选人或点名设置 | 由原版选人，不根据上局结果调整 |
-| 看不到职业 | 先查是否进入两项目标的挑战，再核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 短局不分职业。餐厅启用职业时，`ratlab.advanced.v26` 首帧应为 `Phase.Match`。若为 `Phase.Tasks`，本局只有任务，不显示职业教学或技能。未安装 Advanced 的客机不会显示其界面 |
+| 看不到职业 | 先查是否进入两项目标的挑战，再核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 短局不分职业。餐厅启用职业时，`ratlab.advanced.v27` 首帧应为 `Phase.Match`。若为 `Phase.Tasks`，本局只有任务，不显示职业教学或技能。未安装 Advanced 的客机不会显示其界面 |
 | 大厅没显示鼠职或厨师流派 | 等确定厨师后查看本局身份 | 启用职业的餐厅局开局自动分配鼠职，厨师最多 8 秒内从至多三个候选中选一个，超时保留第一项。想练指定角色，进[独立练习房](../extensions/Practice/README.md)选项目，在第 6 项可按 V 换流派 |
-| 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、技能鼠上限、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认 3 个名额。全员职业忽略上限，但只允许启用的侦察员、欺诈师和飞鼠重复。五种厨师流派都关闭时无主技能。单鼠局只开牧羊人时也没有主技能 |
+| 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、技能鼠上限、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认 3 个名额。全员职业忽略上限，但只允许启用的侦察员、欺诈师和飞鼠重复。六种厨师流派都关闭时无主技能。单鼠局只开牧羊人时也没有主技能 |
+| 枪手没出现在候选中 | 先核对全员上报同版 Advanced、餐厅真人单厨对抗和 `[Chef] Gunslinger`，新配置默认关闭 | 开局最多三个候选。排查时单开枪手。选定后只尝试发放一次餐厅现有的枪，先看枪是否已被拿走、厨师手里是否有物，见[配枪与奖励](../src/RatLab.Advanced/DuelSupply.cs) |
+| 按 Shift 未进入决斗 | 确认已选枪手、本人手持餐厅枪、技能就绪，准星正对没有遮挡的真人活鼠。空枪也能挑战 | 先对照[准星与视点](../src/RatLab.Advanced/DuelAim.cs)，再查[进入条件](../src/RatLab.Advanced/DuelGuard.cs)。客机发出 45 字节请求后由房主复核。拒绝时不消耗技能 |
+| 决斗中途结束或回场异常 | 比对两端[决斗状态](protocol.md#枪手决斗)、双方身体编号、枪的持有者和服务器截止时间 | 命中或打空最后一发时即回场，末发命中算胜。失去控制权或持枪条件时检查取消分支。核对[回场和清理](../src/RatLab.Advanced/DuelView.cs)，结果提示与败方短晕使用同一段 1.25 秒计时 |
 | 唯一一只技能鼠没有抽到游侠 | 区分开局只有一只鼠和多人只有一个名额 | 按名额分配时，单鼠有名额就优先抽启用的游侠，排除魔术师和傀儡师。多鼠单名额时从所有启用职业中等概率抽取。中途减员不换职 |
 | 被抱时按 F 没反应 | 检查职业对抗已开，真人厨师抱着本人控制的清醒活鼠。右下显示“换位”时优先试换位 | 看原版嘲讽绑定。第一键显示半条，第二个有效键才施力，距上次施力至少 0.2 秒。已有交互时不覆盖原版读条 |
 | 厨师押送时方向突变 | 观察是否正抱着会挣扎的活鼠，分别试前进与横向修正 | 查 `Tug` 是否只发给正在抱鼠的厨师。消息里的鼠要与手中一致，过期、重复或已经放手的不再生效。拉扯不改垂直视角，仍可操作送笼 |
