@@ -11,9 +11,11 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 if __package__:
     from . import package, release_preflight as preflight
+    from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
     import package
     import release_preflight as preflight
+    from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 
 
 class Preflight(unittest.TestCase):
@@ -32,13 +34,16 @@ class Preflight(unittest.TestCase):
         self.loader = self.root / f".deps/BepInEx_win_x64_{version}.zip"
         self.loader.parent.mkdir()
         with ZipFile(self.loader, "w") as archive:
+            archive.writestr(".doorstop_version", DOORSTOP["version"])
             archive.writestr("winhttp.dll", b"loader")
             archive.writestr("changelog.txt", b"changes")
         props.find(".//BepInExSha256").text = sha256(self.loader.read_bytes()).hexdigest()
+        fixture_notices(self)
         paths = patch.multiple(package, ROOT=self.root, DIST=self.dist, PROPS=props)
         paths.start()
         self.addCleanup(paths.stop)
-        self.files = {"winhttp.dll": b"loader", "RatLab-Docs/BepInEx-changelog.txt": b"changes"}
+        self.files = package.loader_files()
+        self.files.update(package.notice_files(self.files))
         for name in preflight.PLUGINS:
             self.files[name] = b"MZBSJB\0" + Path(name).name.encode() + b"\0" + package.VERSION.encode() + b"\0"
         for name in preflight.DOCUMENTS:
@@ -83,6 +88,22 @@ class Preflight(unittest.TestCase):
         self.run_check(self.zip, "--manifest", separate, result=0)
         self.assertIn("checksum mismatch", self.run_check(self.zip, "--sha256", "0" * 64))
         self.assertIn("current friends bundle", self.run_check(self.dist / "old.zip", "--sha256", digest))
+
+    def test_notice_and_source_verified_from_bundle_without_cached_source(self):
+        self.source.rename(self.root / "saved.zip")
+        self.assertIn("UnityDoorstop", self.run_check(result=0))
+        for name in (SOURCE_MEMBER, NOTICE_MEMBER):
+            with self.subTest(name=name):
+                self.write(self.files | {name: b"replacement"})
+                self.run_check()
+                self.write({k: v for k, v in self.files.items() if k != name})
+                self.assertIn("Missing required", self.run_check())
+
+    def test_original_v39_inventory_remains_distinct(self):
+        with patch.object(package, "INCLUDE_NOTICES", False):
+            self.assertIn("Unlisted", self.run_check())
+            self.write({k: v for k, v in self.files.items() if k not in (SOURCE_MEMBER, NOTICE_MEMBER)})
+            self.assertIn("No separate license", self.run_check(result=0))
 
     def test_manifest_cannot_select_another_file_or_more_than_one_file(self):
         original = self.manifest.read_text(encoding="ascii")

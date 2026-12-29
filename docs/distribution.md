@@ -27,14 +27,14 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 
 - 返回 0 表示本地文件检查通过。工具只向终端报告结果，同时列出许可文件、Thunderstore 根文件和平台人工复核事项。不会登录、下载、打包、安装或提交文件。
 - 返回 1 时按首个错误核对输入，保留原件。返回 2 表示命令参数有误。工具只识别当前朋友包，要求路径、时间戳、普通文件属性和压缩方式符合[现有打包脚本](../eng/package.py)。本地读取上限为每个 ZIP 64 MiB，朋友包展开总量同限。
-- 逐字节比对已锁定的加载器。对自有文件检查常见本机路径、插件标记和中英安装说明的版本。只能识别部分误装与隐私风险，仍需检查素材权利、真实程序集、联机行为和平台规则。
+- 逐字节比对已锁定的加载器。v40 起另从完整包内读取 UnityDoorstop 源码归档并核对随附声明，无需外部源码缓存。对自有文件检查常见本机路径、插件标记和中英安装说明的版本。只能识别部分误装与隐私风险，仍需检查素材权利、真实程序集、联机行为和平台规则。
 
 ## 已查的朋友局文件
 
 只读核验样本为 `RatLab-v39-WithMaps.zip`，六插件 0.0.39，1,206,552 字节。SHA-256 与[该批验证记录](verification.md#v39-关笼压力和真实镜头警觉)及本地清单一致。后续版本需从[项目版本](../Directory.Build.props)和当批清单重新核对。
 
 - [x] ZIP 的 36 项路径唯一、CRC 通过。22 项与锁定的 BepInEx Windows x64 原包逐字节相同，其中 `changelog.txt` 改放 `RatLab-Docs/BepInEx-changelog.txt`。另有六个 Rat Lab DLL 和八份资料。未见额外游戏文件、练习房、探针、配置、玩家地图或内嵌压缩包。
-- [ ] [当前打包脚本](../eng/package.py)复制加载器，未附独立的第三方许可文件。样本内也未检出常见编码的 MIT 授权原文或 LGPL 标题。Thunderstore 要求的根级 `README.md`、`manifest.json`、`icon.png` 均缺。包内中英文指南按含加载器的完整包编写，不能直接用于管理器或外置依赖版。
+- [ ] v39 原包未附独立的第三方许可文件。样本内也未检出常见编码的 MIT 授权原文或 LGPL 标题。Thunderstore 要求的根级 `README.md`、`manifest.json`、`icon.png` 均缺。包内中英文指南按含加载器的完整包编写，不能直接用于管理器或外置依赖版。
 - [ ] 把最终提交、未提交差异或源码快照、各平台包 SHA-256 和版本逐一对上，补齐[变更记录](../CHANGELOG.md)与[验证记录](verification.md)。构建时按[打包入口](../eng/package.ps1)运行 `./eng/package.ps1`，默认含地图。朋友局旧包保留原样。
 
 ## 先由作者决定
@@ -46,6 +46,15 @@ python -B eng/release_preflight.py $package --manifest $manifest --loader $loade
 - [ ] 决定是否另做面向平台的六插件包。**建议玩家或管理器从上游安装 BepInEx**，两个平台各自声明依赖，六个 DLL 沿用同一批。若继续随包交付加载器，先完成下节复核。加载器再分发条件也适用于分享给朋友的副本。
 
 ## 随包交付加载器时
+
+**v40 起，仍只打一个朋友局完整包。** [打包脚本](../eng/package.py)在 `RatLab-Docs/` 内增加下列两项。v39 原包保持原样。声明只涉及列出的加载器组件，项目本身的许可和公开分享范围仍待作者确认。
+
+| 随附文件 | 来源与验证 |
+| --- | --- |
+| `THIRD-PARTY-NOTICES.txt` | 按[来源清单](../notices/sources.json)核对组件版本、对应 DLL、原始链接与每份原文的 SHA-256，逐份保留原文并汇总一次。2026-12-30 复核了六份文本 |
+| `UnityDoorstop-4.5.0-source.zip` | [官方标签源码](https://codeload.github.com/NeighTools/UnityDoorstop/zip/refs/tags/v4.5.0)，SHA-256 为 `7f0c963104aa08bf5fefef8ff85e7fecd8306838f5af3101487d9db4e9188d63`。核对加载器标记、归档提交、唯一根目录 `UnityDoorstop-4.5.0/`、构建脚本与内部 `LICENSE`。归档保持原样，游玩无需解压或运行 |
+
+按[离线或联网准备步骤](maintenance.md#本地打包)获取以上输入。源码归档的版本和内容核对不包含从源码复现 `winhttp.dll`，也不构成法律或平台审核结论。Nexus Mods [拒收嵌套归档](https://help.nexusmods.com/article/117-file-scan-statuses)，不要把这一完整包直接作为公开包提交。公开版若改用外置加载器，需单独复查依赖和安装说明。
 
 1. [BepInEx 5.4.23.5](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5) 本体采用 [MIT](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/LICENSE)。允许再分发，须保留版权和许可声明。随包收录完整原文，包括 `Copyright (c) 2018 Bepis`。变更记录和哈希不能替代许可。
 2. 按[固定版本依赖](https://github.com/BepInEx/BepInEx/blob/v5.4.23.5/BepInEx/BepInEx.csproj)和[子模块](https://github.com/BepInEx/BepInEx/tree/v5.4.23.5/submodules)逐件核对二进制与内含代码。分别收录 [BepInEx.Harmony 与互操作库](https://github.com/BepInEx/BepInEx.Harmony/blob/d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa/LICENSE)、[HarmonyX 2.9.0](https://raw.githubusercontent.com/BepInEx/HarmonyX/v2.9.0/LICENSE)、[Mono.Cecil 0.10.4](https://raw.githubusercontent.com/jbevain/cecil/0.10.4/LICENSE.txt) 和 [MonoMod 22.1.29.1](https://raw.githubusercontent.com/MonoMod/MonoMod/v22.01.29.01/LICENSE) 的版权和许可声明。重新打包后更新归档校验与安装清单。

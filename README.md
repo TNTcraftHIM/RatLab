@@ -183,7 +183,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v39 朋友局试验版，�
 
 ~~~powershell
 $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
-./eng/prepare.ps1
+./eng/prepare.ps1 -ForPackage
 ./eng/smoke.ps1
 ./eng/package.ps1
 python -B eng/release_preflight.py
@@ -191,4 +191,4 @@ python -B eng/release_preflight.py
 
 使用自己的游戏目录。脚本不写入 Steam 目录，不上传任何文件。仓库不含原版游戏文件、反编译源码或用户配置。游戏与商标归原权利人。
 
-**朋友局只交付一份完整包。** 新装和升级共用 `.artifacts/dist/SHA256SUMS.txt` 唯一列出的 ZIP，默认包含地图。最后一条命令[只读核对成品](docs/distribution.md#只读预检)，并列出公开分发前的待办。Nexus Mods 与 Thunderstore 尚未完成[上架检查](docs/distribution.md)，请勿把朋友包直接上传。
+**朋友局只交付一份完整包。** 新装和升级共用 `.artifacts/dist/SHA256SUMS.txt` 唯一列出的 ZIP，默认包含地图。v40 起在 `RatLab-Docs/` 随附[第三方许可与 UnityDoorstop 源码](docs/distribution.md#随包交付加载器时)。游玩无需打开或运行源码。已有本地归档时可[离线准备](docs/maintenance.md#本地打包)。最后一条命令[只读核对成品](docs/distribution.md#只读预检)，并列出公开分发前的待办。Nexus Mods 与 Thunderstore 尚未完成[上架检查](docs/distribution.md)，请勿把朋友包直接上传。
