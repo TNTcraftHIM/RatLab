@@ -139,7 +139,9 @@ public sealed partial class TrioProbe
     {
         var altar = Only<Pentagram>();
         var bottle = Only<PushableBottle>();
-        var ring = Only<RingInteractable>();
+        // In NewKitchenScenev3, RingInteractable is the object name. Both theft targets use StealInteractable.
+        var ring = Object.FindObjectsByType<StealInteractable>(FindObjectsSortMode.None)
+            .Single(item => item.GameGoal == GameGoal.StealRing);
         var box = roots.Single(o => o.name == "ring_box").transform;
         var first = roots.Single(o => o.name == "ReservedSignSpawn").transform;
         var second = roots.Single(o => o.name == "ReservedSignSpawn (4)").transform;
@@ -147,7 +149,8 @@ public sealed partial class TrioProbe
         Require(!RolesOn && (Placement >> 3) is >= 1 and <= 384 && (Placement & 7) is >= 1 and <= 6 &&
             !(storage && (Placement & 7) == 3) && (!FrontMoved || ComboSite(12) != 38),
             "task draw avoids the storage cage and the moved long table");
-        Require(ring.IsSpawned && bottle.IsSpawned && !ring.HeldBy && ring.IsOwner == Host &&
+        Require(ring.name == "RingInteractable" && ring.isActiveAndEnabled && ring.HoldableByRat &&
+            ring.IsSpawned && bottle.IsSpawned && !ring.HeldBy && ring.IsOwner == Host &&
             Vector3.Distance(ring.transform.position, box.position) <= .12f,
             "unclaimed network ring rests in the moved box on this endpoint");
         foreach (var goal in Game.GetCurrentGoals().ToArray())
