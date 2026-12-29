@@ -26,7 +26,7 @@ internal static partial class RoomChecks
 
     private static bool HubCatalogMatches(HashSet<string> shown)
     {
-        var expected = HubLessons.Concat(HubLayouts).ToArray();
+        var expected = HubLessons.Concat(HubLayouts).Append("ring").ToArray();
         bool same = shown.SetEquals(expected);
         if (!same)
             Room.Trace($"Hub missing={string.Join(",", expected.Except(shown))} unexpected={string.Join(",", shown.Except(expected))}");
@@ -94,7 +94,8 @@ internal static partial class RoomChecks
             for (int index = 0; index < PracticeCatalog.Count(group); index++)
             {
                 var entry = PracticeCatalog.At(group, index);
-                if (entry.Layout > 0)
+                // 整厅和戒指课会重新加载餐厅，各自验收换场、重练和离开。
+                if (entry.Layout > 0 || entry.Id == "ring")
                     continue;
                 yield return HubSelect(entry.Id);
                 bool entered = TourReady(entry);
@@ -115,7 +116,8 @@ internal static partial class RoomChecks
                     yield break;
             }
         }
-        var supported = System.Enum.GetValues(typeof(Course)).Cast<Course>().Where(course => course != Course.Doors);
+        var supported = System.Enum.GetValues(typeof(Course)).Cast<Course>()
+            .Where(course => course is not (Course.Doors or Course.Ring));
         Check($"tour covered {tested.Count} menu entries and {courses.Count} base lessons",
             tested.SetEquals(HubLessons) && courses.SetEquals(supported));
         yield return HubSelect("traps");

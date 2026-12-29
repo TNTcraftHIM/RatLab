@@ -145,6 +145,9 @@ namespace RatLab.Practice
                     if (mobile)
                         row.T("station");
                     break;
+                case Course.Ring:
+                    row.G("ring.start");
+                    break;
                 case Course.Swap:
                     row.G("swap");
                     break;

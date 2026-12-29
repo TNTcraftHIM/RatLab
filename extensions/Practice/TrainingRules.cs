@@ -6,7 +6,7 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix, Wisp, Ring
 }
 
 internal enum TaskLesson { None, Candles, CoffeeReturn, LastCall }
@@ -83,6 +83,22 @@ internal static class TrainingRules
     }
 
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
+
+    // 借用两个原案的空台面。只改本课的盒位，巡览抽到同一行仍按原表摆放。
+    internal static int RingLayout(bool kitchen) => Seating.Compose(0, kitchen ? 5 : 1);
+
+    internal static int RingSite(Course course, int layout)
+    {
+        if (course == Course.Ring)
+        {
+            if (layout == RingLayout(false))
+                return 10;
+            if (layout == RingLayout(true))
+                return 7;
+        }
+        return Seating.Site(layout, 3);
+    }
+
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
     public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
     public static bool HunterCourse(Course course, ChefStyle style) =>

@@ -33,12 +33,12 @@ internal sealed class PracticeEntry
         Layout = layout;
     }
 
-    // 整张餐厅在抽签前布置，跨入或离开时等原版换场，普通课程仍在本场切换。
+    // 整张餐厅和戒指课要换场，普通课程仍在本场切换。
     internal bool Enter()
     {
         if (!Room.Ready)
             return false;
-        return Layout != 0 || ReorderLab.Requested ? Room.ChangeMap(this) : _enter() && IsCurrent;
+        return Room.NeedsReload(this) ? Room.ChangeMap(this) : _enter() && IsCurrent;
     }
 }
 
@@ -47,6 +47,7 @@ internal static class PracticeCatalog
     internal static readonly TextTable Copy = new(typeof(PracticeCatalog), "catalog");
     private static readonly PracticeEntry CustomMap = Drawing("practice", "Practice");
     private static readonly Random ExileDraw = new();
+    internal static readonly PracticeEntry Ring = Basic("ring", Course.Ring);
 
     private static readonly (string Name, PracticeEntry[] Items)[] Groups =
     {
@@ -99,7 +100,8 @@ internal static class PracticeCatalog
             Basic("toilets", Course.Toilets),
             Basic("computer", Course.Computer),
             Basic("layout", Course.Layout),
-            Drill("phone-relay", Title("phone-relay"), () => PhoneRelay.Active, Room.StartPhoneRelay)
+            Drill("phone-relay", Title("phone-relay"), () => PhoneRelay.Active, Room.StartPhoneRelay),
+            Ring
         }),
         ("group.field", new[]
         {

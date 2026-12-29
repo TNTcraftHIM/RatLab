@@ -91,7 +91,11 @@ internal static partial class Restaurant
         int index = Station(goal);
         if (index == 0 || goal == GameGoal.HackComputer)
             return 0;
+#if RATLAB_PRACTICE
+        int site = index == 3 ? RatLab.Practice.RingRun.Site : Seating.Site(Layout, index);
+#else
         int site = Seating.Site(Layout, index);
+#endif
         var game = GameManager.instance;
         if (site == 0 || !game || game.CurrentGameState.Value != GameState.InGame)
             return 0;
