@@ -11,9 +11,9 @@ trick.try-burst	G  试六鼠分身      1  回原镜像	G  Six Decoys      1  Mi
 trick.back	G  回原镜像	G  Back to Mirror
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap
 burst.left	还剩 {0} 只假鼠    {1:F1} 秒	Decoys left  {0}    {1:F1}s
-burst.turn	你走它们就走，你停它们也停。试试转身、冲刺和跳跃	Walk, stop, turn, sprint or jump. The decoys copy you.
+burst.turn	向左或向右挪一小步，穿过假鼠。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.
 burst.send	空手站稳按 {0}，和假鼠围成一圈	Stand empty-handed. Press {0} to form a ring with the decoys.
-burst.hint	假鼠各朝一方，碰墙或遇到断面就会单独消失	Each faces a different way and vanishes at a wall or ledge.
+burst.hint	假鼠会镜像你的动作，碰墙或遇到断面就单独消失	Each decoy mirrors you until it hits a wall or ledge.
 hands.empty	先放下手里的东西	Put down what you're holding first
 mirror.land	落地后再试	Land first, then try again
 mirror.busy	先结束手上的操作	Finish your current action first

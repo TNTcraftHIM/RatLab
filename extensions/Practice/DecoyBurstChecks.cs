@@ -70,6 +70,7 @@ internal static partial class RoomChecks
             Check("a stationary caster no longer launches automatic runners",
                 Flat(rat.AllVisuals.position - start).magnitude < .02f &&
                 Enumerable.Range(0, 6).All(i => rays[i] && Flat(rays[i].position - born[i]).magnitude < .02f));
+            yield return CheckBurstWeave(rat.AllVisuals, start, heading, rays, born);
 
             Room.Select(Room.Current, trick: TrickLesson.Mode);
             yield return Delay(.5f);
@@ -101,6 +102,52 @@ internal static partial class RoomChecks
         }
     }
 
+    private static IEnumerator CheckBurstWeave(Transform body, Vector3 start, Vector3 heading, Transform[] rays, Vector3[] born)
+    {
+        var probe = new GameObject("Practice burst crossing").AddComponent<MirrorPoseProbe>();
+        try
+        {
+            // 先向右，再折返到左侧。两次都从按键时的中线量，不能靠绕圈把画面上的左右颠倒。
+            foreach (int sign in new[] { 1, -1 })
+            {
+                int index = sign > 0 ? 0 : 5;
+                var ray = rays[index];
+                var side = sign * Vector3.Cross(Vector3.up, heading);
+                float first = 0, gap = 0, nearest = float.PositiveInfinity, travel = 0, counter = 0;
+                float limit = Time.time + 1.4f;
+                DrillInput.Move = sign * Vector2.right;
+                void Read()
+                {
+                    if (!ray || !ray.gameObject.activeInHierarchy)
+                        return;
+                    var separation = ray.position - body.position;
+                    gap = Vector3.Dot(separation, side);
+                    if (float.IsPositiveInfinity(nearest))
+                        first = gap;
+                    nearest = Mathf.Min(nearest, separation.magnitude);
+                    travel = Vector3.Dot(body.position - start, side);
+                    counter = Vector3.Dot(born[index] - ray.position, side);
+                }
+                while (ray && travel < .26f && Time.time < limit)
+                {
+                    probe.Sample = Read;
+                    yield return null;
+                }
+                Room.Trace($"Burst cross route={index} gap={first:F3}->{gap:F3} nearest={nearest:F3} " +
+                    $"caster={travel:F3} counter={counter:F3}");
+                Check($"the caster and decoy {index} move against each other, meet and exchange sides",
+                    ray && ray.gameObject.activeInHierarchy && first > .1f && gap < -.1f &&
+                    nearest < .08f && travel > .22f && counter > .1f);
+            }
+            Snapshot("burst-cross");
+        }
+        finally
+        {
+            DrillInput.Move = Vector2.zero;
+            Object.Destroy(probe.gameObject);
+        }
+    }
+
     private static IEnumerator CheckBurstControls(RatController rat, Quaternion[] turns)
     {
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
@@ -121,6 +168,9 @@ internal static partial class RoomChecks
             yield return Delay(.55f);
             var body = rat.AllVisuals;
             var origin = body.position;
+            // 独立参照：先反转施法时的横向分量，再转到各自的出生方向。转镜头不重设横轴。
+            var right = Vector3.Cross(Vector3.up, rat.FirstPersonCameraPosition.forward).normalized;
+            Vector3 Mirror(int i, Vector3 v) => turns[i] * (v - 2f * Vector3.Dot(v, right) * right);
             rat.TauntServerRpc();
             var group = DecoyBurst.View;
             Check("the burst movement trial starts with all six routes", group && DecoyBurst.Count == 6);
@@ -156,16 +206,18 @@ internal static partial class RoomChecks
                     {
                         var ray = rays[i];
                         var delta = ray.position - previous[i];
-                        var expected = born[i] + turns[i] * (real - origin);
+                        var expected = born[i] + Mirror(i, real - origin);
+                        var facing = Quaternion.LookRotation(Mirror(i, body.forward), Mirror(i, body.up));
                         position = Mathf.Max(position, Vector3.Distance(ray.position, expected));
-                        angle = Mathf.Max(angle, Quaternion.Angle(ray.rotation, turns[i] * body.rotation));
-                        speed = Mathf.Max(speed, (delta - turns[i] * (real - prior)).magnitude / dt);
+                        angle = Mathf.Max(angle, Quaternion.Angle(ray.rotation, facing));
+                        speed = Mathf.Max(speed, (delta - Mirror(i, real - prior)).magnitude / dt);
                         previous[i] = ray.position;
                     }
                     int compared = 0;
                     foreach (var (source, copies) in parts)
                     {
-                        if (copies.Any(f => !f || !f.sharedMesh || f.sharedMesh != copies[0].sharedMesh))
+                        if (copies.Any(f => !f || !f.sharedMesh || f.sharedMesh != copies[0].sharedMesh ||
+                            !f.TryGetComponent<MeshRenderer>(out var renderer) || !renderer.enabled))
                             return;
                         source.BakeMesh(scratch, useScale: false);
                         var vertices = scratch.vertices;
@@ -179,13 +231,13 @@ internal static partial class RoomChecks
                             var matrix = copies[i].transform.localToWorldMatrix;
                             for (int v = 0; v < vertices.Length; v++)
                                 pose = Mathf.Max(pose, Vector3.Distance(matrix.MultiplyPoint3x4(frame[v]),
-                                    rays[i].position + turns[i] * vertices[v]));
+                                    rays[i].position + Mirror(i, vertices[v])));
                             compared += vertices.Length;
                         }
                     }
                     Room.Trace($"Burst {stage} routes={rays.Length} travel={real - origin:F3} v={(real - prior).magnitude / dt:F3} " +
                         $"positionError={position:F5} speedError={speed:F5} angleError={angle:F3} poseError={pose:F5} vertices={compared}");
-                    Check("six copies match the caster's displacement, speed, facing and mesh during " + stage,
+                    Check("six copies mirror the caster's displacement, speed, facing and mesh during " + stage,
                         position < .012f && speed < .05f && angle < 1f && pose < .008f);
                     prior = real;
                     last = Time.time;

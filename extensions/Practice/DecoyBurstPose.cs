@@ -17,9 +17,8 @@ internal sealed class DecoyBurstPose
         _model = new GameObject("RatLab · 共用鼠姿").transform;
         _model.SetParent(parent, false);
         _model.gameObject.SetActive(false);
+        // 保留 Mirror 在根节点的横向反转，让烘焙好的躯干、四肢和帽子一起左右对调。
         _pose = StandIn.Mirror(_model, rat);
-        // 镜像只在根节点反转横轴。六路按各自的角度转动，保留真人左右手和帽子的朝向。
-        _model.localScale = rat.AllVisuals.lossyScale;
     }
 
     internal void Attach(Transform target)

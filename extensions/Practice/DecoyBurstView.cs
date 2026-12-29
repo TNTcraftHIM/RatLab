@@ -10,7 +10,7 @@ internal sealed class DecoyBurstView : MonoBehaviour
     {
         internal Transform Anchor;
         internal Vector3 Ground;
-        internal Quaternion Turn;
+        internal Vector3 Normal;
     }
 
     internal const float Spacing = .30f;
@@ -37,7 +37,9 @@ internal sealed class DecoyBurstView : MonoBehaviour
         for (int i = 0; i < _routes.Length; i++)
         {
             ref var route = ref _routes[i];
-            route.Turn = Quaternion.Euler(0, 360f * (i + 1) / (_routes.Length + 1), 0);
+            // 真人与各出生点的弦中垂线平分圆心角。镜面固定，横移时会逐个穿过分身。
+            float axis = yaw + 180f * (i + 1) / (_routes.Length + 1);
+            route.Normal = Quaternion.Euler(0, axis, 0) * Vector3.right;
             // 出生也必须从真人脚底走得通，不能从墙背后的圆心绕过阻挡。
             route.Ground = origin;
         }
@@ -51,19 +53,21 @@ internal sealed class DecoyBurstView : MonoBehaviour
         var position = body.position;
         if (_rat.IsGroundedOrClimbing && MirrorGround.Floor(position, out var floor))
             _sourceFloor = floor.point.y;
-        // 每路只旋转水平分量。离地高度随真人跳起或落地，真人跌到下层时假鼠仍不能沉入本层。
+        // 只镜像水平位移。离地高度随真人跳起或落地，真人跌到下层时假鼠仍不能沉入本层。
         float height = Mathf.Max(_standingHeight, position.y - _sourceFloor);
         var center = transform.position;
         var radius = position - center;
         radius.y = 0;
-        var rotation = body.rotation;
+        var forward = body.forward;
+        var up = body.up;
         for (int i = 0; i < _routes.Length; i++)
         {
             ref var route = ref _routes[i];
             if (!spawn && !route.Anchor)
                 continue;
-            var point = center + route.Turn * radius;
-            if (Advance(ref route, point, route.Turn * rotation, height, i))
+            var point = center + Vector3.Reflect(radius, route.Normal);
+            var facing = Quaternion.LookRotation(Vector3.Reflect(forward, route.Normal), Vector3.Reflect(up, route.Normal));
+            if (Advance(ref route, point, facing, height, i))
                 continue;
             if (!route.Anchor)
                 continue;
