@@ -35,13 +35,14 @@ duel.empty-stun	弹尽掉枪 · 眩晕 {0:0.0} 秒	Out of ammo · Gun dropped ·
 duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.
 duel.missed	时间到，快鼠逃脱	Time's up. The rat got away.
 duel.reward	重练或离开时会收回没用掉的奖励弹	Unused bonus ammo is removed on retry or exit.
-orders.memory	记单 · 30 秒内记住 3、5、7 个方向	Memory · Repeat sets of 3, 5 and 7 in 30s
-orders.tempo	跟按 · 30 秒内跟上 4、6、8 拍	Tempo · Match sets of 4, 6 and 8 in 30s
-orders.remember	等箭头消失再按，记错就重看本组	Wait for the arrows to vanish. A mistake replays the set.
-orders.follow	逐组加速。按错退一步换题，漏按重试当前拍	Each set speeds up. A wrong key changes cues. A miss repeats.
+orders.memory	记单 · 3、5、7 个方向    失误 {0}/{1}	Memory · Sets of 3, 5, 7    Mistakes {0}/{1}
+orders.tempo	跟按 · 4、6、8 拍    失误 {0}/{1}	Tempo · Sets of 4, 6, 8    Mistakes {0}/{1}
+orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 hunger.
+orders.follow	跟着亮键按。按错或漏拍一次扣 20 点饱食度	Follow the lit key. A wrong key or missed beat costs 20 hunger.
 orders.keys	每按一下都要松开 · G 切换模式	Release between inputs · G Switch mode
-orders.win	三组完成 · 满腹回到原地	All 3 sets cleared · Back with full hunger
-orders.timeout	时间到 · 回到原地，饱食度还剩 {0}%	Time's up · Back with {0}% hunger
+orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% hunger
+orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% hunger
+orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% hunger left
 orders.again	G 切换模式	G Switch mode
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
 orders.card-watch	先看，别按	Watch only

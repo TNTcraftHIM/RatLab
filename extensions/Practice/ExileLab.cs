@@ -6,7 +6,6 @@ namespace RatLab.Practice;
 
 internal static class ExileLab
 {
-    private const float MissCost = .20f;
     private static string _result;
     private static float _landed;
     private static bool _gap;
@@ -96,7 +95,7 @@ internal static class ExileLab
         int before = Game.Misses;
         Game.Tick(Time.deltaTime, bounds.min.y - deck, bounds.max.y - deck);
         if (Game.Misses > before)
-            ExileRound.Spend((Game.Misses - before) * MissCost);
+            ExileRound.Spend(Game.Misses - before);
         BanishCourse.Draw(Game);
 
         // 最后一格先滑下木台。第三次被绊和实际落入熔岩相隔数个物理步。
@@ -115,7 +114,7 @@ internal static class ExileLab
     {
         if (!WaitingForRope)
             return;
-        ExileRound.Spend((RopeRound.Limit - Game.Misses) * MissCost);
+        ExileRound.Spend(RopeRound.Limit - Game.Misses);
         Return("exile.leave");
     }
 

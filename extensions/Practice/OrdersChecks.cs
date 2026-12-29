@@ -116,6 +116,11 @@ internal static partial class RoomChecks
         yield return null; // 切换状态的下一帧才能读到 LateUpdate 刷新的画布。
     }
 
+    private static bool OrderCost(OrdersRound game, int errors) =>
+        OrdersLab.Running && game.Errors == errors && !OrdersLab.Rat.CanControlCharacter() &&
+        Mathf.Abs(OrdersLab.Rat.HungerAmountVar.Value - (.65f - .20f * errors)) < .001f &&
+        HubLabel("Goal") == Room.Lessons.Format(game.Memory ? "orders.memory" : "orders.tempo", errors, 3);
+
     private static IEnumerator OrderMistake(OrdersRound game, RatController rat)
     {
         var seen = ReadOrderBoard(game, "orders.card-watch");
@@ -145,12 +150,12 @@ internal static partial class RoomChecks
             game.Errors == 0 && !rat.CanControlCharacter() && LayoutDrills.Flat(TrialFeet(rat) - start).magnitude < .02f &&
             ReadOrderBoard(game) != null);
         yield return OrderInput.Tap(OrderKeys[(seen[1] + 1) % 4]);
-        Check("orders wrong second key shows a retry without revealing the answer",
-            game.Retrying && !game.Late && game.Index == 1 && game.Errors == 1 &&
+        Check("orders wrong second key costs 20 points and retries without revealing the answer",
+            game.Retrying && !game.Late && game.Index == 1 && OrderCost(game, 1) &&
             Mathf.Approximately(game.Window, .8f) && ReadOrderBoard(game, "orders.card-replay") != null);
         TrialSnapshot("orders-wrong");
         yield return WaitOrderCard(game);
-        Check("orders replays the same group from the start", game.Showing && game.Index == 0 &&
+        Check("orders replays the same group without charging again", OrderCost(game, 1) && game.Showing && game.Index == 0 &&
             game.Group == 1 && ReadOrderBoard(game)?.SequenceEqual(seen) == true);
     }
 
@@ -160,13 +165,14 @@ internal static partial class RoomChecks
         int errors = game.Errors;
         int first = game.Sequence[0];
         yield return OrderInput.Tap(OrderKeys[(current + 1) % 4]);
-        bool paused = game.Retrying && !game.Late && game.Index == 2 && game.Errors == errors + 1 &&
+        bool paused = game.Retrying && !game.Late && game.Index == 2 && OrderCost(game, errors + 1) &&
             Mathf.Approximately(game.Window, .95f) && ReadOrderBoard(game, "orders.card-back") != null;
         Check("orders wrong third key marks the mistake and announces a one-step rollback", paused);
         if (!paused)
             yield break;
         yield return WaitOrderCard(game);
-        Check("orders wrong key goes back one slot, preserving the first one", game.Group == 1 && game.Index == 1 &&
+        Check("orders wrong key costs 20 points once and goes back one slot", OrderCost(game, errors + 1) &&
+            game.Group == 1 && game.Index == 1 &&
             game.Sequence[0] == first && ReadOrderBoard(game, "orders.card-follow")?[1] >= 0);
     }
 
@@ -191,17 +197,18 @@ internal static partial class RoomChecks
         bool late = game.Late && game.Errors == errors + 1 && game.Index == 1 &&
             seconds >= expected - .02f && seconds <= expected + Time.deltaTime + .03f;
         Check($"orders group {game.Group} second cue expires after {seconds:F3}s, expected {expected:F2}s", late);
-        if (!late)
+        if (!late || errors == 2)
             yield break;
         yield return null;
-        Check("orders late cue shows a pause without disclosing a direction",
+        Check("orders late cue costs 20 points and pauses without disclosing a direction", OrderCost(game, errors + 1) &&
             Mathf.Approximately(game.Window, .95f) && ReadOrderBoard(game, "orders.card-late") != null);
         yield return WaitOrderCard(game);
         Check($"orders group {game.Group} missed beat retries the same cue without rolling back",
-            !game.Retrying && game.Index == 1 && ReadOrderBoard(game, "orders.card-follow")?[1] == board[1]);
+            OrderCost(game, errors + 1) && !game.Retrying && game.Index == 1 &&
+            ReadOrderBoard(game, "orders.card-follow")?[1] == board[1]);
     }
 
-    private static IEnumerator CompleteOrders(OrdersRound game)
+    private static IEnumerator PlayOrders(OrdersRound game, bool missEachGroup = false)
     {
         var sets = game.Memory ? MemorySets : TempoSets;
         for (int group = 1; group <= sets.Length; group++)
@@ -236,7 +243,7 @@ internal static partial class RoomChecks
                     Check($"orders group {group} slot {i + 1} displays the expected cues", false);
                     yield break;
                 }
-                if (!game.Memory && group == 1 && i == 2 && !triedWrongKey)
+                if (!game.Memory && !missEachGroup && group == 1 && i == 2 && !triedWrongKey)
                 {
                     int before = _failed;
                     yield return WrongTempoKey(game, board[i]);
@@ -255,8 +262,13 @@ internal static partial class RoomChecks
                 Check($"orders {group}.{i + 1} {key} advances once", advanced);
                 if (!advanced)
                     yield break;
-                if (!game.Memory && i == 0)
+                // 通关局最后一组漏拍，另开一局逐组漏拍，第三次应直接回场。
+                if (!game.Memory && i == 0 && (missEachGroup || group == 3))
+                {
                     yield return MissTempoBeat(game, seconds);
+                    if (missEachGroup && group == 3)
+                        yield break;
+                }
                 i++;
             }
         }
@@ -274,13 +286,13 @@ internal static partial class RoomChecks
             OrdersLab.Remaining is > 28.5f and <= 30f && Mathf.Abs(rat.HungerAmountVar.Value - .65f) < .001f &&
             GameObject.Find(OrdersRoom) && VisualAnchor(GameObject.Find(AnchorName)) && TrialGhosts() == 0 &&
             !rat.CanControlCharacter() && rat.CharacterController.isGrounded && OrdersView.Visible;
-        bool Returned(GameObject shadow, Vector3 home, bool won)
+        bool Returned(GameObject shadow, Vector3 home, string result, int errors, int hunger)
         {
             var goal = screen.transform.Find("Room practice/Goal")?.GetComponent<TextMeshProUGUI>();
-            return !shadow && !OrdersLab.Running && OrdersLab.Won == won && !OrdersView.Visible &&
-                !GameObject.Find(OrdersRoom) && ReturnedFromExile(rat, home, won ? 1f : .30f) &&
-                goal && goal.isActiveAndEnabled && goal.text ==
-                (won ? Room.Lessons["orders.win"] : Room.Lessons.Format("orders.timeout", 30));
+            return !shadow && !OrdersLab.Running && OrdersLab.Won == (result == "orders.win") &&
+                OrdersLab.Game?.Errors == errors && !OrdersView.Visible && !GameObject.Find(OrdersRoom) &&
+                ReturnedFromExile(rat, home, hunger / 100f) && goal && goal.isActiveAndEnabled &&
+                goal.text == Room.Lessons.Format(result, hunger);
         }
         try
         {
@@ -312,17 +324,60 @@ internal static partial class RoomChecks
                 var home = OrdersLab.Origin;
                 if (memory)
                     yield return OrderMistake(game, rat);
-                yield return CompleteOrders(game);
+                yield return PlayOrders(game);
                 yield return Delay(.25f);
-                Check($"orders memory={memory} returns to the restaurant full with no shadow", Returned(shadow, home, true));
+                int hunger = memory ? 45 : 25;
+                Check($"orders memory={memory} win keeps {hunger}% hunger and clears the shadow",
+                    Returned(shadow, home, "orders.win", memory ? 1 : 2, hunger));
             }
             if (OrdersLab.Won)
                 TrialSnapshot("orders-win");
-            float started = Time.time;
             yield return OrderInput.Tap(Key.R);
             bool retry = Ready(false);
             Check("orders R after a win preserves the paced mode and restarts its clock", retry);
             if (!retry)
+                yield break;
+            var tempoShadow = GameObject.Find(AnchorName);
+            var tempoHome = OrdersLab.Origin;
+            yield return PlayOrders(OrdersLab.Game, missEachGroup: true);
+            yield return Delay(.25f);
+            Check("orders third missed beat returns early at 5% hunger", OrdersLab.Remaining > 0f &&
+                Returned(tempoShadow, tempoHome, "orders.fail", 3, 5));
+            TrialSnapshot("orders-fail");
+
+            yield return OrderInput.Tap(Key.G);
+            bool memoryReady = Ready(true);
+            Check("orders G after three misses resets memory to 65% and zero errors", memoryReady);
+            if (!memoryReady)
+                yield break;
+            var memoryShadow = GameObject.Find(AnchorName);
+            var memoryHome = OrdersLab.Origin;
+            var recall = OrdersLab.Game;
+            for (int error = 1; error <= 3; error++)
+            {
+                var board = ReadOrderBoard(recall, "orders.card-watch");
+                if (board == null || board[0] < 0)
+                {
+                    Check("orders memory shows the first direction before a deliberate miss", false);
+                    yield break;
+                }
+                yield return WaitOrderCard(recall);
+                yield return OrderInput.Tap(OrderKeys[(board[0] + 1) % 4]);
+                if (error == 3)
+                    break;
+                Check($"orders memory mistake {error} charges once", recall.Retrying && OrderCost(recall, error));
+                yield return WaitOrderCard(recall);
+            }
+            yield return Delay(.25f);
+            Check("orders third wrong memory key returns early at 5% hunger", OrdersLab.Remaining > 0f &&
+                Returned(memoryShadow, memoryHome, "orders.fail", 3, 5));
+
+            // 记单回忆没有单拍倒计时，可实际等到总时限，验证总超时只扣一次。
+            float started = Time.time;
+            yield return OrderInput.Tap(Key.R);
+            bool timeoutReady = Ready(true);
+            Check("orders R after three mistakes restores the full clock and 65% hunger", timeoutReady);
+            if (!timeoutReady)
                 yield break;
             var last = GameObject.Find(AnchorName);
             var origin = OrdersLab.Origin;
@@ -330,8 +385,9 @@ internal static partial class RoomChecks
                 yield return null;
             float elapsed = Time.time - started;
             yield return Delay(.25f);
-            Check($"orders timeout after {elapsed:F3}s returns alive at 30% hunger and clears the shadow",
-                elapsed is >= 29.9f and < 31f && OrdersLab.Remaining == 0f && Returned(last, origin, false));
+            Check($"orders timeout after {elapsed:F3}s charges once and returns alive at 45% hunger",
+                elapsed is >= 29.9f and < 31f && OrdersLab.Remaining == 0f &&
+                Returned(last, origin, "orders.timeout", 1, 45));
             if (OrdersLab.Remaining == 0f)
                 TrialSnapshot("orders-timeout");
             for (int i = 0; i < OrderAxes.Length; i++)
@@ -351,9 +407,9 @@ internal static partial class RoomChecks
                 yield return Delay(.32f);
             }
             // 从进行中的记单直接切回普通练习，先验实际快捷键清场，再做自检兜底清理。
-            yield return OrderInput.Tap(Key.G);
+            yield return OrderInput.Tap(Key.R);
             var active = GameObject.Find(AnchorName);
-            Check("orders G after timeout returns to the first memory set", Ready(true));
+            Check("orders R after timeout returns to the first memory set", Ready(true));
             yield return OrderInput.Tap(Key.Digit1);
             Check("orders shortcut exits the live trial", !active && Room.Trial == ChefTrial.None &&
                 Room.Current == Course.Sprint && OrdersLab.Game == null && !OrdersView.Visible && rat.CanControlCharacter());

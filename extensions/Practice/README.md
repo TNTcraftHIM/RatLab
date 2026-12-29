@@ -73,9 +73,12 @@
 
 默认加速，按 **T** 依次切到极限、普通、加速。**T** 和 **R** 都保留跳绳或跳缝模式。
 
-**跟按**依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。记单和跟按都要松开方向再按下一次。
+**记单和跟按**都要松开方向再按下一次。记单按错就重看本组。按 **G** 切到跟按，依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。
 
-两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**跳绳和跳缝每错一次立即扣 20 点饱食度**，练习从 65% 起步，依次变为 45%、25%、5%。过关保留剩余饱食度，G 放弃补扣到三次，按 R、T 或 Y 重新开始不罚。记单仍是通关吃饱、超时扣 35 点。两课的饱食度都能扣到 0%，归零后沿用原版 30 秒饥饿计时。
+两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**每次失误立即扣 20 个百分点饱食度，累计三次回场。** 练习从 65% 起步，依次降到 45%、25%、5%。过关保留剩余饱食度。饱食度可以降到 0%，归零后沿用原版 30 秒饥饿计时。
+
+- **记单与跟按**　按错或漏拍各算一次，换组后继续累计。时间到只再算一次失误，立即回场。例如，之前按错一次，超时后共计两次，剩 25% 饱食度。最后一拍和总倒计时同时到期也只扣一次。
+- **跳绳与跳缝**　碰绳算一次失误。按 **G** 放弃补扣到三次，按 **R**、**T** 或 **Y** 重新开始不罚。
 
 </details>
 
@@ -316,7 +319,10 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
-Both Exile trials allow up to 30 seconds. A translucent rat stays at your starting spot. In both rope modes each hit immediately costs 20 hunger points. You start at 65% and can drop to 45%, 25% and 5%. You keep the remaining hunger on success. **G** counts as three total hits, while **R**, **T** and **Y** restart for free. In Memory & tempo, success fills your hunger bar and a timeout costs 35 points. Hunger can reach zero in both drills. The game's usual 30-second starvation timer still applies.
+Both Exile trials last up to 30 seconds. A translucent rat stays at your starting spot. **Each mistake immediately costs 20 hunger points. The third sends you back.** You start at 65% and drop to 45%, 25% and 5%. You keep the remaining hunger on success. At zero hunger, the game's usual 30-second starvation timer applies.
+
+- **Memory & tempo** Each wrong key or missed beat counts once across all three sets. Running out of time adds one mistake and sends you back. For example, one wrong key followed by a timeout leaves you at 25% hunger. If a beat and the 30-second timer expire together, you only pay once.
+- **Jump Rope & Gap Jump** Each hit counts as one mistake. Press **G** to give up for a total of three hits. **R**, **T** and **Y** restart for free.
 
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
 

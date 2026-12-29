@@ -23,9 +23,10 @@ internal static class OrdersLab
     internal static float Remaining => ExileRound.Remaining;
     internal static float Now => ExileRound.Seconds - Remaining;
 
-    internal static string Goal => Won ? Room.Lessons["orders.win"] :
-        Rat && Remaining <= 0f ? Room.Lessons.Format("orders.timeout", Mathf.RoundToInt(Rat.HungerAmountVar.Value * 100f)) :
-        Room.Lessons[_memory ? "orders.memory" : "orders.tempo"];
+    internal static string Goal => Game.Ended
+        ? Room.Lessons.Format(Won ? "orders.win" : Game.TimedOut ? "orders.timeout" : "orders.fail",
+            Mathf.RoundToInt(Rat.HungerAmountVar.Value * 100f))
+        : Room.Lessons.Format(_memory ? "orders.memory" : "orders.tempo", Game.Errors, OrdersRound.Limit);
     internal static string Hint => Room.Lessons[!Running ? "orders.again" : _memory ? "orders.remember" : "orders.follow"];
     internal static string Controls => Running ? Room.Lessons["orders.keys"] : string.Empty;
 
@@ -132,13 +133,19 @@ internal static class OrdersLab
     {
         if (!Running)
             return;
-        if (!ExileRound.Tick())
+        int before = Game.Errors;
+        // 总时限优先，同一帧不再判漏拍或错键。
+        if (ExileRound.Tick())
+            Game.Timeout();
+        else
         {
             var (pressed, held) = ReadMove(InputController.instance);
             Game.Tick(Now, pressed, held);
-            if (!Won)
-                return;
         }
+        if (Game.Errors > before)
+            ExileRound.Spend(Game.Errors - before);
+        if (!Game.Ended)
+            return;
         ExileRound.Return(Won);
         ClearRoom();
     }
