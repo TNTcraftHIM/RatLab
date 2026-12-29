@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$PluginVersion
+    [Parameter(Mandatory)][ValidateSet('0.0.30')][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path
@@ -54,7 +54,7 @@ foreach ($role in 'host','one') {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
         $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)"
-        $null = Read-ComboLine $role 0 'OK nine default mouse jobs, optional Wisp and six chef styles'
+        $null = Read-ComboLine $role 0 'OK ten mouse jobs and seven chef styles enabled by default'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count
@@ -110,7 +110,7 @@ for ($round = 1; $round -le $rounds; $round++) {
         if ($identity -and $identity -cne $line) { throw "Round $round map, actor, event or layout disagreement" }
         $identity = $line
         $cards = (($line -split ' cards=')[1] -split ' ')[0]
-        if (($cards -split ',') -cmatch '^100[1-5]$') { throw 'A custom goal entered the disabled expanded pool.' }
+        if (($cards -split ',') -cmatch '^100[1-7]$') { throw 'A custom goal entered the disabled expanded pool.' }
         $null = Read-ComboLine $role $round 'OK unmodified four-star five-card goal pool and expected native bell'
         $null = Read-ComboLine $role $round 'OK same geometry, task order, altar, bell, player IDs and epoch'
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'

@@ -14,14 +14,15 @@ public class PartyBudgetTests
     private static ulong[] Seats(int rats) => Enumerable.Range(0, rats).Select(id => (ulong)id).ToArray();
 
     [Fact]
-    public void EachRoomExampleFollowsTheRealDrawAndTheCurrentDefaults()
+    public void EachV25RoomExampleUsesItsOriginalNineRolePool()
     {
         var source = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("party-v25.csv");
         Assert.NotNull(source);
         using var reader = new StreamReader(source);
         Assert.NotNull(reader.ReadLine());
         var defaults = Tuning.Defaults;
-        var defaultRoles = JobDraw.Roles.Where(JobDraw.EnabledByDefault).ToArray();
+        static bool HistoricalRole(Job job) => job != Job.Wisp;
+        var defaultRoles = JobDraw.Roles.Where(HistoricalRole).ToArray();
         var random = new Random(2323);
         for (int total = 18; total <= Teams.MaxSeats; total++)
         {
@@ -45,7 +46,7 @@ public class PartyBudgetTests
             }, cells);
             for (int draw = 0; draw < 256; draw++)
             {
-                var all = JobDraw.Rats(seats, random.Next, fill: true).Values;
+                var all = JobDraw.Rats(seats, random.Next, HistoricalRole, fill: true).Values;
                 Assert.Equal(repeats, all.Count(JobDraw.CanRepeat));
                 foreach (var job in defaultRoles)
                 {
@@ -57,7 +58,7 @@ public class PartyBudgetTests
                 }
                 foreach (int limit in new[] { 3, 6 })
                 {
-                    var roles = JobDraw.Rats(seats, random.Next, slots: limit).Values;
+                    var roles = JobDraw.Rats(seats, random.Next, HistoricalRole, slots: limit).Values;
                     var groups = roles.Where(j => j != Job.None).GroupBy(JobDraw.Duty).ToArray();
                     Assert.Equal(3, groups.Length);
                     Assert.All(groups, group => Assert.Equal(limit / 3, group.Count()));

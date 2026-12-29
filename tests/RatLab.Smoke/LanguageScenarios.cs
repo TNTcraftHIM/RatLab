@@ -49,10 +49,12 @@ internal static partial class Scenarios
                 names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd" &&
-                names["style.gunslinger"] == "Gunslinger",
+                names["style.gunslinger"] == "Gunslinger" && names["style.exile"] == "Exiler",
                 "the advanced assembly embeds both its HUD and role names");
             var intro = new TextTable(_advanced.GetType(), "intro");
             var choice = new TextTable(_advanced.GetType(), "choice");
+            Require(choice["style.exile"].Contains("Banish") && hud["action.exile"] == "Banish" &&
+                intro.Format("style.exile", "RT").Contains("RT"), "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("bullet") &&
                 intro.Format("style.gunslinger", "Shift").Contains("Shift") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("Fire") &&
@@ -77,6 +79,9 @@ internal static partial class Scenarios
                 hud["listen.exposed"].Contains("after listening") && hud.Format("chef.listen", 1.8, 1.5).Contains("1.5"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
+            Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
+                intro.Format("style.exile", "左 Shift").Contains("左 Shift") && hud["action.exile"] == "放逐",
+                "the same Exiler controls follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
                 intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
                 hud.Format("duel.active", 10, 3).Contains("剩 3 发") && hud["duel.win"].Contains("普通子弹") &&
@@ -184,6 +189,19 @@ internal static partial class Scenarios
         CheckLine("job.wildcard");
         CheckLine("job.glide-only");
 
+        var exile = intro.Format("style.exile.tip", null, null, ExileState.MissCost * 100f);
+        Require(exile.Contains(chinese ? "跳缝" : "Gap Jump") && exile.Contains(chinese ? "方向挑战" : "Direction Challenge") &&
+            exile.Contains(chinese ? "各半" : "50/50") && exile.Contains("20%") && exile.Contains(chinese ? "3 次" : "3 misses"),
+            "the Exiler sends a rat to one of two equally likely challenges with the same cost and miss limit");
+        var glide = intro.Format("job.glider", "[Jump]", "[Sprint]");
+        var glideOnly = intro.Format("job.glide-only", "[Jump]");
+        Require(glide.Contains("[Jump]") && glide.Contains("[Sprint]") &&
+            glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
+            glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
+            glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
+        Require(intro.Format("job.wisp", "[Sprint]").Contains("[Sprint]") &&
+            intro["job.wisp.tip"].Contains(chinese ? "进度" : "progress"),
+            "Wisp holds Sprint while still and fades back into view as a rescue progresses");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 17);
         Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
@@ -197,9 +215,8 @@ internal static partial class Scenarios
             "the Warden sends a robot chef, shares its sound cues and can return to it");
         Require(intro.Format("job.none.tip", "[Taunt]").Contains("[Taunt]") &&
             intro.Format("job.wildcard", null, null, 41).Contains("41") &&
-            intro.Format("job.glide-only", "[Jump]").Contains("[Jump]") &&
             intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
-            "ordinary rats, Wildcards, Gliders without a sprint bonus and Brawlers use the current keys and rules");
+            "ordinary rats, Wildcards and Brawlers use the current keys and rules");
     }
 
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)
@@ -220,7 +237,7 @@ internal static partial class Scenarios
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
-            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && !UiProbe.Toggles["Wisp"] && UiProbe.Toggles.Count == 10 &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Wisp"] && UiProbe.Toggles.Count == 10 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -246,10 +263,17 @@ internal static partial class Scenarios
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0 &&
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 7 && UiProbe.Steps.Count == 0 &&
             UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
-            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] && !UiProbe.Toggles["Gunslinger"],
-            "the English style list preserves five enabled switches and the opt-in Gunslinger");
+            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] &&
+            UiProbe.Toggles["Gunslinger"] && UiProbe.Toggles["Exiler"],
+            "the English style list enables all seven styles by default");
+        OpenFeature("Exiler");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
+            UiProbe.Notes.Contains(settings["chef.exile-return"]) && settings["chef.exile-return"].Contains("20%") &&
+            !Draw("Reset this page"),
+            "the English Exiler detail covers the deadline and return");
+        BackToPage("Chef Styles");
         OpenFeature("Gunslinger");
         Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
             UiProbe.Notes.Exists(note => note.Contains("3 shots in 10s") && note.Contains("stunned for 3s")) && !Draw("Reset this page"),
@@ -301,11 +325,12 @@ internal static partial class Scenarios
         Require(!UiProbe.Buttons.Contains("Task Variants") && !Draw("Task Variants"),
             "the English page cannot open experimental settings");
         OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+        Require(UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["Prioritize extra tasks"] &&
             UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
-            UiProbe.Toggles["Both toilets"] && UiProbe.Notes.Exists(n => n.Contains("Selected 2/2")) &&
+            UiProbe.Toggles["Both toilets"] && UiProbe.Toggles[HeistEnglish] &&
+            UiProbe.Notes.Contains(settings["pool.heist-note"]) && UiProbe.Notes.Exists(n => n.Contains("Selected 3/3")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && Draw("Both toilets") && !MatchOption("GoalToilets").Value,
-            "the English task page lists only the two approved tasks and priority");
+            "the English task page lists all three tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
         Require(UiProbe.Notes.Contains("扩展任务池") && !UiProbe.Toggles["堵住男女厕马桶"] &&

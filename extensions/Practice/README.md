@@ -58,6 +58,8 @@
 
 随机放逐抽到跳绳时只练单绳。换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
+**联机放逐者**空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。枪手仍须持枪瞄准，发起的是决斗。
+
 **试 v29 的职业操作**
 
 - **厨师 → 守望者**　空手按 **左 Shift** 放出机器厨师。它会巡逻、追鼠、报警，但不能抓鼠。空手再按一次 **左 Shift** 折返到它身边。按 **Y** 换到鼠视角试着躲开警报。
@@ -98,7 +100,7 @@
 
 | 分类 | 练习 | 怎么试 |
 | --- | --- | --- |
-| 老鼠 | 幽影鼠 · 开笼显形 | 快跑后慢走、停下，观察可见度。对准笼门按住交互键，看看开笼时的变化 |
+| 老鼠 | 幽影鼠 · 开笼显形 | 站定按住冲刺键，将可见度降至 0%。对准笼门按住交互键，观察可见度随救援进度升高 |
 | 老鼠 | 欺诈师 · 六鼠分身 | 空手落地按 F。G 在六鼠分身、镜像换身、镜像围圈之间轮换，R 重练当前玩法 |
 | 老鼠 | 飞鼠 | 空手按 T 到墙脚，按住 W 爬墙。松开方向停爬，按跳跃蹬开。按 G 到空中，下落时按住跳跃和方向滑翔，再按住 Shift 冲刺 |
 | 老鼠 | 爆发与挣脱 | 被抱时连按 F，格斗家在同一次被抱中累计 10 次有效输入就能挣脱。R 重练，G 让厨师放手，自由时按 F 主动爆发 |
@@ -265,7 +267,7 @@
 
 飞鼠空手朝竖直墙面走就能爬升，每秒上升 1.2 个游戏单位。爬墙按原版冲刺速度消耗体力，同时冲刺也只扣一次。松开方向就停止爬升。爬墙时按跳跃蹬开，消耗 25% 体力。
 
-选「老鼠 → 飞鼠」后按 **G**，下落时按住跳跃和方向。滑翔每秒下降 0.6 个游戏单位，水平推力比普通空中移动高 25%，每秒消耗 18% 体力。再按住 **Shift**，水平推力比原版冲刺高 70%，每秒总共消耗 38% 体力。松开跳跃或耗尽体力后，剩余落差大仍会按原版规则摔晕。
+选「老鼠 → 飞鼠」后按 **G**，下落时按住跳跃展翼。低头俯冲加速，抬头或后拉升高，失速时低头恢复。平视滑翔每秒下降 0.6 个游戏单位，水平推力比普通空中移动高 25%，每秒消耗 18% 体力。再按住 **Shift**，水平推力比原版冲刺高 70%，每秒总共消耗 38% 体力。松开跳跃或耗尽体力后，剩余落差大仍会按原版规则摔晕。
 
 通灵师有 16 秒储备，至少剩 4 秒才能离体，每次至少消耗 3 秒。身体装死时仍会被抓。距身体不超过 0.75、身体未被抱且无墙阻隔才能归位，手里物品会放下。归位后冷却 10 秒，再每 3 秒恢复 1 秒储备。耗尽倒计时还没回来，身体会死亡，你会留在当前幽灵里。
 
@@ -298,6 +300,8 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 - Gunslinger in this menu is a solo drill against a computer-controlled rat. The practice copy runs muted on display 2. It does not host a Steam lobby or save progress.
 
 **New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
+
+**Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning. The Gunslinger still needs a gun to start a duel.
 
 **Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
 

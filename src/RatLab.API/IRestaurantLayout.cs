@@ -2,7 +2,7 @@ using System;
 
 namespace RatLab.API;
 
-/// <summary>当前端已搬动的原餐厅。1 为后场，2 为前厅，3 为两处；0 沿用原场景。</summary>
+/// <summary>当前端实际使用的餐厅布局。0 为原场景，1 换后场，2 排前厅，3 两处都换，4 换后场并将长桌居中。随机时返回抽中的布局。</summary>
 public interface IRestaurantLayout
 {
     int ReorderLayout { get; }

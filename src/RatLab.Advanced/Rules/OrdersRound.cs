@@ -1,6 +1,6 @@
 using System;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal sealed class OrdersRound
 {

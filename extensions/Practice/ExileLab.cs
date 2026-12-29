@@ -1,4 +1,5 @@
 using System;
+using RatLab.Advanced;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -51,15 +52,11 @@ internal static class ExileLab
         // 随机放逐只抽原版跳绳，保留单独选课时的模式。
         Game = new RopeRound(seed, Pace, !Room.RandomExile && _gap);
         Room.Trace($"Rope seed={seed} pace={Pace} gap={Game.Gap}");
-        BanishCourse.Build(Game);
         // 让厨师练习的随机出生点不影响影子和回场站位。
         Exercises.Mice[0].TeleportTo(new Vector3(-3f, .125f, -8.5f), Quaternion.identity);
         Physics.SyncTransforms();
         ExileRound.Start(ChefTrial.Exile);
-        var body = Rat.CharacterController;
-        float height = body.transform.position.y - body.bounds.min.y + .02f;
-        Rat.TeleportTo(BanishCourse.Spawn + Vector3.up * height, Quaternion.Euler(5f, 0f, 0f));
-        Physics.SyncTransforms();
+        ExileStage.Build(Rat, Game);
     }
 
     internal static void Assist(Key key)
@@ -89,23 +86,14 @@ internal static class ExileLab
             return;
 
         bool expired = ExileRound.Tick();
-        var body = Rat.CharacterController;
-        var bounds = body.bounds;
-        float deck = BanishCourse.Spawn.y;
         int before = Game.Misses;
-        Game.Tick(Time.deltaTime, bounds.min.y - deck, bounds.max.y - deck);
+        bool done = ExileCourse.TickRope(Game, Rat, Time.deltaTime, ref _landed);
         if (Game.Misses > before)
             ExileRound.Spend(Game.Misses - before);
         BanishCourse.Draw(Game);
 
-        // 最后一格先滑下木台。第三次被绊和实际落入熔岩相隔数个物理步。
-        if (Game.Fell || Game.Won)
-        {
-            if (body.isGrounded && (!Game.Fell || bounds.min.y <= BanishCourse.LavaY + .04f))
-                _landed += Time.deltaTime;
-            if (_landed >= (Game.Fell ? .55f : .4f) || expired)
-                Return(!Game.Won ? "exile.lava" : Game.Gap ? "exile.gap.home" : "exile.home");
-        }
+        if (done || expired && (Game.Fell || Game.Won))
+            Return(!Game.Won ? "exile.lava" : Game.Gap ? "exile.gap.home" : "exile.home");
         else if (expired)
             Leave();
     }
@@ -121,14 +109,14 @@ internal static class ExileLab
     private static void Return(string result)
     {
         _result = result;
+        ExileStage.Clear();
         ExileRound.Return(Game.Won);
-        BanishCourse.Clear();
     }
 
     internal static void End()
     {
         Game = null;
-        BanishCourse.Clear();
+        ExileStage.Clear();
         ExileRound.End();
         _result = null;
     }

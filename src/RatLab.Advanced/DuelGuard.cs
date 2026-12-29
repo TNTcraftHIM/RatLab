@@ -8,9 +8,12 @@ namespace RatLab.Advanced;
 internal static class DuelGuard
 {
     // 射线已核对两人的控制权。只在房主准备开场时查读条，不把能放下的物品当成阻碍。
-    internal static bool CanEnter(ChefController chef, RatController rat)
+    internal static bool CanEnter(ChefController chef, RatController rat) =>
+        Duel.CanChallenge(chef) && CanLeave(chef, rat);
+
+    internal static bool CanLeave(ChefController chef, RatController rat)
     {
-        if (!Duel.CanChallenge(chef) || Duel.Stunned(chef) || !RatStatus.CanLocate(rat) ||
+        if (Duel.Stunned(chef) || !RatStatus.CanLocate(rat) ||
             Puppet.IsActor(rat) || rat == Projection.Body || rat.TeleporterFadeProgress > .05f ||
             rat.GetCurrentDeathZone() || !RatStatus.CanDropForMove(rat))
             return false;
@@ -28,7 +31,7 @@ internal static class DuelGuard
         if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId &&
             __instance.HeldBy is ChefController chef)
             return !Duel.Stunned(chef);
-        return state.Phase != DuelPhase.Active || !__instance.IsOwner ||
+        return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) || !__instance.IsOwner ||
             __instance.HeldBy is not RatController rat || !Duel.Contains(rat);
     }
 
@@ -39,6 +42,6 @@ internal static class DuelGuard
 
     // 只拦参与者本机的闪光和震屏，其余人的天气和落雷照常。
     [HarmonyPrefix, HarmonyPatch(typeof(GameCamera), nameof(GameCamera.DoThunder))]
-    private static bool Thunder() => Duel.State.Phase != DuelPhase.Active || !GameManager.instance ||
-        !Duel.Contains(GameManager.instance.GetControlledPlayerController());
+    private static bool Thunder() => (Duel.State.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) ||
+        !GameManager.instance || !Duel.Contains(GameManager.instance.GetControlledPlayerController());
 }

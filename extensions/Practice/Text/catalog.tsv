@@ -40,7 +40,7 @@ goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and ho
 goal.sprint	第一人称放出三对分身，冲刺加速 3 秒	Spawn three pairs in first person. Sprint boost lasts 3s.
 goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six decoys turn opposite you in third person.
-goal.flight	空手贴墙爬，蹬墙跳后按住跳跃滑翔	Climb empty-handed. Kick off and hold jump to glide.
+goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
 goal.rescue	观察亮边，躲到书柜后再主动侦察	Watch the edge glow. Scout from behind the shelf.
 goal.spirit	空手离体，试着归位或借用鼠尸	Leave your body. Return or take over a dead rat.

@@ -15,6 +15,14 @@ internal struct GliderAero
     public float Path { get; private set; }
     public bool Stalled => Alpha > StallAngle;
 
+    // 俯看前方落点时留出平飞范围。约低头 44° 全俯冲，抬头 30° 全拉起。
+    public static float Pitch(float lookY, float moveY)
+    {
+        float pitch = Clamp((lookY - .087f) * 2.45f, 0, 1) -
+            Clamp((-lookY - .259f) * 2.30f, 0, 1);
+        return moveY < -.05f ? Math.Max(pitch, -moveY) : pitch;
+    }
+
     // 速度为米/秒，目标航向在水平面。pitch 从 -1（压低）到 +1（拉起）。
     // 原版 Gravity 是每物理步扣掉的速度，不能再乘 dt。
     public void Step(ref float vx, ref float vy, ref float vz, float aimX, float aimZ,

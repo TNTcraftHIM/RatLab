@@ -10,7 +10,8 @@
 | 目录数据、图鉴或 Python 校验脚本 | `python -B eng/verify.py --content-only` | 在上项基础上执行 Python 测试并生成离线图鉴。涉及显示时再检查实际页面 |
 | 试算与导出 | 生成图鉴后执行 `node guide/test_score.cjs` | 使用 Node.js 20+ 核对打包页面、公式、手册示例与两张表，无需 npm 依赖 |
 | 运行行为 | `python -B eng/verify.py` | 含以上各项，另查 C# 空白、锁定依赖还原、真实计时与目录档位和便携测试。与 [Ubuntu CI](.github/workflows/verify.yml) 共用入口，无需安装游戏 |
-| 接入、联机或交付 | [维护手册](docs/maintenance.md#分层验证) | 按影响补做 Windows 插件组合、本机契约、隔离实机或成品验收。用[验证记录](docs/verification.md)说明检查覆盖到哪一层 |
+| 接入或联机 | [维护手册](docs/maintenance.md#分层验证) | 按影响补做 Windows 插件组合、本机契约、隔离实机和跨机验证。用[验证记录](docs/verification.md)区分各层证据 |
+| 交付 | [本地打包](docs/maintenance.md#本地打包)与[完整包检查](docs/maintenance.md#只核对现有完整包) | 核对唯一完整包和 SHA-256。在隔离副本上分别验证新装、保留配置升级与回退 |
 
 行为改变时，用能识别旧行为或等价反例的测试固定预期。检查拒绝或重复操作是否产生额外效果。计时逻辑注意阈值、复活和换局。更新测试依赖时才用 `dotnet restore tests/RatLab.Tests --force-evaluate` 刷新锁文件，检查差异后与项目文件一同提交。
 
@@ -41,6 +42,12 @@
 [预览脚本](eng/image-preview.ps1)将 JPEG 缓存到 `.artifacts/previews`，最长边 1024 像素，单张不超过 160 KiB。动画只取静帧，透明图用白底。核对透明度、颜色或像素差异时在原图上测量。
 
 在受信任的项目中，[项目钩子](.codex/hooks.json)可通过 [Codex Hooks](https://learn.chatgpt.com/docs/hooks) 在 Windows 上替换 `view_image` 的输入路径。CLI 用 `/hooks` 查看加载情况。未生效时手动将脚本输出的路径交给看图工具。浏览器直接返回的截图与用户上传的附件不经过此路径。
+
+## 发包约定
+
+- 新装、升级和地图玩法共用同一份完整包。v30 只发 `RatLab-v30-WithMaps.zip`，维护者用本次 `SHA256SUMS.txt` 校验并留档。按[打包脚本](eng/package.py)核对加载器、六个正式插件和离线资料，勿把旧归档、配置、练习房或测试工具一起分发。
+- 包名和版本来自 [Directory.Build.props](Directory.Build.props)。换版同步检查插件版本、协议频道、[安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。检验成品时直接读这份 ZIP。测试按场景提取部分插件或模拟缺件，另记具体组合。
+- [游戏实测](docs/maintenance.md#隔离实机与真人联机)用独立副本、副屏和静音，保留用户进程、Steam 安装、设置与存档。交接写明游戏 Build、源码修订、完整包摘要和未测范围。构建、安装、推送和发行分别按授权执行。
 
 ## 提交与交接
 

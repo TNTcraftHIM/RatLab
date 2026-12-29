@@ -83,6 +83,7 @@ internal static class RoleIntro
             (Job.Chef, ChefStyle.Hunter) => frame.Tuning.HuntSeconds,
             (Job.Chef, ChefStyle.Shepherd) => ShepherdSwap.Seconds,
             (Job.Chef, ChefStyle.Gunslinger) => DuelState.StunSeconds,
+            (Job.Chef, ChefStyle.Exile) => ExileState.MissCost * 100f,
             (Job.Fighter, _) => frame.Tuning.Stamina,
             (Job.Magician, _) => frame.Tuning.SwapCost,
             _ => 0

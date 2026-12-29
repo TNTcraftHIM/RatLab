@@ -52,12 +52,15 @@ function Build-TrioFixture([string]$Project) {
     if ($LASTEXITCODE) { throw "Could not build $Project" }
 }
 Build-TrioFixture "$PSScriptRoot/RatLab.LocalTrio.csproj"
-if ($rooms) {
+if ($rooms -and $BuildOnly) {
     Build-TrioFixture "$repo/extensions/RatLab.Rooms/RatLab.Rooms.csproj"
-} elseif ($Maps) {
+} elseif (!$rooms -and $Maps) {
     Build-TrioFixture "$repo/extensions/RatLab.MapLoader/Example/RatLab.MapNotes.csproj"
 }
-$extras = @('RatLab.LocalTrio') + $case.extensions
+# Only test code is taken from local builds when preparing a release fixture.
+$extras = @('RatLab.LocalTrio')
+if ($BuildOnly) { $extras += $case.extensions }
+elseif (!$rooms -and $Maps) { $extras += 'RatLab.MapNotes' }
 $built = @{}
 foreach ($name in $extras) {
     $file = "$dest/build/bin/$name/release/$name.dll"
@@ -85,6 +88,10 @@ foreach ($role in 'host','one') {
     }
 }
 $hashes.Remove($old)
+if ($mapsEnabled) {
+    . "$pair/Release.ps1"
+    Copy-RatLabMapPlugins -Package $Package -Manifest $manifest -Endpoints "$dest/host","$dest/one" -LoaderOnly:(!$rooms)
+}
 Copy-Item -LiteralPath "$($case.root)/host.ini.example" -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"
 Copy-Item -LiteralPath $case.guestTemplate -Destination "$dest/one/BepInEx/config/ratlab.advanced.cfg"
 Copy-Item -LiteralPath "$dest/one" -Destination "$dest/two" -Recurse

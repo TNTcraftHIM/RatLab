@@ -1,6 +1,6 @@
 using System;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal enum RopePace { Normal, Fast, Extreme }
 

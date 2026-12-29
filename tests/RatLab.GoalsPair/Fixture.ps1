@@ -5,7 +5,7 @@ function Get-GoalsInputs {
     $files = @(
         'RatLab.LocalPair/RatLab.LocalPair.csproj','RatLab.LocalPair/Directory.Build.props',
         'RatLab.LocalPair/Isolation.cs','RatLab.LocalPair/LoopbackTransport.cs',
-        'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1',
+        'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1','RatLab.LocalPair/Release.ps1',
         'RatLab.LocalPair/host.ini.example','RatLab.LocalPair/one.ini.example',
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',
         'RatLab.GoalsPair/Fixture.ps1','RatLab.GoalsPair/Check-PairEvidence.ps1',
@@ -21,6 +21,8 @@ function Get-GoalsInputs {
 function Get-GoalsSettings([string]$Role) {
     $values = Get-TrioSettings "$PSScriptRoot/../RatLab.LocalPair/$Role.ini.example"
     $values['Match/Enabled'] = 'false'
+    # This exercise needs both original expanded tasks in its two-round draw.
+    $values['Match/GoalHeist'] = 'false'
     # Leave all eight retired switches on in the host's old preset. Nothing in
     # the running probe binds, deletes or rewrites these fixture entries.
     foreach ($key in 'Tasks','ExpandedGoals','Puzzles','ShuffleCables','BottleWeight','SafeSum',
@@ -42,12 +44,12 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         throw 'Unexpected linked staging files.'
     }
     $manifest = Get-Content -LiteralPath "$dest/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-    if ($manifest.scope -cne 'Expanded29' -or $meta.pluginVersion -cne '0.0.29' -or
-        $meta.package -cnotin 'RatLab-v29-Update.zip','RatLab-v29.zip' -or
+    if ($manifest.scope -cne 'Expanded30' -or $meta.pluginVersion -cne '0.0.30' -or
+        $meta.package -cne (Get-RatLabReleaseName $meta.pluginVersion) -or
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or
         (Get-FileHash -LiteralPath "$root/bin/RatLab.LocalPair/release/RatLab.LocalPair.dll").Hash -cne $manifest.probe) {
-        throw 'Wrong v29 archive or probe. Prepare a fresh fixture.'
+        throw 'Wrong v30 archive or probe. Prepare a fresh fixture.'
     }
     $digest = & "$PSScriptRoot/../RatLab.LocalPair/prepare.ps1" -Package $manifest.archive -CheckPackage
     if ($digest -ne $meta.sha256) { throw 'Archive changed.' }

@@ -44,15 +44,6 @@ orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleare
 orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% hunger
 orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% hunger left
 orders.again	G 切换模式	G Switch mode
-orders.card-group	第 {0}/{1} 组	Set {0}/{1}
-orders.card-watch	先看，别按	Watch only
-orders.card-recall	凭记忆依次按	Repeat from memory
-orders.card-follow	按亮起的键	Press the marked key
-orders.card-replay	按错了，重看这组	Wrong key · Watch again
-orders.card-wrong	按错了，换题	Wrong key · New cue
-orders.card-back	按错了，退一步换题	Wrong key · Back one, new cues
-orders.card-late	慢了，重试这步	Too slow · Try again
-orders.card-time	剩 {0} 秒	{0}s left
 duel.empty	子弹用完了，快鼠逃脱	Out of ammo. The rat got away.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off

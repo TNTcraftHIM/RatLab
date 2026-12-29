@@ -249,20 +249,23 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(rats.Length == 10 && new HashSet<string>(rats).SetEquals(new[] {
             "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp" }) &&
             Code("Job", "Wisp") == 13 && rats.All(job => settings.TryGetEntry<bool>("Rats", job, out var flag) &&
-                (bool)flag.DefaultValue == (job != "Wisp") && flag.Value == (job != "Wisp")) &&
-            chefs.Length == 6 && new HashSet<string>(chefs).SetEquals(new[] {
-                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger" }) &&
-            Code("ChefStyle", "Gunslinger") == 6 && settings.TryGetEntry<bool>("Chef", "Gunslinger", out var gunslinger) &&
-            gunslinger.DefaultValue is false && !gunslinger.Value, "nine default mouse jobs, optional Wisp and six chef styles");
+                (bool)flag.DefaultValue && flag.Value) &&
+            chefs.Length == 7 && new HashSet<string>(chefs).SetEquals(new[] {
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter", "Gunslinger", "Exile" }) &&
+            Code("ChefStyle", "Gunslinger") == 6 && Code("ChefStyle", "Exile") == 7 &&
+            chefs.All(style => settings.TryGetEntry<bool>("Chef", style, out var flag) && (bool)flag.DefaultValue && flag.Value),
+            "ten mouse jobs and seven chef styles enabled by default");
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");
-        Require(bytes == 300 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 38 &&
+        Require(bytes == 345 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 38 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 38 &&
             Marshal.OffsetOf(frame, "Features").ToInt32() == 229 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 230 &&
-            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Code("Job", "Mole") == 11 &&
+            Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 296 &&
+            Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
+            Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "MoleMark") == 17,
-            "300-byte Advanced state, 38 settings and current action numbers");
+            "345-byte Advanced state, 38 settings and current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()

@@ -13,6 +13,8 @@ internal static partial class ChefSkills
 
     private static ChefStyle Style(ulong id) => _styles.TryGetValue(id, out var style) ? style : ChefStyle.None;
 
+    internal static bool RequiresAim(ChefStyle style) => style is ChefStyle.Gunslinger or ChefStyle.Exile;
+
     public static void Start(int rats, Dictionary<ulong, ChefStyle> styles, bool quickCarry)
     {
         _styles = styles;
@@ -26,6 +28,7 @@ internal static partial class ChefSkills
         ChefChoice.Lock();
         _pendingGun = null;
         Duel.Reset();
+        Exile.Reset();
         _styles = null;
         _carryBoost = 0;
         _cooldown = null;
@@ -65,10 +68,14 @@ internal static partial class ChefSkills
 
     internal static bool Challenge(ChefController chef, DuelRequest request)
     {
-        if (!chef || !chef.IsServer || !chef.IsSpawned || Style(chef.OwnerClientId) != ChefStyle.Gunslinger)
+        if (!chef || !chef.IsServer || !chef.IsSpawned)
             return false;
+        var style = Style(chef.OwnerClientId);
         double now = chef.NetworkManager.ServerTime.Time;
-        if (_cooldown.Remaining(now) > 0 || !Duel.Begin(chef, request, now))
+        if (!RequiresAim(style) || _cooldown.Remaining(now) > 0)
+            return false;
+        bool started = style == ChefStyle.Exile ? Exile.Begin(chef, request, now) : Duel.Begin(chef, request, now);
+        if (!started)
             return false;
         ChefChoice.Lock();
         _pendingGun = null;
@@ -82,7 +89,7 @@ internal static partial class ChefSkills
         if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef))
             return false;
         var style = Style(chef.OwnerClientId);
-        if (style == ChefStyle.Gunslinger)
+        if (RequiresAim(style))
             return false;
         ChefChoice.Lock();
         if (style == ChefStyle.Shepherd)
@@ -143,12 +150,14 @@ internal static partial class ChefSkills
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         changed |= Duel.Tick();
+        changed |= Exile.Tick();
         return changed;
     }
 
     public static void Write(PlayerController player, ref Frame frame)
     {
         frame.Duel = Duel.State;
+        frame.Exile = Exile.State;
         if (player is ChefController)
         {
             frame.Style = Style(player.OwnerClientId);

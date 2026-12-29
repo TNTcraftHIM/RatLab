@@ -61,7 +61,10 @@ internal static partial class RoomChecks
         var root = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Orders") as RectTransform;
         if (!OrdersView.Visible || !root || !root.gameObject.activeInHierarchy || root.localScale.x <= 0)
             return null;
-        if (stage != null && root.Find("Stage")?.GetComponent<TextMeshProUGUI>()?.text != Room.Lessons[stage])
+        if (root.Find("Group")?.GetComponent<TextMeshProUGUI>()?.text !=
+            NativeHud.Text.Format("orders.card-group", game.Group, OrdersRound.Groups))
+            return null;
+        if (stage != null && root.Find("Stage")?.GetComponent<TextMeshProUGUI>()?.text != NativeHud.Text[stage])
             return null;
         var seen = new int[game.Count];
         float right = root.rect.xMin;
@@ -303,6 +306,11 @@ internal static partial class RoomChecks
             var previous = GameObject.Find(AnchorName);
             Check("orders enters memory with a live restaurant anchor", previous && OrdersLab.Running &&
                 OrdersLab.Game.Memory && rat.IsControlled && GameManager.instance.GetControlledPlayerController() == rat);
+            // 普通练习默认就是第一人称。模拟一次切换，避免只检查到开课时的预设。
+            rat.InFirstPersonVar.Value = false;
+            yield return null;
+            Check("orders keeps the native first-person camera while the card owns movement",
+                rat.InFirstPersonVar.Value && rat.InFirstPerson() && !rat.CanControlCharacter());
             int round = Round.Id;
             yield return OrderInput.Tap(Key.R);
             bool ready = !previous && Round.Id == round + 1 && Ready(true);

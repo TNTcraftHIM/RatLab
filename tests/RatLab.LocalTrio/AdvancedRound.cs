@@ -9,7 +9,7 @@ namespace RatLab.LocalTrio;
 // Shared by the scenarios that play with Advanced enabled.
 public sealed partial class TrioProbe
 {
-    private const int FrameBytes = 300;
+    private const int FrameBytes = 345;
     private static uint _epoch;
     private static int _frames;
 #if TRIO_GUEST_CHEF
@@ -28,13 +28,16 @@ public sealed partial class TrioProbe
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var tuning = Advanced("Tuning");
-        Require("v29 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v29" &&
+        Require("v30 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v30" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "DuelBytes") == 45 && Marshal.SizeOf(Advanced("DuelRequest")) == 41 &&
+            (int)Read(_session, "ExileBytes") == 22 && Marshal.SizeOf(Advanced("ExileReport")) == 18 &&
+            Offset("Exile") == 296 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
+            (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19 &&
             Offset("Duel") == 230 && Marshal.SizeOf(Advanced("DuelState")) == 66 &&
             (int)Read(_session, "CastBytes") == 40 && Marshal.SizeOf(Advanced("Cast")) == 36 &&
-            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 296 &&
+            Marshal.SizeOf(Advanced("MoleView")) == 28 && Marshal.SizeOf(frame) == 341 &&
             Marshal.SizeOf(tuning) == 38 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
             Offset("Struggle") == 104 && Offset("TaskProgress") == 133 && Offset("Tuning") == 145 &&
             Offset("CarryBoost") == 183 && Offset("PuppetActor") == 184 && Offset("PuppetShell") == 192 &&

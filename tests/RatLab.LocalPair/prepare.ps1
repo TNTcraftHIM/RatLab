@@ -9,28 +9,30 @@ param(
     [Parameter(Mandatory,ParameterSetName='Check')][switch]$CheckPackage
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Release.ps1"
 
 # Verify the exact distribution archive. Never extract arbitrary paths from it.
+$repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
+$props = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup
+$expected = Get-RatLabReleaseName $props.Version
 $file = Get-Item -LiteralPath $Package
+if ($file.Name -cne $expected) { throw "Expected $expected." }
 $manifest = @(Get-Content -LiteralPath (Join-Path $file.DirectoryName 'SHA256SUMS.txt'))
 $name = [regex]::Escape($file.Name)
 $lines = @($manifest -cmatch "^[a-fA-F0-9]{64}  $name$")
 if ($lines.Count -ne 1) { throw 'Expected one checksum for this package.' }
+$zip = $null
 $stream = $file.OpenRead()
 try {
     $digest = (Get-FileHash -InputStream $stream).Hash
     if ($digest -ne $lines[0].Substring(0, 64)) { throw 'Release ZIP checksum mismatch.' }
     $stream.Position = 0
     $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)
-    $plugins = 'API','Config','QoL','Advanced' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
-    $entries = @($zip.Entries | Where-Object { $_.FullName -like 'BepInEx/plugins/*' })
-    if ($entries.Count -ne 4 -or @($plugins | Where-Object { $_ -cnotin $entries.FullName }).Count) {
-        throw 'Supply the full or update ZIP containing exactly four production plugins.'
-    }
+    $entries = @(Get-RatLabCoreEntries $zip)
+    $plugins = $entries.FullName
     if ($PSCmdlet.ParameterSetName -eq 'Check') { return $digest }
 
     if (!$IsWindows -or !$GameDir) { throw 'Use Windows and set RATLAB_GAME_DIR or pass -GameDir.' }
-    $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path
     $game = (Resolve-Path -LiteralPath $GameDir).Path.TrimEnd('\')
     $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
     if ($Goals) {
@@ -51,7 +53,6 @@ try {
         throw 'This fixture targets the original managed assembly from Build 27255890.'
     }
 
-    $props = ([xml](Get-Content -LiteralPath "$repo/Directory.Build.props" -Raw)).Project.PropertyGroup
     $assemblyVersion = [version]$props.Version
     if ($assemblyVersion.Revision -lt 0) { $assemblyVersion = [version]"$assemblyVersion.0" }
     $loader = "$repo/.deps/BepInEx_win_x64_$($props.BepInExVersion).zip"
@@ -103,7 +104,7 @@ try {
     }
     # Written last so a partial copy cannot be run.
     $manifest = @{ package = $file.Name; sha256 = $digest; pluginVersion = $props.Version; hashes = $hashes }
-    if ($Goals) { $manifest.scope = 'Expanded29' }
+    if ($Goals) { $manifest.scope = 'Expanded30' }
     $manifest | ConvertTo-Json | Set-Content -LiteralPath "$dest/pair.json" -Encoding utf8
     Write-Host "Prepared $($file.Name) plugins=$($props.Version) SHA256=$digest"
 } finally {

@@ -95,7 +95,7 @@ public sealed partial class TrioProbe
         var sink = UnityEngine.Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None)
             .Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
         Require(AdvancedEpoch == 0 && Placement == 0 && cards.Length == 5 && cards.Distinct().Count() == 5 &&
-            cards.All(goal => (int)goal is not (>= 1001 and <= 1005)) &&
+            cards.All(goal => (int)goal is not (>= 1001 and <= 1007)) &&
             Game.GetCurrentGoals().SequenceEqual(cards.Take(2)) && plans.Select(p => p.MyGoal).SequenceEqual(cards) &&
             sink.IsSpawned && Vector3.Distance(sink.transform.position, NativeSink) < .012f,
             "native listed cards, active pair and kitchen sink unchanged");

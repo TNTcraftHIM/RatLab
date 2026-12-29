@@ -16,12 +16,12 @@ function New-ComboLog([string]$role) {
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"
-    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.29"}
+    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.30"}
     if ($mode -cne 'maps-only') {
-        "$prefix r=0 advancedChannel=ratlab.advanced.v29"
-        "$prefix r=0 OK nine default mouse jobs, optional Wisp and six chef styles"
+        "$prefix r=0 advancedChannel=ratlab.advanced.v30"
+        "$prefix r=0 OK ten mouse jobs and seven chef styles enabled by default"
     }
-    "$prefix r=0 version=0.0.29 modules=$loaded rooms=$dll"
+    "$prefix r=0 version=0.0.30 modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
         $p="$prefix r=$r"
         $room = $matrix[$r-1]
@@ -222,9 +222,9 @@ foreach ($mode in $modes) {
         $logs[$role]=($lines+"[Rooms17] $role r=$($rounds+1) PASS checks=$checks token=$token") -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.29
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.30
     $faults = @{
-        'optional Wisp'='default Wisp'; 'original=0 panels=10'='original=2 panels=10'
+        'seven chef styles enabled by default'='six chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
         'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
         'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'
@@ -256,7 +256,7 @@ foreach ($mode in $modes) {
         '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
         'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
         'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
-        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v29'='advanced.v0'
+        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v30'='advanced.v0'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
         'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'
@@ -269,7 +269,7 @@ foreach ($mode in $modes) {
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             $failed=$false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.29 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.30 }
             catch { $failed=$true; $rejected++ }
             if (!$failed) {throw "Accepted invalid $mode $role record for $($fault.Key)"}
         }
@@ -283,7 +283,7 @@ foreach ($mode in $modes) {
             foreach ($bad in $badRecords) {
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
                 $failed = $false
-                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.29 }
+                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.30 }
                 catch { $failed = $true; $rejected++ }
                 if (!$failed) { throw "Accepted duplicate or misplaced action for $mode $role." }
             }
@@ -293,14 +293,15 @@ foreach ($mode in $modes) {
     if ($mode -ceq 'advanced-conflict') {
         # Two matching logs may still describe an obsolete style or a disabled replacement.
         foreach ($fault in @{'202/Scout/Listen'='202/Scout/Bowler'; 'cards=1,2,3,4,5'='cards=1004,2,3,4,5'
-            'cards=1,2,3,4,5 bell='='cards=1005,2,3,4,5 bell='}.GetEnumerator()) {
+            'cards=1,2,3,4,5 bell='='cards=1005,2,3,4,5 bell='
+            'cards=1,2,3,4'='cards=1006,2,3,4'; 'cards=1,2,3'='cards=1007,2,3'}.GetEnumerator()) {
             foreach ($role in 'host','one') {
                 $bad = $logs[$role].Replace($fault.Key, $fault.Value)
                 if ($bad -ceq $logs[$role]) { throw "Missing sample for $($fault.Key)" }
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             }
             $failed = $false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.29 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.30 }
             catch { $failed = $true; $rejected++ }
             if (!$failed) { throw "Accepted two matching invalid logs for $($fault.Key)" }
         }

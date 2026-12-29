@@ -15,6 +15,38 @@ internal static class DuelGhost
     internal static void Clear() => UiProbe.DuelGhosts = null;
 }
 
+// Keep the real challenge clocks, stage controls and return path. Replace only scene assets and device input.
+internal static class ExileGhost
+{
+    internal static void Show(ExileState state) => UiProbe.ExileGhost = state.Rat;
+    internal static void Clear() => UiProbe.ExileGhost = null;
+}
+
+internal static class BanishCourse
+{
+    internal static void Build(RopeRound game)
+    {
+        UiProbe.ExileRoom = true;
+        UiProbe.ExileGap = game?.Gap == true;
+    }
+    internal static void Draw(RopeRound game) { }
+    internal static void Clear() => UiProbe.ExileRoom = UiProbe.ExileGap = false;
+}
+
+internal static class ExileHud
+{
+    internal static void Draw() { }
+    internal static void Clear() { }
+}
+
+internal static class OrdersInput
+{
+    internal static readonly string[] Labels = { "W", "S", "A", "D" };
+    internal static void Bind(InputController input) { }
+    internal static (int Pressed, bool Held) ReadMove(InputController input) =>
+        (UiProbe.OrderDirection, UiProbe.OrderDirection != -1);
+}
+
 // The fixture supplies real test items to ToiletPair. Unity prefab generation and
 // replacement of lost papers are deliberately unavailable in this static scene.
 internal static class ToiletSupply

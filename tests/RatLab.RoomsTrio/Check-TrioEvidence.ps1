@@ -8,7 +8,8 @@ $ErrorActionPreference='Stop'
 $version = Get-TrioVersion
 $versionPattern = [regex]::Escape($version)
 $meta=Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
-if ($meta.scope -cne 'RatLab.RoomTrio' -or $meta.pluginVersion -cne $version -or $meta.maps -ne $true -or
+if ($meta.scope -cne 'RatLab.RoomTrio' -or $meta.pluginVersion -cne $version -or
+    $meta.package -cne 'RatLab-v30-WithMaps.zip' -or $meta.maps -ne $true -or
     $meta.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'room-cage' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {throw 'Invalid or aborted room trio'}
 function Get-RoomRecord([string]$Pattern) {
@@ -83,7 +84,7 @@ foreach($role in 'host','one','two'){
     $placements=if($chef){2}elseif($seat -eq 'helper'){3}else{1}
     if(@($lines -cmatch ' stageBody owner=').Count -ne $placements -or
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
-    foreach($test in 'Steam disabled','optional Wisp disabled by default','correct lobby role','all clients built before release','layout D matches the server seed',
+    foreach($test in 'Steam disabled','Wisp enabled by default','correct lobby role','all clients built before release','layout D matches the server seed',
         'real room geometry, bell, alarm and closed east cage','original cards and untouched two-star draw','three native bodies at remix spawns',
         'identical seed, bodies, stations, cards and modules','one real caging','one native rescue and both free',
         'no role, map or task change','lobby releases map and restores stars','no NGO bindings after disconnect','exit native profile isolated'){

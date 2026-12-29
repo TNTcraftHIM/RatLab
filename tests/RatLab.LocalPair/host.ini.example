@@ -18,6 +18,7 @@ ShuffleRitual = true
 Scout = true
 Glider = false
 Wildcard = false
+Wisp = false
 Trickster = false
 Fighter = false
 Shaman = false
@@ -31,6 +32,8 @@ Scarecrow = false
 Cloak = true
 Shepherd = false
 Hunter = false
+Gunslinger = false
+Exile = false
 Breath = true
 QuickCarry = true
 

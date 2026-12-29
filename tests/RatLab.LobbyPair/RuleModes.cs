@@ -21,11 +21,12 @@ public sealed partial class TrioProbe
     private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
     private const string Sites = "随机任务点", Pool = "扩展任务池", Content = "任务内容";
-    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶";
+    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true),
-        ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true)
+        ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
+        ("GoalHeist", Heist, true)
     };
     // Walk the four combinations one switch at a time, ending on the original settings.
     private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
@@ -100,11 +101,12 @@ public sealed partial class TrioProbe
         Value("保险箱和密码纸", ToggleText(true));
 
     private static bool PoolPage(string changed = null, bool tasks = true) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 && NoteFromCatalog("pool.draw") &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 4 && NoteFromCatalog("pool.draw") &&
         Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
         Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
         Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
-        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" ? 1 : 2) : ReadableNote(TasksOff));
+        Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
+        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" or "GoalHeist" ? 2 : 3) : ReadableNote(TasksOff));
 
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
@@ -157,7 +159,7 @@ public sealed partial class TrioProbe
         yield return Back(TaskTitle, () => TaskPage());
         yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "both tasks selected and priority off");
+        Require(_writes == 0 && ConfigDefaults(), "three tasks selected and priority off");
         Dump("pool");
         Picture("pool");
         if (EnglishRules)
@@ -214,7 +216,7 @@ public sealed partial class TrioProbe
             string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets";
+            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets" or "GoalHeist";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);

@@ -22,11 +22,11 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.29') { throw 'Expected the v29 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.30') { throw 'Expected the v30 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
-$switches = 'PoisonAlarm','Wisp','ShuffleGoals','ExpandedGoals','GoalPriority','GoalOvens','GoalToilets'
+$switches = 'PoisonAlarm','Wisp','ShuffleGoals','ExpandedGoals','GoalPriority','GoalOvens','GoalToilets','GoalHeist'
 foreach ($key in $switches) {
     $stages += "$key-changed","$key-restored"
     $section = if ($key -ceq 'Wisp') { 'Rats' } else { 'Match' }
@@ -40,12 +40,15 @@ $roleNote = Get-LobbyLabel 'home.roles'
 $wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
+$exileNote = Get-LobbyLabel 'chef.exile,30'
+$returnNote = Get-LobbyLabel 'chef.exile-return'
 $trapNote = Get-LobbyLabel 'map.traps,12'
 $healNote = Get-LobbyLabel 'map.heal'
 $poisonNote = Get-LobbyLabel 'map.poison-alarm'
 $priorityNote = Get-LobbyLabel 'pool.priority-note'
 $ovensNote = Get-LobbyLabel 'pool.ovens-note'
 $toiletsNote = Get-LobbyLabel 'pool.toilets-note,4'
+$heistNote = Get-LobbyLabel 'pool.heist-note'
 $drawNote = Get-LobbyLabel 'pool.draw'
 $taskPage = 'ratlab.advanced/host.tasks'
 $restaurantNote = '点名称看设置，右侧分别开关。下局生效。'
@@ -54,11 +57,12 @@ $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿�
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 $checks = '1000','3000','2000','3000','0000'
 $dividerSteps = '00001','00002','00003','10003','10002','10001','10000','10001','10002',
-    '11002','12002','13002','14002','15002','16002','17002','18002','19002',
+    '11002','12002','13002','14002','15002','16002','17002','18002','19002','1A002','1B002','1A002','19002',
     '18002','17002','16002','15002','14002','13002','12002','11002','10002',
     '30002','20002','30002','00002','00001','00000'
 $dividerLabels = '保留原布局','随机','靠厨房开洞','靠窗开洞'
-$reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-dining'}
+$reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-dining'
+    '1A00'='rooms.central'; '1B00'='rooms.random-reorder'}
 $allMaps = '1000','1100','1200','1300','1400','1500','1600','1500','1400','1300','1200','1100','1000','0000',
     '3000','3010','3020','3030','3040','3050','3060','3050','3040','3030','3020','3010','3000',
     '2000','2001','2002','2003','2004','2003','2002','2001','2000','3000','0000'
@@ -137,14 +141,15 @@ function Assert-FighterView([string]$Name, [int]$Presses) {
     }
     Assert-LobbyView $Name $required
 }
-function Assert-PoolView([string]$Name, [int]$Ovens = 1, [int]$Toilets = 1, [int]$Priority = 0) {
+function Assert-PoolView([string]$Name, [int]$Ovens = 1, [int]$Toilets = 1, [int]$Heist = 1, [int]$Priority = 0) {
     $line = Get-LobbyRecord " view=$Name active="
-    if ([regex]::Matches($line,'(?:Toggle|Value)=').Count -ne 3) { throw "Unexpected pool switches $role-$Name" }
+    if ([regex]::Matches($line,'(?:Toggle|Value)=').Count -ne 4) { throw "Unexpected pool switches $role-$Name" }
     Assert-LobbyView $Name @("$toggleKind=$(Get-LobbyLabel 'pool.priority' $english)/$($toggle[$Priority])",
         "Note=$(Get-LobbyLabel 'pool.priority-note' $english)","Note=$(Get-LobbyLabel 'pool.draw' $english)",
         "$toggleKind=$(Get-LobbyLabel 'pool.ovens' $english)/$($toggle[$Ovens])",
         "$toggleKind=$(Get-LobbyLabel 'pool.toilets' $english)/$($toggle[$Toilets])",
-        "Note=$(Get-LobbyLabel "map.goals,$($Ovens + $Toilets)" $english)",
+        "$toggleKind=$(Get-LobbyLabel 'pool.heist' $english)/$($toggle[$Heist])","Note=$(Get-LobbyLabel 'pool.heist-note' $english)",
+        "Note=$(Get-LobbyLabel "map.goals,$($Ovens + $Toilets + $Heist)" $english)",
         "Note=$(Get-LobbyLabel 'pool.ovens-note' $english)","Note=$(Get-LobbyLabel 'pool.toilets-note,4' $english)")
 }
 foreach ($role in 'host','one') {
@@ -161,13 +166,13 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 83 } elseif ($advanced) { 78 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=75 synced=38 hostOnly=1 rats=10 styles=6' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 85 } elseif ($advanced) { 80 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=77 synced=38 hostOnly=1 rats=10 styles=7' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$'
-        $null = Get-LobbyRecord ' OK gunslinger wisp poison and priority default off$'
-        $null = Get-LobbyRecord ' OK two goals default on and old settings unbound$'
+        $null = Get-LobbyRecord ' OK ten mouse jobs and seven chef styles default on, poison and priority default off$'
+        $null = Get-LobbyRecord ' OK three goals default on and old settings unbound$'
         $null = Get-LobbyRecord ' OK wisp is ranger 13$'
     }
     $toggleKind = if ($role -ceq 'host') { 'Toggle' } else { 'Value' }
@@ -185,6 +190,9 @@ foreach ($role in 'host','one') {
     $null = Get-LobbyRecord ' OK disabled gunslinger opens without enabling$'
     Assert-LobbyView gunslinger @("Title=$(Get-LobbyLabel 'roles:style.gunslinger' $english)",
         "Note=$(Get-LobbyLabel 'chef.gunslinger,10,3,3' $english)")
+    $null = Get-LobbyRecord ' OK disabled exiler opens without enabling$'
+    Assert-LobbyView exile @("Title=$(Get-LobbyLabel 'roles:style.exile' $english)",
+        "Note=$(Get-LobbyLabel 'chef.exile,30' $english)","Note=$(Get-LobbyLabel 'chef.exile-return' $english)")
     Assert-PoolView pool
     Assert-FighterView fighter 10
     $source = if ($role -ceq 'host') { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
@@ -196,12 +204,13 @@ foreach ($role in 'host','one') {
         Assert-LobbyView advanced @('Back to Roles & Tasks','Value=Traps & injuries/Off','Current lobby · Roles 1 · Ordinary rats 0')
         Assert-LobbyView rats @('FeatureValue=Magician/Off','FeatureValue=Brawler/On')
         Assert-LobbyView fighter @('Back to Rat Roles','Value=Presses to escape/10','Tap your skill repeatedly')
-        Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off')
+        Assert-LobbyView chef @('Title=Chef Styles','Echo/On','Warden/On','Phantom/Off','Shepherd/On','Hunter/On','Gunslinger/Off','Exiler/Off')
         Assert-LobbyView warden @('Title=Warden','Value=Robot chef duration (s)/13')
         Assert-LobbyView warden-zh @('Title=守望者','Value=机器厨师时长（秒）/13') $false
         Assert-LobbyView warden-en @('Title=Warden','Value=Robot chef duration (s)/13')
         Assert-LobbyView pool-zh @('Value=扩展任务优先/关闭',"Note=$priorityNote","Note=$drawNote",
-            'Value=两台微波炉同时运转/开启',"Note=$ovensNote",'Value=堵住男女厕马桶/开启',"Note=$toiletsNote",'Note=已选 2/2 项。') $false
+            'Value=两台微波炉同时运转/开启',"Note=$ovensNote",'Value=堵住男女厕马桶/开启',"Note=$toiletsNote",
+            'Value=偷走戒指和预订牌/开启',"Note=$heistNote",'Note=已选 3/3 项。') $false
         Assert-PoolView pool-en
         foreach ($page in 'warden','pool') {
             $null = Get-LobbyRecord " OK guest language switched without editing host or guest values $page$"
@@ -214,11 +223,11 @@ foreach ($role in 'host','one') {
         Assert-LobbyView room @('Title=房间与救援','Value=总人数/12','Note=已连入 2 人')
         Assert-LobbyView rules @('FeatureValue=职业对抗/On','FeatureValue=原版任务增强/On')
         Assert-LobbyView advanced @('Back to 职业与任务','Value=鼠夹与受伤/Off','按当前人数，抽到职业 1 只，普通鼠 0 只。')
-        Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off')
+        Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v29$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.29$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v30$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.30$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -236,9 +245,9 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK host drawing navigation preserves selections$'
         if ($role -ceq 'host') {
             $null = Get-LobbyRecord ' OK host drawing stops at upper bound$'
-            $null = Get-LobbyRecord ' OK combined layout stops at upper bound$'
-            foreach ($index in 8,38) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
-        } elseif ($lines -cmatch ' OK combined layout stops at upper bound$') {
+            $null = Get-LobbyRecord ' OK random layout stops at upper bound$'
+            foreach ($index in 8,42) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
+        } elseif ($lines -cmatch ' OK random layout stops at upper bound$') {
             throw 'Guest cannot operate the expansion arrows.'
         } elseif ($lines -cmatch ' OK divider stops at boundary ') {
             throw 'Guest cannot operate the divider arrows.'
@@ -265,7 +274,7 @@ foreach ($role in 'host','one') {
     if ($planLine -cnotmatch ' shuffle plans=(?<count>[1-9]\d*)$') { throw "Invalid plan count $role" }
     $planCount = $Matches.count
     if ($english) { Assert-LobbyView sites @("Note=$planCount layouts available.") }
-    $null = Get-LobbyRecord ' OK both tasks selected and priority off$'
+    $null = Get-LobbyRecord ' OK three tasks selected and priority off$'
     if (@($lines -cmatch ' snapshot=').Count -ne $stages.Count) { throw "Unexpected snapshot count $role" }
     foreach ($stage in $stages) {
         $line = Get-LobbyRecord " snapshot=$stage "
@@ -280,6 +289,7 @@ foreach ($role in 'host','one') {
         $priority = [int]($stage -ceq 'GoalPriority-changed')
         $ovens = [int]($stage -cne 'GoalOvens-changed')
         $toilets = [int]($stage -cne 'GoalToilets-changed')
+        $heist = [int]($stage -cne 'GoalHeist-changed')
         $poison = [int]($stage -ceq 'PoisonAlarm-changed')
         $wisp = [int]($stage -ceq 'Wisp-changed')
         $presses = if ($stage -ceq 'FighterTugs-increased') { 12 } else { 10 }
@@ -291,7 +301,8 @@ foreach ($role in 'host','one') {
         if ($selections.ContainsKey($stage)) {
             $selection = $selections[$stage].Substring(0,4)
             $screenIndex = [int]::Parse($selections[$stage][4])
-            $null = Get-LobbyRecord " map stage=$stage mode=$($selection[0]) room=$($selection[1]) layout=$($selection[2]) drawing=$($selection[3]) screen=$screenIndex readonly=$($role -ceq 'one')$"
+            $roomNumber = [Convert]::ToInt32([string]$selection[1],16)
+            $null = Get-LobbyRecord " map stage=$stage mode=$($selection[0]) room=$roomNumber layout=$($selection[2]) drawing=$($selection[3]) screen=$screenIndex readonly=$($role -ceq 'one')$"
             $null = Get-LobbyRecord " OK named selection $stage$"
             $null = Get-LobbyRecord " OK readable map hints $stage$"
             $null = Get-LobbyRecord " OK restaurant presets preserved $stage$"
@@ -306,7 +317,7 @@ foreach ($role in 'host','one') {
                 $caption = if ($english) { "ChoiceValue=Restaurant expansion/$label" } else { "Choice=原版地图增强/$label/</>" }
                 Assert-LobbyView $stage @($caption,"Note=$(Get-LobbyLabel $hint $english)")
             }
-            if ($stage -cmatch '^choice-combined-(?:[6-9]|[12]\d|3[0-8])$') {
+            if ($stage -cmatch '^choice-combined-(?:[6-9]|[1-3]\d|4[0-2])$') {
                 $view = Get-LobbyRecord " view=$stage active="
                 if ($reorders.ContainsKey($selection)) {
                     $option = $reorders[$selection]
@@ -348,9 +359,9 @@ foreach ($role in 'host','one') {
         } elseif ($stage -cmatch '-(changed|restored)$') {
             $null = Get-LobbyRecord " OK isolated switch $stage$"
             $null = Get-LobbyRecord " OK matching switch $stage$"
-            if ($stage -cmatch '^Goal(Priority|Ovens|Toilets)-') {
+            if ($stage -cmatch '^Goal(Priority|Ovens|Toilets|Heist)-') {
                 $null = Get-LobbyRecord " OK goal leaves master on $stage$"
-                Assert-PoolView $stage $ovens $toilets $priority
+                Assert-PoolView $stage $ovens $toilets $heist $priority
             } elseif ($stage -clike 'Wisp-*') {
                 Assert-LobbyView $stage @("$featureKind=$(Get-LobbyLabel 'roles:job.wisp' $english)/$($toggle[$wisp])")
             } elseif ($stage -clike 'PoisonAlarm-*') {
@@ -366,11 +377,11 @@ foreach ($role in 'host','one') {
             "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$rolePage/page.chefs\t厨师流派","F\t$rolePage/page.chefs/style.scarecrow\t守望者\t1",
-            'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote",
+            'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote","D\t$exileNote","D\t$returnNote",
             'B\t鼠夹与受伤\t0',"D\t$trapNote","D\t$healNote","F\t$rolePage/page.chefs/style.cloak\t隐行者\t$bit",
             "F\t$taskPage/host.goals\t随机任务点\t$shuffle","F\t$taskPage/host.expanded-goals\t扩展任务池\t$pool",
             'B\t随机复活法阵\t1','B\t任务锁定\t0',"D\t$drawNote",
-            "B\t扩展任务优先\t$priority","D\t$priorityNote","D\t$ovensNote","D\t$toiletsNote")
+            "B\t扩展任务优先\t$priority","D\t$priorityNote","D\t$ovensNote","D\t$toiletsNote","D\t$heistNote")
         if ($maps) { $required += 'P\tratlab.rooms\t地图与房间' }
         $records = @(Get-LobbyRows $rules)
         $tagged = $rules.Split([char]10)
@@ -381,9 +392,9 @@ foreach ($role in 'host','one') {
             ForEach-Object { [regex]::Unescape("F\t$rolePage/page.rats/job.$_") }
         if (($jobs -join '|') -cne ($expectedJobs -join '|')) { throw "Expected ten rat jobs $role-$stage" }
         $styles = @($records -cmatch '^F\tratlab\.advanced/host\.enabled/page\.chefs/')
-        $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1","hunter\t追猎者\t1","gunslinger\t枪手\t0") |
+        $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1","hunter\t追猎者\t1","gunslinger\t枪手\t0","exile\t放逐者\t0") |
             ForEach-Object { [regex]::Unescape("F\t$rolePage/page.chefs/style.$_") }
-        if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected six chef styles $role-$stage" }
+        if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected seven chef styles $role-$stage" }
         # 38 synced parameters, one host-only parameter, player limit and skilled rat cap.
         if (@($records -cmatch '^N\t').Count -ne 41 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
             throw "Wrong numeric settings inventory $role-$stage"
@@ -433,7 +444,7 @@ foreach ($role in 'host','one') {
                 $paused += $parent
             } elseif ($row -ceq "D`t$restaurantNote") {
                 $restaurant += $parent
-            } elseif ($row -cin "D`t$priorityNote","D`t$drawNote","D`t$ovensNote","D`t$toiletsNote" -and $parent -cne "$taskPage/host.expanded-goals") {
+            } elseif ($row -cin "D`t$priorityNote","D`t$drawNote","D`t$ovensNote","D`t$toiletsNote","D`t$heistNote" -and $parent -cne "$taskPage/host.expanded-goals") {
                 throw "Misplaced goal note $role-$stage"
             } elseif ($row -ceq "D`t$roleNote" -and $parent -cne 'ratlab.advanced') {
                 throw "Misplaced roles summary $role-$stage"
@@ -445,6 +456,8 @@ foreach ($role in 'host','one') {
                 throw "Misplaced fighter note $role-$stage"
             } elseif ($row -ceq "D`t$duelNote" -and $parent -cne "$rolePage/page.chefs/style.gunslinger") {
                 throw "Misplaced gunslinger note $role-$stage"
+            } elseif ($row -cin "D`t$exileNote","D`t$returnNote" -and $parent -cne "$rolePage/page.chefs/style.exile") {
+                throw "Misplaced exiler note $role-$stage"
             } elseif ($parent -ceq 'ratlab.rooms' -and $row -cmatch '^D\t') {
                 $mapNotes += $row.Substring(2)
             } elseif ($row -cmatch '^D\t(按当前人数，抽到职业 1 只，普通鼠 0 只。|职业对抗已关，开局不抽鼠职。)$') {
@@ -464,7 +477,7 @@ foreach ($role in 'host','one') {
             } elseif ($row -cmatch '^D\t扩展任务池已关。下局沿用原版任务，保留你的选择。$') {
                 $disabledPool += $parent
             } elseif ($row -cmatch '^D\t已选 (\d+)/(\d+) 项。') {
-                if ($Matches[1] -cne [string]($ovens + $toilets) -or $Matches[2] -cne '2') { throw "Wrong pool count $role-$stage" }
+                if ($Matches[1] -cne [string]($ovens + $toilets + $heist) -or $Matches[2] -cne '3') { throw "Wrong pool count $role-$stage" }
                 $summary += $parent
             } elseif (($row -cmatch '^B\t鼠夹与受伤\t' -or $row -ceq "D`t$trapNote" -or $row -ceq "D`t$healNote") -and $parent -cne $rolePage) {
                 throw 'Trap and injury setting outside roles.'
@@ -516,7 +529,7 @@ foreach ($role in 'host','one') {
             throw "Incorrect inactive task hints $role-$stage"
         }
         if (($groups["$taskPage/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视和酒瓶=1|保险箱和密码纸=1' -or
-            ($groups["$taskPage/host.expanded-goals"] -join '|') -cne "扩展任务优先=$priority|两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets") {
+            ($groups["$taskPage/host.expanded-goals"] -join '|') -cne "扩展任务优先=$priority|两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist") {
             throw 'Wrong task feature group or changed child setting.'
         }
         if ($maps) {
@@ -577,7 +590,7 @@ foreach ($role in 'host','one') {
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace
-            '((?:host\.enabled\t职业对抗|host\.tasks\t原版任务增强|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影鼠|B\t(?:毒饵警报|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶))\t)[01](?=\||$)', '${1}0'
+            '((?:host\.enabled\t职业对抗|host\.tasks\t原版任务增强|host\.goals\t随机任务点|host\.expanded-goals\t扩展任务池|style\.cloak\t隐行者|job\.wisp\t幽影鼠|B\t(?:毒饵警报|扩展任务优先|两台微波炉同时运转|堵住男女厕马桶|偷走戒指和预订牌))\t)[01](?=\||$)', '${1}0'
         if ($stage -ceq 'FighterTugs-increased') {
             $stable = $stable.Replace("N`t挣脱所需按键（次）`t12`t1","N`t挣脱所需按键（次）`t10`t1")
         }
@@ -607,7 +620,7 @@ foreach ($role in 'host','one') {
     $null = Get-LobbyRecord ' OK rats magician off$'
     $null = Get-LobbyRecord ' OK traps on role page only$'
     $null = Get-LobbyRecord ' OK chef skills scarecrow 13$'
-    $null = Get-LobbyRecord ' OK six chef styles and cloak off$'
+    $null = Get-LobbyRecord ' OK seven chef styles and cloak off$'
     $null = Get-LobbyRecord ' OK chef cloak on$'
     $null = Get-LobbyRecord ' OK chef cloak restored$'
     $null = Get-LobbyRecord ' OK f8 closed and note restored$'

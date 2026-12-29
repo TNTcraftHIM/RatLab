@@ -10,21 +10,20 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Windows is required.' }
 . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $target = Resolve-TrioDestination $Destination
 if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
 $manifest = Get-Content -LiteralPath "$target/lobby-pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
 if (!$version -or $manifest.scope -cne 'RatLab.LobbyPair' -or $manifest.pluginVersion -cne $version -or
-    $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $manifest.package -cne (Get-RatLabReleaseName $version) -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $manifest.maps -isnot [bool] -or
     $manifest.hashes['Rat Game_Data/Managed/Assembly-CSharp.dll'] -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
     throw 'Unexpected lobby fixture or game version.'
 }
 $plugins = @('API','Config','Advanced','QoL','LobbyPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
 $extensions = 'MapLoader','Rooms' | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
 if ($Scenario -eq 'Maps' -and !$manifest.maps) { throw 'Prepare a new lobby directory with -Maps first.' }
-if ($manifest.maps -and ($manifest.mapsSha256 -cnotmatch '^[A-F0-9]{64}$' -or !$manifest.mapsPackage)) {
-    throw 'Missing WithMaps archive identity.'
-}
 $core = @($manifest.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
 $fixed = @('Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','winhttp.dll','doorstop_config.ini',
     'Rat Game_Data/Managed/Assembly-CSharp.dll','Rat Game_Data/Managed/SokLoc.dll')
@@ -72,6 +71,8 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
+        $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Chef/Exile'] -ne "$(!$isHost)" -or
+        $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
@@ -84,7 +85,6 @@ function Invoke-LobbyCase([string]$Mode) {
     $folders = @{ host='host'; one=$(if ($Mode -ceq 'missing') { 'missing' } else { 'one' }) }
     if ($Mode -ceq 'maps') {
         $folders = @{ host='maps-host'; one='maps-one' }
-        Write-Host "WithMaps=$($manifest.mapsPackage) SHA256=$($manifest.mapsSha256)"
     }
     foreach ($role in 'host','one') { Test-LobbyEndpoint $role $folders[$role] }
     Write-Host "Verified $($manifest.package) mode=$Mode version=$version SHA256=$($manifest.sha256)"

@@ -17,9 +17,9 @@ internal static partial class Scenarios
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         string range = text.Format("map.sites", 384);
-        string pool = text.Format("map.goals", 2);
+        string pool = text.Format("map.goals", 3);
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/2"));
+            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/3"));
 
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");
@@ -43,15 +43,16 @@ internal static partial class Scenarios
             "task-only mode shows the participant version requirement on the module home");
         OpenFeature("原版任务增强");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) &&
-            UiProbe.Notes.Contains(text.Format("map.goals", 1)) && !UiProbe.Notes.Contains(pool),
-            "task-only mode uses the saved single-task selection and full layout range");
+            UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
+            "task-only mode uses the saved pair of tasks and full layout range");
         OpenFeature("扩展任务池");
         Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
             UiProbe.Notes.Contains(pool) && !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
             "adding toilets preserves microwaves and keeps roles disabled");
-        Require(Draw("两台微波炉同时运转") && Draw("恢复本页默认") && !MatchOption("GoalPriority").Value &&
+        Require(Draw("两台微波炉同时运转") && Draw(HeistChinese) && !MatchOption("GoalHeist").Value &&
+            Draw("恢复本页默认") && MatchOption("GoalHeist").Value && !MatchOption("GoalPriority").Value &&
             MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
-            "resetting the pool restores exactly both cards with priority off");
+            "resetting the pool restores all three cards with priority off");
         BackToPage("原版任务增强");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
@@ -134,7 +135,7 @@ internal static partial class Scenarios
     private static readonly (string Page, string Key)[] ChefPages =
     {
         ("回声者", "Listen"), ("守望者", "Scarecrow"), ("隐行者", "Cloak"),
-        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger")
+        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger"), ("放逐者", "Exile")
     };
 
     private static void CheckBalancePreset(TextTable text)
@@ -183,12 +184,18 @@ internal static partial class Scenarios
                 $"{title} shows only its own numeric controls in the right units");
             if (controls.Length == 0)
             {
-                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
+                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" or "放逐者" &&
+                    !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
                     $"{title} offers an explanation without a meaningless reset");
                 if (title == "枪手")
                     Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
                         UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
                         "the Chinese description states the duel limits, gun drop and three-second stun");
+                if (title == "放逐者")
+                    Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
+                        UiProbe.Notes.Contains(text["chef.exile-return"]) && text["chef.exile-return"].Contains("20%") &&
+                        UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
+                        "the Chinese Exiler detail names both courses and the shared deadline");
                 return;
             }
             foreach (var preset in controls)
@@ -259,9 +266,9 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         OpenFeature("职业对抗");
         OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("幽影鼠") && JobSwitch(Job.Wisp).Value && Draw("恢复本页默认") &&
-            UiProbe.Toggles.All(p => p.Value == (p.Key != "幽影鼠")) && !JobSwitch(Job.Wisp).Value &&
-            Presets.All(p => p.Entry.Value == p.Edited), "the role list reset restores nine roles and leaves all details alone");
+        Require(Draw("欺诈师") && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value && Draw("恢复本页默认") &&
+            UiProbe.Toggles.Count == 10 && UiProbe.Toggles.Values.All(on => on) && JobSwitch(Job.Wisp).Value &&
+            Presets.All(p => p.Entry.Value == p.Edited), "the role list reset restores all ten roles and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
         BackToPage("职业对抗");
         BackToPage("职业与任务");

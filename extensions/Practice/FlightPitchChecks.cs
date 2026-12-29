@@ -227,10 +227,10 @@ internal static partial class RoomChecks
             DrillInput.HoldJump = true;
             for (int i = 0; i < 23; i++)
             {
-                Aim(55);
+                Aim(0);
                 yield return step;
             }
-            Check("ordinary glider still uses its original sink rate", Movement.Gliding &&
+            Check("a level launch still uses the ordinary sink rate", Movement.Gliding &&
                 Mathf.Abs(body.velocity.y + .6f) < .05f);
         }
         finally

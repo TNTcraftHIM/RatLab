@@ -171,7 +171,7 @@ function findSettings() {
   const query = $("settingQuery").value.trim().toLowerCase()
     .replace("逆风救援", "逆风开笼").replace("人数上限", "总人数")
     .replace("进阶对抗", "职业与任务").replace("地图与任务", "原版任务增强")
-    .replace(/餐厅捷径|捷径房间|扩建|(?:原版餐厅|餐厅|地图)?重排/, "原版地图增强").replace("拼房挑战", "自定义地图挑战")
+    .replace(/餐厅捷径|捷径房间|扩建|(?:原版餐厅|餐厅|地图|(?:随机)?整厅)?重排/, "原版地图增强").replace("拼房挑战", "自定义地图挑战")
     .replace("地图玩法", "地图与房间").replace("地图模式", "对局类型").replace("挑战局", "挑战")
     .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/");
   const terms = query.split(/\s+/);
@@ -339,7 +339,7 @@ function simulate() {
   const n = +$("joined").value,
     rats = n - 1,
     allJobs = $("allJobs").checked,
-    enabled = $("wisp").checked ? jobs : defaultJobs,
+    enabled = jobs.filter((r) => r.name !== "幽影鼠" || $("wisp").checked),
     slots = +$("slots").value;
   $("slots").disabled = allJobs;
   $("slotsN").textContent = allJobs ? "已忽略" : slots;
@@ -351,7 +351,8 @@ function simulate() {
   const roster = drawJobs(rats, slots, allJobs, enabled);
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
-  const offer = styleOffer(rats, $("gunslinger").checked ? chefStyles : defaultStyles);
+  const offer = styleOffer(rats, chefStyles.filter((style) =>
+    (style.name !== "枪手" || $("gunslinger").checked) && (style.name !== "放逐者" || $("exile").checked)));
   const chef = offer[0];
   $("chart").innerHTML =
     '<span class="cook">' + esc(chef.name) + "</span>" +

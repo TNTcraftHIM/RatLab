@@ -1,4 +1,4 @@
-"""Stage and verify all local release archives before replacing any live files."""
+"""Stage and verify one complete six-plugin release before publishing it."""
 import re
 from datetime import datetime
 from hashlib import sha256
@@ -11,31 +11,40 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".artifacts"
 DIST = ARTIFACTS / "dist"
-PLUGINS = ["API", "Config", "QoL", "Advanced"]
+PLUGINS = ("API", "Config", "QoL", "Advanced", "MapLoader", "Rooms")
 PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext(".//Version")
 # BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
 RELEASE = "v" + VERSION.removeprefix("0.0.")
-BUNDLE = "RatLab-" + RELEASE
+BUNDLE = f"RatLab-{RELEASE}-WithMaps.zip"
 MANIFEST = "SHA256SUMS.txt"
 
 
 def install_notes():
-    def constant(file, name):
+    def constant(file, name, expression=r'"([^"]+)"'):
         source = (ROOT / file).read_text(encoding="utf-8-sig")
-        match = re.search(rf'^\s*(?:public|internal)\s+const\s+string\s+{name}\s*=\s*"([^"]+)"\s*;', source, re.M)
+        pattern = rf"^\s*(?:public|internal|private)\s+const\s+string\s+{name}\s*=\s*{expression}\s*;"
+        match = re.search(pattern, source, re.M)
         if not match:
-            raise ValueError(f"{file}: missing {name} constant")
+            raise ValueError(f"{file}: missing or unexpected {name} constant")
         return match[1]
 
     if constant("src/RatLab.API/Panel.cs", "Version") != VERSION:
         raise ValueError(f"Panel.cs: expected plugin version {VERSION} from Directory.Build.props")
-    # Patch releases can keep their protocol. Read its owner independently.
-    channel = constant("src/RatLab.Advanced/Network/Session.cs", "Channel")
+    # Protocol revisions can advance independently of the plugin version.
+    lobby = constant("src/RatLab.API/LobbySync.cs", "Channel")
+    advanced = constant("src/RatLab.Advanced/Network/Session.cs", "Channel")
+    plugin = "extensions/RatLab.Rooms/RoomsPlugin.cs"
+    constant(plugin, "Version", r"(Panel\.Version)")
+    revision = constant("extensions/RatLab.Rooms/RoomSync.cs", "Channel",
+                        r'RoomsPlugin\.Id\s*\+\s*"(\.\d+\.)"\s*\+\s*RoomsPlugin\.Version')
+    rooms = constant(plugin, "Id") + revision + VERSION
     notes = (ROOT / "docs/install.txt").read_text(encoding="utf-8-sig")
     header = notes.partition("\n")[0]
-    for value in (RELEASE, VERSION, f"{BUNDLE}.zip", f"{BUNDLE}-Update.zip", channel):
+    if set(re.findall(r"(?<![\w.-])RatLab-[\w.-]+\.zip(?![\w.-])", notes, re.ASCII | re.I)) != {BUNDLE}:
+        raise ValueError(f"docs/install.txt: expected only {BUNDLE}")
+    for value in (RELEASE, VERSION, lobby, advanced, rooms):
         text = header if value in (RELEASE, VERSION) else notes
         if not re.search(rf"(?<![\w.-]){re.escape(value)}(?![\w.-])", text, re.ASCII):
             raise ValueError(f"docs/install.txt: missing current {value}")
@@ -69,21 +78,21 @@ def loader_files():
                 for name in loader.namelist() if not name.endswith("/")}
 
 
-def publish(stage, names):
+def publish(stage):
     # Only the manifest identifies a complete set. Retire it first and restore it last.
     DIST.mkdir(exist_ok=True)
     previous = DIST.parent / ".dist-publishing"
     previous.mkdir()  # Exclusive. An interrupted rollback leaves originals outside the temporary tree.
     saved, installed = [], []
     try:
-        for name in (MANIFEST, *names):
+        for name in (MANIFEST, BUNDLE):
             current = DIST / name
             if current.is_symlink() or (current.exists() and not current.is_file()):
                 raise ValueError(f"Expected a regular file: {current}")
             if current.exists():
                 current.replace(previous / name)
                 saved.append(name)
-        for name in (*names, MANIFEST):
+        for name in (BUNDLE, MANIFEST):
             (stage / name).replace(DIST / name)
             installed.append(name)
         previous.rename(stage / "previous")
@@ -103,49 +112,34 @@ def read_plugin(path):
     return data
 
 
-def build(maps=False):
+def build():
     notes = install_notes()
-    packages, plugins = {}, {}
+    entries = loader_files()
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
-        data = read_plugin(ARTIFACTS / "plugins" / filename)
-        path = "BepInEx/plugins/" + filename
-        packages[f"RatLab-{module}.zip"] = {path: data}
-        plugins[path] = data
-    # Never copy the loader, player settings or unrelated plugins into an overlay.
-    packages[f"{BUNDLE}-Update.zip"] = plugins
-    all_files = loader_files() | plugins
+        folder = ARTIFACTS / "plugins"
+        if module in ("MapLoader", "Rooms"):
+            folder = ROOT / "extensions" / f"RatLab.{module}" / "bin/Release/netstandard2.1"
+        entries["BepInEx/plugins/" + filename] = read_plugin(folder / filename)
     for file in ("RatLab-Guide.html", "RatLab-Card.html", "RatLab-Balance.html"):
-        all_files["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
-    all_files["RatLab-Docs/README.txt"] = notes
-    all_files["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
-    packages[f"{BUNDLE}.zip"] = all_files
-    if maps:
-        extra = {}
-        for name in ("RatLab.MapLoader", "RatLab.Rooms"):
-            filename = name + ".dll"
-            binary = ROOT / "extensions" / name / "bin/Release/netstandard2.1" / filename
-            extra["BepInEx/plugins/" + filename] = read_plugin(binary)
-        rooms = ROOT / "extensions/RatLab.Rooms"
-        instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8")
-        packages["RatLab-Maps.zip"] = extra
-        packages[f"{BUNDLE}-WithMaps-Update.zip"] = plugins | extra
-        packages[f"{BUNDLE}-WithMaps.zip"] = all_files | extra | {
-            "RatLab-Docs/Maps.txt": instructions.encode("utf-8-sig"),
-            "RatLab-Docs/room-editor.html": (rooms / "Editor/room-editor.html").read_bytes(),
-            "RatLab-Docs/remix-paths.html": (ROOT / "docs/research/remix-paths.html").read_bytes(),
-        }
+        entries["RatLab-Docs/" + file] = (ARTIFACTS / "guide" / file).read_bytes()
+    rooms = ROOT / "extensions/RatLab.Rooms"
+    instructions = (rooms / "安装说明.txt").read_text(encoding="utf-8-sig")
+    entries["RatLab-Docs/README.txt"] = notes
+    entries["RatLab-Docs/README.en.md"] = (ROOT / "docs/install.en.md").read_bytes()
+    entries["RatLab-Docs/Maps.txt"] = instructions.encode("utf-8-sig")
+    entries["RatLab-Docs/room-editor.html"] = (rooms / "Editor/room-editor.html").read_bytes()
+    entries["RatLab-Docs/remix-paths.html"] = (ROOT / "docs/research/remix-paths.html").read_bytes()
     with TemporaryDirectory(dir=ARTIFACTS, prefix=".pack-") as directory:
         stage = Path(directory)
-        checksums = [write_package(stage / name, entries) for name, entries in packages.items()]
-        manifest = "\n".join(checksums) + "\n"
+        manifest = write_package(stage / BUNDLE, entries) + "\n"
         (stage / MANIFEST).write_text(manifest, encoding="ascii", newline="\n")
-        publish(stage, packages)
+        publish(stage)
     print(manifest, end="")
 
 
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--maps", action="store_true")
-    build(parser.parse_args().maps)
+    parser.parse_args()
+    build()

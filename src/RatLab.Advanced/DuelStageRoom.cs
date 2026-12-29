@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 /// <summary>只借餐厅现有的静态网格、材质与灯光。根节点位于地面中心，所有尺寸和位置都相对于根。</summary>
 internal static class DuelStageRoom
 {
-    internal static void Build(Transform root)
+    internal static Transform Build(Transform root, bool cover = true, string prop = null)
     {
         var originals = root.gameObject.scene.GetRootGameObjects();
         Transform Find(string name)
@@ -19,8 +19,10 @@ internal static class DuelStageRoom
 
         // 传菜间启用时会停用西墙，借同材质的东墙。楼板含地面与天花板，向墙内各延长 20 厘米。
         Shell(root, Find("floor (10)"), Find("wall (29)").Find("Plane.021"));
-        Cover(root, Find("barrel (1)"), Find("preptable (3)"), Find("box_big (1)"));
+        if (cover)
+            Cover(root, Find("barrel (1)"), Find("preptable (3)"), Find("box_big (1)"));
         Lighting(root, Find("Lamp (6)"), Find("Lamp (13)"), Find("Point Light (2)"));
+        return prop == null ? null : Find(prop);
     }
 
     private static Transform Child(Transform parent, string name)
@@ -84,7 +86,7 @@ internal static class DuelStageRoom
     }
 
     // 原件的轴与房间的轴平行。用网格中心定位，枪线和脚下的碰撞都取同一张网格。
-    private static void Panel(Transform parent, Transform source, Quaternion rotation, Vector3 center, Vector3 size)
+    internal static void Panel(Transform parent, Transform source, Quaternion rotation, Vector3 center, Vector3 size)
     {
         if (!source || !source.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
             !source.TryGetComponent<MeshRenderer>(out var renderer) || renderer.isPartOfStaticBatch ||
