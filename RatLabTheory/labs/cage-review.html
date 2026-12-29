@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>队友还救得出来吗？ · Rat Lab v40</title>
+<style>
+:root{color-scheme:light;--ink:#17372f;--muted:#526b64;--pine:#10634f;--line:#d5ded6;--clay:#ae4125;--mint:#e3f1e8;--food:#267860;--grace:#f0be65}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f4eb;color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1152px;margin:auto;padding:30px 30px 40px}
+header,.line,.legend,.presets,.pair{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;margin:0 0 21px;flex-wrap:wrap;gap:16px}
+.brand{display:flex;gap:16px;align-items:center}
+.kicker{font-weight:750;color:var(--pine);font-size:.77rem;letter-spacing:.1em}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(1.45rem,3vw,2.05rem);line-height:1.4;letter-spacing:-.03em}
+h2{font-size:1.13rem}
+h3,summary{font-size:1rem;font-weight:700}
+small,.hint,.legend,footer{color:var(--muted);font-size:.865rem}
+button,input,select{font:inherit;color:inherit;accent-color:var(--pine)}
+button,input[type=number],select{background:#fffefa;border:1px solid #a6b8af;border-radius:7px;padding:6px 10px}
+button,select,summary,input[type=range],input[type=checkbox],input[type=radio]{cursor:pointer}
+button{font-size:.89rem;font-weight:600;min-height:40px}
+button:hover,summary:hover{color:var(--pine)}
+button:hover{background:var(--mint);border-color:var(--pine)}
+.presets{flex-wrap:wrap;gap:7px}
+:focus-visible{outline:3px solid #337faf;outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(288px,30%) 1fr;gap:18px;align-items:start}
+aside,.paper,footer{background:#fffefa;border:1px solid var(--line);border-radius:15px;padding:22px}
+.line{justify-content:space-between}
+aside section, .fold{border-top:1px solid var(--line);margin-top:16px;padding-top:15px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+label,select,.pair{font-size:.91rem}
+label{display:block}
+input[type=number]{width:100%;font-weight:600;padding:6px 9px;margin-top:4px}
+input[type=number]:invalid{border-color:var(--clay)}
+input[type=range]{width:100%;margin:0;display:block;height:32px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:0;flex-shrink:0}
+select{width:100%;margin:6px 0 10px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.field input[type=number]{width:6em;text-align:right;margin:0}
+aside p,.fold p{margin-top:8px}
+aside h3,.field,.pair{margin-top:9px}
+#huntFields{margin:8px 0 0}
+.check{display:flex;gap:9px;align-items:center;font-weight:650;cursor:pointer}
+.paper{min-width:0;padding:22px 25px}
+.verdict{padding:17px 20px;background:var(--ink);color:white;border-radius:10px}
+.verdict.fail{background:#80361f}
+.verdict .route{font-size:.88rem;color:#fff3ca;display:flex;gap:5px 12px;flex-wrap:wrap}
+.verdict h2,.verdict .route{text-wrap:balance}
+.verdict .route span{white-space:nowrap}
+.verdict h2{font-size:clamp(1.3rem,2.3vw,1.66rem);line-height:1.5;margin:5px 0 3px;letter-spacing:-.02em}
+.verdict p:last-child{font-size:.93rem}
+.chart{margin:20px 0 12px}
+.legend{flex-wrap:wrap;gap:5px 16px;margin:4px 0 12px}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.legend i{display:inline-block;width:15px;height:10px;border-radius:2px;background:var(--food)}
+.legend .grace{background:var(--grace)}
+.legend .mark{width:0;height:15px;border-left:2px dashed var(--clay)}
+.row{display:grid;grid-template-columns:7.6rem 1fr 3.6rem 3.6rem 4.8rem;align-items:center;gap:10px;line-height:1.3;padding:13px 9px;border-radius:7px;text-align:right;font-size:.96rem}
+label.row{cursor:pointer}
+label.row:hover{background:#f0f5ee}
+label.row:has(:checked){background:var(--mint);box-shadow:inset 3px 0 var(--pine)}
+.row:first-child{font-size:.8rem;color:var(--muted);padding-top:0;padding-bottom:6px}
+.row>span:first-child{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.row b{font-size:.91rem}
+.row>span.time{font-size:.84rem;overflow-wrap:anywhere}
+.row em{font-style:normal;font-size:.89rem;font-weight:700;color:var(--pine)}
+.row em.late,#error{color:var(--clay)}
+.track{display:flex;background:#e8ede8;border-radius:3px;height:14px;position:relative}
+.track::after{content:"";position:absolute;left:var(--escape);top:-9px;bottom:-9px;border-left:2px dashed var(--clay)}
+.track i{background:var(--food);border-radius:3px 0 0 3px}
+.track i+i{background:var(--grace);border-radius:0 3px 3px 0}
+.scale{display:flex;justify-content:space-between}
+.after{border-left:3px solid #dfa748;padding-left:13px;font-size:.94rem}
+summary{cursor:pointer}
+.swap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0 0}
+.swap div{background:#f3f4ec;text-align:center;padding:8px 3px;border-radius:7px;font-size:.85rem}
+.swap b{display:block;font-size:1.07rem;color:var(--pine)}
+.swap .late b{color:var(--clay)}
+footer{margin-top:18px;padding:15px 21px}
+footer h3,footer summary{color:var(--ink)}
+footer p{margin:7px 0}
+footer code{overflow-wrap:anywhere;font-size:.86rem}
+[hidden]{display:none!important}
+@media(max-width:990px){
+  main{padding:18px}
+  .layout{gap:12px;grid-template-columns:268px 1fr}
+  .paper,aside{padding:16px}
+  .row{gap:6px;grid-template-columns:7.4rem 1fr 3.7rem 3.7rem 4.3rem}
+}
+@media(max-width:830px){
+  .layout{display:block}
+  aside{margin-bottom:12px;display:grid;grid-template-columns:1fr 1fr;gap:12px 21px}
+  aside>.line,aside>section:last-child{grid-column:1/-1}
+  aside section{margin:0;padding-top:10px}
+}
+@media(max-width:570px){
+  main{padding:12px 10px}
+  header{gap:10px;margin:5px 2px 12px}
+  .brand{gap:9px}
+  .brand svg{width:42px;height:42px}
+  .presets{gap:6px}
+  button{padding:4px 8px;font-size:.85rem}
+  .presets .hint{display:none}
+  aside{display:block}
+  aside section{margin-top:11px}
+  aside,.paper,footer{padding:13px}
+  .row{grid-template-columns:1fr 3.4rem 3.4rem 3.75rem;gap:7px 3px;padding:10px 5px;font-size:.89rem}
+  .row b,.row em{font-size:.82rem}
+  .row>span:first-child{gap:4px}
+  .row .scale{display:none}
+  .track{grid-column:1/-1;grid-row:2;height:10px}
+  .track::after{top:-4px;bottom:-4px}
+  .verdict{padding:13px}
+  .verdict .route{font-size:.81rem;gap:3px;justify-content:space-between}
+  .verdict h2{font-size:1.17rem}
+  .row>span.time{font-size:.76rem}
+  .swap{grid-template-columns:1fr 1fr}
+  .legend{gap:5px 10px;font-size:.79rem}
+}
+@media(max-width:349px){
+  .row{grid-template-columns:1fr 2.9rem 2.9rem 3.45rem;padding-inline:3px}
+  .row b,.row em{font-size:.76rem}
+  .row>span.time{font-size:.73rem}
+  .verdict .route{font-size:.75rem}
+}
+@media print{
+  body{background:white;font-size:13px;print-color-adjust:exact}
+  main{padding:0}
+  .presets,.brand svg,input[type=range]{display:none}
+  .layout{display:block}
+  aside{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin-bottom:10px}
+  aside section{margin:0}
+  aside>.line,aside>section:last-child{grid-column:1/-1}
+  .chart,.verdict,.fold,footer{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">
+    <svg width="57" height="57" viewBox="0 0 60 60" aria-hidden="true">
+      <rect width="60" height="60" rx="14" fill="#17372f"/>
+      <path d="M9 17H51M9 45H51M14 17V45M24 17V45M36 17V45M46 17V45M23 17a7 7 0 0 1 14 0" fill="none" stroke="#9bc5ae" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M19 42C19 24 39 23 46 37Q41 42 19 42" fill="#f0be65"/>
+      <circle cx="30" cy="28" r="5.5" fill="#f0be65" stroke="#17372f" stroke-width="1.7"/>
+      <circle cx="39" cy="34" r="1.8" fill="#17372f"/>
+      <path d="M19 41Q5 41 10 31" fill="none" stroke="#f0be65" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div><div class="kicker">RAT LAB　v40　／　朋友局试算</div><h1>队友还救得出来吗？</h1></div>
+  </div>
+  <div class="presets" aria-label="载入示例">
+    <span class="hint">试一局</span>
+    <button type="button" id="reset">临界救援</button>
+    <button type="button" id="early">追猎中早救</button>
+    <button type="button" id="empty">空腹入笼</button>
+  </div>
+</header>
+<div class="layout">
+  <aside>
+    <div class="line"><h2>这次送笼</h2><small>时间单位为秒</small></div>
+    <section>
+      <label class="field">入笼饱食度（%）<input id="food" type="number" min="0" max="100" step="any" value="20" required></label>
+      <input id="foodBar" type="range" aria-label="拖动入笼饱食度" min="0" max="100" value="20">
+      <label class="field" id="elapsedLine" hidden>已连续空腹<input id="elapsed" type="number" min="0" max="29.99" step="any" value="0" required></label>
+      <label for="room">套用推荐时长（总人数含厨师）</label>
+      <select id="room">
+        <option value="large">6 人及以上</option>
+        <option value="five">5 人</option>
+        <option value="small">3～4 人</option>
+        <option value="custom">手填本局时长</option>
+      </select>
+      <div class="pair">
+        <label>满条耗时<input id="full" type="number" min="1" max="3600" step="any" value="240" required></label>
+        <label>开锁读条<input id="unlock" type="number" min="0" max="3600" step="any" value="5" required></label>
+      </div>
+    </section>
+    <section>
+      <h3>假设队友空手来救</h3>
+      <div class="pair">
+        <label>送笼到抵达<input id="walk" type="number" min="0" max="3600" step="any" value="34" required></label>
+        <label>门开到出笼<input id="leave" type="number" min="0" max="3600" step="any" value="1" required></label>
+      </div>
+      <input id="walkBar" type="range" aria-label="拖动队友抵达时刻" min="0" max="90" value="34">
+      <p class="hint">从房主确认送笼算起，抵达即开锁。门开 5 秒，厨师再送一只会提前关门。假设没人打断、没再送鼠。走出笼子才停止加速。</p>
+    </section>
+    <section>
+      <label class="check"><input type="checkbox" id="hunt">追猎者开一次追猎</label>
+      <div id="huntFields" hidden>
+        <div class="pair">
+          <label>追猎开始时刻<input id="start" type="number" min="-20" max="3600" step="any" value="0" required></label>
+          <label>另有几只在笼<input id="others" type="number" min="0" max="29" step="1" value="1" required></label>
+        </div>
+        <p class="hint">提前 5 秒发动就填 −5。默认持续 20 秒，每只 +15%，最多 +45%。其余在笼活鼠数固定，排除内鬼。只算饱食度，抵达时刻由你给出。</p>
+      </div>
+      <p class="hint" id="pressure">追猎只加耗笼外鼠。笼里没有第二层加耗。</p>
+    </section>
+  </aside>
+
+  <article class="paper">
+    <noscript>请允许本地脚本以显示计算结果。此页可离线使用。</noscript>
+    <p id="error" role="alert" hidden></p>
+    <div id="results">
+      <div class="verdict" id="summary" aria-live="polite" aria-atomic="true">
+        <p id="route" class="route"></p>
+        <h2 id="headline"></h2>
+        <p id="deadline"></p>
+      </div>
+      <section class="chart">
+        <h2>如果一直留在笼里</h2>
+        <div class="legend">
+          <span><i></i>还有饱食</span><span><i class="grace"></i>空腹宽限</span><span><i class="mark"></i>计划出笼</span>
+        </div>
+        <div id="rows" role="radiogroup" aria-label="选择本局笼内饥饿倍率">
+          <div class="row">
+            <span>选一档看结果</span><span class="scale"><span>0</span><span id="scale"></span></span>
+            <span>归零</span><span>饿死</span><span>能出笼吗</span>
+          </div>
+        </div>
+        <p class="hint">职业局默认开。按同一名玩家本局被真人厨师送笼的次数升档。自行走入或被换入都按原速，不计次。</p>
+      </section>
+      <p id="after" class="after"></p>
+      <details class="fold" open>
+        <summary>如果笼里是魔术师，还能等到换位吗？</summary>
+        <label class="field">入笼时冷却还剩几秒<input id="ready" type="number" min="0" max="3600" step="any" value="4" required></label>
+        <div class="swap" id="swap"></div>
+        <p class="hint">单看留笼等冷却这条路。表中秒数是还能等多久。默认换位费 15 个百分点，刚好够也能付。还要有合格目标，成功换位才扣费，门不会因此打开。上方救援按未使用技能算。</p>
+      </details>
+    </div>
+  </article>
+</div>
+<footer>
+  <details>
+    <summary>主持人复核用的公式、依据和试玩办法</summary>
+    <p><strong>本页只算一次送笼。</strong> 预填的饱食、抵达、走出、冷却余量和追猎时刻都是情景假设。假设有队友在外、没有其他开门方式，无进食、额外消耗、其他死因或提前结算。若启用逆风开笼，请填实际读条。输入范围只供试算。全员入笼约 2 秒就可能结算，测试模式不扣自然饱食，两者都不适用。</p>
+    <p><strong>推荐房规。</strong> 原版 <code>resources.assets #2086</code> 按含厨师的总人数给出满条和开锁时长。1～4 人分别为 280、2 秒，5 人为 280、4 秒，6 人起为 240、5 秒。本页需要厨师、笼鼠和救援鼠，故从 3 人起列。连续空腹时限来自 <code>sharedassets1.assets #4407 · StarveTime</code>。原版自然消耗读 <code>HungerTimeVar</code>，笼里也不用资源内的 480 秒。</p>
+    <p><strong>原版 Build 27255890。</strong> 设满饱食耗时为 H 秒，入笼饱食比例为 h，倍率为 m。始终留笼则约在 h × H ÷ m 秒归零，再连续空腹 30 秒饿死。入笼前已空腹 e 秒就只剩 30 − e 秒。进食回到正值会重置计时。按连续时间估计，压线看实际帧和同步。</p>
+    <p><strong>门开不等于离笼。</strong> 实际离笼时若还有饱食，余量按原速继续消耗。若追猎仍在，笼外每只活鼠的自然消耗再加 15% × min(笼内活鼠数, 3)，仅算重叠时段，归零即止。内鬼免疫且不计数，通灵师离体看活着的原身。换身不继承本次倍率，本局次数保留。新局清零。</p>
+    <p><strong>提前开锁。</strong> 若送笼时队友已在读条，进度仍在，抵达填 0，开锁填还需几秒。若门已开，送笼会把门关上，得重新开锁。</p>
+    <p><strong>换位。</strong> 仅当 h ≥ 0.15，才能再等 (h − 0.15) × H ÷ m 秒。这里只检查支付时间，不推测谁会被换进来。</p>
+    <p><strong>核对入口。</strong> <code>guide/data/goals.json</code> 的推荐难度、开笼和饥饿条目，<code>tests/RatLab.ContractCheck/Program.cs</code> 的 CheckNativeHunger，<code>src/RatLab.Advanced/</code> 下的 CageHunger.Spend、Hunt.Tick、Rules/HuntRules、Rules/Tuning、Rules/SwapRules。详见 <code>docs/design.md</code> 和 <code>docs/playtest.md</code> 的「笼内饥饿加速」。</p>
+    <p><strong>朋友局怎么试。</strong> 在 F8 → 职业与任务 → 职业对抗 → 厨师通用切换「笼内饥饿加速」，下局生效。固定起点、饱食、送笼次数、厨师回防和队友路线，交换开关顺序。记实际到达、开门、离笼和第一次进食，没出发也记下来。再问笼鼠下一局愿不愿意重试。一次赶上或错过不能推断整局胜率。</p>
+  </details>
+</footer>
+</main>
+<script id="cage-model">
+"use strict";
+// 所有时刻都从房主确认本次送笼算起。以原速还能消耗多少秒表示剩余饱食。
+const rates = [1, 2, 4, 6];
+const grace = 30, doorSeconds = 5, huntSeconds = 20, swapCost = 15;
+const pressure = count => 0.15 * Math.min(count, 3);
+const same = (a, b) => Math.abs(a - b) < 1e-8;
+
+function compare(s, rate) {
+  const supply = s.full * s.food / 100;
+  const zero = supply / rate;
+  const death = zero + grace - (s.food === 0 ? s.elapsed : 0);
+  const open = s.walk + s.unlock;
+  const exit = open + s.leave;
+  const limit = death - s.unlock - s.leave;
+  const swap = s.food < swapCost ? null : s.full * (s.food - swapCost) / (100 * rate);
+
+  // 关门或饿死中先发生的一件决定能否离笼。临界交给实际帧判定。
+  const door = open + doorSeconds;
+  const first = Math.min(death, door);
+  const status = same(exit, first) ? "edge" : exit < first ? "out" :
+    door < death ? "closed" : "dead";
+  const result = {rate, zero, death, open, exit, limit, swap, status};
+  if (status !== "out") return result;
+
+  const left = Math.max(0, supply - rate * exit);
+  // 空腹期间离笼，不送新的 30 秒。追猎不能再扣负数。
+  if (left < 1e-8) return {...result, left:0, outsideZero:zero, outsideDeath:death, lost:0};
+
+  // 离笼后首段原速、追猎重叠段、末段原速。追猎可能晚于离笼才发动。
+  const begin = Math.max(exit, s.start);
+  const duration = Math.max(0, s.start + huntSeconds - begin);
+  const available = Math.max(0, left - (begin - exit));
+  const extra = s.hunt ? pressure(s.others) : 0;
+  const lost = Math.min(duration, available / (1 + extra)) * extra;
+  const outsideZero = exit + left - lost;
+  return {...result, left:left * 100 / s.full, outsideZero, outsideDeath:outsideZero + grace, lost};
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const labels = ["关 · 原速", "第一次", "第二次", "第三次起"];
+const verdicts = {out:"能出笼", dead:"来不及", closed:"门已关", edge:"压线"};
+// 不把临界点的微小正差显示成零，尤其是冷却就绪前后的支付判断。
+const fmt = n => n > 0 && n < .001 ? "＜0.001" : String(Number(n.toFixed(3)));
+function relative(n, ref) {
+  const text = fmt(n);
+  if (same(n, ref) || text !== fmt(ref) || n < .001) return text;
+  if (!same(ref, Number(text))) return "≈" + text;
+  return (n < ref ? "＜" : "＞") + text;
+}
+const seconds = n => fmt(n) + " 秒";
+const fields = ["food", "elapsed", "full", "unlock", "walk", "leave", "start", "others"];
+const rooms = {large:[240,5], five:[280,4], small:[280,2]};
+const base = {food:20,elapsed:0,full:240,unlock:5,walk:34,leave:1,start:0,others:1,ready:4};
+
+rates.forEach((rate, i) => {
+  const row = document.createElement("label");
+  row.className = "row";
+  row.innerHTML = '<span><input type="radio" name="rate" id="rate'+i+'" value="'+rate+'"><b>'+
+    labels[i]+' ×'+rate+'</b></span><span class="track" aria-hidden="true"><i id="bar'+i+
+    '"></i><i id="grace'+i+'"></i></span><span id="zero'+i+'"></span><span id="death'+i+
+    '"></span><em id="status'+i+'"></em>';
+  $("rows").appendChild(row);
+});
+
+function explain(s, r) {
+  const gap = r.death - r.exit;
+  const early = r.status === "out";
+  $("summary").classList.toggle("fail", !early);
+  $("route").innerHTML = "<span>预计 " + seconds(s.walk) + " 到</span> → <span>" +
+    seconds(r.open) + " 开门</span> → <span>" + seconds(r.exit) + " 出笼</span>";
+  const note = "留笼到第 " + seconds(r.death) + " 会饿死。";
+  let title, detail;
+  if (r.status === "closed") {
+    title = "门先关了，这次走不出去";
+    detail = "门开 " + seconds(doorSeconds) + " 后就会关，计划要走 " + seconds(s.leave) + "。" + note;
+  } else if (r.status === "edge") {
+    title = same(r.exit,r.death) ? "出笼和饿死压在同一刻" : "出笼和关门压在同一刻";
+    detail = note + "按实际帧和同步复查，别把压线当成稳救。";
+  } else if (!early) {
+    title = "来不及，计划出笼晚了 " + seconds(-gap);
+    detail = note + (r.death <= s.walk ? "计划抵达时就已到饿死时刻。" :
+      same(r.death, r.open) ? "开门压线，还要时间走出去。" :
+      r.death < r.open ? "还没来得及开完锁。" : "锁开得及，走出去却太迟。");
+  } else {
+    title = "能出笼，约 " + seconds(r.outsideDeath - r.exit) + " 后饿死";
+    detail = r.left > 0 ? "离笼时约剩 " + fmt(r.left) + "% 饱食。之后不补给，约第 " +
+      seconds(r.outsideZero) + " 归零，第 " + seconds(r.outsideDeath) + " 饿死。" :
+      "出笼时已空腹。进出笼不会重置倒计时，要在第 " + seconds(r.death) + " 之前吃到饱食回升。";
+  }
+  if (r.status !== "edge" && Math.abs(Math.min(r.death, r.open + doorSeconds) - r.exit) < .01)
+    detail += " 相差不足 0.01 秒，按压线复核。";
+  $("headline").textContent = "×" + r.rate + "　" + title;
+  $("deadline").textContent = detail;
+  const cutoff = s.leave >= doorSeconds ? "开门到离笼需少于 5 秒，正好 5 秒也会压线。" :
+    r.limit > 0 ? "要活着走出笼子，队友得在第 " + seconds(r.limit) + " 之前抵达。" :
+    "按这次开锁和走出用时，即使队友已经在门边也没有余量。";
+  const off = compare(s, 1);
+  const versus = r.rate === 1 ? "这是关闭加速的对照，开启后按实际送笼次数选择档位。" :
+    "同一路线关掉加速，" + (off.status === "out" ?
+      "出笼后约剩 " + seconds(off.outsideDeath - off.exit) + " 进食。" :
+      off.status === "edge" ? "出笼仍压线。" : "也赶不上。");
+  $("after").textContent = cutoff + versus;
+  let huntText = "追猎只加耗笼外鼠。本页沿用你设定的抵达时刻。";
+  if (s.hunt) {
+    const before = s.start + huntSeconds > 0 && s.start < (early ? r.exit : r.death) ?
+      "离笼或死亡前，追猎期间笼外队友加耗 " + fmt(pressure(s.others + 1) * 100) + "%。" : "";
+    const after = early ? r.lost > 0 ?
+      "出笼后加耗 " + fmt(pressure(s.others) * 100) + "%，这只鼠比不开追猎早 " +
+      seconds(r.lost) + " 归零。" :
+      "追猎没有让这只鼠提前归零。" : "笼内不受追猎加耗。";
+    huntText = "这组人数至少需要 " + (s.others + 3) + " 人。" + before + after;
+  }
+  $("pressure").textContent = huntText;
+}
+
+function update() {
+  const empty = $("food").valueAsNumber === 0;
+  const hunt = $("hunt").checked;
+  $("elapsedLine").hidden = !empty;
+  $("huntFields").hidden = !hunt;
+  $("others").max = ({small:1,five:2})[$("room").value] ?? 29;
+  $("elapsed").disabled = !empty;
+  $("start").disabled = $("others").disabled = !hunt;
+  const invalid = fields.find(id => !$(id).disabled && !$(id).validity.valid);
+  $("error").hidden = !invalid;
+  $("results").hidden = !!invalid;
+  if (invalid) {
+    const el = $(invalid);
+    $("pressure").textContent = "";
+    $("error").textContent = "请检查「" + el.parentElement.textContent.trim() + "」，填写 " +
+      el.min + " 到 " + el.max + " 之间的" + (invalid === "others" ? "整数。" : "数值。");
+    return;
+  }
+  const s = {hunt};
+  for (const id of fields) s[id] = $(id).disabled ? 0 : $(id).valueAsNumber;
+  $("foodBar").value = s.food;
+  $("walkBar").max = Math.max(90, s.walk);
+  $("walkBar").value = s.walk;
+  const all = rates.map(m => compare(s,m));
+  const max = Math.max(5, 5 * Math.ceil(Math.max(all[0].death, all[0].exit) / 5));
+  $("scale").textContent = seconds(max);
+  $("rows").style.setProperty("--escape", all[0].exit * 100 / max + "%");
+  const ready = $("ready").valueAsNumber;
+  const swap = [];
+  all.forEach((r,i) => {
+    $("bar"+i).style.width = r.zero * 100 / max + "%";
+    $("grace"+i).style.width = (r.death - r.zero) * 100 / max + "%";
+    $("zero"+i).textContent = fmt(r.zero);
+    $("death"+i).textContent = relative(r.death, r.exit);
+    $("zero"+i).classList.toggle("time", fmt(r.zero).length > 5);
+    $("death"+i).classList.toggle("time", fmt(r.death).length > 5);
+    $("status"+i).textContent = verdicts[r.status];
+    $("status"+i).classList.toggle("late", r.status !== "out");
+    if ($("rate"+i).checked) explain(s,r);
+    const ok = r.swap !== null && (ready < r.swap || same(ready, r.swap));
+    const label = r.swap === null ? "入笼就不够" :
+      ok ? same(ready, r.swap) ? "刚好够" : "付得起" : "等不起";
+    swap.push('<div class="'+(ok ? "" : "late")+'">×'+r.rate+'　'+
+      (r.swap === null ? "—" : relative(r.swap, ready) + " 秒")+'<b>'+label+'</b></div>');
+  });
+  $("swap").innerHTML = $("ready").validity.valid ? swap.join("") : "请填 0 到 3600 秒。";
+}
+
+function example(changes, index, hunt=false) {
+  for (const [key,value] of Object.entries({...base,...changes})) $(key).value = value;
+  $("hunt").checked = hunt;
+  $("room").value = "large";
+  $("rate"+index).checked = true;
+  update();
+}
+$("reset").onclick = () => example({}, 2);
+$("early").onclick = () => example({walk:2}, 1, true);
+$("empty").onclick = () => example({food:0, elapsed:21, walk:2}, 3);
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "room" && rooms[e.target.value]) {
+    [$("full").value, $("unlock").value] = rooms[e.target.value];
+  }
+  if (id === "full" || id === "unlock") $("room").value = "custom";
+  if (id === "foodBar") $("food").value = e.target.value;
+  if (id === "walkBar") $("walk").value = e.target.value;
+  update();
+});
+example({}, 2);
+</script>
+</body>
+</html>

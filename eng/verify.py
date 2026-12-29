@@ -25,6 +25,7 @@ def main():
     run(*python, "guide/build.py")
     if not args.content_only:
         run("node", "guide/test_score.cjs")
+        run("node", "RatLabTheory/labs/check-cage.cjs")
         run("node", "docs/research/verify-rooms.cjs")
         run("node", "docs/research/verify-paths.cjs")
         rooms = "extensions/RatLab.Rooms"
