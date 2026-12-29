@@ -1,11 +1,11 @@
-"""Build one offline guide from the catalog, no network access or Python dependencies."""
+"""Build the offline guides from the catalog and game sources, using the standard library."""
 import argparse
-import csv
 import json
 import re
 from pathlib import Path
 from xml.etree import ElementTree
-from budget import chef_styles, load_json, rat_duties, render_budget
+from budget import load_json, render_budget
+from role_cards import ADVANCED, load_roster, render_roles, translations
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -20,15 +20,15 @@ def load(name):
     return load_json(HERE / "data" / (name + ".json"))
 
 
-def settings_index():
+def settings_index(roster=None):
     """Use the game's page assignments and captions, without duplicating a tuning table."""
-    src = HERE.parent / "src/RatLab.Advanced"
+    src = ADVANCED
 
     def labels(file, project=src):
-        with (project / "Text" / file).open(encoding="utf-8-sig") as stream:
-            return {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        return {key: pair[0] for key, pair in translations(file, project).items()}
 
-    text, roles = labels("settings.tsv"), labels("roles.tsv")
+    duties, styles, roles = load_roster() if roster is None else roster
+    text = labels("settings.tsv")
     host = (src / "Settings/HostOptions.cs").read_text(encoding="utf-8")
     skills = (src / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
     home = "房间规则 → " + text["page.advanced"]
@@ -70,13 +70,11 @@ def settings_index():
     sliders = {var: (key, label) for var, key, label in re.findall(
         r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
     bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
-    draw = (src / "Rules/JobDraw.cs").read_text(encoding="utf-8")
-    for section, kind, prefix, page in (("Rats", "Job", "job", "page.rats"),
-                                        ("Chef", "ChefStyle", "style", "page.chefs")):
+    for section, kind, prefix, page, keys in (("Rats", "Job", "job", "page.rats", duties),
+                                              ("Chef", "ChefStyle", "style", "page.chefs", styles)):
         arrays = dict(re.findall(rf'\[{kind}\.(\w+)\] = new\[\]\s*\{{([^}}]+)\}}', skills))
-        keys = rat_duties(draw) if kind == "Job" else chef_styles(draw)
         for key in keys:
-            name = roles[prefix + "." + key.lower()]
+            name = roles[prefix + "." + key.lower()][0]
             body = arrays.get(key, "")
             note = "右侧开关" if body else "右侧开关，详情仅有说明"
             add(section, key, role_page, text[page], f"{name}（{note}）")
@@ -88,7 +86,7 @@ def settings_index():
     # Echo's second strike has its own page, separate from the first strike's three sliders.
     follow = skills.split("_follow = new[]", 1)[1].split("};", 1)[0]
     for field, label in bindings.findall(follow):
-        add("Skills", field, role_page, text["page.chefs"], roles["style.listen"],
+        add("Skills", field, role_page, text["page.chefs"], roles["style.listen"][0],
             text["page.listen-follow"], text[label])
     common = skills.split("_cooldowns = new[]", 1)[1]
     for key, label in bindings.findall(common):
@@ -115,14 +113,14 @@ def settings_index():
 
 def build(out=None):
     out = OUT if out is None else Path(out)
+    catalog = {key: load(key) for key in SECTIONS}
     rows = []
     for key, section in SECTIONS.items():
-        entries = load(key)
-        for row in entries:
+        for row in catalog[key]:
             if not all(row.get(k) for k in ("name", "id", "kind", "roles", "detail", "source")):
                 raise ValueError(f"Missing fields in {key}: {row}")
             rows.append(dict(row, group=section))
-    actions = load("actions")
+    actions = catalog["actions"]
     if len({r["id"] for r in actions}) != len(actions):
         raise ValueError("Duplicate interactable class")
     ideas = load("ideas")
@@ -132,7 +130,8 @@ def build(out=None):
             raise ValueError(f"Unknown status in {idea['name']}")
         if not any(idea["query"] in " ".join(row.values()) for row in rows if row["group"] != "联网预制体"):
             raise ValueError(f"No catalog match for {idea['name']}")
-    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index()}, ensure_ascii=False, separators=(",", ":"))
+    roster = load_roster()
+    data = json.dumps({"rows": rows, "ideas": ideas, "settings": settings_index(roster)}, ensure_ascii=False, separators=(",", ":"))
     html = (HERE / "template.html").read_text(encoding="utf-8")
     html = html.replace("__SLOTS__", str(len(jobs)))
     html = html.replace("__STYLE__", (HERE / "style.css").read_text(encoding="utf-8"))
@@ -140,10 +139,11 @@ def build(out=None):
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
     card = (HERE / "card.html").read_text(encoding="utf-8")
+    roles = render_roles(card, catalog["inputs"], roster)
     plugin_version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version")
     version = plugin_version.removeprefix("0.0.")
     out.mkdir(exist_ok=True, parents=True)
-    for name, page in (("Guide", html), ("Card", card), ("Balance", balance)):
+    for name, page in (("Guide", html), ("Card", card), ("Balance", balance), ("Roles", roles)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
         page = page.replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
@@ -153,5 +153,5 @@ def build(out=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=OUT, help="Directory for the three offline HTML pages")
+    parser.add_argument("--out", type=Path, default=OUT, help="Directory for the offline HTML pages")
     build(parser.parse_args().out)
