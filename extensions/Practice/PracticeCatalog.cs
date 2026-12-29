@@ -117,7 +117,8 @@ internal static class PracticeCatalog
             new PracticeEntry("reorder-both", 3),
             new PracticeEntry("reorder-four", 4),
             new PracticeEntry("reorder-pantry", 5),
-            new PracticeEntry("reorder-north", 6)
+            new PracticeEntry("reorder-north", 6),
+            new PracticeEntry("reorder-south", 7)
         }),
         ("group.annex", new[]
         {

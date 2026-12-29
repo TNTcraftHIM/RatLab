@@ -13,7 +13,8 @@ internal static partial class RoomChecks
 {
     private static readonly string[] HubLayouts =
     {
-        "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north"
+        "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north",
+        "reorder-south"
     };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
@@ -53,11 +54,13 @@ internal static partial class RoomChecks
             ReorderCentralDining($"menu round {Round.Id}", table);
         Check($"restaurant {layout} has only the requested passage", NativeAnnex.Room == (layout == 5 ? 6 : 0) &&
             NativeNorth.Active == (layout == 6) && NativeReorder.WithPantry == (layout == 5) &&
-            NativeReorder.WithNorth == (layout == 6) &&
+            NativeReorder.WithNorth == (layout == 6) && NativeReorder.WithSouth == (layout == 7) &&
             Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
                 t.name == "RatLab · Pantry hatch") == (layout == 5 ? 1 : 0));
         if (layout == 6)
             NorthFixtures($"menu round {Round.Id}", layout, Object.FindAnyObjectByType<BookInteractable>(), false);
+        if (layout is 0 or 7)
+            SouthFixtures($"menu round {Round.Id}", layout);
         Check($"restaurant {layout} is isolated with five bodies and no old lesson props",
             Room.Ready && Isolation.LocalProfile && game.CurrentLevel.Id == LevelId.Restaurant &&
             game.InTestModeVar.Value && game.RatCage && game.RatCage.IsSpawned &&
@@ -70,7 +73,8 @@ internal static partial class RoomChecks
         var hints = GameCanvas.instance.GetScreen<GameScreen>().GetComponentsInChildren<TMPro.TextMeshProUGUI>()
             .Where(label => label.name == "Restaurant keys" && label.isActiveAndEnabled).ToArray();
         Check($"restaurant {layout} shows only its own controls", layout == 0 ? hints.Length == 0 :
-            hints.Length == 1 && hints[0].text == PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
+            hints.Length == 1 && !hints[0].isTextTruncated && !hints[0].isTextOverflowing &&
+            hints[0].text == PracticeCatalog.Copy.Format("map.controls", PracticeCatalog.Current?.Title));
         if (layout > 0)
         {
             var cards = LayoutGoals();
@@ -96,6 +100,16 @@ internal static partial class RoomChecks
             previous = GameObject.Find("computerTable");
             int round = Round.Id;
             yield return HubOpen();
+            if (layout == 7)
+            {
+                yield return HubKey(Key.PageUp);
+                Check("the first page still ends with the north passage", PracticeHub.Pages == 2 &&
+                    PracticeHub.Page == 0 && HubRow("Lesson5", PracticeCatalog.Copy["title.reorder-north"]));
+                yield return HubKey(Key.PageDown);
+                Check("the south door is alone on page two", HubPaused && Round.Id == round &&
+                    PracticeHub.Page == 1 && PracticeHub.Index == 6 && !HubButton("Lesson1") &&
+                    HubRow("Lesson0", PracticeCatalog.Copy["title.reorder-south"], PracticeCatalog.Copy["goal.reorder-south"]));
+            }
             Check($"{id} has restart and side controls", PracticeTools.Count == 2 && !HubButton("Tool2") &&
                 HubRow("Tool0", PracticeTools.Label(0)) && HubRow("Tool1", PracticeTools.Label(1)));
             yield return HubTool(1);
