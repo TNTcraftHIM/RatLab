@@ -264,7 +264,27 @@ internal static partial class Scenarios
         try
         {
             SeatPlayers(1, 1);
+            var rules = _advanced as IRestaurantRules;
+            Require(rules != null, "Advanced declares the host's restaurant layout requirements");
+            roles.Value = tasks.Value = false;
+            ReportTaskVersions(null);
+            Require(rules.AllowsLayoutChanges, "disabled presets allow maps without Advanced reports");
+            Net.IsHost = false;
+            Require(!rules.AllowsLayoutChanges, "guest presets cannot authorize a map");
+            Net.IsHost = true;
+            roles.Value = true;
+            Require(!rules.AllowsLayoutChanges, "roles need matching reports before a layout proposal");
+            roles.Value = false;
+            tasks.Value = true;
+            ReportTaskVersions("0.0.16");
+            Require(!rules.AllowsLayoutChanges, "tasks alone reject an older peer");
             roles.Value = tasks.Value = ritual.Value = true;
+            ReportTaskVersions(Panel.Version);
+            Require(rules.AllowsLayoutChanges, "both presets allow a map when every report matches");
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            Require(rules.AllowsLayoutChanges, "the same connections remain eligible while loading");
+            Net.ConnectedClients[Chef.OwnerClientId] = new object();
+            Require(!rules.AllowsLayoutChanges, "a replacement connection must not inherit map permission");
             ReportTaskVersions(Panel.Version);
             Require(Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
                 "a selected goal override is only a preview in the lobby");

@@ -23,7 +23,7 @@ internal static class RestaurantMap
     private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
 #else
     private static IRestaurantLayout _bound;
-    private static IRestaurantLayout Current
+    internal static IRestaurantLayout Current
     {
         get
         {

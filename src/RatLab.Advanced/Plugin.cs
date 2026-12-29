@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 
 [BepInPlugin(Id, "Rat Lab Advanced", Panel.Version)]
 [BepInDependency(Panel.Id, Panel.Version)]
-public sealed class Plugin : BaseUnityPlugin
+public sealed class Plugin : BaseUnityPlugin, IRestaurantRules
 {
     private const string Id = "ratlab.advanced";
     private HostOptions _settings;
@@ -22,6 +22,10 @@ public sealed class Plugin : BaseUnityPlugin
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     private static bool CanUseRoles => Round.Active && Session.Roles;
+
+    bool IRestaurantRules.AllowsLayoutChanges => GameManager.instance && GameManager.instance.IsHost &&
+        _settings != null && ((!_settings.Requested && !_settings.Tasks) || Panel.AllHave(Id, Panel.Version));
+
     // 正式局只使用电话标志，旧试验仍限于隔离测试。
     internal static TaskFeatures Features => ServiceTask.Experimental
         ? Session.Features : Session.Features & TaskFeatures.Phone;

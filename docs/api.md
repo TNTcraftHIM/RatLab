@@ -78,7 +78,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 3 | 长桌横摆与后场对调 | 19 |
 | 4 | 长桌居中与后场对调 | 20 |
 
-[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。[性能日志](../src/RatLab.Advanced/PerfMeter.cs)与任务摆位共用这一查询。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
 
 v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
 
@@ -125,7 +125,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报时仍可分配其他职业，枪手、放逐者和扩展任务均不入选，电话号码也沿用原版。Rooms 对餐厅扩建、桌间隔断和重排另做开局协商。房主启用职业或任务任一项时，这些地图还要求全员同版 Advanced。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报时仍可分配其他职业，枪手、放逐者和扩展任务均不入选，电话号码也沿用原版。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
+
+餐厅扩建、桌间隔断和重排由 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 在房主提议和确认地图时各检查一次。房主未安装 Advanced 时可独立改图。若已登记 `ratlab.advanced`，须有同版有效实例并实现 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs)，否则保留原图。Advanced 通过 `AllowsLayoutChanges` 读取自己的预设，两项都关时无需客机上报，任一项开启时要求全员上报同版 Advanced。客机无权批准改图。两种独立挑战跳过此检查，仍按地图协议确认。
 
 ## 设置与规则的归属
 

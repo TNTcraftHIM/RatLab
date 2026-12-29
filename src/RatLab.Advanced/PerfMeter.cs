@@ -3,7 +3,6 @@ using System;
 using System.Collections;
 using System.Diagnostics;
 using System.Text;
-using BepInEx.Bootstrap;
 using BepInEx.Logging;
 using RatLab.API;
 using UnityEngine;
@@ -107,7 +106,7 @@ internal sealed class PerfMeter
     {
         if (game.CurrentLevel.Id != LevelId.Restaurant)
             return "other";
-        if (Chainloader.PluginInfos.TryGetValue("ratlab.rooms", out var info) && info.Instance is IRestaurantLayout map)
+        if (RestaurantMap.Current is { } map)
         {
             if (map is IGoalOverride goals && goals.Active)
                 return "challenge";

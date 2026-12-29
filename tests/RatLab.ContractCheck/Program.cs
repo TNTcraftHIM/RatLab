@@ -1213,6 +1213,8 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     // 房间身份取自已落地的站点。坐标变换与可选地图提供的本机译名都不能重写地点枚举。
     var map = Method("RestaurantMap", "RoomName");
     var label = Method("Restaurant", "RoomLabel");
+    // 日志与任务都按本端实际布局归类，第三方布局也走同一个查询。
+    Call(Method("PerfMeter", "Map"), "RestaurantMap", "get_Current");
     Require(Call(map, "RestaurantMap", "get_Current").Offset <
         Calls(map, "System.String RatLab.API.IRestaurantLayout::RoomName(Location)")[0].Offset &&
         Call(label, "RestaurantMap", "RoomName").Offset <

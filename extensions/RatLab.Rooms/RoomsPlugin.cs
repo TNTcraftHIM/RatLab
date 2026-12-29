@@ -125,10 +125,10 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         remove => SwapSlots.Restoring -= value;
     }
 
-    // 仅原餐厅变更需要核对启用中的增强规则。短局不读写其他模组的预设。
-    private static bool Enhanced => Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) &&
-        (!info.Instance || !info.Instance.Config.TryGetEntry<bool>("Match", "Enabled", out var roles) || roles.Value ||
-            !info.Instance.Config.TryGetEntry<bool>("Match", "Tasks", out var tasks) || tasks.Value);
+    // 未安装 Advanced 时地图可独立使用。已登记但缺实例、缺接口或版本不符时保留原图。
+    private static bool CompatibleRules => !Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) ||
+        info?.Instance is IRestaurantRules rules && info.Instance && info.Metadata?.GUID == AdvancedId &&
+        info.Metadata.Version?.ToString() == Version && rules.AllowsLayoutChanges;
 
     private static int Choice(Panel panel, int value, string title, string[] keys) =>
         panel.Choice(Words, title, value, keys);
@@ -202,7 +202,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     }
 
     private static bool Eligible(GameManager game) => WantsMap &&
-        (!FullGame || !Enhanced || Panel.AllHave(AdvancedId, Version)) &&
+        (!FullGame || CompatibleRules) &&
         (_mode.Value == Shuffle || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
         game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
         !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
