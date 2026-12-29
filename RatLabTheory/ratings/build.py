@@ -23,7 +23,8 @@ def validate(data, current):
         raise ValueError(f"请核对 {version} 的版本与身份分组")
     if len({r["id"] for r in roles}) != len(roles) or sum(len(r["skills"]) for r in roles) != count:
         raise ValueError("职业编号重复或技能数不符")
-    if data["trials"].keys() != {"exile", "foreman", "duel"}:
+    trials = {"exile", "duel"} if current else {"exile", "foreman", "duel"}
+    if data["trials"].keys() != trials:
         raise ValueError("请核对试招样例菜单")
     samples = [data["idea"], *data["trials"].values()]
     for sample in samples:
@@ -54,6 +55,7 @@ def score_delta(old, new, name):
 def tonight(base):
     # 按职业 ID 和技能名继承原表。没变的职业、技能、分项不在补充表里再抄一遍。
     changes = json.loads((ROOT / "v28.json").read_text(encoding="utf-8"))
+    samples = changes.pop("trials")
     previous = {r["id"]: r for r in base["roles"]}
     if changes.keys() - previous.keys() != {"wisp", "gunslinger"}:
         raise ValueError("请核对新增职业或旧职业的 ID")
@@ -85,8 +87,12 @@ def tonight(base):
                 raise ValueError(f"{key} 缺少改分理由")
             role["change"] += "　" + delta
         data["roles"].append(role)
-    for sample in (data["idea"], data["trials"]["duel"]):
-        sample["change"] = sample["change"].replace("v27", "v28")
+    data["idea"]["change"] = data["idea"]["change"].replace("v27", "v28")
+    data["trials"] = {key: data["trials"][key] for key in samples}
+    for key, patch in samples.items():
+        sample = data["trials"][key]
+        sample["reasons"].update(patch.pop("reasons", {}))
+        sample.update(patch)
     return data
 
 
