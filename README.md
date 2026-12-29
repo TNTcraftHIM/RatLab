@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows x64 / Steam 模组。**v40 朋友局试验版，六插件 0.0.40，适配 Build 27255890。** 全员使用同一份完整包 `RatLab-v40-WithMaps.zip`。
+Rat Game 的非官方 Windows x64 / Steam 模组。**v41 朋友局内部候选版，六插件 0.0.41，目标为 Build 27255890。** 验收时全员使用同一份 `RatLab-v41-WithMaps.zip`，请勿与已交付的 v40 混装。
 
 在原版餐厅开真人单厨对抗。房主按 **F8 → 职业与任务**。两个总开关新装时都关，可以单开，也可以一起开。升级保留已保存的选择。旧配置缺少「原版任务增强」时，这一项默认关。点名称改细节，点右侧开关决定本局是否启用。
 
@@ -15,11 +15,17 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v40 朋友局试验版，�
 
 想评职业或设计下一张地图，先看独立研究项目 [RatLabTheory](RatLabTheory/README.md) 和[项目取舍原则](docs/whitepaper.md)。
 
-[同机双端验证](docs/status.md#v40-同机双端验证)在四个常规模块下跑了三局，含重连。六插件另跑 21 局，覆盖[双折](examples/TwinTurns/index.html)等自带图、扩建双炉、整厅重排、任务点随机与两件物品交付。各组[操作与验证边界](docs/verification.md)分开记录。跨电脑 Steam 联机和大房平衡仍待验证。
+**v41 待验收的改动**
+
+- [搬空笼](docs/design.md#厨师通用工具)读条结束却没有合格笼位时，只有厨师会在左下角看到「没有空位，松开再试」。这次不进冷却。
+- 房主确认你叼着预订牌后，即使确认消息还没传回客机，其他物品的拾取或放下请求也不会让你丢牌。
+- 房主汇总房规时，若界面插件新建或替换了 F8 设置面板，大厅会立即使用新面板。插件撤下的面板不再显示。
+
+[v40 同机双端验证](docs/status.md#v40-同机双端验证)在四个常规模块下跑了三局，含重连。六插件的地图和任务另跑 21 局，覆盖[双折](examples/TwinTurns/index.html)等自带图、扩建双炉、整厅重排、任务点随机与两件物品交付。另验[客机枪手](docs/verification.md#v40-客机枪手)和[三端送笼](docs/verification.md#v40-三端送笼)。跨电脑 Steam 联机和大房平衡仍待验证。
 
 ## 怎么装
 
-全员退出游戏，把 `RatLab-v40-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.40**。详见[安装说明](docs/install.txt)。
+全员退出游戏，把 `RatLab-v41-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.41**。详见[安装说明](docs/install.txt)。
 
 **职业局默认开启[笼内饥饿加速](docs/design.md#笼内饥饿加速)。** 同一玩家被厨师送笼，第一次在笼里按 2 倍消耗饱食度，第二次 4 倍，第三次起 6 倍。出笼恢复正常。房主可在「职业对抗 → 厨师通用」关闭。
 
@@ -161,7 +167,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v40 朋友局试验版，�
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、七种厨师流派和全部[技能参数](docs/design.md#技能参数)。侦察员每次至少用 1.5 秒，收起后还剩 1.5 秒就能马上再开。用尽储备后默认等 15 秒可再用。
-- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。当前源码的练习菜单有 9 类 67 项，已发的 v40 联机包和包内说明未更新。练习插件只放在独立副本里，请勿装入 Steam。
+- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。当前源码的练习菜单有 9 类 67 项，v41 联机包不含练习房。已交付的 v40 联机包及其随包说明保持原样。练习插件只放在独立副本里，请勿装入 Steam。
 - [整张餐厅](extensions/Practice/README.md#整张餐厅)有 8 张图。按 **PgDn** 翻到第二页，第一项是「厨房南门」，第二项是[四桌换位（试验）](docs/research/four-tables.html)。踩椅子跳上圆桌，再按 **V** 换厨师走桌间过道。这两张图和「传菜回环」「书柜北廊」都只供单人练习。
 - 在「餐厅任务」第六格选[叼戒指回窝](extensions/Practice/README.md#叼戒指回窝)。从吧台的啤酒箱冲刺跳上背柜，叼着戒指走进本局通往鼠窝的管道。进窝扣一颗星。按 **R** 重练同一起点，按 **G** 换到厨房重开。
 - 「餐厅任务 → 报尾号」要在办公室记下四位尾号，走到吧台拨号。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。

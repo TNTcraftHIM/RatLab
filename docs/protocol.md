@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v40
+# Rat Lab 联机协议 v41
 
-本页描述 v40 朋友局试验版（`0.0.40`）。进阶对局沿用 `ratlab.advanced.v39`。消息字段、长度和上行请求均未改变。请全员安装同一份 v40 完整包，频道相同不保证混版可用。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v41 内部候选（`0.0.41`），尚未发包。进阶对局沿用 `ratlab.advanced.v39`。仅追加定向的 [Cast 事件 21](#cast)，消息字段、长度和上行请求不变。联机复测时全员使用同一份 v41 完整包，频道相同不保证混版可用。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -76,7 +76,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.40`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v40 六插件包。频道含版本号，v39 的 `ratlab.rooms.7.0.0.39` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.41`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v41 六插件包。频道含版本号，v40 的 `ratlab.rooms.7.0.0.40` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -521,6 +521,8 @@
 
 ## Cast
 
+v41 保持 `Kind` 0～20 的处理不变。0 仍为无效值，1～20 的编号和含义不变。新增 `NoCageSite = 21`，只发给搬笼的厨师。正文仍为 36 字节，含局次共 40 字节。
+
 | 偏移 | 字段 | 含义 |
 | ---: | --- | --- |
 | 0 | Kind | 事件种类，见下表 |
@@ -550,9 +552,11 @@
 | 18 · PoisonAlarm | 仅真人厨师 | 厨师当前身体，`Start` 为拿取时刻，`X、Y、Z` 为毒饵拿取位置，`Yaw` 为 0 |
 | 19 · Patrol | 所有客机 | 与 `Scarecrow` 相同的 `Actor` 和 `Start`，`X、Y、Z、Yaw` 为机器厨师当前位置与朝向 |
 | 20 · ExileFailed | 仅发起放逐的厨师 | `Actor` 为原厨师身体，`Start` 为房主确认失败或超时的服务器时刻，`X、Y、Z` 为原回场点，`Yaw = 0` |
-| 21 · NoCageSite（下一版候选） | 仅搬空笼的厨师 | `Actor` 为厨师本人身体，`Start` 为房主确认没有合格笼位的服务器时刻，`X、Y、Z、Yaw` 全为 0 |
+| 21 · NoCageSite | 仅搬空笼的厨师 | `Actor` 为厨师本人身体，`Start` 为房主确认没有合格笼位的服务器时刻，`X、Y、Z、Yaw` 全为 0 |
 
-[搬笼失败提示](../src/RatLab.Advanced/CageHint.cs)沿用 40 字节 Cast。房主仅在读条结束、其余条件均通过且没有合格笼位时单发。必须指定收件人，`Start` 非负且有限。接收端核对本局、本人身体和搬笼状态，只接收 `−0.5 ≤ 服务器时间 − Start < 1.5` 秒内的新结果。瞄准笼子时左下角显示到 `Start + 1.5` 秒，当前受阻原因优先。重新长按即撤下，旧消息不重播。已发的 v40 忽略事件 21。
+[房主](../src/RatLab.Advanced/CageMove.cs)在读条结束时复核条件。仅当其余条件通过且没有合格笼位时，才向厨师本人发送 `NoCageSite`，不进冷却。[Session.Emit](../src/RatLab.Advanced/Network/Session.cs) 要求指定收件人。房主当厨师时在本机处理，客机当厨师时单发一包，不广播。两端都要求 `Start` 非负且有限，坐标与朝向全为零。已发的 v40 忽略事件 21。
+
+[搬笼失败提示](../src/RatLab.Advanced/CageHint.cs)核对本局、本人身体和 `MoveWait = 0`，只接收 `−0.5 ≤ 服务器时间 − Start < 1.5` 秒内的新结果。瞄准笼子时左下角显示到 `Start + 1.5` 秒，当前受阻原因优先。本人重新长按即撤下。同一局次和身体只接受晚于上次结果与最近起手时刻的消息，重复或更早的消息不重播。
 
 [放逐失败提示](../src/RatLab.Advanced/DuelHud.cs) 沿用 40 字节 Cast。房主须指定收件人，`Start` 非负且有限，三个坐标有限。接收端核对本局原厨师、放逐流派和当前对局画面，只在 `−0.5 ≤ 服务器时间 − Start < 3` 秒时显示。同一局次和厨师身体只接收更新的 `Start`，重复或乱序旧事件不会重新计时，迟到只显示余下时长。标记最多 3 秒，固定在起手时记录的回场点，不发送鼠的当前位置，也不造成眩晕。
 
@@ -608,6 +612,6 @@
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
+v41 在原有 Cast 布局中追加 21 号事件。v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
 
 v39 只收 `ratlab.advanced.v39`，新增 29 字节警觉消息。Frame 尾部增加 1 字节，含局次共 379 字节。旧版 378 字节状态包长度不符。v38 将 16 号事件改为 `ShepherdJump`，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

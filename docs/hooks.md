@@ -18,8 +18,8 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 | API | RatPickupInteractable.DropRatServerRpc | 前 | 仅允许实际持有者释放 |
 | API | RatPickupInteractable.DropRatAndTeleportServerRpc | 前 | 同样验归属，防止迟到送笼 |
 | QoL | IntroScreen.OnEnable | 后 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 仅在本机实际进入原版介绍页时，在翻页按钮下方加入或复用“下次不再提醒”勾选行。画布初始化时预先激活页面不触发添加 |
-| QoL | PickUpInteractable.PickupServerRpc | 前 | 仅检查预订牌。房主要求牌无人持有，当前操控的鼠自由、空手且未钻进容器。被抱后到达的旧请求无效 |
-| QoL | PickUpInteractable.DropServerRpc | 前 | 预订牌只接受双向一致的放手请求 |
+| QoL | PickUpInteractable.PickupServerRpc | 前 | 房主要求预订牌无人持有，当前操控的鼠自由、空手且未钻进容器。双方确认持牌后，忽略这只鼠迟到的其他拾取请求 |
+| QoL | PickUpInteractable.DropServerRpc | 前 | 预订牌只接受双向一致的放手请求。已确认持牌的鼠收到其他物品的迟到放手请求时保留预订牌 |
 | QoL | PickUpInteractable.HardSetPosition | 前 | 原版传送期间若预订牌仍在同步，跳过这次持物对齐，继续执行启用控制器的步骤 |
 | QoL | SteamNetworkManager.StartHost | 前 | RoomSize 修改 uint 参数 maxMembers，原版调用点为 10 |
 | QoL | CageDoorInteractable.InteractionTime | 属性读取后 | 原版同帧读取两次，统计按帧复用 |
