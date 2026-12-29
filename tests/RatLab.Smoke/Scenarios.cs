@@ -34,6 +34,7 @@ internal static partial class Scenarios
         try
         {
             LoadCombination(mask);
+            CheckConfigBinding();
             CheckOptions();
             CheckLanguage();
             EnterLobby();
@@ -162,6 +163,10 @@ internal static partial class Scenarios
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
+        int expectedKeys = name switch { "Advanced" => 104, "QoL" => 3, _ => 0 };
+        Require(plugin.Config.Count == expectedKeys && plugin.Config.SaveOnConfigSet &&
+            plugin.Config.Saves == (expectedKeys == 0 ? 0 : 1) && plugin.Config.Items.Keys.All(plugin.Config.Saved.ContainsKey),
+            $"{name} saves all new options once and restores autosave, observed {plugin.Config.Saves} saves");
         return plugin;
     }
 

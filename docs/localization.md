@@ -114,7 +114,7 @@ v28 六个联机模块的源码共 **15 张词表、643 个键**，每个键都�
 | 两台微波炉同时运转 | Both microwaves | `pool.ovens` 对应房规。任务揭晓后按炉门和运行状态提示待开哪台，已同时运行则提示重开一台 |
 | 堵住男女厕马桶 | Both toilets | `pool.toilets` 对应房规。任务书列男、女厕各 4 团纸的进度。短清单提示还要去哪一侧 |
 
-[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)首次创建时两个总开关都关。旧配置缺少 `Match.Tasks` 时，首次读取沿用原 `Match.Enabled` 的值，之后分别保存。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务增强。切回餐厅沿用原预设。
+[职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)的两个总开关独立保存，默认均关闭。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务增强。切回餐厅沿用原预设。
 
 ### 原版文字与换位提示
 

@@ -131,6 +131,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 
 玩法插件保存自己的 BepInEx 配置，自己决定何时读取。API 负责登记、导航和大厅只读快照。Config 只负责绘制。其他模组引用 RatLab.API 即可获得入口，无须引用 Config 或 Advanced。
 
+要绑定多个设置，可在 `Awake` 调用 [Config.BindOptions](../src/RatLab.API/ConfigBinding.cs)。它把同一份配置的同步绑定合到一次保存里，返回或抛错时都恢复原来的 `SaveOnConfigSet`。只有回调成功、新增了键且原来开启自动保存时，才调用 `Save()`。异常会传回调用者，已经在内存中绑定的键仍在。编辑已有值时直接使用 `ConfigEntry<T>.Value`。见 [QoL](../src/RatLab.QoL/Plugin.cs)。
+
 [茶歇示例](../examples/TeaBreak/README.md)可以复制到仓库外，直接引用已安装的 API DLL。它有自己的插件 ID、总开关、详情页、数值和互斥选项。要在仓库里新建模块，可先用[生成器](../eng/new-module.ps1)。
 
 ```csharp
@@ -183,7 +185,7 @@ private void OnDisable()
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。旧配置首次绑定 `[Match] Tasks` 时继承 `Enabled`，之后两者独立。首页恢复默认将两项都关掉，子页设置保留。任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。`[Match] Enabled` 与 `Tasks` 均默认关闭，缺少其中一项时只补该项。首页恢复默认将两项都关掉，子页设置保留。任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

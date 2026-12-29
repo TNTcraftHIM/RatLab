@@ -80,18 +80,23 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
 
     private void Awake()
     {
-        _mode = Config.Bind("Match", "Mode", Restaurant,
-            new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
-        _room = Config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.RandomReorder)));
-        _screen = Config.Bind("Match", "Screen", 0,
-            new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
-        _layout = Config.Bind("Match", "Layout", 0,
-            new ConfigDescription(Words["rooms.remix-layouts"], new AcceptableValueRange<int>(0, RemixPlan.Layouts)));
-        _drawing = Config.Bind("Match", "Drawing", 0,
-            new ConfigDescription(Words["rooms.drawings"], new AcceptableValueRange<int>(0, RoomCatalog.HostDrawing)));
+        Config.BindOptions(BindSettings);
         _options = Panel.RegisterOptions(Id, Words, "rooms.menu", Options);
         new Harmony(Id).PatchAll(typeof(RoomsPlugin).Assembly);
+    }
+
+    private static void BindSettings(ConfigFile config)
+    {
+        _mode = config.Bind("Match", "Mode", Restaurant,
+            new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
+        _room = config.Bind("Match", "Room", 0,
+            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.RandomReorder)));
+        _screen = config.Bind("Match", "Screen", 0,
+            new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
+        _layout = config.Bind("Match", "Layout", 0,
+            new ConfigDescription(Words["rooms.remix-layouts"], new AcceptableValueRange<int>(0, RemixPlan.Layouts)));
+        _drawing = config.Bind("Match", "Drawing", 0,
+            new ConfigDescription(Words["rooms.drawings"], new AcceptableValueRange<int>(0, RoomCatalog.HostDrawing)));
     }
 
     private void OnDestroy()

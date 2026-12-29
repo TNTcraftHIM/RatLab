@@ -9,6 +9,46 @@ using RatLab.API;
 
 internal static partial class Scenarios
 {
+    private static void CheckConfigBinding()
+    {
+        foreach (bool autosave in new[] { true, false })
+        {
+            var file = new ConfigFile { SaveOnConfigSet = autosave };
+            file.Saved[("Match", "Enabled")] = true;
+            void Bind(ConfigFile config)
+            {
+                config.Bind("Match", "Enabled", false, "");
+                config.Bind("Match", "Tasks", false, "");
+            }
+            file.BindOptions(Bind);
+            file.BindOptions(Bind);
+            var enabled = (ConfigEntry<bool>)file.Items[("Match", "Enabled")];
+            Require(file.SaveOnConfigSet == autosave && file.Saves == (autosave ? 1 : 0) &&
+                enabled.Value && !enabled.DefaultValue && file.Saved.ContainsKey(("Match", "Tasks")) == autosave,
+                "rebinding the same keys cannot save again or replace a preset");
+            enabled.Value = false;
+            Require(file.Saves == (autosave ? 2 : 0) && (bool)file.Saved[("Match", "Enabled")] == !autosave,
+                "later edits use the original save policy");
+
+            var interrupted = new ConfigFile { SaveOnConfigSet = autosave };
+            var error = new InvalidOperationException("interrupted bind");
+            try
+            {
+                interrupted.BindOptions(config =>
+                {
+                    config.Bind("Match", "Enabled", false, "");
+                    throw error;
+                });
+                throw new InvalidOperationException("binding failure was swallowed");
+            }
+            catch (InvalidOperationException caught) when (caught == error)
+            {
+                Require(interrupted.SaveOnConfigSet == autosave && interrupted.Saves == 0 && interrupted.Saved.Count == 0,
+                    "a failed bind restores autosave without persisting partial defaults");
+            }
+        }
+    }
+
     private static ConfigEntry<int> HostTimer(string key) =>
         (ConfigEntry<int>)_advanced.Config.Items[("Match", key)];
 

@@ -777,13 +777,13 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] CageHunger"], home + "厨师通用 → 笼内饥饿加速")
         self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
 
-    def test_task_switch_migration_and_separate_menu_paths(self):
+    def test_independent_task_default_and_separate_menu_paths(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
         plugin = " ".join((advanced / "Plugin.cs").read_text(encoding="utf-8").split())
         self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
-        self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: _enabled.Enabled, resetValue: false', host)
+        self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: false', host)
         self.assertIn("sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version)", plugin)
         self.assertIn("ready = tasks && sameVersion", plugin)
         self.assertIn("ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
@@ -877,7 +877,7 @@ class CatalogueTests(unittest.TestCase):
         for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 13),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
                                             ("Layouts", "Layout", "0", 7)):
-            self.assertIn(f'Config.Bind("Match", "{field}", {default},', plugin)
+            self.assertIn(f'config.Bind("Match", "{field}", {default},', plugin)
             choices = re.findall(r'"(rooms\.[^"]+)"', plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0])
             self.assertEqual(len(choices), count)
             path = index[f"[Match] {field}"]

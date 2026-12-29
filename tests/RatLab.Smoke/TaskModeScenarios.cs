@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using BepInEx.Configuration;
 using RatLab.Advanced;
+using RatLab.API;
 using UnityEngine;
 
 internal static partial class Scenarios
@@ -302,14 +303,16 @@ internal static partial class Scenarios
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
                     config.Saved[("Chef", "Exile")] = saved.Value;
                 }
-                Activator.CreateInstance(type, config);
+                config.BindOptions(file => Activator.CreateInstance(type, file));
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
                     config.Saved.TryGetValue(("Match", key), out var value) && value is true),
                     "the simulated preset retains all legacy task values without binding or rewriting them");
                 var enabled = (ConfigEntry<bool>)config.Items[("Match", "Enabled")];
                 var tasks = (ConfigEntry<bool>)config.Items[("Match", "Tasks")];
-                Require(enabled.Value == roles && tasks.Value == (saved ?? roles),
-                    "only a missing task setting inherits the imported role switch");
+                Require(config.Saves == 1 && !enabled.DefaultValue && !tasks.DefaultValue &&
+                    enabled.Value == roles && tasks.Value == (saved ?? false) &&
+                    (bool)config.Saved[("Match", "Tasks")] == tasks.Value,
+                    $"task default stays off for roles={roles} and saved tasks={saved}, preserving explicit values");
                 Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
                     "the phone defaults on and keeps an explicit saved choice");
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
@@ -323,7 +326,7 @@ internal static partial class Scenarios
                     ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
                     "Wisp, Gunslinger and Exiler default to on while preserving each explicit imported switch");
                 enabled.Value = !roles;
-                Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
+                Require(tasks.Value == (saved ?? false), "changing roles after binding cannot edit the imported task setting");
             }
     }
 
