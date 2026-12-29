@@ -5,7 +5,6 @@ using RatLab.API;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -20,7 +19,6 @@ internal static class CoffeeReturnLesson
     internal static bool ServedBottle { get; private set; }
     private static Pose _home, _rack;
     private static PlayerController _trapHolder, _trapPlacer;
-    private static System.Action _restore;
     private static RatController Rat => Exercises.Mice[0];
     private static bool Local => Room.LocalLesson(TaskLesson.CoffeeReturn);
     internal static bool Active => Local && Machine && Machine.IsSpawned;
@@ -36,8 +34,7 @@ internal static class CoffeeReturnLesson
     {
         if (!Local)
             return false;
-        if (Room.LegacyChecks)
-            Room.Select(Course.Sprint);
+        Room.Select(Course.Sprint);
         Machine = Object.FindAnyObjectByType<CoffeeMachineInteractable>();
         if (!Pill)
         {
@@ -47,41 +44,13 @@ internal static class CoffeeReturnLesson
         if (!Bottle || !Bottle.IsSpawned)
         {
             Bottle = Object.FindObjectsByType<RatPoison>(FindObjectsSortMode.None)
-                .Where(p => p.IsSpawned && p.IsOwner && p.HoldableByRat && !p.HeldBy &&
-                    (p.UsesLeftVar.Value == 1 || (!Room.LegacyChecks && p.UsesLeftVar.Value == 0)))
-                .OrderByDescending(p => p.UsesLeftVar.Value).ThenBy(p => p.NetworkObjectId).FirstOrDefault();
+                .Where(p => p.IsSpawned && p.IsOwner && p.HoldableByRat && !p.HeldBy && p.UsesLeftVar.Value == 1)
+                .OrderBy(p => p.NetworkObjectId).FirstOrDefault();
             if (Bottle)
                 _home = new Pose(Bottle.transform.position, Bottle.transform.rotation);
         }
         if (!Active || !Bottle || !Pill || !Machine.transform.Find("PillCollider"))
             return false;
-        if (!Room.LegacyChecks)
-        {
-            var before = (Machine.IsCompleted, Machine.CompletedBy);
-            var bottle = (Bottle.UsesLeftVar.Value, Bottle.LastHeldBy);
-            var pill = (Pill.IsSpawned, Pill.LastHeldBy, Home: new Pose(Pill.transform.position, Pill.transform.rotation));
-            _restore = () =>
-            {
-                if (Machine && Machine.IsSpawned)
-                    (Machine.IsCompletedVar.Value, Machine.CompletedBy) = before;
-                if (Bottle && Bottle.IsSpawned)
-                {
-                    Release(Bottle);
-                    ReturnLoose(Bottle, _home);
-                    (Bottle.UsesLeftVar.Value, Bottle.LastHeldBy) = bottle;
-                }
-                if (!Pill || (pill.IsSpawned && !SpawnPill()))
-                    return;
-                Pill.LastHeldBy = pill.LastHeldBy;
-                if (Pill.IsSpawned)
-                {
-                    Release(Pill);
-                    ReturnLoose(Pill, pill.Home);
-                    if (!pill.IsSpawned)
-                        Pill.NetworkObject.Despawn(destroy: false);
-                }
-            };
-        }
         if (!SpawnPill())
             return false;
         RestoreTrap();
@@ -95,7 +64,7 @@ internal static class CoffeeReturnLesson
         return Equip(Bottle);
     }
 
-    // 原版吃掉药片使用 Despawn(false)。重练和离课都只复用原件。
+    // 原版吃掉药片使用 Despawn(false)。专项重练只复用原件。
     private static bool SpawnPill()
     {
         if (!Pill.IsSpawned)
@@ -139,28 +108,6 @@ internal static class CoffeeReturnLesson
         _trapHolder = _trapPlacer = null;
     }
 
-    internal static void End(bool restore)
-    {
-        try
-        {
-            if (restore)
-            {
-                RestoreTrap();
-                _restore?.Invoke();
-            }
-        }
-        finally
-        {
-            _restore = null;
-            Machine = null;
-            Bottle = null;
-            Pill = null;
-            Trap = null;
-            _trapHolder = _trapPlacer = null;
-            ServedBottle = false;
-        }
-    }
-
     private static void ReturnLoose(PickUpInteractable item, Pose home)
     {
         if (!item || !item.IsSpawned || !item.IsOwner || item.HeldBy ||
@@ -172,21 +119,6 @@ internal static class CoffeeReturnLesson
         body.position = home.position;
         body.rotation = home.rotation;
         sync.Teleport(home.position, home.rotation, item.transform.localScale);
-    }
-
-    internal static void Assist(Key key)
-    {
-        if (!Active)
-            return;
-        if (key == Key.T)
-        {
-            if (Machine.IsCompleted)
-                Room.Toast(Room.Lessons["coffee.served"]);
-            else
-                Equip(Rat.HeldObject == Bottle ? Pill : Bottle);
-        }
-        else if (key == Key.G && !DropAtTrap())
-            Room.Toast(Room.Lessons["coffee.need-bottle"]);
     }
 
     internal static bool Equip(PickUpInteractable next)

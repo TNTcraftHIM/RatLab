@@ -20,11 +20,6 @@ internal static partial class RoomChecks
         game.InTestModeVar.Value = false;
         Plugin.GoalLockSeconds = lockSeconds;
         game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
-        if (!Room.LegacyChecks && Room.Lesson != TaskLesson.None)
-        {
-            PracticeLessons.RefreshGoals();
-            return;
-        }
         game.ChosenGoals.Clear();
         foreach (var goal in new[] { first, second, third, GameGoal.PrankCall })
             game.ChosenGoals.Add((int)goal);

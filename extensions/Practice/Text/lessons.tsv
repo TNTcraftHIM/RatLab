@@ -45,9 +45,6 @@ orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Ba
 orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% hunger left
 orders.again	G 切换模式	G Switch mode
 duel.empty	子弹用完了，快鼠逃脱	Out of ammo. The rat got away.
-lesson.unavailable	练习物件不足，已回到六鼠分身。按 H 换课	Missing props. Back to Six Decoys. Press H to choose a lesson.
-candles.missing	可用桌烛不足，已保留原版房间	Too few candles. Using the original room.
-coffee.unavailable	咖啡机或练习物品不可用，按 R 重试	Coffee maker or items missing. Press R to retry.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
@@ -316,7 +313,6 @@ ovens.storage	储藏室	Storage
 ovens.close	先关炉门	Close door first
 ovens.aim	瞄准下旋钮	Aim at lower dial
 ovens.start	{0} 开机	{0} Start
-candles.focus	T 换桌    G 换一支    H 菜单    R 重练	T Tables    G Next candle    H Menu    R Retry
 candles.walk	找不到可落脚的桌面，请从旁边走近蜡烛	No clear landing. Approach the candle on foot.
 candles.long	还差长桌上的蜡烛  1/2	Blow out a candle on the long table  1/2
 candles.small	还差双人桌上的蜡烛  1/2	Blow out a candle on a table for two  1/2
@@ -327,9 +323,6 @@ coffee.pour	倒入鼠药，留下空瓶	Pour the poison and keep the bottle
 coffee.wrong	喝错了！按 R 重练，稍后自动重来	You drank it! Press R or wait for a retry.
 coffee.drink	喝下鼠药（会中毒）	Drink rat poison (harmful)
 coffee.done	{0}把鼠药倒进了咖啡机！	{0} put rat poison in the coffee maker!
-coffee.missing	练习物件不足，按 R 重试	Missing practice items. Press R to retry.
-coffee.served	这杯已交，按 R 重练	Already served. Press R to retry.
-coffee.need-bottle	交完咖啡，拿着空瓶再试	Serve the coffee first and hold the empty bottle.
 coffee.to-bottle	瞄准咖啡机    T 换鼠药    H 菜单    R 重练	Aim at coffee maker    T Poison    H Menu    R Retry
 coffee.to-pill	瞄准咖啡机    T 换安眠药    H 菜单    R 重练	Aim at coffee maker    T Pill    H Menu    R Retry
 coffee.trap	拿着空瓶按 G 试鼠夹    R 重练	Hold the empty bottle    G Try a trap    R Retry
@@ -339,7 +332,6 @@ coffee.plan	把安眠药或一整瓶鼠药放进咖啡机	Put a pill or a full p
 coffee.switch	T 换物	T Switch
 beer.drink	喝一口加快进度（会醉）	Drink for a boost (causes drunkenness)
 beer.full	已经喝醉，再喝也不会加速	Fully drunk. No extra progress
-beer.missing	没有找到可用的酒头。按 R 重试	No usable taps. Press R to retry.
 beer.start	放至 80% 喝酒加速    T 对准    V 换边    H 菜单    R 重练	Drink at 80%    T Aim    V Switch    H Menu    R Retry
 beer.chef	对准开着的酒头关酒    V 切回老鼠	Close an open tap. V returns to the rat.
 beer.rat	T 对准中间酒头或酒流    V 切换厨师    R 重练	T Aim at tap or stream    V Play chef    R Retry

@@ -34,7 +34,7 @@ public sealed class Room : BaseUnityPlugin
     internal static Course Current { get; private set; } = Course.Sprint;
     internal static readonly bool Hub = TrainingRules.SelectHub(Environment.GetCommandLineArgs());
     internal static bool LegacyChecks => _checking && !Hub;
-    private static readonly TaskLesson EntryTask = Hub ? TaskLesson.None : TrainingRules.SelectTask(Environment.GetCommandLineArgs());
+    // 三个独立任务只在专项自检启动时选择。换课不会接管或重置它们的计分。
     internal static TaskLesson Lesson { get; private set; }
     internal static readonly ChefTrial EntryTrial = Hub ? ChefTrial.None : TrainingRules.SelectTrial(Environment.GetCommandLineArgs());
     internal static readonly bool NorthSouth = !Hub && TrainingRules.SelectNorthSouth(Environment.GetCommandLineArgs());
@@ -59,7 +59,7 @@ public sealed class Room : BaseUnityPlugin
         _checking = HasArg("-ratlab-verify");
         Plugin.PuzzleVariants = LegacyChecks;
         if (LegacyChecks)
-            Lesson = EntryTask;
+            Lesson = TrainingRules.SelectTask(Environment.GetCommandLineArgs());
         Silent = _checking || HasArg("-ratlab-silent");
         if (Silent)
         {
@@ -316,8 +316,6 @@ public sealed class Room : BaseUnityPlugin
         {
             if (Current == Course.Wisp)
                 WispLesson.Tick();
-            if (!LegacyChecks && Lesson != TaskLesson.None)
-                PracticeLessons.Tick();
             switch (Trial)
             {
                 case ChefTrial.Exile:
@@ -370,44 +368,25 @@ public sealed class Room : BaseUnityPlugin
 
     internal static void Retry()
     {
-        if (!Ready)
+        if (!Ready || Lesson != TaskLesson.None)
             return;
         if (ReorderLab.Requested || RandomExile)
             PracticeCatalog.Current?.Enter();
         else if (Current == Course.Wisp)
             WispLesson.Retry();
-        else if (Lesson != TaskLesson.None)
-            StartLesson(Lesson);
         else
             Select(Current, variant: VariantLesson.Current, trick: TrickLesson.Mode, trial: Trial, dive: Dive);
-    }
-
-    internal static bool StartLesson(TaskLesson lesson)
-    {
-        if (!LegacyChecks || !Round.Active || lesson == TaskLesson.None)
-            return false;
-        Select(Course.Sprint, lesson: lesson);
-        if (PracticeLessons.Begin(lesson))
-            return true;
-        Select(Course.Sprint);
-        Toast(Lessons["lesson.unavailable"]);
-        return false;
     }
 
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open)
+        if (!Ready || PracticeHub.Open || Lesson != TaskLesson.None || Current == Course.Doors || VariantLesson.Active)
             return;
         if (ReorderLab.Requested)
         {
             if (key == Key.V)
                 ReorderLab.SwitchSide();
-            return;
-        }
-        if (Lesson != TaskLesson.None)
-        {
-            PracticeLessons.Assist(key);
             return;
         }
         if (Current == Course.Wisp)
@@ -427,8 +406,6 @@ public sealed class Room : BaseUnityPlugin
         {
             if (Trial == ChefTrial.Exile)
                 ExileLab.Assist(key);
-            else if (Trial == ChefTrial.Portals)
-                PortalLab.Assist(key);
             else if (Trial == ChefTrial.Orders)
                 OrdersLab.Assist(key);
             return;
@@ -440,17 +417,6 @@ public sealed class Room : BaseUnityPlugin
         }
         if (TrickLesson.Experimental)
             return;
-        if (LegacyChecks && Current == Course.Layout && key == Key.Y)
-        {
-            VariantLesson.Next();
-            return;
-        }
-        if (VariantLesson.Active)
-        {
-            if (key == Key.T)
-                VariantLesson.Focus();
-            return;
-        }
         if (Current == Course.Remix)
         {
             if (key == Key.G)
@@ -461,12 +427,6 @@ public sealed class Room : BaseUnityPlugin
                 RemixLab.Bell();
             else if (key == Key.V)
                 RemixLab.SwitchSide();
-            return;
-        }
-        if (Current == Course.Doors)
-        {
-            if (key == Key.T)
-                DoorLesson.Focus();
             return;
         }
         if (Current == Course.Listening && Session.Style == ChefStyle.Scarecrow && key == Key.Y)
@@ -728,18 +688,15 @@ public sealed class Room : BaseUnityPlugin
     internal static void StartDive() => Select(Course.Flight, dive: true);
 
     internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
-        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, TaskLesson lesson = TaskLesson.None,
-        bool randomExile = false)
+        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, bool randomExile = false)
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
-        if (!LegacyChecks && (course == Course.Doors || lesson != TaskLesson.None ||
-            variant != TaskFeatures.None || trial == ChefTrial.Portals))
+        if (!LegacyChecks && (course == Course.Doors || variant != TaskFeatures.None || trial == ChefTrial.Portals))
             return;
         EndMap();
         if (!LegacyChecks)
         {
-            Lesson = lesson;
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             if (screen && screen.EmoteMenu && screen.EmoteMenu.IsActive)
                 screen.EmoteMenu.IsActive = false;
@@ -920,11 +877,6 @@ public sealed class Room : BaseUnityPlugin
         {
             RatLab.Rooms.NativeReorder.Reset();
             return;
-        }
-        if (!LegacyChecks && Lesson != TaskLesson.None)
-        {
-            PracticeLessons.End();
-            Lesson = TaskLesson.None;
         }
         if (Current == Course.Wisp)
             WispLesson.End();

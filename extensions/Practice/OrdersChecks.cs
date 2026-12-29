@@ -414,12 +414,17 @@ internal static partial class RoomChecks
                     Vector3.Dot(TrialFeet(rat) - start, axis) > .06f && !OrdersLab.Running);
                 yield return Delay(.32f);
             }
-            // 从进行中的记单直接切回普通练习，先验实际快捷键清场，再做自检兜底清理。
+            // 数字键不再选课。专项自检不打开 H 菜单，切课时直接走菜单使用的课程入口。
             yield return OrderInput.Tap(Key.R);
             var active = GameObject.Find(AnchorName);
             Check("orders R after timeout returns to the first memory set", Ready(true));
+            round = Round.Id;
             yield return OrderInput.Tap(Key.Digit1);
-            Check("orders shortcut exits the live trial", !active && Room.Trial == ChefTrial.None &&
+            Check("orders ignores the former course shortcut", Round.Id == round && active && OrdersLab.Running &&
+                Room.Trial == ChefTrial.Orders && OrdersView.Visible);
+            Room.Select(Course.Sprint);
+            yield return null;
+            Check("changing course exits the live trial", !active && Room.Trial == ChefTrial.None &&
                 Room.Current == Course.Sprint && OrdersLab.Game == null && !OrdersView.Visible && rat.CanControlCharacter());
         }
         finally

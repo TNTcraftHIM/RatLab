@@ -26,7 +26,7 @@ internal static partial class RoomChecks
             if (_failed != 0)
                 yield break;
             Check("candle local stock and two table groups", original && tea.Length == 5 && rat.IsControlled &&
-                Round.ControlledPlayer(rat.OwnerClientId) == rat && CandleLesson.Begin(hidden: true));
+                Round.ControlledPlayer(rat.OwnerClientId) == rat && CandleLesson.Begin());
             if (_failed != 0)
                 yield break;
             var lesson = CandleLesson.Active;
@@ -101,7 +101,7 @@ internal static partial class RoomChecks
                 lesson.Pair.Needs(other) && !lesson.Pair.Needs(first) && !lesson.IsCompleted && Score(1) && Caption("1/2"));
             Snapshot("candles-half");
             LayoutInput.Book = false;
-            lesson.Next(true);
+            lesson.NextTable();
             yield return Delay(.45f);
             var b = lesson.Focused;
             Check($"native aim and prompt for {other}", b && b != a && lesson.Targets[b] == other && Selected(b));
