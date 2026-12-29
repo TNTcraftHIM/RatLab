@@ -23,10 +23,12 @@ def main():
     run(*python, "-m", "unittest", "discover", "-s", "eng", "-p", "test_*.py")
     run(*python, "-m", "unittest", "discover", "-s", "guide", "-p", "test_*.py")
     run(*python, "guide/build.py")
+    run(*python, "RatLabTheory/labs/tasks/odds.py", "--check")
     if not args.content_only:
         run("node", "guide/test_score.cjs")
         run("node", "RatLabTheory/labs/check-cage.cjs")
         run("node", "RatLabTheory/labs/draw/check.cjs")
+        run("node", "RatLabTheory/labs/tasks/check.cjs")
         run("node", "examples/TwinTurns/check.cjs")
         run("node", "docs/performance/verify.cjs")
         run("node", "docs/research/verify-rooms.cjs")

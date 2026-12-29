@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>这局能抽到吗？ · Rat Lab</title>
+<style>
+:root{--ink:#153b32;--soft:#51695e;--green:#1c624e;--mint:#e8f2e7;--gold:#ffce61;--paper:#f6f4e9;--white:#fffef8;--line:#d6dfd1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Microsoft YaHei UI","PingFang SC",Arial,sans-serif}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(26px,3.7vw,36px);line-height:1.25;letter-spacing:.015em;margin:4px 0 7px}
+h2{font-size:20px;line-height:1.35}
+h3{font-size:16px}
+button,select,input{font:inherit;color:inherit}
+button,select,label,summary,input{cursor:pointer}
+button,select{border:1px solid #acbfaf;background:var(--white);border-radius:8px;font-weight:600;min-height:40px;padding:4px 11px}
+button{font-size:13px;color:var(--green)}
+button:hover,summary:hover,.task:hover{background:var(--mint)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #ce761e;outline-offset:3px}
+input{width:19px;height:19px;flex:none;accent-color:var(--green);margin:0 11px 0 0}
+select{display:block;width:100%;font-size:16px;min-height:44px;margin:4px 0 6px}
+small,.note,footer{font-size:13px;color:var(--soft);font-weight:400}
+small{display:block}
+.wrap{width:min(1040px,100% - 44px);margin:auto}
+.row,.mast,.task,.task label,.priority,footer{display:flex;align-items:center}
+.row,footer,.mast{justify-content:space-between;gap:10px}
+header{background:var(--ink);color:var(--white);padding:22px 0 40px}
+header p{text-wrap:balance}
+.brand{font:700 13px/1.55 Arial,sans-serif;letter-spacing:.12em;color:var(--gold)}
+.art{width:160px;flex:none;margin-left:auto}
+#language{flex:none;align-self:flex-start;color:var(--white);background:none;border-color:#769084;padding:5px 13px}
+#language:hover{background:var(--green)}
+main.wrap{margin-top:-19px;display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.15fr);gap:18px}
+section,details{border:1px solid var(--line);border-radius:16px;background:var(--white);box-shadow:0 4px 0 #153b3207;min-width:0}
+section{padding:22px 24px}
+.inputs{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.35fr);gap:14px;margin-top:12px}
+label{font-size:14px;font-weight:600}
+.pool{margin:16px 0 5px;border-top:1px dashed #b6c8b8;padding-top:15px}
+#count{font:700 15px/1.5 Arial,sans-serif;color:var(--green)}
+.task{gap:10px;min-height:58px;border-radius:7px}
+.task label{flex:1;padding:6px 0;min-height:48px;align-self:stretch}
+.task button{min-width:66px;min-height:38px}
+.priority{padding:12px 0 8px;margin-top:7px;border-top:1px dashed #b6c8b8;font-size:16px}
+#switch{margin-left:auto;font-size:14px;color:var(--green)}
+#tip{background:var(--mint);border-radius:9px;padding:11px 14px;font-size:14px}
+#current{background:var(--green);color:white;border-radius:6px;padding:4px 9px;font-size:13px;font-weight:600;flex:none}
+.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:20px 0 12px;text-align:center}
+.figures>div+div{border-left:1px dashed #b6c8b8}
+.figures h3{font-size:15px}
+.figures strong{display:block;font:bold clamp(30px,4.1vw,46px)/1.15 Arial,sans-serif;color:var(--green);letter-spacing:-.035em;margin-top:4px}
+.scale{display:block;margin:6px auto;width:84%;height:15px;overflow:visible}
+.marker{stroke:#a46a0c;stroke-width:3;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.alternate{font-size:14px;color:var(--soft)}
+.alternate::before{content:"";display:inline-block;vertical-align:-1px;width:3px;height:12px;margin-right:6px;background:#a46a0c;border-radius:3px}
+.alternate b{font-family:Arial,sans-serif;color:var(--ink)}
+.explain{border-left:3px solid var(--gold);padding-left:11px;font-size:14px;margin:15px 0 13px}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums;margin-bottom:10px}
+th,td{text-align:right;padding:0 5px}
+th:first-child{width:34%;padding-left:0;text-align:left}
+th:last-child,td:last-child{padding-right:0}
+thead th{font-size:13px;color:var(--soft);font-weight:500;border-bottom:1px solid var(--line);padding-block:7px}
+tbody{border-bottom:1px solid var(--line)}
+tbody th{font-size:15px}
+tbody td{font:bold 17px/1.3 Arial,sans-serif;color:var(--green)}
+tbody tr:first-child>*{padding-top:9px}
+tbody tr:last-child>*{padding-bottom:9px}
+tbody tr:last-child td{font-weight:400;color:var(--soft);font-size:14px}
+tbody tr td.mode{font:600 13px/1.6 "Microsoft YaHei UI","PingFang SC",Arial,sans-serif}
+tbody tr:last-child td.mode{font-weight:400}
+thead th:nth-child(2),.mode{text-align:center}
+details{grid-column:1/-1;overflow:hidden}
+summary{font-size:15px;font-weight:600;color:var(--green);padding:12px 24px}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;padding:5px 24px 20px}
+.rules p{color:var(--soft);font-size:14px;margin-top:3px}
+footer{flex-wrap:wrap;padding:15px 0 24px}
+@media(max-width:920px){
+  .wrap{width:min(100% - 30px,1040px)}
+  main.wrap{gap:12px}
+  section{padding:17px}
+  .inputs{gap:8px}
+  .art{width:120px}
+  .task{gap:5px}
+  button,select{padding-inline:7px}
+  input{margin-right:8px}
+}
+@media(max-width:780px){
+  .wrap{width:min(100% - 24px,548px)}
+  header{padding:17px 0 30px;font-size:14px}
+  .mast{position:relative}
+  .mast h1{font-size:26px}
+  .art{display:none}
+  #language{position:absolute;right:0;top:0;min-height:34px;padding:3px 10px}
+  main.wrap{margin-top:-14px;grid-template-columns:minmax(0,1fr)}
+  .inputs{margin-top:6px}
+  .pool{margin-top:10px;padding-top:10px}
+  .task{min-height:52px}
+  .task label{padding-block:4px}
+  .priority{margin-top:4px;padding-top:9px}
+  #tip{padding:9px 11px}
+  .figures{margin-top:15px}
+  .figures strong{font-size:clamp(30px,9vw,40px)}
+  summary{padding:11px 17px}
+  .rules{grid-template-columns:1fr;padding:4px 17px 16px}
+  footer{gap:5px}
+}
+@media(max-width:400px){
+  section{padding:13px}
+  h2{font-size:18px}
+  .brand{font-size:12px}
+  input{width:17px;height:17px}
+  label,.alternate,tbody th,.figures h3{font-size:13px}
+  .task button{min-width:56px}
+  #current{font-size:12px;padding-inline:6px}
+  .priority,tbody td{font-size:15px}
+  thead th,small,.note{font-size:12px}
+  th,td{padding-inline:2px}
+  html[lang=en] h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap mast">
+    <div>
+      <div class="brand">RAT LAB　/　<span data-en="Restaurant">餐厅朋友局</span>　v40</div>
+      <h1 id="title" data-en="Will it come up?">这局能抽到吗？</h1>
+      <p data-en="Press F8 → Roles &amp; Tasks. Enable Vanilla Task Enhancements and More tasks. Select More tasks to choose goals.">房主按 F8 → 职业与任务。打开「原版任务增强」和「扩展任务池」，点任务池名称勾选。</p>
+    </div>
+    <svg class="art" viewBox="0 0 174 105" stroke="#fffef8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true">
+      <g transform="rotate(-9 61 53)">
+        <path d="M29 15H96V94L89 88 82 94 75 88 68 94 61 88 54 94 47 88 40 94 34 88 29 94Z"/>
+        <path stroke="#ffce61" d="M40 49l4 4 7-9m-11 21 4 4 7-9"/>
+        <path d="M46 30H79M60 50H82M60 66H75"/>
+      </g>
+      <path fill="#153b32" d="M91 79Q94 63 112 51C91 38 115 18 127 39Q132 36 138 36C144 9 176 31 157 47Q166 64 152 81T91 79Z"/>
+      <path d="M112 40q4-7 8 1m26-4q6-7 8 2M140 68l26-6m-25 13 26 6m-30-1 16 14"/>
+      <circle cx="116" cy="64" r="3" fill="#ffce61" stroke="#ffce61"/>
+      <circle cx="91" cy="79" r="4" fill="#ffce61" stroke="#ffce61"/>
+      <path fill="#ffce61" stroke="none" d="M13 41q2 12 11 15-9 2-11 15Q11 58 2 56q9-3 11-15M119 1q1 8 9 10-8 2-9 11-1-9-9-11 8-2 9-10"/>
+    </svg>
+    <button id="language" lang="en">English</button>
+  </div>
+</header>
+<main class="wrap">
+  <section aria-labelledby="setup">
+    <div class="row">
+      <h2 id="setup" data-en="Round settings">本局设置</h2>
+      <button id="reset" data-en="Reset example">重置示例</button>
+    </div>
+    <div class="inputs">
+      <label><span data-en="Stars">目标星数</span>
+        <select id="stars">
+          <option value="3">3</option>
+          <option value="4" selected>4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+      <label><span data-en="Starting cage">初始笼位</span>
+        <select id="cage">
+          <option value="all" selected data-en="Equal odds">三处等权</option>
+          <option value="main" data-en="Dining room">主餐厅</option>
+          <option value="kitchen" data-en="Kitchen">厨房</option>
+          <option value="storage" data-en="Storage room">储藏室</option>
+        </select>
+      </label>
+    </div>
+    <p class="note" data-en="If unknown, assume ⅓ each. Moving the cage won’t redraw tasks.">笼位未知时按三处各 1/3 算，搬笼不重抽。</p>
+    <div class="row pool">
+      <h3 data-en="More tasks">扩展任务池</h3>
+      <span id="count"></span>
+    </div>
+    <div class="task">
+      <label><input type="checkbox" id="oven" checked><span><span id="name1" data-en="Both microwaves">两台微波炉同时运转</span>
+        <small data-en="Close the doors and run both at once.">关好炉门，让两台同时运转。</small></span></label>
+      <button id="solo1" data-en="Focus">只试这项</button>
+    </div>
+    <div class="task">
+      <label><input type="checkbox" id="paper" checked><span><span id="name2" data-en="Both toilets">堵住男女厕马桶</span>
+        <small data-en="Drop four paper balls in each.">男厕、女厕各投 4 团纸。</small></span></label>
+      <button id="solo2" data-en="Focus">只试这项</button>
+    </div>
+    <div class="task">
+      <label><input type="checkbox" id="ring" checked><span><span id="name4" data-en="Steal the ring and reserved sign">偷走戒指和预订牌</span>
+        <small data-en="Both in the nest at once earn one star.">两件同时在鼠窝，合计一星。</small></span></label>
+      <button id="solo4" data-en="Focus">只试这项</button>
+    </div>
+    <p class="note" data-en="Focus selects one task and turns priority on.">点「只试这项」只勾该项，并打开优先。</p>
+    <label class="priority"><input type="checkbox" id="priority"><span data-en="Prioritize extra tasks">扩展任务优先</span><span id="switch" aria-hidden="true"></span></label>
+    <p id="tip"></p>
+  </section>
+  <section aria-labelledby="result">
+    <div aria-live="polite" aria-atomic="true">
+      <div class="row"><h2 id="result" data-en="Any extra task">至少抽中一项扩展任务</h2><span id="current"></span></div>
+      <div class="figures">
+        <div>
+          <h3 data-en="First 2">开局两项</h3>
+          <strong id="odds0"></strong>
+          <svg class="scale" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true">
+            <rect y="4" width="100" height="7" rx="2" fill="#e1e9de"/>
+            <rect y="4" id="bar0" height="7" rx="2" fill="#1c624e"/>
+            <line y1="2" y2="13" id="mark0" class="marker"/>
+          </svg>
+          <p class="alternate"><span id="flip0"></span> <b id="other0"></b></p>
+        </div>
+        <div>
+          <h3 id="whole"></h3>
+          <strong id="odds1"></strong>
+          <svg class="scale" viewBox="0 0 100 15" preserveAspectRatio="none" aria-hidden="true">
+            <rect y="4" width="100" height="7" rx="2" fill="#e1e9de"/>
+            <rect y="4" id="bar1" height="7" rx="2" fill="#1c624e"/>
+            <line y1="2" y2="13" id="mark1" class="marker"/>
+          </svg>
+          <p class="alternate"><span id="flip1"></span> <b id="other1"></b></p>
+        </div>
+      </div>
+    </div>
+    <p class="explain" data-en="The full list includes the first two tasks and ends with one reserve beyond the star count. A task on the list might never be revealed or completed. Press Tab to see active tasks.">整张清单包含开局两项，比星数多抽的一项放在末尾备用。抽中不保证会揭晓或完成。按 Tab 看已揭晓的任务。</p>
+    <table>
+      <thead><tr>
+        <th scope="col" data-en="Task">逐项看</th><th scope="col" data-en="Priority">优先</th>
+        <th scope="col" data-en="First 2">开局两项</th><th scope="col" data-en="Full list">整张清单</th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" rowspan="2" data-en="Microwaves">双炉</th>
+          <td class="mode" id="mode0"></td><td id="odds2"></td><td id="odds3"></td></tr>
+        <tr><td class="mode" id="alt0"></td><td id="other2"></td><td id="other3"></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" rowspan="2" data-en="Toilets">双厕</th>
+          <td class="mode" id="mode1"></td><td id="odds4"></td><td id="odds5"></td></tr>
+        <tr><td class="mode" id="alt1"></td><td id="other4"></td><td id="other5"></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" rowspan="2" data-en="Ring + sign">戒指＋预订牌</th>
+          <td class="mode" id="mode2"></td><td id="odds6"></td><td id="odds7"></td></tr>
+        <tr><td class="mode" id="alt2"></td><td id="other6"></td><td id="other7"></td></tr>
+      </tbody>
+    </table>
+    <p class="note" data-en="Bold rows use your settings. Several extras can appear together, so adding the rows can count a round twice.">粗体是当前设置。同局可能抽中多项，不能把逐项概率相加。</p>
+  </section>
+  <details>
+    <summary data-en="Why can I miss a task even with priority on?">开了优先，为什么还可能抽不到？</summary>
+    <div class="rules">
+      <div>
+        <h3 data-en="The first two can be locked in">开局两项可能都不能换</h3>
+        <p data-en="The tape, sleeping pill and safe stay put. Priority is off by default. Turn it on to add a random eligible extra if the first two have none and a slot is free. If that task was further down the list, it moves up without a duplicate.">录像带、安眠药和保险箱保留原位。优先默认关。开启后，开局两项都没扩展且有位置能换，才会随机补一项可用的扩展任务。后面已有这项就把它提前，不会重复。</p>
+      </div>
+      <div>
+        <h3 data-en="Check the original list for conflicts">先看原版整张清单有没有冲突</h3>
+        <p data-en="Either single toilet or the bathroom sink rules out Both toilets. A separate ring or sign task rules out the pair. Even a reserve task can block an extra.">原版抽到堵男厕、堵女厕或洗手间水槽溢水，就排除双厕。单独偷戒指或偷预订牌，都会排除两件同窝。备用项也算冲突。</p>
+      </div>
+      <div>
+        <h3 data-en="What this assumes">试算条件</h3>
+        <p data-en="This assumes both microwaves, both toilets and both items are available and any missing paper can be supplied. The original list stays unless all players report the same Advanced version. Challenge rounds use their own tasks.">假设两台真炉、两座马桶、戒指和预订牌都能用，缺纸也能补齐。开局前全员须上报同版 Advanced，否则保留原版清单。挑战局另有任务。</p>
+      </div>
+      <div>
+        <h3 data-en="How the draw works">概率怎么算</h3>
+        <p data-en="Start with 18 original tasks. Draw uniformly from those still eligible at each step, allowing for cage location and conflicts. Draw one more task than the star count. Eligible extras can replace tasks without adding slots. The results are theoretical and rounded.">从 18 项原版任务开始，每步在当时合格的候选中等概率抽，按笼位和互斥规则筛选。比星数多抽一项，再让合格扩展依次尝试替换，总数不变。理论概率按百分比四舍五入。</p>
+      </div>
+    </div>
+  </details>
+</main>
+<footer class="wrap">
+  <span data-en="Original restaurant · Everyone must report the same Advanced version.">原版餐厅 · 须全员上报同版 Advanced。</span>
+  <span data-en="Offline estimate only. Your game is unchanged.">离线试算，不会改动游戏。</span>
+</footer>
+<script id="data">
+const DATA = {"3":{"main":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0795406,0.180924,0.0795406,0.180924,0.0,0.0,0.0,0.0],[0.9738706,0.9769447,0.9738706,0.9769447,0.0,0.0,0.0,0.0]],[[0.0341981,0.0793159,0.0,0.0,0.0341981,0.0793159,0.0,0.0],[0.4318734,0.4337732,0.0,0.0,0.4318734,0.4337732,0.0,0.0]],[[0.109149,0.2424573,0.0777796,0.1768218,0.0324372,0.0752137,0.0,0.0],[0.9738706,0.9785279,0.7584678,0.7835244,0.2164705,0.2403529,0.0,0.0]],[[0.0433588,0.100411,0.0,0.0,0.0,0.0,0.0433588,0.100411],[0.5483379,0.5506064,0.0,0.0,0.0,0.0,0.5483379,0.5506064]],[[0.1170833,0.2588399,0.077307,0.1757296,0.0,0.0,0.0411253,0.0952166],[0.9738706,0.9788351,0.7003762,0.7313186,0.0,0.0,0.2748434,0.3049803]],[[0.0753738,0.1710757,0.0,0.0,0.0333404,0.0772723,0.042501,0.0983673],[0.7628588,0.7668116,0.0,0.0,0.3234309,0.3361834,0.4398955,0.4530166]],[[0.1448975,0.3139831,0.0756306,0.1718296,0.0316639,0.0733722,0.040352,0.0933752],[0.9738706,0.9802481,0.5573791,0.6022467,0.1804338,0.2071115,0.2388067,0.2717389]]],"kitchen":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0811475,0.1822003,0.0811475,0.1822003,0.0,0.0,0.0,0.0],[0.9745268,0.9775236,0.9745268,0.9775236,0.0,0.0,0.0,0.0]],[[0.0343647,0.0781505,0.0,0.0,0.0343647,0.0781505,0.0,0.0],[0.4218956,0.4236742,0.0,0.0,0.4218956,0.4236742,0.0,0.0]],[[0.1108352,0.2427004,0.0793813,0.1781669,0.0325986,0.0741172,0.0,0.0],[0.9745268,0.9790059,0.7641514,0.7885665,0.2115202,0.2347171,0.0,0.0]],[[0.0438604,0.0997953,0.0,0.0,0.0,0.0,0.0438604,0.0997953],[0.5406431,0.5428005,0.0,0.0,0.0,0.0,0.5406431,0.5428005]],[[0.1190493,0.2594867,0.0788922,0.1770478,0.0,0.0,0.0416051,0.0946428],[0.9745268,0.9793215,0.7049292,0.7353424,0.0,0.0,0.2710455,0.3006193]],[[0.0760377,0.1695815,0.0,0.0,0.0335234,0.076198,0.0430191,0.0978427],[0.7564079,0.7601499,0.0,0.0,0.3190826,0.331114,0.4378301,0.4502403]],[[0.1469437,0.3138246,0.0772087,0.1732072,0.03184,0.0723574,0.0408465,0.092883],[0.9745268,0.9806505,0.5632154,0.6074354,0.1773688,0.203207,0.2368941,0.2691092]]],"storage":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0797829,0.1812817,0.0797829,0.1812817,0.0,0.0,0.0,0.0],[0.9740394,0.9770936,0.9740394,0.9770936,0.0,0.0,0.0,0.0]],[[0.0347996,0.0805536,0.0,0.0,0.0347996,0.0805536,0.0,0.0],[0.4374478,0.4393402,0.0,0.0,0.4374478,0.4393402,0.0,0.0]],[[0.1099021,0.2437353,0.0779922,0.1771182,0.0330088,0.07639,0.0,0.0],[0.9740394,0.9786707,0.755865,0.78124,0.2192733,0.2434866,0.0,0.0]],[[0.0439903,0.1016726,0.0,0.0,0.0,0.0,0.0439903,0.1016726],[0.553654,0.5559097,0.0,0.0,0.0,0.0,0.553654,0.5559097]],[[0.1178593,0.260124,0.0775184,0.1760256,0.0,0.0,0.0417258,0.0964164],[0.9740394,0.9789734,0.6979049,0.7291686,0.0,0.0,0.2775195,0.3079847]],[[0.0765147,0.1732401,0.0,0.0,0.0339099,0.078441,0.0431006,0.09956],[0.7670943,0.771027,0.0,0.0,0.325692,0.3388177,0.4418982,0.4553872]],[[0.1461094,0.3159468,0.0758153,0.1720708,0.0322067,0.0744863,0.0409237,0.0945127],[0.9740394,0.9803803,0.5543518,0.599598,0.1821389,0.209247,0.240385,0.2737452]]],"all":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.080157,0.1814687,0.080157,0.1814687,0.0,0.0,0.0,0.0],[0.9741456,0.9771873,0.9741456,0.9771873,0.0,0.0,0.0,0.0]],[[0.0344541,0.07934,0.0,0.0,0.0344541,0.07934,0.0,0.0],[0.4304056,0.4322626,0.0,0.0,0.4304056,0.4322626,0.0,0.0]],[[0.1099621,0.2429643,0.0783844,0.177369,0.0326815,0.0752403,0.0,0.0],[0.9741456,0.9787348,0.7594947,0.7844436,0.2157547,0.2395189,0.0,0.0]],[[0.0437365,0.1006263,0.0,0.0,0.0,0.0,0.0437365,0.1006263],[0.547545,0.5497722,0.0,0.0,0.0,0.0,0.547545,0.5497722]],[[0.1179973,0.2594835,0.0779059,0.1762677,0.0,0.0,0.0414854,0.0954253],[0.9741456,0.9790433,0.7010701,0.7319432,0.0,0.0,0.2744695,0.3045281]],[[0.0759754,0.1712991,0.0,0.0,0.0335912,0.0773038,0.0428736,0.09859],[0.7621204,0.7659962,0.0,0.0,0.3227352,0.3353717,0.4398746,0.4528813]],[[0.1459835,0.3145848,0.0762182,0.1723692,0.0319035,0.0734053,0.0407074,0.0935903],[0.9741456,0.9804263,0.5583154,0.6030934,0.1799805,0.2065219,0.2386953,0.2715311]]]},"4":{"main":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0753337,0.2286155,0.0753337,0.2286155,0.0,0.0,0.0,0.0],[0.967909,0.9735721,0.967909,0.9735721,0.0,0.0,0.0,0.0]],[[0.0255246,0.079376,0.0,0.0,0.0255246,0.079376,0.0,0.0],[0.3379936,0.3406803,0.0,0.0,0.3379936,0.3406803,0.0,0.0]],[[0.0975093,0.2866669,0.0740075,0.224469,0.0241985,0.0752295,0.0,0.0],[0.967909,0.9756617,0.7992605,0.8308259,0.1693451,0.1979341,0.0,0.0]],[[0.0336372,0.1048024,0.0,0.0,0.0,0.0,0.0336372,0.1048024],[0.4485156,0.4519709,0.0,0.0,0.0,0.0,0.4485156,0.4519709]],[[0.1045725,0.3053429,0.0735838,0.223135,0.0,0.0,0.0318873,0.0993219],[0.967909,0.9762596,0.7441005,0.7840274,0.0,0.0,0.2247071,0.2624262]],[[0.0579001,0.1758599,0.0,0.0,0.0250104,0.0777177,0.033123,0.1031441],[0.6508674,0.6566866,0.0,0.0,0.2702894,0.2831748,0.3808114,0.3944655]],[[0.1257079,0.3575944,0.0723088,0.2191543,0.0237355,0.0737371,0.0314243,0.0978295],[0.967909,0.9781114,0.6206433,0.6788895,0.1468322,0.1780369,0.2021942,0.2425291]]],"kitchen":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.077784,0.2304376,0.077784,0.2304376,0.0,0.0,0.0,0.0],[0.9695202,0.974899,0.9695202,0.974899,0.0,0.0,0.0,0.0]],[[0.0255601,0.076781,0.0,0.0,0.0255601,0.076781,0.0,0.0],[0.3244779,0.3268709,0.0,0.0,0.3244779,0.3268709,0.0,0.0]],[[0.0999143,0.2864181,0.0764599,0.2264389,0.024236,0.0727823,0.0,0.0],[0.9695202,0.9767602,0.8076721,0.8378581,0.1626298,0.18983,0.0,0.0]],[[0.0341983,0.1032258,0.0,0.0,0.0,0.0,0.0341983,0.1032258],[0.4385482,0.4417077,0.0,0.0,0.0,0.0,0.4385482,0.4417077]],[[0.107416,0.305791,0.07601,0.2250552,0.0,0.0,0.0324244,0.0978434],[0.9695202,0.9773564,0.7507553,0.7895747,0.0,0.0,0.2197833,0.2563834]],[[0.0585085,0.1722647,0.0,0.0,0.025067,0.0752581,0.0337053,0.1017029],[0.6389897,0.644271,0.0,0.0,0.2625916,0.2742805,0.376662,0.3891173]],[[0.12852,0.3563924,0.0747349,0.2212084,0.0237919,0.0714113,0.0319803,0.0964724],[0.9695202,0.9790178,0.6302271,0.6869436,0.1420634,0.1716494,0.1992169,0.2382028]]],"storage":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0757105,0.229188,0.0757105,0.229188,0.0,0.0,0.0,0.0],[0.9682462,0.9738498,0.9682462,0.9738498,0.0,0.0,0.0,0.0]],[[0.0262909,0.0814432,0.0,0.0,0.0262909,0.0814432,0.0,0.0],[0.3458363,0.3485223,0.0,0.0,0.3458363,0.3485223,0.0,0.0]],[[0.0985404,0.2886901,0.074346,0.2249378,0.0249265,0.077193,0.0,0.0],[0.9682462,0.975939,0.7956942,0.8278771,0.1732842,0.2025496,0.0,0.0]],[[0.0345524,0.1071927,0.0,0.0,0.0,0.0,0.0345524,0.1071927],[0.4572664,0.4607054,0.0,0.0,0.0,0.0,0.4572664,0.4607054]],[[0.1057277,0.3075743,0.0739152,0.2235889,0.0,0.0,0.0327572,0.1015936],[0.9682462,0.9765246,0.7400854,0.7807341,0.0,0.0,0.2291056,0.2675897]],[[0.0594887,0.1797689,0.0,0.0,0.0257429,0.0796868,0.0340044,0.1054362],[0.659758,0.6655557,0.0,0.0,0.2742933,0.287813,0.3857234,0.399996]],[[0.1274415,0.360904,0.0726052,0.2195142,0.0244329,0.075612,0.0322636,0.1000126],[0.9682462,0.9783726,0.6152898,0.6744654,0.1494977,0.1815443,0.2053191,0.2465844]]],"all":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.076276,0.2294137,0.076276,0.2294137,0.0,0.0,0.0,0.0],[0.9685585,0.974107,0.9685585,0.974107,0.0,0.0,0.0,0.0]],[[0.0257919,0.0792001,0.0,0.0,0.0257919,0.0792001,0.0,0.0],[0.3361026,0.3386911,0.0,0.0,0.3361026,0.3386911,0.0,0.0]],[[0.0986547,0.2872584,0.0749378,0.2252819,0.0244536,0.0750683,0.0,0.0],[0.9685585,0.9761203,0.8008756,0.8321871,0.1684197,0.1967712,0.0,0.0]],[[0.0341293,0.1050736,0.0,0.0,0.0,0.0,0.0341293,0.1050736],[0.4481101,0.4514613,0.0,0.0,0.0,0.0,0.4481101,0.4514613]],[[0.1059054,0.306236,0.074503,0.2239264,0.0,0.0,0.0323563,0.0995863],[0.9685585,0.9767135,0.7449804,0.7847788,0.0,0.0,0.224532,0.2621331]],[[0.0586324,0.1759645,0.0,0.0,0.0252735,0.0775542,0.0336109,0.1034278],[0.6498717,0.6555045,0.0,0.0,0.2690581,0.2817561,0.3810656,0.3945263]],[[0.1272231,0.3582969,0.0732163,0.219959,0.0239868,0.0735868,0.0318894,0.0981048],[0.9685585,0.9785006,0.6220534,0.6800995,0.1461311,0.1770769,0.2022434,0.2424387]]]},"5":{"main":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0714038,0.2773709,0.0714038,0.2773709,0.0,0.0,0.0,0.0],[0.9622892,0.9711623,0.9622892,0.9711623,0.0,0.0,0.0,0.0]],[[0.0187176,0.0746781,0.0,0.0,0.0187176,0.0746781,0.0,0.0],[0.2593906,0.2625626,0.0,0.0,0.2593906,0.2625626,0.0,0.0]],[[0.0877234,0.3285647,0.0704225,0.2734329,0.0177363,0.0707401,0.0,0.0],[0.9622892,0.9734532,0.8328115,0.8682938,0.129913,0.1596941,0.0,0.0]],[[0.0253642,0.1018757,0.0,0.0,0.0,0.0,0.0253642,0.1018757],[0.3559618,0.3602915,0.0,0.0,0.0,0.0,0.3559618,0.3602915]],[[0.093541,0.3473532,0.0700708,0.2719876,0.0,0.0,0.0240312,0.0964925],[0.9622892,0.9742894,0.7845888,0.8298115,0.0,0.0,0.1782614,0.2189407]],[[0.0433895,0.1694559,0.0,0.0,0.0184247,0.0734576,0.0250712,0.1006552],[0.5351522,0.5422888,0.0,0.0,0.2193437,0.2305903,0.3159149,0.3283192]],[[0.1092879,0.393902,0.069119,0.2681729,0.0174728,0.0696429,0.0237677,0.0953953],[0.9622892,0.9763304,0.6818341,0.7476542,0.1165891,0.148433,0.1649375,0.2076796]]],"kitchen":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.074704,0.279665,0.074704,0.279665,0.0,0.0,0.0,0.0],[0.964952,0.9731986,0.964952,0.9731986,0.0,0.0,0.0,0.0]],[[0.0185471,0.0703555,0.0,0.0,0.0185471,0.0703555,0.0,0.0],[0.2429821,0.2456708,0.0,0.0,0.2429821,0.2456708,0.0,0.0]],[[0.0907979,0.3277062,0.0737357,0.2759695,0.0175788,0.06666,0.0,0.0],[0.964952,0.9751404,0.8437192,0.8768403,0.1217494,0.1493125,0.0,0.0]],[[0.0258628,0.0991401,0.0,0.0,0.0,0.0,0.0258628,0.0991401],[0.3444365,0.3482609,0.0,0.0,0.0,0.0,0.3444365,0.3482609]],[[0.097175,0.347512,0.0733505,0.274446,0.0,0.0,0.0245092,0.0939211],[0.964952,0.9759607,0.7930761,0.8364475,0.0,0.0,0.1725606,0.2115098]],[[0.0437414,0.1632248,0.0,0.0,0.0182764,0.0692917,0.0255921,0.0980763],[0.5175577,0.5237844,0.0,0.0,0.2081152,0.2178195,0.3095696,0.3204096]],[[0.1127188,0.3914666,0.0724093,0.2708575,0.0173352,0.0657033,0.0242656,0.0929643],[0.964952,0.9777065,0.6951179,0.7581424,0.110157,0.1395144,0.1609683,0.2017117]]],"storage":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0719296,0.2781806,0.0719296,0.2781806,0.0,0.0,0.0,0.0],[0.9628347,0.9715794,0.9628347,0.9715794,0.0,0.0,0.0,0.0]],[[0.0195975,0.0777111,0.0,0.0,0.0195975,0.0777111,0.0,0.0],[0.2692083,0.2724076,0.0,0.0,0.2692083,0.2724076,0.0,0.0]],[[0.0890044,0.3313756,0.0709039,0.2740887,0.0185717,0.0736192,0.0,0.0],[0.9628347,0.9738901,0.8284661,0.864916,0.1348398,0.1657442,0.0,0.0]],[[0.0265391,0.1058323,0.0,0.0,0.0,0.0,0.0265391,0.1058323],[0.3685719,0.3729118,0.0,0.0,0.0,0.0,0.3685719,0.3729118]],[[0.0950726,0.3507532,0.0705377,0.2725981,0.0,0.0,0.0251471,0.1002498],[0.9628347,0.9747138,0.7788548,0.825384,0.0,0.0,0.184592,0.2267163]],[[0.0453615,0.1756918,0.0,0.0,0.0192729,0.0763713,0.0262145,0.1044925],[0.5498374,0.5569957,0.0,0.0,0.2252999,0.2374053,0.3246634,0.3379095]],[[0.1115068,0.3988217,0.0695444,0.2686413,0.0182797,0.0724145,0.0248551,0.0990451],[0.9628347,0.9767638,0.6737882,0.7413947,0.1202333,0.153416,0.1699855,0.2143881]]],"all":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0726792,0.2784055,0.0726792,0.2784055,0.0,0.0,0.0,0.0],[0.9633586,0.9719801,0.9633586,0.9719801,0.0,0.0,0.0,0.0]],[[0.0189541,0.0742482,0.0,0.0,0.0189541,0.0742482,0.0,0.0],[0.2571937,0.2602137,0.0,0.0,0.2571937,0.2602137,0.0,0.0]],[[0.0891752,0.3292155,0.0716874,0.274497,0.0179623,0.0703398,0.0,0.0],[0.9633586,0.9741612,0.834999,0.8700167,0.128834,0.1582503,0.0,0.0]],[[0.025922,0.1022827,0.0,0.0,0.0,0.0,0.025922,0.1022827],[0.3563234,0.3604881,0.0,0.0,0.0,0.0,0.3563234,0.3604881]],[[0.0952629,0.3485395,0.0713196,0.2730106,0.0,0.0,0.0245625,0.0968878],[0.9633586,0.9749879,0.7855065,0.8305477,0.0,0.0,0.1784713,0.2190556]],[[0.0441642,0.1694575,0.0,0.0,0.018658,0.0730402,0.0256259,0.1010747],[0.5341824,0.541023,0.0,0.0,0.2175863,0.228605,0.3167159,0.3288794]],[[0.1111712,0.3947301,0.0703575,0.2692239,0.0176959,0.0692535,0.0242961,0.0958016],[0.9633586,0.9769336,0.6835801,0.7490637,0.1156598,0.1471211,0.1652971,0.2079265]]]},"6":{"main":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0677975,0.3272102,0.0677975,0.3272102,0.0,0.0,0.0,0.0],[0.9570834,0.9697059,0.9570834,0.9697059,0.0,0.0,0.0,0.0]],[[0.0134292,0.0665721,0.0,0.0,0.0134292,0.0665721,0.0,0.0],[0.194273,0.1975968,0.0,0.0,0.194273,0.1975968,0.0,0.0]],[[0.0795483,0.3697116,0.0670871,0.3236684,0.0127188,0.0630304,0.0,0.0],[0.9570834,0.9719218,0.8600757,0.8977125,0.0972653,0.1256034,0.0,0.0]],[[0.0184518,0.0925555,0.0,0.0,0.0,0.0,0.0184518,0.0925555],[0.2716975,0.2764205,0.0,0.0,0.0,0.0,0.2716975,0.2764205]],[[0.0839678,0.3864861,0.0668177,0.3222706,0.0,0.0,0.017472,0.0876158],[0.9570834,0.9728546,0.8213956,0.8688038,0.0,0.0,0.1360097,0.1755184]],[[0.0315259,0.1537481,0.0,0.0,0.0132731,0.0657606,0.0182957,0.091744],[0.4217953,0.4295061,0.0,0.0,0.1722069,0.1811157,0.2496314,0.2599394]],[[0.0954237,0.4257048,0.0661231,0.3188116,0.0125785,0.0623016,0.0173318,0.0868871],[0.9570834,0.9748582,0.7391087,0.8073676,0.08992,0.1196795,0.1286644,0.1695945]]],"kitchen":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0718662,0.3298414,0.0718662,0.3298414,0.0,0.0,0.0,0.0],[0.9607664,0.9723057,0.9607664,0.9723057,0.0,0.0,0.0,0.0]],[[0.013034,0.0605331,0.0,0.0,0.013034,0.0605331,0.0,0.0],[0.1760409,0.1787199,0.0,0.0,0.1760409,0.1787199,0.0,0.0]],[[0.0832016,0.3683109,0.0711803,0.3266356,0.0123481,0.0573273,0.0,0.0],[0.9607664,0.9740918,0.8729094,0.9070769,0.0881838,0.1134911,0.0,0.0]],[[0.0187904,0.0887427,0.0,0.0,0.0,0.0,0.0187904,0.0887427],[0.2595874,0.263641,0.0,0.0,0.0,0.0,0.2595874,0.263641]],[[0.0882384,0.3864257,0.0708737,0.325126,0.0,0.0,0.017798,0.0840274],[0.9607664,0.9750081,0.8311894,0.8759356,0.0,0.0,0.1300104,0.1672709]],[[0.0314968,0.1448311,0.0,0.0,0.0128975,0.0598709,0.0186539,0.0880805],[0.3994829,0.4059701,0.0,0.0,0.1579955,0.1652358,0.241542,0.2501569]],[[0.0993037,0.4221951,0.0702017,0.3219875,0.0122254,0.0567324,0.0176753,0.0834324],[0.9607664,0.9766391,0.7553755,0.8193512,0.0821815,0.1086514,0.1240081,0.1624312]]],"storage":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0684722,0.3282607,0.0684722,0.3282607,0.0,0.0,0.0,0.0],[0.957856,0.9702513,0.957856,0.9702513,0.0,0.0,0.0,0.0]],[[0.0143692,0.0706303,0.0,0.0,0.0143692,0.0706303,0.0,0.0],[0.205622,0.2090257,0.0,0.0,0.205622,0.2090257,0.0,0.0]],[[0.0810339,0.3732653,0.0677137,0.3245104,0.0136107,0.06688,0.0,0.0],[0.957856,0.9725204,0.8551903,0.8941537,0.1029563,0.1329281,0.0,0.0]],[[0.0198338,0.0984791,0.0,0.0,0.0,0.0,0.0198338,0.0984791],[0.2881994,0.2930136,0.0,0.0,0.0,0.0,0.2881994,0.2930136]],[[0.0858337,0.3911771,0.067422,0.3230177,0.0,0.0,0.0187836,0.0932361],[0.957856,0.9734608,0.8139422,0.8634024,0.0,0.0,0.1442857,0.1861647]],[[0.0337814,0.1628299,0.0,0.0,0.0141864,0.0696913,0.019651,0.09754],[0.4426868,0.4505374,0.0,0.0,0.1800826,0.1899929,0.2626601,0.2739809]],[[0.0980457,0.4323615,0.066682,0.3193628,0.0134464,0.0660364,0.0186193,0.0923925],[0.957856,0.9754979,0.7283159,0.7994967,0.0944563,0.1260872,0.1357857,0.1793238]]],"all":[[[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0]],[[0.0693786,0.3284374,0.0693786,0.3284374,0.0,0.0,0.0,0.0],[0.9585686,0.9707543,0.9585686,0.9707543,0.0,0.0,0.0,0.0]],[[0.0136108,0.0659119,0.0,0.0,0.0136108,0.0659119,0.0,0.0],[0.1919786,0.1951141,0.0,0.0,0.1919786,0.1951141,0.0,0.0]],[[0.0812612,0.3704293,0.0686604,0.3249381,0.0128925,0.0624125,0.0,0.0],[0.9585686,0.9728447,0.8627251,0.8996477,0.0961351,0.1240075,0.0,0.0]],[[0.0190253,0.0932591,0.0,0.0,0.0,0.0,0.0190253,0.0932591],[0.2731615,0.2776917,0.0,0.0,0.0,0.0,0.2731615,0.2776917]],[[0.0860133,0.3880296,0.0683712,0.3234714,0.0,0.0,0.0180179,0.0882931],[0.9585686,0.9737745,0.8221757,0.8693806,0.0,0.0,0.1367686,0.176318]],[[0.0322681,0.153803,0.0,0.0,0.0134523,0.0651076,0.0188669,0.0924549],[0.4213217,0.4286712,0.0,0.0,0.170095,0.1787815,0.2512778,0.2613591]],[[0.097591,0.4267538,0.0676689,0.3200539,0.0127501,0.0616901,0.0178755,0.0875707],[0.9585686,0.9756651,0.7409334,0.8087385,0.0888526,0.1181394,0.1294861,0.1704498]]]}};
+</script>
+<script id="ui">
+// DATA[星数][初始笼位][勾选之和][优先 0/1]。任一、双炉、双厕、两件同窝，各依次为开局与整单概率。
+const $ = id => document.getElementById(id);
+const tasks = [["oven", 1], ["paper", 2], ["ring", 4]];
+const labels = Array.from(document.querySelectorAll("[data-en]"), el => [el, el.textContent, el.dataset.en]);
+const percent = value => (value * 100).toFixed(2) + "%";
+let english = false;
+const t = (zh, en) => english ? en : zh;
+
+function tipFor(mask, priority) {
+  if (!mask) return t("扩展任务全关，这局只抽原版任务。想开局试某一项，点它旁边的「只试这项」。",
+    "Only original tasks can appear. Choose Focus next to a task to try it early.");
+  if (!priority) return t("想开局就试新任务？打开优先。开局两项都没抽到扩展时，有位置能换才会补一项。",
+    "Want an extra early? Turn on priority. It can add an eligible extra if neither opening task is an extra and a slot can be replaced.");
+  if (mask === 2) return t("只试双厕。原版清单里已有堵男厕、堵女厕或洗手间水槽溢水时，双厕就不会入池。",
+    "Toilets only. Either single toilet task or the bathroom sink on the original list blocks this pair.");
+  if (mask === 4) return t("只试戒指和预订牌。原版清单里已有单偷其中一件的任务时，就抽不到组合任务。",
+    "Ring and sign only. A separate task for either item on the original list rules out the pair.");
+  if (mask === 1) return t("只试双炉。假设两台真炉都可用，开局有位置能换就会出现。录像带、安眠药和保险箱不能换。",
+    "Microwaves only. With both ovens available, you’ll get them if there’s an opening slot. The tape, pill and safe stay put.");
+  return t("开局已有扩展就保留。否则有位置能换时，随机补一项可用的扩展任务。录像带、安眠药和保险箱不能换。",
+    "Any opening extra stays. Otherwise, a random eligible extra can take a free slot. The tape, pill and safe stay put.");
+}
+
+function update() {
+  const stars = Number($("stars").value);
+  const checked = tasks.filter(([id]) => $(id).checked);
+  const mask = checked.reduce((sum, [,bit]) => sum + bit, 0);
+  const p = Number($("priority").checked);
+  const pair = DATA[stars][$("cage").value][mask];
+  const modes = [t("关", "Off"), t("开", "On")];
+  const captions = [t("优先关", "Priority off"), t("优先开", "Priority on")];
+  $("count").textContent = checked.length + "/3";
+  $("switch").textContent = modes[p];
+  $("current").textContent = captions[p];
+  $("whole").textContent = t("整张清单 · " + (stars + 1) + " 项", "Full list · " + (stars + 1));
+  $("tip").textContent = tipFor(mask, p);
+  for (let i = 0; i < 8; i++) {
+    $("odds" + i).textContent = percent(pair[p][i]);
+    $("other" + i).textContent = percent(pair[1-p][i]);
+  }
+  for (let i = 0; i < 2; i++) {
+    $("flip" + i).textContent = captions[1-p];
+    $("bar" + i).setAttribute("width", pair[p][i] * 100);
+    for (const x of ["x1", "x2"]) $("mark" + i).setAttribute(x, pair[1-p][i] * 100);
+  }
+  for (let i = 0; i < 3; i++) {
+    $("mode" + i).textContent = modes[p];
+    $("alt" + i).textContent = modes[1-p];
+  }
+}
+
+function switchLanguage() {
+  document.documentElement.lang = t("zh-CN", "en");
+  $("language").lang = t("en", "zh-CN");
+  $("language").textContent = t("English", "中文");
+  for (const [el, zh, en] of labels) el.textContent = t(zh, en);
+  document.title = $("title").textContent + " · Rat Lab";
+  for (const [,bit] of tasks) {
+    const name = $("name" + bit).textContent;
+    $("solo" + bit).setAttribute("aria-label", t("只试这项，" + name, "Focus on " + name));
+  }
+  update();
+}
+
+function setPool(mask, priority) {
+  for (const [id, bit] of tasks) $(id).checked = Boolean(mask & bit);
+  $("priority").checked = priority;
+  update();
+}
+for (const [id, bit] of tasks) {
+  $(id).onchange = update;
+  $("solo" + bit).onclick = () => setPool(bit, true);
+}
+for (const id of ["stars", "cage", "priority"]) $(id).onchange = update;
+$("language").onclick = () => { english = !english; switchLanguage(); };
+$("reset").onclick = () => {
+  $("stars").value = "4";
+  $("cage").value = "all";
+  setPool(7, false);
+};
+switchLanguage();
+</script>
+</body>
+</html>
