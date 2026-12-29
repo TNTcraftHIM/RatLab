@@ -119,15 +119,6 @@ internal sealed class FontManager : TestObject
     public TMP_FontAsset ChineseSimplifiedFontAsset;
 }
 
-namespace UnityEngine
-{
-    internal static class Debug
-    {
-        internal static readonly List<string> Warnings = new();
-        public static void LogWarning(object message) => Warnings.Add(message.ToString());
-    }
-}
-
 namespace TMPro
 {
     internal enum AtlasPopulationMode { Static, Dynamic }

@@ -13,6 +13,8 @@
     <Compile Include="../../src/RatLab.Advanced/Network/*.cs" Exclude="../../src/RatLab.Advanced/Network/ScoutSight.cs"
              Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.API/LobbySync.cs" Link="Network/LobbySync.cs" />
+    <Compile Include="../../src/RatLab.API/Round.cs;../../src/RatLab.API/IGoalOverride.cs" Link="Network/%(Filename)%(Extension)" />
+    <Compile Include="../../extensions/RatLab.MapLoader/Map.cs" Link="Network/Map.cs" />
     <Compile Include="../../src/RatLab.API/Caption.cs" Link="Network/Caption.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.cs" Link="Network/TextTable.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.Font.cs" Link="Network/TextTable.Font.cs" />
