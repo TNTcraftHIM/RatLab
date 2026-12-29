@@ -1,5 +1,6 @@
 #if RATLAB_PRACTICE
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -23,7 +24,8 @@ internal static class NativeNorth
     private static GameObject _root;
     private static BookInteractable _book;
     private static Transform _fixed;
-    private static Vector3 _movingScale, _fixedScale;
+    private static readonly List<GameObject> Hidden = new();
+    private static readonly List<GameObject> Models = new();
 
     internal static bool Active => _root && _root.activeSelf;
     internal static BoxCollider Guard { get; private set; }
@@ -51,8 +53,6 @@ internal static class NativeNorth
         var radiator = Original(plan, "radiator", new(-8.98f, .61f, 2.59f));
         _book = book;
         _fixed = shelf;
-        _movingScale = moving.localScale;
-        _fixedScale = shelf.localScale;
 
         // 开局先让开暖气和柜体。交给原有的 Plan 一次性处理旧位置的遮挡与退出复位。
         plan.Move(radiator, radiator.position + new Vector3(-.78f, 0, 2), Quaternion.identity);
@@ -106,11 +106,63 @@ internal static class NativeNorth
         Panel(root, wood, facing, new(-6, 2.2f, 4.9f), new(.4f, 4.4f, .2f));
     }
 
+    // 柜中的斜书带有不可读的 MeshCollider，压薄原柜会迫使 Unity 重新烘焙碰撞。
+    // 只复制显示层级，保留原根的尺寸、拉书动画和音效。原网格随退出或建图失败复原。
+    private static GameObject Model(Transform shelf, Vector3 scale)
+    {
+        var model = new GameObject("RatLab · Bookcase");
+        Models.Add(model);
+        model.SetActive(false);
+        model.transform.SetParent(shelf, false);
+        model.transform.localScale = scale;
+        foreach (Transform part in shelf)
+        {
+            if (!part.gameObject.activeSelf || !part.GetComponent<MeshRenderer>())
+                continue;
+            Copy(part, model.transform);
+            Hidden.Add(part.gameObject);
+            part.gameObject.SetActive(false);
+        }
+        model.SetActive(true);
+        return model;
+
+        static void Copy(Transform part, Transform parent)
+        {
+            if (!part.TryGetComponent<MeshRenderer>(out var source) || source.isPartOfStaticBatch ||
+                !part.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
+                !part.TryGetComponent<MeshCollider>(out var solid) || solid.isTrigger ||
+                part.GetComponent<MonoBehaviour>())
+                throw new InvalidOperationException($"Unexpected bookcase part: {part.name}.");
+            var copy = new GameObject(part.name) { layer = part.gameObject.layer };
+            copy.transform.SetParent(parent, false);
+            copy.transform.SetLocalPositionAndRotation(part.localPosition, part.localRotation);
+            copy.transform.localScale = part.localScale;
+            copy.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+            var mesh = copy.AddComponent<MeshRenderer>();
+            mesh.sharedMaterials = source.sharedMaterials;
+            mesh.renderingLayerMask = source.renderingLayerMask;
+            mesh.shadowCastingMode = source.shadowCastingMode;
+            mesh.receiveShadows = source.receiveShadows;
+            RoomFurnishings.Show(mesh);
+            foreach (Transform child in part)
+                if (child.gameObject.activeSelf)
+                    Copy(child, copy.transform);
+        }
+    }
+
     private static void Recess(Transform root, Transform wood)
     {
         var moving = _book.BookCaseTransform;
-        moving.localScale = new Vector3(.58f, .965f, 1);
-        _fixed.localScale = new Vector3(.25f, 1, 1);
+        Model(moving, new Vector3(.58f, .965f, 1));
+        var adjacent = Model(_fixed, new Vector3(.25f, 1, 1));
+        // 固定柜体和顶端书堆按原柜的局部包围盒分开承重，留出 12 号管前的落脚处。
+        var cabinet = adjacent.AddComponent<BoxCollider>();
+        cabinet.center = new Vector3(-.121f, .229f, 0);
+        cabinet.size = new Vector3(.58f, 3.398f, 1.843f);
+        var books = adjacent.AddComponent<BoxCollider>();
+        books.center = new Vector3(-.130f, 2.105f, .116f);
+        books.size = new Vector3(.507f, .353f, .523f);
+
         // 覆盖夹层顶面、前面和末端。顶板一路接到原 12 号管下方，天花洞正下方仍然承重。
         Panel(root, wood, Quaternion.LookRotation(Vector3.up, Vector3.right),
             new(-5.555f, 3.35f, 6.8675f), new(.48f, .056f, 3.865f));
@@ -123,8 +175,7 @@ internal static class NativeNorth
         Guard = moving.gameObject.AddComponent<BoxCollider>();
         var center = new Vector3(-5.55f, 1.6245f, 5.90f) + (moving.position - Closed);
         Guard.center = moving.InverseTransformPoint(center);
-        var scale = moving.lossyScale;
-        Guard.size = new Vector3(.36f / scale.x, 3.291f / scale.y, 1.87f / scale.z);
+        Guard.size = new Vector3(.36f, 3.291f, 1.87f);
     }
 
     private static void Lights(Transform root, Transform source)
@@ -152,11 +203,17 @@ internal static class NativeNorth
                 Guard.enabled = false;
                 Object.Destroy(Guard);
             }
-            if (_fixed)
-                _fixed.localScale = _fixedScale;
+            foreach (var model in Models)
+                if (model)
+                {
+                    model.SetActive(false);
+                    Object.Destroy(model);
+                }
+            foreach (var part in Hidden)
+                if (part)
+                    part.SetActive(true);
             if (_book && _book.BookCaseTransform)
             {
-                _book.BookCaseTransform.localScale = _movingScale;
                 // 同一场景内已经拉书时，回到原版打开位置，保留原机关状态。
                 if (_book.IsOpenVar.Value && _book.BookCaseTarget)
                     _book.BookCaseTransform.position = _book.BookCaseTarget.position;
@@ -165,6 +222,8 @@ internal static class NativeNorth
         finally
         {
             Guard = null;
+            Models.Clear();
+            Hidden.Clear();
             _fixed = null;
             _book = null;
             _root = null;

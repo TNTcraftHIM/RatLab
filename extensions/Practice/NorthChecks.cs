@@ -75,12 +75,32 @@ internal static partial class RoomChecks
         var adjacent = Find("FilledBookcase (3)");
         Expect("bookcase world pose and scale", Near(book.BookCaseTarget.position, target) &&
             Near(moving.position, opened ? target : closed) &&
-            Near(moving.localScale, active ? new Vector3(.58f, .965f, 1) : Vector3.one) &&
+            Near(moving.localScale, Vector3.one) &&
             Near(adjacent.position, new Vector3(active ? -5.265f : -5.66f, 1.451f, 7.872f)) &&
-            Near(adjacent.localScale, active ? new Vector3(.25f, 1, 1) : Vector3.one));
+            Near(adjacent.localScale, Vector3.one));
+        void Shelf(Transform shelf, int parts, Vector3 scale)
+        {
+            var model = shelf.Find("RatLab · Bookcase");
+            var meshes = shelf.GetComponentsInChildren<MeshRenderer>();
+            var solids = shelf.GetComponentsInChildren<MeshCollider>(true);
+            Expect($"{shelf.name} original solids and visible parts", solids.Length == parts &&
+                solids.All(c => c.enabled && c.gameObject.activeInHierarchy == !active) &&
+                meshes.Length == parts && meshes.All(m => m.enabled) &&
+                (active ? model && Near(model.localScale, scale) && Near(model.localPosition, Vector3.zero) &&
+                    meshes.All(m => m.transform.IsChildOf(model) && !m.forceRenderingOff) : !model));
+        }
+        Shelf(moving, 34, new Vector3(.58f, .965f, 1));
+        Shelf(adjacent, 37, new Vector3(.25f, 1, 1));
+        var supports = adjacent.GetComponentsInChildren<BoxCollider>();
+        Expect("fixed bookcase and stack support", active ? supports.Length == 2 &&
+            supports.Any(c => c.enabled && Near(c.bounds.center, new Vector3(-5.235f, 1.68f, 7.872f)) &&
+                Near(c.bounds.size, new Vector3(.145f, 3.398f, 1.843f))) &&
+            supports.Any(c => c.enabled && Near(c.bounds.center, new Vector3(-5.233f, 3.556f, 7.756f)) &&
+                Near(c.bounds.size, new Vector3(.127f, .353f, .523f))) : supports.Length == 0);
         var guard = NativeNorth.Guard;
         Expect("single moving guard", moving.GetComponents<BoxCollider>().Length == (active ? 1 : 0) &&
             (active ? guard && guard.enabled && guard.transform == moving &&
+                Near(guard.size, new Vector3(.36f, 3.291f, 1.87f)) &&
                 Near(guard.bounds.center, new Vector3(-5.55f, 1.6245f, opened ? 7.39f : 5.90f)) : !guard));
         if (variant != 0 && !active)
             return; // 其它布局可能移动暖气、办公室和任务点。
