@@ -60,7 +60,7 @@ internal static class PhoneRelay
             phone.IsCompletedVar.Value = false;
             phone.PhoneStateVar.Value = PhoneInteractable.PhoneState.None;
             phone.IsCompletedVar.OnValueChanged += Finish;
-            RoomChecks.LayoutGoals(new[] { (int)GameGoal.PrankCall });
+            PracticeGoals.Replace((int)GameGoal.PrankCall);
             Restaurant.Apply(layout);
             if (Restaurant.Layout != layout)
                 return false;
@@ -120,7 +120,7 @@ internal static class PhoneRelay
 
     private static System.Action Save(GameManager game, PhoneInteractable phone)
     {
-        var goals = RoomChecks.LayoutGoals();
+        var goals = PracticeGoals.Snapshot();
         var input = (phone.InputtedCode, LastInput(phone), ResetTimer(phone), WrongTimer(phone));
         var state = (phone.CompletedBy, phone.IsCompleted, phone.PhoneStateVar.Value);
         bool marked = Marks(game).Remove(GameGoal.PrankCall);
@@ -140,7 +140,7 @@ internal static class PhoneRelay
             else
                 Marks(game).Remove(GameGoal.PrankCall);
             Restaurant.Apply(0);
-            RoomChecks.LayoutGoals(goals);
+            PracticeGoals.Replace(goals);
         };
     }
 

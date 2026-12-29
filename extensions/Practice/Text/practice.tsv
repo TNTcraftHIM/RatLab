@@ -35,6 +35,7 @@ course.doors	厨房门留缝	Doors ajar
 course.escort	厨师押送	Carry a rat
 course.remix	原房重组	Room remix
 course.wisp	幽影鼠 · 开笼显形	Wisp · Cage rescue
+course.ring	叼戒指回窝	Bring the ring home
 key.semicolon	分号	Semicolon
 key.quote	引号	Quote
 key.comma	逗号	Comma
@@ -66,6 +67,16 @@ phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar,
 phone.controls	按住 {0} 看任务书    停 4 秒清空已拨数字	Hold {0} for tasks    4s idle clears input
 phone.done	电话拨通了！	Call connected!
 phone.retry	R 换新号码    H 换课	R New number    H Change lesson
+ring.bar	吧台起点 · 跳上啤酒箱，再冲刺跳上背柜	Bar · Jump onto the beer crate, then sprint-jump to the back counter.
+ring.kitchen	厨房起点 · 跳上垃圾袋，踩桶沿跳上南柜	Kitchen · Jump onto the trash bag, then the bin rim and counter.
+ring.pick	靠近戒指，瞄准后按 {0} 叼起	Aim at the ring up close. Press {0} to pick it up.
+ring.drop	先放下嘴里的东西，再叼戒指	Drop what you're carrying before picking up the ring.
+ring.home	叼着戒指，找这局开通的管口	Find an open tube back to the nest.
+ring.pipe	对准管口往里走，叼着进窝就算送到	Walk straight in. You can keep holding the ring.
+ring.done	戒指已送回鼠窝！	The ring is back in the nest!
+ring.once	每局只算一次，剩下的星不用管	Only one delivery counts. Ignore the remaining stars.
+ring.controls	G 换起点重开	G Retry at the other site
+ring.book	按住 {0} 看任务书	Hold {0} for tasks
 hub.to-chef	从笼里换到厨师手里    G 换场景	Swap from cage to chef's hands    G Next scene
 hub.to-cage	从厨师手里换进笼子    G 换场景	Swap from chef's hands to cage    G Next scene
 hub.random	随机换位    G 换场景	Random swap    G Next scene

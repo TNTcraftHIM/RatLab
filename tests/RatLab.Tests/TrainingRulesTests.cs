@@ -60,6 +60,26 @@ public class TrainingRulesTests
     }
 
     [Fact]
+    public void OnlyTheRingLessonUsesTwoVacantCountersOnExactPlans()
+    {
+        int bar = Seating.Compose(0, 1), kitchen = Seating.Compose(0, 5);
+        Assert.Equal(9, Seating.Site(bar, 3));
+        Assert.Equal(12, Seating.Site(kitchen, 3));
+        Assert.False(Seating.Uses(bar, 10));
+        Assert.False(Seating.Uses(kitchen, 7));
+        int last = Seating.SetOven(Seating.Compose(Seating.Altars, Seating.Plans), true);
+        for (int layout = 0; layout <= last; layout++)
+        {
+            if (!Seating.Valid(layout))
+                continue;
+            int original = Seating.Site(layout, 3);
+            Assert.Equal(original, TrainingRules.RingSite(Course.Layout, layout));
+            int expected = layout == bar ? 10 : layout == kitchen ? 7 : original;
+            Assert.Equal(expected, TrainingRules.RingSite(Course.Ring, layout));
+        }
+    }
+
+    [Fact]
     public void OldShortcutsStopAtRemixAndWispUsesTheLessonMenu()
     {
         var keys = TrainingRules.Shortcuts;

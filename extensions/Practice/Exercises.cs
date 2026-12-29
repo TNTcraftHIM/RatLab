@@ -304,6 +304,9 @@ internal static partial class Exercises
         for (int i = 0; i < Mice.Length; i++)
         {
             var r = Mice[i];
+            // 戒指课核对盒内原物后才把主鼠放到柜前地面。
+            if (course == Course.Ring && i == 0)
+                continue;
             if (TrainingRules.InCage(course, i))
             {
                 var dest = Cage.RatTargetTransform.position + Cage.transform.forward * (i == 0 ? 0 : (i == 1 ? .085f : -.085f));

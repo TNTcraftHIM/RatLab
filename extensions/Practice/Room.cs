@@ -22,8 +22,8 @@ public sealed class Room : BaseUnityPlugin
     private string _phase;
     private bool _hosting, _loading, _checksStarted;
     private static bool _checking, _ready;
-    private static PracticeEntry _pending;
-    internal static bool Changing => _pending != null;
+    private static (PracticeEntry Entry, bool KitchenRing) _pending;
+    internal static bool Changing => _pending.Entry != null;
     internal static bool Ready => _ready && !Changing && Round.Active;
     private float _nextReport, _nextStart;
     private float _lastFrame;
@@ -49,7 +49,7 @@ public sealed class Room : BaseUnityPlugin
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
     internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
         !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
-        Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix);
+        Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix or Course.Ring);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
     private void Awake()
@@ -156,6 +156,8 @@ public sealed class Room : BaseUnityPlugin
                 EndMap();
                 FieldEffects.Clear();
                 ReorderLab.Choice = 0;
+                // 从原版暂停页返厅时，旧课已结束。新餐厅打开菜单无需再次换场。
+                Current = Course.Sprint;
             }
             _ready = false;
             if (_loading || busy || SceneManager.GetActiveScene().name != game.LobbyScene ||
@@ -163,7 +165,7 @@ public sealed class Room : BaseUnityPlugin
                 return;
             _loading = true;
             if (Changing)
-                ReorderLab.Choice = _pending.Layout;
+                ReorderLab.Choice = _pending.Entry.Layout;
             Phase("载入餐厅 · 1 名厨师与 4 只老鼠");
             game.GameModeVar.Value = GameMode.Versus;
             game.InTestModeVar.Value = true;
@@ -198,7 +200,7 @@ public sealed class Room : BaseUnityPlugin
                     return;
                 _ready = true;
                 _loading = false;
-                _pending = null;
+                _pending = default;
                 Round.Id++;
                 Session.Epoch = (uint)Round.Id;
                 ReorderLab.Bind(game);
@@ -239,9 +241,11 @@ public sealed class Room : BaseUnityPlugin
             Exercises.Bind(game);
             if (Changing)
             {
-                var entry = _pending;
-                _pending = null;
-                if (!entry.Enter())
+                var (entry, kitchenRing) = _pending;
+                _pending = default;
+                if (entry == PracticeCatalog.Ring)
+                    Select(Course.Ring, kitchenRing: kitchenRing);
+                else if (!entry.Enter())
                 {
                     Select(Course.Layout);
                     Toast(Lessons["map.failed"]);
@@ -313,6 +317,8 @@ public sealed class Room : BaseUnityPlugin
         if (playing && (!LegacyChecks || EntryTrial is ChefTrial.Orders or ChefTrial.Exile or ChefTrial.Duel && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
+        if (Changing)
+            return;
 
         if (TrickLesson.Experimental)
             TrickLesson.Tick();
@@ -378,7 +384,9 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Ready || Lesson != TaskLesson.None)
             return;
-        if (ReorderLab.Requested || RandomExile)
+        if (Current == Course.Ring)
+            ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 7);
+        else if (ReorderLab.Requested || RandomExile)
             PracticeCatalog.Current?.Enter();
         else if (PhoneRelay.Active)
             StartPhoneRelay();
@@ -397,6 +405,12 @@ public sealed class Room : BaseUnityPlugin
         {
             if (key == Key.V)
                 ReorderLab.SwitchSide();
+            return;
+        }
+        if (Current == Course.Ring)
+        {
+            if (key == Key.G)
+                ChangeMap(PracticeCatalog.Ring, kitchenRing: RingRun.Site == 10);
             return;
         }
         if (Current == Course.Wisp)
@@ -704,7 +718,7 @@ public sealed class Room : BaseUnityPlugin
 
     internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
         TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, bool randomExile = false,
-        bool phoneRelay = false)
+        bool phoneRelay = false, bool kitchenRing = false)
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
@@ -731,7 +745,8 @@ public sealed class Room : BaseUnityPlugin
         _tauntFrame = -1;
         // 每次从快捷方式直达的课次相同。电话练习单独抽种子，避免重开游戏总是同一串号码。
         Session.Epoch = phoneRelay ? (uint)UnityEngine.Random.Range(1, int.MaxValue) : (uint)Round.Id;
-        bool special = phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None || variant != TaskFeatures.None || trick != TrickMode.Original;
+        bool special = course == Course.Ring || phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None ||
+            variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
             Course.Sprint => Job.Trickster,
@@ -781,13 +796,18 @@ public sealed class Room : BaseUnityPlugin
             TrickLesson.Begin(trick);
         if (course == Course.Doors)
             DoorLesson.Start();
-        if (phoneRelay || dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix)
+        if (phoneRelay || dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix or Course.Ring)
         {
             try
             {
                 Trial = trial;
                 RandomExile = randomExile && trial is ChefTrial.Exile or ChefTrial.Orders;
-                if (phoneRelay)
+                if (course == Course.Ring)
+                {
+                    if (!RingRun.Begin(kitchenRing))
+                        throw new InvalidOperationException("Ring delivery is unavailable in this restaurant.");
+                }
+                else if (phoneRelay)
                 {
                     if (!PhoneRelay.Begin())
                         throw new InvalidOperationException("Phone relay is unavailable in this restaurant.");
@@ -875,11 +895,13 @@ public sealed class Room : BaseUnityPlugin
         Trace($"Skill used in {Current}");
     }
 
-    // 完整餐厅在原版抽签和生成前布置。退出时先归还本场机关，再由同一房主自动返厅开局。
-    internal static bool ChangeMap(PracticeEntry entry)
+    // 已经拿过的戒指不会跟着盒子换位。进出、换点和重练都用原版新局重建实物与计分。
+    internal static bool NeedsReload(PracticeEntry entry) =>
+        entry.Layout != 0 || ReorderLab.Requested || entry == PracticeCatalog.Ring || Current == Course.Ring;
+
+    internal static bool ChangeMap(PracticeEntry entry, bool kitchenRing = false)
     {
-        if (!Ready || LegacyChecks || entry == null || PracticeHub.Open ||
-            (entry.Layout == 0 && !ReorderLab.Requested))
+        if (!Ready || LegacyChecks || entry == null || PracticeHub.Open || !NeedsReload(entry))
             return false;
         var game = GameManager.instance;
         PracticeHud.Hide();
@@ -895,7 +917,7 @@ public sealed class Room : BaseUnityPlugin
             Current = Course.Sprint;
         }
         Trace($"Changing restaurant to {entry.Id} layout={entry.Layout}");
-        _pending = entry;
+        _pending = (entry, kitchenRing);
         _ready = false;
         game.ReturnToLobbyServerRpc();
         return true;
@@ -935,6 +957,8 @@ public sealed class Room : BaseUnityPlugin
         RandomExile = false;
         if (PhoneRelay.Active)
             PhoneRelay.End();
+        if (Current == Course.Ring)
+            Restaurant.Apply(0);
         if (TrickLesson.Experimental)
             TrickLesson.End();
         if (VariantLesson.Active)

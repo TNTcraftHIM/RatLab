@@ -53,19 +53,10 @@ internal static partial class RoomChecks
         }
     }
 
-    internal static int[] LayoutGoals()
-    {
-        var chosen = GameManager.instance.ChosenGoals;
-        return Enumerable.Range(0, chosen.Count).Select(i => chosen[i]).ToArray();
-    }
+    private static int[] LayoutGoals() => PracticeGoals.Snapshot();
 
-    internal static void LayoutGoals(IEnumerable<int> goals)
-    {
-        var chosen = GameManager.instance.ChosenGoals;
-        chosen.Clear();
-        foreach (int goal in goals)
-            chosen.Add(goal);
-    }
+    private static void LayoutGoals(IEnumerable<int> goals) =>
+        PracticeGoals.Replace(goals as int[] ?? goals.ToArray());
 
     private static Vector3 ButtonHome(NewAlarmInteractable alarm) =>
         AccessTools.FieldRefAccess<NewAlarmInteractable, Vector3>(alarm, "buttonStartPos");

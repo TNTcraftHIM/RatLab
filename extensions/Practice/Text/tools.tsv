@@ -38,6 +38,7 @@ chef.rat	让厨师抱鼠	Chef grabs rat
 chef.cheese	厨师拿奶酪	Give cheese
 layout	随机重排	Reshuffle
 station	下一站	Next stop
+ring.start	换起点重开	Retry at the other site
 swap	换个场景	Next scene
 route	换路线重练	Other route
 counter	换柜位重练	Move counter
