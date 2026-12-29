@@ -53,7 +53,8 @@ internal static class WispLesson
         get
         {
             if (Preview)
-                return (Copy.Format("preview", Mathf.RoundToInt(Wisp.Opacity(_rat) * 100f)), Copy["return"]);
+                return (Copy.Format("preview", Mathf.RoundToInt(Wisp.Opacity(_rat) * 100f)),
+                    Copy.Prompt("return", PracticeHud.SprintKey));
             if (Wisp.Reading(_rat))
                 return (Copy["hold"], Copy["cancel"]);
             if (_patient)
@@ -62,7 +63,7 @@ internal static class WispLesson
                     : (Copy["helped"], Copy["again"]);
             if (Exercises.Door.IsOpenVar.Value)
                 return (Copy["opened"], Copy["again"]);
-            return (Copy["move"], Copy.Prompt("door", PracticeHud.UseKey));
+            return (Copy.Prompt("move", PracticeHud.SprintKey), Copy.Prompt("door", PracticeHud.UseKey));
         }
     }
 

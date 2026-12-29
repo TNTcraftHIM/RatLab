@@ -33,7 +33,10 @@ meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
 wisp.visibility	可见度 {0}%	Visibility {0}%
 wisp.passive	减速会变淡	Slow down to fade.
+wisp.still	站定按住 {0} 隐身，消耗体力	Stand still and hold {0} to vanish. Uses stamina.
+wisp.hidden	松开或体力耗尽后恢复	Release or run out of stamina to reappear.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
+wisp.rescue	救援中，随进度显形	Rescuing reveals you gradually.
 wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
 action.decoy	放出分身	Send decoys

@@ -56,7 +56,8 @@ internal static class RoleIntro
             (Job.Glider, _) => ("Jump", "Sprint"),
             (Job.Trickster, _) => ("Taunt", "Sprint"),
             (Job.None, _) when ordinaryRat => ("ShowTodo", "Interact_Use"),
-            (Job.None or Job.Wisp, _) => (null, null),
+            (Job.None, _) => (null, null),
+            (Job.Wisp, _) => ("Sprint", null),
             _ => ("Taunt", null)
         };
         static string Binding(string input, bool pathOnly = false) =>

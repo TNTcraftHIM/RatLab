@@ -18,18 +18,21 @@ internal static class Wisp
             Timers.Add(action);
     }
 
-    internal static bool Reading(RatController rat)
+    internal static bool Reading(RatController rat) => InteractionFloor(rat).HasValue;
+
+    private static float? InteractionFloor(RatController rat)
     {
-        bool reading = false;
+        float? floor = null;
         for (int i = Timers.Count - 1; i >= 0; i--)
         {
             var action = Timers[i];
             if (!action || !action.IsSpawned || !action.isActiveAndEnabled || !action.IsTimingVar.Value)
                 Timers.RemoveAt(i);
             else if (action.InteractingPlayer == rat)
-                reading = true;
+                floor = action is CageDoorInteractable or RatReviveInteractable
+                    ? WispRules.WithProgress(floor ?? 0f, action.FillAmountVar.Value) : 1f;
         }
-        return reading;
+        return floor;
     }
 
     internal static void Reset()
@@ -42,13 +45,15 @@ internal static class Wisp
     internal static float Opacity(RatController rat)
     {
         bool reveal = !RatStatus.CanLocate(rat) || Shepherd.IsMole(Plugin.Seat(rat)) ||
-            !(rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId) ||
-            Reading(rat);
-        float target = reveal ? 1f : WispRules.Opacity(rat.SyncedVelocity.Value.magnitude);
-        // unscaledTime 在同一帧内不变。重复读取不会再次推进，读条和失去自由则当场显形。
+            !(rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId);
+        float target = reveal ? 1f : WispRules.Opacity(rat.SyncedVelocity.Value.magnitude,
+            rat.IsGroundedVar.Value, rat.IsSprinting, rat.SprintAmountVar.Value);
+        // 同帧重读不推进渐变。救助进度立即生效，取消或读完后从当前可见度淡回。
         float now = Time.unscaledTime;
         _opacity = reveal || _body != rat || _epoch != Session.Epoch ? target :
             WispRules.Step(_opacity, target, now - _at);
+        if (!reveal && InteractionFloor(rat) is float floor)
+            _opacity = Mathf.Max(_opacity, floor);
         _at = now;
         _body = rat;
         _epoch = Session.Epoch;

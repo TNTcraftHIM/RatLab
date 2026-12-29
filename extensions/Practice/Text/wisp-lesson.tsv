@@ -1,12 +1,12 @@
 key	Chinese (Simplified)	English
-move	快跑，再慢走、停下。观察可见度变化	Run, slow down and stop. Watch your visibility.
-door	对准笼门，按住 {0} 开笼时会显形	Face the cage. Hold {0} to open it and reveal yourself.
+move	站定按住 {0}，消耗体力让可见度降至 0%	Stand still and hold {0} for 0% visibility. Uses stamina.
+door	对准笼门，按住 {0} 开笼时逐渐显形	Face the cage and hold {0} to open it. You appear gradually.
 revive	对准队友，按住 {0} 救援	Face your teammate and hold {0} to help.
-exposed	读条期间，厨师能看清你	The chef can see you clearly while you help.
-hold	继续按住，直到读条结束	Keep holding until the bar fills.
-cancel	试试中途松手，停下后身影会逐渐变淡	Release early and stand still to fade again.
+exposed	救援进度越高，厨师看得越清楚	The further you get, the clearer you look to the chef.
+hold	继续按住，观察可见度随救援进度上升	Keep holding. Watch visibility rise as the bar fills.
+cancel	试试中途松开交互键，站定后会再变淡	Release Use early and stay still to fade again.
 opened	笼门已开。让开出口，停下观察可见度	Cage open. Step aside and stop to watch yourself fade.
 helped	队友已获救。停下观察可见度	Teammate safe. Stand still to watch yourself fade.
 again	在练习菜单里还能预览厨师看到的鼠身	Preview how the chef sees you in the practice menu.
-preview	厨师眼中的可见度 {0}% · 跑动后试着停下	Visibility to chef {0}% · Run, then stop.
-return	回到第一人称就能开笼或救援	Return to first person to open the cage or help.
+preview	厨师眼中的可见度 {0}%	Visibility to the chef {0}%
+return	站定按住 {0} 隐身，松开或体力耗尽后恢复	Hold {0} while still to vanish until you release or tire.

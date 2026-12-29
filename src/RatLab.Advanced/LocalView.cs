@@ -249,7 +249,6 @@ internal static class LocalView
         if (_state.Phase == Phase.Match)
         {
             Puppet.Follow();
-            PuppetLook.Tick();
             // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
             if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
             {
@@ -267,6 +266,8 @@ internal static class LocalView
             WispVisual.Apply(actor as ChefController, _state);
         if (_state.Phase == Phase.Match)
         {
+            // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。
+            PuppetLook.Tick();
             Hunt.Draw(actor as ChefController, _state);
             TrapView.Draw(_state);
         }

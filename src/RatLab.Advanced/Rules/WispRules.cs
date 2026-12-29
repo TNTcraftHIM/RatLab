@@ -9,12 +9,21 @@ internal static class WispRules
     public const float RevealSeconds = .15f;
     public const float FadeSeconds = .4f;
 
-    // 使用原版同步的实际移速。异常值与冲刺一样，显示原身。
-    public static float Opacity(float speed) => speed is >= 0f and < FullSpeed
-        ? MinOpacity + (1f - MinOpacity) * (speed / FullSpeed)
-        : 1f;
+    // 落地后容许控制器留下的微小速度。腾空、移动和体力耗尽仍走原三维速度曲线。
+    public static float Opacity(float speed, bool grounded, bool sprinting, float stamina)
+    {
+        if (speed is not (>= 0f and < FullSpeed))
+            return 1f;
+        if (grounded && speed <= .05f && sprinting && stamina is > 0f and <= 1f)
+            return 0f;
+        return MinOpacity + (1f - MinOpacity) * (speed / FullSpeed);
+    }
 
-    // 两段时长均指走完整个可见度区间。中途改变方向时从当前显示值继续。
+    // 救助进度只提高可见度。异常进度沿用普通长按的完全显形。
+    public static float WithProgress(float opacity, float progress) =>
+        progress is >= 0f and <= 1f ? Math.Max(opacity, progress) : 1f;
+
+    // 两段时长指 10% 到 100% 的区间。隐到 0% 时也沿用相同速率。
     public static float Step(float current, float target, float elapsed)
     {
         if (!(elapsed > 0f))

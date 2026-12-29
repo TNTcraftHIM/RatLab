@@ -29,7 +29,11 @@ internal static class NativeHud
     private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset() => Hide();
-    public static void Hide() => UiProbe.Hud = null;
+    public static void Hide()
+    {
+        UiProbe.Hud = null;
+        UiProbe.WispMeter = -1f;
+    }
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
     internal static void AnalysisStarted() => UiProbe.Analyses++;
@@ -60,6 +64,7 @@ internal static class NativeHud
         UiProbe.AnalysisAvailable = Hunt.CanAnalyze;
         UiProbe.AnalysisUsed = Hunt.Analyzed;
         UiProbe.Gliding = Movement.Gliding;
+        UiProbe.WispMeter = state.Job == Job.Wisp && actor is RatController rat ? Wisp.Opacity(rat) : -1f;
         UiProbe.Style = (int)state.Style;
         UiProbe.TaskProgress = state.TaskProgress;
         UiProbe.Energy = state.Energy;

@@ -33,6 +33,7 @@ public static class UiProbe
     public static RatController WispRat;
     public static ChefController WispChef;
     public static float WispOpacity = 1f;
+    public static float WispMeter = -1f;
     public static int WispResets;
     public static bool Gliding;
     public static bool Following;

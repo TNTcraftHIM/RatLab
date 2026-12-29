@@ -36,7 +36,7 @@ goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows f
 goal.duel	10 秒内有 3 发，打空或超时掉枪并眩晕 3 秒	3 shots in 10s. Lose and drop your gun with a 3s stun.
 goal.dive	按住跳跃，低头穿过黄门，再抬头越过青线	Hold jump. Dive below gold, then pull up over teal.
 goal.northsouth	跳上办公室茶几按铃，从另一扇门回厨房	Ring the office bell. Take the other door back.
-goal.wisp	走得越慢越淡，开笼救援时显形	Slow down to fade. Open the cage to become visible.
+goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
 goal.sprint	第一人称放出三对分身，冲刺加速 3 秒	Spawn three pairs in first person. Sprint boost lasts 3s.
 goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a decoy. Use the skill again in 4s to swap.
 goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six decoys turn opposite you in third person.

@@ -46,8 +46,8 @@ job.scout.alert	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会
 job.glider	空手下落时按住跳跃滑翔，冲刺可以加速。	Hold Jump while falling empty-handed to glide. Sprint for extra thrust.
 job.glider.wall	空手朝墙走可爬墙，爬升时按跳跃蹬开。	Move into a wall empty-handed to climb. Press Jump to kick off.
 job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自的冷却和储备。	Draw a new skill at intervals, sometimes a blank. Each skill keeps its cooldown and charge.
-job.wisp	被动。移动越慢，厨师越难看清你。停下后可见度降至 {0}%，达到 {1} 米/秒就完全显形。	Passive. Slow down to fade from the chef's view. Visibility drops to {0}% at rest and returns to full at {1} m/s.
-job.wisp.note	开始读条立即显形，结束或取消后按移速渐变。被抱或入笼时显形。叼物仍可见，脚步声和探测照旧。	Progress bars reveal you until you finish or cancel. You're visible when caught or caged. Items, sound and detection are unchanged.
+job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒完全显形。站定按住冲刺键耗体力降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
+job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Cage rescues and healing reveal you gradually. Other timed actions, capture and caging reveal you at once. Items stay visible. Flashlights don't reveal you. Sound and detection are unchanged.
 job.medium	空手离体后，飞回原身旁归位，或靠近鼠尸借尸。超时原身死亡。	Leave your body empty-handed. Return to it or possess a corpse before time runs out.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
 job.magician	随机与队友换位，叼着东西、被抓或入笼时也能用。成功才扣饱食度，双方叼的东西各留原地。	Swap with a random ally even when carrying an item, held or caged. Only a successful swap costs Fullness and leaves both items behind.

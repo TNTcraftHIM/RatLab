@@ -1030,8 +1030,23 @@ internal static partial class NativeHud
         _primary.Root.anchoredPosition = Vector2.zero;
         _primary.Label(Words.JobName(Job.Wisp), _wispLabel, null);
         _hint.color = Color.white;
-        HudArt.Set(_hint, reading ? Text["wisp.reading"] : blocked || !RatStatus.Free(rat) ? "" :
-            rat.HeldObject ? Text["wisp.item"] : visibility >= 1f ? Text["wisp.passive"] : "");
+        string hint;
+        if (reading)
+            hint = Text[visibility < 1f ? "wisp.rescue" : "wisp.reading"];
+        else if (blocked || !RatStatus.Free(rat))
+            hint = "";
+        else if (rat.HeldObject)
+            hint = Text["wisp.item"];
+        else if (percent == 0)
+            hint = Text["wisp.hidden"];
+        else if (visibility > WispRules.MinOpacity)
+            hint = Text["wisp.passive"];
+        else
+        {
+            string key = HudArt.Binding("Sprint");
+            hint = key == Unbound ? MissingBinding : Text.Format("wisp.still", key);
+        }
+        HudArt.Set(_hint, hint);
     }
 
     private static void DrawPuppet(RatController rat, bool carrying, bool cooling, string value)

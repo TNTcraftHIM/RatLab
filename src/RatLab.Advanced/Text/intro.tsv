@@ -8,8 +8,8 @@ job.fighter.tip	技能就绪时，被抓后连按 {0} {2} 次挣脱并爆发。�
 job.glider	空手下落时按住 {0} 滑翔，再按住 {1} 加速	When falling empty-handed, hold {0} to glide and {1} to speed up.
 job.glide-only	空手跳起，下落时按住 {0} 滑翔	Jump empty-handed. Hold {0} as you fall to glide.
 job.glider.tip	贴墙往前爬，按 {0} 蹬墙跳	Move into a wall to climb. Press {0} to kick off.
-job.wisp	不用按键。走得越慢，可见度条越短，厨师越难看清你	No button needed. Slow down to fade from the chef’s view. Watch your visibility bar.
-job.wisp.tip	开始读条就会显形。厨师仍能听见脚步、看见你叼的东西	Timed actions reveal you. The chef still hears your steps and sees what you carry.
+job.wisp	减速变淡。站定按住 {0} 消耗体力，可见度降至 0%	Slow down to fade. Stand still and hold {0} to spend stamina and vanish.
+job.wisp.tip	开笼、治疗时逐渐显形，其他读条立即显形。叼物仍可见	Rescues reveal you gradually. Other timed actions reveal you at once. Items stay visible.
 job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见。再按收起	Press {0} to see the nearest task and even a cloaked chef through walls. Tap again to stop.
 job.scout.tip	警觉 · 厨师看见你时，他所在方向的屏幕边缘会亮起	Vigilance · When the chef sees you, the screen edge on their side lights up.
 job.shaman	在笼外按 {0} 落雷，让厨师松手。距离不限	Outside the cage, press {0} for lightning. The chef drops whatever they hold, anywhere.

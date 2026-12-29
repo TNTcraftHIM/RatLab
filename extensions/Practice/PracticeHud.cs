@@ -21,6 +21,7 @@ internal static class PracticeHud
     private static int _restaurantRound;
     private static string _taunt, _sprint, _jump, _use, _eat, _map;
     internal static string UseKey => _use;
+    internal static string SprintKey => _sprint;
     internal static string PlaceKey => _eat;
     internal static string JumpKey => _jump;
     internal static bool MenuVisible => _menu && _menu.gameObject.activeSelf;

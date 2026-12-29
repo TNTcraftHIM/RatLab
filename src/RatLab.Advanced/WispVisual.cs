@@ -8,6 +8,7 @@ namespace RatLab.Advanced;
 internal static class WispVisual
 {
     private static readonly List<(Renderer Mesh, Material[] Original, Material[] Fade, ShadowCastingMode Shadow)> Parts = new();
+    private static readonly HashSet<Renderer> Hidden = new();
     private static RatController _rat;
     private static Renderer[] _hat;
     private static Material _skin;
@@ -58,10 +59,18 @@ internal static class WispVisual
                     if (mesh is MeshRenderer)
                         Add(mesh, chef.FlashlightLightOff);
         }
+        if (opacity > 0f)
+            RestoreRendering();
         foreach (var part in Parts)
         {
             if (!part.Mesh)
                 continue;
+            // 完全隐身时跳过绘制，手电也照不出反光。只登记本模块关闭的网格。
+            if (opacity == 0f && !part.Mesh.forceRenderingOff)
+            {
+                part.Mesh.forceRenderingOff = true;
+                Hidden.Add(part.Mesh);
+            }
             foreach (var material in part.Fade)
             {
                 if (!material)
@@ -115,11 +124,20 @@ internal static class WispVisual
         Parts.Add((mesh, original, fade, mesh.shadowCastingMode));
     }
 
-    // 冲刺和被抱期间还原原材质，保留副本供下一次减速。换皮时不覆盖原版刚写入的新皮肤。
+    private static void RestoreRendering()
+    {
+        foreach (var mesh in Hidden)
+            if (mesh)
+                mesh.forceRenderingOff = false;
+        Hidden.Clear();
+    }
+
+    // 快速移动和被抱期间还原原材质，保留副本供下一次减速。换皮时不覆盖原版刚写入的新皮肤。
     private static void Restore()
     {
         if (!_faded)
             return;
+        RestoreRendering();
         foreach (var part in Parts)
             if (part.Mesh)
             {
