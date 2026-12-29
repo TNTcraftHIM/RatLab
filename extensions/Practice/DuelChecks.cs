@@ -110,7 +110,7 @@ internal static partial class RoomChecks
         var chefOrigin = DuelLab.Origin;
         var ratOrigin = DuelLab.RatOrigin;
         bool RangeOnly() => !Room.ShowSkills && Jobs.State(chef) is
-            { Style: ChefStyle.Gunslinger, GunRecallUntil: 0, Wait: 0 } && Jobs.State(target).Job == Job.None &&
+        { Style: ChefStyle.Gunslinger, GunRecallUntil: 0, Wait: 0 } && Jobs.State(target).Job == Job.None &&
             Duel.State.Phase == DuelPhase.None && Session.Epoch != 0 && Round.ControlledPlayer(chef.OwnerClientId) == chef;
         float FromHome() => LayoutDrills.Flat(chef.CharacterController.transform.position - chefOrigin).magnitude;
         bool Dropped() => !chef.HeldObject && !pickup.HeldBy && gun.BulletCountVar.Value == expected &&

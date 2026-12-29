@@ -8,7 +8,12 @@ public class DuelRulesTests
 {
     private static DuelState Arena => new()
     {
-        Phase = DuelPhase.Active, Chef = 0, Rat = 1, Gun = 2, Until = 100, Ammo = 6
+        Phase = DuelPhase.Active,
+        Chef = 0,
+        Rat = 1,
+        Gun = 2,
+        Until = 100,
+        Ammo = 6
     };
 
     [Fact]

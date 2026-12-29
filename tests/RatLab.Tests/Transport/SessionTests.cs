@@ -1213,7 +1213,9 @@ public partial class SessionTests : IDisposable
         uint epoch = StartHostRound();
         var ready = Match with
         {
-            Actor = Arena.Chef, Job = Job.Chef, Style = ChefStyle.Gunslinger,
+            Actor = Arena.Chef,
+            Job = Job.Chef,
+            Style = ChefStyle.Gunslinger,
             Tuning = Tuning.Defaults with { GunRecallCd = 150 }
         };
         var recalled = ready with { GunRecallUntil = 250.125 };
@@ -1355,8 +1357,12 @@ public partial class SessionTests : IDisposable
         _net.ConnectedClients.Add(9, new object());
         var chef = Match with
         {
-            Actor = actor, Job = Job.Chef, Style = ChefStyle.Shepherd, MoleOwnerPlusOne = 1,
-            BoostUntil = 17.25, Tuning = Tuning.Defaults with { MoleSwapTenths = 47 }
+            Actor = actor,
+            Job = Job.Chef,
+            Style = ChefStyle.Shepherd,
+            MoleOwnerPlusOne = 1,
+            BoostUntil = 17.25,
+            Tuning = Tuning.Defaults with { MoleSwapTenths = 47 }
         };
         var landing = new Cast
         {
@@ -1452,8 +1458,11 @@ public partial class SessionTests : IDisposable
         ReconnectAsClient();
         var chef = Match with
         {
-            Actor = jump.Actor, Job = Job.Chef, Style = ChefStyle.Shepherd,
-            MoleOwnerPlusOne = 1, BoostUntil = jump.Start
+            Actor = jump.Actor,
+            Job = Job.Chef,
+            Style = ChefStyle.Shepherd,
+            MoleOwnerPlusOne = 1,
+            BoostUntil = jump.Start
         };
         Bus.Inject(0, Encode(epoch, chef));
         foreach (var cast in invalid)

@@ -21,7 +21,9 @@ public partial class SessionTests
     };
     private static ExileReport Entered => new()
     {
-        Rat = Banishment.Rat, Until = Banishment.Until, Event = ExileEvent.Entered
+        Rat = Banishment.Rat,
+        Until = Banishment.Until,
+        Event = ExileEvent.Entered
     };
 
     [Theory]
@@ -34,8 +36,12 @@ public partial class SessionTests
         var state = Banishment with { Chef = actor };
         var marker = new Cast
         {
-            Kind = EffectKind.ExileFailed, Actor = state.Chef, Start = confirmed,
-            X = state.RatX, Y = state.RatY, Z = state.RatZ
+            Kind = EffectKind.ExileFailed,
+            Actor = state.Chef,
+            Start = confirmed,
+            X = state.RatX,
+            Y = state.RatY,
+            Z = state.RatZ
         };
         Cast[] invalid =
         [

@@ -282,7 +282,7 @@ internal static class Movement
         }
         else
 #endif
-            _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
+        _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
         // 控制器的实际速度以米/秒计，原版 Velocity 是位移。抵消随后一次原生推力、
         // 空气阻尼和重力，保留原版 Move、碰撞、落地和体力结算。
         float thrust = rat.IsSprinting ? movement.SprintAcceleration : movement.AirAcceleration;

@@ -99,7 +99,7 @@ foreach (var item in expected)
         var layout = module.GetType("RatLab.API.IRestaurantLayout")
             ?? throw new InvalidDataException("Missing restaurant layout API.");
         Require(layout.IsPublic && layout.IsInterface && layout.Methods.Any(m => m is
-            { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
+        { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
             "The optional layout provider must accept a stock location and return a local room name.");
         Require(layout.Properties.Any(p => p.Name == "AnnexOvenRoomName" && p.PropertyType.FullName == "System.String" &&
                 p.GetMethod is { IsPublic: true } && p.SetMethod == null) &&
@@ -320,7 +320,7 @@ static void CheckCloakSound(ModuleDefinition module)
     {
         var phase = Rule(caller, rule);
         Require(caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is MethodReference
-            { FullName: "Unity.Netcode.NetworkTime Unity.Netcode.NetworkManager::get_ServerTime()" } &&
+        { FullName: "Unity.Netcode.NetworkTime Unity.Netcode.NetworkManager::get_ServerTime()" } &&
             i.Next?.Next?.Next?.Operand is MethodReference { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" }) &&
             caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is FieldReference
             { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } && i.Next?.OpCode.Code == Code.Sub),
@@ -336,7 +336,7 @@ static void CheckCloakSound(ModuleDefinition module)
     Rule(Method("CloakRules", "Opacity"), "AtTime");
     var speed = Method("CloakRules", "SpeedPercent");
     Require(Rule(movement, "SpeedPercent").Previous?.Operand is MethodReference
-        { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" } &&
+    { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" } &&
         speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
             i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
         "Use the same server time and cloak start for the movement curve and post-exit burst.");
@@ -421,7 +421,7 @@ static void CheckRatPickup(List<Hook> patches)
         offer.Original.Body.Instructions.Any(i => i.Offset > carried[0].Offset && i.Offset < heldItem.Offset &&
             LoadsField(i, "Unity.Netcode.NetworkVariable`1<System.Boolean> RatPickupInteractable::CanDropVar")) &&
         offer.Original.Body.Instructions.Any(i => i.Offset < heldItem.Offset && i.Operand is FieldReference
-            { FullName: "System.Boolean HideInObjectHelper::IsVisible" }) &&
+        { FullName: "System.Boolean HideInObjectHelper::IsVisible" }) &&
         heldItem.Offset < carried[1].Offset && carried[1].Offset < container.Offset &&
         LoadsField(container.Previous, "RatController RatPickupInteractable::thisRat"),
         "Recheck native drop, visibility, empty hands and container checks before filtering shell pickup.");
@@ -504,7 +504,7 @@ static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, Lis
     {
         var set = Calls(action, "System.Void RatEnterable::set_EnteredBy(RatController)")[0];
         Require(action.Body.Instructions.Any(i => i.Offset < set.Offset && i.Operand is FieldReference
-            { FullName: "Unity.Netcode.NetworkVariable`1<Unity.Netcode.NetworkBehaviourReference> RatController::EnteredObjectVar" }),
+        { FullName: "Unity.Netcode.NetworkVariable`1<Unity.Netcode.NetworkBehaviourReference> RatController::EnteredObjectVar" }),
             $"Recheck native container ownership in {action.Name}.");
     }
     Calls(Puppet("Grabbed"), inside);
@@ -519,7 +519,7 @@ static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, Lis
     var find = Puppet("FindTarget");
     var revive = Calls(find, "!!0 UnityEngine.Component::GetComponentInChildren<RatReviveInteractable>()")[0];
     Require(find.Body.Instructions.Any(i => i.Offset > revive.Offset && i.Operand is FieldReference
-        { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar" }),
+    { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar" }),
         "Check the target's live revive timer before borrowing its body.");
     var snare = plugin.GetType("RatLab.Advanced.TrapSnare");
     var observe = Calls(Puppet("TryStart"), snare.Methods.Single(m => m.Name == "ObserveStun").FullName, hasThis: false)[0];
@@ -607,7 +607,7 @@ static void CheckReserves(ModuleDefinition plugin)
     var retry = Calls(state, wait.FullName)[0];
     var charge = Calls(state, Method("Reservoir", "Cooldown").FullName)[0];
     Require(retry.Next?.OpCode.Code == Code.Stfld && retry.Next.Operand is FieldReference
-        { FullName: "System.Single RatLab.Advanced.Frame::Wait" } &&
+    { FullName: "System.Single RatLab.Advanced.Frame::Wait" } &&
         charge.Next?.OpCode.Code == Code.Stfld && charge.Next.Operand is FieldReference
         { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" },
         "Wait reports time until reuse. Cooldown reports only the remaining delay before recharge.");
@@ -1240,7 +1240,7 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
     Call(show, "ServiceTask", "Revealed");
     var shown = Calls(text.Handler, show.FullName, 2, hasThis: false);
     Require(show.Body.Instructions.Any(i => i.Operand is FieldReference
-        { FullName: "Unity.Netcode.NetworkVariable`1<GameState> GameManager::CurrentGameState" }) &&
+    { FullName: "Unity.Netcode.NetworkVariable`1<GameState> GameManager::CurrentGameState" }) &&
         shown[0].Offset < Call(text.Handler, "TaskBook", "HeistClue").Offset &&
         shown[1].Offset < Call(text.Handler, "TaskBook", "OvenText").Offset &&
         Call(next, "TaskBook", "ShowRoom").Offset < Call(next, "ServiceTask", "Status").Offset &&
@@ -1410,7 +1410,7 @@ static void CheckHeist(ModuleDefinition game, ModuleDefinition plugin, List<Hook
     Calls(tick, nest.FullName, hasThis: false);
     Calls(tick, "PlayerController IGameGoalObject::get_CompletedBy()");
     Require(tick.Body.Instructions.Any(i => i.Operand is FieldReference
-        { FullName: "PlayerController PickUpInteractable::LastHeldBy" }) &&
+    { FullName: "PlayerController PickUpInteractable::LastHeldBy" }) &&
         !tick.Body.Instructions.Any(i => i.Operand is MemberReference { DeclaringType.Name: "GameManager" }),
         "Attribute the final delivery to a carrier and leave settlement to the native goal loop.");
 }
@@ -1821,7 +1821,7 @@ static void CheckShepherdJump(ModuleDefinition plugin)
         send.Previous.Previous?.Operand is MethodReference { Name: "get_OwnerClientId" } &&
         send.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         attempt.Body.Instructions.Any(i => i.Operand is (sbyte)16 && i.Next?.Operand is FieldReference
-            { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
+        { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
         attempt.Body.Instructions.Any(i => i.Offset < choose.Offset && i.Operand is -1f &&
             i.Next?.Operand is FieldReference { Name: "Yaw" }) &&
         attempt.Body.Instructions.Any(i => i.Offset > choose.Offset && i.OpCode.Code == Code.Rem &&
@@ -2086,9 +2086,12 @@ static void CheckTuning(ModuleDefinition plugin)
     {
         switch (type.MetadataType)
         {
-            case MetadataType.Byte: return 1;
-            case MetadataType.Int32 or MetadataType.UInt32 or MetadataType.Single: return 4;
-            case MetadataType.UInt64 or MetadataType.Double: return 8;
+            case MetadataType.Byte:
+                return 1;
+            case MetadataType.Int32 or MetadataType.UInt32 or MetadataType.Single:
+                return 4;
+            case MetadataType.UInt64 or MetadataType.Double:
+                return 8;
         }
         var definition = type.Resolve();
         Require(definition.IsEnum || (definition.IsValueType && definition.IsSequentialLayout &&
@@ -2257,7 +2260,7 @@ static void CheckGunRecall(ModuleDefinition plugin)
     }
     Call(input, "Duel", "CanChallenge");
     Require(hud.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference
-        { FullName: "System.Byte RatLab.Advanced.Tuning::GunRecallCd" }), "Scale the recall meter by its own cooldown.");
+    { FullName: "System.Byte RatLab.Advanced.Tuning::GunRecallCd" }), "Scale the recall meter by its own cooldown.");
     var request = Calls(update, Method("Session", "RequestAction").FullName, 3, hasThis: false)[0];
     Require(Calls(update, empty.FullName, hasThis: false)[0].Offset < request.Offset &&
         request.Previous?.OpCode.Code == Code.Ldc_I4_0 && request.Offset < Call(update, "DuelAim", "TryRequest").Offset,
@@ -2790,7 +2793,7 @@ static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
         "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false)[0];
     Calls(visible, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
     Require(project.Offset < wall.Offset && visible.Body.Instructions.Any(i => i.Operand is FieldReference
-        { FullName: "System.Collections.Generic.List`1<UnityEngine.Transform> PlayerController::VisibilityCheckPoints" }),
+    { FullName: "System.Collections.Generic.List`1<UnityEngine.Transform> PlayerController::VisibilityCheckPoints" }),
         "Project actual rat visibility points through the chef camera before checking walls.");
     var session = plugin.GetType("RatLab.Advanced.Session");
     var report = session.Methods.Single(m => m.Name == "ReportSight");

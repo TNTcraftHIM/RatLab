@@ -9,7 +9,10 @@ public partial class SessionTests
 {
     private static ScoutSignal Sight => new()
     {
-        Chef = 0, Rat = (1ul << 48) + 13, SampledAt = 39.875, Seen = 1
+        Chef = 0,
+        Rat = (1ul << 48) + 13,
+        SampledAt = 39.875,
+        Seen = 1
     };
 
     private void SetSightClock(double now) => _net.ServerTime.Offset = now - UnityEngine.Time.time;

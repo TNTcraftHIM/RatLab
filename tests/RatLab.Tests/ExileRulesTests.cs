@@ -11,7 +11,10 @@ public class ExileRulesTests
     private static ExileState Order => Rope with { Kind = ExileKind.Order, Seed = 20 };
     private static ExileReport Report(ExileEvent action, byte misses = 0) => new()
     {
-        Rat = Rope.Rat, Until = Rope.Until, Event = action, Misses = misses
+        Rat = Rope.Rat,
+        Until = Rope.Until,
+        Event = action,
+        Misses = misses
     };
 
     [Fact]

@@ -73,7 +73,11 @@ public class CloakTests
 
     private static Frame ChefFrame(CloakPhase phase) => new()
     {
-        Phase = Phase.Match, Job = Job.Chef, Style = ChefStyle.Cloak, Cloak = phase, CloakAt = 10
+        Phase = Phase.Match,
+        Job = Job.Chef,
+        Style = ChefStyle.Cloak,
+        Cloak = phase,
+        CloakAt = 10
     };
 
     private static float Speed(CloakPhase phase, double elapsed) =>
