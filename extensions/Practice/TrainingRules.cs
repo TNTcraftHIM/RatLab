@@ -73,6 +73,15 @@ internal static class TrainingRules
         return Has("-ratlab-verify") ? Has("-ratlab-dive-check") : Has("-ratlab-dive");
     }
 
+    internal static bool SelectPhoneRelay(string[] args)
+    {
+        bool Has(string flag) => System.Array.IndexOf(args, flag) >= 0;
+        return Has("-ratlab-practice") && !Has("-ratlab-reorder") && !SelectHub(args) && !Has("-ratlab-template") &&
+            SelectTask(args) == TaskLesson.None && SelectTrial(args) == ChefTrial.None &&
+            !SelectNorthSouth(args) && !SelectDive(args) &&
+            Has(Has("-ratlab-verify") ? "-ratlab-phone-relay-check" : "-ratlab-phone-relay");
+    }
+
     public static int PuzzleDigit(int x, int y) => 1 + (x + 3 * y + y / 3 + 1) % 9;
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
     public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;

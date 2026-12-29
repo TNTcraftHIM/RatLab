@@ -62,6 +62,10 @@ hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.portal-other	T 到另一端	T Other end
 hub.burst	G 试镜像围圈	G Try Mirror Ring
 hub.tour	T 下一站    G 重抽点位	T Next stop    G Shuffle locations
+phone.goal	记住尾号，去吧台对准数字按 {0} 拨满 10 位	At the bar, aim and press {0} to dial all 10 digits.
+phone.controls	{0} 看任务书    停 4 秒清空	{0} Tasks    4s pause clears input
+phone.done	电话拨通了！	Call connected!
+phone.retry	R 换新号码    H 换课	R New number    H Change lesson
 hub.to-chef	从笼里换到厨师手里    G 换场景	Swap from cage to chef's hands    G Next scene
 hub.to-cage	从厨师手里换进笼子    G 换场景	Swap from chef's hands to cage    G Next scene
 hub.random	随机换位    G 换场景	Random swap    G Next scene

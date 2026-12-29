@@ -461,8 +461,10 @@ internal static partial class RoomChecks
             rat.HeldObject.Drop(rat);
         Exercises.Assist(Course.PuppetAlly);
         yield return Delay(.3f);
-        Check("without a shell the chef really grabs the pilot", chef.HeldRat == rat && rat.IsHeldByChef && !Jobs.Use(rat) &&
-            rat.HungerAmountVar.Value == hunger);
+        Check("without a shell the chef really grabs the pilot", chef.HeldRat == rat && rat.IsHeldByChef && !Puppet.Active);
+        rat.TauntServerRpc();
+        Check("a held pilot struggles once instead of casting", Jobs.State(rat) is { Struggle: 1, Wait: 0, BoostUntil: 0 } &&
+            !Puppet.Active && chef.HeldRat == rat && rat.IsHeldByChef && rat.HungerAmountVar.Value == hunger);
         Room.Select(Course.PuppetAlly);
         var cell = GameManager.instance.RatCage.RatTargetTransform;
         rat.TeleportTo(cell.position, cell.rotation);

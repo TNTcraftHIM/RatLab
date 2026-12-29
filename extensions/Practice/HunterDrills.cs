@@ -96,6 +96,8 @@ internal static partial class Exercises
     internal static void EnterMole(RatController rat)
     {
         Mole = rat;
+        // 刚放下的鼠仍在第三人称。先切回第一人称，避免原版下一帧用旧镜头的水平角覆盖陪练方向。
+        rat.InFirstPersonVar.Value = true;
         ControlMole(true);
         PlaceHunterTargets();
         Room.Toast(Room.Lessons.Prompt("mole.ping", HudArt.Binding("Taunt")));

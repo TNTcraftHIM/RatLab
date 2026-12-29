@@ -43,10 +43,12 @@ internal static partial class RoomChecks
                 Jobs.State(r).MoleOwnerPlusOne == 0) && GameManager.instance.InTestModeVar.Value);
     }
 
-    private static bool HunterShift()
+    private static bool HunterShift() => HunterShift(out _);
+
+    private static bool HunterShift(out bool pressed)
     {
         DrillInput.PressSprint = true;
-        bool pressed = LocalView.ActionPressed();
+        pressed = LocalView.ActionPressed();
         DrillInput.PressSprint = false;
         return pressed && Room.TryChefSkill();
     }
@@ -329,15 +331,31 @@ internal static partial class RoomChecks
         var cook = chef.CharacterController.transform;
         var origin = cook.position;
         var molePosition = mole.CharacterController.transform.position;
-        // 以报点快照独立排序。落脚安全性仍交给实装的场景检查。
+        // Unity 的有序 FirstOrDefault 仍会对后续候选执行谓词。找到安全点就退出，避免覆盖已选落点。
+        static Vector3 Point(Cast mark) => new(mark.X, mark.Y, mark.Z);
+        var ordered = reports.OrderBy(mark => (Point(mark) - origin).sqrMagnitude).ThenBy(mark => mark.Actor);
+        Cast firstSafe = default;
         Vector3 destination = default;
-        var firstSafe = reports.OrderBy(mark => (new Vector3(mark.X, mark.Y, mark.Z) - origin).sqrMagnitude)
-            .ThenBy(mark => mark.Actor).FirstOrDefault(mark =>
-                ShepherdLanding.Try(chef, new Vector3(mark.X, mark.Y, mark.Z), out destination));
-        bool jumped = HunterShift();
+        foreach (var mark in ordered)
+        {
+            if (!ShepherdLanding.Try(chef, Point(mark), out var landing))
+                continue;
+            firstSafe = mark;
+            destination = landing;
+            break;
+        }
+        var candidates = string.Join(" / ", reports.Select(mark =>
+            $"{mark.Actor}@{Point(mark):F3} d2={(Point(mark) - origin).sqrMagnitude:F6}"));
+        Room.Trace($"Shepherd before Shift frame={Time.frameCount} origin={origin:F3} grounded={chef.CharacterController.isGrounded} " +
+            $"marks={candidates} chosen={firstSafe.Kind}/{firstSafe.Actor} expected={destination:F3}");
+        bool jumped = HunterShift(out bool pressed);
+        var actualPoint = cook.position;
+        float moved = Vector3.Distance(actualPoint, origin);
+        float error = Vector3.Distance(actualPoint, destination);
+        Room.Trace($"Shepherd after Shift frame={Time.frameCount} pressed={pressed} jumped={jumped} " +
+            $"actual={actualPoint:F3} moved={moved:F4} error={error:F4} held={chef.IsHoldingItem} until={Jobs.State(chef).BoostUntil:F4}");
         Check("Shift moves only the chef near the closest safe reported position",
-            firstSafe.Kind == EffectKind.Echo && jumped && Vector3.Distance(cook.position, origin) > .45f &&
-            Vector3.Distance(cook.position, destination) < .05f && !chef.IsHoldingItem);
+            firstSafe.Kind == EffectKind.Echo && jumped && moved > .45f && error < .05f && !chef.IsHoldingItem);
         Check("the mole keeps both position and held cheese",
             Vector3.Distance(molePosition, mole.CharacterController.transform.position) < .01f &&
             cheese && cheese.HeldBy == mole && mole.HeldObject == cheese);

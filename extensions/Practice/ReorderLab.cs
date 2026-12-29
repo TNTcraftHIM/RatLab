@@ -58,12 +58,49 @@ internal static class ReorderLab
         try
         {
             NativeReorder.Place();
+            if (NativeReorder.WithPantry && GameCanvas.instance &&
+                GameCanvas.instance.GetScreen<GameScreen>() is GameScreen screen && screen)
+            {
+                screen.InitializePlanElements();
+                screen.UpdateTodo();
+            }
         }
         catch (Exception error)
         {
             Room.Trace("Reorder initialization failed: " + error);
             NativeReorder.Reset();
         }
+    }
+
+    // 练习房未编入联机 RoomHints。仅改本图上原版已经写出的地点，不提前揭晓目标。
+    private static string AnnexLocation(GameGoal goal, Location room) =>
+        room == Location.StorageRoom && NativeAnnex.IsAnnexOven(goal)
+            ? NativeAnnex.AnnexOvenRoomName : AnnexNames.Resolve(NativeAnnex.Room, room);
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
+    private static void Describe(GameGoal goal, bool addLocation, ref string __result)
+    {
+        if (!NativeReorder.WithPantry || !addLocation)
+            return;
+        var room = goal.GetGoalLocation();
+        if (AnnexLocation(goal, room) is string name)
+            __result = __result.Replace($" <size=70%>({room.TranslateEnum()})</size>", $" <size=70%>({name})</size>");
+    }
+
+    [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PlanElement), "Update")]
+    private static void WasBlank(bool ___textCreated, out bool __state) => __state = !___textCreated;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
+    private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)
+    {
+        if (!NativeReorder.WithPantry || !__state || !___textCreated)
+            return;
+        var goal = __instance.MyGoal;
+        string place = AnnexLocation(goal, goal.GetGoalLocation());
+        if (place == null)
+            return;
+        __instance.GoalText.text = PlanElement.GetGoalText(goal) + "\n<i>" +
+            "label_location".Translate(LocParam.Create("location", place));
     }
 
     internal static void Bind(GameManager game)

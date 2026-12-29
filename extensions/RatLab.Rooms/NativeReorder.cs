@@ -18,11 +18,17 @@ internal static class NativeReorder
     internal static bool Active => _current != null;
     internal static int Layout { get; private set; }
     internal static bool BackRoomsSwapped => Layout is 1 or 3 or 4;
-    internal static bool LongTableMoved => Layout is 2 or 3 or 4;
+    internal static bool LongTableMoved => Layout is 2 or 3 or 4 || WithPantry;
+    internal static bool WithPantry => Layout == 5;
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
+    // 传菜回环仅允许隔离练习命令行直达，不占用线上房号或随机池。
+#if RATLAB_PRACTICE
+    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5;
+#else
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4;
+#endif
 
     internal static void Begin(int layout = 1)
     {
@@ -42,6 +48,8 @@ internal static class NativeReorder
         Layout = layout;
         try
         {
+            if (WithPantry)
+                NativeAnnex.ReserveSupply();
             SwapSlots.Select(_current);
             if (LongTableMoved)
                 SwapDining.Select(_current);
@@ -68,9 +76,14 @@ internal static class NativeReorder
         // 原版此时才按主题启用节日组，并把笼子与任务引用绑定到本局。
         SwapSlots.Place();
         Physics.SyncTransforms();
-        _map = NativeFloorPlan.Draw(Draw);
-        if (_map == null && MinimapCamera.instance)
-            MinimapCamera.instance.ScheduleMinimapUpdate();
+        if (WithPantry)
+            NativeAnnex.BuildPassage(ShortcutRoute.Pantry, Draw);
+        else
+        {
+            _map = NativeFloorPlan.Draw(Draw);
+            if (_map == null && MinimapCamera.instance)
+                MinimapCamera.instance.ScheduleMinimapUpdate();
+        }
         _placed = true;
         Debug.Log($"[RatLab.Rooms] Native reorder {Layout} ready. Theme={GameManager.instance.LevelThemeVar.Value}.");
     }
@@ -137,7 +150,17 @@ internal static class NativeReorder
             }
             finally
             {
-                _current.Restore();
+                try
+                {
+                    if (WithPantry)
+                        NativeAnnex.Clear();
+                }
+                finally
+                {
+                    if (WithPantry)
+                        NativeAnnex.RestoreSupply();
+                    _current.Restore();
+                }
             }
         }
         finally

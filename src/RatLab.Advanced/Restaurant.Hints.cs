@@ -141,6 +141,10 @@ internal static partial class Restaurant
 
     internal static string ClueText(GameGoal goal)
     {
+#if RATLAB_PRACTICE
+        if (goal == GameGoal.PrankCall && RatLab.Practice.PhoneRelay.Active && RevealedSite(goal) > 0)
+            return RatLab.Practice.PhoneRelay.Hint;
+#endif
         if (goal is not (GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe))
             return string.Empty;
         int site = RevealedSite(goal);

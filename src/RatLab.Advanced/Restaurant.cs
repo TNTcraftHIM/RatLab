@@ -156,6 +156,11 @@ internal static partial class Restaurant
         int altarSite = Seating.Site(layout, 0);
         int bellSite = Seating.Site(layout, 1);
         int phoneSite = Seating.Site(layout, 2);
+        int paperSite = phoneSite;
+#if RATLAB_PRACTICE
+        if (RatLab.Practice.PhoneRelay.Active)
+            paperSite = RatLab.Practice.PhoneRelay.PaperSite;
+#endif
         int boxSite = Seating.Site(layout, 3);
         int alarmSite = Seating.Site(layout, 5);
         int cableSite = Seating.Site(layout, 6);
@@ -170,7 +175,7 @@ internal static partial class Restaurant
             (phoneSite != 0 && !phone) || (boxSite != 0 && !box) ||
             (alarmSite == Seating.DiningAlarm && !CanMoveAlarm(alarm)) ||
             (moveCables && !CanMoveCables(cables)) ||
-            !PhoneClue.Prepare(phone, phoneSite) ||
+            !PhoneClue.Prepare(phone, paperSite) ||
             !SafeStations.Prepare(Seating.Site(layout, 11)) ||
             !WineStations.Prepare(Seating.Site(layout, 12)) ||
             !TVStations.Prepare(Seating.Site(layout, 9), Seating.Site(layout, 10)) ||

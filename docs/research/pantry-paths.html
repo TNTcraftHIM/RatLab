@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>传菜回环 · 练习路线图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#222e31;background:#f4f2eb;font:15px/1.58 "Microsoft YaHei UI","PingFang SC",sans-serif}main{max-width:1150px;margin:auto;padding:26px 34px 18px}
+header{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c6c8bc;margin-bottom:22px;padding-bottom:15px}
+header span,footer{font-size:13px;color:#58615f}header strong{font-size:13px;letter-spacing:.09em}
+.columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,356px);gap:30px;align-items:start}
+figure{margin:0;position:relative;background:#fbfaf6;border:1px solid #d5d5c9;border-radius:18px;overflow:hidden}
+svg{display:block;width:100%;max-height:min(80vh,760px);min-height:330px}
+.room,.note,.tag,.pin text{font-family:"Microsoft YaHei UI","PingFang SC",sans-serif;text-anchor:middle;dominant-baseline:central}
+.room{fill:#294148;font-size:20px;font-weight:700}.note{font-size:15px;fill:#586768}.tag{font-size:14px;fill:#123e42;font-weight:700;stroke:#fffcf3;stroke-width:4;paint-order:stroke}
+.wall{fill:none;stroke:#3b5254;stroke-width:4.2;stroke-linejoin:round;stroke-linecap:round}
+.west{fill:#e3f4ed}.kitchen{fill:#f8f2e1}.stock{fill:#f1ece2}
+.fixture{fill:#d9d9cd;stroke:#adb5ac;stroke-width:1}.table{fill:#e8c08b;stroke:#8d5c2b;stroke-width:1.8}.seat{fill:#c89c6c}.candle{fill:#fff7b8;stroke:#99591a}
+.pin circle{fill:#213235;stroke:white;stroke-width:2}.pin text{font:700 14px Arial;fill:white}.cage{fill:#dfd6f4;stroke:#695294;stroke-width:2;stroke-dasharray:5 3}
+.altar{fill:#f4dba4;stroke:#966b27;stroke-width:2}.hole{fill:white;stroke:#007969;stroke-width:3}
+.route{fill:none;stroke-linejoin:round;stroke-linecap:round}.halo{stroke:#fffff9;stroke-width:9}.travel{stroke:var(--ink);stroke-width:4.8}
+.rat{--ink:#008979}.north{--ink:#bc4c2b}.south{--ink:#405cd5}.east{--ink:#a7478e}.bar{--ink:#7650ad}.westleg{--ink:#a66b27}
+.rat .travel{stroke-width:6}.south .travel,.bar .travel{stroke-dasharray:8 6}
+#extra,#front,#bar,#oven,#cage,#altar,#storage,#detour{display:none}
+figcaption{padding:12px 18px;border-top:1px solid #d7d9d2;font-size:13px;color:#606a69}
+h1{font-size:39px;letter-spacing:.035em;line-height:1.25;margin:4px 0 10px}p{margin:4px 0 15px;color:#4b5656}button,input{font:inherit;cursor:pointer}
+.tabs{background:#e5e5dd;display:flex;padding:4px;border-radius:12px;margin:20px 0 16px}
+button{border:0;background:transparent;color:inherit;font-weight:bold;padding:10px 8px;border-radius:9px;flex:1}
+button[aria-pressed=true]{background:#253d3c;color:white}
+.row{display:flex;align-items:center;gap:12px;border-bottom:1px solid #d2d3c9;padding:13px 0}
+.row:before{content:"";width:24px;border-top:4px solid var(--ink)}.row.south:before,.row.bar:before{border-top-style:dashed}
+.row b{flex:1}.row strong{color:var(--ink);font:bold 24px/1.35 Georgia;font-variant-numeric:tabular-nums}
+.row small{font-weight:600;font-size:13px;padding-left:2px}.options{display:flex;gap:18px;margin:20px 0 16px;flex-wrap:wrap}
+label{display:flex;align-items:center;gap:6px}input{accent-color:#265450;width:17px;height:17px}
+.detail{padding:14px 17px;background:#fbfaf5;border-radius:11px;font-size:14px;min-height:98px}
+.detail p:last-child{margin-bottom:0}.keys{font-size:13px;line-height:2.3;margin-top:14px;color:#546461}
+kbd{font:600 13px monospace;padding:3px 6px;background:#fffdfa;border:1px solid #d0d0c5;border-radius:5px}
+footer{margin-top:17px;padding:14px 0;border-top:1px solid #cecec3}
+@media(max-width:830px){main{padding:18px 15px}.columns{grid-template-columns:1fr;gap:14px}article{display:contents}
+.intro{grid-row:1}figure{grid-row:2}h1{font-size:32px}.intro p{margin-bottom:0}.tabs{margin:0 0 10px}
+svg{max-height:none}header{margin-bottom:12px}.row{padding:10px 0}.detail{min-height:0}header span{font-size:11px}}
+@media print{main{padding:0}.columns{grid-template-columns:1.7fr 1fr;gap:15px}button{font-size:13px}h1{font-size:30px}}
+</style></head><body><main>
+<header><strong>RAT LAB　/　练习路线图</strong><span>单人候选　·　静态几何复核</span></header>
+<div class="columns"><figure>
+<svg viewBox="0 0 760 795" role="img" aria-label="餐厅示意，左边为传菜间、办公室和仓库，中间为厨房，右边为中央长桌">
+<defs><pattern id="dots" x="11.5" y="6.9" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.1" fill="#405e61" opacity=".15"/></pattern></defs>
+<g fill="#62746f"><path d="M66 46l-9 22 9-5 9 5z"/><text x="66" y="87" class="note">北</text></g>
+<path d="M34.50,167.90 L264.50,167.90 L264.50,29.90 L678.50,29.90 L724.50,75.90 L724.50,443.90 L678.50,489.90 L402.50,489.90 L402.50,765.90 L218.50,765.90 L218.50,627.90 L34.50,627.90 L34.50,167.90 Z" fill="#fffefa"/><rect x="34.50" y="397.90" width="184.00" height="230.00" rx="0" class="west"/><rect x="218.50" y="167.90" width="184.00" height="368.00" rx="0" class="kitchen"/><rect x="218.50" y="535.90" width="184.00" height="230.00" rx="0" class="stock"/><path d="M34.50,167.90 L264.50,167.90 L264.50,29.90 L678.50,29.90 L724.50,75.90 L724.50,443.90 L678.50,489.90 L402.50,489.90 L402.50,765.90 L218.50,765.90 L218.50,627.90 L34.50,627.90 L34.50,167.90 Z" fill="url(#dots)"/><rect x="50.03" y="499.68" width="28.75" height="37.95" rx="4" class="fixture"/><rect x="122.47" y="537.97" width="19.55" height="52.90" rx="4" class="fixture"/><rect x="37.95" y="555.79" width="23.00" height="58.65" rx="4" class="fixture"/><rect x="224.71" y="661.82" width="20.70" height="90.85" rx="4" class="fixture"/><rect x="375.82" y="624.45" width="20.70" height="89.70" rx="4" class="fixture"/><rect x="305.44" y="681.14" width="20.70" height="42.55" rx="4" class="fixture"/><rect x="224.14" y="428.15" width="23.69" height="39.79" rx="4" class="fixture"/><rect x="222.87" y="352.36" width="23.46" height="71.76" rx="4" class="fixture"/><rect x="291.18" y="254.04" width="23.00" height="63.25" rx="4" class="fixture"/><rect x="372.60" y="368.69" width="27.14" height="97.98" rx="4" class="fixture"/><rect x="244.95" y="514.74" width="57.50" height="18.40" rx="4" class="fixture"/><rect x="182.16" y="176.87" width="24.84" height="77.74" rx="4" class="fixture"/><rect x="72.91" y="211.03" width="25.76" height="40.71" rx="4" class="fixture"/><rect x="75.67" y="379.96" width="58.88" height="13.34" rx="4" class="fixture"/><rect x="436.19" y="354.09" width="68.31" height="112.01" rx="4" class="fixture"/><rect x="496.34" y="192.86" width="111.32" height="29.21" rx="6" class="table"/><rect x="618.47" y="369.50" width="55.66" height="29.21" rx="6" class="table"/><circle transform="translate(540.04,66.01)" r="15.41" class="table"/><circle transform="translate(646.30,439.99)" r="15.41" class="table"/><rect x="505.19" y="179.29" width="13.11" height="11.27" rx="4" class="seat"/><rect x="505.19" y="224.37" width="13.11" height="11.27" rx="4" class="seat"/><rect x="530.73" y="179.29" width="13.11" height="11.27" rx="4" class="seat"/><rect x="530.73" y="224.37" width="13.11" height="11.27" rx="4" class="seat"/><rect x="559.01" y="179.29" width="13.11" height="11.27" rx="4" class="seat"/><rect x="559.01" y="224.37" width="13.11" height="11.27" rx="4" class="seat"/><rect x="583.40" y="179.29" width="13.11" height="11.27" rx="4" class="seat"/><rect x="583.40" y="224.37" width="13.11" height="11.27" rx="4" class="seat"/><rect x="626.98" y="356.85" width="12.88" height="12.19" rx="4" class="seat"/><rect x="626.98" y="399.17" width="12.88" height="12.19" rx="4" class="seat"/><rect x="651.82" y="356.85" width="12.88" height="12.19" rx="4" class="seat"/><rect x="651.82" y="399.17" width="12.88" height="12.19" rx="4" class="seat"/><circle transform="translate(524.26,207.46)" r="2.99" class="candle"/><circle transform="translate(540.29,66.31)" r="2.99" class="candle"/><circle transform="translate(579.74,207.46)" r="2.99" class="candle"/><circle transform="translate(646.05,439.69)" r="2.99" class="candle"/><circle transform="translate(646.30,383.78)" r="2.99" class="candle"/><path class="wall" d="M34.50,167.90 L264.50,167.90 L264.50,29.90 L678.50,29.90 L724.50,75.90 L724.50,443.90 L678.50,489.90 L402.50,489.90 L402.50,765.90 L218.50,765.90 L218.50,627.90 L34.50,627.90 L34.50,167.90"/><path class="wall" d="M218.50,167.90 L218.50,315.10"/><path class="wall" d="M218.50,342.70 L218.50,453.33"/><path class="wall" d="M218.50,462.07 L218.50,591.10"/><path class="wall" d="M218.50,618.70 L218.50,627.90"/><path class="wall" d="M34.50,397.90 L135.70,397.90"/><path class="wall" d="M163.30,397.90 L218.50,397.90"/><path class="wall" d="M218.50,535.90 L319.70,535.90"/><path class="wall" d="M347.30,535.90 L402.50,535.90"/><path class="wall" d="M264.50,167.90 L273.70,167.90"/><path class="wall" d="M301.30,167.90 L402.50,167.90 L402.50,315.10"/><path class="wall" d="M402.50,342.70 L402.50,489.90"/><text class="room" transform="translate(118.45,198.26)">办公室</text><text class="room" transform="translate(317.40,217.35)">厨房</text><text class="room" transform="translate(105.80,586.73)">传菜间</text><text class="room" transform="translate(310.50,739.68)">原储藏室</text><text class="room" transform="translate(448.50,69.46)">餐厅</text><text class="room" transform="translate(470.58,430.10)">吧台</text><text class="note" transform="translate(552.69,154.56)">中央长桌</text><text class="note" transform="translate(651.82,338.33)">窗桌南移</text><text class="note" transform="translate(121.90,269.56)">电脑留原处</text><text class="note" transform="translate(299.92,669.99)">原库房炉</text><text class="note" transform="translate(461.15,266.57)">壁炉</text><text class="note" transform="translate(113.16,415.15)">北门</text><text class="note" transform="translate(195.73,646.53)">南门</text><text class="note" transform="translate(686.09,86.71)">入口</text><g id="office" class="route north"><path class="halo" d="M264.50,457.70 L280.60,457.70 L280.60,327.75 L149.50,327.75 L149.50,448.50 L159.85,448.50 L159.85,457.70"/><path class="travel" d="M264.50,457.70 L280.60,457.70 L280.60,327.75 L149.50,327.75 L149.50,448.50 L159.85,448.50 L159.85,457.70"/></g><g id="detour" class="route north"><path class="halo" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L354.20,450.80 L354.20,351.90 L280.60,351.90 L280.60,327.75 L149.50,327.75 L149.50,448.50 L159.85,448.50 L159.85,457.70"/><path class="travel" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L354.20,450.80 L354.20,351.90 L280.60,351.90 L280.60,327.75 L149.50,327.75 L149.50,448.50 L159.85,448.50 L159.85,457.70"/></g><g id="storage_wide" class="route south"><path class="halo" d="M264.50,457.70 L333.50,457.70 L333.50,579.02 L273.70,579.02 L273.70,604.90 L159.85,604.90 L159.85,457.70"/><path class="travel" d="M264.50,457.70 L333.50,457.70 L333.50,579.02 L273.70,579.02 L273.70,604.90 L159.85,604.90 L159.85,457.70"/></g><g id="storage" class="route south"><path class="halo" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L348.45,450.80 L348.45,503.70 L333.50,503.70 L333.50,579.02 L273.70,579.02 L273.70,604.90 L159.85,604.90 L159.85,457.70"/><path class="travel" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L348.45,450.80 L348.45,503.70 L333.50,503.70 L333.50,579.02 L273.70,579.02 L273.70,604.90 L159.85,604.90 L159.85,457.70"/></g><g id="front" class="route east"><path class="halo" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L354.20,450.80 L354.20,327.75 L452.87,327.75 L452.87,297.67 L500.71,297.67 L500.71,295.32 L544.41,295.32 L544.41,250.70"/><path class="travel" d="M264.50,457.70 L280.60,457.70 L280.60,450.80 L354.20,450.80 L354.20,327.75 L452.87,327.75 L452.87,297.67 L500.71,297.67 L500.71,295.32 L544.41,295.32 L544.41,250.70"/></g><g id="bar" class="route bar"><path class="halo" d="M544.41,250.70 L544.41,441.60"/><path class="travel" d="M544.41,250.70 L544.41,441.60"/></g><g id="oven" class="route westleg"><path class="halo" d="M159.85,457.70 L80.50,457.70 L80.50,511.98 L74.06,511.98"/><path class="travel" d="M159.85,457.70 L80.50,457.70 L80.50,511.98 L74.06,511.98"/></g><g id="hatch" class="route rat"><path class="halo" d="M264.50,457.70 L159.85,457.70"/><path class="travel" d="M264.50,457.70 L159.85,457.70"/></g><g transform="translate(264.50,457.70)" class="pin"><circle r="12"/><text y="1">A</text></g><g transform="translate(159.85,457.70)" class="pin"><circle r="12"/><text y="1">B</text></g><circle transform="translate(218.50,457.70)" r="4.37" class="hole"/><text class="tag" transform="translate(215.74,434.70)">架下鼠洞</text><g id="cage"><circle transform="translate(305.44,393.30)" r="26.69" class="cage"/><text class="tag" transform="translate(305.44,393.30)">笼</text></g><g id="altar"><circle transform="translate(322.00,478.40)" r="16.10" class="altar"/><text class="tag" transform="translate(322.00,478.40)">阵</text></g><g id="extra"><text class="note" transform="translate(78.66,533.83)">炉位预案</text><g transform="translate(544.41,250.70)" class="pin"><circle r="12"/><text y="1">C</text></g><g transform="translate(544.41,441.60)" class="pin"><circle r="12"/><text y="1">D</text></g></g>
+<g transform="translate(497 718)" stroke="#415353" stroke-width="2.5"><path d="M0 -5V5M0 0H115M115 -5V5"/></g>
+<text class="note" transform="translate(555 742)">5 米</text>
+</svg>
+<figcaption>实线和虚线按场景坐标绘制。房间、家具与图标为示意，省略了外围区域和部分障碍物。</figcaption>
+</figure>
+<article><section class="intro"><h1>传菜回环</h1><p>从厨房货架前的 A 点出发。鼠钻洞直达传菜间 B 点，厨师要从两扇门中选一扇绕进去。</p></section>
+<section><div class="tabs" aria-label="查看路线"><button id="west" aria-pressed="true">两门包抄</button><button id="east" aria-pressed="false">去长桌与吧台</button></div>
+<div id="compare">
+<div class="row rat"><b>鼠钻架下</b><strong>4.55</strong><small>米</small></div>
+<div class="row north"><b>厨师经办公室</b><strong id="northM">18.15</strong><small>米</small></div>
+<div class="row south"><b>厨师经原储藏室</b><strong id="southM">23.35</strong><small>米</small></div>
+<div class="options"><label><input id="hasCage" type="checkbox">厨房刷笼</label><label><input id="hasAltar" type="checkbox">避开 2 号法阵</label></div>
+<div class="detail" aria-live="polite"><p id="northText">从办公室进北门，再沿货架转向鼠洞出口。</p><p id="southText">走南门可以绕开办公室。路程较长，适合提前换边。</p></div>
+</div>
+<div id="across" hidden>
+<div class="row rat"><b>A 到 B · 穿鼠洞</b><strong>4.55</strong><small>米</small></div>
+<div class="row east"><b>A 到 C · 长桌南侧</b><strong>21.17</strong><small>米</small></div>
+<div class="row bar"><b>C 到 D · 沿吧台</b><strong>8.30</strong><small>米</small></div>
+<div class="row westleg"><b>B 到箱堆前</b><strong>6.09</strong><small>米</small></div>
+<div class="detail" style="margin-top:18px"><p>从 A 绕过中岛，穿东门到长桌南侧。长桌占了原来的直路，沿桌南边折回吧台。</p><p>办公室和原储藏室都在原处。传菜间的箱堆预留搬炉位置，普通练习不自动搬炉。</p></div>
+</div>
+<div class="keys"><kbd>V</kbd> 换厨师或鼠　<kbd>R</kbd> 重开　<kbd>H</kbd> 选课<br>用鼠视角按住 <kbd>Tab</kbd> 看门洞、房名和桌位。</div>
+</section></article></div>
+<footer>图中长度为指定折线路程。厨房与办公室、前厅之间的门按已打开计算。静态检查覆盖普通和节日布置，尚未测量实际追逐时间、跳跃和抱鼠通行。</footer>
+</main>
+<script>
+const item=id=>document.getElementById(id);
+let east=false;
+function draw(){
+  const c=item("hasCage").checked,a=item("hasAltar").checked;
+  const show={office:!east&&!c,detour:!east&&c,storage:!east&&a,storage_wide:!east&&!a,cage:c&&!east,altar:a&&!east,front:east,bar:east,oven:east,extra:east};
+  for(const [k,v] of Object.entries(show))item(k).style.display=v?"inline":"none";
+  item("west").setAttribute("aria-pressed",String(!east));
+  item("east").setAttribute("aria-pressed",String(east));
+  item("compare").hidden=east;
+  item("across").hidden=!east;
+  item("northM").textContent=c?"24.55":"18.15";
+  item("southM").textContent=a?"25.25":"23.35";
+  item("northText").textContent=c?"厨房的笼子挡住原路线。先绕到笼东侧，再向西进办公室，多走 6.40 米。":"从办公室进北门，再沿货架转向鼠洞出口。";
+  item("southText").textContent=a?"靠右绕开法阵蜡烛，多走 1.90 米。这段通过了 0.94 米宽的检查，抱鼠时需另试。":"走南门可以绕开办公室。可以在原储藏室的门口提前拦截。";
+}
+item("west").onclick=()=>{east=false;draw()};
+item("east").onclick=()=>{east=true;draw()};
+item("hasCage").onchange=item("hasAltar").onchange=draw;
+draw();
+</script></body></html>

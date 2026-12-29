@@ -351,14 +351,27 @@ internal static partial class RoomChecks
         Snapshot("cage-moved");
         Exercises.ToCage();
         yield return Delay(.45f);
-        Check("T follows the moved cage, cooldown prevents a new hold",
-            CageMove.Distance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
-            !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
-        int left = Mathf.CeilToInt(Jobs.State(chef).MoveWait);
         var hud = new TextTable(typeof(NativeHud), "hud");
+        // 练习房把搬笼成功的地点通知放在中央。只等这条消息自行收起，其他横幅仍算失败。
+        string moved = hud.Format("cage.moved", CageMove.Name((int)cage.LocationVar.Value));
+        var notice = center ? center.GetComponentInChildren<TMPro.TextMeshProUGUI>(true) : null;
+        float until = Time.unscaledTime + 1.8f;
+        while (center && center.gameObject.activeInHierarchy && notice && notice.text == moved && Time.unscaledTime < until)
+            yield return null;
+
+        // CanBeInteractedBy 会记录一次命中，先核对真实射线和已画出的冷却。
+        bool aimed = Physics.RaycastAll(eye.position, eye.forward, chef.MaxGrabDistance).Any(h =>
+            h.collider.GetComponentInParent<CageDoorInteractable>() == door ||
+            h.collider.GetComponentInParent<TrapRatInteractable>() == cage);
+        int left = Mathf.CeilToInt(Jobs.State(chef).MoveWait);
+        Room.Trace($"Cage cooldown aimed={aimed} left={left} visible={status && status.isActiveAndEnabled} " +
+            $"text={status?.text} center={center && center.gameObject.activeInHierarchy}");
         Check("aiming at the moved cage shows only the remaining cooldown in the status area",
-            status && status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
+            aimed && status && status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
             (status.text == hud.Format("cage.cooldown", left) || status.text == hud.Format("cage.cooldown", left + 1)));
+        Check("T follows the moved cage, cooldown prevents a new hold",
+            CageMove.Distance(chef) <= Balance.CageMoveReach && left > 0 &&
+            !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
     }
 
     private static Transform[] DecoyRoutes(FieldEffects group) =>
@@ -783,6 +796,17 @@ internal static partial class RoomChecks
             Application.Quit(_failed == 0 ? 0 : 1);
             yield break;
         }
+        if (Room.EntryPhoneRelay)
+        {
+            Check("local profile and Steam isolation", Isolation.LocalProfile);
+            Check("phone relay enters its own practice without class skills", PhoneRelay.Active &&
+                !Room.ShowSkills && Room.Current == Course.Layout && PracticeCatalog.Current?.Id == "phone-relay");
+            if (_failed == 0)
+                yield return CheckPhoneRelay();
+            Room.Trace($"PHONE RELAY CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
         if (Room.EntryDive)
         {
             Check("local profile and Steam isolation", Isolation.LocalProfile);
@@ -1027,13 +1051,23 @@ internal static partial class RoomChecks
         Check("scout spends the existing reserve while recharge is paused",
             rescan.BoostUntil > rat.NetworkManager.ServerTime.Time && rescan.Energy == scoutReserve.Energy);
         yield return Delay(.16f);
+        float secondStop = Time.time;
         rat.TauntServerRpc();
         var spent = Jobs.State(rat);
+        // 与 Unity 同帧的单精度时钟核对截止点。跨过 64 秒等边界时，两个时刻相减未必恰好是 6。
+        float refillAt = secondStop + 6f;
         float expectedWait = 6f + (1.5f - spent.Energy) * 6f;
+        bool chargedTwice = spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f;
+        bool refillMatches = secondStop + spent.Cooldown == refillAt && Mathf.Abs(spent.Wait - expectedWait) < .01f;
+        bool restarted = Jobs.Use(rat);
+        var rejected = Jobs.State(rat);
+        bool unchanged = !restarted && rejected.BoostUntil == spent.BoostUntil && rejected.Cooldown == spent.Cooldown &&
+            rejected.Energy == spent.Energy && rejected.Wait == spent.Wait;
+        Room.Trace($"Scout stop={secondStop:R} energy={scoutReserve.Energy:R}->{spent.Energy:R}->{rejected.Energy:R} " +
+            $"cooldown={spent.Cooldown:R} refillAt={refillAt:R} wait={spent.Wait:R}/{expectedWait:R} " +
+            $"chargedTwice={chargedTwice} refillMatches={refillMatches} restarted={restarted} unchanged={unchanged}");
         Check("scout below threshold waits for the pause and refill, rejected press spends nothing",
-            spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f &&
-            spent.Cooldown == 6 && Mathf.Abs(spent.Wait - expectedWait) < .01f && !Jobs.Use(rat) &&
-            Jobs.State(rat).Energy == spent.Energy && Jobs.State(rat).Wait == spent.Wait);
+            chargedTwice && refillMatches && unchanged);
         var scout = Reservoir.Scout();
         Check("two brief scans leave 1s, recharge begins after 6s and the next scan is ready after 9s",
             scout.Begin(0) && scout.End(.25f) && scout.Begin(.25f) && scout.End(.5f) &&

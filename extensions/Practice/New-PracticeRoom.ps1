@@ -9,6 +9,7 @@ param(
     [switch]$Cloak,
     [switch]$Puppet,
     [switch]$Layout,
+    [switch]$PhoneRelay,
     [switch]$Exile,
     [switch]$Duel,
     [switch]$Orders,
@@ -23,7 +24,7 @@ param(
     [switch]$DoubleLoop,
     [switch]$MousePassage,
     [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
-    [ValidateSet('1','2','3','4')][string]$Reorder,
+    [ValidateSet('1','2','3','4','5')][string]$Reorder,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Sorting,
@@ -43,7 +44,7 @@ $courses = @(
     'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets',
     'Computer','Struggle','Escort','Puppet','Traps','Shepherd','Hunter','Warden','Cloak',
     'Tubes','Sorting','StorageTurn','OfficeTurn','MirrorSwap','DecoyBurst','Exile',
-    'Duel','Orders','NorthSouth','Dive'
+    'Duel','Orders','NorthSouth','Dive','PhoneRelay'
 )
 function Get-CourseFlag([string]$Name) {
     switch ($Name) {
@@ -51,6 +52,7 @@ function Get-CourseFlag([string]$Name) {
         'OfficeTurn' { 'office-turn' }
         'MirrorSwap' { 'mirror-swap' }
         'DecoyBurst' { 'decoy-burst' }
+        'PhoneRelay' { 'phone-relay' }
         default { $Name.ToLowerInvariant() }
     }
 }

@@ -15,7 +15,7 @@ internal static partial class RoomChecks
         var game = GameManager.instance;
         var rat = Exercises.Mice[0];
         bool Closed() => !Plugin.PuzzleVariants && Plugin.Features == TaskFeatures.None &&
-            Room.Lesson == TaskLesson.None && !VariantLesson.Active && !PortalLab.Active;
+            Room.Lesson == TaskLesson.None && !VariantLesson.Active && !PortalLab.Active && !PhoneRelay.Active;
         Check("normal launch arguments cannot open archived lessons",
             new[] { "-ratlab-candles", "-ratlab-coffee-return", "-ratlab-last-call" }.All(flag =>
                 TrainingRules.SelectTask(new[] { "-ratlab-practice", flag }) == TaskLesson.None) &&
@@ -37,7 +37,21 @@ internal static partial class RoomChecks
         Room.StartTrial(ChefTrial.Portals);
         Check("retired course calls leave the current restaurant untouched", Closed() && Round.Id == round &&
             PracticeCatalog.Current?.Id == "layout" && cards.SequenceEqual(LayoutGoals()));
+        yield return HubSelect("phone-relay");
+        int relayRound = Round.Id;
+        Vector3 start = rat.CharacterController.transform.position;
+        int[] relayCards = { (int)GameGoal.PrankCall };
+        bool RelayReady() => PhoneRelay.Active && !PhoneRelay.Completed && !Room.ShowSkills &&
+            PracticeCatalog.Current?.Id == "phone-relay" && relayCards.SequenceEqual(LayoutGoals());
+        Check("phone relay opens with only the revealed phone card", RelayReady() && rat.CanControlCharacter());
+        yield return HubKey(Key.G);
+        yield return HubKey(Key.T);
+        Check("phone relay blocks the tour's shuffle and next stop", RelayReady() && Round.Id == relayRound &&
+            Vector3.ProjectOnPlane(rat.CharacterController.transform.position - start, Vector3.up).magnitude < .2f);
+        yield return HubKey(Key.R);
+        Check("R restarts phone relay without returning to the tour", RelayReady() && Round.Id == relayRound + 1);
         yield return HubSelect("computer");
+        Check("switching lessons restores the restaurant task cards", Closed() && cards.SequenceEqual(LayoutGoals()));
         var pc = Exercises.PracticeComputer;
         Check("computer practice opens the original addition puzzles", Closed() && pc && pc.IsSpawned &&
             !pc.IsBeingHackedVar.Value && pc.Puzzles.Count > 0 &&

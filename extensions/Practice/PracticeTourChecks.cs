@@ -18,7 +18,7 @@ internal static partial class RoomChecks
         "wisp", "sprint", "mirror-swap", "decoy-burst", "flight", "escape", "rescue", "spirit", "thunder",
         "wildcard", "puppetally", "puppetcorpse", "listen", "warden", "cloak-chef", "shepherd", "hunter", "cloak",
         "swap", "rescuerelay", "capture", "escort", "struggle", "closingtime", "sudoku",
-        "twinovens", "toilets", "computer", "layout", "dodge", "traps", "prepcounter", "tubes", "branch",
+        "twinovens", "toilets", "computer", "layout", "phone-relay", "dodge", "traps", "prepcounter", "tubes", "branch",
         "annex-stock", "annex-office", "sorting", "storage-turn", "office-turn",
         "quayside", "twinlocks", "switchback", "screenedhatch", "splitdining", "practice",
         "staggered", "parallel", "opposite", "remix-stock", "doubleloop", "mousepassage", "northsouth"
@@ -48,6 +48,8 @@ internal static partial class RoomChecks
             "hunter" => Style(ChefStyle.Hunter),
             "cloak" => rat.IsControlled && Jobs.State(chef).Style == ChefStyle.Cloak,
             "wisp" => Skill(Job.Wisp),
+            "phone-relay" => Skill(Job.None) && !Room.ShowSkills && !PhoneRelay.Completed &&
+                Room.Current == Course.Layout && !string.IsNullOrEmpty(PhoneRelay.Hint),
             "sprint" => Skill(Job.Trickster) && TrickLesson.Mode == TrickMode.Original,
             "mirror-swap" => Skill(Job.None) && TrickLesson.Mode == TrickMode.MirrorSwap,
             "decoy-burst" => Skill(Job.None) && TrickLesson.Mode == TrickMode.DecoyBurst,
@@ -79,6 +81,7 @@ internal static partial class RoomChecks
             (Room.Trial == ChefTrial.Orders) != (OrdersLab.Game != null))
             return false;
         return Room.Lesson == TaskLesson.None && !VariantLesson.Active && !Plugin.PuzzleVariants &&
+            PhoneRelay.Active == (entry.Id == "phone-relay") &&
             Plugin.Features == TaskFeatures.None && HubRoleMatches(entry.Id);
     }
 

@@ -10,26 +10,37 @@ internal static partial class RoomChecks
     // 后台窗口的 isVisible 可能为假。比较同一帧中有柜台和无柜台时的实际投影。
     private static bool CounterVisible(GameObject cabinet, string name)
     {
-        if (!cabinet)
+        if (!cabinet || !cabinet.activeInHierarchy)
             return false;
+        var camera = GameCamera.instance;
+        var cam = camera.Cam;
+        var viewport = cam.WorldToViewportPoint(cabinet.GetComponent<BoxCollider>().bounds.center);
         var visible = Snapshot(name, true);
         cabinet.SetActive(false);
         Color32[] empty;
         try
-        { empty = Snapshot(null, true); }
+        { empty = Snapshot(name + "-empty", true); }
         finally { cabinet.SetActive(true); }
-        int changed = 0;
+        int changed = 0, samples = 0, dark = 0, bright = 0;
         for (int y = 180; y < 720; y += 3)
             for (int x = 400; x < 1200; x += 3)
             {
                 int index = y * 1600 + x;
                 var a = visible[index];
                 var b = empty[index];
+                int light = (a.r + 2 * a.g + a.b) / 4;
+                samples++;
+                if (light < 18)
+                    dark++;
+                if (light > 243)
+                    bright++;
                 if (Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) > 100)
                     changed++;
             }
-        Room.Trace($"Cabinet {name} changed samples={changed}");
-        return changed > 1500;
+        Room.Trace($"Cabinet {name} changed samples={changed}/{samples} dark={dark} bright={bright} " +
+            $"camera={cam.transform.position:F3} viewport={viewport:F3} mask={cam.cullingMask:X8} " +
+            $"thunder={camera.ThunderT:F3} light={camera.HasThunderLight}");
+        return changed > 1500 && !camera.HasThunderLight && camera.ThunderT <= 0;
     }
 
     private static IEnumerator KitchenChecks()
@@ -48,6 +59,18 @@ internal static partial class RoomChecks
         for (int i = 0; i < 2; i++)
         {
             var cabinet = PrepCounter.Root;
+            // 原版闪电会让两张图同时过曝。只在取样前等闪光结束，超时仍测同一柜台并判失败。
+            var camera = GameCamera.instance;
+            if (camera.HasThunderLight || camera.ThunderT > 0)
+            {
+                Room.Trace($"Cabinet {i} waiting out thunder t={camera.ThunderT:F3} light={camera.HasThunderLight}");
+                Snapshot($"counter-chef-{i}-thunder");
+                float until = Time.unscaledTime + Mathf.Max(1, camera.TotalThunderDuration + .25f);
+                while ((camera.HasThunderLight || camera.ThunderT > 0) && Time.unscaledTime < until)
+                    yield return null;
+                if (!camera.HasThunderLight && camera.ThunderT <= 0)
+                    yield return new WaitForSecondsRealtime(.18f);
+            }
             Check($"counter {i} geometry visible", CounterVisible(cabinet, "counter-chef-" + i));
             if (cabinet)
             {
