@@ -18,12 +18,15 @@ public sealed class TeaBreak : BaseUnityPlugin
 
     private void Awake()
     {
-        _active = Config.Bind("Timer", "Enabled", false, "开启茶歇提醒");
-        _sound = Config.Bind("Timer", "Sound", true, "结束时播放提示音");
-        _seconds = Config.Bind("Timer", "Seconds", 10,
-            new ConfigDescription("提醒间隔（秒）", new AcceptableValueRange<int>(5, 60)));
-        _position = Config.Bind("Timer", "Position", 0,
-            new ConfigDescription("提示位置", new AcceptableValueRange<int>(0, Positions.Length - 1)));
+        Config.BindOptions(config =>
+        {
+            _active = config.Bind("Timer", "Enabled", false, "开启茶歇提醒");
+            _sound = config.Bind("Timer", "Sound", true, "结束时播放提示音");
+            _seconds = config.Bind("Timer", "Seconds", 10,
+                new ConfigDescription("提醒间隔（秒）", new AcceptableValueRange<int>(5, 60)));
+            _position = config.Bind("Timer", "Position", 0,
+                new ConfigDescription("提示位置", new AcceptableValueRange<int>(0, Positions.Length - 1)));
+        });
     }
 
     private void OnEnable() => _page = Panel.RegisterOptions(Id, "茶歇示例", MainPage);
