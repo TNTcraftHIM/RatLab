@@ -1,0 +1,166 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using RatLab.API;
+using TMPro;
+using UnityEngine;
+using Xunit;
+
+namespace RatLab.Tests.Transport
+{
+    [Collection("Network transport")]
+    public sealed class FontTests : IDisposable
+    {
+        private readonly TMP_FontAsset _font = new();
+        private readonly TextTable _rooms = new(typeof(FontTests), "rooms");
+        private readonly TextTable _hud = new(typeof(FontTests), "hud");
+
+        public FontTests()
+        {
+            SokLoc.instance = new SokLoc { CurrentLanguage = "Chinese (Simplified)" };
+            FontManager.instance = new FontManager { ChineseSimplifiedFontAsset = _font };
+        }
+
+        public void Dispose()
+        {
+            SokLoc.instance = null;
+            FontManager.instance = null;
+            Debug.Warnings.Clear();
+        }
+
+        [Fact]
+        public void FullAtlasAddsOnlyMissingTableGlyphsAndLeavesPlayerNamesAlone()
+        {
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.DoesNotContain('绪', _font.Missing);
+            Assert.Equal("绪", Assert.Single(_font.Requests));
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+
+            Assert.StartsWith("龘", _rooms.Format("rooms.bell-complete", "龘"));
+            Assert.StartsWith("麤", _rooms.Format("rooms.sink-complete", "麤"));
+            Assert.Equal("货绕拣".Order(), _font.Requests.Last().Order());
+            Assert.Equal("龘麤".Order(), _font.Missing.Order());
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+            Assert.Empty(Debug.Warnings);
+        }
+
+        [Fact]
+        public void LookupBeforeFontInitializationRetriesAndTracksReplacedAssets()
+        {
+            FontManager.instance = null;
+            Assert.Equal("备货间", _rooms["rooms.store"]);
+            FontManager.instance = new FontManager();
+            Assert.Equal("分拣间", _rooms["rooms.sorting"]);
+            FontManager.instance.ChineseSimplifiedFontAsset = _font;
+            Assert.Contains('绕', _rooms["rooms.screen-note"]);
+            Assert.Equal("货绕拣绪".Order(), Assert.Single(_font.Requests).Order());
+
+            var replacement = new TMP_FontAsset { isMultiAtlasTexturesEnabled = true };
+            FontManager.instance.ChineseSimplifiedFontAsset = replacement;
+            Assert.Equal("备货间", _rooms["rooms.store"]);
+            Assert.DoesNotContain('货', replacement.Missing);
+            Assert.True(replacement.isMultiAtlasTexturesEnabled);
+        }
+
+        [Fact]
+        public void OnlyChineseColumnsPrepareGlyphsAndRepeatedLookupsSkipTheScan()
+        {
+            SokLoc.instance = null;
+            Assert.Equal("Ready", _hud["meter.ready"]);
+            SokLoc.instance = new SokLoc { CurrentLanguage = "English" };
+            Assert.Equal("Ready", _hud["meter.ready"]);
+            SokLoc.instance.CurrentLanguage = "Japanese";
+            Assert.Equal("Ready", _hud["meter.ready"]);
+            Assert.Equal(0, _font.Checks);
+            Assert.Empty(_font.Requests);
+
+            SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.DoesNotContain('绪', _font.Missing);
+            int checks = _font.Checks;
+            SokLoc.instance.CurrentLanguage = "English";
+            Assert.Equal("Ready", _hud["meter.ready"]);
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Equal(checks, _font.Checks);
+            Assert.Single(_font.Requests);
+        }
+
+        [Fact]
+        public void StaticFontsAreLeftAlone()
+        {
+            _font.atlasPopulationMode = AtlasPopulationMode.Static;
+            Assert.Equal("就绪", _hud["meter.ready"]);
+            Assert.Empty(_font.Requests);
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+            Assert.Empty(Debug.Warnings);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void MissingOrThrowingGlyphRestoresAtlasAndWarnsOnce(bool throws)
+        {
+            _font.ThrowOnAdd = throws;
+            _font.Unsupported = '拣';
+            Assert.Equal("分拣间", _rooms["rooms.sorting"]);
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+            Assert.Equal("分拣间", _rooms["rooms.sorting"]);
+            Assert.Contains('拣', _font.Missing);
+            Assert.Single(_font.Requests);
+            Assert.Contains("rooms", Assert.Single(Debug.Warnings));
+        }
+    }
+}
+
+internal sealed class FontManager : TestObject
+{
+    public static FontManager instance;
+    public TMP_FontAsset ChineseSimplifiedFontAsset;
+}
+
+namespace UnityEngine
+{
+    internal static class Debug
+    {
+        internal static readonly List<string> Warnings = new();
+        public static void LogWarning(object message) => Warnings.Add(message.ToString());
+    }
+}
+
+namespace TMPro
+{
+    internal enum AtlasPopulationMode { Static, Dynamic }
+
+    // Build 27255890 的 NotoSansSC-Medium SDF 是动态单页。假设首页已满，
+    // 缺日志中的四字和两个昵称用字。只有临时允许扩页才能补字。
+    internal sealed class TMP_FontAsset : TestObject
+    {
+        public AtlasPopulationMode atlasPopulationMode = AtlasPopulationMode.Dynamic;
+        public bool isMultiAtlasTexturesEnabled;
+        internal readonly HashSet<char> Missing = new("货绕拣绪龘麤");
+        internal readonly List<string> Requests = new();
+        internal int Checks;
+        internal char Unsupported;
+        internal bool ThrowOnAdd;
+
+        public bool HasCharacter(char character, bool searchFallbacks = false, bool tryAddCharacter = false)
+        {
+            Checks++;
+            return !Missing.Contains(character);
+        }
+
+        public bool TryAddCharacters(string characters, out string missingCharacters, bool includeFontFeatures = false)
+        {
+            Requests.Add(characters);
+            if (ThrowOnAdd)
+                throw new InvalidOperationException();
+            if (isMultiAtlasTexturesEnabled && atlasPopulationMode == AtlasPopulationMode.Dynamic)
+                foreach (char c in characters)
+                    if (c != Unsupported)
+                        Missing.Remove(c);
+            missingCharacters = string.Concat(characters.Where(Missing.Contains));
+            return missingCharacters.Length == 0;
+        }
+    }
+}

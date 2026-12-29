@@ -12,6 +12,7 @@
     <Reference Include="$(Managed)/Unity.RenderPipelines.HighDefinition.Runtime.dll;$(Managed)/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />
     <Compile Include="$(GameSource)/RatLab.API/Capture.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.cs" />
+    <Compile Include="$(GameSource)/RatLab.API/TextTable.Font.cs" />
     <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="$(GameSource)/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.qol.tsv" />
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />

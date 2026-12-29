@@ -8,6 +8,7 @@ namespace RatLab.API;
 /// <summary>模组在自己的程序集中维护词表，按本机游戏语言取词。表头使用原版语言名。</summary>
 public sealed partial class TextTable
 {
+    private const string SimplifiedChinese = "Chinese (Simplified)";
     public static string Language => SokLoc.instance != null ? SokLoc.instance.CurrentLanguage : null;
 
     private readonly Dictionary<string, string[]> _rows = new(StringComparer.Ordinal);
@@ -45,9 +46,11 @@ public sealed partial class TextTable
     {
         int column = Array.IndexOf(_languages, language, 1);
         if (column < 0 && language == "Chinese (Traditional)")
-            column = Array.IndexOf(_languages, "Chinese (Simplified)", 1);
+            column = Array.IndexOf(_languages, SimplifiedChinese, 1);
         return column < 0 ? _english : column;
     }
+
+    partial void PrepareFont();
 
     private string Cell(string key, int column)
     {
@@ -65,6 +68,8 @@ public sealed partial class TextTable
                 _last = language;
                 _column = Column(language);
             }
+            if (_languages[_column] == SimplifiedChinese)
+                PrepareFont();
             return Cell(key, _column);
         }
     }
