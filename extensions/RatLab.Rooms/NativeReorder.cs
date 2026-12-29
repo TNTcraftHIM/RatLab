@@ -26,7 +26,8 @@ internal static class NativeReorder
     // 传菜回环与书柜北廊仅在隔离练习提供，不占用线上房号或随机池。
 #if RATLAB_PRACTICE
     internal static bool WithNorth => Layout == 6;
-    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5 or 6;
+    internal static bool WithSouth => Layout == 7;
+    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5 or 6 or 7;
 #else
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4;
 #endif
@@ -55,6 +56,8 @@ internal static class NativeReorder
 #if RATLAB_PRACTICE
             if (WithNorth)
                 NativeNorth.Select(_current);
+            if (WithSouth)
+                NativeSouth.Select(_current);
 #endif
             if (LongTableMoved)
                 SwapDining.Select(_current);
@@ -105,6 +108,11 @@ internal static class NativeReorder
         if (WithNorth)
         {
             NativeNorthMap.Draw(plan);
+            return;
+        }
+        if (WithSouth)
+        {
+            NativeSouth.Draw(plan);
             return;
         }
 #endif

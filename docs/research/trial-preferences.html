@@ -116,7 +116,7 @@ scenes.forEach((c,i)=>{
   const page = document.createElement("article");
   page.hidden = i!==0;
   page.innerHTML =
-    '<header><strong>RAT LAB　/　v39　·　一对试玩</strong><h1>'+c.title+'</h1></header>'+
+    '<header><strong>RAT LAB　/　一对试玩</strong><h1>'+c.title+'</h1></header>'+
     '<div class="grid"><div>'+field("日期、版本、配对号")+field("人员代号、职业、语音")+'</div><div>'+
     field("主客机、地图与笼位")+field("其余房规、熟练度")+'</div></div>'+
     '<h2>开局前先定好</h2><p>'+shared+(i<2?"鼠职仍随机发给玩家。":gunSetup)+c.start+'</p><p><b>'+c.end+'</b></p>'+
@@ -140,7 +140,7 @@ document.getElementById("save").onclick=()=>{
     .map(e=>e.matches(".field")?e.firstChild.textContent+"　"+(e.lastChild.innerText.trim()||"____"):e.innerText);
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"}));
-  link.download="RatLab-v39-"+scenes[list.selectedIndex].name+".txt";
+  link.download="RatLab-"+scenes[list.selectedIndex].name+".txt";
   link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };

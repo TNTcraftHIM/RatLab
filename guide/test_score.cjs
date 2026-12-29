@@ -125,7 +125,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
-  for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建或加隔断不会搬动服务铃",
+  for (const phrase of ["在「整张餐厅」按 PgDn 选「厨房南门（试验）」",
+    "两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建和重排关闭",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",

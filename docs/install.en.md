@@ -387,7 +387,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. Press **H** to browse **64 lessons in 9 categories**. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. Press **H** to browse **65 lessons in 9 categories**. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -402,9 +402,10 @@ The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk
 | **Restaurant tasks** | Try the microwaves, toilets, PC or task locations. **T** switches targets or takes you back to the PC. |
 | **Restaurant tasks → Last Four Digits** | Remember the last four digits on the note by the office lamp. Walk to the bar and hold **Tab** for the first six. Aim at each phone key and press **Use** to dial all ten digits, including any leading zero. A 4-second pause clears the input. **R** draws a new number. In multiplayer, read the note by the phone. |
 | **Field drills → Traps & first aid** | Right-click to place a trap. **G** triggers it and **T** switches roles. As a teammate, hold **Use** for 1 second with empty hands. |
-| **Full restaurant** | Press **H** and choose from six layouts. Wait for the restaurant to reload, then press **V** to switch roles. **Pantry loop (test)** and **North passage (test)** are solo only. Multiplayer keeps layouts 7–10. |
+| **Full restaurant** | Press **H** and choose from seven layouts. Wait for the restaurant to reload, then press **V** to switch roles. The three test layouts below are for solo practice only. Multiplayer keeps layouts 7–10. |
 | **Pantry loop (test)** | The rat can slip under the kitchen shelf into the service pantry. The chef goes around through the office or main storage. |
 | **North passage (test)** | Leave through the north door beside the office computer and turn right toward the dining room bookcase. Both sides can take this route. |
+| **Kitchen south door (test)** | Press **Page Down** in **Full restaurant**. Walk from storage to the sink through the doorway, now 2 m farther west. Look for the hiding box by the serving hatch. |
 | **New modes → Random exile** | Practice draws Lava Jump Rope or Memory & tempo. **R** draws again. Multiplayer Exiler still sends rats to Gap Jump or a Direction Challenge. |
 
 To test a drawing, save the export as `Layouts/Practice.room` in the practice copy and choose **Extra rooms & maps → Your map**. To play it with friends, the host also needs the file under `BepInEx/config/RatLab/Layouts/` in the multiplayer installation.

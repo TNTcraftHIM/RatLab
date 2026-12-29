@@ -171,7 +171,7 @@ internal static partial class RoomChecks
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder native draw and first two reveals", layout is >= 1 and <= 6 && layout == ReorderLab.Choice &&
+        Check("reorder native draw and first two reveals", layout is >= 1 and <= 7 && layout == ReorderLab.Choice &&
             count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
             goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
             game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -217,6 +217,8 @@ internal static partial class RoomChecks
             Position(box.transform, Rear(-4.949f, 1.747f, -14.099f));
             if (layout == 6)
                 NorthFixtures(phase, variant, book, opened);
+            if (layout == 7)
+                SouthFixtures(phase, variant);
             if (layout == 5)
             {
                 var supply = GameObject.Find("/ItemSpawn (15)");
@@ -273,8 +275,12 @@ internal static partial class RoomChecks
         Check("reorder requested theme", (!Room.HasArg("-ratlab-regular") || game.LevelThemeVar.Value == LevelTheme.Regular) &&
             (!Room.HasArg("-ratlab-holidays") || game.LevelThemeVar.Value == LevelTheme.Holidays));
         yield return ReorderView("spawn-rat", rat);
+        if (layout == 7)
+            yield return CheckSouth();
         ReorderLab.SwitchSide();
         yield return ReorderView("spawn-chef", chef);
+        if (layout == 7)
+            yield return CheckSouthChef();
         Vector3 P(float x, float z) => new(x, 0, z);
         var west = new[] { P(-5.05f, -3.95f), P(-8.35f, -3.95f), P(-8.35f, .65f) };
         var south = new[] { P(-1, -11.65f), P(-1, -16.10f), P(-3.60f, -16.10f), P(-3.60f, -18.30f) };
@@ -318,7 +324,7 @@ internal static partial class RoomChecks
             yield return ReorderWalk("dining-gap", rat, gap, null);
         }
         yield return ReorderComputer(rat, computer);
-        ReorderPosition(rat, south[0], Vector3.back);
+        ReorderPosition(rat, layout == 7 ? P(-3, -11.95f) : south[0], Vector3.back);
         yield return ReorderStations(back);
         NativeReorder.Reset();
         NativeReorder.Reset();
@@ -639,7 +645,7 @@ internal static partial class RoomChecks
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
-        var start = new Vector3(-1, 0, -12.35f);
+        var start = new Vector3(NativeReorder.Layout == 7 ? -3 : -1, 0, -12.35f);
         ReorderPosition(chef, start, Vector3.back);
         ReorderPosition(rat, start + Vector3.back * .94f, Vector3.forward);
         yield return Delay(.35f);

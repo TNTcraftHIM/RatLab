@@ -24,7 +24,7 @@ param(
     [switch]$DoubleLoop,
     [switch]$MousePassage,
     [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
-    [ValidateSet('1','2','3','4','5','6')][string]$Reorder,
+    [ValidateSet('1','2','3','4','5','6','7')][string]$Reorder,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Sorting,
