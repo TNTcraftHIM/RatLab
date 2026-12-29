@@ -12,7 +12,7 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 300;
+    private const int FrameBytes = 345;
     private const int ReportBytes = 32;
     private static ChefController _chef;
     private static RatController _rat;
@@ -71,8 +71,8 @@ public sealed partial class PairProbe
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
-        Require("v29 frame 296 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v29" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 296 && Marshal.SizeOf(tuning) == 38 &&
+        Require("v30 frame 341 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v30" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 341 && Marshal.SizeOf(tuning) == 38 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
@@ -80,15 +80,19 @@ public sealed partial class PairProbe
             Offset("PuppetActor") == 184 && Offset("PuppetShell") == 192 && Offset("GoalLockUntil") == 200 &&
             Offset("MoleOwnerPlusOne") == 208 && Offset("HuntUntil") == 216 && Offset("HuntTier") == 224 &&
             Offset("TrapMeters") == 225 && Offset("Features") == 229 && Offset("Duel") == 230 &&
-            Marshal.SizeOf(Advanced("DuelState")) == 66 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
+            Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 296 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
+            Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte));
-        Require("v29 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v30 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v29 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
-            (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
+        Require("v30 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+            Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
+        Require("v30 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+            (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
+            (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v29 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v30 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }

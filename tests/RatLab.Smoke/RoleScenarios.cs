@@ -868,18 +868,18 @@ internal static partial class Scenarios
         var defaults = Game.RatControllers.Select(r => Last(r).Job).ToArray();
         Require(defaults.Count(job => job == Job.None) == 4 &&
             defaults.Any(job => job is Job.Trickster or Job.Fighter or Job.Puppeteer) &&
-            defaults.Any(job => job is Job.Scout or Job.Glider) &&
+            defaults.Any(job => job is Job.Scout or Job.Glider or Job.Wisp) &&
             defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
         Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 10 &&
-            JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value) && !JobSwitch(Job.Wisp).Value,
-            "the original nine jobs default on and Wisp is opt-in");
+            JobDraw.Roles.All(job => JobSwitch(job).Value),
+            "all ten rat jobs default on");
         Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
             new[] { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
             new[] { Job.Magician, Job.Medium, Job.Shaman }.All(job => JobDraw.Duty(job) == "duty.support"),
             "the roster has three vanguards, four rangers and three supports");
-        JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
+        JobSwitch(Job.Wisp).Value = JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
         StartRound(211);
         var roles = Game.RatControllers.Select(r => Last(r).Job).ToArray();
@@ -991,7 +991,7 @@ internal static partial class Scenarios
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
         Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影鼠"] &&
             names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
-            "disabling wildcard leaves the eight default fixed jobs available");
+            "excluding Wildcard and Wisp leaves eight fixed jobs available");
         BackToPage("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
             !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 10, "the skill limit stops at ten");
@@ -1017,13 +1017,15 @@ internal static partial class Scenarios
             MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
             "role reset restores fill, cap and traps without touching either master, jobs or utilities");
         OpenPage("老鼠职业");
-        Require(Draw("幽影鼠") && JobSwitch(Job.Wisp).Value, "the host can opt into Wisp");
+        Require(Draw("幽影鼠") && JobSwitch(Job.Wisp).Value && Draw("幽影鼠") && !JobSwitch(Job.Wisp).Value,
+            "the host can enable and exclude Wisp independently");
         Draw("恢复本页默认");
         Draw();
         Require(UiProbe.Toggles.Count == 10 && names.All(name => UiProbe.Toggles[name]) &&
-            !UiProbe.Toggles["幽影鼠"] && !JobSwitch(Job.Wisp).Value &&
+            UiProbe.Toggles["幽影鼠"] && JobSwitch(Job.Wisp).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
-            "the rat list restores only the original nine jobs without changing the module switches");
+            "the rat list restores all ten jobs without changing the module switches");
+        Draw("幽影鼠");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
         BackToPage("职业对抗");
@@ -1117,10 +1119,11 @@ internal static partial class Scenarios
         BackToPage("厨师流派");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["枪手"] && UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
+        Require(UiProbe.Toggles.Count == 7 && UiProbe.Toggles["枪手"] && UiProbe.Toggles["放逐者"] &&
+            UiProbe.Toggles["回声者"] && UiProbe.Toggles["守望者"] &&
             UiProbe.Toggles["隐行者"] && UiProbe.Toggles["牧羊人"] && UiProbe.Toggles["追猎者"] &&
             HostTimer("WatchTenths").Value == 7 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
-            "the chef list reset restores all six quick switches without editing detail values");
+            "the chef list reset restores all seven quick switches without editing detail values");
         OpenFeature("守望者");
         Require(Draw("恢复本页默认") && UiProbe.Steps["报警前等待（秒）"] == 6 && Skill(nameof(Tuning.HuntSeconds)).Value == 19,
             "resetting Warden preserves Hunter");
@@ -1165,11 +1168,12 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null, "another client cannot send a match frame");
             messages.Inject(0, chef, "ratlab.advanced.v15");
+            messages.Inject(0, chef, "ratlab.advanced.v27");
             messages.Inject(0, chef, TestProtocol.PreviousChannel);
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
             foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211,
-                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 301 })
+                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 346 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -1189,9 +1193,11 @@ internal static partial class Scenarios
             Reject(104, BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (byte presses in new byte[] { 0, 1, 3, 9, 29, 31, 32 })
                 Reject(151, new[] { presses }, "the fighter must need an even number of presses from two to thirty");
-            Reject(96, BitConverter.GetBytes((int)ChefStyle.Gunslinger + 1), "unknown chef styles cannot open a guest session");
+            Reject(96, BitConverter.GetBytes((int)ChefStyle.Exile + 1), "unknown chef styles cannot open a guest session");
             Reject(230, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(231, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");
+            Reject(296, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
+            Reject(297, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 175, 176 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");
@@ -1457,14 +1463,14 @@ internal static partial class Scenarios
         SeatPlayers(12, 4);
         UnityEngine.Random.PickLast = true;
         EnterLobby(479);
-        var cloak = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Cloak))];
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
         var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
-        Require(cloak.Value && shepherd.Value && hunter.Value &&
-            !((ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Gunslinger))]).Value &&
-            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 8,
-            "the chef section binds six styles and two utilities before filtering");
+        Require(JobDraw.Styles.All(style => StyleOption(style).Value) &&
+            _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 9,
+            "the chef section binds seven styles and two utilities before filtering");
+        StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = false;
+        JobSwitch(Job.Wisp).Value = false;
         shepherd.Value = hunter.Value = false;
         if (_config == null)
         {
@@ -1541,6 +1547,8 @@ internal static partial class Scenarios
         foreach (var job in RatJobs)
             JobSwitch(job).Value = true;
         shepherd.Value = hunter.Value = true;
+        StyleOption(ChefStyle.Gunslinger).Value = StyleOption(ChefStyle.Exile).Value = true;
+        JobSwitch(Job.Wisp).Value = true;
         UnityEngine.Random.PickLast = false;
     }
 

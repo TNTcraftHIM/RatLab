@@ -72,9 +72,9 @@ internal static partial class Scenarios
         if (enabled != null)
         {
             Require(!enabled.Value && !MatchOption("Tasks").Value && !MatchOption("GoalPriority").Value &&
-                MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
-                !MatchOption("PoisonAlarm").Value && !JobSwitch(Job.Wisp).Value,
-                "both systems and priority start off with the two approved cards selected");
+                MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value && MatchOption("GoalHeist").Value &&
+                !MatchOption("PoisonAlarm").Value && JobSwitch(Job.Wisp).Value,
+                "both systems and priority start off with all three approved cards selected");
             enabled.Value = true;
             Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
             MatchOption("Tasks").Value = true;
@@ -101,8 +101,9 @@ internal static partial class Scenarios
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
+            MatchOption("GoalHeist").Value = false;
             MatchOption("PoisonAlarm").Value = true;
-            JobSwitch(Job.Wisp).Value = true;
+            JobSwitch(Job.Wisp).Value = false;
             expansion = 3;
             Time.time = 2.375f;
             Draw();
@@ -112,8 +113,9 @@ internal static partial class Scenarios
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
+            MatchOption("GoalHeist").Value = true;
             MatchOption("PoisonAlarm").Value = false;
-            JobSwitch(Job.Wisp).Value = false;
+            JobSwitch(Job.Wisp).Value = true;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             enabled.Value = false;
             MatchOption("GoalLock").Value = true;
@@ -316,8 +318,8 @@ internal static partial class Scenarios
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
             OpenPage("Rat Roles");
-            Require(UiProbe.Toggles["Wisp"] && !Draw("Wisp") && !JobSwitch(Job.Wisp).Value,
-                "the host's new role stays read-only on the guest");
+            Require(!UiProbe.Toggles["Wisp"] && !Draw("Wisp") && JobSwitch(Job.Wisp).Value,
+                "the host's Wisp exclusion stays read-only on the guest");
             OpenFeature("Wisp");
             Require(UiProbe.Notes.Contains(copy.Format("job.wisp", 10, 1.5f)) &&
                 UiProbe.Notes.Contains(copy["job.wisp.note"]) && UiProbe.Steps.Count == 0,
@@ -335,22 +337,24 @@ internal static partial class Scenarios
                 "guest sees the host's disabled master without changing local settings");
             OpenFeature("扩展任务池");
             Require(UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
-                UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
+                UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
+                !UiProbe.Toggles[HeistChinese] && !Draw(HeistChinese) && MatchOption("GoalHeist").Value &&
                 !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
                 "the guest can inspect a disabled feature but cannot edit its saved choices");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
             Require(UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(copy["pool.priority-note"]) &&
                 !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
-                UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+                UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+                !UiProbe.Toggles[HeistEnglish] && !Draw(HeistEnglish) && MatchOption("GoalHeist").Value &&
                 !Draw("Both microwaves") && !Draw("Both toilets") && MatchOption("GoalOvens").Value &&
                 MatchOption("GoalToilets").Value, "translated host options remain read-only");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
-                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Notes.Any(n => n.Contains("2/2")),
-                "an incoming preset refreshes both choices and the count on the open task page");
+            Require(UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
+                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Toggles[HeistChinese] && UiProbe.Notes.Any(n => n.Contains("3/3")),
+                "an incoming preset refreshes all three choices and the count on the open task page");
             BackToPage("原版任务增强");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
@@ -369,7 +373,7 @@ internal static partial class Scenarios
             Draw();
             OpenPage("老鼠职业");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
-            Require(UiProbe.Toggles.Count == 10 && !UiProbe.Toggles["幽影鼠"] && !Draw("格斗家"), "guest quick toggles are inert");
+            Require(UiProbe.Toggles.Count == 10 && UiProbe.Toggles["幽影鼠"] && !Draw("格斗家"), "guest quick toggles are inert");
             OpenFeature("格斗家");
             Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
                 !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),
@@ -377,8 +381,9 @@ internal static partial class Scenarios
             BackToPage("老鼠职业");
             BackToPage("职业对抗");
             OpenPage("厨师流派");
-            Require(UiProbe.Toggles.Count == 6 && ChefPages.All(style => UiProbe.Toggles[style.Page] == (style.Key != "Gunslinger")) &&
-                !Draw("追猎者") && !Draw("枪手"), "the guest can see all six host switches and cannot change them");
+            Require(UiProbe.Toggles.Count == 7 &&
+                ChefPages.All(style => UiProbe.Toggles[style.Page]) &&
+                !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者"), "the guest sees all seven read-only host switches");
             OpenFeature("隐行者");
             Require(UiProbe.Notes.Count > 1 && UiProbe.Steps.Count == 0, "description-only styles are readable");
             BackToPage("厨师流派");

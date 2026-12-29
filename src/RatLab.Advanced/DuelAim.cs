@@ -52,7 +52,7 @@ internal static class DuelAim
         return rat && rat.NetworkObjectId == request.Target && Eligible(rat, chef) ? rat : null;
     }
 
-    private static bool Eligible(RatController rat, ChefController chef)
+    internal static bool Eligible(RatController rat, ChefController chef)
     {
         if (!rat || !rat.CharacterController || !rat.CharacterController.enabled || !RatStatus.CanLocate(rat) ||
             rat.OwnerClientId == chef.OwnerClientId || rat.ControllingClientIdVar.Value == RatStatus.Parked ||

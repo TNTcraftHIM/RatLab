@@ -57,6 +57,8 @@ internal static class GoalLock
         // 放下任务物和松开读条始终可用。
         if (target is PickUpInteractable item && item.HeldBy == actor)
             return false;
+        if (ServiceHeist.Owns(target))
+            return true;
         // 酒瓶、酒桶和炉灶下也挂着独立的喝酒与开门交互。桌烛则没有任务父组件。
         if (target is AlcoholInteractable or RotatingDoorInteractable)
             return false;

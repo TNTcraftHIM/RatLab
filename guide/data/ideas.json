@@ -67,37 +67,37 @@
       "repeatable": true,
       "group": "游侠",
       "position": "高处转点",
-      "action": "空手朝墙走攀爬，跳跃蹬开。下落时按住跳跃滑翔，可同时冲刺",
-      "effect": "普通与冲刺滑翔水平推力分别提高 25% 和 70%，每秒耗体 18% 和 38%"
+      "action": "空手朝墙走攀爬，跳跃蹬开。下落时按住跳跃，低头俯冲，抬头拉升",
+      "effect": "失速时低头恢复，按住冲刺键加速，松开跳跃收翼"
     },
     "query": "高处坠落",
     "status": "进阶",
-    "play": "空手下落时按住跳跃即可缓降，每秒耗体 18%。朝落点移动时，普通滑翔水平推力提高 25%。再按住左 Shift 或手柄 RT 冲刺，额外加 45 个百分点，合计在原冲刺推力上提高 70%，每秒共耗体 38%。每秒最多下降 0.6 个单位。",
+    "play": "空手下落时按住跳跃展翼，平视滑翔。低头俯冲积攒速度，抬头或后拉升高。速度太低会失速，低头俯冲恢复。按住左 Shift 或手柄 RT 冲刺，松开跳跃收翼。默认每秒耗体 18%，叠加原版冲刺时共耗 38%。",
     "counter": "空手朝墙走就能爬，按原冲刺耗体，不叠扣。按一次跳跃蹬开，耗体 25%，先离墙或落地才能再蹬。力竭后须落地或进入原版攀爬状态才能再滑翔。停飞后落差大仍会摔晕，厨师可提前守落点。笼内不能爬墙、蹬墙或滑翔。",
-    "source": "RatLab.Advanced / Movement.Glide · Flight.GlideStep · Flight.LimitDescent · Flight.Spend · Movement.Kick · Flight.SpendKick",
+    "source": "RatLab.Advanced / Movement.Glide · GliderAero.Pitch · GliderAero.Step · Flight.GlideStep · Flight.LimitDescent · Flight.Spend · Movement.Kick · Flight.SpendKick",
     "practice": "按 H 选「老鼠 → 飞鼠」。T 到墙脚练攀爬，G 到空中，试着在同一落点比较普通滑翔与冲刺滑翔。"
   },
   {
     "name": "幽影鼠",
     "job": {
       "group": "游侠",
-      "enabledByDefault": false,
+      "enabledByDefault": true,
       "position": "静止藏身",
-      "action": "被动。移动越慢，厨师越难看清你",
-      "effect": "停稳后淡至 10%，达到 1.5 米/秒后渐显。长按读条时立即显形，叼着的东西一直可见"
+      "action": "移动越慢越淡，落地站定按住左 Shift 或手柄 RT 可完全隐去",
+      "effect": "静止时默认 10%，按住冲刺键耗体力降至 0%。开笼和治疗随进度显形"
     },
     "query": "躲藏和移动伪装",
     "status": "进阶",
-    "play": "在「职业对抗 → 老鼠职业」开启，默认关，每局最多 1 只。无需按键，放慢脚步或在桌脚边停稳。左下角的可见度随身影渐变，停稳后降至 10%，速度达到 1.5 米/秒后升至 100%。只有厨师看到鼠身和帽子变淡。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
-    "counter": "长按交互开始读条就完全显形，例如开笼、救醒队友、推瓶子或长按吃东西。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
-    "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.Step · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
+    "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。只有厨师看到鼠身和帽子变淡。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
+    "counter": "开笼和治疗随进度显形，推瓶子或长按吃东西等其他读条一开始就完全显形。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
+    "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.WithProgress · WispRules.Step · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
   },
   {
     "name": "百变鼠",
     "job": {
       "group": "游侠",
       "position": "轮换应变",
-      "action": "每 30 秒自动换技能，按当前提示操作。幽影鼠为被动",
+      "action": "每 30 秒自动换技能，按当前提示操作。幽影鼠站定按住冲刺键可完全隐去",
       "effect": "冷却与储备保留。笼内只可使用当前抽到的通灵师或魔术师技能"
     },
     "query": "老鼠",
@@ -229,13 +229,24 @@
     "name": "枪手",
     "title": "枪手 · 真人决斗",
     "chefStyle": true,
-    "enabledByDefault": false,
+    "enabledByDefault": true,
     "query": "子弹",
     "status": "进阶",
-    "play": "默认关。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
+    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
     "counter": "鼠跑得更快，可在岔路转向、跳跃或借掩体躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
     "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。试着躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
     "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
+  },
+  {
+    "name": "放逐者",
+    "title": "放逐者 · 单鼠闯关",
+    "chefStyle": true,
+    "query": "厨师",
+    "status": "进阶",
+    "play": "空手瞄准一只能自由行动的真人鼠，点按左 Shift 或手柄 RT。鼠叼着的东西留在原地，只有它去闯关，你留在餐厅继续抓鼠。限时 30 秒，跳缝和方向挑战各半。方向挑战分记单和跟按。没瞄准不进冷却，同时只能放逐一只鼠。",
+    "counter": "跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看方向，等箭头消失再按。跟按照着亮键输入，每次松开再按。碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 20% 饱食度，最多扣 60%，通关不补。",
+    "practice": "两人开真人单厨餐厅。厨师流派只勾放逐者，依次对照鼠空嘴和叼物。鼠回到出发点时，核对饱食度和物品归属。",
+    "source": "RatLab.Advanced / Exile.TryRequest · ExileGuard.CanEnter · Exile.Begin · ExileCourse.Begin · Exile.Report · Exile.Finish · Exile.Leave"
   },
   {
     "name": "鼠夹与受伤",
@@ -302,6 +313,15 @@
     "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的纸团。主线揭晓后，若全场剩余纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
     "practice": "按 H 选「餐厅任务 → 同时堵住男女厕所」。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.TryTick · PaperSupply.Replace · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
+  },
+  {
+    "name": "偷回戒指和预订牌",
+    "title": "偷走戒指和预订牌 · 扩展任务池",
+    "query": "戒指",
+    "status": "进阶",
+    "play": "任务揭晓后，把戒指和预订牌带回鼠窝。可以一只鼠分两趟搬，也可以两只鼠各搬一件。两件同时在窝里才算完成，只扣一颗星。",
+    "counter": "第一件被搬离鼠窝时，只有第二件到窝还不够。原版任务清单已有单独偷戒指或偷预订牌时，这项组合任务不入池。",
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceHeist.TryPrepare · ServiceHeist.ReadNest · ServiceHeist.Tick"
   },
   {
     "name": "任务锁定",

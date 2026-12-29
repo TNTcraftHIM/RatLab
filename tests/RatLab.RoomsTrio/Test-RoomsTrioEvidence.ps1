@@ -32,13 +32,14 @@ function Test-RoomsRejection([string]$Role, [string]$Pattern, [string]$Replaceme
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.23' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.24' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.25' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.26' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.27' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.29' 'roomChannel=ratlab.rooms.7.0.0.28' 'roomChannel='
-    Test-RoomsRejection two 'optional Wisp disabled by default' 'optional Wisp enabled by default' 'optional Wisp disabled by default'
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.23' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.24' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.25' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.26' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.27' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.28' 'roomChannel='
+    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.30' 'roomChannel=ratlab.rooms.7.0.0.29' 'roomChannel='
+    Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
     Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='
     Test-RoomsRejection one 'kind=1 mode=3 bytes=6' 'kind=1 mode=3 bytes=7' 'wire index=1'
     Test-RoomsRejection two 'kind=3 mode=3' 'kind=3 mode=0' 'wire index=2'

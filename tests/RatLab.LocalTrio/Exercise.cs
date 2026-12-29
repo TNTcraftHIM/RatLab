@@ -75,7 +75,7 @@ public sealed partial class TrioProbe
         uint e = BitConverter.ToUInt32(data, p);
         if (n == FrameBytes)
         {
-            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0;
+            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0 || data.Skip(p + 234).Any(b => b != 0);
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
                 _dropped++;
@@ -225,7 +225,7 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v29 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v30 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);

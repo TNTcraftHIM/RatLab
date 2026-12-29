@@ -238,14 +238,15 @@
         "name": "滑翔与蹬墙",
         "intent": "利用高低差越过地面的堵截，缩短转点路线。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "笼外空手朝墙走可爬墙，贴墙按跳跃蹬开。离地超过 0.2 秒后，下落时按住跳跃可滑翔。用方向控制水平推力，按住左 Shift 或手柄 RT 可冲刺。",
+        "trigger": "笼外空手朝墙走可爬墙，贴墙按跳跃蹬开。离地超过 0.2 秒后，下落时按住跳跃可滑翔。低头俯冲，抬头或后拉升高，失速时低头恢复。按住左 Shift 或手柄 RT 可冲刺。",
         "cost": "普通滑翔每秒耗体 18%，冲刺滑翔加上原有的 20%，每秒共耗 38%。每次蹬墙耗体 25%。爬墙只按原冲刺耗体。",
         "resourceKey": "self.stamina",
         "counter": "观察墙面和落点，防备飞鼠改变方向。停飞后的剩余落差仍可能让它摔晕。",
         "metric": "固定起跳高度、路线和体力，分别试普通滑翔和冲刺滑翔，比较到达时间、落地体力、摔晕率和被抓率。蹬墙起步另记。",
         "tags": ["持续按键", "空中", "冲刺", "体力", "蹬墙", "重置落差"],
         "atoms": [
-          {"op": "limit_descent", "effect": "滑翔每秒最多下降 0.6 个单位，不按方向也能缓降并耗体", "source": "src/RatLab.Advanced/Rules/Flight.cs#LimitDescent"},
+          {"op": "dive", "effect": "低头俯冲，抬头或后拉升高，低速拉升可能失速，低头恢复", "source": "src/RatLab.Advanced/Rules/GliderAero.cs#Step"},
+          {"op": "limit_descent", "effect": "普通缓降默认每秒最多下降 0.6 米，俯冲另算", "source": "src/RatLab.Advanced/Rules/Flight.cs#LimitDescent"},
           {"op": "accelerate", "effect": "滑翔时按住方向键或推摇杆，水平推力提高 25%", "source": "src/RatLab.Advanced/Movement.cs#Glide"},
           {"op": "boost_sprint", "effect": "冲刺生效时追加 45 个百分点，合计在原冲刺推力上提高 70%", "source": "src/RatLab.Advanced/Rules/Flight.cs#GlideStep"},
           {"op": "spend_stamina", "effect": "保留原有冲刺消耗，滑翔每秒额外消耗 18% 体力", "source": "src/RatLab.Advanced/Rules/Flight.cs#Spend"},
@@ -261,7 +262,7 @@
         "purpose": "转点",
         "baseline": "普通鼠从同一高度跳下，按原版速度和落差判定。",
         "groups": {
-          "glide": ["limit_descent", "accelerate", "boost_sprint"],
+          "glide": ["dive", "limit_descent", "accelerate", "boost_sprint"],
           "fall": ["reset_fall_distance", "reset_after_climb"],
           "climb": ["climb_wall"],
           "kick": ["kick_wall"],
@@ -292,7 +293,7 @@
         "name": "淡影",
         "intent": "在厨师经过时放慢脚步，借桌脚遮住淡淡的身影，等他走过再去做任务。",
         "mechanisms": ["信息与误导"],
-        "trigger": "房主开启幽影鼠，默认关，每局最多 1 只。在笼外自由行动时自动生效。停稳后可见度降至 10%，速度达到 1.5 米/秒后升至 100%。从最淡到完全显形需 0.15 秒，反向需 0.4 秒。长按交互开始读条就完全显形。",
+        "trigger": "幽影鼠默认开启，每局最多 1 只。在笼外自由行动时自动生效。停稳后可见度降至 10%，速度达到 1.5 米/秒后升至 100%。从 10% 到完全显形需 0.15 秒，反向需 0.4 秒。站定按住冲刺键可耗体力淡至 0%。开笼和治疗随进度显形，其他长按交互开始读条就完全显形。",
         "cost": "不消耗技能储备，没有冷却。想保持淡影就得放慢脚步。取消或完成读条后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。",
         "resourceKey": "self.wisp.fade",
         "counter": "看桌脚边的轮廓和悬着的物品，听脚步。探测和抓取照常。被抱、眩晕或入笼后身影恢复。",
@@ -302,8 +303,8 @@
           {"op": "identify_wisp", "effect": "在厨师的对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
           {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Wisp.cs#Opacity"},
           {"op": "observe_hold", "effect": "只登记已开始计时且需要持续按住的原版交互", "source": "src/RatLab.Advanced/Wisp.cs#Observe"},
-          {"op": "check_hold", "effect": "读条中的鼠立即完全显形，取消或完成后解除限制", "source": "src/RatLab.Advanced/Wisp.cs#Reading"},
-          {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止保留 10%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
+          {"op": "check_hold", "effect": "开笼和治疗按进度提高可见度，其他读条立即完全显形，取消或完成后解除限制", "source": "src/RatLab.Advanced/Wisp.cs#Reading"},
+          {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止时默认 10%，落地站稳且体力足够时按住冲刺键可降至 0%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
           {"op": "smooth_visibility", "effect": "鼠方提示和厨师眼中的身影都从当前可见度逐渐过渡到目标值", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Step"},
           {"op": "fade_body", "effect": "只有厨师看到鼠身和帽子变淡，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
           {"op": "show_visibility", "effect": "本人左下角显示可见度，叼物时提示手中物品仍然可见", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
@@ -315,10 +316,10 @@
           {"name": "放慢脚步，厨师看见淡影", "results": ["pose"], "used": true},
           {"name": "叼物停步，物品仍可见", "results": ["pose"], "used": true},
           {"name": "持续跑到 1.5 米/秒以上，完全显形", "results": [], "used": false},
-          {"name": "正在长按交互读条，立即显形", "results": [], "used": false},
+          {"name": "长按推酒瓶，立即显形", "results": [], "used": false},
           {"name": "被抱或入笼，不再淡化", "results": [], "used": false}
         ],
-        "reason": "本人随时可以停步。鼠身和帽子一起变淡，只算一次外观变化。脚步、探测和抓取不变。厨师仍能靠近辨认，是否漏看另记。",
+        "reason": "本人随时可以停步。鼠身和帽子一起变淡，只算一次外观变化。脚步、探测和抓取不变。完全隐去时叼物仍可见，是否漏看另记。",
         "budget": {"A": 2, "F": 2, "R": 1, "C": 0}
       }
     ]
@@ -808,6 +809,50 @@
         ],
         "reason": "鼠进场掉物和命中奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "exile",
+    "name": "放逐者",
+    "kind": "style",
+    "duty": "主技",
+    "moves": [
+      {
+        "id": "exile.banish",
+        "name": "放逐",
+        "intent": "让一只鼠暂时离开餐厅，趁它闯关时追击另一只鼠。",
+        "mechanisms": ["控制", "强制脱手", "资源"],
+        "trigger": "空手瞄准一只能自由行动的真人鼠，点按左 Shift 或手柄 RT。每次等概率抽跳缝或方向挑战，方向挑战再分记单和跟按。限时 30 秒。",
+        "cost": "成功才开始冷却。按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。已有人被放逐时不能再放逐。",
+        "resourceKey": "self.exile.banish",
+        "counter": "进场前用墙挡住自己。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看完方向再复现，跟按按亮起的方向，松开后再按。第三次失误回场。",
+        "metric": "分别记录离场时长、鼠是否掉物、失误次数、回场实扣饱食度、餐厅任务和同期抓捕。对照直接追鼠。",
+        "tags": ["跳缝", "方向挑战", "记单", "跟按", "饱食度"],
+        "atoms": [
+          {"op": "aim_rat", "effect": "空手按技能键，读取瞄准的自由鼠", "source": "src/RatLab.Advanced/Exile.cs#TryRequest"},
+          {"op": "verify_pair", "effect": "房主核对真人控制、目标与交互状态", "source": "src/RatLab.Advanced/ExileGuard.cs#CanEnter"},
+          {"op": "drop_item", "effect": "鼠叼着的物品留在原地", "source": "src/RatLab.Advanced/DuelGuard.cs#Release"},
+          {"op": "choose_course", "effect": "记录回场位置和截止时间，等概率抽跳缝或方向挑战", "source": "src/RatLab.Advanced/Exile.cs#Begin"},
+          {"op": "start_cooldown", "effect": "发动成功才计主技能冷却", "source": "src/RatLab.Advanced/ChefSkills.cs#Challenge"},
+          {"op": "banish_rat", "effect": "只有这只鼠进入挑战，厨师留在餐厅继续行动", "source": "src/RatLab.Advanced/ExileCourse.cs#Begin"},
+          {"op": "show_ghost", "effect": "在出发点显示鼠的虚影", "source": "src/RatLab.Advanced/ExileGhost.cs#Show"},
+          {"op": "count_misses", "effect": "碰绳、按错或漏拍计失误，第三次回场", "source": "src/RatLab.Advanced/Exile.cs#Report"},
+          {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
+          {"op": "return_rat", "effect": "回到餐厅出发点，通关不补饱食度", "source": "src/RatLab.Advanced/Exile.cs#Leave"}
+        ],
+        "purpose": "打断交付与救援",
+        "baseline": "同一时刻直接追鼠，厨师和鼠都留在餐厅。",
+        "groups": {"gate": ["aim_rat", "verify_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["choose_course", "count_misses", "return_rat"], "tell": ["show_ghost"], "banish": ["banish_rat"], "penalty": ["settle"]},
+        "cases": [
+          {"name": "鼠掉物，回场实扣饱食度", "results": ["banish", "drop", "penalty"], "used": true},
+          {"name": "空嘴，回场实扣饱食度", "results": ["banish", "penalty"], "used": true},
+          {"name": "鼠掉物，回场未扣饱食度", "results": ["banish", "drop"], "used": true},
+          {"name": "空嘴，回场未扣饱食度", "results": ["banish"], "used": true},
+          {"name": "拿物、未瞄准或已有鼠离场", "results": [], "used": false}
+        ],
+        "reason": "暂离餐厅只计一次控制，鼠实际放下物品或扣饱食度时再计各项。多次失误不重复加点。试算值待真人对照。",
+        "budget": {"A": 1, "F": 1, "R": 1, "C": 0}
       }
     ]
   },

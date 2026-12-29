@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Movement
 {
-    private enum Step { None, FreeSprint, Glide, FastGlide, WallJump, Climb }
+    private enum Step { None, FreeSprint, Glide, FastGlide, Soar, FastSoar, WallJump, Climb }
 
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly Vector3[] Directions =
@@ -20,17 +20,19 @@ internal static class Movement
     private static InputController _input;
     private static InputAction _jump;
     private static Flight _flight;
+    private static GliderAero _wing;
     private static Step _active;
 
-    public static bool Gliding => _active is Step.Glide or Step.FastGlide;
-    public static bool FastGlide => _active == Step.FastGlide;
+    private static bool Soaring(Step action) => action is Step.Soar or Step.FastSoar;
+    private static bool InFlight(Step action) => action is Step.Glide or Step.FastGlide || Soaring(action);
+    public static bool Gliding => InFlight(_active);
+    public static bool FastGlide => _active is Step.FastGlide or Step.FastSoar;
     public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
 #if RATLAB_PRACTICE
-    // 只有单人俯冲课会接管滑翔，普通飞鼠的原生推力和限降不变。
+    // 俯冲课从第一次展翼就开始模拟，方便练习惯性转向。
     internal static bool PracticeDive { get; set; }
-    private static GliderAero _wing;
     internal static GliderAero Wing => _wing;
 
     internal static void ResetWing()
@@ -55,14 +57,15 @@ internal static class Movement
         if (__instance is ChefController chef && Duel.Stunned(chef))
             __result = false;
         else if (__instance is RatController rat &&
-            (PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
+            (ExileStage.BlocksControl(rat) || PuppetView.Watching(rat) || (Time.inFixedTimeStep && Rooted(rat))))
             __result = false;
     }
 
     // 最后一帧收到的跳跃可能到解除定身后的物理步才会执行。
     [HarmonyPostfix, HarmonyPatch(typeof(RatController), nameof(RatController.Update))]
-    private static void DiscardRootedJump(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
+    private static void AfterInput(RatController __instance, ref bool ___inputJumpStart, ref bool ___inputJumpEnd)
     {
+        ExileStage.KeepView(__instance);
         if ((___inputJumpStart || ___inputJumpEnd) && Rooted(__instance))
             ___inputJumpStart = ___inputJumpEnd = false;
     }
@@ -95,9 +98,7 @@ internal static class Movement
         }
 
         bool onWall = _owner == rat && Climbing;
-#if RATLAB_PRACTICE
-        bool gliding = PracticeDive && _owner == rat && Gliding;
-#endif
+        bool soaring = _owner == rat && Soaring(_active);
         _active = Step.None;
         if (_owner != rat)
         {
@@ -106,9 +107,12 @@ internal static class Movement
         }
         if (rat.IsGroundedOrClimbing)
             _flight.Land();
+        if (ExileStage.Move(rat, ref ___inputJumpStart, ref ___inputJumpEnd))
+            return true;
         if (Duel.Contains(rat))
         {
-            if (!rat.IsHeldByChef && !rat.IsStunnedOrDead() && rat.CanControlCharacter())
+            if (!Exile.Contains(rat.NetworkObjectId) && !rat.IsHeldByChef &&
+                !rat.IsStunnedOrDead() && rat.CanControlCharacter())
                 RunDuel(rat);
             return true;
         }
@@ -138,21 +142,25 @@ internal static class Movement
             }
             else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat, direction))
                 __state = (Step.Climb, energy, position.y);
-#if RATLAB_PRACTICE
-            else if (PracticeDive)
+            else if (!rat.IsGroundedOrClimbing && (soaring || rat.Velocity.y < 0f) && JumpHeld())
             {
-                if (!rat.IsGroundedOrClimbing && (gliding || rat.Velocity.y < 0f) && JumpHeld() &&
-                    _flight.CanOpen(___timeSinceGrounded, energy))
-                {
-                    if (!gliding)
-                        _wing = default;
-                    __state = (Soar(rat, direction), energy, position.y);
-                }
-            }
+                // 平视起飞沿用房主的推力和限降。俯仰后直到收翼都保留惯性，避免改平时瞬间刹停。
+                float pitch = GliderAero.Pitch(GameCamera.instance.transform.forward.y, InputController.instance.GetMove().y);
+                bool useWing = soaring || pitch != 0f;
+#if RATLAB_PRACTICE
+                useWing |= PracticeDive;
 #endif
-            else if (!rat.IsGroundedOrClimbing && rat.Velocity.y < 0f && JumpHeld() &&
-                _flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
-                __state = (Glide(rat, direction), energy, position.y);
+                if (useWing)
+                {
+                    if (!_flight.CanOpen(___timeSinceGrounded, energy))
+                        return true;
+                    if (!soaring)
+                        _wing = default;
+                    __state = (Soar(rat, direction, pitch), energy, position.y);
+                }
+                else if (_flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
+                    __state = (Glide(rat, direction), energy, position.y);
+            }
             return true;
         }
 
@@ -210,25 +218,18 @@ internal static class Movement
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
             rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
-#if RATLAB_PRACTICE
-        if (__state.Action is not (Step.Glide or Step.FastGlide))
+        if (!InFlight(__state.Action))
             return;
         float end = rat.CharacterController.transform.position.y;
         if (!Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y, end, ref ___startJumpY,
-            PracticeDive && end > __state.Height))
-#else
-        if (__state.Action is not (Step.Glide or Step.FastGlide) ||
-            !Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y,
-                rat.CharacterController.transform.position.y, ref ___startJumpY))
-#endif
+            Soaring(__state.Action) && end > __state.Height))
             return;
 
         _active = __state.Action;
         rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime);
     }
 
-#if RATLAB_PRACTICE
-    private static Step Soar(RatController rat, Vector3 direction)
+    private static Step Soar(RatController rat, Vector3 direction, float pitch)
     {
         var input = InputController.instance;
         var move = input.GetMove();
@@ -242,11 +243,6 @@ internal static class Movement
         aim = aim.normalized;
         if (Math.Abs(move.x) > .05f)
             aim += new Vector3(aim.z, 0, -aim.x) * move.x;
-        // 俯看前方落点时留出平飞范围。约低头 44° 全俯冲，抬头 30° 全拉起。
-        float pitch = Mathf.Clamp((look.y - .087f) * 2.45f, 0, 1) -
-            Mathf.Clamp((-look.y - .259f) * 2.30f, 0, 1);
-        if (move.y < -.05f)
-            pitch = Math.Max(pitch, -move.y);
         var movement = rat.Movement;
         bool sprint = rat.IsSprinting && input.GetSprint();
         float dt = Time.fixedDeltaTime;
@@ -256,9 +252,8 @@ internal static class Movement
         float thrust = rat.IsSprinting ? movement.SprintAcceleration : movement.AirAcceleration;
         rat.Velocity = new Vector3(velocity.x / movement.AirDrag - direction.x * thrust,
             velocity.y + movement.Gravity, velocity.z / movement.AirDrag - direction.z * thrust) * dt;
-        return sprint ? Step.FastGlide : Step.Glide;
+        return sprint ? Step.FastSoar : Step.Soar;
     }
-#endif
 
     private static Step Glide(RatController rat, Vector3 direction)
     {

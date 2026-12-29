@@ -5,6 +5,26 @@ namespace RatLab.Tests;
 
 public class FlightTests
 {
+    [Theory]
+    [InlineData(0f, 1f, 0f)]
+    [InlineData(-.259f, 0f, 0f)]
+    [InlineData(.087f, -.05f, 0f)]
+    [InlineData(-.8f, 1f, -1f)]
+    [InlineData(.6f, 0f, 1f)]
+    [InlineData(-.8f, -.75f, .75f)]
+    public void LevelViewKeepsNormalGlideAndPullBackOverridesADive(float lookY, float moveY, float pitch) =>
+        Assert.Equal(pitch, GliderAero.Pitch(lookY, moveY));
+
+    [Fact]
+    public void OnlyAnActualAirborneRiseUpdatesTheFallOrigin()
+    {
+        float origin = 2;
+        Assert.True(Flight.RecordGlide(false, .03f, 3, ref origin, rose: true));
+        Assert.False(Flight.RecordGlide(false, 0f, 4, ref origin));
+        Assert.False(Flight.RecordGlide(true, .03f, 5, ref origin, rose: true));
+        Assert.Equal(3f, origin);
+    }
+
     [Fact]
     public void DiveKeepsItsMomentumBeforeTheWingWinsBackPartOfTheHeight()
     {

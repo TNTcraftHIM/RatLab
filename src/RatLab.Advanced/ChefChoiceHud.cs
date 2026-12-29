@@ -154,8 +154,8 @@ internal static class ChefChoiceHud
             {
                 string skill = HudArt.Binding("Sprint");
                 string name = Words.StyleName(style);
-                // 枪手选定后才领枪。选项还在时不能让空手厨师按技能键确认。
-                HudArt.Set(_hint, skill == NativeHud.Unbound || style == ChefStyle.Gunslinger
+                // 枪手尚未领枪，放逐者也未必有目标。不要把冲刺键当成无条件确认。
+                HudArt.Set(_hint, skill == NativeHud.Unbound || ChefSkills.RequiresAim(style)
                     ? Copy.Format("timeout", name) : Copy.Format("keep", skill, name));
             }
         }

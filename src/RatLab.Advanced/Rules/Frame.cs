@@ -63,6 +63,8 @@ internal partial struct Frame
     public TaskFeatures Features;
     // 决斗双方与留在餐厅的玩家都需要原地、阶段与截止时刻。
     public DuelState Duel;
+    // 只有这只鼠的拥有端进挑战，其余人仅显示餐厅留影。
+    public ExileState Exile;
 }
 
 internal enum EffectKind

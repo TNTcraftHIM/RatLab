@@ -41,7 +41,7 @@ internal static partial class Scenarios
         OpenServiceRound(original, "0.0.24");
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Job == Job.Chef && Last(Chef).Features == TaskFeatures.None &&
             Last(Runner).Layout != 0 && UiProbe.CableOrder == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
-            "an older peer keeps the role match and random layout while suppressing both extra cards");
+            "an older peer keeps the role match and random layout while suppressing all extra cards");
         CheckOriginalQuestions();
         CheckBottle(false);
 
@@ -75,11 +75,13 @@ internal static partial class Scenarios
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
         priority.Value = true;
         MatchOption("GoalToilets").Value = false;
+        MatchOption("GoalHeist").Value = false;
         UnityEngine.Random.PickLast = true;
         BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         UnityEngine.Random.PickLast = false;
         priority.Value = false;
         MatchOption("GoalToilets").Value = true;
+        MatchOption("GoalHeist").Value = true;
         Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
             "a tasks-only host prioritizes the only enabled card and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
@@ -272,7 +274,13 @@ internal static partial class Scenarios
                 foreach (var key in RetiredTasks)
                     config.Saved[("Match", key)] = true;
                 if (saved.HasValue)
+                {
                     config.Saved[("Match", "Tasks")] = saved.Value;
+                    config.Saved[("Match", "GoalHeist")] = saved.Value;
+                    config.Saved[("Rats", "Wisp")] = saved.Value;
+                    config.Saved[("Chef", "Gunslinger")] = saved.Value;
+                    config.Saved[("Chef", "Exile")] = saved.Value;
+                }
                 Activator.CreateInstance(type, config);
                 Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
                     config.Saved.TryGetValue(("Match", key), out var value) && value is true),
@@ -284,10 +292,13 @@ internal static partial class Scenarios
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value,
-                    "upgraded presets select both approved cards and leave priority, bait alerts, Wisp and Gunslinger disabled");
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalHeist")]).Value == (saved ?? true) &&
+                    !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value,
+                    "upgrades add heist by default, honor an explicit choice and leave priority and bait alerts disabled");
+                Require(((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value == (saved ?? true) &&
+                    ((ConfigEntry<bool>)config.Items[("Chef", "Exile")]).Value == (saved ?? true),
+                    "Wisp, Gunslinger and Exiler default to on while preserving each explicit imported switch");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }

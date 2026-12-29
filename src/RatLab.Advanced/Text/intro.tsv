@@ -5,11 +5,11 @@ job.trickster	站在地上，空手按 {0} 放出最多 6 只分身	Press {0} on
 job.trickster.tip	按住 {1} 加速冲刺。分身跟着你跑跳，撞墙的会消失	Hold {1} to sprint faster. Decoys run and jump with you until they hit a wall.
 job.fighter	按 {0} 爆发，{2} 秒内冲刺不耗体力	Press {0} for Burst. Sprinting costs no stamina for {2}s.
 job.fighter.tip	技能就绪时，被抓后连按 {0} {2} 次挣脱并爆发。两招共用冷却	When ready, tap {0} {2} times while held to escape and burst. Both share a cooldown.
-job.glider	空手下落时按住 {0} 滑翔，再按住 {1} 加速	When falling empty-handed, hold {0} to glide and {1} to speed up.
-job.glide-only	空手跳起，下落时按住 {0} 滑翔	Jump empty-handed. Hold {0} as you fall to glide.
-job.glider.tip	贴墙往前爬，按 {0} 蹬墙跳	Move into a wall to climb. Press {0} to kick off.
-job.wisp	减速变淡。站定按住 {0} 消耗体力，可见度降至 0%	Slow down to fade. Stand still and hold {0} to spend stamina and vanish.
-job.wisp.tip	开笼、治疗时逐渐显形，其他读条立即显形。叼物仍可见	Rescues reveal you gradually. Other timed actions reveal you at once. Items stay visible.
+job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.
+job.glide-only	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb.
+job.glider.tip	飞得太慢会失速，低头俯冲恢复。朝墙走能爬墙，按 {0} 蹬开	Dive to recover from a stall. Move into a wall to climb it. Press {0} to kick off.
+job.wisp	减速变淡。站定按住 {0} 消耗体力，可见度降至 0%	Slow down to fade. Stand still and hold {0} to spend stamina for 0% visibility.
+job.wisp.tip	开笼和治疗时随进度显形，其他读条立即显形。叼物仍可见	Cage and healing progress reveal you gradually. Other timers reveal you at once. Items stay visible.
 job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见。再按收起	Press {0} to see the nearest task and even a cloaked chef through walls. Tap again to stop.
 job.scout.tip	警觉 · 厨师看见你时，他所在方向的屏幕边缘会亮起	Vigilance · When the chef sees you, the screen edge on their side lights up.
 job.shaman	在笼外按 {0} 落雷，让厨师松手。距离不限	Outside the cage, press {0} for lightning. The chef drops whatever they hold, anywhere.
@@ -38,3 +38,5 @@ style.hunter	空手按 {0} 追猎 {2} 秒，顺着脚印跑会加速。每次追
 style.hunter.tip	靠近脚印按 {1} 分析。立即、3 秒后和 6 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in 3s and in 6s while the hunt lasts.
 style.gunslinger	持枪瞄准真人鼠，按 {0} 发起决斗。空枪也行	Aim your gun at a rat player and press {0} to duel. An empty gun works too.
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，打空或超时掉枪并眩晕 {2} 秒	Fire with {1}. Hit for +1 bullet. Miss all or time out and drop the gun, stunned for {2}s.
+style.exile	空手面向能自由行动的真人鼠，按 {0} 放逐它。你留在餐厅继续抓鼠	Face a free rat player empty-handed. Press {0} to banish them. You keep hunting.
+style.exile.tip	跳缝和方向挑战各半。鼠失误 3 次就回场，回场时每次失误扣 {2}% 饱食度	Gap Jump or Direction Challenge, 50/50. 3 misses send the rat back. Each costs {2}% Fullness.

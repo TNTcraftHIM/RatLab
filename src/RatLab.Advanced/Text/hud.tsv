@@ -45,10 +45,26 @@ action.struggle	挣扎	Struggle
 action.hunt	追猎	Hunt
 action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
+action.exile	放逐	Banish
+exile.aim	对准能自由行动的真人鼠  ·  没选中就不进冷却	Aim at a free rat player. No target, no cooldown.
+exile.active	已有一只鼠被放逐，等它回来再用	One rat is away. Wait for them to return.
+exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Hits {2}/{3}    {4}s left
+exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
+orders.card-group	第 {0}/{1} 组	Set {0}/{1}
+orders.card-watch	先看，别按	Watch only
+orders.card-recall	凭记忆依次按	Repeat from memory
+orders.card-follow	按亮起的键	Press the marked key
+orders.card-replay	按错了，重看这组	Wrong key · Watch again
+orders.card-wrong	按错了，换题	Wrong key · New cue
+orders.card-back	按错了，退一步换题	Wrong key · Back one, new cues
+orders.card-late	慢了，重试这步	Too slow · Try again
+orders.card-time	剩 {0} 秒	{0}s left
+orders.card-mistakes	失误 {0}/{1}  ·  每次扣 {2}% 饱食度  ·  超时算一次	Mistakes {0}/{1}  ·  −{2}% Fullness each  ·  Timeout adds one
+orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.gun	需要持枪	Gun required
 duel.equip	拿起餐厅的枪，空枪也能决斗	Pick up the restaurant gun. An empty gun works too.
 duel.aim	准星对准真人鼠  ·  没选中就不进冷却	Aim at a rat player. No target, no cooldown.
-duel.miss	没选中鼠，技能仍可用	No target. Duel is still ready.
+duel.miss	没选中鼠，技能仍可用	No target. Your skill is still ready.
 duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo {1}
 duel.shoot	按 {0} 开枪，打中一次就赢	Press {0} to shoot. One hit wins.
 duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
@@ -157,9 +173,9 @@ blocked.busy	正在交互	Busy
 blocked.project	结束操作后才能离体	Finish interacting before leaving your body.
 glide.climb	爬墙中  ·  按跳跃蹬开	Climbing  ·  Press Jump to push off.
 glide.ready	下落时按住跳跃滑翔  ·  朝墙走就爬	Hold Jump as you fall to glide. Move into walls to climb.
-glide.fast	冲刺滑翔更快，也更费体力	Sprinting makes you glide faster but costs more stamina.
-glide.wall	滑翔中  ·  朝墙移动即可爬墙	Gliding  ·  Move toward a wall to climb.
-glide.sprint	滑翔中  ·  按住 {0} 冲刺	Gliding  ·  Hold {0} to sprint.
+glide.fast	冲刺更费体力  ·  低头俯冲，抬头或后拉升高	Sprinting drains stamina faster. Look up or pull back to climb.
+glide.wall	低头俯冲，抬头或后拉升高  ·  失速时低头加速	Look up or pull back to climb. Dive to recover from a stall.
+glide.sprint	低头俯冲，抬头或后拉升高  ·  按住 {0} 冲刺	Look down to dive, up to climb. Hold {0} to sprint.
 spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your old body dies.
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	身体被抱走，暂不能归位  ·  相距 {0:F1}	The chef has your body. You can't return  ·  {0:F1} away

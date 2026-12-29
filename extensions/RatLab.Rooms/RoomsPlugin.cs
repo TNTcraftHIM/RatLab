@@ -27,7 +27,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
-        "rooms.swap", "rooms.dining", "rooms.swap-dining" };
+        "rooms.swap", "rooms.dining", "rooms.swap-dining", "rooms.central", "rooms.random-reorder" };
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -59,8 +59,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     {
         Shuffle => 0,
         Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
-        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.RandomRooms + 1) : _room.Value,
-            ScreenChoice != 0),
+        Shortcut => ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };
@@ -84,7 +83,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         _mode = Config.Bind("Match", "Mode", Restaurant,
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = Config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.LastReorder)));
+            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.RandomReorder)));
         _screen = Config.Bind("Match", "Screen", 0,
             new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
         _layout = Config.Bind("Match", "Layout", 0,
@@ -384,7 +383,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
         if (_sync == null)
             return;
         var game = GameManager.instance;
-        // 房主由地图快照提示。客机揭开本局遮罩时提示手选布局或桌间洞口。
+        // 房主由地图快照提示。客机揭开本局遮罩时提示实际布局或桌间洞口。
         if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
         {
             int code = BranchRound.Shortcut;

@@ -32,11 +32,12 @@ New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
     & $check -Destination $temp -Token $Token -Archive:$Archive *> $null
-    Test-GoalRejection one 'version=0\.0\.29 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.29 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.29 modules=' 'version=0.0.26 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.29 modules=' 'version=0.0.27 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.29 modules=' 'version=0.0.28 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.26 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.27 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.28 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.30 modules=' 'version=0.0.29 modules=' 'expected exactly one ^version='
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Sinks$' -Quiet) {
         Test-GoalRejection one 'scenario=Sinks' 'scenario=Expanded' 'Peers disagree on 0-scenario'
         Test-GoalRejection one 'enabled=32 lock=3 priority=1' 'enabled=32 lock=3 priority=0' 'POOL step=1 enabled=32'
@@ -128,6 +129,8 @@ try {
         Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
         return
     }
+    Test-GoalRejection one 'enabled=64 lock=3' 'enabled=4 lock=3' 'Unexpected lobby selection'
+    Test-GoalRejection host 'enabled=67 lock=3' 'enabled=3 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'lock=3 priority=1' 'lock=3 priority=0' 'Unexpected lobby selection'
     Test-GoalRejection host 'lock=3 priority=0' 'lock=3 priority=1' 'Unexpected lobby selection'
@@ -139,7 +142,7 @@ try {
     Test-GoalRejection host 'pool=3 canClog=False' 'pool=3 canClog=True' 'Invalid draw'
     Test-GoalRejection host 'pool=3 canClog=True' 'pool=63 canClog=True' 'Invalid draw'
     Test-GoalRejection one '1001,12,7,0' '1001,12,7,1002' 'Invalid actor'
-    foreach ($goal in 1003..1006) {
+    foreach ($goal in 1003..1007) {
         Test-GoalRejection host '1001,1002,7,3' "1001,1002,$goal,3" 'Invalid actor'
     }
     Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'

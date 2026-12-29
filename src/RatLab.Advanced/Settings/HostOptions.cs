@@ -51,7 +51,7 @@ internal sealed class HostOptions
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _priority, _ovens, _toilets;
+    private readonly Option _priority, _ovens, _toilets, _heist;
     private readonly Option _poisonAlarm;
     private readonly Option _all, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
 
@@ -81,6 +81,7 @@ internal sealed class HostOptions
         _priority = new Option(config, "Match", "GoalPriority", "pool.priority", false);
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
+        _heist = new Option(config, "Match", "GoalHeist", "pool.heist");
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage", false);
@@ -104,7 +105,8 @@ internal sealed class HostOptions
     public bool GoalPriority => ExpandedGoals && _priority.Enabled;
     public GoalPool AllowedGoals => !ExpandedGoals ? GoalPool.None :
         (_ovens.Enabled ? GoalPool.Ovens : GoalPool.None) |
-        (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None);
+        (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
+        (_heist.Enabled ? GoalPool.Heist : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
     public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool QuickCarry => Requested && _carry.Enabled;
@@ -248,12 +250,14 @@ internal sealed class HostOptions
         panel.Note(Text.Label("pool.ovens-note"));
         _toilets.Draw(panel, reset);
         panel.Note(Text.Label("pool.toilets-note", TaskProgress.PerToilet));
+        _heist.Draw(panel, reset);
+        panel.Note(Text.Label("pool.heist-note"));
         panel.Note(GoalSummary);
     }
 
     private Caption GoalSummary => !Tasks ? Text.Label("tasks.off") : !ExpandedGoals ? Text.Label("pool.off") :
         AllowedGoals == GoalPool.None ? Text.Label("pool.empty") :
-        Text.Label("map.goals", AllowedGoals == GoalPool.All ? 2 : 1);
+        Text.Label("map.goals", (_ovens.Enabled ? 1 : 0) + (_toilets.Enabled ? 1 : 0) + (_heist.Enabled ? 1 : 0));
 
     private void TaskRules(Panel panel)
     {

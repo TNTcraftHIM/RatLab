@@ -271,6 +271,9 @@ internal sealed class TrapSnare
             var rat = hit.GetComponentInParent<RatController>();
             if (rat)
             {
+                // 进场帧和原版位置同步可能相隔几个物理步。不能用离场前的旧碰撞体压夹。
+                if (Duel.Contains(rat))
+                    continue;
                 // 保留原版对其它鼠身体的判断，同时优先让真正能受伤的鼠中夹。
                 target = rat;
                 if (trap.HasTriggeredVar.Value || Target(rat))

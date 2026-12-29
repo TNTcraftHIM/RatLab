@@ -15,11 +15,11 @@ public class JobDrawTests
         Job.Magician, Job.Puppeteer, Job.Wildcard, Job.Wisp
     };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
-    private static readonly ChefStyle[] DefaultStyles =
+    private static readonly ChefStyle[] OriginalStyles =
     {
         ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter
     };
-    private static readonly ChefStyle[] Styles = DefaultStyles.Append(ChefStyle.Gunslinger).ToArray();
+    private static readonly ChefStyle[] Styles = OriginalStyles.Append(ChefStyle.Gunslinger).Append(ChefStyle.Exile).ToArray();
 
     private static bool CanPlaySolo(Job job) => job is not (Job.Magician or Job.Puppeteer);
 
@@ -149,7 +149,7 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void GuideAndHostOptionsCoverAllStylesButTheDefaultDrawKeepsFive()
+    public void TheDefaultDrawEnablesAllSevenChefStyles()
     {
         using var stream = typeof(JobDrawTests).Assembly.GetManifestResourceStream("abilities.json");
         using var guide = JsonDocument.Parse(stream);
@@ -157,20 +157,23 @@ public class JobDrawTests
             .Select(role => role.GetProperty("id").GetString()).OrderBy(id => id);
         Assert.Equal(Styles.Select(style => style.ToString().ToLowerInvariant()).OrderBy(id => id), listed);
         Assert.Equal(Styles, JobDraw.Styles);
-        Assert.Equal(DefaultStyles, JobDraw.Styles.Where(JobDraw.EnabledByDefault));
+        Assert.Equal(Styles, JobDraw.Styles.Where(JobDraw.EnabledByDefault));
         var draws = EveryDraw(pick => JobDraw.Chefs(new ulong[] { 0 }, 2, pick)[0]);
-        Assert.Equal(DefaultStyles, draws);
+        Assert.Equal(Styles, draws);
     }
 
-    [Fact]
-    public void GunslingerCanBeTheOnlyStyleAgainstOneRatWithoutAnExtraChoice()
+    [Theory]
+    [InlineData((int)ChefStyle.Gunslinger)]
+    [InlineData((int)ChefStyle.Exile)]
+    public void AChallengeCanBeTheOnlyStyleAgainstOneRatWithoutAnExtraChoice(int code)
     {
         static int Unexpected(int _) => throw new InvalidOperationException();
-        static bool OnlyGunslinger(ChefStyle style) => style == ChefStyle.Gunslinger;
-        var first = JobDraw.Chefs(new ulong[] { 7 }, 1, Unexpected, OnlyGunslinger)[7];
-        Assert.Equal(ChefStyle.Gunslinger, first);
-        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected, OnlyGunslinger).Count);
-        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected).Count);
+        bool OnlySelected(ChefStyle style) => style == (ChefStyle)code;
+        var first = JobDraw.Chefs(new ulong[] { 7 }, 1, Unexpected, OnlySelected)[7];
+        Assert.Equal((ChefStyle)code, first);
+        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected, OnlySelected).Count);
+        Assert.Equal(0, ChefOffer.Draw(first, 1, Unexpected, OriginalStyles.Contains).Count);
+        Assert.Equal(3, ChefOffer.Draw(first, 1, _ => 0).Count);
     }
 
     [Fact]
@@ -183,14 +186,17 @@ public class JobDrawTests
     }
 
     [Theory]
-    [InlineData(2, false, 60)]
-    [InlineData(1, false, 24)]
-    [InlineData(2, true, 120)]
-    [InlineData(1, true, 60)]
-    public void ChefDrawAndDecodingPreserveEveryOrderedTriple(int rats, bool gunslinger, int expected)
+    [InlineData(2, 5, 60)]
+    [InlineData(1, 5, 24)]
+    [InlineData(2, 6, 120)]
+    [InlineData(1, 6, 60)]
+    [InlineData(2, 7, 210)]
+    [InlineData(1, 7, 120)]
+    public void ChefDrawAndDecodingPreserveEveryOrderedTriple(int rats, int styleCount, int expected)
     {
         var chef = new ulong[] { 7 };
-        Func<ChefStyle, bool> enabled = gunslinger ? _ => true : null;
+        var pool = Styles.Take(styleCount).ToArray();
+        Func<ChefStyle, bool> enabled = styleCount == Styles.Length ? null : pool.Contains;
         var triples = EveryDraw(pick =>
         {
             var first = JobDraw.Chefs(chef, rats, pick, enabled)[7];
@@ -209,7 +215,7 @@ public class JobDrawTests
             Assert.Equal(offer.At(3), received.At(3));
             return (received.At(1), received.At(2), received.At(3));
         }).ToArray();
-        var eligible = (gunslinger ? Styles : DefaultStyles).Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
+        var eligible = pool.Where(style => rats >= 2 || style != ChefStyle.Shepherd).ToArray();
         var all = from a in eligible
                   from b in eligible
                   from c in eligible
@@ -300,13 +306,13 @@ public class JobDrawTests
             packet with { Y = (int)ChefStyle.None }
         })
             Assert.Equal(0, ChefOffer.Read(invalid, ChefStyle.Cloak).Count);
-        foreach (float bad in new[] { -1f, .5f, 7f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
+        foreach (float bad in new[] { -1f, .5f, 8f, float.NaN, float.NegativeInfinity, float.PositiveInfinity })
         {
             Assert.Equal(0, ChefOffer.Read(packet with { X = bad }, ChefStyle.Cloak).Count);
             Assert.Equal(0, ChefOffer.Read(packet with { Y = bad }, ChefStyle.Cloak).Count);
             Assert.Equal(0, ChefOffer.Read(packet with { Z = bad }, ChefStyle.Cloak).Count);
         }
-        Assert.Equal(0, ChefOffer.Read(packet with { X = 7 }, (ChefStyle)7).Count);
+        Assert.Equal(0, ChefOffer.Read(packet with { X = 8 }, (ChefStyle)8).Count);
     }
 
     [Fact]
@@ -370,24 +376,30 @@ public class JobDrawTests
     }
 
     [Theory]
-    [InlineData(1, 3, 3, false)]
-    [InlineData(2, 3, 36, false)]
-    [InlineData(3, 3, 162, false)]
-    [InlineData(4, 2, 216, false)]
-    [InlineData(4, 3, 648, false)]
-    [InlineData(1, 3, 1, true)]
-    [InlineData(2, 3, 6, true)]
-    [InlineData(3, 3, 12, true)]
-    [InlineData(4, 2, 36, true)]
-    [InlineData(4, 3, 48, true)]
-    public void ExhaustiveSmallTeamDrawsDoNotFavorTheHost(int size, int slots, int expected, bool filtered)
+    [InlineData(1, 3, 4, 10)]
+    [InlineData(2, 3, 48, 10)]
+    [InlineData(3, 3, 216, 10)]
+    [InlineData(4, 2, 288, 10)]
+    [InlineData(4, 3, 864, 10)]
+    [InlineData(1, 3, 3, 9)]
+    [InlineData(2, 3, 36, 9)]
+    [InlineData(3, 3, 162, 9)]
+    [InlineData(4, 2, 216, 9)]
+    [InlineData(4, 3, 648, 9)]
+    [InlineData(1, 3, 1, 4)]
+    [InlineData(2, 3, 6, 4)]
+    [InlineData(3, 3, 12, 4)]
+    [InlineData(4, 2, 36, 4)]
+    [InlineData(4, 3, 48, 4)]
+    public void ExhaustiveSmallTeamDrawsDoNotFavorTheHost(int size, int slots, int expected, int poolSize)
     {
         static bool Partial(Job job) => job is Job.Scout or Job.Fighter or Job.Medium or Job.Magician;
+        Func<Job, bool> enabled = poolSize switch { 4 => Partial, 9 => job => job != Job.Wisp, _ => null };
         var ids = Enumerable.Range(0, size).Select(i => (ulong)i).ToArray();
         var results = new HashSet<string>();
         var duties = new int[size, 3];
         int paths = 0;
-        foreach (var jobs in EveryDraw(pick => JobDraw.Rats(ids, pick, filtered ? Partial : null, slots)))
+        foreach (var jobs in EveryDraw(pick => JobDraw.Rats(ids, pick, enabled, slots)))
         {
             paths++;
             results.Add(string.Join("/", ids.Select(id => jobs[id])));
@@ -525,9 +537,9 @@ public class JobDrawTests
     }
 
     [Fact]
-    public void DefaultsKeepTheOriginalNineRolesAndFiveStyles()
+    public void DefaultsEnableAllTenRolesAndSevenStyles()
     {
-        Assert.Equal(new[] { Job.Wisp }, JobDraw.Roles.Where(job => !JobDraw.EnabledByDefault(job)));
+        Assert.All(Roles, job => Assert.True(JobDraw.EnabledByDefault(job)));
         var defaults = new Random(118);
         var original = new Random(118);
         for (int count = 0; count <= 31; count++)
@@ -535,10 +547,10 @@ public class JobDrawTests
             var ids = Enumerable.Range(0, count).Select(i => (ulong)i * 31).ToArray();
             for (int slots = 0; slots <= 10; slots++)
                 Assert.Equal(JobDraw.Rats(ids, defaults.Next, slots: slots),
-                    JobDraw.Rats(ids, original.Next, job => job != Job.Wisp, slots));
+                    JobDraw.Rats(ids, original.Next, Roles.Contains, slots));
             Assert.Equal(JobDraw.Rats(ids, defaults.Next, fill: true),
-                JobDraw.Rats(ids, original.Next, job => job != Job.Wisp, fill: true));
-            Assert.Equal(JobDraw.Chefs(ids, 3, defaults.Next), JobDraw.Chefs(ids, 3, original.Next, DefaultStyles.Contains));
+                JobDraw.Rats(ids, original.Next, Roles.Contains, fill: true));
+            Assert.Equal(JobDraw.Chefs(ids, 3, defaults.Next), JobDraw.Chefs(ids, 3, original.Next, Styles.Contains));
         }
     }
 

@@ -39,6 +39,7 @@ internal static class LocalView
         if (frame.Phase == Phase.Off)
         {
             DuelView.Clear();
+            Exile.Clear();
             ChefChoice.Dismiss();
             _state = default;
             _epoch = 0;
@@ -65,7 +66,10 @@ internal static class LocalView
         uint epoch = Session.Epoch;
         bool newRound = _epoch != epoch;
         if (newRound)
+        {
             DuelView.Clear();
+            Exile.Clear();
+        }
         if (frame.Phase == Phase.Match)
             ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
@@ -89,6 +93,7 @@ internal static class LocalView
         if (frame.Phase == Phase.Match)
             Puppet.Receive(frame);
         DuelView.Receive(frame.Duel, frame.Actor);
+        Exile.Receive(frame.Exile, frame.Actor);
     }
 
     // 等待新帧时，活鼠的上一招已经到期。离体的幽灵仍按原来的归位流程结算。
@@ -214,6 +219,7 @@ internal static class LocalView
         bool ready = _state.Style switch
         {
             ChefStyle.Gunslinger => Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef),
+            ChefStyle.Exile => Exile.Ready(chef),
             ChefStyle.Shepherd => Shepherd.CanSwap(chef) ||
                 (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
             _ => !chef.IsHoldingItem
@@ -232,6 +238,7 @@ internal static class LocalView
     {
         if (DuelView.State.Phase != DuelPhase.None)
             DuelView.Tick(CurrentRound);
+        Exile.Draw(CurrentRound);
         if (!InMatch)
         {
             ResetCloak();
@@ -279,6 +286,7 @@ internal static class LocalView
         }
         var state = _state;
         state.Duel = DuelView.State;
+        state.Exile = Exile.State;
         if (actor is RatController rat)
         {
             if (SkillExpired(rat))

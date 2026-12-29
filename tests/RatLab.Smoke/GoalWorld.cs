@@ -70,7 +70,12 @@ public class PlanElement
 public static class GoalExtensions
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static Location GetGoalLocation(this GameGoal goal) => Location.Bar;
+    public static Location GetGoalLocation(this GameGoal goal) => goal switch
+    {
+        GameGoal.StealRing => Location.BackOffice,
+        GameGoal.StealReservedSign => Location.MainRestaurant,
+        _ => Location.Bar
+    };
 }
 
 public partial class GameManager

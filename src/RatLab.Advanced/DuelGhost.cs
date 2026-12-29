@@ -25,22 +25,7 @@ internal static class DuelGhost
         if (_until != 0)
             Clear();
 
-        var game = GameManager.instance;
-        if (!game)
-            return;
-        ChefController chef = null;
-        RatController rat = null;
-        foreach (var player in game.AllPlayerControllers)
-        {
-            if (!player || !player.IsSpawned)
-                continue;
-            if (player.NetworkObjectId == state.Chef)
-                chef = player as ChefController;
-            if (player.NetworkObjectId == state.Rat)
-                rat = player as RatController;
-        }
-        if (!chef || !chef.Visuals || !chef.FlashlightLightOff ||
-            !rat || !rat.AllVisuals || !rat.RatAnimation || !rat.RatAnimation.Animator)
+        if (!FindActors(state.Chef, state.Rat, out var chef, out var rat) || !chef.Visuals)
             return;
 
         // 原版的传送同步可能先于技能帧到达。只读模型内的相对姿势，落点和朝向都以房主快照为准。
@@ -51,7 +36,7 @@ internal static class DuelGhost
             _chef.transform.SetPositionAndRotation(new Vector3(state.ChefX, state.ChefY, state.ChefZ),
                 Quaternion.Euler(0, state.ChefYaw, 0));
             BakeChef(chef.Visuals, _chef.transform);
-            if (!Fade(_chef, chef.FlashlightLightOff))
+            if (!Fade(_chef, chef.FlashlightLightOff, Copies))
             {
                 Clear();
                 return;
@@ -63,7 +48,7 @@ internal static class DuelGhost
             // 镜像已经处理了第一人称隐藏的鼠身、眼睛和帽子。还原横轴后不再跟随真鼠。
             _pose = StandIn.Mirror(_rat.transform, rat);
             _rat.transform.localScale = rat.AllVisuals.lossyScale;
-            if (!Fade(_rat, chef.FlashlightLightOff))
+            if (!Fade(_rat, chef.FlashlightLightOff, Copies))
                 Clear();
         }
         catch (System.Exception error)
@@ -72,6 +57,25 @@ internal static class DuelGhost
             Clear();
             Debug.LogException(error);
         }
+    }
+
+    internal static bool FindActors(ulong chefId, ulong ratId, out ChefController chef, out RatController rat)
+    {
+        chef = null;
+        rat = null;
+        var game = GameManager.instance;
+        if (!game)
+            return false;
+        foreach (var player in game.AllPlayerControllers)
+        {
+            if (!player || !player.IsSpawned)
+                continue;
+            if (player.NetworkObjectId == chefId)
+                chef = player as ChefController;
+            if (player.NetworkObjectId == ratId)
+                rat = player as RatController;
+        }
+        return chef && chef.FlashlightLightOff && rat && rat.AllVisuals && rat.RatAnimation && rat.RatAnimation.Animator;
     }
 
     private static void BakeChef(Transform visuals, Transform anchor)
@@ -96,7 +100,7 @@ internal static class DuelGhost
     }
 
     // 晚到时可能先看到身体编号、再看到模型。缺少能显示的部件就等下一帧重新取样。
-    private static bool Fade(GameObject root, Material lit)
+    internal static bool Fade(GameObject root, Material lit, Dictionary<(Material Source, bool Skin), Material> copies)
     {
         bool visible = false;
         foreach (var part in root.GetComponentsInChildren<MeshRenderer>())
@@ -107,7 +111,7 @@ internal static class DuelGhost
             for (int i = 0; i < materials.Length; i++)
                 if (materials[i])
                 {
-                    materials[i] = Transparent(materials[i], lit, part.name is "tail" or "ears" or "nose");
+                    materials[i] = Transparent(materials[i], lit, part.name is "tail" or "ears" or "nose", copies);
                     visible |= part.enabled;
                 }
             part.sharedMaterials = materials;
@@ -115,12 +119,13 @@ internal static class DuelGhost
         return visible;
     }
 
-    private static Material Transparent(Material source, Material lit, bool skin)
+    private static Material Transparent(Material source, Material lit, bool skin,
+        Dictionary<(Material Source, bool Skin), Material> copies)
     {
-        if (Copies.TryGetValue((source, skin), out var copy))
+        if (copies.TryGetValue((source, skin), out var copy))
             return copy;
         copy = FadedLit.Copy(lit);
-        Copies.Add((source, skin), copy);
+        copies.Add((source, skin), copy);
         // 和幽影鼠一样，鼠身贴图是分区遮罩。衣服、手和帽子沿用自己的彩色贴图。
         Color color;
         if (source.HasProperty("_FurColor"))
@@ -145,16 +150,22 @@ internal static class DuelGhost
     internal static void Clear()
     {
         Remove(ref _chef);
-        Remove(ref _rat);
+        ClearRat(ref _rat, ref _pose, Copies);
         _until = 0;
-        _pose?.Release();
-        _pose = null;
         foreach (var mesh in ChefMeshes)
             Object.Destroy(mesh);
         ChefMeshes.Clear();
-        foreach (var copy in Copies.Values)
+    }
+
+    internal static void ClearRat(ref GameObject rat, ref StandIn pose,
+        Dictionary<(Material Source, bool Skin), Material> copies)
+    {
+        Remove(ref rat);
+        pose?.Release();
+        pose = null;
+        foreach (var copy in copies.Values)
             Object.Destroy(copy);
-        Copies.Clear();
+        copies.Clear();
     }
 
     private static void Remove(ref GameObject root)

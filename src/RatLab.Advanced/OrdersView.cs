@@ -1,10 +1,9 @@
-using RatLab.Advanced;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace RatLab.Practice;
+namespace RatLab.Advanced;
 
 internal static class OrdersView
 {
@@ -15,15 +14,15 @@ internal static class OrdersView
     private static readonly Color Miss = new Color32(255, 148, 106, 255);
     private static readonly Step[] Steps = new Step[OrdersRound.MaxCount];
     private static RectTransform _root, _track, _fill;
-    private static TextMeshProUGUI _group, _stage, _time;
+    private static TextMeshProUGUI _group, _stage, _time, _mistakes;
     private static string _language;
-    private static int _lastGroup, _lastSecond;
+    private static int _lastGroup, _lastSecond, _lastErrors;
 
     internal static bool Visible => _root && _root.gameObject.activeInHierarchy;
 
     // 箭头和键名共用一个判断。回忆时连已按对的方向也只留对勾。
     internal static int Direction(OrdersRound game, int slot) =>
-        !game.Won && !game.Retrying && slot >= 0 && slot < game.Count &&
+        !game.Ended && !game.Retrying && slot >= 0 && slot < game.Count &&
         (game.Showing || !game.Memory && slot == game.Index) ? game.Sequence[slot] : -1;
 
     private sealed class Step
@@ -65,7 +64,7 @@ internal static class OrdersView
             int direction = Direction(game, slot);
             bool done = slot < game.Index;
             bool current = !game.Showing && slot == game.Index;
-            bool wrong = current && game.Retrying;
+            bool wrong = current && (game.Retrying || game.Failed);
             _cap.anchoredPosition = new Vector2((slot - (game.Count - 1) * .5f) * Pitch, current ? -8 : -13);
             _paper.color = done ? Correct : wrong ? Miss : direction >= 0 ? HudArt.Ink : current ? HudArt.Gold : Blank;
             HudArt.Visible(_check, done);
@@ -109,6 +108,8 @@ internal static class OrdersView
         for (int i = 0; i < Steps.Length; i++)
             Steps[i] = new Step(screen, i);
         const float span = HeaderWidth - 2 * Inset;
+        _mistakes = HudArt.SingleLine(HudArt.Rect(_root, "Mistakes", HudArt.Mid, 0, -109, span, 38),
+            24, 16, Color.white, TextAlignmentOptions.Center, true);
         _track = HudArt.Rect(_root, "Window", HudArt.Mid, 0, -65, span, 8);
         HudArt.Paint(_track, null, Blank);
         _fill = HudArt.Rect(_track, "Left", new Vector2(0, .5f), 0, 0, span, 8);
@@ -116,11 +117,13 @@ internal static class OrdersView
         Stretch(_fill);
         Stretch(_track);
         _language = TextTable.Language;
-        _lastGroup = _lastSecond = -1;
+        _lastGroup = _lastSecond = _lastErrors = -1;
     }
 
     private static string Stage(OrdersRound game)
     {
+        if (game.Ended)
+            return "orders.card-return";
         if (!game.Retrying)
             return game.Showing ? "orders.card-watch" : game.Memory ? "orders.card-recall" : "orders.card-follow";
         if (game.Memory)
@@ -130,14 +133,14 @@ internal static class OrdersView
         return game.Index > 0 ? "orders.card-back" : "orders.card-wrong";
     }
 
-    internal static void Draw(OrdersRound game, float now, string[] keys)
+    internal static void Draw(OrdersRound game, float now, string[] keys, float remaining, float left = 0,
+        bool showMistakes = true)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         if (!_root || _root.parent != screen.transform || _language != TextTable.Language)
             Build(screen);
         // 中央警告在中心上方 132。展开课程表时把纸条挪进右侧空位。
         var area = ((RectTransform)screen.transform).rect;
-        float left = PracticeHud.MenuVisible ? 720 : 0;
         float width = Mathf.Max(HeaderWidth, KeyWidth + (game.Count - 1) * Pitch + 2 * Inset);
         float scale = Mathf.Clamp01((area.width - left - 32) / width);
         float offset = Mathf.Max(0, left + 16 + (width * scale - area.width) / 2);
@@ -148,15 +151,22 @@ internal static class OrdersView
         {
             _lastGroup = game.Group;
             _root.sizeDelta = new Vector2(width, Height);
-            HudArt.Set(_group, Room.Lessons.Format("orders.card-group", game.Group, OrdersRound.Groups));
+            HudArt.Set(_group, NativeHud.Text.Format("orders.card-group", game.Group, OrdersRound.Groups));
         }
-        int seconds = Mathf.CeilToInt(OrdersLab.Remaining);
+        int seconds = Mathf.CeilToInt(remaining);
         if (_lastSecond != seconds)
         {
             _lastSecond = seconds;
-            HudArt.Set(_time, Room.Lessons.Format("orders.card-time", seconds));
+            HudArt.Set(_time, NativeHud.Text.Format("orders.card-time", seconds));
         }
-        HudArt.Set(_stage, Room.Lessons[Stage(game)]);
+        HudArt.Set(_stage, NativeHud.Text[Stage(game)]);
+        HudArt.Visible(_mistakes, showMistakes);
+        if (showMistakes && _lastErrors != game.Errors)
+        {
+            _lastErrors = game.Errors;
+            HudArt.Set(_mistakes, NativeHud.Text.Format("orders.card-mistakes", game.Errors, OrdersRound.Limit,
+                Mathf.RoundToInt(ExileState.MissCost * 100)));
+        }
         for (int i = 0; i < Steps.Length; i++)
             Steps[i].Draw(game, i, keys);
 
@@ -172,7 +182,7 @@ internal static class OrdersView
     {
         HudArt.DestroyOwned(_root);
         _root = _track = _fill = null;
-        _group = _stage = _time = null;
+        _group = _stage = _time = _mistakes = null;
         System.Array.Clear(Steps, 0, Steps.Length);
     }
 }

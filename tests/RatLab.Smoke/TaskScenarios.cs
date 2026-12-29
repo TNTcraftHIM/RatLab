@@ -7,6 +7,8 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
+    private const GameGoal Heist = (GameGoal)1007;
+    private const string HeistChinese = "偷走戒指和预订牌", HeistEnglish = "Steal the ring and reserved sign";
 
     private static readonly string[] RetiredTasks =
     {
@@ -196,6 +198,7 @@ internal static partial class Scenarios
         }
         CheckGoalChoices();
         CheckGoalPriority();
+        CheckHeist();
         CheckCandles();
         CheckPour();
         CheckSinks();
@@ -263,19 +266,21 @@ internal static partial class Scenarios
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
-        var defaults = new[] { false, true, true };
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶" }) &&
+        var defaults = new[] { false, true, true, true };
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", HeistChinese }) &&
             UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "only microwaves and toilets default on in the saved pool, with priority off");
+            "microwaves, toilets and heist default on in the saved pool, with priority off");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         BackToPage("原版任务增强");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("1/2")),
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/3")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
-        Require(Draw("两台微波炉同时运转") && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
+        Require(Draw("两台微波炉同时运转") && UiProbe.Notes.Any(n => n.Contains("1/3")) && MatchOption("GoalHeist").Value,
+            "heist can be the only candidate");
+        Require(Draw(HeistChinese) && !MatchOption("GoalHeist").Value && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
             UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
-        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/2")) &&
+        Require(Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value && UiProbe.Notes.Any(n => n.Contains("1/3")) &&
             !Draw("厨房门留缝") && !Draw("两桌吹烛") && !Draw("别让这杯溢了") && !Draw("两边放水"),
             "toilets can be the sole candidate and old labels no longer accept input");
         BackToPage("原版任务增强");
@@ -290,7 +295,8 @@ internal static partial class Scenarios
             MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
             "the parent reset restores its own controls and leaves both child pages intact");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value, "restore both approved candidates");
+        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value && MatchOption("GoalHeist").Value,
+            "restore all three approved candidates");
         BackToPage("原版任务增强");
         walls.Value = true;
     }
@@ -299,10 +305,12 @@ internal static partial class Scenarios
     {
         GameGoal[] original = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall, GameGoal.HackComputer };
         int[] slots = { 1, 3, 4 };
-        GameGoal[] cards = { Ovens, Toilets };
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets") };
+        GameGoal[] cards = { Ovens, Toilets, Heist };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist") };
         var master = MatchOption("ExpandedGoals");
-        Require(options.All(o => o.Value) && master.Value, "both approved candidates default on under the existing master");
+        Require(options.All(o => o.Value) && master.Value, "all three approved candidates default on under the existing master");
+        TaskScene.Rings = new[] { new RingInteractable() };
+        TaskScene.StealItems = new[] { new StealInteractable { GameGoal = GameGoal.StealReservedSign } };
 
         // Force distinct replaceable slots in the native drawing order. Leave role, map and style rolls alone.
         int firstRange = Game.GetPickableGoals().Count - (original.Length - slots.Length) + 1;
@@ -318,9 +326,10 @@ internal static partial class Scenarios
             };
             TaskScene.Scanning = type => searched |= type == typeof(MicrowaveTimerInteractable) ? 1 :
                 type == typeof(ClogToiletInteractable) || type == typeof(Cloggable) ? 2 :
+                type == typeof(StealInteractable) || type == typeof(RingInteractable) ? 4 :
                 type == typeof(BigRotatingDoorInteractable) || type == typeof(CandleInteractable) ||
-                type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 4 : 0;
-            for (int mask = 0; mask < 4; mask++)
+                type == typeof(BeerTapGoal) || type == typeof(SinkOverflow) ? 8 : 0;
+            for (int mask = 0; mask < 8; mask++)
             {
                 for (int i = 0; i < cards.Length; i++)
                     options[i].Value = (mask & (1 << i)) != 0;
@@ -342,6 +351,7 @@ internal static partial class Scenarios
             Require(calls == 0 && searched == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)) &&
                 options.All(o => o.Value), "the master skips all selected tasks without erasing the selection");
             master.Value = true;
+            options[2].Value = false;
             var conflict = original.ToArray();
             conflict[4] = GameGoal.ClogToiletMale;
             calls = searched = 0;
@@ -361,6 +371,8 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = null;
             TaskScene.Scanning = null;
             TaskScene.Paper[0].Item.IsSpawned = true;
+            TaskScene.Rings = Array.Empty<RingInteractable>();
+            TaskScene.StealItems = Array.Empty<StealInteractable>();
             master.Value = true;
             foreach (var option in options)
                 option.Value = true;
@@ -370,9 +382,11 @@ internal static partial class Scenarios
     private static void CheckGoalPriority()
     {
         var priority = MatchOption("GoalPriority");
-        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets") };
+        var options = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalHeist") };
         var saved = options.Select(o => o.Value).ToArray();
-        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks };
+        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks, Heist };
+        TaskScene.Rings = new[] { new RingInteractable() };
+        TaskScene.StealItems = new[] { new StealInteractable { GameGoal = GameGoal.StealReservedSign } };
         TaskScene.Sinks = new[] { new SinkOverflow(Location.Kitchen, 6001), new SinkOverflow(Location.RestRoom, 6002) };
         GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
         TaskScene.Bars = new[] { Bar() };
@@ -392,10 +406,12 @@ internal static partial class Scenarios
                     Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3,
                     $"priority mask {mask} respects the reserved tape, safe, spare and opening budget");
             }
-            for (int mask = 0; mask < 4; mask++)
+            // Bit 6 selects heist. Bits 2–5 belong to the four retired experiments.
+            foreach (int mask in new[] { 0, 1, 2, 3, 64, 65, 66, 67 })
             {
-                for (int i = 0; i < options.Length; i++)
-                    options[i].Value = (mask & (1 << i)) != 0;
+                options[0].Value = (mask & 1) != 0;
+                options[1].Value = (mask & 2) != 0;
+                options[2].Value = (mask & 64) != 0;
                 BeginServiceRound(stock);
                 CheckOpening(mask);
                 // Even a stale caller passing all four retired bits must stay within the live subset.
@@ -404,6 +420,7 @@ internal static partial class Scenarios
                 CheckOpening(mask);
             }
             // Keep the historical six-card combinations isolated from actual host presets.
+            options[2].Value = false;
             for (int mask = 0; mask < 64; mask++)
             {
                 BeginExperimentalRound(mask | Priority, stock);
@@ -481,10 +498,178 @@ internal static partial class Scenarios
             TaskScene.Sinks = Array.Empty<SinkOverflow>();
             TaskScene.Bars = Array.Empty<BeerTapGoal>();
             TaskScene.Candles = Array.Empty<CandleInteractable>();
+            TaskScene.Rings = Array.Empty<RingInteractable>();
+            TaskScene.StealItems = Array.Empty<StealInteractable>();
             MatchOption("Enabled").Value = true;
             priority.Value = false;
             for (int i = 0; i < options.Length; i++)
                 options[i].Value = saved[i];
+        }
+    }
+
+    private static void CheckHeist()
+    {
+        var ring = new RingInteractable();
+        var sign = new StealInteractable { GameGoal = GameGoal.StealReservedSign };
+        sign.transform.position.x = 5;
+        TaskScene.Rings = new[] { ring };
+        TaskScene.StealItems = new[] { sign };
+        var stock = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
+        var priority = MatchOption("GoalPriority");
+        var goalLock = MatchOption("GoalLock");
+        var seconds = HostTimer("GoalLockSeconds");
+        string language = SokLoc.instance.CurrentLanguage;
+        string Brief() => PlanElement.GetGoalText(Heist, true, false);
+        void OriginalOnly(string reason)
+        {
+            BeginServiceRound(stock);
+            Require(Game.ChosenGoals.SequenceEqual(stock.Select(goal => (int)goal)), reason);
+        }
+        try
+        {
+            MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = false;
+            priority.Value = true;
+            UnityEngine.Random.PickLast = true;
+            foreach (var single in new[] { GameGoal.StealRing, GameGoal.StealReservedSign })
+            {
+                BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, single);
+                Require(!Game.ChosenGoalsContains(Heist) && !ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
+                    $"even a spare {single} excludes heist and keeps both pickups hidden");
+                BeginServiceRound(single, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape);
+                Require(!Game.ChosenGoalsContains(Heist) && ring.CanBeInteractedBy(Runner) == (single == GameGoal.StealRing) &&
+                    sign.CanBeInteractedBy(Runner) == (single == GameGoal.StealReservedSign),
+                    $"a native {single} alone permits only the selected pickup");
+                Game.SettleGoals(single);
+                Require(Game.RestaurantRatingVar.Value == 2 && Game.GoalCompleted(single), "a stock theft still costs one star");
+            }
+            ring.IsSpawned = false;
+            OriginalOnly("a missing ring cannot supply heist");
+            ring.IsSpawned = true;
+            sign.HoldableByRat = false;
+            OriginalOnly("an unusable sign cannot supply heist");
+            sign.HoldableByRat = true;
+            var spare = new StealInteractable { GameGoal = GameGoal.StealRing };
+            TaskScene.StealItems = new[] { sign, spare };
+            OriginalOnly("duplicate rings cannot supply a unique pair");
+            TaskScene.StealItems = new[] { sign };
+            OpenServiceRound(stock, "0.0.29");
+            Require(!Game.ChosenGoalsContains(Heist), "a previous version prevents even a priority heist draw");
+            BeginServiceRound(stock);
+            UnityEngine.Random.PickLast = false;
+            Require(Game.ChosenGoals.SequenceEqual(new[] { (int)stock[0], (int)Heist, (int)stock[2], (int)stock[3] }) &&
+                Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3 && Heist.GetGoalLocation() == Location.Multiple,
+                "priority heist replaces one opening goal without changing the budget, safe, tape or spare");
+            Require(ring.CanBeInteractedBy(Runner) && sign.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Chef) &&
+                !Game.GoalIsActive(GameGoal.StealRing) && !Game.GoalIsActive(GameGoal.StealReservedSign) &&
+                Brief().Contains("偷回戒指和预订牌 0/2") && PlanElement.GetGoalText(Heist, false, true).Contains("MainRestaurant") &&
+                TaskScene.Nearest(Heist, Vector3.zero) == ring && TaskScene.Nearest(Heist, sign.transform.position) == sign,
+                "both stock pickup gates open for rats without activating either single goal");
+            var plan = new PlanElement { MyGoal = Heist };
+            plan.Update();
+            ring.StartInteract(Runner);
+            ring.Update();
+            Require(ring.HeldBy == Runner && ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
+                "the carrier can drop the ring but cannot pick up the sign with full hands");
+            ring.Drop(Runner);
+            ring.InNest = true;
+            SettleService();
+            plan.Update();
+            plan.Update();
+            Require(ring.Drops == 1 && !Runner.HeldObject && Game.RestaurantRatingVar.Value == 3 && Game.GoalCredits.Count == 0 &&
+                Brief().Contains("把预订牌偷回鼠窝 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign && plan.Updates == 2,
+                "the first trip frees the rat, updates the card once and directs the scout to the sign without scoring");
+            sign.StartInteract(Runner);
+            sign.Update();
+            sign.Drop(Runner);
+            sign.InNest = true;
+            SettleService();
+            SettleService();
+            Require(sign.Drops == 1 && Game.RestaurantRatingVar.Value == 2 && Game.GoalCountVar.Value == 3 &&
+                Game.GoalCredits.Single() == (Heist, Runner.OwnerClientId) && Game.GoalCompleted(Heist) &&
+                Brief().Contains("2/2") && TaskScene.Nearest(Heist, Vector3.zero) == null,
+                "one rat making two trips earns exactly one credit and removes one star");
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            S.Terms["label_game_goals_left"] = "[amount] left";
+            screen.ShowGoalCompletedMessage(Heist, 2, "Rat A");
+            Require(screen.CompletedText.Contains("Rat A送回了最后一件") && screen.RemainingText == "2 left",
+                "the completion message keeps the last courier and native remaining count");
+
+            ring.InNest = sign.InNest = false;
+            priority.Value = false;
+            goalLock.Value = true;
+            seconds.Value = 2;
+            BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Heist, GameGoal.OpenSafe);
+            goalLock.Value = false;
+            seconds.Value = 30;
+            Require(!ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner) &&
+                TaskScene.Nearest(Heist, Vector3.zero) == null && Brief().Contains("0/2"),
+                "a new hidden card clears the previous completion and grants neither pickup nor scout guidance");
+            Game.SettleGoals(GameGoal.RingBell);
+            CheckGoalHints((ring, 2), (sign, 2));
+            int starts = ring.Starts;
+            ring.StartInteract(Runner);
+            sign.InNest = true;
+            SettleService();
+            Require(ring.Starts == starts && Brief().Contains("0/2"), "the host freezes both pickup and progress during goal lock");
+            Tick(Time.time + 2);
+            SettleService();
+            Require(Brief().Contains("把戒指偷回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring,
+                "sign first directs the scout to the ring after unlocking");
+            sign.InNest = false;
+            SettleService();
+            Require(Brief().Contains("0/2"), "a removed item immediately stops counting");
+            ring.InNest = true;
+            SettleService();
+            Require(Game.RestaurantRatingVar.Value == 2 && !Game.GoalCompleted(Heist),
+                "visiting the nest at separate times cannot score");
+            sign.LastHeldBy = Fighter;
+            sign.InNest = true;
+            Tick(Time.time + .125f);
+            Require(Brief().Contains("2/2") && !Game.GoalCompleted(Heist), "a full nest awaits native settlement");
+            sign.InNest = false;
+            SettleService();
+            Require(Game.RestaurantRatingVar.Value == 2 && Game.GoalCredits.Count == 0 && Brief().Contains("1/2"),
+                "losing the sign between the update and the native check cancels the pending star");
+            sign.InNest = true;
+            SettleService();
+            Require(Game.GoalCredits.Single() == (Heist, Fighter.OwnerClientId) && Game.RestaurantRatingVar.Value == 1,
+                "the second courier receives the team's only credit");
+
+            ring.InNest = sign.InNest = false;
+            BeginServiceRound(stock);
+            ring.InNest = sign.InNest = true;
+            SettleService();
+            ring.InNest = sign.InNest = false;
+            SettleService();
+            Require(Game.GoalCredits.Single() == (Heist, Fighter.OwnerClientId) && Game.RestaurantRatingVar.Value == 2 &&
+                Brief().Contains("2/2"), "same-frame deliveries credit the sign carrier once and settled progress stays complete");
+
+            TaskScene.Rings = Array.Empty<RingInteractable>();
+            TaskScene.StealItems = new[] { sign, spare };
+            BeginServiceRound(stock);
+            Require(spare.CanBeInteractedBy(Runner) && Brief().Contains("0/2"), "an alternate stock ring binds after the restart");
+            spare.InNest = true;
+            SettleService();
+            AsGuest(Fighter, messages =>
+            {
+                SokLoc.instance.CurrentLanguage = "English";
+                Require(Brief().Contains("reserved sign to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
+                    sign.CanBeInteractedBy(Fighter), "the guest reads the native item positions and sees the remaining pickup");
+                sign.InNest = true;
+                Require(Brief().Contains("2/2") && !Game.GoalIsCompleteNow(Heist) && Game.GoalCredits.Count == 0 &&
+                    Game.RestaurantRatingVar.Value == 3 && messages.Sent.Count == 0,
+                    "the guest can display both items without claiming a star or sending a score");
+            });
+        }
+        finally
+        {
+            SokLoc.instance.CurrentLanguage = language;
+            S.Terms.Remove("label_game_goals_left");
+            TaskScene.Rings = Array.Empty<RingInteractable>();
+            TaskScene.StealItems = Array.Empty<StealInteractable>();
+            UnityEngine.Random.PickLast = priority.Value = goalLock.Value = false;
+            seconds.Value = 30;
+            MatchOption("GoalOvens").Value = MatchOption("GoalToilets").Value = true;
         }
     }
 
@@ -504,8 +689,8 @@ internal static partial class Scenarios
             var native = (GameGoal[])Enum.GetValues(typeof(GameGoal));
             var pickable = Game.GetPickableGoals();
             Require(pickable.Count == 18 && pickable.SequenceEqual(native.Where(g => g != GameGoal.SetOffTraps)) &&
-                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets })),
-                "the live cache registers just the two approved cards in addition to stock and keeps all 18 pickable goals");
+                Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist })),
+                "the live cache registers three approved cards in addition to stock and keeps all 18 pickable goals");
             foreach (var goal in stale)
                 Require(PlanElement.GetGoalText(goal, false, false) == goal.ToString() &&
                     TaskScene.Nearest(goal, Vector3.zero) == null,

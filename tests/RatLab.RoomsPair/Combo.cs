@@ -276,7 +276,7 @@ public sealed partial class TrioProbe
         var altar = Object.FindAnyObjectByType<Pentagram>();
         Require(_bell && _bell.IsSpawned && Vector3.Distance(_bell.transform.position, expected) < .012f &&
             Vector3.Distance(_bell.AlertTransform.position, expected) < .5f && _bell.RingTimesVar.Value == 0 &&
-            Game.ChosenGoals.Count == 5 && !Enumerable.Range(1001, 5).Any(Game.ChosenGoals.Contains) &&
+            Game.ChosenGoals.Count == 5 && !Enumerable.Range(1001, 7).Any(Game.ChosenGoals.Contains) &&
             Game.GoalCountVar.Value == 4 && Game.RestaurantRatingVar.Value == 4 &&
             Points() == 0 && (enabled || Placement == 0), "unmodified four-star five-card goal pool and expected native bell");
         int tv = enabled ? ComboSite(9) : 0, phone = enabled ? ComboSite(2) : 0;

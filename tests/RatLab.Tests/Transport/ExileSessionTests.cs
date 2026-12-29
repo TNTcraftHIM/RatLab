@@ -1,0 +1,192 @@
+using System;
+using RatLab.Advanced;
+using Unity.Netcode;
+using Xunit;
+
+namespace RatLab.Tests.Transport;
+
+public partial class SessionTests
+{
+    private static ExileState Banishment => new()
+    {
+        Kind = ExileKind.Rope,
+        Seed = 0xabcdef01,
+        Chef = 0,
+        Rat = (1ul << 48) + 33,
+        Until = 130.25,
+        RatX = -3.75f,
+        RatY = .125f,
+        RatZ = 28,
+        RatYaw = -180
+    };
+    private static ExileReport Entered => new()
+    {
+        Rat = Banishment.Rat, Until = Banishment.Until, Event = ExileEvent.Entered
+    };
+
+    [Fact]
+    public void ReportsRequireTheLiveRoleSessionAndActualSendingConnection()
+    {
+        Session.RequestExile(Entered);
+        Assert.Empty(Plugin.ExileRequests);
+        uint epoch = StartHostRound();
+        var wire = Encode(epoch, Entered);
+        Bus.Inject(7, wire, PreviousChannel);
+        Bus.Inject(7, wire[..^1]);
+        Bus.Inject(7, [.. wire, 0]);
+        Bus.Inject(0, wire);
+        Bus.Inject(9, wire);
+        Bus.Inject(7, Encode(epoch ^ 1, Entered));
+        Assert.Empty(Plugin.ExileRequests);
+        Session.RequestExile(Entered);
+        Bus.Inject(7, wire);
+        Assert.Equal(new[] { (0ul, Entered), (7ul, Entered) }, Plugin.ExileRequests);
+        Assert.Empty(Bus.Sent);
+        _net.Disconnect(7);
+        Bus.Inject(7, wire);
+        _net.ConnectedClients.Add(7, new object());
+        Session.BeginMatch(true);
+        Bus.Inject(7, wire);
+        GameManager.instance.CurrentGameResult.Value = GameResult.Over;
+        Session.RequestExile(Entered);
+        Bus.Inject(7, Encode(Session.Epoch, Entered));
+        Assert.Equal(2, Plugin.ExileRequests.Count);
+    }
+
+    [Fact]
+    public void MalformedProgressCannotLeaveEitherEndpointOrReachTheHost()
+    {
+        uint epoch = StartHostRound();
+        ExileReport[] invalid =
+        [
+            default, Entered with { Event = ExileEvent.None }, Entered with { Event = (ExileEvent)6 },
+            Entered with { Until = 0 }, Entered with { Until = -1 }, Entered with { Until = double.NaN },
+            Entered with { Until = double.PositiveInfinity }, Entered with { Misses = 1 },
+            Entered with { Event = ExileEvent.Miss }, Entered with { Event = ExileEvent.Miss, Misses = 4 },
+            Entered with { Event = ExileEvent.Won, Misses = 3 }, Entered with { Event = ExileEvent.Fell, Misses = 2 },
+            Entered with { Event = ExileEvent.Fell, Misses = 4 }, Entered with { Event = ExileEvent.Cancelled, Misses = 1 }
+        ];
+        foreach (var report in invalid)
+        {
+            Session.RequestExile(report);
+            Bus.Inject(7, Encode(epoch, report));
+        }
+        Assert.Empty(Plugin.ExileRequests);
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match with { Actor = Banishment.Rat, Exile = Banishment }));
+        foreach (var report in invalid)
+            Session.RequestExile(report);
+        Assert.Empty(Bus.Sent);
+    }
+
+    [Fact]
+    public void ClientReportsOnlyItsBodyDeadlineEventAndCumulativeMissCount()
+    {
+        SetClient();
+        ChangeState(GameState.InGame);
+        Session.RequestExile(Entered);
+        Bus.Inject(0, Encode(81, Entered));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Empty(Bus.Sent);
+        Bus.Inject(0, Encode(81, Match with { Actor = Banishment.Rat, Exile = Banishment }));
+        var progress = Entered with { Event = ExileEvent.Miss, Misses = 2 };
+        Session.RequestExile(progress);
+        _net.Disconnect(0);
+        Session.RequestExile(progress);
+        var packet = Assert.Single(Bus.Sent);
+        Assert.Equal(NetworkManager.ServerClientId, packet.Id);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+        Assert.Equal(TestProtocol.Channel, packet.Channel);
+        Assert.Equal(22, packet.Bytes.Length);
+        Assert.Equal(81u, BitConverter.ToUInt32(packet.Bytes, 0));
+        Assert.Equal(Banishment.Rat, BitConverter.ToUInt64(packet.Bytes, 4));
+        Assert.Equal(Banishment.Until, BitConverter.ToDouble(packet.Bytes, 12));
+        Assert.Equal((byte)ExileEvent.Miss, packet.Bytes[20]);
+        Assert.Equal(2, packet.Bytes[21]);
+        Assert.Empty(Plugin.ExileRequests);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChefRatAndBystanderReceiveTheSameChallengeAndReturnPoint(bool order)
+    {
+        uint epoch = StartHostRound();
+        var state = order ? Banishment with { Kind = ExileKind.Order, Chef = 33, Rat = 0 } : Banishment;
+        Frame[] frames =
+        [
+            Match with { Actor = state.Chef, Job = Job.Chef, Style = ChefStyle.Exile, Exile = state },
+            Match with { Actor = state.Rat, Job = Job.None, Exile = state },
+            Match with { Actor = 77, Exile = state },
+            Match with { Actor = 77 }
+        ];
+        foreach (var frame in frames)
+        {
+            Session.Send(0, frame);
+            Session.Send(7, frame);
+        }
+        Assert.Equal(frames, LocalView.Received);
+        Assert.Equal(frames.Length, Bus.Sent.Count);
+        var wire = Bus.Sent[0].Bytes;
+        Assert.Equal(FrameBytes, wire.Length);
+        Assert.Equal(new byte[66], wire[234..300]);
+        Assert.Equal((byte)state.Kind, wire[300]);
+        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 301));
+        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 305));
+        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 313));
+        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 321));
+        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 329));
+        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 333));
+        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 337));
+        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 341));
+        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[300..]);
+        LocalView.Received.Clear();
+        ReconnectAsClient();
+        foreach (var packet in Bus.Sent)
+            Bus.Inject(0, packet.Bytes);
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(frames, LocalView.Received);
+    }
+
+    [Fact]
+    public void BrokenOrConflictingChallengesCannotStartReplaceOrCloseASession()
+    {
+        uint epoch = StartHostRound();
+        ExileState[] broken =
+        [
+            Banishment with { Kind = ExileKind.None }, Banishment with { Kind = (ExileKind)3 },
+            Banishment with { Chef = Banishment.Rat }, Banishment with { Seed = 0 }, Banishment with { Until = 0 },
+            Banishment with { Until = double.NaN }, Banishment with { Until = double.PositiveInfinity },
+            Banishment with { RatX = float.NaN }, Banishment with { RatY = float.NegativeInfinity },
+            Banishment with { RatZ = float.PositiveInfinity }, Banishment with { RatYaw = 361 },
+            Banishment with { RatYaw = -361 }, Banishment with { RatYaw = float.NaN },
+            new ExileState { Seed = 1 }, new ExileState { RatYaw = 90 }
+        ];
+        var live = Match with { Actor = Banishment.Rat, Exile = Banishment };
+        Frame[] invalid =
+        [
+            live with { Job = Job.Ghost }, live with { Job = Job.Mole, MoleOwnerPlusOne = 8 },
+            live with { Actor = Banishment.Chef }, live with { Job = Job.Chef, Style = ChefStyle.Exile },
+            live with { Actor = Banishment.Chef, Job = Job.Chef, Style = ChefStyle.Hunter },
+            live with { Style = ChefStyle.Exile }, live with { Duel = Arena },
+            live with { Duel = Arena with { Phase = DuelPhase.Cancelled } }, new Frame { Exile = Banishment }
+        ];
+        void TryInvalid(Action<Frame> send)
+        {
+            foreach (var state in broken)
+                send(live with { Exile = state });
+            foreach (var frame in invalid)
+                send(frame);
+        }
+        TryInvalid(frame => { Session.Send(0, frame); Session.Send(7, frame); });
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(LocalView.Received);
+        ReconnectAsClient();
+        TryInvalid(frame => Bus.Inject(0, Encode(epoch, frame)));
+        Assert.Equal(0u, Session.Epoch);
+        Bus.Inject(0, Encode(epoch, live));
+        TryInvalid(frame => Bus.Inject(0, Encode(epoch, frame)));
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(live, Assert.Single(LocalView.Received));
+    }
+}

@@ -98,7 +98,7 @@ public sealed partial class TrioProbe
         if (n == FrameBytes)
         {
             _frames++;
-            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0;
+            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0 || data.Skip(p + 234).Any(b => b != 0);
             if (I(20) == 1)
             {
                 byte level = data[p + 228];
@@ -440,7 +440,7 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v29 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v30 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

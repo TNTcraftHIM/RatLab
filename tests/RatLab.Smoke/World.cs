@@ -289,6 +289,8 @@ public class PickUpInteractable : Interactable
     public bool TryGetComponent<T>(out T value) where T : class =>
         (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T) != null;
     public bool HoldableByRat = true, HoldableByChef = true;
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        po && !po.HeldObject && (po is RatController ? HoldableByRat : po is ChefController && HoldableByChef);
     public string ItemId;
     public PlayerController LastHeldBy;
     public void DespawnServerRpc()
@@ -373,6 +375,23 @@ public class PickUpInteractable : Interactable
 public class StealInteractable : PickUpInteractable, IGameGoalObject
 {
     public GameGoal GameGoal { get; set; }
+    public bool InNest;
+    public bool IsInNest() => InNest;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        HeldBy || GameManager.instance.GoalIsActive(GameGoal) && po is not ChefController && po is not GhostController &&
+        base.CanBeInteractedBy(po);
+}
+// The stock classes have separate goal checks. Keep both call sites for the real Harmony patches.
+public class RingInteractable : PickUpInteractable, IGameGoalObject
+{
+    public GameGoal GameGoal => GameGoal.StealRing;
+    public bool InNest;
+    public bool IsInNest() => InNest;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        HeldBy || GameManager.instance.GoalIsActive(GameGoal.StealRing) && po is not ChefController && po is not GhostController &&
+        base.CanBeInteractedBy(po);
 }
 public class RatPoison : PickUpInteractable { }
 
@@ -445,6 +464,7 @@ public class RatController : PlayerController
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
     public int Teleports;
+    public int BodyMoves;
     private (Vector3 Point, Quaternion Rotation)? _delayedTeleport;
     public void MoveToCageClientRpc(Vector3 position, Quaternion rotation)
     {
@@ -461,6 +481,7 @@ public class RatController : PlayerController
     }
     public void TeleportTo(Vector3 position, Quaternion rotation)
     {
+        BodyMoves++;
         Velocity = Vector3.zero;
         CharacterController.transform.position = position;
         FirstPersonCameraPosition.rotation = rotation;

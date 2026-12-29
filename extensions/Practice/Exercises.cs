@@ -623,7 +623,7 @@ internal static partial class Exercises
         }
         if (course == Course.Flight)
         {
-            FaceRat(Rat, new Vector3(-3.6f, 1.8f, -5f), new Vector3(-1f, .9f, -5f));
+            FaceRat(Rat, new Vector3(-3.6f, 1.8f, -5f), new Vector3(-1f, 1.8f, -5f));
             return;
         }
         if (course == Course.Spirit && Projection.Active)

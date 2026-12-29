@@ -18,7 +18,8 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
         [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete",
         [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete",
-        [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete"
+        [$"gamegoal_{ServiceTask.Sinks}_completed"] = "sinks.complete",
+        [$"gamegoal_{ServiceTask.Heist}_completed"] = "heist.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -65,9 +66,12 @@ internal static class TaskBook
     }
 
     // 三只酒头由原版同步，酒量由房主同步。用低两位区分同一格内的开关变化，任务书和侦察标记同步刷新。
-    internal static int DisplayRevision(GameGoal goal) => goal == ServiceTask.Pour
-        ? (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount
-        : ServiceTask.Status(goal);
+    internal static int DisplayRevision(GameGoal goal) => goal switch
+    {
+        ServiceTask.Pour => (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount,
+        ServiceTask.Heist => (Seating.Site(Restaurant.Layout, 3) << 2) | ServiceTask.Status(goal),
+        _ => ServiceTask.Status(goal)
+    };
 
     // 每个编号在一局最多抽到一次。只有状态变化才让原版重写卡片和短清单。
     [HarmonyPrefix, HarmonyPatch(typeof(PlanElement), "Update")]
@@ -94,7 +98,7 @@ internal static class TaskBook
     {
         __result = goal switch
         {
-            ServiceTask.Ovens or ServiceTask.Sinks => Location.Multiple,
+            ServiceTask.Ovens or ServiceTask.Sinks or ServiceTask.Heist => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles => Location.MainRestaurant,
@@ -115,13 +119,15 @@ internal static class TaskBook
             status = TaskProgress.ToiletsDone;
         if (completed && goal == ServiceTask.Doors)
             status = 9;
-        if (completed && goal == ServiceTask.Candles)
+        if (completed && goal is ServiceTask.Candles or ServiceTask.Heist)
             status = 3;
         if (completed && goal == ServiceTask.Pour)
             status = MeteredPour.Complete;
         if (completed && goal == ServiceTask.Sinks)
             status = FaucetHold.Seconds << 2;
         __result = "• " + Caption(goal, status, preferShort && !completed);
+        if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ServiceTask.Revealed(goal))
+            __result += " <size=70%>· " + HeistClue(status) + "</size>";
         if (addLocation && goal == ServiceTask.Candles)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
@@ -129,6 +135,16 @@ internal static class TaskBook
             status is 0 or (int)OvenProgress.Idle or 9)
             __result += " <size=70%>(" + Copy["ovens.rooms"] + ")</size>";
         return false;
+    }
+
+    // 组合任务不再单独揭晓原版戒指任务。戒指盒换到 12 号桌时，起点随之改为大堂。
+    private static string HeistClue(int status)
+    {
+        var sign = GameGoal.StealReservedSign.GetGoalLocation();
+        var ring = Seating.Site(Restaurant.Layout, 3) == 12 ? Location.MainRestaurant : GameGoal.StealRing.GetGoalLocation();
+        return status == 0 && ring != sign
+            ? Copy.Format("heist.starts", ring.TranslateEnum(), sign.TranslateEnum())
+            : Copy.Format("heist.start", (status == 1 ? sign : ring).TranslateEnum());
     }
 
     // 两侧分别计数。只满一侧时，任务书、短清单和侦察标记都指向另一侧。
@@ -185,6 +201,10 @@ internal static class TaskBook
         (ServiceTask.Ovens, (int)OvenProgress.Done) => Copy["ovens.ready"],
         (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
         (ServiceTask.Toilets, _) => Toilets(status, brief),
+        (ServiceTask.Heist, 1) => Copy["heist.sign"],
+        (ServiceTask.Heist, 2) => Copy["heist.ring"],
+        (ServiceTask.Heist, 3) => Copy["heist.ready"],
+        (ServiceTask.Heist, _) => Copy[brief ? "heist.short" : "heist.plan"],
         (ServiceTask.Pour, _) => Pour(status, brief),
         (ServiceTask.Sinks, _) => Sinks(status, brief),
         (ServiceTask.Candles, 1) => Copy["candles.long"],

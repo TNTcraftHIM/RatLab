@@ -34,14 +34,15 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 300 || _round is not (1 or 2 or 3))
+        if (Host || reader.Length - reader.Position != 345 || _round is not (1 or 2 or 3))
             return;
         var data = reader.ToArray();
         int pos = reader.Position;
         int phase = BitConverter.ToInt32(data, pos + 20);
         if (phase == 0)
             return;
-        if (phase != 2 || data[pos + 233] != 0 || BitConverter.ToInt32(data, pos + 24) != 0 ||
+        if (phase != 2 || data[pos + 233] != 0 || data.Skip(pos + 234).Any(b => b != 0) ||
+            BitConverter.ToInt32(data, pos + 24) != 0 ||
             BitConverter.ToUInt64(data, pos + 72) != 0 ||
             BitConverter.ToInt32(data, pos + 100) != 5 || BitConverter.ToInt32(data, pos + 104) != 0 ||
             BitConverter.ToSingle(data, pos + 229) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
@@ -103,11 +104,13 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶" };
+        string[] keys = { "GoalOvens", "GoalToilets", "GoalHeist" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "偷走戒指和预订牌" };
+        // Bits 2 through 5 remain reserved for retired tasks.
+        int[] bits = { 1, 2, 64 };
         string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
-        foreach (int mask in PaperRound ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 3 })
+        foreach (int mask in PaperRound ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 64, 67, PoolMask })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");
@@ -121,7 +124,7 @@ public sealed partial class TrioProbe
                     {
                         if (!config.TryGetEntry<bool>("Match", keys[i], out var entry))
                             throw new InvalidOperationException(keys[i]);
-                        entry.Value = (mask & 1 << i) != 0;
+                        entry.Value = (mask & bits[i]) != 0;
                     }
                 }
                 finally { config.SaveOnConfigSet = save; }
@@ -136,7 +139,7 @@ public sealed partial class TrioProbe
                     data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
                     data.Contains("B\t任务锁定\t1") && data.Contains("N\t任务锁定（秒）\t3\t1") &&
-                    titles.Select((name, i) => data.Contains($"B\t{name}\t{(mask >> i) & 1}")).All(ok => ok);
+                    titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
             Log($"POOL step={index} enabled={mask} lock=3 priority={(PriorityOpening ? 1 : 0)} retired=0");

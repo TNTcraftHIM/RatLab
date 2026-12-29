@@ -25,14 +25,12 @@ internal struct Flight
     public static float GlideStep(float acceleration, bool sprinting, float dt, in Tuning tuning) =>
         acceleration * ((tuning.GlideSpeed + (sprinting ? tuning.GlideSprint : 0)) / 100f) * dt;
 
-#if RATLAB_PRACTICE
     public bool CanOpen(float airborne, float energy)
     {
         if (energy <= 0f)
             Exhausted = true;
         return !Exhausted && airborne > GroundGrace;
     }
-#endif
 
     // 直接沿用原版冲刺一整条体力能维持的时长。原版已扣过的部分不重复收取。
     public float SpendClimb(float before, float after, float dt, float sprintDuration) =>
@@ -54,16 +52,10 @@ internal struct Flight
             _wallX = _wallZ = 0;
     }
 
-#if RATLAB_PRACTICE
     public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY,
         bool rose = false)
     {
         if (grounded || (vertical >= 0f && !rose))
-#else
-    public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY)
-    {
-        if (grounded || vertical >= 0f)
-#endif
             return false;
         startJumpY = height;
         return true;
@@ -71,12 +63,9 @@ internal struct Flight
 
     public bool LimitDescent(ref float y, float gravity, float dt, float airborne, float energy)
     {
-        if (energy <= 0f)
-            Exhausted = true;
-
         // 原版保留 0.2 秒离地起跳宽限。y 是每步位移，原版稍后还会扣除重力。
         float floor = -Math.Max(0f, DescentPerSecond - gravity) * dt;
-        if (Exhausted || airborne <= GroundGrace || y >= floor)
+        if (!CanOpen(airborne, energy) || y >= floor)
             return false;
         y = floor;
         return true;

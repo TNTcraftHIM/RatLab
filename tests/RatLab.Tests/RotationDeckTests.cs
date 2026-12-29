@@ -61,10 +61,10 @@ public class RotationDeckTests
     }
 
     [Fact]
-    public void DefaultRotationKeepsTheEightOriginalSkills()
+    public void DefaultRotationIncludesWispAndTheEightOriginalSkills()
     {
         var roster = new[] { Job.Wildcard, Job.None };
-        var expected = Skills.Where(job => job != Job.Wisp).OrderBy(job => job).ToArray();
+        var expected = Skills.OrderBy(job => job).ToArray();
         var openings = Enumerable.Range(0, expected.Length).Select(index =>
             new RotationDeck(roster, null, limit =>
             {

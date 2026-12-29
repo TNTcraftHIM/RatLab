@@ -1,13 +1,13 @@
+using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
-// 两种放逐共用同一只餐厅鼠和离场影子，失误即时扣饱食度。
+// 两种放逐共用同一只餐厅鼠和离场影子，练习时失误立即扣饱食度。
 internal static class ExileRound
 {
-    internal const float Seconds = 30f;
-    private const float MissCost = .20f;
+    internal const float Seconds = ExileState.Seconds;
     internal static Vector3 Origin { get; private set; }
     internal static float Remaining { get; private set; }
     internal static RatController Rat { get; private set; }
@@ -38,7 +38,7 @@ internal static class ExileRound
 
     // 饱食度可以归零。原版继续累计饥饿时间，放逐不干预计时。
     internal static void Spend(int misses) =>
-        Rat.HungerAmountVar.Value = Mathf.Max(0f, Rat.HungerAmountVar.Value - misses * MissCost);
+        Rat.HungerAmountVar.Value = Mathf.Max(0f, Rat.HungerAmountVar.Value - misses * ExileState.MissCost);
 
     internal static void Return(bool escaped)
     {

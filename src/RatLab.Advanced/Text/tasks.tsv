@@ -13,6 +13,14 @@ toilets.female	去女厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Women's toilet · M
 toilets.male	去男厕丢纸团 · 男 {0}/{2} 女 {1}/{2}	Men's toilet · Men {0}/{2} · Women {1}/{2}
 toilets.ready	两边马桶已堵 · 男 {0}/{2} 女 {1}/{2}	Both clogged · Men {0}/{2} · Women {1}/{2}
 toilets.complete	{0}堵住了男、女厕的马桶！	{0} clogged both toilets!
+heist.plan	把戒指和预订牌都偷回鼠窝 0/2	Bring the ring and reserved sign back to the nest 0/2
+heist.short	偷回戒指和预订牌 0/2	Steal the ring and reserved sign 0/2
+heist.sign	把预订牌偷回鼠窝 1/2	Bring the reserved sign to the nest 1/2
+heist.ring	把戒指偷回鼠窝 1/2	Bring the ring to the nest 1/2
+heist.starts	起点 · 戒指在{0}，预订牌在{1}	Ring starts in {0}, sign in {1}
+heist.start	起点 · {0}	Start · {0}
+heist.ready	戒指和预订牌都在鼠窝 2/2	Ring and reserved sign in the nest 2/2
+heist.complete	{0}送回了最后一件，戒指和预订牌都到齐了！	{0} brought back the last item! The ring and reserved sign are both in the nest!
 doors.plan	厨房东、北、西门任选两扇，连续留缝 8 秒。换门重计	Keep the same two kitchen doors ajar for 8s (east, north or west)
 doors.short	让两扇厨房门留缝 8 秒 · 0/2	Keep 2 kitchen doors ajar for 8s · 0/2
 doors.another	再开一扇厨房门留缝 1/2	Leave another kitchen door ajar 1/2

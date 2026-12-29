@@ -3,7 +3,7 @@ rooms.title	自定义地图挑战	Custom map challenge
 rooms.note	2–4 人，真人单厨。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
 rooms.challenge	短局固定两项任务，不分职业。切回餐厅后沿用原设置。	Challenges use two fixed tasks and no roles. Restaurant settings are saved.
 rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路。	Add a room between the office and storage. Both sides can use it.
-rooms.passage-random	随机加一间房连通办公室和储藏室。传菜间和重排布局需手选。	Add a random room between the office and storage. Select the pantry or a new layout separately.
+rooms.passage-random	从前五种扩建中随机选一间，连通办公室和储藏室。	Add one of the first five rooms at random between the office and storage.
 rooms.pantry-note	老鼠钻东墙的洞进厨房。厨师从办公室或储藏室包抄。	Rats enter the kitchen through the east wall. The chef can flank through the office or storage.
 rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
 rooms.fallback	地图未就绪，本局用原版餐厅。	Map not ready. Using the original restaurant.
@@ -18,7 +18,7 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机整厅重排（7～10）	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random restaurant layout (7–10)
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.sorting	分拣间	Sorting room
@@ -28,9 +28,13 @@ rooms.pantry	传菜间	Service pantry
 rooms.swap	办公室与仓库对调	Swap office and storage
 rooms.dining	前厅长桌横摆	Turn the long table
 rooms.swap-dining	长桌横摆与后场对调	Swap rooms and turn table
+rooms.central	长桌居中	Long table in the center
+rooms.random-reorder	随机整厅重排	Random restaurant layout
 rooms.swap-note	办公室和仓库互换位置，家具和任务点跟着房间走。	The office and storage room trade places, along with their furniture and tasks.
 rooms.dining-note	长桌横摆，双人桌斜着排。可以从前厅两侧绕行。	The long table turns across the room. Skirt the angled tables on either side.
 rooms.swap-dining-note	长桌横摆，双人桌斜着排。办公室和仓库也互换位置。	The long table turns and smaller tables sit at an angle. The office and storage room trade places.
+rooms.central-note	长桌横放在前厅中央，原位摆两张小桌。办公室和仓库互换位置。	The long table moves to the center. Two tables take its place. The office and storage swap.
+rooms.random-reorder-note	每局从四种整厅重排中随机选一张，四张图机会相同。	Each round, the host picks one of the four restaurant layouts at random with equal odds.
 rooms.reorder-rules	2–16 人，真人单厨。照常抽任务，职业和任务数按房主设置。	2–16 players, one human chef. The host sets roles and task count as usual.
 rooms.reorder-settings	重排时不加桌间隔断，保留原来的开洞设置。	The dining divider is off for this layout. Your opening choice is saved.
 rooms.zone	{0} 区	Zone {0}

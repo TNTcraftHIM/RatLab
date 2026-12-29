@@ -31,6 +31,7 @@ try {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','DuelHud.cs','DuelStageRoom.cs','DuelGhost.cs',
+            'ExileGhost.cs','ExileHud.cs','BanishCourse.cs','RopeVisual.cs','OrdersView.cs','OrdersInput.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','TrapPreview.cs',
             'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs'
@@ -39,7 +40,6 @@ try {
             Select-Object -ExpandProperty FullName)
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
-        if ($mod -eq 'Advanced' -and $PracticeFlight) { $paths += "$root/extensions/Practice/GliderAero.cs" }
         # Match the per-assembly manifest names from Directory.Build.props.
         $resources = @(Get-ChildItem -LiteralPath "$root/src/RatLab.$mod/Text" -File -Filter '*.tsv' |
             ForEach-Object { "/resource:$($_.FullName),RatLab.$($_.Name)" })
@@ -51,7 +51,8 @@ try {
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
-        "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs")
+        "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
+        "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
@@ -59,6 +60,7 @@ try {
         "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" "$fixture/DuelScenarios.cs" `
+        "$fixture/ExileScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {
         & .\Run.exe $mask

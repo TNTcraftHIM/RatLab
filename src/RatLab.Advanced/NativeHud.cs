@@ -141,7 +141,7 @@ internal static class HudArt
 [HarmonyPatch]
 internal static partial class NativeHud
 {
-    private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
+    internal static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
     private const string UseControl = "Interact_Use";
     internal static string Unbound => Text["binding.unbound"];
     internal static string MissingBinding => Text["binding.missing"];
@@ -464,9 +464,9 @@ internal static partial class NativeHud
             Build(screen);
         double server = actor.NetworkManager.ServerTime.Time;
         var duel = DrawDuel(state, server);
-        if (duel == DuelPhase.Active || (duel == DuelPhase.Lost && state.Job == Job.Chef))
+        if (Exile.Contains(state.Actor) || duel == DuelPhase.Active || (duel == DuelPhase.Lost && state.Job == Job.Chef))
         {
-            // 双方在房内都不能用技能。回场后只有失手的厨师要等眩晕结束。
+            // 只收起进场者的技能。放逐者留在餐厅，仍能看到自己的冷却和屏息。
             if (_root.gameObject.activeSelf)
             {
                 HideSkills();
@@ -491,6 +491,7 @@ internal static partial class NativeHud
         var shepherd = playing && chef && state.Style == ChefStyle.Shepherd ? actor as ChefController : null;
         var hunter = playing && chef && state.Style == ChefStyle.Hunter ? actor as ChefController : null;
         var gunslinger = playing && chef && state.Style == ChefStyle.Gunslinger ? actor as ChefController : null;
+        var exiler = playing && chef && state.Style == ChefStyle.Exile ? actor as ChefController : null;
         bool recruited = shepherd && state.MoleOwnerPlusOne != 0 && state.Cue != Cue.MoleDown;
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
@@ -499,7 +500,7 @@ internal static partial class NativeHud
         bool hunting = hunter && state.HuntUntil > server;
         bool canAnalyze = hunting && Hunt.CanAnalyze;
         string control = taunt ? "Taunt" : hunting ? (canAnalyze ? UseControl : null) :
-            shepherd || hunter || gunslinger ? "Sprint" : null;
+            shepherd || hunter || gunslinger || exiler ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
             ActionPrompt(null, null);
@@ -632,6 +633,7 @@ internal static partial class NativeHud
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
         bool busy = gunslinger ? duel != DuelPhase.None || !Duel.CanChallenge(gunslinger) :
+            exiler ? !Exile.Ready(exiler) :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
         bool interacting = state.Job == Job.Wisp ? Wisp.Reading(localRat) :
@@ -802,9 +804,10 @@ internal static partial class NativeHud
                 DrawHunter(hunter, state, hunt, following, value, grip, control);
                 return;
             }
-            if (gunslinger)
+            if (gunslinger || exiler)
             {
-                DrawGunslinger(busy, cooling, value, duel);
+                bool ongoing = gunslinger ? duel != DuelPhase.None : state.Exile.Kind != ExileKind.None;
+                DrawChallenge(state.Style, busy, cooling, value, ongoing);
                 return;
             }
             if (shepherd)

@@ -110,6 +110,8 @@ internal sealed class ServiceGoals : System.IDisposable
                 return ServicePour.Tick(out finishedBy);
             case ServiceTask.Sinks:
                 return ServiceSinks.Tick(out finishedBy);
+            case ServiceTask.Heist:
+                return ServiceHeist.Tick(out finishedBy);
             case ServiceTask.Doors:
                 if (_doors == null && ScanDue(ref _nextDoorScan))
                     _doors = FindDoors();

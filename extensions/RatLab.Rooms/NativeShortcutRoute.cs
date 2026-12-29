@@ -1,17 +1,26 @@
 namespace RatLab.Rooms;
 
-// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～19 只重排原件。
+// 4～8、10～14 沿用前五间房，9 只放隔断。15、16 是传菜间，17～20 只重排原件。
 internal static class ShortcutRoute
 {
     internal const int RandomRooms = 5, Pantry = 6, Rooms = Pantry;
-    internal const int FirstReorder = 7, LastReorder = 9;
+    internal const int FirstReorder = 7, LastReorder = 10, RandomReorder = 11;
     private const byte First = 4, Divider = 9, PantryOnly = 15, PantryWithScreen = 16;
-    private const byte ReorderStart = 17, ReorderEnd = 19;
+    private const byte ReorderStart = 17, ReorderEnd = 20;
     internal static bool Restaurant(int code) => code is >= First and <= ReorderEnd;
     internal static bool HasScreen(int code) => code is >= Divider and < PantryOnly or PantryWithScreen;
     internal static bool Passage(int code) => code is >= First and <= PantryWithScreen && code != Divider;
     internal static int ReorderLayout(int code) =>
         code is >= ReorderStart and <= ReorderEnd ? code - ReorderStart + 1 : 0;
+
+    // 房主在本局提议前抽一次。配置里的随机选项不占用线上房型编号。
+    internal static byte Choose(int room, bool screen, System.Func<int, int, int> range) =>
+        Encode(room switch
+        {
+            0 => range(1, RandomRooms + 1),
+            RandomReorder => range(FirstReorder, LastReorder + 1),
+            _ => room
+        }, screen);
 
     internal static byte Encode(int room, bool screen = false) => room switch
     {
@@ -31,7 +40,7 @@ internal static class ShortcutRoute
         _ => throw new System.ArgumentOutOfRangeException(nameof(code))
     };
 
-    // 复核房主当前选择。随机不含传菜间或重排，提议后改回随机也不能沿用这张图。
+    // 复核房主当前选择。随机单间和随机整厅各自只接受本池内已抽出的实际房型。
     internal static bool Selected(int expansion, int screen, int code, int seed)
     {
         if (!Restaurant(code) || seed is < 0 or >= 999984)
@@ -41,6 +50,7 @@ internal static class ShortcutRoute
         {
             0 => room == 0,
             1 => room is >= 1 and <= RandomRooms,
+            RandomReorder + 1 => room is >= FirstReorder and <= LastReorder,
             _ => expansion == room + 1
         };
         if (!match || HasScreen(code) != (screen != 0))

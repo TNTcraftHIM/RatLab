@@ -14,6 +14,8 @@ public static class TaskScene
     public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
     public static BeerTapGoal[] Bars = Array.Empty<BeerTapGoal>();
     public static SinkOverflow[] Sinks = Array.Empty<SinkOverflow>();
+    public static StealInteractable[] StealItems = Array.Empty<StealInteractable>();
+    public static RingInteractable[] Rings = Array.Empty<RingInteractable>();
     public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
@@ -35,6 +37,8 @@ public static class TaskScene
             typeof(T) == typeof(CandleInteractable) ? Candles as T[] :
             typeof(T) == typeof(BeerTapGoal) ? Bars as T[] :
             typeof(T) == typeof(SinkOverflow) ? Sinks as T[] :
+            typeof(T) == typeof(StealInteractable) ? StealItems as T[] :
+            typeof(T) == typeof(RingInteractable) ? Rings as T[] :
             typeof(T) == typeof(PostIt) ? Notes as T[] :
             typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
     }

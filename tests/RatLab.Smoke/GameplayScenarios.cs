@@ -11,9 +11,7 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartAs(920, Job.Glider);
         CheckGlideInput();
-#if RATLAB_PRACTICE
         CheckGlidePitch();
-#endif
         CheckGuestGlide();
         CheckCagedScan();
         CheckScoutCloak();
@@ -106,7 +104,6 @@ internal static partial class Scenarios
             "being held prevents glide acceleration and spending");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         jump.Held = false;
-#if RATLAB_PRACTICE
     }
 
     private static void CheckGlidePitch()
@@ -116,18 +113,16 @@ internal static partial class Scenarios
         var body = Runner.CharacterController;
         var jump = input.PlayerInput.actions["Jump"];
         var saved = (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value);
-        var enabled = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Movement")
-            .GetProperty("PracticeDive", BindingFlags.Static | BindingFlags.NonPublic);
         jump.Held = true;
         input.Move = Vector3.up;
         Runner.InFirstPersonVar.Value = true;
         Runner.SprintAmountVar.Value = .8f;
         Runner.Airborne(.4f, -.06f);
         body.SimulateMovement = true;
-        camera.forward = new Vector3(0, -.8f, .6f);
+        camera.forward = Vector3.forward;
         Runner.PhysicsTick();
-        Require(Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime), "ordinary flight ignores camera pitch");
-        enabled.SetValue(null, true);
+        Require(Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime), "level flight keeps the ordinary sink rate");
+        camera.forward = new Vector3(0, -.8f, .6f);
         // The fixture can apply thrust in world axes. Zero stick isolates the wing and its drag correction.
         Runner.SimulateThrust = true;
         input.Move = default;
@@ -144,22 +139,25 @@ internal static partial class Scenarios
             Runner.PhysicsTick();
         Require(body.velocity.y > 1f && Almost(Runner.SprintAmountVar.Value, before - .0036f * 14),
             "a continuous dive and climb pays once on each actual flight step");
+        camera.forward = Vector3.forward;
+        Runner.PhysicsTick();
+        Require(body.velocity.y > 0 && Almost(Runner.SprintAmountVar.Value, before - .0036f * 15),
+            "looking level during the pull keeps momentum and charges for the rise");
         body.Ceiling = true;
         before = Runner.SprintAmountVar.Value;
         Runner.PhysicsTick();
         Require(Runner.Velocity.y == 0f && Runner.SprintAmountVar.Value > before,
             "a ceiling stops the pull-up without charging another glide");
         body.Ceiling = false;
+        camera.forward = new Vector3(0, .6f, .8f);
         Runner.Airborne(.4f, -.06f);
         Runner.Velocity.z = 15f * Time.fixedDeltaTime;
         body.velocity = default;
         Runner.PhysicsTick();
         Require(body.velocity.y < 0f && body.velocity.z == 0f, "wall pressure cannot buy height");
         body.SimulateMovement = Runner.SimulateThrust = jump.Held = false;
-        enabled.SetValue(null, false);
         (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value) = saved;
         Runner.Velocity = body.velocity = default;
-#endif
     }
 
     private static void CheckGuestGlide()
@@ -170,6 +168,18 @@ internal static partial class Scenarios
         StartRound(922, new[] { Job.Scout, Job.Glider, Job.None, Job.None }, ChefStyle.Listen);
         Skill(nameof(Tuning.GlideSpeed)).Value = 25;
         Skill(nameof(Tuning.GlideSprint)).Value = 45;
+        var camera = GameCamera.instance.transform;
+        var forward = camera.forward;
+        camera.forward = new Vector3(0, -.8f, .6f);
+        InputController.instance.PlayerInput.actions["Jump"].Held = true;
+        Runner.Airborne(.4f, -.06f);
+        Runner.SprintAmountVar.Value = .5f;
+        Runner.PhysicsTick();
+        Draw();
+        Require(!UiProbe.Gliding && Almost(Runner.Velocity.y, -.065f) && Runner.SprintAmountVar.Value > .5f,
+            "a former glider now playing scout cannot dive or spend wing stamina");
+        InputController.instance.PlayerInput.actions["Jump"].Held = false;
+        camera.forward = forward;
         AsGuest(Fighter, messages =>
         {
             var input = InputController.instance;
@@ -179,6 +189,11 @@ internal static partial class Scenarios
             Fighter.PhysicsTick();
             Require(Almost(Fighter.CharacterController.AppliedStep.x, .42f * .10f * Time.fixedDeltaTime),
                 "the remote glide uses the server's opening bonuses even after a settings edit");
+            camera.forward = new Vector3(0, -.8f, .6f);
+            Fighter.CharacterController.velocity = new Vector3(0, -3f, 1.12f);
+            Fighter.PhysicsTick();
+            Require(Fighter.Velocity.y < -.04f, "the guest glider can dive without a practice room");
+            camera.forward = forward;
             Fighter.Velocity = default;
             Fighter.caged = true;
             Fighter.Airborne(.3f, -.1f);

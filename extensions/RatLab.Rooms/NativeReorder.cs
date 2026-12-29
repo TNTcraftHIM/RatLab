@@ -21,14 +21,7 @@ internal static class NativeReorder
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    internal static bool Supports(int layout)
-    {
-#if RATLAB_PRACTICE
-        if (layout == 4)
-            return true;
-#endif
-        return layout is 1 or 2 or 3;
-    }
+    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4;
 
     internal static void Begin(int layout = 1)
     {

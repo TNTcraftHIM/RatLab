@@ -1,0 +1,286 @@
+using RatLab.API;
+using UnityEngine;
+
+namespace RatLab.Advanced;
+
+/// <summary>房主只锁一只鼠。挑战由它的拥有端运行，厨师与其他人继续餐厅对局。</summary>
+internal static class Exile
+{
+    private static ExileState _state;
+    private static ChefController _chef;
+    private static RatController _rat;
+    private static ulong _chefOwner, _ratOwner;
+    private static bool _entered;
+    private static byte _misses;
+
+    internal static ExileState State => GameManager.instance && GameManager.instance.IsHost ? _state : _view;
+
+    internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
+
+    internal static bool Contains(ulong actor)
+    {
+        var state = State;
+        return state.Kind != ExileKind.None && state.Rat == actor;
+    }
+
+    internal static bool Ready(ChefController chef) => chef && chef.IsSpawned && !chef.IsHoldingItem &&
+        !chef.HeldObject && !chef.HeldRat && State.Kind == ExileKind.None;
+
+    internal static bool TryRequest(ChefController chef, out DuelRequest request)
+    {
+        request = default;
+        if (!Ready(chef) || !DuelAim.TryView(chef, out var view) ||
+            !DuelAim.Ray(chef, view, out var origin, out var direction))
+            return false;
+        var rat = DuelAim.Hit(origin, direction, chef, out _);
+        if (!DuelAim.Eligible(rat, chef))
+            return false;
+        view.Target = rat.NetworkObjectId;
+        request = view;
+        return true;
+    }
+
+    internal static bool Begin(ChefController chef, DuelRequest request, double now)
+    {
+        if (!Ready(chef) || !chef.IsServer || request.Shot != 0 ||
+            !DuelAim.Ray(chef, request, out var eye, out var direction))
+            return false;
+        var rat = DuelAim.Hit(eye, direction, chef, out _);
+        if (!rat || rat.NetworkObjectId != request.Target || !ExileGuard.CanEnter(chef, rat))
+            return false;
+
+        var home = rat.CharacterController.transform.position;
+        var next = new ExileState
+        {
+            Kind = Random.Range(0, 2) == 0 ? ExileKind.Rope : ExileKind.Order,
+            Seed = (uint)Random.Range(1, int.MaxValue),
+            Chef = chef.NetworkObjectId,
+            Rat = rat.NetworkObjectId,
+            Until = now + ExileState.Seconds,
+            RatX = home.x,
+            RatY = home.y,
+            RatZ = home.z,
+            RatYaw = rat.AllVisuals.eulerAngles.y
+        };
+        // 原版松口会同步触发回调。放手失败或期间已换局时，不把旧挑战带进新局。
+        uint epoch = Session.Epoch;
+        if (epoch == 0 || !next.Valid || !DuelGuard.Release(rat) || !Plugin.Active || Session.Epoch != epoch)
+            return false;
+        _chef = chef;
+        _rat = rat;
+        _chefOwner = chef.OwnerClientId;
+        _ratOwner = rat.OwnerClientId;
+        _state = next;
+        return true;
+    }
+
+    private static bool Current => _chef && _rat && _chef.IsSpawned && _rat.IsSpawned &&
+        _chef.NetworkObjectId == _state.Chef && _rat.NetworkObjectId == _state.Rat &&
+        Round.ControlledPlayer(_chefOwner) == _chef && Round.ControlledPlayer(_ratOwner) == _rat &&
+        !_chef.IsBotVar.Value && _rat.ControllingClientIdVar.Value == _ratOwner &&
+        !_rat.IsStunnedOrDead() && !_rat.IsHeldByChef && !_rat.IsInCage() &&
+        !_rat.EnteredObject && !_rat.GetCurrentTeleport() && !_rat.GetCurrentDeathZone();
+
+    // 只有结束需要立即发新帧。入场确认和中途累计失误仅在房主本机记录。
+    internal static bool Report(ulong sender, ExileReport report)
+    {
+        if (_state.Kind == ExileKind.None || sender != _ratOwner || !Current ||
+            !report.Matches(_state, _entered, _misses, _rat.NetworkManager.ServerTime.Time))
+            return false;
+        if (report.Event == ExileEvent.Entered)
+        {
+            _entered = true;
+            return false;
+        }
+        _misses = report.Misses;
+        if (report.Event == ExileEvent.Miss)
+            return false;
+        Finish(report.Event != ExileEvent.Cancelled, timedOut: false);
+        return true;
+    }
+
+    internal static bool Tick()
+    {
+        if (_state.Kind == ExileKind.None)
+            return false;
+        bool current = Current;
+        if (current && _rat.NetworkManager.ServerTime.Time < _state.Until)
+            return false;
+        Finish(current && _entered, timedOut: true);
+        return true;
+    }
+
+    private static void Finish(bool settle, bool timedOut)
+    {
+        var rat = _rat;
+        ulong owner = _ratOwner;
+        float cost = settle ? _state.Cost(_misses, timedOut) : 0f;
+        _state = default;
+        _chef = null;
+        _rat = null;
+        _chefOwner = _ratOwner = 0;
+        _entered = false;
+        _misses = 0;
+        // 房主本人临时没有可控角色时收不到下一张个人帧，仍需马上清场。
+        Clear();
+        // 仅在正常结束时按剩余饱食度扣一次。原版的自然消耗和挨饿计时继续运行。
+        if (cost > 0f && rat && Round.ControlledPlayer(owner) == rat)
+            rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - cost);
+    }
+
+    internal static void Reset() => Finish(settle: false, timedOut: false);
+
+    private static ExileState _view;
+    private static bool _participant, _finished;
+    private static byte _reported;
+    private static RatController _body;
+    private static Quaternion _homeLook;
+
+    internal static void Receive(ExileState state, ulong actor)
+    {
+        if (state.Kind != ExileKind.None && GameManager.instance.NetworkManager.ServerTime.Time >= state.Until)
+            state = default;
+        if (_view.Kind != ExileKind.None &&
+            (_view.Until != state.Until || _view.Rat != state.Rat || _view.Seed != state.Seed))
+            Clear();
+        if (state.Kind == ExileKind.None)
+            return;
+        _view = state;
+        _participant = actor == state.Rat;
+        ExileGhost.Show(state);
+    }
+
+    // 在个人帧回调之外进场，避免房主自己被放逐时同步回报重入广播。
+    internal static void Draw(bool currentRound)
+    {
+        if (_view.Kind == ExileKind.None)
+            return;
+        var game = GameManager.instance;
+        if (!currentRound || !game || game.NetworkManager.ServerTime.Time >= _view.Until)
+        {
+            Clear();
+            return;
+        }
+        if (!_participant && _body is not null)
+            Cancel();
+        if (_finished || !_participant)
+            return;
+
+        var rat = game.GetControlledPlayerController() as RatController;
+        if (_body is null)
+        {
+            // 控制权和松口可能晚于首份挑战帧。不要把原物品一起传送到远处。
+            if (!rat || !rat.IsOwner || !rat.IsSpawned || !rat.IsControlled || rat.NetworkObjectId != _view.Rat ||
+                !rat.CharacterController || !rat.CharacterController.enabled || !rat.FirstPersonCameraPosition ||
+                rat.HeldObject || !GameCamera.instance || !GameCanvas.instance)
+                return;
+            _body = rat;
+            _homeLook = rat.FirstPersonCameraPosition.rotation;
+            var before = rat.CharacterController.transform.position;
+            if (!ExileCourse.Begin(rat, _view))
+            {
+                if (rat && rat.CharacterController && rat.CharacterController.transform.position == before)
+                    _body = null;
+                Cancel();
+                return;
+            }
+            Send(ExileEvent.Entered);
+            return;
+        }
+        if (!rat || rat != _body || !rat.IsSpawned || !rat.IsOwner || !rat.IsControlled || rat.NetworkObjectId != _view.Rat)
+        {
+            Cancel();
+            return;
+        }
+
+        (int misses, bool won, bool fell) result;
+        try
+        {
+            result = ExileCourse.Tick();
+        }
+        catch (System.Exception error)
+        {
+            Debug.LogException(error);
+            Cancel();
+            return;
+        }
+        if (result.won || result.fell)
+        {
+            _finished = true;
+            Send(result.won ? ExileEvent.Won : ExileEvent.Fell, (byte)result.misses);
+        }
+        else if (result.misses > _reported)
+        {
+            _reported = (byte)result.misses;
+            Send(ExileEvent.Miss, _reported);
+        }
+    }
+
+    private static void Send(ExileEvent action, byte misses = 0) => Session.RequestExile(new ExileReport
+    {
+        Rat = _view.Rat,
+        Until = _view.Until,
+        Event = action,
+        Misses = misses
+    });
+
+    private static void Cancel()
+    {
+        _finished = true;
+        Leave();
+        Send(ExileEvent.Cancelled);
+    }
+
+    internal static void Clear()
+    {
+        if (_view.Kind == ExileKind.None)
+            return;
+        try
+        {
+            Leave();
+        }
+        finally
+        {
+            _view = default;
+            _participant = _finished = false;
+            _reported = 0;
+            ExileGhost.Clear();
+        }
+    }
+
+    private static void Leave()
+    {
+        var rat = _body;
+        _body = null;
+        if (rat is null)
+            return;
+        try
+        {
+            ExileCourse.Clear();
+        }
+        catch (System.Exception error)
+        {
+            Debug.LogException(error);
+        }
+        if (!rat || !rat.IsSpawned || !rat.IsOwner || rat.NetworkObjectId != _view.Rat || !rat.CharacterController)
+            return;
+        var home = new Vector3(_view.RatX, _view.RatY, _view.RatZ);
+        var network = rat.NetworkManager;
+        if (GameManager.instance && GameCamera.instance && GameCanvas.instance && rat.FirstPersonCameraPosition &&
+            network && network.IsConnectedClient && !network.ShutdownInProgress)
+        {
+            try
+            {
+                DuelView.MoveRat(rat, home, _homeLook);
+                Physics.SyncTransforms();
+                return;
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error);
+            }
+        }
+        // 连接关闭时不能再依赖原版传送 RPC，仍把尚存的旧身体收回餐厅。
+        DuelView.Retreat(rat, home);
+    }
+}

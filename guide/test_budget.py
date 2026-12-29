@@ -110,13 +110,14 @@ class CatalogueTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Missing or duplicate chef styles"):
                     self.validate()
 
-    def test_only_gunslinger_is_opt_in_and_the_duel_has_two_independent_results(self):
+    def test_all_styles_are_on_and_the_duel_has_two_independent_results(self):
         styles = [idea for idea in self.ideas if idea.get("chefStyle")]
         optional = [s for s in styles if not s.get("enabledByDefault", True)]
-        self.assertEqual([s["name"] for s in optional], ["枪手"])
-        self.reject(optional[0], "enabledByDefault", 0, "false", None)
+        self.assertEqual(optional, [])
+        self.assertEqual(len(styles), 7)
+        self.reject(next(s for s in styles if s["name"] == "枪手"), "enabledByDefault", 0, "false", None)
         draw = (budget.HERE.parent / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(ChefStyle style) => style != ChefStyle.Gunslinger", draw)
+        self.assertIn("EnabledByDefault(ChefStyle style) => Styles.Contains(style)", draw)
         move = self.moves["gunslinger.duel"]
         self.assertEqual(move["groups"]["pay"], ["start_cooldown"])
         self.assertEqual(move["groups"]["drop"], ["drop_item"])
@@ -140,11 +141,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({name for name, job in jobs.items() if job.get("needsTeammate")},
                          {"魔术师", "傀儡师"})
         self.assertEqual({name for name, job in jobs.items() if not job.get("enabledByDefault", True)},
-                         {"幽影鼠"})
+                         set())
         self.reject(jobs["幽影鼠"], "enabledByDefault", 0, "false", None)
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         draw = (advanced / "Rules/JobDraw.cs").read_text(encoding="utf-8")
-        self.assertIn("EnabledByDefault(Job job) => job != Job.Wisp", draw)
+        self.assertIn("EnabledByDefault(Job job) => Roles.Contains(job)", draw)
         self.assertIn("enabled ??= EnabledByDefault", draw)
         deck = (advanced / "Rules/RotationDeck.cs").read_text(encoding="utf-8")
         self.assertIn("enabled ??= JobDraw.EnabledByDefault", deck)
@@ -358,7 +359,7 @@ class CatalogueTests(unittest.TestCase):
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
             "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed"},
             "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
-            "枪手": {"drop", "ammo"},
+            "枪手": {"drop", "ammo"}, "放逐者": {"banish", "drop", "penalty"},
         })
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
@@ -441,7 +442,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"完全显形需 {reveal:g} 秒，反向需 {fade:g} 秒", text)
         self.assertIn("check_hold", wisp["groups"]["gate"])
         self.assertIn("smooth_visibility", wisp["groups"]["process"])
-        self.assertIn({"name": "正在长按交互读条，立即显形", "results": [], "used": False}, wisp["cases"])
+        self.assertIn({"name": "长按推酒瓶，立即显形", "results": [], "used": False}, wisp["cases"])
         for text in (wisp["trigger"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
             self.assertIn(f"{opacity:.0%}", text)
             self.assertIn(f"{speed:g} 米/秒", text)
@@ -474,14 +475,15 @@ class CatalogueTests(unittest.TestCase):
         offers = re.findall(r"\bOffer\((\w+),\s*\(pool & GoalPool\.(\w+)\) != 0 && [^;]*?(\w+\.\w+)\(\w*\)\)", draw)
         self.assertCountEqual(offers, [("Ovens", "Ovens", "ServiceGoals.CanCook"),
                                        ("Toilets", "Toilets", "ServiceGoals.CanClog"),
+                                       ("Heist", "Heist", "ServiceHeist.TryPrepare"),
                                        ("Doors", "Doors", "ServiceGoals.CanUseDoors"),
                                        ("Candles", "Candles", "TableCandles.TryPrepare"),
                                        ("Pour", "Pour", "ServicePour.TryPrepare"),
                                        ("Sinks", "Sinks", "ServiceSinks.TryPrepare")])
-        # The isolated test entry still exercises six offers. Only the masked production draw feeds the guide.
+        # Isolated trials also exercise retired offers. Only the production draw feeds the guide.
         self.assertIn("DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false)", " ".join(draw.split()))
         ids = re.search(r"\bAll\s*=\s*([^,]+),", draw)[1].split(" | ")
-        self.assertCountEqual(ids, ["Ovens", "Toilets"])
+        self.assertCountEqual(ids, ["Ovens", "Toilets", "Heist"])
         self.assertTrue(set(ids) <= {task for task, _, _ in offers})
         plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
         self.assertIn("ServiceTask.Draw(game, _settings.AllowedGoals | (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None))",
@@ -505,6 +507,7 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn("ServiceTask.Draw", card["source"])
         self.assertIn(f"共 {2 * each} 团", cards[names["Toilets"]]["play"])
         self.assertIn("同时运转", cards[names["Ovens"]]["play"])
+        self.assertIn("两件同时在窝里才算完成", cards[names["Heist"]]["play"])
         self.assertIn(f"{{0}}/{len(ids)}", settings["map.goals"])
         for retired in ("Doors", "Candles", "Pour", "Sinks"):
             self.assertNotIn(f"GoalPool.{retired}", options)
@@ -593,7 +596,8 @@ class CatalogueTests(unittest.TestCase):
             for role, key in re.findall(r'\("([^"]+)", "(\w+)"\)', rows):
                 pages[role] = home + group + " → " + role
                 self.assertTrue(index[f"[{section}] {key}"].startswith(pages[role] + "（右侧开关"))
-        self.assertEqual(len(pages), 17)
+        self.assertEqual(len(pages), 18)
+        self.assertEqual(index["[Chef] Exile"], pages["放逐者"] + "（右侧开关，详情仅有说明）")
         self.assertEqual(index["[Rats] Wisp"], pages["幽影鼠"] + "（右侧开关，详情仅有说明）")
         self.assertEqual(index["[Chef] Gunslinger"], pages["枪手"] + "（右侧开关，详情仅有说明）")
         rows = re.findall(r'new\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
@@ -606,7 +610,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 75, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 77, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -629,8 +633,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("ServiceTask.Experimental ? Session.Features : TaskFeatures.None", plugin)
         self.assertNotIn("_settings.PuzzleVariants", plugin)
         self.assertNotIn("ServiceTask.DrawExperimental", plugin)
-        self.assertIn("canDuel = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
-        self.assertIn("(style != ChefStyle.Gunslinger || canDuel) && _settings.Allows(style)", plugin)
+        self.assertIn("canChallenge = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
+        self.assertIn("(canChallenge || !ChefSkills.RequiresAim(style)) && _settings.Allows(style)", plugin)
         index = build.settings_index()
         home = "房间规则 → 职业与任务 → 原版任务增强"
         self.assertEqual(index["[Match] Tasks"], home)
@@ -643,7 +647,7 @@ class CatalogueTests(unittest.TestCase):
                     "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
-        self.assertEqual(sum(value.startswith(home) for value in index.values()), 12)
+        self.assertEqual(sum(value.startswith(home) for value in index.values()), 13)
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -662,7 +666,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"吧台、厨房、餐厅长桌各 {counts[38]} 套", sites_card["counter"])
         self.assertIn("固定设备时，酒瓶留在吧台", sites_card["counter"])
         mapping = (advanced / "RestaurantMap.cs").read_text(encoding="utf-8")
-        self.assertIn("LongTableMoved => Layout is 2 or 3", mapping)
+        self.assertIn("LongTableMoved => Layout is 2 or 3 or 4", mapping)
         self.assertIn("keep, RestaurantMap.LongTableMoved", (advanced / "Restaurant.cs").read_text(encoding="utf-8"))
         self.assertIn("if (longTableMoved) sets = sets.Where(id => Sets[id - 1, 7] != 38)", " ".join(seating.split()))
         self.assertIn(f"长桌横摆时只在吧台和厨房放酒瓶，全开共 {counts[36] + counts[37]} 套", sites_card["play"])
@@ -698,7 +702,7 @@ class CatalogueTests(unittest.TestCase):
         index = build.settings_index()
         self.assertIn("bool initial = true", host)
         groups = (("随机任务点", "Shuffle", "map", ("Walls", "Equipment", "Safe")),
-                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets")))
+                  ("扩展任务池", "Goal", "pool", ("Priority", "Ovens", "Toilets", "Heist")))
         for parent, prefix, label, keys in groups:
             path = "房间规则 → 职业与任务 → 原版任务增强 → " + parent + " → "
             self.assertEqual(sum(value.startswith(path) for value in index.values()), len(keys))
@@ -710,7 +714,7 @@ class CatalogueTests(unittest.TestCase):
         plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
         with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
             captions = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
-        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 11),
+        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 13),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
                                             ("Layouts", "Layout", "0", 7)):
             self.assertIn(f'Config.Bind("Match", "{field}", {default},', plugin)
@@ -721,7 +725,8 @@ class CatalogueTests(unittest.TestCase):
             if name == "Modes":
                 self.assertTrue(path.endswith("原版餐厅 · 原房重组挑战 · 自定义地图挑战 · " + captions["rooms.challenge"]))
             elif name == "Shortcuts":
-                self.assertEqual(choices[7:], ["rooms.pantry", "rooms.swap", "rooms.dining", "rooms.swap-dining"])
+                self.assertEqual(choices[7:], ["rooms.pantry", "rooms.swap", "rooms.dining", "rooms.swap-dining",
+                                               "rooms.central", "rooms.random-reorder"])
                 self.assertTrue(path.endswith("原版餐厅 → 原版地图增强 · " + " · ".join(captions[key] for key in choices)))
                 for number, choice in enumerate(choices[1:]):
                     self.assertIn(f"{number} {captions[choice]}", captions["rooms.variants"])
@@ -734,8 +739,10 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("_mode.Value == Shortcut ? _room.Value + 1 : 0", plugin)
         route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
         self.assertIn("RandomRooms = 5, Pantry = 6", route)
-        self.assertIn("FirstReorder = 7, LastReorder = 9", route)
-        self.assertIn("Random.Range(1, ShortcutRoute.RandomRooms + 1)", plugin)
+        self.assertIn("FirstReorder = 7, LastReorder = 10, RandomReorder = 11", route)
+        self.assertIn("0 => range(1, RandomRooms + 1)", route)
+        self.assertIn("RandomReorder => range(FirstReorder, LastReorder + 1)", route)
+        self.assertIn("ShortcutRoute.Choose(_room.Value, ScreenChoice != 0, UnityEngine.Random.Range)", plugin)
         self.assertIn("ScreenChoice => ReorderSelected ? 0 : _screen.Value", plugin)
         self.assertIn('Select(panel, _screen, "rooms.screen", Screens)', plugin)
         self.assertIn("原版餐厅 → 桌间隔断 · " + captions["rooms.screens"], index["[Match] Screen"])

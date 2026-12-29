@@ -12,12 +12,13 @@ internal static class JobDraw
 
     internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
     {
-        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Gunslinger
+        ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter,
+        ChefStyle.Gunslinger, ChefStyle.Exile
     };
 
-    internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
-    internal static bool EnabledByDefault(Job job) => job != Job.Wisp;
-    internal static bool EnabledByDefault(ChefStyle style) => style != ChefStyle.Gunslinger;
+    internal static IReadOnlyList<Job> Roles { get; } = Vanguard.Concat(Rangers).Concat(Support).ToArray();
+    internal static bool EnabledByDefault(Job job) => Roles.Contains(job);
+    internal static bool EnabledByDefault(ChefStyle style) => Styles.Contains(style);
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
     internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
 

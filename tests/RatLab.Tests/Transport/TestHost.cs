@@ -37,11 +37,13 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, float Yaw)> AimedRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
         public static readonly List<(ulong Sender, DuelRequest Request)> DuelRequests = new();
+        public static readonly List<(ulong Sender, ExileReport Report)> ExileRequests = new();
         public static int Exits;
         public static void Exit() => Exits++;
         public static void RequestAimed(ulong sender, float yaw) => AimedRequests.Add((sender, yaw));
         public static void RequestReport(ulong sender, MoleView view) => ReportRequests.Add((sender, view));
         public static void RequestDuel(ulong sender, DuelRequest request) => DuelRequests.Add((sender, request));
+        public static void RequestExile(ulong sender, ExileReport report) => ExileRequests.Add((sender, report));
         public static void RequestAction(ulong sender) => ActionRequests.Add(sender);
         public static void RequestChoice(ulong sender, byte action) => ChoiceRequests.Add((sender, action));
     }
