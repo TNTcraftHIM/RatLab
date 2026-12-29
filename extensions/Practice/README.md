@@ -2,11 +2,11 @@
 
 双击 **进入练习房**。餐厅加载完会自动打开菜单。点左边的分类，再点右边想练的项目。**H** 打开或收起菜单，**R** 重练当前项目。点 **继续练习** 可以接着玩，第一次进来会从「新玩法 → 枪手 · 单人试射」开始。
 
-**想换整张地图，按 H 选「整张餐厅」**。点选布局后等餐厅自动重新加载。「传菜回环（试验）」和「书柜北廊（试验）」在第一页。点菜单上方的右箭头或按 **PgDn**，翻到第二页。第一项是「厨房南门（试验）」，第二项是「四桌换位（试验）」。想练其他项目，按 H 直接选课，不用退出游戏。
+**想换整张地图，按 H 选「整张餐厅」**。点选布局后等餐厅自动重新加载。「传菜回环」和「书柜北廊」在第一页。点菜单上方的右箭头或按 **PgDn**，第二页依次是「厨房南门」「四桌换位」和[两间房，四张桌](#两间房四张桌)。想练其他项目，按 H 直接选课，不用退出游戏。
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v40 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
+下文职业数值沿用 v40 的单人练习默认值。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -14,7 +14,7 @@
 
 ## 选课
 
-当前源码的菜单有 9 个分类、67 项练习，其中「整张餐厅」有 8 种布局。已发的 v40 联机包不含练习房，随包说明仍为原批次内容。从快捷方式直达任一布局后，按 H 仍能看到完整菜单。
+当前源码的菜单有 9 个分类、68 项练习，其中「整张餐厅」有 9 种布局。第九种是单人试验，v41 内部联机包和已发的 v40 联机包都不含练习房。从快捷方式直达任一布局后，按 H 仍能看到完整菜单。
 
 | 分类 | 可以练什么 |
 | --- | --- |
@@ -24,7 +24,7 @@
 | 抓捕与救援 | 魔术师换位和救援、抓鼠送笼、押送、挣扎、限时送笼。数独越狱在第二页 |
 | 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览、报尾号、[叼戒指回窝](#叼戒指回窝) |
 | 场地练习 | 静步躲避、布夹与治伤、摆柜绕路、鼠道换位、随机拼房 |
-| 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅、从传菜间钻进厨房、走北廊去前厅、穿过南门去水槽、踩椅子跳上圆桌 |
+| 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅、从传菜间钻进厨房、走北廊去前厅、穿过南门去水槽、踩椅子跳上圆桌、换房换桌后完成三项任务 |
 | 扩建与拼房 | 五种扩建、五张样例图和自制地图。「自制地图」在第二页 |
 | 原房重组 | 七条环线。第二页的「环线 · 南北双厨」可以换铃位练拦截 |
 
@@ -52,7 +52,7 @@
 | 前后组合 | 前厅和后场一起变。先绕过桌椅，再去找换了位置的办公室 |
 | 长桌居中 | 长桌横放在前厅中央，原位摆了一张四人桌和一张双人桌。办公室和储藏室也换了位置。试试从长桌两端绕行去找电脑 |
 
-以下四张试验图只在单人练习提供。选 **传菜回环（试验）**，从厨房货架下的鼠洞钻到传菜间，再换厨师从办公室或原储藏室绕到对面。前厅长桌移到中央，后场不对调。可查看[路线图](../../docs/research/pantry-paths.html)。
+以下五张试验图只在单人练习提供。选 **传菜回环（试验）**，从厨房货架下的鼠洞钻到传菜间，再换厨师从办公室或原储藏室绕到对面。前厅长桌移到中央，后场不对调。可查看[路线图](../../docs/research/pantry-paths.html)。
 
 选 **书柜北廊（试验）**，从办公室电脑桌旁的北门出发，向右拐到前厅书柜旁。换成厨师也能走这条路。再试试从厨房绕回办公室，比较过两扇门要多走多远。原来的鼠道仍要先清掉碎石。对照[北廊路线图](../../docs/research/north-passage.html)，先从原来的厨房门绕路，再试试拉书前后过门。
 
@@ -62,7 +62,17 @@
 
 预订牌不一定在这张桌上，鼠笼也不一定在前厅。看到取牌提示时，可以试着叼牌跳下。
 
-这些图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
+前八张图按原版抽任务。所有布局都按原版抽笼位、管口和预订牌位置。按住 **Tab** 看任务书，按 **V** 或点菜单底部的角色按钮切换厨鼠。按 **R** 或点 **重开餐厅**，保留布局再开一局。进出整张餐厅或切换布局时会自动返厅再加载。
+
+### 两间房，四张桌
+
+按 **H → 整张餐厅 → PgDn**，选第三项 **两间房，四张桌（试验）**。办公室和储藏室对调，前厅沿用「四桌换位」的桌椅，长桌不动。餐厅开局有三颗星，每完成一项扣一颗。**四项任务做完任意三项就赢。**
+
+1. 按住 **Tab** 看开局两项。从厨房南门去办公室**破解电脑**，或从西门去储藏室，照便签的颜色顺序**咬断电线**。
+2. 完成任一项，揭晓**熄灭餐桌蜡烛**。可以接着做另一项后场任务，也可以走厨房北门或东门，踩椅子跳上北窗前靠过道的圆桌。简单难度吹灭三支普通桌烛就够。
+3. 完成第二项，揭晓**偷走预订牌**。可选它或另一项已揭晓的任务收尾。拿起牌、在窝外放下都不扣星，叼进鼠窝才算送到。
+
+提前吹灭的桌烛也计数。若提前吹够或已把牌送进窝，揭晓时条件仍满足就会扣星。按 **R** 重开时四张任务卡顺序不变，试试换个房间起手，看你还会不会走同一扇门。
 
 ## 俯冲拉升
 
@@ -169,7 +179,7 @@
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
 | 场地练习 | 鼠道换位 | 从鼠窝真管道出发。G 两个出口一起换，T 对准另一条管道，R 恢复开局的连接 |
 | 场地练习 | 随机拼房 | 按 G 换图，R 重置，T 到铃旁或水槽，V 切厨师或老鼠，Y 收起小地图，按住 Tab 临时放大 |
-| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中、传菜回环（试验）、书柜北廊（试验）、厨房南门（试验）、四桌换位（试验） | 按 H 选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
+| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中、传菜回环（试验）、书柜北廊（试验）、厨房南门（试验）、四桌换位（试验）、[两间房，四张桌（试验）](#两间房四张桌) | 按 H 选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
 | 扩建与拼房 | 五种扩建 | 办公室和储藏室之间加一条捷径。G 换房间，R 重练本图，T 换门，V 换角色。前两间可用老鼠按 Y 到铃旁 |
 | 扩建与拼房 | 样例图和自制地图 | 选中图纸后直接载入。R 按已载入的布局重练，G 换随机图 |
 | 原房重组 | 六种环线 | G 换布局，T 到下一扇门，V 切换角色。鼠视角按 Y 到铃旁 |
@@ -353,7 +363,7 @@
 
 Hold **Tab** for the first six digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
 
-Double-click **进入练习房** in your separate practice copy. The current solo build has 67 lessons in 9 categories. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
+Double-click **进入练习房** in your separate practice copy. The current solo build has 68 lessons in 9 categories. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
 
 - **H** opens or closes the menu in any lesson. Pick a different lesson or use the controls for your current drill. **R** retries it. **Alt + F4** exits.
 - In the menu, use Left / Right for categories, Up / Down for lessons and Page Up / Page Down for pages. Press Enter to start or Esc to resume. A controller can navigate an open menu using the D-pad or left stick, shoulder buttons and bottom face button.
@@ -376,7 +386,7 @@ When the ring enters the nest, the game crosses off the task. The restaurant los
 
 **Multiplayer targeting.** When starting a duel or exile, the ring shows the maximum selection area at close range. Aim near the center at longer distances. A rat under the crosshair takes priority. The ring disappears during gun recall and shooting. Shots still use the center of the crosshair. Solo practice starts in the range.
 
-**Full restaurant.** Press **H** to choose from eight layouts. **Back rooms swapped** exchanges the office and storage room. **Dining room rearranged** moves the tables and seats. **Front and back rearranged** combines both changes. **Long table in the center** also swaps the back rooms.
+**Full restaurant.** Press **H** to choose from nine layouts. **Back rooms swapped** exchanges the office and storage room. **Dining room rearranged** moves the tables and seats. **Front and back rearranged** combines both changes. **Long table in the center** also swaps the back rooms.
 
 **Pantry loop (test)** gives the rat a shortcut beneath the kitchen shelf. The chef has to go around through the office or storage room. In **North passage (test)**, both sides can use the north office door to reach the dining room bookcase.
 
@@ -386,7 +396,15 @@ The second item is **Four-table shuffle (test)**. Four tables move with their ch
 
 The reserved sign and cage may be elsewhere. If you see a prompt to pick up the sign, try jumping down with it.
 
-The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
+The third item is **Two rooms, four tables (test)**. The office and storage room swap places, and the same four tables move. The long table stays put. The restaurant starts with three stars and loses one per completed task. **Finish any three of the four tasks to win.**
+
+1. Hold **Tab** to see the first two tasks. Take the south kitchen door to hack the office computer or the west door to chew the wires in storage. Follow the colors on the note.
+2. Completing either task reveals the candles. Finish the other task or head through the north or east kitchen door. Try jumping from a chair onto the round table by the north windows. On Easy, blow out three ordinary table candles.
+3. Your second completion reveals the reserved sign. Finish either remaining task. To score with the sign, carry it into the nest. Picking it up or dropping it outside earns no credit.
+
+Candles blown out early count toward the total. If you have already blown out enough candles or the sign is already in the nest, the matching task can score as soon as it appears.
+
+The restaurant reloads automatically when you enter, switch or leave these layouts. Press **V** to switch between rat and chef. Press **R** to restart the same layout. The first eight layouts draw fresh tasks. Only **Two rooms, four tables** keeps the task order. The cage, tubes and sign can change each round.
 
 **New modes → Glider · Dive and Climb.** Hold jump to glide. Dive under gold, then look up or pull back to clear teal. Release the direction keys to coast or release jump to fold your wings. **G** starts you in midair and **T** takes you to a kitchen shelf. Use **Y** or the **H** menu to switch between new and prior handling at the same starting position. **R** keeps your selection and returns you to the launch platform. Reentering the lesson restores new handling. Choose **Rats → Glider** for regular flight.
 
@@ -394,7 +412,7 @@ The restaurant reloads automatically when you enter, switch or leave these layou
 
 **Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use, **Left Shift** is Sprint and **Tab** opens the task list while held. If you remap an action or switch to a controller, follow the prompt for the active device. If the action is unbound, switch to a device with a button assigned to it.
 
-To create a copy, follow the [Windows build steps](#本机重建). Use PowerShell 7 from the repository root with the .NET 10 SDK installed. Choose a new folder outside your game installation. Add `-Reorder 8` to the creation command for a shortcut straight to **Four-table shuffle (test)**. In an up-to-date practice copy, you can also replace `-ratlab-hub` with `-ratlab-reorder 8` in the shortcut and keep `-ratlab-practice`.
+To create a copy, follow the [Windows build steps](#本机重建). Use PowerShell 7 from the repository root with the .NET 10 SDK installed. Choose a new folder outside your game installation. Add `-Reorder 8` for **Four-table shuffle (test)** or `-Reorder 9` for **Two rooms, four tables (test)**. In an up-to-date practice copy, replace `-ratlab-hub` in the shortcut with `-ratlab-reorder 8` or `-ratlab-reorder 9` and keep `-ratlab-practice`.
 
 <details>
 <summary>Tips for individual lessons</summary>
@@ -514,6 +532,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 书柜北廊（试验） | `-Reorder 6` | `-ratlab-reorder 6` |
 | 厨房南门（试验） | `-Reorder 7` | `-ratlab-reorder 7` |
 | 四桌换位（试验） | `-Reorder 8` | `-ratlab-reorder 8` |
+| 两间房，四张桌（试验） | `-Reorder 9` | `-ratlab-reorder 9` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -524,8 +543,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，用简中和英文浏览全部 67 项，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
-- 加 `-ratlab-hub-maps`，检查[八种整张餐厅布局](PracticeMapChecks.cs)的翻页、自动换图、桌位、电脑位置、切换角色及返回普通课程。第二页依次是厨房南门、四桌换位。
+- 加 `-ratlab-hub-tour`，用简中和英文浏览全部 68 项，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-maps`，检查[九种整张餐厅布局](PracticeMapChecks.cs)的翻页、自动换图、桌位、电脑位置、切换角色及返回普通课程。第九张另查开局任务、电脑完成后的扣星、个人得分和桌烛揭晓。自检直接操作电脑按键，另按[试玩步骤](../../docs/playtest.md#两间房四张桌)从出生点跑完全局。
 - [叼戒指回窝专项](PracticeRingChecks.cs)单独运行，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check -ratlab-hub-ring`。检查两处地面起点和盒位、任务卡与提示、重练与换点、入窝扣星和放下后不重复计分，再切回报尾号与 13 站巡览。自检把鼠分别放到柜面和本局开通的管口附近，再试拾取和穿管。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
 <details>
@@ -549,6 +568,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | [书柜北廊](NorthChecks.cs)的双向走路、书柜开闭、地图和复原 | `-ratlab-reorder 6 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | [厨房南门](SouthChecks.cs)的通路、藏身箱、冰箱门、地图和复原 | `-ratlab-reorder 7 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | [四桌换位](ReorderChecks.cs)的桌位、生成点、通路、地图和复原 | `-ratlab-reorder 8 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
+| [两间房，四张桌](ReorderChecks.cs)的后场、四桌、地图和复原，专项不扣星 | `-ratlab-reorder 9 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
 | [报尾号](PhoneRelayChecks.cs) | `-ratlab-phone-relay-check` | `PHONE RELAY CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
