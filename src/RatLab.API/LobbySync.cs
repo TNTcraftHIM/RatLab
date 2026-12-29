@@ -33,6 +33,7 @@ internal static class LobbySync
 
     public static IReadOnlyDictionary<ulong, string> Reports { get; } = new ReadOnlyDictionary<ulong, string>(Members);
     public static string Local { get; private set; } = "";
+    internal static int Omitted { get; private set; }
     public static string Snapshot { get; private set; } = "";
 
     private static bool InLobby(GameManager game) => ReferenceEquals(game, GameManager.instance) &&
@@ -49,7 +50,7 @@ internal static class LobbySync
     internal static bool AllHave(string id, string version)
     {
         if (!_host || (!Current && !Starting) || string.IsNullOrEmpty(id) || !ValidId(id) || string.IsNullOrEmpty(version) ||
-            !Chainloader.PluginInfos.TryGetValue(id, out var plugin) || plugin?.Instance == null ||
+            VersionOf(Local, id) != version || !Chainloader.PluginInfos.TryGetValue(id, out var plugin) || plugin?.Instance == null ||
             plugin.Metadata?.GUID != id || plugin.Metadata.Version?.ToString() != version)
             return false;
 
@@ -159,12 +160,14 @@ internal static class LobbySync
             _token = 0;
             _dirty = false;
             Members.Clear();
-            Local = Snapshot = "";
+            Snapshot = "";
+            Omitted = 0;
         }
-        // 离厅立即关闭消息和界面快照，只给本次开局保留房主收到的连接报告。
+        // 离厅立即关闭消息和界面快照。本次开局仍需核对房主和每条连接实际报出的清单。
         _loading = starting;
         if (starting)
             return;
+        Local = "";
         _game.CurrentGameState.OnValueChanged -= StateChanged;
         if (_host)
             _network.OnServerStopped -= Stopped;
@@ -289,23 +292,46 @@ internal static class LobbySync
         _nextSend = float.PositiveInfinity;
     }
 
+    // 仅在超限时分两遍预留完整条目。两遍均保持原顺序，剩余字节可继续放较小的扩展或翻译标签。
+    internal static int FitModules<T>(List<T> entries, int remaining, Func<T, (string Id, int Bytes)> describe)
+    {
+        bool Skip(T entry, bool firstPass)
+        {
+            var (id, bytes) = describe(entry);
+            bool bundled = id is Panel.Id or "ratlab.config" or "ratlab.qol" or "ratlab.advanced" or
+                "ratlab.maploader" or "ratlab.rooms";
+            if (bundled != firstPass)
+                return false;
+            if (bytes > remaining)
+                return true;
+            remaining -= bytes;
+            return false;
+        }
+        entries.RemoveAll(entry => Skip(entry, true));
+        entries.RemoveAll(entry => Skip(entry, false));
+        return remaining;
+    }
+
     private static string Manifest()
     {
-        var modules = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        var modules = new List<(string Id, string Text)>();
+        int bytes = 0;
         foreach (var pair in Chainloader.PluginInfos)
         {
-            if (!ValidId(pair.Key) || pair.Value?.Instance == null || pair.Value.Metadata?.Version == null)
+            if (!ValidId(pair.Key) || pair.Value?.Instance == null || pair.Value.Metadata?.GUID != pair.Key ||
+                pair.Value.Metadata.Version == null)
                 continue;
-            modules.Add(pair.Key, pair.Value.Metadata.Version.ToString());
+            string row = pair.Key + "=" + pair.Value.Metadata.Version.ToString();
+            modules.Add((pair.Key, row));
+            bytes += row.Length + 1;
         }
-        var text = new StringBuilder();
-        foreach (var pair in modules)
-        {
-            if (text.Length != 0)
-                text.Append('|');
-            text.Append(pair.Key).Append('=').Append(pair.Value);
-        }
-        string manifest = text.ToString();
+        modules.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
+        // ID 和版本只含 ASCII。每项多算一个分隔符，最后一项省下的一个字节留给清单。
+        int count = modules.Count;
+        if (bytes > MaxManifest + 1)
+            FitModules(modules, MaxManifest + 1, item => (item.Id, item.Text.Length + 1));
+        Omitted = count - modules.Count;
+        string manifest = string.Join("|", modules.ConvertAll(item => item.Text));
         return ValidManifest(manifest) ? manifest : "";
     }
 
@@ -335,7 +361,7 @@ internal static class LobbySync
             if (!ValidId(id) || string.CompareOrdinal(previous, id) >= 0 ||
                 !Version.TryParse(version, out var number) || number.ToString() != version)
                 return false;
-            api |= id == "ratlab.api";
+            api |= id == Panel.Id;
             previous = id;
         }
         return api;

@@ -69,6 +69,108 @@ public sealed class LobbySyncTests : IDisposable
         return token;
     }
 
+    [Theory]
+    [InlineData(512)]
+    [InlineData(513)]
+    public void AFullListKeepsWholeBundledAndReportedExtensionEntries(int bytes)
+    {
+        void Add(string id) => Chainloader.PluginInfos.Add(id, new PluginInfo
+        {
+            Metadata = new BepInPlugin(id, id, Version),
+            Instance = new TestObject()
+        });
+        string Manifest(params string[] ids) => string.Join("|",
+            ids.OrderBy(id => id, StringComparer.Ordinal).Select(id => id + "=" + Version));
+        string[] bundle = ["ratlab.advanced", "ratlab.api", "ratlab.config", "ratlab.maploader", "ratlab.qol", "ratlab.rooms"];
+        foreach (var id in bundle.Skip(2))
+            Add(id);
+        // All six extension IDs sort before the host modules. At 513 bytes the
+        // last extension, not the alphabetically last bundled module, must go.
+        var extra = new string[6];
+        int left = bytes - Manifest(bundle).Length - extra.Length * (2 + Version.Length);
+        for (int i = 0; i < extra.Length; i++)
+        {
+            int length = left / (extra.Length - i);
+            Assert.InRange(length, 12, 64);
+            extra[i] = ("ratlab.0mod" + i).PadRight(length, 'x');
+            left -= length;
+        }
+        foreach (var id in extra.Reverse())
+            Add(id);
+        string full = Manifest([.. bundle, .. extra]);
+        Assert.Equal(bytes, Encoding.UTF8.GetByteCount(full));
+        string expected = bytes == 512 ? full : Manifest([.. bundle, .. extra[..^1]]);
+        _net.IsHost = false;
+        _net.LocalClientId = 7;
+        Poll(0);
+        byte[] packet = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal(expected, Encoding.UTF8.GetString(packet, 5, packet.Length - 5));
+        Assert.Equal(bytes - 512, LobbySync.Omitted);
+        LobbySync.Close();
+        Assert.Equal(0, LobbySync.Omitted);
+        Bus.Sent.Clear();
+        _net.IsHost = true;
+        _net.LocalClientId = 0;
+        Poll(1);
+        Assert.Equal(expected, LobbySync.Local);
+        Bus.Inject(7, packet, TestProtocol.Lobby);
+        LobbySync.Publish("P\t\t\n");
+        Poll(2);
+        var state = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal($"0\t{expected}\n7\t{expected}\n\nP\t\t\n", Encoding.UTF8.GetString(state, 5, state.Length - 5));
+        foreach (var id in bundle.Append(extra[0]))
+            Assert.True(LobbySync.AllHave(id, Version));
+        Bus.Inject(7, Packet(1, 9, Manifest(bundle[0], bundle[1], extra[^1])), TestProtocol.Lobby);
+        Assert.False(LobbySync.AllHave(extra[0], Version));
+        Assert.Equal(bytes == 512, LobbySync.AllHave(extra[^1], Version));
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.True(LobbySync.AllHave(bundle[0], Version));
+        Assert.Equal(bytes == 512, LobbySync.AllHave(extra[^1], Version));
+        LobbySync.FinishLoading();
+        Assert.Empty(LobbySync.Local);
+        Assert.False(LobbySync.AllHave(bundle[0], Version));
+    }
+
+    [Fact]
+    public void AShortExtensionStillFitsAfterAnEarlierLongOneIsSkipped()
+    {
+        var ids = Enumerable.Range(0, 7).Select(i => ("ratlab.0" + i).PadRight(64, 'x')).ToArray();
+        const string small = "ratlab.z";
+        foreach (string id in ids.Append(small))
+            Chainloader.PluginInfos.Add(id, new PluginInfo
+            {
+                Metadata = new BepInPlugin(id, id, Version),
+                Instance = new TestObject()
+            });
+        Poll(0);
+        Assert.Equal(1, LobbySync.Omitted);
+        Assert.Null(LobbySync.VersionOf(LobbySync.Local, ids[^1]));
+        Assert.Equal(Version, LobbySync.VersionOf(LobbySync.Local, small));
+        Bus.Inject(7, Packet(1, 1, Local + "|" + small + "=" + Version), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllHave(small, Version));
+        Chainloader.PluginInfos[small].Instance = null;
+        Assert.False(LobbySync.AllHave(small, Version));
+    }
+
+    [Theory]
+    [InlineData("ratlab.api")]
+    [InlineData("ratlab.advanced")]
+    public void AHostCannotApproveAModuleAbsentFromItsOwnLobbyReport(string id)
+    {
+        var plugin = Chainloader.PluginInfos[id];
+        Chainloader.PluginInfos.Remove(id);
+        Poll(0);
+        Chainloader.PluginInfos.Add(id, plugin);
+        Bus.Inject(7, Packet(1, 1, Local), TestProtocol.Lobby);
+        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Game.CurrentGameState.Value = GameState.InitializingGame;
+        Assert.False(LobbySync.AllHave("ratlab.advanced", Version));
+        Game.CurrentGameState.Value = GameState.InLobby;
+        Poll(1);
+        Bus.Inject(7, Packet(1, 2, Local), TestProtocol.Lobby);
+        Assert.True(LobbySync.AllHave("ratlab.advanced", Version));
+    }
+
     [Fact]
     public void HostCoalescesSettingsAndSendsOnlyToReportedMembers()
     {
