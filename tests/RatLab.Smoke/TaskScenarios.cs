@@ -194,6 +194,8 @@ internal static partial class Scenarios
         CheckGoalPriority();
         CheckCandles();
         CheckPour();
+        CheckSinks();
+        CheckFaucetPriority();
         CheckServiceAdmission();
         CheckIndependentTasks();
         CheckMissingTargets(male, east);
@@ -256,28 +258,30 @@ internal static partial class Scenarios
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
-        var defaults = new[] { false, true, true, true, false, false };
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛", "别让这杯溢了" }) &&
+        var defaults = new[] { false, true, true, true, false, false, false };
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水" }) &&
             UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "priority, candles and pouring default off in the saved five-task pool");
+            "priority, candles, pouring and both faucets default off in the saved six-task pool");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         BackToPage("原版任务增强");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/5")),
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/6")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
         Require(Draw("两台微波炉同时运转") && Draw("厨房门留缝") && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
             UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
-        Require(Draw("两桌吹烛") && MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/5")),
+        Require(Draw("两桌吹烛") && MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/6")),
             "the candle option is independent and can be the only candidate");
         Require(Draw("两桌吹烛") && Draw("别让这杯溢了") && MatchOption("GoalPour").Value &&
-            !MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/5")),
+            !MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/6")),
             "the bar task can be the only candidate without enabling candles");
+        Require(Draw("两边放水") && MatchOption("GoalSinks").Value && UiProbe.Notes.Any(n => n.Contains("2/6")),
+            "a host can add both faucets without losing the bar selection");
         BackToPage("原版任务增强");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
         OpenFeature("扩展任务池");
         Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
-            !MatchOption("GoalCandles").Value && !MatchOption("GoalPour").Value && !master.Value &&
+            !MatchOption("GoalCandles").Value && !MatchOption("GoalPour").Value && !MatchOption("GoalSinks").Value && !master.Value &&
             !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
         Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
@@ -365,9 +369,10 @@ internal static partial class Scenarios
     private static void CheckGoalPriority()
     {
         var priority = MatchOption("GoalPriority");
-        var options = new[] { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour" }.Select(MatchOption).ToArray();
+        var options = new[] { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks" }.Select(MatchOption).ToArray();
         var saved = options.Select(o => o.Value).ToArray();
-        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour };
+        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour, Sinks };
+        TaskScene.Sinks = new[] { new SinkOverflow(Location.Kitchen, 6001), new SinkOverflow(Location.RestRoom, 6002) };
         GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
         TaskScene.Bars = new[] { Bar() };
         TaskScene.Candles = Enumerable.Range(4100, 4).Select(i => StockCandle(i, i < 4102)).ToArray();
@@ -376,7 +381,7 @@ internal static partial class Scenarios
             // Every ordinary offer misses, so each nonempty preset must win an actual opening slot.
             UnityEngine.Random.PickLast = true;
             priority.Value = true;
-            for (int mask = 0; mask < 32; mask++)
+            for (int mask = 0; mask < 64; mask++)
             {
                 for (int i = 0; i < options.Length; i++)
                     options[i].Value = (mask & (1 << i)) != 0;
@@ -456,6 +461,7 @@ internal static partial class Scenarios
             TaskScene.Scanning = null;
             TaskScene.Paper[0].Item.IsSpawned = true;
             TaskScene.Kitchen.MicrowaveDoor.enabled = true;
+            TaskScene.Sinks = Array.Empty<SinkOverflow>();
             TaskScene.Bars = Array.Empty<BeerTapGoal>();
             TaskScene.Candles = Array.Empty<CandleInteractable>();
             MatchOption("Enabled").Value = true;

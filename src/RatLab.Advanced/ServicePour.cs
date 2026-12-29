@@ -210,15 +210,6 @@ internal static class ServicePour
         return false;
     }
 
-    private static bool Reach(PlayerController actor, Interactable target) => actor switch
-    {
-        RatController rat => RatStatus.CanLocate(rat) && rat.CharacterController &&
-            Vector3.Distance(rat.CharacterController.transform.position, target.transform.position) <= RatStatus.Reach,
-        ChefController chef => !Cloak.IsActive(chef) && chef.CameraPositionTransform &&
-            Vector3.Distance(chef.CameraPositionTransform.position, target.transform.position) <= chef.MaxGrabDistance + .2f,
-        _ => false
-    };
-
     // 原生开关 RPC 还会无条件重写放空酒桶的完成者。只在本卡独占把手时复用原开关、警报和音效。
     [HarmonyPrefix, HarmonyPatch(typeof(BeerTapInteractable), "__rpc_handler_3004362759")]
     private static bool Toggle(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
@@ -231,7 +222,7 @@ internal static class ServicePour
         int index = Index(tap);
         var actor = Round.ControlledPlayer(rpcParams.Server.Receive.SenderClientId);
         bool open = !tap.IsOpenVar.Value;
-        if (index < 0 || (open && actor is not RatController) || !Reach(actor, tap) ||
+        if (index < 0 || (open && actor is not RatController) || !ServiceGoals.InReach(actor, tap.transform.position) ||
             !ServiceGoals.ReadAndMatchActor(reader, actor))
             return false;
         long now = Now;
@@ -278,7 +269,7 @@ internal static class ServicePour
             return true;
         var rat = Round.ControlledPlayer(rpcParams.Server.Receive.SenderClientId) as RatController;
         int position = reader.Position;
-        if (!rat || !Reach(rat, stream) || !ServiceGoals.ReadAndMatchActor(reader, rat))
+        if (!rat || !ServiceGoals.InReach(rat, stream.transform.position) || !ServiceGoals.ReadAndMatchActor(reader, rat))
             return false;
         reader.Seek(position);
         __state = (rat, index, rat.DrunkAmountVar.Value);

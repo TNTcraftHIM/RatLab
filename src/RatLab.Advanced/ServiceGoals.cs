@@ -108,6 +108,8 @@ internal sealed class ServiceGoals : System.IDisposable
                 return TableCandles.Done;
             case ServiceTask.Pour:
                 return ServicePour.Tick(out finishedBy);
+            case ServiceTask.Sinks:
+                return ServiceSinks.Tick(out finishedBy);
             case ServiceTask.Doors:
                 if (_doors == null && ScanDue(ref _nextDoorScan))
                     _doors = FindDoors();
@@ -164,7 +166,16 @@ internal sealed class ServiceGoals : System.IDisposable
         return player is RatController or GhostController ? player : null;
     }
 
-    // 吹烛、酒头和喝酒的原生请求只带一个角色引用。继续执行原版时由调用者恢复读取位置。
+    internal static bool InReach(PlayerController actor, Vector3 point) => actor switch
+    {
+        RatController rat => RatStatus.CanLocate(rat) && rat.CharacterController &&
+            Vector3.Distance(rat.CharacterController.transform.position, point) <= RatStatus.Reach,
+        ChefController chef => !Cloak.IsActive(chef) && chef.CameraPositionTransform &&
+            Vector3.Distance(chef.CameraPositionTransform.position, point) <= chef.MaxGrabDistance + .2f,
+        _ => false
+    };
+
+    // 吹烛、酒头、喝酒和水龙头的原生请求只带一个角色引用。继续执行原版时由调用者恢复读取位置。
     internal static bool ReadAndMatchActor(FastBufferReader reader, PlayerController actor)
     {
         try
@@ -284,6 +295,7 @@ internal sealed class ServiceGoals : System.IDisposable
     {
         _paused = true;
         ServicePour.Pause();
+        ServiceSinks.Pause();
         if (DoorUntil > 0 && !_doorsDone)
         {
             _remaining = DoorRemaining;

@@ -33,6 +33,27 @@ try {
     & $check -Destination $temp -Token $Token *> $null
     Test-GoalRejection one 'version=0\.0\.26 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
     Test-GoalRejection one 'version=0\.0\.26 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Sinks$' -Quiet) {
+        Test-GoalRejection one 'scenario=Sinks' 'scenario=Expanded' 'Peers disagree on 0-scenario'
+        Test-GoalRejection one 'enabled=32 lock=3 priority=1' 'enabled=32 lock=3 priority=0' 'POOL step=1 enabled=32'
+        Test-GoalRejection host 'ordinary=\d+ pool=32' 'ordinary=1 pool=32' 'Expected an ordinary miss'
+        Test-GoalRejection one '12,1006,7,3' '12,7,1006,3' 'Invalid faucet identity'
+        Test-GoalRejection one 'SINK-PAUSE mask=2' 'SINK-PAUSE mask=3' 'Invalid faucet interruption'
+        Test-GoalRejection host 'SINK-EDGE mask=3' 'SINK-EDGE mask=1' 'Wrong faucet toggle order'
+        Test-GoalRejection host '(SINK-TIME before=\d+ after=\d+ total=)\d+' '${1}7500' 'Incorrect faucet time budget'
+        Test-GoalRejection one 'SINK-PAGE step=single mask=1 seconds=0' 'SINK-PAGE step=single mask=1 seconds=1' 'Wrong faucet book'
+        Test-GoalRejection one 'short=两边都在放水 · 2/8 秒' 'short=两边都在放水 · 2/7 秒' 'Wrong faucet book'
+        Test-GoalRejection one 'SINK-LOCK n=1 until=\d+' 'SINK-LOCK n=1 until=0' 'Invalid frozen faucet state'
+        Test-GoalRejection host 'mask=0 seconds=8 points=2' 'mask=0 seconds=7 points=2' 'Invalid frozen faucet state'
+        Test-GoalRejection one 'SINK-USE step=first index=0 mm=\d+' 'SINK-USE step=first index=0 mm=850' 'Wrong faucet reach'
+        Test-GoalRejection host 'INPUT station=OpenFaucetInteractable id=\d+' 'INPUT station=OpenFaucetInteractable id=999999' 'Unexpected OpenFaucetInteractable'
+        Test-GoalRejection host 'id=1006 left=1 actor=one' 'id=1006 left=1 actor=host' 'Wrong faucet award 1'
+        Test-GoalRejection one 'goals=3 stars=0 awards=3' 'goals=3 stars=0 awards=4' 'END result'
+        Test-GoalRejection one 'locks=2 invalid=0' 'locks=1 invalid=0' 'Invalid faucet wire'
+        Test-GoalRejection host 'faucets, actor and time cleared' 'faucet leaked' 'expected exactly one ^OK faucets,'
+        Write-Host "Rejected $count changed faucet observations for $Token. Original logs untouched."
+        return
+    }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Pour$' -Quiet) {
         Test-GoalRejection one 'scenario=Pour' 'scenario=Expanded' 'Peers disagree on 0-scenario'
         Test-GoalRejection host 'enabled=16 lock=3' 'enabled=8 lock=3' 'POOL step=1 enabled=16'

@@ -304,8 +304,61 @@ public abstract class GoalDevice : Behaviour, IGameGoalObject
 
 public class SinkOverflow : GoalDevice
 {
-    public override GameGoal GameGoal => GameGoal.OverflowSinkKitchen;
-    [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
+    public Location Location;
+    public V<bool> IsOpenVar = new(), IsOverflownVar = new();
+    public V<float> FillAmountVar = new();
+    public OpenFaucetInteractable Tap;
+    public override GameGoal GameGoal => Location == Location.Kitchen ? GameGoal.OverflowSinkKitchen : GameGoal.OverflowSinkToilet;
+
+    public SinkOverflow(Location location = Location.Kitchen, ulong id = 0)
+    {
+        Location = location;
+        NetworkObjectId = id;
+        Tap = new OpenFaucetInteractable { NetworkObjectId = id, GoalParent = this };
+    }
+    public T[] GetComponentsInChildren<T>() where T : class => new[] { Tap as T };
+
+    // The stock IsOwner branch controls the fill only. Water and sound still run below it.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update()
+    {
+        if (IsOwner && !IsOverflownVar.Value && IsOpenVar.Value)
+        {
+            FillAmountVar.Value += UnityEngine.Time.deltaTime / 10f;
+            if (FillAmountVar.Value >= 1)
+                IsOverflownVar.Value = true;
+        }
+        Updates++;
+    }
+}
+
+public class OpenFaucetInteractable : Interactable
+{
+    public UnityEngine.Collider Hit = new();
+    public T GetComponent<T>() where T : class => Hit as T;
+    private SinkOverflow Sink => (SinkOverflow)GoalParent;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => Sink.IsOverflownVar.Value ||
+        GameManager.instance.GoalIsActive(Sink.GameGoal) && po is not GhostController &&
+        (po is not ChefController || Sink.IsOpenVar.Value);
+
+    // The stock receiver unconditionally toggles the valve. Only opening sends an alert and records a player.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_1907421309(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        var tap = (OpenFaucetInteractable)target;
+        reader.ReadValueSafe(out NetworkBehaviourReference reference);
+        var sink = tap.Sink;
+        sink.IsOpenVar.Value = !sink.IsOpenVar.Value;
+        if (sink.IsOpenVar.Value)
+        {
+            GameManager.instance.ShowAlertClientRpc(tap.transform.position);
+            sink.CompletedBy = reference.TryGet(out PlayerController actor) ? actor : null;
+        }
+    }
+
+    public void Send(PlayerController actor, ulong? sender = null, int length = 10) =>
+        __rpc_handler_1907421309(this, new FastBufferReader(actor, length), new __RpcParams(sender ?? actor.OwnerClientId));
 }
 
 public class BeerTapGoal : GoalDevice

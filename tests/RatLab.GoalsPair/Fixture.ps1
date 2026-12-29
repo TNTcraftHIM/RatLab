@@ -10,7 +10,7 @@ function Get-GoalsInputs {
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',
         'RatLab.GoalsPair/Fixture.ps1','RatLab.GoalsPair/Check-PairEvidence.ps1',
         'RatLab.GoalsPair/Check-NativeEvidence.ps1','RatLab.GoalsPair/Check-CandleEvidence.ps1',
-        'RatLab.GoalsPair/Check-PourEvidence.ps1','RatLab.GoalsPair/run.ps1'
+        'RatLab.GoalsPair/Check-PourEvidence.ps1','RatLab.GoalsPair/Check-SinkEvidence.ps1','RatLab.GoalsPair/run.ps1'
     )
     $files += @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object { "RatLab.GoalsPair/$($_.Name)" })
     $hashes = @{}

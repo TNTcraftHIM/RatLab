@@ -135,7 +135,8 @@ namespace UnityEngine
     {
         public static void Destroy(Object target, float delay = 0) { }
         public static implicit operator bool(Object o) => o != null;
-        public static T FindAnyObjectByType<T>() where T : Object => TaskScene.Safe as T;
+        public static T FindAnyObjectByType<T>() where T : Object =>
+            typeof(T) == typeof(TrapRatInteractable) ? GameManager.instance.RatCage as T : TaskScene.Safe as T;
         public static T FindAnyObjectByType<T>(FindObjectsInactive inactive) where T : Object =>
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>

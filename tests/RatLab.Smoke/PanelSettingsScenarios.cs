@@ -19,7 +19,7 @@ internal static partial class Scenarios
         string range = text.Format("map.sites", 384);
         string pool = text.Format("map.goals", 3);
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/5"));
+            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/6"));
 
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");

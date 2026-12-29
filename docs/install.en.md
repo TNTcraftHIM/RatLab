@@ -18,6 +18,7 @@ Select **Don't show again** on the opening tutorial to skip it next time. Clear 
 - Under **Versus Roles**, turn on **Rat Roles → Wisp** or **Poisoned bait alert**. Both start off.
 - **Traps & injuries** keeps your old **Enhanced traps** setting. Electric shocks, hard falls and other stuns now leave rats injured. Chefs can reset a triggered trap while carrying a rat.
 - Under **Vanilla Task Enhancements → More tasks**, enable **Don't spill it**. To try it early, select it as your only extra task and turn on **Prioritize extra tasks**. Both switches start off. If drawn, close the bar taps at 85–100 marks.
+- In **More tasks**, enable **Both faucets**. It starts off. Run the kitchen and restroom faucets together for a total of 8 seconds.
 - In **Original restaurant**, set **Restaurant expansion** to **Service pantry**. You need to select it manually.
 
 ## Install or update
@@ -107,8 +108,8 @@ The base game's **goal difficulty** determines the problem count and base pushin
 ### Goal lock and extra goals
 
 - **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Upgrades keep existing settings. If you still see 15 seconds, change the duration to 30 in the lobby. A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **3/5**. **Both microwaves**, **Both toilets** and **Kitchen doors** start on. **Candles at two tables** and **Don't spill it** start off. Each has its own switch. Enabled tasks can appear when everyone reports the same Advanced version before the round starts. Turn them all off to keep the original goals. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. The chef hears an alert and sees the direction of the action. Both sides briefly see where it happened.
-  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority does not count toward the five tasks or guarantee a specific one.
+- **More tasks** (on) — The default selection is **3/6**. **Both microwaves**, **Both toilets** and **Kitchen doors** start on. **Candles at two tables**, **Don't spill it** and **Both faucets** start off. Each has its own switch. Enabled tasks can appear when everyone reports the same Advanced version before the round starts. Turn them all off to keep the original goals. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. Opening a beer tap or faucet triggers the usual alert. For the other four tasks, both sides briefly see the location of the action when an alert sounds.
+  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority does not count toward the six tasks or guarantee a specific one.
   - **Run both microwaves at once.** Shut the doors on the kitchen and storage microwaves and make sure their running times overlap. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
   - **Keep two kitchen doors ajar for 8 seconds.** Pick any two of the east, north and west doors. Keep the same pair slightly open for the full 8 seconds. Fully open doors do not count. If prompted, close doors until only one is ajar, then crack another open.
@@ -122,6 +123,14 @@ Enable this under **Vanilla Task Enhancements → More tasks**. It can replace a
 - **Below 85** — Closing the last tap holds the amount for 2 seconds. You then lose 5 marks per second. Reopen a tap to top it up. Goal lock pauses both the flow and the 2-second grace period.
 - **85–100** — Closing the last tap costs the restaurant one star. The rat who closes it scores. The chef can only close taps. If the chef closes the last one in range, the rat who opened that tap scores.
 - **Above 100** — Closing all taps empties the cup. Up to 115, a rat can drink from a running tap first to remove up to 15 marks. The amount depends on how much more intoxicated you become. A fully drunk rat cannot help. The tap keeps running, so aim back up at the handle and close it quickly. Above 115 the cup spills. Close all taps before trying again.
+
+### Both faucets
+
+Once the task appears, turn on the faucets in the kitchen and the restroom. Split up or visit both rooms yourself. Only time with both faucets running counts. After **8 seconds in total**, both shut off automatically. The restaurant loses one star and the rat that last got both faucets running scores.
+
+The chef can only turn faucets off. Closing either one pauses the timer. Press **Tab** to see which faucet to reopen. If you already have 3 seconds, you only need 5 more. Goal lock pauses the timer and prevents both sides from using the faucets.
+
+This task cannot appear alongside either original sink or toilet goal, the sleeping pill or **Both toilets**. A gas leak also rules it out if the cage is in the kitchen or its location is unknown. These checks include the reserve goal.
 
 ## Maps & Rooms · Six plugins
 

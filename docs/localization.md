@@ -88,9 +88,10 @@ v26 六个联机模块的源码共 **15 张词表、608 个键**，每个键都�
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自定义地图挑战、拼房地图、房主自带图 | Custom map challenge, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
 | 随机任务点 | Shuffle goal sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
-| 扩展任务池 | More tasks | 左侧名称打开五项候选，右侧控制整组。默认选中 3/5，勾选后仍需抽中。关闭任务增强时预设可改，界面不报生效数量 |
-| 扩展任务优先 | Prioritize extra tasks | `pool.priority` 默认关，不计入 3/5。`pool.priority-note` 说明开局前两项优先安排一项可用的扩展任务，保留录像带、安眠药和保险箱。不要承诺指定任务必出 |
+| 扩展任务池 | More tasks | 左侧名称打开六项候选，右侧控制整组。默认选中 3/6，勾选后仍需抽中。关闭任务增强时预设可改，界面不报生效数量 |
+| 扩展任务优先 | Prioritize extra tasks | `pool.priority` 默认关，不计入 3/6。`pool.priority-note` 说明开局前两项优先安排一项可用的扩展任务，保留录像带、安眠药和保险箱。不要承诺指定任务必出 |
 | 两桌吹烛 | Candles at two tables | 默认关闭。双人桌和长桌各一次。`candles.long` 指还要去长桌，`ratlab.candle.long` 报告刚吹灭的是长桌蜡烛 |
+| 两边放水 | Both faucets | [两边放水](design.md#两边放水)默认关闭。`sinks.kitchen` 和 `sinks.restroom` 提示还要去哪边开水。`sinks.running` 显示两边已同时放水的整秒数，累计到 8 秒完成 |
 | 别让这杯溢了 | Don't spill it | [接酒任务](design.md#别让这杯溢了)默认关闭。任务书写目标区间，短清单提示下一步。酒头旁的提示要区分鼠方交杯和厨师关完会帮鼠 |
 
 [职业用词](../src/RatLab.Advanced/Words.cs)从枚举生成 `job.fighter` 与 `style.hunter`，房规、身份和技能提示共用这些名称。[房主设置](../src/RatLab.Advanced/Settings/HostOptions.cs)首次创建时两个总开关都关。旧配置缺少 `Match.Tasks` 时，首次读取沿用原 `Match.Enabled` 的值，之后分别保存。选挑战时，地图页和职业与任务页都会提醒短局暂停职业与任务增强。切回餐厅沿用原预设。
@@ -144,6 +145,6 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 分别看普通鼠和格斗家被抱、魔术师优先换位、厨师免疫和冷却，追猎者顺行、逆行和抱鼠，鼠方中夹或电晕后遇到追猎，队友在晕中与醒后分别治疗，厨师空手或抱鼠复位。核对挣脱次数、剩余米数、秒数和加耗百分比，换语言不应改动进度。
-- 双炉核对 1/2，男女厕分别从 0/4 到 4/4。厨房门看同一对连续留缝 8 秒的倒计时，两桌吹烛看剩余桌型。接酒分开看任务书、短清单、酒头和饮酒提示，比较不足、达标、超量可挽救、溢出的提示。五项都核对完成者姓名。用英文判断下一步，再对照实际目标。
+- 双炉核对 1/2，男女厕分别从 0/4 到 4/4。厨房门看同一对连续留缝 8 秒的倒计时，两桌吹烛看剩余桌型。接酒分开看任务书、短清单、酒头和饮酒提示，比较不足、达标、超量可挽救、溢出的提示。两边放水先后关厨房与洗手间的龙头，核对提示地点和重开后的累计秒数。六项都核对完成者姓名。用英文判断下一步，再对照实际目标。
 
 [Microsoft 消息格式说明](https://learn.microsoft.com/en-us/globalization/internationalization/message-formatting)解释了把句子保留为可重排整体的理由。语言名、字体、不同帧之间的提示替换由本项目根据游戏行为决定。

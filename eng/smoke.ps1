@@ -53,7 +53,7 @@ try {
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
-        "$fixture/PourScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
+        "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema

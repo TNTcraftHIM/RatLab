@@ -36,6 +36,16 @@ Keep the four-plugin ZIP with `SHA256SUMS.txt`. Preparation creates and checks b
 
 Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.26 plugins, channel `ratlab.advanced.v26` and 234-byte state messages.
 
+### 两边放水 / Sinks
+
+用 `& "$p/run.ps1" -Destination $d -Scenario Sinks -Run` 单独运行。两局都只由房主开启「扩展任务优先」并只选「两边放水」。选用普通抽签会落空的种子，核对正式抽签把第二项换成两边放水，原版服务铃、酒瓶和备用电脑保留。
+
+第一局客机鼠先开厨房，第二局房主鼠先开洗手间。单开时两边水位都应为零。双开后由厨师关掉先开的龙头，再由鼠重开。敲完铃的三秒锁内，厨师再尝试关水，水位和累计时间都应冻结。房主从原生处理器记录开关时刻，两端核对任务提示、恢复进度、累计八秒后的自动关阀与第二次锁定。最后推瓶，核对原生计分板和返厅清理。
+
+探针在场景中寻找落脚点，把角色移到机关旁，检查距离后调用原版交互。只对酒瓶检查原生瞄准和按键提示。出生点寻路、龙头手动瞄准、声音效果和公网延迟需另验。
+
+Run `-Scenario Sinks` separately. Only the host enables priority and selects the paired faucets. An ordinary miss must yield the second opening slot. The guest rat starts in the kitchen, then the host rat starts in the restroom. Both peers check the two water levels, a chef interruption, a restart, both three-second locks, eight cumulative seconds, automatic shutoff and native scores. The probe positions actors within reach and uses native interactions. It tests physical aiming only for the bottle. Routes, manual faucet aiming, sound and WAN delay remain untested.
+
 ### 别让这杯溢了 / Pour
 
 用 `& "$p/run.ps1" -Destination $d -Scenario Pour -Run` 单独运行。沿用准备好的副本，仅房主开启这张扩展候选。探针固定原版候选顺序和抽签种子。第三张偷戒指应换成接酒，电脑仍在备用位。

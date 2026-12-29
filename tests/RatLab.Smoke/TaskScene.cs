@@ -13,6 +13,7 @@ public static class TaskScene
     public static SafeInteractable Safe;
     public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
     public static BeerTapGoal[] Bars = Array.Empty<BeerTapGoal>();
+    public static SinkOverflow[] Sinks = Array.Empty<SinkOverflow>();
     public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
@@ -30,6 +31,7 @@ public static class TaskScene
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
             typeof(T) == typeof(CandleInteractable) ? Candles as T[] :
             typeof(T) == typeof(BeerTapGoal) ? Bars as T[] :
+            typeof(T) == typeof(SinkOverflow) ? Sinks as T[] :
             typeof(T) == typeof(PostIt) ? Notes as T[] :
             typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
     }
@@ -106,7 +108,8 @@ namespace Unity.Netcode
     public sealed class NetworkList<T> : List<T> { }
     public class NetworkBehaviour : Component
     {
-        public bool IsSpawned = true, IsOwner = true;
+        public bool IsSpawned = true;
+        public bool IsOwner { get; set; } = true;
         public NetworkManager NetworkManager => NetworkManager.Singleton;
         public bool IsServer => NetworkManager.IsHost;
         public ulong OwnerClientId, NetworkObjectId;

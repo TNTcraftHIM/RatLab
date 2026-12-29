@@ -22,11 +22,11 @@ public sealed partial class TrioProbe
     private const string CandleHint = "餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
     private const string Sites = "随机任务点", Pool = "扩展任务池", Content = "任务内容";
-    private const string Priority = "扩展任务优先", Candles = "两桌吹烛", Pour = "别让这杯溢了";
+    private const string Priority = "扩展任务优先", Candles = "两桌吹烛", Pour = "别让这杯溢了", Sinks = "两边放水";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true),
-        ("GoalPriority", Priority, false), ("GoalCandles", Candles, false), ("GoalPour", Pour, false)
+        ("GoalPriority", Priority, false), ("GoalCandles", Candles, false), ("GoalPour", Pour, false), ("GoalSinks", Sinks, false)
     };
     private static readonly (string Key, string Title, bool Default)[] Variants =
     {
@@ -111,12 +111,13 @@ public sealed partial class TrioProbe
         Value("保险箱和密码纸", ToggleText(true));
 
     private static bool PoolPage(string changed = null) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 6 &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 7 &&
         Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
         Value("两台微波炉同时运转", ToggleText(true)) && Value("堵住男女厕马桶", ToggleText(true)) &&
         Value("厨房门留缝", ToggleText(true)) && Value(Candles, ToggleText(changed == "GoalCandles")) &&
         Value(Pour, ToggleText(changed == "GoalPour")) && NoteFromCatalog("pool.pour-note", 85, 100, 15) &&
-        ReadableNote(CandleHint) && NoteFromCatalog("map.goals", changed is "GoalCandles" or "GoalPour" ? 4 : 3);
+        Value(Sinks, ToggleText(changed == "GoalSinks")) && NoteFromCatalog("pool.sinks-note", 8) &&
+        ReadableNote(CandleHint) && NoteFromCatalog("map.goals", changed is "GoalCandles" or "GoalPour" or "GoalSinks" ? 4 : 3);
 
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
@@ -169,7 +170,7 @@ public sealed partial class TrioProbe
         yield return Back(TaskTitle, () => TaskPage());
         yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "three of five tasks with candles and pour off");
+        Require(_writes == 0 && ConfigDefaults(), "three of six tasks with candles pour and sinks off");
         Dump("pool");
         Picture("pool");
         if (EnglishRules)
@@ -210,12 +211,12 @@ public sealed partial class TrioProbe
             {
                 "ShuffleGoals" => TaskPage(sites: enabled),
                 "ExpandedGoals" => TaskPage(pool: enabled),
-                "GoalPriority" or "GoalCandles" or "GoalPour" => PoolPage(enabled ? key : null),
+                "GoalPriority" or "GoalCandles" or "GoalPour" or "GoalSinks" => PoolPage(enabled ? key : null),
                 _ => ContentPage(enabled == initial ? null : key)
             };
             foreach (var wait in ToggleSwitch(key, title, initial, Visible, path))
                 yield return wait;
-            if (key == "GoalPour")
+            if (key == "GoalSinks")
                 yield return Back(TaskTitle, () => TaskPage());
         }
         yield return Back(TaskTitle, () => TaskPage());
@@ -237,7 +238,7 @@ public sealed partial class TrioProbe
             string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalCandles" or "GoalPour";
+            bool poolSwitch = key is "GoalPriority" or "GoalCandles" or "GoalPour" or "GoalSinks";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);

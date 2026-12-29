@@ -7,7 +7,7 @@ $catalog = Import-LobbyLabels
 $byTitle = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
 foreach ($key in $catalog.Keys) { $byTitle[$catalog[$key][0]] = $key }
 foreach ($tag in 'room.connected,2','rats.draw,1,0','map.sites,384','map.goals,3','map.goals,4','chef.cloak,8',
-    'pool.pour-note,85,100,15','job.wisp,10,1.5','map.traps,12') {
+    'pool.pour-note,85,100,15','pool.sinks-note,8','job.wisp,10,1.5','map.traps,12') {
     $byTitle[(Get-LobbyLabel $tag)] = $tag
 }
 $taggedRows = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
@@ -73,11 +73,13 @@ function Get-FixtureFighter([string]$Name, [int]$Presses) {
         else { "Value=爆发与挣脱冷却（秒）/45 | Value=冲刺免耗时长（秒）/4 | Value=挣脱所需按键（次）/$Presses" }
     return "view=$Name active=[$heading | $stats]"
 }
-function Get-FixturePool([string]$Stage, [int]$Candles, [int]$Pour, [int]$Priority = 0) {
+function Get-FixturePool([string]$Stage, [int]$Candles, [int]$Pour, [int]$Priority = 0, [int]$Sinks = 0) {
     $values = "$toggleKind=$(Get-LobbyLabel 'pool.priority' $english)/$($toggle[$Priority]) | Note=$(Get-LobbyLabel 'pool.priority-note' $english)"
     $values += " | $toggleKind=$(Get-LobbyLabel 'pool.candles' $english)/$($toggle[$Candles]) | $toggleKind=$(Get-LobbyLabel 'pool.pour' $english)/$($toggle[$Pour])"
     $notes = "Note=$(Get-LobbyLabel 'pool.candles-note' $english) | Note=$(Get-LobbyLabel 'pool.pour-note,85,100,15' $english)"
-    $count = Get-LobbyLabel "map.goals,$(3 + $Candles + $Pour)" $english
+    $values += " | $toggleKind=$(Get-LobbyLabel 'pool.sinks' $english)/$($toggle[$Sinks])"
+    $notes += " | Note=$(Get-LobbyLabel 'pool.sinks-note,8' $english)"
+    $count = Get-LobbyLabel "map.goals,$(3 + $Candles + $Pour + $Sinks)" $english
     return "view=$Stage active=[$values | $notes | Note=$count]"
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
@@ -94,7 +96,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
     $writes = 'ratlab.advanced/Chef/Cloak,ratlab.advanced/Chef/Cloak,ratlab.advanced/Skills/FighterTugs,ratlab.advanced/Skills/FighterTugs'
     $stages += 'PoisonAlarm-changed','PoisonAlarm-restored','Wisp-changed','Wisp-restored'
     $writes += ',ratlab.advanced/Match/PoisonAlarm,ratlab.advanced/Match/PoisonAlarm,ratlab.advanced/Rats/Wisp,ratlab.advanced/Rats/Wisp'
-    foreach ($key in 'ShuffleGoals','ExpandedGoals','GoalPriority','GoalCandles','GoalPour','Puzzles','ShuffleCables','BottleWeight','SafeSum') {
+    foreach ($key in 'ShuffleGoals','ExpandedGoals','GoalPriority','GoalCandles','GoalPour','GoalSinks','Puzzles','ShuffleCables','BottleWeight','SafeSum') {
         $stages += "$key-changed","$key-restored"
         $writes += ",ratlab.advanced/Match/$key,ratlab.advanced/Match/$key"
     }
@@ -154,7 +156,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK task content opens with all four presets','OK all room rules restored',
             'OK one rat role preview on versus','OK one rat role preview on roles','OK two independent task feature rows',
-            'OK three shuffle choices and complete table','shuffle plans=384','OK three of five tasks with candles and pour off',
+            'OK three shuffle choices and complete table','shuffle plans=384','OK three of six tasks with candles pour and sinks off',
             'OK disabled wisp opens without enabling',
             'OK disabled magician opens without enabling','OK fighter three settings and ten presses','OK fighter presses restored',
             'OK chef utilities separate from styles',
@@ -167,12 +169,12 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
             $rows += 'OK channel ratlab.advanced.v26','OK fighter default 10 and range 2 to 30',
-                'OK wisp poison pour and priority default off','OK wisp is ranger 13'
+                'OK wisp poison pour sinks and priority default off','OK wisp is ranger 13'
         }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=89 advanced=81 synced=38 hostOnly=1 rats=10 styles=5' }
-            else { 'config keys=84 advanced=81 synced=38 hostOnly=1 rats=10 styles=5' }
+            elseif ($maps) { 'config keys=90 advanced=82 synced=38 hostOnly=1 rats=10 styles=5' }
+            else { 'config keys=85 advanced=82 synced=38 hostOnly=1 rats=10 styles=5' }
         $rows += Get-FixtureFighter fighter 10
         $toggleKind = if ($role -eq 'host') { 'Toggle' } else { 'Value' }
         $featureKind = if ($role -eq 'host') { 'Feature' } else { 'FeatureValue' }
@@ -205,7 +207,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=warden-zh active=[Title=守望者 | Value=稻草人时长（秒）/13]',
                 'view=warden-en active=[Title=Warden | Value=Scarecrow duration (s)/13]',
                 'OK guest language switched without editing host or guest values warden',
-                "view=pool-zh active=[Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Note=$(Get-LobbyLabel 'map.goals,3')]",
+                "view=pool-zh active=[Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Value=两边放水/关闭 | Note=$(Get-LobbyLabel 'pool.sinks-note,8') | Note=$(Get-LobbyLabel 'map.goals,3')]",
                 'OK guest language switched without editing host or guest values pool',
                 'view=sites active=[Note=384 layouts available.]',
                 'view=content active=[Value=Mixed math puzzles/On | Value=Shuffle cable positions/Off | Value=Vary bottle weight/Off | Value=Missing safe digit/Off]'
@@ -232,6 +234,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $priority = [int]($stage -eq 'GoalPriority-changed')
             $candles = [int]($stage -eq 'GoalCandles-changed')
             $pour = [int]($stage -eq 'GoalPour-changed')
+            $sinks = [int]($stage -eq 'GoalSinks-changed')
             $poison = [int]($stage -eq 'PoisonAlarm-changed')
             $wisp = [int]($stage -eq 'Wisp-changed')
             $state = if ($choices.ContainsKey($stage)) { $stateFor[$stage] } else { $stage }
@@ -274,9 +277,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 $rows += Get-FixtureFighter $stage $(if ($stage -eq 'FighterTugs-increased') { 12 } else { 10 })
             } elseif ($stage -match '-(changed|restored)$') {
                 $rows += "OK isolated switch $stage","OK matching switch $stage"
-                if ($stage -match '^Goal(Priority|Candles|Pour)-') {
+                if ($stage -match '^Goal(Priority|Candles|Pour|Sinks)-') {
                     $rows += "OK goal leaves master on $stage"
-                    $rows += Get-FixturePool $stage $candles $pour $priority
+                    $rows += Get-FixturePool $stage $candles $pour $priority $sinks
                 } elseif ($stage -like 'Wisp-*') {
                     $rows += "view=$stage active=[$featureKind=$wispLabel/$($toggle[$wisp])]"
                 } elseif ($stage -like 'PoisonAlarm-*') {
@@ -319,7 +322,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'liveRoles' -and $stage -eq 'choice-combined-3') { $preview = 'D\t按当前人数，抽到职业 1 只，普通鼠 0 只。' }
             $scope = if ($tasks -and $shuffle) { 'D\t当前有 384 套摆位。' }
                 elseif ($tasks -and $Fault -ne 'missingOriginalSites') { 'D\t任务保持原位。重新开启随机任务点后沿用预设。' }
-            $summary = if ($tasks -and $pool) { "D\t已选 $(3 + $candles + $pour)/5 项。抽中时替换原版任务，总数不变。" }
+            $summary = if ($tasks -and $pool) { "D\t已选 $(3 + $candles + $pour + $sinks)/6 项。抽中时替换原版任务，总数不变。" }
                 elseif ($tasks -and $Fault -ne 'missingDisabledPool') { 'D\t扩展任务池已关。下局沿用原版任务，保留你的选择。' }
             $rules = [regex]::Unescape((@(
                 'P\t\t','P\tratlab.qol\t房间与救援','N\t总人数\t12\t1','D\t已连入 2 人','E',
@@ -341,7 +344,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 "F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t$pool",
                 "B\t扩展任务优先\t$priority","D\t$(Get-LobbyLabel 'pool.priority-note')",
                 'B\t两台微波炉同时运转\t1','B\t堵住男女厕马桶\t1','B\t厨房门留缝\t1',"B\t两桌吹烛\t$candles","D\t$candleNote",
-                "B\t别让这杯溢了\t$pour","D\t$(Get-LobbyLabel 'pool.pour-note,85,100,15')",$summary,$off,'E',$summary,'B\t任务锁定\t0',
+                "B\t别让这杯溢了\t$pour","D\t$(Get-LobbyLabel 'pool.pour-note,85,100,15')",
+                "B\t两边放水\t$sinks","D\t$(Get-LobbyLabel 'pool.sinks-note,8')",$summary,$off,'E',$summary,'B\t任务锁定\t0',
                 'P\tratlab.advanced/host.tasks/page.content\t任务内容',$off,
                 "B\t电脑题型混排\t$([int]($stage -ne 'Puzzles-changed'))",'D\t以下三项需全员使用同版插件。',
                 "B\t咬线换位\t$([int]($stage -eq 'ShuffleCables-changed'))","B\t酒瓶重量变化\t$([int]($stage -eq 'BottleWeight-changed'))",
@@ -397,14 +401,17 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'linkedTasks' -and $stage -eq 'tasks-only') { $rules = $rules -creplace '原版任务增强\t1','原版任务增强	0' }
             if ($Fault -eq 'linkedRoles' -and $stage -eq 'roles-only') { $rules = $rules -creplace '职业对抗\t1','职业对抗	0' }
             if ($Fault -eq 'staleDisabled' -and $stage -eq 'neither') { $rules = $rules.Replace('职业对抗已关，开局不抽鼠职。','按当前人数，抽到职业 1 只，普通鼠 0 只。') }
-            if ($Fault -eq 'livePoolOff' -and $stage -eq 'roles-only') { $rules = $rules.Replace('原版任务增强已关。可以先设置，开启后生效。','已选 3/5 项。抽中时替换原版任务，总数不变。') }
+            if ($Fault -eq 'livePoolOff' -and $stage -eq 'roles-only') { $rules = $rules.Replace('原版任务增强已关。可以先设置，开启后生效。','已选 3/6 项。抽中时替换原版任务，总数不变。') }
             if ($Fault -eq 'unexpectedCandles') { $rules = $rules.Replace([regex]::Unescape('B\t两桌吹烛\t0'),[regex]::Unescape('B\t两桌吹烛\t1')) }
-            if ($Fault -eq 'oldPoolSize') { $rules = $rules.Replace('已选 3/5','已选 3/4') }
-            if ($Fault -eq 'priorityCountedAsTask' -and $priority) { $rules = $rules.Replace('已选 3/5','已选 4/5') }
+            if ($Fault -eq 'oldPoolSize') { $rules = $rules.Replace('已选 3/6','已选 3/5') }
+            if ($Fault -eq 'priorityCountedAsTask' -and $priority) { $rules = $rules.Replace('已选 3/6','已选 4/6') }
             if ($Fault -eq 'priorityEnablesPour' -and $priority) { $rules = $rules.Replace("别让这杯溢了`t0","别让这杯溢了`t1") }
             if ($Fault -eq 'missingPriority' -and !$pool) { $rules = $rules.Replace("B`t扩展任务优先`t0`n",'') }
-            if ($Fault -eq 'wrongCandleTotal' -and $candles) { $rules = $rules.Replace('已选 4/5','已选 3/5') }
-            if ($Fault -eq 'wrongPourTotal' -and $pour) { $rules = $rules.Replace('已选 4/5','已选 3/5') }
+            if ($Fault -eq 'wrongCandleTotal' -and $candles) { $rules = $rules.Replace('已选 4/6','已选 3/6') }
+            if ($Fault -eq 'wrongPourTotal' -and $pour) { $rules = $rules.Replace('已选 4/6','已选 3/6') }
+            if ($Fault -eq 'unexpectedSinks') { $rules = $rules.Replace("两边放水`t0","两边放水`t1") }
+            if ($Fault -eq 'wrongSinksTotal' -and $sinks) { $rules = $rules.Replace('已选 4/6','已选 3/6') }
+            if ($Fault -eq 'sinksAlsoEnablesPour' -and $sinks) { $rules = $rules.Replace("别让这杯溢了`t0","别让这杯溢了`t1") }
             if ($Fault -eq 'unexpectedPour') { $rules = $rules.Replace("别让这杯溢了`t0","别让这杯溢了`t1") }
             if ($Fault -eq 'pourAlsoEnablesCandles' -and $pour) { $rules = $rules.Replace("两桌吹烛`t0","两桌吹烛`t1") }
             if ($Fault -eq 'unexpectedWisp') { $rules = $rules.Replace("幽影鼠`t0","幽影鼠`t1") }
@@ -444,13 +451,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'duplicateFeature') { $rules += [regex]::Unescape("F\tratlab.advanced/host.enabled/page.chefs/style.cloak\t隐行者\t$bit\n") }
             if ($Fault -eq 'stale' -and $role -eq 'one') { $rules = $rules.Replace('完全显形','显形') }
             $rules = Add-FixtureLabels $rules
-            if ($Fault -in 'misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison','misplacedPourNote','misplacedPriorityNote') {
+            if ($Fault -in 'misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison','misplacedPourNote','misplacedSinksNote','misplacedPriorityNote') {
                 $tag = switch ($Fault) {
                     'misplacedWispNote' { '@job.wisp.note' }
                     'misplacedTraps' { '@host.traps' }
                     'misplacedHeal' { '@map.heal' }
                     'misplacedPoison' { '@host.poison-alarm' }
                     'misplacedPourNote' { '@pool.pour-note,85,100,15' }
+                    'misplacedSinksNote' { '@pool.sinks-note,8' }
                     'misplacedPriorityNote' { '@pool.priority-note' }
                 }
                 $moved = ($rules.Split([char]10) | Where-Object { $_.EndsWith($tag) }) + "`n"
@@ -473,6 +481,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'wrongTag') { $rules = $rules.Replace('@host.tasks','@host.enabled') }
             if ($Fault -eq 'wrongTagArg') { $rules = $rules.Replace('@rats.draw,1,0','@rats.draw,2,0') }
             if ($Fault -eq 'wrongTrapDistance') { $rules = $rules.Replace('@map.traps,12','@map.traps,6') }
+            if ($Fault -eq 'wrongSinksTag') { $rules = $rules.Replace('@pool.sinks-note,8','@pool.sinks-note,5') }
             if ($Fault -eq 'wrongPourTag') { $rules = $rules.Replace('@pool.pour-note,85,100,15','@pool.pour-note,85,100,10') }
             if ($Fault -eq 'wrongWispTag') { $rules = $rules.Replace('@job.wisp,10,1.5','@job.wisp,0,1.5') }
             if ($Fault -eq 'wrongChoiceTag') { $rules = $rules.Replace('@rooms.select|rooms.remix','@rooms.select|rooms.title') }
@@ -516,9 +525,13 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
-                'oldConfig' { $rows = $rows -replace 'keys=89 advanced=81','keys=88 advanced=80' }
+                'oldConfig' { $rows = $rows -replace 'keys=90 advanced=82','keys=89 advanced=81' }
                 'wrongWispRole' { $rows = $rows -replace 'wisp is ranger 13','wisp is support 13' }
-                'wrongDefaults' { $rows = $rows -notmatch 'wisp poison pour and priority default off' }
+                'wrongDefaults' { $rows = $rows -notmatch 'wisp poison pour sinks and priority default off' }
+                'staleSinksView' { $rows = $rows -replace 'Both faucets/On','Both faucets/Off' }
+                'localSinks' { $rows = $rows -replace '两边放水/关闭','两边放水/开启' }
+                'writableSinks' { $rows = $rows -replace 'Value=Both faucets','Toggle=Both faucets' }
+                'wrongSinksFallback' { $rows = $rows -replace 'Value=两边放水','Value=Both faucets' }
                 'stalePriorityView' { $rows = $rows -replace 'Prioritize extra tasks/On','Prioritize extra tasks/Off' }
                 'localPriority' { $rows = $rows -replace '扩展任务优先/关闭','扩展任务优先/开启' }
                 'writablePriority' { $rows = $rows -replace 'Value=Prioritize extra tasks','Toggle=Prioritize extra tasks' }
@@ -588,6 +601,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'badEnd','wrongRoot','onePlayer','oversize','wrongPreview','wrongGroup','otherSwitch','wrongWrite','wrongPlans','oldPool',
     'unexpectedCandles','oldPoolSize','wrongCandleTotal','wrongCandleHint','staleCandleView','candleDisablesPool',
     'priorityCountedAsTask','priorityEnablesPour','missingPriority','misplacedPriorityNote','stalePriorityView','localPriority','writablePriority',
+    'unexpectedSinks','wrongSinksTotal','wrongSinksTag','sinksAlsoEnablesPour','misplacedSinksNote','staleSinksView','localSinks','writableSinks',
     'unexpectedPour','wrongPourTotal','wrongPourTag','pourAlsoEnablesCandles','stalePourView','writablePour',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',
@@ -605,6 +619,7 @@ Test-LobbySample missing stalePressFallback
 Test-LobbySample missing wrongWispFallback
 Test-LobbySample missing wrongTrapFallback
 Test-LobbySample missing wrongPriorityFallback
+Test-LobbySample missing wrongSinksFallback
 Test-LobbySample missing writablePoison
 Test-LobbySample missing wrongStatus
 Test-LobbySample missing unloadedAdvanced
