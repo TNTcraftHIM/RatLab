@@ -88,7 +88,7 @@ internal static class RoleIntro
             frame.Job == Job.Glider && frame.Tuning.GlideSprint == 0 ? Line("job.glide-only", value) : Line(key, value);
         string tip = wildcard ? Line("job.wildcard", frame.Tuning.RotationSeconds) :
             chef && frame.Style == ChefStyle.Hunter && frame.Tuning.HuntPressure == 0 ? Copy["style.hunter.tracks"] :
-            Line(key + ".tip", value);
+            Line(key + ".tip", frame.Job == Job.Fighter ? frame.Tuning.FighterTugs : value);
         HudArt.Set(_action, action);
         HudArt.Set(_tip, tip == action ? "" : tip);
     }

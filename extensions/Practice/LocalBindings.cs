@@ -59,9 +59,10 @@ namespace RatLab.Advanced
         public static bool BreathEnabled => true;
         public static bool TrapsEnabled { get; set; } = true;
         public static bool PuzzleVariants { get; set; } = true;
+        internal static TaskFeatures Features { get; set; }
+        internal static bool TaskEnabled(TaskFeatures feature) =>
+            feature != TaskFeatures.None && (Features & feature) == feature;
         public static int WatchTenths => Sentry.DefaultWatchTenths;
-        public static int ThrowStunTenths => BowlingRules.DefaultStunTenths;
-        public static int ShoveTenths => RushRules.DefaultShoveTenths;
         public static int GoalLockSeconds { get; set; }
 
         // 牧羊人和追猎者需要区分四只鼠。网络所有者和传输中的真实连接数保持不变。
@@ -93,6 +94,12 @@ namespace RatLab.Advanced
 
         public static void Emit(Cast cast, ulong? recipient = null)
         {
+            // 换身课只借原镜像的站位检查和左右选点，假身的显示与时限由本课管理。
+            if (cast.Kind == EffectKind.Rat && Room.Current == Course.Sprint && TrickLesson.Mode == TrickMode.MirrorSwap)
+            {
+                MirrorSwapLesson.Show(cast);
+                return;
+            }
             // 练习鼠用虚拟席位。只在操控报点者时交付本人的结果，切回厨师后重画独立的 Echo。
             if (cast.Kind == EffectKind.MoleMark)
             {
@@ -111,12 +118,6 @@ namespace RatLab.Advanced
                 FieldEffects.Play(cast);
         }
 
-        public static void RequestMeal(MealIntent meal)
-        {
-            if (API.Round.Active && GameManager.instance.GetControlledPlayerController() is RatController rat)
-                Devour.Start(rat, meal);
-        }
-
         public static void RequestReport(MoleView view)
         {
             var rat = Exercises.Mole;
@@ -131,7 +132,7 @@ namespace RatLab.Advanced
                 FieldEffects.Play(mark);
             Room.Toast(Reports.Count == 0 ? "没看到自由鼠，已切回厨师" : $"厨师收到 {Reports.Count} 个位置");
         }
-        // 练习房本人就是房主，分身和冲锋都直接走原版嘲讽事件。
+        // 练习房本人就是房主，分身直接走原版嘲讽事件。
         public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");
     }
 }

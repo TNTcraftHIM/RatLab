@@ -6,7 +6,7 @@ using System.IO;
 namespace RatLab.API;
 
 /// <summary>模组在自己的程序集中维护词表，按本机游戏语言取词。表头使用原版语言名。</summary>
-public sealed class TextTable
+public sealed partial class TextTable
 {
     public static string Language => SokLoc.instance != null ? SokLoc.instance.CurrentLanguage : null;
 
@@ -18,6 +18,7 @@ public sealed class TextTable
 
     public TextTable(Type owner, string name)
     {
+        Name = name;
         string resource = $"RatLab.{name}.tsv";
         using var stream = owner.Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidDataException($"Missing {resource} in {owner.Assembly.GetName().Name}");
@@ -38,21 +39,33 @@ public sealed class TextTable
         }
     }
 
+    internal string Name { get; }
+
+    private int Column(string language)
+    {
+        int column = Array.IndexOf(_languages, language, 1);
+        if (column < 0 && language == "Chinese (Traditional)")
+            column = Array.IndexOf(_languages, "Chinese (Simplified)", 1);
+        return column < 0 ? _english : column;
+    }
+
+    private string Cell(string key, int column)
+    {
+        var row = _rows[key];
+        return row[column].Length == 0 ? row[_english] : row[column];
+    }
+
     public string this[string key]
     {
         get
         {
-            var row = _rows[key];
             string language = Language;
             if (_last != language)
             {
                 _last = language;
-                int column = Array.IndexOf(_languages, language, 1);
-                if (column < 0 && language == "Chinese (Traditional)")
-                    column = Array.IndexOf(_languages, "Chinese (Simplified)", 1);
-                _column = column < 0 ? _english : column;
+                _column = Column(language);
             }
-            return row[_column].Length == 0 ? row[_english] : row[_column];
+            return Cell(key, _column);
         }
     }
 

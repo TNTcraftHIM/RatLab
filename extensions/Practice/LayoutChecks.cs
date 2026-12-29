@@ -45,7 +45,7 @@ internal static partial class RoomChecks
                 yield return CheckWineStations();
                 break;
             case "wiring":
-                yield return CheckCrossRoomCables();
+                yield return Room.HasArg("-ratlab-wire-shuffle") ? CheckShuffledWires() : CheckCrossRoomCables();
                 break;
             default:
                 Check("known station section " + section, false);
@@ -53,13 +53,13 @@ internal static partial class RoomChecks
         }
     }
 
-    private static int[] LayoutGoals()
+    internal static int[] LayoutGoals()
     {
         var chosen = GameManager.instance.ChosenGoals;
         return Enumerable.Range(0, chosen.Count).Select(i => chosen[i]).ToArray();
     }
 
-    private static void LayoutGoals(IEnumerable<int> goals)
+    internal static void LayoutGoals(IEnumerable<int> goals)
     {
         var chosen = GameManager.instance.ChosenGoals;
         chosen.Clear();
@@ -385,6 +385,9 @@ internal static partial class RoomChecks
         Check($"{plans.Length} unique layouts and all wall landings", rows.Count == plans.Length &&
             landings.Count(pair => pair.Item1 is 5 or 6) == (sample ? 4 : 6));
         if (!sample)
+            Check("41 unique station landings include the dining wine bottle", landings.Count == 41 &&
+                landings.Contains((12, 38)));
+        if (!sample)
             foreach (int site in Enumerable.Range(19, 19).Where(s => s != 27))
                 Check($"tour covers site {site}", landings.Any(pair => pair.Item2 == site));
     }
@@ -495,7 +498,7 @@ internal static partial class RoomChecks
             !string.IsNullOrEmpty(key) && !string.IsNullOrEmpty(prompt));
     }
 
-    private static IEnumerator CheckCrossRoomCables()
+    private static IEnumerator CheckCrossRoomCables(System.Action<int> afterBites = null)
     {
         var box = Object.FindAnyObjectByType<ElectricalBox>();
         if (!box || !box.IsSpawned || box.CurrentCableIndexVar.Value != 0 || Restaurant.Layout != 0)
@@ -542,6 +545,7 @@ internal static partial class RoomChecks
                 if (Restaurant.Layout != layout)
                     yield break;
                 yield return CheckWallRoutes(null, box, cables, site);
+                afterBites?.Invoke(site);
                 // 记录复位前的实际进度。即使到达或选线失败，也独立检查原位置和已完成的步骤有没有改变。
                 bool solved = box.IsCompleted && box.CompletedBy == Exercises.Mice[0] &&
                     cables.All(c => !c.gameObject.activeSelf && c.BrokenCable.activeInHierarchy);
@@ -580,7 +584,7 @@ internal static partial class RoomChecks
             {
                 Seating.DiningAlarm => new[] { new Vector3(-4.40f, 2.2473f, 8.50f), new Vector3(-3.45f, 2.2473f, 8.50f), new Vector3(-3.60f, 1.541f, 7.65f) },
                 Seating.EastBox => new[] { new Vector3(1.30f, 1.9063f, -14.05f), new Vector3(1.27f, 1.9063f, -14.45f), new Vector3(.30f, 1.508f, -14.05f) },
-                Seating.BarBox => new[] { new Vector3(3.70f, 2.21245f, -10.40f), new Vector3(4.36f, 2.21245f, -10.37f), new Vector3(3.02f, 1.394f, -9.95f) },
+                Seating.BarBox => new[] { new Vector3(3.70f, 2.21245f, -10.40f), LayoutDrills.BarClueFeet, new Vector3(3.02f, 1.394f, -9.95f) },
                 Seating.DiningBox => new[] { new Vector3(-3.74f, 2.2473f, 8.48f), new Vector3(-4.46f, 2.2473f, 8.37f), new Vector3(-3.65f, 1.5407f, 7.60f) },
                 _ => throw new System.ArgumentOutOfRangeException(nameof(site))
             };

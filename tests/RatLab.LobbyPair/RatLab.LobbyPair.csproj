@@ -4,6 +4,9 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Expected labels come from the source catalog, independent of the DLLs under test. -->
+    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/settings.tsv;../../src/RatLab.Advanced/Text/roles.tsv;../../src/RatLab.QoL/Text/qol.tsv;../../extensions/RatLab.Rooms/Text/rooms.tsv"
+                      LogicalName="LobbyPair.%(Filename).tsv" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
     <Compile Include="../RatLab.LocalTrio/TrioIsolation.cs" Link="Shared/TrioIsolation.cs" />

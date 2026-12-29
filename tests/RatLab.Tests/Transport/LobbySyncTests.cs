@@ -13,8 +13,8 @@ namespace RatLab.Tests.Transport;
 [Collection("Network transport")]
 public sealed class LobbySyncTests : IDisposable
 {
-    private const string Api = "ratlab.api=0.0.24";
-    private const string Local = "ratlab.advanced=0.0.24|" + Api;
+    private const string Api = "ratlab.api=0.0.25";
+    private const string Local = "ratlab.advanced=0.0.25|" + Api;
     private readonly NetworkManager _net = new() { IsHost = true };
     private CustomMessagingManager Bus => _net.CustomMessagingManager;
     private static GameManager Game => GameManager.instance;
@@ -29,7 +29,7 @@ public sealed class LobbySyncTests : IDisposable
         foreach (string id in new[] { "ratlab.api", "other.mod", "ratlab.advanced", "ratlab.disabled" })
             Chainloader.PluginInfos.Add(id, new PluginInfo
             {
-                Metadata = new BepInPlugin(id, id, "0.0.24"),
+                Metadata = new BepInPlugin(id, id, "0.0.25"),
                 Instance = id == "ratlab.disabled" ? null : new TestObject()
             });
     }
@@ -108,6 +108,21 @@ public sealed class LobbySyncTests : IDisposable
         Assert.False(LobbySync.Reports.ContainsKey(7));
         Poll(5);
         Assert.Equal(Packet(2, 91, $"0\t{Local}\n12\t{Local}\n\nlatest"), Bus.Sent[^1].Bytes);
+    }
+
+    [Fact]
+    public void TheNewLobbyChannelKeepsHostTextAndOptionalTagsIntact()
+    {
+        uint token = Guest();
+        Assert.Equal("ratlab.lobby.3", LobbySync.Channel);
+        const string listing = "P\t\t\nP\tratlab.advanced\t职业与任务\t@page.advanced\n" +
+            "D\t当前 7 只鼠都有职业，其中飞鼠共 7 只。\t@rats.single,7,$roles:job.glider,7\nD\t原文\nE\n";
+        var packet = Packet(2, token, $"0\t{Local}\n7\t{Local}\n\n" + listing);
+        Bus.Inject(0, packet, "ratlab.lobby.2");
+        Assert.True(string.IsNullOrEmpty(LobbySync.Snapshot));
+        Bus.Inject(0, packet, TestProtocol.Lobby);
+        Assert.Equal(listing, LobbySync.Snapshot);
+        Assert.Single(Bus.Sent);
     }
 
     [Fact]
@@ -198,8 +213,8 @@ public sealed class LobbySyncTests : IDisposable
         Bus.Inject(7, Packet(1, 0, Api), TestProtocol.Lobby);
         Bus.Inject(7, [1, 17], TestProtocol.Lobby);
         Bus.Inject(7, [.. valid, 0xff], TestProtocol.Lobby);
-        foreach (string invalid in new[] { "", "other=0.0.24", "ratlab.config=0.0.24", "ratlab.api=oops",
-            Api + "|" + Api, Api + "|ratlab.advanced=0.0.24", Api + "\n", Api + "\0", new string('x', 513) })
+        foreach (string invalid in new[] { "", "other=0.0.25", "ratlab.config=0.0.25", "ratlab.api=oops",
+            Api + "|" + Api, Api + "|ratlab.advanced=0.0.25", Api + "\n", Api + "\0", new string('x', 513) })
             Bus.Inject(7, Packet(1, 17, invalid), TestProtocol.Lobby);
         Poll(1);
         Assert.Empty(Bus.Sent);
@@ -238,14 +253,14 @@ public sealed class LobbySyncTests : IDisposable
     public void ExpandedGoalsRequireTheSameLoadedVersionOnEveryCurrentConnection()
     {
         const string module = "ratlab.advanced";
-        const string version = "0.0.24";
+        const string version = "0.0.25";
         Poll(0);
         Assert.False(LobbySync.AllHave(module, version));
         Bus.Inject(7, Packet(1, 1, Api), TestProtocol.Lobby);
         Assert.False(LobbySync.AllHave(module, version));
         Bus.Inject(7, Packet(1, 2, "ratlab.advanced=0.0.16|" + Api), TestProtocol.Lobby);
         Assert.False(LobbySync.AllHave(module, version));
-        Bus.Inject(7, Packet(1, 3, Local + "|ratlab.config=0.0.24"), TestProtocol.Lobby);
+        Bus.Inject(7, Packet(1, 3, Local + "|ratlab.config=0.0.25"), TestProtocol.Lobby);
         Assert.True(LobbySync.AllHave(module, version));
         Assert.False(LobbySync.AllHave("ratlab.disabled", version));
         Assert.False(LobbySync.AllHave(module, "0.0.16"));
@@ -272,21 +287,21 @@ public sealed class LobbySyncTests : IDisposable
         {
             Game.CurrentGameState.Value = GameState.InitializingGame;
             Poll(.125f);
-            Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+            Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
         }
         Game.CurrentGameState.Value = GameState.InGame;
         Poll(.25f);
         Assert.False(Bus.Registered(TestProtocol.Lobby));
         Assert.Empty(LobbySync.Reports);
-        Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
         LobbySync.FinishLoading();
         LobbySync.FinishLoading();
-        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
         Assert.Equal(0, Game.CurrentGameState.Subscribers);
         Assert.Equal(0, _net.DisconnectSubscribers);
         Game.CurrentGameState.Value = GameState.InLobby;
         Poll(.5f);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
     }
 
     [Fact]
@@ -295,13 +310,13 @@ public sealed class LobbySyncTests : IDisposable
         Poll(0);
         Bus.Inject(7, Packet(1, 17, Local), TestProtocol.Lobby);
         Game.CurrentGameState.Value = GameState.InitializingGame;
-        Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.True(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
         _net.ConnectedClients[7] = new object();
         Bus.Inject(7, Packet(1, 18, Local), TestProtocol.Lobby);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
         _net.StopServer();
         Assert.Equal(0, Game.CurrentGameState.Subscribers);
-        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.24"));
+        Assert.False(LobbySync.AllHave("ratlab.advanced", "0.0.25"));
     }
 
     [Fact]

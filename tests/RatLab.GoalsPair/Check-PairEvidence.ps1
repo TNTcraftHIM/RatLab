@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
     [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
-    [string]$PluginVersion='0.0.24'
+    [string]$PluginVersion='0.0.25'
 )
 $ErrorActionPreference='Stop'
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
@@ -20,11 +20,11 @@ if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
 }
 $meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-if ($PluginVersion -cne '0.0.24' -or $meta.pluginVersion -cne $PluginVersion -or
-    $meta.package -cnotin 'RatLab-v24.zip','RatLab-v24-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
-    $fixture.scope -cne 'Expanded24' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
+if ($PluginVersion -cne '0.0.25' -or $meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cnotin 'RatLab-v25.zip','RatLab-v25-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.scope -cne 'Expanded25' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
     $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
-    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded24' -or
+    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded25' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {
     throw 'Invalid or aborted goals pair.'
 }
@@ -48,21 +48,35 @@ function Test-GoalInput([string]$Station, [string[]]$Ids) {
         }
     }
 }
+$native = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Native$' -Quiet)
+$candles = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Candles$' -Quiet)
+if ($native) { . "$PSScriptRoot/Check-NativeEvidence.ps1" }
+if ($candles) { . "$PSScriptRoot/Check-CandleEvidence.ps1" }
 foreach ($role in 'host','one') {
     if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
     $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
     $log=Get-Content -LiteralPath $path -Encoding utf8
-    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded24\].* FAIL |No goal object found for goal')
+    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded25\].* FAIL |No goal object found for goal')
     if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
-    $events=@($log | Where-Object { $_ -cmatch '\[Expanded24\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded24\] ','' })
-    if (@($events -cnotmatch "^$role r=[0-3] ").Count) { throw "Wrong peer or round in $role" }
+    $events=@($log | Where-Object { $_ -cmatch '\[Expanded25\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded25\] ','' })
+    $end = if ($native) { 4 } else { 3 }
+    if (@($events -cnotmatch "^$role r=[0-$end] ").Count) { throw "Wrong peer or round in $role" }
     $round=0
     $rows=@($events -cmatch "^$role r=0 " -creplace "^$role r=0 ",'')
     $null=Get-ExpandedRecord "^boot token=$Token batch=True monitor=2 loopback=127\.0\.0\.1:27841$"
     $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
-    $null=Get-ExpandedRecord '^OK only host enables Advanced and expanded goals$'
-    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.24 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
+    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.25 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles)$')
+    if ($candles) {
+        Test-CandleRecords
+        continue
+    }
+    if ($native) {
+        Test-NativeRecords
+        continue
+    }
     $previous=0
     foreach ($round in 1,2) {
         $rows=@($events -cmatch "^$role r=$round " -creplace "^$role r=$round ",'')
@@ -235,4 +249,6 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK clean exit$'
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
-Write-Host "Verified Expanded24 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores."
+if ($candles) { Write-Host "Verified candle tasks token=$Token, both orders, four locks and six native scores." }
+elseif ($native) { Write-Host "Verified native tasks token=$Token, two enhanced rounds, stock control and six awards." }
+else { Write-Host "Verified Expanded25 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }

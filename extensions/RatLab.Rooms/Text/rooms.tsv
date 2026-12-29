@@ -1,33 +1,35 @@
 key	Chinese (Simplified)	English
-rooms.title	拼房挑战	Room shuffle challenge
-rooms.note	2–4 人，真人单厨。关闭进阶对抗，全员装同版地图扩展。	2–4 players, one human chef. Advanced off. All need the same map add-on.
-rooms.blocked	本局用原餐厅。要保留进阶，可改选餐厅捷径。	Using the original restaurant. Choose Shortcut to keep Advanced on.
-rooms.passage	只加近路。服务铃、任务和法阵按进阶设置。	Only the route changes. Advanced handles the bell, tasks and ritual.
-rooms.passage-requirements	2–16 人，真人单厨。全员装同版进阶和地图扩展。	2–16 players, one human chef. All need matching Advanced and map add-ons.
-rooms.fallback	地图未就绪，本局用原餐厅。	Map not ready. Using the original restaurant.
-rooms.ready	拼房挑战 · 地图编号 {0}	Room challenge · Map {0}
+rooms.title	自定义地图挑战	Custom map challenge
+rooms.note	2–4 人，真人单厨。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
+rooms.challenge	短局固定两项任务，不分职业。切回餐厅后沿用原设置。	Challenges use two fixed tasks and no roles. Restaurant settings are saved.
+rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路。	Add a room between the office and storage. Both sides can use it.
+rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
+rooms.fallback	地图未就绪，本局用原版餐厅。	Map not ready. Using the original restaurant.
+rooms.ready	自定义地图挑战 · 地图编号 {0}	Custom map challenge · Map {0}
 rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	A custom map is in play. Please rejoin when the host returns to the lobby.
-rooms.menu	地图玩法	Maps
-rooms.loop	餐厅捷径	Restaurant shortcut
-rooms.choose	捷径房间	Shortcut room
-rooms.variants	0 随机 · 1 备货间 · 2 值班室	0 Random · 1 Stockroom · 2 Staff office
-rooms.shortcut	办公室和仓库间加一条近路。全员安装，原任务照常抽取。	A new route between the office and storage. Everyone needs the add-on. Original task draw.
+rooms.menu	地图与房间	Maps & Rooms
+rooms.choose	原版地图增强	Restaurant expansion
+rooms.variants	0 随机 · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室	0 Random · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
+rooms.sorting	分拣间	Sorting room
+rooms.turned-store	转向备货间	Rotated stockroom
+rooms.turned-office	转向值班室	Rotated office
 rooms.zone	{0} 区	Zone {0}
 rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
 rooms.sink	让水槽溢水	Overflow the sink
 rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
-rooms.mode	0 原餐厅 · 1 餐厅捷径 · 2 拼房挑战 · 3 原房重组	0 Original restaurant · 1 Shortcut · 2 Room shuffle · 3 Remixed restaurant
-rooms.original	原餐厅	Original restaurant
-rooms.remix-note	2–4 人，真人单厨。敲服务铃、按警报器。全员需同版地图扩展。	2–4 players, one human chef. Ring the service bell and trigger the alarm. Everyone needs the same map add-on.
-rooms.remix-ready	原房重组 · 布局 {0}	Remixed restaurant · Layout {0}
-rooms.remix	原房重组	Remixed restaurant
+rooms.mode	0 原版餐厅 · 1 扩建餐厅 · 2 自定义地图挑战 · 3 原房重组挑战	0 Original restaurant · 1 Expanded restaurant · 2 Custom map challenge · 3 Remix challenge
+rooms.original	原版餐厅	Original restaurant
+rooms.remix-note	2–4 人，真人单厨。敲响服务铃，触发警报器。	2–4 players, one human chef. Ring the bell and trigger the alarm.
+rooms.remix-ready	原房重组挑战 · 布局 {0}	Remix challenge · Layout {0}
+rooms.remix	原房重组挑战	Remix challenge
 rooms.remix-layout	房间布局	Room layout
 rooms.remix-layouts	0 随机 · 1 交错厨房 · 2 并排厨房 · 3 双厨换向 · 4 交错库房 · 5 双环厨房 · 6 鼠道厨房	0 Random · 1 Staggered kitchens · 2 Side by side · 3 Opposite kitchens · 4 Staggered stockrooms · 5 Double loop · 6 Rat passage
-rooms.select	地图模式	Map mode
-rooms.default	保留原餐厅。随机任务点和法阵在「进阶对抗」里设置。	Keep the restaurant. Set site shuffles under Advanced Versus.
+rooms.select	对局类型	Match type
+rooms.default	保留原版房间。职业和任务可独立设置。	Keep the original rooms. Set roles and tasks separately.
+rooms.off	关闭	Off
 rooms.random	随机	Random
 rooms.random-note	从前五套布局中抽取，鼠道厨房需手选。	Randomly draw from the first five layouts. Select Rat Passage separately.
 rooms.layout-1	交错厨房	Staggered kitchens
@@ -57,12 +59,12 @@ rooms.generated	随机生成	Generated
 rooms.quayside	码头	Quayside
 rooms.twin-locks	双闸回廊	Twin Locks
 rooms.switchback	折返廊	Switchback
-rooms.drawing-0	每局随机拼出八间房。敲响服务铃，让水槽溢水。	Eight rooms change each round. Ring the bell and overflow the sink.
+rooms.drawing-0	每局随机拼出八间房，铃和水槽的位置也会变化。	Eight rooms are shuffled each round. Bell and sink locations can change.
 rooms.drawing-1	服务铃在东北角，水槽靠南。走中间鼠洞能避开守门的厨师。	The bell is in the northeast and the sink is in the south. Slip through the middle hole to avoid the chef.
 rooms.drawing-2	服务铃和水槽在同一列。老鼠能穿过两个鼠洞，厨师可以从鼠笼一侧包抄。	The bell and sink line up. Rats can use two holes. The chef can flank them from the cage.
 rooms.drawing-3	从鼠窝向东一格，向东和向南各有一个鼠洞。	Both east and south exits use rat holes one cell east of the nest.
-rooms.drawing-ready	拼房挑战 · {0}	Room challenge · {0}
+rooms.drawing-ready	自定义地图挑战 · {0}	Custom map challenge · {0}
 rooms.host-drawing	房主自带图	Host drawing
 rooms.drawing-4	房主放好一份 Practice.room。开局自动共享，客机不用复制。	The host supplies Practice.room. Guests get the map automatically.
 rooms.host-folder	BepInEx/config/RatLab/Layouts/	BepInEx/config/RatLab/Layouts/
-rooms.host-invalid	房主的 Practice.room 缺失或无效。本局用原餐厅。	Practice.room missing or invalid. Using the original restaurant.
+rooms.host-invalid	房主的 Practice.room 缺失或无效。本局用原版餐厅。	Practice.room missing or invalid. Using the original restaurant.

@@ -77,6 +77,9 @@ internal sealed class NativePanel : RatLab.API.IPanelView
 
     public int Choice(string title, int value, IReadOnlyList<string> choices)
     {
+        // The native read-only renderer gets one localized value, never the host's editable list.
+        if (RatLab.API.Panel.ReadOnly && (choices.Count != 1 || value != 0))
+            throw new System.InvalidOperationException("Unexpected editable choices on the guest panel: " + title);
         value = Adjust(title, value, 0, choices.Count - 1);
         UiProbe.Notes.Add(choices[value]);
         return value;

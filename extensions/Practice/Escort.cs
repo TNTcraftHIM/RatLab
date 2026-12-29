@@ -7,25 +7,25 @@ namespace RatLab.Practice;
 internal static partial class Exercises
 {
     private static float _nextPull;
+    internal static int EscortTugs { get; private set; }
 
     private static void PrepareEscort()
     {
         _nextPull = 0;
-        // 先让本机鼠走一次原生进食结算，再接手厨师。陪练仍须真正被抓，仍按正常力量和间隔出手。
-        ServeCheese(Rat, PrefabManager.instance.CheeseTrianglePrefab, "R");
-        if (Rat.HeldObject && Rat.HeldObject.TryGetComponent<RatEatable>(out var meal))
-            meal.CompleteStatusInteraction(Rat);
+        EscortTugs = 0;
         FaceChef(Floor(Cage.transform.position + new Vector3(-.48f, 0, -3.45f)), DoorPoint());
         Hold(Rat);
-        SwitchSide();
+        if (!Chef.IsControlled)
+            SwitchSide();
     }
 
     private static bool Carrying => Chef.HeldRat == Rat && Rat.IsHeldByChef;
 
     internal static void EscortPull()
     {
-        if (Carrying)
-            Strongman.Pull(Rat);
+        // 厨师视角只模拟一组按键产生的侧拽。实际位移、转身和两组之间的最短间隔均由原拉扯处理。
+        if (Room.Current == Course.Escort && Chef.IsControlled && Carrying && Tug.Try(Rat))
+            EscortTugs++;
     }
 
     internal static void TogglePulls()
@@ -36,7 +36,7 @@ internal static partial class Exercises
 
     private static void ObserveEscort()
     {
-        if (!Carrying || Strongman.Energy(Rat.OwnerClientId) < Tuning.Current.PullCost)
+        if (!Carrying)
             _nextPull = 0;
         if (_nextPull <= 0 || Time.time < _nextPull)
             return;
@@ -49,11 +49,9 @@ internal static partial class Exercises
         get
         {
             if (!Carrying)
-                return (Rat.IsInCage() ? "送进笼子了！" : "大力士已经落地", "R 重新抱起大力士");
-            int power = Mathf.FloorToInt(Strongman.Energy(Rat.OwnerClientId));
-            string action = power < Tuning.Current.PullCost ? "力量用完了    R 重练" :
-                _nextPull > 0 ? "T 暂停连拉    G 单拉" : "G 拉一下    T 连续拉扯";
-            return ($"对准笼子，按 {PracticeHud.UseKey} 送鼠入笼", $"力量 {power}/100    {action}");
+                return (Rat.IsInCage() ? "送进笼子了！" : "老鼠已经落地", "R 重新抱起老鼠");
+            string action = _nextPull > 0 ? "T 暂停连拉    G 单拉" : "G 拉一下    T 连续拉扯";
+            return ($"对准笼子，按 {PracticeHud.UseKey} 送鼠入笼", $"已拉扯 {EscortTugs} 次    {action}");
         }
     }
 }
@@ -92,11 +90,11 @@ internal static partial class RoomChecks
         Check("a pull interrupts forward travel while W remains held and leaves room to steer",
             !blocked && normal > .4f && Mathf.Abs(Vector3.Dot(middle - start, right)) < .06f &&
             slowed > .08f && slowed < .70f * normal && Mathf.Abs(side) > .24f && side * turn > 0 &&
-            chef.CanControlCharacter() && chef.HeldRat == rat && rat.IsHeldByChef && Strongman.Energy(rat.OwnerClientId) == 95);
+            chef.CanControlCharacter() && chef.HeldRat == rat && rat.IsHeldByChef && Exercises.EscortTugs == 1);
 
         // 身体先于第一人称相机更新。以放手这一物理步的朝向为基准，等镜头跟上再核对。
         float released = body.eulerAngles.y;
-        Exercises.StrengthY();
+        Exercises.StruggleY();
         yield return Delay(.65f);
         float eyeDrift = Mathf.Abs(Mathf.DeltaAngle(released, GameCamera.instance.Cam.transform.eulerAngles.y));
         Check($"the chef keeps the heading reached before releasing the rat (eye drift {eyeDrift:F3})",
@@ -109,7 +107,6 @@ internal static partial class RoomChecks
         Room.Select(Course.Escort);
         var chef = Exercises.Chef;
         var rat = Exercises.Mice[0];
-        float Power() => Strongman.Energy(rat.OwnerClientId);
         var step = new WaitForFixedUpdate();
         var body = chef.CharacterController.transform;
         var previous = DrillInput.Move;
@@ -117,9 +114,10 @@ internal static partial class RoomChecks
         {
             DrillInput.Move = Vector2.zero;
             yield return Delay(.8f);
-            Check("escort grants real chef control over a fully charged passenger", chef.IsControlled &&
+            Check("escort grants real chef control over a held ordinary mouse", chef.IsControlled &&
                 chef.CanControlCharacter() && !rat.IsControlled && chef.HeldRat == rat && rat.IsHeldByChef &&
-                Power() == 100 && GameManager.instance.GetControlledPlayerController() == chef);
+                Exercises.EscortTugs == 0 && Jobs.State(rat).Job == Job.None &&
+                GameManager.instance.GetControlledPlayerController() == chef);
             Snapshot("escort-start");
             yield return Delay(.35f);
             yield return CheckEscortPace(chef, rat);
@@ -143,11 +141,11 @@ internal static partial class RoomChecks
             float cameraTurn = Mathf.DeltaAngle(yaw, view.eulerAngles.y);
             float bodyTurn = Mathf.DeltaAngle(heading, body.eulerAngles.y);
             float dx = Vector3.Dot(body.position - point, right);
-            Room.Trace($"Chef view tug start={point:F3} end={body.position:F3} peak={peak:F3} camera={cameraTurn:F3} body={bodyTurn:F3} side={dx:F4} power={Power()}");
+            Room.Trace($"Chef view tug start={point:F3} end={body.position:F3} peak={peak:F3} camera={cameraTurn:F3} body={bodyTurn:F3} side={dx:F4} pulls={Exercises.EscortTugs}");
             Check("the first-person camera keeps the same signed turn as the chef after one pull",
                 Mathf.Abs(cameraTurn) is > 9f and < 11f && Mathf.Abs(cameraTurn - bodyTurn) < .25f &&
                 peak - Mathf.Abs(cameraTurn) < .25f && dx * cameraTurn > 0 &&
-                Mathf.Abs(dx) is > .34f and < .42f && Power() == 95 && chef.HeldRat == rat);
+                Mathf.Abs(dx) is > .34f and < .42f && Exercises.EscortTugs == 1 && chef.HeldRat == rat);
             var walkStart = body.position;
             var forward = body.forward;
             Exercises.TogglePulls();
@@ -155,10 +153,10 @@ internal static partial class RoomChecks
             yield return Delay(.55f);
             DrillInput.Move = Vector2.zero;
             Exercises.TogglePulls();
-            float after = Power();
+            int after = Exercises.EscortTugs;
             Snapshot("escort-cage");
             yield return Delay(.65f);
-            Check("the original walk remains usable during repeated pulls", after == 85 && Power() == after &&
+            Check("the original walk remains usable during repeated pulls", after == 3 && Exercises.EscortTugs == after &&
                 Vector3.Dot(body.position - walkStart, forward) > .45f && chef.HeldRat == rat &&
                 Mathf.Abs(Mathf.DeltaAngle(heading, body.eulerAngles.y)) < 21f);
             Exercises.ToCage();
@@ -168,17 +166,20 @@ internal static partial class RoomChecks
             if (chef.PossibleInteractables.Contains(cage))
                 cage.StartInteract(chef);
             yield return Delay(.45f);
-            Check("delivery ends the exercise without a phantom pull", !chef.HeldRat && rat.IsInCage() && Power() == after);
+            Exercises.EscortPull();
+            Check("delivery ends the exercise without a phantom pull", !chef.HeldRat && rat.IsInCage() &&
+                Exercises.EscortTugs == after && Jobs.State(rat).Struggle == 0);
             Room.Select(Course.Escort);
             yield return Delay(.4f);
-            Check("R restores 100 power, hold and chef view", Power() == 100 && chef.HeldRat == rat && chef.IsControlled);
+            Check("R restores a fresh grip and chef view", Exercises.EscortTugs == 0 && chef.HeldRat == rat && chef.IsControlled);
         }
         finally
         {
             DrillInput.Move = previous;
-            Room.Select(Course.Strongman);
+            Room.Select(Course.Struggle);
         }
         yield return Delay(.35f);
-        Check("leaving escort restores mouse-side training", rat.IsControlled && !chef.HeldRat && rat.HeldObject && Power() == 0);
+        Check("leaving escort restores mouse-side training", rat.IsControlled && !chef.IsControlled &&
+            chef.HeldRat == rat && rat.IsHeldByChef && !rat.HeldObject && Jobs.State(rat).Struggle == 0);
     }
 }

@@ -6,7 +6,7 @@
 
 | 用途 | 内容与依赖 |
 | --- | --- |
-| 朋友联机，现有[打包脚本](../eng/package.py) | 首装整包带加载器和离线指南。更新包仅含四个 DLL，另有四个独立模块包。按[安装说明](install.txt)选一种 |
+| 朋友联机，现有[打包脚本](../eng/package.py) | 首装整包带加载器和离线指南。核心更新包含四个 DLL，带地图的更新包共六个，另有四个独立模块包。按[安装说明](install.txt)选一种 |
 | Nexus Mods，建议先做手动安装 | 一个模组页，主文件沿用四插件更新包。Requirements 链接 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)。另供房主用的三插件包时标明二选一。[作者建议](https://help.nexusmods.com/article/136-best-practices-for-mod-authors) |
 | Thunderstore，待核实管理器 | 首选一个四插件包，依赖该游戏可用的加载器包。若需分别更新，按[真实依赖](architecture.md#依赖图)先发 API，依赖加载器。Config、QoL、Advanced 各依赖同版 API。每个 DLL 只由一个包提供 |
 
@@ -30,10 +30,10 @@
 
 建议中英文同页，先给安装范围。下列例文用于四插件包，采用时计入页面 AI 披露。
 
-> 进阶局请全员安装同版四插件。只用房主端 QoL 时，房主装 API、Config、QoL，朋友可用原版。
+> 开启职业对抗或原版任务增强时，请全员安装同版四插件。只用房主端 QoL 时，房主装 API、Config、QoL，朋友可用原版。
 >
-> For Advanced matches, everyone needs the same release of all four plugins. For host-only QoL, the host installs API, Config and QoL. Friends can join without mods.
+> For Versus Roles or Vanilla Task Enhancements, everyone needs the same release of all four plugins. For host-only QoL, the host installs API, Config and QoL. Friends can join without mods.
 
-1. 首屏写明非官方、Windows Steam、游戏 Build、[插件版本](../Directory.Build.props)、加载器、进阶默认关闭和已知限制。页面、游戏内模组和离线指南分别标注语言。上传表单只选实测支持的语言，按[词表回退规则](../src/RatLab.API/TextTable.cs)说明缺译时显示哪种文字。
+1. 首屏写明非官方、Windows Steam、游戏 Build、[插件版本](../Directory.Build.props)、加载器、新配置的职业和任务增强默认关闭和已知限制。页面、游戏内模组和离线指南分别标注语言。上传表单只选实测支持的语言，按[词表回退规则](../src/RatLab.API/TextTable.cs)说明缺译时显示哪种文字。
 2. 手装先退出游戏，备份旧插件到游戏外，移出旧版和重复副本。已有兼容加载器时，四插件包解压到 `Rat Game.exe` 同层，选全部替换。回退先移出本版四个 DLL，再恢复同一旧版全套，保留加载器、设置及其他模组。管理器安装与手装分开测试，验证前不承诺一键安装。
 3. 按[分层验证](maintenance.md#分层验证)核对新装、升级、回退及中英主客机互换。记录提交、各包 SHA-256、实测人数和[未覆盖项](verification.md)。若两站都发，同步版本与变更。反馈请附游戏 Build、插件版、语言、房主或客机身份、最短复现和脱敏日志片段。

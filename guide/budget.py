@@ -140,9 +140,7 @@ def check_cases(move, positive):
             raise ValueError(f"Unknown or non-scoring results {results - positive} in {name} / {label}")
         # One grab has one outcome, just as one movement step uses one locomotion mode.
         if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
-                len(results & {"glide", "climb", "kick"}) > 1 or
-                {"shove", "toss"} <= results or
-                ("poison" in results and results & {"stun", "passenger"})):
+                len(results & {"glide", "climb", "kick"}) > 1):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
         if name == "hunter.hunt" and "push" in results and "trail" not in results:
             raise ValueError(f"Following requires a visible trail: {name} / {label}")
@@ -153,8 +151,6 @@ def check_cases(move, positive):
         if name == "scarecrow.double" and results and (
                 "decoy" not in results or ("return" in results and case.get("noRisk"))):
             raise ValueError(f"An alarm needs a sentry and a return requires a windup: {name} / {label}")
-        if "passenger" in results and "stun" not in results:
-            raise ValueError(f"A thrown live rat is stunned only on impact with a target: {name} / {label}")
         if "fall" in results and not results & {"glide", "climb"}:
             raise ValueError(f"Fall-distance reset requires gliding or climbing in {name} / {label}")
         covered.update(results)
@@ -235,7 +231,7 @@ def validate(roles, ideas, effects=None):
     for role in roles:
         key = role["id"]
         moves = role.get("moves")
-        expected_moves = 2 if key in {"fighter", "strongman"} else 1
+        expected_moves = 2 if key == "fighter" else 1
         if key in seen or not isinstance(moves, list) or len(moves) != expected_moves:
             raise ValueError(f"Duplicate role or wrong move count: {key}")
         seen.add(key)
@@ -267,8 +263,8 @@ def validate(roles, ideas, effects=None):
                 raise ValueError(f"Invalid budget: {name}")
             if frequency.setdefault(resource, budget["F"]) != budget["F"]:
                 raise ValueError(f"Conflicting frequency for shared timer: {resource}")
-    if not {"fighter", "wildcard", "strongman.rush", "strongman.tug"} <= seen:
-        raise ValueError("Missing fighter, wildcard or a strongman action in the comparison")
+    if not {"fighter.stamina", "fighter.escape", "wildcard"} <= seen:
+        raise ValueError("Missing a fighter action or wildcard in the comparison")
     if types.keys() != referenced:
         raise ValueError(f"Unreferenced effect types: {types.keys() - referenced}")
 

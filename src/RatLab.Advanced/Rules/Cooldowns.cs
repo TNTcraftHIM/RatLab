@@ -15,7 +15,6 @@ internal sealed class Cooldowns
         Job.Shaman => Tuning.Current.ThunderCd,
         Job.Magician => Tuning.Current.SwapCd,
         Job.Puppeteer => Tuning.Current.PuppetCd,
-        Job.Strongman => Tuning.Current.StrongCd,
         _ => 0f
     };
 

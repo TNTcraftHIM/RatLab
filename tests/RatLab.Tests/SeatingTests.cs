@@ -74,7 +74,7 @@ public class SeatingTests
             Assert.InRange(row[9], 25, 26);
             Assert.InRange(row[10], 28, 30);
             Assert.InRange(row[11], 33, 35);
-            Assert.InRange(row[12], 36, 37);
+            Assert.InRange(row[12], 36, 38);
         }
     }
 
@@ -89,7 +89,7 @@ public class SeatingTests
         foreach (int index in new[] { 3, 7, 8, 9, 10, 11, 12 })
         {
             var groups = layouts.GroupBy(layout => Seating.Site(layout, index)).ToArray();
-            Assert.Equal(index is 3 or 9 or 12 ? 2 : 3, groups.Length);
+            Assert.Equal(index is 3 or 9 ? 2 : 3, groups.Length);
             Assert.All(groups, group => Assert.Equal(layouts.Length / groups.Length, group.Count()));
         }
         Assert.Equal(new[] { 16, 18, 31, 32 }, layouts.Select(layout => Seating.Site(layout, 6)).Distinct().OrderBy(i => i));

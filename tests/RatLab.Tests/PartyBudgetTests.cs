@@ -16,7 +16,7 @@ public class PartyBudgetTests
     [Fact]
     public void EachRoomExampleFollowsTheRealDrawAndTheCurrentDefaults()
     {
-        var source = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("party-v23.csv");
+        var source = typeof(PartyBudgetTests).Assembly.GetManifestResourceStream("party-v25.csv");
         Assert.NotNull(source);
         using var reader = new StreamReader(source);
         Assert.NotNull(reader.ReadLine());
@@ -71,10 +71,10 @@ public class PartyBudgetTests
     {
         var random = new Random(42);
         var assignments = JobDraw.Rats(Seats(31), random.Next, job => !JobDraw.CanRepeat(job), fill: true);
-        Assert.Equal(24, assignments.Values.Count(job => job == Job.None));
+        Assert.Equal(25, assignments.Values.Count(job => job == Job.None));
         var deck = new RotationDeck(assignments.Values, job => !JobDraw.CanRepeat(job), random.Next);
         Assert.Equal(Job.None, deck.Next());
         var scoutsOnly = JobDraw.Rats(Seats(31), random.Next, job => !JobDraw.CanRepeat(job) || job == Job.Scout, fill: true);
-        Assert.Equal(24, scoutsOnly.Values.Count(job => job == Job.Scout));
+        Assert.Equal(25, scoutsOnly.Values.Count(job => job == Job.Scout));
     }
 }

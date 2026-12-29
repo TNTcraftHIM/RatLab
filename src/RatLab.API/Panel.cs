@@ -12,7 +12,7 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.24";
+    public const string Version = "0.0.25";
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
@@ -23,16 +23,25 @@ public sealed partial class Panel : BaseUnityPlugin
 
     /// <summary>注册模组的设置入口。用插件 GUID 作为唯一标识，卸载时释放返回的句柄。</summary>
     public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
-        bool versusOnly = true)
+        bool versusOnly = true) => RegisterOptions(id, words, title, draw, Array.Empty<TextTable>(), versusOnly);
+
+    /// <summary>额外词表按资源名登记在本模组内，供客机翻译其他表中的名称。</summary>
+    public static IDisposable RegisterOptions(string id, TextTable words, string title, Action<Panel> draw,
+        TextTable[] extraTables, bool versusOnly = true)
     {
         if (!ValidKey(id) || string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("Provide a stable module ID and a title.");
         if (draw == null)
             throw new ArgumentNullException(nameof(draw));
+        if (extraTables == null || Array.IndexOf(extraTables, null) >= 0)
+            throw new ArgumentException("Provide a list of non-null text tables.", nameof(extraTables));
         if (Modules.Exists(other => other.Id == id))
             throw new InvalidOperationException($"Settings already registered by {id}.");
         var module = new Module(id, words, title, draw, versusOnly);
+        foreach (var table in extraTables)
+            module.Tables.Add(table.Name, table);
         Modules.Add(module);
+        _registrations++;
         Modules.Sort((a, b) => a.VersusOnly != b.VersusOnly
             ? a.VersusOnly.CompareTo(b.VersusOnly) : string.CompareOrdinal(a.Id, b.Id));
         return module;
@@ -46,10 +55,13 @@ public sealed partial class Panel : BaseUnityPlugin
         public readonly string Id;
         public readonly bool VersusOnly;
         public readonly Section Page;
+        public readonly Dictionary<string, TextTable> Tables = new(StringComparer.Ordinal);
         public bool CaptureFailed;
         public Module(string id, TextTable words, string title, Action<Panel> draw, bool versusOnly)
         {
             Id = id;
+            if (words != null)
+                Tables.Add("", words);
             VersusOnly = versusOnly;
             Page = new Section(this, null, words, title, draw);
         }
@@ -58,6 +70,7 @@ public sealed partial class Panel : BaseUnityPlugin
         {
             if (!Modules.Remove(this))
                 return;
+            _registrations++;
             if (_page?.Owner == this)
                 _page = null;
         }
@@ -71,6 +84,7 @@ public sealed partial class Panel : BaseUnityPlugin
         private readonly string _title;
         public readonly Action<Panel> Draw;
         public string Title => _words == null ? _title : _words[_title];
+        public Caption Label => _words == null ? new Caption(_title) : _words.Label(_title);
         public Section(Module owner, Section parent, TextTable words, string title, Action<Panel> draw)
         {
             Owner = owner;
@@ -81,6 +95,7 @@ public sealed partial class Panel : BaseUnityPlugin
         }
     }
 
+    private static int _registrations;
     private static readonly List<Module> Modules = new();
     private static readonly TextTable Text = new(typeof(Panel), "api");
     private static Section _page;
@@ -97,7 +112,7 @@ public sealed partial class Panel : BaseUnityPlugin
     public bool Versus { get; private set; }
     private static IPanelView _registered, _drawing;
     private static bool _expand;
-    private static (GameManager Game, int RoundId, string Text, float Expires) _notice;
+    private static (GameManager Game, int RoundId, string Text, string Subtitle, float Expires) _notice;
 
     private void Awake() => new Harmony(Id).PatchAll(typeof(Panel).Assembly);
 
@@ -107,6 +122,7 @@ public sealed partial class Panel : BaseUnityPlugin
         ReadOnly = _guest = false;
         Harmony.UnpatchID(Id);
         Modules.Clear();
+        _registrations++;
         _page = null;
         _screen = null;
         _notice = default;
@@ -147,9 +163,21 @@ public sealed partial class Panel : BaseUnityPlugin
     public static void Notify(string message)
     {
         var game = GameManager.instance;
-        _notice = !string.IsNullOrEmpty(message) && Round.Connected(game) && Round.InVersus(game)
-            ? (game, Round.Id, message, Time.unscaledTime + 4f)
-            : default;
+        if (string.IsNullOrEmpty(message) || !Round.Connected(game) || !Round.InVersus(game))
+        {
+            _notice = default;
+            return;
+        }
+        // 同局加载时两个模块可能先后报告结果。沿用原生标题和副句，不把两段文字挤在一行。
+        bool loading = Round.Active && GameCanvas.instance && GameCanvas.instance.ShowLoadingScreen;
+        if (loading && ReferenceEquals(_notice.Game, game) && _notice.RoundId == Round.Id &&
+            float.IsPositiveInfinity(_notice.Expires))
+        {
+            if (message != _notice.Text)
+                _notice.Subtitle = message;
+            return;
+        }
+        _notice = (game, Round.Id, message, null, loading ? float.PositiveInfinity : Time.unscaledTime + 4f);
     }
 
     private static bool HasOptions(bool versus) => Modules.Count > 0 && (versus || !Modules[0].VersusOnly);
@@ -186,7 +214,8 @@ public sealed partial class Panel : BaseUnityPlugin
         Hosting = false;
         Present = 0;
         if (_notice.Text != null && (!ReferenceEquals(game, _notice.Game) || Round.Id != _notice.RoundId ||
-            !Round.Connected(game) || !Round.InVersus(game) || Time.unscaledTime >= _notice.Expires))
+            !Round.Connected(game) || !Round.InVersus(game) || Time.unscaledTime >= _notice.Expires ||
+            (float.IsPositiveInfinity(_notice.Expires) && !Round.Active)))
             _notice = default;
 
         if (!canvas || !game || canvas.ShowLoadingScreen)
@@ -200,11 +229,17 @@ public sealed partial class Panel : BaseUnityPlugin
         if (_notice.Text != null)
         {
             var hud = canvas.GetScreen<GameScreen>();
-            var toast = UnityEngine.Object.Instantiate(hud.GameMessageElementPrefab, hud.GameMessageParent, false);
-            toast.MessageText.richText = false;
-            toast.MessageText.text = _notice.Text;
-            toast.Timer = 6f;
-            toast.PlaySoundOnDestroy = false;
+            void Show(string message)
+            {
+                var toast = UnityEngine.Object.Instantiate(hud.GameMessageElementPrefab, hud.GameMessageParent, false);
+                toast.MessageText.richText = false;
+                toast.MessageText.text = message;
+                toast.Timer = 6f;
+                toast.PlaySoundOnDestroy = false;
+            }
+            Show(_notice.Text);
+            if (_notice.Subtitle != null)
+                Show(_notice.Subtitle);
             _notice = default;
         }
         bool lobby = Lobby(game);
@@ -333,12 +368,12 @@ public sealed partial class Panel : BaseUnityPlugin
             throw new ArgumentException("A page key must be one nonempty path segment.", nameof(key));
         if (draw == null)
             throw new ArgumentNullException(nameof(draw));
-        string title = words == null ? key : words[key];
         if (_recording != null)
         {
-            _recording.Visit(this, key, title, enabled, draw);
+            _recording.Visit(this, key, words == null ? new Caption(key) : words.Label(key), enabled, draw);
             return enabled ?? false;
         }
+        string title = words == null ? key : words[key];
         bool open, value = false;
         if (enabled.HasValue)
             value = _drawing.Feature(title, enabled.Value, out open);
@@ -351,18 +386,22 @@ public sealed partial class Panel : BaseUnityPlugin
 
     /// <summary>只在按下按钮的这一帧返回 true。</summary>
     public bool Button(string caption) => _recording == null && _drawing.Button(caption);
-    public void Note(string text)
+    public void Note(string text) => Note(new Caption(text));
+
+    public void Note(Caption text)
     {
         if (_recording == null)
-            _drawing.Note(text);
+            _drawing.Note(text.Value);
         else
             _recording.Note(text);
     }
 
-    public bool Toggle(string title, bool value)
+    public bool Toggle(string title, bool value) => Toggle(new Caption(title), value);
+
+    public bool Toggle(Caption title, bool value)
     {
         if (_recording == null)
-            return _drawing.Toggle(title, value);
+            return _drawing.Toggle(title.Value, value);
         _recording.Add("B", title, value ? 1 : 0);
         return value;
     }
@@ -376,14 +415,32 @@ public sealed partial class Panel : BaseUnityPlugin
             throw new ArgumentOutOfRangeException(nameof(value));
         if (_recording == null)
             return _drawing.Choice(title, value, choices);
-        _recording.Choice(title, choices[value]);
+        _recording.Choice(new Caption(title), new Caption(choices[value]));
         return value;
     }
 
-    public int Step(string title, int value, int min, int max, int scale = 1)
+    /// <summary>按名称键声明选项。客机只翻译房主当前选中的一项，不使用本机选项下标。</summary>
+    public int Choice(TextTable table, string key, int value, string[] keys)
+    {
+        if (table == null)
+            throw new ArgumentNullException(nameof(table));
+        if (keys == null || keys.Length == 0)
+            throw new ArgumentException("Provide at least one choice.", nameof(keys));
+        if (value < 0 || value >= keys.Length)
+            throw new ArgumentOutOfRangeException(nameof(value));
+        if (_recording == null)
+            return _drawing.Choice(table[key], value, Array.ConvertAll(keys, name => table[name]));
+        _recording.Choice(table.Label(key), table.Label(keys[value]));
+        return value;
+    }
+
+    public int Step(string title, int value, int min, int max, int scale = 1) =>
+        Step(new Caption(title), value, min, max, scale);
+
+    public int Step(Caption title, int value, int min, int max, int scale = 1)
     {
         if (_recording == null)
-            return _drawing.Step(title, value, min, max, scale);
+            return _drawing.Step(title.Value, value, min, max, scale);
         _recording.Add("N", title, value, scale);
         return value;
     }

@@ -47,6 +47,9 @@ internal static partial class Exercises
 // 记录脚底而非机关根节点。接线盒的原点在墙内，和线相距约 0.8。
 internal static class LayoutDrills
 {
+    // 从咬线点斜看会把纸条挤成一条。先站在壁架侧边读图，再转到四根线前。
+    internal static readonly Vector3 BarClueFeet = new(4.36f, 2.21245f, -10.37f);
+
     internal static string Label(int station) => station switch
     {
         5 => "警报器",
@@ -73,7 +76,7 @@ internal static class LayoutDrills
         23 => Restaurant.Place(site) + new Vector3(0, -.0163f, .22f),
         24 => Restaurant.Place(site) + new Vector3(.235f, -.0163f, 0),
         33 or 34 or 35 => SafeStations.Feet(site),
-        36 or 37 => WineStations.Feet(site),
+        36 or 37 or 38 => WineStations.Feet(site),
         _ => throw new System.ArgumentOutOfRangeException(nameof(site))
     };
 
@@ -81,7 +84,7 @@ internal static class LayoutDrills
     {
         if (site is 25 or 26 or 28 or 29 or 30)
             return TVStations.Focus(rat, site);
-        if (site is 36 or 37)
+        if (site is 36 or 37 or 38)
             return WineStations.Focus(rat, site);
         if (site is 33 or 34 or 35)
             return SafeStations.Focus(rat, site);
@@ -103,6 +106,15 @@ internal static class LayoutDrills
     }
 
     internal static Vector3 Flat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
+
+    internal static Vector3 FocusNote(RatController rat, int site, int index)
+    {
+        var pose = SafeStations.Clue(site, index);
+        var face = pose.rotation * Vector3.forward;
+        var feet = pose.position - face * .22f - Vector3.up * .019f;
+        rat.TeleportTo(feet + Vector3.up * .125f, Quaternion.LookRotation(face - Vector3.up * .63f));
+        return feet;
+    }
 
     // 台面边缘不能只测中心，四周也必须有支撑，不得站在机关、角色或掉落物上。
     internal static bool Supported(RatController rat, Vector3 feet, Transform device)

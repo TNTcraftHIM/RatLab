@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const fs = require("node:fs");
 const path = require("node:path");
+const output = process.argv[2] === "--out" ? path.resolve(process.argv[3]) : path.join(__dirname, "../.artifacts/guide");
+const built = name => fs.readFileSync(path.join(output, "RatLab-" + name + ".html"), "utf8");
 const Budget = require("./score.js");
 const model = require("./data/effects.json");
 const roles = require("./data/abilities.json");
@@ -14,7 +16,7 @@ const points = (id, rules = model) => {
 };
 
 test("the built offline page runs exactly the tested calculation and source data", () => {
-  const html = fs.readFileSync(path.join(__dirname,"../.artifacts/guide/RatLab-Balance.html"), "utf8");
+  const html = built("Balance");
   const core = fs.readFileSync(path.join(__dirname, "score.js"), "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1].trim());
   assert.equal(scripts.length, 2);
@@ -27,29 +29,39 @@ test("the built offline page runs exactly the tested calculation and source data
 });
 
 test("printed roles and guide settings cover current jobs, tools, tasks and host options", () => {
-  const built = name => fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-" + name + ".html"), "utf8");
   const card = built("Card"), html = built("Guide");
+  const version = fs.readFileSync(path.join(__dirname, "../Directory.Build.props"), "utf8").match(/<Version>([^<]+)<\/Version>/)[1];
+  for (const page of [html, card]) {
+    assert.ok(page.includes(version));
+    assert.ok(page.includes("RatLab-v" + version.slice(4) + "-WithMaps-Update.zip"));
+  }
   assert.match(card, /@page\s*\{\s*size:\s*A4/);
   for (const role of roles) assert.ok(card.includes(role.name), role.id);
   const chefs = card.split('<section class="chefs">')[1].split('<h2 class="common">')[0];
   const names = [...chefs.matchAll(/<h3>([^<]+)<\/h3>/g)].map(m => m[1]);
   assert.deepEqual(names.sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
+  assert.equal(names.length, 5);
+  assert.ok(built("Balance").includes("三种支援与五种流派共 15 组"));
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸", "让两扇厨房门留缝 8 秒",
-      "名额预告", "地图玩法", "原餐厅", "餐厅捷径", "拼房挑战", "原房重组", "四选一", "2–4 人", "随机只抽 A–E，F 需手选",
+      "「两桌吹烛」默认关", "双人桌和长桌各吹灭一支蜡烛",
+      "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
+      "名额预告", "地图与房间", "原版餐厅", "原版地图增强", "自定义地图挑战", "原房重组挑战", "随机只抽 A–E，F 需手选",
+      "2–4 人可直接选挑战", "仅在本局自动暂停", "切回原版餐厅，沿用房主的职业和任务设置",
+      "职业与任务", "职业对抗", "原版任务增强", "任务内容", "咬线换位", "酒瓶重量变化", "保险箱缺位提示",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
-      "客机无需复制地图", "需关闭进阶对抗", "只加通路，服务铃",
-      "任务锁定", "30 秒", "强化鼠夹", "41 项技能参数", "共 44 项参数", "厨师通用", "地图与任务",
-      "技能鼠上限", "同一具身体只能吃一次", "补纸无累计上限",
-      "房主另有 3 项设置", "击退厨师最多 3.5 米", "撞墙即停", "两只都晕 3.5 秒",
-      "被抱时按一次 F 挣脱", "按住 E 1 秒", "15 秒冲刺免耗", "拉扯满 20 次", "击晕厨师 1 秒", "药瓶只让鼠中毒，不会击晕", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
+      "客机无需复制地图", "五种扩建", "只加通路", "备货间、值班室、分拣间、转向备货间、转向值班室",
+      "任务锁定", "30 秒", "强化鼠夹", "38 项技能参数", "共 39 项参数", "厨师通用", "短局", "五种流派",
+      "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
+      "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
+      "默认同一次被抱按满 10 次（5 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
+      "同时获得 4 秒体力爆发", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "锁定开始时收到通知", "任务交互行显示剩余时间",
-      "飞鼠", "萨满", "35 点", "前后移动短暂变慢", "不会自动回正", "食物不会触发鼠夹",
-      "实点表示预计接触点", "细圈表示判定范围", "撞墙不溅射",
-      "回声者", "敲锅听声", "守望者", "稻草人", "被抱时连按 F 拉扯厨师", "每次花 5 点",
-      "至少间隔 0.2 秒", "0.28 秒内冲出最多 2 米", "1.05 米", "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
+      "飞鼠", "萨满", "食物不会触发鼠夹",
+      "回声者", "敲锅听声", "守望者", "稻草人",
+      "连续看见同一只自由鼠 0.6 秒", "报警前等待", "读条 0.8 秒",
       "落地后可立即手动抓鼠，提前按无效",
       "体验版", "内鬼死亡且尚未复活", "先复活就保留身份", "复活为普通鼠", "新人继承报点剩余冷却",
       "固定报点", "加速 25%",
@@ -57,33 +69,35 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
       "预警 1.8 秒", "首声命中后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
-      "投掷无冷却", "枪和食物", "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
+      "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
       "共 8 团", "换门重计", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.2 秒渐隐", "1.8 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 20%，完全隐身时为 130%"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
-      /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/,
-      /按住左 Shift 或(?:手柄)? RT 瞄准，松开投出/
+      /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
-    const stale = page.match(/__(?:VERSION|SLOTS|HOST_MAP)__|弧线预警|看到弧线就横移|预警后中断或投空|追逐参数|侦察与支援参数|厨师参数|冲锋与追猎参数/);
+    const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
-    assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗/);
+    assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
+    assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
+    assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|三项都关只抽原版/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
-  assert.ok(html.includes("拼房挑战和原房重组需关闭进阶对抗"));
-  assert.ok(html.includes("捷径只加通路，服务铃、任务和法阵按进阶设置"));
-  assert.ok(html.includes("进阶对抗搭配餐厅捷径时照常分配职业"));
-  for (const key of ["Scarecrow", "WatchTenths", "ThrowStunTenths", "ShoveTenths", "StrongCd", "StrongCost", "StrongTugs", "PullCost", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
+  for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
+    "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建关闭",
+    "四项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
+    "1 为原版餐厅加扩建，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
+  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["冲锋耗能 35 点（10–100）", "拉扯耗能 5 点（1–20）", "模组 → 玩法 → 职业", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "九职共 25 项参数", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
-    "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）", "投掷击晕 3.5 秒（1–6 秒），默认填 35（10–60）",
-    "击退厨师 3.5 米（0.5–5 米），默认填 35（5–50）", "追猎时长 20 秒", "每只笼鼠加耗 15%",
+    "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
+    "九职各出场一次", "这三职各 3 只，其余六职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
     "快躲开，稻草人要报警了！", "视距 10 米", "垂直视角 75°", "16∶9"])
     assert.ok(html.includes(key), key);
 });
 
 test("the offline menu finder resolves role, option and key without an external lookup", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+  const html = built("Guide");
   const {settings} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
   const source = html.slice(html.indexOf("function findSettings()"), html.indexOf("function updateTugEstimate()"));
   const fields = {settingQuery:{value:""}, settingPaths:{}};
@@ -94,11 +108,12 @@ test("the offline menu finder resolves role, option and key without an external 
     fields.settingQuery.oninput();
     return fields.settingPaths.textContent;
   };
-  assert.equal(search("大力士").split("\n").length, 6);
+  assert.equal(search("格斗家").split("\n").length, 4);
   assert.match(search("强度不存在"), /没有匹配项/);
-  assert.match(search("  strongtugs "), /房间规则 → 进阶对抗 → 老鼠职业 → 大力士 → 挣脱所需拉扯（次）/);
+  assert.match(search("  fightertugs "), /房间规则 → 职业与任务 → 职业对抗 → 老鼠职业 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("报警前等待"), /厨师流派 → 守望者 → 报警前等待（秒）.*WatchTenths/);
-  assert.match(search("投掷手 击晕"), /厨师流派 → 投掷手 → 投掷击晕（秒）.*ThrowStunTenths/);
+  assert.match(search("ScoutRest"), /老鼠职业 → 侦察员 → 侦察回充等待（秒）/);
+  assert.match(search("追猎者 时长"), /厨师流派 → 追猎者 → 追猎时长（秒）.*HuntSeconds/);
   assert.match(search("牧羊人"), /详情仅有说明/);
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const [term, title, key] of [
@@ -111,61 +126,92 @@ test("the offline menu finder resolves role, option and key without an external 
   }
   assert.equal(search("房间与救援").split("\n").length, 3);
   for (const [group, keys] of [
+    ["任务内容", {Puzzles:"电脑题型混排", ShuffleCables:"咬线换位", BottleWeight:"酒瓶重量变化", SafeSum:"保险箱缺位提示"}],
     ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视和酒瓶", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝"}]
+    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝", GoalCandles:"两桌吹烛"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
-      const expected = "房间规则 → 进阶对抗 → 地图与任务 → " + group + " → " + label + "　·　[Match] " + key;
+      const expected = "房间规则 → 职业与任务 → 原版任务增强 → " + group + " → " + label + "　·　[Match] " + key;
       assert.equal(search(key), expected);
       assert.equal(search(label), expected);
     }
   }
-  assert.match(search("鼠道厨房"), /地图玩法 → 地图模式 → 原房重组 → 房间布局.*6 鼠道厨房.*Layout/);
-  assert.match(search("捷径房间"), /地图玩法 → 地图模式 → 餐厅捷径 → 捷径房间.*Room/);
+  assert.match(search("鼠道厨房"), /地图与房间 → 对局类型 → 原房重组挑战 → 房间布局.*6 鼠道厨房.*Layout/);
+  const mode = search("[Match] Mode");
+  assert.match(mode, /地图与房间 → 对局类型 → 原版餐厅 · 原房重组挑战 · 自定义地图挑战 · 短局固定两项任务，不分职业。切回餐厅后沿用原设置。/);
+  assert.equal(search("短局"), mode);
+  assert.equal(search("挑战局"), search("挑战"));
+  for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室"])
+    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室　·　[Match] Room");
+  for (const [key, menu] of Object.entries(settings))
+    assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
+  assert.equal(Object.keys(settings).length, 84);
+  assert.equal(search("地图与房间").split("\n").length, 4);
+  assert.equal(search("原版任务增强").split("\n").length, 17);
+  assert.equal(search("职业对抗").split("\n").length, 60);
+  assert.equal(search("厨师流派").split("\n").length, 13);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
-    assert.equal(search(term), "房间规则 → 地图玩法 → 地图模式 → 拼房挑战 → 拼房地图 · 0 随机生成 · 1 码头 · 2 双闸回廊 · 3 折返廊 · 4 房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Drawing");
+    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 自定义地图挑战 → 拼房地图 · 0 随机生成 · 1 码头 · 2 双闸回廊 · 3 折返廊 · 4 房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Drawing");
   }
   assert.equal(search("  "), "");
 });
 
-test("the offline tug estimate checks the full host range and allows exactly the power cap", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+test("role and task cards follow the independent switches and keep their stock references", () => {
+  const html = built("Guide");
+  const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
+  const source = html.slice(html.indexOf("function ideaGroup("), html.indexOf("function recipes("));
+  const classify = new Function(source + "\nreturn ideaGroup;")();
+  const task = name => {
+    const card = ideas.find(row => row.name === name);
+    assert.equal(classify(card), "原版任务增强");
+    assert.ok(rows.some(row => row.name === card.query), card.query);
+    return card;
+  };
+  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 18);
+  assert.equal(classify(ideas.find(row => row.name === "强化鼠夹")), "职业对抗");
+  assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
+  assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
+  assert.match(task("电脑题型混排").play, /最多 5 题.*整除.*42\/7 = \? 输入 6/);
+  assert.match(task("咬线换位").play, /四根线.*颜色顺序/);
+  assert.match(task("酒瓶重量变化").play, /1 倍、1.25 倍、1.5 倍/);
+  assert.match(task("保险箱缺位提示").counter, /18.*3、\?、5、4.*3654/);
+  const candles = task("双人桌和长桌各吹一支");
+  assert.equal(candles.query, "熄灭餐桌蜡烛");
+  assert.match(candles.play, /默认关.*顺序不限.*1\/2.*第二支的鼠得分/);
+  assert.match(candles.counter, /每种桌子只算一次.*原版吹烛任务.*不入池/);
+});
+
+test("the fighter estimate pairs effective presses over the full even host range", () => {
+  const html = built("Guide");
   const source = html.slice(html.indexOf("function updateTugEstimate()"), html.indexOf("const jobs = ideas.filter"));
-  const cap = Number(html.match(/id="tugEstimate" data-cap="(\d+)"/)[1]);
-  const fields = {tugResult:{}, tugEstimate:{dataset:{cap}}};
-  for (const id of ["pullCost", "strongTugs"]) {
-    const tag = html.match(new RegExp('<input id="' + id + '"[^>]*>'))[0];
-    const [min, max, valueAsNumber] = ["min", "max", "value"].map(key =>
-      Number(tag.match(new RegExp(key + '="(\\d+)"'))[1]));
-    fields[id] = {min, max, valueAsNumber, validity:{valid:true}};
-  }
-  const {pullCost, strongTugs, tugEstimate, tugResult} = fields;
-  assert.deepEqual([cap,pullCost.min,pullCost.max,strongTugs.min,strongTugs.max], [100,1,20,1,30]);
+  const tag = html.match(/<input id="fighterTugs"[^>]*>/)[0];
+  assert.match(tag, /type="number".*required/);
+  const [min,max,step,valueAsNumber] = ["min","max","step","value"].map(key =>
+    Number(tag.match(new RegExp(key + '="(\\d+)"'))[1]));
+  assert.deepEqual([min,max,step,valueAsNumber],[2,30,2,10]);
+  const fighterTugs = {min,max,valueAsNumber,validity:{valid:true}};
+  const fields = {fighterTugs,tugEstimate:{},tugResult:{}};
   new Function("$", source)(id => fields[id]);
-  assert.match(tugResult.textContent, /共需 100 点力量.*还剩 0 点/);
-  for (let cost=pullCost.min; cost<=pullCost.max; cost++)
-    for (let count=strongTugs.min; count<=strongTugs.max; count++) {
-      pullCost.valueAsNumber=cost;
-      strongTugs.valueAsNumber=count;
-      tugEstimate.oninput();
-      const msg = tugResult.textContent;
-      assert.ok(msg.includes("共需 " + cost*count + " 点力量"));
-      assert.equal(msg.includes("只能拉扯，不能挣脱"), count > Math.floor(cap/cost));
-      if (cost*count>cap) assert.ok(msg.includes("最多拉 " + Math.floor(cap/cost) + " 次"));
-      else assert.ok(msg.includes("还剩 " + (cap-cost*count) + " 点"));
-    }
-  pullCost.validity.valid=false;
-  tugEstimate.oninput();
-  assert.match(tugResult.textContent, /填写整数/);
+  assert.match(fields.tugResult.textContent, /同一次被抱需完成 5 组/);
+  for (let count=0; count<=32; count++) {
+    fighterTugs.valueAsNumber=count;
+    fighterTugs.validity.valid=count>=min && count<=max && (count-min)%step===0;
+    fields.tugEstimate.oninput();
+    if (fighterTugs.validity.valid) assert.ok(fields.tugResult.textContent.includes("完成 " + count/2 + " 组"));
+    else assert.match(fields.tugResult.textContent, /2–30 之间的偶数/);
+  }
 });
 
 test("the offline planner matches the full roster, solo bans, repeats and rotation", () => {
-  const html = fs.readFileSync(path.join(__dirname, "../.artifacts/guide/RatLab-Guide.html"), "utf8");
+  const html = built("Guide");
   const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
   assert.ok(rows.some(r => r.group === "可拿物品" && r.id === "bowl"));
   const jobCount = ideas.filter(i => i.job).length;
   assert.match(html, new RegExp('id="slots"[^>]*min="0" max="' + jobCount + '" value="3"'));
+  const presets = [...html.matchAll(/data-n="(\d+)"/g)].map(match => Number(match[1]));
+  assert.equal(new Set(presets).size, presets.length);
+  assert.ok(presets.includes(jobCount + 1));
   // Run the packaged draw functions without a DOM. A fixed stream keeps the roster sample reproducible.
   const source = html.slice(html.indexOf("const jobs = ideas.filter"), html.indexOf("function previewRotation("));
   let state = 14;
@@ -178,11 +224,12 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.equal(ally.name, "内鬼鼠");
   assert.ok(!jobs.includes(ally) && !skillPool([wildcard], 2).includes(ally));
   const shepherd = stylePool(2).find(s => s.name === "牧羊人");
-  const bowler = stylePool(2).find(s => s.name === "投掷手");
+  const sentry = stylePool(2).find(s => s.name === "守望者");
   const listener = stylePool(2).find(s => s.name === "回声者");
   const cloak = stylePool(2).find(s => s.name === "隐行者");
   const hunter = stylePool(1).find(s => s.name === "追猎者");
-  assert.equal(stylePool(2).length, 6);
+  assert.equal(stylePool(2).length, 5);
+  assert.equal(stylePool(1).length, 4);
   assert.deepEqual(stylePool(2).map(s => s.name).sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
   assert.ok(hunter);
   for (const n of [1, 2, 10]) {
@@ -195,20 +242,23 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
     assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒");
-    assert.match(styleTiming(bowler, n), /投掷无冷却/);
+    assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /20%.*130%.*完全显形后冷却 8 秒/);
     assert.equal(styleTiming(hunter, n), "默认个人冷却 " + seconds + " 秒");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
-  assert.equal(jobs.length, 10);
-  assert.deepEqual(teams.map(team => team.length), [4, 3, 3]);
-  const strong = jobs.find(r => r.name === "大力士");
-  assert.equal(strong.job.group, "先锋");
-  assert.deepEqual(drawJobs(1, 1, false, [strong]), [strong]);
-  assert.deepEqual(drawJobs(12, 0, true, [strong]), [strong]);
-  assert.ok(skillPool([wildcard], 1).includes(strong));
-  assert.ok(!skillPool([wildcard, strong], 2).includes(strong));
+  assert.equal(jobs.length, 9);
+  assert.deepEqual(teams.map(team => team.length), [3, 3, 3]);
+  const fighter = jobs.find(r => r.name === "格斗家");
+  assert.equal(fighter.job.group, "先锋");
+  assert.deepEqual(drawJobs(1, 1, false, [fighter]), [fighter]);
+  assert.deepEqual(drawJobs(12, 0, true, [fighter]), [fighter]);
+  assert.ok(skillPool([wildcard], 1).includes(fighter));
+  assert.ok(!skillPool([wildcard, fighter], 2).includes(fighter));
+  const full = drawJobs(15, 0, true);
+  for (const job of jobs)
+    assert.equal(full.filter(r => r === job).length, job.job.repeatable ? 3 : 1);
   assert.equal(mask.job.group, "先锋");
   assert.equal(drawJobs(2, 1, false, [mask])[0], mask);
   assert.deepEqual(drawJobs(1, 1, false, [mask]), []);
@@ -253,8 +303,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
 test("zero effect is zero even if used, a paid miss is not a rejected cast", () => {
   assert.deepEqual(points("shaman.thunder"), [8, 5, 0]);
   assert.equal(find("shaman.thunder").cases[2].used, true);
-  assert.deepEqual(points("strongman.rush").slice(-2), [0, 0]);
-  assert.deepEqual(find("strongman.rush").cases.slice(-2).map(c => c.used), [true, false]);
+  assert.deepEqual(points("mole.report").slice(-2), [0, 0]);
+  assert.deepEqual(find("mole.report").cases.slice(-2).map(c => c.used), [true, false]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [9, 7, 6, 0]);
 });
@@ -273,23 +323,20 @@ test("the sentry's alarm is local and its return is optional, with a capped seco
   assert.deepEqual(points("listen.ping", modified), points("listen.ping"));
 });
 
-test("a tug uses strength without sharing the charge timer or awarding an escape", () => {
-  const r = structuredClone(actor("strongman")), [rush, tug] = r.moves;
-  assert.deepEqual(points("strongman.tug"), [4, 0, 0]);
-  assert.deepEqual(tug.cases.map(c => c.used), [true, true, false]);
-  assert.equal(Budget.peak(model, r), 7);
-  const changed = structuredClone(model);
-  changed.types.free.points = 1;
-  changed.types.shove.points = 1;
-  assert.deepEqual(points("strongman.tug", changed), [4, 0, 0]);
-  Budget.adjust(r, tug, "F", 0);
-  assert.equal(rush.budget.F, 2);
-  assert.equal(Budget.peak(model, r), 7);
-  const [head, ...rows] = Budget.table(model, [r]);
-  const forTug = rows.filter(row => row[head.indexOf("动作 ID")] === tug.id);
-  assert.deepEqual(forTug.map(row => row[head.indexOf("局面分")]), [2, 0, 0]);
-  assert.deepEqual(forTug.map(row => row[head.indexOf("角色上限")]), [7, 7, 7]);
-  assert.deepEqual(forTug.map(row => row[head.indexOf("发动")]), ["是", "是", "否"]);
+test("a partial struggle earns no escape points and the shared cooldown changes both moves", () => {
+  const r = structuredClone(actor("fighter")), [burst,escape] = r.moves;
+  assert.deepEqual(points("fighter.escape"), [9, 9, 0, 0]);
+  assert.deepEqual(escape.cases.map(c => c.used), [true, true, false, false]);
+  assert.deepEqual(escape.groups.process, ["shake", "reset_progress"]);
+  assert.equal(Budget.peak(model, r), 9);
+  Budget.adjust(r, escape, "F", 0);
+  assert.equal(burst.budget.F, 0);
+  assert.equal(Budget.peak(model, r), 8);
+  const [head,...rows] = Budget.table(model, [r]);
+  const attempts = rows.filter(row => row[head.indexOf("动作 ID")] === escape.id);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("局面分")]), [8, 8, 0, 0]);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("角色上限")]), [8, 8, 8, 8]);
+  assert.deepEqual(attempts.map(row => row[head.indexOf("发动")]), ["是", "是", "否", "否"]);
 });
 
 test("a second strike extends the initial timer even on a miss and both marks count once", () => {
@@ -305,26 +352,21 @@ test("a second strike extends the initial timer even on a miss and both marks co
   assert.deepEqual(branches.map(row => row[head.indexOf("发动")]), ["是", "是", "是", "是"]);
 });
 
-test("rush, active hunt and trap estimates and CSV use the edited prices", () => {
-  for (const id of ["strongman.rush", "bowler.throw", "hunter.hunt"])
-    assert.match(find(id).reason, /沿用原设计估值，实际影响待实测/);
-  assert.deepEqual(points("strongman.rush"), [7, 7, 5, 4, 5, 0, 0]);
+test("active hunt and trap estimates and CSV use the edited prices", () => {
+  assert.match(find("hunter.hunt").reason, /沿用原设计估值，实际影响待实测/);
   assert.deepEqual(points("hunter.hunt"), [8, 8, 8, 8, 8, 8, 8, 6, 8, 6, 6, 0, 0]);
   assert.deepEqual(points("trap.set"), [7, 5, 5, 0, 0, 0]);
   const changed = structuredClone(model);
-  changed.types.shove.points = 1;
   changed.types.trail.points = 4;
   changed.types.rearm.points = 5;
-  assert.deepEqual(points("strongman.rush", changed), [6, 7, 5, 3, 5, 0, 0]);
   assert.deepEqual(points("hunter.hunt", changed), [10, 10, 10, 10, 10, 10, 10, 8, 8, 6, 6, 0, 0]);
   assert.deepEqual(points("trap.set", changed), [10, 8, 5, 0, 0, 0]);
-  const sample = structuredClone(actor("strongman"));
-  Budget.adjust(sample, sample.moves[0], "F", 0);
+  const sample = actor("trap");
   const [keys, first] = Budget.table(changed, [sample]);
-  assert.equal(first[keys.indexOf("局面分")], 4);
-  assert.equal(first[keys.indexOf("角色上限")], 5);
+  assert.equal(first[keys.indexOf("局面分")], 10);
+  assert.equal(first[keys.indexOf("角色上限")], 10);
   const [head, ...atoms] = Budget.atomTable(changed, [sample]);
-  assert.equal(atoms.find(row => row[head.indexOf("类型 ID")] === "shove")[head.indexOf("组内基准点（仅首行）")], 1);
+  assert.equal(atoms.find(row => row[head.indexOf("类型 ID")] === "rearm")[head.indexOf("组内基准点（仅首行）")], 5);
 });
 
 test("a teammate takes the grab, only a corpse prevents a live capture", () => {
@@ -350,18 +392,14 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   assert.deepEqual(points(id, rules), [7, 4, 3, 0]);
 });
 
-test("recruitment, the mole's report and bowling use separate outcome branches", () => {
+test("recruitment and the mole's report use separate outcome branches", () => {
   assert.deepEqual(points("shepherd.recruit"), [8, 0]);
   assert.deepEqual(points("mole.report"), [5, 0, 0]);
   assert.deepEqual(find("mole.report").cases.map(c => c.used), [true, true, false]);
-  assert.deepEqual(points("bowler.throw"), [7, 5, 6, 6, 0, 0, 0]);
-  assert.deepEqual(find("bowler.throw").cases.map(c => c.used), [true, true, true, true, true, false, false]);
   const rules = structuredClone(model);
   rules.types.point.points = 1;
   assert.deepEqual(points("mole.report", rules), [4, 0, 0]);
   assert.deepEqual(points("shepherd.recruit", rules), points("shepherd.recruit"));
-  rules.types.poison.points = 2;
-  assert.deepEqual(points("bowler.throw", rules), [7, 5, 4, 4, 0, 0, 0]);
 });
 
 test("a hidden chef gains movement only while moving, multiple concealed cues count once", () => {
@@ -382,7 +420,7 @@ test("shared prices affect all consumers and unrelated actions stay the same", (
   const rules = structuredClone(model);
   rules.types.free.points = 4;
   assert.deepEqual(points("shaman.thunder", rules),[7, 5, 0]);
-  assert.deepEqual(points("fighter.escape", rules),[8,8,0]);
+  assert.deepEqual(points("fighter.escape", rules),[8,8,0,0]);
   assert.deepEqual(points("fighter.stamina", rules), points("fighter.stamina"));
   assert.deepEqual(points("magician.swap", rules), points("magician.swap"));
 });

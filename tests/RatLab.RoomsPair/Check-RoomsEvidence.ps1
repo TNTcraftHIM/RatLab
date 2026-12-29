@@ -16,11 +16,11 @@ if ($mode.StartsWith('interrupt-')) {
     & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }
-if ($mode -cin 'combo','combo-missing') {
+if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell' -or $mode -cmatch '^terrain-[1-5]$') {
     & "$PSScriptRoot/Check-ComboEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }
-if ($mode -cin 'remix','missing-remix','advanced-conflict','reconnect' -or $mode -cmatch '^[a-f][01]$|^capture-(d|e|f|open|drop)$') {
+if ($mode -cin 'remix','missing-remix','reconnect' -or $mode -cmatch '^[a-f][01]$|^capture-(d|e|f|open|drop)$') {
     & "$PSScriptRoot/Check-RemixEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }
@@ -54,11 +54,6 @@ $plans = @(
 )
 $ids = @{}
 $modules = @{}
-# 已通过练习实跳的六个位置。与游戏的 NativeAnnex 独立比对方向及毫米坐标。
-$seats = @{
-    1 = @('left/-9775,384,-14700','right/-6695,384,-12080','left/-13280,384,-13620')
-    2 = @('left/-11855,452,-9670','back/-10855,842,-16595','right/-7170,1100,-10275')
-}
 function Get-RoomsRecord([string]$Pattern) {
     $found = @($lines -cmatch $Pattern)
     if ($found.Count -ne 1) { throw "$role expected exactly one record for $Pattern" }
@@ -203,24 +198,19 @@ foreach ($role in 'host','one') {
                 throw "Expected original five-card deck and kitchen sink for $role round $r"
             }
             if (!$missing -and $room -gt 0) {
-                $place = if ($room -eq 1) { '备货间' } else { '值班室' }
-                if ($parts[0] -cnotmatch "^annex$room/\d+/(?<seed>\d{1,6})/(?<spot>[0-2])/(?<seat>.+)$" -or
-                    'RingBell' -cnotin ($parts[3] -split ',')[0..1]) { throw "Incorrect annex bell $role round $r" }
-                $slot = [int]$Matches.spot
-                $seat = $seats[$room][$slot]
-                if ($slot -ne ([int]$Matches.seed % 3) -or $Matches.seat -cne $seat) {
-                    throw "Wrong synced slot or bell approach for $role round $r"
+                $lights = if ($room -eq 1) { 2 } else { 4 }
+                if ($parts[0] -cnotmatch "^passage$room/\d+/(?<seed>\d{1,6})/\d{3,}/\d{3,}/$lights/[A-F0-9]{64}$" -or
+                    $parts[5] -cne '-143,130,290' -or 'RingBell' -cnotin ($parts[3] -split ',')[0..1]) {
+                    throw "Expected a terrain-only passage and original kitchen bell on $role round $r"
                 }
-                $mm = ($seat -split '/')[1] -split ','
-                $cm = $parts[5] -split ','
-                if ($cm.Count -ne 3) { throw 'Malformed bell coordinates.' }
-                foreach ($axis in 0..2) {
-                    if ($cm[$axis] -cnotmatch '^-?\d+$' -or [Math]::Abs(10 * [int]$cm[$axis] - [int]$mm[$axis]) -gt 5) {
-                        throw "Bell position differs from slot for $role round $r"
-                    }
-                }
-                $null = Get-RoomsRecord " r=$r OK annex seed selects bell slot$"
-                Test-RoomsLabel RingBell $place
+                $seed = [int]$Matches.seed
+                if ($seed -ge 999984) { throw 'Invalid passage seed.' }
+                $theme = 1 + ($seed % 2)
+                $built = if ($role -ceq 'host') { 2 } else { 1 }
+                $null = Get-RoomsRecord " r=$r PASSAGE room=$room code=$($room+3) seed=$seed theme=$theme built=$built spot=-1$"
+                $null = Get-RoomsRecord " r=$r OK control blocked under loading mask after map release and restored on play$"
+                $null = Get-RoomsRecord " r=$r BELL_LABEL location=Kitchen card=True short=True$"
+                $null = Get-RoomsRecord " r=$r BELL_NOTICE original=True count=1$"
                 $null = Get-RoomsRecord " r=$r WORLD room=$room doors=open stars=4 cards=5$"
                 $null = Get-RoomsRecord " r=$r ANNEX room=$room rings=10 points=1 remaining=3 result=None$"
             } else {

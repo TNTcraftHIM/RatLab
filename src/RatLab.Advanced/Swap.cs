@@ -11,6 +11,31 @@ internal static class Swap
 
     public static void Reset() => _lastTarget = null;
 
+    // 被抱时技能和拉扯共用嘲讽键。提示只判断是否有人可换，不抽人，也不改变上次人选。
+    internal static bool CanSwapHeld(RatController rat)
+    {
+        if (!Tug.CanPull(rat) || !SwapRules.CanPay(rat.HungerAmountVar.Value) || !Available(rat))
+            return false;
+        var origin = rat.CharacterController.transform.position;
+        foreach (var other in GameManager.instance.RatControllers)
+            if (Candidate(rat, other, origin, held: true, inside: false))
+                return true;
+        return false;
+    }
+
+    private static bool Candidate(RatController rat, RatController other, Vector3 origin, bool held, bool inside)
+    {
+        if (!other || other == rat || Puppet.IsShell(other) || !Available(other))
+            return false;
+        // 客机只能预判控制权，房主再核对在线名单。离体中的活鼠仍是合法目标。
+        if (rat.IsServer ? !RatStatus.CurrentBody(other, includeProjection: true) :
+            other.ControllingClientIdVar.Value != other.OwnerClientId && !Projection.IsBody(other))
+            return false;
+        var point = other.CharacterController.transform.position;
+        return SwapRules.CanTrade(inside, other.IsInCage(), (point - origin).sqrMagnitude) &&
+            (other.IsHeldByChef || Fits(rat, point)) && (held || Fits(other, origin));
+    }
+
     public static bool Try(RatController rat)
     {
         if (!rat || !rat.IsServer || rat.ControllingClientIdVar.Value != rat.OwnerClientId ||
@@ -23,20 +48,12 @@ internal static class Swap
         bool inside = rat.IsInCage();
         var candidates = new List<RatController>();
         foreach (var other in game.RatControllers)
-        {
-            if (!other || other == rat || Puppet.IsShell(other) || !Available(other))
-                continue;
-            // 离体中的活鼠仍是合法目标。原版单人陪练也暂时没有控制者。
-            if (!RatStatus.CurrentBody(other, includeProjection: true))
-                continue;
-            var point = other.CharacterController.transform.position;
-            if (SwapRules.CanTrade(inside, other.IsInCage(), (point - origin).sqrMagnitude) &&
-                (other.IsHeldByChef || Fits(rat, point)) && (held || Fits(other, origin)))
+            if (Candidate(rat, other, origin, held, inside))
                 candidates.Add(other);
-        }
         if (candidates.Count == 0)
         {
-            Session.Emit(new Cast { Kind = EffectKind.NoSwap, Actor = rat.NetworkObjectId }, rat.OwnerClientId);
+            if (!held)
+                Session.Emit(new Cast { Kind = EffectKind.NoSwap, Actor = rat.NetworkObjectId }, rat.OwnerClientId);
             return false;
         }
 
@@ -57,8 +74,6 @@ internal static class Swap
 
     internal static void Exchange(RatController rat, RatController target)
     {
-        Bowling.InterruptSwap(rat, target);
-        StrongRush.InterruptSwap(rat, target);
         // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
         var origin = rat.CharacterController.transform.position;
         var destination = target.CharacterController.transform.position;

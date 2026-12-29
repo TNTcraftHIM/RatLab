@@ -46,6 +46,7 @@ internal static class NativeHud
         UiProbe.MarkX = state.X;
         UiProbe.Sequence = state.Sequence;
         UiProbe.BoostUntil = state.BoostUntil;
-        UiProbe.Hud = $"match/{state.Job}/{state.Cue}/{actor.NetworkObjectId}";
+        UiProbe.Hud = state.Phase == Phase.Tasks ? $"tasks/{actor.NetworkObjectId}" :
+            $"match/{state.Job}/{state.Cue}/{actor.NetworkObjectId}";
     }
 }

@@ -28,7 +28,6 @@ internal static class ChefSkills
         Cloak.Reset();
         Shepherd.Reset();
         Hunt.Reset();
-        Bowling.Reset();
         Listening.Reset();
         Sentry.Reset();
     }
@@ -46,13 +45,13 @@ internal static class ChefSkills
 
     public static bool Begin(ChefController chef)
     {
-        if (!chef || !chef.IsServer || !chef.IsSpawned || ChefStun.Active(chef))
+        if (!chef || !chef.IsServer || !chef.IsSpawned)
             return false;
         ChefChoice.Lock();
         var style = Style(chef.OwnerClientId);
-        if (style is ChefStyle.Shepherd or ChefStyle.Bowler)
+        if (style == ChefStyle.Shepherd)
         {
-            if (!(style == ChefStyle.Shepherd ? Shepherd.Begin(chef) : Bowling.Begin(chef)))
+            if (!Shepherd.Begin(chef))
                 return false;
             Stealth.Break(chef);
             return true;
@@ -105,7 +104,6 @@ internal static class ChefSkills
         changed |= Listening.Resolve();
         changed |= Sentry.Tick();
         changed |= Recall.Tick();
-        changed |= Bowling.Tick();
         changed |= Shepherd.Tick();
         changed |= Hunt.Tick();
         return changed;
@@ -117,7 +115,7 @@ internal static class ChefSkills
         {
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
-            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd or ChefStyle.Bowler))
+            if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);
                 frame.Cooldown = _cooldown.Duration +

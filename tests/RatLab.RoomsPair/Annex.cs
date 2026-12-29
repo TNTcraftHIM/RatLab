@@ -15,30 +15,26 @@ public sealed partial class TrioProbe
     private static int _draws;
     private static readonly Vector3 NativeBell = new(-1.429f, 1.299f, 2.898f);
     private static readonly Vector3 NativeSink = new(-5.351f, .233f, -7.693f);
-    private static Vector3 _expectedBell, _approach;
+    private static string _nativeDeck;
 
-    private static string ReadSeat()
+    private static string NativeDeck() =>
+        string.Join(",", Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => Game.ChosenGoals[i]));
+
+    // 两端在真实建图和原生过场都结束后核对房型、回执与任务设施归属。
+    private static void CheckPassage()
     {
-        if (Annex == 0)
-        {
-            _expectedBell = NativeBell;
-            return "native";
-        }
         var sync = Rooms("RoomsPlugin", "_sync");
         int seed = (int)Read(sync, "Seed");
-        int slots = (int)Rooms("NativeAnnex", "Slots");
-        int spot = (int)Rooms("NativeAnnex", "Spot");
-        Require(slots == 3 && seed is >= 0 and <= 999999 && spot == seed % slots, "annex seed selects bell slot");
-        var type = _rooms.GetType("RatLab.Rooms.NativeAnnex", true);
-        object[] args = { Annex - 1, spot };
-        _expectedBell = (Vector3)AccessTools.Method(type, "BellPoint").Invoke(null, args);
-        _approach = (Vector3)AccessTools.Method(type, "Approach").Invoke(null, args);
-        string direction = _approach == Vector3.left ? "left" : _approach == Vector3.right ? "right" :
-            _approach == Vector3.back ? "back" : throw new InvalidOperationException("Unknown bell approach.");
-        // 保留毫米坐标，避免半厘米处的舍入掩盖落错货架。检查器独立记录六个验过的点。
-        var p = _bell.transform.position * 1000;
-        string point = $"{Mathf.RoundToInt(p.x)},{Mathf.RoundToInt(p.y)},{Mathf.RoundToInt(p.z)}";
-        return $"annex{Annex}/{_bell.NetworkObjectId}/{seed}/{spot}/{direction}/{point}";
+        int count = (int)Read(sync, "BuiltCount");
+        Require((bool)Rooms("BranchRound", "Passage") && (bool)Rooms("BranchRound", "Live") &&
+            ActualRoom == ComboCode && (int)Rooms("NativeAnnex", "Spot") == -1 &&
+            (int)Read(sync, "OfferBytes") == 6 && seed is >= 0 and < 999984 &&
+            (seed & 1) == (int)Game.LevelThemeVar.Value - 1 && (bool)Read(sync, "Released") &&
+            count == (Host ? 2 : 1) && Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null &&
+            Rooms("RoomsGeometry", "Root") == null &&
+            AccessTools.Method(_rooms.GetType("RatLab.Rooms.RoomHints", true), "LocationFor")
+                .Invoke(null, new object[] { GameGoal.RingBell }) == null, "map released only after passage built");
+        Log($"PASSAGE room={Annex} code={ComboCode} seed={seed} theme={(int)Game.LevelThemeVar.Value} built={count} spot=-1");
     }
 
     private static void SelectMode(bool challenge, int room)
@@ -48,11 +44,18 @@ public sealed partial class TrioProbe
         Log($"SET enabled={challenge} shortcut={room > 0} room={room}");
     }
 
-    // 只在探针房主的两轮环线局调整候选顺序。保留原版五张牌、四星和原生计分。
+    // 仅检查铃提示或计分的扩建指定服务铃。Terrain、MapsOnly 和 Mix 第一局保留自然抽题。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterDraw(GameManager __instance) =>
-        _drawing = Host && Annex > 0 && __instance.IsHost && __instance == Game && ActualRoom == (Combo ? Annex + 3 : Annex) &&
+        _drawing = Host && !Terrain && (!Combo || TasksOn || NativeBellCase) && Annex > 0 && __instance.IsHost && __instance == Game && ActualRoom == ComboCode &&
             __instance.CurrentGameState.Value == GameState.InitializingGame;
+
+    [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "PickGoals")]
+    private static void RememberDraw(GameManager __instance)
+    {
+        if (Host && (Combo || Terrain) && __instance == Game && __instance.IsHost)
+            _nativeDeck = NativeDeck();
+    }
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void LeaveDraw() => _drawing = false;
@@ -108,10 +111,9 @@ public sealed partial class TrioProbe
         Require((bool)room == (Annex > 0) && (bool)trim == (Annex > 0), "annex roots follow selected mode");
         if (Branch)
             return string.Empty;
-        string layout = ReadSeat();
-        Require(Vector3.Distance(_bell.transform.position, _expectedBell) < .012f &&
+        Require(Vector3.Distance(_bell.transform.position, NativeBell) < .012f &&
             Vector3.Distance(_sink.transform.position, NativeSink) < .012f && _bell.IsSpawned && _sink.IsSpawned &&
-            Vector3.Distance(_bell.AlertTransform.position, _expectedBell) < .5f &&
+            Vector3.Distance(_bell.AlertTransform.position, NativeBell) < .5f &&
             _bell.RingTimesVar.Value == 0 && Points() == 0, "expected service bell, original sink, clean score");
         CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
         CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
@@ -128,11 +130,11 @@ public sealed partial class TrioProbe
             Log("WORLD room=0 doors=closed stars=4 cards=5");
             return "native";
         }
-        Require(room.GetComponentsInChildren<MeshRenderer>().Length > 0 && room.GetComponentsInChildren<Collider>().Length > 0 &&
-            _bell == (BellInteractable)Rooms("RoomStations", "Bell") && Rooms("RoomStations", "Sink") == null &&
-            Rooms("RoomsGeometry", "Root") == null && Game.GoalIsActive(GameGoal.RingBell), "native annex fixtures and revealed bell");
+        CheckPassage();
+        Require(Game.GoalIsActive(GameGoal.RingBell) && GameGoal.RingBell.GetGoalLocation() == Location.Kitchen,
+            "shortcut keeps the active native bell in the kitchen");
         Log($"WORLD room={Annex} doors=open stars=4 cards=5");
-        return layout;
+        return $"passage{Annex}/{_bell.NetworkObjectId}/{Read(Rooms("RoomsPlugin", "_sync"), "Seed")}/{GeometryIdentity(room, trim)}";
     }
 
     private static float FlatDistance(Vector3 a, Vector3 b) => Vector3.ProjectOnPlane(a - b, Vector3.up).magnitude;
@@ -156,12 +158,21 @@ public sealed partial class TrioProbe
                 location = (char)('A' + ((int[])Read(plan, "Rooms"))[cell]) + " 区";
             }
             else
-                location = Annex == 1 ? "备货间" : "值班室";
+                location = Location.Kitchen.TranslateEnum();
             string label = plans.Single(p => p.MyGoal == goal).GoalText.text;
             string title = label.Split('\n').First();
             string detail = label.Split('\n').Last();
             string shortLine = PlanElement.GetGoalText(goal, preferShort: true, addLocation: true);
             string kitchen = Location.Kitchen.TranslateEnum();
+            if (Annex != 0)
+            {
+                string nativeTitle = "• " + SokLoc.Translate("gamegoal_ringbell",
+                    LocParam.Create("amount", Game.GetGoalAmount(goal).ToString()));
+                Require(title == nativeTitle && detail.Contains(kitchen) && shortLine.EndsWith($"({kitchen})</size>") &&
+                    screen.TodoText.text.Contains(shortLine), "original kitchen bell label on native card and short list");
+                Log("BELL_LABEL location=Kitchen card=True short=True");
+                continue;
+            }
             string expected = goal == GameGoal.RingBell ? "连续敲响服务铃" :
                 goal == GameGoal.TriggerAlarm ? "计时器出现指定数字时按警报器" : "让水槽溢水";
             Log($"LABEL goal={goal} location={location} title={title} card={detail} short={shortLine}");
@@ -176,9 +187,14 @@ public sealed partial class TrioProbe
         string expected = Rat.UserNameVar.Value.ToString() +
             (goal == GameGoal.RingBell ? "连续敲响了服务铃！" :
                 goal == GameGoal.TriggerAlarm ? "触发了警报器！" : "让水槽溢水了！");
+        if (Annex != 0)
+            expected = $"gamegoal_{goal}_completed".Translate(LocParam.Create("name", Rat.UserNameVar.Value.ToString()));
         var notices = Canvas.GetScreen<GameScreen>().GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
         Require(notices.Count(n => n.MessageText.text == expected) == 1, "single completion message with current location");
-        Log($"NOTICE goal={goal} title={expected}");
+        if (Annex != 0)
+            Log("BELL_NOTICE original=True count=1");
+        else
+            Log($"NOTICE goal={goal} title={expected}");
     }
 
     private static IEnumerable<Func<bool>> RingAnnex()
@@ -192,14 +208,14 @@ public sealed partial class TrioProbe
         int count = GameDifficultySettings.Current.BellRingAmount;
         if (!IsChef)
         {
-            var stand = _bell.transform.position - _approach * .245f + Vector3.up * .124f;
-            Rat.TeleportTo(stand, Quaternion.LookRotation(_approach + Vector3.down * .3f));
+            var stand = NativeBell + Vector3.back * .245f + Vector3.up * .125f;
+            Rat.TeleportTo(stand, Quaternion.LookRotation(Vector3.forward + Vector3.down * .3f));
             GameCamera.instance.HardsetPosition();
             yield return Delay(.55f);
             Require(count > 0 && Rat.CharacterController.isGrounded &&
-                Vector3.Distance(Rat.CharacterController.transform.position, _expectedBell) < .46f &&
+                Vector3.Distance(Rat.CharacterController.transform.position, NativeBell) < .46f &&
                 FlatDistance(Rat.CharacterController.transform.position, stand) < .15f,
-                "mouse standing beside moved bell");
+                "mouse standing beside original kitchen bell");
             for (int i = 0; i < count; i++)
             {
                 yield return Until("bell cooldown", () => _bell.CanBeInteractedBy(Rat), 6);
@@ -214,7 +230,7 @@ public sealed partial class TrioProbe
         Require(active.Length == 2 && !active.Contains(GameGoal.RingBell) && Game.ChosenGoals.Count == 5 &&
             Game.GoalCountVar.Value == 4 && Game.CurrentGameState.Value == GameState.InGame &&
             Game.CurrentGameResult.Value == GameResult.None && (!Host || _bell.CompletedBy == Rat) &&
-            Vector3.Distance(_bell.transform.position, _expectedBell) < .012f, "one point and original round continues");
+            Vector3.Distance(_bell.transform.position, NativeBell) < .012f, "one point and original round continues");
         Log($"ANNEX room={Annex} rings={count} points=1 remaining=3 result=None");
     }
 }

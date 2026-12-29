@@ -62,11 +62,6 @@ public sealed partial class TrioProbe
     private static bool Incoming(ulong sender, FastBufferReader reader)
     {
         int n = reader.Length - reader.Position;
-        if (n == 21)
-        {
-            UnexpectedMeal();
-            return true;
-        }
         if (n is not (FrameBytes or 32 or 40))
         {
             _badPacket = true;
@@ -80,6 +75,7 @@ public sealed partial class TrioProbe
         uint e = BitConverter.ToUInt32(data, p);
         if (n == FrameBytes)
         {
+            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0;
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
                 _dropped++;
@@ -88,12 +84,12 @@ public sealed partial class TrioProbe
             _frames++;
             _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
             if (I(20) == 1)
-                _badPacket |= I(137) != 0 || BitConverter.ToDouble(data, p + 223) != 0 || data[p + 231] != 0 || F(232) != -1;
+                _badPacket |= I(137) != 0 || BitConverter.ToDouble(data, p + 220) != 0 || data[p + 228] != 0 || F(229) != -1;
             if (_actor && _shell && I(20) == 1)
             {
-                if (U(191) == _actor.NetworkObjectId && U(199) == _shell.NetworkObjectId)
+                if (U(188) == _actor.NetworkObjectId && U(196) == _shell.NetworkObjectId)
                     _wornFrames++;
-                if (U(215) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
+                if (U(212) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
                     _moleFrames++;
             }
         }
@@ -106,13 +102,13 @@ public sealed partial class TrioProbe
             _badPacket |= !ok;
             Log($"report bytes=32 epoch={e} sender={sender} actor={U(4)} yaw={F(12):F3} pitch={F(16):F3} distance={F(20):F3} fov={F(24):F3} aspect={F(28):F3} valid={ok}");
         }
-        else if (I(4) == 8)
+        else if (I(4) == EchoKind)
         {
             _echoes++;
             _badPacket = true;
             Log("unexpected guest echo");
         }
-        else if (_marks && I(4) == 18)
+        else if (_marks && I(4) == MoleMarkKind)
             ReceivedMark(sender, e, U(8), BitConverter.ToDouble(data, p + 16),
                 new Vector3(F(24), F(28), F(32)), F(36));
         return true;
@@ -229,8 +225,9 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v24 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
-            (int)Read(State, "TaskProgress") == 0 && (double)Read(State, "HuntUntil") == 0 &&
+        Require("shuffled v25 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+            Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
+            (double)Read(State, "HuntUntil") == 0 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();

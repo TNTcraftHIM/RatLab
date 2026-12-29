@@ -38,4 +38,4 @@
 | 引导途中被打断 | [《风暴英雄》2018-07-25](https://news.blizzard.com/en-gb/article/21971413/heroes-of-the-storm-patch-notes-july-25-2018) 修复了 Life Binder 此时未进入完整冷却的问题 |
 | 发射后目标先死亡 | [《英雄联盟》25.S1.1（2025-01-07）](https://www.leagueoflegends.com/en-us/news/game-updates/patch-25-s1-1-notes/) 让安妮 Q 在此情形也返还全部法力和一半冷却。费用和冷却各有返还比例 |
 
-回到[现行玩法](../design.md)，格斗者没按够次数与萨满对空手厨师落雷都可能无人脱手，只有后者已用掉冷却。复盘时按[能力模型](../ability-model.md)分别核对发动、支付和结果，才能解释下一次机会为何不同。
+回到[现行玩法](../design.md)，格斗家没按够次数与萨满对空手厨师落雷都可能无人脱手，只有后者已用掉冷却。复盘时按[能力模型](../ability-model.md)分别核对发动、支付和结果，才能解释下一次机会为何不同。

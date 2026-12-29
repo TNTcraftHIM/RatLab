@@ -535,12 +535,20 @@ internal static partial class RoomChecks
         bool all = section == "v17";
         if (section is "coffee" or "tv" or "safe" or "wine" or "phone" or "wiring")
             yield return CheckStationSection(section);
+        if (section == "variants")
+            yield return CheckVariantLessons();
         if (section == "heading")
             yield return CheckHeading();
         if (section == "remix")
             yield return CheckRemix();
         if (section == "mirror")
             yield return CheckMirrorPose();
+        if (section is "mirror-swap" or "tricks")
+            yield return CheckMirrorSwap();
+        if (section is "decoy-burst" or "tricks")
+            yield return CheckDecoyBurst();
+        if (section == "tricks")
+            yield return CheckTrickCycle();
         if (section == "doors")
             yield return CheckDoors();
         if (all || section == "tug")
@@ -557,12 +565,14 @@ internal static partial class RoomChecks
             yield return CheckAnnexSites();
         if (section == "annex")
             yield return CheckAnnexRoutes();
+        if (section is "sorting" or "storage-turn" or "office-turn")
+            yield return CheckAnnexRoutes(section == "sorting" ? 3 : section == "storage-turn" ? 4 : 5);
         if (section == "tubes")
             yield return CheckTubes();
         if (section == "branch")
             yield return CheckBranch();
-        if (all || section == "strongman")
-            yield return CheckStrongman();
+        if (all || section == "struggle")
+            yield return CheckStruggle();
         if (all || section == "hunter")
             yield return CheckHunter();
         if (all || section == "traps")
@@ -582,7 +592,8 @@ internal static partial class RoomChecks
         Check("v17 drills return to normal practice", Round.Active && GameManager.instance.InTestModeVar.Value &&
             !TestingBonus && BonusOvens.ToiletStatus == 0 && BonusOvens.State == OvenProgress.Off &&
             Plugin.TrapsEnabled && Plugin.PuzzleVariants && !PrepCounter.Root &&
-            Restaurant.Layout == 0 && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster);
+            Restaurant.Layout == 0 && Exercises.Mice[0].IsControlled && Exercises.CurrentJob == Job.Trickster &&
+            TrickLesson.Mode == TrickMode.Original && !MirrorSwapLesson.Active && !DecoyBurst.Active);
     }
 
     public static IEnumerator Run()
@@ -634,7 +645,9 @@ internal static partial class RoomChecks
             yield return CheckService();
             yield break;
         }
-        var section = new[] { "heading", "coffee", "tv", "safe", "wine", "phone", "wiring", "remix", "mirror", "doors", "escort", "tug", "sentry", "chase", "sites", "drawing", "annex", "tubes", "branch", "v17", "strongman", "hunter", "traps", "computer", "toilets", "layout" }
+        var section = new[] { "heading", "coffee", "tv", "safe", "wine", "phone", "wiring", "variants", "remix", "mirror",
+            "mirror-swap", "decoy-burst", "tricks", "doors", "escort", "tug", "sentry", "chase", "sites", "drawing", "annex",
+            "sorting", "storage-turn", "office-turn", "tubes", "branch", "v17", "struggle", "hunter", "traps", "computer", "toilets", "layout" }
             .FirstOrDefault(name => Room.HasArg("-ratlab-" + name + "-check"));
         if (section != null)
         {
@@ -698,10 +711,10 @@ internal static partial class RoomChecks
         yield return CheckMirrorPose();
         Room.Select(Course.Escape);
         var grip = rat.GetComponentInChildren<RatPickupInteractable>();
-        Check("fighter can break free on the first press", rat.IsHeldByChef && !grip.CanDropVar.Value);
+        Check("fighter starts in grip", rat.IsHeldByChef && !grip.CanDropVar.Value);
         Snapshot("struggle");
+        yield return PressForEscape(rat);
         double escapedAt = game.NetworkManager.ServerTime.Time;
-        rat.TauntServerRpc();
         rat.SprintAmountVar.Value = 0;
         rat.IsSprinting = true;
         yield return Delay(.25f);
@@ -759,7 +772,7 @@ internal static partial class RoomChecks
         grip.PickUpRatServerRpc(new(rat), new(chef));
         yield return Delay(.2f);
         rat.TauntServerRpc();
-        Check("manual sprint also blocks struggle", rat.IsHeldByChef && Jobs.State(rat).Struggle == 0 &&
+        Check("fighter on cooldown can still start a normal tug", rat.IsHeldByChef && Jobs.State(rat).Struggle == 1 &&
             System.Math.Abs(Jobs.State(rat).Wait + game.NetworkManager.ServerTime.Time - sprintAt - 45) < .1);
         Room.Select(Course.Rescue);
         Exercises.Wall();
@@ -800,9 +813,22 @@ internal static partial class RoomChecks
         rat.IsSprinting = false;
         rat.TauntServerRpc();
         yield return Delay(.16f);
-        Check("scout released", !ScoutVision.Image && !screen.AlertMessageElements.Any(IsObjectivePin) &&
-            Jobs.State(rat).BoostUntil == 0 &&
-            Jobs.State(rat).Energy <= 2.51f && Jobs.State(rat).Wait > 0);
+        var scoutReserve = Jobs.State(rat);
+        Check("scout released with another scan available", !ScoutVision.Image &&
+            !screen.AlertMessageElements.Any(IsObjectivePin) && scoutReserve.BoostUntil == 0 &&
+            scoutReserve.Energy is >= 1.5f and <= 2.5f && scoutReserve.Wait == 0);
+        rat.TauntServerRpc();
+        var rescan = Jobs.State(rat);
+        Check("scout spends the existing reserve while recharge is paused",
+            rescan.BoostUntil > rat.NetworkManager.ServerTime.Time && rescan.Energy == scoutReserve.Energy);
+        yield return Delay(.16f);
+        rat.TauntServerRpc();
+        var spent = Jobs.State(rat);
+        float expectedWait = Tuning.Current.ScoutRest + (1.5f - spent.Energy) * Tuning.Current.ScoutRecharge;
+        Check("scout below threshold waits for the pause and refill, rejected press spends nothing",
+            spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f &&
+            Mathf.Abs(spent.Wait - expectedWait) < .01f && !Jobs.Use(rat) &&
+            Jobs.State(rat).Energy == spent.Energy && Jobs.State(rat).Wait == spent.Wait);
         door.StartInteract(rat);
         yield return Delay(.15f);
         Check("faster rescue", door.IsTimingVar.Value && door.InteractingPlayer == rat &&

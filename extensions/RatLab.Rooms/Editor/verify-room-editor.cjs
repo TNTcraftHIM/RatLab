@@ -220,7 +220,11 @@ const examplesToCheck = [
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
-assert.match(html,/ratlab\.rooms\.7\.0\.0\.24/);
+assert.match(html,/ratlab\.rooms\.7\.0\.0\.25/);
+for (const term of ["职业与任务","职业对抗","原版任务增强","地图与房间","对局类型","自定义地图挑战","拼房地图","房主自带图"])
+  assert.ok(html.includes(term),"房主带图说明缺少菜单项 "+term);
+assert.match(html,/进入挑战后[^。]*暂停[^。]*职业对抗[^。]*原版任务增强/);
+assert.doesNotMatch(html,/(?:关闭|关掉)[^。<]*职业对抗/,"挑战直接选图，保留餐厅预设");
 assert.doesNotMatch(html,/仅供单人练习|快捷方式旁|[a-z]+:\/\/localhost/i);
 const options = html.split('id="example"')[1].split("</select>")[0];
 assert.deepEqual([...options.matchAll(/<option value="([a-zA-Z]+)">([^<]+)<\/option>/g)].map(m=>m.slice(1)),

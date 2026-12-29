@@ -15,16 +15,18 @@ namespace RatLab.Rooms;
 [BepInDependency(Panel.Id, Panel.Version)]
 [BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
-public sealed class RoomsPlugin : BaseUnityPlugin
+public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
     private const string LateJoin = "Rat Lab Rooms: Match in progress. Please join in the lobby.";
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
-    // 配置只有一个可写模式。网络保留原拼房和两种捷径的编号。
+    // 保留原有配置编号。面板把 0 和 1 合并为原版餐厅，下一级单独选扩建房间。
     private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
-    private static readonly string[] Modes = { "rooms.original", "rooms.loop", "rooms.title", "rooms.remix" };
-    private static readonly string[] Shortcuts = { "rooms.random", "rooms.store", "rooms.office" };
+    private const string AdvancedId = "ratlab.advanced";
+    private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
+    private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
+        "rooms.sorting", "rooms.turned-store", "rooms.turned-office" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
     private static readonly string[] Layouts = { "rooms.random", "rooms.layout-1", "rooms.layout-2", "rooms.layout-3",
@@ -34,10 +36,11 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     internal static int LayoutChoice => _layout.Value;
     internal static int DrawingChoice => _drawing.Value;
     internal static bool Released => _sync?.Released == true;
+    internal static string ShortcutName(int mode) => Words[Shortcuts[ShortcutRoute.Room(mode) + 1]];
     internal static byte NextRoom() => _mode.Value switch
     {
         Shuffle => 0,
-        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, 3) : _room.Value, Advanced),
+        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.Rooms + 1) : _room.Value),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };
@@ -45,7 +48,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin
     internal static bool StillSelected(byte room, int code) => _mode.Value switch
     {
         Shuffle => room == 0 && DrawingChoice == RoomCatalog.Choice(code),
-        Shortcut => ShortcutRoute.Selected(_room.Value, Advanced, room),
+        Shortcut => ShortcutRoute.Selected(_room.Value, room),
         Remix => room == RemixPlan.Mode,
         _ => false
     };
@@ -61,7 +64,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         _mode = Config.Bind("Match", "Mode", Restaurant,
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = Config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, 2)));
+            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.Rooms)));
         _layout = Config.Bind("Match", "Layout", 0,
             new ConfigDescription(Words["rooms.remix-layouts"], new AcceptableValueRange<int>(0, RemixPlan.Layouts)));
         _drawing = Config.Bind("Match", "Drawing", 0,
@@ -77,18 +80,20 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         Leave();
     }
 
-    // 只读房主已加载的房规。客机即使关闭了自己的进阶开关，也可以参加房主的进阶对局。
-    private static bool Advanced => Chainloader.PluginInfos.TryGetValue("ratlab.advanced", out var info) &&
-        (!info.Instance || !info.Instance.Config.TryGetEntry<bool>("Match", "Enabled", out var enabled) || enabled.Value);
+    bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
+    bool IGoalOverride.Active => BranchRound.OwnsStations;
 
-    internal static bool HasAdvanced => Chainloader.PluginInfos.TryGetValue("ratlab.advanced", out var info) &&
-        info.Instance && info.Instance.isActiveAndEnabled && info.Metadata.Version.ToString() == Version;
+    // 仅原版扩建需要核对启用中的增强规则。短局不读写其他模组的预设。
+    private static bool Enhanced => Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) &&
+        (!info.Instance || !info.Instance.Config.TryGetEntry<bool>("Match", "Enabled", out var roles) || roles.Value ||
+            !info.Instance.Config.TryGetEntry<bool>("Match", "Tasks", out var tasks) || tasks.Value);
 
-    private static bool Blocked => Advanced && _mode.Value != Shortcut;
+    private static int Choice(Panel panel, int value, string title, string[] keys) =>
+        panel.Choice(Words, title, value, keys);
 
     private static int Select(Panel panel, ConfigEntry<int> setting, string title, string[] keys)
     {
-        int selected = panel.Choice(Words[title], setting.Value, Array.ConvertAll(keys, key => Words[key]));
+        int selected = Choice(panel, setting.Value, title, keys);
         if (selected != setting.Value)
             setting.Value = selected;
         return selected;
@@ -96,43 +101,51 @@ public sealed class RoomsPlugin : BaseUnityPlugin
 
     private static void Options(Panel panel)
     {
-        int mode = Select(panel, _mode, "rooms.select", Modes);
-        if (mode == Restaurant)
+        int current = _mode.Value switch { Remix => 1, Shuffle => 2, _ => 0 };
+        int selected = Choice(panel, current, "rooms.select", Modes);
+        if (selected != current)
+            _mode.Value = selected switch { 1 => Remix, 2 => Shuffle, _ => Restaurant };
+        if (selected == 0)
         {
-            panel.Note(Words["rooms.default"]);
+            Expansion(panel);
             return;
         }
-        if (Blocked)
-            panel.Note(Words["rooms.blocked"]);
-        if (mode == Shortcut)
-        {
-            Select(panel, _room, "rooms.choose", Shortcuts);
-            panel.Note(Words[Advanced ? "rooms.passage" : "rooms.shortcut"]);
-            if (Advanced)
-                panel.Note(Words["rooms.passage-requirements"]);
-        }
-        else if (mode == Remix)
+        panel.Note(Words.Label("rooms.challenge"));
+        if (_mode.Value == Remix)
         {
             int layout = Select(panel, _layout, "rooms.remix-layout", Layouts);
-            panel.Note(Words[layout == 0 ? "rooms.random-note" : "rooms.route-" + layout]);
-            if (!Blocked)
-                panel.Note(Words["rooms.remix-note"]);
+            panel.Note(Words.Label(layout == 0 ? "rooms.random-note" : "rooms.route-" + layout));
+            panel.Note(Words.Label("rooms.remix-note"));
         }
         else
         {
             int drawing = Select(panel, _drawing, "rooms.drawing", Drawings);
-            panel.Note(Words["rooms.drawing-" + drawing]);
+            panel.Note(Words.Label("rooms.drawing-" + drawing));
             if (drawing == RoomCatalog.HostDrawing)
-                panel.Note(Words["rooms.host-folder"]);
-            if (!Blocked)
-                panel.Note(Words["rooms.note"]);
+                panel.Note(Words.Label("rooms.host-folder"));
+            panel.Note(Words.Label("rooms.note"));
         }
     }
 
-    private static bool Eligible(GameManager game) => _mode.Value != Restaurant && !Blocked &&
-        (!Advanced || (HasAdvanced && Panel.AllHave("ratlab.advanced", Version) &&
-            game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays)) &&
-        (_mode.Value != Remix || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
+    private static void Expansion(Panel panel)
+    {
+        int current = _mode.Value == Shortcut ? _room.Value + 1 : 0;
+        int selected = Choice(panel, current, "rooms.choose", Shortcuts);
+        if (selected != current)
+        {
+            if (selected > 0 && _room.Value != selected - 1)
+                _room.Value = selected - 1;
+            if (selected == 0 || current == 0)
+                _mode.Value = selected == 0 ? Restaurant : Shortcut;
+        }
+        panel.Note(Words.Label(selected == 0 ? "rooms.default" : "rooms.passage"));
+        if (selected > 0)
+            panel.Note(Words.Label("rooms.passage-requirements"));
+    }
+
+    private static bool Eligible(GameManager game) => _mode.Value != Restaurant &&
+        (_mode.Value != Shortcut || !Enhanced || Panel.AllHave(AdvancedId, Version)) &&
+        (_mode.Value == Shuffle || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
         game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
         !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
         game.CurrentLevel.Id == LevelId.Restaurant && game.NetworkManager.ConnectedClientsIds.Count >= 2 &&
@@ -245,7 +258,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         Panel.Notify(BranchRound.Remix != null ? Words.Format("rooms.remix-ready", BranchRound.Remix.Layout + 1) :
             drawing > 0 ? Words.Format("rooms.drawing-ready", Words[Drawings[drawing]]) :
             BranchRound.Shortcut == 0 ? Words.Format("rooms.ready", _sync.Seed) :
-            Words[ShortcutRoute.IsOffice(BranchRound.Shortcut) ? "rooms.office" : "rooms.store"]);
+            ShortcutName(BranchRound.Shortcut));
     }
 
     private static void Fallback()
@@ -262,7 +275,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin
         if (!ReferenceEquals(__instance, GameManager.instance))
             return;
         if (__instance.IsHost && _mode.Value != Restaurant && _fallback != null && !BranchRound.Enabled && !_return)
-            Panel.Notify(Words[Blocked ? "rooms.blocked" : _fallback]);
+            Panel.Notify(Words[_fallback]);
         if (!BranchRound.Enabled && !_return)
             Close();
     }

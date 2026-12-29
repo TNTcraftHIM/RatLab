@@ -185,15 +185,6 @@ internal static partial class Exercises
             case Job.Fighter:
                 Hold(Rat);
                 break;
-            case Job.Strongman:
-                if (Jobs.State(Rat).Energy < Tuning.Current.StrongCost)
-                    StrengthG();
-                else
-                {
-                    LaunchAlly = false;
-                    PlaceRushTargets();
-                }
-                break;
             case Job.Magician:
             case Job.Shaman:
                 Hold(Mice[1]);

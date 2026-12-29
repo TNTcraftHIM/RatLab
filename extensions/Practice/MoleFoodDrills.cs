@@ -7,6 +7,38 @@ namespace RatLab.Practice;
 
 internal static partial class Exercises
 {
+    private static PickUpInteractable _moleFood;
+
+    private static void ClearMoleFood()
+    {
+        if (!_moleFood)
+            return;
+        // 吃完后原版只停用物品，换课时也要回收已停用的空壳。
+        if (_moleFood.IsSpawned)
+            _moleFood.NetworkObject.Despawn();
+        else
+            Object.Destroy(_moleFood.gameObject);
+        _moleFood = null;
+    }
+
+    private static void ServeMoleCheese()
+    {
+        if (Mole.HeldObject || Mole.IsStunnedOrDead() || Mole.IsHeldByChef || Mole.EnteredObject)
+            return;
+        ClearMoleFood();
+        var prefab = PrefabManager.instance.CheeseTrianglePrefab;
+        if (!prefab || !prefab.HoldableByRat || !prefab.GetComponent<RatEatable>())
+        {
+            Room.Toast("没找到奶酪，试试餐厅里的食物");
+            return;
+        }
+        _moleFood = Object.Instantiate(prefab, Mole.GetItemPosition(), Quaternion.identity);
+        _moleFood.NetworkObject.Spawn(destroyWithScene: true);
+        _moleFood.StartInteract(Mole);
+        if (_moleFood.HeldBy != Mole)
+            Room.Toast("没拿到奶酪，空手按 Y 再试");
+    }
+
     internal static void MoleY()
     {
         if (!Room.MoleLesson || !Round.Active || !Mole || !Mole.IsSpawned || !Shepherd.IsMole(Plugin.Seat(Mole)))
@@ -14,7 +46,7 @@ internal static partial class Exercises
         if (Mole.IsControlled)
         {
             if (!MoleDown)
-                ServeCheese(Mole, PrefabManager.instance.CheeseTrianglePrefab, "Y");
+                ServeMoleCheese();
             return;
         }
         if (!Chef.IsControlled || Mole.ControllingClientIdVar.Value != VesselSeat)

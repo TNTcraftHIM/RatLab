@@ -73,11 +73,14 @@ foreach ($part in 'Advanced','QoL') {
 foreach ($role in 'host','one') {
     $isHost = $role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
+    $presses = if ($isHost) { 10 } else { 6 }
     $seats = if ($isHost) { 12 } else { 9 }
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
-        '[Match]',"Enabled = $isHost","Traps = $(!$isHost)",'[Chef]',"Cloak = $(!$isHost)",
-        '[Skills]',"Scarecrow = $seconds",'[Rats]',"Magician = $(!$isHost)")
+        '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)","Puzzles = $isHost",
+        "ShuffleCables = $(!$isHost)","BottleWeight = $(!$isHost)","SafeSum = $(!$isHost)",
+        '[Chef]',"Cloak = $(!$isHost)",
+        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses",'[Rats]',"Magician = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }
 if ($Maps) {

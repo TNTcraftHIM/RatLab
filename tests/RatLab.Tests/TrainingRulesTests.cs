@@ -55,7 +55,7 @@ public class TrainingRulesTests
     public void NewLessonsLeaveNativeActionsAndPracticeControlsAvailable()
     {
         var keys = TrainingRules.Shortcuts;
-        Assert.Equal('O', keys[(int)Course.Strongman - 1]);
+        Assert.Equal('O', keys[(int)Course.Struggle - 1]);
         Assert.Equal('M', keys[(int)Course.Traps - 1]);
         Assert.Equal(',', keys[(int)Course.Computer - 1]);
         Assert.Equal('.', keys[(int)Course.Toilets - 1]);
@@ -63,7 +63,7 @@ public class TrainingRulesTests
         Assert.Equal('[', keys[(int)Course.Tubes - 1]);
         Assert.Equal(']', keys[(int)Course.Annex - 1]);
         Assert.Empty(keys.Intersect("WASDFEQCZVHGRTY"));
-        foreach (var course in new[] { Course.Strongman, Course.Traps, Course.Computer, Course.Toilets, Course.Branch, Course.Tubes, Course.Annex })
+        foreach (var course in new[] { Course.Struggle, Course.Traps, Course.Computer, Course.Toilets, Course.Branch, Course.Tubes, Course.Annex })
         {
             Assert.Equal(course == Course.Traps, TrainingRules.ChefCourse(course));
             Assert.False(TrainingRules.KitchenCourse(course));
@@ -98,7 +98,7 @@ public class TrainingRulesTests
         Assert.True(TrainingRules.ChefCourse(Course.Listening));
         var style = ChefStyle.Listen;
         foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd,
-                     ChefStyle.Bowler, ChefStyle.Hunter, ChefStyle.Listen })
+                     ChefStyle.Hunter, ChefStyle.Listen })
         {
             style = TrainingRules.NextStyle(style);
             Assert.Equal(next, style);
@@ -106,21 +106,16 @@ public class TrainingRulesTests
     }
 
     [Fact]
-    public void HunterAssistsAreOnlyActiveInTheThreeChefDrills()
+    public void HunterAssistsAreOnlyActiveForShepherdAndHunter()
     {
         foreach (var style in Enum.GetValues<ChefStyle>())
         {
             var courses = Enum.GetValues<Course>().Where(course => TrainingRules.HunterCourse(course, style)).ToArray();
-            if (style is ChefStyle.Bowler or ChefStyle.Shepherd or ChefStyle.Hunter)
+            if (style is ChefStyle.Shepherd or ChefStyle.Hunter)
                 Assert.Equal(new[] { Course.Listening }, courses);
             else
                 Assert.Empty(courses);
         }
-        Assert.Equal(PracticeBall.Corpse, TrainingRules.NextBall(PracticeBall.Live));
-        Assert.Equal(PracticeBall.Poison, TrainingRules.NextBall(PracticeBall.Corpse));
-        Assert.Equal(PracticeBall.Gun, TrainingRules.NextBall(PracticeBall.Poison));
-        Assert.Equal(PracticeBall.Cheese, TrainingRules.NextBall(PracticeBall.Gun));
-        Assert.Equal(PracticeBall.Live, TrainingRules.NextBall(PracticeBall.Cheese));
     }
 
     [Fact]

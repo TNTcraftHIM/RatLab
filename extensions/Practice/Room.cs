@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.24")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.25")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -39,7 +39,7 @@ public sealed class Room : BaseUnityPlugin
         GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
-    internal static bool ShowSkills => !TrainingRules.KitchenCourse(Current) &&
+    internal static bool ShowSkills => !TrainingRules.KitchenCourse(Current) && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
@@ -198,6 +198,22 @@ public sealed class Room : BaseUnityPlugin
                         break;
                 }
             }
+            else if (!_checking && HasArg("-ratlab-mirror-swap"))
+                Select(Course.Sprint, trick: TrickMode.MirrorSwap);
+            else if (!_checking && HasArg("-ratlab-decoy-burst"))
+                Select(Course.Sprint, trick: TrickMode.DecoyBurst);
+            else if (!_checking && HasArg("-ratlab-safe-sum"))
+                Select(Course.Layout, variant: TaskFeatures.Notes);
+            else if (!_checking && HasArg("-ratlab-wire-shuffle"))
+                Select(Course.Layout, variant: TaskFeatures.Cables);
+            else if (!_checking && HasArg("-ratlab-bottle-weight"))
+                Select(Course.Layout, variant: TaskFeatures.Bottle);
+            else if (!_checking && HasArg("-ratlab-sorting"))
+                AnnexLab.Select(2, 0);
+            else if (!_checking && HasArg("-ratlab-storage-turn"))
+                AnnexLab.Select(3, 0);
+            else if (!_checking && HasArg("-ratlab-office-turn"))
+                AnnexLab.Select(4, 0);
             else if (!_checking && HasArg("-ratlab-mousepassage"))
                 RemixLab.Select(RatLab.Rooms.NativeRemix.MousePassage, 0);
             else if (!_checking && HasArg("-ratlab-doubleloop"))
@@ -206,8 +222,6 @@ public sealed class Room : BaseUnityPlugin
                 StartHunters(ChefStyle.Shepherd);
             else if (!_checking && HasArg("-ratlab-warden"))
                 StartHunters(ChefStyle.Scarecrow);
-            else if (!_checking && HasArg("-ratlab-bowler"))
-                StartHunters(ChefStyle.Bowler);
             else if (!_checking && HasArg("-ratlab-hunter"))
                 StartHunters(ChefStyle.Hunter);
             else
@@ -220,7 +234,7 @@ public sealed class Room : BaseUnityPlugin
                     HasArg("-ratlab-tubes") ? Course.Tubes :
                     HasArg("-ratlab-branch") ? Course.Branch :
                     HasArg("-ratlab-layout") ? Course.Layout :
-                    HasArg("-ratlab-strongman") ? Course.Strongman :
+                    HasArg("-ratlab-struggle") ? Course.Struggle :
                     HasArg("-ratlab-traps") ? Course.Traps :
                     HasArg("-ratlab-computer") ? Course.Computer :
                     HasArg("-ratlab-toilets") ? Course.Toilets :
@@ -232,6 +246,8 @@ public sealed class Room : BaseUnityPlugin
         if (!_checking)
             HandleInput(InputController.instance, net.LocalClientId);
 
+        if (TrickLesson.Experimental)
+            TrickLesson.Tick();
         Exercises.Observe(_checking || Application.isFocused);
         if (Time.unscaledTime - _lastFrame >= 0.15f)
         {
@@ -270,9 +286,29 @@ public sealed class Room : BaseUnityPlugin
                 Select((Course)(i + 1));
             }
         if (input.GetKeyDown(Key.R))
-            Select(Current);
+            Select(Current, variant: VariantLesson.Current, trick: TrickLesson.Mode);
         if (input.GetKeyDown(Key.H))
             _showMenu = !_showMenu;
+        if (Current == Course.Sprint && Lesson == TaskLesson.None && input.GetKeyDown(Key.G))
+        {
+            _showMenu = false;
+            TrickLesson.Next();
+            return;
+        }
+        if (TrickLesson.Experimental)
+            return;
+        if (Current == Course.Layout && input.GetKeyDown(Key.Y))
+        {
+            _showMenu = false;
+            VariantLesson.Next();
+            return;
+        }
+        if (VariantLesson.Active)
+        {
+            if (input.GetKeyDown(Key.T))
+                VariantLesson.Focus();
+            return;
+        }
         if (Current == Course.Remix)
         {
             if (input.GetKeyDown(Key.G))
@@ -329,9 +365,9 @@ public sealed class Room : BaseUnityPlugin
                 BranchLab.ShowMap = !BranchLab.ShowMap;
             return;
         }
-        if (Current is Course.Escort or Course.Strongman && input.GetKeyDown(Key.V))
+        if (Current is Course.Escort or Course.Struggle && input.GetKeyDown(Key.V))
         {
-            Select(Current == Course.Escort ? Course.Strongman : Course.Escort);
+            Select(Current == Course.Escort ? Course.Struggle : Course.Escort);
             return;
         }
         if (Current == Course.Escort)
@@ -342,14 +378,12 @@ public sealed class Room : BaseUnityPlugin
                 Exercises.TogglePulls();
             return;
         }
-        if (Current == Course.Strongman)
+        if (Current == Course.Struggle)
         {
             if (input.GetKeyDown(Key.G))
-                Exercises.StrengthG();
-            else if (input.GetKeyDown(Key.T))
-                Exercises.StrengthT();
+                Exercises.StruggleG();
             else if (input.GetKeyDown(Key.Y))
-                Exercises.StrengthY();
+                Exercises.StruggleY();
             return;
         }
         if (Current == Course.Traps)
@@ -486,7 +520,6 @@ public sealed class Room : BaseUnityPlugin
         if (!Round.Active)
             return;
         Session.Style = style;
-        Exercises.Ball = PracticeBall.Live;
         Select(Course.Listening);
     }
 
@@ -505,8 +538,6 @@ public sealed class Room : BaseUnityPlugin
             Refresh();
             return;
         }
-        if (Session.Style == ChefStyle.Bowler)
-            Exercises.Ball = TrainingRules.NextBall(Exercises.Ball);
         Select(Current);
     }
 
@@ -556,7 +587,8 @@ public sealed class Room : BaseUnityPlugin
         return true;
     }
 
-    internal static void Select(Course course, Func<Job, bool> enabled = null)
+    internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
+        TrickMode trick = TrickMode.Original)
     {
         if (!Round.Active)
             return;
@@ -569,7 +601,8 @@ public sealed class Room : BaseUnityPlugin
         Round.Id++;
         _tauntFrame = -1;
         Session.Epoch = (uint)Round.Id;
-        var job = Lesson != TaskLesson.None ? Job.None : course switch
+        bool special = Lesson != TaskLesson.None || variant != TaskFeatures.None || trick != TrickMode.Original;
+        var job = special ? Job.None : course switch
         {
             Course.Sprint => Job.Trickster,
             Course.Escape => Job.Fighter,
@@ -578,7 +611,8 @@ public sealed class Room : BaseUnityPlugin
             Course.Wildcard => Job.Wildcard,
             Course.PuppetAlly or Course.PuppetCorpse => Job.Puppeteer,
             Course.Thunder => Job.Shaman,
-            Course.Strongman or Course.Escort => Job.Strongman,
+            Course.Struggle => Exercises.StruggleJob,
+            Course.Escort => Job.None,
             Course.Traps or Course.Computer or Course.Toilets or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Remix => Job.None,
             Course.Swap or Course.RescueRelay => Job.Magician,
             _ when TrainingRules.KitchenCourse(course) => Job.None,
@@ -599,16 +633,18 @@ public sealed class Room : BaseUnityPlugin
         if (course == Course.Wildcard)
             for (int i = 1; i < Exercises.Mice.Length; i++)
                 roster[ulong.MaxValue - (ulong)i] = Job.None;
-        var style = Lesson != TaskLesson.None ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
-            course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
+        var style = special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
+            course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
-            course == Course.Layout ? Restaurant.Draw(true, true) : 0, enabled);
+            course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled);
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))
             PrepCounter.Place(Exercises.AlternateCounter);
         else
             PrepCounter.Clear();
-        Exercises.Reset(course);
+        Exercises.Reset(course, variant: variant);
+        if (course == Course.Sprint && trick != TrickMode.Original)
+            TrickLesson.Begin(trick);
         if (course == Course.Doors)
             DoorLesson.Start();
         if (course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix)
@@ -676,7 +712,8 @@ public sealed class Room : BaseUnityPlugin
             __instance.IsStunnedOrDead() || _tauntFrame == Time.frameCount)
             return;
         _tauntFrame = Time.frameCount;
-        if (!Jobs.Use(__instance))
+        bool special = TrickLesson.Experimental && !__instance.IsHeldByChef;
+        if (!(special ? TrickLesson.Use(__instance) : Jobs.Use(__instance)))
             return;
         Refresh();
         Trace($"Skill used in {Current}");
@@ -684,6 +721,10 @@ public sealed class Room : BaseUnityPlugin
 
     private static void EndMap()
     {
+        if (TrickLesson.Experimental)
+            TrickLesson.End();
+        if (VariantLesson.Active)
+            VariantLesson.End();
         if (Current == Course.Branch)
             BranchLab.End();
         else if (Current == Course.Annex)
@@ -706,8 +747,12 @@ public sealed class Room : BaseUnityPlugin
     {
         if (!Enabled)
             return;
-        if (!_ready || !Round.Active || !(GameCanvas.instance.CurrentScreen is GameScreen))
+        var canvas = GameCanvas.instance;
+        if (!_ready || !Round.Active || !canvas || canvas.ShowLoadingScreen || canvas.CurrentScreen is not GameScreen ||
+            (TransitionScreen.instance && TransitionScreen.instance.InTransition))
         {
+            if (TrickLesson.Experimental)
+                TrickLesson.Cancel();
             BranchMap.Draw(false);
             PracticeHud.Hide();
             NativeHud.Hide();

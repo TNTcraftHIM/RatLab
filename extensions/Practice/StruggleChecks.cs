@@ -1,0 +1,269 @@
+using System.Collections;
+using RatLab.Advanced;
+using RatLab.API;
+using TMPro;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    private static void StartStruggle(Job job)
+    {
+        Room.Select(Course.Struggle);
+        if (Exercises.StruggleJob != job)
+            Exercises.StruggleG();
+    }
+
+    private static IEnumerator PressPullKey()
+    {
+        // 让原版 RatController.Update 读取一帧本人嘲讽键，包含抱持时的真实输入条件。
+        try
+        {
+            DrillInput.PressTaunt = true;
+            yield return null;
+        }
+        finally
+        {
+            DrillInput.PressTaunt = false;
+        }
+    }
+
+    // 每次按键走原版 RPC。最后一次按下后立即返回，供调用方核对真正起算的爆发时间。
+    private static IEnumerator PressForEscape(RatController rat)
+    {
+        int required = Struggle.Required;
+        for (int count = Jobs.State(rat).Struggle; count < required; count++)
+        {
+            if (count != 0)
+                yield return Delay(.13f);
+            if (!rat.IsHeldByChef || Jobs.State(rat).Struggle != count)
+            {
+                Check($"fighter keeps the same grip until press {count + 1}", false);
+                yield break;
+            }
+            rat.TauntServerRpc();
+        }
+    }
+
+    private static void CheckPullHud(RatController rat, int press, bool fighter)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var row = screen.InteractElements.Find(e => e && e.Enable && e.isActiveAndEnabled &&
+            e.ControlName?.ToLowerInvariant() == "taunt");
+        var meter = screen.transform.Find("RatLab Skill/Ability");
+        var time = meter ? meter.Find("Time")?.GetComponent<TextMeshProUGUI>() : null;
+        var reserve = meter ? meter.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
+        var state = Jobs.State(rat);
+        string action = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "挣扎" : "Struggle";
+        string progress = new TextTable(typeof(NativeHud), "hud").Format("meter.struggle", press, Struggle.Required);
+        Room.Trace($"Struggle press={press} job={state.Job} count={state.Struggle} key={row?.ControlText.text} " +
+            $"action={row?.InteractText.text} bar={screen.StatusBar.fillAmount:F3} label={time?.text} " +
+            $"total={reserve?.fillAmount:F3} wait={state.Wait:F3}");
+        Check($"struggle press {press} shows the original taunt binding", row && row.InteractText.text == action &&
+            row.ControlText.text == InputController.instance.GetActionDisplayString(row.ControlName));
+        Check($"struggle press {press} fills the native rescue bar", !rat.GetCurrentInteractable() &&
+            screen.StatusBar.isActiveAndEnabled && screen.StatusBar.transform.parent.localScale.x > .95f &&
+            Mathf.Abs(screen.StatusBar.fillAmount - press * .5f) < .001f && string.IsNullOrEmpty(screen.StatusBarText.text));
+        if (fighter)
+            Check($"fighter press {press} retains cumulative progress", time && time.isActiveAndEnabled &&
+                time.text == progress && reserve && reserve.isActiveAndEnabled &&
+                Mathf.Abs(reserve.fillAmount - press / (float)Struggle.Required) < .001f);
+        else
+            Check("ordinary passenger has no fighter escape meter", !time || !time.isActiveAndEnabled || time.text != progress);
+    }
+
+    // 原版 Update 在未交互时先缩小救援条。等本帧练习的 LateUpdate 画完再量，避免抓到两次绘制之间的状态。
+    private static IEnumerator CheckPullPair(RatController rat, bool fighter)
+    {
+        var probe = new GameObject("Practice struggle HUD").AddComponent<MirrorPoseProbe>();
+        try
+        {
+            for (int press = 1; press <= 2; press++)
+            {
+                DrillInput.PressTaunt = true;
+                yield return null;
+                DrillInput.PressTaunt = false;
+                int index = press;
+                bool sampled = false;
+                probe.Sample = () =>
+                {
+                    sampled = true;
+                    var state = Jobs.State(rat);
+                    Check($"struggle {state.Job} press {index} counts once and leaves the grip intact",
+                        rat.IsControlled && rat.IsHeldByChef && Exercises.Chef.HeldRat == rat &&
+                        state.Struggle == (fighter ? index : index % 2) && state.Wait == 0);
+                    CheckPullHud(rat, index, fighter);
+                    if (fighter)
+                        Snapshot(index == 1 ? "struggle-first" : "struggle-second");
+                    else if (index == 2)
+                    {
+                        // 同一服务器时刻提交下一组，第二键须被拒绝，保留已攒的半组。
+                        Check("a throttled second press cannot spend the next half-pull", Jobs.Use(rat) &&
+                            Jobs.State(rat).Struggle == 1 && !Jobs.Use(rat) && Jobs.State(rat).Struggle == 1);
+                    }
+                };
+                yield return null;
+                Check($"struggle press {press} reached the rendered HUD", sampled);
+            }
+        }
+        finally
+        {
+            DrillInput.PressTaunt = false;
+            probe.Sample = null;
+            Object.Destroy(probe.gameObject);
+        }
+    }
+
+    private static IEnumerator CheckStruggle()
+    {
+        var rat = Exercises.Mice[0];
+        var chef = Exercises.Chef;
+        var move = DrillInput.Move;
+        int swap = Exercises.SwapScene;
+        bool Held() => rat.IsControlled && !chef.IsControlled && rat.IsHeldByChef && chef.HeldRat == rat;
+        try
+        {
+            DrillInput.Move = Vector2.zero;
+            StartStruggle(Job.Fighter);
+            yield return Delay(.65f);
+            Check("O begins as a held fighter with ten presses to escape", Held() && Struggle.Required == 10 &&
+                Jobs.State(rat) is { Job: Job.Fighter, Struggle: 0, Wait: 0 } && Room.ShowSkills);
+            yield return CheckPullPair(rat, true);
+            yield return Delay(.35f);
+            Check("pair meter clears while fighter keeps both presses", Jobs.State(rat).Struggle == 2 &&
+                GameCanvas.instance.GetScreen<GameScreen>().StatusBar.fillAmount == 0);
+            yield return PressForEscape(rat);
+            var escaped = Jobs.State(rat);
+            double now = rat.NetworkManager.ServerTime.Time;
+            Check("the tenth press escapes, protects against regrab and starts one shared burst",
+                !rat.IsHeldByChef && !chef.HeldRat && escaped.Struggle == 0 && escaped.Cooldown == 45 &&
+                escaped.Wait is > 44.8f and <= 45 && System.Math.Abs(escaped.BoostUntil - now - 4) < .08 &&
+                Capture.BlockSecondsLeft(chef.OwnerClientId) > 0 && Jobs.State(chef).EscapeLock > 9);
+            Exercises.StruggleY();
+            Check("Y respects the immediate regrab protection", !chef.HeldRat && !rat.IsHeldByChef);
+            yield return Delay(Balance.GrabLockSeconds + .2f);
+            Exercises.StruggleY();
+            yield return Delay(.25f);
+            yield return PressPullKey();
+            Check("cooling fighter still gets the first half-pull", Held() && Jobs.State(rat).Struggle == 1);
+            yield return PressPullKey();
+            Check("cooling fighter pulls without banking escape progress", Held() && Jobs.State(rat).Struggle == 0 &&
+                System.Math.Abs(Jobs.State(rat).Wait + rat.NetworkManager.ServerTime.Time - now - 45) < .1);
+
+            Exercises.StruggleG();
+            yield return Delay(.6f);
+            Check("G starts an ordinary mouse in a fresh grip", Held() &&
+                Jobs.State(rat) is { Job: Job.None, Struggle: 0, Wait: 0 });
+            yield return CheckPullPair(rat, false);
+            yield return Delay(.3f);
+            for (int press = 4; press <= 11; press++)
+            {
+                rat.TauntServerRpc();
+                Check($"ordinary press {press} cannot escape", Held() && Jobs.State(rat).Struggle == press % 2 &&
+                    Jobs.State(rat).BoostUntil == 0 && Jobs.State(rat).Wait == 0);
+                yield return Delay(.13f);
+            }
+            Exercises.StruggleY();
+            Exercises.StruggleY();
+            Check("dropping and regrabbing clears the unfinished pair", Held() && Jobs.State(rat).Struggle == 0);
+            Room.Select(Course.Struggle);
+            Check("R retains the ordinary mouse and clears progress", Held() &&
+                Jobs.State(rat) is { Job: Job.None, Struggle: 0 });
+            Exercises.StruggleG();
+            Check("G returns to fighter with fresh controls", Held() && Jobs.State(rat) is { Job: Job.Fighter, Wait: 0 });
+
+            Exercises.SwapScene = 2;
+            Room.Select(Course.Swap);
+            yield return Delay(.6f);
+            bool ready = Held();
+            yield return PressPullKey();
+            yield return Delay(.3f);
+            Check("a held magician's ready skill takes priority over tugging", ready && !rat.IsHeldByChef &&
+                chef.HeldRat && chef.HeldRat != rat && rat.IsInCage() &&
+                Jobs.State(rat) is { Job: Job.Magician, Wait: > 0, Struggle: 0 });
+        }
+        finally
+        {
+            Exercises.SwapScene = swap;
+            DrillInput.Move = move;
+            DrillInput.PressTaunt = false;
+            Room.Select(Course.Sprint);
+        }
+    }
+
+    private static IEnumerator CheckPull()
+    {
+        StartStruggle(Job.Fighter);
+        var mouse = Exercises.Mice[0];
+        var chef = Exercises.Chef;
+        var body = chef.CharacterController.transform;
+        yield return Delay(.6f);
+        Check("O puts the original live mouse in the chef's hands", chef.HeldRat == mouse &&
+            mouse.IsHeldByChef && mouse.CanControlCharacter());
+        var start = body.position;
+        var right = body.right;
+        float heading = body.eulerAngles.y;
+        float pitch = chef.CameraPositionTransform.localEulerAngles.x;
+        float maxTurn = 0, maxStep = 0, peak = 0;
+        float lastHeading = heading;
+        var last = body.position;
+        yield return PressPullKey();
+        yield return Delay(.25f);
+        Check("one F stores half of a tug without changing the chef's position or heading",
+            Jobs.State(mouse).Struggle == 1 && LayoutDrills.Flat(body.position - start).magnitude < .02f &&
+            Mathf.Abs(Mathf.DeltaAngle(heading, body.eulerAngles.y)) < .05f);
+        yield return PressPullKey();
+        Check("the second F completes one pair", Jobs.State(mouse) is { Struggle: 2, Wait: 0 });
+        float until = Time.fixedTime + .75f;
+        var step = new WaitForFixedUpdate();
+        while (Time.fixedTime < until)
+        {
+            yield return step;
+            float yaw = body.eulerAngles.y;
+            maxTurn = Mathf.Max(maxTurn, Mathf.Abs(Mathf.DeltaAngle(lastHeading, yaw)));
+            peak = Mathf.Max(peak, Mathf.Abs(Mathf.DeltaAngle(heading, yaw)));
+            maxStep = Mathf.Max(maxStep, LayoutDrills.Flat(body.position - last).magnitude);
+            last = body.position;
+            lastHeading = yaw;
+        }
+        float travel = Vector3.Dot(body.position - start, right);
+        float turn = Mathf.DeltaAngle(heading, body.eulerAngles.y);
+        Room.Trace($"Tug side={travel:F4} maxStep={maxStep:F4} yaw={turn:F3} peak={peak:F3} maxTurn={maxTurn:F3}");
+        Check("one pair pulls smoothly toward the turn and leaves ten degrees for the chef to correct",
+            Mathf.Abs(travel) is > .34f and < .42f && travel * turn > 0 &&
+            maxStep < 3f * Time.fixedDeltaTime + .002f && maxTurn < 78f * Time.fixedDeltaTime + .05f &&
+            Mathf.Abs(turn) is > 9f and < 11f && peak - Mathf.Abs(turn) < .1f &&
+            Mathf.Abs(Mathf.DeltaAngle(pitch, chef.CameraPositionTransform.localEulerAngles.x)) < .05f &&
+            mouse.IsHeldByChef && chef.HeldRat == mouse);
+        float second = body.eulerAngles.y;
+        yield return PressPullKey();
+        yield return PressPullKey();
+        for (int i = 0; i < Mathf.RoundToInt(.1f / Time.fixedDeltaTime); i++)
+            yield return step;
+        float released = body.eulerAngles.y;
+        float partial = Mathf.Abs(Mathf.DeltaAngle(second, released));
+        Exercises.StruggleY();
+        var drop = body.position;
+        yield return Delay(.65f);
+        float drift = Mathf.Abs(Mathf.DeltaAngle(released, body.eulerAngles.y));
+        Room.Trace($"Tug interrupted={partial:F3} driftAfterDrop={drift:F3}");
+        Check("a mid-pull drop stops force immediately and keeps the angle already reached",
+            partial is > 2f and < 9f && !chef.HeldRat && !mouse.IsHeldByChef &&
+            LayoutDrills.Flat(body.position - drop).magnitude < .02f && drift < .05f &&
+            Jobs.State(mouse).Struggle == 0);
+        Room.StartHunters(ChefStyle.Scarecrow);
+        yield return Delay(.4f);
+        Exercises.SentryY();
+        yield return Delay(Mathf.Min(.2f, (float)Sentry.Seconds * .4f));
+        Check("Y starts the rat-side sentry preview with the real warning", mouse.IsControlled && !chef.IsControlled &&
+            Jobs.State(mouse).Cue == Cue.Watched);
+        Snapshot("warden-demo");
+        Exercises.SentryY();
+        yield return Delay(1.1f);
+        Check("Y returns to the original warden and allows a manual recall", chef.IsControlled && !mouse.IsControlled &&
+            FieldEffects.ChefDouble && Room.TryChefSkill());
+        yield return Delay(1f);
+        Check("recall does not queue a grab or impose an extra lock", !chef.HeldRat && Jobs.State(chef).GripLock == 0);
+    }
+}

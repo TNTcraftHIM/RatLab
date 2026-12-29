@@ -7,7 +7,7 @@ namespace RatLab.Tests;
 
 public class RotationDeckTests
 {
-    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Strongman };
+    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
 
@@ -48,7 +48,7 @@ public class RotationDeckTests
 
     [Theory]
     [InlineData((int)Job.Fighter)]
-    [InlineData((int)Job.Strongman)]
+    [InlineData((int)Job.Trickster)]
     public void SoloWildcardCanRollIndependentVanguardsButNotTeamSkills(int number)
     {
         var skill = (Job)number;

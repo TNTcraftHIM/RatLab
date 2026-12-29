@@ -1,4 +1,6 @@
-# 用 Tiled 画一张拼房地图
+# 用 Tiled 画一张自定义挑战地图
+
+在 Rat Lab v25 的第三级整图挑战中，你可以用 6 × 4 格重新安排八个房区。**自定义地图挑战**供 2–4 人游玩，含一名真人厨师。两项任务是敲响服务铃和让厨房水槽溢水。
 
 试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入[离线编辑器](../room-editor.html)，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
 
@@ -17,7 +19,12 @@
 
 **单人试图**时，双击“自制地图”启动，或在普通练习课按反斜杠键重新读图。按 R 重练当前图，按 G 回随机图。
 
-**组队**时，全员使用同一份支持地图频道 `ratlab.rooms.7.0.0.24` 的 v24 六插件。选择原餐厅、2～4 人真人单厨，关闭进阶对抗。在 F8 的“地图玩法”里把“地图模式”选成“拼房挑战”，再把“拼房地图”选成“房主自带图”（Drawing 4）。客机无需复制文件或重复选图。每局开始时读一次，替换文件在下一局生效。缺图、坏图或未收到全员确认时使用原餐厅。
+**组队**时，全员使用同一份 v25 六插件包，地图频道为 `ratlab.rooms.7.0.0.25`。房主选择原餐厅对抗，按以下步骤开局。
+
+1. 在大厅按 **F8 → 地图与房间 → 对局类型**，选“自定义地图挑战”。
+2. 将“拼房地图”设为“房主自带图”。客机无需复制文件或重复选图。房主每局开始时读一次，替换文件在下一局生效。
+
+进入挑战后，本局暂停“职业对抗”和“原版任务增强”，切回餐厅后沿用原设置。缺图、坏图或未收到全员确认时保留原版餐厅，按原预设开局。
 
 也可以先导入已有 .room，再导出 .tmj 继续改。社区分享时可同时给出可编辑的 .tmj 和已经核对的 .room，玩家无需安装 Tiled。
 
@@ -62,7 +69,9 @@ Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and en
 
 Click **导出 Practice.room** to download the game file. Keep a backup of your current map. Place the file at Layouts/Practice.room under the solo practice root. Press backslash in practice to load it. Press R to restart or G for a random layout. **导出 Tiled .tmj** creates an editable template from any valid .room file.
 
-For multiplayer, the host alone puts one file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. All players need the same six v24 plugins with map channel `ratlab.rooms.7.0.0.24`. Choose the restaurant and 2–4 players with one human chef. With Advanced off, select Maps → Room shuffle challenge → Host drawing. Guests need no map file. Replacing the file takes effect next round.
+For multiplayer, only the host puts a file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. Everyone needs the same six v25 plugins with map channel `ratlab.rooms.7.0.0.25`. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, press **F8** and open **Maps & Rooms**. Set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Guests need no map file. Replacing the file takes effect next round.
+
+**Versus Roles** and **Vanilla Task Enhancements** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
 
 Use a finite orthogonal 6 × 4 map with square tiles. Place three unnamed one-tile rectangles on each layer A through H. Put unnamed points at shared edge midpoints on Doors or Holes. Use the Stations layer for Bell, Valve and the optional fixed Nest and Cage markers. Tile A1 is at the top left. The vertical coordinate increases downwards. Tiled uses pixel positions for this orientation. A 128-pixel tile puts E1 at (576, 64) and the E1–E2 boundary at (576, 128).
 

@@ -10,11 +10,10 @@ Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Generated examples for Che
 $ids = ((1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ',')
 $rooms = [guid]::NewGuid().ToString('N')
 $rejected = 0
-# 每组同时覆盖同一编号的两种房型，再单独跑缺件回退。
-foreach ($slot in 0,1,2,-1) {
-    $missing = $slot -lt 0
+# 核对普通和节日标志、合法种子边界，以及缺件回退。
+foreach ($seed in 0,301,999983,-1) {
+    $missing = $seed -lt 0
     $mode = if ($missing) { 'missing' } else { 'both' }
-    $seed = 300 + $slot
     $token = 'rooms17_' + [guid]::NewGuid().ToString('N')
     $rounds = if ($missing) { 2 } else { 5 }
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
@@ -24,9 +23,9 @@ foreach ($slot in 0,1,2,-1) {
         $mock = @(
             "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 OK silent, local transport, isolated profile"
-            "$prefix r=0 version=0.0.24 modules=$ids rooms=$module"
+            "$prefix r=0 version=0.0.25 modules=$ids rooms=$module"
         )
-        if ($module -ne 'absent') { $mock += "$prefix r=0 channel=ratlab.rooms.7.0.0.24" }
+        if ($module -ne 'absent') { $mock += "$prefix r=0 channel=ratlab.rooms.7.0.0.25" }
         foreach ($r in 1..$rounds) {
             $challenge = ($r -eq 1 -or (!$missing -and $r -eq 2))
             $rat = if ($r % 2 -eq 1) { 'one' } else { 'host' }
@@ -45,19 +44,16 @@ foreach ($slot in 0,1,2,-1) {
                     $mock += "$prefix r=$r WORLD room=0 doors=closed stars=4 cards=5"
                     $mock += "$prefix r=$r OK service bell restored"
                 } else {
-                    $place = if ($r -eq 3) { '备货间' } else { '值班室' }
-                    if ($r -eq 3) {
-                        $point = @('-978,38,-1470','-670,38,-1208','-1328,38,-1362')[$slot]
-                        $seat = @('left/-9775,384,-14700','right/-6695,384,-12080','left/-13280,384,-13620')[$slot]
-                    } else {
-                        $point = @('-1186,45,-967','-1086,84,-1660','-717,110,-1028')[$slot]
-                        $seat = @('left/-11855,452,-9670','back/-10855,842,-16595','right/-7170,1100,-10275')[$slot]
-                    }
-                    $mock += "$prefix r=$r OK annex seed selects bell slot"
-                    $mock += "$prefix r=$r identity=annex$room/26/$seed/$slot/$seat|0:11|1:12|PlayTape,RingBell,StealRing,GasLeak,ChewCables|20,30,50|$point|-535,23,-769"
+                    $lights = if ($room -eq 1) {2} else {4}
+                    $built = if ($role -ceq 'host') {2} else {1}
+                    $theme = 1 + ($seed % 2)
+                    $point = '-143,130,290'
+                    $mock += "$prefix r=$r OK control blocked under loading mask after map release and restored on play"
+                    $mock += "$prefix r=$r PASSAGE room=$room code=$($room+3) seed=$seed theme=$theme built=$built spot=-1"
+                    $mock += "$prefix r=$r identity=passage$room/26/$seed/241/174/$lights/$('A'*64)|0:11|1:12|PlayTape,RingBell,StealRing,GasLeak,ChewCables|20,30,50|$point|-535,23,-769"
                     $mock += "$prefix r=$r WORLD room=$room doors=open stars=4 cards=5"
-                    $mock += "$prefix r=$r LABEL goal=RingBell location=$place title=• 连续敲响服务铃 card=<i>地点 $place short=• 连续敲响服务铃 <size=70%>($place)</size>"
-                    $mock += "$prefix r=$r NOTICE goal=RingBell title=${rat}连续敲响了服务铃！"
+                    $mock += "$prefix r=$r BELL_LABEL location=Kitchen card=True short=True"
+                    $mock += "$prefix r=$r BELL_NOTICE original=True count=1"
                     $mock += "$prefix r=$r ANNEX room=$room rings=10 points=1 remaining=3 result=None"
                 }
             } else {
@@ -80,7 +76,7 @@ foreach ($slot in 0,1,2,-1) {
         $mock += "$prefix r=$($rounds+1) PASS checks=31 token=$token"
         $mock | Set-Content -LiteralPath "$dir/$token-$role.log"
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.24
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.25
     $path = "$dir/$token-one.log"
     $original = Get-Content -LiteralPath $path -Raw
     $broken = @(
@@ -97,18 +93,18 @@ foreach ($slot in 0,1,2,-1) {
     if (!$missing) {
         $broken += $original.Replace('identity=11','identity=99')
         $broken += $original.Replace('地点 F 区','地点 厨房')
-        $broken += $original.Replace('地点 备货间','地点 值班室')
+        $broken += $original.Replace('location=Kitchen','location=Stockroom')
         $broken += $original.Replace('title=• 连续敲响服务铃','title=• 连续敲响厨房铃铛')
         $broken += $original.Replace('short=• 让水槽溢水','short=• 让厨房水槽溢水')
         $broken += $original.Replace('敲响了服务铃','敲响了厨房铃铛')
         $broken += $original.Replace('title=one让水槽','title=host让水槽')
-        $broken += $original.Replace('rooms.7.0.0.24','rooms.6.0.0.24')
-        $broken += $original.Replace('(值班室)','(厨房)')
+        $broken += $original.Replace('rooms.7.0.0.25','rooms.6.0.0.25')
+        $broken += $original.Replace('original=True count=1','original=False count=1')
         $broken += $original.Replace('doors=open','doors=closed')
         $broken += $original.Replace('rings=10 points=1','rings=9 points=1')
         $broken += $original.Replace('remaining=3','remaining=0')
         $broken += $original.Replace($point,'-978,38,-1470')
-        $broken += $original.Replace("/$seed/$slot/","/$($seed + 3)/$slot/")
+        $broken += $original.Replace("/26/$seed/","/26/$($seed + 3)/")
         $broken += $original.Replace('points=2 remaining=0','points=1 remaining=1')
         $broken += $original.Replace('END result=RatsCompletedGoals','END result=RatsCaught')
     } else {
@@ -118,30 +114,31 @@ foreach ($slot in 0,1,2,-1) {
     foreach ($bad in $broken) {
         $bad | Set-Content -LiteralPath $path
         $failed = $false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.24 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
         catch { $failed = $true; $rejected++ }
         if (!$failed) { throw 'Accepted a synthetic negative case.' }
     }
     $original | Set-Content -LiteralPath $path
     if (!$missing) {
-        # 两边同时造错，确保能识别一致但不符合本局种子、位置或朝向的记录。
+        # 两端同步写错旧版移铃位置、房型或主题也应被拒绝。
         $hostPath = "$dir/$token-host.log"
         $hostLog = Get-Content -LiteralPath $hostPath -Raw
         foreach ($replacement in @(
-            @{ Old="/$seed/$slot/"; New="/$($seed + 1)/$slot/" }
-            @{ Old=$seat; New=('forward/' + ($seat -split '/')[1]) }
-            @{ Old=$seat; New=(($seat -split '/')[0] + '/0,0,0') }
-            @{ Old=$point; New='-143,130,290' }
+            @{ Old="/26/$seed/"; New="/26/$($seed + 1)/" }
+            @{ Old="code=4"; New="code=1" }
+            @{ Old='spot=-1'; New='spot=0' }
+            @{ Old=$point; New='-978,38,-1470' }
+            @{ Old="theme=$theme"; New="theme=$(3-$theme)" }
         )) {
             $hostLog.Replace($replacement.Old, $replacement.New) | Set-Content -LiteralPath $hostPath
             $original.Replace($replacement.Old, $replacement.New) | Set-Content -LiteralPath $path
             $failed = $false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.24 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
             catch { $failed = $true; $rejected++ }
-            if (!$failed) { throw "Accepted invalid but identical seat data for slot $slot." }
+            if (!$failed) { throw "Accepted identical but invalid passage data for seed $seed." }
         }
         $hostLog | Set-Content -LiteralPath $hostPath
         $original | Set-Content -LiteralPath $path
     }
 }
-Write-Host "Synthetic log checker only. Accepted 4 mock runs across all six seats and rejected $rejected altered records."
+Write-Host "Synthetic log checker only. Accepted 4 mock runs across the native bell and both passage themes and rejected $rejected altered records."

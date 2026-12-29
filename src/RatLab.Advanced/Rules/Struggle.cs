@@ -1,21 +1,34 @@
 namespace RatLab.Advanced;
 
-/// <summary>只累计同一次抱持中实际扣过力量的拉扯。间隔由 Tug 校验，停顿不清零。</summary>
+/// <summary>同一次抱持中每两次有效按键拉扯一次。只有技能就绪的格斗家累计挣脱进度。</summary>
 internal sealed class Struggle
 {
-    public static int PowerNeeded(in Tuning settings, int pulls = 0) =>
-        System.Math.Max(0, settings.StrongTugs - pulls) * settings.PullCost;
-
-    public static int Required => Tuning.Current.StrongTugs;
+    public static int Required => Tuning.Current.FighterTugs;
     private ulong _holder;
     private int _count;
+    private bool _eligible;
 
     public int Count(ulong holder) => _holder == holder ? _count : 0;
+    public bool NeedsPull(ulong holder) => Count(holder) % 2 != 0;
 
-    public bool RecordTug(ulong holder)
+    // 跨过冷却结束的半组照常施力，不提前攒挣脱次数。
+    private int Next(ulong holder, bool canEscape)
     {
-        _count = Count(holder) + 1;
+        int count = Count(holder);
+        return canEscape && (count == 0 || _eligible) ? count + 1 : (count + 1) % 2;
+    }
+
+    public bool WillEscape(ulong holder, bool canEscape) => Next(holder, canEscape) >= Required;
+
+    // 一组的第二键须等房主确认已经施力。
+    public bool RecordPress(ulong holder, bool canEscape)
+    {
+        _count = Next(holder, canEscape);
         _holder = holder;
-        return _count >= Required;
+        _eligible = canEscape;
+        if (_count < Required)
+            return false;
+        _count = 0;
+        return true;
     }
 }

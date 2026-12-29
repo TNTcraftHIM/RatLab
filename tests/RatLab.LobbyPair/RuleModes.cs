@@ -1,0 +1,268 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BepInEx.Bootstrap;
+using HarmonyLib;
+
+namespace RatLab.LocalTrio;
+
+public sealed partial class TrioProbe
+{
+    private const string RulesTitle = "职业与任务", RoleTitle = "职业对抗", TaskTitle = "原版任务增强";
+    private const string RolePath = "ratlab.advanced/host.enabled", TaskPath = "ratlab.advanced/host.tasks";
+    private const string Preview = "按当前人数，抽到职业 1 只，普通鼠 0 只。";
+    private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
+    private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
+    private const string TasksSolo = "只开任务时，全员需使用同版插件，否则沿用原版任务。";
+    private const string TasksHome = "任务点、复活法阵、扩展任务和谜题。可单独开启。";
+    private const string RulesNotice = "点名称看设置，右侧分别开关。下局生效。";
+    private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
+    private const string EscapeTitle = "挣脱所需按键（次）";
+    private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
+    private const string CandleHint = "餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。";
+    private const string Sites = "随机任务点", Pool = "扩展任务池", Candles = "两桌吹烛", Content = "任务内容";
+    private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
+    {
+        ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true), ("GoalCandles", Candles, false)
+    };
+    private static readonly (string Key, string Title, bool Default)[] Variants =
+    {
+        ("Puzzles", "电脑题型混排", true), ("ShuffleCables", "咬线换位", false),
+        ("BottleWeight", "酒瓶重量变化", false), ("SafeSum", "保险箱缺位提示", false)
+    };
+    // Walk the four combinations one switch at a time, ending on the original settings.
+    private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
+    {
+        ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
+        ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
+    };
+    private static int RuleWrites => 4 + 2 * (TaskSwitches.Length + Variants.Length) + RuleModes.Length;
+
+    private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
+        rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
+        rows.Contains($"F\t{TaskPath}\t{TaskTitle}\t{(tasks ? 1 : 0)}") &&
+        rows.Count(r => r == "D\t" + RulesNotice) == (challenge ? 0 : 1) &&
+        rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
+        rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 2 : 0) &&
+        rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 2 : 0) &&
+        // Challenges replace the task page intro. The three child pages still explain disabled presets.
+        rows.Count(r => r == "D\t" + TasksOff) == (tasks ? 0 : challenge ? 3 : 4) &&
+        // TaskRules is recorded before the parent resumes drawing its own summary.
+        rows.Count(r => r == "D\t" + TasksSolo) == (!challenge && tasks && !roles ? 2 : 0) &&
+        rows.Count(r => r == "D\t" + TasksHome) == (!challenge && tasks && !roles ? 0 : 1) &&
+        rows.Contains($"P\t{TaskPath}/page.content\t{Content}");
+
+    private static bool PauseNotice(bool challenge) => challenge ? ReadableNote(Paused) : !FindRow("Note", Paused);
+
+    private static bool RulePage(bool roles, bool tasks, bool challenge = false) => Page(RulesTitle) &&
+        Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
+        PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge &&
+        (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
+        (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
+        !Rows.Any(r => r.name is "Toggle" or "Step" or "Value") && !FindRow("Button", "老鼠职业");
+
+    private static bool Combined() => RulePage(true, true);
+    private static bool RolesEnabled() => RolePage(true);
+    private static bool RolePreview(bool on, bool challenge) =>
+        PauseNotice(challenge) && (bool)FindRow("Note", Preview) == (!challenge && on) &&
+        (bool)FindRow("Note", RolesOff) == (!challenge && !on);
+    private static bool RolePage(bool on, bool challenge = false) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
+        Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value("强化鼠夹", ToggleText(false)) &&
+        FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
+        !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
+
+    private static bool TaskPage(bool sites = true, bool pool = true) =>
+        Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && FindRow("Button", Content) &&
+        Value("随机复活法阵", ToggleText(true)) && Value("任务锁定", ToggleText(false)) &&
+        !FindRow(Host ? "Toggle" : "Value", "强化鼠夹") && Rows.Count(r => r.name == FeatureKind) == 2;
+
+    private static bool ContentPage(string changed = null) => Page(Content, TaskTitle) &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == Variants.Length &&
+        Variants.All(v => Value(v.Title, ToggleText(v.Default != (v.Key == changed)))) &&
+        FindRow("Note", "以下三项需全员使用同版插件。");
+
+    private static int ShuffledPlans()
+    {
+        // The host enabled every group. Compare the visible count to this build's complete table.
+        // The missing-plugin guest can only inspect the received note.
+        var text = SnapshotRows.First(s => s.StartsWith("D\t当前有 ", StringComparison.Ordinal) &&
+            s.EndsWith(" 套摆位。", StringComparison.Ordinal)).Substring(2);
+        if (!int.TryParse(text.Split(' ')[1], out int count) || count <= 0 || !ReadableNote(text))
+            return 0;
+        if (Host)
+        {
+            var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
+            var seating = advanced.GetType("RatLab.Advanced.Seating", true);
+            if ((int)AccessTools.Field(seating, "Plans").GetValue(null) != count)
+                return 0;
+        }
+        return count;
+    }
+
+    private static bool SitePage() => Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 &&
+        Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视和酒瓶", ToggleText(true)) &&
+        Value("保险箱和密码纸", ToggleText(true));
+
+    private static bool PoolPage(bool candles) => Page(Pool, TaskTitle) &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 4 &&
+        Value("两台微波炉同时运转", ToggleText(true)) && Value("堵住男女厕马桶", ToggleText(true)) &&
+        Value("厨房门留缝", ToggleText(true)) && Value(Candles, ToggleText(candles)) &&
+        ReadableNote(CandleHint) && ReadableNote($"已选 {(candles ? 4 : 3)}/4 项。抽中时替换原版任务，总数不变。");
+
+    private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
+        Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
+        Value("爆发与挣脱冷却（秒）", "45", true) && Value("冲刺免耗时长（秒）", "4", true) &&
+        Value(EscapeTitle, presses.ToString(), true);
+
+    private static IEnumerable<Func<bool>> ExerciseFighter()
+    {
+        yield return Open("老鼠职业", Rats);
+        yield return OpenDetails("格斗家", "老鼠职业", () => FighterPage(10));
+        NavigationOnly(true);
+        foreach (bool increase in new[] { true, false })
+        {
+            string stage = increase ? "FighterTugs-increased" : "FighterTugs-restored";
+            int presses = increase ? 12 : 10;
+            int before = _writes;
+            yield return Gate("ready-" + stage);
+            if (Host)
+                Click(Arrow(FindRow("Step", EscapeTitle), increase ? "+" : "-").transform);
+            yield return Until(stage, () => FighterPage(presses) &&
+                SnapshotRows.Contains($"N\t{EscapeTitle}\t{presses}\t1"), 5);
+            NavigationOnly(true);
+            Require(Host ? _writes == before + 1 && Changed.Last() == "ratlab.advanced/Skills/FighterTugs" &&
+                Setting<int>("advanced", "Skills", "FighterTugs") == presses : ReadOnly && _writes == 0 && ConfigDefaults(),
+                "independent fighter step " + stage);
+            Dump(stage);
+            if (increase)
+                Picture(stage);
+            yield return Gate(stage, RecordSnapshot(stage));
+            Require(PeerData(stage) == Digest(Snapshot), "matching fighter presses " + stage);
+        }
+        yield return Back("老鼠职业", Rats);
+        yield return Back(RoleTitle, RolesEnabled);
+        Require(ConfigDefaults() && _writes == (Host ? 4 : 0), "fighter presses restored");
+    }
+
+    private static IEnumerable<Func<bool>> CheckTaskDetails()
+    {
+        NavigationOnly(true);
+        Require(TaskPage(), "two independent task feature rows");
+        Dump("tasks");
+        Picture("tasks");
+        yield return OpenDetails(Sites, TaskTitle, SitePage);
+        NavigationOnly(true);
+        int plans = ShuffledPlans();
+        Require(_writes == 0 && plans > 0, "three shuffle choices and complete table");
+        Log($"shuffle plans={plans}");
+        Dump("sites");
+        Picture("sites");
+        yield return Back(TaskTitle, () => TaskPage());
+        yield return OpenDetails(Pool, TaskTitle, () => PoolPage(false));
+        NavigationOnly(true);
+        Require(_writes == 0 && ConfigDefaults(), "three enabled tasks and the optional candle goal off");
+        Dump("pool");
+        Picture("pool");
+        yield return Back(TaskTitle, () => TaskPage());
+        yield return Open(Content, () => ContentPage());
+        NavigationOnly(true);
+        Dump("content");
+        Picture("content");
+        Require(_writes == 0 && ConfigDefaults(), "task content opens with all four presets");
+        yield return Back(TaskTitle, () => TaskPage());
+    }
+
+    private static IEnumerable<Func<bool>> ExerciseSwitches()
+    {
+        yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
+        int expected = 4;
+        foreach (var (key, title, initial) in TaskSwitches.Concat(Variants))
+        {
+            bool group = key is "ShuffleGoals" or "ExpandedGoals";
+            if (key == "GoalCandles")
+                yield return OpenDetails(Pool, TaskTitle, () => PoolPage(false));
+            if (key == "Puzzles")
+                yield return Open(Content, () => ContentPage());
+            foreach (bool restore in new[] { false, true })
+            {
+                bool enabled = restore == initial;
+                string stage = key + (restore ? "-restored" : "-changed");
+                expected++;
+                yield return Gate("ready-" + stage);
+                if (Host)
+                    Click(FindRow(group ? "Feature" : "Toggle", title).Find("Switch"));
+                string kind = !group ? "B" : "F\t" + TaskPath + (key == "ShuffleGoals" ? "/host.goals" : "/host.expanded-goals");
+                string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
+                yield return Until(stage, () => SnapshotRows.Contains(record) &&
+                    (group ? TaskPage(key != "ShuffleGoals" || enabled, key != "ExpandedGoals" || enabled) :
+                        key == "GoalCandles" ? PoolPage(enabled) : ContentPage(restore ? null : key)), 5);
+                NavigationOnly(true);
+                if (key == "GoalCandles")
+                {
+                    Require(SplitSnapshot(SnapshotRows, true, true) &&
+                        SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "candle leaves master on " + stage);
+                    Dump(stage);
+                    if (enabled)
+                        Picture(stage);
+                }
+                Require(Host ? _writes == expected && Changed.Last() == "ratlab.advanced/Match/" + key &&
+                    Setting<bool>("advanced", "Match", key) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
+                yield return Gate(stage, RecordSnapshot(stage));
+                Require(PeerData(stage) == Digest(Snapshot), "matching switch " + stage);
+            }
+            if (key == "GoalCandles")
+                yield return Back(TaskTitle, () => TaskPage());
+        }
+        yield return Back(TaskTitle, () => TaskPage());
+        yield return Back(RulesTitle, Combined);
+    }
+
+    private static IEnumerable<Func<bool>> InspectRuleDetails(bool roles, bool tasks, bool challenge = false)
+    {
+        yield return OpenDetails(RoleTitle, RulesTitle, () => RolePage(roles, challenge));
+        NavigationOnly(true);
+        yield return Open("老鼠职业", () => Rats() && RolePreview(roles, challenge));
+        NavigationOnly(true);
+        yield return Back(RoleTitle, () => RolePage(roles, challenge));
+        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
+        yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage() &&
+            PauseNotice(challenge) && (bool)FindRow("Note", TasksOff) == (!challenge && !tasks) &&
+            (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles));
+        NavigationOnly(true);
+        yield return Open(Content, () => ContentPage() && (bool)FindRow("Note", TasksOff) == !tasks);
+        NavigationOnly(true);
+        yield return Back(TaskTitle, () => TaskPage());
+        yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));
+    }
+
+    private static IEnumerable<Func<bool>> ExerciseModes()
+    {
+        foreach (var (stage, key, roles, tasks) in RuleModes)
+        {
+            int writes = _writes;
+            yield return Gate("ready-" + stage);
+            if (Host)
+                Click(FindRow("Feature", key == "Enabled" ? RoleTitle : TaskTitle).Find("Switch"));
+            yield return Until(stage, () => RulePage(roles, tasks) && SplitSnapshot(SnapshotRows, roles, tasks), 5);
+            NavigationOnly(true);
+            Dump(stage);
+            Picture(stage);
+            foreach (var wait in InspectRuleDetails(roles, tasks))
+                yield return wait;
+            Require(Host ? _writes == writes + 1 && Changed.Last() == "ratlab.advanced/Match/" + key &&
+                Setting<bool>("advanced", "Match", "Enabled") == roles && Setting<bool>("advanced", "Match", "Tasks") == tasks
+                : _writes == 0 && ConfigDefaults(), "independent root switch " + stage);
+            Log($"rules stage={stage} roles={roles} tasks={tasks} readonly={ReadOnly}");
+            yield return Gate(stage, RecordSnapshot(stage));
+            Require(PeerData(stage) == Digest(Snapshot), "matching rules " + stage);
+            if (_maps)
+            {
+                yield return Back();
+                foreach (var wait in ExerciseMaps(stage, roles, tasks))
+                    yield return wait;
+                yield return Open(RulesTitle, () => RulePage(roles, tasks));
+            }
+        }
+        Require(Combined() && ConfigDefaults(), "all room rules restored");
+    }
+}

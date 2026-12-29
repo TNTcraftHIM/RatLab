@@ -48,10 +48,10 @@ public sealed class Plugin : BaseUnityPlugin
         RoomSize.Draw(panel);
         if (!panel.Versus)
             return;
-        bool rescue = panel.Toggle(Copy["rescue.title"], _rescue.Value);
-        panel.Note(Copy["rescue.note"]);
-        bool sudoku = panel.Toggle(Copy["sudoku.title"], _sudoku.Value);
-        panel.Note(Copy["sudoku.note"]);
+        bool rescue = panel.Toggle(Copy.Label("rescue.title"), _rescue.Value);
+        panel.Note(Copy.Label("rescue.note"));
+        bool sudoku = panel.Toggle(Copy.Label("sudoku.title"), _sudoku.Value);
+        panel.Note(Copy.Label("sudoku.note"));
         if (rescue != _rescue.Value)
             _rescue.Value = rescue;
         if (sudoku != _sudoku.Value)

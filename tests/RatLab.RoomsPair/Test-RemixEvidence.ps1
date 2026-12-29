@@ -14,8 +14,8 @@ function New-TrialLog([string]$role) {
     $moduleHere=!$missing -or $role -ceq 'host'
     $moduleId=if($moduleHere){$module}else{'absent'}
     "$line r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
-    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.24"}
-    "$line r=0 version=0.0.24 modules=$ids rooms=$moduleId"
+    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.25"}
+    "$line r=0 version=0.0.25 modules=$ids rooms=$moduleId"
     "$line r=0 OK silent, local transport, isolated profile"
     foreach ($r in 1..$rounds) {
         $rat=if ($r -eq 1 -and $mode -ne 'capture-e'){'one'}else{'host'}
@@ -31,8 +31,8 @@ function New-TrialLog([string]$role) {
         $chefId=if($rat -eq 'one'){0}else{$guest}
         $ratId=if($rat -eq 'one'){$guest}else{0}
         if($mode -ceq 'reconnect'){"$prefix SESSION index=$r fresh=True guest=$guest"}
-        "$prefix TRIAL case=$mode module=$moduleHere mode=$selected room=0 layout=$choice advanced=$($role -eq 'host' -and $advanced) reset=False"
-        if ($role -ceq 'host' -and !$advanced) {"$prefix OFFER mode=3 bytes=6 seed=$seed"}
+        "$prefix TRIAL case=$mode module=$moduleHere mode=$selected room=0 layout=$choice advanced=False reset=False"
+        if ($role -ceq 'host') {"$prefix OFFER mode=3 bytes=6 seed=$seed"}
         "$prefix OK expected game, roles and activation"
         if ($live) {
             "$prefix OK control blocked under loading mask after map release and restored on play"
@@ -91,10 +91,6 @@ function New-TrialLog([string]$role) {
             }
             "$prefix OK native remix score screen and rat victory"
             "$prefix END result=RatsCompletedGoals points=2 rings=10 presses=3 stars=0"
-        } elseif ($advanced) {
-            "$prefix ADVANCED active=True epoch=121 map=False stars=4"
-            "$prefix identity=advanced/121|0:11|1:12"
-            "$prefix OK both peers agree on map, stations, players, cards"
         } else {
             "$prefix OK cards on native game screen"
             "$prefix GATE wall=wall_ventilation_hole (2) rays=18 threshold=0"
@@ -115,14 +111,13 @@ function New-TrialLog([string]$role) {
     "$line r=$($rounds+1) PASS checks=31 token=$token"
 }
 $modes=if($CaptureOnly){'capture-d','capture-e','capture-f','capture-open','capture-drop'}
-    else{'e1','e0','a0','a1','b0','b1','c0','c1','d0','d1','f0','f1','remix','reconnect','missing-remix','advanced-conflict'}
+    else{'e1','e0','a0','a1','b0','b1','c0','c1','d0','d1','f0','f1','remix','reconnect','missing-remix'}
 foreach ($mode in $modes) {
     $single=$mode -cmatch '^[a-f][01]$'
     $layout=if($single){[int]$mode[0]-[int][char]'a'}else{4}
     if ($CaptureOnly) { $layout=if($mode -in 'capture-d','capture-open'){3}elseif($mode -eq 'capture-f'){5}else{4} }
-    $advanced=$mode -eq 'advanced-conflict'
     $missing=$mode -eq 'missing-remix'
-    $live=!$advanced -and !$missing
+    $live=!$missing
     $rounds=if ($mode -cin 'remix','reconnect'){2}else{1}
     $token='rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
@@ -131,7 +126,7 @@ foreach ($mode in $modes) {
         $original[$role]=(New-TrialLog $role) -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $original[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.24
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.25
     $faults=@(
         @{a='rooms.7.';b='rooms.6.'}
         @{a='OFFER mode=3 bytes=6';b='OFFER mode=3 bytes=5'}
@@ -189,8 +184,7 @@ foreach ($mode in $modes) {
     } else {
         $faults+=@(
             @{a='rooms=absent';b='rooms=unexpected'}
-            @{a='ADVANCED active=True';b='ADVANCED active=False'}
-            @{a='advanced=True reset=False';b='advanced=False reset=False'}
+            @{a='advanced=False reset=False';b='advanced=True reset=False'}
             @{a='DECLINED mode=3';b='DECLINED mode=2'}
             @{a='doors=closed';b='doors=open'}
             @{a='-143,130,290';b='53761,1248,47100'}
@@ -207,7 +201,7 @@ foreach ($mode in $modes) {
         }
         if (!$changed) {continue}
         $failed=$false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.24 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
         catch {$failed=$true;$rejected++}
         if (!$failed) {throw "Accepted invalid trial record $($fault.a)"}
     }

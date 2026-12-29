@@ -16,9 +16,67 @@ public interface IGameGoalObject
     PlayerController CompletedBy { get; set; }
 }
 
+// Mirror the two stock Translate calls; the real TaskBook transpiler chooses the completion template.
+public struct LocParam
+{
+    public string Name, Value;
+    public static LocParam Create(string name, string value) => new() { Name = name, Value = value };
+    public static LocParam Plural(string name, int count) => Create(name, count.ToString());
+}
+public static class LocCache
+{
+    public static string FillInCached(string template, LocParam[] args)
+    {
+        foreach (var arg in args)
+            template = template.Replace("[" + arg.Name + "]", arg.Value);
+        return template;
+    }
+}
+public static class S
+{
+    public static readonly Dictionary<string, string> Terms = new(System.StringComparer.OrdinalIgnoreCase);
+    public static string Translate(this string term) => Terms[term];
+    public static string Translate(this string term, params LocParam[] args) => LocCache.FillInCached(term.Translate(), args);
+}
+public partial class GameScreen
+{
+    public string InitialText, CompletedText, RemainingText;
+    public int TodoRefreshes;
+    public void UpdateTodo() => TodoRefreshes++;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void InitializePlanElements() => InitialText = GameGoal.OpenSafe.TranslateEnum();
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void ShowGoalCompletedMessage(GameGoal goal, int left, string userName)
+    {
+        CompletedText = $"gamegoal_{goal}_completed".Translate(LocParam.Create("name", userName));
+        RemainingText = "label_game_goals_left".Translate(LocParam.Plural("amount", left));
+    }
+}
+public class PlanElement
+{
+    public GameGoal MyGoal;
+    private bool textCreated;
+    public int Updates;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Update()
+    {
+        if (!textCreated)
+            Updates++;
+        textCreated = true;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static string GetGoalText(GameGoal goal, bool preferShort, bool addLocation) => goal.ToString();
+}
+public static class GoalExtensions
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static Location GetGoalLocation(this GameGoal goal) => Location.Bar;
+}
+
 public partial class GameManager
 {
     public Level CurrentLevel = new();
+    public readonly V<GoalDifficulty> GoalDifficultyVar = new();
     public NetworkList<int> ChosenGoals = new();
     public bool ChosenGoalsContains(GameGoal goal) => ChosenGoals.Contains((int)goal);
     public readonly V<int> RestaurantRatingVar = new();
@@ -129,7 +187,46 @@ public partial class GameManager
     }
 }
 
-public class CandleInteractable : Interactable { }
+public class CandleInteractable : Interactable
+{
+    public V<bool> IsOnVar = new(true);
+    public UnityEngine.Collider Hit;
+    public int Effects, RawCredits;
+    public CandleInteractable() => Hit = new UnityEngine.Collider { Parent = this };
+    public T[] GetComponentsInChildren<T>() where T : class => new T[] { Hit as T };
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => IsOnVar.Value && po is RatController;
+    public void PlayExtinguishEffectClientRpc() => Effects++;
+
+    // Native receive-side handler writes the flame, sound and original counter unconditionally.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_1968221274(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        var c = (CandleInteractable)target;
+        c.IsOnVar.Value = false;
+        c.PlayExtinguishEffectClientRpc();
+        c.RawCredits++;
+    }
+
+    public void Send(PlayerController body, ulong? sender = null, int length = 10) =>
+        __rpc_handler_1968221274(this, new FastBufferReader(body, length), new __RpcParams(sender ?? body.OwnerClientId));
+}
+public class PushableBottle : Interactable, IGameGoalObject
+{
+    public GameGoal GameGoal => GameGoal.PushBottle;
+    public override InteractionType InteractionType => InteractionType.Status_RequireInteraction;
+    public override bool ResetOnStart => false;
+    public float NativeTime = 4;
+    public override float InteractionTime
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => NativeTime;
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "Push";
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetStatusBarText() => "Pushing";
+}
 public class PlayTapeInteractable : Interactable, IGameGoalObject
 {
     public GameGoal GameGoal => GameGoal.PlayTape;
@@ -193,7 +290,43 @@ public class Computer : GoalDevice
 public class SafeInteractable : GoalDevice
 {
     public override GameGoal GameGoal => GameGoal.OpenSafe;
+    public readonly V<Unity.Collections.FixedString64Bytes> WantedCodeVar = new();
+    public readonly V<bool> WasCrackedVar = new();
     [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
+}
+
+public enum GoalDifficulty { Easy, Medium, Hard }
+public class SafeButtonInteractable : Interactable
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "Key";
+}
+public class PostIt : Behaviour
+{
+    public readonly List<TMPro.TextMeshPro> Texts = new() { new(), new(), new(), new() };
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void SetTextClientRpc(string code, int[] visible)
+    {
+        for (int i = 0; i < System.Math.Min(Texts.Count, code.Length); i++)
+        {
+            Texts[i].text = code[i].ToString();
+            Texts[i].gameObject.activeSelf = System.Array.IndexOf(visible, i) >= 0;
+        }
+    }
+}
+namespace TMPro
+{
+    public class TextMeshPro : UnityEngine.Component
+    {
+        public string text;
+        public UnityEngine.GameObject gameObject = new();
+        public TMP_FontAsset font = new();
+    }
+    public class TMP_FontAsset : UnityEngine.Object
+    {
+        public bool CanShowQuestion = true;
+        public bool HasCharacter(char value, bool searchFallbacks, bool tryAddCharacter) => value != '?' || CanShowQuestion;
+    }
 }
 
 public class PhoneInteractable : GoalDevice

@@ -1,0 +1,64 @@
+# Read the archived build's resource bytes without loading the assembly or calling game code.
+function Read-ProbeTables([string]$Path, [string]$Digest) {
+    if ((Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash -ne $Digest) { throw 'Lobby probe digest mismatch.' }
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $pe = [Reflection.PortableExecutable.PEReader]::new($stream)
+        try {
+            $metadata = [Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
+            $dir = $pe.PEHeaders.CorHeader.ResourcesDirectory
+            $block = $pe.GetSectionData($dir.RelativeVirtualAddress)
+            $tables = @{}
+            foreach ($handle in $metadata.ManifestResources) {
+                $resource = $metadata.GetManifestResource($handle)
+                $name = $metadata.GetString($resource.Name)
+                if ($name -cnotmatch '^LobbyPair\.(settings|roles|qol|rooms)\.tsv$') { continue }
+                if (!$resource.Implementation.IsNil) { throw "External lobby table $name" }
+                $reader = $block.GetReader([int]$resource.Offset, $dir.Size - [int]$resource.Offset)
+                $size = $reader.ReadInt32()
+                $tables.Add($Matches[1],$reader.ReadUTF8($size) -split '\r?\n')
+            }
+            if ($tables.Count -ne 4) { throw 'Incomplete lobby probe translation tables.' }
+            return $tables
+        } finally { $pe.Dispose() }
+    } finally { $stream.Dispose() }
+}
+
+function Import-LobbyLabels([string]$EvidencePath) {
+    $tables = @{
+        'settings' = '../../src/RatLab.Advanced/Text/settings.tsv'
+        'roles' = '../../src/RatLab.Advanced/Text/roles.tsv'
+        'qol' = '../../src/RatLab.QoL/Text/qol.tsv'
+        'rooms' = '../../extensions/RatLab.Rooms/Text/rooms.tsv'
+    }
+    $saved = $null
+    $plugin = 'BepInEx/plugins/RatLab.LobbyPair.dll'
+    if ($EvidencePath -and (Test-Path -LiteralPath "$EvidencePath/host/$plugin")) {
+        $manifest = Get-Content -LiteralPath "$EvidencePath/lobby-pair.json" -Raw | ConvertFrom-Json
+        $saved = Read-ProbeTables "$EvidencePath/host/$plugin" $manifest.hashes.$plugin
+    }
+    $labels = [Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    foreach ($table in $tables.Keys) {
+        $prefix = if ($table -ceq 'roles') { 'roles:' } else { '' }
+        $entries = if ($saved) { $saved[$table] } else { [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $tables[$table])) }
+        foreach ($entry in $entries) {
+            $fields = $entry.Split([char]9)
+            if (!$entry -or $fields[0] -ceq 'key') { continue }
+            $labels.Add($prefix + $fields[0],@($fields[1],$fields[2]))
+        }
+    }
+    return $labels
+}
+
+function Get-LobbyLabel([string]$TokenText, [bool]$English = $false) {
+    $parts = $TokenText.Split(',')
+    $pair = $catalog[$parts[0]]
+    if (!$pair) { throw "Unknown lobby label $TokenText" }
+    $template = $pair[[int]$English]
+    $values = [object[]]::new($parts.Length - 1)
+    for ($i = 0; $i -lt $values.Length; $i++) {
+        if (!$template.Contains("{$i") -or $parts[$i+1] -cnotmatch '^-?\d+(\.\d+)?$') { throw "Bad arguments $TokenText" }
+        $values[$i] = [decimal]::Parse($parts[$i+1],[Globalization.CultureInfo]::InvariantCulture)
+    }
+    return [string]::Format([Globalization.CultureInfo]::InvariantCulture,$template,$values)
+}

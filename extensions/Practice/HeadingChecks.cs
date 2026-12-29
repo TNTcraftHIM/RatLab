@@ -33,7 +33,6 @@ internal static partial class RoomChecks
         var previous = DrillInput.Move;
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
         var style = Session.Style;
-        var ball = Exercises.Ball;
         Vector3 Flat(Vector3 v) => Vector3.ProjectOnPlane(v, Vector3.up);
         float Yaw(Vector3 v) => Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
 
@@ -277,10 +276,10 @@ internal static partial class RoomChecks
             }
             Room.Select(Room.Current);
             yield return Walk("trap-R", chef);
-            Room.StartHunters(ChefStyle.Bowler);
-            yield return Walk("bowler", chef);
+            Room.StartHunters(ChefStyle.Shepherd);
+            yield return Walk("shepherd", chef);
             Room.HunterT();
-            yield return Walk("bowler-T", chef);
+            yield return Walk("shepherd-T", chef);
             Room.StartHunters(ChefStyle.Scarecrow);
             yield return Walk("warden", chef);
             Exercises.SentryY();
@@ -315,7 +314,6 @@ internal static partial class RoomChecks
             (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint) = sprint;
             TrapProbe.Down = TrapProbe.Up = null;
             Session.Style = style;
-            Exercises.Ball = ball;
         }
     }
 }

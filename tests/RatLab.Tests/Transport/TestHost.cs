@@ -25,7 +25,8 @@ namespace RatLab.Advanced
 
     internal static class Jobs
     {
-        public static void EndStruggle(ulong id) { }
+        public static readonly List<ulong> EndedStruggles = new();
+        public static void EndStruggle(ulong id) => EndedStruggles.Add(id);
     }
 
     internal static class Plugin
@@ -35,8 +36,6 @@ namespace RatLab.Advanced
         public static readonly List<(ulong Sender, byte Action)> ChoiceRequests = new();
         public static readonly List<(ulong Sender, float Yaw)> AimedRequests = new();
         public static readonly List<(ulong Sender, MoleView View)> ReportRequests = new();
-        public static readonly List<(ulong Sender, MealIntent Meal)> MealRequests = new();
-        public static void RequestMeal(ulong sender, MealIntent meal) => MealRequests.Add((sender, meal));
         public static int Exits;
         public static void Exit() => Exits++;
         public static void RequestAimed(ulong sender, float yaw) => AimedRequests.Add((sender, yaw));
@@ -47,8 +46,15 @@ namespace RatLab.Advanced
 
     internal static class LocalView
     {
+        public static bool ApplyWires() => true;
         public static readonly List<Frame> Received = new();
-        public static void Receive(Frame state) => Received.Add(state);
+        public static (bool Roles, TaskFeatures Features) SettingsAtDelivery;
+        public static void Receive(Frame state)
+        {
+            // The live HUD and task components consult both properties inside their receive callback.
+            SettingsAtDelivery = (Session.Roles, Session.Features);
+            Received.Add(state);
+        }
     }
 }
 
@@ -73,6 +79,13 @@ public class TestVar<T>
 public enum GameState { InLobby, InitializingGame, InGame, GameEnd }
 public enum GameResult { None, Over }
 public enum GameMode { Versus, Coop }
+
+internal sealed class SokLoc
+{
+    public static SokLoc instance { get; set; }
+    public string CurrentLanguage { get; set; }
+}
+
 public sealed class GameManager : UnityEngine.TestObject
 {
     public static GameManager instance { get; set; }

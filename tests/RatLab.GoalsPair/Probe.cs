@@ -14,7 +14,7 @@ namespace RatLab.LocalTrio;
 
 // Keep the exact LocalPair and TrioIsolation patches. This is a separate, non-distributable probe.
 [HarmonyPatch]
-[BepInPlugin("test.expanded24.offline", "Expanded goals pair probe", ProbeBuild.Version)]
+[BepInPlugin("test.expanded25.offline", "Expanded goals pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
@@ -30,6 +30,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
 
     private static string _token, _root, _stage;
     private static bool _stopped, _book;
+    private static readonly bool Native = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO") == "Native";
     private static int _round, _checks;
     private static float _deadline, _report;
     private static Type _task, _session, _local, _panel, _lobby, _restaurant, _goals;
@@ -47,7 +48,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
 
-    private static void Log(string line) => Debug.Log($"[Expanded24] {Role} r={_round} {line}");
+    private static void Log(string line) => Debug.Log($"[Expanded25] {Role} r={_round} {line}");
     private static void Require(bool ok, string what)
     {
         if (!ok)
@@ -125,7 +126,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
                 Role is not ("host" or "one") || folder.Name != Role ||
                 !File.Exists(Path.Combine(_root, "pair.json")) || !File.Exists(Path.Combine(_root, "expanded.json")) ||
-                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded24" ||
+                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded25" ||
                 File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) || Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))
                 throw new InvalidOperationException("batch guard");
             _deadline = Now + 300;
@@ -133,7 +134,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 24;
-            var harmony = new Harmony("test.expanded24.offline");
+            var harmony = new Harmony("test.expanded25.offline");
             harmony.PatchAll(typeof(TrioProbe).Assembly);
             var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
@@ -149,6 +150,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             else
                 harmony.Patch(AccessTools.Method(_session, "Receive"),
                     prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveWire)));
+            if (Native)
+                ObserveNative(harmony);
+            if (CandleScenario)
+                ObserveCandles(harmony);
             Put("start");
             _plan = Run().GetEnumerator();
             Log($"boot token={_token} batch=True monitor=2 loopback=127.0.0.1:27841");
@@ -218,18 +223,20 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
         var plugins = Chainloader.PluginInfos;
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(ProbeBuild.Version == "0.0.24" && string.Join(",", actual.Select(p => p.Key)) ==
+        Require(ProbeBuild.Version == "0.0.25" && string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v24" &&
-            (int)Read(_session, "FrameBytes") == 236, "runtime plugin set and protocol");
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v25" &&
+            (int)Read(_session, "FrameBytes") == 234, "runtime plugin set and protocol");
         string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids}");
         yield return Gate("modules", ids, 85);
         Require(PeerData("modules") == ids, "matching release binaries");
         var config = plugins["ratlab.advanced"].Instance.Config;
-        Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && enabled.Value == Host &&
-            config.TryGetEntry<bool>("Match", "ExpandedGoals", out var expanded) && expanded.Value == Host,
-            "only host enables Advanced and expanded goals");
+        Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && !enabled.Value &&
+            new[] { "Tasks", "ExpandedGoals", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum" }
+                .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
+            "host task settings only, roles disabled on both peers");
+        Log($"scenario={(Native ? "Native" : CandleScenario ? "Candles" : "Expanded")}");
         AudioListener.pause = true;
         GameSettings.Current.MasterVolume = 0;
         GameSettings.Current.VoiceActivationMode = VoiceActivationMode.Disabled;
@@ -257,52 +264,67 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Put("ready");
         }
         uint previous = 0;
-        for (_round = 1; _round <= 2; _round++)
+        for (_round = 1; _round <= (Native ? 3 : 2); _round++)
         {
             yield return Until("both playable in lobby", Lobby, 70);
             yield return Until("both local module reports", ReportsReady, 18);
             ResetRound();
-            ConfigurePool();
+            if (Native)
+                ConfigureNative();
+            else
+                ConfigurePool();
+            var difficulty = Native && _round == 2 ? GoalDifficulty.Medium : GoalDifficulty.Easy;
             if (Host)
             {
                 Game.GameModeVar.Value = GameMode.Versus;
                 Game.InTestModeVar.Value = false;
                 Game.GameRulesVar.Value = GameRules.Custom;
-                Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
+                Game.GoalDifficultyVar.Value = difficulty;
                 Game.GoalCountVar.Value = 3;
                 Game.ChefClientIdVar.Value = IsChef ? Net.LocalClientId : Net.ConnectedClientsIds.Single(id => id != Net.LocalClientId);
             }
-            yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == GoalDifficulty.Easy &&
+            yield return Until("native lobby rules synced", () => Game.GoalCountVar.Value == 3 && Game.GoalDifficultyVar.Value == difficulty &&
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef && Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM);
             yield return Delay(.45f);
-            foreach (var wait in CheckPool())
+            foreach (var wait in Native ? CheckNativeLobby() : CheckPool())
                 yield return wait;
             Require(Net.NetworkConfig.NetworkTransport is LoopbackTransport && Host == Net.IsHost &&
                 ReportsReady() && !Fresh && Epoch == 0 && Progress == 0, "clean lobby and both Advanced reports");
             yield return Gate("lobby");
             if (Host)
                 Game.StartGameServerRpc();
-            yield return Until("playable versus game", () => Playing() && Fresh && Game.ChosenGoals.Count == 4, 75);
+            bool enhanced = !Native || _round != 3;
+            yield return Until("playable versus game", () => Playing() && Fresh == enhanced && Game.ChosenGoals.Count == 4, 75);
             yield return Delay(.9f);
             bool Owned(PlayerController body, bool mine) => body.IsSpawned && body.IsOwner == mine && body.IsControlled == mine &&
                 (body.OwnerClientId == Net.LocalClientId) == mine && body.ControllingClientIdVar.Value == body.OwnerClientId &&
                 Game.GetControlledPlayerControllerForClient(body.OwnerClientId) == body;
+            // A peer may lose its controlled body while the score screen is still visible.
+            ulong actorId = IsChef ? Chef.NetworkObjectId : Rat.NetworkObjectId;
             Require(Game.CurrentLevel.Id == LevelId.Restaurant && Game.GameModeVar.Value == GameMode.Versus &&
                 !Game.InTestModeVar.Value && Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3 &&
-                Owned(Rat, !IsChef) && Owned(Chef, IsChef) && Fresh && Epoch != 0 && Epoch != previous &&
-                (ulong)Read(Frame, "Actor") == Game.GetControlledPlayerController().NetworkObjectId &&
+                Owned(Rat, !IsChef) && Owned(Chef, IsChef) && Fresh == enhanced &&
+                Game.GetControlledPlayerController() == (IsChef ? (PlayerController)Chef : Rat) &&
+                (enhanced ? Epoch != 0 && Epoch != previous &&
+                    (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
             previous = Epoch;
-            string identity = VerifyWorld();
+            string identity = Native ? VerifyNativeWorld(enhanced) : CandleScenario ? VerifyCandles() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
             Require(PeerData("identity") == identity, "same world and chosen goals");
-            foreach (var wait in VerifySupply())
+            if (!Native && !CandleScenario)
+                foreach (var wait in VerifySupply())
+                    yield return wait;
+            foreach (var wait in Native ? ExerciseNative(enhanced) : CandleScenario ? ExerciseCandles() : Exercise())
                 yield return wait;
-            foreach (var wait in Exercise())
-                yield return wait;
+            if (Native)
+                VerifyNativeWire(enhanced, previous, actorId);
+            else if (CandleScenario)
+                VerifyCandleWire();
+            else
+                VerifyWire();
             yield return Gate("done");
-            VerifyWire();
             if (Host)
                 Game.ReturnToLobbyServerRpc();
             yield return Until("return to lobby", Lobby, 65);
@@ -311,6 +333,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 Read(_goals, "_current") == null && (int)Read(_restaurant, "Layout") == 0 &&
                 !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "cleared tasks and local session");
             Log($"RETURN epoch={previous} progress={Progress}");
+            if (Native)
+                VerifyNativeReset();
+            if (CandleScenario)
+                VerifyCandleReset();
             yield return Gate("returned");
         }
         if (Host)

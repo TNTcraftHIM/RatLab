@@ -8,12 +8,14 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static LevelTheme DrawingTheme => _round == 2 ? LevelTheme.Holidays : LevelTheme.Regular;
+    private static int DrawingNumber => MixDrawing || MissingDrawingOffer ? 1 : _round;
 
     private static void VerifyDrawingOffer()
     {
         var sync = Rooms("RoomsPlugin", "_sync");
         Require(sync != null && (int)Rooms("RoomSync", "Size") == 6 && (byte)Read(sync, "_shortcut") == 0 &&
-            (int)Read(sync, "Seed") == 1_000_000 + _round && (int)Rooms("RoomsPlugin", "DrawingChoice") == _round,
+            (bool)Read(sync, "Offered") && (int)Read(sync, "OfferBytes") == 6 &&
+            (int)Read(sync, "Seed") == 1_000_000 + DrawingNumber && (int)Rooms("RoomsPlugin", "DrawingChoice") == DrawingNumber,
             "host offered a six-byte built-in drawing");
         Log($"DRAWING OFFER mode=0 bytes=6 code={Read(sync, "Seed")}");
     }
@@ -24,12 +26,12 @@ public sealed partial class TrioProbe
         string name = (string)Read(plan, "LayoutName");
         int code = (int)Read(plan, "Seed"), local = (int)Rooms("RoomsPlugin", "DrawingChoice");
         int count = (int)Read(sync, "BuiltCount");
-        Require(local == (Host ? _round : 0) && code == 1_000_000 + _round &&
-            name == new[] { "Quayside", "TwinLocks", "Switchback" }[_round - 1] &&
+        Require(local == (Host ? DrawingNumber : 0) && code == 1_000_000 + DrawingNumber &&
+            name == new[] { "Quayside", "TwinLocks", "Switchback" }[DrawingNumber - 1] &&
             Rooms("BranchRound", "Remix") == null && (bool)Read(sync, "Released") && !Canvas.ShowLoadingScreen &&
             count == (Host ? 2 : 1), "host-only choice, both drawings released");
         Log($"DRAWING LIVE name={name} code={code} local={local} built={count} mask={Canvas.ShowLoadingScreen}");
-        DrawingGeometry(edges, _round == 2 ? 4 : 5, _round == 1 ? 21 : 22);
+        DrawingGeometry(edges, DrawingNumber == 2 ? 4 : 5, DrawingNumber == 1 ? 21 : 22);
     }
 
     private static void DrawingGeometry(IEnumerable<object> edges, int bellCell, int sinkCell)

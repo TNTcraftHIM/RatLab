@@ -1,17 +1,24 @@
-# v24 地图与进阶捷径双端探针
+# v25 地图与进阶捷径双端探针
 
-仅用于 Windows x64 上的独立游戏副本。两端检查地图频道 `ratlab.rooms.7.0.0.24` 和进阶频道 `ratlab.advanced.v24`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing`。通常客机保持这四项为 0，进阶捷径的对照局故意让客机选原房重组，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
+仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.25` 和进阶频道 `ratlab.advanced.v25`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing`。通常客机保持这四项为 0，扩建对照局故意让客机选原房重组，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
 ## 准备与复跑
 
-以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v24-Update.zip`、`RatLab-v24-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
+以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v25-Update.zip`、`RatLab-v25-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
 $target = './.artifacts/rooms-pair'
 $pair = './tests/RatLab.RoomsPair'
-$package = './.artifacts/dist/RatLab-v24-Update.zip'
+$package = './.artifacts/dist/RatLab-v25-Update.zip'
 & "$pair/prepare.ps1" -Package $package -CheckPackage
 & "$pair/prepare.ps1" -Package $package -Destination $target
+& "$pair/run.ps1" -Destination $target -Scenario Terrain -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario Terrain -Run
+& "$pair/run.ps1" -Destination $target -Scenario Mix -Run
+& "$pair/run.ps1" -Destination $target -Scenario AdvancedConflict -Run
+& "$pair/run.ps1" -Destination $target -Scenario MissingChallenge -Run
+& "$pair/run.ps1" -Destination $target -Scenario NativeBell -Run
+& "$pair/run.ps1" -Destination $target -Scenario All -Run
 & "$pair/run.ps1" -Destination $target -Scenario Interrupt -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Interrupt -Run
 & "$pair/run.ps1" -Destination $target -Scenario PlayerMaps -CheckOnly
@@ -28,6 +35,15 @@ $package = './.artifacts/dist/RatLab-v24-Update.zip'
 
 准备目录必须是新目录，位于仓库外或仓库的 `.artifacts` 下，需保留三份独立副本的空间。`-CheckPackage` 仅验证两包摘要、六插件清单及四个共有插件的字节是否相同，无需游戏。准备副本时复用 LocalPair 的游戏与加载器检查，从六件包直接取 Rooms 和 MapLoader，仅在本地编译测试探针。主机 host 和客机 one 都装六个正式插件，缺件客机 missing 少装 Rooms。更换插件或探针后重新准备。运行前校验清单和副本文件，只有显式传入 `-Run` 时才会启动两个隔离进程。
 
+另建五插件对照时，使用一个新目录。准备脚本核对六件包后，将两端的 Advanced.dll 留在各自的插件目录之外。该目录只允许跑 MapsOnly。通常只准备完整副本即可。
+
+~~~powershell
+$lean = './.artifacts/rooms-pair-no-advanced'
+& "$pair/prepare.ps1" -Package $package -Destination $lean -WithoutAdvanced
+& "$pair/run.ps1" -Destination $lean -Scenario MapsOnly -CheckOnly
+& "$pair/run.ps1" -Destination $lean -Scenario MapsOnly -Run
+~~~
+
 | 场景 | 内容 |
 | --- | --- |
 | E1、E0 | 双环厨房。每个场景一局，便于失败后单独复跑。 |
@@ -37,14 +53,21 @@ $package = './.artifacts/dist/RatLab-v24-Update.zip'
 | Reconnect | E1 进入对局、核对初始食物后，房主从进行中断开。双方回到主菜单并检查状态清理。同一批进程重开房，确认消息管理器已替换，再完整完成 E0。 |
 | Bad / BadDrop | 房主选择自带图并放入一份无效的 `Practice.room`。双方都没有地图提议。加载中分别请求返厅或断开重连。 |
 | Return / Drop | 房主指定码头。两端都看到 1000001 的提议后，在建图前分别请求返厅或断开重连。 |
-| Interrupt | 依次独立运行 Bad、BadDrop、Return、Drop。每项都要在同一组进程再开一局普通餐厅。 |
+| TerrainReturn / TerrainDrop | 指定 5 号扩建，确认双方收到房型 8 和相同主题的提议，再分别测试建图前返厅与断开重连。 |
+| Interrupt | 依次独立运行 Bad、BadDrop、Return、Drop、TerrainReturn 和 TerrainDrop。每项都要在同一组进程再开一局普通餐厅。 |
 | CaptureD / CaptureE / CaptureF | 分别跑 D1 货架下、E0 和 F1 警报旁。厨师从出生点步行拦截、瞄准抓鼠、抱鼠过门、投笼，验证原版鼠全被捕终局。E 由客机当厨师。每种用例会交换角色再开一局普通餐厅，核验原机关、出生点及计分回收。 |
 | Capture | 依次独立执行 CaptureD、CaptureE、CaptureF。 |
 | CaptureOpen | D1 的鼠先走到空笼门口，按原生交互键等待开锁和自动回关，再走到货架下进行完整抓捕。 |
 | CaptureDrop | E0 的厨师在抓鼠后先主动松手，待鼠重新落地走回警报器，再次瞄准、抓鼠并完成送笼。 |
 | MissingRemix | 房主请求 E1，客机缺少 Rooms。须回退普通四星餐厅、原位机关和五张候选卡。 |
-| AdvancedConflict | 房主同时选 E1 和进阶，禁止地图提议，要求双方进入同一有效进阶局，地图扩展不生效。 |
-| Combo | 同组主客连续四局。进阶开启时先走备货间，再两次走值班室，最后关闭进阶和捷径复核普通餐厅。检验鼠厨角色、两门通行、电视与纸签换位、服务铃位置及一次原生计分。 |
+| AdvancedConflict | 房主只在首局开启职业与任务。依次进入原餐厅、E1 双环厨房短局、2 号扩建、无效的房主自带图和原餐厅。短局暂停两项，回扩建或原餐厅自动恢复。无效文件不发提议，当前局也须保持双开。 |
+| MissingChallenge | 客机缺少 Rooms。房主双开并指定码头，发出提议但未收齐回执。双端都应保留原餐厅的职业和任务，第二局回原餐厅复核预设。 |
+| Terrain1 至 Terrain5 | 两端安装六个正式模块，职业和任务均关闭。按房型选择备货间、值班室、分拣间、转向备货间或转向值班室。每组依次开普通主题、节日主题和关闭扩建的普通餐厅。 |
+| Terrain | 依次执行上述五组。每组三局，组间重新启动两个隔离进程。 |
+| MapsOnly | 两端实际只装 API、Config、QoL、MapLoader 和 Rooms，分拣间两种主题各一局，再回普通餐厅。 |
+| Mix | 第一局只开职业搭配 4 号扩建，第二局只开任务搭配 5 号扩建。保留这个预设，第三局进码头短局暂停任务增强，第四局回原餐厅自动恢复任务增强。第五局全关。 |
+| NativeBell | 三局均只开职业。普通、节日主题的 3 号扩建各走一次，厨鼠交换。两局都指定原版服务铃进入首批明牌，在原厨房位置敲铃计分。第三局关闭扩建，保留职业。 |
+| Combo | 同组主客连续四局。职业和任务同时开启时先走备货间，再两次走值班室，最后关闭三项复核普通餐厅。检验鼠厨角色、两门通行、电视与纸签换位、服务铃位置及一次原生计分。 |
 | ComboMissing | 客机没有 Rooms。捷径提议回退，进阶玩法继续生效。第二局回普通餐厅。 |
 | Drawings | 同一组主客依次进入码头、双闸回廊和折返廊。房主依次选 `Drawing` 1、2、3。客机保持 0。第二局交换鼠厨，先开水再按铃，第三局换回。 |
 | GuestMap | 连续四局。第一局缺文件回原餐厅。第二局加载 168 字节的手绘图，第三局加载另一张恰好 1024 字节的图。两局都在发出提议后立即替换房主文件。第四局拒绝 1025 字节文件，全员回原餐厅。 |
@@ -52,19 +75,29 @@ $package = './.artifacts/dist/RatLab-v24-Update.zip'
 | PlayerMaps | 两局均加载玩家地图。第一局房主用 ScreenedHatch，客机留着 SplitDining。第二局交换两份文件和鼠厨身份。核对客机实际解码的原文字节、自己的文件、门洞、两项原生计分和返厅恢复。 |
 | MissingDrawing | 房主选码头，客机缺少 Rooms。两端都应保留原餐厅、四星、五张候选卡和原位机关。 |
 | Trial | 顺序执行 Remix、MissingRemix、AdvancedConflict 和 Reconnect。 |
-| Both、Missing、All | 保留旧的拼房、餐厅捷径、普通餐厅恢复和缺件回退检查。Both 五局，Missing 两局，默认 All 只顺跑这两组。 |
+| Both、Missing、All | Both 的两局原拼房之后，1、2 号扩建各一次。在厨房原位敲铃计分，最后回到普通餐厅。Missing 两局，客机缺少地图组件时验证回退。默认 All 只顺跑这两组。 |
 
 所有进程用副屏、静音、隐藏批处理、低优先级、24 帧上限以及 `127.0.0.1:27841`。沿用 LocalPair 和 TrioIsolation 的平台、语音、存档、输入与奖励隔离。若发现已打开的游戏则停止。单组内部限时 420 秒，外部看护 455 秒。中断时可在副本父目录放置空文件 `<运行代号>-abort`。仅对本次创建且路径仍匹配的进程执行超时清理。
 
 ## 证据含义
 
+装有 Advanced 的两端均从实际加载的程序集读取开局池和协议布局。核对九种开局鼠职、五种厨师流派、234 字节状态包（4 字节局次与 230 字节帧）、38 项同步参数、内鬼职业编号 11、拉扯事件 12 和内鬼标记事件 17。这里核对的是载入版本与布局，实际发包另由联机专项检查。地图场景关闭扩展任务池，编号 1001～1004 的扩展牌不应出现在普通五张候选卡中。
+
 [加载中断](Interrupt.cs)使用原版加载画面。两端都要在原大厅观察到画布上的遮罩实际启用，且地图尚未开始建造。房主收到两份原生就绪回执后，趁一秒额外等待还未结束，直接调用原生 `ReturnToLobbyServerRpc` 或 `DisconnectAndRestart(false)`。探针不改加载标记、不延长倒计时。返厅调用用来检查中断路径，不代表加载界面有返厅按钮。
 
 返厅场次检查大厅场景已重新载入、连接未更换。断线场次检查已进入标题画面，再重连验证消息管理器已更换。两端等待超过原定加载窗口之后复查遮罩、等待名单和地图对象是否已清理。随后交换角色，进入关闭地图和进阶的普通四星餐厅，检查双方本地角色均可操作。错过窗口、残留遮罩或第二局无法操作都会失败。
 
-内置拼房、房主自带图、原房重组和进阶捷径都要等待建图回执。两端必须在原生加载遮罩仍显示、建图已放行时，观察到本地角色仍无法控制。遮罩消失后，同一端必须恢复原生控制。随机拼房、普通捷径和未启用地图的回退局沿用原版流程。
+内置拼房、房主自带图、原房重组和五种扩建都要等待建图回执。两端必须在原生加载遮罩仍显示、建图已放行时，观察到本地角色仍无法控制。遮罩消失后，同一端必须恢复原生控制。随机拼房和未启用地图的回退局沿用原版流程。
 
-[进阶捷径](Combo.cs) 固定侦察鼠和听声厨师，关闭扩充任务池。第一局沿用进阶自然抽签，第二、三局让房主分别选择现有主表的第 68 行和第 5 行，保留原法阵编号。检查电视移走或留在办公室时的通路、线索、任务卡、角色归属和网络同步。服务铃归进阶模块管理。为了每局看见任务卡，探针把铃放进首批明牌。鼠会在门前定位一次，之后沿通道[连续走过两道门](ComboWalk.cs)。第二局另行定位到铃旁验证原生计分，不能由此推断从通道出口到铃的全程寻路。第四局回普通餐厅。
+[扩建](Combo.cs)使用 Mode=1，Room 1 到 5 分别对应线上房型 4 到 8。扩建只改变通路。两端比较静态模型、碰撞与固定灯的世界变换摘要，检查两门、鼠笼存在、15 号物件出生点、原任务卡和返厅回收。鼠笼与角色的原始出生位置另由 Both 核对。客机日志中的 request 指场景要求的房型，客机本机配置为 Mode=3、Room=0。Terrain、MapsOnly 与 Mix 第一局不指定明牌。房主保留原生抽题后的五张牌，双端在游戏内核对牌序和服务铃厨房原位。Both 的两局扩建会让服务铃提前揭晓以测试原生交互、提示与单次计分。
+
+每次通行会在办公室门前定位一次，之后鼠端仅输入移动轴并按物理步记录轨迹、离地高度和两次穿门。对端独立观察储藏室出口。分拣间还要求两端各自向上检测两处底板，鼠端记录穿过两架的位置。路线覆盖两门之间的路径，出生点到起点以及出口到其他机关另行验证。
+
+[跨局预设](ChallengeSettings.cs)覆盖 Mix、AdvancedConflict、MissingChallenge、NativeBell。只在首局和 Mix 明确切换开关时设置职业与任务。两端分别在大厅、进场、完成操作和返厅后读取本地预设，进场核对受控身体、控制权、遮罩和实际生效的对局。客机本地预设关闭，实际规则以房主为准。两种短局都必须收到本次提议、完成建图并实际显示两张任务卡。双端看到原生铃得 1 分、剩余 1 星，码头留下水槽，双环厨房留下警报器，随后主动返厅。完整胜负另用 Drawings 和 E1 复测。
+
+**抽牌范围。** Terrain、MapsOnly 和 Mix 第一局使用原生自然抽牌。NativeBell、Both 的两局扩建和检查任务提示的扩建局会提前揭晓原生铃。探针仅调整候选顺序，原版抽牌、铃交互、星数和得分照常结算。NativeBell 两局会分别把客机鼠和房主鼠定位到原厨房铃旁。对比自然抽牌请使用 Terrain3。AdvancedConflict 第四局仅在专用副本内写入无效图，房主读取后立即移至本轮留证目录，已有文件时拒绝启动。复查新开关行为需要重新准备同版探针与包含暂停逻辑的游戏插件。
+
+Combo 固定侦察鼠和听声厨师，关闭扩充任务池。第一局沿用进阶自然抽签，第二、三局让房主分别选择现有主表的第 68 行和第 5 行，保留原法阵编号。检查电视移走或留在办公室时的通路、线索、任务卡、角色归属和网络同步。服务铃归进阶模块管理。为了每局看见任务卡，探针把铃放进首批明牌。鼠会在门前定位一次，之后沿通道[连续走过两道门](ComboWalk.cs)。第二局另行定位到铃旁验证原生计分，不能由此推断从通道出口到铃的全程寻路。第四局回普通餐厅。
 
 抓捕分支见 [Capture.cs](Capture.cs)、[Carry.cs](Carry.cs) 和 [CaptureEvidence.ps1](CaptureEvidence.ps1)。只以手柄视角、走路轴和 Use 按键驱动本机拥有的角色。交互候选由原游戏的镜头检测产生。双端记录持有双方、送笼行走、穿过的门数与鼠跟手情况，并要求原生笼状态、厨师抓捕数和鼠被关次数均正确。D 选择货架下方的接近位，无跳架验证。E 走三门，F 让鼠走中间鼠道，厨师抱鼠绕外围四门。单鼠关笼满两秒会触发厨胜，因此开空笼和松手用例不能代替有同伴救援的三人实测。
 

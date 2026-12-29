@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using RatLab.API;
+using Xunit;
+
+namespace RatLab.Tests.Transport;
+
+[Collection("Network transport")]
+public sealed class CaptionTests : IDisposable
+{
+    private readonly TextTable _settings = new(typeof(CaptionTests), "settings");
+    private readonly TextTable _roles = new(typeof(CaptionTests), "roles");
+    private readonly Dictionary<string, TextTable> _tables;
+
+    public CaptionTests()
+    {
+        _tables = new() { [""] = _settings, ["roles"] = _roles };
+        SokLoc.instance = new SokLoc { CurrentLanguage = "Chinese (Simplified)" };
+    }
+
+    public void Dispose() => SokLoc.instance = null;
+
+    [Fact]
+    public void EscapeThresholdTranslatesBothWaysWithoutRelabellingOldTugsAsPresses()
+    {
+        var presses = _settings.Label("skill.escape");
+        string tag = presses.Tag(_settings);
+        Assert.Equal("skill.escape", tag);
+        Assert.Equal("挣脱所需按键（次）", presses.Value);
+        SokLoc.instance.CurrentLanguage = "English";
+        string english = Caption.Localize(_tables, tag, presses.Value, false);
+        Assert.Equal("Presses to escape", english);
+        Assert.Null(Caption.Localize(_tables, tag, "挣脱所需拉扯（次）", false));
+        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Assert.Equal(presses.Value, Caption.Localize(_tables, tag, english, false));
+        Assert.Null(Caption.Localize(_tables, tag, "Tugs to escape", false));
+    }
+
+    [Fact]
+    public void PrimaryAndSecondaryTablesKeepDistinctMeaningsWhenTheGuestChangesLanguage()
+    {
+        // 同一个键在房规主表里是技能说明，在附表里是角色名。
+        var detail = _settings.Label("job.glider");
+        var name = _roles.Label("job.glider");
+        Assert.Equal("job.glider", detail.Tag(_settings));
+        Assert.Equal("roles:job.glider", name.Tag(_settings));
+        string Translate(Caption label) => Caption.Localize(_tables, label.Tag(_settings), label.Value, false);
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("Glider", Translate(name));
+        Assert.Equal(_settings["job.glider"], Translate(detail));
+        Assert.Null(Caption.Localize(_tables, "job.glider", name.Value, false));
+        Assert.Null(Caption.Localize(_tables, "roles:job.glider", detail.Value, false));
+        SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
+        Assert.Equal("飞鼠", Translate(name));
+        SokLoc.instance.CurrentLanguage = "Japanese";
+        Assert.Equal("Glider", Translate(name));
+        _tables.Remove("roles");
+        Assert.Null(Translate(name));
+        Assert.Equal(_settings["job.glider"], Translate(detail));
+    }
+
+    [Fact]
+    public void OnlyNotesCanTranslateNumbersAndOneLevelOfRoleNames()
+    {
+        var glider = _roles.Label("job.glider");
+        var draw = _settings.Label("rats.draw", 4, 0);
+        var single = _settings.Label("rats.single", 7, glider, 7);
+        Assert.Equal("rats.draw,4,0", draw.Tag(_settings));
+        Assert.Equal("rats.single,7,$roles:job.glider,7", single.Tag(_settings));
+        Assert.Null(_settings.Label("rats.single", 7, glider.Value, 7).Tag(_settings));
+        Assert.Null(_settings.Label("rats.single", 7, draw, 7).Tag(_settings));
+        Assert.Null(new Caption("原文").Tag(_settings));
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal(_settings.Format("rats.draw", 4, 0), Caption.Localize(_tables, draw.Tag(_settings), draw.Value, true));
+        Assert.Equal("All 7 rats get roles. Glider fills 7 slots.",
+            Caption.Localize(_tables, single.Tag(_settings), single.Value, true));
+        Assert.Null(Caption.Localize(_tables, single.Tag(_settings), single.Value, false));
+        foreach (string tag in new[] { "rats.single,7,$roles:job.trickster,7", "rats.single,7,$roles:missing,7",
+                     "rats.single,7,$job.glider,7", "rats.single,7,$roles:job.glider,6" })
+            Assert.Null(Caption.Localize(_tables, tag, single.Value, true));
+    }
+
+    [Fact]
+    public void MissingInconsistentOrMalformedNoteArgumentsReturnNoReplacement()
+    {
+        var qol = new TextTable(typeof(CaptionTests), "qol");
+        var tables = new Dictionary<string, TextTable> { [""] = qol };
+        var note = qol.Label("room.lobby", 4, 5);
+        SokLoc.instance.CurrentLanguage = "English";
+        foreach (string tag in new[] { "", ":room.lobby,4,5", "unknown,4,5", "room.lobby", "room.lobby,4",
+                     "room.lobby,4,8", "room.lobby,4,05", "room.lobby,4,5,5", "room.lobby,4,5,5,5",
+                     "room.lobby,4,NaN", "room.lobby,4,1e500", "room.lobby,4,$room.limit", new string('x', 193) })
+            Assert.Null(Caption.Localize(tables, tag, note.Value, true));
+        Assert.Equal("4 connected · 5 in Steam lobby", Caption.Localize(tables, note.Tag(qol), note.Value, true));
+    }
+}

@@ -1,7 +1,6 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
 binding.missing	当前设备还没绑定这个操作	No button is assigned to this action on this device.
-label.pair	{0}  ·  {1}	{0}  ·  {1}
 goals.lock	任务暂停 {0} 秒	Goals paused {0}s
 goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
 round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
@@ -23,32 +22,18 @@ meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
 meter.stamina	{0}% 体力	Stamina {0}%
-meter.power	力量 {0}/100	Power {0}/100
 meter.listen	听声 {0:F1} 秒	Listen {0:F1}s
 meter.follow	再敲一次 {0:F1} 秒	Strike again {0:F1}s
 meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
-meter.struggle	挣脱 {0} / {1}	Escape {0} / {1}
+meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
 meter.decoy	稻草人 {0:F1} 秒	Scarecrow {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
 action.report	向厨师报点	Ping for chef
 action.decoy	放出分身	Send decoy
-action.escape	挣脱	Break free
 action.burst	爆发	Burst
-action.rush	冲锋	Rush
-action.tug	拉扯	Tug
-strong.eat	吃东西攒 {0} 点冲锋，吃鼠能撞晕厨师	Eat for {0} Power to rush. Eat a rat to stun on impact.
-strong.ready	消耗 {0} 点力量冲锋，推开厨师或抛起队友	Rush for {0} Power to push the chef or toss a teammate.
-strong.tug	力量剩 {0} 点，每次消耗 {1} 点	{0} Power left · {1} per tug
-strong.tug-short	还能拉 {0} 次，力量不足以挣脱	{0} tugs left. Not enough Power to escape.
-strong.meal	吃掉这只鼠	Eat rat
-strong.corpse	吃掉死鼠	Eat dead rat
-strong.feeding	正在吃鼠	Eating rat
-strong.danger	你要被吃了，快跑！	You're being eaten! Run!
-strong.fed	冲刺免耗，冲锋能撞晕厨师  ·  {0} 秒	Free sprint and stunning rushes · {0}s
-strong.stun	你被大力士击晕了	Stunned by the Strongman
-strong.tug-cost	力量不足，拉扯一次需要 {0} 点	Not enough Power. Each tug costs {0}.
+action.struggle	挣扎	Struggle
 action.hunt	追猎	Hunt
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
@@ -90,17 +75,6 @@ shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
 action.recruit	策反并放走	Recruit & free
 shepherd.ally	笼外还要有另一只活鼠	Another live rat must be outside the cage.
-bowler.empty-bottle	药瓶已空	Empty bottle
-bowler.empty	先拿东西	Pick up an item
-bowler.ready	拿起活鼠、鼠尸、枪、食物或药瓶	Pick up a rat, corpse, gun, food or poison.
-bowler.gun	扔枪击晕老鼠，不耗子弹	Throw the gun to stun a rat without using ammo.
-bowler.food	扔食物击晕老鼠	Throw food to stun a rat.
-action.aim	按住瞄准	Hold to aim
-action.release	松开投掷	Release to throw
-bowler.aiming	瞄准中	Aiming
-bowler.corpse	把鼠尸扔到活鼠前方，撞中就能击晕	Throw the corpse ahead of a rat to stun it on impact.
-bowler.live	活鼠撞中同伴，两只都晕  ·  投空就放跑了	A hit stuns both rats. Miss and the rat gets away.
-bowler.bottle	把药瓶扔到鼠脚边，溅到才耗药	Aim the bottle at their feet. Only a hit uses poison.
 cloak.hidden	隐身中	Invisible
 cloak.faster	隐身移速 +{0}%	Invisible · Speed +{0}%
 cloak.slower	显隐过程中，移速 −{0}%	Fading · Speed −{0}%
@@ -175,15 +149,14 @@ mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}
 mole.report	标记眼前的鼠，你和厨师都能看见	Mark rats in sight for yourself and the chef.
-scout.active	提前结束可保留储备	Stop early to save the rest of your charge.
+scout.active	每次至少用 1.5 秒，收回后还剩 1.5 秒就能再开	Each scan costs at least 1.5s. Save 1.5s to scan again.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
 fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Break Free share a {0}s cooldown.
 meter.wait	{0} 秒后可用	Ready in {0}s.
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
-fighter.struggle	按一次挣脱，立刻爆发	Press once to break free and burst.
-fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后可挣脱	No sprint cost for {0}s. Break free if caught.
+fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at no cost for {0}s. Tap repeatedly to break free if caught.
 trickster.ready	放出分身，冲刺加速 {0} 秒	Send out a decoy and sprint faster for {0}s.
 scout.ready	看穿隐身，隔墙看厨师和最近的任务	See the chef even when invisible, plus the nearest objective.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.

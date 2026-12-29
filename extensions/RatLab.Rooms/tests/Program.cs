@@ -192,26 +192,59 @@ internal static class Program
 
     private static void CheckShortcuts()
     {
-        foreach (var room in new[] { 1, 2 })
-            foreach (bool advanced in new[] { true, false })
+        // 独立列出约定的线上编号，不能把移铃的旧 1、2 或重组的 3 当成扩建。
+        byte[] routes = { 4, 5, 6, 7, 8 };
+        Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
+        for (int room = 1; room <= routes.Length; room++)
+        {
+            int wire = routes[room - 1];
+            Check(ShortcutRoute.Encode(room) == wire && ShortcutRoute.Room(wire) == room, $"room {room}");
+        }
+        for (int code = 0; code <= byte.MaxValue; code++)
+        {
+            int index = Array.IndexOf(routes, (byte)code);
+            bool passage = index >= 0;
+            bool allowed = code is 0 or 3 || passage;
+            Check(ShortcutRoute.Passage(code) == passage && ShortcutRoute.Known(code) == allowed, $"route {code}");
+            for (int choice = -1; choice <= 6; choice++)
+                Check(ShortcutRoute.Selected(choice, code) == (passage && (choice == 0 || choice == index + 1)),
+                    $"choice {choice} route {code}");
+            for (int players = 0; players <= 17; players++)
+                Check(ShortcutRoute.Supports(code, players) == (allowed && players >= 2 && players <= (passage ? 16 : 4)),
+                    $"players {players} route {code}");
+        }
+        foreach (int invalid in new[] { int.MinValue, -1, 0, 6, 255, int.MaxValue })
+        {
+            try
             {
-                byte code = ShortcutRoute.Encode(room, advanced);
-                Check(ShortcutRoute.IsShortcut(code) && ShortcutRoute.Passage(code) == advanced &&
-                    ShortcutRoute.IsOffice(code) == (room == 2), "room identity");
-                Check(ShortcutRoute.Selected(0, advanced, code) && ShortcutRoute.Selected(room, advanced, code) &&
-                    !ShortcutRoute.Selected(room, !advanced, code) && !ShortcutRoute.Selected(3 - room, advanced, code),
-                    "a route must match the room and mode");
+                ShortcutRoute.Encode(invalid);
+                throw new InvalidOperationException($"Invalid room {invalid} produced a route.");
             }
+            catch (ArgumentOutOfRangeException) { }
+        }
+        foreach (int invalid in new[] { int.MinValue, -1, 0, 1, 2, 3, 9, 255, int.MaxValue })
+        {
+            try
+            {
+                ShortcutRoute.Room(invalid);
+                throw new InvalidOperationException($"Invalid route {invalid} produced a room.");
+            }
+            catch (ArgumentOutOfRangeException) { }
+        }
         foreach (bool holiday in new[] { true, false })
-            foreach (int candidate in new[] { 0, 1, 999982, 999983 })
+            foreach (int candidate in new[] { 0, 1, 42, 43, 999982, 999983 })
             {
                 int seed = ShortcutRoute.Seed(candidate, holiday);
-                Check(ShortcutRoute.Fits(seed, !holiday, holiday) && !ShortcutRoute.Fits(seed, holiday, !holiday) &&
-                    !ShortcutRoute.Fits(seed, false, false), "theme mismatch");
+                Check(seed == candidate / 2 * 2 + (holiday ? 1 : 0) &&
+                    ShortcutRoute.Fits(seed, !holiday, holiday) && !ShortcutRoute.Fits(seed, holiday, !holiday) &&
+                    !ShortcutRoute.Fits(seed, false, false) && !ShortcutRoute.Fits(seed, true, true), "theme mismatch");
             }
+        foreach (int invalid in new[] { int.MinValue, -1, 999984, 999985, 999999, int.MaxValue })
+            Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true), "invalid theme seed");
         Check(ShortcutRoute.Variable("postit (1)", null) && ShortcutRoute.Variable("table_small", null) &&
             ShortcutRoute.Variable("gift2 (7)", "ActiveForHolidays") && !ShortcutRoute.Variable("table_small", "Shelf"),
             "only movable source objects are excluded");
+        Console.WriteLine("Checked all 256 route bytes, five passage rooms, 0-17 players, and both themes.");
     }
 
     private static void Main()

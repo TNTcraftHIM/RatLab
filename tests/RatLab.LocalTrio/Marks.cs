@@ -10,6 +10,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
+    private const int EchoKind = 8, MoleMarkKind = 17;
     private static bool _marks, _miss;
     private static int _markPhase, _sentEcho, _sentMark, _gotMark;
     private static Vector3 _fixedPoint;
@@ -27,8 +28,8 @@ public sealed partial class TrioProbe
         _miss = miss;
         var cast = Advanced("Cast");
         int Offset(string field) => System.Runtime.InteropServices.Marshal.OffsetOf(cast, field).ToInt32();
-        Require("mark wire contract", (int)Enum.Parse(Advanced("EffectKind"), "MoleMark") == 18 &&
-            (int)Enum.Parse(Advanced("EffectKind"), "Echo") == 8 &&
+        Require("mark wire contract", (int)Enum.Parse(Advanced("EffectKind"), "MoleMark") == MoleMarkKind &&
+            (int)Enum.Parse(Advanced("EffectKind"), "Echo") == EchoKind &&
             Offset("Kind") == 0 && Offset("Actor") == 4 && Offset("Start") == 12 &&
             Offset("X") == 20 && Offset("Y") == 24 && Offset("Z") == 28 && Offset("Yaw") == 32);
         harmony.Patch(AccessTools.Method(_session, "Emit"), prefix: new HarmonyMethod(typeof(TrioProbe), nameof(ObserveEmission)));
@@ -40,7 +41,7 @@ public sealed partial class TrioProbe
     {
         var cast = __args[0];
         int kind = Convert.ToInt32(Read(cast, "Kind"));
-        if (kind is not (8 or 18))
+        if (kind is not (EchoKind or MoleMarkKind))
             return;
         ulong actor = (ulong)Read(cast, "Actor");
         double until = (double)Read(cast, "Start");
@@ -49,12 +50,12 @@ public sealed partial class TrioProbe
         bool empty = _markPhase == 2;
         ulong recipient = __args[1] is ulong id ? id : ulong.MaxValue;
         bool valid = Host && _markPhase != 0 && _epoch == Epoch && _actor && _shell &&
-            recipient == (kind == 8 ? _chef.OwnerClientId : _shell.OwnerClientId) &&
+            recipient == (kind == EchoKind ? _chef.OwnerClientId : _shell.OwnerClientId) &&
             actor == (empty ? _shell.NetworkObjectId : _actor.NetworkObjectId) &&
             Math.Abs(until - Server - 1.5) < .0001 &&
-            (empty ? kind == 18 && yaw == 1 && point == Vector3.zero :
+            (empty ? kind == MoleMarkKind && yaw == 1 && point == Vector3.zero :
                 yaw == 0 && Vector3.Distance(point, Body(_actor)) < .001f);
-        if (kind == 8)
+        if (kind == EchoKind)
         {
             _fixedPoint = point;
             _expires = until;
@@ -82,7 +83,7 @@ public sealed partial class TrioProbe
         _badPacket |= !valid;
         _expires = until;
         _fixedPoint = point;
-        Log($"mark-rx kind=18 bytes=40 epoch={epoch} from={sender} actor={actor} " +
+        Log($"mark-rx kind={MoleMarkKind} bytes=40 epoch={epoch} from={sender} actor={actor} " +
             $"until={BitConverter.DoubleToInt64Bits(until)} xyz={PointKey(point)} empty={empty} valid={valid}");
     }
 

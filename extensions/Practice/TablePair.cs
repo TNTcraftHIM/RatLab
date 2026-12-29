@@ -1,25 +1,10 @@
+using RatLab.Advanced;
+
 namespace RatLab.Practice;
 
-// 两类桌子各有一次机会。一个物件的两个碰撞体和同桌型的第二次吹灭都不能推进。
-internal enum DiningTable { Neither, Small, Long }
-
-internal sealed class TablePair
+internal static class LessonTables
 {
-    private int _mask;
-    internal bool Done => _mask == 3;
-    internal bool Needs(DiningTable table) => table is DiningTable.Small or DiningTable.Long && (_mask & (int)table) == 0;
-    internal bool MayBlow(DiningTable table, bool revealed, bool locked, bool lit) =>
-        revealed && !locked && lit && Needs(table);
-
-    internal bool Accept(DiningTable table, bool wasLit, bool nowLit)
-    {
-        if (!wasLit || nowLit || !Needs(table))
-            return false;
-        _mask |= (int)table;
-        return true;
-    }
-
-    internal string Caption(bool chinese, bool brief) => (_mask, chinese) switch
+    internal static string Caption(this TablePair pair, bool chinese, bool brief) => (pair.Mask, chinese) switch
     {
         (1, true) => "还差长桌上的蜡烛  1/2",
         (2, true) => "还差双人桌上的蜡烛  1/2",

@@ -8,9 +8,17 @@ param(
 $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
-if ($mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
-$missing = $mode -ceq 'combo-missing'
-$rounds = if ($missing) { 2 } else { 4 }
+$mapsOnly = $mode -ceq 'maps-only'
+$terrain = if ($mapsOnly) { 3 } elseif ($mode -cmatch '^terrain-([1-5])$') { [int]$Matches[1] } else { 0 }
+$mix = $mode -ceq 'mix'
+$conflict = $mode -ceq 'advanced-conflict'
+$missingChallenge = $mode -ceq 'missing-challenge'
+$nativeBell = $mode -ceq 'native-bell'
+$preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
+if (!$terrain -and !$preset -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
+$missing = $mode -ceq 'combo-missing' -or $missingChallenge
+$rounds = if ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
+if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
 $records = @{}
 foreach ($role in 'host','one') {
     $lines = Get-Content -LiteralPath "$target/$Token-$role.log" -Encoding utf8
@@ -33,7 +41,13 @@ foreach ($role in 'host','one') {
     if (!$absent) { $null = Read-ComboLine $role 0 "channel=ratlab\.rooms\.7\.$version" }
     elseif (@($records[$role] -cmatch ' r=0 channel=').Count) { throw 'Unexpected channel on the missing endpoint.' }
     $dll = if ($absent) { 'absent' } else { '[a-f0-9]{32}' }
-    $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=$dll"
+    $more = if ($mapsOnly) { 3 } else { 4 }
+    if ($mapsOnly) {
+        if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
+    } else {
+        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)"
+    }
+    $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count
     $null = Read-ComboLine $role ($rounds+1) "PASS checks=$count token=$Token"
     $null = Read-ComboLine $role ($rounds+1) 'OK clean exit'
@@ -42,17 +56,33 @@ if (($modules.host -split ' rooms=')[0] -cne ($modules.one -split ' rooms=')[0] 
     (!$missing -and $modules.host -cne $modules.one)) { throw 'Different build on the other endpoint.' }
 $seen = @{}
 for ($round = 1; $round -le $rounds; $round++) {
-    $advanced = $round -lt $rounds
-    $room = if (!$advanced) { 0 } elseif ($round -eq 1) { 1 } else { 2 }
-    $offer = if ($advanced) { $room+3 } else { 0 }
+    $challenge = ($mix -and $round -eq 3) -or ($conflict -and $round -eq 2)
+    $invalid = $conflict -and $round -eq 4
+    $noReply = $missingChallenge -and $round -eq 1
+    $roles = $nativeBell -or $conflict -or $missingChallenge -or
+        (!$terrain -and $round -lt $rounds -and (!$mix -or $round -eq 1))
+    $tasks = !$nativeBell -and ($conflict -or $missingChallenge -or
+        (!$terrain -and $round -lt $rounds -and (!$mix -or $round -ne 1)))
+    $advanced = $roles -or $tasks
+    $room = if ($round -eq $rounds -or $missingChallenge) { 0 } elseif ($terrain) { $terrain } elseif ($nativeBell) { 3 }
+    elseif ($conflict) { if ($round -eq 3) { 2 } else { 0 } } elseif ($mix) {
+        @(4,5,0,0)[$round-1]
+    } elseif ($round -eq 1) { 1 } else { 2 }
+    $offer = if ($room) { $room+3 } elseif ($challenge -and $conflict) { 3 } else { 0 }
     $code = if ($missing) { 0 } else { $offer }
-    $theme = if ($round -eq 2 -and $advanced) { 2 } else { 1 }
+    $theme = if ($round -eq 2 -and $room) { 2 } else { 1 }
     $threshold = if ($code) { 3 } else { 0 }
-    $hostMode = [int]$advanced
+    $hostMode = if ($challenge -and $conflict) { 3 } elseif ($challenge -or $invalid -or $noReply) { 2 } else { [int][bool]$room }
     $null = Read-ComboLine host $round "COMBO_OFFER code=$offer"
-    $null = Read-ComboLine host $round "COMBO_CONFIG case=$mode advanced=$advanced mode=$hostMode request=$room"
-    $null = Read-ComboLine one $round "COMBO_CONFIG case=$mode advanced=False mode=3 request=$room"
-    $identity = $hint = $null
+    $null = Read-ComboLine host $round "COMBO_CONFIG case=$mode roles=$roles tasks=$tasks mode=$hostMode request=$room"
+    $null = Read-ComboLine one $round "COMBO_CONFIG case=$mode roles=False tasks=False mode=3 request=$room"
+    if ($challenge) {
+        Assert-Challenge
+        continue
+    }
+    if ($invalid) { $null = Read-ComboLine host $round 'INVALID drawing=4 offered=False bytes=0' }
+    if ($noReply) { $null = Read-ComboLine host $round 'DRAWING OFFER mode=0 bytes=6 code=1000001' }
+    $identity = $hint = $seed = $score = $null
     foreach ($role in 'host','one') {
         foreach ($wall in 2,3) {
             $null = Read-ComboLine $role $round "GATE wall=wall_ventilation_hole \($wall\) rays=18 threshold=$threshold"
@@ -60,40 +90,96 @@ for ($round = 1; $round -le $rounds; $round++) {
         $line = Read-ComboLine $role $round "COMBO_WORLD mode=$code era=\d+ layout=\d+ theme=$theme roles=\d+/\d+,\d+/\d+ cards=\d+(,\d+){4} bell=\S+ altar=\S+ tv=\d+ phone=\d+ any=\S+ geo=\S+"
         if ($identity -and $identity -cne $line) { throw "Round $round map, actor, event or layout disagreement" }
         $identity = $line
+        $cards = (($line -split ' cards=')[1] -split ' ')[0]
+        if (($cards -split ',') -cmatch '^100[1-4]$') { throw 'A custom goal entered the disabled expanded pool.' }
         $null = Read-ComboLine $role $round 'OK unmodified four-star five-card goal pool and expected native bell'
         $null = Read-ComboLine $role $round 'OK same geometry, task order, altar, bell, player IDs and epoch'
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         $null = Read-ComboLine $role $round 'OK combo cleanup releases roots, item anchor, sync, bell, and session'
+        if ($preset) {
+            if ($line -cnotmatch ' era=(\d+) layout=(\d+) theme=\d+ roles=\d+/(\d+),\d+/(\d+) ') { throw 'Missing body or epoch.' }
+            Assert-Preset $role $Matches[1] $Matches[2] $Matches[3] $Matches[4]
+            if ($invalid -or $noReply) {
+                if (@($records[$role] -cmatch " r=$round OK rejected challenge kept enhanced restaurant$").Count -ne 2) {
+                    throw 'Failed map did not retain the enhanced round through cleanup.'
+                }
+            }
+        }
+        $events = @($records[$role] -cmatch " r=$round COMBO_(WORLD|WALK|END|SCORE|RETURN) " |
+            ForEach-Object { ($_ -split ' COMBO_')[1].Split(' ')[0] })
+        $walks = $code -and (($role -ceq 'host') -eq ($round % 2 -eq 0))
+        $expected = @('WORLD'
+            if ($walks) { 'WALK' }
+            if ($code) { 'END' }
+            if ($code -and $tasks -and $round -eq 2) { 'SCORE' }
+            'RETURN')
+        if (($events -join ',') -cne ($expected -join ',')) { throw "Unexpected action order for $role round $round." }
         if (!$code) {
             if ($line -cnotmatch ' any=-534,107,-1534 geo=none$') { throw 'Fallback did not retain original geometry.' }
-            if (@($records[$role] -cmatch " r=$round COMBO_(WALK|HINT|SCORE|END) ").Count) { throw 'Unexpected shortcut actions in the original restaurant.' }
+            if (@($records[$role] -cmatch " r=$round (COMBO_(WALK|HINT|SCORE|END|UNDER)|PASSAGE) ").Count) { throw 'Unexpected shortcut actions in the original restaurant.' }
             continue
         }
-        $lights = if ($code -eq 4) { 2 } else { 4 }
+        $lights = if ($room -in 2,5) { 4 } else { 2 }
+        $built = if ($role -ceq 'host') { 2 } else { 1 }
+        $yaw = if ($room -in 4,5) { 180 } else { 0 }
+        $null = Read-ComboLine $role $round "PASSAGE_POSE room=$room yaw=$yaw center=-1000,0,-1200"
+        $passage = Read-ComboLine $role $round "PASSAGE room=$room code=$code seed=\d{1,6} theme=$theme built=$built spot=-1"
+        $value = [int](($passage -split ' seed=')[1] -split ' ')[0]
+        if ($value -ge 999984 -or $value % 2 -ne $theme-1 -or ($null -ne $seed -and $value -ne $seed)) {
+            throw 'Wrong shortcut seed, theme or peer.'
+        }
+        $seed = $value
         $null = Read-ComboLine $role $round 'OK control blocked under loading mask after map release and restored on play'
-        if ($line -cnotmatch " any=-65,30,-1895 geo=\d{3,}/\d{3,}/$lights/[A-F0-9]{64}$") { throw 'Invalid geometry signature.' }
-        $null = Read-ComboLine $role $round 'OK native bell card and live short list use the Advanced location'
-        $label = Read-ComboLine $role $round 'COMBO_HINT location=.+ long=.+ short=.+'
-        if ($label -cnotmatch '^COMBO_HINT location=(?<place>.+?) long=(?<full>.+) short=(?<short>.+)$' -or
-            !$Matches.full.Contains($Matches.place) -or !$Matches.short.Contains($Matches.place)) { throw 'Bell hint omits its expected room.' }
-        if ($hint -and $hint -cne $label) { throw 'Inconsistent bell hints.' }
-        $hint = $label
-        $null = Read-ComboLine $role $round 'COMBO_END at=-?\d+,-?\d+,-?\d+'
-        if ($round -eq 2) {
-            $null = Read-ComboLine $role $round 'COMBO_SCORE bell=120,140,-771 rings=[1-9]\d* points=1 remaining=3 cards=5'
+        if ($line -cnotmatch " any=-65,30,-1895 geo=(?<mesh>\d+)/(?<solid>\d+)/$lights/[A-F0-9]{64}$" -or
+            [int]$Matches.mesh -lt 150 -or [int]$Matches.solid -lt 115) { throw 'Invalid geometry signature.' }
+        if ($tasks) {
+            $null = Read-ComboLine $role $round 'OK native bell card and live short list use the Advanced location'
+            $label = Read-ComboLine $role $round 'COMBO_HINT location=.+ long=.+ short=.+'
+            if ($label -cnotmatch '^COMBO_HINT location=(?<place>.+?) long=(?<full>.+) short=(?<short>.+)$' -or
+                !$Matches.full.Contains($Matches.place) -or !$Matches.short.Contains($Matches.place)) { throw 'Bell hint omits its expected room.' }
+            if ($hint -and $hint -cne $label) { throw 'Inconsistent bell hints.' }
+            $hint = $label
+            if ($round -eq 2) {
+                $current = Read-ComboLine $role $round 'COMBO_SCORE bell=120,140,-771 rings=[1-9]\d* points=1 remaining=3 cards=5'
+                if ($score -and $score -cne $current) { throw 'Different native bell scores.' }
+                $score = $current
+            }
+        } elseif ($nativeBell) {
+            if (($cards -split ',')[0..1] -cnotcontains '12') { throw 'Bell is not in the two revealed cards.' }
+            $null = Read-ComboLine $role $round "BELL_DRAW forced=True cards=$cards"
+            $null = Read-ComboLine $role $round 'BELL_LABEL location=Kitchen card=True short=True'
+            $null = Read-ComboLine $role $round 'BELL_NOTICE original=True count=1'
+            $null = Read-ComboLine $role $round 'ANNEX room=3 rings=10 points=1 remaining=3 result=None'
+            if (@($records[$role] -cmatch " r=$round NATIVE_DECK ").Count) { throw 'Controlled draw was labelled natural.' }
+        } else {
+            $null = Read-ComboLine $role $round 'OK natural task draw and native kitchen bell'
+            $null = Read-ComboLine $role $round "NATIVE_DECK cards=$cards"
+            if (@($records[$role] -cmatch " r=$round COMBO_(HINT|SCORE|ROW) ").Count) { throw 'Unexpected task intervention.' }
+        }
+        $end = Read-ComboLine $role $round 'COMBO_END at=-?\d+,-?\d+,-?\d+'
+        $xyz = ($end -split ' at=')[1] -split ','
+        if ([math]::Abs([int]$xyz[0]+360) -gt 20 -or [math]::Abs([int]$xyz[2]+1600) -gt 20) {
+            throw 'Other endpoint did not observe the storage exit.'
         }
     }
-    if (!$advanced) {
-        if ($identity -cnotmatch ' era=0 layout=0 .* bell=0/\d+/-143,130,290 altar=0/' ) { throw 'Next round did not restore the original bell.' }
-        continue
+    if (!$tasks -and $identity -cnotmatch ' layout=0 .* bell=0/\d+/-143,130,290 altar=0/\S+ tv=0 phone=0 ') {
+        throw 'Native kitchen bell or unmodified layout lost.'
     }
-    if ($identity -cnotmatch ' era=([1-9]\d*) layout=([1-9]\d*) theme=') { throw 'Missing Advanced state.' }
-    $epoch = $Matches[1]
-    $layout = [int]$Matches[2]
-    if ($seen.ContainsKey($epoch) -or ($layout -band 7) -notin (1..6) -or ($layout -shr 3) -notin (1..384)) { throw 'Stale epoch or invalid placement.' }
-    $seen[$epoch] = $true
-    if ($round -eq 2 -and (($layout -shr 3) -ne 68 -or $identity -cnotmatch ' tv=26 phone=9 ')) { throw 'Expected office TV move and phone clue.' }
-    if ($round -eq 3 -and (($layout -shr 3) -ne 5 -or $identity -cnotmatch ' tv=25 ')) { throw 'Expected office TV at home.' }
+    if (!$advanced) {
+        if ($identity -cnotmatch ' era=0 layout=0 ' -or @($records.host + $records.one | Where-Object { $_ -cmatch " r=$round COMBO_(ACTOR|ROSTER) " }).Count) {
+            throw 'Unexpected role or task frame in a native round.'
+        }
+    } else {
+        if ($identity -cnotmatch ' era=([1-9]\d*) layout=(\d+) theme=') { throw 'Missing Advanced state.' }
+        $epoch = $Matches[1]
+        $layout = [int]$Matches[2]
+        if ($seen.ContainsKey($epoch) -or ($tasks -and (($layout -band 7) -notin (1..6) -or ($layout -shr 3) -notin (1..384)))) {
+            throw 'Stale epoch or invalid placement.'
+        }
+        $seen[$epoch] = $true
+        if ($code -and $tasks -and $round -eq 2 -and (($layout -shr 3) -ne 68 -or $identity -cnotmatch ' tv=26 phone=9 ')) { throw 'Expected office TV move and phone clue.' }
+        if ($code -and $tasks -and $round -eq 3 -and (($layout -shr 3) -ne 5 -or $identity -cnotmatch ' tv=25 ')) { throw 'Expected office TV at home.' }
+    }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $rat = if ($round % 2) { 'one' } else { 'host' }
     $chefId = if ($round % 2) {0} else {1}
@@ -102,10 +188,24 @@ for ($round = 1; $round -le $rounds; $round++) {
         throw 'Wrong shortcut actor assignment.'
     }
     $chefObject, $ratObject = $Matches.cook, $Matches.mouse
-    $chefFrame = (Read-ComboLine $chef $round "COMBO_ACTOR $chefObject/Chef/Listen/$layout").Substring(12)
-    $ratFrame = (Read-ComboLine $rat $round "COMBO_ACTOR $ratObject/Scout/\w+/$layout").Substring(12)
-    $null = Read-ComboLine host $round "COMBO_ROSTER rat=$ratFrame chef=$chefFrame"
+    if ($roles) {
+        $chefFrame = (Read-ComboLine $chef $round "COMBO_ACTOR $chefObject/Chef/Listen/$layout").Substring(12)
+        $ratFrame = (Read-ComboLine $rat $round "COMBO_ACTOR $ratObject/Scout/(Listen|Scarecrow|Cloak|Shepherd|Hunter|None)/$layout").Substring(12)
+        $null = Read-ComboLine host $round "COMBO_ROSTER rat=$ratFrame chef=$chefFrame"
+    } elseif ($tasks) {
+        $null = Read-ComboLine $chef $round "COMBO_ACTOR $chefObject/None/None/$layout"
+        $null = Read-ComboLine $rat $round "COMBO_ACTOR $ratObject/None/None/$layout"
+        if (@($records.host -cmatch " r=$round COMBO_ROSTER ").Count) { throw 'Unexpected job roster in task-only round.' }
+    }
     if ($code) {
+        if ($room -eq 3) {
+            $null = Read-ComboLine $rat $round 'COMBO_UNDER racks=2'
+            foreach ($role in 'host','one') {
+                foreach ($rack in 2,9) {
+                    $null = Read-ComboLine $role $round "OK sorting room rack $rack has a clear mouse-height passage"
+                }
+            }
+        }
         $walk = Read-ComboLine $rat $round 'COMBO_WALK gates=2 distance=\d+\.\d+ steps=\d+ peak=\d+\.\d+ feet=\S+'
         if ($walk -cnotmatch 'distance=(?<m>\S+) steps=(?<n>\d+) peak=(?<step>\S+) feet=(?<low>-?\d+\.\d+)\.\.(?<high>-?\d+\.\d+)$' -or
             [double]$Matches.m -lt 13.5 -or [int]$Matches.n -le 300 -or [double]$Matches.step -gt .16 -or

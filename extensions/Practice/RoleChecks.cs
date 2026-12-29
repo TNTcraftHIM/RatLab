@@ -157,8 +157,8 @@ internal static partial class RoomChecks
         yield return Delay(.35f);
         var caged = Jobs.State(rat);
         Check("caging a wildcard ends scouting without changing its draw", rat.IsInCage() && scout.BoostUntil > 0 &&
-            caged.Job == Job.Scout && caged.BoostUntil == 0 && caged.Wait > 0 && !ScoutVision.Image &&
-            caged.RotationAt == scout.RotationAt && !Jobs.Use(rat));
+            caged.Job == Job.Scout && caged.BoostUntil == 0 && caged.Wait == 0 && caged.Energy == 2.5f && !ScoutVision.Image &&
+            caged.RotationAt == scout.RotationAt && !Jobs.Use(rat) && Jobs.State(rat).Energy == caged.Energy);
         Snapshot("cage-wildcard");
 
         Room.Select(Course.Wildcard, job => job == Job.Magician);

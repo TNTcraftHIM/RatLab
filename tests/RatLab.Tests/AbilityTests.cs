@@ -86,14 +86,27 @@ public class AbilityTests
     }
 
     [Fact]
-    public void ShortScoutUsesPayMinimumCostAndRespectTheFullCooldown()
+    public void ShortScoutUsesPayMinimumCostAndPauseRefillAfterTheLastUse()
     {
         var meter = Reservoir.Scout();
         Assert.True(meter.Begin(0));
         Assert.True(meter.End(.1f));
         Assert.Equal(2.5f, meter.Left(.1f));
-        Assert.False(meter.Begin(12f));
-        Assert.True(meter.Begin(12.1f));
+        Assert.Equal(0f, meter.Wait(.1f));
+        Assert.Equal(12f, meter.Cooldown(.1f));
+        Assert.True(meter.Begin(4));
+        Assert.False(meter.Begin(4));
+        Assert.Equal(2.5f, meter.Left(4));
+        Assert.True(meter.End(4.25f));
+        Assert.False(meter.End(4.25f));
+        Assert.Equal(1f, meter.Left(4.25f));
+        Assert.Equal(15f, meter.Wait(4.25f));
+        Assert.False(meter.Begin(4.25f));
+        Assert.Equal(1f, meter.Left(16.25f));
+        Assert.Equal(1.25f, meter.Left(17.75f));
+        Assert.False(meter.Begin(19.249f));
+        Assert.True(meter.Begin(19.25f));
+        Assert.Equal(1.5f, meter.Left(19.25f));
     }
 
     [Fact]

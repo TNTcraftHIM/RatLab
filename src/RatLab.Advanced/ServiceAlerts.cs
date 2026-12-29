@@ -14,6 +14,8 @@ internal static class ServiceAlerts
     internal const string Male = "ratlab.toilet.male", Female = "ratlab.toilet.female";
     internal const string East = "ratlab.door.east", North = "ratlab.door.north", West = "ratlab.door.west";
 
+    internal const string Small = "ratlab.candle.small", Long = "ratlab.candle.long";
+
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
     private static readonly Dictionary<string, float> QuietUntil = new();
@@ -25,7 +27,7 @@ internal static class ServiceAlerts
         if (!Round.Active || GoalLock.Until > 0 || !ServiceTask.Revealed(goal))
             return;
         // 门在留缝时立即报警，给厨师留出打断时间，锁定后不补报旧位置。
-        // 双炉和双厕的最后一步随原版结算报警。
+        // 双炉、双厕和两桌吹烛的最后一步随原版结算报警。
         if (complete)
             PendingCompletion[goal] = (station, point);
         else
@@ -67,6 +69,9 @@ internal static class ServiceAlerts
             case Male or Female:
                 goal = ServiceTask.Toilets;
                 break;
+            case Small or Long:
+                goal = ServiceTask.Candles;
+                break;
             case East or North or West:
                 goal = ServiceTask.Doors;
                 break;
@@ -92,6 +97,8 @@ internal static class ServiceAlerts
         // 每侧能连续收纸。只有报警这一侧的计数增加，才显示新的双侧进度。
         bool active = _notice.Station switch
         {
+            Small => status == 1,
+            Long => status == 2,
             Kitchen => status == (int)OvenProgress.Kitchen,
             Storage => status == (int)OvenProgress.Storage,
             Male => TaskProgress.Male(status) > TaskProgress.Male(_notice.Before),

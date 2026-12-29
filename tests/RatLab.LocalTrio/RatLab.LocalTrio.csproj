@@ -12,7 +12,7 @@
     <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
-             Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Meal' or '$(TrioScenario)' == 'Rooms'" />
+             Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />
     <Compile Include="../RatLab.LocalPair/Isolation.cs" Link="Shared/Isolation.cs" />
     <Compile Include="../RatLab.LocalPair/LoopbackTransport.cs" Link="Shared/LoopbackTransport.cs" />
     <Reference Include="$(Managed)/DissonanceVoip.dll;$(Managed)/SokLoc.dll" Private="false" />

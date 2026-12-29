@@ -15,7 +15,7 @@ internal static class BranchRound
     private static GameManager _game;
     private static RoomPlan _plan;
     private static Transform _nest, _chef;
-    private static int _spawn, _bellSlot;
+    private static int _spawn, _seed;
     private static int? _before;
     private static bool _picking, _placed;
 
@@ -25,6 +25,7 @@ internal static class BranchRound
         !GameCanvas.instance.ShowLoadingScreen;
     internal static bool Enabled => _plan != null || Shortcut != 0;
     internal static bool Passage => ShortcutRoute.Passage(Shortcut);
+    internal static bool OwnsStations => _plan != null || Remix != null;
     private static bool Drawing => _plan != null && _plan.LayoutName.Length != 0;
     internal static int RoomNumber(GameGoal goal) =>
         _plan.Rooms[goal == GameGoal.RingBell ? _plan.Bell : _plan.Valve];
@@ -39,19 +40,18 @@ internal static class BranchRound
             game.GameModeVar.Value != GameMode.Versus || game.ChefClientIdVar.Value == GameManager.CHEF_BOT ||
             game.CurrentLevel.Id != LevelId.Restaurant || game.CurrentLevel.SceneName != SceneManager.GetActiveScene().name ||
             game.CurrentGameState.Value is not (GameState.InitializingGame or GameState.InGame) ||
-            (shortcut > RemixPlan.Mode && !ShortcutRoute.Passage(shortcut)) ||
-            (ShortcutRoute.Passage(shortcut) && (!RoomsPlugin.HasAdvanced || !ShortcutRoute.Fits(seed,
-                game.LevelThemeVar.Value == LevelTheme.Regular, game.LevelThemeVar.Value == LevelTheme.Holidays))) ||
+            !ShortcutRoute.Known(shortcut) ||
+            (ShortcutRoute.Passage(shortcut) && !ShortcutRoute.Fits(seed,
+                game.LevelThemeVar.Value == LevelTheme.Regular, game.LevelThemeVar.Value == LevelTheme.Holidays)) ||
             (shortcut == 0 ? plan == null || plan.Seed != seed : plan != null) ||
             (remix != null && remix.Theme != game.LevelThemeVar.Value) ||
-            (game.IsHost && (game.CurrentGameState.Value != GameState.InitializingGame || net.ConnectedClientsIds.Count < 2 ||
-                net.ConnectedClientsIds.Count > (ShortcutRoute.IsShortcut(shortcut) ? 16 : 4))))
+            (game.IsHost && (game.CurrentGameState.Value != GameState.InitializingGame ||
+                !ShortcutRoute.Supports(shortcut, net.ConnectedClientsIds.Count))))
             throw new InvalidOperationException("Rooms requires a loaded restaurant and a human versus match.");
 
         if (Enabled)
         {
-            if (ReferenceEquals(game, _game) && Shortcut == shortcut &&
-                (remix != null ? Remix?.Seed == seed : shortcut != 0 || _plan.Seed == seed))
+            if (ReferenceEquals(game, _game) && Shortcut == shortcut && _seed == seed)
                 return;
             throw new InvalidOperationException("A Rooms match is already active.");
         }
@@ -60,8 +60,8 @@ internal static class BranchRound
         try
         {
             Shortcut = shortcut;
+            _seed = seed;
             Remix = remix;
-            _bellSlot = shortcut is 1 or 2 ? seed % NativeAnnex.Slots : 0;
             if (Passage)
                 NativeAnnex.ReserveSupply();
             if (Remix != null)
@@ -126,7 +126,8 @@ internal static class BranchRound
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void BeforePick(GameManager __instance)
     {
-        if (ShortcutRoute.IsShortcut(Shortcut) || !Current(__instance) || !__instance.IsHost || __instance.CurrentGameState.Value != GameState.InitializingGame)
+        if (!OwnsStations || !Current(__instance) || !__instance.IsHost ||
+            __instance.CurrentGameState.Value != GameState.InitializingGame)
             return;
         _before ??= __instance.GoalCountVar.Value;
         __instance.GoalCountVar.Value = 2;
@@ -158,9 +159,7 @@ internal static class BranchRound
             if (Remix != null)
                 RemixStage.Place(Remix);
             else if (Passage)
-                NativeAnnex.BuildPassage(ShortcutRoute.IsOffice(Shortcut));
-            else if (Shortcut != 0)
-                NativeAnnex.Build(Shortcut == 2, _bellSlot);
+                NativeAnnex.BuildPassage(ShortcutRoute.Room(Shortcut));
             else
             {
                 RoomStations.Place(_plan);
@@ -221,28 +220,36 @@ internal static class BranchRound
         Shortcut = 0;
         _nest = _chef = null;
         _spawn = 0;
-        _bellSlot = 0;
+        _seed = 0;
         _before = null;
         _picking = _placed = false;
         if (before.HasValue && game && game.IsHost && game.IsSpawned && !game.NetworkManager.ShutdownInProgress &&
             ReferenceEquals(game.NetworkManager, NetworkManager.Singleton))
             game.GoalCountVar.Value = before.Value;
+        // 扩建只创建通道、挪开入口处的刷物点。其余机关和任务位置由原版或任务模块自行恢复。
+        if (wasPassage)
+        {
+            try
+            {
+                NativeAnnex.Clear();
+            }
+            finally
+            {
+                NativeAnnex.RestoreSupply();
+            }
+            return;
+        }
         try
         {
-            if (wasPassage)
-                NativeAnnex.RestoreSupply();
             if (wasRemix)
                 RemixStage.Clear();
-            else
-                NativeAnnex.Clear();
             RoomProps.Restore();
         }
         finally
         {
             try
             {
-                if (!wasPassage)
-                    RoomStations.Restore();
+                RoomStations.Restore();
             }
             finally
             {

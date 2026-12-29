@@ -28,7 +28,7 @@ public sealed partial class TrioProbe
                 TickPlayerMap();
                 return;
             }
-            if (Combo)
+            if (Combo || Terrain)
             {
                 AdvancePassage();
                 return;

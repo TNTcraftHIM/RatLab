@@ -17,52 +17,16 @@ internal static partial class RoomChecks
         DrillInput.Move = Vector2.zero;
         try
         {
-            Room.StartHunters(ChefStyle.Bowler);
-            yield return Delay(.7f);
-            var chef = Exercises.Chef;
-            var rat = Exercises.Mice[0];
-            var grip = rat.GetComponentInChildren<RatPickupInteractable>();
-            Check("bowler starts holding the live rat", chef.HeldRat == rat && rat.IsHeldByChef &&
-                grip.CanBeInteractedBy(chef) && HunterLabel("投掷手"));
-            if (chef.HeldRat == rat)
-                grip.StartInteract(chef);
-            Check("empty hands cannot start or spend a throw", !chef.IsHoldingItem &&
-                !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).Wait == 0);
-
-            Room.StartHunters(ChefStyle.Bowler);
-            yield return Delay(.7f);
-            bool started = StartAim();
-            if (started)
+            Room.StartHunters(ChefStyle.Listen);
+            foreach (var next in new[] { ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter, ChefStyle.Listen })
             {
-                yield return Delay(.16f);
-                Snapshot("bowler-aim");
-                grip.StartInteract(chef);
-                grip.StartInteract(chef);
+                Room.StartHunters(TrainingRules.NextStyle(Session.Style));
+                yield return Delay(.4f);
+                var chef = Exercises.Chef;
+                Check($"chef lesson V reaches {next}", Room.Current == Course.Listening && Session.Style == next &&
+                    chef.IsControlled && Jobs.State(chef).Style == next && (next == ChefStyle.Shepherd
+                        ? chef.HeldRat == Exercises.Mice[0] : !chef.IsHoldingItem));
             }
-            yield return Delay(.65f);
-            Check("dropping and regrabbing the same rat cancels without cost", started && !Bowling.Aiming && !EndAim() &&
-                chef.HeldRat == rat && rat.IsHeldByChef && Jobs.State(chef).Wait == 0 &&
-                !Exercises.Mice[1].IsStunnedOrDead());
-
-            Room.StartHunters(ChefStyle.Bowler);
-            yield return BowlingShot(PracticeBall.Live, miss: false);
-            Room.Select(Course.Listening);
-            yield return BowlingShot(PracticeBall.Live, miss: true);
-            Room.HunterG();
-            yield return BowlingShot(PracticeBall.Corpse, miss: false);
-            Room.HunterG();
-            yield return BowlingShot(PracticeBall.Poison, miss: true);
-            Room.Select(Course.Listening);
-            yield return BowlingShot(PracticeBall.Poison, miss: false);
-            foreach (var kind in new[] { PracticeBall.Gun, PracticeBall.Cheese })
-            {
-                Room.HunterG();
-                yield return BowlingShot(kind, miss: true);
-                Room.Select(Course.Listening);
-                yield return BowlingShot(kind, miss: false);
-            }
-            Room.HunterG();
-            Check("G returns from cheese to a live rat", Exercises.Ball == PracticeBall.Live && chef.HeldRat == rat);
             yield return CheckShepherd();
         }
         finally
@@ -74,27 +38,9 @@ internal static partial class RoomChecks
             Room.Select(Course.Sprint);
         }
         yield return Delay(.4f);
-        Check("leaving hunters clears identity, poison, stun and warning", !Shepherd.Recruited &&
-            !GameObject.Find("RatLab · 保龄球") && !Exercises.Chef.IsHoldingItem &&
+        Check("leaving shepherd practice clears identity and restores control", !Shepherd.Recruited && !Exercises.Chef.IsHoldingItem &&
             Exercises.Mice[0].IsControlled && Exercises.Mice.All(r => !r.IsPoisoned && !r.IsStunnedOrDead() &&
                 Jobs.State(r).MoleOwnerPlusOne == 0) && GameManager.instance.InTestModeVar.Value);
-    }
-
-    private static bool StartAim()
-    {
-        DrillInput.PressSprint = DrillInput.HoldSprint = true;
-        bool fired = LocalView.ActionPressed();
-        DrillInput.PressSprint = false;
-        return !fired && Bowling.Aiming;
-    }
-
-    private static bool EndAim()
-    {
-        DrillInput.HoldSprint = false;
-        DrillInput.ReleaseSprint = true;
-        bool released = LocalView.ActionPressed();
-        DrillInput.ReleaseSprint = false;
-        return released && Room.TryChefSkill();
     }
 
     private static bool HunterShift()
@@ -109,237 +55,6 @@ internal static partial class RoomChecks
     {
         var root = GameCanvas.instance.GetScreen<GameScreen>().transform.Find("RatLab Skill");
         return root && root.GetComponentsInChildren<TextMeshProUGUI>().Any(label => label.isActiveAndEnabled && label.text == text);
-    }
-
-    private static IEnumerator BowlingShot(PracticeBall kind, bool miss)
-    {
-        var chef = Exercises.Chef;
-        var mice = Exercises.Mice;
-        var ball = mice[0];
-        var target = mice[1];
-        bool poison = kind == PracticeBall.Poison, dead = kind == PracticeBall.Corpse;
-        string sample = kind.ToString().ToLowerInvariant() + (miss ? " miss" : " hit");
-        yield return Delay(.75f);
-        bool reusable = kind is PracticeBall.Gun or PracticeBall.Cheese;
-        var item = chef.HeldObject;
-        var bottle = item as RatPoison;
-        var body = item ? item.GetComponent<Rigidbody>() : null;
-        var gun = item ? item.GetComponent<GunInteractable>() : null;
-        var food = item ? item.GetComponent<RatEatable>() : null;
-        int rounds = gun ? gun.BulletCountVar.Value : 0;
-        float nutrition = food ? food.FoodAmount : 0;
-        ulong itemId = item ? item.NetworkObjectId : 0;
-        int uses = bottle ? bottle.UsesLeftVar.Value : 0;
-        bool held = reusable ? item && item.IsSpawned && item.HeldBy == chef && body &&
-            (kind == PracticeBall.Gun ? gun != null : nutrition > 0) :
-            poison ? bottle && body && bottle.IsSpawned && uses > 0 && bottle.HeldBy == chef :
-            chef.HeldRat == ball && ball.IsHeldByChef && (ball.RatStateVar.Value == RatController.RatState.Dead) == dead;
-        Check($"{sample} starts with the intended original object", Exercises.Ball == kind && held && Bowling.Ready(chef) &&
-            Jobs.State(chef) is { Style: ChefStyle.Bowler, Wait: 0, Cooldown: 0 } && !target.IsStunnedOrDead() && !target.IsPoisoned);
-        if (!held)
-            yield break;
-        if (miss)
-        {
-            // 保留预先瞄准的方向，只把目标移到旁观鼠身旁。投掷仍由同一手位和准星起步。
-            target.TeleportTo(mice[2].CharacterController.transform.position + Vector3.right * .3f, Quaternion.identity);
-            Physics.SyncTransforms();
-            yield return Delay(.14f);
-        }
-        Vector3 Position() => body ? body.worldCenterOfMass : ball.CharacterController.bounds.center;
-        bool Attached() => item ? item.HeldBy == chef : ball.IsHeldByChef;
-        double Now() => chef.NetworkManager.ServerTime.Time;
-        var origin = Position();
-        var goal = target.CharacterController.bounds.center;
-        var eye = chef.CameraPositionTransform;
-        var mode = body ? body.collisionDetectionMode : default;
-        Room.Trace($"Bowl {sample} eye={eye.position:F3} forward={eye.forward:F3} hand={origin:F3} target={goal:F3} uses={uses}");
-        // 手部还会随准星转动，和正式预览在同一帧读取原物的世界短边。
-        var collider = reusable ? item.GetComponentInChildren<Collider>() : null;
-        float itemRadius = 0;
-        if (reusable)
-        {
-            var half = collider && !collider.isTrigger && collider.enabled ? collider.bounds.extents : Vector3.one * item.HoldRadius;
-            itemRadius = Mathf.Clamp(Mathf.Min(half.x, Mathf.Min(half.y, half.z)), .025f, .12f);
-        }
-        bool aiming = StartAim();
-        var line = GameObject.Find("RatLab · 保龄球")?.GetComponent<LineRenderer>();
-        Check($"{sample} holds to preview before any spend", aiming && Attached() && line && line.enabled &&
-            line.positionCount > 1 && Vector3.Distance(line.GetPosition(0), origin) < .05f &&
-            line.transform.Find("落点") && line.transform.Find("范围") && Jobs.State(chef).Wait == 0);
-        yield return Delay(.42f);
-        Check($"{sample} holding keeps the original object and updates the arc", !LocalView.ActionPressed() &&
-            Attached() && Bowling.Aiming && Jobs.State(chef).Wait == 0);
-        var marker = line ? line.transform.Find("落点")?.GetComponent<LineRenderer>() : null;
-        var ring = line ? line.transform.Find("范围")?.GetComponent<LineRenderer>() : null;
-        Check($"{sample} tip and range are separate visible loops", marker && ring && marker != ring &&
-            marker.enabled && ring.enabled && marker.loop && ring.loop && !marker.useWorldSpace && !ring.useWorldSpace);
-        if (marker && ring && line.positionCount > 1)
-        {
-            var cam = GameCamera.instance.Cam;
-            var depth = Vector3.Dot(marker.transform.position - cam.transform.position, cam.transform.forward);
-            float diameter = (2 * marker.transform.localScale.x + marker.startWidth) /
-                (2 * depth * Mathf.Tan(cam.fieldOfView * Mathf.Deg2Rad * .5f));
-            var end = line.GetPosition(line.positionCount - 1);
-            // 练习场空投先碰平地，直击时用实际弧线终点与目标圆心间距独立复核接触半径。
-            float expected = miss ? (poison ? .4f : reusable ? itemRadius : ball.CharacterController.bounds.extents.x) :
-                Vector3.Distance(end, target.CharacterController.bounds.center);
-            float radius = ring.transform.TransformVector(ring.GetPosition(0)).magnitude;
-            Room.Trace($"Bowl {sample} dot={diameter:P2} depth={depth:F3} ring={radius:F3} expected={expected:F3}");
-            Check($"{sample} fixed small solid tip at the center of the range", diameter is > .008f and < .013f &&
-                marker.startWidth >= 2 * marker.transform.localScale.x &&
-                Vector3.Distance(marker.transform.position, ring.transform.position) < .001f &&
-                Vector3.Distance(marker.transform.position, end) < .021f);
-            Check($"{sample} hollow ring matches the physical contact or splash", radius > 0 &&
-                Mathf.Abs(radius - expected) < .002f && ring.startWidth > 0 && ring.startWidth < radius * .1f &&
-                ring.endWidth == ring.startWidth && (!miss || Vector3.Dot(ring.transform.up, Vector3.up) > .99f));
-        }
-        Snapshot("bowl-" + kind + (miss ? "-miss" : ""));
-        double start = Now();
-        bool fired = EndAim();
-        Check($"{sample} release commits once without cooldown", fired && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } &&
-            !EndAim() && !Room.TryChefSkill() && !Bowling.Aiming);
-        if (!fired)
-            yield break;
-
-        // 原版先设 StunTimer 再写入 Stunned。同步读取起始秒数，避免下一个 Update 已扣一帧。
-        int targetHits = 0, ballHits = 0;
-        float targetStun = 0, ballStun = 0;
-        void TargetChanged(RatController.RatState before, RatController.RatState after)
-        {
-            if (after != RatController.RatState.Stunned)
-                return;
-            targetHits++;
-            targetStun = target.StunTimer;
-        }
-        void BallChanged(RatController.RatState before, RatController.RatState after)
-        {
-            if (after != RatController.RatState.Stunned)
-                return;
-            ballHits++;
-            ballStun = ball.StunTimer;
-        }
-
-        // 仅观察实际同步位移，投掷的运动、碰撞和命中均由正式代码结算。
-        double released = -1;
-        float travel = 0, nearest = float.PositiveInfinity;
-        bool bystander = false;
-        float timeout = Time.realtimeSinceStartup + 4f;
-        target.RatStateVar.OnValueChanged += TargetChanged;
-        ball.RatStateVar.OnValueChanged += BallChanged;
-        try
-        {
-            while (Now() < start + BowlingRules.Flight + .18 && Time.realtimeSinceStartup < timeout)
-            {
-                yield return null;
-                if (Attached())
-                    continue;
-                if (released < 0)
-                    released = Now() - start;
-                var point = Position();
-                travel = Mathf.Max(travel, Vector3.ProjectOnPlane(point - origin, Vector3.up).magnitude);
-                nearest = Mathf.Min(nearest, Vector3.Distance(point, goal));
-                foreach (var rat in mice)
-                    if (rat != target && (item || rat != ball))
-                        bystander |= rat.IsPoisoned || rat.IsStunnedOrDead();
-            }
-        }
-        finally
-        {
-            target.RatStateVar.OnValueChanged -= TargetChanged;
-            ball.RatStateVar.OnValueChanged -= BallChanged;
-        }
-        Room.Trace($"Bowl {sample} release={released:F3} travel={travel:F3} nearest={nearest:F3} end={Position():F3} stuns={ballStun:F3}/{targetStun:F3} poison={target.IsPoisoned} uses={bottle?.UsesLeftVar.Value}");
-        Check($"{sample} actual release and flight without cooldown", released >= 0 &&
-            released < .25 && !chef.IsHoldingItem && !Attached() && travel > .45f &&
-            !line && !marker && !ring && Jobs.State(chef) is { Wait: 0, Cooldown: 0 } && !bystander);
-        if (poison)
-        {
-            Check($"{sample} bottle physics and charges", bottle.IsSpawned && bottle.IsOwner && !body.isKinematic &&
-                body.collisionDetectionMode == mode && bottle.UsesLeftVar.Value == uses - (miss ? 0 : 1) &&
-                bottle.LiquidRenderer.gameObject.activeSelf == (bottle.UsesLeftVar.Value > 0));
-            Check($"{sample} original poison advances only on contact", targetHits == 0 &&
-                target.IsPoisoned == !miss && (miss ? target.PoisonTimer == 0 : target.PoisonTimer > 0));
-            if (miss)
-            {
-                bottle.StartInteract(chef);
-                Check("missed bottle remains usable", bottle.HeldBy == chef && chef.HeldObject == bottle &&
-                    Bowling.Ready(chef) && bottle.UsesLeftVar.Value == uses);
-            }
-        }
-        else
-        {
-            float seconds = RatLab.Advanced.Plugin.ThrowStunTenths / 10f;
-            Check($"{sample} victim receives the native 3.5-second default stun only on impact",
-                seconds == 3.5f && !target.IsPoisoned && (miss ? targetHits == 0 : targetHits == 1 && targetStun == seconds));
-            if (reusable)
-            {
-                Check($"{sample} leaves the original object intact and consumes nothing",
-                    item && item.IsSpawned && item.NetworkObjectId == itemId && !item.HeldBy &&
-                    body && !body.isKinematic && body.collisionDetectionMode == mode &&
-                    (gun ? gun.BulletCountVar.Value == rounds : food && food.FoodAmount == nutrition));
-                if (item && item.CanBeInteractedBy(chef))
-                    item.StartInteract(chef);
-                yield return Delay(.25f);
-                Check($"{sample} can be picked up and aimed again with no cooldown",
-                    item && chef.HeldObject == item && item.HeldBy == chef && Bowling.Ready(chef) &&
-                    Jobs.State(chef) is { Wait: 0, Cooldown: 0 } && StartAim());
-                DrillInput.HoldSprint = false;
-                Bowling.CancelAim();
-                yield break;
-            }
-            Check($"{sample} only a live projectile that hits is stunned",
-                (dead || miss ? ballHits == 0 : ballHits == 1 && ballStun == seconds) &&
-                (ball.RatStateVar.Value == RatController.RatState.Dead) == dead);
-            if (!miss && !dead)
-            {
-                Snapshot("bowler-hit");
-                yield return CheckBowlerCatch(chef, ball, target, seconds);
-                float deadline = Time.time + Mathf.Max(ball.StunTimer, target.StunTimer) + .5f;
-                while ((target.IsStunnedOrDead() || ball.IsStunnedOrDead()) && Time.time < deadline)
-                    yield return null;
-                Check("both live rats recover naturally", !target.IsStunnedOrDead() && !ball.IsStunnedOrDead());
-            }
-        }
-    }
-
-    private static IEnumerator CheckBowlerCatch(ChefController chef, RatController ball, RatController target, float seconds)
-    {
-        // 只提供向前、转头和一次原版使用键。先走近，再等到旧的两秒窗口已过才抓。
-        var body = chef.CharacterController.transform;
-        var start = body.position;
-        float deadline = Time.time + seconds;
-        float Gap() => Vector3.ProjectOnPlane(target.CharacterController.bounds.center - body.position, Vector3.up).magnitude;
-        var step = new WaitForFixedUpdate();
-        DrillInput.Move = Vector2.up;
-        while (Time.time < deadline && Gap() > 1.2f && target.StunTimer > 0)
-            yield return step;
-        DrillInput.Move = Vector2.zero;
-        var eye = chef.CameraPositionTransform;
-        RatPickupInteractable pickup = null;
-        while (Time.time < deadline && target.StunTimer > 0 && ball.StunTimer > 0)
-        {
-            eye.LookAt(target.CharacterController.bounds.center);
-            yield return null;
-            if (seconds - target.StunTimer <= 2.1f)
-                continue;
-            pickup = chef.PossibleInteractables.OfType<RatPickupInteractable>()
-                .FirstOrDefault(p => (p.Rat == target || p.Rat == ball) && p.CanBeInteractedBy(chef));
-            if (pickup)
-                break;
-        }
-        float walked = Vector3.ProjectOnPlane(body.position - start, Vector3.up).magnitude;
-        Room.Trace($"Bowl catch walked={walked:F3} gap={Gap():F3} reach={chef.MaxGrabDistance:F3} left={target.StunTimer:F3}/{ball.StunTimer:F3}");
-        Check("bowler can walk into native grab range after the old two-second window",
-            walked > .5f && pickup && !chef.IsHoldingItem && target.StunTimer > 0 && ball.StunTimer > 0);
-        if (!pickup)
-            yield break;
-        DrillInput.PressUse = true;
-        yield return null;
-        DrillInput.PressUse = false;
-        var caught = chef.HeldRat;
-        Check("one Use grabs a stunned rat and the throw has no cooldown",
-            caught && (caught == target || caught == ball) && caught.IsHeldByChef &&
-            caught.RatStateVar.Value == RatController.RatState.Stunned && Jobs.State(chef) is { Wait: 0, Cooldown: 0 });
     }
 
     private static IEnumerator CheckShepherd()
@@ -395,6 +110,8 @@ internal static partial class RoomChecks
             mice.All(r => Round.ControlledPlayer(Plugin.Seat(r)) == r && r.OwnerClientId == chef.OwnerClientId));
         yield return CheckMoleHunger(mole, mice[1]);
         Snapshot("shepherd-mole");
+        // 首次离屏渲染可能占用很长一帧，先让原版更新服务器时钟，再发报点输入。
+        yield return null;
         yield return CheckMoleReport(mole, chef, screen);
         if (chef.IsControlled)
             Room.HunterG();
@@ -588,8 +305,18 @@ internal static partial class RoomChecks
         screen.UpdateRatStats();
         Check("chef report excludes the mole without removing the physical body",
             GameManager.instance.RatCage.GetRatReport().FreeCount == 4 && screen.LatestRatReport.FreeCount == 3);
-        Check("report cooldown belongs to the mole only", Jobs.State(mole).Wait > Tuning.Current.ChefCd - 1 &&
-            Jobs.State(chef).Wait == 0 && !Shepherd.Report(mole, view) && reports.Count == 2);
+        // 标记与冷却都从原版服务器时钟算起。按标记到期时刻反推报点时刻，不能假定等待期间只过了一个短帧。
+        var state = Jobs.State(mole);
+        double now = mole.NetworkManager.ServerTime.Time;
+        double reportedAt = reports.Count == 2 ? reports[0].Start - Listen.MarkerSeconds : double.NaN;
+        double expected = reportedAt + Tuning.Current.ChefCd;
+        double actual = now + state.Wait;
+        bool repeated = Shepherd.Report(mole, view);
+        Room.Trace($"Mole report clock start={reportedAt:F4} now={now:F4} expected={expected:F4} " +
+            $"actual={actual:F4} chefWait={Jobs.State(chef).Wait:F4} repeated={repeated}");
+        Check("report cooldown belongs to the mole only", state.Cooldown == Tuning.Current.ChefCd && state.Wait > 0 &&
+            System.Math.Abs(actual - expected) < .01 && Jobs.State(chef).Wait == 0 &&
+            !repeated && reports.Count == 2 && Jobs.State(mole).Wait == state.Wait);
         if (!chef.IsControlled)
             yield break;
         Snapshot("shepherd-report");

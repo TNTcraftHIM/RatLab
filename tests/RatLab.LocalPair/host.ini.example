@@ -1,5 +1,9 @@
 [Match]
 Enabled = true
+Tasks = true
+ShuffleCables = false
+BottleWeight = false
+SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
@@ -20,14 +24,12 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = false
-Strongman = false
 
 [Chef]
 Listen = false
 Scarecrow = false
 Cloak = true
 Shepherd = false
-Bowler = false
 Hunter = false
 Breath = true
 QuickCarry = true
@@ -38,8 +40,7 @@ GlideSprint = 45
 PuppetCost = 7
 PuppetDrainTenths = 13
 PuppetCd = 27
-StrongCd = 9
-StrongCost = 61
+FighterTugs = 12
 HuntSeconds = 11
 HuntSpeed = 32
 HuntPressure = 14

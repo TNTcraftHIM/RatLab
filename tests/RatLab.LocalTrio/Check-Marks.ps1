@@ -38,8 +38,8 @@ if ($echo -cnotmatch $positive -or $Matches.point -ceq ('0' * 24)) { throw 'Inva
 $deadline = $Matches.time
 $point = $Matches.point
 $same = "actor=$actor until=$deadline xyz=$point empty=False valid=True"
-$null = Read-Mark host "mark-send kind=18 epoch=$epoch to=$sender $same"
-$null = Read-Mark $reporter "mark-rx kind=18 bytes=40 epoch=$epoch from=0 $same"
+$null = Read-Mark host "mark-send kind=17 epoch=$epoch to=$sender $same"
+$null = Read-Mark $reporter "mark-rx kind=17 bytes=40 epoch=$epoch from=0 $same"
 $null = Read-Mark $reporter "mark-caption target=$actor name=$target text=\[Marked $target\] visible=True"
 foreach ($role in 'host',$reporter) {
     $line = Read-Mark $role "mark-fixed actor=$actor xyz=$point movedMm=\d+"
@@ -48,9 +48,9 @@ foreach ($role in 'host',$reporter) {
 Test-Expiry hitMs
 if ($reportCount -eq 2) {
     $empty = "actor=$mole until=(?<time>[1-9]\d*) xyz=0{24} empty=True valid=True"
-    $miss = Read-Mark host "mark-send kind=18 epoch=$epoch to=$sender $empty"
+    $miss = Read-Mark host "mark-send kind=17 epoch=$epoch to=$sender $empty"
     if ($miss -cnotmatch $empty -or [long]$Matches.time -le [long]$deadline) { throw 'Stale empty report.' }
-    $null = Read-Mark $reporter "mark-rx kind=18 bytes=40 epoch=$epoch from=0 actor=$mole until=$($Matches.time) xyz=0{24} empty=True valid=True"
+    $null = Read-Mark $reporter "mark-rx kind=17 bytes=40 epoch=$epoch from=0 actor=$mole until=$($Matches.time) xyz=0{24} empty=True valid=True"
     $null = Read-Mark $reporter "mark-miss actor=$mole text=\[No rats in sight\] visible=True"
     Test-Expiry missMs
 }

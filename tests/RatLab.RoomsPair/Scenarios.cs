@@ -12,10 +12,10 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static string _scenario;
-    private static bool _advanced, _reconnect;
+    private static bool _reconnect;
     private static int _singleLayout = -1, _singleSpot;
     private static int _chosen;
-    private static bool Trial => _remix || _declined || _advanced;
+    private static bool Trial => _remix || _declined;
     private static bool Drawings => _scenario is "drawings" or "missing-drawing";
     private static bool PlayerMaps => _scenario == "player-maps";
     private static bool GuestMap => PlayerMaps || _scenario is "guest-map" or "missing-guest-map";
@@ -30,10 +30,9 @@ public sealed partial class TrioProbe
         _ => 1
     };
     private static int Layout => _singleLayout >= 0 ? _singleLayout : 4;
-    private static int Slot => _singleLayout >= 0 ? _singleSpot : _round == 1 ? 1 : 0;
+    private static int Slot => _singleLayout >= 0 ? _singleSpot : _round == 1 || AdvancedConflict ? 1 : 0;
     private static LevelTheme TrialTheme => Slot == 1 ? LevelTheme.Regular : LevelTheme.Holidays;
-    private static uint AdvancedEpoch => (uint)Read(Chainloader.PluginInfos["ratlab.advanced"].Instance
-        .GetType().Assembly.GetType("RatLab.Advanced.Session", true), "Epoch");
+    private static uint AdvancedEpoch => MapsOnly ? 0 : (uint)Advanced("Session", "Epoch");
 
     private static void ConfigureScenario(string[] args)
     {
@@ -41,9 +40,8 @@ public sealed partial class TrioProbe
         if (i < 0 || i + 1 >= args.Length)
             throw new InvalidOperationException("Missing scenario.");
         _scenario = args[i + 1];
-        _missing = _scenario is "missing" or "missing-remix" or "missing-drawing" or "missing-guest-map" or "combo-missing";
+        _missing = _scenario is "missing" or "missing-remix" or "missing-drawing" or "missing-guest-map" or "combo-missing" or "missing-challenge";
         _declined = _scenario == "missing-remix";
-        _advanced = _scenario == "advanced-conflict";
         _reconnect = _scenario == "reconnect";
         if (Capture)
         {
@@ -56,13 +54,13 @@ public sealed partial class TrioProbe
             _singleSpot = _scenario[1] - '0';
         }
         _remix = _singleLayout >= 0 || _scenario == "remix" || _reconnect;
-        if (!Interrupt && !Combo && !Trial && !Drawings && !GuestMap && _scenario is not ("both" or "missing"))
+        if (!Interrupt && !Combo && !Terrain && !Trial && !Drawings && !GuestMap && _scenario is not ("both" or "missing"))
             throw new ArgumentException("Invalid test case.");
     }
 
     private static void InstallSeedProbe()
     {
-        if (!Host || !Trial || _advanced)
+        if (!Host || !Trial && !AdvancedConflict)
             return;
         var select = AccessTools.Method(_rooms.GetType("RatLab.Rooms.RemixPlan", true), "Select",
             new[] { typeof(int), typeof(LevelTheme), typeof(int) });
@@ -75,7 +73,7 @@ public sealed partial class TrioProbe
     // Only choose a slot within a valid layout and theme. Never set a network or score variable.
     private static void ChooseSlot(ref int __result)
     {
-        if (!Host || !Trial || _advanced || _round < 1 || _round > Rounds)
+        if (!Host || !Trial || _round < 1 || _round > (AdvancedConflict ? ComboRounds : Rounds))
             return;
         if (__result < 0 || __result > 999999 || __result % 6 != Layout || __result / 12 % 2 + 1 != (int)TrialTheme)
             throw new InvalidOperationException("Host selected a different room or theme.");
@@ -95,7 +93,8 @@ public sealed partial class TrioProbe
         selected.Value = mode;
         variant.Value = room;
         plan.Value = layout;
-        int map = Host && mode == 2 ? (GuestMap || BadDrawing ? 4 : Drawings || Interrupt ? _round : 0) : 0;
+        int map = Host && mode == 2 ? (GuestMap || BadDrawing || InvalidDrawing ? 4 :
+            MixDrawing || MissingDrawingOffer ? 1 : Drawings || Interrupt ? _round : 0) : 0;
         drawing.Value = map;
         Require(selected.Value == mode && variant.Value == room && plan.Value == layout && drawing.Value == map,
             "map settings accepted");
@@ -110,25 +109,15 @@ public sealed partial class TrioProbe
             SetMap(mode, 0, layout);
         else
             Require(_declined && !Host, "expected missing client");
-        bool advanced = Host && _advanced && !reset;
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        if (!config.TryGetEntry<bool>("Match", "Enabled", out var enabled))
-            throw new InvalidOperationException("Expected Advanced switch.");
+        if (!config.TryGetEntry<bool>("Match", "Enabled", out var enabled) ||
+            !config.TryGetEntry<bool>("Match", "Tasks", out var tasks))
+            throw new InvalidOperationException("Expected Advanced switches.");
         config.SaveOnConfigSet = false;
-        enabled.Value = advanced;
-        Require(enabled.Value == advanced, "requested advanced setting");
-        Log($"TRIAL case={_scenario} module={_rooms != null} mode={mode} room=0 layout={layout} advanced={advanced} reset={reset}");
-    }
-
-    private static string VerifyAdvanced()
-    {
-        Require(!Active && ActualRoom == 0 && Rooms("RoomsPlugin", "_sync") == null &&
-            Rooms("NativeRemix", "Root") == null && Rooms("BranchRound", "Remix") == null &&
-            !GameObject.Find("RatLab · Annex") && Rooms("RoomsGeometry", "Root") == null &&
-            !Game.InTestModeVar.Value && AdvancedEpoch != 0 && Game.GoalCountVar.Value == 4 &&
-            Game.RestaurantRatingVar.Value == 4 && Points() == 0, "advanced room uses no map extension");
-        Log($"ADVANCED active=True epoch={AdvancedEpoch} map=False stars=4");
-        return $"advanced/{AdvancedEpoch}|{Chef.OwnerClientId}:{Chef.NetworkObjectId}|{Rat.OwnerClientId}:{Rat.NetworkObjectId}";
+        enabled.Value = false;
+        tasks.Value = false;
+        Require(!enabled.Value && !tasks.Value, "requested advanced setting");
+        Log($"TRIAL case={_scenario} module={_rooms != null} mode={mode} room=0 layout={layout} advanced=False reset={reset}");
     }
 
     private static IEnumerable<Func<bool>> ConnectPair()

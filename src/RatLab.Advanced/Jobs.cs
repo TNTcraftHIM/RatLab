@@ -62,7 +62,7 @@ internal static class Jobs
         Puppet.Release();
         GoalLock.Reset();
         TrapSnare.Reset();
-        Strongman.Reset();
+        Tug.Reset();
     }
 
     private static void PrepareEnergy(ulong id, Job job)
@@ -101,7 +101,10 @@ internal static class Jobs
     {
         // 换人不恢复上一位被策反前的职业、百变牌组或旧技能储备。
         if (former is ulong previous)
+        {
+            EndStruggle(previous);
             _assigned[previous] = Job.None;
+        }
         if (_deck != null && id == _wildcard)
         {
             _deck = null;
@@ -113,22 +116,25 @@ internal static class Jobs
         _assigned[id] = Job.Mole;
     }
 
-    internal static bool HasJob(ulong id, Job job) =>
-        _assigned != null && _assigned.TryGetValue(id, out var assigned) && assigned == job &&
-        !(_deck != null && _wildcard == id && GameManager.instance.NetworkManager.ServerTime.Time >= _rotationAt);
-
     public static bool Use(RatController rat, float? yaw = null)
     {
-        ulong id = rat.OwnerClientId;
-        if (_assigned == null || !_assigned.TryGetValue(id, out var job) || job is Job.None or Job.Mole ||
-            rat.ControllingClientIdVar.Value != id || Puppet.IsShell(rat) || RatStatus.CageBlocks(rat, job))
+        if (_assigned == null || !rat || !rat.IsSpawned || rat.IsStunnedOrDead() || Puppet.IsShell(rat))
             return false;
+        ulong id = rat.OwnerClientId;
+        if (rat.ControllingClientIdVar.Value != id)
+            return false;
+        _assigned.TryGetValue(id, out var job);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
         double now = rat.NetworkManager.ServerTime.Time;
         if (_deck != null && id == _wildcard && now >= _rotationAt)
             return false;
+        // 被抱时只认原版嘲讽。客机发来的朝向包不能再算一次挣扎。
+        if (rat.IsHeldByChef)
+            return !yaw.HasValue && TugFree(rat, job, now);
+        if (job is Job.None or Job.Mole || RatStatus.CageBlocks(rat, job))
+            return false;
         // 需要朝向的客机技能只走带角度的请求，同一次原版嘲讽不能再发动。
-        bool aimed = job is Job.Trickster or Job.Strongman;
+        bool aimed = job == Job.Trickster;
         if (yaw.HasValue && (!aimed || rat.IsOwner || yaw.Value is not (>= 0f and < 360f)))
             return false;
         if (!yaw.HasValue && aimed && !rat.IsOwner && !GameManager.instance.InTestModeVar.Value)
@@ -150,14 +156,9 @@ internal static class Jobs
         }
         if (job == Job.Puppeteer && Puppet.IsActor(rat))
             return Puppet.Release();
-        if (job == Job.Strongman && rat.IsHeldByChef)
-            return TugFree(rat);
-        if (job == Job.Fighter && rat.IsHeldByChef)
-            return Escape(rat, now);
         return _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => job switch
         {
             Job.Puppeteer => Puppet.TryStart(rat),
-            Job.Strongman => Strongman.Charge(rat, yaw),
             Job.Fighter => RatStatus.Free(rat),
             Job.Trickster => RatStatus.Free(rat) && !rat.HeldObject && FieldEffects.TryDecoy(rat, yaw),
             Job.Magician => Swap.Try(rat),
@@ -179,8 +180,6 @@ internal static class Jobs
         if (_assigned == null)
             return false;
         bool changed = Plugin.BreathEnabled && Stealth.Tick();
-        StrongRush.Tick();
-        changed |= Strongman.Tick();
         changed |= TrapSnare.Tick();
         changed |= Puppet.Tick();
         changed |= GoalLock.Tick();
@@ -211,7 +210,7 @@ internal static class Jobs
         return changed;
     }
 
-    // 只有格斗家挣脱会开启厨师的格斗免疫。大力士单独结算眩晕。
+    // 只有格斗家成功挣脱才会开启厨师免疫。普通拉扯不触发免疫，也不受它限制。
     private static float EscapeLock => Mathf.Max(0, _escapeUntil - Time.time);
 
     private static bool Escape(RatController rat, double now)
@@ -223,17 +222,28 @@ internal static class Jobs
         return true;
     }
 
-    private static bool TugFree(RatController rat)
+    private static bool TugFree(RatController rat, Job job, double now)
     {
-        // 原版抱持组件可能先于持有引用销毁。先确认仍能放手，避免扣掉最后一笔力量。
-        var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
-        if (!pickup || !pickup.IsSpawned || pickup.Rat != rat ||
-            !rat.HeldByVar.Value.TryGet(out ChefController chef) || !Strongman.Pull(rat))
+        if (!Tug.TryHolder(rat, out var chef))
             return false;
-        if (StruggleFor(rat).RecordTug(chef.NetworkObjectId) &&
-            Capture.TryEscape(rat, 0f, Balance.ProtectionSeconds))
-            ChefStun.Escape(chef);
-        return true;
+        ulong id = rat.OwnerClientId;
+        if (job == Job.Magician && _cooldowns.TryUse(job, id, rat.NetworkObjectId, now, () => Swap.Try(rat)))
+            return true;
+
+        bool canEscape = job == Job.Fighter && EscapeLock <= 0 && _cooldowns.Wait(job, id, now) <= 0;
+        var grip = StruggleFor(rat);
+        ulong holder = chef.NetworkObjectId;
+        // 原版放手会立即解绑。末次按键先确认有放手组件，再发拉扯，最后尝试挣脱。
+        if (grip.WillEscape(holder, canEscape))
+        {
+            var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
+            if (!pickup || !pickup.IsSpawned || pickup.Rat != rat)
+                return false;
+        }
+        if (grip.NeedsPull(holder) && !Tug.Try(rat))
+            return false;
+        // 原版放手回调可能同步结束本局。此时不得再广播旧局的个人帧。
+        return !grip.RecordPress(holder, canEscape) || Escape(rat, now);
     }
 
     // 同一位厨师可能在两次广播之间放下又抓回。持有者一变，本次连按立即结束。
@@ -306,24 +316,12 @@ internal static class Jobs
             }
             else
             {
-                if (result.Job == Job.Strongman)
-                {
-                    result.Energy = Strongman.Energy(id);
-                    result.BoostUntil = Strongman.Until((RatController)player);
-                }
                 result.Cooldown = Cooldowns.Duration(result.Job);
                 result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
                 if (result.Job is Job.Trickster or Job.Fighter)
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
-                if (result.Job == Job.Fighter && ((RatController)player).IsHeldByChef)
+                if (result.Job == Job.Fighter && player is RatController fighter && fighter.IsHeldByChef)
                     result.EscapeLock = EscapeLock;
-                if (result.Job == Job.Strongman && ((RatController)player).HeldByVar.Value.TryGet(out ChefController chef))
-                {
-                    if (Grips.TryGetValue(id, out var grip) && grip.Rat == player)
-                        result.Struggle = grip.Progress.Count(chef.NetworkObjectId);
-                }
-                else
-                    EndStruggle(id);
             }
             if (result.BoostUntil > 0 && player is RatController rat && RatStatus.CageBlocks(rat, result.Job))
                 result.BoostUntil = 0;
@@ -331,12 +329,18 @@ internal static class Jobs
         else
             result.Job = Job.Ghost;
 
+        if (Grips.TryGetValue(id, out var grip))
+        {
+            if (grip.Rat == player && Tug.TryHolder(grip.Rat, out var chef))
+                result.Struggle = grip.Progress.Count(chef.NetworkObjectId);
+            else
+                EndStruggle(id);
+        }
         if (Plugin.BreathEnabled)
             Stealth.Write(ref result);
         else
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
-        Devour.Warn(player, ref result);
         return result;
     }
 }

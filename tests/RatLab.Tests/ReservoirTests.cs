@@ -8,6 +8,71 @@ public class ReservoirTests
     private static Reservoir NewMeter() => new(capacity: 4f, minStart: 1f, minSpend: 0.5f,
         cooldown: 2f, secondsPerUnit: 3f);
 
+    [Theory]
+    [InlineData(0f, 2.5f, 0f)]
+    [InlineData(1.5f, 2.5f, 0f)]
+    [InlineData(2.5f, 1.5f, 0f)]
+    [InlineData(2.625f, 1.375f, 12.75f)]
+    [InlineData(3f, 1f, 15f)]
+    [InlineData(4f, 0f, 21f)]
+    [InlineData(6f, 0f, 21f)]
+    public void ScoutReadinessDependsOnReserveAtRelease(float duration, float left, float wait)
+    {
+        var meter = Reservoir.Scout();
+        Assert.True(meter.Begin(0));
+        Assert.True(meter.End(duration));
+        Assert.Equal(left, meter.Left(duration));
+        Assert.Equal(12f, meter.Cooldown(duration));
+        Assert.Equal(wait, meter.Wait(duration));
+        Assert.Equal(wait == 0, meter.CanStart(duration));
+        Assert.Equal(left, meter.Left(duration + 12));
+        Assert.Equal(4f, meter.Left(duration + 36));
+        Assert.True(meter.Begin(duration + wait));
+        Assert.Equal(System.Math.Max(left, 1.5f), meter.Left(duration + wait));
+    }
+
+    [Theory]
+    [InlineData(2f, 1)]
+    [InlineData(4f, 2)]
+    [InlineData(15f, 10)]
+    public void RapidScoutTogglesCannotMintExtraScans(float capacity, int expected)
+    {
+        var meter = new Reservoir(capacity, Reservoir.ScoutMinimum, Reservoir.ScoutMinimum, 12, 6,
+            spendDuringRest: true);
+        for (int i = 0; i < expected; i++)
+        {
+            Assert.True(meter.Begin(0));
+            Assert.True(meter.End(0));
+        }
+        float wait = meter.Wait(0);
+        Assert.True(wait > 12);
+        for (int i = 0; i < 100; i++)
+            Assert.False(meter.Begin(i * .01f));
+        Assert.Equal(wait, meter.Wait(0));
+        Assert.Equal(capacity - expected * 1.5f, meter.Left(12));
+    }
+
+    [Fact]
+    public void RestartUsesWhateverWasActuallyRechargedAndKeepsSpiritIndependent()
+    {
+        var scout = Reservoir.Scout();
+        var spirit = Reservoir.Spirit();
+        Assert.True(scout.Begin(0) && spirit.Begin(0));
+        Assert.True(scout.End(.5f) && spirit.End(.5f));
+        Assert.True(scout.CanStart(.5f));
+        Assert.False(spirit.Begin(.5f));
+        Assert.Equal(10, spirit.Wait(.5f));
+        Assert.Equal(13, spirit.Left(.5f));
+        Assert.True(spirit.Begin(10.5f));
+        Assert.True(scout.Begin(15.5f));
+        Assert.Equal(3f, scout.Left(15.5f));
+        Assert.True(scout.End(15.75f));
+        Assert.True(scout.Begin(15.75f));
+        Assert.Equal(1.5f, scout.Left(15.75f));
+        Assert.Equal(7.75f, spirit.Left(15.75f));
+        Assert.Equal(4f, Reservoir.Scout().Left(15.75f));
+    }
+
     [Fact]
     public void FullProjectionRestsTenSecondsThenRecoversOneSecondEveryThree()
     {

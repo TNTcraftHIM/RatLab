@@ -30,8 +30,6 @@ internal sealed class FieldEffects : MonoBehaviour
     {
         Sentry.Reset();
         Recall.Reset();
-        Bowling.Reset();
-        StrongRush.Reset();
         Tug.Reset();
         ChefMovement.ClearReports();
         Hunt.ClearView();
@@ -166,22 +164,14 @@ internal sealed class FieldEffects : MonoBehaviour
                 NativeHud.Sentry(_chef.transform.position);
             return;
         }
-        if (cast.Kind == EffectKind.Rush)
+        if (cast.Kind == EffectKind.Tug)
         {
-            if (cast.Yaw == RushRules.Pull)
-                Tug.Apply(cast);
-            else
-                StrongRush.Apply(cast);
+            Tug.Apply(cast);
             return;
         }
         if (cast.Kind == EffectKind.Trap)
         {
             TrapView.Apply(cast);
-            return;
-        }
-        if (cast.Kind == EffectKind.Bowling)
-        {
-            Bowling.Apply(cast);
             return;
         }
         if (cast.Kind is EffectKind.RecallStart or EffectKind.RecallLand or EffectKind.RecallBlocked)

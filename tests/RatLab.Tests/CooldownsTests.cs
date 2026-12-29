@@ -5,6 +5,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class CooldownsTests
 {
     private static float WaitAfterDepletion(Reservoir meter)
@@ -38,7 +39,6 @@ public class CooldownsTests
 
                 double wait = id switch
                 {
-                    "strongman" when move.GetProperty("id").GetString() == "strongman.tug" => RushPull.Interval,
                     "glider" or "cloak" or "trap" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
@@ -60,7 +60,7 @@ public class CooldownsTests
     [InlineData((int)Job.Trickster, 30)]
     [InlineData((int)Job.Magician, 20)]
     [InlineData((int)Job.Puppeteer, 20)]
-    [InlineData((int)Job.Strongman, 5)]
+    [InlineData((int)Job.Fighter, 45)]
     public void OnlySuccessfulUsesStartAPersonalCooldownThatSurvivesRevival(int number, int seconds)
     {
         var job = (Job)number;
@@ -80,19 +80,20 @@ public class CooldownsTests
     }
 
     [Fact]
-    public void WildcardKeepsHostCooldownsSeparateAndRushDoesNotGrantASprintBoost()
+    public void WildcardKeepsHostCooldownsSeparateAndOnlyTheFighterKeepsItsOwnBurst()
     {
         var previous = Tuning.Current;
         try
         {
             Tuning.Current.PuppetCd = 37;
-            Tuning.Current.StrongCd = 14;
             var timers = new Cooldowns();
-            Assert.True(timers.TryUse(Job.Strongman, 7, 17, 1, () => true));
-            Assert.Equal(0d, timers.BoostUntil(Job.Strongman, 7, 17));
+            Assert.True(timers.TryUse(Job.Fighter, 7, 17, 1, () => true));
             Assert.True(timers.TryUse(Job.Puppeteer, 7, 17, 2, () => true));
             Assert.True(timers.TryUse(Job.Magician, 7, 17, 3, () => true));
-            Assert.Equal(11f, timers.Wait(Job.Strongman, 7, 4));
+            Assert.Equal(5d, timers.BoostUntil(Job.Fighter, 7, 17));
+            Assert.Equal(0d, timers.BoostUntil(Job.Puppeteer, 7, 17));
+            Assert.Equal(0d, timers.BoostUntil(Job.Magician, 7, 17));
+            Assert.Equal(42f, timers.Wait(Job.Fighter, 7, 4));
             Assert.Equal(35f, timers.Wait(Job.Puppeteer, 7, 4));
             Assert.Equal(19f, timers.Wait(Job.Magician, 7, 4));
         }

@@ -10,6 +10,9 @@ public static class TaskScene
     public static readonly MicrowaveTimerInteractable Kitchen = new(2), Storage = new(-2);
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
+    public static SafeInteractable Safe;
+    public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
+    public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
     public static Func<int> PracticeToilets;
@@ -24,6 +27,8 @@ public static class TaskScene
         return typeof(T) == typeof(MicrowaveTimerInteractable) ? new[] { Storage, Kitchen } as T[] :
             typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
+            typeof(T) == typeof(CandleInteractable) ? Candles as T[] :
+            typeof(T) == typeof(PostIt) ? Notes as T[] :
             typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
     }
 
@@ -81,6 +86,20 @@ public class BigRotatingDoorInteractable : Interactable
 
 namespace Unity.Netcode
 {
+    // Replay a native reference by identity. The NGO fields are an eight-byte object ID and a two-byte behaviour ID.
+    public sealed partial class FastBufferReader
+    {
+        private readonly NetworkBehaviourReference _body;
+        public FastBufferReader(PlayerController actor, int length) : this(new byte[length]) => _body = new(actor);
+        public void ReadValueSafe(out NetworkBehaviourReference body)
+        {
+            if (Length - Position < 10)
+                throw new OverflowException();
+            _reader.ReadBytes(10);
+            body = _body;
+        }
+    }
+
     public sealed class NetworkList<T> : List<T> { }
     public class NetworkBehaviour : Component
     {

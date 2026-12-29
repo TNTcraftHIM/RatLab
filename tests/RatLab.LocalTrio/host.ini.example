@@ -1,5 +1,9 @@
 [Match]
 Enabled = true
+Tasks = true
+ShuffleCables = false
+BottleWeight = false
+SafeSum = false
 SkillSlots = 1
 FillRoles = false
 MoveEmptyCage = false
@@ -20,14 +24,12 @@ Shaman = false
 Medium = false
 Magician = false
 Puppeteer = true
-Strongman = false
 
 [Chef]
 Listen = false
 Scarecrow = false
 Cloak = false
 Shepherd = true
-Bowler = false
 Hunter = false
 Breath = true
 QuickCarry = true

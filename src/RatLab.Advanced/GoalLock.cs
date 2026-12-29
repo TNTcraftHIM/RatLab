@@ -61,7 +61,8 @@ internal static class GoalLock
         if (target is AlcoholInteractable or RotatingDoorInteractable)
             return false;
         if (target is CandleInteractable)
-            return GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
+            return ServiceTask.Revealed(ServiceTask.Candles) ||
+                GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
         var goal = target as IGameGoalObject ?? target.GetComponentInParent<IGameGoalObject>();
         return goal != null && GameManager.instance.GoalIsActive(goal.GameGoal);
     }

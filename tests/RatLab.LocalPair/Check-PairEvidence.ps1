@@ -107,7 +107,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v24 payload=236 frame=232 report=32 meal=21 intent=17 plugins=\S+$'
+        'channel=ratlab\.advanced\.v25 payload=234 frame=230 report=32 tuning=38 plugins=\S+$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
@@ -138,7 +138,7 @@ foreach ($role in 'host','one') {
         $readySent = [int](!$isHost -and $isChef)
         $readyReceived = [int]($isHost -and !$isChef)
         $choice = @($roundLines -cmatch ' choice readySent=')
-        Test-PairCondition ($choice.Count -eq 1 -and $choice[0].EndsWith(" choice readySent=$readySent readyReceived=$readyReceived meals=0")) "$label invalid ready or meal count"
+        Test-PairCondition ($choice.Count -eq 1 -and $choice[0].EndsWith(" choice readySent=$readySent readyReceived=$readyReceived")) "$label invalid ready count"
         $tx = @($roundLines -cmatch ' request action=')
         $rx = @($roundLines -cmatch ' RX action=')
         Test-PairCondition ($tx.Count -eq $expectedRequests + $readySent -and
@@ -162,8 +162,8 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
-            $header = " first accepted bytes=236 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
-                "glide=25/45 puppet=7/13/27 strong=9/61 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1"
+            $header = " first accepted bytes=234 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
+                "fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1 features=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }
         $end = @($roundLines -match ' ROUND END ')

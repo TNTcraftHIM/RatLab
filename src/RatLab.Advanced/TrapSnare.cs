@@ -177,18 +177,14 @@ internal sealed class TrapSnare
         var target = __instance.GetComponentInParent<RatController>();
         if (TrapView.Attached(target))
             __result = (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == helper) && CanHelp(helper, target);
-        else if (!__result && (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == helper))
-            __result = Devour.Offered(helper, target);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.GetText))]
-    private static void HelpCaption(RatReviveInteractable __instance, PlayerController po, ref string __result)
+    private static void HelpCaption(RatReviveInteractable __instance, ref string __result)
     {
         var target = __instance.GetComponentInParent<RatController>();
         if (TrapView.Attached(target))
             __result = Copy[target.IsStunnedOrDead() ? "revive" : "release"];
-        else if (po is RatController eater && Devour.Offered(eater, target))
-            __result = Devour.Caption(target);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.GetStatusBarText))]
@@ -197,15 +193,11 @@ internal sealed class TrapSnare
         var target = __instance.GetComponentInParent<RatController>();
         if (TrapView.Attached(target))
             __result = Copy[target.IsStunnedOrDead() ? "reviving" : "releasing"];
-        else if (__instance.InteractingPlayer is RatController eater && Devour.Offered(eater, target))
-            __result = Devour.Progress;
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(RatReviveInteractable), nameof(RatReviveInteractable.CompleteStatusInteraction))]
     private static bool FinishHelp(RatReviveInteractable __instance, PlayerController po)
     {
-        if (Devour.Finish(__instance, po))
-            return false;
         if (!Enabled || !__instance.IsServer)
             return true;
         var target = __instance.GetComponentInParent<RatController>();

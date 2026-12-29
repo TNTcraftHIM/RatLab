@@ -19,10 +19,12 @@ public sealed class Plugin : BaseUnityPlugin
     internal static bool TrapsEnabled { get; private set; }
     internal static bool PuzzleVariants { get; private set; }
     internal static int WatchTenths { get; private set; } = Sentry.DefaultWatchTenths;
-    internal static int ThrowStunTenths { get; private set; } = BowlingRules.DefaultStunTenths;
-    internal static int ShoveTenths { get; private set; } = RushRules.DefaultShoveTenths;
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
+    private static bool CanUseRoles => Round.Active && Session.Roles;
+    internal static TaskFeatures Features => Session.Features;
+    internal static bool TaskEnabled(TaskFeatures feature) =>
+        feature != TaskFeatures.None && (Features & feature) == feature;
 
     // 练习房的多只陪练共享本机所有权，使用独立席位。联机以原生所有者为准。
     internal static ulong Seat(PlayerController player) => player.OwnerClientId;
@@ -30,7 +32,7 @@ public sealed class Plugin : BaseUnityPlugin
     private void Awake()
     {
         _settings = new HostOptions(Config);
-        _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw);
+        _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names });
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
@@ -64,24 +66,45 @@ public sealed class Plugin : BaseUnityPlugin
 
         if (!Active)
             return;
-        if (Jobs.Tick() || Time.unscaledTime >= _nextFrame)
+        bool changed = Session.Roles ? Jobs.Tick() : GoalLock.Tick() | ServiceTask.Tick();
+        if (changed || Time.unscaledTime >= _nextFrame)
             Broadcast(GameManager.instance);
     }
 
     private void StartMatch(GameManager game)
     {
-        if (!Session.BeginMatch(_settings.Requested))
+        // 地图在 InitializeWorld 前已决定。协商失败时仍使用餐厅预设。
+        bool replaced = Round.GoalsReplaced(preview: false);
+        bool roles = !replaced && _settings.Requested;
+        bool tasks = !replaced && _settings.Tasks;
+        bool ready = tasks && Panel.AllHave(Id, Panel.Version);
+        // 纯任务局要求全员同版。职业局的电脑题和换位保留原兼容策略。
+        var features = ready ? _settings.Features : TaskFeatures.None;
+        if (!Session.BeginMatch(roles || ready, roles, features))
             return;
+        if ((features & TaskFeatures.Cables) != 0 && !TaskEnabled(TaskFeatures.Cables))
+            Panel.Notify(Words.Events["cables.unavailable"]);
+
+        PuzzleVariants = _settings.PuzzleVariants;
+        GoalLockSeconds = _settings.GoalLockSeconds;
+        int Layout() => tasks ? Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep) : 0;
+        void PrepareTasks()
+        {
+            if (ready && _settings.ExpandedGoals)
+                ServiceTask.Draw(game, _settings.AllowedGoals);
+        }
+        if (!roles)
+        {
+            Restaurant.Apply(Layout());
+            PrepareTasks();
+            return;
+        }
 
         Tuning.Current = _settings.Skills;
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
         TrapsEnabled = _settings.TrapsEnabled;
-        PuzzleVariants = _settings.PuzzleVariants;
-        GoalLockSeconds = _settings.GoalLockSeconds;
         WatchTenths = _settings.WatchTenths;
-        ThrowStunTenths = _settings.ThrowStunTenths;
-        ShoveTenths = _settings.ShoveTenths;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
         var chefs = new List<ulong>();
@@ -95,9 +118,8 @@ public sealed class Plugin : BaseUnityPlugin
         }
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill), JobDraw.Chefs(chefs, rats.Count, Pick, _settings.Allows),
-            Restaurant.Draw(_settings.Shuffle, _settings.Ritual, _settings.Keep), _settings.Allows, _settings.QuickCarry);
-        if (_settings.ExpandedGoals && Panel.AllHave(Id, Panel.Version))
-            ServiceTask.Draw(game, _settings.AllowedGoals);
+            Layout(), _settings.Allows, _settings.QuickCarry);
+        PrepareTasks();
         if (chefs.Count == 1 && Round.ControlledPlayer(chefs[0]) is ChefController chef)
             ChefSkills.Offer(chef, rats.Count, Pick, _settings.Allows);
     }
@@ -108,14 +130,12 @@ public sealed class Plugin : BaseUnityPlugin
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         WatchTenths = Sentry.DefaultWatchTenths;
-        ThrowStunTenths = BowlingRules.DefaultStunTenths;
-        ShoveTenths = RushRules.DefaultShoveTenths;
         _nextFrame = 0;
     }
 
     internal static void RequestAction(ulong sender)
     {
-        if (!Active)
+        if (!CanUseRoles)
             return;
         var game = GameManager.instance;
         bool used = Round.ControlledPlayer(sender) switch
@@ -130,34 +150,29 @@ public sealed class Plugin : BaseUnityPlugin
 
     internal static void RequestChoice(ulong sender, byte action)
     {
-        if (Active && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
+        if (CanUseRoles && Round.ControlledPlayer(sender) is ChefController chef && ChefSkills.Choose(chef, action))
             Session.Send(sender, Jobs.State(chef));
     }
 
     internal static void RequestAimed(ulong sender, float yaw)
     {
-        if (!Active)
+        if (!CanUseRoles)
             return;
         var game = GameManager.instance;
-        if (Round.ControlledPlayer(sender) is RatController rat && !rat.IsOwner && !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
+        if (Round.ControlledPlayer(sender) is RatController rat && !rat.IsOwner && !rat.IsHeldByChef &&
+            !rat.IsStunnedOrDead() && Jobs.Use(rat, yaw))
             Broadcast(game);
-    }
-
-    internal static void RequestMeal(ulong sender, MealIntent meal)
-    {
-        if (Active && Round.ControlledPlayer(sender) is RatController rat)
-            Devour.Start(rat, meal);
     }
 
     internal static void RequestReport(ulong sender, MoleView view)
     {
-        if (Active && Round.ControlledPlayer(sender) is RatController rat && Shepherd.Report(rat, view))
+        if (CanUseRoles && Round.ControlledPlayer(sender) is RatController rat && Shepherd.Report(rat, view))
             Broadcast(GameManager.instance);
     }
 
     private static void OnTaunt(RatController rat)
     {
-        if (Active && Jobs.Use(rat))
+        if (CanUseRoles && Jobs.Use(rat))
             Broadcast(GameManager.instance);
     }
 
@@ -168,7 +183,18 @@ public sealed class Plugin : BaseUnityPlugin
         {
             var player = Round.ControlledPlayer(id);
             if (player)
-                Session.Send(id, Jobs.State(player));
+                Session.Send(id, Session.Roles ? Jobs.State(player) : new Frame
+                {
+                    Phase = Phase.Tasks,
+                    Actor = player.NetworkObjectId,
+                    Layout = Restaurant.Layout,
+                    GoalLockUntil = GoalLock.Until,
+                    TaskProgress = ServiceTask.Progress,
+                    Tuning = Tuning.Defaults,
+                    Style = ChefStyle.None,
+                    TrapMeters = -1,
+                    BreathWait = -1
+                });
         }
     }
 

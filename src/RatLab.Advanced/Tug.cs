@@ -13,12 +13,22 @@ internal static class Tug
     private static ChefController _holder;
     private static RushPull _motion;
 
+    internal static bool CanPull(RatController rat) => Held(rat, out _);
+
+    private static bool Held(RatController rat, out ChefController chef)
+    {
+        chef = null;
+        return rat && rat.IsSpawned && !rat.IsStunnedOrDead() && !Projection.IsBody(rat) && !Puppet.IsShell(rat) &&
+            rat.HeldByVar.Value.TryGet(out chef) && chef && chef.IsSpawned && !chef.IsBotVar.Value && chef.HeldRat == rat;
+    }
+
+    internal static bool TryHolder(RatController rat, out ChefController chef) =>
+        Held(rat, out chef) && rat.IsServer && Session.Epoch != 0 && RatStatus.CurrentBody(rat) &&
+        (GameManager.instance.InTestModeVar.Value || Round.ControlledPlayer(chef.OwnerClientId) == chef);
+
     internal static bool Try(RatController rat)
     {
-        if (!rat.IsServer || Session.Epoch == 0 || !RatStatus.CurrentBody(rat) || rat.IsStunnedOrDead() ||
-            !rat.HeldByVar.Value.TryGet(out ChefController chef) || !chef || !chef.IsSpawned ||
-            chef.IsBotVar.Value || chef.HeldRat != rat ||
-            (!GameManager.instance.InTestModeVar.Value && Round.ControlledPlayer(chef.OwnerClientId) != chef))
+        if (!TryHolder(rat, out var chef))
             return false;
 
         double now = rat.NetworkManager.ServerTime.Time;
@@ -35,22 +45,24 @@ internal static class Tug
         _balance += side;
         Session.Emit(new Cast
         {
-            Kind = EffectKind.Rush,
+            Kind = EffectKind.Tug,
             Actor = rat.NetworkObjectId,
             Start = now,
-            X = side,
-            Yaw = RushRules.Pull
+            X = side
         }, chef.OwnerClientId);
         return true;
     }
 
     internal static void Apply(Cast cast)
     {
-        if (cast.X is not (-1 or 1) || cast.Y != 0 || cast.Z != 0 || Session.Epoch == 0)
+        if (!cast.ValidTug || Session.Epoch == 0)
             return;
         var chef = Stealth.CurrentChef(GameManager.instance);
-        if (!chef || !chef.IsOwner || ChefStun.Active(chef) || !chef.HeldRat || chef.HeldRat.NetworkObjectId != cast.Actor ||
-            !BowlingRules.Newer(cast.Start, _last, chef.NetworkManager.ServerTime.Time, .4f))
+        if (!chef || !chef.IsOwner || !Held(chef.HeldRat, out var holder) || holder != chef ||
+            chef.HeldRat.NetworkObjectId != cast.Actor)
+            return;
+        double now = chef.NetworkManager.ServerTime.Time;
+        if (!(cast.Start > _last && now >= cast.Start - .25 && now < cast.Start + .4f))
             return;
         if (_holder != chef || _passenger != chef.HeldRat)
         {
@@ -65,9 +77,9 @@ internal static class Tug
 
     private static void Released(NetworkBehaviourReference _, NetworkBehaviourReference __) => Unbind();
 
-    internal static void Unbind()
+    private static void Unbind()
     {
-        if (_passenger)
+        if (_passenger is not null)
             _passenger.HeldByVar.OnValueChanged -= Released;
         _passenger = null;
         _holder = null;

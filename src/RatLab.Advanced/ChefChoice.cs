@@ -124,7 +124,7 @@ internal static class ChefChoice
             return 0;
         var game = GameManager.instance;
         double now = game.NetworkManager.ServerTime.Time;
-        if ((_prompt != Prompt.WaitingForControl && now >= _until) || Bowling.Aiming)
+        if (_prompt != Prompt.WaitingForControl && now >= _until)
         {
             Dismiss();
             return 0;

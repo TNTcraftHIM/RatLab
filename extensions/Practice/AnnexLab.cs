@@ -10,19 +10,48 @@ internal static class AnnexLab
     private static int _spot;
     private static readonly int[] Previous = { -1, -1 };
     private static (int Count, float At, PlayerController Who) _before;
-    public static string Title => Index == 0 ? "捷径 · 备货间" : "捷径 · 值班室";
-    public static (string Goal, string Hint) Lesson =>
-        (RoomStations.Bell.IsCompleted ? "服务铃完成！试试另一条回程" :
-            !Exercises.Chef.IsControlled && Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position,
-                RoomStations.Bell.transform.position) < .45f ? $"对准服务铃，按 {PracticeHud.UseKey} 响铃" :
-            Index == 0 ? "轻点跳跃，上货架底层按铃" :
-            _spot == 0 ? "跳上茶几按铃" : _spot == 1 ? "跳上台灯旁的矮柜按铃" : "跳上书桌按铃",
-            Exercises.Chef.IsControlled ? "G 换房间    T 到另一侧    V 切到老鼠" : "G 换房间    T 到另一侧    Y 到铃旁    V 切厨师");
+    private static int Passage => Index >= 2 ? Index + 1 : 0;
+    public static string Title => Passage switch
+    {
+        3 => "扩建 · 分拣间",
+        4 => "扩建 · 转向备货间",
+        5 => "扩建 · 转向值班室",
+        _ => Index == 0 ? "扩建 · 备货间" : "扩建 · 值班室"
+    };
+    public static (string Goal, string Hint) Lesson
+    {
+        get
+        {
+            bool chef = Exercises.Chef.IsControlled;
+            string hint = chef ? "G 换房间    T 换门    V 切老鼠" : Passage != 0 ?
+                "G 换房间    T 换门    V 切厨师" : "G 换房间    T 换门    Y 到铃旁    V 切厨师";
+            if (Passage == 3)
+                return (chef ? "绕过货架，试试从两排架子之间换道" : "从两排货架底下钻过去，沿侧道返回", hint);
+            if (Passage != 0)
+                return (Passage == 4 ? "从货架旁绕行，往返办公室和储藏室" : "绕过书桌，找通往另一侧的门", hint);
+            if (chef)
+                return ("穿过新房间，试试从另一扇门拦截", hint);
+            var bell = RoomStations.Bell;
+            return (bell.IsCompleted ? "服务铃完成！试试另一条回程" :
+                Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position, bell.transform.position) < .45f
+                    ? $"对准服务铃，按 {PracticeHud.UseKey} 响铃" :
+                Index == 0 ? "轻点跳跃，上货架底层按铃" :
+                _spot == 0 ? "跳上茶几按铃" : _spot == 1 ? "跳上台灯旁的矮柜按铃" : "跳上书桌按铃", hint);
+        }
+    }
 
     internal static void Start()
     {
         _store = false;
+        if (Passage != 0)
+        {
+            NativeAnnex.BuildPassage(Passage);
+            Room.Trace($"Annex {Passage} · {Title} · original bell");
+            Position();
+            return;
+        }
         NativeAnnex.Build(Index == 1, _spot);
+        Room.Trace($"Annex {Index + 1} · {Title} · bell {_spot}");
         Previous[Index] = _spot;
         var bell = RoomStations.Bell;
         _before = (bell.RingTimesVar.Value, bell.LastRingTimeVar.Value, bell.CompletedBy);
@@ -42,7 +71,12 @@ internal static class AnnexLab
     public static void Next()
     {
         // 练习时换一种房间，落点只从该房已经验过的家具中抽。
-        int room = Index ^ 1;
+        int room = (Index + 1) % 5;
+        if (room >= 2)
+        {
+            Select(room, 0);
+            return;
+        }
         int last = Previous[room];
         int spot = last < 0 ? Random.Range(0, NativeAnnex.Slots) :
             (last + Random.Range(1, NativeAnnex.Slots)) % NativeAnnex.Slots;
@@ -88,7 +122,7 @@ internal static class AnnexLab
     public static void Bell()
     {
         var rat = Exercises.Mice[0];
-        if (!rat.IsControlled || rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
+        if (Passage != 0 || !RoomStations.Bell || !rat.IsControlled || rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
             return;
         var point = RoomStations.Bell.transform.position;
         var face = NativeAnnex.Approach(Index, _spot);

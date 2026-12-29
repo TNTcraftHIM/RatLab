@@ -116,7 +116,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 隐身、投掷、牧羊人和追猎等规则已调整。单次上限沿用原设计估值，朋友局表现待实测。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 隐身、策反和追猎等规则已调整。单次上限沿用原设计估值，朋友局表现待实测。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
@@ -161,7 +161,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <details><summary>计算方法与边界</summary>
 <p><b>直接点 D</b> 是这次真正成立的独立结果点值之和。主项 P 取最高点，附项 B 取其他结果合计，最多计 <b id="cap"></b> 分。保留 D 是为了让被截去的附效仍然可见。</p>
 <p><b>局面分</b> 为 P ＋ B ＋ 发动条件 A ＋ 使用机会 F ＋ 应对压力 R − 自身风险 C，最低 0。没有直接结果时整招为 0，即使这次已经消耗冷却。互斥局面分开，单次上限取最高的一条，不给可选项固定加分。</p>
-<ul><li>1 点为弱线索，2 点为一次明确变化，3 点为持续信息、资源、路线或短时眩晕，4 点为转移位置、抓持风险、权限、任务终点或施加中毒，5 点为挡下或解除一次活鼠抓持，或改变本局胜负归属。</li>
+<ul><li>1 点为弱线索，2 点为一次明确变化，3 点为持续的信息、资源或路线变化，4 点为转移位置、抓持风险、控制权或任务终点，5 点为挡下或解除一次活鼠抓持，或改变本局胜负归属。</li>
 <li>A 从窄窗口、局部条件到自主或全图。F 从每局限一次或慢于 45 秒、超过 15 至 45 秒、至多 15 秒或按需使用。以默认参数从耗尽回到可启动门槛计。</li>
 <li>R 从可提前规避、能事后补救到缺少直接回应。C 从无额外承诺、消耗或暴露到真死等严重后果。四项均取 0、1、2。</li></ul>
 <p>这是一套有上限的设计估值。分值和档距尚未由玩家校准，同分可能对应完全不同的对局。角色上限不相加，参考占用也不能换算成胜率。</p>
@@ -169,7 +169,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 </section>
 <section class="card notes">
 <div class="between"><h2>同一个单厨，换一位支援</h2><span class="label">五鼠对照</span></div>
-<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，保持笼位和房规不变，关闭随机任务点、随机复活法阵、电脑题型混排与扩展任务池。三种支援与六种流派共 18 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。记录实际任务差异，顺序对调再试一次。</p>
+<p>关闭全员职业，名额设 5。固定下列前四职，只轮换第五席的三种支援。每次仅开启这五个职业和同一厨师流派，选择原版餐厅，关闭「原版地图增强」和「原版任务增强」，保持笼位和其他房规不变。三种支援与五种流派共 15 组。牧羊人局记策反时刻与原职业，追猎者局记发动与救出时刻、各档持续时间。记录实际任务差异，顺序对调再试一次。</p>
 <div class="line"><label class="pick">第五席<select id="support"></select></label></div>
 <div id="teamInfo"></div><p id="scenario" aria-live="polite"></p>
 </section>
@@ -249,8 +249,7 @@ function sidebar(){
   });
   $("list").replaceChildren(...items);
   $("foot").textContent=role.moves[0].delegates?"空档没有直接收益。选择当前借来的技能，查看它自己的条件。":
-    role.id==="strongman"?"冲锋和拉扯共用力量，计时独立。空手冲锋，被抱时拉扯。职业上限沿用原估值，吃鼠强化和拉扯挣脱待实测。":
-    role.id==="fighter"?"共用一份个人冷却。一次机会只看当前可用的一招，不能同时兑现。":
+    role.id==="fighter"?"爆发和挣脱共用个人冷却。上限只取两招中的较高分。普通挣扎不另计分，未按满时挣脱为 0 分。":
     role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入报点加速、描边、透视和换位，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
@@ -337,8 +336,7 @@ function draw(){
     t.append(control.output,control.input); return t;
   })));
   $("shared").textContent=r.moves.some(other=>other!==m&&other.resourceKey===m.resourceKey)?
-    "共用的使用机会 F 随两招一起调整。":r.id==="strongman"?
-    "两招共用力量。冲锋冷却和拉扯间隔独立，使用机会 F 可分别调整。":"只修改本招的条件。";
+    "共用的使用机会 F 随两招一起调整。":"只修改本招的条件。";
   results();
 }
 function priceBook(){

@@ -29,17 +29,40 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Round.Active` | 本局已开始，仍是原来的房主、游戏和网络实例，且普通对抗仍在进行。客机始终为 `false` |
 | `Round.ControlledPlayer(clientId)` | 在进行中的对局里，房主可查询在线玩家本人拥有且正在控制的已生成角色。客机、离线玩家或没有匹配角色时返回 `null`。合作与派对也可查询，限定普通对抗的动作需另查 `Round.Active` |
 | `Round.Taunted` · `Action<RatController>` | 房主在原版嘲讽计时归零后、执行 `TauntClientRpc` 前通知。只认在线玩家当前控制、未昏迷或死亡的鼠。被抱时仍可嘲讽。每名玩家每帧最多一次 |
-| `Round.Ended` · `Action` | 每局结束一次。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重和抓取保护均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
+| `Round.Ended` · `Action` | 清理旧局后开始通知。回调中 `Round.Active` 已为 `false`，`Round.Id` 仍是旧局号，嘲讽去重和抓取保护均已清空。游戏对象可能已销毁，在此释放插件自己的引用与订阅 |
 
-结算、离场、断线、切换模式或替换实例后，API 在 `LateUpdate` 开头检查并结束旧局，加载中或没装 Config 也照常检查。停服、卸载 API 或直接重开会立即结束旧局。直接重开的顺序是 `Ended`、局号递增、`Started`。仅恢复游戏状态不会重新开局。事件同步调用，订阅者抛出的异常会传给调用方。
+结算、离场、断线、切换模式或替换实例时，`Panel.LateUpdate` 在绘制前调用 `Round.Poll`，即使没有安装 Config 也会检查。停服、卸载 API 或直接重开会立即结清旧局。仅恢复游戏状态不会触发开局。
+
+**同步通知与重入。** 分发开始时取得订阅者列表，按订阅顺序逐一调用。正常重开依次执行 `Ended`、局号递增、`Started`。有三个边界需要扩展作者处理。
+
+- `Started` 或 `Taunted` 的回调若使本局失效，后续订阅者不再收到旧事件。即使用同一对游戏与网络实例重开，也会切断旧通知。新局同一帧可以再次接受该玩家的嘲讽。
+- `Ended` 开始时旧局已清空。若回调同步开启下一局，后续旧局清理回调停止，外层开局不会再次增加局号。卸载也会使未返回的旧通知失效。跨局引用应在初始化新局时再次核对。
+- 某个同步回调抛出普通异常时，仍会调用其余适用于本局的订阅者。直接重开时，旧局清理出错不会阻止仍然有效的新局启动。全部适用回调结束后，单个异常保留原堆栈重新抛出，多个异常按捕获顺序装入 `AggregateException`。`OutOfMemoryException` 不参与汇总。异步工作脱离回调后的异常由扩展自行处理。
+
+复核见[生命周期用例](../tests/RatLab.Smoke/LifecycleScenarios.cs)，执行方式见[组合测试](maintenance.md#组合测试)。以同一实例内嵌套重开、开局与清理同时出错、停服后无残留订阅为重点。
 
 ## 可翻译的界面
 
 用 [TextTable](../src/RatLab.API/TextTable.cs) 读取自己模块的嵌入词表，`panel.Page(table, key, draw)` 在子页打开期间也按当前语言显示标题。普通标题仍可用 `Page(title, draw)`。用法、表头和回退策略见[多语言说明](localization.md)。
 
+为让同版客机按自己的语言读房规，使用 [`TextTable.Label`](../src/RatLab.API/Caption.cs) 保留词条键。可直接把返回的 `Caption` 传给 `Note`、`Toggle` 和 `Step`。`Page` 与 `Feature` 使用带词表的重载。`panel.Choice(table, key, index, keys)` 同时保留标签与当前选项的键。固定字符串仍按房主原文显示。
+
+跨词表引用时，在 `Panel.RegisterOptions(id, words, titleKey, draw, extraTables, versusOnly)` 的 `extraTables` 传入附表数组。主词表用 `words`，附表各用唯一表名。例见 [Advanced 注册](../src/RatLab.Advanced/Plugin.cs)的设置主表和职业名称附表。[名额预告](../src/RatLab.Advanced/Settings/HostOptions.cs)用数字和无参数的职业名词条组成一句可翻译说明。标签的参数与长度限制见[大厅协议](protocol.md#房规翻译标签)。
+
 ## 场景扩展
 
 选择与角色、房规无关的地图问题时，可在 API 之上依赖独立的 [Map Loader](../extensions/RatLab.MapLoader/README.md)。它在房主完成地图初始化后提供当前场景、地点、已揭晓主线和场景交互物的快照。[Map Notes 示例](../extensions/RatLab.MapLoader/Example/MapNotes.cs)演示订阅、取值和退出。此插件不参与普通四模块的加载，关卡生成和选图同步见[后续研究](research/map-loader.md)。
+
+### 谁接管本局任务
+
+替换整组对局目标的插件可在已加载的插件实例上实现 [`IGoalOverride`](../src/RatLab.API/IGoalOverride.cs)。[`Round.GoalsReplaced(bool preview)`](../src/RatLab.API/Round.cs) 查询当前可用的实例，任一实现返回真即成立。两个只读属性分别回答以下问题。
+
+| 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
+| --- | --- | --- |
+| `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自定义地图挑战。设置页提示短局暂停职业与任务增强，保留开关、子页和客机只读快照 |
+| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、五种扩建和确认前回退均为假 |
+
+实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
 
 ## 抓取与挣脱
 
@@ -52,13 +75,15 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | `Capture.BlockGrabs(chef, seconds)` | 开启保护后暂停该厨师的新抓取。不会放下已有目标，较短的请求也不会缩短禁抓时间 |
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
-原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 在格斗家被抱时接受一次按键，成功挣脱才启动共用冷却和厨师对格斗家挣脱的免疫。大力士另在同一次抓持中累计实际扣费的拉扯，达到次数才调用 `Capture.TryEscape`，成功后另行击晕厨师 1 秒。
+原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
 
 ## 查询开局模块
 
-`Panel.AllHave(id, version)` 供房主在大厅或进入对局的 `Round.Started` 回调中检查当前每条连接的模块报告。模块 ID 和版本必须完全匹配。房主按连接实例核对，不能拿复用玩家编号的旧报告代替新报告。缺报时返回 `false`。报告来自各端自报，无法证明安装文件内容。
+`Panel.AllHave(id, version)` 供房主在大厅、同一连接的加载阶段及 `Round.Started` 回调中使用。它核对本机插件实例、模块 ID、版本，以及每条当前连接的对应报告。缺报、版本不符或重连接管旧编号均返回 `false`。报告是玩家自报，不能证明 DLL 内容。
 
-[Advanced](../src/RatLab.Advanced/Plugin.cs) 用它决定是否加入扩展任务候选。不符合时保留原版任务清单，仍可开局。快照在开局回调结束后释放，不能用它判断中途加入者的能力。
+[大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
+
+v25 的 [Advanced](../src/RatLab.Advanced/Plugin.cs)先查[整组目标是否已接管](#谁接管本局任务)。已接管时本局不建立职业或任务会话。保留餐厅目标时，职业和任务分开判断。仅开任务时需全员上报同版 Advanced，否则沿用原版。职业局无需等待报告即可分配职业。两项都开但报告不齐时，保留职业、换位、任务锁定与电脑混排的既有规则，跳过扩展任务抽取和三项新变体。完整条件见[开局时序](architecture.md#关键时序)。
 
 ## 设置与规则的归属
 
@@ -90,7 +115,7 @@ private void OnDisable()
 | `panel.Choice(title, index, labels)` | 一组互斥选项。下标从 0 开始，必须指向实际选项。房主看到文字和左右按钮，客机只看到当前值 |
 | `panel.Note(text)`、`panel.Button(caption)` | 说明可同步。动作只在本机点击时触发，客机没有重置按钮。说明里不要放路径、密钥或其他私人信息 |
 | `Panel.OpenSettings()`、`Panel.ReadOnly` | 在大厅请求进入当前身份的设置界面。客机借用本机暂停菜单，只读浏览，不会进入原生房主设置 |
-| `Panel.Notify(message)` | 对局中的本机短提示。跨端事实仍由对应玩法插件同步 |
+| `Panel.Notify(message)` | 本机短提示。房主开局仍有加载遮罩时，保留首条和最近一条与首条不同的提示，撤下遮罩后各显示一次。通常只保留最后一条，待显示超过 4 秒即失效。换局或断线后清除。跨端事实由玩法插件同步 |
 
 **命名和层级。** 一个 ID 对应一个首页入口。第一层选模组，第二层选玩法，具体参数跟随功能详情。跨职业共享的数值在公共页登记一次。标题和详情均可用 `TextTable`。同级键不能重名、含路径分隔符或制表符。固定标题重载直接以标题作为子页键，需要翻译时应使用词表重载。根页每次显示 8 个模块。
 
@@ -104,7 +129,7 @@ private void OnDisable()
 
 采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 16 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
-客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。页名和选项标签保留房主语言。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
 ### 模块报告与界面
 
@@ -112,7 +137,7 @@ private void OnDisable()
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 示范了子页和恢复本页默认值。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。旧配置首次绑定 `[Match] Tasks` 时继承 `Enabled`，之后两者独立。首页恢复默认将两项都关掉，子页设置保留。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 
@@ -124,7 +149,7 @@ private void OnDisable()
 
 ### 验证一次新接入
 
-1. 加载插件，进入大厅，在「模组设置」看到唯一入口。转到子页，再按返回，应回到直接父页。
+1. 加载插件，进入大厅，按 F8 或使用「模组设置」便签，核对该模组只有一个入口。转到子页，再按返回，应回到直接父页。
 2. 分别点功能名和右侧开关。打开详情不改变开关。重置某个角色时，相邻角色和上一级的配置均不变。
 3. 用另一端查看同一条目。房主改值，客机应更新。尝试反向点击，检查配置没有写入，且无编辑消息。
 4. 开局后核对真正使用的值。退出大厅再入房或卸载模组后，旧页面不应仍然可编辑。跨模块和分页范例见[生命周期测试](../tests/RatLab.Smoke/LifecycleScenarios.cs)。

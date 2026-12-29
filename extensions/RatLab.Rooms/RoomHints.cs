@@ -8,7 +8,8 @@ internal static class RoomHints
 {
     private static string LocationFor(GameGoal goal)
     {
-        if (BranchRound.Passage)
+        // 扩建没有接管任务位置。保留原版或任务模块的地点、标题和完成消息。
+        if (!BranchRound.OwnsStations)
             return null;
         if (BranchRound.Remix is RemixPlan plan)
         {
@@ -29,14 +30,9 @@ internal static class RoomHints
                 }];
             return null;
         }
-        if (!BranchRound.Enabled || goal is not (GameGoal.RingBell or GameGoal.OverflowSinkKitchen))
+        if (goal is not (GameGoal.RingBell or GameGoal.OverflowSinkKitchen))
             return null;
-        int room = BranchRound.Shortcut;
-        if (room == 0)
-            return RoomsPlugin.Words.Format("rooms.zone", (char)('A' + BranchRound.RoomNumber(goal)));
-        if (goal != GameGoal.RingBell)
-            return null;
-        return RoomsPlugin.Words[room == 1 ? "rooms.store" : "rooms.office"];
+        return RoomsPlugin.Words.Format("rooms.zone", (char)('A' + BranchRound.RoomNumber(goal)));
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
@@ -60,7 +56,7 @@ internal static class RoomHints
     private static void Refresh(GameScreen __instance)
     {
         // 客机上牌组变更可能晚于首次绘制。地图扩展单独安装时也要刷新右下角清单。
-        if (BranchRound.Enabled && !BranchRound.Passage)
+        if (BranchRound.OwnsStations)
             __instance.UpdateTodo();
     }
 

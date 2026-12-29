@@ -464,7 +464,7 @@
     "source": "TeleportInteractable.CompleteInstantInteraction"
   },
   {
-    "name": "投掷手中物品",
+    "name": "投出手中物品",
     "id": "Throwable",
     "kind": "备用逻辑",
     "roles": "老鼠、厨师、幽灵",

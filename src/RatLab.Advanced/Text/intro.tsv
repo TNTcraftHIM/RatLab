@@ -1,15 +1,15 @@
 key	Chinese (Simplified)	English
 job.none	按住 {0} 查看任务，按 {1} 和物品互动	Hold {0} for tasks. Press {1} to interact.
-job.none.tip	完成任务，也可以去开笼救队友	Finish tasks and open the cage to free teammates.
+job.none.tip	开笼能救队友。被抓后连按“挣扎”，每两下拉扯厨师一次	Open the cage to free teammates. When caught, tap Struggle twice to tug the chef off course.
 job.trickster	按 {0} 放出分身，按住 {1} 加速跑	Press {0} for a decoy. Hold {1} to sprint faster.
 job.trickster.tip	对准岔路中间再斜跑，分身会往另一边跑	Aim between two exits, then veer off. The decoy takes the other side.
 job.fighter	按 {0} 爆发，冲刺 {2} 秒不耗体力	Press {0} to sprint for {2}s without spending stamina.
-job.fighter.tip	被抓时按 {0} 挣脱并爆发，两招共用冷却	Press {0} when caught to break free and burst. Both share a cooldown.
+job.fighter.tip	被抓后连按 {0} {2} 次挣脱并爆发，两招共用冷却	When caught, tap {0} {2} times to break free and burst. Both share a cooldown.
 job.glider	空手跳起，按住 {0} 滑翔，按住 {1} 加速	Jump empty-handed. Hold {0} to glide and {1} to speed up.
 job.glide-only	空手跳起，下落时按住 {0} 滑翔	Jump empty-handed. Hold {0} as you fall to glide.
 job.glider.tip	贴墙往前爬，按 {0} 蹬墙跳	Move into a wall to climb. Press {0} to kick off.
 job.scout	按 {0} 隔墙看厨师和最近的任务，隐身也能看见	Press {0} to see the chef and nearest task through walls, even in cloak.
-job.scout.tip	再按一次收回，剩下的时间留到下次用	Press again to save your remaining charge.
+job.scout.tip	再按一次收回，剩下至少 1.5 秒就能马上再开	Press again to stop. With 1.5s left, you can scan again right away.
 job.shaman	按 {0} 全图打雷，让厨师松手	Press {0} to make the chef drop whatever they hold, anywhere.
 job.shaman.tip	队友有路可逃时再打雷，厨师松手后能马上再抓	Strike when your teammate can run. The chef can grab again right away.
 job.medium	按 {0} 灵魂出窍，靠近本体再按 {0} 归位	Press {0} to leave your body. Get close and press {0} to return.
@@ -18,8 +18,6 @@ job.magician	按 {0} 和随机队友换位，消耗 {2}% 饱食度	Press {0} to 
 job.magician.tip	被抓或入笼后也能换位，队友会接替你的位置	Swap in the chef's hands or in the cage. A teammate takes your place.
 job.puppeteer	靠近活鼠或死鼠按 {0} 伪装，再按一次解除	Press {0} near a rat or corpse to disguise yourself. Press again to release.
 job.puppeteer.tip	厨师先抓走你身上的鼠。伪装会消耗饱食度	The chef grabs your disguise first. Staying disguised costs fullness.
-job.strongman	吃东西攒力量，按 {0} 冲锋，被抓时连按 {0} 拉扯	Eat for Power. Press {0} to rush or tap {0} repeatedly when caught.
-job.strongman.tip	长按 {1} 吃鼠，15 秒内冲刺免耗、冲锋能击晕厨师	Hold {1} to eat a rat for 15s of free sprint and stunning rushes.
 job.mole	按 {0} 标记眼前的鼠，你和厨师都能看到	Press {0} to mark rats in sight for you and the chef.
 job.mole.tip	你和厨师一起赢。吃东西能让你更快报点	Win with the chef. Eating gets your next ping ready sooner.
 job.wildcard	每 {2} 秒重抽，可能抽空。无招可借时一直空档	Draw every {2}s. You may draw a blank. An empty skill pool stays blank.
@@ -34,8 +32,6 @@ style.cloak	空手按 {0} 隐身，再按一次或按 {1} 显形	Press {0} empty
 style.cloak.tip	进出时会响铃。隐身后没有脚步和心跳，显形后才能抓鼠	Chimes signal each fade. No footsteps or heartbeat while hidden. Reveal to grab.
 style.shepherd	抓住一只鼠后按 {0} 策反，让它帮你报点	Grab a rat and press {0} to recruit a mole.
 style.shepherd.tip	空手朝标记跑会加速。标到鼠后 {2} 秒内按 {0} 和内鬼换位	Run toward marks for speed. Swap empty-handed with {0} within {2}s of a hit.
-style.bowler	拿起鼠、枪、食物或药瓶，按住 {0} 瞄准，松开投掷	Hold {0} to aim. Release to throw a rat, gun, food or poison.
-style.bowler.tip	药瓶让鼠中毒，其他东西命中会击晕	Poison splashes on impact. Other hits stun.
 style.hunter	空手按 {0} 开始追猎，顺着脚印跑会加速	Press {0} empty-handed to hunt. Follow tracks to speed up.
 style.hunter.tip	每关一只鼠，笼外鼠的饱食和冲刺消耗都会增加，最多算 3 只	Up to 3 caged rats raise hunger and sprint costs for free rats.
 style.hunter.tracks	笼里的鼠越多，脚印留得越久，循迹越快，最多算 3 只	Up to 3 caged rats make tracks last longer and boost your speed on them.

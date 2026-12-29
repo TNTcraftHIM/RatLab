@@ -14,9 +14,16 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static bool Combo => _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => _missing ? 2 : 4;
-    private static int ComboRoom => _round == ComboRounds ? 0 : _round == 1 ? 1 : 2;
+    private static bool MapsOnly => _scenario == "maps-only";
+    private static bool Terrain => MapsOnly || _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5";
+    private static bool Mix => _scenario == "mix";
+    private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
+    private static int ComboRounds => _missing ? 2 : Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
+    private static bool RolesOn => !Challenge && PresetRoles;
+    private static bool TasksOn => !Challenge && PresetTasks;
+    private static int ComboRoom => _round == ComboRounds || MissingChallenge ? 0 :
+        AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
+        Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     private static int ComboCode => Annex == 0 ? 0 : Annex + 3;
     private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
     private static Type AdvancedType(string type) => Chainloader.PluginInfos["ratlab.advanced"].Instance
@@ -24,14 +31,20 @@ public sealed partial class TrioProbe
     private static object Advanced(string type, string name) => Read(AdvancedType(type), name);
     private static object Call(string type, string name, params object[] args) =>
         AccessTools.Method(AdvancedType(type), name).Invoke(null, args);
-    private static int Placement => (int)Advanced("Restaurant", "Layout");
+    private static int Placement => MapsOnly ? 0 : (int)Advanced("Restaurant", "Layout");
     private static int ComboSite(int index) => (int)Call("Seating", "Site", Placement, index);
     private static Vector3 ComboPoint(int index) => (Vector3)Call("Restaurant", "Place", ComboSite(index));
 
-    private static void ConfigureCombo(bool enable)
+    private static void ConfigureCombo()
     {
+        _remix = AdvancedConflict && _round == 2;
+        _chosen = 0;
+        int mode = !Host || _remix ? 3 : ComboRoom != 0 ? 1 : MixDrawing || InvalidDrawing || MissingDrawingOffer ? 2 : 0;
         if (_rooms != null)
-            SetMap(Host ? enable ? 1 : 0 : 3, Host ? ComboRoom : 0, 0);
+            SetMap(mode, Host ? ComboRoom : 0, Host && _remix ? 5 : 0);
+        Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={ComboRoom}");
+        if (MapsOnly || PresetCase && !SetPreset)
+            return;
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         config.SaveOnConfigSet = false;
         void Flag(string section, string id, bool value)
@@ -40,21 +53,21 @@ public sealed partial class TrioProbe
                 throw new InvalidOperationException($"Missing option {section}/{id}");
             entry.Value = value;
         }
-        Flag("Match", "Enabled", Host && enable);
+        Flag("Match", "Enabled", Host && PresetRoles);
+        Flag("Match", "Tasks", Host && PresetTasks);
         Flag("Match", "ExpandedGoals", false);
         foreach (string name in new[] { "ShuffleGoals", "ShuffleRitual", "ShuffleWalls", "ShuffleEquipment", "ShuffleSafe" })
             Flag("Match", name, true);
         foreach (var key in config.Keys.ToArray())
             if (key.Section is "Rats" or "Chef" && config.TryGetEntry<bool>(key, out var entry))
                 entry.Value = key.Section == "Rats" ? key.Key == "Scout" : key.Key == "Listen";
-        Log($"COMBO_CONFIG case={_scenario} advanced={Host && enable} mode={(Host ? enable ? 1 : 0 : 3)} request={ComboRoom}");
     }
 
     // 一局沿用进阶自然抽签。之后两局指定已有主表行，分别覆盖电视搬走且纸签移入、电视留在原地。
     // 保留原始法阵、角色、持有者和任务 RPC，不创建代用品。
     private static void ChooseComboRow(ref int __result)
     {
-        if (!Combo || !Host || _missing || _round is not (2 or 3))
+        if (!TasksOn || !Host || _missing || ComboRoom == 0 || _round is not (2 or 3))
             return;
         if (__result <= 7 || (__result & 7) == 0)
             throw new InvalidOperationException("Advanced must perform its original draw.");
@@ -65,7 +78,9 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> RunCombo()
     {
-        if (Host)
+        if (AdvancedConflict)
+            InstallSeedProbe();
+        if (Host && Combo)
             new Harmony("test.rooms17.offline").Patch(AccessTools.Method(AdvancedType("Restaurant"), "Draw"),
                 postfix: new HarmonyMethod(AccessTools.Method(typeof(TrioProbe), nameof(ChooseComboRow))));
         _round = 1;
@@ -74,11 +89,20 @@ public sealed partial class TrioProbe
         uint previousEpoch = 0;
         for (; _round <= ComboRounds; _round++)
         {
-            bool enable = _round < ComboRounds;
             _draws = 0;
+            _nativeDeck = null;
             yield return Until("combo lobby", Lobby, 70);
-            ConfigureCombo(enable);
-            var theme = _round == 2 && enable ? LevelTheme.Holidays : LevelTheme.Regular;
+            ConfigureCombo();
+            bool enable = RolesOn || TasksOn;
+            if (PresetCase)
+                CheckPreset("lobby");
+            if (InvalidDrawing)
+            {
+                Require(NoGuestMaps, "isolated invalid drawing starts without a layout");
+                if (Host)
+                    WriteGuestFixture("RatLab.Rooms/1\nBAD\n");
+            }
+            var theme = _round == 2 && ComboRoom != 0 ? LevelTheme.Holidays : LevelTheme.Regular;
             if (Host)
             {
                 Game.GameModeVar.Value = GameMode.Versus;
@@ -92,7 +116,7 @@ public sealed partial class TrioProbe
             yield return Until("combo rules", () => Game.LevelThemeVar.Value == theme &&
                 (Game.ChefClientIdVar.Value == Net.LocalClientId) == IsChef &&
                 Game.ChefClientIdVar.Value != GameManager.CHEF_RANDOM && Game.GoalCountVar.Value == 4);
-            if (Host && enable)
+            if (Host && (PresetRoles || PresetTasks))
             {
                 var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType();
                 yield return Until("lobby Advanced reports", () => (bool)AccessTools.Method(api, "AllHave")
@@ -105,36 +129,48 @@ public sealed partial class TrioProbe
             if (Host)
             {
                 Game.StartGameServerRpc();
-                var sync = Rooms("RoomsPlugin", "_sync");
-                Require(enable ? sync != null && (bool)Read(sync, "Offered") &&
-                    (byte)Read(sync, "_shortcut") == ComboRoom + 3 : sync == null, "expected combo proposal or no map");
-                Log($"COMBO_OFFER code={(enable ? ComboRoom + 3 : 0)}");
+                CheckComboOffer(theme);
             }
-            yield return WaitForPlay(Annex != 0);
+            yield return WaitForPlay(Annex != 0 || Challenge);
             if (enable)
                 yield return Until("combo advanced frame", () => AdvancedEpoch != 0 && AdvancedEpoch != previousEpoch &&
-                    Placement > 7 && (bool)Advanced("LocalView", "InMatch"), 16);
+                    (TasksOn ? Placement > 7 : Placement == 0) && (bool)Advanced("LocalView", "InMatch"), 16);
             yield return Delay(1.1f);
             Require(Game.CurrentLevel.Id == LevelId.Restaurant && !Game.InTestModeVar.Value &&
                 Game.GameModeVar.Value == GameMode.Versus && Rat.IsOwner != IsChef && Chef.IsOwner == IsChef &&
                 Game.LevelThemeVar.Value == theme && (AdvancedEpoch != 0) == enable, "combo native versus and ownership");
             _bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
-            previousEpoch = AdvancedEpoch;
-            string world = CheckComboWorld(enable);
+            if (enable)
+                previousEpoch = AdvancedEpoch;
+            if (PresetCase)
+            {
+                yield return Until("local body actually controllable", LocalControl, 15);
+                CheckPreset("live");
+                Log($"CONTROL role={(IsChef ? "chef" : "rat")} owner={Net.LocalClientId} body={Game.GetControlledPlayerController().NetworkObjectId} control=True mask=False");
+            }
+            string world = Challenge ? CheckChallenge() : CheckComboWorld(TasksOn);
             Log("COMBO_WORLD " + world);
             yield return Gate("world", world);
             Require(PeerData("world") == world, "same geometry, task order, altar, bell, player IDs and epoch");
             if (enable)
                 foreach (var wait in CheckComboActors())
                     yield return wait;
+            if (Challenge)
+                foreach (var wait in ScoreChallenge())
+                    yield return wait;
             if (Annex != 0)
             {
                 foreach (var wait in WalkCombo())
                     yield return wait;
-                if (_round == 2)
+                if (_round == 2 && TasksOn)
                     foreach (var wait in RingCombo())
                         yield return wait;
+                if (NativeBellCase)
+                    foreach (var wait in RingAnnex())
+                        yield return wait;
             }
+            if (PresetCase)
+                CheckPreset("done");
             yield return Gate("done");
             if (Host)
                 Game.ReturnToLobbyServerRpc();
@@ -145,6 +181,8 @@ public sealed partial class TrioProbe
                     Rooms("NativeAnnex", "_supply") == null && Rooms("NativeAnnex", "_root") == null &&
                     Rooms("RoomsGeometry", "Root") == null && Rooms("NativeRemix", "Root") == null)),
                 "combo cleanup releases roots, item anchor, sync, bell, and session");
+            if (PresetCase)
+                CheckPreset("returned");
             Log("COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4");
             yield return Gate("returned");
         }
@@ -162,13 +200,16 @@ public sealed partial class TrioProbe
         string local = Identity(frame);
         string job = Read(frame, "Job").ToString();
         string style = Read(frame, "Style").ToString();
+        bool assigned = IsChef ? job == "Chef" && style == "Listen" : job == "Scout";
         Require((int)Read(frame, "Layout") == Placement && (ulong)Read(frame, "Actor") ==
-            (IsChef ? Chef.NetworkObjectId : Rat.NetworkObjectId) && (IsChef ? job == "Chef" && style == "Listen" : job == "Scout"),
+            (IsChef ? Chef.NetworkObjectId : Rat.NetworkObjectId) && (bool)Advanced("Session", "Roles") == RolesOn &&
+            Read(frame, "Phase").ToString() == (RolesOn ? "Match" : "Tasks") &&
+            (RolesOn ? assigned : job == "None" && style == "None"),
             "local Advanced frame contains the assigned job, body, style and layout");
         Log("COMBO_ACTOR " + local);
         yield return Gate("actor", local);
         string remote = PeerData("actor");
-        if (Host)
+        if (Host && RolesOn)
         {
             string rat = Identity(Call("Jobs", "State", Rat)), chef = Identity(Call("Jobs", "State", Chef));
             Require(local == (IsChef ? chef : rat) && remote == (IsChef ? rat : chef),
@@ -185,9 +226,8 @@ public sealed partial class TrioProbe
         Require((bool)room == open && (bool)trim == open && Active == open && ActualRoom == ComboCode &&
             (_rooms == null || Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null),
             "no map ownership of the native stations");
-        Require(!open || ((bool)Rooms("BranchRound", "Passage") && (bool)Rooms("RoomsPlugin", "Released") &&
-            (int)Rooms("NativeAnnex", "Spot") == -1 && (bool)Read(Rooms("RoomsPlugin", "_sync"), "Released")),
-            "map released only after passage built");
+        if (open)
+            CheckPassage();
         CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
         CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
         var supply = Object.FindObjectsByType<ItemSpawn>(FindObjectsSortMode.None)
@@ -208,11 +248,11 @@ public sealed partial class TrioProbe
                 (bool)Call("Seating", "Valid", Placement) && Placement >> 3 is >= 1 and <= 384 &&
                 Vector3.Distance(Object.FindAnyObjectByType<PlayTapeInteractable>().transform.position, ComboPoint(9)) < .012f,
                 "Advanced native TV and ritual objects are at declared layout positions");
-            if (!_missing && _round is 2 or 3)
+            if (open && _round is 2 or 3)
                 Require((Placement >> 3) == ComboPlan && tv == (_round == 2 ? 26 : 25) && (_round != 2 || phone == 9),
                     "opposite TV arrangements and moved office phone clue");
         }
-        if (open)
+        if (open && enabled)
         {
             var hints = _rooms.GetType("RatLab.Rooms.RoomHints", true);
             var gameScreen = Canvas.GetScreen<GameScreen>();
@@ -231,7 +271,22 @@ public sealed partial class TrioProbe
                 !string.IsNullOrEmpty(place) && longText.Contains(place) && shortText.Contains(place) &&
                 gameScreen.TodoText.text.Contains(shortText), "native bell card and live short list use the Advanced location");
         }
-        string cards = string.Join(",", Enumerable.Range(0, Game.ChosenGoals.Count).Select(i => Game.ChosenGoals[i]));
+        if (open && NativeBellCase)
+        {
+            Require(_draws == (Host ? 1 : 0) && (!Host || NativeDeck() == _nativeDeck) &&
+                Game.GoalIsActive(GameGoal.RingBell) && GameGoal.RingBell.GetGoalLocation() == Location.Kitchen,
+                "controlled draw reveals the original kitchen bell");
+            CheckLabels(Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true));
+            Log($"BELL_DRAW forced=True cards={NativeDeck()}");
+        }
+        else if (open && !enabled)
+        {
+            Require(_draws == 0 && (!Host || NativeDeck() == _nativeDeck) &&
+                GameGoal.RingBell.GetGoalLocation() == Location.Kitchen && !IsPassagePoint(_bell.transform.position),
+                "natural task draw and native kitchen bell");
+            Log($"NATIVE_DECK cards={NativeDeck()}");
+        }
+        string cards = NativeDeck();
         string hash = open ? GeometryIdentity(room, trim) : "none";
         return $"mode={ActualRoom} era={AdvancedEpoch} layout={Placement} theme={(int)Game.LevelThemeVar.Value} " +
             $"roles={Chef.OwnerClientId}/{Chef.NetworkObjectId},{Rat.OwnerClientId}/{Rat.NetworkObjectId} cards={cards} " +
@@ -243,6 +298,13 @@ public sealed partial class TrioProbe
 
     private static string GeometryIdentity(GameObject room, GameObject trim)
     {
+        // 两端可能一致地选错房型。用供体房间的中心和正向独立核实位置及旋转。
+        var structure = room.transform.Find("RatLab · Native room/RatLab · Structure");
+        var source = Annex is 2 or 5 ? new Vector3(-10, 0, -2) : new Vector3(-2, 0, -18);
+        int yaw = Annex is 4 or 5 ? 180 : 0;
+        Require(structure && Vector3.Distance(structure.TransformPoint(source), new Vector3(-10, 0, -12)) < .01f &&
+            Quaternion.Angle(structure.rotation, Quaternion.Euler(0, yaw, 0)) < .1f, "expected native room center and orientation");
+        Log($"PASSAGE_POSE room={Annex} yaw={yaw} center={Position(structure.TransformPoint(source))}");
         var rows = new List<string>();
         string Signature(Transform t)
         {
@@ -275,8 +337,8 @@ public sealed partial class TrioProbe
                 lights++;
             }
         }
-        Require(colliders >= 115 && meshes >= 150 && lights == (Annex == 1 ? 2 : 4), "complete passage furniture and lighting");
-        if (Annex == 2)
+        Require(colliders >= 115 && meshes >= 150 && lights == (Annex is 2 or 5 ? 4 : 2), "complete passage furniture and lighting");
+        if (Annex is 2 or 5)
             Require(room.GetComponentsInChildren<Transform>(true).All(t => t.name is not ("RatLab · table_small" or
                 "RatLab · Tv (1)" or "RatLab · PlayTapeInteractable" or "RatLab · PlugWithCord (1)" or "RatLab · Outlet (2)")),
                 "office stays independent of TV layout");

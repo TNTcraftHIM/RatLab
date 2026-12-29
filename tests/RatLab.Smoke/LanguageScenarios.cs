@@ -45,9 +45,9 @@ internal static partial class Scenarios
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Goals paused 15s" &&
                 hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
-                names["job.strongman"] == "Strongman" && names["style.hunter"] == "Hunter" &&
+                names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
-                names["style.cloak"] == "Phantom" && names["style.bowler"] == "Bowler",
+                names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd",
                 "the advanced assembly embeds both its HUD and role names");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
@@ -111,16 +111,21 @@ internal static partial class Scenarios
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)
     {
         Draw();
-        Require(UiProbe.Buttons.Contains("Advanced Versus") && !UiProbe.Buttons.Contains("进阶对抗") &&
+        Require(UiProbe.Buttons.Contains("Roles & Tasks") && !UiProbe.Buttons.Contains("职业与任务") &&
             UiProbe.Steps.Count == 0 && UiProbe.Toggles.Count == 0,
             "the module root switches languages without reopening settings");
-        OpenPage("Advanced Versus");
-        Require(UiProbe.Toggles["Enable Advanced Versus"] && !UiProbe.Toggles["Roles for all"] &&
-            UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to room rules"),
-            "the localized master switch, fill and cap are exclusive to the module");
+        OpenPage("Roles & Tasks");
+        Require(UiProbe.Toggles.Count == 2 && UiProbe.Toggles.TryGetValue("Versus Roles", out bool roles) && roles &&
+            UiProbe.Toggles.TryGetValue("Vanilla Task Enhancements", out bool tasks) && tasks &&
+            UiProbe.Buttons.Contains("Back to room rules") && !Draw("Enable Advanced Versus") && !Draw("职业对抗"),
+            "only the two current English feature switches are actionable on the module home");
+        OpenFeature("Versus Roles");
+        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Enhanced traps"] &&
+            UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
+            !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
         OpenPage("Rat Roles");
-        Require(!UiProbe.Toggles.ContainsKey("Enable Advanced Versus") && UiProbe.Toggles["Puppeteer"] &&
-            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles["Strongman"] &&
+        Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles.Count == 9 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -137,14 +142,15 @@ internal static partial class Scenarios
         BackToPage("老鼠职业");
         Require(!UiProbe.Toggles["傀儡师"] && !UiProbe.Toggles.ContainsKey("Puppeteer") &&
             Draw("傀儡师") && JobSwitch(Job.Puppeteer).Value, "the translated list preserves the edited switch");
-        BackToPage("进阶对抗");
+        BackToPage("职业对抗");
         Require(UiProbe.Steps["技能鼠上限"] == 3, "translated navigation preserves the cap");
         OpenPage("厨师流派");
         locale.CurrentLanguage = "English";
         Draw();
-        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Bowler"] &&
-            UiProbe.Toggles["Hunter"] && UiProbe.Toggles.Count == 6 && UiProbe.Steps.Count == 0,
-            "the translated style list contains only the six quick switches");
+        Require(UiProbe.Notes.Contains("Chef Styles") && UiProbe.Toggles.Count == 5 && UiProbe.Steps.Count == 0 &&
+            UiProbe.Toggles["Echo"] && UiProbe.Toggles["Warden"] && UiProbe.Toggles["Phantom"] &&
+            UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"],
+            "the translated style list contains only the five quick switches");
         OpenFeature("Echo");
         Require(UiProbe.Notes.Contains(settings["chef.listen"]) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
             UiProbe.Scales[settings["skill.warning"]] == 10, "the English echo detail displays the 1.8 s warning");
@@ -153,10 +159,6 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Steps["Time to alert (s)"] == 6 &&
             UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10,
             "the translated Warden detail retains the watch and lifetime units");
-        BackToPage("Chef Styles");
-        OpenFeature("Bowler");
-        Require(UiProbe.Steps["Throw stun (s)"] == 35 && UiProbe.Scales["Throw stun (s)"] == 10,
-            "the localized Bowler page keeps its own host-only timer");
         BackToPage("Chef Styles");
         OpenFeature("Phantom");
         Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8)) && !Draw("Reset this page"),
@@ -177,37 +179,57 @@ internal static partial class Scenarios
         Require(UiProbe.Steps["循迹加速（%）"] == 26 && Draw("循迹加速（%）-") && Skill(nameof(Tuning.HuntSpeed)).Value == 25,
             "changing language preserves the active trail speed setting");
         BackToPage("厨师流派");
-        BackToPage("进阶对抗");
+        BackToPage("职业对抗");
         locale.CurrentLanguage = "English";
         Draw();
         OpenPage("Chef Utilities");
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
             UiProbe.Steps.Count == 6 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)),
             "English utilities retain the independent cage and breath settings");
-        BackToPage("Advanced Versus");
-        OpenPage("Map & Goals");
-        Require(UiProbe.Toggles["Enhanced traps"] && UiProbe.Toggles["Mixed math puzzles"] &&
-            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)"),
-            "localized trap and computer switches preserve their values");
-        OpenFeature("More tasks");
-        Require(UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] && UiProbe.Toggles["Kitchen doors"] &&
-            UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
-            "the English task page uses the live counts and duration");
-        BackToPage("Map & Goals");
-        BackToPage("Advanced Versus");
-        OpenPage("Rat Roles");
-        OpenFeature("Strongman");
-        Require(UiProbe.Steps.Count == 5 && UiProbe.Steps["Rush cost (Power)"] == 35 && UiProbe.Steps["Tug cost (Power)"] == 5 &&
-            UiProbe.Steps["Tugs to escape"] == 20 && UiProbe.Scales["Tugs to escape"] == 1 &&
-            UiProbe.Steps["Chef knockback (m)"] == 35 && UiProbe.Scales["Chef knockback (m)"] == 10 &&
-            Draw("Chef knockback (m)+") && HostTimer("ShoveTenths").Value == 36,
-            "the English Strongman page changes knockback by one tenth of a metre");
+        BackToPage("Versus Roles");
+        BackToPage("Roles & Tasks");
+        OpenFeature("Vanilla Task Enhancements");
+        Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
+            !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
+            !UiProbe.Toggles.ContainsKey("Enhanced traps") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
+            "the task page separates sites and timers from role settings and puzzle details");
+        OpenPage("Task Variants");
+        Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["Mixed math puzzles"] &&
+            !UiProbe.Toggles["Shuffle cable positions"] && !UiProbe.Toggles["Vary bottle weight"] &&
+            !UiProbe.Toggles["Missing safe digit"] && Draw("Vary bottle weight") && MatchOption("BottleWeight").Value,
+            "the four English task variants have independent switches");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Steps["击退厨师（米）"] == 36 && Draw("击退厨师（米）-") && HostTimer("ShoveTenths").Value == 35,
-            "changing language preserves the host's active knockback setting");
+        Require(UiProbe.Notes.Contains("任务内容") && UiProbe.Toggles["酒瓶重量变化"] &&
+            !Draw("Vary bottle weight") && !Draw("Back to Vanilla Task Enhancements") &&
+            Draw("酒瓶重量变化") && !MatchOption("BottleWeight").Value,
+            "the active variant page follows the new language without accepting stale English input");
+        BackToPage("原版任务增强");
+        locale.CurrentLanguage = "English";
+        Draw();
+        OpenFeature("More tasks");
+        Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+            UiProbe.Toggles["Kitchen doors"] && !UiProbe.Toggles["Candles at two tables"] && UiProbe.Notes.Contains(settings["pool.candles-note"]) &&
+            UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
+            "the English task page uses the live counts and duration");
+        BackToPage("Vanilla Task Enhancements");
+        BackToPage("Roles & Tasks");
+        OpenFeature("Versus Roles");
+        OpenPage("Rat Roles");
+        OpenFeature("Brawler");
+        Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Presses to escape"] == 10 &&
+            UiProbe.Scales["Presses to escape"] == 1 && UiProbe.Steps["Free sprint (s)"] == 4 &&
+            Draw("Presses to escape+") && Skill(nameof(Tuning.FighterTugs)).Value == 12,
+            "the English Brawler page increases the escape requirement by one pair");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Steps["挣脱所需按键（次）"] == 12 && Draw("挣脱所需按键（次）-") &&
+            Skill(nameof(Tuning.FighterTugs)).Value == 10,
+            "changing language keeps the active two-press step and the selected threshold");
         BackToPage("老鼠职业");
-        BackToPage("进阶对抗");
+        BackToPage("职业对抗");
+        BackToPage("职业与任务");
+        CheckIndependentTaskPages(settings);
         BackToRules();
     }
 }

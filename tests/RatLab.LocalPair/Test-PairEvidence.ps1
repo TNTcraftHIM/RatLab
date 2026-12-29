@@ -6,11 +6,12 @@ $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.
 $token = 'pair17_fixture'
 $moduleIds = ('a','b','c','d' | ForEach-Object { $_ * 32 }) -join ','
 $gameId = 'e' * 32
+$rejected = 0
 function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v24 payload=236 frame=232 report=32 meal=21 intent=17 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v25 payload=234 frame=230 report=32 tuning=38 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -28,12 +29,12 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted bytes=236 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 glide=25/45 puppet=7/13/27 strong=9/61 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1"
+            "$line first accepted bytes=234 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1 features=0"
         }
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
         $readySent = [int](!$isHost -and $requests -eq 3)
         $readyReceived = [int]($isHost -and $requests -eq 0)
-        "$line choice readySent=$readySent readyReceived=$readyReceived meals=0"
+        "$line choice readySent=$readySent readyReceived=$readyReceived"
         if ($readySent) { "$line request action=4 epoch=$epoch sender=$guest valid=True" }
         if ($readyReceived) { "$line RX action=4 bytes=5 epoch=$epoch sender=$guest valid=True" }
         foreach ($i in 1..3) {
@@ -83,6 +84,7 @@ function Test-Rejection([string]$Side, [string]$From, [string]$To, [string]$Expe
         & $checker @logs | Out-Null
     } catch {
         if (!$_.Exception.Message.Contains($Expected)) { throw }
+        $script:rejected++
         return
     } finally {
         Set-Content -LiteralPath $Side -Value $original -NoNewline
@@ -101,36 +103,39 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v24' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v24' 'ratlab.advanced.v15' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v24' 'ratlab.advanced.v16' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v24' 'ratlab.advanced.v23' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=185 frame=181' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=236 frame=232 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v25' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v25' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v25' 'ratlab.advanced.v16' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v25' 'ratlab.advanced.v24' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v25' 'ratlab.advanced.v23' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=234 frame=230 report=32' 'payload=185 frame=181' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=234 frame=230 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=234 frame=230 report=32' 'payload=236 frame=232 report=32' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'meal=21' 'meal=17' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'intent=17' 'intent=21' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'meals=0' 'meals=1' 'invalid ready or meal count'
-    Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready or meal count'
-    Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready or meal count'
+    Test-Rejection $logs.HostLog 'tuning=38' 'tuning=37' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'tuning=38' 'tuning=39' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready count'
+    Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready count'
     Test-Rejection $logs.HostLog 'RX action=4 bytes=5' 'RX action=1 bytes=5' 'invalid incoming actions'
     Test-Rejection $logs.HostLog 'RX action=4 bytes=5 epoch=108 sender=2' 'RX action=4 bytes=5 epoch=108 sender=1' 'invalid incoming actions'
     Test-Rejection $logs.HostLog 'RX action=4 bytes=5 epoch=108' 'RX action=4 bytes=5 epoch=27' 'invalid incoming actions'
     Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=4 bytes=5' 'invalid incoming actions'
-    Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=0 bytes=21' 'invalid incoming actions'
+    Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=0 bytes=8' 'invalid incoming actions'
     Test-Rejection $logs.GuestLog 'request action=4' 'request action=0' 'invalid local actions'
     Test-Rejection $logs.HostLog 'request action=0' 'request action=4' 'invalid local actions'
-    foreach ($size in 185,209,210,217,218,235,237) {
-        Test-Rejection $logs.GuestLog 'bytes=236 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
+    foreach ($size in 185,209,210,217,218,233,235,236,237,238) {
+        Test-Rejection $logs.GuestLog 'bytes=234 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
     }
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3079' 'host round 2 invalid shuffled layout'
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3081' 'host round 2 invalid shuffled layout'
-    Test-Rejection $logs.GuestLog 'bytes=236 epoch=27 ' 'bytes=236 epoch=4294967295 ' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'bytes=234 epoch=27 ' 'bytes=234 epoch=4294967295 ' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
-    Test-Rejection $logs.GuestLog 'strong=9/61' 'strong=2/33' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=6' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=10' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'hunt=11/32/14' 'hunt=7/19/3' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'features=0' 'features=1' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=0' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'moleOwnerPlusOne=0' 'moleOwnerPlusOne=1' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'frames=16 wirePhases=15' 'frames=4 wirePhases=15' 'one round 2 incomplete input'
@@ -173,7 +178,7 @@ try {
     Test-Rejection $logs.GuestLog 'job=Scout' 'job=Chef' 'one round 2 role mismatch'
     Test-Rejection $logs.GuestLog 'chef=6/0' 'chef=9/0' 'one round 2 bodies, owners or layout'
     Test-Rejection $logs.HostLog "plugins=$version" 'plugins=0.0.0' 'host expected plugins'
-    Write-Output 'Pair evidence regression passed.'
+    Write-Output "Pair evidence regression passed. Rejected $rejected changed samples."
 } finally {
     Remove-Item -LiteralPath $logs.HostLog,$logs.GuestLog
 }

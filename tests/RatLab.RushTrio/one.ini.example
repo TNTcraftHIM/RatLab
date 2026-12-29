@@ -1,5 +1,6 @@
 [Match]
 Enabled = false
+Tasks = false
 SkillSlots = 0
 Traps = true
 ShuffleGoals = false
@@ -10,14 +11,12 @@ Cloak = false
 Listen = true
 
 [Skills]
-PullCost = 17
+FighterTugs = 6
 GlideSpeed = 10
 GlideSprint = 15
 PuppetCost = 9
 PuppetDrainTenths = 20
 PuppetCd = 42
-StrongCd = 2
-StrongCost = 33
 HuntSeconds = 7
 HuntSpeed = 19
 HuntPressure = 3

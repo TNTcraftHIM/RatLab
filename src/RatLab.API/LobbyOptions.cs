@@ -19,6 +19,7 @@ public sealed partial class Panel
     private readonly SortedDictionary<ulong, string> _players = new();
     private Listing _recording;
     private string _last, _guestPath = "";
+    private (string Language, int Registrations, string Host, string Guest) _locale;
     private readonly Dictionary<string, PageData> _published = new(StringComparer.Ordinal);
     private const int MaxDepth = 8;
 
@@ -26,11 +27,20 @@ public sealed partial class Panel
     private sealed class Listing
     {
         private readonly StringBuilder _rows = new();
+        private readonly List<(int Position, string Suffix)> _labels = new();
         private readonly HashSet<string> _paths = new(StringComparer.Ordinal);
+        private TextTable _primary;
         private string _path = "";
         private int _depth;
 
-        public void Visit(Panel panel, string key, string title, bool? enabled, Action<Panel> draw)
+        private void EndRow(string tag)
+        {
+            if (tag != null)
+                _labels.Add((_rows.Length, "\t@" + tag));
+            _rows.Append('\n');
+        }
+
+        public void Visit(Panel panel, string key, Caption title, bool? enabled, Action<Panel> draw)
         {
             if (_depth >= MaxDepth)
                 throw new InvalidOperationException("Settings pages contain a cycle or are nested too deeply.");
@@ -39,10 +49,10 @@ public sealed partial class Panel
             if (!_paths.Add(child))
                 throw new InvalidOperationException($"Duplicate settings page: {child}");
             _path = child;
-            _rows.Append(enabled.HasValue ? "F\t" : "P\t").Append(_path).Append('\t').Append(SingleLine(title));
+            _rows.Append(enabled.HasValue ? "F\t" : "P\t").Append(_path).Append('\t').Append(SingleLine(title.Value));
             if (enabled.HasValue)
                 _rows.Append(enabled.Value ? "\t1" : "\t0");
-            _rows.Append('\n');
+            EndRow(title.Tag(_primary, false));
             _depth++;
             try
             {
@@ -56,25 +66,33 @@ public sealed partial class Panel
             }
         }
 
-        public void Note(string text) => _rows.Append("D\t").Append(SingleLine(text)).Append('\n');
+        public void Note(Caption text)
+        {
+            _rows.Append("D\t").Append(SingleLine(text.Value));
+            EndRow(text.Tag(_primary));
+        }
 
-        public void Choice(string label, string selected) => _rows.Append("C\t").Append(SingleLine(label))
-            .Append('\t').Append(SingleLine(selected)).Append('\n');
+        public void Choice(Caption label, Caption selected)
+        {
+            _rows.Append("C\t").Append(SingleLine(label.Value)).Append('\t').Append(SingleLine(selected.Value));
+            string left = label.Tag(_primary, false), right = selected.Tag(_primary, false);
+            EndRow(left != null && right != null ? left + "|" + right : null);
+        }
 
-        public void Add(string kind, string label, int value, int scale = 0)
+        public void Add(string kind, Caption label, int value, int scale = 0)
         {
             if (kind == "N" && scale is < 1 or > 1000)
                 throw new ArgumentOutOfRangeException(nameof(scale));
-            _rows.Append(kind).Append('\t').Append(SingleLine(label)).Append('\t').Append(value);
+            _rows.Append(kind).Append('\t').Append(SingleLine(label.Value)).Append('\t').Append(value);
             if (scale > 0)
                 _rows.Append('\t').Append(scale);
-            _rows.Append('\n');
+            EndRow(label.Tag(_primary, false));
         }
 
         public string Capture(Panel panel, bool versus)
         {
             const string root = "P\t\t\n";
-            var sections = new List<(string Text, int Bytes)>();
+            var sections = new List<(string Text, int Bytes, (int Position, string Suffix)[] Labels)>();
             int left = LobbySync.MaxSnapshot - root.Length, used = 0;
             bool skipped = false;
             foreach (var module in Modules.ToArray())
@@ -83,9 +101,11 @@ public sealed partial class Panel
                     continue;
                 // 每个模组只采一次。只隔离后台采集，界面上的回调仍由 DrawVisible 处理。
                 _rows.Clear();
+                _labels.Clear();
+                module.Tables.TryGetValue("", out _primary);
                 try
                 {
-                    Visit(panel, module.Id, module.Page.Title, null, module.Page.Draw);
+                    Visit(panel, module.Id, module.Page.Label, null, module.Page.Draw);
                     string text = _rows.ToString();
                     int bytes = Encoding.UTF8.GetByteCount(text);
                     if (bytes > left)
@@ -94,7 +114,7 @@ public sealed partial class Panel
                     {
                         if (!LobbySync.ValidSnapshot(text))
                             throw new InvalidOperationException("Invalid settings data.");
-                        sections.Add((text, bytes));
+                        sections.Add((text, bytes, _labels.ToArray()));
                         used += bytes;
                     }
                     module.CaptureFailed = false;
@@ -115,10 +135,25 @@ public sealed partial class Panel
                 _rows.Append(notice);
                 left -= Encoding.UTF8.GetByteCount(notice);
             }
+            // 按完整模块预留原文字节。个别模块放不下时，其余模块仍能利用余量翻译。
+            int spare = left;
+            foreach (var section in sections)
+                if (section.Bytes <= spare)
+                    spare -= section.Bytes;
             foreach (var section in sections)
                 if (section.Bytes <= left)
                 {
-                    _rows.Append(section.Text);
+                    int from = 0;
+                    foreach (var label in section.Labels)
+                    {
+                        // 标签只含 ASCII 键与十进制数。
+                        if (label.Suffix.Length > spare)
+                            continue;
+                        _rows.Append(section.Text, from, label.Position - from).Append(label.Suffix);
+                        from = label.Position;
+                        spare -= label.Suffix.Length;
+                    }
+                    _rows.Append(section.Text, from, section.Text.Length - from);
                     left -= section.Bytes;
                 }
             return _rows.ToString();
@@ -152,13 +187,16 @@ public sealed partial class Panel
         }
     }
 
-    // 收到新快照才解析。只保留数据，不接触本地 Mod 的注册回调、按键或配置文件。
+    // 换语言、模块登记或快照变化时才重新取词。客机只读数据，不执行设置回调。
     private bool ReadListing()
     {
         string data = LobbySync.Snapshot;
-        if (_last == data)
+        LobbySync.Reports.TryGetValue(NetworkManager.ServerClientId, out string host);
+        var locale = (TextTable.Language, _registrations, host, LobbySync.Local);
+        if (_last == data && _locale == locale)
             return _published.Count > 0;
         _last = data;
+        _locale = locale;
         _published.Clear();
         if (string.IsNullOrEmpty(data))
             return false;
@@ -173,6 +211,36 @@ public sealed partial class Panel
         return true;
     }
 
+    private Module LocalModule(string id)
+    {
+        string version = LobbySync.VersionOf(_locale.Guest, id);
+        if (version == null || version != LobbySync.VersionOf(_locale.Host, id))
+            return null;
+        return Modules.Find(module => module.Id == id);
+    }
+
+    private static void Translate(ref string[] fields, Module module)
+    {
+        int count = fields[0] switch { "D" => 2, "P" or "B" or "C" => 3, "N" or "F" => 4, _ => 0 };
+        if (count == 0 || fields.Length != count + 1 || !fields[count].StartsWith("@", StringComparison.Ordinal))
+            return;
+        string info = fields[count].Substring(1);
+        Array.Resize(ref fields, count);
+        if (module == null || info.Length > 2 * Caption.MaxTagLength + 1)
+            return;
+        string[] labels = info.Split('|');
+        if (labels.Length != (fields[0] == "C" ? 2 : 1))
+            return;
+        int slot = fields[0] is "P" or "F" ? 2 : 1;
+        for (int i = 0; i < labels.Length; i++)
+        {
+            labels[i] = Caption.Localize(module.Tables, labels[i], fields[slot + i], fields[0] == "D");
+            if (labels[i] == null)
+                return;
+        }
+        Array.Copy(labels, 0, fields, slot, labels.Length);
+    }
+
     private bool ParseListing(string data)
     {
         string[] lines = data.Split('\n');
@@ -181,6 +249,7 @@ public sealed partial class Panel
         var page = new PageData { Path = "", Title = "" };
         _published.Add("", page);
         int depth = 0;
+        Module module = null;
         for (int i = 1; i < lines.Length; i++)
         {
             if (lines[i].Length == 0)
@@ -194,6 +263,9 @@ public sealed partial class Panel
                 continue;
             }
             var fields = lines[i].Split('\t');
+            if (depth == 0)
+                module = fields.Length > 1 && fields[0] == "P" ? LocalModule(fields[1]) : null;
+            Translate(ref fields, module);
             switch (fields[0])
             {
                 case "P" when fields.Length == 3:

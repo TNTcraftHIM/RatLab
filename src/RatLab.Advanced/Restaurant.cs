@@ -54,7 +54,8 @@ internal static class Restaurant
         (Location.BackOffice, -12.39f, .164f, -6.355f, 90),
         (Location.StorageRoom, -.65f, .164f, -22.38f, 90),
         (Location.Bar, 2.798f, 2.223f, -7.952f, 0),         // 酒瓶
-        (Location.Kitchen, -.777f, 1.145f, -2.22f, 0)
+        (Location.Kitchen, -.777f, 1.145f, -2.22f, 0),
+        (Location.MainRestaurant, 13.519f, 1.1335f, -6.67f, 0) // 长桌东缘，两把椅子之间
     };
     internal static readonly GameGoal[] Goals =
     {
@@ -175,6 +176,8 @@ internal static class Restaurant
         string clue = ClueText(goal);
         if (clue.Length != 0)
             __result += " <size=70%>· " + clue + "</size>";
+        if (goal == GameGoal.OpenSafe && !preferShort)
+            SafeSum.Append(ref __result);
     }
 
     internal static string ClueText(GameGoal goal)
@@ -309,7 +312,7 @@ internal static class Restaurant
             Move(cables.transform, Place(cableSite), Rotation(cableSite));
         PhoneClue.Move(Move);
         SafeStations.Move(Move);
-        WineStations.Move(Move);
+        WineStations.Move(Seating.Site(layout, 12), Move);
         TVStations.Move(Move);
         return true;
     }

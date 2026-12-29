@@ -30,7 +30,8 @@ internal sealed class RoomSync : IDisposable
     internal bool InvalidHostMap { get; private set; }
     internal int OfferBytes { get; private set; }
     internal bool Released { get; private set; }
-    internal bool Building => _built != null && !Released;
+    // 旧开局的延迟回执、轮询和放行回调都不能作用于新连接。
+    internal bool Building => _built != null && !Released && Current(GameManager.instance);
     internal int BuiltCount => _built?.Count ?? 0;
     internal int Seed => _seed.Value;
     internal bool Offered => _seed.HasValue;
@@ -89,6 +90,8 @@ internal sealed class RoomSync : IDisposable
             byte[] drawing = null;
             int candidate = (Guid.NewGuid().GetHashCode() & int.MaxValue) % 999_984;
             _shortcut = RoomsPlugin.NextRoom();
+            if (!ShortcutRoute.Supports(_shortcut, _players.Count))
+                return;
             if (_shortcut == 0)
             {
                 if (RoomsPlugin.DrawingChoice == RoomCatalog.HostDrawing)
@@ -103,11 +106,12 @@ internal sealed class RoomSync : IDisposable
                     return;
                 _seed = _plan.Seed;
             }
+            else if (_game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
+                return;
             else if (ShortcutRoute.Passage(_shortcut))
                 _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays);
             else
-                _seed = _shortcut == RemixPlan.Mode
-                    ? RemixPlan.Select(candidate, _game.LevelThemeVar.Value, RoomsPlugin.LayoutChoice) : candidate;
+                _seed = RemixPlan.Select(candidate, _game.LevelThemeVar.Value, RoomsPlugin.LayoutChoice);
             OfferBytes = Size + (drawing?.Length ?? 0);
             Broadcast(Offer, drawing);
         }
@@ -136,7 +140,8 @@ internal sealed class RoomSync : IDisposable
     internal bool Commit()
     {
         // 进入场景前原版已清空 WaitingForClientsEvent。仍有等待对象时必须是本次开局。
-        if (!_host || !_seed.HasValue || !Current(GameManager.instance) || _load == null ||
+        if (!_host || !_seed.HasValue || Building || Released || BranchRound.Enabled ||
+            !Current(GameManager.instance) || _load == null ||
             (_game.WaitingForClientsEvent != null && !ReferenceEquals(_game.WaitingForClientsEvent, _load)) ||
             _load.LoadingClients.Count != 0 || !RoomsPlugin.StillSelected(_shortcut, Seed) ||
             !SamePlayers() || (_shortcut == RemixPlan.Mode && RoomsPlugin.LayoutChoice != 0 &&
@@ -160,7 +165,7 @@ internal sealed class RoomSync : IDisposable
         return true;
     }
 
-    // 指定拼房、原房重组和进阶捷径等到 InitLevel 完成才发 Built。
+    // 指定拼房、原房重组和所有扩建房型都等到 InitLevel 完成才发 Built。
     private void BeginBuild()
     {
         if (!ShortcutRoute.Passage(_shortcut) && _shortcut != RemixPlan.Mode && !(_shortcut == 0 && RoomCatalog.Choice(Seed) > 0))
@@ -177,6 +182,8 @@ internal sealed class RoomSync : IDisposable
 
     internal bool AllowRelease()
     {
+        if (!Building)
+            return false;
         if (Time.unscaledTime >= _deadline || (_host && !SamePlayers()))
         {
             RoomsPlugin.Abort("Map load timed out or a player changed.");
@@ -226,7 +233,7 @@ internal sealed class RoomSync : IDisposable
         reader.ReadByteSafe(out byte shortcut);
         reader.ReadValueSafe(out int seed);
         bool customOffer = kind == Offer && shortcut == 0 && RoomCatalog.IsHostCode(seed);
-        if ((shortcut > RemixPlan.Mode && !ShortcutRoute.Passage(shortcut)) || (_seed.HasValue && _shortcut != shortcut) ||
+        if (!ShortcutRoute.Known(shortcut) || (_seed.HasValue && (_shortcut != shortcut || _seed != seed)) ||
             (customOffer ? _host || _seed.HasValue || size == Size : size != Size))
             return;
         if (BranchRound.Enabled || Building)
@@ -257,8 +264,9 @@ internal sealed class RoomSync : IDisposable
                 return;
             if (shortcut == RemixPlan.Mode && (seed >= 999984 || new RemixPlan(seed).Theme != _game.LevelThemeVar.Value))
                 return;
-            if (ShortcutRoute.Passage(shortcut) && (!RoomsPlugin.HasAdvanced || !ShortcutRoute.Fits(seed,
-                    _game.LevelThemeVar.Value == LevelTheme.Regular, _game.LevelThemeVar.Value == LevelTheme.Holidays)))
+            // 进阶职业和任务的安装检查在房主端完成。纯扩建只依赖双方的地图版本及主题。
+            if (ShortcutRoute.Passage(shortcut) && !ShortcutRoute.Fits(seed,
+                    _game.LevelThemeVar.Value == LevelTheme.Regular, _game.LevelThemeVar.Value == LevelTheme.Holidays))
                 return;
             _shortcut = shortcut;
             _seed = seed;

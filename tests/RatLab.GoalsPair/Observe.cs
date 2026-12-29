@@ -33,18 +33,23 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 236 || _round is not (1 or 2))
+        if (Host || reader.Length - reader.Position != 234 || _round is not (1 or 2 or 3))
             return;
         var data = reader.ToArray();
         int pos = reader.Position;
-        if (BitConverter.ToInt32(data, pos + 20) != 1)
+        int phase = BitConverter.ToInt32(data, pos + 20);
+        if (phase == 0)
             return;
+        if (phase != 2 || data[pos + 233] != 7 || BitConverter.ToInt32(data, pos + 24) != 0 ||
+            BitConverter.ToInt32(data, pos + 100) != 5 || BitConverter.ToInt32(data, pos + 104) != 0 ||
+            BitConverter.ToSingle(data, pos + 229) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
+            _wireBad++;
         uint epoch = BitConverter.ToUInt32(data, pos);
         if (_observedEpoch == 0)
             _observedEpoch = epoch;
         _latestActor = BitConverter.ToUInt64(data, pos + 4);
         _latestPacked = BitConverter.ToInt32(data, pos + 137);
-        _latestLock = BitConverter.ToDouble(data, pos + 207);
+        _latestLock = BitConverter.ToDouble(data, pos + 204);
         int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         if (sender != NetworkManager.ServerClientId || epoch == 0 || epoch != _observedEpoch ||
             (_latestPacked >> 24) != 0 || !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
@@ -73,15 +78,29 @@ public sealed partial class TrioProbe
             "raw NGO lock, door and toilet frames");
     }
 
+    // lobby.3 may append a localization tag. Keep paths, titles and setting values exact.
+    private static string[] TaskRuleRows()
+    {
+        var rows = ((string)Read(_lobby, "Snapshot")).Split('\n');
+        for (int i = 0; i < rows.Length; i++)
+        {
+            var fields = rows[i].Split('\t');
+            int width = fields[0] switch { "B" => 3, "F" or "N" => 4, _ => 0 };
+            if (width != 0 && fields.Length == width + 1 && fields[width].Length > 1 && fields[width][0] == '@')
+                rows[i] = rows[i].Substring(0, rows[i].LastIndexOf('\t'));
+        }
+        return rows;
+    }
+
     // Keep the business logic untouched. Set only the same public configuration entries as the
     // native lobby, verify the published per-task flags, then let AllHave and StartMatch decide.
     private static IEnumerable<Func<bool>> CheckPool()
     {
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalDoors" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝" };
+        string[] keys = { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛" };
         int index = 0;
-        foreach (int mask in PaperRound ? new[] { 7 } : new[] { 5, 4, 0, 2, 3, 7, 5 })
+        foreach (int mask in CandleScenario ? new[] { 8 } : PaperRound ? new[] { 7 } : new[] { 5, 4, 0, 2, 3, 7, 5 })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");
@@ -105,8 +124,8 @@ public sealed partial class TrioProbe
             }
             bool Published()
             {
-                var data = ((string)Read(_lobby, "Snapshot")).Split('\n');
-                return data.Contains("F\tratlab.advanced/page.map/host.expanded-goals\t扩展任务池\t1") &&
+                var data = TaskRuleRows();
+                return data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
                     data.Contains("B\t任务锁定\t1") && data.Contains("N\t任务锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{(mask >> i) & 1}")).All(ok => ok);
             }

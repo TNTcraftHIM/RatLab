@@ -143,12 +143,21 @@ internal static partial class Scenarios
         Require(Last(Runner).BoostUntil == 0, "local vision stops before the first server update in the cage");
         Tick(923.25f);
         var stopped = Last(Runner);
-        Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait > 0,
+        Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait == 0,
             "cage entry closes the scan and preserves its minimum spend");
-        Runner.caged = false;
         Runner.TauntServerRpc();
-        Require(Last(Runner).BoostUntil <= Time.time && Last(Runner).Wait == stopped.Wait,
-            "release cannot refresh the scout cooldown");
+        Require(Last(Runner).BoostUntil == 0 && Last(Runner).Energy == 2.5f,
+            "being ready never bypasses a closed cage");
+        Runner.caged = false;
+        Tick(923.5f);
+        Runner.TauntServerRpc();
+        Require(Last(Runner).BoostUntil == 926 && Last(Runner).Energy == 2.5f,
+            "release permits reusing the remainder without refreshing to a full reserve");
+        Runner.RatStateVar.Value = RatController.RatState.Stunned;
+        Tick(923.75f);
+        Runner.RatStateVar.Value = RatController.RatState.Normal;
+        Require(Last(Runner).BoostUntil == 0 && Last(Runner).Energy == 1 && Last(Runner).Wait == 15,
+            "an interrupted second glance is charged exactly once");
     }
 
     private static void PressUse(float time)

@@ -7,14 +7,34 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static Vector3[] _comboPath;
+    private static int _underShelves;
 
     private static IEnumerable<Func<bool>> WalkCombo()
     {
-        _comboPath = Annex == 1
-            ? new[] { new Vector3(-9, 0, -5.55f), new Vector3(-9, 0, -9.2f), new Vector3(-8.55f, 0, -9.2f),
-                new Vector3(-8.55f, 0, -16), new Vector3(-3.6f, 0, -16) }
-            : new[] { new Vector3(-9, 0, -5.55f), new Vector3(-9, 0, -14), new Vector3(-7.5f, 0, -14),
-                new Vector3(-7.5f, 0, -16), new Vector3(-3.6f, 0, -16) };
+        static Vector3 P(float x, float z) => new(x, 0, z);
+        var office = P(-9, -5.55f);
+        var storage = P(-3.6f, -16);
+        _comboPath = Annex switch
+        {
+            1 => new[] { office, P(-9, -9.2f), P(-8.55f, -9.2f), P(-8.55f, -16), storage },
+            2 => new[] { office, P(-9, -14), P(-7.5f, -14), P(-7.5f, -16), storage },
+            3 => new[] { office, P(-9, -16), storage },
+            4 => new[] { office, P(-9, -12.70f), P(-7.85f, -12.70f), P(-7.85f, -16), storage },
+            5 => new[] { office, P(-9, -10.55f), P(-10.90f, -10.55f), P(-10.90f, -15.75f),
+                P(-9, -15.75f), P(-9, -16), storage },
+            _ => throw new InvalidOperationException($"Unknown passage room {Annex}.")
+        };
+        if (Annex == 3)
+        {
+            foreach (var (shelf, z) in new[] { (2, -11.02f), (9, -13.42f) })
+            {
+                var from = new Vector3(-9, .10f, z);
+                Require(Physics.Raycast(from, Vector3.up, out var hit, .30f, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore) && hit.transform.root.name == "RatLab · Annex" &&
+                    hit.collider.name == $"RatLab · stellingkast ({shelf})" && Mathf.Abs(hit.point.y - .3233f) < .01f,
+                    $"sorting room rack {shelf} has a clear mouse-height passage");
+            }
+        }
         if (!IsChef)
             Rat.TeleportTo(_comboPath[0] + Vector3.up * .125f, Quaternion.LookRotation(Vector3.back));
         yield return Until("both see passage starting point", () =>
@@ -25,7 +45,7 @@ public sealed partial class TrioProbe
         {
             _arrived = false;
             _leg = 1;
-            _crossings = _samples = 0;
+            _crossings = _samples = _underShelves = 0;
             _walkError = null;
             _walkInput = Vector2.zero;
             _distance = _peak = 0;
@@ -37,6 +57,11 @@ public sealed partial class TrioProbe
                 throw new InvalidOperationException(_walkError);
             Require(_arrived && _crossings == 2 && _samples > 300 && _distance > 13.5f &&
                 _peak < .16f && _high - _low < .12f, "continuous mouse walk across both doors");
+            if (Annex == 3)
+            {
+                Require(_underShelves == 3, "mouse passed under the two sorting room shelves");
+                Log("COMBO_UNDER racks=2");
+            }
             Log($"COMBO_WALK gates={_crossings} distance={_distance:F3} steps={_samples} peak={_peak:F4} feet={_low:F4}..{_high:F4}");
         }
         yield return Until("both see storage exit", () => FlatDistance(Rat.CharacterController.transform.position,
@@ -60,6 +85,13 @@ public sealed partial class TrioProbe
         _high = Mathf.Max(_high, body.bounds.min.y);
         if (_peak > .16f || _low < -.06f || _high > .12f)
             throw new InvalidOperationException($"Lost floor contact {point:F3} {_low:F3}..{_high:F3} step={_peak:F4}");
+        if (Annex == 3 && body.isGrounded && body.bounds.max.y < .31f && Mathf.Abs(point.x + 9) < .15f)
+        {
+            if (Mathf.Abs(point.z + 11.02f) < .1f)
+                _underShelves |= 1;
+            if (Mathf.Abs(point.z + 13.42f) < .1f)
+                _underShelves |= 2;
+        }
         if (_previous.z >= -7 && point.z < -7 && Mathf.Abs(point.x + 9) < .22f)
         {
             Require(_crossings == 0, "first crossing at office door");

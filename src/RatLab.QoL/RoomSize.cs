@@ -31,8 +31,8 @@ internal static class RoomSize
         int? members = room?.MemberCount;
         DrawCapacity(panel, room, Teams.MinimumSeats(panel.Present, members ?? 0));
         if (panel.Hosting)
-            panel.Note(members.HasValue ? Plugin.Copy.Format("room.lobby", panel.Present, members.Value)
-                : Plugin.Copy.Format("room.connected", panel.Present));
+            panel.Note(members.HasValue ? Plugin.Copy.Label("room.lobby", panel.Present, members.Value)
+                : Plugin.Copy.Label("room.connected", panel.Present));
     }
 
     private static void DrawCapacity(Panel panel, Lobby? room, int minimum)
@@ -40,7 +40,7 @@ internal static class RoomSize
         int current = room?.MaxMembers ?? _seats.Value;
         if (current < Teams.MinSeats)
             current = _seats.Value;
-        int next = panel.Step(Plugin.Copy["room.limit"], current, minimum, Teams.MaxSeats);
+        int next = panel.Step(Plugin.Copy.Label("room.limit"), current, minimum, Teams.MaxSeats);
         if (next == current || minimum > Teams.MaxSeats)
             return;
 

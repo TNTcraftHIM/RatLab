@@ -7,9 +7,8 @@ param(
     [switch]$Kitchen,
     [switch]$Cloak,
     [switch]$Puppet,
-    [switch]$Bowler,
     [switch]$Layout,
-    [switch]$Strongman,
+    [switch]$Struggle,
     [switch]$Hunter,
     [switch]$Traps,
     [switch]$Computer,
@@ -21,8 +20,16 @@ param(
     [switch]$Candles,
     [switch]$CoffeeReturn,
     [switch]$LastCall,
+    [switch]$SafeSum,
+    [switch]$WireShuffle,
+    [switch]$BottleWeight,
     [switch]$Branch,
     [switch]$Annex,
+    [switch]$Sorting,
+    [switch]$StorageTurn,
+    [switch]$OfficeTurn,
+    [switch]$MirrorSwap,
+    [switch]$DecoyBurst,
     [switch]$Tubes,
     [switch]$Doors,
     [switch]$Shepherd,
@@ -32,14 +39,17 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
 $courses = [ordered]@{
-    Layout = '01 原餐厅换位'; Annex = '02 餐厅捷径'; Remix = '03 原房重组'
+    Layout = '01 原餐厅换位'; Annex = '02 扩建餐厅'; Remix = '03 原房重组'
     DoubleLoop = '04 双环厨房'; MousePassage = '05 鼠道厨房'; Branch = '06 随机拼房'
     Candles = '12 两桌吹烛'; CoffeeReturn = '13 鼠药咖啡'; Kitchen = '14 两台微波炉'
     Toilets = '15 两厕投纸'; Doors = '16 厨房门留缝'; Computer = '17 电脑题型'
-    Strongman = '18 大力士'; Escort = '19 厨师押送大力士'; Puppet = '20 傀儡师'
+    Struggle = '18 被抱挣扎'; Escort = '19 厨师押送'; Puppet = '20 傀儡师'
     Traps = '21 强化鼠夹'; Shepherd = '22 牧羊人和内鬼'; Hunter = '23 追猎者'
-    Warden = '24 守望者'; Bowler = '25 投掷手'; Cloak = '26 隐行者'
-    LastCall = '27 吧台尾酒'; Tubes = '28 鼠道换位'
+    Warden = '24 守望者'; Cloak = '25 隐行者'
+    LastCall = '26 吧台尾酒'; Tubes = '27 鼠道换位'
+    SafeSum = '28 保险箱缺位提示'; WireShuffle = '29 咬线换位'; BottleWeight = '30 酒瓶重量变化'
+    Sorting = '31 分拣间'; StorageTurn = '32 转向备货间'; OfficeTurn = '33 转向值班室'
+    MirrorSwap = '34 欺诈师 A 镜像换身'; DecoyBurst = '35 欺诈师 B 六鼠分身'
 }
 $drawings = [ordered]@{
     Quayside = '07 码头'; TwinLocks = '08 双闸回廊'; Switchback = '09 折返廊'
@@ -49,6 +59,13 @@ function Get-CourseFlag([string]$Name) {
     switch ($Name) {
         'CoffeeReturn' { 'coffee-return' }
         'LastCall' { 'last-call' }
+        'SafeSum' { 'safe-sum' }
+        'WireShuffle' { 'wire-shuffle' }
+        'BottleWeight' { 'bottle-weight' }
+        'StorageTurn' { 'storage-turn' }
+        'OfficeTurn' { 'office-turn' }
+        'MirrorSwap' { 'mirror-swap' }
+        'DecoyBurst' { 'decoy-burst' }
         default { $Name.ToLowerInvariant() }
     }
 }

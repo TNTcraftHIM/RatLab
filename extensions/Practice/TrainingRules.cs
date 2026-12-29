@@ -6,10 +6,9 @@ internal enum Course
 {
     Sprint = 1, Escape, Rescue, Capture, Sudoku, Listening, ClosingTime, Dodge, Flight, Spirit,
     Thunder, Layout, Swap, RescueRelay, TwinOvens, PrepCounter, Wildcard, PuppetAlly, PuppetCorpse, Cloak,
-    Strongman, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix
+    Struggle, Traps, Computer, Toilets, Branch, Tubes, Annex, Doors, Escort, Remix
 }
 
-internal enum PracticeBall { Live, Corpse, Poison, Gun, Cheese }
 internal enum TaskLesson { None, Candles, CoffeeReturn, LastCall }
 
 internal static class TrainingRules
@@ -36,15 +35,7 @@ internal static class TrainingRules
     public static bool KitchenCourse(Course course) => course is Course.TwinOvens or Course.PrepCounter;
     public static bool PuppetCourse(Course course) => course is Course.PuppetAlly or Course.PuppetCorpse;
     public static bool HunterCourse(Course course, ChefStyle style) =>
-        course == Course.Listening && style is ChefStyle.Bowler or ChefStyle.Shepherd or ChefStyle.Hunter;
-    public static PracticeBall NextBall(PracticeBall ball) => ball switch
-    {
-        PracticeBall.Live => PracticeBall.Corpse,
-        PracticeBall.Corpse => PracticeBall.Poison,
-        PracticeBall.Poison => PracticeBall.Gun,
-        PracticeBall.Gun => PracticeBall.Cheese,
-        _ => PracticeBall.Live
-    };
+        course == Course.Listening && style is ChefStyle.Shepherd or ChefStyle.Hunter;
     public static bool ChefCourse(Course course) =>
         course is Course.Capture or Course.Listening or Course.ClosingTime or Course.PrepCounter or Course.Traps;
     public static ChefStyle NextStyle(ChefStyle style) => style switch
@@ -52,8 +43,7 @@ internal static class TrainingRules
         ChefStyle.Listen => ChefStyle.Scarecrow,
         ChefStyle.Scarecrow => ChefStyle.Cloak,
         ChefStyle.Cloak => ChefStyle.Shepherd,
-        ChefStyle.Shepherd => ChefStyle.Bowler,
-        ChefStyle.Bowler => ChefStyle.Hunter,
+        ChefStyle.Shepherd => ChefStyle.Hunter,
         _ => ChefStyle.Listen
     };
 

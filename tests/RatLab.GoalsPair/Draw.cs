@@ -12,13 +12,18 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
-    private static readonly GameGoal[] Stock =
+    private const GameGoal Candles = (GameGoal)1004;
+    private static readonly GameGoal[] ServiceStock =
         { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
-    private static GameGoal[] Expected => new[] { Ovens, _round == 1 ? GameGoal.RingBell : Toilets, Doors, GameGoal.HackComputer };
+    private static readonly GameGoal[] NativeStock =
+        { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
+    private static GameGoal[] Stock => Native ? NativeStock : CandleScenario ? CandleStock : ServiceStock;
+    private static GameGoal[] Expected => CandleScenario ? CandleDeck :
+        new[] { Ovens, _round == 1 ? GameGoal.RingBell : Toilets, Doors, GameGoal.HackComputer };
     private static bool _drawing;
     private static int _stockDraws, _draws;
     private static readonly ulong[] Papers = new ulong[8];
-    private static int PoolMask => _round == 1 ? 5 : 7;
+    private static int PoolMask => CandleScenario ? 8 : !Native && _round == 1 ? 5 : 7;
     private static Type _supplyType;
     private static int _poolSeed, _poolSize, _clogCalls;
     private static bool _canClog, _poolVerified;
@@ -46,9 +51,10 @@ public sealed partial class TrioProbe
         try
         {
             config.SaveOnConfigSet = false;
-            Set("GoalOvens", true);
-            Set("GoalToilets", _round == 2);
-            Set("GoalDoors", true);
+            Set("GoalOvens", !CandleScenario);
+            Set("GoalToilets", !CandleScenario && _round == 2);
+            Set("GoalDoors", !CandleScenario);
+            Set("GoalCandles", CandleScenario);
         }
         finally { config.SaveOnConfigSet = persist; }
         var settings = Read(plugin, "_settings");
@@ -60,7 +66,7 @@ public sealed partial class TrioProbe
     // exactly its own slot, irrespective of the cage site. Restore random state before the real draw.
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterPool(GameManager __instance) => _drawing = Host && Game == __instance && __instance.IsHost &&
-        _round is 1 or 2 && __instance.CurrentGameState.Value == GameState.InitializingGame;
+        (_round is 1 or 2 || (Native && _round == 3)) && __instance.CurrentGameState.Value == GameState.InitializingGame;
 
     [HarmonyFinalizer, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void LeavePool() => _drawing = false;
@@ -145,6 +151,27 @@ public sealed partial class TrioProbe
             _draws != 0 || game.InTestModeVar.Value || !Deck().SequenceEqual(Stock) ||
             __args.Length != 2 || Convert.ToInt32(__args[1]) != PoolMask)
             throw new InvalidOperationException("Unexpected production draw: " + string.Join(",", Deck()));
+        if (CandleScenario)
+        {
+            ChooseCandleSeed(game);
+            return;
+        }
+        if (Native)
+        {
+            // The original safe is fixed. Keep the other three slots while the real offer loop runs.
+            int eligible = game.GetPickableGoals().Count - 1;
+            for (int candidate = 1; candidate <= 1000; candidate++)
+            {
+                Random.InitState(candidate);
+                if (Enumerable.Range(1, 3).All(i => Random.Range(0, eligible + i) >= 3))
+                {
+                    _draws++;
+                    Random.InitState(candidate);
+                    return;
+                }
+            }
+            throw new InvalidOperationException("Could not keep all three native slots.");
+        }
         _stockPaper = NearbyPapers();
         _poolSize = game.GetPickableGoals().Count;
         for (int seed = 1; seed < 250000; seed++)
@@ -172,6 +199,15 @@ public sealed partial class TrioProbe
 
     private static void ObserveSupply()
     {
+        if (Native)
+            return;
+        if (CandleScenario)
+        {
+            Require(Deck().SequenceEqual(CandleDeck) && _clogCalls == 0, "candle replaces the third stock goal only");
+            Log($"CANDLE-DRAW stock={string.Join(",", Stock.Select(g => (int)g))} count={_poolSize} seed={_poolSeed} pool={PoolMask}");
+            _poolVerified = true;
+            return;
+        }
         var after = NearbyPapers();
         var added = (List<PickUpInteractable>)Read(_supplyType, "Added");
         bool started = (bool)Read(Read(_supplyType, "Supply"), "Started");

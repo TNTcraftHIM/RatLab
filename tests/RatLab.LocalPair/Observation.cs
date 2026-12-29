@@ -12,9 +12,8 @@ namespace RatLab.LocalPair;
 
 public sealed partial class PairProbe
 {
-    private const int FrameBytes = 236;
+    private const int FrameBytes = 234;
     private const int ReportBytes = 32;
-    private const int MealBytes = 21;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -36,7 +35,6 @@ public sealed partial class PairProbe
         harmony.Patch(AccessTools.Method(_session, "Receive"), prefix: Hook(nameof(BeforeReceive)),
             postfix: Hook(nameof(AfterReceive)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
-        harmony.Patch(AccessTools.Method(_session, "RequestMeal"), prefix: Hook(nameof(UnexpectedMeal)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
         InstallSteps(harmony);
     }
@@ -70,25 +68,24 @@ public sealed partial class PairProbe
         var frame = Advanced("Frame");
         var tuning = Advanced("Tuning");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
-        var meal = Advanced("MealIntent");
-        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} report={Read(_session, "ReportBytes")} meal={Read(_session, "MealBytes")} intent={Marshal.SizeOf(meal)} plugins={ProbeBuild.Version}");
-        Require("v24 meal 17 + epoch 4", (int)Read(_session, "MealBytes") == MealBytes && Marshal.SizeOf(meal) == 17 &&
-            Marshal.OffsetOf(meal, "Eater").ToInt32() == 0 && Marshal.OffsetOf(meal, "Target").ToInt32() == 8 &&
-            Marshal.OffsetOf(meal, "Corpse").ToInt32() == 16);
-        Require("v24 frame 232 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v24" &&
-            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 232 && Marshal.SizeOf(tuning) == 41 &&
+        Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
+            $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
+            $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
+        Require("v25 frame 230 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v25" &&
+            (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 230 && Marshal.SizeOf(tuning) == 38 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
-            Offset("Style") == 96 && Offset("Layout") == 100 &&
+            Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
             Offset("CloakActor") == 116 && Offset("CloakAt") == 124 && Offset("Cloak") == 132 &&
-            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 186 &&
-            Offset("PuppetActor") == 187 && Offset("PuppetShell") == 195 && Offset("GoalLockUntil") == 203 &&
-            Offset("MoleOwnerPlusOne") == 211 && Offset("HuntUntil") == 219 && Offset("HuntTier") == 227 &&
-            Offset("TrapMeters") == 228);
-        Require("v24 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+            Offset("TaskProgress") == 133 && Offset("RotationAt") == 137 && Offset("Tuning") == 145 && Offset("CarryBoost") == 183 &&
+            Offset("PuppetActor") == 184 && Offset("PuppetShell") == 192 && Offset("GoalLockUntil") == 200 &&
+            Offset("MoleOwnerPlusOne") == 208 && Offset("HuntUntil") == 216 && Offset("HuntTier") == 224 &&
+            Offset("TrapMeters") == 225 && Offset("Features") == 229 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
+            Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte));
+        Require("v25 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v24 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v25 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -100,11 +97,6 @@ public sealed partial class PairProbe
         if (Game && Game.CurrentGameState.Value == GameState.InLobby)
             _lobbyTraffic++;
         int remaining = reader.Length - reader.Position;
-        if (remaining == MealBytes)
-        {
-            UnexpectedMeal();
-            return;
-        }
         if (remaining is not (5 or 8 or ReportBytes or FrameBytes))
         {
             if (remaining != 40)
@@ -147,21 +139,23 @@ public sealed partial class PairProbe
         }
         var f = State;
         ulong actor = BitConverter.ToUInt64(wire, 4);
-        ulong mole = BitConverter.ToUInt64(wire, 215);
+        ulong mole = BitConverter.ToUInt64(wire, 212);
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
             Int(24) == Convert.ToInt32(Read(f, "Job")) && BitConverter.ToSingle(wire, 32) == (float)Read(f, "Wait") &&
             BitConverter.ToSingle(wire, 40) == (float)Read(f, "Cooldown") && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
-            Int(104) == (int)Read(f, "Layout") && BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
+            Int(104) == (int)Read(f, "Layout") && Int(108) == 0 && Int(108) == (int)Read(f, "Struggle") &&
+            BitConverter.ToUInt64(wire, 120) == (ulong)Read(f, "CloakActor") &&
             BitConverter.ToDouble(wire, 128) == (double)Read(f, "CloakAt") && phase == Convert.ToByte(Read(f, "Cloak")) &&
             Int(137) == 0 && Int(137) == (int)Read(f, "TaskProgress") && BitConverter.ToDouble(wire, 141) == (double)Read(f, "RotationAt") &&
-            wire[190] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 191) == (ulong)Read(f, "PuppetActor") &&
-            BitConverter.ToUInt64(wire, 199) == (ulong)Read(f, "PuppetShell") &&
-            BitConverter.ToDouble(wire, 207) == (double)Read(f, "GoalLockUntil") &&
+            wire[187] == (byte)Read(f, "CarryBoost") && BitConverter.ToUInt64(wire, 188) == (ulong)Read(f, "PuppetActor") &&
+            BitConverter.ToUInt64(wire, 196) == (ulong)Read(f, "PuppetShell") &&
+            BitConverter.ToDouble(wire, 204) == (double)Read(f, "GoalLockUntil") &&
             mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
-            BitConverter.ToDouble(wire, 223) == (double)Read(f, "HuntUntil") && wire[231] == (byte)Read(f, "HuntTier") &&
-            BitConverter.ToSingle(wire, 232) == (float)Read(f, "TrapMeters");
+            BitConverter.ToDouble(wire, 220) == (double)Read(f, "HuntUntil") && wire[228] == (byte)Read(f, "HuntTier") &&
+            BitConverter.ToSingle(wire, 229) == (float)Read(f, "TrapMeters") &&
+            wire[233] == 0 && wire[233] == Convert.ToByte(Read(f, "Features"));
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -171,20 +165,14 @@ public sealed partial class PairProbe
             _firstActor = actor;
             var tuning = Read(f, "Tuning");
             var fields = tuning.GetType().GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
-            Check("first frame all 41 tuning bytes", fields.Length == 41 && fields.All(field =>
+            Check("first frame all 38 tuning bytes", fields.Length == 38 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
             Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
-                $"glide={wire[180]}/{wire[181]} puppet={wire[182]}/{wire[183]}/{wire[184]} strong={wire[185]}/{wire[186]} " +
-                $"hunt={wire[187]}/{wire[188]}/{wire[189]} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 232)}");
+                $"fighterTugs={wire[155]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
+                $"hunt={wire[184]}/{wire[185]}/{wire[186]} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 229)} features={wire[233]}");
         }
         _wireFrames++;
         _wireBits |= 1 << phase;
-    }
-
-    private static void UnexpectedMeal()
-    {
-        _wireErrors++;
-        Check("unexpected meal request", false);
     }
 
     private static void AfterRequest(byte __0)
@@ -239,7 +227,7 @@ public sealed partial class PairProbe
         Check("host skill snapshot and shuffled layout", (byte)Read(tuning, "GlideSpeed") == 25 &&
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
-            (byte)Read(tuning, "StrongCd") == 9 && (byte)Read(tuning, "StrongCost") == 61 &&
+            (byte)Read(tuning, "FighterTugs") == 12 &&
             (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
             (byte)Read(tuning, "HuntPressure") == 14 && (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6);
         Check("hunt idle and host trap changes disabled", (double)Read(f, "HuntUntil") == 0 &&
@@ -407,7 +395,7 @@ public sealed partial class PairProbe
         Check("wire payloads and actor ownership", _wireErrors == 0 &&
             _readySent == (!Host && OwnChef ? 1 : 0) && _readyReceived == (Host && !OwnChef ? 1 : 0) &&
             (Host ? _actions == (OwnChef ? 0 : 3) : _wireFrames >= 5 && _wireBits == 15));
-        Log($"choice readySent={_readySent} readyReceived={_readyReceived} meals=0");
+        Log($"choice readySent={_readySent} readyReceived={_readyReceived}");
         Log($"evidence requests={_requests} remoteActions={_actions} frames={_wireFrames} wirePhases={_wireBits} wireErrors={_wireErrors} visual={_poseBits} beats={string.Join(",", Beats)} created={_beatInstances} shakes={_shakeCount} bells={_bellEvents} leaks={_leaks} taskRings={_rings}->{_bell.RingTimesVar.Value}");
     }
 

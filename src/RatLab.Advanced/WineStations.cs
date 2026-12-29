@@ -15,7 +15,7 @@ internal static class WineStations
         _pending = null;
         if (site is 0 or 36)
             return true;
-        if (site != 37)
+        if (site is not (37 or 38))
             return false;
 
         var bottle = Object.FindAnyObjectByType<PushableBottle>();
@@ -38,19 +38,19 @@ internal static class WineStations
         return true;
     }
 
-    internal static void Move(Action<Transform, Vector3, Quaternion> move)
+    internal static void Move(int site, Action<Transform, Vector3, Quaternion> move)
     {
         var fall = _pending;
         _pending = null;
         if (!fall)
             return;
         _home = (fall, fall.StartPoint.localPosition, fall.EndPoint.localPosition);
-        var point = Restaurant.Place(37);
-        move(fall.transform, point, Restaurant.Rotation(37));
+        var point = Restaurant.Place(site);
+        move(fall.transform, point, Restaurant.Rotation(site));
         // 原版沿世界 +X 倒。初始瓶底仍在台上，滑到这里才开始下落。
         // 鼠会被瓶身挡在约 0.195 米外，滑动全程须在 0.30 米的原生射程内。
-        fall.StartPoint.position = new Vector3(-.755f, point.y, point.z);
-        fall.EndPoint.position = new Vector3(-.62f, .116f, point.z);
+        fall.StartPoint.position = new Vector3(site == 38 ? 13.545f : -.755f, point.y, point.z);
+        fall.EndPoint.position = new Vector3(site == 38 ? 13.680f : -.62f, .116f, point.z);
         Align(fall);
     }
 
@@ -83,12 +83,13 @@ internal static class WineStations
     {
         36 => new(2.45f, 2.2125f, -7.952f),
         37 => new(-1.13f, 1.1415f, -2.22f),
+        38 => new(13.168f, 1.13f, -6.67f),
         _ => throw new ArgumentOutOfRangeException(nameof(site))
     };
 
     internal static bool Focus(RatController rat, int site)
     {
-        if (site is not (36 or 37))
+        if (site is not (36 or 37 or 38))
             return false;
         rat.TeleportTo(Feet(site) + Vector3.up * .125f, Quaternion.LookRotation(Vector3.right));
         return true;

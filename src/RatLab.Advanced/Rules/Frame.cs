@@ -3,11 +3,14 @@ using System.Runtime.InteropServices;
 namespace RatLab.Advanced;
 
 // 同一代协议的发送端和接收端共享布局。增删字段须同步更新频道版本和长度测试。
-internal enum Phase { Off, Match }
+internal enum Phase { Off, Match, Tasks }
+
+[System.Flags]
+internal enum TaskFeatures : byte { None = 0, Cables = 1, Bottle = 2, Notes = 4, All = Cables | Bottle | Notes }
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
 
-internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted, Watched, MoleDown, Devour }
+internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted, Watched, MoleDown }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Frame
@@ -31,6 +34,7 @@ internal partial struct Frame
     public float Energy;
     public ChefStyle Style;
     public int Layout;
+    // 同一次抱持中有效的嘲讽次数。每两次拉动一次，只有格斗家能跨组累计。
     public int Struggle;
     public float MoveWait;
     public int CageSite;
@@ -52,23 +56,17 @@ internal partial struct Frame
     public byte HuntTier;
     // −1 禁用鼠夹改动，0 无夹伤，正值是本人恢复前还要走的距离。
     public float TrapMeters;
+    // 本局锁定的任务内容。追加到末尾以保留前面所有字段的位置。
+    public TaskFeatures Features;
 }
 
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Bowling, Rush, Trap, Alert, ChefChoice, ShepherdSwap, MoleMark
+    RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdSwap, MoleMark
 }
 
-// 救援只用原版消息。吃鼠须由操作者明确选择，校验两具身体及当时看到的生死状态。
-[StructLayout(LayoutKind.Sequential, Pack = 1)]
-internal partial struct MealIntent
-{
-    public ulong Eater, Target;
-    public byte Corpse;
-    public bool Valid => Eater != Target && Corpse <= 1;
-}
-
+// Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
 // 魔术师的换位提示用 Actor 指对方。牧羊人落点仅发给厨师，Actor 指自己，Start 对应报点窗口截止。
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
@@ -78,4 +76,7 @@ internal partial struct Cast
     public ulong Actor;
     public double Start;
     public float X, Y, Z, Yaw;
+
+    public readonly bool ValidTug => Kind == EffectKind.Tug && Start is >= 0 and < double.PositiveInfinity &&
+        X is -1 or 1 && Y == 0 && Z == 0 && Yaw == 0;
 }

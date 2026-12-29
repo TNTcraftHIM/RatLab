@@ -40,8 +40,8 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v24 payload=236 frame=232 report=32 cast=40 action=5 aimed=8 meal=21 intent=17$' 'v24 wire layout'
-    Require-TrioRecord ' OK shuffled v24 layout and no hunt or trap$' 'v24 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v25 payload=234 frame=230 report=32 cast=40 action=5 aimed=8$' 'v25 wire layout'
+    Require-TrioRecord ' OK shuffled v25 layout and no hunt or trap$' 'v25 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
@@ -109,6 +109,7 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord ' hud stage=worn lang=English .*cjk=0 .*Puppeteer' 'spectator hint'
         Require-TrioRecord ' hud stage=free lang=English job=Mole .*cjk=0 .*chef' 'mole hint'
         Require-TrioRecord ' hud stage=cooldown lang=English job=Mole .*cjk=0 .*Cooldown' 'mole cooldown'
+        Require-TrioRecord ' buttons stage=caught lang=English native=.*taunt\[.+?\]=Struggle(?: \| |\] notices=)' 'struggle prompt while held'
         Require-TrioRecord ' buttons stage=free lang=English native=.*taunt\[.+?\]=Ping for chef' 'English ping prompt'
         Require-TrioRecord ' buttons stage=cooldown lang=English native=.*taunt\[.+?\]=Taunt' 'restored native taunt'
     } else {

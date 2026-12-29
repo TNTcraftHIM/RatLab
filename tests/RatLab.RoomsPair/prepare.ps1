@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='Prepare')][string]$Destination,
     [Parameter(ParameterSetName='Prepare')][string]$GameDir = $env:RATLAB_GAME_DIR,
     [Parameter(ParameterSetName='Prepare')][string]$LoaderArchive,
+    [Parameter(ParameterSetName='Prepare')][switch]$WithoutAdvanced,
     [Parameter(Mandatory,ParameterSetName='Check')][switch]$CheckPackage
 )
 $ErrorActionPreference = 'Stop'
@@ -110,23 +111,35 @@ foreach ($role in 'host','one') {
     if ((Get-FileHash -LiteralPath "$dir/$old").Hash -ne $hashes[$old]) { throw "Unexpected pair probe in $role" }
     Move-Item -LiteralPath "$dir/$old" -Destination "$inputs/$role-LocalPair.dll"
     Move-Item -LiteralPath "$dir/BepInEx/config/ratlab.advanced.cfg" -Destination "$inputs/$role-advanced.cfg"
-    Set-Content -LiteralPath "$dir/BepInEx/config/ratlab.advanced.cfg" -Encoding ascii -Value @('[Match]','Enabled = false')
+    if ($WithoutAdvanced) {
+        $plugin = 'BepInEx/plugins/RatLab.Advanced.dll'
+        if ((Get-FileHash -LiteralPath "$dir/$plugin").Hash -cne $hashes[$plugin]) { throw 'Unexpected Advanced binary.' }
+        Move-Item -LiteralPath "$dir/$plugin" -Destination "$inputs/$role-Advanced.dll"
+    } else {
+        Set-Content -LiteralPath "$dir/BepInEx/config/ratlab.advanced.cfg" -Encoding ascii -Value @('[Match]','Enabled = false','Tasks = false')
+    }
     foreach ($name in $modules) {
         Copy-Item -LiteralPath "$dest/build/bin/$name/release/$name.dll" -Destination "$dir/BepInEx/plugins"
     }
 }
 $hashes.Remove($old)
 Move-Item -LiteralPath "$dest/pair.json" -Destination "$inputs/pair.json"
-Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
-Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.Rooms.dll" -Destination $inputs
+if ($WithoutAdvanced) {
+    $hashes.Remove('BepInEx/plugins/RatLab.Advanced.dll')
+} else {
+    Copy-Item -LiteralPath "$dest/one" -Destination "$dest/missing" -Recurse
+    Move-Item -LiteralPath "$dest/missing/BepInEx/plugins/RatLab.Rooms.dll" -Destination $inputs
+}
 foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$dest/$role/BepInEx/config/ratlab.rooms.cfg" -Encoding ascii -Value @(
         '[Match]','Mode = 0','Room = 0','Layout = 0','Drawing = 0')
 }
 $manifest.scope = 'RatLab.RoomsPair'
+$manifest.withoutAdvanced = $WithoutAdvanced.IsPresent
 $manifest.basePackage = $manifest.package
 $manifest.baseSha256 = $baseDigest
 $manifest.package = $maps.Name
 $manifest.sha256 = $digest
 $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$dest/rooms-pair.json" -Encoding utf8
-& "$PSScriptRoot/run.ps1" -Destination $dest -Scenario All -CheckOnly
+$check = if ($WithoutAdvanced) { 'MapsOnly' } else { 'All' }
+& "$PSScriptRoot/run.ps1" -Destination $dest -Scenario $check -CheckOnly

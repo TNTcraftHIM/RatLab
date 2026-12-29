@@ -13,10 +13,14 @@ public sealed class SokLoc
 
 public static class UiProbe
 {
+    public static byte CableOrder;
+    public static bool RejectNextCableOrder;
+    public static int CableAttempts;
     public static string Click, Hud, Message;
     public static byte[] LocalFrame;
     public static byte ChefSlot;
-    public static GameMessageElement Toast;
+    public static GameMessageElement Toast, PreviousToast;
+    public static int ToastCount;
     public static bool Visible, Expanded, LobbyNote;
     public static int LobbyNoteClears, PanelEnds;
     public static bool ScoutVision;
@@ -71,9 +75,10 @@ namespace BepInEx.Configuration
     public class ConfigFile
     {
         public Dictionary<(string Section, string Key), object> Items = new();
+        public Dictionary<(string Section, string Key), object> Saved = new();
         public ConfigEntry<T> Bind<T>(string category, string key, T initial, object meta)
         {
-            var c = new ConfigEntry<T> { Value = initial };
+            var c = new ConfigEntry<T> { Value = Saved.TryGetValue((category, key), out var stored) ? (T)stored : initial };
             Items.Add((category, key), c);
             return c;
         }
@@ -121,6 +126,7 @@ namespace UnityEngine
     {
         public static void Destroy(Object target, float delay = 0) { }
         public static implicit operator bool(Object o) => o != null;
+        public static T FindAnyObjectByType<T>() where T : Object => TaskScene.Safe as T;
         public static T FindAnyObjectByType<T>(FindObjectsInactive inactive) where T : Object =>
             inactive == FindObjectsInactive.Include ? AudioProbe.Bell as T : null;
         public static T[] FindObjectsByType<T>(FindObjectsSortMode mode) =>
@@ -128,8 +134,12 @@ namespace UnityEngine
             typeof(T) == typeof(CageSpawn) ? CageSpawn.Spots as T[] : TaskScene.Find<T>();
         public static T[] FindObjectsByType<T>(FindObjectsInactive inactive, FindObjectsSortMode mode) =>
             FindObjectsByType<T>(mode);
-        public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays) =>
-            UiProbe.Toast = new GameMessageElement();
+        public static GameMessageElement Instantiate(GameMessageElement prefab, Transform parent, bool worldPositionStays)
+        {
+            UiProbe.ToastCount++;
+            UiProbe.PreviousToast = UiProbe.Toast;
+            return UiProbe.Toast = new GameMessageElement();
+        }
     }
     // Unity applies Euler rotations in Z, X, Y order. Reports omit roll, replicated eyes may include it.
     public struct Quaternion
@@ -181,6 +191,8 @@ namespace UnityEngine
     }
     public class Transform : Object
     {
+        public Transform parent;
+        public string name;
         public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
         public Vector3 TransformVector(Vector3 vector) => vector;
         public Quaternion rotation;
@@ -231,6 +243,7 @@ namespace UnityEngine
     {
         public GameObject(string name = null) { }
         public T AddComponent<T>() where T : new() => new T();
+        public bool activeSelf = true;
         public bool activeInHierarchy = true;
         public int layer;
     }
@@ -418,6 +431,7 @@ namespace Unity.Collections
     {
         private readonly string _value;
         public FixedString64Bytes(string value) => _value = value;
+        public int Length => _value?.Length ?? 0;
         public override string ToString() => _value;
     }
 }

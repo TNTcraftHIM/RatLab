@@ -25,7 +25,7 @@ internal static partial class Scenarios
             StartRound(Time.time);
         }
         // Use the normal opening draw, never the drill override. The fixture picks the first available entry.
-        Pool(ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Hunter);
+        Pool(ChefStyle.Listen, ChefStyle.Scarecrow, ChefStyle.Cloak, ChefStyle.Shepherd, ChefStyle.Hunter);
         Begin();
         var opening = Snapshot(Chef);
         int before = Bus.Sent.Count;
@@ -55,7 +55,7 @@ internal static partial class Scenarios
         Request(4, 0);
         Require(Last(Chef).Style == ChefStyle.Scarecrow && Last(Chef).Wait == 30 &&
             Effects(before, EffectKind.Scarecrow).Length == 4, "the chosen style is usable immediately");
-        CheckGuestChoice(opening, packet.Bytes, confirmed);
+        CheckGuestChoice(opening, packet.Bytes, confirmed, ChefStyle.Scarecrow);
 
         Begin(0);
         Tick(Time.time);
@@ -133,16 +133,26 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == before, "a replacement chef body cannot inherit the previous offer");
 
         Pool(ChefStyle.Listen, ChefStyle.Shepherd, ChefStyle.Hunter);
+        Begin();
+        before = Bus.Sent.Count;
+        Request(4, 4);
+        var three = Effects(before, EffectKind.ChefChoice).Single().Cast;
+        Require(three.X == (int)ChefStyle.Listen && three.Y == (int)ChefStyle.Shepherd && three.Z == (int)ChefStyle.Hunter,
+            "filtering the pool exposes Shepherd and Hunter as distinct alternatives");
+        Request(4, 2);
+        Require(Last(Chef).Style == ChefStyle.Shepherd, "the second slot selects Shepherd with teammates present");
         Begin(1, 1);
+        opening = Snapshot(Chef);
         before = Bus.Sent.Count;
         Request(1, 4);
-        var two = Effects(before, EffectKind.ChefChoice).Single().Cast;
-        Require(two.X == (int)ChefStyle.Listen && two.Y == (int)ChefStyle.Hunter && two.Z == (int)ChefStyle.None,
+        var two = Effects(before, EffectKind.ChefChoice).Single();
+        Require(two.Cast.X == (int)ChefStyle.Listen && two.Cast.Y == (int)ChefStyle.Hunter && two.Cast.Z == (int)ChefStyle.None,
             "a solo rat removes shepherd before drawing two distinct options");
         Request(1, 3);
         Require(Bus.Sent.Count == before + 1, "an empty third slot cannot consume the choice");
         Request(1, 2);
         Require(Last(Chef).Style == ChefStyle.Hunter, "a valid second slot still works after an invalid third slot");
+        CheckGuestChoice(opening, two.Bytes, Snapshot(Chef), ChefStyle.Hunter);
         foreach (var style in new[] { ChefStyle.Listen, ChefStyle.None })
         {
             Pool(style);
@@ -157,7 +167,7 @@ internal static partial class Scenarios
             options[pair.Key].Value = pair.Value;
     }
 
-    private static void CheckGuestChoice(byte[] opening, byte[] offer, byte[] confirmed)
+    private static void CheckGuestChoice(byte[] opening, byte[] offer, byte[] confirmed, ChefStyle second)
     {
         AsGuest(Chef, messages =>
         {
@@ -177,8 +187,11 @@ internal static partial class Scenarios
                 BitConverter.GetBytes(until).CopyTo(invalid, 16);
                 messages.Inject(0, invalid);
             }
+            var unknown = (byte[])offer.Clone();
+            BitConverter.GetBytes((float)ChefStyle.None + 1).CopyTo(unknown, 32);
+            messages.Inject(0, unknown);
             SendSlot(2);
-            Require(messages.Sent.Count == 0, "a peer, wrong body or invalid deadline cannot enable the guest's number keys");
+            Require(messages.Sent.Count == 0, "a peer, wrong body, invalid deadline or unknown style cannot enable the guest's number keys");
             messages.Inject(0, offer);
             SendSlot(2);
             var selection = messages.Sent.Single();
@@ -193,7 +206,7 @@ internal static partial class Scenarios
             messages.Inject(0, offer);
             SendSlot(1);
             Draw();
-            Require(messages.Sent.Count == 1 && UiProbe.Style == (int)ChefStyle.Scarecrow,
+            Require(messages.Sent.Count == 1 && UiProbe.Style == (int)second,
                 "duplicate offers cannot resubmit a choice before or after confirmation");
         }, opening);
         AsGuest(Chef, messages =>

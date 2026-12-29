@@ -10,9 +10,9 @@ internal static partial class Scenarios
 
     private static void CheckRotatingJobs()
     {
-        SeatPlayers(9, 0);
+        SeatPlayers(8, 0);
         EnterLobby(600);
-        // All six unique seats are occupied. Scout is the only repeatable job still enabled.
+        // All five unique seats are occupied. Scout is the only repeatable job still enabled.
         JobSwitch(Job.Wildcard).Value = true;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
         StartRound(600);
@@ -22,7 +22,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).Job == Job.Scout && Last(wildcard).RotationAt == 630 &&
             Last(Chef).RotationAt == 0 && rats.All(rat => Last(rat).Job != Job.Wildcard),
             "only the rotating rat receives a deadline and the wire role is its actual skill");
-        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Strongman }
+        Require(new[] { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer }
             .All(job => rats.Count(rat => Last(rat).Job == job) == 1) && rats.Count(rat => Last(rat).Job == Job.None) == 1,
             "the rotating rat does not steal a unique seat or fill the spare slot");
 
@@ -70,8 +70,11 @@ internal static partial class Scenarios
         Tick(680);
         Tick(690);
         var returning = Last(wildcard);
-        Require(returning.Job == Job.Scout && returning.Energy == 2.5f && returning.Wait == 2,
-            "returning to scout after a ten-second empty slot preserves the minimum spend and remaining cooldown");
+        Require(returning.Job == Job.Scout && returning.Energy == 2.5f && returning.Wait == 0,
+            "a ten-second empty slot preserves the payment and permits spending the remaining reserve");
+        Tick(692);
+        Require(Last(wildcard).Energy == 2.5f && Last(wildcard).Wait == 0,
+            "the borrowed scan can be ready without recharging before the original twelve seconds");
         Tick(695);
         Require(Last(wildcard).Energy == 3 && Last(wildcard).Wait == 0, "a rotated skill recharges at its original rate");
 
@@ -215,8 +218,8 @@ internal static partial class Scenarios
         EnterLobby(785);
         JobSwitch(Job.Glider).Value = true;
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
-        var otherStyles = new[] { "Listen", "Scarecrow", "Shepherd", "Bowler", "Hunter" }
-            .Select(key => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", key)]).ToArray();
+        var otherStyles = JobDraw.Styles.Where(style => style != ChefStyle.Cloak)
+            .Select(style => (ConfigEntry<bool>)_advanced.Config.Items[("Chef", style.ToString())]).ToArray();
         foreach (var style in otherStyles)
             style.Value = false;
         StartRound(785);

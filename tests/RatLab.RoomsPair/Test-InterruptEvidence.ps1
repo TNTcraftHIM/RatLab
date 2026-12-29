@@ -5,19 +5,20 @@ $ErrorActionPreference = 'Stop'
 $folder = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-interrupt-' + [guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption records only. No game has been launched.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$version = '0.0.24'
+$version = '0.0.25'
 $ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
 $rooms = [guid]::NewGuid().ToString('N')
 $count = 0
-foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop') {
+foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') {
     $token='rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$folder/$token-permit" -Value $mode -Encoding ascii
-    $api=if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
-    $target=if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'menu' } else { 'lobby' }
+    $api=if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
+    $target=if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'menu' } else { 'lobby' }
     $same=$target -ceq 'lobby'
     $native=if ($same) { 'GameScreen' } else { 'StartScreen' }
     $offered=$mode -cnotin 'interrupt-bad','interrupt-baddrop'
-    $code=if ($offered) {1000001} else {0}
+    $terrain = $mode.StartsWith('interrupt-terrain')
+    $code=if ($terrain) {333} elseif ($offered) {1000001} else {0}
     $guest = if ($same) { 1 } else { 2 }
     foreach ($role in 'host','one') {
         $invalid = !$offered -and $role -ceq 'host'
@@ -26,10 +27,11 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         $lines=@(
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
-            "$prefix r=0 advancedChannel=ratlab.advanced.v24"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v25"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
             "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
+            if ($terrain) { "$prefix r=1 PASSAGE_WAIT room=5 wire=8 seed=$code theme=2" }
             if ($role -ceq 'host') { "$prefix r=1 INTERRUPT api=$api ready=2 pending=True built=0" }
             "$prefix r=1 OBSERVED screen=$native mask=False visible=False waiting=False sync=False active=False"
             "$prefix r=1 CLEAN to=$target mask=False waiting=False sync=False active=False sameConnection=$same"
@@ -54,12 +56,13 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('OBSERVED screen=','SKIPPED screen=')
             $before.Replace("offered=$offered","offered=$(!$offered)")
             $before.Replace('built=0','built=1')
+            if ($terrain) { $before.Replace('wire=8','wire=2'); $before.Replace('theme=2','theme=1') }
             $before.Replace('mask=False','mask=True')
             $before.Replace('waiting=False','waiting=True')
             $before.Replace('sync=False','sync=True')
             $before.Replace('control=True','control=False')
             $before.Replace('rooms.7.','rooms.6.')
-            $before.Replace('advanced.v24','advanced.v0')
+            $before.Replace('advanced.v25','advanced.v0')
             $before.Replace("version=$version",'version=0.0.0')
             $before.Replace('PASS checks=','FAIL checks=')
             $before.Replace("sameConnection=$same","sameConnection=$(!$same)")
@@ -85,4 +88,4 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         Set-Content -LiteralPath $log -Encoding utf8 -Value $before
     }
 }
-Write-Host "Synthetic only. Four valid scenarios, $count altered evidence records rejected."
+Write-Host "Synthetic only. Six valid scenarios, $count altered evidence records rejected."

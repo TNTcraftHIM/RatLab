@@ -1,5 +1,6 @@
 [Match]
 Enabled = false
+Tasks = false
 SkillSlots = 0
 MoveEmptyCage = false
 ExpandedGoals = false

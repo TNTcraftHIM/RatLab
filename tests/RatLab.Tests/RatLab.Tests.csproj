@@ -11,9 +11,12 @@
     <Compile Include="../../src/*/Rules/*.cs" Link="Rules/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.Advanced/Network/*.cs" Link="Network/%(Filename)%(Extension)" />
     <Compile Include="../../src/RatLab.API/LobbySync.cs" Link="Network/LobbySync.cs" />
+    <Compile Include="../../src/RatLab.API/Caption.cs" Link="Network/Caption.cs" />
+    <Compile Include="../../src/RatLab.API/TextTable.cs" Link="Network/TextTable.cs" />
     <Compile Include="../TestTransport.cs" Link="Transport/TestTransport.cs" />
     <Compile Include="../../extensions/Practice/TrainingRules.cs" Link="TrainingRules.cs" />
-    <EmbeddedResource Include="../../docs/research/party-v23/rooms.csv" LogicalName="party-v23.csv" />
+    <EmbeddedResource Include="../../docs/research/party-v25/rooms.csv" LogicalName="party-v25.csv" />
     <EmbeddedResource Include="../../guide/data/abilities.json" LogicalName="abilities.json" />
+    <EmbeddedResource Include="../../src/RatLab.Advanced/Text/settings.tsv;../../src/RatLab.Advanced/Text/roles.tsv;../../src/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.%(Filename).tsv" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using Unity.Netcode;
 using UnityEngine;
@@ -13,6 +15,8 @@ public static class Round
     private static readonly Dictionary<ulong, int> LastTaunt = new();
     private static GameManager _game;
     private static NetworkManager _host;
+    // 局号只在开局时增加。卸载同样要让调用栈里尚未返回的旧通知失效。
+    private static int _revision;
 
     public static int Id { get; private set; }
     public static event Action<GameManager> Started;
@@ -22,6 +26,17 @@ public static class Round
     public static event Action Ended;
 
     public static bool Active => IsCurrent(GameManager.instance);
+
+    /// <summary>设置页预览所选规则。房主在 Started 中查询本局是否已由其他插件接管整组目标。</summary>
+    public static bool GoalsReplaced(bool preview)
+    {
+        if (!preview && !Active)
+            return false;
+        foreach (var info in Chainloader.PluginInfos.Values)
+            if (info?.Instance is IGoalOverride goals && info.Instance && (preview ? goals.Selected : goals.Active))
+                return true;
+        return false;
+    }
 
     /// <summary>房主查询在线玩家本人拥有并控制的当前角色。各对局模式均可用，无法确认时返回 null。</summary>
     public static PlayerController ControlledPlayer(ulong clientId)
@@ -61,16 +76,19 @@ public static class Round
 
         try
         {
-            // 直接重开可能赶在下一次 LateUpdate 之前。
-            End();
-            if (!Playing(__instance))
-                return;
-
-            _game = __instance;
-            _host = __instance.NetworkManager;
-            _host.OnServerStopped += OnStopped;
-            Id++;
-            Started?.Invoke(__instance);
+            // Ended 可能已经同步开了下一局，或卸载了 API。外层不能再登记一次。
+            int revision = _revision;
+            var errors = End();
+            if (revision == _revision && ReferenceEquals(__instance, GameManager.instance) && Playing(__instance))
+            {
+                _game = __instance;
+                _host = __instance.NetworkManager;
+                _host.OnServerStopped += OnStopped;
+                Id++;
+                _revision++;
+                errors = Dispatch(Started, handler => handler(__instance), errors);
+            }
+            Rethrow(errors);
         }
         finally
         {
@@ -78,36 +96,69 @@ public static class Round
         }
     }
 
-    private static void OnStopped(bool wasHost) => End();
+    private static void OnStopped(bool wasHost) => Rethrow(End());
 
     internal static void Poll(GameManager game)
     {
         if (_game is not null && !IsCurrent(game))
-            End();
+            Rethrow(End());
     }
 
-    private static void End()
+    private static List<Exception> End()
     {
         // 即使 Unity 已销毁原生对象，仍需结清这一次 Started。
         if (_game is null)
-            return;
+            return null;
 
         _host.OnServerStopped -= OnStopped;
         _game = null;
         _host = null;
         LastTaunt.Clear();
         Capture.Reset();
-        Ended?.Invoke();
+        return Dispatch(Ended, handler => handler());
+    }
+
+    // 只向仍属于本局的后续监听器分发。同步调用结束后再把异常交还调用方。
+    private static List<Exception> Dispatch<T>(T listeners, Action<T> invoke, List<Exception> errors = null) where T : Delegate
+    {
+        if (listeners == null)
+            return errors;
+        int revision = _revision;
+        bool ending = _game is null;
+        foreach (T listener in listeners.GetInvocationList())
+        {
+            if (revision != _revision || (!ending && !Active))
+                break;
+            try
+            {
+                invoke(listener);
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                (errors ??= new List<Exception>()).Add(error);
+            }
+        }
+        return errors;
+    }
+
+    private static void Rethrow(List<Exception> errors)
+    {
+        if (errors == null)
+            return;
+        if (errors.Count == 1)
+            ExceptionDispatchInfo.Capture(errors[0]).Throw();
+        throw new AggregateException(errors);
     }
 
     internal static void Shutdown()
     {
         try
         {
-            End();
+            Rethrow(End());
         }
         finally
         {
+            _revision++;
             Started = null;
             Ended = null;
             Taunted = null;
@@ -130,6 +181,6 @@ public static class Round
             return;
 
         LastTaunt[owner] = Time.frameCount;
-        Taunted.Invoke(rat);
+        Rethrow(Dispatch(Taunted, handler => handler(rat)));
     }
 }

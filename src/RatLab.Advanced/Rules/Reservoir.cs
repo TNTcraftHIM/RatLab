@@ -5,7 +5,9 @@ namespace RatLab.Advanced;
 /// <summary>每名玩家每局独立使用。以技能可持续的秒数为单位，从上次状态变化按时间推算。</summary>
 internal sealed class Reservoir
 {
-    public static Reservoir Scout() => new(Balance.ScanSeconds, 1.5f, 1.5f, Tuning.Current.ScoutRest, Tuning.Current.ScoutRecharge);
+    public const float ScoutMinimum = 1.5f;
+    public static Reservoir Scout() => new(Balance.ScanSeconds, ScoutMinimum, ScoutMinimum,
+        Tuning.Current.ScoutRest, Tuning.Current.ScoutRecharge, spendDuringRest: true);
     public static Reservoir Spirit() => new(Balance.SpiritSeconds, 4f, 3f, Tuning.Current.SpiritRest, Tuning.Current.SpiritRecharge);
 
     private readonly float _capacity;
@@ -13,13 +15,15 @@ internal sealed class Reservoir
     private readonly float _minSpend;
     private readonly float _cooldown;
     private readonly float _secondsPerUnit;
+    private readonly bool _spendDuringRest;
     private float _stored;
     private float _startedAt;
     private float _rechargeAt;
 
     public bool Active { get; private set; }
 
-    public Reservoir(float capacity, float minStart, float minSpend, float cooldown, float secondsPerUnit)
+    public Reservoir(float capacity, float minStart, float minSpend, float cooldown, float secondsPerUnit,
+        bool spendDuringRest = false)
     {
         if (capacity <= 0f)
             throw new ArgumentOutOfRangeException(nameof(capacity));
@@ -36,6 +40,7 @@ internal sealed class Reservoir
         _minSpend = minSpend;
         _cooldown = cooldown;
         _secondsPerUnit = secondsPerUnit;
+        _spendDuringRest = spendDuringRest;
     }
 
     public float Left(float now)
@@ -49,7 +54,8 @@ internal sealed class Reservoir
 
     public float Wait(float now)
     {
-        if (Active)
+        // 侦察收招后只暂停回充。够下一次起手时直接用旧储备，离体仍须等满冷却。
+        if (Active || (_spendDuringRest && _stored >= _minStart))
             return 0f;
         float refill = Math.Max(0f, _minStart - _stored) * _secondsPerUnit;
         return Math.Max(0f, _rechargeAt + refill - now);

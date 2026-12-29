@@ -1,0 +1,146 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace RatLab.API;
+
+// 单机练习直接引用 TextTable.cs，房规接口只随联机 API 编译。
+public sealed partial class TextTable
+{
+    /// <summary>保留房规的词条键。说明可带数字和无参数的词条，其他内容保留原文。</summary>
+    public Caption Label(string key, params object[] arguments) => new(this, key, arguments);
+
+    internal bool Has(string key) => _rows.ContainsKey(key);
+    internal bool HasTranslation(string key, string text) => !string.IsNullOrEmpty(text) && Array.IndexOf(_rows[key], text, 1) >= 1;
+    internal string InLanguage(string key, string language) => Cell(key, Column(language));
+    internal IEnumerable<string> Languages
+    {
+        get
+        {
+            for (int i = 1; i < _languages.Length; i++)
+                yield return _languages[i];
+        }
+    }
+}
+
+/// <summary>带词条键的房规标题或说明。用 <see cref="TextTable.Label"/> 创建。</summary>
+public readonly struct Caption
+{
+    internal const int MaxTagLength = 192;
+    private const int MaxArguments = 3;
+    internal readonly string Value;
+    private readonly string _key;
+    private readonly TextTable _table;
+    private readonly object[] _arguments;
+
+    internal Caption(string value) => (Value, _table, _key, _arguments) = (value, null, null, null);
+    internal Caption(TextTable table, string key, object[] arguments)
+    {
+        _table = table;
+        _key = key;
+        _arguments = arguments ?? throw new ArgumentNullException(nameof(arguments));
+        Value = arguments.Length == 0 ? table[key] : table.Format(key, arguments);
+    }
+
+    public override string ToString() => Value;
+
+    // 仅采集时编码。默认表省略表名，附表用稳定名称。只传数字和一层无参数词条。
+    internal string Tag(TextTable primary, bool note = true)
+    {
+        if (_table == null || !ValidName(_table.Name) || !ValidName(_key) || _arguments.Length > (note ? MaxArguments : 0))
+            return null;
+        string token = _table == primary ? _key : _table.Name + ":" + _key;
+        foreach (var item in _arguments)
+        {
+            if (item is Caption child && child.Tag(primary, false) is string nested)
+                token += ",$" + nested;
+            else if (item is byte or int or float or double or decimal)
+            {
+                string argument = Convert.ToString(item, CultureInfo.InvariantCulture);
+                if (!TryNumber(argument, out _))
+                    return null;
+                token += "," + argument;
+            }
+            else
+                return null;
+        }
+        return token.Length <= MaxTagLength ? token : null;
+    }
+
+    private static bool TryNumber(string text, out decimal value)
+    {
+        value = 0;
+        return text.Length <= 16 && decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture, out value) && value.ToString(CultureInfo.InvariantCulture) == text;
+    }
+
+    private static bool ValidName(string value)
+    {
+        if (string.IsNullOrEmpty(value) || value.Length > 128)
+            return false;
+        foreach (char c in value)
+            if (c is not (>= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '_' or '-'))
+                return false;
+        return true;
+    }
+
+    internal static string Localize(Dictionary<string, TextTable> tables, string tag, string original, bool note)
+    {
+        if (string.IsNullOrEmpty(tag) || tag.Length > MaxTagLength)
+            return null;
+        // 大多数行没有参数。只比较已指定的那一行，避免为每个控件拆分和格式化文本。
+        if (tag.IndexOf(',') < 0)
+            return Find(tag, out var source, out var name) && source.HasTranslation(name, original) ? source[name] : null;
+        if (!note)
+            return null;
+        string[] parts = tag.Split(',');
+        if (parts.Length > MaxArguments + 1 || !Find(parts[0], out var table, out var key))
+            return null;
+        var values = new object[parts.Length - 1];
+        var names = new (TextTable Table, string Key)[values.Length];
+        string template = table[key];
+        for (int i = 0; i < values.Length; i++)
+        {
+            // String.Format 容许多余参数。附带本机模板不会使用的参数时保留原文。
+            if (template.IndexOf("{" + i.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal) < 0)
+                return null;
+            string arg = parts[i + 1];
+            if (arg.StartsWith("$", StringComparison.Ordinal))
+            {
+                if (!Find(arg.Substring(1), out names[i].Table, out names[i].Key))
+                    return null;
+            }
+            else if (TryNumber(arg, out decimal number))
+                values[i] = number;
+            else
+                return null;
+        }
+
+        // 只核对指定键对应的译文。不同表里的相同键可以有不同含义。
+        try
+        {
+            foreach (var language in table.Languages)
+                if (Render(language) == original)
+                    return Render(TextTable.Language);
+        }
+        catch (FormatException) { }
+        return null;
+
+        bool Find(string address, out TextTable owner, out string id)
+        {
+            owner = null;
+            int sep = address.IndexOf(':');
+            id = address.Substring(sep + 1);
+            string alias = sep < 0 ? "" : address.Substring(0, sep);
+            return (sep < 0 || ValidName(alias)) && ValidName(id) && tables.TryGetValue(alias, out owner) && owner.Has(id);
+        }
+
+        string Render(string language)
+        {
+            for (int i = 0; i < values.Length; i++)
+                if (names[i].Table != null)
+                    values[i] = names[i].Table.InLanguage(names[i].Key, language);
+            return string.Format(CultureInfo.InvariantCulture, table.InLanguage(key, language), values);
+        }
+    }
+}

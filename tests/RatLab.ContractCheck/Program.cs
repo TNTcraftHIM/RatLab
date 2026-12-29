@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 7),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 74)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 80)
 };
 
 foreach (var item in expected)
@@ -108,10 +108,10 @@ foreach (var item in expected)
         CheckCagePrompt(patches);
         CheckGoalLock(patches);
         CheckServiceGoals(game.MainModule, module, patches);
+        CheckTaskFeatures(game.MainModule, module, patches);
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
-        CheckBowling(game.MainModule, module);
-        CheckStrongman(patches);
+        CheckMoleFood(patches);
         CheckSentry(game.MainModule, module);
         CheckMovement(game.MainModule, patches);
         CheckTraps(patches, module);
@@ -153,7 +153,7 @@ static void CheckLobbySync(ModuleDefinition module)
     Require(panel.Properties.Any(p => p.Name == "ReadOnly" && p.PropertyType.FullName == "System.Boolean" &&
         p.GetMethod is { IsPublic: true, IsStatic: true } && p.SetMethod is not { IsPublic: true }),
         "The Config renderer needs the public, read-only Panel.ReadOnly property.");
-    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.2"),
+    Require(sync.Fields.Any(field => field.Name == "Channel" && field.Constant is "ratlab.lobby.3"),
         "Lobby reporting needs its own named channel.");
     var poll = sync.Methods.Single(m => m.Name == "Poll");
     var close = sync.Methods.Single(m => m.Name == "Close");
@@ -433,8 +433,21 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var cards = plugin.GetType("RatLab.Advanced.ServiceTask");
     var start = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "StartMatch");
     var checkVersions = Calls(start, "System.Boolean RatLab.API.Panel::AllHave(System.String,System.String)", hasThis: false)[0];
-    var draw = Calls(start, "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)", hasThis: false)[0];
-    Require(checkVersions.Offset < draw.Offset, "Check every participant's Advanced version before the custom draw.");
+    // 纯任务和职业局共用 PrepareTasks。按实际调用找入口，不依赖编译器生成的闭包编号。
+    const string draw = "System.Void RatLab.Advanced.ServiceTask::Draw(GameManager,RatLab.Advanced.GoalPool)";
+    var prepare = start.DeclaringType.Methods.Single(m => m.HasBody && m.Body.Instructions.Any(i =>
+        i.Operand is MethodReference called && called.FullName == draw));
+    var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
+        hasThis: false)[0];
+    var routes = Calls(start, prepare.FullName, 2, hasThis: prepare.HasThis);
+    Require(checkVersions.Offset < begin.Offset && routes.All(i => begin.Offset < i.Offset),
+        "Both round types must check every participant's Advanced version before preparing tasks.");
+    var customDraw = Calls(prepare, draw, hasThis: false)[0];
+    var enabled = Calls(prepare, "System.Boolean RatLab.Advanced.HostOptions::get_ExpandedGoals()")[0];
+    Require(enabled.Offset < customDraw.Offset && prepare.Body.Instructions.Any(i =>
+        i.Offset < enabled.Offset && i.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        i.Operand is Instruction skip && skip.Offset > customDraw.Offset),
+        "The shared draw must skip unconfirmed participants before checking the expanded pool.");
     var valid = plugin.GetType("RatLab.Advanced.Session").Methods.Single(m => m.Name == "ValidMatch");
     Calls(valid, "System.Boolean RatLab.Advanced.TaskProgress::Valid(System.Int32)", hasThis: false);
     var receive = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Receive");
@@ -442,7 +455,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(cards.Interfaces.Any(i => i.InterfaceType.FullName == "IGameGoalObject"),
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
-    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003) })
+    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
@@ -459,6 +472,23 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Calls(completed, "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()", 0);
     Calls(completed, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
     const string input = "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
+    var candles = RequireHook(patches, "System.Void CandleInteractable::__rpc_handler_1968221274" + input,
+        "HarmonyPrefix", "TableCandles", hasThis: false);
+    RequireHook(patches, "System.Boolean CandleInteractable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPostfix", "TableCandles");
+    var extinguish = game.GetType("CandleInteractable").Methods.Single(m => m.Name == "ExtinguishServerRpc");
+    Calls(candles.Original, extinguish.FullName);
+    Calls(candles.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false);
+    const string sound = "System.Void CandleInteractable::PlayExtinguishEffectClientRpc()";
+    const string increment = "System.Void ExtinguishCandlesGoal::AddExtinguishedCandleServerRpc(Unity.Netcode.NetworkBehaviourReference)";
+    Calls(extinguish, sound);
+    Calls(extinguish, increment);
+    Calls(candles.Handler, sound);
+    Calls(candles.Handler, increment, 0);
+    Require(candles.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }) &&
+        candles.Original.Body.Instructions.Any(i => i.Operand is MethodReference m &&
+            m.Name == "ReadValueSafe" && m.FullName.Contains("NetworkBehaviourReference")),
+        "The candle handler requires the sender and the original player reference.");
     var microwave = RequireHook(patches, "System.Void MicrowaveTimerInteractable::__rpc_handler_2804497390" + input,
         "HarmonyPostfix", "ServiceGoals", hasThis: false);
     var door = RequireHook(patches, "System.Void BigRotatingDoorInteractable::__rpc_handler_1837078540" + input,
@@ -507,6 +537,65 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var rating = Calls(check, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
     Require(rating.Offset < lookup.Offset && lookup.Offset < player[0].Offset && player[1].Offset < score.Offset &&
         score.Previous?.OpCode.Code == Code.Ldc_I4_1, "Recheck how the original star and goal credit are settled.");
+}
+
+// 这些变体只改线的几何、推瓶耗时与密码提示。原版仍判定颜色、结算酒瓶和比对输入。
+static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Native(string type, string name) => game.GetType(type).Methods.Single(m => m.Name == name);
+    MethodDefinition Local(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    const string guard = "System.Boolean RatLab.Advanced.Plugin::TaskEnabled(RatLab.Advanced.TaskFeatures)";
+    var receive = Local("LocalView", "Receive");
+    var wires = Local("LocalView", "ApplyWires");
+    Calls(receive, wires.FullName, hasThis: false);
+    Calls(receive, "System.Void RatLab.Advanced.WireShuffle::Reset()", hasThis: false);
+    Calls(receive, "System.Void RatLab.Advanced.SafeSum::Reset()", hasThis: false);
+    Calls(receive, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
+    Require(Calls(wires, guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_1 &&
+        Calls(Local("BottleWeight", "get_Grade"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_2 &&
+        Calls(Local("SafeSum", "Apply"), guard, hasThis: false)[0].Previous.OpCode.Code == Code.Ldc_I4_4,
+        "Expected independent cable, bottle and safe feature bits 1, 2 and 4.");
+
+    var colors = game.GetType("CableColor").Fields.Where(f => f.HasConstant).OrderBy(f => Convert.ToInt32(f.Constant));
+    Require(colors.Select(f => $"{f.Name}={f.Constant}").SequenceEqual(new[] { "Red=0", "Blue=1", "Green=2", "Purple=3" }),
+        "WireShuffle indexes its four cable paths by native CableColor.");
+    Calls(wires, "System.Boolean RatLab.Advanced.WireShuffle::Apply(System.Byte)", hasThis: false);
+    var cut = Native("CutCableInteractable", "TryCutCableServerRpc");
+    var check = Calls(cut, "System.Boolean ElectricalBox::IsCorrectCable(CableColor)")[0];
+    Require(LoadsField(check.Previous, "CableColor CutCableInteractable::Cable") &&
+        check.Offset < Calls(cut, "System.Void CutCableInteractable::BitThroughClientRpc(System.Boolean)")[0].Offset &&
+        Native("CutCableInteractable", "BitThroughClientRpc").Body.Instructions.Any(i =>
+            LoadsField(i, "UnityEngine.GameObject CutCableInteractable::BrokenCable")),
+        "Native cutting must check the wire's own color and switch its broken geometry.");
+
+    var duration = RequireHook(patches, "System.Single PushableBottle::get_InteractionTime()", "HarmonyPostfix", "BottleWeight");
+    RequireHook(patches, "System.String PushableBottle::GetText(PlayerController)", "HarmonyPostfix", "BottleWeight");
+    RequireHook(patches, "System.String PushableBottle::GetStatusBarText()", "HarmonyPostfix", "BottleWeight");
+    Require(duration.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+        i.Operand is FieldReference { FullName: "System.Single GameDifficultySettings::PushBottleTime" }) &&
+        Native("PushableBottle", "get_ResetOnStart").Body.Instructions.First().OpCode.Code == Code.Ldc_I4_0,
+        "Bottle time must use the current difficulty and preserve progress across interactions.");
+    Calls(Native("Interactable", "StartTimedInteractionServerRpc"), "System.Boolean Interactable::get_ResetOnStart()");
+    Calls(Native("Interactable", "LateUpdate"), "System.Single Interactable::get_InteractionTime()", 2);
+    Calls(Native("PushableBottle", "CompleteStatusInteraction"),
+        "System.Void PushableBottle::PushBottleServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+
+    var paper = RequireHook(patches, "System.Void PostIt::SetTextClientRpc(System.String,System.Int32[])", "HarmonyPostfix", "SafeSum");
+    var key = RequireHook(patches, "System.String SafeButtonInteractable::GetText(PlayerController)", "HarmonyPostfix", "SafeSum");
+    Calls(paper.Original, "System.Void TMPro.TMP_Text::set_text(System.String)");
+    Calls(paper.Handler, "System.Void RatLab.Advanced.SafeSum::Apply()", hasThis: false);
+    var total = Local("SafeSum", "Total");
+    var append = Local("SafeSum", "Append");
+    Calls(Local("TaskBook", "Refresh"), total.FullName, hasThis: false);
+    Calls(append, total.FullName, hasThis: false);
+    Calls(Local("Restaurant", "ClueHint"), append.FullName, hasThis: false);
+    Calls(key.Handler, append.FullName, hasThis: false);
+    var submit = Calls(Native("SafeButtonInteractable", "CompleteInstantInteraction"),
+        "System.Void SafeInteractable::AddToCodeServerRpc(Unity.Netcode.NetworkBehaviourReference,System.String)")[0];
+    Require(LoadsField(submit.Previous, "System.String SafeButtonInteractable::Number"),
+        "Safe input must still submit the native key digit, independently of the displayed sum.");
 }
 
 static void CheckVictory(MethodDefinition original)
@@ -674,6 +763,10 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
 
 static void CheckChefChoice(ModuleDefinition plugin)
 {
+    var styles = plugin.GetType("RatLab.Advanced.ChefStyle").Fields;
+    Require(styles.Single(f => f.Name == "Hunter").Constant is 4 && styles.Single(f => f.Name == "None").Constant is 5 &&
+        plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "ChefChoice").Constant is 15,
+        "Opening offers use event 15, with 4 for Hunter and 5 for an empty third slot.");
     var entry = plugin.GetType("RatLab.Advanced.Plugin");
     var request = entry.Methods.Single(m => m.Name == "RequestChoice");
     var session = plugin.GetType("RatLab.Advanced.Session");
@@ -698,63 +791,26 @@ static void CheckChefChoice(ModuleDefinition plugin)
         hud.Methods.Single(m => m.Name == "Draw").FullName, hasThis: false);
 }
 
-static void CheckBowling(ModuleDefinition game, ModuleDefinition plugin)
-{
-    var shot = plugin.GetType("RatLab.Advanced.Bowling");
-    var aim = shot.Methods.Single(m => m.Name == "PollAim");
-    foreach (string edge in new[] { "GetSprintStarted", "GetSprint", "GetSprintEnded" })
-        Calls(aim, $"System.Boolean InputController::{edge}()");
-    var action = plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "ActionPressed");
-    Calls(action, aim.FullName, hasThis: false);
-    var release = shot.Methods.Single(m => m.Name == "Release");
-    Calls(shot.Methods.Single(m => m.Name == "Begin"), release.FullName);
-    Calls(release, "System.Void RatPickupInteractable::DropRatServerRpc(" +
-        "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)");
-    Calls(shot.Methods.Single(m => m.Name == "Finish"), "System.Void RatController::StunClientRpc(System.Single)", 2);
-    var move = shot.Methods.Single(m => m.Name == "Move");
-    Calls(plugin.GetType("RatLab.Advanced.Movement").Methods.Single(m => m.Name == "Before"), move.FullName, hasThis: false);
-    Calls(move, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)");
-    // 原版放手先清零速度并收回物权，药瓶必须在放手之后再施加初速度。
-    var pickup = game.GetType("PickUpInteractable");
-    var drop = pickup.Methods.Single(m => m.Name == "Drop");
-    var rpc = pickup.Methods.Single(m => m.Name == "DropServerRpc");
-    Calls(drop, rpc.FullName);
-    const string velocity = "System.Void UnityEngine.Rigidbody::set_linearVelocity(UnityEngine.Vector3)";
-    var reset = Calls(rpc, velocity)[0];
-    var owner = Calls(rpc, "System.Void Unity.Netcode.NetworkObject::RemoveOwnership()")[0];
-    var poison = plugin.GetType("RatLab.Advanced.BowlingPoison");
-    var launch = poison.Methods.Single(m => m.Name == "Throw");
-    Require(reset.Previous?.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Vector3::get_zero()" } &&
-        reset.Offset < owner.Offset && Calls(launch, drop.FullName)[0].Offset < Calls(launch, velocity)[0].Offset,
-        "Bowling must launch the original bottle after Drop clears its velocity and returns ownership.");
-    var hit = poison.Methods.Single(m => m.Name == "Hit");
-    var apply = game.GetType("RatController").Methods.Single(m => m.Name == "PoisonMeClientRpc");
-    var spend = Calls(hit, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
-    Require(spend.Offset < Calls(hit, apply.FullName)[0].Offset && spend.Previous?.OpCode.Code == Code.Sub &&
-        spend.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1, "A hit must consume one use before delivering poison.");
-    var local = Calls(apply, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
-    Require(local.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && local.Next.Next?.OpCode.Code == Code.Ret &&
-        local.Next.Operand is Instruction body && body.Next?.OpCode.Code == Code.Ldc_I4_1 &&
-        body.Next.Next?.Operand is FieldReference { FullName: "System.Boolean RatController::IsPoisoned" },
-        "Only the target's owner should apply poison.");
-}
-
-static void CheckStrongman(List<Hook> patches)
+static void CheckMoleFood(List<Hook> patches)
 {
     var eat = RequireHook(patches, "System.Void RatEatable::IncrementFoodEatenServerRpc(System.UInt64)",
-        "HarmonyPrefix", "Strongman");
-    var effects = eat.Handler.Module.GetType("RatLab.Advanced.FieldEffects");
-    Calls(effects.Methods.Single(m => m.Name == "Play"), "System.Void RatLab.Advanced.Tug::Apply(RatLab.Advanced.Cast)",
-        hasThis: false);
-    Calls(effects.Methods.Single(m => m.Name == "Clear"), "System.Void RatLab.Advanced.Tug::Reset()", hasThis: false);
+        "HarmonyPrefix", "Shepherd");
     Require(eat.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute") &&
         eat.Handler.ReturnType.MetadataType == MetadataType.Void &&
         eat.Handler.Parameters.Any(p => p.Name == "__instance") && eat.Handler.Parameters.Any(p => p.Name == "clientId"),
-        "Strongman must observe the food and the eater without replacing the original score RPC.");
+        "Shepherd must observe the food and the eater without replacing the original score RPC.");
     Calls(eat.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
     Calls(eat.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false);
     Calls(eat.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(eat.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
+    var unique = Calls(eat.Handler, "System.Boolean System.Collections.Generic.HashSet`1<System.UInt64>::Add(!0)")[0];
+    var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::Reduce(System.Double,System.Single)")[0];
+    Require(unique.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()" } &&
+        unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
+        unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&
+        eat.Handler.Body.Instructions.Any(i => i.Offset > unique.Offset && i.Offset < reduce.Offset &&
+            LoadsField(i, "System.Single RatEatable::FoodAmount")),
+        "Only a new food object may shorten the mole's report cooldown by its food amount.");
     var food = eat.Original.DeclaringType;
     var finish = food.Methods.Single(m => m.Name == "FinishEating");
     foreach (string action in new[] { "CompleteInstantInteraction", "CompleteStatusInteraction" })
@@ -827,11 +883,35 @@ static void CheckMovement(ModuleDefinition game, List<Hook> patches)
         return (before, after);
     }
 
-    // 鼠的冲锋和弹起要能跳过原步，厨师受推则要保留原步。追猎只追加实际冲刺消耗。
+    // 拉扯只作用于当前抱鼠的厨师。追猎只追加实际冲刺消耗。
     var rat = Step("RatController", "Movement");
     var chef = Step("ChefController", "ChefMovement");
-    Calls(rat.Before, "System.Boolean RatLab.Advanced.StrongRush::Move(RatController)", hasThis: false);
-    Calls(chef.After, "System.Void RatLab.Advanced.StrongRush::Move(ChefController)", hasThis: false);
+    var plugin = chef.Before.Module;
+    var effects = plugin.GetType("RatLab.Advanced.FieldEffects");
+    var tug = plugin.GetType("RatLab.Advanced.Tug");
+    var pull = tug.Methods.Single(m => m.Name == "Try");
+    var holder = Calls(pull, "System.Boolean RatLab.Advanced.Tug::TryHolder(RatController,ChefController&)", hasThis: false)[0];
+    var emit = Calls(pull,
+        "System.Void RatLab.Advanced.Session::Emit(RatLab.Advanced.Cast,System.Nullable`1<System.UInt64>)",
+        hasThis: false)[0];
+    // 检查读取 OwnerClientId 的对象。传入的鼠和 TryHolder 找到的厨师都继承了同一属性。
+    var recipient = emit.Previous?.Previous?.Previous;
+    int slot = recipient?.OpCode.Code switch
+    {
+        Code.Ldloc_0 => 0,
+        Code.Ldloc_1 => 1,
+        Code.Ldloc_2 => 2,
+        Code.Ldloc_3 => 3,
+        Code.Ldloc or Code.Ldloc_S when recipient.Operand is VariableDefinition variable => variable.Index,
+        _ => -1
+    };
+    Require(plugin.GetType("RatLab.Advanced.EffectKind").Fields.Single(f => f.Name == "Tug").Constant is 12 &&
+        holder.Previous?.Operand is VariableDefinition chefSlot && chefSlot.Index == slot &&
+        emit.Previous?.OpCode.Code == Code.Newobj && emit.Previous.Previous?.Operand is MethodReference { Name: "get_OwnerClientId" },
+        "Tug event 12 must be addressed to the holder's owner.");
+    Calls(effects.Methods.Single(m => m.Name == "Play"), "System.Void RatLab.Advanced.Tug::Apply(RatLab.Advanced.Cast)",
+        hasThis: false);
+    Calls(effects.Methods.Single(m => m.Name == "Clear"), "System.Void RatLab.Advanced.Tug::Reset()", hasThis: false);
     Calls(rat.After, "System.Void RatLab.Advanced.Hunt::SpendSprint(RatController,System.Single)", hasThis: false);
     Calls(chef.Before, "System.Int32 RatLab.Advanced.Hunt::Boost(ChefController)", hasThis: false);
     Calls(chef.Before, "UnityEngine.Vector3 RatLab.Advanced.Tug::Before(ChefController)", hasThis: false);
@@ -918,15 +998,6 @@ static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
         Require(offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
             $"{signature}: the trap interaction must be able to replace the result.");
     }
-    var bite = RequireHook(patches, "System.Void Interactable::StartInteract(PlayerController)", "HarmonyPrefix", "Devour");
-    Require(bite.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
-        bite.Handler.Parameters.Any(p => p.Name == "po") && bite.Handler.Parameters.Any(p => p.Name == "__runOriginal"),
-        "Only explicit eating may replace a native revive start that was not cancelled.");
-    Calls(bite.Handler, "System.Void RatLab.Advanced.Session::RequestMeal(RatLab.Advanced.MealIntent)", hasThis: false);
-    var consume = plugin.GetType("RatLab.Advanced.Devour").Methods.Single(m => m.Name == "Start");
-    Calls(consume, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)");
-    var settle = plugin.GetType("RatLab.Advanced.StrongMeal").Methods.Single(m => m.Name == "Consume");
-    Calls(settle, "System.Void RatController::KillMeServerRpc()");
     var help = Trap("System.Void RatReviveInteractable::CompleteStatusInteraction(PlayerController)", "HarmonyPrefix");
     var place = Trap("System.Void Placeable::CompleteInstantInteraction(PlayerController)", "HarmonyPrefix");
     foreach (var gate in new[] { help, place })

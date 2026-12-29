@@ -196,7 +196,7 @@ internal static partial class Exercises
         SnapView();
     }
 
-    internal static void Reset(Course course, bool counterMouse = false)
+    internal static void Reset(Course course, bool counterMouse = false, TaskFeatures variant = TaskFeatures.None)
     {
         ResetPuppetTarget();
         ClearPracticeBodies();
@@ -229,8 +229,8 @@ internal static partial class Exercises
             if (actor is GhostController && actor.IsOwner)
                 actor.NetworkObject.Despawn();
         }
-        ClearHunterProps();
-        ClearStrengthFood();
+        Mole = null;
+        ClearMoleFood();
         ClearTraps();
         ClearToilets();
         // 离开电脑课时归零原版会话，下一次巡览办公室仍可直接操作键盘。
@@ -375,14 +375,16 @@ internal static partial class Exercises
             FaceRat(Rat, middle - back, _exit + Vector3.up * .12f);
             FaceChef(_chefStart, _doorstep);
         }
-        if (course == Course.Layout)
+        if (course == Course.Layout && variant != TaskFeatures.None)
+            VariantLesson.Begin(variant);
+        else if (course == Course.Layout)
         {
             RoomChecks.PrepareSafeNotes();
             _table = -1;
             NextTable();
         }
-        if (course == Course.Strongman)
-            PrepareStrongman();
+        if (course == Course.Struggle)
+            PrepareStruggle();
         if (course == Course.Escort)
             PrepareEscort();
         if (course == Course.Traps)

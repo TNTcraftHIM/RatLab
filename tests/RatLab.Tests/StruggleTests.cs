@@ -3,46 +3,105 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class StruggleTests
 {
     [Fact]
-    public void TwentyDefaultTugsSpendTheReserveOnePaymentAtATime()
+    public void OrdinaryPressesPullEveryOtherTimeWithoutEverEarningAnEscape()
     {
         var bar = new Struggle();
-        Assert.Equal(20, Struggle.Required);
-        Assert.Equal(100, Struggle.Required * Tuning.Defaults.PullCost);
-        for (int tug = 1; tug <= 20; tug++)
+        for (int press = 1; press <= 100; press++)
         {
-            Assert.Equal(tug == 20, bar.RecordTug(8));
-            Assert.Equal(tug, bar.Count(8));
+            Assert.Equal(press % 2 == 0, bar.NeedsPull(0));
+            Assert.False(bar.RecordPress(0, false));
+            Assert.Equal(press % 2, bar.Count(0));
+        }
+    }
+
+    [Fact]
+    public void EveryFighterSettingEndsOnAFullPullAndClearsTheCompletedCount()
+    {
+        Assert.Equal(10, Struggle.Required);
+        var previous = Tuning.Current;
+        try
+        {
+            for (byte required = 2; required <= 30; required += 2)
+            {
+                Tuning.Current.FighterTugs = required;
+                var bar = new Struggle();
+                for (int press = 1; press <= required; press++)
+                {
+                    Assert.Equal(press % 2 == 0, bar.NeedsPull(8));
+                    Assert.Equal(press == required, bar.WillEscape(8, true));
+                    Assert.False(bar.WillEscape(8, false));
+                    Assert.False(bar.WillEscape(9, true));
+                    Assert.Equal(press - 1, bar.Count(8));
+                    Assert.Equal(press == required, bar.RecordPress(8, true));
+                    Assert.Equal(press % required, bar.Count(8));
+                }
+                Assert.False(bar.NeedsPull(8));
+                Assert.False(bar.RecordPress(8, true));
+                Assert.Equal(1, bar.Count(8));
+            }
+        }
+        finally
+        {
+            Tuning.Current = previous;
         }
     }
 
     [Theory]
-    [InlineData(20, 5, 0, 100)]
-    [InlineData(20, 5, 19, 5)]
-    [InlineData(20, 6, 2, 108)]
-    [InlineData(3, 7, 3, 0)]
-    [InlineData(3, 7, 4, 0)]
-    [InlineData(30, 20, 0, 600)]
-    public void CostCountsOnlyUnpaidTugs(byte required, byte cost, int pulls, int expected)
+    [InlineData(2)]
+    [InlineData(10)]
+    public void BecomingReadyMidPairStillPullsButDoesNotBankEitherPressForTheEscape(byte required)
     {
-        var settings = Tuning.Defaults with { StrongTugs = required, PullCost = cost };
-        Assert.Equal(expected, Struggle.PowerNeeded(settings, pulls));
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.FighterTugs = required;
+            var bar = new Struggle();
+            Assert.False(bar.RecordPress(8, false));
+            Assert.True(bar.NeedsPull(8));
+            Assert.False(bar.WillEscape(8, true));
+            Assert.False(bar.RecordPress(8, true));
+            Assert.Equal(0, bar.Count(8));
+            for (int press = 1; press <= required; press++)
+                Assert.Equal(press == required, bar.RecordPress(8, true));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(8)]
+    [InlineData(9)]
+    public void LosingEligibilityKeepsOnlyTheCurrentPair(int previous)
+    {
+        var bar = new Struggle();
+        for (int i = 0; i < previous; i++)
+            Assert.False(bar.RecordPress(8, true));
+        Assert.False(bar.RecordPress(8, false));
+        Assert.Equal((previous + 1) % 2, bar.Count(8));
+        Assert.Equal(previous == 8, bar.NeedsPull(8));
     }
 
     [Fact]
     public void AChangedHolderCannotInheritOrRecoverThePreviousGrip()
     {
         var bar = new Struggle();
-        for (int i = 0; i < 19; i++)
-            Assert.False(bar.RecordTug(8));
-        Assert.Equal(19, bar.Count(8));
+        for (int i = 0; i < 9; i++)
+            Assert.False(bar.RecordPress(8, true));
+        Assert.Equal(9, bar.Count(8));
+        Assert.True(bar.NeedsPull(8));
         Assert.Equal(0, bar.Count(9));
-        Assert.False(bar.RecordTug(9));
+        Assert.False(bar.NeedsPull(9));
+        Assert.False(bar.RecordPress(9, true));
         Assert.Equal(1, bar.Count(9));
         Assert.Equal(0, bar.Count(8));
-        Assert.False(bar.RecordTug(8));
+        Assert.False(bar.NeedsPull(8));
+        Assert.False(bar.RecordPress(8, true));
         Assert.Equal(1, bar.Count(8));
     }
 }

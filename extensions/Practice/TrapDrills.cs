@@ -13,7 +13,7 @@ internal static partial class Exercises
 
     private static void PrepareTraps()
     {
-        // 复用投手课的空地。夹子正前方留给老鼠，其他陪练站在厨师两侧。
+        // 夹子正前方留给老鼠，其他陪练站在厨师两侧。
         var cook = Floor(_center + Vector3.left * 1.35f);
         // 夹口中心也要落在原版抓取距离内，不能只够到碰撞体的边缘。
         var goal = Floor(cook + Vector3.right * .94f + Vector3.back * .22f);

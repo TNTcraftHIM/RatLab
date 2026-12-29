@@ -15,7 +15,8 @@ internal static class TaskBook
     {
         [$"gamegoal_{ServiceTask.Ovens}_completed"] = "ovens.complete",
         [$"gamegoal_{ServiceTask.Toilets}_completed"] = "toilets.complete",
-        [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete"
+        [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
+        [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -33,7 +34,7 @@ internal static class TaskBook
 
     private static string InitialText(GameGoal goal)
     {
-        if (ServiceTask.IsCustom(goal))
+        if (ServiceTask.IsCustom(goal) || goal == GameGoal.OpenSafe)
             Shown.Remove(goal);
         return "•  ???";
     }
@@ -52,8 +53,12 @@ internal static class TaskBook
             Seating.Site(Restaurant.Layout, 1) is > 0 and not 7)
             return Copy.Format("layout.bell-complete", args[0].Value);
         if (string.Equals(term, "gamegoal_PushBottle_completed", System.StringComparison.OrdinalIgnoreCase) &&
-            Seating.Site(Restaurant.Layout, 12) == 37)
+            Seating.Site(Restaurant.Layout, 12) is 37 or 38)
             return Copy.Format("layout.bottle-complete", args[0].Value);
+        // 只有德语原文把吧台写进了保险箱的完成提示。先改模板，再由原版填入玩家名。
+        if (string.Equals(term, "gamegoal_OpenSafe_completed", System.StringComparison.OrdinalIgnoreCase) &&
+            TextTable.Language == "German" && Seating.Site(Restaurant.Layout, 11) is 34 or 35)
+            return LocCache.FillInCached(term.Translate().Replace("Bartresor", "Tresor"), args);
         return Messages.TryGetValue(term, out string key) ? Copy.Format(key, args[0].Value) : term.Translate(args);
     }
 
@@ -62,13 +67,16 @@ internal static class TaskBook
     private static void Refresh(PlanElement __instance, ref bool ___textCreated)
     {
         var goal = __instance.MyGoal;
-        if (!ServiceTask.IsCustom(goal))
+        bool safe = goal == GameGoal.OpenSafe;
+        if (!safe && !ServiceTask.IsCustom(goal))
             return;
-        int status = ServiceTask.Status(goal);
+        int status = safe ? SafeSum.Total() : ServiceTask.Status(goal);
         if (Shown.TryGetValue(goal, out int last) && status == last)
             return;
         Shown[goal] = status;
         ___textCreated = false;
+        if (safe)
+            return; // 合计只出现在任务书和按键处，短清单不变。
         var screen = GameCanvas.instance ? GameCanvas.instance.GetScreen<GameScreen>() : null;
         if (screen)
             screen.UpdateTodo();
@@ -82,6 +90,7 @@ internal static class TaskBook
             ServiceTask.Ovens => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
+            ServiceTask.Candles => Location.MainRestaurant,
             _ => __result
         };
     }
@@ -98,7 +107,11 @@ internal static class TaskBook
             status = TaskProgress.ToiletsDone;
         if (completed && goal == ServiceTask.Doors)
             status = 9;
+        if (completed && goal == ServiceTask.Candles)
+            status = 3;
         __result = "• " + Caption(goal, status, preferShort && !completed);
+        if (addLocation && goal == ServiceTask.Candles)
+            __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
         if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
             status is 0 or (int)OvenProgress.Idle or 9)
@@ -126,6 +139,10 @@ internal static class TaskBook
         (ServiceTask.Ovens, (int)OvenProgress.Done) => Copy["ovens.ready"],
         (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
         (ServiceTask.Toilets, _) => Toilets(status, brief),
+        (ServiceTask.Candles, 1) => Copy["candles.long"],
+        (ServiceTask.Candles, 2) => Copy["candles.small"],
+        (ServiceTask.Candles, 3) => Copy["candles.ready"],
+        (ServiceTask.Candles, _) => Copy[brief ? "candles.short" : "candles.plan"],
         (ServiceTask.Doors, 8) => Copy["doors.close"],
         (ServiceTask.Doors, >= 10 and <= TaskProgress.DoorMax) => Copy.Format("doors.hold", (status - 10) / 10f),
         (ServiceTask.Doors, 2 or 3 or 9) => Copy["doors.ready"],

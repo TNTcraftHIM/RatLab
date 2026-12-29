@@ -7,14 +7,15 @@ namespace RatLab.Advanced;
 
 // 只用于开局抽签。各端继续读取原版已抽出的任务编号。
 [System.Flags]
-internal enum GoalPool { None = 0, Ovens = 1, Toilets = 2, Doors = 4, All = Ovens | Toilets | Doors }
+internal enum GoalPool { None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, All = Ovens | Toilets | Doors | Candles }
 
 // InitGoals 会缓存一次，扣星后原版又按编号查询一次。两次都要拿到同一个完成者。
 [HarmonyPatch]
 internal sealed class ServiceTask : IGameGoalObject
 {
-    public const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003;
-    private static readonly ServiceTask[] Cards = { new(Ovens), new(Toilets), new(Doors) };
+    public const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003,
+        Candles = (GameGoal)1004;
+    private static readonly ServiceTask[] Cards = { new(Ovens), new(Toilets), new(Doors), new(Candles) };
     private static ServiceGoals _goals;
     private Interactable[] _targets;
     private float _nextScan;
@@ -45,7 +46,7 @@ internal sealed class ServiceTask : IGameGoalObject
         return true;
     }
 
-    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors;
+    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors or Candles;
     private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
 
     // 原版只揭晓头两项未完成任务。直接读清单和完成集合，不改动遍历中的 currentGoals。
@@ -72,6 +73,8 @@ internal sealed class ServiceTask : IGameGoalObject
     private static void GetAllGoals(List<GameGoal> __result)
     {
         ServiceAlerts.Reset();
+        if (!Round.Active)
+            TableCandles.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();
@@ -109,6 +112,8 @@ internal sealed class ServiceTask : IGameGoalObject
             {
                 if (game.ChosenGoalsContains(Toilets))
                     ToiletPair.Prepare();
+                if (game.ChosenGoalsContains(Candles))
+                    TableCandles.TryPrepare(game);
                 _goals = new ServiceGoals();
                 return;
             }
@@ -128,13 +133,16 @@ internal sealed class ServiceTask : IGameGoalObject
             if (!available)
                 return;
             int index = Random.Range(0, ++seen);
-            if (index < hand.Length)
+            // 原版多抽一项作为备用。吹烛只替换星数预算内的主线。
+            if (index < hand.Length && (goal != Candles || slots[index] < game.GoalCountVar.Value))
                 hand[index] = goal;
         }
 
         Offer(Ovens, (pool & GoalPool.Ovens) != 0 && ServiceGoals.CanCook());
         Offer(Toilets, (pool & GoalPool.Toilets) != 0 && ServiceGoals.CanClog());
         Offer(Doors, (pool & GoalPool.Doors) != 0 && ServiceGoals.CanUseDoors());
+        Offer(Candles, (pool & GoalPool.Candles) != 0 && slots[0] < game.GoalCountVar.Value &&
+            TableCandles.TryPrepare(game));
         for (int i = 0; i < hand.Length; i++)
         {
             if (!IsCustom(hand[i]) || (hand[i] == Toilets && !ToiletPair.Prepare()))
@@ -142,6 +150,8 @@ internal sealed class ServiceTask : IGameGoalObject
             _goals ??= new ServiceGoals();
             chosen[slots[i]] = (int)hand[i];
         }
+        if (!game.ChosenGoalsContains(Candles))
+            TableCandles.Reset();
     }
 
     public static int Progress { get; private set; }
@@ -151,6 +161,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Ovens => TaskProgress.Ovens(Progress),
         Toilets => TaskProgress.Toilets(Progress),
         Doors => TaskProgress.Doors(Progress),
+        Candles => TableCandles.Status,
         _ => 0
     };
 
@@ -160,7 +171,10 @@ internal sealed class ServiceTask : IGameGoalObject
         {
             Progress = packed;
             if (Session.Epoch == 0)
+            {
+                TableCandles.Reset();
                 ServiceAlerts.Reset();
+            }
             else
                 ServiceAlerts.Notify();
         }
@@ -177,6 +191,8 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         if (!IsCustom(goal) || !Revealed(goal))
             return null;
+        if (goal == Candles)
+            return TableCandles.Nearest(origin);
         var card = Card(goal);
         if (card._targets == null && !ServiceGoals.ScanDue(ref card._nextScan))
             return null;
@@ -249,6 +265,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Progress = 0;
         ServiceAlerts.Reset();
         ToiletSupply.Reset();
+        TableCandles.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();

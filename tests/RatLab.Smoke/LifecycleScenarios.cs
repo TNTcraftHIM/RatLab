@@ -1,5 +1,7 @@
 using System;
 using System.Reflection;
+using BepInEx;
+using BepInEx.Bootstrap;
 using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
@@ -86,7 +88,32 @@ internal static partial class Scenarios
         Require(taunts == 1 && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 9, "one valid taunt and a live grab ban");
         var toast = UiProbe.Toast;
         GameCanvas.instance.ShowLoadingScreen = true;
+        int notices = UiProbe.ToastCount;
+        Panel.Notify("task result");
+        Panel.Notify("map result");
+        Panel.Notify("task result");
+        Draw();
+        Time.time += 4.1f;
+        Draw();
+        Require(UiProbe.Toast == toast, "no opening result behind a loading screen");
+        GameCanvas.instance.ShowLoadingScreen = false;
+        Draw();
+        toast = UiProbe.Toast;
+        Require(UiProbe.ToastCount == notices + 2 && UiProbe.PreviousToast.MessageText.text == "task result" &&
+            toast.MessageText.text == "map result", "two distinct opening results survive a long load exactly once");
+        Panel.Notify("first");
+        Panel.Notify("second");
+        Draw();
+        toast = UiProbe.Toast;
+        Require(UiProbe.ToastCount == notices + 3 && toast.MessageText.text == "second",
+            "ordinary notifications still replace each other");
+        Panel.Notify("ordinary");
+        Time.time += 4.1f;
+        Draw();
+        Require(UiProbe.Toast == toast, "ordinary notices still expire after four seconds");
+        GameCanvas.instance.ShowLoadingScreen = true;
         Panel.Notify("old round");
+        Panel.Notify("old map");
         Draw();
         Game.StartRound();
         GameCanvas.instance.ShowLoadingScreen = false;
@@ -123,9 +150,159 @@ internal static partial class Scenarios
         Round.Taunted -= Taunted;
     }
 
+    private static void CheckRoundDispatch()
+    {
+        var failure = new InvalidOperationException("round callback");
+        bool SameFailure(Action action)
+        {
+            try
+            { action(); }
+            catch (Exception error) when (ReferenceEquals(error, failure)) { return true; }
+            return false;
+        }
+
+        int prior = Round.Id, started = 0, ended = 0, taunted = 0;
+        void FailStart(GameManager game) => throw failure;
+        void FailEnd() => throw failure;
+        void FailTaunt(RatController rat) => throw failure;
+        void Start(GameManager game) => started = Round.Active && game == Game ? Round.Id : -1;
+        void End() => ended = !Round.Active && Capture.BlockSecondsLeft(Chef.OwnerClientId) == 0 ? Round.Id : -1;
+        void Taunt(RatController rat) => taunted++;
+
+        Round.Started += FailStart;
+        Round.Started += Start;
+        Require(SameFailure(Game.StartRound) && started == prior + 1,
+            "a failing start reaches the caller after the next listener sees the active world");
+        Round.Started -= FailStart;
+        Round.Taunted += FailTaunt;
+        Round.Taunted += Taunt;
+        Require(SameFailure(Runner.TauntServerRpc) && taunted == 1, "a failed taunt callback does not skip its peer");
+        Runner.TauntClientRpc();
+        Require(taunted == 1, "failure does not reset same-frame taunt deduplication");
+        Round.Taunted -= FailTaunt;
+        Round.Taunted -= Taunt;
+        Capture.GuardThisRound();
+        Capture.BlockGrabs(Chef, 2);
+        Round.Ended += FailEnd;
+        Round.Ended += End;
+        Require(SameFailure(Game.StartRound) && ended == prior + 1 && started == prior + 2 && Round.Active,
+            "a failed end still finishes cleanup and announces the new world before propagating");
+
+        var other = new InvalidOperationException("also failed");
+        void Another(GameManager game) => throw other;
+        Round.Started += Another;
+        bool both = false;
+        try
+        { Game.StartRound(); }
+        catch (AggregateException errors)
+        {
+            both = errors.InnerExceptions.Count == 2 && ReferenceEquals(errors.InnerExceptions[0], failure) &&
+                ReferenceEquals(errors.InnerExceptions[1], other);
+        }
+        Require(both && ended == prior + 2 && started == prior + 3, "direct restart preserves both errors in call order");
+        Round.Started -= Another;
+        Round.Started -= Start;
+        Round.Ended -= FailEnd;
+        Round.Ended -= End;
+
+        // These restarts use the very same GameManager and NetworkManager. Only the round changes.
+        int calls = 0;
+        void RestartOnStart(GameManager game)
+        {
+            Round.Started -= RestartOnStart;
+            game.StartRound();
+        }
+        void CountStart(GameManager game) => calls++;
+        Round.Started += RestartOnStart;
+        Round.Started += CountStart;
+        Game.StartRound();
+        Require(calls == 1 && Round.Id == prior + 5, "a nested start cancels the old start's remaining callbacks");
+        Round.Started -= CountStart;
+        void RestartOnTaunt(RatController rat) => Game.StartRound();
+        Round.Taunted += RestartOnTaunt;
+        Round.Taunted += Taunt;
+        Runner.TauntServerRpc();
+        Require(taunted == 1 && Round.Id == prior + 6, "a taunt cannot cross a nested restart");
+        Round.Taunted -= RestartOnTaunt;
+        Runner.TauntServerRpc();
+        Require(taunted == 2, "the new world accepts its own same-frame taunt");
+        Round.Taunted -= Taunt;
+
+        void RestartOnEnd()
+        {
+            Round.Ended -= RestartOnEnd;
+            Game.StartRound();
+        }
+        ended = 0;
+        Round.Ended += RestartOnEnd;
+        Round.Ended += End;
+        Game.StartRound();
+        Require(ended == 0 && Round.Active && Round.Id == prior + 7, "nested end cannot clean up or double-start its successor");
+        Round.Ended -= End;
+        Net.StopServer();
+        Net.IsHost = true;
+        Require(!Round.Active, "the single nested world ends on server stop");
+        RequireNoListeners(typeof(NetworkManager), Net);
+        RequireNoListeners(typeof(Round));
+    }
+
+    private sealed class GoalPlugin : BaseUnityPlugin, IGoalOverride
+    {
+        public bool Selected { get; set; }
+        public bool Active { get; set; }
+    }
+
+    private static void CheckGoalOverride()
+    {
+        const string id = "example.fixedgoals";
+        var goals = new GoalPlugin { Selected = true };
+        var roles = MatchOption("Enabled");
+        var tasks = MatchOption("Tasks");
+        var wires = MatchOption("ShuffleCables");
+        var saved = (roles.Value, tasks.Value, wires.Value);
+        Chainloader.PluginInfos.Add(id, new PluginInfo { Instance = goals });
+        try
+        {
+            SeatPlayers(1, 1);
+            roles.Value = tasks.Value = wires.Value = true;
+            ReportTaskVersions(Panel.Version);
+            Require(Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
+                "a selected goal override is only a preview in the lobby");
+            // A missing acknowledgement keeps the ordinary role roster and task settings.
+            StartRound(Time.time + 1);
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.Cables,
+                "unconfirmed goals cannot suppress restaurant settings");
+
+            ReportTaskVersions(Panel.Version);
+            goals.Active = true;
+            int sent = Bus.Sent.Count;
+            Game.StartRound();
+            GameCanvas.instance.SetScreen<GameScreen>();
+            Tick(Time.time + 1);
+            Draw();
+            Require(Round.GoalsReplaced(preview: false) && Bus.Sent.Count == sent &&
+                UiProbe.LocalFrame == null && UiProbe.CableOrder == 0 && roles.Value && tasks.Value && wires.Value,
+                "confirmed goals suspend both features for this round without changing the presets");
+            goals.Active = goals.Selected = false;
+            ReportTaskVersions(Panel.Version);
+            StartRound(Time.time + 1);
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.Cables,
+                "returning to ordinary goals restores both presets");
+        }
+        finally
+        {
+            Chainloader.PluginInfos.Remove(id);
+            (roles.Value, tasks.Value, wires.Value) = saved;
+        }
+        Require(!Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
+            "no persistent override after plugin removal");
+    }
+
     // Run last, after the original Config has been removed. The API must still see world changes.
     private static void CheckLifecycle()
     {
+        if (_advanced != null)
+            CheckGoalOverride();
         CheckRoundEvents();
         SeatPlayers(4, 4);
         StartRound(Time.time + 1, TugDrill, ChefStyle.Listen);
@@ -160,6 +337,8 @@ internal static partial class Scenarios
 
         SeatPlayers(4, 4);
         Game.StartRound();
+        CheckRoundDispatch();
+        Game.StartRound();
         Runner.Grab(Chef);
         Runner.Grab(Chef);
         Require(Runner.pickup.grabs == 2, "an unguarded API leaves both native calls alone");
@@ -176,9 +355,23 @@ internal static partial class Scenarios
 
         var failure = new InvalidOperationException("round shutdown");
         Round.Ended += () => throw failure;
+        int cleaned = 0;
+        Round.Ended += () => cleaned++;
         ExpectCallbackFailure(() => Invoke(_api, "OnDestroy"), failure);
         Game.StartRound();
-        Require(!Round.Active && !Harmony.HasAnyPatches(Panel.Id), "a failing listener cannot prevent API shutdown");
+        Require(cleaned == 1 && !Round.Active && !Harmony.HasAnyPatches(Panel.Id),
+            "a failing listener cannot prevent a later cleanup or API shutdown");
+        RequireNoListeners(typeof(Round));
+        RequireNoListeners(typeof(NetworkManager), Net);
+
+        _api = Load("API");
+        Game.StartRound();
+        int activeId = Round.Id;
+        Round.Ended += () => Invoke(_api, "OnDestroy");
+        Round.Ended += () => cleaned++;
+        Game.StartRound();
+        Require(cleaned == 1 && !Round.Active && Round.Id == activeId && !Harmony.HasAnyPatches(Panel.Id),
+            "unloading during end cancels the pending start and remaining callbacks");
         RequireNoListeners(typeof(Round));
         RequireNoListeners(typeof(NetworkManager), Net);
     }

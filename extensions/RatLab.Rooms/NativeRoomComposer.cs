@@ -16,16 +16,28 @@ internal static class NativeRoomComposer
         int yaw, params Vector3[] moreDoors) => Assemble(root, source, sourceDoor, destinationDoor, yaw, moreDoors, false, false);
 
     internal static GameObject BuildAnnex(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
-        Vector3 second, bool passage) =>
-        Assemble(root, source, sourceDoor, destinationDoor, 0, new[] { second }, false, false, passage);
+        Vector3 second, int passageRoom)
+    {
+        bool turned = passageRoom is 4 or 5;
+        if (turned)
+        {
+            // 房间转半圈时先反推两处源门，世界中的办公室门和储藏室门保持原位。
+            var twiceCenter = Vector3.Scale(source.center, new Vector3(2, 0, 2));
+            sourceDoor = twiceCenter - sourceDoor;
+            second = twiceCenter - second;
+        }
+        return Assemble(root, source, sourceDoor, destinationDoor, turned ? 180 : 0, new[] { second },
+            false, false, passageRoom);
+    }
 
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
         Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link, bool mouseOnly) =>
         Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor, link }, true, mouseOnly);
 
     private static GameObject Assemble(Transform root, Bounds source, Vector3 sourceDoor, Vector3 destinationDoor,
-        int yaw, Vector3[] moreDoors, bool kitchenPassage, bool mouseOnly, bool passage = false)
+        int yaw, Vector3[] moreDoors, bool kitchenPassage, bool mouseOnly, int passageRoom = 0)
     {
+        bool passage = passageRoom != 0;
         var group = new GameObject(Prefix + "Native room");
         group.SetActive(false);
         try
@@ -48,7 +60,7 @@ internal static class NativeRoomComposer
             int visuals = 0, solids = 0;
 
             // 中间地板铺满整个房间，墙面、门洞和踢脚线单独沿外围放置。
-            Perimeter(origin, source, doors, clear, mouseOnly, ref visuals, ref solids);
+            Perimeter(origin, source, doors, clear, mouseOnly, passage && yaw == 180, ref visuals, ref solids);
             // 这里是两间厨房之间的第三个出口。门旁的架子和物品要一起搬，不能按门洞截掉一半。
             if (kitchenPassage && clear.RemoveAll(b => b.Contains(new Vector3(-5, 1.57f, -10))) != 1)
                 throw new InvalidOperationException("Kitchen shelf slot not found.");
@@ -80,6 +92,8 @@ internal static class NativeRoomComposer
 
             if (kitchenPassage)
                 MoveShelves(origin, nodes);
+            if (passageRoom == 3)
+                ArrangeSortingRoom(origin, nodes);
             int lights = NativeRoomLights.Build(group.transform, source, sourceDoor, destinationDoor, yaw);
             group.SetActive(true);
             Debug.Log($"[RatLab.Rooms] Native {sourceDoor} -> {destinationDoor}, yaw {yaw}: " +
@@ -158,6 +172,49 @@ internal static class NativeRoomComposer
             Object.Destroy(group);
             throw;
         }
+    }
+
+    // 货架下沿离地约 32 cm。两排对齐办公室门，鼠能直穿，厨师可绕两侧或在架间横切。
+    // 坐标沿用原储藏室。架上的罐头、袋装食品、箱子和节日礼物各有独立的根，需跟随整排转动。
+    private static void ArrangeSortingRoom(Transform origin, Dictionary<Transform, Transform> nodes)
+    {
+        var turn = Quaternion.Euler(0, 90, 0);
+        bool north = false, south = false;
+        int chairs = 0;
+        foreach (var (source, copy) in nodes)
+        {
+            if (source.parent && !source.parent.GetComponent<SetActiveBasedOnTheme>())
+                continue;
+            var p = source.position;
+            if (source.name is "chair_v2 (31)" or "chair_v2 (32)")
+            {
+                // 同一摞椅子移向东墙，给右侧保留完整通道。
+                copy.position = origin.TransformPoint(p + new Vector3(.35f, 0, .10f));
+                chairs++;
+                continue;
+            }
+            if (p.y is < .1f or > 3.2f)
+                continue;
+            Vector3 pivot, target;
+            if (p.x is > -2.34f and < -1.20f && p.z is > -21.20f and < -19.23f)
+            {
+                pivot = new Vector3(-1.770f, 0, -20.224f);
+                target = new Vector3(-1.48f, 0, -17.02f);
+                north |= source.name == "stellingkast (2)";
+            }
+            else if (p.x is > .76f and < 1.86f && p.z is > -20.68f and < -18.87f)
+            {
+                pivot = new Vector3(1.310f, 0, -19.774f);
+                target = new Vector3(-1.48f, 0, -19.42f);
+                south |= source.name == "stellingkast (9)";
+            }
+            else
+                continue;
+            copy.SetPositionAndRotation(origin.TransformPoint(target + turn * (p - pivot)),
+                origin.rotation * turn * source.rotation);
+        }
+        if (!north || !south || chairs != 2)
+            throw new InvalidOperationException("Missing sorting room shelves or chairs.");
     }
 
     // 全部坐标为原厨房世界坐标。只变换副本的静态根，食品和节日礼物保持相对架子的原始姿态。
@@ -275,7 +332,7 @@ internal static class NativeRoomComposer
     }
 
     private static void Perimeter(Transform origin, Bounds source, List<Vector3> doors, List<Bounds> clear,
-        bool mouseOnly, ref int visuals, ref int solids)
+        bool mouseOnly, bool turned, ref int visuals, ref int solids)
     {
         var lo = source.min;
         var hi = source.max;
@@ -372,6 +429,14 @@ internal static class NativeRoomComposer
                 return true;
             var size = new Vector3(1.65f, 3.1f, 1.65f) +
                 new Vector3(Mathf.Abs(outward.x), 0, Mathf.Abs(outward.z)) * .37f;
+            // 仅调整转向副本。备货间避开旁侧整架货物，值班室多清掉出口处的盆栽和地上酒瓶。
+            if (turned && center == new Vector3(-3, 0, -22))
+                size.x = 1.30f;
+            if (turned && center == new Vector3(-13, 0, 2))
+            {
+                center.x += .75f;
+                size.x += 1.50f;
+            }
             clear.Add(new Bounds(center + Vector3.up * 1.57f, size));
             return true;
         }

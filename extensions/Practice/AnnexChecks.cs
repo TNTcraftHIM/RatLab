@@ -9,7 +9,7 @@ namespace RatLab.Practice;
 
 internal static partial class RoomChecks
 {
-    private static IEnumerator CheckAnnexRoutes()
+    private static IEnumerator CheckAnnexRoutes(int passage = 0)
     {
         if (!Room.HasArg("-ratlab-verify") || !Room.Silent || !Round.Active)
         {
@@ -38,29 +38,38 @@ internal static partial class RoomChecks
         var alarm = bell.AlertTransform.position;
         int rings = bell.RingTimesVar.Value;
         var before = bell.CompletedBy;
+        bool Untouched() => !RoomStations.Bell && NativeAnnex.Spot == -1 && bell && bell.IsSpawned &&
+            Near(bell.transform.position, home.position) && Quaternion.Angle(bell.transform.rotation, home.rotation) < .1f &&
+            Near(alarm, bell.AlertTransform.position) && bell.RingTimesVar.Value == rings && bell.CompletedBy == before;
         Check("annex original vent walls are solid at the proposed door centers", AnnexGates(false));
         GameObject previous = null;
         try
         {
             DrillInput.Move = Vector2.zero;
-            Room.Select(Course.Annex);
+            int initial = passage == 0 ? 0 : passage - 1;
+            AnnexLab.Select(initial, 0);
             yield return Delay(.6f);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < (passage == 0 ? 2 : 1); i++)
             {
                 if (i != 0)
                 {
                     AnnexLab.Select(i, 0);
                     yield return Delay(.6f);
                 }
-                int index = AnnexLab.Index;
-                if (Room.Current != Course.Annex || index != i)
+                int index = passage == 0 ? AnnexLab.Index : passage;
+                if (Room.Current != Course.Annex || AnnexLab.Index != initial + i)
                 {
-                    Check($"annex draw {i} available (got {index}, course {Room.Current})", false);
+                    Check($"annex draw {initial + i} available (got {AnnexLab.Index}, course {Room.Current})", false);
                     yield break;
                 }
                 var trim = GameObject.Find("RatLab · Native doorways");
                 Check($"annex {index} replaces the preceding doorways", !previous && trim);
                 previous = trim;
+                if (passage != 0)
+                {
+                    Check($"passage {passage} keeps the original bell and alarm", Untouched());
+                    CheckPassagePieces(passage);
+                }
                 Check($"annex {index} both openings clear at mouse and chef height", AnnexGates(true));
                 Check($"annex {index} both original grilles stay spawned without blocking the shortcut", NetworkIntact() &&
                     grilles.All(g => g.Item.GetComponentsInChildren<Collider>(true).All(c => !c.enabled) &&
@@ -75,6 +84,8 @@ internal static partial class RoomChecks
                 AnnexLab.SwitchSide();
                 yield return Delay(.4f);
                 yield return WalkAnnex(index, Exercises.Chef);
+                if (index == 3)
+                    yield return WalkAnnex(index, Exercises.Chef, weave: true);
                 AnnexLab.Focus();
                 yield return Delay(.4f);
                 var start = NativeDoorways.Store + Vector3.right * 1.45f;
@@ -84,8 +95,36 @@ internal static partial class RoomChecks
                 AnnexLab.SwitchSide();
                 yield return Delay(.4f);
                 Check($"annex {index} mouse keeps the selected entrance", LayoutDrills.Standing(Exercises.Mice[0], start, .16f));
-                yield return CheckAnnexJump(index == 1);
-                yield return AnnexBell(index, bell);
+                if (passage != 0)
+                    Check($"passage {passage} returns without claiming the bell", Untouched());
+                else
+                {
+                    yield return CheckAnnexJump(index == 1);
+                    yield return AnnexBell(index, bell);
+                }
+            }
+            // 实走专项各自从指定房间开始。这里从第二间继续按 G，检查跨过两类房间时的铃位与按键。
+            if (passage == 0)
+            {
+                for (int room = 3; room <= 5; room++)
+                {
+                    AnnexLab.Next();
+                    yield return Delay(.4f);
+                    var rat = Exercises.Mice[0];
+                    var feet = rat.CharacterController.transform.position;
+                    AnnexLab.Bell();
+                    Check($"annex cycle reaches room {room} and Y leaves rat and native bell alone",
+                        Room.Current == Course.Annex && AnnexLab.Index + 1 == room && Untouched() &&
+                        !AnnexLab.Lesson.Hint.Contains("Y ") && Near(feet, rat.CharacterController.transform.position));
+                }
+                Room.Select(Course.Annex);
+                yield return Delay(.4f);
+                Check("annex retry keeps room five and original bell", AnnexLab.Index == 4 && Untouched());
+                AnnexLab.Next();
+                yield return Delay(.4f);
+                Check("annex cycle returns to first room with a different bell seat", Room.Current == Course.Annex &&
+                    AnnexLab.Index == 0 && RoomStations.Bell == bell && NativeAnnex.Spot is 1 or 2 &&
+                    Near(bell.transform.position, NativeAnnex.BellPoint(0, NativeAnnex.Spot)));
             }
         }
         finally
@@ -160,12 +199,12 @@ internal static partial class RoomChecks
         return Verify(NativeDoorways.Office, Vector3.back) && Verify(NativeDoorways.Store, Vector3.right);
     }
 
-    private static IEnumerator WalkAnnex(int index, PlayerController actor)
+    private static IEnumerator WalkAnnex(int index, PlayerController actor, bool weave = false)
     {
         var chef = actor as ChefController;
         var rat = actor as RatController;
         string who = chef ? "chef" : "rat";
-        string id = $"annex-{index}-{who}";
+        string id = $"annex-{index}-{who}" + (weave ? "-weave" : "");
         if (!actor.CanControlCharacter() || actor.HeldObject || (chef && chef.HeldRat) ||
             (rat && (!rat.InFirstPersonVar.Value || rat.IsStunnedOrDead() || rat.IsHeldByChef)))
         {
@@ -193,6 +232,9 @@ internal static partial class RoomChecks
         for (int pass = 0; pass < 2; pass++)
         {
             bool back = pass == 1;
+            int racks = 0;
+            if (index >= 3)
+                points = PassageWalk(index, office, storage, chef, back, weave);
             for (int leg = 1; leg < points.Length; leg++)
             {
                 int i = back ? points.Length - 1 - leg : leg;
@@ -245,6 +287,14 @@ internal static partial class RoomChecks
                         longestAir = Mathf.Max(longestAir, air);
                         Record(0, NativeDoorways.Office, Vector3.back, current);
                         Record(1, NativeDoorways.Store, Vector3.right, current);
+                        if (index == 3 && rat && cc.isGrounded && cc.bounds.max.y < .31f &&
+                            Mathf.Abs(current.x + 9) < .15f)
+                        {
+                            if (Mathf.Abs(current.z + 11.02f) < .1f)
+                                racks |= 1;
+                            if (Mathf.Abs(current.z + 13.42f) < .1f)
+                                racks |= 2;
+                        }
                         previous = current;
                         if (!actor.CanControlCharacter() || actor.IsStuck || (rat && (rat.GetCurrentTeleport() || rat.IsHeldByChef)) ||
                             low < -.06f || high > .21f || peak > .17f || air > 9)
@@ -284,6 +334,8 @@ internal static partial class RoomChecks
                     yield break;
                 }
             }
+            if (index == 3 && rat)
+                Check($"{id} return={back} walks under both shelves", racks == 3);
         }
         Room.Trace($"{id} outward={string.Join(",", outward)} inbound={string.Join(",", inbound)} " +
             $"steps={steps} feet={low:F4}..{high:F4} maxStep={peak:F4}");

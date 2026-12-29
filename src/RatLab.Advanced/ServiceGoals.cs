@@ -103,6 +103,9 @@ internal sealed class ServiceGoals : System.IDisposable
                     return false;
                 finishedBy = Current(_toilets.LastDropper);
                 return true;
+            case ServiceTask.Candles:
+                finishedBy = Current(TableCandles.Last);
+                return TableCandles.Done;
             case ServiceTask.Doors:
                 if (_doors == null && ScanDue(ref _nextDoorScan))
                     _doors = FindDoors();

@@ -8,7 +8,9 @@ function Get-GoalsInputs {
         'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1',
         'RatLab.LocalPair/host.ini.example','RatLab.LocalPair/one.ini.example',
         'RatLab.LocalTrio/TrioIsolation.cs','RatLab.LocalTrio/TrioPaths.ps1',
-        'RatLab.GoalsPair/Fixture.ps1','RatLab.GoalsPair/Check-PairEvidence.ps1'
+        'RatLab.GoalsPair/Fixture.ps1','RatLab.GoalsPair/Check-PairEvidence.ps1',
+        'RatLab.GoalsPair/Check-NativeEvidence.ps1','RatLab.GoalsPair/Check-CandleEvidence.ps1',
+        'RatLab.GoalsPair/run.ps1'
     )
     $files += @(Get-ChildItem -LiteralPath $PSScriptRoot -Filter '*.cs' -File | ForEach-Object { "RatLab.GoalsPair/$($_.Name)" })
     $hashes = @{}
@@ -18,7 +20,10 @@ function Get-GoalsInputs {
 
 function Get-GoalsSettings([string]$Role) {
     $values = Get-TrioSettings "$PSScriptRoot/../RatLab.LocalPair/$Role.ini.example"
-    $values['Match/ExpandedGoals'] = if ($Role -eq 'host') { 'true' } else { 'false' }
+    $values['Match/Enabled'] = 'false'
+    foreach ($key in 'Tasks','Puzzles','ShuffleCables','BottleWeight','SafeSum','ExpandedGoals') {
+        $values["Match/$key"] = if ($Role -eq 'host') { 'true' } else { 'false' }
+    }
     if ($Role -eq 'host') {
         foreach ($key in 'GoalLock','GoalOvens','GoalToilets','GoalDoors') { $values["Match/$key"] = 'true' }
         $values['Match/GoalLockSeconds'] = '3'
@@ -34,12 +39,12 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         throw 'Unexpected linked staging files.'
     }
     $manifest = Get-Content -LiteralPath "$dest/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-    if ($manifest.scope -cne 'Expanded24' -or $meta.pluginVersion -cne '0.0.24' -or
-        $meta.package -cnotin 'RatLab-v24-Update.zip','RatLab-v24.zip' -or
+    if ($manifest.scope -cne 'Expanded25' -or $meta.pluginVersion -cne '0.0.25' -or
+        $meta.package -cnotin 'RatLab-v25-Update.zip','RatLab-v25.zip' -or
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or
         (Get-FileHash -LiteralPath "$root/bin/RatLab.LocalPair/release/RatLab.LocalPair.dll").Hash -cne $manifest.probe) {
-        throw 'Wrong v24 archive or probe. Prepare a fresh fixture.'
+        throw 'Wrong v25 archive or probe. Prepare a fresh fixture.'
     }
     $digest = & "$PSScriptRoot/../RatLab.LocalPair/prepare.ps1" -Package $manifest.archive -CheckPackage
     if ($digest -ne $meta.sha256) { throw 'Archive changed.' }

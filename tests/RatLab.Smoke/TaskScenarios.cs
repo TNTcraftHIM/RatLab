@@ -19,6 +19,27 @@ internal static partial class Scenarios
             "the original computer keeps both its native question cache and its addition result");
     }
 
+    private static void CheckMixedQuestions()
+    {
+        var computer = new Computer();
+        static bool Product(ComputerPuzzle p) => p.InputA is >= 2 and <= 9 && p.InputB is >= 2 and <= 9 &&
+            p.GetText() == $"{p.InputA}x{p.InputB} = ?" && p.Result == p.InputA * p.InputB;
+        static bool Division(ComputerPuzzle p) => p.InputB is >= 2 and <= 9 && p.Result is >= 2 and <= 9 &&
+            p.GetText() == $"{p.InputA}/{p.InputB} = ?" && p.InputA == p.InputB * p.Result;
+        var native = new[] { ("3+12 = ?", 15), ("12-3 = ?", 9), ("?+3 = 12", 9) };
+        for (int count = 1; count <= 6; count++)
+        {
+            computer.Count = count;
+            computer.GeneratePuzzles();
+            var group = computer.Puzzles.Take(5).ToArray();
+            var others = group.Where(p => !Product(p) && !Division(p)).Select(p => (p.GetText(), p.Result)).ToArray();
+            Require(computer.Puzzles.Count == count && group.Count(Product) == 1 &&
+                group.Count(Division) == (count == 1 ? 0 : 1) && others.Distinct().Count() == others.Length &&
+                others.All(native.Contains) && (count < 6 || Product(computer.Puzzles[5])),
+                $"the {count}-question computer mixes distinct solvable expressions and keeps every answer exact");
+        }
+    }
+
     private static void CheckTaskVariants()
     {
         EnterLobby(Time.time + 1);
@@ -36,23 +57,13 @@ internal static partial class Scenarios
         Require(Last(Chef).Layout == 3078 && Last(Runner).Layout == 3078 && Last(Chef).TrapMeters == 0,
             "the last wall combination and altar open on both teams with traps enabled");
 
-        var computer = new Computer();
-        computer.GeneratePuzzles();
-        static bool IsProduct(ComputerPuzzle p) => p.InputA is >= 2 and <= 9 && p.InputB is >= 2 and <= 9 &&
-            p.GetText() == $"{p.InputA}x{p.InputB} = ?" && p.Result == p.InputA * p.InputB;
-        var expected = new[] { ("3+12 = ?", 15), ("12-3 = ?", 9), ("?+3 = 12", 9) };
-        Require(computer.Puzzles.Count == 4 && computer.Puzzles.Count(IsProduct) == 1 &&
-            expected.All(pair => computer.Puzzles.Count(p => p.GetText() == pair.Item1 && p.Result == pair.Item2) == 1),
-            "all four displayed expressions agree with their server answers after the stored switch changes");
-        computer.Count = 1;
-        computer.GeneratePuzzles();
-        var only = computer.Puzzles.Single();
-        Require(IsProduct(only),
-            "one-question difficulty still gets a solvable multiplication and drops the old questions");
+        CheckMixedQuestions();
+        var layoutFrame = Snapshot(Fighter);
         AsGuest(Fighter, messages =>
         {
             CheckOriginalQuestions();
             Require(Decode<Frame>(UiProbe.LocalFrame).Layout == 3078, "a late guest can display the largest legal layout");
+            CheckCompletionText(messages, layoutFrame);
         });
 
         EnterLobby(Time.time + 1);
@@ -73,6 +84,52 @@ internal static partial class Scenarios
             "the disabled trap feature leaves native stun and activation intact until the next opening draw");
 
         CheckServiceTasks();
+    }
+
+    private static void CheckCompletionText(Unity.Netcode.CustomMessagingManager messages, byte[] layoutFrame)
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        screen.InitializePlanElements();
+        Require(screen.TodoRefreshes == 1 && screen.InitialText == "•  ???",
+            "the real plan transpiler refreshes the short list before hiding the initial safe title");
+        Require(Ovens.GetGoalLocation() == Location.Multiple && Toilets.GetGoalLocation() == Location.RestRoom &&
+            Doors.GetGoalLocation() == Location.Kitchen && GameGoal.OpenSafe.GetGoalLocation() == Location.Bar,
+            "the custom cards keep their own locations without rewriting the original safe location");
+        var frame = (byte[])layoutFrame.Clone();
+        string original = SokLoc.instance.CurrentLanguage;
+        const string name = "Bartresor 7";
+        try
+        {
+            S.Terms["label_game_goals_left"] = "[amount] left";
+            S.Terms["gamegoal_pushbottle_completed"] = "[name] hat eine teure Flasche vom Barregal geschoben!";
+            // Each group of 32 layouts has the same equipment. Include the untouched map and both moves of each object.
+            foreach (var (plan, safe, bottle) in new[] { (0, 0, 0), (1, 33, 36), (33, 35, 37), (65, 34, 36), (97, 35, 38), (129, 33, 38) })
+            {
+                BitConverter.GetBytes(plan << 3).CopyTo(frame, 104);
+                messages.Inject(0, frame);
+                SokLoc.instance.CurrentLanguage = "German";
+                S.Terms["gamegoal_opensafe_completed"] = "[name] hat den Bartresor geöffnet!";
+                screen.ShowGoalCompletedMessage(GameGoal.OpenSafe, 2, name);
+                string noun = safe is 34 or 35 ? "Tresor" : "Bartresor";
+                Require(screen.CompletedText == $"{name} hat den {noun} geöffnet!" && screen.RemainingText == "2 left",
+                    $"safe site {safe} changes the German location only before inserting the player name");
+                screen.ShowGoalCompletedMessage(GameGoal.PushBottle, 3, name);
+                string expected = bottle is 37 or 38 ? $"{name} knocked over an expensive wine bottle!" :
+                    $"{name} hat eine teure Flasche vom Barregal geschoben!";
+                Require(screen.CompletedText == expected && screen.RemainingText == "3 left",
+                    $"bottle site {bottle} drops the shelf reference only when moved and leaves the task count intact");
+                SokLoc.instance.CurrentLanguage = "English";
+                S.Terms["gamegoal_opensafe_completed"] = "[name] opened the safe!";
+                screen.ShowGoalCompletedMessage(GameGoal.OpenSafe, 4, name);
+                Require(screen.CompletedText == $"{name} opened the safe!" && screen.RemainingText == "4 left",
+                    $"non-German safe completion remains the original sentence at site {safe}");
+            }
+        }
+        finally
+        {
+            SokLoc.instance.CurrentLanguage = original;
+            S.Terms.Clear();
+        }
     }
 
     private static void CheckServiceTasks()
@@ -134,7 +191,9 @@ internal static partial class Scenarios
             Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
         }
         CheckGoalChoices();
+        CheckCandles();
         CheckServiceAdmission();
+        CheckIndependentTasks();
         CheckMissingTargets(male, east);
         CheckOvenAlerts();
         CheckToiletTask(male, female, paper);
@@ -195,31 +254,34 @@ internal static partial class Scenarios
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝" }) &&
-            UiProbe.Toggles.Values.All(v => v) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "the disabled master still allows presetting the three independent tasks");
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛" }) &&
+            UiProbe.Toggles.Values.SequenceEqual(new[] { true, true, true, false }) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
+            "the disabled master still allows presetting four independent tasks without silently enabling candles");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
-        BackToPage("地图与任务");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/3")),
+        BackToPage("原版任务增强");
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/4")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
         Require(Draw("两台微波炉同时运转") && Draw("厨房门留缝") && UiProbe.Toggles.Values.All(v => !v) &&
             UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "all switches off is an explicit original-only preset");
-        BackToPage("地图与任务");
+        Require(Draw("两桌吹烛") && MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/4")),
+            "the candle option is independent and can be the only candidate");
+        BackToPage("原版任务增强");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.All(v => v) && !master.Value &&
+        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(new[] { true, true, true, false }) &&
+            !MatchOption("GoalCandles").Value && !master.Value &&
             !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
         Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
-        BackToPage("地图与任务");
+        BackToPage("原版任务增强");
         Require(Draw("恢复本页默认") && master.Value && !MatchOption("GoalOvens").Value && !walls.Value &&
             MatchOption("ShuffleRitual").Value && !MatchOption("GoalLock").Value,
             "the parent reset restores its own controls and leaves both child pages intact");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value, "restore the original all-enabled pool");
-        BackToPage("地图与任务");
+        Require(Draw("恢复本页默认") && MatchOption("GoalOvens").Value, "restore the three previously enabled candidates");
+        BackToPage("原版任务增强");
         walls.Value = true;
     }
 
@@ -326,7 +388,7 @@ internal static partial class Scenarios
 
     private static void BeginServiceRound(params GameGoal[] goals) => OpenServiceRound(goals, RatLab.API.Panel.Version);
 
-    private static void OpenServiceRound(GameGoal[] goals, string lastVersion)
+    private static void ReportTaskVersions(string lastVersion)
     {
         EnterLobby(Time.time + 1);
         string version = RatLab.API.Panel.Version;
@@ -341,8 +403,13 @@ internal static partial class Scenarios
             Bus.Inject(id, packet, TestProtocol.Lobby);
         }
         Draw();
+    }
+
+    private static void OpenServiceRound(GameGoal[] goals, string lastVersion)
+    {
+        ReportTaskVersions(lastVersion);
         Game.SetGoals(goals);
-        StartRound(Time.time + 1);
+        StartSession(Time.time + 1, MatchOption("Enabled").Value ? Phase.Match : Phase.Tasks);
         Game.InitGoals();
         SettleService();
     }

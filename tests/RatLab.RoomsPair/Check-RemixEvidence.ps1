@@ -10,10 +10,9 @@ $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 $single=$mode -cmatch '^[a-f][01]$'
 $capture=$mode -cmatch '^capture-(d|e|f|open|drop)$'
-if (!$single -and !$capture -and $mode -cnotin 'remix','reconnect','missing-remix','advanced-conflict') { throw 'Unrecognized map case.' }
+if (!$single -and !$capture -and $mode -cnotin 'remix','reconnect','missing-remix') { throw 'Unrecognized map case.' }
 $missing=$mode -ceq 'missing-remix'
-$advanced=$mode -ceq 'advanced-conflict'
-$live=!$missing -and !$advanced
+$live=!$missing
 $rounds=if ($mode -cin 'remix','reconnect'){2}else{1}
 $layout=if ($single){[int]$mode[0]-[int][char]'a'}else{4}
 if ($capture) {
@@ -210,7 +209,6 @@ foreach ($role in 'host','one') {
     $modules[$role]=$Matches
     $selected=if ($role -ceq 'host'){3}else{0}
     $choice=if ($role -ceq 'host'){$layout+1}else{0}
-    $adv=$role -ceq 'host' -and $advanced
     foreach ($r in 1..$rounds) {
         $detached=$mode -ceq 'reconnect' -and $r -eq 1
         $slot=if ($capture -and $layout -eq 4){0}elseif ($single){[int][string]$mode[1]}else{2-$r}
@@ -224,8 +222,8 @@ foreach ($role in 'host','one') {
             }
             $guestId=[uint64]$Matches.id
         }
-        $null=Read-TrialRecord " r=$r TRIAL case=$mode module=$module mode=$selected room=0 layout=$choice advanced=$adv reset=False$"
-        if ($role -ceq 'host' -and !$advanced) {
+        $null=Read-TrialRecord " r=$r TRIAL case=$mode module=$module mode=$selected room=0 layout=$choice advanced=False reset=False$"
+        if ($role -ceq 'host') {
             $offer=Read-TrialRecord " r=$r OFFER "
             if ($offer -cnotmatch ' OFFER mode=3 bytes=6 seed=(?<seed>\d{1,6})$') {throw 'Malformed proposal.'}
             $offeredSeed=[int]$Matches.seed
@@ -233,17 +231,12 @@ foreach ($role in 'host','one') {
                 [Math]::Floor($offeredSeed/12)%2+1 -ne $theme){throw 'Wrong proposal.'}
         } elseif (@($lines -cmatch " r=$r OFFER ").Count) { throw 'Unexpected proposal.' }
         $null=Read-TrialRecord " r=$r OK expected game, roles and activation$"
-        if (!$advanced) {$null=Read-TrialRecord " r=$r OK cards on native game screen$"}
+        $null=Read-TrialRecord " r=$r OK cards on native game screen$"
         $null=Read-TrialRecord " r=$r OK both peers agree on map, stations, players, cards$"
         $world=(Read-TrialRecord " r=$r identity=") -replace '^.* identity=', ''
         $worlds["$role-$r"]=$world
         if ($live) {Assert-RemixEvidence}
-        elseif ($advanced) {
-            $record=Read-TrialRecord " r=$r ADVANCED "
-            if ($record -cnotmatch ' ADVANCED active=True epoch=(?<epoch>[1-9]\d*) map=False stars=4$' -or
-                $world -cnotmatch "^advanced/$($Matches.epoch)\|0:\d+\|1:\d+$" -or @($lines -cmatch " r=$r (LIVE|FOOD|EAT|SCORE|END) ").Count){throw 'Expected exclusive Advanced session.'}
-            Assert-TrialOrder @(" r=$r TRIAL "," r=$r ADVANCED "," r=$r identity="," r=$r RELEASE "," r=$r RETURN ")
-        } else {
+        else {
             if ($world -cnotmatch '^native\|0:\d+\|1:\d+\|[A-Za-z]+(?:,[A-Za-z]+){4}\|-?\d+,-?\d+,-?\d+\|-143,130,290\|-535,23,-769$' -or
                 @($lines -cmatch " r=$r (LIVE|WALK|TRACK|PRESS|BELL|END|SCORE|FOOD|EAT) ").Count){throw 'Fallback must preserve the original restaurant.'}
             foreach ($wall in 2,3) {$null=Read-TrialRecord " r=$r GATE wall=wall_ventilation_hole \($wall\) rays=18 threshold=0$"}

@@ -14,11 +14,11 @@ internal sealed class SkillOptions
     {
         private readonly string _title, _lead;
         private readonly ConfigEntry<int> _entry;
-        private readonly int _initial, _min, _max, _scale;
+        private readonly int _initial, _min, _max, _scale, _step;
         private readonly Action<byte> _set;
 
         internal Slider(ConfigFile config, string key, string title, byte initial, int min, int max,
-            int scale, Action<byte> set = null, string lead = null)
+            int scale, Action<byte> set = null, string lead = null, int step = 1)
         {
             _title = title;
             _lead = lead;
@@ -26,6 +26,7 @@ internal sealed class SkillOptions
             _min = min;
             _max = max;
             _scale = scale;
+            _step = step;
             _set = set;
             _entry = config.Bind(set == null ? "Match" : "Skills", key, (int)initial, new ConfigDescription(
                 scale == 10 ? Text.Format("skill.tenths", Text[title]) : Text[title], new AcceptableValueRange<int>(min, max)));
@@ -38,21 +39,22 @@ internal sealed class SkillOptions
                 _entry.Value = _initial;
         }
 
-        internal byte Value => (byte)Math.Max(_min, Math.Min(_max, _entry.Value));
+        // 格斗家的门槛以按键次数存储，手填奇数只计完整的两次一组。
+        internal byte Value => (byte)(_min + (Math.Max(_min, Math.Min(_max, _entry.Value)) - _min) / _step * _step);
         internal void Read() => _set(Value);
 
         internal void Draw(Panel panel, bool reset)
         {
             if (_lead != null)
-                panel.Note(Text[_lead]);
+                panel.Note(Text.Label(_lead));
             int shown = reset ? _initial : Value;
-            int value = panel.Step(Text[_title], shown, _min, _max, _scale);
+            int value = panel.Step(Text.Label(_title), shown, _min, _max, _scale);
             if (value != shown || (reset && Changed))
-                _entry.Value = value;
+                _entry.Value = shown + Math.Sign(value - shown) * _step;
         }
     }
 
-    internal readonly Slider Watch, ThrowStun, Shove;
+    internal readonly Slider Watch;
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
     private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
@@ -63,9 +65,9 @@ internal sealed class SkillOptions
     internal SkillOptions(ConfigFile config)
     {
         Slider Bind(string key, string title, byte initial, int min, int max, Action<byte> set, int scale = 1,
-            bool rebalanced = false, string lead = null)
+            bool rebalanced = false, string lead = null, int step = 1)
         {
-            var setting = new Slider(config, key, title, initial, min, max, scale, set, lead);
+            var setting = new Slider(config, key, title, initial, min, max, scale, set, lead, step);
             _synced.Add(setting);
             if (rebalanced)
                 _rebalanced.Add(setting);
@@ -73,9 +75,6 @@ internal sealed class SkillOptions
         }
 
         Watch = new Slider(config, nameof(Plugin.WatchTenths), "chef.watch", Sentry.DefaultWatchTenths, 2, 20, 10);
-        ThrowStun = new Slider(config, nameof(Plugin.ThrowStunTenths), "chef.throw-stun", BowlingRules.DefaultStunTenths, 10, 60, 10);
-        Shove = new Slider(config, nameof(Plugin.ShoveTenths), "skill.push-distance",
-            RushRules.DefaultShoveTenths, RushRules.MinShoveTenths, RushRules.MaxShoveTenths, 10);
 
         _rats[Job.Trickster] = new[]
         {
@@ -93,7 +92,9 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.FighterCd), "skill.fighter-cd",
                 _values.FighterCd, 5, 120, n => _values.FighterCd = n),
             Bind(nameof(Tuning.Stamina), "skill.stamina",
-                _values.Stamina, 1, 15, n => _values.Stamina = n)
+                _values.Stamina, 1, 15, n => _values.Stamina = n),
+            Bind(nameof(Tuning.FighterTugs), "skill.escape", _values.FighterTugs,
+                Tuning.FighterTugsMin, Tuning.FighterTugsMax, n => _values.FighterTugs = n, step: 2)
         };
         _rats[Job.Puppeteer] = new[]
         {
@@ -104,19 +105,6 @@ internal sealed class SkillOptions
                 n => _values.PuppetDrainTenths = n, 10),
             Bind(nameof(Tuning.PuppetCd), "skill.puppet-cd",
                 _values.PuppetCd, Tuning.PuppetCdMin, Tuning.PuppetCdMax, n => _values.PuppetCd = n)
-        };
-        _rats[Job.Strongman] = new[]
-        {
-            Bind(nameof(Tuning.StrongCd), "skill.strong-cd",
-                _values.StrongCd, Tuning.StrongCdMin, Tuning.StrongCdMax, n => _values.StrongCd = n),
-            Bind(nameof(Tuning.StrongCost), "skill.strong-cost",
-                _values.StrongCost, Tuning.StrongCostMin, Tuning.StrongCostMax, n => _values.StrongCost = n),
-            Shove,
-            Bind(nameof(Tuning.PullCost), "skill.pull-cost",
-                _values.PullCost, Tuning.PullCostMin, Tuning.PullCostMax,
-                n => _values.PullCost = n, lead: "job.strongman.tug"),
-            Bind(nameof(Tuning.StrongTugs), "skill.escape",
-                _values.StrongTugs, 1, 30, n => _values.StrongTugs = n)
         };
         _rats[Job.Scout] = new[]
         {
@@ -182,7 +170,6 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.RecallWindupTenths), "skill.recall-windup",
                 _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10, lead: "chef.return")
         };
-        _chefs[ChefStyle.Bowler] = new[] { ThrowStun };
         _chefs[ChefStyle.Hunter] = new[]
         {
             Bind(nameof(Tuning.HuntSeconds), "skill.hunt-time",
@@ -221,7 +208,7 @@ internal sealed class SkillOptions
     {
         if (!_rebalanced.Exists(s => s.Changed))
             return;
-        panel.Note(Text["skill.rebalance-scope"]);
+        panel.Note(Text.Label("skill.rebalance-scope"));
         if (panel.Button(Text["skill.rebalance"]))
             foreach (var setting in _rebalanced)
                 setting.Restore();
@@ -233,17 +220,7 @@ internal sealed class SkillOptions
             slider.Draw(panel, reset);
     }
 
-    internal void Rat(Panel panel, Job job)
-    {
-        string key = Words.JobKey(job);
-        Page(panel, _rats[job], job == Job.Strongman ? Text.Format(key, Strongman.MealSeconds) : Text[key]);
-        if (job != Job.Strongman)
-            return;
-        int needed = Struggle.PowerNeeded(Snapshot());
-        panel.Note(needed > Tuning.MaxPower
-            ? Text.Format("skill.tug-limit", needed, Tuning.MaxPower)
-            : Text.Format("skill.rush-note", needed));
-    }
+    internal void Rat(Panel panel, Job job) => Page(panel, _rats[job], Text.Label(Words.JobKey(job)));
 
     internal void Chef(Panel panel, ChefStyle style)
     {
@@ -251,19 +228,19 @@ internal sealed class SkillOptions
         switch (style)
         {
             case ChefStyle.Cloak:
-                panel.Note(Text.Format(key, CloakRules.Cooldown));
+                panel.Note(Text.Label(key, CloakRules.Cooldown));
                 return;
             case ChefStyle.Shepherd:
-                panel.Note(Text.Format(key, ShepherdSwap.Seconds));
-                panel.Note(Text.Format("chef.mole-food", Shepherd.MealReduction));
+                panel.Note(Text.Label(key, ShepherdSwap.Seconds));
+                panel.Note(Text.Label("chef.mole-food", Shepherd.MealReduction));
                 return;
         }
-        Page(panel, _chefs[style], Text[key]);
+        Page(panel, _chefs[style], Text.Label(key));
         if (style == ChefStyle.Hunter)
-            panel.Note(Text.Format("skill.hunt-note", HuntRules.MaxTier));
+            panel.Note(Text.Label("skill.hunt-note", HuntRules.MaxTier));
     }
 
-    private static void Page(Panel panel, Slider[] entries, string note)
+    private static void Page(Panel panel, Slider[] entries, Caption note)
     {
         panel.Note(note);
         bool reset = panel.Button(Text["page.reset"]);

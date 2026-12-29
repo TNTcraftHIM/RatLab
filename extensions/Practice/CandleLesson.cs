@@ -41,13 +41,9 @@ internal sealed class CandleLesson : IGameGoalObject
             if (!c.IsSpawned || !c.isActiveAndEnabled || !c.IsOnVar.Value ||
                 !c.GetComponentsInChildren<Collider>().Any(h => h.enabled) || !ids.Add(c.NetworkObjectId))
                 continue;
-            var parent = c.transform.parent;
-            if (!parent)
-                continue;
-            if (parent.name.StartsWith("ReadyTable_2p", System.StringComparison.Ordinal))
-                lesson.Targets.Add(c, DiningTable.Small);
-            else if (parent.parent && parent.parent.name == "BigTable")
-                lesson.Targets.Add(c, DiningTable.Long);
+            var table = TableCandles.Table(c);
+            if (table != DiningTable.Neither)
+                lesson.Targets.Add(c, table);
         }
         int small = lesson.Targets.Values.Count(t => t == DiningTable.Small);
         int large = lesson.Targets.Count - small;

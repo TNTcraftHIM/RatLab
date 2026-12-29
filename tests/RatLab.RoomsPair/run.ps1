@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [ValidateSet('All','Both','Missing','Drawings','MissingDrawing','GuestMap','MissingGuestMap','PlayerMaps','Combo','ComboMissing',
+                 'Terrain','Terrain1','Terrain2','Terrain3','Terrain4','Terrain5','Mix','MapsOnly','TerrainReturn','TerrainDrop','MissingChallenge','NativeBell',
                  'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
                  'Capture','CaptureD','CaptureE','CaptureF','CaptureOpen','CaptureDrop')][string]$Scenario = 'All',
@@ -24,6 +25,10 @@ if (!$version -or $manifest.scope -cne 'RatLab.RoomsPair' -or $manifest.pluginVe
     throw 'Unexpected rooms fixture or game version.'
 }
 $plugins = @('API','Config','Advanced','QoL','MapLoader','Rooms','RoomsPair') | ForEach-Object { "BepInEx/plugins/RatLab.$_.dll" }
+if ($manifest.withoutAdvanced -isnot [bool] -or $manifest.withoutAdvanced -ne ($Scenario -eq 'MapsOnly')) {
+    throw 'MapsOnly requires a fresh -WithoutAdvanced fixture. All other scenarios require the complete package.'
+}
+if ($manifest.withoutAdvanced) { $plugins = @($plugins | Where-Object { $_ -cne 'BepInEx/plugins/RatLab.Advanced.dll' }) }
 $core = @($manifest.hashes.Keys -cmatch '^BepInEx/core/[\w.-]+\.dll$')
 $fixed = @('Rat Game.exe','UnityPlayer.dll','UnityCrashHandler64.exe','winhttp.dll','doorstop_config.ini',
     'Rat Game_Data/Managed/Assembly-CSharp.dll','Rat Game_Data/Managed/SokLoc.dll')
@@ -46,7 +51,14 @@ function Test-RoomsEndpoint([string]$Role, [string]$Subdir) {
         if ((Get-FileHash -LiteralPath "$dir/$file").Hash -cne $manifest.hashes[$file]) { throw "Changed fixture $Subdir/$file" }
     }
     $advanced = "$dir/BepInEx/config/ratlab.advanced.cfg"
-    if ((Get-TrioSettings $advanced)['Match/Enabled'] -ne 'false') { throw "Advanced must be disabled on $Subdir." }
+    if ($manifest.withoutAdvanced) {
+        if (Test-Path -LiteralPath $advanced) { throw "Unexpected Advanced config on $Subdir." }
+    } else {
+        $settings = Get-TrioSettings $advanced
+        if ($settings['Match/Enabled'] -ne 'false' -or $settings['Match/Tasks'] -ne 'false') {
+            throw "Both roles and tasks must start disabled on $Subdir."
+        }
+    }
     $rooms = "$dir/BepInEx/config/ratlab.rooms.cfg"
     if ($missing) {
         if (Test-Path -LiteralPath $rooms) { throw 'Unexpected Rooms config on guest with missing module.' }
@@ -58,7 +70,7 @@ function Test-RoomsEndpoint([string]$Role, [string]$Subdir) {
     }
 }
 function Invoke-RoomsCase([string]$Mode) {
-    $folders = @{ host='host'; one=$(if ($Mode -cin 'missing','missing-remix','missing-drawing','missing-guest-map','combo-missing') { 'missing' } else { 'one' }) }
+    $folders = @{ host='host'; one=$(if ($Mode -cin 'missing','missing-remix','missing-drawing','missing-guest-map','combo-missing','missing-challenge') { 'missing' } else { 'one' }) }
     foreach ($role in 'host','one') { Test-RoomsEndpoint $role $folders[$role] }
     if ($Mode -cin 'guest-map','missing-guest-map','player-maps') {
         $fixtures = if ($Mode -ceq 'player-maps') { 'ScreenedHatch.room','SplitDining.room' } else { 'First.room','Second.room' }
@@ -69,7 +81,7 @@ function Invoke-RoomsCase([string]$Mode) {
             }
         }
     }
-    if ($Mode -cin 'guest-map','missing-guest-map','player-maps' -or $Mode.StartsWith('interrupt-')) {
+    if ($Mode -cin 'guest-map','missing-guest-map','player-maps','advanced-conflict','missing-challenge' -or $Mode.StartsWith('interrupt-')) {
         foreach ($folder in $folders.Values) {
             if (Test-Path -LiteralPath "$target/$folder/BepInEx/config/RatLab/Layouts/Practice.room") {
                 throw "Existing layout left untouched in $folder. Use a fresh isolated fixture."
@@ -122,11 +134,20 @@ function Invoke-RoomsCase([string]$Mode) {
 foreach ($case in 'Bad','BadDrop','Return','Drop') {
     if ($Scenario -in 'Interrupt',$case) { Invoke-RoomsCase ('interrupt-' + $case.ToLowerInvariant()) }
 }
+if ($Scenario -in 'Interrupt','TerrainReturn') { Invoke-RoomsCase 'interrupt-terrain' }
+if ($Scenario -in 'Interrupt','TerrainDrop') { Invoke-RoomsCase 'interrupt-terraindrop' }
 if ($Scenario -in 'Capture','CaptureD') { Invoke-RoomsCase 'capture-d' }
 if ($Scenario -in 'Capture','CaptureE') { Invoke-RoomsCase 'capture-e' }
 if ($Scenario -in 'Capture','CaptureF') { Invoke-RoomsCase 'capture-f' }
 if ($Scenario -eq 'CaptureOpen') { Invoke-RoomsCase 'capture-open' }
 if ($Scenario -eq 'CaptureDrop') { Invoke-RoomsCase 'capture-drop' }
+foreach ($room in 1..5) {
+    if ($Scenario -in 'Terrain',"Terrain$room") { Invoke-RoomsCase "terrain-$room" }
+}
+if ($Scenario -eq 'MapsOnly') { Invoke-RoomsCase 'maps-only' }
+if ($Scenario -eq 'Mix') { Invoke-RoomsCase 'mix' }
+if ($Scenario -eq 'NativeBell') { Invoke-RoomsCase 'native-bell' }
+if ($Scenario -eq 'MissingChallenge') { Invoke-RoomsCase 'missing-challenge' }
 if ($Scenario -eq 'Combo') { Invoke-RoomsCase 'combo' }
 if ($Scenario -eq 'ComboMissing') { Invoke-RoomsCase 'combo-missing' }
 if ($Scenario -eq 'Drawings') { Invoke-RoomsCase 'drawings' }

@@ -79,8 +79,6 @@ internal static class ShepherdSwap
         var rat = _rat;
         double deadline = _until;
         Close();
-        Bowling.InterruptSwap(rat, null);
-        StrongRush.InterruptSwap(rat, null);
         rat.MoveToCageClientRpc(ratPoint, rat.FirstPersonCameraPosition.rotation);
         if (chef.IsOwner)
             chef.TeleportTo(chefPoint, chef.CharacterController.transform.rotation);

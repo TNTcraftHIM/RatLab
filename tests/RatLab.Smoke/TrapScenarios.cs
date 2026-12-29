@@ -125,6 +125,19 @@ internal static partial class Scenarios
         SeatPlayers(3, 3);
         StartRound(Time.time + 1, new Job[3], ChefStyle.Listen);
         var help = Fighter.Revive;
+        var ordinary = Scout.Revive;
+        Require(!ordinary.CanBeInteractedBy(Runner), "a healthy teammate has no rescue action");
+        Scout.RatStateVar.Value = RatController.RatState.Dead;
+        Require(!ordinary.CanBeInteractedBy(Runner), "a corpse has no teammate rescue action");
+        Scout.RatStateVar.Value = RatController.RatState.Stunned;
+        Require(ordinary.CanBeInteractedBy(Runner) && !ordinary.CanBeInteractedBy(Scout) && ordinary.InteractionTime == 1,
+            "ordinary stun rescue remains a one-second action for another rat");
+        ordinary.StartInteract(Runner);
+        ordinary.Advance(.5f);
+        Require(ordinary.IsTimingVar.Value && ordinary.Revives == 0, "an ordinary rescue waits for the complete bar");
+        ordinary.Advance(.5f);
+        Require(ordinary.Revives == 1 && !Scout.IsStunnedOrDead() && !ordinary.IsTimingVar.Value,
+            "an ordinary rescue revives the original target once");
         new Mousetrap().Hit(Fighter);
         Fighter.RatStateVar.Value = RatController.RatState.Normal;
         SokLoc.instance.CurrentLanguage = "English";

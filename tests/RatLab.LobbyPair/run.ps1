@@ -64,10 +64,15 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $room = Get-TrioSettings $qol
     $isHost = $Role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
+    $presses = if ($isHost) { 10 } else { 6 }
     $seats = if ($isHost) { 12 } else { 9 }
-    if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Traps'] -ne "$(!$isHost)" -or
+    if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
+        $settings['Match/Puzzles'] -ne "$isHost" -or $settings['Match/ShuffleCables'] -ne "$(!$isHost)" -or
+        $settings['Match/BottleWeight'] -ne "$(!$isHost)" -or $settings['Match/SafeSum'] -ne "$(!$isHost)" -or
+        $settings['Match/Traps'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
-        $settings['Skills/Scarecrow'] -ne "$seconds" -or $room['Room/Players'] -ne "$seats") {
+        $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
+        $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }
 }

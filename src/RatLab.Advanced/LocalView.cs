@@ -12,10 +12,11 @@ internal static class LocalView
         GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
         GameManager.instance.CurrentGameResult.Value == GameResult.None;
-    private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase == Phase.Match && Playing;
+    private static bool CurrentRound => _epoch != 0 && _epoch == Session.Epoch && _state.Phase != Phase.Off && Playing;
     internal static bool InMatch => CurrentRound && Time.unscaledTime - _receivedAt < 1.6f;
+    internal static bool HasRoles => InMatch && _state.Phase == Phase.Match;
     internal static double GoalLockUntil => CurrentRound ? _state.GoalLockUntil : 0;
-    private static bool AcceptInput => InMatch &&
+    private static bool AcceptInput => HasRoles &&
         GameCanvas.instance && !GameCanvas.instance.ShowLoadingScreen &&
         GameCanvas.instance.CurrentScreen is GameScreen && InputController.instance;
 
@@ -25,11 +26,15 @@ internal static class LocalView
         CloakSound.Reset();
     }
 
+    internal static bool ApplyWires() => Plugin.TaskEnabled(TaskFeatures.Cables) &&
+        WireShuffle.Apply((byte)(1 + Session.Epoch % 23));
+
     public static void Receive(Frame frame)
     {
-        Shepherd.Receive(frame);
-        ServiceTask.Receive(frame.Phase == Phase.Match ? frame.TaskProgress : 0);
-        if (frame.Phase != Phase.Match)
+        if (frame.Phase != Phase.Tasks)
+            Shepherd.Receive(frame);
+        ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
+        if (frame.Phase == Phase.Off)
         {
             ChefChoice.Dismiss();
             _state = default;
@@ -38,16 +43,25 @@ internal static class LocalView
             Tuning.Current = Tuning.Defaults;
             ResetCloak();
             Puppet.Release();
+            PuppetLook.Reset();
             NativeHud.Reset();
             FieldEffects.Clear();
+            WireShuffle.Reset();
+            SafeSum.Reset();
             Restaurant.Apply(0);
             return;
         }
         Tuning.Current = frame.Tuning;
         Restaurant.Apply(frame.Layout);
+        // 客机首帧可能早于场景中的电线。后续帧仍按房主锁定的顺序补齐。
+        if (!GameManager.instance.IsHost)
+            ApplyWires();
+        if (Plugin.TaskEnabled(TaskFeatures.Notes))
+            SafeSum.Apply();
         uint epoch = Session.Epoch;
         bool newRound = _epoch != epoch;
-        ChefChoice.Observe(frame, newRound);
+        if (frame.Phase == Phase.Match)
+            ChefChoice.Observe(frame, newRound);
         bool newActor = _state.Actor != frame.Actor;
         if (newRound || newActor)
             NativeHud.Reset();
@@ -63,7 +77,8 @@ internal static class LocalView
         _epoch = epoch;
         _state = frame;
         _receivedAt = Time.unscaledTime;
-        Puppet.Receive(frame);
+        if (frame.Phase == Phase.Match)
+            Puppet.Receive(frame);
     }
 
     // 等待新帧时，活鼠的上一招已经到期。离体的幽灵仍按原来的归位流程结算。
@@ -77,7 +92,7 @@ internal static class LocalView
     internal static bool TryGetActorFrame(PlayerController actor, out Frame state)
     {
         state = _state;
-        return InMatch && Matches(actor);
+        return HasRoles && Matches(actor);
     }
 
     public static bool TryGetState(RatController rat, out Frame state) =>
@@ -121,10 +136,11 @@ internal static class LocalView
             Shepherd.SendReport();
             return;
         }
-        if (_state.Job is not (Job.Trickster or Job.Strongman) || !AcceptInput || GameManager.instance.IsHost ||
+        if (_state.Job != Job.Trickster || !AcceptInput || GameManager.instance.IsHost ||
             !InputController.instance.GetTauntTriggered())
             return;
-        if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner &&
+        // 被抱时只走原版嘲讽。方向请求即使迟到也不能把一次输入再算成技能。
+        if (GameManager.instance.GetControlledPlayerController() is RatController rat && rat.IsOwner && !rat.IsHeldByChef &&
             TryGetState(rat, out var state) && !RatStatus.CageBlocks(rat, state.Job) &&
             rat.CanControlCharacter() && rat.FirstPersonCameraPosition)
             Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
@@ -132,8 +148,6 @@ internal static class LocalView
 
     public static bool ActionPressed()
     {
-        if (Bowling.Aiming && (!AcceptInput || _state.Style != ChefStyle.Bowler || _state.Job != Job.Chef))
-            Bowling.CancelAim();
         if (!AcceptInput)
             return false;
 
@@ -147,13 +161,8 @@ internal static class LocalView
             return false;
 
         if (GameManager.instance.GetControlledPlayerController() is not ChefController chef ||
-            !Matches(chef) || !chef.CanControlCharacter() || ChefStun.Active(chef))
-        {
-            Bowling.CancelAim();
+            !Matches(chef) || !chef.CanControlCharacter())
             return false;
-        }
-        if (_state.Style == ChefStyle.Bowler)
-            return Bowling.PollAim(chef, true);
 
         bool pressed = InputController.instance.GetSprintStarted();
         if (_state.Style == ChefStyle.Cloak && _state.CloakActor == chef.NetworkObjectId)
@@ -197,21 +206,27 @@ internal static class LocalView
             return;
         }
 
-        Puppet.Follow();
-        PuppetLook.Tick();
-        // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
         var game = GameManager.instance;
-        if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
+        if (_state.Phase == Phase.Match)
         {
-            CloakVisual.Apply(_state);
-            CloakSound.Apply(_state);
+            Puppet.Follow();
+            PuppetLook.Tick();
+            // 离体和复活时，控制权与个人帧可能先后抵达。隐身和提示铃只随厨师变化。
+            if (_state.Cloak != CloakPhase.None && Cloaked(Stealth.CurrentChef(game)))
+            {
+                CloakVisual.Apply(_state);
+                CloakSound.Apply(_state);
+            }
+            else
+                ResetCloak();
         }
-        else
-            ResetCloak();
 
         var actor = game.GetControlledPlayerController();
-        Hunt.Draw(actor as ChefController, _state);
-        TrapView.Draw(_state);
+        if (_state.Phase == Phase.Match)
+        {
+            Hunt.Draw(actor as ChefController, _state);
+            TrapView.Draw(_state);
+        }
         var canvas = GameCanvas.instance;
         if (!Matches(actor) || !canvas || canvas.ShowLoadingScreen || !(canvas.CurrentScreen is GameScreen))
         {

@@ -7,13 +7,14 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $mode = (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim()
-if ($mode -cnotin 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop') { throw 'Unexpected interrupted loading scenario.' }
-$api = if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
-$screen = if ($mode -cin 'interrupt-drop','interrupt-baddrop') { 'menu' } else { 'lobby' }
+if ($mode -cnotin 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') { throw 'Unexpected interrupted loading scenario.' }
+$api = if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
+$screen = if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'menu' } else { 'lobby' }
 $same = $screen -ceq 'lobby'
 $native = if ($same) { 'GameScreen' } else { 'StartScreen' }
 $offered = $mode -cnotin 'interrupt-bad','interrupt-baddrop'
-$code = if ($offered) {1000001} else {0}
+$terrain = $mode.StartsWith('interrupt-terrain')
+$code = if ($terrain) { '\d{1,6}' } elseif ($offered) {1000001} else {0}
 function Read-UniqueLine([string]$Pattern) {
     $matchesFound = @($lines -cmatch $Pattern)
     if ($matchesFound.Count -ne 1) { throw "$role needs one record for $Pattern" }
@@ -37,7 +38,13 @@ foreach ($role in 'host','one') {
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }
     $null = Read-UniqueLine ' r=0 OK silent, local transport, isolated profile$'
-    $null = Read-UniqueLine " r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True$"
+    $mask = Read-UniqueLine " r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True$"
+    if ($terrain) {
+        $seed = [int](($mask -split ' code=')[1] -split ' ')[0]
+        if ($seed -ge 999984 -or ($role -ceq 'one' -and $hostSeed -ne $seed)) { throw 'Inconsistent passage proposal.' }
+        $hostSeed = $seed
+        $null = Read-UniqueLine " r=1 PASSAGE_WAIT room=5 wire=8 seed=$seed theme=$(1+$seed%2)$"
+    }
     if ($role -ceq 'host') {
         $null = Read-UniqueLine " r=1 INTERRUPT api=$api ready=2 pending=True built=0$"
     } elseif (@($lines -cmatch ' INTERRUPT api=').Count) { throw 'Peer initiated the interruption.' }

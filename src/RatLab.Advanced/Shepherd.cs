@@ -1,8 +1,11 @@
+using System.Collections.Generic;
+using HarmonyLib;
 using RatLab.API;
 
 namespace RatLab.Advanced;
 
 /// <summary>同一时间只有一名内鬼。死亡开放替换，下一次策反成功才改变归属。</summary>
+[HarmonyPatch]
 internal static class Shepherd
 {
     internal const int MealReduction = 10; // 食物每提供 10 个饱食度百分点，报点提前 1 秒。
@@ -12,6 +15,8 @@ internal static class Shepherd
     private static RatController _body;
     private static ulong _bodyId;
     private static bool _observedDeath, _reportedDown;
+    private static readonly HashSet<ulong> Meals = new();
+    private static bool _mealChanged;
 
     public static void Start(int rats)
     {
@@ -27,6 +32,8 @@ internal static class Shepherd
         _owner = null;
         _chef = 0;
         _report = null;
+        Meals.Clear();
+        _mealChanged = false;
     }
 
     public static bool Recruited => _owner.HasValue;
@@ -64,10 +71,18 @@ internal static class Shepherd
         return current is GhostController && _observedDeath;
     }
 
-    // 满腹也按食物本身的分量计算。只缩短本次报点冷却，保留不足一秒的部分。
-    internal static bool FinishMeal(RatController rat, float foodAmount) =>
-        !rat.IsStunnedOrDead() && foodAmount is > 0f and < float.PositiveInfinity &&
-        _report.Reduce(rat.NetworkManager.ServerTime.Time, foodAmount * 100f / MealReduction);
+    // 即食和读条都在原版放手前记分。满腹也按食物本身的分量计算，同一件食物只算一次。
+    [HarmonyPrefix, HarmonyPatch(typeof(RatEatable), nameof(RatEatable.IncrementFoodEatenServerRpc))]
+    private static void Eat(RatEatable __instance, ulong clientId)
+    {
+        if (!Plugin.Active || _report == null || _owner is not ulong owner ||
+            !__instance.IsServer || !__instance.IsSpawned || __instance.FoodAmount is not (> 0f and < float.PositiveInfinity) ||
+            !__instance.PickupInteractable || __instance.PickupInteractable.HeldBy is not RatController rat ||
+            rat.OwnerClientId != clientId || rat.HeldObject != __instance.PickupInteractable || rat.IsStunnedOrDead() ||
+            Plugin.Seat(rat) != owner || Round.ControlledPlayer(owner) != rat || !Meals.Add(__instance.NetworkObjectId))
+            return;
+        _mealChanged |= _report.Reduce(rat.NetworkManager.ServerTime.Time, __instance.FoodAmount * 100f / MealReduction);
+    }
 
     public static bool Begin(ChefController chef)
     {
@@ -127,9 +142,10 @@ internal static class Shepherd
                 rat.HungerAmountVar.Value = 1f;
         }
         bool down = Down(owner, current);
-        bool closed = ShepherdSwap.Tick();
+        bool changed = ShepherdSwap.Tick() || _mealChanged;
+        _mealChanged = false;
         if (_reportedDown == down)
-            return closed;
+            return changed;
         _reportedDown = down;
         return true;
     }

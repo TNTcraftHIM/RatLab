@@ -462,7 +462,7 @@ internal static partial class RoomChecks
 
     private static IEnumerator WalkWithTrap(Mousetrap trap, RatController rat, bool allTheWay)
     {
-        // 对准投手课的开阔通道。只提供方向输入，从角色碰撞体的实测轨迹独立累计水平路程。
+        // 对准开阔通道。只提供方向输入，从角色碰撞体的实测轨迹独立累计水平路程。
         int played = TrapProbe.Played;
         TrapProbe.LastCry = 0;
         TrapProbe.SprintCry = false;

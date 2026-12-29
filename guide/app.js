@@ -120,8 +120,12 @@ $("query").oninput =
     };
 $("reset").onclick = () => showQuery("");
 document.querySelectorAll(".search button").forEach((b) => (b.onclick = () => showQuery(b.textContent)));
+function ideaGroup(idea) {
+  if (idea.status !== "进阶") return idea.status;
+  return idea.job || idea.chefStyle || idea.chefTool || idea.chefAlly ? "职业对抗" : "原版任务增强";
+}
 function recipes(mode) {
-  const modes = ["全部玩法", "进阶", "QoL", "原版可试"];
+  const modes = ["全部玩法", "职业对抗", "原版任务增强", "QoL", "原版可试"];
   $("modes").innerHTML = modes
     .map((m) => '<button class="option ' + (mode === m ? "on" : "") + '">' + m + "</button>")
     .join("");
@@ -129,8 +133,10 @@ function recipes(mode) {
     .querySelectorAll("button")
     .forEach((b) => (b.onclick = () => recipes(b.textContent)));
   $("cards").innerHTML = ideas
-    .map(({ name, title = name, query: term, status: tag, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool, releaseToThrow }, i) => {
+    .map((idea, i) => {
+      const tag = ideaGroup(idea);
       if (mode !== modes[0] && mode !== tag) return "";
+      const { name, title = name, query: term, play, counter, practice, source: code, job, chefAlly, chefStyle, chefTool } = idea;
       const category = job ? job.group + " · " + job.position : chefAlly ? "策反身份" :
         chefStyle ? "厨师流派" : chefTool ? chefTool + "工具" : "";
       return (
@@ -142,9 +148,7 @@ function recipes(mode) {
         esc(title) +
         "</h2><p>" +
         esc(play) +
-        "</p>" +
-        (releaseToThrow ? $("throwGuide").innerHTML : "") +
-        "<p>" +
+        "</p><p>" +
         esc(counter) +
         "</p>" +
         (practice ? "<p>" + esc(practice) + "</p>" : "") +
@@ -166,6 +170,9 @@ $("tryTeams").onclick = () => page("teams");
 function findSettings() {
   const query = $("settingQuery").value.trim().toLowerCase()
     .replace("逆风救援", "逆风开笼").replace("人数上限", "总人数")
+    .replace("进阶对抗", "职业与任务").replace("地图与任务", "原版任务增强")
+    .replace(/餐厅捷径|捷径房间|扩建/, "原版地图增强").replace("拼房挑战", "自定义地图挑战")
+    .replace("地图玩法", "地图与房间").replace("地图模式", "对局类型").replace("挑战局", "挑战")
     .replace(/(?:房主)?手绘图?/, "drawing").replaceAll("\\", "/");
   const terms = query.split(/\s+/);
   const matches = Object.entries(settings)
@@ -176,16 +183,10 @@ function findSettings() {
 $("settingQuery").oninput = findSettings;
 findSettings();
 function updateTugEstimate() {
-  const cost = $("pullCost"), count = $("strongTugs"), result = $("tugResult");
-  if (!cost.validity.valid || !count.validity.valid) {
-    result.textContent = "请按房主设置填写整数，耗能 " + cost.min + "–" + cost.max + " 点，次数 " + count.min + "–" + count.max + "。";
-    return;
-  }
-  const cap = Number($("tugEstimate").dataset.cap);
-  const needed = cost.valueAsNumber * count.valueAsNumber;
-  result.textContent = "挣脱共需 " + needed + " 点力量。" + (needed > cap
-    ? "超过上限 " + cap + " 点，只能拉扯，不能挣脱。满力量最多拉 " + Math.floor(cap / cost.valueAsNumber) + " 次。"
-    : "同一次被抱时拉满即可挣脱，满力量起步还剩 " + (cap - needed) + " 点。");
+  const count = $("fighterTugs");
+  $("tugResult").textContent = count.validity.valid
+    ? "同一次被抱需完成 " + count.valueAsNumber / 2 + " 组，每组 2 次有效按键。"
+    : "请输入 " + count.min + "–" + count.max + " 之间的偶数。";
 }
 $("tugEstimate").oninput = updateTugEstimate;
 updateTugEstimate();
@@ -209,7 +210,6 @@ function styleTiming(chef, rats) {
   if (chef.revealCooldown) return "进出隐身移动倍率 20%，完全隐身 130%，完全显形后冷却 " + chef.revealCooldown + " 秒";
   if (chef.recruitsMole) return "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒";
   if (chef.followCost) return "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds + chef.followCost) + " 秒";
-  if (chef.releaseToThrow) return "按住瞄准，松开投出，投掷无冷却，上一投结束后可再投";
   return "默认个人冷却 " + seconds + " 秒";
 }
 

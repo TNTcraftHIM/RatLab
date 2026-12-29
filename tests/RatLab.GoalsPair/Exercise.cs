@@ -18,7 +18,7 @@ public sealed partial class TrioProbe
     private static BellInteractable _bell;
     private static readonly List<(GameGoal Goal, int Left, string Actor, bool Correct, double At)> Awards = new();
     private static int _interactions;
-    private static string RatName => _round == 1 ? "one" : "host";
+    private static string RatName => _round % 2 == 1 ? "one" : "host";
     private static GameScreen Screen => Canvas.GetScreen<GameScreen>();
     private static PlanElement[] Pages => Screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
     private static Dictionary<GameGoal, IGameGoalObject> Targets =>
@@ -75,6 +75,7 @@ public sealed partial class TrioProbe
             Ovens => "让两台微波炉同时转了起来！",
             Toilets => "堵住了男、女厕的马桶！",
             Doors => "让两扇厨房门连续留缝满了 8 秒！",
+            Candles => "吹灭了两桌的蜡烛！",
             _ => null
         };
         bool title = suffix == null || __instance.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)
@@ -105,7 +106,7 @@ public sealed partial class TrioProbe
             _bowls.All(b => b.IsSpawned && b.ClogAmountVar.Value == 0) && _bell.IsSpawned && _bell.RingTimesVar.Value == 0,
             "stock devices, all idle");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            new[] { Ovens, Toilets, Doors }.All(g => Targets.TryGetValue(g, out var t) &&
+            new[] { Ovens, Toilets, Doors, Candles }.All(g => Targets.TryGetValue(g, out var t) &&
                 t?.GetType() == _task && t.GameGoal == g) &&
             Rat.UserNameVar.Value.ToString() == RatName && Score(0), "production draw and native goal registry");
         var devices = _doors.Cast<NetworkBehaviour>().Concat(_ovens).Concat(_bowls).Append(_bell);
@@ -188,8 +189,9 @@ public sealed partial class TrioProbe
             }
         }
         yield return Until("one bell left", () => Score(1) && _bell.RingTimesVar.Value == count - 1, 25);
-        foreach (var wait in StartHold())
-            yield return wait;
+        if (!CandleScenario)
+            foreach (var wait in StartHold())
+                yield return wait;
         if (!IsChef)
         {
             yield return Until("last bell available", () => _bell.CanBeInteractedBy(Rat), 3);

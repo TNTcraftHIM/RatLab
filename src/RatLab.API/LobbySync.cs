@@ -13,7 +13,7 @@ namespace RatLab.API;
 /// <summary>大厅内自报已加载的 Rat Lab 模块。房主汇总并附上只读房规，未上报的玩家没有记录。</summary>
 internal static class LobbySync
 {
-    internal const string Channel = "ratlab.lobby.2";
+    internal const string Channel = "ratlab.lobby.3";
     private const byte Report = 1, State = 2;
     private const int Header = sizeof(byte) + sizeof(uint);
     private const int MaxMembers = 32, MaxManifest = 512;

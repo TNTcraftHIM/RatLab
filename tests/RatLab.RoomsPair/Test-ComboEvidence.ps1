@@ -12,57 +12,150 @@ function New-ComboLog([string]$role) {
     $server = $role -ceq 'host'
     $prefix = "[Rooms17] $role"
     $absent = !$server -and $missing
+    $loaded = if ($mode -ceq 'maps-only') { ($ids -split ',',5)[0..3] -join ',' } else { $ids }
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"
-    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.24"}
-    "$prefix r=0 version=0.0.24 modules=$ids rooms=$dll"
+    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.25"}
+    if ($mode -cne 'maps-only') { "$prefix r=0 advancedChannel=ratlab.advanced.v25" }
+    "$prefix r=0 version=0.0.25 modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
         $p="$prefix r=$r"
-        $adv = $r -lt $rounds
-        $room = if (!$adv){0}elseif ($r -eq 1){1}else{2}
-        $offer = if ($adv){3+$room}else{0}
+        $room = $matrix[$r-1]
+        $jobs = $jobsOn[$r-1] -eq 'Y'
+        $tasks = $tasksOn[$r-1] -eq 'Y'
+        $challenge = ($mode -eq 'advanced-conflict' -and $r -eq 2) -or ($mode -eq 'mix' -and $r -eq 3)
+        $broken = $mode -eq 'advanced-conflict' -and $r -eq 4
+        $noReply = $mode -eq 'missing-challenge' -and $r -eq 1
+        $native = $mode -eq 'native-bell'
+        $preset = $mode -in 'advanced-conflict','mix','native-bell','missing-challenge'
+        $offer = if ($room){3+$room}elseif ($challenge -and $r -eq 2){3}else{0}
         $code = if ($missing){0}else{$offer}
         $cook = $server -eq ($r % 2 -eq 1)
         $roles = if ($r%2){'0/201,1/202'}else{'1/201,0/202'}
-        $theme = if ($adv -and $r -eq 2){2}else{1}
-        $epoch = if ($adv){200+$r}else{0}
-        $layout = if (!$adv){0}elseif ($r -eq 2){546}elseif ($r -eq 3){42}else{10}
-        $bell = if ($adv){'7/100/120,140,-771'}else{'0/100/-143,130,290'}
-        $moved = $adv -and $r -eq 2
+        $theme = if ($room -and $r -eq 2){2}else{1}
+        $epoch = if (!$challenge -and ($tasks -or $jobs)){200+$r}else{0}
+        $layout = if (!$tasks -or $challenge){0}elseif ($r -eq 2){546}elseif ($r -eq 3){42}else{10}
+        $bell = if ($tasks){'7/100/120,140,-771'}else{'0/100/-143,130,290'}
+        $moved = $tasks -and $r -eq 2
+        $tv = if ($tasks){25+[int]$moved}else{0}
+        $phone = if ($tasks){8+[int]$moved}else{0}
         $supply = if ($code){'-65,30,-1895'}else{'-534,107,-1534'}
-        $hash = if (!$code){'none'}else{"241/174/$(if ($code -eq 4){2}else{4})/"+('A'*64)}
-        "$p COMBO_CONFIG case=$mode advanced=$($server -and $adv) mode=$(if ($server){[int]$adv}else{3}) request=$room"
+        $lights = if ($room -in 2,5){4}else{2}
+        $hash = if (!$code){'none'}else{"241/174/$lights/"+('A'*64)}
+        $serverMode = if ($challenge -and $r -eq 2){3}elseif ($challenge -or $broken -or $noReply){2}else{[int][bool]$room}
+        "$p COMBO_CONFIG case=$mode roles=$($server -and $jobs) tasks=$($server -and $tasks) mode=$(if ($server){$serverMode}else{3}) request=$room"
+        if ($preset) {
+            $flags = "roles=$($server -and $jobs) tasks=$($server -and $tasks)"
+            $set = $r -eq 1 -or ($mode -eq 'mix' -and $r -in 2,5)
+            "$p PRESET stage=lobby $flags set=$set stations=False epoch=0 layout=0"
+            $active = "$flags set=False stations=$challenge epoch=$epoch layout=$layout"
+        }
+        if ($server -and $broken) { "$p INVALID drawing=4 offered=False bytes=0" }
+        if ($server -and ($noReply -or ($challenge -and $r -eq 3))) { "$p DRAWING OFFER mode=0 bytes=6 code=1000001" }
+        if ($server -and $challenge -and $r -eq 2) { "$p OFFER mode=3 bytes=6 seed=250" }
         if ($server) { "$p COMBO_OFFER code=$offer" }
-        if ($code) { "$p OK control blocked under loading mask after map release and restored on play" }
-        foreach ($wall in 2,3) { "$p GATE wall=wall_ventilation_hole ($wall) rays=18 threshold=$(if ($code){3}else{0})" }
-        "$p OK unmodified four-star five-card goal pool and expected native bell"
-        "$p COMBO_WORLD mode=$code era=$epoch layout=$layout theme=$theme roles=$roles cards=1,2,3,4,5 bell=$bell altar=$(2*[int]$adv)/-150,0,-1050 tv=$(25+[int]$moved) phone=$(8+[int]$moved) any=$supply geo=$hash"
-        "$p OK same geometry, task order, altar, bell, player IDs and epoch"
-        if ($adv) {
-            $chef="201/Chef/Listen/$layout"
-            $mouse="202/Scout/Listen/$layout"
-            "$p COMBO_ACTOR $(if ($cook){$chef}else{$mouse})"
-            if ($server) { "$p COMBO_ROSTER rat=$mouse chef=$chef" }
+        if ($preset) {
+            if ($noReply -or $broken) { "$p OK rejected challenge kept enhanced restaurant" }
+            "$p PRESET stage=live $active"
+            "$p CONTROL role=$(if ($cook){'chef'}else{'rat'}) owner=$([int](!$server)) body=$(if ($cook){201}else{202}) control=True mask=False"
+        }
+        if ($challenge) {
+            "$p OK control blocked under loading mask after map release and restored on play"
+            "$p OK challenge owns both native objectives with no Advanced frame"
+            "$p OK cards on native game screen"
+            $built = if ($server) { 2 } else { 1 }
+            if ($r -eq 2) {
+                "$p LIVE mode=3 seed=250 layout=4 spot=1 theme=1 built=$built mask=False"
+                "$p OK native two-star bell and alarm draw"
+                "$p OK both bodies at remix spawns"
+                "$p COMBO_WORLD remix/250/4/1/1|1:201|0:202|RingBell,TriggerAlarm|19:51200,1000,58200|22:43775,1384,58700|23:55761,1248,47100"
+                $rat = 'host'
+                $remaining = 'TriggerAlarm'
+            } else {
+                "$p DRAWING LIVE name=Quayside code=1000001 local=$([int]$server) built=$built mask=False"
+                "$p DRAWING SHAPE floors=24 edges=38 mismatch=0"
+                "$p OK drawing stations and cage match cell offsets"
+                "$p COMBO_WORLD 1000001/5/21/000112334122354466557776/01031100320001330110313120011302001001/2,4,8|0:201|1:202|RingBell,OverflowSinkKitchen|5784,100,4620|5700,151,5442|5027,123,4119"
+                $rat = 'one'
+                $remaining = 'OverflowSinkKitchen'
+            }
+            "$p OK same geometry, task order, altar, bell, player IDs and epoch"
+            "$p NOTICE goal=RingBell title=$($rat)连续敲响了服务铃！"
+            "$p CHALLENGE_SCORE rings=10 points=1 stars=1 remaining=$remaining control=True"
+            "$p PRESET stage=done $active"
+            "$p OK combo cleanup releases roots, item anchor, sync, bell, and session"
+            "$p PRESET stage=returned $flags set=False stations=False epoch=0 layout=0"
+            "$p COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4"
+            continue
         }
         if ($code) {
-            "$p COMBO_HINT location=东厨 long=铃|东厨 short=铃(东厨)"
-            "$p OK native bell card and live short list use the Advanced location"
+            "$p OK control blocked under loading mask after map release and restored on play"
+            "$p PASSAGE room=$room code=$code seed=$(199+$theme) theme=$theme built=$(if($server){2}else{1}) spot=-1"
+            "$p PASSAGE_POSE room=$room yaw=$(if ($room -in 4,5) {180} else {0}) center=-1000,0,-1200"
+        }
+        foreach ($wall in 2,3) { "$p GATE wall=wall_ventilation_hole ($wall) rays=18 threshold=$(if ($code){3}else{0})" }
+        "$p OK unmodified four-star five-card goal pool and expected native bell"
+        $deck = if ($native -and $room) { '12,2,3,4,5' } else { '1,2,3,4,5' }
+        "$p COMBO_WORLD mode=$code era=$epoch layout=$layout theme=$theme roles=$roles cards=$deck bell=$bell altar=$(2*[int]$tasks)/-150,0,-1050 tv=$tv phone=$phone any=$supply geo=$hash"
+        "$p OK same geometry, task order, altar, bell, player IDs and epoch"
+        if ($jobs -or $tasks) {
+            $chef=if ($jobs) {"201/Chef/Listen/$layout"} else {"201/None/None/$layout"}
+            $mouse=if ($jobs) {"202/Scout/Listen/$layout"} else {"202/None/None/$layout"}
+            "$p COMBO_ACTOR $(if ($cook){$chef}else{$mouse})"
+            if ($server -and $jobs) { "$p COMBO_ROSTER rat=$mouse chef=$chef" }
+        }
+        if ($code) {
+            if ($tasks) {
+                "$p COMBO_HINT location=东厨 long=铃|东厨 short=铃(东厨)"
+                "$p OK native bell card and live short list use the Advanced location"
+            } elseif ($native) {
+                "$p BELL_DRAW forced=True cards=$deck"
+                "$p BELL_LABEL location=Kitchen card=True short=True"
+            } else {
+                "$p OK natural task draw and native kitchen bell"
+                "$p NATIVE_DECK cards=1,2,3,4,5"
+            }
+            if ($room -eq 3) {
+                foreach ($rack in 2,9) { "$p OK sorting room rack $rack has a clear mouse-height passage" }
+                if (!$cook) { "$p COMBO_UNDER racks=2" }
+            }
             if (!$cook) {
                 "$p OK continuous mouse walk across both doors"
                 "$p COMBO_WALK gates=2 distance=15.173 steps=720 peak=0.0200 feet=0.0100..0.0100"
             }
             "$p COMBO_END at=-360,11,-1600"
-            if ($r -eq 2) {"$p COMBO_SCORE bell=120,140,-771 rings=10 points=1 remaining=3 cards=5"}
+            if ($r -eq 2 -and $tasks) {"$p COMBO_SCORE bell=120,140,-771 rings=10 points=1 remaining=3 cards=5"}
+            if ($native) {
+                "$p BELL_NOTICE original=True count=1"
+                "$p ANNEX room=3 rings=10 points=1 remaining=3 result=None"
+            }
         }
+        if ($noReply -or $broken) { "$p OK rejected challenge kept enhanced restaurant" }
+        if ($preset) { "$p PRESET stage=done $active" }
         "$p OK combo cleanup releases roots, item anchor, sync, bell, and session"
+        if ($preset) { "$p PRESET stage=returned $flags set=False stations=False epoch=0 layout=0" }
         "$p COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4"
     }
     "$prefix r=$r OK clean exit"
 }
-foreach ($mode in 'combo','combo-missing') {
-    $missing = $mode -eq 'combo-missing'
-    $rounds = if ($missing){2}else{4}
+$modes = 'mix','advanced-conflict','missing-challenge','native-bell','combo','combo-missing','terrain-1','terrain-2','terrain-3','terrain-4','terrain-5','maps-only'
+foreach ($mode in $modes) {
+    $missing = $mode -in 'combo-missing','missing-challenge'
+    switch ($mode) {
+        'combo' { $matrix=1,2,2,0; $jobsOn='YYYN'; $tasksOn='YYYN' }
+        'combo-missing' { $matrix=1,0; $jobsOn='YN'; $tasksOn='YN' }
+        'mix' { $matrix=4,5,0,0,0; $jobsOn='YNNNN'; $tasksOn='NYYYN' }
+        'advanced-conflict' { $matrix=0,0,2,0,0; $jobsOn=$tasksOn='YYYYY' }
+        'missing-challenge' { $matrix=0,0; $jobsOn=$tasksOn='YY' }
+        'native-bell' { $matrix=3,3,0; $jobsOn='YYY'; $tasksOn='NNN' }
+        default {
+            $id=if ($mode -eq 'maps-only'){3}else{[int]$mode.Substring(8)}
+            $matrix=$id,$id,0
+            $jobsOn=$tasksOn='NNN'
+        }
+    }
+    $rounds = $matrix.Count
     $token='rooms17_'+[guid]::NewGuid().ToString('N')
     Set-Content -LiteralPath "$dir/$token-permit" -Value $mode
     $logs=@{}
@@ -72,11 +165,28 @@ foreach ($mode in 'combo','combo-missing') {
         $logs[$role]=($lines+"[Rooms17] $role r=$($rounds+1) PASS checks=$checks token=$token") -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.24
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.25
     $faults = @{
+        'stations=True'='stations=False'; 'set=False stations=True'='set=True stations=True'
+        'stations=True epoch=0'='stations=True epoch=998'; 'stage=done'='stage=absent'
+        'stage=returned roles=True'='stage=returned roles=False'; 'stage=live roles=False tasks=True'='stage=live roles=False tasks=False'
+        'CONTROL role=rat'='CONTROL role=chef'; 'control=True mask=False'='control=False mask=False'
+        'INVALID drawing=4 offered=False'='INVALID drawing=4 offered=True'
+        'OK rejected challenge kept enhanced restaurant'='OK unexpected enhanced state'
+        'DRAWING OFFER mode=0'='DRAWING OFFER mode=1'; 'code=1000001'='code=1000002'
+        'seed=250'='seed=244'; 'CHALLENGE_SCORE'='NO_CHALLENGE_SCORE'; 'stars=1 remaining='='stars=0 remaining='
+        'remaining=TriggerAlarm'='remaining=OverflowSinkKitchen'; 'mismatch=0'='mismatch=1'
+        'BELL_DRAW forced=True'='BELL_DRAW forced=False'; 'BELL_NOTICE original=True'='BELL_NOTICE original=False'
+        'cards=12,2,3,4,5'='cards=2,3,12,4,5'; 'ANNEX room=3'='ANNEX room=2'
+        'yaw=180'='yaw=0'; 'yaw=0'='yaw=180'; 'center=-1000,0,-1200'='center=-900,0,-1200'
+        'COMBO_UNDER racks=2'='COMBO_UNDER racks=1'; 'NATIVE_DECK cards=1'='NATIVE_DECK cards=9'
+        '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
+        'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
+        'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
+        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v25'='advanced.v0'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
-        'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'
+        'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'
         '201/Chef/Listen'='211/Chef/Listen'; 'COMBO_ROSTER'='NO_ROSTER'; 'short=铃(东厨)'='short=铃(西厨)'
         'COMBO_WORLD mode=4'='COMBO_WORLD mode=1'; 'points=1'='points=2'; 'geo=241/174'='geo=1/1'; 'OK clean exit'='OK dirty exit'
     }
@@ -86,11 +196,41 @@ foreach ($mode in 'combo','combo-missing') {
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             $failed=$false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.24 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
             catch { $failed=$true; $rejected++ }
             if (!$failed) {throw "Accepted invalid $mode $role record for $($fault.Key)"}
         }
+        if ($mode -ceq 'combo') {
+            $extra = "[Rooms17] $role r=1 COMBO_SCORE bell=120,140,-771 rings=10 points=1 remaining=3 cards=5"
+            $line = "[Rooms17] $role r=2 COMBO_END at=-360,11,-1600"
+            $badRecords = @(
+                $logs[$role] + [Environment]::NewLine + $extra
+                $logs[$role].Replace($line, '') + [Environment]::NewLine + $line
+            )
+            foreach ($bad in $badRecords) {
+                Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
+                $failed = $false
+                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
+                catch { $failed = $true; $rejected++ }
+                if (!$failed) { throw "Accepted duplicate or misplaced action for $mode $role." }
+            }
+        }
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
+    if ($mode -ceq 'advanced-conflict') {
+        # Two matching logs may still describe an obsolete style or a disabled replacement.
+        foreach ($fault in @{'202/Scout/Listen'='202/Scout/Bowler'; 'cards=1,2,3,4,5'='cards=1004,2,3,4,5'}.GetEnumerator()) {
+            foreach ($role in 'host','one') {
+                $bad = $logs[$role].Replace($fault.Key, $fault.Value)
+                if ($bad -ceq $logs[$role]) { throw "Missing sample for $($fault.Key)" }
+                Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
+            }
+            $failed = $false
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
+            catch { $failed = $true; $rejected++ }
+            if (!$failed) { throw "Accepted two matching invalid logs for $($fault.Key)" }
+        }
+        foreach ($role in 'host','one') { Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role] }
+    }
 }
-Write-Host "Synthetic shortcuts only. Accepted 2 samples and rejected $rejected faults."
+Write-Host "Synthetic shortcuts only. Accepted $($modes.Count) samples and rejected $rejected faults."

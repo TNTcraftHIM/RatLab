@@ -1,4 +1,5 @@
 """Build one offline guide from the catalog, no network access or Python dependencies."""
+import argparse
 import csv
 import json
 import re
@@ -56,13 +57,16 @@ def settings_index():
             if detail:
                 visit(detail, *page, caption)
 
-    visit("Draw")
-    visit("Common", text["page.common"])
-    visit("Map", text["page.map"])
-    add("Match", "SkillSlots", text["rats.slots"] + "（关闭全员职业后显示）")
-    add("Match", "GoalLockSeconds", text["page.map"], text["map.lock-time"] + " · 开启任务锁定后显示")
+        for label, child in re.findall(r'panel.Page\(Text, "([^"]+)", (\w+)\)', body):
+            if child not in ("Rats", "Chefs"):
+                visit(child, *page, text[label])
 
-    # The three host-only sliders are referenced by variable inside the role arrays.
+    visit("Draw")
+    role_page = text["host.enabled"]
+    add("Match", "SkillSlots", role_page, text["rats.slots"] + "（关闭全员职业后显示）")
+    add("Match", "GoalLockSeconds", text["host.tasks"], text["map.lock-time"] + " · 开启任务锁定后显示")
+
+    # Host-only sliders are referenced by variable inside the role arrays.
     sliders = {var: (key, label) for var, key, label in re.findall(
         r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
     bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
@@ -74,28 +78,36 @@ def settings_index():
             name = roles[prefix + "." + key.lower()]
             body = arrays.get(key, "")
             note = "右侧开关" if body else "右侧开关，详情仅有说明"
-            add(section, key, text[page], f"{name}（{note}）")
+            add(section, key, role_page, text[page], f"{name}（{note}）")
             for field, label in bindings.findall(body):
-                add("Skills", field, text[page], name, text[label])
+                add("Skills", field, role_page, text[page], name, text[label])
             for var, (field, label) in sliders.items():
                 if re.search(rf'\b{var}\b', body):
-                    add("Match", field, text[page], name, text[label])
+                    add("Match", field, role_page, text[page], name, text[label])
     common = skills.split("_cooldowns = new[]", 1)[1]
     for key, label in bindings.findall(common):
-        add("Skills", key, text["page.common"], text[label] + (" · 基础冷却" if key.startswith("Chef") else ""))
+        add("Skills", key, role_page, text["page.common"], text[label] + (" · 基础冷却" if key.startswith("Chef") else ""))
 
     # Rooms has its own configuration and sits next to Advanced on the root menu.
     rooms = HERE.parent / "extensions/RatLab.Rooms"
     room = labels("rooms.tsv", rooms)
+    plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
+
+    def choices(name):
+        # Mode 0 and 1 share the first page. The configuration numbers are not the menu order.
+        body = plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0]
+        return " · ".join(room[key] for key in re.findall(r'"(rooms\.[^"]+)"', body))
+
     root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
-    add("Match", "Mode", room["rooms.mode"], root=root)
-    add("Match", "Room", room["rooms.loop"], room["rooms.choose"] + " · " + room["rooms.variants"], root=root)
+    add("Match", "Mode", choices("Modes") + " · " + room["rooms.challenge"], root=root)
+    add("Match", "Room", room["rooms.original"], room["rooms.choose"] + " · " + choices("Shortcuts"), root=root)
     add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
     add("Match", "Layout", room["rooms.remix"], room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=root)
     return index
 
 
-def build():
+def build(out=None):
+    out = OUT if out is None else Path(out)
     rows = []
     for key, section in SECTIONS.items():
         entries = load(key)
@@ -121,15 +133,18 @@ def build():
     html = html.replace("__DATA__", data.replace("<", r"\u003c"))
     balance = render_budget(load("abilities"), ideas)
     card = (HERE / "card.html").read_text(encoding="utf-8")
-    version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version").removeprefix("0.0.")
-    OUT.mkdir(exist_ok=True, parents=True)
+    plugin_version = ElementTree.parse(HERE.parent / "Directory.Build.props").findtext(".//Version")
+    version = plugin_version.removeprefix("0.0.")
+    out.mkdir(exist_ok=True, parents=True)
     for name, page in (("Guide", html), ("Card", card), ("Balance", balance)):
         if "__VERSION__" not in page:
             raise ValueError(f"Missing version placeholder in {name}")
-        page = page.replace("__VERSION__", version).replace("__HOST_MAP__", HOST_MAP)
-        (OUT / f"RatLab-{name}.html").write_text(page, encoding="utf-8", newline="\n")
+        page = page.replace("__VERSION__", version).replace("__PLUGIN_VERSION__", plugin_version).replace("__HOST_MAP__", HOST_MAP)
+        (out / f"RatLab-{name}.html").write_text(page, encoding="utf-8", newline="\n")
     print(f"Validated {len(rows)} records and {len(ideas)} rules and ideas.")
 
 
 if __name__ == "__main__":
-    build()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=OUT, help="Directory for the three offline HTML pages")
+    build(parser.parse_args().out)

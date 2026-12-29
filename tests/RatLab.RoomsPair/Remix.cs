@@ -9,6 +9,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
+    private static Vector3 _expectedBell, _approach;
     private static bool _remix, _declined;
     private static NewAlarmInteractable _alarm;
     private static Vector3 AlarmRoot => Layout switch

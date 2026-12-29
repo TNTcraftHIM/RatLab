@@ -27,7 +27,7 @@ public class Behaviour : NetworkBehaviour { }
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd, ScoreScreen }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over, RatsDead, ChefsDead, RatsCaught, RatsCompletedGoals }
-public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice }
+public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice, Multiple, RestRoom }
 public enum ChefMovementState { Default, Crouching, Prone }
 public enum InteractionKey { Use }
 public enum InteractionType { Instant, Status_Automatic, Status_RequireInteraction, Status_Tap }
@@ -45,7 +45,7 @@ public class InteractElement : Component
     public string ControlName;
     public GameMessageElement.Label ControlText = new(), InteractText = new();
 }
-public class GameScreen
+public partial class GameScreen : Component
 {
     public List<InteractElement> InteractElements = new();
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -111,11 +111,10 @@ public class InputController : Component
     public string GetActionDisplayString(InteractionKey key) => Binding;
     public UnityEngine.InputSystem.PlayerInput PlayerInput = new();
     public bool g, f8;
-    public bool sprint, sprintHeld, sprintEnded, taunt, use;
+    public bool sprint, sprintHeld, taunt, use;
     public bool GetInteractionStartTriggered(InteractionKey key) => key == InteractionKey.Use && use;
     public bool GetTauntTriggered() { bool pressed = taunt; taunt = false; return pressed; }
     public bool GetSprintStarted() { bool pressed = sprint; sprint = false; return pressed; }
-    public bool GetSprintEnded() { bool released = sprintEnded; sprintEnded = false; return released; }
     public bool GetSprint() => sprintHeld;
     public bool GetKeyDown(UnityEngine.InputSystem.Key key)
     {
@@ -264,9 +263,7 @@ public partial class ChefController : PlayerController
 public class PickUpInteractable : Interactable
 {
     public RatEatable Food;
-    public GunInteractable Gun;
-    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T ?? Gun as T) != null;
-    public bool HoldableByChef = true;
+    public bool TryGetComponent<T>(out T value) where T : class => (value = Food as T) != null;
     public bool HoldableByRat = true;
     public string ItemId;
     public PlayerController LastHeldBy;
@@ -325,29 +322,12 @@ public class StealInteractable : PickUpInteractable, IGameGoalObject
 {
     public GameGoal GameGoal { get; set; }
 }
-public class RatPoison : PickUpInteractable
-{
-    public V<int> UsesLeftVar = new(1);
-}
-public class GunInteractable : Interactable
-{
-    public V<int> BulletCountVar = new(1);
-    public int Shots;
-    public override void CompleteInstantInteraction(PlayerController po)
-    {
-        if (BulletCountVar.Value > 0)
-        {
-            BulletCountVar.Value--;
-            Shots++;
-        }
-    }
-}
+public class RatPoison : PickUpInteractable { }
 
 // Both native completions increment the meal counter before restoring hunger and dropping the food.
 public class RatEatable : Interactable
 {
     public float FoodAmount;
-    public V<bool> IsPoisonedVar = new();
     public PickUpInteractable PickupInteractable = new();
     public bool InstantlyEat;
     public int Meals;
@@ -390,18 +370,6 @@ public class RatController : PlayerController
     public HideInObjectHelper HideInObjectHelper = new();
     public enum RatState { Normal, Stunned, Dead }
     public V<RatState> RatStateVar = new();
-    // 原版 KillMeClientRpc 只由拥有者写死亡。客机的确认与交出控制由场景分别送达。
-    public void KillMeServerRpc()
-    {
-        if (IsServer && IsOwner)
-            RatStateVar.Value = RatState.Dead;
-    }
-    public RatController NetworkObject => this;
-    public void Despawn()
-    {
-        IsSpawned = false;
-        GameManager.instance.RatControllers.Remove(this);
-    }
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
     public V<float> HungerAmountVar = new(1f);
@@ -622,6 +590,7 @@ public abstract class Interactable : Behaviour
     public PlayerController InteractingPlayer => InteractingPlayerVar.Value.TryGet(out PlayerController actor) ? actor : null;
     public virtual InteractionType InteractionType => InteractionType.Instant;
     public virtual float InteractionTime => 5;
+    public virtual bool ResetOnStart => true;
     public virtual bool CanBeInteractedBy(PlayerController po) => false;
     public virtual string GetText(PlayerController po) => "";
     public virtual string GetStatusBarText() => "";
@@ -653,7 +622,8 @@ public abstract class Interactable : Behaviour
             return;
         InteractingPlayerVar.Value = new(po);
         IsTimingVar.Value = true;
-        interactionTimer = FillAmountVar.Value = 0;
+        if (ResetOnStart)
+            interactionTimer = FillAmountVar.Value = 0;
     }
     public void StopInteract(PlayerController po) => IsTimingVar.Value = false;
     [MethodImpl(MethodImplOptions.NoInlining)]

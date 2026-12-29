@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>拼房地图工坊 · Rat Lab v24</title>
+<title>自定义地图挑战 · Rat Lab v25 地图工坊</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
@@ -76,11 +76,11 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="menu"><div class="eyebrow">RAT LAB　/　V24　/　离线工坊</div>
+  <div class="menu"><div class="eyebrow">RAT LAB　/　V25　/　离线地图工坊</div>
     <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
   </div>
-  <div class="row"><div><h1>拼房地图工坊</h1>
-    <p>选一张图，守住一扇门。看看鼠会绕到哪里，再动手改图。</p></div>
+  <div class="row"><div><h1>自定义地图挑战</h1>
+    <p>第三级整图玩法，2–4 人。画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。</p></div>
     <a class="btn start" href="room-editor.html">打开编辑器　↗</a>
   </div>
 </div></header>
@@ -97,13 +97,13 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
   <div id="play" class="row intro"><h2>选好图，接下来怎么玩？</h2><span class="muted">用一份 <code>.room</code> 的副本，改名为 <code>Practice.room</code>。先备份原图。</span></div>
   <div class="grid">
     <section class="run host">
-      <h3>和朋友玩　·　房主放一张图</h3>
+      <h3>和朋友玩　·　2–4 人</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
-        <li>全员使用同一份 v24 六插件，支持地图频道 <code>ratlab.rooms.7.0.0.24</code>。房主和客机请一起更新。</li>
-        <li>只有房主把文件放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
-        <li>在原餐厅开 2～4 人真人单厨对抗，人数含厨师。按 F8 关闭进阶对抗。</li>
-        <li>在“地图玩法”把“地图模式”设为<strong>拼房挑战</strong>，再把“拼房地图”设为<strong>房主自带图</strong>（Drawing 4）。下局换图只需替换文件。</li>
+        <li>全员使用同一份 v25 六插件包，地图频道为 <code>ratlab.rooms.7.0.0.25</code>。房主选择原餐厅对抗，人数含一名真人厨师。</li>
+        <li>房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
+        <li>在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“对局类型”选<strong>自定义地图挑战</strong>，“拼房地图”选<strong>房主自带图</strong>。</li>
+        <li>照常开局。进入挑战后，本局暂停“职业对抗”和“原版任务增强”。切回餐厅后沿用原设置。</li>
       </ol>
     </section>
     <section class="run">
@@ -123,6 +123,11 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
     <!-- preview TwinLocks | 从鼠窝去敲铃。北廊被守住时，钻 E2–E1 的洞仍是五步。 -->
     <!-- preview Switchback | 从鼠窝去敲铃。厨师守北廊时，B2 右边的洞能保住近路。 -->
   </div>
+  <details>
+    <summary>房间规则里的三种对局类型怎么选？</summary>
+    <p>想用工坊画整张图，在“自定义地图挑战”中选“房主自带图”。想用原版房间组成环线，选“原房重组挑战”。两种短局都限 2–4 人，各有两项固定任务。直接选挑战即可，餐厅预设会保留。</p>
+    <p>想保留原版任务和整局流程，选“原版餐厅”。下方的“原版地图增强”可以增加一间房和一条近路，职业与任务两个开关可分别设置。</p>
+  </details>
   <details id="edit" open>
     <summary>自己改一处门洞，或者用 Tiled 改图</summary>
     <p>在<a href="room-editor.html#Switchback">折返廊</a>点 B2–C2 的鼠洞一次，换成封墙。点图上的“试守”，守 D1–E1，从鼠窝去服务铃会从 6 步增加到 8 步。<kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销修改。</p>
@@ -131,13 +136,13 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
   <details>
     <summary>仍然进了原餐厅，或改图后没有变化？</summary>
     <p>先核对目录和文件名。浏览器可能自动加上“(1)”或隐藏了第二个扩展名。每次导出后请保留一个完整文件名 <code>Practice.room</code>。把该文件重新导入编辑器，确认显示的是修改后的图。</p>
-    <p>联机每局开始时读一次图，局中替换只影响下一局。缺图、格式错误、超过 1024 字节或有玩家未确认兼容版本时会保留原餐厅。检查全员包版本、房主的进阶开关和人数。练习课内重读失败时会保留当前图。</p>
+    <p>联机每局开始时读一次图，局中替换只影响下一局。缺图、格式错误、超过 1024 字节或地图确认不齐时会保留原版餐厅，沿用餐厅预设。请核对全员插件版本、人数和房主所选地图。练习课内重读失败时会保留当前图。</p>
   </details>
   <details>
     <summary>这些数字和实机检查能说明什么？</summary>
     <p>图上第一个坐标是左上角 A1，任务书里的单个字母表示房区。五张图都经过房区、通行与守门检查。路线显示一种最短走法，格数不能直接预测对局胜负。</p>
-    <p>版本 0.0.23 的同机双端 PlayerMaps 测试使用地图频道 <code>ratlab.rooms.7.0.0.23</code>。传菜窗、分席厅各完成一局，两项任务都由游戏计分，返厅后恢复原设置。客机本地放着另一张图，两局都按房主当局的图纸游玩，自己的文件保持不变。</p>
-    <p>传菜窗首局，鼠从 A2 穿过两扇门，跳上 E1 铃桌并选中服务铃。全程记录 957 个物理步，水平路程 18.745 米。首局水槽和第二局两项任务采用就近定位。跨电脑、三四人对局和修改后的地图仍需另测。</p>
+    <p>两张手绘样例在先前的同机双端测试中都完成了敲铃和水槽溢水。客机本地留着另一张图，两局都按房主当局的图纸游玩，原文件保持不变。</p>
+    <p>试跑传菜窗时，从 A2 向东穿过 B2–C2，再从 E2 向北穿门，跳上 E1 铃桌。先前测试只连续走过这条路线，其余机关从附近开始操作。换图或跨电脑游玩时，建议双方各走一遍。</p>
   </details>
   <footer><span>请完整解压后使用。编辑器离线运行，导出后再关闭页面。</span><a href="开始与试图.txt">纯文字说明</a><a href="TwinLocks.html">双闸回廊中英路线卡</a><a href="Tiled/README.md">Tiled 模板规范</a></footer>
 </main>

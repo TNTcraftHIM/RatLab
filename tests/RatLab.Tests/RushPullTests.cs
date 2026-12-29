@@ -50,7 +50,6 @@ public sealed class RushPullTests
     public void SuccessivePullsStayBoundedAndCanReverseDirection()
     {
         Assert.Equal(.20d, RushPull.Interval);
-        Assert.Equal(4f, RushRules.Pull);
         var motion = new RushPull();
         for (int press = 0; press < 4; press++)
         {

@@ -12,10 +12,12 @@ internal static partial class RoomChecks
     {
         var pc = Object.FindAnyObjectByType<Computer>();
         int count = GameDifficultySettings.Current.ComputerPuzzleCount;
-        Check("computer course draws the native difficulty count with multiplication", pc && rat.IsControlled &&
-            count > 0 && pc.Puzzles.Count == count && pc.Puzzles.Any(p => p.GetText().Contains("x")));
+        Check("computer retains the native count, multiplication and exact division", pc && rat.IsControlled &&
+            count > 0 && pc.Puzzles.Count == count && pc.Puzzles.Any(p => p.GetText().Contains("x")) &&
+            (count < 2 || pc.Puzzles.Any(p => p.GetText().Contains("/"))));
         if (!pc || count <= 0 || pc.Puzzles.Count != count)
             yield break;
+        Check("native computer font contains slash", pc.PuzzleText.font && pc.PuzzleText.font.HasCharacter('/'));
 
         var digits = pc.GetComponentsInChildren<NumpadInteractable>()
             .ToDictionary(key => key.GetComponentInChildren<TextMeshPro>().text);
@@ -56,6 +58,7 @@ internal static partial class RoomChecks
                 // 独立从屏幕算出答案，避免直接把判题用的 Result 原样填回去。
                 int answer = text == $"{a}+{b} = ?" ? a + b :
                     text == $"{a}x{b} = ?" ? a * b :
+                    text == $"{a}/{b} = ?" && b is >= 2 and <= 9 && a % b == 0 && a / b is >= 2 and <= 9 ? a / b :
                     text == $"{a}-{b} = ?" ? a - b :
                     text == $"?+{b} = {a}" ? a - b : -1;
                 Check($"computer {i + 1} displays the shared question {text}", answer is >= 0 and <= 999 &&

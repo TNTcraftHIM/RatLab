@@ -33,9 +33,12 @@ internal static class NativeAnnex
     public static Vector3 BellPoint(int room, int slot) => Seats[room, slot].Point;
     public static Vector3 Approach(int room, int slot) => Seats[room, slot].Facing;
 
-    public static void Build(bool office, int slot = 0) => Assemble(office, slot, false);
+    public static void Build(bool office, int slot = 0) => Assemble(office ? 2 : 1, slot, false);
 
-    internal static void BuildPassage(bool office) => Assemble(office, -1, true);
+    internal static void BuildPassage(bool office) => BuildPassage(office ? 2 : 1);
+
+    // 接收房型编号。纯通道只改通路，不占用原生铃。
+    internal static void BuildPassage(int room) => Assemble(room, -1, true);
 
     // 原生 Any 点在封口的箱堆上，原版 InitializeWorld 会先抽枪、子弹等物品。
     // 只在纯通道局、抽取之前保留这一个名额，落到仓库内部的实心地板上。
@@ -64,8 +67,11 @@ internal static class NativeAnnex
         _supply = null;
     }
 
-    private static void Assemble(bool office, int slot, bool passage)
+    private static void Assemble(int room, int slot, bool passage)
     {
+        if (room is < 1 or > 5 || room > 2 && !passage)
+            throw new System.ArgumentOutOfRangeException(nameof(room));
+        bool office = room is 2 or 5;
         Clear();
         Spot = slot;
         _root = new GameObject("RatLab · Annex");
@@ -75,7 +81,7 @@ internal static class NativeAnnex
             var center = office ? new Vector3(-10, 2.4f, -2) : new Vector3(-2, 2.4f, -18);
             NativeRoomComposer.BuildAnnex(_root.transform, new Bounds(center, new Vector3(8, 5.2f, 10)),
                 office ? new Vector3(-9, 0, 3) : new Vector3(-1, 0, -13), NativeDoorways.Office,
-                office ? new Vector3(-6, 0, -6) : new Vector3(2, 0, -22), passage);
+                office ? new Vector3(-6, 0, -6) : new Vector3(2, 0, -22), passage ? room : 0);
             _root.SetActive(true);
             NativeDoorways.Open();
             if (!passage)

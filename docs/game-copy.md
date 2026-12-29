@@ -9,10 +9,10 @@
 | 要区分什么 | 中文用例 | English |
 | --- | --- | --- |
 | 流派和放置物 | 守望者放置稻草人 | The Warden places a scarecrow. |
-| 被抱时的两种动作 | 大力士 · 拉扯 / 格斗家 · 挣脱 | Strongman · Tug / Brawler · Break free |
+| 被抱时的动作和累计进度 | 挣扎 · 挣脱 3/10 | Struggle · Escape 3/10 |
 | 动作和进度 | 搬空笼 → 正在搬笼 | Move empty cage → Moving cage |
 
-改名先查[身份词表](../src/RatLab.Advanced/Text/roles.tsv)。`style.scarecrow` 指人，[房规](../src/RatLab.Advanced/Text/settings.tsv)里的 `skill.scarecrow` 调“稻草人时长”（Scarecrow time）。用流派名拼接会误写成“守望者时长”。回声者的技能仍叫“敲锅听声”。保留配置键和动作 ID。
+改名先查[身份词表](../src/RatLab.Advanced/Text/roles.tsv)。`style.scarecrow` 指人，[房规](../src/RatLab.Advanced/Text/settings.tsv)里的 `skill.scarecrow` 调“稻草人时长（秒）”（Scarecrow duration (s)）。用流派名拼接会误写成“守望者时长”。回声者的技能仍叫“敲锅听声”。保留配置键和动作 ID。
 
 ## 先写玩家要做的决定
 
@@ -20,13 +20,25 @@
 
 | 写在哪里 | 示例 | 取舍 |
 | --- | --- | --- |
-| 原生按键 | 按住瞄准 → 松开投掷 | 按法随当前动作变。键帽已有绑定时省掉键名 |
-| 技能条和小字 | 力量 30/100 · 连按拉扯厨师，每次消耗 5 点力量 | 写明单次代价。拉扯不受冲锋冷却限制，也不会让厨师松手 |
+| 原生按键 | 侦察 → 结束侦察 | 按法随当前动作变。键帽已有绑定时省掉键名 |
+| 技能条和小字 | 挣脱 3/10 | 格斗家技能就绪时显示同次被抱中的有效按键。下方进度条另表示双按中的第几下 |
 | 紧急预警 | 快躲开，稻草人要报警了！ | 只给被看见的鼠，配报警倒计时。移出视野就撤下，普通反馈让位 |
 | 事件结果 | 稻草人报警了！ | 只通知厨师，标出稻草人所在处。别误报“已标记老鼠” |
-| [任务进度](../src/RatLab.Advanced/Text/tasks.tsv) | 往女厕马桶丢纸团 1/2 | 数字说明进度，文字指出还缺哪一边 |
-| 房规和手册 | 拉扯耗能 · 每次拉扯默认消耗 5 点力量 | 选项便于查找，说明写清对象、单位和条件。对局提示读本局数值 |
-| 练习 | 靠近队友，按 {0} 伪装 | 按键取当前绑定。一步只教眼前的动作，模拟键留在练习房 |
+| [任务进度](../src/RatLab.Advanced/Text/tasks.tsv) | 去女厕丢纸团 · 男 4/4 女 1/4 | 两边各需 4 团。男厕已满，提示下一趟去哪 |
+| [现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) | 男厕收到纸团 · 男 4/4 女 1/4 | 同一刻，警报只说刚把纸投到了哪边 |
+| 房规和手册 | 挣脱所需按键（次） | 格斗家默认累计 10 次有效按键才挣脱。按两次拉扯一次，不能混写成 10 次拉扯。对局提示读取本局数值 |
+| [开局教学](../src/RatLab.Advanced/Text/intro.tsv) | 靠近活鼠或死鼠按 {0} 伪装，再按一次解除 | 按键取当前绑定，写明如何结束。模拟键留在练习房 |
+
+### 选项名与任务提示
+
+“原版任务增强”和“原版地图增强”只差两个字。发开房说明时写上一级菜单，给哪一项配什么值也要说清楚。
+
+- 想改题型，进“职业与任务”，打开“原版任务增强”，点它的名称，再选“任务内容”。英文路径是 *Roles & Tasks → Vanilla Task Enhancements → Task Variants*。
+- 想走近路，进“地图与房间”，把“对局类型”选为“原版餐厅”，再把“原版地图增强”选为“分拣间”等房间。英文界面在 *Maps & Rooms* 里把 *Match type* 改为 *Original restaurant*，再选 *Restaurant expansion*。加房间本身不会移动服务铃。
+- 想打短局，在“地图与房间”直接选挑战。大厅提示交代这局固定两项任务、不分职业、切回餐厅沿用原设置。地图未确认时说明本局回到餐厅，不要把保留的职业预设写成开局冲突。
+- 同版玩家可以各看自己的语言。预设名、选中值和提示尽量用[带键的词条](api.md#可翻译的界面)。例如任务池的“已选 3/4 项”由房主给出选择数量，英文客机就能看到 *Selected 3/4*。
+
+任务说明写成功条件，短清单写下一步。厨房微波炉已转起来时，提示“去储藏室开微波炉 1/2”（*Start the storage microwave 1/2*）。厨房门要让同两扇连续留缝 8 秒，换门重计。保险箱有问号时，任务书用“四个数相加得 18”这类提示给出线索，短清单不放合计。摆位可能变化的目标从当局取地点，搬走的安眠药、录像带和密码纸只写“起点”。
 
 ## 用伪装做一次对照
 
@@ -36,7 +48,7 @@
 
 ## 翻译和实机复核
 
-告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md)整句翻译，允许调序。[投掷提示](../src/RatLab.Advanced/Text/hud.tsv)用 *Hold to aim* 和 *Release to throw*，省掉 *Release* 就丢了出手时机。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
+告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md)整句翻译，允许调序。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中的 *Blow out a candle on the long table 1/2* 指向还差的一桌。换成地点警报时要写明刚吹灭的是哪一桌。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
 
 对照[原生 HUD](../src/RatLab.Advanced/NativeHud.cs)与[练习提示](../extensions/Practice/PracticeHud.cs)，改绑、切手柄和语言，试最长键名、最大值和缩放。看按下、取消、开门和回大厅的第一帧有无残留或截断。静音或分不清颜色时，仍应懂得何时躲、何时停。
 

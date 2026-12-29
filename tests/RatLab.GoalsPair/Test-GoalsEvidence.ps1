@@ -31,7 +31,52 @@ New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
     & $check -Destination $temp -Token $Token *> $null
-    Test-GoalRejection one 'version=0\.0\.24 modules=' 'version=0.0.23 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.25 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Candles$' -Quiet) {
+        . "$PSScriptRoot/Test-CandleEvidence.ps1"
+        Write-Host "Rejected $count changed candle observations for $Token. Original logs untouched."
+        return
+    }
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Native$' -Quiet) {
+        Test-GoalRejection one 'scenario=Native' 'scenario=Expanded' 'Peers disagree on 0-scenario'
+        Test-GoalRejection one 'RULES roles=0 tasks=1' 'RULES roles=1 tasks=1' 'RULES roles=0'
+        Test-GoalRejection host 'phase=2 features=7' 'phase=1 features=7' 'Invalid task frame'
+        Test-GoalRejection one 'phase=2 features=7' 'phase=2 features=5' 'Invalid task frame'
+        Test-GoalRejection host '(MATH questions=[^\r\n]*?)/' '${1}+' 'Wrong computer mode'
+        Test-GoalRejection one 'same untouched computer question' 'changed computer question' 'same untouched computer question'
+        Test-GoalRejection one 'NATIVE wires order=\d+' 'NATIVE wires order=0' 'Wrong physical cable'
+        Test-GoalRejection host 'sequence=\d{4}' 'sequence=9999' 'Wrong physical cable'
+        Test-GoalRejection one 'colors=3012' 'colors=1230' 'Wrong physical cable'
+        Test-GoalRejection one ' geometry=' ' geometry=extra;' 'Missing cable geometry'
+        Test-GoalRejection host 'redbroken/CablePurple@' 'redbroken/CableRed@' 'Incorrect intact, cut or copper material'
+        Test-GoalRejection one '/copper@' '/CableGreen@' 'Incorrect intact, cut or copper material'
+        Test-GoalRejection one 'path=\d broken=\d+' 'path=9 broken=0' 'NATIVE bite-0'
+        Test-GoalRejection host 'broken=15' 'broken=7' 'NATIVE bite-3'
+        Test-GoalRejection one 'RESET wires=16' 'RESET wires=0' 'RESET wires='
+        Test-GoalRejection host 'CHOICE epoch=\d+' 'CHOICE epoch=0' 'CHOICE epoch='
+        Test-GoalRejection host 'NATIVE bite-0 color=\d' 'NATIVE bite-0 color=8' 'NATIVE bite-0'
+        Test-GoalRejection one 'slot=\d masks=15,15' 'slot=5 masks=15,15' 'Missing safe paper'
+        Test-GoalRejection host 'compact=0 scout=0' 'compact=1 scout=0' 'leaked clue'
+        Test-GoalRejection one 'compact=0 scout=0' 'compact=0 scout=1' 'leaked clue'
+        Test-GoalRejection host 'chef=0 keys=9' 'chef=0 keys=0' 'Incorrect safe hint visibility'
+        Test-GoalRejection host 'sum=0 card=' 'sum=9 card=' 'Incorrect safe hint visibility'
+        Test-GoalRejection one 'NATIVE refill-1 ' 'NATIVE no-refill ' 'NATIVE refill-1'
+        Test-GoalRejection one 'durationMs=\d+' 'durationMs=1' 'Incorrect bottle time'
+        Test-GoalRejection host 'elapsedMs=\d+' 'elapsedMs=99999' 'Invalid bottle progress'
+        Test-GoalRejection host 'PUSH-TIME elapsedMs=\d+' 'PUSH-TIME elapsedMs=99999' 'Wrong remaining push time'
+        Test-GoalRejection one 'PUSH-END resumed=\d+' 'PUSH-END resumed=0' 'resume incorrect'
+        Test-GoalRejection one 'key=Hold ' 'key=' 'Missing held bottle prompt'
+        Test-GoalRejection host 'AIM station=PushableBottle' 'AIM station=Unknown' 'Missing held bottle prompt'
+        Test-GoalRejection one '(AIM station=SafeButtonInteractable .*? key=)' '${1}Hold ' 'Missing instant prompt for SafeButtonInteractable'
+        Test-GoalRejection host 'INPUT station=SafeButtonInteractable id=\d+' 'INPUT station=SafeButtonInteractable id=999999' 'Unexpected SafeButtonInteractable'
+        Test-GoalRejection one 'INPUT station=CutCableInteractable id=\d+' 'INPUT station=CutCableInteractable id=999999' 'Unexpected CutCableInteractable'
+        Test-GoalRejection host 'titleAndCredit=True' 'titleAndCredit=False' 'Bad native award'
+        Test-GoalRejection one 'RESET wires=\d+ order=0' 'RESET wires=16 order=1' 'RESET wires='
+        Test-GoalRejection host 'r=3 TASKWIRE frames=0' 'r=3 TASKWIRE frames=2' 'Invalid task frame'
+        Test-GoalRejection one 'r=4 PASS' 'r=4 FAIL' 'one errors'
+        Write-Host "Rejected $count changed observations for $Token. Original logs untouched."
+        return
+    }
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection host 'pool=5 canClog=False' 'pool=5 canClog=True' 'Invalid draw'
     Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'

@@ -69,7 +69,7 @@ public sealed partial class TrioProbe
     private static void VerifyProtocol()
     {
         string channel = (string)Rooms("RoomSync", "Channel");
-        Require("v24 six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
+        Require("v25 six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
         Log($"roomChannel={channel} bytes=6");
     }
@@ -105,7 +105,8 @@ public sealed partial class TrioProbe
     {
         var settings = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
         var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-        if (!advanced.TryGetEntry<bool>("Match", "Enabled", out var addOn) || addOn.Value)
+        if (!advanced.TryGetEntry<bool>("Match", "Enabled", out var addOn) || addOn.Value ||
+            !advanced.TryGetEntry<bool>("Match", "Tasks", out var tasks) || tasks.Value)
             throw new InvalidOperationException("Rooms must run without advanced gameplay");
         settings.SaveOnConfigSet = false;
         void Set(string name, int value)

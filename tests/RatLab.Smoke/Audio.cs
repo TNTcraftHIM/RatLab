@@ -115,6 +115,8 @@ public sealed class BellInteractable : Component
 
 public static class Extensions
 {
+    public static string TranslateEnum<T>(this T value) where T : struct => value.ToString();
+
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
         if (!AudioProbe.Bell || sound != AudioProbe.Bell.BellSound || sound.IsNull)

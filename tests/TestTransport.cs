@@ -7,9 +7,9 @@ using System.Runtime.InteropServices;
 
 public static class TestProtocol
 {
-    public const string Channel = "ratlab.advanced.v24";
-    public const string PreviousChannel = "ratlab.advanced.v22";
-    public const string Lobby = "ratlab.lobby.2";
+    public const string Channel = "ratlab.advanced.v25";
+    public const string PreviousChannel = "ratlab.advanced.v24";
+    public const string Lobby = "ratlab.lobby.3";
 }
 
 namespace BepInEx
@@ -78,7 +78,7 @@ namespace Unity.Netcode
     public interface INetworkSerializeByMemcpy { }
     public enum NetworkDelivery { ReliableSequenced = 3, ReliableFragmentedSequenced = 4 }
 
-    public sealed class FastBufferReader
+    public sealed partial class FastBufferReader
     {
         private readonly BinaryReader _reader;
 

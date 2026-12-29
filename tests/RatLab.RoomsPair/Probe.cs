@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BepInEx;
 using BepInEx.Bootstrap;
 using HarmonyLib;
@@ -21,7 +22,7 @@ namespace RatLab.LocalTrio;
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
-[BepInDependency("ratlab.advanced")]
+[BepInDependency("ratlab.advanced", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("ratlab.maploader")]
 [BepInDependency("ratlab.rooms", BepInDependency.DependencyFlags.SoftDependency)]
 public sealed partial class TrioProbe : BaseUnityPlugin
@@ -40,11 +41,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private static Assembly _rooms;
     private static bool Host => Role == "host";
     private static string Peer => Host ? "one" : "host";
-    private static bool RequestBranch => Interrupt ? _round == 1 :
+    private static bool RequestBranch => Interrupt ? !PassageInterrupt && _round == 1 :
         !Capture && !Trial && (GuestMap || Drawings || _round == 1 || (!_missing && _round == 2));
-    private static bool Branch => GuestMap ? GuestMapActive : !_missing && RequestBranch;
-    private static int RequestRoom => Trial || Drawings || GuestMap ? 0 : _missing ? (_round == 2 ? 1 : 0) : _round switch { 3 => 1, 4 => 2, _ => 0 };
-    private static int Annex => _missing ? 0 : Combo ? ComboRoom : RequestRoom;
+    private static bool Branch => Combo ? MixDrawing : GuestMap ? GuestMapActive : !_missing && RequestBranch;
+    private static int RequestRoom => PassageInterrupt && _round == 1 ? 5 :
+        Trial || Drawings || GuestMap ? 0 : _missing ? (_round == 2 ? 1 : 0) : _round switch { 3 => 1, 4 => 2, _ => 0 };
+    private static int Annex => _missing ? 0 : Combo || Terrain ? ComboRoom : RequestRoom;
     private static bool IsChef => Host == ((_round % 2 == 1) ^ (_scenario == "capture-e"));
     private static float Now => Time.realtimeSinceStartup;
     private static GameManager Game => GameManager.instance;
@@ -234,6 +236,27 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         }, 75);
     }
 
+    private static void CheckAdvancedBuild()
+    {
+        static int Code(string type, string name) => Convert.ToInt32(Enum.Parse(AdvancedType(type), name));
+        static string[] Pool(string name) => ((IEnumerable)Advanced("JobDraw", name)).Cast<object>()
+            .Select(value => value.ToString()).ToArray();
+        var rats = Pool("Roles");
+        var chefs = Pool("Styles");
+        Require(rats.Length == 9 && new HashSet<string>(rats).SetEquals(new[] {
+            "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician" }) &&
+            chefs.Length == 5 && new HashSet<string>(chefs).SetEquals(new[] {
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter" }), "nine starting mouse jobs and five chef styles");
+        var frame = AdvancedType("Frame");
+        var tuning = AdvancedType("Tuning");
+        int bytes = (int)Advanced("Session", "FrameBytes");
+        Require(bytes == 234 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 38 &&
+            tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 38 &&
+            Marshal.OffsetOf(frame, "Features").ToInt32() == 229 && Code("Job", "Mole") == 11 &&
+            Code("EffectKind", "Tug") == 12 && Code("EffectKind", "MoleMark") == 17,
+            "234-byte Advanced state, 38 settings and current action numbers");
+    }
+
     private static IEnumerable<Func<bool>> Run()
     {
         yield return Until("menu", Menu, 85);
@@ -252,11 +275,16 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Require(channel == "ratlab.rooms.7." + ProbeBuild.Version, "compatible geometry channel");
             Log("channel=" + channel);
         }
-        var advancedChannel = (string)Advanced("Session", "Channel");
-        Require(advancedChannel == "ratlab.advanced.v" + new Version(ProbeBuild.Version).Build, "compatible advanced channel");
-        Log("advancedChannel=" + advancedChannel);
+        Require(plugins.ContainsKey("ratlab.advanced") == !MapsOnly, "expected Advanced installation");
+        if (!MapsOnly)
+        {
+            var advancedChannel = (string)Advanced("Session", "Channel");
+            Require(advancedChannel == "ratlab.advanced.v" + new Version(ProbeBuild.Version).Build, "compatible advanced channel");
+            Log("advancedChannel=" + advancedChannel);
+            CheckAdvancedBuild();
+        }
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(actual.Count == (_rooms == null ? 5 : 6) && actual.All(p => p.Value.Instance &&
+        Require(actual.Count == (_rooms == null || MapsOnly ? 5 : 6) && actual.All(p => p.Value.Instance &&
             p.Value.Metadata.Version.ToString() == ProbeBuild.Version), "runtime plugin version and set");
         string ids = string.Join(",", actual.Where(p => p.Key != "ratlab.rooms").Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids} rooms={(_rooms == null ? "absent" : _rooms.ManifestModule.ModuleVersionId.ToString("N"))}");
@@ -274,7 +302,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Game.VoiceBroadcastTrigger && Game.VoiceBroadcastTrigger.IsMuted && Game.VoiceBroadcastTrigger.Mode == Dissonance.CommActivationMode.None &&
             TrioIsolation.SettingsLookups > 0 && TrioIsolation.SaveLookups > 0 &&
             !Directory.Exists(Path.GetDirectoryName(TrioIsolation.Scratch("main.sav"))), "silent, local transport, isolated profile");
-        if (Combo)
+        if (Combo || Terrain)
         {
             foreach (var wait in RunCombo())
                 yield return wait;
@@ -344,14 +372,12 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             if (Host)
             {
                 Game.StartGameServerRpc();
-                if (Trial && !_advanced)
+                if (Trial)
                     VerifyOffer();
                 else if (Drawings)
                     VerifyDrawingOffer();
                 else if (GuestMap)
                     VerifyGuestOffer();
-                else if (_advanced)
-                    Require(Rooms("RoomsPlugin", "_sync") == null, "advanced excluded the map proposal");
             }
             if (Interrupt && _round == 1)
             {
@@ -361,19 +387,17 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                     yield return wait;
                 continue;
             }
-            yield return WaitForPlay(_remix || GuestMapActive || (Drawings && !_missing));
+            yield return WaitForPlay(_remix || GuestMapActive || (Drawings && !_missing) || Annex != 0);
             yield return Delay(1.2f);
             Require(Game.CurrentLevel.Id == LevelId.Restaurant && !Game.InTestModeVar.Value && Active == (Branch || Annex != 0 || _remix) &&
-                ActualRoom == (_remix ? 3 : Annex) &&
+                ActualRoom == (_remix ? 3 : ComboCode) &&
                 Game.GameModeVar.Value == GameMode.Versus && Rat.IsOwner != IsChef && Chef.IsOwner == IsChef, "expected game, roles and activation");
             if (Interrupt)
                 VerifyStockAfterInterruption();
             _bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
             _sink = Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None).Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
             _tap = _sink.GetComponentInChildren<OpenFaucetInteractable>();
-            if (_advanced)
-                yield return Until("both advanced sessions live", () => AdvancedEpoch != 0, 12);
-            string identity = _advanced ? VerifyAdvanced() : _remix ? VerifyRemix() : VerifyWorld();
+            string identity = _remix ? VerifyRemix() : VerifyWorld();
             if (GuestMap)
                 VerifyGuestState();
             if (_declined)
@@ -413,7 +437,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 VerifyReleased();
             Require(ActualRoom == 0 && !GameObject.Find("RatLab · Annex") && !GameObject.Find("RatLab · Native doorways") &&
                 (_rooms == null || (Rooms("RoomsGeometry", "Root") == null && Rooms("RoomStations", "Bell") == null &&
-                Rooms("RoomStations", "Sink") == null && Rooms("RoomProps", "_cage") == null)), "world and fixtures released");
+                Rooms("RoomStations", "Sink") == null && Rooms("RoomProps", "_cage") == null &&
+                Rooms("NativeAnnex", "_root") == null && Rooms("NativeAnnex", "_supply") == null &&
+                Rooms("RoomsPlugin", "_sync") == null)), "world and fixtures released");
             Log("RETURN count=4 enabled=False shortcut=0");
             if (GuestMap)
                 CheckGuestFiles();
@@ -458,7 +484,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             var p = Rooms("BranchRound", "_plan");
             var edges = ((IEnumerable)Read(p, "Edges")).Cast<object>();
             string route = string.Concat(edges.Select(e => Convert.ToInt32(Read(e, "Kind"))));
-            if (Drawings)
+            if (Drawings || MixDrawing)
                 VerifyDrawing(p, edges);
             layout = $"{Read(p, "Seed")}/{Read(p, "Bell")}/{Read(p, "Valve")}/{string.Concat((int[])Read(p, "Rooms"))}/{route}";
             Require(route.Length == 38 && _bell == (BellInteractable)Rooms("RoomStations", "Bell") &&
@@ -482,6 +508,21 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         }
         return -1;
     }
+    private static IEnumerable<Func<bool>> RingBranchBell(bool walked)
+    {
+        if (!walked)
+            Rat.TeleportTo(_bell.transform.position + new Vector3(0, .07f, -.23f), Quaternion.identity);
+        yield return Delay(.35f);
+        int target = GameDifficultySettings.Current.BellRingAmount;
+        Require(target > 0 && _bell.RingTimesVar.Value == 0, "fresh native bell");
+        for (int i = 0; i < target; i++)
+        {
+            yield return Until("bell cooldown", () => _bell.CanBeInteractedBy(Rat), 6);
+            _bell.StartInteract(Rat);
+            yield return Until("native ring RPC", () => _bell.RingTimesVar.Value == i + 1, 6);
+        }
+    }
+
     private static IEnumerable<Func<bool>> Complete()
     {
         bool walked = PlayerMaps && _round == 1;
@@ -504,17 +545,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             {
                 if (goal == GameGoal.RingBell)
                 {
-                    if (!walked)
-                        Rat.TeleportTo(_bell.transform.position + new Vector3(0, .07f, -.23f), Quaternion.identity);
-                    yield return Delay(.35f);
-                    int target = GameDifficultySettings.Current.BellRingAmount;
-                    Require(target > 0 && _bell.RingTimesVar.Value == 0, "fresh native bell");
-                    for (int i = 0; i < target; i++)
-                    {
-                        yield return Until("bell cooldown", () => _bell.CanBeInteractedBy(Rat), 6);
-                        _bell.StartInteract(Rat);
-                        yield return Until("native ring RPC", () => _bell.RingTimesVar.Value == i + 1, 6);
-                    }
+                    foreach (var wait in RingBranchBell(walked))
+                        yield return wait;
                 }
                 else
                 {

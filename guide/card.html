@@ -19,7 +19,7 @@
         color: var(--ink);
         font: 18px/1.5 "Microsoft YaHei UI", "PingFang SC", sans-serif;
       }
-      main { max-width: 850px; margin: auto; background: var(--paper); }
+      main { max-width: 850px; margin: auto; background: var(--paper); overflow-wrap: anywhere; }
       header { position: relative; padding: 20px 34px; color: #fffdf3; background: var(--ink); }
       header strong, header small { color: var(--gold); }
       header small { font: 700 15px Consolas, monospace; letter-spacing: 2px; }
@@ -112,22 +112,23 @@
       }
       @media print {
         @page { size: A4; margin: 5mm; }
-        body { print-color-adjust: exact; font-size: 12px; line-height: 1.16; }
-        main { display: grid; grid-template-columns: 50% 50%; }
+        body { print-color-adjust: exact; font-size: 8.5pt; line-height: 1.14; }
+        main { display: grid; grid-template-columns: 52% 48%; }
         header, main > .energy, footer { grid-column: 1 / -1; }
-        article { display: block; padding: 1px 0; margin-inline: 8px; }
+        article { display: block; padding: 1px 0; margin-inline: 6px; }
         .name { display: flex; justify-content: space-between; align-items: baseline; }
         section p { text-wrap: pretty; }
         section p br { display: none; }
         article p + p { margin-top: 0; font-size: 11px; }
         h2, .energy, footer { padding: 3px 8px; }
-        h2 { gap: 1px; font-size: 16px; line-height: 1.2; }
+        h2 { gap: 1px; font-size: 15px; line-height: 1.2; padding-block: 2px; }
         h3 { font-size: 14px; line-height: 1.2; }
         h3 small { font-size: 12px; }
         .name span { margin-top: 1px; }
-        .name span, h2 span, footer, kbd, .energy, header p { font-size: 12px; }
+        .name span, h2 span, footer, kbd { font-size: 12px; }
+        .energy, header p { font-size: 8.5pt; }
         kbd { line-height: 1.1; padding-block: 0; border-bottom-width: 1px; }
-        main > .energy { line-height: 1.22; text-wrap: pretty; }
+        main > .energy { line-height: 1.15; text-wrap: pretty; }
         header { display: grid; grid-template-columns: 210px 1fr; column-gap: 14px; align-items: center; padding: 6px 16px; }
         header small { font-size: 11px; letter-spacing: 1.5px; }
         header p { grid-column: 2; grid-row: 1 / 3; max-width: none; }
@@ -141,7 +142,7 @@
       <header>
         <small>RAT LAB &nbsp; / &nbsp; V__VERSION__ 体验版</small>
         <h1>职业与流派速查</h1>
-        <p>全员退出游戏，将同版 <strong>RatLab-v__VERSION__.zip</strong> 解压到 Rat Game.exe 所在目录。<br>已有兼容加载器时，可用 <strong>RatLab-v__VERSION__-Update.zip</strong> 全部替换四个插件。<br>标题「房间规则」或大厅 <strong>F8</strong> → 进阶对抗 → 老鼠职业 / 厨师流派 → 点名字改参数。<br>普通对抗由房主开启。右侧开关管抽签。「应用本版平衡」只重置指定 8 项。</p>
+        <p>退出游戏，将 <strong>RatLab-v__VERSION__-WithMaps.zip</strong> 解压到 Rat Game.exe 所在目录。<br>已有兼容加载器可用 <strong>RatLab-v__VERSION__-WithMaps-Update.zip</strong>，核对六插件均为 __PLUGIN_VERSION__。<br>大厅按 <strong>F8 → 职业与任务</strong>。职业对抗和原版任务增强可单开或同开，新装都关。<br>点名字看设置，右侧开关决定是否启用。「应用本版平衡」只重置指定 8 项。</p>
         <svg viewBox="0 0 108 88" aria-hidden="true">
           <g stroke="#143d34" stroke-width="3.5" stroke-linejoin="round">
             <path
@@ -162,8 +163,9 @@
         </svg>
       </header>
       <section>
-        <h2>老鼠职业 · 默认 3 个名额<span>按 F 或手柄方向键右，飞鼠用移动和跳跃键</span></h2>
-        <p class="energy"><b>进阶对抗首页</b>调技能鼠上限（0–10），房主可看名额预告。默认每职限 1 只。<br><b>全员职业</b>默认关。开启后隐藏上限，发齐后只重复侦察员、欺诈师和飞鼠。<br>单鼠优先游侠，开局和轮换都排除魔术师和傀儡师。</p>
+        <h2>老鼠职业 · 默认 3 个名额<span>默认按 F 或手柄方向键右，飞鼠用移动和跳跃键</span></h2>
+        <p class="energy"><b>职业对抗</b>调技能鼠上限（0–9），原版餐厅可看名额预告。默认每职限 1 只。<br><b>全员职业</b>默认关。开启后隐藏上限，发齐后只重复侦察员、欺诈师和飞鼠。<br>单鼠优先游侠，开局和轮换都排除魔术师和傀儡师。</p>
+        <p class="energy"><b>被抓后挣扎</b>　开启职业对抗后，被真人厨师抱住的清醒活鼠都能连按 F。右下角看「挣扎」按键，画面中下方的原版救援条第一下填半条，第二下填满。每两次有效按键摇晃一次，两次摇晃至少间隔 0.2 秒。第二下按早了，第一下仍保留。厨师会侧移，前后移动短暂变慢，视角需自己转回。普通鼠不能靠摇晃脱手。魔术师能换位时优先换位。</p>
         <article>
           <div class="name"><h3>欺诈师<small class="vanguard">先锋 · 诱敌</small></h3><span>个人冷却 30 秒</span></div>
           <div>
@@ -172,10 +174,10 @@
           </div>
         </article>
         <article>
-          <div class="name"><h3>格斗家<small class="vanguard">先锋 · 脱身</small></h3><span>本人两招共用 45 秒</span></div>
+          <div class="name"><h3>格斗家<small class="vanguard">先锋 · 脱身</small></h3><span>两招共用 45 秒冷却</span></div>
           <div>
-            <p>按 <kbd>F</kbd> 发动体力爆发，<b>4 秒</b>内冲刺不耗体力。被抱时按一次 F 挣脱。</p>
-            <p>成功后免耗 4 秒、免抓 0.5 秒。厨师 1.25 秒不能抓鼠，10 秒免疫挣脱。</p>
+            <p>自由时按 <kbd>F</kbd> 爆发，4 秒内冲刺免耗。被抓时看左下角进度，默认同一次被抱按满 <b>10 次（5 组）</b>就能挣脱，同时获得 4 秒体力爆发。房主可设为 2–30 次的偶数。</p>
+            <p>冷却或免疫期间仍可挣扎，不能预存挣脱次数。松手、换位或重抓后重新计数。成功后本人免抓 0.5 秒，厨师 1.25 秒不能抓鼠，10 秒免疫挣脱。</p>
           </div>
         </article>
         <article>
@@ -186,17 +188,10 @@
           </div>
         </article>
         <article>
-          <div class="name"><h3>大力士<small class="vanguard">先锋 · 开路</small></h3><span>冲锋冷却 5 秒</span></div>
-          <div>
-            <p>吃完积力，上限 100。空手按 <kbd>F</kbd> 花 <b>35 点</b>，0.28 秒内冲出最多 2 米。只撞首个目标。击退厨师最多 <b>3.5 米</b>，撞墙即停。抛队友最远 2 米、最高 1.05 米。空手对准活鼠或鼠尸按住 E 1 秒，扶醒和处理夹伤优先。活鼠先收到警告，被吃后变幽灵，可复活。同一具身体只能吃一次。补一次冲锋所需力量，15 秒冲刺免耗，冲锋能击晕厨师 1 秒。</p>
-            <p>被抱时连按 F 拉扯厨师，每次花 5 点，至少间隔 0.2 秒。共用力量，冲锋冷却中也能拉扯。厨师侧移，前后移动短暂变慢，视角不会自动回正。同一次被抱拉扯满 20 次挣脱并击晕厨师 1 秒。</p>
-          </div>
-        </article>
-        <article>
           <div class="name"><h3>侦察员<small class="ranger">游侠 · 追踪</small></h3><span>储备 4 秒</span></div>
           <div>
-            <p>按 <kbd>F</kbd> 看厨师和最近一项已揭晓、未完成的任务位置，再按收回。</p>
-            <p>侦察员仍能看到隐行者的轮廓。被抱、眩晕或入笼中断。跑动仍会被敲锅标记。启动需 1.5 秒，至少扣 1.5 秒。每 6 秒回充 1 秒。</p>
+            <p>按 <kbd>F</kbd> 看厨师和最近一项已揭晓、未完成的任务位置，再按收起。每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。</p>
+            <p>仍能看到隐行者的轮廓。被抱、眩晕或入笼中断。跑动仍会被敲锅标记。最后一次收起 12 秒后开始回充，每 6 秒补 1 秒。</p>
           </div>
         </article>
         <article>
@@ -210,7 +205,7 @@
           <div class="name"><h3>百变鼠<small class="ranger">游侠 · 轮换</small></h3><span>每 30 秒换技能</span></div>
           <div>
             <p>能抽时首轮不空，之后不连抽同项。没有技能则空档。</p>
-            <p>队友占用的限量职业不入池。离体延后轮换，换招解除伪装，保留冷却、储备和力量。</p>
+            <p>队友占用的限量职业不入池。离体延后轮换，换招解除伪装，保留冷却和储备。</p>
           </div>
         </article>
         <article>
@@ -234,10 +229,10 @@
             <p>有其他人就跳过上次目标。换进厨师手里才放下持物。<br>饱食至少 <b>15%</b>，成功扣本人 15 个百分点。无人可换不扣费、不冷却。</p>
           </div>
         </article>
-        <p class="energy"><b>笼内仅能用通灵师和魔术师的技能</b>，百变鼠按当前技能判定。入笼保留冷却和剩余储备。<br>侦察冷却 12 秒，离体冷却 10 秒，冷却结束后才恢复各自储备。</p>
+        <p class="energy"><b>笼内仅能用通灵师和魔术师的技能</b>，百变鼠按当前技能判定。入笼保留冷却和剩余储备。<br>离体冷却 10 秒，冷却结束后才回充。</p>
       </section>
       <section class="chefs">
-        <h2>开局最多三选一 · 8 秒<span>按屏幕提示选择。超时保留第一项。主技能用左 Shift 或 RT。</span></h2>
+        <h2>五种流派 · 开局最多三选一<span>8 秒内选择，超时保留第一项。主技能用左 Shift 或 RT。</span></h2>
         <article>
           <div class="name"><h3>追猎者</h3><span>默认追猎 20 秒</span></div>
           <div>
@@ -253,13 +248,6 @@
           </div>
         </article>
         <aside class="energy"><b>内鬼鼠</b>　随厨师胜负。笼外按 <kbd>F</kbd> 报点，自己看到目标名字和固定标记，报空有提示，也计冷却。牧羊人看到标记 1.5 秒，可隔墙看见内鬼 3 秒，空手按左 Shift 或 RT 与内鬼换位一次。饱食度始终全满。吃完食物每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。</aside>
-        <article>
-          <div class="name"><h3>投掷手</h3><span>投掷无冷却</span></div>
-          <div>
-            <p>按住左 Shift 或 RT 瞄准，松开投出。实点表示预计接触点，细圈表示判定范围。上一投结束后可再投。</p>
-            <p>活鼠撞中自由鼠，两只都晕 <b>3.5 秒</b>。鼠尸、枪和食物只晕目标。药瓶只让鼠中毒，不会击晕。落地只影响 0.4 米内最近的无遮挡自由鼠。撞墙不溅射。</p>
-          </div>
-        </article>
         <article>
           <div class="name"><h3>回声者</h3><span>敲锅听声 · 第二声定身</span></div>
           <div>
@@ -305,15 +293,17 @@
           </div>
         </article>
       </section>
-      <p class="energy"><b>地图与任务</b>　Tab 查任务书。点「随机任务点」选墙面、设备、保险箱，全开 384 套。随机复活法阵默认开，电脑固定在办公室。<br>
-        <b>扩展任务池</b>　可逐项选，默认全开，主线总数不变。让两台微波炉同时运转（厨房、储藏室）。堵住男女厕马桶（各丢 4 团纸，共 8 团，补纸无累计上限）。让两扇厨房门留缝 8 秒（东、北、西任选两扇，换门重计）。<br>
-        <b>地图玩法</b>　全员装同版地图扩展。原餐厅、餐厅捷径、拼房挑战、原房重组四选一。后两种限 2–4 人，需关闭进阶对抗。捷径搭配进阶时只加通路，服务铃按进阶设置。<br>
-        <b>拼房地图</b>　默认随机生成，可选码头、双闸回廊、折返廊或房主自带图。房主将图保存为 __HOST_MAP__，客机无需复制地图。<b>原房重组</b>　随机只抽 A–E，F 需手选。<br>
+      <p class="energy"><b>原版任务增强</b>　随机任务点全开 384 套，酒瓶在吧台、厨房、餐厅长桌各 128 套。固定设备时，酒瓶留在吧台。<br>
+        <b>任务内容</b>　电脑题型混排默认开，除法都能整除。咬线换位、酒瓶重量变化、保险箱缺位提示默认关，需全员同版。<br>
+        <b>扩展任务池</b>　主线总数不变。默认开三项。让两台微波炉同时运转（厨房、储藏室）。堵住男女厕马桶（各丢 4 团纸，共 8 团，补纸无累计上限）。让两扇厨房门留缝 8 秒（东、北、西任选两扇，换门重计）。「两桌吹烛」默认关，双人桌和长桌各吹灭一支蜡烛。<br>
+        <b>地图与房间 → 对局类型</b>　原版餐厅 → 原版地图增强。2–16 人，普通或节日主题，五种扩建只加通路，可搭配职业和任务。可随机，或选备货间、值班室、分拣间、转向备货间、转向值班室。<br>
+        <b>短局</b>　2–4 人可直接选挑战。职业对抗和原版任务增强仅在本局自动暂停。切回原版餐厅，沿用房主的职业和任务设置。<br>
+        <b>原房重组挑战</b>随机只抽 A–E，F 需手选。<b>自定义地图挑战</b>在「拼房地图」选随机生成、码头、双闸回廊、折返廊或房主自带图。房主放好 __HOST_MAP__，客机无需复制地图。<br>
         <b>任务锁定</b>　默认关。完成一项后揭晓下一项，暂停 30 秒。锁定开始时收到通知，任务交互行显示剩余时间。最后一项立即结算。<br>
-        <b>独立练习房</b>　H 菜单，R 重练。O 大力士，G 拿奶酪，T 换目标，Y 抱放。M 鼠夹，G 踩夹，T 换角色。逗号练电脑，句号练投纸，K 练微波炉，分号练门缝。<br>
-        <b>鼠队练习</b>　X 换位，J 救援，9 飞鼠，B 百变，减号键萨满，0 离体。U / I 伪装队友或尸体，G 抓放，T 换视角。<br>
-        <b>厨师练习</b>　N 观摩隐身，6 接手，V 换流派。守望者按 Y 试诱饵。G 在追猎者课改笼鼠数，投掷手课换投掷物，牧羊人策反后换视角。内鬼按 Y 拿三角奶酪，按住右键吃完。</p>
-      <footer><span>教学自动显示 8 秒，无需确认 · 共 44 项参数，联机同步 41 项技能参数，房主另有 3 项设置</span><span>Rat Lab　/　ratlab.advanced.v__VERSION__</span></footer>
+        <b>独立练习房</b>　H 菜单，R 重练。数字 2 练格斗家，字母 O 练挣扎。M 鼠夹，G 踩夹，T 换角色。逗号电脑，句号投纸，K 双炉，分号门缝。<br>
+        <b>角色练习</b>　X 换位，J 救援，9 飞鼠，B 百变，减号键萨满，0 离体。U / I 伪装队友或尸体，G 抓放，T 换视角。N 观摩隐身，6 接手，V 换流派。<br>
+        <b>厨师练习</b>　守望者按 Y 试诱饵。追猎者按 G 调笼鼠数，牧羊人策反后按 G 换视角。内鬼按 Y 拿三角奶酪，按住右键吃完。</p>
+      <footer><span>教学自动显示 8 秒，无需确认 · 共 39 项参数，联机同步 38 项技能参数，房主另有 1 项设置</span><span>Rat Lab　/　ratlab.advanced.v__VERSION__</span></footer>
     </main>
   </body>
 </html>

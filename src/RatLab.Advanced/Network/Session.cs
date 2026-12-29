@@ -7,11 +7,10 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v24";
+    internal const string Channel = "ratlab.advanced.v25";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
-    private static readonly int MealBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MealIntent>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
     private const int AimedBytes = sizeof(uint) + sizeof(float);
     private static NetworkManager _network;
@@ -19,9 +18,13 @@ internal static class Session
     private static GameManager _game;
     private static bool _host;
     private static uint _epoch, _previous;
+    private static Phase _phase;
+    private static TaskFeatures _features;
 
     // 本地物理步可能早于 Poll。连接、世界或主客身份变化后，旧帧立即失效。
     internal static uint Epoch => _epoch != 0 && Playing ? _epoch : 0;
+    internal static bool Roles => _phase == Phase.Match && Epoch != 0;
+    internal static TaskFeatures Features => Epoch == 0 ? TaskFeatures.None : _features;
 
     private static bool Playing
     {
@@ -75,14 +78,14 @@ internal static class Session
         _previous = 0;
     }
 
-    public static bool BeginMatch(bool enabled)
+    public static bool BeginMatch(bool enabled, bool roles = true, TaskFeatures features = TaskFeatures.None)
     {
         Poll();
         if (!Playing || !_network.IsHost)
             return false;
         // 即便两局之间没有轮询到大厅，关闭进阶也必须结束上一局。
         EndMatch();
-        if (!enabled)
+        if (!enabled || (features & ~TaskFeatures.All) != 0)
             return false;
         uint epoch;
         do
@@ -90,13 +93,18 @@ internal static class Session
             epoch = unchecked((uint)Guid.NewGuid().GetHashCode());
         }
         while (epoch == 0 || epoch == _previous);
-        Open(epoch);
+        Open(epoch, roles ? Phase.Match : Phase.Tasks, features);
+        // 判题用房主的线色。首帧发出前只尝试一次，不能在已经咬线后换色。
+        if ((features & TaskFeatures.Cables) != 0 && !LocalView.ApplyWires())
+            _features &= ~TaskFeatures.Cables;
         return true;
     }
 
-    private static void Open(uint epoch)
+    private static void Open(uint epoch, Phase phase, TaskFeatures features)
     {
         _epoch = epoch;
+        _phase = phase;
+        _features = features;
         _host = _network.IsHost;
         _game = GameManager.instance;
         _game.CurrentGameState.OnValueChanged += StateChanged;
@@ -124,6 +132,8 @@ internal static class Session
         // 同一连接重开时，上一局的迟到状态不能抢先成为新局首帧。
         _previous = _epoch;
         _epoch = 0;
+        _phase = Phase.Off;
+        _features = TaskFeatures.None;
         LocalView.Receive(default);
         if (_host)
             Plugin.Exit();
@@ -133,7 +143,7 @@ internal static class Session
     // 0 沿用原主技能。1～3 选择本局候选，4 表示厨师本人已能操作。
     public static void RequestAction(byte action = 0)
     {
-        if (Epoch == 0 || action > 4)
+        if (!Roles || action > 4)
             return;
         if (_host)
         {
@@ -151,7 +161,7 @@ internal static class Session
 
     public static void RequestAimed(float yaw)
     {
-        if (Epoch == 0 || _host || !(yaw >= 0 && yaw < 360))
+        if (!Roles || _host || !(yaw >= 0 && yaw < 360))
             return;
         using var packet = new FastBufferWriter(AimedBytes, Allocator.Temp);
         packet.WriteValueSafe(_epoch);
@@ -159,24 +169,9 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
-    public static void RequestMeal(MealIntent meal)
-    {
-        if (Epoch == 0 || !meal.Valid)
-            return;
-        if (_host)
-        {
-            Plugin.RequestMeal(_network.LocalClientId, meal);
-            return;
-        }
-        using var packet = new FastBufferWriter(MealBytes, Allocator.Temp);
-        packet.WriteValueSafe(_epoch);
-        packet.WriteValueSafe(in meal);
-        _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
-    }
-
     public static void RequestReport(MoleView view)
     {
-        if (Epoch == 0 || !view.Valid)
+        if (!Roles || !view.Valid)
             return;
         if (_host)
         {
@@ -196,11 +191,11 @@ internal static class Session
         int size = reader.Length - reader.Position;
         if (_network.IsHost)
         {
-            if (_epoch == 0 || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != AimedBytes && size != MealBytes && size != ReportBytes))
+            if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
+                (size != ActionBytes && size != AimedBytes && size != ReportBytes))
                 return;
         }
-        else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && size != CastBytes))
+        else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && (size != CastBytes || _phase != Phase.Match)))
             return;
 
         reader.ReadValueSafe(out uint epoch);
@@ -214,12 +209,6 @@ internal static class Session
                 reader.ReadValueSafe(out MoleView view);
                 if (view.Valid)
                     Plugin.RequestReport(sender, view);
-            }
-            else if (size == MealBytes)
-            {
-                reader.ReadValueSafe(out MealIntent meal);
-                if (meal.Valid)
-                    Plugin.RequestMeal(sender, meal);
             }
             else if (size == AimedBytes)
             {
@@ -241,39 +230,65 @@ internal static class Session
         if (size == CastBytes)
         {
             reader.ReadValueSafe(out Cast cast);
-            if (cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap ||
-                (cast.Kind == EffectKind.MoleMark && ValidMoleMark(cast)))
+            if (ValidCast(cast))
                 FieldEffects.Play(cast);
             return;
         }
 
         reader.ReadValueSafe(out Frame frame);
-        if (frame.Phase == Phase.Off && _epoch != 0)
+        if (frame.Phase == Phase.Off)
         {
-            EndMatch();
+            if (_epoch != 0 && frame.Features == TaskFeatures.None)
+                EndMatch();
             return;
         }
-        if (!ValidMatch(frame, _network.LocalClientId))
+        // 首帧确定本局模式和任务内容，后续帧不能中途开启职业或重新洗线。
+        if ((_epoch != 0 && (frame.Phase != _phase || frame.Features != _features)) ||
+            !ValidMatch(frame, _network.LocalClientId))
             return;
         if (_epoch == 0)
-            Open(epoch);
+            Open(epoch, frame.Phase, frame.Features);
         LocalView.Receive(frame);
     }
 
+    private static bool ValidMatch(in Frame frame, ulong recipient) =>
+        (frame.Features & ~TaskFeatures.All) == 0 && Seating.Valid(frame.Layout) &&
+        TaskProgress.Valid(frame.TaskProgress) && ValidTime(frame.GoalLockUntil) &&
+        (frame.Phase == Phase.Tasks ? NoRoles(frame) : frame.Phase == Phase.Match && ValidRoles(frame, recipient));
+
+    // 纯任务局只发送身体编号、布局、任务进度、暂停时刻和内容开关。
+    private static bool NoRoles(in Frame f) =>
+        f.Job == Job.None && f.Style == ChefStyle.None && f.TrapMeters == -1 && f.BreathWait == -1 &&
+        f.BoostUntil == 0 && f.EscapeLock == 0 && f.Wait == 0 && f.GripLock == 0 && f.Cooldown == 0 &&
+        f.Cue == Cue.None && f.Sequence == 0 && f.X == 0 && f.Y == 0 && f.Z == 0 && f.CueUntil == 0 &&
+        f.HiddenActor == 0 && f.HiddenUntil == 0 && f.BreathCharge == 0 && f.Energy == 0 && f.Struggle == 0 &&
+        f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
+        f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
+        f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Tuning.Equals(Tuning.Defaults);
+
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
-    private static bool ValidMatch(in Frame frame, ulong recipient) => frame.Phase == Phase.Match &&
-        frame.Job is >= Job.None and <= Job.Strongman &&
+    private static bool ValidRoles(in Frame frame, ulong recipient) =>
+        frame.Job is >= Job.None and <= Job.Mole &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
-        (frame.Job != Job.Strongman || frame.Energy is >= 0 and <= Tuning.MaxPower) &&
-        frame.Style is >= ChefStyle.Listen and <= ChefStyle.None && Seating.Valid(frame.Layout) &&
-        frame.Cue is >= Cue.None and <= Cue.Devour && TaskProgress.Valid(frame.TaskProgress) &&
+        frame.Energy is >= 0 and < float.PositiveInfinity &&
+        ValidTime(frame.Wait) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
+        frame.Style is >= ChefStyle.Listen and <= ChefStyle.None &&
+        frame.Cue is >= Cue.None and <= Cue.MoleDown &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&
         frame.Cloak <= CloakPhase.Leaving && (frame.PuppetActor == 0 || frame.PuppetActor != frame.PuppetShell) &&
-        ValidTime(frame.BoostUntil) && ValidTime(frame.GoalLockUntil) && ValidTime(frame.HuntUntil) &&
+        ValidTime(frame.BoostUntil) && ValidTime(frame.HuntUntil) &&
         frame.HuntTier <= HuntRules.MaxRats && frame.TrapMeters is -1 or (>= 0 and <= SnareRules.Distance) &&
         ValidTuning(frame.Tuning);
+
+    private static bool ValidStruggle(in Frame frame) => frame.Job switch
+    {
+        Job.Chef or Job.Ghost => frame.Struggle == 0,
+        Job.Fighter when frame.Wait == 0 && frame.EscapeLock == 0 =>
+            frame.Struggle >= 0 && frame.Struggle < frame.Tuning.FighterTugs,
+        _ => frame.Struggle is 0 or 1
+    };
 
     private static bool ShepherdFrame(in Frame frame, ulong recipient) =>
         frame.Job == Job.Chef && frame.Style == ChefStyle.Shepherd &&
@@ -283,15 +298,19 @@ internal static class Session
         tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&
         tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
         tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
-        tuning.StrongCd is >= Tuning.StrongCdMin and <= Tuning.StrongCdMax &&
-        tuning.StrongTugs is >= 1 and <= 30 &&
-        tuning.PullCost is >= Tuning.PullCostMin and <= Tuning.PullCostMax &&
-        tuning.StrongCost is >= Tuning.StrongCostMin and <= Tuning.StrongCostMax &&
+        tuning.FighterTugs is >= Tuning.FighterTugsMin and <= Tuning.FighterTugsMax && tuning.FighterTugs % 2 == 0 &&
         tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&
         tuning.HuntSpeed is >= Tuning.HuntSpeedMin and <= Tuning.HuntSpeedMax &&
         tuning.HuntPressure is >= Tuning.HuntPressureMin and <= Tuning.HuntPressureMax;
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
+
+    private static bool ValidCast(in Cast cast) => cast.Kind switch
+    {
+        EffectKind.Tug => cast.ValidTug,
+        EffectKind.MoleMark => ValidMoleMark(cast),
+        _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap
+    };
 
     private static bool ValidMoleMark(in Cast cast) => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw switch
     {
@@ -304,7 +323,8 @@ internal static class Session
 
     public static void Emit(Cast cast, ulong? recipient = null)
     {
-        if (Epoch == 0 || !_host || (cast.Kind == EffectKind.MoleMark && (!recipient.HasValue || !ValidMoleMark(cast))))
+        if (!Roles || !_host || !ValidCast(cast) ||
+            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark))
             return;
         if (!recipient.HasValue || recipient == _network.LocalClientId)
         {
@@ -323,8 +343,10 @@ internal static class Session
     public static void Send(ulong to, Frame value)
     {
         if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) ||
-            (value.Phase != Phase.Off && !ValidMatch(value, to)))
+            (value.Phase == Phase.Off ? value.Features != TaskFeatures.None : value.Phase != _phase || !ValidMatch(value, to)))
             return;
+        if (value.Phase != Phase.Off)
+            value.Features = _features;
         if (to == _network.LocalClientId)
         {
             LocalView.Receive(value);

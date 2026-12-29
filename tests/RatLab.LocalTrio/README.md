@@ -6,13 +6,12 @@
 
 ## 共用入口
 
-[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的旧命令仍然可用，会转到这两个脚本。使用新版入口时请重新准备目标目录，旧日志仍可交给原场景的证据检查脚本。
+[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的命令也会转到这两个脚本。请用同一份 v25 包和当前探针重新准备目标目录，复核时使用同一轮的三份日志。
 
 | 场景 | 准备参数 | 运行时选项 | 验收内容 |
 |---|---|---|---|
 | Local | 可加 `-Maps` | 可加 `-Marks` 或 `-Marks -Miss` | 傀儡、内鬼报点和可选的地图快照 |
-| [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 冲锋、拉扯与追猎 |
-| [Meal](../RatLab.MealTrio/README.md) | 无 | 无 | 原生按住、取消、吞食、幽灵与复活 |
+| [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠和格斗家的拉扯、挣脱与追猎 |
 | [Rooms](../RatLab.RoomsTrio/README.md) | 自动编译 MapLoader 和 Rooms | 无 | 原房重组、送笼和救援 |
 
 仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从四插件 ZIP 取出正式插件。地图扩展另从本仓库编译。
@@ -24,8 +23,8 @@
 在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包或升级包均可，需与可信的 `SHA256SUMS.txt` 放在一起。
 
 ~~~powershell
-$target = './.artifacts/trio-v24'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v24-Update.zip -Destination $target -Maps
+$target = './.artifacts/trio-v25'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v25-Update.zip -Destination $target -Maps
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
 ~~~
@@ -40,10 +39,10 @@ $target = './.artifacts/trio-v24'
 
 ## 判据
 
-1. 三端的局次、角色、身体归属、布局和模块编号必须一致。探针核对 `ratlab.advanced.v24` 频道、三种请求与状态和事件包的长度。本场关闭鼠夹改动，无追猎者，三端均须读到 `TrapMeters = −1`，追猎截止时间和档位为 0。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
-2. 傀儡师按 F，三端从[协议 v24](../../docs/protocol.md)的 236 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。另核对 21 字节进食请求和 17 字节意图的字段偏移。此局不得发起或收到进食请求。
+1. 房主显式设置 `[Match] Enabled = true` 和 `Tasks = true`，只开启原有任务点和法阵换位，三种新任务变体均关闭。三端的局次、角色、身体归属、布局和模块编号必须一致。探针核对 `ratlab.advanced.v25` 频道、三种请求（操作、方向、报点）及状态和事件包的长度。本场状态包第 234 字节 `Features` 为 0，关闭鼠夹改动，无追猎者，三端均须读到 `TrapMeters = −1`，追猎截止时间和档位为 0。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
+2. 傀儡师按 F，三端从[协议 v25](../../docs/protocol.md)的 234 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
 3. 傀儡师拥有端将本人视角转动 35°。以该端实际相机朝向为参照，在 0、0.2、0.5、1 秒附近记录真实采样时间、网络目标、原版插值和观战画面的角误差。普通鼠收到目标朝向后的下一帧画面误差须小于 1°，0.5 和 1 秒两次采样须小于 6°。房主仍保持厨师视角。
-4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层，并恢复原生抱持第三人称视角。
+4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层。普通鼠恢复原生抱持第三人称视角，右下角 F 对应的动作应变为 `Struggle`。
 5. 牧羊人策反并放走外层。内鬼鼠可见 `Ping for chef`，按 F 发送 32 字节视角请求，进入个人冷却后恢复原生 `Taunt` 提示。房主必须只标出另一只可见鼠。两个客机均不得收到厨师的 Echo。内鬼本人的专用回显可另加下方检查。检查 HUD 文字和溢出标记，返回大厅并断开后验证会话、身份和绑定都已清除。
 6. 启用地图扩展时，对每名客机各运行一次 [Check-MapNotes.ps1](../../extensions/RatLab.MapLoader/Example/Check-MapNotes.ps1)，核对房主的地标、交互物、两项已揭晓任务，以及返回大厅时的撤回记录。
 
@@ -51,18 +50,18 @@ $target = './.artifacts/trio-v24'
 
 ## 可选的内鬼报点回显
 
-用当前探针重新准备副本。在运行命令上附加 `-Marks`，可再加 `-Miss`。默认流程、旧日志和原有的回环隔离保持不变。
+在运行命令上附加 `-Marks` 检查命中，再加 `-Miss` 可一并检查报空。两种运行都使用相同的回环隔离。
 
 ~~~powershell
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run -Marks
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run -Marks -Miss
 ~~~
 
-第一种运行保留原有 F 报点。房主观察实际发送的 Echo 和 MoleMark，两者的目标、位置和截止时间必须相同。只允许内鬼客机收到 40 字节的 18 号事件，看到 `Marked` 和目标的原生昵称。目标鼠收到短暂的前进输入后，两端标记仍在报点原位，目标鼠自身不能收到报点。等待图标与昵称自然消失。
+内鬼按 F 报点后，房主核对发给厨师的 `Echo`（8 号）与发给内鬼的 `MoleMark`（17 号）。两者的目标、位置和截止时间必须相同。只有内鬼客机能收到 40 字节的 `MoleMark`，看到 `Marked` 和目标的原生昵称。目标鼠短暂前进后，两端标记仍在报点原位，目标鼠自身不能收到报点。等待图标与昵称自然消失。
 
 第二种运行还会等待 30 秒自然冷却。内鬼将第一人称镜头转向目标背后，确认目标已离开视野再按一次 F。只允许内鬼看到 `No rats in sight`。这一份回显的身体编号必须属于内鬼，坐标为零，不能产生新的厨师标记或换位窗口。测试不注入技能状态、效果包、冷却时间或视野判定。
 
-日志检查器会自动识别新增记录。单独复核时可向 [Check-TrioEvidence.ps1](Check-TrioEvidence.ps1) 传入同样的 `-Marks` 和 `-Miss` 参数，明确拒绝缺少对应记录的旧日志。额外的跨端核验见 [Check-Marks.ps1](Check-Marks.ps1)。
+日志检查器会自动识别报点记录。单独复核时可向 [Check-TrioEvidence.ps1](Check-TrioEvidence.ps1) 传入同样的 `-Marks` 和 `-Miss` 参数，拒绝缺少对应记录的日志。跨端核验见 [Check-Marks.ps1](Check-Marks.ps1)。
 
 ## 复核已有日志
 

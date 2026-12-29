@@ -57,11 +57,6 @@ internal static class Movement
         var rat = __instance;
         if (!rat.IsSpawned || !rat.IsOwner)
             return true;
-        if (Bowling.Move(rat) || StrongRush.Move(rat))
-        {
-            ___inputJumpStart = ___inputJumpEnd = false;
-            return false;
-        }
         if (Puppet.IsShell(rat))
         {
             // 外层只跟随内部角色。不能在同一物理步又按自己原来的输入跳跃或执行摔落。
@@ -123,11 +118,10 @@ internal static class Movement
         }
 
         bool trick = state.Job == Job.Trickster;
-        if (!trick && state.Job is not (Job.Fighter or Job.Strongman))
+        if (!trick && state.Job != Job.Fighter)
             return true;
         double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
-        float duration = state.Job == Job.Strongman ? Strongman.MealSeconds :
-            trick ? Balance.BoostSeconds : Balance.StaminaSeconds;
+        float duration = trick ? Balance.BoostSeconds : Balance.StaminaSeconds;
         if (!Flight.Active(remaining, duration))
             return true;
 

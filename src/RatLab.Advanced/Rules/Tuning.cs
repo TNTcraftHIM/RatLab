@@ -12,7 +12,7 @@ internal struct Tuning
     public byte DecoyTenths;
     public byte FighterCd;
     public byte Stamina;
-    public byte StrongTugs;
+    public byte FighterTugs;
     public byte GlideCost;
     public byte GlideDescentTenths;
 
@@ -36,9 +36,6 @@ internal struct Tuning
     public byte BreathCd;
     public byte CageCd;
     public byte RecallWindupTenths;
-    public byte PullCost;
-    public const byte PullCostMin = 1, PullCostMax = 20;
-    public const int MaxPower = 100;
     public byte WallCost;
     public byte RotationSeconds;
     public byte GlideSpeed;
@@ -46,17 +43,14 @@ internal struct Tuning
     public byte PuppetCost;
     public byte PuppetDrainTenths;
     public byte PuppetCd;
-    public byte StrongCd;
-    public byte StrongCost;
     public byte HuntSeconds;
     public byte HuntSpeed;
     public byte HuntPressure;
 
+    internal const byte FighterTugsMin = 2, FighterTugsMax = 30;
     internal const byte PuppetCostMin = 1, PuppetCostMax = 30;
     internal const byte PuppetDrainTenthsMin = 1, PuppetDrainTenthsMax = 50;
     internal const byte PuppetCdMin = 5, PuppetCdMax = 120;
-    internal const byte StrongCdMin = 1, StrongCdMax = 60;
-    internal const byte StrongCostMin = 10, StrongCostMax = 100;
     internal const byte HuntSecondsMin = 2, HuntSecondsMax = 20;
     internal const byte HuntSpeedMin = 5, HuntSpeedMax = 60;
     internal const byte HuntPressureMin = 0, HuntPressureMax = 20;
@@ -69,7 +63,7 @@ internal struct Tuning
         DecoyTenths = 22,
         FighterCd = 45,
         Stamina = 4,
-        StrongTugs = 20,
+        FighterTugs = 10,
         GlideCost = 18,
         GlideDescentTenths = 6,
         Scout = 4,
@@ -91,7 +85,6 @@ internal struct Tuning
         BreathCd = 20,
         CageCd = 60,
         RecallWindupTenths = 8,
-        PullCost = 5,
         WallCost = 25,
         RotationSeconds = 30,
         GlideSpeed = 25,
@@ -99,8 +92,6 @@ internal struct Tuning
         PuppetCost = 5,
         PuppetDrainTenths = 10,
         PuppetCd = 20,
-        StrongCd = 5,
-        StrongCost = 35,
         HuntSeconds = 20,
         HuntSpeed = 25,
         HuntPressure = 15

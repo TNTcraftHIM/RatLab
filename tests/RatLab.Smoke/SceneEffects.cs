@@ -46,6 +46,25 @@ internal static class Restaurant
     public static void PlaceRing() { }
 }
 
+// The engine owns the renderers. Record shuffle attempts and simulate one missing cable.
+internal static class WireShuffle
+{
+    internal static bool Apply(byte order)
+    {
+        if (order >= 24)
+            return false;
+        UiProbe.CableAttempts++;
+        if (UiProbe.RejectNextCableOrder)
+        {
+            UiProbe.RejectNextCableOrder = false;
+            return false;
+        }
+        UiProbe.CableOrder = order;
+        return true;
+    }
+    internal static void Reset() => UiProbe.CableOrder = 0;
+}
+
 // The renderer returns whether the owner is following visible tracks.
 internal static class TrailView
 {
@@ -117,8 +136,6 @@ internal static class FieldEffects
         Stealth.ClearView();
         ChefMovement.ClearReports();
         Recall.Reset();
-        Bowling.Reset();
-        StrongRush.Reset();
         Tug.Reset();
         Sentry.Reset();
         Hunt.ClearView();
@@ -188,13 +205,8 @@ internal static class FieldEffects
             return;
         }
         UiProbe.LastActor = cast.Actor;
-        if (cast.Kind == EffectKind.Rush)
-        {
-            if (cast.Yaw == RushRules.Pull)
-                Tug.Apply(cast);
-            else
-                StrongRush.Apply(cast);
-        }
+        if (cast.Kind == EffectKind.Tug)
+            Tug.Apply(cast);
         // Count network delivery only. ContractCheck checks the owner gate on the actual HUD call.
         if (cast.Kind == EffectKind.Alert)
             UiProbe.SentrySignals++;
@@ -289,97 +301,6 @@ internal static class Projection
         Body = null;
         Spirit = null;
     }
-}
-
-// Keep the local hold/release boundary and targeted launch. Flight, aiming geometry,
-// contact and bottle physics require the scene.
-internal static class Bowling
-{
-    private static ChefController _chef;
-    private static RatController _rat;
-    private static PickUpInteractable _item;
-    public static bool Aiming => _chef;
-
-    public static void InterruptSwap(RatController first, RatController second) { }
-    public static bool Ready(ChefController chef)
-    {
-        if (!chef || !chef.IsSpawned)
-            return false;
-        if (chef.HeldRat is RatController rat)
-            return !chef.HeldObject && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef;
-        var item = chef.HeldObject;
-        if (!item || !item.IsSpawned || !item.HoldableByChef || item.HeldBy != chef ||
-            item.OwnerClientId != chef.OwnerClientId)
-            return false;
-        if (item is RatPoison poison)
-            return poison.UsesLeftVar.Value > 0;
-        if (item.TryGetComponent<GunInteractable>(out var gun))
-            return gun.IsSpawned;
-        return item.TryGetComponent<RatEatable>(out var meal) && meal.IsSpawned && meal.FoodAmount > 0;
-    }
-
-    public static bool Begin(ChefController chef)
-    {
-        if (!UiProbe.AllowSceneEffect || !Ready(chef) || !chef.IsServer || RatStatus.Interacting(chef))
-            return false;
-        if (chef.HeldObject)
-        {
-            var item = chef.HeldObject;
-            // The native Drop wrapper forwards to this RPC, including the return of ownership.
-            item.DropServerRpc(new(chef));
-            return !chef.HeldObject && !item.HeldBy;
-        }
-        var rat = chef.HeldRat;
-        rat.pickup.DropRatServerRpc(new(rat), new(chef));
-        if (rat.IsHeldByChef || chef.HeldRat)
-            return false;
-        Session.Emit(new Cast
-        {
-            Kind = EffectKind.Bowling,
-            Actor = rat.NetworkObjectId,
-            Start = Time.time,
-            Z = BowlingRules.Speed,
-            Yaw = 1
-        }, rat.OwnerClientId);
-        return true;
-    }
-
-    public static bool PollAim(ChefController chef, bool ready)
-    {
-        var input = InputController.instance;
-        bool started = input.GetSprintStarted();
-        bool released = input.GetSprintEnded();
-        if (!started && !Aiming)
-            return false;
-        if (!ready || !Ready(chef) || !UiProbe.AllowSceneEffect ||
-            (Aiming && (_chef != chef || _rat != chef.HeldRat || _item != chef.HeldObject)))
-        {
-            CancelAim();
-            if (started)
-                NativeHud.Denied();
-            return false;
-        }
-        if (released || !input.GetSprint())
-        {
-            CancelAim();
-            return released;
-        }
-        _chef = chef;
-        _rat = chef.HeldRat;
-        _item = chef.HeldObject;
-        return false;
-    }
-
-    public static void CancelAim()
-    {
-        _chef = null;
-        _rat = null;
-        _item = null;
-    }
-
-    public static bool Tick() => false;
-    public static bool Move(RatController rat) => false;
-    public static void Reset() => CancelAim();
 }
 
 // Camera and controls still run through PuppetView. Rendering needs the Unity scene.
