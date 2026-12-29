@@ -23,7 +23,7 @@ internal static class ReorderLab
             return 0;
         if (++i == args.Length || args[i].StartsWith("-", StringComparison.Ordinal))
             return 1;
-        return int.TryParse(args[i], out int number) && number is 1 or 2 or 3 ? number : -1;
+        return int.TryParse(args[i], out int number) && NativeReorder.Supports(number) ? number : -1;
     }
 
     internal static void Theme(GameManager game)

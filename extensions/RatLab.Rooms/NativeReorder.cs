@@ -16,13 +16,24 @@ internal static class NativeReorder
     private static bool _placed;
     internal static bool Active => _current != null;
     internal static int Layout { get; private set; }
+    internal static bool BackRoomsSwapped => Layout is 1 or 3 or 4;
+    internal static bool LongTableMoved => Layout is 2 or 3 or 4;
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
+
+    internal static bool Supports(int layout)
+    {
+#if RATLAB_PRACTICE
+        if (layout == 4)
+            return true;
+#endif
+        return layout is 1 or 2 or 3;
+    }
 
     internal static void Begin(int layout = 1)
     {
         var scene = SceneManager.GetActiveScene();
-        if (layout is < 1 or > 3 || !scene.isLoaded || !GameManager.instance ||
+        if (!Supports(layout) || !scene.isLoaded || !GameManager.instance ||
             GameManager.instance.CurrentLevel.Id != LevelId.Restaurant ||
             GameManager.instance.CurrentLevel.SceneName != scene.name)
             throw new InvalidOperationException("A loaded restaurant and a valid layout are required.");
@@ -38,9 +49,9 @@ internal static class NativeReorder
         try
         {
             SwapSlots.Select(_current);
-            if (layout is 2 or 3)
+            if (LongTableMoved)
                 SwapDining.Select(_current);
-            if (layout is 1 or 3)
+            if (BackRoomsSwapped)
             {
                 SwapContents.Select(_current);
                 SwapWalls.Build(_current);
@@ -87,7 +98,7 @@ internal static class NativeReorder
         }
         finally
         {
-            bool back = Layout is 1 or 3;
+            bool back = BackRoomsSwapped;
             _current = null;
             Layout = 0;
             _placed = false;

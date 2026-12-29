@@ -329,6 +329,8 @@ internal static partial class RoomChecks
     private static IEnumerator HubTimed()
     {
         yield return HubSelect("exile");
+        Check("rope opens with general jump controls", HubLabel("Action") ==
+            Room.Lessons.Prompt("exile.move", PracticeHud.JumpKey));
         var original = ExileLab.Pace;
         yield return HubTool(1);
         var pace = ExileLab.Pace;
@@ -336,6 +338,13 @@ internal static partial class RoomChecks
         yield return HubKey(Key.R);
         Check("R keeps the chosen rope pace and restarts its round", pace != original && ExileLab.Pace == pace &&
             ExileLab.Running && ExileLab.Game != game);
+        float deadline = Time.time + 4f;
+        while (ExileLab.Running && ExileLab.Game.Resolved == 0 && Time.time < deadline)
+            yield return null;
+        yield return null;
+        Check("first sweep clears the jump tip and leaves progress and shortcuts", ExileLab.Running &&
+            ExileLab.Game.Resolved > 0 && HubLabel("Action") == "" && HubLabel("Goal") == ExileLab.Goal &&
+            HubLabel("Controls").Contains(Room.Lessons["exile.controls"]));
 
         yield return HubSelect("orders");
         Check("orders replaces the rope course and shows its own board", !GameObject.Find(RopeName) &&

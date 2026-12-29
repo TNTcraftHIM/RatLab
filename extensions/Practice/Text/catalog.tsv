@@ -12,9 +12,11 @@ map.controls	{0}    H 换课    R 重开    V 换角色	{0}    H Lessons    R Re
 title.reorder-back	后场换房	Back rooms swapped
 title.reorder-front	前厅重排	Dining room rearranged
 title.reorder-both	前后组合	Front and back rearranged
+title.reorder-four	长桌居中	Long table in the center
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
 goal.reorder-front	重开餐厅，穿过重新摆放的餐桌和座位	Reload and weave between the rearranged tables and seats.
 goal.reorder-both	重开餐厅，前厅换桌位，后场换房间	Reload with new table positions and swapped back rooms.
+goal.reorder-four	重开餐厅，绕过长桌去找换了位置的办公室	Reload. Go around the table to find the new office.
 title.mirror-swap	欺诈师 · 镜像换身	Trickster · Mirror Swap
 title.decoy-burst	欺诈师 · 镜像围圈	Trickster · Mirror Ring
 title.branch	随机拼房	Random map
@@ -24,7 +26,7 @@ title.switchback	折返廊	Switchback
 title.screenedhatch	传菜窗	Serving hatch
 title.splitdining	分席厅	Split dining room
 title.practice	自制地图	Your map
-goal.exile	跳过低绳和中绳，高绳过来时别跳	Jump over low and medium ropes. Stay down for high ones.
+goal.exile	撑过 15 根绳，第三次绊倒就掉进熔岩	Survive 15 ropes. Three hits knock you into the lava.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
 goal.duel	10 秒内有 3 发，打空或超时掉枪并眩晕 3 秒	3 shots in 10s. Lose and drop your gun with a 3s stun.
 goal.dive	按住跳跃，低头穿过黄门，再抬头越过青线	Hold jump. Dive below gold, then pull up over teal.

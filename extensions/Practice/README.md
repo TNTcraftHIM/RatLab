@@ -2,7 +2,7 @@
 
 双击 **进入练习房**。餐厅加载完会自动打开菜单。点左边的分类，再点右边想练的项目。**H** 打开或收起菜单，**R** 重练当前项目。点 **继续练习** 可以接着玩，第一次进来会从「新玩法 → 枪手 · 单人试射」开始。
 
-**想换整张地图，按 H 选「整张餐厅」**。点「后场换房」「前厅重排」或「前后组合」，等餐厅自动重新加载。想练其他项目，按 H 直接选课，不用退出游戏。
+**想换整张地图，按 H 选「整张餐厅」**。点「后场换房」「前厅重排」「前后组合」或「长桌居中」，等餐厅自动重新加载。想练其他项目，按 H 直接选课，不用退出游戏。
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
@@ -12,7 +12,7 @@
 
 ## 选课
 
-菜单有 9 个分类，包含 56 项常规练习和 3 种整张餐厅布局。
+菜单有 9 个分类，包含 56 项常规练习和 4 种整张餐厅布局。
 
 | 分类 | 可以练什么 |
 | --- | --- |
@@ -33,8 +33,9 @@
 | 后场换房 | 办公室和储藏室互换位置。去找电脑，再从新办公室走回厨房 |
 | 前厅重排 | 餐桌和座位换了位置。从厨房穿过前厅，对比桌间和靠墙两条路线 |
 | 前后组合 | 前厅和后场一起变。先绕过桌椅，再去找换了位置的办公室 |
+| 长桌居中 | 长桌横放在前厅中央，原位摆了一张四人桌和一张双人桌。办公室和储藏室也换了位置。试试从长桌两端绕行去找电脑 |
 
-这三张图沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或在三张图间切换时会自动返厅再加载，等画面切回餐厅就能走动。
+「长桌居中」仅在单人练习中提供。四张图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
 
 ## 俯冲拉升
 
@@ -51,7 +52,7 @@
 | 课程 | 怎么练 |
 | --- | --- |
 | 枪手 · 单人试射 | 你扮演厨师，瞄准移动的电脑陪练，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
-| 放逐 · 熔岩跳绳 | 青色低绳轻点跳跃，金色中绳按住跳跃，红色高绳站稳别跳。撑过 15 根就赢，绊倒三次就掉进熔岩。点「换难度重练」试其他速度 |
+| 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。轻点跳跃键小跳，按住跳得更高。撑过 15 根就赢，每绊一次退一步，第三次就掉进熔岩 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
 
 **试 v28 的职业变化**
@@ -64,7 +65,7 @@
 <details>
 <summary>跳绳难度、跟按节奏和回场规则</summary>
 
-**跳绳**默认加速，按 **T** 依次切到极限、普通、加速。普通档带炉口信号和动作提示。加速和极限档自己对照轨道两侧刻度判断。开头两根低绳、一根中绳，后 12 根高度随机。
+**跳绳**默认加速，按 **T** 依次切到极限、普通、加速。三档都用同一种绳子，越扫越快。每局开头只提示一次按法，第一根绳扫过后提示消失。
 
 **跟按**依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。记单和跟按都要松开方向再按下一次。
 
@@ -116,7 +117,7 @@
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
 | 场地练习 | 鼠道换位 | 从鼠窝真管道出发。G 两个出口一起换，T 对准另一条管道，R 恢复开局的连接 |
 | 场地练习 | 随机拼房 | 按 G 换图，R 重置，T 到铃旁或水槽，V 切厨师或老鼠，Y 收起小地图，按住 Tab 临时放大 |
-| 整张餐厅 | 后场换房、前厅重排、前后组合 | 按 H 主动选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
+| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中 | 按 H 主动选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
 | 扩建与拼房 | 五种扩建 | 办公室和储藏室之间加一条捷径。G 换房间，R 重练本图，T 换门，V 换角色。前两间可用老鼠按 Y 到铃旁 |
 | 扩建与拼房 | 样例图和自制地图 | 选中图纸后直接载入。R 按已载入的布局重练，G 换随机图 |
 | 原房重组 | 六种环线 | G 换布局，T 到下一扇门，V 切换角色。鼠视角按 Y 到铃旁 |
@@ -284,7 +285,9 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 - In the menu, use Left / Right for categories, Up / Down for lessons and Page Up / Page Down for pages. Press Enter to start or Esc to resume. A controller can navigate an open menu using the D-pad or left stick, shoulder buttons and bottom face button.
 - Gunslinger in this menu is a solo drill against a computer-controlled rat. The practice copy runs muted on display 2. It does not host a Steam lobby or save progress.
 
-**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
+**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
+
+The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
 
 **New modes → Glider · Dive and Climb.** Jump forward empty-handed. Hold jump to glide. Dive under the gold bar, then look up or pull back to clear the teal bar. Level out before you stall. Release the direction keys to coast or release jump to fold your wings. **G** starts you in midair. **T** takes you to a kitchen shelf and **R** returns you to the launch platform. Choose **Rats → Glider** for regular flight.
 
@@ -298,7 +301,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <summary>Tips for individual lessons</summary>
 
 - **Gunslinger · Solo range** Aim at the computer-controlled rat and left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
-- **Lava Jump Rope** Survive 15 ropes in first person. Tap jump for low teal ropes, hold jump for gold ropes and stay down under high red ropes. **T** cycles from Fast to Extreme to Normal and back. Normal shows the next action. Judge the height yourself on Fast and Extreme. Each hit pushes you back a step. A third hit knocks you into the lava.
+- **Lava Jump Rope** Survive 15 ropes in first person. Watch each rope and decide whether to jump. Tap to hop or hold to jump higher. The jump tip disappears after the first sweep. **T** cycles from Fast to Extreme to Normal and back. The ropes look the same at every difficulty and speed up as you play. Each hit pushes you back a step. A third hit knocks you into the lava.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
@@ -379,6 +382,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 后场换房 | `-Reorder 1` | `-ratlab-reorder 1` |
 | 前厅重排 | `-Reorder 2` | `-ratlab-reorder 2` |
 | 前后组合 | `-Reorder 3` | `-ratlab-reorder 3` |
+| 长桌居中 | `-Reorder 4` | `-ratlab-reorder 4` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -388,7 +392,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列两个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
 - 加 `-ratlab-hub-tour`，逐一检查 [56 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和追猎分析。
-- 加 `-ratlab-hub-maps`，检查[三种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
+- 加 `-ratlab-hub-maps`，检查[四种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
 
 <details>
 <summary>其他专项和完成标记</summary>
@@ -404,6 +408,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
 | 枪手遮挡、末发命中与弹尽掉枪 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
+| [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | 镜像围圈与碰撞 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |

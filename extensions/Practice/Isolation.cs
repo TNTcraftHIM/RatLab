@@ -81,6 +81,10 @@ internal static class Isolation
             output = FMOD.OUTPUTTYPE.NOSOUND;
     }
 
+    // 静音时原版仍会为鼠脚步查询声音网格，练习场地可能超出网格范围。
+    [HarmonyPrefix, HarmonyPatch(typeof(RatController), nameof(RatController.PlayFootstepSound))]
+    private static bool PlayRatFootstep() => !Room.Silent;
+
     [HarmonyPrefix, HarmonyPatch(typeof(SettingsScreen), nameof(SettingsScreen.SaveSettings))]
     private static bool SkipSaving() => false;
 

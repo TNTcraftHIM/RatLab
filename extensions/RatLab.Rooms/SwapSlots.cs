@@ -18,7 +18,7 @@ internal static class SwapSlots
         // 后续任务帧会在已搬动的家具上重试。可拾取物的位置始终由房主同步。
         if (!GameManager.instance.IsHost)
             Restoring?.Invoke();
-        if (NativeReorder.Layout is not (1 or 3))
+        if (!NativeReorder.BackRoomsSwapped)
             return;
         Transform office = null, storage = null;
         DirectionPostit west = null, south = null;
