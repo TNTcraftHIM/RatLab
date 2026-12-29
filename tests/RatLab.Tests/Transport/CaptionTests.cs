@@ -21,6 +21,19 @@ public sealed class CaptionTests : IDisposable
     public void Dispose() => SokLoc.instance = null;
 
     [Fact]
+    public void MissingPlayerNameFitsEveryRoomChallengeCompletionInTheLocalLanguage()
+    {
+        var rooms = new TextTable(typeof(CaptionTests), "rooms");
+        foreach (string key in new[] { "rooms.bell-complete", "rooms.sink-complete", "rooms.remix-alarm-complete" })
+        {
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+            Assert.StartsWith("一只老鼠", rooms.Format(key, rooms["rooms.rat"]));
+            SokLoc.instance.CurrentLanguage = "English";
+            Assert.StartsWith("A rat ", rooms.Format(key, rooms["rooms.rat"]));
+        }
+    }
+
+    [Fact]
     public void CageHungerCaptionsKeepTheThreeTiersInBothLanguages()
     {
         var hud = new TextTable(typeof(CaptionTests), "hud");

@@ -121,7 +121,7 @@ public readonly struct Caption
         {
             foreach (var language in table.Languages)
                 if (Render(language) == original)
-                    return Render(TextTable.Language);
+                    return Render();
         }
         catch (FormatException) { }
         return null;
@@ -135,12 +135,13 @@ public readonly struct Caption
             return (sep < 0 || ValidName(alias)) && ValidName(id) && tables.TryGetValue(alias, out owner) && owner.Has(id);
         }
 
-        string Render(string language)
+        // 核对房主原文只读指定列。实际显示时，嵌套的职业名也要经过附表的本机补字。
+        string Render(string language = null)
         {
             for (int i = 0; i < values.Length; i++)
                 if (names[i].Table != null)
-                    values[i] = names[i].Table.InLanguage(names[i].Key, language);
-            return string.Format(CultureInfo.InvariantCulture, table.InLanguage(key, language), values);
+                    values[i] = language == null ? names[i].Table[names[i].Key] : names[i].Table.InLanguage(names[i].Key, language);
+            return string.Format(CultureInfo.InvariantCulture, language == null ? template : table.InLanguage(key, language), values);
         }
     }
 }

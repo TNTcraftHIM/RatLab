@@ -42,6 +42,7 @@ rooms.reorder-settings	重排时不加桌间隔断，保留原来的开洞设置
 rooms.zone	{0} 区	Zone {0}
 rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
 rooms.sink	让水槽溢水	Overflow the sink
+rooms.rat	一只老鼠	A rat
 rooms.bell-complete	{0}连续敲响了服务铃！	{0} rang the service bell repeatedly!
 rooms.sink-complete	{0}让水槽溢水了！	{0} made the sink overflow!
 rooms.mode	0 原版餐厅 · 1 原版地图增强 · 2 自定义地图挑战 · 3 原房重组挑战	0 Original restaurant · 1 Enhanced restaurant · 2 Custom map challenge · 3 Remix challenge

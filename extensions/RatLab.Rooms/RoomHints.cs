@@ -119,6 +119,6 @@ internal static class RoomHints
                 GameGoal.RingBell => "rooms.bell-complete",
                 GameGoal.TriggerAlarm => "rooms.remix-alarm-complete",
                 _ => "rooms.sink-complete"
-            }, string.IsNullOrEmpty(userName) ? "Rat" : userName);
+            }, string.IsNullOrWhiteSpace(userName) ? RoomsPlugin.Words["rooms.rat"] : userName);
     }
 }

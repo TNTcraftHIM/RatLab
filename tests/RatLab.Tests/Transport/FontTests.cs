@@ -45,6 +45,28 @@ namespace RatLab.Tests.Transport
         }
 
         [Fact]
+        public void GuestPreparesRoleNamesEvenWhenTheOnlyReferenceIsInsideANote()
+        {
+            var settings = new TextTable(typeof(FontTests), "settings");
+            var roles = new TextTable(typeof(FontTests), "roles");
+            var tables = new Dictionary<string, TextTable> { [""] = settings, ["roles"] = roles };
+            SokLoc.instance.CurrentLanguage = "English";
+            var host = settings.Label("rats.repeat", roles.Label("job.trickster"), roles.Label("job.glider"), roles.Label("job.scout"));
+            string tag = host.Tag(settings);
+            _font.Missing.Add('诈');
+            SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
+            Assert.Null(Caption.Localize(tables, tag, "wrong", true));
+            Assert.Contains('诈', _font.Missing);
+            string line = Caption.Localize(tables, tag, host.Value, true);
+            Assert.Contains("欺诈师", line);
+            Assert.DoesNotContain('诈', _font.Missing);
+            int checks = _font.Checks;
+            Assert.Equal(line, Caption.Localize(tables, tag, host.Value, true));
+            Assert.Equal(checks, _font.Checks);
+            Assert.False(_font.isMultiAtlasTexturesEnabled);
+        }
+
+        [Fact]
         public void LookupBeforeFontInitializationRetriesAndTracksReplacedAssets()
         {
             FontManager.instance = null;
