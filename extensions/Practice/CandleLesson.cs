@@ -18,10 +18,6 @@ internal sealed class CandleLesson : IGameGoalObject
     internal readonly Dictionary<CandleInteractable, DiningTable> Targets = new();
     internal CandleInteractable Focused { get; private set; }
     private GameManager _game;
-    private ExtinguishCandlesGoal _original;
-    private int _count;
-    private PlayerController _owner;
-    private readonly HashSet<CandleInteractable> _unlit = new();
     private RatController _last;
     private bool _refresh;
     private bool Local => _game && _game == GameManager.instance && Room.LocalLesson(TaskLesson.Candles);
@@ -32,19 +28,19 @@ internal sealed class CandleLesson : IGameGoalObject
     [HarmonyPrepare]
     private static bool Prepare() => Room.LegacyChecks && Room.Lesson == TaskLesson.Candles;
 
-    internal static bool Begin(bool hidden)
+    internal static bool Begin()
     {
         Active = null;
         var lesson = new CandleLesson { _game = GameManager.instance };
         if (!lesson.Local || !lesson._game.InTestModeVar.Value)
             return false;
-        lesson._original = Object.FindAnyObjectByType<ExtinguishCandlesGoal>();
-        if (!lesson._original || !lesson._original.IsSpawned)
+        var original = Object.FindAnyObjectByType<ExtinguishCandlesGoal>();
+        if (!original || !original.IsSpawned)
             return false;
         var ids = new HashSet<ulong>();
         foreach (var c in Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None))
         {
-            if (!c.IsSpawned || !c.isActiveAndEnabled || (Room.LegacyChecks && !c.IsOnVar.Value) ||
+            if (!c.IsSpawned || !c.isActiveAndEnabled || !c.IsOnVar.Value ||
                 !c.GetComponentsInChildren<Collider>().Any(h => h.enabled) || !ids.Add(c.NetworkObjectId))
                 continue;
             var table = TableCandles.Table(c);
@@ -53,43 +49,14 @@ internal sealed class CandleLesson : IGameGoalObject
         }
         int small = lesson.Targets.Values.Count(t => t == DiningTable.Small);
         int large = lesson.Targets.Count - small;
-        Room.Trace($"CANDLE stock small={small} long={large} hidden={hidden}");
+        Room.Trace($"CANDLE stock small={small} long={large}");
         if (small < 2 || large < 2)
             return false;
 
         Active = lesson;
-        lesson._count = lesson._original.CandlesExtinguishedVar.Value;
-        lesson._owner = lesson._original.CompletedBy;
-        foreach (var candle in lesson.Targets.Keys)
-            if (!candle.IsOnVar.Value)
-            {
-                lesson._unlit.Add(candle);
-                candle.IsOnVar.Value = true;
-            }
-        RoomChecks.StartGoals(GameGoal.RingBell, hidden ? GameGoal.HackComputer : Goal,
-            hidden ? Goal : GameGoal.HackComputer, lockSeconds: 3);
-        if (!hidden)
-        {
-            lesson.Focus(Room.HasArg("-ratlab-long-first") ? DiningTable.Long : DiningTable.Small);
-            Room.Toast(Room.Lessons["candles.focus"]);
-        }
+        // 专项先验未揭晓时不能吹烛，敲铃后才显示第三项。
+        RoomChecks.StartGoals(GameGoal.RingBell, GameGoal.HackComputer, Goal, lockSeconds: 3);
         return true;
-    }
-
-    internal static void End(bool restore)
-    {
-        var lesson = Active;
-        Active = null;
-        if (!restore || lesson == null)
-            return;
-        foreach (var candle in lesson.Targets.Keys)
-            if (candle && candle.IsSpawned)
-                candle.IsOnVar.Value = !lesson._unlit.Contains(candle);
-        if (lesson._original && lesson._original.IsSpawned)
-        {
-            lesson._original.CandlesExtinguishedVar.Value = lesson._count;
-            lesson._original.CompletedBy = lesson._owner;
-        }
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "GetObjectForGoal")]
@@ -161,12 +128,12 @@ internal sealed class CandleLesson : IGameGoalObject
         Room.Trace($"CANDLE accepted {table} id={c.NetworkObjectId} done={Active.Pair.Done}");
     }
 
-    internal void Next(bool changeTable)
+    internal void NextTable()
     {
         if (!Local || Pair.Done || !ServiceTask.Revealed(Goal))
             return;
         var old = Focused && Targets.TryGetValue(Focused, out var t) ? t : DiningTable.Small;
-        var next = changeTable ? Other(old) : old;
+        var next = Other(old);
         if (!Focus(Pair.Needs(next) ? next : Other(next)))
             Room.Toast(Room.Lessons["candles.walk"]);
     }

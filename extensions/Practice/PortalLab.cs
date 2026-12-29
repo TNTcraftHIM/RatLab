@@ -2,7 +2,6 @@ using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -64,14 +63,6 @@ internal static class PortalLab
     {
         if (_rat && (!Local || !_rat.IsSpawned || _rat != Exercises.Mice[0]))
             End();
-    }
-
-    internal static void Assist(Key key)
-    {
-        if (key == Key.T)
-            Focus();
-        else if (key == Key.G)
-            Cheese();
     }
 
     internal static void Focus()

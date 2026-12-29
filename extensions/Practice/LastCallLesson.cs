@@ -15,7 +15,6 @@ internal static class LastCallLesson
     internal static BeerTapInteractable Tap { get; private set; }
     internal static AlcoholInteractable Stream { get; private set; }
     private static int _shown, _creditedFrame;
-    private static System.Action _restore;
     private static RatController Rat => Exercises.Mice[0];
     private static bool Local => Room.LocalLesson(TaskLesson.LastCall);
     internal static bool Active => Local && Beer && Beer.IsSpawned && Beer.IsServer && Beer.isActiveAndEnabled &&
@@ -33,8 +32,7 @@ internal static class LastCallLesson
     {
         if (!Local)
             return false;
-        if (Room.LegacyChecks)
-            Room.Select(Course.Sprint);
+        Room.Select(Course.Sprint);
         Beer = null;
         Tap = null;
         Stream = null;
@@ -49,19 +47,6 @@ internal static class LastCallLesson
         Beer = beer;
         Tap = taps[1];
         Stream = Tap.GetComponentInChildren<AlcoholInteractable>();
-        if (!Room.LegacyChecks)
-        {
-            var open = taps.Select(t => t.IsOpenVar.Value).ToArray();
-            var before = (beer.TimeOpenAmount, beer.CompletedBy, beer.IsCompleted);
-            _restore = () =>
-            {
-                for (int i = 0; i < taps.Length; i++)
-                    if (taps[i] && taps[i].IsSpawned)
-                        taps[i].IsOpenVar.Value = open[i];
-                if (beer && beer.IsSpawned)
-                    (beer.TimeOpenAmount, beer.CompletedBy, beer.IsCompletedVar.Value) = before;
-            };
-        }
         foreach (var tap in taps)
             if (tap.IsOpenVar.Value)
                 tap.StartInteract(Exercises.Chef);
@@ -74,18 +59,6 @@ internal static class LastCallLesson
             return false;
         NativeHud.Say(Room.Lessons["beer.start"], 6);
         return true;
-    }
-
-    internal static void End(bool restore)
-    {
-        var reset = _restore;
-        _restore = null;
-        Beer = null;
-        Tap = null;
-        Stream = null;
-        _shown = _creditedFrame = -1;
-        if (restore)
-            reset?.Invoke();
     }
 
     internal static void SwitchSide()

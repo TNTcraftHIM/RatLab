@@ -12,19 +12,12 @@ restored	个人冷却已结束	Personal cooldown cleared
 charged	技能储备已补满	Skill energy refilled
 play.chef	切到厨师	Play as chef
 play.rat	切到老鼠	Play as rat
-table	换桌型	Other table
-candle	换支蜡烛	Next candle
-pill	换安眠药	Take pill
-bottle	换鼠药瓶	Take poison
-bottle.drop	空瓶试夹	Test trap
-tap	对准酒头	Aim at tap
 pace	换难度重练	Change pace
 gap	改练跳缝	Try Gap Jump
 rope	改练跳绳	Try Jump Rope
 forfeit	放弃算三错	Quit · 3 hits
 tempo	改练跟按	Try rhythm
 memory	改练记单	Try memory
-portal	到另一扇门	Other portal
 cheese	拿块奶酪	Take cheese
 decoy	换分身招式	Next decoy
 burst	落地练爆发	Try burst
@@ -42,7 +35,6 @@ body.find	找队友鼠尸	Find body
 chef.rat	让厨师抱鼠	Chef grabs rat
 chef.cheese	厨师拿奶酪	Give cheese
 layout	换张地图	New layout
-bottle.aim	回到酒瓶旁	Back to bottle
 station	下一站	Next stop
 swap	换个场景	Next scene
 route	换路线重练	Other route
