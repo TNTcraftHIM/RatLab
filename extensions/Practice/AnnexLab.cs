@@ -13,30 +13,30 @@ internal static class AnnexLab
     private static int Passage => Index >= 2 ? Index + 1 : 0;
     public static string Title => Passage switch
     {
-        3 => "扩建 · 分拣间",
-        4 => "扩建 · 转向备货间",
-        5 => "扩建 · 转向值班室",
-        _ => Index == 0 ? "扩建 · 备货间" : "扩建 · 值班室"
+        3 => Room.Lessons["annex.sorting"],
+        4 => Room.Lessons["annex.rotated-stock"],
+        5 => Room.Lessons["annex.rotated-office"],
+        _ => Index == 0 ? Room.Lessons["annex.stock"] : Room.Lessons["annex.office"]
     };
     public static (string Goal, string Hint) Lesson
     {
         get
         {
             bool chef = Exercises.Chef.IsControlled;
-            string hint = chef ? "G 换房间    T 换门    V 切老鼠" : Passage != 0 ?
-                "G 换房间    T 换门    V 切厨师" : "G 换房间    T 换门    Y 到铃旁    V 切厨师";
+            string hint = chef ? Room.Lessons["annex.chef"] : Passage != 0 ?
+                Room.Lessons["annex.rat"] : Room.Lessons["annex.bell"];
             if (Passage == 3)
-                return (chef ? "绕过货架，试试从两排架子之间换道" : "从两排货架底下钻过去，沿侧道返回", hint);
+                return (chef ? Room.Lessons["annex.switch"] : Room.Lessons["annex.duck"], hint);
             if (Passage != 0)
-                return (Passage == 4 ? "从货架旁绕行，往返办公室和储藏室" : "绕过书桌，找通往另一侧的门", hint);
+                return (Passage == 4 ? Room.Lessons["annex.detour"] : Room.Lessons["annex.desk-route"], hint);
             if (chef)
-                return ("穿过新房间，试试从另一扇门拦截", hint);
+                return (Room.Lessons["annex.intercept"], hint);
             var bell = RoomStations.Bell;
-            return (bell.IsCompleted ? "服务铃完成！试试另一条回程" :
+            return (bell.IsCompleted ? Room.Lessons["annex.return"] :
                 Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position, bell.transform.position) < .45f
-                    ? $"对准服务铃，按 {PracticeHud.UseKey} 响铃" :
-                Index == 0 ? "轻点跳跃，上货架底层按铃" :
-                _spot == 0 ? "跳上茶几按铃" : _spot == 1 ? "跳上台灯旁的矮柜按铃" : "跳上书桌按铃", hint);
+                    ? Room.Lessons.Prompt("bell.ring", PracticeHud.UseKey) :
+                Index == 0 ? Room.Lessons["annex.low"] :
+                _spot == 0 ? Room.Lessons["annex.table"] : _spot == 1 ? Room.Lessons["annex.cabinet"] : Room.Lessons["annex.desk"], hint);
         }
     }
 

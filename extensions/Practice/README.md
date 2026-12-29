@@ -1,10 +1,22 @@
 # Rat Lab · 单人练习房
 
+[English quick start and shortcut list](#english-quick-start)
+
 双击独立副本根目录的 `RatLab-Practice.lnk` 启动。还没有副本时，按[本机重建](#本机重建)创建。练习房独立于联机包。
 
 启动后直接进入餐厅，默认 **X 魔术师**。你在笼里，队友在厨师手里。按 **F** 交换处境，按 **G** 换一个情境练。按 **J** 练换位后的救援，按 **减号** 练萨满落雷，按 **3** 试隔墙侦察。练习房用独立副本和脚本陪练，只有一个真实玩家，不创建 Steam 大厅。
 
-**H** 开关选单，**R** 重练本项。主键盘顶排数字、减号、等号、下表的字母键和英文逗号、句号、斜杠都能直接换项。下文按默认键鼠说明，游戏动作请看当前按键提示。练习专用键固定用键盘。**Alt + F4** 退出。练习用的重置和传送不进入联机插件。
+## 语言和按键
+
+**在原版游戏设置里选语言。** 练习菜单、目标和课内提示随游戏切换简体中文或英文。选繁体中文时，练习文字使用简体中文。其他未覆盖语言和语言尚未初始化时，练习文字回退到英文。原版地点名等仍由游戏翻译，已经出现的短通知可能保留原语言到结束。练习副本不保存设置，切换语言也不会重命名“课程”文件夹或快捷方式。
+
+- **原版动作看屏幕提示。** 下文用默认键鼠举例，嘲讽键 **F** 可发动鼠职技能或挣扎，**E** 交互，**左 Shift** 冲刺或发动厨师技能，按住 **Tab** 看任务书。改键或换手柄后，提示读取当前设备实际绑定的按键。若提示该动作未绑定，换用已绑定它的设备。
+- **练习专用键固定用键盘。** 普通练习按 **H** 开关含 30 项课程的菜单，按 **R** 重练。按下表中的主键盘数字、字母或标点键可直接换课。**G、T、V、Y** 的作用随课程变化。重置和传送只在练习中生效。**Alt + F4** 退出。
+- **12 两桌吹烛、13 鼠药咖啡、26 吧台尾酒**要从各自的快捷方式或[启动参数](#本机重建)进入。三项都用原版任务书和交互提示，不打开 **H** 菜单。练完后退出，再开其他入口。
+
+练习专用的中英文写在两张词表里。[practice.tsv](Text/practice.tsv) 管课程名、目标和按键提示，[lessons.tsv](Text/lessons.tsv) 管各课的进度、失败提示、陪练名字和地图标记。两表随 `RatLab.Practice.dll` 一起构建，改译文后需要重新构建。职业和救援提示还会复用[联机词表](../../docs/localization.md)。
+
+## 选课
 
 **想试三项新任务，按 = 再按 Y。** 从保险箱的第一张纸开始，再按 **Y** 换到接线盒、酒瓶。按 **T** 看下一条线索或回到机关旁，按 **R** 重练，按 **=** 回到普通巡览。也可以直接双击“课程”里的 **28～30** 号快捷方式。
 
@@ -112,6 +124,8 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 
 前两间在练习中临时借用原生服务铃，后三间保留原来的铃位，**Y** 不传送。联机选择“原版地图增强”只改通路，按铃练习和传送只在单人副本里提供。
 
+**桌间隔断**由联机房主在 **F8 → 地图与房间 → 对局类型 → 原版餐厅** 下另选，默认“保留原布局”。单人按 **]** 轮换这五间房不会加隔断，**P** 练的是摆放备餐柜。隔断的洞口和路线见[地图说明](../RatLab.Rooms/README.md#桌间隔断)。
+
 ### U、I · 傀儡师
 
 空手靠近队友或尸体，按 **F** 自动套上 0.75 米内最近的合格目标。双方都要空手，之间不能隔墙。练习房按默认数值结算，饱食度需高于 5%。套上扣 5 个百分点，立即开始 **20 秒冷却**。维持期间每秒额外消耗 1 个百分点，没有固定时限。随时可再按 **F** 脱下，饱食度耗尽或外层被抓也会脱下。冷却结束后才能再套，按 **R** 可以立即重练。主动脱下后退一步，就能看到两只鼠分开。活队友在被套期间跟随你的视角，仍可说话。尸体会保持死亡。
@@ -199,7 +213,7 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 
 - **英文分号**进入厨房门留缝。对准厨房门按 E 推开小缝，按 T 换门。同两扇门同时留缝满 8 秒才完成，换门重新计时，推到大开不算。按 R 重练时若已有两道缝，先关到只剩一条，再重新开另一扇。
 - **英文单引号**进入厨师押送。按 G 试一次拉扯，按 T 开关连续拉扯，自己调整脚步和朝向。鼠方练习仍用 O。
-- **反引号**进入原房重组。按 **T** 去下一扇门，**V** 切角色。鼠视角按 **Y** 到铃旁。联机时从大厅「地图玩法」选择「原房重组」，使用真实目标，不带练习传送。
+- **反引号**进入原房重组。按 **T** 去下一扇门，**V** 切角色。鼠视角按 **Y** 到铃旁。联机时由房主在大厅 **F8 → 地图与房间 → 对局类型** 选择「原房重组挑战」，使用真实目标，不带练习传送。
 
 按 **G** 轮换 A 交错厨房、B 并排厨房、C 双厨换向、D 交错库房、E 双环厨房和 F 鼠道厨房。回到 A 时更换铃位。E 的中门允许双方穿过，F 把同一开口换成低矮鼠洞。用鼠从中间穿过去，再切到厨师，试着从北侧备货间或南侧办公室截住回程。
 
@@ -209,7 +223,44 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 - 用 `-Candles` 练习两桌吹烛。服务区的双人桌、长桌各吹灭一支，顺序不限。**T** 换桌型，**G** 找同类的另一支，照常用原版交互键吹灭。看任务书、短清单和剩余星数。联机时，房主可在“原版任务增强”下的“扩展任务池”中勾选“两桌吹烛”，默认关闭。T 和 G 的定位功能只在这堂练习里生效。
 - 用 `-LastCall` 练习吧台放酒。抬头对准酒头开阀，进度达到 80% 后，低头对准酒流喝一口就能加快进度。醉意满了再喝没有加成。只开阀不喝也能完成。**T** 回到中间酒头，**V** 切到厨师关阀或切回老鼠，**R** 重练。
 - 用 `-Template TwinLocks` 或 `-Template Switchback` 从内置样例进入。也可以选 `Quayside`（码头）、`ScreenedHatch`（传菜窗）、`SplitDining`（分席厅）或 `Practice`（自制图）。要测试自制图，把[离线编辑器](../RatLab.Rooms/Editor/room-editor.html)的导出文件放到练习副本的 `Layouts/Practice.room`，按反斜杠读取。无效布局保留上一张图。**R** 重练当前地图，**G** 恢复随机生成。
-- 单机练习只读本副本里的图。带朋友玩时，房主将选好的那一份另存为联机目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`，在「地图玩法 → 拼房挑战」选择「房主自带图」。全员用同版六插件，关闭进阶对抗。客机不用复制这张图。
+- 单机练习只读本副本里的图。带朋友玩时，全员用同版六插件。房主将选好的那一份另存为联机目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`，在 **F8 → 地图与房间 → 对局类型** 选「自定义地图挑战」，再将「拼房地图」设为「房主自带图」。挑战开始后，职业和任务增强会自动暂停。客机不用复制这张图。
+
+## English quick start
+
+Open `RatLab-Practice.lnk` in your separate solo copy. The default lesson is **X · Magician**. You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try another scenario or **J** to practice rescuing your teammate after the swap.
+
+**Language.** Choose English or Simplified Chinese in the game's settings. Practice prompts use Simplified Chinese for Traditional Chinese and fall back to English for other unsupported languages or before the game sets a language. The game translates its own location names. A message already on screen may stay in its original language until it disappears. The practice copy does not save settings.
+
+**Controls.** The examples use keyboard defaults. **F** is Taunt, **E** is Use, **Left Shift** is Sprint and **Tab** opens the task list while held. If you remap an action or switch to a controller, follow the prompt for the active device. If the action is unbound, switch to a device with a button assigned to it. Practice shortcuts still require a keyboard. In regular lessons, **H** toggles the 30-lesson menu and **R** retries the current lesson. Use **Alt + F4** to exit.
+
+**Finding a shortcut.** To create a separate copy, use the [Windows build steps](#本机重建) with `-AllCourses`. Run the commands in PowerShell 7 from the repository root with the .NET 10 SDK installed. Set the game path to your Rat Game installation and choose a new destination outside it. The `课程` folder contains 37 shortcuts. Changing the game language leaves the folder and filenames in Chinese. Use the number at the start of a filename to find a lesson.
+
+| File | Starts in | File | Starts in | File | Starts in |
+| --- | --- | --- | --- | --- | --- |
+| 00 | Free practice · Magician | 12 | Candles at two tables | 24 | Warden |
+| 01 | Random restaurant | 13 | Rat poison coffee | 25 | Watch Phantom |
+| 02 | Extra rooms | 14 | Two microwaves | 26 | Last call at the bar |
+| 03 | Room remix | 15 | Both toilets | 27 | Shuffle tunnels |
+| 04 | Double Loop | 16 | Doors ajar | 28 | Missing safe digit |
+| 05 | Rat Passage | 17 | PC math | 29 | Shuffle cable positions |
+| 06 | Random custom map | 18 | Struggle | 30 | Vary bottle weight |
+| 07 | Quayside | 19 | Carry a rat | 31 | Sorting room |
+| 08 | Twin Locks | 20 | Puppeteer · Ally | 32 | Rotated stockroom |
+| 09 | Switchback | 21 | Traps & first aid | 33 | Rotated office |
+| 10 | ScreenedHatch | 22 | Shepherd and Mole | 34 | A · Mirror Swap |
+| 11 | SplitDining | 23 | Hunter | 35 | B · Six Decoys |
+
+The unnumbered shortcut **自制地图** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
+
+**12, 13 and 26** run separately with the game's task list and interaction prompts. Exit and open another shortcut to change lessons.
+
+- **12** Use **T** to switch table types and **G** to try another candle. Blow out one candle on a table for two and one on the long table.
+- **13** Aim at the coffee maker to pour the poison. Keep the empty bottle and press **G** to test a trap. Press **T** to switch items before serving, or **R** to retry.
+- **26** Open the tap. At 80% drained, aim at the stream and drink to speed up the pour. **T** aims again, **V** switches sides and **R** retries.
+
+**Dining divider** is a separate [multiplayer setting](../../docs/install.en.md#original-restaurant) under **F8 → Maps & Rooms** for the *Original restaurant*. It defaults to *Original layout*. Cycling through extra rooms with **]** in solo practice leaves the dining area unchanged.
+
+The bilingual lesson menu, goals and controls come from [practice.tsv](Text/practice.tsv). [lessons.tsv](Text/lessons.tsv) supplies progress, feedback, practice names and map labels. Both are embedded in `RatLab.Practice.dll`.
 
 ## 练习自检
 

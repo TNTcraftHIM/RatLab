@@ -47,7 +47,7 @@ internal static class Isolation
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), nameof(GameManager.GetMyName))]
     private static bool DisplayName(ref string __result)
     {
-        __result = "练习玩家";
+        __result = Room.Lessons["actor.player"];
         return false;
     }
 

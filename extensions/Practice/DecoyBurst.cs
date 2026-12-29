@@ -63,8 +63,8 @@ internal static class DecoyBurst
     }
 
     internal static (string Goal, string Hint) Lesson(string taunt) =>
-        Left > 0 ? ($"还剩 {Count} 只假鼠    {Left:F1} 秒", "试试突然拐弯，看看哪只最像真的") :
-        ($"空手站稳，按 {taunt} 放出六只假鼠", "站着不动也能放，假鼠碰墙或遇到断面会消失");
+        Left > 0 ? (Room.Lessons.Format("burst.left", Count, Left), Room.Lessons["burst.turn"]) :
+        (Room.Lessons.Prompt("burst.send", taunt), Room.Lessons["burst.hint"]);
 }
 
 internal static partial class Exercises

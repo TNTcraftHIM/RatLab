@@ -29,35 +29,35 @@ internal static class VariantLesson
 
     internal static string Title => Current switch
     {
-        TaskFeatures.Notes => "保险箱缺位提示",
-        TaskFeatures.Cables => "咬线换位",
-        _ => "酒瓶重量变化"
+        TaskFeatures.Notes => Room.Lessons["variant.safe"],
+        TaskFeatures.Cables => Room.Lessons["variant.wires"],
+        _ => Room.Lessons["variant.bottle"]
     };
 
     internal static (string Goal, string Hint) Lesson(string book, string use)
     {
         if (Plugin.Features != Current)
-            return ("这项练习暂时不可用", "按 R 重试，或按 Y 换下一项");
+            return (Room.Lessons["variant.missing"], Room.Lessons["variant.retry"]);
         if (Current == TaskFeatures.Notes)
         {
             if (_safe.IsCompleted)
-                return ("保险箱已打开", "按 R 换一个问号位置");
+                return (Room.Lessons["safe.done"], Room.Lessons["safe.retry"]);
             if (_view == 2)
                 return (_safe.SafeStateVar.Value == SafeInteractable.SafeState.CodeWrong ?
-                    "密码不对，再核对四位数字" : $"瞄准数字键，按 {use} 输入四位密码",
-                    $"T 回第一张纸    按住 {book} 看总和");
-            return ("用总和减去已知三位，算出问号", _view == 0 ?
-                $"T 看第二张纸    按住 {book} 看总和" : $"T 去保险箱    按住 {book} 看总和");
+                    Room.Lessons["safe.wrong"] : Room.Lessons.Prompt("safe.enter", use),
+                    Room.Lessons.Prompt("safe.first", book));
+            return (Room.Lessons["safe.solve"], _view == 0 ?
+                Room.Lessons.Prompt("safe.next", book) : Room.Lessons.Prompt("safe.focus", book));
         }
         if (Current == TaskFeatures.Cables)
         {
             if (_box.IsCompleted)
-                return ("四根线都咬断了", "按 R 换一组线位");
-            return (_view == 0 ? "从数字沿线找到对应颜色，按 1 到 4 排序" : $"按纸条顺序对准电线，按 {use} 咬断",
-                $"已咬断 {_box.CurrentCableIndexVar.Value}/4    " + (_view == 0 ? "T 回到电线前" : "T 再看纸条"));
+                return (Room.Lessons["wires.done"], Room.Lessons["wires.retry"]);
+            return (_view == 0 ? Room.Lessons["wires.find"] : Room.Lessons.Prompt("wires.bite", use),
+                Room.Lessons.Format(_view == 0 ? "wires.back" : "wires.note", _box.CurrentCableIndexVar.Value));
         }
-        return _bottle.IsCompleted ? ("酒瓶已推倒", "按 R 试另一档重量") :
-            ($"对准瓶身，按住 {use} 推酒瓶", "松手后可以接着推    T 回瓶旁");
+        return _bottle.IsCompleted ? (Room.Lessons["bottle.done"], Room.Lessons["bottle.retry"]) :
+            (Room.Lessons.Prompt("bottle.push", use), Room.Lessons["bottle.resume"]);
     }
 
     internal static void Begin(TaskFeatures feature)
@@ -203,7 +203,7 @@ internal static class VariantLesson
             return;
         if (Rat.HeldObject)
         {
-            Room.Toast("先放下手里的东西，再按 T");
+            Room.Toast(Room.Lessons["variant.drop"]);
             return;
         }
         _view = Current == TaskFeatures.Notes ? (_view + 1) % 3 : Current == TaskFeatures.Cables ? _view ^ 1 : 0;

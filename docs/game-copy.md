@@ -51,6 +51,8 @@
 
 告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md)整句翻译，允许调序。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中的 *Blow out a candle on the long table 1/2* 指向还差的一桌。换成地点警报时要写明刚吹灭的是哪一桌。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
 
+练习菜单和通用按键写入 [practice.tsv](../extensions/Practice/Text/practice.tsv)，各课的动作与状态写入 [lessons.tsv](../extensions/Practice/Text/lessons.tsv)。简中、英文各写完整提示。例句 `struggle.escape` 中的 `{0}` 是当前嘲讽键，`{1}` 是挣脱需要的有效按键次数。H 打开菜单、R 重练等练习专用键固定用键盘。
+
 对照[原生 HUD](../src/RatLab.Advanced/NativeHud.cs)与[练习提示](../extensions/Practice/PracticeHud.cs)，改绑、切手柄和语言，试最长键名、最大值和缩放。看按下、取消、开门和回大厅的第一帧有无残留或截断。静音或分不清颜色时，仍应懂得何时躲、何时停。
 
 参考 Xbox 的[文字显示](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-101-text-display)、[多感官提示](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-103-additional-cues)和[任务进度](https://docs.xbox.com/build/game-principles/accessibility/xag-deep-dives/xag-109-objective-clarity)建议。以上检查不能证明完整达标，也推不出统一的提示字数上限。

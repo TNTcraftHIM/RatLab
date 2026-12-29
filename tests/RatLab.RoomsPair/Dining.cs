@@ -18,6 +18,28 @@ public sealed partial class TrioProbe
     private static float _screenX, _screenCross;
     private static bool _screenWalk;
 
+    // 只读当前 HUD 的真实消息对象，不主动调用 Panel.Notify，不修改计时或得分。
+    private static void ObserveDiningHud(string stage)
+    {
+        var hud = Canvas.GetScreen<GameScreen>();
+        if (!hud || !hud.GameMessageParent)
+        {
+            Log($"DINING_HUD stage={stage} unavailable=True");
+            return;
+        }
+        var matches = hud.GameMessageParent.GetComponentsInChildren<GameMessageElement>(true)
+            .Where(m => m && m.MessageText && !string.IsNullOrEmpty(m.MessageText.text) && (m.MessageText.text.Contains("桌间隔断") ||
+                m.MessageText.text.Contains("地图未就绪"))).ToArray();
+        var visible = matches.Where(m => m.isActiveAndEnabled && m.MessageText.isActiveAndEnabled &&
+            m.Timer > 0 && !Canvas.ShowLoadingScreen && Canvas.CurrentScreen == hud).ToArray();
+        string texts = string.Join("|", visible.Select(m => m.MessageText.text.Replace('\n', ' ')));
+        Log($"DINING_HUD stage={stage} mask={Canvas.ShowLoadingScreen} present={matches.Length} " +
+            $"visible={visible.Length} title={texts}");
+        if (stage is "start" or "end")
+            Log($"DINING_SCORE stage={stage} points={Points()} stars={Game.RestaurantRatingVar.Value} " +
+                $"goals={Game.GoalCountVar.Value} rings={_bell.RingTimesVar.Value} result={Game.CurrentGameResult.Value}");
+    }
+
     private static void ConfigureScreen()
     {
         _screenSeed = -1;

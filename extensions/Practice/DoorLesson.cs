@@ -8,7 +8,7 @@ namespace RatLab.Practice;
 // 只读原版门的网络状态。换课和重练都不替玩家开关门。
 internal static class DoorLesson
 {
-    private static readonly string[] Names = { "东门", "北门", "西门" };
+    private static readonly string[] NameKeys = { "door.east", "door.north", "door.west" };
     private static BigRotatingDoorInteractable[] _doors;
     private static int _focus, _pair;
     private static bool _rearm;
@@ -90,7 +90,7 @@ internal static class DoorLesson
         var rat = Exercises.Mice[0];
         if (!rat || !rat.IsControlled || rat.IsStunnedOrDead() || rat.IsHeldByChef || rat.EnteredObject || rat.HeldObject)
         {
-            Room.Toast("先空手离开容器，或按 R 重练");
+            Room.Toast(Room.Lessons["hands.container"]);
             return;
         }
         _focus = (_focus + 1) % _doors.Length;
@@ -115,20 +115,21 @@ internal static class DoorLesson
         {
             int count = Observe();
             if (count < 0)
-                return ("厨房门暂不可用", "按 R 重试");
+                return (Room.Lessons["door.missing"], Room.Lessons["retry"]);
             if (Done)
-                return ($"连续留缝 {TaskProgress.DoorSeconds} 秒，挑战完成！", "按 R 重练，门保持原样");
+                return (Room.Lessons.Format("door.done", TaskProgress.DoorSeconds), Room.Lessons["door.retry"]);
             if (_until > 0)
-                return ("保持这两扇门的缝隙", $"保持住，还差 {Mathf.Ceil((_until - Time.time) * 10) / 10:0.0} 秒");
-            string goal = _rearm ? "先关到只剩一条门缝" : $"两扇门连续留缝 {TaskProgress.DoorSeconds} 秒    {count}/2";
+                return (Room.Lessons["door.hold"], Room.Lessons.Format("door.timer", Mathf.Ceil((_until - Time.time) * 10) / 10));
+            string goal = _rearm ? Room.Lessons["door.rearm"] : Room.Lessons.Format("door.count", TaskProgress.DoorSeconds, count);
             var rat = Exercises.Mice[0];
             int i = System.Array.FindIndex(_doors, d => rat.PossibleInteractables.Contains(d));
-            string action = i < 0 ? "靠近并对准厨房门板" :
-                _rearm ? Gap(_doors[i]) ? $"{Names[i]}    {PracticeHud.UseKey} 关门" : "去关一扇留缝的门" :
-                Gap(_doors[i]) ? $"{Names[i]}已留缝，去另一扇门" :
-                _doors[i].IsOpenVar.Value ? $"{Names[i]}    {PracticeHud.UseKey} 先关上大开的门" :
-                $"{Names[i]}    {PracticeHud.UseKey} 推开小缝";
-            return (goal, action + "    T 换门");
+            string door = i < 0 ? null : Room.Lessons[NameKeys[i]];
+            string action = i < 0 ? Room.Lessons["door.aim"] :
+                _rearm ? Gap(_doors[i]) ? Room.Lessons.Prompt("door.close", door, PracticeHud.UseKey) : Room.Lessons["door.close-gap"] :
+                Gap(_doors[i]) ? Room.Lessons.Format("door.next", door) :
+                _doors[i].IsOpenVar.Value ? Room.Lessons.Prompt("door.shut", door, PracticeHud.UseKey) :
+                Room.Lessons.Prompt("door.open", door, PracticeHud.UseKey);
+            return (goal, Room.Lessons.Format("door.focus", action));
         }
     }
 }

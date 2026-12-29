@@ -28,7 +28,7 @@ internal static partial class Exercises
     {
         if (Chef.HeldRat)
         {
-            Room.Toast("先放下老鼠，再调整笼内数量");
+            Room.Toast(Room.Lessons["hunt.free-hands"]);
             return;
         }
         PlaceHuntHelpers((Trapped + 1) % Mice.Length);
@@ -53,7 +53,7 @@ internal static partial class Exercises
         {
             if (Chef.HeldRat)
             {
-                Room.Toast("放下老鼠后按 T 重新追踪");
+                Room.Toast(Room.Lessons["hunt.retry"]);
                 return;
             }
             _runDirection = 1;
@@ -98,7 +98,7 @@ internal static partial class Exercises
         Mole = rat;
         ControlMole(true);
         PlaceHunterTargets();
-        Room.Toast("已接手内鬼，面向老鼠按 F 报点");
+        Room.Toast(Room.Lessons.Prompt("mole.ping", HudArt.Binding("Taunt")));
     }
 
     internal static void ControlMole(bool watchMole)
@@ -107,7 +107,7 @@ internal static partial class Exercises
             return;
         if (watchMole && MoleDown)
         {
-            Room.Toast("内鬼已死，请先策反另一只活鼠");
+            Room.Toast(Room.Lessons["mole.dead"]);
             return;
         }
         ulong local = _game.NetworkManagerReal.LocalClientId;

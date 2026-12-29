@@ -149,34 +149,35 @@ internal static partial class Exercises
         {
             var trap = PracticeTrap;
             if (!trap)
-                return ("没有可用的鼠夹", "按 R 重试");
+                return (Room.Lessons["trap.missing"], Room.Lessons["retry"]);
             float left = TrapSnare.Remaining(Rat);
             if (Rat.IsControlled)
             {
                 if (Rat.IsHeldByChef)
-                    return ("厨师抓住了你", "再按两次 T，切回厨师放手");
+                    return (Room.Lessons["trap.caught"], Room.Lessons["trap.free"]);
                 if (left <= 0)
-                    return ("你没有夹伤", "按 T 切到队友，再切回厨师");
+                    return (Room.Lessons["trap.unhurt"], Room.Lessons["trap.switch"]);
                 return Rat.IsStunnedOrDead()
-                    ? ($"你被夹晕了，还剩 {Mathf.CeilToInt(Rat.StunTimer)} 秒", "等醒来再走，或按 T 让队友帮忙")
-                    : ($"再走 {Mathf.Ceil(left * 10) / 10:F1} 米，夹伤就会好", "跑动时偶尔会痛叫，停下就安静");
+                    ? (Room.Lessons.Format("trap.stun", Mathf.CeilToInt(Rat.StunTimer)), Room.Lessons["trap.help"])
+                    : (Room.Lessons.Format("trap.walk", Mathf.Ceil(left * 10) / 10), Room.Lessons["trap.noise"]);
             }
+            string name = Rat.UserNameVar.Value.ToString();
             if (Mice[1].IsControlled)
-                return left <= 0 ? ("小米没有夹伤", "按 T 切回厨师") :
-                    Rat.IsHeldByChef ? ("小米被抓住了", "按 T 切回厨师放手") :
-                    ($"瞄准小米，按住 {PracticeHud.UseKey} 处理夹伤", Rat.IsStunnedOrDead()
-                        ? "处理夹伤也能扶起小米" : "空手靠近，按满 1 秒");
+                return left <= 0 ? (Room.Lessons.Format("trap.uninjured", name), Room.Lessons["trap.chef"]) :
+                    Rat.IsHeldByChef ? (Room.Lessons.Format("trap.held-rat", name), Room.Lessons["trap.release"]) :
+                    (Room.Lessons.Prompt("trap.treat", name, PracticeHud.UseKey), Rat.IsStunnedOrDead()
+                        ? Room.Lessons.Format("trap.revive", name) : Room.Lessons["trap.near"]);
             if (Chef.HeldRat)
-                return ($"按 {PracticeHud.UseKey} 放下老鼠", "抱着鼠不能复位");
+                return (Room.Lessons.Prompt("trap.drop", PracticeHud.UseKey), Room.Lessons["trap.held"]);
             if (Chef.HeldObject == trap.Pickup)
-                return ($"瞄准地面，按 {PracticeHud.PlaceKey} 布夹", "半透明鼠夹显示落点");
+                return (Room.Lessons.Prompt("trap.place", PracticeHud.PlaceKey), Room.Lessons["trap.preview"]);
             if (Chef.IsHoldingItem || trap.Pickup.HeldBy)
-                return ("先放下手里的东西", "按 R 重新布夹");
+                return (Room.Lessons["hands.empty"], Room.Lessons["trap.retry"]);
             if (!trap.HasTriggeredVar.Value)
-                return ("按 G 让陪练踩夹", "留意地上的橙色圆圈");
+                return (Room.Lessons["trap.trigger"], Room.Lessons["trap.circle"]);
             if (left > 0)
-                return ($"瞄准小米，按 {PracticeHud.UseKey} 抓鼠", "按 T 接手小米，再按一次换队友");
-            return ($"空手瞄准鼠夹，按 {PracticeHud.PlaceKey} 复位", "夹口要空着，按 T 让小米走开");
+                return (Room.Lessons.Prompt("trap.grab", name, PracticeHud.UseKey), Room.Lessons.Format("trap.rat", name));
+            return (Room.Lessons.Prompt("trap.reset", PracticeHud.PlaceKey), Room.Lessons.Format("trap.clear", name));
         }
     }
 }

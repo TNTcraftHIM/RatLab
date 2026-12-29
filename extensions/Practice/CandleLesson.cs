@@ -20,7 +20,6 @@ internal sealed class CandleLesson : IGameGoalObject
     private GameManager _game;
     private RatController _last;
     private bool _refresh;
-    private static bool Chinese => TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
     private bool Local => _game && _game == GameManager.instance && Room.LocalLesson(TaskLesson.Candles);
     public GameGoal GameGoal => Goal;
     public bool IsCompleted => Pair.Done && Local && GoalLock.Until == 0 && ServiceTask.Revealed(Goal);
@@ -57,7 +56,7 @@ internal sealed class CandleLesson : IGameGoalObject
         if (!hidden)
         {
             lesson.Focus(Room.HasArg("-ratlab-long-first") ? DiningTable.Long : DiningTable.Small);
-            Room.Toast(Chinese ? "T 换桌型，G 换一支，按任务书键查看进度" : "T switch tables, G next candle. Check your plan for progress.");
+            Room.Toast(Room.Lessons["candles.focus"]);
         }
         return true;
     }
@@ -76,7 +75,7 @@ internal sealed class CandleLesson : IGameGoalObject
     {
         if (goal != Goal || Active?.Local != true)
             return true;
-        __result = "• " + Active.Pair.Caption(Chinese, preferShort);
+        __result = "• " + Active.Pair.Caption(preferShort);
         if (addLocation)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         return false;
@@ -138,7 +137,7 @@ internal sealed class CandleLesson : IGameGoalObject
         var old = Focused && Targets.TryGetValue(Focused, out var t) ? t : DiningTable.Small;
         var next = changeTable ? Other(old) : old;
         if (!Focus(Pair.Needs(next) ? next : Other(next)))
-            Room.Toast(Chinese ? "找不到可落脚的桌面，请从旁边走近蜡烛" : "No clear landing. Approach the candle on foot.");
+            Room.Toast(Room.Lessons["candles.walk"]);
     }
 
     private static DiningTable Other(DiningTable t) => t == DiningTable.Small ? DiningTable.Long : DiningTable.Small;

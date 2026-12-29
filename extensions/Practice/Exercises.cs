@@ -37,12 +37,13 @@ internal static partial class Exercises
         get
         {
             if (Relay.Won)
-                return $"双双脱险  ·  {Relay.Elapsed:F1} 秒    G 换路线";
+                return Room.Lessons.Format("relay.escaped", Relay.Elapsed);
             if (Relay.Finished)
-                return Relay.Traded ? "迟了一步，队友还在笼里    R 重试" : "没救到队友    R 重试";
-            string action = Relay.Traded ? (Door.IsOpenVar.Value ? "等队友跑出来" : "换进去了，快救他") : "等队友跑近";
+                return Relay.Traded ? Room.Lessons["relay.late"] : Room.Lessons["relay.failed"];
+            string action = Relay.Traded ? (Door.IsOpenVar.Value ? Room.Lessons["relay.leave"] :
+                Room.Lessons["relay.rescue"]) : Room.Lessons["relay.approach"];
             int left = Mathf.CeilToInt(RescueRelay.Seconds - Relay.Elapsed);
-            return $"剩 {left} 秒    {action}    G 换路线";
+            return Room.Lessons.Format("relay.timer", left, action);
         }
     }
     private static float _best = float.PositiveInfinity;
@@ -51,7 +52,6 @@ internal static partial class Exercises
     private static Vector3 _exit;
     private static float _openedAt;
     private static int _table;
-    internal static string Station { get; private set; }
     internal static string ChallengeText
     {
         get
@@ -59,10 +59,11 @@ internal static partial class Exercises
             if (_challenge == null)
                 return "";
             if (_challenge.Won)
-                return $"完成 · {_challenge.Elapsed:F1} 秒    最快 {_best:F1} 秒";
+                return Room.Lessons.Format("challenge.best", _challenge.Elapsed, _best);
             if (_challenge.Finished)
-                return $"时间到 · 已关 {_challenge.Secured} 只   R 重试";
-            return $"剩余 {Mathf.CeilToInt(ClosingTime.Seconds - _challenge.Elapsed)} 秒    已关 {_challenge.Secured} / {ClosingTime.Goal}";
+                return Room.Lessons.Format("challenge.failed", _challenge.Secured);
+            return Room.Lessons.Format("challenge.progress", Mathf.CeilToInt(ClosingTime.Seconds - _challenge.Elapsed),
+                _challenge.Secured, ClosingTime.Goal);
         }
     }
     internal static int Trapped => Cage ? Cage.GetRatReport().CaughtCount : 0;
@@ -243,7 +244,7 @@ internal static partial class Exercises
         focus.ControllingClientIdVar.Value = _game.NetworkManagerReal.LocalClientId;
         Chef.FlashlightOnVar.Value = true;
         Chef.MovementStateVar.Value = ChefMovementState.Default;
-        Chef.UserNameVar.Value = "练习厨师";
+        SetPracticeNames();
         if (Door.IsOpenVar.Value)
             Door.CloseCageServerRpc();
         // 原版关门后仍会逐帧旋转门板。重练时先复位，再从碰撞体取本轮落点。
@@ -273,7 +274,6 @@ internal static partial class Exercises
         for (int i = 0; i < Mice.Length; i++)
         {
             var r = Mice[i];
-            r.UserNameVar.Value = i == 0 ? "小米" : "陪练 " + i;
             if (TrainingRules.InCage(course, i))
             {
                 var dest = Cage.RatTargetTransform.position + Cage.transform.forward * (i == 0 ? 0 : (i == 1 ? .085f : -.085f));
@@ -400,7 +400,7 @@ internal static partial class Exercises
                 FocusStation(4);
             }
             else
-                Room.Toast("未找到办公室电脑，按 R 重试");
+                Room.Toast(Room.Lessons["computer.missing"]);
         }
         if (course == Course.TwinOvens)
         {
@@ -492,7 +492,7 @@ internal static partial class Exercises
         int site = Room.Current == Course.Computer ? 14 : Seating.Site(Restaurant.Layout, _table);
         if (site == 0)
         {
-            Station = "本局没有这处点位    T 下一站    G 重排";
+            SetStation(station, site);
             return;
         }
         if (LayoutDrills.TryFocus(Rat, site))
@@ -522,8 +522,7 @@ internal static partial class Exercises
             _ => Vector3.up * .07f
         };
         FaceRat(Rat, point + offset + Vector3.up * .125f, point + aim);
-        string item = _table switch { 0 => "复活法阵", 1 => "服务铃", 2 => "电话", 3 => "戒指", _ => "电脑" };
-        Station = $"{item}  ·  {Restaurant.SiteName(site)}    T 下一站    G 重排";
+        SetStation(station, site);
         GameCamera.instance.HardsetPosition();
     }
 
@@ -536,7 +535,7 @@ internal static partial class Exercises
             FaceRat(Rat, Outside(.19f), DoorPoint());
         GameCamera.instance.HardsetPosition();
         if (Room.Current != Course.Listening)
-            Room.Toast("已来到笼门前");
+            Room.Toast(Room.Lessons["cage.arrived"]);
     }
 
     private static void Hold(RatController rat) =>
@@ -549,7 +548,7 @@ internal static partial class Exercises
         var helper = Mice[3];
         FaceRat(helper, Floor(new Vector3(-3.65f, 0, -2.7f)), _center);
         Swap.Exchange(helper, Rat);
-        Room.Toast("魔术师换走了你的身体！");
+        Room.Toast(Room.Lessons["swap.body"]);
     }
 
     private static void GiveCheese()
@@ -639,7 +638,7 @@ internal static partial class Exercises
         Relay.Tick(Time.deltaTime, !Rat.IsInCage() && !Rat.IsHeldByChef, helper.IsInCage(), open);
         if (Relay.Finished)
         {
-            Room.Toast(Relay.Won ? "换位成功，两只鼠都跑了！" : "厨师回来了！");
+            Room.Toast(Relay.Won ? Room.Lessons["relay.won"] : Room.Lessons["relay.chef"]);
             return;
         }
         if (!Relay.Traded && !helper.IsInCage())
@@ -669,11 +668,29 @@ internal static partial class Exercises
         SnapView();
     }
 
+    // 练习鼠的头顶名字和原版完成通知都读 UserNameVar。切语言时只更新本机假名。
+    private static string _nameLanguage;
+    private static void SetPracticeNames()
+    {
+        _nameLanguage = TextTable.Language;
+        Chef.UserNameVar.Value = Room.Lessons["actor.chef"];
+        for (int i = 0; i < Mice.Length; i++)
+            if (Mice[i] && Mice[i].IsSpawned)
+                Mice[i].UserNameVar.Value = i == 0 ? Room.Lessons["actor.millet"] : Room.Lessons.Format("actor.partner", i);
+        if (Vessel && Vessel.IsSpawned)
+            Vessel.UserNameVar.Value = Room.Lessons["actor.ally"];
+        foreach (var body in OldBodies)
+            if (body && body.IsSpawned)
+                body.UserNameVar.Value = Room.Lessons["actor.millet"];
+    }
+
     public static void Observe(bool playing)
     {
         if (_attempted == Time.frameCount)
             return;
         _attempted = Time.frameCount;
+        if (_nameLanguage != TextTable.Language)
+            SetPracticeNames();
         if (playing && Room.Current == Course.TwinOvens)
             TwinOvens.Tick();
         if (playing && Room.Current == Course.Escort)
@@ -724,7 +741,7 @@ internal static partial class Exercises
         {
             _nextCensus = Time.time + .08f;
             int count = _latestCount = Trapped;
-            LiveStatus = $"笼内 {count}  ·  {(open ? "门已开" : "门已关")}  ·  {(Room.Quick ? "开锁 3 秒" : "开锁 4 秒")}";
+            LiveStatus = Room.Lessons.Format(open ? "cage.open" : "cage.closed", count, Room.Quick ? 3 : 4);
         }
         if (_challenge != null && !_challenge.Finished && Application.isFocused)
         {

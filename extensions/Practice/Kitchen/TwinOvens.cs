@@ -14,7 +14,8 @@ internal static class TwinOvens
     internal static bool Ready => _ovens is { Length: 2 } && Available(_ovens[0]) && Available(_ovens[1]);
     internal static bool Won { get; private set; }
     internal static int Running => Ready ? (On(0) ? 1 : 0) + (On(1) ? 1 : 0) : 0;
-    internal static string Text { get; private set; } = "";
+    private static string _status, _progressLanguage, _progress = "";
+    internal static string Text => _status == null ? _progress : Room.Lessons[_status];
 
     private static bool Available(MicrowaveTimerInteractable oven) =>
         oven && oven.IsSpawned && oven.MicrowaveDoor && oven.MicrowaveDoor.IsSpawned;
@@ -34,7 +35,7 @@ internal static class TwinOvens
     {
         _round = Round.Id;
         Won = false;
-        Text = "找不到两台微波炉    R 重试";
+        _status = "ovens.missing";
         if (!Round.Active || !Ready)
             return;
 
@@ -67,7 +68,7 @@ internal static class TwinOvens
         if (!Physics.Raycast(target + side, Vector3.down, out var hit, .3f,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
-            Text = "炉前没有落脚点    R 重试";
+            _status = "ovens.blocked";
             _nextHint = Time.time + 2f;
             return;
         }
@@ -89,20 +90,23 @@ internal static class TwinOvens
         if (running == 2)
         {
             Won = true;
-            Text = "2 / 2    两台同时运转！    R 重练";
-            Room.Toast("两台微波炉都转起来了！");
+            _status = "ovens.done";
+            Room.Toast(Room.Lessons["ovens.ready"]);
             return;
         }
-        if (Time.time < _nextHint)
+        // 换语言只让进度提前刷新。落脚失败的提示按键取词，仍显示满原定的两秒。
+        if (Time.time < _nextHint && (_status != null || _progressLanguage == TextTable.Language))
             return;
         _nextHint = Time.time + .1f;
         int next = running == 0 ? _station : On(0) ? 1 : 0;
         var oven = _ovens[next];
-        string room = next == 0 ? "厨房" : "储藏室";
+        string room = next == 0 ? Room.Lessons["ovens.kitchen"] : Room.Lessons["ovens.storage"];
         var rat = Exercises.Mice[0];
         float distance = Vector3.Distance(rat.FirstPersonCameraPosition.position, oven.transform.position);
-        string action = oven.MicrowaveDoor.IsOpenVar.Value ? "先关炉门" :
-            rat.PossibleInteractables.Contains(oven) ? $"{HudArt.Binding("Interact_Use")} 开机" : "瞄准下旋钮";
-        Text = $"{running} / 2    {room} {distance:F1} 米    {action}    T 换炉";
+        string action = oven.MicrowaveDoor.IsOpenVar.Value ? Room.Lessons["ovens.close"] :
+            rat.PossibleInteractables.Contains(oven) ? Room.Lessons.Prompt("ovens.start", HudArt.Binding("Interact_Use")) : Room.Lessons["ovens.aim"];
+        _status = null;
+        _progressLanguage = TextTable.Language;
+        _progress = Room.Lessons.Format("ovens.progress", running, room, distance, action);
     }
 }

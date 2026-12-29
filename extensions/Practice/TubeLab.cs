@@ -14,7 +14,10 @@ internal static class TubeLab
     private static (int Room, float X, float Z)[] _points;
     private static (int A, int B) _home, _current;
     private static int _focus;
-    internal static (string Goal, string Hint) Lesson { get; private set; }
+    internal static (string Goal, string Hint) Lesson => _exits == null || !_exits[0] || !_exits[1]
+        ? (Room.Lessons["tube.missing"], Room.Lessons["retry"])
+        : (Room.Lessons["tube.return"], Room.Lessons.Format("tube.exits",
+            _exits[_focus].MyLocation.TranslateEnum(), _exits[1 - _focus].MyLocation.TranslateEnum()));
 
     private static bool Local()
     {
@@ -35,7 +38,6 @@ internal static class TubeLab
     internal static void Start()
     {
         End();
-        Lesson = ("未找到完整的原版鼠道", "按 R 重试");
         if (!Local())
             return;
         var all = Object.FindObjectsByType<TeleportTube>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -106,7 +108,7 @@ internal static class TubeLab
         if (rat && rat.IsControlled && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.IsInCage() &&
             !rat.EnteredObject && !rat.HeldObject)
             return true;
-        Room.Toast("先空手离开容器，或按 R 重练");
+        Room.Toast(Room.Lessons["hands.container"]);
         return false;
     }
 
@@ -137,8 +139,6 @@ internal static class TubeLab
         Exercises.Mice[0].TeleportTo(nest.StartPoint.position, Quaternion.LookRotation(forward));
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
-        Lesson = ("钻进鼠道，再掉头钻回鼠窝",
-            $"通往{_exits[side].MyLocation.TranslateEnum()}    T 换到{_exits[1 - side].MyLocation.TranslateEnum()}    G 换两处出口");
     }
 
     internal static void End()

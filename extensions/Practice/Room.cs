@@ -17,6 +17,7 @@ namespace RatLab.Practice;
 public sealed class Room : BaseUnityPlugin
 {
     private const string Id = "ratlab.practice";
+    internal static readonly TextTable Lessons = new(typeof(Room), "lessons");
     private static readonly Key[] Keys =
     {
         Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8,
@@ -187,11 +188,11 @@ public sealed class Room : BaseUnityPlugin
                     case TaskLesson.Candles:
                         Select(Course.Sprint);
                         if (!CandleLesson.Begin(hidden: false))
-                            Toast("可用桌烛不足，已保留原版房间");
+                            Toast(Lessons["candles.missing"]);
                         break;
                     case TaskLesson.CoffeeReturn:
                         if (!CoffeeReturnLesson.Begin())
-                            Toast("咖啡机或练习物品不可用，按 R 重试");
+                            Toast(Lessons["coffee.unavailable"]);
                         break;
                     case TaskLesson.LastCall:
                         LastCallLesson.Restart();
@@ -446,7 +447,7 @@ public sealed class Room : BaseUnityPlugin
         else if (input.GetKeyDown(Key.V))
         {
             Quick = !Quick;
-            Toast(Quick ? "逆风开笼 · 开启" : "逆风开笼 · 关闭");
+            Toast(Quick ? Lessons["rescue.enabled"] : Lessons["rescue.disabled"]);
         }
         if (TrainingRules.HunterCourse(Current, Session.Style))
         {
@@ -664,7 +665,7 @@ public sealed class Room : BaseUnityPlugin
             {
                 Trace(course + " could not start: " + error);
                 Select(Course.Layout);
-                Toast("地图载入失败，已回到餐厅");
+                Toast(Lessons["map.failed"]);
                 return;
             }
         }

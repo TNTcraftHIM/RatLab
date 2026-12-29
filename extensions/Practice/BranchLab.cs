@@ -19,10 +19,11 @@ internal static class BranchLab
             var chef = Exercises.Chef.IsControlled;
             var bell = RoomStations.Bell.IsCompleted;
             var basin = RoomStations.Sink.IsCompleted;
-            string goal = chef ? "抓住陪练鼠，送到笼子里" :
-                bell && basin ? "两项完成！按 G 换一家分店" :
-                bell ? "打开水龙头，等水漫出来" : basin ? "跳上小桌，按响服务铃" : "按响服务铃，让水槽漫出来";
-            return (goal, $"G 换图    T 到{(_valve ? "水槽" : "铃旁")}    V 切到{(chef ? "老鼠" : "厨师")}");
+            string goal = chef ? Room.Lessons["branch.catch"] :
+                bell && basin ? Room.Lessons["branch.done"] :
+                bell ? Room.Lessons["branch.fill"] : basin ? Room.Lessons["branch.ring"] : Room.Lessons["branch.both"];
+            return (goal, Room.Lessons.Format("branch.controls", Room.Lessons[_valve ? "map.sink" : "branch.bell"],
+                Room.Lessons[chef ? "map.rat" : "map.chef"]));
         }
     }
 
@@ -62,7 +63,7 @@ internal static class BranchLab
         if (!RoomTemplates.TryLoad(_seed, name, out var plan, out var error, root))
         {
             Room.Trace("未载入手绘地图 · " + error);
-            Room.Toast("地图文件不可用，保留当前布局");
+            Room.Toast(Room.Lessons["branch.missing"]);
             return false;
         }
         _custom = plan;

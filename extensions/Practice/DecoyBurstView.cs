@@ -13,15 +13,15 @@ internal sealed class DecoyBurstView : MonoBehaviour
     }
 
     internal const float Spacing = .32f;
+    private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private readonly Route[] _routes = new Route[6];
     private RatController _rat;
     private DecoyBurstPose _pose;
     private float _started, _height, _step;
     internal float Age => Time.time - _started;
     internal int Count { get; private set; }
-    internal bool Alive => Count > 0 && Age < DecoyBurst.Seconds && _rat && _rat.IsSpawned &&
-        !_rat.IsHeldByChef && !_rat.IsInCage() && !_rat.EnteredObject && _rat.AllVisuals.gameObject.activeInHierarchy &&
-        _rat.RatStateVar.Value != RatController.RatState.Dead;
+    internal bool Alive => Count > 0 && Age < DecoyBurst.Seconds && RatStatus.CanLocate(_rat) &&
+        !_rat.IsEmoting && _rat.AllVisuals.gameObject.activeInHierarchy;
 
     internal bool StartRun(RatController rat, Vector3 origin, float yaw)
     {
@@ -34,14 +34,8 @@ internal sealed class DecoyBurstView : MonoBehaviour
         {
             ref var route = ref _routes[i];
             route.Direction = Quaternion.Euler(0, yaw + (i + .5f) * 60f, 0) * Vector3.forward;
-            if (!MirrorGround.Path(origin, origin + route.Direction * Spacing, out route.Ground))
-                continue;
-            _pose ??= new DecoyBurstPose(transform, rat);
-            route.Anchor = new GameObject("RatLab Rat " + i).transform;
-            route.Anchor.SetParent(transform, false);
-            _pose.Attach(route.Anchor);
-            Place(route);
-            Count++;
+            if (Advance(ref route, origin, Spacing, i))
+                Count++;
         }
         if (Count == 0)
             return false;
@@ -57,11 +51,25 @@ internal sealed class DecoyBurstView : MonoBehaviour
         return Mathf.Min(movement.MaxSpeed, _step + movement.SprintAcceleration * Time.fixedDeltaTime) * movement.Drag;
     }
 
-    private void Place(in Route route)
+    private bool Advance(ref Route route, Vector3 from, float step, int index)
     {
-        var up = MirrorGround.Floor(route.Ground, out var hit) ? hit.normal : Vector3.up;
-        var facing = Quaternion.LookRotation(Vector3.ProjectOnPlane(route.Direction, up), up);
-        route.Anchor.SetPositionAndRotation(route.Ground + Vector3.up * _height, facing);
+        if (!MirrorGround.Path(from, from + route.Direction * step, out route.Ground) ||
+            !MirrorGround.Floor(route.Ground, out var hit))
+            return false;
+        var forward = Vector3.ProjectOnPlane(route.Direction, hit.normal).normalized;
+        var center = route.Ground + Vector3.up * _height;
+        // 跑姿鼻尖最远约在身前 0.248 米。沿坡多查到 0.26 米，脚下仍按原范围探地。
+        if (Physics.CheckCapsule(center, center + forward * .20f, .06f, Walls, QueryTriggerInteraction.Ignore))
+            return false;
+        if (!route.Anchor)
+        {
+            _pose ??= new DecoyBurstPose(transform, _rat);
+            route.Anchor = new GameObject("RatLab Rat " + index).transform;
+            route.Anchor.SetParent(transform, false);
+            _pose.Attach(route.Anchor);
+        }
+        route.Anchor.SetPositionAndRotation(center, Quaternion.LookRotation(forward, hit.normal));
+        return true;
     }
 
     private void FixedUpdate()
@@ -75,10 +83,7 @@ internal sealed class DecoyBurstView : MonoBehaviour
             ref var route = ref _routes[i];
             if (!route.Anchor)
                 continue;
-            var goal = route.Ground + route.Direction * _step;
-            if (MirrorGround.Path(route.Ground, goal, out route.Ground))
-                Place(route);
-            else
+            if (!Advance(ref route, route.Ground, _step, i))
             {
                 route.Anchor.gameObject.SetActive(false);
                 Destroy(route.Anchor.gameObject);

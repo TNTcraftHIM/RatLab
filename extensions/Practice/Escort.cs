@@ -49,9 +49,9 @@ internal static partial class Exercises
         get
         {
             if (!Carrying)
-                return (Rat.IsInCage() ? "送进笼子了！" : "老鼠已经落地", "R 重新抱起老鼠");
-            string action = _nextPull > 0 ? "T 暂停连拉    G 单拉" : "G 拉一下    T 连续拉扯";
-            return ($"对准笼子，按 {PracticeHud.UseKey} 送鼠入笼", $"已拉扯 {EscortTugs} 次    {action}");
+                return (Rat.IsInCage() ? Room.Lessons["escort.caged"] : Room.Lessons["escort.dropped"], Room.Lessons["escort.retry"]);
+            string action = _nextPull > 0 ? Room.Lessons["escort.pause"] : Room.Lessons["escort.tug"];
+            return (Room.Lessons.Prompt("escort.cage", PracticeHud.UseKey), Room.Lessons.Format("escort.tugs", EscortTugs, action));
         }
     }
 }

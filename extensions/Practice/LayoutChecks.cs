@@ -148,7 +148,7 @@ internal static partial class RoomChecks
                 Snapshot("station-" + i);
             }
             Exercises.NextTable();
-            Check("tour cycles back to the altar", Exercises.Station.Contains("复活法阵"));
+            Check("tour cycles back to the altar", Exercises.Station.Contains(Room.Lessons["tour.altar"]));
             Room.Select(Course.Layout);
             yield return Delay(.4f);
             Check("reshuffle changes altar", Seating.Site(Restaurant.Layout, 0) != altar);

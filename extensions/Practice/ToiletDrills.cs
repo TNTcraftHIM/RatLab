@@ -50,7 +50,7 @@ internal static partial class Exercises
         // 两侧各四团。多备一团试投已满的一侧，不改场景原有的纸。
         if (!SpawnPaper(PaperBalls))
         {
-            Room.Toast("马桶附近没有足够空位，按 R 重练");
+            Room.Toast(Room.Lessons["toilets.crowded"]);
             return;
         }
         FacePaper(PaperBalls[0]);
@@ -149,7 +149,7 @@ internal static partial class Exercises
             paper = free.FirstOrDefault(p => !p.LastHeldBy) ?? free.FirstOrDefault();
             if (!paper)
             {
-                Room.Toast("练习纸团用完了，按 R 重练");
+                Room.Toast(Room.Lessons["toilets.empty"]);
                 return;
             }
             FacePaper(paper);
@@ -182,17 +182,17 @@ internal static partial class Exercises
             int status = BonusOvens.ToiletStatus;
             string goal = TaskBook.Toilets(status, brief: false);
             if (status == TaskProgress.ToiletsDone)
-                return (goal, "练习不扣星，按 R 换个顺序再试");
+                return (goal, Room.Lessons["toilets.done"]);
             if (!BonusOvens.CanDrop)
-                return ("投纸练习暂不可用", "按 R 重新布置纸团");
+                return (Room.Lessons["toilets.missing"], Room.Lessons["toilets.retry"]);
             // 拿取和放下的按键由原版根据实际瞄准对象提示。这里只说明投法和练习辅助键。
             var held = Rat.HeldObject;
             if (held && held.ItemId != "paper")
-                return (goal, "先放下手里的东西，再按 G 取纸");
+                return (goal, Room.Lessons["toilets.drop"]);
             if ((_toilet == 0 ? TaskProgress.Male(status) : TaskProgress.Female(status)) == TaskProgress.PerToilet)
-                return (goal, _toilet == 0 ? "男厕已满，按 T 去女厕" : "女厕已满，按 T 去男厕");
-            string side = _toilet == 0 ? "男厕" : "女厕";
-            return (goal, held ? $"瞄准{side}马桶松手    G 辅助投纸" : $"靠近纸团捡起    G 取纸到{side}");
+                return (goal, _toilet == 0 ? Room.Lessons["toilets.women"] : Room.Lessons["toilets.men"]);
+            string side = _toilet == 0 ? Room.Lessons["toilets.male"] : Room.Lessons["toilets.female"];
+            return (goal, held ? Room.Lessons.Format("toilets.aim", side) : Room.Lessons.Format("toilets.get", side));
         }
     }
 }

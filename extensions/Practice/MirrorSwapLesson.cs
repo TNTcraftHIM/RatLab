@@ -63,9 +63,9 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
             End();
     }
 
-    private static bool Notify(string text)
+    private static bool Notify(string key)
     {
-        _notice = text;
+        _notice = key;
         _noticeUntil = Time.time + 1.4f;
         return false;
     }
@@ -75,17 +75,17 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
         if (!Ready(rat) || Swapped || (_live && (_live._rat != rat || Left <= 0)))
             return false;
         if (rat.HeldObject)
-            return Notify("先放下手里的东西");
+            return Notify("hands.empty");
         if (!rat.IsGroundedVar.Value || !rat.CharacterController.isGrounded)
-            return Notify("落地后再试");
+            return Notify("mirror.land");
         if (RatStatus.Interacting(rat))
-            return Notify("先结束手上的操作");
+            return Notify("mirror.busy");
         if (_live)
             return _live.Exchange();
 
         // 选边和落点仍由原镜像裁决。单机 Session.Emit 同步把这一次结果交给 Show。
         if (!FieldEffects.TryDecoy(rat) || !_live)
-            return Notify("两侧空间不足，换个地方再试");
+            return Notify("mirror.space");
         _notice = null;
         return true;
     }
@@ -125,7 +125,7 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
         if (!Follow())
         {
             End();
-            Notify("假鼠前方没路了，换个方向再试");
+            Notify("mirror.blocked");
             return;
         }
         _pose.Follow();
@@ -151,7 +151,7 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
     private bool Exchange()
     {
         if (!MirrorLanding.Try(_rat, _ground, out var from, out var to))
-            return Notify("两边都要能站稳，中间不能有障碍");
+            return Notify("mirror.path");
 
         // AllVisuals 有约 0.05 秒跟随滞后。用真人碰撞体交换前的位置校正镜面，避免下一帧弹回。
         var body = _rat.CharacterController.transform;
@@ -171,11 +171,11 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
 
     internal static (string Goal, string Hint) Lesson(string taunt)
     {
-        string notice = Time.time < _noticeUntil ? _notice : null;
+        string notice = _notice != null && Time.time < _noticeUntil ? Room.Lessons[_notice] : null;
         if (!_live)
-            return ($"空手按 {taunt} 放出假鼠", notice ?? $"4 秒内再按 {taunt}，和假鼠换位一次");
+            return (Room.Lessons.Prompt("mirror.send", taunt), notice ?? Room.Lessons.Prompt("mirror.window", taunt, Seconds));
         if (Swapped)
-            return ("已换位，假鼠从原处继续跑", $"假鼠还剩 {Left:F1} 秒    这次不能再换");
-        return ($"再按 {taunt} 换位    还剩 {Left:F1} 秒", notice ?? "左右移动拉开距离，假鼠碰墙就会消失");
+            return (Room.Lessons["mirror.used"], Room.Lessons.Format("mirror.timer", Left));
+        return (Room.Lessons.Prompt("mirror.swap", taunt, Left), notice ?? Room.Lessons["mirror.strafe"]);
     }
 }

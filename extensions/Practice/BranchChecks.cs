@@ -217,7 +217,8 @@ internal static partial class RoomChecks
         float offset = Vector2.Distance(expected, arrow.anchoredPosition);
         float yaw = Mathf.Abs(Mathf.DeltaAngle(arrow.localEulerAngles.z, -look.eulerAngles.y));
         var plan = BranchLab.Plan;
-        string place = cell == RoomPlan.Nest ? "起点" : cell == Cage ? "鼠笼" : cell == plan.Bell ? "服务铃" : "水槽";
+        string place = Room.Lessons[cell == RoomPlan.Nest ? "map.nest" : cell == Cage ? "map.cage" :
+            cell == plan.Bell ? "map.bell" : "map.sink"];
         Room.Trace($"Branch map {title.text} lines={title.textInfo.lineCount} arrowError={offset:F2} yawError={yaw:F2}");
         return title.textInfo.lineCount == 1 && !title.isTextTruncated && title.text.Contains(place) &&
             title.text.StartsWith(((char)('A' + plan.Rooms[cell])).ToString(), System.StringComparison.Ordinal) &&

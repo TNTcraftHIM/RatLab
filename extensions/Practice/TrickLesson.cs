@@ -12,15 +12,15 @@ internal static class TrickLesson
     internal static bool Experimental => Mode != TrickMode.Original;
     internal static string Title => Mode switch
     {
-        TrickMode.MirrorSwap => "A · 镜像换身",
-        TrickMode.DecoyBurst => "B · 六鼠分身",
-        _ => "[ 1 ]     原镜像"
+        TrickMode.MirrorSwap => Room.Lessons["trick.swap"],
+        TrickMode.DecoyBurst => Room.Lessons["trick.burst"],
+        _ => Room.Lessons["trick.original"]
     };
     internal static string Controls => Mode switch
     {
-        TrickMode.MirrorSwap => "G  试六鼠分身      1  回原镜像",
-        TrickMode.DecoyBurst => "G  回原镜像",
-        _ => "G  试镜像换身"
+        TrickMode.MirrorSwap => Room.Lessons["trick.try-burst"],
+        TrickMode.DecoyBurst => Room.Lessons["trick.back"],
+        _ => Room.Lessons["trick.try-swap"]
     };
 
     internal static void Next() => Room.Select(Course.Sprint, trick: Mode switch

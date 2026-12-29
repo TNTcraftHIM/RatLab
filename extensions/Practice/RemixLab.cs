@@ -13,32 +13,32 @@ internal static class RemixLab
     internal static int Gate => _door;
     internal static string Title => _layout switch
     {
-        0 => "环线 · 交错厨房",
-        1 => "环线 · 并排厨房",
-        2 => "环线 · 双厨换向",
-        3 => "环线 · 交错库房",
-        NativeRemix.DoubleLoop => "环线 · 双环厨房",
-        _ => "环线 · 鼠道厨房"
+        0 => Room.Lessons["remix.staggered"],
+        1 => Room.Lessons["remix.parallel"],
+        2 => Room.Lessons["remix.opposite"],
+        3 => Room.Lessons["remix.stock"],
+        NativeRemix.DoubleLoop => Room.Lessons["remix.double"],
+        _ => Room.Lessons["remix.passage"]
     };
     internal static (string Goal, string Hint) Lesson
     {
         get
         {
             bool chef = Exercises.Chef.IsControlled;
-            string hint = chef ? "G 换布局    T 下一扇门    V 切到老鼠" :
-                "G 换布局    T 下一扇门    Y 到铃旁    V 切厨师";
+            string hint = chef ? Room.Lessons["remix.chef"] :
+                Room.Lessons["remix.rat"];
             if (_layout == NativeRemix.MousePassage && chef)
-                return ("中央鼠洞只通老鼠，从外圈绕到另一侧拦截", hint);
+                return (Room.Lessons["remix.intercept"], hint);
             if (_layout == NativeRemix.MousePassage && RoomStations.Bell.IsCompleted)
-                return ("服务铃完成，沿着地上的告示纸钻回另一间厨房", hint);
-            string goal = chef ? (_layout == NativeRemix.DoubleLoop ? "穿过厨房中门，试着抢先拦住回程" :
-                "沿四扇门走一圈，熟悉回程路线") :
-                RoomStations.Bell.IsCompleted ? (_layout == NativeRemix.DoubleLoop ? "服务铃完成，试试走厨房中门回来" :
-                    "服务铃完成，试试从另一扇门回来") :
+                return (Room.Lessons["remix.papers"], hint);
+            string goal = chef ? (_layout == NativeRemix.DoubleLoop ? Room.Lessons["remix.cut"] :
+                Room.Lessons["remix.loop"]) :
+                RoomStations.Bell.IsCompleted ? (_layout == NativeRemix.DoubleLoop ? Room.Lessons["remix.middle"] :
+                    Room.Lessons["remix.other"]) :
                 Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position, NativeRemix.BellPoint) < .45f
-                    ? $"对准服务铃，按 {PracticeHud.UseKey} 响铃" :
-                _layout == 3 ? (_spot == 0 ? "去东南办公室，跳上茶几按铃" : "去东北备货间，轻跳上货架底层按铃") :
-                _spot == 0 ? "去办公室，跳上茶几按铃" : "去备货间，轻跳上货架底层按铃";
+                    ? Room.Lessons.Prompt("bell.ring", PracticeHud.UseKey) :
+                _layout == 3 ? (_spot == 0 ? Room.Lessons["remix.se"] : Room.Lessons["remix.ne"]) :
+                _spot == 0 ? Room.Lessons["remix.office"] : Room.Lessons["remix.shelf"];
             return (goal, hint);
         }
     }

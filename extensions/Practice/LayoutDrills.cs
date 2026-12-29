@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -13,34 +14,61 @@ internal static partial class Exercises
     {
         bool pill = station is 7 or 8;
         if (pill && Object.FindAnyObjectByType<CoffeeMachineInteractable>() is { IsCompleted: true })
-            return "安眠药已投放";
+            return Room.Lessons["tour.pill-done"];
         if (!pill && Object.FindAnyObjectByType<PlayTapeInteractable>() is { IsCompleted: true })
-            return "录像带已播放";
+            return Room.Lessons["tour.tape-done"];
         Component marker = pill ? Object.FindAnyObjectByType<SleepingPill>() : Object.FindAnyObjectByType<HauntedTape>();
-        string name = pill ? "安眠药" : "录像带";
+        string name = LayoutDrills.Label(pill ? 8 : 10);
         if (!marker || !marker.TryGetComponent<PickUpInteractable>(out var item) || !item.IsSpawned)
-            return $"本局没有{name}";
+            return Room.Lessons.Format("tour.missing", name);
         if (item.HeldBy)
-            return item.HeldBy == Rat ? $"你拿着{name}" : $"{name}已被拿走";
+            return item.HeldBy == Rat ? Room.Lessons.Format("tour.held", name) : Room.Lessons.Format("tour.taken", name);
         int start = Seating.Site(Restaurant.Layout, pill ? 8 : 10);
         if (start > 0 && Vector3.Distance(item.transform.position, Restaurant.Place(start)) > .25f)
-            return station is 8 or 10 ? "初始点，物品已移走" : $"{name}已移走";
+            return station is 8 or 10 ? Room.Lessons["tour.origin"] : Room.Lessons.Format("tour.moved", name);
         return station is 8 or 10 ? string.Empty : Restaurant.ClueText(pill ? GameGoal.SleepingPill : GameGoal.PlayTape);
     }
 
     // 自检从家具出发时也显示当前这站，不调用巡览传送。
     internal static void LabelWall(int station, int site)
     {
+        SetStation(station, site);
+        GameCamera.instance.HardsetPosition();
+    }
+
+    // 巡览只在换站或切语言时查找已移动的物品。重写提示不会移动角色或镜头。
+    private static int _site;
+    private static string _station, _stationLanguage;
+    internal static string Station
+    {
+        get
+        {
+            if (_stationLanguage != TextTable.Language)
+                SetStation(_table, _site);
+            return _station;
+        }
+    }
+
+    private static void SetStation(int station, int site)
+    {
         _table = station;
+        _site = site;
+        _stationLanguage = TextTable.Language;
+        if (site == 0)
+        {
+            _station = Room.Lessons["tour.unavailable"];
+            return;
+        }
         string clue = station switch
         {
             7 or 8 or 9 or 10 => PickupHint(station),
             11 => Restaurant.ClueText(GameGoal.OpenSafe),
             _ => string.Empty
         };
-        string detail = clue.Length == 0 ? "" : "  ·  " + clue;
-        Station = $"{LayoutDrills.Label(station)}  ·  {Restaurant.SiteName(site)}{detail}    T 下一站    G 重排";
-        GameCamera.instance.HardsetPosition();
+        string item = LayoutDrills.Label(station);
+        string place = Restaurant.SiteName(site);
+        _station = clue.Length == 0 ? Room.Lessons.Format("tour.station", item, place) :
+            Room.Lessons.Format("tour.clue", item, place, clue);
     }
 }
 
@@ -52,14 +80,19 @@ internal static class LayoutDrills
 
     internal static string Label(int station) => station switch
     {
-        5 => "警报器",
-        6 => "接线盒",
-        7 => "咖啡机",
-        8 => "安眠药",
-        9 => "电视",
-        10 => "录像带",
-        11 => "保险箱",
-        12 => "酒瓶",
+        0 => Room.Lessons["tour.altar"],
+        1 => Room.Lessons["tour.bell"],
+        2 => Room.Lessons["tour.phone"],
+        3 => Room.Lessons["tour.ring"],
+        4 => Room.Lessons["tour.computer"],
+        5 => Room.Lessons["tour.alarm"],
+        6 => Room.Lessons["tour.box"],
+        7 => Room.Lessons["tour.maker"],
+        8 => Room.Lessons["tour.pill"],
+        9 => Room.Lessons["tour.tv"],
+        10 => Room.Lessons["tour.tape"],
+        11 => Room.Lessons["tour.safe"],
+        12 => Room.Lessons["tour.bottle"],
         _ => throw new System.ArgumentOutOfRangeException(nameof(station))
     };
 

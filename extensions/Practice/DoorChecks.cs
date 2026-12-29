@@ -49,7 +49,7 @@ internal static partial class RoomChecks
                 if (i == 1)
                 {
                     yield return Delay(.65f);
-                    Check("two gaps start the hold", !DoorLesson.Done && DoorLesson.Lesson.Hint.Contains("保持"));
+                    Check("two gaps start the hold", !DoorLesson.Done && DoorLesson.Lesson.Goal == Room.Lessons["door.hold"]);
                     d.StartInteract(Exercises.Chef);
                     yield return Delay(.25f);
                     Check("chef widens a gap without closing it and cancels the hold",
@@ -58,7 +58,7 @@ internal static partial class RoomChecks
                     d.StartInteract(rat);
                     yield return Delay(1.2f);
                     Check("the first pair cannot finish in one second",
-                        Gap(d) && Gap(doors[0]) && DoorLesson.Lesson.Hint.Contains("保持") && !DoorLesson.Done);
+                        Gap(d) && Gap(doors[0]) && DoorLesson.Lesson.Goal == Room.Lessons["door.hold"] && !DoorLesson.Done);
                 }
             }
             // 先开第三扇，再推宽原来的一扇。一直有两条缝，新组合仍要重新计时。
@@ -66,17 +66,17 @@ internal static partial class RoomChecks
             float restart = Time.time;
             yield return Delay(TaskProgress.DoorSeconds - 1f);
             Check("replacement pair still needs its own eight seconds", Gap(doors[0]) && Gap(doors[2]) &&
-                doors[1].IsFullyOpen && DoorLesson.Lesson.Hint.Contains("保持") && !DoorLesson.Done);
+                doors[1].IsFullyOpen && DoorLesson.Lesson.Goal == Room.Lessons["door.hold"] && !DoorLesson.Done);
             yield return Delay(1.15f);
             Check("eight uninterrupted seconds complete the challenge", Time.time - restart >= TaskProgress.DoorSeconds &&
-                DoorLesson.Lesson.Goal.Contains("完成") &&
+                DoorLesson.Lesson.Goal == Room.Lessons.Format("door.done", TaskProgress.DoorSeconds) &&
                 DoorLesson.Done && stars == game.RestaurantRatingVar.Value && scores.SequenceEqual(Scores()));
             Snapshot("door-done");
             Room.Select(Course.Doors);
             yield return Delay(.35f);
             Check("R preserves the doors, aims at the gap and requests a fresh attempt", !DoorLesson.Done &&
                 LayoutDrills.Selected(rat, doors[0]) &&
-                Gap(doors[0]) && doors[1].IsFullyOpen && Gap(doors[2]) && DoorLesson.Lesson.Goal.Contains("先关到"));
+                Gap(doors[0]) && doors[1].IsFullyOpen && Gap(doors[2]) && DoorLesson.Lesson.Goal == Room.Lessons["door.rearm"]);
             DoorLesson.Focus();
             yield return Delay(.35f);
             Check("T also finds a fully open door without changing its state",

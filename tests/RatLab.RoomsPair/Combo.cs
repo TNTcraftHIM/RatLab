@@ -155,6 +155,7 @@ public sealed partial class TrioProbe
             if (ScreenCase)
             {
                 string screen = CheckScreen();
+                ObserveDiningHud("start");
                 yield return Gate("screen", screen);
                 Require(PeerData("screen") == screen, "both peers agree on the dining screen, opening and seed");
             }
@@ -183,6 +184,8 @@ public sealed partial class TrioProbe
                     yield return wait;
             if (PresetCase)
                 CheckPreset("done");
+            if (ScreenCase)
+                ObserveDiningHud("end");
             yield return Gate("done");
             if (Host)
                 Game.ReturnToLobbyServerRpc();
@@ -199,6 +202,8 @@ public sealed partial class TrioProbe
                 Require(!GameObject.Find(DividerName) && (_rooms == null || Rooms("DiningScreen", "_root") == null),
                     "dining screen released after returning to lobby");
             Log("COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4");
+            if (ScreenCase)
+                ObserveDiningHud("lobby");
             yield return Gate("returned");
         }
         if (Host)

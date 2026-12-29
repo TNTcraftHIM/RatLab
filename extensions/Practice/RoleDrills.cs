@@ -50,7 +50,7 @@ internal static partial class Exercises
             Vessel = body.GetComponent<RatController>();
             Vessel.ControllingClientIdVar.Value = VesselSeat;
             body.Spawn(destroyWithScene: true);
-            Vessel.UserNameVar.Value = "练习队友";
+            Vessel.UserNameVar.Value = Room.Lessons["actor.ally"];
             Vessel.KillMeServerRpc();
         }
         FaceRat(Vessel, spot, spot + _forward);
@@ -58,7 +58,7 @@ internal static partial class Exercises
         ghost.TeleportTo(eye, Quaternion.LookRotation(spot + Vector3.up * .08f - eye));
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
-        Room.Toast("已到队友遗体旁，按 F 永久借尸");
+        Room.Toast(Room.Lessons.Prompt("spirit.vessel", HudArt.Binding("Taunt")));
     }
 
     // 原生鼠模型有缩放。按世界碰撞体中心和半径贴墙，保留上爬、蹬开和下落的空间。
@@ -96,7 +96,7 @@ internal static partial class Exercises
                 Physics.SyncTransforms();
                 return hit.normal;
             }
-        Room.Toast("墙边没有足够空间，按 G 练习滑翔");
+        Room.Toast(Room.Lessons["glide.no-space"]);
         return Vector3.zero;
     }
 

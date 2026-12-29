@@ -1,0 +1,173 @@
+key	Chinese (Simplified)	English
+course.sprint	欺诈师 · 分身	Trickster decoys
+course.escape	爆发与挣脱	Burst & escape
+course.rescue	隔墙侦察	Scout through walls
+course.capture	抓鼠送笼	Catch & cage
+course.sudoku	数独越狱	Sudoku escape
+course.listening	厨师流派	Chef styles
+course.closingtime	打烊前 {0} 秒	Closing in {0}s
+course.dodge	静步躲避	Dodge Echo
+course.flight	飞鼠	Glider
+course.spirit	通灵与借尸	Spirit & possession
+course.thunder	萨满	Shaman
+course.layout	随机餐厅	Random restaurant
+course.swap	魔术师	Magician
+course.rescuerelay	魔术师救援	Magician rescue
+course.twinovens	同时开两台微波炉	Two microwaves
+course.prepcounter	摆柜绕路实验	Counter detours
+course.wildcard	百变鼠	Wildcard
+course.puppetally	傀儡师·队友	Puppeteer · Ally
+course.puppetcorpse	傀儡师·鼠尸	Puppeteer · Corpse
+course.cloak	隐行者观摩	Watch Phantom
+course.struggle	被抱挣扎	Struggle
+course.traps	布夹与处理夹伤	Traps & first aid
+course.computer	电脑运算	PC math
+course.toilets	往两厕丢纸团	Both toilets
+course.branch	自制拼房	Custom map
+course.tubes	鼠道换位	Shuffle tunnels
+course.annex	扩建餐厅	Extra rooms
+course.doors	厨房门留缝	Doors ajar
+course.escort	厨师押送	Carry a rat
+course.remix	原房重组	Room remix
+key.semicolon	分号	Semicolon
+key.quote	引号	Quote
+key.comma	逗号	Comma
+key.period	句号	Period
+key.backquote	反引号	Backquote
+goal.sprint	按 {0} 放出假鼠，左右变向试试	Press {0} for a decoy. Turn left and right.
+goal.rescue	按 {0} 看厨师和最近的任务	Press {0} to see the chef and nearest task.
+goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
+goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to enter 1.
+goal.listening	按 {0} 发动主技能    V 换流派	{0} Use skill    V Switch style
+goal.closingtime	时间到之前，把老鼠送进笼子	Cage the rats before time runs out.
+goal.dodge	听见敲锅，马上停步	Stop as soon as you hear the pot.
+goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into it. Press {0} to kick off.
+goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
+goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
+goal.layout	找出换了位置的任务和法阵	Find the moved tasks and revival circle.
+goal.swap	按 {0} 和随机队友换位	Press {0} to swap with a random teammate.
+goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back to free your ally.
+goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
+goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
+goal.cloak	观察厨师的身体和手电	Watch the chef and their flashlight.
+controls.common	H  练习菜单      R  重练	H  Lessons      R  Retry
+controls.style	V  下一流派	V  Next style
+controls.cage	T  到笼门前	T  Go to cage
+controls.tour	Y  下一项      =  回巡览	Y  Next task      =  Back to tour
+controls.variants	Y  练保险箱、咬线、推酒瓶	Y  Safe, wires & bottle
+controls.hide-map	Y  收起地图      {0}  大地图	Y  Hide map      {0}  Full map
+controls.show-map	Y  打开地图      {0}  大地图	Y  Show map      {0}  Full map
+controls.chef	V  试厨师视角	V  Play as chef
+controls.rat	V  试老鼠视角	V  Play as rat
+controls.role	T  切换角色	T  Switch role
+controls.toilet	T  去另一厕	T  Other toilet
+controls.keyboard	T  回键盘	T  Back to keyboard
+controls.first	T  第一人称	T  First person
+controls.third	T  第三人称	T  Third person
+controls.counter	G  换个摆法重练	G  Rotate counter & retry
+branch.drawing	手绘餐厅	Hand-drawn map
+branch.generated	自制拼房  #{0}	Custom map  #{0}
+branch.load	\ 读图	\ Load map
+sprint.speed	按住 {0} 加速    假鼠碰墙会消失	Hold {0} to sprint. Decoys vanish on hitting a wall.
+rescue.cage	G 回书柜    T 到笼前，长按 {0} 救人	G Bookshelf    T Cage    Hold {0} to free rats
+capture.cage	T 到笼边，按 {0} 送进去	T Go to cage    Press {0} to put the rat in.
+capture.assist-cage	G 辅助送笼	G Cage the rat for me
+capture.assist-grab	G 辅助抓鼠	G Catch the rat for me
+sudoku.finish	G 自动补上最后一格	G Fill in the last square
+chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, press {0} to reveal. Press again to grab.
+chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
+chef.move	空手对准空笼，按住 {0} 搬笼	Aim at an empty cage. Hold {0} empty-handed to move it.
+chef.cloak	空手隐身    G 切换陪练跑动    N 观摩	Cloak empty-handed    G Start or stop the rat    N Watch
+warden.dodge	跑出稻草人的视野，躲开警报	Stay out of sight to avoid the alarm.
+warden.return	Y 切回守望者	Y Play as Warden
+warden.recall	再按 {0} 折返    Y 试被盯住	Press {0} again to return.    Y Try the rat's view
+echo.stop	敲锅找跑动的鼠    G 让陪练停下	Strike the pot to locate moving rats.    G Stop the rat
+echo.run	G 让陪练跑动，再敲锅找它	G Start the rat running. Strike the pot to find it.
+swap.to-chef	从笼里换到厨师手里    G 换场景    J 练救援	Cage to chef's hands    G Next scene    J Rescue
+swap.to-cage	从手里换进笼子    G 换场景    J 练救援	Chef's hands to cage    G Next scene    J Rescue
+swap.random	随机换位    G 换场景    J 练救援	Random swap    G Next scene    J Rescue
+relay.clear	让出笼门	Step clear of the cage door.
+relay.open	对准笼门，长按 {0} 救队友	Aim at the door. Hold {0} to free your ally.
+counter.missing	备餐柜未载入    R 重试	Counter missing    R Retry
+counter.rat	鼠视角    T 切到厨师视角	Rat view    T Play as chef
+counter.chef	厨师视角    T 切到鼠视角	Chef view    T Play as rat
+flight.climb	松开方向停爬，离墙后按住 {0} 滑翔	Stop moving to stop climbing. Hold {0} in midair to glide.
+flight.glide	G 到空中    下落时按住 {0} 滑翔	G Start in the air    Hold {0} as you fall to glide.
+thunder.switch	G 切换抱鼠或拿奶酪	G Have the chef hold a rat or cheese
+dodge.second	第一声被听到，厨师就会再敲一次定住你	If the first strike finds you, the second will root you.
+computer.missing	未找到办公室电脑	Office computer missing
+computer.retry	按 R 重试	Press R to retry.
+computer.done	全部答对！	All correct!
+computer.again	按 R 换一组题	Press R for new puzzles.
+computer.wake	瞄准数字键，按 {0} 唤醒电脑	Aim at a digit. Press {0} to wake the PC.
+computer.first	第一下只开机，第二下才输入数字	The first press wakes it up. The next enters a digit.
+computer.entry	{0}    已输入  {1}	{0}    Input  {1}
+computer.type	瞄准按键按 {0}    回车提交    退格删一位	Aim and press {0}. Enter submits. Backspace deletes.
+fighter.tug	连按 {0}，两次拉偏一次	Tap {0} twice per tug.
+fighter.escape	连按 {0} {1} 次挣脱	Tap {0} {1} times to break free.
+fighter.drop	G 让厨师放手    O 练习挣扎	G Have the chef let go    O Practice struggling
+fighter.sprint	按住 {0} 冲刺，不消耗体力	Hold {0} to sprint at no stamina cost.
+fighter.cooldown	爆发冷却中	Burst on cooldown
+fighter.burst	按 {0} 主动爆发	Press {0} to burst.
+fighter.catch	R 重新被抱住    O 练习挣扎	R Get caught again    O Practice struggling
+hunter.rat-view	追猎·鼠视角	Hunt · Rat view
+hunter.flee	你在被追踪，试着转弯甩开厨师	You're being tracked! Turn to lose the chef.
+hunter.over	追猎已结束	Hunt over
+hunter.retry	笼内 {0} 只    G 改数量    R 切回厨师重练	Caged {0}    G Change count    R Retry as chef
+hunter.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
+hunter.trail	看向地面，顺着脚印跑就能加速	Look down. Follow tracks to speed up.
+hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
+hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
+hunter.aim	笼内 {0} 只    G 改数量    T 重新瞄准	Caged {0}    G Change count    T Aim again
+mole.recruit	按 {0} 策反手里的鼠	Press {0} to recruit the rat you're holding.
+mole.play	策反后，你将扮演内鬼	You'll play as the new mole.
+mole.pick	G 抱起活鼠	G Pick up a live rat
+mole.awake	需要一只清醒的活鼠	The rat must be alive and awake.
+mole.dead	内鬼已死，空手按 Y 抱起活鼠	Mole dead. Press Y empty-handed to grab a rat.
+mole.inherit	新内鬼沿用报点冷却    R 重练	The new mole keeps the ping cooldown.    R Retry
+mole.swap	空手按 {0} 与内鬼换位	Press {0} empty-handed to swap with the mole.
+mole.follow	跟着标记找鼠	Follow the pings to find rats.
+mole.chef	G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标	G Play as mole    Y Simulate mole death    T Reset targets
+mole.cooldown	报点冷却中	Ping on cooldown
+mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0} to ping them for the chef.
+mole.eat	按住 {0} 吃完，每 {1}% 食量减 1 秒报点冷却	Hold {0} to eat. Ping cooldown −1s per {1}% fullness.
+mole.rat	Y 拿奶酪    G 切回厨师    T 重摆目标	Y Get cheese    G Play as chef    T Reset targets
+puppet.caught	你被抓了	You got caught!
+puppet.took-corpse	厨师抓走了鼠尸，快跑！	The chef grabbed the corpse. Run!
+puppet.took-ally	厨师抓走了队友，快跑！	The chef grabbed your teammate. Run!
+puppet.drop	G  让厨师放手	G  Have the chef let go
+puppet.grab	按 G 让厨师来抓	Press G to have the chef grab you.
+puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
+puppet.released	伪装已解除	Disguise dropped
+puppet.again	按 G 让厨师再抓一次	Press G for another grab.
+puppet.corpse	靠近鼠尸，按 {0} 伪装	Press {0} near the corpse to disguise yourself.
+puppet.expect-corpse	厨师会抓到鼠尸	The chef will grab the corpse.
+puppet.ally	靠近队友，按 {0} 伪装	Press {0} near your ally to disguise yourself.
+puppet.expect-ally	厨师会抓走队友	The chef will grab your teammate.
+cloak.enter	厨师正在隐身	The chef is fading out.
+cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
+cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
+cloak.start	G 让厨师隐身    6 接手厨师	G Cloak the chef    6 Play as chef
+spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or drop items.
+spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
+spirit.return	按 {0} 归位    Y 借尸    T 移走本体    G 抱放	{0} Return    Y Go to corpse    T Move body    G Grab or drop
+spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
+spirit.body	离体后按 Y 靠近队友遗体	Leave your body, then press Y to reach a teammate's corpse.
+wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
+wildcard.skill	本轮能力    {0}	Current skill    {0}
+wildcard.gap	空档	No skill
+wildcard.swap	按 {0} 换位    G 让厨师放手	{0} Swap    G Have the chef let go
+wildcard.struggle	连按 {0} 挣扎    G 让厨师放手	Tap {0} to struggle    G Have the chef let go
+wildcard.wait	等下一轮自动抽取	Wait for the next draw.
+wildcard.caged	笼内只能用通灵师或魔术师的技能    T 到笼外	Only Medium and Magician work in the cage.    T Go outside
+wildcard.use	按 {0} 使用当前能力    G 让厨师放手	{0} Use skill    G Have the chef let go
+wildcard.glider	T 到墙脚    G 到空中，按住 {0} 滑翔	T Go to wall    G Start in the air    Hold {0} to glide
+wildcard.scout	G 到书柜前    按 {0} 侦察或收回	G Go to bookshelf    {0} Start or stop scouting
+wildcard.fighter	按 {0} 爆发    G 模拟被抓	{0} Burst    G Get caught
+wildcard.shaman	G 让厨师抱住陪练    按 {0} 落雷	G Have the chef grab a rat    {0} Lightning
+wildcard.magician	G 让厨师抱住陪练    按 {0} 换位	G Have the chef grab a rat    {0} Swap
+wildcard.medium	按 {0} 离体    Y 准备借尸    G 回起点	{0} Leave body    Y Go to corpse    G Back to start
+wildcard.call	G 叫来队友	G Call a teammate
+wildcard.grab	G 让厨师来抓，换招时解除伪装	G Get grabbed. Your disguise drops when skills change.
+wildcard.disguise	G 叫来队友，靠近后按 {0} 伪装	G Call a teammate. Press {0} nearby to disguise yourself.
+wildcard.trickster	G 回起点    按 {0} 放出镜像	G Back to start    {0} Send out a mirror decoy

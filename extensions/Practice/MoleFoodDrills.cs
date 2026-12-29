@@ -29,14 +29,14 @@ internal static partial class Exercises
         var prefab = PrefabManager.instance.CheeseTrianglePrefab;
         if (!prefab || !prefab.HoldableByRat || !prefab.GetComponent<RatEatable>())
         {
-            Room.Toast("没找到奶酪，试试餐厅里的食物");
+            Room.Toast(Room.Lessons["mole.no-cheese"]);
             return;
         }
         _moleFood = Object.Instantiate(prefab, Mole.GetItemPosition(), Quaternion.identity);
         _moleFood.NetworkObject.Spawn(destroyWithScene: true);
         _moleFood.StartInteract(Mole);
         if (_moleFood.HeldBy != Mole)
-            Room.Toast("没拿到奶酪，空手按 Y 再试");
+            Room.Toast(Room.Lessons["mole.retry-cheese"]);
     }
 
     internal static void MoleY()
@@ -53,12 +53,12 @@ internal static partial class Exercises
             return;
         if (Chef.IsHoldingItem)
         {
-            Room.Toast("请先放下手里的东西");
+            Room.Toast(Room.Lessons["mole.free-hands"]);
             return;
         }
         if (!MoleDown && (Mole.HeldObject || !RatStatus.CanLocate(Mole)))
         {
-            Room.Toast("内鬼需空手、清醒且在笼外");
+            Room.Toast(Room.Lessons["mole.ready"]);
             return;
         }
 
@@ -80,10 +80,10 @@ internal static partial class Exercises
             if (MoleDown && Shepherd.CanRecruit)
                 Hold(next);
             if (Chef.HeldRat != next)
-                Room.Toast("未能抱起候选鼠，按 Y 重试");
+                Room.Toast(Room.Lessons["mole.retry"]);
             return;
         }
-        Room.Toast("还需要两只笼外活鼠，按 R 重练");
+        Room.Toast(Room.Lessons["mole.more"]);
     }
 }
 

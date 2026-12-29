@@ -37,9 +37,9 @@ internal static partial class Exercises
         if (Chef.HeldRat == Rat)
             Rat.GetComponentInChildren<RatPickupInteractable>().DropRatServerRpc(new(Rat), new(Chef));
         else if (Rat.HeldObject)
-            Room.Toast("先放下手里的东西");
+            Room.Toast(Room.Lessons["hands.empty"]);
         else if (Capture.BlockSecondsLeft(Chef.OwnerClientId) > 0)
-            Room.Toast("刚刚挣脱，稍后再按 Y");
+            Room.Toast(Room.Lessons["struggle.wait"]);
         else if (!Chef.IsHoldingItem && RatStatus.CanLocate(Rat))
             Hold(Rat);
     }
@@ -47,16 +47,16 @@ internal static partial class Exercises
     internal static (string Goal, string Hint) StruggleLesson(string taunt)
     {
         bool fighter = StruggleJob == Job.Fighter;
-        string mode = fighter ? "G 换普通鼠" : "G 换格斗家";
+        string mode = fighter ? Room.Lessons["struggle.rat"] : Room.Lessons["struggle.brawler"];
         if (!Rat.IsHeldByChef)
             return (fighter && Jobs.State(Rat).BoostUntil > Rat.NetworkManager.ServerTime.Time
-                ? "已脱身，趁爆发冲出去" : "按 Y 让厨师抱起你", mode + "    R 重练");
-        string hint = mode + "    Y 让厨师放手";
+                ? Room.Lessons["struggle.free"] : Room.Lessons["struggle.grab"], Room.Lessons.Format("struggle.retry", mode));
+        string hint = Room.Lessons.Format("struggle.release", mode);
         if (!fighter)
-            return ($"普通鼠 · 连按 {taunt}，每两下拉偏一次", hint);
+            return (Room.Lessons.Prompt("struggle.tug", taunt), hint);
         var state = Jobs.State(Rat);
         if (state.Wait > 0 || state.EscapeLock > 0)
-            return ($"挣脱冷却中，仍可连按 {taunt} 拉扯", hint);
-        return ($"格斗家 · 连按 {taunt} {Struggle.Required} 次挣脱", hint);
+            return (Room.Lessons.Prompt("struggle.cooldown", taunt), hint);
+        return (Room.Lessons.Prompt("struggle.escape", taunt, Struggle.Required), hint);
     }
 }

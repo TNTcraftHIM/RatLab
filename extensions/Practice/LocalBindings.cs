@@ -130,7 +130,7 @@ namespace RatLab.Advanced
             Room.HunterG();
             foreach (var mark in Reports)
                 FieldEffects.Play(mark);
-            Room.Toast(Reports.Count == 0 ? "没看到自由鼠，已切回厨师" : $"厨师收到 {Reports.Count} 个位置");
+            Room.Toast(Reports.Count == 0 ? Room.Lessons["mole.missed"] : Room.Lessons.Format("mole.found", Reports.Count));
         }
         // 练习房本人就是房主，分身直接走原版嘲讽事件。
         public static void RequestAimed(float yaw) => throw new System.InvalidOperationException("Solo room has no remote client.");

@@ -17,15 +17,14 @@ internal static class LastCallLesson
     internal static AlcoholInteractable Stream { get; private set; }
     private static int _shown, _creditedFrame;
     private static RatController Rat => Exercises.Mice[0];
-    private static bool Zh => TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
     private static bool Local => Room.LocalLesson(TaskLesson.LastCall);
     internal static bool Active => Local && Beer && Beer.IsSpawned && Beer.IsServer && Beer.isActiveAndEnabled &&
         !GameManager.instance.InTestModeVar.Value;
     internal static float Limit => GameDifficultySettings.Current.BeerTapOpenTime;
     private static bool Late => Beer.TimeOpenAmount >= .8f * Limit;
     private static int Percent => Beer.IsCompleted ? 100 : Mathf.Clamp(Mathf.FloorToInt(Beer.TimeOpenAmount * 100f / Limit), 0, 99);
-    internal static string DrinkHint => Zh ? "喝一口加快进度（会醉）" : "Drink to speed up the pour";
-    internal static string FullHint => Zh ? "已经喝醉，再喝也不会加速" : "Fully drunk. No extra progress";
+    internal static string DrinkHint => Room.Lessons["beer.drink"];
+    internal static string FullHint => Room.Lessons["beer.full"];
 
     [HarmonyPrepare]
     private static bool Prepare() => Room.Lesson == TaskLesson.LastCall;
@@ -33,7 +32,7 @@ internal static class LastCallLesson
     internal static void Restart()
     {
         if (!Begin())
-            Room.Toast(Zh ? "没有找到可用的酒头。按 R 重试" : "No usable taps. Press R to retry.");
+            Room.Toast(Room.Lessons["beer.missing"]);
     }
 
     internal static bool Begin()
@@ -65,8 +64,7 @@ internal static class LastCallLesson
         RoomChecks.StartGoals(Goal);
         if (!PlaceAtBar())
             return false;
-        NativeHud.Say(Zh ? "放到 80% 后，喝酒能加快进度    T 对准    V 换边    R 重练" :
-            "At 80%, drink to speed up the pour.    T aim    V switch    R retry", 6);
+        NativeHud.Say(Room.Lessons["beer.start"], 6);
         return true;
     }
 
@@ -90,8 +88,8 @@ internal static class LastCallLesson
         Exercises.SwitchSide();
         Focus();
         NativeHud.Say(Exercises.Chef.IsControlled
-            ? Zh ? "对准开着的酒头关酒    V 切回老鼠" : "Close an open tap. V returns to the rat."
-            : Zh ? "T 对准中间酒头或酒流    V 切换厨师    R 重练" : "T aim    V switch to chef    R retry", 3);
+            ? Room.Lessons["beer.chef"]
+            : Room.Lessons["beer.rat"], 3);
     }
 
     // 只调整练习者的站位与朝向。原版仍以射线、碰撞体和当前交互键决定可用动作。
@@ -175,7 +173,7 @@ internal static class LastCallLesson
             return;
         _creditedFrame = Time.frameCount;
         Beer.TimeOpenAmount = Mathf.Min(Limit, Beer.TimeOpenAmount + amount);
-        NativeHud.Say(Zh ? $"喝下尾酒，进度 +{amount / Limit:P1}" : $"Last pour +{amount / Limit:P1}", 1);
+        NativeHud.Say(Room.Lessons.Format("beer.bonus", amount / Limit), 1);
     }
 
     internal static float Bonus(float progress, float limit, float before, float after)
@@ -192,7 +190,7 @@ internal static class LastCallLesson
         if (!Open(__instance) || po != Rat)
             return;
         __result = Rat.DrunkAmountVar.Value >= 1f ? FullHint : Late ? DrinkHint :
-            Zh ? "喝酒（不到 80% 只会醉）" : "Drink (no boost before 80%)";
+            Room.Lessons["beer.early"];
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
@@ -200,11 +198,11 @@ internal static class LastCallLesson
     {
         if (goal != Goal || !Active || Beer.IsCompleted || !ServiceTask.Revealed(Goal))
             return;
-        string action = Late ? Zh ? "对准酒流喝尾酒" : "Drink from the stream"
-            : Zh ? "放到 80% 再喝" : "Drink at 80%";
-        __result = Zh ? $"• 放空啤酒 {Percent}% · {action}" : $"• Drain the keg {Percent}% · {action}";
+        string action = Late ? Room.Lessons["beer.stream"]
+            : Room.Lessons["beer.wait"];
+        __result = Room.Lessons.Format("beer.goal", Percent, action);
         if (!preferShort)
-            __result += Zh ? "\n醉满无加成，厨师能关酒头" : "\nNo boost at full drunkenness. The chef can close taps.";
+            __result += "\n" + Room.Lessons["beer.rules"];
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PlanElement), "Update")]
@@ -213,7 +211,7 @@ internal static class LastCallLesson
         if (__instance.MyGoal != Goal || !Active || _shown == Percent)
             return;
         if (_shown is >= 0 and < 80 && Late && !Beer.IsCompleted && Rat.IsControlled && ServiceTask.Revealed(Goal))
-            NativeHud.Say(Zh ? "已经放到 80%，对准酒流喝一口    T 对准" : "80% drained. Aim at the stream to drink.    T aim", 2);
+            NativeHud.Say(Room.Lessons["beer.ready"], 2);
         _shown = Percent;
         ___textCreated = false;
         GameCanvas.instance.GetScreen<GameScreen>().UpdateTodo();

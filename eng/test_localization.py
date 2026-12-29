@@ -5,7 +5,7 @@ import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-TABLES = sorted((ROOT / "src").glob("*/Text/*.tsv"))
+TABLES = sorted(table for root in ("src", "extensions") for table in (ROOT / root).glob("*/Text/*.tsv"))
 TOKEN = re.compile(r"\{([0-9]+)(?::[^{}\t]+)?\}")
 
 
@@ -62,6 +62,20 @@ class LanguageTables(unittest.TestCase):
                     self.assertEqual(i, int(number), "the role name lookup expects consecutive IDs")
                 keys.add(prefix + name.strip().lower())
             self.assertEqual(keys, {k for k in table if k.startswith(prefix)})
+
+    def test_practice_menu_covers_each_course_in_shortcut_order(self):
+        practice = ROOT / "extensions/Practice"
+        rules = (practice / "TrainingRules.cs").read_text(encoding="utf-8")
+        table = check_table((practice / "Text/practice.tsv").read_text(encoding="utf-8-sig"))
+        body = re.search(r"\benum Course\s*\{([^}]+)\}", rules)[1]
+        entries = [value.strip() for value in body.split(",") if value.strip()]
+        keys = set()
+        for i, entry in enumerate(entries, 1):
+            name, _, number = entry.partition("=")
+            if number:
+                self.assertEqual(i, int(number), "practice shortcuts expect consecutive IDs starting at 1")
+            keys.add("course." + name.strip().lower())
+        self.assertEqual(keys, {k for k in table if k.startswith("course.")})
 
     def test_translations_can_reorder_values_and_have_optional_languages(self):
         data = "key\tEnglish\tChinese (Simplified)\tFrench\nx\t{0} in {1:F1}s\t{1:F1} 秒后{0}\t"

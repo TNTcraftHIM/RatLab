@@ -1,4 +1,5 @@
 using RatLab.Advanced;
+using RatLab.API;
 using RatLab.Rooms;
 using TMPro;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.UI;
 
 namespace RatLab.Practice;
 
-/// <summary>北向固定。底图只在换方案时构建，箭头只读本机正在操控的身体。</summary>
+/// <summary>北向固定。底图随方案、语言与字体更新，箭头只读本机正在操控的身体。</summary>
 internal static class BranchMap
 {
     private const float Pitch = 58, Scale = Pitch / RoomPlan.Step;
@@ -17,6 +18,7 @@ internal static class BranchMap
     private static readonly RectTransform[] Symbols = new RectTransform[RoomPlan.Count];
     private static TextMeshProUGUI _title, _rings, _level;
     private static RoomPlan _plan;
+    private static string _language;
     private static int _cell, _lastRings, _lastLevel, _needed;
     private static bool _chef, _running, _expanded;
 
@@ -68,7 +70,8 @@ internal static class BranchMap
             return;
         }
 
-        bool build = !_root || _plan != plan || _root.parent != screen.transform;
+        bool build = !_root || _plan != plan || _root.parent != screen.transform ||
+            _language != TextTable.Language || _title.font != FontManager.instance.GetFont(FontType.Regular);
         if (build)
             Build(screen, plan);
         // 原版任务书收起时仍有弹簧动画。只隐藏这个界面，保留任务和动画，退出分店时恢复。
@@ -106,9 +109,9 @@ internal static class BranchMap
                 HudArt.Visible(Symbols[_cell], true);
             _cell = cell;
             _chef = chef;
-            string here = cell == RoomPlan.Nest ? "起点" : cell == RoomPlan.Cage ? "鼠笼" :
-                cell == plan.Bell ? "服务铃" : cell == plan.Valve ? "水槽" : chef ? "厨师" : "老鼠";
-            HudArt.Set(_title, $"{(char)('A' + plan.Rooms[cell])}区 · {here}");
+            string here = cell == RoomPlan.Nest ? "map.nest" : cell == RoomPlan.Cage ? "map.cage" :
+                cell == plan.Bell ? "map.bell" : cell == plan.Valve ? "map.sink" : chef ? "map.chef" : "map.rat";
+            HudArt.Set(_title, Room.Lessons.Format("map.here", (char)('A' + plan.Rooms[cell]), Room.Lessons[here]));
         }
         // 踩在标记上时由标题接替说明，避免箭头压在文字上。
         var symbol = Symbols[cell];
@@ -134,7 +137,8 @@ internal static class BranchMap
         {
             _lastRings = rings;
             _rings.color = rings == _needed ? Done : HudArt.Milk;
-            HudArt.Set(_rings, rings < 0 ? "服务铃  —" : rings == _needed ? "服务铃  完成" : $"服务铃  {rings}/{_needed}");
+            HudArt.Set(_rings, rings < 0 ? Room.Lessons["map.bell-off"] : rings == _needed ?
+                Room.Lessons["map.bell-done"] : Room.Lessons.Format("map.bell-count", rings, _needed));
         }
         bool ready = sink && sink.IsSpawned;
         int level = !ready ? -1 : sink.IsCompleted ? 100 : Mathf.Clamp(Mathf.RoundToInt(sink.FillAmountVar.Value * 100), 0, 99);
@@ -144,8 +148,8 @@ internal static class BranchMap
         _lastLevel = level;
         _running = running;
         _level.color = level == 100 ? Done : HudArt.Milk;
-        HudArt.Set(_level, level < 0 ? "水槽  —" : level == 100 ? "水槽  完成" :
-            running ? $"水槽注水  {level}%" : $"水槽  {level}%");
+        HudArt.Set(_level, level < 0 ? Room.Lessons["map.sink-off"] : level == 100 ? Room.Lessons["map.sink-done"] :
+            running ? Room.Lessons.Format("map.filling", level) : Room.Lessons.Format("map.level", level));
     }
 
     private static Vector2 Project(float x, float z) =>
@@ -161,7 +165,7 @@ internal static class BranchMap
         label.fontStyle = FontStyles.Normal;
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.fontSizeMax = size;
-        label.fontSizeMin = size - 5;
+        label.fontSizeMin = name == "Pin" ? 12 : size - 5;
         label.enableAutoSizing = true;
         HudArt.Set(label, text);
         return label;
@@ -171,6 +175,7 @@ internal static class BranchMap
     {
         Clear();
         _plan = plan;
+        _language = TextTable.Language;
         _cell = _lastRings = _lastLevel = -2;
         _needed = GameDifficultySettings.Current.BellRingAmount;
         _root = HudArt.Rect(screen.transform, "Branch map", Vector2.one, -24, -24, Width + 36, Height + 94);
@@ -178,9 +183,9 @@ internal static class BranchMap
         const float top = Height / 2 + 22;
         _title = Label(_root, "Here", "", new Vector2(-88, top), 180, 22, HudArt.Gold);
         HudArt.Paint(HudArt.Rect(_root, "Door key", HudArt.Mid, 21, top, 28, 7), null, Door);
-        Label(_root, "Door", "门", new Vector2(57, top), 34, 21, Color.white);
+        Label(_root, "Door", Room.Lessons["map.door"], new Vector2(64, top), 52, 21, Color.white);
         HudArt.Paint(HudArt.Rect(_root, "Hole key", HudArt.Mid, 102, top, 12, 12), null, Hole);
-        Label(_root, "Hole", "鼠洞", new Vector2(144, top), 56, 21, Color.white);
+        Label(_root, "Hole", Room.Lessons["map.hole"], new Vector2(144, top), 56, 21, Color.white);
         _rings = Label(_root, "Bell progress", "", new Vector2(-91, -top), 160, 22, HudArt.Milk);
         _level = Label(_root, "Water progress", "", new Vector2(85, -top), 178, 22, HudArt.Milk);
 
@@ -209,14 +214,14 @@ internal static class BranchMap
                     new Color32(73, 62, 59, 255)).rectTransform;
         }
 
-        Landmark("起", RoomPlan.Nest);
-        Landmark("笼", RoomPlan.Cage, GameManager.instance.RatCage);
-        Landmark("铃", plan.Bell, RoomStations.Bell);
-        Landmark("水", plan.Valve, RoomStations.Sink);
+        Landmark("起", Room.Lessons["map.pin-nest"], RoomPlan.Nest);
+        Landmark("笼", Room.Lessons["map.pin-cage"], RoomPlan.Cage, GameManager.instance.RatCage);
+        Landmark("铃", Room.Lessons["map.pin-bell"], plan.Bell, RoomStations.Bell);
+        Landmark("水", Room.Lessons["map.pin-sink"], plan.Valve, RoomStations.Sink);
         _arrow = HudArt.Rect(board, "You", HudArt.Mid, 0, 0, 32, 32);
         _arrow.gameObject.AddComponent<Pointer>().raycastTarget = false;
 
-        void Landmark(string text, int cell, Component station = null)
+        void Landmark(string name, string text, int cell, Component station = null)
         {
             var at = Center(cell);
             if (station)
@@ -225,7 +230,7 @@ internal static class BranchMap
                 // 靠外墙的机关向格内收半个字，让标签不压住外框和图例。
                 at += Vector2.ClampMagnitude(Project(p.x, p.z) - at, 10);
             }
-            var tag = Symbols[cell] = HudArt.Rect(board, text, HudArt.Mid, at.x, at.y, 36, 34);
+            var tag = Symbols[cell] = HudArt.Rect(board, name, HudArt.Mid, at.x, at.y, 36, 34);
             HudArt.Paint(tag, null, Ink);
             Label(tag, "Pin", text, Vector2.zero, 34, 24, Color.white);
         }

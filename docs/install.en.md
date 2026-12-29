@@ -231,7 +231,7 @@ Check the translucent preview of the original trap, then press Place (right mous
 
 ## Separate practice room
 
-The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in your separate practice copy. To build one, follow `extensions/Practice/README.md` in the source repository. Press **X** to try Magician, **H** for the menu or **R** to retry. These shortcuts only work in practice. Some practice text is available only in Chinese.
+The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in your separate practice copy. To build one, follow `extensions/Practice/README.md` in the source repository. Press **X** to try Magician. In regular lessons, **H** opens the menu and **R** restarts the current exercise. The practice HUD follows your game language. English and Simplified Chinese are available. The shortcut filenames are in Chinese. The practice README lists them by number in English.
 
 | Key | What to try |
 | --- | --- |

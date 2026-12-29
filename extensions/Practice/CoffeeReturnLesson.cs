@@ -19,13 +19,12 @@ internal static class CoffeeReturnLesson
     internal static bool ServedBottle { get; private set; }
     private static Pose _home, _rack;
     private static RatController Rat => Exercises.Mice[0];
-    private static bool Zh => TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)";
     private static bool Local => Room.LocalLesson(TaskLesson.CoffeeReturn);
     internal static bool Active => Local && Machine && Machine.IsSpawned;
-    internal static string Pour => Zh ? "倒入鼠药，留下空瓶" : "Pour into the coffee maker and keep the bottle";
-    internal static string Wrong => Zh ? "喝错了！按 R 重练，稍后自动重来" : "You drank it! Press R or wait for a retry.";
-    internal static string Drink => Zh ? "喝下鼠药（会中毒）" : "Drink rat poison (harmful)";
-    internal static string CoffeeTitle(string user) => Zh ? $"{user}把鼠药倒进了咖啡机！" : $"{user} put rat poison in the coffee maker!";
+    internal static string Pour => Room.Lessons["coffee.pour"];
+    internal static string Wrong => Room.Lessons["coffee.wrong"];
+    internal static string Drink => Room.Lessons["coffee.drink"];
+    internal static string CoffeeTitle(string user) => Room.Lessons.Format("coffee.done", user);
 
     [HarmonyPrepare]
     private static bool Prepare() => Room.Lesson == TaskLesson.CoffeeReturn;
@@ -98,7 +97,7 @@ internal static class CoffeeReturnLesson
         if (input.GetKeyDown(UnityEngine.InputSystem.Key.R) || (Active && Rat.IsPoisoned && Rat.PoisonTimer >= .5f))
         {
             if (!Begin())
-                Room.Toast(Zh ? "练习物件不足，按 R 重试" : "Missing practice items. Press R to retry.");
+                Room.Toast(Room.Lessons["coffee.missing"]);
             return;
         }
         if (!Active)
@@ -106,12 +105,12 @@ internal static class CoffeeReturnLesson
         if (input.GetKeyDown(UnityEngine.InputSystem.Key.T))
         {
             if (Machine.IsCompleted)
-                Room.Toast(Zh ? "这杯已交，按 R 重练" : "Already served. Press R to retry.");
+                Room.Toast(Room.Lessons["coffee.served"]);
             else
                 Equip(Rat.HeldObject == Bottle ? Pill : Bottle);
         }
         else if (input.GetKeyDown(UnityEngine.InputSystem.Key.G) && !DropAtTrap())
-            Room.Toast(Zh ? "交完咖啡，拿着空瓶再试" : "Serve the coffee first and hold the empty bottle.");
+            Room.Toast(Room.Lessons["coffee.need-bottle"]);
     }
 
     internal static bool Equip(PickUpInteractable next)
@@ -136,9 +135,7 @@ internal static class CoffeeReturnLesson
         LayoutDrills.TryFocus(Rat, 19);
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
-        NativeHud.Say(next == Pill
-            ? (Zh ? "瞄准咖啡机再交    T 换鼠药    R 重练" : "Aim at the coffee maker    T switch to bottle    R retry")
-            : (Zh ? "瞄准咖啡机再交    T 换安眠药    R 重练" : "Aim at the coffee maker    T switch to pill    R retry"), 4);
+        NativeHud.Say(Room.Lessons[next == Pill ? "coffee.to-bottle" : "coffee.to-pill"], 4);
         return true;
     }
 
@@ -210,7 +207,7 @@ internal static class CoffeeReturnLesson
         {
             ServedBottle = true;
             Bottle.UsesLeftVar.Value = 0;
-            NativeHud.Say(Zh ? "拿着空瓶按 G 试鼠夹    R 重练" : "Hold the empty bottle and press G to try a trap    R retry", 4);
+            NativeHud.Say(Room.Lessons["coffee.trap"], 4);
         }
         return false;
     }
@@ -226,8 +223,7 @@ internal static class CoffeeReturnLesson
     private static void Empty(PickUpInteractable __instance, PlayerController po, ref string __result)
     {
         if (Active && po == Rat && __instance == Bottle && Bottle.UsesLeftVar.Value == 0)
-            __result = Bottle.HeldBy == Rat ? (Zh ? "放下空瓶" : "Drop empty bottle") :
-                (Zh ? "捡起空瓶" : "Pick up empty bottle");
+            __result = Room.Lessons[Bottle.HeldBy == Rat ? "coffee.drop" : "coffee.pick"];
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(DrinkRatPoisonInteractable), nameof(DrinkRatPoisonInteractable.CompleteInstantInteraction))]
@@ -242,9 +238,9 @@ internal static class CoffeeReturnLesson
     {
         if (!Active || goal != GameGoal.SleepingPill)
             return true;
-        __result = "• " + (Zh ? "把安眠药或一整瓶鼠药放进咖啡机" : "Put a pill or a full poison bottle in the coffee maker");
+        __result = "• " + Room.Lessons["coffee.plan"];
         if (preferShort && !Machine.IsCompleted)
-            __result += Zh ? "  ·  T 换物" : "  ·  T switch";
+            __result += "  ·  " + Room.Lessons["coffee.switch"];
         return false;
     }
 

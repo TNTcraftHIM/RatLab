@@ -569,6 +569,9 @@ internal static partial class NativeHud
             wait = Left(state.BoostUntil + state.Wait, server);
         }
         float grip = Mathf.Max(0f, state.GripLock - age);
+        // 被抱的魔术师冷却一到，F 就优先换位。动作名和冷却文字共用本帧的剩余时间。
+        if (tug && state.Job == Job.Magician)
+            state.Wait = wait;
         bool cooling = primary && !recruited && state.Wait > 0f;
         if (cooling != _cooling)
         {

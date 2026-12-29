@@ -226,6 +226,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             {
                 if (player.CanControlCharacter())
                     throw new InvalidOperationException("Control enabled behind the map loading screen.");
+                if (ScreenCase && !blocked && (bool)Rooms("RoomsPlugin", "Released"))
+                    ObserveDiningHud("mask");
                 blocked |= (bool)Rooms("RoomsPlugin", "Released");
                 return false;
             }

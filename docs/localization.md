@@ -23,7 +23,8 @@ v25 六个联机模块的源码共 **14 张词表、564 个键**。按表计数�
 
 ### 练习、离线工具与说明书
 
-- **单人练习**的[课程名和教学提示](../extensions/Practice/PracticeHud.cs)以中文为主。[两桌吹烛](../extensions/Practice/CandleLesson.cs)、[鼠药咖啡](../extensions/Practice/CoffeeReturnLesson.cs)和[吧台尾酒](../extensions/Practice/LastCallLesson.cs)有中英文操作提示。练习专用文字单独维护。
+- **单人练习的局内提示**提供简体中文和英文。练习自有 **2 张词表、469 个键**，不计入上述 14 张联机词表。[practice.tsv](../extensions/Practice/Text/practice.tsv) 的 172 个键用于课程名、目标和按键提示，[lessons.tsv](../extensions/Practice/Text/lessons.tsv) 的 297 个键用于各课情境、陪练名字、路线和小地图等。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用联机的职业与救援词表，重复打包的键不计为练习新增。未提供独立译文的语言按上文规则回退。
+- **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
 - **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。更新包只替换 DLL，已有指南和编辑器会保留原版本。
 
@@ -130,6 +131,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 在 [Windows 组合测试](maintenance.md#组合测试)中切换已打开的子页。按钮仍操作同一个配置，改语言前的旧点击不能落到另一项。取一次不存在的语言，核对回退。
 - 离线词表和字体检查只能发现静态缺项。简中字体需要运行时补入部分字形，仍要在游戏中检查方框、截断和切换语言后的残留。手柄键名、玩家昵称和原版自带译文另测。
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和稻草人时长。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
+- [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
 - 分别看普通鼠和格斗家被抱、魔术师优先换位、厨师免疫和冷却，追猎者顺行、逆行和抱鼠，鼠方中夹并遇追猎，队友处理夹伤和厨师复位。核对挣脱次数、剩余米数、秒数和加耗百分比，换语言不应改动进度。另试双炉的 1/2 提示、男女厕各 0/4 至 4/4 的计数、同一对门连续留缝 8 秒的倒计时，两桌吹烛剩余桌型，以及四项任务的完成者姓名。确认英文指向还缺的一边。
 
