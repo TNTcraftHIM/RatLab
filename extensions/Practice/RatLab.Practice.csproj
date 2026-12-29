@@ -14,7 +14,7 @@
     <Compile Include="$(GameSource)/RatLab.API/Capture.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.cs" />
     <Compile Include="$(GameSource)/RatLab.API/TextTable.Font.cs" />
-    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" LogicalName="RatLab.%(Filename).tsv" />
+    <EmbeddedResource Include="$(GameSource)/RatLab.Advanced/Text/*.tsv" Exclude="$(GameSource)/RatLab.Advanced/Text/settings.tsv" LogicalName="RatLab.%(Filename).tsv" />
     <EmbeddedResource Include="$(GameSource)/RatLab.QoL/Text/qol.tsv" LogicalName="RatLab.qol.tsv" />
     <EmbeddedResource Include="../RatLab.Rooms/Text/rooms.tsv" LogicalName="RatLab.rooms.tsv" />
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />

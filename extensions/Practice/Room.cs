@@ -265,35 +265,37 @@ public sealed class Room : BaseUnityPlugin
                 StartDive();
             else if (EntryPhoneRelay)
                 StartPhoneRelay();
-            else if (!_checking && HasArg("-ratlab-template"))
+            else if (_checking)
+                Select(Course.Sprint);
+            else if (HasArg("-ratlab-template"))
             {
                 var args = Environment.GetCommandLineArgs();
                 int index = Array.IndexOf(args, "-ratlab-template") + 1;
                 if (index >= args.Length || !BranchLab.LoadDrawing(args[index]))
                     Select(Course.Branch);
             }
-            else if (!_checking && HasArg("-ratlab-mirror-swap"))
+            else if (HasArg("-ratlab-mirror-swap"))
                 Select(Course.Sprint, trick: TrickMode.MirrorSwap);
-            else if (!_checking && HasArg("-ratlab-decoy-burst"))
+            else if (HasArg("-ratlab-decoy-burst"))
                 Select(Course.Sprint, trick: TrickMode.DecoyBurst);
-            else if (!_checking && HasArg("-ratlab-sorting"))
+            else if (HasArg("-ratlab-sorting"))
                 AnnexLab.Select(2, 0);
-            else if (!_checking && HasArg("-ratlab-storage-turn"))
+            else if (HasArg("-ratlab-storage-turn"))
                 AnnexLab.Select(3, 0);
-            else if (!_checking && HasArg("-ratlab-office-turn"))
+            else if (HasArg("-ratlab-office-turn"))
                 AnnexLab.Select(4, 0);
-            else if (!_checking && HasArg("-ratlab-mousepassage"))
+            else if (HasArg("-ratlab-mousepassage"))
                 RemixLab.Select(RatLab.Rooms.NativeRemix.MousePassage, 0);
-            else if (!_checking && HasArg("-ratlab-doubleloop"))
+            else if (HasArg("-ratlab-doubleloop"))
                 RemixLab.Select(RatLab.Rooms.NativeRemix.DoubleLoop, 0);
-            else if (!_checking && HasArg("-ratlab-shepherd"))
+            else if (HasArg("-ratlab-shepherd"))
                 StartHunters(ChefStyle.Shepherd);
-            else if (!_checking && HasArg("-ratlab-warden"))
+            else if (HasArg("-ratlab-warden"))
                 StartHunters(ChefStyle.Scarecrow);
-            else if (!_checking && HasArg("-ratlab-hunter"))
+            else if (HasArg("-ratlab-hunter"))
                 StartHunters(ChefStyle.Hunter);
             else
-                Select(_checking ? Course.Sprint : HasArg("-ratlab-puppet") ? Course.PuppetAlly :
+                Select(HasArg("-ratlab-puppet") ? Course.PuppetAlly :
                     HasArg("-ratlab-cloak") ? Course.Cloak :
                     HasArg("-ratlab-remix") ? Course.Remix :
                     HasArg("-ratlab-escort") ? Course.Escort :
