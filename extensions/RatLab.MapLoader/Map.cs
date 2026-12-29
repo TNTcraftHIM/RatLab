@@ -27,7 +27,7 @@ public sealed class Map : BaseUnityPlugin
     private static float _nextScan;
 
     /// <summary>场景尚未就绪、对局无效或在客机上时返回 null。</summary>
-    public static MapSnapshot Current => _current != null && Observing ? _current : null;
+    public static MapSnapshot Current => _current?.RoundId == Round.Id && Observing ? _current : null;
 
     /// <summary>首次就绪及内容改变时发布新快照。已有快照失效时发布一次 null。</summary>
     public static event Action<MapSnapshot> Changed;
@@ -61,7 +61,9 @@ public sealed class Map : BaseUnityPlugin
         Changed = null;
     }
 
-    private static void Begin(GameManager game) => _game = game;
+    // 更早的 Ended 回调可能同步重开，跳过我们的退订。即使复用同一场景也要重新绑定。
+    private static void Begin(GameManager game) => Reset(game);
+    private static void End() => Reset(null);
 
     // InitializeWorld 的后缀只标记本局。随后房主执行 InitGoals、InitLevel，才设置鼠笼并应用主题。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "InitLevel")]
@@ -106,7 +108,7 @@ public sealed class Map : BaseUnityPlugin
             Publish(next);
     }
 
-    private static void End()
+    private static void Reset(GameManager game)
     {
         if (_goals != null)
         {
@@ -115,12 +117,13 @@ public sealed class Map : BaseUnityPlugin
             if (_cage != null)
                 _cage.OnValueChanged -= CageChanged;
         }
-        _game = null;
+        _game = game;
         _goals = null;
         _rating = null;
         _cage = null;
         _scene = default;
         _dirty = _requested = false;
+        // 清空通知也可能触发下一局，返回后不能再写入旧状态。
         if (_current != null)
             Publish(null);
     }
@@ -133,8 +136,8 @@ public sealed class Map : BaseUnityPlugin
             return;
         foreach (Action<MapSnapshot> handler in handlers.GetInvocationList())
         {
-            // 前一个订阅者可能在回调里直接重开，撤回后不得再分发旧局快照。
-            if (!ReferenceEquals(next, _current))
+            // 前一个订阅者可能已重开或返厅，不能继续分发失效的快照。
+            if (!ReferenceEquals(next, Current))
                 break;
             try
             {

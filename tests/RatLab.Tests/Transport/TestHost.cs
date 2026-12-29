@@ -2,16 +2,13 @@ using System;
 using System.Collections.Generic;
 using Unity.Netcode;
 
-namespace RatLab.API
+namespace UnityEngine
 {
-    internal static class Round
+    internal static class Debug
     {
-        internal static bool Connected(GameManager game)
-        {
-            var net = NetworkManager.Singleton;
-            return game && game.IsSpawned && net && ReferenceEquals(game.NetworkManager, net) &&
-                net.IsConnectedClient && !net.ShutdownInProgress;
-        }
+        internal static readonly List<string> Warnings = new();
+        public static void LogWarning(object message) => Warnings.Add(message.ToString());
+        public static void LogException(Exception error) => throw new InvalidOperationException("Unexpected Unity exception", error);
     }
 }
 
@@ -105,7 +102,7 @@ internal sealed class SokLoc
     public string CurrentLanguage { get; set; }
 }
 
-public sealed class GameManager : UnityEngine.TestObject
+public sealed partial class GameManager : UnityEngine.TestObject
 {
     public static GameManager instance { get; set; }
     public bool IsSpawned { get; set; } = true;
