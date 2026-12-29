@@ -340,7 +340,8 @@ internal static class PracticeHud
             (Copy["warden.dodge"], Copy["warden.return"]),
         Course.Listening when LocalView.Cloaked(Exercises.Chef) => (_goal, Copy.Prompt("chef.reveal", _use)),
         Course.Listening when CageMove.Remaining(Exercises.Chef.OwnerClientId) > 0 => (_goal, Copy["chef.moved"]),
-        Course.Listening when CageMove.Distance(Exercises.Chef) <= Balance.CageMoveReach =>
+        Course.Listening when Exercises.Chef.PossibleInteractables.Exists(action => action is CageDoorInteractable) &&
+            LocalView.CanMoveCage(Exercises.Chef) =>
             (_goal, Copy.Prompt("chef.move", _use)),
         Course.Listening when Session.Style == ChefStyle.Cloak => (_goal, Copy[CatalogMode ? "hub.chef-cloak" : "chef.cloak"]),
         Course.Listening when Session.Style == ChefStyle.Scarecrow => WardenLesson(),

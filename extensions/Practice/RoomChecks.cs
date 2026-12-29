@@ -263,6 +263,8 @@ internal static partial class RoomChecks
         string hold = new TextTable(typeof(CageHint), "cage").Format("cage.hold",
             InputController.instance.GetActionDisplayString(door.InteractionKey));
         string action = Words.Events["cage.move"];
+        // 原版键帽可同时列出键盘和手柄，练习说明只列当前设备。
+        string moveLesson = PracticeHud.Copy.Prompt("chef.move", HudArt.Binding("Interact_Use"));
         var status = screen.transform.Find("RatLab Skill/CageMove")?.GetComponent<TMPro.TextMeshProUGUI>();
         bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == action;
         var prompt = screen.InteractElements.FirstOrDefault(MoveRow);
@@ -319,16 +321,17 @@ internal static partial class RoomChecks
         DrillInput.PressDoor = true;
         yield return Delay(.2f);
         DrillInput.PressDoor = false;
-        Check("door enters the native held interaction list", chef.LastInteractedInteractables.Contains(door) &&
-            chef.GetCurrentInteractable() == door);
+        Check("door enters the native held interaction list with the practice hint", chef.LastInteractedInteractables.Contains(door) &&
+            chef.GetCurrentInteractable() == door && HubLabel("Action") == moveLesson);
         eye.rotation = Quaternion.LookRotation(-Vector3.ProjectOnPlane(eye.forward, Vector3.up));
         yield return Delay(.25f);
-        Check("looking away cancels the move and removes its prompt", !screen.InteractElements.Any(MoveRow) &&
+        Check("looking away cancels the move and restores the lesson", !screen.InteractElements.Any(MoveRow) &&
+            HubLabel("Action") == PracticeHud.Copy["warden.controls"] &&
             !chef.PossibleInteractables.Contains(door) &&
             !chef.LastInteractedInteractables.Contains(door) && !door.IsTimingVar.Value && Unmoved());
         Exercises.ToCage();
         yield return Delay(.5f);
-        Check("door can be targeted again", Aimed());
+        Check("targeting the door again restores its hint", Aimed() && HubLabel("Action") == moveLesson);
         DrillInput.PressDoor = true;
         yield return Delay(.34f);
         DrillInput.PressDoor = false;
