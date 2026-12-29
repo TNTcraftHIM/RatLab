@@ -12,8 +12,10 @@ from zipfile import ZipFile
 
 if __package__:
     from . import package
+    from .test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 else:
     import package
+    from test_notices import DOORSTOP, NOTICE_MEMBER, SOURCE_MEMBER, fixture_notices
 
 
 class ReleaseIdentity(unittest.TestCase):
@@ -77,9 +79,11 @@ class CompletePackage(unittest.TestCase):
         self.loader = self.root / ".deps" / f"BepInEx_win_x64_{loader_version}.zip"
         self.loader.parent.mkdir()
         with ZipFile(self.loader, "w") as loader:
+            loader.writestr(".doorstop_version", DOORSTOP["version"])
             loader.writestr("winhttp.dll", b"loader")
             loader.writestr("changelog.txt", b"loader notes")
         props.find(".//BepInExSha256").text = sha256(self.loader.read_bytes()).hexdigest()
+        fixture_notices(self)
         paths = patch.multiple(package, ROOT=self.root, ARTIFACTS=self.artifacts, DIST=self.dist, PROPS=props)
         paths.start()
         self.addCleanup(paths.stop)
@@ -117,6 +121,9 @@ class CompletePackage(unittest.TestCase):
             (game / path).parent.mkdir(exist_ok=True, parents=True)
             (game / path).write_bytes(data)
         expected = self.expected | {
+            ".doorstop_version": DOORSTOP["version"].encode(),
+            NOTICE_MEMBER: package.notice_files(package.loader_files())[NOTICE_MEMBER],
+            SOURCE_MEMBER: self.source.read_bytes(),
             "winhttp.dll": b"loader",
             "RatLab-Docs/BepInEx-changelog.txt": b"loader notes",
             "RatLab-Docs/README.txt": self.notes.read_text(encoding="utf-8").encode("utf-8-sig"),
@@ -170,6 +177,17 @@ class CompletePackage(unittest.TestCase):
         (self.artifacts / "plugins/RatLab.API.dll").write_bytes(b"MZchanged")
         self.loader.write_bytes(b"changed after preparation")
         with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+            self.build()
+        self.assertEqual(before, self.snapshot())
+
+    def test_changed_or_missing_doorstop_source_keeps_the_previous_set(self):
+        self.build()
+        before = self.snapshot()
+        self.source.write_bytes(b"not the pinned source")
+        with self.assertRaisesRegex(ValueError, "source checksum"):
+            self.build()
+        self.source.rename(self.source.with_suffix(".bad"))
+        with self.assertRaisesRegex(ValueError, "prepare.ps1"):
             self.build()
         self.assertEqual(before, self.snapshot())
 

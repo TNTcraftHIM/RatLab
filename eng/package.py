@@ -1,4 +1,5 @@
 """Stage and verify one complete six-plugin release before publishing it."""
+import json
 import re
 from datetime import datetime
 from hashlib import sha256
@@ -19,6 +20,11 @@ def release_identity(version):
     return tag, f"RatLab-{tag}-WithMaps.zip"
 
 
+def includes_notices(version):
+    # The already issued v39 bundle must retain its original inventory.
+    return tuple(map(int, version.split("."))) >= (0, 0, 40)
+
+
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".artifacts"
 DIST = ARTIFACTS / "dist"
@@ -29,6 +35,10 @@ VERSION = PROPS.findtext(".//Version")
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
 RELEASE, BUNDLE = release_identity(VERSION)
 MANIFEST = "SHA256SUMS.txt"
+INCLUDE_NOTICES = includes_notices(VERSION)
+SOURCES = json.loads((ROOT / "notices/sources.json").read_text(encoding="utf-8"))
+NOTICE_MEMBER = "RatLab-Docs/THIRD-PARTY-NOTICES.txt"
+SOURCE_MEMBER = f"RatLab-Docs/UnityDoorstop-{SOURCES['UnityDoorstop']['version']}-source.zip"
 
 
 def install_notes():
@@ -87,6 +97,70 @@ def loader_files():
                 for name in loader.namelist() if not name.endswith("/")}
 
 
+def notice_files(loader, source=None):
+    """Verify the six original license texts and the matching opaque Doorstop source archive."""
+    directory = ROOT / "notices"
+    if set(SOURCES) != {file.stem for file in directory.glob("*.txt")}:
+        raise ValueError("Upstream notice inventory differs from notices/sources.json")
+    declared = {filename for record in SOURCES.values() for filename in record["files"].split(", ")}
+    if any(Path(name).name not in declared for name in loader if name.lower().endswith(".dll")):
+        raise ValueError("Unlisted loader DLL. Review notices/sources.json")
+    if SOURCES["BepInEx"]["version"] != PROPS.findtext(".//BepInExVersion"):
+        raise ValueError("Review notices/sources.json for this BepInEx version")
+    doorstop = SOURCES["UnityDoorstop"]
+    version = doorstop["version"]
+    if loader.get(".doorstop_version") != version.encode():
+        raise ValueError("BepInEx .doorstop_version does not match notices/sources.json")
+    filename = Path(SOURCE_MEMBER).name
+    if source is None:
+        try:
+            source = (ROOT / ".deps" / filename).read_bytes()
+        except OSError:
+            raise ValueError("Cannot read UnityDoorstop source. Run ./eng/prepare.ps1 -ForPackage first.") from None
+    if sha256(source).hexdigest() != doorstop["source_sha256"]:
+        raise ValueError("UnityDoorstop source checksum mismatch. Check notices/sources.json")
+
+    # Check the pinned upstream bytes before parsing any ZIP entries. Never unpack or run them.
+    prefix = f"UnityDoorstop-{version}/"
+    with ZipFile(BytesIO(source)) as archive:
+        paths = archive.namelist()
+        required = ("LICENSE", "build.ps1", "xmake.lua", "src/windows/entrypoint.c")
+        if (archive.comment != doorstop["source_commit"].encode() or len(paths) != len(set(paths))
+                or any(not name.startswith(prefix) or ".." in name.split("/") for name in paths)
+                or any(prefix + name not in paths for name in required)):
+            raise ValueError("Unexpected UnityDoorstop source revision or archive layout")
+        license_text = archive.read(prefix + "LICENSE")
+
+    parts = [("Rat Lab / Third-party notices\n"
+              "These terms apply to the listed loader components. Rat Lab has separate authorship.\n"
+              "UnityDoorstop is included as winhttp.dll. The adjacent source ZIP is provided for reference.\n"
+              "It is not an installer. You do not need to unpack or run it to play.\n"
+              "第三方许可仅适用于列出的加载器组件。旁边的源码包供查阅，游玩无需解压或运行它。\n"
+              f"Source file: {filename}\nSource URL: {doorstop['source_url']}\n"
+              f"Source revision: {doorstop['source_commit']}\nSource SHA-256: {doorstop['source_sha256']}\n").encode()]
+    for name, record in SOURCES.items():
+        try:
+            text = (directory / f"{name}.txt").read_bytes()
+        except OSError:
+            raise ValueError(f"Missing upstream notice for {name}") from None
+        if sha256(text).hexdigest() != record["sha256"]:
+            raise ValueError(f"License checksum mismatch for {name}")
+        if name == "UnityDoorstop" and text != license_text:
+            raise ValueError("UnityDoorstop LICENSE differs from the pinned source")
+        header = (f"\n\n===== {name} {record['version']} ({record['license']}) =====\n"
+                  f"Files: {record['files']}\nLicense URL: {record['url']}\n"
+                  f"License SHA-256: {record['sha256']}\n\n")
+        parts.extend((header.encode(), text))
+    return {NOTICE_MEMBER: b"".join(parts), SOURCE_MEMBER: source}
+
+
+def distribution_inputs():
+    entries = loader_files()
+    if INCLUDE_NOTICES:
+        entries.update(notice_files(entries))
+    return entries
+
+
 def publish(stage):
     # Only the manifest identifies a complete set. Retire it first and restore it last.
     DIST.mkdir(exist_ok=True)
@@ -123,7 +197,7 @@ def read_plugin(path):
 
 def build():
     notes = install_notes()
-    entries = loader_files()
+    entries = distribution_inputs()
     for module in PLUGINS:
         filename = f"RatLab.{module}.dll"
         folder = ARTIFACTS / "plugins"
@@ -150,5 +224,8 @@ def build():
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.parse_args()
-    build()
+    parser.add_argument("--check-inputs", action="store_true", help="verify cached third-party inputs only")
+    if parser.parse_args().check_inputs:
+        distribution_inputs()
+    else:
+        build()

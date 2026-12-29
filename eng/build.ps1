@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [string]$GameDir = $env:RATLAB_GAME_DIR,
+    [switch]$IncludeRooms,
     [switch]$Offline
 )
 
@@ -19,10 +20,14 @@ function Invoke-DotnetChecked {
     if ($LASTEXITCODE -ne 0) { throw "dotnet $($args[0]) failed." }
 }
 
+$previousWorkloadSetting = $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE
 Push-Location $root
 try {
     $flags = @('-m:1', '-p:UseSharedCompilation=false', "-p:GameDir=$GameDir")
-    if ($Offline) { $flags += '-p:NuGetAudit=false' }
+    if ($Offline) {
+        $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = 'true'
+        $flags += @('-p:NuGetAudit=false', "-p:RestoreSources=$root/.deps")
+    }
     Invoke-DotnetChecked restore tests/RatLab.Tests --locked-mode @flags
     Invoke-DotnetChecked build RatLab.slnx -c Release --nologo @flags
     Invoke-DotnetChecked test tests/RatLab.Tests -c Release --no-build --no-restore --nologo '--' RunConfiguration.TreatNoTestsAsError=true
@@ -35,6 +40,10 @@ try {
         Copy-Item -LiteralPath "src/$name/bin/Release/netstandard2.1/$name.dll" -Destination $plugins -Force
     }
     Invoke-DotnetChecked tests/RatLab.ContractCheck/bin/Release/net10.0/RatLab.ContractCheck.dll $managed $core $plugins
+    if ($IncludeRooms) {
+        Invoke-DotnetChecked build extensions/RatLab.Rooms -c Release --nologo @flags
+    }
 } finally {
+    if ($Offline) { $env:DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE = $previousWorkloadSetting }
     Pop-Location
 }

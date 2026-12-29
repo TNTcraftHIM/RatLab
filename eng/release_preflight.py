@@ -85,6 +85,9 @@ def inspect_bundle(path, digest, loader):
     if actual != digest.lower():
         raise ValueError(f"Friends ZIP checksum mismatch. Actual SHA-256 {actual}")
     expected = PLUGINS | DOCUMENTS | loader.keys()
+    attachments = {}
+    if package.INCLUDE_NOTICES:
+        expected.update((package.NOTICE_MEMBER, package.SOURCE_MEMBER))
     with ZipFile(BytesIO(data)) as archive:
         entries = archive.infolist()
         # The packager emits ordinary ZIPs with no preamble, comment or data after the 22-byte end record.
@@ -106,10 +109,14 @@ def inspect_bundle(path, digest, loader):
             if name in loader:
                 if content != loader[name]:
                     raise ValueError(f"Changed BepInEx file {name}")
+            elif name in (package.NOTICE_MEMBER, package.SOURCE_MEMBER):
+                attachments[name] = content
             else:
                 check_content(name, content)
         if missing := expected - seen:
             raise ValueError("Missing required files: " + ", ".join(sorted(missing)))
+    if package.INCLUDE_NOTICES and attachments != package.notice_files(loader, attachments[package.SOURCE_MEMBER]):
+        raise ValueError("Changed third-party notices in friends ZIP")
     return actual, seen
 
 
@@ -119,6 +126,8 @@ def public_review(names):
         print("- No top-level project LICENSE found. Confirm contributor rights and permissions.")
     if not any(re.search(r"(?i)(licen[cs]e|notice|copying)", name) for name in names):
         print("- No separate license or notice file in the ZIP.")
+    if package.SOURCE_MEMBER in names:
+        print("- Nexus Mods rejects nested ZIPs. Do not upload this friends bundle.")
     print("- Review MIT notices, UnityDoorstop LGPL terms and corresponding source before redistribution.")
     print("- Nexus Mods requires a separate review of multiplayer traffic, disclosures and permissions.")
     if missing := THUNDERSTORE - names:
@@ -149,6 +158,8 @@ def main(argv=None):
         return 1
     print(f"Local inventory only: {package.BUNDLE}  SHA-256 {actual}")
     print(f"{len(names)} files. {len(loader)} loader files, {len(PLUGINS)} plugins, {len(DOCUMENTS)} documents.")
+    if package.INCLUDE_NOTICES:
+        print("Also checked the combined third-party notices and pinned UnityDoorstop source ZIP.")
     public_review(names)
     return 0
 

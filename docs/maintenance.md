@@ -1,6 +1,6 @@
 # 维护手册
 
-先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 只用 Python 核对仓库、运行 Python 测试并生成图鉴。接着执行 `node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。完整检查和打包都会执行这两步。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
+先看[工程分层](README.md)和[历史验证边界](verification.md)。在仓库根目录运行 `python -B eng/verify.py` 可复现便携检查。`--content-only` 使用 Python 核对仓库、运行测试并生成图鉴。能找到 PowerShell 7 时，测试还会用临时样本检查离线准备脚本。接着执行 `node guide/test_score.cjs` 可单独复核试算逻辑、导出与[手册表格](roles.md)。完整检查和打包都会执行这两步。已在本机缓存依赖且当前没有联网条件时，`--offline` 在锁定恢复时跳过 NuGet 在线审计，CI 仍按默认设置审计。本机补丁和打包另按下文执行。
 
 ## 工具与本机输入
 
@@ -11,6 +11,7 @@
 | PowerShell 7、Python 3.10+ | 构建编排、离线图鉴、归档和校验 |
 | Node.js 20+ | 执行工作台计分与示例测试，使用内置模块，无需安装 npm 依赖 |
 | BepInEx 5.4.23.5 Windows x64 | 加载器与 HarmonyX。准备脚本固定原始压缩包的 SHA-256 |
+| UnityDoorstop 4.5.0 的原始源码 ZIP | v40 起随朋友局完整包提供。随附的[六份上游声明](../notices/sources.json)和归档都按 SHA-256 核对。源码不参与模组编译 |
 
 ### 只核对现有完整包
 
@@ -31,6 +32,7 @@ tar -tf $package
 | 游戏根目录及 `BepInEx/core/` | 与[指定版本](../Directory.Build.props)的 BepInEx Windows x64 原包对照。根目录有 `.doorstop_version`、`doorstop_config.ini`、`winhttp.dll`，原包的 `changelog.txt` 改放在 `RatLab-Docs/BepInEx-changelog.txt` |
 | `BepInEx/plugins/` | 恰好六个文件，各一份。应为 `RatLab.API.dll`、`RatLab.Config.dll`、`RatLab.QoL.dll`、`RatLab.Advanced.dll`、`RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll` |
 | `RatLab-Docs/` | 除加载器变更记录外，核对 `README.txt`、`README.en.md`、`Maps.txt`、`RatLab-Guide.html`、`RatLab-Card.html`、`RatLab-Balance.html`、`room-editor.html` 和 `remix-paths.html` |
+| v40 起的 `RatLab-Docs/` 附件 | 增加 `THIRD-PARTY-NOTICES.txt` 与 `UnityDoorstop-4.5.0-source.zip` 各一份。后者是随附源码，安装时保留归档即可。v39 原件没有这两项 |
 
 报告重复、缺失或多余的路径。完整包不含游戏程序集、练习房、探针、配置或房主的 `Practice.room`。文件名无法证实版本或来源。排查已安装的副本时，再逐件比较六个 DLL 与可信完整包内同路径文件的 SHA-256。探针按场景提取插件，不能代替逐项核对归档。
 
@@ -40,11 +42,22 @@ tar -tf $package
 
 ~~~powershell
 $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
-./eng/prepare.ps1
+./eng/prepare.ps1 -ForPackage
 ./eng/package.ps1
+python -B eng/release_preflight.py
 ~~~
 
-已有官方加载器原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。依赖已缓存、网络不可用时可给构建或打包命令加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。相对游戏路径按调用目录解析。
+只有[准备脚本](../eng/prepare.ps1)会下载缺少的上游 ZIP。只编译或跑模拟时直接运行 `./eng/prepare.ps1` 即可。加 `-ForPackage` 会一并准备[指定版本的源码](https://codeload.github.com/NeighTools/UnityDoorstop/zip/refs/tags/v4.5.0)。校验通过后仅把源码 ZIP 存入 `.deps/`，不展开或执行。两个 ZIP 都不进入 Git。
+
+已有原始归档时可完全离线准备。把下方路径换成本机文件，两个归档都已缓存时省略 `-Archive` 和 `-DoorstopArchive`。
+
+~~~powershell
+./eng/prepare.ps1 -ForPackage -Offline -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip' -DoorstopArchive 'D:\Downloads\UnityDoorstop-4.5.0-source.zip'
+./eng/package.ps1 -Offline
+python -B eng/release_preflight.py
+~~~
+
+准备时 `-Offline` 禁止下载，缺档或哈希错误会停止。构建及打包时 `-Offline` 关闭 NuGet 网络审计和 SDK 工作负载清单更新，还原只使用已有 NuGet 缓存和本地 `.deps/` 源。依赖不全先备齐，打包不会代为下载两个上游 ZIP。此开关与便携检查脚本的 `--offline` 分开。相对游戏路径按调用目录解析。
 
 [构建入口](../eng/build.ps1)单独运行时检查主解决方案、便携测试、空白与核心插件契约。[打包入口](../eng/package.ps1)还会检查内容、生成图鉴、运行计分测试，并构建 [Rooms](../extensions/RatLab.Rooms/README.md) 及其依赖 [MapLoader](../extensions/RatLab.MapLoader/README.md)。打包只从已验证摘要的本地原包取加载器。脚本对照版本和协议检查[中文安装说明](install.txt)，逐文件读回 ZIP，检查通过后再替换本地成品。打包不会修改游戏安装、推送或上架。
 
@@ -347,7 +360,7 @@ $trio = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
 
 - 只运行测试时可用 `dotnet test tests/RatLab.Tests -c Release`。
 - 更新图鉴数据后用 `python guide/build.py`，检查 `.artifacts/guide` 里的文件可在离线浏览器中使用。
-- 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。先替换 `Directory.Build.props` 的加载器版本和摘要，再从空依赖目录重建。
+- 升级加载器时核对官方发布资产、哈希、依赖、目标运行时和启动日志。对照新包的 `.doorstop_version`、源码根目录、提交和许可，更新 `Directory.Build.props` 的加载器版本和摘要及[第三方来源记录](../notices/sources.json)与上游许可原文，再从空依赖目录重建。来源摘要变化要复核原因，勿直接重填哈希。
 - 每次修改 GitHub Actions 固定版本时，核对提交确实属于官方仓库，并在 PR 记录升级依据。CI 不需要游戏副本、Steam 账号或额外凭据。
 
 ### 只核对现有更新包

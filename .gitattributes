@@ -2,3 +2,5 @@
 *.png binary
 *.jpg binary
 *.woff2 binary
+# Keep pinned upstream notices byte-for-byte, including their original line endings.
+notices/*.txt -text -whitespace
