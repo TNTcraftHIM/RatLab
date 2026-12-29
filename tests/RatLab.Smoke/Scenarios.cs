@@ -713,7 +713,8 @@ internal static partial class Scenarios
                 "shepherd and hunter have independent switches and reset together");
             BackToPage("职业对抗");
             OpenPage("厨师通用");
-            Require(UiProbe.Toggles.Count == 4 && UiProbe.Steps.Count == 6 && UiProbe.Toggles["大房抱鼠加速"] &&
+            Require(UiProbe.Toggles.Count == 4 && UiProbe.Steps.Count == 3 && UiProbe.Buttons.Contains("基础冷却") &&
+                UiProbe.Toggles["大房抱鼠加速"] &&
                 UiProbe.Toggles["笼内饥饿加速"] &&
                 !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] && Draw("厨师可搬空笼"),
                 "the utility page keeps the original switches and the host can enable cage movement");

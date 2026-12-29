@@ -303,10 +303,10 @@ internal sealed class SkillOptions
                 setting.Restore();
     }
 
-    internal void Cooldowns(Panel panel, bool reset)
+    internal void Cooldowns(Panel panel)
     {
-        foreach (var slider in _cooldowns)
-            slider.Draw(panel, reset);
+        panel.Note(Text.Label("skill.chef-note"));
+        Page(panel, _cooldowns);
     }
 
     internal void Rat(Panel panel, Job job)

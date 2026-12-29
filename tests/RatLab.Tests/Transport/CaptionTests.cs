@@ -43,6 +43,21 @@ public sealed class CaptionTests : IDisposable
     }
 
     [Fact]
+    public void BaseCooldownsTranslateWithoutChangingTheOpeningRatCountBands()
+    {
+        var page = _settings.Label("page.cooldowns");
+        var note = _settings.Label("skill.chef-note");
+        Assert.Equal("基础冷却", page.Value);
+        Assert.Contains("开局鼠数", note.Value);
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("Base cooldowns", Caption.Localize(_tables, page.Tag(_settings), page.Value, false));
+        Assert.Contains("Starting rat count", Caption.Localize(_tables, note.Tag(_settings), note.Value, true));
+        Assert.Equal("1–7 rats (s)", Caption.Localize(_tables, "skill.chef-cd", "1～7 只鼠（秒）", false));
+        Assert.Equal("8–11 rats (s)", Caption.Localize(_tables, "skill.chef-mid-cd", "8～11 只鼠（秒）", false));
+        Assert.Equal("12+ rats (s)", Caption.Localize(_tables, "skill.chef-large-cd", "12 只鼠起（秒）", false));
+    }
+
+    [Fact]
     public void CageHungerCaptionsKeepTheThreeTiersInBothLanguages()
     {
         var hud = new TextTable(typeof(CaptionTests), "hud");

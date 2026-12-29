@@ -97,6 +97,7 @@ v41 内部候选的源码共 **15 张联机词表、760 个键**，每个键都�
 | 原版任务增强 | Vanilla Task Enhancements | 随机任务点、随机复活法阵、随机电话号码、扩展任务池和任务锁定。只开任务时，全员上报同版 Advanced 才生效 |
 | 老鼠职业、厨师流派 | Rat Roles, Chef Styles | 左侧名称打开详情，右侧开关决定是否入池。挣脱所需按键看格斗家，追猎看追猎者 |
 | 厨师通用 | Chef Utilities | 按开局鼠数分档的冷却、大房抱鼠加速、屏息、厨师可搬空笼和笼内饥饿加速 |
+| 基础冷却 | Base cooldowns | 开发候选在「厨师通用」下新增的子页。只调整和恢复按开局鼠数分档的三项冷却 |
 | 笼内饥饿加速 | Cage hunger multiplier | 厨师送鼠入笼后，`cage.hunger` 显示该玩家入笼次数和饥饿倍率。第 3 次起用 `cage.hunger-cap` 提示至少 3 次，倍率为 6 |
 | 应用本版平衡（11 项） | Apply balance (11 values) | `skill.rebalance-scope` 列出会恢复的 11 项，含侦察回充等待。至少一项偏离默认值时才显示按钮 |
 | 鼠夹与受伤 | Traps & injuries | [房规](design.md#鼠夹与受伤)沿用 `[Match] Traps`。启用后被击晕会受伤。受伤鼠看恢复还需走的米数，在笼内走动能恢复，提示省去痛叫提醒 |

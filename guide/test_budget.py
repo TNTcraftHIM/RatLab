@@ -750,6 +750,7 @@ class CatalogueTests(unittest.TestCase):
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
+        pages["page.cooldowns"] = pages["page.common"] + " → " + labels["page.cooldowns"]
         # Follow the smoke probe's explicit presets and its separate wire-order caption groups.
         probe = re.sub(r'nameof\((?:Job|ChefStyle)\.(\w+)\)', r'"\1"', probe)
         rows = re.findall(r'new(?: Preset)?\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
@@ -770,7 +771,10 @@ class CatalogueTests(unittest.TestCase):
                          {"老鼠职业": 27, "厨师流派": 31, "厨师通用": 6})
         for role, synced, host, label in rows:
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
-            self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
+            self.assertEqual(index[key], pages[role] + " → " + labels[label])
+        self.assertEqual(Counter(path.rsplit(" → ", 1)[0] for path in index.values()
+                                 if path.startswith(pages["page.common"] + " → ")),
+                         {pages["page.common"]: 7, pages["page.cooldowns"]: 3})
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
                          {"职业与任务": 104, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))

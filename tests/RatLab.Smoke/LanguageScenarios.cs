@@ -489,8 +489,22 @@ internal static partial class Scenarios
         OpenPage("Chef Utilities");
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
             UiProbe.Toggles["Cage hunger multiplier"] && UiProbe.Notes.Contains(settings["chef.cage-hunger"]) &&
-            UiProbe.Steps.Count == 6 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)),
+            UiProbe.Steps.Count == 3 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)) &&
+            UiProbe.Notes.Contains(settings["chef.cage"]) && !UiProbe.Notes.Contains(settings["skill.chef-note"]),
             "English utilities retain the independent cage and breath settings");
+        OpenPage("Base cooldowns");
+        Require(UiProbe.Notes.Contains(settings["skill.chef-note"]) && UiProbe.Steps.Count == 3 &&
+            Draw("8–11 rats (s)+") && Skill(nameof(Tuning.ChefMidCd)).Value == 27,
+            "the English cooldown page edits the middle tier in seconds");
+        locale.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(settings["skill.chef-note"]) &&
+            UiProbe.Steps["8～11 只鼠（秒）"] == 27 && !Draw("Back to Chef Utilities") &&
+            Draw("8～11 只鼠（秒）-") && Skill(nameof(Tuning.ChefMidCd)).Value == 26,
+            "changing language keeps the edited tier and replaces the old back button");
+        BackToPage("厨师通用");
+        locale.CurrentLanguage = "English";
+        Draw();
         BackToPage("Versus Roles");
         BackToPage("Roles & Tasks");
         OpenFeature("Vanilla Task Enhancements");

@@ -1076,8 +1076,12 @@ internal static partial class Scenarios
         OpenPage("厨师通用");
         foreach (string name in UiProbe.Toggles.Where(option => option.Value).Select(option => option.Key).ToArray())
             Draw(name);
-        Require(UiProbe.Toggles.Values.All(on => !on) && UiProbe.Steps.Count == 6,
-            "disabling all utilities leaves their six numeric presets accessible");
+        Require(UiProbe.Toggles.Values.All(on => !on) && UiProbe.Steps.Count == 3,
+            "disabling all utilities leaves breath and cage timers accessible");
+        OpenPage("基础冷却");
+        Require(UiProbe.Toggles.Count == 0 && UiProbe.Steps.Count == 3,
+            "the three base cooldowns remain accessible with all utilities off");
+        BackToPage("厨师通用");
         BackToPage("职业对抗");
         BackToPage("职业与任务");
         OpenFeature("原版任务增强");

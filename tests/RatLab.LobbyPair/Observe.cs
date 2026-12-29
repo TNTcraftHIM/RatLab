@@ -497,6 +497,15 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         Require(!FindRow(FeatureKind, "隐行者"), "chef utilities separate from styles");
         Dump("common");
+        bool Cooldowns() => Page("基础冷却", "厨师通用") && NoteFromCatalog("skill.chef-note") &&
+            SkillSteps(("skill.chef-cd", 30, 1), ("skill.chef-mid-cd", 26, 1), ("skill.chef-large-cd", 22, 1));
+        yield return Open("基础冷却", Cooldowns);
+        NavigationOnly(true);
+        Dump("cooldowns");
+        if (EnglishRules)
+            foreach (var wait in CheckLanguageSwitch("cooldowns", Cooldowns))
+                yield return wait;
+        yield return Back("厨师通用", () => CommonPage(true));
         yield return Back(RoleTitle, RolesEnabled);
         yield return Open("厨师流派", () => Chefs(false));
         NavigationOnly(true);

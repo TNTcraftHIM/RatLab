@@ -162,9 +162,9 @@ internal static partial class Scenarios
             new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSeconds), "skill.hunt-time", 20, 2, 20),
             new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSpeed), "skill.hunt-speed", 25, 5, 60),
             new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntPressure), "skill.hunt-pressure", 15, 0, 20),
-            new("page.common", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
-            new("page.common", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
-            new("page.common", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
+            new("page.cooldowns", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
+            new("page.cooldowns", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
+            new("page.cooldowns", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
             new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
             new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
             new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
@@ -381,9 +381,19 @@ internal static partial class Scenarios
         Group("老鼠职业", "Rats", RolePages(rats: true));
         Group("厨师流派", "Chef", RolePages(rats: false));
         OpenPage("厨师通用");
-        Require(UiProbe.Toggles["笼内饥饿加速"] && Draw("笼内饥饿加速") && !MatchOption("CageHunger").Value &&
-            Draw("屏息") && !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] &&
-            Draw("大房抱鼠加速") && !UiProbe.Toggles["大房抱鼠加速"], "all chef utilities can be disabled before editing");
+        Require(Draw("笼内饥饿加速") && Draw("屏息") && Draw("厨师可搬空笼") && Draw("大房抱鼠加速"),
+            "change all four utility switches before resetting the nested page");
+        var utilities = Presets.Where(p => p.Page == "page.common").ToArray();
+        foreach (var p in utilities)
+            Require(Draw(text[p.Caption] + "+") && p.Entry.Value == p.Edited, $"edit {p.Key} before the cooldown reset");
+        OpenPage("基础冷却");
+        Page("page.cooldowns");
+        BackToPage("厨师通用");
+        Require(!UiProbe.Toggles["屏息"] && !UiProbe.Toggles["大房抱鼠加速"] && UiProbe.Toggles["厨师可搬空笼"] &&
+            !UiProbe.Toggles["笼内饥饿加速"], "resetting the three base cooldowns preserves all four utility switches");
+        foreach (var p in utilities)
+            Require(UiProbe.Steps[text[p.Caption]] == p.Edited && Draw(text[p.Caption] + "-"),
+                $"the utility page still shows the edited {p.Key} after a cooldown reset");
         Page("page.common");
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Edited) &&
             UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
