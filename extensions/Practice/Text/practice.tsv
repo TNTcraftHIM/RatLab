@@ -47,7 +47,7 @@ goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to e
 goal.listening	按 {0} 发动主技能    V 换流派	{0} Use skill    V Switch style
 goal.echo	按 {0} 敲锅，监听后再敲，定住听见的鼠 1.2 秒	Press {0} to listen. Strike again to root heard rats for 1.2s.
 goal.closingtime	时间到之前，把老鼠送进笼子	Cage the rats before time runs out.
-goal.dodge	预警 0.5 秒内停稳，监听时别动 2.5 秒	Stop during the 0.5s warning. Stay still for the 2.5s scan.
+goal.dodge	预警 0.5 秒内停稳，监听时别动 2.5 秒	Stop during the 0.5s warning. Stay still for 2.5s of listening.
 goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into it. Press {0} to kick off.
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
@@ -62,8 +62,8 @@ hub.controls	H 换课    R 重练	H Lessons    R Retry
 hub.portal-other	T 到另一端	T Other end
 hub.burst	G 试镜像围圈	G Try Mirror Ring
 hub.tour	T 下一站    G 重抽点位	T Next stop    G Shuffle locations
-phone.goal	记住尾号，去吧台对准数字按 {0} 拨满 10 位	At the bar, aim and press {0} to dial all 10 digits.
-phone.controls	{0} 看任务书    停 4 秒清空	{0} Tasks    4s pause clears input
+phone.goal	到吧台瞄准电话按键，逐个按 {0} 拨满 10 位	At the bar, aim and press {0} for each of the 10 digits.
+phone.controls	按住 {0} 看任务书    停 4 秒清空已拨数字	Hold {0} for tasks    4s idle clears input
 phone.done	电话拨通了！	Call connected!
 phone.retry	R 换新号码    H 换课	R New number    H Change lesson
 hub.to-chef	从笼里换到厨师手里    G 换场景	Swap from cage to chef's hands    G Next scene
@@ -112,8 +112,8 @@ warden.recall	空手再按 {0}，折返到机器厨师身边	Press {0} again emp
 warden.returning	折返中，落地就能抓鼠	Returning. Grab a rat as soon as you land.
 warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on cooldown. Try dodging its alarm as a rat.
 warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start or stop the rat    Y Dodge the alarm    V Next style
-echo.stop	预警 0.5 秒后监听 2.5 秒    G 让陪练停步	0.5s warning, then a 2.5s scan    G Stop the rat
-echo.run	监听时走一步就会被标记    G 让陪练跑动	One step during the scan marks the rat    G Run
+echo.stop	预警 0.5 秒后监听 2.5 秒    G 让陪练停步	0.5s warning, then 2.5s of listening    G Stop the rat
+echo.run	监听时鼠走一步就会被标记    G 让陪练跑动	One step while you listen marks the rat    G Start the rat
 swap.to-chef	从笼里换到厨师手里    G 换场景    J 练救援	Cage to chef's hands    G Next scene    J Rescue
 swap.to-cage	从手里换进笼子    G 换场景    J 练救援	Chef's hands to cage    G Next scene    J Rescue
 swap.random	随机换位    G 换场景    J 练救援	Random swap    G Next scene    J Rescue
@@ -188,7 +188,7 @@ spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or dro
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 回紫色本体    Y 准备鼠尸    T 移走本体    G 抱放	{0} Return to purple body    Y Set up corpse    T Move    G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
-spirit.body	够 4 秒就能再开    离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a green body.
+spirit.body	剩余储备够 4 秒就能再开    离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a teal corpse.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill

@@ -12,10 +12,10 @@ exile.retry	Y 改练跳缝    T 换难度	Y Gap Jump    T Pace
 exile.gap.retry	Y 改练跳绳    T 换难度	Y Jump Rope    T Pace
 exile.mix.controls	T 换难度    G 放弃算三错	T Difficulty    G Give up (3 hits)
 exile.difficulty	T 换难度	T Difficulty
-exile.home	撑过了最后一根绳！回到厨房，饱食度还剩 {0}%	Last rope cleared! Back in the kitchen with {0}% hunger.
-exile.gap.home	穿过最后一道缝！回到厨房，饱食度还剩 {0}%	Last gap cleared! Back in the kitchen with {0}% hunger.
-exile.lava	掉进熔岩，已回厨房。饱食度还剩 {0}%	Fell into lava. Back in the kitchen with {0}% hunger.
-exile.leave	提前返回厨房，饱食度还剩 {0}%	Left early. Back in the kitchen with {0}% hunger.
+exile.home	撑过了最后一根绳！回到厨房，饱食度还剩 {0}%	Last rope cleared! Back in the kitchen with {0}% Fullness.
+exile.gap.home	穿过最后一道缝！回到厨房，饱食度还剩 {0}%	Last gap cleared! Back in the kitchen with {0}% Fullness.
+exile.lava	掉进熔岩，已回厨房。饱食度还剩 {0}%	Fell into lava. Back in the kitchen with {0}% Fullness.
+exile.leave	提前返回厨房，饱食度还剩 {0}%	Left early. Back in the kitchen with {0}% Fullness.
 exile.falling	掉进熔岩了！	Into the lava!
 portal.start	往亮边鼠洞里走	Walk through the glowing mouse hole
 portal.crossed	穿过 {0} 次 · {1}	Crossings · {0} · {1}
@@ -29,7 +29,7 @@ duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
 duel.aim	10 秒只有 3 发，瞄准中间箱子的两侧	3 shots in 10s. Watch both sides of the center box.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
-duel.again	双方安全回场，原枪补入 {0} 发实弹	Both returned safely. Added {0} rounds to your gun.
+duel.again	双方安全回场，原枪补入 {0} 发实弹	Both back safely. Added {0} regular bullets to your gun.
 duel.stun	超时掉枪 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
 duel.empty-stun	弹尽掉枪 · 眩晕 {0:0.0} 秒	Out of ammo · Gun dropped · Stunned {0:0.0}s
 duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.
@@ -41,19 +41,19 @@ duel.missed	时间到，快鼠逃脱	Time's up. The rat got away.
 duel.reward	重练或离开时会收回没用掉的奖励弹	Unused bonus ammo is removed on retry or exit.
 orders.memory	记单 · 3、5、7 个方向    失误 {0}/{1}	Memory · Sets of 3, 5, 7    Mistakes {0}/{1}
 orders.tempo	跟按 · 4、6、8 拍    失误 {0}/{1}	Tempo · Sets of 4, 6, 8    Mistakes {0}/{1}
-orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 hunger.
-orders.follow	跟着亮键按。按错或漏拍一次扣 20 点饱食度	Follow the lit key. A wrong key or missed beat costs 20 hunger.
+orders.remember	等箭头消失再按。每按错一次扣 20 点饱食度	Wait for the arrows to vanish. Each wrong key costs 20 Fullness.
+orders.follow	跟着亮键按。按错或漏拍一次扣 20 点饱食度	Follow the lit keys. A wrong key or missed beat costs 20 Fullness.
 orders.keys	每按一下都要松开 · G 切换模式	Release between inputs · G Switch mode
-orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% hunger
-orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% hunger
-orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% hunger left
+orders.win	三组完成 · 回到原地，饱食度还剩 {0}%	All 3 sets cleared · Back with {0}% Fullness
+orders.fail	失误三次 · 回到原地，饱食度还剩 {0}%	3 mistakes · Back with {0}% Fullness
+orders.timeout	时间到，计一次失误 · 饱食度还剩 {0}%	Time's up · 1 more mistake · {0}% Fullness left
 orders.again	G 切换模式	G Switch mode
 duel.empty	子弹用完了，快鼠逃脱	Out of ammo. The rat got away.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
-relay.clue	前六位 {0}    后四位见{1}便签	First six {0}    Last four on the note in {1}
-relay.unavailable	电话练习未能开始，已回到任务点巡览	Could not start Last Four Digits. Back to the task tour.
+relay.clue	前六位 {0}    后四位见{1}台灯旁的便签	First six {0}    Last four on the note by the lamp in {1}
+relay.unavailable	报尾号未能开始，已回到任务点巡览	Last Four Digits unavailable. Back to Task locations.
 trick.swap	A · 镜像换身	A · Mirror Swap
 trick.burst	B · 六鼠分身	B · Six Decoys
 trick.original	[ 1 ]     正式分身	[ 1 ]     Live decoys
@@ -127,8 +127,8 @@ swap.body	魔术师换走了你的身体！	The Magician swapped bodies with you
 relay.won	换位成功，两只鼠都跑了！	Swap worked! Both rats escaped!
 relay.chef	厨师回来了！	The chef is back!
 actor.partner	陪练 {0}	Practice rat {0}
-cage.open	笼内 {0}  ·  门已开  ·  开锁 {1} 秒	{0} caged  ·  Door open  ·  Unlock in {1}s
-cage.closed	笼内 {0}  ·  门已关  ·  开锁 {1} 秒	{0} caged  ·  Door closed  ·  Unlock in {1}s
+cage.open	笼内 {0}  ·  门已开  ·  开锁需时 {1} 秒	{0} caged  ·  Door open  ·  Unlock time {1}s
+cage.closed	笼内 {0}  ·  门已关  ·  开锁需时 {1} 秒	{0} caged  ·  Door closed  ·  Unlock time {1}s
 tour.pill-done	安眠药已投放	Pill delivered
 tour.tape-done	录像带已播放	Tape played
 tour.missing	本局没有{0}	{0} unavailable this round
@@ -197,12 +197,12 @@ remix.ne	去东北备货间，轻跳上货架底层按铃	NE stockroom · Hop to
 remix.office	去办公室，跳上茶几按铃	Office · Jump to the coffee table for the bell
 remix.shelf	去备货间，轻跳上货架底层按铃	Stockroom · Hop to the low shelf for the bell
 branch.catch	抓住陪练鼠，送到笼子里	Catch the practice rat and take it to the cage
-branch.done	两项完成！按 G 换一家分店	Both done! Press G for a new map
+branch.done	两项完成！按 G 随机换一张图	Both done! Press G for a random map
 branch.fill	打开水龙头，等水漫出来	Turn on the tap. Let the sink overflow
-branch.ring	跳上小桌，按响服务铃	Jump onto the small table and ring the bell
-branch.both	按响服务铃，让水槽漫出来	Ring the bell and overflow the sink
+branch.ring	跳上小桌，连续按响服务铃	Hop onto the table and ring the bell repeatedly
+branch.both	连续按响服务铃，让水槽溢水	Ring the bell repeatedly and overflow the sink
 branch.missing	地图文件不可用，保留当前布局	Map file unavailable. Keeping this layout
-branch.controls	G 换图    T 到{0}    V 切到{1}	G New map    T {0}    V {1}
+branch.controls	G 随机换图    T 到{0}    V 切到{1}	G Random map    T {0}    V Play as {1}
 branch.bell	铃旁	Bell
 map.nest	起点	Nest
 map.cage	鼠笼	Cage
