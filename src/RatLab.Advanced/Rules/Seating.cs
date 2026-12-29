@@ -109,7 +109,7 @@ internal static class Seating
     }
 
     public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick,
-        bool storageCage = false, FixedSites keep = FixedSites.None)
+        bool storageCage = false, FixedSites keep = FixedSites.None, bool longTableMoved = false)
     {
         int Choose(int count, int last, int blocked = 0)
         {
@@ -134,6 +134,9 @@ internal static class Seating
         int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
         int lastSet = lastPlan == 0 ? 0 : (lastPlan - 1) / MainPlans + 1;
         var sets = EligibleSets(keep);
+        // 横摆长桌后，38 号酒瓶原版摔落轨迹不再朝向桌外。只剔除含它的配套组，编号不变。
+        if (longTableMoved)
+            sets = sets.Where(id => Sets[id - 1, 7] != 38).ToArray();
         int table = Choose(TableCount, lastTable);
         int walls = WallCount(keep);
         int wall = walls == 1 ? 0 : pick(walls);

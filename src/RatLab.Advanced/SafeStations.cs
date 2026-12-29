@@ -28,8 +28,10 @@ internal static class SafeStations
     {
         (34, 0) => new(new Vector3(-2.90f, 1.16f, -2.75f), Quaternion.identity),   // 中岛餐盘旁
         (34, 1) => new(new Vector3(.58f, 1.16f, 1.28f), Quaternion.identity),      // 微波炉前角
-        (35, 0) => new(new Vector3(-11.90f, .707f, -1.22f), Quaternion.Euler(0, 180, 0)), // 沙发左垫
-        (35, 1) => new(new Vector3(-12.39f, .019f, -6.355f), Quaternion.Euler(0, 180, 0)), // 落地灯旁
+        (35, 0) => new(RestaurantMap.Point(1, new Vector3(-11.90f, .707f, -1.22f)),
+            RestaurantMap.Turn(1) * Quaternion.Euler(0, 180, 0)), // 办公室沙发左垫
+        (35, 1) => new(Restaurant.Place(34) + Vector3.down * .145f,
+            RestaurantMap.Turn(34) * Quaternion.Euler(0, 180, 0)), // 矮柜旁地板
         _ => throw new ArgumentOutOfRangeException()
     };
 
@@ -106,7 +108,7 @@ internal static class SafeStations
 
     internal static Vector3 Feet(int site) => site == 33
         ? new Vector3(5.33f, .344f, -8.419f)
-        : Restaurant.Place(site) + new Vector3(0, -.164f, .40f);
+        : Restaurant.Place(site) + RestaurantMap.Turn(site) * new Vector3(0, -.164f, .40f);
 
     internal static bool Focus(RatController rat, int site)
     {

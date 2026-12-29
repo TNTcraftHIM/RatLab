@@ -101,7 +101,7 @@ internal static class TVStations
         {
             var pivot = _player.transform.position;
             var destination = Restaurant.Place(_tvSite);
-            var turn = Restaurant.Rotation(_tvSite);
+            var turn = Restaurant.Delta(25, _tvSite);
             foreach (var part in Parts)
                 move(part, destination + turn * (part.position - pivot), turn);
             FollowSound();
@@ -161,7 +161,7 @@ internal static class TVStations
         }
         if (site is not (28 or 29 or 30))
             return false;
-        var face = site == 28 ? Vector3.back : Vector3.forward;
+        var face = site == 28 ? Vector3.back : RestaurantMap.Turn(site) * Vector3.forward;
         var floor = site switch { 29 => .3827f, 30 => .7635f, _ => 0f };
         var point = Restaurant.Place(site) - face * .235f;
         point.y = floor + .125f;

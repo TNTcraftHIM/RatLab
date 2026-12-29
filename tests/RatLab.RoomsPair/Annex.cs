@@ -44,10 +44,11 @@ public sealed partial class TrioProbe
         Log($"SET enabled={challenge} shortcut={room > 0} room={room}");
     }
 
-    // 仅检查铃提示或计分的扩建指定服务铃。Terrain、MapsOnly 和 Mix 第一局保留自然抽题。
+    // 只在核对指定计分的场次换首张候选。常规通行和后场重排第二局保留自然抽题。
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterDraw(GameManager __instance) =>
-        _drawing = Host && !Terrain && (!Combo || TasksOn || NativeBellCase) && Annex > 0 && __instance.IsHost && __instance == Game && ActualRoom == ComboCode &&
+        _drawing = Host && (ReorderCase ? ReorderGoal.HasValue : !Terrain && (!Combo || TasksOn || NativeBellCase) && Annex > 0) &&
+            __instance.IsHost && __instance == Game && ActualRoom == ComboCode &&
             __instance.CurrentGameState.Value == GameState.InitializingGame;
 
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), "PickGoals")]
@@ -65,15 +66,15 @@ public sealed partial class TrioProbe
     {
         if (!_drawing || __instance != Game)
             return;
-        // 原版 List.Choose 使用 Random.Range。预读完归还随机状态，把铃换到原版将要抽取的槽。
-        // 录音带和安眠药互斥，最多只有一张会前移，服务铃必在开局两张明牌中。
-        int bell = __result.IndexOf(GameGoal.RingBell);
-        if (bell < 0 || __result.Count < 5)
+        // 原版 List.Choose 使用 Random.Range。预读完归还随机状态，把指定候选换到将抽取的槽。
+        // 录音带和安眠药互斥，最多只有一张会前移，指定候选仍在开局两张明牌中。
+        int chosen = __result.IndexOf(ReorderCase ? ReorderGoal.Value : GameGoal.RingBell);
+        if (chosen < 0 || __result.Count < 5)
             throw new InvalidOperationException("Native goal pool unexpectedly filtered.");
         var state = Random.state;
         int index = Random.Range(0, __result.Count);
         Random.state = state;
-        (__result[bell], __result[index]) = (__result[index], __result[bell]);
+        (__result[chosen], __result[index]) = (__result[index], __result[chosen]);
         _draws++;
     }
 
@@ -187,11 +188,13 @@ public sealed partial class TrioProbe
         string expected = Rat.UserNameVar.Value.ToString() +
             (goal == GameGoal.RingBell ? "连续敲响了服务铃！" :
                 goal == GameGoal.TriggerAlarm ? "触发了警报器！" : "让水槽溢水了！");
-        if (Annex != 0)
+        if (Annex != 0 || ReorderCase)
             expected = $"gamegoal_{goal}_completed".Translate(LocParam.Create("name", Rat.UserNameVar.Value.ToString()));
         var notices = Canvas.GetScreen<GameScreen>().GameMessageParent.GetComponentsInChildren<GameMessageElement>(true);
         Require(notices.Count(n => n.MessageText.text == expected) == 1, "single completion message with current location");
-        if (Annex != 0)
+        if (ReorderCase)
+            Log($"REORDER_NOTICE goal={goal} original=True count=1");
+        else if (Annex != 0)
             Log("BELL_NOTICE original=True count=1");
         else
             Log($"NOTICE goal={goal} title={expected}");

@@ -58,6 +58,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "职业与任务", "职业对抗", "原版任务增强", "随机任务点",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
       "客机无需复制地图", "六种扩建", "只加通路", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
+      "三种重排需手选", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调",
+      "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "鼠夹与受伤", "38 项技能参数", "共 39 项参数", "厨师通用", "短局", "六种流派",
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
@@ -97,11 +99,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
-    "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建关闭",
-    "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 时生效",
+    "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建和重排关闭",
+    "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
+    "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
     "两项都关只抽原版", "枪手默认关，其余五种默认开",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
-    "1 为原版餐厅加扩建，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
+    "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals",
     "GoalOvens", "GoalToilets", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
@@ -164,8 +167,9 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(mode, /地图与房间 → 对局类型 → 原版餐厅 · 原房重组挑战 · 自定义地图挑战 · 短局固定两项任务，不分职业。切回餐厅后沿用原设置。/);
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
-  for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
-    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room");
+  for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间",
+    "重排","餐厅重排","地图重排","办公室与仓库对调","前厅长桌横摆","长桌横摆与后场对调"])
+    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间 · 办公室与仓库对调 · 前厅长桌横摆 · 长桌横摆与后场对调　·　[Match] Room");
   for (const term of ["桌间隔断","保留原布局","靠厨房开洞","靠窗开洞","screen"])
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 桌间隔断 · 0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
   for (const [key, menu] of Object.entries(settings))

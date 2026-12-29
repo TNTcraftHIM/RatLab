@@ -4,7 +4,7 @@ Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · 
 
 ## Start a round with friends
 
-1. Install the **same v28 package on every PC**. The four core plugins cover roles, duels and tasks. To include maps, use the six-plugin `RatLab-v28-WithMaps.zip` for a fresh setup or `RatLab-v28-WithMaps-Update.zip` to upgrade from v25, v26 or v27.
+1. Install the **same v28 build on every PC**. Earlier test builds also show 0.0.28. Replace the full set of plugins together. The four core plugins cover roles, duels and tasks. To include maps, use the six-plugin `RatLab-v28-WithMaps.zip` for a fresh setup or `RatLab-v28-WithMaps-Update.zip` to upgrade from v25, v26 or v27.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
 3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all four core plugins at **0.0.28**. For maps, check the two map plugins as well. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players and six plugins, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
@@ -71,7 +71,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog and editor are mainly in Chinese.
 - **Mod status** compares reported modules with the host's list. Select **Module details**, then **Previous** or **Next** to check each person. **Not detected** means a report is missing. If you see **Waiting for host settings**, check the host's API version. A missing report does not prevent the base game from starting, but it can disable some features. Wait for everyone to report the same Advanced version before starting.
 
-The lobby still uses `ratlab.lobby.3`. The gameplay and map channels have changed. Use v28 throughout the room. If settings never arrive, check that everyone installed API and Config from the same v28 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v28 package.
 
 ### Room & Rescue
 
@@ -81,7 +81,7 @@ Both rescue switches are off by default. In Versus, **Faster rescue** cuts cage 
 
 ## Roles & Tasks
 
-The following settings apply in the original restaurant, with or without an expansion or dining divider. Both short challenges pause these features for that round and keep your presets.
+The following settings apply in the original restaurant, including single-room expansions, dining dividers and the three experimental layouts. Both short challenges pause these features for that round and keep your presets.
 
 | Versus Roles | Vanilla Task Enhancements | Result |
 | --- | --- | --- |
@@ -102,9 +102,9 @@ In **Roles & Tasks**, switch on **Vanilla Task Enhancements**, then select its n
 
 ### Locations and clues
 
-Press **Tab** to find the rooms for revealed goals. **Shuffle goal sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust **Alarm and cable box**, **Coffee maker, TV and bottle**, and **Safe and code notes**. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. The full pool has 384 combinations of task locations in the same restaurant. The revive circle uses a separate draw.
+Press **Tab** to find the rooms for revealed goals. **Shuffle goal sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust **Alarm and cable box**, **Coffee maker, TV and bottle**, and **Safe and code notes**. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. With all sites enabled, F8 shows 384 base combinations. The two layouts that turn the long table use 256 of these. The revive circle uses a separate draw.
 
-Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. Changing a location keeps the original interaction.
+Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. When the long table turns, check only the bar and the kitchen for the bottle. The controls stay the same.
 
 ### Original goals
 
@@ -127,9 +127,9 @@ Use the same six-plugin build on every PC. Start in the original restaurant in V
 
 ### Original restaurant
 
-Use **Restaurant expansion** and **Dining divider** independently or together. Both require 2–16 players, including one human chef, and the regular or holiday theme. To keep the original map, set **Restaurant expansion** to **Off** and **Dining divider** to **Original layout**.
+You can add a room, use a dining divider, combine the two or try an experimental layout. These options require 2–16 players, including one human chef, and the regular or holiday theme. To keep the original map, set **Restaurant expansion** to **Off** and **Dining divider** to **Original layout**.
 
-**Restaurant expansion** adds a passage between the office and storage that both sides can use. Choose **Random** or one of six rooms.
+**Single-room expansions** add a passage between the office and storage that both sides can use. Under **Restaurant expansion**, choose **Random** or one of six rooms.
 
 - **Stockroom** and **Staff office** route you past shelves or desks.
 - **Sorting room** lets rats slip under two rows of shelves. The chef can go around either side or cut between the shelves.
@@ -140,11 +140,28 @@ Use **Restaurant expansion** and **Dining divider** independently or together. B
 
 **Dining divider** starts at **Original layout**. Choose **Kitchen side**, **Window side** or **Random** to add a divider between the two rows of dining tables. Rats can slip through a hole near the floor. The chef has to go around either end. To try the divider alone, leave **Restaurant expansion** off. **Random** always adds a divider and picks which end has the hole. Check the start-of-round message for the location.
 
-Both map options keep the restaurant’s main goals and leave the service bell in place. **Shuffle goal sites** controls whether the bell moves. You can combine either or both map options with roles and task enhancements. If either switch in **Roles & Tasks** is on, everyone must report the same Advanced version for the map changes to load.
+The single-room expansions and divider keep the restaurant’s main goals and leave the service bell in place. **Shuffle goal sites** controls whether the bell moves. You can combine either or both map options with roles and task enhancements. If either switch in **Roles & Tasks** is on, everyone must report the same Advanced version for the map changes to load.
+
+### Three experimental restaurant layouts
+
+**For testing only.** We recommend the original layout for your first game. Use the same six-plugin build on every PC. Choose the regular or holiday theme with 2–16 players, including one human chef.
+
+1. In the lobby, the host opens **F8 → Maps & Rooms** and sets **Match type** to **Original restaurant**. The **Remix challenge** is a separate two-goal mode.
+2. On the **Restaurant expansion** row, click the right arrow past **Service pantry**. Pick a layout by name. The numbers below are for reference. Press **F8** to close settings, then start the round. Guests follow the host.
+
+| Room | Menu option | What moves |
+| --- | --- | --- |
+| 7 | **Swap office and storage** | The two back rooms trade places along with their furniture and task sites. The computer stays in the office. |
+| 8 | **Turn the long table** | The long table turns 90°. The window and entrance tables trade places, and the small tables sit at an angle. The back rooms stay put. |
+| 9 | **Swap rooms and turn table** | Combines the dining room changes in 8 with the room swap in 7. |
+
+These layouts rearrange the existing restaurant. They keep the host’s role settings, task selection and goal count. **Random** only picks from the first five single-room expansions. All three experimental layouts hide and disable **Dining divider** while preserving your previous choice.
+
+To restore the original map, return to the lobby and set **Restaurant expansion** to **Off**, then **Dining divider** to **Original layout**. If the choices end at **Service pantry**, check that everyone installed all six plugins from this build.
 
 ### Two short challenges
 
-With 2–4 players including one human chef, pick either challenge directly under **Match type**. You can leave both switches in **Roles & Tasks** on. Roles and task enhancements pause only when the challenge starts. Challenges use neither the expansion nor the divider. When you select **Original restaurant** again, your roles, tasks and divider settings still apply. Select an expansion again if you want one.
+With 2–4 players including one human chef, pick either challenge directly under **Match type**. You can leave both switches in **Roles & Tasks** on. Roles and task enhancements pause only when the challenge starts. Challenges skip room expansions, experimental layouts and the divider. When you select **Original restaurant** again, your roles, tasks and divider settings still apply. Select an expansion again if you want one.
 
 - **Remix challenge.** Choose a regular or holiday restaurant. Under **Room layout**, choose Staggered kitchens, Side-by-side kitchens, Opposite kitchens, Staggered stockrooms, Double Loop or Rat Passage. **Random** draws from the first five only. Both sides can use the middle door in Double Loop. Only rats fit through the central opening in Rat Passage. Ring the service bell repeatedly and press the alarm when the timer shows the target digit.
 - **Custom map challenge.** Under **Room map**, choose Generated, Quayside, Twin Locks, Switchback or Host drawing. Ring the service bell repeatedly and overflow the sink. The three named maps are built in.
@@ -157,7 +174,7 @@ Choose **Custom map challenge → Room map → Host drawing**. The host reads a 
 
 A missing or invalid file, unsupported player count or theme, or incomplete map confirmation keeps everyone in the original restaurant. The host’s saved roles and tasks follow the usual version checks. If the map fails to load after confirmation, the group returns to the lobby.
 
-Rounds with an expansion, a divider or a challenge lock out late joins and do not unlock achievements or hats. Wait for the host to return to the lobby to join. Use `RatLab-Docs/remix-paths.html` in the full map package to compare remix routes.
+Rounds with an expansion, an experimental layout, a divider or a challenge lock out late joins and do not unlock achievements or hats. Wait for the host to return to the lobby to join. Use `RatLab-Docs/remix-paths.html` in the full map package to compare remix routes.
 
 ## Versus Roles
 
@@ -312,7 +329,7 @@ For solo testing, put the export in `Layouts/Practice.room` under the practice c
 ## Troubleshooting and rollback
 
 - **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.28 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
-- **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check both **Restaurant expansion** and **Dining divider** in the original restaurant. For **Host drawing**, check the host’s file as well.
+- **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears on layouts 7–9. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Remove the four core plugins and both map plugins if present. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.
 

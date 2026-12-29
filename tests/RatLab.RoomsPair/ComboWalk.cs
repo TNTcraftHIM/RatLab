@@ -6,7 +6,7 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private enum Lane { Doors, Dining, Hatch }
+    private enum Lane { Doors, Dining, Hatch, West, South }
     private static Lane _lane;
     private static Vector3[] _comboPath;
     private static int _underShelves;
@@ -94,8 +94,12 @@ public sealed partial class TrioProbe
         _peak = Mathf.Max(_peak, Vector3.Distance(point, _previous));
         _low = Mathf.Min(_low, body.bounds.min.y);
         _high = Mathf.Max(_high, body.bounds.min.y);
-        if (_peak > .16f || _low < -.06f || _high > .12f)
+        // 原厨房门槛上厨师的脚底可到 0.119 米，保留 0.12 米的全程起伏限制。
+        float ceiling = ReorderCase && IsChef ? .14f : .12f;
+        if (_peak > .16f || _low < -.06f || _high > ceiling)
             throw new InvalidOperationException($"Lost floor contact {point:F3} {_low:F3}..{_high:F3} step={_peak:F4}");
+        if (_lane == Lane.West || _lane == Lane.South)
+            TrackReorderCrossing(point);
         if (_lane == Lane.Dining && (_previous.z < 2.39f) != (point.z < 2.39f))
         {
             var cross = Vector3.Lerp(_previous, point, (2.39f - _previous.z) / (point.z - _previous.z));

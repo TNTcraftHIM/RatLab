@@ -25,6 +25,7 @@ internal static class BranchRound
         !GameCanvas.instance.ShowLoadingScreen;
     internal static bool Enabled => _plan != null || Shortcut != 0;
     internal static bool Passage => ShortcutRoute.Passage(Shortcut);
+    internal static int ReorderLayout => ShortcutRoute.ReorderLayout(Shortcut);
     private static bool Restaurant => ShortcutRoute.Restaurant(Shortcut);
     internal static bool OwnsStations => _plan != null || Remix != null;
     private static bool Drawing => _plan != null && _plan.LayoutName.Length != 0;
@@ -66,7 +67,9 @@ internal static class BranchRound
             // 碎屑和杂物会在 InitializeWorld 查询净空。先建隔断，原版抽点时就能看到它。
             if (ShortcutRoute.HasScreen(shortcut))
                 DiningScreen.Build(ShortcutRoute.East(seed));
-            if (Passage)
+            if (ReorderLayout != 0)
+                NativeReorder.Begin(ReorderLayout);
+            else if (Passage)
                 NativeAnnex.ReserveSupply();
             if (Remix != null)
             {
@@ -160,7 +163,9 @@ internal static class BranchRound
         try
         {
             // 首次进场的 InitLevel 已完成原版主题切换、笼子绑定和任务初始化。
-            if (Remix != null)
+            if (ReorderLayout != 0)
+                NativeReorder.Place();
+            else if (Remix != null)
                 RemixStage.Place(Remix);
             else if (Passage)
                 NativeAnnex.BuildPassage(ShortcutRoute.Room(Shortcut));
@@ -217,6 +222,7 @@ internal static class BranchRound
         var game = _game;
         int? before = _before;
         _game = null;
+        bool wasReordered = ReorderLayout != 0;
         bool wasRemix = Remix != null;
         bool wasPassage = Passage;
         bool hadScreen = ShortcutRoute.HasScreen(Shortcut);
@@ -231,7 +237,12 @@ internal static class BranchRound
         if (before.HasValue && game && game.IsHost && game.IsSpawned && !game.NetworkManager.ShutdownInProgress &&
             ReferenceEquals(game.NetworkManager, NetworkManager.Singleton))
             game.GoalCountVar.Value = before.Value;
-        // 原餐厅只收回本局选中的地形，机关和任务仍由原版或任务模块恢复。
+        // 重排直接还原本局移动的原件，不经过短局的机关和出生点清理。
+        if (wasReordered)
+        {
+            NativeReorder.Reset();
+            return;
+        }
         if (hadScreen)
             DiningScreen.Clear();
         if (wasPassage)

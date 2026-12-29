@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 插件接入的 118 次补丁注册
 
-v28 沿用 v27 的补丁入口。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 105 次，共涉及 99 个游戏方法。其中枪手使用 12 个前缀。拾取请求已有预订牌和职业交互检查，另检查决斗用枪，毒饵警报仍在后缀处理。放下请求也与预订牌共用入口。持物对齐时，QoL 检查预订牌，Advanced 检查职业局客机的持有关系。
+本节统计四个核心插件。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 105 次，共涉及 99 个游戏方法。可选地图插件的注册另见[地图扩展接入点](#地图扩展接入点)。枪手使用 12 个前缀。拾取请求已有预订牌和职业交互检查，另检查决斗用枪，毒饵警报仍在后缀处理。放下请求也与预订牌共用入口。持物对齐时，QoL 检查预订牌，Advanced 检查职业局客机的持有关系。
 
 **正式联机只登记两项扩展任务。** 原版 18 项仍走原来的判定。表中标有「隔离试验」的补丁仍需核对原版签名，正式房规没有启用入口。旧预设不能恢复这些玩法，旧试包即使也显示 0.0.28 也要一起更换。
 
@@ -126,6 +126,25 @@ v28 沿用 v27 的补丁入口。API 注册 5 次，Config 0 次，QoL 8 次，A
 | Advanced | GameManager.GetNameForScoreData | 后 | 记分榜上只给内鬼本人的鼠队行加 `[内鬼]` 前缀 |
 | Advanced | ScoreScreen.EnterScreen | 后 | 原版已安排各人胜负动作。只修正内鬼的结算替身，厨师胜则庆祝，鼠胜则落败 |
 
+## 地图扩展接入点
+
+六插件版在上述四个核心插件之外，MapLoader 有 1 处、Rooms 有 33 处 Harmony 注册。两模块合计 17 个前缀、12 个后缀、2 个转译器和 3 个终结器。此处按源码中的补丁方法分别计数，包含同一入口的多次注册。四插件的 [ContractCheck](../tests/RatLab.ContractCheck/Program.cs) 只遍历核心程序集。地图另查[房型与建图回执](protocol.md#确认与回退)及[双端证据](../tests/RatLab.RoomsPair/README.md)。
+
+| 源码 | 原版或 NGO 入口 | 核对内容 |
+| --- | --- | --- |
+| [Map](../extensions/RatLab.MapLoader/Map.cs) | `GameManager.InitLevel` 后缀 | 仅房主挂接任务、星级和笼位变更。在 `LateUpdate` 生成快照 |
+| [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) | `GameManager.StartLoadLevelClientRpc` 后缀及转译、`GoToScoreScreenClientRpc` 转译 | 每次加载只发一次提议。只包装开局和计分的过场，防止上一局回调重开遮罩 |
+| 同上 | `SceneManager_HostLoadCompleted`、`LevelStartClientRpc` 各前缀和终结器，`InitializeWorld` 前缀 | 房主复核连接和回执，先执行 `Priority.First` 的地图决定，再进入原生抽签。识别确认前回退和生效后异常返厅 |
+| 同上 | `NetworkConnectionManager.HandleConnectionApproval` 前后缀、`GameCanvas.ShowDisconnectedModal` 后缀 | 已生效地图拒绝新连接，保留房主审批状态，来客看到返厅后再加入的说明 |
+| 同上 | `FinishLoadLevelClientRpc`、`DisconnectAndRestart`、`ReturnToLobby`、`ReturnToLobbyClientRpc` 各前缀 | 等齐建图回执后放行。重组局重启前解除旧传送管提示，返厅撤回当前加载遮罩和地图 |
+| [BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) | `GetRatSpawnPoint`、`GetChefSpawnPoint` 前缀，`PickGoals` 前缀及终结器，`GetPickableGoals` 后缀 | 只有挑战接管出生点和两个固定目标。重排保留原版抽签、角色生成和房主设定的任务数 |
+| 同上 | `InitLevel`、`PlayerController.CanControlCharacter`、`PlayerController.Update` 后缀 | 放置并回执，遮罩消失且获放行后恢复控制。越界送回只用于有独立出生点的挑战 |
+| 同上 | `UnlockSteamAchievement`、`UnlockHat` 前缀 | 地图生效期间暂停原版成就和帽子解锁，含结算页 |
+| [RoomHints](../extensions/RatLab.Rooms/RoomHints.cs) | `PlanElement.GetGoalText`、`GameScreen.InitializePlanElements` 后缀，`PlanElement.Update` 和 `GameScreen.ShowGoalCompletedMessage` 各前后缀 | 接管目标的挑战同步更新任务卡、短清单和完成消息。重排沿用原版或 Advanced 地点 |
+| [NativeAnnex](../extensions/RatLab.Rooms/NativeAnnex.cs) | `SoundOcclusionManager.GetOcclusionForPoint` 两个重载前缀 | 仅新增房间内的声音或听者使用实际隔墙判定。重排不会启用扩建房间 |
+
+**重排本身沿用既有开局入口。** [NativeReorder](../extensions/RatLab.Rooms/NativeReorder.cs) 在房主 `InitializeWorld` 前、客机收到地图确认时搬动原件。核对 `RespawnIfBelowMap.spawnPos`、`RemoveRoosterInteractable.startPos/startRot` 和 `NewAlarmInteractable.buttonStartPos`。移动前后保留预订牌的世界位姿，写入端才调用 `NetworkTransform.Teleport`。若物件能交互却不可见，检查涉及的 `PerfectCullingBakingBehaviour.bakeGroups` 是否在 `RoomStations.Reveal` 前初始化。回收时先通知 [Restoring](api.md#跟随原餐厅的布局)，再恢复静止点、局部位姿和可见性。已被拿起的物品与无本机写权的网络物件不能强行复位。
+
 ## 核对权限与场景
 
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
@@ -134,7 +153,7 @@ v28 沿用 v27 的补丁入口。API 注册 5 次，Config 0 次，QoL 8 次，A
 - 三发全空或超时，双方回场。厨师在 `Lost` 期间眩晕 3 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
 
 - **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
-- [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战已接管目标时跳过职业和任务。原版餐厅（含扩建和桌间隔断）按设置使用随机任务点、法阵和任务锁定，纯任务局须全员上报同版 Advanced。只开职业时不改任务。
+- [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战已接管目标时跳过职业和任务。原版餐厅（含扩建、桌间隔断和重排）按设置使用随机任务点、法阵和任务锁定，纯任务局须全员上报同版 Advanced。只开职业时不改任务。
 - [正式抽签](../src/RatLab.Advanced/ServiceTask.cs)先核对同版报告，只允许双炉、双厕和扩展任务优先标志。两项都默认勾选，仅在合格时替换主线。`TaskFeatures.None` 与 `PuzzleVariants = false` 使咬线、酒瓶、保险箱和电脑保留原版逻辑。核对旧预设中相应开关全开时，房主和客机仍只看到两项。
 
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
@@ -182,7 +201,7 @@ v28 沿用 v27 的补丁入口。API 注册 5 次，Config 0 次，QoL 8 次，A
 - 客机可能先收到物权变更和传送，稍后才清除鼠的 `HeldObject`。原版首次传送和延后校正都可能把已经放下的物品拉到落点。`Swap.AlignItem` 只阻止用失效引用对齐物品，不写持有关系，也不取消传送。枪手回场时也要防止掉落的枪跟着旧手位移动。未触发这些保护时沿用原流程。
 - [魔术师换位](../src/RatLab.Advanced/Swap.cs)复用 `RatController.MoveToCageClientRpc`，由角色拥有者传送。方法名带 Cage，实际只处理位置和朝向。换位不调用送笼计分和关门流程。离体中的活身体可被换走，幽灵的控制权和离体截止时间保持不变。
 - [侦察与通灵](../src/RatLab.Advanced/ScoutVision.cs)按真实角色骨骼网格单独绘制遮挡后的剪影。[任务标记](../src/RatLab.Advanced/NativeHud.cs)每帧以侦察鼠的角色控制器位置为起点，按三维距离平方选择最近一项已揭晓且未完成的任务。只保留该项标记，侦察中的鼠即使在厨师隐身期间也能看见厨师剪影。[警觉](../src/RatLab.Advanced/ScoutAlert.cs)则从厨师同步眼位检查鼠身可见点和遮挡，本机画布只显示一侧亮边。对照厨师实际视角、转身断视、完全隐身、主动剪影和任务落点。
-- [场景换位](../src/RatLab.Advanced/Restaurant.cs)仅在餐厅按房主下发的[方案号和法阵点](protocol.md#frame)移动原版装置。移动的模型脱离旧房间遮挡组，其余网格保留剔除。服务铃警报和小地图随布局刷新，家具和办公室电脑保持原位。
+- [场景换位](../src/RatLab.Advanced/Restaurant.cs)仅在餐厅按房主下发的[方案号和法阵点](protocol.md#frame)移动原版装置。移动的模型脱离旧房间遮挡组，其余网格保留剔除。服务铃警报和小地图随布局刷新。后场对调时电脑仍跟随办公室。横摆长桌时房主从配套组剔除 38 号酒瓶点。任务帧先到的客机通过 [RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 撤回旧摆位，等后续帧再按本端布局应用。
 - 警报器在 `NewAlarmInteractable.OnNetworkSpawn` 缓存按钮的世界坐标。移位和还原时都要同步更新 `buttonStartPos` 并清空 `buttonVelo`，否则下一帧按钮会弹回旧地点。接线盒要连同盒门和断线模型一起移动。
 - 各端摆放戒指盒时更新 `RespawnIfBelowMap.spawnPos`。只有房主同步从未被拿过的戒指，玩家持有或拿过再放下的戒指保留当前位置。
 

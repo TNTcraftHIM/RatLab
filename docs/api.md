@@ -62,9 +62,24 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
 | --- | --- | --- |
 | `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自定义地图挑战。设置页提示短局暂停职业与任务增强，保留开关、子页和客机只读快照 |
-| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断和确认前回退均为假 |
+| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断、餐厅重排和确认前回退均为假 |
 
 实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
+
+### 跟随原餐厅的布局
+
+[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 显式实现 [`IRestaurantLayout`](../src/RatLab.API/IRestaurantLayout.cs)。它只提供本端场景状态。无需由任务模块引用 Rooms 程序集或读取房主的地图配置。餐厅重排仍走完整对局，`IGoalOverride` 的两项查询在这些布局下都为假。
+
+| `ReorderLayout` | 当前端生效的布局 | 对应 [Rooms 网络房型](protocol.md#消息与编号) |
+| ---: | --- | --- |
+| 0 | 未重排。包括未安装 Rooms、等待确认、保留原图、扩建、隔断及挑战 | 无重排编号 |
+| 1 | 办公室与仓库对调 | 17 |
+| 2 | 前厅长桌横摆 | 18 |
+| 3 | 长桌横摆与后场对调 | 19 |
+
+[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+
+`Restoring` 是本机无参数事件。客机准备搬动原件前，以及各端复位时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 通知订阅者先撤回依附于这些原件的调整。地图确认和进阶首帧可能先后互换。即使布局仍为 0，Advanced 成功应用非零任务方案或法阵后也会订阅。收到通知后调用 `Restaurant.Apply(0)`，从原实例退订，清空本次换位和缓存。若任务帧先到，后续有效帧可再按重排后的实际家具摆放。通知只负责清理，不能用它重抽目标或修改其他插件的预设。
 
 ## 抓取与挣脱
 
@@ -85,7 +100,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业分配无需等待报告。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报时仍可分配其他职业，枪手和扩展任务均不入选。Rooms 对餐厅扩建、桌间隔断和重排另做开局协商。房主启用职业或任务任一项时，这些地图还要求全员同版 Advanced。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
 
 ## 设置与规则的归属
 

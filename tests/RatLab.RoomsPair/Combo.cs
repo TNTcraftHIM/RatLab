@@ -15,19 +15,19 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static bool MapsOnly => _scenario == "maps-only";
-    private static bool Terrain => ScreenCase || MapsOnly ||
+    private static bool Terrain => ReorderCase || ScreenCase || MapsOnly ||
         _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
+    private static int ComboRounds => ReorderCase ? (_scenario == "reorder" ? 3 : 4) : ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
         Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
     private static bool RolesOn => !Challenge && PresetRoles;
     private static bool TasksOn => !Challenge && PresetTasks;
-    private static int ComboRoom => ScreenCase ? ScreenRoom : _round == ComboRounds || MissingChallenge ? 0 :
+    private static int ComboRoom => ReorderCase ? ReorderRoom : ScreenCase ? ScreenRoom : _round == ComboRounds || MissingChallenge ? 0 :
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
     // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
-    private static int PassageCode(int room, bool screen) => room == 6 ? (screen ? 16 : 15) :
+    private static int PassageCode(int room, bool screen) => room is >= 7 and <= 9 ? room + 10 : room == 6 ? (screen ? 16 : 15) :
         screen ? 9 + room : room == 0 ? 0 : room + 3;
     private static int ComboCode => PassageCode(Annex, ScreenActive);
     private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
@@ -49,6 +49,8 @@ public sealed partial class TrioProbe
             SetMap(mode, Host ? ComboRoom : 0, Host && _remix ? 5 : 0);
         if (ScreenCase)
             ConfigureScreen();
+        if (ReorderCase)
+            ConfigureReorder();
         Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={ComboRoom}");
         if (MapsOnly || PresetCase && !SetPreset)
             return;
@@ -155,7 +157,7 @@ public sealed partial class TrioProbe
                 CheckPreset("live");
                 Log($"CONTROL role={(IsChef ? "chef" : "rat")} owner={Net.LocalClientId} body={Game.GetControlledPlayerController().NetworkObjectId} control=True mask=False");
             }
-            string world = Challenge ? CheckChallenge() : CheckComboWorld(TasksOn);
+            string world = ReorderCase ? CheckReorderWorld() : Challenge ? CheckChallenge() : CheckComboWorld(TasksOn);
             if (ScreenCase)
             {
                 string screen = CheckScreen();
@@ -172,7 +174,12 @@ public sealed partial class TrioProbe
             if (Challenge)
                 foreach (var wait in ScoreChallenge())
                     yield return wait;
-            if (Annex != 0)
+            if (ReorderCase)
+            {
+                foreach (var wait in RunReorderActions())
+                    yield return wait;
+            }
+            else if (Annex != 0)
             {
                 foreach (var wait in WalkCombo())
                     yield return wait;
@@ -207,6 +214,8 @@ public sealed partial class TrioProbe
             if (ScreenCase)
                 Require(!GameObject.Find(DividerName) && (_rooms == null || Rooms("DiningScreen", "_root") == null),
                     "dining screen released after returning to lobby");
+            if (ReorderCase)
+                CheckReorderReset();
             Log("COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4");
             if (ScreenCase)
                 ObserveDiningHud("lobby");

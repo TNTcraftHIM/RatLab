@@ -1,11 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>RatLab.Practice</RootNamespace>
+    <DefineConstants>$(DefineConstants);RATLAB_PRACTICE</DefineConstants>
     <GameSource>../../src</GameSource>
   </PropertyGroup>
   <!-- Build the training room with the live rules, without the multiplayer handshake or a Steam lobby. -->
   <ItemGroup>
-    <Compile Include="../RatLab.Rooms/Native*.cs;../RatLab.Rooms/RoomTemplates.cs" />
+    <Compile Include="../RatLab.Rooms/Native*.cs;../RatLab.Rooms/Swap*.cs;../RatLab.Rooms/RoomTemplates.cs" />
     <Compile Include="../RatLab.Rooms/RoomPlan.cs;../RatLab.Rooms/RoomsGeometry.cs;../RatLab.Rooms/RoomsArt.cs" />
     <Compile Include="../RatLab.Rooms/RoomStations.cs;../RatLab.Rooms/RoomProps.cs;../RatLab.Rooms/RoomFurnishings.cs" />
     <Reference Include="$(Managed)/Unity.RenderPipelines.HighDefinition.Runtime.dll;$(Managed)/Unity.RenderPipelines.Core.Runtime.dll" Private="false" />

@@ -29,7 +29,7 @@ try {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs','DuelHud.cs','DuelStageRoom.cs','DuelGhost.cs',
-            'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','TrapPreview.cs',
+            'Projection.cs','StandIn.cs','Restaurant.cs','RestaurantMap.cs','FieldEffects.cs','TrailView.cs','ScoutAlert.cs','TrapPreview.cs',
             'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |

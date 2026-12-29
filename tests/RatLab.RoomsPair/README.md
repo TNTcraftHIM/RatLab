@@ -1,4 +1,4 @@
-# v28 餐厅扩建、桌间隔断与短局双端探针
+# v28 餐厅重排、扩建、桌间隔断与短局双端探针
 
 仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.28` 和职业与任务频道 `ratlab.advanced.v28`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。通常客机保持这五项为 0，扩建和隔断对照局故意让客机预设不同，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
@@ -15,6 +15,8 @@ $package = './.artifacts/dist/RatLab-v28-Update.zip'
 & "$pair/run.ps1" -Destination $target -Scenario Terrain6 -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Terrain6 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Screen6 -Run
+& "$pair/run.ps1" -Destination $target -Scenario ReorderAll -CheckOnly
+& "$pair/run.ps1" -Destination $target -Scenario ReorderAll -Run
 & "$pair/run.ps1" -Destination $target -Scenario MissingScreen6 -Run
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -CheckOnly
 & "$pair/run.ps1" -Destination $target -Scenario Terrain -Run
@@ -74,6 +76,8 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 | Terrain | 依次执行上述六组。每组三局，组间重新启动两个隔离进程。 |
 | Screen | 连续四局。普通主题单开「靠厨房开洞」，节日主题「靠窗开洞」搭配分拣间，普通主题单开「随机」，最后将「桌间隔断」切回「保留原布局」并关闭扩建。每局换边，核验控制、碰撞、任务和鼠的过洞路线。 |
 | Screen6 | 沿用 Screen 四局，第二局将分拣间换成传菜间。同时检查传菜间通向厨房的鼠洞和餐厅靠窗的隔断洞。 |
+| Reorder | 办公室和仓库互换两局，再关地图打一局。第一局普通主题完成电脑，第二局节日主题自然抽题，第三局在原版厨房按铃。每局厨鼠交换。 |
+| ReorderAll | 第一局后场互换，第二局节日主题前后场同时重排，第三局只改前厅，第四局恢复原图。后两局都按铃计分。 |
 | ScreenMatrix | 将 Screen 第二局的扩建依次设为 1 到 6 号。每种独立启动两个进程，共六组二十四局。已包含 Screen 和 Screen6。另一个入口 Matrix 只测原房重组。 |
 | MissingScreen、MissingScreen6 | 客机缺少 Rooms，依次请求仅隔断、隔断加指定扩建，最后关闭两项。两组第二局分别选分拣间和传菜间。三局都应保留原版餐厅、原厨房墙、原通风墙、原刷物点和通畅的桌间主路。 |
 | MapsOnly | 两端实际只装 API、Config、QoL、MapLoader 和 Rooms，分拣间两种主题各一局，再回原版餐厅。 |
@@ -92,6 +96,12 @@ $lean = './.artifacts/rooms-pair-no-advanced'
 所有进程用副屏、静音、隐藏批处理、低优先级、24 帧上限以及 `127.0.0.1:27841`。沿用 LocalPair 和 TrioIsolation 的平台、语音、存档、输入与奖励隔离。若发现已打开的游戏则停止。单组内部限时 420 秒，外部看护 455 秒。中断时可在副本父目录放置空文件 `<运行代号>-abort`。仅对本次创建且路径仍匹配的进程执行超时清理。
 
 ## 证据含义
+
+**餐厅重排。** [双端检查](Reorder.cs)使用六插件，关闭职业对抗和任务增强。房主选 `Mode=1`、`Room=7/8/9`，分别对应网络码 17、18、19。客机保留不同预设。检查握手、真人厨师控制位、原版出生、笼位、厨房门牌、电脑与接线盒、录像机、两张餐桌、服务铃和水槽。两端核对 4 星、5 张原生任务卡、两张明牌、网络编号与返厅回收。
+
+[穿门检查](ReorderWalk.cs)中每个角色分别在西门和南门厨房侧定位一次。厨师用原生视角和交互键推开西门。每段只注入移动轴，西门走 2.65 米，南门走 2.70 米。两端分别观察两人的起终点，控制端逐物理步检查过门、步长和脚底高度。鼠切到南门后将厨师移开让路。没有测试从出生点自行寻路到任务台。
+
+第二局完全保留原生抽题。其余局只调整原生候选顺序，让电脑或铃进入首两张明牌。电脑和铃另行定位，调用原版 `StartInteract`。鼠端按屏幕上的加法题输入，双端对照题面、键入数字、提交次数、完成消息、得分和下一张揭晓的牌。得 1 分后核对比赛仍在继续，再主动返厅。没有测打满四星或 Steam 跨机网络。用 [Test-ReorderEvidence.ps1](Test-ReorderEvidence.ps1) 离线复核日志检查器的正反例。
 
 **桌间隔断。** 在「地图与房间 → 对局类型 → 原版餐厅」下，「原版地图增强」选择扩建，「桌间隔断」独立选择洞口。[探针](Dining.cs)读取 `[Match] Screen`，0 保留原布局、1 随机、2 靠厨房开洞、3 靠窗开洞。仅开隔断使用 Mode=0，叠加扩建使用 Mode=1。线上房型 4～8 表示单开前五间扩建，9 为仅隔断，10～14 为隔断加 1～5 号扩建。15 为单开传菜间，16 为传菜间加隔断。种子最低位表示节日，次低位在有隔断时表示靠窗。双端核对同一提议和建图回执，先禁用控制，撤罩后恢复。关闭两项时房主应不发提议，客机保留不同预设也不能开出隔断。
 
@@ -159,6 +169,7 @@ Combo 固定侦察员和回声者，关闭扩展任务池。第一局沿用任�
 ./tests/RatLab.RoomsPair/Test-RoomsEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-InterruptEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-ComboEvidence.ps1 -Destination <临时目录>
+./tests/RatLab.RoomsPair/Test-ReorderEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-DrawingsEvidence.ps1 -Destination <临时目录>
 ./tests/RatLab.RoomsPair/Test-RemixEvidence.ps1 -Destination <临时目录>
 ~~~

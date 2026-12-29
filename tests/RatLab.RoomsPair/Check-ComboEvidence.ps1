@@ -16,13 +16,16 @@ $mix = $mode -ceq 'mix'
 $conflict = $mode -ceq 'advanced-conflict'
 $missingChallenge = $mode -ceq 'missing-challenge'
 $nativeBell = $mode -ceq 'native-bell'
+$reorder = $mode -cin 'reorder','reorder-all'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
-if (!$terrain -and !$screen -and !$preset -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
+if (!$terrain -and !$screen -and !$preset -and !$reorder -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
 $missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
-$rounds = if ($screen) { if ($missing) { 3 } else { 4 } }
+$rounds = if ($reorder) { if ($mode -ceq 'reorder') { 3 } else { 4 } }
+    elseif ($screen) { if ($missing) { 3 } else { 4 } }
     elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
 if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
 if ($screen) { . "$PSScriptRoot/DiningEvidence.ps1" }
+if ($reorder) { . "$PSScriptRoot/ReorderEvidence.ps1" }
 . "$PSScriptRoot/PantryEvidence.ps1"
 $records = @{}
 foreach ($role in 'host','one') {
@@ -62,6 +65,10 @@ if (($modules.host -split ' rooms=')[0] -cne ($modules.one -split ' rooms=')[0] 
     (!$missing -and $modules.host -cne $modules.one)) { throw 'Different build on the other endpoint.' }
 $seen = @{}
 for ($round = 1; $round -le $rounds; $round++) {
+    if ($reorder) {
+        Assert-ReorderRound
+        continue
+    }
     $challenge = ($mix -and $round -eq 3) -or ($conflict -and $round -eq 2)
     $invalid = $conflict -and $round -eq 4
     $noReply = $missingChallenge -and $round -eq 1

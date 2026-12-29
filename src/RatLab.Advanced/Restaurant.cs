@@ -86,7 +86,7 @@ internal static class Restaurant
             return 0;
         var cage = Object.FindAnyObjectByType<TrapRatInteractable>();
         int plan = Seating.Draw(goals, ritual, _last, max => Random.Range(0, max),
-            cage && cage.LocationVar.Value == Location.StorageRoom, keep);
+            cage && cage.LocationVar.Value == Location.StorageRoom, keep, RestaurantMap.LongTableMoved);
         _last = plan;
         return plan;
     }
@@ -94,10 +94,15 @@ internal static class Restaurant
     internal static Vector3 Place(int site)
     {
         var p = Sites[site - 1];
-        return new Vector3(p.X, p.Y, p.Z);
+        return RestaurantMap.Point(site, new Vector3(p.X, p.Y, p.Z));
     }
 
-    internal static Quaternion Rotation(int site) => Quaternion.Euler(0, Sites[site - 1].Turn, 0);
+    internal static Quaternion Rotation(int site) =>
+        RestaurantMap.Turn(site) * Quaternion.Euler(0, Sites[site - 1].Turn, 0);
+
+    // Move 叠加的是相对角度。原来随房间转过的机关先扣除那半圈，盒盖和插座才不会朝墙。
+    internal static Quaternion Delta(int source, int target) =>
+        Rotation(target) * Quaternion.Inverse(RestaurantMap.Turn(source));
     internal static Location Room(int site) => Sites[site - 1].Room;
 
     internal static string SiteName(int site) => site switch
@@ -218,6 +223,7 @@ internal static class Restaurant
                 entry.Group.PushRuntimeRenderer(entry.Mesh);
         Detached.Clear();
         _layout = 0;
+        RestaurantMap.Clear();
         var game = GameManager.instance;
         var net = game ? game.NetworkManager : null;
         bool playing = net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsConnectedClient &&
@@ -226,11 +232,16 @@ internal static class Restaurant
         SafeStations.Restore(playing && net.IsHost);
         WineStations.Restore(playing && net.IsHost);
         PhoneClue.Restore();
-        if (layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant && TryPlace(layout))
+        if (layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant &&
+            !(RestaurantMap.LongTableMoved && Seating.Site(layout, 12) == 38) &&
+            RestaurantMap.Prepare((layout >> 3) != 0) && TryPlace(layout))
         {
             _layout = layout;
+            RestaurantMap.Bind();
             UpdateVisibility();
         }
+        else
+            RestaurantMap.Clear();
         CoffeeStations.PlacePill(Seating.Site(_layout, 8), playing && net.IsHost);
         if (previous == 0 && _layout == 0)
             return;
@@ -287,7 +298,7 @@ internal static class Restaurant
             !CoffeeStations.TryPlace(Seating.Site(layout, 7), Seating.Site(layout, 8), Move))
             return false;
         if (altar)
-            Move(altar.transform, Place(altarSite), Rotation(altarSite));
+            Move(altar.transform, Place(altarSite), Delta(1, altarSite));
         if (bell)
             Move(bell.transform, Place(bellSite), Rotation(bellSite));
         if (phone)
@@ -298,7 +309,7 @@ internal static class Restaurant
         if (box)
         {
             _ring = (GameObject.Find("RingInteractable"), box.transform);
-            Move(box.transform, Place(boxSite) + Vector3.up * .045f, Rotation(boxSite));
+            Move(box.transform, Place(boxSite) + Vector3.up * .045f, Delta(9, boxSite));
         }
         if (alarm)
         {
@@ -309,7 +320,7 @@ internal static class Restaurant
             SetButtonRest(alarm, alarm.transform.position + turn * offset);
         }
         if (cables)
-            Move(cables.transform, Place(cableSite), Rotation(cableSite));
+            Move(cables.transform, Place(cableSite), Delta(18, cableSite));
         PhoneClue.Move(Move);
         SafeStations.Move(Move);
         WineStations.Move(Seating.Site(layout, 12), Move);

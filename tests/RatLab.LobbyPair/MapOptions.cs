@@ -11,7 +11,9 @@ public sealed partial class TrioProbe
     private const string MapsTitle = "地图与房间", MatchType = "对局类型", Expansion = "原版地图增强", Divider = "桌间隔断";
     private const string ChallengeHint = "短局固定两项任务，不分职业。切回餐厅后沿用原设置。";
     private static readonly string[] Modes = { "原版餐厅", "原房重组挑战", "自定义地图挑战" };
-    private static readonly string[] Rooms = { "关闭", "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室", "传菜间" };
+    private static readonly string[] Rooms = { "关闭", "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室",
+        "传菜间", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调" };
+    private static readonly string[] ReorderHints = { "rooms.swap-note", "rooms.dining-note", "rooms.swap-dining-note" };
     private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
@@ -23,10 +25,12 @@ public sealed partial class TrioProbe
         "3000", "3010", "3020", "3030", "3040", "3050", "3060", "3050", "3040", "3030", "3020", "3010", "3000",
         "2000", "2001", "2002", "2003", "2004", "2003", "2002", "2001", "2000", "3000", "0000"
     };
-    // Keep the kitchen-side opening selected through both challenges, then check the restored restaurant.
+    // Keep the kitchen-side opening selected through the three layouts and both challenges.
     private static readonly string[] DividerSteps =
     {
         "00001", "00002", "00003", "10003", "10002", "10001", "10000", "10001", "10002",
+        "11002", "12002", "13002", "14002", "15002", "16002", "17002", "18002", "19002",
+        "18002", "17002", "16002", "15002", "14002", "13002", "12002", "11002", "10002",
         "30002", "20002", "30002", "00002", "00001", "00000"
     };
     private static int MapWrites => MapSteps.Length + (RuleModes.Length - 1) * ChallengeChecks.Length + DividerSteps.Length;
@@ -70,6 +74,9 @@ public sealed partial class TrioProbe
         string text = string.Join(" ", notes);
         if (mode <= 1)
         {
+            if (mode == 1 && room >= 7)
+                return notes.SequenceEqual(new[] { Catalog[ReorderHints[room - 7]].Chinese,
+                    Catalog["rooms.reorder-rules"].Chinese, Catalog["rooms.reorder-settings"].Chinese });
             var expected = new List<string>();
             if (mode == 1)
             {
@@ -108,7 +115,7 @@ public sealed partial class TrioProbe
         var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms\t" + MapsTitle)
             .Skip(1).TakeWhile(s => s != "E").ToArray();
         var expected = new List<string> { $"C\t{MatchType}\t{Modes[type]}", $"C\t{title}\t{list[index]}" };
-        if (mode <= 1)
+        if (mode == 0 || mode == 1 && room <= 6)
         {
             if (!Choice(Divider, Dividers[screen], screen, Dividers.Length - 1))
                 return false;
@@ -168,16 +175,16 @@ public sealed partial class TrioProbe
             previous = code;
             yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
             NavigationOnly(true);
-            if (Host && room == 6)
+            if (Host && mode == 1 && room == 9)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
                 Click(Arrow(FindRow("Choice", Expansion), ">").transform, expectEnabled: false);
                 yield return Delay(.35f);
                 Require(writes == _writes && snapshot == Snapshot && Selected(mode, room, layout, drawing, screen),
-                    "pantry stops at upper bound");
+                    "combined layout stops at upper bound");
             }
-            if (Host && roles && tasks && next is 8 or 20)
+            if (Host && roles && tasks && next is 8 or 38)
             {
                 int writes = _writes;
                 string snapshot = Snapshot;
@@ -217,7 +224,7 @@ public sealed partial class TrioProbe
             Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 1 or 2 or 4 or 5 or 6 or 7 or 21 or 29 or 30 or 31 or 32 or 33) ||
-                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or 15 or 16 or 18))
+                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or 21 or 22 or 23 or 26 or 33 or 34 or 36))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

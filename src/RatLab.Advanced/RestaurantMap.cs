@@ -1,0 +1,95 @@
+using UnityEngine;
+#if RATLAB_PRACTICE
+using RatLab.Rooms;
+#else
+using BepInEx.Bootstrap;
+using RatLab.API;
+#endif
+
+namespace RatLab.Advanced;
+
+/// <summary>任务换场在整屋搬迁之后执行。每端从实际生效的房型读取基准，不读取本机大厅设置。</summary>
+internal static class RestaurantMap
+{
+#if RATLAB_PRACTICE
+    private static int Layout => NativeReorder.Layout;
+#else
+    private static IRestaurantLayout _bound;
+    private static IRestaurantLayout Current
+    {
+        get
+        {
+            foreach (var info in Chainloader.PluginInfos.Values)
+                if (info?.Instance is IRestaurantLayout map && info.Instance)
+                    return map;
+            return null;
+        }
+    }
+    private static int Layout => Current?.ReorderLayout ?? 0;
+#endif
+    internal static bool LongTableMoved => Layout is 2 or 3;
+    private static bool _back;
+    private static Vector3 _cabinet;
+
+    internal static bool Prepare(bool tables)
+    {
+        _back = Layout is 1 or 3;
+        if (!_back || !tables)
+            return true;
+        // 矮柜为了让开新门另有一段平移。按柜体原点换算，不从可能已被搬走的戒指读坐标。
+        var cabinet = GameObject.Find("/kast_laag");
+        if (!cabinet)
+            return false;
+        _cabinet = cabinet.transform.position - TurnPoint(new Vector3(-10.947f, .42f, -6.577f));
+        return true;
+    }
+
+    internal static void Bind()
+    {
+#if RATLAB_PRACTICE
+        if (Layout != 0)
+            SwapSlots.Restoring += Restore;
+#else
+        // 客机首个任务帧可能早于地图确认。此时也订阅，搬迁前先撤回这次摆位。
+        _bound = Current;
+        if (_bound != null)
+            _bound.Restoring += Restore;
+#endif
+    }
+
+    private static void Restore() => Restaurant.Apply(0);
+
+    internal static void Clear()
+    {
+#if RATLAB_PRACTICE
+        SwapSlots.Restoring -= Restore;
+#else
+        if (_bound != null)
+            _bound.Restoring -= Restore;
+        _bound = null;
+#endif
+        _back = false;
+        _cabinet = Vector3.zero;
+    }
+
+    private static Vector3 TurnPoint(Vector3 point) => new(-12 - point.x, point.y, -20 - point.z);
+
+    private static bool Turned(int site) => _back &&
+        Restaurant.Room(site) is Location.BackOffice or Location.StorageRoom;
+
+    internal static Vector3 Point(int site, Vector3 point)
+    {
+        if (!Turned(site))
+            return point;
+        var offset = site switch
+        {
+            9 or 23 or 34 => _cabinet,
+            35 => new Vector3(.20f, 0, -.90f), // 保险箱让开新仓库北侧的地板洞。
+            _ => Vector3.zero
+        };
+        return TurnPoint(point) + offset;
+    }
+
+    internal static Quaternion Turn(int site) =>
+        Turned(site) ? new Quaternion(0, 1, 0, 0) : Quaternion.identity;
+}

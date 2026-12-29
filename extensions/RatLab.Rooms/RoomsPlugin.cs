@@ -15,7 +15,7 @@ namespace RatLab.Rooms;
 [BepInDependency(Panel.Id, Panel.Version)]
 [BepInDependency(Map.Id, Map.Version)]
 [HarmonyPatch]
-public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
+public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLayout
 {
     public const string Id = "ratlab.rooms";
     public const string Version = Panel.Version;
@@ -26,7 +26,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     private const string AdvancedId = "ratlab.advanced";
     private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
-        "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry" };
+        "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry",
+        "rooms.swap", "rooms.dining", "rooms.swap-dining" };
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -37,7 +38,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     internal static int LayoutChoice => _layout.Value;
     internal static int DrawingChoice => _drawing.Value;
     internal static bool Released => _sync?.Released == true;
-    internal static int ScreenChoice => _screen.Value;
+    // 重排不叠加隔断，保留房主原来的开洞选择。切回其他餐厅时自动沿用。
+    private static bool ReorderSelected => _mode.Value == Shortcut && _room.Value >= ShortcutRoute.FirstReorder;
+    internal static int ScreenChoice => ReorderSelected ? 0 : _screen.Value;
     private static int ExpansionChoice => _mode.Value == Shortcut ? _room.Value + 1 : 0;
     private static bool WantsMap => _mode.Value != Restaurant || ScreenChoice != 0;
     private static bool FullGame => _mode.Value is Restaurant or Shortcut;
@@ -81,7 +84,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
         _mode = Config.Bind("Match", "Mode", Restaurant,
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = Config.Bind("Match", "Room", 0,
-            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.Rooms)));
+            new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.LastReorder)));
         _screen = Config.Bind("Match", "Screen", 0,
             new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
         _layout = Config.Bind("Match", "Layout", 0,
@@ -101,6 +104,12 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
 
     bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
     bool IGoalOverride.Active => BranchRound.OwnsStations;
+    int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
+    event Action IRestaurantLayout.Restoring
+    {
+        add => SwapSlots.Restoring += value;
+        remove => SwapSlots.Restoring -= value;
+    }
 
     // 仅原餐厅变更需要核对启用中的增强规则。短局不读写其他模组的预设。
     private static bool Enhanced => Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) &&
@@ -157,6 +166,13 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
             if (selected == 0 || current == 0)
                 _mode.Value = selected == 0 ? Restaurant : Shortcut;
         }
+        if (ReorderSelected)
+        {
+            panel.Note(Words.Label(Shortcuts[selected] + "-note"));
+            panel.Note(Words.Label("rooms.reorder-rules"));
+            panel.Note(Words.Label("rooms.reorder-settings"));
+            return;
+        }
         int screen = Select(panel, _screen, "rooms.screen", Screens);
         if (selected > 0)
             panel.Note(Words.Label(selected switch
@@ -201,7 +217,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     private static void Loaded(GameManager __instance, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
     {
         // 过场回执只说明能开始加载。仍在线但没加载完的客机可能不在 NGO 的超时名单中。
-        if (_sync != null && _sync.Current(__instance) && __instance.CurrentGameState.Value == GameState.InitializingGame &&
+        if (!BranchRound.Enabled && _sync != null && _sync.Current(__instance) &&
+            __instance.CurrentGameState.Value == GameState.InitializingGame &&
             (clientsTimedOut?.Count > 0 || !_sync.AllLoaded(clientsCompleted)))
             Fallback();
     }
@@ -209,7 +226,9 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     [HarmonyPrefix, HarmonyPriority(Priority.First), HarmonyPatch(typeof(GameManager), "InitializeWorld")]
     private static void Decide(GameManager __instance)
     {
-        if (_sync == null || !__instance.IsHost || !ReferenceEquals(__instance, GameManager.instance))
+        // Start 发出后重入初始化回调时，不再协商，也不能单方面撤回已确认的地形。
+        if (_sync == null || BranchRound.Enabled || _return || !__instance.IsHost ||
+            !ReferenceEquals(__instance, GameManager.instance))
             return;
         if (!_sync.Current(__instance) || !Eligible(__instance) || !_sync.Commit())
             Fallback();
@@ -365,12 +384,13 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
         if (_sync == null)
             return;
         var game = GameManager.instance;
-        // 房主由地图快照提示。客机揭开本局遮罩时提示传菜间或桌间洞口。
+        // 房主由地图快照提示。客机揭开本局遮罩时提示手选布局或桌间洞口。
         if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
         {
             int code = BranchRound.Shortcut;
             if (!_return && ReferenceEquals(_loadingCanvas, GameCanvas.instance) && _sync.Current(game) && !game.IsHost &&
-                BranchRound.Live && (ShortcutRoute.HasScreen(code) || code == ShortcutRoute.Encode(ShortcutRoute.Pantry)))
+                BranchRound.Live && (BranchRound.ReorderLayout != 0 || ShortcutRoute.HasScreen(code) ||
+                    code == ShortcutRoute.Encode(ShortcutRoute.Pantry)))
                 Panel.Notify(ShortcutName(code));
             _loadingCanvas = null;
         }

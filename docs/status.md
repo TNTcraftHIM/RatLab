@@ -29,7 +29,7 @@
 | 追猎者 | 空手按左 Shift 或 RT 追猎，默认 20 秒。空手沿脚印加速。追猎中空手对准可见脚印，再按一次冲刺键，在分析当下、3 秒后、6 秒后各报一次留印者的位置。每次追猎仅一名，瞄空可重试。左下角显示实际关押数。每只增加 15% 饱食和冲刺消耗，效果最多算 3 只，默认最高 45%。房主可调时长和每只加耗 | [各档数值](design.md#追猎者)、[房主计时](../src/RatLab.Advanced/Hunt.cs)、[本机脚印](../src/RatLab.Advanced/TrailView.cs)、[留印者](../src/RatLab.Advanced/HuntSource.cs) |
 | 鼠夹与受伤 | 职业局 `[Match] Traps` 默认开启。放置时显示半透明鼠夹，触发后留在原地。厨师空手或抱鼠时可用放置键复位空夹。能补饱食的食物不触发也不挡复位。被击晕后，空手队友按住使用键 1 秒即可叫醒并治疗。自然醒来仍有伤。笼外连续走动 0.4 秒会短促痛叫，间隔至少 2 秒，停步不再叫。累计走满 12 米或经队友治疗可恢复 | [玩法](design.md#鼠夹与受伤)、[判定](../src/RatLab.Advanced/TrapSnare.cs) |
 | 毒饵警报 | `[Match] PoisonAlarm` 默认关闭，独立于「鼠夹与受伤」。职业局中，笼外自由鼠首次拿起每份毒饵时，仅厨师听到警报并看到拿取地点。转手或再次下药不重报 | [操作](design.md#毒饵警报)、[拾取判定](../src/RatLab.Advanced/PoisonAlarm.cs) |
-| 餐厅 | 开启原版任务增强后，随机任务点与法阵默认开启。可选六种换位范围。全部开启仍是 384 套，酒瓶在吧台、厨房和餐厅长桌东侧的 38 号点各占 128 套。电脑固定在办公室。号码纸随电话移动，安眠药、录像带和密码纸有起点提示 | [换场](design.md#餐厅换场)、[摆位表](../src/RatLab.Advanced/Rules/Seating.cs)、[酒瓶](../src/RatLab.Advanced/WineStations.cs) |
+| 餐厅 | 开启原版任务增强后，随机任务点与法阵默认开启。可选六种换位范围。全开有 384 套基础摆位，吧台、厨房和餐厅长桌东侧的 38 号酒瓶点各占 128 套。长桌横摆的两张图跳过 38 号点，剩 256 套。电脑固定在办公室。号码纸随电话移动，安眠药、录像带和密码纸有起点提示 | [换场](design.md#餐厅换场)、[摆位表](../src/RatLab.Advanced/Rules/Seating.cs)、[酒瓶](../src/RatLab.Advanced/WineStations.cs) |
 | 原版任务 | 18 项原版任务沿用原版玩法。电脑、咬线、酒瓶和保险箱不再提供变体。房规不显示「任务内容」页，旧试验设置不生效 | [原版任务](design.md#原版任务)、[开局判定](../src/RatLab.Advanced/Plugin.cs) |
 | 扩展任务池 | 开启原版任务增强后，任务池默认开，初始已选 2/2 项。两台微波炉同时运转、男女厕各投 4 团纸。全员上报同版 Advanced 后，合格候选有机会替换原任务，照常扣星计分。两厕按全场存量补差额。任务锁定默认关，开启后默认 30 秒，升级保留旧配置。目标交互行和左下角显示剩余秒数，末项直接结算 | [任务锁定](design.md#任务锁定)、[扩展任务池](design.md#扩展任务池)、[抽签](../src/RatLab.Advanced/ServiceTask.cs) |
 | 扩展任务优先 | `[Match] GoalPriority` 默认关闭。开启后，若开局两项没有扩展任务且有可替换的位置，就随机安排一项勾选且本局可用的扩展任务。录像带、安眠药和保险箱保留原位 | [抽签规则](design.md#扩展任务池)、[房规](../src/RatLab.Advanced/Settings/HostOptions.cs) |
@@ -37,7 +37,9 @@
 
 ## 联机地图
 
-全员使用 v28 同版六插件，含 [MapLoader](../extensions/RatLab.MapLoader/README.md) 与 [Rooms](../extensions/RatLab.Rooms/README.md)。地图频道为 `ratlab.rooms.7.0.0.28`。房主选餐厅、真人单厨对抗，按 **F8 → 地图与房间 → 对局类型**。客机自动跟随。旧版地图模式编号继续有效，界面把原来的 0、1 合到「原版餐厅」，分别从「原版地图增强」和「桌间隔断」两行选房型与鼠洞位置。
+全员使用本次同一批 v28 六插件，含 [MapLoader](../extensions/RatLab.MapLoader/README.md) 与 [Rooms](../extensions/RatLab.Rooms/README.md)。地图频道为 `ratlab.rooms.7.0.0.28`。房主选餐厅、真人单厨对抗，按 **F8 → 地图与房间 → 对局类型**。客机自动跟随。旧版地图模式编号继续有效，界面把原来的 0、1 合到「原版餐厅」，从「原版地图增强」选单间扩建或试验重排图。
+
+**三张重排图仅供试验，暂不推荐用于正式朋友局。** 旧试包也可能显示 0.0.28。先确认所有人都换成本次六插件，房主在「原版餐厅」的「原版地图增强」一行翻过「传菜间」手选。详见[开房步骤](first-night.md#三张餐厅重排图)与[验收计划](playtest.md#餐厅重排)。本页列出实现规则，实测结论仍以对应构建的[验证记录](verification.md)为准。
 
 **2～4 人可直接选择任一挑战。** [设置页](../src/RatLab.Advanced/Settings/HostOptions.cs)按所选类型提示短局规则。开局时，[房主](../src/RatLab.Advanced/Plugin.cs)通过 [Round.GoalsReplaced](../src/RatLab.API/Round.cs) 检查 [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 是否已接管本局任务。只有进入挑战才暂停职业对抗和原版任务增强，两个开关和子项预设都保留。切回餐厅时照常应用预设。
 
@@ -45,14 +47,15 @@
 | --- | --- | --- |
 | 0 原版餐厅 | 无隔断按大厅人数，加隔断限 2～16 | 「原版地图增强」关闭。「桌间隔断」默认保留原布局，可单独开隔断 |
 | 1 原版餐厅扩建 | 2～16 | 「原版地图增强」随机从 `Room` 1～5 抽取，或指定 1～6。[传菜间](../extensions/RatLab.Rooms/NativePantry.cs)（6）只可手选，鼠洞直通厨房货架下。可另加桌间隔断 |
+| 1 原版餐厅重排 | 2～16 | 手选 `Room` 7 办公室与仓库对调、8 前厅长桌横摆或 9 长桌横摆与后场对调，对应房型编号 17、18、19。保留餐厅任务、职业与目标数，隐藏和停用隔断 |
 | 2 自定义地图挑战 | 2～4 | “拼房地图”可选随机生成、码头、双闸回廊、折返廊或房主自带图。连续敲响服务铃，让水槽溢水 |
 | 3 原房重组挑战 | 2～4 | 选普通或节日主题。“房间布局”随机抽 A～E，也可指定 A～F。连续敲响服务铃，在计时器显示指定数字时按警报器 |
 
 三张指定拼房图内嵌于 `RatLab.Rooms.dll`。[RoomCatalog](../extensions/RatLab.Rooms/RoomCatalog.cs) 将 `Drawing` 1～3 依次对应到码头、双闸回廊、折返廊，联机编号为 1000001～1000003。`Drawing = 0` 采用随机生成。`Drawing = 4` 由房主在开局读取一次 `BepInEx/config/RatLab/Layouts/Practice.room`，有效 UTF-8 布局最多 1024 字节。客机只在内存接收。无效时保留原餐厅。单机试跑读练习副本的 `Layouts/Practice.room`。
 
-**桌间隔断**在餐厅两排桌之间加一道隔断。老鼠钻底部的洞，厨师绕两端。`ratlab.rooms.cfg` 的 `[Match] Screen` 与房型 `Room` 独立。0 保留原布局（默认），1 随机，2 靠厨房开洞，3 靠窗开洞。两种短局不使用隔断。切回「原版餐厅」时扩建关闭，隔断沿用预设。见[选择与开局](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[开洞方向](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)和[隔断搭建](../extensions/RatLab.Rooms/NativeDiningScreen.cs)。
+**桌间隔断**在餐厅两排桌之间加一道隔断。老鼠钻底部的洞，厨师绕两端。`ratlab.rooms.cfg` 的 `[Match] Screen` 与房型 `Room` 独立。0 保留原布局（默认），1 随机，2 靠厨房开洞，3 靠窗开洞。两种短局和三张重排图均不使用隔断，不改原预设。切回「原版餐厅」时扩建关闭，隔断沿用预设。见[选择与开局](../extensions/RatLab.Rooms/RoomsPlugin.cs)、[开洞方向](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)和[隔断搭建](../extensions/RatLab.Rooms/NativeDiningScreen.cs)。
 
-扩建和隔断可单开或同开，均限 2～16 人、普通或节日主题。两项都能与职业、任务任意组合。开启职业或任务时，改图还要求全员上报同版 Advanced。改路线保留主线，服务铃等任务点和提示仍由「原版任务增强」控制。容量按大厅设置，地图资格按开局实到人数计算。
+扩建和隔断可单开或同开。重排单独手选。三种地图改动均限 2～16 人、普通或节日主题，均能与职业、任务任意组合。开启职业或任务时，改图还要求全员上报同版 Advanced。改路线保留餐厅主线。重排时家具和机关随房间移动，额外换位由「原版任务增强」控制。容量按大厅设置，地图资格按开局实到人数计算。
 
 **开局回退。** 人数或主题不符、自带图无效或开局前未收齐同版地图确认时，保留原版餐厅，职业与任务按原预设和 Advanced 上报情况生效。地图确认后建图失败或等待建图超时会请求返厅。详见[地图确认](../extensions/RatLab.Rooms/RoomSync.cs)。
 

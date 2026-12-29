@@ -54,8 +54,11 @@ $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿�
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 $checks = '1000','3000','2000','3000','0000'
 $dividerSteps = '00001','00002','00003','10003','10002','10001','10000','10001','10002',
+    '11002','12002','13002','14002','15002','16002','17002','18002','19002',
+    '18002','17002','16002','15002','14002','13002','12002','11002','10002',
     '30002','20002','30002','00002','00001','00000'
 $dividerLabels = '保留原布局','随机','靠厨房开洞','靠窗开洞'
+$reorders = @{'1700'='rooms.swap'; '1800'='rooms.dining'; '1900'='rooms.swap-dining'}
 $allMaps = '1000','1100','1200','1300','1400','1500','1600','1500','1400','1300','1200','1100','1000','0000',
     '3000','3010','3020','3030','3040','3050','3060','3050','3040','3030','3020','3010','3000',
     '2000','2001','2002','2003','2004','2003','2002','2001','2000','3000','0000'
@@ -233,9 +236,9 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK host drawing navigation preserves selections$'
         if ($role -ceq 'host') {
             $null = Get-LobbyRecord ' OK host drawing stops at upper bound$'
-            $null = Get-LobbyRecord ' OK pantry stops at upper bound$'
-            foreach ($index in 8,20) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
-        } elseif ($lines -cmatch ' OK pantry stops at upper bound$') {
+            $null = Get-LobbyRecord ' OK combined layout stops at upper bound$'
+            foreach ($index in 8,38) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
+        } elseif ($lines -cmatch ' OK combined layout stops at upper bound$') {
             throw 'Guest cannot operate the expansion arrows.'
         } elseif ($lines -cmatch ' OK divider stops at boundary ') {
             throw 'Guest cannot operate the divider arrows.'
@@ -303,9 +306,16 @@ foreach ($role in 'host','one') {
                 $caption = if ($english) { "ChoiceValue=Restaurant expansion/$label" } else { "Choice=原版地图增强/$label/</>" }
                 Assert-LobbyView $stage @($caption,"Note=$(Get-LobbyLabel $hint $english)")
             }
-            if ($stage -cmatch '^choice-combined-(?:[6-9]|1\d|20)$') {
+            if ($stage -cmatch '^choice-combined-(?:[6-9]|[12]\d|3[0-8])$') {
                 $view = Get-LobbyRecord " view=$stage active="
-                if ($selection[0] -in '2','3') {
+                if ($reorders.ContainsKey($selection)) {
+                    $option = $reorders[$selection]
+                    $label = Get-LobbyLabel $option $english
+                    $caption = if ($english) { "ChoiceValue=Restaurant expansion/$label" } else { "Choice=原版地图增强/$label/</>" }
+                    Assert-LobbyView $stage @($caption,"Note=$(Get-LobbyLabel "$option-note" $english)",
+                        "Note=$(Get-LobbyLabel 'rooms.reorder-rules' $english)","Note=$(Get-LobbyLabel 'rooms.reorder-settings' $english)")
+                    if ($view -cmatch 'Choice(Value)?=(桌间隔断|Dining divider)/') { throw "Divider shown for layout $role-$stage" }
+                } elseif ($selection[0] -in '2','3') {
                     if ($view -cmatch '桌间隔断|Dining divider|隔断|through the divider') { throw "Divider visible in challenge $role-$stage" }
                 } else {
                     $item = @('Original layout','Random','Kitchen side','Window side')[$screenIndex]
@@ -512,7 +522,12 @@ foreach ($role in 'host','one') {
         if ($maps) {
             $type = [int]::Parse($selection[0])
             $expected = @('C\t对局类型\t' + @('原版餐厅','原版餐厅','自定义地图挑战','原房重组挑战')[$type])
-            if ($type -le 1) {
+            if ($reorders.ContainsKey($selection)) {
+                $option = $reorders[$selection]
+                $expected += 'C\t原版地图增强\t' + (Get-LobbyLabel $option)
+                $layoutNotes = (Get-LobbyLabel "$option-note"),(Get-LobbyLabel 'rooms.reorder-rules'),(Get-LobbyLabel 'rooms.reorder-settings')
+                if (($mapNotes -join '|') -cne ($layoutNotes -join '|')) { throw "Wrong layout hints $role-$stage" }
+            } elseif ($type -le 1) {
                 $expansions = '随机','备货间','值班室','分拣间','转向备货间','转向值班室','传菜间'
                 $expected += 'C\t原版地图增强\t' + $(if ($type) { $expansions[[int]::Parse($selection[1])] } else {'关闭'})
                 $expected += 'C\t桌间隔断\t' + $dividerLabels[$screenIndex]

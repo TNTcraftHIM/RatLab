@@ -658,6 +658,11 @@ class CatalogueTests(unittest.TestCase):
         sites_card = next(row for row in self.ideas if row["name"] == "随机任务点")
         self.assertIn(f"吧台、厨房、餐厅长桌各 {counts[38]} 套", sites_card["counter"])
         self.assertIn("固定设备时，酒瓶留在吧台", sites_card["counter"])
+        mapping = (advanced / "RestaurantMap.cs").read_text(encoding="utf-8")
+        self.assertIn("LongTableMoved => Layout is 2 or 3", mapping)
+        self.assertIn("keep, RestaurantMap.LongTableMoved", (advanced / "Restaurant.cs").read_text(encoding="utf-8"))
+        self.assertIn("if (longTableMoved) sets = sets.Where(id => Sets[id - 1, 7] != 38)", " ".join(seating.split()))
+        self.assertIn(f"长桌横摆时只在吧台和厨房放酒瓶，全开共 {counts[36] + counts[37]} 套", sites_card["play"])
 
     def test_qol_paths_match_real_bindings_and_room_limits(self):
         src = budget.HERE.parent / "src/RatLab.QoL"
@@ -702,7 +707,7 @@ class CatalogueTests(unittest.TestCase):
         plugin = (rooms / "RoomsPlugin.cs").read_text(encoding="utf-8")
         with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
             captions = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
-        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 8),
+        for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 11),
                                             ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
                                             ("Layouts", "Layout", "0", 7)):
             self.assertIn(f'Config.Bind("Match", "{field}", {default},', plugin)
@@ -713,6 +718,7 @@ class CatalogueTests(unittest.TestCase):
             if name == "Modes":
                 self.assertTrue(path.endswith("原版餐厅 · 原房重组挑战 · 自定义地图挑战 · " + captions["rooms.challenge"]))
             elif name == "Shortcuts":
+                self.assertEqual(choices[7:], ["rooms.pantry", "rooms.swap", "rooms.dining", "rooms.swap-dining"])
                 self.assertTrue(path.endswith("原版餐厅 → 原版地图增强 · " + " · ".join(captions[key] for key in choices)))
                 for number, choice in enumerate(choices[1:]):
                     self.assertIn(f"{number} {captions[choice]}", captions["rooms.variants"])
@@ -723,6 +729,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Remix => 1, Shuffle => 2, _ => 0", plugin)
         self.assertIn("1 => Remix, 2 => Shuffle, _ => Restaurant", plugin)
         self.assertIn("_mode.Value == Shortcut ? _room.Value + 1 : 0", plugin)
+        route = (rooms / "NativeShortcutRoute.cs").read_text(encoding="utf-8")
+        self.assertIn("RandomRooms = 5, Pantry = 6", route)
+        self.assertIn("FirstReorder = 7, LastReorder = 9", route)
+        self.assertIn("Random.Range(1, ShortcutRoute.RandomRooms + 1)", plugin)
+        self.assertIn("ScreenChoice => ReorderSelected ? 0 : _screen.Value", plugin)
         self.assertIn('Select(panel, _screen, "rooms.screen", Screens)', plugin)
         self.assertIn("原版餐厅 → 桌间隔断 · " + captions["rooms.screens"], index["[Match] Screen"])
         self.assertIn("Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true)", plugin)
