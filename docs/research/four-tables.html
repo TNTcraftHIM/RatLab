@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>四桌换位（试验） · 餐厅路线对照</title>
+<style>
+:root{--ink:#163d4d;--sub:#465f68;--sea:#006e5e;--red:#b34122;--rule:#cbd7d2;--paper:#f7f7f2}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+main{max-width:1150px;margin:auto;padding:22px 26px}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}
+h1{font-size:30px;line-height:1.26;letter-spacing:.045em}
+h2,legend{font-size:16px;font-weight:700;color:var(--ink)}
+.tag{background:#dcebe1;color:#205b42;border-radius:18px;font-size:13px;font-weight:600;padding:4px 11px}
+.lead{margin:7px 0 18px;color:var(--sub)}
+article{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(365px,1fr);column-gap:26px;grid-template-areas:"map controls" "map lesson";grid-template-rows:auto 1fr;align-items:start}
+.controls{grid-area:controls;border-top:3px solid var(--ink);padding-top:10px}
+.lesson{grid-area:lesson}
+figure{grid-area:map}
+fieldset{display:flex;gap:6px;border:none;padding:0;margin:0 0 9px;min-width:0}
+legend{padding:0;margin-bottom:5px}
+button{min-width:0;min-height:43px;background:#fff;color:var(--ink);font:inherit;line-height:1.28;border:1px solid #b5c6c1;border-radius:8px;padding:6px 8px;flex:1;touch-action:manipulation;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white;font-weight:650}
+button:focus-visible,summary:focus-visible{outline:3px solid #cd7133;outline-offset:2px}
+button:hover{border-color:var(--sea)}
+#lang{margin-left:auto;min-height:38px;flex:none;font-size:14px;padding:7px 13px}
+svg{width:100%;display:block;border:1px solid #ccd9d4;border-radius:12px;background:#e4ebe7;overflow:hidden}
+figcaption{display:flex;gap:7px 16px;align-items:center;flex-wrap:wrap;color:var(--sub);margin:8px 0 3px;font-size:13px}
+figcaption>span{display:inline-flex;align-items:center;gap:6px}
+figcaption i,.label i{display:inline-block;flex:0 0 auto;width:25px;border-top:4px solid var(--sea)}
+.dash i{border-top:4px dashed var(--red)}
+#legendTable{width:18px;height:15px;border:1.5px solid #865427;background:#efc184;border-radius:4px}
+#legendPin{width:14px;height:14px;background:#793a57;border:2px solid #fff;outline:1px solid #793a57;transform:rotate(45deg);border-radius:2px;margin:0 2px}
+#scenario{margin-top:8px;border-top:1px solid var(--rule);padding-top:10px;font-size:14px}
+#scenario span{display:block;font-size:13px;color:var(--sub);margin-top:4px}
+.head{display:flex;gap:8px;justify-content:space-between;align-items:baseline;margin:12px 0 8px}
+small{color:var(--sub);font-size:13px}
+.metric{margin:10px 0 12px;font-variant-numeric:tabular-nums;color:var(--sea)}
+.metric.dash{color:var(--red)}
+.metric>div:first-child{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.label{display:inline-flex;align-items:center;gap:7px;font-weight:650}
+.metric strong{font-size:18px;margin-left:auto;line-height:1.25}
+.meter{height:6px;border-radius:4px;overflow:hidden;background:#dfe5df;margin-top:5px}
+.meter div{height:100%;border-radius:4px;background:currentColor}
+#callout{border-left:4px solid var(--sea);background:#e0eee7;font-weight:650;padding:10px 12px;margin:16px 0 10px}
+#callout.south{border-color:var(--red);background:#f8e9dd}
+#reason,#stress,#checked{font-size:14px;margin-top:8px}
+#checked{border-top:1px solid var(--rule);padding-top:9px}
+#stress{color:var(--sub)}
+details{border-top:1px solid var(--rule);margin:17px 0 0;padding-top:11px;font-size:14px;color:var(--sub)}
+summary{color:var(--ink);cursor:pointer;font-weight:650}
+details p{margin-top:7px}
+footer{font-size:13px;color:var(--sub);margin-top:14px;border-top:1px solid var(--rule);padding:10px 0}
+@media(max-width:880px){
+main{max-width:720px;padding:15px}
+article{grid-template-columns:minmax(0,1fr);grid-template-areas:"controls" "map" "lesson";grid-template-rows:auto}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px;padding:0;border:0}
+#startGroup,#chefGroup{grid-column:1/-1}
+legend{font-size:14px}
+.lead{margin:7px 0 10px;font-size:14px}
+button{font-size:14px}
+h1{font-size:26px}
+}
+@media(max-width:520px){
+main{padding:12px}
+header{gap:7px}
+h1{font-size:23px}
+.tag{padding:3px 7px;font-size:12px}
+#lang{font-size:13px;padding:6px 9px}
+.controls{grid-template-columns:1fr;gap:0}
+fieldset{position:relative;margin-bottom:7px;padding-left:51px;gap:4px}
+legend{position:absolute;left:0;top:50%;transform:translateY(-50%);font-size:13px}
+button{font-size:13px;min-height:44px;padding:5px 3px}
+figcaption{font-size:12px;gap:5px 12px}
+figcaption i{width:19px}
+.metric strong{font-size:17px}
+.metric>div:first-child{gap:5px}
+.metric small{font-size:12px}
+}
+@media print{main{padding:0}#lang{display:none}article{display:block}figure{max-width:610px}button[aria-pressed=false]{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="title"></h1><span class="tag" id="tag"></span><button id="lang" type="button">English</button></header>
+<p class="lead" id="lead"></p>
+<article>
+<section class="controls" id="controls">
+<fieldset><legend id="layoutLabel"></legend>
+<button data-layout="stock" type="button"></button><button data-layout="final" type="button"></button>
+</fieldset>
+<fieldset><legend id="roleLabel"></legend>
+<button data-mode="rat" type="button"></button><button data-mode="chef" type="button"></button>
+</fieldset>
+<fieldset id="startGroup"><legend id="startLabel"></legend>
+<button data-start="oven" type="button"></button><button data-start="PC" type="button"></button><button data-start="store" type="button"></button>
+</fieldset>
+<fieldset id="chefGroup" hidden><legend id="chefLabel"></legend>
+<button data-trip="alarm" type="button"></button><button data-trip="lane" type="button"></button>
+</fieldset>
+</section>
+<figure>
+<svg id="plan" role="img" aria-labelledby="planTitle planDesc" viewBox="0 0 720 575"></svg>
+<figcaption><span><i></i><span id="pathOne"></span></span><span class="dash"><i></i><span id="pathTwo"></span></span><span><i id="legendTable"></i><span id="tablesLegend"></span></span><span id="pinKey"><i id="legendPin"></i><span id="pinLegend"></span></span></figcaption>
+<p id="scenario"></p>
+</figure>
+<section class="lesson" aria-live="polite" aria-atomic="true">
+<div class="head"><h2 id="roleTitle"></h2><small id="units"></small></div>
+<div class="metric"><div><span class="label"><i></i><span id="first"></span></span><small id="beforeOne"></small><strong id="valOne"></strong></div><div class="meter"><div id="barOne"></div></div></div>
+<div class="metric dash"><div><span class="label"><i></i><span id="second"></span></span><small id="beforeTwo"></small><strong id="valTwo"></strong></div><div class="meter"><div id="barTwo"></div></div></div>
+<p id="callout"></p>
+<p id="reason"></p>
+<p id="stress"></p>
+<p id="checked"></p>
+<details><summary id="method"></summary><p id="how"></p><p id="proof"></p></details>
+</section>
+</article>
+<footer id="limit"></footer>
+</main>
+<script>
+'use strict';
+const data={"stock":{"tables":{"quad":{"xz":[8.0,7.4],"size":[1.5371,2.5218],"chairs":[[8.88,7.8],[8.816,6.803],[7.098,6.904],[7.181,7.942]]},"entry":{"xz":[10.7349,4.9404],"size":[1.7513,1.7513],"chairs":[[11.321,5.429],[9.746,4.076]]},"sign":{"xz":[10.035,1.04],"size":[1.7475,1.7475],"chairs":[[9.136,1.407],[10.89,0.501]]},"spice":{"xz":[4.45,4.137],"size":[1.7513,1.7513],"chairs":[[3.523,4.216],[5.297,4.101]]}},"sign":[10.226,1.561],"rat":{"oven":{"north":[18.071,[[-0.35,1.35],[-1.05,1.35],[-1.25,1.55],[-2.2,1.55],[-2.25,1.6],[-2.55,1.6],[-2.6,1.65],[-2.6,3.55],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.55,4.15],[3.1,4.7],[3.5,4.7],[3.95,5.15],[5.15,5.15],[5.75,4.55],[5.75,4.45],[7.2,3.0],[7.25,3.0],[7.3,2.95],[7.35,2.95],[7.45,2.85],[7.75,2.85],[7.8,2.8],[8.3,2.8],[9.15,1.95]]],"east":[14.999,[[-0.35,1.35],[-0.35,0.8],[-0.05,0.5],[-0.05,-0.05],[0.3,-0.4],[0.3,-1.6],[0.6,-1.9],[0.6,-3.15],[0.75,-3.3],[1.15,-3.3],[1.4,-3.55],[4.6,-3.55],[8.8,0.65]]],"sensitivity":{"both":698,"north_faster":0,"east_faster":698,"range_N_minus_E_m":[1.542,4.375]}},"PC":{"north":[28.476,[[-9.0,0.5],[-8.85,0.35],[-8.85,0.25],[-7.65,-0.95],[-7.65,-2.5],[-6.6,-3.55],[-5.35,-3.55],[-5.35,-2.6],[-4.85,-2.1],[-4.8,-2.1],[-4.75,-2.05],[-4.55,-2.05],[-4.05,-1.55],[-4.05,1.8],[-3.45,2.4],[-3.45,2.7],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.55,4.15],[3.1,4.7],[3.5,4.7],[3.95,5.15],[5.15,5.15],[5.75,4.55],[5.75,4.45],[7.2,3.0],[7.25,3.0],[7.3,2.95],[7.35,2.95],[7.4,2.9],[7.45,2.9],[7.5,2.85],[7.75,2.85],[7.8,2.8],[8.3,2.8],[9.15,1.95]]],"east":[22.391,[[-9.0,0.5],[-8.85,0.35],[-8.85,0.25],[-7.65,-0.95],[-7.65,-2.5],[-6.6,-3.55],[-2.9,-3.55],[-2.65,-3.3],[1.15,-3.3],[1.4,-3.55],[4.6,-3.55],[8.8,0.65]]],"sensitivity":{"both":698,"north_faster":0,"east_faster":698,"range_N_minus_E_m":[4.556,7.388]}},"store":{"north":[37.349,[[-4.05,-18.2],[-3.9,-18.05],[-3.9,-17.95],[-2.7,-16.75],[-2.7,-15.0],[-1.65,-13.95],[-1.65,-13.8],[-1.45,-13.6],[-1.45,-11.35],[-1.6,-11.2],[-1.6,-5.3],[-2.6,-4.3],[-2.6,-4.25],[-2.65,-4.2],[-2.65,-3.05],[-2.9,-2.8],[-2.9,-2.0],[-2.85,-1.95],[-2.85,3.3],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.55,4.15],[3.1,4.7],[3.5,4.7],[3.95,5.15],[4.65,5.15],[5.05,4.75],[5.55,4.75],[5.75,4.55],[5.75,4.45],[7.2,3.0],[7.25,3.0],[7.3,2.95],[7.35,2.95],[7.4,2.9],[7.45,2.9],[7.5,2.85],[7.75,2.85],[7.8,2.8],[8.3,2.8],[9.15,1.95]]],"east":[26.106,[[-4.05,-18.2],[-3.9,-18.05],[-3.9,-17.95],[-2.7,-16.75],[-2.7,-15.0],[-1.65,-13.95],[-1.65,-13.8],[-1.45,-13.6],[-1.45,-11.5],[-1.15,-11.2],[-1.15,-11.15],[-0.75,-10.75],[-0.75,-5.6],[0.4,-4.45],[0.6,-4.45],[0.65,-4.4],[3.75,-4.4],[8.8,0.65]]],"sensitivity":{"both":698,"north_faster":0,"east_faster":698,"range_N_minus_E_m":[9.713,12.546]}}},"chef":{"south":[21.378,[[-3.05,4.7],[-2.5,4.7],[-2.2,5.0],[-1.65,5.0],[-1.3,5.35],[3.45,5.35],[3.5,5.4],[3.6,5.4],[3.65,5.45],[3.75,5.45],[3.8,5.5],[5.6,5.5],[6.2,4.9],[6.2,3.35],[6.75,2.8],[6.8,2.8],[6.95,2.65],[7.0,2.65],[7.05,2.6],[7.15,2.6],[7.2,2.55],[7.4,2.55],[7.45,2.5],[10.15,2.5],[10.35,2.7],[10.4,2.7],[11.05,3.35],[11.45,3.35],[11.95,3.85],[11.95,3.95],[12.0,4.0],[12.0,4.1],[12.05,4.15],[12.05,4.25],[12.1,4.3],[12.1,4.45],[12.15,4.5],[12.15,4.6],[12.35,4.8],[12.35,6.8],[12.4,6.85],[12.4,7.0]]],"north":null}},"final":{"tables":{"quad":{"xz":[11.65,4.7],"size":[2.5218,1.5371],"chairs":[[12.05,3.82],[11.053,3.884],[11.154,5.602],[12.192,5.519]]},"entry":{"xz":[7.9802,7.4304],"size":[1.7513,1.7513],"chairs":[[8.74,7.361],[6.67,7.518]]},"sign":{"xz":[4.15,5.75],"size":[1.7489,1.7489],"chairs":[[3.182,5.669],[5.157,5.658]]},"spice":{"xz":[10.4,0.9],"size":[1.7513,1.7513],"chairs":[[9.473,0.979],[11.247,0.864]]}},"sign":[4.08365,6.30093],"rat":{"oven":{"north":[10.537,[[-0.35,1.35],[-1.05,1.35],[-1.25,1.55],[-2.2,1.55],[-2.25,1.6],[-2.55,1.6],[-2.6,1.65],[-2.6,3.55],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.0,4.15],[3.0,5.15]]],"east":[16.564,[[-0.35,1.35],[-0.35,0.8],[-0.05,0.5],[-0.05,-0.05],[0.3,-0.4],[0.3,-1.6],[0.6,-1.9],[0.6,-3.15],[0.75,-3.3],[1.15,-3.3],[1.4,-3.55],[2.7,-3.55],[3.5,-2.75],[3.5,-2.6],[3.7,-2.4],[3.7,-1.8],[3.8,-1.7],[3.8,0.9],[5.2,2.3],[5.2,2.45],[5.25,2.5],[5.25,3.85],[5.0,4.1],[5.0,4.2],[4.65,4.55]]],"sensitivity":{"both":733,"north_faster":733,"east_faster":0,"range_N_minus_E_m":[-8.377,-4.099]}},"PC":{"north":[20.942,[[-9.0,0.5],[-8.85,0.35],[-8.85,0.25],[-7.65,-0.95],[-7.65,-2.5],[-6.6,-3.55],[-5.35,-3.55],[-5.35,-2.6],[-4.85,-2.1],[-4.8,-2.1],[-4.75,-2.05],[-4.55,-2.05],[-4.05,-1.55],[-4.05,1.8],[-3.45,2.4],[-3.45,2.7],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.0,4.15],[3.0,5.15]]],"east":[23.956,[[-9.0,0.5],[-8.85,0.35],[-8.85,0.25],[-7.65,-0.95],[-7.65,-2.5],[-6.6,-3.55],[-2.9,-3.55],[-2.65,-3.3],[1.15,-3.3],[1.4,-3.55],[2.7,-3.55],[3.5,-2.75],[3.5,-2.65],[3.65,-2.5],[3.65,-2.45],[3.7,-2.4],[3.7,-1.8],[3.8,-1.7],[3.8,0.9],[5.2,2.3],[5.2,2.45],[5.25,2.5],[5.25,3.95],[4.65,4.55]]],"sensitivity":{"both":733,"north_faster":733,"east_faster":0,"range_N_minus_E_m":[-5.364,-1.086]}},"store":{"north":[29.815,[[-4.05,-18.2],[-3.9,-18.05],[-3.9,-17.95],[-2.7,-16.75],[-2.7,-15.0],[-1.65,-13.95],[-1.65,-13.8],[-1.45,-13.6],[-1.45,-11.35],[-1.6,-11.2],[-1.6,-5.3],[-2.6,-4.3],[-2.6,-4.25],[-2.65,-4.2],[-2.65,-3.05],[-2.9,-2.8],[-2.9,-2.0],[-2.85,-1.95],[-2.85,3.3],[-2.55,3.6],[-2.25,3.6],[-1.9,3.95],[-0.1,3.95],[-0.05,4.0],[1.6,4.0],[1.75,4.15],[2.0,4.15],[3.0,5.15]]],"east":[27.671,[[-4.05,-18.2],[-3.9,-18.05],[-3.9,-17.95],[-2.7,-16.75],[-2.7,-15.0],[-1.65,-13.95],[-1.65,-13.8],[-1.45,-13.6],[-1.45,-11.5],[-1.15,-11.2],[-1.15,-11.15],[-0.75,-10.75],[-0.75,-5.6],[0.4,-4.45],[0.6,-4.45],[0.65,-4.4],[1.85,-4.4],[3.5,-2.75],[3.5,-2.6],[3.7,-2.4],[3.7,-1.8],[3.8,-1.7],[3.8,0.9],[5.2,2.3],[5.2,2.45],[5.25,2.5],[5.25,3.95],[4.65,4.55]]],"sensitivity":{"both":733,"north_faster":19,"east_faster":714,"range_N_minus_E_m":[-0.206,4.072]}}},"chef":{"south":[19.924,[[-3.05,4.7],[2.85,4.7],[3.0,4.55],[3.1,4.55],[3.15,4.5],[3.3,4.5],[3.3,4.45],[3.4,4.45],[3.45,4.4],[5.15,4.4],[6.75,2.8],[6.8,2.8],[6.95,2.65],[7.0,2.65],[7.05,2.6],[7.15,2.6],[7.2,2.55],[7.4,2.55],[7.45,2.5],[9.0,2.5],[9.45,2.95],[9.45,3.0],[9.5,3.05],[9.5,3.1],[9.55,3.15],[9.55,3.2],[9.6,3.25],[9.6,3.3],[9.65,3.35],[9.65,5.85],[10.35,6.55],[12.1,6.55],[12.4,6.85],[12.4,7.0]]],"north":[16.768,[[-3.05,4.7],[2.85,4.7],[3.0,4.55],[3.1,4.55],[3.15,4.5],[3.3,4.5],[3.3,4.45],[3.4,4.45],[3.45,4.4],[5.65,4.4],[6.8,5.55],[6.85,5.55],[6.95,5.65],[7.0,5.65],[7.05,5.7],[7.1,5.7],[7.15,5.75],[7.3,5.75],[7.35,5.8],[9.6,5.8],[10.35,6.55],[12.1,6.55],[12.4,6.85],[12.4,7.0]]]}},"lanes":{"north":[[6.3,4.15],[6.3,5.92],[9.75,5.92],[9.75,4.15]],"south":[[6.3,4.15],[6.3,2.38],[9.75,2.38],[9.75,4.15]],"wall":[[9.75,4.15],[9.75,6.65],[12.1,6.65]]},"cage":[8.03,4.154,1.161],"angles":{"stock":{"0":{"south":20.6,"north":null},"45":{"south":21.058,"north":null},"90":{"south":20.6,"north":null},"120":{"south":21.029,"north":null},"135":{"south":21.058,"north":null}},"final":{"0":{"south":19.022,"north":16.768},"45":{"south":19.605,"north":16.768},"90":{"south":19.146,"north":16.768},"120":{"south":19.575,"north":16.768},"135":{"south":19.634,"north":16.768}}}};
+const $=id=>document.getElementById(id);
+const state={layout:'final',mode:'rat',start:'oven',trip:'alarm',lang:typeof location==='object'&&location.hash==='#en'?'en':'zh'};
+const t=(zh,en)=>state.lang==='zh'?zh:en;
+const text=(id,zh,en)=>$(id).textContent=t(zh,en);
+const name=()=>({
+  stock:t('原厅','Original'),final:t('四桌换位','Four-table shuffle'),
+  rat:t('老鼠取牌','Rat to table'),chef:t('厨师绕笼','Chef patrol'),alarm:t('去警报器','To alarm'),lane:t('绕笼近看','Cage close-up'),
+  oven:t('厨房炉前','Kitchen'),PC:t('电脑旁','Office'),store:t('储藏室炉前','Storage')
+});
+const fmt=n=>n==null?t('未找到','No path'):n.toFixed(2);
+const metrics=(a,b,c,d,labels)=>{
+  const scale=Math.max(a||0,b||0,c||0,d||0,1);
+  for(const [id,v,old] of [['One',a,c],['Two',b,d]]){
+    $('val'+id).textContent=fmt(v);
+    $('before'+id).textContent=name()[state.layout==='stock'?'final':'stock']+' '+fmt(old);
+    $('bar'+id).style.width=(v||0)/scale*100+'%';
+  }
+  $('first').textContent=$('pathOne').textContent=labels[0];
+  $('second').textContent=$('pathTwo').textContent=labels[1];
+  $('callout').className=a!=null&&a<b?'':'south';
+};
+function drawMap(current,first,second){
+  const chef=state.mode==='chef',office=!chef&&state.start==='PC',store=!chef&&state.start==='store';
+  const close=chef&&state.trip==='lane';
+  const x0=close?1.35:office?-14.7:store?-10.3:-6.8,x1=close?14.8:16.8,z0=close?-1.05:store?-19.65:chef?-5.75:-8.4,z1=close?10.15:10.9;
+  const m=720/(x1-x0),H=(z1-z0)*m,px=x=>(x-x0)*m,py=z=>(z1-z)*m;
+  const format=x=>Number(x.toFixed(2)),point=([x,z])=>format(px(x))+','+format(py(z));
+  const stuff=[],add=s=>stuff.push(s);
+  const narrow=$('plan').getBoundingClientRect().width<450;
+  const font=narrow?23:17;
+  const amber='#845221',dark='#234651',teal='#006e5e',brick='#b34122';
+  const rect=(x,z,w,h,fill,r=0,border='none',stroke=1)=>add(`<rect x="${format(px(x))}" y="${format(py(z))}" width="${format(w*m)}" height="${format(h*m)}" fill="${fill}" rx="${format(r*m)}" stroke="${border}" stroke-width="${stroke}"/>`);
+  const circle=(p,r,fill,border='none',sw=1)=>add(`<circle cx="${format(px(p[0]))}" cy="${format(py(p[1]))}" r="${format(r)}" fill="${fill}" stroke="${border}" stroke-width="${sw}"/>`);
+  const line=(pts,color,width,dash='',id='')=>add(`<path ${id?'id="'+id+'"':''} d="M${pts.map(point).join('L')}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" fill="none" ${dash?'stroke-dasharray="'+dash+'"':''}/>`);
+  const label=(x,z,value,size=font,fill=dark,halo=false,anchor='middle')=>add(`<text x="${format(px(x))}" y="${format(py(z)+.34*size)}" text-anchor="${anchor}" fill="${fill}" font-size="${size}" font-weight="650" ${halo?'paint-order="stroke" stroke="#f9faf1" stroke-width="4" stroke-linejoin="round"':''}>${value}</text>`);
+  const plate=(x,z,r=.22)=>circle([x,z],r*m,'#fff4d8',amber,1);
+  const symbol=(p,mode)=>{
+    const [x,z]=p;
+    if(mode==='sign'){
+      add(`<g id="sign" transform="translate(${point(p)})"><path d="M0 -12L12 0L0 12L-12 0Z" stroke="#fff" stroke-width="2.5" fill="#793a57"/></g>`);
+    }else{
+      circle(p,narrow?15:13,mode==='A'?dark:'#793a57','#fff',2.5);
+      label(x,z,mode,narrow?19:16,'#fff');
+    }
+  };
+  $('plan').setAttribute('viewBox','0 0 720 '+format(H));
+  add(`<title id="planTitle">${name()[state.layout]} · ${name()[state.mode]}</title><desc id="planDesc">${$('scenario').textContent} ${$('callout').textContent}</desc>`);
+  add(`<defs><pattern id="tiles" width="${m}" height="${m}" x="${px(0)}" y="${py(9)}" patternUnits="userSpaceOnUse"><path fill="none" stroke="#819896" stroke-opacity=".22" stroke-width="1.1" d="M0 ${m}V0H${m}"/></pattern></defs>`);
+  rect(-14,3,8,10,'#f5eedb');rect(-6,3,8,16,'#e8f0f4');rect(-6,-13,8,10,'#f5eedb');
+  rect(-6,9,22,6,'#faf6e9');rect(2,3,14,14,'#faf6e9');
+  for(const a of [[-14,3,8,10],[-6,3,8,16],[-6,-13,8,10],[-6,9,22,6],[2,3,14,14]])rect(...a,'url(#tiles)');
+  const wall=p=>line(p,'#31555c',4.4);
+  wall([[-6,3],[-6,9],[14.1,9],[16,7.1],[16,-11],[9.7,-11]]);wall([[8.3,-11],[2,-11]]);
+  wall([[-6,3],[-3.7,3]]);wall([[-2.3,3],[2,3],[2,-3.30]]);wall([[2,-4.70],[2,-23],[-6,-23],[-6,-4.70]]);
+  wall([[-6,-3.30],[-6,3],[-14,3],[-14,-7],[-6,-7]]);wall([[-6,-13],[-1.70,-13]]);wall([[-.30,-13],[2,-13]]);
+  for(const x of [-1.99,2.02,6.03,9.99])rect(x-.35,8.88,.70,.56,'#91a29b',.06);
+  for(const v of [[-5.82,2.77,1.47,3.20],[-5.8,-.55,1.55,2.29],[-5.81,-4.9,1.28,3.26],[.26,2.5,1.54,2.34],[.26,.12,1.54,2.32],[-3.17,-1.62,2.32,1.54],[.52,-5.65,1.28,4.4],[-5.74,-8.3,1,3.55],[-4.56,-11.74,2.4,1.01],[-3.63,-13.25,1.3,1],[-5.82,-17.5,1.05,1.62],[2.3,1.55,1.29,3.14],[-7.7,1.84,1.45,2.4],[-13.45,2.6,1.7,1.5],[-12.7,.99,1.8,1.42],[-13.5,-5.9,2.7,.89],[.02,3.94,1.8,.72],[10.99,8.15,.86,.82],[12.97,8.7,1.04,.96]])rect(...v,'#c8d3cb',.09,'#a5b5ad',1);
+  for(const v of [[.88,2.25,.74,1.01],[-5.59,-17.9,.67,.85],[-7.52,1.3,.93,1.08]])rect(...v,'#88b4b9',.08,'#41737e',1.5);
+  for(const [x,z] of [[0,7.8],[4,7.8],[5.67,-.64],[14.4,5.02],[-3.0,6.9]]){
+    for(const n of [-.92,.92])circle([x+n,z],.27*m,'#bfcac0');
+    circle([x,z],.84*m,'#d4d9c9','#a3b1a2',1.2);
+  }
+  for(const [x,z] of [[14.55,1.01],[14.55,-2.82],[10.39,-2.82]])rect(x-1.26,z+.77,2.52,1.54,'#d6dbcd',.13,'#a9b8ab');
+  for(const z of [-6,-7.3,-8.4,-9.7])for(const x of [11.65,13.67])circle([x,z],.31*m,'#bfcac0');
+  rect(11.95,-5.48,1.52,4.75,'#d7dccf',.12,'#9dab9c');
+  rect(2.25,-4.76,4.03,.94,'#c0ccc4',.08);rect(5.42,-5.1,.86,5.28,'#c0ccc4',.08);
+  for(const z of [-5.3,-6.6,-8.,-9.3])circle([6.95,z],.30*m,'#a8bcb6');
+  for(const [x,z] of [[-1.5,3.52],[1.47,-.5],[9.48,7.5],[-6.50,-5.5]])rect(x-.24,z+.24,.48,.48,'#6c8589',.08);
+  for(const [k,v] of Object.entries(current.tables)){
+    const [x,z]=v.xz,[w,h]=v.size;
+    add(`<g id="table-${k}">`);
+    for(const p of v.chairs)circle(p,.345*m,'#dfaa67',amber,1.4);
+    if(k==='quad'){
+      rect(x-w/2,z+h/2,w,h,'#efc184',.09,amber,1.8);
+      for(const dx of [-.55,.55])for(const dz of [-.38,.38]){
+        const a=w>h?[dx,dz]:[dz,dx];plate(x+a[0],z+a[1],.18);
+      }
+    }else{
+      circle([x,z],w*m/2,'#efc184',amber,1.8);
+      const [l,r]=v.chairs,theta=Math.atan2(l[1]-r[1],l[0]-r[0]);
+      for(const q of [-.43,.43])plate(x+q*Math.cos(theta),z+q*Math.sin(theta));
+    }
+    circle([x,z],.085*m,amber);
+    add('</g>');
+  }
+  const [cx,cz,cr]=data.cage;
+  circle([cx,cz],m*cr,'#e5ddf0','#725689',2);
+  label(cx,cz,t('鼠笼','Cage'),Math.min(font,m*.68),'#644c78');
+  label(x0+.62,close?9.58:9.96,name()[state.layout],font+1,dark,false,'start');
+  const scale=close?[8.55,10.55,9.45]:[9.1,14.1,9.84];
+  line([[scale[0],scale[2]],[scale[1],scale[2]]],'#365960',2.4);
+  for(const x of scale.slice(0,2))line([[x,scale[2]-.12],[x,scale[2]+.12]],'#365960',2.4);
+  label(close?11.4:11.6,close?9.5:10.36,close?t('2 米','2 m'):t('5 米','5 m'),font-3);
+  label(close?13.85:15.60,close?9.58:10.00,t('北 ↑','N ↑'),font);
+  if(!close)label(-4.93,3.61,t('北门','North'),font-1,dark,true);
+  if(!chef){
+    label(3.33,-4.97,t('东门','East'),font-1,dark,true);
+    label(store?-3.69:-2.89,store?-7.85:-6.6,t('厨房','Kitchen'),font,dark,true);
+    if(office)label(-11.04,-1.75,t('办公室','Office'),font,dark,true);
+    if(store)label(-.63,-17.03,t('储藏室','Storage'),font,dark,true);
+  }
+  if(!close)label(12.65,-1.27,t('餐厅','Dining'),font-1,dark,true);
+  if(close&&state.layout==='stock'){
+    for(const [x,z] of [[8,5.92],[9.75,4.15],[9.14,2.38]]){
+      circle([x,z],13,'#85394c','#fff',2.5);
+      for(const n of [-1,1])line([[x-.09,z-.09*n],[x+.09,z+.09*n]],'#fff',3);
+    }
+    label(5.33,1.73,t('测试线碰到桌椅','Lane meets furniture'),font,'#783147',true);
+    $('plan').innerHTML=stuff.join('');
+    return;
+  }
+  if(first)line(first[1],'#fffefa',10);
+  line(second[1],'#fffefa',10);
+  if(first)line(first[1],teal,5.6,'','northRoute');
+  line(second[1],brick,5.4,'7 9','otherRoute');
+  symbol(second[1][0],'A');
+  if(!chef){
+    for(const [route,colour] of [[first,teal],[second,brick]])circle(route[1].at(-1),5.8,colour,'#fff',2);
+    symbol(current.sign,'sign');
+  }else symbol(second[1].at(-1),'B');
+  $('plan').innerHTML=stuff.join('');
+}
+function redraw(){
+  const {layout,mode,start,lang}=state,chef=mode==='chef',moved=layout==='final',close=chef&&state.trip==='lane';
+  document.documentElement.lang=t('zh-CN','en');
+  $('lang').textContent=t('English','中文');
+  text('title','四桌换位（试验）','Four-table shuffle (test)');
+  document.title=$('title').textContent+t(' · 餐厅路线对照',' · Restaurant routes');
+  text('tag','静态路线推演','Static route study');
+  text('lead','北窗前两张圆桌，靠过道的那张可从两边踩椅上桌。预订牌和笼位每局另抽。','Two round tables sit by the north windows. Jump onto the one by the aisle from either chair. The game picks the reserved sign and cage locations separately each round.');
+  text('layoutLabel','布局','Layout');text('roleLabel','角色','Role');text('startLabel','起点','Start');
+  $('controls').setAttribute('aria-label',t('选择布局、角色和起点','Choose a layout, role and start'));
+  for(const b of document.querySelectorAll('button[data-layout],button[data-mode],button[data-start],button[data-trip]')){
+    const [k,v]=Object.entries(b.dataset)[0];
+    b.textContent=name()[v];b.setAttribute('aria-pressed',String(state[k]===v));
+  }
+  $('startGroup').hidden=chef;$('pinKey').hidden=chef;$('chefGroup').hidden=!chef;
+  text('chefLabel','路线','Route');
+  text('pinLegend','本次假设的牌位','Assumed sign spot');
+  text('tablesLegend','换位的四桌','Four table groups');
+  text('units','估算距离 · 米','Estimated metres');
+  text('method','怎样复算','How to reproduce');
+  text('limit','路线图按普通主题、餐厅刷笼、厨房门开足推演。地面距离不计跳跃、钻管和开门。长桌留在原处，若本局笼在别处，仍可练绕桌。','The route model assumes the regular theme, a dining room cage and fully open kitchen doors. Ground distances exclude jumps, tunnels and opening doors. The long table stays put. If the cage is elsewhere, you can still practise going around the tables.');
+  const cur=data[layout],prev=data[moved?'stock':'final'];
+  let first,second;
+  if(!chef){
+    const row=cur.rat[start],alt=prev.rat[start],s=row.sensitivity;
+    text('checked','另做了两次单人实测，指定预订牌在换位后的过道桌上，把鼠放在图中路线终点。普通主题踩西椅，节日主题踩东椅，都能跳上桌、叼牌跳下、走到过道放下，途中没有传送。未测叼牌回窝和计分。','Two separate in-game tests used the shuffled layout. Both fixed the sign on this table and placed the rat at a route endpoint. The rat jumped up via the west chair in the regular theme and the east chair in the holiday theme. Both times it jumped down with the sign and dropped it in the aisle without teleporting. Nest delivery and scoring were not tested.');
+    first=row.north;second=row.east;
+    const origin={oven:t('厨房微波炉前','kitchen microwave'),PC:t('办公室电脑旁','office computer'),store:t('储藏室微波炉前','storage microwave')}[start];
+    text('roleTitle','到预订牌桌旁','To the sign table');
+    metrics(first[0],second[0],alt.north[0],alt.east[0],[t('走北门','North door'),t('走东门','East door')]);
+    const n=first[0]<second[0],diff=Math.abs(first[0]-second[0]).toFixed(2);
+    text('callout',`从${origin}出发，走${n?'北':'东'}门少走 ${diff} 米。`,`From the ${origin}, the ${n?'north':'east'} door saves ${diff} m.`);
+    $('scenario').innerHTML=t(`<b>A</b> 从${origin}出发。两条路各自走到这张桌旁最近的可站处。<span>只比较预订牌抽到这张双人桌的一局。牌跟着原版抽签走，其他桌不会同时刷牌。</span>`,`<b>A</b> starts by the ${origin}. Each path ends at its nearest accessible point beside the table.<span>This example assumes the game chose this two-seat table. Only one sign spawns. Other draws can put it elsewhere.</span>`);
+    if(!moved)text('reason','放预订牌的桌子在笼子东南。东门出来沿壁炉旁斜穿，绕开笼前的椅背。切换布局，看出发地能否改变选门。','The table is southeast of the cage. The east door leads past the hearth and avoids the chairs by the cage. Switch layouts to compare starts.');
+    else if(start==='store')text('reason','从储藏室出来，东门仍略占先。若厨师正守东门，改走北门也能到桌边。','The east door still has a slight lead from storage. Take the north door if the chef is guarding the east one.');
+    else text('reason','这张桌现在靠北窗，出厨房北门后向右走。换成储藏室炉前出发，东门又更近。','The table now sits near the windows. Turn right after the north door. Start in storage and the east door becomes shorter again.');
+    const wins=n?s.north_faster:s.east_faster,edge=(n?-s.range_N_minus_E_m[1]:s.range_N_minus_E_m[0]).toFixed(2);
+    if(wins===s.both)text('stress',`两条路都能到的 ${s.both} 个地面点，逐点比较都选${n?'北':'东'}门，最小差距 ${edge} 米。`,`Across ${s.both} common endpoints, the ${n?'north':'east'} door is shorter at every point by at least ${edge} m.`);
+    else text('stress',`终点会影响选择。两条路都能到的 ${s.both} 个地面点中，${s.east_faster} 个走东门更近，${s.north_faster} 个走北门更近。`,`The endpoint matters. Of ${s.both} common spots, ${s.east_faster} favour the east door and ${s.north_faster} favour the north.`);
+    text('proof','把另一扇门暂时封住，分别求到距同一桌中心 0.98～1.30 米的地面点的最短路。图里画出各路的最短一条。逐点对照时，两路使用相同终点。','Block one door at a time and search for floor points 0.98–1.30 m from the table centre. Each line shows its shortest approach. The endpoint check then compares both doors for each identical spot.');
+  }else if(close){
+    first=[6.99,data.lanes.north];second=[6.99,data.lanes.south];
+    text('units','指定单程 · 米','One-way test lines · m');
+    text('roleTitle','从笼西走到笼东','West to east');
+    metrics(moved?6.99:null,moved?6.99:null,moved?null:6.99,moved?null:6.99,[t('笼北侧','North side'),t('笼南侧','South side')]);
+    for(const suffix of ['One','Two']){
+      if(moved)$('before'+suffix).textContent=t('原厅受阻','Blocked in original');
+      else $('val'+suffix).textContent=t('受阻','Blocked');
+    }
+    $('scenario').innerHTML=moved?t('<b>A</b> 从笼西侧走到东侧 <b>B</b>。往返都能沿同一条线走。<span>两条都是指定折线，适合先用普通鼠、再换厨师走一遍。</span>','Walk from <b>A</b> west of the cage to <b>B</b> on the east. Try each path in both directions.<span>These are fixed test lines. Compare the rat and the chef on the same route.</span>'):t('叉号标出同一宽度的路线碰到桌角或椅背的位置。<span>原厅仍可另选路线。这里仅检查新厅的两条指定折线。</span>','Crosses mark furniture blocking the same full-width test lanes.<span>Other approaches may work. This checks only the two prescribed lines.</span>');
+    text('callout',moved?'闭笼两侧的指定折线单程各长 6.99 米。':'原厅模型中，两条指定折线都碰到桌椅。',moved?'Each test line around the closed cage is 6.99 m one way.':'Furniture blocks both test lines in the model of the original layout.');
+    text('reason',moved?'向北转可走窗边，向南转可看壁炉一侧。到东侧往北走，再右转就到入口纸箱旁。':'笼北侧有四人桌，东侧紧挨入口桌的椅背。切换布局，查看两张桌子让出的过道。',moved?'Turn north for the windows or south for the hearth. At B, continue north and turn right for the entrance boxes.':'The four-seat table sits north of the cage. A chair by the entrance table narrows the east side. Switch layouts to see the space they leave.');
+    text('stress','新厅的两条折线都通过了普通和节日主题的几何检查。开笼时，门扇可能占用通路。','Both test lines clear the new layout in regular and holiday geometry. The opening cage door could still block a lane.');
+    text('proof','从 (6.30, 4.15) 沿 X 不变走到 Z＝5.92 或 2.38，再横走到 X＝9.75，最后回到 Z＝4.15。检查宽 1.08 米、高 2.44 米的方形通道，避开关笼全朝向外接圆。','Start at (6.30, 4.15). Move to Z = 5.92 or 2.38, across to X = 9.75, then back to Z = 4.15. Check a 1.08 m wide, 2.44 m high lane against a circle enclosing all closed cage angles.');
+  }else{
+    first=cur.chef.north;second=cur.chef.south;
+    text('roleTitle','绕笼去入口','Around the cage');
+    metrics(first&&first[0],second[0],prev.chef.north&&prev.chef.north[0],prev.chef.south[0],[t('绕笼北侧','North side'),t('绕笼南侧','South side')]);
+    $('scenario').innerHTML=t('<b>A</b> 从厨房北门外出发。<b>B</b> 在入口警报器的纸箱前。<span>厨师赶去入口时，鼠可能转去笼门。两条路线都只测地面接近。</span>','<b>A</b> is outside the north kitchen door. <b>B</b> is beside the boxes under the entrance alarm.<span>While the chef heads to the alarm, a rat could turn back to the cage. The paths measure the approach only.</span>');
+    if(moved){
+      text('callout','按地面网格推算，绕笼北侧去警报器前少走 3.16 米。','On the grid, the northern route to the alarm is 3.16 m shorter.');
+      text('reason','四人桌移到东边，窗边留下通道。厨师可以从北侧赶到入口，也可以绕南侧照看壁炉方向。两条路在四人桌北面汇合。','Moving the four-seat table east opens a window-side lane. Take it to reach the entrance, or circle south to watch the hearth. Both paths meet north of the four-seat table.');
+      text('stress','把笼向换成 0°、45°、90°、120°、135°，不再叠加任务点。笼北侧均为 16.77 米，南侧为 19.02～19.63 米。','With five cage angles and no extra task positions, the north route stays at 16.77 m. The south route ranges from 19.02 to 19.63 m.');
+    }else{
+      text('callout','保守网格只找到笼南侧的路线。','The conservative grid finds a route only on the south side.');
+      text('reason','原四人桌靠窗，桌角和椅背挤窄了笼北侧。先试从壁炉一侧经过，再切换布局看新通道。','The window table and chairs narrow the north side. Try the hearth side, then switch layouts to see the new lane.');
+      text('stress','按五种实际笼向重算，南侧为 20.60～21.06 米，北侧仍未找到通路。实际能否贴边挤过，要进场再试。','Across five sampled cage angles, the south route measures 20.60–21.06 m. The grid still misses a northern path. Test tight squeezes in play.');
+    }
+    text('proof','从同一起点到同一终点，分别限制厨师从 X＝8 米这条线的笼北半段或笼南半段通过。主图避开关笼任意朝向的外接圆。另以 0°、45°、90°、120°、135° 闭笼模型复算。','At X = 8 m, allow crossing only north or only south of the cage centre. The main view avoids a circle enclosing any closed cage angle. The separate check uses closed models at 0°, 45°, 90°, 120° and 135°.');
+  }
+  if(chef)text('checked','图上距离来自静态模型。实战中能否抢先到达、挡住鼠或同时守住两处，仍要由真人对局验证。','The distances come from a static model. Getting there first, intercepting a rat and covering two targets from one spot still need live playtests.');
+  text('how','5 厘米方格，斜走不能穿角。鼠宽 0.24 米，厨师宽 0.85 米。主图把原装置和可选任务摆位一同避开。桌椅按实测位置简绘，其余家具只作辨路参考。','Search a 5 cm grid with no corner cutting. Use 0.24 m for the rat and 0.85 m for the chef. The main view avoids both original and optional task positions. Table groups use measured positions. Other furnishings are landmarks.');
+  drawMap(cur,first,second);
+}
+for(const b of document.querySelectorAll('button[data-layout],button[data-mode],button[data-start],button[data-trip]'))b.addEventListener('click',()=>{Object.assign(state,b.dataset);redraw()});
+$('lang').addEventListener('click',()=>{state.lang=state.lang==='zh'?'en':'zh';redraw()});
+let narrowBefore=$('plan').getBoundingClientRect().width<450;
+window.addEventListener('resize',()=>{const now=$('plan').getBoundingClientRect().width<450;if(now!==narrowBefore){narrowBefore=now;redraw()}});
+redraw();
+</script>
+</body>
+</html>
