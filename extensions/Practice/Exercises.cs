@@ -67,9 +67,21 @@ internal static partial class Exercises
         }
     }
     internal static int Trapped => Cage ? Cage.GetRatReport().CaughtCount : 0;
-    internal static int CageCount => _latestCount;
+    // 只有课程提示、抓鼠工具和打烊挑战需要定期查询。判定即时结果时仍直接读取 Trapped。
+    internal static int CageCount
+    {
+        get
+        {
+            if (Time.time >= _nextCensus)
+            {
+                _nextCensus = Time.time + .08f;
+                _latestCount = Trapped;
+            }
+            return _latestCount;
+        }
+    }
+
     internal static Computer PracticeComputer { get; private set; }
-    internal static string LiveStatus { get; private set; }
     private static RatController Rat => Mice[0];
 
     internal static void Bind(GameManager game)
@@ -227,7 +239,6 @@ internal static partial class Exercises
             !TrainingRules.HunterCourse(course, Session.Style);
         _autoListen = course == Course.Dodge ? Time.time + 3f : 0f;
         _attempted = -1;
-        LiveStatus = "";
         GameCamera.instance.InFreeMode = false;
         if (Chef.HeldRat)
         {
@@ -785,15 +796,9 @@ internal static partial class Exercises
                 Rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(goal - Rat.FirstPersonCameraPosition.position);
             }
         }
-        if (Time.time >= _nextCensus)
-        {
-            _nextCensus = Time.time + .08f;
-            int count = _latestCount = Trapped;
-            LiveStatus = Room.Lessons.Format(open ? "cage.open" : "cage.closed", count, Room.Quick ? 3 : 4);
-        }
         if (_challenge != null && !_challenge.Finished && Application.isFocused)
         {
-            _challenge.Tick(Time.deltaTime, _latestCount);
+            _challenge.Tick(Time.deltaTime, CageCount);
             if (_challenge.Won)
                 _best = Mathf.Min(_best, _challenge.Elapsed);
             if (_challenge.Finished)

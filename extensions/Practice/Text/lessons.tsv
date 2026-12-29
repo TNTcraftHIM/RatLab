@@ -127,8 +127,6 @@ swap.body	魔术师换走了你的身体！	The Magician swapped bodies with you
 relay.won	换位成功，两只鼠都跑了！	Swap worked! Both rats escaped!
 relay.chef	厨师回来了！	The chef is back!
 actor.partner	陪练 {0}	Practice rat {0}
-cage.open	笼内 {0}  ·  门已开  ·  开锁需时 {1} 秒	{0} caged  ·  Door open  ·  Unlock time {1}s
-cage.closed	笼内 {0}  ·  门已关  ·  开锁需时 {1} 秒	{0} caged  ·  Door closed  ·  Unlock time {1}s
 tour.pill-done	安眠药已投放	Pill delivered
 tour.tape-done	录像带已播放	Tape played
 tour.missing	本局没有{0}	{0} unavailable this round
@@ -149,9 +147,9 @@ tour.bell	服务铃	Service bell
 tour.phone	电话	Phone
 tour.ring	戒指	Ring
 tour.computer	电脑	Computer
-tour.unavailable	本局没有这处点位    T 下一站    G 重排	No site this round    T Next    G Shuffle
-tour.station	{0}  ·  {1}    T 下一站    G 重排	{0}  ·  {1}    T Next    G Shuffle
-tour.clue	{0}  ·  {1}  ·  {2}    T 下一站    G 重排	{0} · {1} · {2}    T Next    G Shuffle
+tour.unavailable	本局没有这处点位	No site this round
+tour.station	{0}  ·  {1}	{0}  ·  {1}
+tour.clue	{0}  ·  {1}  ·  {2}	{0} · {1} · {2}
 annex.sorting	扩建 · 分拣间	Annex · Sorting room
 annex.rotated-stock	扩建 · 转向备货间	Annex · Rotated stockroom
 annex.rotated-office	扩建 · 转向值班室	Annex · Rotated office
