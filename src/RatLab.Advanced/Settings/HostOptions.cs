@@ -19,15 +19,13 @@ internal sealed class HostOptions
         private readonly ConfigEntry<bool> _setting;
         private readonly string _title;
         private readonly TextTable _labels;
-        private readonly bool _resetValue;
         private readonly Action<Panel> _detail;
 
         internal Option(ConfigFile config, string section, string key, string title, bool initial = true,
-            Action<Panel> detail = null, TextTable labels = null, bool? resetValue = null)
+            Action<Panel> detail = null, TextTable labels = null)
         {
             _title = title;
             _labels = labels ?? Text;
-            _resetValue = resetValue ?? initial;
             _detail = detail;
             _setting = config.Bind(section, key, initial, _labels[title]);
         }
@@ -36,7 +34,7 @@ internal sealed class HostOptions
 
         internal void Draw(Panel panel, bool reset = false)
         {
-            bool current = reset ? _resetValue : Enabled;
+            bool current = reset ? (bool)_setting.DefaultValue : Enabled;
             bool value = _detail == null ? panel.Toggle(_labels.Label(_title), current) :
                 panel.Feature(_labels, _title, current, _detail);
             if (value != Enabled)
@@ -67,8 +65,7 @@ internal sealed class HostOptions
         _slots = config.Bind("Match", "SkillSlots", DefaultSlots, Text.Format("host.slot-description", _rats.Count));
         _all = new Option(config, "Match", "FillRoles", "host.fill", false);
         _enabled = new Option(config, "Match", "Enabled", "host.enabled", detail: Roles, initial: false);
-        // 旧配置没有 Tasks 时仅在首次绑定沿用原开关。后续独立保存，手动重置时两项都关。
-        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskRules, initial: _enabled.Enabled, resetValue: false);
+        _tasks = new Option(config, "Match", "Tasks", "host.tasks", detail: TaskRules, initial: false);
         _shuffle = new Option(config, "Match", "ShuffleGoals", "host.goals", detail: SiteRange);
         _walls = new Option(config, "Match", "ShuffleWalls", "map.walls");
         _equipment = new Option(config, "Match", "ShuffleEquipment", "map.equipment");

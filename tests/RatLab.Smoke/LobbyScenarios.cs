@@ -79,6 +79,7 @@ internal static partial class Scenarios
             Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
             MatchOption("Tasks").Value = true;
         }
+        int? roleSaves = _advanced?.Config.Saves, roomSaves = _qol?.Config.Saves;
         Draw();
         Require(!guest.CustomMessagingManager.Registered(TestProtocol.Lobby) && guest.DisconnectSubscribers == 0 &&
             host.CustomMessagingManager.Registered(TestProtocol.Lobby), "a host does not inherit the prior guest registration");
@@ -87,6 +88,8 @@ internal static partial class Scenarios
         Draw();
         Time.time = 2;
         Draw();
+        Require(roleSaves == _advanced?.Config.Saves && roomSaves == _qol?.Config.Saves,
+            "background listing leaves host files alone");
         var replies = host.CustomMessagingManager.Sent;
         Require(replies.Count > 0 && replies.All(packet => packet.Channel == TestProtocol.Lobby && packet.Id == 1 &&
             packet.Delivery == NetworkDelivery.ReliableFragmentedSequenced && packet.Bytes[0] == 2 &&

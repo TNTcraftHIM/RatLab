@@ -33,7 +33,7 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
-        _settings = new HostOptions(Config);
+        Config.BindOptions(config => _settings = new HostOptions(config));
         _options = Panel.RegisterOptions(Id, HostOptions.Text, "page.advanced", _settings.Draw, new[] { Words.Names });
         Round.Started += StartMatch;
         Round.Ended += Session.EndHostMatch;

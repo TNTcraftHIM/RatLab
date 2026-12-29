@@ -70,7 +70,7 @@
 
 **餐厅变更**保留餐厅目标。扩建和桌间隔断可单开或同开。重排与这两项互斥。房主选择重排时，`RoomsPlugin.ScreenChoice` 返回 0。切回可用隔断的餐厅，原来的开洞选择重新生效。选择扩建、隔断或重排时，Rooms 核对已加载 Advanced 的 `[Match] Enabled` 和 `Tasks`。任一项开启时，房主还须通过 `Panel.AllHave("ratlab.advanced", Version)` 确认各端同版。两项均关时，地形改动不要求这份 Advanced 报告。客机以房主提议为准。
 
-**升级。** `Mode = 1` 沿用旧编号，`Room = 1` 和 `2` 仍为备货间、值班室。旧配置缺少 `Screen` 时默认为 0。联机的餐厅变更不接管抽题，[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 保留原生目标。旧的两种移铃消息已停用。旧配置若缺少 `Tasks`，[首次绑定](../src/RatLab.Advanced/Settings/HostOptions.cs)时继承 `Enabled` 的值，以后两项独立保存。
+**升级。** `Mode = 1` 沿用旧编号，`Room = 1` 和 `2` 仍为备货间、值班室。旧配置缺少 `Screen` 时默认为 0。联机的餐厅变更不接管抽题，[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 保留原生目标。旧的两种移铃消息已停用。
 
 ### 消息与编号
 
@@ -118,7 +118,7 @@
 
 ## 对局生命周期
 
-房主在「职业与任务」中分别设置职业对抗和原版任务增强。[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 首次读取没有 `Tasks` 的旧配置时，沿用当时的 `Enabled` 值。之后分别保存。全新配置与本页重置均为两项关闭。
+房主在「职业与任务」中分别设置职业对抗和原版任务增强。[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs) 独立读取 `Enabled` 和 `Tasks`，缺项默认关闭，首页恢复默认时两项都关。
 
 [Plugin.StartMatch](../src/RatLab.Advanced/Plugin.cs) 在房主的 `InitializeWorld` 结束后、原版 `LevelStartClientRpc` 初始化任务前调用 `Round.GoalsReplaced(preview: false)`。原房重组或自定义地图已接管目标时，清理旧会话，本局不建立 Advanced 会话。无需修改预设、发送额外的停用帧或等到 `Built` 才决定是否分配职业。
 

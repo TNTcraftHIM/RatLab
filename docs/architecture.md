@@ -71,7 +71,7 @@ flowchart BT
 
 ### 职业与任务如何组合
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)把职业对抗和原版任务增强分别保存在 `[Match] Enabled` 与 `Tasks`。新配置两项均关。旧配置缺少 `Tasks` 时，仅第一次绑定沿用 `Enabled` 的值，之后独立保存。下表适用于原版餐厅、扩建、重排、桌间隔断和地图确认前回退的对局。“全员同版”指房主能在开局时用 `Panel.AllHave` 确认同版 Advanced。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)把职业对抗和原版任务增强分别保存在 `[Match] Enabled` 与 `Tasks`。两个开关独立保存，缺项默认关闭。下表适用于原版餐厅、扩建、重排、桌间隔断和地图确认前回退的对局。“全员同版”指房主能在开局时用 `Panel.AllHave` 确认同版 Advanced。
 
 | 职业 | 任务 | 房主开局决策 |
 | --- | --- | --- |

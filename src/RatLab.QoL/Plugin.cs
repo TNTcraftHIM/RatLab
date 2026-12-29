@@ -20,9 +20,12 @@ public sealed class Plugin : BaseUnityPlugin
 
     private void Awake()
     {
-        RoomSize.Bind(Config);
-        _rescue = Config.Bind("Cage", "Rescue", false, Copy["rescue.description"]);
-        _sudoku = Config.Bind("Cage", "Sudoku", false, Copy["sudoku.description"]);
+        Config.BindOptions(config =>
+        {
+            RoomSize.Bind(config);
+            _rescue = config.Bind("Cage", "Rescue", false, Copy["rescue.description"]);
+            _sudoku = config.Bind("Cage", "Sudoku", false, Copy["sudoku.description"]);
+        });
         Round.Started += StartRound;
         _options = Panel.RegisterOptions(Id, Copy, "page.qol", Draw, versusOnly: false);
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);

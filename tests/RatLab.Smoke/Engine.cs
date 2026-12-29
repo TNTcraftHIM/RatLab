@@ -96,30 +96,61 @@ public static class UiProbe
 
 namespace BepInEx.Configuration
 {
-    public class ConfigEntry<T> { public T Value, DefaultValue; }
+    public class ConfigEntry<T>
+    {
+        private readonly ConfigFile _file;
+        private T _value;
+        public T DefaultValue { get; }
+        internal ConfigEntry(ConfigFile file, T value, T initial) => (_file, _value, DefaultValue) = (file, value, initial);
+        public T Value
+        {
+            get => _value;
+            set
+            {
+                if (EqualityComparer<T>.Default.Equals(_value, value))
+                    return;
+                _value = value;
+                if (_file.SaveOnConfigSet)
+                    _file.Save();
+            }
+        }
+    }
     public class ConfigDescription { public ConfigDescription(string description, object constraint) { } }
     public class AcceptableValueRange<T> { public AcceptableValueRange(T min, T max) { } }
     public class ConfigFile
     {
         public Dictionary<(string Section, string Key), object> Items = new();
         public Dictionary<(string Section, string Key), object> Saved = new();
+        private readonly List<Action> _writes = new();
+        public int Count => Items.Count;
+        public int Saves { get; private set; }
         // A second reader sees the same saved file without registering keys on the plugin's live settings.
         public ConfigFile ConfigFilePath => this;
         public bool SaveOnConfigSet = true;
         public ConfigFile() { }
         public ConfigFile(ConfigFile source, bool saveOnInit) => Saved = source.Saved;
 
-        public ConfigEntry<T> Bind<T>(string category, string key, T initial, object meta)
+        // BepInEx 5.4.23.5 ConfigFile.Bind/Save. Only model the final save per new key
+        // and changes after binding, not internal initialization events or disk I/O.
+        public void Save()
         {
-            var c = new ConfigEntry<T>
-            {
-                DefaultValue = initial,
-                Value = Saved.TryGetValue((category, key), out var stored) ? (T)stored : initial
-            };
-            Items.Add((category, key), c);
-            return c;
+            foreach (var write in _writes)
+                write();
+            Saves++;
         }
 
+        public ConfigEntry<T> Bind<T>(string category, string key, T initial, object meta)
+        {
+            var id = (category, key);
+            if (Items.TryGetValue(id, out var existing))
+                return (ConfigEntry<T>)existing;
+            var entry = new ConfigEntry<T>(this, Saved.TryGetValue(id, out var stored) ? (T)stored : initial, initial);
+            Items.Add(id, entry);
+            _writes.Add(() => Saved[id] = entry.Value);
+            if (SaveOnConfigSet)
+                Save();
+            return entry;
+        }
     }
 }
 namespace BepInEx
