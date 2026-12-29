@@ -32,7 +32,8 @@ flowchart BT
 [MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理“地图与房间 → 对局类型”。地图扩展随完整包安装。房主提议和确认餐厅地形时，通过 [`IRestaurantRules`](../src/RatLab.API/IRestaurantRules.cs) 查询 Advanced，由后者核对自己的预设与同版报告。游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
 - 原版餐厅在“原版地图增强”下选单间扩建或重排图。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
-- [餐厅重排](first-night.md#四张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。可直接选一张，也可用「随机整厅重排」在四张图中抽取。「随机」只含前五种单间扩建。[单人练习](../extensions/Practice/README.md#整张餐厅)另有「传菜回环」「书柜北廊」和「厨房南门」，三张试验图均无联机房型编号。[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)使用练习布局 7，保留原后场和长桌位置。联机 `Room = 7` 仍对应后场换房。
+- [餐厅重排](first-night.md#四张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。可直接选一张，也可用「随机整厅重排」在四张图中抽取。「随机」只含前五种单间扩建。
+- [单人练习](../extensions/Practice/README.md#整张餐厅)的布局 5～8 依次为传菜回环、书柜北廊、[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)和[四桌换位](../extensions/RatLab.Rooms/SwapDining.cs)，仅练习构建可选。后两张保留后场和长桌。四桌换位在原版抽签前成组移动桌椅、桌烛和生成点，[Tab 地图](../extensions/RatLab.Rooms/NativeReorder.cs)按桌面补画轮廓。联机 `Room = 7` 仍为后场换房，`Room = 8` 仍为前厅长桌横摆。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
 
 [餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。

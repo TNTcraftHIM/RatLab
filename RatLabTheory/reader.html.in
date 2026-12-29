@@ -120,7 +120,7 @@ footer b{font:italic bold 1.32rem Georgia,serif}
  .chapter+.chapter{border:0}
  .eyebrow{font-size:10pt}
  .eyebrow span{font-size:20pt}
- .eyebrow::after{content:"RatLabTheory   /   0.1";flex:auto;text-align:right;border-bottom:1px solid var(--rule);height:auto;background:none;font:italic 10pt Georgia,serif;letter-spacing:normal;color:var(--pine)}
+ .eyebrow::after{content:"RatLabTheory   /   0.2";flex:auto;text-align:right;border-bottom:1px solid var(--rule);height:auto;background:none;font:italic 10pt Georgia,serif;letter-spacing:normal;color:var(--pine)}
  .chapter>h2{font-size:22pt;margin:.33em 0 .55em}
  .chapter>h3{margin:.86em 0 .27em;font-size:14.3pt}
  .chapter>:is(p,ul,ol){margin:.47em 0}
@@ -130,7 +130,8 @@ footer b{font:italic bold 1.32rem Georgia,serif}
  .chapter:has(.worksheet){font-size:11pt;line-height:1.55}
  .chapter:has(.worksheet)>h2+p{font-size:11.5pt}
  .chapter>table{font-size:11.3pt;line-height:1.64}
- .chapter>table :is(td,th){padding:.38em .65em}
+ .chapter>table :is(td,th){padding:.38em .65em;text-wrap:balance}
+ .chapter>p,.chapter>blockquote>p{text-wrap:pretty}
 }
 
 #paper-index{display:none}
@@ -172,7 +173,7 @@ footer b{font:italic bold 1.32rem Georgia,serif}
 <section id="cover">
  <div class="wrap">
   <div class="cover-text">
-   <div class="issue">版本 0.1</div>
+   <div class="issue">版本 0.2</div>
    <h1>谁能赶上<br><span>下一步</span>？</h1>
    <p class="subtitle">单厨对抗的玩法与平衡白皮书</p>
   </div>
@@ -228,18 +229,18 @@ footer b{font:italic bold 1.32rem Georgia,serif}
   </svg>
   <div class="foot">
    <a class="start" href="#book">开始阅读<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20m-8-8 8 8 8-8" stroke="currentColor" stroke-width="2" fill="none"/></svg></a>
-   <div class="baseline">研究基线<b>Rat Lab v25 r9</b></div>
+   <div class="baseline">规则更新至<b>Rat Lab v40</b></div>
   </div>
  </div>
 </section>
 <section id="paper-index" aria-label="印刷目录">
  <header>
-  <div><b>目录</b><i>RatLabTheory &nbsp;/&nbsp; 0.1</i></div>
+  <div><b>目录</b><i>RatLabTheory &nbsp;/&nbsp; 0.2</i></div>
   <span>章号见正文左上角</span>
  </header>
  <p>一位厨师对一队老鼠。设计职业、地图、物品或任务时，先找双方都还能改主意的那一刻。<br>只换一种做法，看看谁赶得上、谁付了代价，再问当事人愿不愿意重来一次。</p>
  <nav aria-label="分篇与章节">@@INDEX@@</nav>
- <p class="toc-note"><strong>研究基线　Rat Lab v25 r9</strong><span>文中的试算和预测尚未经过真人胜率校准。</span></p>
+ <p class="toc-note"><strong>规则更新至　Rat Lab v40</strong><span>文中的试算和预测尚未经过真人胜率校准。</span></p>
 </section>
 <main id="book">@@PAGES@@</main>
 <footer><b>RatLabTheory</b><a href="#cover">回到封面 ↑</a></footer>

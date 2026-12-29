@@ -23,12 +23,15 @@ internal static class NativeReorder
     internal static readonly Quaternion HalfTurn = new(0, 1, 0, 0);
     internal static Vector3 Point(Vector3 p) => new(-12 - p.x, p.y, -20 - p.z);
 
-    // 传菜回环与书柜北廊仅在隔离练习提供，不占用线上房号或随机池。
+    // 布局 5～8 仅在隔离练习提供，不占用线上房号或随机池。
 #if RATLAB_PRACTICE
     internal static bool WithNorth => Layout == 6;
     internal static bool WithSouth => Layout == 7;
-    internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4 or 5 or 6 or 7;
+    internal static bool WithFourTables => Layout == 8;
+    private static bool DiningMoved => LongTableMoved || WithFourTables;
+    internal static bool Supports(int layout) => layout is >= 1 and <= 8;
 #else
+    private static bool DiningMoved => LongTableMoved;
     internal static bool Supports(int layout) => layout is 1 or 2 or 3 or 4;
 #endif
 
@@ -59,7 +62,7 @@ internal static class NativeReorder
             if (WithSouth)
                 NativeSouth.Select(_current);
 #endif
-            if (LongTableMoved)
+            if (DiningMoved)
                 SwapDining.Select(_current);
             if (BackRoomsSwapped)
             {
@@ -130,7 +133,7 @@ internal static class NativeReorder
             plan.Line(bend, end, .12f);
             plan.Line(end, south, .12f);
         }
-        if (!LongTableMoved)
+        if (!DiningMoved)
             return;
 
         // 桌根偏在椅背，桌面才是俯视轮廓。两段宴会桌合并绘制，不采样其上的物品或任务点。
@@ -143,6 +146,13 @@ internal static class NativeReorder
         plan.Outline(group.center, group.size.x, group.size.z);
         Circle(Root("ReadyTable_2p (3)").Find("table_round"));
         Circle(Root("ReadyTable_2p (4)").Find("table_round"));
+#if RATLAB_PRACTICE
+        if (WithFourTables)
+        {
+            Circle(Root("ReadyTable_2p (2)").Find("table_round"));
+            return;
+        }
+#endif
 
         // 横摆后长桌或双人桌占用了壁炉字样的右半边。把地名放到桌下方的空白处。
         plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);

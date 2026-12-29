@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BepInEx.Bootstrap;
+using HarmonyLib;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
@@ -27,6 +28,9 @@ public sealed partial class TrioProbe
     private static void ConfigureReorder()
     {
         CheckReorderReset();
+        var supports = AccessTools.Method(_rooms.GetType("RatLab.Rooms.NativeReorder", true), "Supports");
+        Require(Enumerable.Range(1, 8).All(i => (bool)supports.Invoke(null, new object[] { i }) == (i <= 4)),
+            "only layouts 1 to 4 are available in the multiplayer plugin");
         var config = Chainloader.PluginInfos["ratlab.rooms"].Instance.Config;
         if (!config.TryGetEntry<int>("Match", "Screen", out var screen))
             throw new InvalidOperationException("Missing screen preference.");
@@ -101,6 +105,8 @@ public sealed partial class TrioProbe
             FrontMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
         At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
             FrontMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
+        // Online Room 8 is still layout 2. The practice-only condiment table move never applies here.
+        At(roots.Single(o => o.name == "ReadyTable_2p (2)").transform, new(4.45f, 1.051f, 4.137f));
         At(pc.transform, BackMoved ? new(-5.215f, 1.104f, -20.85f) : new(-6.785f, 1.104f, .85f));
         if (!TasksOn)
         {

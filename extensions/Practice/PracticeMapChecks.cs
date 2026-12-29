@@ -14,7 +14,7 @@ internal static partial class RoomChecks
     private static readonly string[] HubLayouts =
     {
         "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north",
-        "reorder-south"
+        "reorder-south", "reorder-tables"
     };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
@@ -52,9 +52,12 @@ internal static partial class RoomChecks
             Vector3.Distance(pc.transform.position, terminal) < .02f && pipes == (back ? 1 : 0));
         if (layout is 4 or 5 && table)
             ReorderCentralDining($"menu round {Round.Id}", table);
+        if (layout is 0 or 8 && table)
+            ReorderFourTables($"menu round {Round.Id}", layout, table);
         Check($"restaurant {layout} has only the requested passage", NativeAnnex.Room == (layout == 5 ? 6 : 0) &&
             NativeNorth.Active == (layout == 6) && NativeReorder.WithPantry == (layout == 5) &&
             NativeReorder.WithNorth == (layout == 6) && NativeReorder.WithSouth == (layout == 7) &&
+            NativeReorder.WithFourTables == (layout == 8) &&
             Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
                 t.name == "RatLab · Pantry hatch") == (layout == 5 ? 1 : 0));
         if (layout == 6)
@@ -106,10 +109,12 @@ internal static partial class RoomChecks
                 Check("the first page still ends with the north passage", PracticeHub.Pages == 2 &&
                     PracticeHub.Page == 0 && HubRow("Lesson5", PracticeCatalog.Copy["title.reorder-north"]));
                 yield return HubKey(Key.PageDown);
-                Check("the south door is alone on page two", HubPaused && Round.Id == round &&
-                    PracticeHub.Page == 1 && PracticeHub.Index == 6 && !HubButton("Lesson1") &&
-                    HubRow("Lesson0", PracticeCatalog.Copy["title.reorder-south"], PracticeCatalog.Copy["goal.reorder-south"]));
             }
+            if (layout is 7 or 8)
+                Check($"page two focuses {id} and offers only the south door and four tables", HubPaused &&
+                    Round.Id == round && PracticeHub.Page == 1 && PracticeHub.Index == i && !HubButton("Lesson2") &&
+                    HubRow("Lesson0", PracticeCatalog.Copy["title.reorder-south"], PracticeCatalog.Copy["goal.reorder-south"]) &&
+                    HubRow("Lesson1", PracticeCatalog.Copy["title.reorder-tables"], PracticeCatalog.Copy["goal.reorder-tables"]));
             Check($"{id} has restart and side controls", PracticeTools.Count == 2 && !HubButton("Tool2") &&
                 HubRow("Tool0", PracticeTools.Label(0)) && HubRow("Tool1", PracticeTools.Label(1)));
             yield return HubTool(1);
@@ -143,6 +148,7 @@ internal static partial class RoomChecks
         }
         yield return HubSelect("sprint");
         HubFixtures(0, previous);
+        Check("leaving the four tables restores the ordinary sprint lesson", TourReady(PracticeCatalog.Current));
         yield return HubSelect("duel");
         Check("after the restaurant tour a fresh range is playable", DuelLab.Running && DuelLab.Gun &&
             DuelLab.Gun.IsSpawned && DuelLab.Gun.BulletCountVar.Value == 3 && Exercises.Chef.CanControlCharacter());

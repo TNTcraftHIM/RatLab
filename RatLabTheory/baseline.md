@@ -1,5 +1,17 @@
 # RatLabTheory · 本作机制依据
 
+## 0.2 版复核
+
+本次按 Rat Game Build 27255890 和 Rat Lab v40 核对。下面的 v25 r9 表用于复原历史试验。当前房规以[玩法手册](../docs/design.md)为准，实测和假设分开标记。
+
+| 章 | 可复算的例子 | 条件与边界 |
+| --- | --- | --- |
+| 13 | [在两扇门前抢先到位](../docs/research/room-sharing.md#绕远和抢先到门口) | 编辑器选 175 和 760，起点设为鼠窝。按格心和速度折算，未模拟玩家拦截 |
+| 15 | [原版满条、开笼和持续空腹](labs/cage-review.html) | [送笼倍率](../docs/design.md#笼内饥饿加速)按同一人的真实送笼次数计，追猎只加快笼外活鼠的自然消耗。示例假定没有补给、复活和提前结束 |
+| 16 | [职业同场](labs/draw/README.md)及[任务抽签](labs/tasks/README.md) | 只问抽到谁、揭晓什么。还需另看有没有机会用、谁先到和能否打断 |
+
+## 0.1 版研究底本
+
 底本为 Rat Lab `90cd5f7`，联机包 v25 r9（构建 `9432d05`），游戏 Build 27255890。r9 已有练习 B 的六鼠分身，随后加入固定镜面交错（`d9d2cd9`）。表内省略了 C# 路径前缀 `src/RatLab.Advanced/`。技能初值见 `Rules/Tuning.cs` 的 `Defaults`，报警等待另见 `Sentry.cs` 的 `DefaultWatchTenths`，实局取房主配置。同机记录按版本查 `docs/verification.md`。
 
 | 需要复核的机制 | 工程路径与关键符号 | 证据与局限 |
