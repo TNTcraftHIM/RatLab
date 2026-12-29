@@ -4,95 +4,93 @@ namespace RatLab.Advanced;
 
 internal static class ShepherdLanding
 {
-    private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private static readonly Collider[] Hits = new Collider[64];
 
-    internal static bool Try(ChefController chef, RatController rat, out Vector3 chefPoint, out Vector3 ratPoint)
-    {
-        chefPoint = ratPoint = default;
-        if (!chef || !rat || !chef.CharacterController || !rat.CharacterController)
-            return false;
-        var cook = chef.CharacterController;
-        var mole = rat.CharacterController;
-        // 只有拥有端执行 Move，房主不能用远端厨师的 isGrounded 判断落地。
-        if (!cook.enabled || !mole.enabled || !rat.IsGroundedVar.Value || (chef.IsOwner && !cook.isGrounded))
-            return false;
-
-        var chefBounds = cook.bounds;
-        var ratBounds = mole.bounds;
-        if (!Ground(chefBounds, out var chefFloor) || !Ground(ratBounds, out var ratFloor))
-            return false;
-        var chefSpace = new Capsule(chefBounds, ratFloor);
-        var ratSpace = new Capsule(ratBounds, chefFloor);
-        if (chefSpace.Overlaps(ratSpace) || !Fits(chefSpace, chef, rat) || !Fits(ratSpace, chef, rat))
-            return false;
-
-        // 互换脚下位置。保留各自控制器原点到脚底的偏移，不在障碍另一侧搜索候选点。
-        chefPoint = ratFloor + (cook.transform.position - Foot(chefBounds));
-        ratPoint = chefFloor + (mole.transform.position - Foot(ratBounds));
-        return true;
-    }
-
-    private static Vector3 Foot(Bounds bounds) => bounds.center - Vector3.up * bounds.extents.y;
-
-    private static bool Ground(Bounds bounds, out Vector3 point)
+    internal static bool Try(ChefController chef, Vector3 mark, out Vector3 point)
     {
         point = default;
-        if (!(bounds.extents.x > 0 && bounds.extents.y > 0 && bounds.extents.z > 0) ||
-            !(bounds.max.sqrMagnitude < float.PositiveInfinity && bounds.min.sqrMagnitude < float.PositiveInfinity))
+        if (!chef || !chef.CharacterController || !(mark.sqrMagnitude < float.PositiveInfinity))
             return false;
-        var origin = Foot(bounds) + Vector3.up * .08f;
-        if (!Physics.Raycast(origin, Vector3.down, out var hit, .18f, Walls, QueryTriggerInteraction.Ignore) ||
-            !(hit.normal.y > .75f) || (hit.collider && hit.collider.attachedRigidbody))
+        var cook = chef.CharacterController;
+        // 只有拥有端执行 Move，房主不能用远端厨师的 isGrounded 判断落地。
+        if (!cook.enabled || (chef.IsOwner && !cook.isGrounded))
+            return false;
+        var bounds = cook.bounds;
+        var size = bounds.extents;
+        var foot = bounds.center - Vector3.up * size.y;
+        if (!(size.x > 0 && size.y > 0 && size.z > 0 && size.sqrMagnitude < float.PositiveInfinity &&
+            foot.sqrMagnitude < float.PositiveInfinity) || !Ground(foot, out var origin))
+            return false;
+
+        // 桌面和桌下都可以报点。落脚高度沿用厨师脚下的地面，保留控制器原点偏移。
+        var center = new Vector3(mark.x, origin.y, mark.z);
+        var towardChef = origin - center;
+        towardChef = towardChef.sqrMagnitude > .0001f ? towardChef.normalized : Vector3.forward;
+        float distance = Mathf.Max(2.25f, chef.MaxGrabDistance + .25f);
+        // 鼠洞上沿只有 .48 米。低处报点从洞口上方查墙，高处报点从桌面上方查。
+        var sight = Vector3.up * Mathf.Clamp(mark.y - center.y + .11f, .6f, 1.45f);
+        for (int ring = 0; ring < 2; ring++)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                int yaw = ((i + 1) / 2) * (i % 2 == 0 ? -30 : 30);
+                var offset = Quaternion.Euler(0, yaw, 0) * towardChef * (distance + ring * .5f);
+                var sample = center + offset;
+                if ((sample - origin).sqrMagnitude < .25f ||
+                    Physics.Linecast(sample + sight, center + sight, out _, FieldEffects.Walls, QueryTriggerInteraction.Ignore) ||
+                    !Ground(sample, out var floor) || !Fits(chef, floor, size))
+                    continue;
+                point = floor + (cook.transform.position - foot);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool Ground(Vector3 foot, out Vector3 point)
+    {
+        point = default;
+        if (!Physics.Raycast(foot + Vector3.up * .08f, Vector3.down, out var hit, .18f,
+                FieldEffects.Walls, QueryTriggerInteraction.Ignore) ||
+            !(hit.normal.y > .75f) || !hit.collider || hit.collider.attachedRigidbody)
             return false;
         point = hit.point;
         return true;
     }
 
-    private readonly struct Capsule
+    private static bool Fits(ChefController chef, Vector3 floor, Vector3 size)
     {
-        internal readonly Vector3 Center, Extents, Bottom, Top;
-        internal readonly float Radius;
+        // 完整胶囊只给脚底接触面留缝，蹲下时也须有站起的空间。
+        size.y = Mathf.Max(.9f, size.y);
+        float radius = Mathf.Max(size.x, size.z);
+        var bottom = floor + Vector3.up * (radius + .002f);
+        var top = floor + Vector3.up * Mathf.Max(radius + .002f, 2 * size.y - radius);
+        int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, Hits, FieldEffects.Walls, QueryTriggerInteraction.Ignore);
+        if (count == Hits.Length)
+            return false;
+        for (int i = 0; i < count; i++)
+            if (Hits[i].GetComponentInParent<PlayerController>() != chef)
+                return false;
 
-        internal Capsule(Bounds body, Vector3 floor)
-        {
-            // bounds 已含世界缩放和当前姿态。保留完整半径，只在脚下留出接触面。
-            Extents = body.extents;
-            Radius = Mathf.Max(Extents.x, Extents.z);
-            Center = floor + Vector3.up * Extents.y;
-            Bottom = floor + Vector3.up * (Radius + .002f);
-            Top = floor + Vector3.up * Mathf.Max(Radius + .002f, 2 * Extents.y - Radius);
-        }
+        // 脚下中心有地也可能踩在边缘。四周都要有静止支撑。
+        var x = new Vector3(radius, 0, 0);
+        var z = Vector3.forward * radius;
+        if (!Ground(floor + x, out _) || !Ground(floor - x, out _) ||
+            !Ground(floor + z, out _) || !Ground(floor - z, out _))
+            return false;
 
-        internal bool Overlaps(Capsule other)
-        {
-            // 两根竖直胶囊轴之间的最短距离，允许不同楼层的玩家上下对齐。
-            var delta = Center - other.Center;
-            delta.y = Mathf.Max(0, Mathf.Max(Bottom.y - other.Top.y, other.Bottom.y - Top.y));
-            float reach = Radius + other.Radius;
-            return delta.sqrMagnitude < reach * reach;
-        }
-    }
-
-    private static bool Fits(Capsule body, ChefController chef, RatController rat)
-    {
-        int count = Physics.OverlapCapsuleNonAlloc(body.Bottom, body.Top, body.Radius, Hits, Walls, QueryTriggerInteraction.Ignore);
+        // 全层检查危险区和传送管的触发器，也避开正占着落点的玩家实体。
+        count = Physics.OverlapBoxNonAlloc(floor + Vector3.up * size.y, size, Hits, Quaternion.identity, ~0,
+            QueryTriggerInteraction.Collide);
         if (count == Hits.Length)
             return false;
         for (int i = 0; i < count; i++)
         {
-            var player = Hits[i].GetComponentInParent<PlayerController>();
-            if (player != chef && player != rat)
+            var hit = Hits[i];
+            if (hit.GetComponentInParent<DeathZone>() || hit.GetComponentInParent<TeleportTube>() ||
+                (!hit.isTrigger && hit.GetComponentInParent<PlayerController>() is { } player && player != chef))
                 return false;
         }
-
-        // 原版死亡区和传送管按控制器包围盒检测，触发器也要计入。
-        count = Physics.OverlapBoxNonAlloc(body.Center, body.Extents, Hits, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
-        if (count == Hits.Length)
-            return false;
-        for (int i = 0; i < count; i++)
-            if (Hits[i].TryGetComponent<DeathZone>(out _) || Hits[i].GetComponentInParent<TeleportTube>())
-                return false;
         return true;
     }
 }

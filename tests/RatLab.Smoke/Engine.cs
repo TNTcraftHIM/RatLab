@@ -56,6 +56,7 @@ public static class UiProbe
     public static Action<int[], int[]> AssignDrill;
     public static Action<ulong, ulong> NotifySwap;
     public static int SwapNotices;
+    public static int ShepherdJumps, BlockedJumps;
     public static ulong LastActor;
     public static int Echoes;
     public static readonly List<(ulong Actor, UnityEngine.Vector3 Point)> TrapMarks = new();

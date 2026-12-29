@@ -13,10 +13,10 @@ function New-ReorderLog([string]$role) {
     $p = "[Rooms17] $role r=0"
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
-    "$p channel=ratlab.rooms.7.0.0.37"
-    "$p advancedChannel=ratlab.advanced.v37"
+    "$p channel=ratlab.rooms.7.0.0.38"
+    "$p advancedChannel=ratlab.advanced.v38"
     "$p OK ten mouse jobs and seven chef styles enabled by default"
-    "$p version=0.0.37 modules=$ids rooms=$rooms"
+    "$p version=0.0.38 modules=$ids rooms=$rooms"
     for ($r=1; $r -le $matrix.Count; $r++) {
         $p = "[Rooms17] $role r=$r"
         $room = $matrix[$r-1]
@@ -112,7 +112,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
         $rows += "[Rooms17] $role r=$($matrix.Count+1) PASS checks=$checks token=$token"
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $rows
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.37
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.38
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
     if ($mode -ceq 'reorder-tasks') {
         if ($scenario -ne 10) { continue }
@@ -140,7 +140,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
             if ($brokenHost -ceq $hostLog) { throw "No mutation for $($mutation[0])." }
             Set-Content -LiteralPath "$dir/$token-host.log" -Value $brokenHost
             Set-Content -LiteralPath "$dir/$token-one.log" -Value $original.Replace($mutation[0],$mutation[1])
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.37 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.38 }
             catch { $rejected++; continue }
             throw "Accepted invalid shared placement $($mutation[1])"
         }
@@ -151,7 +151,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $badWine
         }
         try {
-            & $checker -Destination $dir -Token $token -PluginVersion 0.0.37
+            & $checker -Destination $dir -Token $token -PluginVersion 0.0.38
             throw 'Accepted a site-38 task plan on the central table.'
         } catch {
             if ($_.Exception.Message -cne 'Moved long table cannot support site 38.') { throw }
@@ -169,7 +169,7 @@ foreach ($scenario in 'reorder','reorder-all',7,8,9,10) {
         $broken = $original.Replace($errorPattern,'broken')
         if ($broken -ceq $original) { throw "No mutation for $errorPattern." }
         Set-Content -LiteralPath "$dir/$token-one.log" -Value $broken
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.37 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.38 }
         catch { $rejected++; continue }
         throw "Accepted bad record $errorPattern"
     }

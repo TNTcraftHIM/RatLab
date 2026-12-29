@@ -243,7 +243,7 @@ def validate(roles, ideas, effects=None):
     for role in roles:
         key = role["id"]
         moves = role.get("moves")
-        expected_moves = 2 if key in {"fighter", "scout", "gunslinger"} else 1
+        expected_moves = 2 if key in {"fighter", "scout", "gunslinger", "shepherd"} else 1
         if key in seen or not isinstance(moves, list) or len(moves) != expected_moves:
             raise ValueError(f"Duplicate role or wrong move count: {key}")
         seen.add(key)
@@ -276,8 +276,8 @@ def validate(roles, ideas, effects=None):
             if frequency.setdefault(resource, budget["F"]) != budget["F"]:
                 raise ValueError(f"Conflicting frequency for shared timer: {resource}")
     if not {"fighter.stamina", "fighter.escape", "scout.scan", "scout.alert",
-            "gunslinger.duel", "gunslinger.recall", "wildcard"} <= seen:
-        raise ValueError("Missing a fighter, scout or gunslinger action or wildcard in the comparison")
+            "gunslinger.duel", "gunslinger.recall", "shepherd.recruit", "shepherd.jump", "wildcard"} <= seen:
+        raise ValueError("Missing a fighter, scout, gunslinger or shepherd action or wildcard in the comparison")
     if types.keys() != referenced:
         raise ValueError(f"Unreferenced effect types: {types.keys() - referenced}")
 

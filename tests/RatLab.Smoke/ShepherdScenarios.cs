@@ -41,7 +41,7 @@ internal static partial class Scenarios
         CheckMoleReplacementRace();
         CheckConvertedJobs();
         CheckMoleReports();
-        CheckShepherdSwap();
+        CheckShepherdJump();
         CheckMoleOutline();
         CheckMoleFood();
         CheckMoleTuning();
@@ -554,7 +554,7 @@ internal static partial class Scenarios
         Draw();
         var echoes = Effects(before, EffectKind.Echo);
         Require(echoes.Length == 2 && echoes[0].Cast.X == 1 && echoes[1].Cast.X == 2 &&
-            echoes.All(e => e.Id == Chef.OwnerClientId && e.Cast.Start == Time.time + 1.5),
+            echoes.All(e => e.Id == Chef.OwnerClientId && e.Cast.Start == Time.time + 3),
             "only the shepherd receives Echo for each visible enemy");
         Require(Effects(before, EffectKind.MoleMark).Length == 0 && marks.Count == 2 &&
             marks.SequenceEqual(echoes.Select(e => (e.Cast.Actor, e.Cast.Start, e.Cast.X, e.Cast.Y, e.Cast.Z, 0f))),
@@ -600,7 +600,7 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Draw();
         Require(Last(revived).Wait == 26 && Effects(before, EffectKind.Echo).Length == 2 && marks.Count == 3 &&
-            marks[2] == (revived.NetworkObjectId, Net.ServerTime.Time + 1.5, 0f, 0f, 0f, 1f),
+            marks[2] == (revived.NetworkObjectId, Net.ServerTime.Time + 3, 0f, 0f, 0f, 1f),
             "a wall behind player colliders prevents reports while the empty scan still spends cooldown");
         Physics.Wall = false;
         Tick(Time.time + 26);
@@ -674,10 +674,10 @@ internal static partial class Scenarios
         Physics.Wall = false;
         var miss = Effects(before, EffectKind.MoleMark).Single();
         Require(miss.Id == Fighter.OwnerClientId && miss.Cast.Actor == Fighter.NetworkObjectId &&
-            miss.Cast.Start == Net.ServerTime.Time + 1.5 && miss.Cast.Yaw == 1 &&
+            miss.Cast.Start == Net.ServerTime.Time + 3 && miss.Cast.Yaw == 1 &&
             miss.Cast.X == 0 && miss.Cast.Y == 0 && miss.Cast.Z == 0 && Effects(before, EffectKind.Echo).Length == 0 &&
             Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 30,
-            "a valid empty scan sends one private miss and opens no swap");
+            "a valid empty scan sends one private miss and opens no jump");
         Time.time = reported;
         AsGuest(Fighter, messages =>
         {
@@ -778,9 +778,9 @@ internal static partial class Scenarios
             int before = Bus.Sent.Count;
             Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
             var mark = Effects(before, EffectKind.MoleMark).Single().Cast;
-            Require(mark.Actor == Fighter.NetworkObjectId && mark.Start == Net.ServerTime.Time + tenths / 10d &&
+            Require(mark.Actor == Fighter.NetworkObjectId && mark.Start == Net.ServerTime.Time + Math.Max(3, tenths / 10d) &&
                 UiProbe.EchoUntil == mark.Start && Last(Chef).BoostUntil == Net.ServerTime.Time + 3,
-                "the mole and shepherd share the configured marker deadline while swapping has its own window");
+                "both markers cover the three-second jump window and honor longer marker settings");
             PickFood(Runner, 4208, .25f).CompleteInstantInteraction(Runner);
             Tick(Time.time + .125f);
             Require(Last(Runner).Wait == 30 - saved - .125f && Last(Runner).Cooldown == 30,

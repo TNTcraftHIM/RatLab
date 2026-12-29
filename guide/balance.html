@@ -254,7 +254,7 @@ function sidebar(){
     role.id==="medium"?"每次至少扣 3 秒。剩余至少 4 秒就能立即再开。默认立即开始回充，耗尽后补到 4 秒需 0 + 4 × 3 = 12 秒，使用机会 F 取 2。":
     role.id==="scout"?"警觉不耗储备。默认主动侦察耗尽后补到 1.5 秒需 6 + 1.5 × 6 = 15 秒，使用机会 F 取 2。两招分别计算，上限取较高分。":
     role.id==="gunslinger"?"空手召回手枪，持枪发起决斗。两招独立冷却，上限取较高分。召回保留普通子弹，决斗命中才奖一发。召回失败不扣冷却。":
-    role.id==="shepherd"||role.kind==="ally"?"策反和报点分开计。沿用原设计估值，未计入报点加速、描边、透视和换位，换人频率尚未重估。":
+    role.id==="shepherd"||role.kind==="ally"?"策反、报点和报点传送分别计分。传送只计牧羊人的位移。未计入报点加速、描边和透视，换人频率尚未重估。":
     role.kind==="rat"?"入笼时只有魔术师和通灵师可用。百变鼠按当前技能判定。":"每局至多一个流派。通用工具独立比较。";
 }
 
@@ -335,7 +335,7 @@ function draw(){
   $("identity").textContent=m.id+"　·　"+m.resourceKey+"　·　"+m.tags.join(" / ");
   $("sliders").replaceChildren(...(m.delegates?[]:Object.keys(Budget.factors).map(k=>{
     const t=el("label",k+" · "+Budget.factors[k]);
-    const caption=n=>r.id==="shepherd"&&k==="F"&&n===0?"0  沿用原估值":n+"  "+levels[k][n];
+    const caption=n=>m.id==="shepherd.recruit"&&k==="F"&&n===0?"0  沿用原估值":n+"  "+levels[k][n];
     const control=slider(Budget.factors[k],m.budget[k],0,2,n=>{Budget.adjust(r,m,k,n);results()},caption);
     t.append(control.output,control.input); return t;
   })));

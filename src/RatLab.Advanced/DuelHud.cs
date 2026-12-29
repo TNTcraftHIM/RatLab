@@ -1,6 +1,7 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
@@ -124,5 +125,78 @@ internal static partial class NativeHud
         };
         HudArt.Set(_duelHint, hint);
         return duel.Phase;
+    }
+}
+
+/// <summary>只画起手选人的最大偏角。远处还受横向距离限制，提示不探测鼠或遮挡。</summary>
+internal sealed class ChallengeRing : Graphic
+{
+    private static ChallengeRing _ring;
+
+    internal static void Hide() => HudArt.Visible(_ring, false);
+
+    internal static void Draw(GameScreen screen, ChefController chef)
+    {
+        var rig = GameCamera.instance;
+        if (!chef || ChefChoice.Pending || Duel.State.Phase != DuelPhase.None || Exile.State.Kind != ExileKind.None ||
+            !rig || !rig.Cam || !rig.Cam.isActiveAndEnabled || !chef.CanControlCharacter() || chef.IsBotVar.Value ||
+            !chef.CharacterController || !chef.CharacterController.enabled || !chef.CameraPositionTransform ||
+            !screen.CrosshairImage || !screen.CrosshairImage.isActiveAndEnabled || !InputController.instance)
+        {
+            Hide();
+            return;
+        }
+
+        // 原版准星靠近交互物会变大。只跟随同一个视口中心，按实际垂直视角换算到画布。
+        var cam = rig.Cam;
+        var canvas = GameCanvas.instance.MyCanvas;
+        if (!canvas || !canvas.isActiveAndEnabled || canvas.scaleFactor <= 0f ||
+            cam.pixelHeight <= 0 || cam.fieldOfView is <= 0f or >= 180f)
+        {
+            Hide();
+            return;
+        }
+        float diameter = cam.pixelHeight / canvas.scaleFactor * DuelAim.AssistSlope /
+            Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad);
+        if (!_ring || _ring.transform.parent != screen.transform)
+        {
+            HudArt.DestroyOwned(_ring);
+            var root = HudArt.Rect(screen.transform, "RatLab Challenge Ring", HudArt.Mid, 0, 0, diameter, diameter);
+            _ring = root.gameObject.AddComponent<ChallengeRing>();
+            _ring.raycastTarget = false;
+        }
+        var rect = _ring.rectTransform;
+        var center = cam.rect.center;
+        if (rect.anchorMin != center)
+            rect.anchorMin = rect.anchorMax = center;
+        if (rect.sizeDelta.x != diameter)
+            rect.sizeDelta = Vector2.one * diameter;
+        HudArt.Visible(_ring, true);
+    }
+
+    // 仅在改尺寸或重新显示时重建细环。内外各一条透明渐变，保留中心的原版准星。
+    protected override void OnPopulateMesh(VertexHelper mesh)
+    {
+        mesh.Clear();
+        const int segments = 48;
+        float radius = rectTransform.rect.height * .5f;
+        var line = new Color32(255, 242, 219, 172);
+        var edge = new Color32(25, 17, 15, 0);
+        for (int i = 0; i <= segments; i++)
+        {
+            float angle = 2f * Mathf.PI * i / segments;
+            var point = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            mesh.AddVert(point * .93f, edge, Vector2.zero);
+            mesh.AddVert(point * .98f, line, Vector2.zero);
+            mesh.AddVert(point * 1.02f, line, Vector2.zero);
+            mesh.AddVert(point * 1.07f, edge, Vector2.zero);
+            if (i == 0)
+                continue;
+            for (int j = i * 4; j < i * 4 + 3; j++)
+            {
+                mesh.AddTriangle(j - 4, j, j + 1);
+                mesh.AddTriangle(j - 4, j + 1, j - 3);
+            }
+        }
     }
 }

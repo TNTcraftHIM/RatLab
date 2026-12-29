@@ -1,0 +1,420 @@
+using System;
+using System.Linq;
+using RatLab.Advanced;
+using UnityEngine;
+
+internal static partial class Scenarios
+{
+    private static void CheckShepherdJump()
+    {
+        bool floor = UiProbe.AllowSceneEffect;
+        var camera = GameCamera.instance.Cam.transform;
+        var angles = camera.eulerAngles;
+        double offset = Net.ServerTime.Offset;
+        try
+        {
+            UiProbe.AllowSceneEffect = true;
+            camera.eulerAngles = default;
+            Net.ServerTime.Offset = 9.5;
+            CheckLocalShepherdJump();
+            Net.ServerTime.Offset = 0;
+            CheckJumpSelection();
+            CheckJumpWindows();
+            CheckRemoteShepherdJump();
+            CheckJumpExpiry();
+        }
+        finally
+        {
+            Net.ServerTime.Offset = offset;
+            camera.eulerAngles = angles;
+            UiProbe.AllowSceneEffect = floor;
+            Physics.Wall = false;
+            Physics.LandingObstacle = null;
+            Physics.LandingZones = Array.Empty<Collider>();
+        }
+    }
+
+    private static void PrepareJump(bool localChef = true)
+    {
+        ShepherdRound(3, localChef);
+        Recruit(Runner);
+        Chef.CharacterController.WorldExtents = new Vector3(.35f, .9f, .35f);
+        Chef.CharacterController.transform.position = new Vector3(0, 0, -2);
+        Runner.FirstPersonCameraPosition.position = Runner.CharacterController.transform.position = Vector3.zero;
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, 8);
+        Scout.CharacterController.transform.position = new Vector3(0, 0, -5);
+        Require(Last(Chef).BoostUntil == 0, "recruitment alone never opens a jump");
+    }
+
+    private static void PingForJump()
+    {
+        if (Runner.IsOwner)
+        {
+            InputController.instance.taunt = true;
+            Draw();
+        }
+        else
+            Bus.Inject(Runner.OwnerClientId, ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f }));
+    }
+
+    private static void CheckJumpPose(Vector3 point, Vector3 mark)
+    {
+        var body = Chef.CharacterController.transform;
+        var facing = mark - point;
+        facing.y = 0;
+        Require(body.position == point && Chef.Visuals.position == point && body.rotation * Vector3.forward == facing.normalized &&
+            Chef.LeftArmRigidbody.position == Chef.ArmTargets.Left && Chef.RightArmRigidbody.position == Chef.ArmTargets.Right,
+            "the chef's body, visuals and hands land together facing the fixed ping");
+    }
+
+    private static void CheckLocalShepherdJump()
+    {
+        PrepareJump();
+        var view = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f });
+        Bus.Inject(Fighter.OwnerClientId, view);
+        Require(Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 0, "a teammate cannot report on behalf of the mole");
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, -3);
+        int echoes = UiProbe.Echoes;
+        PingForJump();
+        PressShift();
+        Require(Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 30 && UiProbe.Echoes == echoes && Chef.Teleports == 0,
+            "an empty report spends its cooldown without enabling the chef's jump");
+
+        Tick(Mathf.CeilToInt(Time.time) + 30);
+        float start = Time.time;
+        double until = Net.ServerTime.Time + 3;
+        Fighter.CharacterController.transform.position = new Vector3(0, 0, 8);
+        var mark = Scout.CharacterController.transform.position = new Vector3(5, 0, 8);
+        var item = CarryForMove(Runner, 4714, sign: true);
+        int sent = Bus.Sent.Count;
+        PingForJump();
+        Require(UiProbe.Echoes == echoes + 2 && UiProbe.EchoUntil == until && Last(Chef).BoostUntil == until &&
+            Last(Runner).Wait == 30 && Game.RatControllers.All(rat => Last(rat).BoostUntil == 0) &&
+            Effects(sent, EffectKind.MoleMark).All(e => e.Cast.Start == until && e.Id == Runner.OwnerClientId),
+            "all pings cover the same three server seconds while only the chef gets the jump window");
+        Chef.CharacterController.isGrounded = false;
+        Tick(start + .5f);
+        int blocked = UiProbe.BlockedJumps;
+        PressShift();
+        Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == blocked + 1 && Last(Chef).BoostUntil == until,
+            "a missing foothold tells the local chef to retry without closing the window");
+        Chef.CharacterController.isGrounded = true;
+        Tick(start + 2.5f);
+        PingForJump();
+        Require(Last(Chef).BoostUntil == until && UiProbe.Echoes == echoes + 2,
+            "a report retried during cooldown cannot refresh the stored points or deadline");
+
+        // Fighter was nearest at report time. The chef moved and is now nearest Scout's former position.
+        var home = Runner.CharacterController.transform.position = new Vector3(-6, 0, 2);
+        item.transform.position = home + item.holdOffset;
+        Chef.CharacterController.transform.position = new Vector3(11, 0, 8);
+        Fighter.CharacterController.transform.position = new Vector3(10, 0, 8);
+        Scout.CharacterController.transform.position = new Vector3(-20);
+        Scout.NetworkObjectId += 900;
+        var look = Chef.CameraPositionTransform.localRotation = Quaternion.Euler(18, 0, 0);
+        Tick(start + 2.875f);
+        int jumps = UiProbe.ShepherdJumps;
+        PressShift();
+        PressShift();
+        Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == jumps + 1 && Chef.CameraPositionTransform.localRotation.Equals(look) &&
+            Effects(sent, EffectKind.ShepherdJump).Length == 0, "a local jump preserves pitch, consumes one chance and sends no cast");
+        CheckJumpPose(new Vector3(7.25f, 0, 8), mark);
+        Require(Runner.Teleports == 0 && Runner.CharacterController.transform.position == home &&
+            Runner.HeldObject == item && item.HeldBy == Runner && item.OwnerClientId == Runner.OwnerClientId &&
+            item.Drops == 0 && item.Alignments == 0 && item.transform.position == home + item.holdOffset,
+            "reporting and jumping preserve the mole's own position and held item");
+        Require(Last(Chef) is { BoostUntil: 0, Wait: 0, Cooldown: 0 } &&
+            Last(Runner) is { Job: Job.Mole, Wait: 27.125f, Cooldown: 30 } && Runner.pickup.boxes == 0,
+            "the jump clears only its window and preserves allegiance, the original report cooldown and cage score");
+    }
+
+    private static void CheckJumpSelection()
+    {
+        PrepareJump();
+        Fighter.CharacterController.transform.position = new Vector3(0, 1.2f, 6);
+        var lower = Scout.CharacterController.transform.position = new Vector3(0, 0, 6.0625f);
+        Chef.CharacterController.transform.position = Vector3.zero;
+        PingForJump();
+        PressShift();
+        CheckJumpPose(new Vector3(0, 0, 3.8125f), lower);
+
+        foreach (bool blocked in new[] { false, true })
+        {
+            PrepareJump();
+            var first = Fighter.CharacterController.transform.position = new Vector3(-4, 0, 7);
+            var second = Scout.CharacterController.transform.position = new Vector3(4, .75f, 7);
+            var origin = Chef.CharacterController.transform.position = new Vector3(-4, 0, 0);
+            if (!blocked)
+            {
+                second.y = 0;
+                Scout.CharacterController.transform.position = second;
+                Fighter.NetworkObjectId += 900;
+                origin = Chef.CharacterController.transform.position = Vector3.zero;
+            }
+            PingForJump();
+            if (blocked)
+                Physics.LandingObstacle = new Bounds { center = first + Vector3.up, extents = new Vector3(3.2f, 1, 3.2f) };
+            PressShift();
+            Physics.LandingObstacle = null;
+            var floor = new Vector3(second.x, 0, second.z);
+            Require(Chef.Teleports == 1 && Last(Chef).BoostUntil == 0, blocked ?
+                "a blocked nearest point falls back to a safe floor beside the more distant elevated ping" :
+                "equal distances use the lower original body id regardless of report order");
+            CheckJumpPose(floor + (origin - floor).normalized * 2.25f, second);
+        }
+
+        PrepareJump();
+        var mark = Fighter.CharacterController.transform.position;
+        PingForJump();
+        var front = mark - Vector3.forward * 2.25f;
+        Physics.LandingZones = new[] { new Collider { Parent = Scout, bounds = new Bounds { center = front + Vector3.up,
+            extents = new Vector3(.2f, .25f, .2f) } } };
+        PressShift();
+        Physics.LandingZones = Array.Empty<Collider>();
+        var landing = Chef.CharacterController.transform.position;
+        Require(Chef.Teleports == 1 && landing != front && Almost(Vector3.Distance(landing, mark), 2.25f),
+            "an occupied first foothold makes the chef use another angle outside grabbing distance");
+        CheckJumpPose(landing, mark);
+    }
+
+    private static void CheckJumpWindows()
+    {
+        var input = InputController.instance;
+        var move = input.Move;
+        foreach (bool shortWindow in new[] { true, false })
+        {
+            OpenWithSkills(() => PrepareJump(), (nameof(Tuning.MoleSwapTenths), shortWindow ? 10 : 100),
+                (nameof(Tuning.MoleBoost), shortWindow ? 0 : 80));
+            float start = Time.time;
+            int sent = Bus.Sent.Count;
+            PingForJump();
+            Require(Last(Chef).BoostUntil == start + (shortWindow ? 1 : 10) &&
+                UiProbe.EchoUntil == start + (shortWindow ? 3 : 10) &&
+                Effects(sent, EffectKind.MoleMark).Single().Cast.Start == UiProbe.EchoUntil,
+                "both markers last at least three seconds and cover longer jump windows");
+            input.Move = new Vector3(0, 1);
+            Chef.CharacterController.velocity = Vector3.forward * 2;
+            Chef.PhysicsTick();
+            Require(Almost(Chef.WalkDuringStep, Chef.Acceleration * (shortWindow ? 1 : 1.8f)),
+                "the independent approach boost keeps its configured value");
+            Tick(start + (shortWindow ? 1 : 9.9375f));
+            PressShift();
+            Require(Chef.Teleports == (shortWindow ? 0 : 1) && Runner.Teleports == 0 && Last(Chef).BoostUntil == 0,
+                "the one-second window closes before its marker while a long window stays usable near ten seconds");
+        }
+        input.Move = move;
+
+        foreach (bool miss in new[] { false, true })
+        {
+            OpenWithSkills(() => PrepareJump(), (nameof(Tuning.MoleSwapTenths), 100), (nameof(Tuning.ChefCd), 5));
+            PingForJump();
+            Tick(Time.time + 5);
+            var next = Fighter.CharacterController.transform.position = new Vector3(4, 0, miss ? -8 : 8);
+            PingForJump();
+            Require(Last(Chef).BoostUntil == (miss ? 0 : Time.time + 10), "a fresh report replaces the old grant even on a miss");
+            PressShift();
+            Require(Chef.Teleports == (miss ? 0 : 1), "a second report removes all old target coordinates");
+            if (!miss)
+                CheckJumpPose(next + (new Vector3(0, 0, -2) - next).normalized * 2.25f, next);
+        }
+    }
+
+    private static void CheckRemoteShepherdJump()
+    {
+        PrepareJump(localChef: false);
+        byte[] beforeReport = Snapshot(Chef);
+        float start = Time.time;
+        double until = Net.ServerTime.Time + 3;
+        var mark = Fighter.CharacterController.transform.position;
+        Chef.CharacterController.transform.position = new Vector3(-6, 0, 8);
+        int sent = Bus.Sent.Count;
+        PingForJump();
+        var open = Snapshot(Chef);
+        var echo = Effects(sent, EffectKind.Echo).Single();
+        Require(echo.Id == Chef.OwnerClientId && echo.Cast.Start == until && Last(Chef).BoostUntil == until &&
+            Last(Chef).MoleOwnerPlusOne == 1, "the guest chef receives one private jump window for the host mole's report");
+        var meal = PickFood(Runner, 4718, .25f, instant: false);
+        var item = meal.PickupInteractable;
+        var home = Runner.CharacterController.transform.position;
+        var actions = UiProbe.Interactables;
+        var action = new EmergencyInteractable();
+        action.IsActivatedVar.Value = true;
+        UiProbe.Interactables = new Interactable[] { action, meal };
+        Request(Fighter.OwnerClientId, 0);
+        var cheese = Chef.HoldCheese(4716);
+        Request(Chef.OwnerClientId, 0);
+        cheese.Drop(Chef);
+        Fighter.Grab(Chef);
+        Request(Chef.OwnerClientId, 0);
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        action.StartInteract(Chef);
+        Request(Chef.OwnerClientId, 0);
+        Require(action.IsTimingVar.Value && Effects(sent, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == until,
+            "other rats, occupied hands and active chef interactions cannot request or consume a jump");
+        action.StopInteract(Chef);
+
+        byte[] Blocked(string reason)
+        {
+            int before = Bus.Sent.Count;
+            Request(Chef.OwnerClientId, 0);
+            var message = Effects(before, EffectKind.ShepherdJump).Single();
+            Require(message.Id == Chef.OwnerClientId && message.Cast.Actor == Chef.NetworkObjectId &&
+                message.Cast.Start == until && message.Cast.Yaw == -1 && message.Cast.X == 0 &&
+                message.Cast.Y == 0 && message.Cast.Z == 0 && Decode<Frame>(Snapshot(Chef)).BoostUntil == until &&
+                Chef.Teleports == 0 && Runner.Teleports == 0 && item.Drops == 0, reason);
+            return message.Bytes;
+        }
+
+        UiProbe.AllowSceneEffect = false;
+        var blocked = Blocked("missing ground sends a private failure without consuming the window");
+        UiProbe.AllowSceneEffect = true;
+        Physics.Wall = true;
+        Blocked("a solid barrier blocks every sightline to the ping");
+        Physics.Wall = false;
+        Physics.LandingObstacle = new Bounds { center = mark + Vector3.up * 1.65f, extents = new Vector3(3.2f, .05f, 3.2f) };
+        Blocked("a low ceiling over both rings leaves no standing room");
+        Physics.LandingObstacle = null;
+        foreach (var zone in new Component[] { new DeathZone(), new TeleportTube() })
+        {
+            Physics.LandingZones = new[] { new Collider { Parent = zone, isTrigger = true,
+                bounds = new Bounds { center = mark + Vector3.up, extents = new Vector3(3.2f, 2, 3.2f) } } };
+            Blocked("a " + zone.GetType().Name + " trigger prevents landing on both rings");
+        }
+        Physics.LandingZones = Array.Empty<Collider>();
+        Tick(start + .5f);
+        var point = new Vector3(-2.25f, 0, 8);
+        meal.StartInteract(Runner);
+        meal.Advance(.75f);
+        sent = Bus.Sent.Count;
+        Request(Chef.OwnerClientId, 0);
+        var closed = Snapshot(Chef);
+        Request(Chef.OwnerClientId, 0);
+        var landing = Effects(sent, EffectKind.ShepherdJump).Single();
+        Require(landing.Id == Chef.OwnerClientId && landing.Cast.Actor == Chef.NetworkObjectId && landing.Cast.Start == until &&
+            new Vector3(landing.Cast.X, landing.Cast.Y, landing.Cast.Z) == point && landing.Cast.Yaw == 90 &&
+            Chef.Teleports == 0 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 29.5f,
+            "one successful retry targets the remote chef alone and closes the window on the host");
+        Require(Runner.Teleports == 0 && Runner.CharacterController.transform.position == home &&
+            item.HeldBy == Runner && Runner.HeldObject == item && item.Drops == 0 && meal.IsTimingVar.Value &&
+            meal.InteractingPlayer == Runner && meal.FillAmountVar.Value == .5f,
+            "a jump cannot move, interrupt or disarm the reporting mole during a meal");
+        meal.StopInteract(Runner);
+        UiProbe.Interactables = actions;
+
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(Scout.OwnerClientId, open);
+            messages.Inject(0, echo.Bytes);
+            PressShift();
+            Require(messages.Sent.Count == 0, "neither a peer frame nor a genuine marker grants a jump");
+            messages.Inject(0, open);
+            var held = Chef.HoldCheese(4717);
+            PressShift();
+            DropAsGuest(held, Chef);
+            Require(messages.Sent.Count == 0, "a guest holding an item cannot request a jump");
+            PressShift();
+            var request = messages.Sent.Single();
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
+                request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) && Chef.Teleports == 0,
+                "guest Shift sends only the usual action and cannot choose a destination");
+            int failures = UiProbe.BlockedJumps, successes = UiProbe.ShepherdJumps;
+            messages.Inject(0, blocked);
+            Require(UiProbe.BlockedJumps == failures + 1 && Chef.Teleports == 0, "a blocked reply allows another attempt");
+            PressShift();
+            Require(messages.Sent.Count == 2, "the same window permits a retry after obstruction");
+            messages.Inject(Scout.OwnerClientId, landing.Bytes);
+            messages.Inject(0, landing.Bytes, TestProtocol.PreviousChannel);
+            foreach (var (offset, value) in new[] { (24, float.NaN), (36, -1f), (36, -2f), (36, 360f), (36, float.PositiveInfinity) })
+            {
+                var malformed = (byte[])landing.Bytes.Clone();
+                BitConverter.GetBytes(value).CopyTo(malformed, offset);
+                messages.Inject(0, malformed);
+            }
+            var stale = (byte[])landing.Bytes.Clone();
+            BitConverter.GetBytes(until - 1).CopyTo(stale, 16);
+            messages.Inject(0, stale);
+            Chef.NetworkObjectId++;
+            messages.Inject(0, landing.Bytes);
+            Chef.NetworkObjectId--;
+            Require(Chef.Teleports == 0 && UiProbe.BlockedJumps == failures + 1 && UiProbe.ShepherdJumps == successes,
+                "a peer, old channel, invalid coordinates, bad yaw, stale window or different body cannot consume the jump");
+            messages.Inject(0, landing.Bytes);
+            CheckJumpPose(point, mark);
+            messages.Inject(0, landing.Bytes);
+            messages.Inject(0, closed);
+            messages.Inject(0, open);
+            messages.Inject(0, landing.Bytes);
+            PressShift();
+            Require(Chef.Teleports == 1 && UiProbe.ShepherdJumps == successes + 1 &&
+                Runner.Teleports == 0 && messages.Sent.Count == 2, "neither duplicate nor replayed messages can jump again");
+        }, beforeReport);
+
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            messages.Inject(0, closed);
+            messages.Inject(0, open);
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous, "a revoked window cannot be revived by replaying its grant and landing");
+        }, open);
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            var held = Chef.HoldCheese(4719);
+            messages.Inject(0, landing.Bytes);
+            DropAsGuest(held, Chef);
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous, "a late pickup prevents transport even if the landing is replayed after dropping it");
+        }, open);
+        AsGuest(Chef, messages =>
+        {
+            int previous = Chef.Teleports;
+            Chef.NetworkManager.ServerTime.Offset = 4;
+            messages.Inject(0, landing.Bytes);
+            messages.Inject(0, landing.Bytes);
+            Require(Chef.Teleports == previous + 1, "a server-approved landing can arrive late exactly once");
+        }, open);
+    }
+
+    private static void CheckJumpExpiry()
+    {
+        PrepareJump(localChef: false);
+        PingForJump();
+        byte[] open = Snapshot(Chef);
+        int before = Bus.Sent.Count;
+        Tick(Time.time + 3);
+        Request(Chef.OwnerClientId, 0);
+        Require(Effects(before, EffectKind.ShepherdJump).Length == 0 && Last(Chef).BoostUntil == 0 && Last(Runner).Wait == 27,
+            "the server rejects an input exactly three seconds after the report without refunding it");
+        AsGuest(Chef, messages =>
+        {
+            PressShift();
+            Require(messages.Sent.Count == 0 && Chef.Teleports == 0,
+                "a newly received but already expired frame cannot reopen guest Shift");
+        }, open);
+
+        foreach (bool chef in new[] { true, false })
+        {
+            PrepareJump(localChef: false);
+            PingForJump();
+            int start = Bus.Sent.Count;
+            PlayerController actor = chef ? Chef : Runner;
+            actor.NetworkObjectId += 900;
+            Request(Chef.OwnerClientId, 0);
+            Tick(Time.time + .5f);
+            Require(Last(Chef).BoostUntil == 0 && Runner.Teleports == 0 && Effects(start, EffectKind.ShepherdJump).Length == 0,
+                "a replacement body cannot inherit a jump from the original " + actor.GetType().Name);
+        }
+        PrepareJump(localChef: false);
+        PingForJump();
+        int sent = Bus.Sent.Count;
+        Runner.RatStateVar.Value = RatController.RatState.Dead;
+        Request(Chef.OwnerClientId, 0);
+        Tick(Time.time + .125f);
+        Recruit(Fighter);
+        Request(Chef.OwnerClientId, 0);
+        Require(Effects(sent, EffectKind.ShepherdJump).Length == 0 && Runner.Teleports == 0 && Fighter.Teleports == 0 &&
+            Last(Chef).BoostUntil == 0 && Last(Fighter).Wait == 29.875f,
+            "a dead mole and its replacement cannot spend the old report while its cooldown survives");
+    }
+}

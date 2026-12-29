@@ -9,7 +9,7 @@ internal static class DuelAim
     private const float Range = 100f;
     private const float MinFacing = .7f;
     private const float AssistRadius = .22f;
-    private static readonly float AssistSlope = Mathf.Tan(2f * Mathf.Deg2Rad);
+    internal static readonly float AssistSlope = Mathf.Tan(2f * Mathf.Deg2Rad);
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage", "SmellovisionHighlight");
     private static readonly RaycastHit[] Hits = new RaycastHit[128];
     private static readonly RaycastHit[] Candidates = new RaycastHit[Hits.Length];

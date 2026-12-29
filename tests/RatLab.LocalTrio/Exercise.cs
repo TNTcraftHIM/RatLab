@@ -103,11 +103,11 @@ public sealed partial class TrioProbe
             _badPacket |= !ok;
             Log($"report bytes=32 epoch={e} sender={sender} actor={U(4)} yaw={F(12):F3} pitch={F(16):F3} distance={F(20):F3} fov={F(24):F3} aspect={F(28):F3} valid={ok}");
         }
-        else if (I(4) == EchoKind)
+        else if (I(4) is EchoKind or JumpKind)
         {
             _echoes++;
             _badPacket = true;
-            Log("unexpected guest echo");
+            Log($"unexpected guest effect kind={I(4)}");
         }
         else if (_marks && I(4) == MoleMarkKind)
             ReceivedMark(sender, e, U(8), BitConverter.ToDouble(data, p + 16),
@@ -226,10 +226,10 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v37 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v38 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 && (double)Read(State, "GunRecallUntil") == 0 &&
-            (byte)Read(Read(State, "Tuning"), "GunRecallCd") == 90 &&
+            (byte)Read(Read(State, "Tuning"), "GunRecallCd") == 90 && (byte)Read(Read(State, "Tuning"), "MoleSwapTenths") == 30 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");
         var seats = Roles.Select(role => Data(role, "seat").Split('|')).ToArray();
@@ -391,7 +391,7 @@ public sealed partial class TrioProbe
             var pin = Pin();
             float error = Vector3.Distance(pin.WorldPos, Body(_actor));
             Log($"Echo id={pin.Id} error={error:F4} maxTime={pin.MaxTime:F3}");
-            Require("only observed rat marked on chef", error < .12f && pin.MaxTime is > 0 and <= 1.55f);
+            Require("only observed rat marked on chef", error < .12f && pin.MaxTime is > 2.5f and <= MarkSeconds);
         }
         else if (Shell)
         {

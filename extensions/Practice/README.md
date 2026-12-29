@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v37 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
+下文按 v38 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -68,7 +68,9 @@
 
 **联机枪手**　空手按冲刺键召回原枪，成功才计冷却，默认 90 秒，房主可调。持枪时瞄准真人鼠再按冲刺键发起决斗。召回和决斗分别计时。单人试射只对电脑陪练开放。
 
-**联机放逐者**空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。
+**联机放逐者**　空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。
+
+**联机选目标**　持枪发起决斗或空手发起放逐时，准星周围的小圈表示近处的最大选人范围。正中准星的鼠优先，距离越远越要瞄准中心。召枪和开火不显示小圈，子弹仍按准星中心判定。单人试射直接进入靶场，不用先选人。
 
 **试 v29 的职业操作**
 
@@ -254,8 +256,8 @@
 - **守望者 · 折返**　机器厨师还在时，先放下手里的东西或鼠，再按 **左 Shift**。机器停下，警戒结束。读条 **0.8 秒**，落地后按 **E** 尝试抓鼠。读条期间拿起东西或落点被挡会取消折返。冷却从放出机器时开始。
 - **隐行者**　空手按左 Shift 或手柄 RT，经过 **1.5 秒**隐身。隐身不限时，完全隐身后脚步和心跳静音。再按一次技能键或按交互键（默认 E），经过 **1.5 秒**显形。完全显形时可以抓鼠，同时开始 **1 秒短冲**和 **8 秒冷却**。用交互键显形时，再按一次才会抓鼠或拿物。隐身和显形分别有两声、三声定位铃，静音副本中可看屏幕提示。
 - **练习出隐短冲**　按住方向键走直线。渐隐时加速度不变，完全隐身后提高 30%。显形过程中加速度逐渐降至原值的 35%，接近显形结束时恢复。短冲期间加速度最多提高 50%，随后恢复。这些变化适用于站立行走和蹲走。选「隐行者观摩」可从鼠视角观察手电和身体，按 F 试侦察。
-- **牧羊人**　开场已抱着活鼠，按 **左 Shift** 策反并放走它，练习房会自动接手这只内鬼鼠。面向目标按 **F**，镜头切回厨师，观察收到的短暂位置标记。只报告视野内无遮挡的自由鼠，没看到鼠也消耗冷却。平时能看见视野内的内鬼描边。报点命中后，厨师最多能隔墙看见内鬼 **3 秒**，这时空手按 **左 Shift** 就能与内鬼交换当前位置一次。换位成功后，内鬼叼着的东西留在原地。没换成就不会掉。也可以空手朝鼠的位置标记前进，体会加速度提高 25%。按 **G** 在厨师和内鬼之间切换，**T** 重摆目标，**R** 重练。正式联机中每人仍控制自己的角色。
-- **换位后找奶酪**　接手内鬼后按 **Y** 拿三角奶酪，先别吃。面向陪练按 **F** 报点，命中后切回厨师，空手按 **左 Shift** 换位。低头看看内鬼刚才的位置，奶酪应该留在那里。
+- **牧羊人**　开场已抱着活鼠，按 **左 Shift** 策反并放走它。练习房会自动让你接手内鬼。面向目标按 **F** 报点，镜头切回厨师。只有视野内无遮挡的自由鼠会被标记，报空也会消耗报点冷却。位置固定在报点那一刻。空手朝标记前进时，加速度提高 25%。按 **G** 在厨师和内鬼之间切换，**T** 重摆目标，**R** 重练。
+- **传送到报点**　内鬼按 **Y** 拿三角奶酪，先别吃。面向陪练按 **F** 报点。切回厨师后，**3 秒内**空手按 **左 Shift**，厨师会传送到离自己最近的可用报点附近。最近的点不安全时会尝试下一个，所有点都不安全时可在时限内重试。每次报点最多传送成功一次。按 **G** 切回内鬼，确认它留在原地、仍叼着奶酪。联机时两名玩家各自控制自己的角色。
 - **内鬼补位**　内鬼在笼外且双方空手时，切到厨师按 **Y**，模拟内鬼死亡并抱起另一只活鼠。此时 **G** 不会切回死鼠。笼外还须有另一只清醒的自由鼠，按 **左 Shift** 再次策反。新内鬼沿用上次报点剩余的冷却。陪练不足时按 **R** 重练。
 - **内鬼偷吃**　先报一次点。按 **G** 切回内鬼，空手按 **Y** 拿三角奶酪，按住右键吃。先在读条中途松手，看看倒计时是否仍正常走。再按住右键吃完，每 10% 标称饱食度使当前报点提前 **1 秒**，这块奶酪可提前 **10 秒**。满饱食也能吃，每份只算一次，最低减到 0。报点就绪后不能预存。
 - **追猎者**　等陪练跑几步，空手按 **左 Shift** 进入 **20 秒**追猎。顺着脚印的方向跑才会加速。低头看同一层地面上能看见的脚印，靠近后等「分析脚印」提示出现，再按交互键（默认 **E**）。附近有可交互物时，先移开准星或走开一点。隔墙、隔层的脚印无法分析。每次追猎只能分析成功一次。分析后立刻标出留印者的位置，第 3、6 秒各再报一次。每个标记停在原地约 1.5 秒，追猎结束就停止报点。
@@ -320,6 +322,8 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning.
 
+**Multiplayer targeting.** When starting a duel or exile, the ring shows the maximum selection area at close range. Aim near the center at longer distances. A rat under the crosshair takes priority. The ring disappears during gun recall and shooting. Shots still use the center of the crosshair. Solo practice starts in the range.
+
 **Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
 
 The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
@@ -375,6 +379,8 @@ In multiplayer, the host can set the two refill delays independently from 0 to 6
 **Chefs → Phantom** Press **Left Shift** with empty hands to fade out in 1.5 seconds. Once hidden, press it again or use **E** to fade back in over 1.5 seconds. When fully visible, you can grab rats again. A 1-second burst raises acceleration by up to 50% as the 8-second cooldown starts. Keep moving to feel the burst. Press **E** again to grab a rat.
 
 **Chefs → Warden** Press **Left Shift** with empty hands to send out a robot chef for 10 seconds. It patrols and chases rats but cannot grab them. After 0.6 seconds of continuous exposure, the robot alerts you once at its current location. The marker stays there while the robot moves. Free your hands and press **Left Shift** again to return to the robot after a 0.8-second windup. Press **Y** to try dodging the alarm as a rat and **Y** again to return to the Warden.
+
+**Chefs → Shepherd** Press **Left Shift** to recruit the rat you hold. As the mole, take cheese with **Y**, face the other rats and press **F** to ping their locations. Back as the chef, press **Left Shift** with empty hands within 3 seconds. Only the chef teleports, landing near the closest ping with a safe spot. If none are safe, retry within the same window. Each report allows one successful teleport. Press **G** to check that the mole stayed in place and kept the cheese.
 
 **Chefs → Hunter** Press **Left Shift** with empty hands to hunt for 20 seconds. Follow tracks to run faster. Look down near a visible track on your floor. When **Analyze track** appears, press **Use** (default **E**). If an object offers another action, move away from it first. You can analyze one rat per hunt. Its position is marked immediately and again after 3 and 6 seconds while hunting. Each marker stays in place for about 1.5 seconds.
 
@@ -493,7 +499,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ### 检查五种流派切换、牧羊人和内鬼
 
-在隔离副本原参数后加 `-ratlab-verify -ratlab-hunters-check -ratlab-preview`。先按流派切换顺序轮换五种厨师流派，核对每次切换后的角色和持物。再检查牧羊人策反、内鬼饱食、报点与两种视角，并对照中途停吃和吃完后的报点冷却。补位检查覆盖死亡后的策反资格、身份转移、报点冷却继承和重练。日志末尾应有 `HUNTERS CHECKS COMPLETE failures=0`。省略 `-ratlab-preview` 可只看日志。完整自检也包含这些检查。练习房使用一条本地连接为陪练分配不同席位，无法验证真实双端的消息延迟。
+在隔离副本原参数后加 `-ratlab-verify -ratlab-hunters-check -ratlab-preview`。先按流派切换顺序轮换五种厨师流派，核对每次切换后的角色和持物。再检查牧羊人策反、内鬼饱食、报点与两种视角，核对每次报点只允许厨师传送一次，内鬼的位置和持物都不变，并对照中途停吃和吃完后的报点冷却。补位检查覆盖死亡后的策反资格、身份转移、报点冷却继承和重练。日志末尾应有 `HUNTERS CHECKS COMPLETE failures=0`。省略 `-ratlab-preview` 可只看日志。完整自检也包含这些检查。练习房使用一条本地连接为陪练分配不同席位，无法验证真实双端的消息延迟。
 
 ### 只检查傀儡师
 

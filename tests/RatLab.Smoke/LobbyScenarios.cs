@@ -307,7 +307,7 @@ internal static partial class Scenarios
                 if (key == nameof(ChefStyle.Shepherd))
                     Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)) &&
                         UiProbe.Notes.Contains(text.Format("chef.mole-food", 11)),
-                        "the Shepherd page shows the host's swap window and mole feeding threshold");
+                        "the Shepherd page shows the host's teleport window and mole feeding threshold");
                 if (key == nameof(ChefStyle.Listen))
                 {
                     Require(UiProbe.Steps[text["skill.warning"]] == 6 && UiProbe.Scales[text["skill.warning"]] == 10 &&

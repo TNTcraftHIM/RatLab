@@ -6,7 +6,7 @@ timeout	时间到将选定{0}	You'll keep {0} when time runs out.
 style.listen	敲锅听脚步，再敲定身	Hear footsteps, then root rats
 style.scarecrow	派机器厨师追鼠，折返到它身边	Send a robot chef. Return to it.
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
-style.shepherd	策反一只鼠替你报点	Recruit a rat to spot others
+style.shepherd	策反内鬼，传送到报点附近	Recruit a mole. Teleport to pings.
 style.hunter	循迹加速，分析脚印找鼠	Move faster on trails. Read tracks.
 style.gunslinger	持枪决斗赢子弹，空手召回枪	Recall your gun. Duel for a bullet.
 style.exile	空手瞄准，放逐一只鼠去闯关	Banish a rat to a minigame

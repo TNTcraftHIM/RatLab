@@ -275,6 +275,10 @@ internal static partial class RoomChecks
             Physics.SyncTransforms();
         }
         Check("revealing the same mouse restores sight", sight.Seen(right));
+        // 先让内鬼拿上真奶酪。传送后继续用同一块测试进食和报点冷却。
+        Room.HunterY();
+        var cheese = mole.HeldObject;
+        Check("the mole carries a meal into the report", cheese && cheese.HeldBy == mole);
         var points = new[] { left, right }.ToDictionary(r => r.NetworkObjectId, r => r.CharacterController.transform.position);
         double cast = chef.NetworkManager.ServerTime.Time;
         DrillInput.PressTaunt = true;
@@ -286,7 +290,7 @@ internal static partial class RoomChecks
         Room.Trace($"Mole report owner={Plugin.Seat(mole)} actors={string.Join(",", reports.Select(c => c.Actor))} expected={left.NetworkObjectId},{right.NetworkObjectId} chef={chef.IsControlled} wait={Jobs.State(mole).Wait:F2}");
         Check("F queues one chef Echo per visible rat with one expiry", reports.Count == 2 &&
             reports[0].Actor != reports[1].Actor && reports[0].Start == reports[1].Start &&
-            System.Math.Abs(reports[0].Start - cast - Listen.MarkerSeconds) < .2 &&
+            ShepherdJump.MarkerSeconds == 3f && System.Math.Abs(reports[0].Start - cast - 3) < .2 &&
             reports.All(marker => marker.Kind == EffectKind.Echo && points.TryGetValue(marker.Actor, out var point) &&
                 Vector3.Distance(point, new Vector3(marker.X, marker.Y, marker.Z)) < .05f));
         bool Marked(RatController rat)
@@ -295,10 +299,12 @@ internal static partial class RoomChecks
             return pin && pin.isActiveAndEnabled && pin.transform.localScale.x > .1f &&
                 Vector3.Distance(pin.WorldPos, points[rat.NetworkObjectId]) < .05f;
         }
+        var hud = new TextTable(typeof(NativeHud), "hud");
+        string jumpHint = hud.Format("shepherd.target", HudArt.Binding("Sprint"));
         Room.Trace($"Shepherd during report: markers={Marked(left)}/{Marked(right)} " +
-            $"swap={Shepherd.CanSwap(chef)} label={HunterLabel("与内鬼换位")} reveal={Jobs.State(chef).BoostUntil:F2}");
-        Check("chef sees swap during a successful report", chef.IsControlled && Shepherd.CanSwap(chef) &&
-            HunterLabel("牧羊人") && HunterLabel("与内鬼换位"));
+            $"jump={Shepherd.CanJump(chef)} hint={HunterLabel(jumpHint)} until={Jobs.State(chef).BoostUntil:F2}");
+        Check("chef sees the teleport prompt during a successful report", chef.IsControlled &&
+            Shepherd.CanJump(chef) && HunterLabel(NativeHud.StyleName(ChefStyle.Shepherd)) && HunterLabel(jumpHint));
         Check("chef receives both native markers without a self or rear marker", chef.IsControlled &&
             Marked(left) && Marked(right) &&
             !screen.GetAlertWithId(Id(mole)) && !screen.GetAlertWithId(Id(behind)));
@@ -308,7 +314,7 @@ internal static partial class RoomChecks
         // 标记与冷却都从原版服务器时钟算起。按标记到期时刻反推报点时刻，不能假定等待期间只过了一个短帧。
         var state = Jobs.State(mole);
         double now = mole.NetworkManager.ServerTime.Time;
-        double reportedAt = reports.Count == 2 ? reports[0].Start - Listen.MarkerSeconds : double.NaN;
+        double reportedAt = reports.Count == 2 ? reports[0].Start - ShepherdJump.MarkerSeconds : double.NaN;
         double expected = reportedAt + Tuning.Current.ChefCd;
         double actual = now + state.Wait;
         bool repeated = Shepherd.Report(mole, view);
@@ -320,6 +326,24 @@ internal static partial class RoomChecks
         if (!chef.IsControlled)
             yield break;
         Snapshot("shepherd-report");
+        var cook = chef.CharacterController.transform;
+        var origin = cook.position;
+        var molePosition = mole.CharacterController.transform.position;
+        // 以报点快照独立排序。落脚安全性仍交给实装的场景检查。
+        Vector3 destination = default;
+        var firstSafe = reports.OrderBy(mark => (new Vector3(mark.X, mark.Y, mark.Z) - origin).sqrMagnitude)
+            .ThenBy(mark => mark.Actor).FirstOrDefault(mark =>
+                ShepherdLanding.Try(chef, new Vector3(mark.X, mark.Y, mark.Z), out destination));
+        bool jumped = HunterShift();
+        Check("Shift moves only the chef near the closest safe reported position",
+            firstSafe.Kind == EffectKind.Echo && jumped && Vector3.Distance(cook.position, origin) > .45f &&
+            Vector3.Distance(cook.position, destination) < .05f && !chef.IsHoldingItem);
+        Check("the mole keeps both position and held cheese",
+            Vector3.Distance(molePosition, mole.CharacterController.transform.position) < .01f &&
+            cheese && cheese.HeldBy == mole && mole.HeldObject == cheese);
+        Check("the successful report allows only one teleport and preserves the mole's cooldown",
+            !Shepherd.CanJump(chef) && !Room.TryChefSkill() && Jobs.State(chef).BoostUntil == 0 &&
+            System.Math.Abs(Jobs.State(mole).Wait + mole.NetworkManager.ServerTime.Time - expected) < .01);
         Room.HunterG();
         yield return Delay(.2f);
         Check("switching back to the mole cannot reveal the chef markers", mole.IsControlled &&

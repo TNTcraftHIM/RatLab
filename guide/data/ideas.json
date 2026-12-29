@@ -192,16 +192,16 @@
   },
   {
     "name": "牧羊人",
-    "title": "牧羊人 · 策反与换位",
+    "title": "牧羊人 · 策反与报点传送",
     "chefStyle": true,
     "recruitsMole": true,
     "minRats": 2,
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，牧羊人可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。交换的是双方此刻的位置。双方须能落脚、未在读条，内鬼须能自由行动。换位成功后，内鬼叼着的东西留在原地，透视结束。没换成就不会掉。空手着地朝固定报点前进，标记有效时加速 25%，多个标记不叠加。",
+    "play": "抱住清醒活鼠，另有一只能自主行动的笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。单鼠局抽不到牧羊人。内鬼在视野内且无遮挡时始终有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。空手按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。只有牧羊人移动，内鬼不动，也不掉物。空手着地朝固定报点前进，标记有效时加速 25%，多个标记不叠加。",
     "counter": "同时只能有一只内鬼鼠。内鬼死亡且尚未复活时，满足同样条件可再策反。离线、被关或离体都不算死亡。旧内鬼先复活就保留身份。换人成功后，旧内鬼回到鼠队，复活为普通鼠，不恢复原职业。新人继承报点剩余冷却。躲开内鬼的视线，被标记后及时改道。",
-    "practice": "按 H 选「厨师 → 牧羊人」，按左 Shift 策反手中鼠。接手内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，空手按左 Shift 换位，看看奶酪落在哪儿。G 换视角，T 重摆目标。联机时双方各自操控自己的角色。",
-    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdSwap.Open · ShepherdSwap.Try · ShepherdLanding.Try · RatStatus.DropForMove"
+    "practice": "按 H 选「厨师 → 牧羊人」，按左 Shift 策反手中鼠。接手内鬼后按 Y 拿三角奶酪，面向陪练按 F 报点。命中后切回厨师，空手按左 Shift 传送到报点附近。按 G 查看内鬼仍叼着奶酪，按 T 重摆目标。联机时双方各自操控自己的角色。",
+    "source": "RatLab.Advanced / Shepherd.Begin · Shepherd.HasTeammate · Shepherd.Down · Jobs.BecomeMole · ChefMovement.ReportBoost · TrailRules.TowardReport · MoleResult.AnyOpponent · MoleResult.AccountedFor · ScoutVision.ShowMole · MoleVision.VisibleMole · ShepherdJump.Mark · ShepherdJump.Open · ShepherdJump.Try · ShepherdLanding.Try · ShepherdJump.Land"
   },
   {
     "name": "内鬼鼠",
@@ -209,10 +209,10 @@
     "chefAlly": true,
     "query": "饥饿",
     "status": "进阶",
-    "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后自己能看到目标名字和固定标记，牧羊人也能看到固定位置。标记默认保留 1.5 秒，不跟随移动。报空有提示，也计冷却。你可以叼着东西报点。牧羊人和你成功换位后，你叼着的东西会留在原地。",
-    "counter": "按吃完的食物计算，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。奶酪块补 50%，可减 5 秒。剩余不足 5 秒就立即就绪。报点命中才给牧羊人 3 秒透视和换位机会。开局鼠数 1–7、8–11、12 只及以上时，报点冷却分别为 30、26、22 秒。复活或换人不重置冷却。只有当前内鬼随厨师胜负。",
+    "play": "只能由牧羊人策反获得，取代原职业，不占开局名额，百变鼠也抽不到。饱食度始终全满。笼外自由行动时，面向其他鼠按 F 或手柄方向键右。报点后自己能看到目标名字和固定标记，牧羊人也能看到固定位置。标记不跟随移动。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。报空有提示，也计冷却。你可以叼着东西报点。牧羊人传送时，你的位置不变，叼着的东西也不会掉。",
+    "counter": "按吃完的食物计算，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。奶酪块补 50%，可减 5 秒。剩余不足 5 秒就立即就绪。报点命中才给牧羊人透视和传送机会，默认时限为 3 秒。开局鼠数 1–7、8–11、12 只及以上时，报点冷却分别为 30、26、22 秒。复活或换人不重置冷却。只有当前内鬼随厨师胜负。",
     "practice": "牧羊人课里，策反后按 F 报点。按 G 切回内鬼鼠，空手按 Y 拿三角奶酪，按住右键吃完。中途松手不会缩短冷却。",
-    "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Shepherd.Eat · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark · ShepherdSwap.Try · RatStatus.DropForMove"
+    "source": "RatLab.Advanced / Shepherd.Tick · Shepherd.Report · Shepherd.Eat · MoleVision.Seen · NativeHud.Echo · MoleResult.Bonus · NativeHud.MoleMark · ShepherdJump.Open · ShepherdJump.MarkerSeconds"
   },
   {
     "name": "追猎者",
@@ -233,7 +233,7 @@
     "enabledByDefault": true,
     "query": "子弹",
     "status": "进阶",
-    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。空手按左 Shift 或手柄 RT 召回无人持有的原枪，保留枪内普通子弹。成功后才开始独立冷却，默认 90 秒，不影响决斗冷却。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。瞄准真人自由鼠，点按左 Shift 或手柄 RT，无读条。选人优先准星正中，附近目标须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
+    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。空手按左 Shift 或手柄 RT 召回无人持有的原枪，保留枪内普通子弹。成功后才开始独立冷却，默认 90 秒，不影响决斗冷却。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。瞄准真人自由鼠，点按左 Shift 或手柄 RT，无读条。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。选人优先准星正中，附近目标须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
     "counter": "决斗房中央有一只窄箱，两侧都能通行。鼠的目标移速为 3.0 米/秒，可跳跃、变向或绕两侧的桶和箱子躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
     "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。让鼠先拿着枪，试一次召回。等鼠放下枪，再空手按左 Shift，检查弹量和两招冷却。持枪发起决斗后，鼠可贴着中央的箱子躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
     "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanRecall · ChefSkills.RecallGun · ChefCooldown.SpendGunRecall · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Select · DuelAim.Resolve · DuelAim.Hit · Duel.Begin · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
@@ -244,7 +244,7 @@
     "chefStyle": true,
     "query": "厨师",
     "status": "进阶",
-    "play": "空手瞄准能自由行动的真人鼠，点按左 Shift 或手柄 RT。选人优先准星正中，附近目标须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。鼠叼着的东西留在原地，只有它去闯关，你留在餐厅继续抓鼠。限时 30 秒，跳缝和方向挑战各半。方向挑战分记单和跟按。没选中不进冷却，同时只能放逐一只鼠。",
+    "play": "空手瞄准能自由行动的真人鼠，点按左 Shift 或手柄 RT。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。选人优先准星正中，附近目标须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。鼠叼着的东西留在原地，只有它去闯关，你留在餐厅继续抓鼠。限时 30 秒，跳缝和方向挑战各半。方向挑战分记单和跟按。没选中不进冷却，同时只能放逐一只鼠。",
     "counter": "跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看方向，等箭头消失再按。跟按照着亮键输入，每次松开再按。碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 20% 饱食度，最多扣 60%，通关不补。因三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。通关或取消不提示。",
     "practice": "两人开真人单厨餐厅。厨师流派只勾放逐者，依次对照鼠空嘴和叼物。分别试带失误通关和三次失误判负，回场后立即跑开，对照固定标记、饱食度和物品归属。",
     "source": "RatLab.Advanced / Exile.TryRequest · DuelAim.Select · ExileGuard.CanEnter · Exile.Begin · ExileCourse.Begin · Exile.Report · Exile.Finish · NativeHud.ExileFailed · Exile.Leave"

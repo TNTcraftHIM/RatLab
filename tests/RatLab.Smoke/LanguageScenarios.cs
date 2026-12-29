@@ -243,12 +243,21 @@ internal static partial class Scenarios
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
             hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
             "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
-        string swapWindow = chinese ? "4.7 秒" : "4.7s";
-        Require(intro.Format("style.shepherd.tip", "[Skill]", null, 4.7).Contains(swapWindow) &&
-            hud.Format("shepherd.pace", 4.7).Contains(swapWindow) && hud.Format("shepherd.window", 4.7).Contains(swapWindow) &&
+        string jumpWindow = chinese ? "4.7 秒" : "4.7s";
+        string destination = chinese ? "最近的可用报点" : "closest safe ping";
+        var teleport = intro.Format("style.shepherd.tip", "[Skill]", null, 4.7);
+        Require(teleport.Contains(jumpWindow) && teleport.Contains(destination) && teleport.Contains("[Skill]") &&
+            hud.Format("shepherd.pace", 4.7).Contains(jumpWindow) && hud.Format("shepherd.window", 4.7).Contains(jumpWindow) &&
+            hud.Format("shepherd.jump", 4.7).Contains(jumpWindow) && hud.Format("shepherd.target", "RT").Contains(destination) &&
             !intro.Format("style.shepherd-recruit", "[Skill]").Contains(chinese ? "加速" : "faster") &&
             hud.Format("mole.meal", 19).Contains("19%"),
-            "the Shepherd gets the same swap window with or without a speed bonus and the mole sees the meal cost");
+            "the Shepherd's lesson and HUD agree on the nearest safe ping, the window and the independent approach bonus");
+        Require(hud["action.shepherd-jump"] == (chinese ? "传送到报点" : "Teleport to ping") &&
+            hud["shepherd.ping"].Contains(chinese ? "空手" : "Free your hands") &&
+            hud["shepherd.jumped"].Contains(chinese ? "已传送" : "Teleported") &&
+            hud["shepherd.blocked"].Contains(chinese ? "重试" : "Try again") &&
+            intro["job.mole.tip"].Contains(chinese ? "叼的东西不掉" : "keep your item"),
+            "the chef can retry a blocked landing while the mole keeps the carried item");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
         var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
         Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
@@ -440,10 +449,11 @@ internal static partial class Scenarios
         OpenFeature("Shepherd");
         Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) &&
             UiProbe.Notes.Contains(settings.Format("chef.mole-food", 10)) && UiProbe.Steps[settings["skill.mole-boost"]] == 25 &&
-            Draw(settings["skill.mole-swap"] + "+") && Draw(settings["skill.mole-food"] + "-") &&
+            Draw("Teleport window after ping (s)+") && Skill(nameof(Tuning.MoleSwapTenths)).Value == 31 &&
+            Draw(settings["skill.mole-food"] + "-") &&
             UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3.1)) &&
             UiProbe.Notes.Contains(settings.Format("chef.mole-food", 9)) && Draw("Reset this page"),
-            "Shepherd previews the fractional swap window and the food needed to shorten a ping cooldown");
+            "Shepherd previews the fractional teleport window and the food needed to shorten a ping cooldown");
         BackToPage("Chef Styles");
         OpenFeature("Hunter");
         Require(UiProbe.Notes.Contains(settings.Format("chef.hunter", 3)) && UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&

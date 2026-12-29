@@ -55,7 +55,7 @@ try {
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
-        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
+        "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
         "$fixture/PhoneScenarios.cs" "$fixture/PourScenarios.cs" "$fixture/SinkScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
         "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `

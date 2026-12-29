@@ -56,7 +56,7 @@ action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
 action.exile	放逐	Banish
-exile.aim	准星靠近能自由行动的真人鼠  ·  没选中就不进冷却	Aim near a free rat player. No target, no cooldown.
+exile.aim	准星靠近自由鼠  ·  小圈是近处上限，远处要瞄得更准	Aim near a free rat. Ring = close-range limit. Aim tighter at range.
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is away. Wait for them to return.
 exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
 exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Hits {2}/{3}    {4}s left
@@ -74,7 +74,7 @@ orders.card-mistakes	失误 {0}/{1}  ·  每次扣 {2}% 饱食度  ·  超时算
 orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 duel.recall	只能召回没人拿着的枪  ·  独立冷却 {0} 秒	Recall the gun if no one holds it  ·  Separate {0}s cooldown
-duel.aim	准星靠近真人鼠就能挑战  ·  空枪也行，没选中就不进冷却	Aim near a rat player to duel. Empty guns work. No target, no cooldown.
+duel.aim	准星靠近真人鼠，空枪也能挑战  ·  小圈是近处上限，远处要瞄得更准	Aim near a rat to duel. Ring = close-range limit. Aim tighter at range.
 duel.miss	没选中鼠，技能仍可用	No target. Your skill is still ready.
 duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo {1}
 duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
@@ -126,10 +126,14 @@ puppet.ready	用附近的活鼠或死鼠躲一次抓捕	Use a nearby rat or corp
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
-shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可换位	Chase pings faster empty-handed. Swap within {0:0.#}s.
-shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可空手换位	Swap empty-handed within {0:0.#}s of a successful ping.
-action.mole-swap	与内鬼换位	Swap with mole
-shepherd.swap	空手换位  ·  剩 {0:F1} 秒	Swap empty-handed  ·  {0:F1}s left
+shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可传送一次	Chase pings faster empty-handed. Teleport once within {0:0.#}s.
+shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可空手传送一次	Teleport once empty-handed within {0:0.#}s of a successful ping.
+action.shepherd-jump	传送到报点	Teleport to ping
+shepherd.ping	内鬼报点了！空手可传送	Mole ping! Free your hands to teleport.
+shepherd.jump	传送 {0:F1} 秒	Teleport {0:F1}s
+shepherd.target	按 {0} 传送到最近的可用报点附近	Press {0} to teleport near the closest safe ping.
+shepherd.jumped	已传送到报点附近	Teleported near the ping.
+shepherd.blocked	暂无落点，限时内可重试	No safe spot. Try again before time runs out.
 shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit again before they revive.
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.

@@ -26,7 +26,7 @@ internal static class Shepherd
 
     public static void Reset()
     {
-        ShepherdSwap.Reset();
+        ShepherdJump.Reset();
         Watch(null);
         _reportedDown = false;
         _owner = null;
@@ -38,7 +38,7 @@ internal static class Shepherd
 
     public static bool Recruited => _owner.HasValue;
     public static bool IsMole(ulong owner) => _owner == owner;
-    internal static bool CanSwap(ChefController chef) => ShepherdSwap.Ready(chef);
+    internal static bool CanJump(ChefController chef) => ShepherdJump.Ready(chef);
     public static bool CanRecruit => _owner is not ulong owner || (GameManager.instance &&
         (GameManager.instance.IsHost ? Down(owner, Round.ControlledPlayer(owner)) : _reportedDown));
 
@@ -59,7 +59,7 @@ internal static class Shepherd
         _observedDeath = current == RatController.RatState.Dead && _body && _body.IsSpawned &&
             _body.NetworkObjectId == _bodyId && _owner == Plugin.Seat(_body) && _body != Projection.Body;
         if (_observedDeath)
-            ShepherdSwap.Close();
+            ShepherdJump.Close();
     }
 
     private static bool Down(ulong owner, PlayerController current)
@@ -92,7 +92,7 @@ internal static class Shepherd
 
         var rat = chef.HeldRat;
         if (!rat)
-            return ShepherdSwap.Try(chef);
+            return ShepherdJump.Try(chef);
         if (!CanRecruit)
             return false;
         if (!rat.IsSpawned || Plugin.Seat(rat) == ulong.MaxValue || IsMole(Plugin.Seat(rat)) || rat.IsStunnedOrDead() ||
@@ -109,7 +109,7 @@ internal static class Shepherd
             rat.IsStunnedOrDead() || !HasTeammate(rat))
             return false;
         Jobs.BecomeMole(id, previous);
-        ShepherdSwap.Close();
+        ShepherdJump.Close();
         _owner = id;
         _chef = chefId;
         _reportedDown = false;
@@ -142,7 +142,7 @@ internal static class Shepherd
                 rat.HungerAmountVar.Value = 1f;
         }
         bool down = Down(owner, current);
-        bool changed = ShepherdSwap.Tick() || _mealChanged;
+        bool changed = ShepherdJump.Tick() || _mealChanged;
         _mealChanged = false;
         if (_reportedDown == down)
             return changed;
@@ -160,7 +160,7 @@ internal static class Shepherd
             if (CanRecruit)
                 frame.Cue = Cue.MoleDown;
             else
-                frame.BoostUntil = ShepherdSwap.Until(chef);
+                frame.BoostUntil = ShepherdJump.Until(chef);
         }
         if (Plugin.Seat(player) != owner || player is not RatController)
             return;
@@ -182,7 +182,7 @@ internal static class Shepherd
         {
             _owner = frame.MoleOwnerPlusOne == 0 ? null : frame.MoleOwnerPlusOne - 1;
             _reportedDown = frame.Cue == Cue.MoleDown;
-            ShepherdSwap.Observe(frame);
+            ShepherdJump.Observe(frame);
         }
     }
 
@@ -208,15 +208,18 @@ internal static class Shepherd
             return false;
 
         _report.Spend(now);
-        double until = now + Listen.MarkerSeconds;
-        bool hit = false;
+        double until = now + ShepherdJump.MarkerSeconds;
+        // 吃完食物可能在上一轮报点结束前再次发动。本轮即使报空也要撤销旧机会。
+        ShepherdJump.Close();
         foreach (var other in GameManager.instance.RatControllers)
         {
             if (!other || !other.IsSpawned || IsMole(Plugin.Seat(other)) ||
                 !rat.NetworkManager.ConnectedClients.ContainsKey(other.OwnerClientId) || !sight.Seen(other))
                 continue;
-            hit = true;
             var point = other.CharacterController.transform.position;
+            if (!(point.sqrMagnitude < float.PositiveInfinity))
+                continue;
+            ShepherdJump.Mark(other.NetworkObjectId, point);
             var mark = new Cast
             {
                 Kind = EffectKind.Echo,
@@ -231,9 +234,7 @@ internal static class Shepherd
             mark.Kind = EffectKind.MoleMark;
             Session.Emit(mark, Plugin.Seat(rat));
         }
-        if (hit)
-            ShepherdSwap.Open(chef, rat, now);
-        else
+        if (!ShepherdJump.Open(chef, rat, now))
             Session.Emit(new Cast
             {
                 Kind = EffectKind.MoleMark,

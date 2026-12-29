@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v37");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v38");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.37");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.38");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -192,6 +192,9 @@ public sealed partial class TrioProbe
             Require(config.TryGetEntry<int>("Skills", "GunRecallCd", out var recall) &&
                 (int)recall.DefaultValue == 90 && recall.Description.AcceptableValues is AcceptableValueRange<int> duration &&
                 duration.MinValue == 30 && duration.MaxValue == 180, "gun recall default 90 and range 30 to 180");
+            Require(config.TryGetEntry<int>("Skills", "MoleSwapTenths", out var window) && (int)window.DefaultValue == 30 &&
+                window.Description.AcceptableValues is AcceptableValueRange<int> tenths && tenths.MinValue == 10 &&
+                tenths.MaxValue == 100, "MoleSwapTenths default 30 and range 10 to 100");
             foreach (var (key, initial) in new[] { ("ScoutRest", 6), ("SpiritRest", 0) })
                 Require(config.TryGetEntry<int>("Skills", key, out var delay) &&
                     (int)delay.DefaultValue == initial && delay.Description.AcceptableValues is AcceptableValueRange<int> seconds &&
@@ -504,6 +507,12 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         Dump("second-strike");
         yield return Back("回声者", () => Page("回声者", "厨师流派") && EchoPage());
+        yield return Back("厨师流派", () => Chefs(false));
+        yield return OpenDetails("牧羊人", "厨师流派", () =>
+            SkillSteps(("skill.mole-swap", 30, 10), ("skill.mole-food", 10, 1), ("skill.mole-boost", 25, 1)) &&
+            NoteFromCatalog("chef.shepherd", 3) && NoteFromCatalog("chef.mole-food", 10));
+        NavigationOnly(true);
+        Dump("shepherd");
         yield return Back("厨师流派", () => Chefs(false));
         yield return OpenDetails("枪手", "厨师流派", () =>
             SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", 30, 10),

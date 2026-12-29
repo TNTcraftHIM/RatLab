@@ -77,12 +77,13 @@ internal partial struct Frame
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdSwap, MoleMark, PoisonAlarm,
+    RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdJump, MoleMark, PoisonAlarm,
     Patrol, ExileFailed
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
-// 魔术师的换位提示用 Actor 指对方。牧羊人落点仅发给厨师，Actor 指自己，Start 对应报点窗口截止。
+// 魔术师换位的 Actor 是对方。牧羊人落点只发给本人，Actor 是厨师，Start 是报点窗口截止。
+// ShepherdJump 的 Yaw 是落地朝向。-1 表示暂无可用落点，XYZ 此时必须全为零。
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
 // PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
 // ExileFailed 只发给放逐者。Actor 是原厨师身体，Start 为失败结算时刻，坐标始终指向原回场点。

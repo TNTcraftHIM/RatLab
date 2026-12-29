@@ -92,7 +92,8 @@ internal static partial class RoomChecks
     private static IEnumerator CheckMoleFood()
     {
         var mole = Exercises.Mole;
-        Room.HunterY();
+        if (!mole.HeldObject)
+            Room.HunterY();
         yield return Delay(.15f);
         var meal = mole.HeldObject ? mole.HeldObject.GetComponent<RatEatable>() : null;
         float expected = meal ? meal.FoodAmount * 10f : 0;

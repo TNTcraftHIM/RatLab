@@ -64,7 +64,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "鼠夹与受伤", "63 项技能参数", "共 64 项参数", "厨师通用", "短局", "七种流派默认全开", "十种鼠职默认全开",
-      "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
+      "准星细圈表示近处最大选人范围", "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
       "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "通关或取消不提示",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
@@ -81,7 +81,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒",
       "最后一次收起 6 秒后开始回充，每 6 秒补 1 秒", "耗尽后等 15 秒可再开", "侦察回充等待", "回充中",
       "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
-      "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼叼着的东西留在原地",
+      "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼不动，也不掉物",
       "默认同一次被抱按满 10 次（5 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
       "同时获得 4 秒体力爆发", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "放出 6 只假身", "分身和加速默认各 3 秒", "冲刺加速度提高 35%", "警觉", "厨师背对你、视线受阻或完全隐身时不亮",
@@ -100,7 +100,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
       "累计走满 12 米恢复", "1 秒治伤，还晕着就一并叫醒",
       "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
-      "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
+      "最多三选一", "默认 3 秒内可隔墙看见内鬼", "空手按左 Shift 或 RT 传送到固定报点附近", "落地时面向报点",
+      "先试离自己最近的报点，不能落脚就试下一个", "全部受阻可在原时限内重试", "每次报点只能成功传送一次",
+      "标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值",
       "共 8 团", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.5 秒渐隐", "1.5 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐不减速，完全隐身时加速 30%", "显形中段降至原来的 35%", "完全显形后短冲 1 秒，峰值加速 50%",
       "所有视角都能看到鼠身和帽子变淡，包括队友", "没有合格目标时，按 F 仍是原版挑衅"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
@@ -114,6 +116,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
     assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两四五六]项都关只抽原版|默认选中 3\/[56] 项|\b0–9\b|五种扩建/);
     assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
+    assert.doesNotMatch(text, /与内鬼换位|内鬼叼着的东西留在原地|策反与换位|ShepherdSwap|内鬼换位时限/);
     assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
@@ -157,6 +160,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("SixDecoyBoostSeconds"), /老鼠职业 → 欺诈师 → 冲刺加速时长（秒）/);
   assert.match(search("追猎者 时长"), /厨师流派 → 追猎者 → 追猎时长（秒）.*HuntSeconds/);
   assert.match(search("MoleFood"), /厨师流派 → 牧羊人 → 减 1 秒需饱食度（%）/);
+  assert.match(search("MoleSwapTenths"), /厨师流派 → 牧羊人 → 报点后传送时限（秒）/);
   assert.match(search("CloakExitTenths"), /隐行者 → 渐显时长/);
   assert.match(search("ListenFollow"), /回声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
@@ -242,7 +246,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
   const exiler = ideas.find(row => row.name === "放逐者");
   for (const role of [gunslinger, exiler])
-    assert.match(role.play, /优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
+    assert.match(role.play, /准星细圈表示近处最大选人范围.*远处要瞄得更准.*优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
   assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*通关或取消不提示/);
   assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*开枪仍需精确瞄准.*才开始冷却.*10 秒内最多 3 发/);
   assert.match(gunslinger.counter, /活着回各自原地.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
@@ -365,7 +369,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(!stylePool(2).includes(ally));
   assert.deepEqual(stylePool(1), stylePool(2).filter(s => s !== shepherd));
   for (const [n, seconds] of [[7,30], [8,26], [11,26], [12,22]]) {
-    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒");
+    assert.equal(styleTiming(shepherd, n), "同一时间限 1 只内鬼鼠，命中后默认 3 秒内可传送一次，报点基础冷却 " + seconds + " 秒，换人不重置，吃完食物每 10% 饱食度减 1 秒");
     assert.equal(styleTiming(sentry, n), "默认个人冷却 " + seconds + " 秒");
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
@@ -602,14 +606,18 @@ test("only a duel win adds ammunition, a dropped item counts even if the chef lo
   assert.deepEqual(points("shaman.thunder", changed), points("shaman.thunder"));
 });
 
-test("recruitment and the mole's report use separate outcome branches", () => {
+test("recruitment, jumping to a fixed point and the mole's report are scored separately", () => {
   assert.deepEqual(points("shepherd.recruit"), [8, 0]);
+  assert.deepEqual(points("shepherd.jump"), [6, 0, 0]);
+  assert.deepEqual(find("shepherd.jump").cases.map(c => c.used), [true, false, false]);
+  assert.equal(Budget.peak(model, actor("shepherd")), 8);
   assert.deepEqual(points("mole.report"), [5, 0, 0]);
   assert.deepEqual(find("mole.report").cases.map(c => c.used), [true, true, false]);
   const rules = structuredClone(model);
   rules.types.point.points = 1;
   assert.deepEqual(points("mole.report", rules), [4, 0, 0]);
   assert.deepEqual(points("shepherd.recruit", rules), points("shepherd.recruit"));
+  assert.deepEqual(points("shepherd.jump", rules), points("shepherd.jump"));
 });
 
 test("a hidden chef gains movement only while moving, multiple concealed cues count once", () => {

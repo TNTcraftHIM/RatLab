@@ -17,6 +17,7 @@ internal static partial class Scenarios
         Require(echoes.Length == 2 && echoes[0].Cast.Start == echoes[1].Cast.Start,
             "one mole report marks two points with one deadline");
         Fighter.CharacterController.transform.position = Scout.CharacterController.transform.position = new Vector3(0, 0, -6);
+        var active = Snapshot(Chef);
         AsGuest(Chef, messages =>
         {
             var body = Chef.CharacterController;
@@ -62,6 +63,7 @@ internal static partial class Scenarios
                 body.transform.position = Vector3.zero;
                 float until = (float)echoes[0].Cast.Start;
                 Tick(until - .125f);
+                messages.Inject(0, active);
                 Step(1.25f, "the guest still uses the original point before its deadline");
                 Tick(until);
                 messages.Inject(0, echoes[0].Bytes);

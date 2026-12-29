@@ -112,7 +112,7 @@ internal static class DuelView
         return floor + Vector3.up * (body.transform.position.y - body.bounds.min.y + .01f);
     }
 
-    private static void MoveChef(ChefController chef, Vector3 point, float yaw, Quaternion look)
+    internal static void MoveChef(ChefController chef, Vector3 point, float yaw, Quaternion look)
     {
         var facing = Quaternion.Euler(0, yaw, 0);
         var body = chef.CharacterController.transform;

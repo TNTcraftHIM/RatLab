@@ -173,6 +173,8 @@ private void OnDisable()
 
 以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 63 项参数同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
 
+**设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
+
 ### 模块报告与界面
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本。扩展无需另发报告。报告不包含其他前缀的插件。更新插件版本时同步检查 BepInEx 元数据。

@@ -8,6 +8,7 @@ $byTitle = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]
 foreach ($key in $catalog.Keys) { $byTitle[$catalog[$key][0]] = $key }
 foreach ($tag in 'room.connected,2','rats.draw,1,0','map.sites,384','map.goals,1','map.goals,2','map.goals,3','chef.exile,30','chef.exile-return,20',
     'chef.cloak,8,1.5,1.5','chef.cloak-move,1,50','chef.listen,2.5','chef.listen-follow,6',
+    'chef.shepherd,3','chef.mole-food,10',
     'pool.toilets-note,4','job.wisp,10,1.5','map.traps,12','chef.gunslinger,10,3,3') {
     $byTitle[(Get-LobbyLabel $tag)] = $tag
 }
@@ -95,10 +96,10 @@ function Get-FixturePool([string]$Stage, [int]$Ovens = 1, [int]$Toilets = 1, [in
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.37|ratlab.api=0.0.37|ratlab.config=0.0.37|ratlab.qol=0.0.37'
+    $full = 'ratlab.advanced=0.0.38|ratlab.api=0.0.38|ratlab.config=0.0.38|ratlab.qol=0.0.38'
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.37|ratlab.qol=') + '|ratlab.rooms=0.0.37' }
-    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.37|ratlab.config=0.0.37' } else { $full }
+    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.38|ratlab.qol=') + '|ratlab.rooms=0.0.38' }
+    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.38|ratlab.config=0.0.38' } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
     if ($Fault -eq 'unexpectedConfig') { $cfg = 'ratlab.advanced.cfg:1:AB' }
@@ -162,7 +163,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.37",
+            "roster host=match one=$status names=host,one version=0.0.38",
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK all room rules restored',
@@ -180,8 +181,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $installed = $role -ceq 'host' -or $Mode -cne 'missing'
         $english = $role -ceq 'one' -and $installed
         if ($installed) {
-            $rows += 'OK channel ratlab.advanced.v37','OK fighter default 10 and range 2 to 30',
+            $rows += 'OK channel ratlab.advanced.v38','OK fighter default 10 and range 2 to 30',
                 'OK gun recall default 90 and range 30 to 180',
+                'OK MoleSwapTenths default 30 and range 10 to 100',
                 'OK ScoutRest default 6 and range 0 to 60','OK SpiritRest default 0 and range 0 to 60',
                 'OK ten mouse jobs and seven chef styles default on, poison and priority default off','OK wisp is ranger 13',
                 'OK random phone number defaults on','OK three goals default on and old settings unbound'
@@ -202,6 +204,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "view=phantom active=[Title=$(Get-LobbyLabel 'roles:style.cloak' $english) | Note=$(Get-LobbyLabel 'chef.cloak,8,1.5,1.5' $english) | Note=$(Get-LobbyLabel 'chef.cloak-move,1,50' $english)]"
         $rows += "view=exile active=[Title=$(Get-LobbyLabel 'roles:style.exile' $english) | Note=$(Get-LobbyLabel 'chef.exile,30' $english) | Note=$(Get-LobbyLabel 'chef.exile-return,20' $english)]"
         $recallLabel = Get-LobbyLabel 'skill.gun-recall-cd' $english
+        $jumpLabel = Get-LobbyLabel 'skill.mole-swap' $english
+        $jump = if ($role -ceq 'host') { "Step=$jumpLabel/-/3.0/+" } else { "Value=$jumpLabel/3.0" }
+        $rows += "view=shepherd active=[Title=$(Get-LobbyLabel 'roles:style.shepherd' $english) | $jump | Note=$(Get-LobbyLabel 'chef.shepherd,3' $english) | Note=$(Get-LobbyLabel 'chef.mole-food,10' $english)]"
         $recall = if ($role -ceq 'host') { "Step=$recallLabel/-/90/+" } else { "Value=$recallLabel/90" }
         $rows += "view=gunslinger active=[Title=$(Get-LobbyLabel 'roles:style.gunslinger' $english) | $recall | Note=$(Get-LobbyLabel 'chef.gunslinger,10,3,3' $english)]"
         $toggleKind = if ($role -eq 'host') { 'Toggle' } else { 'Value' }
@@ -258,7 +263,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=chef active=[Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off]',
                 'view=warden active=[Title=守望者 | Value=机器厨师时长（秒）/13]'
         }
-        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.37','OK host drawing navigation preserves selections' }
+        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.38','OK host drawing navigation preserves selections' }
         if ($maps -and $role -ceq 'host') {
             $rows += 'OK host drawing stops at upper bound','OK random layout stops at upper bound','OK divider stops at boundary choice-combined-8',
                 'OK divider stops at boundary choice-combined-42'
@@ -384,7 +389,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'F\tratlab.advanced/host.enabled/page.chefs/style.scarecrow\t守望者\t1',$wardenRows,'E',
                 "F\tratlab.advanced/host.enabled/page.chefs/style.cloak\t隐行者\t$bit",
                 $cloakRows,"D\t$(Get-LobbyLabel 'chef.cloak,8,1.5,1.5')","D\t$(Get-LobbyLabel 'chef.cloak-move,1,50')",'E',
-                'F\tratlab.advanced/host.enabled/page.chefs/style.shepherd\t牧羊人\t1',$moleRows,'E',
+                'F\tratlab.advanced/host.enabled/page.chefs/style.shepherd\t牧羊人\t1',$moleRows,
+                "D\t$(Get-LobbyLabel 'chef.shepherd,3')","D\t$(Get-LobbyLabel 'chef.mole-food,10')",'E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.hunter\t追猎者\t1',$hunterRows,'E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.gunslinger\t枪手\t0',$duelRows,"D\t$(Get-LobbyLabel 'chef.gunslinger,10,3,3')",'E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.exile\t放逐者\t0',$exileRows,"D\t$(Get-LobbyLabel 'chef.exile,30')","D\t$(Get-LobbyLabel 'chef.exile-return,20')",'E','E',
@@ -592,7 +598,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.37','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.38','ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
@@ -600,6 +606,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'oldConfig' { $rows = $rows -replace 'keys=111 advanced=103 synced=63','keys=110 advanced=102 synced=62' -replace 'keys=106 advanced=103 synced=63','keys=105 advanced=102 synced=62' }
                 'localRecall' { $rows = $rows.Replace("Value=$recallLabel/90","Value=$recallLabel/30") }
                 'wrongRecallRange' { $rows = $rows -replace 'range 30 to 180','range 30 to 181' }
+                'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
+                'renamedMoleKey' { $rows = $rows -replace 'MoleSwapTenths default','MoleJumpTenths default' }
                 'wrongRestRange' { $rows = $rows -replace 'range 0 to 60','range 1 to 60' }
                 'guestBalance' { $rows = $rows.Replace('view=advanced active=[','view=advanced active=[Button=Apply balance (11 values) | ') }
                 'stalePhoneView' { $rows = $rows -replace 'Random phone number/Off','Random phone number/On' }
@@ -636,9 +644,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localValue' { $rows = $rows -replace 'Robot chef duration \(s\)/13','Robot chef duration (s)/6' }
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
-                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v37','ratlab.advanced.v36' }
-                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.37','ratlab.rooms.7.0.0.36' }
-                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v37' }
+                'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v38','ratlab.advanced.v37' }
+                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.38','ratlab.rooms.7.0.0.37' }
+                'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v38' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
                 'detailWrite' { $rows = $rows -notmatch 'left details' }
@@ -667,7 +675,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=$checks token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.37' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.38' }
     catch {
         if (!$Fault) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"
@@ -687,6 +695,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'wrongToiletsTag','ovensDisableToilets','toiletsDisableOvens','misplacedToiletsNote','staleToiletsView','localToilets','writableToilets',
     'extraGoal','extraToggle','extraPage','legacyView','writableOvens','oldDuelStun','oldCloakExit','wrongPatrolScale','misplacedFollow',
     'wrongRecallScale','localRecall','wrongRecallRange',
+    'oldSwapWindow','renamedMoleKey',
     'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',

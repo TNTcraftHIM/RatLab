@@ -145,9 +145,9 @@ internal sealed class FieldEffects : MonoBehaviour
             ChefChoice.Receive(cast);
             return;
         }
-        if (cast.Kind == EffectKind.ShepherdSwap)
+        if (cast.Kind == EffectKind.ShepherdJump)
         {
-            ShepherdSwap.Apply(cast);
+            ShepherdJump.Apply(cast);
             return;
         }
         if (cast.Kind == EffectKind.MoleMark)

@@ -84,7 +84,7 @@ internal readonly struct MoleVision
             return null;
 
         // 截止时间只来自牧羊人的个人帧。每帧按服务器时钟复核，不能因延迟收包续时。
-        if (ShepherdSwap.Revealing(chef, frame.BoostUntil))
+        if (ShepherdJump.Revealing(chef, frame.BoostUntil))
         {
             reveal = true;
             return rat;

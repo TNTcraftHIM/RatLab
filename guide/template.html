@@ -97,7 +97,7 @@
             <p><strong>Rat Lab v__VERSION__ 朋友局体验版</strong>　全员退出游戏，把同一份安装包解压到 <b>Rat Game.exe</b> 所在目录。玩扩建、重排、桌间隔断或短局，首次安装用 <b>RatLab-v__VERSION__-WithMaps.zip</b>。已有旧版请先备份插件和配置，使用同一完整包全部替换。</p>
             <p>完整包包含 API、Config、QoL、Advanced、MapLoader 和 Rooms。安装前备份插件、配置和自制图。开局前按 F8，在「模组状态」核对全员所用插件都是 <b>__PLUGIN_VERSION__</b>。</p>
             <p><b>开局职业教学</b>　职业对抗生效时自动显示 8 秒，无需确认。以下技能数值按默认设置说明，实际以本局房规为准。看屏幕上方的职业、按键和提示就能直接行动。厨师选定流派后再看教学，按住 Tab 看任务书时教学暂时隐藏。</p>
-            <p><b>枪手和放逐者怎么选人</b>　优先选准星正中的真人自由鼠。正中前排鼠时，不能越过它改选后排。准星稍偏时，鼠身边缘须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。</p>
+            <p><b>枪手和放逐者怎么选人</b>　优先选准星正中的真人自由鼠。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。正中前排鼠时，不能越过它改选后排。准星稍偏时，鼠身边缘须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。</p>
             <p><b>放逐者 · 单鼠闯关</b>　空手瞄准能自由行动的真人鼠，点按左 Shift 或 RT。鼠叼着的东西留在原地，只有它去闯关。你留在餐厅继续抓鼠。枪手和放逐者都要求全员上报同版 Advanced。</p>
             <p>限时 30 秒，跳缝和方向挑战各半。跳缝时按跳跃穿过上下两根绳之间的空隙。方向挑战分记单和跟按，记单要等箭头消失再复现，跟按要照亮键输入。碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 20% 饱食度，最多扣 60%，通关不补。</p>
             <p>因三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。通关或取消不提示，即使通关前有过失误。</p>
@@ -110,7 +110,7 @@
               <summary>Gunslinger · Recall your pistol and duel a friend</summary>
               <p>Use the same version and play the restaurant with one human chef. The host opens F8 → Roles &amp; Tasks, and enables Versus Roles. All seven chef styles are enabled by default. Leave only Gunslinger on under Chef Styles to guarantee the pick.</p>
               <p>Keep your hands free when you pick Gunslinger. You get the restaurant’s pistol once, unless someone else holds it. It starts empty. Any rounds already loaded stay in the gun. To reload in the restaurant, aim the pistol at a loose bullet and press Use (E) when prompted. With empty hands, press Left Shift or RT to recall the pistol if nobody is holding it. Loaded rounds stay in the gun. A successful recall starts its own 90-second cooldown. The duel cooldown stays the same.</p>
-              <p>You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT. The duel starts instantly. Both duel and exile selection favor a direct hit. A visible rat within 2° of your aim and at most 0.22 m from the center ray may also qualify. Walls block selection. Actual shots still follow the exact crosshair. If no target is selected, there’s no cooldown. The rat drops any item where they stood. Two silhouettes stay behind while the others keep playing.</p>
+              <p>You must hold the pistol to start a duel. An empty pistol works too. Aim at a free, living rat controlled by another player and tap Left Shift or RT. The duel starts instantly. Both duel and exile selection favor a direct hit. When ready to target, the thin ring shows the maximum allowance at close range. Aim closer to the center for distant rats. A visible rat within 2° of your aim and at most 0.22 m from the center ray may also qualify. Walls block selection. Actual shots still follow the exact crosshair. If no target is selected, there’s no cooldown. The rat drops any item where they stood. Two silhouettes stay behind while the others keep playing.</p>
               <p><b>Exiler</b>　After three mistakes end a trial in failure or the timer runs out, only the original Exiler sees the return point for 3 seconds. The marker stays put. The rat can move immediately. Success and cancellation give no marker.</p>
               <p>As chef, fire with left click or Y/△. You have 10 seconds and 3 shots, separate from the pistol’s regular ammo. The rat moves at up to 3.0 m/s. A single narrow crate stands in the middle, with room to pass on either side. Dodge behind the barrels and crates on either side. Neither player can use role abilities. Both return alive to their starting spots. A hit, even on the last shot, adds one regular bullet to the pistol. With empty hands you receive the bullet directly. If you’re holding something else, it lands at your feet. If you miss all three shots or run out of time, you return stunned for 3 seconds and drop the pistol at your feet. Any loaded rounds stay in the pistol. No kills or achievements.</p>
             </details>
@@ -199,7 +199,7 @@
               <p><b>隐行者</b>　渐隐默认 1.5 秒（0.4–4），显形默认 1.5 秒（0.6–5）。完全显形后冷却 8 秒（0–90）。渐隐不减速，完全隐身时加速 30%（0–100）。显形中段默认减速 65%（0–95），降至原来的 35%。完全显形后短冲 1 秒，峰值加速 50%。</p>
               <p><b>枪手与放逐者</b>　在「厨师流派 → 枪手 → 召回冷却（秒）」调整 <code>GunRecallCd</code>，默认 90 秒（30–180），每次调整 1 秒。枪手的决斗默认 10 秒（5–30）、3 发（1–6），失手眩晕 3 秒（0.5–10）。放逐者的挑战默认 30 秒（25–60），每次失误扣 20 个百分点饱食度（0–33）。</p>
               <p><b>幽影鼠</b>　普通站定时可见度默认 10%（0–60），速度达到 1.5 米/秒（0.5–4）时完全显形。</p>
-              <p><b>牧羊人与内鬼鼠</b>　报点命中后换位窗口默认 3 秒（1–10），沿标记前进加速 25%（0–80）。内鬼吃完食物后，每 10 个百分点饱食度（1–50）缩短 1 秒报点冷却。</p>
+              <p><b>牧羊人与内鬼鼠</b>　「报点后传送时限（秒）」默认 3 秒（1–10 秒）。配置键 <code>MoleSwapTenths</code> 沿用 0.1 秒为单位，默认填 30。沿标记前进加速 25%（0–80）。内鬼吃完食物后，每 10 个百分点饱食度（1–50）缩短 1 秒报点冷却。</p>
               <p><b>回声者</b>　首声预警默认 0.5 秒（0.3–3），监听默认 2.5 秒（0.5–4），听声标记默认 1.5 秒（0.5–10）。首声命中时，监听结束后有 6 秒（1–15）可追加。第二声预警 0.4 秒（0.2–2），定身 1.2 秒（0.1–3），本轮冷却延长 5 秒（0–30）。</p>
               <p><b>追猎者与守望者</b>　脚印分析默认每隔 3 秒（1–5）报点，每个标记显示 1.5 秒（0.5–3）。机器厨师巡逻速度默认 1.6 米/秒（0.5–3），追鼠速度默认 2.8 米/秒（1–5）。</p>
               <p id="tugEstimate">格斗家离线试算　<label>挣脱所需按键 <input id="fighterTugs" type="number" min="2" max="30" step="2" value="10" required /> 次</label>　<output id="tugResult" for="fighterTugs" aria-live="polite"></output></p>
@@ -207,7 +207,7 @@
               <p>飞鼠的「滑翔水平推力」和「冲刺追加推力」各可调 0–100%。傀儡师没有合格目标时，按 F 仍是原版挑衅。「伪装消耗饱食度」可调 1–30%，「维持伪装」每秒 0.1–5%，「伪装冷却」5–120 秒。</p>
             </details>
             <p class="fine">「应用本版平衡」只重置 11 项，新增侦察回充等待。回声者 4 项为敲锅预警、监听时长、听声标记时长和定身时长。其余 6 项为飞鼠滑翔耗体与下降速度，通灵师离体储备、回充等待与回充速度，以及守望者的机器厨师时长。其中任一项偏离默认值时才显示按钮。以下按默认参数说明，实际以本局为准。</p>
-            <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。换位成功后，内鬼叼着的东西留在原地。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
+            <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后，默认 3 秒内可隔墙看见内鬼。空手按左 Shift 或 RT 传送到固定报点附近，落地时面向报点。先试离自己最近的报点，不能落脚就试下一个。全部受阻可在原时限内重试。每次报点只能成功传送一次，成功后透视结束。内鬼不动，也不掉物。标记时长取 3 秒、报点后传送时限和听声标记时长中的最大值。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
             <p><b>回声者 · 敲锅听声</b>　首声预警 0.5 秒，鼠要趁这段时间停稳。随后监听 2.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声预警 0.4 秒，只复查先前听见且仍能探测的鼠。命中后定身 1.2 秒，停步躲不开。两次标记各在原地保留 1.5 秒。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
             <p><b>守望者 · 巡逻与折返</b>　房主在「厨师流派 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。这项设置独立于折返读条，后者默认 0.8 秒。空手按左 Shift 或 RT 派机器厨师巡逻追鼠，不能抓鼠。默认持续 10 秒，拿物或抱鼠时仍在。两边都有脚步声和近身音乐。侦察只认真人。机器厨师沿自己的朝向观察前方 10 米，沿用原版垂直视角 75° 和 16∶9 画幅。每次只向守望者报一次机器厨师的位置。空手再按主技能，折返到它停步的位置。</p>
             <p><b>冷却</b>　隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手决斗、放逐者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手的决斗从成功入场起算。召回手枪另计。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>

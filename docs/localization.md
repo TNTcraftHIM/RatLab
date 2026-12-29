@@ -40,7 +40,7 @@ v28 六个联机模块的源码共 **15 张词表、643 个键**，每个键都�
 
 ## 职业用语与显示位置
 
-称呼人物用职业名，提示按键用动作名。守望者放置的物件叫稻草人，回声者使用的技能叫敲锅听声。下表列出 v28 的十种开局鼠职、策反身份和六种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
+称呼人物用职业名，提示按键用动作名。下表列出[职业词表](../src/RatLab.Advanced/Text/roles.tsv)中的十种开局鼠职、策反身份和七种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
 
 | 分组 | 中文和英文 |
 | --- | --- |
@@ -48,7 +48,7 @@ v28 六个联机模块的源码共 **15 张词表、643 个键**，每个键都�
 | 游侠 | 侦察员 Scout、飞鼠 Glider、百变鼠 Wildcard、幽影鼠 Wisp |
 | 支援 | 萨满 Shaman、通灵师 Medium、魔术师 Magician |
 | 策反身份 | 内鬼鼠 Mole |
-| 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger |
+| 厨师流派 | 回声者 Echo、守望者 Warden、隐行者 Phantom、牧羊人 Shepherd、追猎者 Hunter、枪手 Gunslinger、放逐者 Exiler |
 
 ## 设置与提示
 
@@ -68,18 +68,22 @@ v28 六个联机模块的源码共 **15 张词表、643 个键**，每个键都�
 | 挣扎 | Struggle | 右下角原版嘲讽键。被抱时每两次有效按键拉扯一次。能换位时优先显示换位 |
 | 挣脱 {0}/{1} | Escape {0}/{1} | 格斗家左下技能栏的累计按键次数。下方原版救援条提示本组第一键和第二键 |
 | 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 10 次。冷却或厨师免疫时只作普通拉扯 |
-| 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 1.8 秒，两声标记默认各 1.5 秒。内鬼报点沿用标记时长 |
+| 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 0.5 秒，两声标记默认各 1.5 秒。内鬼的固定报点取 3 秒、传送时限与听声标记时长中的最大值 |
 | 敲锅预警、正在监听、脚步暴露 | Pot warning, Listening for footsteps, Heard | 先提示还能走多久，再提示停稳。首次听见时仅该鼠切换为暴露提示，监听结束才开始追加倒计时 |
-| 第二声、定身 | Second strike, Root | 首声有命中，监听结束后提示追加期限。`listen.follow-rat` 是 0.4 秒预警，`listen.rooted` 是命中后 0.6 秒的定身提示。只在首声提示鼠停步 |
+| 第二声、定身 | Second strike, Root | 首声有命中，监听结束后提示追加期限。`listen.follow-rat` 是 0.4 秒预警，`listen.rooted` 是命中后默认 1.2 秒的定身提示。只在首声提示鼠停步 |
 | 稻草人时长（秒） | Scarecrow duration (s) | 守望者详情与流派提示均读取本局时长，默认 10 秒。稻草人使用机器厨师外观 |
 | 快躲开，稻草人要报警了！ | Hide! Scarecrow alarm in … | `sentry.watched` 只显示给正在被看见的鼠，带剩余秒数。`sentry.alert` 只提示守望者稻草人所在位置 |
 | 幽影鼠、可见度 {0}% | Wisp, Visibility {0}% | [幽影鼠](design.md#幽影鼠)默认关闭。被动技能不提示施放键。可见度跟随鼠身渐变，长按交互开始读条时立即显形。叼着的物品始终可见 |
 | 读条中，完全显形 | Fully visible during this action. | `wisp.reading` 只在交互真的开始计时时显示，瞄准和叼物沿用原提示 |
-| 牧羊人、内鬼鼠 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。报点命中后 3 秒内牧羊人可空手换位，内鬼可叼物 |
+| 牧羊人、内鬼鼠 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 默认按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。传送时内鬼不移动，叼物不掉 |
+| 报点后传送时限（秒） | Teleport window after ping (s) | 房规词条 `skill.mole-swap` 沿用原键名。命中后默认 3 秒内牧羊人可空手按主技能键传送一次 |
+| 传送到报点 | Teleport to ping | `action.shepherd-jump` 显示动作名，`shepherd.target` 提示实际按键。自动选择离牧羊人最近、有安全站位的原报点，落地面向该点 |
+| 暂无落点，限时内可重试 | No safe spot. Try again before time runs out. | `shepherd.blocked` 只提示牧羊人。保留原倒计时，受阻不消耗机会。成功后显示 `shepherd.jumped` |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
 | 分析脚印、本次已分析 | Analyze track, Track analyzed for this hunt | 追猎中复用冲刺键。瞄空时提示重试，已分析时只提示本次机会已用 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。人数显示实际关押数，超过 3 只时另提示只按 3 只计 |
-| 枪手、发起决斗、需要持枪 | Gunslinger, Duel, Gun required | [枪手](design.md#枪手)用冲刺键发起。原枪空膛时也能挑战，手里没有枪才提示持枪 |
+| 枪手、发起决斗、召回枪 | Gunslinger, Duel, Recall gun | [枪手](design.md#枪手)持枪按冲刺键发起决斗，空弹也能挑战。空手时按召回条件显示「召回枪」 |
+| 放逐者、放逐 | Exiler, Banish | [选人小圈](design.md#枪手和放逐者怎么选人)在放逐者空手或枪手持枪、能选人时显示。圈只表示近处的最大偏角 2°，远处仍受 22 厘米横向限制。空地也会显示，召回和决斗射击时隐藏 |
 | 决斗、剩 {1} 发 | Duel, Ammo {1} | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
 | 枪已掉落，实弹不变 | Gun dropped, ammo unchanged | 三发全空用 `duel.empty`，超时用 `duel.timeout`，鼠方用 `duel.escape`。双方显示眩晕 3 秒。取消另用 `duel.cancelled` |
 | 房间与救援 | Room & Rescue | 首页入口，设置人数和对抗模式的开笼规则 |

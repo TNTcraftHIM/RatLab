@@ -51,7 +51,7 @@ goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a d
 goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
-goal.shepherd	策反手里的鼠，接手内鬼标记其他鼠	Recruit the rat you hold. Play the mole to mark rats.
+goal.shepherd	策反后用内鬼报点，3 秒内让厨师传送过去	Ping as the mole. Teleport as the chef within 3s.
 goal.hunter	空手追猎，靠近脚印按交互键找出留印的鼠	Hunt empty-handed. Press Use near a track to find the rat.
 goal.cloak	从鼠的视角观察厨师隐身和显形	Play a rat and watch the chef vanish and reappear.
 goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with an ally while held or caged.

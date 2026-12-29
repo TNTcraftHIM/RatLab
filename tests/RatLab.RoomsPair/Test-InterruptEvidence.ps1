@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $folder = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-interrupt-' + [guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption records only. No game has been launched.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$version = '0.0.37'
+$version = '0.0.38'
 $ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
 $rooms = [guid]::NewGuid().ToString('N')
 $count = 0
@@ -27,7 +27,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
         $lines=@(
             "$prefix r=0 boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 channel=ratlab.rooms.7.$version"
-            "$prefix r=0 advancedChannel=ratlab.advanced.v37"
+            "$prefix r=0 advancedChannel=ratlab.advanced.v38"
             "$prefix r=0 version=$version modules=$ids rooms=$rooms"
             "$prefix r=0 OK silent, local transport, isolated profile"
             "$prefix r=1 MASK mode=$mode visible=True offered=$offered invalid=$invalid code=$code built=0 active=False lobby=True"
@@ -62,7 +62,7 @@ foreach ($mode in 'interrupt-return','interrupt-drop','interrupt-bad','interrupt
             $before.Replace('sync=False','sync=True')
             $before.Replace('control=True','control=False')
             $before.Replace('rooms.7.','rooms.6.')
-            $before.Replace('advanced.v37','advanced.v0')
+            $before.Replace('advanced.v38','advanced.v0')
             $before.Replace("version=$version",'version=0.0.0')
             $before.Replace('PASS checks=','FAIL checks=')
             $before.Replace("sameConnection=$same","sameConnection=$(!$same)")

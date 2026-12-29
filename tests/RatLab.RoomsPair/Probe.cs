@@ -265,7 +265,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 321 &&
             Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
             Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
-            Code("EffectKind", "Tug") == 12 && Code("EffectKind", "MoleMark") == 17,
+            Code("EffectKind", "Tug") == 12 && Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "MoleMark") == 17,
             "378-byte Advanced state, 63 settings and current action numbers");
     }
 

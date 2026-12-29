@@ -187,11 +187,19 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual((recruit["budget"]["F"], report["budget"]["F"]), (0, 1))
         self.assertIn("check_replacement", recruit["groups"]["gate"])
         for move in (recruit, report):
-            self.assertIn("分值不含本次体验版的报点加速", move["reason"])
+            self.assertIn("报点传送单独计算", move["reason"])
         self.assertEqual(set(recruit["groups"]) - budget.ZERO, {"recruit", "fed"})
         self.assertEqual(set(report["groups"]) - budget.ZERO, {"point"})
         self.assertEqual(report["groups"]["pay"], ["spend_report", "reduce_report"])
         self.assertNotEqual(recruit["resourceKey"], report["resourceKey"])
+        jump = self.moves["shepherd.jump"]
+        self.assertEqual(jump["resourceKey"], "self.shepherd.jump")
+        self.assertEqual(jump["budget"]["F"], report["budget"]["F"])
+        self.assertEqual(jump["groups"]["jump"], ["move_chef"])
+        self.assertEqual([c["used"] for c in jump["cases"]], [True, False, False])
+        self.assertIn("可在原时限内重试", jump["cost"])
+        self.assertIn("内鬼不移动，叼着的物品也不掉落", jump["cost"])
+        self.assertIn("内鬼不移动，叼着的物品也不掉落", report["counter"])
 
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
@@ -204,8 +212,10 @@ class CatalogueTests(unittest.TestCase):
             ("puppeteer", "NativeHud", {"DrawEffects"}),
             ("medium", "Rules/Reservoir", {"End", "Wait"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
-            ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
-            ("shepherd", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
+            ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
+            ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
+            ("shepherd.jump", "ShepherdJump", {"Mark", "Open", "Try", "Land"}),
+            ("shepherd.jump", "ShepherdLanding", {"Try"}),
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
             ("mole", "Shepherd", {"Report", "Eat"}),
             ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
@@ -381,7 +391,7 @@ class CatalogueTests(unittest.TestCase):
                     for role in self.roles if role["kind"] == "style"}
         self.assertEqual(outcomes, {
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
-            "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed"},
+            "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed", "jump"},
             "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
             "枪手": {"drop", "ammo", "retrieve"}, "放逐者": {"banish", "drop", "penalty"},
         })
@@ -424,8 +434,6 @@ class CatalogueTests(unittest.TestCase):
                 drop, = [a for a in move["atoms"] if a["op"] == "drop_item"]
                 self.assertEqual(drop["source"], "src/RatLab.Advanced/" + source)
                 self.assertRegex(drop["effect"], f"成功.*{owner}.*原地")
-        for key in ("shepherd.recruit", "mole.report"):
-            self.assertRegex(self.moves[key]["counter"], "换位成功.*内鬼.*原地")
 
     def test_mutually_exclusive_results_cannot_be_scored_together(self):
         for move_id, results in (("shaman.thunder", ["free", "drop"]),
@@ -563,6 +571,11 @@ class CatalogueTests(unittest.TestCase):
         duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
         tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
         meal = int(re.search(r"\bMoleFood\s*=\s*(\d+)", tuning)[1])
+        window = int(re.search(r"\bMoleSwapTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        jump = (advanced / "ShepherdJump.cs").read_text(encoding="utf-8")
+        self.assertIn("Tuning.Current.MoleSwapTenths / 10f", jump)
+        self.assertIn("Math.Max(3f, Math.Max(Seconds, Listen.MarkerSeconds))", jump)
+        self.assertIn(f"默认有 {window:g} 秒", self.moves["shepherd.jump"]["trigger"])
         self.assertIn("Tuning.Current.MoleFood", shepherd)
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")

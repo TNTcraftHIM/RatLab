@@ -316,6 +316,8 @@ public partial class SessionTests : IDisposable
         Session.Emit(cast, 7);
         Session.Emit(cast with { Kind = EffectKind.ExileFailed }, 0);
         Session.Emit(cast with { Kind = EffectKind.ExileFailed }, 7);
+        Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 0);
+        Session.Emit(cast with { Kind = EffectKind.ShepherdJump }, 7);
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.AimedRequests);
@@ -1337,47 +1339,125 @@ public partial class SessionTests : IDisposable
         Assert.Equal(new[] { point, miss }, FieldEffects.Events);
     }
 
-    [Fact]
-    public void ShepherdSwapSharesThePrivateDeadlineAndLandingOnlyWithTheChef()
+    [Theory]
+    [InlineData(33ul, 0f)]
+    [InlineData(0ul, 359.999f)]
+    [InlineData((1ul << 48) + 7, 182.25f)]
+    [InlineData(0ul, -1f)]
+    public void ShepherdJumpSendsThePrivateDeadlineAndLandingOrBlockOnlyToTheChef(ulong actor, float yaw)
     {
         uint epoch = StartHostRound();
         _net.ConnectedClients.Add(9, new object());
-        var chef = Match with { Job = Job.Chef, Style = ChefStyle.Shepherd, MoleOwnerPlusOne = 1, BoostUntil = 17.25 };
+        var chef = Match with
+        {
+            Actor = actor, Job = Job.Chef, Style = ChefStyle.Shepherd, MoleOwnerPlusOne = 1,
+            BoostUntil = 17.25, Tuning = Tuning.Defaults with { MoleSwapTenths = 47 }
+        };
         var landing = new Cast
         {
-            Kind = EffectKind.ShepherdSwap,
+            Kind = EffectKind.ShepherdJump,
             Actor = chef.Actor,
             Start = chef.BoostUntil,
-            X = -2.5f,
-            Y = .125f,
-            Z = 6.75f
+            X = yaw == -1 ? 0 : -2.5f,
+            Y = yaw == -1 ? 0 : .125f,
+            Z = yaw == -1 ? 0 : 6.75f,
+            Yaw = yaw
         };
         Session.Send(0, chef);
         Session.Send(7, chef with { MoleOwnerPlusOne = 8 });
+        Session.Emit(landing);
+        Session.Emit(landing, 99);
         Assert.Empty(LocalView.Received);
         Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
         Session.Send(7, chef);
         Session.Emit(landing, 7);
         Assert.Equal(2, Bus.Sent.Count);
-        Assert.All(Bus.Sent, packet => Assert.Equal(7ul, packet.Id));
+        Assert.All(Bus.Sent, packet =>
+        {
+            Assert.Equal(7ul, packet.Id);
+            Assert.Equal(TestProtocol.Channel, packet.Channel);
+            Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+        });
+        Assert.Empty(FieldEffects.Events);
         byte[] open = Bus.Sent[0].Bytes;
         byte[] cast = Bus.Sent[1].Bytes;
         Assert.Equal(FrameBytes, open.Length);
         Assert.Equal(17.25, BitConverter.ToDouble(open, 12));
+        Assert.Equal(47, open[199]);
         Assert.Equal(40, cast.Length);
+        Assert.Equal(epoch, BitConverter.ToUInt32(cast, 0));
         Assert.Equal(16, BitConverter.ToInt32(cast, 4));
         Assert.Equal(chef.Actor, BitConverter.ToUInt64(cast, 8));
         Assert.Equal(chef.BoostUntil, BitConverter.ToDouble(cast, 16));
+        Assert.Equal(landing.X, BitConverter.ToSingle(cast, 24));
+        Assert.Equal(landing.Y, BitConverter.ToSingle(cast, 28));
+        Assert.Equal(landing.Z, BitConverter.ToSingle(cast, 32));
+        Assert.Equal(yaw, BitConverter.ToSingle(cast, 36));
         ReconnectAsClient();
         Bus.Inject(0, cast);
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, open);
         Bus.Inject(9, cast);
+        Bus.Inject(0, cast, PreviousChannel);
+        Bus.Inject(0, cast[..^1]);
+        Bus.Inject(0, [.. cast, 0]);
         Bus.Inject(0, Encode(epoch + 1, landing));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, cast);
         Assert.Equal(chef, Assert.Single(LocalView.Received));
+        Assert.Equal(47, Tuning.Current.MoleSwapTenths);
         Assert.Equal(landing, Assert.Single(FieldEffects.Events));
+        Bus.Inject(0, Encode(epoch, default(Frame)));
+        Bus.Inject(0, cast);
+        Assert.Single(FieldEffects.Events);
+        Assert.Equal(30, Tuning.Current.MoleSwapTenths);
+    }
+
+    [Fact]
+    public void ShepherdJumpRejectsInvalidWindowsPositionsHeadingsAndContradictoryBlocks()
+    {
+        uint epoch = StartHostRound();
+        var jump = new Cast { Kind = EffectKind.ShepherdJump, Actor = 0, Start = 4.75, X = 2, Y = .5f, Z = -1, Yaw = 30 };
+        var blocked = jump with { X = 0, Y = 0, Z = 0, Yaw = -1 };
+        var origin = blocked with { Yaw = 0 };
+        Cast[] invalid =
+        [
+            jump with { Start = 0 }, jump with { Start = -.01 }, jump with { Start = double.NaN },
+            jump with { Start = double.PositiveInfinity }, jump with { Start = double.NegativeInfinity },
+            jump with { X = float.NaN }, jump with { Y = float.NegativeInfinity }, jump with { Z = float.PositiveInfinity },
+            jump with { Yaw = -.001f }, jump with { Yaw = -2 }, jump with { Yaw = 360 }, jump with { Yaw = 720 },
+            jump with { Yaw = float.NaN }, jump with { Yaw = float.PositiveInfinity }, jump with { Yaw = float.NegativeInfinity },
+            blocked with { X = .001f }, blocked with { Y = -.001f }, blocked with { Z = .001f },
+            blocked with { X = float.NaN }, blocked with { Start = 0 }, blocked with { Start = double.PositiveInfinity }
+        ];
+        foreach (var cast in invalid)
+        {
+            Session.Emit(cast, 0);
+            Session.Emit(cast, 7);
+        }
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Session.Emit(jump, 0);
+        Session.Emit(blocked, 0);
+        Session.Emit(origin, 0);
+        Assert.Empty(Bus.Sent);
+        Assert.Equal(new[] { jump, blocked, origin }, FieldEffects.Events);
+        FieldEffects.Events.Clear();
+        ReconnectAsClient();
+        var chef = Match with
+        {
+            Actor = jump.Actor, Job = Job.Chef, Style = ChefStyle.Shepherd,
+            MoleOwnerPlusOne = 1, BoostUntil = jump.Start
+        };
+        Bus.Inject(0, Encode(epoch, chef));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, Encode(epoch, jump));
+        Bus.Inject(0, Encode(epoch, blocked));
+        Bus.Inject(0, Encode(epoch, origin));
+        Assert.Equal(new[] { jump, blocked, origin }, FieldEffects.Events);
     }
 
     [Fact]
@@ -2216,6 +2296,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v34");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v35");
+        Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v36");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v330");
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
@@ -2232,6 +2313,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v34");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v35");
+        Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v36");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v330");
         Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Match, Assert.Single(LocalView.Received));

@@ -142,6 +142,8 @@ foreach (var item in expected)
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
+        CheckShepherdJump(module);
+        CheckChallengeRing(module);
         CheckRoleEffects(module);
         CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
@@ -713,7 +715,7 @@ static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
 static void CheckMoveDrop(ModuleDefinition game, ModuleDefinition plugin)
 {
     const string release = "System.Boolean RatLab.Advanced.RatStatus::DropForMove(RatController,RatController)";
-    foreach (var (type, method) in new[] { ("Swap", "Exchange"), ("Puppet", "TryStart"), ("ShepherdSwap", "Try") })
+    foreach (var (type, method) in new[] { ("Swap", "Exchange"), ("Puppet", "TryStart") })
     {
         var move = plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == method);
         Calls(move, release, hasThis: false);
@@ -1693,6 +1695,145 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
 }
 
+static void CheckChallengeRing(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    var hud = Method("NativeHud", "Draw");
+    var ring = Method("ChallengeRing", "Draw");
+    var draw = Calls(hud, ring.FullName, hasThis: false)[0];
+    foreach (var (type, check) in new[] { ("LocalView", "CanRecallGun"), ("Duel", "CanChallenge"), ("Exile", "Ready") })
+        Require(Calls(hud, Method(type, check).FullName, hasThis: false)[0].Offset < draw.Offset,
+            $"Decide {check} before offering the challenge ring.");
+    Calls(Method("NativeHud", "HideSkills"), Method("ChallengeRing", "Hide").FullName, hasThis: false);
+    Calls(ring, Method("ChefChoice", "get_Pending").FullName, hasThis: false);
+    Calls(ring, "System.Boolean PlayerController::CanControlCharacter()");
+    const string slope = "System.Single RatLab.Advanced.DuelAim::AssistSlope";
+    foreach (var source in new[] { ring, Method("DuelAim", "Select") })
+        Require(source.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsfld && i.Operand is FieldReference { FullName: slope }),
+            $"Use the same maximum aim angle in {source.FullName}.");
+    var instructions = ring.Body.Instructions;
+    Require(new[] { "UnityEngine.UI.Image GameScreen::CrosshairImage", "UnityEngine.Canvas GameCanvas::MyCanvas" }
+        .All(name => instructions.Any(i => i.Operand is FieldReference f && f.FullName == name)) &&
+        new[] { "get_pixelHeight", "get_scaleFactor", "get_fieldOfView", "get_rect" }.All(name =>
+            instructions.Any(i => i.Operand is MethodReference m && m.Name == name)) &&
+        Calls(ring, "System.Void UnityEngine.UI.Graphic::set_raycastTarget(System.Boolean)")[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        !instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "Physics" or "DuelAim" }),
+        "Size the ring from the live viewport and canvas without consuming clicks or probing for rats.");
+}
+
+static void CheckShepherdJump(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Jump(MethodDefinition from, string name) =>
+        Calls(from, Method("ShepherdJump", name).FullName, hasThis: false)[0];
+    var kinds = plugin.GetType("RatLab.Advanced.EffectKind").Fields;
+    Require(kinds.Single(f => f.HasConstant && f.Constant is 16).Name == "ShepherdJump" &&
+        plugin.GetType("RatLab.Advanced.ShepherdSwap") == null,
+        "Event 16 now carries only a shepherd jump or its blocked response.");
+    var report = Method("Shepherd", "Report");
+    var close = Jump(report, "Close");
+    var seen = Calls(report, Method("MoleVision", "Seen").FullName)[0];
+    var mark = Jump(report, "Mark");
+    Require(close.Offset < seen.Offset && seen.Offset < mark.Offset && mark.Offset < Jump(report, "Open").Offset &&
+        report.Body.Instructions.Any(i => i.Offset > seen.Offset && i.Offset < mark.Offset &&
+            i.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Transform::get_position()" }),
+        "Replace the previous window with visible body snapshots taken at report time.");
+    Jump(Method("Shepherd", "Begin"), "Try");
+    Jump(Method("Shepherd", "Receive"), "Observe");
+    Jump(Method("FieldEffects", "Play"), "Apply");
+    var attempt = Method("ShepherdJump", "Try");
+    var landing = Method("ShepherdLanding", "Try");
+    var choose = Calls(attempt, landing.FullName, hasThis: false)[0];
+    var order = attempt.Body.Instructions.Single(i => i.Operand is MethodReference { Name: "Sort" });
+    var compare = ((MethodReference)attempt.Body.Instructions.Single(i => i.OpCode.Code == Code.Ldftn).Operand).Resolve();
+    Calls(compare, "System.Single UnityEngine.Vector3::get_sqrMagnitude()", 2);
+    Calls(compare, "System.Int32 System.UInt64::CompareTo(System.UInt64)");
+    Require(Jump(attempt, "Ready").Offset < order.Offset && order.Offset < choose.Offset &&
+        Calls(attempt, "UnityEngine.Vector3 UnityEngine.Transform::get_position()")[0].Offset < order.Offset &&
+        choose.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S,
+        "Order saved marks by current chef distance, break ties by body ID and skip unsafe landings.");
+    Calls(Method("ShepherdJump", "Ready"), "System.Boolean ChefController::get_IsHoldingItem()");
+    Calls(landing, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    var fits = Method("ShepherdLanding", "Fits");
+    Calls(landing, fits.FullName, hasThis: false);
+    Calls(fits, "System.Int32 UnityEngine.Physics::OverlapCapsuleNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "System.Single,UnityEngine.Collider[],System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    foreach (string hazard in new[] { "DeathZone", "TeleportTube" })
+        Calls(fits, $"!!0 UnityEngine.Component::GetComponentInParent<{hazard}>()");
+
+    // 失败只发定向提示，保留窗口。成功只由厨师的拥有端移动，一并对齐两臂和视角。
+    var send = Calls(attempt, Method("Session", "Emit").FullName, hasThis: false)[0];
+    Require(send.Previous?.OpCode.Code == Code.Newobj &&
+        send.Previous.Previous?.Operand is MethodReference { Name: "get_OwnerClientId" } &&
+        send.Previous.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
+        attempt.Body.Instructions.Any(i => i.Operand is (sbyte)16 && i.Next?.Operand is FieldReference
+            { FullName: "RatLab.Advanced.EffectKind RatLab.Advanced.Cast::Kind" }) &&
+        attempt.Body.Instructions.Any(i => i.Offset < choose.Offset && i.Operand is -1f &&
+            i.Next?.Operand is FieldReference { Name: "Yaw" }) &&
+        attempt.Body.Instructions.Any(i => i.Offset > choose.Offset && i.OpCode.Code == Code.Rem &&
+            i.Previous?.Operand is 360f && i.Next?.Operand is FieldReference { Name: "Yaw" }) &&
+        new[] { ("Actor", "_chefId"), ("Start", "_until") }.All(pair =>
+            attempt.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference f &&
+                f.Name == pair.Item1 && i.Previous?.Operand is FieldReference src && src.Name == pair.Item2)),
+        "Address the chef and preserve the original chef body and report deadline for both outcomes.");
+    var valid = Method("Session", "ValidCast");
+    Calls(Method("Session", "Emit"), valid.FullName, hasThis: false);
+    Calls(Method("Session", "Receive"), valid.FullName, hasThis: false);
+    var checks = valid.Body.Instructions;
+    var blocked = checks.Single(i => i.Operand is -1f && i.Previous?.Operand is FieldReference { Name: "Yaw" });
+    Require(checks.Any(i => i.Offset < blocked.Offset && i.Operand is FieldReference { Name: "Start" } &&
+            i.Next?.Operand is 0d) &&
+        checks.Any(i => i.Offset < blocked.Offset && i.Operand is MethodReference { Name: "ValidTime" }) &&
+        checks.Any(i => i.Offset > blocked.Offset && i.Operand is 360f &&
+            i.Next?.OpCode.Code is Code.Bge_Un or Code.Bge_Un_S or Code.Blt or Code.Blt_S) &&
+        new[] { "X", "Y", "Z" }.All(axis => checks.Any(i => i.Offset > blocked.Offset &&
+            i.Operand is FieldReference f && f.Name == axis && i.Next?.Operand is 0f)),
+        "Validate a positive deadline and a facing below 360 degrees, or a blocked jump with zero coordinates.");
+    var consumed = Jump(attempt, "Close");
+    Require(attempt.Body.Instructions.Any(i => i.Offset > choose.Offset && i.Offset < consumed.Offset &&
+        i.OpCode.FlowControl == FlowControl.Cond_Branch && i.Previous?.Operand is 0f &&
+        i.Operand is Instruction retry && retry.Offset > consumed.Offset),
+        "Keep the jump window open on a blocked landing.");
+    var apply = Method("ShepherdJump", "Apply");
+    var land = Method("ShepherdJump", "Land");
+    Jump(attempt, "Land");
+    Calls(apply, "System.Boolean ChefController::get_IsHoldingItem()");
+    Calls(land, Method("NativeHud", "ShepherdJumped").FullName, hasThis: false);
+    Require(Calls(apply, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0].Offset < Jump(apply, "Land").Offset &&
+        new[] { "Actor", "Start", "Yaw" }.All(field => apply.Body.Instructions.Any(i =>
+            i.Operand is FieldReference { DeclaringType.Name: "Cast" } f && f.Name == field)),
+        "Check the jump recipient and original window before applying a result.");
+    var move = Method("DuelView", "MoveChef");
+    var teleport = Calls(land, move.FullName, hasThis: false)[0];
+    Require(new[] { "X", "Y", "Z", "Yaw" }.All(field => land.Body.Instructions.Any(i => i.Offset < teleport.Offset &&
+        i.Operand is FieldReference { DeclaringType.Name: "Cast" } f && f.Name == field)) &&
+        land.Body.Instructions.Any(i => i.Offset < teleport.Offset && i.OpCode.FlowControl == FlowControl.Cond_Branch &&
+            i.Operand is Instruction skip && skip.Offset > teleport.Offset),
+        "Move the chef to the approved position and facing only for a successful jump.");
+    var methods = attempt.DeclaringType.Methods.Concat(landing.DeclaringType.Methods).Where(m => m.HasBody);
+    Require(!methods.SelectMany(m => m.Body.Instructions).Any(i => i.Operand is MethodReference m && m.Name is
+        "DropForMove" or "Drop" or "DropServerRpc" or "MoveRat" or "MoveToCageClientRpc" or "TeleportTo" or "set_position"),
+        "Do not move or disarm the mole, or bypass the shared chef teleporter.");
+    var native = Calls(move, "System.Void PlayerController::TeleportTo(UnityEngine.Vector3,UnityEngine.Quaternion)")[0];
+    var visuals = Calls(move, "System.Void UnityEngine.Transform::SetPositionAndRotation(UnityEngine.Vector3,UnityEngine.Quaternion)")[0];
+    var arms = Calls(move, Method("DuelView", "SnapArms").FullName, hasThis: false)[0];
+    var camera = Calls(move, Method("DuelView", "SnapCamera").FullName, hasThis: false)[0];
+    Require(native.Offset < visuals.Offset && visuals.Offset < arms.Offset && arms.Offset < camera.Offset &&
+        new[] { "Visuals", "BodyTargetTransform", "CameraPositionTransform", "LeftArmTransform", "RightArmTransform" }
+            .All(field => move.Body.Instructions.Any(i => i.Operand is FieldReference { DeclaringType.Name: "ChefController" } f &&
+                f.Name == field)), "Keep chef movement, visuals, torso, both arms and camera aligned.");
+    var positionArms = Method("DuelView", "SnapArms");
+    var snap = move.DeclaringType.Methods.Single(m => m.Name.Contains("g__Snap|", StringComparison.Ordinal));
+    Calls(positionArms, snap.FullName, 2, hasThis: false);
+    Calls(snap, "System.Void UnityEngine.Rigidbody::set_position(UnityEngine.Vector3)");
+    Calls(snap, "System.Void UnityEngine.Rigidbody::set_linearVelocity(UnityEngine.Vector3)");
+    foreach (var component in new[] { move, snap, Method("DuelView", "SnapCamera") })
+        Calls(component, Method("DuelView", "SnapNetwork").FullName, hasThis: false);
+}
+
 static void CheckRoleEffects(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
@@ -1910,7 +2051,10 @@ static void CheckTuning(ModuleDefinition plugin)
             "System.Double RatLab.Advanced.Frame::GunRecallUntil" }) &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 63 && Bytes(frame) == 374 &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 374-byte frame and 18-byte exile report layouts.");
-    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("ExileReport", "ExileBytes") })
+    var cast = plugin.GetType("RatLab.Advanced.Cast");
+    Require(Bytes(cast) == 36 && cast.Fields.Where(f => !f.IsStatic).Select(f => f.Name).SequenceEqual(
+        new[] { "Kind", "Actor", "Start", "X", "Y", "Z", "Yaw" }), "Keep the 36-byte cast body in wire order.");
+    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("Cast", "CastBytes"), ("ExileReport", "ExileBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
             $"System.Int32 Unity.Netcode.FastBufferWriter::GetWriteSize<RatLab.Advanced.{type}>()", hasThis: false)[0];
@@ -1933,7 +2077,7 @@ static void CheckTuning(ModuleDefinition plugin)
         ("ExileMissCost", "ExileState", "get_MissCost"),
         ("WispOpacity", "WispRules", "get_MinOpacity"),
         ("WispFullTenths", "WispRules", "get_FullSpeed"),
-        ("MoleSwapTenths", "ShepherdSwap", "get_Seconds"),
+        ("MoleSwapTenths", "ShepherdJump", "get_Seconds"),
         ("MoleFood", "Shepherd", "get_MealReduction"),
         ("MoleBoost", "ChefMovement", "ReportBoost"),
         ("ListenScanTenths", "Listen", "get_ScanSeconds"),

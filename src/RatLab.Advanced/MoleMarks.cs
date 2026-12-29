@@ -60,7 +60,7 @@ internal static partial class NativeHud
             }
         var pin = Pin("ratlab-mole-" + cast.Actor, MarkText(name, MoleMarks.Count), out var label, MoleLabelWidth);
         pin.WorldPos = new Vector3(cast.X, cast.Y, cast.Z);
-        pin.MaxTime = Mathf.Min((float)(cast.Start - now), Listen.MarkerSeconds);
+        pin.MaxTime = Mathf.Min((float)(cast.Start - now), ShepherdJump.MarkerSeconds);
         label.parseCtrlCharacters = false;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.rectTransform.SetParent(screen.transform, false);

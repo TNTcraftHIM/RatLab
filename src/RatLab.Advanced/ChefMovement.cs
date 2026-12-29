@@ -22,7 +22,29 @@ internal static class ChefMovement
             Reports.Add((marker, chef.NetworkObjectId, System.Math.Min(cast.Start, now + marker.MaxTime)));
     }
 
-    internal static void ClearReports() => Reports.Clear();
+    internal static void ClearReports()
+    {
+        foreach (var report in Reports)
+            HudArt.DestroyOwned(report.Marker);
+        Reports.Clear();
+    }
+
+    // 原版在靠近标记三秒后会提前收起。持物、停步时也保留静态报点，到房主给的截止时间再撤。
+    private static void TickReports(ChefController chef)
+    {
+        double now = chef.NetworkManager.ServerTime.Time;
+        for (int i = Reports.Count - 1; i >= 0; i--)
+        {
+            var report = Reports[i];
+            if (!report.Marker || now >= report.Until || report.Chef != chef.NetworkObjectId)
+            {
+                HudArt.DestroyOwned(report.Marker);
+                Reports.RemoveAt(i);
+            }
+            else
+                report.Marker.ResetTime();
+        }
+    }
 
     private static int ReportBoost(ChefController chef)
     {
@@ -30,32 +52,24 @@ internal static class ChefMovement
         if (Reports.Count == 0 || !body || !body.enabled || !body.isGrounded ||
             !InputController.instance || !chef.CanControlCharacter())
             return 0;
-        double now = chef.NetworkManager.ServerTime.Time;
         var move = InputController.instance.GetMove().normalized;
         var forward = body.transform.forward;
         var input = forward * move.y + body.transform.right * move.x;
         var velocity = body.velocity;
         velocity.y = 0;
         var position = body.transform.position;
-        int boost = 0;
-        for (int i = Reports.Count - 1; i >= 0; i--)
+        foreach (var report in Reports)
         {
-            var report = Reports[i];
-            if (!report.Marker || now >= report.Until || report.Chef != chef.NetworkObjectId)
-            {
-                Reports.RemoveAt(i);
-                continue;
-            }
-            if (boost != 0 || !report.Marker.isActiveAndEnabled || move.y <= 0)
+            if (!report.Marker.isActiveAndEnabled || move.y <= 0)
                 continue;
             var direction = report.Marker.WorldPos - position;
             direction.y = 0;
             direction = direction.normalized;
             if (TrailRules.TowardReport(Vector3.Dot(forward, direction), Vector3.Dot(input, direction),
                 Vector3.Dot(velocity, direction), velocity.sqrMagnitude))
-                boost = Tuning.Current.MoleBoost;
+                return Tuning.Current.MoleBoost;
         }
-        return boost;
+        return 0;
     }
 
     [HarmonyPrefix]
@@ -66,6 +80,8 @@ internal static class ChefMovement
         if (!chef.IsOwner || !chef.IsSpawned)
             return;
         bool current = LocalView.TryGetState(chef, out var state);
+        if (Reports.Count > 0 && current && state.Style == ChefStyle.Shepherd)
+            TickReports(chef);
         float boost = current ? CloakRules.SpeedPercent(state, chef.NetworkManager.ServerTime.Time) : 0;
         if (boost == 0)
         {

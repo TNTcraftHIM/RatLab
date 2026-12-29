@@ -153,7 +153,7 @@ mole.pick	G 抱起活鼠	G Pick up a live rat
 mole.awake	需要一只清醒的活鼠	The rat must be alive and awake.
 mole.dead	内鬼已死，空手按 Y 抱起活鼠	Mole dead. Press Y empty-handed to grab a rat.
 mole.inherit	新内鬼沿用报点冷却    R 重练	The new mole keeps the ping cooldown.    R Retry
-mole.swap	空手按 {0} 换位，内鬼叼的东西留在原地	Press {0} empty-handed to swap. The mole leaves its item behind.
+mole.jump	空手按 {0} 传送到最近的可用报点附近	Press {0} empty-handed to teleport near the closest safe ping.
 mole.follow	跟着标记找鼠	Follow the pings to find rats.
 mole.chef	G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标	G Play as mole    Y Simulate mole death    T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown

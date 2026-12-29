@@ -56,6 +56,7 @@ public class CooldownsTests
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
+                    "shepherd" when action == "shepherd.jump" => new ChefCooldown(rats).Duration,
                     "shepherd" => double.PositiveInfinity, // 换人取决于内鬼状态，不能靠等待重复使用。
                     "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
@@ -104,6 +105,27 @@ public class CooldownsTests
         var times = Enumerable.Range(1, TrailRules.ReportCount - 1).Select(i => $"{i * TrailRules.ReportInterval} 秒后");
         Assert.Contains("立即、" + string.Join("、", times), timing);
         Assert.Contains(FormattableString.Invariant($"最多 {TrailRules.MarkerSeconds} 秒"), timing);
+    }
+
+    [Fact]
+    public void ShepherdJumpUsesTheReportFrequencyWhileRecruitmentRemainsConditional()
+    {
+        using var guide = OpenGuide();
+        var role = guide.RootElement.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "shepherd");
+        var moves = role.GetProperty("moves").EnumerateArray().ToArray();
+        Assert.Equal(new[] { "shepherd.recruit", "shepherd.jump" }, moves.Select(move => move.GetProperty("id").GetString()));
+        Assert.Equal("self.shepherd.jump", moves[1].GetProperty("resourceKey").GetString());
+        Assert.Equal(0, moves[0].GetProperty("budget").GetProperty("F").GetInt32());
+        string trigger = moves[1].GetProperty("trigger").GetString();
+        Assert.Contains(FormattableString.Invariant($"{Tuning.Defaults.MoleSwapTenths / 10f} 秒空手"), trigger);
+        string cost = moves[1].GetProperty("cost").GetString();
+        Assert.Contains("没有独立冷却", cost);
+        Assert.Contains("内鬼不移动", cost);
+        var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
+        Assert.Contains(string.Join("、", waits) + " 秒", cost);
+        var report = GuideAction(guide, "mole.report");
+        Assert.Equal(report.GetProperty("budget").GetProperty("F").GetInt32(),
+            moves[1].GetProperty("budget").GetProperty("F").GetInt32());
     }
 
     [Fact]

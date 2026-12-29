@@ -13,9 +13,9 @@ $manifest = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -
 $version = Get-TrioVersion
 $maps = $manifest.maps
 $mode = if ($maps) { 'maps' } else { 'plain' }
-if ($version -cne '0.0.37' -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+if ($version -cne '0.0.38' -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.scope -cne 'RatLab.LocalTrio' -or $manifest.pluginVersion -cne $version -or
-    $manifest.package -cne 'RatLab-v37-WithMaps.zip' -or
+    $manifest.package -cne 'RatLab-v38-WithMaps.zip' -or
     $maps -isnot [bool] -or (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne $mode) {
     throw 'Version or map profile differs from the recorded run.'
 }
@@ -42,8 +42,8 @@ foreach ($role in 'host','one','two') {
     $reportCount = if ($profile -ceq 'hit-miss') { 2 } else { 1 }
     Require-TrioRecord ' boot token=' 'boot record'
     Require-TrioRecord " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$" 'silent loopback boot'
-    Require-TrioRecord ' channel=ratlab\.advanced\.v37 payload=378 frame=374 report=32 cast=40 action=5 aimed=8 tuning=63$' 'v37 wire layout'
-    Require-TrioRecord ' OK shuffled v37 layout and no hunt or trap$' 'v37 round settings'
+    Require-TrioRecord ' channel=ratlab\.advanced\.v38 payload=378 frame=374 report=32 cast=40 action=5 aimed=8 tuning=63$' 'v38 wire layout'
+    Require-TrioRecord ' OK shuffled v38 layout and no hunt or trap$' 'v38 round settings'
     $modules = @($lines -cmatch ' plugins=')
     $moduleCount = if ($maps) { 6 } else { 4 }
     if ($modules.Count -ne 1 -or $modules[0] -cnotmatch " plugins=$([regex]::Escape($version)) maps=$maps MVID=([a-f0-9,]+)$" -or
@@ -86,7 +86,7 @@ foreach ($role in 'host','one','two') {
         Require-TrioRecord " buttons stage=$stage lang=$locale " "controls at $stage"
     }
     if (!$hostSide) {
-        if (@($lines -cmatch ' (report bytes=|Echo id=|unexpected guest echo)').Count) { throw "$role received a private report" }
+        if (@($lines -cmatch ' (report bytes=|Echo id=|unexpected guest effect)').Count) { throw "$role received a private report" }
         foreach ($stage in 'before','worn','moving','resumed','free') {
             Require-TrioRecord " OK $stage first-person camera follows correct body$" "view at $stage"
         }
@@ -95,6 +95,11 @@ foreach ($role in 'host','one','two') {
     } else {
         if (@($lines -cmatch ' report bytes=').Count -ne $reportCount) { throw 'Unexpected number of camera reports.' }
         Require-TrioRecord ' Echo id=' 'private echo'
+        if ($profile) {
+            Require-TrioRecord ' OK jump heading and blocked response bounds$' 'jump response boundaries'
+            Require-TrioRecord ' OK chef landed facing the original ping$' 'jump landing'
+            if ($reportCount -eq 2) { Require-TrioRecord ' OK empty report no chef mark or jump$' 'empty report' }
+        }
         $hostLines = $lines
     }
     if ($shell) {

@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v37";
+    internal const string Channel = "ratlab.advanced.v38";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -422,11 +422,14 @@ internal static class Session
     {
         EffectKind.Tug => cast.ValidTug,
         EffectKind.MoleMark => ValidMoleMark(cast),
+        EffectKind.ShepherdJump => cast.Start > 0 && ValidTime(cast.Start) &&
+            (cast.Yaw == -1 ? cast.X == 0 && cast.Y == 0 && cast.Z == 0 :
+                cast.Yaw is >= 0 and < 360 && ValidPosition(cast)),
         EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
             cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
-        _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap
+        _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ChefChoice
     };
 
     private static bool ValidPosition(in Cast cast) =>
@@ -444,7 +447,7 @@ internal static class Session
     public static void Emit(Cast cast, ulong? recipient = null)
     {
         if (!Roles || !_host || !ValidCast(cast) ||
-            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or
+            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.ShepherdJump or
                 EffectKind.PoisonAlarm or EffectKind.ExileFailed))
             return;
         // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。

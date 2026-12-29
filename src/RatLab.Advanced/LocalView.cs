@@ -232,7 +232,7 @@ internal static class LocalView
         {
             ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Exile => Exile.Ready(chef),
-            ChefStyle.Shepherd => Shepherd.CanSwap(chef) ||
+            ChefStyle.Shepherd => Shepherd.CanJump(chef) ||
                 (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
             _ => !chef.IsHoldingItem
         };

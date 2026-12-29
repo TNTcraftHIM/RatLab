@@ -468,7 +468,7 @@ internal static class PracticeHud
             return (ready ? Copy.Prompt("mole.recruit", _sprint) : Copy["mole.dead"], Copy["mole.inherit"]);
         }
         if (!Exercises.Mole.IsControlled)
-            return (Shepherd.CanSwap(chef) ? Copy.Prompt("mole.swap", _sprint) : Copy["mole.follow"], Copy["mole.chef"]);
+            return (Shepherd.CanJump(chef) ? Copy.Prompt("mole.jump", _sprint) : Copy["mole.follow"], Copy["mole.chef"]);
         bool cooling = LocalView.TryGetState(Exercises.Mole, out var state) && state.Wait > 0;
         return (cooling ? Copy["mole.cooldown"] : Copy.Prompt("mole.report", _taunt),
             Exercises.Mole.HeldObject ? Copy.Prompt("mole.eat", _eat, Shepherd.MealReduction) : Copy["mole.rat"]);

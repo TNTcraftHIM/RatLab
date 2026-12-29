@@ -193,6 +193,7 @@ internal sealed class AlertMessageElement : MonoBehaviour
     public GameObject gameObject = new();
     public Vector3 WorldPos;
     public float MaxTime;
+    public void ResetTime() { }
 }
 
 // Keep DecoyGroup's real routes, jumps and individual collision checks. Only the copied meshes are omitted.
@@ -321,9 +322,9 @@ internal static class FieldEffects
             ChefChoice.Receive(cast);
             return;
         }
-        if (cast.Kind == EffectKind.ShepherdSwap)
+        if (cast.Kind == EffectKind.ShepherdJump)
         {
-            ShepherdSwap.Apply(cast);
+            ShepherdJump.Apply(cast);
             return;
         }
         if (cast.Kind == EffectKind.MoleMark)
@@ -354,10 +355,14 @@ internal static class FieldEffects
             Stealth.Apply(cast.Actor, cast.Start);
         if (cast.Kind == EffectKind.Echo)
         {
+            var game = GameManager.instance;
+            var limit = game.GetControlledPlayerController() is ChefController chef &&
+                LocalView.TryGetState(chef, out var frame) && frame.Style == ChefStyle.Shepherd ?
+                ShepherdJump.MarkerSeconds : Listen.MarkerSeconds;
             ChefMovement.Report(new AlertMessageElement
             {
                 WorldPos = new Vector3(cast.X, cast.Y, cast.Z),
-                MaxTime = Listen.MarkerSeconds
+                MaxTime = Mathf.Min(limit, (float)(cast.Start - game.NetworkManager.ServerTime.Time))
             }, cast);
             UiProbe.Echoes++;
             UiProbe.EchoActor = cast.Actor;

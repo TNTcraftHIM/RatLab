@@ -47,6 +47,13 @@ internal static class NativeHud
         return marker;
     }
     internal static void DuelMiss() => UiProbe.DuelMisses++;
+    internal static void ShepherdJumped(bool success)
+    {
+        if (success)
+            UiProbe.ShepherdJumps++;
+        else
+            UiProbe.BlockedJumps++;
+    }
     public static void Say(string text, float duration = 2) => UiProbe.Message = text;
     public static void MoleMark(Cast cast) =>
         UiProbe.MoleMarks.Add((cast.Actor, cast.Start, cast.X, cast.Y, cast.Z, cast.Yaw));
