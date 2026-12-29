@@ -18,6 +18,7 @@
     <Compile Include="../../src/RatLab.API/Caption.cs" Link="Network/Caption.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.cs" Link="Network/TextTable.cs" />
     <Compile Include="../../src/RatLab.API/TextTable.Font.cs" Link="Network/TextTable.Font.cs" />
+    <Compile Include="../../src/RatLab.Advanced/OrdersInput.cs" Link="OrdersInput.cs" />
     <Compile Include="../TestTransport.cs" Link="Transport/TestTransport.cs" />
     <Compile Include="../../extensions/Practice/TrainingRules.cs" Link="TrainingRules.cs" />
     <EmbeddedResource Include="../../docs/research/party-v25/rooms.csv" LogicalName="party-v25.csv" />

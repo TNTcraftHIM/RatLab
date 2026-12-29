@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using RatLab.API;
 using TMPro;
 using UnityEngine;
@@ -198,7 +199,8 @@ internal sealed class NativePanel : IPanelView
             value = Adjust(row, value, min, max, "-", "+");
         if (row.LastAmount != value || row.LastScale != scale)
         {
-            row.Amount.text = scale == 1 ? value.ToString() : ((float)value / scale).ToString("0.0");
+            row.Amount.text = scale == 1 ? value.ToString(CultureInfo.InvariantCulture) :
+                ((float)value / scale).ToString("0.0", CultureInfo.InvariantCulture);
             row.Amount.color = Ink;
             row.LastScale = scale;
             row.LastAmount = value;

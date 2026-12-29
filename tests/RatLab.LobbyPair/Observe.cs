@@ -270,8 +270,8 @@ public sealed partial class TrioProbe
     private static bool SkillSteps(params (string Label, int Value, int Scale)[] expected) =>
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == expected.Length &&
         !Rows.Any(r => r.name is "Toggle" or "Feature" or "FeatureValue") &&
-        expected.All(s => Value(Catalog[s.Label].Chinese, s.Scale == 1 ? s.Value.ToString() :
-            ((float)s.Value / s.Scale).ToString("0.0"), true));
+        expected.All(s => Value(Catalog[s.Label].Chinese, s.Scale == 1 ? s.Value.ToString(CultureInfo.InvariantCulture) :
+            ((decimal)s.Value / s.Scale).ToString("0.0", CultureInfo.InvariantCulture), true));
 
     private static string ToggleText(bool on) => ChineseMenu ? on ? "开启" : "关闭" : on ? "On" : "Off";
     private static string FeatureKind => Host ? "Feature" : "FeatureValue";
