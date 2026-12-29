@@ -1,22 +1,33 @@
 # 文本与翻译
 
-对局提示跟随每位玩家的游戏语言。客户端按收到的职业、物件、结果和时刻显示本机文字。翻译后的名称不作为协议、配置、存档或插件 ID。
+**在原版游戏设置里选语言。** Rat Lab 没有单独的语言开关。对局提示跟随每位玩家的游戏语言，客户端按收到的职业、物件、结果和时刻显示本机文字。翻译后的名称不作为协议、配置、存档或插件 ID。
 
-[大厅只读页](design.md#大厅房规与模组状态)的页名、说明和选项名使用房主发布的文字。客机用自己的语言显示“房主设置 · 只读”、开关状态、导航和模组状态。状态页里的模块名沿用插件 ID，玩家名从本机角色读取，过滤控制字符并截短过长的名字。
+**为什么 F8 里会同时出现两种语言？** [大厅只读页](design.md#大厅房规与模组状态)的页名、说明、选项名和已选地图名称使用房主发布的文字。客机用自己的语言显示“房主设置 · 只读”、开关状态、导航和模组状态。状态页里的模块名沿用插件 ID，玩家名从本机角色读取，过滤控制字符并截短过长的名字。
+
+v24 [同机双端实测](verification.md#同包核对)中，[房主用简中，客机用英文](../tests/RatLab.LobbyPair/Probe.cs)。客机按 F8，首页同时列出 `Mod status`、`房间与救援`、`进阶对抗` 和 `地图玩法`。进阶页显示 `启用进阶对抗/On`，大力士详情的返回按钮写着 `Back to 老鼠职业`。其中 `Back to` 取自客机，后面的页名来自房主。浏览房规不会改写客机自己的设置。
 
 ## 本版覆盖
 
-四个正式插件各自携带词表，随 DLL 加载。已有简体中文与英文。读取原版 `SokLoc.instance.CurrentLanguage`。先匹配表头中的原版语言名，繁中在没有独立翻译时借用简中，其他未覆盖语言回退英文。额外语言中空白的单元格回退英文。这里没有承诺完整的繁体翻译。
+v24 带地图的六插件包共嵌入 **14 张词表、570 个键**。简体中文和英文两列均有内容，格式占位符逐项对应。按各表的键计数，同一句可以在多处出现。这个数字不衡量整款游戏或随附工具的翻译覆盖率。
 
-| 文字归属 | 可编辑源 |
-| --- | --- |
-| API 与设置外壳 | [模组状态、模块详情和返回按钮](../src/RatLab.API/Text/api.tsv)、[标题、客机只读页和大厅便签](../src/RatLab.Config/Text/config.tsv) |
-| 房主规则 | [QoL](../src/RatLab.QoL/Text/qol.tsv) |
-| 职业和按钮 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[设置选项](../src/RatLab.Advanced/Text/settings.tsv) |
-| 对局 | [技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv) |
-| 交互和扩展任务池 | [搬笼长按提示](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹复位、处理夹伤与扶起](../src/RatLab.Advanced/Text/traps.tsv)、[三项主线、地点与完成提示](../src/RatLab.Advanced/Text/tasks.tsv) |
+[取词逻辑](../src/RatLab.API/TextTable.cs)读取原版 `SokLoc.instance.CurrentLanguage`，按原版语言名精确匹配表头。当前选择繁体中文时显示简体中文，尚无独立繁中译文。其他未覆盖语言、语言尚未初始化和新增语言列里的空白单元格均回退到英文。原版自带文字仍按原版规则显示。
 
-[英文上手指南](install.en.md)随完整包提供。独立练习房的教学文字、中文图鉴、平衡工作台和维护资料仍以中文为主。配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
+| 模块 | 表数 | 键数 | 可编辑源 |
+| --- | ---: | ---: | --- |
+| API | 1 | 25 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
+| Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
+| QoL | 1 | 12 | [人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
+| Advanced | 10 | 458 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Rooms | 1 | 67 | [地图模式、布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
+| MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
+
+### 练习、离线工具与说明书
+
+- **单人练习**的[课程名和教学提示](../extensions/Practice/PracticeHud.cs)以中文为主。[两桌吹烛](../extensions/Practice/CandleLesson.cs)、[鼠药咖啡](../extensions/Practice/CoffeeReturnLesson.cs)和[吧台尾酒](../extensions/Practice/LastCallLesson.cs)有中英文操作提示。练习文字未计入上述 570 个键。
+- **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
+- **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。更新包只替换 DLL，已有指南和编辑器会保留原版本。
+
+配置文件注释在初始化时生成。已交给原版的短通知可能会按原语言显示到期。要看平台页面的语言与披露，参阅[分发准备](distribution.md)。
 
 ## v17 用语与显示位置
 

@@ -4,14 +4,14 @@
 
 | 层次 | 要回答的问题 | 由谁维护 |
 | --- | --- | --- |
-| 1　工程与协作 | 为什么改、能改到哪里、如何验证和交接 | [协作入口](../AGENTS.md)只放跨任务边界。[工程原则](engineering.md)解释取舍。[贡献指南](../CONTRIBUTING.md)管理本仓库命令与代码约定。[提示词](prompts.md)是可选模板 |
+| 1　工程与协作 | 为什么改、能改到哪里、如何验证和交接 | [协作入口](../AGENTS.md)只放跨任务边界。[工程原则](engineering.md)解释取舍。[贡献指南](../CONTRIBUTING.md)管理本仓库命令与代码约定。[提示词](prompts.md)提供分派和交接模板 |
 | 2　项目设计 | 哪种玩家体验值得保留，什么会推翻这个设计 | [白皮书](whitepaper.md)定方向。[设计模型](ability-model.md)定义职责、意图、操作和代价。[能力预算](roles.md)定义估值与校准方法。[技能时序](ability-timing.md)说明前后摇、资源与冷却。[游戏文案](game-copy.md)说明玩家何时需要哪句话 |
 | 3　实现与证据 | 谁能写入状态，规则在哪执行，怎样复现 | [架构与决策](architecture.md)、[公共 API](api.md)、[大厅同步](protocol.md#大厅同步)、[进阶对局消息](protocol.md#进阶对局)、[补丁清单](hooks.md)、[地图复核](slot-review.md)与[测试目录](../tests) |
 | 4　玩家交付 | 这个版本能玩什么，怎么装和撤回 | [游戏手册](design.md)、[练习房](../extensions/Practice/README.md)、[安装说明](install.txt)、[变更记录](../CHANGELOG.md)和[发行验证](maintenance.md) |
 
 ## 当前工作的归属
 
-- [职业与大房复盘](research/party-v23/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。
+- [职业与大房复盘](research/party-v23/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。[吧台尾酒](research/last-call.md)记录在原任务中增加另一种做法的代价和反例。独立三维几何的试验在[后续关卡研究](research/routes-v23.md#外部几何的下一步)中说明。
 
 - [项目状态](status.md)索引当前里程碑和证据。源码里的运行规则回答程序此刻会做什么。[待办](todo.md)只记录尚需决定或完成的事情。旧对话可以补充动机。
 - [能力目录](../guide/data/abilities.json)记录意图、原子操作、源码定位、结果分支和动作条件。[结果类型表](../guide/data/effects.json)记录共享点值与判据。[计分函数](../guide/score.js)供工作台、导出和测试共用。[玩家条目](../guide/data/ideas.json)负责解释动作和反制。自动分配的实际约束由 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs)执行。

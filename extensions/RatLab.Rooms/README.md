@@ -98,3 +98,26 @@ node extensions/RatLab.Rooms/Editor/verify-room-editor.cjs extensions/RatLab.Roo
 基础四件套保持原样，另出 `RatLab-v24-WithMaps.zip`（含加载器和六个插件）、`RatLab-v24-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
 
 [RoomsPair](../../tests/RatLab.RoomsPair/README.md)在原版进程中核对两端同图、原生计分、地点标注和返厅复位。[练习自检](../Practice/README.md)另从实际控制器测试整条路线、鼠洞、跳跃和操作。物理判据和联机证据要分别保留。
+
+### 另验 Tiled 的文件往返
+
+对照门洞时按格子换算。[折返廊原图](Editor/Tiled/Switchback.tmj)每格 96 像素，B2 和 C2 共边中心是 `(192, 144)`。工坊重新导出的文件每格 128 像素，同一点是 `(256, 192)`。换算后才比较房区、开口与机关位置。
+
+常规检查使用仓库内的读写器，不需要安装 Tiled。若要独立验证，可用 [Tiled 的 `--export-map` 选项](https://discourse.mapeditor.org/t/export-all-maps-in-a-directory/4755)将五张原图各导出为 TMX，再导回同名 TMJ。请在新目录做。以下示例要求 `tiled` 已在命令路径上，只检查项目支持的对象层。
+
+~~~powershell
+$editor = (Resolve-Path './extensions/RatLab.Rooms/Editor').Path
+$ErrorActionPreference = 'Stop'
+$target = New-Item -ItemType Directory -Path './.artifacts/tiled-roundtrip'
+foreach ($source in Get-ChildItem -LiteralPath "$editor/Tiled" -Filter '*.tmj') {
+    $tmx = Join-Path $target.FullName ($source.BaseName + '.tmx')
+    $tmj = Join-Path $target.FullName $source.Name
+    tiled --export-map $source.FullName $tmx | Out-Null
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $tmx)) { throw $source.Name }
+    tiled --export-map $tmx $tmj | Out-Null
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $tmj)) { throw $source.Name }
+}
+node "$editor/verify-room-editor.cjs" --tiled-output $target.FullName
+~~~
+
+比较时先读取游戏会用到的几何和任务，再按统一顺序导出。门的列举顺序不影响连通关系。

@@ -9,6 +9,8 @@ const scripts = [...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)];
 assert.deepEqual(scripts.map(m => m[1]), ["model","view"]);
 assert.doesNotMatch(html, /<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)=|https?:\/\//i);
 const model = scripts[0][2], view = scripts[1][2];
+const compare = process.argv[2] === "--tiled-output";
+if (compare) assert.equal(process.argv.length,4,"需要一个包含五张 Tiled 导出样例的目录");
 const {assemble, generate, inspect, makePlan, paintCell, sample, readBytes, exportRoom, parseRoom, doorName,readTmj,exportTmj} =
   vm.runInNewContext(model + "\n({assemble,generate,inspect,makePlan,paintCell,sample,readBytes,exportRoom,parseRoom,doorName,readTmj,exportTmj})",
     {TextEncoder, TextDecoder});
@@ -258,6 +260,12 @@ async function exerciseExamples() {
     const source = readBytes(bytes);
     const tmj = fs.readFileSync(path.join(__dirname,"Tiled",key+".tmj"));
     assert.deepEqual(readTmj(tmj),source);
+    if (compare) {
+      const saved = readTmj(fs.readFileSync(path.join(process.argv[3],key+".tmj")));
+      assert.deepEqual(saved,source,key+" 经 Tiled 另存后改变了布局");
+      assert.equal(exportRoom(saved),exportRoom(source),key+" 重新转换后布局不同");
+      console.log("Tiled 外部导出核对通过",key,saved.rooms.length,"格",saved.edges.length,"条边");
+    }
     assert.ok(checkPlan(source));
     const {nodes:n,saved} = mount("#"+key+"/guard");
     assert.equal(n.example.value,key);
@@ -385,7 +393,7 @@ exerciseView().then(exerciseExamples).then(() => {
   console.log("5 张样例逐一核对 .room 与 Tiled 源图、菜单、试守起点与门、放置说明和两种下载。");
   console.log("通过 1,000 个种子，其中原始布局直接通过 "+accepted+" 个。回退、守门、绘制、撤销和 "+broken.length+" 个拒绝样例均通过。");
   console.log("Tiled 1,000 次往返、坐标、换层、任务、撤销、双格式下载和 "+(invalidMaps.length+invalidBytes.length)+" 个拒绝样例均通过。");
-  for (const file of process.argv.slice(2)) {
+  for (const file of compare ? [] : process.argv.slice(2)) {
     const tiled = /\.tmj$/i.test(file);
     assert.ok(tiled || /\.room$/i.test(file),"只支持 .room 与 .tmj");
     assert.ok(fs.statSync(file).size <= (tiled ? limit : 1024),"文件超长");

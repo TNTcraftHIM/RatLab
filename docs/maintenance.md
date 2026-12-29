@@ -63,9 +63,9 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 [离线编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)可导入符合模板的 Tiled `.tmj`。点“导出 Practice.room”，确认是 1～1024 字节的有效 UTF-8 布局，文件名没有下载序号或多余扩展名。检查两个目录时分开处理。
 
 - **联机**用房主游戏目录下的 `BepInEx/config/RatLab/Layouts/Practice.room`。按需创建普通目录，不用目录联接或符号链接。每局开局读取一次。客机只在内存中接收和校验。重启一局后再核对更换的文件。
-- **单机**用练习副本根目录下的 `Layouts/Practice.room`。按反斜杠键读取。`-Candles` 练双人桌和长桌各吹灭一支蜡烛，`-CoffeeReturn` 练咖啡机鼠药和空瓶压夹。两项都不进入联机任务池。
+- **单机**用练习副本根目录下的 `Layouts/Practice.room`。按反斜杠键读取。`-Candles` 练双人桌和长桌各吹灭一支蜡烛，`-CoffeeReturn` 练咖啡机鼠药和空瓶压夹。`-LastCall` 练放酒到八成后喝酒加速。三项都不进入联机任务池。
 
-v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。v24 复验另记。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
+v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图和原房重组 A0～F1 共 12 种布局与铃位组合的双任务。[同机三端](../tests/RatLab.RoomsTrio/README.md)另验了交错库房的抓鼠、送笼、救援、出笼及返厅。同包另验了两张房主自带图、捷径与进阶规则组合、交错库房四人进入和退出。[验证记录](verification.md)区分定位、步行、计分与只验证握手的部分。v24 同包验证见[本次报告](verification.md#v24-加载中断与单人任务)。加载回厅回归优先复跑 [Interrupt](../tests/RatLab.RoomsPair/README.md)。跨机 Steam、其他地图三四人时的实际寻路仍需另验。
 
 **提前返厅后仍被加载画面挡住。** 房主自带图无效时，正常加载会保留原餐厅。另有一种情况是原生加载遮罩刚出现，房间便被强制送回大厅。v24 修复了客机已在大厅却仍被本次遮罩挡住的问题。复核时区分正常回退、提前中断和下一局重新加载。尚未确认此前的全员黑屏与此问题同源。若再次发生，请按下方说明在重启前保留各端日志。
 

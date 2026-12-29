@@ -235,10 +235,10 @@
 ~~~powershell
 $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 ./eng/prepare.ps1
-./extensions/Practice/New-PracticeRoom.ps1 -Destination 'D:\RatLab-Solo'
+./extensions/Practice/New-PracticeRoom.ps1 -Destination 'D:\RatLab-Solo' -AllCourses
 ~~~
 
-默认从 X 魔术师开始。重建命令可以加一个选项指定第一课，已有隔离副本可直接在快捷方式的原参数后加对应启动参数。
+默认从 X 魔术师开始。加 `-AllCourses` 会在同一副本的“课程”文件夹生成各个入口，共用游戏文件。只要一个入口时省略该参数。再用下表的一项指定主快捷方式的第一课。已有隔离副本也可以在快捷方式的原参数后加对应启动参数。
 
 | 第一课 | 重建选项 | 已有副本启动参数 |
 | --- | --- | --- |
