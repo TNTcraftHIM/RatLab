@@ -30,6 +30,10 @@ internal static partial class Scenarios
         slots.Value = 3;
         S.Terms["interact_shoot"] = "Shoot [amount]";
         CheckDuelDraw();
+        CheckGunRecall();
+        CheckGunRecallGuards();
+        CheckGunRecallGuest();
+        CheckGunRecallRecovery();
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
@@ -105,7 +109,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
@@ -133,12 +137,268 @@ internal static partial class Scenarios
         Request(3, 2);
         Tick(Time.time + .5f);
         Require(Last(Chef).Style == ChefStyle.Gunslinger && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef &&
-            gun.Pickup.Pickups == 1 && gun.OwnerClientId == 3 && gun.BulletCountVar.Value == 2,
+            gun.Pickup.Pickups == 1 && gun.OwnerClientId == 3 && gun.BulletCountVar.Value == 2 &&
+            Last(Chef).GunRecallUntil == 0,
             "confirmation grants the existing loaded gun exactly once without consuming ordinary ammunition");
         // Replay starts before confirmation, when the default Echo still has empty hands.
         gun.Pickup.Drop(Chef);
         CheckGuestChoice(opening, offer.Bytes, selected, ChefStyle.Gunslinger);
         StyleOption(ChefStyle.Listen).Value = false;
+
+        StyleOption(ChefStyle.Exile).Value = true;
+        gun = StartDuelRound(3);
+        StyleOption(ChefStyle.Exile).Value = false;
+        sent = Bus.Sent.Count;
+        Request(3, 4);
+        var until = Effects(sent, EffectKind.ChefChoice).Single().Cast.Start;
+        Require(Decode<Frame>(Snapshot(Chef)).Style == ChefStyle.Gunslinger && !Chef.HeldObject,
+            "the first choice is a provisional Gunslinger");
+        Request(3, 0);
+        Time.time = (float)until;
+        Request(3, 0);
+        Require(gun.Pickup.Pickups == 0, "recall cannot claim the gun during selection or before the pending grant");
+        Tick(Time.time);
+        Require(gun.Pickup.Pickups == 1 && Chef.HeldObject == gun.Pickup && Last(Chef).GunRecallUntil == 0,
+            "choice timeout equips exactly once and spends no recall");
+        gun.Pickup.Drop(Chef);
+        Tick(Time.time + .5f);
+        Require(!Chef.HeldObject && gun.Pickup.Pickups == 1, "the opening grant cannot repeat after a drop");
+
+    }
+
+    private static void CheckGunRecall()
+    {
+        var gun = StartDuelRound(bullets: 2);
+        var pickup = gun.Pickup;
+        gun.Update();
+        pickup.Drop(Chef);
+        gun.Update();
+        gun.Body.position = gun.transform.position = new Vector3(150, -25, -80);
+        Tick(Time.time + .5f);
+        int misses = UiProbe.DuelMisses;
+        PressShift();
+        var state = Last(Chef);
+        Require(state.GunRecallUntil == Net.ServerTime.Time + 90 && state.Wait == 0 && state.Duel.Empty &&
+            Chef.HeldObject == pickup && pickup.HeldBy == Chef && pickup.Pickups == 2 && UiProbe.DuelMisses == misses,
+            "empty-handed Shift recalls the original gun once without aiming, challenging or spending the duel cooldown");
+        gun.Update();
+        pickup.FixedUpdate();
+        Require(GunInteractable.InScene.Single() == gun && gun.NetworkObjectId == 0 && gun.OwnerClientId == Chef.OwnerClientId &&
+            gun.BulletCountVar.Value == 2 && gun.EquipAwards == 0 && gun.StockShots == 0 && gun.Reload.Loads == 0 &&
+            gun.transform.position == ChefHome && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
+            "the same loaded gun follows the chef from below the floor without a manual award or a public deadline");
+
+        var stale = new PickUpInteractable { NetworkObjectId = 9240 };
+        pickup.PickupServerRpc(new(Scout), Scout.OwnerClientId);
+        pickup.DropServerRpc(new(Scout));
+        stale.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        Runner.Grab(Chef);
+        Require(pickup.Pickups == 2 && pickup.Drops == 1 && pickup.HeldBy == Chef && Chef.HeldObject == pickup &&
+            !Scout.HeldObject && !stale.HeldBy && !Runner.IsHeldByChef && !Chef.HeldRat && gun.IsOwner,
+            "stale grab, pickup and drop requests cannot displace the recalled gun or steal another object");
+        pickup.Drop(Chef);
+        gun.Update();
+        stale.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        pickup.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        Require(Chef.HeldObject == stale && stale.HeldBy == Chef && !pickup.HeldBy && pickup.Pickups == 2,
+            "normal pickup resumes after dropping the gun and an old gun request cannot overwrite it");
+        stale.Drop(Chef);
+        Runner.Grab(Chef);
+        Require(Runner.IsHeldByChef && Chef.HeldRat == Runner, "the chef can grab again after dropping the gun");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        pickup.PickupServerRpc(new(Scout), Scout.OwnerClientId);
+        pickup.DropServerRpc(new(Chef));
+        Require(Scout.HeldObject == pickup && pickup.HeldBy == Scout && gun.OwnerClientId == Scout.OwnerClientId &&
+            pickup.Drops == 2 && gun.BulletCountVar.Value == 2, "a stale chef drop cannot release a rat's later pickup");
+        pickup.Drop(Scout);
+        PressShift();
+        Require(!Chef.HeldObject && !pickup.HeldBy && pickup.Drops == 3 && Last(Chef).GunRecallUntil == state.GunRecallUntil,
+            "a normal rat drop cannot bypass the chef's recall timer");
+        pickup.CompleteInstantInteraction(Chef);
+        gun.Update();
+        Require(gun.EquipAwards == 1 && Chef.HeldObject == pickup, "manual gun pickup remains available during recall cooldown");
+    }
+
+    private static void CheckGunRecallGuards()
+    {
+        var gun = StartDuelRound(3, bullets: 2, taken: true);
+        var pickup = gun.Pickup;
+        void Reject(string reason)
+        {
+            int before = Bus.Sent.Count;
+            Request(3, 0);
+            Require(Bus.Sent.Count == before && Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 &&
+                pickup.Pickups == 1 && gun.BulletCountVar.Value == 2, reason);
+        }
+        Require(Last(Chef).GunRecallUntil == 0, "an unavailable opening gun consumes no recall cooldown");
+        Reject("a rat holding the gun prevents recall");
+        Require(pickup.HeldBy == Scout && Scout.HeldObject == pickup, "failed recall cannot force a drop");
+        pickup.Drop(Scout);
+        var item = Chef.HoldCheese(9241);
+        Reject("a chef holding food cannot recall");
+        item.Drop(Chef);
+        Runner.Grab(Chef);
+        Reject("a chef carrying a rat cannot recall");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        var previous = UiProbe.Interactables;
+        var timer = new CageDoorInteractable();
+        UiProbe.Interactables = new Interactable[] { timer };
+        timer.StartTimedInteractionServerRpc(new(Chef));
+        Require(timer.IsTimingVar.Value, "the host observes the chef's active interaction");
+        Reject("recall cannot interrupt a native timed action");
+        timer.StopInteract(Chef);
+        UiProbe.Interactables = previous;
+        GunInteractable.InScene = Array.Empty<GunInteractable>();
+        Reject("recall cannot create a missing gun");
+        var duplicate = new GunInteractable(9242);
+        GunInteractable.InScene = new[] { gun, duplicate };
+        Reject("two spawned guns cannot select an arbitrary candidate");
+        Require(duplicate.Pickup.Pickups == 0, "neither duplicate is touched");
+        GunInteractable.InScene = new[] { gun };
+        gun.IsSpawned = false;
+        Reject("a despawned gun cannot be recalled");
+        gun.IsSpawned = true;
+        gun.SetOwner(Scout.OwnerClientId);
+        Reject("a gun awaiting ownership transfer stays put");
+        gun.SetOwner(0);
+        pickup.HoldableByChef = false;
+        Reject("an ineligible gun cannot be picked up");
+        pickup.HoldableByChef = true;
+        pickup.IsOwner = false;
+        Reject("a native pickup that is rejected cannot charge recall");
+        pickup.IsOwner = true;
+        Request(Scout.OwnerClientId, 0);
+        Require(!pickup.HeldBy && pickup.Pickups == 1, "a rat cannot recall for the chef");
+        Request(3, 0);
+        Require(Last(Chef).GunRecallUntil == Net.ServerTime.Time + 90 && Chef.HeldObject == pickup &&
+            pickup.HeldBy == Chef && pickup.Pickups == 2 && gun.OwnerClientId == 3,
+            "a valid remote retry succeeds immediately after the original gun becomes available");
+    }
+
+    private static void CheckGunRecallGuest()
+    {
+        GunInteractable gun = null;
+        OpenWithSkills(() => gun = StartDuelRound(3, bullets: 2), (nameof(Tuning.GunRecallCd), 180));
+        var pickup = gun.Pickup;
+        pickup.Drop(Chef);
+        var ready = Snapshot(Chef);
+        float start = Time.time;
+        Tick(start + 2);
+        Request(3, 0);
+        var recalled = Snapshot(Chef);
+        var state = Decode<Frame>(recalled);
+        Require(state.GunRecallUntil == start + 182 && BitConverter.ToDouble(recalled, 370) == state.GunRecallUntil &&
+            state.Tuning.GunRecallCd == 180 && gun.OwnerClientId == 3 && Game.RatControllers.All(rat => Last(rat).GunRecallUntil == 0),
+            "the recipient gets the opening 180-second setting and private deadline at the end of the packet");
+        pickup.Drop(Chef);
+        int before = Bus.Sent.Count;
+        Request(3, 0);
+        Require(!pickup.HeldBy && Bus.Sent.Count == before, "the host refuses a repeated remote recall after an immediate drop");
+
+        Time.time = start;
+        AsGuest(Chef, messages =>
+        {
+            PressShift();
+            Require(messages.Sent.Count == 0, "a guest cannot recall while waiting for the initial choice");
+            Time.time = start + 2;
+            messages.Inject(0, ready);
+            Tick(Time.time);
+            Chef.CurrentInteractable = new CageDoorInteractable();
+            PressShift();
+            Chef.CurrentInteractable = null;
+            var item = Chef.HoldCheese(9243);
+            PressShift();
+            DropAsGuest(item, Chef);
+            Chef.HeldRat = Runner;
+            PressShift();
+            Chef.HeldRat = null;
+            Require(messages.Sent.Count == 0, "interaction, an item and a carried rat block guest input locally");
+            PressShift();
+            var request = messages.Sent.Single();
+            Require(request.Id == 0 && request.Channel == TestProtocol.Channel &&
+                request.Bytes.SequenceEqual(BitConverter.GetBytes(_epoch).Concat(new byte[] { 0 })) &&
+                !Chef.HeldObject && pickup.Sends == 0, "the guest requests recall with one normal action and waits for ownership");
+            messages.Inject(0, recalled);
+            PressShift();
+            Require(messages.Sent.Count == 1, "the deadline blocks another request before native pickup replication");
+            gun.SetOwner(3);
+            pickup.HeldByVar.Value = new(Chef);
+            Chef.HeldObject = pickup;
+            gun.Update();
+            AimAt(RatHome + Vector3.up * .12f);
+            PressShift();
+            Require(messages.Sent.Count == 2 && messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(Runner.NetworkObjectId)) &&
+                gun.EquipAwards == 0 && gun.BulletCountVar.Value == 2,
+                "the held gun immediately uses the aimed request despite recall cooldown, without a manual pickup award");
+            DropAsGuestGun();
+            var clock = Chef.NetworkManager.ServerTime;
+            clock.Offset = state.GunRecallUntil - Time.time - .015625;
+            PressShift();
+            Require(messages.Sent.Count == 2, "the owner cannot recall just before the server deadline");
+            clock.Offset = state.GunRecallUntil - Time.time;
+            PressShift();
+            Require(messages.Sent.Count == 3 && messages.Sent.Last().Bytes.SequenceEqual(request.Bytes),
+                "the owner can recall exactly at the server deadline without another packet");
+        }, ready);
+
+        Time.time = start;
+        AsGuest(Chef, messages =>
+        {
+            Time.time = start + 2;
+            messages.Inject(0, ready);
+            Tick(Time.time);
+            gun.SetOwner(3);
+            pickup.HeldByVar.Value = new(Chef);
+            Chef.HeldObject = pickup;
+            GunRange.Objects = Array.Empty<Collider>();
+            int misses = UiProbe.DuelMisses;
+            PressShift();
+            messages.Inject(0, recalled);
+            Require(messages.Sent.Count == 0 && UiProbe.DuelMisses == misses + 1,
+                "when hand replication arrives first, aiming at empty space cannot fall back to recall");
+            DropAsGuestGun();
+        }, ready);
+
+        void DropAsGuestGun()
+        {
+            pickup.HeldByVar.Value = default;
+            Chef.HeldObject = null;
+            gun.SetOwner(0);
+        }
+    }
+
+    private static void CheckGunRecallRecovery()
+    {
+        GunInteractable gun = null;
+        OpenWithSkills(() => gun = StartDuelRound(bullets: 2), (nameof(Tuning.ChefCd), 120),
+            (nameof(Tuning.DuelSeconds), 5), (nameof(Tuning.DuelStunTenths), 5), (nameof(Tuning.GunRecallCd), 30));
+        float start = Time.time;
+        PressShift();
+        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).GunRecallUntil == 0,
+            "a duel never charges recall");
+        PressShift();
+        Require(gun.Pickup.Pickups == 1 && Last(Chef).GunRecallUntil == 0 && Last(Chef).Duel.Ammo == 3,
+            "Shift during a duel cannot recall or spend a round");
+        Tick(start + 5);
+        PressShift();
+        Require(Last(Chef).Duel.Phase == DuelPhase.Lost && !Chef.HeldObject && Last(Chef).GunRecallUntil == 0,
+            "empty hands during a half-second stun cannot recall the dropped gun");
+        Tick(start + 5.5f);
+        PressShift();
+        Require(Chef.HeldObject == gun.Pickup && gun.Pickup.Pickups == 2 && Last(Chef).Wait == 114.5f &&
+            Last(Chef).GunRecallUntil == start + 35.5 && gun.BulletCountVar.Value == 2,
+            "after the stun, recall has its own thirty-second clock even while the duel cools down");
+        gun.Pickup.Drop(Chef);
+        Tick(start + 35.484375f);
+        PressShift();
+        Require(!Chef.HeldObject && gun.Pickup.Pickups == 2, "recall cannot reopen a frame early");
+        Tick(start + 35.5f);
+        PressShift();
+        Require(Chef.HeldObject == gun.Pickup && gun.Pickup.Pickups == 3 && Last(Chef).Wait == 84.5f &&
+            Last(Chef).GunRecallUntil == start + 65.5, "recalling again at its deadline leaves the duel timer untouched");
+        var next = StartDuelRound();
+        Require(Last(Chef).GunRecallUntil == 0 && Last(Chef).Wait == 0 && Last(Chef).Tuning.GunRecallCd == 90 &&
+            next.Pickup.Pickups == 1, "a new round clears both timers, restores the preset and grants the new map's gun once");
     }
 
     private static void CheckDuelWin()
@@ -158,7 +418,12 @@ internal static partial class Scenarios
         }
         gun.Pickup.Drop(Chef);
         gun.Update();
-        Miss("empty hands cannot challenge even with the crosshair on a live rat");
+        Tick(Time.time + .125f);
+        Miss("empty hands recall the gun instead of challenging the rat under the crosshair");
+        Require(Chef.HeldObject == gun.Pickup && Last(Chef).GunRecallUntil == Net.ServerTime.Time + 90,
+            "a live target cannot turn a recall into a duel on the same press");
+        gun.Pickup.Drop(Chef);
+        gun.Update();
         var cheese = Chef.HoldCheese(8890);
         Miss("any item other than the held gun is also rejected");
         cheese.Drop(Chef);

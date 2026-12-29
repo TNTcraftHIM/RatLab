@@ -59,9 +59,11 @@ public sealed class Plugin : BaseUnityPlugin
             if (GameManager.instance.GetControlledPlayerController() is ChefController chef &&
                 LocalView.TryGetState(chef, out var state) && ChefSkills.RequiresAim(state.Style))
             {
-                bool aimed = state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
-                    DuelAim.TryRequest(chef, out request);
-                if (aimed)
+                // 只在空手时发普通技能请求。持枪瞄空依旧提示未命中。
+                if (state.Style == ChefStyle.Gunslinger && Duel.CanRecall(chef))
+                    Session.RequestAction();
+                else if (state.Style == ChefStyle.Exile ? Exile.TryRequest(chef, out var request) :
+                    DuelAim.TryRequest(chef, out request))
                 {
                     ChefChoice.Dismiss();
                     Session.RequestDuel(request);

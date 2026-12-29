@@ -35,9 +35,24 @@ internal static class DuelLab
         Stunned ? Room.Lessons.Format(Exhausted ? "duel.empty-stun" : "duel.stun", _stun) :
         Finished ? Room.Lessons[Exhausted ? "duel.empty" : "duel.missed"] :
         Room.Lessons.Format("duel.timer", Remaining, Gun ? Gun.BulletCountVar.Value : 0);
-    internal static string Hint => Room.Lessons[Won ? "duel.again" : Finished ? "duel.reset" : "duel.aim"];
-    internal static string Controls => Won ? Room.Lessons["duel.reward"] : Finished ? "" :
-        Room.Lessons.Prompt("duel.controls", HudArt.Binding("Interact_LMB"));
+    internal static string Hint => Room.Lessons[Won ? "duel.again" : !Finished ? "duel.aim" :
+        Stunned ? "duel.reset" : RatLab.Advanced.DuelGun.Held(Exercises.Chef) == Gun ? "duel.reclaimed" : "duel.ground"];
+    internal static string Controls
+    {
+        get
+        {
+            if (Won)
+                return Room.Lessons["duel.reward"];
+            if (!Finished)
+                return Room.Lessons.Prompt("duel.controls", HudArt.Binding("Interact_LMB"));
+            var chef = Exercises.Chef;
+            if (Stunned || !Gun || !LocalView.CanRecallGun(chef))
+                return "";
+            double left = Jobs.State(chef).GunRecallUntil - chef.NetworkManager.ServerTime.Time;
+            return left > 0 ? Room.Lessons.Format("duel.recall-wait", Mathf.CeilToInt((float)left)) :
+                Room.Lessons.Prompt("duel.recall", HudArt.Binding("Sprint"));
+        }
+    }
 
     internal static void Start()
     {

@@ -194,6 +194,9 @@ internal static class LocalView
             Session.RequestAimed(rat.FirstPersonCameraPosition.eulerAngles.y);
     }
 
+    internal static bool CanRecallGun(ChefController chef) =>
+        !ChefChoice.Pending && Duel.CanRecall(chef) && !chef.GetCurrentInteractable();
+
     public static bool ActionPressed()
     {
         if (!AcceptInput)
@@ -224,9 +227,10 @@ internal static class LocalView
             return false;
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
             !Recall.Pending(_state.Actor);
+        bool gunRecall = _state.Style == ChefStyle.Gunslinger && CanRecallGun(chef);
         bool ready = _state.Style switch
         {
-            ChefStyle.Gunslinger => Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef),
+            ChefStyle.Gunslinger => gunRecall || (Duel.State.Phase == DuelPhase.None && Duel.CanChallenge(chef)),
             ChefStyle.Exile => Exile.Ready(chef),
             ChefStyle.Shepherd => Shepherd.CanSwap(chef) ||
                 (Shepherd.CanRecruit && chef.HeldRat && !chef.HeldRat.IsStunnedOrDead()),
@@ -234,7 +238,9 @@ internal static class LocalView
         };
         bool follow = _state.Style == ChefStyle.Listen && _state.Cue == Cue.Heard &&
             _state.CueUntil > chef.NetworkManager.ServerTime.Time;
-        if (!ready || (_state.Wait != 0 && !recall && !follow))
+        bool cooling = gunRecall ? _state.GunRecallUntil > chef.NetworkManager.ServerTime.Time :
+            _state.Wait != 0 && !recall && !follow;
+        if (!ready || cooling)
         {
             NativeHud.Denied();
             return false;

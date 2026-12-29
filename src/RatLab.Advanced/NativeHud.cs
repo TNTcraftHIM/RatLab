@@ -152,7 +152,8 @@ internal static partial class NativeHud
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
-        bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting, string Taunt) _lastSkill;
+        bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
+        bool GunRecall, string Taunt) _lastSkill;
     private static SlicedFilledImage _struggleBar;
     private static Image _struggleTrack;
     private static Color _trackColor;
@@ -631,7 +632,10 @@ internal static partial class NativeHud
         else
             ScoutVision.Hide();
 
-        float wait = Mathf.Max(0f, state.Wait - age);
+        // 拾取关系和冷却帧可能先后到达。按当前双手选计时，决斗的 Wait 和 Cooldown 不随拿放枪改写。
+        bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
+        bool gunBlocked = gunslinger && !gunRecall && (duel != DuelPhase.None || !Duel.CanChallenge(gunslinger));
+        float wait = gunRecall ? Left(state.GunRecallUntil, server) : Mathf.Max(0f, state.Wait - age);
         // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的侦察余量当作可用储备。
         if (state.Job == Job.Scout && state.BoostUntil > 0 && active == 0f)
         {
@@ -643,20 +647,20 @@ internal static partial class NativeHud
         // 被抱的魔术师冷却一到，嘲讽键就优先换位。动作名和冷却文字共用本帧的剩余时间。
         if (tug && state.Job == Job.Magician)
             state.Wait = wait;
-        bool cooling = primary && !recruited && state.Wait > 0f;
+        bool cooling = primary && !recruited && !gunBlocked && (gunRecall ? wait > 0f : state.Wait > 0f);
         if (cooling != _cooling)
         {
             _cooling = cooling;
             _pop = now + .29f;
             _nextText = 0f;
-            if (!cooling && !cageBlocked && AudioManager.instance)
+            if (!cooling && !cageBlocked && !gunBlocked && gunRecall == _lastSkill.GunRecall && AudioManager.instance)
                 AudioManager.instance.Checkbox_Check.Play();
         }
         bool carrying = puppet && Puppet.IsActor(puppet);
         if (puppet && _carrying && !carrying && puppet.HungerAmountVar.Value <= 0 && !winding && now >= _until)
             Say(Text["puppet.exhausted"]);
         // 换招、拿放物品、被抓和追猎结束时，立即撤下上一帧的动作名。
-        bool busy = gunslinger ? duel != DuelPhase.None || !Duel.CanChallenge(gunslinger) :
+        bool busy = gunslinger ? gunBlocked :
             exiler ? !Exile.Ready(exiler) :
             actor is ChefController chefActor ? chefActor.IsHoldingItem || Recall.Pending(state.Actor) :
             localRat && (localRat.IsHeldByChef || localRat.HeldObject || localRat.EnteredObject);
@@ -665,7 +669,7 @@ internal static partial class NativeHud
         bool following = hunting && !busy && Hunt.OnTrail;
         bool stunned = localRat && localRat.IsStunnedOrDead();
         var skill = (state.Job, state.Style, cageBlocked, busy, tug, state.Struggle, state.EscapeLock > 0,
-            hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting,
+            hunting, following, canAnalyze, state.HuntTier, cue, stunned, interacting, gunRecall,
             tug ? HudArt.Binding("Taunt", pathOnly: true) : null);
         bool refresh = now >= _nextText || skill != _lastSkill || cloak != _lastCloak || carrying != _carrying;
         // 和房主采用相同的换位优先级。只在提示刷新时查找候选，不能让一次按键出现两个动作。
@@ -779,7 +783,8 @@ internal static partial class NativeHud
             _ => Amber
         };
         bool charged = state.Job is Job.Scout or Job.Medium;
-        float ratio = state.Cooldown > 0f ? 1f - wait / state.Cooldown : 1f;
+        float cooldown = gunRecall ? state.Tuning.GunRecallCd : state.Cooldown;
+        float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
         if (recruited)
             ratio = Mathf.Clamp01(active / ShepherdSwap.Seconds);
         if (puppet && (carrying || !cooling))
@@ -831,7 +836,7 @@ internal static partial class NativeHud
             if (gunslinger || exiler)
             {
                 bool ongoing = gunslinger ? duel != DuelPhase.None : state.Exile.Kind != ExileKind.None;
-                DrawChallenge(state.Style, busy, cooling, value, ongoing);
+                DrawChallenge(state.Style, busy, cooling, value, ongoing, gunRecall);
                 return;
             }
             if (shepherd)

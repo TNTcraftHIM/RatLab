@@ -68,6 +68,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $isHost = $Role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
     $presses = if ($isHost) { 10 } else { 6 }
+    $recall = if ($isHost) { 90 } else { 30 }
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
         $settings['Match/RandomPhone'] -ne "$isHost" -or
@@ -78,6 +79,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
+        $settings['Skills/GunRecallCd'] -ne "$recall" -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }

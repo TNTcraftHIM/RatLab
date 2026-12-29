@@ -171,7 +171,7 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以[应用本版平衡（10 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 在房主点击后恢复指定的 10 项预设，包含回声者主页的「监听时长」和「再次敲锅」子页的「定身时长」。大厅采集不会重置房规。客机只读查看两页的新值，开局后的时长以[对局帧](protocol.md#敲锅的两次判定)为准。
+以[应用本版平衡（10 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 在房主点击后恢复指定的 10 项预设，包含回声者主页的「监听时长」和「再次敲锅」子页的「定身时长」。大厅采集不会重置房规。客机只读查看两页的新值，开局后的时长以[对局帧](protocol.md#敲锅的两次判定)为准。v36 的 `[Skills] GunRecallCd` 也由 Advanced 保存，默认 90 秒，允许 30～180 秒。它随 63 项参数同步，不在上述 10 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
 
 ### 模块报告与界面
 

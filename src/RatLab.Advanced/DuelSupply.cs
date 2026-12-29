@@ -12,26 +12,31 @@ internal static class DuelSupply
     private static bool Current(ChefController chef) => chef && chef.IsServer && chef.IsSpawned &&
         !chef.IsBotVar.Value && Round.ControlledPlayer(chef.OwnerClientId) == chef;
 
-    internal static void Grant(ChefController chef)
+    internal static bool Grant(ChefController chef)
     {
         if (!Current(chef) || chef.IsHoldingItem)
-            return;
+            return false;
 
-        // 餐厅预制体本就空膛。选流派期间别人装进去的实弹仍属于这把枪。
-        PickUpInteractable gun = null;
+        // 开局配枪和召回都只拿餐厅里唯一的原枪。实弹随枪保留。
+        GunInteractable gun = null;
         foreach (var candidate in Object.FindObjectsByType<GunInteractable>(FindObjectsSortMode.None))
         {
             if (!candidate.IsSpawned || candidate.NetworkManager != chef.NetworkManager)
                 continue;
-            if (gun || !candidate.IsOwner || !candidate.TryGetComponent(out gun) ||
-                !gun.IsSpawned || gun.HeldBy || !gun.HoldableByChef)
-                return;
+            if (gun)
+                return false;
+            gun = candidate;
         }
-        if (gun)
-            gun.PickupServerRpc(new(chef), chef.OwnerClientId);
+        if (!gun || !gun.IsOwner || !gun.TryGetComponent<PickUpInteractable>(out var item) ||
+            !item.IsSpawned || item.HeldBy || !item.HoldableByChef)
+            return false;
+
+        // 房主本地的 RPC 返回前已写入双向持握和物权。被拦截的请求不消耗召回。
+        item.PickupServerRpc(new(chef), chef.OwnerClientId);
+        return gun && DuelGun.Held(chef) == gun;
     }
 
-    // 原版手动拾取一定先在操控端经过这里。开局由房主直接发拾取请求，
+    // 原版手动拾取一定先在操控端经过这里。配枪或召回由房主直接发拾取请求，
     // 物权可能早于客机的首份职业帧到达，不能依赖该帧识别自动配枪。
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.CompleteInstantInteraction))]
     private static void Requested(PickUpInteractable __instance, PlayerController po)

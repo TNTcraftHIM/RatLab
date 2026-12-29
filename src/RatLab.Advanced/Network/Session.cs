@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v35";
+    internal const string Channel = "ratlab.advanced.v36";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -299,7 +299,7 @@ internal static class Session
     }
 
     private static bool ValidOff(in Frame frame) => frame.Features == TaskFeatures.None &&
-        frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty;
+        frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0;
 
     private static bool ValidMatch(in Frame frame, ulong recipient) =>
         (frame.Features & ~TaskFeatures.All) == 0 && Seating.Valid(frame.Layout) &&
@@ -315,7 +315,7 @@ internal static class Session
         f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
         f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
         f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Duel.Empty && f.Exile.Empty &&
-        f.Tuning.Equals(Tuning.Defaults);
+        f.GunRecallUntil == 0 && f.Tuning.Equals(Tuning.Defaults);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
@@ -339,7 +339,11 @@ internal static class Session
     private static bool ValidDuel(in Frame frame)
     {
         // 首帧通过校验后才会安装本局参数，不能用接收端旧的弹数上限。
-        if (!frame.Duel.ValidFor(frame.Tuning.DuelShots) || (frame.Style == ChefStyle.Gunslinger && frame.Job != Job.Chef))
+        if (!frame.Duel.ValidFor(frame.Tuning.DuelShots))
+            return false;
+        if (frame.Style == ChefStyle.Gunslinger
+            ? frame.Job != Job.Chef || !ValidTime(frame.GunRecallUntil)
+            : frame.GunRecallUntil != 0)
             return false;
         // 取消时身体可能已经更换，仍须把双方送回，清理临时场景。
         if (frame.Duel.Phase != DuelPhase.Active)
@@ -392,6 +396,7 @@ internal static class Session
         tuning.DuelSeconds is >= Tuning.DuelSecondsMin and <= Tuning.DuelSecondsMax &&
         tuning.DuelShots is >= Tuning.DuelShotsMin and <= Tuning.DuelShotsMax &&
         tuning.DuelStunTenths is >= Tuning.DuelStunTenthsMin and <= Tuning.DuelStunTenthsMax &&
+        tuning.GunRecallCd is >= Tuning.GunRecallCdMin and <= Tuning.GunRecallCdMax &&
         tuning.ExileSeconds is >= Tuning.ExileSecondsMin and <= Tuning.ExileSecondsMax &&
         tuning.ExileMissCost is >= Tuning.ExileMissCostMin and <= Tuning.ExileMissCostMax &&
         tuning.WispOpacity is >= Tuning.WispOpacityMin and <= Tuning.WispOpacityMax &&

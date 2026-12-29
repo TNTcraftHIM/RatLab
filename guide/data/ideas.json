@@ -227,15 +227,16 @@
   },
   {
     "name": "枪手",
-    "title": "枪手 · 真人决斗",
+    "title": "枪手 · 召回手枪与真人决斗",
+    "recallCooldown": 90,
     "chefStyle": true,
     "enabledByDefault": true,
     "query": "子弹",
     "status": "进阶",
-    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
-    "counter": "决斗房中央没有桌子。鼠的目标移速为 3.0 米/秒，可跳跃、变向或绕两侧的桶和箱子躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
-    "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。试着躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
-    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
+    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。空手按左 Shift 或手柄 RT 召回无人持有的原枪，保留枪内普通子弹。成功后才开始独立冷却，默认 90 秒，不影响决斗冷却。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
+    "counter": "决斗房中央有一只窄箱，两侧都能通行。鼠的目标移速为 3.0 米/秒，可跳跃、变向或绕两侧的桶和箱子躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
+    "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。让鼠先拿着枪，试一次召回。等鼠放下枪，再空手按左 Shift，检查弹量和两招冷却。持枪发起决斗后，鼠可贴着中央的箱子躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
+    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanRecall · ChefSkills.RecallGun · ChefCooldown.SpendGunRecall · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
   },
   {
     "name": "放逐者",

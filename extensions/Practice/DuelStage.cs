@@ -1,5 +1,5 @@
 using System;
-using RatLab.Rooms;
+using RatLab.Advanced;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -88,41 +88,12 @@ internal static class DuelStage
         try
         {
             var barrel = TrialRoom.BuildShell(Root.transform, Center, "barrel (1)");
-            var bands = barrel.Find("Cylinder.193");
-            if (!bands || !barrel.TryGetComponent<MeshCollider>(out var wood) ||
-                !bands.TryGetComponent<MeshCollider>(out var steel))
-                throw new InvalidOperationException("Missing restaurant barrel or hoops.");
-
-            _covers = new GameObject("RatLab · Cover").transform;
-            _covers.SetParent(Root.transform, false);
-            // 左桶立放靠前，右桶横放靠后。分别由桶底与铁箍落地，准星和碰撞沿用同一网格。
-            var left = Center + new Vector3(-2.07f, wood.bounds.extents.y, .78f);
-            var right = Center + new Vector3(2.1f, steel.bounds.extents.x, 1.04f);
-            Place(wood);
-            Place(steel);
-            // 和联机决斗房一样，保留两侧掩体，中线留空。
+            // 练习房用世界坐标搭建，共用的掩体布局以地板中心为原点。
             var box = GameObject.Find("box_big (1)").transform;
-            foreach (float x in new[] { -1.05f, 1.05f })
-                foreach (float y in new[] { 0f, .591f })
-                {
-                    Panel(box, x, y + .288f, -.94f, .646f, .576f, .562f);
-                    Panel(box.Find("Cube.581"), x, y + .582f, -.94f, .646f, .024f, .562f);
-                }
+            _covers = DuelStageRoom.Cover(Root.transform, barrel, box);
+            _covers.localPosition = Center;
             Root.SetActive(true);
             Physics.SyncTransforms();
-
-            void Panel(Transform donor, float x, float y, float z, float w, float h, float d) =>
-                NativeRoomComposer.Panel(_covers, donor, Quaternion.LookRotation(Vector3.up, Vector3.back),
-                    Center + new Vector3(x, y, z), new Vector3(w, h, d));
-
-            void Place(MeshCollider part)
-            {
-                var size = part.bounds.size;
-                var up = part.transform.rotation;
-                NativeRoomComposer.Panel(_covers, part.transform, up, left, size);
-                NativeRoomComposer.Panel(_covers, part.transform, Quaternion.Euler(90, 0, 0) * up,
-                    right, new Vector3(size.x, size.z, size.y));
-            }
         }
         catch
         {

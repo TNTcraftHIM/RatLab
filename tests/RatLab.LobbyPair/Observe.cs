@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v35");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v36");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.35");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.36");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -104,7 +104,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath}/page.chefs/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 65 &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 66 &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
@@ -144,6 +144,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Chef", "Exile") != Host &&
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
+            Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
             (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
     private static void GuardConfig()
@@ -156,9 +157,9 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 102 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 110 : installed ? 105 : 0) &&
-            synced == (installed ? 62 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 103 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 111 : installed ? 106 : 0) &&
+            synced == (installed ? 63 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
             "exact configuration inventory");
@@ -186,6 +187,9 @@ public sealed partial class TrioProbe
             Require(config.TryGetEntry<int>("Skills", "FighterTugs", out var presses) &&
                 (int)presses.DefaultValue == 10 && presses.Description.AcceptableValues is AcceptableValueRange<int> range &&
                 range.MinValue == 2 && range.MaxValue == 30, "fighter default 10 and range 2 to 30");
+            Require(config.TryGetEntry<int>("Skills", "GunRecallCd", out var recall) &&
+                (int)recall.DefaultValue == 90 && recall.Description.AcceptableValues is AcceptableValueRange<int> duration &&
+                duration.MinValue == 30 && duration.MaxValue == 180, "gun recall default 90 and range 30 to 180");
         }
         Require(ConfigDefaults(), "deliberately different local settings");
         foreach (var plugin in Chainloader.PluginInfos.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)))
@@ -485,7 +489,8 @@ public sealed partial class TrioProbe
         yield return Back("回声者", () => Page("回声者", "厨师流派") && EchoPage());
         yield return Back("厨师流派", () => Chefs(false));
         yield return OpenDetails("枪手", "厨师流派", () =>
-            SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", 30, 10)) &&
+            SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", 30, 10),
+                ("skill.gun-recall-cd", 90, 1)) &&
             NoteFromCatalog("chef.gunslinger", 10, 3, 3));
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled gunslinger opens without enabling");

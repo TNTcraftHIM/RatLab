@@ -55,8 +55,10 @@ internal static partial class Scenarios
             var choice = new TextTable(_advanced.GetType(), "choice");
             Require(choice["style.exile"].Contains("Banish") && hud["action.exile"] == "Banish" &&
                 intro.Format("style.exile", "RT", null, 42).Contains("RT"), "English uses the current Exiler binding");
-            Require(choice["style.gunslinger"].Contains("bullet") &&
+            Require(choice["style.gunslinger"].Contains("Recall") && hud["action.gun-recall"] == "Recall gun" &&
+                hud.Format("duel.recall", 105).Contains("105s") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
+                intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("Fire") &&
                 intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("stunned for 2.7s") &&
                 hud.Format("duel.active", 16, 5).Contains("Ammo 5") &&
@@ -87,8 +89,10 @@ internal static partial class Scenarios
             Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
                 intro.Format("style.exile", "左 Shift", null, 42).Contains("左 Shift") && hud["action.exile"] == "放逐",
                 "the same Exiler controls follow the language change");
-            Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
+            Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("召回") &&
+                hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
+                intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
                 hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud["duel.win"].Contains("普通子弹") &&
                 intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7).Contains("掉枪并眩晕 2.7 秒") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
@@ -352,11 +356,14 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
             UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
             UiProbe.Steps["Stun on loss (s)"] == 30 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
+            UiProbe.Steps["Gun recall cooldown (s)"] == 90 && Draw("Gun recall cooldown (s)+") &&
+            Skill(nameof(Tuning.GunRecallCd)).Value == 91 &&
             Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-") &&
             UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 11, 4, 2.9)) &&
             UiProbe.Notes.Any(note => note.Contains("4 in 11s") && note.Contains("stunned for 2.9s")) &&
-            Draw("Reset this page") && UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)),
-            "the English Gunslinger detail updates time, shots and fractional stun together and resets them");
+            Draw("Reset this page") && UiProbe.Steps["Gun recall cooldown (s)"] == 90 &&
+            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)),
+            "the English Gunslinger page edits and resets recall, duel time, shots and fractional stun");
         BackToPage("Chef Styles");
         OpenFeature("Echo");
         Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 2.5)) && UiProbe.Steps[settings["skill.warning"]] == 5 &&

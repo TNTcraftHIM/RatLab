@@ -55,11 +55,14 @@ internal static class DuelStageRoom
         }
     }
 
-    private static void Cover(Transform root, Transform barrel, Transform box)
+    internal static Transform Cover(Transform root, Transform barrel, Transform box)
     {
+        var hoops = barrel.Find("Cylinder.193");
+        if (!hoops || !barrel.TryGetComponent<MeshCollider>(out var wood) ||
+            !hoops.TryGetComponent<MeshCollider>(out var bands))
+            throw new InvalidOperationException("Missing restaurant barrel or hoops.");
+
         var cover = Child(root, "Cover");
-        var wood = barrel.GetComponent<MeshCollider>();
-        var bands = barrel.Find("Cylinder.193").GetComponent<MeshCollider>();
         // 左桶立放靠前，右桶横放靠后，分别由桶底和铁箍落地。鼠从左桶背面起跑。
         var left = new Vector3(-2.07f, wood.bounds.extents.y, .78f);
         var right = new Vector3(2.1f, bands.bounds.extents.x, 1.04f);
@@ -71,15 +74,20 @@ internal static class DuelStageRoom
             Panel(cover, part.transform, Quaternion.Euler(90, 0, 0) * up, right, new Vector3(size.x, size.z, size.y));
         }
 
-        // 中线留空，鼠可在两侧的桶和箱子之间折返。
+        // 中央只放一层，鼠能贴箱躲枪，厨师仍能看见两侧和远处的横穿路线。
         var flat = Quaternion.LookRotation(Vector3.up, Vector3.back);
         var lid = box.Find("Cube.581");
         foreach (float x in new[] { -1.05f, 1.05f })
             foreach (float y in new[] { 0f, .591f })
-            {
-                Panel(cover, box, flat, new Vector3(x, y + .288f, -.94f), new Vector3(.646f, .576f, .562f));
-                Panel(cover, lid, flat, new Vector3(x, y + .582f, -.94f), new Vector3(.646f, .024f, .562f));
-            }
+                PlaceBox(x, y, -.94f);
+        PlaceBox(0f, 0f, .9f);
+        return cover;
+
+        void PlaceBox(float x, float y, float z)
+        {
+            Panel(cover, box, flat, new Vector3(x, y + .288f, z), new Vector3(.646f, .576f, .562f));
+            Panel(cover, lid, flat, new Vector3(x, y + .582f, z), new Vector3(.646f, .024f, .562f));
+        }
     }
 
     // 原件的轴与房间的轴平行。用网格中心定位，枪线和脚下的碰撞都取同一张网格。

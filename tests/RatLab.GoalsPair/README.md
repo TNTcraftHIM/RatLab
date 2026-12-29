@@ -19,7 +19,7 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v35-WithMaps.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v36-WithMaps.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario Expanded -Run
 ~~~
@@ -30,9 +30,9 @@ Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and c
 
 ## 正式双端场景 / Expanded
 
-v35 只运行 `Expanded`。`All` 保留为同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端核对四个插件为 0.0.35、频道为 `ratlab.advanced.v35`、状态消息为 369 字节。
+v36 只运行 `Expanded`。`All` 保留为同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端核对四个插件为 0.0.36、频道为 `ratlab.advanced.v36`、状态消息为 378 字节。
 
-Only `Expanded` runs in v35. `All` is an alias. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules, the release binaries and the 369-byte network frames.
+Only `Expanded` runs in v36. `All` is an alias. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules, the release binaries and the 378-byte network frames.
 
 | 局次 / Round | 老鼠 / Rat | 三次计分 / Three native scores | 备用 / Reserve |
 | --- | --- | --- | --- |
@@ -49,7 +49,7 @@ Stock doors must give no credit after eight seconds. The probe exercises two thr
 
 旧 `Native`、`Candles`、`Pour`、`Sinks` 保留研究代码。只可给下面的离线复核命令显式追加 `-Archive` 复查对应的旧实验日志，不计入正式验收。
 
-The old variant scenarios are archived. Only the offline replay commands below accept `-Archive` for these historical logs. They cannot launch or qualify a v35 run.
+The old variant scenarios are archived. Only the offline replay commands below accept `-Archive` for these historical logs. They cannot launch or qualify a v36 run.
 
 ## 复核 / Replay evidence
 

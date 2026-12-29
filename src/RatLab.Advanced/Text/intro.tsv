@@ -38,7 +38,7 @@ style.shepherd-recruit	抱住清醒鼠按 {0} 策反，让它替你标记其他�
 style.shepherd.tip	内鬼标到鼠后 {2:0.#} 秒内，空手按 {0} 和内鬼换位	When a ping marks a rat, press {0} empty-handed within {2:0.#}s to swap with your mole.
 style.hunter	空手按 {0} 追猎 {2} 秒，顺着脚印跑会加速。每次追猎可分析一次	Press {0} empty-handed to hunt for {2}s. Follow tracks to speed up. Analyze once per hunt.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
-style.gunslinger	持枪瞄准真人鼠按 {0} 决斗，空枪也行。限时 {2} 秒，决斗弹 {3} 发	Aim at a rat player and press {0} to duel. Empty guns work too. {2}s · Duel ammo {3}
+style.gunslinger	空手按 {0} 召回枪，持枪瞄准真人鼠按 {0} 决斗。限时 {2} 秒，决斗弹 {3} 发	Press {0} empty-handed to recall your gun. Aim at a rat player and press {0} to duel ({2}s · ammo {3}).
 style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +1 bullet. Miss all or time out and drop the gun, stunned for {2:0.#}s.
 style.exile	空手瞄准能自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。你留在餐厅抓鼠	Aim at a free rat player empty-handed. Press {0} to banish them for up to {2}s. Keep hunting.
 style.exile.tip	跳缝和方向挑战各半。鼠失误 3 次就回场，回场时每次失误扣 {2}% 饱食度	Gap Jump or Direction Challenge, 50/50. 3 misses send the rat back. Each costs {2}% Fullness.

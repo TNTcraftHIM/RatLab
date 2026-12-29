@@ -26,13 +26,17 @@ portal.controls	G 叼奶酪    T 到另一端	G Take cheese    T Other end
 portal.blocked	出口被挡住了，退一步再试	Exit blocked. Step back and retry.
 portal.missing	没找到两个能通行的鼠洞	No clear pair of mouse holes found.
 duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
-duel.aim	10 秒只有 3 发。快鼠会换道，留意掩体两侧	3 shots in 10s. Watch both sides of cover as the rat switches lanes.
+duel.aim	10 秒只有 3 发，瞄准中间箱子的两侧	3 shots in 10s. Watch both sides of the center box.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
 duel.again	双方安全回场，手枪已装入一发子弹	Both returned safely. One round loaded into your gun.
 duel.stun	超时掉枪 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
 duel.empty-stun	弹尽掉枪 · 眩晕 {0:0.0} 秒	Out of ammo · Gun dropped · Stunned {0:0.0}s
 duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.
+duel.ground	可捡回原枪。只有没人拿着的枪才能召回	Pick up your gun or recall it while nobody holds it.
+duel.reclaimed	已拿回原枪，保留原有子弹	Original gun recovered with its ammo intact.
+duel.recall	空手按 {0} 召回原枪	Empty hands · {0} Recall gun
+duel.recall-wait	召回冷却还剩 {0} 秒	Recall ready in {0}s
 duel.missed	时间到，快鼠逃脱	Time's up. The rat got away.
 duel.reward	重练或离开时会收回没用掉的奖励弹	Unused bonus ammo is removed on retry or exit.
 orders.memory	记单 · 3、5、7 个方向    失误 {0}/{1}	Memory · Sets of 3, 5, 7    Mistakes {0}/{1}

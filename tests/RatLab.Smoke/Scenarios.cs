@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 369;
+    private const int FrameBytes = 378;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -151,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.35", $"{name} matches the v35 API plugin version");
+            RatLab.API.Panel.Version == "0.0.36", $"{name} matches the v36 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -176,7 +176,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 102 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 103 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -203,7 +203,7 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Cloak)).ToInt32() == 132 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.TaskProgress)).ToInt32() == 133 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.RotationAt)).ToInt32() == 137 &&
-                Marshal.SizeOf<Tuning>() == 62 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
+                Marshal.SizeOf<Tuning>() == 63 && Marshal.OffsetOf<Frame>(nameof(Frame.Tuning)).ToInt32() == 145 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyBoostSeconds)).ToInt32() == 1 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.SixDecoyTenths)).ToInt32() == 3 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.FighterTugs)).ToInt32() == 6 &&
@@ -218,21 +218,23 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.HuntPressure)).ToInt32() == 37 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.CloakCd)).ToInt32() == 38 &&
                 Marshal.OffsetOf<Tuning>(nameof(Tuning.PatrolChaseTenths)).ToInt32() == 61 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 207 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 208 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 216 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 224 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 232 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 240 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 248 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 249 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 253 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 254 && Marshal.SizeOf<DuelState>() == 66 &&
-                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 320 && Marshal.SizeOf<ExileState>() == 45 &&
+                Marshal.OffsetOf<Tuning>(nameof(Tuning.GunRecallCd)).ToInt32() == 62 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CarryBoost)).ToInt32() == 208 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetActor)).ToInt32() == 209 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.PuppetShell)).ToInt32() == 217 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GoalLockUntil)).ToInt32() == 225 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.MoleOwnerPlusOne)).ToInt32() == 233 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntUntil)).ToInt32() == 241 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HuntTier)).ToInt32() == 249 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.TrapMeters)).ToInt32() == 250 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 254 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 255 && Marshal.SizeOf<DuelState>() == 66 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 321 && Marshal.SizeOf<ExileState>() == 45 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 366 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 369-byte v35 message retains the 62 tuning bytes and the duel and exile layouts");
+                "the 378-byte v36 message adds a recall setting and a private deadline after the exile state");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -844,9 +846,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(TestProtocol.Channel == "ratlab.advanced.v35" && packets.Length > 0 &&
+        Require(TestProtocol.Channel == "ratlab.advanced.v36" && packets.Length > 0 &&
             packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v35 session on the current channel");
+            "the host opens a v36 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

@@ -777,7 +777,7 @@
         "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。用准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
         "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
-        "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，决斗房中央没有桌子。鼠的目标移速为 3.0 米/秒，可跳跃或绕两侧的桶和箱子躲枪。最后一发命中仍算厨师赢。",
+        "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，决斗房中央有一只窄箱，两侧都能通行。鼠的目标移速为 3.0 米/秒，可跳跃或绕两侧的桶和箱子躲枪。最后一发命中仍算厨师赢。",
         "metric": "记下鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。命中时核对奖励子弹和装填结果。失败时核对掉枪位置、弹量和谁先捡走枪。",
         "tags": ["真人决斗", "限时射击", "子弹奖励"],
         "atoms": [
@@ -818,6 +818,33 @@
         ],
         "reason": "鼠进场掉物和命中奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
+      },
+      {
+        "id": "gunslinger.recall",
+        "name": "召回手枪",
+        "intent": "把落在餐厅里的原枪拿回手中，省下折返找枪的时间。",
+        "mechanisms": ["资源"],
+        "trigger": "选定枪手后，空手点按左 Shift 或手柄 RT，召回无人持有的原枪。持枪时同一按键用于发起决斗。",
+        "cost": "成功拿到原枪才开始独立冷却，默认 90 秒，可调 30–180 秒。失败不进冷却。召回和决斗各自计时。",
+        "resourceKey": "self.gunslinger.recall",
+        "counter": "鼠或幽灵可以抢先拿起手枪。只要枪仍在别人的手里，枪手就不能召回。",
+        "metric": "记录召回前后原枪的持有者、普通弹数、两招剩余冷却和省下的取枪时间。",
+        "tags": ["空手", "召回手枪", "保留弹药", "独立冷却"],
+        "atoms": [
+          {"op": "empty_hands", "effect": "厨师必须空手，不能抱鼠，且当前没有决斗或放逐", "source": "src/RatLab.Advanced/Duel.cs#CanRecall"},
+          {"op": "check_recall", "effect": "选角、开局配枪、交互读条或召回冷却期间不能发动", "source": "src/RatLab.Advanced/ChefSkills.cs#RecallGun"},
+          {"op": "retrieve_pistol", "effect": "通过原版拾取拿回唯一且无人持有的原枪，保留枪内普通子弹", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
+          {"op": "spend_recall", "effect": "确认拿到原枪才开始召回冷却，决斗冷却不变", "source": "src/RatLab.Advanced/Rules/ChefCooldown.cs#SpendGunRecall"}
+        ],
+        "purpose": "收回武器",
+        "baseline": "从同一位置出发，空手走到原枪旁再拾取。",
+        "groups": {"gate": ["empty_hands", "check_recall"], "retrieve": ["retrieve_pistol"], "pay": ["spend_recall"]},
+        "cases": [
+          {"name": "成功召回原枪", "results": ["retrieve"], "used": true},
+          {"name": "枪有人拿着或条件不符", "results": [], "used": false}
+        ],
+        "reason": "只计拿回同一把枪的收益。原有弹药没有增加，开局配枪、之后的决斗和命中奖励分别处理。点值为设计估计。",
+        "budget": {"A": 1, "F": 0, "R": 1, "C": 0}
       }
     ]
   },

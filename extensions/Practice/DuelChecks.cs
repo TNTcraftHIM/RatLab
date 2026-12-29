@@ -79,6 +79,14 @@ internal static partial class RoomChecks
         var gun = DuelLab.Gun;
         var stage = DuelStage.Root;
         var move = DrillInput.Move;
+        var sprint = DrillInput.PressSprint;
+        IEnumerator PressRecall()
+        {
+            DrillInput.PressSprint = true;
+            yield return null;
+            DrillInput.PressSprint = false;
+            yield return null;
+        }
         bool died = false;
         void TrackDeath(RatController.RatState _, RatController.RatState state) => died |= state == RatController.RatState.Dead;
         T[] All<T>() where T : Object => Object.FindObjectsByType<T>(FindObjectsInactive.Include, FindObjectsSortMode.InstanceID);
@@ -101,7 +109,9 @@ internal static partial class RoomChecks
         float FromStart() => LayoutDrills.Flat(chef.CharacterController.transform.position - DuelStage.ChefStart).magnitude;
         var chefOrigin = DuelLab.Origin;
         var ratOrigin = DuelLab.RatOrigin;
-        bool NoSkills() => !Room.ShowSkills && Jobs.State(chef).Style == ChefStyle.None && Jobs.State(target).Job == Job.None;
+        bool RangeOnly() => !Room.ShowSkills && Jobs.State(chef) is
+            { Style: ChefStyle.Gunslinger, GunRecallUntil: 0, Wait: 0 } && Jobs.State(target).Job == Job.None &&
+            Duel.State.Phase == DuelPhase.None && Session.Epoch != 0 && Round.ControlledPlayer(chef.OwnerClientId) == chef;
         float FromHome() => LayoutDrills.Flat(chef.CharacterController.transform.position - chefOrigin).magnitude;
         bool Dropped() => !chef.HeldObject && !pickup.HeldBy && gun.BulletCountVar.Value == expected &&
             LayoutDrills.Flat(body.position - chefOrigin).magnitude < 1f &&
@@ -127,7 +137,10 @@ internal static partial class RoomChecks
             Check("duel borrows the only restaurant gun and uses a practice rat", ready);
             if (!ready)
                 yield break;
-            Check("duel disables both chef and rat role skills", NoSkills());
+            Check("solo range starts with a controlled gunslinger and no multiplayer challenge", RangeOnly());
+            yield return PressRecall();
+            Check("Sprint cannot export the three range shots or start a live duel", RangeOnly() &&
+                DuelLab.Running && Held() && gun.BulletCountVar.Value == 3 && Intact());
             foreach (var rat in Exercises.Mice)
                 rat.RatStateVar.OnValueChanged += TrackDeath;
             TrialSnapshot("duel-start");
@@ -167,7 +180,7 @@ internal static partial class RoomChecks
                 chefOrigin = DuelLab.Origin;
                 ratOrigin = DuelLab.RatOrigin;
                 yield return Delay(.3f);
-                bool retry = !stage && Ready() && DuelLab.Remaining is > 9 and <= 10 && NoSkills() && Intact();
+                bool retry = !stage && Ready() && DuelLab.Remaining is > 9 and <= 10 && RangeOnly() && Intact();
                 Check($"duel retry before {reason} clears earlier rewards and starts with three shots", retry);
                 if (!retry)
                     yield break;
@@ -193,6 +206,9 @@ internal static partial class RoomChecks
                     !chef.CanControlCharacter() && FromHome() < .1f && Dropped());
                 // 强制送入一次原版拾取请求，不能仅靠未按下拾取键证明眩晕有效。
                 pickup.StartInteract(chef);
+                yield return PressRecall();
+                Check($"duel {reason} stun blocks recall without spending cooldown", Dropped() &&
+                    Jobs.State(chef).GunRecallUntil == 0 && DuelLab.Stunned);
                 DrillInput.Move = Vector2.up;
                 yield return Delay(.35f);
                 DrillInput.Move = Vector2.zero;
@@ -209,8 +225,29 @@ internal static partial class RoomChecks
                     if (pickup.CanBeInteractedBy(chef))
                         pickup.StartInteract(chef);
                     yield return Delay(.15f);
-                    Check("duel chef can reclaim the very same gun after the stun", Held() && Intact());
+                    Check("duel manual pickup leaves recall unused", Held() && Intact() &&
+                        Jobs.State(chef).GunRecallUntil == 0 && gun.BulletCountVar.Value == expected);
                 }
+                double before = chef.NetworkManager.ServerTime.Time;
+                yield return PressRecall();
+                double until = Jobs.State(chef).GunRecallUntil;
+                if (empty)
+                {
+                    Check("held gun cannot be recalled or open a multiplayer duel", until == 0 && Held() &&
+                        Duel.State.Phase == DuelPhase.None && gun.BulletCountVar.Value == expected && Intact());
+                    continue;
+                }
+                Check("Sprint recalls the original loaded gun without range ammo and starts only recall cooldown",
+                    Held() && Intact() && gun.BulletCountVar.Value == expected && Jobs.State(chef).Wait == 0 &&
+                    until >= before + 90 && until <= chef.NetworkManager.ServerTime.Time + 90 &&
+                    Duel.State.Phase == DuelPhase.None && DuelLab.Hint == Room.Lessons["duel.reclaimed"]);
+                if (Held())
+                    pickup.Drop(chef);
+                yield return null;
+                yield return PressRecall();
+                Check("repeat recall during cooldown leaves the gun on the ground and the deadline unchanged",
+                    !chef.HeldObject && !pickup.HeldBy && gun.BulletCountVar.Value == expected &&
+                    Jobs.State(chef).GunRecallUntil == until && until > 0 && Intact());
             }
             Room.Retry();
             chefOrigin = DuelLab.Origin;
@@ -218,7 +255,7 @@ internal static partial class RoomChecks
             yield return Delay(.3f);
             stage = DuelStage.Root;
             Check("duel retry retrieves the dropped gun after timeout", Ready() && DuelLab.Remaining is > 9 and <= 10 &&
-                NoSkills() && Intact());
+                RangeOnly() && Intact());
             yield return DuelShot(target, DuelAim.Target, 3);
             Check("duel first hit clears unused range shots and adds one ordinary round",
                 DuelLab.Won && Held() && gun.BulletCountVar.Value == expected + 1 && Returned());
@@ -238,6 +275,7 @@ internal static partial class RoomChecks
                 if (rat)
                     rat.RatStateVar.OnValueChanged -= TrackDeath;
             DrillInput.Move = move;
+            DrillInput.PressSprint = sprint;
             Room.Select(Course.Sprint);
             Check("leaving mid-duel restores position, rotation and preloaded rounds", Restored());
             if (gun && gun.IsSpawned)
@@ -267,10 +305,35 @@ internal static partial class RoomChecks
                 .FirstOrDefault(h => !h.collider.GetComponentInParent<RatController>()).collider;
         }
 
-        // 取原来桌底横穿路线的中段，用真鼠的命中高度验枪线。
-        foreach (float x in new[] { -.4f, 0f, .4f })
-            Check($"duel center crossing is clear at rat height x={x}",
-                !Obstacle(DuelStage.ChefStart + new Vector3(x, 0, 5f)));
+        // 以鼠身命中高度看箱后横穿线。中段能躲，左右露头、箱前和远端仍能打到。
+        var front = DuelStage.ChefStart + Vector3.forward * 3.1f;
+        var rear = DuelStage.ChefStart + Vector3.forward * 5f;
+        var side = Vector3.right * .9f;
+        foreach (float x in new[] { -.2f, 0f, .2f })
+            Check($"duel center box shields a crossing rat at x={x}",
+                DuelStage.IsCover(Obstacle(rear + Vector3.right * x)));
+        Check("duel both flanks of the center box are exposed", !Obstacle(rear - side) && !Obstacle(rear + side));
+        Check("duel center box leaves the near and far lanes exposed",
+            !Obstacle(front) && !Obstacle(DuelStage.ChefStart + Vector3.forward * 7f));
+
+        // 用移动胶囊扫过箱子四周，避免枪线正常却卡住鼠。
+        bool CanPass(Vector3 from, Vector3 to)
+        {
+            var bounds = target.CharacterController.bounds;
+            float radius = bounds.extents.x;
+            if (radius <= 0)
+                return false;
+            var bottom = from + Vector3.up * (radius + .02f);
+            var top = bottom + Vector3.up * Mathf.Max(0, bounds.size.y - 2 * radius);
+            var path = to - from;
+            return !Physics.CapsuleCastAll(bottom, top, radius, path.normalized, path.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h => DuelStage.IsCover(h.collider));
+        }
+        Check("duel rat can cross in front of and behind the center box",
+            CanPass(front - side, front + side) && CanPass(rear - side, rear + side));
+        Check("duel rat can turn around either side of the center box",
+            CanPass(front - side, rear - side) && CanPass(front + side, rear + side));
+
         for (int route = 0; route < DuelStage.Routes; route++)
         {
             foreach (bool right in new[] { false, true })

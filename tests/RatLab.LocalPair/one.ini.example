@@ -12,6 +12,7 @@ Cloak = false
 Listen = true
 
 [Skills]
+GunRecallCd = 30
 GlideSpeed = 10
 GlideSprint = 15
 PuppetCost = 9

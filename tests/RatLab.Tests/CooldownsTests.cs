@@ -57,6 +57,7 @@ public class CooldownsTests
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
                     "shepherd" => double.PositiveInfinity, // 换人取决于内鬼状态，不能靠等待重复使用。
+                    "gunslinger" when action == "gunslinger.recall" => Tuning.Defaults.GunRecallCd,
                     "breath" => Breath.Cooldown,
                     "cage" => Tuning.Current.CageCd,
                     _ when role.GetProperty("kind").GetString() == "style" => new ChefCooldown(rats).Duration,
@@ -110,8 +111,12 @@ public class CooldownsTests
     {
         using var guide = OpenGuide();
         var role = guide.RootElement.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "gunslinger");
-        var duel = Assert.Single(role.GetProperty("moves").EnumerateArray());
-        Assert.Equal("gunslinger.duel", duel.GetProperty("id").GetString());
+        var moves = role.GetProperty("moves").EnumerateArray().ToDictionary(move => move.GetProperty("id").GetString());
+        Assert.Equal(2, moves.Count);
+        var recall = moves["gunslinger.recall"];
+        Assert.Equal("self.gunslinger.recall", recall.GetProperty("resourceKey").GetString());
+        Assert.Contains($"{Tuning.Defaults.GunRecallCd} 秒", recall.GetProperty("cost").GetString());
+        var duel = moves["gunslinger.duel"];
         Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
         string cost = duel.GetProperty("cost").GetString();
         Assert.Contains(FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒"), cost);

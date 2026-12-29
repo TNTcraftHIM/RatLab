@@ -63,7 +63,7 @@ chef.cloak-move	渐隐不减速。完全显形后加速 {0:0.#} 秒，峰值 {1}
 chef.shepherd	抱住清醒鼠可策反成内鬼鼠。内鬼报点命中后 {0:0.#} 秒内可空手与它换位。它叼的东西留在原地。	Hold an awake rat to recruit a mole. Swap empty-handed within {0:0.#}s of a successful ping. The mole leaves its item behind.
 chef.mole-food	内鬼鼠每吃下相当于 {0}% 饱食度的食物，报点冷却减 1 秒。报点标记时长与回声者的听声标记相同。	Every {0}% Fullness worth of food cuts the mole’s current ping cooldown by 1s. Pings last as long as Echo marks.
 chef.hunter	空手追猎，循迹加速。靠近脚印按交互键，每次追猎只分析一只鼠。立即报点，之后每隔 {0:0.#} 秒再报一次，共至多三次。标记不移动，追猎结束就停止报点。	Hunt empty-handed. Tracks boost speed. Press Use by a track to ping one rat per hunt, now and every {0:0.#}s. Up to 3 fixed pings before the hunt ends.
-chef.gunslinger	持枪瞄准真人鼠决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得一发普通子弹。打空或超时，回场掉枪并眩晕 {2} 秒，枪内余弹保留。	Aim at a rat player, even with an empty gun. Duel shots · {1} in {0}s. Hit for +1 bullet. Miss all or time out and you drop the gun with its ammo, stunned for {2}s.
+chef.gunslinger	空手召回枪，失败不进冷却。持枪瞄准真人鼠决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得一发实弹。落败掉枪并眩晕 {2} 秒，余弹保留。	Recall your gun empty-handed. No cooldown on failure. Aim at a rat player to duel, even with an empty gun. {1} in {0}s. Hit for +1 bullet. Lose and drop the gun with its ammo, stunned for {2}s.
 chef.exile	空手瞄准能自由行动的真人鼠，按冲刺键放逐一只。随机抽到跳缝或方向挑战（记单或跟按），限时 {0} 秒。	With empty hands, aim at a free rat player and tap Sprint. One rat gets Gap Jump or a Direction Challenge (Memory or Tempo) at random for up to {0}s.
 chef.exile-return	碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 {0}% 饱食度，通关不补。	Rope hits, wrong keys, missed beats and Direction Challenge timeouts all count. Three mistakes end the trial. Lose {0}% Fullness per mistake on return, even if you win.
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
@@ -149,6 +149,7 @@ skill.mole-boost	空手朝内鬼标记加速（%）	Speed to ping, hands free (%
 skill.duel-time	决斗时限（秒）	Duel time limit (s)
 skill.duel-shots	决斗弹数（发）	Duel shots
 skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
+skill.gun-recall-cd	召回冷却（秒）	Gun recall cooldown (s)
 skill.exile-time	放逐时限（秒）	Exile time limit (s)
 skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 skill.breath	屏息时长（秒）	Hold breath time (s)
@@ -160,6 +161,6 @@ skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
 skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
-skill.chef-note	回声者、守望者、追猎者、枪手、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger, Exiler and mole pings use the starting rat count for cooldowns.
+skill.chef-note	回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger duels, Exiler and mole pings use the starting rat count for base cooldowns.
 skill.rebalance	应用本版平衡（10 项）	Apply balance (10 values)
 skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Restore only glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.

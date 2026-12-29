@@ -125,22 +125,35 @@ internal static class DuelGun
             (state.Phase != DuelPhase.Lost || __instance.NetworkManager.ServerTime.Time >= state.Until);
     }
 
+    // 只有枪手局允许远程拿枪。房主按请求到达的顺序裁决，不让迟到的拾取或放下覆盖新持有人。
+    private static bool RestaurantGun(PickUpInteractable item) =>
+        item.IsServer && Plugin.Active && ChefSkills.Gunslinger && item.TryGetComponent<GunInteractable>(out _);
+
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.DropServerRpc))]
     private static bool Drop(PickUpInteractable __instance, NetworkBehaviourReference player)
     {
         // 鼠已在进场前松口。迟到的原版放下请求会直接清掉新持有人或厨师刚拿到的枪。
         var state = Duel.State;
-        if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId)
-            return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
-                actor.HeldObject == __instance;
         if (state.Phase == DuelPhase.Active && __instance.NetworkObjectId == state.Gun)
             return false;
+        if ((state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId) || RestaurantGun(__instance))
+            return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
+                actor.HeldObject == __instance;
         return (state.Phase != DuelPhase.Active && Exile.State.Kind == ExileKind.None) ||
             !player.TryGet(out PlayerController holder) || !Duel.Contains(holder);
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
-    private static bool PickUp(PickUpInteractable __instance) => !Active(__instance);
+    private static bool PickUp(PickUpInteractable __instance, NetworkBehaviourReference player, ulong clientId)
+    {
+        if (Active(__instance))
+            return false;
+        if (!RestaurantGun(__instance))
+            return true;
+        return __instance.IsSpawned && __instance.IsOwner && !__instance.HeldBy &&
+            player.TryGet(out PlayerController actor) && actor && actor.IsSpawned && actor.OwnerClientId == clientId &&
+            !actor.HeldObject && __instance.CanBeInteractedBy(actor);
+    }
 
     [HarmonyPrefix, HarmonyPatch(typeof(ReloadGunInteractable), nameof(ReloadGunInteractable.LoadGunServerRpc))]
     private static bool Load(ReloadGunInteractable __instance) => !Active(__instance);

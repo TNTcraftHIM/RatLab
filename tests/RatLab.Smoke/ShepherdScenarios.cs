@@ -957,7 +957,7 @@ internal static partial class Scenarios
         }, snapshot, messages =>
         {
             var wrong = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 232);
+            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 233);
             messages.Inject(0, wrong);
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,

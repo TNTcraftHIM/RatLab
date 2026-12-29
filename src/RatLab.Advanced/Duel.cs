@@ -34,6 +34,10 @@ internal static class Duel
     // 餐厅枪没子弹也能挑战。房内的弹量从个人帧读取，不装进枪里。
     internal static bool CanChallenge(ChefController chef) => DuelGun.Held(chef);
 
+    internal static bool CanRecall(ChefController chef) => chef && chef.IsSpawned && !chef.IsBotVar.Value &&
+        !chef.IsHoldingItem && !chef.HeldObject && !chef.HeldRat &&
+        State.Phase == DuelPhase.None && Exile.State.Kind == ExileKind.None;
+
     internal static bool Begin(ChefController chef, DuelRequest request, double now)
     {
         if (_state.Phase != DuelPhase.None || !CanChallenge(chef))

@@ -257,7 +257,9 @@ internal sealed class SkillOptions
                 _values.DuelShots, Tuning.DuelShotsMin, Tuning.DuelShotsMax, n => _values.DuelShots = n),
             Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
                 _values.DuelStunTenths, Tuning.DuelStunTenthsMin, Tuning.DuelStunTenthsMax,
-                n => _values.DuelStunTenths = n, 10)
+                n => _values.DuelStunTenths = n, 10),
+            Bind(nameof(Tuning.GunRecallCd), "skill.gun-recall-cd",
+                _values.GunRecallCd, Tuning.GunRecallCdMin, Tuning.GunRecallCdMax, n => _values.GunRecallCd = n)
         };
         _chefs[ChefStyle.Exile] = new[]
         {

@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v35 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+下文按 v36 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -57,14 +57,18 @@
 
 | 课程 | 怎么练 |
 | --- | --- |
-| 枪手 · 单人试射 | 你扮演厨师，陪练鼠以每秒 3 米的目标速度跑动。中央通道开阔，两侧有木桶和箱子挡枪。瞄准鼠跑出掩体的位置，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
+| 枪手 · 单人试射 | 进场自动拿枪，按鼠标左键射击。陪练鼠以每秒 3 米的目标速度跑动。中央有一个矮箱，两侧有木桶和箱子。看准鼠露头的时机，10 秒内最多开 3 枪 |
 | 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
 | 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。按 **Y** 或在 **H** 菜单点「改练跳缝」，从两根同色绳之间穿过。再按 **Y** 切回跳绳 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
 
 随机放逐抽到跳绳时只练单绳。换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
-**联机放逐者**空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。枪手仍须持枪瞄准，发起的是决斗。
+**试射回场**　命中后原枪多一发实弹，重练或离开时收回没用掉的奖励弹。打空或超时会掉枪并眩晕 3 秒，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
+
+**联机枪手**　空手按冲刺键召回原枪，成功才计冷却，默认 90 秒，房主可调。持枪时瞄准真人鼠再按冲刺键发起决斗。召回和决斗分别计时。单人试射只对电脑陪练开放。
+
+**联机放逐者**空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。
 
 **试 v29 的职业操作**
 
@@ -312,7 +316,9 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
-**Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning. The Gunslinger still needs a gun to start a duel.
+**Multiplayer Gunslinger.** With empty hands, tap Sprint to recall the original gun if nobody holds it. A successful recall starts a separate cooldown of 90 seconds by default. The host can change it. With the gun in hand, aim at a rat player and tap Sprint to start a duel.
+
+**Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning.
 
 **Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
 
@@ -329,7 +335,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <details>
 <summary>Tips for individual lessons</summary>
 
-- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch for it to leave the barrels and boxes on either side. The center lane is clear. Left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
+- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit adds one live round when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its original rounds. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
@@ -452,7 +458,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
-| 试射中线畅通、两侧遮挡、陪练跑速、末发命中与弹尽掉枪 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
+| 试射中央单箱、两侧枪线、末发命中、失败掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |

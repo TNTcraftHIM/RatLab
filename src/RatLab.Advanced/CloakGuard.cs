@@ -39,7 +39,7 @@ internal static class CloakGuard
         !Duel.Contains(__instance.Rat) && Allowed(chef, grab: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
-    private static bool PickUp(NetworkBehaviourReference player) => Allowed(player);
+    private static bool PickUp(NetworkBehaviourReference player) => Allowed(player, pickUp: true);
 
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "StartTimedInteractionServerRpc")]
     private static bool StartTimer(NetworkBehaviourReference playerReference) => Allowed(playerReference);
@@ -47,12 +47,14 @@ internal static class CloakGuard
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "PerformTapServerRpc")]
     private static bool Tap(NetworkBehaviourReference playerReference) => Allowed(playerReference);
 
-    private static bool Allowed(NetworkBehaviourReference actor, bool grab = false) =>
+    private static bool Allowed(NetworkBehaviourReference actor, bool grab = false, bool pickUp = false) =>
         !actor.TryGet(out PlayerController player) || player switch
         {
             // 折返可能提前取消，也可能到时还没落地。只在本次折返仍待裁决时挡住抓鼠。
             ChefController chef => !Duel.Contains(chef) && !Duel.Stunned(chef) &&
-                !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)),
+                !Cloak.IsActive(chef) && (!grab || !Recall.Pending(chef.NetworkObjectId)) &&
+                // 召回先到房主时，旧拾取和抱鼠请求仍以为空手。装弹等持枪交互照常。
+                !((grab || pickUp) && chef.IsServer && Plugin.Active && ChefSkills.Gunslinger && DuelGun.Held(chef)),
             RatController rat => !Duel.Contains(rat) && !Puppet.IsShell(rat),
             _ => true
         };

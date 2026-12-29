@@ -69,6 +69,8 @@ internal partial struct Frame
     public DuelState Duel;
     // 只有这只鼠的拥有端进挑战，其余人仅显示餐厅留影。
     public ExileState Exile;
+    // 只发给枪手本人。召回原枪和持枪决斗各自计时，拿放枪只切换当前提示。
+    public double GunRecallUntil;
 }
 
 internal enum EffectKind

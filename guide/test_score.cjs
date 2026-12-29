@@ -63,13 +63,14 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "四种整厅重排", "10「长桌居中」", "11「随机整厅重排」", "7～10 等概率抽一张", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调",
       "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
-      "任务锁定", "30 秒", "鼠夹与受伤", "62 项技能参数", "共 63 项参数", "厨师通用", "短局", "七种流派默认全开", "十种鼠职默认全开",
+      "任务锁定", "30 秒", "鼠夹与受伤", "63 项技能参数", "共 64 项参数", "厨师通用", "短局", "七种流派默认全开", "十种鼠职默认全开",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
       "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
       "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
-      "决斗房中央没有桌子", "鼠的目标移速为 3.0 米/秒",
+      "决斗房中央有一只窄箱，两侧都能通行", "鼠的目标移速为 3.0 米/秒",
+      "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
       "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
       "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
@@ -121,9 +122,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
-    "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
+    "GunRecallCd", "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 30 项参数", "17 个职业页都能调参数", "共 110 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 31 项参数", "17 个职业页都能调参数", "共 111 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
     "九职各出场一次", "这三职各 3 只，其余六职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -156,6 +157,8 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("ListenFollow"), /回声者 → 再次敲锅 → 再次敲锅时限/);
   assert.match(search("ExileMissCost"), /放逐者 → 每次失误扣饱食度/);
   assert.match(search("DuelShots"), /枪手 → 决斗弹数/);
+  for (const term of ["召回冷却", "GunRecallCd"])
+    assert.equal(search(term), "房间规则 → 职业与任务 → 职业对抗 → 厨师流派 → 枪手 → 召回冷却（秒）　·　[Skills] GunRecallCd");
   assert.match(search("WispOpacity"), /幽影鼠 → 站定可见度/);
   assert.match(search("枪手"), /厨师流派 → 枪手（右侧开关）.*\[Chef\] Gunslinger/);
   assert.equal(search("Gunslinger"), search("枪手").split("\n")[0]);
@@ -198,12 +201,12 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
   for (const key of ["任务内容", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"])
     assert.match(search(key), /没有匹配项/, key);
-  assert.equal(Object.keys(settings).length, 110);
-  assert.equal(search("职业与任务").split("\n").length, 102);
+  assert.equal(Object.keys(settings).length, 111);
+  assert.equal(search("职业与任务").split("\n").length, 103);
   assert.equal(search("地图与房间").split("\n").length, 5);
   assert.equal(search("原版任务增强").split("\n").length, 14);
-  assert.equal(search("职业对抗").split("\n").length, 88);
-  assert.equal(search("厨师流派").split("\n").length, 37);
+  assert.equal(search("职业对抗").split("\n").length, 89);
+  assert.equal(search("厨师流派").split("\n").length, 38);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 自定义地图挑战 → 拼房地图 · 0 随机生成 · 1 码头 · 2 双闸回廊 · 3 折返廊 · 4 房主自带图 · BepInEx/config/RatLab/Layouts/Practice.room　·　[Match] Drawing");
@@ -228,7 +231,8 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.ok(rows.some(r => r.group === "可拿物品" && r.name === gunslinger.query && r.name === "子弹"));
   assert.match(rows.find(r => r.id === "BulletInteractable").detail, /持枪对准.*子弹.*使用键.*装入一发/);
   assert.match(rows.find(r => r.id === "ReloadGunInteractable").detail, /手持子弹对枪.*弹量加 1/);
-  assert.match(gunslinger.counter, /中央没有桌子.*3\.0 米\/秒.*桶和箱子/);
+  assert.match(gunslinger.play, /空手按左 Shift 或手柄 RT.*无人持有.*普通子弹.*独立冷却.*90 秒.*不影响决斗冷却/);
+  assert.match(gunslinger.counter, /中央有一只窄箱.*两侧都能通行.*3\.0 米\/秒.*桶和箱子/);
   const puppet = ideas.find(row => row.name === "傀儡师");
   assert.match(puppet.play, /伪装成功后.*钻鼠洞.*躲进碗里.*揭碗后伪装仍在/);
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
@@ -358,7 +362,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     assert.equal(styleTiming(listener, n), "首声冷却 " + seconds + " 秒，敲出第二声后共 " + (seconds+5) + " 秒");
     assert.match(styleTiming(cloak, n), /渐隐不减速.*30%.*35%.*短冲 1 秒.*50%.*完全显形后冷却 8 秒/);
     assert.equal(styleTiming(hunter, n), "默认个人冷却 " + seconds + " 秒");
-    assert.equal(styleTiming(gunslinger, n), "默认个人冷却 " + seconds + " 秒");
+    assert.equal(styleTiming(gunslinger, n), "召回手枪冷却 90 秒，决斗冷却 " + seconds + " 秒，两招各自计时");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
   assert.equal(jobs.length, 10);
@@ -559,6 +563,21 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   assert.deepEqual(points(id, rules), points(id));
   rules.types.shield.points = 1;
   assert.deepEqual(points(id, rules), [8, 6, 7, 4, 3, 0]);
+});
+
+test("recall is independent from duels and does not create ammunition", () => {
+  const gun = structuredClone(actor("gunslinger"));
+  const [duel, recall] = gun.moves;
+  assert.deepEqual(points("gunslinger.recall"), [5, 0]);
+  assert.equal(Budget.peak(model, gun), 6);
+  assert.deepEqual(recall.cases[0].results, ["retrieve"]);
+  assert.equal(Budget.score(model, recall, recall.cases[0], "retrieve").value, 0);
+  Budget.adjust(gun, recall, "F", 2);
+  assert.equal(duel.budget.F, 1);
+  assert.equal(Budget.peak(model, gun), 7);
+  const changed = structuredClone(model);
+  changed.types.ammo.points = 5;
+  assert.deepEqual(points(recall.id, changed), points(recall.id));
 });
 
 test("only a duel win adds ammunition, a dropped item counts even if the chef loses", () => {

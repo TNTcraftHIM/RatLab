@@ -39,6 +39,7 @@ Breath = true
 QuickCarry = true
 
 [Skills]
+GunRecallCd = 137
 GlideSpeed = 25
 GlideSprint = 45
 PuppetCost = 7

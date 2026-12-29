@@ -3,8 +3,45 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class ChefCooldownTests
 {
+    [Theory]
+    [InlineData(7, 90, 30)]
+    [InlineData(8, 30, 26)]
+    [InlineData(12, 180, 22)]
+    public void GunRecallAndDuelHaveIndependentDeadlinesAndBothResetOnANewRound(int rats, byte recall, int primary)
+    {
+        const double now = 86400.125;
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.GunRecallCd = recall;
+            var clock = new ChefCooldown(rats);
+            Assert.Equal(0d, clock.GunRecallUntil);
+            clock.SpendGunRecall(now);
+            Assert.True(clock.Ready(now, true));
+            Assert.Equal(now + recall, clock.GunRecallUntil);
+            clock.Spend(now + 1);
+            clock.Extend(5);
+            Assert.True(clock.Reduce(now + 1, 2));
+            Assert.Equal(primary + 3f, clock.Remaining(now + 1));
+            Assert.Equal(now + recall, clock.GunRecallUntil);
+
+            clock.Spend(now + recall - 1);
+            clock.SpendGunRecall(now + recall);
+            Assert.Equal(now + 2 * recall, clock.GunRecallUntil);
+            Assert.Equal(primary - 1f, clock.Remaining(now + recall));
+            var fresh = new ChefCooldown(rats);
+            Assert.True(fresh.Ready(now + recall, true));
+            Assert.Equal(0d, fresh.GunRecallUntil);
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
     [Theory]
     [InlineData(1, 30f)]
     [InlineData(7, 30f)]

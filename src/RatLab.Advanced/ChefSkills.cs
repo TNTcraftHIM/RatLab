@@ -15,6 +15,9 @@ internal static partial class ChefSkills
 
     internal static bool RequiresAim(ChefStyle style) => style is ChefStyle.Gunslinger or ChefStyle.Exile;
 
+    internal static bool Gunslinger => _styles != null && _styles.ContainsValue(ChefStyle.Gunslinger) &&
+        !ChefChoice.CanChange;
+
     public static void Start(int rats, Dictionary<ulong, ChefStyle> styles, bool quickCarry)
     {
         _styles = styles;
@@ -66,6 +69,22 @@ internal static partial class ChefSkills
             DuelSupply.Grant(chef);
     }
 
+    private static bool RecallGun(ChefController chef)
+    {
+        double now = chef.NetworkManager.ServerTime.Time;
+        if (_pendingGun || ChefChoice.CanChange || !Duel.CanRecall(chef) ||
+            now < _cooldown.GunRecallUntil || RatStatus.Interacting(chef))
+            return false;
+
+        // 原版拾取确认拿到同一把枪后才扣费。回调若已换局，不能触碰下一局的冷却和屏息。
+        uint epoch = Session.Epoch;
+        if (epoch == 0 || !DuelSupply.Grant(chef) || Session.Epoch != epoch)
+            return false;
+        _cooldown.SpendGunRecall(now);
+        Stealth.Break(chef);
+        return true;
+    }
+
     internal static bool Challenge(ChefController chef, DuelRequest request)
     {
         if (!chef || !chef.IsServer || !chef.IsSpawned)
@@ -89,6 +108,8 @@ internal static partial class ChefSkills
         if (!chef || !chef.IsServer || !chef.IsSpawned || Duel.Contains(chef) || Duel.Stunned(chef))
             return false;
         var style = Style(chef.OwnerClientId);
+        if (style == ChefStyle.Gunslinger)
+            return RecallGun(chef);
         if (RequiresAim(style))
             return false;
         ChefChoice.Lock();
@@ -162,6 +183,8 @@ internal static partial class ChefSkills
         {
             frame.Style = Style(player.OwnerClientId);
             frame.CarryBoost = _carryBoost;
+            if (frame.Style == ChefStyle.Gunslinger)
+                frame.GunRecallUntil = _cooldown.GunRecallUntil;
             if (frame.Style is not (ChefStyle.Cloak or ChefStyle.Shepherd))
             {
                 frame.Wait = _cooldown.Remaining(player.NetworkManager.ServerTime.Time);

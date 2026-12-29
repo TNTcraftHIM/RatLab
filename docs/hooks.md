@@ -4,7 +4,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 
 ## 插件接入的 120 次补丁注册
 
-本节统计四个核心插件。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 107 次，共涉及 101 个游戏方法。可选地图插件的注册另见[地图扩展接入点](#地图扩展接入点)。枪手使用 12 个前缀。拾取请求已有预订牌和职业交互检查，另检查决斗用枪，毒饵警报仍在后缀处理。放下请求也与预订牌共用入口。持物对齐时，QoL 检查预订牌，Advanced 检查职业局客机的持有关系。
+本节统计四个核心插件。API 注册 5 次，Config 0 次，QoL 8 次，Advanced 108 次，共涉及 102 个游戏方法。可选地图插件的注册另见[地图扩展接入点](#地图扩展接入点)。枪手沿用现有拾取、放下和抓取入口。拾取请求已有预订牌和职业交互检查，另检查决斗用枪，毒饵警报仍在后缀处理。放下请求也与预订牌共用入口。持物对齐时，QoL 检查预订牌，Advanced 检查职业局客机的持有关系。
 
 **正式联机登记三项扩展任务。** 原版 18 项仍走原来的判定。表中标有「隔离试验」的补丁仍需核对原版签名，正式房规没有启用入口。旧预设不能恢复这些玩法。
 
@@ -36,14 +36,14 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 | Advanced | RatController.FixedUpdate | 前、后 | 套身外层鼠跟随傀儡师。定身时清除水平惯性与缓存跳跃，保留重力与落地。决斗鼠在本人物理步加速。其余鼠按原规则处理缓降、攀墙和冲刺。追猎期间在后缀按实际冲刺消耗追加体力开销 |
 | Advanced | RatController.Update | 后 | [Movement.DiscardRootedJump](../src/RatLab.Advanced/Movement.cs) 在本人被定身时清除 `inputJumpStart` 和 `inputJumpEnd`，避免解禁后自动起跳 |
 | Advanced | PickUpInteractable.CompleteInstantInteraction | 前 | 记录本机厨师主动拾取的那把枪。房主自动配枪会直接调用 `PickupServerRpc`，不经过这里 |
-| Advanced | GunInteractable.Update | 前 | [开局发枪](../src/RatLab.Advanced/DuelSupply.cs)时对齐 `lastHeldBy`，避免自动装备触发原版拿枪成就和帽子。平时手动拾取照常 |
+| Advanced | GunInteractable.Update | 前 | [开局发枪和主动召回](../src/RatLab.Advanced/DuelSupply.cs)时对齐 `lastHeldBy`，避免自动装备触发原版拿枪成就和帽子。平时手动拾取照常 |
 | Advanced | GunInteractable.GetText | 前 | 决斗用枪的射击行显示本场剩余弹数。普通枪沿用原版 `BulletCountVar` |
 | Advanced | GunInteractable.CompleteInstantInteraction | 前 | [开火](../src/RatLab.Advanced/DuelGun.cs)沿用原枪按键，决斗中改送枪编号、余弹、截止时刻和准星射线。普通弹数为零也可开火 |
 | Advanced | GunInteractable.ShootServerRpc | 前 | 决斗中及失败短晕期间截住该枪的原版开火请求，防止扣普通弹药、击杀、解锁和记分 |
 | Advanced | GunInteractable.GunEffectClientRpc | 前 | 非参赛客机跳过本次效果。房主即使没参赛也要执行发送分支，随后复原本机 `GameCamera.Screenshake` |
 | Advanced | ReloadGunInteractable.LoadGunServerRpc | 前 | 拦住决斗中到达的原枪装弹请求，保留餐厅普通弹数 |
-| Advanced | PickUpInteractable.PickupServerRpc | 前 | 决斗期间保护厨师手里的原枪，拦迟到的拾取请求 |
-| Advanced | PickUpInteractable.DropServerRpc | 前 | 目标鼠入场前仍走原版放物。决斗中拦截迟到的放下请求。枪手落败后，放枪须核对当前操作者与枪的双向持有关系 |
+| Advanced | PickUpInteractable.PickupServerRpc | 前 | 决斗期间保护厨师手里的原枪。枪手局由房主核对原枪无人持有、物权、操作者和原版拾取条件，防止召回和手动拾取互相覆盖 |
+| Advanced | PickUpInteractable.DropServerRpc | 前 | 目标鼠入场前仍走原版放物。决斗中拦截迟到的放下请求。枪手局放枪须核对当前操作者与枪的双向持有关系 |
 | Advanced | PickUpInteractable.FixedUpdate | 前 | [决斗隔离](../src/RatLab.Advanced/DuelGuard.cs)拦截旧持有引用，避免物品随鼠进场或已掉落的枪在物理步被拉回手中 |
 | Advanced | RatEnterable.LetRatEnterServerRpc | 前 | 拒绝决斗鼠和替身迟到的入碗请求。已配对时只让傀儡师本人按原版条件入碗，保留单一持有关系 |
 | Advanced | GameCamera.DoThunder | 前 | 决斗双方不受餐厅落雷的闪光、音效和震屏影响 |

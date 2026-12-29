@@ -17,19 +17,25 @@ internal static partial class NativeHud
         Say(Text["duel.miss"], 1f);
     }
 
-    private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing)
+    private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing, bool gunRecall)
     {
         bool exile = style == ChefStyle.Exile;
         string action = null;
         string hint = exile && ongoing ? Text["exile.active"] : "";
-        if (!cooling)
+        if (gunRecall)
+        {
+            hint = Text.Format("duel.recall", Tuning.Current.GunRecallCd);
+            if (!cooling)
+                action = Text["action.gun-recall"];
+        }
+        else if (!cooling)
         {
             // 房主可把冷却调得比挑战还短。结束前不能再发起下一场。
             if (ongoing)
                 value = Text["blocked.unavailable"];
             else if (busy)
             {
-                value = Text[exile ? "blocked.hands" : "duel.gun"];
+                value = Text[exile ? "blocked.hands" : "blocked.unavailable"];
                 hint = Text[exile ? "chef.empty-hands" : "duel.equip"];
             }
             else
@@ -39,7 +45,8 @@ internal static partial class NativeHud
             }
         }
         string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(style), key == null ? value : action, key);
+        string label = cooling && !exile ? Text[gunRecall ? "action.gun-recall" : "action.duel"] : StyleName(style);
+        _primary.Label(label, key == null ? value : action, key);
         HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 

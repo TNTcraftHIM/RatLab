@@ -71,6 +71,7 @@ internal struct Tuning
     public byte HuntMarkerTenths;
     public byte PatrolSpeedTenths;
     public byte PatrolChaseTenths;
+    public byte GunRecallCd;
 
     internal const byte FighterTugsMin = 2, FighterTugsMax = 30;
     internal const byte PuppetCostMin = 1, PuppetCostMax = 30;
@@ -103,6 +104,7 @@ internal struct Tuning
     internal const byte HuntMarkerTenthsMin = 5, HuntMarkerTenthsMax = 30;
     internal const byte PatrolSpeedTenthsMin = 5, PatrolSpeedTenthsMax = 30;
     internal const byte PatrolChaseTenthsMin = 10, PatrolChaseTenthsMax = 50;
+    internal const byte GunRecallCdMin = 30, GunRecallCdMax = 180;
 
     public static Tuning Defaults => new()
     {
@@ -167,7 +169,8 @@ internal struct Tuning
         HuntIntervalTenths = 30,
         HuntMarkerTenths = 15,
         PatrolSpeedTenths = 16,
-        PatrolChaseTenths = 28
+        PatrolChaseTenths = 28,
+        GunRecallCd = 90
     };
 
     public static Tuning Current = Defaults;

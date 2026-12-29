@@ -120,6 +120,7 @@ foreach (var item in expected)
         CheckTuning(module);
         CheckExile(module);
         CheckDuel(game.MainModule, module, patches);
+        CheckGunRecall(module);
         CheckDuelGun(patches);
         CheckCloakSound(module);
         CheckRatPickup(patches);
@@ -142,7 +143,7 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckRoleEffects(module);
-        CheckEchoBalance(module);
+        CheckSkillBalance(module);
         CheckHunt(game.MainModule, module, patches);
         CheckMoleFood(patches);
         CheckPoisonAlarm(patches);
@@ -1649,7 +1650,7 @@ static void CheckRoleEffects(ModuleDefinition plugin)
     Calls(Method("ScoutAlert", "Draw"), Method("LocalView", "FullyHidden").FullName, hasThis: false);
 }
 
-static void CheckEchoBalance(ModuleDefinition plugin)
+static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
@@ -1658,7 +1659,8 @@ static void CheckEchoBalance(ModuleDefinition plugin)
     foreach (var (field, value) in new[]
     {
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
-        ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5)
+        ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
+        ("DuelSeconds", 10), ("DuelShots", 3), ("GunRecallCd", 90)
     })
     {
         var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
@@ -1829,9 +1831,11 @@ static void CheckTuning(ModuleDefinition plugin)
     }
     var frame = plugin.GetType("RatLab.Advanced.Frame");
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
-    Require(frame.Fields.Last(f => !f.IsStatic).FullName == "RatLab.Advanced.ExileState RatLab.Advanced.Frame::Exile" &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 62 && Bytes(frame) == 365 &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 365-byte frame and 18-byte exile report layouts.");
+    var tail = frame.Fields.Where(f => !f.IsStatic).TakeLast(2).Select(f => f.FullName);
+    Require(tail.SequenceEqual(new[] { "RatLab.Advanced.ExileState RatLab.Advanced.Frame::Exile",
+            "System.Double RatLab.Advanced.Frame::GunRecallUntil" }) &&
+        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 63 && Bytes(frame) == 374 &&
+        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 374-byte frame and 18-byte exile report layouts.");
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("ExileReport", "ExileBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
@@ -1866,12 +1870,16 @@ static void CheckTuning(ModuleDefinition plugin)
         ("HuntIntervalTenths", "TrailRules", "get_ReportInterval"),
         ("HuntMarkerTenths", "TrailRules", "get_MarkerSeconds"),
         ("PatrolSpeedTenths", "Patrol", "Tick"),
-        ("PatrolChaseTenths", "Patrol", "Tick")
+        ("PatrolChaseTenths", "Patrol", "Tick"),
+        ("GunRecallCd", "ChefCooldown", "SpendGunRecall")
     };
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The 24 additional tuning bytes must follow the original 38 bytes in wire order.");
+        "The 25 additional tuning bytes must follow the original 38 bytes in wire order.");
+    Require(tuning.Fields.Single(f => f.Name == "GunRecallCdMin").Constant is (byte)30 &&
+        tuning.Fields.Single(f => f.Name == "GunRecallCdMax").Constant is (byte)180,
+        "Gun recall must accept cooldown settings from 30 to 180 seconds.");
     var valid = Method("Session", "ValidTuning");
     Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
@@ -1928,6 +1936,93 @@ static void CheckExile(ModuleDefinition plugin)
         "Validate the active exile before settling the result.");
 }
 
+static void CheckGunRecall(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // 空手复用普通请求，持枪仍须带准星射线。所有权、当前流派和能否召回由房主再检查。
+    var update = Method("Plugin", "Update");
+    var empty = Method("Duel", "CanRecall");
+    const string clock = "System.Double RatLab.Advanced.Frame::GunRecallUntil";
+    var offer = Method("LocalView", "CanRecallGun");
+    Calls(offer, empty.FullName, hasThis: false);
+    Calls(offer, "Interactable PlayerController::GetCurrentInteractable()");
+    var input = Method("LocalView", "ActionPressed");
+    var hud = Method("NativeHud", "Draw");
+    foreach (var consumer in new[] { input, hud })
+    {
+        var check = Calls(consumer, offer.FullName, hasThis: false)[0];
+        Require(consumer.Body.Instructions.Any(i => i.Offset > check.Offset && i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { FullName: clock }),
+            $"Use the independent server deadline in {consumer.FullName} when the chef has empty hands.");
+    }
+    Call(input, "Duel", "CanChallenge");
+    Require(hud.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference
+        { FullName: "System.Byte RatLab.Advanced.Tuning::GunRecallCd" }), "Scale the recall meter by its own cooldown.");
+    var request = Calls(update, Method("Session", "RequestAction").FullName, 3, hasThis: false)[0];
+    Require(Calls(update, empty.FullName, hasThis: false)[0].Offset < request.Offset &&
+        request.Previous?.OpCode.Code == Code.Ldc_I4_0 && request.Offset < Call(update, "DuelAim", "TryRequest").Offset,
+        "Recall uses ordinary action zero only after checking empty hands. Aiming still goes through DuelAim.");
+    Calls(empty, "System.Boolean ChefController::get_IsHoldingItem()");
+    Calls(empty, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(empty, "RatController ChefController::get_HeldRat()");
+    Call(empty, "Duel", "get_State");
+    Call(empty, "Exile", "get_State");
+    var action = Method("Plugin", "RequestAction");
+    foreach (string route in new[] { "RequestAction", "Receive" })
+        Calls(Method("Session", route), action.FullName, hasThis: false);
+    Require(Calls(action, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset <
+        Call(action, "ChefSkills", "Begin").Offset, "Resolve the requesting chef on the host before recall.");
+
+    var recall = Method("ChefSkills", "RecallGun");
+    var begin = Method("ChefSkills", "Begin");
+    var until = Method("ChefCooldown", "get_GunRecallUntil");
+    var spend = Method("ChefCooldown", "SpendGunRecall");
+    var granted = Call(recall, "DuelSupply", "Grant");
+    var paid = Calls(recall, spend.FullName)[0];
+    var epochs = Calls(recall, Method("Session", "get_Epoch").FullName, 2, hasThis: false);
+    Require(Call(begin, "ChefSkills", "RecallGun").Next?.OpCode.Code == Code.Ret &&
+        Calls(recall, empty.FullName, hasThis: false)[0].Offset < granted.Offset &&
+        Calls(recall, until.FullName)[0].Offset < granted.Offset &&
+        Call(recall, "RatStatus", "Interacting").Offset < granted.Offset &&
+        epochs[0].Offset < granted.Offset && granted.Offset < epochs[1].Offset && epochs[1].Offset < paid.Offset &&
+        granted.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        granted.Next.Operand is Instruction failure && failure.OpCode.Code == Code.Ldc_I4_0 && failure.Next?.OpCode.Code == Code.Ret,
+        "Charge only after a successful pickup in the same match, outside interactions and recall cooldown.");
+    Calls(recall, Method("ChefCooldown", "Spend").FullName, 0);
+    Calls(Method("ChefSkills", "Challenge"), spend.FullName, 0);
+    Calls(Method("ChefSkills", "Grant"), spend.FullName, 0);
+    Calls(spend, Method("ChefCooldown", "set_GunRecallUntil").FullName);
+    Require(!spend.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_readyAt" }),
+        "Recall must leave the duel's normal deadline alone.");
+    var write = Method("ChefSkills", "Write");
+    var timer = Calls(write, until.FullName)[0];
+    Require(timer.Next?.OpCode.Code == Code.Stfld && timer.Next.Operand is FieldReference { FullName: clock } &&
+        write.Body.Instructions.Any(i => i.Offset < timer.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
+            i.Previous?.OpCode.Code == Code.Ldc_I4_6 && i.Operand is Instruction skip && skip.Offset > timer.Next.Offset),
+        "Send the recall deadline only to the gunslinger.");
+    foreach (string gate in new[] { "ValidOff", "NoRoles", "ValidDuel" })
+        Require(Method("Session", gate).Body.Instructions.Any(i => i.Operand is FieldReference { FullName: clock } &&
+            i.Next?.Operand is 0d), $"Reject misplaced recall deadlines in {gate}.");
+    Require(Call(Method("Session", "ValidDuel"), "Session", "ValidTime").Previous?.Operand is FieldReference { FullName: clock },
+        "Reject non-finite and negative recall times in gunslinger frames.");
+
+    // 持枪后，迟到的拿物和抓鼠不能把原枪顶掉。长按与点按仍能走装弹等原版交互。
+    var allowed = Method("CloakGuard", "Allowed");
+    Call(allowed, "ChefSkills", "get_Gunslinger");
+    Call(allowed, "DuelGun", "Held");
+    foreach (string name in new[] { "Grab", "PickUp", "StartTimer", "Tap" })
+    {
+        var gate = Calls(Method("CloakGuard", name), allowed.FullName, hasThis: false)[0];
+        Require(gate.Previous?.OpCode.Code == (name == "PickUp" ? Code.Ldc_I4_1 : Code.Ldc_I4_0) &&
+            gate.Previous.Previous?.OpCode.Code == (name == "Grab" ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
+            $"Distinguish stale pickups and grabs from ordinary interactions in CloakGuard.{name}.");
+    }
+}
+
 static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
 {
     MethodDefinition Method(string type, string name) =>
@@ -1973,7 +2068,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var request = Method("Plugin", "RequestDuel");
     foreach (string route in new[] { "RequestDuel", "Receive" })
         Calls(Method("Session", route), request.FullName, hasThis: false);
-    foreach (string route in new[] { "Poll", "RequestDuel", "RequestExile", "Send" })
+    foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send" })
         Require(Method("Session", route).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr &&
             i.Operand as string == $"ratlab.advanced.v{plugin.Assembly.Name.Version.Build}"),
             $"Recheck the match channel used by Session.{route}.");
@@ -2128,7 +2223,15 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Require(cover.Parameters.Count == 3 && new[] { "barrel (1)", "box_big (1)" }.All(prop =>
         build.Body.Instructions.Any(i => i.Operand as string == prop)) &&
         !build.Body.Instructions.Concat(cover.Body.Instructions).Any(i => i.Operand is "preptable (3)" or "Cube.146" or "Cube.147"),
-        "Keep the barrels and boxes while leaving the centre free of the prep table.");
+        "Keep the barrels and boxes without reintroducing the prep table.");
+    var boxes = cover.Body.Instructions.Where(i => i.Operand is MethodReference m &&
+        m.Name.Contains("g__PlaceBox", StringComparison.Ordinal)).ToArray();
+    Require(boxes.Length == 2 && boxes[1].Previous?.Previous?.Operand is float &&
+        boxes[1].Previous.Previous.Previous?.Operand is 0f && boxes[1].Previous.Previous.Previous.Previous?.Operand is 0f &&
+        boxes[1].Next?.OpCode.FlowControl == FlowControl.Next,
+        "Place one extra ground-level box on the centre line after the paired cover stacks.");
+    var placeBox = ((MethodReference)boxes[1].Operand).Resolve();
+    Calls(placeBox, Method("DuelStageRoom", "Panel").FullName, 2, hasThis: false);
     Require(thunder.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { FullName: "System.Single GameCamera::Screenshake" }),
         "Recheck the camera shake from thunder.");
@@ -2170,7 +2273,7 @@ static void CheckDuelGun(List<Hook> patches)
     Calls(drop.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(drop.Handler, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
 
-    // 拿枪本身有一条独立的成就路径。只在开局自动装备时抑制持有人变化。
+    // 拿枪本身有一条独立的成就路径。只在开局配枪和召回自动装备时抑制持有人变化。
     Calls(manual.Original, pickup.Original.FullName);
     const string holder = "PlayerController GunInteractable::lastHeldBy";
     var previous = update.Original.Body.Instructions.Single(i => LoadsField(i, holder));
@@ -2226,7 +2329,34 @@ static void CheckDuelGun(List<Hook> patches)
     var supply = update.Handler.DeclaringType;
     var grant = supply.Methods.Single(m => m.Name == "Grant");
     var reward = supply.Methods.Single(m => m.Name == "Reward");
-    Calls(grant, pickup.Original.FullName);
+    var restaurant = pickup.Handler.DeclaringType.Methods.Single(m => m.Name == "RestaurantGun");
+    Calls(pickup.Handler, restaurant.FullName, hasThis: false);
+    Calls(drop.Handler, restaurant.FullName, hasThis: false);
+    Calls(restaurant, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
+    Calls(restaurant, "System.Boolean RatLab.Advanced.ChefSkills::get_Gunslinger()", hasThis: false);
+    Calls(restaurant, "System.Boolean UnityEngine.Component::TryGetComponent<GunInteractable>(!!0&)");
+    var owner = Calls(pickup.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+    var heldBy = Calls(pickup.Handler, "PlayerController PickUpInteractable::get_HeldBy()")[0];
+    var id = Calls(pickup.Handler, "System.UInt64 Unity.Netcode.NetworkBehaviour::get_OwnerClientId()")[0];
+    var canPickUp = Calls(pickup.Handler, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
+    Require(owner.Offset < heldBy.Offset && heldBy.Offset < id.Offset && id.Offset < canPickUp.Offset &&
+        canPickUp.OpCode.Code == Code.Callvirt && id.Next?.OpCode.Code == Code.Ldarg_2,
+        "Recheck ownership, holder, requesting player and native pickup eligibility before a late gun pickup.");
+    var find = Calls(grant, "!!0[] UnityEngine.Object::FindObjectsByType<GunInteractable>(UnityEngine.FindObjectsSortMode)",
+        hasThis: false)[0];
+    var owned = Calls(grant, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+    var free = Calls(grant, "PlayerController PickUpInteractable::get_HeldBy()")[0];
+    var take = Calls(grant, pickup.Original.FullName)[0];
+    var confirm = Calls(grant, "GunInteractable RatLab.Advanced.DuelGun::Held(ChefController)", hasThis: false)[0];
+    Require(grant.ReturnType.MetadataType == MetadataType.Boolean && find.Offset < owned.Offset && owned.Offset < free.Offset &&
+        free.Offset < take.Offset && take.Offset < confirm.Offset &&
+        grant.Body.Instructions.Any(i => i.Offset > find.Offset && i.Offset < owned.Offset &&
+            i.Operand is MethodReference { FullName: "System.Boolean UnityEngine.Object::op_Implicit(UnityEngine.Object)" } &&
+            i.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Next.Next?.OpCode.Code == Code.Ldc_I4_0 &&
+            i.Next.Next.Next?.OpCode.Code == Code.Ret) &&
+        confirm.Next?.Next?.Operand is MethodReference { FullName: "System.Boolean UnityEngine.Object::op_Equality(UnityEngine.Object,UnityEngine.Object)" },
+        "Reject a second gun or an occupied gun. Confirm receipt of the same physical gun before reporting success.");
+    Calls(grant, drop.Original.FullName, 0);
     Calls(grant, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)", 0);
     foreach (var method in duel.Where(m => m != reward))
         Require(!method.Body.Instructions.Any(i => i.Operand is FieldReference

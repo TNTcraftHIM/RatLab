@@ -127,6 +127,23 @@ class CatalogueTests(unittest.TestCase):
             (True, ["drop", "ammo"]), (True, ["ammo"]), (True, ["drop"]), (True, []), (False, [])])
         self.reject(move["cases"][-1], "results", ["drop"], ["ammo"])
 
+    def test_gun_recall_keeps_the_pistol_and_uses_its_own_timer(self):
+        duel, recall = self.by_id["gunslinger"]["moves"]
+        self.assertEqual((duel["id"], recall["id"]), ("gunslinger.duel", "gunslinger.recall"))
+        self.assertNotEqual(duel["resourceKey"], recall["resourceKey"])
+        self.assertEqual(set(recall["groups"]) - budget.ZERO, {"retrieve"})
+        self.assertEqual(recall["groups"]["pay"], ["spend_recall"])
+        self.assertEqual([(c["used"], c["results"]) for c in recall["cases"]],
+                         [(True, ["retrieve"]), (False, [])])
+        self.assertEqual(recall["budget"]["F"], 0)
+        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        values = {key: int(n) for key, n in re.findall(r"\b(GunRecallCd\w*)\s*=\s*(\d+)", tuning)}
+        self.assertEqual(values, {"GunRecallCd": 90, "GunRecallCdMin": 30, "GunRecallCdMax": 180})
+        gun = next(item for item in self.ideas if item["name"] == "枪手")
+        self.assertEqual(gun["recallCooldown"], values["GunRecallCd"])
+        self.assertIn(f"默认 {gun['recallCooldown']} 秒", recall["cost"])
+        self.reject(recall["cases"][0], "results", ["ammo"], ["retrieve", "ammo"])
+
     def test_draw_restrictions_are_shared_by_roster_and_rotation(self):
         jobs = {i["name"]: i["job"] for i in self.ideas if "job" in i}
         self.assertEqual(len(jobs), 10)
@@ -205,16 +222,20 @@ class CatalogueTests(unittest.TestCase):
             ("hunter", "TrailView", {"Sample", "Draw"}),
             ("hunter", "Rules/TrailRules", {"AnalysisScore", "Following", "TryReport"}),
             ("hunter", "ChefMovement", {"Before"}),
-            ("gunslinger", "ChefSkills", {"Challenge", "Begin"}),
-            ("gunslinger", "Jobs", {"Use"}),
-            ("gunslinger", "Movement", {"RunDuel", "Control"}),
-            ("gunslinger", "DuelAim", {"TryRequest", "Resolve"}),
-            ("gunslinger", "DuelGuard", {"CanEnter", "Release"}),
-            ("gunslinger", "Duel", {"CanChallenge", "Begin", "Fire", "Tick", "Finish", "Stunned", "Reset"}),
-            ("gunslinger", "DuelGun", {"Begin", "Fire", "Disarm"}),
-            ("gunslinger", "DuelSupply", {"Grant", "Reward"}),
-            ("gunslinger", "DuelGhost", {"Show"}),
-            ("gunslinger", "DuelView", {"Receive", "Leave"}),
+            ("gunslinger.duel", "ChefSkills", {"Challenge", "Begin"}),
+            ("gunslinger.duel", "Jobs", {"Use"}),
+            ("gunslinger.duel", "Movement", {"RunDuel", "Control"}),
+            ("gunslinger.duel", "DuelAim", {"TryRequest", "Resolve"}),
+            ("gunslinger.duel", "DuelGuard", {"CanEnter", "Release"}),
+            ("gunslinger.duel", "Duel", {"CanChallenge", "Begin", "Fire", "Tick", "Finish", "Stunned", "Reset"}),
+            ("gunslinger.duel", "DuelGun", {"Begin", "Fire", "Disarm"}),
+            ("gunslinger.duel", "DuelSupply", {"Grant", "Reward"}),
+            ("gunslinger.duel", "DuelGhost", {"Show"}),
+            ("gunslinger.duel", "DuelView", {"Receive", "Leave"}),
+            ("gunslinger.recall", "Duel", {"CanRecall"}),
+            ("gunslinger.recall", "ChefSkills", {"RecallGun"}),
+            ("gunslinger.recall", "DuelSupply", {"Grant"}),
+            ("gunslinger.recall", "Rules/ChefCooldown", {"SpendGunRecall"}),
             ("trap", "TrapSnare", {"Trigger", "Pressed", "FinishReset", "FinishHelp", "OfferCarryReset", "ObserveStun", "Injure"}),
             ("trap", "TrapPreview", {"Draw", "Mark"}),
             ("trap", "TrapView", {"Apply", "Follow"}),
@@ -356,13 +377,13 @@ class CatalogueTests(unittest.TestCase):
         self.reject(ping["cases"][0], "noRisk", True)
 
     def test_each_chef_style_has_its_own_scored_outcomes(self):
-        outcomes = {role["name"]: set(role["moves"][0]["groups"]) - budget.ZERO
+        outcomes = {role["name"]: {group for move in role["moves"] for group in move["groups"]} - budget.ZERO
                     for role in self.roles if role["kind"] == "style"}
         self.assertEqual(outcomes, {
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
             "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed"},
             "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
-            "枪手": {"drop", "ammo"}, "放逐者": {"banish", "drop", "penalty"},
+            "枪手": {"drop", "ammo", "retrieve"}, "放逐者": {"banish", "drop", "penalty"},
         })
 
     def test_escape_with_a_live_teammate_and_a_corpse_have_different_costs_and_outcomes(self):
@@ -659,7 +680,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f'共用本人 {values["FighterCd"]} 秒冷却', fighter["job"]["effect"])
         self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
 
-    def test_setting_paths_match_the_63_independently_tested_game_bindings(self):
+    def test_setting_paths_match_the_64_independently_tested_game_bindings(self):
         root = budget.HERE.parent
         probe = (root / "tests/RatLab.Smoke/PanelSettingsScenarios.cs").read_text(encoding="utf-8")
         with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
@@ -674,31 +695,33 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = home + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 18)
-        self.assertEqual(len(index), 110)
+        self.assertEqual(len(index), 111)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
         # Follow the smoke probe's explicit presets and its separate wire-order caption groups.
         probe = re.sub(r'nameof\((?:Job|ChefStyle)\.(\w+)\)', r'"\1"', probe)
-        rows = re.findall(r'new\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
+        rows = re.findall(r'new(?: Preset)?\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
         tuning = (root / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
         offset = int(re.search(r"int offset = (\d+);", probe)[1])
-        fields = re.findall(r"\bpublic byte (\w+);", tuning)[offset:]
+        fields = re.findall(r"\bpublic byte (\w+);", tuning)
         captions = [(page, "skill." + label)
                     for page, choices in re.findall(r'Page\("([^"]+)", ([^;]+?)\);', probe)
                     for label in re.findall(r'"([^"]+)"', choices)]
-        self.assertEqual(len(fields), len(captions))
-        rows.extend((page, field, "", label) for (page, label), field in zip(captions, fields))
-        self.assertEqual(len(rows), 63)
-        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 63)
+        implicit = fields[offset:offset + len(captions)]
+        self.assertEqual(len(implicit), len(captions))
+        rows.extend((page, field, "", label) for (page, label), field in zip(captions, implicit))
+        self.assertCountEqual([synced for _, synced, _, _ in rows if synced], fields)
+        self.assertEqual(len(rows), 64)
+        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 64)
         self.assertEqual({host for _, _, host, _ in rows if host}, {"WatchTenths"})
         self.assertEqual(Counter(pages[role].split(" → ")[3] for role, *_ in rows),
-                         {"老鼠职业": 27, "厨师流派": 30, "厨师通用": 6})
+                         {"老鼠职业": 27, "厨师流派": 31, "厨师通用": 6})
         for role, synced, host, label in rows:
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 102, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 103, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -872,7 +895,7 @@ class CatalogueTests(unittest.TestCase):
         src = budget.HERE.parent / "src/RatLab.Advanced"
         tuning = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
         fields = set(re.findall(r"\bpublic byte (\w+);", tuning))
-        self.assertEqual(len(fields), 62)
+        self.assertEqual(len(fields), 63)
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("FighterTugs", fields)

@@ -155,6 +155,7 @@ internal static partial class Scenarios
         Page("page.listen-follow", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
         Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
         Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
+        options.Add(new Preset(nameof(ChefStyle.Gunslinger), nameof(Tuning.GunRecallCd), "skill.gun-recall-cd", 90, 30, 180));
         return options.ToArray();
     }
 
@@ -269,8 +270,9 @@ internal static partial class Scenarios
                 $"{title} has a description and its own numeric controls in the right units");
             if (title == nameof(ChefStyle.Gunslinger))
                 Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
-                    UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
-                    "the Chinese description states the duel limits, gun drop and three-second stun");
+                    UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") &&
+                        note.Contains("掉枪并眩晕 3 秒")) && UiProbe.Steps[text["skill.gun-recall-cd"]] == 90,
+                    "the Chinese description separates the gun recall cooldown from the duel limits and stun");
             if (title == nameof(ChefStyle.Exile))
                 Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
                     UiProbe.Notes.Contains(text.Format("chef.exile-return", 20)) &&

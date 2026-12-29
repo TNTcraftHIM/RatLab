@@ -2,11 +2,12 @@ using System;
 
 namespace RatLab.Advanced;
 
-/// <summary>单厨主技能只在实际生效时计时，时长由开局鼠数决定。</summary>
+/// <summary>单厨主技能按开局鼠数计时。召枪另计，只有拿到枪才消耗。</summary>
 internal sealed class ChefCooldown
 {
     private double _readyAt;
     public float Duration { get; }
+    public double GunRecallUntil { get; private set; }
 
     public ChefCooldown(int rats) => Duration = rats >= 12 ? Tuning.Current.ChefLargeCd :
         rats >= 8 ? Tuning.Current.ChefMidCd : Tuning.Current.ChefCd;
@@ -18,6 +19,7 @@ internal sealed class ChefCooldown
     public float Remaining(double now) => (float)Math.Max(0, _readyAt - now);
     public bool Ready(double now, bool emptyHands) => emptyHands && now >= _readyAt;
     public void Spend(double now) => _readyAt = now + Duration;
+    public void SpendGunRecall(double now) => GunRecallUntil = now + Tuning.Current.GunRecallCd;
 
     public void Extend(float seconds) => _readyAt += seconds;
 

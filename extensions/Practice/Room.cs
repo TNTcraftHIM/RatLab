@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.35")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.36")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -306,7 +306,7 @@ public sealed class Room : BaseUnityPlugin
             return;
         }
         bool playing = _checking || Application.isFocused;
-        if (playing && (!LegacyChecks || EntryTrial is ChefTrial.Orders or ChefTrial.Exile && Trial == EntryTrial) &&
+        if (playing && (!LegacyChecks || EntryTrial is ChefTrial.Orders or ChefTrial.Exile or ChefTrial.Duel && Trial == EntryTrial) &&
             !(canvas.ModalScreen && canvas.ModalScreen.gameObject.activeInHierarchy))
             HandleInput(InputController.instance, net.LocalClientId);
 
@@ -348,6 +348,10 @@ public sealed class Room : BaseUnityPlugin
             Retry();
             return;
         }
+        // 试射室只用左键。失败回场后原枪已恢复实弹，空手才能走正式召回入口。
+        if (Trial == ChefTrial.Duel && DuelLab.Finished && !DuelLab.Won && !DuelLab.Stunned &&
+            DuelLab.Gun && LocalView.CanRecallGun(Exercises.Chef) && LocalView.ActionPressed())
+            TryChefSkill();
         if (Trial == ChefTrial.None && Lesson == TaskLesson.None && (Current == Course.Listening || Projection.Active) &&
             LocalView.ActionPressed())
         {
@@ -746,7 +750,8 @@ public sealed class Room : BaseUnityPlugin
         if (course == Course.Wildcard)
             for (int i = 1; i < Exercises.Mice.Length; i++)
                 roster[ulong.MaxValue - (ulong)i] = Job.None;
-        var style = special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
+        var style = trial == ChefTrial.Duel ? ChefStyle.Gunslinger :
+            special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
             course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
             course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled);
