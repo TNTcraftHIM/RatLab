@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void V32KeepsExtendedTuningAndDuelAndExileAtTheEnd()
+    public void V33KeepsExtendedTuningAndDuelAndExileAtTheEnd()
     {
-        Assert.Equal("ratlab.advanced.v32", Session.Channel);
+        Assert.Equal("ratlab.advanced.v33", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);

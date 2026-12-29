@@ -12,7 +12,12 @@ namespace RatLab.Advanced;
 internal static class RestaurantMap
 {
 #if RATLAB_PRACTICE
-    internal static string RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
+    internal static string RoomName(Location location, bool oven = false) =>
+        oven && Seating.AnnexOven(Restaurant.Layout) ? NativeAnnex.AnnexOvenRoomName :
+        AnnexNames.Resolve(NativeAnnex.Room, location);
+    internal static bool SupportsAnnexOven => NativeAnnex.AnnexOvenRoomName != null;
+    internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
+        NativeAnnex.MoveAnnexOven(ServiceTask.Ovens, move);
     private static int Layout => NativeReorder.Layout;
     internal static bool LongTableMoved => NativeReorder.LongTableMoved;
     private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
@@ -29,7 +34,15 @@ internal static class RestaurantMap
         }
     }
     // 扩建可以单开，任务摆位和整厅重排均为零时也要按本局地图区分原房。
-    internal static string RoomName(Location location) => Current?.RoomName(location);
+    internal static string RoomName(Location location, bool oven = false)
+    {
+        var map = Current;
+        return oven && Seating.AnnexOven(Restaurant.Layout) ? map?.AnnexOvenRoomName : map?.RoomName(location);
+    }
+
+    internal static bool SupportsAnnexOven => Current?.AnnexOvenRoomName != null;
+    internal static bool MoveAnnexOven(System.Action<Transform, Vector3, Quaternion> move) =>
+        Current?.MoveAnnexOven(ServiceTask.Ovens, move) == true;
     private static int Layout => Current?.ReorderLayout ?? 0;
     internal static bool LongTableMoved => Layout is 2 or 3 or 4;
     private static bool BackRoomsSwapped => Layout is 1 or 3 or 4;
@@ -50,28 +63,39 @@ internal static class RestaurantMap
         return true;
     }
 
-    internal static void Bind()
+    internal static void Bind(bool waitForOven)
     {
 #if RATLAB_PRACTICE
-        if (Layout != 0)
+        if (Layout != 0 || NativeAnnex.Room != 0 || waitForOven)
             SwapSlots.Restoring += Restore;
+        if (waitForOven)
+            NativeAnnex.AnnexReady += PlaceOven;
 #else
         // 客机首个任务帧可能早于地图确认。此时也订阅，搬迁前先撤回这次摆位。
         _bound = Current;
         if (_bound != null)
+        {
             _bound.Restoring += Restore;
+            if (waitForOven)
+                _bound.AnnexReady += PlaceOven;
+        }
 #endif
     }
 
+    private static void PlaceOven() => Restaurant.Apply(Seating.SetOven(Restaurant.Layout, true));
     private static void Restore() => Restaurant.Apply(0);
 
     internal static void Clear()
     {
 #if RATLAB_PRACTICE
         SwapSlots.Restoring -= Restore;
+        NativeAnnex.AnnexReady -= PlaceOven;
 #else
         if (_bound != null)
+        {
             _bound.Restoring -= Restore;
+            _bound.AnnexReady -= PlaceOven;
+        }
         _bound = null;
 #endif
         _back = false;

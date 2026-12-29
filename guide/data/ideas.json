@@ -40,7 +40,7 @@
     },
     "query": "抓鼠",
     "status": "进阶",
-    "play": "笼外自由时按 F 发动体力爆发，4 秒内冲刺免耗。被抱时连按 F，每两次有效按键摇晃一次。技能就绪且厨师不在免疫期，才会累计左下角的挣脱进度。默认同一次被抱按满 10 次（5 组）就能挣脱，同时获得体力爆发。",
+    "play": "笼外自由时按 F 发动体力爆发，4 秒内冲刺免耗。被抱时连按 F，每两次有效按键摇晃一次。技能就绪且厨师不在免疫期，才会累计挣脱进度并提示还差几次。默认同一次被抱按满 10 次（5 组）就能挣脱，同时获得体力爆发。",
     "counter": "两招共用 45 秒冷却。冷却或免疫期间仍可挣扎，不能预存挣脱次数。若第一下按在冷却结束前，这一组只让厨师摇晃，下一组才开始计数。松手、换位或重抓后重新计数。挣脱后本人免抓 0.5 秒，厨师 1.25 秒内不能抓鼠，10 秒内免疫格斗家挣脱。",
     "practice": "按 H 选「抓捕与救援 → 被抱挣扎」。G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 切换到厨师视角。",
     "source": "RatLab.Advanced / Jobs.Use · Jobs.TugFree · Tug.Try · Struggle.RecordPress · Jobs.Escape · Movement.After"
@@ -52,14 +52,14 @@
       "needsTeammate": true,
       "position": "伪装脱身",
       "action": "空手按 F 伪装成 0.75 米内的队友或鼠尸。没有合格目标时保留原版挑衅。再按 F 解除伪装",
-      "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。被抓时，厨师带走你模仿的鼠"
+      "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。替身被抓后自动加速 2 秒，主动解除不加速"
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
     "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。双方须在笼外、未读条，之间不能有遮挡。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
-    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓走被模仿的目标，你脱身。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
-    "practice": "按 H 进「老鼠」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓，再按 G 放下。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
-    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓住替身时，你会看到「替身被抓，快跑！」。无需再按键，2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
+    "practice": "按 H 进「老鼠」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓住替身，继续移动看加速倒计时。重练后再按 F 主动解除，对比两次移动。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
+    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",
@@ -129,14 +129,14 @@
       "group": "支援",
       "position": "离体借尸",
       "action": "空手按 F 离体，笼内也能用。靠近原身按 F 归位或靠近队友尸体按 F 借尸",
-      "effect": "借尸后原身死亡，保留本人职业、饱食度和剩余储备"
+      "effect": "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。借尸后原身死亡，保留本人职业、饱食度和剩余储备"
     },
     "query": "幽灵",
     "status": "进阶",
     "play": "自由行动、空手且未读条时按 F 离体，笼内也可用。幽灵按 E 拿放，隔墙可见原身轮廓。离体满 0.3 秒后，原身还活着时可按 F 返回。只选 0.75 以内无遮挡的目标，优先回未被抱的原身，否则借用最近的合格队友尸体。傀儡师正在模仿的鼠尸暂时不能借。成功返回时放下持物。回到笼中原身仍在笼里。",
-    "counter": "永久借尸后原身死亡，保留本人的职业、饱食度和剩余储备。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。满储备 16 秒，启动需 4 秒，至少扣 3 秒。结束后冷却 10 秒，再每 3 秒回充 1 秒。",
-    "source": "RatLab.Advanced / Projection.TryLeave · Projection.Destination · Projection.End · Projection.Inhabit · Jobs.Return · Reservoir.End",
-    "practice": "按 H 选「老鼠 → 通灵与借尸」，先按 F 离体，按 Y 到队友尸体旁，再按 F 借尸。"
+    "counter": "永久借尸后原身死亡，保留本人的职业、饱食度和剩余储备。原主的幽灵不受影响。离体超时原身死亡，保留幽灵及其持物。默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。最后一次结束后等 10 秒才开始回充，每 3 秒补 1 秒。只剩 3 秒时，等 13 秒就能再开。",
+    "source": "RatLab.Advanced / Projection.TryLeave · Projection.Destination · Projection.End · Projection.Inhabit · Jobs.Return · Reservoir.Spirit · Reservoir.End · Reservoir.Wait",
+    "practice": "按 H 选「老鼠 → 通灵与借尸」。按 F 离体，短暂离体后靠近原身按 F 归位，试着马上再开。按 Y 到队友尸体旁，再按 F 借尸。"
   },
   {
     "name": "魔术师",
@@ -289,10 +289,10 @@
     "name": "随机任务点",
     "query": "任务",
     "status": "进阶",
-    "play": "在「原版任务增强」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。安眠药和录像带跟随设备抽取。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
+    "play": "在「原版任务增强」点「随机任务点」选换位范围。F8 显示基础摆位数。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。打开「咖啡机、电视、酒瓶和微波炉」时，安眠药和录像带跟随设备抽取。备货间、分拣间、转向备货间或传菜间可成为储藏室微波炉的新位置，独立抽签。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
     "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「场地练习 → 摆柜绕路实验」。",
-    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · WineStations.Move"
+    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · RestaurantMap.SupportsAnnexOven · Seating.AnnexOven · Restaurant.MoveAnnexOven · WineStations.Move"
   },
   {
     "name": "随机电话号码",
@@ -307,10 +307,10 @@
     "title": "两台微波炉同时运转 · 扩展任务池",
     "query": "微波炉",
     "status": "进阶",
-    "play": "任务揭晓后，关好厨房和储藏室两台微波炉的炉门。趁第一台还在转，启动另一台，让两台同时运转。短清单会提示还缺哪一间。若揭晓时两台都在转，先关掉一台再开。",
+    "play": "任务揭晓后按 Tab 看本局房名。厨房一台固定，另一台通常在储藏室。选备货间、分拣间、转向备货间或传菜间并开启随机任务点和设备换位时，储藏室的微波炉有一半机会移入扩建房。全场仍只有两台。关好两台炉门。趁第一台还在转，启动另一台，让两台同时运转。短清单会提示还缺哪一间。若揭晓时两台都在转，先关掉一台再开。",
     "counter": "提前打开任一炉门就能中断运转。两台都关门且同时运转才完成。和原版主线一起抽取，完成后照常扣星、计分并揭晓下一项。",
     "practice": "按 H 选「餐厅任务 → 同时开两台微波炉」。关好炉门，瞄准下方旋钮按 E 启动，按 T 去另一台。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Running · TaskBook.Caption"
+    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceTask.Revealed · ServiceGoals.CanCook · ServiceGoals.ReadOvens · OvenPair.Find · OvenPair.Running · TaskBook.Caption · TaskBook.OvenText"
   },
   {
     "name": "往男女厕马桶各丢 4 团纸",

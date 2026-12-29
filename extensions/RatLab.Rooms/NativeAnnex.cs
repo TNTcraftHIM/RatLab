@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -12,10 +13,32 @@ internal static class NativeAnnex
     private static Transform _supply;
     private static Vector3 _supplyHome;
     private static NativeFloorPlan _map;
+    private static Transform _storage;
+    private static (GameGoal Goal, Transform Root) _oven;
 
     public const int Slots = 3;
     public static int Spot { get; private set; }
     internal static int Room { get; private set; }
+    internal static event Action AnnexReady;
+
+    private static bool Storage(int room) => room is 1 or 3 or 4 or ShortcutRoute.Pantry;
+    internal static string OvenRoomName(int room) => Storage(room) ? AnnexNames.Added(room) : null;
+    internal static string AnnexOvenRoomName => OvenRoomName(Room);
+
+    internal static bool MoveAnnexOven(GameGoal goal, Action<Transform, Vector3, Quaternion> move)
+    {
+        if (!_storage || move == null)
+            return false;
+        var oven = NativeOvenMove.Place(_storage, move);
+        if (!oven)
+            return false;
+        _oven = (goal, oven);
+        return true;
+    }
+
+    // 同一局也可能撤回任务摆位。任务书按真机当前位置取名，不把原库的其他目标改到扩建房。
+    internal static bool IsAnnexOven(GameGoal goal) =>
+        goal == _oven.Goal && _oven.Root && Inside(_oven.Root.position);
 
     // 原生铃的落点与巡览朝向在同一行。每个插槽都要从地面实际跳上去，再用原版按键按响。
     private static readonly (Vector3 Point, Vector3 Facing)[,] Seats =
@@ -95,11 +118,15 @@ internal static class NativeAnnex
             {
                 Room = room;
                 AnnexSigns.Place(_root.transform, room);
+                var origin = group.transform.Find("RatLab · Structure");
                 _map = NativeFloorPlan.Draw(plan =>
+                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office));
+                // 房主在 InitializeWorld 抽签。等 InitLevel 搭好承重箱后再交给任务模块搬原件。
+                if (Storage(room))
                 {
-                    var origin = group.transform.Find("RatLab · Structure");
-                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office);
-                });
+                    _storage = origin;
+                    AnnexReady?.Invoke();
+                }
             }
         }
         catch
@@ -143,9 +170,25 @@ internal static class NativeAnnex
         // 断开时场景可能已经卸载，Unity 对象等于 null，仍要释放两端通道的缓存。
         var root = _root;
         bool ownBell = Spot != -1;
+        bool storage = _storage is not null;
         _root = null;
+        _storage = null;
+        _oven = default;
         Spot = 0;
         Room = 0;
+        try
+        {
+            if (storage)
+                SwapSlots.RestoreTasks();
+        }
+        finally
+        {
+            ClearRoom(root, ownBell);
+        }
+    }
+
+    private static void ClearRoom(GameObject root, bool ownBell)
+    {
         _map?.Clear();
         _map = null;
         if (root)

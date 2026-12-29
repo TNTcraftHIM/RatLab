@@ -11,13 +11,14 @@ internal static class SwapSlots
     private static DirectionPostit _west, _south;
     private static TeleportTube _basement;
     internal static event Action Restoring;
+    internal static void RestoreTasks() => Restoring?.Invoke();
 
     internal static void Select(NativeReorder.Plan plan)
     {
         // 地图确认与任务帧使用不同的网络通道。首帧抢先时只让客机撤销静态摆位，
         // 后续任务帧会在已搬动的家具上重试。可拾取物的位置始终由房主同步。
         if (!GameManager.instance.IsHost)
-            Restoring?.Invoke();
+            RestoreTasks();
         if (!NativeReorder.BackRoomsSwapped)
             return;
         Transform office = null, storage = null;
@@ -80,7 +81,7 @@ internal static class SwapSlots
     {
         try
         {
-            Restoring?.Invoke();
+            RestoreTasks();
         }
         finally
         {

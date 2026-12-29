@@ -18,6 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
+const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
+    "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
 var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 5),
@@ -92,10 +94,17 @@ foreach (var item in expected)
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
         CheckLobbySync(module);
         CheckFontPreparation(module);
-        var layout = module.GetType("RatLab.API.IRestaurantLayout");
-        Require(layout is { IsPublic: true, IsInterface: true } && layout.Methods.Any(m => m is
+        var layout = module.GetType("RatLab.API.IRestaurantLayout")
+            ?? throw new InvalidDataException("Missing restaurant layout API.");
+        Require(layout.IsPublic && layout.IsInterface && layout.Methods.Any(m => m is
             { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
             "The optional layout provider must accept a stock location and return a local room name.");
+        Require(layout.Properties.Any(p => p.Name == "AnnexOvenRoomName" && p.PropertyType.FullName == "System.String" &&
+                p.GetMethod is { IsPublic: true } && p.SetMethod == null) &&
+            layout.Events.Any(e => e.Name == "AnnexReady" && e.EventType.FullName == "System.Action" &&
+                e.AddMethod.IsPublic && e.RemoveMethod.IsPublic) &&
+            layout.Methods.Any(m => m.IsPublic && m.FullName == AnnexMove),
+            "The annex must expose its local oven name, readiness event and reversible move callback.");
         CheckGrabClock(module);
     }
     if (name == "RatLab.QoL")
@@ -114,6 +123,8 @@ foreach (var item in expected)
         CheckDuelGun(patches);
         CheckCloakSound(module);
         CheckRatPickup(patches);
+        CheckPuppetEscape(game.MainModule, module);
+        CheckSpiritReserve(module);
         CheckMoveDrop(game.MainModule, module);
         CheckItemAlignment(patches);
         CheckPuppetLook(patches);
@@ -415,6 +426,106 @@ static void CheckRatPickup(List<Hook> patches)
     Require(pickup.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute") &&
         send.Offset > writes[1].Offset && send.Previous?.OpCode.Code == Code.Ldarg_0,
         "The native grab must notify clients on the same pickup after updating both holder references.");
+}
+
+static void CheckSpiritReserve(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    var spirit = Method("Reservoir", "Spirit");
+    Calls(Method("Jobs", "PrepareEnergy"), spirit.FullName, hasThis: false);
+    var capacity = Calls(spirit, Method("Balance", "get_SpiritSeconds").FullName, hasThis: false)[0];
+    Require(capacity.Next?.Operand is 4f && capacity.Next.Next?.Operand is 3f,
+        "Projection needs four seconds in reserve and spends at least three seconds.");
+    var wait = Method("Reservoir", "Wait");
+    var active = Calls(wait, Method("Reservoir", "get_Active").FullName)[0];
+    Require(active.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && active.Next.Operand is Instruction ready &&
+        ready.Operand is 0f && ready.Next?.OpCode.Code == Code.Ret &&
+        LoadsField(active.Next.Next?.Next, "System.Single RatLab.Advanced.Reservoir::_stored") &&
+        LoadsField(ready.Previous?.Previous, "System.Single RatLab.Advanced.Reservoir::_minStart") &&
+        ready.Previous?.OpCode.Code is Code.Blt_Un or Code.Blt_Un_S,
+        "Allow a full start reserve during the recharge delay, including exactly four seconds.");
+    var canStart = Method("Reservoir", "CanStart");
+    Calls(canStart, wait.FullName);
+    Calls(Method("Jobs", "State"), wait.FullName);
+    var use = Method("Jobs", "Use");
+    var recall = Method("Jobs", "Return");
+    const string frame = "System.Int32 UnityEngine.Time::get_frameCount()";
+    var leave = Calls(use, Method("Projection", "TryLeave").FullName, hasThis: false)[0];
+    var start = Calls(use, canStart.FullName)[0];
+    var back = Calls(recall, Method("Projection", "TryReturn").FullName, hasThis: false)[0];
+    var mark = Calls(recall, frame, hasThis: false)[0];
+    Require(Calls(use, frame, hasThis: false)[0].Offset < start.Offset && start.Offset < leave.Offset &&
+        leave.Offset < Calls(use, Method("Reservoir", "Begin").FullName)[0].Offset &&
+        back.Offset < mark.Offset && mark.Offset < Calls(recall, Method("Reservoir", "End").FullName)[0].Offset &&
+        recall.Body.Instructions.Any(i => i.Offset > mark.Offset && i.OpCode.Code == Code.Stsfld &&
+            i.Operand is FieldReference { Name: "_spiritReturn" }) &&
+        use.Body.Instructions.Any(i => i.Offset < start.Offset && i.Operand is FieldReference { Name: "_spiritReturn" }),
+        "Guard the returning player's frame against a repeated taunt and charge only after changing bodies.");
+}
+
+static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    MethodDefinition Puppet(string name) => Method("Puppet", name);
+    // 原版抓取、放手都先写鼠再写厨师。同帧放手仍可用旧持有者确认本次转抓。
+    const string reference = "Unity.Netcode.NetworkVariable`1<Unity.Netcode.NetworkBehaviourReference>";
+    foreach (string name in new[] { "DropRatServerRpc", "DropRatAndTeleportServerRpc" })
+    {
+        var drop = game.GetType("RatPickupInteractable").Methods.Single(m => m.Name == name);
+        var clear = Calls(drop, $"System.Void {reference}::set_Value(!0)", 2);
+        Require(clear[0].Previous?.Previous?.Previous?.Previous?.Operand is FieldReference rat &&
+            rat.FullName == reference + " RatController::HeldByVar" &&
+            clear[1].Previous?.Previous?.Previous?.Previous?.Operand is FieldReference chef &&
+            chef.FullName == reference + " ChefController::HeldRatVar",
+            $"Recheck the shell and catcher release order in {name}.");
+    }
+    var grabbed = Puppet("Grabbed");
+    foreach (var (route, action) in new[] { ("TryStart", "Combine"), ("Detach", "Remove") })
+    {
+        var hook = Puppet(route);
+        var bind = Calls(hook, $"System.Delegate System.Delegate::{action}(System.Delegate,System.Delegate)", hasThis: false)[0];
+        Require(hook.Body.Instructions.Any(i => i.Offset < bind.Offset && i.OpCode.Code == Code.Ldftn &&
+            i.Operand is MethodReference m && m.FullName == grabbed.FullName) &&
+            hook.Body.Instructions.Any(i => i.Offset < bind.Offset && i.Operand is FieldReference f &&
+                f.FullName == reference + " RatController::HeldByVar"), $"Check the shell grab callback in Puppet.{route}.");
+    }
+    var until = Puppet("BoostUntil");
+    var held = Puppet("HeldByCatcher");
+    Calls(held, "RatController ChefController::get_HeldRat()");
+    Calls(grabbed, held.FullName, hasThis: false);
+    Calls(until, held.FullName, hasThis: false);
+    Calls(until, Method("RatStatus", "CurrentBody").FullName, hasThis: false);
+    var clock = Calls(grabbed, "System.Double Unity.Netcode.NetworkTime::get_Time()")[0];
+    var send = Calls(Method("Jobs", "State"), until.FullName, hasThis: false)[0];
+    Require(clock.Next?.Operand is 2d && clock.Next.Next?.OpCode.Code == Code.Add &&
+        send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { Name: "BoostUntil" } &&
+        Puppet("Release").Body.Instructions.Any(i => i.OpCode.Code == Code.Ldsflda &&
+            i.Operand is FieldReference { Name: "_escape" } && i.Next?.OpCode.Code == Code.Initobj) &&
+        !Puppet("Detach").Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_escape" }),
+        "Keep the two-second server deadline only when the shell was caught. Clear it on ordinary release.");
+
+    // 两个加速入口只共用推力计算。外层被抓不强制冲刺，也要保留叼物减速。
+    var before = Method("Movement", "Before");
+    var boost = Calls(before, Method("Flight", "Active").FullName, 2, hasThis: false)[0];
+    var accelerate = Method("Movement", "Accelerate");
+    var apply = Calls(before, accelerate.FullName, 2, hasThis: false)[0];
+    var physics = game.GetType("RatController").Methods.Single(m => m.Name == "FixedUpdate");
+    var move = Calls(physics, "UnityEngine.CollisionFlags UnityEngine.CharacterController::Move(UnityEngine.Vector3)")[0];
+    Require(boost.Previous?.Operand is 2f && apply.Previous?.Operand is .35f && boost.Offset < apply.Offset &&
+        Calls(Method("NativeHud", "DrawEffects"), Method("Flight", "Active").FullName, hasThis: false)[0].Previous?.Operand is 2f,
+        "Apply 35 percent extra thrust for the same two seconds that the HUD reports.");
+    foreach (string setting in new[] { "Acceleration", "AirAcceleration", "SprintAcceleration", "HoldingObjectAccelerationRatio" })
+    {
+        bool Read(Instruction i) => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference f &&
+            f.FullName == "System.Single RatMovementSettings::" + setting;
+        Require(physics.Body.Instructions.Any(i => i.Offset < move.Offset && Read(i)) &&
+            before.Body.Instructions.Any(i => i.Offset > boost.Offset && i.Offset < apply.Offset && Read(i)),
+            $"Recheck the native {setting} used by the escape boost.");
+    }
+    Calls(accelerate, Method("Movement", "MoveDirection").FullName, hasThis: false);
+    Calls(accelerate, "System.Single UnityEngine.Time::get_fixedDeltaTime()", hasThis: false);
 }
 
 static void CheckMoveDrop(ModuleDefinition game, ModuleDefinition plugin)
@@ -901,8 +1012,11 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
         "Only reveal the starting room of an active station.");
     Call(Method("Restaurant", "ClueText"), "Restaurant", "NoteRoom");
     Call(Method("Restaurant", "ClueText"), "Restaurant", "RoomLabel");
-    Call(Method("TaskBook", "OvenText"), "RestaurantMap", "RoomName");
-    Call(Method("ServiceAlerts", "Notify"), "RestaurantMap", "RoomName");
+    Require(Call(label, "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        Call(Method("TaskBook", "OvenText"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        Call(Method("ServiceAlerts", "Notify"), "RestaurantMap", "RoomName").Previous?.OpCode.Code == Code.Ldc_I4_1,
+        "Only oven labels and alerts may use the annex name. Keep other station labels in their original rooms.");
+    CheckAnnexOven(plugin);
 
     var next = Method("TaskBook", "NextRoom");
     var show = Method("TaskBook", "ShowRoom");
@@ -931,6 +1045,59 @@ static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, L
         Calls(path, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
         Calls(path, goals, 0);
     }
+}
+
+static void CheckAnnexOven(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+    const string api = "RatLab.API.IRestaurantLayout::";
+    const int bit = 0x1000;
+    var plan = Method("Seating", "Plan");
+    Require(plan.Body.Instructions.Any(i => i.Operand is int mask && mask == ~bit && i.Next?.OpCode.Code == Code.And &&
+        i.Next.Next?.OpCode.Code == Code.Ldc_I4_3 && i.Next.Next.Next?.OpCode.Code == Code.Shr) &&
+        Method("Seating", "AnnexOven").Body.Instructions.Any(i => i.Operand is bit && i.Next?.OpCode.Code == Code.And),
+        "The annex bit must not affect the base station plan or the three altar bits.");
+    foreach (string method in new[] { "Valid", "Site", "Draw" })
+        Calls(Method("Seating", method), plan.FullName, hasThis: false);
+    Call(Method("Session", "ValidMatch"), "Seating", "Valid");
+    var draw = Method("Restaurant", "Draw");
+    Require(Call(draw, "RestaurantMap", "get_SupportsAnnexOven").Offset < Call(draw, "Seating", "Draw").Offset,
+        "Check support for the annex before drawing the oven location.");
+
+    var move = Method("Restaurant", "MoveAnnexOven");
+    var attempt = Call(move, "RestaurantMap", "MoveAnnexOven");
+    var commit = Call(move, "Seating", "SetOven");
+    Require(attempt.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        attempt.Next.Next?.OpCode.Code == Code.Ldc_I4_0 && attempt.Next.Next.Next?.OpCode.Code == Code.Ret &&
+        attempt.Offset < commit.Offset && commit.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        commit.Next?.OpCode.Code == Code.Stsfld && commit.Next.Operand is FieldReference { Name: "_layout" } &&
+        Calls(Method("RestaurantMap", "MoveAnnexOven"), AnnexMove)[0].Previous?.Previous?.Operand is 1001,
+        "Publish the annex bit only after the map provider has moved the oven for goal 1001.");
+    var replace = Method("Restaurant", "Replace");
+    Require(Call(replace, "Seating", "SetOven").Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        Calls(replace, move.FullName, hasThis: false)[0].Offset < Call(replace, "RestaurantMap", "Bind").Offset,
+        "Start with a plain plan and wait for annex readiness if the first placement fails.");
+    var apply = Method("Restaurant", "Apply");
+    Require(Calls(apply, move.FullName, hasThis: false)[0].Offset < Calls(apply, replace.FullName, hasThis: false)[0].Offset,
+        "A late oven placement must have its own path before replacing the base layout.");
+    var late = Method("RestaurantMap", "PlaceOven");
+    Require(Call(late, "Seating", "SetOven").Offset < Calls(late, apply.FullName, hasThis: false)[0].Offset,
+        "On annex readiness, retry placement through the normal layout owner.");
+    foreach (var (method, eventName) in new[] { ("Bind", "add_AnnexReady"), ("Clear", "remove_AnnexReady") })
+    {
+        var subscription = Method("RestaurantMap", method);
+        Calls(subscription, $"System.Void {api}{eventName}(System.Action)");
+        Require(subscription.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldftn &&
+            i.Operand is MethodReference handler && handler.FullName == late.FullName),
+            $"Use the same delayed oven callback in RestaurantMap.{method}.");
+    }
+    var name = Method("RestaurantMap", "RoomName");
+    Require(Call(name, "Seating", "AnnexOven").Offset < Calls(name, $"System.String {api}get_AnnexOvenRoomName()")[0].Offset,
+        "Do not use the annex label until the oven has moved.");
+    Call(Method("TaskBook", "DisplayRevision"), "Seating", "AnnexOven");
 }
 
 static void CheckMinimap(ModuleDefinition game, ModuleDefinition plugin)

@@ -133,7 +133,7 @@ internal static class NativeRoomComposer
                 if (eligible.TryGetValue(t, out bool result))
                     return result;
                 if (t == root || omitted.Contains(t) || (!t.parent && Shell(t.name)) ||
-                    (passage && ShortcutRoute.Variable(t.name, t.parent ? t.parent.name : null)) ||
+                    (passage && ShortcutRoute.SkipAnnexCopy(t.name, t.parent ? t.parent.name : null)) ||
                     (passageRoom == ShortcutRoute.Pantry && !t.parent && NativePantry.AtHatch(t.name)) ||
                     t.gameObject.layer != 0 || t.name.StartsWith(Prefix, StringComparison.Ordinal) ||
                     t.name is "ChefBlocker" or "WaterPlane" or "HauntedTapePlane" ||
@@ -163,12 +163,9 @@ internal static class NativeRoomComposer
                     ? drawer.NormalPos : original.localPosition;
                 copy.localRotation = original.TryGetComponent<RotatingDoorInteractable>(out var door)
                     ? Quaternion.Euler(door.NormalAngle) : original.localRotation;
-                // 这两件装饰在开局遮罩下也在转动。不同端建图时刻不同，副本统一取原静止姿态。
+                // 吊扇在开局遮罩下也在转动。不同端建图时刻不同，副本统一取原静止姿态。
                 if (passage && original.TryGetComponent<CeilingFanRotater>(out _))
                     copy.localRotation = Quaternion.Euler(180, 0, 0);
-                if (passage && original.TryGetComponent<MicrowaveTimerInteractable>(out var dial) &&
-                    dial.DialTransform == original)
-                    copy.localRotation = Quaternion.Euler(0, dial.YAngleNo, 0);
                 copy.localScale = original.localScale;
                 CopySurface(original, copy.gameObject);
                 return nodes[original] = copy;
@@ -268,7 +265,7 @@ internal static class NativeRoomComposer
 
     private static bool Fixture(string root, Component component)
     {
-        // 录像机托住电视，电脑托住节日礼物。只取机身与按键，屏幕 UI、播放动画和网络状态不随房间复制。
+        // 原房重组里录像机托住电视，电脑托住节日礼物。餐厅扩建已在 Allowed 中排除这些设备。
         if (root == "PlayTapeInteractable")
             return component is Unity.Netcode.NetworkObject or PlayTapeInteractable or HighlightIfActive;
         if (root == "ComputerInteractable")

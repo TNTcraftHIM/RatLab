@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.32') { throw 'Expected the v32 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.33') { throw 'Expected the v33 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -271,8 +271,8 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v32$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.32$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v33$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.33$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -588,7 +588,7 @@ foreach ($role in 'host','one') {
             ($disabledPool -join '|') -cne $(if ($tasks -and !$pool) { "$taskPage/host.expanded-goals|$taskPage" } else { '' })) {
             throw "Incorrect inactive task hints $role-$stage"
         }
-        if (($groups["$taskPage/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视和酒瓶=1|保险箱和密码纸=1' -or
+        if (($groups["$taskPage/host.goals"] -join '|') -cne '警报器和接线盒=1|咖啡机、电视、酒瓶和微波炉=1|保险箱和密码纸=1' -or
             ($groups["$taskPage/host.expanded-goals"] -join '|') -cne "扩展任务优先=$priority|两台微波炉同时运转=$ovens|堵住男女厕马桶=$toilets|偷走戒指和预订牌=$heist") {
             throw 'Wrong task feature group or changed child setting.'
         }
@@ -646,7 +646,7 @@ foreach ($role in 'host','one') {
             $value = [regex]::Unescape($record)
             if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
-        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v32 tuning settings $role-$stage" }
+        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v33 tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace

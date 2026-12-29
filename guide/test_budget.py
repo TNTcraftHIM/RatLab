@@ -181,9 +181,11 @@ class CatalogueTests(unittest.TestCase):
             ("trickster", "FieldEffects", {"TryDecoy", "Play"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
-            ("puppeteer", "Puppet", {"CanPay", "Available", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
-            ("puppeteer", "Movement", {"Control"}),
+            ("puppeteer", "Movement", {"Control", "Before"}),
+            ("puppeteer", "NativeHud", {"DrawEffects"}),
+            ("medium", "Rules/Reservoir", {"End", "Wait"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
             ("shepherd", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
             ("shepherd", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
@@ -376,9 +378,19 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(move["groups"]["risk"], ["drop_item", "block_control", "block_emote"])
         self.assertEqual(move["groups"]["redirect"], ["catch_teammate"])
         self.assertEqual(move["groups"]["shield"], ["catch_corpse"])
+        self.assertEqual(move["groups"]["push"], ["escape_boost"])
+        self.assertIn("confirm_grab", move["groups"]["gate"])
+        self.assertIn("show_escape", move["groups"]["tell"])
         self.assertNotIn("free", move["groups"])
         self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
+            (True, ["pose", "redirect", "push"]), (True, ["pose", "shield", "push"]),
             (True, ["pose", "redirect"]), (True, ["pose", "shield"]), (True, ["pose"]), (False, [])])
+        unmask = {"name": "主动解除就加速", "used": True, "results": ["pose", "push"]}
+        self.reject(move, "cases", move["cases"] + [unmask])
+        balance = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Balance.cs").read_text(encoding="utf-8")
+        seconds = int(re.search(r"\bPuppetBoostSeconds\s*=\s*(\d+)f", balance)[1])
+        percent = int(re.search(r"\bPuppetBoostPercent\s*=\s*(\d+)", balance)[1])
+        self.assertIn(f"{seconds} 秒脱身加速，当前水平推力提高 {percent}%", move["trigger"])
 
     def test_dropped_items_are_a_risk_only_when_the_move_succeeds(self):
         for key, source, owner in (
@@ -564,6 +576,25 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"最后一次收起 {rest} 秒后开始回充，每 {rate} 秒补 1 秒", text)
         self.assertIn(f"还剩 {remaining:g} 秒，等 {rest + (minimum - remaining) * rate:g} 秒可再开", note)
         self.assertIn(f"耗尽后要等 {rest + minimum * rate:g} 秒", note)
+
+    def test_spirit_can_restart_before_reserves_begin_refilling(self):
+        rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
+        meter = (rules / "Reservoir.cs").read_text(encoding="utf-8")
+        tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
+        minimum, spend = map(int, re.search(r"Spirit\(\) => new\(Balance.SpiritSeconds, (\d+)f, (\d+)f", meter).groups())
+        self.assertEqual((minimum, spend), (4, 3))
+        self.assertIn("Active || _stored >= _minStart", meter)
+        values = dict(re.findall(r"^\s*(Spirit\w*)\s*=\s*(\d+),", tuning, re.M))
+        full, rest, rate = (int(values[k]) for k in ("Spirit", "SpiritRest", "SpiritRecharge"))
+        note = next(i["counter"] for i in self.ideas if i["name"] == "通灵师")
+        self.assertIn(f"默认满储备 {full} 秒", note)
+        self.assertIn(f"只剩 {minimum - 1} 秒时，等 {rest + rate} 秒就能再开", note)
+        move = self.moves["medium.project"]
+        self.assertIn("reuse_spirit", move["groups"]["gate"])
+        self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate} 秒", move["reason"])
+        for text in (note, move["cost"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
+            self.assertIn(f"每次至少扣 {spend} 秒。归位后剩余至少 {minimum} 秒就能立即再开", text)
+            self.assertIn(f"最后一次结束后等 {rest} 秒才开始回充，每 {rate} 秒补 1 秒", text)
 
     def test_echo_warning_and_listening_match_their_separate_room_defaults(self):
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")

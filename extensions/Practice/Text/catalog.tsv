@@ -43,11 +43,11 @@ goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six deco
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
 goal.rescue	观察亮边，躲到书柜后再主动侦察	Watch the edge glow. Scout from behind the shelf.
-goal.spirit	空手离体，试着归位或借用鼠尸	Leave your body. Return or take over a dead rat.
+goal.spirit	空手离体，归位或借尸后剩 4 秒就能再开	Return or possess a body. Go again with 4s in reserve.
 goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
-goal.puppetally	空手靠近队友伪装，让厨师抓走队友	Disguise yourself with an ally. Let the chef grab them.
-goal.puppetcorpse	用鼠尸伪装，让厨师抓走鼠尸	Hide in a dead rat. Let the chef grab it.
+goal.puppetally	用队友伪装，替身被抓后趁 2 秒加速逃开	Use an ally as a stand-in. Get a 2s boost if they are caught.
+goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
 goal.listen	空手敲锅，监听 1.5 秒后再敲定住听见的鼠	Strike, listen for 1.5s, then strike to root rats you heard.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
@@ -58,14 +58,14 @@ goal.swap	和队友换位，试试被抓或入笼时发动	Swap places with an a
 goal.rescuerelay	换位出笼，10 秒内回头救出队友	Swap out of the cage and free your ally within 10s.
 goal.capture	抓住一只鼠，带到笼边关进去	Catch a rat and carry it to the cage.
 goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the cage. Steer against its tugs.
-goal.struggle	被抓后连按两次挣扎，拉偏厨师	Tap Struggle twice to pull the chef off course.
+goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revival circle.
 goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit on the PC to wake it. Solve each sum.
 goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.
 goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in the middle square.
-goal.dodge	预警时可以走，监听时停稳 1.5 秒	Move during the warning. Stop for the 1.5s scan.
+goal.dodge	预警 0.5 秒后开始监听，站稳 1.5 秒	After the 0.5s warning, stay still for the 1.5s scan.
 goal.traps	布夹让陪练踩中，换成队友帮它治伤	Trap a rat. Switch to an ally to treat its injury.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
 goal.tubes	从鼠窝钻进管道，掉头钻回去	Enter a tube. Turn around and return to the nest.

@@ -1,6 +1,8 @@
 key	Chinese (Simplified)	English
 binding.unbound	未绑定	Unbound
 binding.missing	当前设备还没绑定这个操作	No button is assigned to this action on this device.
+binding.taunt	嘲讽键	Taunt
+binding.taunt-missing	当前设备还没绑定嘲讽键	Taunt is unbound on this device.
 goals.lock	任务暂停 {0} 秒	Goals paused {0}s
 goals.paused	任务暂停，{0} 秒后继续	Goals paused. Resuming in {0}s.
 round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the chef.
@@ -8,6 +10,8 @@ round.released	你已回到鼠队，不再是内鬼	You're back on the rat team.
 round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
+puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
+puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
 breath.name	屏息	Hold breath
 breath.cloaked	隐身时禁用	Off while cloaked
 wildcard.next	{0} 秒后轮换	Switch in {0}s
@@ -43,6 +47,10 @@ action.report	向厨师报点	Ping for chef
 action.decoy	放出分身	Send decoys
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
+struggle.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
+struggle.wait	连按两次 {0} 挣扎，暂时不能挣脱	Tap {0} twice to struggle. You can't break free yet.
+struggle.escape	连按 {0} 挣扎，还差 {1} 次挣脱	Keep tapping {0} to break free · {1} left
+struggle.finish	再按一次 {0} 挣扎，再按 {1} 次挣脱	Tap {0} once to struggle, then {1} times to break free
 action.hunt	追猎	Hunt
 action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
@@ -108,8 +116,8 @@ action.lightning	落雷	Lightning
 action.swap	换位	Swap
 action.drop-disguise	解除伪装	Drop disguise
 puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
-puppet.corpse	厨师只会抓到鼠尸	The chef will only grab the corpse.
-puppet.ally	厨师会抓走队友，你能脱身	The chef grabs your teammate instead of you.
+puppet.corpse	厨师抓到鼠尸时，你会自动加速	You speed up when the chef grabs the corpse.
+puppet.ally	厨师抓走队友时，你会自动加速	You speed up when the chef grabs your teammate.
 action.disguise	伪装	Disguise
 puppet.cost	饱食 -{0}%	Fullness -{0}%
 puppet.ready	用附近的活鼠或死鼠躲一次抓捕	Use a nearby rat or corpse to block one grab.
@@ -205,7 +213,7 @@ mole.report	标记眼前的鼠，你和厨师都能看见	Mark rats in sight for
 scout.active	每次至少用 1.5 秒，收回后还剩 1.5 秒就能再开	Each scan costs at least 1.5s. Save 1.5s to scan again.
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
-fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Break Free share a {0}s cooldown.
+fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Escape share a {0}s cooldown.
 meter.wait	{0} 秒后可用	Ready in {0}s.
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
@@ -213,7 +221,7 @@ fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at
 trickster.ready	在地面放出最多 6 只分身，冲刺加速 {0} 秒	Send out up to 6 decoys on the ground. Sprint faster for {0}s.
 scout.ready	隔墙看厨师真身和最近的任务，隐身也能看见	See the real chef, even cloaked, and the nearest goal.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
-swap.held	花 {0}% 饱食度换队友到厨师手里	Spend {0}% Fullness to put a teammate in the chef's grip.
+swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness
 spirit.ready	离体后可借尸  ·  超时死亡	Possess a corpse in spirit form. You die if time runs out.
 swap.caged	花 {0}% 饱食度换队友进笼  ·  门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
 swap.ready	随机换位  ·  消耗 {0}% 饱食度	Swap at random  ·  Costs {0}% Fullness.

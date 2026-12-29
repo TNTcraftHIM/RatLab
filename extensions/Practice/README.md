@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v32 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+下文按 v33 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -107,11 +107,11 @@
 | 老鼠 | 飞鼠 | 空手按 T 到墙脚，按住 W 爬墙。松开方向停爬，按跳跃蹬开。按 G 到空中，下落时按住跳跃和方向滑翔，再按住 Shift 冲刺 |
 | 老鼠 | 爆发与挣脱 | 被抱时连按 F，格斗家在同一次被抱中累计 10 次有效输入就能挣脱。R 重练，G 让厨师放手，自由时按 F 主动爆发 |
 | 老鼠 | 侦察员 · 警觉 | 厨师看见你时屏幕边缘会亮。G 躲到书柜后，F 看厨师和最近的任务，再按 F 收回。T 去笼边，V 对比逆风开笼的 3 秒和原设置 4 秒 |
-| 老鼠 | 通灵与借尸 | 空手按 F 离体。E 拿放，G 模拟抱起或放下，T 移走本体。飞回紫色轮廓旁按 F 归位，或按 Y 到队友遗体旁，再按 F 永久借尸 |
+| 老鼠 | 通灵与借尸 | 空手按 F 离体。E 拿放，G 模拟抱起或放下，T 移走本体。飞回紫色轮廓旁按 F 归位，或按 Y 到队友遗体旁，再按 F 永久借尸。剩余储备够 4 秒，松开再按 F 就能再次离体 |
 | 老鼠 | 萨满 | 厨师默认抱着鼠。按 F 落雷，按 G 切换拿奶酪或抱鼠并重练 |
 | 老鼠 | 百变鼠 | 看当前能力和轮换倒计时，按 F 或跳跃试用。每 30 秒自动换一次，空档时没有技能。按提示用 G 布置陪练，R 重练 |
-| 老鼠 | 傀儡师·队友 | 旁边有一只不同毛色的队友。空手按 F 套上，走几步，再按 F 脱下。套着时按 G，让厨师抓走队友 |
-| 老鼠 | 傀儡师·鼠尸 | 旁边是一只已死亡的陪练。空手按 F 套上，按 G 让厨师抓走尸体。再按 G 放下，R 重练 |
+| 老鼠 | 傀儡师·队友 | 旁边有一只不同毛色的队友。空手按 F 套上，走几步，再按 F 脱下。套着时按 G，让队友替你被抓，趁 2 秒加速跑开 |
+| 老鼠 | 傀儡师·鼠尸 | 旁边是一只已死亡的陪练。空手按 F 套上，按 G 让厨师抓走鼠尸，这时你有 2 秒加速。再按 G 放下，R 重练 |
 | 厨师 | 守望者 | 空手按左 Shift 放出机器厨师，再按一次折返。G 让陪练跑动或停步，Y 切换到鼠视角躲警报，再按 Y 回到守望者 |
 | 厨师 | 追猎者 | 空手按左 Shift 开始追猎，跟着脚印跑。出现分析提示后按 E。G 改笼内鼠数，T 重摆陪练 |
 | 厨师 | 其他流派 | V 换流派，左 Shift 发动。回声者和隐行者按 G 切换陪练跑动，T 到笼边。牧羊人策反后按 G 换视角，T 重摆目标，内鬼按 Y 拿奶酪，厨师按 Y 模拟内鬼死亡并抱起另一只鼠 |
@@ -120,7 +120,7 @@
 | 抓捕与救援 | 魔术师救援 | 等陪练跑到门口，按 F 换位，再回头对准笼门长按 E。10 秒内两只鼠都要在笼外 |
 | 抓捕与救援 | 抓鼠送笼 | 瞄准鼠按 E，按 T 到笼前，再瞄准笼子按 E。G 可辅助练习 |
 | 抓捕与救援 | 厨师押送 | 从厨师视角按 G 试单次拉扯，按 T 切换连续拉扯，试着反向修正并送笼 |
-| 抓捕与救援 | 被抱挣扎 | 连按 F，G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 练厨师押送 |
+| 抓捕与救援 | 被抱挣扎 | 连按两次 F 挣扎，G 切换格斗家和普通鼠，Y 让厨师抱起或放下，V 练厨师押送 |
 | 抓捕与救援 | 打烊前 60 秒 | 一分钟内关进 3 只鼠。禁用 T、G。最快成绩只保留到退出 |
 | 抓捕与救援 | 数独越狱 | 对准中央空格按 E 填 1，或按 G 补齐。重解请按 R 换一盘 |
 | 餐厅任务 | 同时开两台微波炉 | 关好炉门，瞄准下旋钮按 E 开机。按 T 换炉，趁第一台还在运转时启动第二台 |
@@ -138,7 +138,7 @@
 | 原房重组 | 六种环线 | G 换布局，T 到下一扇门，V 切换角色。鼠视角按 Y 到铃旁 |
 | 原房重组 | 环线 · 南北双厨 | 跳上办公室茶几按铃，从另一扇门撤回厨房。G 换铃位，V 换角色 |
 
-笼内只有通灵师和魔术师能用技能，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时可按 F 挣扎。魔术师换位可用时，按 F 优先换位。
+笼内只有通灵师和魔术师能用技能，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时连按两次 F 挣扎。魔术师换位可用时，按 F 优先换位。
 
 ### 比较三种分身
 
@@ -154,7 +154,7 @@
 
 ### 被抱挣扎
 
-- 右下角的挑衅键会显示“挣扎”。默认按 **F**，第一下点亮下方进度条的一半，第二下填满，随机把厨师往一侧拉。下次拉扯至少间隔 0.2 秒。
+- 被抱后看屏幕上的“连按两次 F 挣扎”。改键后按提示中的实际按键。按第一下时下方进度条亮一半，第二下填满，随机把厨师往一侧拉。两次拉扯至少间隔 0.2 秒。
 - **G** 在普通鼠和格斗家之间切换。普通鼠可以持续拉扯。格斗家技能就绪时，左下角还会累计本次被抱的有效按键，默认达到 **10 次**就能挣脱并爆发。中途被放下或重新被抓，会从头计数。
 - 按 **Y** 让厨师放手或重新抱起。按 **V** 接手厨师，**G** 模拟一次拉扯，**T** 开关连续拉扯。对准笼门按 **E** 送鼠入笼。再按 **V** 切回鼠方。
 
@@ -193,6 +193,8 @@
 
 练习房按默认数值结算，饱食度需高于 5%。套上扣 5 个百分点，立即开始 **20 秒冷却**。维持期间每秒额外消耗 1 个百分点，没有固定时限。随时可再按 **F** 脱下，饱食度耗尽或外层被抓也会脱下。冷却结束后才能再套，按 **R** 可以立即重练。主动脱下后退一步，就能看到两只鼠分开。活队友在被套期间跟随你的视角，仍可说话。尸体会保持死亡。
 
+队友或鼠尸替你被抓时，屏幕会提示**“替身被抓，快跑！”**。沿空路跑开，接下来 **2 秒**的水平加速度提高 **35%**。主动脱下、饱食耗尽或自己直接被抓都不会触发这次加速。
+
 套上后，傀儡师换成目标的毛色和帽子，走路、奔跑、眨眼仍用自己的活鼠动作。即使套的是尸体，倒地姿势也要等脱下才会重新出现。按 **T** 可在第一和第三人称之间切换，第三人称下可以转动镜头。按 **R** 重练时恢复第一人称。先按 **G** 试试直接被抓，再按 **R** 重来，这次先套上再让厨师抓。再按 **G** 可让厨师放手。
 
 ### 百变鼠
@@ -203,7 +205,7 @@
 
 按 **G** 换个方向摆放备餐柜并重练，按 **R** 保留当前摆法重练。两项练习中不能使用职业技能。正式联机中，[让两台微波炉同时运转](../../docs/design.md#让两台微波炉同时运转)由扩展任务池混入主线抽签，揭晓后显示在任务书和短清单。传送、视角对照和备餐柜只在练习房提供。
 
-- **餐厅任务 → 同时开两台微波炉**　要让厨房和储藏室的微波炉同时关门运转。第一台已停机时，回去重新启动它。
+- **餐厅任务 → 同时开两台微波炉**　这项单人练习使用原版餐厅。先关好厨房的炉门并启动下旋钮，按 **T** 去储藏室，在第一台停机前启动第二台。联机时另一台炉可能移到扩建房，以任务书标出的实际房间为准。
 - **场地练习 → 摆柜绕路实验**　每次重练都从厨师视角开始。比较两种摆法，看看老鼠从哪边绕出时最晚被发现。
 
 ### 魔术师换位
@@ -272,11 +274,11 @@
 
 选「老鼠 → 飞鼠」后按 **G**，下落时按住跳跃展翼。低头俯冲加速，抬头或后拉升高，失速时低头恢复。平视滑翔每秒下降 0.6 个游戏单位，水平推力比普通空中移动高 25%，每秒消耗 18% 体力。再按住 **Shift**，水平推力比原版冲刺高 70%，每秒总共消耗 38% 体力。松开跳跃或耗尽体力后，剩余落差大仍会按原版规则摔晕。
 
-通灵师有 16 秒储备，至少剩 4 秒才能离体，每次至少消耗 3 秒。身体装死时仍会被抓。距身体不超过 0.75、身体未被抱且无墙阻隔才能归位，手里物品会放下。归位后冷却 10 秒，再每 3 秒恢复 1 秒储备。耗尽倒计时还没回来，身体会死亡，你会留在当前幽灵里。
+通灵师有 16 秒储备，每次离体至少消耗 3 秒。**归位或借尸后只要剩余储备够 4 秒，松开再按 F 就能再次离体**。例如用掉 12 秒后，剩下的 4 秒可以马上用。归位 10 秒后才开始回充，此后每 3 秒恢复 1 秒储备。身体装死时仍会被抓。距身体不超过 0.75、身体未被抱且无墙阻隔才能归位，手里物品会放下。储备耗尽时还没回来，身体会死亡，你会留在当前幽灵里。
 
 被关进笼子后也能按 F 离体。留在笼里的身体仍计入被关人数，回到本体时仍在笼内，也可以在外面借尸。正式对局中，全员被抓时会照常结算。
 
-想试永久借尸，选「老鼠 → 通灵与借尸」，空手按 **F** 离体，再按 **Y** 准备一具已死亡且无人控制的队友遗体。确认提示后按 **F**，原身体死亡，你在遗体处获得自己的新鼠，保留自己的技能冷却，不会夺走原主的控制权。如果活本体也在可归位范围内，会优先回本体。练习房用无人陪练模拟，无法验证另一名真人的视角和联机延迟。
+想试永久借尸，选「老鼠 → 通灵与借尸」，空手按 **F** 离体，再按 **Y** 准备一具已死亡且无人控制的队友遗体。确认提示后按 **F**，原身体死亡，你在遗体处获得自己的新鼠，沿用自己的剩余储备，不会夺走原主的控制权。如果活本体也在可归位范围内，会优先回本体。练习房用无人陪练模拟，无法验证另一名真人的视角和联机延迟。
 
 ### 押送与原房重组
 
@@ -331,6 +333,8 @@ Both Exile trials last up to 30 seconds. A translucent rat stays at your startin
 - **Memory & tempo** Each wrong key or missed beat counts once across all three sets. Running out of time adds one mistake and sends you back. For example, one wrong key followed by a timeout leaves you at 25% hunger. If a beat and the 30-second timer expire together, you only pay once.
 - **Jump Rope & Gap Jump** Each hit counts as one mistake. Press **G** to give up for a total of three hits. **R**, **T** and **Y** restart for free.
 
+**Catch & rescue → Struggle** Tap **F** twice while held to tug the chef off course. Follow the on-screen binding if you changed the key. A Fighter with Burst ready breaks free after 10 valid presses by default.
+
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
 
 **Extra rooms & maps → Your map** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
@@ -343,6 +347,10 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 - **Mirror Ring** Six decoys turn the opposite way as you run and jump. Each vanishes at a wall or ledge, or after 4 seconds.
 
 **Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor.
+
+**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts after 10 seconds.
+
+**Rats → Puppeteer** Press **F** near an ally or a dead rat, then **G** to have the chef grab your stand-in. Run when the message appears. Your horizontal acceleration increases by 35% for 2 seconds. Removing the disguise yourself gives no boost.
 
 **Chefs → Echo** Press **Left Shift** with empty hands. A 0.5-second warning precedes a 1.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again to root only the rats you heard. Try **Field drills → Dodge Echo** as a rat.
 
@@ -463,7 +471,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 敲锅预警、监听与追加、机器厨师、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
 
-用 `-ratlab-struggle-check -ratlab-preview` 时，副本目录的 `hud-struggle-first.png` 和 `hud-struggle-second.png` 分别记录第一下、第二下按键后的状态。核对右下角的挣扎键、下方的半条与满条，以及格斗家左下角的累计次数。再看 `-ratlab-tug-check` 中的 `Tug side` 和 `Chef view tug`，核对侧移、偏转和放手后是否停止。
+用 `-ratlab-struggle-check -ratlab-preview` 时，副本目录的 `hud-struggle-first.png` 和 `hud-struggle-second.png` 分别记录第一下、第二下按键后的状态。核对两次按键的挣扎提示和右下角的实际绑定、下方的半条与满条，以及格斗家左下角的累计次数。再看 `-ratlab-tug-check` 中的 `Tug side` 和 `Chef view tug`，核对侧移、偏转和放手后是否停止。
 
 ### 检查五种流派切换、牧羊人和内鬼
 
@@ -471,7 +479,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ### 只检查傀儡师
 
-在隔离副本原有启动参数后加 `-ratlab-verify -ratlab-puppet-check -ratlab-preview`。自检会核对副屏、静音、本地单人房和两种课程，再试最近目标、持物拒绝、饱食度消耗、主动脱下、厨师抓取与重练。日志末尾应有 `PUPPET CHECKS COMPLETE failures=0`，随后进程退出。完整自检也包含这些检查。
+在隔离副本原有启动参数后加 `-ratlab-verify -ratlab-puppet-check -ratlab-preview`。自检会核对副屏、静音、本地单人房和两种课程，再试最近目标、持物拒绝、饱食度消耗、主动脱下、替身被抓时的提示和 2 秒加速、加速结束与重练。日志末尾应有 `PUPPET CHECKS COMPLETE failures=0`，随后进程退出。完整自检也包含这些检查。
 
 副本根目录里，`hud-puppet-live-*.png` 为活队友，`hud-puppet-corpse-*.png` 为尸体。`eyes` 和 `third` 分别是第一和第三人称实景。`before`、`wearing`、`released`、`caught` 是自检临时取景的套前、移动中、脱下和抓后画面。仅抓后诊断图临时补光，方便辨认厨师手中的鼠。活鼠另有一张 `hud-puppet-live-teammate.png`，由本机短暂接手陪练核对跟随视角。静音单机无法验证真实双端延迟和语音通话。只看日志可省略 `-ratlab-preview`。
 

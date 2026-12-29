@@ -1267,15 +1267,18 @@ internal static partial class RoomChecks
             var paid = Jobs.State(rat);
             Room.Trace($"Spirit return energy={paid.Energy:F6} wait={paid.Wait:F6}");
             float cost = Mathf.Max(3f, Time.time - projectedAt);
-            Check("spirit spends at least three seconds from sixteen and rests ten",
-                Mathf.Abs(paid.Energy + cost - 16) < .05f && Mathf.Abs(paid.Wait - 10) < .01f);
+            Check("spirit spends at least three seconds and can reuse the remaining reserve",
+                Mathf.Abs(paid.Energy + cost - 16) < .05f && paid.Energy >= 4 && paid.Wait == 0);
             var reserve = Reservoir.Spirit();
-            Check("spirit recovers one second per three after resting", reserve.Begin(0) && reserve.End(3) &&
+            Check("spirit waits ten seconds to recharge, then recovers one per three", reserve.Begin(0) && reserve.End(3) &&
                 reserve.Left(13) == 13 && reserve.Left(16) == 14);
-            rat.TauntServerRpc();
-            Check("no rapid reentry", !Projection.Active);
+            Check("the return press cannot project again in the same frame", !Jobs.Use(rat) && !Projection.Active);
             yield return Delay(.2f);
             Check("returned body stands up", !rat.RatAnimation.Animator.GetBool("IsDead"));
+            rat.TauntServerRpc();
+            var again = Projection.Spirit;
+            Check("a fresh taunt projects with the paid reserve", again && again.IsControlled && Projection.Body == rat &&
+                Mathf.Abs(Jobs.State(again).Energy - paid.Energy) < .05f);
         }
         Room.Select(Course.Spirit);
         Exercises.Wall();

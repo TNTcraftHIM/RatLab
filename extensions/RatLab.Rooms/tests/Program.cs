@@ -292,9 +292,18 @@ internal static class Program
             Check(!ShortcutRoute.Fits(invalid, true, false) && !ShortcutRoute.Fits(invalid, false, true) &&
                 !ShortcutRoute.Selected(0, 1, 9, invalid) && !ShortcutRoute.Selected(12, 0, 20, invalid),
                 "invalid restaurant seed");
-        Check(ShortcutRoute.Variable("postit (1)", null) && ShortcutRoute.Variable("table_small", null) &&
-            ShortcutRoute.Variable("gift2 (7)", "ActiveForHolidays") && !ShortcutRoute.Variable("table_small", "Shelf"),
-            "only movable source objects are excluded");
+        foreach (string device in new[] { "Microwave", "Microwave (1)", "PlugWithCord (3)", "Outlet (13)",
+            "ComputerInteractable", "ThickPlugWithCord (5)", "postit (1)", "table_small", "Tv (1)",
+            "PlayTapeInteractable", "PlugWithCord (1)", "Outlet (2)" })
+            Check(ShortcutRoute.SkipAnnexCopy(device, null) && !ShortcutRoute.SkipAnnexCopy(device, "Shelf"),
+                $"exclude only the original root of {device} from annex copies");
+        foreach (string item in new[] { "kratje (8)", "kratje (9)", "kratje (11)", "kratje (12)", "computerTable",
+            "Stekkerdoos", "PlugWithCord (7)", "ThickPlugWithCord (2)" })
+            Check(!ShortcutRoute.SkipAnnexCopy(item, null), $"preserve unrelated furniture and power cords {item}");
+        foreach (string gift in new[] { "gift2 (6)", "gift2 (7)" })
+            Check(ShortcutRoute.SkipAnnexCopy(gift, "ActiveForHolidays") &&
+                !ShortcutRoute.SkipAnnexCopy(gift, null), $"exclude only the holiday prop above a device {gift}");
+        Check(!ShortcutRoute.SkipAnnexCopy("gift2", "ActiveForHolidays"), "keep shelf decorations");
         Console.WriteLine("Checked 256 route bytes, six expansions with or without a divider, four layouts, both random pools, 0-17 players, both themes and both sides.");
     }
 

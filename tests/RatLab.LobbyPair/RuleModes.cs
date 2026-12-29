@@ -98,7 +98,7 @@ public sealed partial class TrioProbe
     }
 
     private static bool SitePage() => Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 &&
-        Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视和酒瓶", ToggleText(true)) &&
+        Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视、酒瓶和微波炉", ToggleText(true)) &&
         Value("保险箱和密码纸", ToggleText(true));
 
     private static bool PoolPage(string changed = null, bool tasks = true) => Page(Pool, TaskTitle) &&

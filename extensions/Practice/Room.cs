@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.32")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.33")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {

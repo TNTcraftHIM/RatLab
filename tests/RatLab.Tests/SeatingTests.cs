@@ -7,15 +7,43 @@ namespace RatLab.Tests;
 
 public class SeatingTests
 {
+    private const int OvenBit = 0x1000;
+
     [Fact]
     public void NetworkAcceptsOnlyKnownAltarsAndWholePlans()
     {
         Assert.Equal(384, Seating.Plans);
-        for (int layout = 0; layout < 4096; layout++)
-            Assert.Equal(layout % 8 <= 6 && layout / 8 <= 384, Seating.Valid(layout));
+        for (int layout = 0; layout < 2 * OvenBit; layout++)
+        {
+            int plan = (layout % OvenBit) / 8;
+            bool allowed = layout % 8 <= 6 && plan <= 384 && (layout < OvenBit || plan > 0);
+            Assert.Equal(allowed, Seating.Valid(layout));
+        }
+        for (int bit = 13; bit < 32; bit++)
+            Assert.False(Seating.Valid((1 << bit) | OvenBit | 8));
         Assert.False(Seating.Valid(-1));
         Assert.False(Seating.Valid(int.MinValue));
         Assert.False(Seating.Valid(int.MaxValue));
+    }
+
+    [Fact]
+    public void MovingTheStorageOvenKeepsEveryOriginalStationAndAltar()
+    {
+        for (int plan = 1; plan <= 384; plan++)
+            for (int altar = 0; altar <= 6; altar++)
+            {
+                int original = plan * 8 + altar;
+                int moved = original | OvenBit;
+                Assert.Equal(plan, Seating.Plan(moved));
+                Assert.Equal(moved, Seating.SetOven(original, true));
+                Assert.Equal(moved, Seating.SetOven(moved, true));
+                Assert.Equal(original, Seating.SetOven(moved, false));
+                Assert.False(Seating.AnnexOven(original));
+                Assert.True(Seating.AnnexOven(moved));
+                Assert.False(Seating.RingMoved(original, moved));
+                for (int i = 0; i < Seating.Objects; i++)
+                    Assert.Equal(Seating.Site(original, i), Seating.Site(moved, i));
+            }
     }
 
     [Theory]

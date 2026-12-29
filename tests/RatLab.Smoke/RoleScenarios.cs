@@ -426,8 +426,8 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Tick(56.95f);
         Draw();
-        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && UiProbe.Energy == 13f && Almost(UiProbe.Wait, 10),
-            "local F returns to the same body and pays the 3 second minimum");
+        Require(Runner.IsControlled && Runner.caged && Game.Ghosts.Count == 0 && UiProbe.Energy == 13f && UiProbe.Wait == 0,
+            "local F returns to the caged body with thirteen seconds ready after the minimum spend");
         Runner.caged = false;
     }
 
@@ -437,11 +437,23 @@ internal static partial class Scenarios
         Runner.TauntServerRpc();
         InputController.instance.taunt = true;
         Tick(196.5f);
-        Require(Last(Runner).Energy == 13 && Last(Runner).Wait == 10, "early return reserves thirteen seconds and rests for ten");
-        Tick(206.5f);
-        Require(Last(Runner).Energy == 13 && Last(Runner).Wait == 0, "the reserve is unchanged at the end of the rest");
-        Tick(209.5f);
-        Require(Last(Runner).Energy == 14, "three seconds of recharge recover one second of spirit time");
+        // The restored rat can observe the same F later in the frame than the ghost.
+        Runner.TauntServerRpc();
+        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && Last(Runner) is { Energy: 13, Wait: 0, BoostUntil: 0 },
+            "the return press cannot also start another projection");
+        Tick(196.51f);
+        Runner.TauntServerRpc();
+        var again = Last(Runner);
+        Require(Game.Ghosts.Count == 1 && again.Actor == Game.Ghosts[0].NetworkObjectId &&
+            again.Energy == 13 && again.BoostUntil == Time.time + 13d,
+            "a fresh press on the next frame projects for the remaining thirteen seconds");
+        InputController.instance.taunt = true;
+        Tick(197);
+        Require(Last(Runner) is { Energy: 10, Wait: 0, BoostUntil: 0 }, "a second short trip pays another three seconds");
+        Tick(207);
+        Require(Last(Runner).Energy == 10, "recharge waits ten seconds from the latest return");
+        Tick(210);
+        Require(Last(Runner).Energy == 11, "three seconds of recharge recover one second of spirit time");
     }
 
     private static void CheckSceneEffects()
@@ -485,11 +497,33 @@ internal static partial class Scenarios
         Request(2, 0);
         Require(Game.Ghosts.Count == 1, "another player cannot return the spirit");
         Request(3, 0);
-        Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId, "owner returns to own body");
+        Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 13, Wait: 0 },
+            "the remote owner returns to the original body with its remaining reserve ready");
         Tick(59);
         Fighter.TauntServerRpc();
         Scout.TauntServerRpc();
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
+        Other.TauntServerRpc();
+        Request(3, 0);
+        Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId &&
+            Last(3) is { Energy: 13, BoostUntil: 72 },
+            "the guest can immediately project again and an early return request cannot cancel the new trip");
+        var ghostFrame = Snapshot(Other);
+        Tick(59.5f);
+        Request(3, 0);
+        Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 10, Wait: 0 },
+            "the guest's second return publishes the twice-paid reserve");
+        AsGuest(Other, _ => Require(UiProbe.Energy == 10 && UiProbe.Wait == 0 && UiProbe.BoostUntil == 0,
+            "the guest sees the remaining reserve ready on its own body"), beforeFrame: messages =>
+        {
+            // Native control can return before the personal frame catches up.
+            messages.Inject(0, ghostFrame);
+            InputController.instance.taunt = true;
+            Tick(59.5625f);
+            Draw();
+            Require(UiProbe.LocalFrame == null && messages.Sent.Count == 0,
+                "an old ghost frame cannot draw on the restored body or turn its taunt into another recall");
+        });
     }
 
     private static void CheckStealth()

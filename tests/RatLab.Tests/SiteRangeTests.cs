@@ -52,13 +52,56 @@ public class SiteRangeTests
                     cursor /= choices;
                     return index;
                 }
-                int layout = Seating.Draw(true, false, Seating.Compose(6, last), Pick, keep: keep);
+                int previous = Seating.Compose(6, last);
+                int layout = Seating.Draw(true, false, previous, Pick, keep: keep);
                 Assert.Equal(paths, branches);
                 Assert.Equal(0, layout & 7);
                 Assert.True(Seating.Valid(layout));
                 Assert.True(remaining.Remove(layout >> 3));
+                if (last != 0)
+                {
+                    cursor = path;
+                    branches = 1;
+                    Assert.Equal(layout, Seating.Draw(true, false, previous | 0x1000, Pick, keep: keep));
+                    Assert.Equal(paths, branches);
+                }
             }
             Assert.Empty(remaining);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void OnlyMovableEquipmentGetsAnIndependentFinalOvenDraw(bool longTableMoved)
+    {
+        foreach (int mask in Enumerable.Range(0, 8))
+        {
+            var keep = (FixedSites)mask;
+            int plans = Enumerable.Range(1, 384).Count(plan => Allowed(keep, plan) &&
+                (!longTableMoved || Seating.Site(Seating.Compose(0, plan), 12) != 38));
+            int options = keep.HasFlag(FixedSites.Equipment) ? 1 : 2;
+            for (int path = 0; path < plans; path++)
+            {
+                int cursor = path, branches = 1;
+                int Pick(int count)
+                {
+                    branches *= count;
+                    int choice = cursor % count;
+                    cursor /= count;
+                    return choice;
+                }
+                int original = Seating.Draw(true, false, 0, Pick, keep: keep, longTableMoved: longTableMoved);
+                Assert.Equal(plans, branches);
+                for (int oven = 0; oven < options; oven++)
+                {
+                    cursor = path + plans * oven;
+                    branches = 1;
+                    int layout = Seating.Draw(true, false, 0, Pick, keep: keep, longTableMoved: longTableMoved, annexOven: true);
+                    Assert.Equal(plans * options, branches);
+                    Assert.Equal(original | (oven << 12), layout);
+                }
+            }
         }
     }
 
@@ -71,8 +114,9 @@ public class SiteRangeTests
                 {
                     var keep = (FixedSites)mask;
                     int Pick(int choices) => choices - 1;
-                    Assert.Equal(0, Seating.Draw(false, false, previous, _ => throw new InvalidOperationException(), cage, keep));
-                    int altar = Seating.Draw(false, true, previous, Pick, cage, keep);
+                    Assert.Equal(0, Seating.Draw(false, false, previous, _ => throw new InvalidOperationException(),
+                        cage, keep, annexOven: true));
+                    int altar = Seating.Draw(false, true, previous, Pick, cage, keep, annexOven: true);
                     Assert.InRange(altar, 1, 6);
                     Assert.NotEqual(previous & 7, altar);
                     if (cage)

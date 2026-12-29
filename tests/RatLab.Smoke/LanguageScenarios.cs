@@ -239,10 +239,43 @@ internal static partial class Scenarios
             warden.Contains(chinese ? "脚步" : "footsteps") && warden.Contains(chinese ? "心跳" : "heartbeat") &&
             warden.Contains(chinese ? "折返" : "return") && !warden.Contains(chinese ? "稻草人" : "scarecrow"),
             "the Warden sends a robot chef, shares its sound cues and can return to it");
-        Require(intro.Format("job.none.tip", "[Taunt]").Contains("[Taunt]") &&
-            intro.Format("job.wildcard", null, null, 41).Contains("41") &&
+        Require(intro.Format("job.wildcard", null, null, 41).Contains("41") &&
             intro.Format("job.fighter.tip", "[Taunt]", null, 24).Contains("24"),
-            "ordinary rats, Wildcards and Brawlers use the current keys and rules");
+            "Wildcards and Brawlers use the current rules");
+        CheckEscapeCopy(intro, hud, chinese);
+    }
+
+    private static void CheckEscapeCopy(TextTable intro, TextTable hud, bool chinese)
+    {
+        foreach (string key in new[] { "G", "D-Pad Right" })
+        {
+            string twice = chinese ? $"连按两次 {key} 挣扎" : $"{key} twice to struggle";
+            string tug = hud.Format("struggle.tug", key, 10);
+            string waiting = hud.Format("struggle.wait", key, 10);
+            Require(intro.Format("job.none.tip", key).Contains(twice) && tug.Contains(twice) && waiting.Contains(twice) &&
+                tug != waiting && waiting.Contains(chinese ? "暂时" : "yet"),
+                "the lesson and held hints distinguish a normal tug from temporary escape immunity on either binding");
+            string escape = hud.Format("struggle.escape", key, 7);
+            string finish = hud.Format("struggle.finish", key, 12);
+            string swap = hud.Format("swap.held", key, 17);
+            Require(escape.Contains(key) && escape.Contains("7") && finish.Contains(key) && finish.Contains("12") &&
+                swap.Contains(key) && swap.Contains("17%") && intro["job.magician.tip"].Contains(chinese ? "挣扎" : "struggle"),
+                "the held instructions preserve the actual key, remaining presses and alternate swap cost");
+        }
+        Require(hud["binding.taunt-missing"].Contains(chinese ? "绑定嘲讽键" : "Taunt is unbound") &&
+            hud.Format("struggle.tug", hud["binding.taunt"], 10).Contains(chinese ? "两次 嘲讽键" : "Taunt twice"),
+            "unbound and oversized taunt bindings have distinct localized fallbacks");
+        var settings = new TextTable(_advanced.GetType(), "settings");
+        Require(settings["job.medium"].Contains(chinese ? "3 秒" : "3s") &&
+            settings["job.medium"].Contains(chinese ? "4 秒" : "4s") &&
+            intro.Format("job.medium", "[Taunt]").Contains(chinese ? "4 秒" : "4s") &&
+            settings["skill.spirit-rest"].Contains(chinese ? "回充等待" : "refill delay"),
+            "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
+        Require(settings["job.puppeteer"].Contains("35%") && intro["job.puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
+            hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
+            hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
+            hud["puppet.ally"].Contains(chinese ? "加速" : "speed up") && hud["puppet.corpse"].Contains(chinese ? "加速" : "speed up"),
+            "both shell types explain the escape boost and the countdown uses remaining time");
     }
 
     private static void CheckTranslatedPages(SokLoc locale, TextTable settings)

@@ -105,6 +105,15 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     bool IGoalOverride.Active => BranchRound.OwnsStations;
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
     string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
+    string IRestaurantLayout.AnnexOvenRoomName => BranchRound.Passage
+        ? NativeAnnex.OvenRoomName(ShortcutRoute.Room(BranchRound.Shortcut)) : null;
+    event Action IRestaurantLayout.AnnexReady
+    {
+        add => NativeAnnex.AnnexReady += value;
+        remove => NativeAnnex.AnnexReady -= value;
+    }
+    bool IRestaurantLayout.MoveAnnexOven(GameGoal goal, Action<Transform, Vector3, Quaternion> move) =>
+        NativeAnnex.MoveAnnexOven(goal, move);
     event Action IRestaurantLayout.Restoring
     {
         add => SwapSlots.Restoring += value;

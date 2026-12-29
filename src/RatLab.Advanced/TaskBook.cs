@@ -69,6 +69,7 @@ internal static class TaskBook
     internal static int DisplayRevision(GameGoal goal) => goal switch
     {
         ServiceTask.Pour => (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount,
+        ServiceTask.Ovens => (ServiceTask.Status(goal) << 1) | (Seating.AnnexOven(Restaurant.Layout) ? 1 : 0),
         ServiceTask.Heist => (Seating.Site(Restaurant.Layout, 3) << 2) | ServiceTask.Status(goal),
         _ => ServiceTask.Status(goal)
     };
@@ -183,7 +184,7 @@ internal static class TaskBook
     }
 
     private static string OvenText(string key) =>
-        RestaurantMap.RoomName(Location.StorageRoom) is string name ? Copy.Format(key + ".room", name) : Copy[key];
+        RestaurantMap.RoomName(Location.StorageRoom, oven: true) is string name ? Copy.Format(key + ".room", name) : Copy[key];
 
     // 两侧分别计数。只满一侧时，任务书、短清单和侦察标记都指向另一侧。
     internal static string Toilets(int status, bool brief)

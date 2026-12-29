@@ -59,7 +59,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "职业与任务", "职业对抗", "原版任务增强", "随机任务点", "随机电话号码", "每局重抽十位号码", "号码纸同步更新",
       "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
-      "客机无需复制地图", "六种扩建", "只加通路", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
+      "客机无需复制地图", "六种扩建", "扩建房不再复制微波炉和电脑", "厨房一台固定", "全场仍只有两台", "有一半机会移入扩建房", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
       "四种整厅重排", "10「长桌居中」", "11「随机整厅重排」", "7～10 等概率抽一张", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调",
       "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
@@ -70,6 +70,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
+      "连按两次 F 挣扎，无法挣脱", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
+      "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "最后一次结束后等 10 秒才开始回充，每 3 秒补 1 秒",
       "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
       "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼叼着的东西留在原地",
       "默认同一次被抱按满 10 次（5 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
@@ -100,14 +102,14 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
     assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
-    assert.doesNotMatch(text, /1\.[28] 秒显形|只有厨师看到鼠身和帽子变淡|进出隐身移动倍率 20%|详情仅有说明|详情只有说明|固定 8 秒冷却|稻草人|机器厨师不能移动|机器厨师原地守望|对准一枚可见脚印再按一次|按 6 接手厨师/);
+    assert.doesNotMatch(text, /离体冷却 10 秒|结束后冷却 10 秒，再每 3 秒回充|1\.[28] 秒显形|只有厨师看到鼠身和帽子变淡|进出隐身移动倍率 20%|详情仅有说明|详情只有说明|固定 8 秒冷却|稻草人|机器厨师不能移动|机器厨师原地守望|对准一枚可见脚印再按一次|按 6 接手厨师/);
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
     assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两四五六]项都关只抽原版|默认选中 3\/[56] 项|\b0–9\b|五种扩建/);
     assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
     assert.doesNotMatch(text, /[全空超时][^。]*晕 1\.25 秒/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
-  for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
+  for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建或加隔断不会搬动服务铃",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建和重排关闭",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 且未选重排时生效",
     "<code>Room</code> 只在 <code>Mode</code> 为 1 时生效。0 随机（1～5）", "6 传菜间、7 办公室与仓库对调、8 前厅长桌横摆、9 长桌横摆与后场对调",
@@ -169,7 +171,7 @@ test("the offline menu finder resolves role, option and key without an external 
   }
   assert.equal(search("房间与救援").split("\n").length, 3);
   for (const [group, keys] of [
-    ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视和酒瓶", ShuffleSafe:"保险箱和密码纸"}],
+    ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视、酒瓶和微波炉", ShuffleSafe:"保险箱和密码纸"}],
     ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalHeist:"偷走戒指和预订牌"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
@@ -250,7 +252,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(heist.play, /戒指和预订牌.*鼠窝.*两件同时在窝里才算完成/);
   const ovens = task("让两台微波炉同时运转");
   assert.equal(ovens.query, "微波炉");
-  assert.match(ovens.play, /厨房和储藏室.*第一台还在转.*启动另一台.*先关掉一台再开/);
+  assert.match(ovens.play, /厨房一台固定.*储藏室.*备货间、分拣间、转向备货间或传菜间.*一半机会.*第一台还在转.*启动另一台.*先关掉一台再开/);
   assert.match(ovens.counter, /两台都关门且同时运转才完成.*扣星、计分/);
   const toilets = task("往男女厕马桶各丢 4 团纸");
   assert.equal(toilets.query, "厕纸");
@@ -520,14 +522,20 @@ test("six decoys count once and scout vigilance is independent of active scan", 
 });
 
 test("a teammate takes the grab, only a corpse prevents a live capture", () => {
-  const id = "puppeteer.mask", move = find(id), [live, dead, released, rejected] = move.cases;
-  assert.deepEqual(points(id), [7, 8, 3, 0]);
+  const id = "puppeteer.mask", move = find(id);
+  const [liveRun, deadRun, live, dead, released, rejected] = move.cases;
+  assert.deepEqual(points(id), [8, 9, 7, 8, 3, 0]);
+  assert.equal(Budget.peak(model, actor("puppeteer")), 9);
+  for (const [run, still] of [[liveRun, live], [deadRun, dead]]) {
+    assert.deepEqual(Budget.score(model, move, run, "push"), Budget.score(model, move, still));
+    assert.equal(Budget.score(model, move, run).extra, 2);
+  }
   assert.equal(released.used, true);
   assert.equal(rejected.used, false);
   assert.equal(Budget.score(model, move, live, "redirect").value, 3);
   assert.equal(Budget.score(model, move, dead, "shield").value, 3);
   assert.deepEqual(Budget.score(model, move, released), {direct:1, primary:1, extra:0, value:3});
-  for (const c of [live, dead, released]) {
+  for (const c of [liveRun, deadRun, live, dead, released]) {
     const groups = Budget.breakdown(model, move, c);
     for (const key of ["risk", "pay", "process"]) {
       const row = groups.find(g => g.key === key);
@@ -539,7 +547,7 @@ test("a teammate takes the grab, only a corpse prevents a live capture", () => {
   rules.types.free.points = 1;
   assert.deepEqual(points(id, rules), points(id));
   rules.types.shield.points = 1;
-  assert.deepEqual(points(id, rules), [7, 4, 3, 0]);
+  assert.deepEqual(points(id, rules), [8, 6, 7, 4, 3, 0]);
 });
 
 test("only a duel win adds ammunition, a dropped item counts even if the chef loses", () => {

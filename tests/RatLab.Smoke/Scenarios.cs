@@ -151,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.32", $"{name} matches the v32 API plugin version");
+            RatLab.API.Panel.Version == "0.0.33", $"{name} matches the v33 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -232,7 +232,7 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 369-byte v32 message retains the 62 tuning bytes and the duel and exile layouts");
+                "the 369-byte v33 message retains the 62 tuning bytes and the duel and exile layouts");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -659,7 +659,7 @@ internal static partial class Scenarios
             OpenFeature("随机任务点");
             Require(UiProbe.Toggles.Count == 3 && UiProbe.Toggles.Values.All(v => v), "all three curated site groups start enabled");
             Require(Draw("警报器和接线盒") && !MatchOption("ShuffleWalls").Value, "the wall group is independently selectable");
-            Require(Draw("咖啡机、电视和酒瓶") && !MatchOption("ShuffleEquipment").Value, "two linked groups can be fixed together");
+            Require(Draw("咖啡机、电视、酒瓶和微波炉") && !MatchOption("ShuffleEquipment").Value, "two linked groups can be fixed together");
             Draw();
             Require(!UiProbe.Toggles.ContainsKey("保险箱和密码纸") && MatchOption("ShuffleSafe").Value, "the saved safe preference survives hiding it");
             Require(Draw("恢复本页默认") && MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value &&
@@ -845,7 +845,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v32 session on the current channel");
+            "the host opens a v33 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

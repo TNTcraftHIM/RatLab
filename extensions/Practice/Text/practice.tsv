@@ -130,7 +130,7 @@ computer.wake	瞄准数字键，按 {0} 唤醒电脑	Aim at a digit. Press {0} t
 computer.first	第一下只开机，第二下才输入数字	The first press wakes it up. The next enters a digit.
 computer.entry	{0}    已输入  {1}	{0}    Input  {1}
 computer.type	瞄准按键按 {0}    回车提交    退格删一位	Aim and press {0}. Enter submits. Backspace deletes.
-fighter.tug	连按 {0}，两次拉偏一次	Tap {0} twice per tug.
+fighter.tug	连按两次 {0} 挣扎	Tap {0} twice to struggle
 fighter.escape	连按 {0} {1} 次挣脱	Tap {0} {1} times to break free.
 fighter.drop	G 让厨师放手    O 练习挣扎	G Have the chef let go    O Practice struggling
 fighter.sprint	按住 {0} 冲刺，不消耗体力	Hold {0} to sprint at no stamina cost.
@@ -161,17 +161,17 @@ mole.report	看着其他鼠，按 {0} 向厨师报点	Face other rats. Press {0}
 mole.eat	按住 {0} 吃完，每 {1}% 食量减 1 秒报点冷却	Hold {0} to eat. Ping cooldown −1s per {1}% fullness.
 mole.rat	Y 拿奶酪    G 切回厨师    T 重摆目标	Y Get cheese    G Play as chef    T Reset targets
 puppet.caught	你被抓了	You got caught!
-puppet.took-corpse	厨师抓走了鼠尸，快跑！	The chef grabbed the corpse. Run!
-puppet.took-ally	厨师抓走了队友，快跑！	The chef grabbed your teammate. Run!
+puppet.took-corpse	厨师抓走了鼠尸	The chef caught the dead rat.
+puppet.took-ally	厨师抓走了队友	The chef caught your teammate.
 puppet.drop	G  让厨师放手	G  Have the chef let go
 puppet.grab	按 G 让厨师来抓	Press G to have the chef grab you.
 puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
 puppet.released	伪装已解除	Disguise dropped
 puppet.again	按 G 让厨师再抓一次	Press G for another grab.
 puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
-puppet.expect-corpse	厨师会抓到鼠尸	The chef will grab the corpse.
+puppet.expect-corpse	鼠尸替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches the dead rat.
 puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your ally to disguise yourself.
-puppet.expect-ally	伪装后，队友叼的东西留在原地。厨师会抓走队友	Your ally leaves their item behind. The chef will grab them.
+puppet.expect-ally	队友替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches your teammate.
 cloak.enter	厨师正在隐身	The chef is fading out.
 cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
 cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
@@ -180,12 +180,12 @@ spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or dro
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 归位    Y 借尸    T 移走本体    G 抱放	{0} Return    Y Go to corpse    T Move body    G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
-spirit.body	离体后按 Y 靠近队友遗体	Leave your body, then press Y to reach a teammate's corpse.
+spirit.body	剩余储备够 4 秒就能再开    离体后按 Y 靠近鼠尸	Reuse with 4s left. In spirit form, press Y to reach a body.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill
 wildcard.swap	按 {0} 换位    G 让厨师放手	{0} Swap    G Have the chef let go
-wildcard.struggle	连按 {0} 挣扎    G 让厨师放手	Tap {0} to struggle    G Have the chef let go
+wildcard.struggle	连按两次 {0} 挣扎    G 让厨师放手	Tap {0} twice to struggle    G Have the chef let go
 wildcard.wait	等下一轮自动抽取	Wait for the next draw.
 wildcard.caged	笼内只能用通灵师或魔术师的技能    T 到笼外	Only Medium and Magician work in the cage.    T Go outside
 wildcard.use	按 {0} 使用当前能力    G 让厨师放手	{0} Use skill    G Have the chef let go

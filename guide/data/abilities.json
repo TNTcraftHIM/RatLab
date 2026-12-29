@@ -66,7 +66,7 @@
         "name": "挣脱",
         "intent": "让已经抓住自己的厨师松手，赶在入笼前跑开。",
         "mechanisms": ["强制脱手", "控制", "资源"],
-        "trigger": "被真人厨师抱住时连按 F。每两次有效按键摇晃一次，两次摇晃至少间隔 0.2 秒。技能就绪且厨师不在免疫期时，默认同一次被抱按满 10 次（5 组）就能挣脱。房主可改为 2–30 次的偶数。",
+        "trigger": "被真人厨师抱住时连按 F。能挣脱时，提示会显示还差几次。每两次有效按键摇晃一次，两次摇晃至少间隔 0.2 秒。技能就绪且厨师不在免疫期时，默认同一次被抱按满 10 次（5 组）就能挣脱。房主可改为 2–30 次的偶数。",
         "cost": "成功后自动获得 4 秒冲刺免耗，两招共用本人 45 秒冷却，只计一次。挣脱失败不计冷却。",
         "resourceKey": "self.fighter",
         "counter": "留意格斗家的共用冷却。被挣脱后继续跟住，等 1.25 秒禁抓结束再抓。",
@@ -74,7 +74,7 @@
         "tags": ["被抱", "连按", "禁抓", "同职业限一人"],
         "atoms": [
           {"op": "check_escape", "effect": "被抱时检查格斗家的共用冷却和厨师免疫期。两者都结束后才累计挣脱次数", "source": "src/RatLab.Advanced/Jobs.cs#TugFree"},
-          {"op": "shake", "effect": "每组第二次按键须能让厨师摇晃，间隔不足 0.2 秒时保留第一下。清醒的普通鼠也能挣扎", "source": "src/RatLab.Advanced/Tug.cs#Try"},
+          {"op": "shake", "effect": "每组第二次按键须能让厨师摇晃，间隔不足 0.2 秒时保留第一下。清醒的普通鼠会收到「连按两次 F 挣扎，无法挣脱」提示，改键后显示实际按键", "source": "src/RatLab.Advanced/Tug.cs#Try"},
           {"op": "count_press", "effect": "默认同一次被抱时累计 10 次有效按键。冷却或免疫期间的按键不计入挣脱进度", "source": "src/RatLab.Advanced/Rules/Struggle.cs#RecordPress"},
           {"op": "reset_progress", "effect": "松手或换位后清空进度，再被抓时重新计数", "source": "src/RatLab.Advanced/Jobs.cs#EndStruggle"},
           {"op": "release_rat", "effect": "达到房主设置的次数后，让持有者放下本人", "source": "src/RatLab.API/Capture.cs#TryEscape"},
@@ -115,12 +115,12 @@
         "name": "伪装",
         "intent": "借活队友或鼠尸的皮肤和帽子引开厨师。厨师抓走被模仿的目标，自己脱身。",
         "mechanisms": ["信息与误导", "机动与位置", "资源"],
-        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅。活队友可以叼着东西，伪装成功才会把东西留在原地。随时再按 F 解除伪装。单鼠局不入池。",
+        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅。活队友可以叼着东西，伪装成功才会把东西留在原地。再按 F 主动解除不加速。厨师抓住替身时，本人自动获得 2 秒脱身加速，当前水平推力提高 35%，无需再按键。单鼠局不入池。",
         "cost": "伪装成功就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动解除。伪装没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
         "resourceKey": "self.puppeteer.mask",
         "counter": "留意两鼠合到一起的位置。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
-        "metric": "固定路线和抓取时机，比较不伪装、模仿活队友和模仿鼠尸。记下厨师手中对象、本人再被抓的时间、队友停工时长和饱食消耗。",
-        "tags": ["活队友", "尸体", "饱食度", "同职业限一人"],
+        "metric": "固定路线和抓取时机，比较不伪装、模仿活队友和模仿鼠尸。记录谁被抓、脱身后 2 秒内的位移和重抓时间、队友停工时长及饱食消耗。",
+        "tags": ["活队友", "尸体", "脱身加速", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
           {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
@@ -139,8 +139,11 @@
           {"op": "catch_teammate", "effect": "厨师抓住活队友，傀儡师脱身", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
           {"op": "catch_corpse", "effect": "厨师抓住尸体，傀儡师脱身，没有活鼠被抓", "source": "src/RatLab.Advanced/Puppet.cs#TryCatch"},
           {"op": "record_grab", "effect": "目标一旦被抓就结束伪装，即使下一次更新前厨师又松手", "source": "src/RatLab.Advanced/Puppet.cs#Grabbed"},
-          {"op": "release_early", "effect": "伪装期间可随时再按 F 解除，不检查或重算冷却", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
-          {"op": "release_shell", "effect": "主动解除、饱食耗尽、被抓、被换位、百变换招或身体不再合格时解除关系并复原外观", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
+          {"op": "confirm_grab", "effect": "房主确认厨师实际抓住替身，给伪装者原身体保留一次 2 秒加速。换身、被抓或眩晕时失效", "source": "src/RatLab.Advanced/Puppet.cs#BoostUntil"},
+          {"op": "escape_boost", "effect": "脱身后移动时，当前水平推力提高 35%。不自动冲刺，不隐身，也不传送回起点", "source": "src/RatLab.Advanced/Movement.cs#Before"},
+          {"op": "show_escape", "effect": "替身被抓时提示「替身被抓，快跑！」并显示脱身加速剩余时间", "source": "src/RatLab.Advanced/NativeHud.cs#DrawEffects"},
+          {"op": "release_early", "effect": "伪装期间可随时再按 F 解除，不检查或重算冷却，也不触发加速", "source": "src/RatLab.Advanced/Jobs.cs#Use"},
+          {"op": "release_shell", "effect": "主动解除、饱食耗尽、被换位、百变换招或身体不再合格时解除关系、复原外观，不触发脱身加速", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
         ],
         "purpose": "脱困",
         "baseline": "同一路线、同一次抓取本会抓到本人。队友能独立行动，尸体留在原地。",
@@ -148,18 +151,22 @@
           "pose": ["wear_shell", "borrow_hat", "hide_shell"],
           "redirect": ["catch_teammate"],
           "shield": ["catch_corpse"],
-          "gate": ["check_hunger", "check_state", "choose_shell"],
+          "push": ["escape_boost"],
+          "tell": ["show_escape"],
+          "gate": ["check_hunger", "check_state", "choose_shell", "confirm_grab"],
           "pay": ["pay_hunger", "start_cooldown", "drain_hunger"],
           "risk": ["drop_item", "block_control", "block_emote"],
           "process": ["move_shell", "follow_actor", "record_grab", "release_early", "release_shell"]
         },
         "cases": [
-          {"name": "厨师抓到活队友", "results": ["pose", "redirect"], "used": true},
-          {"name": "厨师抓到尸体", "results": ["pose", "shield"], "used": true},
+          {"name": "厨师抓到活队友，本人加速跑开", "results": ["pose", "redirect", "push"], "used": true},
+          {"name": "厨师抓到尸体，本人加速跑开", "results": ["pose", "shield", "push"], "used": true},
+          {"name": "厨师抓到活队友，本人未移动", "results": ["pose", "redirect"], "used": true},
+          {"name": "厨师抓到尸体，本人未移动", "results": ["pose", "shield"], "used": true},
           {"name": "未被抓就解除伪装", "results": ["pose"], "used": true},
           {"name": "起手条件不足", "results": [], "used": false}
         ],
-        "reason": "皮肤、帽子和隐藏目标合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
+        "reason": "皮肤、帽子和隐藏目标合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。只有加速期间实际借力移动才计一次增推。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
@@ -403,10 +410,10 @@
         "intent": "离体越过障碍操作物品，再回原身或借用已死队友的身体永久转移。",
         "mechanisms": ["交互与任务", "机动与位置", "信息与误导", "资源"],
         "trigger": "空手、自由行动且未读条，储备至少 4 秒时按 F 离体，笼内也可用。同时限一人离体。离体满 0.3 秒后，原身尚活且未超时，可再按 F 归位或永久借尸。",
-        "cost": "最长 16 秒，至少扣 3 秒储备。结束后个人冷却 10 秒，每 3 秒回充 1 秒。超时原身死亡。借尸也会失去原身，保留自己的职业和饱食度，储备不会重置。",
+        "cost": "默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。最后一次结束后等 10 秒才开始回充，每 3 秒补 1 秒。超时原身死亡。借尸也会失去原身，保留自己的职业和饱食度，储备不会重置。",
         "resourceKey": "self.medium.project",
         "counter": "抱住原身可阻止归位。若附近有队友尸体，留意通灵师从尸体处返回。",
-        "metric": "分开记录归位、借尸与超时的占比，比较换身后脱险率和下次离体时间。",
+        "metric": "分别记录归位、借尸与超时，比较剩余储备刚好 4 秒、不足 4 秒时下次可离体的时刻。",
         "tags": ["原身", "归位", "借尸", "储备", "同职业限一人"],
         "atoms": [
           {"op": "control_ghost", "effect": "转为原版幽灵，可飞行、拿放和操作允许的机关", "source": "src/RatLab.Advanced/Projection.cs#TryLeave"},
@@ -415,6 +422,7 @@
           {"op": "drop_item", "effect": "归位或借尸时，幽灵先放下仍由自己持有的物品", "source": "src/RatLab.Advanced/Projection.cs#ReleaseItem"},
           {"op": "restore_body", "effect": "归位时恢复对原身的控制并移除临时幽灵，原身在笼中则仍在笼中", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "kill_body", "effect": "若超时则原身死亡，保留同一只幽灵及其持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
+          {"op": "reuse_spirit", "effect": "归位后剩余至少 4 秒就能立即再开。储备不足时，等回充到 4 秒再试", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#Wait"},
           {"op": "spend_reserve", "effect": "离体结束时按实际时长扣一次储备，最少扣 3 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"},
           {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正在模仿的鼠尸", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
           {"op": "inhabit_body", "effect": "永久借尸，原身死亡。本人以原饱食度在尸体处继续存活，原主的幽灵不受影响", "source": "src/RatLab.Advanced/Projection.cs#Inhabit"},
@@ -429,7 +437,7 @@
           "process": ["drop_item", "restore_body"],
           "risk": ["kill_body"],
           "pay": ["spend_reserve", "keep_reserve"],
-          "gate": ["choose_vessel"],
+          "gate": ["choose_vessel", "reuse_spirit"],
           "inhabit": ["inhabit_body"]
         },
         "cases": [
@@ -439,7 +447,7 @@
           {"name": "超时，已用幽灵但未换身", "results": ["remote", "pose", "home"], "used": true},
           {"name": "没有离体资格", "results": [], "used": false}
         ],
-        "reason": "原身姿态、本人找身体和异地控制各有独立观察者。只有实际换身才计算永久转移，超时真死计入风险。耗尽后储备门槛为 10 + 4 × 3 = 22 秒，仍须活着。",
+        "reason": "原身姿态、本人找身体和异地控制各有独立观察者。只有实际换身才计算永久转移，超时真死计入风险。耗尽后补到启动门槛需 10 + 4 × 3 = 22 秒，仍须活着。剩余储备够用时不受回充等待限制。",
         "budget": {"A": 2, "F": 1, "R": 1, "C": 2}
       }
     ]

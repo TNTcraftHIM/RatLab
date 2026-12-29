@@ -20,10 +20,10 @@ if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $root) -or
     throw 'Use a new destination outside the game, in .artifacts or outside the repository.'
 }
 $props = ([xml](Get-Content -LiteralPath "$source/Directory.Build.props" -Raw)).Project.PropertyGroup
-if ($props.Version -cne '0.0.32' -or
+if ($props.Version -cne '0.0.33' -or
     (Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -cne
         '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
-    throw 'This probe targets v32 and stock game Build 27255890.'
+    throw 'This probe targets v33 and stock game Build 27255890.'
 }
 if (!$BuildOnly) {
     $archive = (Resolve-Path -LiteralPath $Package).Path
@@ -54,7 +54,7 @@ foreach ($part in 'UnityPlayer.dll','UnityCrashHandler64.exe','Rat Game_Data/Man
     $hashes[$part] = (Get-FileHash -LiteralPath "$game/$part").Hash
 }
 @{
-    scope = 'Expanded32'
+    scope = 'Expanded33'
     archive = $archive
     hashes = $hashes
     inputs = $inputs

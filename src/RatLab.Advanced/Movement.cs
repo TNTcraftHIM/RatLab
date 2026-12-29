@@ -164,6 +164,21 @@ internal static class Movement
             return true;
         }
 
+        if (state.Job == Job.Puppeteer)
+        {
+            if (Flight.Active(state.BoostUntil - rat.NetworkManager.ServerTime.Time, Balance.PuppetBoostSeconds) && Free(rat))
+            {
+                // 按原版本步实际水平推力补差，保留叼物减速，不开启冲刺或改写共享移动设置。
+                var movement = rat.Movement;
+                float thrust = rat.IsSprinting && energy > 0f ? movement.SprintAcceleration :
+                    rat.IsGroundedOrClimbing ? movement.Acceleration : movement.AirAcceleration;
+                if (rat.HeldObject)
+                    thrust *= movement.HoldingObjectAccelerationRatio;
+                Accelerate(rat, thrust, Balance.PuppetBoostPercent * .01f);
+            }
+            return true;
+        }
+
         bool trick = state.Job == Job.Trickster;
         if (!trick && state.Job != Job.Fighter)
             return true;
@@ -179,7 +194,7 @@ internal static class Movement
         if (trick)
         {
             if (rat.IsSprinting && energy > 0)
-                Accelerate(rat);
+                Accelerate(rat, rat.Movement.SprintAcceleration, Balance.ExtraAcceleration);
             return true;
         }
 
@@ -351,8 +366,8 @@ internal static class Movement
         rat.Velocity.z = before.z;
     }
 
-    private static void Accelerate(RatController rat)
+    private static void Accelerate(RatController rat, float thrust, float extra)
     {
-        rat.Velocity += MoveDirection() * (rat.Movement.SprintAcceleration * Balance.ExtraAcceleration * Time.fixedDeltaTime);
+        rat.Velocity += MoveDirection() * (thrust * extra * Time.fixedDeltaTime);
     }
 }

@@ -358,6 +358,7 @@ internal static partial class RoomChecks
             Check("uncontrolled corpse cannot produce a second ghost", game.AllPlayerControllers.Count(
                 p => p && p.IsSpawned && p is GhostController) == 1 && Projection.VesselFor(ghost) == vessel);
             var destination = vessel.CharacterController.transform.position;
+            float remaining = Jobs.State(ghost).Energy;
             Check("F inhabits the prepared corpse", Room.ReturnSpirit(body.OwnerClientId));
             yield return Delay(.4f);
             var live = Exercises.Mice[0];
@@ -365,9 +366,14 @@ internal static partial class RoomChecks
                 live.IsControlled && live.OwnerClientId == body.OwnerClientId && !body.IsControlled &&
                 body.RatStateVar.Value == RatController.RatState.Dead && !Projection.Active &&
                 (!vessel || !vessel.IsSpawned) && Vector3.Distance(destination, live.CharacterController.transform.position) < .4f);
-            Check("new body retains medium cooldown", Jobs.State(live).Job == Job.Medium &&
-                Jobs.State(live).Wait is > 8 and <= 10 && !Jobs.Use(live));
+            var paid = Jobs.State(live);
+            Check("new body keeps the medium's available reserve", paid.Job == Job.Medium && paid.Wait == 0 &&
+                remaining >= 4 && remaining < 13 && Mathf.Abs(paid.Energy - remaining) < .05f);
             Snapshot("vessel-return");
+            live.TauntServerRpc();
+            var again = Projection.Spirit;
+            Check("the medium can project from the new body before recharge", again && again.IsControlled &&
+                Projection.Body == live && Mathf.Abs(Jobs.State(again).Energy - remaining) < .05f);
         }
         Room.Select(Course.Sprint);
         yield return Delay(.45f);

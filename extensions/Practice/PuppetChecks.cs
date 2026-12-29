@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using HarmonyLib;
 using RatLab.Advanced;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -180,6 +181,10 @@ internal static partial class RoomChecks
     {
         bool dead = course == Course.PuppetCorpse;
         string scene = dead ? "puppet-corpse" : "puppet-live";
+        var messages = GameCanvas.instance.GetScreen<GameScreen>().GameMessageParent;
+        string caught = new TextTable(typeof(NativeHud), "hud")["puppet.caught"];
+        int Notices() => messages.GetComponentsInChildren<GameMessageElement>()
+            .Count(m => m && m.MessageText && m.MessageText.text == caught);
         var expected = dead ? RatController.RatState.Dead : RatController.RatState.Normal;
         Room.Select(course);
         // 原版死后三秒才申请幽灵，套上后外层的运动更新会暂停。先等过原版申请时刻。
@@ -271,6 +276,7 @@ internal static partial class RoomChecks
             helper.RatAnimation.Animator.fireEvents == events && helper.RatStateVar.Value == expected &&
             rat.CanControlCharacter() && !chef.HeldRat);
         CheckPuppetHud("released");
+        Check($"{scene} manual release gives no escape boost or notice", Jobs.State(rat).BoostUntil == 0 && Notices() == 0);
         PuppetShot(scene + "-released", rat, helper);
         if (!dead)
             yield return CheckPuppetView(rat, helper, false);
@@ -287,6 +293,7 @@ internal static partial class RoomChecks
         rat.TauntServerRpc();
         yield return Delay(.45f);
         Check($"{scene} F works again after R", Puppet.IsActor(rat) && Puppet.IsShell(helper));
+        double caughtAt = rat.NetworkManager.ServerTime.Time;
         Exercises.Assist(course);
         yield return Delay(.65f);
         Room.Trace($"{scene} held={chef.HeldRat?.NetworkObjectId} pilot={rat.NetworkObjectId} target={helper.NetworkObjectId}");
@@ -294,10 +301,18 @@ internal static partial class RoomChecks
             helper.IsHeldByChef && !rat.IsHeldByChef && rat.CanControlCharacter() &&
             helper.RatStateVar.Value == expected && !MaskedRat(rat) && !MaskedRat(helper) &&
             rat.RatAnimation.GetRatMaterial() == own && rat.HatHolder.HatId == hat && Jobs.State(rat).Wait > 0);
+        double boostUntil = Jobs.State(rat).BoostUntil;
+        Check($"{scene} catching the stand-in gives the pilot two seconds of escape boost and one notice",
+            System.Math.Abs(boostUntil - caughtAt - 2) < .05 && Balance.PuppetBoostPercent == 35 && Notices() == 1);
         PuppetShot(scene + "-caught", rat, helper);
         Exercises.Assist(course);
         yield return Delay(.2f);
         Check($"{scene} G puts down the same rat", !chef.HeldRat && !helper.IsHeldByChef && !rat.IsHeldByChef);
+        float deadline = Time.unscaledTime + 2f;
+        while (rat.NetworkManager.ServerTime.Time < caughtAt + 2.2 && Time.unscaledTime < deadline)
+            yield return null;
+        Check($"{scene} boost and notice expire while the disguise cooldown continues",
+            Jobs.State(rat) is { BoostUntil: 0, Wait: > 0 } && Notices() == 0);
     }
 
     // 两只练习鼠都归本机所有。仅切换原版控制码，让真实相机连续跟随被套队友的视角。

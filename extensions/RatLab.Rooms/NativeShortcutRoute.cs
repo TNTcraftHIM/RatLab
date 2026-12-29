@@ -79,10 +79,11 @@ internal static class ShortcutRoute
     internal static bool Fits(int seed, bool regular, bool holidays) =>
         seed is >= 0 and < 999984 && regular != holidays && ((seed & 1) == 0 ? regular : holidays);
 
-    // 电视、电视柜和号码纸的原版位置在初始化与进阶首帧之间可能改变。
-    // 仅过滤副本，原件和同名子物件由原本的控制器管理。
-    internal static bool Variable(string name, string parent) =>
-        parent == null && name is ("table_small" or "Tv (1)" or "PlayTapeInteractable" or "PlugWithCord (1)" or
-            "Outlet (2)" or "postit (1)") ||
-        parent == "ActiveForHolidays" && name == "gift2 (7)";
+    // 餐厅扩建只借用家具。按设备根排除整棵子树，连门、旋钮和碰撞一起跳过，保留底下的货箱和书桌。
+    // 电源线、插座、号码纸是独立根。电脑和电视上的礼物另挂在节日节点下。
+    internal static bool SkipAnnexCopy(string name, string parent) =>
+        parent == null && name is ("Microwave" or "Microwave (1)" or "PlugWithCord (3)" or "Outlet (13)" or
+            "table_small" or "Tv (1)" or "PlayTapeInteractable" or "PlugWithCord (1)" or "Outlet (2)" or
+            "ComputerInteractable" or "ThickPlugWithCord (5)" or "postit (1)") ||
+        parent == "ActiveForHolidays" && name is ("gift2 (6)" or "gift2 (7)");
 }

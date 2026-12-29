@@ -37,8 +37,7 @@ public class ReservoirTests
     [InlineData(15f, 10)]
     public void RapidScoutTogglesCannotMintExtraScans(float capacity, int expected)
     {
-        var meter = new Reservoir(capacity, Reservoir.ScoutMinimum, Reservoir.ScoutMinimum, 12, 6,
-            spendDuringRest: true);
+        var meter = new Reservoir(capacity, Reservoir.ScoutMinimum, Reservoir.ScoutMinimum, 12, 6);
         for (int i = 0; i < expected; i++)
         {
             Assert.True(meter.Begin(0));
@@ -60,8 +59,9 @@ public class ReservoirTests
         Assert.True(scout.Begin(0) && spirit.Begin(0));
         Assert.True(scout.End(.5f) && spirit.End(.5f));
         Assert.True(scout.CanStart(.5f));
-        Assert.False(spirit.Begin(.5f));
-        Assert.Equal(10, spirit.Wait(.5f));
+        Assert.True(spirit.CanStart(.5f));
+        Assert.Equal(0f, spirit.Wait(.5f));
+        Assert.Equal(10f, spirit.Cooldown(.5f));
         Assert.Equal(13, spirit.Left(.5f));
         Assert.True(spirit.Begin(10.5f));
         Assert.True(scout.Begin(15.5f));
@@ -71,6 +71,21 @@ public class ReservoirTests
         Assert.Equal(1.5f, scout.Left(15.75f));
         Assert.Equal(7.75f, spirit.Left(15.75f));
         Assert.Equal(4f, Reservoir.Scout().Left(15.75f));
+    }
+
+    [Theory]
+    [InlineData(12f, 4f, 0f)]
+    [InlineData(12.25f, 3.75f, 10.75f)]
+    public void SpiritNeedsFourSecondsToRestart(float duration, float left, float wait)
+    {
+        var spirit = Reservoir.Spirit();
+        Assert.True(spirit.Begin(0));
+        Assert.True(spirit.End(duration));
+        Assert.Equal(left, spirit.Left(duration));
+        Assert.Equal(wait, spirit.Wait(duration));
+        Assert.Equal(wait == 0, spirit.CanStart(duration));
+        Assert.True(spirit.Begin(duration + wait));
+        Assert.Equal(4f, spirit.Left(duration + wait));
     }
 
     [Fact]
@@ -109,8 +124,8 @@ public class ReservoirTests
         Assert.False(meter.Active);
         Assert.False(meter.End(12));
         Assert.Equal(1.5f, meter.Cooldown(12));
-        Assert.Equal(1.5f, meter.Wait(12));
-        Assert.False(meter.Begin(12));
+        Assert.Equal(0f, meter.Wait(12));
+        Assert.True(meter.CanStart(12));
         Assert.Equal(2.5f, meter.Left(13.5f));
         Assert.True(meter.CanStart(13.5f));
         Assert.Equal(3f, meter.Left(15));

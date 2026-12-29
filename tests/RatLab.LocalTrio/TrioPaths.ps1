@@ -2,7 +2,7 @@
 
 function Get-TrioVersion {
     $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-    if ($version -cne '0.0.32') { throw 'Review the v32 protocol checks before changing version.' }
+    if ($version -cne '0.0.33') { throw 'Review the v33 protocol checks before changing version.' }
     return $version
 }
 

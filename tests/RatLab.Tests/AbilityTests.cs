@@ -110,19 +110,22 @@ public class AbilityTests
     }
 
     [Fact]
-    public void FiveQuickReturnsLeaveOneSecondAndRequireNineSecondsOfRecharge()
+    public void FiveQuickReturnsLeaveOneSecondThenWaitTenSecondsAndRechargeForNine()
     {
         var meter = Reservoir.Spirit();
         for (int i = 0; i < 5; i++)
         {
-            float start = i * 10.5f;
+            float start = i * .5f;
             Assert.True(meter.Begin(start));
             Assert.True(meter.End(start + .5f));
             Assert.Equal(16f - 3f * (i + 1), meter.Left(start + .5f));
         }
-        Assert.Equal(1f, meter.Left(52.5f));
-        Assert.Equal(9f, meter.Wait(52.5f));
-        Assert.False(meter.Begin(61.49f));
-        Assert.True(meter.Begin(61.5f));
+        Assert.Equal(19f, meter.Wait(2.5f));
+        Assert.False(meter.Begin(2.5f));
+        Assert.Equal(1f, meter.Left(12.5f));
+        Assert.Equal(9f, meter.Wait(12.5f));
+        Assert.False(meter.Begin(21.49f));
+        Assert.True(meter.Begin(21.5f));
+        Assert.Equal(4f, meter.Left(21.5f));
     }
 }

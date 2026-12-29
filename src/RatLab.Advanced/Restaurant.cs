@@ -34,7 +34,8 @@ internal static partial class Restaurant
             return 0;
         var cage = Object.FindAnyObjectByType<TrapRatInteractable>();
         int plan = Seating.Draw(goals, ritual, _last, max => Random.Range(0, max),
-            cage && cage.LocationVar.Value == Location.StorageRoom, keep, RestaurantMap.LongTableMoved);
+            cage && cage.LocationVar.Value == Location.StorageRoom, keep, RestaurantMap.LongTableMoved,
+            goals && RestaurantMap.SupportsAnnexOven);
         _last = plan;
         return plan;
     }
@@ -57,50 +58,27 @@ internal static partial class Restaurant
         if (!Seating.Valid(layout))
             return;
         int previous = _layout;
-        if (layout == previous && layout == Layout)
+        int current = Layout;
+        if (layout == previous && layout == current)
             return;
-
-        // 清场时只复位本次移动的原件。同名物件此时可能已属于下一局。
-        var previousRing = _ring;
-        _ring = default;
-        foreach (var entry in Originals)
-            if (entry.Item)
-                entry.Item.SetPositionAndRotation(entry.Home.position, entry.Home.rotation);
-        Originals.Clear();
-        if (_alarm.Device && _alarm.Device.Button)
-            SetButtonRest(_alarm.Device, _alarm.ButtonHome);
-        _alarm = default;
-        foreach (var entry in Detached)
-            if (entry.Mesh)
-                entry.Group.PushRuntimeRenderer(entry.Mesh);
-        Detached.Clear();
-        _layout = 0;
-        RestaurantMap.Clear();
         var game = GameManager.instance;
         var net = game ? game.NetworkManager : null;
         bool playing = net && ReferenceEquals(net, NetworkManager.Singleton) && net.IsConnectedClient &&
             !net.ShutdownInProgress && game.IsSpawned && game.CurrentGameState?.Value == GameState.InGame;
-        TVStations.Restore(playing && net.IsHost);
-        SafeStations.Restore(playing && net.IsHost);
-        WineStations.Restore(playing && net.IsHost);
-        PhoneClue.Restore();
-        if (layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant &&
-            !(RestaurantMap.LongTableMoved && Seating.Site(layout, 12) == 38) &&
-            RestaurantMap.Prepare((layout >> 3) != 0) && TryPlace(layout))
+        bool restaurant = layout != 0 && playing && game.CurrentLevel.Id == LevelId.Restaurant;
+        if (Seating.AnnexOven(layout) && Seating.SetOven(layout, false) == current)
         {
-            _layout = layout;
-            RestaurantMap.Bind();
-            UpdateVisibility();
+            // 房主建成扩建、客机补收确认时，只追加这一次位移，其他机关和已被拾取的物品保持原状。
+            int first = Originals.Count;
+            if (!restaurant || !MoveAnnexOven())
+                return;
+            UpdateVisibility(first);
         }
         else
-            RestaurantMap.Clear();
-        CoffeeStations.PlacePill(Seating.Site(_layout, 8), playing && net.IsHost);
-        if (previous == 0 && _layout == 0)
-            return;
-        if (Seating.RingMoved(previous, _layout) || (_ring.Item && _ring.Item != previousRing.Item))
         {
-            var ring = _ring.Box ? _ring : previousRing;
-            PlaceRing(ring.Item, ring.Box, playing && net.IsHost);
+            Replace(layout, previous, restaurant, playing && net.IsHost);
+            if (previous == 0 && _layout == 0)
+                return;
         }
         Physics.SyncTransforms();
         if (playing && GameCanvas.instance && game.ChosenGoals != null)
@@ -120,6 +98,55 @@ internal static partial class Restaurant
             // 任务卡和简短清单分别缓存文字。布局切换和关闭换场时同时失效。
             screen.InitializePlanElements();
             screen.UpdateTodo();
+        }
+    }
+
+    private static bool MoveAnnexOven()
+    {
+        if (!RestaurantMap.MoveAnnexOven(Move))
+            return false;
+        _layout = Seating.SetOven(_layout, true);
+        return true;
+    }
+
+    private static void Replace(int layout, int previous, bool restaurant, bool host)
+    {
+        // 清场时只复位本次移动的原件。同名物件此时可能已属于下一局。
+        var previousRing = _ring;
+        _ring = default;
+        foreach (var entry in Originals)
+            if (entry.Item)
+                entry.Item.SetPositionAndRotation(entry.Home.position, entry.Home.rotation);
+        Originals.Clear();
+        if (_alarm.Device && _alarm.Device.Button)
+            SetButtonRest(_alarm.Device, _alarm.ButtonHome);
+        _alarm = default;
+        foreach (var entry in Detached)
+            if (entry.Mesh)
+                entry.Group.PushRuntimeRenderer(entry.Mesh);
+        Detached.Clear();
+        _layout = 0;
+        RestaurantMap.Clear();
+        TVStations.Restore(host);
+        SafeStations.Restore(host);
+        WineStations.Restore(host);
+        PhoneClue.Restore();
+        if (restaurant &&
+            !(RestaurantMap.LongTableMoved && Seating.Site(layout, 12) == 38) &&
+            RestaurantMap.Prepare(Seating.Plan(layout) != 0) && TryPlace(layout))
+        {
+            // InitializeWorld 结束时已抽签，复制库可能要等 InitLevel 后才存在。只广播已放好的实物。
+            _layout = Seating.SetOven(layout, false);
+            RestaurantMap.Bind(waitForOven: Seating.AnnexOven(layout) && !MoveAnnexOven());
+            UpdateVisibility();
+        }
+        else
+            RestaurantMap.Clear();
+        CoffeeStations.PlacePill(Seating.Site(_layout, 8), host);
+        if (Seating.RingMoved(previous, _layout) || (_ring.Item && _ring.Item != previousRing.Item))
+        {
+            var ring = _ring.Box ? _ring : previousRing;
+            PlaceRing(ring.Item, ring.Box, host);
         }
     }
 
@@ -210,16 +237,22 @@ internal static partial class Restaurant
     }
 
     // 静态遮挡数据仍以旧房间为准。只移出已搬动的模型，保留全场其它物体的剔除。
-    private static void UpdateVisibility()
+    private static void UpdateVisibility(int first = 0)
     {
         var moved = new HashSet<Renderer>();
-        foreach (var entry in Originals)
-            moved.UnionWith(entry.Item.GetComponentsInChildren<Renderer>(true));
+        for (int i = first; i < Originals.Count; i++)
+            moved.UnionWith(Originals[i].Item.GetComponentsInChildren<Renderer>(true));
         foreach (var area in Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None))
             foreach (var group in area.bakeGroups)
                 foreach (var mesh in group.renderers)
-                    if (moved.Contains(mesh) && group.PopRuntimeRenderer(mesh))
+                {
+                    if (!moved.Contains(mesh))
+                        continue;
+                    // 初始化可能早于遮挡组件的 Start。先填充该组的一次性运行时缓存再移出原件。
+                    group.Init();
+                    if (group.PopRuntimeRenderer(mesh))
                         Detached.Add((group, mesh));
+                }
         foreach (var mesh in moved)
             mesh.forceRenderingOff = false;
     }

@@ -142,6 +142,8 @@ def check_cases(move, positive):
         if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
                 len(results & {"glide", "climb", "kick"}) > 1):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
+        if name == "puppeteer.mask" and "push" in results and not results & {"redirect", "shield"}:
+            raise ValueError(f"Escape boost requires a grabbed stand-in: {name} / {label}")
         if name == "hunter.hunt" and results & {"push", "point"} and "trail" not in results:
             raise ValueError(f"Following and analysis require a trail: {name} / {label}")
         if name == "cloak.hide" and "push" in results and "conceal" not in results:

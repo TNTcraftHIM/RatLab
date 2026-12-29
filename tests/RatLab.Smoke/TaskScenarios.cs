@@ -68,7 +68,7 @@ internal static partial class Scenarios
         AsGuest(Fighter, messages =>
         {
             CheckOriginalQuestions();
-            Require(Decode<Frame>(UiProbe.LocalFrame).Layout == 3078, "a late guest can display the largest legal layout");
+            Require(Decode<Frame>(UiProbe.LocalFrame).Layout == 3078, "a late guest can display the last base plan and altar");
             CheckCompletionText(messages, layoutFrame);
         });
 
@@ -139,10 +139,10 @@ internal static partial class Scenarios
         }
     }
 
-    private static byte[] WithPlan(byte[] snapshot, int plan)
+    private static byte[] WithPlan(byte[] snapshot, int plan, bool annexOven = false)
     {
         var frame = (byte[])snapshot.Clone();
-        BitConverter.GetBytes(plan << 3).CopyTo(frame, sizeof(uint) + 100);
+        BitConverter.GetBytes((plan << 3) | (annexOven ? 0x1000 : 0)).CopyTo(frame, sizeof(uint) + 100);
         return frame;
     }
 
@@ -330,6 +330,11 @@ internal static partial class Scenarios
         TaskScene.Kitchen.MicrowaveDoor.enabled = false;
         Require(!TaskScene.Eligible().Ovens, "a disabled microwave door prevents the oven draw");
         TaskScene.Kitchen.MicrowaveDoor.enabled = true;
+        var storageRoot = TaskScene.Storage.transform.parent;
+        string originalRoot = storageRoot.name;
+        storageRoot.name = TaskScene.Kitchen.transform.parent.name;
+        Require(!TaskScene.Eligible().Ovens, "two kitchen roots cannot substitute for a kitchen and storage pair");
+        storageRoot.name = originalRoot;
         Require(TaskScene.Eligible() == (true, true, true), "the scene supports both live goals and the isolated door drill");
         // Exercise the real practice check with a working pair of ovens. It never draws a random alternative.
         UnityEngine.Random.Pick = (_, _) => throw new InvalidOperationException("a practice lookup must not roll");
@@ -362,6 +367,7 @@ internal static partial class Scenarios
         CheckIndependentTasks();
         CheckMissingTargets(male, east);
         CheckOvenAlerts();
+        CheckOvenReset();
         CheckToiletTask(male, female, paper);
         CheckSameFrameToilets(male, female);
         CheckToiletBatch(male, female);
@@ -1059,36 +1065,68 @@ internal static partial class Scenarios
         SettleService();
         Require(Game.NamedAlerts.Count == start, "an activation during the lock cannot alert now or on resume");
 
-        foreach (var (receiverIsChef, annex) in new[] { (true, false), (false, false), (true, true), (false, true) })
+        var home = storage.transform.position;
+        foreach (var (receiverIsChef, annex, moved) in new[]
         {
+            (true, false, false), (false, false, false),
+            (true, true, false), (false, true, false),
+            (true, true, true), (false, true, true)
+        })
+        {
+            string original = receiverIsChef ? "原储藏室" : "Main storage";
+            string added = receiverIsChef ? "备货间" : "Service pantry";
+            string storageName = moved ? added : original;
+            TaskScene.RoomName = room => annex && room == Location.StorageRoom ? original : null;
+            TaskScene.AnnexOvenRoomName = annex ? added : null;
+            // Invert the fixture's north/south order before discovery. Identity must survive a change of position.
+            storage.transform.position = moved ? new Vector3(-13, 1, kitchen.transform.position.z + 1) : home;
             UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+            UnityEngine.Random.PickLast = moved;
             BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+            UnityEngine.Random.PickLast = false;
             PlayerController viewer = receiverIsChef ? Chef : Fighter;
             var initial = Snapshot(viewer);
+            int layout = Decode<Frame>(initial).Layout;
+            Require(((layout & 0x1000) != 0) == moved && Last(Chef).Layout == layout && Last(Fighter).Layout == layout &&
+                TaskProgress.Ovens(Decode<Frame>(initial).TaskProgress) == (int)OvenProgress.Idle,
+                "each fresh draw names the same second oven for both teams with no progress from the last round");
             start = Game.NamedAlerts.Count;
             var first = receiverIsChef ? kitchen : storage;
             var other = receiverIsChef ? storage : kitchen;
             string location = receiverIsChef ? "kitchen" : "storage";
             Location remaining = receiverIsChef ? Location.StorageRoom : Location.Kitchen;
-            string storageName = receiverIsChef ? "原储藏室" : "Original storage";
-            TaskScene.RoomName = room => annex && room == Location.StorageRoom ? storageName : null;
             string expected = receiverIsChef ? "厨房微波炉已启动" :
-                annex ? "Microwave started in Original storage" : "Storage microwave started";
+                annex ? "Microwave started in " + storageName : "Storage microwave started";
             string language = SokLoc.instance.CurrentLanguage;
             SokLoc.instance.CurrentLanguage = receiverIsChef ? "Chinese (Simplified)" : "English";
             UiProbe.Toast = null;
             var page = new PlanElement { MyGoal = Ovens };
             page.Update();
+            string list = PlanElement.GetGoalText(Ovens, true, true);
             Require(Ovens.GetGoalLocation() == Location.Multiple && page.GoalText.Contains(storageName) == annex &&
-                PlanElement.GetGoalText(Ovens, true, true).Contains(storageName) == annex,
-                "both rooms are needed before either oven starts and only a duplicate storage room needs a qualifier");
+                list.Contains(storageName) == annex && !page.GoalText.Contains(moved ? original : added) &&
+                !list.Contains(moved ? original : added),
+                "the task book and short list use only the room containing the actual second microwave");
+            if (moved)
+            {
+                new MicrowaveTimerInteractable("Microwave (1)", home.z).Toggle(Runner.OwnerClientId);
+                SettleService();
+                Require(Game.NamedAlerts.Count == start && Game.GoalCredits.Count == 0 &&
+                    TaskProgress.Ovens(Last(Fighter).TaskProgress) == (int)OvenProgress.Idle,
+                    "a timer outside the bound pair at the old site cannot announce or advance the task");
+            }
             first.Toggle(Runner.OwnerClientId);
             SettleService();
             Draw();
             var partial = Snapshot(viewer);
             page.Update();
+            var running = receiverIsChef ? OvenProgress.Kitchen : OvenProgress.Storage;
+            Require(TaskProgress.Ovens(Decode<Frame>(partial).TaskProgress) == (int)running &&
+                TaskScene.Nearest(Ovens, first.transform.position) == other,
+                "the active timer keeps its identity and scouting skips it even after the move");
             Require(Ovens.GetGoalLocation() == remaining && page.GoalText.EndsWith("\n<i>" + remaining, StringComparison.Ordinal) &&
-                page.GoalText.Contains(storageName) == (annex && receiverIsChef),
+                page.GoalText.Contains(storageName) == (annex && receiverIsChef) &&
+                PlanElement.GetGoalText(Ovens, true, true).Contains(storageName) == (annex && receiverIsChef),
                 "the Tab location points to the other oven while the alert identifies the one just started");
             Require(Game.NamedAlerts.Count == start + 1 && Game.NamedAlerts.Last().Id == "ratlab.oven." + location &&
                 Game.NamedAlerts.Last().Point == first.transform.position && UiProbe.Toast?.MessageText.text == expected,
@@ -1110,12 +1148,29 @@ internal static partial class Scenarios
             Draw();
             Require(Game.GoalCompleted(Ovens) && Ovens.GetGoalLocation() == Location.Multiple && Game.NamedAlerts.Count == start + 2 &&
                 Game.NamedAlerts.Last().Id != alert.Id && Game.NamedAlerts.Last().Point == other.transform.position &&
+                Game.GoalCredits.Single() == (Ovens, Scout.OwnerClientId) && Game.RestaurantRatingVar.Value == 2 &&
                 UiProbe.Toast == null, "native completion alerts at the actual second station once without an extra notice");
 
             // Replay the first operation on each receiving role, then a duplicate progress frame without an RPC.
             Game.SetGoals(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
+            if (moved)
+                TaskScene.AnnexOvenRoomName = null;
             AsGuest(viewer, messages =>
             {
+                if (moved)
+                {
+                    var late = new PlanElement { MyGoal = Ovens };
+                    late.Update();
+                    Require(late.GoalText.Contains(original) && !late.GoalText.Contains(added) &&
+                        PlanElement.GetGoalText(Ovens, true, true).Contains(original),
+                        "an early host frame cannot direct the guest to a room before local placement succeeds");
+                    TaskScene.AnnexOvenRoomName = added;
+                    messages.Inject(0, initial);
+                    late.Update();
+                    Require(late.GoalText.Contains(added) && !late.GoalText.Contains(original) &&
+                        PlanElement.GetGoalText(Ovens, true, true).Contains(added),
+                        "the same idle frame refreshes a cached card once the local room is ready");
+                }
                 int visible = Game.VisibleAlerts.Count;
                 UiProbe.Toast = null;
                 if (!receiverIsChef)
@@ -1128,6 +1183,15 @@ internal static partial class Scenarios
                 Draw();
                 Require(UiProbe.Toast == null && Game.VisibleAlerts.Count == visible + (receiverIsChef ? 1 : 0),
                     "native alert visibility belongs to the chef while the station notice waits for confirmed progress");
+                if (moved && !receiverIsChef)
+                {
+                    storage.transform.position = home;
+                    messages.Inject(0, partial);
+                    Draw();
+                    Require(UiProbe.Toast == null,
+                        "a storage alert at the new site waits while the guest's timer is still at the old site");
+                    storage.transform.position = alert.Point;
+                }
                 messages.Inject(0, partial);
                 Draw();
                 Require(UiProbe.Toast?.MessageText.text == expected,
@@ -1135,13 +1199,62 @@ internal static partial class Scenarios
                 UiProbe.Toast = null;
                 messages.Inject(0, partial);
                 Draw();
-                Require(UiProbe.Toast == null && Ovens.GetGoalLocation() == remaining,
+                Require(UiProbe.Toast == null && Ovens.GetGoalLocation() == remaining &&
+                    TaskProgress.Ovens(TaskScene.ReceivedProgress()) == (int)running &&
+                    PlanElement.GetGoalText(Ovens, true, true).Contains(storageName) == (annex && receiverIsChef),
                     "a repeated snapshot retains the guest's remaining room without replaying the alert");
+                if (moved)
+                {
+                    Game.SetGoals(Ovens, GameGoal.OpenSafe, GameGoal.PlayTape);
+                    messages.Inject(0, WithPlan(initial, 58, annexOven: true));
+                    Require(PlanElement.GetGoalText(Ovens, true, true).Contains(added) &&
+                        PlanElement.GetGoalText(GameGoal.OpenSafe, true, true).Contains("(" + original + ")"),
+                        "moving the microwave leaves the plan 58 safe in the original storage room");
+                }
             }, initial);
+            storage.transform.position = home;
             TaskScene.RoomName = null;
+            TaskScene.AnnexOvenRoomName = null;
             SokLoc.instance.CurrentLanguage = language;
         }
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+    }
+
+    private static void CheckOvenReset()
+    {
+        var shuffle = MatchOption("ShuffleGoals");
+        var equipment = MatchOption("ShuffleEquipment");
+        var saved = (shuffle.Value, equipment.Value, UnityEngine.Random.PickLast);
+        try
+        {
+            TaskScene.RoomName = room => room == Location.StorageRoom ? "原储藏室" : null;
+            UnityEngine.Random.PickLast = true;
+            foreach (var (goals, devices, ready) in new[] { (true, false, true), (false, true, true), (true, true, false) })
+            {
+                shuffle.Value = goals;
+                equipment.Value = devices;
+                TaskScene.AnnexOvenRoomName = ready ? "备货间" : null;
+                BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Ovens, GameGoal.OpenSafe);
+                var page = new PlanElement { MyGoal = Ovens };
+                page.Update();
+                Require(page.GoalText == "•  ???" && !PlanElement.GetGoalText(Ovens, true, true).Contains("备货间") &&
+                    (Last(Chef).Layout & 0x1000) == 0 && (Last(Fighter).Layout & 0x1000) == 0,
+                    "a fixed, disabled or unavailable oven move cannot follow the last round into an unrevealed objective");
+                Game.SettleGoals(GameGoal.RingBell);
+                SettleService();
+                page.Update();
+                Require(page.GoalText.Contains("原储藏室") && PlanElement.GetGoalText(Ovens, true, true).Contains("原储藏室") &&
+                    TaskProgress.Ovens(Last(Fighter).TaskProgress) == (int)OvenProgress.Idle &&
+                    TaskScene.Nearest(Ovens, TaskScene.Storage.transform.position) == TaskScene.Storage,
+                    "revealing the task now points to the original, idle storage microwave");
+            }
+        }
+        finally
+        {
+            TaskScene.RoomName = null;
+            TaskScene.AnnexOvenRoomName = null;
+            (shuffle.Value, equipment.Value, UnityEngine.Random.PickLast) = saved;
+        }
     }
 
     private static void ReleasePaper(ClogToiletInteractable bowl, Cloggable paper, RatController actor)

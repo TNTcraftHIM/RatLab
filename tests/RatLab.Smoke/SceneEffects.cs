@@ -112,15 +112,18 @@ internal static partial class Restaurant
 {
     public static int Layout { get; private set; }
     public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None) =>
-        Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count), keep: keep);
-    public static void Apply(int layout) => Layout = layout;
+        Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count), keep: keep,
+            annexOven: TaskScene.AnnexOvenRoomName != null);
+    public static void Apply(int layout) =>
+        Layout = TaskScene.AnnexOvenRoomName != null ? layout : Seating.SetOven(layout, false);
     public static void PlaceRing() { }
 }
 
 // Supply the active map's optional room names. The formatting and reveal rules run in Advanced.
 internal static class RestaurantMap
 {
-    internal static string RoomName(Location room) => TaskScene.RoomName?.Invoke(room);
+    internal static string RoomName(Location room, bool oven = false) =>
+        oven && Seating.AnnexOven(Restaurant.Layout) ? TaskScene.AnnexOvenRoomName : TaskScene.RoomName?.Invoke(room);
 }
 
 // Record what the actual dial binding sends to the paper. Materials and glyphs need Unity.

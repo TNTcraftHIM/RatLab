@@ -19,7 +19,7 @@ internal static class ServiceAlerts
     private static readonly TextTable Copy = new(typeof(ServiceAlerts), "service-alerts");
     private static readonly Dictionary<GameGoal, (string Station, Vector3 Point)> PendingCompletion = new();
     private static readonly Dictionary<string, float> QuietUntil = new();
-    private static (GameGoal Goal, string Station, float Expires, int Before) _notice;
+    private static (GameGoal Goal, string Station, Vector3 Point, float Expires, int Before) _notice;
     private static float _nextNotice;
 
     internal static void Report(GameGoal goal, string station, Vector3 point, bool complete)
@@ -54,7 +54,7 @@ internal static class ServiceAlerts
     // 原版 RPC 自行决定谁能听到警报、看到方向。双方文字等本局进度确认后再显示，
     // 不从快照猜测谁刚操作过，也不在晚加入时重放此前的提示。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.ShowAlertWithIdClientRpc))]
-    private static void Heard(GameManager __instance, FixedString64Bytes id)
+    private static void Heard(GameManager __instance, Vector3 worldPos, FixedString64Bytes id)
     {
         if (__instance != GameManager.instance || (!Round.Active && !LocalView.InMatch) ||
             Time.unscaledTime < _nextNotice)
@@ -79,7 +79,7 @@ internal static class ServiceAlerts
                 return;
         }
         if (ServiceTask.Revealed(goal))
-            _notice = (goal, station, Time.unscaledTime + 1.6f, ServiceTask.Status(goal));
+            _notice = (goal, station, worldPos, Time.unscaledTime + 1.6f, ServiceTask.Status(goal));
     }
 
     internal static void Notify()
@@ -107,10 +107,17 @@ internal static class ServiceAlerts
         };
         if (!active)
             return;
+        // 客机先读进度、后应用同一帧的摆位。库房炉还没搬到报警点时，等下帧再取房名。
+        if (_notice.Station == Storage && !Round.Active)
+        {
+            var ovens = OvenPair.Find();
+            if (!OvenPair.Ready(ovens) || (ovens[1].transform.position - _notice.Point).sqrMagnitude > .0001f)
+                return;
+        }
         Panel.Notify(_notice.Station switch
         {
             Male or Female => Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet),
-            Storage when RestaurantMap.RoomName(Location.StorageRoom) is string name => Copy.Format("ratlab.oven.storage.room", name),
+            Storage when RestaurantMap.RoomName(Location.StorageRoom, oven: true) is string name => Copy.Format("ratlab.oven.storage.room", name),
             _ => Copy[_notice.Station]
         });
         _notice = default;

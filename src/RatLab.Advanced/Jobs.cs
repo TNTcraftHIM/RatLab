@@ -16,6 +16,7 @@ internal static partial class Jobs
     private static double _rotationAt;
     private static Dictionary<ulong, Job> _assigned;
     private static float _recallAfter, _escapeUntil;
+    private static (ulong Player, int Frame)? _spiritReturn;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
         System.Func<Job, bool> enabled = null, bool quickCarry = false)
@@ -49,6 +50,7 @@ internal static partial class Jobs
         _rotationAt = 0;
         _cooldowns = null;
         _recallAfter = _escapeUntil = 0f;
+        _spiritReturn = null;
         Energy.Clear();
         foreach (var grip in Grips.Values)
             grip.Unsubscribe();
@@ -122,7 +124,8 @@ internal static partial class Jobs
             Duel.Contains(rat))
             return false;
         ulong id = rat.OwnerClientId;
-        if (rat.ControllingClientIdVar.Value != id)
+        // 归位或借尸交还控制后，鼠身的 Update 可能又读到同一次嘲讽。
+        if (rat.ControllingClientIdVar.Value != id || _spiritReturn == (id, Time.frameCount))
             return false;
         _assigned.TryGetValue(id, out var job);
         // 本帧的原版嘲讽可能先于轮换到达。到点后只允许已离体的幽灵归位。
@@ -173,7 +176,10 @@ internal static partial class Jobs
         if (Time.time < _recallAfter ||
             !Energy.TryGetValue((id, Job.Medium), out var energy) || !energy.Active || energy.Expired(Time.time))
             return false;
-        return Projection.TryReturn(id) && energy.End(Time.time);
+        if (!Projection.TryReturn(id))
+            return false;
+        _spiritReturn = (id, Time.frameCount);
+        return energy.End(Time.time);
     }
 
     public static bool Tick()
@@ -335,6 +341,8 @@ internal static partial class Jobs
                 result.Wait = _cooldowns.Wait(result.Job, id, player.NetworkManager.ServerTime.Time);
                 if (result.Job is Job.Trickster or Job.Fighter)
                     result.BoostUntil = _cooldowns.BoostUntil(result.Job, id, player.NetworkObjectId);
+                else if (result.Job == Job.Puppeteer && player is RatController puppeteer)
+                    result.BoostUntil = Puppet.BoostUntil(puppeteer);
                 if (result.Job == Job.Fighter && player is RatController fighter && fighter.IsHeldByChef)
                     result.EscapeLock = EscapeLock;
             }

@@ -7,7 +7,7 @@ using UnityEngine;
 // Return fresh arrays like the Unity scene scan. Deliver contacts explicitly for each bowl.
 public static class TaskScene
 {
-    public static readonly MicrowaveTimerInteractable Kitchen = new(2), Storage = new(-2);
+    public static readonly MicrowaveTimerInteractable Kitchen = new("Microwave", 2), Storage = new("Microwave (1)", -2);
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
     public static SafeInteractable Safe;
@@ -29,6 +29,7 @@ public static class TaskScene
     public static Func<bool, byte, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
     public static Func<Location, string> RoomName;
+    public static string AnnexOvenRoomName;
 
     public static int Searches;
     public static Action<Type> Scanning;
@@ -67,7 +68,11 @@ public class MicrowaveTimerInteractable : Interactable
     public class Door : Behaviour { public V<bool> IsOpenVar = new(); }
     public Door MicrowaveDoor = new();
     public V<bool> IsOnVar = new();
-    public MicrowaveTimerInteractable(float z) => transform.position.z = z;
+    public MicrowaveTimerInteractable(string root, float z)
+    {
+        transform.parent = new Transform { name = root };
+        transform.position.z = z;
+    }
 
     // The native handler writes the timer first. The real postfix reads its NGO sender.
     [MethodImpl(MethodImplOptions.NoInlining)]

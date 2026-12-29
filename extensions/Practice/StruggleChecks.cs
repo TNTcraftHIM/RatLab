@@ -56,7 +56,8 @@ internal static partial class RoomChecks
         var reserve = meter ? meter.Find("Reserve")?.GetComponent<SlicedFilledImage>() : null;
         var state = Jobs.State(rat);
         string action = TextTable.Language is "Chinese (Simplified)" or "Chinese (Traditional)" ? "挣扎" : "Struggle";
-        string progress = new TextTable(typeof(NativeHud), "hud").Format("meter.struggle", press, Struggle.Required);
+        var copy = new TextTable(typeof(NativeHud), "hud");
+        string progress = copy.Format("meter.struggle", press, Struggle.Required);
         Room.Trace($"Struggle press={press} job={state.Job} count={state.Struggle} key={row?.ControlText.text} " +
             $"action={row?.InteractText.text} bar={screen.StatusBar.fillAmount:F3} label={time?.text} " +
             $"total={reserve?.fillAmount:F3} wait={state.Wait:F3}");
@@ -70,7 +71,14 @@ internal static partial class RoomChecks
                 time.text == progress && reserve && reserve.isActiveAndEnabled &&
                 Mathf.Abs(reserve.fillAmount - press / (float)Struggle.Required) < .001f);
         else
+        {
+            var hint = screen.transform.Find("RatLab Skill/Hint")?.GetComponent<TextMeshProUGUI>();
+            string binding = HudArt.Binding("Taunt");
+            Check("ordinary passenger sees the two-press struggle prompt with the current binding",
+                hint && hint.isActiveAndEnabled && hint.text == copy.Format("struggle.tug", binding) &&
+                Exercises.StruggleLesson(binding).Goal == hint.text);
             Check("ordinary passenger has no fighter escape meter", !time || !time.isActiveAndEnabled || time.text != progress);
+        }
     }
 
     // 原版 Update 在未交互时先缩小救援条。等本帧练习的 LateUpdate 画完再量，避免抓到两次绘制之间的状态。

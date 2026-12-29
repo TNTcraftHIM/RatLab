@@ -41,8 +41,8 @@ chef.draw	开局最多三选一，超时选第一种。全关则无主技能。	
 role.open	点名字查看详情，右侧开关决定是否参与抽签。	Select a name for details. The switch adds it to the draw.
 job.trickster	空手在地面放出最多 6 只分身。分身跟着你跑跳，撞墙或无路可走的会消失。	Send out up to 6 decoys on the ground with empty hands. Each runs and jumps with you until its path is blocked.
 job.trickster.boost	放出分身后，冲刺加速，体力照常消耗。	Sprint faster after sending out decoys. Stamina costs stay the same.
-job.fighter	爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。	Burst lets you sprint for free. Tap your skill repeatedly when caught to break free and burst. Both share a cooldown.
-job.puppeteer	空手伪装成附近的队友或鼠尸。成功后，队友叼的东西留在原地。厨师先抓走你身上的鼠。	With empty hands, disguise yourself as a nearby ally or corpse. Your ally leaves their item behind. The chef grabs them first.
+job.fighter	爆发时冲刺不耗体力。被抱时连按技能键可挣脱并爆发，两招共用冷却。冷却中或厨师免疫时只能挣扎。	Burst lets you sprint for free. Tap your skill while held to escape and burst. During the shared cooldown or chef immunity, you can only struggle.
+job.puppeteer	空手时可用附近的队友或鼠尸当替身。队友叼的东西留在原地。替身被抓后，你加速 35%，持续 2 秒。主动解除不加速。	With empty hands, use a nearby ally or corpse as a stand-in. Your ally drops their item. Gain 35% speed for 2s only if the chef grabs your stand-in.
 job.scout	隔墙看见厨师真身和最近的已揭晓任务。收回后还剩 1.5 秒就能再开，不必等回充。	See the real chef and the nearest active goal through walls. With 1.5s left, scan again before refill starts.
 job.scout.alert	警觉 · 真人厨师看见你时，他那侧的屏幕边缘会亮起。厨师完全隐身时，只有主动侦察能看见他。	Vigilance · The screen edge toward the real chef glows when they see you. Only an active scan reveals a fully cloaked chef.
 job.glider	空手下落时按住跳跃展翼，松开收翼。平视滑翔，冲刺加速。低头俯冲，抬头或后拉升高。失速时低头恢复。	Hold Jump while falling empty-handed to glide. Release to fold your wings. Sprint to speed up. Look up or pull back to climb. Dive to recover from a stall.
@@ -51,9 +51,9 @@ job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自�
 job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒时恢复到 100%。站定按住冲刺键消耗体力，可见度降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
 job.wisp.still	站定后完全隐身，移动越快越明显。达到 {0:0.#} 米/秒时完全显形。	Stand still to turn invisible. Moving faster reveals you. You become fully visible at {0:0.#} m/s.
 job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Rescues and healing reveal you gradually. Other timed actions, capture or caging reveal you at once. Items stay visible. Flashlights have no effect. Sound and scans still work.
-job.medium	空手离体后，飞回原身旁归位，或靠近鼠尸借尸。超时原身死亡。	Leave your body empty-handed. Return to it or possess a corpse before time runs out.
+job.medium	空手离体，每次至少扣 3 秒储备。归位后还剩 4 秒就能立即再开，只有回充要等。借尸或超时，本体都会死。	Leave your body empty-handed. Each use costs at least 3s. Return with 4s left to go again. Only refills are delayed. Possession or timeout kills your body.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
-job.magician	随机与队友换位，叼着东西、被抓或入笼时也能用。成功才扣饱食度，双方叼的东西各留原地。	Swap with a random ally even when carrying an item, held or caged. Only a successful swap costs Fullness and leaves both items behind.
+job.magician	叼着东西或进笼后也能和随机队友换位。换位成功才扣饱食度，双方叼的东西各留原地。被抱时优先换位，换不了就挣扎。	Swap with a random ally, even in a cage. A swap costs Fullness and leaves both items behind. When held, you swap if possible or struggle otherwise.
 chef.listen	空手敲锅。预警时鼠可以走，随后监听 {0:0.#} 秒。听见脚步就标记，监听结束后可再敲一次定身。	Strike the pot empty-handed. Rats can move during the warning. Listen for {0:0.#}s and mark any rats you hear. Strike again to root them.
 chef.listen-follow	监听结束后 {0} 秒内空手再敲一次，预警结束时定住刚才听见的鼠。	Strike again with empty hands within {0}s after listening. When the warning ends, rats you heard are rooted.
 chef.scarecrow	空手放出机器厨师。它会巡逻、追鼠，不能抓鼠。持续看见同一只鼠就报警一次。	Deploy a robot chef empty-handed. It patrols and chases but can't grab. It alerts you once if the same rat stays in sight.
@@ -74,7 +74,7 @@ map.sites	当前有 {0} 套摆位。	{0} layouts available.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
 map.tables	开启随机任务点后，服务铃、电话和戒指按桌面组合换位。电脑固定。	Shuffle moves the bell, phone and ring as a set. The computer stays put.
 map.walls	警报器和接线盒	Alarm and cable box
-map.equipment	咖啡机、电视和酒瓶	Coffee maker, TV and bottle
+map.equipment	咖啡机、电视、酒瓶和微波炉	Coffee maker, TV, bottle and microwave
 map.pairs	安眠药和录像带随设备一起抽取。	The pill and tape move with the equipment draw.
 map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	设备固定时，保险箱和密码纸也留在原位。	With fixed equipment, the safe and code notes also stay put.
@@ -91,7 +91,7 @@ pool.draw	全员使用同版插件时，勾选的任务才有机会被抽中。	
 pool.priority	扩展任务优先	Prioritize extra tasks
 pool.priority-note	若开局两项都没抽到扩展任务，且有可替换的位置，就从勾选的可用任务中随机选一项补上。	If neither starting task is an extra, one replaceable slot gets a random eligible task from your selection.
 pool.ovens	两台微波炉同时运转	Both microwaves
-pool.ovens-note	关好炉门，让厨房和储藏室的微波炉同时运转。	Close the doors and run the kitchen and storage microwaves together.
+pool.ovens-note	关好炉门，让两台微波炉同时运转。按任务书找另一台。	Close both doors and run the two microwaves at once. Check the task list for the second oven.
 pool.toilets	堵住男女厕马桶	Both toilets
 pool.toilets-note	男厕、女厕各投 {0} 团纸。遇到原版洗手间任务或纸团不足且无法补齐时跳过。	Drop {0} paper balls in each toilet. Skipped for a bathroom goal or if paper runs short and cannot be replenished.
 pool.heist	偷走戒指和预订牌	Steal the ring and reserved sign

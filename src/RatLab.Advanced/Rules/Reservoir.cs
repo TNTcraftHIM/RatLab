@@ -7,7 +7,7 @@ internal sealed class Reservoir
 {
     public const float ScoutMinimum = 1.5f;
     public static Reservoir Scout() => new(Balance.ScanSeconds, ScoutMinimum, ScoutMinimum,
-        Tuning.Current.ScoutRest, Tuning.Current.ScoutRecharge, spendDuringRest: true);
+        Tuning.Current.ScoutRest, Tuning.Current.ScoutRecharge);
     public static Reservoir Spirit() => new(Balance.SpiritSeconds, 4f, 3f, Tuning.Current.SpiritRest, Tuning.Current.SpiritRecharge);
 
     private readonly float _capacity;
@@ -15,15 +15,13 @@ internal sealed class Reservoir
     private readonly float _minSpend;
     private readonly float _cooldown;
     private readonly float _secondsPerUnit;
-    private readonly bool _spendDuringRest;
     private float _stored;
     private float _startedAt;
     private float _rechargeAt;
 
     public bool Active { get; private set; }
 
-    public Reservoir(float capacity, float minStart, float minSpend, float cooldown, float secondsPerUnit,
-        bool spendDuringRest = false)
+    public Reservoir(float capacity, float minStart, float minSpend, float cooldown, float secondsPerUnit)
     {
         if (capacity <= 0f)
             throw new ArgumentOutOfRangeException(nameof(capacity));
@@ -40,7 +38,6 @@ internal sealed class Reservoir
         _minSpend = minSpend;
         _cooldown = cooldown;
         _secondsPerUnit = secondsPerUnit;
-        _spendDuringRest = spendDuringRest;
     }
 
     public float Left(float now)
@@ -54,10 +51,10 @@ internal sealed class Reservoir
 
     public float Wait(float now)
     {
-        // 侦察收招后只暂停回充。够下一次起手时直接用旧储备，离体仍须等满冷却。
-        if (Active || (_spendDuringRest && _stored >= _minStart))
+        // 收招后只暂停回充。储备够下一次起手就能立即再开。
+        if (Active || _stored >= _minStart)
             return 0f;
-        float refill = Math.Max(0f, _minStart - _stored) * _secondsPerUnit;
+        float refill = (_minStart - _stored) * _secondsPerUnit;
         return Math.Max(0f, _rechargeAt + refill - now);
     }
 

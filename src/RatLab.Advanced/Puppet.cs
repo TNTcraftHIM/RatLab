@@ -6,14 +6,17 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>本局只可能有一名傀儡师。两个原生身体保持各自身份，房主只维护它们的配对。</summary>
+/// <summary>本局只可能有一名傀儡师。两个原生身体保持各自身份，由房主维护配对和脱身加速。</summary>
 [HarmonyPatch]
 internal static class Puppet
 {
     public static RatController Actor { get; private set; }
     public static RatController Shell { get; private set; }
-    private static bool _caught;
-    public static bool Active => !_caught && Actor && Actor.IsSpawned && Shell && Shell.IsSpawned &&
+    private static ChefController _catcher;
+    private static bool _confirmed;
+    private static (RatController Rat, ulong Body, ulong Owner, double Until) _escape;
+    private static bool Caught => !ReferenceEquals(_catcher, null);
+    public static bool Active => !Caught && Actor && Actor.IsSpawned && Shell && Shell.IsSpawned &&
         !Actor.IsStunnedOrDead() && !Actor.IsHeldByChef && !Shell.IsHeldByChef &&
         (Plugin.Active || LocalView.InMatch);
     public static bool IsActor(RatController rat) => Active && Actor == rat;
@@ -29,6 +32,11 @@ internal static class Puppet
             !RatStatus.Free(rat) || rat.IsInCage() ||
             rat.TeleporterFadeProgress > .05f || rat.GetCurrentDeathZone())
             return false;
+        return ControlMatches(rat, shell);
+    }
+
+    private static bool ControlMatches(RatController rat, bool shell)
+    {
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
         if (dead ? !shell || rat.HeldObject : rat.IsStunnedOrDead())
             return false;
@@ -93,6 +101,7 @@ internal static class Puppet
             return false;
 
         rat.HungerAmountVar.Value -= Cost;
+        _escape = default;
         Actor = rat;
         Shell = nearest;
         Shell.HeldByVar.OnValueChanged += Grabbed;
@@ -100,16 +109,51 @@ internal static class Puppet
         return true;
     }
 
-    // 厨师可能在下一轮 Tick 前遭雷击、松手。一次成功抓持仍须解除套身。
-    private static void Grabbed(NetworkBehaviourReference previous, NetworkBehaviourReference current) =>
-        _caught |= Shell && Shell.IsHeldByChef;
+    private static bool HeldByCatcher(NetworkBehaviourReference holder) =>
+        _catcher && _catcher.IsSpawned && Shell && Shell.IsSpawned &&
+        holder.TryGet(out ChefController chef) && chef == _catcher && chef.HeldRat == Shell;
+
+    // 原版先写鼠的 HeldBy，再写厨师的 HeldRat。若同帧雷击松手，第二次回调时厨师还没清空手中鼠。
+    private static void Grabbed(NetworkBehaviourReference previous, NetworkBehaviourReference current)
+    {
+        // 先执行的持有回调可能已经换局。旧通知不能拆掉新一局的配对。
+        if (!Plugin.Active || !Shell || !Shell.IsServer || !Shell.HeldByVar.Value.Equals(current))
+            return;
+        if (Caught)
+        {
+            _confirmed |= HeldByCatcher(previous);
+            return;
+        }
+        if (!current.TryGet(out ChefController chef) || !chef)
+            return;
+        _catcher = chef;
+        if (!chef.IsSpawned || !Shell.IsSpawned || !ControlMatches(Shell, true) ||
+            !Available(Actor, false) || Actor.HungerAmountVar.Value <= 0f)
+            return;
+        if (!GameManager.instance.InTestModeVar.Value && (Round.ControlledPlayer(chef.OwnerClientId) != chef ||
+            !Shell.NetworkManager.ConnectedClients.ContainsKey(Shell.OwnerClientId)))
+            return;
+        _escape = (Actor, Actor.NetworkObjectId, Actor.OwnerClientId,
+            Actor.NetworkManager.ServerTime.Time + Balance.PuppetBoostSeconds);
+    }
+
+    internal static double BoostUntil(RatController rat) =>
+        rat && rat == _escape.Rat && rat.IsSpawned && rat.NetworkObjectId == _escape.Body &&
+        rat.OwnerClientId == _escape.Owner && rat.NetworkManager.ServerTime.Time < _escape.Until &&
+        (!Caught || _confirmed || (Shell && HeldByCatcher(Shell.HeldByVar.Value))) &&
+        !rat.IsStunnedOrDead() && !rat.IsHeldByChef &&
+        rat.HungerAmountVar.Value > 0f && RatStatus.CurrentBody(rat) ? _escape.Until : 0;
 
     // 自然饥饿仍由原版结算。只有房主追加消耗，客机从原版饱食条读取。
     public static bool Tick()
     {
+        if (_escape.Until > 0 && BoostUntil(_escape.Rat) == 0)
+            _escape = default;
         if (ReferenceEquals(Actor, null))
             return false;
-        if (_caught || !Available(Actor, false) || !Available(Shell, true))
+        if (Caught)
+            return Detach();
+        if (!Available(Actor, false) || !Available(Shell, true))
             return Release();
         float left = Actor.HungerAmountVar.Value - Tuning.Current.PuppetDrainTenths / 1000f * Time.deltaTime;
         Actor.HungerAmountVar.Value = Mathf.Max(0f, left);
@@ -118,10 +162,17 @@ internal static class Puppet
 
     public static bool Release()
     {
+        _escape = default;
+        return Detach();
+    }
+
+    private static bool Detach()
+    {
         if (ReferenceEquals(Actor, null))
             return false;
         Shell.HeldByVar.OnValueChanged -= Grabbed;
-        _caught = false;
+        _catcher = null;
+        _confirmed = false;
         Actor = Shell = null;
         PuppetLook.Reset();
         return true;

@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace RatLab.API;
 
@@ -9,6 +10,16 @@ public interface IRestaurantLayout
 
     /// <summary>当前布局有相似房间时，给出原房间的本机显示名。其他地点返回 null，继续用原版名称。</summary>
     string RoomName(Location location);
+
+    /// <summary>本局已确认的扩建库房名，供房主抽签。无相应房型时返回 null。房名不代表微波炉已搬入。</summary>
+    string AnnexOvenRoomName { get; }
+
+    /// <summary>扩建库房在本机搭好后通知一次。房主抽签可能早于建房。</summary>
+    event Action AnnexReady;
+
+    /// <summary>核实承重面和原件后，将库房微波炉、插头和插座交给调用方统一搬动及复位。
+    /// move 接收原件根、目标世界坐标、相对旋转。失败时不调用 move。goal 用于区分该任务的地点行。</summary>
+    bool MoveAnnexOven(GameGoal goal, Action<Transform, Vector3, Quaternion> move);
 
     /// <summary>搬动或复位家具之前，先撤销依附在原件上的任务摆位。</summary>
     event Action Restoring;

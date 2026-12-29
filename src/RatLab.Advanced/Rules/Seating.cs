@@ -7,9 +7,10 @@ namespace RatLab.Advanced;
 [Flags]
 internal enum FixedSites { None = 0, Walls = 1, Equipment = 2, Safe = 4 }
 
-/// <summary>低三位是法阵点，其余位是整套任务的方案编号。两项各自用 0 表示保留原位。</summary>
+/// <summary>低三位是法阵点，接着九位是任务方案，第 12 位表示库房炉移入扩建。0 表示保留原位。</summary>
 internal static class Seating
 {
+    private const int OvenInAnnex = 1 << 12;
     public const int Altars = 6;
     public const int Objects = 13;
     public const int DiningAlarm = 15;
@@ -77,11 +78,15 @@ internal static class Seating
 
     public static int Compose(int altar, int plan) => (plan << 3) | altar;
 
+    public static bool AnnexOven(int layout) => (layout & OvenInAnnex) != 0;
+    public static int SetOven(int layout, bool annex) => annex ? layout | OvenInAnnex : layout & ~OvenInAnnex;
+    public static int Plan(int layout) => (layout & ~OvenInAnnex) >> 3;
+
     public static int Site(int layout, int index)
     {
         if (index == 0)
             return layout & 7;
-        int plan = layout >> 3;
+        int plan = Plan(layout);
         if (plan == 0)
             return 0;
         if (index <= 4)
@@ -94,8 +99,11 @@ internal static class Seating
         return site == EastBox ? Sets[set, Walls[wall, 0] == DiningAlarm ? 1 : 0] : site;
     }
 
-    public static bool Valid(int layout) =>
-        layout >= 0 && (layout & 7) <= Altars && (layout >> 3) <= Plans;
+    public static bool Valid(int layout)
+    {
+        int plan = Plan(layout);
+        return (layout & 7) <= Altars && plan >= (AnnexOven(layout) ? 1 : 0) && plan <= Plans;
+    }
 
     public static bool RingMoved(int previous, int next) =>
         Site(previous, 3) != Site(next, 3);
@@ -109,7 +117,8 @@ internal static class Seating
     }
 
     public static int Draw(bool goals, bool ritual, int previous, Func<int, int> pick,
-        bool storageCage = false, FixedSites keep = FixedSites.None, bool longTableMoved = false)
+        bool storageCage = false, FixedSites keep = FixedSites.None, bool longTableMoved = false,
+        bool annexOven = false)
     {
         int Choose(int count, int last, int blocked = 0)
         {
@@ -130,7 +139,7 @@ internal static class Seating
         if (!goals)
             return Compose(altar, 0);
         // 先排除上局桌面，再按原顺序选墙面和配套组。缩小范围后上局组可能已经不在池里。
-        int lastPlan = previous >> 3;
+        int lastPlan = Plan(previous);
         int lastTable = lastPlan == 0 ? 0 : (lastPlan - 1) % TableCount + 1;
         int lastSet = lastPlan == 0 ? 0 : (lastPlan - 1) / MainPlans + 1;
         var sets = EligibleSets(keep);
@@ -142,6 +151,8 @@ internal static class Seating
         int wall = walls == 1 ? 0 : pick(walls);
         int set = sets.Length == 1 ? sets[0] : sets[Choose(sets.Length, Array.IndexOf(sets, lastSet) + 1) - 1];
         int plan = table + wall * TableCount + (set - 1) * MainPlans;
-        return Compose(altar, plan);
+        // 独立抽签。同一套桌面和电器仍可配原库或新增库，固定设备时不消耗一次抽签。
+        bool moveOven = annexOven && (keep & FixedSites.Equipment) == 0 && pick(2) == 1;
+        return SetOven(Compose(altar, plan), moveOven);
     }
 }

@@ -502,6 +502,7 @@ public class RatController : PlayerController
     public class Speed
     {
         public float Acceleration = .35f, Drag = .8f, AirDrag = .95f;
+        public float HoldingObjectAccelerationRatio = .5f;
         public float SprintAcceleration = .42f;
         public float AirAcceleration = .30f;
         public float Gravity = .25f;
@@ -581,9 +582,11 @@ public class RatController : PlayerController
             Velocity.y -= Movement.Gravity * Time.fixedDeltaTime;
         if (SimulateThrust)
         {
-            // Grounded stock movement on level ground, with the camera facing +Z.
+            // RatController.FixedUpdate applies the carrying penalty to the selected thrust before drag.
             float thrust = IsSprinting ? Movement.SprintAcceleration :
                 IsGroundedOrClimbing ? Movement.Acceleration : Movement.AirAcceleration;
+            if (HeldObject)
+                thrust *= Movement.HoldingObjectAccelerationRatio;
             float drag = IsGroundedOrClimbing ? Movement.Drag : Movement.AirDrag;
             Velocity += MoveDuringStep * (Time.fixedDeltaTime * thrust);
             Velocity.x *= drag;

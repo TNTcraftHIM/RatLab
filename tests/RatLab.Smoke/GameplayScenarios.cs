@@ -23,6 +23,52 @@ internal static partial class Scenarios
         CheckCloakSettings();
         CheckPuppet();
         CheckHeldDisconnect();
+        CheckSpiritThreshold();
+    }
+
+    private static void CheckSpiritThreshold()
+    {
+        // One extra 1/128 s leaves 3.9921875 s. Use binary fractions so the threshold is exact.
+        bool previous = UiProbe.AllowSceneEffect;
+        UiProbe.AllowSceneEffect = true;
+        foreach (float extra in new[] { 0f, .0078125f })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(2, 0);
+            StartRound(Time.time + 1, new[] { Job.Medium, Job.None }, ChefStyle.Listen);
+            Runner.TauntServerRpc();
+            float returned = Time.time + 12 + extra;
+            Tick(returned);
+            Request(Runner.OwnerClientId, 0);
+            var body = Last(Runner);
+            Require(Game.Ghosts.Count == 0 && body.Actor == Runner.NetworkObjectId && body.Energy == 4 - extra &&
+                body.Wait == (extra == 0 ? 0 : 10 + 3 * extra),
+                "the owner sees the unrounded reserve and only waits when below four seconds");
+            Tick(returned + .015625f);
+            if (extra > 0)
+            {
+                int projections = UiProbe.Projections;
+                Runner.TauntServerRpc();
+                Tick(returned + 10);
+                Require(Last(Runner).Energy == body.Energy && Last(Runner).Wait == 3 * extra,
+                    "the ten-second delay ends before the missing fraction has refilled");
+                Tick(returned + 10 + 2 * extra);
+                Runner.TauntServerRpc();
+                Require(Game.Ghosts.Count == 0 && UiProbe.Projections == projections,
+                    "neither a sub-threshold reserve nor an early retry creates a ghost");
+                Tick(returned + 10 + 3 * extra);
+            }
+            Runner.TauntServerRpc();
+            var ghost = Last(Runner);
+            Require(Game.Ghosts.Count == 1 && ghost.Actor == Game.Ghosts[0].NetworkObjectId &&
+                ghost.Energy == 4 && ghost.BoostUntil == Net.ServerTime.Time + 4,
+                "exactly four seconds allow another trip on the next input or the precise refill deadline");
+            Tick(Time.time + .5f);
+            Request(Runner.OwnerClientId, 0);
+            Require(Game.Ghosts.Count == 0 && Last(Runner) is { Energy: 1, Wait: 19 },
+                "returning after half a second spends three and leaves one, requiring ten seconds plus nine to refill");
+        }
+        UiProbe.AllowSceneEffect = previous;
     }
 
     private static void CheckHeldDisconnect()

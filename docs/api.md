@@ -68,7 +68,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ### 跟随原餐厅的布局
 
-[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 显式实现 [`IRestaurantLayout`](../src/RatLab.API/IRestaurantLayout.cs)。它只提供本端场景状态。无需由任务模块引用 Rooms 程序集或读取房主的地图配置。餐厅重排仍走完整对局，`IGoalOverride` 的两项查询在这些布局下都为假。
+[RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 显式实现 [`IRestaurantLayout`](../src/RatLab.API/IRestaurantLayout.cs)。它提供本端布局、摆位回调和复位通知。无需由任务模块引用 Rooms 程序集或读取房主的地图配置。餐厅重排仍走完整对局，`IGoalOverride` 的两项查询在这些布局下都为假。
 
 | `ReorderLayout` | 当前端生效的布局 | 对应 [Rooms 网络房型](protocol.md#消息与编号) |
 | ---: | --- | --- |
@@ -88,9 +88,19 @@ v32 为该接口增加 `string RoomName(Location location)`。实现接口的插
 | 1 备货间、4 转向备货间 | `Location.StorageRoom` | 原储藏室 | 备货间 |
 | 3 分拣间、6 传菜间 | `Location.StorageRoom` | 原储藏室 | 分拣间或传菜间 |
 
-[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab 和任务书使用同一套房名，接口本身不移动任务对象，也不发网络消息。
+[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab 和任务书使用同一套房名，`RoomName` 不移动任务对象，也不发网络消息。
 
-`Restoring` 是本机无参数事件。客机准备搬动原件前，以及各端复位时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 通知订阅者先撤回依附于这些原件的调整。地图确认和进阶首帧可能先后互换。即使布局仍为 0，Advanced 成功应用非零任务方案或法阵后也会订阅。收到通知后调用 `Restaurant.Apply(0)`，从原实例退订，清空本次换位和缓存。若任务帧先到，后续有效帧可再按重排后的实际家具摆放。通知只负责清理，不能用它重抽目标或修改其他插件的预设。
+v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务点共用。已有实现须一起更新。没有相应扩建的实现可返回 `null`、不触发事件并让搬运方法返回 `false`。
+
+| 成员 | 调用约定 |
+| --- | --- |
+| `string AnnexOvenRoomName { get; }` | 从本局确认的实际扩建房型取本机名称，供房主在建房前判断能否抽签。只有 1、3、4、6 号房可返回非空值。房名本身不能证明微波炉已搬入 |
+| `event Action AnnexReady` | 本机搭好可放炉的扩建房与箱堆后触发一次。可能早于或晚于任务帧。先尝试搬动，尚未就绪时再订阅，清场时从原实例退订 |
+| `bool MoveAnnexOven(GameGoal goal, Action<Transform, Vector3, Quaternion> move)` | 核实箱堆和原件后，依次为储藏室炉体根、插头、插座调用 `move`。参数依次为原件根、目标世界坐标和相对旋转。校验失败返回 `false`，不调用回调。用 `goal` 区分双炉任务的地点行 |
+
+[Rooms](../extensions/RatLab.Rooms/NativeOvenMove.cs) 负责确定落点和验证原件，[Advanced](../src/RatLab.Advanced/Restaurant.cs) 通过自己的移动回调保存原姿态、搬动和复位。仅搬运成功后才设置[布局标志 `0x1000`](protocol.md#餐厅摆位与微波炉)。`RoomName(Location.StorageRoom)` 仍指原储藏室，其他任务的地点不会随微波炉改变。
+
+`Restoring` 是本机无参数事件。客机准备重排原件前，以及各端复位重排或撤下储藏室扩建时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 通知订阅者先撤回依附于这些原件的调整。地图确认和进阶首帧可能先后互换。即使布局仍为 0，Advanced 成功应用非零任务方案或法阵后也会订阅。收到通知后调用 `Restaurant.Apply(0)`，从原实例退订，清空本次换位和缓存。若任务帧先到，后续有效帧可再按重排后的实际家具摆放。通知只负责清理，不能用它重抽目标或修改其他插件的预设。
 
 ## 抓取与挣脱
 
@@ -103,7 +113,7 @@ v32 为该接口增加 `string RoomName(Location location)`。实现接口的插
 | `Capture.BlockGrabs(chef, seconds)` | 开启保护后暂停该厨师的新抓取。不会放下已有目标，较短的请求也不会缩短禁抓时间 |
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
-原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
+原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。傀儡师的替身被抓时，厨师仍抱着替身。脱身加速由 [Puppet](../src/RatLab.Advanced/Puppet.cs) 仅发给傀儡师本人，不调用 `Capture.TryEscape`。
 
 ## 查询开局模块
 
