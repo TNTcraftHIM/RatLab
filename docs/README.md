@@ -11,6 +11,8 @@
 
 ## 当前工作的归属
 
+- [RatLabTheory](../RatLabTheory/README.md) 维护跨学科白皮书、纸上实验和试玩卡。判断一个设计想改善什么，用[项目原则](whitepaper.md)。查玩家今天能用的规则，用[对抗手册](design.md)。
+
 - [职业评分与对照](research/role-estimates/README.md)按 3、7、15 鼠比较已上线的角色，附可复算的输入和离线盲评页。与[单次效果上限](roles.md)分别使用。
 
 - [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)、[脚印分析](research/track-design.md)和[放逐](research/banishment.md)是独立的设计对照，均未在当前联机包启用。
