@@ -1,6 +1,6 @@
 # 餐厅扩建、桌间隔断与两种地图挑战
 
-全员按[安装说明](安装说明.txt)使用同一份 v27 六插件包。大厅按 **F8 → 模组状态** 核对六个插件和成员报告。当前版本为 `0.0.27`，[地图频道](../../docs/protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.27`。房主与客机一起更新。游戏版本相同也不能混用不同的地图插件包。
+全员按[安装说明](安装说明.txt)使用同一份 v28 六插件包。大厅按 **F8 → 模组状态** 核对六个插件和成员报告。当前版本为 `0.0.28`，[地图频道](../../docs/protocol.md#地图扩展联机)为 `ratlab.rooms.7.0.0.28`。房主与客机一起更新。游戏版本相同也不能混用不同的地图插件包。
 
 房主选原餐厅、真人单厨对抗。在大厅按 **F8 → 地图与房间 → 对局类型**，再用下方的选项挑房间或地图。人数包含厨师。客机跟随房主，自己的预设仅在自己开房时生效。
 
@@ -48,7 +48,7 @@
 ## 升级与回退
 
 - `ratlab.rooms.cfg` 继续使用 `[Match]` 下的配置。`Mode = 0` 是原版餐厅且关闭扩建，`1` 是原版餐厅且扩建，`2` 是自定义地图挑战，`3` 是原房重组挑战。菜单中的三项顺序与配置编号不同。`Screen` 独立保存，旧配置没有这一项时默认为 0。由挑战切回原版餐厅时，扩建默认关闭，隔断沿用原值。
-- 已装好 v26，无论之前用完整包还是更新包，都能直接用 `RatLab-v27-WithMaps-Update.zip` 升级。原有房型和隔断设置保留。`Room = 0` 仍只抽 1～5，传菜间需手选。
+- 已装好 v26 或 v27，无论之前用完整包还是更新包，都能直接用 `RatLab-v28-WithMaps-Update.zip` 升级。原有房型和隔断设置保留。`Room = 0` 仍只抽 1～5，传菜间需手选。
 - `ratlab.advanced.cfg` 的 `[Match] Enabled` 控制职业对抗，`Tasks` 控制原版任务增强。旧配置没有 `Tasks` 时，[首次绑定](../../src/RatLab.Advanced/Settings/HostOptions.cs)继承 `Enabled` 的值。以后独立保存。升级后请分别核对这两个开关。
 - 人数或主题不符、过场未载齐或地图确认不齐时保留原版餐厅。职业和任务仍按餐厅预设与[同版报告](../../docs/design.md#大厅房规与模组状态)执行。地图已确定后建图失败，或等待建图确认期间换人、超时，会请求整房返厅。地图局中途不能加入，不授予 Steam 成就或帽子。
 - 若房主自带图无效，正常加载会保留原餐厅。在此期间强制返厅时，插件会检查并清理本局加载画面。这项处理只涵盖当前这次过场。
@@ -115,7 +115,7 @@ dotnet run --project extensions/RatLab.Rooms/tests -c Release
 node extensions/RatLab.Rooms/Editor/verify-room-editor.cjs extensions/RatLab.Rooms/Layouts/Quayside.room
 ~~~
 
-`-Maps` 另出 `RatLab-v27-WithMaps.zip`（含加载器和六个插件）、`RatLab-v27-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
+`-Maps` 另出 `RatLab-v28-WithMaps.zip`（含加载器和六个插件）、`RatLab-v28-WithMaps-Update.zip`（六个插件）与 `RatLab-Maps.zip`（仅两个地图插件）。更新包只覆盖对应 DLL。退出游戏后移出 `RatLab.Rooms.dll` 和 `RatLab.MapLoader.dll` 就能撤回地图扩展。不要把练习 DLL 放入联机目录。
 
 [RoomsPair](../../tests/RatLab.RoomsPair/README.md) 用于核对两端是否同图、任务计分、地点标注和返厅复位。[练习自检](../Practice/README.md) 另查路线、鼠洞、跳跃和交互。v25 及更早版本的结果未覆盖传菜间。请复核厨房鼠洞双向通行、普通与节日两种主题、搭配桌间隔断时的路线及四种职业与任务组合。同机双端测试也不能证明跨电脑 Steam 对局或多人房表现。具体覆盖以[验证记录](../../docs/verification.md)为准。
 

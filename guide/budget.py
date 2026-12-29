@@ -142,8 +142,8 @@ def check_cases(move, positive):
         if (len(results & {"free", "drop", "redirect", "shield", "recruit"}) > 1 or
                 len(results & {"glide", "climb", "kick"}) > 1):
             raise ValueError(f"Mutually exclusive results in {name} / {label}")
-        if name == "hunter.hunt" and "push" in results and "trail" not in results:
-            raise ValueError(f"Following requires a visible trail: {name} / {label}")
+        if name == "hunter.hunt" and results & {"push", "point"} and "trail" not in results:
+            raise ValueError(f"Following and analysis require a trail: {name} / {label}")
         if name == "cloak.hide" and "push" in results and "conceal" not in results:
             raise ValueError(f"Faster movement requires full concealment: {name} / {label}")
         if "root" in results and ("point" not in results or case.get("noRisk")):
@@ -241,7 +241,7 @@ def validate(roles, ideas, effects=None):
     for role in roles:
         key = role["id"]
         moves = role.get("moves")
-        expected_moves = 2 if key == "fighter" else 1
+        expected_moves = 2 if key in {"fighter", "scout"} else 1
         if key in seen or not isinstance(moves, list) or len(moves) != expected_moves:
             raise ValueError(f"Duplicate role or wrong move count: {key}")
         seen.add(key)
@@ -273,8 +273,8 @@ def validate(roles, ideas, effects=None):
                 raise ValueError(f"Invalid budget: {name}")
             if frequency.setdefault(resource, budget["F"]) != budget["F"]:
                 raise ValueError(f"Conflicting frequency for shared timer: {resource}")
-    if not {"fighter.stamina", "fighter.escape", "wildcard"} <= seen:
-        raise ValueError("Missing a fighter action or wildcard in the comparison")
+    if not {"fighter.stamina", "fighter.escape", "scout.scan", "scout.alert", "wildcard"} <= seen:
+        raise ValueError("Missing a fighter or scout action or wildcard in the comparison")
     if types.keys() != referenced:
         raise ValueError(f"Unreferenced effect types: {types.keys() - referenced}")
 

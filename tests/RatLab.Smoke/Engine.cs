@@ -37,6 +37,11 @@ public static class UiProbe
     public static bool Gliding;
     public static bool Following;
     public static float TrailSeconds;
+    public static RatController AimedPrint;
+    public static bool AnalysisUsed;
+    public static int Analyses, MissedPrints;
+    public static UnityEngine.GameObject HuntMarker;
+    public static readonly List<(ulong Actor, UnityEngine.Vector3 Point, double Until)> HuntMarks = new();
     public static bool KitchenRunning { get => TaskScene.Kitchen.IsOnVar.Value; set => TaskScene.Kitchen.IsOnVar.Value = value; }
     public static bool StorageRunning { get => TaskScene.Storage.IsOnVar.Value; set => TaskScene.Storage.IsOnVar.Value = value; }
     public static int TaskProgress;
@@ -45,7 +50,8 @@ public static class UiProbe
     public static int Style, Sequence, Decoys, Doubles, Moves;
     public static int CageNotices, LastCageSite;
     public static Func<ulong, double, bool> Hidden;
-    public static Func<float, float, float, (float X, float Z, float Yaw)> Reflect;
+    public static Func<double, bool> DecoyActive;
+    public static UnityEngine.Transform[] DecoyAnchors;
     public static Action<int[], int[]> AssignDrill;
     public static Action<ulong, ulong> NotifySwap;
     public static int SwapNotices;
@@ -80,16 +86,26 @@ public static class UiProbe
 
 namespace BepInEx.Configuration
 {
-    public class ConfigEntry<T> { public T Value; }
+    public class ConfigEntry<T> { public T Value, DefaultValue; }
     public class ConfigDescription { public ConfigDescription(string description, object constraint) { } }
     public class AcceptableValueRange<T> { public AcceptableValueRange(T min, T max) { } }
     public class ConfigFile
     {
         public Dictionary<(string Section, string Key), object> Items = new();
         public Dictionary<(string Section, string Key), object> Saved = new();
+        // A second reader sees the same saved file without registering keys on the plugin's live settings.
+        public ConfigFile ConfigFilePath => this;
+        public bool SaveOnConfigSet = true;
+        public ConfigFile() { }
+        public ConfigFile(ConfigFile source, bool saveOnInit) => Saved = source.Saved;
+
         public ConfigEntry<T> Bind<T>(string category, string key, T initial, object meta)
         {
-            var c = new ConfigEntry<T> { Value = Saved.TryGetValue((category, key), out var stored) ? (T)stored : initial };
+            var c = new ConfigEntry<T>
+            {
+                DefaultValue = initial,
+                Value = Saved.TryGetValue((category, key), out var stored) ? (T)stored : initial
+            };
             Items.Add((category, key), c);
             return c;
         }
@@ -168,6 +184,12 @@ namespace UnityEngine
     public struct Quaternion
     {
         public static Quaternion identity => default;
+        public static Quaternion LookRotation(Vector3 forward, Vector3 up)
+        {
+            if (forward.y != 0 || up != Vector3.up)
+                throw new NotSupportedException("The decoy fixture uses a level floor and upright bodies.");
+            return Euler(0, (float)(Math.Atan2(forward.x, forward.z) * 180 / Math.PI), 0);
+        }
         private double _pitch, _yaw, _roll;
         private bool _inverse;
 
@@ -226,6 +248,10 @@ namespace UnityEngine
     public struct Ray { public Vector3 origin, direction; }
     public class Transform : Object
     {
+        public GameObject gameObject;
+        public Vector3 up => rotation * Vector3.up;
+        public Vector3 lossyScale => localScale;
+        public void SetParent(Transform owner, bool worldPositionStays) => parent = owner;
         public Transform parent;
         public string name;
         public Vector3 position, localPosition, eulerAngles, localScale, forward = new(0, 0, 1), right = new(1);
@@ -282,8 +308,8 @@ namespace UnityEngine
     }
     public class GameObject : Object
     {
-        public GameObject(string name = null) { }
-        public Transform transform = new();
+        public GameObject(string name = null) => transform = new Transform { gameObject = this, name = name };
+        public Transform transform;
         public void SetActive(bool active) => activeSelf = activeInHierarchy = active;
         public T AddComponent<T>() where T : new() => new T();
         public bool activeSelf = true;

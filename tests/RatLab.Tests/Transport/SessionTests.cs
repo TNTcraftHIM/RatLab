@@ -106,7 +106,7 @@ public class SessionTests : IDisposable
         Assert.Equal(Encode(first, Match), sent.Bytes);
         byte[] defaults =
         {
-            30, 2, 35, 22, 45, 4, 10, 18, 6,
+            30, 3, 35, 30, 45, 4, 10, 18, 6,
             4, 12, 6, 16, 10, 3, 90, 20, 15,
             30, 26, 22, 10, 18, 15, 5, 20, 60,
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15
@@ -1021,21 +1021,27 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
-    public void BothListenStagesRoundTripThroughTheExistingCueAndDeadlineFields()
+    public void ListeningAndFollowUpRoundTripThroughTheExistingCueAndDeadlineFields()
     {
         StartHostRound();
+        var listening = Match with { Cue = Cue.Listening, CueUntil = 21.5, Sequence = 1 };
         var warning = Match with { Cue = Cue.FollowWindup, CueUntil = 22.5, Sequence = 2 };
         var rooted = warning with { Cue = Cue.Rooted, CueUntil = 23.125 };
+        Session.Send(7, listening);
         Session.Send(7, warning);
         Session.Send(7, rooted);
-        Assert.Equal(2, Bus.Sent.Count);
-        Assert.Equal(6, BitConverter.ToInt32(Bus.Sent[0].Bytes, 44));
-        Assert.Equal(7, BitConverter.ToInt32(Bus.Sent[1].Bytes, 44));
-        Assert.Equal(23.125, BitConverter.ToDouble(Bus.Sent[1].Bytes, 64));
+        Assert.Equal(3, Bus.Sent.Count);
+        Assert.Equal(10, BitConverter.ToInt32(Bus.Sent[0].Bytes, 44));
+        Assert.Equal(21.5, BitConverter.ToDouble(Bus.Sent[0].Bytes, 64));
+        Assert.Equal(6, BitConverter.ToInt32(Bus.Sent[1].Bytes, 44));
+        Assert.Equal(7, BitConverter.ToInt32(Bus.Sent[2].Bytes, 44));
+        Assert.Equal(23.125, BitConverter.ToDouble(Bus.Sent[2].Bytes, 64));
         ReconnectAsClient();
+        Bus.Inject(0, Bus.Sent[0].Bytes, PreviousChannel);
+        Assert.Empty(LocalView.Received);
         foreach (var packet in Bus.Sent)
             Bus.Inject(0, packet.Bytes);
-        Assert.Equal(new[] { warning, rooted }, LocalView.Received);
+        Assert.Equal(new[] { listening, warning, rooted }, LocalView.Received);
     }
 
     [Fact]
@@ -1057,7 +1063,7 @@ public class SessionTests : IDisposable
             Match with { TrapMeters = -.5f }, Match with { TrapMeters = 12.01f },
             Match with { TrapMeters = float.NaN }, Match with { TrapMeters = float.PositiveInfinity },
             Match with { HuntTier = 32 }, Match with { HuntUntil = double.NaN },
-            Match with { Cue = (Cue)10 }, Match with { Cue = (Cue)(-1) },
+            Match with { Cue = (Cue)11 }, Match with { Cue = (Cue)(-1) },
             Match with { Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },
             Match with { Job = Job.Chef, Style = ChefStyle.Shepherd, Cue = Cue.MoleDown },
             Match with { Job = Job.Chef, Style = ChefStyle.Listen, Cue = Cue.MoleDown, MoleOwnerPlusOne = 3 },
@@ -1875,7 +1881,7 @@ public class SessionTests : IDisposable
         {
             Assert.Equal(NetworkManager.ServerClientId, packet.Id);
             Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
-            Assert.Equal("ratlab.advanced.v27", packet.Channel);
+            Assert.Equal("ratlab.advanced.v28", packet.Channel);
             Assert.Equal(45, packet.Bytes.Length);
         });
         Assert.Equal(0, Bus.Sent[0].Bytes[36]);

@@ -1,36 +1,49 @@
 using System.Collections.Generic;
+using RatLab.API;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>全图预警时锁定自由鼠名单，结算时只向敲锅者发送每只命中鼠的位置快照。</summary>
+/// <summary>预警名单中的每只鼠在首次响起脚步时标记一次。第二声仅复核听见过的身体。</summary>
 internal static class Listening
 {
     private static readonly HashSet<ulong> Warned = new();
     private static readonly HashSet<ulong> Detected = new();
     private static Listen _clock = new();
-    private static ulong _listener;
+    private static ChefController _listener;
+    private static ulong _owner;
     private static Vector3 _mark;
     public static bool Repeated => _clock.Follow;
 
     public static void Reset()
     {
-        Warned.Clear();
-        Detected.Clear();
+        ClearTargets();
         _clock = new Listen();
     }
 
+    private static void ClearTargets()
+    {
+        _listener = null;
+        _owner = 0;
+        _mark = default;
+        Warned.Clear();
+        Detected.Clear();
+    }
+
+    private static bool Eligible(RatController rat) =>
+        RatStatus.CanLocate(rat) && rat.CharacterController && RatStatus.CurrentBody(rat);
+
     public static bool Begin(ChefController chef)
     {
-        if (!_clock.TryBegin(chef.NetworkManager.ServerTime.Time))
+        if (chef.IsHoldingItem || !_clock.TryBegin(chef.NetworkManager.ServerTime.Time))
             return false;
 
-        _listener = chef.OwnerClientId;
-        Detected.Clear();
-        Warned.Clear();
+        ClearTargets();
+        _listener = chef;
+        _owner = chef.OwnerClientId;
         foreach (var rat in GameManager.instance.RatControllers)
         {
-            if (RatStatus.CanLocate(rat))
+            if (Eligible(rat))
                 Warned.Add(rat.NetworkObjectId);
         }
         return true;
@@ -38,7 +51,7 @@ internal static class Listening
 
     public static bool Follow(ChefController chef, double now)
     {
-        if (chef.OwnerClientId != _listener || chef.IsHoldingItem || Detected.Count == 0 ||
+        if (chef != _listener || chef.OwnerClientId != _owner || chef.IsHoldingItem || Detected.Count == 0 ||
             !_clock.TryBegin(now, true))
             return false;
 
@@ -51,69 +64,77 @@ internal static class Listening
 
     public static bool Resolve()
     {
-        var game = GameManager.instance;
-        if (!_clock.TryResolve(game.NetworkManager.ServerTime.Time))
+        if (_listener is null)
             return false;
+        var game = GameManager.instance;
+        double now = game.NetworkManager.ServerTime.Time;
+        if (!_listener || !_listener.IsSpawned || (!game.InTestModeVar.Value && Round.ControlledPlayer(_owner) != _listener))
+        {
+            _clock.Cancel();
+            ClearTargets();
+            return true;
+        }
+        if (!_clock.Pending)
+        {
+            if (_clock.Expired(now, Detected.Count > 0))
+                ClearTargets();
+            return false;
+        }
 
+        bool changed = _clock.Advance(now);
+        bool sample = _clock.Stage == Cue.Listening || (_clock.Follow && changed);
+        if (!sample || Warned.Count == Detected.Count)
+            return changed;
         foreach (var rat in game.RatControllers)
         {
-            if (!RatStatus.CanLocate(rat) || !Warned.Contains(rat.NetworkObjectId))
+            if (!rat || !Warned.Contains(rat.NetworkObjectId) || Detected.Contains(rat.NetworkObjectId) || !Eligible(rat))
                 continue;
-            var velocity = rat.SyncedVelocity.Value;
-            if ((!_clock.Follow && !Listen.Audible(velocity.x, velocity.z)) || !Detected.Add(rat.NetworkObjectId))
-                continue;
+            if (!_clock.Follow)
+            {
+                var velocity = rat.SyncedVelocity.Value;
+                if (!Listen.Footstep(rat.IsGroundedVar.Value, velocity.x, velocity.z))
+                    continue;
+            }
 
-            // 首个标记随个人状态刷新，其余标记只在结算时单发一次，共用到期时间。
+            changed = true;
+            Detected.Add(rat.NetworkObjectId);
+            // 首声命中时刻各不相同，逐个单发快照。第二声仍随定身帧发送首个位置。
             Vector3 point = rat.CharacterController.transform.position;
-            if (Detected.Count == 1)
+            if (_clock.Follow && Detected.Count == 1)
                 _mark = point;
             else
                 Session.Emit(new Cast
                 {
                     Kind = EffectKind.Echo,
                     Actor = rat.NetworkObjectId,
-                    Start = _clock.Until,
+                    Start = _clock.Follow ? _clock.Until : now + Listen.MarkerSeconds,
                     X = point.x,
                     Y = point.y,
                     Z = point.z
-                }, _listener);
+                }, _owner);
         }
-        return true;
+        return changed;
     }
 
     public static void Write(PlayerController player, ref Frame frame)
     {
         bool chef = player is ChefController;
-        if (chef ? player.OwnerClientId != _listener : !Warned.Contains(player.NetworkObjectId))
+        if (chef ? player != _listener || player.OwnerClientId != _owner : !Warned.Contains(player.NetworkObjectId))
             return;
 
         bool hit = chef ? Detected.Count > 0 : Detected.Contains(player.NetworkObjectId);
-        double until = _clock.Until;
-        if (!_clock.Pending && hit)
-        {
-            if (!_clock.Follow)
-                until = _clock.FollowUntil;
-            else if (!chef)
-                until = _clock.RootUntil;
-        }
+        var (cue, until) = _clock.Feedback(chef, hit);
         if (until <= player.NetworkManager.ServerTime.Time)
             return;
 
         frame.Sequence = _clock.Sequence;
         frame.CueUntil = until;
-        if (_clock.Pending)
-            frame.Cue = _clock.Follow ? Cue.FollowWindup : Cue.Windup;
-        else if (!hit)
-            frame.Cue = chef ? Cue.Miss : Cue.Quiet;
-        else
+        frame.Cue = cue;
+        if (chef && cue == Cue.Rooted)
         {
-            frame.Cue = _clock.Follow ? Cue.Rooted : chef ? Cue.Heard : Cue.Detected;
-            if (chef)
-            {
-                frame.X = _mark.x;
-                frame.Y = _mark.y;
-                frame.Z = _mark.z;
-            }
+            frame.X = _mark.x;
+            frame.Y = _mark.y;
+            frame.Z = _mark.z;
         }
     }
 }

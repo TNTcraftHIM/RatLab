@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v27");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v28");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.27");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.28");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)

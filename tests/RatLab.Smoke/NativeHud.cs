@@ -3,6 +3,15 @@ using Unity.Netcode;
 
 namespace RatLab.Advanced;
 
+internal static class HudArt
+{
+    public static void DestroyOwned(AlertMessageElement marker)
+    {
+        if (marker && UiProbe.HuntMarker == marker.gameObject)
+            UiProbe.HuntMarker = null;
+    }
+}
+
 // Only synthesize a single button press. The real choice logic decides when input is allowed.
 internal static class ChefChoiceHud
 {
@@ -23,6 +32,15 @@ internal static class NativeHud
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";
     public static void Denied() => UiProbe.Denials++;
+    internal static void AnalysisMissed() => UiProbe.MissedPrints++;
+    internal static void AnalysisStarted() => UiProbe.Analyses++;
+    internal static AlertMessageElement HuntMarker(Cast cast)
+    {
+        var marker = new AlertMessageElement { WorldPos = new UnityEngine.Vector3(cast.X, cast.Y, cast.Z) };
+        UiProbe.HuntMarks.Add((cast.Actor, marker.WorldPos, cast.Start));
+        UiProbe.HuntMarker = marker.gameObject;
+        return marker;
+    }
     internal static void DuelMiss() => UiProbe.DuelMisses++;
     public static void Say(string text, float duration = 2) => UiProbe.Message = text;
     public static void MoleMark(Cast cast) =>
@@ -40,6 +58,7 @@ internal static class NativeHud
         packet.WriteValueSafe(Session.Epoch);
         packet.WriteValueSafe(in state);
         UiProbe.LocalFrame = packet.Data;
+        UiProbe.AnalysisUsed = Hunt.Analyzed;
         UiProbe.Gliding = Movement.Gliding;
         UiProbe.Style = (int)state.Style;
         UiProbe.TaskProgress = state.TaskProgress;

@@ -64,6 +64,13 @@ internal static partial class Scenarios
             Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
+            Require(hud["action.analyze"] == "Analyze track" && intro.Format("style.hunter.tip", "RT").Contains("RT") &&
+                intro.Format("job.trickster", "F").Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
+                intro.Format("job.scout", "F").Contains("nearest task"),
+                "English covers the second hunt input, six decoys and both scout abilities");
+            Require(hud.Format("listen.warn-rat", 1.8).Contains("can move") && hud.Format("listen.rat", 1.5).Contains("Stay still") &&
+                hud["listen.exposed"].Contains("after listening") && hud.Format("chef.listen", 1.8, 1.5).Contains("1.5"),
+                "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
                 intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
@@ -76,6 +83,13 @@ internal static partial class Scenarios
                 hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
                 hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
+            Require(hud["action.analyze"] == "分析脚印" && intro.Format("style.hunter.tip", "RT").Contains("RT") &&
+                intro.Format("job.trickster", "F").Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
+                intro.Format("job.scout", "F").Contains("最近的任务"),
+                "the Chinese lesson names the passive separately from the scout's nearest-task scan");
+            Require(hud.Format("listen.warn-rat", 1.8).Contains("还能走") && hud.Format("listen.rat", 1.5).Contains("别动") &&
+                hud["listen.exposed"].Contains("监听结束后") && hud.Format("chef.listen", 1.8, 1.5).Contains("1.5"),
+                "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 hud["shepherd.vacant"].Contains("复活前") && hud["round.recruited"].Contains("策反成功"),
                 "the same notices follow a language change without exposing the replacement's name");
@@ -155,6 +169,10 @@ internal static partial class Scenarios
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
+        OpenFeature("Scout");
+        Require(UiProbe.Notes.Contains(settings["job.scout.alert"]) && UiProbe.Steps.Count == 3,
+            "the scout page explains passive visibility while retaining just the three active scan controls");
+        BackToPage("Rat Roles");
         OpenFeature("Puppeteer");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&
             UiProbe.Steps["Disguise cost (%)"] == 5 && UiProbe.Scales["Fullness drain (%/s)"] == 10 &&
@@ -201,7 +219,8 @@ internal static partial class Scenarios
             "Shepherd describes both fixed rules without a reset");
         BackToPage("Chef Styles");
         OpenFeature("Hunter");
-        Require(UiProbe.Notes.Contains(settings["chef.hunter"]) && UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
+        Require(UiProbe.Notes.Contains(settings["chef.hunter"]) && UiProbe.Notes.Contains(settings["chef.hunter.analysis"]) &&
+            UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
             UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Drain per rat (%)"] == 15 &&
             Draw("Trail speed (%)+") && Skill(nameof(Tuning.HuntSpeed)).Value == 26,
             "the Hunter page distinguishes the duration, actual drain and trail bonus");

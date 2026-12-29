@@ -23,7 +23,7 @@ internal static class DecoyBurst
         Tick();
         if (View || !rat || !rat.IsControlled || !RatStatus.CanLocate(rat) || rat.HeldObject ||
             !rat.IsGroundedOrClimbing || !rat.AllVisuals.gameObject.activeInHierarchy ||
-            !MirrorGround.Floor(rat.CharacterController.transform.position, out var floor))
+            !FieldEffects.Floor(rat.CharacterController.transform.position, out var floor))
             return false;
         var group = new GameObject("RatLab Rat").AddComponent<DecoyBurstView>();
         if (group.StartRun(rat, floor.point, rat.FirstPersonCameraPosition.eulerAngles.y))

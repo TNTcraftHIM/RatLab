@@ -188,13 +188,19 @@ internal static partial class Scenarios
             hiding.WispActorPlusOne == 1 && Last(Runner).HiddenUntil == 0 && Last(Runner).WispActorPlusOne == 0,
             "breath still identifies the chef independently of the Wisp in the same private frame");
         Runner.SyncedVelocity.Value = new Vector3(.75f);
+        int before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
         Tick((float)Last(Chef).CueUntil + .125f);
-        var heard = Snapshot(Chef);
-        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).WispActorPlusOne == 1 &&
-            Last(Chef).Cue == Cue.Heard && Last(Runner).Cue == Cue.Detected,
-            "a partially transparent Wisp remains detectable by the chef's first strike");
+        var echo = Effects(before, EffectKind.Echo).Single();
+        Require(Last(Chef).HiddenUntil == 0 && Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Listening &&
+            Last(Runner).Cue == Cue.Detected && echo.Id == Chef.OwnerClientId && echo.Cast.Actor == Runner.NetworkObjectId &&
+            echo.Cast.Start == Time.time + 1.5, "listening breaks breath and detects a moving Wisp with body ID zero");
         Runner.SyncedVelocity.Value = Vector3.zero;
+        Tick((float)Last(Chef).CueUntil + .125f);
+        var heard = Snapshot(Chef);
+        Require(Last(Chef).WispActorPlusOne == 1 && Last(Chef).Cue == Cue.Heard && NoMark(Last(Chef)) &&
+            Last(Runner).Cue == Cue.Detected && Effects(before, EffectKind.Echo).Length == 1,
+            "fading back to stillness preserves the Wisp hit without a second position");
         AsGuest(Chef, messages =>
         {
             Require(UiProbe.WispRat == Runner && UiProbe.WispChef == Chef && Almost(UiProbe.WispOpacity, .1f),

@@ -1,4 +1,5 @@
 using RatLab.API;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -9,6 +10,14 @@ internal static class Hunt
     public static double Until { get; private set; }
     public static byte Tier { get; private set; }
     public static bool OnTrail { get; private set; }
+    internal static bool Analyzed { get; private set; }
+    private static ChefController _viewer;
+    private static (ChefController Chef, double Until, int Frame) _request;
+    private static (uint Epoch, double Until) _used;
+    private static HuntSource _source;
+    private static AlertMessageElement _marker;
+    private static double _started, _expires;
+    private static int _next;
 
     public static bool Begin(ChefController chef)
     {
@@ -46,7 +55,7 @@ internal static class Hunt
         Tier = Count(game);
         if (Tier > 0 && !game.InTestModeVar.Value && game.HungerTimeVar.Value > 0)
         {
-            float spent = UnityEngine.Time.deltaTime / game.HungerTimeVar.Value;
+            float spent = Time.deltaTime / game.HungerTimeVar.Value;
             foreach (var rat in game.RatControllers)
                 if (RatStatus.CurrentBody(rat, true) && !rat.IsInCage() && !Shepherd.IsMole(Plugin.Seat(rat)) &&
                     rat.RatStateVar.Value != RatController.RatState.Dead && rat.HungerAmountVar.Value > 0)
@@ -61,21 +70,99 @@ internal static class Hunt
         frame.HuntTier = Tier;
     }
 
+    // 冲刺键在 Update 读取。等本帧镜头转完、脚印画好后再选一次，不向房主重复申请发动。
+    internal static void Analyze(ChefController chef, in Frame frame)
+    {
+        if (!chef.IsOwner || chef.IsBotVar.Value || chef.IsHoldingItem || _used == (Session.Epoch, frame.HuntUntil))
+        {
+            NativeHud.Denied();
+            return;
+        }
+        _request = (chef, frame.HuntUntil, Time.frameCount);
+    }
+
     public static void Draw(ChefController chef, in Frame frame)
     {
-        if (!chef || frame.Style != ChefStyle.Hunter || frame.Job != Job.Chef ||
-            frame.Actor != chef.NetworkObjectId)
+        var request = _request;
+        _request = default;
+        if (!chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || chef.IsBotVar.Value ||
+            frame.Style != ChefStyle.Hunter || frame.Job != Job.Chef || frame.Actor != chef.NetworkObjectId)
         {
-            if (OnTrail || _view)
+            if (_viewer is not null)
                 ClearView();
             return;
         }
-        _view = true;
-        bool active = frame.HuntUntil > chef.NetworkManager.ServerTime.Time;
+
+        double now = chef.NetworkManager.ServerTime.Time;
+        bool active = frame.HuntUntil > now;
+        Analyzed = active && _used == (Session.Epoch, frame.HuntUntil);
+        if (!Analyzed || _viewer != chef)
+            StopReports();
+        _viewer = chef;
         OnTrail = TrailView.Tick(chef, active, HuntRules.TrackSeconds(frame.HuntTier)) && !chef.IsHoldingItem;
+        if (!active)
+            return;
+
+        if (!Analyzed && request == (chef, frame.HuntUntil, Time.frameCount) &&
+            !chef.IsHoldingItem && chef.CanControlCharacter())
+        {
+            var rat = TrailView.Aimed;
+            var source = rat ? new HuntSource(rat) : default;
+            if (!source.Current || !HuntSource.Detectable(rat))
+            {
+                NativeHud.AnalysisMissed();
+                return;
+            }
+            _source = source;
+            _used = (Session.Epoch, frame.HuntUntil);
+            Analyzed = true;
+            _started = now;
+            _next = 0;
+            NativeHud.AnalysisStarted();
+        }
+        if (_source.Body is not null)
+            Report(now, frame.HuntUntil);
     }
 
-    private static bool _view;
+    private static void Report(double now, double huntUntil)
+    {
+        if (!_source.Current || (_next == TrailRules.ReportCount && now >= _expires))
+        {
+            StopReports();
+            return;
+        }
+        if (_marker && now >= _expires)
+            ClearMarker();
+        if (!TrailRules.TryReport(_started, now, huntUntil, ref _next, out double until))
+            return;
+
+        // 暂时躲藏或钻管道只跳过这一拍。每次只取一次物理身体的位置，之后不随鼠移动。
+        _expires = until;
+        var rat = _source.Body;
+        if (!HuntSource.Detectable(rat))
+            return;
+        var point = rat.CharacterController.transform.position;
+        _marker = NativeHud.HuntMarker(new Cast
+        {
+            Actor = _source.Actor,
+            Start = until,
+            X = point.x,
+            Y = point.y,
+            Z = point.z
+        });
+    }
+
+    private static void ClearMarker()
+    {
+        HudArt.DestroyOwned(_marker);
+        _marker = null;
+    }
+
+    private static void StopReports()
+    {
+        _source = default;
+        ClearMarker();
+    }
 
     public static int Boost(ChefController chef) =>
         OnTrail && LocalView.TryGetState(chef, out var frame) && frame.Style == ChefStyle.Hunter &&
@@ -94,7 +181,11 @@ internal static class Hunt
 
     public static void ClearView()
     {
-        OnTrail = _view = false;
+        // 客机短暂丢失个人帧后可能又收到同一次追猎。撤掉画面和后续报点，保留已用记录。
+        OnTrail = Analyzed = false;
+        _viewer = null;
+        _request = default;
+        StopReports();
         TrailView.Reset();
     }
 
@@ -103,6 +194,7 @@ internal static class Hunt
         _chef = null;
         Tier = 0;
         Until = 0;
+        _used = default;
         ClearView();
     }
 }

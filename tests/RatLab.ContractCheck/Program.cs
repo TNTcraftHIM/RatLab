@@ -119,6 +119,7 @@ foreach (var item in expected)
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
+        CheckRoleEffects(module);
         CheckMoleFood(patches);
         CheckPoisonAlarm(patches);
         CheckSentry(game.MainModule, module);
@@ -963,6 +964,33 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     Calls(effects, "System.Void RatLab.Advanced.NativeHud::MoleMark(RatLab.Advanced.Cast)", hasThis: false);
 }
 
+static void CheckRoleEffects(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+
+    // 真鼠起点只广播一次，收件端负责生成和更新整组假身。
+    var start = Method("FieldEffects", "TryDecoy");
+    var ready = Calls(start, Method("DecoyGroup", "CanStart").FullName, hasThis: false)[0];
+    var emit = Method("Session", "Emit").FullName;
+    Require(ready.Offset < Calls(start, emit, hasThis: false)[0].Offset,
+        "Check a valid decoy route before broadcasting the group.");
+    foreach (string phase in new[] { "Play", "LateUpdate" })
+        Calls(Method("FieldEffects", phase), Method("DecoyGroup", "Follow").FullName);
+
+    var listen = Method("Listening", "Resolve");
+    Calls(listen, Method("Listen", "Footstep").FullName, hasThis: false);
+    Calls(listen, emit, hasThis: false);
+
+    // 分析和警觉只在拥有端显示。再次按追猎键不能向房主重复申请主技能。
+    var analyze = Calls(Method("LocalView", "ActionPressed"), Method("Hunt", "Analyze").FullName, hasThis: false)[0];
+    Require(analyze.Next?.OpCode.Code == Code.Ldc_I4_0 && analyze.Next.Next?.OpCode.Code == Code.Ret,
+        "A local footprint analysis must consume the press.");
+    Calls(Method("Hunt", "Report"), Method("NativeHud", "HuntMarker").FullName, hasThis: false);
+    Calls(Method("NativeHud", "Draw"), Method("ScoutAlert", "Draw").FullName, hasThis: false);
+    Calls(Method("ScoutAlert", "Draw"), Method("LocalView", "FullyHidden").FullName, hasThis: false);
+}
+
 static void CheckChefChoice(ModuleDefinition plugin)
 {
     var styles = plugin.GetType("RatLab.Advanced.ChefStyle").Fields;
@@ -1363,9 +1391,13 @@ static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
     Require(!tick.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference f &&
         f.DeclaringType.FullName == "RatLab.Advanced.Cast" && f.Name is "X" or "Y" or "Z"),
         "The sentry event may identify its decoy but must not send a rat position.");
-    Calls(visible, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
-    Calls(visible, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
-        "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    var alert = plugin.GetType("RatLab.Advanced.ScoutAlert").Methods.Single(m => m.Name == "Visible");
+    foreach (var sight in new[] { visible, alert })
+    {
+        Calls(sight, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
+        Calls(sight, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+            "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
+    }
     var play = plugin.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
     Calls(play, "System.Void RatLab.Advanced.Sentry::Watch(ChefController,UnityEngine.Transform,System.Double)", hasThis: false);
     var eyes = Calls(play, "System.Void RatLab.Advanced.StandIn::Alert(UnityEngine.Transform,ChefController)", hasThis: false)[0];

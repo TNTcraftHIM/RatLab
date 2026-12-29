@@ -7,9 +7,9 @@ namespace RatLab.Advanced;
 internal struct Tuning
 {
     public byte TricksterCd;
-    public byte Boost;
+    public byte SixDecoyBoostSeconds;
     public byte Acceleration;
-    public byte DecoyTenths;
+    public byte SixDecoyTenths;
     public byte FighterCd;
     public byte Stamina;
     public byte FighterTugs;
@@ -58,9 +58,9 @@ internal struct Tuning
     public static Tuning Defaults => new()
     {
         TricksterCd = 30,
-        Boost = 2,
+        SixDecoyBoostSeconds = 3,
         Acceleration = 35,
-        DecoyTenths = 22,
+        SixDecoyTenths = 30,
         FighterCd = 45,
         Stamina = 4,
         FighterTugs = 10,

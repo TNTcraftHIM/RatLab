@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using RatLab.Advanced;
 using TMPro;
 using UnityEngine;
@@ -35,12 +36,14 @@ internal static partial class RoomChecks
         {
             DrillInput.Move = Vector2.zero;
             Room.Select(Course.Sprint);
+            PlaceDecoyTrial(rat);
             yield return Delay(.5f);
             Check("original lesson shows F and G with native skill", Ready(TrickMode.Original) &&
                 Room.ShowSkills && Jobs.State(rat).Job == Job.Trickster);
             rat.TauntServerRpc();
             var original = Object.FindAnyObjectByType<FieldEffects>();
-            Check("original lesson still creates the native mirror", original && Jobs.State(rat).Wait > 0);
+            Check("the live skill creates six decoys in first person", DecoyRoutes(original).All(t => t) &&
+                rat.InFirstPerson() && Jobs.State(rat).Wait > 0);
             TrickLesson.Next();
             yield return Delay(.55f);
             Check("G switches original to A and clears previous cooldown", !original && Ready(TrickMode.MirrorSwap) &&

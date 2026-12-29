@@ -96,12 +96,6 @@ namespace RatLab.Advanced
 
         public static void Emit(Cast cast, ulong? recipient = null)
         {
-            // 换身课只借原镜像的站位检查和左右选点，假身的显示与时限由本课管理。
-            if (cast.Kind == EffectKind.Rat && Room.Current == Course.Sprint && TrickLesson.Mode == TrickMode.MirrorSwap)
-            {
-                MirrorSwapLesson.Show(cast);
-                return;
-            }
             // 练习鼠用虚拟席位。只在操控报点者时交付本人的结果，切回厨师后重画独立的 Echo。
             if (cast.Kind == EffectKind.MoleMark)
             {

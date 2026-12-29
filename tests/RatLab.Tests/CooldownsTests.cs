@@ -9,6 +9,16 @@ namespace RatLab.Tests;
 [Collection("Host tuning")]
 public class CooldownsTests
 {
+    private static JsonDocument OpenGuide()
+    {
+        using var stream = typeof(CooldownsTests).Assembly.GetManifestResourceStream("abilities.json");
+        return JsonDocument.Parse(stream);
+    }
+
+    private static JsonElement GuideAction(JsonDocument guide, string id) =>
+        guide.RootElement.EnumerateArray().SelectMany(r => r.GetProperty("moves").EnumerateArray())
+            .Single(m => m.GetProperty("id").GetString() == id);
+
     private static float WaitAfterDepletion(Reservoir meter)
     {
         float end = meter.Left(0);
@@ -25,13 +35,13 @@ public class CooldownsTests
     [InlineData(12)]
     public void GuideFrequencyMatchesDefaultRecoveryInEachRoomSize(int rats)
     {
-        using var stream = typeof(CooldownsTests).Assembly.GetManifestResourceStream("abilities.json");
-        using var guide = JsonDocument.Parse(stream);
+        using var guide = OpenGuide();
         foreach (var role in guide.RootElement.EnumerateArray())
         {
             string id = role.GetProperty("id").GetString();
             foreach (var move in role.GetProperty("moves").EnumerateArray())
             {
+                string action = move.GetProperty("id").GetString();
                 if (id == "wildcard")
                 {
                     Assert.True(move.GetProperty("delegates").GetBoolean());
@@ -42,6 +52,7 @@ public class CooldownsTests
                 double wait = id switch
                 {
                     "glider" or "wisp" or "cloak" or "trap" or "poison" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
+                    "scout" when action == "scout.alert" => 0, // 警觉不占用主动侦察的储备。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,
@@ -53,16 +64,51 @@ public class CooldownsTests
                 };
                 int expected = wait <= 15 ? 2 : wait <= 45 ? 1 : 0;
                 int actual = move.GetProperty("budget").GetProperty("F").GetInt32();
-                Assert.True(actual == expected, $"{move.GetProperty("id")}: {wait}s requires F={expected}, got {actual}");
+                Assert.True(actual == expected, $"{action}: {wait}s requires F={expected}, got {actual}");
             }
         }
     }
 
     [Fact]
+    public void GuideSeparatesDecoyLifetimeAndBoostFromThePersonalCooldown()
+    {
+        using var guide = OpenGuide();
+        var move = GuideAction(guide, "trickster.decoy");
+        var effects = move.GetProperty("atoms").EnumerateArray()
+            .ToDictionary(atom => atom.GetProperty("op").GetString(), atom => atom.GetProperty("effect").GetString());
+        Assert.Contains($"放出 {DecoyFormation.Count} 只假身", effects["spawn_double"]);
+        Assert.Contains(FormattableString.Invariant($"最多 {Balance.DecoySeconds} 秒"), effects["move_double"]);
+        Assert.Contains(FormattableString.Invariant($"{Balance.BoostSeconds} 秒内"), effects["accelerate"]);
+        Assert.Contains($"提高 {Tuning.Defaults.Acceleration}%", effects["accelerate"]);
+        Assert.Contains($"冷却 {Cooldowns.Duration(Job.Trickster)} 秒", move.GetProperty("cost").GetString());
+    }
+
+    [Fact]
+    public void GuideStartsTheEchoFollowWindowAfterListening()
+    {
+        using var guide = OpenGuide();
+        string trigger = GuideAction(guide, "listen.ping").GetProperty("trigger").GetString();
+        Assert.Contains(FormattableString.Invariant($"预警 {Listen.Windup} 秒，随后监听 {Listen.ScanSeconds} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"监听结束后 {Listen.FollowWindow} 秒内"), trigger);
+        Assert.Contains(FormattableString.Invariant($"第二声预警 {Listen.FollowWindup} 秒"), trigger);
+        Assert.Contains(FormattableString.Invariant($"定身 {Listen.RootSeconds} 秒"), trigger);
+    }
+
+    [Fact]
+    public void GuideReportsTheHunterScheduleRelativeToAnalysis()
+    {
+        using var guide = OpenGuide();
+        string timing = GuideAction(guide, "hunter.hunt").GetProperty("atoms").EnumerateArray()
+            .Single(a => a.GetProperty("op").GetString() == "time_reports").GetProperty("effect").GetString();
+        var times = Enumerable.Range(1, TrailRules.ReportCount - 1).Select(i => $"{i * TrailRules.ReportInterval} 秒后");
+        Assert.Contains("立即、" + string.Join("、", times), timing);
+        Assert.Contains(FormattableString.Invariant($"最多 {TrailRules.MarkerSeconds} 秒"), timing);
+    }
+
+    [Fact]
     public void GunslingerGuideSeparatesDuelTimeFromThePersonalCooldown()
     {
-        using var stream = typeof(CooldownsTests).Assembly.GetManifestResourceStream("abilities.json");
-        using var guide = JsonDocument.Parse(stream);
+        using var guide = OpenGuide();
         var role = guide.RootElement.EnumerateArray().Single(r => r.GetProperty("id").GetString() == "gunslinger");
         var duel = Assert.Single(role.GetProperty("moves").EnumerateArray());
         Assert.Equal("gunslinger.duel", duel.GetProperty("id").GetString());

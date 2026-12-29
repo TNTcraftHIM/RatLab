@@ -17,7 +17,7 @@
 只查朋友传来的 ZIP 时保留原件。Windows 自带命令可直接核对文件摘要和整个归档目录。把路径换成实际文件。
 
 ~~~powershell
-$file = (Get-Item -LiteralPath './RatLab-v27-Update.zip').FullName
+$file = (Get-Item -LiteralPath './RatLab-v28-Update.zip').FullName
 (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash
 tar -tf $file
 ~~~
@@ -26,7 +26,7 @@ tar -tf $file
 
 到这里没有解压、加载、执行或替换任何插件。查包无需执行打包入口或双端准备。后者会编译探针并新建两个副本，只提取指定的插件路径，不能代替完整的归档清单检查。
 
-**带地图的更新包**名为 `RatLab-v27-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
+**带地图的更新包**名为 `RatLab-v28-WithMaps-Update.zip`，共六个条目。除了四个核心 DLL，同目录还必须有 `RatLab.MapLoader.dll` 和 `RatLab.Rooms.dll`。完整包在 `RatLab-Docs/` 附带编辑器和路线图。更新包及完整包都不写入房主的 `Practice.room`。
 
 ### 本地打包
 
@@ -42,17 +42,17 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 已有官方原包可改用 `./eng/prepare.ps1 -Archive 'D:\Downloads\BepInEx_win_x64_5.4.23.5.zip'`。要只构建和核对，运行 `./eng/build.ps1`。依赖已缓存、网络不可用时可加 `-Offline` 关闭 NuGet 在线审计。首次恢复仍需有效的 NuGet 源或已填充的缓存。传给构建或打包入口的相对游戏路径按调用目录解析。
 
-`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v27.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v27-WithMaps.zip` 和 `RatLab-v27-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。在原餐厅大厅由房主按 F8 进入“地图与房间 → 对局类型”选图。两种挑战都能直接选，成功进入后自动暂停本局职业对抗和原版任务增强。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
+`.artifacts/dist` 中按 `SHA256SUMS.txt` 核对归档。首次安装用 `RatLab-v28.zip`，内含 BepInEx 5.4.23.5 Windows x64、`BepInEx/plugins/` 下的四个插件和 `RatLab-Docs/` 中的指南。四个独立模块包各自只含一个插件。另有可选的 `RatLab-v28-WithMaps.zip` 和 `RatLab-v28-WithMaps-Update.zip`，在四插件基础上加入 [MapLoader](../extensions/RatLab.MapLoader/README.md) 和 [Rooms](../extensions/RatLab.Rooms/README.md)。同版四件套可只加 `RatLab-Maps.zip`。地图包全员同装。在原餐厅大厅由房主按 F8 进入“地图与房间 → 对局类型”选图。两种挑战都能直接选，成功进入后自动暂停本局职业对抗和原版任务增强。客机同版自动跟随。整包和升级包共用同一组 DLL，打包只从本地验证过的原始加载器取文件。脚本逐文件读回核对 ZIP 数据，不会写入游戏或推送到 GitHub。
 
 `RatLab-Docs/README.en.md` 是[英文上手指南](install.en.md)。[内置词表](localization.md)由各个插件单独打包，不依赖外部语言文件。准备公开上架见[分发核对](distribution.md)。
 
-已有兼容的加载器时，退出后将 `RatLab-v27-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
+已有兼容的加载器时，退出后将 `RatLab-v28-Update.zip` 解压到游戏根目录，选择“全部替换”。复核更新包只含四个插件，内容与完整包中相同路径的文件一致。确认 `BepInEx/config/`、原有加载器和其他模组都保留。已装旧版地图模块时，继续玩地图就用六插件更新包。退回四插件时先移出旧版 MapLoader 和 Rooms。
 
 分发以这一次生成的 `SHA256SUMS.txt` 为准。本次生成的单模块包、完整包、更新包及可选地图包全部验证通过后才替换，清单最后写入。其他旧包和个人文件可能仍留在目录中，不要整目录分发。脚本在替换异常时按逆序回滚。若断电留下 `.artifacts/.dist-publishing`，先排除正在打包的进程，再比对上次清单并保留可恢复的原件。详见[玩家安装与回退](install.txt)。
 
 ### 地图复核
 
-[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。地图频道 `ratlab.rooms.7.0.0.27`。使用同版地图扩展，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
+[地图扩展](../extensions/RatLab.Rooms/README.md)从“地图与房间 → 对局类型”进入。地图频道 `ratlab.rooms.7.0.0.28`。使用同版地图扩展，客机跟随房主预设。在“职业与任务”保留一份指定预设，按[对局计划](playtest.md#扩建与独立挑战)对照短局、回餐厅和选图失败。
 
 | 模式 | 核对条件与故障定位 |
 | --- | --- |
@@ -105,10 +105,11 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | --- | --- | --- |
 | 综合练习检查（保留旧参数名，摆位仅抽 1、9、17、25、32 号） | `-ratlab-v17-check` | `V17 CHECKS COMPLETE failures=0` |
 | 被抱挣扎 | `-ratlab-struggle-check` | `STRUGGLE CHECKS COMPLETE failures=0` |
+| 正式分身的六条路线、时长和碰撞 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | A 镜像换身 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | B 六鼠分身 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |
-| 正式镜像与练习 A、B 切换和暂停 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
-| 追猎者、脚印与关押档位 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
+| 正式分身与练习 A、B 切换和暂停 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
+| 追猎者、脚印分析与关押档位 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
 | 布夹、中夹、治疗与复位 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
 | 电脑出题、输入和结算 | `-ratlab-computer-check` | `COMPUTER CHECKS COMPLETE failures=0` |
 | 保险箱、咬线和酒瓶切换、重练与恢复 | `-ratlab-variants-check` | `VARIANTS CHECKS COMPLETE failures=0` |
@@ -134,11 +135,13 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 | 隐身、飞鼠和笼内限制 | `-ratlab-v13-check` | `V13 CHECKS COMPLETE failures=0` |
 | 抱鼠加速与放手恢复 | `-ratlab-skills-check` | `KITCHEN SKILLS COMPLETE failures=0` |
 
-按字母 O 练被抱挣扎。G 切换格斗家与普通鼠，Y 抱起或放下，V 切到厨师押送。每两次有效 F 拉扯一次。加 `-ratlab-struggle-check -ratlab-preview` 后，对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`。用 `-ratlab-tug-check` 复核厨师侧移、镜头偏转与放手后复原。按 1 练欺诈师，G 依次切到 A 镜像换身、B 六鼠分身，再回原镜像。R 重练当前项。A、B 只供单人练习。
+按字母 O 练被抱挣扎。G 切换格斗家与普通鼠，Y 抱起或放下，V 切到厨师押送。每两次有效 F 拉扯一次。加 `-ratlab-struggle-check -ratlab-preview` 后，对比 `hud-struggle-first.png` 与 `hud-struggle-second.png`。用 `-ratlab-tug-check` 复核厨师侧移、镜头偏转与放手后复原。
+
+按 1 练欺诈师，先试第一人称的正式分身。空手站稳按 F，在空地观察三对假身跟着跑跳，默认持续 3 秒。再靠墙试每只单独退场。G 依次切到 A 镜像换身、B 六鼠分身，再回正式分身。A、B 是第三人称的 4 秒练习对照，只供单人练习。R 重练当前项。
 
 按英文分号练厨房门留缝，单引号练押送，反引号练原房重组，G 换布局。建练习副本时用 `-Remix` 进入原房重组，也可用 `-DoubleLoop` 或 `-MousePassage` 直达双环厨房或鼠道厨房。这些参数只决定单机练习入口。联机原房重组挑战在“地图与房间”选择。按 M 进入鼠夹课，看半透明的原版鼠夹预览，对准地面按右键放夹。G 让陪练踩夹，T 依次接手中夹鼠、救援队友和厨师。核对鼠夹留在触发处，受伤鼠醒后累计走满 12 米可恢复。再查队友按住使用键 1 秒叫醒并治疗、自然醒后治疗、原夹复位和换课清场。
 
-按 6 后用 V 切换厨师流派。守望者按左 Shift 放置和折返，G 切换陪练跑动，Y 进入或退出诱饵演示。追猎者空手按左 Shift，G 循环切换 0～3 只笼鼠，顺向和逆向各跑一次。单人练习中陪练不自然掉饱食度，消耗需另测。牧羊人策反后按 F 试报点，切回厨师后，可在报点命中 3 秒内空手按左 Shift 试换位。另试空手按 Y 模拟内鬼死亡并抱起候选鼠，按左 Shift 再次策反。内鬼视角下，空手按 Y 拿三角奶酪，按住右键吃完。两课都能用 T 重摆目标。专项参数中 `hunter` 检查追猎者，`hunters` 检查牧羊人和内鬼鼠。
+按 6 后用 V 切换厨师流派。守望者按左 Shift 放置和折返，G 切换陪练跑动，Y 进入或退出诱饵演示。追猎者空手按左 Shift 开始追猎，G 循环切换 0～3 只笼鼠，顺向和逆向各跑一次。再对准一枚可见脚印按左 Shift，对照即时、3 秒、6 秒三次报点。换一轮先瞄空，再试正常命中。单人练习中陪练不自然掉饱食度，消耗需另测。牧羊人策反后按 F 试报点，切回厨师后，可在报点命中 3 秒内空手按左 Shift 试换位。另试空手按 Y 模拟内鬼死亡并抱起候选鼠，按左 Shift 再次策反。内鬼视角下，空手按 Y 拿三角奶酪，按住右键吃完。两课都能用 T 重摆目标。专项参数中 `hunter` 检查追猎者，`hunters` 检查牧羊人和内鬼鼠。
 
 英文逗号练电脑题，核对唤醒、退格、整除、答错、正确答案与计分。英文句号练两厕，G 取纸、再按 G 松手，T 换另一侧。练习时备纸和调整主线只用来布置场景。正式局另用真实纸团数量、主线和游戏难度复核[入池和投纸条件](design.md#往男女厕马桶各丢-4-团纸)。
 
@@ -148,20 +151,20 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 自动测试无窗口模式使用 `-batchmode --no-intro -noaudio -ratlab-silent`，跳过需要实体键盘的原版片头。需要图像证据时附加 `-ratlab-preview`。轮廓要检查遮挡物、剪影像素和方向。用等号巡览换场，按[复核单](slot-review.md)检查模型、按键与渲染。K 和 P会用到练习柜，切回等号后检查柜体和碰撞均已移除。
 
-真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v27 插件（0.0.27），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、六项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时、两桌吹烛的去重与计分和两边放水中断后续计。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
+真人验证另按[对局计划](playtest.md)核对两端。先让房主和朋友使用同一版 v28 插件（0.0.28），按[大厅检查](playtest.md#大厅只读与版本报告)验证设置入口、逐人版本和只读权限、重启后选项、开局锁定、六项扩展主线进度和下一局重置。按[三种变体](playtest.md#原版任务内容)核对两端看到的线色与实际判题、酒瓶换人接力和保险箱题纸。按[职业与任务回归](playtest.md#职业与任务回归)核对被抱挣扎、格斗家按键次数、拉扯时的反向控制与持有关系、追猎加耗、各种眩晕后的治疗与痛叫、题面同步、双厕入池条件、留缝计时、两桌吹烛的去重与计分和两边放水中断后续计。按 A14～A14e 核对稻草人视线、一次警报与折返抓取。按 A5b～A5g 核对首声、追加、定身及冷却，按 S1～S6 核对策反、报点、结算和偷吃。按 P1～P7 验证伪装、冷却、镜头、抓持及解除，按 L1～L3 核对主线锁定、锁前交付和末项结算。再查交换位置时的物品归属、首帧同步与返场、隐身进出时序、空笼移位、侦察任务定位和接近音乐。静音副本不能证明听感，单人副本的本地传输不包含 Steam 时序。
 
 ### 用已生成的 ZIP 核对两个实际客户端
 
 以下命令从仓库根目录运行，使用已打包的正式插件。Windows 下先设置 `RATLAB_GAME_DIR` 并准备加载器。把目标 ZIP 与同一次打包的可信 `SHA256SUMS.txt` 放在一起。每种探针使用新的独立目录，不要互换副本。各项实机检查使用同一回环端口，依次运行。
 
-**预检，不启动游戏。** `LocalPair/prepare.ps1 -CheckPackage` 只核对四插件包和同目录摘要。其余准备命令会编译探针并建立隔离副本，`-CheckOnly` 校验已建副本。地图检查传入四插件更新包，同时要求同目录有 `RatLab-v27-WithMaps-Update.zip`，据此核对共享的四个 DLL 和两件地图扩展。
+**预检，不启动游戏。** `LocalPair/prepare.ps1 -CheckPackage` 只核对四插件包和同目录摘要。其余准备命令会编译探针并建立隔离副本，`-CheckOnly` 校验已建副本。地图检查传入四插件更新包，同时要求同目录有 `RatLab-v28-WithMaps-Update.zip`，据此核对共享的四个 DLL 和两件地图扩展。
 
 ~~~powershell
-$package = './.artifacts/dist/RatLab-v27-Update.zip'
-$pair = './.artifacts/v27-pair'
-$goals = './.artifacts/v27-goals'
-$maps = './.artifacts/v27-maps'
-$lobby = './.artifacts/v27-lobby'
+$package = './.artifacts/dist/RatLab-v28-Update.zip'
+$pair = './.artifacts/v28-pair'
+$goals = './.artifacts/v28-goals'
+$maps = './.artifacts/v28-maps'
+$lobby = './.artifacts/v28-lobby'
 ./tests/RatLab.LocalPair/prepare.ps1 -Package $package -CheckPackage
 ./tests/RatLab.LobbyPair/prepare.ps1 -Package $package -Destination $lobby -Maps
 ./tests/RatLab.LobbyPair/run.ps1 -Destination $lobby -Scenario All -CheckOnly
@@ -199,7 +202,7 @@ $lobby = './.artifacts/v27-lobby'
 | [地图双端](../tests/RatLab.RoomsPair/README.md) | `Terrain` 检查六间扩建房的普通、节日主题与回原图。`Mix` 核对单开职业或任务、进短局与恢复。`AdvancedConflict` 核对双开预设与坏图回退。`MissingChallenge` 查地图回执不齐。`NativeBell` 查扩建时原位敲铃。`All` 不覆盖所有场景。`Interrupt`、`PlayerMaps`、`Matrix` 等需另选 |
 | [桌间隔断双端](../tests/RatLab.RoomsPair/Dining.cs) | `Screen` 四局依次测仅厨房侧洞、窗侧洞配分拣间、仅随机洞、全部关闭。`ScreenMatrix` 将第二局的房型换成 1～6 各跑一组，已含 `Screen` 的组合。`MissingScreen` 和 `MissingScreen6` 另测缺件回退。核对原生抽牌、两端种子、建图回执、鼠过洞、厨师胶囊阻挡和退场清理。厨师绕行、多人会车和职业叠加另验 |
 
-**日志验收。** 保留每批代号、角色日志、清单及许可标记。任务探针的清单作用域和许可均为 `Expanded27`，代号仍以 `pair17_` 开头。只用匹配的 v27 校验器核对本批记录，历史结果按当时版本保留。核对同一批主客记录和预期状态，不能只看进程退出码。用实际任务批次代号替换下面的占位符。第一条只读回放，第二条在临时日志副本上检查反例，均不启动游戏。`./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 另用合成日志检查职业双端的错局、错人、旧版长度和缺失记录。
+**日志验收。** 保留每批代号、角色日志、清单及许可标记。任务探针的清单作用域和许可均为 `Expanded28`，代号仍以 `pair17_` 开头。只用匹配的 v28 校验器核对本批记录，历史结果按当时版本保留。核对同一批主客记录和预期状态，不能只看进程退出码。用实际任务批次代号替换下面的占位符。第一条只读回放，第二条在临时日志副本上检查反例，均不启动游戏。`./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 另用合成日志检查职业双端的错局、错人、旧版长度和缺失记录。
 
 ~~~powershell
 $token = '<该批次的 pair17_ 代号>'
@@ -212,8 +215,8 @@ $token = '<该批次的 pair17_ 代号>'
 在新目录准备，预检后再决定是否执行最后一行。`-Marks -Miss` 在同一批检查内鬼报点命中和报空。
 
 ~~~powershell
-$trio = './.artifacts/v27-trio'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v27-Update.zip -Destination $trio
+$trio = './.artifacts/v28-trio'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v28-Update.zip -Destination $trio
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -CheckOnly
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -Marks -Miss -Run
 ~~~
@@ -236,11 +239,13 @@ $trio = './.artifacts/v27-trio'
 
 技能数值请先对照房主开局锁定的 38 项参数。下表使用默认值。`BepInEx/config/ratlab.advanced.cfg` 的 `[Skills]` 采用整数，`Tenths` 后缀表示 0.1 个单位。傀儡师的 `PuppetCost=5` 和 `PuppetDrainTenths=10` 分别表示起手扣 5 个百分点和每秒另扣 1 个百分点。`PuppetCd=20` 表示成功伪装后个人冷却 20 秒，可调 5～120 秒。任务锁定另在 `[Match]` 中设置，`GoalLock` 默认关，`GoalLockSeconds` 为 1～60 秒，默认 30 秒。升级保留旧值，可在“职业与任务 → 原版任务增强”页开启任务锁定，再调到 30 秒。
 
-**升级后先看已有配置。** 旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。“应用本版平衡（8 项）”保留这两项。在“厨师流派 → 追猎者”恢复本页默认会重置追猎时长、循迹加速和每只笼鼠加耗。
+**升级后先看已有配置。** 欺诈师在 `[Skills]` 下用 `SixDecoyTenths=30` 和 `SixDecoyBoostSeconds=3`，分别表示假身与冲刺加速各持续 3 秒。首次绑定时按项核对旧键。旧默认 `DecoyTenths=22` 和 `Boost=2` 各自改用新默认，其他手调值在原范围内保留。已有新键以新键为准。升级后在「老鼠职业 → 欺诈师」改值、重启，再恢复本页默认，确认初值、保存和重置都正确。
+
+旧档中的追猎时长和每只加耗可能仍为 8 秒、10%。要只采用这两项新默认值，把 `HuntSeconds` 调到 20，`HuntPressure` 调到 15。“应用本版平衡（8 项）”保留这两项。在“厨师流派 → 追猎者”恢复本页默认会重置追猎时长、循迹加速和每只笼鼠加耗。
 
 守望者的报警等待单独使用 `[Match]`，不占 `Tuning` 的 38 个同步值。每步调整 0.1 单位，下一局生效。
 
-- 守望者的“报警前等待（秒）”在“厨师流派 → 守望者”。`WatchTenths=6` 表示 0.6 秒，范围为 0.2～2 秒。按同一只鼠连续可见时间判定。恢复本页默认同时复位稻草人时长和折返读条，流派列表只复位五个抽签开关。
+- 守望者的“报警前等待（秒）”在“厨师流派 → 守望者”。`WatchTenths=6` 表示 0.6 秒，范围为 0.2～2 秒。按同一只鼠连续可见时间判定。恢复本页默认同时复位稻草人时长和折返读条，流派列表只复位六个抽签开关。
 
 `[Skills]` 的 `Scarecrow=10` 表示守望者的稻草人默认存在 10 秒，`WarningTenths=18` 仍表示敲锅预警 1.8 秒。升级保留旧配置。只调整稻草人时长可单独改这一项，点击“应用本版平衡（8 项）”会同时恢复[指定的 8 项](design.md#技能参数)。
 
@@ -258,7 +263,7 @@ $trio = './.artifacts/v27-trio'
 | 启动或转场黑屏 | 记下卡在哪一步、是否仍有声音，重启前保留 `BepInEx/LogOutput.log` 和 `Player.log` | 退出后移出四个 RatLab 插件，用原有加载器复测。对照同一场景的首条异常和模块版本，原因待查 |
 | 房间人数显示不一致 | 分别记录 Steam 成员数与实际连接数 | 让好友从游戏内列表加入，单独复现直接邀请 |
 | 同一人连续当厨师 | 查原版随机选人或点名设置 | 由原版选人，不根据上局结果调整 |
-| 看不到职业 | 先查是否进入两项目标的挑战，再核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 短局不分职业。餐厅启用职业时，`ratlab.advanced.v27` 首帧应为 `Phase.Match`。若为 `Phase.Tasks`，本局只有任务，不显示职业教学或技能。未安装 Advanced 的客机不会显示其界面 |
+| 看不到职业 | 先查是否进入两项目标的挑战，再核对普通对抗模式、房主的“职业对抗”开关与本机 API、Advanced 版本 | 短局不分职业。餐厅启用职业时，`ratlab.advanced.v28` 首帧应为 `Phase.Match`。若为 `Phase.Tasks`，本局只有任务，不显示职业教学或技能。未安装 Advanced 的客机不会显示其界面 |
 | 大厅没显示鼠职或厨师流派 | 等确定厨师后查看本局身份 | 启用职业的餐厅局开局自动分配鼠职，厨师最多 8 秒内从至多三个候选中选一个，超时保留第一项。想练指定角色，进[独立练习房](../extensions/Practice/README.md)选项目，在第 6 项可按 V 换流派 |
 | 抽到普通鼠或厨师没有主技能 | 核对开局鼠数、技能鼠上限、“全员职业”和各职业开关，见[分配规则](design.md#怎么分队) | 默认 3 个名额。全员职业忽略上限，但只允许启用的侦察员、欺诈师和飞鼠重复。六种厨师流派都关闭时无主技能。单鼠局只开牧羊人时也没有主技能 |
 | 枪手没出现在候选中 | 先核对全员上报同版 Advanced、餐厅真人单厨对抗和 `[Chef] Gunslinger`，新配置默认关闭 | 开局最多三个候选。排查时单开枪手。选定后只尝试发放一次餐厅现有的枪，先看枪是否已被拿走、厨师手里是否有物，见[配枪与奖励](../src/RatLab.Advanced/DuelSupply.cs) |
@@ -270,6 +275,7 @@ $trio = './.artifacts/v27-trio'
 | 稻草人没报警 | 确认同一只自由鼠在前方 10 米内且连续可见，核对房主本局“报警前等待”（默认 0.6 秒） | 朝向按放置时锁定。短暂离开视线后重新计时。红眼说明已经报过一次。开始折返就停止警戒 |
 | 折返后没有抓到鼠 | 检查是否实际传送成功、当前准星和抓取距离 | 读条期间不能抓鼠。落地后另按使用键，提前按下不会自动抓取 |
 | 追猎看见脚印却没加速 | 核对追猎还在持续，厨师空手，脚印在视野内且地面连通 | 顺着爪尖跑，再反向对照。检查本机循迹提示和房主档位。抱鼠加速独立，不能拿抱鼠速度推断循迹 |
+| 分析脚印没有报点 | 追猎期间空手，准星压住一枚可见脚印，再点左 Shift 或 RT。未命中可重试，命中后这轮不能换人 | 只在厨师本机取留印者当时的位置，3 秒和 6 秒后再报点。每次最多显示 1.5 秒。临时躲藏会跳过该次，追猎结束也停止报点。见[分析条件](protocol.md#frame) |
 | 追猎耗体与预期不同 | 先看当前笼内活鼠数，再对照房主每只加耗比例 | 默认每只增加 15%，最多算 3 只。笼中 2 只时冲刺每秒耗体 26%，冲刺滑翔共 44%。格斗家免耗期不追加。显示 4 只时仍按 3 只计，应加耗 45% |
 | 眩晕后未受伤 | 核对房主开了职业对抗与「鼠夹与受伤」，确认房主看到了鼠进入原版眩晕 | 队友按住使用键 1 秒叫醒会同时治好。对照自然醒来和队友救助。回声者定身、油炸锅和微波炉扣血不会留下伤势 |
 | 受伤后剩余距离没变 | 核对本人已经清醒并在走动 | 只累计有效水平路程。被抱、腾空、传送或换位不累计。走满 12 米可恢复，再次受伤从头算。也可让空手队友靠近，按住使用键 1 秒治疗 |
@@ -304,6 +310,7 @@ $trio = './.artifacts/v27-trio'
 | 魔术师换位无效 | 饱食度是否达到设定值（默认 15%）、本人是否还在冷却、双方是否同笼、持有者和物品归属是否一致 | 被抱或叼物都能换位，成功时双方各自在原地放物。在练习房按 X，再按 G 对照笼里和厨师手中两种起点。默认只扣发起者 15 个百分点饱食度，个人冷却 20 秒 |
 | 落雷后厨师又抱着鼠 | 核对施法瞬间是否脱手，对照萨满与厨师的提示 | 从笼外全图震落一次，笼内不能发动。厨师能立即重抓、重捡。即使厨师空手，萨满也会进入 90 秒个人冷却 |
 | 侦察时只看到一个任务标记 | 核对任务是否已揭晓、尚未完成，以及目标与本人的高度差 | 每帧按三维距离只标最近一项，其他任务不标记。任务筛选不影响厨师轮廓。侦察期间，隐行者在过渡及隐身时也显示轮廓 |
+| 警觉亮边与厨师视角不符 | 对照同一时刻的两端画面，分别试正对、背对、隔墙和完全隐身。记录镜头方向、画幅和延迟 | [本机判定](../src/RatLab.Advanced/ScoutAlert.cs)只能用同步眼位和参考画幅估算视野边缘。亮边提示厨师所在方向，不表示距离。主动侦察仍可看穿隐身 |
 | 飞鼠落地仍摔晕 | 核对本次下落是否实际进入过滑翔 | 持物、没按跳跃或没能滑翔时沿用原版摔晕判定。只有实际滑翔时重置下落计距。松键或耗尽后从最后滑翔高度算起，剩余落差过高仍会摔晕 |
 | 隐身时移动速度与预期不符 | 站立行走、蹲走分开对照，按两声、三声定位铃核对渐隐 1.2 秒、渐显 1.8 秒。两段加速度 20%，完全隐身 130%，恢复显形 100% | 核对 `CloakActor` 和服务器阶段，查看 [ChefMovement](../src/RatLab.Advanced/ChefMovement.cs) 前缀与后缀。倍率作用于原生加速度，不能直接按单帧位移推算。趴下动作不变 |
 | 隐身时交互无反应 | 两声渐隐，三声显形。未恢复实体时不能抓鼠、捡物或操作机关 | 完全隐身时按 Shift、RT 或使用键触发显形。显形后再按一次交互。完全显形后要再等 8 秒才能隐身 |
@@ -313,8 +320,8 @@ $trio = './.artifacts/v27-trio'
 | 解题后不能再次开门 | 检查本局是否已完成过盘面，包括空笼时解完 | 已完成盘面不重开。换新局重新解题，手动开锁始终可用 |
 | 主技能冷却与预期不符 | 隐行者完全显形后固定冷却 8 秒，同一时间只有一名内鬼。敲锅、稻草人、追猎和内鬼报点按开局总鼠数核对，包含普通鼠 | 1～7 只为 30 秒，8～11 只为 26 秒，12 只起为 22 秒。中途阵亡、离开、复活不换档。发出第二声敲锅时延长 5 秒，内鬼吃完食物按每 10% 饱食度缩短 1 秒报点等待 |
 | 敲锅首声没有预警 | 须抽到回声者、空手且主技能已就绪。检查起手时老鼠是否能自由行动 | 点按左 Shift 或手柄 RT。F 只切换手电。笼边也可发动，全图预警 1.8 秒，未命中也会冷却 |
-| 敲锅首声有预警却没标记 | 确认鼠在预警开始和结束时都自由，判定时水平速度大于 0.5  | 每只命中鼠各留一个固定位置 1.5 秒。若只见首个位置，核对厨师端是否收到其余目标的 [Echo 事件](protocol.md#cast) |
-| 敲锅无法追加 | 只有首声命中后 6 秒内，原厨师空手才能再按左 Shift 或 RT | 以首声结算时刻为准。标记默认 1.5 秒，消失后仍可追加。发出第二声后不能再追加，敲空也延长 5 秒冷却 |
+| 敲锅首声有预警却没标记 | 预警期可以移动。核对预警名单中的鼠在接下来的 1.5 秒监听期内是否自由、着地并移动，房主收到的水平速度须大于 0.05 米/秒 | 每只首次触发时单发一条 [Echo 事件](protocol.md#cast)，留一个固定位置，默认 1.5 秒。停步不撤回，再走不重复 |
+| 敲锅无法追加 | 首声至少听见一只，监听结束后 6 秒内，原厨师空手再按左 Shift 或 RT | 期限从监听结束算。标记消失后仍可追加。发出第二声后不能再追加，敲空也延长 5 秒冷却 |
 | 第二声后没定身或持续时间不符 | 对照[听声两次判定](protocol.md#敲锅的两次判定)核查同一身体、可探测状态和服务器时间 | 第二声预警 0.4 秒，停步无效。鼠方 `Rooted` 持续 0.6 秒，厨师方同一编号对应标记时限。转头、重力、非移动交互保留 |
 | 游戏更新后校验失败 | 报错中的类、方法名、原签名或字段 | 对照 [接入点](hooks.md) 复查执行端和写权限，先停用受影响的模块 |
 

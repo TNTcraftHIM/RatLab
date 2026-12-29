@@ -22,11 +22,11 @@
 
 **想跑新路线，按 ] 再按 G。** 五种扩建房间依次轮换，按 **V** 可以换角色。按 **=** 试原餐厅摆位，**[** 试鼠道换位，**/** 进入拼房。按 **反斜杠** 读入自己画的 `Layouts/Practice.room`。操作与选点见[地图说明](../RatLab.Rooms/README.md)。
 
-**想比较欺诈师的两种新玩法，按 1 再按 G。** 首次按 G 进入 A 镜像换身，再按 G 进入 B 六鼠分身，再按 G 回到原镜像。也可以双击“课程”里的 **34** 或 **35** 号快捷方式。
+**想练欺诈师，按 1 进入正式分身。** 按 **G** 依次切到 A 镜像换身、B 六鼠分身，再回到正式分身。也可以双击“课程”里的 **34** 或 **35** 号快捷方式直达 A 或 B。
 
 **想练被抱挣扎，按字母 O。** 看右下角的“挣扎”，按两次 **F**，观察下方进度条和厨师的侧移。**G** 切换格斗家和普通鼠，**Y** 让厨师抱起或放下。按 **V** 换到厨师视角，试着边走边修正方向。
 
-**想追脚印，按 6，再按 V 切到追猎者。** 空手按 **左 Shift**，低头沿脚印追赶跑动的陪练。按 **G** 改变笼里关着的鼠数，比较加速效果。
+**想追脚印，按 6，再按 V 切到追猎者。** 空手按 **左 Shift** 开始追猎。对准一枚可见脚印再按一次，看看留印的陪练现在跑到了哪里。
 
 **想试新厨师，按 6 再按 V 切换流派。** 切到牧羊人，按 **左 Shift** 策反手里的活鼠，接手内鬼后按 **F** 报点，镜头会切回厨师看标记。命中后 3 秒内，空手按 **左 Shift** 可与内鬼换位一次。按 **G** 切回内鬼，空手按 **Y** 拿三角奶酪，再按住右键吃完，观察报点冷却缩短。再按 **V** 切到追猎者，试着沿脚印追赶。
 
@@ -36,14 +36,14 @@
 
 | 键 | 练习 | 怎么试 |
 | --- | --- | --- |
-| 1 | 欺诈师 · 分身 | 空手落地按 F。G 在原镜像、A 镜像换身、B 六鼠分身之间轮换，R 重练，1 回原镜像 |
+| 1 | 欺诈师 · 分身 | 空手落地按 F。G 在正式分身、A 镜像换身、B 六鼠分身之间轮换，R 重练，1 回正式分身 |
 | 2 | 爆发与挣脱 | 被抱时连按 F，格斗家在同一次被抱中累计 10 次有效输入就能挣脱。R 重练，G 让厨师放手，自由时按 F 主动爆发 |
 | 3 | 隔墙侦察 | 按 F 看书柜后的厨师和最近一项已揭晓的未完成任务，再按 F 收回。冲刺照常耗体。G 回书柜，T 去笼边。V 对比逆风开笼的 3 秒和原设置 4 秒 |
 | 4 | 抓鼠送笼 | 瞄准鼠按 E，按 T 到笼前，再瞄准笼子按 E。G 可辅助练习 |
 | 5 | 数独越狱 | 对准中央空格按 E 填 1，或按 G 补齐。重解请按 R 换一盘 |
 | 6 | 厨师流派 | V 换流派，左 Shift 发动。牧羊人策反后按 G 换视角，内鬼按 Y 拿奶酪，厨师按 Y 模拟内鬼死亡并抱起另一只鼠。追猎者按 G 改笼内鼠数。这两课都能按 T 重摆目标。其他流派按 G 切换陪练跑动，T 到笼边。守望者按 Y 进入或退出诱饵演示 |
 | 7 | 打烊前 60 秒 | 一分钟内关进 3 只鼠。禁用 T、G。最快成绩只保留到退出 |
-| 8 | 静步躲避 | 3 秒后厨师自动敲锅。首次在 1.8 秒内停步。按 R 重练，持续跑动让首声命中，再试第二声定身 |
+| 8 | 静步躲避 | 3 秒后厨师自动敲锅。预警时可以走，随后 1.5 秒监听期间站稳。按 R 重练，持续跑动让首声命中，再试第二声定身 |
 | 9 | 飞鼠爬墙与滑翔 | 空手按 T 到墙脚，按住 W 爬墙。松开方向停爬，按跳跃蹬开。按 G 到空中，下落时按住跳跃和方向滑翔，再按住 Shift 冲刺 |
 | 0 | 通灵与借尸 | 空手按 F 离体。E 拿放，G 模拟抱起或放下，T 移走本体。飞回紫色轮廓旁按 F 归位，或按 Y 到队友遗体旁，再按 F 永久借尸 |
 | - | 萨满 | 厨师默认抱着鼠。按 F 落雷，按 G 切换拿奶酪或抱鼠并重练 |
@@ -71,15 +71,15 @@
 
 ### 1 · 比较三种分身
 
-空手站稳后按 **F**。按 **G** 换玩法，按 **R** 在当前玩法的起点重新开始。按 **1** 随时回到原镜像。
+空手站稳后按 **F**。按 **G** 换玩法，按 **R** 在当前玩法的起点重新开始。按 **1** 随时回到正式分身。
 
 | 玩法 | 观察什么 |
 | --- | --- |
-| 原镜像 | 假鼠跟着你前进，左右移动和转向会镜像反转。默认持续 2.2 秒。本人前 2 秒冲刺加速度提高 35%，体力照常消耗 |
+| 正式分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，一起跑跳。哪只撞墙或没路，哪只就消失。默认持续 3 秒。本人的冲刺加速度提高 35%，默认也持续 3 秒，体力照常消耗 |
 | A 镜像换身 | 放出假鼠后进入第三人称。左右移动拉开距离，在 4 秒内再按一次 **F** 互换位置。只能成功一次，两边要能站稳，中间不能有墙或缺口。交换后沿用原倒计时 |
 | B 六鼠分身 | 你和最多六只假鼠围成一圈。向左或向右挪一小步，就能穿过身旁的假鼠。它们像镜中的你，一起走、停、冲刺和跳跃，转身方向相反。哪只碰墙或遇到断面，哪只就消失。最长持续 4 秒 |
 
-A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回分身。正式联机仍用原镜像。
+联机使用正式分身。A、B 仅限单人练习，使用第三人称，没有正式技能的冲刺加速和冷却。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回练习分身。
 
 ### O · 被抱挣扎
 
@@ -175,7 +175,7 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 
 正式联机固定一名厨师。开局后从可用流派里抽至多三项，让厨师在 8 秒内选一项。练习时按 **6** 进入厨师课程，按 **V** 轮换五种流派，依次为回声者、守望者、隐行者、牧羊人和追猎者。每次切换都会重置本项。
 
-- **回声者 · 敲锅听声**　陪练默认跑动。空手按 **左 Shift**，1.8 秒后观察首声的位置标记。命中后按 **G** 让它停下，从首声命中算起 **6 秒内**再次空手按 **左 Shift**。第二声预警 **0.4 秒**，停下的陪练也会被定住 **0.6 秒**。看它的新位置，标记每次持续 **1.5 秒**。按出第二声会把原冷却延长 **5 秒**，敲空也算。按 **R** 重练，先按 **G** 让陪练停下再敲，首声没命中就不能追加。
+- **回声者 · 敲锅听声**　陪练默认跑动。空手按 **左 Shift**，先预警 **1.8 秒**，再监听 **1.5 秒**。只要陪练在监听期间从地面走过，就会在第一次听见时标出位置。按 **G** 让它停下。监听结束后 **6 秒内**，空手再按 **左 Shift**。第二声预警 **0.4 秒**，停下的陪练也会被定住 **0.6 秒**。标记每次持续 **1.5 秒**。按出第二声会把原冷却延长 **5 秒**，敲空也算。按 **R** 重练，试着在预警期间按 **G** 让陪练停稳。监听期间没人走动就不能追加。
 - **守望者 · 警戒**　空手按 **左 Shift** 放置机器厨师外观的稻草人。它在原地朝前观察 10 米，默认持续 10 秒。按 **G** 切换陪练跑动，按 **Y** 进入或退出诱饵演示。被看见的鼠会收到警告和倒计时，躲开视线就重置。只要同一只自由鼠连续被看见 0.6 秒，稻草人就变为红眼，保持到消失。每次放置只报警一次。厨师收到的警报指向稻草人，鼠的位置不会被标出。
 - **守望者 · 折返**　走开几步，在稻草人消失前空手再按一次 **左 Shift**。读条 0.8 秒，稻草人晃动，没有额外声响。读条期间不能抓鼠，提前按下不算。落地后立即按 **E** 就能尝试抓鼠。落点被挡时折返取消。冷却从放置时开始，折返不重新计时。
 - **隐行者**　空手按左 Shift 或手柄 RT，听见两声定位铃，1.2 秒后隐身。隐身不限时，能走动和观察。完全隐身后再按一次，或按原版交互键（默认 E），听见三声定位铃，1.8 秒后显形。过渡期间仍有正常脚步和心跳，完全隐身才静音。渐隐和渐显时，站立行走与蹲走的加速度降到各自原值的 **20%**。完全隐身时升到 **130%**，显形后恢复原值。趴下动作不变。过渡中不能连按。完全显形后固定冷却 **8 秒**。用交互键显形不会顺手抓鼠，等完全显形后再按一次才能抓鼠、拿物或操作机关。按 N 从鼠视角观察手电和身体，趁隐身时按 F 试侦察，确认仍能看见厨师轮廓。静音副本中看屏幕提示即可。
@@ -183,14 +183,15 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 - **换位后找奶酪**　接手内鬼后按 **Y** 拿三角奶酪，先别吃。面向陪练按 **F** 报点，命中后切回厨师，空手按 **左 Shift** 换位。低头看看内鬼刚才的位置，奶酪应该留在那里。
 - **内鬼补位**　内鬼在笼外且双方空手时，切到厨师按 **Y**，模拟内鬼死亡并抱起另一只活鼠。此时 **G** 不会切回死鼠。笼外还须有另一只清醒的自由鼠，按 **左 Shift** 再次策反。新内鬼沿用上次报点剩余的冷却。陪练不足时按 **R** 重练。
 - **内鬼偷吃**　先报一次点。按 **G** 切回内鬼，空手按 **Y** 拿三角奶酪，按住右键吃。先在读条中途松手，看看倒计时是否仍正常走。再按住右键吃完，每 10% 标称饱食度使当前报点提前 **1 秒**，这块奶酪可提前 **10 秒**。满饱食也能吃，每份只算一次，最低减到 0。报点就绪后不能预存。
-- **追猎者**　等陪练在地面跑几步，再空手按 **左 Shift**。接下来 20 秒内能看到新鲜的脚印，顺着脚印的方向跑才会加速。按 **G** 在笼中 0、1、2、3 只鼠之间循环，比较追踪加速和技能栏的消耗提示。普通练习中陪练不自然掉饱食。按 **T** 回起点重新瞄准跑动的陪练。两项操作都保留技能冷却。
+- **追猎者**　等陪练在地面跑几步，再空手按 **左 Shift**。接下来 20 秒内能看到新鲜的脚印，顺着脚印的方向跑才会加速。空手对准一枚可见脚印再按 **左 Shift**，立即标出留印者此刻的位置。第 3、6 秒各再报一次，每个标记停在原地约 1.5 秒。每次追猎只能分析成功一次，没对准可以重试，隔墙不能选。追猎结束后停止报点。
+  按 **G** 在笼中 0、1、2、3 只鼠之间循环，比较循迹加速和技能栏的消耗提示。普通练习中陪练不自然掉饱食。按 **T** 回起点重新瞄准跑动的陪练。两项操作都保留技能冷却。
 
 - **笼边施法**　按 T 到笼旁，空手按 C 趴满 0.6 秒试屏息。再按左 Shift 试主技能。靠近笼子不会阻止或打断技能，主动施放主技能会结束屏息。
 - **搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看到右下角“长按 E”和“搬空笼”，按住提示的交互键 0.8 秒。改键后跟随实际绑定。先试中途松手或转头，进度会取消。再次对准并按住，读条完成后按 **T** 跟到新位置，检查笼门和数独是否一起移动。搬笼冷却 60 秒。这三项按 **G** 可切换陪练跑动。
 
 ### 8 · 从鼠视角躲敲锅
 
-1. 听到首声预警就停步。等 **1.8 秒**后再走，厨师就无法对你追加。
+1. 首声预警的 **1.8 秒**里可以移动，预警结束前停稳。等随后 **1.5 秒**的监听结束再走，厨师就无法对你追加。
 2. 按 **R** 重练。这次持续跑动，等首声命中再停步。第二声只针对刚才被标记的鼠，光停步躲不开。预警 **0.4 秒**后，你会被定住 **0.6 秒**。
 3. 定身期间试着转头、走路和跳跃。你能转头，不能自己走动或起跳。在空中仍会下落，身边可用的机关也能操作。正式对局里，可以抢在第二声判定前躲进容器。
 
@@ -198,7 +199,9 @@ A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可�
 
 格斗家被抱时连按 F，默认累计 10 次有效输入挣脱。只拉扯不扣技能冷却。成功挣脱或自由时按 F 都会获得 4 秒无限体力，按住 Shift 冲刺。两招共用一次 45 秒个人冷却。
 
-侦察员按 F 后能隔墙看见厨师。已揭晓且未完成的任务中，只标出离自己最近的一项。距离按空间直线计算，包括高低差。再按 F 收回，轮廓和标记一起消失。侦察期间脚步声和语音照常播放，听到敲锅首声仍要及时停步。
+侦察员的「警觉」自动生效。厨师看见你时，屏幕靠近厨师来向的一边会微亮。绕过书柜再躲回去，观察亮边是否淡出。按 **N** 观察完全隐身的厨师，此时警觉不亮。
+
+按 **F** 主动侦察，能隔墙看见厨师，也能看见完全隐身的厨师。已揭晓且未完成的任务中，只标出离自己最近的一项。距离按空间直线计算，包括高低差。再按 F 收回，轮廓和标记一起消失。侦察期间脚步声和语音照常播放，听到敲锅首声仍要及时停步。
 
 试着快速开关两次。练习中有 **4 秒**储备，每次至少消耗 **1.5 秒**。第一次收回后还剩 2.5 秒，可以立刻再开。第二次收回后还剩 1 秒，要等回充到 1.5 秒才能再开。每次收回后先暂停回充 12 秒，再每 6 秒补回 1 秒。被关进笼子时侦察会中断，即使储备够也要出笼后才能再用。
 
@@ -255,10 +258,16 @@ Open `RatLab-Practice.lnk` in your separate solo copy. The default lesson is **X
 
 The unnumbered shortcut **自制地图** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
 
-**34 and 35** are solo Trickster drills. You can also reach them by pressing **1**, then **G** once for A or twice for B. Stand on the ground with empty hands and press **F**. Multiplayer keeps the original mirror.
+**1 · Live decoys** uses the multiplayer Trickster skill. Stand on the ground with empty hands and press **F**. You stay in first person. Three pairs run and jump with you. Each pair turns in opposite directions. Each decoy disappears if its path is blocked. The decoys and your 35% sprint acceleration boost both last 3 seconds by default.
+
+**34 and 35** are solo drills in third person. Press **G** once from **1** for A or twice for B. Press **1** to return to the multiplayer skill.
 
 - **34 · Mirror Swap** Press **F** again within 4 seconds to swap with the mirror once.
 - **35 · Six Decoys** You and up to six decoys form a ring. Take a small step sideways to pass through a nearby decoy. They walk, stop, sprint and jump with you, turning the opposite way like mirror images. Each vanishes at a wall or ledge, or after 4 seconds.
+
+**23 · Hunter** starts a Hunter lesson. Press **Left Shift** with empty hands to hunt for 20 seconds. Aim at a visible track and press again to mark the rat that left it. You can retry a miss. Each hunt allows one successful analysis. The chef sees a fixed point immediately and again after 3 and 6 seconds while hunting. Each point lasts about 1.5 seconds.
+
+Press **8** to dodge the first pot strike. Move during the 1.8-second warning and stay still for the 1.5-second scan. If you move on the ground during the scan, the chef can strike again for 6 seconds after it ends. Press **3** to try the Scout. A screen edge glows when the chef sees you. A fully cloaked chef cannot trigger it. Press **F** to scout through walls and see a cloaked chef.
 
 **12, 13 and 26** run separately with the game's task list and interaction prompts. Exit and open another shortcut to change lessons.
 
@@ -276,11 +285,12 @@ The bilingual lesson menu, goals and controls come from [practice.tsv](Text/prac
 
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
+| 正式分身的三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | A 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | B 六鼠分身与碰撞 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |
-| A、B 与原镜像切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
+| A、B 与正式分身切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |
 | 被抱挣扎 | `-ratlab-struggle-check` | `STRUGGLE CHECKS COMPLETE failures=0` |
-| 追猎者 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
+| 追猎者循迹、隔墙拒绝分析和关押加耗 | `-ratlab-hunter-check` | `HUNTER CHECKS COMPLETE failures=0` |
 | 鼠夹、插座电击、治伤与抱鼠复位 | `-ratlab-traps-check` | `TRAPS CHECKS COMPLETE failures=0` |
 | 电脑 | `-ratlab-computer-check` | `COMPUTER CHECKS COMPLETE failures=0` |
 | 三项手动入口、重练、换课和还原 | `-ratlab-variants-check` | `VARIANTS CHECKS COMPLETE failures=0` |
@@ -305,7 +315,7 @@ The bilingual lesson menu, goals and controls come from [practice.tsv](Text/prac
 | 转向备货间往返 | `-ratlab-storage-turn-check` | `STORAGE-TURN CHECKS COMPLETE failures=0` |
 | 转向值班室往返 | `-ratlab-office-turn-check` | `OFFICE-TURN CHECKS COMPLETE failures=0` |
 | 读取原样的 Quayside 样例 | `-ratlab-drawing-check` | `DRAWING CHECKS COMPLETE failures=0` |
-| 追逐、稻草人、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
+| 敲锅预警、监听与追加、稻草人、隐身、搬笼 | `-ratlab-chase-check` | `CHASE CHECKS COMPLETE failures=0` |
 | 拼房、走跳与交互 | `-ratlab-branch-check` | `BRANCH CHECKS COMPLETE failures=0` |
 
 用 `-ratlab-struggle-check -ratlab-preview` 时，副本目录的 `hud-struggle-first.png` 和 `hud-struggle-second.png` 分别记录第一下、第二下按键后的状态。核对右下角的挣扎键、下方的半条与满条，以及格斗家左下角的累计次数。再看 `-ratlab-tug-check` 中的 `Tug side` 和 `Chef view tug`，核对侧移、偏转和放手后是否停止。

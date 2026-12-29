@@ -100,11 +100,11 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
-                "a missing or v26 manifest removes the only enabled style and leaves the restaurant gun alone");
+                "a missing or outdated manifest removes the only enabled style and leaves the restaurant gun alone");
         }
         var gun = StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None && gun.Pickup.Pickups == 0, "a bot cannot draw Gunslinger");

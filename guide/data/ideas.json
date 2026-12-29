@@ -6,13 +6,13 @@
       "group": "游侠",
       "position": "任务定位",
       "action": "F 看真厨师和最近一项已揭晓、未完成的任务",
-      "effect": "仅本人可见，隐身中的厨师也有轮廓。被抱、眩晕或入笼会中断"
+      "effect": "主动看穿隐身。被动「警觉」在厨师看见你时提示来向，厨师完全隐身时不亮"
     },
     "query": "轮廓",
     "status": "进阶",
-    "play": "在笼外自由行动时按 F，查看真厨师的轮廓和最近一项已揭晓、未完成的任务位置。没有合格任务时不显示标记。渐隐、完全隐身和显形时，侦察员仍能看到隐行者的轮廓。仅本人可见，最多持续 4 秒，再按 F 提前收回。冲刺正常消耗体力。",
-    "counter": "侦察不会消音，跑动仍会被敲锅听声标记。被抱、眩晕或入笼会中断。每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。最后一次收起 12 秒后开始回充，每 6 秒补 1 秒。满储备 4 秒，连用两次各扣 1.5 秒后还剩 1 秒，等 15 秒可再开。耗尽后要等 21 秒。",
-    "source": "RatLab.Advanced / ScoutVision.Show · NativeHud.ShowObjectives · Reservoir.Scout · Reservoir.End · Reservoir.Wait"
+    "play": "笼外自由行动时，被动「警觉」一直生效。真人厨师看见你时，屏幕朝向厨师的那一侧淡亮。上、右、下、左分别对应镜头前、右、后、左。只提示方向，不显示距离。厨师背对你、视线受阻或完全隐身时不亮。主动按 F 可隔墙看真厨师轮廓和最近一项已揭晓、未完成的任务位置，隐行者完全隐身时也能看见。仅本人可见，最多 4 秒，再按 F 提前收回。",
+    "counter": "警觉不耗储备。被抱、眩晕或入笼会中断侦察。每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。最后一次收起 12 秒后开始回充，每 6 秒补 1 秒。满储备 4 秒，连用两次各扣 1.5 秒后还剩 1 秒，等 15 秒可再开。耗尽后要等 21 秒。冲刺照常耗体，敲锅进入监听后，在地面移动仍会被标记。",
+    "source": "RatLab.Advanced / ScoutAlert.Visible · ScoutAlert.Draw · ScoutVision.Show · NativeHud.ShowObjectives · Reservoir.Scout · Reservoir.End · Reservoir.Wait"
   },
   {
     "name": "欺诈师",
@@ -20,14 +20,15 @@
       "repeatable": true,
       "group": "先锋",
       "position": "诱敌脱身",
-      "action": "空手在地面按 F 放镜像假身",
-      "effect": "2 秒内空手冲刺加速度 +35%，冲刺正常消耗体力"
+      "action": "空手在地面按 F 放出 6 只假身",
+      "effect": "三对假身随你跑跳。分身和加速默认各 3 秒，空手冲刺加速度 +35%，照常耗体"
     },
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手站在地面，身旁有空间时按 F 放出假身。按下时的相机朝向决定镜面。假身会镜像你的动作、表情、转弯和速度。2 秒内空手冲刺加速度提高 35%，冲刺正常消耗体力。",
-    "counter": "假身最多持续 2.2 秒，碰墙或遇到断崖就消失。本人仍能被抓。成功放出后个人冷却 30 秒。",
-    "source": "RatLab.Advanced / FieldEffects.Run · StandIn.Follow · Movement.Accelerate"
+    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。按下时的镜头水平朝向决定队形。试着横移，让三对假身交错跑跳。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
+    "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身仍能被抓，被抱后假身全消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
+    "practice": "按 1 练正式分身。只在独立练习房能按 G 切换 A 镜像换身、B 六鼠分身，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
+    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.Follow · Movement.Accelerate"
   },
   {
     "name": "格斗家",
@@ -161,10 +162,10 @@
     "followCost": 5,
     "query": "方向警报",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 1.8 秒，标记其中仍自由且水平速度大于 0.5 的鼠。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。首声命中后 6 秒内，空手再按一次。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍在笼外且能被探测的自由鼠会被定身 0.6 秒，并再次标出位置。每次标记保留 1.5 秒，不跟随目标。",
-    "counter": "首声预警时停步或藏进容器。若已被标记，光停步躲不开第二声，尽快躲藏或钻管。定身时不能走动、跳跃、攀墙或滑翔，仍可转动镜头、使用物品，也能被厨师抓起。首声发出就开始冷却，开局有 1–7、8–11、12 只及以上的鼠时分别等 30、26、22 秒。首声落空不能追加。只有敲出第二声才把本轮冷却延长 5 秒，追加落空也算。",
-    "practice": "按 6 接手厨师，用 V 切到回声者。首声命中后按 G 让陪练停步，在 6 秒内再敲一次。按 8 换到鼠视角练躲避。",
-    "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Audible · Listen.CanFollow · ChefSkills.Begin · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
+    "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 1.8 秒，随后监听 1.5 秒。被预警的鼠在监听时首次在地面移动，立刻标出当时位置，每只只报一次。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。首声有命中时，监听结束后 6 秒内可空手再按一次。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍能被探测的自由鼠会被定身 0.6 秒，再报一次位置。每次标记原地保留 1.5 秒。",
+    "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲藏或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。首声起手即冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。首声落空不能追加。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。",
+    "practice": "按 6 接手厨师，用 V 切到回声者。听见陪练后按 G 让它停步，等监听结束再敲一次。按 8 换到鼠视角，对照预警时走动和监听时走动。",
+    "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Footstep · Listen.CanFollow · ChefSkills.Begin · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
   },
   {
     "name": "守望者",
@@ -215,14 +216,14 @@
   },
   {
     "name": "追猎者",
-    "title": "追猎者 · 主动循迹",
+    "title": "追猎者 · 循迹与分析脚印",
     "chefStyle": true,
     "query": "冲刺",
     "status": "进阶",
-    "play": "厨师空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手沿前方可见脚印跑，加速 25%。新印爪尖亮黄，旧印逐渐变暗，基础保留 4 秒。能改追、能抓任一鼠。抱鼠或拿物时没有循迹加速，倒计时继续。发动即计冷却，开局 1–7、8–11、12 只及以上分别为 30、26、22 秒。",
-    "counter": "追猎期间，左下角显示实际关押数和加耗原因。每关 1 只活鼠，脚印多留 0.5 秒，循迹加成多 5 个百分点，笼外鼠自然饱食和实际冲刺消耗各多 15%，默认最多 45%。例如笼内有 4 只鼠，仍按 3 只计。救出后立即重算，内鬼免疫，鼠速不变。跳开、钻洞或躲藏能断开脚印。",
-    "practice": "独立练习房按 6，再用 V 切到追猎者。G 改笼鼠数量，T 重新瞄准。对照左下角的关押数和加耗提示，沿脚印跑一遍，再横穿一次。",
-    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · ChefMovement.Before"
+    "play": "空手按左 Shift 或手柄 RT，默认追猎 20 秒。空手顺着脚印跑，加速度提高 25%。脚印保留 4 秒，爪尖指向行进方向。空手对准一枚可见脚印，再按一次分析。没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒，只有厨师看得见。追猎结束即停止。仍可改追或抓其他鼠。发动即计冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。",
+    "counter": "跳开或钻洞可断迹。分析命中后，绕到墙后仍会报点，躲藏、钻管或眩晕只跳过当次。换身、死亡、被抱或入笼会终止报点。左下角显示实际关押数和加耗原因。每关 1 只活鼠，脚印多留 0.5 秒，循迹加成多 5 个百分点，笼外鼠自然饱食和实际冲刺消耗各多 15%。按 3 只封顶，默认最多 45%。救出后立即重算，内鬼免疫，鼠速不变。",
+    "practice": "按 6 接手厨师，用 V 切到追猎者。G 调笼鼠数量，T 重新瞄准。平视循迹，近印滑出画面下沿仍有加速。再瞄准可见脚印按左 Shift，观察三次报点。",
+    "source": "RatLab.Advanced / ChefSkills.Begin · Hunt.Begin · Hunt.Analyze · Hunt.Draw · Hunt.Report · Hunt.Tick · Hunt.SpendSprint · HuntRules.Pressure · NativeHud.DrawEffects · TrailView.Sample · TrailView.Draw · TrailRules.Following · TrailRules.TryReport · ChefMovement.Before"
   },
   {
     "name": "枪手",

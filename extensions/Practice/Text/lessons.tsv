@@ -6,9 +6,9 @@ rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
 trick.swap	A · 镜像换身	A · Mirror Swap
 trick.burst	B · 六鼠分身	B · Six Decoys
-trick.original	[ 1 ]     原镜像	[ 1 ]     Mirror
-trick.try-burst	G  试六鼠分身      1  回原镜像	G  Six Decoys      1  Mirror
-trick.back	G  回原镜像	G  Back to Mirror
+trick.original	[ 1 ]     正式分身	[ 1 ]     Live decoys
+trick.try-burst	G  试六鼠分身      1  回正式分身	G  Six Decoys      1  Live decoys
+trick.back	G  回正式分身	G  Back to live decoys
 trick.try-swap	G  试镜像换身	G  Try Mirror Swap
 burst.left	还剩 {0} 只假鼠    {1:F1} 秒	Decoys left  {0}    {1:F1}s
 burst.turn	向左或向右挪一小步，穿过假鼠。再试试停步和跳跃	Sidestep through a decoy. Try stopping and jumping.

@@ -98,15 +98,22 @@ internal static class WireShuffle
     internal static void Reset() => UiProbe.CableOrder = 0;
 }
 
-// The renderer returns whether the owner is following visible tracks.
+// Unity supplies ground contacts, line of sight and the print under the crosshair.
+// Hunt owns consumption, body validation, marker positions and timing.
 internal static class TrailView
 {
+    public static RatController Aimed { get; private set; }
     public static bool Tick(ChefController chef, bool active, float seconds)
     {
         UiProbe.TrailSeconds = active ? seconds : 0;
+        Aimed = active ? UiProbe.AimedPrint : null;
         return active && UiProbe.Following;
     }
-    public static void Reset() => UiProbe.TrailSeconds = 0;
+    public static void Reset()
+    {
+        UiProbe.TrailSeconds = 0;
+        Aimed = null;
+    }
 }
 
 // TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
@@ -121,17 +128,40 @@ internal static class TrapPreview
 // NativeHud.Echo sets these once. The native icon can outlive its deadline while fading.
 internal sealed class AlertMessageElement : MonoBehaviour
 {
+    public GameObject gameObject = new();
     public Vector3 WorldPos;
     public float MaxTime;
 }
 
-// Drive the real host broadcast. The test replaces only the scene lookup and drawing.
+// Keep DecoyGroup's real routes, jumps and individual collision checks. Only the copied meshes are omitted.
+internal sealed class StandIn
+{
+    public static StandIn Mirrors(Transform[] anchors, RatController rat)
+    {
+        UiProbe.Decoys += anchors.Length;
+        UiProbe.DecoyAnchors = anchors;
+        return new StandIn();
+    }
+    public void Follow() { }
+    public void Release() { }
+}
+
+// Drive the real host broadcast on a flat floor. Scene geometry is supplied by the fixture.
 internal static class FieldEffects
 {
+    internal const int Walls = 1;
+    internal const float BodyHeight = .11f;
     private static Transform _decoy;
     private static ulong _actor;
     private static double _expires;
 
+    internal static bool Floor(Vector3 position, out RaycastHit hit) =>
+        Physics.Raycast(position, Vector3.down, out hit, .25f, Walls, QueryTriggerInteraction.Ignore);
+    internal static bool Path(Vector3 start, Vector3 end, out Vector3 ground, float startLift = 0, float endLift = 0)
+    {
+        ground = new Vector3(end.x, 0, end.z);
+        return UiProbe.AllowSceneEffect;
+    }
     static FieldEffects()
     {
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
@@ -163,6 +193,8 @@ internal static class FieldEffects
         Hunt.ClearView();
         TrapView.Clear();
         _decoy = null;
+        UiProbe.DecoyActive = null;
+        UiProbe.DecoyAnchors = null;
     }
     public static Transform DecoyFor(ulong actor) =>
         actor == _actor && (Time.time < _expires || Recall.Pending(actor)) ? _decoy : null;
@@ -183,30 +215,27 @@ internal static class FieldEffects
         var forward = chef.CharacterController.transform.forward;
         Emit(chef, EffectKind.Scarecrow, (float)(System.Math.Atan2(forward.x, forward.z) * 180 / System.Math.PI));
     }
-    public static bool TryDecoy(RatController rat, float? yaw = null)
-    {
-        if (!UiProbe.AllowSceneEffect || !rat.IsGroundedOrClimbing)
-            return false;
-        Emit(rat, EffectKind.Rat, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y);
-        return true;
-    }
+    public static bool TryDecoy(RatController rat, float? yaw = null) =>
+        rat.IsGroundedOrClimbing && Emit(rat, EffectKind.Rat, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y);
 
-    internal static void Emit(PlayerController owner, EffectKind kind, float yaw = 0)
+    private static bool Emit(PlayerController owner, EffectKind kind, float yaw)
     {
-        // Flat floor with room for the decoy on the right side of the mirror.
-        var point = owner.CharacterController.transform.position;
-        double radians = yaw * System.Math.PI / 180;
-        float offset = kind == EffectKind.Rat ? MirrorMotion.Spacing / 2 : 0;
-        Session.Emit(new Cast
+        // On this flat floor the trickster's cast starts below its visuals, without a lateral offset.
+        var point = owner is RatController rat ? rat.AllVisuals.position : owner.CharacterController.transform.position;
+        var cast = new Cast
         {
             Actor = owner.NetworkObjectId,
             Kind = kind,
-            Start = Time.time,
-            X = point.x + offset * (float)System.Math.Cos(radians),
-            Y = point.y,
-            Z = point.z - offset * (float)System.Math.Sin(radians),
+            Start = owner.NetworkManager.ServerTime.Time,
+            X = point.x,
+            Y = kind == EffectKind.Rat ? 0 : point.y,
+            Z = point.z,
             Yaw = yaw
-        });
+        };
+        if (kind == EffectKind.Rat && !DecoyGroup.CanStart((RatController)owner, cast))
+            return false;
+        Session.Emit(cast);
+        return true;
     }
 
     public static void Play(Cast cast)
@@ -255,8 +284,13 @@ internal static class FieldEffects
         }
         if (cast.Kind == EffectKind.Rat)
         {
-            UiProbe.Reflect = new MirrorMotion(cast.X, cast.Z, cast.Yaw).Reflect;
-            UiProbe.Decoys++;
+            var game = GameManager.instance;
+            var rat = game.RatControllers.Find(r => r.IsSpawned && r.NetworkObjectId == cast.Actor);
+            if (!rat || !MirrorMotion.Active(cast.Start, game.NetworkManager.ServerTime.Time))
+                return;
+            var group = new DecoyGroup(rat, cast);
+            if (group.Follow(new Transform()))
+                UiProbe.DecoyActive = now => MirrorMotion.Active(cast.Start, now) && group.Follow();
         }
         if (cast.Kind == EffectKind.Scarecrow)
         {

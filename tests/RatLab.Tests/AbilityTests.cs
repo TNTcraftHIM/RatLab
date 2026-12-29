@@ -56,8 +56,8 @@ public class AbilityTests
         var timers = new Cooldowns();
         Assert.True(timers.TryUse(Job.Trickster, 4, 14, 5, () => true));
         Assert.True(timers.TryUse(Job.Trickster, 8, 18, 5.2, () => true));
-        Assert.Equal(7, timers.BoostUntil(Job.Trickster, 4, 14), 4);
-        Assert.Equal(7.2, timers.BoostUntil(Job.Trickster, 8, 18), 4);
+        Assert.Equal(8, timers.BoostUntil(Job.Trickster, 4, 14), 4);
+        Assert.Equal(8.2, timers.BoostUntil(Job.Trickster, 8, 18), 4);
         Assert.Equal(0, timers.BoostUntil(Job.Trickster, 4, 24));
         Assert.Equal(25f, timers.Wait(Job.Trickster, 4, 10));
     }

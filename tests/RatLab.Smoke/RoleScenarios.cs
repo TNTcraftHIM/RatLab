@@ -589,8 +589,8 @@ internal static partial class Scenarios
         Require(!fighter.IsHeldByChef && Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 305 && Last(Chef).EscapeLock == 10,
             "escaping grants a four-second burst and starts the fighter's shared cooldown");
         CheckRemoteDecoy(trickster, ordinary);
-        Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 303 && Last(ordinary).BoostUntil == 0,
-            "only the trickster receives two seconds of acceleration");
+        Require(Last(trickster).Wait == 30 && Last(trickster).BoostUntil == 304 && Last(ordinary).BoostUntil == 0,
+            "only the trickster receives three seconds of acceleration");
         scout.TauntServerRpc();
         Require(Last(scout).BoostUntil == 305 && Last(scout).Energy == 4, "the scout has a full scan reserve");
         int thunder = UiProbe.Thunder;
@@ -1184,7 +1184,7 @@ internal static partial class Scenarios
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
             Reject(20, BitConverter.GetBytes((int)Job.Wisp + 1), "unknown jobs cannot start a guest session");
             Reject(20, BitConverter.GetBytes((int)Job.Mole), "a mole cannot be assigned without a matching owner");
-            Reject(40, BitConverter.GetBytes((int)Cue.MoleDown + 1), "unknown ability cues cannot open a guest session");
+            Reject(40, BitConverter.GetBytes((int)Cue.Listening + 1), "unknown ability cues cannot open a guest session");
             Reject(68, BitConverter.GetBytes(Chef.NetworkObjectId + 1), "the chef cannot be their own Wisp target");
             Reject(104, BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (byte presses in new byte[] { 0, 1, 3, 9, 29, 31, 32 })
@@ -1530,14 +1530,46 @@ internal static partial class Scenarios
 
     private static ConfigEntry<int> Skill(string name) => (ConfigEntry<int>)_advanced.Config.Items[("Skills", name)];
 
+    private static void CheckTricksterPresets()
+    {
+        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
+        const string duration = nameof(Tuning.SixDecoyTenths);
+        const string sprint = nameof(Tuning.SixDecoyBoostSeconds);
+        void Check(int oldDuration, int oldBoost, int expectedDuration, int expectedBoost, bool saved = false)
+        {
+            var config = new ConfigFile();
+            config.Saved[("Skills", "DecoyTenths")] = oldDuration;
+            config.Saved[("Skills", "Boost")] = oldBoost;
+            config.Saved[("Skills", "TricksterCd")] = 33;
+            if (saved)
+            {
+                config.Saved[("Skills", duration)] = expectedDuration;
+                config.Saved[("Skills", sprint)] = expectedBoost;
+            }
+            Activator.CreateInstance(type, config);
+            ConfigEntry<int> Entry(string key) => (ConfigEntry<int>)config.Items[("Skills", key)];
+            Require(Entry(duration).Value == expectedDuration && Entry(sprint).Value == expectedBoost &&
+                Entry(duration).DefaultValue == 30 && Entry(sprint).DefaultValue == 3 && Entry("TricksterCd").Value == 33 &&
+                !config.Items.ContainsKey(("Skills", "DecoyTenths")) && !config.Items.ContainsKey(("Skills", "Boost")),
+                $"the two timers import independently from {oldDuration}/{oldBoost}, with saved six-rat settings taking priority");
+        }
+        Check(22, 2, 30, 3);
+        Check(25, 2, 25, 3);
+        Check(22, 4, 30, 4);
+        Check(25, 4, 25, 4);
+        Check(25, 4, 22, 2, saved: true);
+    }
+
     private static void CheckSkillSettings()
     {
+        CheckTricksterPresets();
         var defaults = Tuning.Defaults;
         Require(HostTimer("WatchTenths").Value == 6, "the host keeps alert time outside the per-frame skill payload");
         Require(defaults.Scarecrow == 10 && defaults.RecallWindupTenths == 8 && defaults.FighterTugs == 10,
             "the scarecrow keeps its standard return windup and a fighter escapes after ten presses");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(fields.Length == 38 && defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
+        Require(fields.Length == 38 && defaults.SixDecoyTenths == 30 && defaults.SixDecoyBoostSeconds == 3 &&
+            defaults.WallCost == 25 && defaults.RotationSeconds == 30 && defaults.PuppetCd == 20 &&
             defaults.PuppetCost == 5 && defaults.PuppetDrainTenths == 10 && defaults.GlideSpeed == 25 && defaults.GlideSprint == 45 &&
             defaults.HuntSeconds == 20 && defaults.HuntSpeed == 25 && defaults.HuntPressure == 15 &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Skills") == fields.Length &&

@@ -83,36 +83,41 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
         if (_live)
             return _live.Exchange();
 
-        // 选边和落点仍由原镜像裁决。单机 Session.Emit 同步把这一次结果交给 Show。
-        if (!FieldEffects.TryDecoy(rat) || !_live)
+        // A 的单只假鼠仍从左右选边，镜面穿过中点。正式分身的施法坐标已改为真鼠起点。
+        if (!FieldEffects.Floor(rat.CharacterController.transform.position, out var floor))
             return Notify("mirror.space");
-        _notice = null;
-        return true;
-    }
-
-    internal static void Show(Cast cast)
-    {
-        if (_live || !Playing || cast.Kind != EffectKind.Rat)
-            return;
-        var rat = Exercises.Mice[0];
-        if (!Ready(rat) || cast.Actor != rat.NetworkObjectId)
-            return;
+        float yaw = rat.FirstPersonCameraPosition.eulerAngles.y;
+        var normal = Quaternion.Euler(0, yaw, 0) * Vector3.right;
+        var origin = rat.AllVisuals.position;
+        origin.y = floor.point.y;
+        var offset = normal * MirrorMotion.Spacing;
+        if (Vector3.Dot(offset, rat.SyncedVelocity.Value) > 0)
+            offset = -offset;
+        if (!FieldEffects.Path(origin, origin + offset, out _))
+        {
+            offset = -offset;
+            if (!FieldEffects.Path(origin, origin + offset, out _))
+                return Notify("mirror.space");
+        }
+        var middle = origin + offset * .5f;
         var echo = new GameObject("Practice · Mirror swap").AddComponent<MirrorSwapLesson>();
         echo._rat = rat;
-        echo._ground = new Vector3(cast.X, cast.Y, cast.Z);
-        echo._plane = new MirrorMotion(cast.X, cast.Z, cast.Yaw);
-        echo._normal = Quaternion.Euler(0, cast.Yaw, 0) * Vector3.right;
-        echo._sourceFloor = cast.Y;
+        echo._ground = middle;
+        echo._plane = new MirrorMotion(middle.x, middle.z, yaw);
+        echo._normal = normal;
+        echo._sourceFloor = middle.y;
         echo._until = Time.timeAsDouble + Seconds;
         echo.transform.position = echo._ground;
         if (!echo.Follow())
         {
             Destroy(echo.gameObject);
-            return;
+            return Notify("mirror.space");
         }
         echo._pose = StandIn.Mirror(echo.transform, rat);
         _live = echo;
+        _notice = null;
         SwapCamera.Follow(rat);
+        return true;
     }
 
     private void LateUpdate()
@@ -136,11 +141,12 @@ internal sealed class MirrorSwapLesson : MonoBehaviour
         var body = _rat.AllVisuals;
         var point = body.position;
         var goal = _plane.Reflect(point.x, point.z, body.eulerAngles.y);
-        if (_rat.IsGroundedOrClimbing && MirrorGround.Floor(point, out var hit))
+        if (_rat.IsGroundedOrClimbing && FieldEffects.Floor(point, out var hit))
             _sourceFloor = hit.point.y;
         float height = point.y - _sourceFloor;
-        float lift = Mathf.Max(0, transform.position.y - _ground.y - .11f);
-        if (!MirrorGround.Path(_ground, new Vector3(goal.X, 0, goal.Z), out var next, lift, Mathf.Max(0, height - .11f)))
+        float lift = Mathf.Max(0, transform.position.y - _ground.y - FieldEffects.BodyHeight);
+        if (!FieldEffects.Path(_ground, new Vector3(goal.X, 0, goal.Z), out var next, lift,
+            Mathf.Max(0, height - FieldEffects.BodyHeight)))
             return false;
         _ground = next;
         transform.SetPositionAndRotation(next + Vector3.up * height,

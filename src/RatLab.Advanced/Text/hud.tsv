@@ -22,7 +22,8 @@ meter.immunity	厨师免疫 {0} 秒	Chef immune {0}s
 meter.remaining	剩 {0:F1} 秒	{0:F1}s left
 meter.reserve	储备 {0:F1} 秒	Reserve {0:F1}s
 meter.stamina	{0}% 体力	Stamina {0}%
-meter.listen	听声 {0:F1} 秒	Listen {0:F1}s
+meter.warning	预警 {0:F1} 秒	Warning {0:F1}s
+meter.listen	监听 {0:F1} 秒	Listening {0:F1}s
 meter.follow	再敲一次 {0:F1} 秒	Strike again {0:F1}s
 meter.root	定身倒计时 {0:F1} 秒	Root in {0:F1}s
 meter.struggle	挣脱 {0}/{1}	Escape {0}/{1}
@@ -35,10 +36,11 @@ wisp.passive	减速会变淡	Slow down to fade.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
 wisp.reading	读条中，完全显形	Fully visible during this action.
 action.report	向厨师报点	Ping for chef
-action.decoy	放出分身	Send decoy
+action.decoy	放出分身	Send decoys
 action.burst	爆发	Burst
 action.struggle	挣扎	Struggle
 action.hunt	追猎	Hunt
+action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 duel.gun	需要持枪	Gun required
 duel.equip	拿起餐厅的枪，空枪也能决斗	Pick up the restaurant gun. An empty gun works too.
@@ -57,7 +59,13 @@ duel.escape	躲过了！厨师眩晕 {0:0.##} 秒	You dodged it! Chef stunned fo
 duel.cancelled	决斗取消	Duel cancelled
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s
-hunt.follow	顺着脚印追，移速 +{0}%	Follow tracks for +{0}%
+hunt.aim	对准脚印分析，每次追猎限一只鼠	Aim at a track to analyze it. One rat per hunt.
+hunt.analyze	对准脚印分析 · 循迹移速 +{0}%	Aim at a track to analyze it · +{0}% trail speed
+hunt.free	空手才能分析脚印和循迹加速	Free your hands to analyze tracks and run faster.
+hunt.missed	没对准脚印，瞄准后再试	No track in sight. Aim at a print and try again.
+hunt.found	已锁定留印的鼠	Found the rat that made this track!
+hunt.used	本次已分析	Track analyzed for this hunt
+hunt.follow	本次已分析 · 循迹移速 +{0}%	Track analyzed · +{0}% trail speed
 hunt.faster	循迹加速中 +{0}%	On trail · +{0}% speed
 hunt.hands	空手才能循迹加速	Free your hands for speed
 hunt.tier	追猎中 · 笼内 {0} 只鼠	Hunting · {0} caged
@@ -112,12 +120,15 @@ breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
-listen.heard	有脚步！	Footsteps!
+listen.heard	听见脚步了！再敲可定身	Footsteps! Strike again to root.
 listen.miss	没找到鼠	No rats found.
 listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.
 listen.quiet	躲过了听声	You went unheard.
-listen.chef	听声中…	Listening…
-listen.rat	停下！厨师正在听声	Stop! The chef is listening.
+listen.warn-chef	预警 · {0:F1} 秒后开始监听	Listening starts in {0:F1}s
+listen.warn-rat	敲锅预警 · 还能走 {0:F1} 秒	Pot warning · You can move for {0:F1}s
+listen.chef	正在监听脚步 · 剩 {0:F1} 秒	Listening for footsteps · {0:F1}s left
+listen.rat	别动！厨师正在监听 · 剩 {0:F1} 秒	Stay still! The chef is listening · {0:F1}s left
+listen.exposed	脚步暴露 · 监听结束后厨师可再敲	Heard · The chef can strike again after listening
 listen.follow	定住刚才听见的鼠 {0:0.#} 秒  ·  冷却 +{1:0.#} 秒	Root the rats you heard for {0:0.#}s  ·  +{1:0.#}s cooldown
 listen.risk	厨师还能再敲  ·  {0} 秒	Second strike possible  ·  {0}s
 listen.follow-chef	第二声，准备定身	Second strike!
@@ -164,7 +175,7 @@ chef.recall	再按一次，折返到稻草人处	Press again to return to the sc
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
 chef.scarecrow	让稻草人放哨 {0:0.#} 秒，最多报警一次	Post a scarecrow for {0:0.#}s. It can alert you once.
-chef.listen	敲锅听声，{0:0.#} 秒后标记全图仍在跑动的鼠	After {0:0.#}s, mark all rats still running on the map.
+chef.listen	敲锅预警 {0:0.#} 秒，再监听 {1:0.#} 秒，听见脚步就标记	Warn for {0:0.#}s, then mark footsteps for {1:0.#}s.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
@@ -178,7 +189,7 @@ meter.wait	{0} 秒后可用	Ready in {0}s.
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at no cost for {0}s. Tap repeatedly to break free if caught.
-trickster.ready	放出分身，冲刺加速 {0} 秒	Send out a decoy and sprint faster for {0}s.
+trickster.ready	在地面放出最多 6 只分身，冲刺加速 {0} 秒	Send out up to 6 decoys on the ground. Sprint faster for {0}s.
 scout.ready	看穿隐身，隔墙看厨师和最近的任务	See the chef even when invisible, plus the nearest objective.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
 swap.held	花 {0}% 饱食度换队友到厨师手里	Spend {0}% Fullness to put a teammate in the chef's grip.

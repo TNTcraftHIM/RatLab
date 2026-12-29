@@ -9,7 +9,7 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV27IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV28IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
             Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp };
@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV27HasTheExpectedFixedLayout()
+    public void ProtocolV28HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v27", Session.Channel);
+        Assert.Equal("ratlab.advanced.v28", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -41,7 +41,7 @@ public class RosterTests
         for (int code = 0; code < phases.Length; code++)
             Assert.Equal(code, (int)phases[code]);
         Cue[] cues = { Cue.None, Cue.Windup, Cue.Heard, Cue.Miss, Cue.Detected,
-            Cue.Quiet, Cue.FollowWindup, Cue.Rooted, Cue.Watched, Cue.MoleDown };
+            Cue.Quiet, Cue.FollowWindup, Cue.Rooted, Cue.Watched, Cue.MoleDown, Cue.Listening };
         Assert.Equal(cues, Enum.GetValues<Cue>());
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
@@ -105,7 +105,7 @@ public class RosterTests
     }
 
     [Fact]
-    public void DuelPhasesStateAndRequestMatchV27()
+    public void DuelPhasesStateAndRequestMatchV28()
     {
         Assert.Equal(typeof(byte), Enum.GetUnderlyingType(typeof(DuelPhase)));
         DuelPhase[] phases = { DuelPhase.None, DuelPhase.Active, DuelPhase.Won, DuelPhase.Lost, DuelPhase.Cancelled };
@@ -155,7 +155,8 @@ public class RosterTests
         Assert.Equal(38, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
-            nameof(Tuning.TricksterCd), nameof(Tuning.Boost), nameof(Tuning.Acceleration), nameof(Tuning.DecoyTenths),
+            nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
+            nameof(Tuning.SixDecoyTenths),
             nameof(Tuning.FighterCd), nameof(Tuning.Stamina), nameof(Tuning.FighterTugs), nameof(Tuning.GlideCost),
             nameof(Tuning.GlideDescentTenths), nameof(Tuning.Scout), nameof(Tuning.ScoutRest), nameof(Tuning.ScoutRecharge),
             nameof(Tuning.Spirit), nameof(Tuning.SpiritRest), nameof(Tuning.SpiritRecharge), nameof(Tuning.ThunderCd),

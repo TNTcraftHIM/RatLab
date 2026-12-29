@@ -34,13 +34,13 @@ key.quote	引号	Quote
 key.comma	逗号	Comma
 key.period	句号	Period
 key.backquote	反引号	Backquote
-goal.sprint	按 {0} 放出假鼠，左右变向试试	Press {0} for a decoy. Turn left and right.
-goal.rescue	按 {0} 看厨师和最近的任务	Press {0} to see the chef and nearest task.
+goal.sprint	按 {0} 放出三对分身，左右变向试试	Press {0} for three pairs of decoys. Try turning.
+goal.rescue	被看见时屏幕边缘会亮    按 {0} 侦察	Screen edges glow when spotted. Press {0} to scout.
 goal.capture	瞄准老鼠，按 {0} 抓住它	Aim at a rat and press {0} to grab it.
 goal.sudoku	对准中间空格，按 {0} 填 1	Aim at the center. Press {0} to enter 1.
 goal.listening	按 {0} 发动主技能    V 换流派	{0} Use skill    V Switch style
 goal.closingtime	时间到之前，把老鼠送进笼子	Cage the rats before time runs out.
-goal.dodge	听见敲锅，马上停步	Stop as soon as you hear the pot.
+goal.dodge	预警时能走，监听时站稳 1.5 秒	Move during the warning. Stay still for the 1.5s scan.
 goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into it. Press {0} to kick off.
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
@@ -68,7 +68,7 @@ controls.counter	G  换个摆法重练	G  Rotate counter & retry
 branch.drawing	手绘餐厅	Hand-drawn map
 branch.generated	自制拼房  #{0}	Custom map  #{0}
 branch.load	\ 读图	\ Load map
-sprint.speed	按住 {0} 加速    假鼠碰墙会消失	Hold {0} to sprint. Decoys vanish on hitting a wall.
+sprint.speed	按住 {0} 冲刺    加速和分身持续 3 秒	Hold {0} to sprint. Boost and decoys last 3s.
 rescue.cage	G 回书柜    T 到笼前，长按 {0} 救人	G Bookshelf    T Cage    Hold {0} to free rats
 capture.cage	T 到笼边，按 {0} 送进去	T Go to cage    Press {0} to put the rat in.
 capture.assist-cage	G 辅助送笼	G Cage the rat for me
@@ -115,7 +115,8 @@ hunter.flee	你在被追踪，试着转弯甩开厨师	You're being tracked! Tur
 hunter.over	追猎已结束	Hunt over
 hunter.retry	笼内 {0} 只    G 改数量    R 切回厨师重练	Caged {0}    G Change count    R Retry as chef
 hunter.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
-hunter.trail	看向地面，顺着脚印跑就能加速	Look down. Follow tracks to speed up.
+hunter.analyze	对准可见脚印，再按 {0} 分析	Aim at a visible track and press {0} again to analyze.
+hunter.trail	顺着脚印跑就能加速	Follow tracks to speed up.
 hunter.wait	再等 {0} 秒就能追踪	Hunt ready in {0}s
 hunter.start	空手按 {0} 查看脚印	Press {0} empty-handed to see tracks.
 hunter.aim	笼内 {0} 只    G 改数量    T 重新瞄准	Caged {0}    G Change count    T Aim again
@@ -170,4 +171,4 @@ wildcard.medium	按 {0} 离体    Y 准备借尸    G 回起点	{0} Leave body  
 wildcard.call	G 叫来队友	G Call a teammate
 wildcard.grab	G 让厨师来抓，换招时解除伪装	G Get grabbed. Your disguise drops when skills change.
 wildcard.disguise	G 叫来队友，空手靠近按 {0} 伪装	G Call an ally. Press {0} nearby with empty hands to disguise yourself.
-wildcard.trickster	G 回起点    按 {0} 放出镜像	G Back to start    {0} Send out a mirror decoy
+wildcard.trickster	G 回起点    按 {0} 放出分身	G Back to start    {0} Send decoys

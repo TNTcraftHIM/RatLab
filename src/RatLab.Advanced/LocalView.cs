@@ -198,6 +198,11 @@ internal static class LocalView
         }
         if (!pressed)
             return false;
+        if (_state.Style == ChefStyle.Hunter && _state.HuntUntil > chef.NetworkManager.ServerTime.Time)
+        {
+            Hunt.Analyze(chef, _state);
+            return false;
+        }
         bool recall = _state.Style == ChefStyle.Scarecrow && FieldEffects.DecoyFor(_state.Actor) &&
             !Recall.Pending(_state.Actor);
         bool ready = _state.Style switch

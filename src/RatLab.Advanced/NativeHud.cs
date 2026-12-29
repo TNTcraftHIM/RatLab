@@ -161,7 +161,7 @@ internal static partial class NativeHud
     private static GameScreen _screen;
     private static Meter _primary, _breath;
     private static float _pop, _denied, _until, _nextText;
-    private static int _lastSequence;
+    private static int _lastSequence, _heardSequence;
     private static uint _announcedRound;
     private static (uint Epoch, Job Viewer, ulong Mole) _announcedRecruit;
     private static (uint Epoch, double Until) _announcedHunt;
@@ -280,7 +280,7 @@ internal static partial class NativeHud
 
     public static void Reset()
     {
-        _lastSequence = 0;
+        _lastSequence = _heardSequence = 0;
         _lastCue = Cue.None;
         _lastCloak = CloakPhase.None;
         _cooling = _carrying = _huntNotice = false;
@@ -306,6 +306,7 @@ internal static partial class NativeHud
         ActionPrompt(null, null);
         _nextText = 0;
         ScoutVision.Hide();
+        ScoutAlert.Hide();
         ShowObjectives(false);
         HudArt.Visible(_root, false);
         HudArt.Visible(_callout, false);
@@ -315,6 +316,19 @@ internal static partial class NativeHud
     {
         _denied = Time.unscaledTime + .28f;
         _nextText = 0;
+    }
+
+    internal static void AnalysisMissed()
+    {
+        Denied();
+        Say(Text["hunt.missed"]);
+    }
+
+    internal static void AnalysisStarted()
+    {
+        _nextText = 0;
+        _pop = Time.unscaledTime + .29f;
+        Say(Text["hunt.found"]);
     }
 
     private static void RefreshLanguage()
@@ -543,7 +557,7 @@ internal static partial class NativeHud
         bool checkCage = primary && !SkillRules.CanUseInCage(state.Job);
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
-        bool targeted = localRat && cue is Cue.Detected or Cue.Rooted or Cue.Watched;
+        bool targeted = localRat && cue is Cue.Windup or Cue.Listening or Cue.Detected or Cue.FollowWindup or Cue.Rooted or Cue.Watched;
         bool inCage = localRat && (checkCage || hunt > 0 || targeted || state.TrapMeters > 0) && localRat.IsInCage();
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
@@ -556,12 +570,13 @@ internal static partial class NativeHud
             inCage || mole ? 0 : hunt, boosted, cloak, inCage);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
-        _echo.Draw(ref top, heard > 0 ? "listen.risk" : null, heard);
+        _echo.Draw(ref top, heard == 0 ? null : signal > Listen.FollowWindow ? "listen.exposed" : "listen.risk", heard);
         _hint.rectTransform.anchoredPosition = new Vector2(6, top);
         // 左下角从下向上排。锁定另占白色操作说明上方的一行，出现时不挤动其他状态。
         if (roles && !dead)
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
+        ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
         if (!playing)
         {
@@ -750,8 +765,9 @@ internal static partial class NativeHud
             if (!carrying && !Puppet.CanPay(ratio))
                 tint = Coral;
         }
-        if (chef && winding)
-            ratio = signal / (cue == Cue.FollowWindup ? Listen.FollowWindup : Listen.Windup);
+        if (chef && (winding || cue == Cue.Listening))
+            ratio = signal / (cue == Cue.FollowWindup ? Listen.FollowWindup :
+                cue == Cue.Listening ? Listen.ScanSeconds : Listen.Windup);
         if (decoy > 0)
             ratio = decoy / Balance.ScarecrowSeconds;
         if (state.Job is Job.Trickster or Job.Fighter && active > 0f)
@@ -813,11 +829,11 @@ internal static partial class NativeHud
 
             if (state.Job == Job.Glider)
                 value = Text.Format("meter.stamina", Mathf.CeilToInt(ratio * 100f));
-            if (chef && cue == Cue.Windup)
-                value = Text.Format("meter.listen", signal);
-            if (chef && cue == Cue.FollowWindup)
+            if (chef && (winding || cue == Cue.Listening))
             {
-                value = Text.Format("meter.root", Mathf.CeilToInt(signal * 10) / 10f);
+                string stage = cue == Cue.FollowWindup ? "meter.root" :
+                    cue == Cue.Listening ? "meter.listen" : "meter.warning";
+                value = Text.Format(stage, Mathf.CeilToInt(signal * 10) / 10f);
                 key = null;
             }
             if (decoy > 0)
@@ -1053,7 +1069,15 @@ internal static partial class NativeHud
         {
             value = Text.Format("hunt.active", Mathf.Max(.1f, hunt));
             int speed = HuntRules.Speed(state.HuntTier);
-            hint = chef.IsHoldingItem ? Text["hunt.hands"] : following ? "" : Text.Format("hunt.follow", speed);
+            if (chef.IsHoldingItem)
+                hint = Text[Hunt.Analyzed ? "hunt.hands" : "hunt.free"];
+            else if (Hunt.Analyzed)
+                hint = following ? Text["hunt.used"] : Text.Format("hunt.follow", speed);
+            else
+            {
+                action = Text["action.analyze"];
+                hint = following ? Text["hunt.aim"] : Text.Format("hunt.analyze", speed);
+            }
         }
         else
         {
@@ -1067,8 +1091,8 @@ internal static partial class NativeHud
             }
         }
         string key = ActionPrompt("Sprint", action);
-        _primary.Label(StyleName(state.Style), key == null ? value : action, key);
-        HudArt.Set(_hint, hint);
+        _primary.Label(StyleName(state.Style), hunt > 0 || key == null ? value : action, key);
+        HudArt.Set(_hint, key == Unbound ? MissingBinding : hint);
     }
 
     private static void DrawShepherd(ChefController chef, in Frame state, bool cooling, bool recruited, string value)
@@ -1242,35 +1266,55 @@ internal static partial class NativeHud
         marker.MaxTime = 5f;
     }
 
-    public static void Echo(Cast cast)
+    public static void Echo(Cast cast) => PointMarker(cast, false);
+
+    internal static AlertMessageElement HuntMarker(Cast cast) => PointMarker(cast, true);
+
+    private static AlertMessageElement PointMarker(Cast cast, bool hunt)
     {
         var game = GameManager.instance;
-        if (!game || game.GetControlledPlayerController() is not ChefController)
-            return;
+        if (!game || game.GetControlledPlayerController() is not ChefController chef || !GameCanvas.instance)
+            return null;
         float left = Left(cast.Start, game.NetworkManager.ServerTime.Time);
         if (left <= 0f)
-            return;
+            return null;
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        if (!screen)
+            return null;
+        var point = new Vector3(cast.X, cast.Y, cast.Z);
+        if (hunt)
+            return Alert(screen, point, $"ratlab-hunt-{cast.Actor}-{Time.frameCount}", left);
+
+        // 监听首个命中可能先于本帧的监听状态到达。一次敲锅只响一次，后续位置与内鬼报点静默。
+        left = Mathf.Min(left, Listen.MarkerSeconds);
+        if (LocalView.TryGetState(chef, out var state) && state.Style == ChefStyle.Listen &&
+            state.Cue is Cue.Windup or Cue.Listening && _heardSequence != state.Sequence)
+        {
+            _heardSequence = state.Sequence;
+            return Alert(screen, point, $"ratlab-echo-{cast.Actor}-{state.Sequence}", left);
+        }
         string id = $"ratlab-echo-{cast.Actor}";
-        // 首个标记已播放提示音。其余位置沿用相同标记，避免多人时重复响铃。
         var marker = Object.Instantiate(screen.AlertMessageElementPrefab);
         marker.Id = id;
         marker.transform.SetParentClean(screen.AlertMessageParent);
-        marker.WorldPos = new Vector3(cast.X, cast.Y, cast.Z);
-        marker.MaxTime = Mathf.Min(left, Listen.MarkerSeconds);
+        marker.WorldPos = point;
+        marker.MaxTime = left;
         ChefMovement.Report(marker, cast);
+        return marker;
     }
 
     // 原版在显示方向标记时一并播放警报。只在接收端调用，不广播给其他人。
-    private static void Alert(GameScreen screen, Vector3 point, string id, float seconds)
+    private static AlertMessageElement Alert(GameScreen screen, Vector3 point, string id, float seconds)
     {
         screen.ShowAlertMessage(point, id);
         var group = screen.AlertMessageParent;
         if (group.childCount == 0)
-            return;
+            return null;
         var marker = group.GetChild(group.childCount - 1).GetComponent<AlertMessageElement>();
-        if (marker && marker.Id == id)
-            marker.MaxTime = seconds;
+        if (!marker || marker.Id != id)
+            return null;
+        marker.MaxTime = seconds;
+        return marker;
     }
 
     internal static void Sentry(Vector3 point)
@@ -1285,13 +1329,9 @@ internal static partial class NativeHud
 
     private static void MarkSound(in Frame state, float signal)
     {
-        // 首声的截止时间是追加窗口的终点。迟包只显示标记剩下的时间。
-        float left = state.Cue == Cue.Heard ? signal - Listen.FollowWindow + Listen.MarkerSeconds : signal;
-        if (left <= 0)
-            return;
-        // 原版碰到同名标记只重置计时。两声的位置可能不同。
+        // 第二声首个位置随命中帧到达。原版碰到同名标记只重置计时。
         string id = $"ratlab-{_screen.GetInstanceID()}-{state.Sequence}-{(int)state.Cue}";
-        Alert(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(left, Listen.MarkerSeconds));
+        Alert(_screen, new Vector3(state.X, state.Y, state.Z), id, Mathf.Min(signal, Listen.MarkerSeconds));
     }
 
     private static void Feedback(in Frame state, bool chef, Cue cue, float signal, float now, bool refresh)
@@ -1310,12 +1350,13 @@ internal static partial class NativeHud
             return;
         }
         bool winding = cue is Cue.Windup or Cue.FollowWindup;
+        bool listening = cue == Cue.Listening;
         bool rooted = !chef && cue == Cue.Rooted;
         if (cue != Cue.None && (_lastSequence != state.Sequence || _lastCue != cue))
         {
             _lastSequence = state.Sequence;
             _lastCue = cue;
-            if (winding || rooted)
+            if (winding || listening || rooted)
                 _pending = null;
             if (winding)
             {
@@ -1323,10 +1364,12 @@ internal static partial class NativeHud
                 if (bell)
                     bell.BellSound.Play();
             }
-            if (chef && cue is Cue.Heard or Cue.Rooted)
+            if (chef && cue == Cue.Heard)
+                Say(Text["listen.heard"], Mathf.Min(signal, 1f));
+            if (chef && cue == Cue.Rooted)
             {
                 MarkSound(state, signal);
-                Say(cue == Cue.Heard ? Text["listen.heard"] : Text["listen.hit"], Mathf.Min(signal, 1f));
+                Say(Text["listen.hit"], Mathf.Min(signal, 1f));
             }
             if (cue == Cue.Miss)
                 Say(Text["listen.miss"]);
@@ -1335,20 +1378,24 @@ internal static partial class NativeHud
             if (cue == Cue.Quiet)
                 Say(Text["listen.quiet"]);
         }
-        bool visible = winding || rooted || (now < _until && _pending != null);
+        bool visible = winding || listening || rooted || (now < _until && _pending != null);
         HudArt.Visible(_callout, visible);
         if (!visible)
             return;
-        string message = cue switch
+        if (cue == Cue.Windup || listening)
         {
-            Cue.Windup => chef ? Text["listen.chef"] : Text["listen.rat"],
-            Cue.FollowWindup => chef ? Text["listen.follow-chef"] : Text["listen.follow-rat"],
-            Cue.Rooted when !chef => Text["listen.rooted"],
-            _ => _pending
-        };
-        HudArt.Set(_warning, message);
-        float power = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : rooted ? 1f : Mathf.Clamp01((_until - now) * 4f);
-        _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, power) : HudArt.Gold;
+            if (refresh)
+            {
+                string key = listening ? chef ? "listen.chef" : "listen.rat" :
+                    chef ? "listen.warn-chef" : "listen.warn-rat";
+                HudArt.Set(_warning, Text.Format(key, Mathf.CeilToInt(signal * 10f) / 10f));
+            }
+        }
+        else
+            HudArt.Set(_warning, cue == Cue.FollowWindup ? chef ? Text["listen.follow-chef"] : Text["listen.follow-rat"] :
+                rooted ? Text["listen.rooted"] : _pending);
+        float power = winding ? Mathf.Abs(Mathf.Sin(signal * 12f)) : listening || rooted ? 1f : Mathf.Clamp01((_until - now) * 4f);
+        _warning.color = winding ? Color.Lerp(HudArt.Gold, Color.white, power) : listening && !chef ? Coral : HudArt.Gold;
         _callout.localScale = Vector3.one * (winding ? 1 + .07f * power : Mathf.SmoothStep(0f, 1f, power));
     }
 
@@ -1445,7 +1492,7 @@ internal static partial class NativeHud
                 ChefStyle.Cloak => Text["chef.cloak"],
                 ChefStyle.Scarecrow => Text.Format("chef.scarecrow", Balance.ScarecrowSeconds),
                 ChefStyle.Hunter => Text.Format("hunt.ready", Tuning.Current.HuntSeconds),
-                _ => Text.Format("chef.listen", Listen.Windup)
+                _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)
             };
         }
         if (s.Job == Job.Glider)

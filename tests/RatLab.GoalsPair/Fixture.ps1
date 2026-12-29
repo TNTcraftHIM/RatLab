@@ -39,12 +39,12 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         throw 'Unexpected linked staging files.'
     }
     $manifest = Get-Content -LiteralPath "$dest/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-    if ($manifest.scope -cne 'Expanded27' -or $meta.pluginVersion -cne '0.0.27' -or
-        $meta.package -cnotin 'RatLab-v27-Update.zip','RatLab-v27.zip' -or
+    if ($manifest.scope -cne 'Expanded28' -or $meta.pluginVersion -cne '0.0.28' -or
+        $meta.package -cnotin 'RatLab-v28-Update.zip','RatLab-v28.zip' -or
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or
         (Get-FileHash -LiteralPath "$root/bin/RatLab.LocalPair/release/RatLab.LocalPair.dll").Hash -cne $manifest.probe) {
-        throw 'Wrong v27 archive or probe. Prepare a fresh fixture.'
+        throw 'Wrong v28 archive or probe. Prepare a fresh fixture.'
     }
     $digest = & "$PSScriptRoot/../RatLab.LocalPair/prepare.ps1" -Package $manifest.archive -CheckPackage
     if ($digest -ne $meta.sha256) { throw 'Archive changed.' }

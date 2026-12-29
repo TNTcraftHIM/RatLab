@@ -51,7 +51,7 @@ internal sealed class DecoyBurstView : MonoBehaviour
     {
         var body = _rat.AllVisuals;
         var position = body.position;
-        if (_rat.IsGroundedOrClimbing && MirrorGround.Floor(position, out var floor))
+        if (_rat.IsGroundedOrClimbing && FieldEffects.Floor(position, out var floor))
             _sourceFloor = floor.point.y;
         // 只镜像水平位移。离地高度随真人跳起或落地，真人跌到下层时假鼠仍不能沉入本层。
         float height = Mathf.Max(_standingHeight, position.y - _sourceFloor);
@@ -82,9 +82,9 @@ internal sealed class DecoyBurstView : MonoBehaviour
 
     private bool Advance(ref Route route, Vector3 point, Quaternion facing, float height, int index)
     {
-        // 与原镜像的扫掠中心一致。跳跃时仍查脚下路径，身体按上一帧到本帧的真实高度扫墙。
-        float lift = route.Anchor ? Mathf.Max(0, route.Anchor.position.y - route.Ground.y - .11f) : 0;
-        if (!MirrorGround.Path(route.Ground, point, out var next, lift, Mathf.Max(0, height - .11f)))
+        // 跳跃时仍查脚下路径，身体按上一帧到本帧的真实高度扫墙。
+        float lift = route.Anchor ? Mathf.Max(0, route.Anchor.position.y - route.Ground.y - FieldEffects.BodyHeight) : 0;
+        if (!FieldEffects.Path(route.Ground, point, out var next, lift, Mathf.Max(0, height - FieldEffects.BodyHeight)))
             return false;
         var center = next + Vector3.up * height;
         // 原地转头和侧移时，鼻尖方向与运动方向可能不同。连同前一帧的位置一起复核。

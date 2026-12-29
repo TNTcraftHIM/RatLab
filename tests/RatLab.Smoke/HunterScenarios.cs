@@ -114,6 +114,123 @@ internal static partial class Scenarios
         }, active);
         CheckRemoteHunt();
         CheckHuntExceptions();
+        CheckHuntReports();
+        CheckGuestAnalysis();
+    }
+
+    private static void AnalyzePrint(RatController source)
+    {
+        // Update handles Shift, then LateUpdate reads this frame's crosshair after the camera has moved.
+        PressShift();
+        UiProbe.AimedPrint = source;
+        Draw();
+        UiProbe.AimedPrint = null;
+    }
+
+    private static void CheckHuntReports()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 0);
+        Skill(nameof(Tuning.EchoTenths)).Value = 5;
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
+        Skill(nameof(Tuning.EchoTenths)).Value = Tuning.Defaults.EchoTenths;
+        int reports = UiProbe.HuntMarks.Count, analyses = UiProbe.Analyses, misses = UiProbe.MissedPrints;
+        float start = Time.time;
+        AnalyzePrint(Runner);
+        Require(!UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports && Last(Chef).HuntUntil == start + 20,
+            "the opening Shift starts a hunt without analyzing the print already in view");
+        int sent = Bus.Sent.Count;
+        AnalyzePrint(null);
+        Require(UiProbe.MissedPrints == misses + 1 && !UiProbe.AnalysisUsed && !UiProbe.HuntMarker,
+            "no visible print gives feedback and leaves analysis available");
+        var held = Chef.HoldCheese(4203);
+        AnalyzePrint(Runner);
+        held.Drop(Chef);
+        Runner.caged = true;
+        AnalyzePrint(Runner);
+        Runner.caged = false;
+        Require(UiProbe.Analyses == analyses && !UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports,
+            "occupied hands and an old print from a caged rat cannot spend the analysis");
+
+        float found = start + .25f;
+        void At(float elapsed)
+        {
+            Tick(found + elapsed);
+            Draw();
+        }
+        var point = Fighter.CharacterController.transform;
+        void CheckPoint(int number, Vector3 expected)
+        {
+            var mark = UiProbe.HuntMarks.Last();
+            Require(UiProbe.HuntMarks.Count == reports + number && UiProbe.HuntMarker && mark.Actor == Fighter.NetworkObjectId &&
+                mark.Point == expected && mark.Until == found + (number - 1) * 3 + 1.5,
+                $"report {number} samples the original rat's current body for 1.5 seconds regardless of echo settings");
+        }
+        Tick(found);
+        Runner.CharacterController.transform.position = new Vector3(.1f);
+        var first = point.position = new Vector3(8, 1, -2);
+        AnalyzePrint(Fighter);
+        CheckPoint(1, first);
+        point.position = new Vector3(10, 2, -4);
+        At(1.375f);
+        AnalyzePrint(Runner);
+        CheckPoint(1, first);
+        At(1.5f);
+        Require(!UiProbe.HuntMarker && UiProbe.AnalysisUsed, "the first fixed marker expires without reopening analysis");
+        At(2.9375f);
+        Require(!UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 1, "no early second sample");
+        At(3);
+        CheckPoint(2, point.position);
+        point.position = new Vector3(-5, 3, 12);
+        At(5.9375f);
+        Require(!UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 2, "no early third sample");
+        At(6);
+        CheckPoint(3, point.position);
+        At(9);
+        AnalyzePrint(Runner);
+        Require(!UiProbe.HuntMarker && UiProbe.AnalysisUsed && UiProbe.Analyses == analyses + 1 &&
+            UiProbe.HuntMarks.Count == reports + 3 && Last(Chef).HuntUntil == start + 20 &&
+            Last(Chef).Wait == 20.75f && Bus.Sent.Skip(sent).All(m => m.Bytes.Length == FrameBytes && NoMark(Decode<Frame>(m.Bytes))),
+            "one target per hunt, three reports, no cooldown extension, casts or coordinates sent to rats");
+
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
+        PressShift();
+        AnalyzePrint(Runner);
+        Require(UiProbe.AnalysisUsed && UiProbe.HuntMarker && UiProbe.Analyses == analyses + 2,
+            "a new round grants a fresh analysis even if the previous hunt had time left");
+        Runner.NetworkObjectId++;
+        Tick(Time.time + .125f);
+        Draw();
+        Runner.NetworkObjectId--;
+        Require(!UiProbe.HuntMarker, "replacing the target body clears its marker immediately");
+        Tick(Time.time + 3);
+        AnalyzePrint(Scout);
+        Require(UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports + 4 && !UiProbe.HuntMarker,
+            "restoring the old body number or choosing another print cannot revive a spent analysis");
+    }
+
+    private static void CheckGuestAnalysis()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter);
+        Request(4, 0);
+        var active = Snapshot(Chef);
+        int reports = UiProbe.HuntMarks.Count;
+        AsGuest(Chef, messages =>
+        {
+            AnalyzePrint(null);
+            AnalyzePrint(Fighter);
+            Require(UiProbe.AnalysisUsed && UiProbe.HuntMarker && UiProbe.HuntMarks.Last().Actor == Fighter.NetworkObjectId &&
+                messages.Sent.Count == 0, "a guest can retry and analyze locally without sending a command to the host");
+            Tick(Time.time + 1.75f);
+            Draw();
+            Require(UiProbe.Hud == null && !UiProbe.HuntMarker, "lost snapshots remove the guest's hunt display");
+            messages.Inject(0, active);
+            AnalyzePrint(Runner);
+            Require(UiProbe.AnalysisUsed && UiProbe.HuntMarks.Count == reports + 1 && !UiProbe.HuntMarker &&
+                messages.Sent.Count == 0, "rejoining the same hunt cannot grant a second analysis");
+        }, active);
     }
 
     private static void CheckHuntExceptions()
@@ -181,9 +298,15 @@ internal static partial class Scenarios
             Draw();
             Chef.PhysicsTick();
             Require(Almost(Chef.WalkDuringStep, 1.65f), "the remote hunter receives the configured speed plus one prisoner");
+            Tick(start + 1);
+            AnalyzePrint(Runner);
+            Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Last().Until == start + 2 && messages.Sent.Count == 0,
+                "a guest's last marker cannot extend a short host-configured hunt");
             Tick(start + 2);
+            Draw();
             Chef.PhysicsTick();
-            Require(Chef.WalkDuringStep == 1, "without a closing packet the server deadline still ends guest acceleration");
+            Require(Chef.WalkDuringStep == 1 && !UiProbe.HuntMarker,
+                "without a closing packet the server deadline still ends guest acceleration and reporting");
             UiProbe.Following = false;
         });
         EnterLobby(Time.time + 1);

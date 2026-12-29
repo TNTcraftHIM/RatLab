@@ -256,8 +256,9 @@ public class FlightTests
         Assert.True(Flight.Active(4, Balance.ScanSeconds));
         Assert.False(Flight.Active(0, Balance.ScanSeconds));
         Assert.False(Flight.Active(-0.01, Balance.BoostSeconds));
-        Assert.True(Flight.Active(2, Balance.BoostSeconds));
-        Assert.False(Flight.Active(2.4, Balance.BoostSeconds));
+        Assert.True(Flight.Active(3, Balance.BoostSeconds));
+        Assert.True(Flight.Active(3.3, Balance.BoostSeconds));
+        Assert.False(Flight.Active(3.301, Balance.BoostSeconds));
         Assert.False(Flight.Active(4.4, Balance.ScanSeconds));
         Assert.False(Flight.Active(double.NaN, Balance.BoostSeconds));
     }

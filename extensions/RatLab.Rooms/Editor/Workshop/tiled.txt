@@ -1,4 +1,4 @@
-Rat Lab v27 · 自定义地图挑战 · 在 Tiled 里继续改图
+Rat Lab v28 · 自定义地图挑战 · 在 Tiled 里继续改图
 
 不使用 Tiled 时，直接双击上一级的 room-editor.html。游戏只需要转好的 .room 文件。
 
@@ -23,6 +23,6 @@ Switchback.tmj　折返廊，内置图，96 像素一格
 
 建议从模板开始。只支持有限正交地图、UTF-8 编码、最多 64 KiB。不要添加瓦片集、模板、图片、组、自定义属性、类、脚本、旋转或图层偏移。导回再导出时统一为 128 像素一格，房号、门洞与任务位置保留，显示颜色与对象编号可能变化。游戏文件 Practice.room 最多 1024 字节。
 
-联机时全员使用同一份 v27 六插件包。只有房主将一份 Practice.room 放在联机游戏目录的 BepInEx\config\RatLab\Layouts。单人试跑另用练习副本中的 Layouts\Practice.room。
+联机时全员使用同一份 v28 六插件包。只有房主将一份 Practice.room 放在联机游戏目录的 BepInEx\config\RatLab\Layouts。单人试跑另用练习副本中的 Layouts\Practice.room。
 
 在原餐厅开 2–4 人对抗，人数含一名真人厨师。房主在大厅按 F8 打开“地图与房间”。“对局类型”选“自定义地图挑战”，“拼房地图”选“房主自带图”。进入挑战后，本局暂停“职业对抗”和“原版任务增强”。切回餐厅或选图未通过时，沿用餐厅预设。

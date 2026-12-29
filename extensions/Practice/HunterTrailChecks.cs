@@ -55,7 +55,7 @@ internal static partial class RoomChecks
             double until = active.HuntUntil;
             Check("Shift opens one 20-second hunt on the small-room cooldown", began &&
                 System.Math.Abs(until - cast - 20) < .12 && active.Wait > 29.8f && active.Cooldown == 30 &&
-                !HunterShift() && !Room.TryChefSkill() && Jobs.State(chef).HuntUntil == until);
+                !Room.TryChefSkill() && Jobs.State(chef).HuntUntil == until);
             if (!began)
                 yield break;
             yield return Delay(.18f);
@@ -220,6 +220,11 @@ internal static partial class RoomChecks
             Check("a solid panel blocks the same print above an open floor",
                 Physics.Linecast(GameCamera.instance.Cam.transform.position, print, out var hit,
                     LayerMask.GetMask("Default", "DontPush", "Cage"), QueryTriggerInteraction.Ignore) && hit.collider == box);
+            double until = Jobs.State(chef).HuntUntil;
+            bool restarted = HunterShift();
+            yield return null;
+            Check("Shift cannot analyze a hidden print or restart the hunt",
+                !restarted && !Hunt.Analyzed && Jobs.State(chef).HuntUntil == until);
             yield return CheckTrailPace(chef, Vector2.up, 0);
         }
         finally

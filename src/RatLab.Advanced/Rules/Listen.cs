@@ -1,8 +1,9 @@
 namespace RatLab.Advanced;
 
-/// <summary>敲锅预警与结算共用服务器时间，同一声只取一次样。</summary>
+/// <summary>首声按服务器时间依次预警、监听，第二声在预警结束时直接结算。</summary>
 internal sealed class Listen
 {
+    public const float ScanSeconds = 1.5f;
     public const float FollowWindow = 6f;
     public const float FollowWindup = .4f;
     public const float RootSeconds = .6f;
@@ -10,35 +11,84 @@ internal sealed class Listen
     public static float Windup => Tuning.Current.WarningTenths / 10f;
     public static float MarkerSeconds => Tuning.Current.EchoTenths / 10f;
     public int Sequence { get; private set; }
-    public bool Pending { get; private set; }
+    public Cue Stage { get; private set; }
+    public bool Pending => Stage != Cue.None;
     public double Until { get; private set; }
     public bool Follow { get; private set; }
-    // 结算后 Until 是地面标记消失时刻，追加窗口与定身各自从本次结算起算。
-    public double FollowUntil => Until - MarkerSeconds + FollowWindow;
-    public double RootUntil => Until - MarkerSeconds + RootSeconds;
+    public double FollowUntil { get; private set; }
+    public double RootUntil { get; private set; }
 
     public bool CanFollow(double now) => Sequence > 0 && !Follow && !Pending && now < FollowUntil;
+
+    public bool Expired(double now, bool hit) =>
+        !Pending && now >= Until && (!hit || now >= (Follow ? RootUntil : FollowUntil));
+
+    // 同局换厨师身体时停止当前效果，保留已经发出的序号和追加冷却。
+    public void Cancel()
+    {
+        Stage = Cue.None;
+        Until = FollowUntil = RootUntil = 0;
+    }
 
     public bool TryBegin(double now, bool follow = false)
     {
         if (Pending || (follow && !CanFollow(now)))
             return false;
         Follow = follow;
+        Stage = follow ? Cue.FollowWindup : Cue.Windup;
         Until = now + (follow ? FollowWindup : Windup);
+        FollowUntil = follow ? 0 : Until + ScanSeconds + FollowWindow;
+        RootUntil = 0;
         Sequence++;
-        Pending = true;
         return true;
     }
 
-    public bool TryResolve(double now)
+    public (Cue Cue, double Until) Feedback(bool chef, bool hit)
+    {
+        // 首声命中的鼠立刻收到提示，厨师仍须等监听结束才可追加。
+        if (Stage == Cue.Listening && hit && !chef)
+            return (Cue.Detected, FollowUntil);
+        if (Pending)
+            return (Stage, Until);
+        if (!hit)
+            return (chef ? Cue.Miss : Cue.Quiet, Until);
+        if (Follow)
+            return (Cue.Rooted, chef ? Until : RootUntil);
+        return (chef ? Cue.Heard : Cue.Detected, FollowUntil);
+    }
+
+    public bool Advance(double now)
     {
         if (!Pending || now < Until)
             return false;
-        Pending = false;
-        Until = now + MarkerSeconds;
+
+        if (Stage == Cue.Windup)
+        {
+            Stage = Cue.Listening;
+            Until += ScanSeconds;
+            // 房主卡顿跨过整段监听时，不能用结束后的移动补判。
+            if (now < Until)
+                return true;
+        }
+        Stage = Cue.None;
+        if (Follow)
+        {
+            // 第二声在这次实际取样时才开始定身。
+            RootUntil = now + RootSeconds;
+            Until = now;
+        }
+        Until += MarkerSeconds;
         return true;
     }
 
+    // 走动也会触发。原版同步速度仅取地面水平分量，略过静止时的微小抖动。
+    public static bool Footstep(bool grounded, float velocityX, float velocityZ)
+    {
+        float speedSquared = velocityX * velocityX + velocityZ * velocityZ;
+        return grounded && speedSquared > .05f * .05f && speedSquared < float.PositiveInfinity;
+    }
+
+    // 受伤痛叫沿用原来的速度门槛。
     public static bool Audible(float velocityX, float velocityZ) =>
         velocityX * velocityX + velocityZ * velocityZ > 0.5f * 0.5f;
 }

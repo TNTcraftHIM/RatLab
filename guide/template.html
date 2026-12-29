@@ -108,7 +108,16 @@
             </details>
             <p><b>被抓后怎么挣扎？</b>　职业对抗开启时，被真人厨师抱住的清醒活鼠都能挣扎，包括普通鼠。连按嘲讽键，默认是 <b>F</b> 或手柄方向键右。按住不放不会自动连按。右下角「挣扎」会显示当前按键。每两次有效按键摇晃一次，画面中下方的原版救援条第一下填半条，第二下填满。厨师会向一侧偏移，前后移动短暂变慢，视角需自己转回。两次摇晃至少间隔 0.2 秒，第二下按早了，第一下仍保留。魔术师能换位时优先换位。</p>
             <p><b>格斗家</b>　只有格斗家能靠挣扎脱手。看左下角的挣脱进度，默认同一次被抱按满 10 次（5 组）就能挣脱，同时获得 4 秒体力爆发，冲刺不耗体力。主动爆发与成功挣脱共用 45 秒冷却。冷却或免疫期间仍可挣扎，不能预存挣脱次数。松手、换位或重抓后重新计数。</p>
-            <p><b>追猎者</b>　默认追猎 20 秒。左下角显示实际关押数和加耗原因，每只笼鼠多耗 15%，默认最多 45%。</p>
+            <p><b>欺诈师 · 分身</b>　空手站在开阔地面，按 F 放出 6 只假身。三对假身随你跑跳，每对一只同向转弯、一只反向。哪只撞墙或断路，哪只消失。分身和加速默认各 3 秒，空手冲刺加速度提高 35%，照常耗体。</p>
+            <p><b>侦察员 · 警觉</b>　真人厨师看见你时，屏幕朝向厨师的一侧淡亮。只提示方向，不耗侦察储备。厨师背对你、视线受阻或完全隐身时不亮。主动按 F 仍能看穿隐身。</p>
+            <p><b>追猎者 · 分析脚印</b>　空手按左 Shift 或 RT，默认追猎 20 秒。空手对准一枚可见脚印再按一次，没选中可重试，不能隔墙选印。每次追猎只能分析一只鼠。立即、3 秒后、6 秒后各标出留印者当时的位置，每个固定标记最多 1.5 秒。追猎结束即停止。左下角显示实际关押数和加耗原因，每只笼鼠多耗 15%，默认最多 45%。</p>
+            <details lang="en">
+              <summary>Trickster, Scout, Hunter and Echo · Quick guide</summary>
+              <p><b>Trickster</b>　With empty hands on open ground, press F or D-pad right. Six decoys run and jump with you. Each pair turns in opposite directions. A blocked decoy disappears on its own. The decoys and your sprint boost each last 3 seconds by default. Sprint with empty hands for 35% more acceleration at the usual stamina cost.</p>
+              <p><b>Scout</b>　Vigilance lights up the edge of your screen facing the chef when they can see you. It shows direction only and uses no scan time. It stays dark if the chef looks away, loses sight of you or turns fully invisible. Press F or D-pad right to scan through walls or see an invisible chef.</p>
+              <p><b>Hunter</b>　With empty hands, press Left Shift or RT to hunt for 20 seconds. Aim at a visible footprint and press again to analyze it. Misses are free. Pick one rat per hunt. Only you see that rat’s position immediately and again after 3 and 6 seconds. Each marker stays in place for up to 1.5 seconds. All marks end with the hunt.</p>
+              <p><b>Echo</b>　With empty hands, press Left Shift or RT. Rats can move during the 1.8-second warning. Over the next 1.5 seconds, the first time each rat moves on the ground, you see a fixed marker. Stopping afterwards won’t undo it. If you heard a rat, you have 6 seconds after listening ends to strike again. After a 0.4-second warning, only rats you heard that can still be detected are rooted for 0.6 seconds. The second strike adds 5 seconds to the cooldown.</p>
+            </details>
             <p>标题画面点「房间规则」。开局前在大厅按 <b>F8</b> 或对准「模组设置」墙贴按使用键（默认 <b>E</b>）。房主可以修改，其他同版玩家只能查看。只读页优先使用自己的游戏语言，缺少对应插件时显示房主的原文。开局后规则锁定。普通对抗固定 1 名厨师。</p>
             <p><b>房间与救援</b>　「总人数」包含房主，默认 16，可调至 2–32 人，不能低于已连接人数或 Steam 大厅人数。对抗模式下还可开启「逆风开笼」和「数独开笼」，两项默认关闭。</p>
             <p><b>职业与任务</b>　「职业对抗」和「原版任务增强」可以分别开关，也能一起开。新装默认都关。点名字改设置，点右侧开关启用。选短局时不用改开关。</p>
@@ -173,6 +182,7 @@
               <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认开，<code>PoisonAlarm</code> 毒饵警报默认关。原版任务增强中的 <code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
               <p><code>[Match]</code>　任务内容中的 <code>Puzzles</code> 电脑题型混排默认开。<code>ShuffleCables</code> 咬线换位、<code>BottleWeight</code> 酒瓶重量变化和 <code>SafeSum</code> 保险箱缺位提示默认关。</p>
               <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的微波炉、马桶、厨房门分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalDoors</code>。这六项默认开启。两桌吹烛用 <code>GoalCandles</code>，默认关闭。别让这杯溢了用 <code>GoalPour</code>，默认关闭。两边放水用 <code>GoalSinks</code>，默认关闭。扩展任务优先用 <code>GoalPriority</code>，默认关闭。</p>
+              <p><code>[Skills]</code>　欺诈师的 <code>SixDecoyTenths</code> 是分身时长，默认填 30（5–100，单位 0.1 秒）。<code>SixDecoyBoostSeconds</code> 是冲刺加速时长，默认填 3（1–10，单位秒）。升级时两项分别沿用旧配置中偏离旧默认值的设置。</p>
               <p><code>[Skills]</code>　<code>Scarecrow</code> 稻草人持续 10 秒（1–20）。<code>FighterTugs</code> 格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）。<code>HuntSeconds</code> 追猎时长 20 秒（2–20），<code>HuntSpeed</code> 循迹加速 25%（5–60），<code>HuntPressure</code> 每只笼鼠加耗 15%（0–20）。加耗设为 0 仍可循迹，仍随关押数延长足迹时间、增加循迹加速。</p>
               <p id="tugEstimate">格斗家离线试算　<label>挣脱所需按键 <input id="fighterTugs" type="number" min="2" max="30" step="2" value="10" required /> 次</label>　<output id="tugResult" for="fighterTugs" aria-live="polite"></output></p>
               <p><code>[Match]</code>　「厨师流派 → 守望者」<code>WatchTenths</code> 报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20），单位为 0.1 秒。</p>
@@ -180,7 +190,7 @@
             </details>
             <p class="fine">「应用本版平衡」只重置 8 项，包括滑翔耗体和下降速度、离体储备和冷却及回充、敲锅预警和标记时长、稻草人持续时间。其中任一项偏离默认值时才显示按钮。以下按默认参数说明，实际以本局为准。</p>
             <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。换位成功后，内鬼叼着的东西留在原地。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
-            <p><b>回声者 · 敲锅听声</b>　首声命中后 6 秒内可空手再敲一次。第二声能定住刚才听见的鼠，停步躲不开。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
+            <p><b>回声者 · 敲锅听声</b>　首声预警 1.8 秒，鼠可以走。随后监听 1.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声只定住先前听见且仍能探测的鼠，停步躲不开。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
             <p><b>守望者 · 放置与折返</b>　房主在「厨师流派 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。这项设置独立于折返读条，后者默认 0.8 秒。稻草人按放置时的朝向和站立眼高观察前方 10 米。视野沿用机器人厨师的垂直视角 75° 和 16∶9 画幅。只有守望者看到稻草人处的警报，鼠的位置不会显示。每个稻草人只报警一次。</p>
             <p><b>冷却</b>　隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手从成功入场起算。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
             <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。朝落点移动时，水平推力提高 25%，同时冲刺则在原冲刺推力上提高 70%。</p>

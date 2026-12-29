@@ -31,28 +31,33 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
+            PlaceDecoyTrial(rat);
             yield return Delay(.65f);
             var start = rat.AllVisuals.position;
             var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
             rat.TauntServerRpc();
-            var echo = Object.FindAnyObjectByType<FieldEffects>();
-            Check("mirror pose starts with a visual double", echo && !echo.GetComponentInChildren<Animator>() &&
-                !echo.GetComponentInChildren<SkinnedMeshRenderer>() && echo.GetComponentsInChildren<MeshFilter>().Length >= 6);
-            if (!echo)
+            var group = Object.FindAnyObjectByType<FieldEffects>();
+            var rays = DecoyRoutes(group);
+            Check("six decoys use baked meshes without a second skinner", group && rays.All(t => t) &&
+                !group.GetComponentInChildren<Animator>() && !group.GetComponentInChildren<SkinnedMeshRenderer>());
+            if (rays.Any(t => !t))
                 yield break;
+            // 第 0 路一定是反向鼠。镜面平分它与真鼠的圆心角。
+            var echo = rays[0];
+            var axis = Quaternion.AngleAxis(180f / 7, Vector3.up) * forward;
             // 帽子仍借用原件，只核对动画器下六个随假鼠回收的部件。
-            Mesh[] Frames() => echo.GetComponentsInChildren<MeshFilter>()
+            Mesh[] Frames(Transform ray) => ray.GetComponentsInChildren<MeshFilter>()
                 .Where(p => p.transform.parent.name == rat.RatAnimation.Animator.name).Select(p => p.sharedMesh).ToArray();
-            var meshes = Frames();
-            var middle = (start + echo.transform.position) * .5f;
+            var meshes = Frames(echo);
+            var middle = (start + echo.position) * .5f;
             int measured = 0;
             void Sample(string phase)
             {
                 Check("mirror survives " + phase, echo);
                 if (!echo)
                     return;
-                MeasureMirror(rat, echo.transform, middle, forward, phase);
-                MirrorPreview(rat, echo.transform, forward, phase);
+                MeasureMirror(rat, echo, middle, axis, phase);
+                MirrorPreview(rat, echo, axis, phase);
                 measured++;
             }
 
@@ -79,16 +84,18 @@ internal static partial class RoomChecks
             limit = Time.time + .45f;
             while (rat.AllVisuals.position.y < start.y + .07f && Time.time < limit)
                 yield return null;
-            Check("jump lifts the original and the double", echo && !rat.IsGroundedOrClimbing &&
-                rat.AllVisuals.position.y > start.y + .05f && echo.transform.position.y > start.y + .05f);
+            Check("jump lifts the original and all six decoys", !rat.IsGroundedOrClimbing &&
+                rat.AllVisuals.position.y > start.y + .05f && rays.All(t => t && t.position.y > start.y + .05f));
             probe.Sample = () => Sample("jump");
             yield return null;
-            Check("mirror measured all three poses and reused only its own meshes", measured == 3 &&
-                echo && meshes.Length >= 6 && meshes.SequenceEqual(Frames()));
+            Check("six decoys share the same meshes through all three poses", measured == 3 &&
+                meshes.Length >= 6 && meshes.All(m => m && m.vertexCount > 0) &&
+                rays.All(t => t && meshes.SequenceEqual(Frames(t))));
             Room.Select(Course.Sprint);
             yield return null;
             yield return null;
-            Check("reset releases the mirror and its temporary meshes", !echo && meshes.All(m => !m));
+            Check("reset releases all six decoys and their temporary meshes", !group &&
+                rays.All(t => !t) && meshes.All(m => !m));
         }
         finally
         {

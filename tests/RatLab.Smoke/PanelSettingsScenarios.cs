@@ -91,8 +91,8 @@ internal static partial class Scenarios
     private static readonly Preset[] Presets =
     {
         new("欺诈师", nameof(Tuning.TricksterCd), "skill.decoy-cd", 30, 5, 120),
-        new("欺诈师", nameof(Tuning.DecoyTenths), "skill.decoy", 22, 5, 100, 10),
-        new("欺诈师", nameof(Tuning.Boost), "skill.boost", 2, 1, 10),
+        new("欺诈师", nameof(Tuning.SixDecoyTenths), "skill.decoy", 30, 5, 100, 10),
+        new("欺诈师", nameof(Tuning.SixDecoyBoostSeconds), "skill.boost", 3, 1, 10),
         new("欺诈师", nameof(Tuning.Acceleration), "skill.acceleration", 35, 5, 100),
         new("格斗家", nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
         new("格斗家", nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),

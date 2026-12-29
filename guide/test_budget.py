@@ -177,6 +177,9 @@ class CatalogueTests(unittest.TestCase):
 
     def test_new_actions_link_to_their_trigger_and_effect(self):
         for key, file, methods in (
+            ("trickster", "FieldEffects", {"TryDecoy", "Play"}),
+            ("trickster", "DecoyGroup", {"Follow"}),
+            ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
             ("puppeteer", "Puppet", {"CanPay", "Available", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control"}),
@@ -186,15 +189,15 @@ class CatalogueTests(unittest.TestCase):
             ("mole", "MoleVision", {"TryRead", "TryCreate", "Seen"}),
             ("mole", "Shepherd", {"Report", "Eat"}),
             ("listen", "Listening", {"Begin", "Follow", "Resolve"}),
-            ("listen", "Rules/Listen", {"CanFollow"}),
+            ("listen", "Rules/Listen", {"Footstep", "CanFollow"}),
             ("listen", "Movement", {"Rooted"}),
             ("listen", "ChefSkills", {"Begin"}),
             ("scarecrow", "Sentry", {"Watch", "Visible", "Tick", "Write"}),
             ("scarecrow", "StandIn", {"Alert"}),
             ("scarecrow", "NativeHud", {"Sentry"}),
-            ("hunter", "Hunt", {"Begin", "Count", "Tick", "SpendSprint", "Reset"}),
+            ("hunter", "Hunt", {"Begin", "Analyze", "Draw", "Report", "Count", "Tick", "SpendSprint", "Reset"}),
             ("hunter", "TrailView", {"Sample", "Draw"}),
-            ("hunter", "Rules/TrailRules", {"Following"}),
+            ("hunter", "Rules/TrailRules", {"Following", "TryReport"}),
             ("hunter", "ChefMovement", {"Before"}),
             ("gunslinger", "ChefSkills", {"Challenge", "Begin"}),
             ("gunslinger", "Jobs", {"Use"}),
@@ -351,7 +354,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(outcomes, {
             "回声者": {"point", "root"}, "守望者": {"decoy", "alarm", "return"},
             "隐行者": {"conceal", "push"}, "牧羊人": {"recruit", "fed"},
-            "追猎者": {"trail", "push", "hunger", "fatigue"},
+            "追猎者": {"trail", "point", "push", "hunger", "fatigue"},
             "枪手": {"drop", "ammo"},
         })
 
@@ -402,15 +405,16 @@ class CatalogueTests(unittest.TestCase):
             invalid = {"name": "不满足重计落差条件", "results": step, "used": True}
             self.reject(glide, "cases", glide["cases"] + [invalid])
 
-    def test_hunt_advantage_requires_tracks_but_drains_can_happen_across_the_map(self):
+    def test_hunt_analysis_and_boost_require_tracks_but_drains_can_happen_across_the_map(self):
         hunt = self.moves["hunter.hunt"]
         branches = [(case["used"], frozenset(case["results"])) for case in hunt["cases"]]
         expected = [(True, frozenset(traces + costs))
-                    for traces in ([], ["trail"], ["trail", "push"])
+                    for traces in ([], ["trail"], ["trail", "push"], ["trail", "point"], ["trail", "point", "push"])
                     for costs in ([], ["hunger"], ["fatigue"], ["hunger", "fatigue"])]
         self.assertCountEqual(branches, expected + [(False, frozenset())])
-        invalid = {"name": "看不见脚印仍加速", "used": True, "results": ["push", "hunger"]}
-        self.reject(hunt, "cases", hunt["cases"] + [invalid])
+        for result in ("push", "point"):
+            invalid = {"name": "无脚印也能循迹或分析", "used": True, "results": [result, "hunger"]}
+            self.reject(hunt, "cases", hunt["cases"] + [invalid])
 
     def test_traps_do_not_add_grab_protection_or_duplicate_stock_stun(self):
         move = self.moves["trap.set"]
@@ -525,6 +529,17 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("默认关闭", lock["play"])
         self.assertIn(f"默认锁定 {seconds} 秒", lock["play"])
         self.assertIn(f"每 {meal}% 饱食度缩短 1 秒报点冷却", self.moves["mole.report"]["cost"])
+
+    def test_scout_alert_has_no_reserve_and_cannot_be_priced_as_a_scan(self):
+        scan, alert = self.by_id["scout"]["moves"]
+        self.assertEqual(alert["id"], "scout.alert")
+        self.assertNotEqual(scan["resourceKey"], alert["resourceKey"])
+        self.assertEqual(alert["budget"]["F"], 2)
+        self.assertEqual(alert["groups"]["direction"], ["light_edge"])
+        self.assertEqual(set(alert["groups"]) - budget.ZERO, {"direction"})
+        self.assertNotIn("pay", alert["groups"])
+        self.reject(alert, "resourceKey", scan["resourceKey"])
+        self.reject(alert["cases"][0], "results", ["track"], ["point"])
 
     def test_scout_examples_distinguish_reuse_from_refill_delay(self):
         rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"

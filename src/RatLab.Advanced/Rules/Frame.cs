@@ -10,7 +10,7 @@ internal enum TaskFeatures : byte { None = 0, Cables = 1, Bottle = 2, Notes = 4,
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
 
-internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted, Watched, MoleDown }
+internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Rooted, Watched, MoleDown, Listening }
 
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Frame

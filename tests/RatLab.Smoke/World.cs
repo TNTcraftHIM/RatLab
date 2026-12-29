@@ -410,7 +410,7 @@ public class RatController : PlayerController
 {
     public float MaxInteractDistance = .5f, InteractRadius = .2f;
     public readonly RatReviveInteractable Revive;
-    public Transform AllVisuals = new();
+    public Transform AllVisuals = new GameObject().transform;
     public List<Transform> VisibilityCheckPoints = new();
     public Transform FirstPersonCameraPosition = new();
     public int VisibilityCheckMask = 1;

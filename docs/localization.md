@@ -8,7 +8,7 @@
 
 ## 本版覆盖
 
-v27 六个联机模块的源码共 **15 张词表、641 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计范围只含模组词表，实机还要看字体和排版。
+v28 六个联机模块的源码共 **15 张词表、653 个键**，每个键都有简体中文和英文。键按表计数，例如 `roles.tsv` 的 `job.wisp` 是职业名，`settings.tsv` 的同名键是技能说明。统计范围只含模组词表，实机还要看字体和排版。
 
 [取词逻辑](../src/RatLab.API/TextTable.cs)读取原版 `SokLoc.instance.CurrentLanguage`，按原版语言名精确匹配表头。当前各表都没有独立繁中列，选择繁体中文时显示简体中文。其他未覆盖语言、语言尚未初始化或已匹配列里的空白单元格均回退到英文。原版自带文字仍按原版规则显示。
 
@@ -17,13 +17,13 @@ v27 六个联机模块的源码共 **15 张词表、641 个键**，每个键都�
 | API | 1 | 25 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
-| Advanced | 11 | 516 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
+| Advanced | 11 | 528 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹与救助](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[酒头与饮酒交互](../src/RatLab.Advanced/Text/pour.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | 1 | 79 | [对局类型、扩建房间、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
 ### 练习、离线工具与说明书
 
-- **单人练习的局内提示**提供简体中文和英文。练习另有 **2 张词表、469 个键**。[practice.tsv](../extensions/Practice/Text/practice.tsv) 的 172 个键用于课程名、目标和按键提示，[lessons.tsv](../extensions/Practice/Text/lessons.tsv) 的 297 个键用于各课情境、陪练名字、路线和小地图等。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用 Advanced 和 QoL 词表，重复打包的键只计一次。未提供独立译文的语言按上文规则回退。
+- **单人练习的局内提示**提供简体中文和英文。练习另有 **2 张词表、470 个键**。[practice.tsv](../extensions/Practice/Text/practice.tsv) 的 173 个键用于课程名、目标和按键提示，[lessons.tsv](../extensions/Practice/Text/lessons.tsv) 的 297 个键用于各课情境、陪练名字、路线和小地图等。[练习项目](../extensions/Practice/RatLab.Practice.csproj)复用 Advanced 和 QoL 词表，重复打包的键只计一次。未提供独立译文的语言按上文规则回退。
 - **[练习手册](../extensions/Practice/README.md)和课程快捷方式文件名**仍以中文为主。游戏内换语言不会重命名本地文件。
 - **地图工坊（MapKit）**的[起始页](../extensions/RatLab.Rooms/Editor/Workshop/start.html.in)和[地图编辑器](../extensions/RatLab.Rooms/Editor/room-editor.html)是中文界面。[双闸回廊演示](../extensions/RatLab.Rooms/Editor/Workshop/twin.html.in)可手动切换简中和英文。随包的 [Tiled 说明](../extensions/RatLab.Rooms/Editor/Tiled/README.md)有中文教程和[英文快速入门](../extensions/RatLab.Rooms/Editor/Tiled/README.md#english-quick-start)，英文步骤保留编辑器里的中文按钮名。
 - **完整包**的 `RatLab-Docs` 含[中文说明书](install.txt)和[英文上手指南](install.en.md)。[图鉴](../guide/template.html)、[速查卡](../guide/card.html)、[平衡工作台](../guide/balance.html)和维护资料以中文为主。更新包只替换 DLL，已有指南和编辑器会保留原版本。
@@ -32,7 +32,7 @@ v27 六个联机模块的源码共 **15 张词表、641 个键**，每个键都�
 
 ## 职业用语与显示位置
 
-称呼人物用职业名，提示按键用动作名。守望者放置的物件叫稻草人，回声者使用的技能叫敲锅听声。下表列出 v27 的十种开局鼠职、策反身份和六种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
+称呼人物用职业名，提示按键用动作名。守望者放置的物件叫稻草人，回声者使用的技能叫敲锅听声。下表列出 v28 的十种开局鼠职、策反身份和六种厨师流派。身份与流派编号见[对局协议](protocol.md#消息)。
 
 | 分组 | 中文和英文 |
 | --- | --- |
@@ -55,17 +55,21 @@ v27 六个联机模块的源码共 **15 张词表、641 个键**，每个键都�
 | 未检测到、缺少 | Not detected, Missing | 前者缺少可比较的报告，后者有报告但缺少房主清单中的模块 |
 | 报警前等待（秒） | Time to alert (s) | 稻草人连续看见同一只鼠的等待时间，默认 0.6 秒，独立于折返读条 |
 | 任务暂停 | Goals paused | 开始时显示一次通知，左下角和被暂停目标的交互行显示剩余秒数 |
+| 放出分身 | Send decoys | 欺诈师一次放出最多六只，分身时长与冲刺加速时长分开调整 |
+| 警觉 | Vigilance | 侦察员的开局提示与房规说明。技能生效时仅显示厨师来向的亮边，主动技能键仍是「侦察」 |
 | 挣扎 | Struggle | 右下角原版嘲讽键。被抱时每两次有效按键拉扯一次。能换位时优先显示换位 |
 | 挣脱 {0}/{1} | Escape {0}/{1} | 格斗家左下技能栏的累计按键次数。下方原版救援条提示本组第一键和第二键 |
 | 挣脱所需按键（次） | Presses to escape | 格斗家在同次被抱中累计的有效按键，默认 10 次。冷却或厨师免疫时只作普通拉扯 |
 | 敲锅预警（秒）、听声标记时长（秒） | Echo warning (s), Echo mark time (s) | 首声预警默认 1.8 秒，两声标记默认各 1.5 秒。内鬼报点沿用标记时长 |
-| 第二声、定身 | Second strike, Root | 首声命中后提示追加期限。`listen.follow-rat` 是 0.4 秒预警，`listen.rooted` 是命中后 0.6 秒的定身提示。只在首声提示鼠停步 |
+| 敲锅预警、正在监听、脚步暴露 | Pot warning, Listening for footsteps, Heard | 先提示还能走多久，再提示停稳。首次听见时仅该鼠切换为暴露提示，监听结束才开始追加倒计时 |
+| 第二声、定身 | Second strike, Root | 首声有命中，监听结束后提示追加期限。`listen.follow-rat` 是 0.4 秒预警，`listen.rooted` 是命中后 0.6 秒的定身提示。只在首声提示鼠停步 |
 | 稻草人时长（秒） | Scarecrow duration (s) | 守望者详情与流派提示均读取本局时长，默认 10 秒。稻草人使用机器厨师外观 |
 | 快躲开，稻草人要报警了！ | Hide! Scarecrow alarm in … | `sentry.watched` 只显示给正在被看见的鼠，带剩余秒数。`sentry.alert` 只提示守望者稻草人所在位置 |
 | 幽影鼠、可见度 {0}% | Wisp, Visibility {0}% | [幽影鼠](design.md#幽影鼠)默认关闭。被动技能不提示施放键。可见度跟随鼠身渐变，长按交互开始读条时立即显形。叼着的物品始终可见 |
 | 读条中，完全显形 | Fully visible during this action. | `wisp.reading` 只在交互真的开始计时时显示，瞄准和叼物沿用原提示 |
 | 牧羊人、内鬼鼠 | Shepherd, Mole | 策反时要抱住清醒的鼠，且另有鼠能在笼外自由行动。`chef.mole-food`、`mole.meal` 按食物每 10% 饱食度减 1 秒，只减当前报点剩余时间。报点命中后 3 秒内牧羊人可空手换位，内鬼可叼物 |
 | 长按、搬空笼 | Hold, Move empty cage | 靠近并对准合格空笼时，`cage.hold` 插入本机实际使用键，`cage.move` 显示动作名 |
+| 分析脚印、本次已分析 | Analyze track, Track analyzed for this hunt | 追猎中复用冲刺键。瞄空时提示重试，已分析时只提示本次机会已用 |
 | 追猎者、追猎、循迹加速中 | Hunter, Hunt, On trail | 开局流派、按冲刺键发动的技能、正顺着脚印加速的状态。追猎默认持续 20 秒。人数显示实际关押数，超过 3 只时另提示只按 3 只计 |
 | 枪手、发起决斗、需要持枪 | Gunslinger, Duel, Gun required | [枪手](design.md#枪手)用冲刺键发起。原枪空膛时也能挑战，手里没有枪才提示持枪 |
 | 决斗、剩 {1} 发 | Duel, Ammo {1} | [决斗提示](../src/RatLab.Advanced/DuelHud.cs)只给双方显示。时间和余弹用 `duel.active`，开火键取当前设备的 `Interact_LMB` 绑定。鼠看到躲避提示 |
@@ -147,6 +151,7 @@ private void DrawPage(Panel panel) => panel.Note(Copy.Label("round.begin", Round
 - 大厅使用中文房主、英文客机，再交换。对照同版、缺模块、版本不一致和固定字符串。核对数字、是否启用、选中房型和任务数均取房主值。让同版客机停在守望者详情页切换中英文，核对当前页、父页名和稻草人时长。打开“模块详情”，检查版本差异和翻页。关闭后应恢复普通暂停页。
 - [单人练习](maintenance.md#隔离实机与真人联机)另测简中和英文。切换语言后查看[课程菜单](../extensions/Practice/PracticeHud.cs)、[陪练名字](../extensions/Practice/Exercises.cs)与[拼房小地图](../extensions/Practice/BranchMap.cs)的字体和文字，核对当前课程与进度没有重置。
 - 在本机游戏副本确认模组入口、职业与流派详情、厨师通用、首次技能、临时观战、策反与结算。切换当前游戏语言、长按键名和分辨率，检查截断、方框、重复、右下角错误按键。房主和客机用不同语言，比较同一局号和同一事件的收件人。看见译文不等于理解正确。
+- 给欺诈师的分身与冲刺加速设不同秒数。核对追猎的起手、未瞄准、已分析和持物提示。侦察员分别试警觉与主动侦察。敲锅要从两端区分预警时能走、监听时停稳、已暴露和第二声定身。
 - 分别看普通鼠和格斗家被抱、魔术师优先换位、厨师免疫和冷却，追猎者顺行、逆行和抱鼠，鼠方中夹或电晕后遇到追猎，队友在晕中与醒后分别治疗，厨师空手或抱鼠复位。核对挣脱次数、剩余米数、秒数和加耗百分比，换语言不应改动进度。
 - 双炉核对 1/2，男女厕分别从 0/4 到 4/4。厨房门看同一对连续留缝 8 秒的倒计时，两桌吹烛看剩余桌型。接酒分开看任务书、短清单、酒头和饮酒提示，比较不足、达标、超量可挽救、溢出的提示。两边放水先后关厨房与洗手间的龙头，核对提示地点和重开后的累计秒数。六项都核对完成者姓名。用英文判断下一步，再对照实际目标。
 

@@ -52,9 +52,9 @@ flowchart BT
 4. `InitializeWorld` 返回时，[Round](../src/RatLab.API/Round.cs)先结束旧局。清除当前游戏、主机、嘲讽去重和抓取保护后，按订阅顺序同步通知 `Ended`。只有原实例仍有效、回调未重开或卸载且房主仍处于普通对抗时，才递增 `Round.Id` 并通知 `Started`。同一实例嵌套重开也会中止旧通知。普通异常待适用回调执行完再抛出，[事件规则](api.md#房主对局事件)说明重入与异常处理。此时鼠笼可能尚未就绪，实际交互时再取引用。
 5. [Advanced 的开局回调](../src/RatLab.Advanced/Plugin.cs)先调用 `Round.GoalsReplaced(preview: false)`。已接管目标的挑战局结束旧会话，本局不分配职业或增强任务。其余餐厅局读取两个开关，并为启用的会话分配 `Session.Epoch`。职业局按[分配规则](design.md#怎么分队)抽鼠职与流派，普通身份一起洗牌。单鼠局排除傀儡师、魔术师和牧羊人。全员职业只允许侦察员、欺诈师、飞鼠重复。百变鼠的轮换池取决于[开局阵容与职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)。开局总鼠数决定[分档冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽或刷新冷却。
 
-6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。除枪手外的厨师主技能和幽灵归位发送操作码 0。枪手用同一类 45 字节请求发起决斗和开火。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
+6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎期间再按冲刺键由本机处理脚印分析。除枪手外的厨师主技能起手和幽灵归位发送操作码 0。枪手用同一类 45 字节请求发起决斗和开火。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务和新变体。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [协议 v27](protocol.md)使用 `ratlab.advanced.v27`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
+8. [协议 v28](protocol.md)使用 `ratlab.advanced.v28`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
 
 ### 职业与任务如何组合
 
@@ -84,6 +84,16 @@ flowchart BT
 ### 侦察和离体的储备
 
 [Jobs](../src/RatLab.Advanced/Jobs.cs) 按玩家与当前技能分别保存 [Reservoir](../src/RatLab.Advanced/Rules/Reservoir.cs)。侦察停用时结清本次消耗并重算回充起点。尚有 1.5 秒即可再次启动，`Wait` 只表示下次可启动前的等待。离体仍需等冷却结束。起手与收回边界见[储备测试](../tests/RatLab.Tests/ReservoirTests.cs)。
+
+[警觉](../src/RatLab.Advanced/ScoutAlert.cs)由 [NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按当前鼠职绘制，不读写侦察储备。侦察员本机用已同步的厨师眼位、朝向、原版厨师视角和参考画幅估计视野。至少两个鼠身可见点无遮挡才按鼠方镜头水平朝向选择一侧亮边。断视后按最后方向淡出，完全隐身、身体失效或换职时清除。远端实际画幅、相机平滑和网络延迟可能影响边缘判断。
+
+### 欺诈师的三对假身
+
+[房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、地面和可用位置，至少一条路线可用时发一次 `EffectKind.Rat`。以真鼠外观的水平位置、脚下地面、按键时的相机水平朝向和房主时钟为起点。各端据此计算[队形](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，无需同步六条轨迹。
+
+[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠不再自由、身体失效、分身到期或换局时清理整组。冲刺加速仍由[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按 `BoostUntil` 结算。
+
+[房规](../src/RatLab.Advanced/Settings/SkillOptions.cs)首次绑定 `[Skills] SixDecoyTenths` 和 `SixDecoyBoostSeconds` 时，分别检查 `DecoyTenths`、`Boost`。旧值 22 和 2 各改用新默认 30 和 3，其他旧预设可沿用。已有新键时以新键为准。恢复详情默认使用 [Tuning.Defaults](../src/RatLab.Advanced/Rules/Tuning.cs)。
 
 ### 枪手决斗
 
@@ -115,7 +125,9 @@ flowchart BT
 
 [Hunt](../src/RatLab.Advanced/Hunt.cs) 在房主端保存本次追猎的厨师身体和服务器截止时间，默认追猎 20 秒。`HuntTier` 同步实际关押的活鼠数。左下角显示实数，计算各项加成最多计 3 只。默认每只加耗 15%，最高 45%。房主按自然饱食消耗追加费用。[Movement](../src/RatLab.Advanced/Movement.cs) 在鼠的拥有端按本步实际冲刺扣费追加体力消耗，跳过免耗和独立的技能费用。加耗只在追猎期间作用于笼外鼠，排除内鬼鼠。换人、离场、到期或结束对局后清理。
 
-[TrailView](../src/RatLab.Advanced/TrailView.cs) 从追猎者本机已有的鼠身体同步记录连续地面脚印，只有追猎期间才绘制。检查相机视野、墙体、地面连续性和速度方向，厨师空手顺着可见脚印跑时，[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs)才按[循迹加成](../src/RatLab.Advanced/Rules/HuntRules.cs)提高加速度。抱鼠加速另走原有分支。协议只传 `HuntUntil` 与 `HuntTier`，不发送脚印列表或锁定目标。
+[TrailView](../src/RatLab.Advanced/TrailView.cs)在厨师本机根据同步到的鼠身体记录地面脚印。只在追猎期间画出近处、无遮挡的脚印。空手沿脚印跑，满足方向、距离、遮挡和地面连续性检查后，[ChefMovement](../src/RatLab.Advanced/ChefMovement.cs)按[关押档位](../src/RatLab.Advanced/Rules/HuntRules.cs)提高加速度。平视时滑出画面下沿的近印仍可循迹。抱鼠加速另算。
+
+[LocalView](../src/RatLab.Advanced/LocalView.cs)在追猎中再次收到冲刺按键时，交给本机 `Hunt.Analyze`。等镜头更新，用画面中心射线选择本帧画出的可见脚印，核对[留印身体和控制者](../src/RatLab.Advanced/HuntSource.cs)。成功才消费这次追猎的分析机会。按[第 0、3、6 秒](../src/RatLab.Advanced/Rules/TrailRules.cs)各取一次当时的位置，临时不可探测跳过当次，换身、失控、被抱、入笼或过期停止。追猎仍只同步 `HuntUntil` 和 `HuntTier`，不外发脚印、候选或报点。
 
 ### 鼠夹与受伤
 
@@ -195,7 +207,7 @@ flowchart BT
 
 [Recall](../src/RatLab.Advanced/Recall.cs) 发起折返就停止警戒。读条默认 0.8 秒，只有读条期间禁止抓取。稻草人晃动，没有额外音效。完成后可立即手动抓鼠，提前按下不排队。
 
-[Listening](../src/RatLab.Advanced/Listening.cs) 在房主端按身体编号保留首声命中名单。[Listen](../src/RatLab.Advanced/Rules/Listen.cs) 分开计算预警、标记、追加和定身期限。首声默认预警 1.8 秒，判定时仍在跑动才命中。命中后 6 秒内可空手再敲一次。第二声预警 0.4 秒，判定时原身体仍可探测就定身 0.6 秒，再标一次当前位置。两声的固定位置默认各显示 1.5 秒。
+[Listening](../src/RatLab.Advanced/Listening.cs)在房主端按身体编号记录首声的预警名单和实际听见的名单。[Listen](../src/RatLab.Advanced/Rules/Listen.cs)在默认 1.8 秒预警后进入 `Cue.Listening`，持续 1.5 秒。只在这段时间内逐帧检查原候选。身体仍可探测、着地、水平速度大于 0.05 时，首次命中立即向厨师发一条 `Echo`，位置保持不动。监听结束后有命中才开放 6 秒追加。第二声预警 0.4 秒，原命中身体仍可探测就定身 0.6 秒并再次标记。固定位置各从本次命中起默认显示 1.5 秒。
 
 [Movement](../src/RatLab.Advanced/Movement.cs) 在鼠的拥有端用 `Cue.Rooted`、`CueUntil` 和当前身体状态决定是否阻止移动。清除水平惯性与缓存跳跃，保留转头、重力、落地和非移动交互。
 

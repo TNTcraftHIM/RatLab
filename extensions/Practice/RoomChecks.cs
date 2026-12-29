@@ -294,11 +294,16 @@ internal static partial class RoomChecks
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
     }
 
+    private static Transform[] DecoyRoutes(FieldEffects group) =>
+        Enumerable.Range(0, 6).Select(i => group ? group.transform.Find("RatLab Rat " + i) : null).ToArray();
+
     private static IEnumerator CheckMirror(RatController rat)
     {
         var game = GameManager.instance;
         var body = rat.AllVisuals;
         var step = new WaitForFixedUpdate();
+        PlaceDecoyTrial(rat);
+        yield return Delay(.55f);
         // 同地、静止起步，对比施法前后第一个冲刺物理步，排除后续摩擦与限速影响。
         rat.IsSprinting = true;
         DrillInput.Move = Vector2.up;
@@ -309,27 +314,46 @@ internal static partial class RoomChecks
         yield return Delay(.16f);
         var start = body.position;
         float yaw = body.eulerAngles.y;
-        var forward = Vector3.ProjectOnPlane(body.forward, Vector3.up).normalized;
+        var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
         var right = Vector3.Cross(Vector3.up, forward);
         double cast = game.NetworkManager.ServerTime.Time;
         rat.TauntServerRpc();
         var state = Jobs.State(rat);
-        Check("trickster starts personal cooldown", state.Wait is > 29 and <= 30 &&
-            System.Math.Abs(state.BoostUntil - cast - 2) < .05);
+        Check("trickster starts one cooldown and a three-second boost", state.Wait is > 29 and <= 30 &&
+            System.Math.Abs(state.BoostUntil - cast - 3) < .05);
         var echo = Object.FindAnyObjectByType<FieldEffects>();
-        Check("decoy is visual only", echo && !echo.GetComponentInChildren<PlayerController>(true) &&
+        var rays = DecoyRoutes(echo);
+        Check("six decoys are visual only and keep first person", echo && rays.All(t => t) && rat.InFirstPerson() &&
+            !echo.GetComponentInChildren<PlayerController>(true) &&
             !echo.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) && !echo.GetComponentInChildren<Collider>(true) &&
             !echo.GetComponentInChildren<Animator>(true) && game.RatControllers.Count == 4);
-        var begin = echo ? echo.transform.position : Vector3.zero;
-        float side = Vector3.Dot(begin - start, right);
+        if (rays.Any(t => !t))
+        {
+            DrillInput.Move = null;
+            rat.IsSprinting = false;
+            yield break;
+        }
+        var born = rays.Select(t => t.position).ToArray();
+        var turns = Enumerable.Range(1, 6).Select(i => Quaternion.AngleAxis(360f * i / 7, Vector3.up)).ToArray();
+        var indices = Enumerable.Range(0, 6).ToArray();
+        // 每对一正一反。独立用弦中垂面计算反向鼠的位置和朝向。
+        bool Reflected(int i) => i is 0 or 5 || i == 2 + ((long)(cast * 1000) & 1);
+        Vector3 Map(int i, Vector3 v) => Reflected(i) ?
+            Vector3.Reflect(v, Quaternion.AngleAxis(180f * (i + 1) / 7, Vector3.up) * right) : turns[i] * v;
+        var center = start - .30f * forward;
         yield return Delay(.14f);
-        Check("idle mirror stays beside the real rat", echo &&
-            Mathf.Abs(Mathf.Abs(side) - MirrorMotion.Spacing) < .02f && Vector3.Distance(begin, echo.transform.position) < .02f);
-        var cc = rat.CharacterController;
-        Room.Trace($"Mirror height real={body.position.y:F4} copy={begin.y:F4} floor={cc.bounds.min.y:F4} radius={cc.radius:F4} height={cc.height:F4} scale={cc.transform.lossyScale} center={cc.center}");
-        Check("mirror root keeps original height above floor", echo && Mathf.Abs(body.position.y - echo.transform.position.y) < .01f);
+        Check("idle decoys stay on the same ring at the original height", indices.All(i => rays[i] &&
+            Vector3.Distance(born[i], center + turns[i] * (.30f * forward)) < .02f &&
+            Vector3.Distance(born[i], rays[i].position) < .02f && Mathf.Abs(rays[i].position.y - body.position.y) < .01f));
+        Check("each pair mirrors only one horizontal axis", indices.All(i =>
+        {
+            var scale = body.lossyScale;
+            if (Reflected(i))
+                scale.x = -scale.x;
+            return rays[i] && (rays[i].localScale - scale).sqrMagnitude < .000001f;
+        }));
         float stamina = rat.SprintAmountVar.Value;
-        DrillInput.Move = new Vector2(-Mathf.Sign(side), 1);
+        DrillInput.Move = new Vector2(-1, 1);
         yield return step;
         float boosted = Vector3.ProjectOnPlane(rat.Velocity, Vector3.up).magnitude;
         Check("trickster gains 35 percent sprint acceleration", normal > 0 && Mathf.Abs(boosted / normal - 1.35f) < .025f);
@@ -340,43 +364,41 @@ internal static partial class RoomChecks
         DrillInput.Move = null;
         rat.Velocity = Vector3.zero;
         rat.IsSprinting = false;
-        rat.FirstPersonCameraPosition.Rotate(Vector3.up, Mathf.Sign(side) * 65f, Space.World);
+        rat.FirstPersonCameraPosition.Rotate(Vector3.up, 65f, Space.World);
         yield return Delay(.35f);
         var travel = body.position - start;
-        var copy = echo ? echo.transform.position - begin : Vector3.zero;
         float turn = Mathf.DeltaAngle(yaw, body.eulerAngles.y);
-        Room.Trace($"Mirror motion real={travel} copy={copy} turn={turn:F1} normal={normal:F4} boost={boosted:F4}");
-        Check("mirror preserves forward speed and reverses strafe", echo &&
+        Room.Trace($"Decoy motion real={travel} turn={turn:F1} normal={normal:F4} boost={boosted:F4}");
+        Check("three pairs follow a diagonal run",
             Vector3.Dot(travel, forward) > .04f && Mathf.Abs(Vector3.Dot(travel, right)) > .04f &&
-            Mathf.Abs(Vector3.Dot(travel - copy, forward)) < .015f && Mathf.Abs(Vector3.Dot(travel + copy, right)) < .015f);
-        Check("mirror reverses the turn around the original axis", echo && Mathf.Abs(turn) > 30 &&
-            Mathf.Abs(Mathf.DeltaAngle(yaw - turn, echo.transform.eulerAngles.y)) < 2f);
-        Check("mirror uses baked meshes without a second skinner", echo &&
-            echo.GetComponentsInChildren<MeshFilter>().Count(m => m.sharedMesh && m.sharedMesh.vertexCount > 0) >= 6 &&
-            !echo.GetComponentInChildren<SkinnedMeshRenderer>());
+            indices.All(i => rays[i] && Vector3.Distance(rays[i].position - born[i], Map(i, travel)) < .015f));
+        Check("three turn with the caster and three turn the other way", Mathf.Abs(turn) > 30 &&
+            indices.All(i => rays[i] && Vector3.Angle(rays[i].forward, Map(i, body.forward)) < 2f));
         Snapshot("decoy");
-        yield return Delay(Mathf.Max(0, (float)(cast + 1.8 - game.NetworkManager.ServerTime.Time)));
-        Check("decoy and sprint boost are both active", echo && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
+        yield return Delay(Mathf.Max(0, (float)(cast + 2.55 - game.NetworkManager.ServerTime.Time)));
+        Check("six decoys and sprint boost outlast the previous defaults",
+            rays.All(t => t && t.gameObject.activeInHierarchy) && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
         // LateUpdate 在本帧末销毁替身，协程在下一帧读到销毁结果。
         float timeout = Time.unscaledTime + 1f;
-        while (echo && game.NetworkManager.ServerTime.Time - cast < 2.5 && Time.unscaledTime < timeout)
+        while (echo && game.NetworkManager.ServerTime.Time - cast < 3.3 && Time.unscaledTime < timeout)
             yield return null;
         double lifetime = game.NetworkManager.ServerTime.Time - cast;
-        Check($"mirror expires after 2.2 seconds (observed {lifetime:F2})", !echo &&
-            lifetime is >= 2.19 and < 2.5 && Jobs.State(rat).BoostUntil <= game.NetworkManager.ServerTime.Time);
+        Check($"six decoys expire after three seconds (observed {lifetime:F2})", !echo && rays.All(t => !t) &&
+            lifetime is >= 2.99 and < 3.3 && Jobs.State(rat).BoostUntil <= game.NetworkManager.ServerTime.Time);
         Snapshot("cooldown");
         yield return Delay(.15f);
         Room.Select(Course.Sprint);
-        Exercises.Wall();
+        PlaceDecoyTrial(rat);
         yield return Delay(.5f);
         rat.TauntServerRpc();
         yield return Delay(.07f);
         var againstWall = Object.FindAnyObjectByType<FieldEffects>();
-        Check("decoy started facing bookcase", againstWall);
-        // 真鼠移动至书柜另一侧，镜像的连续路径必须被书柜截住。
-        rat.TeleportTo(new Vector3(-3.65f, .115f, -2.7f), Quaternion.LookRotation(Vector3.right));
-        yield return Delay(.25f);
-        Check("bookcase stops decoy before timeout", !againstWall && Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
+        rays = DecoyRoutes(againstWall);
+        Check("the obstruction trial starts with six live decoys", rays.All(t => t));
+        if (rays.All(t => t))
+            yield return CheckDecoyWall(rat, rays, turns);
+        Check("losing one decoy keeps the group and sprint boost active", againstWall &&
+            Jobs.State(rat).BoostUntil > game.NetworkManager.ServerTime.Time);
     }
 
     private static IEnumerator CheckLanding(RatController rat)
@@ -542,7 +564,10 @@ internal static partial class RoomChecks
         if (section == "remix")
             yield return CheckRemix();
         if (section == "mirror")
+        {
+            yield return CheckMirror(Exercises.Mice[0]);
             yield return CheckMirrorPose();
+        }
         if (section is "mirror-swap" or "tricks")
             yield return CheckMirrorSwap();
         if (section is "decoy-burst" or "tricks")
@@ -893,21 +918,23 @@ internal static partial class RoomChecks
         Check("chef warning", Jobs.State(chef).Cue == Cue.Windup);
         Check("rat warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Mathf.Max(.01f, listenAt + 2f - Time.time));
-        var heard = Jobs.State(chef);
-        Check("moving target enables the follow-up for six seconds", heard.Cue == Cue.Heard &&
-            System.Math.Abs(heard.CueUntil - warningAt - 7.8) < .2);
+        var scanning = Jobs.State(chef);
+        Check("the first scan lasts 1.5 seconds and cannot be repeated yet", scanning.Cue == Cue.Listening &&
+            System.Math.Abs(scanning.CueUntil - warningAt - 3.3) < .2 && !Room.TryChefSkill());
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
         Check("personal listen cooldown", Mathf.Abs(Jobs.State(chef).Wait + Time.time - listenAt - 30) < .05f);
         yield return Delay(Mathf.Max(.01f, listenAt + 3.6f - Time.time));
-        Check("the follow-up window outlives the pin", Jobs.State(chef).Cue == Cue.Heard && Jobs.State(rat).Cue == Cue.Detected);
-        yield return Delay(Mathf.Max(.01f, listenAt + 8.15f - Time.time));
+        var heard = Jobs.State(chef);
+        Check("the six-second follow-up window outlives the pin", heard.Cue == Cue.Heard &&
+            System.Math.Abs(heard.CueUntil - warningAt - 9.3) < .2 && Jobs.State(rat).Cue == Cue.Detected);
+        yield return Delay(Mathf.Max(.01f, listenAt + 9.65f - Time.time));
         Check("listen prompts expire", Jobs.State(chef).Cue == Cue.None && Jobs.State(rat).Cue == Cue.None);
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
         yield return Delay(.9f);
         Check("probe stationary", Room.TryChefSkill());
-        yield return Delay(Listen.Windup + .25f);
+        yield return Delay(Listen.Windup + Listen.ScanSeconds + .25f);
         Check("no moving rat", Jobs.State(chef).Cue == Cue.Miss && Jobs.State(chef).Wait > 0);
         chef.MovementStateVar.Value = ChefMovementState.Prone;
         yield return Delay(.85f);
@@ -946,7 +973,9 @@ internal static partial class RoomChecks
         Snapshot("warn");
         Check("counterplay warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Listen.Windup);
-        Check("staying still beats pulse", Jobs.State(rat).Cue == Cue.Quiet);
+        Check("staying still through the warning enters the scan", Jobs.State(rat).Cue == Cue.Listening);
+        yield return Delay(Listen.ScanSeconds);
+        Check("staying still through the scan beats the first strike", Jobs.State(rat).Cue == Cue.Quiet);
         Room.Select(Course.ClosingTime);
         yield return Delay(.8f);
         Snapshot("challenge");

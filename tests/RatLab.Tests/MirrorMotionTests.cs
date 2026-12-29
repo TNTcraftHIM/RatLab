@@ -4,15 +4,33 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class MirrorMotionTests
 {
     [Fact]
     public void DelayedMessagesExpireAtTheOriginalDeadline()
     {
-        Assert.True(MirrorMotion.Active(8, 10.199));
-        Assert.False(MirrorMotion.Active(8, 10.2));
+        Assert.True(MirrorMotion.Active(8, 10.999));
         Assert.False(MirrorMotion.Active(8, 11));
+        Assert.False(MirrorMotion.Active(8, 11.001));
         Assert.True(MirrorMotion.Active(11, 11));
+    }
+
+    [Fact]
+    public void AShorterDecoyDoesNotShortenTheBoost()
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.SixDecoyTenths = 17;
+            Assert.True(MirrorMotion.Active(8, 9.699));
+            Assert.False(MirrorMotion.Active(8, 9.7));
+            Assert.Equal(3f, Balance.BoostSeconds);
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
     }
 
     [Theory]

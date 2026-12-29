@@ -7,6 +7,9 @@ internal static class TrailRules
     public const int History = 8;
     public const int SamplesPerSecond = 16;
     public const float Stride = .32f;
+    public const float HalfWidth = .125f, HalfLength = .15f;
+    public const int ReportCount = 3, ReportInterval = 3;
+    public const float MarkerSeconds = 1.5f;
     private const float Alignment = .65f;
 
     // 位置和速度的同步可能相差几个物理步。给跑动留出余量，但静止换位也不能补出一对脚印。
@@ -22,6 +25,29 @@ internal static class TrailRules
     {
         age = (float)(elapsed / Math.Min(History, seconds));
         return seconds > 0 && age >= 0 && age < 1;
+    }
+
+    // 一对小爪算同一枚印。保留爪间空隙，剔除贴图的透明四角。
+    public static bool OnPrint(float ahead, float side)
+    {
+        float x = side / HalfWidth, y = ahead / HalfLength;
+        return x * x + y * y <= 1f;
+    }
+
+    // 固定在分析后第 0、3、6 秒取样。迟帧只显示当前还有效的一枚，不补发旧位置或延长追猎。
+    public static bool TryReport(double start, double now, double huntUntil, ref int next, out double until)
+    {
+        until = 0;
+        while (next < ReportCount && now < huntUntil && now >= start + next * ReportInterval)
+        {
+            double end = start + next++ * ReportInterval + MarkerSeconds;
+            if (now < end)
+            {
+                until = Math.Min(end, huntUntil);
+                return true;
+            }
+        }
+        return false;
     }
 
     // 在爪尖朝向的坐标系里量前后和横向距离。侧穿、逆行和站定时均不续速。

@@ -1,3 +1,4 @@
+using RatLab.Advanced;
 using UnityEngine;
 
 namespace RatLab.Practice;
@@ -16,11 +17,11 @@ internal static class MirrorLanding
         var capsule = rat.CharacterController;
         var bounds = capsule.bounds;
         if (!capsule.isGrounded || !rat.IsGroundedVar.Value ||
-            !MirrorGround.Floor(capsule.transform.position, out var start) ||
-            !MirrorGround.Floor(expected, out var end) || start.collider.attachedRigidbody || end.collider.attachedRigidbody ||
+            !FieldEffects.Floor(capsule.transform.position, out var start) ||
+            !FieldEffects.Floor(expected, out var end) || start.collider.attachedRigidbody || end.collider.attachedRigidbody ||
             Mathf.Abs(start.point.y - bounds.min.y) > capsule.skinWidth + .02f ||
             Mathf.Abs(end.point.y - expected.y) > .01f || Mathf.Abs(end.point.y - start.point.y) > .05f ||
-            !MirrorGround.Path(start.point, end.point, out var traced) || Mathf.Abs(traced.y - end.point.y) > .01f)
+            !FieldEffects.Path(start.point, end.point, out var traced) || Mathf.Abs(traced.y - end.point.y) > .01f)
             return false;
 
         // 用真身世界包围盒重建胶囊，保留脚底与地面之间的间隙。目标处有人或出现低矮新障碍也不能穿入。

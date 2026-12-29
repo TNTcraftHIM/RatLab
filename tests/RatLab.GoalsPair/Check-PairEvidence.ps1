@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
     [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
-    [string]$PluginVersion='0.0.27'
+    [string]$PluginVersion='0.0.28'
 )
 $ErrorActionPreference='Stop'
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
@@ -20,11 +20,11 @@ if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
 }
 $meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-if ($PluginVersion -cne '0.0.27' -or $meta.pluginVersion -cne $PluginVersion -or
-    $meta.package -cnotin 'RatLab-v27.zip','RatLab-v27-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
-    $fixture.scope -cne 'Expanded27' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
+if ($PluginVersion -cne '0.0.28' -or $meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cnotin 'RatLab-v28.zip','RatLab-v28-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.scope -cne 'Expanded28' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
     $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
-    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded27' -or
+    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded28' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {
     throw 'Invalid or aborted goals pair.'
 }
@@ -60,9 +60,9 @@ foreach ($role in 'host','one') {
     if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
     $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
     $log=Get-Content -LiteralPath $path -Encoding utf8
-    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded27\].* FAIL |No goal object found for goal')
+    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded28\].* FAIL |No goal object found for goal')
     if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
-    $events=@($log | Where-Object { $_ -cmatch '\[Expanded27\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded27\] ','' })
+    $events=@($log | Where-Object { $_ -cmatch '\[Expanded28\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded28\] ','' })
     $end = if ($native) { 4 } else { 3 }
     if (@($events -cnotmatch "^$role r=[0-$end] ").Count) { throw "Wrong peer or round in $role" }
     $round=0
@@ -71,7 +71,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
-    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.27 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.28 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
     Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour|Sinks)$')
     if ($sinks) {
         Test-SinkRecords
@@ -270,4 +270,4 @@ if ($candles) { Write-Host "Verified candle tasks token=$Token, both orders, fou
 elseif ($pour) { Write-Host "Verified pouring token=$Token, rat and chef closes, one rescue, four locks and six native scores." }
 elseif ($sinks) { Write-Host "Verified faucets token=$Token, both opening orders, chef interruptions, four locks and six native scores." }
 elseif ($native) { Write-Host "Verified native tasks token=$Token, two enhanced rounds, stock control and six awards." }
-else { Write-Host "Verified Expanded27 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }
+else { Write-Host "Verified Expanded28 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }

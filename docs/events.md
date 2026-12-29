@@ -73,7 +73,7 @@ private void OnDestroy()
 
 **热键只表达本机意图。** 大厅 F8 由 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 处理，打开房规时和便签共用 `Panel.OpenSettings()`。客机只读。设置绘制可能用于采集房规，注册句柄在卸载时释放，见[控件库](controls.md)。
 
-对局沿用原版动作绑定。[Plugin.Update](../src/RatLab.Advanced/Plugin.cs) 检查厨师是否按下冲刺键、离体的通灵师是否按下嘲讽键，`LateUpdate` 在镜头更新后处理朝向。客机欺诈师被抱时只走原版嘲讽，[迟到的朝向请求](../tests/RatLab.Smoke/TugScenarios.cs) 不能多算一次挣扎。
+对局沿用原版动作绑定。[Plugin.Update](../src/RatLab.Advanced/Plugin.cs) 检查厨师是否按下冲刺键、离体的通灵师是否按下嘲讽键，`LateUpdate` 在镜头更新后处理朝向。追猎者已在追猎时，再按冲刺键仅在本机请求[分析脚印](../src/RatLab.Advanced/Hunt.cs)。本帧选中真实脚印后才消耗本次机会，不能再发送一次起手请求。客机欺诈师被抱时只走原版嘲讽，[迟到的朝向请求](../tests/RatLab.Smoke/TugScenarios.cs) 不能多算一次挣扎。
 
 ## 接入自查
 

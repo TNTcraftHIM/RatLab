@@ -23,15 +23,21 @@ internal static partial class RoomChecks
             yield return Delay(.75f);
             double now = chef.NetworkManager.ServerTime.Time;
             Check("first press starts just one warning", HunterShift() && !HunterShift());
-            yield return Delay(Listen.Windup + .16f);
-            var first = Jobs.State(chef);
-            Check("a hit grants the extra press for six seconds", first.Cue == Cue.Heard &&
-                first.CueUntil - now - Listen.Windup is > 5.9 and < 6.2 && Jobs.State(rat).Cue == Cue.Detected);
-            Snapshot("follow-choice");
+            yield return Delay(Listen.Windup + .25f);
+            Check("a moving mouse is marked during the scan, before the follow-up opens",
+                Jobs.State(chef).Cue == Cue.Listening && Jobs.State(rat).Cue == Cue.Detected &&
+                !HunterShift() && !Room.TryChefSkill());
             Exercises.Assist(Course.Listening);
+            yield return Delay(Listen.ScanSeconds);
+            var first = Jobs.State(chef);
+            Check("a hit grants six seconds from the end of the scan", first.Cue == Cue.Heard &&
+                first.CueUntil - now - Listen.Windup - Listen.ScanSeconds is > 5.9 and < 6.2 &&
+                Jobs.State(rat).Cue == Cue.Detected);
+            Snapshot("follow-choice");
             yield return Delay(1.85f);
             Check("stopping after the mark keeps the target eligible", !Exercises.Moving &&
-                Jobs.State(rat).Cue == Cue.Detected && !Listen.Audible(rat.SyncedVelocity.Value.x, rat.SyncedVelocity.Value.z));
+                Jobs.State(rat).Cue == Cue.Detected && rat.IsGroundedVar.Value &&
+                !Listen.Footstep(true, rat.SyncedVelocity.Value.x, rat.SyncedVelocity.Value.z));
             Check("one additional press is accepted during the original cooldown", HunterShift() && !HunterShift() &&
                 Jobs.State(chef).Cue == Cue.FollowWindup && Jobs.State(rat).Cue == Cue.FollowWindup);
             yield return Delay(.12f);
@@ -47,21 +53,22 @@ internal static partial class RoomChecks
             Room.Select(Course.Dodge);
             yield return Delay(.65f);
             var cc = rat.CharacterController;
-            // 用空旷地面和正方向输入模拟被追鼠，第一声后松开。第二声时一直按住移动。
+            // 预警时站定，监听开始后才起步，命中就松开。第二声时一直按住移动。
             rat.TeleportTo(new Vector3(-3, .125f, -8.4f), Quaternion.LookRotation(Vector3.forward));
-            float timeout = Time.time + 6;
+            float timeout = Time.time + 7;
             while (Jobs.State(rat).Cue != Cue.Windup && Time.time < timeout)
                 yield return null;
             while (Jobs.State(rat).Cue == Cue.Windup && Time.time < timeout)
-            {
-                if (Jobs.State(rat).CueUntil - chef.NetworkManager.ServerTime.Time < .3)
-                    DrillInput.Move = Vector2.up;
                 yield return null;
-            }
+            Check("a stationary mouse reaches the listening phase", Jobs.State(rat).Cue == Cue.Listening);
+            yield return Delay(.2f);
+            DrillInput.Move = Vector2.up;
+            while (Jobs.State(rat).Cue == Cue.Listening && Time.time < timeout)
+                yield return null;
             DrillInput.Move = Vector2.zero;
             Check("chased mouse hears the warning and is marked", Jobs.State(rat).Cue == Cue.Detected);
             Snapshot("follow-rat-risk");
-            timeout = Time.time + 3;
+            timeout = Time.time + Listen.ScanSeconds + 2;
             while (Jobs.State(rat).Cue != Cue.Rooted && Time.time < timeout)
                 yield return null;
             var frame = Jobs.State(rat);

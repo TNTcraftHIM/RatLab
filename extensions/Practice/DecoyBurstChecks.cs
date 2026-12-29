@@ -148,23 +148,22 @@ internal static partial class RoomChecks
         }
     }
 
+    // 厨房这块平地从中心到最近实体有约两米，正式分身和 B 都在这里单独测试碰撞。
+    private static void PlaceDecoyTrial(RatController rat)
+    {
+        rat.TeleportTo(new Vector3(-2.13f, .105f, .19f), Quaternion.identity);
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
+    }
+
     private static IEnumerator CheckBurstControls(RatController rat, Quaternion[] turns)
     {
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
         var probe = new GameObject("Practice burst pose").AddComponent<MirrorPoseProbe>();
         var scratch = new Mesh();
-        var wall = new GameObject("Practice burst obstruction");
-        wall.SetActive(false);
         try
         {
-            // 厨房这块平地从中心到最近实体有约两米，转向阶段不能先被墙挡住。
-            void Place()
-            {
-                rat.TeleportTo(new Vector3(-2.13f, .105f, .19f), Quaternion.identity);
-                Physics.SyncTransforms();
-                GameCamera.instance.HardsetPosition();
-            }
-            Place();
+            PlaceDecoyTrial(rat);
             yield return Delay(.55f);
             var body = rat.AllVisuals;
             var origin = body.position;
@@ -293,7 +292,7 @@ internal static partial class RoomChecks
             yield return Sample("land");
 
             Room.Select(Room.Current, trick: TrickLesson.Mode);
-            Place();
+            PlaceDecoyTrial(rat);
             yield return Delay(.55f);
             Check("retraining clears the moving group's shared meshes", !group && shared.All(m => !m) && rays.All(t => !t));
             rat.TauntServerRpc();
@@ -302,34 +301,49 @@ internal static partial class RoomChecks
             if (!group || DecoyBurst.Count != 6)
                 yield break;
             rays = Enumerable.Range(0, 6).Select(i => group.transform.Find("RatLab Rat " + i)).ToArray();
-            born = rays.Select(t => t.position).ToArray();
-            var ahead = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
-            var direction = turns[0] * ahead;
-            wall.transform.SetPositionAndRotation(born[0] + direction * .39f, Quaternion.LookRotation(direction));
-            wall.AddComponent<BoxCollider>().size = new Vector3(.10f, .30f, .016f);
-            wall.SetActive(true);
-            Physics.SyncTransforms();
-            DrillInput.Move = Vector2.up;
-            limit = Time.time + .6f;
-            while (DecoyBurst.Count == 6 && Time.time < limit)
-                yield return null;
-            DrillInput.Move = Vector2.zero;
-            Check("one thin wall stops only the first branch", DecoyBurst.View == group && DecoyBurst.Count == 5 &&
-                (!rays[0] || !rays[0].gameObject.activeInHierarchy) &&
-                Enumerable.Range(1, 5).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
-                    Vector3.Dot(rays[i].position - born[i], turns[i] * ahead) > .05f));
-            wall.SetActive(false);
-            yield return Delay(.12f);
-            Check("a blocked branch stays gone after the wall is removed", DecoyBurst.Count == 5 && !rays[0]);
+            yield return CheckDecoyWall(rat, rays, turns);
+            Check("B tracks the five surviving branches", DecoyBurst.View == group && DecoyBurst.Count == 5);
         }
         finally
         {
             DrillInput.Move = Vector2.zero;
             (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint) = sprint;
-            wall.SetActive(false);
-            Object.Destroy(wall);
             Object.Destroy(scratch);
             Object.Destroy(probe.gameObject);
+        }
+    }
+
+    private static IEnumerator CheckDecoyWall(RatController rat, Transform[] rays, Quaternion[] turns)
+    {
+        var wall = new GameObject("Practice burst obstruction");
+        var prior = DrillInput.Move;
+        try
+        {
+            var born = rays.Select(t => t.position).ToArray();
+            var ahead = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+            var direction = turns[0] * ahead;
+            wall.transform.SetPositionAndRotation(born[0] + direction * .39f, Quaternion.LookRotation(direction));
+            wall.AddComponent<BoxCollider>().size = new Vector3(.10f, .30f, .016f);
+            Physics.SyncTransforms();
+            DrillInput.Move = Vector2.up;
+            float limit = Time.time + .6f;
+            while (rays[0] && rays[0].gameObject.activeInHierarchy && Time.time < limit)
+                yield return null;
+            DrillInput.Move = Vector2.zero;
+            Check("one thin wall stops only the first branch",
+                (!rays[0] || !rays[0].gameObject.activeInHierarchy) &&
+                Enumerable.Range(1, 5).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
+                    Vector3.Dot(rays[i].position - born[i], turns[i] * ahead) > .05f));
+            wall.SetActive(false);
+            yield return Delay(.12f);
+            Check("a blocked branch stays gone after the wall is removed", !rays[0] &&
+                rays.Skip(1).All(t => t && t.gameObject.activeInHierarchy));
+        }
+        finally
+        {
+            DrillInput.Move = prior;
+            wall.SetActive(false);
+            Object.Destroy(wall);
             Physics.SyncTransforms();
         }
     }

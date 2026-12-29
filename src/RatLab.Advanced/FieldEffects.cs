@@ -7,19 +7,15 @@ namespace RatLab.Advanced;
 internal sealed class FieldEffects : MonoBehaviour
 {
     private const float Radius = .075f;
-    private static readonly Vector3 Center = Vector3.up * .11f;
+    internal const float BodyHeight = .11f;
+    private static readonly Vector3 Center = Vector3.up * BodyHeight;
     private static GameObject _root;
     private static FieldEffects _chef;
-    private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
+    internal static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private Cast _cast;
     private ChefController _cook;
     private bool _alerted;
-    private RatController _rat;
-    private MirrorMotion _mirror;
-    private Vector3 _mirrorNormal;
-    private StandIn _pose;
-    private Vector3 _ground;
-    private float _sourceFloorY;
+    private DecoyGroup _decoys;
 
     internal static Transform ChefDouble => _chef ? _chef.transform : null;
     internal static Transform DecoyFor(ulong actor) => _chef && _chef._cast.Actor == actor ? _chef.transform : null;
@@ -44,26 +40,23 @@ internal sealed class FieldEffects : MonoBehaviour
         _root = null;
     }
 
-    private static void Send(PlayerController player, EffectKind kind, Vector3 point, Vector3 forward)
+    private static Cast Begin(PlayerController player, EffectKind kind, Vector3 point, Vector3 forward) => new()
     {
-        Session.Emit(new Cast
-        {
-            Kind = kind,
-            Actor = player.NetworkObjectId,
-            Start = player.NetworkManager.ServerTime.Time,
-            X = point.x,
-            Y = point.y,
-            Z = point.z,
-            Yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg
-        });
-    }
+        Kind = kind,
+        Actor = player.NetworkObjectId,
+        Start = player.NetworkManager.ServerTime.Time,
+        X = point.x,
+        Y = point.y,
+        Z = point.z,
+        Yaw = Mathf.Atan2(forward.x, forward.z) * Mathf.Rad2Deg
+    };
 
-    private static bool Floor(Vector3 origin, out RaycastHit hit) =>
+    internal static bool Floor(Vector3 origin, out RaycastHit hit) =>
         Physics.Raycast(origin + Vector3.up * .07f, Vector3.down, out hit, .32f, Walls,
             QueryTriggerInteraction.Ignore) && hit.normal.y > .65f;
 
     // 两端都能落脚仍可能横跨一段断面。按鼠身半径沿途探地，延迟到达时也不能越过空隙。
-    private static bool Path(Vector3 start, Vector3 end, out Vector3 ground, float startLift = 0, float endLift = 0)
+    internal static bool Path(Vector3 start, Vector3 end, out Vector3 ground, float startLift = 0, float endLift = 0)
     {
         ground = start;
         var delta = end - start;
@@ -95,16 +88,10 @@ internal sealed class FieldEffects : MonoBehaviour
         var direction = Quaternion.Euler(0, yaw ?? rat.FirstPersonCameraPosition.eulerAngles.y, 0) * Vector3.forward;
         var origin = rat.AllVisuals.position;
         origin.y = floor.point.y;
-        var offset = Vector3.Cross(Vector3.up, direction) * MirrorMotion.Spacing;
-        if (Vector3.Dot(offset, rat.SyncedVelocity.Value) > 0)
-            offset = -offset;
-        if (!Path(origin, origin + offset, out _))
-        {
-            offset = -offset;
-            if (!Path(origin, origin + offset, out _))
-                return false;
-        }
-        Send(rat, EffectKind.Rat, origin + offset * .5f, direction);
+        var cast = Begin(rat, EffectKind.Rat, origin, direction);
+        if (!DecoyGroup.CanStart(rat, cast))
+            return false;
+        Session.Emit(cast);
         return true;
     }
 
@@ -133,7 +120,8 @@ internal sealed class FieldEffects : MonoBehaviour
     }
 
     internal static void Scarecrow(ChefController chef) =>
-        Send(chef, EffectKind.Scarecrow, chef.CharacterController.transform.position, chef.CharacterController.transform.forward);
+        Session.Emit(Begin(chef, EffectKind.Scarecrow, chef.CharacterController.transform.position,
+            chef.CharacterController.transform.forward));
 
     public static void Play(Cast cast)
     {
@@ -229,17 +217,10 @@ internal sealed class FieldEffects : MonoBehaviour
         effect._cast = cast;
         if (cast.Kind == EffectKind.Rat)
         {
-            effect._rat = (RatController)actor;
-            effect._mirror = new MirrorMotion(cast.X, cast.Z, cast.Yaw);
-            effect._mirrorNormal = anchor.right;
-            effect._ground = anchor.position;
-            effect._sourceFloorY = cast.Y;
-            if (!effect.Run())
-            {
+            anchor.position -= anchor.forward * DecoyFormation.Radius;
+            effect._decoys = new DecoyGroup((RatController)actor, cast);
+            if (!effect._decoys.Follow(anchor))
                 Destroy(effect.gameObject);
-                return;
-            }
-            effect._pose = StandIn.Mirror(anchor, effect._rat);
         }
         else
         {
@@ -252,7 +233,7 @@ internal sealed class FieldEffects : MonoBehaviour
         }
     }
 
-    private void OnDestroy() => _pose?.Release();
+    private void OnDestroy() => _decoys?.Release();
 
     private void LateUpdate()
     {
@@ -273,7 +254,7 @@ internal sealed class FieldEffects : MonoBehaviour
         }
         bool keep = _cast.Kind switch
         {
-            EffectKind.Rat => MirrorMotion.Active(_cast.Start, now) && Run(),
+            EffectKind.Rat => MirrorMotion.Active(_cast.Start, now) && _decoys.Follow(),
             _ => (returning || (float)(now - _cast.Start) < Balance.ScarecrowSeconds) && _cook && _cook.IsSpawned &&
                 !_cook.IsHoldingItem
         };
@@ -281,29 +262,5 @@ internal sealed class FieldEffects : MonoBehaviour
             RemoveDecoy(_cast.Actor);
         else if (!keep)
             Destroy(gameObject);
-        else
-            _pose?.Follow();
-    }
-
-    private bool Run()
-    {
-        if (!_rat || !_rat.IsSpawned || _rat.IsHeldByChef || RatStatus.CageBlocks(_rat, Job.Trickster) ||
-            !_rat.AllVisuals.gameObject.activeInHierarchy)
-            return false;
-        var body = _rat.AllVisuals;
-        var position = body.position;
-        var goal = _mirror.Reflect(position.x, position.z, body.eulerAngles.y);
-        // AllVisuals 原点在身体中部。保持真鼠的离地高度，包括跳跃时的垂直位移。
-        if (_rat.IsGroundedOrClimbing && Floor(position, out var floor))
-            _sourceFloorY = floor.point.y;
-        float height = position.y - _sourceFloorY;
-        float previousLift = Mathf.Max(0, transform.position.y - _ground.y - Center.y);
-        if (!Path(_ground, new Vector3(goal.X, 0, goal.Z), out _ground, previousLift, Mathf.Max(0, height - Center.y)))
-            return false;
-        // 原版会沿地面法线倾斜身体。保持抬头、侧倾和转身，局部横轴的镜像由 StandIn 负责。
-        var rotation = Quaternion.LookRotation(Vector3.Reflect(body.forward, _mirrorNormal),
-            Vector3.Reflect(body.up, _mirrorNormal));
-        transform.SetPositionAndRotation(_ground + Vector3.up * height, rotation);
-        return true;
     }
 }

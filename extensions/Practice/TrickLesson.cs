@@ -5,7 +5,7 @@ namespace RatLab.Practice;
 
 internal enum TrickMode { Original, MirrorSwap, DecoyBurst }
 
-// 练习课只管理模式、输入和退出。普通镜像仍走原职业的分配、冷却和加速。
+// 练习课只管理模式、输入和退出。正式分身沿用职业的分配、冷却和加速。
 internal static class TrickLesson
 {
     internal static TrickMode Mode { get; private set; }
@@ -83,7 +83,7 @@ internal static class TrickLesson
 
 internal static partial class Exercises
 {
-    // 三只陪练不要夹在跟拍镜头和真鼠之间。原镜像课保留原来的位置与第一人称视角。
+    // 三只陪练不要夹在跟拍镜头和真鼠之间。正式分身保留原来的位置与第一人称视角。
     internal static void ClearTrickView()
     {
         var focus = Rat.CharacterController.transform.position;

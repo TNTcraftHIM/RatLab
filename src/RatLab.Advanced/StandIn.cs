@@ -7,16 +7,19 @@ namespace RatLab.Advanced;
 /// <summary>只在内存里复用当前角色的骨骼和外观。没有第二个玩家、网络对象或可交互碰撞体。</summary>
 internal sealed class StandIn
 {
-    private readonly Dictionary<Transform, Transform> _bones = new();
+    private readonly Dictionary<Transform, Transform[]> _bones = new();
     private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
     private readonly List<(SkinnedMeshRenderer Source, Mesh Frame)> _skins = new();
 
     public static StandIn Mirror(Transform target, RatController rat) =>
-        Dress(target, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
+        Mirrors(new[] { target }, rat);
+
+    internal static StandIn Mirrors(Transform[] targets, RatController rat) =>
+        Dress(targets, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
 
     // 原版双手和动画器同属 Visuals。只取当前启用的网格，避开动画器下停用的旧手。
     public static void Scarecrow(Transform target, ChefController chef) =>
-        Dress(target, chef.Visuals, chef.Visuals, mirror: false);
+        Dress(new[] { target }, chef.Visuals, chef.Visuals, mirror: false);
 
     // 原版追鼠时在红眼和熄灯之间交替。假人只切到红眼一次，保持到该替身消失。
     public static void Alert(Transform anchor, ChefController chef)
@@ -44,57 +47,68 @@ internal sealed class StandIn
         return null;
     }
 
-    private static StandIn Dress(Transform target, Transform source, Transform root, bool mirror)
+    private static StandIn Dress(Transform[] targets, Transform source, Transform root, bool mirror)
     {
         var pose = new StandIn();
         var bones = pose._bones;
-        bones.Add(root, target);
+        bones.Add(root, targets);
         // 只反转替身的局部横轴。左右脚、头部和帽子随当前姿势一起镜像。
         var scale = root.lossyScale;
         if (mirror)
             scale.x = -scale.x;
-        target.localScale = scale;
+        foreach (var target in targets)
+            target.localScale = scale;
 
-        Transform Bone(Transform original)
+        Transform[] Bones(Transform original)
         {
             if (!original)
                 return null;
             if (bones.TryGetValue(original, out var existing))
                 return existing;
-            var copy = new GameObject(original.name).transform;
-            copy.SetParent(Bone(original.parent), false);
-            bones.Add(original, copy);
-            return copy;
+            var parents = Bones(original.parent);
+            var copies = new Transform[targets.Length];
+            for (int i = 0; i < copies.Length; i++)
+            {
+                copies[i] = new GameObject(original.name).transform;
+                copies[i].SetParent(parents?[i], false);
+            }
+            bones.Add(original, copies);
+            return copies;
         }
+
+        Transform ChefBone(Transform original) => Bones(original)?[0];
 
         var hats = mirror ? source.GetComponentInChildren<HatHolder>(true) : null;
         foreach (var shape in source.GetComponentsInChildren<SkinnedMeshRenderer>(includeInactive: mirror))
         {
             if (!shape.sharedMesh || (mirror ? shape.name == "eyes_dead" : !shape.enabled))
                 continue;
-            var node = Bone(shape.transform).gameObject;
             if (mirror)
             {
                 // 带负缩放的蒙皮会让画出的身体倒立，即使骨骼坐标正确。先在真鼠上完成蒙皮，
-                // 再由普通网格做水平反射。每个部件只分配一份网格，随替身一起回收。
+                // 再由普通网格做水平反射。同组全部路线共享一份动态网格，互不依赖对方存活。
                 var frame = new Mesh { name = "RatLab " + shape.name };
                 frame.MarkDynamic();
                 pose._skins.Add((shape, frame));
-                node.AddComponent<MeshFilter>().sharedMesh = frame;
-                var surface = node.AddComponent<MeshRenderer>();
-                surface.sharedMaterials = shape.sharedMaterials;
-                if (hats && hats.CurrentHat && !hats.CurrentHat.ShowEars && shape.name == "ears")
-                    surface.enabled = false;
+                var materials = shape.sharedMaterials;
+                bool hidden = hats && hats.CurrentHat && !hats.CurrentHat.ShowEars && shape.name == "ears";
+                foreach (var node in Bones(shape.transform))
+                {
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = frame;
+                    var surface = node.gameObject.AddComponent<MeshRenderer>();
+                    surface.sharedMaterials = materials;
+                    surface.enabled = !hidden;
+                }
                 continue;
             }
-            var copy = node.AddComponent<SkinnedMeshRenderer>();
+            var copy = ChefBone(shape.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
             copy.sharedMesh = shape.sharedMesh;
             copy.sharedMaterials = shape.sharedMaterials;
             var robot = RobotMaterial(shape);
             if (robot)
                 copy.sharedMaterial = robot;
-            copy.bones = shape.bones.Select(Bone).ToArray();
-            copy.rootBone = Bone(shape.rootBone);
+            copy.bones = shape.bones.Select(ChefBone).ToArray();
+            copy.rootBone = ChefBone(shape.rootBone);
             copy.localBounds = shape.localBounds;
             copy.updateWhenOffscreen = true;
             int count = shape.sharedMesh.blendShapeCount;
@@ -105,9 +119,13 @@ internal sealed class StandIn
         if (hats && hats.CurrentHat)
             foreach (var part in hats.CurrentHat.GetComponentsInChildren<MeshRenderer>())
             {
-                var node = Bone(part.transform).gameObject;
-                node.AddComponent<MeshFilter>().sharedMesh = part.GetComponent<MeshFilter>().sharedMesh;
-                node.AddComponent<MeshRenderer>().sharedMaterials = part.sharedMaterials;
+                var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                var materials = part.sharedMaterials;
+                foreach (var node in Bones(part.transform))
+                {
+                    node.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    node.gameObject.AddComponent<MeshRenderer>().sharedMaterials = materials;
+                }
             }
 
         bones.Remove(root);
@@ -131,9 +149,15 @@ internal sealed class StandIn
         {
             if (!pair.Key)
                 continue;
-            pair.Value.localPosition = pair.Key.localPosition;
-            pair.Value.localRotation = pair.Key.localRotation;
-            pair.Value.localScale = pair.Key.localScale;
+            var position = pair.Key.localPosition;
+            var rotation = pair.Key.localRotation;
+            var scale = pair.Key.localScale;
+            foreach (var bone in pair.Value)
+                if (bone)
+                {
+                    bone.SetLocalPositionAndRotation(position, rotation);
+                    bone.localScale = scale;
+                }
         }
         foreach (var (source, copy, count) in _faces)
             if (source)

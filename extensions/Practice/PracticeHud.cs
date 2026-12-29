@@ -308,6 +308,7 @@ internal static class PracticeHud
                 return (hunting ? Copy["hunter.flee"] : Copy["hunter.over"],
                     Copy.Format("hunter.retry", Exercises.CageCount));
             string goal = chef.IsHoldingItem ? Copy.Prompt("hunter.drop", _use) :
+                hunting && !Hunt.Analyzed ? Copy.Prompt("hunter.analyze", _sprint) :
                 hunting ? Copy["hunter.trail"] :
                 frame.Wait > 0 ? Copy.Format("hunter.wait", Mathf.CeilToInt(frame.Wait)) : Copy.Prompt("hunter.start", _sprint);
             return (goal, Copy.Format("hunter.aim", Exercises.CageCount));

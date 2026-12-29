@@ -19,7 +19,7 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v27-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v28-Update.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario All -Run
 ~~~
@@ -32,9 +32,9 @@ Keep the four-plugin ZIP with `SHA256SUMS.txt`. Preparation creates and checks b
 
 `All` runs `Native` then `Expanded`, restarting the same two copies between batches. Each batch has a separate token. Both peers disable roles. Only the host enables task variants and the expanded pool. The original task sites and ritual stay put.
 
-`Native` 和 `Expanded` 均核对「两桌吹烛」和「别让这杯溢了」关闭。`Expanded` 同时检查编号 1004 和 1005 已登记，只有开启的候选能被抽中。每批都核对四个插件为 0.0.27，对局频道为 `ratlab.advanced.v27`，状态消息为 300 字节。
+`Native` 和 `Expanded` 均核对「两桌吹烛」和「别让这杯溢了」关闭。`Expanded` 同时检查编号 1004 和 1005 已登记，只有开启的候选能被抽中。每批都核对四个插件为 0.0.28，对局频道为 `ratlab.advanced.v28`，状态消息为 300 字节。
 
-Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.27 plugins, channel `ratlab.advanced.v27` and 300-byte state messages.
+Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.28 plugins, channel `ratlab.advanced.v28` and 300-byte state messages.
 
 ### 两边放水 / Sinks
 

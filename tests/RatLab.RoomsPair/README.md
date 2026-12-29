@@ -1,15 +1,15 @@
-# v27 餐厅扩建、桌间隔断与短局双端探针
+# v28 餐厅扩建、桌间隔断与短局双端探针
 
-仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.27` 和职业与任务频道 `ratlab.advanced.v27`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。通常客机保持这五项为 0，扩建和隔断对照局故意让客机预设不同，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
+仅用于 Windows x64 上的独立游戏副本。完整副本两端检查地图频道 `ratlab.rooms.7.0.0.28` 和职业与任务频道 `ratlab.advanced.v28`。房主自带图的提议在 6 字节头后附布局内容，其余提议仍为 6 字节。房主配置 `Match` 下的 `Mode`、`Room`、`Layout`、`Drawing` 和 `Screen`。通常客机保持这五项为 0，扩建和隔断对照局故意让客机预设不同，验证房主的设置生效。缺少 Rooms 的客机另用 missing 副本。探针仅在隔离副本内准备测试文件，不操作正式游戏、存档或成就。
 
 ## 准备与复跑
 
-以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v27-Update.zip`、`RatLab-v27-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
+以下命令在仓库根目录运行。使用 PowerShell 7、.NET SDK 10、原版 Build 27255890。将 `RatLab-v28-Update.zip`、`RatLab-v28-WithMaps-Update.zip` 和同批次的 `SHA256SUMS.txt` 放在同一目录。首次离线准备需要锁定版 BepInEx 压缩包，游戏路径可用 `RATLAB_GAME_DIR` 指定。
 
 ~~~powershell
 $target = './.artifacts/rooms-pair'
 $pair = './tests/RatLab.RoomsPair'
-$package = './.artifacts/dist/RatLab-v27-Update.zip'
+$package = './.artifacts/dist/RatLab-v28-Update.zip'
 & "$pair/prepare.ps1" -Package $package -CheckPackage
 & "$pair/prepare.ps1" -Package $package -Destination $target
 & "$pair/run.ps1" -Destination $target -Scenario Terrain6 -CheckOnly

@@ -23,7 +23,7 @@ internal static partial class Scenarios
         cables.Value = bottle.Value = notes.Value = true;
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);

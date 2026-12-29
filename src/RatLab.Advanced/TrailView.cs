@@ -12,11 +12,15 @@ internal static class TrailView
     {
         public double At;
         public Vector3 Point, Forward, Normal;
+        public HuntSource Source;
     }
 
     private const int VisibleLimit = 256;
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
+    private static readonly int Scenery = Walls | LayerMask.GetMask("SmellovisionHighlight", "Item", "ItemNoHighlight");
     private static Print[] _prints;
+    private static HuntSource _aimed;
+    internal static RatController Aimed => _aimed.Current ? _aimed.Body : null;
     private static Dictionary<RatController, (Vector3 Last, Vector3 Anchor)> _previous = new(), _current = new();
     private static int _cursor, _count;
     private static double _sampled;
@@ -35,6 +39,9 @@ internal static class TrailView
         _chef = null;
         _epoch = 0;
         _sampled = double.NegativeInfinity;
+        _aimed = default;
+        if (_count > 0)
+            System.Array.Clear(_prints, 0, _count);
         _cursor = _count = 0;
         _previous.Clear();
         _current.Clear();
@@ -51,6 +58,7 @@ internal static class TrailView
 
     public static bool Tick(ChefController chef, bool active, float seconds)
     {
+        _aimed = default;
         uint epoch = Session.Epoch;
         if (epoch == 0 || !chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled ||
             !chef.CharacterController || !chef.CharacterController.enabled)
@@ -74,13 +82,12 @@ internal static class TrailView
 
     private static bool Eligible(RatController rat)
     {
-        if (!rat || !rat.IsSpawned || !rat.CharacterController || !rat.CharacterController.enabled ||
-            !rat.IsGroundedVar.Value || rat.TeleporterFadeProgress > .05f || rat.ControllingClientIdVar.Value == RatStatus.Parked ||
-            Shepherd.IsMole(Plugin.Seat(rat)) || (rat.HideInObjectHelper && rat.HideInObjectHelper.IsInObject))
+        if (!rat || !rat.IsSpawned || !rat.IsGroundedVar.Value || rat.ControllingClientIdVar.Value == RatStatus.Parked ||
+            Shepherd.IsMole(Plugin.Seat(rat)))
             return false;
         // CurrentBody 依赖房主的在线名单。客机直接核对原版同步的控制者，练习房允许无人陪练。
         return (rat.IsServer ? RatStatus.CurrentBody(rat) : rat.ControllingClientIdVar.Value == rat.OwnerClientId) &&
-            RatStatus.CanLocate(rat) && !rat.GetCurrentDeathZone();
+            HuntSource.Detectable(rat);
     }
 
     private static bool Floor(Vector3 foot, out RaycastHit hit) =>
@@ -140,6 +147,7 @@ internal static class TrailView
             _prints[_cursor] = new Print
             {
                 At = now,
+                Source = new HuntSource(rat),
                 Point = point,
                 Normal = hit.normal,
                 Forward = Vector3.ProjectOnPlane(stride, hit.normal).normalized
@@ -155,6 +163,7 @@ internal static class TrailView
     private static bool Draw(CharacterController body, Camera camera, double now, float seconds)
     {
         var eye = camera.transform.position;
+        var aim = camera.ViewportPointToRay(new Vector3(.5f, .5f, 0));
         var velocity = body.velocity;
         velocity.y = 0;
         bool grounded = Ground(body, out var floor) && body.isGrounded;
@@ -170,21 +179,32 @@ internal static class TrailView
                 continue;
             var view = camera.WorldToViewportPoint(center);
             if (view.z < camera.nearClipPlane || view.z > camera.farClipPlane ||
-                view.x < 0 || view.x > 1 || view.y < 0 || view.y > 1 ||
-                Blocked(eye, center))
+                view.x < 0 || view.x > 1 || view.y > 1)
                 continue;
 
+            // 平视时，近处的印会滑出画面下沿。仍可顺着它跑，分析则只认本帧实际画出的印。
+            bool visible = view.y >= 0;
             var forward = print.Forward;
             var right = Vector3.Cross(print.Normal, forward);
-            Stamp(count++, center, forward, right, age);
-            if (!grounded || following)
-                continue;
             var delta = print.Point - floor.point;
-            following = TrailRules.Following(Vector3.Dot(delta, forward), Vector3.Dot(delta, right), delta.y,
-                Vector3.Dot(velocity, forward), velocity.sqrMagnitude) && Connected(floor.point, print.Point);
+            bool near = grounded && !following &&
+                TrailRules.Following(Vector3.Dot(delta, forward), Vector3.Dot(delta, right), delta.y,
+                    Vector3.Dot(velocity, forward), velocity.sqrMagnitude);
+            if ((!visible && !near) || Blocked(eye, center))
+                continue;
+            if (near && Connected(floor.point, print.Point))
+                following = true;
+            if (!visible)
+                continue;
+
+            Stamp(count++, center, forward, right, age);
+            // 遍历顺序与覆盖顺序相反。重叠时只取画在最上面的一枚，失效也不改选下面的鼠。
+            if (_aimed.Body is null && Colors[(count - 1) * 4].a != 0 &&
+                Hit(aim, eye, body, center, print.Normal, forward, right))
+                _aimed = print.Source;
         }
         if (count == 0)
-            return false;
+            return following;
         if (!_mesh)
             Create();
         _mesh.Clear();
@@ -204,10 +224,25 @@ internal static class TrailView
         return following;
     }
 
+    private static bool Hit(Ray ray, Vector3 eye, CharacterController body, Vector3 center, Vector3 normal,
+        Vector3 forward, Vector3 right)
+    {
+        float toward = Vector3.Dot(ray.direction, normal);
+        if (toward >= 0)
+            return false;
+        float depth = Vector3.Dot(center - ray.origin, normal) / toward;
+        var point = ray.GetPoint(depth);
+        var offset = point - center;
+        // 精确检查准星落点，薄墙可能只挡住脚印的一侧，或位于近裁面之前。
+        return depth >= 0 && TrailRules.OnPrint(Vector3.Dot(offset, forward), Vector3.Dot(offset, right)) &&
+            !Physics.CheckSphere(eye, .01f, Scenery, QueryTriggerInteraction.Ignore) && !Blocked(body.bounds.center, eye) &&
+            !Physics.Linecast(eye, point, out _, Scenery, QueryTriggerInteraction.Ignore);
+    }
+
     private static void Stamp(int index, Vector3 center, Vector3 forward, Vector3 right, float age)
     {
-        forward *= .15f;
-        right *= .125f;
+        forward *= TrailRules.HalfLength;
+        right *= TrailRules.HalfWidth;
         int v = index * 4;
         Points[v] = center - right - forward;
         Points[v + 1] = center - right + forward;

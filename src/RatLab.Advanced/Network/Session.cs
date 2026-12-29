@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v27";
+    internal const string Channel = "ratlab.advanced.v28";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -297,7 +297,7 @@ internal static class Session
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         ValidTime(frame.Wait) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.Gunslinger && ValidDuel(frame) &&
-        frame.Cue is >= Cue.None and <= Cue.MoleDown &&
+        frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
         (frame.Job != Job.Chef || frame.BoostUntil == 0 || ShepherdFrame(frame, recipient)) &&
         frame.CarryBoost <= 35 && ValidTime(frame.CueUntil) && ValidTime(frame.RotationAt) && ValidTime(frame.CloakAt) &&

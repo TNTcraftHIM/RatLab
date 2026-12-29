@@ -34,6 +34,54 @@ public class TrailTests
     }
 
     [Theory]
+    [InlineData(0, 0, true)]
+    [InlineData(.15f, 0, true)]
+    [InlineData(0, -.125f, true)]
+    [InlineData(-.08f, .08f, true)]
+    [InlineData(-.151f, 0, false)]
+    [InlineData(0, .126f, false)]
+    [InlineData(.14f, -.12f, false)]
+    [InlineData(1, .2f, false)]
+    public void AimUsesThePrintedPairRatherThanTheLargerRunningLane(float ahead, float side, bool hit) =>
+        Assert.Equal(hit, TrailRules.OnPrint(ahead, side));
+
+    [Fact]
+    public void OneAnalysisGivesExactlyThreeFixedWindows()
+    {
+        const double start = 111.375;
+        int next = 0;
+        Assert.False(TrailRules.TryReport(start, start - .01, 130, ref next, out _));
+        foreach (double offset in new[] { 0d, 3d, 6d })
+        {
+            double due = start + offset;
+            Assert.True(TrailRules.TryReport(start, due, 130, ref next, out double until));
+            Assert.Equal(due + 1.5, until);
+            Assert.False(TrailRules.TryReport(start, due, 130, ref next, out _));
+            Assert.False(TrailRules.TryReport(start, due + 2.99, 130, ref next, out _));
+        }
+        Assert.False(TrailRules.TryReport(start, start + 9, 130, ref next, out _));
+        Assert.Equal(3, next);
+    }
+
+    [Fact]
+    public void SkippedFramesCannotReplayAnExpiredLocationOrExtendTheHunt()
+    {
+        int next = 0;
+        Assert.False(TrailRules.TryReport(1, 2.5, 21, ref next, out _));
+        Assert.True(TrailRules.TryReport(1, 7.75, 21, ref next, out double end));
+        Assert.Equal(8.5, end);
+        Assert.False(TrailRules.TryReport(1, 7.8, 21, ref next, out _));
+        Assert.Equal(3, next);
+
+        next = 0;
+        Assert.True(TrailRules.TryReport(19, 19, 20, ref next, out double clipped));
+        Assert.Equal(20, clipped);
+        Assert.False(TrailRules.TryReport(19, 22, 20, ref next, out _));
+        next = 0;
+        Assert.False(TrailRules.TryReport(20, 20, 20, ref next, out _));
+    }
+
+    [Theory]
     [InlineData(1.5f, .25f, 0, 1, 1, true)]
     [InlineData(2.6f, -.65f, .12f, 1, 2, true)]
     [InlineData(-.1f, 0, 0, 1, 1, false)]

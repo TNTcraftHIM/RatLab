@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Rat Lab 职业体感</title>
+<title>Rat Lab __PAGE_TITLE__</title>
 <style>
 :root {
   --paper:#f6f4e9; --white:#fffef8; --ink:#153b32; --green:#19614b; --soft:#50685e;
@@ -213,16 +213,17 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
         <g fill="#ce8832" stroke="none"><circle cx="40" cy="46" r="3"/><circle cx="56" cy="42" r="2.4"/><circle cx="51" cy="50" r="2"/></g>
       </g>
     </svg>
-    <span class="brand">Rat Lab</span><h1>职业体感</h1>
+    <span class="brand">Rat Lab</span><h1>__PAGE_TITLE__</h1>
     <small><span>原版餐厅　/　</span><b id="version"></b></small>
   </div>
 </header>
 <main class="wrap">
   <div class="lead line">
     <div class="intro">
-      <div><strong>1 厨 7 鼠</strong>每项 1～5 分。前两项越高越管用，节目效果越高越有戏，<b class="timing">时机难度越高越得掐准那一下</b>。</div>
+<!--v25-->      <div><strong>1 厨 7 鼠</strong>每项 1～5 分。前两项越高越管用，节目效果越高越有戏，<b class="timing">时机难度越高越得掐准那一下</b>。</div>
       <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button></p>
-      <p class="quiet"><b>本轮校准</b>　只重估「关键一手」。换路、换人算 3 分，改变一次结果才到 4 分。不改你的评分和评语。</p>
+      <p class="quiet"><b>本轮校准</b>　只重估「关键一手」。换路、换人算 3 分，改变一次结果才到 4 分。不改你的评分和评语。</p><!--v28-->      <div><strong>1 厨 7 鼠</strong>先锋、游侠、支援各 1 名。每项 1～5 分，<b class="timing">时机难度越高越难用准</b>。</div>
+      <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button>　<a class="guide" href="职业评分.html" target="_blank" rel="noopener">对照 v25 r9 ↗</a></p><!--end-->
     </div>
     <span class="spacer"></span>
     <div class="line controls">
@@ -253,8 +254,8 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
   <p class="quiet">原版餐厅，1 厨 7 鼠，先锋、游侠、支援各一个名额。按技能默认参数，假定全员开麦、熟悉地图，也知道怎么防。内鬼由策反产生。</p>
   <dl id="points"></dl>
   <p class="quiet">职业看同一个名额换谁，平时贡献连没出手的局也算。技能行只看这一招。四项分开评，技能多也不叠分。同一次救援用上几招，结果只算一次。节目效果还得问问被坑的人。</p>
-  <p class="quiet"><b>关键一手怎么比？</b>　初评 15 个身份里有 13 个得了 4 分。这次从双方还能改招时看起，和熟手原本能做的办法比。魔术师换人后仍有一只活鼠被抱，给 3 分。傀儡师披上鼠尸，这一抓没抓到活鼠，给 4 分。全队快被关完时，通灵师借尸让笼外又有人能救，给 5 分。</p>
-  <p class="quiet">主表沿用 v25 r9 的持物规则。自 v26 起，换位、伪装等强制位移把东西留在原地。v27 决斗入场时鼠也要松口。领班练习中，鼠主动过门仍能带货。</p>
+  <p class="quiet"><b>关键一手怎么比？</b>　<!--v25-->初评 15 个身份里有 13 个得了 4 分。这次<!--v28--><!--end-->从双方还能改招时看起，和熟手原本能做的办法比。魔术师换人后仍有一只活鼠被抱，给 3 分。傀儡师披上鼠尸，这一抓没抓到活鼠，给 4 分。全队快被关完时，通灵师借尸让笼外又有人能救，给 5 分。</p>
+  <p class="quiet"><!--v25-->主表沿用 v25 r9 的持物规则。自 v26 起，换位、伪装等强制位移把东西留在原地。v27 决斗入场时鼠也要松口。领班练习中，鼠主动过门仍能带货。<!--v28-->幽影鼠和枪手默认关闭，按已选到该职业估分。新版换位和伪装成功后，叼着的东西留在出发点。图鉴的单次预算和这四项分数不能换算。<!--end--></p>
 </dialog>
 <dialog id="idea" aria-labelledby="ideaTitle">
   <div class="line"><h2 id="ideaTitle">试一个新点子</h2><button class="guide" id="example" hidden>看个例子</button><button class="close">返回</button></div>
@@ -265,7 +266,7 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
       <option value="foreman">领班 · 练习</option>
       <option value="duel">枪手 · 联机</option>
     </select>
-    <small>「看个例子」打开幽影鼠。v27 可联机选枪手和幽影鼠，默认都关闭。放逐者和领班只供单机练习，多人场面是推演。</small>
+    <small>「看个例子」打开幽影鼠。<!--v25-->v27<!--v28-->v28<!--end--> 可联机选枪手和幽影鼠，默认都关闭。放逐者和领班只供单机练习，多人场面是推演。</small>
   </div>
   <p class="quiet">想一局最值的，再想一局根本没用上。时机难度越高越难。 <button class="guide">每档怎么判</button></p>
   <div class="fields">
@@ -381,7 +382,8 @@ function details(r, index) {
     ${axes.map(([key,label]) => cell(r,key,label,s)).join("")}
     <td class="why">${html(s.note)}</td></tr>`).join("");
   return `${skillRows}<tr class="more" id="detail-${index}"${hidden}><td colspan="6"><div class="pane">
-    <dl><dt>这一手</dt><dd>${html(r.action)}</dd>
+<!--v25--><!--v28-->    ${r.change ? `<dl style="grid-column:1/-1"><dt>对照 v25 r9</dt><dd>${html(r.change)}</dd></dl>` : ""}
+<!--end-->    <dl><dt>这一手</dt><dd>${html(r.action)}</dd>
         <dt>失手代价</dt><dd>${html(r.risk)}</dd>
         <dt>判断依据</dt><dd>${html(r.basis)}</dd></dl>
     <dl><dt>当前参数</dt><dd>${html(r.setting)}</dd>
@@ -419,7 +421,7 @@ function render() {
   $("tools").hidden = !editing;
   $("intro").textContent = editing
     ? "点职业可以分开评每一招。职业和技能互不改分。按列排序优先用你的分，没评的沿用估分。"
-    : "3 个技能鼠名额。点职业看技能分和当前参数。分数来自旧反馈和规则推演，尚无同版真人整局对照。";
+    : "<!--v25-->3 个技能鼠名额。点职业看技能分和当前参数。分数来自旧反馈和规则推演，尚无同版真人整局对照。<!--v28-->规则推演，待真人核分。点职业看每招的分数、参数和改动。<!--end-->";
   board.innerHTML = order.value === "gap" ? table(["all","分歧最大"]) : groups.map(table).join("");
   status();
 }
@@ -505,7 +507,7 @@ function decode(text) {
   const doc = JSON.parse(text.replace(/^\uFEFF/,""));
   if (!isObject(doc) || doc.schema !== schema || doc.version !== data.version || doc.room !== room ||
       Object.keys(doc).length !== 4 || !isObject(doc.ratings) || !Object.keys(doc.ratings).length) {
-    throw Error("请选同版本、1 厨 7 鼠的个人评分文件。");
+    throw Error("请选<!--v25-->同版本<!--v28-->v28<!--end-->、1 厨 7 鼠的个人评分文件。");
   }
   for (const [id,entry] of Object.entries(doc.ratings)) {
     const role = roles.find(r => r.id === id);
@@ -555,7 +557,7 @@ $("saveFile").onclick = () => {
   const file = new Blob([serialize()], {type:"application/json;charset=utf-8"});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = "RatLab-我的体感-1v7.json";
+  link.download = "RatLab-<!--v25--><!--v28-->v28-<!--end-->我的体感-1v7.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };
