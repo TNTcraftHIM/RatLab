@@ -193,7 +193,20 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
   .controls select,.lead .btn { padding-inline:4px }
   .delta { font-size:11px }
 }
+<!--v25--><!--v28--><!--v31-->.revisions { margin-bottom:14px; flex-wrap:wrap; row-gap:5px }
+#changesOnly[aria-pressed=true]::before { content:"✓ " }
+#jumpExile { margin-left:auto; color:var(--green); text-underline-offset:3px; text-decoration:underline; min-height:36px }
+.tag[data-duty="新流派"] { background:var(--gold) }
+.row.main .who button { scroll-margin-top:12px }
+.why .mobile { color:var(--series); font-size:13px }
+@media(max-width:600px) {
+  .revisions .quiet { width:100%; order:1 }
+  #trials { flex-wrap:wrap; gap:4px }
+}
 @media print {
+  .revisions button { display:none }
+}
+<!--end-->@media print {
   .controls,.tools,footer,dialog,#feedback,.arrow { display:none!important }
   .wrap { width:100% }
   header,header b,header small { color:var(--ink); background:white }
@@ -223,7 +236,8 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
 <!--v25-->      <div><strong>1 厨 7 鼠</strong>每项 1～5 分。前两项越高越管用，节目效果越高越有戏，<b class="timing">时机难度越高越得掐准那一下</b>。</div>
       <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button></p>
       <p class="quiet"><b>本轮校准</b>　只重估「关键一手」。换路、换人算 3 分，改变一次结果才到 4 分。不改你的评分和评语。</p><!--v28-->      <div><strong>1 厨 7 鼠</strong>先锋、游侠、支援各 1 名。每项 1～5 分，<b class="timing">时机难度越高越难用准</b>。</div>
-      <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button>　<a class="guide" href="职业评分.html" target="_blank" rel="noopener">对照 v25 r9 ↗</a></p><!--end-->
+      <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button>　<a class="guide" href="职业评分.html" target="_blank" rel="noopener">对照 v25 r9 ↗</a></p><!--v31-->      <div><strong>1 厨 7 鼠</strong>先锋、游侠、支援各 1 名。每项 1～5 分，<b class="timing">时机难度越高越难用准</b>。</div>
+      <p class="quiet"><span id="intro"></span> <button class="guide">每档怎么判</button>　<a class="guide" href="今晚职业评分.html" target="_blank" rel="noopener">对照 v28 ↗</a></p><!--end-->
     </div>
     <span class="spacer"></span>
     <div class="line controls">
@@ -232,7 +246,12 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
       <button class="btn primary" id="personal" aria-pressed="false">我的体感</button>
     </div>
   </div>
-  <div class="line tools" id="tools" hidden>
+<!--v25--><!--v28--><!--v31-->  <div class="line revisions">
+    <button class="btn" id="changesOnly" aria-pressed="false" aria-controls="board">看本版变化</button>
+    <span class="quiet" id="scope" role="status"></span>
+    <button id="jumpExile">新流派 · 放逐者 ↓</button>
+  </div>
+<!--end-->  <div class="line tools" id="tools" hidden>
     <button class="btn" id="differences" aria-pressed="false">分歧最大</button>
     <span class="quiet" id="summary" role="status"></span>
     <span class="spacer"></span>
@@ -255,7 +274,8 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
   <dl id="points"></dl>
   <p class="quiet">职业看同一个名额换谁，平时贡献连没出手的局也算。技能行只看这一招。四项分开评，技能多也不叠分。同一次救援用上几招，结果只算一次。节目效果还得问问被坑的人。</p>
   <p class="quiet"><b>关键一手怎么比？</b>　<!--v25-->初评 15 个身份里有 13 个得了 4 分。这次<!--v28--><!--end-->从双方还能改招时看起，和熟手原本能做的办法比。魔术师换人后仍有一只活鼠被抱，给 3 分。傀儡师披上鼠尸，这一抓没抓到活鼠，给 4 分。全队快被关完时，通灵师借尸让笼外又有人能救，给 5 分。</p>
-  <p class="quiet"><!--v25-->主表沿用 v25 r9 的持物规则。自 v26 起，换位、伪装等强制位移把东西留在原地。v27 决斗入场时鼠也要松口。领班练习中，鼠主动过门仍能带货。<!--v28-->幽影鼠和枪手默认关闭，按已选到该职业估分。换位和伪装成功后，叼着的东西留在出发点。今晚扩展任务只看两台微波炉同时运转、男女厕马桶各投 4 团纸。图鉴的单次预算和这四项分数不能换算。<!--end--></p>
+  <p class="quiet"><!--v25-->主表沿用 v25 r9 的持物规则。自 v26 起，换位、伪装等强制位移把东西留在原地。v27 决斗入场时鼠也要松口。领班练习中，鼠主动过门仍能带货。<!--v28-->幽影鼠和枪手默认关闭，按已选到该职业估分。换位和伪装成功后，叼着的东西留在出发点。今晚扩展任务只看两台微波炉同时运转、男女厕马桶各投 4 团纸。图鉴的单次预算和这四项分数不能换算。<!--v31-->开启「职业对抗」后，10 种鼠职和 7 种厨师流派默认全选。枪手和放逐者还需全员上报同版 Advanced。换位和伪装成功后，叼着的东西留在出发点。图鉴的单次预算和这四项分数不能换算。</p>
+  <p class="quiet">另开「原版任务增强」后，扩展任务默认勾选三项。男女厕各投 4 团纸、两台微波炉同时运转、预订牌和戒指同时放在鼠窝。最后两件物品合计一星。<!--end--></p>
 </dialog>
 <dialog id="idea" aria-labelledby="ideaTitle">
   <div class="line"><h2 id="ideaTitle">试一个新点子</h2><button class="guide" id="example" hidden>看个例子</button><button class="close">返回</button></div>
@@ -263,10 +283,10 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
     <select id="trial" aria-label="选择试招样例" autocomplete="off">
       <option value="">换个样例</option>
 <!--v25-->      <option value="exile">放逐者 · 练习</option>
-      <option value="foreman">领班 · 练习</option><!--v28-->      <option value="exile">放逐者 · 实验</option><!--end-->
+      <option value="foreman">领班 · 练习</option><!--v28-->      <option value="exile">放逐者 · 实验</option><!--v31-->      <option value="exile">放逐者 · 联机</option><!--end-->
       <option value="duel">枪手 · 联机</option>
     </select>
-    <small>「看个例子」打开幽影鼠。<!--v25-->v27 可联机选枪手和幽影鼠，默认都关闭。放逐者和领班只供单机练习，多人场面是推演。<!--v28-->v28 可联机选枪手和幽影鼠，默认都关闭。放逐者的跳绳和记单仅为单机实验，多人场面是推演。<!--end--></small>
+    <small>「看个例子」打开幽影鼠。<!--v25-->v27 可联机选枪手和幽影鼠，默认都关闭。放逐者和领班只供单机练习，多人场面是推演。<!--v28-->v28 可联机选枪手和幽影鼠，默认都关闭。放逐者的跳绳和记单仅为单机实验，多人场面是推演。<!--v31-->三个样例都取自 v31 联机职业。改样例只影响草稿，不改职业评分。<!--end--></small>
   </div>
   <p class="quiet">想一局最值的，再想一局根本没用上。时机难度越高越难。 <button class="guide">每档怎么判</button></p>
   <div class="fields">
@@ -320,7 +340,12 @@ $("points").innerHTML = axes.map(([key,label]) =>
   `<div><dt class="${key}">${label}</dt>${anchors[key].map((s,i) => `<dd><b>${i+1}</b>${s}</dd>`).join("")}</div>`).join("");
 document.querySelectorAll("button.guide:not(#example)").forEach(b => b.onclick = () => $("rubric").showModal());
 const {roles} = data;
-const keys = axes.map(([key]) => key);
+<!--v25--><!--v28--><!--v31-->const revised = roles.filter(r => r.change?.trim());
+const skillCount = roles.reduce((n,r) => n + r.skills.length, 0);
+const exile = roles.findIndex(r => r.id === "exile");
+let changesOnly = false;
+const visibleRoles = () => changesOnly ? revised : roles;
+<!--end-->const keys = axes.map(([key]) => key);
 const board = $("board"), keep = $("keep"), order = $("order");
 const opened = new Set();
 let mine = {}, editing = false;
@@ -353,7 +378,7 @@ function status() {
   $("differences").setAttribute("aria-pressed", order.value === "gap");
   $("saveFile").disabled = $("share").disabled = !hasEntries;
   $("foot").textContent = editing
-    ? "默认只留在本页。勾选后保存在当前浏览器，取消勾选可删除本机副本。导出和分享会带上评语。"
+    ? "默认只留在本页。勾选后保存在当前浏览器，取消勾选可删除本机副本。<!--v25--><!--v28--><!--v31-->筛选不影响导出和分享范围。<!--end-->导出和分享会带上评语。"
     : "内鬼鼠由牧羊人策反产生，单独看这只鼠的作用。全页离线可用，不会上传评分或改动房规。";
 }
 function column(key,label) {
@@ -383,6 +408,7 @@ function details(r, index) {
     <td class="why">${html(s.note)}</td></tr>`).join("");
   return `${skillRows}<tr class="more" id="detail-${index}"${hidden}><td colspan="6"><div class="pane">
 <!--v25--><!--v28-->    ${r.change ? `<dl style="grid-column:1/-1"><dt>对照 v25 r9</dt><dd>${html(r.change)}</dd></dl>` : ""}
+<!--v31-->    ${revised.includes(r) ? `<dl style="grid-column:1/-1"><dt>${changesOnly ? "哪一幕最管用" : "对照 v28"}</dt><dd>${html(changesOnly ? r.why : r.change)}</dd></dl>` : ""}
 <!--end-->    <dl><dt>这一手</dt><dd>${html(r.action)}</dd>
         <dt>失手代价</dt><dd>${html(r.risk)}</dd>
         <dt>判断依据</dt><dd>${html(r.basis)}</dd></dl>
@@ -395,7 +421,7 @@ function details(r, index) {
 }
 function row(r) {
   const i = roles.indexOf(r), open = opened.has(i);
-  const duty = r.side === "rat" ? r.duty : order.value === "gap" ? (r.side === "chef" ? "厨师" : "策反") : "";
+  const duty = <!--v25--><!--v28--><!--v31-->i === exile ? "新流派" : <!--end-->r.side === "rat" ? r.duty : order.value === "gap" ? (r.side === "chef" ? "厨师" : "策反") : "";
   const tag = duty ? `<span class="tag" data-duty="${html(duty)}">${html(duty)}</span>` : "";
   const gap = Math.max(-1, ...reviewed(r).filter(item => item.target !== r).map(item => item.gap));
   const marker = gap < 0 ? "" : `<small class="skill-diff ${gap ? "diff" : ""}">${gap ? "技能最多差 " + gap + " 分" : "技能同估分"}</small>`;
@@ -403,16 +429,16 @@ function row(r) {
   return `<tbody data-index="${i}"><tr class="row main${open ? " open" : ""}">
     <th scope="row" class="who"><button aria-expanded="${open}" aria-controls="${controls}">${html(r.name)}${tag}</button>${marker}</th>
     ${axes.map(([key,label]) => cell(r,key,label)).join("")}
-    <td class="why">${html(r.why)}</td></tr>${details(r,i)}</tbody>`;
+    <td class="why">${<!--v25--><!--v28--><!--v31-->changesOnly ? `<b class="mobile">对照 v28</b>${html(r.change)}` : <!--end-->html(r.why)}</td></tr>${details(r,i)}</tbody>`;
 }
 function table([side,title]) {
-  const list = roles.filter(r => side === "all" || r.side === side).sort(compare);
+  const list = <!--v25-->roles<!--v28-->roles<!--v31-->visibleRoles()<!--end-->.filter(r => side === "all" || r.side === side).sort(compare);
   if (!list.length) return "";
   return `<section class="group ${side}"><div class="box">
     <h2 class="mobile">${title}</h2>
     <table aria-label="${title}"><thead><tr><th class="heading" scope="col">${title}</th>
       ${axes.map(([key,label]) => column(key,label)).join("")}
-      <th scope="col">哪一幕最管用</th></tr></thead>${list.map(row).join("")}</table>
+      <th scope="col"><!--v25-->哪一幕最管用<!--v28-->哪一幕最管用<!--v31-->${changesOnly ? "对照 v28" : "哪一幕最管用"}<!--end--></th></tr></thead>${list.map(row).join("")}</table>
   </div></section>`;
 }
 function render() {
@@ -422,14 +448,27 @@ function render() {
   $("intro").textContent = editing
     ? "点职业可以分开评每一招。职业和技能互不改分。按列排序优先用你的分，没评的沿用估分。"
     : "<!--v25-->3 个技能鼠名额。点职业看技能分和当前参数。分数来自旧反馈和规则推演，尚无同版真人整局对照。<!--v28-->规则推演，待真人核分。点职业看每招的分数、参数和改动。<!--end-->";
-  board.innerHTML = order.value === "gap" ? table(["all","分歧最大"]) : groups.map(table).join("");
+<!--v25--><!--v28--><!--v31-->  $("changesOnly").setAttribute("aria-pressed", changesOnly);
+  $("scope").textContent = changesOnly
+    ? `与 v28 相比，${revised.length} / ${roles.length} 个身份有变化。再点一次看全部。`
+    : `${roles.length} 个身份 · ${skillCount} 项技能与被动`;
+  $("jumpExile").hidden = !visibleRoles().includes(roles[exile]);
+<!--end-->  board.innerHTML = order.value === "gap" ? table(["all","分歧最大"]) : groups.map(table).join("");
   status();
 }
 order.innerHTML = '<option value="">原顺序</option>' + axes.map(([k,l]) =>
   `<option value="-${k}">${l} ↓</option><option value="+${k}">${l} ↑</option>`).join("") +
   '<option value="gap" hidden>分歧最大</option>';
 order.addEventListener("change", render);
-$("differences").onclick = () => { order.value = order.value === "gap" ? "" : "gap"; render(); };
+<!--v25--><!--v28--><!--v31-->$("changesOnly").disabled = !revised.length;
+$("changesOnly").onclick = () => { changesOnly = !changesOnly; render(); };
+$("jumpExile").onclick = () => {
+  const button = board.querySelector(`tbody[data-index="${exile}"] .main button`);
+  if (!opened.has(exile)) button.click();
+  button.focus({preventScroll:true});
+  button.scrollIntoView({block:"start"});
+};
+<!--end-->$("differences").onclick = () => { order.value = order.value === "gap" ? "" : "gap"; render(); };
 $("personal").onclick = () => {
   editing = !editing;
   if (!editing && order.value === "gap") order.value = "";
@@ -507,7 +546,7 @@ function decode(text) {
   const doc = JSON.parse(text.replace(/^\uFEFF/,""));
   if (!isObject(doc) || doc.schema !== schema || doc.version !== data.version || doc.room !== room ||
       Object.keys(doc).length !== 4 || !isObject(doc.ratings) || !Object.keys(doc.ratings).length) {
-    throw Error("请选<!--v25-->同版本<!--v28-->v28<!--end-->、1 厨 7 鼠的个人评分文件。");
+    throw Error("请选<!--v25-->同版本<!--v28-->v28<!--v31-->v31<!--end-->、1 厨 7 鼠的个人评分文件。");
   }
   for (const [id,entry] of Object.entries(doc.ratings)) {
     const role = roles.find(r => r.id === id);
@@ -557,7 +596,7 @@ $("saveFile").onclick = () => {
   const file = new Blob([serialize()], {type:"application/json;charset=utf-8"});
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = "RatLab-<!--v25--><!--v28-->v28-<!--end-->我的体感-1v7.json";
+  link.download = "RatLab-<!--v25--><!--v28-->v28-<!--v31-->v31-<!--end-->我的体感-1v7.json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };
@@ -574,7 +613,8 @@ $("importFile").onchange = async () => {
     if (!confirm(`导入 ${count} 个职业的记录？${replace}${keep.checked ? "本机副本也会更新。" : ""}`)) return;
     mine = incoming;
     editing = true;
-    order.value = "gap";
+<!--v25--><!--v28--><!--v31-->    changesOnly = false;
+<!--end-->    order.value = "gap";
     feedback(`已导入 ${count} 个职业的个人记录，原估分保留。`);
     persist();
     render();

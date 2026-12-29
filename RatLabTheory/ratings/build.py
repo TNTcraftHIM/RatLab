@@ -1,4 +1,4 @@
-"""用同一模板构建 v25 r9 存档和 v28 今晚职业评分。"""
+"""从独立版本数据生成离线评分页，历史版本保留原来的入口和存储键。"""
 import argparse
 import json
 import re
@@ -12,18 +12,23 @@ SLOT = "__RATINGS__"
 AXES = {"regular": "平时贡献", "clutch": "关键一手", "fun": "节目效果", "timing": "时机难度"}
 ADDED = {"scout": {"警觉"}, "hunter": {"分析脚印"}, "wisp": {"淡影"},
          "gunslinger": {"开局配枪", "发起决斗", "决斗射击"}}
-VARIANTS = re.compile(r"<!--v25-->(.*?)<!--v28-->(.*?)<!--end-->", re.S)
+VARIANTS = re.compile(r"<!--v25-->(.*?)<!--v28-->(.*?)(?:<!--v31-->(.*?))?<!--end-->", re.S)
+EDITIONS = {
+    "v25": ("v25 r9", "职业评分", "职业体感", 9, 5, 43),
+    "v28": ("v28", "今晚职业评分", "今晚职业评分", 10, 6, 49),
+    "v31": ("v31", "v31职业评分", "职业评分", 10, 7, 53),
+}
 
 
-def validate(data, current):
+def validate(data, edition):
     roles = data["roles"]
     groups = Counter(r["side"] for r in roles)
-    version, rats, chefs, count = ("v28", 10, 6, 49) if current else ("v25 r9", 9, 5, 43)
+    version, _, _, rats, chefs, count = EDITIONS[edition]
     if data["version"] != version or groups != {"rat": rats, "chef": chefs, "mole": 1}:
         raise ValueError(f"请核对 {version} 的版本与身份分组")
     if len({r["id"] for r in roles}) != len(roles) or sum(len(r["skills"]) for r in roles) != count:
         raise ValueError("职业编号重复或技能数不符")
-    trials = {"exile", "duel"} if current else {"exile", "foreman", "duel"}
+    trials = {"exile", "duel"} if edition != "v25" else {"exile", "foreman", "duel"}
     if data["trials"].keys() != trials:
         raise ValueError("请核对试招样例菜单")
     samples = [data["idea"], *data["trials"].values()]
@@ -52,7 +57,7 @@ def score_delta(old, new, name):
     return name + "的" + "、".join(scores) + "。" if scores else ""
 
 
-def tonight(base):
+def archive_v28(base):
     # 按职业 ID 和技能名继承原表。没变的职业、技能、分项不在补充表里再抄一遍。
     changes = json.loads((ROOT / "v28.json").read_text(encoding="utf-8"))
     samples = changes.pop("trials")
@@ -96,10 +101,35 @@ def tonight(base):
     return data
 
 
-def assemble(data, current):
+def current_ratings(previous):
+    data = json.loads((ROOT / "v31.json").read_text(encoding="utf-8"))
+    before = {r["id"]: r for r in previous["roles"]}
+    if {r["id"] for r in data["roles"]} != before.keys() | {"exile"}:
+        raise ValueError("v31 身份清单与 v28 和新增放逐者不符")
+    for role in data["roles"]:
+        old = before.get(role["id"])
+        if not old:
+            continue
+        skills = {s["name"]: s for s in old["skills"]}
+        changes = score_delta(old, role, "职业")
+        for skill in role["skills"]:
+            name = skill["name"]
+            former = skill.pop("previous", name)
+            changes += score_delta(skills.pop(former, None), skill, name)
+        if skills:
+            raise ValueError(f'{role["name"]} 缺少旧招式的对应项 {list(skills)}')
+        if changes:
+            if not role.get("change"):
+                raise ValueError(f'{role["name"]} 缺少改分依据')
+            role["change"] += "　" + changes
+    return data
+
+
+def assemble(data, edition):
     template = (ROOT / "ratings.html.in").read_text(encoding="utf-8")
-    template = VARIANTS.sub(lambda m: m[2 if current else 1], template)
-    template = template.replace("__PAGE_TITLE__", "今晚职业评分" if current else "职业体感")
+    which = {"v25": 1, "v28": 2, "v31": 3}[edition]
+    template = VARIANTS.sub(lambda m: m[2] if m[which] is None else m[which], template)
+    template = template.replace("__PAGE_TITLE__", EDITIONS[edition][2])
     if template.count(SLOT) != 1 or f"const data = {SLOT};" not in template:
         raise ValueError("模板须保留唯一的评分插入点")
     inline = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
@@ -109,20 +139,24 @@ def assemble(data, current):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / ".artifacts", help="成品目录")
-    parser.add_argument("--edition", choices=("v25", "v28"), help="只生成或核对指定版本")
+    parser.add_argument("--edition", choices=EDITIONS, help="只生成或核对指定版本")
     parser.add_argument("--check", action="store_true", help="只核对成品，不写文件")
     args = parser.parse_args()
     base = json.loads((ROOT / "职业评分.json").read_text(encoding="utf-8"))
-    validate(base, False)
+    data = base
     files = {}
-    if args.edition != "v28":
-        files["职业评分.html"] = assemble(base, False)
-        files["职业评分.json"] = (ROOT / "职业评分.json").read_bytes()
-    if args.edition != "v25":
-        data = tonight(base)
-        validate(data, True)
-        files["今晚职业评分.html"] = assemble(data, True)
-        files["今晚职业评分.json"] = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    for edition, (_, name, *_) in EDITIONS.items():
+        if edition == "v28":
+            data = archive_v28(data)
+        if edition == "v31":
+            data = current_ratings(data)
+        validate(data, edition)
+        if not args.edition or args.edition == edition:
+            files[name + ".html"] = assemble(data, edition)
+            files[name + ".json"] = ((ROOT / "职业评分.json").read_bytes() if edition == "v25"
+                                    else (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+        if args.edition == edition:
+            break
     if not args.check:
         args.out.mkdir(parents=True, exist_ok=True)
     for name, content in files.items():
