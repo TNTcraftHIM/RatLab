@@ -211,8 +211,7 @@ internal sealed class HostOptions
     private void Common(Panel panel)
     {
         bool reset = panel.Button(Text["page.reset"]);
-        panel.Note(Text.Label("skill.chef-note"));
-        _skills.Cooldowns(panel, reset);
+        panel.Page(Text, "page.cooldowns", _skills.Cooldowns);
         _carry.Draw(panel, reset);
         panel.Note(Text.Label("chef.carry"));
         _breath.Draw(panel, reset);

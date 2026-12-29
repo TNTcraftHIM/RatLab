@@ -88,9 +88,11 @@ def settings_index(roster=None):
     for field, label in bindings.findall(follow):
         add("Skills", field, role_page, text["page.chefs"], roles["style.listen"][0],
             text["page.listen-follow"], text[label])
-    common = skills.split("_cooldowns = new[]", 1)[1]
+    cooldowns, common = skills.split("_cooldowns = new[]", 1)[1].split("};", 1)
+    for key, label in bindings.findall(cooldowns):
+        add("Skills", key, role_page, text["page.common"], text["page.cooldowns"], text[label])
     for key, label in bindings.findall(common):
-        add("Skills", key, role_page, text["page.common"], text[label] + (" · 基础冷却" if key.startswith("Chef") else ""))
+        add("Skills", key, role_page, text["page.common"], text[label])
 
     # Rooms has its own configuration and sits next to Advanced on the root menu.
     rooms = HERE.parent / "extensions/RatLab.Rooms"

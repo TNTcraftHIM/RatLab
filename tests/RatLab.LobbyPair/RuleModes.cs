@@ -73,6 +73,8 @@ public sealed partial class TrioProbe
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
 
     private static bool CommonPage(bool hunger) => Page("厨师通用", RoleTitle) &&
+        FindRow("Button", "基础冷却") && Rows.Count(r => r.name is "Toggle" or "Step" or "Value") == 7 &&
+        Value("大房抱鼠加速", ToggleText(true)) && NoteFromCatalog("chef.cage") &&
         Value("屏息", ToggleText(true)) && Value("厨师可搬空笼", ToggleText(false)) &&
         Value(CageHunger, ToggleText(hunger)) && NoteFromCatalog("chef.cage-hunger");
 

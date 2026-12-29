@@ -65,7 +65,7 @@ $duelRows = (Get-FixtureSliders 'duel-time=10 duel-shots=3 duel-stun=30/10 gun-r
 $exileRows = (Get-FixtureSliders 'exile-time=30 exile-cost=20') -join '\n'
 $wardenRows = (Get-FixtureSliders 'scarecrow=13 patrol-speed=16/10 patrol-chase=28/10 chef.watch=6/10 recall-windup=8/10') -join '\n'
 $hunterRows = (Get-FixtureSliders 'hunt-time=20 hunt-speed=25 hunt-pressure=15 hunt-interval=30/10 hunt-marker=15/10') -join '\n'
-$commonRows = (Get-FixtureSliders 'chef-cd=30 chef-mid-cd=26 chef-large-cd=22') -join '\n'
+$cooldownRows = (Get-FixtureSliders 'chef-cd=30 chef-mid-cd=26 chef-large-cd=22') -join '\n'
 $breathRows = (Get-FixtureSliders 'breath=5 breath-cd=20') -join '\n'
 $cageRow = Get-FixtureSliders 'cage-cd=60'
 $label = 'synthetic-' + [guid]::NewGuid().ToString('N').Substring(0,10)
@@ -87,7 +87,7 @@ function Get-FixtureFighter([string]$Name, [int]$Presses) {
 function Get-FixtureCommon([string]$Stage, [int]$Hunger) {
     $values = "$toggleKind=$(Get-LobbyLabel 'host.breath' $english)/$($toggle[1]) | $toggleKind=$(Get-LobbyLabel 'host.cage' $english)/$($toggle[0])"
     $values += " | $toggleKind=$(Get-LobbyLabel 'host.cage-hunger' $english)/$($toggle[$Hunger]) | Note=$(Get-LobbyLabel 'chef.cage-hunger' $english)"
-    return "view=$Stage active=[Title=$(Get-LobbyLabel 'page.common' $english) | $values]"
+    return "view=$Stage active=[Title=$(Get-LobbyLabel 'page.common' $english) | Button=$(Get-LobbyLabel 'page.cooldowns' $english) | $values]"
 }
 function Get-FixtureTasks([string]$Stage, [int]$Phone) {
     $values = "$featureKind=$(Get-LobbyLabel 'host.goals' $english)/$($toggle[1]) | $toggleKind=$(Get-LobbyLabel 'host.ritual' $english)/$($toggle[1])"
@@ -237,6 +237,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "view=medium active=[Title=$(Get-LobbyLabel 'roles:job.medium' $english) | $spiritRow | Note=$(Get-LobbyLabel 'job.medium' $english)]"
         $rows += "view=puppeteer active=[Title=$(Get-LobbyLabel 'roles:job.puppeteer' $english) | Note=$(Get-LobbyLabel 'job.puppeteer' $english)]"
         $rows += Get-FixtureCommon common 1
+        $rows += "view=cooldowns active=[Title=$(Get-LobbyLabel 'page.cooldowns' $english) | Note=$(Get-LobbyLabel 'skill.chef-note' $english)]"
         $wispLabel = Get-LobbyLabel 'roles:job.wisp' $english
         $rows += "view=wisp active=[Title=$wispLabel | Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english) | Note=$(Get-LobbyLabel 'job.wisp.note' $english)]"
         $rows += Get-FixtureTasks tasks 1
@@ -262,6 +263,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=warden-zh active=[Title=守望者 | Value=机器厨师时长（秒）/13]',
                 'view=warden-en active=[Title=Warden | Value=Robot chef duration (s)/13]',
                 'OK guest language switched without editing host or guest values warden',
+                'view=cooldowns-zh active=[Button=返回厨师通用 | Title=基础冷却 | Value=8～11 只鼠（秒）/26]',
+                'view=cooldowns-en active=[Button=Back to Chef Utilities | Title=Base cooldowns | Value=8–11 rats (s)/26]',
+                'OK guest language switched without editing host or guest values cooldowns',
                 "view=pool-zh active=[Note=$(Get-LobbyLabel 'pool.draw') | Value=扩展任务优先/关闭 | Note=$(Get-LobbyLabel 'pool.priority-note') | Value=两台微波炉同时运转/开启 | Note=$(Get-LobbyLabel 'pool.ovens-note') | Value=堵住男女厕马桶/开启 | Note=$(Get-LobbyLabel 'pool.toilets-note,4') | Value=偷走戒指和预订牌/开启 | Note=$(Get-LobbyLabel 'pool.heist-note') | Note=$(Get-LobbyLabel 'map.goals,3')]",
                 'OK guest language switched without editing host or guest values pool',
                 'view=sites active=[Note=384 layouts available.]'
@@ -410,7 +414,9 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'F\tratlab.advanced/host.enabled/page.chefs/style.hunter\t追猎者\t1',$hunterRows,'E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.gunslinger\t枪手\t0',$duelRows,"D\t$(Get-LobbyLabel 'chef.gunslinger,10,3,3')",'E',
                 'F\tratlab.advanced/host.enabled/page.chefs/style.exile\t放逐者\t0',$exileRows,"D\t$(Get-LobbyLabel 'chef.exile,30')","D\t$(Get-LobbyLabel 'chef.exile-return,20')",'E','E',
-                'P\tratlab.advanced/host.enabled/page.common\t厨师通用',$commonRows,'B\t屏息\t1',$breathRows,
+                'P\tratlab.advanced/host.enabled/page.common\t厨师通用',
+                'P\tratlab.advanced/host.enabled/page.common/page.cooldowns\t基础冷却',"D\t$(Get-LobbyLabel 'skill.chef-note')",$cooldownRows,'E',
+                'B\t大房抱鼠加速\t1','B\t屏息\t1',$breathRows,
                 'B\t厨师可搬空笼\t0',$cageRow,"B\t笼内饥饿加速\t$cageHunger","D\t$(Get-LobbyLabel 'chef.cage-hunger')",'E',
                 'B\t鼠夹与受伤\t0',"D\t$(Get-LobbyLabel 'map.traps,12')","D\t$(Get-LobbyLabel 'map.heal')",
                 "B\t毒饵警报\t$poison","D\t$(Get-LobbyLabel 'map.poison-alarm')","D\t$(Get-LobbyLabel 'skill.rebalance-scope')",'E',
@@ -544,8 +550,11 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 if (!$rules.Contains($row)) { throw "Missing original cloak note on $role" }
                 $rules = $rules.Replace($row,"D`t`t@$tag")
             }
-            if ($Fault -in 'misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison','misplacedPhoneNote','misplacedOvensNote','misplacedToiletsNote','misplacedPriorityNote') {
+            if ($Fault -in 'misplacedCooldown','misplacedCooldownNote','misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison',
+                'misplacedPhoneNote','misplacedOvensNote','misplacedToiletsNote','misplacedPriorityNote') {
                 $tag = switch ($Fault) {
+                    'misplacedCooldown' { '@skill.chef-mid-cd' }
+                    'misplacedCooldownNote' { '@skill.chef-note' }
                     'misplacedWispNote' { '@job.wisp.note' }
                     'misplacedTraps' { '@host.traps' }
                     'misplacedHeal' { '@map.heal' }
@@ -633,6 +642,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'missingPuppetNote' { $rows = $rows -notmatch '^view=puppeteer ' }
                 'localCageHunger' { $rows = $rows.Replace('Cage hunger multiplier/On', 'Cage hunger multiplier/Off') }
                 'writableCageHunger' { $rows = $rows.Replace('Value=Cage hunger multiplier','Toggle=Cage hunger multiplier') }
+                'writableCooldown' { $rows = $rows.Replace('Value=8–11 rats (s)','Step=8–11 rats (s)') }
                 'localRecall' { $rows = $rows.Replace("Value=$recallLabel/90","Value=$recallLabel/30") }
                 'wrongRecallRange' { $rows = $rows -replace 'range 30 to 180','range 30 to 181' }
                 'oldSwapWindow' { $rows = $rows.Replace("Value=$jumpLabel/3.0","Value=Mole swap window (s)/3.0") }
@@ -729,6 +739,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'wrongRecallScale','localRecall','wrongRecallRange',
     'oldSwapWindow','renamedMoleKey',
     'oldAward','missingPuppetNote','linkedCageMove','missingCageHunger','localCageHunger','writableCageHunger',
+    'misplacedCooldown','misplacedCooldownNote','writableCooldown',
     'oldScoutRest','oldSpiritRest','oldBalance','guestBalance','wrongRestRange',
     'unexpectedWisp','wrongWispTag','wrongWispRole','staleWispView','writableWisp','wrongDefaults',
     'unexpectedPoison','poisonAlsoEnablesTraps','stalePoisonView',

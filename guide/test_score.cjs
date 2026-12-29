@@ -180,6 +180,11 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("CageHunger"), /职业对抗 → 厨师通用 → 笼内饥饿加速.*\[Match\] CageHunger/);
+  assert.deepEqual(search("基础冷却").split("\n"), [
+    "1～7 只鼠（秒）　·　[Skills] ChefCd",
+    "8～11 只鼠（秒）　·　[Skills] ChefMidCd",
+    "12 只鼠起（秒）　·　[Skills] ChefLargeCd"
+  ].map(row => "房间规则 → 职业与任务 → 职业对抗 → 厨师通用 → 基础冷却 → " + row));
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const term of ["随机电话号码", "RandomPhone"])
     assert.equal(search(term), "房间规则 → 职业与任务 → 原版任务增强 → 随机电话号码　·　[Match] RandomPhone");

@@ -353,6 +353,16 @@ internal static partial class Scenarios
         Details("page.common");
         Require(UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
             UiProbe.Notes.Contains(text["chef.cage-hunger"]), "the guest can read but cannot edit the cage hunger rule");
+        OpenPage(text["page.cooldowns"]);
+        Details("page.cooldowns");
+        SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
+        Draw();
+        Require(UiProbe.Notes.Contains("基础冷却") && UiProbe.Notes.Contains(text["skill.chef-note"]) &&
+            UiProbe.Steps[text["skill.chef-mid-cd"]] == 27 && !Draw("恢复本页默认") && !Draw("8～11 只鼠（秒）+"),
+            "the translated guest page preserves the host's cooldown and stays read-only");
+        BackToPage("厨师通用");
+        SokLoc.instance.CurrentLanguage = "English";
+        Draw();
         BackToPage(text["host.enabled"]);
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Initial),
             "all synchronized settings and the host-only timer are readable without touching the guest's local preset");

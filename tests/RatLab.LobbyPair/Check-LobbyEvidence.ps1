@@ -49,6 +49,8 @@ $returnNote = Get-LobbyLabel 'chef.exile-return,20'
 $cloakNote = Get-LobbyLabel 'chef.cloak,8,1.5,1.5'
 $followNote = Get-LobbyLabel 'chef.listen-follow,6'
 $followPage = "$rolePage/page.chefs/style.listen/page.listen-follow"
+$cooldownPage = "$rolePage/page.common/page.cooldowns"
+$cooldownNote = Get-LobbyLabel 'skill.chef-note'
 # The two peers must agree on each new value, its scale and the page that owns it.
 $tuningPages = @{
     "$rolePage/page.rats/job.scout" = 'scan=4/1 scan-rest=6/1 scan-refill=6/1'
@@ -62,6 +64,8 @@ $tuningPages = @{
     "$rolePage/page.chefs/style.hunter" = 'hunt-interval=30/10 hunt-marker=15/10'
     "$rolePage/page.chefs/style.gunslinger" = 'duel-time=10/1 duel-shots=3/1 duel-stun=30/10 gun-recall-cd=90/1'
     "$rolePage/page.chefs/style.exile" = 'exile-time=30/1 exile-cost=20/1'
+    "$rolePage/page.common" = 'breath=5/1 breath-cd=20/1 cage-cd=60/1'
+    $cooldownPage = 'chef-cd=30/1 chef-mid-cd=26/1 chef-large-cd=22/1'
 }
 $tuningRows = @{}
 foreach ($page in $tuningPages.Keys) {
@@ -176,6 +180,7 @@ function Assert-FighterView([string]$Name, [int]$Presses) {
 }
 function Assert-CommonView([string]$Name, [int]$Hunger) {
     Assert-LobbyView $Name @("Title=$(Get-LobbyLabel 'page.common' $english)",
+        "Button=$(Get-LobbyLabel 'page.cooldowns' $english)",
         "$toggleKind=$(Get-LobbyLabel 'host.breath' $english)/$($toggle[1])",
         "$toggleKind=$(Get-LobbyLabel 'host.cage' $english)/$($toggle[0])",
         "$toggleKind=$(Get-LobbyLabel 'host.cage-hunger' $english)/$($toggle[$Hunger])",
@@ -252,6 +257,8 @@ foreach ($role in 'host','one') {
     }
     Assert-LobbyView rats @("$featureKind=$(Get-LobbyLabel 'roles:job.wisp' $english)/$($toggle[0])")
     Assert-CommonView common 1
+    Assert-LobbyView cooldowns @("Title=$(Get-LobbyLabel 'page.cooldowns' $english)",
+        "Note=$(Get-LobbyLabel 'skill.chef-note' $english)")
     Assert-LobbyView puppeteer @("Title=$(Get-LobbyLabel 'roles:job.puppeteer' $english)","Note=$(Get-LobbyLabel 'job.puppeteer' $english)")
     Assert-LobbyView wisp @("Title=$(Get-LobbyLabel 'roles:job.wisp' $english)",
         "Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english)","Note=$(Get-LobbyLabel 'job.wisp.note' $english)")
@@ -298,7 +305,9 @@ foreach ($role in 'host','one') {
             'Value=两台微波炉同时运转/开启',"Note=$ovensNote",'Value=堵住男女厕马桶/开启',"Note=$toiletsNote",
             'Value=偷走戒指和预订牌/开启',"Note=$heistNote",'Note=已选 3/3 项。') $false
         Assert-PoolView pool-en
-        foreach ($page in 'warden','pool') {
+        Assert-LobbyView cooldowns-zh @('Title=基础冷却','Button=返回厨师通用','Value=8～11 只鼠（秒）/26') $false
+        Assert-LobbyView cooldowns-en @('Title=Base cooldowns','Button=Back to Chef Utilities','Value=8–11 rats (s)/26')
+        foreach ($page in 'warden','pool','cooldowns') {
             $null = Get-LobbyRecord " OK guest language switched without editing host or guest values $page$"
         }
         if ($maps) {
@@ -471,6 +480,7 @@ foreach ($role in 'host','one') {
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$rolePage/page.chefs\t厨师流派","F\t$rolePage/page.chefs/style.scarecrow\t守望者\t1",
             'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote","D\t$exileNote","D\t$returnNote",
+            "P\t$cooldownPage\t基础冷却","D\t$cooldownNote",
             "B\t$cageTitle\t$cageHunger","D\t$cageNote",'B\t厨师可搬空笼\t0',
             "D\t$jumpNote","D\t$mealNote",
             'B\t鼠夹与受伤\t0',"D\t$trapNote","D\t$healNote","F\t$rolePage/page.chefs/style.cloak\t隐行者\t$bit",
@@ -555,6 +565,8 @@ foreach ($role in 'host','one') {
                     $records[$index-1] -cne "N`t搬笼冷却（秒）`t60`t1" -or $records[$index+1] -cne "D`t$cageNote") {
                     throw "Wrong cage hunger or page $role-$stage"
                 }
+            } elseif ($row -ceq "D`t$cooldownNote" -and $parent -cne $cooldownPage) {
+                throw "Misplaced cooldown note $role-$stage"
             } elseif ($row -ceq "D`t$fighterHint" -and $parent -cne $fighterPage) {
                 throw "Misplaced fighter note $role-$stage"
             } elseif ($row -ceq "D`t$duelNote" -and $parent -cne "$rolePage/page.chefs/style.gunslinger") {

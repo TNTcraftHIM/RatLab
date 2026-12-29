@@ -21,6 +21,7 @@ page.rats	老鼠职业	Rat Roles
 page.chefs	厨师流派	Chef Styles
 page.listen-follow	再次敲锅	Second strike
 page.common	厨师通用	Chef Utilities
+page.cooldowns	基础冷却	Base cooldowns
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
 home.notice	点名称看设置，右侧分别开关。下局生效。	Select a name for settings. Each switch applies next round.
@@ -69,8 +70,8 @@ chef.exile	空手时准星靠近能自由行动的真人鼠，按冲刺键放逐
 chef.exile-return	碰绳、按错或漏拍各算一次失误，方向挑战超时再计一次。回场时每次失误扣 {0}% 饱食度，通关也扣。失误 3 次或超时，只有你能看到回场点标记，持续 3 秒。	Rope hits, wrong keys and missed beats count. Direction Challenge timeouts add one. Each mistake costs {0}% Fullness on return, even on a win. After 3 mistakes or timeout, only you see the return point for 3s.
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
 chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
-chef.cage	空手对准关好的空笼，长按交互键换笼位。	Aim at a closed, empty cage with empty hands and hold Use to move it.
-chef.cage-hunger	每名玩家单独计数。被厨师送进笼后，饱食度自然消耗第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍。出笼恢复原速，空腹宽限期不变。	When the chef cages you, Fullness drains at 2x the first time, 4x the second and 6x thereafter. Normal drain resumes outside. The grace period at zero is unchanged.
+chef.cage	空手对准关好的空笼，长按交互键。	With hands free, aim at a closed empty cage and hold Use.
+chef.cage-hunger	厨师每次送你进笼，饱食度自然消耗依次为 2、4、6 倍，第三次封顶。出笼恢复原速，空腹宽限不变。	When the chef cages you, Fullness drains at 2x, 4x, then 6x max. Normal outside. Same grace period at zero.
 chef.watch	报警前等待（秒）	Time to alert (s)
 map.sites	当前有 {0} 套摆位。	{0} layouts available.
 map.original	任务保持原位。重新开启随机任务点后沿用预设。	Tasks stay put. Turn shuffle back on to use your saved range.
@@ -163,6 +164,6 @@ skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
 skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
-skill.chef-note	回声者、守望者、追猎者、枪手决斗、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger duels, Exiler and mole pings use the starting rat count for base cooldowns.
+skill.chef-note	敲锅、机器厨师、追猎、决斗、放逐和内鬼报点按开局鼠数定基础冷却。	Starting rat count sets base cooldowns for Echo, Warden, Hunter, duels, exile and mole pings.
 skill.rebalance	应用本版平衡（11 项）	Apply balance (11 values)
 skill.rebalance-scope	仅恢复侦察回充等待、飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Restore only scan refill delay, glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.
