@@ -16,6 +16,7 @@ title.reorder-four	长桌居中	Long table in the center
 title.reorder-pantry	传菜回环（试验）	Pantry loop (test)
 title.reorder-north	书柜北廊（试验）	North passage (test)
 title.reorder-south	厨房南门（试验）	Kitchen south door (test)
+title.reorder-tables	四桌换位（试验）	Four-table shuffle (test)
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
 goal.reorder-front	重开餐厅，穿过重新摆放的餐桌和座位	Reload and weave between the rearranged tables and seats.
 goal.reorder-both	重开餐厅，前厅换桌位，后场换房间	Reload with new table positions and swapped back rooms.
@@ -23,6 +24,7 @@ goal.reorder-four	重开餐厅，绕过长桌去找换了位置的办公室	Relo
 goal.reorder-pantry	从厨房货架下钻进传菜间，换厨师后试两扇门	Slip under the kitchen shelf. Try both doors as chef.
 goal.reorder-north	从办公室北门绕到前厅书柜旁，换厨师试试回程	Take the north office door to the dining room bookcase.
 goal.reorder-south	从储藏室穿过南门到水槽，换厨师再走一次	Walk from storage to the sink. Try again as chef.
+goal.reorder-tables	踩着椅子跳上桌，换厨师试走桌间过道	Hop from a chair onto a table. Try the aisles as chef.
 title.mirror-swap	欺诈师 · 镜像换身	Trickster · Mirror Swap
 title.decoy-burst	欺诈师 · 镜像围圈	Trickster · Mirror Ring
 title.branch	随机拼房	Random map
