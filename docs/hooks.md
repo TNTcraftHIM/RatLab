@@ -161,7 +161,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 - 换场或恢复原位时调用 `GameScreen.InitializePlanElements` 重建任务卡，再用 `UpdateTodo` 刷新简短提示。换局时应分别核对两处文字，确认同一任务未沿用上局房间名。
 - `CharacterController` 在物理子对象上。厨师听声、换位和侦察任务测距取 `CharacterController.transform.position`。假鼠起点使用 `AllVisuals.position` 并按地面高度校正。[三对假身](../src/RatLab.Advanced/DecoyGroup.cs)共用真鼠姿态，各自检查地面与障碍，确认横移、转头和起跳时外观保持直立。
 - [任务锁定](../src/RatLab.Advanced/GoalLock.cs)与[提示](../src/RatLab.Advanced/NativeHud.cs)共用服务器截止时间。起始通知按局次和截止时间去重，左下角显示倒计时。`GoalLock.Hint` 在原版重绘后只替换本帧受限目标的交互行。独立开门、饮用、松开读条和放下手中物品不应被错误覆盖。
-- [敲锅听声](../src/RatLab.Advanced/Listening.cs)首声起手记录身体编号，预警结束后监听 1.5 秒，按 `IsGroundedVar`、同步水平速度和能否探测逐鼠取第一次命中的位置，第二声沿用首声命中名单，重新检查能否探测。定身在[移动补丁](../src/RatLab.Advanced/Movement.cs)读取本人的 `Cue.Rooted` 和 `CueUntil`。游戏更新时，确认原版调用 `GetMove` 后仍检查控制权，并核对 `Update` 写入、`FixedUpdate` 读取的两个跳跃字段。
+- [敲锅听声](../src/RatLab.Advanced/Listening.cs)首声起手记录身体编号，预警结束后默认监听 2.5 秒，按 `IsGroundedVar`、同步水平速度和能否探测逐鼠取第一次命中的位置。第二声沿用首声命中名单，重新检查能否探测。定身在[移动补丁](../src/RatLab.Advanced/Movement.cs)读取本人的 `Cue.Rooted` 和 `CueUntil`。游戏更新时，确认原版调用 `GetMove` 后仍检查控制权，并核对 `Update` 写入、`FixedUpdate` 读取的两个跳跃字段。
 - `SprintAmountVar`、`IsSprintingVar`、`RatStateVar` 以及实际移动由拥有者控制。`HeldByVar` 和 `HeldRatVar` 的写入由房主执行。技能沿用 F 嘲讽，默认手柄为方向键右。被抱时能发出嘲讽，眩晕时不能。
 - `RatEatable.FinishEating` 先用进食鼠的 `OwnerClientId` 报进食，再改变饱食度、放手并移除食物。满腹时实际增加的饱食度可能为零。[内鬼偷吃](../src/RatLab.Advanced/Shepherd.cs)按食物本身的分量缩短报点冷却。核对即食、读条完成、中途取消、满腹和房主本人进食，确认同一份只结算一次。
 - [毒饵警报](../src/RatLab.Advanced/PoisonAlarm.cs)默认关闭，只在职业局开局读取。原版拾取先写 `HeldBy` 和 `HeldObject`，再转移所有权并调用 `PickupClientRpc`。房主在后缀记录已触发的食物，放下再捡、转手和重新下药都不重复报警。厨师本人收到 `PoisonAlarm` 后，用本地 `GameScreen.ShowAlertMessage` 播放警报并标出固定位置。另查鼠端无收件、旧身体和迟到事件不显示。

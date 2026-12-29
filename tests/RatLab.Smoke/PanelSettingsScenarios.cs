@@ -169,25 +169,41 @@ internal static partial class Scenarios
     private static void CheckBalancePreset(TextTable text)
     {
         var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 12),
-            ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6) };
+            ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
+            ("ListenScanTenths", 15), ("ListenRootTenths", 6) };
         string button = text["skill.rebalance"];
-        Require(button == "应用本版平衡（8 项）" && !UiProbe.Buttons.Contains(button),
-            "the balance action stays hidden with the default eight values");
+        Require(button == "应用本版平衡（10 项）" && !UiProbe.Buttons.Contains(button),
+            "the balance action stays hidden with the default ten values");
         foreach (var (key, value) in old)
             Skill(key).Value = value;
         Skill("FighterCd").Value = 33;
         HostTimer("WatchTenths").Value = 12;
+        Skill(nameof(Tuning.ListenFollow)).Value = 9;
+        Skill(nameof(Tuning.ListenCastTenths)).Value = 8;
+        Skill(nameof(Tuning.ListenExtraCd)).Value = 7;
         Draw();
         Require(old.All(p => Skill(p.Item1).Value == p.Item2) && UiProbe.Notes.Contains(text["skill.rebalance-scope"]),
             "opening the module describes the opt-in balance preset without changing imported values");
         Require(Draw(button) && old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
-            Skill("FighterCd").Value == 33 && HostTimer("WatchTenths").Value == 12,
-            "the preset restores all eight inputs and leaves unrelated rat and host values alone");
+            Skill("FighterCd").Value == 33 && HostTimer("WatchTenths").Value == 12 &&
+            Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
+            Skill(nameof(Tuning.ListenFollow)).Value == 9 && Skill(nameof(Tuning.ListenCastTenths)).Value == 8 &&
+            Skill(nameof(Tuning.ListenExtraCd)).Value == 7,
+            "the preset restores ten values while keeping the other second-strike, rat and host settings");
         Draw();
         Require(!UiProbe.Buttons.Contains(button), "a customized non-preset timer does not offer the balance action");
         Skill(nameof(Tuning.Scarecrow)).Value = 11;
         Require(Draw(button) && Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill("FighterCd").Value == 33,
             "a single edited scarecrow duration can be restored separately");
+        foreach (var (key, prior, current) in new[] { (nameof(Tuning.ListenScanTenths), 15, 25), (nameof(Tuning.ListenRootTenths), 6, 12) })
+        {
+            Skill(key).Value = prior;
+            Require(Draw(button) && Skill(key).Value == current,
+                $"the prior {key} alone makes the balance action available and restores the new default");
+        }
+        Skill(nameof(Tuning.ListenFollow)).Value = 6;
+        Skill(nameof(Tuning.ListenCastTenths)).Value = 4;
+        Skill(nameof(Tuning.ListenExtraCd)).Value = 5;
         Skill("FighterCd").Value = 45;
         HostTimer("WatchTenths").Value = 6;
     }
@@ -206,11 +222,16 @@ internal static partial class Scenarios
         var previous = new ConfigFile();
         const string warning = nameof(Tuning.WarningTenths);
         previous.Saved[("Skills", warning)] = 18;
+        previous.Saved[("Skills", nameof(Tuning.ListenScanTenths))] = 15;
+        previous.Saved[("Skills", nameof(Tuning.ListenRootTenths))] = 6;
         var imported = Activator.CreateInstance(type, previous);
-        var saved = (ConfigEntry<int>)previous.Items[("Skills", warning)];
-        Require(saved.Value == 18 && saved.DefaultValue == 5 &&
-            (byte)skills.PropertyType.GetField(warning).GetValue(skills.GetValue(imported)) == 18,
-            "opening a saved 1.8-second warning preserves it while the new reset value is 0.5 seconds");
+        foreach (var (key, prior, current) in new[] { (warning, 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25), (nameof(Tuning.ListenRootTenths), 6, 12) })
+        {
+            var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
+            Require(saved.Value == prior && saved.DefaultValue == current &&
+                (byte)skills.PropertyType.GetField(key).GetValue(skills.GetValue(imported)) == prior,
+                $"saved {key} is retained until the host explicitly restores the new balance");
+        }
         foreach (var p in Presets)
         {
             var entry = (ConfigEntry<int>)file.Items[(p.HostOnly ? "Match" : "Skills", p.Key)];

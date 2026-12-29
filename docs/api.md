@@ -169,6 +169,8 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
+以 v34 的[应用本版平衡（10 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 在房主点击后恢复指定的 10 项预设，包含回声者主页的「监听时长」和「再次敲锅」子页的「定身时长」。大厅采集不会重置房规。客机只读查看两页的新值，开局后的时长以[对局帧](protocol.md#敲锅的两次判定)为准。
+
 ### 模块报告与界面
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本。扩展无需另发报告。报告不包含其他前缀的插件。更新插件版本时同步检查 BepInEx 元数据。

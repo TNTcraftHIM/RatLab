@@ -15,7 +15,7 @@ internal static partial class Scenarios
         foreach (var style in JobDraw.Styles)
             StyleOption(style).Value = style == ChefStyle.Exile;
         cooldown.Value = 5;
-        foreach (string version in new[] { null, "0.0.29", "0.0.30", "0.0.31", "0.0.32" })
+        foreach (string version in new[] { null, "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33" })
         {
             StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None, "missing and outdated peers cannot draw the challenge");

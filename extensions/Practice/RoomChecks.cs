@@ -1087,16 +1087,19 @@ internal static partial class RoomChecks
         Check("rat warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Mathf.Max(.01f, listenAt + .75f - Time.time));
         var scanning = Jobs.State(chef);
-        Check("the first scan lasts 1.5 seconds and cannot be repeated yet", scanning.Cue == Cue.Listening &&
-            System.Math.Abs(scanning.CueUntil - warningAt - 2) < .01 && !Room.TryChefSkill());
+        Check("the first scan lasts 2.5 seconds and cannot be repeated yet", scanning.Cue == Cue.Listening &&
+            System.Math.Abs(scanning.CueUntil - warningAt - 3) < .01 && !Room.TryChefSkill());
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
         Check("personal listen cooldown", Mathf.Abs(Jobs.State(chef).Wait + Time.time - listenAt - 30) < .05f);
         yield return Delay(Mathf.Max(.01f, listenAt + 2.3f - Time.time));
+        Check("the scan is still running at 2.3 seconds despite a previous hit",
+            Jobs.State(chef).Cue == Cue.Listening && Jobs.State(rat).Cue == Cue.Detected && !Room.TryChefSkill());
+        yield return Delay(Mathf.Max(.01f, listenAt + 3.3f - Time.time));
         var heard = Jobs.State(chef);
         Check("the six-second follow-up window outlives the pin", heard.Cue == Cue.Heard &&
-            System.Math.Abs(heard.CueUntil - warningAt - 8) < .01 && Jobs.State(rat).Cue == Cue.Detected);
-        yield return Delay(Mathf.Max(.01f, listenAt + 8.35f - Time.time));
+            System.Math.Abs(heard.CueUntil - warningAt - 9) < .01 && Jobs.State(rat).Cue == Cue.Detected);
+        yield return Delay(Mathf.Max(.01f, listenAt + 9.35f - Time.time));
         Check("listen prompts expire", Jobs.State(chef).Cue == Cue.None && Jobs.State(rat).Cue == Cue.None);
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);

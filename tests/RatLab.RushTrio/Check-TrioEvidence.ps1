@@ -10,7 +10,7 @@ $version = Get-TrioVersion
 $versionPattern = [regex]::Escape($version)
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
 if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne $version -or
-    $meta.package -cne 'RatLab-v33-WithMaps.zip' -or $meta.maps -ne $false -or
+    $meta.package -cne 'RatLab-v34-WithMaps.zip' -or $meta.maps -ne $false -or
     $meta.scenario -cne 'Rush' -or $meta.guestChef -isnot [bool] -or $meta.guestChef -ne [bool]$GuestChef -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }
@@ -37,8 +37,8 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v33 payload=369 frame=365 report=32 cast=40 action=5 aimed=8$'
-    $null = Get-RemoteLine ' OK v33 wire sizes$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v34 payload=369 frame=365 report=32 cast=40 action=5 aimed=8$'
+    $null = Get-RemoteLine ' OK v34 wire sizes$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Fighter|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -74,7 +74,7 @@ foreach ($role in 'host','one','two') {
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'tug wire contract','v33 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'tug wire contract','v34 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
         'opening starts empty','single F preserves position','single pull moves the held chef sideways',
         'first ordinary F is quiet','ordinary passenger stays held after five pulls','fighter starts empty',
         'nine valid presses cannot release','ten presses release only the fighter','cooldown starts empty',

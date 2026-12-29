@@ -4,6 +4,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class BreathTests
 {
     private static readonly Breath.Chef Down = new(11, true, true);

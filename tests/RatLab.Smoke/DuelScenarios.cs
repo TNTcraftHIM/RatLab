@@ -105,7 +105,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,

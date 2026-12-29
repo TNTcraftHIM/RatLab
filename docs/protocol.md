@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v33
+# Rat Lab 联机协议 v34
 
-本页描述 v33 朋友局试验版（`0.0.33`）。进阶频道为 `ratlab.advanced.v33`。[Frame](#frame) 正文 365 字节，含局次标识共 369 字节。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v34 朋友局试验版（`0.0.34`）。进阶频道为 `ratlab.advanced.v34`。[Frame](#frame) 正文 365 字节，含局次标识共 369 字节。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -74,7 +74,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.33`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v33 六插件包。频道含版本号，v32 的 `ratlab.rooms.7.0.0.32` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.34`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v34 六插件包。频道含版本号，v33 的 `ratlab.rooms.7.0.0.33` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -114,7 +114,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v33` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v34` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -310,7 +310,7 @@
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，含局次时起始偏移为 236。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-`Tuning` 位于 Frame 的 145～206 字节，计入局次后占字节 149～210。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、5、15，表示机器厨师 10 秒、首声敲锅预警 0.5 秒、位置标记 1.5 秒。已有 `WarningTenths = 18` 的配置仍传 18，表示 1.8 秒。`ListenScanTenths` 在偏移 198，默认传 15，监听仍持续 1.5 秒。
+`Tuning` 位于 Frame 的 145～206 字节，计入局次后占字节 149～210。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、5、15，表示机器厨师 10 秒、首声敲锅预警 0.5 秒、位置标记 1.5 秒。已有 `WarningTenths = 18` 的配置仍传 18，表示 1.8 秒。v34 的 `ListenScanTenths`、`ListenRootTenths` 在偏移 198、201，默认分别传 25、12，表示监听 2.5 秒、定身 1.2 秒。已有预设继续传房主保存的值。房主点击[应用本版平衡（10 项）](design.md#技能参数)后，这两项在下局使用新版默认值。
 
 `[Match] WatchTenths` 由房主单独锁定，不占 `Tuning` 的 62 字节。默认 6，范围 2～20，换算成守望者的 0.6 秒和 0.2～2 秒。房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
 
@@ -344,10 +344,10 @@
 | 195 | MoleSwapTenths | 10～100 | 传 30，内鬼换位 3 秒 |
 | 196 | MoleFood | 1～50 | 传 10，每 10 个百分点饱食度减 1 秒 |
 | 197 | MoleBoost | 0～80 | 传 25，朝内鬼标记加速 25% |
-| 198 | ListenScanTenths | 5～40 | 传 15，监听 1.5 秒 |
+| 198 | ListenScanTenths | 5～40 | 传 25，监听 2.5 秒 |
 | 199 | ListenFollow | 1～15 | 传 6，追加时限 6 秒 |
 | 200 | ListenCastTenths | 2～20 | 传 4，第二次预警 0.4 秒 |
-| 201 | ListenRootTenths | 1～30 | 传 6，定身 0.6 秒 |
+| 201 | ListenRootTenths | 1～30 | 传 12，定身 1.2 秒 |
 | 202 | ListenExtraCd | 0～30 | 传 5，追加冷却 5 秒 |
 | 203 | HuntIntervalTenths | 10～50 | 传 30，分析报点间隔 3 秒 |
 | 204 | HuntMarkerTenths | 5～30 | 传 15，单次标记 1.5 秒 |
@@ -442,20 +442,20 @@
 | 4 | Detected | 首声命中的鼠，截止时间同厨师的追加期限 |
 | 5 | Quiet | 本声收到预警但未命中的鼠，反馈持续到本声标记时限 |
 | 6 | FollowWindup | 厨师和首声命中的原身体，第二声预警 `ListenCastTenths / 10` 秒，默认 0.4 秒 |
-| 7 | Rooted | 对命中的鼠表示定身截止，判定后 `ListenRootTenths / 10` 秒，默认 0.6 秒。对厨师表示新标记截止，默认判定后 1.5 秒 |
+| 7 | Rooted | 对命中的鼠表示定身截止，判定后 `ListenRootTenths / 10` 秒，默认 1.2 秒。对厨师表示新标记截止，默认判定后 1.5 秒 |
 | 8 | Watched | 守望者的机器厨师正在观察收件鼠，`CueUntil` 为初次看见该鼠的服务器时刻加上本局“报警前等待”（默认 0.6 秒） |
 | 9 | MoleDown | 只发给牧羊人，表示现任内鬼已死亡且未复活，可以尝试换人。没有独立倒计时 |
-| 10 | Listening | 厨师与首声名单中尚未被听到的鼠，截止时间为预警结束后 `ListenScanTenths / 10` 秒，默认 1.5 秒 |
+| 10 | Listening | 厨师与首声名单中尚未被听到的鼠，截止时间为预警结束后 `ListenScanTenths / 10` 秒，默认 2.5 秒 |
 
 `Cue.MoleDown = 9` 仅在 `Job.Chef`、`ChefStyle.Shepherd` 且 `MoleOwnerPlusOne` 非零并指向收件人以外的玩家时有效。房主仍会在实际策反时复核，旧提示不能绕过复活后的限制。详见[重新策反](#重新策反)。
 
-**首声。** 房主记录全图可探测鼠当前身体的 `NetworkObjectId`。预警期间移动不计。自预警截止起，房主逐帧检查名单中的原身体，直到默认 1.5 秒的[监听期](../src/RatLab.Advanced/Rules/Listen.cs)结束。原身体仍可控制、符合 [`CanLocate`](../src/RatLab.Advanced/RatStatus.cs)、`IsGroundedVar` 为真，且同步水平速度大于 0.05 米/秒时命中。每只首次命中即向厨师单发一条 `Echo`，该鼠收到 `Detected`。此后再走不会重报，停下不会撤销。迟到的更新不会把监听截止后的移动算入首声。
+**首声。** 房主记录全图可探测鼠当前身体的 `NetworkObjectId`。预警期间移动不计。自预警截止起，房主逐帧检查名单中的原身体，直到默认 2.5 秒的[监听期](../src/RatLab.Advanced/Rules/Listen.cs)结束。原身体仍可控制、符合 [`CanLocate`](../src/RatLab.Advanced/RatStatus.cs)、`IsGroundedVar` 为真，且同步水平速度大于 0.05 米/秒时命中。每只首次命中即向厨师单发一条 `Echo`，该鼠收到 `Detected`。此后再走不会重报，停下不会撤销。迟到的更新不会把监听截止后的移动算入首声。
 
-监听结束时至少命中一只才可追加。厨师收到 `Heard`，此帧不带坐标。追加期限从原定监听截止时刻算起，与首个命中时刻或标记时长无关。
+监听结束时至少命中一只才可追加。厨师收到 `Heard`，此帧不带坐标。追加期限从原定监听截止时刻算起，与首个命中时刻或标记时长无关。按默认值，若首声在 `t` 发出，预警结束于 `t + 0.5`，监听结束于 `t + 3.0`，第二声须在 `t + 9.0` 之前发出。
 
 **第二声。** 原厨师空手在追加截止时间之前再次发动，房主只把首声命中编号转入预警名单。默认 0.4 秒后重新检查同一身体能否被探测，无需再次跑动。躲进容器、进入管道、被抱、入笼、眩晕或死亡的鼠不命中，复活的新身体不继承名单。成功发出第二声即将首声的冷却截止时间推迟 `ListenExtraCd` 秒，默认 5 秒，厨师的 `Wait` 与 `Cooldown` 相应更新。即使第二声全部落空也不退回。未发出就不延长。
 
-**显示与移动。** 首声每枚标记在各自命中时刻加 `MarkerSeconds` 后到期。第二声首个命中位置通过厨师帧的 `X, Y, Z` 发送，其余位置各用一条 `Echo` 单发给厨师，均在厨师的 `Rooted` 截止时刻撤回。两声标记固定在各自判定时的位置，默认各显示 1.5 秒。鼠方只收本人反馈。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)只按本人的 `Rooted` 和服务器时间限制移动与起跳。迟帧不补足已过去的定身时间，重复帧不重新计时。
+**显示与移动。** 首声每枚标记在各自命中时刻加 `MarkerSeconds` 后到期。第二声首个命中位置通过厨师帧的 `X, Y, Z` 发送，其余位置各用一条 `Echo` 单发给厨师，均在厨师的 `Rooted` 截止时刻撤回。若第二声在服务器时刻 `s` 完成判定，鼠的 `Rooted` 默认到 `s + 1.2`，厨师的到 `s + 1.5`。两声标记固定在各自判定时的位置，默认各显示 1.5 秒。鼠方只收本人反馈。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)只按本人的 `Rooted` 和服务器时间限制移动与起跳。迟帧不补足已过去的定身时间，重复帧不重新计时。
 
 ## Cast
 
@@ -540,4 +540,4 @@
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v33 沿用 369 字节状态包和 40 字节 Cast，在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。只收 `ratlab.advanced.v33`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。
+v34 沿用 369 字节状态包和 40 字节 Cast，调整监听与定身默认值，只收 `ratlab.advanced.v34`。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

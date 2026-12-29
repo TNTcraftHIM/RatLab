@@ -4,12 +4,12 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 从成品复跑
 
-只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v33-WithMaps.zip -CheckPackage`。它核对 ZIP 摘要和六个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
+只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v34-WithMaps.zip -CheckPackage`。它核对 ZIP 摘要和六个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
 
 使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v33-WithMaps.zip -Destination ./.artifacts/pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v34-WithMaps.zip -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
@@ -21,11 +21,11 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 第一、三局的客机厨师在能操作后各发一次操作码 4，房主按当前厨师、发送连接和局号核对。第二局房主自己当厨师，只有一种流派时不发就绪请求。每局三次操作码 0 单独统计，不能用就绪请求补足。
 
-四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v33](../../docs/protocol.md) 的频道 `ratlab.advanced.v33`、369 字节状态包、32 字节内鬼鼠请求、45 字节决斗请求和 22 字节放逐报告的布局。旧频道或 234 字节的旧包都应被拒绝。
+四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v34](../../docs/protocol.md) 的频道 `ratlab.advanced.v34`、369 字节状态包、32 字节内鬼鼠请求、45 字节决斗请求和 22 字节放逐报告的布局。旧频道或 234 字节的旧包都应被拒绝。
 
 房主同时启用职业与任务（`[Match] Enabled = true`、`Tasks = true`），只开放侦察员与隐行者。保留随机任务点和法阵，房主打开 `RandomPhone`，客机本地关闭职业、任务和随机电话号码。房主确认两端都已上报同版 Advanced 后开局。状态包 `Features` 在线上偏移 257，预期为 8。每局双方目标号码与纸上单行十位数字须完全一致，保留前导零。此处只核对号码及显示，不实际拨号。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 
-客机首帧按字节核对 62 项参数。敲锅预警和监听时长应分别为 5 和 15 个十分之一秒。日志应显示房主的 `fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14`，客机本地配置分别是 `6`、`10/15`、`9/20/42` 和 `7/19/3`。本场特意把格斗家挣脱所需的按键次数改为 12，以便区分房主设置、客机设置与默认值 10。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。
+客机首帧按字节核对 62 项参数。敲锅预警 0.5 秒、监听 2.5 秒、再次敲锅定身 1.2 秒，对应字节值分别为 5、25、12。日志应显示房主的 `fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14`，客机本地配置分别是 `6`、`10/15`、`9/20/42` 和 `7/19/3`。本场特意把格斗家挣脱所需的按键次数改为 12，以便区分房主设置、客机设置与默认值 10。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。
 
 两端核对任务方案 1～384 和法阵点 1～6。每局开局还要核对两个套身编号、任务锁定截止时间、内鬼鼠编号、追猎截止时间和档位均为 0。收到视角请求、朝向请求或非零内鬼鼠编号均视为异常。
 

@@ -14,8 +14,8 @@ function New-TrialLog([string]$role) {
     $moduleHere=!$missing -or $role -ceq 'host'
     $moduleId=if($moduleHere){$module}else{'absent'}
     "$line r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
-    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.33"}
-    "$line r=0 version=0.0.33 modules=$ids rooms=$moduleId"
+    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.34"}
+    "$line r=0 version=0.0.34 modules=$ids rooms=$moduleId"
     "$line r=0 OK silent, local transport, isolated profile"
     foreach ($r in 1..$rounds) {
         $rat=if ($r -eq 1 -and $mode -ne 'capture-e'){'one'}else{'host'}
@@ -126,7 +126,7 @@ foreach ($mode in $modes) {
         $original[$role]=(New-TrialLog $role) -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $original[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.33
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.34
     $faults=@(
         @{a='rooms.7.';b='rooms.6.'}
         @{a='OFFER mode=3 bytes=6';b='OFFER mode=3 bytes=5'}
@@ -203,7 +203,7 @@ foreach ($mode in $modes) {
         }
         if (!$changed) {continue}
         $failed=$false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.33 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.34 }
         catch {$failed=$true;$rejected++}
         if (!$failed) {throw "Accepted invalid trial record $($fault.a)"}
     }

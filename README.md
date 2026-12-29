@@ -2,7 +2,7 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows x64 / Steam 模组。**v33 朋友局试验版，六插件 0.0.33，适配 Build 27255890。** 全员使用同一份完整包 `RatLab-v33-WithMaps.zip`。
+Rat Game 的非官方 Windows x64 / Steam 模组。**v34 朋友局试验版，六插件 0.0.34，适配 Build 27255890。** 全员使用同一份完整包 `RatLab-v34-WithMaps.zip`。
 
 在原版餐厅开真人单厨对抗。房主按 **F8 → 职业与任务**。两个总开关新装时都关，可以单开，也可以一起开。点名称改细节，点右侧开关决定本局是否启用。
 
@@ -19,9 +19,9 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v33 朋友局试验版，�
 
 ## 怎么装
 
-全员退出游戏，把 `RatLab-v33-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.33**。详见[安装说明](docs/install.txt)。
+全员退出游戏，把 `RatLab-v34-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.34**。详见[安装说明](docs/install.txt)。
 
-**v33 的[通灵师](docs/design.md#个人储备)归位后还剩 4 秒储备就能再开。** [傀儡师](docs/design.md#傀儡师的伪装)的替身被抓后，自己自动加速 2 秒。做双炉任务时，第二台微波炉可能搬进[扩建房间](docs/design.md#让两台微波炉同时运转)。
+**v34 回声者的监听延长到 2.5 秒，第二声定身延长到 1.2 秒。** 首声预警仍为 0.5 秒。升级会保留房主已存的时长。想用新值，可在「职业对抗」点[应用本版平衡（10 项）](docs/design.md#技能参数)，也可只调[回声者的两项时长](docs/first-night.md#换一局试警觉与敲锅听声)。
 
 **按 Tab 对照本局地图和任务线索。** 扩建后，[地图和门牌](docs/design.md#按房名和地图找路)会区分「原办公室」与「值班室」、「原储藏室」与「备货间」。抽到电话任务时，看电话旁的便签，照着拨完十位。
 
@@ -71,7 +71,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v33 朋友局试验版，�
 
 **[侦察员](docs/design.md#侦察员的任务定位)** 被厨师看见时，屏幕边缘会微微亮起，提示厨师在哪个方向。警觉不耗储备。完全隐身的厨师不会触发警觉，按 **F** 主动侦察仍能看到他的轮廓。
 
-**[回声者](docs/design.md#敲锅听声与稻草人)** 空手按 **左 Shift / RT** 敲锅。首声默认只预警 **0.5 秒**。鼠听见就停稳，接下来的 **1.5 秒**监听期间，在地面走一步就会暴露当时的位置。监听结束后 **6 秒内**，厨师可再按一次，短暂定住之前听到的鼠。升级会保留原预设。若仍为 1.8 秒，可在「厨师流派 → 回声者」单独调「敲锅预警」。
+**[回声者](docs/design.md#敲锅听声与稻草人)** 空手按 **左 Shift / RT** 敲锅。首声默认预警 **0.5 秒**。鼠听见就停稳，接下来 **2.5 秒**内在地面走一步就会暴露当时的位置。听到过鼠，厨师才能在监听结束后 **6 秒内**空手再敲一次。第二声预警 **0.4 秒**后，仍能被探测的原目标会定身 **1.2 秒**。鼠可在判定前躲进容器或钻管。
 
 ## 放逐者的单鼠挑战
 

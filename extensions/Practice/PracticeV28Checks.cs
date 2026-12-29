@@ -79,7 +79,9 @@ internal static partial class RoomChecks
         Check("Echo replaces the Wisp HUD and light", Title() && !GameObject.Find("RatLab Wisp light") &&
             !WispLesson.Preview && chef.IsControlled);
         yield return HubKey(Key.LeftShift);
-        Check("Echo warns before it listens", Jobs.State(chef).Cue == Cue.Windup &&
+        Check("Echo warns for 0.5s, listens for 2.5s and roots for 1.2s",
+            Listen.Windup == .5f && Listen.ScanSeconds == 2.5f && Listen.RootSeconds == 1.2f &&
+            Jobs.State(chef).Cue == Cue.Windup &&
             !ChefSkills.RestorePracticeSkill(chef, false));
         yield return Delay(Listen.Windup + .4f);
         Check("the scan hears the running rat before a second strike is allowed", Jobs.State(chef).Cue == Cue.Listening &&

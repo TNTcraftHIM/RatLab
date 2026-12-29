@@ -140,6 +140,7 @@ foreach (var item in expected)
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckRoleEffects(module);
+        CheckEchoBalance(module);
         CheckHunt(game.MainModule, module, patches);
         CheckMoleFood(patches);
         CheckPoisonAlarm(patches);
@@ -1531,6 +1532,69 @@ static void CheckRoleEffects(ModuleDefinition plugin)
 
     Calls(Method("NativeHud", "Draw"), Method("ScoutAlert", "Draw").FullName, hasThis: false);
     Calls(Method("ScoutAlert", "Draw"), Method("LocalView", "FullyHidden").FullName, hasThis: false);
+}
+
+static void CheckEchoBalance(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    // 取编译后的原始默认值。回声者的标记和定身分别由两个截止时间控制。
+    var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
+    foreach (var (field, value) in new[]
+    {
+        ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
+        ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5)
+    })
+    {
+        var load = defaults.Single(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference f && f.Name == field).Previous;
+        int compact = (int)load.OpCode.Code - (int)Code.Ldc_I4_0;
+        int number = load.OpCode.Code is Code.Ldc_I4 or Code.Ldc_I4_S ? Convert.ToInt32(load.Operand) :
+            compact is >= 0 and <= 8 ? compact : -1;
+        Require(number == value, $"Expected {field} = {value} in the delivered role defaults.");
+    }
+    var begin = Method("Listen", "TryBegin");
+    var advance = Method("Listen", "Advance");
+    foreach (var (caller, setting) in new[]
+    {
+        (begin, "Windup"), (begin, "FollowWindup"), (begin, "ScanSeconds"), (begin, "FollowWindow"),
+        (advance, "ScanSeconds"), (advance, "RootSeconds"), (advance, "MarkerSeconds"),
+        (Method("ChefSkills", "Begin"), "ExtraCooldown")
+    })
+        Calls(caller, Method("Listen", "get_" + setting).FullName, hasThis: false);
+
+    // Bind 的 setter 后依次是显示倍率和 rebalanced。按 setter 实际写入的字段核对，不能只数按钮文案。
+    var expected = new HashSet<string>
+    {
+        "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
+        "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths"
+    };
+    var bound = new HashSet<string>();
+    foreach (var ctor in Method("SkillOptions", ".ctor").Body.Instructions.Where(i => i.OpCode.Code == Code.Newobj &&
+        i.Operand is MethodReference { DeclaringType.FullName: "System.Action`1<System.Byte>" }))
+    {
+        var setter = ((MethodReference)ctor.Previous.Operand).Resolve();
+        var write = setter.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.FullName: "RatLab.Advanced.Tuning" });
+        string key = ((FieldReference)write.Operand).Name;
+        Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
+            $"Unexpected balance reset membership for {key}.");
+    }
+    Require(expected.IsSubsetOf(bound) && bound.SetEquals(plugin.GetType("RatLab.Advanced.Tuning").Fields
+        .Where(f => !f.IsStatic).Select(f => f.Name)), "Check all synchronized settings against the ten balance values.");
+    var settings = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.settings.tsv");
+    using var reader = new StreamReader(settings.GetResourceStream());
+    var titles = reader.ReadToEnd().Split('\n').Single(row => row.StartsWith("skill.rebalance\t", StringComparison.Ordinal))
+        .Split('\t').Skip(1).ToArray();
+    Require(titles.Length >= 2 && titles.All(title => title.Contains(expected.Count.ToString(), StringComparison.Ordinal)),
+        "The embedded balance button must state the number of restored settings in each language.");
+    var reset = Method("SkillOptions", "BalanceUpdate");
+    Calls(Method("HostOptions", "Roles"), reset.FullName);
+    var button = Calls(reset, "System.Boolean RatLab.API.Panel::Button(System.String)")[0];
+    var restore = Calls(reset, "System.Void RatLab.Advanced.SkillOptions/Slider::Restore()")[0];
+    Require(reset.Body.Instructions.Any(i => i.Offset > button.Offset && i.Offset < restore.Offset &&
+        LoadsField(i, "System.Collections.Generic.List`1<RatLab.Advanced.SkillOptions/Slider> RatLab.Advanced.SkillOptions::_rebalanced")),
+        "The balance button must restore only the designated settings.");
 }
 
 static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)

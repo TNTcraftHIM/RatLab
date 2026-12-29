@@ -72,7 +72,7 @@ public sealed partial class PairProbe
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
-        Require("v33 frame 365 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v33" &&
+        Require("v34 frame 365 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v34" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 365 && Marshal.SizeOf(tuning) == 62 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -87,16 +87,16 @@ public sealed partial class PairProbe
             Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 61 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature);
-        Require("v33 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v34 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v33 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v34 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v33 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v34 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v33 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v34 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -261,7 +261,8 @@ public sealed partial class PairProbe
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
             (byte)Read(tuning, "FighterTugs") == 12 &&
-            (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 15 &&
+            (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 25 &&
+            (byte)Read(tuning, "ListenRootTenths") == 12 &&
             (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
             (byte)Read(tuning, "HuntPressure") == 14 && (byte)Read(tuning, "CloakCd") == RecoverySeconds &&
             (byte)Read(tuning, "CloakEnterTenths") == 15 && (byte)Read(tuning, "CloakExitTenths") == 15 &&

@@ -91,13 +91,13 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
       "累计走满 12 米恢复", "1 秒治伤，还晕着就一并叫醒",
-      "预警 0.5 秒", "随后监听 1.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
+      "预警 0.5 秒", "随后监听 2.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 1.2 秒", "本轮冷却延长 5 秒",
       "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
       "共 8 团", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.5 秒渐隐", "1.5 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐不减速，完全隐身时加速 30%", "显形中段降至原来的 35%", "完全显形后短冲 1 秒，峰值加速 50%",
       "所有视角都能看到鼠身和帽子变淡，包括队友", "没有合格目标时，按 F 仍是原版挑衅"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
-      /应用本版平衡」只重置(?:指定)? 8 项/, /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
+      /应用本版平衡」只重置(?:指定)? 10 项/, /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
     const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
@@ -230,7 +230,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(html, /Trickster<\/b>.*Six decoys.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);
   assert.match(html, /Hunter<\/b>.*visible footprint.*3 and 6 seconds.*1\.5 seconds/);
-  assert.match(html, /Echo<\/b>.*0\.5-second warning.*1\.5 seconds.*6 seconds after listening ends/);
+  assert.match(html, /Echo<\/b>.*0\.5-second warning.*2\.5 seconds.*marker for 1\.5 seconds.*6 seconds after listening ends.*rooted for 1\.2 seconds/);
   const trap = ideas.find(row => row.name === "鼠夹与受伤");
   assert.equal(classify(trap), "职业对抗");
   assert.match(trap.counter, /队友空手.*默认 E.*1 秒治伤/);

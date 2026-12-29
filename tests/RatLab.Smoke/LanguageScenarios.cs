@@ -77,9 +77,11 @@ internal static partial class Scenarios
                 "English names track analysis, six decoys and both scout abilities");
             float warning = Tuning.Defaults.WarningTenths / 10f;
             float scan = Tuning.Defaults.ListenScanTenths / 10f;
+            float root = Tuning.Defaults.ListenRootTenths / 10f;
             Require(hud.Format("listen.warn-rat", warning).Contains("can move for 0.5s") &&
                 hud.Format("listen.rat", scan).Contains("Stay still") && hud["listen.exposed"].Contains("after listening") &&
-                hud.Format("chef.listen", warning, scan).Contains("0.5s, then mark footsteps for 1.5s"),
+                hud.Format("chef.listen", warning, scan).Contains("0.5s, then mark footsteps for 2.5s") &&
+                hud.Format("listen.follow", root, 5).Contains("1.2s"),
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
@@ -106,7 +108,8 @@ internal static partial class Scenarios
                 "the Chinese lesson names the passive separately from the scout's nearest-task scan");
             Require(hud.Format("listen.warn-rat", warning).Contains("还能走 0.5 秒") &&
                 hud.Format("listen.rat", scan).Contains("别动") && hud["listen.exposed"].Contains("监听结束后") &&
-                hud.Format("chef.listen", warning, scan).Contains("预警 0.5 秒，再监听 1.5 秒"),
+                hud.Format("chef.listen", warning, scan).Contains("预警 0.5 秒，再监听 2.5 秒") &&
+                hud.Format("listen.follow", root, 5).Contains("1.2 秒"),
                 "the Chinese warning, quiet period and detection notice give distinct instructions");
             Require(hud["round.mole"].Contains("和厨师一起赢") && hud["round.released"].Contains("回到鼠队") &&
                 hud["shepherd.vacant"].Contains("复活前") && hud["round.recruited"].Contains("策反成功"),
@@ -356,19 +359,25 @@ internal static partial class Scenarios
             "the English Gunslinger detail updates time, shots and fractional stun together and resets them");
         BackToPage("Chef Styles");
         OpenFeature("Echo");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 1.5)) && UiProbe.Steps[settings["skill.warning"]] == 5 &&
-            UiProbe.Scales[settings["skill.warning"]] == 10 && UiProbe.Steps[settings["skill.listen-scan"]] == 15 &&
+        Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 2.5)) && UiProbe.Steps[settings["skill.warning"]] == 5 &&
+            UiProbe.Scales[settings["skill.warning"]] == 10 && UiProbe.Steps[settings["skill.listen-scan"]] == 25 &&
             UiProbe.Scales[settings["skill.listen-scan"]] == 10, "Echo separates the warning from listening time");
         Skill(nameof(Tuning.WarningTenths)).Value = 18;
+        Skill(nameof(Tuning.ListenScanTenths)).Value = 15;
+        Skill(nameof(Tuning.ListenRootTenths)).Value = 6;
         Draw();
-        Require(UiProbe.Steps[settings["skill.warning"]] == 18 && Draw(settings["page.reset"]) &&
+        Require(UiProbe.Steps[settings["skill.warning"]] == 18 && UiProbe.Notes.Contains(settings.Format("chef.listen", 1.5)) &&
+            Draw(settings["page.reset"]) &&
             UiProbe.Steps[settings["skill.warning"]] == 5 && Skill(nameof(Tuning.WarningTenths)).Value == 5 &&
-            UiProbe.Steps[settings["skill.listen-scan"]] == 15, "resetting Echo restores the half-second warning");
+            UiProbe.Steps[settings["skill.listen-scan"]] == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 6,
+            "resetting Echo restores the half-second warning and 2.5-second scan without changing the nested root");
         OpenPage("Second strike");
         Require(UiProbe.Notes.Contains(settings.Format("chef.listen-follow", 6)) && UiProbe.Steps.Count == 4 &&
             UiProbe.Steps[settings["skill.listen-follow"]] == 6 && UiProbe.Steps[settings["skill.listen-extra-cd"]] == 5 &&
-            UiProbe.Scales[settings["skill.listen-cast"]] == 10 && UiProbe.Scales[settings["skill.listen-root"]] == 10,
-            "the second strike page gives the follow-up window, warning, root time and cooldown");
+            UiProbe.Scales[settings["skill.listen-cast"]] == 10 && UiProbe.Scales[settings["skill.listen-root"]] == 10 &&
+            UiProbe.Steps[settings["skill.listen-root"]] == 6 && Draw(settings["page.reset"]) &&
+            UiProbe.Steps[settings["skill.listen-root"]] == 12,
+            "the second strike page independently restores the 1.2-second root");
         BackToPage("Echo");
         BackToPage("Chef Styles");
         OpenFeature("Warden");

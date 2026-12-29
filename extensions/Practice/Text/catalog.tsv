@@ -48,7 +48,7 @@ goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
 goal.puppetally	用队友伪装，替身被抓后趁 2 秒加速逃开	Use an ally as a stand-in. Get a 2s boost if they are caught.
 goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
-goal.listen	空手敲锅，监听 1.5 秒后再敲定住听见的鼠	Strike, listen for 1.5s, then strike to root rats you heard.
+goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
 goal.cloak-chef	空手隐身，靠近后显形抓鼠	Cloak empty-handed. Reappear to catch the rat.
 goal.shepherd	策反手里的鼠，接手内鬼标记其他鼠	Recruit the rat you hold. Play the mole to mark rats.
@@ -65,7 +65,7 @@ goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit
 goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.
 goal.sudoku	对准中央空格，填上最后一位数字	Fill the last digit in the middle square.
-goal.dodge	预警 0.5 秒后开始监听，站稳 1.5 秒	After the 0.5s warning, stay still for the 1.5s scan.
+goal.dodge	预警 0.5 秒后开始监听，站稳 2.5 秒	After the 0.5s warning, stay still for the 2.5s scan.
 goal.traps	布夹让陪练踩中，换成队友帮它治伤	Trap a rat. Switch to an ally to treat its injury.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Compare routes around both ends of the counter.
 goal.tubes	从鼠窝钻进管道，掉头钻回去	Enter a tube. Turn around and return to the nest.

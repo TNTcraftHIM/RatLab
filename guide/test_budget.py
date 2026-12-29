@@ -596,14 +596,40 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"每次至少扣 {spend} 秒。归位后剩余至少 {minimum} 秒就能立即再开", text)
             self.assertIn(f"最后一次结束后等 {rest} 秒才开始回充，每 {rate} 秒补 1 秒", text)
 
-    def test_echo_warning_and_listening_match_their_separate_room_defaults(self):
+    def test_echo_warning_listening_root_and_mark_use_separate_room_defaults(self):
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
-        warning = int(re.search(r"\bWarningTenths\s*=\s*(\d+)", tuning)[1]) / 10
-        scan = int(re.search(r"\bListenScanTenths\s*=\s*(\d+)", tuning)[1]) / 10
-        self.assertEqual((warning, scan), (0.5, 1.5))
+        defaults = {key: int(n) for key, n in re.findall(r"^\s*(\w+)\s*=\s*(\d+),", tuning, re.M)}
+        warning, scan, root, mark = (defaults[k] / 10 for k in (
+            "WarningTenths", "ListenScanTenths", "ListenRootTenths", "EchoTenths"))
+        self.assertEqual((warning, scan, root, mark), (0.5, 2.5, 1.2, 1.5))
         echo = next(idea for idea in self.ideas if idea["name"] == "回声者")
-        for text in (echo["play"], self.moves["listen.ping"]["trigger"]):
+        move = self.moves["listen.ping"]
+        for text in (echo["play"], move["trigger"]):
             self.assertIn(f"预警 {warning:g} 秒，随后监听 {scan:g} 秒", text)
+            self.assertIn(f"定身 {root:g} 秒", text)
+        self.assertIn(f"每次标记原地保留 {mark:g} 秒", echo["play"])
+        atoms = {atom["op"]: atom["effect"] for atom in move["atoms"]}
+        self.assertIn(f"监听 {scan:g} 秒", atoms["listen_ground"])
+        self.assertIn(f"定身 {root:g} 秒", atoms["root_rat"])
+        self.assertIn(f"限制自主移动 {root:g} 秒", self.types["root"]["rule"])
+        for key in ("show_marker", "refresh_point"):
+            self.assertIn(f"{mark:g} 秒", atoms[key])
+
+    def test_balance_reset_covers_four_echo_settings_and_six_other_sliders(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        options = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
+        reset = re.findall(r"_values\.(\w+)\s*=\s*n,\s*(?:10,\s*)?rebalanced:\s*true", options)
+        self.assertCountEqual(reset, [
+            "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
+            "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow"])
+        with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
+            labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")
+        guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        for key in ("skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root"):
+            name = labels[key].split("（")[0]
+            self.assertIn(name, labels["skill.rebalance-scope"])
+            self.assertIn(name, guide)
 
     def test_sentry_warning_and_recall_use_separate_defaults(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"

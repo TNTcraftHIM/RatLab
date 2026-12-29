@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.33') { throw 'Expected the v33 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.34') { throw 'Expected the v34 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -48,8 +48,8 @@ $followPage = "$rolePage/page.chefs/style.listen/page.listen-follow"
 # The two peers must agree on each new value, its scale and the page that owns it.
 $tuningPages = @{
     $wispPage = 'wisp-opacity=10/1 wisp-full=15/10'
-    "$rolePage/page.chefs/style.listen" = 'warning=5/10 listen-scan=15/10 echo=15/10'
-    $followPage = 'listen-follow=6/1 listen-cast=4/10 listen-root=6/10 listen-extra-cd=5/1'
+    "$rolePage/page.chefs/style.listen" = 'warning=5/10 listen-scan=25/10 echo=15/10'
+    $followPage = 'listen-follow=6/1 listen-cast=4/10 listen-root=12/10 listen-extra-cd=5/1'
     "$rolePage/page.chefs/style.scarecrow" = 'patrol-speed=16/10 patrol-chase=28/10'
     "$rolePage/page.chefs/style.cloak" = 'cloak-cd=8/1 cloak-enter=15/10 cloak-exit=15/10 cloak-slow=65/1 cloak-speed=30/1'
     "$rolePage/page.chefs/style.shepherd" = 'mole-swap=30/10 mole-food=10/1 mole-boost=25/1'
@@ -227,8 +227,8 @@ foreach ($role in 'host','one') {
     $null = Get-LobbyRecord ' OK disabled exiler opens without enabling$'
     Assert-LobbyView exile @("Title=$(Get-LobbyLabel 'roles:style.exile' $english)",
         "Note=$(Get-LobbyLabel 'chef.exile,30' $english)","Note=$(Get-LobbyLabel 'chef.exile-return,20' $english)")
-    $echo = @("Title=$(Get-LobbyLabel 'roles:style.listen' $english)","Note=$(Get-LobbyLabel 'chef.listen,1.5' $english)")
-    foreach ($entry in @('skill.warning','0.5'),@('skill.listen-scan','1.5'),@('skill.echo','1.5')) {
+    $echo = @("Title=$(Get-LobbyLabel 'roles:style.listen' $english)","Note=$(Get-LobbyLabel 'chef.listen,2.5' $english)")
+    foreach ($entry in @('skill.warning','0.5'),@('skill.listen-scan','2.5'),@('skill.echo','1.5')) {
         $label = Get-LobbyLabel $entry[0] $english
         $echo += if ($role -ceq 'host') { "Step=$label/-/$($entry[1])/+" } else { "Value=$label/$($entry[1])" }
     }
@@ -271,8 +271,8 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v33$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.33$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v34$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.34$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -646,7 +646,7 @@ foreach ($role in 'host','one') {
             $value = [regex]::Unescape($record)
             if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
-        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v33 tuning settings $role-$stage" }
+        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v34 tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace

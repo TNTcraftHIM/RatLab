@@ -497,7 +497,7 @@
         "name": "敲锅听声",
         "intent": "听出哪些鼠在地面移动，再决定是否多等 5 秒冷却，换一次定身和新的位置标记。",
         "mechanisms": ["信息与误导", "控制"],
-        "trigger": "空手按左 Shift 或手柄 RT，贴笼也能用。首声预警 0.5 秒，随后监听 1.5 秒。监听时每只自由鼠首次在地面移动就会被标记。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声预警 0.4 秒，只复查首声命中的原目标。仍能被探测的自由鼠会被定身 0.6 秒并再次标记。",
+        "trigger": "空手按左 Shift 或手柄 RT，贴笼也能用。首声预警 0.5 秒，随后监听 2.5 秒。监听时每只自由鼠首次在地面移动就会被标记。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声预警 0.4 秒，只复查首声命中的原目标。仍能被探测的自由鼠会被定身 1.2 秒并再次标记。",
         "cost": "首声发出就开始冷却，落空也计时。开局有 1–7、8–11、12 只及以上的鼠时，基础冷却分别为 30、26、22 秒。只有敲出第二声才把首声的冷却延长 5 秒，追加落空也照算。",
         "resourceKey": "self.listen.ping",
         "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲进容器或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。",
@@ -506,7 +506,7 @@
         "atoms": [
           {"op": "warn_targets", "effect": "起手时锁定全图能自由行动的笼外活鼠，向它们预警，默认 0.5 秒", "source": "src/RatLab.Advanced/Listening.cs#Begin"},
           {"op": "spend_ping", "effect": "发出首声即开始本轮主技能冷却，首声落空也计时", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
-          {"op": "listen_ground", "effect": "预警后监听 1.5 秒。只计落地时的水平移动，忽略静止时的微小抖动和空中移动", "source": "src/RatLab.Advanced/Rules/Listen.cs#Footstep"},
+          {"op": "listen_ground", "effect": "预警后监听 2.5 秒。只计落地时的水平移动，忽略静止时的微小抖动和空中移动", "source": "src/RatLab.Advanced/Rules/Listen.cs#Footstep"},
           {"op": "snapshot", "effect": "起手名单中仍可探测的自由鼠，监听时首次在地面移动就记下当时位置。被傀儡师模仿的队友不单独标记", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
           {"op": "show_marker", "effect": "只有敲锅的厨师看见固定位置。每次标记默认显示 1.5 秒，不跟随移动", "source": "src/RatLab.Advanced/NativeHud.cs#Echo"},
           {"op": "check_window", "effect": "首声有命中时，从监听结束算起，6 秒内允许追加一次。标记消失后仍可追加", "source": "src/RatLab.Advanced/Rules/Listen.cs#CanFollow"},
@@ -514,7 +514,7 @@
           {"op": "extend_cooldown", "effect": "一旦发出第二声，就把首声确定的下次可用时刻推迟 5 秒，追加落空也不退还", "source": "src/RatLab.Advanced/ChefSkills.cs#Begin"},
           {"op": "check_body", "effect": "只复查首声命中的同一具鼠身，仍在笼外、自由且能被探测才命中。第二声不查跑动速度", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
           {"op": "refresh_point", "effect": "再次标出第二声命中时的位置，默认保留 1.5 秒", "source": "src/RatLab.Advanced/Listening.cs#Resolve"},
-          {"op": "root_rat", "effect": "第二声命中后定身 0.6 秒，限制走动、跳跃、攀墙和滑翔。保留镜头、交互和重力", "source": "src/RatLab.Advanced/Movement.cs#Rooted"}
+          {"op": "root_rat", "effect": "第二声命中后定身 1.2 秒，限制走动、跳跃、攀墙和滑翔。保留镜头、交互和重力", "source": "src/RatLab.Advanced/Movement.cs#Rooted"}
         ],
         "purpose": "侦察与截击",
         "baseline": "厨师没有全图位置快照，也不能凭先前听见的脚步定住鼠。",

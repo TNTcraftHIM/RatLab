@@ -26,7 +26,7 @@ internal static partial class Scenarios
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32", "0.0.33" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);

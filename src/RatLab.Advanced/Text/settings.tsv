@@ -161,5 +161,5 @@ skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
 skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
 skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
 skill.chef-note	回声者、守望者、追猎者、枪手、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger, Exiler and mole pings use the starting rat count for cooldowns.
-skill.rebalance	应用本版平衡（8 项）	Apply balance (8 values)
-skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、听声标记时长和机器厨师时长。	Restore only glide drain and descent, the 3 Medium values, Echo warning and mark time, and robot chef duration.
+skill.rebalance	应用本版平衡（10 项）	Apply balance (10 values)
+skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、监听时长、听声标记时长、定身时长和机器厨师时长。	Restore only glide drain and descent, the 3 Medium values, Echo warning, listening, mark and root times, and robot chef duration.

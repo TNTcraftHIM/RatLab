@@ -178,7 +178,7 @@ internal sealed class SkillOptions
                 _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10, rebalanced: true),
             Bind(nameof(Tuning.ListenScanTenths), "skill.listen-scan",
                 _values.ListenScanTenths, Tuning.ListenScanTenthsMin, Tuning.ListenScanTenthsMax,
-                n => _values.ListenScanTenths = n, 10),
+                n => _values.ListenScanTenths = n, 10, rebalanced: true),
             Bind(nameof(Tuning.EchoTenths), "skill.echo",
                 _values.EchoTenths, 5, 100, n => _values.EchoTenths = n, 10, rebalanced: true)
         };
@@ -191,7 +191,7 @@ internal sealed class SkillOptions
                 n => _values.ListenCastTenths = n, 10),
             Bind(nameof(Tuning.ListenRootTenths), "skill.listen-root",
                 _values.ListenRootTenths, Tuning.ListenRootTenthsMin, Tuning.ListenRootTenthsMax,
-                n => _values.ListenRootTenths = n, 10),
+                n => _values.ListenRootTenths = n, 10, rebalanced: true),
             Bind(nameof(Tuning.ListenExtraCd), "skill.listen-extra-cd",
                 _values.ListenExtraCd, Tuning.ListenExtraCdMin, Tuning.ListenExtraCdMax, n => _values.ListenExtraCd = n)
         };

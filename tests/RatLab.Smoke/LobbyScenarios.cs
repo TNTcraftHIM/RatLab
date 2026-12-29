@@ -311,10 +311,13 @@ internal static partial class Scenarios
                 if (key == nameof(ChefStyle.Listen))
                 {
                     Require(UiProbe.Steps[text["skill.warning"]] == 6 && UiProbe.Scales[text["skill.warning"]] == 10 &&
-                        Skill(nameof(Tuning.WarningTenths)).Value == 5 && UiProbe.Notes.Contains(text.Format("chef.listen", 1.6f)),
-                        "the guest sees the host's 0.6-second warning and 1.6-second scan without overwriting the local default");
+                        Skill(nameof(Tuning.WarningTenths)).Value == 5 && UiProbe.Notes.Contains(text.Format("chef.listen", 2.6f)) &&
+                        UiProbe.Steps[text["skill.listen-scan"]] == 26 && Skill(nameof(Tuning.ListenScanTenths)).Value == 25,
+                        "the guest sees the host's 0.6-second warning and 2.6-second scan without overwriting the local default");
                     OpenPage(text["page.listen-follow"]);
                     Details("page.listen-follow");
+                    Require(UiProbe.Steps[text["skill.listen-root"]] == 13 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12,
+                        "the guest's 1.2-second root remains local while the host's 1.3 seconds are displayed");
                     BackToPage(title);
                 }
                 BackToPage(parent);

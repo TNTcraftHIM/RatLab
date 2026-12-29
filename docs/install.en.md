@@ -1,25 +1,27 @@
-# Rat Lab v33 · Experimental quick start
+# Rat Lab v34 · Experimental quick start
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.33
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.34
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v33-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v34-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.33**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.34**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
 
 **Finding clues.** Press **Tab** and match the task location to the room name on the map. In a **Rotated office** expansion, for example, the computer stays in the **Main office**. See [How to read a starting location](#how-to-read-a-starting-location).
 
-New configurations include all **10 rat roles and 7 chef styles** in the draw. After upgrading, open **Versus Roles** and select **Reset this page** separately under **Rat Roles** and **Chef Styles** to enable the full roster.
+New configurations include all **10 rat roles and 7 chef styles** in the draw. Upgrades preserve your choices. To try Echo, make sure it is enabled in **Chef Styles**.
 
 To tune any of the 17 roles and styles, open **F8 → Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**, then select a name. Find Mole settings under **Chef Styles → Shepherd**. Host changes apply next round. Gameplay examples below use the defaults.
 
-**Keeping an old preset?** The first Echo warning defaults to **0.5 seconds**. Saved values stay in place. To use the default, the host opens **F8 → Roles & Tasks → Versus Roles → Chef Styles**, selects the **Echo** name and sets **Echo warning (s)** to **0.5**. Listening and the second strike are unchanged.
+**Upgrading an existing host preset? Check three Echo values.** Open **F8 → Roles & Tasks → Versus Roles → Chef Styles** and select **Echo**. Check **Echo warning (s)** at **0.5** and **Listening time (s)** at **2.5**, then open **Second strike** and check **Root duration (s)** at **1.2**. Change only values that differ. Changes apply next round. **Echo mark time (s)** stays at **1.5**.
 
-### Rat controls in v33
+Use **Apply balance (10 values)** on **Versus Roles** only if you want to restore all ten defaults together.
+
+### Rat controls
 
 - **Medium** — Leaving your body costs at least 3 seconds of reserve. Return with at least 4 seconds left and you can leave again immediately. The default 10-second wait only delays refilling.
 - **Puppeteer** — If the chef grabs your stand-in, move right away. You get 35% more horizontal acceleration for 2 seconds. Cancelling the disguise gives no boost.
@@ -39,7 +41,7 @@ Enable only **Warden** under **Chef Styles**. With empty hands, press **Left Shi
 
 ### Try Scout and Echo
 
-Switch the two roles to **Scout** and **Echo**. Have the chef face the Scout. Check which edge of the rat’s screen lights up. Then tap **Left Shift** or **RT** as the chef. As the rat, stop as soon as the 0.5-second warning starts. Stay still through the full 1.5 seconds of listening. Next time, take a step during listening to give the chef a chance to use the second strike.
+Switch the two roles to **Scout** and **Echo**. Have the chef face the Scout. Check which edge of the rat’s screen lights up. Then tap **Left Shift** or **RT** as the chef. As the rat, stop as soon as the 0.5-second warning starts. Stay still through the full 2.5 seconds of listening. Next time, take a step during listening to give the chef a chance to use the second strike.
 
 ### Try a Gunslinger duel
 
@@ -86,7 +88,7 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog and editor are mainly in Chinese.
 - **Mod status** compares reported modules with the host's list. Select **Module details**, then **Previous** or **Next** to check each person. **Not detected** means a report is missing. If you see **Waiting for host settings**, check the host's API version. A missing report does not prevent the base game from starting, but it can disable some features. Wait for everyone to report the same Advanced version before starting.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v33 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v34 package.
 
 ### Room & Rescue
 
@@ -107,7 +109,7 @@ The following settings apply in the original restaurant, including single-room e
 
 **Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. Check both in the lobby if you have an existing configuration. The gameplay channel is `ratlab.advanced.v33`.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. Check both in the lobby if you have an existing configuration. The gameplay channel is `ratlab.advanced.v34`.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -152,7 +154,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.33`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.34`.
 
 ### Original restaurant
 
@@ -218,7 +220,7 @@ Up to three rats receive a special role by default. On **Versus Roles**, set **S
 
 With **Roles for all**, the game draws from eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-**Apply balance (8 values)** on the **Versus Roles** page only appears if one of those eight values differs. It restores Glider drain and descent, all three Medium values, both Echo values and Warden’s robot chef duration. It preserves the other 54 synced values.
+**Apply balance (10 values)** on **Versus Roles** restores four Echo values (first warning, listening time, mark time and root duration), Glider drain and descent, all three Medium values and Warden’s robot chef duration. The other 52 synced values stay unchanged. The button appears only when at least one of those ten values differs from its default.
 
 The 110 room rules include 63 skill settings. Of these, 62 sync at the start of each round. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
 
@@ -237,7 +239,7 @@ The host can adjust these defaults for the next round. Installing the full packa
 | Gunslinger | A duel lasts 10 s with 3 shots. Losing stuns the chef for 3 s. |
 | Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
 | Shepherd | A successful Mole ping opens a 3 s swap window. Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. Walking toward a ping boosts acceleration by 25%. |
-| Echo | Give a 0.5 s warning, then listen for 1.5 s. The second strike is available for 6 s, gives 0.4 s warning, roots rats for 0.6 s and adds 5 s to cooldown. |
+| Echo | Give a 0.5 s warning, then listen for 2.5 s. The second strike is available for 6 s, gives 0.4 s warning, roots rats for 1.2 s and adds 5 s to cooldown. |
 | Hunter | Readings repeat at 3 s intervals. Each marker lasts 1.5 s. |
 | Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
 
@@ -279,8 +281,8 @@ With **Versus Roles** on, any conscious living rat you control can struggle when
 
 All seven chef styles start on in a fresh configuration. At the start, the chef has up to 8 seconds to choose from up to three eligible styles. Use the buttons shown on screen. Using your skill immediately or letting time run out keeps the first option. A one-rat round excludes Shepherd. Tap **Sprint** (Left Shift or RT) to use your skill. Gunslinger needs the gun. Shepherd needs a rat to recruit or empty hands to swap. The other five styles start empty-handed. **Use** defaults to E. F controls the flashlight.
 
-- **Echo** — Tap **Sprint** to warn all free rats for 0.5 seconds by default. Then listen for 1.5 seconds. You get one marker for each warned rat you hear moving on the ground. It shows where you first heard that rat.
-  - If you heard anyone, tap **Sprint** again with empty hands within 6 seconds after listening ends. Only rats you heard get a second warning. After 0.4 seconds, those still detectable are rooted for 0.6 seconds and you see their new positions. Each marker stays in place for 1.5 seconds by default.
+- **Echo** — Tap **Sprint** to warn all free rats for 0.5 seconds by default. Then listen for 2.5 seconds. You get one marker for each warned rat you hear moving on the ground. It shows where you first heard that rat.
+  - If you heard anyone, tap **Sprint** again with empty hands within 6 seconds after listening ends. Only rats you heard get a second warning. After 0.4 seconds, those still detectable are rooted for 1.2 seconds and you see their new positions. Each marker stays in place for 1.5 seconds by default.
   - **As a rat**, you can move during the first warning. Stop before listening starts and stay still until it ends. If the chef has already heard you, stopping won’t save you from the second strike. Hide in a container before it lands. A new body after a revive is safe. While rooted you can still turn, fall and use nearby objects, but you can’t walk or jump.
 - **Warden** — Tap **Sprint** with empty hands to send out a robot chef for 10 seconds by default. It patrols and chases free rats it sees up to 10 m ahead. It cannot grab them. Both chefs make footstep and heartbeat sounds. Picking up an item or grabbing a rat leaves the robot on patrol.
   - **As a rat**, watch for the warning and countdown. Break line of sight to reset the timer. If the same rat stays in sight for the full delay (0.6 seconds by default), the robot’s eyes turn red until it disappears. It alerts the Warden once, marking only the robot’s position.
@@ -373,7 +375,7 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.33 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.34 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears on layouts 7–10 and the random layout option. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.

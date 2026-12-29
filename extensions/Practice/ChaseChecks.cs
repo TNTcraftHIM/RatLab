@@ -26,14 +26,14 @@ internal static partial class RoomChecks
                 Jobs.State(chef).Cue == Cue.Windup && System.Math.Abs(Jobs.State(chef).CueUntil - now - .5) < .01);
             yield return Delay(Listen.Windup + .25f);
             Check("a moving mouse is marked during the scan, before the follow-up opens",
-                Jobs.State(chef).Cue == Cue.Listening && System.Math.Abs(Jobs.State(chef).CueUntil - now - 2) < .01 &&
+                Jobs.State(chef).Cue == Cue.Listening && System.Math.Abs(Jobs.State(chef).CueUntil - now - 3) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected &&
                 !HunterShift() && !Room.TryChefSkill());
             Exercises.Assist(Course.Listening);
             yield return Delay(Listen.ScanSeconds);
             var first = Jobs.State(chef);
             Check("a hit grants six seconds from the end of the scan", first.Cue == Cue.Heard &&
-                System.Math.Abs(first.CueUntil - now - 8) < .01 &&
+                System.Math.Abs(first.CueUntil - now - 9) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected);
             Snapshot("follow-choice");
             yield return Delay(1.85f);
@@ -46,8 +46,11 @@ internal static partial class RoomChecks
             Snapshot("follow-start");
             yield return Delay(.39f);
             var again = Jobs.State(chef);
+            var rooted = Jobs.State(rat);
+            Check("the 1.5s marker outlasts the 1.2s root by 0.3s", rooted.Cue == Cue.Rooted &&
+                System.Math.Abs(again.CueUntil - rooted.CueUntil - .3) < .01);
             Check("second echo marks the same body at rest and extends the first deadline", again.Cue == Cue.Rooted &&
-                Jobs.State(rat).Cue == Cue.Rooted && again.Cooldown == 35 &&
+                rooted.Cue == Cue.Rooted && again.Cooldown == 35 &&
                 System.Math.Abs(again.Wait + chef.NetworkManager.ServerTime.Time - now - 35) < .08 &&
                 !HunterShift() && Exercises.Mice.Skip(1).All(other => Jobs.State(other).Cue != Cue.Rooted));
             Snapshot("follow-end");
@@ -77,6 +80,8 @@ internal static partial class RoomChecks
             Check("practice chef repeats on the hit list even though the rat stopped", frame.Cue == Cue.Rooted);
             if (frame.Cue == Cue.Rooted)
             {
+                double left = frame.CueUntil - rat.NetworkManager.ServerTime.Time;
+                Check("the first rooted frame has 1.2 seconds remaining", System.Math.Abs(left - 1.2) < .01);
                 yield return new WaitForFixedUpdate();
                 var start = cc.bounds.center;
                 DrillInput.Move = Vector2.up;
@@ -85,7 +90,8 @@ internal static partial class RoomChecks
                 var end = cc.bounds.center;
                 Check("root holds the mouse in place without losing control of its camera", rat.CanControlCharacter() &&
                     LayoutDrills.Flat(end - start).magnitude < .04f && cc.isGrounded);
-                yield return Delay(.84f);
+                // 真实结束时刻由房主采样决定。截图后只等剩余时间和恢复移动的几帧。
+                yield return Delay(Mathf.Max(0f, (float)(frame.CueUntil - rat.NetworkManager.ServerTime.Time)) + .4f);
                 Check("release needs no new press", Jobs.State(rat).Cue == Cue.None && LayoutDrills.Flat(cc.bounds.center - end).magnitude > .1f);
                 DrillInput.Move = Vector2.zero;
             }

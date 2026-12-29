@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v33");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v34");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.33");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.34");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -471,14 +471,14 @@ public sealed partial class TrioProbe
         Require(Chefs(false), "seven chef styles and cloak off");
         Dump("chef");
         Picture("chef");
-        bool EchoPage() => SkillSteps(("skill.warning", 5, 10), ("skill.listen-scan", 15, 10), ("skill.echo", 15, 10)) &&
-            NoteFromCatalog("chef.listen", 1.5m) && FindRow("Button", "再次敲锅");
+        bool EchoPage() => SkillSteps(("skill.warning", 5, 10), ("skill.listen-scan", 25, 10), ("skill.echo", 15, 10)) &&
+            NoteFromCatalog("chef.listen", 2.5m) && FindRow("Button", "再次敲锅");
         yield return OpenDetails("回声者", "厨师流派", EchoPage);
         NavigationOnly(true);
         Dump("echo");
         yield return Open("再次敲锅", () => Page("再次敲锅", "回声者") &&
             SkillSteps(("skill.listen-follow", 6, 1), ("skill.listen-cast", 4, 10),
-                ("skill.listen-root", 6, 10), ("skill.listen-extra-cd", 5, 1)) &&
+                ("skill.listen-root", 12, 10), ("skill.listen-extra-cd", 5, 1)) &&
             NoteFromCatalog("chef.listen-follow", 6));
         NavigationOnly(true);
         Dump("second-strike");
