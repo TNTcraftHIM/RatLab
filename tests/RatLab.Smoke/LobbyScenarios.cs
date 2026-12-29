@@ -64,7 +64,7 @@ internal static partial class Scenarios
         var enabled = (ConfigEntry<bool>)_advanced?.Config.Items[("Match", "Enabled")];
         // Exercise the actual Choice wire format without loading a map or running Rooms callbacks on the guest.
         int expansion = 2;
-        using var maps = menu && enabled != null ? Panel.RegisterOptions("test.rooms", "地图与房间", panel =>
+        using var maps = menu && enabled != null ? Panel.RegisterOptions("ratlab.rooms", "地图与房间", panel =>
         {
             panel.Choice("对局类型", 0, new[] { "原版餐厅", "原房重组挑战", "自定义地图挑战" });
             panel.Choice("原版地图增强", expansion, new[] { "关闭", "随机", "备货间", "值班室" });
@@ -149,6 +149,7 @@ internal static partial class Scenarios
                 Require(slots.Value == raw, "publishing a clamped slot count cannot rewrite the host configuration");
             }
             slots.Value = 3;
+            CheckSettingsBudget(host, maps != null);
         }
         if (menu)
             CheckHostReports(host, manifest);
@@ -174,6 +175,25 @@ internal static partial class Scenarios
         Game.CurrentGameState.Value = GameState.InLobby;
         canvas.SetScreen<GameScreen>();
         Draw();
+    }
+
+    private static void CheckSettingsBudget(NetworkManager host, bool maps)
+    {
+        using var large = Panel.RegisterOptions("a.large", "Large", p => p.Note(new string('x', 10000)), false);
+        using var small = Panel.RegisterOptions("b.small", "Small", p => p.Toggle("Extra", true), false);
+        Time.time += .375f;
+        Draw();
+        Time.time += .5f;
+        Draw();
+        byte[] packet = host.CustomMessagingManager.Sent.Last().Bytes;
+        string body = Encoding.UTF8.GetString(packet, 5, packet.Length - 5);
+        string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+        int first = rules.IndexOf("P\tb.small\t", StringComparison.Ordinal);
+        Require(Encoding.UTF8.GetByteCount(rules) <= 16384 && rules.StartsWith("P\t\t\nD\t") &&
+            !rules.Contains("a.large") && first >= 0 && first < rules.IndexOf("P\tratlab.advanced\t", StringComparison.Ordinal) &&
+            rules.Contains("P\tratlab.qol\t") == (_qol != null) && rules.Contains("P\tratlab.rooms\t") == maps &&
+            rules.Contains("B\tExtra\t1\n") && rules.Contains("@skill.gun-recall-cd"),
+            "an earlier large extension cannot crowd out bundled settings; smaller modules stay in menu order");
     }
 
     private static void CheckGuestWithoutAdvanced(byte[] snapshot)
@@ -233,8 +253,8 @@ internal static partial class Scenarios
         PressF8();
         OpenPage("模组状态");
         Require(UiProbe.Notes.Contains("10 人 · 5 人已上报") && UiProbe.Notes.Any(note => note.Contains("版本不同 api 0.0.16")) &&
-            UiProbe.Notes.Any(note => note.Contains("缺少 config")) && UiProbe.Notes.Any(note => note.Contains("额外安装")) &&
-            UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("一致")),
+            UiProbe.Notes.Any(note => note.Contains("未上报 config")) && UiProbe.Notes.Any(note => note.Contains("额外上报")) &&
+            UiProbe.Notes.Any(note => note.Contains("未检测到")) && UiProbe.Notes.Any(note => note.Contains("已报项一致")),
             "the host can distinguish matching, mismatched, missing, additional and unreported modules");
         Require(UiProbe.Notes.Any(note => note.Contains("Luna星")), "member names cannot inject another line or reverse status text");
         Scout.UserNameVar.Value = originalName;
@@ -245,11 +265,11 @@ internal static partial class Scenarios
             "a version mismatch shows the reported and expected versions on the selected member");
         Draw("下一页");
         Draw();
-        Require(UiProbe.Notes.Any(note => note.StartsWith("config") && note.Contains("缺少")),
-            "the detail page identifies an absent module by name");
+        Require(UiProbe.Notes.Any(note => note.StartsWith("config") && note.Contains("未上报")),
+            "the detail page identifies an unreported module by name");
         Draw("下一页");
         Draw();
-        Require(UiProbe.Notes.Any(note => note.StartsWith("ztest") && note.Contains("额外安装")),
+        Require(UiProbe.Notes.Any(note => note.StartsWith("ztest") && note.Contains("额外上报")),
             "the detail page also includes peer-only modules");
         Require(Draw("返回模组状态"), "the detail back button returns to the overview");
         Require(Draw("下一页"), "a large lobby exposes the remaining members");

@@ -6,10 +6,11 @@ lobby.invalid	房规未能读取，请核对模组版本	Could not read room rul
 lobby.status	模组状态	Mod status
 lobby.host	房主	Host
 lobby.you	你	You
-lobby.match	一致	Match
+lobby.match	已报项一致	Reports match
+lobby.omitted	本机清单过长，已略去 {0} 项	Local report limit reached ({0} omitted)
 lobby.unknown	未检测到	Not detected
-lobby.missing	缺少	Missing
-lobby.extra	额外安装	Extra
+lobby.missing	未上报	Not reported
+lobby.extra	额外上报	Extra
 lobby.mismatch	版本不同	Version mismatch
 lobby.player	玩家 {0}	Player {0}
 lobby.next	下一页	Next

@@ -368,8 +368,8 @@ public sealed partial class TrioProbe
     private static bool HasRoster()
     {
         var labels = Rows.SelectMany(Texts).ToList();
-        string match = Host ? "一致" : "Match";
-        string peer = !_missing ? match : Host ? "缺少" : "Missing";
+        string match = Host ? "已报项一致" : "Reports match";
+        string peer = !_missing ? match : Host ? "未上报" : "Not reported";
         bool Member(string name, string status) => labels.Any(s => s.Contains(name) && s.Contains(status));
         string self = Host ? "你" : "You";
         // Returning from module details repaints the body one frame before the back button.
@@ -390,7 +390,7 @@ public sealed partial class TrioProbe
         foreach (string module in _maps ? MapModules : CoreModules)
         {
             bool absent = _missing && !host && (module == "advanced" || module == "qol");
-            string value = absent ? Host ? "缺少" : "Missing" : ProbeBuild.Version;
+            string value = absent ? Host ? "未上报" : "Not reported" : ProbeBuild.Version;
             if (!notes.Any(line => line.StartsWith(module + " ", StringComparison.Ordinal) && line.Substring(module.Length).Trim() == value))
                 return false;
         }

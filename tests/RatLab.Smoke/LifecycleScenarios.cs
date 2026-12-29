@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Reflection;
 using BepInEx;
 using BepInEx.Bootstrap;
@@ -463,8 +464,46 @@ internal static partial class Scenarios
         home.Dispose();
         CheckSettingsModules();
         CheckSettingsCapture();
+        CheckLocalReportLimit();
         Invoke(current, "OnDestroy");
         Require(UiProbe.LobbyNoteClears == cleared + 2 && !UiProbe.Visible, "the replacement is released exactly once");
+    }
+
+    private static void CheckLocalReportLimit()
+    {
+        var ids = new System.Collections.Generic.List<string>();
+        void Reenter()
+        {
+            Game.CurrentGameState.Value = GameState.InitializingGame;
+            Game.CurrentGameState.Value = GameState.InLobby;
+            GameCanvas.instance.SetScreen<GameScreen>();
+            Draw();
+            PressF8();
+            OpenPage("模组状态");
+        }
+        try
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                string id = ("ratlab.0check" + i).PadRight(64, 'x');
+                Chainloader.PluginInfos.Add(id, new PluginInfo
+                {
+                    Metadata = new BepInPlugin(id, id, "1.0.0"),
+                    Instance = new TestObject()
+                });
+                ids.Add(id);
+            }
+            Reenter();
+            Require(UiProbe.Notes.Contains("本机清单过长，已略去 2 项") &&
+                UiProbe.Notes.Any(note => note.Contains("已报项一致")), "the host sees the limit of its own report");
+        }
+        finally
+        {
+            foreach (string id in ids)
+                Chainloader.PluginInfos.Remove(id);
+        }
+        Reenter();
+        Require(!UiProbe.Notes.Any(note => note.Contains("本机清单过长")), "the report limit clears on reentry");
     }
 
     // At this point the gameplay modules have been unloaded. Only these test

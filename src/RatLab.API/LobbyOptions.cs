@@ -91,7 +91,7 @@ public sealed partial class Panel
         public string Capture(Panel panel, bool versus)
         {
             const string root = "P\t\t\n";
-            var sections = new List<(string Text, int Bytes, (int Position, string Suffix)[] Labels)>();
+            var sections = new List<(string Id, string Text, int Bytes, (int Position, string Suffix)[] Labels)>();
             int left = LobbySync.MaxSnapshot - root.Length, used = 0;
             bool skipped = false;
             foreach (var module in Modules.ToArray())
@@ -113,7 +113,7 @@ public sealed partial class Panel
                     {
                         if (!LobbySync.ValidSnapshot(text))
                             throw new InvalidOperationException("Invalid settings data.");
-                        sections.Add((text, bytes, _labels.ToArray()));
+                        sections.Add((module.Id, text, bytes, _labels.ToArray()));
                         used += bytes;
                     }
                     module.CaptureFailed = false;
@@ -134,27 +134,21 @@ public sealed partial class Panel
                 _rows.Append(notice);
                 left -= Encoding.UTF8.GetByteCount(notice);
             }
-            // 按完整模块预留原文字节。个别模块放不下时，其余模块仍能利用余量翻译。
-            int spare = left;
+            int spare = used <= left ? left - used : LobbySync.FitModules(sections, left, section => (section.Id, section.Bytes));
             foreach (var section in sections)
-                if (section.Bytes <= spare)
-                    spare -= section.Bytes;
-            foreach (var section in sections)
-                if (section.Bytes <= left)
+            {
+                int from = 0;
+                foreach (var label in section.Labels)
                 {
-                    int from = 0;
-                    foreach (var label in section.Labels)
-                    {
-                        // 标签只含 ASCII 键与十进制数。
-                        if (label.Suffix.Length > spare)
-                            continue;
-                        _rows.Append(section.Text, from, label.Position - from).Append(label.Suffix);
-                        from = label.Position;
-                        spare -= label.Suffix.Length;
-                    }
-                    _rows.Append(section.Text, from, section.Text.Length - from);
-                    left -= section.Bytes;
+                    // 标签只含 ASCII 键与十进制数。
+                    if (label.Suffix.Length > spare)
+                        continue;
+                    _rows.Append(section.Text, from, label.Position - from).Append(label.Suffix);
+                    from = label.Position;
+                    spare -= label.Suffix.Length;
                 }
+                _rows.Append(section.Text, from, section.Text.Length - from);
+            }
             return _rows.ToString();
         }
     }
@@ -463,6 +457,8 @@ public sealed partial class Panel
         _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));
         _drawing.Note(host != null ? Text.Format("lobby.version", LobbySync.VersionOf(host, Id)) : Text["lobby.host-unknown"]);
         _drawing.Note(Text.Format("lobby.your-version", LobbySync.VersionOf(LobbySync.Local, Id) ?? Version));
+        if (LobbySync.Omitted > 0)
+            _drawing.Note(Text.Format("lobby.omitted", LobbySync.Omitted));
         int first = PageStart(_memberOffset, players.Count);
         int index = 0;
         foreach (var entry in players)
