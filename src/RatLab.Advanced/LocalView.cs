@@ -1,8 +1,10 @@
+using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
 /// <summary>本地输入和 HUD 只使用本轮发给当前角色的状态。</summary>
+[HarmonyPatch]
 internal static class LocalView
 {
     private static Frame _state;
@@ -87,6 +89,20 @@ internal static class LocalView
 
     private static bool Matches(PlayerController actor) =>
         actor && actor.IsSpawned && actor.IsControlled && _state.Actor == actor.NetworkObjectId;
+
+    // 同帧放下再抓时，持有关系可能合并同步。用原版抓取通知清掉上次抱持的进度。
+    [HarmonyPostfix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.PickupClientRpc))]
+    private static void NewGrip(RatPickupInteractable __instance)
+    {
+        if (!HasRoles || !__instance.IsSpawned)
+            return;
+        var rat = __instance.Rat;
+        if (!Matches(rat) || !rat.IsOwner || GameManager.instance.GetControlledPlayerController() != rat)
+            return;
+        _state.Struggle = 0;
+        // 普通鼠刚拉完一组时计数已经归零，满条仍可能亮着。
+        NativeHud.HideStruggleBar();
+    }
 
     // 百变鼠换招只影响自己的技能，厨师的隐身效果仍跟随本局状态。
     internal static bool TryGetActorFrame(PlayerController actor, out Frame state)

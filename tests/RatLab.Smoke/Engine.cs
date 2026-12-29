@@ -23,7 +23,7 @@ public static class UiProbe
     public static int ToastCount;
     public static bool Visible, Expanded, LobbyNote;
     public static int LobbyNoteClears, PanelEnds;
-    public static bool ScoutVision;
+    public static bool ScoutVision, StruggleBarVisible;
     public static int CloakPhase;
     public static ulong CloakActor;
     public static bool Gliding;

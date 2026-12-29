@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 92 次补丁注册
+## 插件接入的 93 次补丁注册
 
-v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 80 次，共涉及 80 个游戏方法。`Interactable.StartInteract` 的前缀检查任务锁定。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠共有三个前缀，分别处理持有校验、隐身和套身。
+v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 81 次，共涉及 81 个游戏方法。`Interactable.StartInteract` 的前缀检查任务锁定。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠请求共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -42,6 +42,7 @@ v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 80 次，共涉�
 | Advanced | PlayerController.PerformInteractions | 前 | 隐身厨师清空候选，保留原生取消流程。其余厨师当帧对准笼身且没有原版候选时，`CageMove.OfferBody` 才尝试补入可交互的真实笼门 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | `CloakGuard` 拒绝未完全显形或 `Recall.Pending` 时的抓取请求。折返中止或落地后不另留禁抓时间，需手动抓取 |
 | Advanced | RatPickupInteractable.PickUpRatServerRpc | 前 | 命中套身中的傀儡师时，房主改用外层鼠自己的原版抓取入口，仍受禁抓与隐身限制 |
+| Advanced | RatPickupInteractable.PickupClientRpc | 后 | 同帧放下再抓时，客机可能看不到中间的放手。[LocalView](../src/RatLab.Advanced/LocalView.cs) 收到原版抓取通知后，只为本机当前控制的那只鼠清零本地挣扎进度，归还借用的读条。捡鼠尸和魔术师换位均不发这条通知 |
 | Advanced | PickUpInteractable.PickupServerRpc | 前 | 房主拒绝隐身厨师和套身外层鼠迟到的拾取请求 |
 | Advanced | Interactable.StartTimedInteractionServerRpc | 前 | 隐身厨师和套身外层鼠不能新开读条，仍可取消先前读条 |
 | Advanced | Interactable.StartTimedInteractionServerRpc | 后 | 房主仅结清鼠夹放置组件的复位请求，复核当前厨师、距离、遮挡和夹口后清除 `HasTriggeredVar` 并同步复位动画 |

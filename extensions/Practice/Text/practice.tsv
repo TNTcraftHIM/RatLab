@@ -45,7 +45,7 @@ goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into i
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
 goal.layout	找出换了位置的任务和法阵	Find the moved tasks and revival circle.
-goal.swap	按 {0} 和随机队友换位	Press {0} to swap with a random teammate.
+goal.swap	换位就绪时，按 {0} 和随机队友换位	When ready, press {0} to swap with a random teammate.
 goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back to free your ally.
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.

@@ -515,6 +515,9 @@ public class RatPickupInteractable : Behaviour
     public RatController Rat;
     public V<bool> CanDropVar = new(true);
     public int drops, boxes, grabs;
+    // Replay the native pickup notification independently of replicated holder changes.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PickupClientRpc() { }
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PickUpRatServerRpc(NetworkBehaviourReference rat, NetworkBehaviourReference chef)
     {

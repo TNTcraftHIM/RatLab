@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 7),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 80)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 81)
 };
 
 foreach (var item in expected)
@@ -101,7 +101,7 @@ foreach (var item in expected)
     {
         CheckChefChoice(module);
         CheckCloakSound(module);
-        CheckPuppetCapture(patches);
+        CheckRatPickup(patches);
         CheckPuppetLook(patches);
         RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPostfix", "NativeHud");
         CheckPuppetView(patches);
@@ -250,7 +250,7 @@ static Hook RequireHook(List<Hook> patches, string signature, string kind, strin
     return hook;
 }
 
-static void CheckPuppetCapture(List<Hook> patches)
+static void CheckRatPickup(List<Hook> patches)
 {
     const string grab = "System.Void RatPickupInteractable::PickUpRatServerRpc(" +
         "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)";
@@ -275,6 +275,13 @@ static void CheckPuppetCapture(List<Hook> patches)
         writes[1].Previous?.Previous?.Previous?.Operand is FieldReference chef &&
         chef.FullName == reference + " ChefController::HeldRatVar",
         "The original grab must update both sides of the holding relationship.");
+
+    // 同帧重抓时两次持有变化可能合并。鼠端依赖这只鼠自己的原版抓取通知。
+    var pickup = RequireHook(patches, "System.Void RatPickupInteractable::PickupClientRpc()", "HarmonyPostfix", "LocalView");
+    var send = Calls(puppet.Original, pickup.Original.FullName)[0];
+    Require(pickup.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute") &&
+        send.Offset > writes[1].Offset && send.Previous?.OpCode.Code == Code.Ldarg_0,
+        "The native grab must notify clients on the same pickup after updating both holder references.");
 }
 
 static void CheckPuppetLook(List<Hook> patches)

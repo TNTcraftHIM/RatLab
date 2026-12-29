@@ -18,6 +18,7 @@ internal static class ChefChoiceHud
 internal static class NativeHud
 {
     private static readonly RatLab.API.TextTable Text = new(typeof(NativeHud), "hud");
+    internal static void HideStruggleBar() => UiProbe.StruggleBarVisible = false;
     public static void Reset() => Hide();
     public static void Hide() => UiProbe.Hud = null;
     public static void Off() => UiProbe.Hud = "off";

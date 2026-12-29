@@ -217,6 +217,11 @@ internal static partial class Scenarios
         Fighter.TauntServerRpc();
         var halfway = Snapshot(Fighter);
         Require(Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0, "a remote trickster uses the native F route while held");
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        Fighter.Grab(Chef);
+        Tick(Time.time + .125f);
+        Fighter.TauntServerRpc();
+        var fresh = Snapshot(Fighter);
         Tick(Time.time + .125f);
         Bus.Inject(id, AimedRequest(90));
         Fighter.TauntServerRpc();
@@ -224,6 +229,7 @@ internal static partial class Scenarios
         Require(pull.Id == Chef.OwnerClientId && pull.Cast.Actor == Fighter.NetworkObjectId &&
             Effects(before, EffectKind.Rat).Length == 0 && Last(Fighter).Struggle == 0 && Last(Fighter).Wait == 0,
             "a second taunt completes the pair without spending or casting the decoy");
+        var complete = Snapshot(Fighter);
         AsGuest(Fighter, messages =>
         {
             InputController.instance.taunt = true;
@@ -231,6 +237,25 @@ internal static partial class Scenarios
             InputController.instance.taunt = false;
             Require(messages.Sent.Count == 0 && Decode<Frame>(UiProbe.LocalFrame).Struggle == 1,
                 "the captive guest receives its half-pair but sends no extra angle packet");
+            UiProbe.StruggleBarVisible = true;
+            Scout.pickup.PickupClientRpc();
+            Draw();
+            Require(UiProbe.StruggleBarVisible && Decode<Frame>(UiProbe.LocalFrame).Struggle == 1,
+                "another rat's pickup leaves this half-pair intact");
+            // A drop and re-grab in one network tick can leave both holder references unchanged.
+            Fighter.pickup.PickupClientRpc();
+            Draw();
+            Require(Fighter.IsHeldByChef && !UiProbe.StruggleBarVisible && Decode<Frame>(UiProbe.LocalFrame).Struggle == 0,
+                "a new pickup of this passenger clears the guest meter before the next host frame");
+            messages.Inject(0, fresh);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Struggle == 1, "the next press starts a new pair");
+            messages.Inject(0, complete);
+            Draw();
+            UiProbe.StruggleBarVisible = true; // The full bar can linger for 0.14s after the count returns to zero.
+            Fighter.pickup.PickupClientRpc();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Struggle == 0 && !UiProbe.StruggleBarVisible && messages.Sent.Count == 0,
+                "another pickup also dismisses the completed bar without a guest command");
         }, halfway, messages =>
         {
             foreach (int presses in new[] { -1, 2 })
@@ -361,6 +386,10 @@ internal static partial class Scenarios
             var state = Decode<Frame>(UiProbe.LocalFrame);
             Require(state.Struggle == 29 && state.Tuning.FighterTugs == 30,
                 "the guest uses the host's progress and upper limit even with a different local preset");
+            Fighter.pickup.PickupClientRpc();
+            Draw();
+            Require(!Fighter.IsHeldByChef && Decode<Frame>(UiProbe.LocalFrame).Struggle == 0,
+                "an early pickup notification also clears the fighter count before the holder reference arrives");
             messages.Inject(0, released);
             Draw();
             state = Decode<Frame>(UiProbe.LocalFrame);

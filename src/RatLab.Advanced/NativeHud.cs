@@ -907,7 +907,7 @@ internal static partial class NativeHud
         bar.transform.parent.localScale = Vector3.one;
     }
 
-    private static void HideStruggleBar()
+    internal static void HideStruggleBar()
     {
         _ordinaryHalf = false;
         var bar = _struggleBar;
