@@ -24,6 +24,78 @@ public partial class SessionTests
         Rat = Banishment.Rat, Until = Banishment.Until, Event = ExileEvent.Entered
     };
 
+    [Theory]
+    [InlineData(0ul, 0d)]
+    [InlineData((1ul << 48) + 17, 112.375)]
+    public void FailureMarkerCarriesTheOriginalChefAndReturnPointOnlyToTheNamedRecipient(ulong actor, double confirmed)
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var state = Banishment with { Chef = actor };
+        var marker = new Cast
+        {
+            Kind = EffectKind.ExileFailed, Actor = state.Chef, Start = confirmed,
+            X = state.RatX, Y = state.RatY, Z = state.RatZ
+        };
+        Cast[] invalid =
+        [
+            marker with { Start = -.01 }, marker with { Start = double.NaN },
+            marker with { Start = double.PositiveInfinity }, marker with { Start = double.NegativeInfinity },
+            marker with { X = float.NaN }, marker with { Y = float.PositiveInfinity },
+            marker with { Z = float.NegativeInfinity }, marker with { Yaw = 1 },
+            marker with { Yaw = state.RatYaw }, marker with { Yaw = float.NaN }
+        ];
+        Session.Emit(marker);
+        Session.Emit(marker, 99);
+        foreach (var cast in invalid)
+        {
+            Session.Emit(cast, 0);
+            Session.Emit(cast, 7);
+        }
+        Assert.Empty(Bus.Sent);
+        Assert.Empty(FieldEffects.Events);
+        Session.Emit(marker, 0);
+        Assert.Equal(marker, Assert.Single(FieldEffects.Events));
+        Assert.Empty(Bus.Sent);
+        FieldEffects.Events.Clear();
+        Session.Emit(marker, 7);
+        Assert.Empty(FieldEffects.Events);
+        var packet = Assert.Single(Bus.Sent);
+        Assert.Equal(7ul, packet.Id);
+        Assert.Equal(TestProtocol.Channel, packet.Channel);
+        Assert.Equal(NetworkDelivery.ReliableSequenced, packet.Delivery);
+        byte[] wire = packet.Bytes;
+        Assert.Equal(40, wire.Length);
+        Assert.Equal(epoch, BitConverter.ToUInt32(wire, 0));
+        Assert.Equal(20, BitConverter.ToInt32(wire, 4));
+        Assert.Equal(actor, BitConverter.ToUInt64(wire, 8));
+        Assert.Equal(confirmed, BitConverter.ToDouble(wire, 16));
+        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 24));
+        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 28));
+        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 32));
+        Assert.Equal(0f, BitConverter.ToSingle(wire, 36));
+
+        ReconnectAsClient();
+        Bus.Inject(0, wire);
+        Assert.Equal(0u, Session.Epoch);
+        var chef = Match with { Actor = actor, Job = Job.Chef, Style = ChefStyle.Exile };
+        Bus.Inject(0, Encode(epoch, chef));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Bus.Inject(9, wire);
+        Bus.Inject(0, wire, PreviousChannel);
+        Bus.Inject(0, Encode(epoch ^ 1, marker));
+        Bus.Inject(0, wire[..^1]);
+        Bus.Inject(0, [.. wire, 0]);
+        Assert.Empty(FieldEffects.Events);
+        Bus.Inject(0, wire);
+        Assert.Equal(marker, Assert.Single(FieldEffects.Events));
+        Assert.Equal(chef, Assert.Single(LocalView.Received));
+        Bus.Inject(0, Encode(epoch, default(Frame)));
+        Bus.Inject(0, wire);
+        Assert.Single(FieldEffects.Events);
+    }
+
     [Fact]
     public void ReportsRequireTheLiveRoleSessionAndActualSendingConnection()
     {

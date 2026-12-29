@@ -32,8 +32,8 @@ internal static class Exile
         if (!Ready(chef) || !DuelAim.TryView(chef, out var view) ||
             !DuelAim.Ray(chef, view, out var origin, out var direction))
             return false;
-        var rat = DuelAim.Hit(origin, direction, chef, out _);
-        if (!DuelAim.Eligible(rat, chef))
+        var rat = DuelAim.Select(origin, direction, chef);
+        if (!rat)
             return false;
         view.Target = rat.NetworkObjectId;
         request = view;
@@ -45,7 +45,7 @@ internal static class Exile
         if (!Ready(chef) || !chef.IsServer || request.Shot != 0 ||
             !DuelAim.Ray(chef, request, out var eye, out var direction))
             return false;
-        var rat = DuelAim.Hit(eye, direction, chef, out _);
+        var rat = DuelAim.Select(eye, direction, chef);
         if (!rat || rat.NetworkObjectId != request.Target || !ExileGuard.CanEnter(chef, rat))
             return false;
 
@@ -95,7 +95,7 @@ internal static class Exile
         _misses = report.Misses;
         if (report.Event == ExileEvent.Miss)
             return false;
-        Finish(report.Event != ExileEvent.Cancelled, timedOut: false);
+        Finish(report.Event);
         return true;
     }
 
@@ -106,15 +106,21 @@ internal static class Exile
         bool current = Current;
         if (current && _rat.NetworkManager.ServerTime.Time < _state.Until)
             return false;
-        Finish(current && _entered, timedOut: true);
+        Finish(ExileEvent.None, timedOut: current && _entered);
         return true;
     }
 
-    private static void Finish(bool settle, bool timedOut)
+    private static void Finish(ExileEvent result, bool timedOut = false)
     {
+        // 跳缝第三撞先报失误，落地后才报失败。只有已入场的有效挑战才按超时结算。
+        bool failed = result == ExileEvent.Fell || timedOut;
+        var state = _state;
+        var chef = _chef;
+        ulong chefOwner = _chefOwner;
+        uint epoch = Session.Epoch;
         var rat = _rat;
         ulong owner = _ratOwner;
-        float cost = settle ? _state.Cost(_misses, timedOut) : 0f;
+        float cost = failed || result == ExileEvent.Won ? state.Cost(_misses, timedOut) : 0f;
         _state = default;
         _chef = null;
         _rat = null;
@@ -126,9 +132,22 @@ internal static class Exile
         // 仅在正常结束时按剩余饱食度扣一次。原版的自然消耗和挨饿计时继续运行。
         if (cost > 0f && rat && Round.ControlledPlayer(owner) == rat)
             rat.HungerAmountVar.Value = Mathf.Max(0f, rat.HungerAmountVar.Value - cost);
+
+        // 回程和扣费都可能触发同步回调。只向同局的原厨师报告起手时记下的回场点。
+        if (failed && epoch != 0 && Session.Epoch == epoch && chef && rat &&
+            Round.ControlledPlayer(chefOwner) == chef && Round.ControlledPlayer(owner) == rat)
+            Session.Emit(new Cast
+            {
+                Kind = EffectKind.ExileFailed,
+                Actor = state.Chef,
+                Start = chef.NetworkManager.ServerTime.Time,
+                X = state.RatX,
+                Y = state.RatY,
+                Z = state.RatZ
+            }, chefOwner);
     }
 
-    internal static void Reset() => Finish(settle: false, timedOut: false);
+    internal static void Reset() => Finish(ExileEvent.Cancelled);
 
     private static ExileState _view;
     private static bool _participant, _finished;

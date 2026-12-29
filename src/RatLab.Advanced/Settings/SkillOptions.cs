@@ -120,7 +120,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.Scout), "skill.scan",
                 _values.Scout, 2, 15, n => _values.Scout = n),
             Bind(nameof(Tuning.ScoutRest), "skill.scan-rest",
-                _values.ScoutRest, 1, 60, n => _values.ScoutRest = n),
+                _values.ScoutRest, 0, 60, n => _values.ScoutRest = n, rebalanced: true),
             Bind(nameof(Tuning.ScoutRecharge), "skill.scan-refill",
                 _values.ScoutRecharge, 1, 20, n => _values.ScoutRecharge = n)
         };
@@ -155,7 +155,7 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.Spirit), "skill.spirit",
                 _values.Spirit, 4, 30, n => _values.Spirit = n, rebalanced: true),
             Bind(nameof(Tuning.SpiritRest), "skill.spirit-rest",
-                _values.SpiritRest, 1, 60, n => _values.SpiritRest = n, rebalanced: true),
+                _values.SpiritRest, 0, 60, n => _values.SpiritRest = n, rebalanced: true),
             Bind(nameof(Tuning.SpiritRecharge), "skill.spirit-refill",
                 _values.SpiritRecharge, 1, 20, n => _values.SpiritRecharge = n, rebalanced: true)
         };

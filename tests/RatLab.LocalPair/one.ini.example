@@ -12,6 +12,8 @@ Cloak = false
 Listen = true
 
 [Skills]
+ScoutRest = 12
+SpiritRest = 10
 GunRecallCd = 30
 GlideSpeed = 10
 GlideSprint = 15

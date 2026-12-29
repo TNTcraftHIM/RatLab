@@ -34,6 +34,7 @@ internal static partial class Scenarios
         CheckGunRecallGuards();
         CheckGunRecallGuest();
         CheckGunRecallRecovery();
+        CheckChallengeAim(ChefStyle.Gunslinger);
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
@@ -109,7 +110,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
@@ -401,6 +402,51 @@ internal static partial class Scenarios
             next.Pickup.Pickups == 1, "a new round clears both timers, restores the preset and grants the new map's gun once");
     }
 
+    private static void CheckChallengeAim(ChefStyle style)
+    {
+        var gun = StartDuelRound(3);
+        Require(Last(Chef).Style == style, "the aim check uses the intended host-selected chef style");
+        AsGuest(Chef, messages =>
+        {
+            if (style == ChefStyle.Gunslinger)
+                gun.SetOwner(Chef.OwnerClientId);
+            AimAt(ChefHome + new Vector3(0, 1.6f, 4));
+            var eye = Chef.CameraPositionTransform.position;
+            Collider At(RatController rat, float side, float depth)
+            {
+                rat.CharacterController.transform.position = eye + new Vector3(side, -.12f, depth);
+                return GunTarget(rat);
+            }
+            void Aim(RatController expected, string reason, params Collider[] objects)
+            {
+                GunRange.Objects = objects;
+                int sent = messages.Sent.Count;
+                PressShift();
+                Require(expected ? messages.Sent.Count == sent + 1 &&
+                    messages.Sent.Last().Bytes.SequenceEqual(DuelPacket(expected.NetworkObjectId)) :
+                    messages.Sent.Count == sent, $"{style}: {reason}");
+            }
+
+            // GunRange uses radius 0.1 m. The clear gap to the crosshair is measured from its surface.
+            Aim(Runner, "an offset of 0.1 m at four meters permits selection", At(Runner, .2f, 4));
+            Aim(null, "an offset of 0.15 m at four meters exceeds two degrees", At(Runner, .25f, 4));
+            Aim(Runner, "a 0.21 m gap is inside the distant cap", At(Runner, .31f, 10));
+            Aim(null, "a 0.23 m gap exceeds the distant cap", At(Runner, .33f, 10));
+            Aim(Runner, "an exact center hit wins over a closer side target", At(Scout, .15f, 3), At(Runner, 0, 6));
+            Aim(Scout, "the smaller edge angle wins independently of scene order", At(Runner, .2f, 4), At(Scout, -.15f, 5));
+            Aim(Scout, "equal angles favor the nearer body over a lower id", At(Runner, .2f, 4), At(Scout, -.15f, 2));
+            Aim(Runner, "equal angles and distances break ties by body id", At(Scout, -.2f, 4), At(Runner, .2f, 4));
+            Scout.caged = true;
+            Aim(null, "an ineligible rat under the crosshair cannot be skipped", At(Runner, .2f, 4), At(Scout, 0, 2));
+            Scout.caged = false;
+            var wall = Obstruction(2);
+            wall.bounds = new Bounds { center = eye + new Vector3(.06f, 0, 2), extents = new Vector3(.035f, .035f, .035f) };
+            Aim(null, "a thin wall off the center line blocks the chosen edge", wall, At(Runner, .2f, 4));
+            Aim(null, "a full candidate buffer cannot choose from an incomplete result",
+                Enumerable.Repeat(At(Runner, .2f, 4), 160).ToArray());
+        });
+    }
+
     private static void CheckDuelWin()
     {
         var gun = StartDuelRound();
@@ -431,8 +477,8 @@ internal static partial class Scenarios
         gun.Update();
         Require(gun.EquipAwards == 1, "a deliberate stock pickup still reaches the normal award path");
         int misses = UiProbe.DuelMisses;
-        AimAt(target.bounds.center + new Vector3(.24f));
-        Miss("the crosshair cannot snap sideways to a nearby rat");
+        AimAt(target.bounds.center + new Vector3(.28f));
+        Miss("selection cannot snap to a rat outside the narrow angle");
         Require(UiProbe.DuelMisses == misses + 1, "an actual aim miss reaches the free retry hint once");
         AimAt(target.bounds.center);
         GunRange.Objects = new[] { target, Obstruction(1) };
@@ -457,6 +503,7 @@ internal static partial class Scenarios
         door.StopInteract(Runner);
         UiProbe.Interactables = Array.Empty<Interactable>();
 
+        AimAt(target.bounds.center + new Vector3(.20f));
         var trigger = Obstruction(.7f);
         trigger.isTrigger = true;
         GunRange.Objects = new[] { trigger, Obstruction(7), target };
@@ -517,9 +564,10 @@ internal static partial class Scenarios
         Require(Last(Chef).Duel.Ammo == 2 && gun.GetText(Chef) == "Shoot 2" && gun.BulletCountVar.Value == 0 &&
             Chef.Teleports == 1, "shooting cover spends one duel round without moving the owner again");
         GunRange.Objects = new[] { target };
-        AimAt(target.bounds.center + new Vector3(.5f));
+        AimAt(target.bounds.center + new Vector3(.20f));
         gun.CompleteInstantInteraction(Chef);
-        Require(Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0, "a second aimed miss spends one more");
+        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 1 && gun.BulletCountVar.Value == 0,
+            "the same near miss that qualified for a challenge still misses the actual duel shot");
         AimAt(target.bounds.center);
         gun.CompleteInstantInteraction(Chef);
         var result = Last(Chef).Duel;
@@ -709,6 +757,7 @@ internal static partial class Scenarios
     private static void CheckDuelLoss()
     {
         var gun = StartDuelRound(3, bullets: 2);
+        AimAt(RatHome + new Vector3(.2f, .12f));
         var opening = Snapshot(Chef);
         var start = DuelPacket(Runner.NetworkObjectId);
         int before = Bus.Sent.Count;
@@ -774,7 +823,7 @@ internal static partial class Scenarios
         gun.Pickup.Drop(Scout);
 
         Chef.CharacterController.transform.position = ChefHome;
-        AimAt(RatHome + Vector3.up * .12f);
+        AimAt(RatHome + new Vector3(.2f, .12f));
         GunRange.Objects = new[] { GunTarget(Runner) };
         AsGuest(Chef, messages =>
         {

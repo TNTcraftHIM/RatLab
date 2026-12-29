@@ -151,7 +151,8 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 ## 核对权限与场景
 
 - [枪手](../src/RatLab.Advanced/Duel.cs)限同版上报齐全的真人单厨职业局。确定流派后，房主只尝试一次，把餐厅现有的无主枪交给空手厨师。原枪初始空膛，若已装弹则保留。用空枪和装弹枪分别复测。手动拿起、放下及餐厅射击仍走原版。
-- [准星判定](../src/RatLab.Advanced/DuelAim.cs)读取冲刺键的按下边沿，取实际相机位置和视口中心方向。本人和房主都检查手中原枪、视点、遮挡与最近的 `GunHitbox`。房主另核发件人当前身体和鼠编号。用前后两只鼠、薄墙、空地对照。拒绝时不进冷却，不动鼠手中物。
+- [准星判定](../src/RatLab.Advanced/DuelAim.cs)读取实际视点和准星方向。放逐和发起决斗共用 `Select`，先查中心，未命中时才查近旁的 `GunHitbox`。偏角上限 2°，到鼠身边缘的偏移上限 0.22 米。每个备选再沿视线核对实际遮挡。房主只接受原目标，失效时不改选。决斗射击用 `Hit`，仍须直接打中。
+- [放逐结算](../src/RatLab.Advanced/Exile.cs)只在第三次失误正式结算或有效挑战超时时发出一次 `ExileFailed`。核对原厨师看到的三秒标记在出发点，鼠移开时不跟随。正常通关、取消、未入场和掉线不发提示，不额外击晕。
 - 决斗只消耗 [DuelState](../src/RatLab.Advanced/Rules/DuelState.cs) 的 3 发弹药。房主核对同一把枪、同一场的截止时刻与开枪前余量。10 秒内末发命中仍算赢，结算时按原版 `LoadGunServerRpc` 的加弹方式给手中原枪加一发，无法装弹才在原地生成一枚普通子弹。胜利和取消提示保留 1.25 秒，取消不奖励。核对原版击杀数、成就、帽子、餐厅其他玩家的镜头与胜负结算。
 - 三发全空或超时，双方回场。厨师在 `Lost` 期间眩晕 3 秒。房主先写结果和服务器截止时间，再用 [DuelGun.Disarm](../src/RatLab.Advanced/DuelGun.cs) 核对原枪。调用 `PickUpInteractable.Drop`，放手并收回物权后才把原枪同步到回场点附近。保留普通子弹。复核房主和客机厨师回场时的持有关系、落枪点、普通弹数、重新拾取与迟到请求。
 
@@ -184,7 +185,7 @@ Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输�
 - [内鬼结算](../src/RatLab.Advanced/MoleResult.cs)需要跨过停局时刻。原版 `EndGame` 先写 `CurrentGameState`，再写 `CurrentGameResult`。保存内鬼玩家编号到记分榜结束，换场立即清理。复核时同时看内鬼的得分、名字与动作，以及其他玩家和下一局的正常奖励。
 - 原版 `TrapRatInteractable` 将送入笼、关门、提示与计分分开发送。拦截迟到送笼无法撤销已独立发出的其他消息。实测需对照角色位置和计分。
 - 实图只有一个厨师出生点和一个结算替身展示位。QoL 只调整大厅容量，保留原版单厨名额。
-- [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
+- [搬笼](../src/RatLab.Advanced/CageMove.cs)复用 `NetworkTransform.Teleport` 与 `LocationVar`，成功后用原生位置标记提示所有人。实际操作只认本帧目标，[不能搬的原因](../src/RatLab.Advanced/CageHint.cs)允许读取上一帧的瞄准结果，适应原版界面和准星检测顺序。`RatCage/Sudoku` 是笼子的子对象，原版格子允许老鼠与幽灵操作。`ToggleCageServerRpc` 会分配救援分和奖励，数独分支只开门和播原版音效。
 - 房间列表使用 Steam 大厅成员数。部分邀请走原版直连，连接数与大厅成员数可能不一致。容量设置没有额外的踢人功能。
 
 ## 不另打补丁的路径

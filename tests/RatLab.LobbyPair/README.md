@@ -9,7 +9,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 在仓库根目录运行以下命令。前两条只准备和预检。最后一条才会启动进程。
 
 ~~~powershell
-./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v36-WithMaps.zip -Destination ./.artifacts/lobby -Maps
+./tests/RatLab.LobbyPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v37-WithMaps.zip -Destination ./.artifacts/lobby -Maps
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -CheckOnly
 ./tests/RatLab.LobbyPair/run.ps1 -Destination ./.artifacts/lobby -Scenario All -Pictures -Run
 ~~~
@@ -23,7 +23,7 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 
 房主临时切为简体中文，客机临时切为英文。检查原生用户名 host 与 one、两端实际加载的插件、网络编号及双方的上报清单。两端都能在大厅看到本地化的模组设置便签。打开面板前已有房主的设置快照。
 
-两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v36`，Maps 两端另核对 `ratlab.rooms.7.0.0.36`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 103 个键、QoL 3 个键和 Rooms 5 个键。四插件共 106 个，六插件共 111 个，缺件客机为 0。同版本号的早期构建仍可能有不同内容，核对插件时以当批归档和 DLL 摘要为准。
+两端均核对大厅频道 `ratlab.lobby.3`。加载 Advanced 的一端还须报告 `ratlab.advanced.v37`，Maps 两端另核对 `ratlab.rooms.7.0.0.37`。Missing 客机只报告大厅频道。按实际注册的配置项核对 Advanced 103 个键、QoL 3 个键和 Rooms 5 个键。四插件共 106 个，六插件共 111 个，缺件客机为 0。同版本号的早期构建仍可能有不同内容，核对插件时以当批归档和 DLL 摘要为准。
 
 探针通过原生输入查询提供单帧 F8。房主进入 LobbySettingsScreen，客机进入 PauseScreen 并隐藏原生的开始游戏菜单。用原生按钮的鼠标进入、按下、松开及离开事件翻页。检查名单的姓名、自己标记、版本、匹配或缺少信息。在模块详情中切换两名玩家，核对每项版本。缺件时需分别显示 advanced 和 qol 缺失。
 
@@ -37,6 +37,8 @@ Windows x64 专用。在同一台机器上打开一主一客两个隔离副本�
 装有 Advanced 的一端核对 `[Rats] Wisp` 默认开启，`[Match] PoisonAlarm`、`GoalPriority` 默认关闭，`RandomPhone`、`ExpandedGoals`、`GoalOvens`、`GoalToilets` 和 `GoalHeist` 默认开启。另核对幽影鼠的职业编号为 13，职责为游侠。房主预设关闭幽影鼠、开启随机电话号码，客机预设相反。英文客机应显示房主的 Wisp 关闭、Random phone number 开启，本地预设保持不变。
 
 主客机的旧预设写入 `GoalDoors`、`GoalCandles`、`GoalPour`、`GoalSinks`、`Puzzles`、`ShuffleCables`、`BottleWeight`、`SafeSum` 八项真值。检查这些键均未绑定，保存后原值仍保留。
+
+侦察员和通灵师的回充等待均可设为 0～60 秒。房主使用默认值 6 秒和 0 秒，客机本地分别预设 12 秒和 10 秒。两端进入职业详情后应显示房主的值。房主另有“应用本版平衡（11 项）”按钮，范围包括侦察回充等待。探针只检查按钮和范围说明，不执行重置。
 
 “职业对抗”中检查全员职业、技能鼠上限、鼠夹与受伤、毒饵警报及老鼠职业、厨师流派、厨师通用三个分类。“鼠夹与受伤”沿用 `[Match] Traps`，房主预设关，客机预设开。英文客机应看到 Traps & injuries 关闭，缺件客机应看到房主中文标题和 Off。两端均须完整显示走满 12 米恢复和队友治疗的说明。切换毒饵警报不得联动此项。
 
@@ -84,7 +86,7 @@ BepInEx 首次绑定时会补全配置。以绑定完成后的主菜单为起点
 
 两个进程正常退出后自动执行[证据检查](Check-LobbyEvidence.ps1)。保留同一轮代号下的 Unity 日志、设置快照、配置指纹、标记和预览。跨端文件只用于协调步骤、记录时间及比对结果，实际设置与成员信息由 NGO 传送。
 
-单独复核时传入副本目录和本轮代号。[词表读取脚本](LobbyLabels.ps1)按清单验证探针 SHA-256 后，直接从 DLL 的资源段读取该批次词表，不执行插件代码。若只复制了日志和证据文件，另传 -PluginVersion 0.0.36，并在与该批次相同的源码修订上运行，以便读取对应词表。
+单独复核时传入副本目录和本轮代号。[词表读取脚本](LobbyLabels.ps1)按清单验证探针 SHA-256 后，直接从 DLL 的资源段读取该批次词表，不执行插件代码。若只复制了日志和证据文件，另传 -PluginVersion 0.0.37，并在与该批次相同的源码修订上运行，以便读取对应词表。
 
 ~~~powershell
 ./tests/RatLab.LobbyPair/Check-LobbyEvidence.ps1 -Destination ./.artifacts/lobby -Token <本轮代号>

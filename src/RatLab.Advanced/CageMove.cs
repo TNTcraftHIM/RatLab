@@ -31,6 +31,7 @@ internal static class CageMove
     public static void Reset()
     {
         _aim = default;
+        CageHint.Observe(null, null);
         LastSite = 0;
         ReadyAt.Clear();
     }
@@ -48,24 +49,44 @@ internal static class CageMove
     {
         var (actor, door, frame) = _aim;
         _aim = default;
-        if (actor == chef && frame == Time.frameCount && chef.PossibleInteractables.Count == 0 &&
-            door && door.isActiveAndEnabled && door.CanBeInteractedBy(chef))
+        if (actor != chef || frame != Time.frameCount || !door || !door.isActiveAndEnabled)
+            return;
+        if (chef.PossibleInteractables.Count == 0 && door.CanBeInteractedBy(chef))
             chef.PossibleInteractables.Add(door);
+        else if (chef.HeldObject)
+            CageHint.Observe(chef, "cage.hands");
     }
 
-    private static bool Available(TrapRatInteractable cage, ChefController chef) =>
-        cage && cage.IsSpawned && !chef.IsHoldingItem && !cage.CageDoorInteractable.IsOpenVar.Value &&
-        Distance(chef) <= Balance.CageMoveReach && cage.GetRatReport().CaughtCount == 0 &&
-        !GameManager.instance.ChefControllers.Exists(c => c && c.HeldRat);
+    private static bool Available(TrapRatInteractable cage, ChefController chef, out string reason)
+    {
+        reason = null;
+        if (!cage || !cage.IsSpawned)
+            return false;
+        reason = chef.IsHoldingItem ? "cage.hands" :
+            cage.CageDoorInteractable.IsOpenVar.Value ? "cage.open" :
+            !(Distance(chef) <= Balance.CageMoveReach) ? "cage.closer" :
+            cage.GetRatReport().CaughtCount != 0 ? "cage.occupied" :
+            GameManager.instance.ChefControllers.Exists(c => c && c.HeldRat) ? "cage.hands" : null;
+        return reason == null;
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(CageDoorInteractable), nameof(CageDoorInteractable.CanBeInteractedBy))]
     private static void Offer(CageDoorInteractable __instance, PlayerController po, ref bool __result)
     {
-        if (__result || po is not ChefController chef || !LocalView.CanMoveCage(chef))
+        if (__result || po is not ChefController chef || !chef.IsControlled)
             return;
         var cage = GameManager.instance.RatCage;
-        __result = cage && cage.CageDoorInteractable == __instance &&
-            (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == chef) && Available(cage, chef);
+        if (!cage || cage.CageDoorInteractable != __instance)
+            return;
+        string reason = null;
+        if (LocalView.CanMoveCage(chef))
+        {
+            if (__instance.IsTimingVar.Value && __instance.InteractingPlayer != chef)
+                reason = "cage.busy";
+            else
+                __result = Available(cage, chef, out reason);
+        }
+        CageHint.Observe(chef, reason);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(CageDoorInteractable), nameof(CageDoorInteractable.GetText))]
@@ -114,7 +135,7 @@ internal static class CageMove
         var game = GameManager.instance;
         var cage = game.RatCage;
         if (Remaining(chef.OwnerClientId) != 0 || Cloak.IsActive(chef) ||
-            !Available(cage, chef) || cage.CageDoorInteractable.IsTimingVar.Value)
+            !Available(cage, chef, out _) || cage.CageDoorInteractable.IsTimingVar.Value)
             return false;
 
         var spots = Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None)

@@ -64,6 +64,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "重排时隐藏并停用桌间隔断，保留开洞设置", "职业和任务数按房主设置", "长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "鼠夹与受伤", "63 项技能参数", "共 64 项参数", "厨师通用", "短局", "七种流派默认全开", "十种鼠职默认全开",
+      "半角 2° 内且偏离准星射线不超过 0.22 米", "不能隔墙选人", "开枪仍需精确瞄准",
+      "三次失误判负或超时，只有原放逐者能看到回场点", "标记固定 3 秒，不跟踪鼠，也不造成眩晕", "通关或取消不提示",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
       "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
@@ -76,7 +78,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
       "连按两次 F 挣扎，无法挣脱", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
-      "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "最后一次结束后等 10 秒才开始回充，每 3 秒补 1 秒",
+      "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒",
+      "最后一次收起 6 秒后开始回充，每 6 秒补 1 秒", "耗尽后等 15 秒可再开", "侦察回充等待", "回充中",
       "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
       "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼叼着的东西留在原地",
       "默认同一次被抱按满 10 次（5 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
@@ -102,12 +105,12 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "所有视角都能看到鼠身和帽子变淡，包括队友", "没有合格目标时，按 F 仍是原版挑衅"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
-      /应用本版平衡」只重置(?:指定)? 10 项/, /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
+      /应用本版平衡」只重置(?:指定)? 11 项/, /机器厨师巡逻追鼠[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
     const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
     assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
-    assert.doesNotMatch(text, /离体冷却 10 秒|结束后冷却 10 秒，再每 3 秒回充|1\.[28] 秒显形|只有厨师看到鼠身和帽子变淡|进出隐身移动倍率 20%|详情仅有说明|详情只有说明|固定 8 秒冷却|稻草人|机器厨师不能移动|机器厨师原地守望|对准一枚可见脚印再按一次|按 6 接手厨师/);
+    assert.doesNotMatch(text, /离体冷却 10 秒|结束后冷却 10 秒，再每 3 秒回充|等 10 秒才开始回充|收起 12 秒后开始回充|1\.[28] 秒显形|只有厨师看到鼠身和帽子变淡|进出隐身移动倍率 20%|详情仅有说明|详情只有说明|固定 8 秒冷却|稻草人|机器厨师不能移动|机器厨师原地守望|对准一枚可见脚印再按一次|按 6 接手厨师/);
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
     assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[二两四五六]项都关只抽原版|默认选中 3\/[56] 项|\b0–9\b|五种扩建/);
     assert.doesNotMatch(text, /厨房门留缝|两桌吹烛|别让这杯溢了|两边放水|电脑题型混排|咬线换位|酒瓶重量变化|保险箱缺位提示|任务内容/);
@@ -121,7 +124,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "三项都关只抽原版", "七种流派默认全开",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
-  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
+  for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
     "GunRecallCd", "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
   for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 31 项参数", "17 个职业页都能调参数", "共 111 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
@@ -149,6 +152,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("  fightertugs "), /房间规则 → 职业与任务 → 职业对抗 → 老鼠职业 → 格斗家 → 挣脱所需按键（次）/);
   assert.match(search("报警前等待"), /厨师流派 → 守望者 → 报警前等待（秒）.*WatchTenths/);
   assert.match(search("ScoutRest"), /老鼠职业 → 侦察员 → 侦察回充等待（秒）/);
+  assert.match(search("SpiritRest"), /老鼠职业 → 通灵师 → 离体回充等待（秒）/);
   assert.match(search("SixDecoyTenths"), /老鼠职业 → 欺诈师 → 分身时长（秒）/);
   assert.match(search("SixDecoyBoostSeconds"), /老鼠职业 → 欺诈师 → 冲刺加速时长（秒）/);
   assert.match(search("追猎者 时长"), /厨师流派 → 追猎者 → 追猎时长（秒）.*HuntSeconds/);
@@ -236,7 +240,11 @@ test("role and task cards follow the independent switches and keep their stock r
   const puppet = ideas.find(row => row.name === "傀儡师");
   assert.match(puppet.play, /伪装成功后.*钻鼠洞.*躲进碗里.*揭碗后伪装仍在/);
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
-  assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*不吸附.*不穿墙.*才开始冷却.*10 秒内最多 3 发/);
+  const exiler = ideas.find(row => row.name === "放逐者");
+  for (const role of [gunslinger, exiler])
+    assert.match(role.play, /优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
+  assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*通关或取消不提示/);
+  assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*开枪仍需精确瞄准.*才开始冷却.*10 秒内最多 3 发/);
   assert.match(gunslinger.counter, /活着回各自原地.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Roles &amp; Tasks.*Versus Roles.*Gunslinger.*Chef Styles/);
@@ -440,7 +448,8 @@ test("zero effect is zero even if used, a paid miss is not a rejected cast", () 
   assert.deepEqual(points("mole.report").slice(-2), [0, 0]);
   assert.deepEqual(find("mole.report").cases.slice(-2).map(c => c.used), [true, false]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
-  assert.deepEqual(points("scout.scan"), [9, 7, 6, 0]);
+  assert.deepEqual(points("scout.scan"), [10, 8, 7, 0]);
+  assert.deepEqual(points("medium.project"), [9, 9, 9, 9, 0]);
 });
 
 test("fading changes appearance once and a bait alert is a single fixed point", () => {
@@ -530,10 +539,10 @@ test("six decoys count once and scout vigilance is independent of active scan", 
   const scout = structuredClone(actor("scout"));
   const [scan, alert] = scout.moves;
   assert.deepEqual(points("scout.alert"), [4, 0, 0]);
-  assert.equal(Budget.peak(model, scout), 9);
+  assert.equal(Budget.peak(model, scout), 10);
   Budget.adjust(scout, alert, "F", 0);
-  assert.equal(scan.budget.F, 1);
-  assert.equal(Budget.peak(model, scout), 9);
+  assert.equal(scan.budget.F, 2);
+  assert.equal(Budget.peak(model, scout), 10);
 });
 
 test("a teammate takes the grab, only a corpse prevents a live capture", () => {
@@ -694,6 +703,27 @@ test("the full price and condition grid agrees with a sorted reference, includin
   }
   assert.ok(inputs && removals);
   t.diagnostic(inputs + " inputs, " + removals + " single-result removals");
+});
+
+test("both reserve actions export the current waiting times, budgets and ceilings", () => {
+  const [head, ...rows] = Budget.table(model, [actor("scout"), actor("medium")]);
+  const csv = Budget.csv([head, ...rows]);
+  for (const [action, peak, reason, cost] of [
+    ["scout.scan", 10, "6 + 1.5 × 6 = 15 秒", "收起 6 秒后开始回充"],
+    ["medium.project", 9, "0 + 4 × 3 = 12 秒", "回充等待默认 0 秒"]
+  ]) {
+    const scenarios = rows.filter(row => row[head.indexOf("动作 ID")] === action);
+    assert.equal(scenarios.length, find(action).cases.length);
+    for (const row of scenarios) {
+      assert.equal(row[head.indexOf("使用机会")], 2);
+      assert.equal(row[head.indexOf("角色上限")], peak);
+      assert.ok(row[head.indexOf("归并理由")].includes(reason));
+      assert.ok(row[head.indexOf("代价")].includes(cost));
+    }
+    assert.ok(csv.includes(reason) && csv.includes(cost));
+  }
+  const ledger = Budget.csv(Budget.atomTable(model, [actor("scout"), actor("medium")]));
+  assert.ok(ledger.includes("每 6 秒补 1 秒") && ledger.includes("回充等待默认 0 秒"));
 });
 
 test("every branch exports its own operation, score, cost state and actor cap", () => {

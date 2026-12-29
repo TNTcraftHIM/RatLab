@@ -115,7 +115,7 @@ public partial class SessionTests : IDisposable
         byte[] defaults =
         {
             30, 3, 35, 30, 45, 4, 10, 18, 6,
-            4, 12, 6, 16, 10, 3, 90, 20, 15,
+            4, 6, 6, 16, 0, 3, 90, 20, 15,
             30, 26, 22, 10, 5, 15, 5, 20, 60,
             8, 25, 30, 25, 45, 5, 10, 20, 20, 25, 15,
             8, 15, 15, 65, 30, 10, 3, 30, 30, 20, 10, 15,
@@ -314,6 +314,8 @@ public partial class SessionTests : IDisposable
         Bus.Inject(7, Encode(epoch, Entered));
         Session.Emit(cast);
         Session.Emit(cast, 7);
+        Session.Emit(cast with { Kind = EffectKind.ExileFailed }, 0);
+        Session.Emit(cast with { Kind = EffectKind.ExileFailed }, 7);
         Assert.Empty(Plugin.ActionRequests);
         Assert.Empty(Plugin.ChoiceRequests);
         Assert.Empty(Plugin.AimedRequests);
@@ -723,6 +725,8 @@ public partial class SessionTests : IDisposable
             FighterTugs = 8,
             GlideDescentTenths = 12,
             Scout = 5,
+            ScoutRest = 0,
+            SpiritRest = 60,
             SpiritRecharge = 6,
             SwapCost = 20,
             ChefCd = 35,
@@ -802,6 +806,8 @@ public partial class SessionTests : IDisposable
         Assert.Equal(frame.RotationAt, BitConverter.ToDouble(sent.Bytes, 141));
         Assert.Equal(tuning.TricksterCd, sent.Bytes[149]);
         Assert.Equal(tuning.FighterTugs, sent.Bytes[155]);
+        Assert.Equal(0, sent.Bytes[159]);
+        Assert.Equal(60, sent.Bytes[162]);
         Assert.Equal(tuning.Scarecrow, sent.Bytes[170]);
         Assert.Equal(tuning.CageCd, sent.Bytes[175]);
         Assert.Equal(tuning.RecallWindupTenths, sent.Bytes[176]);
@@ -1142,6 +1148,9 @@ public partial class SessionTests : IDisposable
             Match with { Energy = -.01f }, Match with { Energy = float.NaN },
             Match with { Energy = float.PositiveInfinity }, Match with { TrapMeters = -2 },
             Match with { Wait = -.01f }, Match with { Wait = float.NaN }, Match with { Wait = float.PositiveInfinity },
+            Match with { Cooldown = -.01f }, Match with { Cooldown = float.NaN },
+            Match with { Job = Job.Scout, Cooldown = float.PositiveInfinity },
+            Match with { Job = Job.Medium, Cooldown = float.NegativeInfinity },
             Match with { EscapeLock = -.01f }, Match with { EscapeLock = float.NaN }, Match with { EscapeLock = float.PositiveInfinity },
             Match with { Job = Job.Wildcard }, Match with { Job = (Job)14 },
             Match with { WispActorPlusOne = Match.Actor + 1 }, Match with { Job = Job.Wisp, WispActorPlusOne = 1 },
@@ -2206,6 +2215,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v32");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v34");
+        Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v35");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v330");
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
@@ -2221,6 +2231,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v32");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v34");
+        Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v35");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v330");
         Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Match, Assert.Single(LocalView.Received));
@@ -2428,7 +2439,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)20 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)21, Yaw = 0 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

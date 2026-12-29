@@ -69,6 +69,8 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $seconds = if ($isHost) { 13 } else { 6 }
     $presses = if ($isHost) { 10 } else { 6 }
     $recall = if ($isHost) { 90 } else { 30 }
+    $scanRest = if ($isHost) { 6 } else { 12 }
+    $spiritRest = if ($isHost) { 0 } else { 10 }
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
         $settings['Match/RandomPhone'] -ne "$isHost" -or
@@ -80,6 +82,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
         $settings['Skills/GunRecallCd'] -ne "$recall" -or
+        $settings['Skills/ScoutRest'] -ne "$scanRest" -or $settings['Skills/SpiritRest'] -ne "$spiritRest" -or
         $room['Room/Players'] -ne "$seats") {
         throw "Unexpected settings in $Subdir. Prepare a fresh label if a previous run stopped during a switch."
     }

@@ -56,8 +56,9 @@ action.analyze	分析脚印	Analyze track
 action.duel	发起决斗	Duel
 action.gun-recall	召回枪	Recall gun
 action.exile	放逐	Banish
-exile.aim	对准能自由行动的真人鼠  ·  没选中就不进冷却	Aim at a free rat player. No target, no cooldown.
+exile.aim	准星靠近能自由行动的真人鼠  ·  没选中就不进冷却	Aim near a free rat player. No target, no cooldown.
 exile.active	已有一只鼠被放逐，等它回来再用	One rat is away. Wait for them to return.
+exile.failed	闯关失败，鼠已回场	The rat failed the trial and is back.
 exile.rope	跳缝 {0}/{1}    失误 {2}/{3}    剩 {4} 秒	Gap Jump {0}/{1}    Hits {2}/{3}    {4}s left
 exile.jump	按 {0} 跳跃，穿过上下两根绳之间的空隙	Press {0} to jump through the gap between the two ropes.
 orders.card-group	第 {0}/{1} 组	Set {0}/{1}
@@ -73,10 +74,10 @@ orders.card-mistakes	失误 {0}/{1}  ·  每次扣 {2}% 饱食度  ·  超时算
 orders.card-return	挑战结束，等待回场	Done · Waiting to return
 duel.equip	空手才能召回枪，持枪才能决斗	Free your hands to recall the gun. Hold it to duel.
 duel.recall	只能召回没人拿着的枪  ·  独立冷却 {0} 秒	Recall the gun if no one holds it  ·  Separate {0}s cooldown
-duel.aim	空枪也能决斗  ·  对准真人鼠，没选中就不进冷却	Aim at a rat player. Empty guns work. No target, no cooldown.
+duel.aim	准星靠近真人鼠就能挑战  ·  空枪也行，没选中就不进冷却	Aim near a rat player to duel. Empty guns work. No target, no cooldown.
 duel.miss	没选中鼠，技能仍可用	No target. Your skill is still ready.
 duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo {1}
-duel.shoot	按 {0} 开枪，打中一次就赢	Press {0} to shoot. One hit wins.
+duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
 duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
 duel.wait	等待决斗结果	Waiting for the result
 duel.back	已回到原地	Back in the restaurant
@@ -150,6 +151,12 @@ breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
+cage.cooldown	搬笼冷却 {0} 秒	Cage move cooldown {0}s
+cage.hands	空手才能搬笼	Free your hands to move the cage.
+cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty cages can move.
+cage.open	等笼门关好再搬	Wait for the cage door to close.
+cage.busy	有人在开笼，暂时不能搬	Someone is opening the cage. Wait to move it.
+cage.closer	再靠近一点才能搬笼	Move closer to the cage.
 listen.heard	听见脚步了！再敲可定身	Footsteps! Strike again to root.
 listen.miss	没找到鼠	No rats found.
 listen.detected	脚步暴露！停下也躲不过第二声	The chef heard you! Stopping won't block the next strike.
@@ -215,7 +222,10 @@ scout.active	每次至少用 1.5 秒，收回后还剩 1.5 秒就能再开	Each 
 trickster.active	冲刺加速 +{0}%	Sprint acceleration +{0}%
 fighter.active	冲刺不耗体力	Sprinting costs no stamina.
 fighter.shared	爆发与挣脱共用 {0} 秒冷却	Burst and Escape share a {0}s cooldown.
-meter.wait	{0} 秒后可用	Ready in {0}s.
+meter.recharge	现在可用  ·  {0} 秒后回充	Ready now  ·  Recharge starts in {0}s
+meter.recharging	现在可用  ·  回充中	Ready now  ·  Recharging
+meter.recharge-wait	{0} 秒后回充  ·  还需 {1} 秒可用	Recharge starts in {0}s  ·  Ready in {1}s
+meter.wait	回充中  ·  还需 {0} 秒可用	Recharging  ·  Ready in {0}s
 wildcard.idle	空档  ·  暂时没有技能	No ability until the next switch.
 fighter.immune	这位厨师暂时免疫挣脱	You can't break free from this chef yet.
 fighter.ready	冲刺 {0} 秒不耗体力  ·  被抓后连按可挣脱	Sprint at no cost for {0}s. Tap repeatedly to break free if caught.

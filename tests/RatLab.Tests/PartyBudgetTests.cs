@@ -20,7 +20,8 @@ public class PartyBudgetTests
         Assert.NotNull(source);
         using var reader = new StreamReader(source);
         Assert.NotNull(reader.ReadLine());
-        var defaults = Tuning.Defaults;
+        // 这份历史样本按 v25 的 12 秒等待与当时提出的 8 秒等待比较。
+        var defaults = Tuning.Defaults with { ScoutRest = 12 };
         static bool HistoricalRole(Job job) => job != Job.Wisp;
         var defaultRoles = JobDraw.Roles.Where(HistoricalRole).ToArray();
         var random = new Random(2323);

@@ -13,9 +13,27 @@ internal sealed class ScoutAlert : Graphic
     private static ScoutAlert _glow;
     private static Edge _edge;
     private static float _alpha, _start, _lastSeen, _fadeFrom;
+    private static GameScreen _screen;
+    private static RatController _rat;
+    private static ChefController _chef;
+    private static long _sample = -1;
+    private static bool _visible;
+    private static Vector3 _offset;
 
     internal static void Hide()
     {
+        _screen = null;
+        _rat = null;
+        _chef = null;
+        _sample = -1;
+        _visible = false;
+        ClearGlow();
+    }
+
+    private static void ClearGlow()
+    {
+        if (_edge == Edge.None)
+            return;
         _alpha = 0f;
         _edge = Edge.None;
         HudArt.Visible(_glow, false);
@@ -25,7 +43,8 @@ internal sealed class ScoutAlert : Graphic
     {
         var rig = GameCamera.instance;
         if (!rat || !rat.IsOwner || !rat.CharacterController || inCage || rat.IsStunnedOrDead() ||
-            !RatStatus.Free(rat) || !rig || rig.InFreeModeOrEndOfGame || !rig.Cam || !rig.Cam.isActiveAndEnabled)
+            rat.IsHeldByChef || rat.EnteredObject || Duel.Contains(rat) ||
+            !rig || rig.InFreeModeOrEndOfGame || !rig.Cam || !rig.Cam.isActiveAndEnabled)
         {
             Hide();
             return;
@@ -40,27 +59,49 @@ internal sealed class ScoutAlert : Graphic
             return;
         }
 
+        // 换屏或换人立即重查。只限制物理查询，本机转镜头和明暗过渡仍逐帧更新。
+        if (_screen != screen || _rat != rat || _chef != chef)
+        {
+            Hide();
+            _screen = screen;
+            _rat = rat;
+            _chef = chef;
+        }
+        long sample = (long)(Time.unscaledTimeAsDouble * 30d);
+        if (_sample != sample)
+        {
+            _sample = sample;
+            _visible = Visible(rat, chef, rig);
+            // GetCurrentTeleport 会遍历鼠身附近的碰撞体。只有要亮起或正在淡出时才需确认。
+            if ((_visible || _alpha > 0f) && rat.GetCurrentTeleport())
+            {
+                _visible = false;
+                ClearGlow();
+                return;
+            }
+            if (_visible)
+                _offset = chef.CameraPositionTransform.position - rat.CharacterController.transform.position;
+        }
+
         float now = Time.unscaledTime;
-        if (Visible(rat, chef, rig))
+        if (_visible)
         {
             // 初次暴露时短促亮起，持续被看见时保留微光。掩体边缘短暂断视不反复闪烁。
             if (_alpha == 0f)
                 _start = now;
             float target = Mathf.SmoothStep(.62f, .26f, (now - _start - .09f) / .38f);
-            _alpha = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * 7f);
+            _fadeFrom = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * 7f);
             _lastSeen = now;
-            _fadeFrom = _alpha;
-            var offset = chef.CameraPositionTransform.position - rat.CharacterController.transform.position;
-            Show(screen, Direction(rig.Cam.transform.right, offset));
+            Show(screen, Direction(rig.Cam.transform.right, _offset), _fadeFrom);
         }
         else if (_alpha > 0f)
         {
             // 淡出只沿用断视前的方向，不能随墙后的厨师移动。
-            _alpha = Mathf.SmoothStep(_fadeFrom, 0f, (now - _lastSeen) / .25f);
-            if (_alpha > 0f)
-                Show(screen, _edge);
+            float alpha = Mathf.SmoothStep(_fadeFrom, 0f, (now - _lastSeen) / .25f);
+            if (alpha > 0f)
+                Show(screen, _edge, alpha);
             else
-                Hide();
+                ClearGlow();
         }
     }
 
@@ -68,14 +109,11 @@ internal sealed class ScoutAlert : Graphic
     private static bool Visible(RatController rat, ChefController chef, GameCamera rig)
     {
         var eye = chef.CameraPositionTransform.position;
-        var hiding = rat.HideInObjectHelper;
-        if (hiding && hiding.IsInObject && !hiding.VisibleToCamera(eye))
-            return false;
         int mask = Scenery | chef.Bot.VisibilityMask | rat.VisibilityCheckMask;
-        if (Physics.CheckSphere(eye, .01f, mask, QueryTriggerInteraction.Ignore))
-            return false;
         var inverse = Quaternion.Inverse(chef.CameraPositionTransform.rotation);
         float height = Mathf.Tan(rig.ChefFov * Mathf.Deg2Rad * .5f);
+        float near = rig.Cam.nearClipPlane, far = rig.Cam.farClipPlane;
+        bool checkedEye = false;
         int count = 0;
         foreach (var point in rat.VisibilityCheckPoints)
         {
@@ -83,11 +121,18 @@ internal sealed class ScoutAlert : Graphic
                 continue;
             var position = point.position;
             var local = inverse * (position - eye);
-            if (!MoleView.OnScreen(local.x, local.y, local.z, rig.Cam.nearClipPlane, rig.Cam.farClipPlane,
-                    height, ChefBot.BotAspect) ||
-                Physics.Linecast(eye, position, out _, mask, QueryTriggerInteraction.Ignore))
+            if (!MoleView.OnScreen(local.x, local.y, local.z, near, far, height, ChefBot.BotAspect))
                 continue;
-            if (++count == 2)
+            // 背向时无需查询遮挡。眼位和藏身物对这一批可见点只检查一次。
+            if (!checkedEye)
+            {
+                var hiding = rat.HideInObjectHelper;
+                if ((hiding && hiding.IsInObject && !hiding.VisibleToCamera(eye)) ||
+                    Physics.CheckSphere(eye, .01f, mask, QueryTriggerInteraction.Ignore))
+                    return false;
+                checkedEye = true;
+            }
+            if (!Physics.Linecast(eye, position, out _, mask, QueryTriggerInteraction.Ignore) && ++count == 2)
                 return true;
         }
         return false;
@@ -104,7 +149,7 @@ internal sealed class ScoutAlert : Graphic
         return z >= 0f ? Edge.Top : Edge.Bottom;
     }
 
-    private static void Show(GameScreen screen, Edge edge)
+    private static void Show(GameScreen screen, Edge edge, float alpha)
     {
         if (!_glow || _glow.transform.parent != screen.transform)
         {
@@ -116,13 +161,16 @@ internal sealed class ScoutAlert : Graphic
             _glow = rect.gameObject.AddComponent<ScoutAlert>();
             _glow.raycastTarget = false;
         }
+        else if (_edge == edge && _alpha == alpha)
+            return;
         HudArt.Visible(_glow, true);
         if (_edge != edge)
         {
             _edge = edge;
             _glow.SetVerticesDirty();
         }
-        _glow.canvasRenderer.SetAlpha(_alpha);
+        _alpha = alpha;
+        _glow.canvasRenderer.SetAlpha(alpha);
     }
 
     // 单条渐隐色带。只有换边或画布改尺寸才重绘网格，淡入淡出只改原生 CanvasRenderer。

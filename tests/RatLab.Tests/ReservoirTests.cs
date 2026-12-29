@@ -3,6 +3,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class ReservoirTests
 {
     private static Reservoir NewMeter() => new(capacity: 4f, minStart: 1f, minSpend: 0.5f,
@@ -12,21 +13,23 @@ public class ReservoirTests
     [InlineData(0f, 2.5f, 0f)]
     [InlineData(1.5f, 2.5f, 0f)]
     [InlineData(2.5f, 1.5f, 0f)]
-    [InlineData(2.625f, 1.375f, 12.75f)]
-    [InlineData(3f, 1f, 15f)]
-    [InlineData(4f, 0f, 21f)]
-    [InlineData(6f, 0f, 21f)]
+    [InlineData(2.625f, 1.375f, 6.75f)]
+    [InlineData(3f, 1f, 9f)]
+    [InlineData(4f, 0f, 15f)]
+    [InlineData(6f, 0f, 15f)]
     public void ScoutReadinessDependsOnReserveAtRelease(float duration, float left, float wait)
     {
         var meter = Reservoir.Scout();
         Assert.True(meter.Begin(0));
         Assert.True(meter.End(duration));
         Assert.Equal(left, meter.Left(duration));
-        Assert.Equal(12f, meter.Cooldown(duration));
+        Assert.Equal(6f, meter.Cooldown(duration));
         Assert.Equal(wait, meter.Wait(duration));
         Assert.Equal(wait == 0, meter.CanStart(duration));
-        Assert.Equal(left, meter.Left(duration + 12));
-        Assert.Equal(4f, meter.Left(duration + 36));
+        Assert.Equal(left, meter.Left(duration + 6));
+        Assert.Equal(4f, meter.Left(duration + 30));
+        if (wait > 0)
+            Assert.False(meter.Begin(duration + wait - .001f));
         Assert.True(meter.Begin(duration + wait));
         Assert.Equal(System.Math.Max(left, 1.5f), meter.Left(duration + wait));
     }
@@ -61,35 +64,42 @@ public class ReservoirTests
         Assert.True(scout.CanStart(.5f));
         Assert.True(spirit.CanStart(.5f));
         Assert.Equal(0f, spirit.Wait(.5f));
-        Assert.Equal(10f, spirit.Cooldown(.5f));
+        Assert.Equal(0f, spirit.Cooldown(.5f));
         Assert.Equal(13, spirit.Left(.5f));
-        Assert.True(spirit.Begin(10.5f));
-        Assert.True(scout.Begin(15.5f));
-        Assert.Equal(3f, scout.Left(15.5f));
-        Assert.True(scout.End(15.75f));
-        Assert.True(scout.Begin(15.75f));
-        Assert.Equal(1.5f, scout.Left(15.75f));
-        Assert.Equal(7.75f, spirit.Left(15.75f));
-        Assert.Equal(4f, Reservoir.Scout().Left(15.75f));
+        Assert.Equal(14f, spirit.Left(3.5f));
+        Assert.Equal(2.5f, scout.Left(3.5f));
+        Assert.True(spirit.Begin(3.5f));
+        Assert.True(scout.Begin(9.5f));
+        Assert.Equal(3f, scout.Left(9.5f));
+        Assert.True(scout.End(9.75f));
+        Assert.True(scout.Begin(9.75f));
+        Assert.Equal(1.5f, scout.Left(9.75f));
+        Assert.Equal(7.75f, spirit.Left(9.75f));
+        Assert.Equal(4f, Reservoir.Scout().Left(9.75f));
     }
 
     [Theory]
     [InlineData(12f, 4f, 0f)]
-    [InlineData(12.25f, 3.75f, 10.75f)]
+    [InlineData(12.25f, 3.75f, .75f)]
+    [InlineData(13f, 3f, 3f)]
+    [InlineData(16f, 0f, 12f)]
     public void SpiritNeedsFourSecondsToRestart(float duration, float left, float wait)
     {
         var spirit = Reservoir.Spirit();
         Assert.True(spirit.Begin(0));
         Assert.True(spirit.End(duration));
         Assert.Equal(left, spirit.Left(duration));
+        Assert.Equal(0f, spirit.Cooldown(duration));
         Assert.Equal(wait, spirit.Wait(duration));
         Assert.Equal(wait == 0, spirit.CanStart(duration));
+        if (wait > 0)
+            Assert.False(spirit.Begin(duration + wait - .001f));
         Assert.True(spirit.Begin(duration + wait));
         Assert.Equal(4f, spirit.Left(duration + wait));
     }
 
     [Fact]
-    public void FullProjectionRestsTenSecondsThenRecoversOneSecondEveryThree()
+    public void FullProjectionImmediatelyStartsRecoveringOneSecondEveryThree()
     {
         var spirit = Reservoir.Spirit();
         Assert.Equal(16f, spirit.Left(0));
@@ -97,15 +107,61 @@ public class ReservoirTests
         Assert.False(spirit.Expired(15.99f));
         Assert.True(spirit.Expired(16));
         Assert.True(spirit.End(16));
-        Assert.Equal(10f, spirit.Cooldown(16));
-        Assert.Equal(22f, spirit.Wait(16));
-        Assert.Equal(0f, spirit.Left(26));
-        Assert.Equal(1f, spirit.Left(29));
-        Assert.False(spirit.Begin(37.99f));
-        Assert.True(spirit.CanStart(38));
-        Assert.Equal(4f, spirit.Left(38));
-        Assert.Equal(16f, spirit.Left(74));
-        Assert.Equal(16f, spirit.Left(77));
+        Assert.Equal(0f, spirit.Cooldown(16));
+        Assert.Equal(12f, spirit.Wait(16));
+        Assert.Equal(0f, spirit.Left(16));
+        Assert.Equal(1f, spirit.Left(19));
+        Assert.False(spirit.Begin(27.99f));
+        Assert.True(spirit.CanStart(28));
+        Assert.Equal(4f, spirit.Left(28));
+        Assert.Equal(16f, spirit.Left(64));
+        Assert.Equal(16f, spirit.Left(67));
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(6, 0)]
+    [InlineData(12, 10)]
+    [InlineData(0, 60)]
+    [InlineData(60, 0)]
+    [InlineData(60, 60)]
+    public void HostDelaysPauseOnlyRefillAndPreserveBothActivationCosts(byte scoutRest, byte spiritRest)
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current = previous with { ScoutRest = scoutRest, SpiritRest = spiritRest };
+            Check(Reservoir.Scout(), scoutRest, 4, 1.5f, 1.5f, 6);
+            Check(Reservoir.Spirit(), spiritRest, 16, 4, 3, 3);
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+
+        static void Check(Reservoir meter, float delay, float capacity, float minimum, float cost, float secondsPerUnit)
+        {
+            const float now = 100;
+            Assert.True(meter.Begin(now));
+            Assert.True(meter.End(now));
+            Assert.Equal(capacity - cost, meter.Left(now));
+            Assert.Equal(delay, meter.Cooldown(now));
+            Assert.Equal(0f, meter.Wait(now));
+            Assert.True(meter.Begin(now));
+            float empty = now + capacity - cost;
+            Assert.True(meter.End(empty));
+            Assert.False(meter.End(empty + .125f));
+            Assert.Equal(delay, meter.Cooldown(empty));
+            Assert.Equal(delay + minimum * secondsPerUnit, meter.Wait(empty));
+            float refill = empty + delay;
+            Assert.Equal(0f, meter.Left(refill));
+            Assert.Equal(0f, meter.Cooldown(refill));
+            Assert.Equal(1f, meter.Left(refill + secondsPerUnit));
+            float ready = refill + minimum * secondsPerUnit;
+            Assert.False(meter.Begin(ready - .001f));
+            Assert.True(meter.Begin(ready));
+            Assert.Equal(minimum, meter.Left(ready));
+        }
     }
 
     [Fact]

@@ -23,6 +23,7 @@ public sealed partial class PairProbe
     private static ShadowCastingMode[] _shadows;
     private static int _actions, _requests, _wireFrames, _wireBits, _wireErrors, _rings;
     private static int _readySent, _readyReceived;
+    private static int _tauntFrame = -1;
     private static int _enter, _exit, _poseBits, _lobbyTraffic;
     private static double _enterAt, _leaveAt;
     private static bool _observing, _firstAccepted;
@@ -37,6 +38,8 @@ public sealed partial class PairProbe
             postfix: Hook(nameof(AfterReceive)));
         harmony.Patch(AccessTools.Method(_session, "RequestAction"), postfix: Hook(nameof(AfterRequest)));
         harmony.Patch(AccessTools.Method(_local, "Draw"), postfix: Hook(nameof(AfterDraw)));
+        harmony.Patch(AccessTools.Method(typeof(InputController), nameof(InputController.GetTauntTriggered)),
+            postfix: Hook(nameof(ScoutInput)));
         InstallSteps(harmony);
     }
 
@@ -72,7 +75,7 @@ public sealed partial class PairProbe
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
-        Require("v36 frame 374 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v36" &&
+        Require("v37 frame 374 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v37" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 374 && Marshal.SizeOf(tuning) == 63 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -83,21 +86,22 @@ public sealed partial class PairProbe
             Offset("TrapMeters") == 250 && Offset("Features") == 254 && Offset("Duel") == 255 &&
             Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 321 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
             Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 && Marshal.OffsetOf(tuning, "WarningTenths").ToInt32() == 22 &&
+            Marshal.OffsetOf(tuning, "ScoutRest").ToInt32() == 10 && Marshal.OffsetOf(tuning, "SpiritRest").ToInt32() == 13 &&
             Marshal.OffsetOf(tuning, "CloakCd").ToInt32() == 38 && Marshal.OffsetOf(tuning, "CloakExitTenths").ToInt32() == 40 &&
             Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 61 &&
             Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 && Offset("GunRecallUntil") == 366 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
             Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature);
-        Require("v36 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+        Require("v37 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v36 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v37 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v36 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v37 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v36 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v37 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -155,6 +159,7 @@ public sealed partial class PairProbe
         byte phase = wire[136];
         int Int(int n) => BitConverter.ToInt32(wire, n);
         bool matches = Int(20) == 1 && Read(f, "Phase").ToString() == "Match" && actor == (ulong)Read(f, "Actor") &&
+            BitConverter.ToDouble(wire, 12) == (double)Read(f, "BoostUntil") && BitConverter.ToSingle(wire, 96) == (float)Read(f, "Energy") &&
             Int(24) == Convert.ToInt32(Read(f, "Job")) && BitConverter.ToSingle(wire, 32) == (float)Read(f, "Wait") &&
             BitConverter.ToSingle(wire, 40) == (float)Read(f, "Cooldown") && Int(100) == Convert.ToInt32(Read(f, "Style")) &&
             Int(104) == (int)Read(f, "Layout") && Int(108) == 0 && Int(108) == (int)Read(f, "Struggle") &&
@@ -181,7 +186,7 @@ public sealed partial class PairProbe
             Check("first frame all 63 tuning bytes", fields.Length == 63 && fields.All(field =>
                 wire[149 + Marshal.OffsetOf(tuning.GetType(), field.Name).ToInt32()] == (byte)field.GetValue(tuning)));
             Log($"first accepted bytes={wire.Length} epoch={epoch} sender={sender} actor={actor} job={Int(24)} style={Int(100)} layout={Int(104)} cloak={phase} " +
-                $"fighterTugs={wire[155]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
+                $"fighterTugs={wire[155]} refillDelay={wire[159]}/{wire[162]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
                 $"hunt={wire[184]}/{wire[185]}/{wire[186]} cloakTuning={wire[187]}/{wire[188]}/{wire[189]}/{wire[190]}/{wire[191]} " +
                 $"duel={wire[192]}/{wire[193]}/{wire[194]} exile={wire[195]}/{wire[196]} wisp={wire[197]}/{wire[198]} " +
                 $"mole={wire[199]}/{wire[200]}/{wire[201]} warning={wire[171]} listen={wire[202]}/{wire[203]}/{wire[204]}/{wire[205]}/{wire[206]} " +
@@ -264,6 +269,7 @@ public sealed partial class PairProbe
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
             (byte)Read(tuning, "FighterTugs") == 12 &&
+            (byte)Read(tuning, "ScoutRest") == 6 && (byte)Read(tuning, "SpiritRest") == 0 &&
             (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 25 &&
             (byte)Read(tuning, "ListenRootTenths") == 12 && (byte)Read(tuning, "GunRecallCd") == 137 &&
             (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
@@ -368,8 +374,38 @@ public sealed partial class PairProbe
         throw new InvalidOperationException("missing restaurant floor");
     }
 
+    private static void ScoutInput(ref bool __result) => __result |= !_stopped && Time.frameCount == _tauntFrame;
+
+    // In round two the guest is the scout. Exercise the native taunt twice before cloak measurements.
+    private static IEnumerable<Func<bool>> CheckScanDelay()
+    {
+        bool Scanning() => (double)Read(State, "BoostUntil") > 0;
+        float DelayLeft() => (float)Read(State, "Cooldown");
+        float Energy() => (float)Read(State, "Energy");
+        Require("full scout reserve before first scan", !Scanning() && Energy() == 4 && DelayLeft() == 0);
+        _tauntFrame = Time.frameCount + 1;
+        yield return Until("guest scan active", Scanning, 4);
+        Require("no refill countdown while scanning", DelayLeft() == 0);
+        _tauntFrame = Time.frameCount + 1;
+        yield return Until("guest scan closed", () => !Scanning(), 4);
+        float left = Energy(), first = DelayLeft();
+        Require("reserve permits reuse before refill", left is >= 1.5f and <= 2.5f && (float)Read(State, "Wait") == 0 &&
+            first is > 0 and <= 6);
+        yield return Until("next refill countdown frame", () => DelayLeft() < first, 4);
+        Require("refill delay decreases without spending reserve", !Scanning() && DelayLeft() > 0 &&
+            (float)Read(State, "Wait") == 0 && Energy() == left);
+        Log($"scan reserveUs={Micros(left)} waitUs={Micros((float)Read(State, "Wait"))} delayUs={Micros(first)} laterUs={Micros(DelayLeft())}");
+    }
+
     private static IEnumerable<Func<bool>> Exercise()
     {
+        if (_round == 2)
+        {
+            if (!Host)
+                foreach (var wait in CheckScanDelay())
+                    yield return wait;
+            yield return Gate("scan-complete");
+        }
         // Only move the locally owned actor. Keep the rat inside the native footstep shake radius.
         var cook = Floor(-11.24f, -3.92f);
         var mouse = Floor(-8.1f, -4.58f);

@@ -193,6 +193,10 @@ internal static partial class Scenarios
         foreach (var style in JobDraw.Styles)
             CheckPair("style." + style.ToString().ToLowerInvariant());
         CheckPair("job.none");
+        Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
+            new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
+                hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
+            "each cage denial and the remaining move cooldown use the recipient's language");
         CheckPair("job.mole");
         CheckPair("style.none");
         // Wildcard borrows the current skill's action, or job.gap, and supplies its own tip.
@@ -206,6 +210,16 @@ internal static partial class Scenarios
         Require(duel.Contains(chinese ? "16 秒" : "16s") && duel.Contains(chinese ? "5 发" : "ammo 5") &&
             !duel.Contains("[Use]"), "the Gunslinger sees the duel duration and separate ammunition before shooting");
         var exile = intro.Format("style.exile.tip", null, null, 13);
+        string near = chinese ? "准星靠近" : "Aim near";
+        Require(hud["duel.aim"].Contains(near) && hud["exile.aim"].Contains(near) && duel.Contains(near) &&
+            intro.Format("style.exile", "[Skill]", null, 42).Contains(near) &&
+            hud.Format("duel.shoot", "[Fire]").Contains(chinese ? "对准鼠按 [Fire]" : "Aim at the rat and press [Fire]"),
+            "the two selection hints allow near aim while actual shooting still requires the center ray");
+        Require(hud["exile.failed"] == (chinese ? "闯关失败，鼠已回场" : "The rat failed the trial and is back.") &&
+            exile.Contains(chinese ? "回场点 3 秒" : "return spot for 3s") &&
+            new TextTable(_advanced.GetType(), "settings").Format("chef.exile-return", 13)
+                .Contains(chinese ? "回场点标记，持续 3 秒" : "return point for 3s"),
+            "the Exiler sees the failed trial notice and a three-second return marker");
         Require(intro.Format("style.exile", "[Skill]", null, 42).Contains(chinese ? "42 秒" : "42s") &&
             exile.Contains(chinese ? "跳缝" : "Gap Jump") && exile.Contains(chinese ? "方向挑战" : "Direction Challenge") &&
             exile.Contains(chinese ? "各半" : "50/50") && exile.Contains("13%") && exile.Contains(chinese ? "3 次" : "3 misses") &&
@@ -278,6 +292,22 @@ internal static partial class Scenarios
             intro.Format("job.medium", "[Taunt]").Contains(chinese ? "4 秒" : "4s") &&
             settings["skill.spirit-rest"].Contains(chinese ? "回充等待" : "refill delay"),
             "the spirit lesson distinguishes minimum spend, restart threshold and refill delay");
+        Require(settings["job.medium"].Contains(chinese ? "0 秒" : "0s delay") &&
+            settings["job.scout"].Contains(chinese ? "0 秒" : "0s delay") &&
+            settings["skill.rebalance"].Contains("11") &&
+            settings["skill.rebalance-scope"].Contains(chinese ? "侦察回充等待" : "scan refill delay"),
+            "both reserve descriptions explain zero delay and the balance action includes the Scout");
+        string ready = chinese ? "现在可用" : "Ready now";
+        string delayed = chinese ? "6 秒后回充" : "Recharge starts in 6s";
+        string refilling = chinese ? "回充中" : "Recharging";
+        Require(hud.Format("meter.recharge", 6).Contains(ready) && hud.Format("meter.recharge", 6).Contains(delayed) &&
+            hud["meter.recharging"].Contains(ready) && hud["meter.recharging"].Contains(refilling),
+            "usable reserve stays explicitly ready both before and during refilling");
+        Require(hud.Format("meter.recharge-wait", 6, 9).Contains(delayed) &&
+            hud.Format("meter.recharge-wait", 6, 9).Contains(chinese ? "还需 9 秒可用" : "Ready in 9s") &&
+            hud.Format("meter.wait", 3).Contains(refilling) &&
+            hud.Format("meter.wait", 3).Contains(chinese ? "还需 3 秒可用" : "Ready in 3s"),
+            "an insufficient reserve distinguishes the delay from the time left until activation");
         Require(settings["job.puppeteer"].Contains("35%") && intro["job.puppeteer.tip"].Contains(chinese ? "2 秒" : "2s") &&
             hud["puppet.caught"].Contains(chinese ? "替身被抓" : "caught your stand-in") &&
             hud.Format("puppet.boost", 1.7).Contains(chinese ? "1.7 秒" : "1.7s") &&
@@ -308,8 +338,13 @@ internal static partial class Scenarios
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
         OpenFeature("Scout");
-        Require(UiProbe.Notes.Contains(settings["job.scout.alert"]) && UiProbe.Steps.Count == 3,
-            "the scout page explains passive visibility while retaining just the three active scan controls");
+        Require(UiProbe.Notes.Contains(settings["job.scout.alert"]) && UiProbe.Steps.Count == 3 &&
+            UiProbe.Steps["Scan refill delay (s)"] == 6 && UiProbe.Steps[settings["skill.scan-refill"]] == 6,
+            "the Scout page separates the six-second delay and six-second refill rate");
+        BackToPage("Rat Roles");
+        OpenFeature("Medium");
+        Require(UiProbe.Steps["Spirit refill delay (s)"] == 0 && UiProbe.Steps[settings["skill.spirit-refill"]] == 3 &&
+            !Draw("Spirit refill delay (s)-"), "the Medium refills immediately by default and cannot select a negative delay");
         BackToPage("Rat Roles");
         OpenFeature("Wisp");
         Require(UiProbe.Steps[settings["skill.wisp-opacity"]] == 10 && UiProbe.Steps[settings["skill.wisp-full"]] == 15 &&

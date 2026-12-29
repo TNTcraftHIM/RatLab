@@ -3,6 +3,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class AbilityTests
 {
     [Fact]
@@ -93,24 +94,25 @@ public class AbilityTests
         Assert.True(meter.End(.1f));
         Assert.Equal(2.5f, meter.Left(.1f));
         Assert.Equal(0f, meter.Wait(.1f));
-        Assert.Equal(12f, meter.Cooldown(.1f));
+        Assert.Equal(6f, meter.Cooldown(.1f));
         Assert.True(meter.Begin(4));
         Assert.False(meter.Begin(4));
         Assert.Equal(2.5f, meter.Left(4));
         Assert.True(meter.End(4.25f));
         Assert.False(meter.End(4.25f));
         Assert.Equal(1f, meter.Left(4.25f));
-        Assert.Equal(15f, meter.Wait(4.25f));
+        Assert.Equal(6f, meter.Cooldown(4.25f));
+        Assert.Equal(9f, meter.Wait(4.25f));
         Assert.False(meter.Begin(4.25f));
-        Assert.Equal(1f, meter.Left(16.25f));
-        Assert.Equal(1.25f, meter.Left(17.75f));
-        Assert.False(meter.Begin(19.249f));
-        Assert.True(meter.Begin(19.25f));
-        Assert.Equal(1.5f, meter.Left(19.25f));
+        Assert.Equal(1f, meter.Left(10.25f));
+        Assert.Equal(1.25f, meter.Left(11.75f));
+        Assert.False(meter.Begin(13.249f));
+        Assert.True(meter.Begin(13.25f));
+        Assert.Equal(1.5f, meter.Left(13.25f));
     }
 
     [Fact]
-    public void FiveQuickReturnsLeaveOneSecondThenWaitTenSecondsAndRechargeForNine()
+    public void FiveQuickReturnsLeaveOneSecondAndTheMissingThreeRechargeInNineSeconds()
     {
         var meter = Reservoir.Spirit();
         for (int i = 0; i < 5; i++)
@@ -120,12 +122,13 @@ public class AbilityTests
             Assert.True(meter.End(start + .5f));
             Assert.Equal(16f - 3f * (i + 1), meter.Left(start + .5f));
         }
-        Assert.Equal(19f, meter.Wait(2.5f));
+        Assert.Equal(0f, meter.Cooldown(2.5f));
+        Assert.Equal(9f, meter.Wait(2.5f));
         Assert.False(meter.Begin(2.5f));
-        Assert.Equal(1f, meter.Left(12.5f));
-        Assert.Equal(9f, meter.Wait(12.5f));
-        Assert.False(meter.Begin(21.49f));
-        Assert.True(meter.Begin(21.5f));
-        Assert.Equal(4f, meter.Left(21.5f));
+        Assert.Equal(2f, meter.Left(5.5f));
+        Assert.Equal(6f, meter.Wait(5.5f));
+        Assert.False(meter.Begin(11.49f));
+        Assert.True(meter.Begin(11.5f));
+        Assert.Equal(4f, meter.Left(11.5f));
     }
 }

@@ -108,7 +108,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v36 payload=378 frame=374 report=32 tuning=63 plugins=0\.0\.36$'
+        'channel=ratlab\.advanced\.v37 payload=378 frame=374 report=32 tuning=63 plugins=0\.0\.37$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
@@ -125,6 +125,16 @@ foreach ($role in 'host','one') {
         $expectedRequests = if ($isChef) { 3 } else { 0 }
         $expectedActions = if ($isHost -and -not $isChef) { 3 } else { 0 }
         $label = "$role round $round"
+        $scan = @($roundLines -cmatch ' scan reserveUs=')
+        if (!$isHost -and $round -eq 2) {
+            Test-PairCondition ($scan.Count -eq 1 -and
+                $scan[0] -cmatch ' scan reserveUs=(\d+) waitUs=0 delayUs=(\d+) laterUs=(\d+)$' -and
+                [long]$Matches[1] -ge 1500000 -and [long]$Matches[1] -le 2500000 -and
+                [long]$Matches[2] -le 6000000 -and [long]$Matches[2] -gt [long]$Matches[3] -and
+                [long]$Matches[3] -gt 0) "$label invalid scout refill countdown"
+        } else {
+            Test-PairCondition ($scan.Count -eq 0) "$label unexpected scout refill countdown"
+        }
         $match = @($roundLines -match ' match epoch=')
         $pattern = ' match epoch=(?<epoch>[1-9][0-9]{0,9}) api=[0-9]+ host=(?<host>True|False) local=(?<local>[0-9]+) ' +
             'actor=(?<actor>[0-9]+) job=(?<job>[A-Za-z]+ style=[A-Za-z]+) ' +
@@ -172,7 +182,7 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
             $header = " first accepted bytes=378 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
-                "fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
+                "fighterTugs=12 refillDelay=6/0 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
                 "duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 warning=5 listen=25/6/4/12/5 huntTiming=30/15 patrol=16/28 " +
                 "gunRecallCd=137 gunRecallUntil=0 moleOwnerPlusOne=0 trapMeters=-1 features=8"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"

@@ -12,7 +12,7 @@ public static class GunRange
     public static Collider[] Objects;
 
     public static int Cast(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance, int mask,
-        QueryTriggerInteraction triggers)
+        QueryTriggerInteraction triggers, float sweep = 0)
     {
         int count = 0;
         var dir = direction.normalized;
@@ -22,14 +22,16 @@ public static class GunRange
                 continue;
             var delta = obj.bounds.center - origin;
             float projection = Vector3.Dot(delta, dir);
-            float radius = obj.bounds.extents.x;
+            float radius = obj.bounds.extents.x + sweep;
             float square = radius * radius - (delta.sqrMagnitude - projection * projection);
             if (square < 0)
                 continue;
             float entry = projection - Mathf.Sqrt(square);
             if (entry < 0 || entry > distance)
                 continue;
-            hits[count++] = new RaycastHit { collider = obj, distance = entry, point = origin + dir * entry };
+            var center = origin + dir * entry;
+            var normal = (center - obj.bounds.center).normalized;
+            hits[count++] = new RaycastHit { collider = obj, distance = entry, point = center - normal * sweep, normal = normal };
             if (count == hits.Length)
                 break;
         }

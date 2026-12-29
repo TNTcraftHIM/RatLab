@@ -64,7 +64,7 @@ internal static partial class Scenarios
             messages.Inject(Fighter.OwnerClientId, current);
             Require(UiProbe.LastActor == 0, "a prior round's effects and a peer's scarecrow are ignored");
             var invalid = (byte[])current.Clone();
-            BitConverter.GetBytes((int)EffectKind.Patrol + 1).CopyTo(invalid, sizeof(uint));
+            BitConverter.GetBytes((int)EffectKind.ExileFailed + 1).CopyTo(invalid, sizeof(uint));
             messages.Inject(0, invalid);
             Require(UiProbe.LastActor == 0, "an unknown effect beyond the last cast code cannot reach the scene");
             messages.Inject(0, current);

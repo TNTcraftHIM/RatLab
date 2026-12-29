@@ -9,6 +9,10 @@ public partial class SessionTests
 {
     // 含局次的偏移，依协议独立列出两个闭区间端点。
     [Theory]
+    [InlineData(159, 0, 60)]
+    [InlineData(160, 1, 20)]
+    [InlineData(162, 0, 60)]
+    [InlineData(163, 1, 20)]
     [InlineData(187, 0, 90)]
     [InlineData(188, 4, 40)]
     [InlineData(189, 6, 50)]
@@ -66,6 +70,56 @@ public partial class SessionTests
             Bus.Inject(0, Encode(epoch, frame));
         Assert.Equal(valid, LocalView.Received);
         Assert.Equal(valid[1].Tuning, Tuning.Current);
+    }
+
+    [Theory]
+    [InlineData((int)Job.Scout, 6, 1.5f, 1f, 9f)]
+    [InlineData((int)Job.Scout, 0, 1.5f, 1f, 3f)]
+    [InlineData((int)Job.Medium, 0, 4f, 3f, 3f)]
+    [InlineData((int)Job.Medium, 60, 4f, 3f, 63f)]
+    public void ReserveFramesKeepTheRefillDelaySeparateFromReadinessAndActiveTime(
+        int role, byte delay, float minimum, float low, float wait)
+    {
+        uint epoch = StartHostRound();
+        var tuning = role == (int)Job.Scout
+            ? Tuning.Defaults with { ScoutRest = delay }
+            : Tuning.Defaults with { SpiritRest = delay };
+        var ready = Match with { Job = (Job)role, Tuning = tuning, Energy = minimum, Cooldown = delay };
+        Frame[] states =
+        [
+            ready,
+            ready with { Cooldown = 0, BoostUntil = 125.75 },
+            ready with { Energy = low, Wait = wait },
+            ready with { Energy = low, Cooldown = 0, Wait = wait - delay }
+        ];
+        foreach (var state in states)
+        {
+            Session.Send(0, state);
+            Session.Send(7, state);
+        }
+        Assert.Equal(states, LocalView.Received);
+        Assert.Equal(states.Length, Bus.Sent.Count);
+        for (int i = 0; i < states.Length; i++)
+        {
+            byte[] wire = Bus.Sent[i].Bytes;
+            Assert.Equal(FrameBytes, wire.Length);
+            Assert.Equal(states[i].BoostUntil, BitConverter.ToDouble(wire, 12));
+            Assert.Equal(states[i].Wait, BitConverter.ToSingle(wire, 32));
+            Assert.Equal(states[i].Cooldown, BitConverter.ToSingle(wire, 40));
+            Assert.Equal(states[i].Energy, BitConverter.ToSingle(wire, 96));
+        }
+        LocalView.Received.Clear();
+        ReconnectAsClient();
+        foreach (var packet in Bus.Sent)
+        {
+            Bus.Inject(0, packet.Bytes, PreviousChannel);
+            Bus.Inject(0, packet.Bytes);
+        }
+        Assert.Equal(epoch, Session.Epoch);
+        Assert.Equal(states, LocalView.Received);
+        Assert.Equal(tuning, Tuning.Current);
+        Bus.Inject(0, Encode(epoch, default(Frame)));
+        Assert.Equal(Tuning.Defaults, Tuning.Current);
     }
 
     [Theory]

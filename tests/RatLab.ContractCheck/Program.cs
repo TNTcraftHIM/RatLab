@@ -127,7 +127,7 @@ foreach (var item in expected)
         CheckPuppetCover(game.MainModule, module, patches);
         CheckDecoyAnimation(module);
         CheckPuppetEscape(game.MainModule, module);
-        CheckSpiritReserve(module);
+        CheckReserves(module);
         CheckMoveDrop(game.MainModule, module);
         CheckItemAlignment(patches);
         CheckPuppetLook(patches);
@@ -545,12 +545,17 @@ static void CheckDecoyAnimation(ModuleDefinition plugin)
         "Enable AlwaysAnimate for the caster and release its shared registration before restoring the saved mode.");
 }
 
-static void CheckSpiritReserve(ModuleDefinition plugin)
+static void CheckReserves(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
     var spirit = Method("Reservoir", "Spirit");
+    var scout = Method("Reservoir", "Scout");
+    Calls(Method("Jobs", "PrepareEnergy"), scout.FullName, hasThis: false);
     Calls(Method("Jobs", "PrepareEnergy"), spirit.FullName, hasThis: false);
+    var scan = Calls(scout, Method("Balance", "get_ScanSeconds").FullName, hasThis: false)[0];
+    Require(scan.Next?.Operand is 1.5f && scan.Next.Next?.Operand is 1.5f,
+        "Scouting needs and spends at least one and a half seconds.");
     var capacity = Calls(spirit, Method("Balance", "get_SpiritSeconds").FullName, hasThis: false)[0];
     Require(capacity.Next?.Operand is 4f && capacity.Next.Next?.Operand is 3f,
         "Projection needs four seconds in reserve and spends at least three seconds.");
@@ -564,7 +569,39 @@ static void CheckSpiritReserve(ModuleDefinition plugin)
         "Allow a full start reserve during the recharge delay, including exactly four seconds.");
     var canStart = Method("Reservoir", "CanStart");
     Calls(canStart, wait.FullName);
-    Calls(Method("Jobs", "State"), wait.FullName);
+    // 两种职业共享帧字段，但回充前的等待与再次发动的等待必须分开。
+    var state = Method("Jobs", "State");
+    var retry = Calls(state, wait.FullName)[0];
+    var charge = Calls(state, Method("Reservoir", "Cooldown").FullName)[0];
+    Require(retry.Next?.OpCode.Code == Code.Stfld && retry.Next.Operand is FieldReference
+        { FullName: "System.Single RatLab.Advanced.Frame::Wait" } &&
+        charge.Next?.OpCode.Code == Code.Stfld && charge.Next.Operand is FieldReference
+        { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" },
+        "Wait reports time until reuse. Cooldown reports only the remaining delay before recharge.");
+    var running = Calls(state, Method("Reservoir", "get_Active").FullName)[0];
+    Require(running.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        running.Next.Operand is Instruction inactive && inactive.Offset < charge.Offset &&
+        state.Body.Instructions.Any(i => i.Offset > running.Offset && i.Offset < inactive.Offset &&
+            i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "BoostUntil" }) &&
+        inactive.Previous?.OpCode.FlowControl == FlowControl.Branch &&
+        inactive.Previous.Operand is Instruction after && after.Offset > charge.Offset,
+        "Publish a recharge delay only while the reserve is inactive. Active frames carry the skill deadline.");
+    var valid = Method("Session", "ValidTuning");
+    foreach (var (factory, prefix) in new[] { (scout, "Scout"), (spirit, "Spirit") })
+        foreach (string suffix in new[] { "Rest", "Recharge" })
+        {
+            bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
+                i.Operand is FieldReference { DeclaringType.Name: "Tuning" } field && field.Name == prefix + suffix;
+            Require(valid.Body.Instructions.Any(Reads) && factory.Body.Instructions.Any(i => Reads(i) &&
+                i.Previous?.Operand is FieldReference { FullName: "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current" }),
+                $"Validate and use the host's {prefix}{suffix} for this round's reserve.");
+        }
+    var roles = Method("Session", "ValidRoles");
+    foreach (string field in new[] { "Wait", "Cooldown" })
+        Require(roles.Body.Instructions.Any(i => i.Operand is FieldReference f && f.Name == field &&
+            i.Next?.OpCode.Code == Code.Conv_R8 && i.Next.Next?.Operand is MethodReference { Name: "ValidTime" }),
+            $"Check the incoming {field} timer before using it for a reserve.");
+    CheckReserveHud(plugin);
     var use = Method("Jobs", "Use");
     var recall = Method("Jobs", "Return");
     const string frame = "System.Int32 UnityEngine.Time::get_frameCount()";
@@ -579,6 +616,34 @@ static void CheckSpiritReserve(ModuleDefinition plugin)
             i.Operand is FieldReference { Name: "_spiritReturn" }) &&
         use.Body.Instructions.Any(i => i.Offset < start.Offset && i.Operand is FieldReference { Name: "_spiritReturn" }),
         "Guard the returning player's frame against a repeated taunt and charge only after changing bodies.");
+}
+
+static void CheckReserveHud(ModuleDefinition plugin)
+{
+    var hud = plugin.GetType("RatLab.Advanced.NativeHud");
+    var draw = hud.Methods.Single(m => m.Name == "Draw");
+    var hint = hud.Methods.Single(m => m.Name == "Hint");
+    // 两处提示共用这次计算，扣减必须早于第一处。
+    var render = Calls(draw, hint.FullName, 2, hasThis: false)[0];
+    foreach (string field in new[] { "Wait", "Cooldown" })
+        Require(draw.Body.Instructions.Any(i => i.Offset < render.Offset && i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Frame" } f && f.Name == field &&
+            i.Next?.OpCode.Code == Code.Ldarg_2 && i.Next.Next?.OpCode.Code == Code.Sub),
+            $"Age the {field} timer independently between host updates.");
+    Require(hint.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Single RatLab.Advanced.Frame::Cooldown" } &&
+        i.Next?.Operand is MethodReference { FullName: "System.Int32 UnityEngine.Mathf::CeilToInt(System.Single)" }),
+        "Round up the remaining refill delay without postponing a ready skill.");
+    var text = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.hud.tsv");
+    using var reader = new StreamReader(text.GetResourceStream());
+    var rows = reader.ReadToEnd().Split('\n');
+    foreach (var (key, count) in new[] { ("meter.recharge", 1), ("meter.recharging", 0), ("meter.recharge-wait", 2), ("meter.wait", 1) })
+    {
+        var cells = rows.Single(row => row.StartsWith(key + "\t", StringComparison.Ordinal)).TrimEnd('\r').Split('\t');
+        Require(hint.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr && i.Operand as string == key) &&
+            cells.Length >= 3 && cells.Skip(1).All(cell => !string.IsNullOrWhiteSpace(cell) &&
+                Enumerable.Range(0, count).All(n => cell.Contains("{" + n + "}", StringComparison.Ordinal))),
+            $"Keep both localized reserve hints and their countdown placeholders wired up for {key}.");
+    }
 }
 
 static void CheckPuppetEscape(ModuleDefinition game, ModuleDefinition plugin)
@@ -1654,10 +1719,11 @@ static void CheckSkillBalance(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    // 取编译后的原始默认值。回声者的标记和定身分别由两个截止时间控制。
+    // 取编译后的原始默认值。回充等待与回充速率分别设置。
     var defaults = Method("Tuning", "get_Defaults").Body.Instructions;
     foreach (var (field, value) in new[]
     {
+        ("Scout", 4), ("ScoutRest", 6), ("ScoutRecharge", 6), ("Spirit", 16), ("SpiritRest", 0), ("SpiritRecharge", 3),
         ("WarningTenths", 5), ("ListenScanTenths", 25), ("EchoTenths", 15), ("ListenFollow", 6),
         ("ListenCastTenths", 4), ("ListenRootTenths", 12), ("ListenExtraCd", 5),
         ("DuelSeconds", 10), ("DuelShots", 3), ("GunRecallCd", 90)
@@ -1683,7 +1749,7 @@ static void CheckSkillBalance(ModuleDefinition plugin)
     // Bind 的 setter 后依次是显示倍率和 rebalanced。按 setter 实际写入的字段核对，不能只数按钮文案。
     var expected = new HashSet<string>
     {
-        "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
+        "GlideCost", "GlideDescentTenths", "ScoutRest", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow",
         "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths"
     };
     var bound = new HashSet<string>();
@@ -1694,11 +1760,19 @@ static void CheckSkillBalance(ModuleDefinition plugin)
         var write = setter.Body.Instructions.Single(i => i.OpCode.Code == Code.Stfld &&
             i.Operand is FieldReference { DeclaringType.FullName: "RatLab.Advanced.Tuning" });
         string key = ((FieldReference)write.Operand).Name;
+        if (key is "ScoutRest" or "SpiritRest")
+        {
+            var limit = ctor.Previous.Previous.Previous;
+            Require(limit.OpCode.Code == Code.Ldc_I4_S && limit.Operand is (sbyte)60 &&
+                limit.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+                limit.Previous.Previous?.Operand is FieldReference initial && initial.Name == key,
+                $"Bind {key} to its saved value in the 0–60 second range.");
+        }
         Require(bound.Add(key) && ctor.Next.Next.OpCode.Code == (expected.Contains(key) ? Code.Ldc_I4_1 : Code.Ldc_I4_0),
             $"Unexpected balance reset membership for {key}.");
     }
     Require(expected.IsSubsetOf(bound) && bound.SetEquals(plugin.GetType("RatLab.Advanced.Tuning").Fields
-        .Where(f => !f.IsStatic).Select(f => f.Name)), "Check all synchronized settings against the ten balance values.");
+        .Where(f => !f.IsStatic).Select(f => f.Name)), "Check all synchronized settings against the eleven balance values.");
     var settings = plugin.Resources.OfType<EmbeddedResource>().Single(r => r.Name == "RatLab.settings.tsv");
     using var reader = new StreamReader(settings.GetResourceStream());
     var titles = reader.ReadToEnd().Split('\n').Single(row => row.StartsWith("skill.rebalance\t", StringComparison.Ordinal))
@@ -1923,7 +1997,9 @@ static void CheckExile(ModuleDefinition plugin)
     var cost = Method("ExileState", "Cost");
     Calls(Method("Exile", "Finish"), cost.FullName);
     Calls(cost, Method("ExileState", "get_MissCost").FullName, 2, hasThis: false);
-    Require(Call(begin, "DuelAim", "Ray").Offset < Call(begin, "DuelAim", "Hit").Offset &&
+    var local = Method("Exile", "TryRequest");
+    Require(Call(local, "DuelAim", "Ray").Offset < Call(local, "DuelAim", "Select").Offset &&
+        Call(begin, "DuelAim", "Ray").Offset < Call(begin, "DuelAim", "Select").Offset &&
         Call(begin, "ExileGuard", "CanEnter").Offset < Call(begin, "DuelGuard", "Release").Offset &&
         Call(challenge, "Exile", "Begin").Offset < Calls(challenge, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0].Offset,
         "Check exile eligibility before releasing the item and starting cooldown.");
@@ -1934,6 +2010,25 @@ static void CheckExile(ModuleDefinition plugin)
     var report = Method("Exile", "Report");
     Require(Calls(report, Method("ExileReport", "Matches").FullName)[0].Offset < Call(report, "Exile", "Finish").Offset,
         "Validate the active exile before settling the result.");
+    var kinds = plugin.GetType("RatLab.Advanced.EffectKind").Fields;
+    var finish = Method("Exile", "Finish");
+    var notify = Call(finish, "Session", "Emit");
+    Require(kinds.Single(f => f.Name == "Patrol").Constant is 19 && kinds.Single(f => f.Name == "ExileFailed").Constant is 20 &&
+        notify.Previous?.OpCode.Code == Code.Newobj && notify.Previous.Operand is MethodReference
+        { DeclaringType.FullName: "System.Nullable`1<System.UInt64>" } &&
+        finish.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "_chefOwner" } && i.OpCode.Code == Code.Ldsfld) &&
+        new[] { "X", "Y", "Z" }.All(axis => finish.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Cast" } dst && dst.Name == axis &&
+            i.Previous?.Operand is FieldReference { DeclaringType.Name: "ExileState" } src && src.Name == "Rat" + axis)),
+        "Report the saved return point privately to the original chef without reusing the patrol event.");
+    Call(Method("FieldEffects", "Play"), "NativeHud", "ExileFailed");
+    var marker = Method("NativeHud", "ExileFailed");
+    var left = Calls(marker, "System.Double System.Math::Min(System.Double,System.Double)", hasThis: false)[0];
+    Require(left.Previous?.OpCode.Code == Code.Sub && left.Previous.Previous?.Previous?.Operand is 3d &&
+        left.Offset < Call(marker, "NativeHud", "Alert").Offset &&
+        marker.Body.Instructions.Any(i => i.OpCode.Code == Code.Stsfld && i.Operand is FieldReference { Name: "_lastExileFailure" }) &&
+        !finish.Body.Instructions.Any(i => i.Operand is MethodReference m && m.Name.Contains("Stun", StringComparison.Ordinal)),
+        "Deduplicate a three-second failure marker, discount transit time and do not stun the returned rat.");
 }
 
 static void CheckGunRecall(ModuleDefinition plugin)
@@ -2041,6 +2136,8 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         "Check the crosshair after the chef's key press and before sending a challenge.");
     var local = Method("DuelAim", "TryRequest");
     var hit = Method("DuelAim", "Hit");
+    var trace = Method("DuelAim", "Trace");
+    var select = Method("DuelAim", "Select");
     var held = Method("DuelGun", "Held");
     foreach (var check in new[] { Method("Duel", "CanChallenge"), Method("DuelGun", "Begin"), Method("DuelGun", "Ready") })
         Calls(check, held.FullName, hasThis: false);
@@ -2056,14 +2153,31 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     foreach (var source in new[] { local, Method("DuelAim", "Resolve") })
     {
         Call(source, "Duel", "CanChallenge");
-        var test = Call(source, "DuelAim", "Hit");
-        Require(Call(source, "DuelAim", "Ray").Offset < test.Offset &&
-            test.Offset < Call(source, "DuelAim", "Eligible").Offset,
-            "Both peers must check the sight line and the first rat before accepting a challenge.");
+        Require(Call(source, "DuelAim", "Ray").Offset < Call(source, "DuelAim", "Select").Offset,
+            "Both peers must check the sight line before selecting a challenge target.");
     }
-    Calls(hit, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
+    Calls(hit, trace.FullName, hasThis: false);
+    Calls(hit, select.FullName, 0, hasThis: false);
+    // 选人先查正中目标，球扫只给落空的准星补候选。实弹与决斗弹仍只走原射线。
+    var rays = Calls(select, trace.FullName, 2, hasThis: false);
+    foreach (var ray in rays)
+    {
+        var complete = ray.Next?.Next?.Next;
+        Require(complete?.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+            complete.Next?.OpCode.Code == Code.Ldnull && complete.Next.Next?.OpCode.Code == Code.Ret,
+            "Reject an incomplete direct or edge trace before checking the target.");
+    }
+    var eligible = Calls(select, Method("DuelAim", "Eligible").FullName, 2, hasThis: false);
+    var sweep = Calls(select, "System.Int32 UnityEngine.Physics::SphereCastNonAlloc(UnityEngine.Vector3,System.Single," +
+        "UnityEngine.Vector3,UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false)[0];
+    var edge = Calls(select, "UnityEngine.Vector3 UnityEngine.Collider::ClosestPoint(UnityEngine.Vector3)")[0];
+    Require(rays[0].Offset < eligible[0].Offset && eligible[0].Offset < sweep.Offset && sweep.Offset < eligible[1].Offset &&
+        eligible[1].Offset < edge.Offset && edge.Offset < rays[1].Offset && !trace.Body.Instructions.Any(i =>
+            i.Operand is MethodReference { Name: "SphereCastNonAlloc" }),
+        "Check both target paths and trace the candidate edge for cover without widening shots.");
+    Calls(trace, "System.Int32 UnityEngine.Physics::RaycastNonAlloc(UnityEngine.Vector3,UnityEngine.Vector3," +
         "UnityEngine.RaycastHit[],System.Single,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
-    Calls(hit, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+    Calls(trace, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
         "System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false);
     var request = Method("Plugin", "RequestDuel");
     foreach (string route in new[] { "RequestDuel", "Receive" })
@@ -2300,7 +2414,8 @@ static void CheckDuelGun(List<Hook> patches)
     Calls(shoot.Original, "System.Void GameManager::UpdateScoreDataChefServerRpc(System.UInt64,ScoreDataField_Chef,System.Int32)");
     var plugin = shoot.Handler.Module;
     var hit = plugin.GetType("RatLab.Advanced.DuelAim").Methods.Single(m => m.Name == "Hit");
-    foreach (var ray in new[] { shoot.Original, hit })
+    var trace = hit.DeclaringType.Methods.Single(m => m.Name == "Trace");
+    foreach (var ray in new[] { shoot.Original, trace, hit.DeclaringType.Methods.Single(m => m.Name == "Select") })
     {
         Calls(ray, "!!0 UnityEngine.Component::GetComponentInParent<RatController>()");
         Require(ray.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
@@ -2322,6 +2437,7 @@ static void CheckDuelGun(List<Hook> patches)
     var resolve = shoot.Handler.DeclaringType.Methods.Single(m => m.Name == "Fire");
     var rayCheck = hit.DeclaringType.Methods.Single(m => m.Name == "Ray");
     var impact = Calls(resolve, hit.FullName, hasThis: false)[0];
+    Calls(resolve, hit.DeclaringType.Methods.Single(m => m.Name == "Select").FullName, 0, hasThis: false);
     Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
         impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,
         "Validate the shot and find its impact before invoking the client effect.");

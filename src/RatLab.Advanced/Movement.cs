@@ -123,7 +123,15 @@ internal static class Movement
             ___inputJumpStart = ___inputJumpEnd = false;
             rat.Velocity.x = rat.Velocity.z = 0f;
         }
-        if (!LocalView.TryGetState(rat, out var state) || RatStatus.CageBlocks(rat, state.Job))
+        if (!LocalView.TryGetState(rat, out var state))
+            return true;
+
+        // 查笼位要做物理检测。飞鼠、移动增益和追猎追加消耗才需要在这一步判断。
+        double remaining = state.Job is Job.Trickster or Job.Fighter or Job.Puppeteer
+            ? state.BoostUntil - rat.NetworkManager.ServerTime.Time : 0;
+        if (state.Job != Job.Glider && remaining <= 0 && state.HuntTier == 0)
+            return true;
+        if (RatStatus.CageBlocks(rat, state.Job))
             return true;
 
         float energy = Math.Max(0f, rat.SprintAmountVar.Value);
@@ -167,7 +175,7 @@ internal static class Movement
 
         if (state.Job == Job.Puppeteer)
         {
-            if (Flight.Active(state.BoostUntil - rat.NetworkManager.ServerTime.Time, Balance.PuppetBoostSeconds) && Free(rat))
+            if (Flight.Active(remaining, Balance.PuppetBoostSeconds) && Free(rat))
             {
                 // 按原版本步实际水平推力补差，保留叼物减速，不开启冲刺或改写共享移动设置。
                 var movement = rat.Movement;
@@ -183,7 +191,6 @@ internal static class Movement
         bool trick = state.Job == Job.Trickster;
         if (!trick && state.Job != Job.Fighter)
             return true;
-        double remaining = state.BoostUntil - rat.NetworkManager.ServerTime.Time;
         float duration = trick ? Balance.BoostSeconds : Balance.StaminaSeconds;
         if (!Flight.Active(remaining, duration))
             return true;

@@ -71,6 +71,7 @@ public static class UiProbe
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
     public static int Denials, DuelMisses;
+    public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static UnityEngine.Transform DuelRoom;
     public static (ulong Chef, ulong Rat)? DuelGhosts;
     public static ulong? ExileGhost;
@@ -352,6 +353,13 @@ namespace UnityEngine
         public bool isTrigger;
         public string Tag;
         public Object attachedRigidbody;
+        // The independent GunRange fixture represents each hitbox by a sphere.
+        public Vector3 ClosestPoint(Vector3 point)
+        {
+            var delta = point - bounds.center;
+            float radius = bounds.extents.x;
+            return delta.sqrMagnitude <= radius * radius ? point : bounds.center + delta.normalized * radius;
+        }
         public bool CompareTag(string tag) => tag == Tag;
         public bool TryGetComponent<T>(out T value) where T : class => (value = Parent as T) != null;
         public T GetComponentInParent<T>() where T : class => Parent as T;
@@ -487,7 +495,9 @@ namespace UnityEngine
         }
         public static int SphereCastNonAlloc(Vector3 origin, float radius, Vector3 direction, RaycastHit[] hits,
             float distance, int mask, QueryTriggerInteraction triggers) =>
-            RaycastNonAlloc(origin, direction, hits, distance, mask, triggers);
+            GunRange.Objects != null && (mask & GunRange.Layer) != 0 ?
+                GunRange.Cast(origin, direction, hits, distance, mask, triggers, radius) :
+                RaycastNonAlloc(origin, direction, hits, distance, mask, triggers);
         public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] hits, float distance,
             int mask, QueryTriggerInteraction triggers)
         {

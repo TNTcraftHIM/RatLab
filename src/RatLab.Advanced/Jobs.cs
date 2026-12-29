@@ -334,6 +334,8 @@ internal static partial class Jobs
                 result.Wait = energy.Wait(Time.time);
                 if (energy.Active)
                     result.BoostUntil = player.NetworkManager.ServerTime.Time + result.Energy;
+                else
+                    result.Cooldown = energy.Cooldown(Time.time);
             }
             else
             {

@@ -15,16 +15,18 @@ internal static partial class Scenarios
         foreach (var style in JobDraw.Styles)
             StyleOption(style).Value = style == ChefStyle.Exile;
         cooldown.Value = 5;
-        foreach (string version in new[] { null, "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35" })
+        foreach (string version in new[] { null, "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36" })
         {
             StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None, "missing and outdated peers cannot draw the challenge");
         }
         StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot draw Exiler");
+        CheckChallengeAim(ChefStyle.Exile);
         CheckExileRope();
         CheckExileOrder();
         CheckExileSettings();
+        CheckExileFailureDelivery();
         foreach (bool memory in new[] { true, false })
             foreach (int errors in new[] { 0, 1, 3 })
                 CheckExileHostRat(memory, errors);
@@ -100,6 +102,9 @@ internal static partial class Scenarios
         Require(Last(Chef).Wait == 0 && Last(Runner).Exile.Empty && item.HeldBy == Runner && item.Drops == 0,
             "a wall, a caged rat or full hands cannot spend the skill or dislodge an item");
 
+        AimAt(target.bounds.center + new Vector3(.20f));
+        int sent = Bus.Sent.Count;
+        int failures = UiProbe.ExileFailures.Count;
         var state = Banish(ExileKind.Rope);
         var entered = Snapshot(Runner);
         var spectator = Snapshot(Scout);
@@ -132,10 +137,19 @@ internal static partial class Scenarios
         Progress(state with { Rat = Scout.NetworkObjectId }, ExileEvent.Fell, 3);
         Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Equals(state) && Runner.HungerAmountVar.Value == 1,
             "cooldown expiry, duplicate progress and wrong senders, bodies or deadlines cannot replace or settle a challenge");
+        Progress(state, ExileEvent.Miss, 3);
+        Require(Last(Chef).Exile.Equals(state) && UiProbe.ExileFailures.Count == failures &&
+            Effects(sent, EffectKind.ExileFailed).Length == 0, "a third collision is not yet a completed fall");
         Runner.HungerAmountVar.Value = .85f;
+        Runner.CharacterController.transform.position = RatHome + Vector3.forward * 30;
         Progress(state, ExileEvent.Fell, 3);
         var returned = Snapshot(Runner);
         Progress(state, ExileEvent.Fell, 3);
+        Require(UiProbe.ExileFailures.Count == failures + 1 && UiProbe.ExileFailures.Last() ==
+            (Chef.NetworkObjectId, Net.ServerTime.Time, RatHome) && Effects(sent, EffectKind.ExileFailed).Length == 0 &&
+            !Runner.IsStunnedOrDead() && Runner.ControllingClientIdVar.Value == Runner.OwnerClientId,
+            "the host chef alone receives one settlement at the original point without stunning or taking over the rat");
+        Runner.CharacterController.transform.position = RatHome;
         Require(Last(Chef).Exile.Empty && !UiProbe.ExileGhost.HasValue && Almost(Runner.HungerAmountVar.Value, .25f) &&
             Scout.HungerAmountVar.Value == 1, "three cumulative hits subtract sixty percent once from the current amount");
 
@@ -184,7 +198,8 @@ internal static partial class Scenarios
             messages.Inject(0, returned);
             Require(Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
                 !UiProbe.ExileGhost.HasValue && !UiProbe.ExileRoom && !Runner.InFirstPersonVar.Value &&
-                Runner.FirstPersonCameraPosition.rotation.Equals(look), "return restores position, look and camera mode once");
+                Runner.FirstPersonCameraPosition.rotation.Equals(look) && Runner.CanControlCharacter() && !Runner.IsStunnedOrDead(),
+                "return restores the owner's controls, position, look and camera mode once without a stun");
         }, opening);
         AsGuest(Runner, messages =>
         {
@@ -204,10 +219,12 @@ internal static partial class Scenarios
     private static void CheckExileOrder()
     {
         StartDuelRound();
+        int failures = UiProbe.ExileFailures.Count;
+        int sent = Bus.Sent.Count;
         var unconfirmed = Banish(ExileKind.Order);
         Progress(unconfirmed, ExileEvent.Entered, sender: Scout.OwnerClientId);
         Tick((float)unconfirmed.Until);
-        Require(Last(Chef).Exile.Empty && Runner.HungerAmountVar.Value == 1,
+        Require(Last(Chef).Exile.Empty && Runner.HungerAmountVar.Value == 1 && UiProbe.ExileFailures.Count == failures,
             "another rat cannot acknowledge entry or cause a penalty for an owner who never entered");
         var order = Banish(ExileKind.Order);
         Progress(order, ExileEvent.Entered);
@@ -221,15 +238,17 @@ internal static partial class Scenarios
         Tick((float)order.Until);
         Progress(order, ExileEvent.Won, 1);
         Tick(Time.time + .5f);
-        Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f),
-            "one memory error and the timeout cost forty percent once and late answers cannot undo it");
+        Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f) &&
+            UiProbe.ExileFailures.Count == failures + 1 && UiProbe.ExileFailures.Last() == (Chef.NetworkObjectId, order.Until, RatHome),
+            "one memory error and timeout cost forty percent and send just one alert despite a late answer");
         var rope = Banish(ExileKind.Rope);
         Progress(rope, ExileEvent.Entered);
         Tick(Time.time + 2.5f);
         Progress(rope, ExileEvent.Miss, 1);
         Net.Disconnect(Runner.OwnerClientId);
         Tick(Time.time + .125f);
-        Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f) && !UiProbe.ExileGhost.HasValue,
+        Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f) && !UiProbe.ExileGhost.HasValue &&
+            UiProbe.ExileFailures.Count == failures + 1 && Effects(sent, EffectKind.ExileFailed).Length == 0,
             "the next activation draws again and a disconnect cancels its pending penalty");
     }
 
@@ -259,9 +278,67 @@ internal static partial class Scenarios
             "two mistakes and timeout charge exactly 99 percentage points despite a late third miss");
     }
 
+    private static void CheckExileFailureDelivery()
+    {
+        StartDuelRound();
+        int sent = Bus.Sent.Count;
+        int failures = UiProbe.ExileFailures.Count;
+        var cancelled = Banish(ExileKind.Rope);
+        Progress(cancelled, ExileEvent.Entered);
+        Progress(cancelled, ExileEvent.Cancelled);
+        Require(Last(Chef).Exile.Empty && Effects(sent, EffectKind.ExileFailed).Length == 0 &&
+            UiProbe.ExileFailures.Count == failures, "an accepted cancellation cannot produce a failure notice");
+
+        StartDuelRound(3);
+        sent = Bus.Sent.Count;
+        Banish(ExileKind.Rope);
+        Draw();
+        Require(UiProbe.ExileRoom, "the rat enters before the chef body changes");
+        Chef.NetworkObjectId++;
+        Tick(Time.time + .5f);
+        Require(Last(Runner).Exile.Empty && Effects(sent, EffectKind.ExileFailed).Length == 0 &&
+            UiProbe.ExileFailures.Count == failures, "a replacement chef cannot inherit a pending failure notice");
+
+        StartDuelRound(3);
+        sent = Bus.Sent.Count;
+        var timed = Banish(ExileKind.Rope);
+        Draw();
+        Require(UiProbe.ExileRoom, "the host rat enters before the zero-miss timeout");
+        Tick((float)timed.Until - .125f);
+        Require(Effects(sent, EffectKind.ExileFailed).Length == 0, "an in-progress trial cannot ping its return point");
+        Tick((float)timed.Until);
+        var failure = Effects(sent, EffectKind.ExileFailed).Single();
+        Require(failure.Id == Chef.OwnerClientId && failure.Cast.Actor == timed.Chef && failure.Cast.Start == timed.Until &&
+            new Vector3(failure.Cast.X, failure.Cast.Y, failure.Cast.Z) == RatHome && failure.Cast.Yaw == 0 &&
+            UiProbe.ExileFailures.Count == failures && Runner.HungerAmountVar.Value == 1 &&
+            Runner.CanControlCharacter() && !Runner.IsStunnedOrDead(),
+            "even a zero-miss timeout pings only the original remote chef and leaves the host rat active at full hunger");
+        Tick(Time.time + .5f);
+        Require(Effects(sent, EffectKind.ExileFailed).Length == 1, "periodic snapshots cannot replay the failure");
+        AsGuest(Chef, messages =>
+        {
+            messages.Inject(Scout.OwnerClientId, failure.Bytes);
+            foreach (var (offset, bytes) in new[] { (16, BitConverter.GetBytes(double.NaN)),
+                (24, BitConverter.GetBytes(float.NaN)), (36, BitConverter.GetBytes(1f)) })
+            {
+                var malformed = (byte[])failure.Bytes.Clone();
+                bytes.CopyTo(malformed, offset);
+                messages.Inject(0, malformed);
+            }
+            Require(UiProbe.ExileFailures.Count == failures, "peer and malformed failure messages cannot reach the scene");
+            messages.Inject(0, failure.Bytes);
+            Require(UiProbe.ExileFailures.Count == failures + 1 &&
+                UiProbe.ExileFailures.Last() == (timed.Chef, timed.Until, RatHome) && messages.Sent.Count == 0,
+                "a genuine server message reaches the chef with the original timestamp and return location");
+        });
+    }
+
     private static void CheckExileHostRat(bool memory, int errors)
     {
         StartDuelRound(3);
+        AimAt(RatHome + new Vector3(.20f, .12f));
+        int sent = Bus.Sent.Count;
+        int failures = UiProbe.ExileFailures.Count;
         Request(3, 0);
         Bus.Inject(3, DuelPacket(Scout.NetworkObjectId));
         Require(Last(Chef).Wait == 0 && Last(Chef).Exile.Empty, "neither an unaimed command nor a mismatched body can start exile");
@@ -312,12 +389,18 @@ internal static partial class Scenarios
             Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
             Runner.CanControlCharacter() && Almost(Runner.HungerAmountVar.Value, 1 - .20f * errors),
             $"the direction challenge returns the host rat and charges exactly {errors} mistakes (memory={memory})");
+        var notices = Effects(sent, EffectKind.ExileFailed);
+        Require(UiProbe.ExileFailures.Count == failures && !Runner.IsStunnedOrDead() &&
+            (errors < 3 ? notices.Length == 0 : notices.Length == 1 && notices[0].Id == Chef.OwnerClientId &&
+                notices[0].Cast.Actor == order.Chef && new Vector3(notices[0].Cast.X, notices[0].Cast.Y, notices[0].Cast.Z) == RatHome),
+            "both direction games alert the chef only on failure, never on a win with earlier mistakes");
     }
 
     private static void CheckExileLanding()
     {
         StartDuelRound(3);
         Runner.HungerAmountVar.Value = .45f;
+        int sent = Bus.Sent.Count;
         var rope = Banish(ExileKind.Rope);
         Draw();
         Tick(Time.time + .125f);
@@ -330,11 +413,17 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position -= Vector3.up * .32f;
         Tick(Time.time + .125f);
         Draw();
-        Require(UiProbe.ExileRoom, "contact with the lower floor keeps the landing visible");
+        Require(UiProbe.ExileRoom && Effects(sent, EffectKind.ExileFailed).Length == 0,
+            "contact with the lower floor keeps the landing visible without an early failure alert");
         Tick(Time.time + .5f);
         Draw();
         Require(Last(Chef).Exile.Empty && !UiProbe.ExileRoom && Runner.HungerAmountVar.Value == 0 &&
-            Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome,
+            Runner.BodyMoves == 2 && Runner.CharacterController.transform.position == RatHome &&
+            Runner.CanControlCharacter() && !Runner.IsStunnedOrDead(),
             "the host rat reports its own third hit and returns with fullness clamped to zero");
+        var alert = Effects(sent, EffectKind.ExileFailed).Single();
+        Require(alert.Id == Chef.OwnerClientId && alert.Cast.Actor == rope.Chef && alert.Cast.Start == Net.ServerTime.Time &&
+            new Vector3(alert.Cast.X, alert.Cast.Y, alert.Cast.Z) == RatHome,
+            "a completed fall marks the original return point once at settlement time for the remote chef");
     }
 }

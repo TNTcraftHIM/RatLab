@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v36");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v37");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.36");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.37");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -145,6 +145,8 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             Setting<int>("advanced", "Skills", "GunRecallCd") == (Host ? 90 : 30) &&
+            Setting<int>("advanced", "Skills", "ScoutRest") == (Host ? 6 : 12) &&
+            Setting<int>("advanced", "Skills", "SpiritRest") == (Host ? 0 : 10) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
             (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
     private static void GuardConfig()
@@ -190,6 +192,10 @@ public sealed partial class TrioProbe
             Require(config.TryGetEntry<int>("Skills", "GunRecallCd", out var recall) &&
                 (int)recall.DefaultValue == 90 && recall.Description.AcceptableValues is AcceptableValueRange<int> duration &&
                 duration.MinValue == 30 && duration.MaxValue == 180, "gun recall default 90 and range 30 to 180");
+            foreach (var (key, initial) in new[] { ("ScoutRest", 6), ("SpiritRest", 0) })
+                Require(config.TryGetEntry<int>("Skills", key, out var delay) &&
+                    (int)delay.DefaultValue == initial && delay.Description.AcceptableValues is AcceptableValueRange<int> seconds &&
+                    seconds.MinValue == 0 && seconds.MaxValue == 60, $"{key} default {initial} and range 0 to 60");
         }
         Require(ConfigDefaults(), "deliberately different local settings");
         foreach (var plugin in Chainloader.PluginInfos.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)))
@@ -431,6 +437,9 @@ public sealed partial class TrioProbe
         Require(Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) &&
             !Value("总人数", "12", true), "advanced enable and role settings");
         Require(FindRow("Note", Preview), "one rat role preview on versus");
+        Require(NoteFromCatalog("skill.rebalance-scope") && (bool)FindRow("Button", "应用本版平衡（11 项）") == Host &&
+            !FindRow("Button", Catalog["skill.rebalance"].English),
+            "eleven balance values are host-only");
         Dump("advanced");
         Picture("advanced");
         yield return Open("老鼠职业", Rats);
@@ -439,6 +448,14 @@ public sealed partial class TrioProbe
         Require(FindRow("Note", Preview), "one rat role preview on roles");
         Dump("rats");
         Picture("rats");
+        foreach (var (job, key, seconds) in new[] { ("scout", "skill.scan-rest", "6"), ("medium", "skill.spirit-rest", "0") })
+        {
+            yield return OpenDetails(Catalog["roles:job." + job].Chinese, "老鼠职业", () =>
+                Value(Catalog[key].Chinese, seconds, true) && NoteFromCatalog("job." + job));
+            NavigationOnly(true);
+            Dump(job);
+            yield return Back("老鼠职业", Rats);
+        }
         yield return OpenDetails("魔术师", "老鼠职业", () => Value("换位冷却（秒）", "20", true) &&
             Value("换位消耗饱食度（%）", "15", true));
         NavigationOnly(true);

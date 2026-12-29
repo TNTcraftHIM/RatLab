@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v36 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+下文按 v37 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -262,7 +262,7 @@
   按 **G** 在笼中 0、1、2、3 只鼠之间循环，比较循迹加速和技能栏的消耗提示。普通练习中陪练不自然掉饱食。按 **T** 回起点重新瞄准跑动的陪练。两项操作都保留技能冷却。
 
 - **笼边施法**　按 T 到笼旁，空手按 C 趴满 0.6 秒试屏息。再按左 Shift 试主技能。靠近笼子不会阻止或打断技能，主动施放主技能会结束屏息。
-- **搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看到右下角“长按 E”和“搬空笼”，按住提示的交互键 0.8 秒。改键后跟随实际绑定。先试中途松手或转头，进度会取消。再次对准并按住，读条完成后按 **T** 跟到新位置，检查笼门和数独是否一起移动。搬笼冷却 60 秒。这三项按 **G** 可切换陪练跑动。
+- **搬空笼**　用回声者、守望者或隐行者练习。空手按 **T** 到关好的空笼前，对准笼门或笼身。看到右下角“长按 E”和“搬空笼（0.8 秒）”后，按住当前交互键直到读条完成。中途松手或转头会取消。按 **T** 跟到新位置，再次瞄准笼子就能看到剩余冷却。默认冷却 60 秒。这三项按 **G** 可切换陪练跑动。
 
 ### 从鼠视角躲敲锅
 
@@ -278,13 +278,13 @@
 
 按 **F** 主动侦察，能隔墙看见厨师，也能看见完全隐身的厨师。已揭晓且未完成的任务中，只标出离自己最近的一项。距离按空间直线计算，包括高低差。再按 F 收回，轮廓和标记一起消失。侦察期间脚步声和语音照常播放，听到敲锅首声仍要及时停步。
 
-试着快速开关两次。练习中有 **4 秒**储备，每次至少消耗 **1.5 秒**。第一次收回后还剩 2.5 秒，可以立刻再开。第二次收回后还剩 1 秒，要等回充到 1.5 秒才能再开。每次收回后先暂停回充 12 秒，再每 6 秒补回 1 秒。被关进笼子时侦察会中断，即使储备够也要出笼后才能再用。
+侦察员有 **4 秒**储备，每次至少消耗 **1.5 秒**。收回后等 **6 秒**开始回充，此后每 6 秒补回 1 秒。试着快速开关两次。第一次剩 2.5 秒，可以立刻再开。第二次剩 1 秒，等 6 秒开始补充，再过 3 秒就攒够了 1.5 秒。被关进笼子时侦察会中断，即使储备够也要出笼后才能再用。
 
 飞鼠空手朝竖直墙面走就能爬升，每秒上升 1.2 个游戏单位。爬墙按原版冲刺速度消耗体力，同时冲刺也只扣一次。松开方向就停止爬升。爬墙时按跳跃蹬开，消耗 25% 体力。
 
 选「老鼠 → 飞鼠」后按 **G**，下落时按住跳跃展翼。低头俯冲加速，抬头或后拉升高，失速时低头恢复。平视滑翔每秒下降 0.6 个游戏单位，水平推力比普通空中移动高 25%，每秒消耗 18% 体力。再按住 **Shift**，水平推力比原版冲刺高 70%，每秒总共消耗 38% 体力。松开跳跃或耗尽体力后，剩余落差大仍会按原版规则摔晕。
 
-通灵师有 16 秒储备，每次离体至少消耗 3 秒。**归位或借尸后只要剩余储备够 4 秒，松开再按 F 就能再次离体**。例如用掉 12 秒后，剩下的 4 秒可以马上用。归位 10 秒后才开始回充，此后每 3 秒恢复 1 秒储备。身体装死时仍会被抓。距身体不超过 0.75、身体未被抱且无墙阻隔才能归位，手里物品会放下。储备耗尽时还没回来，身体会死亡，你会留在当前幽灵里。
+通灵师有 **16 秒**储备，每次离体至少消耗 **3 秒**。归位或借尸后**立即开始回充**，每 3 秒补回 1 秒。储备够 4 秒，松开再按 **F** 就能再次离体。比如还剩 3 秒时，只要再等 3 秒就能用。身体装死时仍会被抓。距身体不超过 0.75、身体未被抱且无墙阻隔才能归位，手里物品会放下。储备耗尽时还没回来，身体会死亡，你会留在当前幽灵里。
 
 被关进笼子后也能按 F 离体。留在笼里的身体仍计入被关人数，回到本体时仍在笼内，也可以在外面借尸。正式对局中，全员被抓时会照常结算。
 
@@ -358,9 +358,13 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 - **Mirror Swap** Press **F** again within 4 seconds to swap with the mirror once.
 - **Mirror Ring** Six decoys turn the opposite way as you run and jump. Each vanishes at a wall or ledge, or after 4 seconds.
 
-**Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor.
+**Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor. Each scan costs at least 1.5s of the 4s reserve. Scan again as soon as you have 1.5s left. After you stop, recharge starts in 6s and restores 1s every 6s.
 
-**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts after 10 seconds.
+**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts immediately and restores 1s every 3s. Each use costs at least 3s of the 16s reserve.
+
+In multiplayer, the host can set the two refill delays independently from 0 to 60 seconds. The delay affects when refilling begins. A sufficient reserve lets you use the skill immediately.
+
+**Move empty cage** As Echo, Warden or Phantom, free your hands and press **T** to face the cage. Hold **E** for 0.8s when prompted. Press **T** to follow the moved cage. Aim at it again to see the remaining cooldown.
 
 **Rats → Puppeteer** Press **F** near an ally or a dead rat, then **G** to have the chef grab your stand-in. Run when the message appears. Your horizontal acceleration increases by 35% for 2 seconds. Removing the disguise yourself gives no boost.
 

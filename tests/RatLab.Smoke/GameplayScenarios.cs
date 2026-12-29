@@ -24,6 +24,7 @@ internal static partial class Scenarios
         CheckPuppet();
         CheckHeldDisconnect();
         CheckSpiritThreshold();
+        CheckScoutRefill();
     }
 
     private static void CheckSpiritThreshold()
@@ -31,44 +32,100 @@ internal static partial class Scenarios
         // One extra 1/128 s leaves 3.9921875 s. Use binary fractions so the threshold is exact.
         bool previous = UiProbe.AllowSceneEffect;
         UiProbe.AllowSceneEffect = true;
-        foreach (float extra in new[] { 0f, .0078125f })
+        foreach (var (delay, extra) in new[] { (0, 0f), (0, .0078125f), (10, 0f), (10, .0078125f) })
         {
             EnterLobby(Time.time + 1);
             SeatPlayers(2, 0);
-            StartRound(Time.time + 1, new[] { Job.Medium, Job.None }, ChefStyle.Listen);
+            OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Medium, Job.None }, ChefStyle.Listen),
+                (nameof(Tuning.SpiritRest), delay));
             Runner.TauntServerRpc();
             float returned = Time.time + 12 + extra;
             Tick(returned);
             Request(Runner.OwnerClientId, 0);
             var body = Last(Runner);
             Require(Game.Ghosts.Count == 0 && body.Actor == Runner.NetworkObjectId && body.Energy == 4 - extra &&
-                body.Wait == (extra == 0 ? 0 : 10 + 3 * extra),
-                "the owner sees the unrounded reserve and only waits when below four seconds");
-            Tick(returned + .015625f);
+                body.Cooldown == delay && body.Wait == (extra == 0 ? 0 : delay + 3 * extra),
+                "the owner's refill delay blocks activation only when less than four seconds remain");
+            Tick(returned);
             if (extra > 0)
             {
                 int projections = UiProbe.Projections;
                 Runner.TauntServerRpc();
-                Tick(returned + 10);
-                Require(Last(Runner).Energy == body.Energy && Last(Runner).Wait == 3 * extra,
-                    "the ten-second delay ends before the missing fraction has refilled");
-                Tick(returned + 10 + 2 * extra);
+                Tick(returned + delay);
+                Require(Last(Runner).Energy == body.Energy && Last(Runner).Wait == 3 * extra && Last(Runner).Cooldown == 0,
+                    "the refill begins at the configured boundary without granting the missing fraction early");
+                Tick(returned + delay + 2 * extra);
                 Runner.TauntServerRpc();
                 Require(Game.Ghosts.Count == 0 && UiProbe.Projections == projections,
                     "neither a sub-threshold reserve nor an early retry creates a ghost");
-                Tick(returned + 10 + 3 * extra);
+                Tick(returned + delay + 3 * extra);
             }
             Runner.TauntServerRpc();
             var ghost = Last(Runner);
             Require(Game.Ghosts.Count == 1 && ghost.Actor == Game.Ghosts[0].NetworkObjectId &&
-                ghost.Energy == 4 && ghost.BoostUntil == Net.ServerTime.Time + 4,
+                ghost.Energy == 4 && ghost.Cooldown == 0 && ghost.BoostUntil == Net.ServerTime.Time + 4,
                 "exactly four seconds allow another trip on the next input or the precise refill deadline");
             Tick(Time.time + .5f);
             Request(Runner.OwnerClientId, 0);
-            Require(Game.Ghosts.Count == 0 && Last(Runner) is { Energy: 1, Wait: 19 },
-                "returning after half a second spends three and leaves one, requiring ten seconds plus nine to refill");
+            Require(Game.Ghosts.Count == 0 && Last(Runner).Energy == 1 && Last(Runner).Wait == delay + 9 &&
+                Last(Runner).Cooldown == delay, "the three-second minimum leaves one second and nine more seconds of refilling");
         }
         UiProbe.AllowSceneEffect = previous;
+    }
+
+    private static void CheckScoutRefill()
+    {
+        foreach (int delay in new[] { 0, 6, 12, 60 })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(2, 0);
+            OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Scout, Job.None }, ChefStyle.Listen),
+                (nameof(Tuning.ScoutRest), delay));
+            Runner.TauntServerRpc();
+            Tick(Time.time + .25f);
+            Runner.TauntServerRpc();
+            var ready = Snapshot(Runner);
+            Require(Last(Runner) is { Energy: 2.5f, Wait: 0 } && Last(Runner).Cooldown == delay,
+                "enough remaining scan time always permits a restart during a refill delay");
+            Tick(Time.time);
+            Runner.TauntServerRpc();
+            Require(Last(Runner).BoostUntil == Net.ServerTime.Time + 2.5 && Last(Runner).Cooldown == 0,
+                "the next input reopens the scan and removes the old inactive countdown");
+            Tick(Time.time + .25f);
+            Runner.TauntServerRpc();
+            float stopped = Time.time;
+            var waiting = Snapshot(Runner);
+            Require(Last(Runner).Energy == 1 && Last(Runner).Wait == delay + 3 && Last(Runner).Cooldown == delay,
+                "two short scans cost three seconds and need half a unit of refill after the selected delay");
+            Tick(stopped + delay);
+            Require(Last(Runner) is { Energy: 1, Wait: 3, Cooldown: 0 }, "a zero delay skips only the pause before refilling");
+            Tick(stopped + delay + 1.5f);
+            var refilling = Snapshot(Runner);
+            Require(Last(Runner) is { Energy: 1.25f, Wait: 1.5f, Cooldown: 0 },
+                "the refill rate remains one second per six seconds with every delay");
+            Tick(stopped + delay + 2.984375f);
+            int before = Bus.Sent.Count;
+            Runner.TauntServerRpc();
+            Require(Bus.Sent.Count == before && Last(Runner).BoostUntil == 0, "an almost full threshold cannot activate early");
+            Tick(stopped + delay + 3);
+            Runner.TauntServerRpc();
+            Require(Last(Runner).Energy == 1.5f && Last(Runner).BoostUntil == Net.ServerTime.Time + 1.5,
+                "an exact 1.5 seconds reopens the skill, including after a saved twelve-second delay");
+
+            AsGuest(Runner, messages =>
+            {
+                Require(Decode<Frame>(UiProbe.LocalFrame).Cooldown == delay && UiProbe.Wait == 0,
+                    "the guest receives the host refill delay independently of availability");
+                messages.Inject(0, waiting);
+                Draw();
+                Require(Decode<Frame>(UiProbe.LocalFrame).Cooldown == delay && UiProbe.Wait == delay + 3,
+                    "the next frame supplies both countdowns to the guest HUD");
+                messages.Inject(0, refilling);
+                Draw();
+                Require(Decode<Frame>(UiProbe.LocalFrame).Cooldown == 0 && UiProbe.Wait == 1.5f && UiProbe.Energy == 1.25f,
+                    "refilling with too little energy has a remaining wait but no startup delay");
+            }, ready);
+        }
     }
 
     private static void CheckHeldDisconnect()
@@ -262,8 +319,8 @@ internal static partial class Scenarios
         Require(Last(Runner).BoostUntil == 0, "local vision stops before the first server update in the cage");
         Tick(923.25f);
         var stopped = Last(Runner);
-        Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait == 0,
-            "cage entry closes the scan and preserves its minimum spend");
+        Require(stopped.BoostUntil <= Time.time && stopped.Energy == 2.5f && stopped.Wait == 0 && stopped.Cooldown == 6,
+            "cage entry closes the scan and starts the delay after its minimum spend");
         Runner.TauntServerRpc();
         Require(Last(Runner).BoostUntil == 0 && Last(Runner).Energy == 2.5f,
             "being ready never bypasses a closed cage");
@@ -275,7 +332,7 @@ internal static partial class Scenarios
         Runner.RatStateVar.Value = RatController.RatState.Stunned;
         Tick(923.75f);
         Runner.RatStateVar.Value = RatController.RatState.Normal;
-        Require(Last(Runner).BoostUntil == 0 && Last(Runner).Energy == 1 && Last(Runner).Wait == 15,
+        Require(Last(Runner) is { BoostUntil: 0, Energy: 1, Wait: 9, Cooldown: 6 },
             "an interrupted second glance is charged exactly once");
     }
 

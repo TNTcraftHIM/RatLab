@@ -98,7 +98,7 @@ capture.assist-grab	G 辅助抓鼠	G Catch the rat for me
 sudoku.finish	G 自动补上最后一格	G Fill in the last square
 chef.reveal	完全隐身后按 {0} 显形，再按一次抓鼠	Once hidden, press {0} to reveal. Press again to grab.
 chef.moved	T 跟到新笼位    G 切换陪练跑动	T Go to new cage    G Start or stop the rat
-chef.move	空手对准空笼，按住 {0} 搬笼	Aim at an empty cage. Hold {0} empty-handed to move it.
+chef.move	空手对准关好的空笼，长按 {0} 0.8 秒搬笼	Aim at a closed, empty cage. Hold {0} for 0.8s.
 chef.cloak	空手隐身    G 切换陪练跑动    N 观摩	Cloak empty-handed    G Start or stop the rat    N Watch
 chef.drop	按 {0} 放手，腾出双手	Press {0} to free your hands.
 warden.dodge	躲开机器厨师的视线，别让它报警	Stay out of the robot chef's sight to avoid the alarm.
@@ -180,7 +180,7 @@ spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or dro
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
 spirit.return	按 {0} 归位    Y 借尸    T 移走本体    G 抱放	{0} Return    Y Go to corpse    T Move body    G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
-spirit.body	剩余储备够 4 秒就能再开    离体后按 Y 靠近鼠尸	Reuse with 4s left. In spirit form, press Y to reach a body.
+spirit.body	归位即回充，够 4 秒就能再开    离体后按 Y 找鼠尸	Refill on return. Reuse with 4s left. Y finds a body in spirit form.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill

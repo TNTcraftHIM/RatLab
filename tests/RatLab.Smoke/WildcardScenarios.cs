@@ -42,7 +42,7 @@ internal static partial class Scenarios
         Require(Last(wildcard).BoostUntil == 633.875 && Last(scout).BoostUntil == 633.875,
             "after release the wildcard and fixed scout can scan together");
         Tick(630);
-        Require(Last(wildcard).Job == Job.None && Last(wildcard).RotationAt == 660 && Last(wildcard).BoostUntil <= 630 &&
+        Require(Last(wildcard) is { Job: Job.None, RotationAt: 660, Energy: 0, Cooldown: 0, Wait: 0, BoostUntil: 0 } &&
             Last(scout).Job == Job.Scout && Last(scout).BoostUntil == 633.875,
             "rotation stops the borrowed scan without affecting the fixed scout");
         var emptyTurn = Bus.Sent.Last(packet => packet.Id == wildcard.OwnerClientId).Bytes;
@@ -64,17 +64,19 @@ internal static partial class Scenarios
         EnterLobby(670);
         Skill(nameof(Tuning.RotationSeconds)).Value = 10;
         JobSwitch(Job.Trickster).Value = JobSwitch(Job.Glider).Value = false;
-        StartRound(670);
+        OpenWithSkills(() => StartRound(670), (nameof(Tuning.ScoutRest), 12));
         wildcard = rats.Single(rat => Last(rat).RotationAt > 0);
         Tick(679.5f);
         wildcard.TauntServerRpc();
         Tick(680);
+        Require(Last(wildcard) is { Job: Job.None, Energy: 0, Cooldown: 0, Wait: 0 },
+            "the gap does not display the previous skill's still-running refill delay");
         Tick(690);
         var returning = Last(wildcard);
-        Require(returning.Job == Job.Scout && returning.Energy == 2.5f && returning.Wait == 0,
-            "a ten-second empty slot preserves the payment and permits spending the remaining reserve");
+        Require(returning is { Job: Job.Scout, Energy: 2.5f, Wait: 0, Cooldown: 2 } && returning.Tuning.ScoutRest == 12,
+            "returning after a ten-second gap restores the two seconds left on the opening delay and the usable reserve");
         Tick(692);
-        Require(Last(wildcard).Energy == 2.5f && Last(wildcard).Wait == 0,
+        Require(Last(wildcard) is { Energy: 2.5f, Wait: 0, Cooldown: 0 },
             "the borrowed scan can be ready without recharging before the original twelve seconds");
         Tick(695);
         Require(Last(wildcard).Energy == 3 && Last(wildcard).Wait == 0, "a rotated skill recharges at its original rate");
@@ -166,8 +168,9 @@ internal static partial class Scenarios
             "a projection in progress can finish after the deadline");
         InputController.instance.taunt = true;
         Tick(830.5f);
-        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && Last(Runner).Job == Job.None &&
-            Last(Runner).RotationAt == 840.5, "returning to the body ends the expired skill and rotates exactly once");
+        Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
+            Last(Runner) is { Job: Job.None, RotationAt: 840.5, Wait: 0, Cooldown: 0, Energy: 0 },
+            "returning to the body ends the expired skill and clears the visible reserve on rotation");
     }
 
     private static void CheckPuppetRotation()

@@ -100,7 +100,7 @@ internal static partial class Scenarios
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
             new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
             new(nameof(Job.Scout), nameof(Tuning.Scout), "skill.scan", 4, 2, 15),
-            new(nameof(Job.Scout), nameof(Tuning.ScoutRest), "skill.scan-rest", 12, 1, 60),
+            new(nameof(Job.Scout), nameof(Tuning.ScoutRest), "skill.scan-rest", 6, 0, 60),
             new(nameof(Job.Scout), nameof(Tuning.ScoutRecharge), "skill.scan-refill", 6, 1, 20),
             new(nameof(Job.Glider), nameof(Tuning.GlideCost), "skill.glide-cost", 18, 5, 100),
             new(nameof(Job.Glider), nameof(Tuning.GlideDescentTenths), "skill.glide-drop", 6, 3, 30, 10),
@@ -109,7 +109,7 @@ internal static partial class Scenarios
             new(nameof(Job.Glider), nameof(Tuning.WallCost), "skill.kick-cost", 25, 10, 60),
             new(nameof(Job.Wildcard), nameof(Tuning.RotationSeconds), "skill.rotation", 30, 10, 90),
             new(nameof(Job.Medium), nameof(Tuning.Spirit), "skill.spirit", 16, 4, 30),
-            new(nameof(Job.Medium), nameof(Tuning.SpiritRest), "skill.spirit-rest", 10, 1, 60),
+            new(nameof(Job.Medium), nameof(Tuning.SpiritRest), "skill.spirit-rest", 0, 0, 60),
             new(nameof(Job.Medium), nameof(Tuning.SpiritRecharge), "skill.spirit-refill", 3, 1, 20),
             new(nameof(Job.Shaman), nameof(Tuning.ThunderCd), "skill.thunder-cd", 90, 10, 180),
             new(nameof(Job.Magician), nameof(Tuning.SwapCd), "skill.swap-cd", 20, 5, 120),
@@ -169,15 +169,16 @@ internal static partial class Scenarios
 
     private static void CheckBalancePreset(TextTable text)
     {
-        var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 12),
+        var old = new[] { ("GlideCost", 25), ("GlideDescentTenths", 9), ("Spirit", 10), ("SpiritRest", 10), ("ScoutRest", 12),
             ("SpiritRecharge", 4), ("EchoTenths", 25), ("WarningTenths", 10), ("Scarecrow", 6),
             ("ListenScanTenths", 15), ("ListenRootTenths", 6) };
         string button = text["skill.rebalance"];
-        Require(button == "应用本版平衡（10 项）" && !UiProbe.Buttons.Contains(button),
-            "the balance action stays hidden with the default ten values");
+        Require(button == "应用本版平衡（11 项）" && !UiProbe.Buttons.Contains(button),
+            "the balance action stays hidden with the default eleven values");
         foreach (var (key, value) in old)
             Skill(key).Value = value;
         Skill("FighterCd").Value = 33;
+        Skill(nameof(Tuning.ScoutRecharge)).Value = 9;
         HostTimer("WatchTenths").Value = 12;
         Skill(nameof(Tuning.ListenFollow)).Value = 9;
         Skill(nameof(Tuning.ListenCastTenths)).Value = 8;
@@ -187,16 +188,19 @@ internal static partial class Scenarios
             "opening the module describes the opt-in balance preset without changing imported values");
         Require(Draw(button) && old.All(p => Skill(p.Item1).Value == (byte)typeof(Tuning).GetField(p.Item1).GetValue(Tuning.Defaults)) &&
             Skill("FighterCd").Value == 33 && HostTimer("WatchTenths").Value == 12 &&
+            Skill(nameof(Tuning.ScoutRest)).Value == 6 && Skill(nameof(Tuning.SpiritRest)).Value == 0 &&
+            Skill(nameof(Tuning.ScoutRecharge)).Value == 9 &&
             Skill(nameof(Tuning.ListenScanTenths)).Value == 25 && Skill(nameof(Tuning.ListenRootTenths)).Value == 12 &&
             Skill(nameof(Tuning.ListenFollow)).Value == 9 && Skill(nameof(Tuning.ListenCastTenths)).Value == 8 &&
             Skill(nameof(Tuning.ListenExtraCd)).Value == 7,
-            "the preset restores ten values while keeping the other second-strike, rat and host settings");
+            "the preset restores eleven values while keeping the scan refill rate and unrelated timers");
         Draw();
         Require(!UiProbe.Buttons.Contains(button), "a customized non-preset timer does not offer the balance action");
         Skill(nameof(Tuning.Scarecrow)).Value = 11;
         Require(Draw(button) && Skill(nameof(Tuning.Scarecrow)).Value == 10 && Skill("FighterCd").Value == 33,
             "a single edited scarecrow duration can be restored separately");
-        foreach (var (key, prior, current) in new[] { (nameof(Tuning.ListenScanTenths), 15, 25), (nameof(Tuning.ListenRootTenths), 6, 12) })
+        foreach (var (key, prior, current) in new[] { (nameof(Tuning.ListenScanTenths), 15, 25),
+            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0) })
         {
             Skill(key).Value = prior;
             Require(Draw(button) && Skill(key).Value == current,
@@ -205,6 +209,7 @@ internal static partial class Scenarios
         Skill(nameof(Tuning.ListenFollow)).Value = 6;
         Skill(nameof(Tuning.ListenCastTenths)).Value = 4;
         Skill(nameof(Tuning.ListenExtraCd)).Value = 5;
+        Skill(nameof(Tuning.ScoutRecharge)).Value = 6;
         Skill("FighterCd").Value = 45;
         HostTimer("WatchTenths").Value = 6;
     }
@@ -221,12 +226,12 @@ internal static partial class Scenarios
         var skills = type.GetProperty("Skills");
         var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
         var previous = new ConfigFile();
-        const string warning = nameof(Tuning.WarningTenths);
-        previous.Saved[("Skills", warning)] = 18;
-        previous.Saved[("Skills", nameof(Tuning.ListenScanTenths))] = 15;
-        previous.Saved[("Skills", nameof(Tuning.ListenRootTenths))] = 6;
+        var savedValues = new[] { (nameof(Tuning.WarningTenths), 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25),
+            (nameof(Tuning.ListenRootTenths), 6, 12), (nameof(Tuning.ScoutRest), 12, 6), (nameof(Tuning.SpiritRest), 10, 0) };
+        foreach (var (key, prior, _) in savedValues)
+            previous.Saved[("Skills", key)] = prior;
         var imported = Activator.CreateInstance(type, previous);
-        foreach (var (key, prior, current) in new[] { (warning, 18, 5), (nameof(Tuning.ListenScanTenths), 15, 25), (nameof(Tuning.ListenRootTenths), 6, 12) })
+        foreach (var (key, prior, current) in savedValues)
         {
             var saved = (ConfigEntry<int>)previous.Items[("Skills", key)];
             Require(saved.Value == prior && saved.DefaultValue == current &&

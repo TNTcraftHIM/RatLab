@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v36";
+    internal const string Channel = "ratlab.advanced.v37";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -325,7 +325,7 @@ internal static class Session
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
-        ValidTime(frame.Wait) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
+        ValidTime(frame.Wait) && ValidTime(frame.Cooldown) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
         frame.Style is >= ChefStyle.Listen and <= ChefStyle.Exile && ValidDuel(frame) && ValidExile(frame) &&
         frame.Cue is >= Cue.None and <= Cue.Listening &&
         (frame.Cue != Cue.MoleDown || (frame.BoostUntil == 0 && ShepherdFrame(frame, recipient))) &&
@@ -381,6 +381,8 @@ internal static class Session
         frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 != recipient;
 
     private static bool ValidTuning(in Tuning tuning) => tuning.GlideSpeed <= 100 && tuning.GlideSprint <= 100 &&
+        tuning.ScoutRest <= 60 && tuning.SpiritRest <= 60 &&
+        tuning.ScoutRecharge is >= 1 and <= 20 && tuning.SpiritRecharge is >= 1 and <= 20 &&
         tuning.PuppetCost is >= Tuning.PuppetCostMin and <= Tuning.PuppetCostMax &&
         tuning.PuppetDrainTenths is >= Tuning.PuppetDrainTenthsMin and <= Tuning.PuppetDrainTenthsMax &&
         tuning.PuppetCd is >= Tuning.PuppetCdMin and <= Tuning.PuppetCdMax &&
@@ -420,7 +422,8 @@ internal static class Session
     {
         EffectKind.Tug => cast.ValidTug,
         EffectKind.MoleMark => ValidMoleMark(cast),
-        EffectKind.PoisonAlarm => cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
+        EffectKind.PoisonAlarm or EffectKind.ExileFailed =>
+            cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
         EffectKind.Scarecrow or EffectKind.Patrol or EffectKind.RecallStart or EffectKind.RecallLand or
             EffectKind.RecallBlocked => ValidTime(cast.Start) && ValidPosition(cast) && cast.Yaw is >= -360 and <= 360,
         _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap
@@ -441,7 +444,8 @@ internal static class Session
     public static void Emit(Cast cast, ulong? recipient = null)
     {
         if (!Roles || !_host || !ValidCast(cast) ||
-            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.PoisonAlarm))
+            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or
+                EffectKind.PoisonAlarm or EffectKind.ExileFailed))
             return;
         // 房主直接驱动机器厨师，姿态只给客机插值。与放置、折返共用有序消息。
         if (cast.Kind != EffectKind.Patrol && (!recipient.HasValue || recipient == _network.LocalClientId))

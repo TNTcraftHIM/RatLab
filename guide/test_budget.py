@@ -588,6 +588,7 @@ class CatalogueTests(unittest.TestCase):
         minimum = float(re.search(r"\bScoutMinimum\s*=\s*([\d.]+)f", meter)[1])
         values = dict(re.findall(r"^\s*(Scout\w*)\s*=\s*(\d+),", tuning, re.M))
         full, rest, rate = (int(values[k]) for k in ("Scout", "ScoutRest", "ScoutRecharge"))
+        self.assertEqual((full, minimum, rest, rate), (4, 1.5, 6, 6))
         remaining = full - 2 * minimum
         self.assertGreaterEqual(full - minimum, minimum)
         self.assertTrue(0 < remaining < minimum)
@@ -597,8 +598,12 @@ class CatalogueTests(unittest.TestCase):
             self.assertIn(f"最后一次收起 {rest} 秒后开始回充，每 {rate} 秒补 1 秒", text)
         self.assertIn(f"还剩 {remaining:g} 秒，等 {rest + (minimum - remaining) * rate:g} 秒可再开", note)
         self.assertIn(f"耗尽后要等 {rest + minimum * rate:g} 秒", note)
+        self.assertIn(f"耗尽后等 {minimum * rate:g} 秒可再开", note)
+        scan = self.moves["scout.scan"]
+        self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate:g} 秒", scan["reason"])
+        self.assertEqual(scan["budget"]["F"], 2)
 
-    def test_spirit_can_restart_before_reserves_begin_refilling(self):
+    def test_spirit_zero_refill_delay_does_not_grant_instant_reserve(self):
         rules = budget.HERE.parent / "src/RatLab.Advanced/Rules"
         meter = (rules / "Reservoir.cs").read_text(encoding="utf-8")
         tuning = (rules / "Tuning.cs").read_text(encoding="utf-8")
@@ -607,15 +612,30 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Active || _stored >= _minStart", meter)
         values = dict(re.findall(r"^\s*(Spirit\w*)\s*=\s*(\d+),", tuning, re.M))
         full, rest, rate = (int(values[k]) for k in ("Spirit", "SpiritRest", "SpiritRecharge"))
+        self.assertEqual((full, rest, rate), (16, 0, 3))
         note = next(i["counter"] for i in self.ideas if i["name"] == "通灵师")
         self.assertIn(f"默认满储备 {full} 秒", note)
         self.assertIn(f"只剩 {minimum - 1} 秒时，等 {rest + rate} 秒就能再开", note)
         move = self.moves["medium.project"]
         self.assertIn("reuse_spirit", move["groups"]["gate"])
+        self.assertEqual(move["budget"]["F"], 2)
         self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate} 秒", move["reason"])
         for text in (note, move["cost"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
             self.assertIn(f"每次至少扣 {spend} 秒。归位后剩余至少 {minimum} 秒就能立即再开", text)
-            self.assertIn(f"最后一次结束后等 {rest} 秒才开始回充，每 {rate} 秒补 1 秒", text)
+            self.assertIn(f"回充等待默认 {rest} 秒，归位后立即开始回充，每 {rate} 秒补 1 秒", text)
+
+    def test_both_refill_delays_accept_zero_and_the_hud_distinguishes_time_to_ready(self):
+        advanced = budget.HERE.parent / "src/RatLab.Advanced"
+        options = " ".join((advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8").split())
+        for field in ("ScoutRest", "SpiritRest"):
+            self.assertIn(f"_values.{field}, 0, 60, n => _values.{field} = n", options)
+        with (advanced / "Text/hud.tsv").open(encoding="utf-8-sig") as stream:
+            hud = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        guide = " ".join((budget.HERE / "template.html").read_text(encoding="utf-8").split())
+        self.assertIn("两项都可调 0–60 秒", guide)
+        self.assertIn("设为 0 秒时，收招后立即开始回充", guide)
+        for key, args in (("meter.recharge-wait", (6, 9)), ("meter.wait", (3,))):
+            self.assertIn(" ".join(hud[key].format(*args).split()), guide)
 
     def test_echo_warning_listening_root_and_mark_use_separate_room_defaults(self):
         tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
@@ -636,18 +656,18 @@ class CatalogueTests(unittest.TestCase):
         for key in ("show_marker", "refresh_point"):
             self.assertIn(f"{mark:g} 秒", atoms[key])
 
-    def test_balance_reset_covers_four_echo_settings_and_six_other_sliders(self):
+    def test_balance_reset_covers_four_echo_settings_and_seven_other_sliders(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         options = (advanced / "Settings/SkillOptions.cs").read_text(encoding="utf-8")
         reset = re.findall(r"_values\.(\w+)\s*=\s*n,\s*(?:10,\s*)?rebalanced:\s*true", options)
         self.assertCountEqual(reset, [
             "WarningTenths", "ListenScanTenths", "EchoTenths", "ListenRootTenths",
-            "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow"])
+            "ScoutRest", "GlideCost", "GlideDescentTenths", "Spirit", "SpiritRest", "SpiritRecharge", "Scarecrow"])
         with (advanced / "Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         self.assertEqual(labels["skill.rebalance"], f"应用本版平衡（{len(reset)} 项）")
         guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
-        for key in ("skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root"):
+        for key in ("skill.scan-rest", "skill.warning", "skill.listen-scan", "skill.echo", "skill.listen-root"):
             name = labels[key].split("（")[0]
             self.assertIn(name, labels["skill.rebalance-scope"])
             self.assertIn(name, guide)

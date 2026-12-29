@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.36') { throw 'Expected the v36 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.37') { throw 'Expected the v37 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -37,6 +37,7 @@ $fighterPage = "$rolePage/page.rats/job.fighter"
 $wispPage = "$rolePage/page.rats/job.wisp"
 $fighterHint = '爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。'
 $roleNote = Get-LobbyLabel 'home.roles'
+$balanceNote = Get-LobbyLabel 'skill.rebalance-scope'
 $wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
@@ -47,6 +48,8 @@ $followNote = Get-LobbyLabel 'chef.listen-follow,6'
 $followPage = "$rolePage/page.chefs/style.listen/page.listen-follow"
 # The two peers must agree on each new value, its scale and the page that owns it.
 $tuningPages = @{
+    "$rolePage/page.rats/job.scout" = 'scan=4/1 scan-rest=6/1 scan-refill=6/1'
+    "$rolePage/page.rats/job.medium" = 'spirit=16/1 spirit-rest=0/1 spirit-refill=3/1'
     $wispPage = 'wisp-opacity=10/1 wisp-full=15/10'
     "$rolePage/page.chefs/style.listen" = 'warning=5/10 listen-scan=25/10 echo=15/10'
     $followPage = 'listen-follow=6/1 listen-cast=4/10 listen-root=12/10 listen-extra-cd=5/1'
@@ -205,6 +208,8 @@ foreach ($role in 'host','one') {
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$'
         $null = Get-LobbyRecord ' OK gun recall default 90 and range 30 to 180$'
+        $null = Get-LobbyRecord ' OK ScoutRest default 6 and range 0 to 60$'
+        $null = Get-LobbyRecord ' OK SpiritRest default 0 and range 0 to 60$'
         $null = Get-LobbyRecord ' OK ten mouse jobs and seven chef styles default on, poison and priority default off$'
         $null = Get-LobbyRecord ' OK random phone number defaults on$'
         $null = Get-LobbyRecord ' OK three goals default on and old settings unbound$'
@@ -218,6 +223,19 @@ foreach ($role in 'host','one') {
         "Note=$(Get-LobbyLabel 'map.traps,12' $english)","Note=$(Get-LobbyLabel 'map.heal' $english)",
         "$toggleKind=$(Get-LobbyLabel 'host.poison-alarm' $english)/$($toggle[0])",
         "Note=$(Get-LobbyLabel 'map.poison-alarm' $english)")
+    $null = Get-LobbyRecord ' OK eleven balance values are host-only$'
+    Assert-LobbyView advanced @("Note=$(Get-LobbyLabel 'skill.rebalance-scope' $english)")
+    if ($role -ceq 'host') { Assert-LobbyView advanced @('Button=应用本版平衡（11 项）') }
+    elseif ((Get-LobbyRecord ' view=advanced active=') -cmatch 'Button=(应用本版平衡|Apply balance)') {
+        throw 'Guest can apply balance changes.'
+    }
+    foreach ($item in @('scout','skill.scan-rest',6),@('medium','skill.spirit-rest',0)) {
+        $job,$key,$delay = $item
+        $caption = Get-LobbyLabel $key $english
+        $shown = if ($role -ceq 'host') { "Step=$caption/-/$delay/+" } else { "Value=$caption/$delay" }
+        Assert-LobbyView $job @("Title=$(Get-LobbyLabel "roles:job.$job" $english)",$shown,
+            "Note=$(Get-LobbyLabel "job.$job" $english)")
+    }
     Assert-LobbyView rats @("$featureKind=$(Get-LobbyLabel 'roles:job.wisp' $english)/$($toggle[0])")
     Assert-LobbyView wisp @("Title=$(Get-LobbyLabel 'roles:job.wisp' $english)",
         "Note=$(Get-LobbyLabel 'job.wisp,10,1.5' $english)","Note=$(Get-LobbyLabel 'job.wisp.note' $english)")
@@ -274,8 +292,8 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v36$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.36$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v37$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.37$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -426,7 +444,7 @@ foreach ($role in 'host','one') {
             "F\t$rolePage\t职业对抗\t$([int]$roles)","F\t$taskPage\t原版任务增强\t$([int]$tasks)",
             "P\t$rolePage/page.rats\t老鼠职业","F\t$rolePage/page.rats/job.magician\t魔术师\t0",
             "P\t$followPage\t再次敲锅","D\t$followNote","D\t$cloakNote",
-            "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote",
+            "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote","D\t$balanceNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$rolePage/page.chefs\t厨师流派","F\t$rolePage/page.chefs/style.scarecrow\t守望者\t1",
             'N\t机器厨师时长（秒）\t13\t1',"P\t$rolePage/page.common\t厨师通用","D\t$duelNote","D\t$exileNote","D\t$returnNote",
@@ -501,6 +519,8 @@ foreach ($role in 'host','one') {
                 throw "Misplaced goal note $role-$stage"
             } elseif ($row -ceq "D`t$roleNote" -and $parent -cne 'ratlab.advanced') {
                 throw "Misplaced roles summary $role-$stage"
+            } elseif ($row -ceq "D`t$balanceNote" -and $parent -cne $rolePage) {
+                throw "Misplaced balance scope $role-$stage"
             } elseif (($row -ceq "D`t$wispNote" -or $row -ceq "D`t$wispHint") -and $parent -cne $wispPage) {
                 throw "Misplaced Wisp note $role-$stage"
             } elseif (($row -ceq "D`t$poisonNote" -or $row -cmatch '^B\t毒饵警报\t') -and $parent -cne $rolePage) {
@@ -553,9 +573,7 @@ foreach ($role in 'host','one') {
                 }
                 if ($parent -ceq $fighterPage) { $fighterKeys += $id }
                 if (!$numericKeys.Add($id) -or
-                    ($id -ceq 'skill.scarecrow' -and $parent -cne "$rolePage/page.chefs/style.scarecrow") -or
-                    ($id -ceq 'skill.scan-refill' -and $parent -cne "$rolePage/page.rats/job.scout") -or
-                    ($id -ceq 'skill.spirit-refill' -and $parent -cne "$rolePage/page.rats/job.medium")) {
+                    ($id -ceq 'skill.scarecrow' -and $parent -cne "$rolePage/page.chefs/style.scarecrow")) {
                     throw "Duplicate or misplaced numeric label $role-$stage $id"
                 }
             } elseif ($row -ceq "D`t$followNote" -and $parent -cne $followPage) {
@@ -649,7 +667,7 @@ foreach ($role in 'host','one') {
             $value = [regex]::Unescape($record)
             if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
-        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v36 tuning settings $role-$stage" }
+        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v37 tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace

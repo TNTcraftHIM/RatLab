@@ -21,13 +21,15 @@ public sealed class CaptionTests : IDisposable
     public void Dispose() => SokLoc.instance = null;
 
     [Fact]
-    public void TheTenBalanceValuesIncludeListeningAndRootDurationInBothLanguages()
+    public void TheElevenBalanceValuesIncludeScanRefillDelayAndEchoTimingInBothLanguages()
     {
-        Assert.Equal("应用本版平衡（10 项）", _settings["skill.rebalance"]);
+        Assert.Equal("应用本版平衡（11 项）", _settings["skill.rebalance"]);
+        Assert.Contains("侦察回充等待", _settings["skill.rebalance-scope"]);
         Assert.Contains("监听时长", _settings["skill.rebalance-scope"]);
         Assert.Contains("定身时长", _settings["skill.rebalance-scope"]);
         SokLoc.instance.CurrentLanguage = "English";
-        Assert.Equal("Apply balance (10 values)", _settings["skill.rebalance"]);
+        Assert.Equal("Apply balance (11 values)", _settings["skill.rebalance"]);
+        Assert.Contains("scan refill delay", _settings["skill.rebalance-scope"]);
         Assert.Contains("listening", _settings["skill.rebalance-scope"]);
         Assert.Contains("root", _settings["skill.rebalance-scope"]);
     }

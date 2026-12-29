@@ -96,23 +96,23 @@ internal static partial class Scenarios
         Tick(52.5f);
         Runner.TauntServerRpc();
         Draw();
-        Require(UiProbe.BoostUntil == 0 && Almost(UiProbe.Energy, 2.5f) && UiProbe.Wait == 0,
-            "the local HUD receives a ready 2.5 seconds after the first scan");
+        Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 2.5f, Wait: 0, Cooldown: 6 },
+            "the local HUD gets both a ready 2.5 seconds and the delay before refilling");
         Tick(53);
         Runner.TauntServerRpc();
         Draw();
-        Require(UiProbe.BoostUntil == 55.5 && UiProbe.Energy == 2.5f && UiProbe.Wait == 0,
-            "the second window is limited to the remaining time");
+        Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 55.5, Energy: 2.5f, Wait: 0, Cooldown: 0 },
+            "the second window uses the remaining time and clears the inactive refill delay");
         Tick(53.25f);
         Runner.TauntServerRpc();
         Draw();
-        Require(UiProbe.BoostUntil == 0 && UiProbe.Energy == 1 && UiProbe.Wait == 15,
-            "the HUD receives the full wait including recharge to threshold");
+        Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 9, Cooldown: 6 },
+            "the HUD distinguishes six seconds to refill from nine seconds to scan again");
         Tick(54);
         Runner.TauntServerRpc();
         Draw();
-        Require(UiProbe.BoostUntil == 0 && UiProbe.Energy == 1 && UiProbe.Wait == 14.25f,
-            "another denied press does not restart the delay");
+        Require(Decode<Frame>(UiProbe.LocalFrame) is { BoostUntil: 0, Energy: 1, Wait: 8.25f, Cooldown: 5.25f },
+            "a denied press restarts neither timer");
         InputController.instance.sprintHeld = false;
     }
 
@@ -439,9 +439,10 @@ internal static partial class Scenarios
         Tick(196.5f);
         // The restored rat can observe the same F later in the frame than the ghost.
         Runner.TauntServerRpc();
-        Require(Runner.IsControlled && Game.Ghosts.Count == 0 && Last(Runner) is { Energy: 13, Wait: 0, BoostUntil: 0 },
-            "the return press cannot also start another projection");
-        Tick(196.51f);
+        Require(Runner.IsControlled && Game.Ghosts.Count == 0 &&
+            Last(Runner) is { Energy: 13, Wait: 0, Cooldown: 0, BoostUntil: 0 } && Last(Runner).Tuning.SpiritRest == 0,
+            "the return press cannot also start another projection even without a refill delay");
+        Tick(196.5f);
         Runner.TauntServerRpc();
         var again = Last(Runner);
         Require(Game.Ghosts.Count == 1 && again.Actor == Game.Ghosts[0].NetworkObjectId &&
@@ -449,11 +450,14 @@ internal static partial class Scenarios
             "a fresh press on the next frame projects for the remaining thirteen seconds");
         InputController.instance.taunt = true;
         Tick(197);
-        Require(Last(Runner) is { Energy: 10, Wait: 0, BoostUntil: 0 }, "a second short trip pays another three seconds");
-        Tick(207);
-        Require(Last(Runner).Energy == 10, "recharge waits ten seconds from the latest return");
-        Tick(210);
+        Require(Last(Runner) is { Energy: 10, Wait: 0, Cooldown: 0, BoostUntil: 0 }, "a second short trip pays another three seconds");
+        Tick(198.5f);
+        Require(Last(Runner) is { Energy: 10.5f, Wait: 0, Cooldown: 0 },
+            "the default refill starts immediately on return and restores half a second in 1.5 seconds");
+        Tick(200);
         Require(Last(Runner).Energy == 11, "three seconds of recharge recover one second of spirit time");
+        Tick(215);
+        Require(Last(Runner) is { Energy: 16, Wait: 0, Cooldown: 0 }, "a full reserve no longer has a timer");
     }
 
     private static void CheckSceneEffects()
@@ -505,15 +509,17 @@ internal static partial class Scenarios
         Require(UiProbe.Thunder == 1, "a repeated taunt does not trigger thunder again");
         Other.TauntServerRpc();
         Request(3, 0);
+        float reserve = 13f + .125f / 3;
         Require(Game.Ghosts.Count == 1 && Last(3).Actor == Game.Ghosts[0].NetworkObjectId &&
-            Last(3) is { Energy: 13, BoostUntil: 72 },
-            "the guest can immediately project again and an early return request cannot cancel the new trip");
+            Almost(Last(3).Energy, reserve) && Last(3).Cooldown == 0 && Almost((float)(Last(3).BoostUntil - 59), reserve),
+            "the next projection includes the fraction recharged since return and rejects an early recall");
         var ghostFrame = Snapshot(Other);
         Tick(59.5f);
         Request(3, 0);
-        Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Last(3) is { Energy: 10, Wait: 0 },
+        Require(Game.Ghosts.Count == 0 && Last(3).Actor == Other.NetworkObjectId && Almost(Last(3).Energy, reserve - 3) &&
+            Last(3) is { Wait: 0, Cooldown: 0 },
             "the guest's second return publishes the twice-paid reserve");
-        AsGuest(Other, _ => Require(UiProbe.Energy == 10 && UiProbe.Wait == 0 && UiProbe.BoostUntil == 0,
+        AsGuest(Other, _ => Require(Almost(UiProbe.Energy, reserve - 3) && UiProbe.Wait == 0 && UiProbe.BoostUntil == 0,
             "the guest sees the remaining reserve ready on its own body"), beforeFrame: messages =>
         {
             // Native control can return before the personal frame catches up.
@@ -668,8 +674,8 @@ internal static partial class Scenarios
         Require(Last(fighter).Wait == 43 && Last(fighter).BoostUntil == 305 && Last(Chef).GripLock == 0 &&
             Last(Chef).EscapeLock == 8, "an active press cannot extend the burst earned by escaping");
         Tick(305);
-        Require(Last(scout).Energy == 0 && Last(scout).BoostUntil <= Time.time && Last(scout).Wait > 0,
-            "the scan ends when the reserve runs out");
+        Require(Last(scout) is { Energy: 0, BoostUntil: 0, Wait: 15, Cooldown: 6 },
+            "an exhausted scout waits six seconds to refill and another nine to start scanning");
         fighter.Grab(Chef);
         Tick(306);
         fighter.TauntServerRpc();
@@ -1227,6 +1233,10 @@ internal static partial class Scenarios
             Reject(104, BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (byte presses in new byte[] { 0, 1, 3, 9, 29, 31, 32 })
                 Reject(151, new[] { presses }, "the fighter must need an even number of presses from two to thirty");
+            foreach (int offset in new[] { 155, 158 })
+                Reject(offset, new byte[] { 61 }, "a host cannot set a reserve refill delay longer than a minute");
+            foreach (float cooldown in new[] { -1f, float.NaN, float.PositiveInfinity })
+                Reject(36, BitConverter.GetBytes(cooldown), "a negative or nonfinite cooldown cannot reach the HUD");
             Reject(96, BitConverter.GetBytes((int)ChefStyle.Exile + 1), "unknown chef styles cannot open a guest session");
             Reject(255, new byte[] { 5 }, "an unknown duel phase cannot open a guest session");
             Reject(256, BitConverter.GetBytes(1UL), "a cleared duel cannot retain a chef");

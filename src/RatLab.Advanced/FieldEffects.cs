@@ -160,6 +160,11 @@ internal sealed class FieldEffects : MonoBehaviour
             PoisonAlarm.Show(cast);
             return;
         }
+        if (cast.Kind == EffectKind.ExileFailed)
+        {
+            NativeHud.ExileFailed(cast);
+            return;
+        }
         if (cast.Kind is EffectKind.Patrol or EffectKind.Alert)
         {
             if (!_chef || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||

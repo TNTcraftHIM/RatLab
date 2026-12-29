@@ -183,7 +183,7 @@
         "intent": "对照厨师和最近一项已揭晓、未完成的任务位置，选一条能绕开巡逻的路线。",
         "mechanisms": ["信息与误导", "交互与任务", "资源"],
         "trigger": "在笼外自由行动且储备至少 1.5 秒时按 F，同时查看厨师轮廓和最近一项已揭晓、未完成的任务位置。再按可收回。",
-        "cost": "每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。最后一次收起 12 秒后开始回充，每 6 秒补 1 秒。耗尽后要等 21 秒。冲刺照常消耗体力。",
+        "cost": "每次至少扣 1.5 秒。收起后还剩至少 1.5 秒储备，就能立即再开。默认在最后一次收起 6 秒后开始回充，每 6 秒补 1 秒。耗尽后要等 15 秒。回充等待可调 0–60 秒，设为 0 秒时立即开始回充。冲刺照常消耗体力。",
         "resourceKey": "self.scout.scan",
         "counter": "主动侦察仍可看见完全隐身的隐行者。敲锅进入监听后，在地面移动仍会被标记。被抱、眩晕或入笼会中断侦察。",
         "metric": "记录侦察后抵达标记任务点的用时、途中被抓率和任务完成率。",
@@ -192,7 +192,7 @@
           {"op": "show_outline", "effect": "本人隔墙看见厨师轮廓，最长 4 秒。隐身期间及两段过渡也能描边", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
           {"op": "show_objectives", "effect": "仅本人可见，每帧按三维距离标记最近一项已揭晓、未完成的任务。没有合格目标时不显示", "source": "src/RatLab.Advanced/NativeHud.cs#ShowObjectives"},
           {"op": "end_scan", "effect": "被抱、眩晕或入笼时自动收回侦察", "source": "src/RatLab.Advanced/Jobs.cs#Tick"},
-          {"op": "spend_reserve", "effect": "收招时按实际时长扣储备，最少扣 1.5 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"}
+          {"op": "spend_reserve", "effect": "收回时按实际时长扣储备，最少扣 1.5 秒。默认等 6 秒后开始回充，每 6 秒补 1 秒。储备已够 1.5 秒时可立即再开", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"}
         ],
         "purpose": "侦察",
         "baseline": "隔墙时看不到真身，任务书只给房间。",
@@ -203,8 +203,8 @@
           {"name": "只见任务", "results": ["point"], "used": true},
           {"name": "均被遮蔽或不存在", "results": [], "used": true}
         ],
-        "reason": "厨师的位置会持续更新，任务标记只指向最近一道。两项可独立缺失。耗尽后最早再开需 12 + 1.5 × 6 = 21 秒。",
-        "budget": {"A": 2, "F": 1, "R": 1, "C": 0}
+        "reason": "厨师的位置会持续更新，任务标记只指向最近一道。两项可独立缺失。默认耗尽后最早再开需 6 + 1.5 × 6 = 15 秒。",
+        "budget": {"A": 2, "F": 2, "R": 1, "C": 0}
       },
       {
         "id": "scout.alert",
@@ -410,7 +410,7 @@
         "intent": "离体越过障碍操作物品，再回原身或借用已死队友的身体永久转移。",
         "mechanisms": ["交互与任务", "机动与位置", "信息与误导", "资源"],
         "trigger": "空手、自由行动且未读条，储备至少 4 秒时按 F 离体，笼内也可用。同时限一人离体。离体满 0.3 秒后，原身尚活且未超时，可再按 F 归位或永久借尸。",
-        "cost": "默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。最后一次结束后等 10 秒才开始回充，每 3 秒补 1 秒。超时原身死亡。借尸也会失去原身，保留自己的职业和饱食度，储备不会重置。",
+        "cost": "默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。等待可调 0–60 秒。超时原身死亡。借尸也会失去原身，保留自己的职业和饱食度，储备不会重置。",
         "resourceKey": "self.medium.project",
         "counter": "抱住原身可阻止归位。若附近有队友尸体，留意通灵师从尸体处返回。",
         "metric": "分别记录归位、借尸与超时，比较剩余储备刚好 4 秒、不足 4 秒时下次可离体的时刻。",
@@ -422,7 +422,7 @@
           {"op": "drop_item", "effect": "归位或借尸时，幽灵先放下仍由自己持有的物品", "source": "src/RatLab.Advanced/Projection.cs#ReleaseItem"},
           {"op": "restore_body", "effect": "归位时恢复对原身的控制并移除临时幽灵，原身在笼中则仍在笼中", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "kill_body", "effect": "若超时则原身死亡，保留同一只幽灵及其持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
-          {"op": "reuse_spirit", "effect": "归位后剩余至少 4 秒就能立即再开。储备不足时，等回充到 4 秒再试", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#Wait"},
+          {"op": "reuse_spirit", "effect": "归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，每 3 秒补 1 秒。剩 3 秒时再等 3 秒即可补到 4 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#Wait"},
           {"op": "spend_reserve", "effect": "离体结束时按实际时长扣一次储备，最少扣 3 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"},
           {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正在模仿的鼠尸", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
           {"op": "inhabit_body", "effect": "永久借尸，原身死亡。本人以原饱食度在尸体处继续存活，原主的幽灵不受影响", "source": "src/RatLab.Advanced/Projection.cs#Inhabit"},
@@ -447,8 +447,8 @@
           {"name": "超时，已用幽灵但未换身", "results": ["remote", "pose", "home"], "used": true},
           {"name": "没有离体资格", "results": [], "used": false}
         ],
-        "reason": "原身姿态、本人找身体和异地控制各有独立观察者。只有实际换身才计算永久转移，超时真死计入风险。耗尽后补到启动门槛需 10 + 4 × 3 = 22 秒，仍须活着。剩余储备够用时不受回充等待限制。",
-        "budget": {"A": 2, "F": 1, "R": 1, "C": 2}
+        "reason": "原身姿态、本人找身体和异地控制各有独立观察者。只有实际换身才计算永久转移，超时真死计入风险。默认耗尽后补到启动门槛需 0 + 4 × 3 = 12 秒，仍须活着。剩余储备够用时不受回充等待限制。",
+        "budget": {"A": 2, "F": 2, "R": 1, "C": 2}
       }
     ]
   },
@@ -774,7 +774,7 @@
         "name": "决斗",
         "intent": "让叼物的鼠停下交付，争取带一枚普通子弹回餐厅。",
         "mechanisms": ["强制脱手", "资源"],
-        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。用准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
+        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。瞄准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。优先选准星正中的鼠。附近候选须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
         "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
         "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，决斗房中央有一只窄箱，两侧都能通行。鼠的目标移速为 3.0 米/秒，可跳跃或绕两侧的桶和箱子躲枪。最后一发命中仍算厨师赢。",
@@ -783,7 +783,7 @@
         "atoms": [
           {"op": "starting_gun", "effect": "开局选定枪手时，空手可领一次餐厅原枪。保留已装弹药，不抢他人手中的枪", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
           {"op": "hold_gun", "effect": "必须手持原枪，空枪也能挑战。空手或拿着别的物品不能发动", "source": "src/RatLab.Advanced/Duel.cs#CanChallenge"},
-          {"op": "aim", "effect": "点按时读取准星射线，只请求实际对准的鼠，不吸附附近目标", "source": "src/RatLab.Advanced/DuelAim.cs#TryRequest"},
+          {"op": "aim", "effect": "优先选择准星正中的合格鼠，再看半角 2° 内、离准星射线不超过 0.22 米的可见鼠", "source": "src/RatLab.Advanced/DuelAim.cs#TryRequest"},
           {"op": "verify_target", "effect": "房主核对准星目标与遮挡，不穿墙选人", "source": "src/RatLab.Advanced/DuelAim.cs#Resolve"},
           {"op": "check_pair", "effect": "核对双方是否能参加决斗，允许鼠叼着能放下的物品", "source": "src/RatLab.Advanced/DuelGuard.cs#CanEnter"},
           {"op": "drop_item", "effect": "成功进场时，鼠叼着的东西留在原地", "source": "src/RatLab.Advanced/DuelGuard.cs#Release"},
@@ -795,7 +795,7 @@
           {"op": "dodge", "effect": "决斗时鼠的水平目标速度为 3.0 米/秒，保留转向、跳跃与碰撞", "source": "src/RatLab.Advanced/Movement.cs#RunDuel"},
           {"op": "leave_images", "effect": "两具半透明虚影标出离场位置，不能碰撞或交互", "source": "src/RatLab.Advanced/DuelGhost.cs#Show"},
           {"op": "keep_gun", "effect": "沿用手中这把枪，不额外生成枪", "source": "src/RatLab.Advanced/DuelGun.cs#Begin"},
-          {"op": "fire", "effect": "核对每一枪，不消耗原枪弹药，不触发原版击杀", "source": "src/RatLab.Advanced/DuelGun.cs#Fire"},
+          {"op": "fire", "effect": "开枪仍按准星射线精确判定，不使用选人容差，不消耗原枪弹药，不触发原版击杀", "source": "src/RatLab.Advanced/DuelGun.cs#Fire"},
           {"op": "resolve_shot", "effect": "只扣决斗弹药，先判命中，再判空膛。最后一发命中也算赢", "source": "src/RatLab.Advanced/Duel.cs#Fire"},
           {"op": "timeout", "effect": "到时仍未命中，立即结束决斗", "source": "src/RatLab.Advanced/Duel.cs#Tick"},
           {"op": "resolve_duel", "effect": "胜负一分，立即停止决斗射击，余弹作废", "source": "src/RatLab.Advanced/Duel.cs#Finish"},
@@ -814,7 +814,7 @@
           {"name": "鼠空嘴，厨师命中", "results": ["ammo"], "used": true},
           {"name": "鼠放下物品，三发全空或超时", "results": ["drop"], "used": true},
           {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
-          {"name": "未持枪、准星偏离、隔墙或目标不合格", "results": [], "used": false}
+          {"name": "未持枪、超出选人范围、隔墙或目标不合格", "results": [], "used": false}
         ],
         "reason": "鼠进场掉物和命中奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
@@ -859,22 +859,22 @@
         "name": "放逐",
         "intent": "让一只鼠暂时离开餐厅，趁它闯关时追击另一只鼠。",
         "mechanisms": ["控制", "强制脱手", "资源"],
-        "trigger": "空手瞄准一只能自由行动的真人鼠，点按左 Shift 或手柄 RT。每次等概率抽跳缝或方向挑战，方向挑战再分记单和跟按。限时 30 秒。",
+        "trigger": "空手瞄准能自由行动的真人鼠，点按左 Shift 或手柄 RT。优先选准星正中的鼠。附近候选须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。每次等概率抽跳缝或方向挑战，方向挑战再分记单和跟按。限时 30 秒。",
         "cost": "成功才开始冷却。按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。已有人被放逐时不能再放逐。",
         "resourceKey": "self.exile.banish",
-        "counter": "进场前用墙挡住自己。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看完方向再复现，跟按按亮起的方向，松开后再按。第三次失误回场。",
+        "counter": "进场前用墙挡住自己。跳缝时按跳跃穿过上下两根绳之间的空隙。记单先看完方向再复现，跟按按亮起的方向，松开后再按。三次失误判负或超时，只有原放逐者能看到回场点。标记固定 3 秒，不跟踪鼠，也不造成眩晕。通关或取消不提示。",
         "metric": "分别记录离场时长、鼠是否掉物、失误次数、回场实扣饱食度、餐厅任务和同期抓捕。对照直接追鼠。",
         "tags": ["跳缝", "方向挑战", "记单", "跟按", "饱食度"],
         "atoms": [
-          {"op": "aim_rat", "effect": "空手按技能键，读取瞄准的自由鼠", "source": "src/RatLab.Advanced/Exile.cs#TryRequest"},
+          {"op": "aim_rat", "effect": "空手按技能键，准星正中优先。附近候选须同时满足半角 2°、偏离不超过 0.22 米且无遮挡", "source": "src/RatLab.Advanced/Exile.cs#TryRequest"},
           {"op": "verify_pair", "effect": "房主核对真人控制、目标与交互状态", "source": "src/RatLab.Advanced/ExileGuard.cs#CanEnter"},
           {"op": "drop_item", "effect": "鼠叼着的物品留在原地", "source": "src/RatLab.Advanced/DuelGuard.cs#Release"},
           {"op": "choose_course", "effect": "记录回场位置和截止时间，等概率抽跳缝或方向挑战", "source": "src/RatLab.Advanced/Exile.cs#Begin"},
           {"op": "start_cooldown", "effect": "发动成功才计主技能冷却", "source": "src/RatLab.Advanced/ChefSkills.cs#Challenge"},
           {"op": "banish_rat", "effect": "只有这只鼠进入挑战，厨师留在餐厅继续行动", "source": "src/RatLab.Advanced/ExileCourse.cs#Begin"},
           {"op": "show_ghost", "effect": "在出发点显示鼠的虚影", "source": "src/RatLab.Advanced/ExileGhost.cs#Show"},
-          {"op": "count_misses", "effect": "碰绳、按错或漏拍计失误，第三次回场", "source": "src/RatLab.Advanced/Exile.cs#Report"},
-          {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
+          {"op": "count_misses", "effect": "碰绳、按错或漏拍计失误，第三次判负回场。单次失误不报点", "source": "src/RatLab.Advanced/Exile.cs#Report"},
+          {"op": "settle", "effect": "回场时每次失误扣 20 个百分点饱食度，方向挑战超时再算一次，最多扣 60 个百分点，最低为零。正式失败或超时只向原放逐者标出回场点 3 秒", "source": "src/RatLab.Advanced/Exile.cs#Finish"},
           {"op": "return_rat", "effect": "回到餐厅出发点，通关不补饱食度", "source": "src/RatLab.Advanced/Exile.cs#Leave"}
         ],
         "purpose": "打断交付与救援",

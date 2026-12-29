@@ -336,6 +336,12 @@ internal static class FieldEffects
             PoisonAlarm.Show(cast);
             return;
         }
+        if (cast.Kind == EffectKind.ExileFailed)
+        {
+            // Record only delivery to the scene. Marker rendering and sound require the native HUD.
+            UiProbe.ExileFailures.Add((cast.Actor, cast.Start, new Vector3(cast.X, cast.Y, cast.Z)));
+            return;
+        }
         UiProbe.LastActor = cast.Actor;
         if (cast.Kind == EffectKind.Tug)
             Tug.Apply(cast);

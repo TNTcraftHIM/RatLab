@@ -149,7 +149,7 @@ internal static partial class NativeHud
     private static RectTransform _root, _callout;
     private static TextMeshProUGUI _hint, _warning;
     private static InteractElement _prompt;
-    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock;
+    private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock, _cageMove;
     private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting,
@@ -276,6 +276,7 @@ internal static partial class NativeHud
         _huntCost = new StatusLine("HuntCost", HudArt.Gold);
         _echo = new StatusLine("Echo", Coral);
         _goalLock = new StatusLine("GoalLock", Amber, 27);
+        _cageMove = new StatusLine("CageMove", Amber);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
         _warning = HudArt.SingleLine(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
             35, 24, HudArt.Gold, TextAlignmentOptions.Center, true);
@@ -600,6 +601,8 @@ internal static partial class NativeHud
         if (roles && !dead)
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
+        _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
+            Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
         if (!playing)
@@ -636,13 +639,17 @@ internal static partial class NativeHud
         bool gunRecall = gunslinger && LocalView.CanRecallGun(gunslinger);
         bool gunBlocked = gunslinger && !gunRecall && (duel != DuelPhase.None || !Duel.CanChallenge(gunslinger));
         float wait = gunRecall ? Left(state.GunRecallUntil, server) : Mathf.Max(0f, state.Wait - age);
+        bool charged = state.Job is Job.Scout or Job.Medium;
         // 服务器截止时刻已过、收招帧尚未到达时，不能把上一帧的侦察余量当作可用储备。
         if (state.Job == Job.Scout && state.BoostUntil > 0 && active == 0f)
         {
             state.Energy = 0f;
+            state.Cooldown = Left(state.BoostUntil + state.Tuning.ScoutRest, server);
             state.Wait = state.Tuning.ScoutRest + Reservoir.ScoutMinimum * state.Tuning.ScoutRecharge;
             wait = Left(state.BoostUntil + state.Wait, server);
         }
+        else if (charged)
+            state.Cooldown = Mathf.Max(0f, state.Cooldown - age);
         float grip = Mathf.Max(0f, state.GripLock - age);
         // 被抱的魔术师冷却一到，嘲讽键就优先换位。动作名和冷却文字共用本帧的剩余时间。
         if (tug && state.Job == Job.Magician)
@@ -782,7 +789,6 @@ internal static partial class NativeHud
             Job.Fighter => Coral,
             _ => Amber
         };
-        bool charged = state.Job is Job.Scout or Job.Medium;
         float cooldown = gunRecall ? state.Tuning.GunRecallCd : state.Cooldown;
         float ratio = gunBlocked ? 0f : cooldown > 0f ? 1f - wait / cooldown : 1f;
         if (recruited)
@@ -875,7 +881,7 @@ internal static partial class NativeHud
             string hint = Hint(actor, state, active, wait, grip);
             bool ready = !cooling && !(state.Job == Job.Fighter && state.EscapeLock > 0) &&
                 (!localRat || !localRat.IsHeldByChef);
-            if (actor is RatController rat && !cooling && active == 0f && state.EscapeLock <= 0)
+            if (actor is RatController rat && (!cooling || charged) && active == 0f && state.EscapeLock <= 0)
             {
                 var blocked = Blocked(rat, state.Job);
                 if (blocked.Status != null)
@@ -1068,7 +1074,7 @@ internal static partial class NativeHud
         if (!primary)
             return;
         float ratio = _heldSwap ? 1f : escape ? count / (float)state.Tuning.FighterTugs :
-            state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
+            state.Job is not (Job.Scout or Job.Medium) && state.Wait > 0 && state.Cooldown > 0 ? 1f - wait / state.Cooldown : 0f;
         _primary.Set(ratio, escape ? Coral : Amber);
         if (!refresh)
             return;
@@ -1594,14 +1600,24 @@ internal static partial class NativeHud
             return s.Wait > 0 ? Text.Format("mole.meal", Shepherd.MealReduction) : Text["mole.report"];
         if (s.Job == Job.Scout && active > 0)
             return Text["scout.active"];
-        if (s.Job is Job.Scout or Job.Medium && s.Wait > 0f && wait <= 0f)
-            return Text["blocked.unavailable"];
+        if (s.Job is Job.Scout or Job.Medium && active == 0f &&
+            s.Energy < (s.Job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds))
+        {
+            // 储备足够就能重开，回充等待只管何时开始补充。起手仍等房主确认。
+            if (s.Wait > 0f && wait <= 0f)
+                return Text["blocked.unavailable"];
+            int delay = Mathf.CeilToInt(s.Cooldown);
+            if (wait <= 0f)
+                return delay > 0 ? Text.Format("meter.recharge", delay) : Text["meter.recharging"];
+            int ready = Mathf.CeilToInt(wait);
+            return delay > 0 ? Text.Format("meter.recharge-wait", delay, ready) : Text.Format("meter.wait", ready);
+        }
         if (s.Job is Job.Trickster or Job.Fighter && active > 0)
             return "";
         if (s.Job == Job.Fighter && wait > 0)
             return Text.Format("fighter.shared", Tuning.Current.FighterCd);
         if (wait > 0)
-            return s.Job is Job.Scout or Job.Medium ? Text.Format("meter.wait", Mathf.CeilToInt(wait)) : "";
+            return "";
         var mouse = (RatController)actor;
 
         return s.Job switch

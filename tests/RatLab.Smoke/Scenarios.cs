@@ -151,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.36", $"{name} matches the v36 API plugin version");
+            RatLab.API.Panel.Version == "0.0.37", $"{name} matches the v37 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -234,7 +234,7 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 378-byte v36 message adds a recall setting and a private deadline after the exile state");
+                "the 378-byte v37 message preserves the recall setting and private deadline after the exile state");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -287,8 +287,9 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdSwap == 16 && (int)EffectKind.MoleMark == 17 &&
-                (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && Enum.GetValues(typeof(EffectKind)).Length == 19,
-                "Exile follows Gunslinger while Patrol remains event 19 in the 36-byte cast");
+                (int)EffectKind.PoisonAlarm == 18 && (int)EffectKind.Patrol == 19 && (int)EffectKind.ExileFailed == 20 &&
+                Enum.GetValues(typeof(EffectKind)).Length == 20,
+                "ExileFailed follows Patrol without changing the 36-byte cast");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -846,9 +847,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(TestProtocol.Channel == "ratlab.advanced.v36" && packets.Length > 0 &&
+        Require(TestProtocol.Channel == "ratlab.advanced.v37" && packets.Length > 0 &&
             packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v36 session on the current channel");
+            "the host opens a v37 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -924,21 +925,21 @@ internal static partial class Scenarios
             Require(Last(1).Layout != 0 && Last(1).Layout == Last(4).Layout, "all players receive one layout");
             Tick(1.25f);
             Scout.TauntServerRpc();
-            Require(Last(2).Energy == 2.5f && Last(2).Wait == 0 && Last(2).BoostUntil <= Time.time,
-                "stopping after a quarter second spends the 1.5 second minimum");
+            Require(Last(2) is { Energy: 2.5f, Wait: 0, Cooldown: 6, BoostUntil: 0 },
+                "after the minimum spend the scout can restart immediately while refilling waits six seconds");
             Tick(1.3f);
             Scout.TauntServerRpc();
-            Require(Last(2).Energy == 2.5f && Almost((float)Last(2).BoostUntil, 3.8f),
+            Require(Last(2) is { Energy: 2.5f, Cooldown: 0 } && Almost((float)Last(2).BoostUntil, 3.8f),
                 "a remote scout can spend the remaining time without waiting for refill");
             Tick(1.5f);
             Scout.TauntServerRpc();
             Scout.TauntClientRpc();
-            Require(Last(2).Energy == 1 && Last(2).Wait == 15 && Last(2).BoostUntil == 0,
+            Require(Last(2) is { Energy: 1, Wait: 9, Cooldown: 6, BoostUntil: 0 },
                 "an RPC echo cannot restart the scan or spend another tap");
             Tick(1.625f);
             int sentBefore = Bus.Sent.Count;
             Scout.TauntServerRpc();
-            Require(Bus.Sent.Count == sentBefore && Last(2).Energy == 1 && Last(2).Wait == 15,
+            Require(Bus.Sent.Count == sentBefore && Last(2) is { Energy: 1, Wait: 9, Cooldown: 6 },
                 "a third short tap cannot pay, restart, or publish a fresh deadline");
         }
     }
@@ -1593,6 +1594,13 @@ internal static partial class Scenarios
         Require(UiProbe.Sequence == 4 && UiProbe.Hud == "match/Chef/Windup/500", "fourth listen is available");
     }
 
+    private static string CageReason()
+    {
+        var hint = _advanced.GetType().Assembly.GetType("RatLab.Advanced.CageHint", throwOnError: true);
+        var reason = hint.GetMethod("Reason", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
+        return (string)reason.Invoke(null, new object[] { Chef });
+    }
+
     private static void CheckChefStyle()
     {
         EnterLobby(400);
@@ -1618,22 +1626,32 @@ internal static partial class Scenarios
         Require(!door.CanBeInteractedBy(Chef), "a replacement chef needs a matching frame");
         Tick(403);
         var food = Chef.HoldCheese(701);
-        Require(!door.CanBeInteractedBy(Chef) && food.HeldBy == Chef, "holding an item prevents cage movement");
+        Require(!door.CanBeInteractedBy(Chef) && food.HeldBy == Chef && CageReason() == "cage.hands",
+            "the chef sees why their held item prevents moving the cage");
+        Tick(Time.time);
+        Tick(Time.time);
+        Require(CageReason() == null && food.HeldBy == Chef, "looking away clears the hint even while the item remains held");
         food.Drop(Chef);
         Runner.Grab(Chef);
         Require(Runner.IsHeldByChef && Game.RatCage.CanBeInteractedBy(Chef) && !door.CanBeInteractedBy(Chef),
             "a chef carrying a rat keeps the original capture action");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Runner.caged = true;
-        Require(!door.CanBeInteractedBy(Chef), "an occupied cage cannot move");
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.occupied", "an occupied cage cannot move");
         Runner.caged = false;
         door.IsOpenVar.Value = true;
-        Require(!door.CanBeInteractedBy(Chef), "an open cage cannot move");
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.open", "an open cage cannot move");
         door.IsOpenVar.Value = false;
-        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼", "an empty-handed chef gets the native cage prompt");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position + new Vector3(2.515625f);
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.closer",
+            "a closed empty cage just outside reach asks the chef to move closer");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position + new Vector3(2.5f);
+        Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼（0.8 秒）" && CageReason() == null,
+            "the exact reach boundary displays the hold duration and no stale denial");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
         CheckCageBodyPrompt(door);
         door.StartInteract(Runner);
-        Require(!door.CanBeInteractedBy(Chef) && door.GetStatusBarText() == "Opening cage",
+        Require(!door.CanBeInteractedBy(Chef) && door.GetStatusBarText() == "Opening cage" && CageReason() == "cage.busy",
             "the chef cannot take over a rat's in-progress rescue");
         door.StopInteract(Runner);
         door.StartInteract(Chef);
@@ -1674,6 +1692,9 @@ internal static partial class Scenarios
         Require(UiProbe.CageNotices == notices + 1 && UiProbe.LastCageSite == host.CageSite &&
             host.CageSite == (int)Game.RatCage.LocationVar.Value && MinimapCamera.instance.Updates == mapUpdates + 1,
             "the new cage site reaches the host HUD and refreshes the minimap");
+        Chef.CharacterController.transform.position = Game.RatCage.transform.position;
+        Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.cooldown",
+            "the relocated closed cage explains its own cooldown independently of the chef skill");
         Tick(405);
         Require(UiProbe.CageNotices == notices + 1 && MinimapCamera.instance.Updates == mapUpdates + 1,
             "a periodic frame at the same cage site does not repeat the notice");
@@ -1689,12 +1710,13 @@ internal static partial class Scenarios
         Require(targets.Single() == door, "the body offers the same door hold when there is no native target");
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
         const InteractionType hold = InteractionType.Status_RequireInteraction;
-        Require(screen.UseKey(hold) == "长按 E" && door.GetText(Chef) == "搬空笼", "the cage hold uses the local language");
+        Require(screen.UseKey(hold) == "长按 E" && door.GetText(Chef) == "搬空笼（0.8 秒）",
+            "the cage hold puts the duration on the action and keeps the local key label");
         InputController.instance.Binding = "X";
         Require(screen.UseKey(hold) == "长按 X" && screen.UseKey(InteractionType.Instant) == "X",
             "the cage prompt follows a rebound key without changing instant actions");
         SokLoc.instance.CurrentLanguage = "English";
-        Require(screen.UseKey(hold) == "Hold X" && door.GetText(Chef) == "Move empty cage",
+        Require(screen.UseKey(hold) == "Hold X" && door.GetText(Chef) == "Move empty cage (0.8s)",
             "the hold and cage action switch to English together");
         SokLoc.instance.CurrentLanguage = "Chinese (Traditional)";
         Require(screen.UseKey(hold) == "长按 X", "the cage hold follows the Chinese fallback");
@@ -1725,6 +1747,7 @@ internal static partial class Scenarios
         Runner.caged = true;
         Game.RatCage.CanBeInteractedBy(Chef);
         Chef.Interact();
+        Require(CageReason() == "cage.occupied", "aiming at the cage body explains occupancy just like aiming at the door");
         Runner.caged = false;
         Require(targets.Count == 0, "an occupied cage cannot offer a move through its body");
     }
@@ -1806,11 +1829,15 @@ internal static partial class Scenarios
         AsGuest(Chef, messages =>
         {
             int moves = UiProbe.Moves;
-            Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼",
+            Require(door.CanBeInteractedBy(Chef) && door.GetText(Chef) == "搬空笼（0.8 秒）" && CageReason() == null,
                 "the remote owner gets the same native cage prompt");
             SokLoc.instance.CurrentLanguage = "English";
-            Require(door.GetText(Chef) == "Move empty cage" && door.GetText(Runner) == "Open cage",
+            Require(door.GetText(Chef) == "Move empty cage (0.8s)" && door.GetText(Runner) == "Open cage",
                 "the existing guest frame uses the local language for the chef prompt and preserves native rat text");
+            door.IsOpenVar.Value = true;
+            Require(!door.CanBeInteractedBy(Chef) && CageReason() == "cage.open" && messages.Sent.Count == 0,
+                "a guest can explain a locally open cage without sending an action");
+            door.IsOpenVar.Value = false;
             InputController.instance.g = true;
             Tick(Time.time);
             InputController.instance.g = false;

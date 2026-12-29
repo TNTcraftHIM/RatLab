@@ -42,8 +42,8 @@ goal.mirror-swap	放出假鼠，4 秒内再发动一次和它换位	Release a de
 goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six decoys turn opposite you in third person.
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
-goal.rescue	观察亮边，躲到书柜后再主动侦察	Watch the edge glow. Scout from behind the shelf.
-goal.spirit	空手离体，归位或借尸后剩 4 秒就能再开	Return or possess a body. Go again with 4s in reserve.
+goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
+goal.spirit	归位或借尸后立即回充，剩 4 秒就能再开	Recharge on return or possession. Go again with 4s left.
 goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
 goal.puppetally	用队友伪装，替身被抓后趁 2 秒加速逃开	Use an ally as a stand-in. Get a 2s boost if they are caught.

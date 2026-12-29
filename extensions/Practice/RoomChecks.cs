@@ -259,11 +259,15 @@ internal static partial class RoomChecks
         Check("the practice player controls the chef moving the cage", Round.ControlledPlayer(chef.OwnerClientId) == chef);
         Check("T aims at the closed empty door", LocalView.CanMoveCage(chef) && Aimed() && door.InteractionKey == InteractionKey.Use &&
             door.InteractionType == InteractionType.Status_RequireInteraction && Jobs.State(chef).MoveWait == 0);
-        string hold = "长按 " + InputController.instance.GetActionDisplayString(door.InteractionKey);
-        bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == "搬空笼";
+        string hold = new TextTable(typeof(CageHint), "cage").Format("cage.hold",
+            InputController.instance.GetActionDisplayString(door.InteractionKey));
+        string action = Words.Events["cage.move"];
+        var status = screen.transform.Find("RatLab Skill/CageMove")?.GetComponent<TMPro.TextMeshProUGUI>();
+        bool MoveRow(InteractElement e) => e && e.isActiveAndEnabled && e.Enable && e.InteractText.text == action;
         var prompt = screen.InteractElements.FirstOrDefault(MoveRow);
-        Check("the door shows one localized hold with the current binding", prompt &&
-            prompt.ControlText.text == hold && screen.InteractElements.Count(MoveRow) == 1);
+        Check("the door shows one localized hold with the current binding and 0.8s duration", prompt &&
+            prompt.ControlText.text == hold && action.Contains("0.8") && screen.InteractElements.Count(MoveRow) == 1 &&
+            status && !status.isActiveAndEnabled);
         var canvas = (RectTransform)GameCanvas.instance.MyCanvas.transform;
         var hint = prompt ? prompt.InteractText.rectTransform : null;
         var corner = hint ? Rect.PointToNormalized(canvas.rect,
@@ -328,7 +332,7 @@ internal static partial class RoomChecks
         yield return Delay(.34f);
         DrillInput.PressDoor = false;
         Check("native cage progress bar advances from zero", Unmoved() && chef.GetCurrentInteractable() == door &&
-            door.GetStatusBarText() == "正在搬笼" && screen.StatusBarText.text == "正在搬笼" &&
+            door.GetStatusBarText() == Words.Events["cage.moving"] && screen.StatusBarText.text == Words.Events["cage.moving"] &&
             screen.StatusBar.isActiveAndEnabled && screen.StatusBar.transform.parent.localScale.x > .5f &&
             screen.StatusBar.fillAmount is > .1f and < .85f);
         Snapshot("cage-hold");
@@ -349,6 +353,11 @@ internal static partial class RoomChecks
         Check("T follows the moved cage, cooldown prevents a new hold",
             CageMove.Distance(chef) <= Balance.CageMoveReach && Jobs.State(chef).MoveWait > 0 &&
             !door.CanBeInteractedBy(chef) && !chef.PossibleInteractables.Contains(door) && !screen.InteractElements.Any(MoveRow));
+        int left = Mathf.CeilToInt(Jobs.State(chef).MoveWait);
+        var hud = new TextTable(typeof(NativeHud), "hud");
+        Check("aiming at the moved cage shows only the remaining cooldown in the status area",
+            status && status.isActiveAndEnabled && (!center || !center.gameObject.activeInHierarchy) &&
+            (status.text == hud.Format("cage.cooldown", left) || status.text == hud.Format("cage.cooldown", left + 1)));
     }
 
     private static Transform[] DecoyRoutes(FieldEffects group) =>
@@ -1004,12 +1013,14 @@ internal static partial class RoomChecks
         Check("scouting cannot sustain an exhausted sprint", Jobs.State(rat).BoostUntil > rat.NetworkManager.ServerTime.Time &&
             !rat.IsSprinting);
         rat.IsSprinting = false;
+        float stoppedAt = Time.time;
         rat.TauntServerRpc();
         yield return Delay(.16f);
         var scoutReserve = Jobs.State(rat);
         Check("scout released with another scan available", !ScoutVision.Image &&
             !screen.AlertMessageElements.Any(IsObjectivePin) && scoutReserve.BoostUntil == 0 &&
-            scoutReserve.Energy is >= 1.5f and <= 2.5f && scoutReserve.Wait == 0);
+            scoutReserve.Energy is >= 1.5f and <= 2.5f && scoutReserve.Wait == 0 &&
+            Mathf.Abs(scoutReserve.Cooldown + (Time.time - stoppedAt) - 6f) < .01f);
         rat.TauntServerRpc();
         var rescan = Jobs.State(rat);
         Check("scout spends the existing reserve while recharge is paused",
@@ -1017,11 +1028,15 @@ internal static partial class RoomChecks
         yield return Delay(.16f);
         rat.TauntServerRpc();
         var spent = Jobs.State(rat);
-        float expectedWait = Tuning.Current.ScoutRest + (1.5f - spent.Energy) * Tuning.Current.ScoutRecharge;
+        float expectedWait = 6f + (1.5f - spent.Energy) * 6f;
         Check("scout below threshold waits for the pause and refill, rejected press spends nothing",
             spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f &&
-            Mathf.Abs(spent.Wait - expectedWait) < .01f && !Jobs.Use(rat) &&
+            spent.Cooldown == 6 && Mathf.Abs(spent.Wait - expectedWait) < .01f && !Jobs.Use(rat) &&
             Jobs.State(rat).Energy == spent.Energy && Jobs.State(rat).Wait == spent.Wait);
+        var scout = Reservoir.Scout();
+        Check("two brief scans leave 1s, recharge begins after 6s and the next scan is ready after 9s",
+            scout.Begin(0) && scout.End(.25f) && scout.Begin(.25f) && scout.End(.5f) &&
+            scout.Left(6.5f) == 1 && !scout.CanStart(9.49f) && scout.Left(9.5f) == 1.5f && scout.CanStart(9.5f));
         door.StartInteract(rat);
         yield return Delay(.15f);
         Check("faster rescue", door.IsTimingVar.Value && door.InteractingPlayer == rat &&
@@ -1273,15 +1288,19 @@ internal static partial class RoomChecks
             Check("spirit spends at least three seconds and can reuse the remaining reserve",
                 Mathf.Abs(paid.Energy + cost - 16) < .05f && paid.Energy >= 4 && paid.Wait == 0);
             var reserve = Reservoir.Spirit();
-            Check("spirit waits ten seconds to recharge, then recovers one per three", reserve.Begin(0) && reserve.End(3) &&
-                reserve.Left(13) == 13 && reserve.Left(16) == 14);
+            Check("spirit starts refilling immediately and recovers one per three",
+                paid.Cooldown == 0 && reserve.Begin(0) && reserve.End(13) && reserve.Cooldown(13) == 0 &&
+                reserve.Left(13) == 3 && reserve.Wait(13) == 3 && reserve.Left(14.5f) == 3.5f &&
+                !reserve.CanStart(15.99f) && reserve.Left(16) == 4 && reserve.CanStart(16));
             Check("the return press cannot project again in the same frame", !Jobs.Use(rat) && !Projection.Active);
+            float returnedAt = Time.time;
             yield return Delay(.2f);
             Check("returned body stands up", !rat.RatAnimation.Animator.GetBool("IsDead"));
+            float refilled = paid.Energy + (Time.time - returnedAt) / 3f;
             rat.TauntServerRpc();
             var again = Projection.Spirit;
-            Check("a fresh taunt projects with the paid reserve", again && again.IsControlled && Projection.Body == rat &&
-                Mathf.Abs(Jobs.State(again).Energy - paid.Energy) < .05f);
+            Check("a fresh taunt projects with the partially refilled reserve", again && again.IsControlled &&
+                Projection.Body == rat && Mathf.Abs(Jobs.State(again).Energy - refilled) < .01f);
         }
         Room.Select(Course.Spirit);
         Exercises.Wall();

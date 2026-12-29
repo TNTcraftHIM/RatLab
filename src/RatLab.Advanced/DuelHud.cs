@@ -10,11 +10,32 @@ internal static partial class NativeHud
     private static TextMeshProUGUI _duelScore, _duelHint;
     private static string _duelLanguage;
     private static (DuelPhase Phase, bool Chef, double Left, byte Ammo, string Control) _lastDuel;
+    private static (uint Epoch, ulong Actor, double Start) _lastExileFailure;
 
     internal static void DuelMiss()
     {
         Denied();
         Say(Text["duel.miss"], 1f);
+    }
+
+    internal static void ExileFailed(in Cast cast)
+    {
+        var game = GameManager.instance;
+        if (!game || game.GetControlledPlayerController() is not ChefController chef ||
+            !LocalView.TryGetState(chef, out var state) || !chef.IsOwner || chef.IsBotVar.Value ||
+            state.Style != ChefStyle.Exile || state.Actor != cast.Actor || !GameCanvas.instance ||
+            GameCanvas.instance.ShowLoadingScreen || GameCanvas.instance.CurrentScreen is not GameScreen screen)
+            return;
+
+        // 原版重复收到同名警报会重置计时。只在结算时标一次原回场点。
+        double age = chef.NetworkManager.ServerTime.Time - cast.Start;
+        if (age is < -.5 or >= 3 || (_lastExileFailure.Epoch == Session.Epoch &&
+            _lastExileFailure.Actor == cast.Actor && _lastExileFailure.Start >= cast.Start))
+            return;
+        _lastExileFailure = (Session.Epoch, cast.Actor, cast.Start);
+        float left = (float)Math.Min(3, 3 - age);
+        Alert(screen, new Vector3(cast.X, cast.Y, cast.Z), $"ratlab-exile-{cast.Actor}-{cast.Start:R}", left);
+        Say(Text["exile.failed"], left);
     }
 
     private static void DrawChallenge(ChefStyle style, bool busy, bool cooling, string value, bool ongoing, bool gunRecall)
