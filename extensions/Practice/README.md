@@ -77,7 +77,7 @@
 | --- | --- |
 | 原镜像 | 假鼠跟着你前进，左右移动和转向会镜像反转。默认持续 2.2 秒。本人前 2 秒冲刺加速度提高 35%，体力照常消耗 |
 | A 镜像换身 | 放出假鼠后进入第三人称。左右移动拉开距离，在 4 秒内再按一次 **F** 互换位置。只能成功一次，两边要能站稳，中间不能有墙或缺口。交换后沿用原倒计时 |
-| B 六鼠分身 | 站着不动也能看见六只假鼠向不同方向跑开。碰到墙或断面时，对应的假鼠消失，其他假鼠继续跑，最长 4 秒 |
+| B 六鼠分身 | 你和最多六只假鼠围成一圈，各朝一个方向。你走它们就走，你停它们也停。你转身、冲刺或跳跃时，它们也跟着做。哪只碰墙或遇到断面，哪只就消失。最长持续 4 秒 |
 
 A、B 都只在单人练习房开放。假鼠消失后恢复第一人称，可以马上再试。暂停或换课会收回分身。正式联机仍用原镜像。
 
@@ -251,6 +251,11 @@ Open `RatLab-Practice.lnk` in your separate solo copy. The default lesson is **X
 | 11 | SplitDining | 23 | Hunter | 35 | B · Six Decoys |
 
 The unnumbered shortcut **自制地图** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
+
+**34 and 35** are solo Trickster drills. You can also reach them by pressing **1**, then **G** once for A or twice for B. Stand on the ground with empty hands and press **F**. Multiplayer keeps the original mirror.
+
+- **34 · Mirror Swap** Press **F** again within 4 seconds to swap with the mirror once.
+- **35 · Six Decoys** You and up to six decoys form a ring, each facing a different way. Walk, stop, turn, sprint or jump and they copy you. Each decoy vanishes at a wall or ledge, or after 4 seconds.
 
 **12, 13 and 26** run separately with the game's task list and interaction prompts. Exit and open another shortcut to change lessons.
 

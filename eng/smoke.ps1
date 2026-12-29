@@ -27,7 +27,7 @@ try {
     $flags += '/r:Engine.dll'
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
-        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
+        $sceneFiles = 'NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
             'CloakVisual.cs','FadedLit.cs','PuppetLook.cs',
             'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs','TrapView.cs',
             'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',

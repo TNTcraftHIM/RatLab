@@ -1,119 +1,69 @@
 using System.Collections.Generic;
-using System.Linq;
+using RatLab.Advanced;
 using UnityEngine;
 
 namespace RatLab.Practice;
 
-// 只取真鼠的跑步控制器、骨骼和外观。一副不渲染的骨架供六个可见网格共用。
+// 六只鼠共用同一帧的真人蒙皮。姿势源独立于六条路线，第一只撞墙后其余五只仍能跟随。
 internal sealed class DecoyBurstPose
 {
+    private readonly Transform _model;
+    private readonly StandIn _pose;
     private readonly List<(Transform Source, Transform Copy)> _nodes = new();
-    private readonly List<(SkinnedMeshRenderer Source, Mesh Frame)> _skins = new();
-    private readonly List<(Transform Node, Mesh Mesh, Material[] Materials, bool Visible)> _parts = new();
-    private readonly Transform _rig;
-    private readonly Animator _animator;
-    private readonly float _forwardScale;
+    private bool _drawn;
 
     internal DecoyBurstPose(Transform parent, RatController rat)
     {
-        _rig = new GameObject("RatLab · 跑姿").transform;
-        _rig.SetParent(parent, false);
-        _rig.localScale = rat.AllVisuals.lossyScale;
-        var animation = rat.RatAnimation;
-        var driver = animation.Animator;
-        var bones = new Dictionary<Transform, Transform> { [rat.AllVisuals] = _rig };
-        Transform Bone(Transform source) => CloneNode(source, bones, null);
-
-        var hats = driver.GetComponentInChildren<HatHolder>(true);
-        foreach (var skin in driver.GetComponentsInChildren<SkinnedMeshRenderer>(true))
-        {
-            if (!skin.sharedMesh || skin.name == "eyes_dead")
-                continue;
-            var copy = Bone(skin.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
-            copy.enabled = false;
-            copy.sharedMesh = skin.sharedMesh;
-            copy.bones = skin.bones.Select(Bone).ToArray();
-            copy.rootBone = Bone(skin.rootBone);
-            copy.updateWhenOffscreen = true;
-            for (int i = 0; i < skin.sharedMesh.blendShapeCount; i++)
-                copy.SetBlendShapeWeight(i, skin.GetBlendShapeWeight(i));
-            var frame = new Mesh { name = "RatLab " + skin.name };
-            frame.MarkDynamic();
-            _skins.Add((copy, frame));
-            bool hide = skin.name == "ears" && hats && hats.CurrentHat && !hats.CurrentHat.ShowEars;
-            _parts.Add((copy.transform, frame, skin.sharedMaterials, !hide));
-        }
-        if (hats && hats.CurrentHat)
-            foreach (var part in hats.CurrentHat.GetComponentsInChildren<MeshRenderer>(true))
-                _parts.Add((Bone(part.transform), part.GetComponent<MeshFilter>().sharedMesh, part.sharedMaterials, true));
-
-        // 原生 RatAnimation 用局部前进速度驱动步态。独立 Animator 不接管位移，也不播放脚步事件。
-        _forwardScale = animation.transform.InverseTransformVector(animation.transform.forward).z;
-        _animator = Bone(driver.transform).gameObject.AddComponent<Animator>();
-        _animator.fireEvents = false;
-        _animator.applyRootMotion = false;
-        _animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        _animator.avatar = driver.avatar;
-        _animator.runtimeAnimatorController = driver.runtimeAnimatorController;
-        _animator.SetBool("IsGrounded", true);
-        _animator.SetFloat("SpeedX", 0f);
-    }
-
-    private static void CopyLocal(Transform source, Transform target)
-    {
-        target.localPosition = source.localPosition;
-        target.localRotation = source.localRotation;
-        target.localScale = source.localScale;
-    }
-
-    private static Transform CloneNode(Transform source, Dictionary<Transform, Transform> bones,
-        List<(Transform Source, Transform Copy)> follow)
-    {
-        if (!source)
-            return null;
-        if (bones.TryGetValue(source, out var existing))
-            return existing;
-        var copy = new GameObject(source.name).transform;
-        copy.SetParent(CloneNode(source.parent, bones, follow), false);
-        CopyLocal(source, copy);
-        bones.Add(source, copy);
-        follow?.Add((source, copy));
-        return copy;
+        _model = new GameObject("RatLab · 共用鼠姿").transform;
+        _model.SetParent(parent, false);
+        _model.gameObject.SetActive(false);
+        _pose = StandIn.Mirror(_model, rat);
+        // 镜像只在根节点反转横轴。六路按各自的角度转动，保留真人左右手和帽子的朝向。
+        _model.localScale = rat.AllVisuals.lossyScale;
     }
 
     internal void Attach(Transform target)
     {
-        target.localScale = _rig.localScale;
-        var nodes = new Dictionary<Transform, Transform> { [_rig] = target };
-        foreach (var part in _parts)
-        {
-            var node = CloneNode(part.Node, nodes, _nodes).gameObject;
-            node.AddComponent<MeshFilter>().sharedMesh = part.Mesh;
-            var surface = node.AddComponent<MeshRenderer>();
-            surface.sharedMaterials = part.Materials;
-            surface.enabled = part.Visible;
-        }
+        target.localScale = _model.localScale;
+        AttachParts(_model, target);
     }
 
-    internal void Speed(float value)
+    private void AttachParts(Transform model, Transform target)
     {
-        _animator.SetFloat("Speed", value);
-        _animator.SetFloat("SpeedY", value * _forwardScale);
+        foreach (Transform source in model)
+        {
+            var copy = new GameObject(source.name).transform;
+            copy.SetParent(target, false);
+            _nodes.Add((source, copy));
+            if (source.TryGetComponent<MeshFilter>(out var part))
+            {
+                copy.gameObject.AddComponent<MeshFilter>().sharedMesh = part.sharedMesh;
+                var surface = source.GetComponent<MeshRenderer>();
+                var renderer = copy.gameObject.AddComponent<MeshRenderer>();
+                renderer.sharedMaterials = surface.sharedMaterials;
+                renderer.enabled = surface.enabled;
+            }
+            AttachParts(source, copy);
+        }
     }
 
     internal void Draw()
     {
+        // 首次布阵时 Mirror 已完成蒙皮。之后在原版表情、抬头与尾巴 IK 更新后只烘焙一份。
+        if (_drawn)
+            _pose.Follow();
+        _drawn = true;
         foreach (var (source, copy) in _nodes)
             if (copy)
-                CopyLocal(source, copy);
-        foreach (var (source, frame) in _skins)
-            source.BakeMesh(frame, useScale: true);
+            {
+                copy.SetLocalPositionAndRotation(source.localPosition, source.localRotation);
+                copy.localScale = source.localScale;
+            }
     }
 
     internal void Release()
     {
-        foreach (var (_, frame) in _skins)
-            Object.Destroy(frame);
-        _skins.Clear();
+        _pose.Release();
+        _nodes.Clear();
     }
 }

@@ -11,6 +11,8 @@ Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · 
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. With six plugins, choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
 
+Select **Don't show again** on the opening tutorial to skip it next time. Clear **Options → Skip intro** to bring it back. Your role and controls still appear each round in Versus Roles.
+
 ## Install or update
 
 Close the game. Find the Steam folder containing `Rat Game.exe`. Back up your Rat Lab plugins and settings outside the game folder. Remove duplicate copies and legacy plugins such as `RatLab.dll` and `RatLab.Multiplayer.dll`. For v8 or earlier, move out all old Rat Lab plugins. Player limits from the former Multiplayer plugin do not migrate.
@@ -238,7 +240,7 @@ The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in you
 | **O** (letter) | Practice struggling. **G** switches between Brawler and an ordinary rat. **Y** toggles the chef’s grip. Tap **F** twice to tug. With Brawler ready, 10 valid presses during one grab break you free by default. **V** switches to the chef’s escort view and back. |
 | **1** | Try Trickster’s original mirror. Press **G** to cycle through A, B and the original. **R** retries the current drill. Press **1** to return to the original. Multiplayer keeps the original mirror. |
 | **1**, then **G** | A · Mirror swap. Stand on the ground with empty hands. Press **F** to create a mirror decoy and switch to third-person view. Press **F** again within 4 seconds to swap with it once while it is still there. |
-| **1**, then **G** twice | B · Six decoys. Stand on the ground with empty hands. Press **F** to send up to six decoys running in different directions, even while you stand still. They vanish when they reach a wall or a ledge, or after 4 seconds. |
+| **1**, then **G** twice | B · Six Decoys. Stand on the ground with empty hands and press **F**. You and up to six decoys form a ring, each facing a different way. Walk, stop, turn, sprint or jump and they copy you. Each decoy vanishes at a wall or ledge, or after 4 seconds. |
 | **0** (digit) | Practice the Medium. |
 | **6**, then **V** | Cycle to Warden. Tap **Left Shift** to place a scarecrow and again to return. **G** toggles movement. **Y** starts or exits the bait demonstration. |
 | **6**, then **V** | Cycle to Hunter. Press **Left Shift** and follow the moving rat. Press **G** to cycle through 0–3 caged rats. |

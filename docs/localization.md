@@ -8,7 +8,7 @@
 
 ## 本版覆盖
 
-v25 六个联机模块的源码共 **14 张词表、564 个键**。按表计数，同一句可以在多处出现。按每张 TSV 去掉表头、校验键唯一，分别核对中英文占位符。这个数字不能用来推算整款游戏或随附工具的翻译覆盖率，也不能证明实机排版。
+v25 六个联机模块的源码共 **14 张词表、565 个键**。按表计数，同一句可以在多处出现。按每张 TSV 去掉表头、校验键唯一，分别核对中英文占位符。这个数字不能用来推算整款游戏或随附工具的翻译覆盖率，也不能证明实机排版。
 
 [取词逻辑](../src/RatLab.API/TextTable.cs)读取原版 `SokLoc.instance.CurrentLanguage`，按原版语言名精确匹配表头。当前选择繁体中文时显示简体中文，尚无独立繁中译文。其他未覆盖语言、语言尚未初始化和新增语言列里的空白单元格均回退到英文。原版自带文字仍按原版规则显示。
 
@@ -16,7 +16,7 @@ v25 六个联机模块的源码共 **14 张词表、564 个键**。按表计数�
 | --- | ---: | ---: | --- |
 | API | 1 | 25 | [模组状态、玩家名单与导航](../src/RatLab.API/Text/api.tsv) |
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
-| QoL | 1 | 12 | [人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
+| QoL | 1 | 13 | [开场介绍、人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
 | Advanced | 10 | 443 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
 | Rooms | 1 | 76 | [对局类型、扩建房间、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |

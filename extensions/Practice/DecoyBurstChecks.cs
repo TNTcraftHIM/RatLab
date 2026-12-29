@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Linq;
+using HarmonyLib;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -22,8 +23,8 @@ internal static partial class RoomChecks
             Check("burst practice starts with a free rat and no legacy boost", rat.IsControlled &&
                 !DecoyBurst.Active && !DecoyBurst.View && !Room.ShowSkills &&
                 state.Job == Job.None && state.Wait == 0 && state.BoostUntil == 0);
-            var start = rat.CharacterController.transform.position;
-            var heading = rat.FirstPersonCameraPosition.eulerAngles.y;
+            var start = rat.AllVisuals.position;
+            var heading = Flat(rat.FirstPersonCameraPosition.forward).normalized;
             rat.TauntServerRpc();
             var group = DecoyBurst.View;
             state = Jobs.State(rat);
@@ -37,21 +38,20 @@ internal static partial class RoomChecks
                 !group.GetComponentInChildren<PlayerController>(true) &&
                 !group.GetComponentInChildren<Unity.Netcode.NetworkObject>(true) &&
                 !group.GetComponentInChildren<Collider>(true) &&
-                group.GetComponentsInChildren<Animator>(true).All(a => !a.fireEvents));
+                !group.GetComponentInChildren<Animator>(true) &&
+                !group.GetComponentInChildren<SkinnedMeshRenderer>(true));
             if (rays.Any(t => !t))
                 yield break;
-            var directions = Enumerable.Range(0, 6).Select(i =>
-                Quaternion.Euler(0, heading + 30 + 60 * i, 0) * Vector3.forward).ToArray();
-            var born = rays.Select(t => Flat(t.position - start)).ToArray();
-            Check("all initial directions and distances match the caster's horizontal aim",
-                Enumerable.Range(0, 6).All(i => (born[i] - directions[i] * .32f).magnitude < .012f));
-            var mesh = rays[0].GetComponentsInChildren<MeshFilter>().FirstOrDefault(m => m.name == "rat");
-            Check("one running body mesh is shared by all six decoys", mesh && mesh.sharedMesh &&
-                rays.All(t => t.GetComponentsInChildren<MeshFilter>().Any(m => m.sharedMesh == mesh.sharedMesh)));
-            if (!mesh || !mesh.sharedMesh)
-                yield break;
-            var body = mesh.sharedMesh;
-            var vertices = body.vertices;
+            var turns = Enumerable.Range(1, 6).Select(i => Quaternion.AngleAxis(360f * i / 7, Vector3.up)).ToArray();
+            var center = Flat(start) - .30f * heading;
+            var born = rays.Select(t => t.position).ToArray();
+            Check("the caster occupies the seventh place on the same ring",
+                (Flat(group.transform.position) - center).magnitude < .01f && Enumerable.Range(0, 6).All(i =>
+                    (Flat(born[i]) - center - turns[i] * (.30f * heading)).magnitude < .012f));
+            var meshes = rays[0].GetComponentsInChildren<MeshFilter>().Where(m => m.sharedMesh &&
+                m.transform.parent.name == rat.RatAnimation.Animator.name).Select(m => m.sharedMesh).ToArray();
+            Check("all six decoys share the caster's pose", meshes.Length >= 6 &&
+                rays.All(t => meshes.All(frame => t.GetComponentsInChildren<MeshFilter>().Any(f => f.sharedMesh == frame))));
 
             yield return Delay(.09f);
             rat.TauntServerRpc();
@@ -67,46 +67,18 @@ internal static partial class RoomChecks
             Check("the player's native orbit shows the caster and all six directions", moving.Length == 6 &&
                 camera.cullingMask != 0 && rat.InFirstPersonVar.Value && !rat.InFirstPerson() &&
                 OnScreen(rat.AllVisuals.position) && moving.All(i => OnScreen(rays[i].position)));
-            var after = body ? body.vertices : System.Array.Empty<Vector3>();
-            Check("the stationary caster's copies run and animate independently", moving.Length > 0 &&
-                Flat(rat.CharacterController.transform.position - start).magnitude < .06f &&
-                moving.All(i => Vector3.Dot(rays[i].position - start, directions[i]) > .36f &&
-                    Vector3.Angle(Flat(rays[i].forward), directions[i]) < 4 && rays[i].up.y > .7f) &&
-                vertices.Length == after.Length && vertices.Where((point, i) => (after[i] - point).sqrMagnitude > .0000001f).Any());
-            Room.Trace($"Burst moving={moving.Length} remaining={DecoyBurst.Left:F3} " +
-                $"radius={string.Join(",", moving.Select(i => Flat(rays[i].position - start).magnitude.ToString("F3")))}");
-            if (moving.Length == 6)
-            {
-                // 只挡第一条路线。剩余分身应继续前进，不重建整组或重置计时。
-                var wall = new GameObject("Practice burst obstruction");
-                try
-                {
-                    var point = rays[0].position + directions[0] * .16f;
-                    wall.transform.SetPositionAndRotation(point, Quaternion.LookRotation(directions[0]));
-                    wall.AddComponent<BoxCollider>().size = new Vector3(.10f, .30f, .016f);
-                    Physics.SyncTransforms();
-                    var previous = rays.Select(t => t.position).ToArray();
-                    var step = new WaitForFixedUpdate();
-                    for (int i = 0; i < 20 && DecoyBurst.Count == 6; i++)
-                        yield return step;
-                    Check("one thin wall stops only the first branch", DecoyBurst.View == group &&
-                        DecoyBurst.Count == 5 && (!rays[0] || !rays[0].gameObject.activeInHierarchy) &&
-                        moving.Skip(1).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
-                            Vector3.Dot(rays[i].position - previous[i], directions[i]) > .01f));
-                }
-                finally
-                {
-                    wall.SetActive(false);
-                    Object.Destroy(wall);
-                    Physics.SyncTransforms();
-                }
-            }
+            Check("a stationary caster no longer launches automatic runners",
+                Flat(rat.AllVisuals.position - start).magnitude < .02f &&
+                Enumerable.Range(0, 6).All(i => rays[i] && Flat(rays[i].position - born[i]).magnitude < .02f));
 
             Room.Select(Room.Current, trick: TrickLesson.Mode);
             yield return Delay(.5f);
-            Check("retry releases every old branch and keeps practice B", !group && !body && rays.All(t => !t) &&
-                !DecoyBurst.Active && TrickLesson.Mode == TrickMode.DecoyBurst && rat.IsControlled &&
-                OriginalTrickView(rat));
+            Check("retry releases every old branch and keeps practice B", !group && meshes.All(m => !m) &&
+                rays.All(t => !t) && !DecoyBurst.Active && TrickLesson.Mode == TrickMode.DecoyBurst && OriginalTrickView(rat));
+            yield return CheckBurstControls(rat, turns);
+
+            Room.Select(Room.Current, trick: TrickLesson.Mode);
+            yield return Delay(.55f);
             rat.TauntServerRpc();
             var repeated = DecoyBurst.View;
             Check("retry permits a fresh six-way cast", repeated && DecoyBurst.Count == 6);
@@ -126,6 +98,187 @@ internal static partial class RoomChecks
         {
             DrillInput.Move = oldMove;
             Room.Select(Course.Sprint);
+        }
+    }
+
+    private static IEnumerator CheckBurstControls(RatController rat, Quaternion[] turns)
+    {
+        var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
+        var probe = new GameObject("Practice burst pose").AddComponent<MirrorPoseProbe>();
+        var scratch = new Mesh();
+        var wall = new GameObject("Practice burst obstruction");
+        wall.SetActive(false);
+        try
+        {
+            // 厨房这块平地从中心到最近实体有约两米，转向阶段不能先被墙挡住。
+            void Place()
+            {
+                rat.TeleportTo(new Vector3(-2.13f, .105f, .19f), Quaternion.identity);
+                Physics.SyncTransforms();
+                GameCamera.instance.HardsetPosition();
+            }
+            Place();
+            yield return Delay(.55f);
+            var body = rat.AllVisuals;
+            var origin = body.position;
+            rat.TauntServerRpc();
+            var group = DecoyBurst.View;
+            Check("the burst movement trial starts with all six routes", group && DecoyBurst.Count == 6);
+            if (!group || DecoyBurst.Count != 6)
+                yield break;
+            var rays = Enumerable.Range(0, 6).Select(i => group.transform.Find("RatLab Rat " + i)).ToArray();
+            var born = rays.Select(t => t.position).ToArray();
+            var parts = rat.RatAnimation.Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true)
+                .Where(m => m.name is "rat" or "nose" or "tail")
+                .Select(m => (Source: m, Copies: rays.Select(t =>
+                    t.GetComponentsInChildren<MeshFilter>().First(f => f.name == m.name)).ToArray())).ToArray();
+            var shared = parts.Select(p => p.Copies[0].sharedMesh).ToArray();
+            Check("one shared mesh per body, nose and tail", parts.Length == 3 &&
+                parts.All(p => p.Copies.All(f => f.sharedMesh && f.sharedMesh == p.Copies[0].sharedMesh)));
+            var prior = origin;
+            var previous = born.ToArray();
+            float last = Time.time;
+
+            // 同一 LateUpdate 里，独立读真人平滑模型、蒙皮顶点和各路最终渲染变换。
+            IEnumerator Sample(string stage)
+            {
+                bool measured = false;
+                probe.Sample = () =>
+                {
+                    if (!group || rays.Any(t => !t || !t.gameObject.activeInHierarchy) || parts.Length != 3)
+                        return;
+                    var real = body.position;
+                    var dt = Time.time - last;
+                    float position = 0, angle = 0, speed = 0, pose = 0;
+                    if (dt <= 0)
+                        return;
+                    for (int i = 0; i < rays.Length; i++)
+                    {
+                        var ray = rays[i];
+                        var delta = ray.position - previous[i];
+                        var expected = born[i] + turns[i] * (real - origin);
+                        position = Mathf.Max(position, Vector3.Distance(ray.position, expected));
+                        angle = Mathf.Max(angle, Quaternion.Angle(ray.rotation, turns[i] * body.rotation));
+                        speed = Mathf.Max(speed, (delta - turns[i] * (real - prior)).magnitude / dt);
+                        previous[i] = ray.position;
+                    }
+                    int compared = 0;
+                    foreach (var (source, copies) in parts)
+                    {
+                        if (copies.Any(f => !f || !f.sharedMesh || f.sharedMesh != copies[0].sharedMesh))
+                            return;
+                        source.BakeMesh(scratch, useScale: false);
+                        var vertices = scratch.vertices;
+                        var frame = copies[0].sharedMesh.vertices;
+                        if (vertices.Length == 0 || vertices.Length != frame.Length)
+                            return;
+                        for (int v = 0; v < vertices.Length; v++)
+                            vertices[v] = source.transform.position + source.transform.rotation * vertices[v] - real;
+                        for (int i = 0; i < rays.Length; i++)
+                        {
+                            var matrix = copies[i].transform.localToWorldMatrix;
+                            for (int v = 0; v < vertices.Length; v++)
+                                pose = Mathf.Max(pose, Vector3.Distance(matrix.MultiplyPoint3x4(frame[v]),
+                                    rays[i].position + turns[i] * vertices[v]));
+                            compared += vertices.Length;
+                        }
+                    }
+                    Room.Trace($"Burst {stage} routes={rays.Length} travel={real - origin:F3} v={(real - prior).magnitude / dt:F3} " +
+                        $"positionError={position:F5} speedError={speed:F5} angleError={angle:F3} poseError={pose:F5} vertices={compared}");
+                    Check("six copies match the caster's displacement, speed, facing and mesh during " + stage,
+                        position < .012f && speed < .05f && angle < 1f && pose < .008f);
+                    prior = real;
+                    last = Time.time;
+                    measured = true;
+                };
+                yield return null;
+                Check("all six copies sampled after animation during " + stage, measured);
+            }
+
+            DrillInput.Move = Vector2.up;
+            yield return Delay(.22f);
+            yield return Sample("walk");
+            float walk = Vector3.ProjectOnPlane(rat.SyncedVelocity.Value, Vector3.up).magnitude;
+            DrillInput.PressSprint = DrillInput.HoldSprint = true;
+            yield return null;
+            DrillInput.PressSprint = false;
+            yield return Delay(.18f);
+            yield return Sample("sprint");
+            float run = Vector3.ProjectOnPlane(rat.SyncedVelocity.Value, Vector3.up).magnitude;
+            Check("native sprint actually speeds up the moving caster", rat.IsSprinting && walk > .2f && run > walk + .1f);
+
+            var facing = body.forward;
+            var turningAt = body.position;
+            DrillInput.HoldSprint = false;
+            DrillInput.ReleaseSprint = true;
+            rat.FirstPersonCameraPosition.Rotate(Vector3.up, 75f, Space.World);
+            yield return null;
+            DrillInput.ReleaseSprint = false;
+            yield return Delay(.30f);
+            yield return Sample("turn");
+            var travel = Vector3.ProjectOnPlane(body.position - turningAt, Vector3.up);
+            Check("the caster really changes direction while moving", travel.magnitude > .08f &&
+                Vector3.Angle(facing, travel) > 25f && Vector3.Angle(facing, body.forward) > 25f);
+            DrillInput.Move = Vector2.zero;
+            yield return Delay(.45f);
+            yield return Sample("brake");
+            var still = body.position;
+            yield return Delay(.15f);
+            yield return Sample("stop");
+            Check("native braking brings the caster to rest", Vector3.Distance(still, body.position) < .015f);
+            Snapshot("burst-stop");
+
+            AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
+            float limit = Time.time + .5f;
+            while (body.position.y < still.y + .07f && Time.time < limit)
+                yield return null;
+            Check("the real rat lifts off the ground", !rat.IsGroundedOrClimbing && body.position.y > still.y + .05f);
+            yield return Sample("jump");
+            Snapshot("burst-jump");
+            yield return Delay(.85f);
+            Check("caster and copies land together", rat.IsGroundedOrClimbing &&
+                rays.All(t => t && Mathf.Abs(t.position.y - still.y) < .025f));
+            yield return Sample("land");
+
+            Room.Select(Room.Current, trick: TrickLesson.Mode);
+            Place();
+            yield return Delay(.55f);
+            Check("retraining clears the moving group's shared meshes", !group && shared.All(m => !m) && rays.All(t => !t));
+            rat.TauntServerRpc();
+            group = DecoyBurst.View;
+            Check("the obstruction trial starts with six fresh branches", group && DecoyBurst.Count == 6);
+            if (!group || DecoyBurst.Count != 6)
+                yield break;
+            rays = Enumerable.Range(0, 6).Select(i => group.transform.Find("RatLab Rat " + i)).ToArray();
+            born = rays.Select(t => t.position).ToArray();
+            var ahead = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+            var direction = turns[0] * ahead;
+            wall.transform.SetPositionAndRotation(born[0] + direction * .39f, Quaternion.LookRotation(direction));
+            wall.AddComponent<BoxCollider>().size = new Vector3(.10f, .30f, .016f);
+            wall.SetActive(true);
+            Physics.SyncTransforms();
+            DrillInput.Move = Vector2.up;
+            limit = Time.time + .6f;
+            while (DecoyBurst.Count == 6 && Time.time < limit)
+                yield return null;
+            DrillInput.Move = Vector2.zero;
+            Check("one thin wall stops only the first branch", DecoyBurst.View == group && DecoyBurst.Count == 5 &&
+                (!rays[0] || !rays[0].gameObject.activeInHierarchy) &&
+                Enumerable.Range(1, 5).All(i => rays[i] && rays[i].gameObject.activeInHierarchy &&
+                    Vector3.Dot(rays[i].position - born[i], turns[i] * ahead) > .05f));
+            wall.SetActive(false);
+            yield return Delay(.12f);
+            Check("a blocked branch stays gone after the wall is removed", DecoyBurst.Count == 5 && !rays[0]);
+        }
+        finally
+        {
+            DrillInput.Move = Vector2.zero;
+            (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint) = sprint;
+            wall.SetActive(false);
+            Object.Destroy(wall);
+            Object.Destroy(scratch);
+            Object.Destroy(probe.gameObject);
+            Physics.SyncTransforms();
         }
     }
 }

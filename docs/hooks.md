@@ -2,9 +2,9 @@
 
 Windows Steam App 3347910，Build 27255890。来自本机管理程序集、输入表、关卡及预制体的静态核对。仅保留自写摘要和接口名称，使用者需自己安装游戏。
 
-## 插件接入的 93 次补丁注册
+## 插件接入的 94 次补丁注册
 
-v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 81 次，共涉及 81 个游戏方法。`Interactable.StartInteract` 的前缀检查任务锁定。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠请求共有三个前缀，分别处理持有校验、隐身和套身。
+v25 中 API 注册 5 次，Config 0 次，QoL 8 次，Advanced 81 次，共涉及 82 个游戏方法。`Interactable.StartInteract` 的前缀检查任务锁定。厨师和老鼠的 `FixedUpdate` 各有一对前后缀，`Interactable.StartTimedInteractionServerRpc` 的前缀限制交互，后缀处理鼠夹复位。`GameManager.CheckWinConditions` 同时接入锁机的前后缀和内鬼胜负判定的指令改写。`GameCamera.LateUpdate` 有一次指令替换和一个后缀。笼门时间和拾取各有两个模块参与。抓鼠请求共有三个前缀，分别处理持有校验、隐身和套身。
 
 | 模块 | 类型与方法 | 时机 | 容易误判的点 |
 | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 81 次，共涉�
 | API | RatPickupInteractable.PickUpRatServerRpc | 前 | 核对目标对象、双方空手、保护窗口 |
 | API | RatPickupInteractable.DropRatServerRpc | 前 | 仅允许实际持有者释放 |
 | API | RatPickupInteractable.DropRatAndTeleportServerRpc | 前 | 同样验归属，防止迟到送笼 |
+| QoL | IntroScreen.OnEnable | 后 | [IntroReminder](../src/RatLab.QoL/IntroReminder.cs) 仅在本机实际进入原版介绍页时，在翻页按钮下方加入或复用“下次不再提醒”勾选行。画布初始化时预先激活页面不触发添加 |
 | QoL | PickUpInteractable.PickupServerRpc | 前 | 仅检查预订牌。房主要求牌无人持有，当前操控的鼠自由、空手且未钻进容器。被抱后到达的旧请求无效 |
 | QoL | PickUpInteractable.DropServerRpc | 前 | 预订牌只接受双向一致的放手请求 |
 | QoL | PickUpInteractable.HardSetPosition | 前 | 原版传送期间若预订牌仍在同步，跳过这次持物对齐，继续执行启用控制器的步骤 |
@@ -101,6 +102,7 @@ v25 中 API 注册 5 次，Config 0 次，QoL 7 次，Advanced 81 次，共涉�
 
 ## 核对权限与场景
 
+- **原版介绍页。** `IntroScreen.OnEnable()` 先重置页码、刷新内容，后缀再核对 `GameCanvas.instance.CurrentScreen`。切换勾选时同步本机 `GameSettings.Current.SkipIntro` 和原版设置页的 `SkipIntro` 开关，调用 `SettingsScreen.SaveSettings()` 保存。勾选后本次仍可正常翻页，下次进局才跳过介绍。要恢复显示，在原版设置里取消跳过介绍，退出设置后再开一局。派对模式按原版规则始终跳过。此项不影响其他玩家或 Advanced 的职业教学。
 - [房主开局](../src/RatLab.Advanced/Plugin.cs)在 `InitializeWorld` 之后、原版 `InitGoalsServer` 之前检查[本局目标](api.md#谁接管本局任务)。挑战已接管目标时，本局跳过职业与任务。原版餐厅（包括扩建或桌间隔断）按设置锁定[任务内容](protocol.md#任务内容与生效顺序)。纯任务局须全员上报同版 Advanced。只开职业时不改任务。两项都开但报告不齐时，保留原版线色、酒瓶时长、密码纸与任务池。
 - [保险箱缺位提示](../src/RatLab.Advanced/SafeSum.cs)同时从纸条 RPC 后缀和有效对局帧检查。简单难度两张纸同一位都要遮住，中、高难度只遮原本显示该位的纸。纸面、字形或分段不符合时保留原显示。核对时让纸条和首帧分别先到，检查揭晓前、开箱后和下一局都不显示合计，输码与错误警报仍走原版。
 - [酒瓶重量变化](../src/RatLab.Advanced/BottleWeight.cs)在每次读取提示和时长时按同一局号取档。实机需让两只鼠先后接手，核对读条时长、松手保留、锁定暂停和最终计分。

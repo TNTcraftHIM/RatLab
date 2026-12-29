@@ -9,15 +9,16 @@ internal sealed class DecoyBurstView : MonoBehaviour
     private struct Route
     {
         internal Transform Anchor;
-        internal Vector3 Ground, Direction;
+        internal Vector3 Ground;
+        internal Quaternion Turn;
     }
 
-    internal const float Spacing = .32f;
+    internal const float Spacing = .30f;
     private static readonly int Walls = LayerMask.GetMask("Default", "DontPush", "Cage");
     private readonly Route[] _routes = new Route[6];
     private RatController _rat;
     private DecoyBurstPose _pose;
-    private float _started, _height, _step;
+    private float _started, _sourceFloor, _standingHeight;
     internal float Age => Time.time - _started;
     internal int Count { get; private set; }
     internal bool Alive => Count > 0 && Age < DecoyBurst.Seconds && RatStatus.CanLocate(_rat) &&
@@ -27,39 +28,66 @@ internal sealed class DecoyBurstView : MonoBehaviour
     {
         _rat = rat;
         _started = Time.time;
-        transform.position = origin;
-        _height = rat.CharacterController.transform.position.y - origin.y;
-        _step = Vector3.ProjectOnPlane(rat.SyncedVelocity.Value, Vector3.up).magnitude * Time.fixedDeltaTime;
+        _sourceFloor = origin.y;
+        _standingHeight = rat.CharacterController.transform.position.y - origin.y;
+        // 真人占第 0 位。用按键时的相机定圆心，后续位移从原生平滑模型起算。
+        var center = rat.AllVisuals.position - Quaternion.Euler(0, yaw, 0) * Vector3.forward * Spacing;
+        center.y = origin.y;
+        transform.position = center;
         for (int i = 0; i < _routes.Length; i++)
         {
             ref var route = ref _routes[i];
-            route.Direction = Quaternion.Euler(0, yaw + (i + .5f) * 60f, 0) * Vector3.forward;
-            if (Advance(ref route, origin, Spacing, i))
-                Count++;
+            route.Turn = Quaternion.Euler(0, 360f * (i + 1) / (_routes.Length + 1), 0);
+            // 出生也必须从真人脚底走得通，不能从墙背后的圆心绕过阻挡。
+            route.Ground = origin;
         }
-        if (Count == 0)
-            return false;
-        _pose.Speed(NextStep() / Time.fixedDeltaTime);
-        _pose.Draw();
-        return true;
+        Follow(spawn: true);
+        return Count > 0;
     }
 
-    // 原版 Move 接受单步位移，按先加速、再限速、最后施加地面阻力的顺序。六条路线只算一次。
-    private float NextStep()
+    private void Follow(bool spawn)
     {
-        var movement = _rat.Movement;
-        return Mathf.Min(movement.MaxSpeed, _step + movement.SprintAcceleration * Time.fixedDeltaTime) * movement.Drag;
+        var body = _rat.AllVisuals;
+        var position = body.position;
+        if (_rat.IsGroundedOrClimbing && MirrorGround.Floor(position, out var floor))
+            _sourceFloor = floor.point.y;
+        // 每路只旋转水平分量。离地高度随真人跳起或落地，真人跌到下层时假鼠仍不能沉入本层。
+        float height = Mathf.Max(_standingHeight, position.y - _sourceFloor);
+        var center = transform.position;
+        var radius = position - center;
+        radius.y = 0;
+        var rotation = body.rotation;
+        for (int i = 0; i < _routes.Length; i++)
+        {
+            ref var route = ref _routes[i];
+            if (!spawn && !route.Anchor)
+                continue;
+            var point = center + route.Turn * radius;
+            if (Advance(ref route, point, route.Turn * rotation, height, i))
+                continue;
+            if (!route.Anchor)
+                continue;
+            route.Anchor.gameObject.SetActive(false);
+            Destroy(route.Anchor.gameObject);
+            route.Anchor = null;
+            Count--;
+        }
+        if (Count > 0)
+            _pose.Draw();
     }
 
-    private bool Advance(ref Route route, Vector3 from, float step, int index)
+    private bool Advance(ref Route route, Vector3 point, Quaternion facing, float height, int index)
     {
-        if (!MirrorGround.Path(from, from + route.Direction * step, out route.Ground) ||
-            !MirrorGround.Floor(route.Ground, out var hit))
+        // 与原镜像的扫掠中心一致。跳跃时仍查脚下路径，身体按上一帧到本帧的真实高度扫墙。
+        float lift = route.Anchor ? Mathf.Max(0, route.Anchor.position.y - route.Ground.y - .11f) : 0;
+        if (!MirrorGround.Path(route.Ground, point, out var next, lift, Mathf.Max(0, height - .11f)))
             return false;
-        var forward = Vector3.ProjectOnPlane(route.Direction, hit.normal).normalized;
-        var center = route.Ground + Vector3.up * _height;
-        // 跑姿鼻尖最远约在身前 0.248 米。沿坡多查到 0.26 米，脚下仍按原范围探地。
-        if (Physics.CheckCapsule(center, center + forward * .20f, .06f, Walls, QueryTriggerInteraction.Ignore))
+        var center = next + Vector3.up * height;
+        // 原地转头和侧移时，鼻尖方向与运动方向可能不同。连同前一帧的位置一起复核。
+        var nose = center + facing * Vector3.forward * .20f;
+        if (Physics.CheckCapsule(center, nose, .06f, Walls, QueryTriggerInteraction.Ignore) ||
+            (route.Anchor && Physics.CheckCapsule(route.Anchor.position + route.Anchor.forward * .20f,
+                nose, .06f, Walls, QueryTriggerInteraction.Ignore)))
             return false;
         if (!route.Anchor)
         {
@@ -67,39 +95,18 @@ internal sealed class DecoyBurstView : MonoBehaviour
             route.Anchor = new GameObject("RatLab Rat " + index).transform;
             route.Anchor.SetParent(transform, false);
             _pose.Attach(route.Anchor);
+            Count++;
         }
-        route.Anchor.SetPositionAndRotation(center, Quaternion.LookRotation(forward, hit.normal));
+        route.Ground = next;
+        route.Anchor.SetPositionAndRotation(center, facing);
         return true;
-    }
-
-    private void FixedUpdate()
-    {
-        if (!Alive)
-            return;
-        _step = NextStep();
-        _pose.Speed(_step / Time.fixedDeltaTime);
-        for (int i = 0; i < _routes.Length; i++)
-        {
-            ref var route = ref _routes[i];
-            if (!route.Anchor)
-                continue;
-            if (!Advance(ref route, route.Ground, _step, i))
-            {
-                route.Anchor.gameObject.SetActive(false);
-                Destroy(route.Anchor.gameObject);
-                route.Anchor = null;
-                Count--;
-            }
-        }
-        if (Count == 0)
-            DecoyBurst.Tick();
     }
 
     private void LateUpdate()
     {
         if (Alive)
-            _pose.Draw();
-        else
+            Follow(spawn: false);
+        if (!Alive)
             DecoyBurst.Tick();
     }
 

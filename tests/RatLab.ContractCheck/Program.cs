@@ -22,7 +22,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
 {
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
-    ["RatLab.QoL"] = ("ratlab.qol", 7),
+    ["RatLab.QoL"] = ("ratlab.qol", 8),
     ["RatLab.Advanced"] = ("ratlab.advanced", 81)
 };
 
@@ -94,9 +94,12 @@ foreach (var item in expected)
         CheckGrabClock(module);
     }
     if (name == "RatLab.QoL")
+    {
+        RequireHook(patches, "System.Void IntroScreen::OnEnable()", "HarmonyPostfix", "IntroReminder");
         Require(!patches.Any(p => p.Original.Name == "GetChefStartClientIds") && !module.GetMemberReferences().Any(m =>
             m.DeclaringType.Name == "GameManager" && m.Name is "ChefClientIdVar" or "CHEF_RANDOM"),
             "QoL must leave the game's chef selection and manual assignment unchanged.");
+    }
     if (name == "RatLab.Advanced")
     {
         CheckChefChoice(module);
