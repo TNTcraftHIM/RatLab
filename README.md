@@ -15,7 +15,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v40 朋友局试验版，�
 
 想评职业或设计下一张地图，先看独立研究项目 [RatLabTheory](RatLabTheory/README.md) 和[项目取舍原则](docs/whitepaper.md)。
 
-[同机双端验证](docs/status.md#v40-同机双端验证)在四个常规模块下跑了三局，含重连。六插件另跑十三局，覆盖[双折](examples/TwinTurns/index.html)等自带图、扩建、整厅重排与任务点随机。各组[操作与验证边界](docs/verification.md)分开记录。跨电脑 Steam 联机和大房平衡仍待验证。
+[同机双端验证](docs/status.md#v40-同机双端验证)在四个常规模块下跑了三局，含重连。六插件另跑十八局，覆盖[双折](examples/TwinTurns/index.html)等自带图、扩建双炉、整厅重排与任务点随机。各组[操作与验证边界](docs/verification.md)分开记录。跨电脑 Steam 联机和大房平衡仍待验证。
 
 ## 怎么装
 
