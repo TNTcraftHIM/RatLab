@@ -33,7 +33,7 @@ flowchart BT
 
 - 原版餐厅在“原版地图增强”下选单间扩建或重排图。[六种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项都保留服务铃和原餐厅任务。扩建时按实际房型区分原房和新增房间的名称。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
 - [餐厅重排](first-night.md#四张餐厅重排图)沿用同样的人数、主题和同版要求。选中后隐藏隔断设置，本局按无隔断处理，保留原始 `Screen` 值。可直接选一张，也可用「随机整厅重排」在四张图中抽取。「随机」只含前五种单间扩建。
-- [单人练习](../extensions/Practice/README.md#整张餐厅)的布局 5～8 依次为传菜回环、书柜北廊、[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)和[四桌换位](../extensions/RatLab.Rooms/SwapDining.cs)，仅练习构建可选。后两张保留后场和长桌。四桌换位在原版抽签前成组移动桌椅、桌烛和生成点，[Tab 地图](../extensions/RatLab.Rooms/NativeReorder.cs)按桌面补画轮廓。联机 `Room = 7` 仍为后场换房，`Room = 8` 仍为前厅长桌横摆。
+- [单人练习](../extensions/Practice/README.md#整张餐厅)的布局 5～9 仅练习构建可选。5～8 依次为传菜回环、书柜北廊、[厨房南门](../extensions/RatLab.Rooms/NativeSouth.cs)和[四桌换位](../extensions/RatLab.Rooms/SwapDining.cs)。7、8 保留后场和长桌。9 在同一次布置中组合 1 的后场与 8 的四桌，厨房门和长桌不动。抽签前桌椅、桌烛和生成点成组移动，[Tab 地图](../extensions/RatLab.Rooms/NativeReorder.cs)补画桌面轮廓和后场管道。联机 `Room = 7`、`8`、`9` 仍依次为后场换房、前厅长桌横摆和两者组合。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
 
 [餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。
@@ -41,6 +41,8 @@ flowchart BT
 传菜间须手选 `Room = 6`，单开和叠加隔断的房型编号为 15、16。随机仍只抽前五间。[NativeRoomComposer](../extensions/RatLab.Rooms/NativeRoomComposer.cs) 在备货间副本里让出东北角，[NativePantry](../extensions/RatLab.Rooms/NativePantry.cs) 把东墙鼠洞对准原厨房 12 号货架底部。厨师仍从办公室或储藏室进出。[NativeDoorways](../extensions/RatLab.Rooms/NativeDoorways.cs) 保存原墙的显示与碰撞，离场时还原。
 
 **餐厅重排的时序。** `Mode = 1` 且 `Room = 7～10` 时，[房型](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)依次为 17～20，对应重排编号 1～4。`Room = 11` 由房主抽定其中一张再发出提议。[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 在原场景调用 [NativeReorder.Begin](../extensions/RatLab.Rooms/NativeReorder.cs)，保留餐厅主线、鼠笼、出生与角色的原版生成流程。后场方案由 [SwapContents](../extensions/RatLab.Rooms/SwapContents.cs) 和 [SwapWalls](../extensions/RatLab.Rooms/SwapWalls.cs) 调整办公室、储藏室及门洞，前厅由 [SwapDining](../extensions/RatLab.Rooms/SwapDining.cs) 调整长桌和座位。两者叠加时共用一次布置和复位。`Place` 在初始化后刷新路标、物理位置和小地图。
+
+**单人布局 9 的任务。** [ReorderLab](../extensions/Practice/ReorderLab.cs) 在 `InitLevel` 后、`NativeReorder.Place` 成功时才用 [PracticeGoals.Replace](../extensions/Practice/PracticeGoals.cs) 换成电脑、电线、桌烛和预订牌。练习模式允许提前操作机关，任务书只显示已完成的任务和当前两项，其余保留问号。短清单、扣星与胜负沿用原版。[重排专项](../extensions/Practice/ReorderChecks.cs)暂停计分，首次扣星另在[菜单检查](../extensions/Practice/PracticeMapChecks.cs)核对。换到其他整厅布局时返厅开新局，恢复原版抽签。
 
 [IRestaurantLayout](../src/RatLab.API/IRestaurantLayout.cs) 提供本端实际生效的重排编号、[原房显示名与扩建摆位回调](api.md#跟随原餐厅的布局)及复位通知。[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 用它换算后场坐标和矮柜偏移。客机先收到任务帧时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 在换房前通知 Advanced 撤销静态摆位，后续帧再按新坐标布置。拾取物仍由房主同步。切换语言时，`SwapSlots` 仅刷新后场对调的两处固定路标。搬笼提示经 `CageMove.Name` 查询扩建的原房显示名。返厅时先撤销任务摆位，后还原房间、墙体和路标。重排不接管挑战目标，也不改变房主目标数。
 

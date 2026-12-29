@@ -45,12 +45,19 @@ internal static class ReorderChecks
 
 internal static partial class RoomChecks
 {
+    private static readonly GameGoal[] CrossGoals =
+    {
+        GameGoal.HackComputer, GameGoal.ChewCables, GameGoal.ExtinguishCandles, GameGoal.StealReservedSign
+    };
+
+    private static bool ReorderBack(int layout) => layout is 1 or 3 or 4 or 9;
+
     // 绝对坐标来自原餐厅的实物锚点。检查不调用搬桌代码求目标位置。
     private static (Vector3 Long, Vector3 Four) ReorderTables(int layout) => layout switch
     {
         4 or 5 => (new Vector3(10.411f, .629f, .714f), new Vector3(12.60f, 1.13f, -6.205f)),
         2 or 3 => (new Vector3(14.811f, .629f, -7.866f), new Vector3(10.52f, 1.13f, 5.625f)),
-        8 => (new Vector3(13.264f, .629f, -5.97f), new Vector3(11.65f, 1.13f, 4.8948f)),
+        8 or 9 => (new Vector3(13.264f, .629f, -5.97f), new Vector3(11.65f, 1.13f, 4.8948f)),
         _ => (new Vector3(13.264f, .629f, -5.97f), new Vector3(7.805f, 1.13f, 7.4f))
     };
 
@@ -68,7 +75,8 @@ internal static partial class RoomChecks
 
     private static void ReorderFourTables(string phase, int layout, GameObject table)
     {
-        bool moved = layout == 8;
+        bool moved = layout is 8 or 9;
+        bool back = ReorderBack(layout);
         var roots = table.scene.GetRootGameObjects();
         Transform Root(string name) => roots.Single(o => o.name == name).transform;
         void Expect(string label, bool ok) => Check($"four tables {phase} {label}", ok);
@@ -83,8 +91,8 @@ internal static partial class RoomChecks
         var reserved = Root("ReadyTable_2p (4)");
         var spice = Root("ReadyTable_2p (2)");
         var sign = Root("ReservedSignSpawn (4)");
-        Expect("original kitchen shelf, long table and back rooms", NativeReorder.WithFourTables == moved &&
-            !NativeReorder.LongTableMoved && !NativeReorder.BackRoomsSwapped && NativeAnnex.Room == 0 &&
+        Expect("original kitchen shelf and long table, requested back rooms", NativeReorder.WithFourTables == moved &&
+            !NativeReorder.LongTableMoved && NativeReorder.BackRoomsSwapped == back && NativeAnnex.Room == 0 &&
             Near(Root("stellingkast (12)").position, new Vector3(-5.243f, .353f, -9.179f)) &&
             Near(table.transform.position, ReorderTables(0).Long));
         Position(four, ReorderTables(8).Four, ReorderTables(0).Four);
@@ -101,19 +109,31 @@ internal static partial class RoomChecks
             ReorderSupported(phase, Root("FoodSpawn (24)"), four) &&
             ReorderSupported(phase, bar.Find("ItemSpawn (14)"), entrance) &&
             ReorderSupported(phase, bar.Find("ItemSpawn (13)"), spice));
+        // 调味桌旧位是新过道。回收后反过来查北窗过道，排除残留的桌面碰撞。
+        var aisle = moved ? new Vector3(4.45f, 1.4f, 4.137f) : new Vector3(4.15f, 1.4f, 5.75f);
+        Expect($"vacated tabletop clear at {aisle:F3}", !Physics.RaycastAll(aisle, Vector3.down, .4f,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(h =>
+                !h.rigidbody && !h.collider.GetComponentInParent<PlayerController>()));
 
         var layers = Root("Minimap").GetComponentsInChildren<MeshFilter>()
             .Where(m => m.name == "RatLab · Floor plan").ToArray();
-        Expect("one active map layer, none after reset", layers.Length == (moved ? 1 : 0));
-        if (moved && layers.Length == 1)
+        Expect("one active map layer, none after reset", layers.Length == (moved || back ? 1 : 0));
+        if (layers.Length == 1)
         {
-            // 两个矩形和三条圆周。逐桌数附近的线段，防止在旧桌位重画或重复画同一桌。
             var vertices = layers[0].sharedMesh.vertices;
             int Around(Transform top, float radius = 2) =>
                 vertices.Count(v => LayoutDrills.Flat(v - top.position).sqrMagnitude < radius * radius);
-            Expect("map outlines the long table, four-top and all three round tables", vertices.Length == 272 &&
-                Around(table.transform, 5) == 16 && Around(four) == 16 && Around(entrance) == 80 &&
-                Around(reserved) == 80 && Around(spice) == 80);
+            // 两个矩形和三条圆周。后场另外四段管线必须在同一图层，接到实际管口。
+            Expect("combined map vertex count", vertices.Length == (moved ? 272 : 0) + (back ? 16 : 0));
+            if (moved)
+                Expect("map outlines the long table, four-top and all three round tables",
+                    Around(table.transform, 5) == 16 && Around(four) == 16 && Around(entrance) == 80 &&
+                    Around(reserved) == 80 && Around(spice) == 80);
+            if (back)
+                Expect("map pipe reaches both vents and the bend", vertices.Count(v => v.x < 0) == 16 &&
+                    Around(Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
+                    Around(Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068"), .1f) >= 2 &&
+                    Around(Root("pipe_90_degrees (2)"), .1f) >= 4);
         }
     }
 
@@ -222,7 +242,7 @@ internal static partial class RoomChecks
         var rat = Exercises.Mice[0];
         var chef = Exercises.Chef;
         int layout = NativeReorder.Layout;
-        bool back = layout is 1 or 3 or 4;
+        bool back = ReorderBack(layout);
         var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
         var available = game.GetPickableGoals();
         int count = game.GoalCountVar.Value;
@@ -230,7 +250,7 @@ internal static partial class RoomChecks
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder native draw and first two reveals", layout is >= 1 and <= 8 && layout == ReorderLab.Choice &&
+        Check("reorder legal goals and first two reveals", layout is >= 1 and <= 9 && layout == ReorderLab.Choice &&
             count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
             goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
             game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -240,6 +260,9 @@ internal static partial class RoomChecks
             (game.RatCage.LocationVar.Value != Location.MainRestaurant || AtMostOne(GameGoal.PrankCall, GameGoal.TriggerAlarm)) &&
             (game.RatCage.LocationVar.Value != Location.Kitchen ||
                 AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
+        if (layout == 9)
+            Check("cross starts with three stars and four original goals", count == 3 && goals.SequenceEqual(CrossGoals) &&
+                game.GetGoalAmount(GameGoal.ExtinguishCandles) == GameDifficultySettings.Current.ExtinguishCandleCount);
         var computer = Object.FindAnyObjectByType<Computer>();
         var desk = GameObject.Find("computerTable");
         var shelf = GameObject.Find("stellingkast (2)");
@@ -262,7 +285,7 @@ internal static partial class RoomChecks
             .SelectMany(g => g.renderers.Where(furnishings.Contains).Select(mesh => (Group: g, Mesh: mesh))).ToArray();
         void Fixtures(string phase, int variant)
         {
-            bool moved = variant is 1 or 3 or 4;
+            bool moved = ReorderBack(variant);
             Vector3 Rear(float x, float y, float z) =>
                 moved ? new Vector3(-12 - x, y, -20 - z) : new Vector3(x, y, z);
             void Position(Transform t, Vector3 expected)
@@ -303,7 +326,7 @@ internal static partial class RoomChecks
             Position(small.transform, tables.Four);
             if (variant is 4 or 5)
                 ReorderCentralDining(phase, table);
-            if (layout == 8 && variant is 0 or 8)
+            if (layout is 8 or 9 && variant is 0 or 1 or 8 or 9)
                 ReorderFourTables(phase, variant, table);
             Check($"reorder {phase} single west pipe", Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
                 .Count(c => c.name == "RatLab · West pipe") == (moved ? 1 : 0));
@@ -358,7 +381,7 @@ internal static partial class RoomChecks
         }
         if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-chef", chef, dining, table.transform, lookAt: look);
-        if (layout == 8)
+        if (layout is 8 or 9)
             yield return ReorderWalk("tables-chef", chef,
                 new[] { P(6.30f, 4.15f), P(6.30f, 2.38f), P(9.75f, 2.38f), P(9.75f, 4.15f) }, null);
         if (layout == 6 && book)
@@ -374,7 +397,7 @@ internal static partial class RoomChecks
         }
         if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-rat", rat, dining, table.transform, lookAt: look);
-        if (layout == 8)
+        if (layout is 8 or 9)
             yield return ReorderWalk("tables-rat", rat, new[] { P(9.75f, 4.15f), P(9.75f, 6.65f), P(12.10f, 6.65f) },
                 small.transform.Find("table_rectangular (3)"), lookAt: new Vector3(11.65f, 1.13f, 4.70f));
         if (layout == 6 && book)
@@ -398,7 +421,7 @@ internal static partial class RoomChecks
         yield return Delay(.35f);
         Check("reorder inactive after two resets", !NativeReorder.Active && Restaurant.Layout == 0);
         Fixtures("restored", 0);
-        foreach (int variant in new[] { layout % 4 + 1, layout })
+        foreach (int variant in layout == 9 ? new[] { 1, 8, 9 } : new[] { layout % 4 + 1, layout })
         {
             NativeReorder.Begin(variant);
             NativeReorder.Place();

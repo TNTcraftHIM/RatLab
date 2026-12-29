@@ -391,7 +391,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The v41 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **67 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The v41 multiplayer ZIP does not include the solo practice room. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **68 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -407,11 +407,12 @@ The v41 multiplayer ZIP does not include the solo practice room. Double-click `�
 | **Restaurant tasks → Last Four Digits** | Remember the last four digits on the note by the office lamp. Walk to the bar and hold **Tab** for the first six. Aim at each phone key and press **Use** to dial all ten digits, including any leading zero. A 4-second pause clears the input. **R** draws a new number. In multiplayer, read the note by the phone. |
 | **Restaurant tasks → Bring the ring home** | Pick the sixth lesson. You start at the bar as a rat with no role skills. Jump onto the beer crate and sprint-jump to the back counter. Aim at the ring and press **Use** (**E** by default). Walk straight into an open tube to the nest. The connections can change each round. Keep holding the ring. When it enters the nest, the restaurant loses one star. Only one delivery counts. **R** restarts at the same spot. **G** switches to the other spot and restarts. In the kitchen, jump onto the trash bag, then the bin rim and the south counter. Both ring locations are exclusive to this solo lesson. |
 | **Field drills → Traps & first aid** | Right-click to place a trap. **G** triggers it and **T** switches roles. As a teammate, hold **Use** for 1 second with empty hands. |
-| **Full restaurant** | Press **H** and choose from eight layouts. Wait for the restaurant to reload, then press **V** to switch roles. The four test layouts below are for solo practice only. Multiplayer keeps layouts 7–10. |
+| **Full restaurant** | Press **H** and choose from nine layouts. Wait for the restaurant to reload, then press **V** to switch roles. The five test layouts below are for solo practice only. Multiplayer keeps layouts 7–10. |
 | **Pantry loop (test)** | The rat can slip under the kitchen shelf into the service pantry. The chef goes around through the office or main storage. |
 | **North passage (test)** | Leave through the north door beside the office computer and turn right toward the dining room bookcase. Both sides can take this route. |
 | **Kitchen south door (test)** | Press **Page Down** in **Full restaurant** and choose the first item. Walk from storage to the sink through the doorway, now 2 m farther west. Look for the hiding box by the serving hatch. |
 | **Four-table shuffle (test)** | Choose the second item on page two. Hop from a chair onto the round table by the aisle near the north windows. Press **V** to try the aisles as chef. The reserved sign and cage may be elsewhere. |
+| **Two rooms, four tables (test)** | Choose the third item on page two. The office and storage swap places and four tables move. Hack the computer or chew the wires first. The candles and then the reserved sign appear on your task list as you progress. Complete any three tasks to win. **R** keeps the same task order. |
 | **New modes → Random exile** | Practice draws Lava Jump Rope or Memory & tempo. **R** draws again. Multiplayer Exiler still sends rats to Gap Jump or a Direction Challenge. |
 
 To test a drawing, save the export as `Layouts/Practice.room` in the practice copy and choose **Extra rooms & maps → Your map**. To play it with friends, the host also needs the file under `BepInEx/config/RatLab/Layouts/` in the multiplayer installation.

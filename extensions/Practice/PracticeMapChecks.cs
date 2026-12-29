@@ -14,7 +14,7 @@ internal static partial class RoomChecks
     private static readonly string[] HubLayouts =
     {
         "reorder-back", "reorder-front", "reorder-both", "reorder-four", "reorder-pantry", "reorder-north",
-        "reorder-south", "reorder-tables"
+        "reorder-south", "reorder-tables", "reorder-cross"
     };
 
     private static IEnumerator HubAwaitLoad(string id, int round)
@@ -41,7 +41,7 @@ internal static partial class RoomChecks
         var table = GameObject.Find("BigTable");
         var pc = Object.FindAnyObjectByType<Computer>();
         int pipes = Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None).Count(c => c.name == "RatLab · West pipe");
-        bool back = layout is 1 or 3 or 4;
+        bool back = ReorderBack(layout);
         var office = back ? new Vector3(-5.036f, 1.086f, -20.668f) : new Vector3(-6.964f, 1.086f, .668f);
         var dining = ReorderTables(layout).Long;
         var terminal = back ? new Vector3(-5.215f, 1.104f, -20.85f) : new Vector3(-6.785f, 1.104f, .85f);
@@ -52,12 +52,12 @@ internal static partial class RoomChecks
             Vector3.Distance(pc.transform.position, terminal) < .02f && pipes == (back ? 1 : 0));
         if (layout is 4 or 5 && table)
             ReorderCentralDining($"menu round {Round.Id}", table);
-        if (layout is 0 or 8 && table)
+        if (layout is 0 or 1 or 8 or 9 && table)
             ReorderFourTables($"menu round {Round.Id}", layout, table);
         Check($"restaurant {layout} has only the requested passage", NativeAnnex.Room == (layout == 5 ? 6 : 0) &&
             NativeNorth.Active == (layout == 6) && NativeReorder.WithPantry == (layout == 5) &&
             NativeReorder.WithNorth == (layout == 6) && NativeReorder.WithSouth == (layout == 7) &&
-            NativeReorder.WithFourTables == (layout == 8) &&
+            NativeReorder.WithFourTables == (layout is 8 or 9) && NativeReorder.BackRoomsSwapped == back &&
             Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
                 t.name == "RatLab · Pantry hatch") == (layout == 5 ? 1 : 0));
         if (layout == 6)
@@ -81,9 +81,64 @@ internal static partial class RoomChecks
         if (layout > 0)
         {
             var cards = LayoutGoals();
-            Check($"restaurant {layout} retains its native draw and two revealed goals", cards.Length == game.GoalCountVar.Value + 1 &&
+            Check($"restaurant {layout} has one spare card and two revealed goals", cards.Length == game.GoalCountVar.Value + 1 &&
                 cards.Distinct().Count() == cards.Length && game.GetCurrentGoals().SequenceEqual(cards.Take(2).Select(i => (GameGoal)i)));
         }
+        if (layout == 9)
+        {
+            var box = Object.FindAnyObjectByType<ElectricalBox>();
+            Check("cross starts with the live electric box in the west and a fresh computer in the south",
+                box && box.IsSpawned && box.CurrentCableIndexVar.Value == 0 &&
+                Vector3.Distance(box.transform.position, new Vector3(-7.051f, 1.747f, -5.901f)) < .02f &&
+                pc && !pc.IsBeingHackedVar.Value && !pc.IsCompleted && pc.CurrentPuzzleIndexVar.Value == 0);
+            HubCrossBook(0);
+        }
+    }
+
+    private static void HubCrossBook(int done)
+    {
+        var game = GameManager.instance;
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var pages = screen.PlanParent.GetComponentsInChildren<PlanElement>(true);
+        Check($"cross scores {done} computer goals once", ReorderLab.Scoring && game.GoalCountVar.Value == 3 &&
+            game.RestaurantRatingVar.Value == 3 - done && game.ScoreDatas.Count == 1 && !game.ScoreDatas[0].IsChefData &&
+            game.ScoreDatas[0].ClientId == Exercises.Mice[0].OwnerClientId &&
+            game.ScoreDatas[0].GetValue(ScoreDataField_Rat.GoalsCompleted) == done);
+        Check($"cross book and short list reveal only the current pair after {done} goals",
+            LayoutGoals().SequenceEqual(CrossGoals.Select(goal => (int)goal)) &&
+            game.GetCurrentGoals().SequenceEqual(CrossGoals.Skip(done).Take(2)) &&
+            pages.Select(p => p.MyGoal).SequenceEqual(CrossGoals) &&
+            pages.Take(done).All(p => game.GoalCompleted(p.MyGoal) && p.GoalText.text.Contains("<s>")) &&
+            pages.Skip(done).Take(2).All(p => p.GoalText.text.Contains(PlanElement.GetGoalText(p.MyGoal)) &&
+                screen.TodoText.text.Contains(PlanElement.GetGoalText(p.MyGoal, true, true))) &&
+            pages.Skip(done + 2).All(p => p.GoalText.text.Contains("???") &&
+                !screen.TodoText.text.Contains(PlanElement.GetGoalText(p.MyGoal, true, true))) &&
+            screen.TodoText.text == screen.GetGoalsText());
+    }
+
+    // 菜单入口走正常计分。这里只调用原生按键，桌面站位与准星由重排专项另查。
+    private static IEnumerator HubCrossComputer(RatController rat)
+    {
+        var pc = Object.FindAnyObjectByType<Computer>();
+        var digits = pc.GetComponentsInChildren<NumpadInteractable>()
+            .ToDictionary(k => k.GetComponentInChildren<TMPro.TextMeshPro>().text);
+        var enter = pc.GetComponentsInChildren<ComputerSpecialKeyInteractable>()
+            .Single(k => k.SpecialKey == ComputerSpecialKey.Submit);
+        Check("cross uses the native addition puzzles", digits["0"].CanBeInteractedBy(rat) &&
+            enter.CanBeInteractedBy(rat) && pc.Puzzles.Count == GameDifficultySettings.Current.ComputerPuzzleCount &&
+            pc.Puzzles.All(p => p.GetText() == $"{p.InputA}+{p.InputB} = ?"));
+        digits["0"].StartInteract(rat);
+        foreach (var puzzle in pc.Puzzles)
+        {
+            foreach (char digit in (puzzle.InputA + puzzle.InputB).ToString())
+                digits[digit.ToString()].StartInteract(rat);
+            enter.StartInteract(rat);
+            yield return null;
+        }
+        yield return Delay(.25f);
+        Check("cross credits the controlled rat and locks the completed keyboard", pc.IsCompleted &&
+            pc.CompletedBy == rat && !enter.CanBeInteractedBy(rat));
+        HubCrossBook(1);
     }
 
     private static IEnumerator PracticeMapChecks()
@@ -110,11 +165,12 @@ internal static partial class RoomChecks
                     PracticeHub.Page == 0 && HubRow("Lesson5", PracticeCatalog.Copy["title.reorder-north"]));
                 yield return HubKey(Key.PageDown);
             }
-            if (layout is 7 or 8)
-                Check($"page two focuses {id} and offers only the south door and four tables", HubPaused &&
-                    Round.Id == round && PracticeHub.Page == 1 && PracticeHub.Index == i && !HubButton("Lesson2") &&
+            if (layout is 7 or 8 or 9)
+                Check($"page two focuses {id} with the three restaurant lessons in order", HubPaused &&
+                    Round.Id == round && PracticeHub.Page == 1 && PracticeHub.Index == i && !HubButton("Lesson3") &&
                     HubRow("Lesson0", PracticeCatalog.Copy["title.reorder-south"], PracticeCatalog.Copy["goal.reorder-south"]) &&
-                    HubRow("Lesson1", PracticeCatalog.Copy["title.reorder-tables"], PracticeCatalog.Copy["goal.reorder-tables"]));
+                    HubRow("Lesson1", PracticeCatalog.Copy["title.reorder-tables"], PracticeCatalog.Copy["goal.reorder-tables"]) &&
+                    HubRow("Lesson2", PracticeCatalog.Copy["title.reorder-cross"], PracticeCatalog.Copy["goal.reorder-cross"]));
             Check($"{id} has restart and side controls", PracticeTools.Count == 2 && !HubButton("Tool2") &&
                 HubRow("Tool0", PracticeTools.Label(0)) && HubRow("Tool1", PracticeTools.Label(1)));
             yield return HubTool(1);
@@ -136,6 +192,8 @@ internal static partial class RoomChecks
                 Round.Id == round && NativeReorder.Layout == layout);
             if (layout == 1)
                 continue;
+            if (layout == 9)
+                yield return HubCrossComputer(rat);
             if (layout == 2)
                 yield return HubTool(0);
             else
@@ -146,6 +204,12 @@ internal static partial class RoomChecks
             HubFixtures(layout, previous);
             previous = GameObject.Find("computerTable");
         }
+        yield return HubSelect("reorder-tables");
+        HubFixtures(8, previous);
+        var pages = GameCanvas.instance.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true);
+        Check("leaving cross restores the ordinary practice book", pages.Select(p => (int)p.MyGoal).SequenceEqual(LayoutGoals()) &&
+            pages.All(p => !p.GoalText.text.Contains("???") && !p.GoalText.text.Contains("<s>")));
+        previous = GameObject.Find("computerTable");
         yield return HubSelect("sprint");
         HubFixtures(0, previous);
         Check("leaving the four tables restores the ordinary sprint lesson", TourReady(PracticeCatalog.Current));

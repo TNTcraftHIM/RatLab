@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using HarmonyLib;
+using RatLab.Advanced;
 using RatLab.API;
 using RatLab.Rooms;
 using UnityEngine;
@@ -8,13 +9,14 @@ using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
-/// <summary>独立的原餐厅练习入口。保留原生抽签、笼位和开场，不套用课内传送或摆位。</summary>
+/// <summary>整厅练习沿用原版出生、笼位、管道和物品抽签。仅第九课指定任务牌序。</summary>
 [HarmonyPatch]
 internal static class ReorderLab
 {
     internal static int Choice { get; set; } = Room.Hub ? 0 : ReadLayout(Environment.GetCommandLineArgs());
     internal static bool Requested => Choice != 0;
     internal static bool Scoring => Requested && !Room.LegacyChecks && NativeReorder.Active;
+    private static bool FixedDeck => NativeReorder.Layout == 9;
 
     private static int ReadLayout(string[] args)
     {
@@ -58,7 +60,11 @@ internal static class ReorderLab
         try
         {
             NativeReorder.Place();
-            if (NativeReorder.WithPantry && GameCanvas.instance &&
+            // 四个机关已由 InitGoals 初始化。换牌会重建任务书和短清单，换课开新局时重新抽签。
+            if (FixedDeck)
+                PracticeGoals.Replace((int)GameGoal.HackComputer, (int)GameGoal.ChewCables,
+                    (int)GameGoal.ExtinguishCandles, (int)GameGoal.StealReservedSign);
+            else if (NativeReorder.WithPantry && GameCanvas.instance &&
                 GameCanvas.instance.GetScreen<GameScreen>() is GameScreen screen && screen)
             {
                 screen.InitializePlanElements();
@@ -88,7 +94,13 @@ internal static class ReorderLab
     }
 
     [HarmonyPrefix, HarmonyPriority(Priority.Last), HarmonyPatch(typeof(PlanElement), "Update")]
-    private static void WasBlank(bool ___textCreated, out bool __state) => __state = !___textCreated;
+    private static bool PrepareCard(PlanElement __instance, bool ___textCreated, out bool __state)
+    {
+        __state = !___textCreated;
+        // 测试模式开放全部机关。任务书跟随短清单和计分，未揭晓的卡保留 TaskBook 写入的问号。
+        return !FixedDeck || GameManager.instance.GoalCompleted(__instance.MyGoal) ||
+            ServiceTask.Revealed(__instance.MyGoal);
+    }
 
     [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void LocationLine(PlanElement __instance, bool ___textCreated, bool __state)

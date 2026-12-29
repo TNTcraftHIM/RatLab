@@ -167,8 +167,8 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v41 朋友局内部候选�
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、七种厨师流派和全部[技能参数](docs/design.md#技能参数)。侦察员每次至少用 1.5 秒，收起后还剩 1.5 秒就能马上再开。用尽储备后默认等 15 秒可再用。
-- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。当前源码的练习菜单有 9 类 67 项，v41 联机包不含练习房。已交付的 v40 联机包及其随包说明保持原样。练习插件只放在独立副本里，请勿装入 Steam。
-- [整张餐厅](extensions/Practice/README.md#整张餐厅)有 8 张图。按 **PgDn** 翻到第二页，第一项是「厨房南门」，第二项是[四桌换位（试验）](docs/research/four-tables.html)。踩椅子跳上圆桌，再按 **V** 换厨师走桌间过道。这两张图和「传菜回环」「书柜北廊」都只供单人练习。
+- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。当前源码有 9 类 68 项练习。v41 内部联机包和已发的 v40 联机包都不含练习房。练习插件只放在独立副本里，请勿装入 Steam。
+- [整张餐厅](extensions/Practice/README.md#整张餐厅)有 9 张图。按 **PgDn** 翻到第二页，在「厨房南门」和[四桌换位](docs/research/four-tables.html)下方选[两间房，四张桌（试验）](extensions/Practice/README.md#两间房四张桌)。先去新办公室破解电脑，或去新储藏室咬线。四项任务做完三项就赢。按 **V** 换厨师试走回程。
 - 在「餐厅任务」第六格选[叼戒指回窝](extensions/Practice/README.md#叼戒指回窝)。从吧台的啤酒箱冲刺跳上背柜，叼着戒指走进本局通往鼠窝的管道。进窝扣一颗星。按 **R** 重练同一起点，按 **G** 换到厨房重开。
 - 「餐厅任务 → 报尾号」要在办公室记下四位尾号，走到吧台拨号。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。
 - [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按 **H** 选「扩建与拼房 → 自制地图」。这个目录和房主联机目录相互独立。
