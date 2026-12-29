@@ -15,7 +15,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v41 朋友局内部候选�
 
 想评职业或设计下一张地图，先看独立研究项目 [RatLabTheory](RatLabTheory/README.md) 和[项目取舍原则](docs/whitepaper.md)。
 
-**v41 待验收的改动**
+**v41 内部候选的改动**
 
 - [搬空笼](docs/design.md#厨师通用工具)读条结束却没有合格笼位时，只有厨师会在左下角看到「没有空位，松开再试」。这次不进冷却。
 - 房主确认你叼着预订牌后，即使确认消息还没传回客机，其他物品的拾取或放下请求也不会让你丢牌。
@@ -25,7 +25,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v41 朋友局内部候选�
 
 ## 怎么装
 
-全员退出游戏，把 `RatLab-v41-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.41**。详见[安装说明](docs/install.txt)。
+全员退出游戏。升级前先把 Rat Lab 插件和配置备份到游戏目录外，移出重复插件副本。把 `RatLab-v41-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.41**。详见[安装说明](docs/install.txt)。
 
 **职业局默认开启[笼内饥饿加速](docs/design.md#笼内饥饿加速)。** 同一玩家被厨师送笼，第一次在笼里按 2 倍消耗饱食度，第二次 4 倍，第三次起 6 倍。出笼恢复正常。房主可在「职业对抗 → 厨师通用」关闭。
 
