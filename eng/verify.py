@@ -28,6 +28,7 @@ def main():
         run("node", "RatLabTheory/labs/check-cage.cjs")
         run("node", "RatLabTheory/labs/draw/check.cjs")
         run("node", "examples/TwinTurns/check.cjs")
+        run("node", "docs/performance/verify.cjs")
         run("node", "docs/research/verify-rooms.cjs")
         run("node", "docs/research/verify-paths.cjs")
         rooms = "extensions/RatLab.Rooms"

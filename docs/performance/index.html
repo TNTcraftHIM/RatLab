@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>侦察员帧间隔对照 · Rat Lab</title>
+<style>
+  * { box-sizing:border-box }
+  :root { --ink:#1c3031; --muted:#536467; --line:#d9e0dd; --a:#086854; --b:#5349a0 }
+  body { margin:0; background:#f5f6f2; color:var(--ink); font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif; font-variant-numeric:tabular-nums }
+  main { width:min(1112px,93%); margin:0 auto 36px }
+  header,.row,button { display:flex; align-items:center; gap:12px }
+  header,.row { justify-content:space-between; flex-wrap:wrap }
+  header { padding:17px 0; border-bottom:1px solid var(--line); color:var(--muted); font-size:13px }
+  header b { display:flex; align-items:center; gap:9px; color:var(--ink); font-size:15px; letter-spacing:.12em }
+  h1 { margin:24px 0 0; font-size:clamp(24px,4vw,34px); letter-spacing:.02em }
+  h2,h3,p { margin:0 }
+  h2 { font-size:19px }
+  h3 { font-size:16px }
+  p { color:var(--muted) }
+  b { color:var(--ink) }
+  code { font: .94em Consolas,monospace; color:var(--ink); overflow-wrap:anywhere }
+  .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:18px 0 10px }
+  .a { --accent:var(--a); --tint:#e9f5ee }
+  .b { --accent:var(--b); --tint:#f0eefe }
+  button,select { font:inherit; color:var(--ink); cursor:pointer; border:1px solid var(--line); background:white; border-radius:10px }
+  :focus-visible { outline:3px solid #156eba; outline-offset:3px }
+  button { width:100%; height:100%; text-align:left; padding:19px; border:1px dashed #99aaa6 }
+  button:hover,button.drag { border-color:var(--accent); background:var(--tint) }
+  button > * { pointer-events:none }
+  button > span { flex:1 }
+  button strong { display:block; font-size:16px }
+  button small { display:block; color:var(--muted); font-size:13px }
+  .tag { color:white; background:var(--accent); display:inline-grid; place-items:center; width:32px; height:32px; border-radius:9px; font:700 18px/1 "Segoe UI",sans-serif }
+  .pick { background:var(--tint); color:var(--accent); padding:6px 11px; border-radius:7px; font-size:14px }
+  .quiet { width:auto; background:none; border:0; padding:4px 0; font-size:14px; color:var(--a); text-decoration:underline; text-underline-offset:4px }
+  .quiet:hover { background:none }
+  [hidden] { display:none!important }
+  .hint { font-size:13px }
+  .warn,#error { color:#944007 }
+  #results { border-top:1px solid var(--line); margin-top:18px; padding-top:20px }
+  select { max-width:100%; padding:7px 10px; font-size:14px }
+  #notice { margin-top:8px; font-size:14px }
+  #tables > :only-child { grid-column:1/-1 }
+  article,details { background:#fff; border:1px solid var(--line); border-radius:12px }
+  article { overflow-x:auto; align-self:start }
+  article h3 { display:flex; gap:12px; align-items:center; padding:12px; color:var(--accent) }
+  table { width:100%; border-collapse:collapse; text-align:right; white-space:nowrap; font-size:14px }
+  th,td { padding:9px 8px; border-top:1px solid var(--line) }
+  th:first-child { padding-left:12px; text-align:left }
+  tr > :last-child { padding-right:12px }
+  thead th { background:var(--tint); color:var(--accent); font-size:13px }
+  tbody th { font-weight:600 }
+  th small { display:block; font:12px/1.4 Consolas,monospace; color:var(--muted) }
+  tbody tr:first-child { font-weight:700 }
+  tbody tr:hover { background:#f8f9f6 }
+  td:last-child { color:var(--accent); font-weight:600 }
+  td.empty { color:var(--muted); text-align:center; font-size:13px; font-weight:400 }
+  details { margin-top:20px; padding:0 20px }
+  summary { cursor:pointer; font-size:16px; font-weight:700; padding:15px 0 }
+  ol { margin:0 0 16px; padding-left:1.65em; color:var(--muted) }
+  li+li { margin-top:9px }
+  #results p+p { margin-top:6px }
+  @media(max-width:1030px) { #tables { grid-template-columns:1fr } }
+  @media(max-width:750px) {
+    .grid { grid-template-columns:1fr; gap:10px }
+    header { gap:4px; padding:12px 0 }
+    button { padding:12px }
+    h1 { margin-top:16px }
+    details { padding:0 14px }
+  }
+  @media(max-width:500px) {
+    main { width:95% }
+    body { font-size:14px }
+    table, thead th { font-size:12px }
+    th,td { padding:7px 3px }
+    th { white-space:normal; word-break:keep-all; line-height:1.4 }
+    th:first-child { padding-left:6px }
+    tr > :last-child { padding-right:6px }
+    th small { font-size:11px }
+    .pick { font-size:12px; padding:5px 7px }
+  }
+</style>
+<main>
+  <header>
+    <b><svg width="29" height="25" viewBox="0 0 29 25" fill="none" aria-hidden="true">
+      <rect width="29" height="25" rx="6" fill="#086854"/>
+      <path d="M4 15H9L12 6L16 19L19 11L21 15H25" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+    </svg>RAT LAB</b>
+    <span>仅在本机读取 · 不上传，不保存</span>
+  </header>
+  <h1>侦察员帧间隔对照</h1>
+  <p>拖入或选择 <code>BepInEx/LogOutput.log</code> 或含 <code>[RatLab.Perf]</code> 的 <code>Player.log</code>。一份看各阶段，两份可对照。</p>
+  <noscript>请用支持 JavaScript 的浏览器打开本地文件。</noscript>
+  <div class="grid">
+    <button class="a" id="a" type="button">
+      <b class="tag">A</b><span><strong>第一份日志</strong><small role="status">拖到这里，或点击选择</small></span><b class="pick">选择文件</b>
+    </button>
+    <button class="b" id="b" type="button">
+      <b class="tag">B</b><span><strong>第二份日志 · 可选</strong><small role="status">拖到这里，或点击选择</small></span><b class="pick">选择文件</b>
+    </button>
+  </div>
+  <input type="file" id="file" accept=".log,.txt" multiple hidden>
+  <div class="row">
+    <p class="hint">一次导入两份时，按浏览器给出的顺序放入 A、B。要固定次序，请分开选。</p>
+    <button type="button" class="quiet" id="clear" hidden>清空记录</button>
+  </div>
+  <p role="alert" id="error"></p>
+  <section id="results" hidden>
+    <div class="row">
+      <h2>分组对照</h2>
+      <select id="condition" aria-label="选择职业、主客机、地图及版本"></select>
+    </div>
+    <p id="notice" role="status"></p>
+    <div class="grid" id="tables"></div>
+    <p id="guide"></p>
+    <p class="hint">均值按各段帧数加权，日志已四舍五入。最慢取最大值。≥33 ms 占比按该行帧数计算。总计已包含所有阶段。</p>
+    <p class="hint">相同字段的多局会合并。地图按每段结束时的类别记录，不单列隔断，两种挑战合记。请另核对设备、实际房型、人数、路线、画质和限帧。</p>
+  </section>
+  <details id="how" open>
+    <summary>如何实机记录和复测</summary>
+    <ol>
+      <li>在 Steam 的 Rat Game 启动选项里追加 <code>-ratlab-perf</code>，再启动联机版。<b>采样默认关闭，单人练习不记录。</b></li>
+      <li>进局等画面稳定后，<b>保持游戏在前台至少 10 秒</b>。约每 10 秒写一段。切出窗口、换职业或离场会丢弃未满一段的样本，重新计时。</li>
+      <li>先用普通鼠跑一趟，再换侦察员走同一路线。先别开技能，让厨师看向你再背过身，观察警觉亮边。然后开启侦察并收起，继续多留几段。记录会区分首次开启前和收起后，直到采样重置。</li>
+      <li><b>重启前先保留日志</b>，优先用游戏目录里的 <code>BepInEx/LogOutput.log</code>。同一次运行的两种日志可能重复。这里只读独立的采样行及 Rat Lab Advanced 的 Info 采样行。复测结束后移除启动参数。</li>
+    </ol>
+  </details>
+  <p class="hint" style="margin-top:14px">整帧间隔只能说明哪些阶段同时出现卡顿，无法确定原因。锁定 30 FPS 时，一帧约 33.33 毫秒，≥33 毫秒的占比也会很高。</p>
+</main>
+<script>
+'use strict';
+
+const jobs = {None:'普通鼠',Scout:'侦察员',Trickster:'欺诈师',Fighter:'格斗家',Ghost:'幽灵',
+  Glider:'飞鼠',Shaman:'萨满',Medium:'通灵师',Magician:'魔术师',Puppeteer:'傀儡师',
+  Mole:'内鬼鼠',Wildcard:'百变鼠',Wisp:'幽影鼠'};
+const chefs = {None:'普通厨师',Listen:'回声者',Scarecrow:'守望者',Cloak:'隐行者',
+  Shepherd:'牧羊人',Hunter:'追猎者',Gunslinger:'枪手',Exile:'放逐者'};
+const maps = {restaurant:'餐厅',annex:'扩建',challenge:'挑战',other:'其他地图',
+  reorder1:'重排 1',reorder2:'重排 2',reorder3:'重排 3',reorder4:'重排 4'};
+const stages = {all:'总计',off:'开启前',edge:'开启前 · 亮边',scan:'主动',
+  'scan+edge':'主动 · 亮边',after:'收起后','after+edge':'收起后 · 亮边'};
+
+function roleName(role) {
+  if (Object.hasOwn(jobs, role)) return jobs[role];
+  const [kind, name] = role.split('/');
+  if (kind === 'Chef' && Object.hasOwn(chefs, name)) return chefs[name];
+  if (kind === 'Wildcard' && Object.hasOwn(jobs, name)) return '百变鼠 / ' + jobs[name];
+}
+function scout(role) { return role === 'Scout' || role === 'Wildcard/Scout'; }
+
+// 仅接受 Advanced 的 BepInEx 前缀和单独的采样行。先验完整段，再更新统计。
+const prefix = /^\s*(?:\[Info\s*:Rat Lab Advanced\]\s+)?\[RatLab\.Perf\]/;
+const header = /^ v=(\d{1,5}\.\d{1,5}\.\d{1,5}) host=(True|False) map=(\w+) role=([A-Za-z]+(?:\/[A-Za-z]+)?) s=(\d{1,10}\.\d{2}) n\/avgMs\/maxMs\/ge33 (.+)$/;
+const field = /^([a-z+]+)=([1-9]\d{0,8})\/(\d{1,10}\.\d{2})\/(\d{1,10}\.\d{2})\/(\d{1,9})$/;
+function parseWindow(body) {
+  const match = header.exec(body);
+  if (!match) return;
+  const [,v,host,map,role,s,fields] = match;
+  if (!Object.hasOwn(maps,map) || !roleName(role) || +s < 10) return;
+  const bins = {};
+  let frames = 0, slow = 0, time = 0, peak = 0;
+  for (const token of fields.split(' ')) {
+    const m = field.exec(token);
+    if (!m) return;
+    const key = m[1];
+    if (!Object.hasOwn(stages,key) || bins[key]) return;
+    if (!scout(role) && key !== 'all' && key !== 'off') return;
+    const n = +m[2], avgMs = +m[3], maxMs = +m[4], ge33 = +m[5];
+    // 32.999 ms 也会写成 33.00，直接使用日志给出的 ge33。
+    // 累加和单帧值恰好落在舍入中点两侧时，打印的均值可能高出 0.01。
+    if (avgMs - maxMs > .0100001 || ge33 > n || (n === 1 && avgMs !== maxMs) ||
+        (ge33 && maxMs < 33) || (!ge33 && maxMs > 33) || (ge33 === n && avgMs < 33)) return;
+    // 至少一帧达到峰值。其他慢帧至少 33 ms，其余帧至多 33 ms。
+    const min = Math.max(0,maxMs-.005) + Math.max(0,ge33-1)*33;
+    const max = ge33*(maxMs+.005) + (n-ge33)*Math.min(33,maxMs+.005);
+    if (n*(avgMs+.005) + .00001 < min || n*(avgMs-.005) > max + .00001) return;
+    bins[key] = {n,avgMs,maxMs,ge33};
+    if (key !== 'all') {
+      frames += n; slow += ge33; time += n * avgMs; peak = Math.max(peak,maxMs);
+    }
+  }
+  const all = bins.all;
+  if (!all || frames !== all.n || slow !== all.ge33 || peak !== all.maxMs) return;
+  // 每个均值的舍入误差最多 0.005 ms。秒数另有 5 ms 的舍入误差。
+  const total = frames * all.avgMs;
+  if (Math.abs(time-total) > frames*.01 + .00001 ||
+      Math.max(Math.abs(+s*1000-total),Math.abs(+s*1000-time)) > frames*.005 + 5.00001) return;
+  return {v,host,map,role,seconds:+s,bins};
+}
+
+async function readLog(blob, progress = () => {}) {
+  const groups = new Map();
+  let invalid = 0, windows = 0;
+  function accept(line) {
+    const start = prefix.exec(line);
+    if (!start) return;
+    const row = line.length <= 1024 && parseWindow(line.slice(start[0].length).trimEnd());
+    if (!row) { invalid++; return; }
+    const {v,host,map,role} = row, key = [v,host,map,role].join('|');
+    if (!groups.has(key)) groups.set(key, {v,host,map,role,windows:0,seconds:0,bins:{}});
+    const group = groups.get(key);
+    windows++; group.windows++; group.seconds += row.seconds;
+    for (const [name,b] of Object.entries(row.bins)) {
+      const sum = group.bins[name] ??= {n:0,weighted:0,maxMs:0,ge33:0};
+      sum.n += b.n;
+      sum.weighted += Math.round(b.avgMs * 100) * b.n;
+      sum.maxMs = Math.max(sum.maxMs,b.maxMs);
+      sum.ge33 += b.ge33;
+    }
+  }
+  // 只保留当前块及一行的有限开头，超长普通行不能把后面的内容伪装成独立日志。
+  const size = 256 * 1024, decoder = new TextDecoder();
+  let tail = '';
+  for (let offset = 0; offset < blob.size; offset += size) {
+    const end = Math.min(offset+size,blob.size);
+    const data = await blob.slice(offset,end).arrayBuffer();
+    const rows = decoder.decode(data,{stream:end < blob.size}).split(/\r\n?|\n/);
+    rows[0] = tail + rows[0];
+    tail = rows.pop().slice(0,1025);
+    for (const row of rows) accept(row);
+    progress(Math.floor(100*end/blob.size));
+  }
+  if (tail) accept(tail);
+  for (const group of groups.values()) {
+    for (const [key,{n,weighted,maxMs,ge33}] of Object.entries(group.bins))
+      group.bins[key] = {n,avgMs:weighted/(100*n),maxMs,ge33};
+  }
+  return {groups,invalid,windows};
+}
+
+const decimal = new Intl.NumberFormat('zh-CN', {minimumFractionDigits:2, maximumFractionDigits:2});
+function fraction(count,n) {
+  const rate = 100 * count / n;
+  if (count && rate < .01) return '<0.01%';
+  if (count < n && rate > 99.99) return '>99.99%';
+  return decimal.format(rate) + '%';
+}
+
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const condition = $('condition'), file = $('file');
+  const slots = ['a','b'].map(id => ({button:$(id), label:id.toUpperCase()}));
+  function el(tag,text) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function tableFor(slot,g) {
+    const box = el('article'), heading = el('h3'), tag = el('b',slot.label);
+    box.className = slot.button.id;
+    tag.className = 'tag';
+    heading.append(tag,g.windows + ' 段 · ' + decimal.format(g.seconds) + ' 秒');
+    const table = el('table'), head = table.createTHead().insertRow();
+    table.setAttribute('aria-label', '日志 ' + slot.label + ' 的帧间隔');
+    for (const name of ['阶段','帧数','均值 ms','最慢 ms','≥33 ms 帧数','占比']) head.append(el('th',name));
+    const body = table.createTBody();
+    for (const [key,title] of Object.entries(stages)) {
+      if (!scout(g.role) && key !== 'off' && key !== 'all') continue;
+      const row = body.insertRow(), b = g.bins[key];
+      const label = el('th',key === 'off' && !scout(g.role) ? '常规' : title);
+      label.scope = 'row';
+      label.append(el('small',key));
+      row.append(label);
+      if (!b) {
+        const empty = row.insertCell();
+        empty.colSpan = 5; empty.className = 'empty'; empty.textContent = '未采到';
+        continue;
+      }
+      for (const value of [b.n.toLocaleString('zh-CN'),decimal.format(b.avgMs),decimal.format(b.maxMs),
+          b.ge33.toLocaleString('zh-CN'),fraction(b.ge33,b.n)]) row.insertCell().textContent = value;
+    }
+    box.append(heading,table);
+    return box;
+  }
+  function display() {
+    const tables = $('tables'), key = condition.value;
+    tables.replaceChildren();
+    let current;
+    for (const slot of slots) {
+      const group = slot.data?.groups.get(key);
+      if (group) {
+        current = group;
+        tables.append(tableFor(slot,group));
+      }
+    }
+    if (!current) return;
+    $('guide').textContent = scout(current.role)
+      ? '每个阶段先列警觉未亮，再列亮边。先比较同阶段的两行，再固定亮边状态，对照开启前、主动和收起后。结合均值与慢帧占比，多测几段再判断是否持续。'
+      : '本组只记录常规帧，与总计相同。' + (['None','Chef/None'].includes(current.role)
+        ? '本端还未收到职业信息时也可能记作普通鼠或普通厨师，请核对当时的身份。' : '');
+    const both = slots.every(slot => slot.data?.windows);
+    const mismatch = both && tables.children.length < 2;
+    $('notice').className = mismatch ? 'warn' : '';
+    $('notice').textContent = mismatch
+      ? '另一份日志没有相同的职业、主客机、地图类别和版本。这里只显示所选组。'
+      : '按职业、主客机、地图类别和版本分组。' + (condition.length > 1 ? '可切换查看其他组。' : '');
+  }
+  condition.onchange = display;
+  function refresh() {
+    const previous = condition.value, keys = new Set();
+    for (const slot of slots) for (const key of slot.data?.groups.keys() ?? []) keys.add(key);
+    condition.replaceChildren();
+    $('results').hidden = !keys.size;
+    $('clear').hidden = !slots.some(s => s.active);
+    const options = [];
+    for (const key of keys) {
+      const sources = slots.filter(s => s.data?.groups.has(key));
+      const {role,host,map,v} = sources[0].data.groups.get(key);
+      const label = [sources.map(s => s.label).join(' + '), roleName(role),
+        host === 'True' ? '房主' : '客机',maps[map],'v' + v].join(' · ');
+      const priority = (sources.length === 2 ? 4 : 0) + (key === previous ? 2 : 0) + Number(scout(role));
+      options.push({key,label,priority});
+    }
+    for (const opt of options.sort((a,b) => b.priority-a.priority))
+      condition.add(new Option(opt.label,opt.key));
+    display();
+  }
+  async function load(slot,blob) {
+    const token = slot.active = {};
+    const status = slot.button.querySelector('small');
+    slot.data = null;
+    status.className = ''; status.textContent = '正在读取…';
+    slot.button.querySelector('.pick').textContent = '重新选择';
+    refresh();
+    try {
+      const data = await readLog(blob, percent => {
+        if (slot.active !== token) throw new Error();
+        status.textContent = '已读 ' + percent + '%';
+      });
+      if (slot.active !== token) return;
+      slot.data = data;
+      if (data.windows) {
+        status.textContent = data.windows + ' 段有效 · ' + data.groups.size + ' 组';
+        $('how').open = false;
+      } else {
+        status.className = 'warn';
+        status.textContent = data.invalid ? '未找到完整有效的采样' : '无采样。可能未开启 -ratlab-perf、前台不足 10 秒或日志不含标记';
+        if (!slots.some(s => s.data?.windows)) $('how').open = true;
+      }
+      if (data.invalid) {
+        status.className = 'warn';
+        status.textContent += ' · 已忽略 ' + data.invalid + ' 行异常';
+      }
+    } catch {
+      if (slot.active !== token) return;
+      status.className = 'warn';
+      status.textContent = '读取失败。请在游戏退出后用日志副本重试。';
+    }
+    refresh();
+  }
+  function clear() {
+    for (const slot of slots) {
+      slot.active = slot.data = null;
+      const status = slot.button.querySelector('small');
+      status.className = ''; status.textContent = '拖到这里，或点击选择';
+      slot.button.querySelector('.pick').textContent = '选择文件';
+    }
+    $('error').textContent = ''; $('how').open = true;
+    refresh();
+  }
+  $('clear').onclick = clear;
+  window.addEventListener('pagehide',clear);
+  function choose(files,slot) {
+    $('error').textContent = '';
+    if (files.length > 2) $('error').textContent = '一次最多选择两份日志，当前结果已保留。';
+    else if (files.length === 2) files.forEach((blob,i) => load(slots[i],blob));
+    else if (files.length) load(slot,files[0]);
+  }
+  let target;
+  file.onchange = () => {
+    const files = Array.from(file.files);
+    file.value = '';
+    choose(files,target);
+  };
+  for (const slot of slots) {
+    const button = slot.button;
+    button.onclick = () => { target = slot; file.click(); };
+    button.ondragover = () => button.classList.add('drag');
+    button.ondragleave = () => button.classList.remove('drag');
+  }
+  window.ondragover = event => event.preventDefault();
+  window.ondrop = event => {
+    event.preventDefault();
+    for (const slot of slots) slot.button.classList.remove('drag');
+    const slot = slots.find(s => s.button.contains(event.target)) ?? slots.find(s => !s.active) ?? slots[0];
+    choose(Array.from(event.dataTransfer.files),slot);
+  };
+}
+</script>
+</html>
