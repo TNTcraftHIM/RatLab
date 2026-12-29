@@ -277,7 +277,7 @@ const $ = id => document.getElementById(id);
 const tasks = [["oven", 1], ["paper", 2], ["ring", 4]];
 const labels = Array.from(document.querySelectorAll("[data-en]"), el => [el, el.textContent, el.dataset.en]);
 const percent = value => (value * 100).toFixed(2) + "%";
-let english = false;
+let english = location.hash === "#en";
 const t = (zh, en) => english ? en : zh;
 
 function tipFor(mask, priority) {

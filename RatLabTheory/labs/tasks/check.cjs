@@ -34,7 +34,8 @@ const document = {
 const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m => m[1]);
 assert.equal(scripts.length, 2);
 const chinese = labels.map(n => n.textContent);
-const data = new Function("document", scripts.join("\n") + "\nreturn DATA;")(document);
+const launch = new Function("document", "location", scripts.join("\n") + "\nreturn DATA;");
+const data = launch(document, {hash:""});
 
 // Independent stock ordering and slot-by-slot replacement, including priority.
 assert.deepEqual(data[4].all[7], [
@@ -114,5 +115,9 @@ assert.deepEqual(labels.map(n => n.textContent), chinese);
 assert.match(nodes.tip.textContent, /\p{Script=Han}/u);
 assert.equal(check(), "6/storage/4/1");
 nodes.reset.onclick();
+assert.equal(check(), "4/all/7/0");
+launch(document, {hash:"#en"});
+assert.equal(document.documentElement.lang, "en");
+assert.equal(nodes.language.textContent, "中文");
 assert.equal(check(), "4/all/7/0");
 console.log("2,048 probabilities, 256 settings, presets, language and reset OK.");
