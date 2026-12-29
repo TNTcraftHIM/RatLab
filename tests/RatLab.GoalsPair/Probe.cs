@@ -87,7 +87,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     {
         var type = instance as Type ?? instance.GetType();
         object target = instance is Type ? null : instance;
-        var prop = AccessTools.Property(type, member);
+        var prop = AccessTools.FindIncludingBaseTypes(type, t => t.GetProperty(member, AccessTools.all));
         return prop != null ? prop.GetValue(target) : AccessTools.Field(type, member).GetValue(target);
     }
     private static uint Epoch => (uint)Read(_session, "Epoch");

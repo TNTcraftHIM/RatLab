@@ -3,6 +3,18 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const html = fs.readFileSync(__dirname + "/remix-paths.html", "utf8");
+// 玩家从大厅按顺序寻找这四个入口。跟随游戏词表核对，防止路线图沿用旧菜单。
+const labels = new Map(fs.readFileSync(__dirname + "/../../extensions/RatLab.Rooms/Text/rooms.tsv", "utf8")
+  .split(/\r?\n/).map(row => row.split("\t")));
+let step = html.indexOf("F8");
+assert.ok(step >= 0);
+for (const key of ["rooms.menu", "rooms.select", "rooms.remix", "rooms.remix-layout"]) {
+  const label = labels.get(key);
+  assert.ok(label);
+  const next = html.indexOf(label, step);
+  assert.ok(next >= step, key);
+  step = next + label.length;
+}
 const code = [...html.matchAll(/<script id="(\w+)">([\s\S]*?)<\/script>/g)];
 assert.deepEqual(code.map(m => m[1]), ["routes", "board"]);
 const {lines, choices, distance} = vm.runInNewContext(code[0][2] + "\n({lines, choices, distance})");
