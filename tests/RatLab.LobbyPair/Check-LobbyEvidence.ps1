@@ -11,10 +11,12 @@ $dir = (Resolve-Path -LiteralPath $Destination).Path
 $catalog = Import-LobbyLabels $dir
 $decoded = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
 $rowWidths = @{P=3; F=4; D=2; B=3; N=4; C=3}
-if (!$PluginVersion) {
+if (!$PSBoundParameters.ContainsKey('PluginVersion')) {
     $PluginVersion = (Get-Content -LiteralPath "$dir/lobby-pair.json" -Raw | ConvertFrom-Json).pluginVersion
     if (!$PluginVersion) { throw 'Set -PluginVersion for standalone log checks.' }
 }
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$dir/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'both','missing','maps') { throw 'Unexpected lobby scenario.' }
 $maps = $mode -ceq 'maps'
@@ -22,7 +24,6 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.39') { throw 'Expected the v39 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -312,7 +313,7 @@ foreach ($role in 'host','one') {
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
     if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v39$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.39$' }
+    if ($maps) { $null = Get-LobbyRecord " OK channel ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$" }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"

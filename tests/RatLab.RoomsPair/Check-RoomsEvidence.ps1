@@ -7,11 +7,12 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path
-if (!$PluginVersion) {
+if (!$PSBoundParameters.ContainsKey('PluginVersion')) {
     $PluginVersion = (Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json).pluginVersion
     if (!$PluginVersion) { throw 'Supply -PluginVersion for standalone log checks.' }
 }
-if ($PluginVersion -cne '0.0.39') { throw 'Expected v39 Rooms evidence.' }
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 if ($mode.StartsWith('interrupt-')) {
     & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion

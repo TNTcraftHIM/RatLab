@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <RatLabVersionClass>BuildInfo</RatLabVersionClass>
     <TargetFramework>net10.0</TargetFramework>
     <DefineConstants>$(DefineConstants);RATLAB_PRACTICE</DefineConstants>
     <IsTestProject>true</IsTestProject>

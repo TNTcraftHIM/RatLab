@@ -10,12 +10,12 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/TrioPaths.ps1"
 $dest = Resolve-TrioDestination $Destination
 $manifest = Get-Content -LiteralPath "$dest/trio.json" -Raw | ConvertFrom-Json -AsHashtable
-$version = Get-TrioVersion
+$version = Get-RatLabVersion
 $maps = $manifest.maps
 $mode = if ($maps) { 'maps' } else { 'plain' }
-if ($version -cne '0.0.39' -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
+if ($manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.scope -cne 'RatLab.LocalTrio' -or $manifest.pluginVersion -cne $version -or
-    $manifest.package -cne 'RatLab-v39-WithMaps.zip' -or
+    $manifest.package -cne (Get-RatLabReleaseName $version) -or
     $maps -isnot [bool] -or (Get-Content -LiteralPath "$dest/$Token-permit" -Raw).Trim() -cne $mode) {
     throw 'Version or map profile differs from the recorded run.'
 }

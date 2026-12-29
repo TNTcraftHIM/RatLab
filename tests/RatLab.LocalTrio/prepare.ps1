@@ -22,7 +22,7 @@ if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith("$game\", [StringCompari
 $rooms = $Scenario -ceq 'Rooms'
 $mapsEnabled = $rooms -or $Maps
 $case = Get-TrioCase $Scenario $mapsEnabled $GuestChef
-$version = Get-TrioVersion
+$version = Get-RatLabVersion
 
 if ($BuildOnly) {
     if ((Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -ne
@@ -89,7 +89,6 @@ foreach ($role in 'host','one') {
 }
 $hashes.Remove($old)
 if ($mapsEnabled) {
-    . "$pair/Release.ps1"
     Copy-RatLabMapPlugins -Package $Package -Manifest $manifest -Endpoints "$dest/host","$dest/one" -LoaderOnly:(!$rooms)
 }
 Copy-Item -LiteralPath "$($case.root)/host.ini.example" -Destination "$dest/host/BepInEx/config/ratlab.advanced.cfg"

@@ -19,13 +19,14 @@ $file = Get-Item -LiteralPath $Package
 if ($file.Name -cne $expected) { throw "Expected $expected." }
 $manifest = @(Get-Content -LiteralPath (Join-Path $file.DirectoryName 'SHA256SUMS.txt'))
 $name = [regex]::Escape($file.Name)
-$lines = @($manifest -cmatch "^[a-fA-F0-9]{64}  $name$")
-if ($lines.Count -ne 1) { throw 'Expected one checksum for this package.' }
+if ($manifest.Count -ne 1 -or $manifest[0] -cnotmatch "^[a-fA-F0-9]{64}  $name$") {
+    throw 'Expected exactly one checksum for this package.'
+}
 $zip = $null
 $stream = $file.OpenRead()
 try {
     $digest = (Get-FileHash -InputStream $stream).Hash
-    if ($digest -ne $lines[0].Substring(0, 64)) { throw 'Release ZIP checksum mismatch.' }
+    if ($digest -ne $manifest[0].Substring(0, 64)) { throw 'Release ZIP checksum mismatch.' }
     $stream.Position = 0
     $zip = [IO.Compression.ZipArchive]::new($stream, [IO.Compression.ZipArchiveMode]::Read)
     $entries = @(Get-RatLabCoreEntries $zip)

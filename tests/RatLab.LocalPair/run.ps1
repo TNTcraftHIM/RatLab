@@ -14,7 +14,7 @@ if ($goals) {
 } elseif ($RunGoals -or (Test-Path -LiteralPath "$local/expanded.json")) {
     throw 'Expected an expanded goals pair. Prepare a fresh fixture.'
 }
-$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 if (!$version -or $pair.pluginVersion -cne $version -or $pair.package -cne (Get-RatLabReleaseName $version) -or
     $pair.sha256 -cnotmatch '^[A-F0-9]{64}$') {
     throw "Expected plugin version $version. Prepare a fresh pair from the matching package."

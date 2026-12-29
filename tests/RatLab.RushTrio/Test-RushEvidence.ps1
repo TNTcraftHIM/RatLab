@@ -5,6 +5,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$versionPattern = [regex]::Escape((Get-RatLabVersion))
 $seats = @{}
 foreach ($role in 'host','one','two') {
     $match = Select-String -LiteralPath "$Destination/$Token-$role.log" -CaseSensitive -Pattern ' match epoch=\d+ local=\d+ job=(Chef|Fighter|None) actor='
@@ -53,7 +55,7 @@ try {
     Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v36' 'channel='
     Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v37' 'channel='
     Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v38' 'channel='
-    Test-RushRejection $seats.Chef 'plugins=0\.0\.39 ' 'plugins=0.0.23 ' 'plugins='
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
     Test-RushRejection host 'payload=379 frame=375' 'payload=233 frame=229' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=234 frame=230' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=300 frame=296' 'channel='

@@ -2,6 +2,8 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$version = Get-RatLabVersion
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-' + [guid]::NewGuid().ToString('N')))).FullName
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic drawings only. No game has been launched.'
@@ -41,9 +43,9 @@ foreach ($mode in 'drawings','missing-drawing','guest-map','missing-guest-map','
         $lines = @(
             "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
             "$prefix r=0 OK silent, local transport, isolated profile"
-            "$prefix r=0 version=0.0.39 modules=$ids rooms=$module"
+            "$prefix r=0 version=$version modules=$ids rooms=$module"
         )
-        if ($module -ne 'absent') { $lines += "$prefix r=0 channel=ratlab.rooms.7.0.0.39" }
+        if ($module -ne 'absent') { $lines += "$prefix r=0 channel=ratlab.rooms.7.$version" }
         for ($r=1; $r -le $rounds; $r++) {
             $row = "$prefix r=$r"
             $shared = $player -or ($guest -and !$missing -and $r -in 2,3)
@@ -116,7 +118,7 @@ foreach ($mode in 'drawings','missing-drawing','guest-map','missing-guest-map','
         $log[$role] = $lines -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $log[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.39
+    & $checker -Destination $dir -Token $token -PluginVersion $version
     $faults = @('rooms.7.','RETURN count=4')
     if ($player) { $faults += @('PLAYER LOCAL','PLAYER RETAINED','PLAYER MEMORY','bytes=168','bytes=180','decoded=1','doors=3','jump=True','selected=True') }
     elseif ($guest) { $faults += @('GUEST NOFILE','GUEST ORIGINAL','bytes=174') }
@@ -141,7 +143,7 @@ foreach ($mode in 'drawings','missing-drawing','guest-map','missing-guest-map','
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value ($log[$role].Replace($fault,$replacement))
         }
         $failed = $false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.39 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion $version }
         catch { $failed = $true; $rejected++ }
         if (!$failed) { throw "Both peers had bad synthetic records for $fault" }
     }

@@ -10,6 +10,8 @@ $dotnet = Split-Path (Get-Command dotnet).Source
 $compiler = Get-ChildItem "$dotnet\sdk\10.*\Roslyn\bincore\csc.dll" | Select-Object -Last 1 -ExpandProperty FullName
 if (!$compiler) { throw 'Install the .NET 10 SDK.' }
 New-Item -Type Directory -Path $base -Force | Out-Null
+& dotnet msbuild "$root/src/RatLab.API/RatLab.API.csproj" -nologo -t:GenerateRatLabVersion "-p:IntermediateOutputPath=$base/"
+if ($LASTEXITCODE) { throw 'Generating the smoke plugin version failed.' }
 foreach ($library in '0Harmony','MonoMod.Utils','MonoMod.RuntimeDetour','Mono.Cecil') {
     Copy-Item -LiteralPath "$root/.deps/BepInEx/core/$library.dll" -Destination $base -Force
 }
@@ -38,6 +40,7 @@ try {
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
             Where-Object { $_.FullName -notmatch '[\\/](bin|obj)[\\/]' -and $_.Name -notin $sceneFiles } |
             Select-Object -ExpandProperty FullName)
+        if ($mod -eq 'API') { $paths += 'RatLabVersion.g.cs' }
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
         # Match the per-assembly manifest names from Directory.Build.props.
@@ -53,7 +56,7 @@ try {
         "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
         "$advanced/Rules/WispRules.cs", "$advanced/Rules/DuelState.cs", "$advanced/Rules/ExileState.cs",
         "$advanced/Rules/DodgeWave.cs", "$advanced/Rules/OrdersRound.cs")
-    Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
+    Compile-Fixture /out:Run.exe /target:exe RatLabVersion.g.cs "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/CageHungerScenarios.cs" "$fixture/SpiritVesselScenarios.cs" "$fixture/ScoutSignalScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdJumpScenarios.cs" `

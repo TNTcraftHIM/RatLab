@@ -3,9 +3,11 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidateSet('0.0.39')][string]$PluginVersion
+    [Parameter(Mandatory)][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+Assert-RatLabVersion $PluginVersion
 $mode = (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim()
 if ($mode -cnotin 'interrupt-return','interrupt-drop','interrupt-bad','interrupt-baddrop','interrupt-terrain','interrupt-terraindrop') { throw 'Unexpected interrupted loading scenario.' }
 $api = if ($mode -cin 'interrupt-drop','interrupt-baddrop','interrupt-terraindrop') { 'DisconnectAndRestart' } else { 'ReturnToLobbyServerRpc' }
@@ -33,7 +35,7 @@ foreach ($role in 'host','one') {
     $lines = @($log -cmatch "\[Rooms17\] $role r=\d+ ")
     $null = Read-UniqueLine " r=0 boot token=$Token missing=False batch=True loopback=127\.0\.0\.1:27841$"
     $null = Read-UniqueLine " r=0 channel=ratlab\.rooms\.7\.$([regex]::Escape($PluginVersion))$"
-    $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)$"
+    $null = Read-UniqueLine " r=0 advancedChannel=ratlab\.advanced\.v39$"
     $record = Read-UniqueLine " r=0 version=$([regex]::Escape($PluginVersion)) modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){4} rooms=[a-f0-9]{32}$"
     $modules = $record.Substring($record.IndexOf(' modules='))
     if ($role -ceq 'host') { $hostModules=$modules } elseif ($modules -cne $hostModules) { throw 'Different release assemblies.' }

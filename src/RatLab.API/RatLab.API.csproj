@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RatLabVersionClass>BuildInfo</RatLabVersionClass>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(Managed)/SokLoc.dll" Private="false" />
     <Reference Include="$(Managed)/Unity.Collections.dll;$(Managed)/Unity.InputSystem.dll" Private="false" />

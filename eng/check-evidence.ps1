@@ -3,6 +3,7 @@
 $ErrorActionPreference = 'Stop'
 $tests = Join-Path $PSScriptRoot '../tests'
 $temp = [IO.Path]::GetTempPath()
+& "$tests/RatLab.LocalPair/Test-Release.ps1"
 & "$tests/RatLab.LocalPair/Test-PairEvidence.ps1"
 & "$tests/RatLab.LobbyPair/Test-LobbyEvidence.ps1" -Destination $temp
 $rooms = Join-Path $tests 'RatLab.RoomsPair'

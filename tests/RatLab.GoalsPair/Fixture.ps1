@@ -3,6 +3,7 @@
 # Preserve the source freshness check without cloning or rewriting the shared project.
 function Get-GoalsInputs {
     $files = @(
+        '../Directory.Build.props','../Directory.Build.targets','../src/Directory.Build.props',
         'RatLab.LocalPair/RatLab.LocalPair.csproj','RatLab.LocalPair/Directory.Build.props',
         'RatLab.LocalPair/Isolation.cs','RatLab.LocalPair/LoopbackTransport.cs',
         'RatLab.LocalPair/prepare.ps1','RatLab.LocalPair/run.ps1','RatLab.LocalPair/Release.ps1',
@@ -45,7 +46,7 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         throw 'Unexpected linked staging files.'
     }
     $manifest = Get-Content -LiteralPath "$dest/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-    if ($manifest.scope -cne 'Expanded39' -or $meta.pluginVersion -cne '0.0.39' -or
+    if ($manifest.scope -cne 'Expanded39' -or $meta.pluginVersion -cne (Get-RatLabVersion) -or
         $meta.package -cne (Get-RatLabReleaseName $meta.pluginVersion) -or
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or

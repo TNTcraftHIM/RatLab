@@ -45,4 +45,4 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 运行脚本检查退出码并调用 [Check-PairEvidence.ps1](Check-PairEvidence.ps1)。每局以各端唯一的 `match` 为准，核对角色、对象归属和布局。三局的 `epoch` 必须非零且互异，同一局的两端记录、客机首帧和双方 `ROUND END` 必须使用同一局号。每局客机至少收到 5 帧并覆盖全部四种隐身阶段，房主在本机更新，收到的网络状态帧数为 0。完成行须无失败，日志中也不能出现原生异常。
 
-可用 `-HostLog`、`-GuestLog`、`-Token` 指定同一轮的两份 Unity 日志与启动代号单独复核。运行脚本会另传 `-PluginVersion` 核对目标版本，单独复核时省略此参数只检查两端记录的一致性。运行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 可用临时样本[回归检查脚本](Test-PairEvidence.ps1)，无需游戏。中止实机测试时可在副本父目录建立空文件 `<代号>-abort`。日志与副本只留在本机。
+可用 `-HostLog`、`-GuestLog`、`-Token` 指定同一轮的两份 Unity 日志与启动代号单独复核。目标版本来自 [Directory.Build.props](../../Directory.Build.props)。运行脚本另传 `-PluginVersion` 时也须与目标完全相同。即使省略此参数，也会拒绝两端同为旧版或未知版本的记录。运行 `./tests/RatLab.LocalPair/Test-PairEvidence.ps1` 可用临时样本[回归检查脚本](Test-PairEvidence.ps1)，无需游戏。中止实机测试时可在副本父目录建立空文件 `<代号>-abort`。日志与副本只留在本机。

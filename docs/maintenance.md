@@ -18,7 +18,7 @@
 
 ~~~powershell
 . ./tests/RatLab.LocalPair/Release.ps1
-[version]$version = ([xml](Get-Content -LiteralPath './Directory.Build.props' -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash
 tar -tf $package
@@ -151,9 +151,9 @@ v23 的[双端记录](../tests/RatLab.RoomsPair/README.md)覆盖三张内置图�
 
 ~~~powershell
 . ./tests/RatLab.LocalPair/Release.ps1
-[version]$version = ([xml](Get-Content -LiteralPath './Directory.Build.props' -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
-$batch = "./.artifacts/v$($version.Build)-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+$batch = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 $pair = "$batch-pair"
 $goals = "$batch-goals"
 $maps = "$batch-maps"
@@ -213,9 +213,9 @@ $token = '<该批次的 pair17_ 代号>'
 
 ~~~powershell
 . ./tests/RatLab.LocalPair/Release.ps1
-[version]$version = ([xml](Get-Content -LiteralPath './Directory.Build.props' -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
-$trio = "./.artifacts/v$($version.Build)-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
+$trio = "./.artifacts/v$version-$(Get-Date -Format 'yyyyMMdd-HHmmss')-trio"
 ./tests/RatLab.LocalTrio/prepare.ps1 -Package $package -Destination $trio
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -CheckOnly
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $trio -Marks -Miss -Run
@@ -338,7 +338,7 @@ $trio = "./.artifacts/v$($version.Build)-$(Get-Date -Format 'yyyyMMdd-HHmmss')-t
 
 1. 固定触发条件，留下可重复的最小测试。不要附上玩家编号、完整日志、私有路径或游戏文件。
 2. 更新对应模块。调整公共接口前先列出所有使用者。消息字段语义变化时更新进阶协议代号。
-   在 [Directory.Build.props](../Directory.Build.props) 同步更新版本和打包时间，同步更新 [基础插件](../src/RatLab.API/Panel.cs)与[练习房标识](../extensions/Practice/Room.cs)。包名取自项目版本。协议可独立修订，分别按 [LobbySync](../src/RatLab.API/LobbySync.cs)、[Session](../src/RatLab.Advanced/Network/Session.cs) 和 [RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 核对实际频道。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
+   在 [Directory.Build.props](../Directory.Build.props) 更新三段数字版本和打包时间。[编译目标](../Directory.Build.targets)为基础插件、独立练习房和探针生成版本常量。旧系列 `0.0.N` 沿用 `RatLab-vN-WithMaps.zip`，其他版本保留三段，例如 `RatLab-v0.1.0-WithMaps.zip`。同步核对安装说明。验收脚本要求插件版本与项目完全相同，报文布局单独验证。分别按 [LobbySync](../src/RatLab.API/LobbySync.cs)、[Session](../src/RatLab.Advanced/Network/Session.cs) 和 [RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 核对实际频道。每次发布使用新的偶数秒时间戳。BepInEx 5 会按路径和修改时间复用类型缓存。v9 和 v10 最早一批包共用旧时间戳时，启动日志可能沿用旧元数据。先比对 DLL 内容，不要为此重装或清空配置。
 3. 检查锁文件、测试、契约、打包结果和安装说明。标识游戏 Build、Git 提交、完整包摘要与未验证事项。按场景记录实际加载的插件，将模拟、单人练习、同机多端和跨机结果分开。
 4. 在独立测试安装上按 [实测表](playtest.md) 走一轮。对外发布前更新 [变更记录](../CHANGELOG.md) 并确定项目许可。六个插件的版本以 `Directory.Build.props` 为准，复测以 Git 提交和包摘要区分构建。
 5. 若只想恢复某页设置，在该子页恢复默认值。跨版本回退时完全退出游戏，将现有 RatLab 模块移到游戏目录外，再按目标版本的安装说明恢复同一套插件。联机不混装版本。从 v8 升级先移出旧插件和独立的 `RatLab.Multiplayer.dll`，旧 Multiplayer 的人数设置不会迁移。QoL 和 Advanced 沿用相同插件 ID，可能读到旧配置值，换版后先复核。保留原有加载器、配置和其他插件，不删除 BepInEx 目录或覆盖游戏程序集。

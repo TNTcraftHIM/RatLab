@@ -292,7 +292,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         if (!MapsOnly)
         {
             var advancedChannel = (string)Advanced("Session", "Channel");
-            Require(advancedChannel == "ratlab.advanced.v" + new Version(ProbeBuild.Version).Build, "compatible advanced channel");
+            Require(advancedChannel == "ratlab.advanced.v39", "compatible advanced channel");
             Log("advancedChannel=" + advancedChannel);
             CheckAdvancedBuild();
         }

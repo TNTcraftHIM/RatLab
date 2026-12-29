@@ -5,6 +5,8 @@ param(
     [switch]$Archive
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$versionPattern = [regex]::Escape((Get-RatLabVersion))
 $check = "$PSScriptRoot/Check-PairEvidence.ps1"
 & $check -Destination $Destination -Token $Token -Archive:$Archive
 
@@ -32,21 +34,21 @@ New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
     & $check -Destination $temp -Token $Token -Archive:$Archive *> $null
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.26 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.27 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.28 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.29 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.30 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.31 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.32 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.33 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.34 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.35 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.36 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.37 modules=' 'expected exactly one ^version='
-    Test-GoalRejection one 'version=0\.0\.39 modules=' 'version=0.0.38 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.24 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.25 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.26 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.27 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.28 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.29 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.30 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.31 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.32 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.33 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.34 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.35 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.36 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.37 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.38 modules=' 'expected exactly one ^version='
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Sinks$' -Quiet) {
         Test-GoalRejection one 'scenario=Sinks' 'scenario=Expanded' 'Peers disagree on 0-scenario'
         Test-GoalRejection one 'enabled=32 lock=3 priority=1' 'enabled=32 lock=3 priority=0' 'POOL step=1 enabled=32'

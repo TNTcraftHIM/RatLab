@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <RatLabVersionClass>ProbeBuild</RatLabVersionClass>
     <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
@@ -17,12 +18,4 @@
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
   </ItemGroup>
-  <Target Name="GenerateProbeVersion" BeforeTargets="CoreCompile">
-    <WriteLinesToFile File="$(IntermediateOutputPath)ProbeBuild.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
-      Lines="namespace RatLab.LocalTrio { internal static class ProbeBuild { internal const string Version = &quot;$(Version)&quot;%3B } }" />
-    <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
-      <FileWrites Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
-    </ItemGroup>
-  </Target>
 </Project>

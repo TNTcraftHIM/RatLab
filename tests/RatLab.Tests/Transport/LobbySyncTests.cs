@@ -13,7 +13,7 @@ namespace RatLab.Tests.Transport;
 [Collection("Network transport")]
 public sealed class LobbySyncTests : IDisposable
 {
-    private const string Version = "0.0.39";
+    private const string Version = BuildInfo.Version;
     private const string Api = "ratlab.api=" + Version;
     private const string Local = "ratlab.advanced=" + Version + "|" + Api;
     private readonly NetworkManager _net = new() { IsHost = true };

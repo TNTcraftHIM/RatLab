@@ -6,9 +6,12 @@ param(
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
     [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
-    [string]$PluginVersion='0.0.39'
+    [string]$PluginVersion
 )
 $ErrorActionPreference='Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+if ($PSBoundParameters.ContainsKey('PluginVersion')) { Assert-RatLabVersion $PluginVersion }
+else { $PluginVersion = Get-RatLabVersion }
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
     $Destination = Split-Path -Parent (Resolve-Path -LiteralPath $HostLog).Path
     if ((Resolve-Path -LiteralPath $HostLog).Path -cne (Join-Path $Destination "$Token-host.log") -or
@@ -21,8 +24,8 @@ if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
 }
 $meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-if ($PluginVersion -cne '0.0.39' -or $meta.pluginVersion -cne $PluginVersion -or
-    $meta.package -cne 'RatLab-v39-WithMaps.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+if ($meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cne (Get-RatLabReleaseName $PluginVersion) -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $fixture.scope -cne 'Expanded39' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
     $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
     (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded39' -or
@@ -75,7 +78,7 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
-    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.39 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    Compare-ExpandedRecord modules (Get-ExpandedRecord "^version=$([regex]::Escape($PluginVersion)) modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$")
     Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour|Sinks)$')
     if ($sinks) {
         Test-SinkRecords
