@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fbf8ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>双折 · Rat Lab</title>
+<style>
+:root{color-scheme:light;--ink:#173832;--muted:#4b625b;--rule:#c3cabb;--paper:#fbf8ee;--red:#a3321a;--blue:#175899;--hole:#006554}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+.page{width:min(1120px,93%);margin:auto;padding:18px 0 27px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{text-wrap:balance;line-height:1.22}
+h1{font-size:clamp(46px,5vw,64px);letter-spacing:-.04em}h2{font-size:clamp(23px,2.15vw,30px)}h3{font-size:17px}
+button,a{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:#e1ebd5}
+button{cursor:pointer;background:none;border:none;padding:8px 13px;font-weight:650;min-height:44px;border-radius:6px}
+button:hover{background:#ebebd8}button:active{background:#d6e3c2}
+button[aria-pressed=true],#save{background:var(--ink);color:#fffdf5}
+button[aria-pressed=true]:hover,#save:hover{background:#285d50}
+#save:disabled{background:#59695f;cursor:default}
+:focus-visible{outline:3px solid #bb4d23;outline-offset:3px}
+#skip{position:absolute;top:-90px;padding:10px;background:var(--paper);z-index:2}#skip:focus{top:6px}
+header,.brand,.row,#save,.legend,.legend span,#language,.modes,.descriptions{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+header{border-bottom:2px solid;padding-bottom:9px}
+.brand{font-size:17px;font-weight:850;letter-spacing:.12em;white-space:nowrap}
+#language{border:1px solid var(--rule);font-size:14px;gap:7px}
+header svg,#save svg{flex-shrink:0}
+.intro{padding:19px 0;display:flex;gap:11px 28px;align-items:center;flex-wrap:wrap}
+.sub{font-size:clamp(16px,1.4vw,18px);text-wrap:pretty}
+#players{color:var(--muted);font-size:14px;font-weight:600}
+main{scroll-margin-top:12px}
+.layout{display:grid;grid-template-columns:1.55fr 1fr;align-items:start;gap:clamp(17px,3.2vw,45px)}.layout>*{min-width:0}
+.modes{justify-content:stretch;gap:3px;padding:3px;background:#edecdf;border-radius:8px}
+.modes button{font-size:15px;padding-inline:6px;flex:1 0 auto}
+figure{background:#fffef8;border:1px solid var(--rule);border-radius:9px;padding:9px 16px 13px}
+#board{width:100%;height:auto;display:block;fill:var(--ink);font-size:21px;font-weight:700;stroke-linejoin:round;stroke-linecap:round}
+#board .zone{font-weight:800;font-size:17px;fill:#3a524b}
+#board .label{font-size:19px;font-weight:800}
+.legend{justify-content:center;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+.legend span{gap:5px}.legend svg{width:24px;height:18px}
+#mapNote{color:var(--muted);font-size:14px;margin-top:8px}
+#scene{margin:22px 0 16px}
+#choice{margin-top:9px;text-wrap:pretty}
+.route{border-top:1px solid var(--rule);padding:13px 0}
+.route b{display:flex;align-items:center;gap:9px;color:var(--red)}
+.route b:before{content:"";height:0;width:32px;border-top:4px solid}
+.route+.route b{color:var(--blue)}.route+.route b:before{border-top-style:dashed}
+.route small{color:var(--muted);white-space:nowrap;font-size:14px}
+.path,code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-weight:600;overflow-wrap:anywhere}
+.path{font-size:15px;display:flex;gap:2px 6px;flex-wrap:wrap;margin-top:6px}
+.path span+span:before{content:"→";font-family:system-ui,sans-serif;margin-right:6px;color:var(--muted)}
+#watch{background:#efeddd;border-left:3px solid #a9945a;padding:11px 14px;margin-top:6px;text-wrap:pretty;font-size:15px}
+.host{border-top:2px solid;margin-top:22px;padding-top:16px}.host .row{flex-wrap:wrap}
+#save{font-size:15px;padding:10px 16px}
+.descriptions{align-items:flex-start;margin-top:17px;gap:15px 30px;font-size:15px}
+.descriptions>div{flex:1;min-width:0}.descriptions p{margin-top:6px}
+code{font-size:14px;color:#015b4b;user-select:all;display:block;margin-top:7px}
+#notice{font-size:14px;color:var(--red)}#notice:not(:empty){margin-top:8px}
+#solo{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule);font-size:15px;text-wrap:pretty}
+@media(pointer:fine){html{overscroll-behavior:none}}
+@media(max-width:980px){.layout{grid-template-columns:1.3fr 1fr;gap:18px}.modes button{font-size:14px}.path{font-size:14px}#scene{margin:14px 0}.legend{gap:5px 12px}figure{padding:7px 9px 10px}.route{padding:10px 0}}
+@media(max-width:830px){.page{width:min(650px,94%);padding-top:10px}.layout{grid-template-columns:1fr;gap:11px}.descriptions{flex-direction:column}.descriptions>div{max-width:100%}.intro{padding:14px 0;gap:7px 19px}#scene{margin:13px 0}.host{margin-top:17px}.legend{font-size:13px}.modes{position:relative}.modes button{padding-inline:2px}.route{padding:9px 0}#mapNote{font-size:13px;margin-top:6px}}
+@media(max-width:440px){.page{width:94%}h1{font-size:41px}.intro{display:block}.sub{margin-top:4px}.legend{gap:4px 8px}.legend span{gap:3px}.legend svg{width:19px}#players{font-size:13px}figure{padding:3px 3px 7px}.brand{font-size:15px}.host h2{font-size:21px}#save{font-size:14px;padding:8px 10px}.modes button{font-size:13px}#board .label{font-size:21px}#board .zone{font-size:19px}}
+@media(max-width:355px){.legend,.modes button{font-size:12px}.path{font-size:13px}.legend{gap:2px 4px}}
+@media print{.page{width:100%;padding-top:0}.modes,button,#save,#language,#notice{display:none}.layout{grid-template-columns:1.5fr 1fr}.descriptions{flex-direction:row}.host{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="page">
+<a id="skip" href="#main">跳到路线</a>
+<header>
+<div class="brand" translate="no"><svg width="50" height="35" viewBox="0 0 54 36" aria-hidden="true"><path d="M18 26C9 29 2 25 3 18S12 8 14 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M12 22C13 8 27 5 36 13Q43 12 51 23Q48 29 24 29Q13 29 12 22Z" fill="currentColor"/><circle cx="34" cy="11" r="7" fill="#cc542e" stroke="currentColor" stroke-width="3"/><circle cx="41" cy="19" r="1.9" fill="white"/><path d="M20 28L17 32M35 28L38 32" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>RAT LAB</div>
+<button type="button" id="language"><svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8.5"/><ellipse cx="10" cy="10" rx="3.6" ry="8.5"/><path d="M1.5 10H18.5"/></svg><span id="langText">English</span></button>
+</header>
+<div class="intro"><h1 id="title">双折</h1><div><p id="players"></p><p class="sub" id="goal"></p></div></div>
+<main id="main" tabindex="-1">
+<div class="layout">
+<div>
+<figure>
+<svg id="board" role="img" viewBox="0 0 667 458" aria-labelledby="caption"></svg>
+<figcaption class="legend">
+<span><svg viewBox="-16 -9 32 18" aria-hidden="true"><path d="M-16 0H16" stroke="#173832" stroke-width="6"/></svg><span id="wall"></span></span>
+<span><svg viewBox="-16 -9 32 18" aria-hidden="true"><path d="M-16 0H-8M8 0H16M-8 -6V6M8 -6V6" stroke="#173832" stroke-width="4"/></svg><span id="door"></span></span>
+<span><svg viewBox="-16 -9 32 18" aria-hidden="true"><path d="M-16 -8L-4 0L-16 8M16 -8L4 0L16 8" fill="#006554"/></svg><span id="hole"></span></span>
+</figcaption>
+</figure>
+<p id="mapNote"></p>
+</div>
+<div>
+<div class="modes" id="modes" role="group"><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
+<article aria-live="polite" aria-atomic="true">
+<div id="scene"><h2 id="headline"></h2><p id="choice"></p></div>
+<div class="route"><div class="row"><b id="name0"></b><small id="count0"></small></div><div class="path" id="path0" translate="no"></div></div>
+<div class="route"><div class="row"><b id="name1"></b><small id="count1"></small></div><div class="path" id="path1" translate="no"></div></div>
+<p id="watch"></p>
+</article>
+</div>
+</div>
+<p id="solo"></p>
+<section class="host">
+<div class="row"><h2 id="host"></h2><button type="button" id="save" disabled><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3V15M6 10L12 16L18 10M3 16V21H21V16"/></svg><span id="saveText"></span></button></div>
+<p id="notice" role="status" aria-live="polite"></p>
+<div class="descriptions">
+<div><h3 id="backup"></h3><p id="copy"></p><code translate="no">BepInEx/config/RatLab/Layouts/<wbr>Practice.room</code></div>
+<div><h3 id="pick"></h3><p id="menu"></p></div>
+<div><h3 id="reset"></h3><p id="restore"></p></div>
+</div>
+</section>
+</main>
+<noscript>请在浏览器启用 JavaScript 查看路线和下载地图。 Enable JavaScript to see routes and save the map.</noscript>
+</div>
+<script type="text/plain" id="room">RatLab.Rooms/1
+AABCCC
+ABBEEE
+DDFGGG
+DFFHHH
+bell E1
+valve E4
+doors B1-C1 C1-D1 D1-D2 F1-F2 A2-B2 A2-A3 C2-C3 E2-E3 B3-C3 D3-D4 F3-F4 A4-B4 C4-D4
+holes C2-D2 D2-D3 F2-F3
+</script>
+<script type="application/json" id="trails">[
+  ["A2 A1 B1 C1 D1 E1","A2 A3 A4 B4 C4 D4 E4"],
+  ["E4 D4 D3 D2 D1 E1","E1 F1 F2 F3 F4 E4"],
+  ["E4 D4 D3 D2 D1 E1","F3 E3 E2 D2"],
+  ["E4 D4 C4 C3 C2 C1 D1 E1","F3 E3 E2"]
+]</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const room=$("room").textContent;
+const fingerprint="51b8e4100eccb906fdaa65f449842e72c747fd6f32610d7d05985436b8c275e8";
+const trails=JSON.parse($("trails").textContent).map(pair=>pair.map(line=>line.split(" ")));
+const cn={
+  lang:"zh-CN",alt:"English",title:"双折",skip:"跳到路线",players:"自定义地图挑战 · 2～4 人，含一名真人厨师",
+  goal:"连续敲响服务铃，让水槽溢水。两件事，先做哪件都行。",
+  modes:"选择走法",tabs:["两鼠分头","单鼠绕回","厨师截击","绕开中门"],
+  wall:"墙",door:"普通门",hole:"鼠洞 · 仅鼠能过",labels:["鼠窝","铃","水槽","鼠笼"],
+  mapNote:"格号看上方列和左侧行。联机时鼠和幽灵按住 Tab 看房区。铃在 C 区北墙，水槽在 H 区南墙。",
+  solo:"单人试跑　双击「练习房」里的「双折（自带图）」，无需另放图纸。V 换边，R 重练，Y 显隐小地图，按住 Tab 放大。",
+  heads:["从鼠窝出发，一上一下","左洞去，右洞回","先猜鼠会钻哪个洞","中门有人，多绕两格"],
+  action:[
+    "有两只鼠时，从 A2 分开走。一只沿北墙去敲铃，另一只沿南墙去开水阀。厨师从右边的鼠笼旁出发。",
+    "拧开水龙头，趁水槽蓄水，从左洞钻到上面敲铃。厨师赶到时，同一只鼠可以从右洞绕回。",
+    "猜鼠要走左洞？厨师从笼旁往左，过中门后再往左，到 D2 等它出来。猜右洞就改往右。",
+    "厨师在中门来回看两个洞？鼠沿南墙再往左走一格，穿过 C 列回北廊。全程不用钻洞。"
+  ],
+  route:[["鼠一 · 去敲铃","鼠二 · 开水阀"],["去敲铃","绕回水槽"],["鼠 · 钻左洞","厨师 · 守出口"],["鼠 · 走外廊","厨师 · 守中门"]],
+  notes:[
+    "敲铃先跳上矮桌。开水阀要从水槽左侧踩凳，再跳上台面。独自当鼠时，试试「单鼠绕回」。",
+    "右洞经过笼边。先看厨师在哪儿，再选回路。若水已溢出，就不用特意跑回来。",
+    "等看见鼠钻进去才动身，厨师还得绕门。也可以直接去守铃，但别忘了水还在涨。",
+    "厨师也能转身去铃旁截你。格数只算跨格，不含跳台、操作和抓取。"
+  ],
+  moves:n=>n+" 格",host:"联机开图",saveText:"保存 Practice.room",
+  backup:"先备份旧图",copy:"仅房主需要放图。在 Rat Game.exe 所在目录下，先把同名旧图备份到别处，再把下载的文件放到下方路径。缺少文件夹可新建。",
+  pick:"在大厅选图",menu:"全员用同版六插件完整包，选餐厅对抗。房主按 F8 → 地图与房间。「对局类型」选「自定义地图挑战」，「拼房地图」选「房主自带图」。",
+  reset:"换图或复位",restore:"挑战暂停职业对抗和原版任务增强。返厅改选「原版餐厅」后，职业、任务和隔断沿用预设，扩建或重排需重选。要换回旧图，把备份放回原处，下局生效。",
+  saved:"已请求下载。若文件名带序号，请改回 Practice.room。网页不会自动安装文件。",
+  bad:"图纸校验失败。请重新打开原始说明页或使用原始 TwinTurns.room 文件。"
+};
+const en={
+  lang:"en",alt:"简体中文",title:"Twin Turns",skip:"Skip to routes",players:"Custom map challenge · 2–4 players, including 1 human chef",
+  goal:"Ring the service bell repeatedly and overflow the sink. Either order works.",
+  modes:"Choose a route",tabs:["Split up","Loop back","Intercept","Detour"],
+  wall:"Wall",door:"Door",hole:"Rat hole · rats only",labels:["Nest","Bell","Sink","Cage"],
+  mapNote:"Read cells by column and row. In multiplayer, rats and ghosts can hold Tab for zones. The bell is on C’s north wall and the sink on H’s south wall.",
+  solo:"Solo practice · Open “双折（自带图）” in the separate “练习房” folder. The map is included. Press V to switch sides, R to retry and Y to toggle the minimap. Hold Tab to enlarge it.",
+  heads:["Split up at the nest","Up the left, back on the right","Which hole will the rat take?","Give the middle a wide berth"],
+  action:[
+    "With two rats, split up at A2. Follow the north wall to the bell and the south wall to the tap. The chef starts by the cage on the right.",
+    "Turn on the tap. While the sink fills, slip through the left hole to ring the bell. When the chef arrives, loop back through the right hole.",
+    "Expect the rat on the left? From the cage, head left, go up through the middle door and turn left to meet it at D2. For the other hole, turn right.",
+    "Chef watching both holes from the middle? Go one cell farther left along the south wall. Take column C north to the bell. No rat holes needed."
+  ],
+  route:[["Rat 1 · Bell","Rat 2 · Tap"],["Head to the bell","Return to the sink"],["Rat · Left hole","Chef · Guard the exit"],["Rat · Outer hall","Chef · Middle door"]],
+  notes:[
+    "Jump on the low table for the bell. At the sink, use the stool on the left to reach the counter. Playing as the only rat? Try “Loop back”.",
+    "The right hole leads past the cage. Check where the chef is first. If the sink has already overflowed, you can skip the trip back.",
+    "Wait for the rat to slip through and you still have a door to get around. You could guard the bell, but the water is rising.",
+    "The chef can still head for the bell. Moves count cell crossings only. Jumping, using items and grabbing rats take extra time."
+  ],
+  moves:n=>n+" moves",host:"Host setup",saveText:"Save Practice.room",
+  backup:"Back up your map",copy:"Only the host needs the file. Start in the folder containing Rat Game.exe. Back up any existing map of the same name elsewhere, then save the file here. Create missing folders as needed.",
+  pick:"Choose the map",menu:"Everyone needs the same full six-plugin package. Pick Restaurant Versus. In the lobby, the host opens F8 → Maps & Rooms. Set Match type to Custom map challenge and Room map to Host drawing.",
+  reset:"Switch back",restore:"Roles and task enhancements pause during the challenge. Back in Original restaurant, role, task and divider settings carry over. Reselect any expansion or rearrangement. To restore your old map, put the backup back before the next round.",
+  saved:"Download requested. Remove any number added to Practice.room. This page does not install files.",
+  bad:"The map failed validation. Reopen the original guide or use the original TwinTurns.room file."
+};
+const rows=room.trimEnd().split("\n");
+const zones=rows.slice(1,5).join("");
+const edges=rows.slice(7,9).map(row=>new Set(row.split(" ").slice(1)));
+const cells=Array.from(zones,(_,i)=>"ABCDEF"[i%6]+(1+Math.floor(i/6)));
+const xy=i=>[92+102*(i%6),88+102*Math.floor(i/6)];
+const stations=["A2",rows[5].split(" ")[1],rows[6].split(" ")[1],"F3"];
+const icons=[
+  '<path d="M-17 11V3a17 17 0 0 1 34 0v8M-21 11H21M-5 11V4a5 5 0 0 1 10 0v7"/><path d="M-7 -4l-3 -4M7 -4l3 -4"/>',
+  '<path d="M-18 7a18 17 0 0 1 36 0Zm-3 5H21M0 -10v-5M-4 -15H4M-11 1q1 -4 6 -6"/>',
+  '<path d="M-19 3H19L15 13H-15ZM-12 3v-14h15v6M-17 -11h5M3 -1v1"/>',
+  '<path d="M-16 12V-6L-7 -13H7L16 -6V12ZM-16 -6H16M-8 -6V12M0 -6V12M8 -6V12"/>'
+];
+const kind=(a,b)=>zones[a]===zones[b]?"open":edges[0].has(cells[a]+"-"+cells[b])?"door":edges[1].has(cells[a]+"-"+cells[b])?"hole":"wall";
+const shape={
+  open:'<path d="M-51 0H51" stroke="#788e80" stroke-width="1" stroke-dasharray="3 5"/>',
+  wall:'<path d="M-51 0H51"/>',
+  door:'<path d="M-51 0H-23M23 0H51M-23 -6V6M23 -6V6"/>',
+  hole:'<path d="M-51 0H-14M14 0H51"/><path d="M-21 -11L-6 0L-21 11ZM21 -11L6 0L21 11Z" fill="#006554" stroke="#fffef8" stroke-width="1.5"/>'
+};
+const text=(x,y,value,cls="")=>'<text x="'+x+'" y="'+y+'" class="'+cls+'" text-anchor="middle">'+value+'</text>';
+const at=(x,y,deg,body)=>'<g transform="translate('+x+' '+y+') rotate('+deg+')">'+body+'</g>';
+function board(copy,active){
+  const fills=["#f9e4c8","#e0e9ce","#d0e3ee","#f6d2ae","#e1eac1","#f8e3ae","#c8e5dd","#efd0bf"];
+  let floors="",walls="",tags="",marks="";
+  cells.forEach((name,i)=>{
+    const [x,y]=xy(i);
+    floors+='<rect x="'+(x-51)+'" y="'+(y-51)+'" width="102" height="102" fill="'+fills[zones.charCodeAt(i)-65]+'"/>';
+    if(i<6) tags+=text(x,23,name[0]);
+    if(i%6===0) tags+=text(17,y+7,name[1]);
+    for(const b of [i+1,i+6]){
+      if(b>=24 || b===i+1&&b%6===0) continue;
+      const e=kind(i,b),right=b===i+1;
+      const line=at(x+(right?51:0),y+(right?0:51),right?90:0,shape[e]);
+      if(e==="open") floors+=line; else walls+=line;
+    }
+    if(zones.indexOf(zones[i])===i) tags+=text(x-34,y-24,zones[i],"zone");
+    const j=stations.indexOf(name);
+    if(j>=0) marks+=at(x,y,0,'<rect x="-32" y="-33" width="64" height="66" rx="13" fill="#fffef8" stroke="#173832" stroke-width="2.5"/><g transform="translate(0 -11)" stroke="#173832" stroke-width="3.3" fill="none">'+icons[j]+'</g>'+text(0,25,copy.labels[j],"label"));
+  });
+  const paths=trails[active].map((route,index)=>{
+    const color=index?"#175899":"#a3321a";
+    const points=route.map(n=>xy(cells.indexOf(n)));
+    const line='<polyline points="'+points.join(" ")+'" fill="none" ';
+    let arrows="";
+    points.slice(1).forEach(([x,y],i)=>{
+      const [a,b]=points[i],dx=(x-a)/102,dy=(y-b)/102;
+      const cross=kind(...[cells.indexOf(route[i]),cells.indexOf(route[i+1])].sort((m,n)=>m-n));
+      if(cross==="hole") return;
+      arrows+=at(a+51*dx,b+51*dy,Math.atan2(dy,dx)*180/Math.PI,'<path d="M-8 -11L10 0L-8 11Z" fill="'+color+'"/>');
+    });
+    return line+'stroke="#fffdf5" stroke-width="13"/>'+line+'stroke="'+color+'" stroke-width="7.5" '+(index?'stroke-dasharray="12 10"':'')+'/>'+arrows;
+  });
+  const caption=[copy.heads[active],...trails[active].map((r,j)=>copy.route[active][j]+" "+r.join(" → "))].join(" · ");
+  $("board").innerHTML='<title id="caption">'+caption+'</title>'+floors+'<g fill="none" stroke="#173832" stroke-width="6">'+walls+'<rect x="41" y="37" width="612" height="408"/></g>'+paths.join("")+tags+marks;
+}
+const controls=[...$("modes").querySelectorAll("button")];
+let english=false,mode=1,failed=false,saved=false;
+function paint(){
+  const copy=english?en:cn;
+  document.documentElement.lang=copy.lang;
+  document.title=copy.title+" · Rat Lab";
+  $("langText").lang=english?"zh-CN":"en";
+  $("langText").textContent=copy.alt;
+  for(const id of ["title","skip","players","goal","wall","door","hole","mapNote","solo","host","saveText","backup","copy","pick","menu","reset","restore"])
+    $(id).textContent=copy[id];
+  $("modes").setAttribute("aria-label",copy.modes);
+  controls.forEach((button,i)=>{
+    button.textContent=copy.tabs[i];
+    button.setAttribute("aria-pressed",String(mode===i));
+  });
+  $("headline").textContent=copy.heads[mode];
+  $("choice").textContent=copy.action[mode];
+  $("watch").textContent=copy.notes[mode];
+  trails[mode].forEach((route,i)=>{
+    $("name"+i).textContent=copy.route[mode][i];
+    $("count"+i).textContent=copy.moves(route.length-1);
+    $("path"+i).innerHTML=route.map(n=>"<span>"+n+"</span>").join("");
+  });
+  $("notice").textContent=failed?copy.bad:saved?copy.saved:"";
+  board(copy,mode);
+}
+function choose(){
+  const state=location.hash.match(/^#(zh|en)-([1-4])$/);
+  if(state){english=state[1]==="en"; mode=Number(state[2])-1;}
+  paint();
+}
+function update(){
+  try{history.replaceState(null,"","#"+(english?"en":"zh")+"-"+(mode+1));}catch{}
+  paint();
+}
+$("language").addEventListener("click",()=>{english=!english;update();});
+controls.forEach((button,i)=>button.addEventListener("click",()=>{mode=i;update();}));
+window.addEventListener("hashchange",choose);
+choose();
+const bytes=new TextEncoder().encode(room);
+async function verify(){
+  if(bytes.length!==168) return false;
+  if(!globalThis.crypto?.subtle) return true;
+  const sum=await crypto.subtle.digest("SHA-256",bytes);
+  return Array.from(new Uint8Array(sum),n=>n.toString(16).padStart(2,"0")).join("")===fingerprint;
+}
+verify().catch(()=>false).then(ok=>{
+  failed=!ok;
+  $("save").disabled=!ok;
+  if(failed) $("notice").textContent=(english?en:cn).bad;
+});
+$("save").addEventListener("click",()=>{
+  if(failed||$("save").disabled) return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([bytes],{type:"application/octet-stream"}));
+  a.download="Practice.room";
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  saved=true;
+  $("notice").textContent=(english?en:cn).saved;
+});
+</script>
+</body>
+</html>
