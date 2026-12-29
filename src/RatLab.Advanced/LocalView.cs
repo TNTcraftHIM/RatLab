@@ -10,6 +10,7 @@ internal static class LocalView
     private static Frame _state;
     private static uint _epoch;
     private static float _receivedAt;
+    private static (bool Notified, Vector3? MapPosition) _cage;
     private static bool Playing => GameManager.instance &&
         GameManager.instance.CurrentGameState?.Value == GameState.InGame &&
         GameManager.instance.GameModeVar.Value == GameMode.Versus &&
@@ -45,6 +46,7 @@ internal static class LocalView
             Exile.Clear();
             ChefChoice.Dismiss();
             _state = default;
+            _cage = default;
             _epoch = 0;
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
@@ -89,11 +91,22 @@ internal static class LocalView
         if (newRound || _state.CloakActor != frame.CloakActor ||
             (_state.Cloak != CloakPhase.None && frame.Cloak == CloakPhase.None))
             ResetCloak();
-        if (frame.CageSite != 0 && (_state.CageSite != frame.CageSite || newRound))
+        // 笼体坐标可能迟于地点通知。后续状态按实物位置补刷地图，不重发提示。
+        if (newRound || _state.CageSite != frame.CageSite)
+            _cage = default;
+        if (frame.CageSite != 0 && GameManager.instance.RatCage)
         {
-            if (MinimapCamera.instance)
+            var position = GameManager.instance.RatCage.transform.position;
+            if (_cage.MapPosition != position && MinimapCamera.instance)
+            {
                 MinimapCamera.instance.ScheduleMinimapUpdate();
-            NativeHud.CageMoved(frame.CageSite);
+                _cage.MapPosition = position;
+            }
+            if (!_cage.Notified && GameCanvas.instance && GameCanvas.instance.GetScreen<GameScreen>())
+            {
+                NativeHud.CageMoved(frame.CageSite);
+                _cage.Notified = true;
+            }
         }
         _epoch = epoch;
         _state = frame;
