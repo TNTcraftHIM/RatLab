@@ -208,12 +208,29 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
 }
 <!--end--><!--v39-->.revisions select { margin-left:auto }
 .revision { display:block; color:var(--series); font-weight:600; margin-bottom:3px }
+#comparePanel { margin-bottom:14px; font-size:14px }
+#comparePanel summary { width:fit-content; font-weight:600; padding-block:4px }
+#comparePanel .line { flex-wrap:wrap; gap:8px; margin:7px 0 }
+#reviewStatus p:not(:empty) { margin-top:5px }
+#reviewTable { max-height:50vh; overflow:auto; margin-top:8px }
+#reviewTable table { display:table; table-layout:auto; text-align:center }
+#reviewTable thead { display:table-header-group }
+#reviewTable tbody { display:table-row-group }
+#reviewTable th,#reviewTable td { white-space:nowrap; padding:7px 10px; border-bottom:1px solid var(--line) }
+#reviewTable th:first-child { text-align:left; white-space:normal; min-width:8em }
+#reviewTable thead th { position:sticky; top:0; z-index:2; background:var(--light) }
+#reviewTable thead th:first-child { left:0; z-index:3 }
+#reviewTable tbody th { position:sticky; left:0; z-index:1; background:var(--white) }
+#reviewTable tbody tr:hover,#reviewTable tbody tr:hover th { background:#f9f8ee }
+#reviewTable td:nth-child(2) { color:var(--soft) }
 @media(max-width:720px) {
   #scope { width:100%; order:1 }
   .revisions .btn,.revisions select { font-size:13px; padding:6px 8px }
+  #reviewTable th,#reviewTable td { font-size:13px; padding:6px 5px }
+  #reviewTable th:first-child { text-wrap:balance }
 }
 @media print {
-  .revisions select { display:none }
+  .revisions select,#comparePanel { display:none }
 }
 <!--end-->@media print {
   .controls,.tools,footer,dialog,#feedback,.arrow { display:none!important }
@@ -278,7 +295,25 @@ dialog textarea { width:100%; resize:vertical; margin:12px 0; background:white }
     <button class="btn" id="share">分享短评</button>
   </div>
   <p id="feedback" class="quiet" role="alert"></p>
-  <div id="board"></div>
+<!--v39-->  <details id="comparePanel">
+    <summary>对照几份体感</summary>
+    <p>一次选至少两份 v39 一厨七鼠的个人 JSON，每人一份。想比自己的分，先导出再一起选。</p>
+    <div class="line">
+      <button class="btn" id="chooseReviews">选择多份 JSON</button>
+      <input type="file" id="reviewFiles" accept=".json,application/json" multiple hidden>
+      <button class="btn" id="clearReviews" disabled>清空对照</button>
+      <small>只在本页对照，不显示文件名和评语，不保存，也不改「我的体感」。</small>
+    </div>
+    <p class="quiet">同一项至少两份手填才列出。选的数字和估分一样也算，留在「估」记作 —。文件按读入顺序编号。</p>
+    <div id="reviewStatus">
+      <p class="error" id="reviewError" role="alert"></p>
+      <p id="reviewSummary" role="status"></p>
+    </div>
+    <div class="box" id="reviewTable" role="region" aria-label="分项对照" tabindex="0" hidden>
+      <table aria-label="各份手填分数与纸面估分"><thead></thead><tbody></tbody></table>
+    </div>
+  </details>
+<!--end-->  <div id="board"></div>
   <noscript>请在浏览器中启用 JavaScript。全页离线可用。</noscript>
 </main>
 <footer class="wrap line">
@@ -373,8 +408,10 @@ function revision(r) {
 const board = $("board"), keep = $("keep"), order = $("order");
 const opened = new Set();
 let mine = {}, editing = false;
-const personal = (r, key, target=r) => target === r ? mine[r.id]?.[key] : mine[r.id]?.skills?.[target.name]?.[key];
-function reviewed(r) {
+<!--v25-->const personal = (r, key, target=r) => target === r ? mine[r.id]?.[key] : mine[r.id]?.skills?.[target.name]?.[key];
+<!--v39-->const personal = (r, key, target=r, ratings=mine) =>
+  target === r ? ratings[r.id]?.[key] : ratings[r.id]?.skills?.[target.name]?.[key];
+<!--end-->function reviewed(r) {
   return [r,...r.skills].flatMap(target => axes.flatMap(([key,label]) => {
     const score = personal(r,key,target);
     return score == null ? [] : [{target,label,score,base:target[key],gap:Math.abs(score-target[key])}];
@@ -647,15 +684,23 @@ $("saveFile").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 };
-$("readFile").onclick = () => $("importFile").click();
+<!--v39-->async function readReviewFile(file) {
+  if (file.size > 65536) throw Error("文件超过 64 KB，请选择本页导出的 JSON。");
+  let text;
+  try { text = await file.text(); }
+  catch { throw Error("无法读取文件。"); }
+  return decode(text);
+}
+<!--end-->$("readFile").onclick = () => $("importFile").click();
 $("importFile").onchange = async () => {
   const input = $("importFile"), file = input.files[0];
   input.value = "";
   if (!file) return;
   try {
-    if (file.size > 65536) throw Error("文件超过 64 KB，请选择本页导出的 JSON。");
+<!--v25-->    if (file.size > 65536) throw Error("文件超过 64 KB，请选择本页导出的 JSON。");
     const incoming = decode(await file.text());
-    const count = Object.keys(incoming).length;
+<!--v39-->    const incoming = await readReviewFile(file);
+<!--end-->    const count = Object.keys(incoming).length;
     const replace = Object.keys(mine).length ? "将替换现有的个人评分和评语。" : "";
     if (!confirm(`导入 ${count} 个职业的记录？${replace}${keep.checked ? "本机副本也会更新。" : ""}`)) return;
     mine = incoming;
@@ -671,7 +716,89 @@ $("importFile").onchange = async () => {
     feedback("没能导入。" + why + " 现有评分未改动。",true);
   }
 };
-function preview(title, lines) {
+<!--v39-->// 按文件逐列对照。只看同一职业或同一招的同一项，未填不借用估分或本页个人记录。
+function compareReviews(samples) {
+  const rows = [], marks = samples.map(() => "");
+  for (const role of roles) for (const target of [role,...role.skills]) {
+    const name = target === role ? role.name : role.name + " · " + target.name;
+    for (const [key,label] of axes) {
+      const scores = samples.map(sample => personal(role,key,target,sample));
+      // 固定顺序记下每一格，忽略评语和 JSON 键顺序。相同只能提醒，不能据此合并。
+      scores.forEach((n,i) => marks[i] += n ?? "—");
+      const filled = scores.filter(n => n != null);
+      if (filled.length < 2) continue;
+      const spread = Math.max(...filled) - Math.min(...filled);
+      const off = !spread && filled[0] !== target[key];
+      rows.push({name,label,base:target[key],scores,count:filled.length,spread,off});
+    }
+  }
+  rows.sort((a,b) => b.spread - a.spread || Number(b.off) - Number(a.off));
+  const rated = marks.filter(mark => /[1-5]/.test(mark));
+  const summary = [`${samples.length} 份中，${rows.length} 项可对照。`];
+  if (rows.length) {
+    const different = rows.filter(r => r.spread).length, off = rows.filter(r => r.off).length;
+    summary.push(`${different} 项手填分不同，${off} 项同分但与估分不同。`);
+  } else summary.push("还没有两份在同一项上打分。");
+  if (rated.length < samples.length) summary.push(`${samples.length-rated.length} 份只有评语。`);
+  if (new Set(rated).size < rated.length) summary.push("有几份手填的项目和分数完全相同，无法判断是否来自同一人，已分别列入。");
+  return {rows,summary:summary.join(" ")};
+}
+const reviewTable = $("reviewTable"), reviewInput = $("reviewFiles");
+const reviewHead = reviewTable.querySelector("thead"), reviewBody = reviewTable.querySelector("tbody");
+function reviewLine(values, heading=false) {
+  const tr = document.createElement("tr");
+  values.forEach((value,i) => {
+    const cell = document.createElement(heading || !i ? "th" : "td");
+    if (heading || !i) cell.scope = heading ? "col" : "row";
+    cell.textContent = value ?? "—";
+    tr.append(cell);
+  });
+  return tr;
+}
+function showReviews(samples) {
+  const {rows,summary} = compareReviews(samples);
+  const columns = samples.map((_,i) => `第 ${i+1} 份`);
+  reviewHead.replaceChildren(reviewLine(["职业或单招 · 分项","估分",...columns,"手填份数","对照"],true));
+  reviewBody.replaceChildren(...rows.map(r => {
+    const result = r.spread ? `相差 ${r.spread} 档` : r.off ? "同分，异于估分" : "同估分";
+    const line = reviewLine([r.name + " · " + r.label,r.base,...r.scores,r.count,result]);
+    if (r.spread) line.lastChild.className = "diff";
+    return line;
+  }));
+  reviewTable.hidden = !rows.length;
+  reviewTable.scrollTop = reviewTable.scrollLeft = 0;
+  $("reviewSummary").textContent = summary;
+}
+$("chooseReviews").onclick = () => reviewInput.click();
+$("clearReviews").onclick = () => {
+  reviewTable.hidden = true;
+  reviewHead.replaceChildren();
+  reviewBody.replaceChildren();
+  $("reviewError").textContent = $("reviewSummary").textContent = "";
+  $("clearReviews").disabled = true;
+  $("chooseReviews").focus();
+};
+reviewInput.onchange = async () => {
+  const files = Array.from(reviewInput.files), samples = [];
+  reviewInput.value = "";
+  if (!files.length) return;
+  $("reviewError").textContent = "";
+  $("chooseReviews").disabled = $("clearReviews").disabled = true;
+  try {
+    if (files.length < 2) throw Error("请一次选至少两份个人 JSON。");
+    for (const file of files) samples.push(await readReviewFile(file));
+  } catch (error) {
+    const which = files.length < 2 ? "" : `第 ${samples.length+1} 份不可用。`;
+    const why = error instanceof SyntaxError ? "文件不是有效的 JSON。" : error.message;
+    const kept = $("reviewSummary").textContent ? "仍显示上次对照。" : "";
+    $("reviewError").textContent = which + why + "整批未采用。" + kept;
+    return;
+  } finally {
+    $("chooseReviews").disabled = $("clearReviews").disabled = false;
+  }
+  showReviews(samples);
+};
+<!--end-->function preview(title, lines) {
   $("previewTitle").textContent = title;
   $("plainText").value = lines.filter(Boolean).join("\n");
   $("copyStatus").textContent = "只复制到剪贴板，由你决定发给谁。";

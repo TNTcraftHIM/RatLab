@@ -41,6 +41,11 @@ def main():
             *(f"{rooms}/Editor/Tiled/{name}.tmj" for name in builtin + samples))
         with TemporaryDirectory() as scratch:
             run(*python, "eng/workshop.py", str(Path(scratch) / "workshop"))
+            reviews = "RatLabTheory/ratings"
+            generated = str(Path(scratch) / "ratings")
+            run(*python, "-X", "utf8", f"{reviews}/check.py")
+            run(*python, "-X", "utf8", f"{reviews}/build.py", "--edition", "v39", "--out", generated)
+            run("node", f"{reviews}/check-reviews.cjs", generated)
         for folder in ("src", "tests", "examples", "extensions/Practice", "extensions/RatLab.Rooms"):
             run("dotnet", "format", "whitespace", folder, "--folder", "--verify-no-changes")
         flags = ["-p:NuGetAudit=false"] if args.offline else []
