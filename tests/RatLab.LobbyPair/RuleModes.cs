@@ -14,24 +14,18 @@ public sealed partial class TrioProbe
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
     private const string TasksSolo = "只开任务时，全员需使用同版插件，否则沿用原版任务。";
-    private const string TasksHome = "任务点、复活法阵、扩展任务和谜题。可单独开启。";
+    private const string TasksHome = "任务点、复活法阵、扩展任务和任务锁定。可单独开启。";
     private const string RulesNotice = "点名称看设置，右侧分别开关。下局生效。";
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
-    private const string CandleHint = "餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
     private const string Sites = "随机任务点", Pool = "扩展任务池", Content = "任务内容";
-    private const string Priority = "扩展任务优先", Candles = "两桌吹烛", Pour = "别让这杯溢了", Sinks = "两边放水";
+    private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
         ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true),
-        ("GoalPriority", Priority, false), ("GoalCandles", Candles, false), ("GoalPour", Pour, false), ("GoalSinks", Sinks, false)
-    };
-    private static readonly (string Key, string Title, bool Default)[] Variants =
-    {
-        ("Puzzles", "电脑题型混排", true), ("ShuffleCables", "咬线换位", false),
-        ("BottleWeight", "酒瓶重量变化", false), ("SafeSum", "保险箱缺位提示", false)
+        ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true)
     };
     // Walk the four combinations one switch at a time, ending on the original settings.
     private static readonly (string Stage, string Key, bool Roles, bool Tasks)[] RuleModes =
@@ -40,7 +34,7 @@ public sealed partial class TrioProbe
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
     // Cloak, fighter presses, poison and Wisp each change once and are then restored.
-    private static int RuleWrites => 8 + 2 * (TaskSwitches.Length + Variants.Length) + RuleModes.Length;
+    private static int RuleWrites => 8 + 2 * TaskSwitches.Length + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -49,12 +43,12 @@ public sealed partial class TrioProbe
         rows.Count(r => r == "D\t" + Paused) == (challenge ? 4 : 0) &&
         rows.Count(r => r == "D\t" + Preview) == (!challenge && roles ? 2 : 0) &&
         rows.Count(r => r == "D\t" + RolesOff) == (!challenge && !roles ? 2 : 0) &&
-        // Challenges replace the task page intro. The three child pages still explain disabled presets.
-        rows.Count(r => r == "D\t" + TasksOff) == (tasks ? 0 : challenge ? 3 : 4) &&
+        // Challenges replace the task page intro. Both child pages still explain disabled presets.
+        rows.Count(r => r == "D\t" + TasksOff) == (tasks ? 0 : challenge ? 2 : 3) &&
         // TaskRules is recorded before the parent resumes drawing its own summary.
         rows.Count(r => r == "D\t" + TasksSolo) == (!challenge && tasks && !roles ? 2 : 0) &&
         rows.Count(r => r == "D\t" + TasksHome) == (!challenge && tasks && !roles ? 0 : 1) &&
-        rows.Contains($"P\t{TaskPath}/page.content\t{Content}");
+        !rows.Any(row => row.StartsWith($"P\t{TaskPath}/", StringComparison.Ordinal));
 
     private static bool PauseNotice(bool challenge) => challenge ? ReadableNote(Paused) : !FindRow("Note", Paused);
 
@@ -78,15 +72,10 @@ public sealed partial class TrioProbe
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
 
     private static bool TaskPage(bool sites = true, bool pool = true) =>
-        Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && FindRow("Button", Content) &&
+        Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && !FindRow("Button", Content) &&
         Value("随机复活法阵", ToggleText(true)) && Value("任务锁定", ToggleText(false)) &&
         !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
-        Rows.Count(r => r.name == FeatureKind) == 2;
-
-    private static bool ContentPage(string changed = null) => Page(Content, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == Variants.Length &&
-        Variants.All(v => Value(v.Title, ToggleText(v.Default != (v.Key == changed)))) &&
-        FindRow("Note", "以下三项需全员使用同版插件。");
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 2 && Rows.Count(r => r.name == FeatureKind) == 2;
 
     private static int ShuffledPlans()
     {
@@ -110,14 +99,12 @@ public sealed partial class TrioProbe
         Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视和酒瓶", ToggleText(true)) &&
         Value("保险箱和密码纸", ToggleText(true));
 
-    private static bool PoolPage(string changed = null) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 7 &&
+    private static bool PoolPage(string changed = null, bool tasks = true) => Page(Pool, TaskTitle) &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 && NoteFromCatalog("pool.draw") &&
         Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
-        Value("两台微波炉同时运转", ToggleText(true)) && Value("堵住男女厕马桶", ToggleText(true)) &&
-        Value("厨房门留缝", ToggleText(true)) && Value(Candles, ToggleText(changed == "GoalCandles")) &&
-        Value(Pour, ToggleText(changed == "GoalPour")) && NoteFromCatalog("pool.pour-note", 85, 100, 15) &&
-        Value(Sinks, ToggleText(changed == "GoalSinks")) && NoteFromCatalog("pool.sinks-note", 8) &&
-        ReadableNote(CandleHint) && NoteFromCatalog("map.goals", changed is "GoalCandles" or "GoalPour" or "GoalSinks" ? 4 : 3);
+        Value(Ovens, ToggleText(changed != "GoalOvens")) && NoteFromCatalog("pool.ovens-note") &&
+        Value(Toilets, ToggleText(changed != "GoalToilets")) && NoteFromCatalog("pool.toilets-note", 4) &&
+        (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" ? 1 : 2) : ReadableNote(TasksOff));
 
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
@@ -170,18 +157,12 @@ public sealed partial class TrioProbe
         yield return Back(TaskTitle, () => TaskPage());
         yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "three of six tasks with candles pour and sinks off");
+        Require(_writes == 0 && ConfigDefaults(), "both tasks selected and priority off");
         Dump("pool");
         Picture("pool");
         if (EnglishRules)
             foreach (var wait in CheckLanguageSwitch("pool", () => PoolPage()))
                 yield return wait;
-        yield return Back(TaskTitle, () => TaskPage());
-        yield return Open(Content, () => ContentPage());
-        NavigationOnly(true);
-        Dump("content");
-        Picture("content");
-        Require(_writes == 0 && ConfigDefaults(), "task content opens with all four presets");
         yield return Back(TaskTitle, () => TaskPage());
     }
 
@@ -195,12 +176,10 @@ public sealed partial class TrioProbe
         yield return Back(RoleTitle, RolesEnabled);
         yield return Back(RulesTitle, Combined);
         yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
-        foreach (var (key, title, initial) in TaskSwitches.Concat(Variants))
+        foreach (var (key, title, initial) in TaskSwitches)
         {
             if (key == "GoalPriority")
                 yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
-            if (key == "Puzzles")
-                yield return Open(Content, () => ContentPage());
             string path = key switch
             {
                 "ShuffleGoals" => TaskPath + "/host.goals",
@@ -211,13 +190,10 @@ public sealed partial class TrioProbe
             {
                 "ShuffleGoals" => TaskPage(sites: enabled),
                 "ExpandedGoals" => TaskPage(pool: enabled),
-                "GoalPriority" or "GoalCandles" or "GoalPour" or "GoalSinks" => PoolPage(enabled ? key : null),
-                _ => ContentPage(enabled == initial ? null : key)
+                _ => PoolPage(enabled == initial ? null : key)
             };
             foreach (var wait in ToggleSwitch(key, title, initial, Visible, path))
                 yield return wait;
-            if (key == "GoalSinks")
-                yield return Back(TaskTitle, () => TaskPage());
         }
         yield return Back(TaskTitle, () => TaskPage());
         yield return Back(RulesTitle, Combined);
@@ -238,14 +214,14 @@ public sealed partial class TrioProbe
             string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
             yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
             NavigationOnly(true);
-            bool poolSwitch = key is "GoalPriority" or "GoalCandles" or "GoalPour" or "GoalSinks";
+            bool poolSwitch = key is "GoalPriority" or "GoalOvens" or "GoalToilets";
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
             if (poolSwitch || key is "PoisonAlarm" or "Wisp")
             {
                 Dump(stage);
-                if (enabled)
+                if (!restore)
                     Picture(stage);
             }
             Require(Host ? _writes == before + 1 && Changed.Last() == $"ratlab.advanced/{section}/{key}" &&
@@ -267,7 +243,7 @@ public sealed partial class TrioProbe
             PauseNotice(challenge) && (bool)FindRow("Note", TasksOff) == (!challenge && !tasks) &&
             (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles));
         NavigationOnly(true);
-        yield return Open(Content, () => ContentPage() && (bool)FindRow("Note", TasksOff) == !tasks);
+        yield return OpenDetails(Pool, TaskTitle, () => PoolPage(tasks: tasks));
         NavigationOnly(true);
         yield return Back(TaskTitle, () => TaskPage());
         yield return Back(RulesTitle, () => RulePage(roles, tasks, challenge));

@@ -86,6 +86,7 @@ public partial class GameManager
     private readonly HashSet<GameGoal> _ready = new();
     private readonly HashSet<GameGoal> _completed = new();
     private readonly Dictionary<GameGoal, IGameGoalObject> goalToObject = new();
+    public IEnumerable<GameGoal> RegisteredGoals => goalToObject.Keys;
 
     public void SetGoals(params GameGoal[] goals)
     {

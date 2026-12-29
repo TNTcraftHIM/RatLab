@@ -761,10 +761,10 @@
         "intent": "让叼物的鼠停下交付，争取带一枚普通子弹回餐厅。",
         "mechanisms": ["强制脱手", "资源"],
         "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。用准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
-        "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回原地晕 1.25 秒。",
+        "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
         "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，鼠跑得更快，可在岔路改向、跳过障碍或绕到掩体后。最后一发命中仍算厨师赢。",
-        "metric": "记下鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。分开统计赢得子弹、成功装填和回场后的抓捕。",
+        "metric": "记下鼠是否叼物、谁先捡回、双方离场时间及队友完成的任务。命中时核对奖励子弹和装填结果。失败时核对掉枪位置、弹量和谁先捡走枪。",
         "tags": ["真人决斗", "限时射击", "子弹奖励"],
         "atoms": [
           {"op": "starting_gun", "effect": "开局选定枪手时，空手可领一次餐厅原枪。保留已装弹药，不抢他人手中的枪", "source": "src/RatLab.Advanced/DuelSupply.cs#Grant"},
@@ -787,13 +787,14 @@
           {"op": "resolve_duel", "effect": "胜负一分，立即停止决斗射击，余弹作废", "source": "src/RatLab.Advanced/Duel.cs#Finish"},
           {"op": "return_pair", "effect": "双方活着回各自原地，撤掉虚影和房间", "source": "src/RatLab.Advanced/DuelView.cs#Leave"},
           {"op": "give_round", "effect": "命中赢得一枚普通子弹。持枪直接装入，空手放进手中，拿着别的东西则落在脚边", "source": "src/RatLab.Advanced/DuelSupply.cs#Reward"},
-          {"op": "stun_chef", "effect": "全空或超时，按结果截止时间判定厨师短晕", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
-          {"op": "block_control", "effect": "短晕期间厨师不能控制角色", "source": "src/RatLab.Advanced/Movement.cs#Control"},
+          {"op": "drop_gun", "effect": "三发全空或超时，原枪掉在厨师回场的位置，保留已装弹药", "source": "src/RatLab.Advanced/DuelGun.cs#Disarm"},
+          {"op": "stun_chef", "effect": "三发全空或超时，厨师回场后眩晕 3 秒", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
+          {"op": "block_control", "effect": "眩晕期间厨师不能控制角色", "source": "src/RatLab.Advanced/Movement.cs#Control"},
           {"op": "clear_duel", "effect": "结束对局时清空决斗状态", "source": "src/RatLab.Advanced/Duel.cs#Reset"}
         ],
         "purpose": "打断交付与补弹",
         "baseline": "同一地点直接追鼠或回去守笼，厨师要另外寻找子弹。",
-        "groups": {"gate": ["starting_gun", "hold_gun", "aim", "verify_target", "check_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["begin_duel", "enter_room", "block_chef_skill", "block_rat_skill", "keep_gun", "fire", "resolve_shot", "timeout", "resolve_duel", "return_pair", "clear_duel"], "tell": ["leave_images", "dodge"], "ammo": ["give_round"], "risk": ["stun_chef", "block_control"]},
+        "groups": {"gate": ["starting_gun", "hold_gun", "aim", "verify_target", "check_pair"], "drop": ["drop_item"], "pay": ["start_cooldown"], "process": ["begin_duel", "enter_room", "block_chef_skill", "block_rat_skill", "keep_gun", "fire", "resolve_shot", "timeout", "resolve_duel", "return_pair", "clear_duel"], "tell": ["leave_images", "dodge"], "ammo": ["give_round"], "risk": ["drop_gun", "stun_chef", "block_control"]},
         "cases": [
           {"name": "鼠放下物品，末发命中", "results": ["drop", "ammo"], "used": true},
           {"name": "鼠空嘴，厨师命中", "results": ["ammo"], "used": true},
@@ -801,7 +802,7 @@
           {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
           {"name": "未持枪、准星偏离、隔墙或目标不合格", "results": [], "used": false}
         ],
-        "reason": "掉物和奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。另记厨师离场时间、失败短晕和谁先拿到落地的奖励。",
+        "reason": "鼠进场掉物和命中奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]

@@ -8,9 +8,6 @@ internal static partial class Scenarios
 
     private static void CheckSinks()
     {
-        var option = MatchOption("GoalSinks");
-        var others = new[] { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour" }.Select(MatchOption).ToArray();
-        var enabled = others.Select(o => o.Value).ToArray();
         var roles = MatchOption("Enabled");
         var locked = MatchOption("GoalLock");
         var seconds = HostTimer("GoalLockSeconds");
@@ -19,12 +16,9 @@ internal static partial class Scenarios
         var guest = Fighter.CharacterController.transform;
         var camera = Chef.CameraPositionTransform;
         var positions = (host.position, guest.position, camera.position);
-        Require(!option.Value, "both faucets are opt-in for new and upgraded presets");
         try
         {
-            foreach (var other in others)
-                other.Value = false;
-            option.Value = roles.Value = true;
+            roles.Value = true;
             locked.Value = false;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             var kitchen = new SinkOverflow(Location.Kitchen, 6010);
@@ -38,52 +32,52 @@ internal static partial class Scenarios
             GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
             bool Original() => Game.ChosenGoals.SequenceEqual(stock.Select(goal => (int)goal));
             OpenServiceRound(stock, "0.0.25");
-            Require(Original(), "the new card is omitted for a v25 peer");
+            Require(Original(), "a v25 peer retains the native draw with both faucets available");
             roles.Value = false;
             foreach (var conflict in new[] { GameGoal.OverflowSinkKitchen, GameGoal.OverflowSinkToilet,
                 GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.SleepingPill })
             {
-                BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, conflict);
+                BeginExperimentalRound(SinkPool, GameGoal.RingBell, GameGoal.OpenSafe, conflict);
                 Require(!Game.ChosenGoalsContains(Sinks), $"the spare {conflict} still reserves its objective");
             }
             Game.RatCage.LocationVar.Value = Location.Kitchen;
-            BeginServiceRound(GameGoal.RingBell, GameGoal.GasLeak);
+            BeginExperimentalRound(SinkPool, GameGoal.RingBell, GameGoal.GasLeak);
             Require(!Game.ChosenGoalsContains(Sinks), "the kitchen cage excludes simultaneous gas and water goals");
-            BeginServiceRound(GameGoal.OverflowSinkKitchen, GameGoal.PlayTape, GameGoal.OpenSafe);
+            BeginExperimentalRound(SinkPool, GameGoal.OverflowSinkKitchen, GameGoal.PlayTape, GameGoal.OpenSafe);
             a.Send(Runner);
             kitchen.Update();
             Require(kitchen.Updates == 1 && kitchen.FillAmountVar.Value > 0 && kitchen.CompletedBy == Runner,
                 "the original single sink retains the stock toggle, timer and owner");
             a.Send(Chef);
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Original(), "an already filling sink cannot enter the new draw");
             kitchen.FillAmountVar.Value = 0;
             kitchen.CompletedBy = null;
             b.Hit.enabled = false;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Original(), "both handles need live physical colliders");
             b.Hit.enabled = true;
             restroom.Location = Location.Kitchen;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Original(), "two kitchen sinks do not substitute for a restroom sink");
             restroom.Location = Location.RestRoom;
             TaskScene.Sinks = new[] { kitchen };
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Original(), "a missing restroom prevents the draw");
             TaskScene.Sinks = new[] { restroom, kitchen };
             int range = Game.GetPickableGoals().Count - 1;
             UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 1 : null;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Original(), "both faucets cannot take the reserve slot");
             UnityEngine.Random.Pick = null;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(SinkPool, stock);
             Require(Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Sinks,
                 (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }) && Game.RestaurantRatingVar.Value == 3,
-                "a legal task-only round trades one main card while retaining its reserve and props");
+                "the isolated draw trades one main card while retaining its reserve and props");
 
             locked.Value = true;
             seconds.Value = 2;
-            BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Sinks, GameGoal.OpenSafe);
+            BeginExperimentalRound(SinkPool, GameGoal.RingBell, GameGoal.PlayTape, Sinks, GameGoal.OpenSafe);
             int alerts = Game.alerts.Count;
             a.Send(Runner);
             Require(!kitchen.IsOpenVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Sinks, host.position) == null &&
@@ -161,13 +155,13 @@ internal static partial class Scenarios
             locked.Value = false;
             roles.Value = true;
             kitchen.FillAmountVar.Value = restroom.FillAmountVar.Value = 0;
-            BeginServiceRound(Sinks, GameGoal.RingBell, GameGoal.OpenSafe);
+            BeginExperimentalRound(SinkPool, Sinks, GameGoal.RingBell, GameGoal.OpenSafe);
             b.Send(Fighter);
             a.Send(Runner);
             Tick(Time.time + 3.5f);
             a.Send(Chef);
             Tick(Time.time + .5f);
-            AsGuest(Fighter, messages =>
+            AsExperimentalGuest(Fighter, messages =>
             {
                 SokLoc.instance.CurrentLanguage = "English";
                 Require(PlanElement.GetGoalText(Sinks, true, false).Contains("kitchen faucet · 3/8s") &&
@@ -181,17 +175,11 @@ internal static partial class Scenarios
             TaskScene.Sinks = Array.Empty<SinkOverflow>();
             (host.position, guest.position, camera.position) = positions;
             (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage, Game.RatCage.LocationVar.Value) = preset;
-            option.Value = false;
-            for (int i = 0; i < others.Length; i++)
-                others[i].Value = enabled[i];
         }
     }
 
     private static void CheckFaucetPriority()
     {
-        var priority = MatchOption("GoalPriority");
-        var sinks = MatchOption("GoalSinks");
-        var toilets = MatchOption("GoalToilets");
         var cage = Game.RatCage.LocationVar;
         var original = cage.Value;
         GameGoal[] stock = { GameGoal.RingBell, GameGoal.PrankCall, GameGoal.ChewCables, GameGoal.HackComputer };
@@ -199,30 +187,26 @@ internal static partial class Scenarios
         TaskScene.Sinks = new[] { new SinkOverflow(Location.Kitchen, 6001), new SinkOverflow(Location.RestRoom, 6002) };
         try
         {
-            MatchOption("Enabled").Value = MatchOption("GoalOvens").Value = MatchOption("GoalDoors").Value = false;
-            sinks.Value = priority.Value = true;
-            toilets.Value = false;
+            MatchOption("Enabled").Value = false;
             UnityEngine.Random.PickLast = true;
             foreach (var cageSite in new[] { Location.None, Location.Kitchen, Location.StorageRoom })
                 foreach (var conflict in new[] { GameGoal.OverflowSinkKitchen, GameGoal.OverflowSinkToilet, GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.GasLeak, GameGoal.SleepingPill, GameGoal.HackComputer })
                 {
                     cage.Value = cageSite;
                     bool eligible = conflict == GameGoal.HackComputer || conflict == GameGoal.GasLeak && cageSite == Location.StorageRoom;
-                    BeginServiceRound(GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.PrankCall, conflict);
+                    BeginExperimentalRound(SinkPool | Priority, GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.PrankCall, conflict);
                     Require(Game.ChosenGoalsContains(Sinks) == eligible && Game.ChosenGoals[1] == (int)(eligible ? Sinks : GameGoal.RingBell),
                         $"faucet compatibility for cage {cageSite} with stock reserve {conflict}");
                 }
-            toilets.Value = true;
             foreach (bool prefer in new[] { false, true })
                 foreach (int bowlSlot in new[] { 0, 1, 2, 3, 4 })
                     foreach (int tapSlot in new[] { 0, 1, 2, 3, 4 })
                         foreach (int tie in new[] { 0, 1 })
                         {
-                            priority.Value = prefer;
                             bool eligibleRoll = bowlSlot <= 3 || tapSlot <= 2;
                             UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot :
                                 high == range + 1 ? tapSlot : high == 2 ? tie : null;
-                            BeginServiceRound(stock);
+                            BeginExperimentalRound(SinkPool | ToiletPool | (prefer ? Priority : 0), stock);
                             var active = Game.GetCurrentGoals();
                             bool hasBowl = Game.ChosenGoalsContains(Toilets), hasTaps = Game.ChosenGoalsContains(Sinks);
                             bool actual = active.Contains(Toilets) || active.Contains(Sinks);
@@ -233,7 +217,6 @@ internal static partial class Scenarios
                                 (bowlSlot >= 4 || hasBowl) && (bowlSlot < 4 || tapSlot > 2 || hasTaps),
                                 $"double fixture draw {prefer} {bowlSlot} {tapSlot} {tie}");
                         }
-            priority.Value = true;
             foreach (var bowlSlot in new[] { 0, 1, 2, 3, 4 })
             {
                 int scans = 0;
@@ -243,7 +226,7 @@ internal static partial class Scenarios
                         TaskScene.Paper[0].Item.IsSpawned = false;
                 };
                 UnityEngine.Random.Pick = (low, high) => high == range ? bowlSlot : high == 2 ? 0 : null;
-                BeginServiceRound(stock);
+                BeginExperimentalRound(SinkPool | ToiletPool | Priority, stock);
                 Require(scans == 2 && Game.GetCurrentGoals().Contains(Sinks) && !Game.ChosenGoalsContains(Toilets),
                     $"fallback to faucets on failed paper provision at {bowlSlot}");
                 TaskScene.Paper[0].Item.IsSpawned = true;
@@ -256,8 +239,7 @@ internal static partial class Scenarios
             TaskScene.Sinks = Array.Empty<SinkOverflow>();
             UnityEngine.Random.PickLast = false;
             UnityEngine.Random.Pick = null;
-            MatchOption("Enabled").Value = MatchOption("GoalOvens").Value = MatchOption("GoalDoors").Value = true;
-            priority.Value = sinks.Value = false;
+            MatchOption("Enabled").Value = true;
             cage.Value = original;
         }
     }

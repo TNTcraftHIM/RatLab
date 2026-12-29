@@ -144,7 +144,7 @@ internal static partial class Scenarios
         }
     }
 
-    private static BaseUnityPlugin Load(string name)
+    private static BaseUnityPlugin Load(string name, bool legacyTasks = false)
     {
         var assembly = Assembly.LoadFrom("RatLab." + name + ".dll");
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
@@ -152,6 +152,9 @@ internal static partial class Scenarios
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
             RatLab.API.Panel.Version == "0.0.28", $"{name} matches the v28 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
+        if (legacyTasks)
+            foreach (string key in RetiredTasks)
+                plugin.Config.Saved[("Match", key)] = true;
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
         Invoke(plugin, "Awake");
@@ -168,7 +171,15 @@ internal static partial class Scenarios
         if ((mask & 2) != 0)
             _qol = Load("QoL");
         if ((mask & 4) != 0)
-            _advanced = Load("Advanced");
+        {
+            // Cover both fresh and upgraded presets with and without the Config renderer.
+            bool legacy = mask is 4 or 7;
+            _advanced = Load("Advanced", legacy);
+            Require(_advanced.Config.Items.Count == 75 && RetiredTasks.All(key =>
+                !_advanced.Config.Items.ContainsKey(("Match", key)) &&
+                _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
+                "Advanced binds only current settings and leaves retired entries untouched");
+        }
         if (mask == 7)
             _config = Load("Config");
 
@@ -631,8 +642,8 @@ internal static partial class Scenarios
                 "enabling tasks keeps roles on");
             OpenFeature("原版任务增强");
             Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
-                UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] && UiProbe.Buttons.Contains("任务内容"),
-                "the task page keeps placement, ritual, expansion and lock separate from content and role settings");
+                UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] && !UiProbe.Buttons.Contains("任务内容"),
+                "the task page exposes only placement, ritual, expansion and lock");
             Require(Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["扩展任务池"], "disabling and resetting the expanded goal pool takes effect independently");
             CheckGoalPage();
@@ -645,14 +656,8 @@ internal static partial class Scenarios
             Require(Draw("恢复本页默认") && MatchOption("ShuffleWalls").Value && MatchOption("ShuffleEquipment").Value &&
                 MatchOption("ShuffleSafe").Value, "the range page resets only its three groups");
             BackToPage("原版任务增强");
-            OpenPage("任务内容");
-            Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["电脑题型混排"] && !UiProbe.Toggles["咬线换位"] &&
-                !UiProbe.Toggles["酒瓶重量变化"] && !UiProbe.Toggles["保险箱缺位提示"] &&
-                Draw("咬线换位") && Draw("酒瓶重量变化") && Draw("保险箱缺位提示") && Draw("电脑题型混排") &&
-                MatchOption("ShuffleCables").Value && MatchOption("BottleWeight").Value && MatchOption("SafeSum").Value &&
-                !MatchOption("Puzzles").Value && Draw("恢复本页默认") && UiProbe.Toggles["电脑题型混排"] &&
-                UiProbe.Toggles.Values.Count(value => value) == 1, "all four variants are editable and reset to their own defaults");
-            BackToPage("原版任务增强");
+            Require(!Draw("任务内容") && !Draw("咬线换位") && !Draw("酒瓶重量变化") &&
+                !Draw("保险箱缺位提示") && !Draw("电脑题型混排"), "retired controls cannot edit the preset");
             const string lockTime = "任务锁定（秒）";
             Require(!UiProbe.Toggles["任务锁定"] && UiProbe.Steps.Count == 0,
                 "goal locking starts disabled and hides its duration");

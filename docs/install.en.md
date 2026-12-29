@@ -33,8 +33,8 @@ Hold the restaurant gun, aim at a rat player and tap **Left Shift** or **RT** on
 
 - Under **Versus Roles**, turn on **Rat Roles → Wisp** or **Poisoned bait alert**. Both start off.
 - **Traps & injuries** keeps your old **Enhanced traps** setting. Electric shocks, hard falls and other stuns now leave rats injured. Chefs can reset a triggered trap while carrying a rat.
-- Under **Vanilla Task Enhancements → More tasks**, enable **Don't spill it**. To try it early, select it as your only extra task and turn on **Prioritize extra tasks**. Both switches start off. If drawn, close the bar taps at 85–100 marks.
-- In **More tasks**, enable **Both faucets**. It starts off. Run the kitchen and restroom faucets together for a total of 8 seconds.
+- Turn on **Vanilla Task Enhancements → More tasks** and check both defaults. Once revealed, run both microwaves together or drop four paper balls into each toilet.
+- To try the microwaves early, select only **Both microwaves** and turn on **Prioritize extra tasks**. Priority starts off and needs a replaceable opening goal.
 - In **Original restaurant**, set **Restaurant expansion** to **Service pantry**. You need to select it manually.
 
 ## Install or update
@@ -88,7 +88,7 @@ The following settings apply in the original restaurant, with or without an expa
 | Off | Off | Standard abilities and tasks. Room, rescue and map settings still apply separately. |
 | On | Off | Rat roles, chef styles, utilities, **Traps & injuries** and poisoned bait alerts follow the host’s settings. The regular tasks and their locations stay unchanged. |
 | Off | On | Enhanced tasks only, with no role abilities, injuries or trap upgrades. If a matching Advanced report is missing at the start, the original tasks remain. |
-| On | On | Both sets of rules apply. Without matching reports from everyone, roles, site and circle shuffles, math puzzles and Goal lock still follow the host settings. Extra goals, cable shuffling, variable bottle weight and the missing safe digit stay off. |
+| On | On | Both sets of rules apply. Without matching reports from everyone, Gunslinger and extra goals are skipped. Other roles, site and circle shuffles and Goal lock still follow the host’s settings. |
 
 **Missing a style?** The host can offer Gunslinger only if everyone reports the same Advanced version before the round starts. If it is the only enabled style and a report is missing or out of date, the chef gets no main skill. Other styles and rat roles keep their usual rules.
 
@@ -98,57 +98,28 @@ The following settings apply in the original restaurant, with or without an expa
 
 ## Vanilla Task Enhancements
 
-In **Roles & Tasks**, switch on **Vanilla Task Enhancements**, then select its name. **Shuffle goal sites**, **Shuffle revive circle** and **More tasks** start on. **Goal lock** starts off. To change just the puzzles, turn off **Versus Roles**, both shuffles, **More tasks** and **Goal lock**, then open **Task Variants**.
+In **Roles & Tasks**, switch on **Vanilla Task Enhancements**, then select its name. **Shuffle goal sites**, **Shuffle revive circle** and **More tasks** start on. **Goal lock** starts off. To try just the extra tasks, leave **More tasks** on and turn off **Versus Roles**, both shuffles and **Goal lock**.
 
 ### Locations and clues
 
 Press **Tab** to find the rooms for revealed goals. **Shuffle goal sites** moves the bell, phone and ring box as a set. The computer stays in the office. Select the setting name to adjust **Alarm and cable box**, **Coffee maker, TV and bottle**, and **Safe and code notes**. The pill and tape move with the equipment draw. Fixing the equipment also fixes the safe and notes. An eligible object can still stay in place. The full pool has 384 combinations of task locations in the same restaurant. The revive circle uses a separate draw.
 
-Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. Bottle placement and weight have separate controls.
+Look for the alarm at the entrance or by the west bookcase in the dining room. The cable box can be in storage, at the bar or in the dining room. The wine bottle can be at the bar, on the kitchen island or between the two chairs at the east end of the long dining table. Changing a location keeps the original interaction.
 
-### Task Variants
+### Original goals
 
-**Mixed math puzzles** starts on. The other three options start off and require everyone to report the same Advanced version at the start. Resetting this page restores those four defaults.
+The 18 original tasks keep their usual rules. Solve addition problems on the computer, bite the wires in the color order on the note, hold **Use** to push the bottle and read the safe code from the notes. Old experimental options have no effect. You can keep your configuration.
 
-- **Mixed math puzzles.** Aim at a digit on the office computer and press **Use** to wake it. Enter the missing number on the in-game keypad, then press **Use** on Enter. A wrong answer clears the input, raises an alert and keeps the same question. Each group of up to five questions samples addition, subtraction, multiplication, exact division and missing terms without repeating a type. Short groups include multiplication, plus division when there are at least two questions. For `6x7 = ?`, enter 42. For `42/7 = ?`, enter 6. For `?+9 = 14`, enter 5.
-- **Shuffle cable positions.** The wires swap colors. Their paths, aiming points and controls stay the same. Bite them in the color order shown on the note. If the host sees **Cable shuffle failed**, this round uses the original wire colors. **Shuffle goal sites** controls the location of the box.
-- **Vary bottle weight.** Aim at the bottle and hold **Use**. Release to let a teammate continue from the same progress. The speed stays fixed for that round. Pushing together does not double the speed. With this option off, use the Normal column below.
-- **Missing safe digit.** On Easy, both notes hide the same digit, so one note shows all three remaining digits. On Medium or Hard, combine the two notes. Once the safe goal is revealed, open the full task book with **Tab**, or aim at the safe keypad as a rat, to see the four-digit sum. The short list omits the sum. If you see `3 ? 5 4` and a total of 18, the missing digit is 18 − 3 − 5 − 4 = 6. Enter `3654`. If there is no question mark, use the original code.
-
-The base game's **goal difficulty** determines the problem count and base pushing time. Switch from recommended to custom game rules to choose the difficulty yourself.
-
-| Difficulty | Computer questions | Normal | Slow | Very slow |
-| --- | ---: | ---: | ---: | ---: |
-| Easy | 3 | 10 s | 12.5 s | 15 s |
-| Medium | 4 | 15 s | 18.75 s | 22.5 s |
-| Hard | 6 | 20 s | 25 s | 30 s |
+The base game’s goal difficulty controls the number of computer questions and the time to push the bottle. Switch from recommended to custom rules to choose the difficulty yourself.
 
 ### Goal lock and extra goals
 
 - **Goal lock** (off) — Finish a main goal to pause the others for 30 seconds by default (range 1–60). Upgrades keep existing settings. If you still see 15 seconds, change the duration to 30 in the lobby. A notice appears when the pause begins. Check the lower-left countdown or aim at a nearby paused objective to see the remaining time in its interaction prompt. The final goal counts immediately. Rescues, skills and revives still work.
-- **More tasks** (on) — The default selection is **3/6**. **Both microwaves**, **Both toilets** and **Kitchen doors** start on. **Candles at two tables**, **Don't spill it** and **Both faucets** start off. Each has its own switch. Enabled tasks can appear when everyone reports the same Advanced version before the round starts. Turn them all off to keep the original goals. They replace existing slots, so the total stays the same. A round may include none, one or more. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. Opening a beer tap or faucet triggers the usual alert. For the other four tasks, both sides briefly see the location of the action when an alert sounds.
-  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority does not count toward the six tasks or guarantee a specific one.
+- **More tasks** (on) — The default selection is **2/2**. Switch **Both microwaves** and **Both toilets** on or off independently. Selected tasks can appear when everyone reports the same Advanced version before the round starts. Turn both off to keep the original goals. They replace existing slots, so the total stays the same. A round may include neither, one or both. Check the task book and the regular to-do list. Each costs one star on completion and follows Goal lock. When an alert sounds, both sides briefly see where the action took place.
+  - **Prioritize extra tasks** (off) — If neither opening goal is an extra task, the game picks a random eligible extra task for one of those spots. The tape, sleeping pill and safe always keep their places. If both spots are protected, extra tasks can still appear later. Priority is separate from the two switches and does not guarantee a specific task.
   - **Run both microwaves at once.** Shut the doors on the kitchen and storage microwaves and make sure their running times overlap. If both were running when the task appeared, restart one.
   - **Drop four paper balls into each toilet.** Deliver eight in total, in any order. Check the separate counts for the men’s and women’s restrooms. The host supplies missing paper balls at the start. Once the task is revealed, the host replaces any shortfall between the number still needed and the number in play. Carried paper counts as available. You can still deliver it while the host waits for a clear spot to place additional paper balls.
-  - **Keep two kitchen doors ajar for 8 seconds.** Pick any two of the east, north and west doors. Keep the same pair slightly open for the full 8 seconds. Fully open doors do not count. If prompted, close doors until only one is ajar, then crack another open.
-  - **Candles at two tables.** In the dining room, blow out one candle on a table for two and one on the long table. Go in either order or split up. At **1/2**, check the task book or the short list for the table you still need. The rat that blows out the second candle gets the credit. Both candles together cost one star.
-    Each table type counts once. Wait until the task is revealed and unlocked. Candles at the revive circle do not count. This task is skipped if the original candle goal is already in play or either table type has fewer than two lit candles at the start.
-
-### Don't spill it
-
-Enable this under **Vanilla Task Enhancements → More tasks**. It can replace a main goal if all three taps are ready and the original keg-draining goal is absent. Once revealed, go to the bar and aim at the handles to open or close the taps. Opening a tap sounds an alert. **All three taps fill one cup. Each open tap adds 5 marks per second. Close all taps at 85–100 marks.** The task book and the short list show your progress. One tap takes 17 seconds to reach 85. If you start with several, close all but one as you approach the target.
-
-- **Below 85** — Closing the last tap holds the amount for 2 seconds. You then lose 5 marks per second. Reopen a tap to top it up. Goal lock pauses both the flow and the 2-second grace period.
-- **85–100** — Closing the last tap costs the restaurant one star. The rat who closes it scores. The chef can only close taps. If the chef closes the last one in range, the rat who opened that tap scores.
-- **Above 100** — Closing all taps empties the cup. Up to 115, a rat can drink from a running tap first to remove up to 15 marks. The amount depends on how much more intoxicated you become. A fully drunk rat cannot help. The tap keeps running, so aim back up at the handle and close it quickly. Above 115 the cup spills. Close all taps before trying again.
-
-### Both faucets
-
-Once the task appears, turn on the faucets in the kitchen and the restroom. Split up or visit both rooms yourself. Only time with both faucets running counts. After **8 seconds in total**, both shut off automatically. The restaurant loses one star and the rat that last got both faucets running scores.
-
-The chef can only turn faucets off. Closing either one pauses the timer. Press **Tab** to see which faucet to reopen. If you already have 3 seconds, you only need 5 more. Goal lock pauses the timer and prevents both sides from using the faucets.
-
-This task cannot appear alongside either original sink or toilet goal, the sleeping pill or **Both toilets**. A gas leak also rules it out if the cage is in the kitchen or its location is unknown. These checks include the reserve goal.
+    The toilet task is skipped if the original goals already include clogging a toilet or overflowing the restroom sink, or if there is too little paper at the start and the host cannot supply more.
 
 ## Maps & Rooms · Six plugins
 
@@ -282,7 +253,7 @@ Both players leave a still, translucent image where they stood. Others can pass 
 
 A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **one regular bullet**. It goes straight into the gun if held, with no magazine cap. With empty hands you get the bullet in hand. If you're holding something else, it lands at your feet. A duel hit grants no kill or kill achievement.
 
-If all three shots miss or time runs out, both players return immediately. The chef is stunned for **1.25 seconds** and earns no bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
+If all three shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned for 3 seconds**. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Chef Utilities
 
@@ -334,9 +305,9 @@ The multiplayer ZIP does not include practice. Open `RatLab-Practice.lnk` in you
 
 For solo testing, put the export in `Layouts/Practice.room` under the practice copy and press **Backslash**. To share the same layout with friends, also place it under the host’s `BepInEx/config/RatLab/Layouts/` directory as described above. These drills are solo only.
 
-- In the candle drill, blow out one candle at a table for two and one at a long table. Press **T** to switch tables in practice. In multiplayer, the host can enable **Candles at two tables** under **More tasks**.
+- In the candle drill, blow out one candle at a table for two and one at a long table. Press **T** to switch tables in practice. The candle drill and door drill are solo only.
 - In the coffee drill, use the poison on the coffee machine. Press **G** to try the empty bottle on a trap, or **T** to try sleeping pills.
-- **Last Call** is a separate solo drill with different rules from **Don't spill it**. Open a beer tap. At 80%, aim at the stream and drink to help finish. A fully drunk rat gets no bonus. Press **T** to aim, **V** to switch sides and **R** to retry.
+- **Last Call** is a solo drill. Open a beer tap. At 80%, aim at the stream and drink to help finish. A fully drunk rat gets no bonus. Press **T** to aim, **V** to switch sides and **R** to retry.
 
 ## Troubleshooting and rollback
 

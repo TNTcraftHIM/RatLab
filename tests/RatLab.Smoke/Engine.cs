@@ -231,7 +231,8 @@ namespace UnityEngine
     public class MonoBehaviour : Component { }
     public class Rigidbody : Component
     {
-        public Vector3 position, linearVelocity;
+        public Vector3 position, linearVelocity, angularVelocity;
+        public Quaternion rotation;
         public bool isKinematic;
     }
     public class Camera : Component
@@ -513,12 +514,20 @@ namespace Unity.Netcode.Components
     {
         private UnityEngine.Vector3 m_TargetRotation;
         public UnityEngine.Vector3 Target { get => m_TargetRotation; set => m_TargetRotation = value; }
+        public UnityEngine.Transform Owner;
+        public int Teleports;
         public bool IsSpawned = true, Interpolate = true;
         public bool CanCommitToTransform, InLocalSpace, UseQuaternionSynchronization;
         public bool SyncRotAngleX = true, SyncRotAngleY = true, SyncRotAngleZ = true;
 
         public void Teleport(UnityEngine.Vector3 point, UnityEngine.Quaternion rotation, UnityEngine.Vector3 scale)
         {
+            if (Owner)
+            {
+                Owner.SetPositionAndRotation(point, rotation);
+                Teleports++;
+                return;
+            }
             GameManager.instance.RatCage.transform.position = point;
             UiProbe.Moves++;
         }

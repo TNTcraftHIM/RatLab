@@ -21,7 +21,7 @@ flowchart BT
 | [API](../src/RatLab.API) | 大厅模块报告与房规快照、设置入口权限、绘制事件、图形接口、本地提示、当前角色查询、对抗生命周期与抓取校验 | 房间政策、控件外观、职业数值 |
 | [Config](../src/RatLab.Config) | 原生画布、房主控件、客机只读页与大厅“模组设置”便签 | 房规、配置值、网络同步 |
 | [QoL](../src/RatLab.QoL) | Steam 容量、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
-| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、[枪手决斗](#枪手决斗)、策反身份与胜负归属、场景布局、主线锁定、电脑题型、扩展任务池、鼠夹与受伤、毒饵警报和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
+| [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、[枪手决斗](#枪手决斗)、策反身份与胜负归属、场景布局、主线锁定、扩展任务池、鼠夹与受伤、毒饵警报和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
 
@@ -53,7 +53,7 @@ flowchart BT
 5. [Advanced 的开局回调](../src/RatLab.Advanced/Plugin.cs)先调用 `Round.GoalsReplaced(preview: false)`。已接管目标的挑战局结束旧会话，本局不分配职业或增强任务。其余餐厅局读取两个开关，并为启用的会话分配 `Session.Epoch`。职业局按[分配规则](design.md#怎么分队)抽鼠职与流派，普通身份一起洗牌。单鼠局排除傀儡师、魔术师和牧羊人。全员职业只允许侦察员、欺诈师、飞鼠重复。百变鼠的轮换池取决于[开局阵容与职业开关](../src/RatLab.Advanced/Rules/RotationDeck.cs)。开局总鼠数决定[分档冷却](../src/RatLab.Advanced/Rules/ChefCooldown.cs)，复活不重抽或刷新冷却。
 
 6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎期间再按冲刺键由本机处理脚印分析。除枪手外的厨师主技能起手和幽灵归位发送操作码 0。枪手用同一类 45 字节请求发起决斗和开火。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
-7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务和新变体。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
+7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
 8. [协议 v28](protocol.md)使用 `ratlab.advanced.v28`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
 
 ### 职业与任务如何组合
@@ -63,13 +63,13 @@ flowchart BT
 | 职业 | 任务 | 房主开局决策 |
 | --- | --- | --- |
 | 关 | 关 | 退出旧会话，保持 `Phase.Off = 0`，不建立新会话 |
-| 开 | 关 | `Phase.Match = 1`，保留职业和职业工具。`Layout = 0`，无任务变体、任务锁定或扩展任务抽取 |
+| 开 | 关 | `Phase.Match = 1`，保留职业和职业工具。`Layout = 0`，无任务锁定或扩展任务抽取 |
 | 关 | 开 | 全员同版才建立 `Phase.Tasks = 2`，否则沿用原版任务。只处理任务，原版控制与嘲讽照常 |
-| 开 | 开 | `Phase.Match = 1`。缺报或版本不符时仍可分配职业，按房主设置处理任务换位、法阵、锁定和电脑混排，跳过扩展任务抽取和三项新变体 |
+| 开 | 开 | `Phase.Match = 1`。缺报或版本不符时仍可分配职业，按房主设置处理任务换位、法阵和锁定，跳过扩展任务抽取 |
 
 两种职业局都要核对枪手资格。全员同版、仅一名真人厨师且至少有一只玩家鼠时，房主才把已勾选的枪手加入开局抽签和备选。资格不足时只从流派候选里移除枪手。
 
-[状态帧](protocol.md#frame)含 4 字节局次标识，共 **300 字节**。末尾 66 字节为 [DuelState](protocol.md#duelstate)。`Tuning` 含 38 项技能参数。`TrapMeters` 和 `Features` 在结构内的偏移分别为 225、229，含局次时为 229、233。`Features` 的位值 1、2、4 分别代表咬线换位、酒瓶重量和保险箱缺位，未知位无效。只看 `Features = 0` 无法判断任务总开关。
+[状态帧](protocol.md#frame)含 4 字节局次标识，共 **300 字节**。末尾 66 字节为 [DuelState](protocol.md#duelstate)。`Tuning` 含 38 项技能参数。`TrapMeters` 和 `Features` 在结构内的偏移分别为 225、229，含局次时为 229、233。`Features` 保留旧位值 1、2、4 的协议定义，未知位无效。联机房主开局传 `TaskFeatures.None`，联机插件也不凭旧标志启用变体。该字段无法判断任务总开关。
 
 纯任务帧传当前身体、任务方案、进度、任务锁定截止时间及标志。`Job.None`、`ChefStyle.None`、`Tuning.Defaults`、`BreathWait = TrapMeters = -1`，其他职业字段为零。仅 `Phase.Match` 处理职业请求和 40 字节 `Cast` 事件。纯任务局只推进 `GoalLock` 和 `ServiceTask`，不启用职业抽签、厨师选择、抓取保护或技能输入。
 
@@ -99,7 +99,7 @@ flowchart BT
 
 - **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，调用一次 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs)。沿用餐厅原枪和原版拾取，保留已装弹。挑战和射击都由枪手本机取屏幕中心射线，经 [Session](../src/RatLab.Advanced/Network/Session.cs) 交房主。[DuelAim](../src/RatLab.Advanced/DuelAim.cs) 复查当前身体、视点、方向、遮挡和同一目标，房主自己操作也走同一判定。
 - **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、生成不带交互和碰撞的[静态虚影](../src/RatLab.Advanced/DuelGhost.cs)，各自只移动本人控制的原身体。[移动](../src/RatLab.Advanced/Movement.cs)在鼠的操控端加速。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
-- **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键与效果。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中由配枪模块发一枚普通子弹。打空或超时只有厨师短晕。中断不奖不罚。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
+- **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键与效果。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中由配枪模块发一枚普通子弹。三发全空或超时，房主令厨师在回场处掉落同一把枪，不改普通弹数。只有厨师眩晕 3 秒。中断不奖不罚。胜利或取消的结果提示仍为 1.25 秒。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
 
 ### 幽影鼠的可见度
 
@@ -149,27 +149,13 @@ flowchart BT
 
 ### 原版任务增强与扩展任务池
 
-“原版任务增强 → 任务内容”包含电脑题型混排及三项[按局次同步的变体](protocol.md#任务内容与生效顺序)。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)只绑定联机房规。八项旧试验设置不参与开局，也无需删除原配置。[Plugin.StartMatch](../src/RatLab.Advanced/Plugin.cs)关闭电脑改题，普通联机不启用咬线、酒瓶与保险箱变体。原版 18 项任务沿用游戏的操作和判定。保留在源码中的独立试验和旧测试不构成房规入口。
 
-- [WireShuffle](../src/RatLab.Advanced/WireShuffle.cs)在原有四条路径上重新分配线色。`CutCableInteractable.Cable` 与整线、断线的材质同步，提示和判题读取同一颜色。铜头、网格、碰撞、网络对象、题纸和答案色序沿用原版。房主首帧前只试一次，失败就清除本局的咬线位。客机可以按后续帧补齐尚未生成的原件。
-- [BottleWeight](../src/RatLab.Advanced/BottleWeight.cs)按局次选择原时长的 1、1.25 或 1.5 倍，保留原进度。
-- [SafeSum](../src/RatLab.Advanced/SafeSum.cs)核对两张原纸已经显示的内容，遮住同一位，在任务揭晓后把总和附到完整任务书和鼠方按键提示。短清单、原密码和输入判定不改。
-
-[ComputerVariants](../src/RatLab.Advanced/ComputerVariants.cs) 在房主生成原题后，用[独立随机序列](../src/RatLab.Advanced/Rules/ComputerQuestions.cs)更新题面缓存、操作数和答案 `Result`。原版仍决定题数、键盘输入、题面同步与结算。找不到预期缓存字段时整组沿用原题。
-
-[扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)保留原版已抽中的录像带、安眠药和保险箱槽位。其余槽位只接纳房主在“扩展任务池”中开启且符合场景条件的新候选。微波炉、双厕和厨房门默认开启，两桌吹烛、接酒和两边放水默认关闭。只替换，不增加任务总数。可能未抽到，也可能抽到多项。原版每次揭晓前两项未完成任务。只有已经揭晓且未锁定的任务参与结算。
+[扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)保留原版已抽中的录像带、安眠药和保险箱槽位。其余槽位只接纳房主在“扩展任务池”中开启且符合场景条件的新候选。正式联机只登记双炉（1001）与双厕（1002）两个扩展编号，两项默认勾选。替换原任务时总数不变。一局可抽到零、一或两项。原版每次揭晓前两项未完成任务。只有已经揭晓且未锁定的任务参与结算。
 
 房主打开[扩展任务优先](design.md#扩展任务池)后仍先正常抽签。仅当前两项没有扩展任务且有可替换的主线位置时，才从本局可用的候选中随机选一项放入开局。若它已在后面抽中，原位置恢复对应的原版任务，避免重复。首两项都受保护时，后续抽签结果照常保留。
 
-[两边放水](../src/RatLab.Advanced/ServiceSinks.cs)只替换餐厅主线。原版须已抽出备用任务。入池时房主检查[原版冲突和笼位](design.md#两边放水)，确认厨房、洗手间各有一座空且未溢出的水槽、一个已关且可用的龙头。双厕和两边放水不同时入选。开启优先后，若双厕最终补纸失败，符合条件的两边放水可以参加递补。
-
-[房主计时](../src/RatLab.Advanced/Rules/FaucetHold.cs)从鼠打开第二个龙头开始，累计两边同时出水的时间。关水或锁定时保留小数部分，锁定期间拒绝开关。达到 8 秒时自动关水，最后让两边同时出水的鼠得分。侦察只指向仍需打开的龙头。未选中时，水槽继续按原版各自蓄水。
-
-[别让这杯溢了](../src/RatLab.Advanced/ServicePour.cs)只替换餐厅主线。三个酒头须全部关闭且各有可用酒流。原版放空啤酒任务已在主线或备用位时不入池。房主核对当前操作者与把手，老鼠可开关，厨师只能关。[MeteredPour](../src/RatLab.Advanced/Rules/MeteredPour.cs)用服务器时钟累计三只酒头的实际开启时间。全关时处在 85～100 格才完成，鼠关最后一头记给它，厨师关最后一头记给开该头的鼠。超量时核对原生酒流增加的醉意，喝酒本身不结算。任务暂停时杯量和早关后的保留时间一起冻结。[任务进度](../src/RatLab.Advanced/Rules/TaskProgress.cs)最高字节传杯量和结算状态，酒头开关仍读原版网络变量。
-
-[两桌吹烛](../src/RatLab.Advanced/TableCandles.cs)只替换主线槽，跳过备用位。原版吹烛已在清单中时不入池。双人桌、长桌各至少两支普通桌烛，扫描到的桌烛都须点亮、编号不同、可交互。房主按[桌型](../src/RatLab.Advanced/Rules/TablePair.cs)记录首次亮转灭。客机按原版同步的火焰恢复进度，侦察指向未完成桌型中最近的亮烛。第二次有效吹灭者得分，法阵不受影响。
-
-[ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对厨房、储藏室微波炉同时关门运转，或厨房东、北、西三门中同两扇连续留小缝满 8 秒。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有 4 团由鼠松手的有效纸团。[ToiletSupply](../src/RatLab.Advanced/ToiletSupply.cs)在餐厅由房主补足初始缺口，揭晓后按未交付数减全场存量补足差额，不累计本局损失。拿走或暂时隐藏的联网纸仍算存量。落点不足时稍后重试，已有纸团仍可交付。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
+[ServiceGoals](../src/RatLab.Advanced/ServiceGoals.cs)核对厨房、储藏室微波炉同时关门运转。[ToiletPair](../src/RatLab.Advanced/ToiletPair.cs)核对男厕和女厕各有 4 团由鼠松手的有效纸团。[ToiletSupply](../src/RatLab.Advanced/ToiletSupply.cs)在餐厅由房主补足初始缺口，揭晓后按未交付数减全场存量补足差额，不累计本局损失。拿走或暂时隐藏的联网纸仍算存量。落点不足时稍后重试，已有纸团仍可交付。任务书、原版短清单、地点和完成提示由 [TaskBook](../src/RatLab.Advanced/TaskBook.cs)适配，左下角不另设任务进度条。
 
 ### 牧羊人和内鬼鼠
 
@@ -195,7 +181,7 @@ flowchart BT
 
 [GoalLock](../src/RatLab.Advanced/GoalLock.cs) 在原版 `CheckWinConditions` 前后比较餐厅星数。房主在整批结算后按[时钟规则](../src/RatLab.Advanced/Rules/GoalLockRules.cs)决定是否开始一次暂停，完成最后一项时不再计时。`GoalLockUntil` 是服务器截止时间，0 表示未锁定。开关和时长来自[原版任务增强设置](../src/RatLab.Advanced/Settings/HostOptions.cs)，独立于 38 项技能参数。各端按局次和截止时间去重起始通知，左下角显示倒计时。只有瞄准被暂停的任务交互时，才在对应交互行显示剩余秒数。
 
-锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。六项扩展主线同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
+锁定期间保留已揭晓的任务信息和锁前交付，暂缓当前主线交互、自动进度与再次扣星。双炉和双厕同样受锁定影响。救援、职业技能和复活法阵仍按各自规则。
 
 ### 厨师主技能的归属
 
@@ -217,7 +203,7 @@ flowchart BT
 
 **D01 · 基础接口和功能分开。** 人数与救援都由房主决定，合并在 QoL。Config 只提供界面，由 API 调度，功能模块各自保存配置。移出 Config 后没有面板或便签，房主的已有配置、API 大厅上报与进阶对局仍可工作。
 
-**D02 · 房主分别锁定职业和任务。** 缺报不阻止原版开局。纯任务局、扩展任务池与三种新变体受[全员同版条件](#职业与任务如何组合)约束。缺少 Advanced 时无法处理进阶对局消息，版本不同可能导致玩法或显示不一致。
+**D02 · 房主分别锁定职业和任务。** 缺报不阻止原版开局。纯任务局、扩展任务池与枪手受[全员同版条件](#职业与任务如何组合)约束。缺少 Advanced 时无法处理进阶对局消息，版本不同可能导致玩法或显示不一致。
 
 **D03 · 两层构建。** GitHub 不持有游戏文件。CI 链接真实规则、会话源码并模拟传输。本机使用实际程序集构建，再检查引用、补丁参数和插件依赖。两层都不能证明真实延迟、地图碰撞或显示位置正确，仍需 [真人验证](playtest.md)。
 

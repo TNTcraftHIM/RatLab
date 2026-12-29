@@ -125,12 +125,14 @@ internal static class Duel
 
     private static void Finish(DuelPhase result, double now)
     {
-        // 先关闭开枪入口。结果帧即回程指令，Until 只控制提示和败方短晕。
+        // 先结束决斗，原版放手入口才会放行。结果帧立即回程，失败者单独计眩晕。
         _state.Phase = result;
-        _state.Until = now + DuelState.ResultSeconds;
+        _state.Until = now + (result == DuelPhase.Lost ? DuelState.StunSeconds : DuelState.ResultSeconds);
         var chef = _chef;
         _chef = null;
         _rat = null;
+        if (result == DuelPhase.Lost)
+            DuelGun.Disarm(chef, _state);
         DuelGun.Clear();
         // 房主临时没有可控身体时不会收到个人帧。此时房间只有 Ensure 建立的静态场景。
         if (DuelView.State.Phase != DuelPhase.Active)

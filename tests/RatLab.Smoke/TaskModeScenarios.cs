@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using BepInEx.Configuration;
 using RatLab.Advanced;
 using UnityEngine;
@@ -7,20 +8,17 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private const int FeaturesByte = sizeof(uint) + 229;
-    // All gameplay logic runs through the ordinary host start, lobby reports and private frames.
+
+    // This path uses real lobby reports, host presets, opening draws and private frames.
     private static void CheckIndependentTasks()
     {
         CheckTaskMigration();
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var cables = MatchOption("ShuffleCables");
-        var bottle = MatchOption("BottleWeight");
-        var notes = MatchOption("SafeSum");
         var priority = MatchOption("GoalPriority");
-        Require(roles.Value && tasks.Value && !cables.Value && !bottle.Value && !notes.Value,
-            "task variants start disabled independently of the two master settings");
+        Require(roles.Value && tasks.Value && RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
+            "both systems can run without registering retired task settings");
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
-        cables.Value = bottle.Value = notes.Value = true;
         priority.Value = true;
         roles.Value = false;
         foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27" })
@@ -43,8 +41,8 @@ internal static partial class Scenarios
         OpenServiceRound(original, "0.0.24");
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Job == Job.Chef && Last(Chef).Features == TaskFeatures.None &&
             Last(Runner).Layout != 0 && UiProbe.CableOrder == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
-            "an older peer keeps the role match but suppresses the new variants and custom cards");
-        CheckMixedQuestions();
+            "an older peer keeps the role match and random layout while suppressing both extra cards");
+        CheckOriginalQuestions();
         CheckBottle(false);
 
         tasks.Value = false;
@@ -62,59 +60,32 @@ internal static partial class Scenarios
             roles.Value = withRoles;
             int start = Bus.Sent.Count;
             int attempts = UiProbe.CableAttempts;
-            UiProbe.Toast = null;
-            UiProbe.RejectNextCableOrder = true;
             BeginServiceRound(original);
             Tick(Time.time + 1);
-            Draw();
             var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-            const TaskFeatures remaining = TaskFeatures.Bottle | TaskFeatures.Notes;
-            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == remaining) &&
-                Last(Runner).Features == remaining && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts + 1 &&
-                cables.Value, "a failed host shuffle leaves both teams on stock colors throughout this round only");
-            var words = new RatLab.API.TextTable(_advanced.GetType(), "events");
-            Require(UiProbe.Toast?.MessageText.text == words["cables.unavailable"], "only the host receives a cable fallback notice");
-            UiProbe.Toast = null;
-            Tick(Time.time + 1);
-            Draw();
-            Require(UiProbe.Toast == null && UiProbe.CableAttempts == attempts + 1,
-                "later snapshots neither retry the host shuffle nor repeat its notice");
+            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == TaskFeatures.None) &&
+                Last(Runner).Features == TaskFeatures.None && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
+                Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
+                "all live frames retain native task mechanics and the only replacement is an approved card");
+            CheckOriginalQuestions();
+            CheckBottle(false);
         }
-        int applied = UiProbe.CableAttempts;
-        BeginServiceRound(original);
-        Require(UiProbe.CableAttempts == applied + 1, "a fresh host round tries the original setting exactly once");
-        Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.All &&
-            Last(Fighter).Features == TaskFeatures.All && UiProbe.CableOrder == 1 + _epoch % 23 &&
-            Game.ChosenGoals.Contains((int)Doors), "compatible roles and tasks share all three enabled variants");
-        CheckBottle(true);
-
         roles.Value = false;
-        for (byte mask = 0; mask <= 7; mask++)
-        {
-            cables.Value = (mask & 1) != 0;
-            bottle.Value = (mask & 2) != 0;
-            notes.Value = (mask & 4) != 0;
-            BeginServiceRound(original);
-            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[FeaturesByte] == mask &&
-                UiProbe.CableOrder == (cables.Value ? 1 + _epoch % 23 : 0) && Game.ChosenGoals.Contains((int)Doors),
-                $"task settings {mask} reach both teams and draw custom cards without a role roster");
-            CheckBottle(bottle.Value);
-        }
         MatchOption("GoalLock").Value = true;
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
         priority.Value = true;
-        MatchOption("GoalToilets").Value = MatchOption("GoalDoors").Value = false;
+        MatchOption("GoalToilets").Value = false;
         UnityEngine.Random.PickLast = true;
         BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
         UnityEngine.Random.PickLast = false;
         priority.Value = false;
-        MatchOption("GoalToilets").Value = MatchOption("GoalDoors").Value = true;
+        MatchOption("GoalToilets").Value = true;
         Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
             "a tasks-only host prioritizes the only enabled card and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
         {
             var state = Last(actor);
-            Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.All &&
+            Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
                 state.WispActorPlusOne == 0 && state.Duel.Empty &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
@@ -134,17 +105,14 @@ internal static partial class Scenarios
         Require(Bus.Sent.Count == sent && Fighter.IsHeldByChef && Fighter.HeldByVar.Subscribers == 0 &&
             Last(Fighter).Struggle == 0, "two held presses cannot activate a tug in a tasks-only room");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
-        CheckMixedQuestions();
-        CheckBottle(true);
-        CheckSafeNotes();
-
-        // The host cannot change the opening flags by editing the file during the match.
-        cables.Value = bottle.Value = notes.Value = false;
+        CheckOriginalQuestions();
+        CheckBottle(false);
+        CheckNativeSafe();
         TaskScene.Kitchen.Toggle(Runner.OwnerClientId);
         SettleService();
         Require(TaskProgress.Ovens(Last(Runner).TaskProgress) == (int)OvenProgress.Kitchen &&
-            Last(Chef).TaskProgress == Last(Runner).TaskProgress && Last(Chef).Features == TaskFeatures.All,
-            "both teams receive live oven progress with their original task flags and no role roster");
+            Last(Chef).TaskProgress == Last(Runner).TaskProgress && Last(Chef).Features == TaskFeatures.None,
+            "both teams receive live oven progress with no experimental flags or role roster");
         TaskScene.Storage.Toggle(Fighter.OwnerClientId);
         SettleService();
         SettleService();
@@ -159,17 +127,17 @@ internal static partial class Scenarios
         var expected = Decode<Frame>(snapshot);
         AsGuest(Chef, messages =>
         {
-            CheckBottle(true);
-            Require(UiProbe.Hud == $"tasks/{Chef.NetworkObjectId}" && UiProbe.CableOrder == 1 + _epoch % 23 &&
+            CheckBottle(false);
+            Require(UiProbe.Hud == $"tasks/{Chef.NetworkObjectId}" && UiProbe.CableOrder == 0 &&
                 Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
-                "a guest with all local switches off adopts the host's exact task snapshot");
+                "a guest adopts the exact live task snapshot without applying any experimental settings");
             var changed = (byte[])snapshot.Clone();
             BitConverter.GetBytes(1UL).CopyTo(changed, 72);
             messages.Inject(0, changed);
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a task frame cannot introduce a wisp marker");
             changed = (byte[])snapshot.Clone();
-            changed[FeaturesByte] = 0;
+            changed[FeaturesByte] = (byte)TaskFeatures.All;
             messages.Inject(0, changed);
             InputController.instance.sprint = true;
             Tick(Time.time + .125f);
@@ -177,23 +145,30 @@ internal static partial class Scenarios
             Draw();
             key.StartInteract(Chef);
             Require(messages.Sent.Count == 0 && key.Starts == 0 && Decode<Frame>(UiProbe.LocalFrame).Equals(expected) &&
-                UiProbe.CableOrder == 1 + _epoch % 23, "a changed feature mask cannot unlock tasks or activate chef input");
+                UiProbe.CableOrder == 0, "a changed feature mask cannot unlock tasks or activate chef input");
             Game.CurrentGameState.Value = GameState.InLobby;
             Require(UiProbe.CableOrder == 0 && TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),
                 "returning to the lobby restores the original wires and both papers");
             CheckBottle(false);
         }, snapshot);
         Game.CurrentGameState.Value = GameState.InGame;
+        var stale = (byte[])snapshot.Clone();
+        stale[FeaturesByte] = (byte)TaskFeatures.All;
+        int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete);
+        BitConverter.GetBytes(packed).CopyTo(stale, sizeof(uint) + 133);
         AsGuest(Chef, messages =>
         {
-            Require(UiProbe.CableOrder == 0, "an early guest snapshot cannot color a missing cable");
-            messages.Inject(0, snapshot);
-            Require(UiProbe.CableOrder == 1 + _epoch % 23 && messages.Sent.Count == 0,
-                "a late guest applies the existing host order without a new request");
-        }, snapshot, _ => UiProbe.RejectNextCableOrder = true);
-        CheckGuestBottleGrades(snapshot);
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff),
+                "a stale opening frame preserves only oven and toilet progress without changing wire colors");
+            messages.Inject(0, stale);
+            CheckNativeSafe();
+            CheckBottle(false);
+            Require(UiProbe.CableOrder == 0 && TaskScene.ReceivedProgress() == (packed & 0xffff) && messages.Sent.Count == 0,
+                "repeating stale task flags cannot enable experimental mechanics on a live guest");
+        }, stale);
         MatchOption("GoalLock").Value = false;
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
+        CheckExperimentalVariants();
         TaskScene.Notes = Array.Empty<PostIt>();
         TaskScene.Safe = null;
         Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
@@ -201,6 +176,89 @@ internal static partial class Scenarios
         BeginServiceRound(original);
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
             Last(Chef).GoalLockUntil == 0 && UiProbe.CableOrder == 0, "a later role match inherits no task flags or lock");
+    }
+
+    private static void CheckNativeSafe()
+    {
+        const string code = "3579";
+        var safe = TaskScene.Safe = new SafeInteractable();
+        safe.WantedCodeVar.Value = new(code);
+        var key = new SafeButtonInteractable { GoalParent = safe };
+        Game.GoalDifficultyVar.Value = GoalDifficulty.Easy;
+        TaskScene.Notes = new[] { new PostIt(), new PostIt() };
+        foreach (var note in TaskScene.Notes)
+            note.SetTextClientRpc(code, new[] { 0, 1, 2, 3 });
+        Require(TaskScene.Notes.All(note => string.Concat(note.Texts.Select(cell => cell.text)) == code) &&
+            key.GetText(Runner) == "Key" && key.GetText(Chef) == "Key",
+            "both native safe papers and the keypad remain unchanged");
+    }
+
+    // Exercise archived mechanics directly in the fixture, with no live options or host draw enabling them.
+    private static void CheckExperimentalVariants()
+    {
+        BeginServiceRound(GameGoal.OpenSafe, GameGoal.PlayTape, GameGoal.RingBell);
+        void Begin(bool roles, byte mask)
+        {
+            Require(TaskScene.BeginExperimental(roles, mask), "the isolated feature session starts");
+            if (roles)
+                AssignDrill(new[] { Job.Trickster, Job.Fighter, Job.Scout }, ChefStyle.Listen);
+            Tick(Time.time + 1);
+            _epoch = BitConverter.ToUInt32(Snapshot(Chef), 0);
+        }
+
+        foreach (bool roles in new[] { false, true })
+        {
+            int start = Bus.Sent.Count;
+            int attempts = UiProbe.CableAttempts;
+            UiProbe.RejectNextCableOrder = true;
+            Begin(roles, (byte)TaskFeatures.All);
+            Tick(Time.time + 1);
+            var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
+            const TaskFeatures remaining = TaskFeatures.Bottle | TaskFeatures.Notes;
+            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == remaining) &&
+                Last(Runner).Features == remaining && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts + 1,
+                "an isolated failed shuffle suppresses cables for the entire round without retrying");
+        }
+        int applied = UiProbe.CableAttempts;
+        Begin(true, (byte)TaskFeatures.All);
+        Require(UiProbe.CableAttempts == applied + 1 && Last(Chef).Phase == Phase.Match &&
+            Last(Chef).Features == TaskFeatures.All && Last(Fighter).Features == TaskFeatures.All &&
+            UiProbe.CableOrder == 1 + _epoch % 23, "the next isolated role session can apply the wire order once");
+        CheckBottle(true);
+        for (byte mask = 0; mask <= 7; mask++)
+        {
+            Begin(false, mask);
+            bool cables = (mask & (byte)TaskFeatures.Cables) != 0;
+            Require(Last(Runner).Features == (TaskFeatures)mask && Snapshot(Chef)[FeaturesByte] == mask &&
+                UiProbe.CableOrder == (cables ? 1 + _epoch % 23 : 0),
+                $"isolated feature mask {mask} reaches both teams");
+            CheckBottle((mask & (byte)TaskFeatures.Bottle) != 0);
+        }
+        var puzzles = _advanced.GetType().GetProperty("PuzzleVariants", BindingFlags.NonPublic | BindingFlags.Static);
+        try
+        {
+            puzzles.SetValue(null, true);
+            CheckMixedQuestions();
+        }
+        finally
+        {
+            puzzles.SetValue(null, false);
+        }
+        CheckSafeNotes();
+        var snapshot = Snapshot(Chef);
+        AsExperimentalGuest(Chef, messages =>
+        {
+            CheckBottle(true);
+            Require(UiProbe.CableOrder == 0, "an early experiment snapshot cannot color a missing cable");
+            messages.Inject(0, snapshot);
+            Require(UiProbe.CableOrder == 1 + _epoch % 23 && messages.Sent.Count == 0,
+                "a late experiment snapshot applies the host order without a new request");
+            Game.CurrentGameState.Value = GameState.InLobby;
+            Require(UiProbe.CableOrder == 0 && TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),
+                "leaving the isolated session restores native wires and papers");
+            CheckBottle(false);
+        }, snapshot, _ => UiProbe.RejectNextCableOrder = true);
+        CheckGuestBottleGrades(snapshot);
     }
 
     private static void CheckTaskMigration()
@@ -211,20 +269,25 @@ internal static partial class Scenarios
             {
                 var config = new ConfigFile();
                 config.Saved[("Match", "Enabled")] = roles;
+                foreach (var key in RetiredTasks)
+                    config.Saved[("Match", key)] = true;
                 if (saved.HasValue)
                     config.Saved[("Match", "Tasks")] = saved.Value;
                 Activator.CreateInstance(type, config);
+                Require(RetiredTasks.All(key => !config.Items.ContainsKey(("Match", key)) &&
+                    config.Saved.TryGetValue(("Match", key), out var value) && value is true),
+                    "the simulated preset retains all legacy task values without binding or rewriting them");
                 var enabled = (ConfigEntry<bool>)config.Items[("Match", "Enabled")];
                 var tasks = (ConfigEntry<bool>)config.Items[("Match", "Tasks")];
                 Require(enabled.Value == roles && tasks.Value == (saved ?? roles),
                     "only a missing task setting inherits the imported role switch");
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Match", "GoalPour")]).Value &&
-                    !((ConfigEntry<bool>)config.Items[("Match", "GoalSinks")]).Value &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
+                    ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value &&
                     !((ConfigEntry<bool>)config.Items[("Chef", "Gunslinger")]).Value,
-                    "upgraded presets leave priority, pouring, both faucets, bait alerts, Wisp and Gunslinger disabled");
+                    "upgraded presets select both approved cards and leave priority, bait alerts, Wisp and Gunslinger disabled");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }
@@ -240,7 +303,7 @@ internal static partial class Scenarios
             _epoch = 300 + grade;
             BitConverter.GetBytes(_epoch).CopyTo(sample, 0);
             Game.CurrentGameState.Value = GameState.InGame;
-            AsGuest(Chef, messages =>
+            AsExperimentalGuest(Chef, messages =>
             {
                 CheckBottle(true);
                 Require(UiProbe.CableOrder == 0 && TaskScene.Notes.All(note => note.Texts.All(cell => cell.text != "?")),

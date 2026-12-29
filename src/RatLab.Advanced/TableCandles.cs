@@ -19,15 +19,7 @@ internal static class TableCandles
     internal static RatController Last { get; private set; }
     internal static bool Done => _pair?.Done == true;
 
-    private static bool Selected
-    {
-        get
-        {
-            var game = GameManager.instance;
-            return game && !game.InTestModeVar.Value && game.ChosenGoals != null &&
-                game.ChosenGoalsContains(Goal) && !game.ChosenGoalsContains(GameGoal.ExtinguishCandles);
-        }
-    }
+    private static bool Selected => ServiceTask.Selected(Goal, GameGoal.ExtinguishCandles);
 
     internal static DiningTable Table(CandleInteractable candle)
     {

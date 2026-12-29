@@ -551,6 +551,8 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         i.Operand is MethodReference called && called.FullName == draw));
     var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
         hasThis: false)[0];
+    Require(begin.Previous?.OpCode.Code == Code.Ldc_I4_0,
+        "Restaurant matches must always start with the stock cable, bottle and safe rules.");
     var routes = Calls(start, prepare.FullName, 2, hasThis: prepare.HasThis);
     Require(checkVersions.Offset < begin.Offset && routes.All(i => begin.Offset < i.Offset),
         "Both round types must check every participant's Advanced version before preparing tasks.");
@@ -574,6 +576,20 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "HarmonyPostfix", "ServiceTask");
     var objectForGoal = RequireHook(patches, "IGameGoalObject GameManager::GetObjectForGoal(GameGoal)",
         "HarmonyPrefix", "ServiceTask");
+    // 正式抽签的两个任务位和优先位。旧试验编号仍做冲突检查，但正式入口不能开启它们。
+    var pool = plugin.GetType("RatLab.Advanced.GoalPool");
+    var entry = cards.Methods.Single(m => m.FullName == draw);
+    var call = Calls(entry, cards.Methods.Single(m => m.Name == "DrawCore").FullName, hasThis: false)[0];
+    Require(pool.Fields.Single(f => f.Name == "All").Constant is 3 &&
+        call.Previous?.OpCode.Code == Code.Ldc_I4_0 && call.Previous.Previous?.OpCode.Code == Code.And &&
+        call.Previous.Previous.Previous?.Operand is 0x40000003,
+        "The live draw must mask all but the two ovens, both toilets and the priority flag.");
+    var selected = cards.Methods.Single(m => m.Name == "Selected");
+    foreach (var path in new[] { all.Handler, objectForGoal.Handler, selected })
+        Calls(path, cards.Methods.Single(m => m.Name == "IsCustom").FullName, hasThis: false);
+    foreach (string type in new[] { "TableCandles", "ServicePour", "ServiceSinks" })
+        Calls(plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == "get_Selected"),
+            selected.FullName, hasThis: false);
     Require(objectForGoal.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
         objectForGoal.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "IGameGoalObject&"),
         "The client and host must resolve the same custom goal object on repeated lookups.");
@@ -1106,8 +1122,27 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(Method("ChefSkills", "End"), "Duel", "Reset");
     Call(Method("Duel", "Reset"), "DuelGun", "Clear");
     var finish = Method("Duel", "Finish");
+    var disarm = Call(finish, "DuelGun", "Disarm");
+    var clear = Call(finish, "DuelGun", "Clear");
+    Require(disarm.Offset < clear.Offset && finish.Body.Instructions.Any(i =>
+        i.Offset < disarm.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
+        i.Previous?.OpCode.Code == Code.Ldc_I4_3 && i.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
+        i.Operand is Instruction skip && skip.Offset == clear.Offset),
+        "Only a lost duel may drop the original gun before clearing the reservation.");
+    // 原版 Drop 撤销双方持有关系并收回物权。确认放手后才允许把原枪同步到回场点。
+    var release = Method("DuelGun", "Disarm");
+    var drop = Calls(release, "System.Void PickUpInteractable::Drop(PlayerController)")[0];
+    var holder = Calls(release, "PlayerController PickUpInteractable::get_HeldBy()")[0];
+    var owned = Calls(release, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()")[0];
+    var land = Calls(release, "System.Void UnityEngine.Transform::SetPositionAndRotation(" +
+        "UnityEngine.Vector3,UnityEngine.Quaternion)")[0];
+    var place = Calls(release, "System.Void Unity.Netcode.Components.NetworkTransform::Teleport(" +
+        "UnityEngine.Vector3,UnityEngine.Quaternion,UnityEngine.Vector3)")[0];
+    Require(Call(release, "DuelGun", "Ready").Offset < drop.Offset && drop.Offset < holder.Offset &&
+        holder.Offset < owned.Offset && owned.Offset < land.Offset && land.Offset < place.Offset,
+        "Release the same gun through the game and check ownership before placing it back in the restaurant.");
     var reward = Call(finish, "DuelSupply", "Reward");
-    Require(Call(finish, "DuelGun", "Clear").Offset < reward.Offset && finish.Body.Instructions.Any(i =>
+    Require(clear.Offset < reward.Offset && finish.Body.Instructions.Any(i =>
         i.Offset < reward.Offset && i.OpCode.Code is Code.Bne_Un or Code.Bne_Un_S &&
         i.Previous?.OpCode.Code == Code.Ldc_I4_2 && i.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         i.Operand is Instruction skip && skip.Offset > reward.Offset),
@@ -1222,7 +1257,10 @@ static void CheckDuelGun(List<Hook> patches)
             i.Operand is FieldReference { FullName: "System.UInt64 RatLab.Advanced.DuelState::Gun" }),
             $"Check the current gun before blocking an ordinary interaction: {guard.FullName}.");
     Calls(shoot.Handler, "Unity.Netcode.NetworkTime Unity.Netcode.NetworkManager::get_ServerTime()");
-    Calls(drop.Handler, "System.Boolean Unity.Netcode.NetworkBehaviourReference::TryGet<PlayerController>(!!0&,Unity.Netcode.NetworkManager)");
+    // 失败时只允许原枪当前持有人放手。决斗中还要拦住参赛者的迟到请求。
+    Calls(drop.Handler, "System.Boolean Unity.Netcode.NetworkBehaviourReference::TryGet<PlayerController>(!!0&,Unity.Netcode.NetworkManager)", 2);
+    Calls(drop.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
+    Calls(drop.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
     Calls(drop.Handler, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
 
     // 拿枪本身有一条独立的成就路径。只在开局自动装备时抑制持有人变化。

@@ -285,7 +285,7 @@ public class PickUpInteractable : Interactable
     public RatEatable Food;
     public GunInteractable Gun;
     public bool TryGetComponent<T>(out T value) where T : class =>
-        (value = Food as T ?? Gun as T ?? Gun?.Reload as T) != null;
+        (value = Food as T ?? Gun as T ?? Gun?.Reload as T ?? Gun?.Body as T ?? Gun?.Sync as T) != null;
     public bool HoldableByRat = true, HoldableByChef = true;
     public string ItemId;
     public PlayerController LastHeldBy;

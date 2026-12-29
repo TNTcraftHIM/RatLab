@@ -40,15 +40,7 @@ internal static class ServicePour
             Stream && Stream.isActiveAndEnabled && Stream.IsSpawned && Stream.NetworkObjectId == _streamId;
     }
 
-    private static bool Selected
-    {
-        get
-        {
-            var game = GameManager.instance;
-            return game && !game.InTestModeVar.Value && game.ChosenGoals != null &&
-                game.ChosenGoalsContains(Goal) && !game.ChosenGoalsContains(GameGoal.EmptyBeerTaps);
-        }
-    }
+    private static bool Selected => ServiceTask.Selected(Goal, GameGoal.EmptyBeerTaps);
 
     internal static bool Owns(BeerTapGoal bar) => _cup != null && bar == _bar && Plugin.Active && Selected;
 

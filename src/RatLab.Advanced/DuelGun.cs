@@ -1,5 +1,7 @@
 using HarmonyLib;
 using Unity.Netcode;
+using Unity.Netcode.Components;
+using UnityEngine;
 
 namespace RatLab.Advanced;
 
@@ -8,6 +10,7 @@ namespace RatLab.Advanced;
 internal static class DuelGun
 {
     private static GunInteractable _gun;
+    private static float _homeFloor;
 
     internal static GunInteractable Held(ChefController chef)
     {
@@ -25,6 +28,7 @@ internal static class DuelGun
         if (!held || !held.IsServer || _gun)
             return false;
         _gun = held;
+        _homeFloor = chef.CharacterController.bounds.min.y;
         gun = held.NetworkObjectId;
         return true;
     }
@@ -33,6 +37,49 @@ internal static class DuelGun
         _gun && _gun.IsServer && _gun.NetworkObjectId == gun && Held(chef) == _gun;
 
     internal static void Clear() => _gun = null;
+
+    // 只在房主结算失败时执行。此时两端的身体还在决斗房，不能按当前手的位置放枪。
+    internal static void Disarm(ChefController chef, DuelState state)
+    {
+        if (!Ready(chef, state.Gun))
+            return;
+        var item = chef.HeldObject;
+        var point = Landing(state);
+        var facing = Quaternion.Euler(0, state.ChefYaw, 90);
+        item.Drop(chef);
+        if (!item || !item.IsSpawned || item.HeldBy || !item.IsOwner)
+            return;
+
+        // 原版 Drop 同步解除两端引用、收回物权。由新拥有端直接同步落点，跳过从远处飞回的插值。
+        item.transform.SetPositionAndRotation(point, facing);
+        if (item.TryGetComponent<Rigidbody>(out var body))
+        {
+            if (!body.isKinematic)
+                body.linearVelocity = body.angularVelocity = Vector3.zero;
+            body.position = point;
+            body.rotation = facing;
+        }
+        if (item.TryGetComponent<NetworkTransform>(out var sync) && sync.IsSpawned && sync.CanCommitToTransform)
+            sync.Teleport(point, facing, item.transform.localScale);
+    }
+
+    private static Vector3 Landing(DuelState state)
+    {
+        // 从脚边向前找同一层的空地。靠墙或站在台阶边时换方向，找不到则落在自己脚下。
+        int walls = LayerMask.GetMask("Default", "DontPush", "Cage");
+        var foot = new Vector3(state.ChefX, _homeFloor + .22f, state.ChefZ);
+        for (int i = 0; i < 4; i++)
+        {
+            var point = foot + Quaternion.Euler(0, state.ChefYaw + 90 * i, 0) * Vector3.forward * .55f;
+            if (Physics.Linecast(foot, point, walls, QueryTriggerInteraction.Ignore) ||
+                Physics.CheckSphere(point, .18f, walls, QueryTriggerInteraction.Ignore))
+                continue;
+            if (Physics.Raycast(point, Vector3.down, out var hit, .4f, walls, QueryTriggerInteraction.Ignore) &&
+                hit.normal.y > .7f)
+                return point;
+        }
+        return foot;
+    }
 
     private static bool Active(Interactable item)
     {
@@ -83,6 +130,9 @@ internal static class DuelGun
     {
         // 鼠已在进场前松口。迟到的原版放下请求会直接清掉新持有人或厨师刚拿到的枪。
         var state = Duel.State;
+        if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId)
+            return player.TryGet(out PlayerController actor) && actor && __instance.HeldBy == actor &&
+                actor.HeldObject == __instance;
         return state.Phase != DuelPhase.Active || (__instance.NetworkObjectId != state.Gun &&
             (!player.TryGet(out PlayerController holder) || !Duel.Contains(holder)));
     }

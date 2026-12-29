@@ -10,11 +10,12 @@ internal struct DuelState
 {
     internal const int Seconds = 10;
     internal const byte Shots = 3;
+    internal const double StunSeconds = 3;
     internal const double ResultSeconds = 1.25;
 
     public DuelPhase Phase;
     public ulong Chef, Rat, Gun;
-    // 服务器时间。Active 到点结束，其他结果立即回场，直到此刻才撤下结果及短晕。
+    // 服务器时间。Active 到点结束，结果立即回场。Lost 持续到解晕，胜利和取消只留短提示。
     public double Until;
     public float ChefX, ChefY, ChefZ, ChefYaw, RatX, RatY, RatZ, RatYaw;
     public byte Ammo;

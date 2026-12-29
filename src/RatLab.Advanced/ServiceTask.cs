@@ -10,7 +10,7 @@ namespace RatLab.Advanced;
 internal enum GoalPool
 {
     None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, Pour = 16, Sinks = 32,
-    All = Ovens | Toilets | Doors | Candles | Pour | Sinks,
+    All = Ovens | Toilets,
     Priority = 1 << 30 // 抽法单独占高位，默认的 All 只含任务。
 }
 
@@ -51,14 +51,26 @@ internal sealed class ServiceTask : IGameGoalObject
         return true;
     }
 
-    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors or Candles or Pour or Sinks;
+    // 只有独立练习和隔离测试会启用旧试验。房规和网络消息都不能打开它。
+    internal static bool Experimental { get; set; }
+    private static bool Trial(GameGoal goal) => goal is Doors or Candles or Pour or Sinks;
+    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets || Experimental && Trial(goal);
     private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
+
+    // 旧清单可能带有试验编号。没有登记的任务不能接管同名原版机关。
+    internal static bool Selected(GameGoal goal, GameGoal stock, GameGoal? other = null)
+    {
+        var game = GameManager.instance;
+        return IsCustom(goal) && game && !game.InTestModeVar.Value && game.ChosenGoals != null &&
+            game.ChosenGoalsContains(goal) && !game.ChosenGoalsContains(stock) &&
+            (!other.HasValue || !game.ChosenGoalsContains(other.Value));
+    }
 
     // 原版只揭晓头两项未完成任务。直接读清单和完成集合，不改动遍历中的 currentGoals。
     internal static bool Revealed(GameGoal goal)
     {
         var game = GameManager.instance;
-        if (!game || game.ChosenGoals == null)
+        if (!game || game.ChosenGoals == null || !Experimental && Trial(goal))
             return false;
         int visible = 0;
         for (int i = 0; i < game.ChosenGoals.Count && visible < 2; i++)
@@ -87,7 +99,8 @@ internal sealed class ServiceTask : IGameGoalObject
         foreach (var card in Cards)
         {
             card.ClearTargets();
-            __result.Add(card.GameGoal);
+            if (IsCustom(card.GameGoal))
+                __result.Add(card.GameGoal);
         }
     }
 
@@ -106,26 +119,36 @@ internal sealed class ServiceTask : IGameGoalObject
 
     // 原版已按笼位和互斥规则抽完，并激活录像带或安眠药、生成保险柜便签。
     // 固定这些槽，给剩余原版样本依次加入可玩的新候选。只替换，不增加星数或备用位。
-    public static void Draw(GameManager game, GoalPool pool = GoalPool.All)
+    public static void Draw(GameManager game, GoalPool pool = GoalPool.All) =>
+        DrawCore(game, pool & (GoalPool.All | GoalPool.Priority), false);
+
+    internal static void DrawExperimental(GameManager game, GoalPool pool) =>
+        DrawCore(game, pool, true);
+
+    private static void DrawCore(GameManager game, GoalPool pool, bool experimental)
     {
         Reset();
-        if ((pool & GoalPool.All) == GoalPool.None || !Round.Active || game != GameManager.instance ||
+        const GoalPool known = GoalPool.All | GoalPool.Doors | GoalPool.Candles | GoalPool.Pour | GoalPool.Sinks;
+        if ((pool & known) == GoalPool.None || !Round.Active || game != GameManager.instance ||
             game.ChosenGoals == null || game.ChosenGoals.Count == 0)
             return;
+        Experimental = experimental;
         var chosen = game.ChosenGoals;
         var slots = new List<int>(chosen.Count);
         for (int i = 0; i < chosen.Count; i++)
         {
             var goal = (GameGoal)chosen[i];
+            if (!Experimental && Trial(goal))
+                return;
             if (IsCustom(goal))
             {
                 if (game.ChosenGoalsContains(Toilets))
                     ToiletPair.Prepare();
-                if (game.ChosenGoalsContains(Candles))
+                if (Experimental && game.ChosenGoalsContains(Candles))
                     TableCandles.TryPrepare(game);
-                if (game.ChosenGoalsContains(Pour))
+                if (Experimental && game.ChosenGoalsContains(Pour))
                     ServicePour.TryPrepare(game);
-                if (game.ChosenGoalsContains(Sinks))
+                if (Experimental && game.ChosenGoalsContains(Sinks))
                     ServiceSinks.TryPrepare(game);
                 _goals = new ServiceGoals();
                 return;
@@ -228,7 +251,7 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         if (!Round.Active && TaskProgress.Valid(packed))
         {
-            Progress = packed;
+            Progress = Experimental ? packed : TaskProgress.Pack(TaskProgress.Ovens(packed), TaskProgress.Toilets(packed), 0);
             if (Session.Epoch == 0)
             {
                 TableCandles.Reset();
@@ -325,6 +348,7 @@ internal sealed class ServiceTask : IGameGoalObject
 
     public static void Reset()
     {
+        Experimental = false;
         _goals?.Dispose();
         _goals = null;
         Progress = 0;

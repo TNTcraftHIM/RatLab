@@ -77,9 +77,11 @@ foreach ($role in 'host','one') {
     $seats = if ($isHost) { 12 } else { 9 }
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
-        '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)","Puzzles = $isHost",
-        "ShuffleCables = $(!$isHost)","BottleWeight = $(!$isHost)","SafeSum = $(!$isHost)",
-        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalPour = $(!$isHost)","GoalSinks = $(!$isHost)",
+        '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)",
+        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost",
+        # Old presets must survive a save without registering any of these controls.
+        'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',
+        'Puzzles = true','ShuffleCables = true','BottleWeight = true','SafeSum = true',
         '[Chef]',"Cloak = $(!$isHost)","Gunslinger = $(!$isHost)",
         '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses",'[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")

@@ -21,17 +21,19 @@ public sealed partial class TrioProbe
         { GameGoal.PushBottle, GameGoal.RingBell, Candles, GameGoal.HackComputer };
     private static readonly GameGoal[] PourDeck =
         { GameGoal.PushBottle, GameGoal.RingBell, Pour, GameGoal.HackComputer };
-    private static readonly GameGoal[] ServiceStock =
-        { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
+    // The first three stock picks each remove one candidate. Put the restroom
+    // conflict last so the native exclusion list needs no probe-side emulation.
+    private static GameGoal Reserve => PaperRound ? GameGoal.HackComputer : GameGoal.ClogToiletMale;
+    private static GameGoal[] ServiceStock => new[] { GameGoal.ChewCables, GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static readonly GameGoal[] NativeStock =
         { GameGoal.PushBottle, GameGoal.ChewCables, GameGoal.OpenSafe, GameGoal.HackComputer };
     private static GameGoal[] Stock => Native ? NativeStock : SinkScenario ? SinkStock : ThirdCard ? ThirdStock : ServiceStock;
     private static GameGoal[] Expected => CandleScenario ? CandleDeck : PourScenario ? PourDeck : SinkScenario ? SinkDeck :
-        new[] { Ovens, _round == 1 ? GameGoal.RingBell : Toilets, Doors, GameGoal.HackComputer };
+        new[] { Ovens, PaperRound ? Toilets : GameGoal.RingBell, GameGoal.PushBottle, Reserve };
     private static bool _drawing;
     private static int _stockDraws, _draws;
     private static readonly ulong[] Papers = new ulong[8];
-    private static int PoolMask => SinkScenario ? 32 : PourScenario ? 16 : CandleScenario ? 8 : !Native && _round == 1 ? 5 : 7;
+    private const int PoolMask = 3;
     private static Type _supplyType;
     private static int _poolSeed, _poolSize, _clogCalls;
     private static bool _canClog, _poolVerified;
@@ -60,13 +62,6 @@ public sealed partial class TrioProbe
         {
             config.SaveOnConfigSet = false;
             Set("GoalPriority", PriorityOpening);
-            Set("GoalOvens", !ThirdCard && !SinkScenario);
-            Set("GoalToilets", !ThirdCard && !SinkScenario && _round == 2);
-            Set("GoalDoors", !ThirdCard && !SinkScenario);
-            Set("GoalCandles", CandleScenario);
-            Set("GoalPour", PourScenario);
-            if (SinkScenario)
-                Set("GoalSinks", true);
         }
         finally { config.SaveOnConfigSet = persist; }
         var settings = Read(plugin, "_settings");
@@ -74,8 +69,7 @@ public sealed partial class TrioProbe
             "configured goal mask " + PoolMask);
     }
 
-    // Only reorder the native candidate list inside PickGoals. Each of these four candidates removes
-    // exactly its own slot, irrespective of the cage site. Restore random state before the real draw.
+    // Only reorder native candidates inside PickGoals. Restore random state before the real draw.
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "PickGoals")]
     private static void EnterPool(GameManager __instance) => _drawing = Host && Game == __instance && __instance.IsHost &&
         (_round is 1 or 2 || (Native && _round == 3)) && __instance.CurrentGameState.Value == GameState.InitializingGame;
@@ -218,14 +212,13 @@ public sealed partial class TrioProbe
             int seen = _poolSize;
             if (PriorityOpening)
             {
-                // The ordinary draw misses both opening slots. Promote the reserve oven,
-                // restoring the spare computer and leaving the third card untouched.
-                if (Random.Range(0, ++seen) != 3 || Random.Range(0, ++seen) != 2 ||
-                    Random.Range(0, 2) != 0 || Random.Range(0, 2) != 0)
+                // The original male toilet in reserve excludes the pair even though
+                // the ordinary draw would temporarily replace it with the ovens.
+                if (Random.Range(0, ++seen) != 3 || Random.Range(0, 2) != 0)
                     continue;
-                Log("PRIORITY ordinary=3,2 choice=0 slot=0");
+                Log("PRIORITY ordinary=3 slot=0 restored=ClogToiletMale");
             }
-            else if (Random.Range(0, ++seen) != 0 || Random.Range(0, ++seen) != 1 || Random.Range(0, ++seen) != 2)
+            else if (Random.Range(0, ++seen) != 0 || Random.Range(0, ++seen) != 1)
                 continue;
             _poolSeed = seed;
             _draws++;
@@ -263,7 +256,7 @@ public sealed partial class TrioProbe
         int missing = enabled ? Math.Max(0, Papers.Length - _stockPaper.Count) : 0;
         Log($"DRAW stock={string.Join(",", Stock)} count={_poolSize} seed={_poolSeed} pool={PoolMask} canClog={_canClog} " +
             $"nearby={_stockPaper.Count} spawned={added.Count} total={after.Count}");
-        Require(_clogCalls == (enabled ? 1 : 0) && _canClog == enabled && started == enabled &&
+        Require(_clogCalls == 1 && _canClog == enabled && started == enabled &&
             Deck().SequenceEqual(Expected) && added.Count == missing && spawned.Count == missing &&
             _stockPaper.IsSubsetOf(after) && spawned.SetEquals(after.Except(_stockPaper)),
             "production goal filter, stock preserved and only missing paper supplied");

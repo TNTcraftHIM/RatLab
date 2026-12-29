@@ -71,9 +71,10 @@ internal static partial class Scenarios
         }) : null;
         if (enabled != null)
         {
-            Require(!enabled.Value && !MatchOption("Tasks").Value && !MatchOption("GoalPriority").Value && !MatchOption("GoalPour").Value &&
+            Require(!enabled.Value && !MatchOption("Tasks").Value && !MatchOption("GoalPriority").Value &&
+                MatchOption("GoalOvens").Value && MatchOption("GoalToilets").Value &&
                 !MatchOption("PoisonAlarm").Value && !JobSwitch(Job.Wisp).Value,
-                "a new configuration starts with both systems and the new candidates off before any host or guest edits");
+                "both systems and priority start off with the two approved cards selected");
             enabled.Value = true;
             Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
             MatchOption("Tasks").Value = true;
@@ -100,10 +101,6 @@ internal static partial class Scenarios
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
-            MatchOption("GoalDoors").Value = false;
-            MatchOption("GoalCandles").Value = true;
-            MatchOption("GoalPour").Value = true;
-            MatchOption("GoalSinks").Value = true;
             MatchOption("PoisonAlarm").Value = true;
             JobSwitch(Job.Wisp).Value = true;
             expansion = 3;
@@ -115,15 +112,11 @@ internal static partial class Scenarios
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
-            MatchOption("GoalDoors").Value = true;
-            MatchOption("GoalCandles").Value = false;
-            MatchOption("GoalPour").Value = false;
-            MatchOption("GoalSinks").Value = false;
             MatchOption("PoisonAlarm").Value = false;
             JobSwitch(Job.Wisp).Value = false;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             enabled.Value = false;
-            MatchOption("SafeSum").Value = true;
+            MatchOption("GoalLock").Value = true;
             Time.time += .375f;
             Draw();
             Time.time += .5f;
@@ -131,7 +124,7 @@ internal static partial class Scenarios
             tasksOnly = replies.Last().Bytes;
             Require(!changed.SequenceEqual(tasksOnly), "disabling only roles republishes the task-only preset");
             enabled.Value = true;
-            MatchOption("SafeSum").Value = false;
+            MatchOption("GoalLock").Value = false;
             foreach (int raw in new[] { -2, 55 })
             {
                 slots.Value = raw;
@@ -342,36 +335,30 @@ internal static partial class Scenarios
                 "guest sees the host's disabled master without changing local settings");
             OpenFeature("扩展任务池");
             Require(UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
-                !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles["厨房门留缝"] &&
-                UiProbe.Toggles["两桌吹烛"] && !Draw("两桌吹烛") && !MatchOption("GoalCandles").Value &&
-                UiProbe.Toggles["两边放水"] && !Draw("两边放水") && !MatchOption("GoalSinks").Value &&
-                UiProbe.Toggles["别让这杯溢了"] && !Draw("别让这杯溢了") && !MatchOption("GoalPour").Value &&
+                UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] &&
                 !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
                 "the guest can inspect a disabled feature but cannot edit its saved choices");
             SokLoc.instance.CurrentLanguage = "English";
             Draw();
             Require(UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(copy["pool.priority-note"]) &&
                 !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
-                UiProbe.Toggles["Both faucets"] && UiProbe.Notes.Contains(copy.Format("pool.sinks-note", 8)) &&
-                !Draw("Both faucets") && !MatchOption("GoalSinks").Value &&
-                UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(copy.Format("pool.pour-note", 85, 100, 15)) &&
-                !Draw("Don't spill it") && !MatchOption("GoalPour").Value, "translated host options remain read-only");
+                UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+                !Draw("Both microwaves") && !Draw("Both toilets") && MatchOption("GoalOvens").Value &&
+                MatchOption("GoalToilets").Value, "translated host options remain read-only");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 7 && !UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["两桌吹烛"] && !UiProbe.Toggles["别让这杯溢了"] &&
-                UiProbe.Toggles.Values.Count(v => v) == 3 && UiProbe.Notes.Any(n => n.Contains("3/6")), "an incoming preset refreshes the open nested task page");
+            Require(UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["扩展任务优先"] && UiProbe.Toggles["两台微波炉同时运转"] &&
+                UiProbe.Toggles["堵住男女厕马桶"] && UiProbe.Notes.Any(n => n.Contains("2/2")),
+                "an incoming preset refreshes both choices and the count on the open task page");
             BackToPage("原版任务增强");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
                 !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
-            OpenPage("任务内容");
-            Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["保险箱缺位提示"] && UiProbe.Toggles["电脑题型混排"] &&
-                !Draw("保险箱缺位提示") && !Draw("咬线换位") && !Draw("酒瓶重量变化") && !Draw("电脑题型混排") &&
-                !Draw("恢复本页默认") && !MatchOption("SafeSum").Value && !tasks.Value,
-                "guest task variants show the host's values without running any local actions");
-            BackToPage("原版任务增强");
+            Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
+                !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,
+                "the guest sees the host's lock without exposing retired options or writing local settings");
             BackToPage("职业与任务");
             Require(!UiProbe.Toggles["职业对抗"] && UiProbe.Toggles["原版任务增强"] && !enabled.Value && !tasks.Value,
                 "tasks can remain enabled when the host switches off roles");

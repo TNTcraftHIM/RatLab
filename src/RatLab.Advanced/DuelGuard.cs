@@ -22,9 +22,15 @@ internal static class DuelGuard
 
     // 物权和 HeldBy 到达客机前，持物的物理步仍可能把整件东西拉到新地点。
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.FixedUpdate))]
-    private static bool Follow(PickUpInteractable __instance) =>
-        Duel.State.Phase != DuelPhase.Active || !__instance.IsOwner ||
-        __instance.HeldBy is not RatController rat || !Duel.Contains(rat);
+    private static bool Follow(PickUpInteractable __instance)
+    {
+        var state = Duel.State;
+        if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId &&
+            __instance.HeldBy is ChefController chef)
+            return !Duel.Stunned(chef);
+        return state.Phase != DuelPhase.Active || !__instance.IsOwner ||
+            __instance.HeldBy is not RatController rat || !Duel.Contains(rat);
+    }
 
     // 钻容器是独立的瞬时请求，可能在鼠本人收到入场通知前已经发出。
     [HarmonyPrefix, HarmonyPatch(typeof(RatEnterable), nameof(RatEnterable.LetRatEnterServerRpc))]

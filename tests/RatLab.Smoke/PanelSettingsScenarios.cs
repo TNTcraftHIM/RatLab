@@ -17,9 +17,9 @@ internal static partial class Scenarios
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         string range = text.Format("map.sites", 384);
-        string pool = text.Format("map.goals", 3);
+        string pool = text.Format("map.goals", 2);
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/6"));
+            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/2"));
 
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");
@@ -32,33 +32,26 @@ internal static partial class Scenarios
             Draw("堵住男女厕马桶") && Inactive() && !MatchOption("GoalToilets").Value && !tasks.Value,
             "preparing a task pool does not enable tasks");
         BackToPage("原版任务增强");
-        OpenPage("任务内容");
-        Require(Inactive() && Draw("保险箱缺位提示") && MatchOption("SafeSum").Value && !tasks.Value,
-            "preparing a puzzle does not enable tasks");
-        BackToPage("原版任务增强");
+        Require(!UiProbe.Buttons.Contains("任务内容"), "disabling tasks does not expose the experimental page");
         BackToPage("职业与任务");
         Require(Draw("原版任务增强") && roles.Value && tasks.Value,
             "start the module reset with both switches on so either missing reset is observable");
-        Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value && MatchOption("SafeSum").Value &&
+        Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value &&
             MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset switches both systems off without rewriting their child settings");
         Require(Draw("原版任务增强") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
             "task-only mode shows the participant version requirement on the module home");
         OpenFeature("原版任务增强");
         Require(UiProbe.Notes.Contains(text["tasks.solo"]) && UiProbe.Notes.Contains(range) &&
-            UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
-            "task-only mode uses the saved two-task selection and full layout range");
+            UiProbe.Notes.Contains(text.Format("map.goals", 1)) && !UiProbe.Notes.Contains(pool),
+            "task-only mode uses the saved single-task selection and full layout range");
         OpenFeature("扩展任务池");
-        Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["别让这杯溢了"] && Draw("别让这杯溢了") && MatchOption("GoalPour").Value &&
-            UiProbe.Notes.Contains(pool) && !roles.Value && !MatchOption("GoalToilets").Value,
-            "the bar task can enter the pool without enabling roles or restoring another task");
-        Require(Draw("恢复本页默认") && !MatchOption("GoalPriority").Value && !MatchOption("GoalPour").Value &&
-            MatchOption("GoalToilets").Value && MatchOption("SafeSum").Value,
-            "resetting the pool turns off priority and the bar task and leaves puzzle variants unchanged");
-        BackToPage("原版任务增强");
-        OpenPage("任务内容");
-        Require(Draw("恢复本页默认") && !MatchOption("SafeSum").Value && MatchOption("Puzzles").Value,
-            "resetting variants restores just the mixed computer puzzle");
+        Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["堵住男女厕马桶"] && Draw("堵住男女厕马桶") &&
+            UiProbe.Notes.Contains(pool) && !roles.Value && MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value,
+            "adding toilets preserves microwaves and keeps roles disabled");
+        Require(Draw("两台微波炉同时运转") && Draw("恢复本页默认") && !MatchOption("GoalPriority").Value &&
+            MatchOption("GoalToilets").Value && MatchOption("GoalOvens").Value && !roles.Value && tasks.Value,
+            "resetting the pool restores exactly both cards with priority off");
         BackToPage("原版任务增强");
         BackToPage("职业与任务");
         Require(Draw("职业对抗") && roles.Value && tasks.Value && !UiProbe.Notes.Contains(text["tasks.solo"]),
@@ -193,9 +186,9 @@ internal static partial class Scenarios
                 Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
                     $"{title} offers an explanation without a meaningless reset");
                 if (title == "枪手")
-                    Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3)) &&
-                        UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3")),
-                        "the Chinese description states the fixed ten seconds and three shots");
+                    Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
+                        UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
+                        "the Chinese description states the duel limits, gun drop and three-second stun");
                 return;
             }
             foreach (var preset in controls)

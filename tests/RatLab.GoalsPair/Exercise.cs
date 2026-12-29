@@ -104,16 +104,20 @@ public sealed partial class TrioProbe
         _bowls = Object.FindObjectsByType<ClogToiletInteractable>(FindObjectsSortMode.None)
             .OrderByDescending(b => b.IsMaleToilet).ToArray();
         _bell = Object.FindObjectsByType<BellInteractable>(FindObjectsSortMode.None).Single();
+        _bottle = Object.FindObjectsByType<PushableBottle>(FindObjectsSortMode.None).Single();
         Require(_doors.All(d => d.IsSpawned && !d.IsOpenVar.Value && d.SmallOpenAmount > 0 && d.NormalOpenAmount > d.SmallOpenAmount) &&
             _ovens.Length == 2 && _ovens.All(o => o.IsSpawned && o.MicrowaveDoor.IsSpawned && !o.IsOnVar.Value && !o.MicrowaveDoor.IsOpenVar.Value) &&
             _bowls.Length == 2 && _bowls[0].IsMaleToilet && !_bowls[1].IsMaleToilet &&
-            _bowls.All(b => b.IsSpawned && b.ClogAmountVar.Value == 0) && _bell.IsSpawned && _bell.RingTimesVar.Value == 0,
+            _bowls.All(b => b.IsSpawned && b.ClogAmountVar.Value == 0) && _bell.IsSpawned && _bell.RingTimesVar.Value == 0 &&
+            _bottle.IsSpawned && !_bottle.WasPushedVar.Value && !_bottle.IsTimingVar.Value,
             "stock devices, all idle");
         Require(_draws == (Host ? 1 : 0) && _stockDraws == _draws && Deck().SequenceEqual(Expected) &&
-            new[] { Ovens, Toilets, Doors, Candles, Pour }.All(g => Targets.TryGetValue(g, out var t) &&
+            new[] { Ovens, Toilets }.All(g => Targets.TryGetValue(g, out var t) &&
                 t?.GetType() == _task && t.GameGoal == g) &&
+            !Targets.Keys.Any(g => (int)g >= 1003) && Convert.ToInt32(Read(_session, "Features")) == 0 &&
+            Convert.ToInt32(Read(Frame, "Phase")) == 2 && !(bool)Read(_session, "Roles") &&
             Rat.UserNameVar.Value.ToString() == RatName && Score(0), "production draw and native goal registry");
-        var devices = _doors.Cast<NetworkBehaviour>().Concat(_ovens).Concat(_bowls).Append(_bell);
+        var devices = _doors.Cast<NetworkBehaviour>().Concat(_ovens).Concat(_bowls).Append(_bell).Append(_bottle);
         return $"{Epoch}|{Chef.NetworkObjectId}|{Rat.NetworkObjectId}|{Chef.OwnerClientId}|{Rat.OwnerClientId}|" +
             $"{string.Join(",", Deck().Select(g => (int)g))}|{string.Join(",", devices.Select(d => d.NetworkObjectId))}";
     }
@@ -193,9 +197,7 @@ public sealed partial class TrioProbe
             }
         }
         yield return Until("one bell left", () => Score(1) && _bell.RingTimesVar.Value == count - 1, 25);
-        if (!ThirdCard)
-            foreach (var wait in StartHold())
-                yield return wait;
+        yield return Gate("last-ring");
         if (!IsChef)
         {
             yield return Until("last bell available", () => _bell.CanBeInteractedBy(Rat), 3);
@@ -212,9 +214,6 @@ public sealed partial class TrioProbe
         var spawned = Net.SpawnManager.SpawnedObjects;
         for (int i = 0; i < 8; i++)
         {
-            if (i == 7)
-                foreach (var wait in StartHold())
-                    yield return wait;
             ulong id = Papers[i];
             int side = i < 4 ? 0 : 1;
             var paper = spawned[id].GetComponent<PickUpInteractable>();
@@ -252,10 +251,45 @@ public sealed partial class TrioProbe
             if (n < 8)
             {
                 string caption = n >= 4 ? "去女厕丢纸团 · " + progress : progress;
-                foreach (var wait in Book("paper-" + n, 1, 4, code, 1, caption, caption))
+                foreach (var wait in Book("paper-" + n, 1, 4, code, 0, caption, caption))
                     yield return wait;
             }
         }
+    }
+
+    private static IEnumerable<Func<bool>> StockLock(int done)
+    {
+        int toilet = !PaperRound ? 0 : done == 1 ? 1 : 25;
+        int packed = 4 + (toilet << 8);
+        yield return Until("receive task lock " + done, () => CurrentFrame() && LockUntil > Server &&
+            Score(done) && Progress == packed && Game.GoalIsActive(GameGoal.PushBottle), 3);
+        double until = LockUntil;
+        Require(until - Server is > 1.8 and <= 3.2 &&
+            (!Host || Math.Abs(until - Awards[done - 1].At - 3) < .001), "lock tied to native star " + done);
+        string state = $"{Stamp(until)}|{packed}";
+        yield return Gate("locked-" + done, state, 4);
+        Require(PeerData("locked-" + done) == state, "same lock deadline and progress " + done);
+        if (!IsChef)
+        {
+            if (done == 1 && !PaperRound)
+                Use(_bell, Rat);
+            else
+                Use(_bottle, Rat);
+        }
+        double began = Server;
+        yield return Until("stock interaction blocked " + done, () =>
+        {
+            if (LockUntil != until || Server >= until || !Score(done) || Progress != packed ||
+                _bottle.IsTimingVar.Value || _bottle.FillAmountVar.Value != 0 ||
+                ((done == 1 || PaperRound) && _bell.RingTimesVar.Value != 0))
+                throw new InvalidOperationException("stock interaction or score changed inside lock " + done);
+            return Server - began >= 1.05;
+        }, 3);
+        Log($"LOCK n={done} until={Stamp(until)} packed={Progress} frozenMs={Ms(Server - began)} points={Points()} stars={Game.RestaurantRatingVar.Value}");
+        yield return Until("unlock " + done, () => CurrentFrame() && LockUntil == 0 && Score(done), 6);
+        Require(!Host || Server >= until, "lock ends on server clock " + done);
+        yield return Until("local lock expiry", () => Server >= until && StableBook(done, 4, toilet, 0), 4);
+        yield return Gate("unlocked-" + done, seconds: 4);
     }
 
     private static IEnumerable<Func<bool>> Exercise()
@@ -274,11 +308,11 @@ public sealed partial class TrioProbe
             Use(_doors[0], Rat);
             Use(_doors[1], Rat);
         }
-        yield return Until("hidden east and north door RPCs", () => GapMask() == 3, 8);
+        yield return Until("stock east and north door RPCs", () => GapMask() == 3, 8);
         double hidden = Server;
         yield return Until("hidden hold", () => Server - hidden >= 8.15, 12);
-        Require(Score(0) && DoorCode == 0 && !Game.GoalIsActive(Doors) && GapMask() == 3 &&
-            Pages[2].GoalText.text.Contains("???") && !Screen.TodoText.text.Contains("厨房门"), "hidden gaps earn no credit");
+        Require(Score(0) && DoorCode == 0 && GapMask() == 3 &&
+            Pages[2].GoalText.text.Contains("???") && !Screen.TodoText.text.Contains("厨房门"), "stock doors earn no credit");
         yield return Gate("hidden");
         int first = _round - 1;
         if (!IsChef)
@@ -290,29 +324,35 @@ public sealed partial class TrioProbe
         if (!IsChef)
             Use(_ovens[1 - first], Rat);
         yield return Until("two running, first credit", () => _ovens.All(Running) && Score(1), 8);
-        foreach (var wait in CheckLock(1))
+        foreach (var wait in StockLock(1))
             yield return wait;
-        foreach (var wait in Book("rearm", 1, 4, initial, 8, "先把厨房门关到只剩一条缝", "先把厨房门关到只剩一条缝"))
-            yield return wait;
-        Require(Score(1) && GapMask() == 3 && DoorCode == 8, "existing gaps require rearming");
-        if (!IsChef)
-            Use(_doors[1], Rat);
-        yield return Until("one gap", () => GapMask() == 1 && !_doors[1].IsOpenVar.Value && DoorCode == 1, 6);
-        foreach (var wait in Book("one", 1, 4, initial, 1, "再开一扇厨房门留缝 1/2", "再开一扇厨房门留缝 1/2"))
+        foreach (var wait in Book("bottle", 1, 4, initial, 0, "瓶", "瓶"))
             yield return wait;
         foreach (var wait in PaperRound ? DropPapers() : Ring())
             yield return wait;
-        foreach (var wait in CheckLock(2))
+        foreach (var wait in StockLock(2))
             yield return wait;
-        foreach (var wait in FinishDoors())
+        if (PaperRound)
+            Require(Pages[1].GoalText.text.Contains("男 4/4 女 4/4") && Pages[1].GoalText.text.Contains("<s>"),
+                "all eight papers credited on the book");
+        foreach (var wait in PushBottle(false))
             yield return wait;
+        foreach (var wait in Stand(new Vector3(2.45f, 2.2125f, -7.952f), Vector3.right).Concat(Aim(_bottle)))
+            yield return wait;
+        yield return Gate("finish-bottle");
+        if (!IsChef)
+            Use(_bottle, Rat);
+        yield return Until("final stock bottle", () => Score(3) && Game.CurrentGameResult.Value == GameResult.RatsCompletedGoals,
+            _bottle.InteractionTime + 7);
+        Require(_bottle.WasPushedVar.Value && !Game.GoalCompleted(Reserve) && LockUntil == 0,
+            "final stock bottle credit, reserve unused and no final lock");
         yield return Until("native score screen", () => Game.CurrentGameState.Value == GameState.ScoreScreen &&
             !Busy && Canvas.CurrentScreen is ScoreScreen, 35);
         yield return Delay(.25f);
         var board = Canvas.GetScreen<ScoreScreen>();
         var rows = board.RatsScoreBoard.RowsParent.GetComponentsInChildren<ScoreRow>();
         var cells = rows.Single().GetComponentsInChildren<TextMeshProUGUI>().Select(cell => cell.text).ToArray();
-        int expected = IsChef ? 1 : 7 + (PaperRound ? 8 : GameDifficultySettings.Current.BellRingAmount + 1);
+        int expected = IsChef ? 0 : 7 + (PaperRound ? 8 : GameDifficultySettings.Current.BellRingAmount);
         Require(Game.CurrentGameResult.Value == GameResult.RatsCompletedGoals && Score(3) && cells[0] == RatName && cells[1] == "3" &&
             board.ChefScoreBoard.RowsParent.GetComponentsInChildren<ScoreRow>().Length == 1 &&
             SharedGameSettings.Current.UnlockedHats.Count == 0 && _interactions == expected,

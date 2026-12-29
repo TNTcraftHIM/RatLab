@@ -233,9 +233,9 @@
     "query": "子弹",
     "status": "进阶",
     "play": "默认关。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
-    "counter": "鼠跑得更快，可在岔路转向、跳跃或借掩体躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。全空或超时无奖励，厨师原地晕 1.25 秒。不计击杀或成就。",
-    "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。试着躲过前两枪，再看最后一发打中和打空时，厨师回场后各有几发子弹。",
-    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · Duel.Fire · Duel.Finish · DuelSupply.Reward"
+    "counter": "鼠跑得更快，可在岔路转向、跳跃或借掩体躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
+    "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。试着躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
+    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
   },
   {
     "name": "鼠夹与受伤",
@@ -279,42 +279,9 @@
     "query": "任务",
     "status": "进阶",
     "play": "在「原版任务增强」点「随机任务点」选换位范围。全开有 8 套桌面摆法、4 种墙面组合和 12 组关联摆位，合计 384 套。开启随机任务点时，服务铃、电话和戒指按桌面组合换位，电脑固定在办公室。安眠药和录像带跟随设备抽取。关闭设备换位时，保险箱和密码纸留在原位，相关开关暂时隐藏。复活法阵另抽。",
-    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
+    "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。全开时酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "独立练习房按等号键选巡览，G 换方案，T 看下一站。P 为练习房的绕柜实验。",
-    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site"
-  },
-  {
-    "name": "电脑题型混排",
-    "query": "破解电脑",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 任务内容」默认开启。难度对应 3、4、6 题。每组最多 5 题，加法、非负减法、乘法、整除、缺项填空不重复。每组都有乘法，至少两题时也有整除。乘除只用 2–9 的乘法表。看到 42/7 = ? 输入 6，看到 ?+7 = 15 输入 8。",
-    "counter": "第一次交互只开机，随后瞄准电脑上的数字按使用键，退格改错，回车提交。看准问号在等号哪一侧，答错仍会报警。关闭混排就用原版加法，与任务点换场分开设置。",
-    "practice": "独立练习房按逗号键选电脑，T 回键盘，R 重练。",
-    "source": "RatLab.Advanced / ComputerVariants.Mix · ComputerQuestions.Draw · ComputerQuestions.Make"
-  },
-  {
-    "name": "咬线换位",
-    "query": "咬断电线",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 任务内容」开启，默认关。打开接线盒后，四根线的走向和落点会换。先看便签上的颜色顺序，再沿着颜色找要咬的线。",
-    "counter": "线的位置和接线盒的房间分别控制。即使不启用随机任务点，盒里的线也能换位。咬错仍会报警。",
-    "source": "RatLab.Advanced / HostOptions.Content · LocalView.ApplyWires · WireShuffle.Apply"
-  },
-  {
-    "name": "酒瓶重量变化",
-    "query": "推倒瓶子",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 任务内容」开启，默认关。每局决定一次重量。常速、稍慢、很慢三档分别需要原时长的 1 倍、1.25 倍、1.5 倍。比如原本推 10 秒，最重时要推 15 秒。",
-    "counter": "松手保留进度，换人可接力，重量不变。位置由「随机任务点」控制。全开时酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。",
-    "source": "RatLab.Advanced / HostOptions.Content · BottleWeight.Duration · BottleWeight.Progress · Seating.Site · WineStations.Move"
-  },
-  {
-    "name": "保险箱缺位提示",
-    "query": "打开保险箱",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 任务内容」开启，默认关。密码纸用问号遮住一位。任务揭晓后，查任务书或对准保险箱按键，看到四位数字的总和。减去已知三位之和，得到缺的数字。",
-    "counter": "例如总和是 18，纸上是 3、?、5、4，缺少的就是 6。按原顺序输入 3654。简单难度两张纸遮住同一位，中等和困难要合看两张纸。输错仍会报警。",
-    "source": "RatLab.Advanced / HostOptions.Content · SafeSum.Apply · SafeSum.Append · SafeSum.AtKey"
+    "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · WineStations.Move"
   },
   {
     "name": "让两台微波炉同时运转",
@@ -335,44 +302,6 @@
     "counter": "开局时两侧马桶都要可用。抽中后先补附近缺少的纸团。主线揭晓后，若全场剩余纸团少于还要交的数量，就按缺口补纸，补纸无累计上限。第 9 次丢失仍能补，拿在手里或搬远的纸仍算在场。原版整局清单若含堵男厕、堵女厕或洗手间水池漫水，本项不入池。",
     "practice": "按句号键练习。按 G 取纸，再按 G 松手。每侧投满 4 团，按 T 换边。",
     "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanClog · ToiletPair.CanOffer · ToiletPair.Prepare · ToiletPair.Conflict · ToiletPair.TryTick · PaperSupply.Replace · ToiletPair.CheckDrops · ToiletGoal.TryDrop · TaskBook.Caption"
-  },
-  {
-    "name": "让两扇厨房门留缝 8 秒",
-    "title": "厨房门留缝 · 扩展任务池",
-    "query": "推大门",
-    "status": "进阶",
-    "play": "厨房东、北、西门任选两扇，轻推到只开一条缝。同一对门连续保持 8 秒，换门重计。全开、关紧和洗手间的门都不算。若任务揭晓时已有两条缝，先关到只剩一条，再推开第二条。",
-    "counter": "厨师可以把留缝的门推到全开。原先两扇门中有一扇不再留缝，就得重新计时。任务锁定期间暂停倒计时，若这时门缝中断，原进度也会清掉。",
-    "practice": "按英文分号键练习。瞄准门按 E，按 T 换门。试着在倒计时结束前关上一扇，再看进度。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceGoals.CanUseDoors · ServiceGoals.FindDoors · ServiceGoals.Gap · ServiceGoals.ReadDoors · ServiceGoals.Pause · TaskBook.Caption"
-  },
-  {
-    "name": "双人桌和长桌各吹一支",
-    "title": "两桌吹烛 · 扩展任务池",
-    "query": "熄灭餐桌蜡烛",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 扩展任务池」开启，默认关。任务揭晓后，到餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。看到 1/2 时，任务书和短清单会提示还差哪种桌子。可以分头去，吹灭第二支的鼠得分。",
-    "counter": "每种桌子只算一次。任务未揭晓或锁定时，桌上的蜡烛吹不灭。复活法阵的茶蜡不算。若已抽中原版吹烛任务，本项不入池。",
-    "practice": "用 -Candles 启动独立练习房。瞄准蜡烛按使用键，按 T 换桌型，按 G 找同类桌上的另一支。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · TableCandles.TryPrepare · TableCandles.Blow · TablePair.MayBlow · TablePair.Accept · TaskBook.Caption"
-  },
-  {
-    "name": "去吧台开酒头，85～100 格全关",
-    "title": "别让这杯溢了 · 扩展任务池",
-    "query": "放空啤酒",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 扩展任务池」开启，默认关。任务揭晓后，到吧台瞄准上方把手开酒头。三个酒头共接一杯，鼠能开关，厨师只能关。每开一个每秒加 5 格，快满时只留一个慢慢接。85～100 格全关，餐厅扣一星。关掉最后一个酒头的鼠得分。若是厨师关的，分给打开这个酒头的鼠。",
-    "counter": "早关会保留 2 秒，再每秒漏 5 格。101～115 格时，对准酒流喝一口，按实际增加的醉意最多减 15 格，醉满无效。喝完仍在出酒，回到目标范围要马上全关。超过 115 格，或全关时仍超过 100 格，都要从零重接。任务锁定期间不能开关，杯量暂停，喝酒照常会醉。原版任务清单含放空啤酒时，本项不入池，备用任务也算。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServicePour.TryPrepare · ServicePour.Toggle · ServicePour.AfterSip · MeteredPour.Advance · MeteredPour.ConfirmTap · MeteredPour.ConfirmSip · TaskBook.Caption"
-  },
-  {
-    "name": "厨房和洗手间同时放水",
-    "title": "两边放水 · 扩展任务池",
-    "query": "开关水龙头",
-    "status": "进阶",
-    "play": "在「原版任务增强 → 扩展任务池」开启，默认关。任务揭晓后，打开厨房和洗手间的水龙头。只开一边时，清单会提示去哪里开另一边。两边同时放水累计 8 秒后自动关水，最后一次让两边同时出水的鼠得分。",
-    "counter": "厨师只能关水。关掉任意一边就暂停，重开后接着计时。清单和水位按整秒显示，不足一秒的进度也会保留。任务锁定时暂停计时，双方都不能开关。已抽中水槽溢出、堵马桶或安眠药时，本项不入池，备用任务也算。没有备用任务，或抽中燃气泄漏且笼子在厨房或笼位不明时，也会跳过。",
-    "source": "RatLab.Advanced / ServiceTask.Draw · ServiceSinks.TryPrepare · ServiceSinks.BeforeToggle · ServiceSinks.AfterToggle · FaucetHold.Observe · TaskBook.Sinks"
   },
   {
     "name": "任务锁定",

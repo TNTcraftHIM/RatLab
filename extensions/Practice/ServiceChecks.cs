@@ -48,7 +48,7 @@ internal static partial class RoomChecks
             game.ChosenGoals.Clear();
             foreach (var goal in order)
                 game.ChosenGoals.Add((int)goal);
-            ServiceTask.Draw(game);
+            ServiceTask.DrawExperimental(game, GoalPool.All | GoalPool.Doors);
             LayoutInput.Book = true;
             game.LevelStartClientRpc();
             yield return Delay(.55f);

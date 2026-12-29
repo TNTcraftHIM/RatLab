@@ -258,19 +258,20 @@ internal static partial class Scenarios
         var goals = new GoalPlugin { Selected = true };
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
-        var wires = MatchOption("ShuffleCables");
-        var saved = (roles.Value, tasks.Value, wires.Value);
+        var ritual = MatchOption("ShuffleRitual");
+        var saved = (roles.Value, tasks.Value, ritual.Value);
         Chainloader.PluginInfos.Add(id, new PluginInfo { Instance = goals });
         try
         {
             SeatPlayers(1, 1);
-            roles.Value = tasks.Value = wires.Value = true;
+            roles.Value = tasks.Value = ritual.Value = true;
             ReportTaskVersions(Panel.Version);
             Require(Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
                 "a selected goal override is only a preview in the lobby");
             // A missing acknowledgement keeps the ordinary role roster and task settings.
             StartRound(Time.time + 1);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.Cables,
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
+                (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "unconfirmed goals cannot suppress restaurant settings");
 
             ReportTaskVersions(Panel.Version);
@@ -281,18 +282,19 @@ internal static partial class Scenarios
             Tick(Time.time + 1);
             Draw();
             Require(Round.GoalsReplaced(preview: false) && Bus.Sent.Count == sent &&
-                UiProbe.LocalFrame == null && UiProbe.CableOrder == 0 && roles.Value && tasks.Value && wires.Value,
+                UiProbe.LocalFrame == null && UiProbe.CableOrder == 0 && roles.Value && tasks.Value && ritual.Value,
                 "confirmed goals suspend both features for this round without changing the presets");
             goals.Active = goals.Selected = false;
             ReportTaskVersions(Panel.Version);
             StartRound(Time.time + 1);
-            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.Cables,
+            Require(Last(Chef).Phase == Phase.Match && Last(Chef).Features == TaskFeatures.None &&
+                (Last(Chef).Layout & 7) != 0 && UiProbe.CableOrder == 0,
                 "returning to ordinary goals restores both presets");
         }
         finally
         {
             Chainloader.PluginInfos.Remove(id);
-            (roles.Value, tasks.Value, wires.Value) = saved;
+            (roles.Value, tasks.Value, ritual.Value) = saved;
         }
         Require(!Round.GoalsReplaced(preview: true) && !Round.GoalsReplaced(preview: false),
             "no persistent override after plugin removal");

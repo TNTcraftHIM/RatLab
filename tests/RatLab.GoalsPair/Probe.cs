@@ -124,7 +124,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             _root = folder.Parent.FullName;
             Role = File.ReadAllText(Path.Combine(folder.FullName, ".probe")).Trim();
             int display = Array.IndexOf(args, "-monitor");
-            if (!Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
+            // The archived variant probes cannot be selected via the launcher or the environment.
+            if (Scenario != "Expanded" || !Application.isBatchMode || !args.Contains("-noaudio") || !args.Contains("-ratlab-silent") ||
                 args.Contains("+connect_lobby") || args.Contains("-ratlab-practice") ||
                 display < 0 || display + 1 >= args.Length || args[display + 1] != "2" ||
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
@@ -240,9 +241,14 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(PeerData("modules") == ids, "matching release binaries");
         var config = plugins["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "Enabled", out var enabled) && !enabled.Value &&
-            new[] { "Tasks", "ExpandedGoals", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum" }
+            new[] { "Tasks", "ExpandedGoals" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
+        string[] retired = { "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks" };
+        var preset = File.ReadAllLines(config.ConfigFilePath);
+        Require(retired.All(key => !config.TryGetEntry<bool>("Match", key, out _) &&
+            preset.Contains(key + " = " + Host, StringComparer.OrdinalIgnoreCase)), "eight legacy keys preserved and unbound");
+        Log($"PRESET retired={(Host ? 8 : 0)} bound=0");
         Log($"scenario={Scenario}");
         AudioListener.pause = true;
         GameSettings.Current.MasterVolume = 0;

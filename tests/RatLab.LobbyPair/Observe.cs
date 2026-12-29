@@ -99,7 +99,7 @@ public sealed partial class TrioProbe
             RatJobs.All(job => lines.Contains($"F\t{RolePath}/page.rats/job.{job.Key.ToLowerInvariant()}\t{job.Title}\t" +
                 (job.Key is "Magician" or "Wisp" ? "0" : "1"))) &&
             lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{Priority}\t0") &&
-            lines.Contains($"B\t{Pour}\t0") && lines.Contains($"B\t{Sinks}\t0") &&
+            lines.Contains($"B\t{Ovens}\t1") && lines.Contains($"B\t{Toilets}\t1") &&
             lines.Contains($"B\t{Traps}\t0") && lines.Contains("P\t" + RolePath + "/page.chefs\t厨师流派") &&
             lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath}/page.chefs/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
@@ -131,12 +131,10 @@ public sealed partial class TrioProbe
         : Setting<bool>("advanced", "Match", "Enabled") == Host &&
             Setting<bool>("advanced", "Match", "Tasks") == Host &&
             Setting<bool>("advanced", "Match", "GoalPriority") != Host &&
-            !Setting<bool>("advanced", "Match", "GoalCandles") &&
-            Setting<bool>("advanced", "Match", "GoalPour") != Host &&
-            Setting<bool>("advanced", "Match", "GoalSinks") != Host &&
+            Setting<bool>("advanced", "Match", "GoalOvens") == Host &&
+            Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
             Setting<bool>("advanced", "Match", "PoisonAlarm") != Host &&
             Setting<bool>("advanced", "Rats", "Wisp") != Host &&
-            Variants.All(v => Setting<bool>("advanced", "Match", v.Key) == (Host == v.Default)) &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
             Setting<bool>("advanced", "Rats", "Magician") != Host &&
             Setting<bool>("advanced", "Chef", "Cloak") != Host &&
@@ -155,8 +153,8 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 83 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 91 : installed ? 86 : 0) &&
+        Require(advanced.Length == (installed ? 75 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 83 : installed ? 78 : 0) &&
             synced == (installed ? 38 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
@@ -166,10 +164,15 @@ public sealed partial class TrioProbe
         if (installed)
         {
             var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
-            bool Off(string section, string key) =>
-                config.TryGetEntry<bool>(section, key, out var entry) && entry.DefaultValue is false;
-            Require(Off("Chef", "Gunslinger") && Off("Rats", "Wisp") && Off("Match", "PoisonAlarm") && Off("Match", "GoalPour") &&
-                Off("Match", "GoalSinks") && Off("Match", "GoalPriority"), "gunslinger wisp poison pour sinks and priority default off");
+            bool DefaultIs(string section, string key, bool expected) =>
+                config.TryGetEntry<bool>(section, key, out var entry) && entry.DefaultValue is bool value && value == expected;
+            Require(DefaultIs("Chef", "Gunslinger", false) && DefaultIs("Rats", "Wisp", false) &&
+                DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
+                "gunslinger wisp poison and priority default off");
+            Require(DefaultIs("Match", "ExpandedGoals", true) && DefaultIs("Match", "GoalOvens", true) &&
+                DefaultIs("Match", "GoalToilets", true) &&
+                !advanced.Any(k => k.Key is "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
+                    "Puzzles" or "ShuffleCables" or "BottleWeight" or "SafeSum"), "two goals default on and old settings unbound");
             var assembly = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             var wisp = Enum.Parse(assembly.GetType("RatLab.Advanced.Job", true), "Wisp");
             var duty = AccessTools.Method(assembly.GetType("RatLab.Advanced.JobDraw", true), "Duty");
@@ -456,6 +459,12 @@ public sealed partial class TrioProbe
         Require(Chefs(false), "six chef styles and cloak off");
         Dump("chef");
         Picture("chef");
+        yield return OpenDetails("枪手", "厨师流派", () => NoteFromCatalog("chef.gunslinger", 10, 3, 3));
+        NavigationOnly(false);
+        Require(_writes == 0 && ConfigDefaults(), "disabled gunslinger opens without enabling");
+        Dump("gunslinger");
+        Picture("gunslinger");
+        yield return Back("厨师流派", () => Chefs(false));
         yield return OpenDetails("守望者", "厨师流派", () => Value("稻草人时长（秒）", "13", true));
         NavigationOnly(true);
         Require(FindRow(Host ? "Step" : "Value", "报警前等待（秒）") &&

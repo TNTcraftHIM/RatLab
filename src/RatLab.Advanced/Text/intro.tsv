@@ -37,4 +37,4 @@ style.shepherd.tip	内鬼标到鼠后 {2} 秒内，空手按 {0} 和它换位。
 style.hunter	空手按 {0} 开始追猎，顺着脚印跑会加速	Press {0} empty-handed to hunt. Follow tracks to speed up.
 style.hunter.tip	对准脚印再按 {0} 分析，每 3 秒标出那只鼠的位置，最多 3 次	Aim at a track and press {0} again to ping that rat every 3s, up to 3 times.
 style.gunslinger	持枪瞄准真人鼠，按 {0} 发起决斗。空枪也行	Aim your gun at a rat player and press {0} to duel. An empty gun works too.
-style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发普通子弹，打空或超时会眩晕	Press {1} to shoot in a duel. Hit to earn a bullet. Run out of time or shots and you're stunned.
+style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，打空或超时掉枪并眩晕 {2} 秒	Press {1} to fire. Hit for +1 bullet. Run out of shots or time and you drop the gun, stunned for {2}s.

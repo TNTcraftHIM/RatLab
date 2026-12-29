@@ -76,7 +76,7 @@ internal static partial class NativeHud
 
         // 个人帧可能稍迟于截止时刻。倒计时到零后等判定，末发命中仍可赢。
         double left = active || duel.Phase == DuelPhase.Lost
-            ? Math.Min(active ? DuelState.Seconds : DuelState.ResultSeconds,
+            ? Math.Min(active ? DuelState.Seconds : DuelState.StunSeconds,
                 Math.Ceiling(Math.Max(0d, duel.Until - server) * 10) / 10d) : 0;
         string control = active && chef ? HudArt.Binding("Interact_LMB", true) : null;
         var current = (duel.Phase, chef, left, duel.Ammo, control);

@@ -256,7 +256,7 @@ internal sealed class SkillOptions
                 panel.Note(Text.Label("chef.mole-food", Shepherd.MealReduction));
                 return;
             case ChefStyle.Gunslinger:
-                panel.Note(Text.Label(key, DuelState.Seconds, DuelState.Shots));
+                panel.Note(Text.Label(key, DuelState.Seconds, DuelState.Shots, DuelState.StunSeconds));
                 return;
         }
         Page(panel, _chefs[style], Text.Label(key));

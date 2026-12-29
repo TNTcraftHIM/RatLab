@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 // Independent sphere contacts along an arbitrary ray. Return them in scene order, as Unity
@@ -54,19 +55,24 @@ public sealed class GunInteractable : Interactable
     private PlayerController lastHeldBy;
     public PickUpInteractable Pickup => myPickupInteractable;
     public readonly ReloadGunInteractable Reload;
+    public readonly Rigidbody Body;
+    public readonly NetworkTransform Sync;
     public int StockShots, Effects, EquipAwards;
 
     public GunInteractable(ulong id = 0)
     {
         NetworkObjectId = id;
-        myPickupInteractable = new PickUpInteractable { NetworkObjectId = id, Gun = this };
-        Reload = new ReloadGunInteractable { NetworkObjectId = id, Gun = this };
+        myPickupInteractable = new PickUpInteractable { NetworkObjectId = id, Gun = this, transform = transform };
+        Reload = new ReloadGunInteractable { NetworkObjectId = id, Gun = this, transform = transform };
+        Body = new Rigidbody { transform = transform };
+        Sync = new NetworkTransform { Owner = transform, CanCommitToTransform = true };
     }
 
     public void SetOwner(ulong id)
     {
         OwnerClientId = Reload.OwnerClientId = Pickup.OwnerClientId = id;
         IsOwner = Reload.IsOwner = Pickup.IsOwner = id == NetworkManager.LocalClientId;
+        Sync.CanCommitToTransform = IsOwner;
     }
 
     public bool TryGetComponent<T>(out T value) where T : class => (value = Pickup as T ?? Reload as T) != null;

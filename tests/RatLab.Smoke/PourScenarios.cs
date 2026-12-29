@@ -24,9 +24,6 @@ internal static partial class Scenarios
 
     private static void CheckPour()
     {
-        var option = MatchOption("GoalPour");
-        var others = new[] { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles" }.Select(MatchOption).ToArray();
-        var enabled = others.Select(o => o.Value).ToArray();
         var roles = MatchOption("Enabled");
         var locked = MatchOption("GoalLock");
         var seconds = HostTimer("GoalLockSeconds");
@@ -36,12 +33,8 @@ internal static partial class Scenarios
         var guest = Fighter.CharacterController.transform;
         var camera = Chef.CameraPositionTransform;
         var positions = (host.position, guest.position, camera.position);
-        Require(!option.Value, "an upgraded room does not silently add the bar task");
         try
         {
-            foreach (var other in others)
-                other.Value = false;
-            option.Value = true;
             roles.Value = true;
             locked.Value = false;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
@@ -55,23 +48,23 @@ internal static partial class Scenarios
             GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
             bool Original() => Game.ChosenGoals.SequenceEqual(stock.Select(goal => (int)goal));
             OpenServiceRound(stock, "0.0.25");
-            Require(Original(), "a v25 peer keeps the stock draw with the pour option enabled");
+            Require(Original(), "a v25 peer retains the stock draw");
             roles.Value = false;
             c.IsOpenVar.Value = true;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(PourPool, stock);
             Require(Original(), "an already open tap cannot enter the pool");
             c.IsOpenVar.Value = false;
             c.Stream.IsSpawned = false;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(PourPool, stock);
             Require(Original(), "an unavailable stream prevents this draw");
             c.Stream.IsSpawned = true;
             bar.Handles[2] = b;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(PourPool, stock);
             Require(Original(), "a duplicate tap cannot count as a third station");
             bar.Handles[2] = c;
-            BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.EmptyBeerTaps);
+            BeginExperimentalRound(PourPool, GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.EmptyBeerTaps);
             Require(!Game.ChosenGoalsContains(Pour), "the reserve beer task also excludes the new main task");
-            BeginServiceRound(GameGoal.EmptyBeerTaps, GameGoal.PlayTape, GameGoal.OpenSafe);
+            BeginExperimentalRound(PourPool, GameGoal.EmptyBeerTaps, GameGoal.PlayTape, GameGoal.OpenSafe);
             a.Send(Runner);
             bar.Update();
             Require(!Game.ChosenGoalsContains(Pour) && a.NativeToggles == 1 && a.IsOpenVar.Value &&
@@ -80,17 +73,17 @@ internal static partial class Scenarios
             bar.CompletedBy = null;
             int range = Game.GetPickableGoals().Count - 1;
             UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 1 : null;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(PourPool, stock);
             Require(Original(), "the new task cannot replace the reserve slot");
             UnityEngine.Random.Pick = null;
-            BeginServiceRound(stock);
+            BeginExperimentalRound(PourPool, stock);
             Require(Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Pour,
                 (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }) && Game.GoalCountVar.Value == 3 &&
                 Game.RestaurantRatingVar.Value == 3, "the bar takes one regular slot without changing the star budget");
 
             locked.Value = true;
             seconds.Value = 2;
-            BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Pour, GameGoal.OpenSafe);
+            BeginExperimentalRound(PourPool, GameGoal.RingBell, GameGoal.PlayTape, Pour, GameGoal.OpenSafe);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(!a.IsOpenVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Pour, Vector3.zero) == null &&
@@ -170,7 +163,7 @@ internal static partial class Scenarios
             locked.Value = false;
             roles.Value = true;
             CheckPourRetry(a, b, c);
-            BeginServiceRound(Pour, GameGoal.RingBell, GameGoal.OpenSafe);
+            BeginExperimentalRound(PourPool, Pour, GameGoal.RingBell, GameGoal.OpenSafe);
             Require(PourStatus() == 0 && Game.GoalCredits.Count == 0, "a new role round starts with an empty cup");
             b.Send(Fighter);
             Tick(Time.time + 18);
@@ -185,10 +178,10 @@ internal static partial class Scenarios
             }
             finally { Net.ConnectedClients.Add(id, new object()); }
 
-            BeginServiceRound(Pour, GameGoal.RingBell, GameGoal.OpenSafe);
+            BeginExperimentalRound(PourPool, Pour, GameGoal.RingBell, GameGoal.OpenSafe);
             c.Send(Runner);
             Tick(Time.time + 18);
-            AsGuest(Fighter, messages =>
+            AsExperimentalGuest(Fighter, messages =>
             {
                 SokLoc.instance.CurrentLanguage = "English";
                 Require(PlanElement.GetGoalText(Pour, true, false).Contains("Close the taps now! 1 left · 90") &&
@@ -203,15 +196,12 @@ internal static partial class Scenarios
             (host.position, guest.position, camera.position) = positions;
             (roles.Value, locked.Value, seconds.Value, SokLoc.instance.CurrentLanguage,
                 Runner.DrunkAmountVar.Value, Runner.TimeSinceLastDrink) = preset;
-            option.Value = false;
-            for (int i = 0; i < others.Length; i++)
-                others[i].Value = enabled[i];
         }
     }
 
     private static void CheckPourRetry(BeerTapInteractable a, BeerTapInteractable b, BeerTapInteractable c)
     {
-        BeginServiceRound(Pour, GameGoal.RingBell, GameGoal.OpenSafe);
+        BeginExperimentalRound(PourPool, Pour, GameGoal.RingBell, GameGoal.OpenSafe);
         a.Send(Runner);
         b.Send(Runner);
         c.Send(Runner);

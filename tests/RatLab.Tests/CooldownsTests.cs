@@ -114,7 +114,8 @@ public class CooldownsTests
         Assert.Equal("gunslinger.duel", duel.GetProperty("id").GetString());
         Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
         string cost = duel.GetProperty("cost").GetString();
-        Assert.Contains(FormattableString.Invariant($"晕 {DuelState.ResultSeconds} 秒"), cost);
+        Assert.Contains(FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒"), cost);
+        Assert.Contains("原枪掉在脚边，已装的子弹保留", cost);
         var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
         Assert.Contains(string.Join("、", waits) + " 秒", cost);
     }

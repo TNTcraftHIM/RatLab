@@ -101,7 +101,7 @@
 
 [布局读取器](RoomTemplates.cs)只接受 1～1024 字节的 UTF-8 普通文件。`.tmj` 要先经编辑器转换。路径、编码、大小或通行检查失败时，联机保留原餐厅，单机保留当前图。开局后替换联机文件会在下一局生效。
 
-[两桌吹烛](../../docs/design.md#两桌吹烛)可在原版餐厅的扩展任务池单独开启，也能在[单人练习](../Practice/README.md)试跑。联机的[别让这杯溢了](../../docs/design.md#别让这杯溢了)也在原版餐厅开启。鼠药咖啡与吧台尾酒仅供练习。自定义地图挑战始终使用服务铃与水槽。制图可参考[码头样例](Layouts/Quayside.room)和[路线对照](../../docs/research/room-sharing.md)。
+餐厅[扩展任务池](../../docs/design.md#扩展任务池)只含双炉同时运转和男女厕各投 4 团纸。自定义地图挑战始终使用服务铃与水槽。制图可参考[码头样例](Layouts/Quayside.room)和[路线对照](../../docs/research/room-sharing.md)。
 
 ## 构建与复核
 

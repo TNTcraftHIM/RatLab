@@ -11,11 +11,24 @@ internal static class Swap
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.HardSetPosition))]
     private static bool AlignItem(PickUpInteractable __instance)
     {
-        if (__instance.IsServer || !LocalView.HasRoles ||
-            GameManager.instance.GetControlledPlayerController() is not RatController rat ||
-            !rat.IsOwner || rat.HeldObject != __instance)
+        if (__instance.IsServer || !LocalView.HasRoles)
             return true;
-        return !Duel.Contains(rat) && __instance.IsOwner && __instance.HeldBy == rat;
+        var player = GameManager.instance.GetControlledPlayerController();
+        if (!player || !player.IsOwner || player.HeldObject != __instance)
+            return true;
+        if (player is ChefController chef)
+        {
+            // 回场传送会在启用控制器前对齐手持物。旧引用不能把掉落的原枪从地上拉回去。
+            if (!__instance.TryGetComponent<GunInteractable>(out _))
+                return true;
+            if (Duel.Stunned(chef))
+                return false;
+        }
+        else if (player is not RatController rat)
+            return true;
+        else if (Duel.Contains(rat))
+            return false;
+        return __instance.IsOwner && __instance.HeldBy == player;
     }
 
     // 每局至多一名魔术师。按玩家记录上一次成功换位，复活换身体不影响抽签。

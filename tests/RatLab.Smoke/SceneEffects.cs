@@ -167,6 +167,16 @@ internal static class FieldEffects
         TaskScene.Eligible = () => (ServiceGoals.CanCook(), ServiceGoals.CanClog(), ServiceGoals.CanUseDoors());
         TaskScene.PracticeToilets = () => ToiletPair.Find(requireNearby: true)?.Status ?? 0;
         TaskScene.Nearest = ServiceTask.FindNearest;
+        TaskScene.ReceivedProgress = () => ServiceTask.Progress;
+        TaskScene.DrawLive = mask => ServiceTask.Draw(GameManager.instance, (GoalPool)mask);
+        TaskScene.DrawExperimental = mask => ServiceTask.DrawExperimental(GameManager.instance, (GoalPool)mask);
+        TaskScene.Experimental = active => ServiceTask.Experimental = active;
+        TaskScene.BeginExperimental = (roles, features) =>
+        {
+            Session.EndHostMatch();
+            ServiceTask.Experimental = true;
+            return Session.BeginMatch(true, roles, (TaskFeatures)features);
+        };
         UiProbe.Hidden = Stealth.Hidden;
         UiProbe.NotifySwap = (actor, recipient) =>
             Session.Emit(new Cast { Kind = EffectKind.Swapped, Actor = actor }, recipient);

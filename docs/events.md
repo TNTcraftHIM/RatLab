@@ -69,7 +69,7 @@ private void OnDestroy()
 | 鼠夹触发、原地复位 | [TrapSnare](../src/RatLab.Advanced/TrapSnare.cs) 分开处理夹口、原版眩晕和放置键复位。复位时房主重查操作者、距离、遮挡与压力 | [抱鼠复位](../tests/RatLab.Smoke/TrapScenarios.cs) 时有人踩入就拒绝。成功只复位原夹，手里的鼠保持被抱和原伤势 |
 | 受伤、救醒和治疗 | 房主发现当前身体眩晕后订阅 `RatStateVar.OnValueChanged`。再次由清醒转为眩晕会取消旧治疗。[TrapView](../src/RatLab.Advanced/TrapView.cs) 按身体和受伤时刻辨认补发，本人剩余路程读 `Frame.TrapMeters` | [模拟眩晕](../tests/RatLab.Smoke/InjuryScenarios.cs) 可直接致伤，同一晕态不重复致伤，补发不重启痛叫。触电、跌落的原版触发另按 [T1b](playtest.md#职业与任务回归) 验 |
 | 毒饵拿取 | [PoisonAlarm.PickedUp](../src/RatLab.Advanced/PoisonAlarm.cs) 在原版拾取后核对双向持物、所有权和毒性。按食物实例每局一次，只向真人厨师发拾取点 | [转手和重复拾取](../tests/RatLab.Smoke/PoisonScenarios.cs) 不再报警。拿起没有进食效果，鼠端收不到位置 |
-| 任务进度和警报 | [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 只推进已揭晓且未锁定的目标，原版结算。[ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 把新警报与对应进度配对 | [重复进度帧](../tests/RatLab.Smoke/TaskScenarios.cs) 不重播微波炉提示。[接酒](../tests/RatLab.Smoke/PourScenarios.cs) 晚加入时读房主杯量和原版把手，暂停不涨量。[两边放水](../src/RatLab.Advanced/ServiceSinks.cs)沿用水槽开关、原版警报及水位同步，关水或任务锁定时不累计 |
+| 任务进度和警报 | [ServiceTask](../src/RatLab.Advanced/ServiceTask.cs) 只推进已揭晓且未锁定的双炉和双厕，原版结算。[ServiceAlerts](../src/RatLab.Advanced/ServiceAlerts.cs) 把新警报与对应进度配对 | [重复进度帧](../tests/RatLab.Smoke/TaskScenarios.cs) 不重播微波炉提示。[两厕投纸](../src/RatLab.Advanced/ToiletPair.cs) 分别计数，同一团纸只计一次，已满的一侧不再收纸 |
 
 **热键只表达本机意图。** 大厅 F8 由 [Panel.LateUpdate](../src/RatLab.API/Panel.cs) 处理，打开房规时和便签共用 `Panel.OpenSettings()`。客机只读。设置绘制可能用于采集房规，注册句柄在卸载时释放，见[控件库](controls.md)。
 

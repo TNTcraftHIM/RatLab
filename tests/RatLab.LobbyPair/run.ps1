@@ -62,17 +62,18 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
         return
     }
     $settings = Get-TrioSettings $advanced
+    foreach ($key in 'GoalDoors','GoalCandles','GoalPour','GoalSinks','Puzzles','ShuffleCables','BottleWeight','SafeSum') {
+        if ($settings["Match/$key"] -ne 'true') { throw "Missing or changed legacy preset $Subdir/$key" }
+    }
     $room = Get-TrioSettings $qol
     $isHost = $Role -ceq 'host'
     $seconds = if ($isHost) { 13 } else { 6 }
     $presses = if ($isHost) { 10 } else { 6 }
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
-        $settings['Match/Puzzles'] -ne "$isHost" -or $settings['Match/ShuffleCables'] -ne "$(!$isHost)" -or
-        $settings['Match/BottleWeight'] -ne "$(!$isHost)" -or $settings['Match/SafeSum'] -ne "$(!$isHost)" -or
+        $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
         $settings['Match/Traps'] -ne "$(!$isHost)" -or $settings['Match/PoisonAlarm'] -ne "$(!$isHost)" -or
-        $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Match/GoalPour'] -ne "$(!$isHost)" -or
-        $settings['Match/GoalSinks'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
+        $settings['Match/GoalPriority'] -ne "$(!$isHost)" -or $settings['Rats/Wisp'] -ne "$(!$isHost)" -or
         $settings['Chef/Cloak'] -ne "$(!$isHost)" -or $settings['Rats/Magician'] -ne "$(!$isHost)" -or
         $settings['Skills/Scarecrow'] -ne "$seconds" -or $settings['Skills/FighterTugs'] -ne "$presses" -or
         $room['Room/Players'] -ne "$seats") {
@@ -129,6 +130,7 @@ function Invoke-LobbyCase([string]$Mode) {
         }
     }
     if ($peers.Count -ne 2 -or $peers.host.ExitCode -ne 0 -or $peers.one.ExitCode -ne 0) { throw "Lobby pair failed. Check $token-*.log" }
+    foreach ($role in 'host','one') { Test-LobbyEndpoint $role $folders[$role] }
     & "$PSScriptRoot/Check-LobbyEvidence.ps1" -Destination $target -Token $token -PluginVersion $version
 }
 if ($Scenario -in 'All','Both') { Invoke-LobbyCase 'both' }

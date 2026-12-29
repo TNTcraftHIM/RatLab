@@ -53,9 +53,9 @@ duel.wait	等待决斗结果	Waiting for the result
 duel.back	已回到原地	Back in the restaurant
 duel.win	打中了！赢得一发普通子弹	Hit! You earned a bullet.
 duel.hit	你被击中了，厨师赢得一发子弹	You were hit. The chef earned a bullet.
-duel.empty	子弹打空了  ·  眩晕 {0:0.##} 秒	Out of ammo  ·  Stunned for {0:0.##}s
-duel.timeout	时间到  ·  眩晕 {0:0.##} 秒	Time's up  ·  Stunned for {0:0.##}s
-duel.escape	躲过了！厨师眩晕 {0:0.##} 秒	You dodged it! Chef stunned for {0:0.##}s
+duel.empty	决斗弹用完了  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.##} 秒	Out of duel shots  ·  Gun dropped, ammo unchanged  ·  Stunned for {0:0.##}s
+duel.timeout	时间到  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.##} 秒	Time's up  ·  Gun dropped, ammo unchanged  ·  Stunned for {0:0.##}s
+duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
 duel.cancelled	决斗取消	Duel cancelled
 hunt.ready	看见脚印 {0} 秒，顺着脚印追会加速	See tracks for {0}s. Follow them to speed up.
 hunt.active	追猎 {0:F1} 秒	Hunting {0:F1}s

@@ -90,15 +90,7 @@ internal static class ServiceSinks
         return true;
     }
 
-    private static bool Selected
-    {
-        get
-        {
-            var game = GameManager.instance;
-            return game && !game.InTestModeVar.Value && game.ChosenGoals != null && game.ChosenGoalsContains(Goal) &&
-                !game.ChosenGoalsContains(GameGoal.OverflowSinkKitchen) && !game.ChosenGoalsContains(GameGoal.OverflowSinkToilet);
-        }
-    }
+    private static bool Selected => ServiceTask.Selected(Goal, GameGoal.OverflowSinkKitchen, GameGoal.OverflowSinkToilet);
 
     private static bool Ready => _kitchen != null && _kitchen.Current && _restroom.Current;
     private static bool Visible => ServiceTask.Revealed(Goal) &&

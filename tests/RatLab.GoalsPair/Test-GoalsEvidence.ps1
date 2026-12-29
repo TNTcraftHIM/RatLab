@@ -1,11 +1,12 @@
 #Requires -Version 7.0
 param(
     [Parameter(Mandatory)][string]$Destination,
-    [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token
+    [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
+    [switch]$Archive
 )
 $ErrorActionPreference = 'Stop'
 $check = "$PSScriptRoot/Check-PairEvidence.ps1"
-& $check -Destination $Destination -Token $Token
+& $check -Destination $Destination -Token $Token -Archive:$Archive
 
 # Change one observation in a temporary copy of a successful run. Require the
 # intended diagnostic, so an unrelated read error cannot count as a rejection.
@@ -18,7 +19,7 @@ function Test-GoalRejection([string]$Role, [string]$Pattern, [string]$Replacemen
     $changed = [regex]::new($Pattern).Replace($original, $Replacement, 1)
     if ($changed -ceq $original) { throw "Missing sample $Pattern" }
     [IO.File]::WriteAllText($path, $changed)
-    try { & $check -Destination $temp -Token $Token *> $null }
+    try { & $check -Destination $temp -Token $Token -Archive:$Archive *> $null }
     catch {
         if (!$_.Exception.Message.Contains($Expected)) { throw }
         $script:count++
@@ -30,7 +31,7 @@ function Test-GoalRejection([string]$Role, [string]$Pattern, [string]$Replacemen
 New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    & $check -Destination $temp -Token $Token *> $null
+    & $check -Destination $temp -Token $Token -Archive:$Archive *> $null
     Test-GoalRejection one 'version=0\.0\.28 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
     Test-GoalRejection one 'version=0\.0\.28 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
     Test-GoalRejection one 'version=0\.0\.28 modules=' 'version=0.0.26 modules=' 'expected exactly one ^version='
@@ -129,10 +130,19 @@ try {
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
     Test-GoalRejection one 'lock=3 priority=1' 'lock=3 priority=0' 'Unexpected lobby selection'
     Test-GoalRejection host 'lock=3 priority=0' 'lock=3 priority=1' 'Unexpected lobby selection'
-    Test-GoalRejection host 'ordinary=3,2' 'ordinary=0,2' 'PRIORITY ordinary='
-    Test-GoalRejection host 'pool=5 canClog=False' 'pool=5 canClog=True' 'Invalid draw'
-    Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'
-    Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '${1}9' 'Invalid supply'
+    Test-GoalRejection host 'scenario=Expanded' 'scenario=Sinks' 'Only Expanded is supported'
+    Test-GoalRejection host 'PRESET retired=8' 'PRESET retired=0' 'PRESET retired=8'
+    Test-GoalRejection one 'PRESET retired=0 bound=0' 'PRESET retired=0 bound=1' 'PRESET retired=0'
+    Test-GoalRejection one 'priority=1 retired=0' 'priority=1 retired=1' 'Unexpected lobby selection'
+    Test-GoalRejection host 'ordinary=3' 'ordinary=0' 'PRIORITY ordinary='
+    Test-GoalRejection host 'pool=3 canClog=False' 'pool=3 canClog=True' 'Invalid draw'
+    Test-GoalRejection host 'pool=3 canClog=True' 'pool=63 canClog=True' 'Invalid draw'
+    Test-GoalRejection one '1001,12,7,0' '1001,12,7,1002' 'Invalid actor'
+    foreach ($goal in 1003..1006) {
+        Test-GoalRejection host '1001,1002,7,3' "1001,1002,$goal,3" 'Invalid actor'
+    }
+    Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'
+    Test-GoalRejection host '(pool=3 canClog=True nearby=\d+ spawned=)\d+' '${1}9' 'Invalid supply'
     Test-GoalRejection one 'BOOK step=initial' 'BOOK step=absent' 'BOOK step=initial'
     Test-GoalRejection one '去储藏室开微波炉 1/2' '去储藏室开微波炉 1/2 差异' 'Peers disagree on 1-oven'
     Test-GoalRejection one 'BOOK step=oven progress=259' 'BOOK step=oven progress=258' 'BOOK step=oven'
@@ -144,12 +154,11 @@ try {
     Test-GoalRejection host 'stock=0,0' 'stock=1,0' 'Wrong drop or credit 1'
     Test-GoalRejection one 'LOCK n=1 until=\d+' 'LOCK n=1 until=77' 'Peers disagree on 1-lock-1'
     Test-GoalRejection one 'frozenMs=\d+' 'frozenMs=400' 'Bad lock'
-    Test-GoalRejection host 'RESUME pauseMs=\d+' 'RESUME pauseMs=2000' 'Invalid pause budget'
-    Test-GoalRejection host 'HOLD milliseconds=\d+' 'HOLD milliseconds=7999' 'Early or delayed credit'
-    Test-GoalRejection host 'phase=finish mask=5' 'phase=finish mask=3' 'TIMER phase=finish'
-    Test-GoalRejection one 'THIRD mask=7' 'THIRD mask=5' 'THIRD mask=7'
-    Test-GoalRejection host 'COUNTDOWN samples=\d+' 'COUNTDOWN samples=7' 'Insufficient countdown'
-    Test-GoalRejection one 'locks=2 holds=' 'locks=1 holds=' 'Invalid guest wire evidence'
+    Test-GoalRejection host 'packed=6404 frozenMs=' 'packed=71940 frozenMs=' 'Invalid frozen progress'
+    Test-GoalRejection host 'durationMs=10000' 'durationMs=12500' 'NATIVE bottle'
+    Test-GoalRejection one 'locks=2 features=0' 'locks=1 features=0' 'Invalid guest wire evidence'
+    Test-GoalRejection one 'locks=2 features=0' 'locks=2 features=7' 'Invalid guest wire evidence'
+    Test-GoalRejection host 'PushableBottle id=\d+' 'PushableBottle id=999999' 'Unexpected PushableBottle'
     Test-GoalRejection one '10,15,20,25 invalid=0' '10,15,25 invalid=0' 'Invalid guest wire evidence'
     Test-GoalRejection one 'actor=one titleAndCredit' 'actor=host titleAndCredit' 'Bad award'
     Test-GoalRejection host 'titleAndCredit=True' 'titleAndCredit=False' 'Bad award'

@@ -20,6 +20,8 @@ internal static partial class Scenarios
         var roles = JobDraw.Roles.ToDictionary(job => job, job => JobSwitch(job).Value);
         var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         int oldSlots = slots.Value;
+        bool floor = UiProbe.AllowSceneEffect;
+        UiProbe.AllowSceneEffect = true;
         // Use the lobby, the actual draw, the stock controls and network handlers. No assignment override.
         foreach (var style in JobDraw.Styles)
             StyleOption(style).Value = style == ChefStyle.Gunslinger;
@@ -30,10 +32,12 @@ internal static partial class Scenarios
         CheckDuelDraw();
         CheckDuelWin();
         CheckDuelLoss();
+        CheckDuelLastShot();
         CheckDuelCleanup();
         EnterLobby(Time.time + 1);
         GunInteractable.InScene = Array.Empty<GunInteractable>();
         GunRange.Objects = null;
+        UiProbe.AllowSceneEffect = floor;
         slots.Value = oldSlots;
         foreach (var pair in styles)
             StyleOption(pair.Key).Value = pair.Value;
@@ -190,6 +194,7 @@ internal static partial class Scenarios
         var trigger = Obstruction(.7f);
         trigger.isTrigger = true;
         GunRange.Objects = new[] { trigger, Obstruction(7), target };
+        int drops = gun.Pickup.Drops;
         PressShift();
         var state = Last(Chef).Duel;
         var entered = Snapshot(Runner);
@@ -259,7 +264,7 @@ internal static partial class Scenarios
             "a last-round hit wins once without a lethal shot or loss and loads one ordinary bullet");
         Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.Teleports == 2 &&
             Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
-            gun.GetText(Chef) == "Shoot 1" && Chef.HeldObject == gun.Pickup,
+            gun.GetText(Chef) == "Shoot 1" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
             "the winning chef and the original gun return before the result expires");
         gun.CompleteInstantInteraction(Chef);
         Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 0, "the next restaurant shot is a stock shot again");
@@ -370,6 +375,71 @@ internal static partial class Scenarios
         return packet.Data;
     }
 
+    // The owner has carried the same physical gun into the arena. Give its rigidbody residual motion.
+    private static void GunInArena(GunInteractable gun)
+    {
+        gun.Body.position = gun.transform.position = Chef.CharacterController.transform.position + Vector3.up;
+        gun.Body.linearVelocity = new Vector3(2, -1, 4);
+        gun.Body.angularVelocity = new Vector3(.25f, .5f, -1);
+    }
+
+    private static void CheckDroppedGun(GunInteractable gun, Vector3 offset, float yaw = 0)
+    {
+        var pickup = gun.Pickup;
+        Require(gun.IsSpawned && pickup.IsSpawned && GunInteractable.InScene.Single() == gun &&
+            pickup.Pickups == 1 && pickup.Drops == 1 && !pickup.HeldBy && !Chef.HeldObject &&
+            pickup.OwnerClientId == NetworkManager.ServerClientId && pickup.IsOwner && gun.IsOwner &&
+            gun.StockShots == 0 && gun.Reload.Loads == 0 && gun.BulletCountVar.Value == 2,
+            "the server reclaims the original loaded gun once and preserves both live rounds");
+        var point = ChefHome + Vector3.up * .22f + offset;
+        Require(gun.transform.position == point && gun.Body.position == point && gun.Sync.Teleports == 1 &&
+            gun.Body.rotation.Equals(Quaternion.Euler(0, yaw, 90)) && gun.Body.rotation.Equals(gun.transform.rotation) &&
+            gun.Body.linearVelocity == Vector3.zero &&
+            gun.Body.angularVelocity == Vector3.zero, "the gun and rigidbody settle beside the departure point and sync once");
+    }
+
+    private static void CheckDuelLastShot()
+    {
+        foreach (bool late in new[] { false, true })
+        {
+            var gun = StartDuelRound(bullets: 2);
+            Runner.CharacterController.transform.position = ChefHome + new Vector3(4);
+            AimAt(Runner.CharacterController.bounds.center);
+            Chef.CharacterController.transform.eulerAngles = new Vector3(0, 90);
+            GunRange.Objects = new[] { GunTarget(Runner) };
+            PressShift();
+            float start = Time.time;
+            Runner.CharacterController.transform.position = Chef.CharacterController.transform.position + Vector3.forward * 4;
+            AimAt(Runner.CharacterController.bounds.center);
+            GunRange.Objects = new[] { GunTarget(Runner) };
+            GunInArena(gun);
+            Tick(start + 9.984375f);
+            // The deadline can arrive between Update and the stock left-click callback.
+            // A wall beside the departure point blocks the first landing candidate on the +X axis.
+            float wall = Physics.CameraWallX;
+            Physics.CameraWallX = ChefHome.x + .3f;
+            if (late)
+                Time.time = start + 10;
+            gun.CompleteInstantInteraction(Chef);
+            Physics.CameraWallX = wall;
+            var result = Last(Chef).Duel;
+            if (!late)
+            {
+                Require(result.Phase == DuelPhase.Won && result.Until == Net.ServerTime.Time + 1.25 &&
+                    gun.BulletCountVar.Value == 3 && gun.Reload.Loads == 1 && gun.Pickup.Drops == 0 &&
+                    Chef.CanControlCharacter() && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef,
+                    "a hit just before ten seconds keeps the loaded gun and adds one real round");
+            }
+            else
+            {
+                Require(result.Phase == DuelPhase.Lost && result.Until == Net.ServerTime.Time + 3 &&
+                    result.Ammo == 3 && gun.Effects == 0 && !Chef.CanControlCharacter(),
+                    "the same crosshair at the exact deadline cannot spend a shot or turn a timeout into a win");
+                CheckDroppedGun(gun, Vector3.forward * -.55f, 90);
+            }
+        }
+    }
+
     private static void CheckDuelLoss()
     {
         var gun = StartDuelRound(3, bullets: 2);
@@ -400,6 +470,7 @@ internal static partial class Scenarios
             "a valid guest challenge moves only the rat owned by the host");
         var remote = UiProbe.DuelRoom.position + new Vector3(0, .01f, -2);
         Chef.CharacterController.transform.position = remote;
+        GunInArena(gun);
         AimAt(remote + Vector3.forward * 4);
         GunRange.Objects = Array.Empty<Collider>();
         var first = DuelPacket(state.Gun, 3, state.Until);
@@ -416,21 +487,35 @@ internal static partial class Scenarios
         Require(Last(Chef).Duel.Ammo == 2 && gun.Effects == 1 && gun.BulletCountVar.Value == 2,
             "a duplicated guest shot spends exactly one duel round and no live ammunition");
         Bus.Inject(3, DuelPacket(state.Gun, 2, state.Until));
-        Bus.Inject(3, DuelPacket(state.Gun, 1, state.Until));
+        var last = DuelPacket(state.Gun, 1, state.Until);
+        Bus.Inject(3, last);
         var lost = Snapshot(Chef);
         var result = Decode<Frame>(lost).Duel;
+        Bus.Inject(3, last);
         gun.ShootServerRpc(Vector3.zero, Vector3.forward, 3);
-        Require(result.Phase == DuelPhase.Lost && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.25 &&
+        Require(result.Phase == DuelPhase.Lost && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 3 &&
             Runner.CharacterController.transform.position == RatHome && Runner.CanControlCharacter() &&
             !UiProbe.DuelRoom && gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 2,
             "emptying the chamber sends both players home, protects live ammunition and only stuns the chef");
+        gun.Pickup.PickupServerRpc(new(Chef), 3);
+        CheckDroppedGun(gun, Vector3.forward * .55f);
+        var landing = gun.transform.position;
+        gun.Pickup.PickupServerRpc(new(Scout), Scout.OwnerClientId);
+        gun.Pickup.DropServerRpc(new(Chef));
+        Require(gun.Pickup.HeldBy == Scout && Scout.HeldObject == gun.Pickup && gun.Pickup.Drops == 1 &&
+            gun.OwnerClientId == Scout.OwnerClientId && gun.BulletCountVar.Value == 2,
+            "a third player can take the loaded gun and a late chef drop cannot clear the new holder");
+        gun.Pickup.Drop(Scout);
 
         Chef.CharacterController.transform.position = ChefHome;
         AimAt(RatHome + Vector3.up * .12f);
         GunRange.Objects = new[] { GunTarget(Runner) };
         AsGuest(Chef, messages =>
         {
+            // Replay the guest before the server's disarm reaches its local pickup and ownership variables.
             gun.SetOwner(3);
+            gun.Pickup.HeldByVar.Value = new(Chef);
+            Chef.HeldObject = gun.Pickup;
             gun.Update();
             PressShift();
             var packet = messages.Sent.Single();
@@ -450,14 +535,30 @@ internal static partial class Scenarios
             messages.Inject(0, next);
             Require(gun.GetText(Chef) == "Shoot 2" && Chef.Teleports == 1,
                 "the second state updates the shot prompt without a second teleport");
+            gun.transform.position = landing;
+            int alignments = gun.Pickup.Alignments;
+            int follow = gun.Pickup.FollowSteps;
             messages.Inject(0, lost);
+            messages.Inject(0, lost);
+            gun.Pickup.FixedUpdate();
             Require(Chef.Teleports == 2 && Chef.CharacterController.transform.position == ChefHome &&
-                !Chef.CanControlCharacter() && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue,
-                "the remote losing chef returns while the result is still visible");
-            Tick((float)result.Until - .125f);
-            Require(!Chef.CanControlCharacter(), "the stun lasts through the last fraction");
+                !Chef.CanControlCharacter() && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue &&
+                gun.Pickup.Alignments == alignments && gun.Pickup.FollowSteps == follow && gun.transform.position == landing,
+                "a repeated result returns the guest once without pulling the dropped gun back into stale hands");
+            gun.SetOwner(0);
+            gun.Pickup.HeldByVar.Value = default;
+            Chef.HeldObject = null;
+            Tick((float)result.Until - .015625f);
+            Draw();
+            Chef.PossibleInteractables.Add(gun.Pickup);
+            Chef.Interact();
+            gun.Pickup.PickupServerRpc(new(Chef), 3);
+            Require(!Chef.CanControlCharacter() && Chef.PossibleInteractables.Count == 0 && gun.Pickup.Sends == 0,
+                "a stale guest snapshot cannot shorten three seconds of stun or send an early pickup");
             Tick((float)result.Until);
-            Require(Chef.CanControlCharacter(), "the guest can move at exactly 1.25 seconds without another snapshot");
+            gun.Pickup.PickupServerRpc(new(Chef), 3);
+            Require(Chef.CanControlCharacter() && gun.Pickup.Sends == 1,
+                "at exactly three seconds the guest can move and request pickup without another snapshot");
         }, opening);
     }
 
@@ -467,35 +568,49 @@ internal static partial class Scenarios
         var gun = StartDuelRound(0, bullets: 2);
         PressShift();
         float start = Time.time;
+        GunInArena(gun);
         Require(Last(Chef).Duel.Until == start + 11.5, "the duel uses synchronized server time");
         Tick(start + 9.875f);
         Require(Last(Chef).Duel.Phase == DuelPhase.Active && Chef.Teleports == 1,
             "the room remains active until the full ten seconds elapse");
+        UiProbe.AllowSceneEffect = false;
         Tick(start + 10);
+        UiProbe.AllowSceneEffect = true;
         Require(Last(Chef).Duel.Phase == DuelPhase.Lost && Last(Chef).Duel.Ammo == 3 && !Chef.CanControlCharacter() &&
-            Chef.CharacterController.transform.position == ChefHome && gun.BulletCountVar.Value == 2,
-            "timing out without firing returns the chef and stuns without changing the stock gun");
+            Chef.CharacterController.transform.position == ChefHome && Last(Chef).Duel.Until == start + 14.5,
+            "timing out without firing returns the chef and starts the stun on the server clock");
+        CheckDroppedGun(gun, Vector3.zero);
         Tick(start + 11.25f);
-        Require(Last(Chef).Duel.Empty && Chef.CanControlCharacter() && !UiProbe.DuelRoom,
-            "the exact stun deadline clears the entire state");
+        gun.Pickup.PickupServerRpc(new(Chef), 0);
+        Require(!Chef.CanControlCharacter() && !gun.Pickup.HeldBy, "the previous 1.25-second cutoff cannot restore control");
+        Tick(start + 12.984375f);
+        gun.Pickup.PickupServerRpc(new(Chef), 0);
+        CheckDroppedGun(gun, Vector3.zero);
+        Tick(start + 13);
+        Require(Last(Chef).Duel.Empty && Chef.CanControlCharacter() && !UiProbe.DuelRoom && !Chef.HeldObject,
+            "at three seconds the chef can act again without an automatic re-equip");
+        gun.Pickup.CompleteInstantInteraction(Chef);
+        Require(Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef && gun.BulletCountVar.Value == 2,
+            "the original gun and old rounds can be recovered manually at the exact deadline");
         AimAt(RatHome + Vector3.up * .12f);
         PressShift();
         Require(Last(Chef).Duel.Empty && Last(Chef).Wait > 0, "the ordinary main skill cooldown outlasts the stun");
         Tick(start + Last(Chef).Cooldown);
         PressShift();
-        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 3 && gun.Pickup.Pickups == 1 &&
-            gun.BulletCountVar.Value == 2, "the same loaded gun gets three fresh duel rounds without a second grant");
+        Require(Last(Chef).Duel.Phase == DuelPhase.Active && Last(Chef).Duel.Ammo == 3 && gun.Pickup.Pickups == 2 &&
+            gun.BulletCountVar.Value == 2, "the recovered gun gets three fresh duel rounds without another grant");
         Game.CurrentGameState.Value = GameState.InLobby;
         Require(Chef.CharacterController.transform.position == ChefHome && !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue,
             "the lobby transition returns a still-active chef without a result");
         Net.ServerTime.Offset = 0;
-        gun = StartDuelRound();
+        gun = StartDuelRound(bullets: 2);
         PressShift();
         Net.Disconnect(Runner.OwnerClientId);
         Tick(Time.time + .125f);
         Require(Last(Chef).Duel.Phase == DuelPhase.Cancelled && Chef.CanControlCharacter() &&
             !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.CharacterController.transform.position == ChefHome &&
-            gun.BulletCountVar.Value == 0, "a disconnected opponent cancels without stun or reward");
+            Last(Chef).Duel.Until == Net.ServerTime.Time + 1.25 && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef &&
+            gun.Pickup.Drops == 0 && gun.BulletCountVar.Value == 2, "a disconnect cancels without stun, drop or reward");
 
         StartDuelRound();
         PressShift();

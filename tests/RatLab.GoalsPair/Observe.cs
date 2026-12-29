@@ -12,7 +12,7 @@ public sealed partial class TrioProbe
     private static double Server => Net.ServerTime.Time;
     private static double LockUntil => (double)Read(Frame, "GoalLockUntil");
     private static string Stamp(double n) => BitConverter.DoubleToInt64Bits(n).ToString(CultureInfo.InvariantCulture);
-    private static readonly HashSet<int> ToiletFrames = new(), DoorFrames = new();
+    private static readonly HashSet<int> ToiletFrames = new();
     private static readonly HashSet<int> PourFrames = new();
     private static readonly HashSet<double> WireLocks = new();
     private static int _wireFrames, _wireBad;
@@ -27,7 +27,6 @@ public sealed partial class TrioProbe
         _latestLock = _observedEpoch = 0;
         _latestActor = 0;
         ToiletFrames.Clear();
-        DoorFrames.Clear();
         PourFrames.Clear();
         WireLocks.Clear();
     }
@@ -42,7 +41,7 @@ public sealed partial class TrioProbe
         int phase = BitConverter.ToInt32(data, pos + 20);
         if (phase == 0)
             return;
-        if (phase != 2 || data[pos + 233] != 7 || BitConverter.ToInt32(data, pos + 24) != 0 ||
+        if (phase != 2 || data[pos + 233] != 0 || BitConverter.ToInt32(data, pos + 24) != 0 ||
             BitConverter.ToUInt64(data, pos + 72) != 0 ||
             BitConverter.ToInt32(data, pos + 100) != 5 || BitConverter.ToInt32(data, pos + 104) != 0 ||
             BitConverter.ToSingle(data, pos + 229) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
@@ -56,17 +55,15 @@ public sealed partial class TrioProbe
         int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         int pour = data[pos + 140];
         if (sender != NetworkManager.ServerClientId || epoch == 0 || epoch != _observedEpoch ||
-            (PourScenario ? pour > 117 || (oven | toilet | door) != 0 : pour != 0) || (SinkScenario && _latestPacked != 0) ||
+            pour != 0 || door != 0 ||
             !(oven is <= 4 or 9) || toilet > 25 || (!PaperRound && toilet != 0) ||
-            !(door is <= 3 or >= 8 and <= 90) || !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
+            !(_latestLock >= 0 && _latestLock < double.PositiveInfinity))
             _wireBad++;
         _wireFrames++;
         if (_latestLock > 0)
             WireLocks.Add(_latestLock);
         if (toilet > 0)
             ToiletFrames.Add(toilet);
-        if (door > 10)
-            DoorFrames.Add(door);
         if (pour > 0)
             PourFrames.Add(pour);
     }
@@ -78,11 +75,11 @@ public sealed partial class TrioProbe
     private static void VerifyWire()
     {
         var expected = PaperRound ? new[] { 1, 2, 3, 4, 5, 10, 15, 20, 25 } : Array.Empty<int>();
-        Log($"WIRE frames={_wireFrames} locks={WireLocks.Count} holds={DoorFrames.Count} " +
+        Log($"WIRE frames={_wireFrames} locks={WireLocks.Count} features={Convert.ToInt32(Read(_session, "Features"))} " +
             $"toilets={string.Join(",", ToiletFrames.OrderBy(n => n))} invalid={_wireBad}");
-        Require(_wireBad == 0 && (Host ? _wireFrames == 0 :
-            _wireFrames > 20 && DoorFrames.Count >= 15 && WireLocks.Count == 2 && ToiletFrames.SetEquals(expected)),
-            "raw NGO lock, door and toilet frames");
+        Require(_wireBad == 0 && _latestLock == 0 && (Host ? _wireFrames == 0 :
+            _wireFrames > 20 && WireLocks.Count == 2 && ToiletFrames.SetEquals(expected)),
+            "raw NGO locks, toilet counters and no retired flags");
     }
 
     // lobby.3 may append a localization tag. Keep paths, titles and setting values exact.
@@ -106,17 +103,11 @@ public sealed partial class TrioProbe
         var config = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
         Require(config.TryGetEntry<bool>("Match", "GoalPriority", out var priority) &&
             priority.Value == (Host && PriorityOpening), "only the host edits the opening priority");
-        string[] keys = { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour" };
-        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛", "别让这杯溢了" };
-        if (SinkScenario)
-        {
-            Require(config.TryGetEntry<bool>("Match", "GoalSinks", out var sinkOption) && sinkOption.Value == Host,
-                "only the host enables both faucets");
-            keys = keys.Append("GoalSinks").ToArray();
-            titles = titles.Append("两边放水").ToArray();
-        }
+        string[] keys = { "GoalOvens", "GoalToilets" };
+        string[] titles = { "两台微波炉同时运转", "堵住男女厕马桶" };
+        string[] retired = { "厨房门留缝", "两桌吹烛", "别让这杯溢了", "两边放水", "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示" };
         int index = 0;
-        foreach (int mask in ThirdCard || SinkScenario ? new[] { PoolMask } : PaperRound ? new[] { 7 } : new[] { 5, 4, 0, 2, 3, 7, 5 })
+        foreach (int mask in PaperRound ? new[] { PoolMask } : new[] { 3, 1, 0, 2, 3 })
         {
             string key = "options-" + index++;
             yield return Gate(key + "-ready");
@@ -141,13 +132,14 @@ public sealed partial class TrioProbe
             bool Published()
             {
                 var data = TaskRuleRows();
-                return data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
+                return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
+                    data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
                     data.Contains("B\t任务锁定\t1") && data.Contains("N\t任务锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{(mask >> i) & 1}")).All(ok => ok);
             }
             yield return Until("lobby publishes goal pool " + mask, Published, 6);
-            Log($"POOL step={index} enabled={mask} lock=3" + (ThirdCard ? "" : $" priority={(PriorityOpening ? 1 : 0)}"));
+            Log($"POOL step={index} enabled={mask} lock=3 priority={(PriorityOpening ? 1 : 0)} retired=0");
             yield return Gate(key, mask.ToString());
             Require(PeerData(key) == mask.ToString(), "same lobby task options " + key);
         }

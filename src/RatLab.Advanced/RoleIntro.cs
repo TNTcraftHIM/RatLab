@@ -64,11 +64,15 @@ internal static class RoleIntro
             title = Words.Duty(frame.Job) + " · " + title;
         string key = chef ? "style." + frame.Style.ToString().ToLowerInvariant() :
             "job." + frame.Job.ToString().ToLowerInvariant();
-        int value = chef ? frame.Style == ChefStyle.Shepherd ? ShepherdSwap.Seconds : (int)Listen.FollowWindow :
-            frame.Job == Job.Fighter ? frame.Tuning.Stamina : frame.Tuning.SwapCost;
+        double value = chef ? frame.Style switch
+        {
+            ChefStyle.Shepherd => ShepherdSwap.Seconds,
+            ChefStyle.Gunslinger => DuelState.StunSeconds,
+            _ => (int)Listen.FollowWindow
+        } : frame.Job == Job.Fighter ? frame.Tuning.Stamina : frame.Tuning.SwapCost;
         var first = HudArt.Binding(primary);
         var second = HudArt.Binding(secondary);
-        string Line(string id, int number)
+        string Line(string id, double number)
         {
             if ((first == NativeHud.Unbound && Copy[id].Contains("{0}")) ||
                 (second == NativeHud.Unbound && Copy[id].Contains("{1}")))

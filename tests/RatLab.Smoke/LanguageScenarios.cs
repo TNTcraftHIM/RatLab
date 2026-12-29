@@ -54,9 +54,12 @@ internal static partial class Scenarios
             var choice = new TextTable(_advanced.GetType(), "choice");
             Require(choice["style.gunslinger"].Contains("bullet") &&
                 intro.Format("style.gunslinger", "Shift").Contains("Shift") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire").Contains("Fire") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("Fire") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("stunned for 3s") &&
                 hud.Format("duel.active", 10, 3).Contains("Ammo 3") &&
-                hud.Format("duel.timeout", 1.25).Contains("1.25") && hud["duel.win"].Contains("bullet"),
+                hud.Format("duel.timeout", 3).Contains("Stunned for 3s") &&
+                hud.Format("duel.empty", 3).Contains("Gun dropped, ammo unchanged") &&
+                hud.Format("duel.escape", 2.6).Contains("stunned for 2.6s") && hud["duel.win"].Contains("bullet"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
@@ -75,7 +78,10 @@ internal static partial class Scenarios
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
                 intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
                 hud.Format("duel.active", 10, 3).Contains("剩 3 发") && hud["duel.win"].Contains("普通子弹") &&
-                hud.Format("duel.escape", 1.25).Contains("1.25") && hud["duel.miss"].Contains("仍可用"),
+                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 3).Contains("掉枪并眩晕 3 秒") &&
+                hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
+                hud.Format("duel.empty", 3).Contains("枪已掉落，实弹不变") &&
+                hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
                 "the same Chinese entries distinguish a missed challenge, running out of time and winning ammunition");
             Require(hud.Format("goals.lock", 1) == "任务暂停 1 秒" && hud.Format("goals.paused", 15) == "任务暂停，15 秒后继续",
                 "the goal pause notice and the countdown use the local language and remaining seconds");
@@ -100,7 +106,7 @@ internal static partial class Scenarios
             string Toilet(string key, int male, int female) => tasks.Format("toilets." + key, male, female, TaskProgress.PerToilet);
             Require(traps["release"] == "Treat injury" && Toilet("ready", 4, 4) == "Both clogged · Men 4/4 · Women 4/4" &&
                 tasks["ovens.ready"].Contains("2/2") && tasks["doors.ready"].Contains("2/2"),
-                "trap prompts and all three task captions load without a settings plugin");
+                "trap prompts, live task captions and the archived door text load without Config");
             Require(tasks["ovens.short"].Contains("microwaves together") && tasks["ovens.start-storage"].Contains("storage") &&
                 Toilet("female", 4, 2) == "Women's toilet · Men 4/4 · Women 2/4" &&
                 Toilet("male", 3, 4) == "Men's toilet · Men 3/4 · Women 4/4" && tasks["doors.short"].Contains("kitchen doors"),
@@ -196,9 +202,9 @@ internal static partial class Scenarios
             UiProbe.Toggles["Shepherd"] && UiProbe.Toggles["Hunter"] && !UiProbe.Toggles["Gunslinger"],
             "the English style list preserves five enabled switches and the opt-in Gunslinger");
         OpenFeature("Gunslinger");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3)) &&
-            UiProbe.Notes.Exists(note => note.Contains("10") && note.Contains("3")) && !Draw("Reset this page"),
-            "the English Gunslinger detail describes the fixed time and shots");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
+            UiProbe.Notes.Exists(note => note.Contains("3 shots in 10s") && note.Contains("stunned for 3s")) && !Draw("Reset this page"),
+            "the English Gunslinger detail describes the fixed time, shots and stun");
         BackToPage("Chef Styles");
         OpenFeature("Echo");
         Require(UiProbe.Notes.Contains(settings["chef.listen"]) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
@@ -242,30 +248,23 @@ internal static partial class Scenarios
         Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
             !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
-            "the task page separates sites and timers from role settings and puzzle details");
-        OpenPage("Task Variants");
-        Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["Mixed math puzzles"] &&
-            !UiProbe.Toggles["Shuffle cable positions"] && !UiProbe.Toggles["Vary bottle weight"] &&
-            !UiProbe.Toggles["Missing safe digit"] && Draw("Vary bottle weight") && MatchOption("BottleWeight").Value,
-            "the four English task variants have independent switches");
+            "the task page keeps sites and timers separate from roles");
+        Require(!UiProbe.Buttons.Contains("Task Variants") && !Draw("Task Variants"),
+            "the English page cannot open experimental settings");
+        OpenFeature("More tasks");
+        Require(UiProbe.Toggles.Count == 3 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+            UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] &&
+            UiProbe.Toggles["Both toilets"] && UiProbe.Notes.Exists(n => n.Contains("Selected 2/2")) &&
+            UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && Draw("Both toilets") && !MatchOption("GoalToilets").Value,
+            "the English task page lists only the two approved tasks and priority");
         locale.CurrentLanguage = "Chinese (Simplified)";
         Draw();
-        Require(UiProbe.Notes.Contains("任务内容") && UiProbe.Toggles["酒瓶重量变化"] &&
-            !Draw("Vary bottle weight") && !Draw("Back to Vanilla Task Enhancements") &&
-            Draw("酒瓶重量变化") && !MatchOption("BottleWeight").Value,
-            "the active variant page follows the new language without accepting stale English input");
-        BackToPage("原版任务增强");
+        Require(UiProbe.Notes.Contains("扩展任务池") && !UiProbe.Toggles["堵住男女厕马桶"] &&
+            !Draw("Both toilets") && !Draw("Back to Vanilla Task Enhancements") &&
+            Draw("堵住男女厕马桶") && MatchOption("GoalToilets").Value,
+            "the translated task page preserves its selection and rejects stale English input");
         locale.CurrentLanguage = "English";
         Draw();
-        OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 7 && !UiProbe.Toggles["Prioritize extra tasks"] &&
-            UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
-            UiProbe.Toggles["Kitchen doors"] && !UiProbe.Toggles["Candles at two tables"] && UiProbe.Notes.Contains(settings["pool.candles-note"]) &&
-            !UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(settings.Format("pool.pour-note", 85, 100, 15)) &&
-            !UiProbe.Toggles["Both faucets"] && UiProbe.Notes.Contains(settings.Format("pool.sinks-note", 8)) &&
-            UiProbe.Notes.Exists(n => n.Contains("Selected 3/6")) &&
-            UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
-            "the English task page uses the live counts and duration");
         BackToPage("Vanilla Task Enhancements");
         BackToPage("Roles & Tasks");
         OpenFeature("Versus Roles");

@@ -20,9 +20,6 @@ internal static partial class Scenarios
 
     private static void CheckCandles()
     {
-        var option = MatchOption("GoalCandles");
-        Require(!option.Value, "candles do not alter an existing preset on upgrade");
-        var old = new[] { MatchOption("GoalOvens"), MatchOption("GoalToilets"), MatchOption("GoalDoors") };
         var locked = MatchOption("GoalLock");
         var roles = MatchOption("Enabled");
         var duration = HostTimer("GoalLockSeconds");
@@ -32,9 +29,6 @@ internal static partial class Scenarios
         var positions = (host.position, guest.position);
         try
         {
-            foreach (var previous in old)
-                previous.Value = false;
-            option.Value = true;
             locked.Value = false;
             roles.Value = true;
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
@@ -50,7 +44,7 @@ internal static partial class Scenarios
             bool Unchanged() => Game.ChosenGoals.SequenceEqual(original.Select(v => (int)v));
             void CheckRejected(string label)
             {
-                BeginServiceRound(original);
+                BeginExperimentalRound(CandlePool, original);
                 Require(Unchanged(), label);
             }
 
@@ -68,7 +62,7 @@ internal static partial class Scenarios
             d.IsOnVar.Value = true;
             var conflict = original.ToArray();
             conflict[3] = GameGoal.ExtinguishCandles;
-            BeginServiceRound(conflict);
+            BeginExperimentalRound(CandlePool, conflict);
             Require(!Game.ChosenGoalsContains(Candles) && a.CanBeInteractedBy(Runner),
                 "the original candle goal excludes its custom counterpart even in the fallback slot");
             a.Send(Runner);
@@ -79,7 +73,7 @@ internal static partial class Scenarios
             UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 1 : null;
             CheckRejected("a roll that hits the fallback slot cannot insert the new main task there");
             UnityEngine.Random.Pick = null;
-            BeginServiceRound(original);
+            BeginExperimentalRound(CandlePool, original);
             Require(Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Candles,
                 (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }) && Game.GoalCountVar.Value == 3 &&
                 Game.RestaurantRatingVar.Value == 3 && !Game.GetPickableGoals().Contains(Candles),
@@ -88,7 +82,7 @@ internal static partial class Scenarios
             // Force a hidden slot, as the existing scenarios do for other service cards.
             locked.Value = true;
             duration.Value = 2;
-            BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Candles, GameGoal.OpenSafe);
+            BeginExperimentalRound(CandlePool, GameGoal.RingBell, GameGoal.PlayTape, Candles, GameGoal.OpenSafe);
             int alerts = Game.NamedAlerts.Count;
             a.Send(Runner);
             Require(a.IsOnVar.Value && !a.CanBeInteractedBy(Runner) && TaskScene.Nearest(Candles, Vector3.zero) == null &&
@@ -167,14 +161,14 @@ internal static partial class Scenarios
             a.IsOnVar.Value = c.IsOnVar.Value = true;
             locked.Value = false;
             roles.Value = true;
-            BeginServiceRound(Candles, GameGoal.RingBell, GameGoal.OpenSafe);
+            BeginExperimentalRound(CandlePool, Candles, GameGoal.RingBell, GameGoal.OpenSafe);
             Require(PlanElement.GetGoalText(Candles, true, false).Contains("0/2"), "new round clears the previous table mask");
             c.Send(Fighter);
             SettleService();
             Require(!c.IsOnVar.Value && Game.GoalCredits.Count == 0 &&
                 PlanElement.GetGoalText(Candles, false, false).Contains("双人桌吹灭一支蜡烛 1/2"),
                 "the opposite group order works with roles enabled");
-            AsGuest(Fighter, messages =>
+            AsExperimentalGuest(Fighter, messages =>
             {
                 Require(PlanElement.GetGoalText(Candles, false, false).Contains("双人桌吹灭一支蜡烛 1/2") &&
                     TaskScene.Nearest(Candles, c.transform.position) == b && !d.CanBeInteractedBy(Fighter) &&
@@ -187,7 +181,7 @@ internal static partial class Scenarios
                     TaskScene.Nearest(Candles, Vector3.zero) == null, "guest visibility follows native updates without a progress frame");
             });
             a.IsOnVar.Value = c.IsOnVar.Value = true;
-            BeginServiceRound(Candles, GameGoal.RingBell, GameGoal.OpenSafe);
+            BeginExperimentalRound(CandlePool, Candles, GameGoal.RingBell, GameGoal.OpenSafe);
             c.Send(Fighter);
             b.Send(Runner);
             Game.SettleGoals();
@@ -198,9 +192,6 @@ internal static partial class Scenarios
         {
             UnityEngine.Random.Pick = null;
             (locked.Value, duration.Value, roles.Value, SokLoc.instance.CurrentLanguage) = preset;
-            foreach (var previous in old)
-                previous.Value = true;
-            option.Value = false;
             (host.position, guest.position) = positions;
             TaskScene.Candles = Array.Empty<CandleInteractable>();
         }

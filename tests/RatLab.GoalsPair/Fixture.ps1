@@ -21,11 +21,14 @@ function Get-GoalsInputs {
 function Get-GoalsSettings([string]$Role) {
     $values = Get-TrioSettings "$PSScriptRoot/../RatLab.LocalPair/$Role.ini.example"
     $values['Match/Enabled'] = 'false'
-    foreach ($key in 'Tasks','Puzzles','ShuffleCables','BottleWeight','SafeSum','ExpandedGoals') {
+    # Leave all eight retired switches on in the host's old preset. Nothing in
+    # the running probe binds, deletes or rewrites these fixture entries.
+    foreach ($key in 'Tasks','ExpandedGoals','Puzzles','ShuffleCables','BottleWeight','SafeSum',
+        'GoalDoors','GoalCandles','GoalPour','GoalSinks') {
         $values["Match/$key"] = if ($Role -eq 'host') { 'true' } else { 'false' }
     }
     if ($Role -eq 'host') {
-        foreach ($key in 'GoalLock','GoalOvens','GoalToilets','GoalDoors') { $values["Match/$key"] = 'true' }
+        foreach ($key in 'GoalLock','GoalOvens','GoalToilets') { $values["Match/$key"] = 'true' }
         $values['Match/GoalLockSeconds'] = '3'
         $values['Match/ShuffleGoals'] = $values['Match/ShuffleRitual'] = 'false'
     }

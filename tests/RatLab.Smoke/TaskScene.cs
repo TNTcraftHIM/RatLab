@@ -17,7 +17,10 @@ public static class TaskScene
     public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
-    public static Func<int> PracticeToilets;
+    public static Func<int> PracticeToilets, ReceivedProgress;
+    public static Action<int> DrawExperimental, DrawLive;
+    public static Action<bool> Experimental;
+    public static Func<bool, byte, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
 
     public static int Searches;
