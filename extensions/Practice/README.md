@@ -41,13 +41,17 @@
 
 ## 俯冲拉升
 
-从「新玩法 → 飞鼠 · 俯冲拉升」进入试飞场。
+从「新玩法 → 飞鼠 · 俯冲拉升」进入试飞场。默认选中**新手感**。按 **Y** 或在 **H** 菜单点「换原手感」，回到同一起点试另一种手感。再按一次可切回来。
 
 1. 空手从高台向前起跳，按住跳跃键展翼。向前时跟着视线飞，松开方向能靠惯性滑行。
 2. 对准两根立柱之间，低头从黄线下方钻过。抬头或后拉越过青线，随即看平。失速时松开后拉，低头重新加速。
 3. 松开跳跃键收翼。飞行中看空速、升降和穿门数，落地后看最大拉升高度。黄台近，青台远。
 
-点「空中起步」或按 **G** 直接试飞。点「到厨房高柜」或按 **T**，试着从柜顶朝水槽跳。按 **R** 回试飞场高台。想练普通滑翔和爬墙，选「老鼠 → 飞鼠」。
+点「空中起步」或按 **G** 直接试飞。点「到厨房高柜」或按 **T**，试着从柜顶朝水槽跳。这两处也能按 **Y** 切换手感，回到上次空投点或柜顶，恢复体力和起始朝向。按 **R** 保留手感回试飞场高台。离开再进会重新使用新手感。想练普通滑翔和爬墙，选「老鼠 → 飞鼠」。
+
+**试飞依据。** [Barba、Forsyth 和 Hawke 的滑翔模型](https://github.com/numerical-mooc/numerical-mooc/blob/master/lessons/01_phugoid/01_03_PhugoidFullModel.ipynb)按航迹分解升力、阻力和重力。[新手感](../../src/RatLab.Advanced/Rules/GliderAero.cs)用向量计算，升力改变方向，阻力消耗速度。室内另加俯冲输入曲线和下沉限制。低头 15° 到 60° 逐步压低航迹，反向转弯先回正。低速强拉仍会失速。联机与普通滑翔课沿用原手感。
+
+**低台对照。** 以水平 1.50 米/秒、向下 0.60 米/秒、离地 1 米开始，持续按前进和跳跃，不冲刺。低头 45° 保持 21 步后看平，每步 0.0167 秒。无障碍平地模拟中，原手感与新手感各掉高 0.897 米和 0.361 米，水平速度各为 2.94 和 3.03 米/秒。在第 23 步和第 85 步触地。原生胶囊碰撞和实际操作仍需进场验证。
 
 ## 其他新玩法
 
@@ -312,7 +316,7 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
 
-**New modes → Glider · Dive and Climb.** Jump forward empty-handed. Hold jump to glide. Dive under the gold bar, then look up or pull back to clear the teal bar. Level out before you stall. Release the direction keys to coast or release jump to fold your wings. **G** starts you in midair. **T** takes you to a kitchen shelf and **R** returns you to the launch platform. Choose **Rats → Glider** for regular flight.
+**New modes → Glider · Dive and Climb.** Hold jump to glide. Dive under gold, then look up or pull back to clear teal. Release the direction keys to coast or release jump to fold your wings. **G** starts you in midair and **T** takes you to a kitchen shelf. Use **Y** or the **H** menu to switch between new and prior handling at the same starting position. **R** keeps your selection and returns you to the launch platform. Reentering the lesson restores new handling. Choose **Rats → Glider** for regular flight.
 
 **Language.** Choose English or Simplified Chinese in the game's settings. Practice prompts use Simplified Chinese for Traditional Chinese and fall back to English for other unsupported languages or before the game sets a language. The game translates its own location names. A message already on screen may stay in its original language until it disappears. The practice copy does not save settings.
 

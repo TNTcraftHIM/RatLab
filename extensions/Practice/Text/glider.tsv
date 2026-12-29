@@ -4,7 +4,8 @@ folded	已收翼。下落时按住 {0} 再展开	Wings folded. Hold {0} as you f
 aim	低头钻过黄线，抬头或后拉越过青线	Dive under gold, then look up or pull back over teal.
 shelf	从高柜朝水槽跳。贴墙向前可爬墙	Jump toward the sink. Move into a wall to climb.
 again	按 T 再试厨房，按 R 回到试飞场	T for another kitchen run. R for the flight hall.
-keys	G 空投    T 厨房高柜	G Air drop    T Kitchen shelf
+keys	新手感    Y 换原手感    G 空投    T 高柜	New flight    Y Prior    G Air drop    T Shelf
+keys.classic	原手感    Y 换新手感    G 空投    T 高柜	Prior flight    Y New    G Air drop    T Shelf
 missing	厨房高柜没有可站的地方	No safe spot on the kitchen shelf.
 glide	滑翔中。向前跟随视线，松开方向保持航向	Gliding. Move forward to steer, release to coast.
 bank	正在转弯。松开方向回正机翼	Banking. Release direction to level the wings.

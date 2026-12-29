@@ -400,6 +400,8 @@ public sealed class Room : BaseUnityPlugin
                 FlightPitchCourse.Assist();
             else if (key == Key.T)
                 FlightPitchCourse.Kitchen();
+            else if (key == Key.Y)
+                FlightPitchCourse.SwitchHandling();
             return;
         }
         if (Trial != ChefTrial.None)
@@ -694,6 +696,8 @@ public sealed class Room : BaseUnityPlugin
             return;
         if (!LegacyChecks && (course == Course.Doors || variant != TaskFeatures.None || trial == ChefTrial.Portals))
             return;
+        // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
+        bool classic = dive && Dive && Movement.PracticeClassic;
         EndMap();
         if (!LegacyChecks)
         {
@@ -767,6 +771,7 @@ public sealed class Room : BaseUnityPlugin
                 if (dive)
                 {
                     Movement.PracticeDive = true;
+                    Movement.PracticeClassic = classic;
                     FlightPitchCourse.Enter();
                 }
                 else if (trial == ChefTrial.Exile)
@@ -883,6 +888,7 @@ public sealed class Room : BaseUnityPlugin
         if (Dive)
         {
             Movement.PracticeDive = false;
+            Movement.PracticeClassic = false;
             FlightPitchCourse.Clear();
         }
         switch (Trial)

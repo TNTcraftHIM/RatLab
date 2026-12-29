@@ -11,6 +11,7 @@ namespace RatLab.Practice;
 internal static class FlightPitchCourse
 {
     private const int Gold = 0xffb732, Teal = 0x31e5d0, White = 0xffefd6, Ink = 0x212e3c;
+    private const float GoldHeight = 4.75f, TealHeight = 2.80f;
     private static readonly TextTable Copy = new(typeof(FlightPitchCourse), "glider");
     private static readonly Vector3 Floor = new(40, 1, 44);
     internal static readonly Vector3 Start = Floor + Vector3.up * 6.50f;
@@ -19,7 +20,7 @@ internal static class FlightPitchCourse
     internal static GameObject Root { get; private set; }
     private static RopeVisual _paint;
     private static bool _kitchen, _started;
-    private static Vector3 _previous;
+    private static Vector3 _previous, _launch;
     private static float _low, _rise, _speed, _vertical, _refresh;
     private static int _attempted, _passed;
     internal static int Passed => _passed;
@@ -100,8 +101,8 @@ internal static class FlightPitchCourse
             for (int y = 1; y <= 8; y++)
                 _paint.Box(y == 3 ? Teal : 0x40596a, 9, y, s * 5.96f, 23.90f, .035f, .036f);
         }
-        Gate(4.50f, 3.30f, Gold, -1);
-        Gate(8.20f, 2.80f, Teal, 1);
+        Gate(4.50f, GoldHeight, Gold, -1);
+        Gate(8.20f, TealHeight, Teal, 1);
         void Gate(float x, float y, int tint, int sign)
         {
             _paint.Box(Ink, x, y - sign * .08f, 0, .10f, .16f, 3.16f);
@@ -126,6 +127,14 @@ internal static class FlightPitchCourse
             Place(Start + Vector3.right * .70f);
     }
 
+    internal static void SwitchHandling()
+    {
+        if (!Room.Dive || !Ready(Exercises.Mice[0]))
+            return;
+        Movement.PracticeClassic = !Movement.PracticeClassic;
+        Place(_launch, _kitchen);
+    }
+
     internal static void Kitchen()
     {
         if (!Ready(Exercises.Mice[0]))
@@ -143,6 +152,7 @@ internal static class FlightPitchCourse
         var rat = Exercises.Mice[0];
         var body = rat.CharacterController;
         var point = top + Vector3.up * (body.transform.position.y - body.bounds.min.y + .025f);
+        _launch = top;
         _kitchen = kitchen;
         _started = false;
         _attempted = _passed = 0;
@@ -150,6 +160,12 @@ internal static class FlightPitchCourse
         _previous = top - Floor;
         _low = _previous.y;
         Movement.ResetWing();
+        // 同一空投点或柜顶重试时，上一趟的冲刺和余量不影响对比。
+        rat.IsSprinting = false;
+        rat.SprintAmountVar.Value = 1f;
+        // 原版耗尽后另有一秒冲刺锁，传送或回满数值都不会解除。
+        AccessTools.FieldRefAccess<RatController, bool>(rat, "inSprintExhaustion") = false;
+        AccessTools.FieldRefAccess<RatController, float>(rat, "sprintExhaustionTimer") = 0f;
         rat.TeleportTo(point, Quaternion.Euler(kitchen ? 14f : 12f, kitchen ? -90f : 90f, 0));
         // 从空中重练不能沿用上一次离地时刻、落差或尚未消费的跳跃沿。
         AccessTools.FieldRefAccess<RatController, float>(rat, "timeSinceGrounded") = 0;
@@ -185,8 +201,8 @@ internal static class FlightPitchCourse
             }
             if (!_kitchen)
             {
-                Cross(1, 4.50f, 3.30f - bounds.size.y, true);
-                Cross(2, 8.20f, 2.80f, false);
+                Cross(1, 4.50f, GoldHeight - bounds.size.y, true);
+                Cross(2, 8.20f, TealHeight, false);
             }
         }
         _previous = p;
@@ -223,7 +239,7 @@ internal static class FlightPitchCourse
             goal = Copy.Prompt(_started ? "folded" : "launch", jump);
             hint = Copy[_kitchen ? "shelf" : "aim"];
         }
-        return (goal, hint, Copy["keys"]);
+        return (goal, hint, Copy[Movement.PracticeClassic ? "keys.classic" : "keys"]);
     }
 
     internal static void Clear()

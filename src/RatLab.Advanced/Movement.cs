@@ -33,6 +33,7 @@ internal static class Movement
 #if RATLAB_PRACTICE
     // 俯冲课从第一次展翼就开始模拟，方便练习惯性转向。
     internal static bool PracticeDive { get; set; }
+    internal static bool PracticeClassic { get; set; }
     internal static GliderAero Wing => _wing;
 
     internal static void ResetWing()
@@ -261,7 +262,20 @@ internal static class Movement
         var movement = rat.Movement;
         bool sprint = rat.IsSprinting && input.GetSprint();
         float dt = Time.fixedDeltaTime;
-        _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
+#if RATLAB_PRACTICE
+        if (PracticeDive && !PracticeClassic)
+        {
+            // 试飞课把推力加成折算为减阻，保留原生冲刺门槛和扣费。
+            var tuning = Tuning.Current;
+            float efficiency = 1f + (tuning.GlideSpeed + (sprint ? tuning.GlideSprint : 0)) * .01f;
+            if (sprint)
+                efficiency *= movement.SprintAcceleration / movement.AirAcceleration;
+            _wing.StepWingsuit(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, look.y,
+                movement.Gravity, dt, tuning.GlideDescentTenths * .1f, efficiency);
+        }
+        else
+#endif
+            _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
         // 控制器的实际速度以米/秒计，原版 Velocity 是位移。抵消随后一次原生推力、
         // 空气阻尼和重力，保留原版 Move、碰撞、落地和体力结算。
         float thrust = rat.IsSprinting ? movement.SprintAcceleration : movement.AirAcceleration;
