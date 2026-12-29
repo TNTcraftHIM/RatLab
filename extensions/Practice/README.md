@@ -186,7 +186,9 @@
 
 ### 报尾号
 
-按 **H → 餐厅任务 → 报尾号**，从办公室台灯旁的便签前开始。便签只印最后四位。记好后穿过厨房，从吧台尽头的啤酒箱冲刺跳上靠墙背柜，沿柜边绕过砧板找电话。够不到远排的按键就轻跳到键盘近沿。按住 **Tab** 查前六位，瞄准电话上的数字键，逐个按使用键（默认 **E**）拨完十位，开头的零也要拨。
+按 **H → 餐厅任务 → 报尾号**，从办公室台灯旁的便签前开始。记住便签上的后四位，从矮柜跳下，穿过厨房的两扇门。门只开了一条缝时，等门停稳，从把手侧斜着钻过去。出厨房右转，跳上吧台尽头的啤酒箱，冲刺跳到靠墙背柜，沿柜边绕过砧板找电话。
+
+按住 **Tab** 查前六位。瞄准电话上的数字键，逐个按使用键（默认 **E**）拨满十位，开头的零也要拨。够不到远排按键就轻跳到键盘近沿。
 
 拨到一半停顿 4 秒会清空输入。拨满十位但号码有误会触发原版电话警报。拨通即完成，练习不计星。按 **R** 换号码并回到便签前，按 **H** 换课。本课不用 **G** 或 **T** 传送，仅在练习房开放。联机电话玩法不变。
 
@@ -327,7 +329,9 @@
 
 ## English quick start
 
-**Restaurant tasks → Last Four Digits.** Start beside the note by the office lamp. Remember its last four digits and walk to the bar. Hold **Tab** for the first six. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
+**Restaurant tasks → Last Four Digits.** Remember the four digits on the note by the office lamp. Hop down and cross the kitchen. If a door opens only partway, wait for it to stop and slip through at an angle on the handle side. Turn right after the second door. Jump onto the beer crate, sprint-jump to the back cabinet and go around the cutting board.
+
+Hold **Tab** for the first six digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
 
 Double-click **进入练习房** in your separate practice copy. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
 
