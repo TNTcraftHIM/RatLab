@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f4ea">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>追猎者 · 关笼时间试算</title>
+<style>
+:root{--ink:#123c33;--text:#33564b;--paper:#f6f4ea;--card:#fffef8;--sep:#c9d6c9;--green:#22705d;--dark:#103f35;--gold:#f9c05c;--tip:#e1eddf;--rust:#813f16;--blue:#165f94;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1080px,94%);margin:0 auto;padding:19px 0 16px}
+header,.title,.intro,.options,.field,.key,.legend,.name,.line,.result,.outside,.loss,.caption,.price{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+header,.field,.line,.outside,.intro{justify-content:space-between}
+header{padding-bottom:13px;border-bottom:2px solid var(--ink)}
+h1,h2,p,fieldset{margin:0}
+h1,h2{line-height:1.3}
+h1{font-size:clamp(25px,3.2vw,35px);letter-spacing:-.03em}
+h2{font-size:18px}
+.title{gap:10px}
+.title svg{width:37px;height:37px}
+.tag{font-weight:750;background:#ffe1b7;color:var(--rust);border-radius:6px;padding:3px 9px;white-space:nowrap;font-size:13px}
+button,input{font:inherit;color:inherit}
+button,.options label{cursor:pointer;touch-action:manipulation}
+button{font-size:14px;font-weight:700;padding:7px 13px;background:transparent;border-radius:8px;border:1px solid #9db1a5}
+button:hover{background:var(--tip)}
+button:focus-visible,input:focus-visible,.options input:focus-visible+span{outline:3px solid var(--blue);outline-offset:3px}
+.intro{margin:11px 0 13px;color:var(--text)}
+.intro p{font-size:14px}
+.controls{display:grid;grid-template-columns:1.08fr repeat(3,1fr);gap:16px 22px;padding:14px 21px 15px;background:var(--card);border:1px solid var(--sep);border-radius:14px}
+fieldset{padding:0;border:0;min-width:0}
+legend,.field{display:flex;align-items:center;min-height:30px;padding:0;width:100%;font-weight:750}
+.field{gap:2px 6px}
+legend{padding:2px 0 4px}
+.options{flex-wrap:nowrap;background:#e2ebe0;border-radius:8px;padding:3px;gap:3px}
+.options label{position:relative;flex:1;min-width:0}
+.options input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.options span{display:block;text-align:center;font-weight:700;font-size:14px;padding:5px 2px;border-radius:6px;white-space:nowrap}
+.options input:checked+span{background:var(--dark);color:var(--card)}
+.numeric{font-weight:800;color:var(--green);white-space:nowrap}
+.numeric input{border:0;border-bottom:1px dashed #78a894;background:transparent;font:bold 20px/1.25 system-ui,sans-serif;width:3.1em;text-align:right;padding:0 1px;-moz-appearance:textfield;appearance:textfield}
+.numeric input:invalid{color:#9d2d21;border-bottom-color:#9d2d21}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.numeric small{font-size:14px;display:inline-block;min-width:1em;text-align:right}
+input[type=range]{width:100%;accent-color:var(--green);height:32px;margin:3px 0 0;vertical-align:middle;cursor:pointer;touch-action:pan-y}
+.hint{font-size:12px;color:var(--text)}
+.hint.end{display:flex;justify-content:space-between;gap:3px}
+.chart{margin:14px 0 12px;background:var(--card);border-radius:15px;border:1px solid var(--sep);overflow:hidden}
+.caption{background:var(--dark);color:var(--card);justify-content:space-between;padding:10px 22px}
+.caption h2{font-size:16px;letter-spacing:.02em}
+.legend{font-size:13px;gap:7px 18px}
+.key{gap:6px;white-space:nowrap}
+.key i{width:16px;height:10px;border-radius:3px;display:inline-block;background:#66b6a2}
+.key.gold i{background:var(--gold)}
+.key.cut i{height:16px;width:3px;border-radius:1px;background:var(--blue);border:1px solid white;box-sizing:content-box}
+.row{display:grid;grid-template-columns:157px minmax(0,1fr) 134px;gap:14px;align-items:center;margin:0 22px;padding:12px 0}
+.row+.row{border-top:1px dashed var(--sep)}
+.name{align-content:center;gap:3px}
+.name h2{width:100%;font-size:17px}
+.name small{color:var(--text);font-size:13px}
+.track{position:relative;height:15px;background:#edf0e8;border-radius:6px;margin:8px 0 5px}
+.track .time{height:100%;border-radius:6px;display:flex;overflow:hidden}
+.time i:first-child{background:var(--green)}
+.time i:last-child{background:repeating-linear-gradient(115deg,#fac467 0 6px,#f6b958 6px 8px);flex:1}
+.marker{position:absolute;top:-4px;bottom:-4px;display:block;width:3px;background:var(--blue);box-shadow:0 0 0 1.5px white;border-radius:1px;transform:translateX(-50%)}
+[hidden]{display:none!important}
+.price{gap:4px;font-size:13px;color:var(--blue);line-height:1.35}
+.price b{font-weight:750;white-space:nowrap}
+.zero{font-size:13px;color:var(--text)}
+.zero b{color:var(--ink)}
+.result{display:grid;text-align:right;gap:0;line-height:1.25}
+.result b{font-size:clamp(21px,2.5vw,27px);font-weight:800;color:var(--ink);white-space:nowrap}
+.result small{font-size:13px;color:var(--text);margin-top:3px}
+.outside{background:var(--tip);padding:13px 19px;border-radius:12px;gap:5px 16px}
+.loss{gap:7px 15px}
+.loss b{font-size:18px}
+.loss strong{font-weight:800;font-size:21px;white-space:nowrap}
+.loss small{font-size:14px}
+.outside p{font-size:14px;color:var(--text)}
+.notes{font-size:13px;color:var(--text);padding:10px 3px 0}
+.notes p+p{margin-top:2px}
+.notes b{color:var(--ink)}
+noscript p{padding:10px;background:#ffe1b7;color:var(--rust)}
+@media(max-width:920px){
+  main{padding-top:14px}
+  .controls{grid-template-columns:1fr 1fr;gap:10px 25px}
+  .row{grid-template-columns:128px minmax(0,1fr) 116px;gap:10px}
+  .name h2{font-size:16px}
+}
+@media(max-width:660px){
+  main{width:calc(100% - 28px);padding-top:12px}
+  header{padding-bottom:9px;gap:7px}
+  .title{gap:5px}
+  .title svg{width:26px;height:26px}
+  .title h1{font-size:clamp(19px,4vw,25px)}
+  .tag{font-size:12px;padding:2px 6px}
+  .intro{margin:8px 0}
+  .intro p{font-size:13px}
+  button{font-size:13px;padding:6px 9px}
+  .controls{padding:10px 14px;gap:8px 18px}
+  legend,.field{font-size:14px}
+  .numeric input{font-size:18px;width:2.5em}
+  .chart{margin:10px 0}
+  .caption{padding:10px 14px;gap:5px}
+  .caption h2{font-size:15px}
+  .legend{font-size:12px;gap:6px 13px}
+  .row{grid-template-columns:minmax(0,1fr) auto;margin:0 14px;gap:2px 7px;padding:10px 0}
+  .name{gap:2px 8px}
+  .name h2{width:auto;font-size:16px}
+  .name small{font-size:12px}
+  .result{grid-column:2;grid-row:1;display:flex;gap:5px;align-items:baseline;flex-direction:row-reverse}
+  .result b{font-size:20px}
+  .result small{font-size:12px;margin:0}
+  .bar{grid-column:1/-1}
+  .track{height:12px;margin-top:5px}
+  .price,.zero{font-size:13px}
+  .line{gap:2px 5px}
+  .outside{padding:10px 14px}
+  .loss{gap:3px 10px}
+  .loss b{font-size:15px}
+  .loss strong{font-size:19px}
+  .loss small,.outside p{font-size:13px}
+}
+@media(max-width:455px){
+  .title svg{display:none}
+  .title h1{font-size:19px}
+  .title .tag{font-size:12px}
+  .title .tag span{display:none}
+  .controls{gap:6px 14px;padding:9px 10px}
+  legend,.field{font-size:13px;min-height:27px}
+  .numeric input{font-size:17px;width:2.1em}
+  .numeric small{font-size:12px}
+  .options span{font-size:13px;padding:5px 1px}
+  .hint{font-size:11px}
+  input[type=range]{margin-top:1px;height:29px}
+  .caption{padding:8px 12px}
+  .caption h2{font-size:14px}
+  .legend{gap:5px 11px}
+  .row{margin:0 12px;padding:8px 0}
+  .name h2{font-size:15px}
+  .name small{font-size:12px}
+  .result small{font-size:12px}
+  .result b{font-size:18px}
+  .price,.zero{font-size:12px}
+  .line{gap:2px 7px}
+  .loss{gap:2px 7px}
+  .loss b{font-size:14px}
+  .loss strong{font-size:17px}
+  .notes{font-size:12px;padding-top:8px}
+}
+@media(max-width:370px){
+  .title h1{font-size:17px}
+  main{width:calc(100% - 20px)}
+  button{padding:5px 7px;font-size:12px}
+  .controls{gap:6px 12px}
+  .field{gap:3px}
+  .tag{padding-inline:5px}
+  .name{gap:2px 4px}
+  .row{margin-inline:10px}
+  .loss b{font-size:13px}
+  .loss strong{font-size:16px}
+  .outside{padding:9px 10px}
+}
+@media(max-width:660px) and (max-height:760px){
+  main{padding-block:7px}
+  header{padding-bottom:5px}
+  .chart,.intro{margin-block:6px}
+  .row{padding:6px 0}
+  .caption{padding-block:6px;gap:3px}
+  .caption h2{font-size:13px}
+  .outside{gap:2px 10px}
+  .controls{gap:3px 11px;padding-block:6px}
+  input[type=range]{margin:0;height:26px}
+  .notes{line-height:1.45}
+}
+@media(max-width:345px) and (max-height:720px){
+  .controls .hint{display:none}
+  .controls #amount-label::after{content:" 含自己";font-size:10px;font-weight:400}
+  .field{gap:0}
+  .numeric input{width:1.9em}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="title">
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 40V21a16 16 0 0 1 32 0v19M5 41h38M7 20h34M15 40V20M24 20v20M33 20v20"/>
+        <path d="M5 42h38" stroke="#e0a744" stroke-width="4"/>
+        <circle cx="24" cy="13" r="3" fill="currentColor" stroke="none"/>
+      </svg>
+      <h1>追猎者 · 关笼时间试算</h1>
+      <span class="tag"><span>笼内加耗</span>提案</span>
+    </div>
+    <button id="reset" type="button">恢复示例</button>
+  </header>
+  <div class="intro">
+    <p>现版笼内正常消耗。提案常驻加耗，追猎时不重复扣。</p>
+  </div>
+  <noscript><style>.controls,#reset{display:none!important}</style><p>静态示例按满条 240 秒、入笼剩 20%、笼内 3 只、每只加耗 15% 计算。</p></noscript>
+  <div class="controls" role="group" aria-label="试算条件">
+    <fieldset>
+      <legend>满条耗时</legend>
+      <div class="options">
+        <label><input name="full" type="radio" value="240" checked><span>240 秒</span></label>
+        <label><input name="full" type="radio" value="280"><span>280 秒</span></label>
+      </div>
+      <div class="hint">按本局房规选择</div>
+    </fieldset>
+    <div>
+      <div class="field"><label for="h">入笼饱食度</label><span class="numeric"><input id="h" type="number" inputmode="numeric" min="1" max="100" step="1" value="20" aria-label="入笼剩余饱食百分比"><small>%</small></span></div>
+      <input id="h-range" type="range" min="1" max="100" value="20" aria-label="调整入笼饱食度">
+      <div class="hint end"><span>1%</span><span>100%</span></div>
+    </div>
+    <div>
+      <div class="field"><label for="k" id="amount-label">笼内活鼠</label><span class="numeric"><input id="k" type="number" inputmode="numeric" min="1" max="30" step="1" value="3" aria-label="笼内活鼠数，含本人"><small>只</small></span></div>
+      <input id="k-range" type="range" min="1" max="30" value="3" aria-label="调整笼内活鼠数">
+      <div class="hint end"><span>1 只</span><span>含本人</span><span>30 只</span></div>
+    </div>
+    <div>
+      <div class="field"><label for="p">每只加耗</label><span class="numeric"><input id="p" type="number" inputmode="numeric" min="0" max="20" step="1" value="15" aria-label="每只活鼠增加的消耗百分比"><small>%</small></span></div>
+      <input id="p-range" type="range" min="0" max="20" value="15" aria-label="调整每只加耗">
+      <div class="hint end"><span>0%</span><span>20%</span></div>
+    </div>
+  </div>
+  <section class="chart" aria-labelledby="charttitle" aria-live="polite" aria-atomic="true">
+    <div class="caption">
+      <h2 id="charttitle">从入笼开始计时</h2>
+      <div class="legend" aria-label="时间线图例">
+        <span class="key"><i></i>消耗饱食</span>
+        <span class="key gold"><i></i>空腹 30 秒</span>
+        <span class="key cut"><i></i>换位截止</span>
+      </div>
+    </div>
+    <div class="row" id="now">
+      <div class="name"><h2>现在</h2><small>笼内 +0%</small></div>
+      <div class="bar">
+        <div class="track" aria-hidden="true"><div class="time" style="width:100%"><i style="width:61.53846%"></i><i></i></div><i class="marker" style="left:15.38462%"></i></div>
+        <div class="line"><span class="price">换位截止 <b>12 秒</b></span><span class="zero"><b>48 秒</b> 归零</span></div>
+      </div>
+      <div class="result"><b>78 秒</b><small>饿死</small></div>
+    </div>
+    <div class="row" id="flat">
+      <div class="name"><h2>固定一档</h2><small>笼内 +15%</small></div>
+      <div class="bar">
+        <div class="track" aria-hidden="true"><div class="time" style="width:91.97324%"><i style="width:58.18182%"></i><i></i></div><i class="marker" style="left:13.37793%"></i></div>
+        <div class="line"><span class="price">换位截止 <b>10.43 秒</b></span><span class="zero"><b>41.74 秒</b> 归零</span></div>
+      </div>
+      <div class="result"><b>71.74 秒</b><small>饿死</small></div>
+    </div>
+    <div class="row" id="stack">
+      <div class="name"><h2>按只数叠加</h2><small>笼内 +45%</small></div>
+      <div class="bar">
+        <div class="track" aria-hidden="true"><div class="time" style="width:80.90186%"><i style="width:52.45902%"></i><i></i></div><i class="marker" style="left:10.61008%"></i></div>
+        <div class="line"><span class="price">换位截止 <b>8.28 秒</b></span><span class="zero"><b>33.1 秒</b> 归零</span></div>
+      </div>
+      <div class="result"><b>63.1 秒</b><small>饿死</small></div>
+    </div>
+  </section>
+  <div class="outside" role="status" aria-atomic="true">
+    <div class="loss"><b>死一只后，笼外加耗</b><strong id="change">+45% → +30%</strong></div>
+    <p id="reason">笼内 3 只变 2 只，少 15 个百分点。仅追猎时生效。</p>
+  </div>
+  <div class="notes">
+    <p><b>魔术师换位</b>　默认剩 15% 仍付得起，只看饱食。</p>
+    <p><b>试算前提</b>　还有鼠在外。饿死前不变档、不补食、不用技能。最多叠 3 档，归零后再过 30 秒饿死。</p>
+  </div>
+</main>
+<script>
+(()=>{
+  "use strict";
+  const get=id=>document.getElementById(id);
+  const controls=["h","k","p"];
+  const rows=["now","flat","stack"];
+  const seconds=t=>Number(t.toFixed(2))+" 秒";
+  const number=id=>Number(get(id+"-range").value);
+  const full=()=>Number(document.querySelector('input[name="full"]:checked').value);
+  function refresh(){
+    const H=full(),h=number("h"),k=number("k"),p=number("p");
+    const outside=p*Math.min(k,3),later=p*Math.min(k-1,3);
+    const span=H*h/100+30;
+    const rates=[0,p,outside];
+    for(const [i,name] of rows.entries()){
+      const row=get(name),q=s=>row.querySelector(s);
+      const rate=rates[i];
+      const empty=H*h/(100+rate),death=empty+30,deadline=H*(h-15)/(100+rate);
+      q(".name small").textContent="笼内 +"+rate+"%";
+      q(".time").style.width=death/span*100+"%";
+      q(".time i").style.width=empty/death*100+"%";
+      const marker=q(".marker");
+      marker.hidden=h<15;
+      marker.style.left=Math.max(0,deadline/span*100)+"%";
+      q(".price").firstChild.nodeValue=h<15?"换位 ":"换位截止 ";
+      q(".price b").textContent=h<15?"入笼时已不足":h===15?"仅入笼时":seconds(deadline);
+      q(".zero b").textContent=seconds(empty);
+      q(".result b").textContent=seconds(death);
+    }
+    get("change").textContent="+"+outside+"% → +"+later+"%";
+    const why=outside>later?"少 "+(outside-later)+" 个百分点":p===0?"每只加耗为零":"仍按 3 只计";
+    get("reason").textContent="笼内 "+k+" 只变 "+(k-1)+" 只，"+why+"。仅追猎时生效。";
+  }
+  for(const id of controls){
+    const field=get(id),slider=get(id+"-range");
+    slider.oninput=()=>{field.value=slider.value;refresh();};
+    field.oninput=()=>{if(field.value!==""&&field.validity.valid){slider.value=field.value;refresh();}};
+    function commit(){
+      if(field.value!==""&&Number.isFinite(field.valueAsNumber))slider.value=String(Math.round(field.valueAsNumber));
+      field.value=slider.value;refresh();
+    }
+    field.onchange=field.onblur=commit;
+    field.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();commit();field.select();}};
+  }
+  for(const option of document.querySelectorAll('[name="full"]'))option.onchange=refresh;
+  get("reset").onclick=()=>{
+    document.querySelector('[name="full"][value="240"]').checked=true;
+    for(const id of controls)get(id).value=get(id+"-range").value=get(id).defaultValue;
+    refresh();
+  };
+  refresh();
+})();
+</script>
+</body>
+</html>

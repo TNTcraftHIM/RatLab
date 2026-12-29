@@ -11,11 +11,13 @@
 
 ## 当前工作的归属
 
+- [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)、[脚印分析](research/track-design.md)和[放逐](research/banishment.md)是独立的设计对照，均未在当前联机包启用。
+
 - [职业与大房复盘](research/party-v25/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。[吧台尾酒](research/last-call.md)记录在原任务中增加另一种做法的代价和反例。独立三维几何的试验在[后续关卡研究](research/routes-v23.md#外部几何的下一步)中说明。
 
 - [项目状态](status.md)索引当前里程碑和证据。源码里的运行规则回答程序此刻会做什么。[待办](todo.md)只记录尚需决定或完成的事情。旧对话可以补充动机。
 - [能力目录](../guide/data/abilities.json)记录意图、原子操作、源码定位、结果分支和动作条件。[结果类型表](../guide/data/effects.json)记录共享点值与判据。[计分函数](../guide/score.js)供工作台、导出和测试共用。[玩家条目](../guide/data/ideas.json)负责解释动作和反制。自动分配的实际约束由 [JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs)执行。
-- [验证记录](verification.md)给出环境、证据与缺口。[对局计划](playtest.md)和[平衡试验空表](balance-trials.csv)描述如何收集下一批证据。
+- [验证记录](verification.md)给出环境、证据与缺口。[对局计划](playtest.md)和[平衡试验空表](balance-trials.csv)描述如何收集下一批证据。[教学例表](research/cage-example.csv)只用于演算，全部是假设数据。
 - [Agent 工程依据](research/agent-engineering.md)和[玩法方法依据](research/game-design.md)保留原始文献、时效和适用范围。[动作时序案例](research/ability-timing.md)和[中文提示研究](research/game-copy.md)记录引用边界。游戏接口与工具的官方链接见[参考资料](references.md)。
 - [餐厅研究](research/restaurant.md)和[离线交互图](research/restaurant-lab.html)保留本次取样和待检验的变体。用实际 ZIP 复测[双端重连](../tests/RatLab.LocalPair/README.md)、[三端伪装与策反](../tests/RatLab.LocalTrio/README.md)和[三端挣扎与押送](../tests/RatLab.RushTrio/README.md)。
 - [地图玩法、编辑与选点](../extensions/RatLab.Rooms/README.md)说明原版餐厅扩建、桌间隔断、两种独立挑战、房主自带图和单机试跑的路径。[点位复核](slot-review.md)记录机关、门洞和绕行路线的检查方法。联机交换与回退见[地图协议](protocol.md#地图扩展联机)。[地图分享研究](research/room-sharing.md)记录早期方案与两张外置图的实测。

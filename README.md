@@ -6,7 +6,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v25 内部候选，插件 0
 
 [第一局怎么开](docs/first-night.md) · [中文对抗手册](docs/design.md) · [地图手册](extensions/RatLab.Rooms/README.md) · [English quick start](docs/install.en.md) · [翻译与词表](docs/localization.md)
 
-下文说明当前房规和本地打包产物。v24 的本机实测单独保存在[验证记录](docs/verification.md#v24-加载中断与单人任务)。v25 的跨电脑 Steam 联机和大房平衡仍待验证。
+实测范围见 [v25 r9 重抓与单人练习](docs/verification.md#v25-r9-重抓与单人练习)、[v25 首轮联机对照](docs/verification.md#v25-首轮联机与练习对照)和 [v24 历史记录](docs/verification.md#v24-加载中断与单人任务)。v25 已测同机隔离副本，跨电脑 Steam 联机和大房平衡仍待验证。
 
 ## 怎么装
 
