@@ -1,6 +1,6 @@
 # 用 Tiled 画一张自定义挑战地图
 
-在 Rat Lab v28 的第三级整图挑战中，你可以用 6 × 4 格重新安排八个房区。**自定义地图挑战**供 2–4 人游玩，含一名真人厨师。两项任务是敲响服务铃和让厨房水槽溢水。
+在 Rat Lab 的**自定义地图挑战**中，你可以用 6 × 4 格重新安排八个房区。挑战供 2–4 人游玩，含一名真人厨师。两项任务是连续敲响服务铃和让厨房水槽溢水。
 
 试着用一个鼠洞改变追逐路线。用 Tiled 打开[折返廊](Switchback.tmj)，在 Holes 层删除 B2 和 C2 之间的点 (192, 144)，另存副本。把原图和副本依次导入[离线编辑器](../room-editor.html)，点「试守」，目标选服务铃，守门选 D1–E1。无人守门时，两张图都只要 6 步。这个门被守住后，原图仍需 6 步，封洞的副本要走 8 步。
 
@@ -14,12 +14,12 @@
 
 | 用途 | 谁放文件 | 相对路径 |
 | --- | --- | --- |
-| 单人试图 | 在“本机练习”里右击“自制地图”，打开文件所在的位置。在练习副本里放图 | `Layouts/Practice.room` |
+| 单人试图 | 在独立练习副本里放图，从该副本的 `Rat Game.exe` 所在目录算起 | `Layouts/Practice.room` |
 | 组队带图 | 只有房主把本局要用的一张图放进联机游戏目录。目录不存在时可以新建 | `BepInEx/config/RatLab/Layouts/Practice.room` |
 
-**单人试图**时，双击“自制地图”启动，或在普通练习课按反斜杠键重新读图。按 R 重练当前图，按 G 回随机图。
+**单人试图**时，双击“进入练习房”，在“扩建与拼房”第二页选“自制地图”。替换图纸后，按 **H** 打开菜单，再选一次“自制地图”读图。按 **R** 重练已载入的地图，按 **G** 换随机图。
 
-**组队**时，全员使用同一份 v28 六插件包，地图频道为 `ratlab.rooms.7.0.0.28`。房主选择原餐厅对抗，按以下步骤开局。
+**组队**时，全员安装同一份完整包。房主选择原版餐厅对抗，在大厅按 **F8 → 模组状态**，逐人核对六个插件的版本。
 
 1. 在大厅按 **F8 → 地图与房间 → 对局类型**，选“自定义地图挑战”。
 2. 将“拼房地图”设为“房主自带图”。客机无需复制文件或重复选图。房主每局开始时读一次，替换文件在下一局生效。
@@ -67,9 +67,11 @@
 
 Open one of the five .tmj examples in Tiled. Set fine grid divisions to 2 and enable View → Snapping → Snap to Fine Grid. In Switchback, delete the point at (192, 144) on the Holes layer. Save a copy as .tmj. Open the [offline editor](../room-editor.html), click **导入地图** to import, then choose **试守**. With D1–E1 guarded, the shortest run to the bell now takes eight moves instead of six.
 
-Click **导出 Practice.room** to download the game file. Keep a backup of your current map. Place the file at Layouts/Practice.room under the solo practice root. Press backslash in practice to load it. Press R to restart or G for a random layout. **导出 Tiled .tmj** creates an editable template from any valid .room file.
+Click **导出 Practice.room** to download the game file. Keep a backup of your current map. **导出 Tiled .tmj** creates an editable template from any valid .room file.
 
-For multiplayer, only the host puts a file at `BepInEx/config/RatLab/Layouts/Practice.room` under the multiplayer game root. Everyone needs the same six v28 plugins with map channel `ratlab.rooms.7.0.0.28`. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, press **F8** and open **Maps & Rooms**. Set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Guests need no map file. Replacing the file takes effect next round.
+**Solo practice.** Save the map as `Layouts/Practice.room` in the separate practice copy. Start **进入练习房** and choose **Your map** on page two of **Extra rooms & maps**. After replacing the file, press **H** and select **Your map** again. Press **R** to restart the loaded map or **G** for a random layout.
+
+**Multiplayer.** Everyone installs the same full package. Only the host needs to save the file at `BepInEx/config/RatLab/Layouts/Practice.room` in the multiplayer game folder. Choose Restaurant Versus for 2–4 players, including one human chef. In the lobby, open **F8 → Mod status** and check all six plugin versions for each player. Under **Maps & Rooms**, set **Match type** to **Custom map challenge** and **Room map** to **Host drawing**. Replacing the file takes effect next round.
 
 **Versus Roles** and **Vanilla Task Enhancements** pause automatically during the challenge. Returning to the restaurant restores your settings. If the file is missing or invalid, or a player fails to confirm the map, the round uses the original restaurant and its saved settings.
 

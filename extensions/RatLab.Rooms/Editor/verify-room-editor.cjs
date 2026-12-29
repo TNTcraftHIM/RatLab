@@ -220,7 +220,16 @@ const examplesToCheck = [
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
-assert.match(html,/ratlab\.rooms\.7\.0\.0\.33/);
+// 编辑器和工坊可以跨版本使用。只检查玩家指引，保留 Tiled 与 .room 的格式版本。
+for (const file of ["room-editor.html","Tiled/README.md","Workshop/start.html.in","Workshop/start.txt",
+                    "Workshop/tiled.txt","Workshop/twin.html.in"]) {
+  const copy = file==="room-editor.html" ? html : fs.readFileSync(path.join(__dirname,file),"utf8");
+  assert.doesNotMatch(copy,/Rat Lab\s+(?:\/\s*)?v\d+|v\d+(?:\.\d+)*\s*(?:六插件包|plugins|原餐厅对抗|Restaurant Versus)|ratlab\.rooms\.\d+/i,
+    file+" 不应写死包版本或地图频道");
+  assert.doesNotMatch(copy,/双击“自制地图”|按反斜杠键|press backslash/i,file+" 应从练习菜单选自制地图");
+}
+assert.match(html,/同一份[^。<]*完整包/);
+assert.match(html,/模组状态[^。<]*六个插件/);
 assert.match(html,/扩建与拼房 → 自制地图/);
 for (const term of ["职业与任务","职业对抗","原版任务增强","地图与房间","对局类型","自定义地图挑战","拼房地图","房主自带图"])
   assert.ok(html.includes(term),"房主带图说明缺少菜单项 "+term);

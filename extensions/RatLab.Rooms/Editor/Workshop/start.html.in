@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>自定义地图挑战 · Rat Lab v28 地图工坊</title>
+<title>自定义地图挑战 · Rat Lab 地图工坊</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
@@ -76,11 +76,11 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="menu"><div class="eyebrow">RAT LAB　/　V26　/　离线地图工坊</div>
+  <div class="menu"><div class="eyebrow">RAT LAB　/　离线地图工坊</div>
     <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
   </div>
   <div class="row"><div><h1>自定义地图挑战</h1>
-    <p>第三级整图玩法，2–4 人。画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。</p></div>
+    <p>为 2–4 人画一张 6 × 4 的地图，试守一扇门，看看鼠怎样绕去敲铃和开水阀。</p></div>
     <a class="btn start" href="room-editor.html">打开编辑器　↗</a>
   </div>
 </div></header>
@@ -100,7 +100,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <h3>和朋友玩　·　2–4 人</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
-        <li>全员使用同一份 v28 六插件包，地图频道为 <code>ratlab.rooms.7.0.0.28</code>。房主选择原餐厅对抗，人数含一名真人厨师。</li>
+        <li>全员安装同一份完整包。房主选择原版餐厅对抗，人数含一名真人厨师。在大厅按 <kbd>F8</kbd> →“模组状态”，逐人核对六个插件的版本。</li>
         <li>房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
         <li>在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“对局类型”选<strong>自定义地图挑战</strong>，“拼房地图”选<strong>房主自带图</strong>。</li>
         <li>照常开局。进入挑战后，本局暂停“职业对抗”和“原版任务增强”。切回餐厅后沿用原设置。</li>
@@ -110,9 +110,9 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <h3>自己试跑　·　用单人练习副本</h3>
       <code class="path">Layouts/Practice.room</code>
       <ol>
-        <li>右击“本机练习”文件夹里的“自制地图”快捷方式，选“打开文件所在的位置”。也可在“属性 → 快捷方式”中打开文件位置。</li>
         <li>找到练习副本内与 <code>Rat Game.exe</code> 同级的 <code>Layouts</code>。替换这里的 <code>Practice.room</code>。本工坊中的同名目录存放样例。</li>
-        <li>双击“自制地图”启动。已经在普通练习课里时，按 <kbd>\</kbd> 读图。改完后重新导出并替换文件，再按一次即可。</li>
+        <li>双击“进入练习房”，在“扩建与拼房”第二页选<strong>自制地图</strong>。</li>
+        <li>改图后重新导出并替换文件，按 <kbd>H</kbd> 打开菜单，再选一次“自制地图”读图。</li>
         <li>按住 <kbd>Tab</kbd> 放大地图，<kbd>R</kbd> 重练，<kbd>V</kbd> 切换鼠厨，<kbd>G</kbd> 回随机图。</li>
       </ol>
     </section>

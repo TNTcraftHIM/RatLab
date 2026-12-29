@@ -725,6 +725,12 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f'共用本人 {values["FighterCd"]} 秒冷却', fighter["job"]["effect"])
         self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
 
+    def test_player_guides_identify_plugins_without_deriving_a_wire_channel(self):
+        for source in ("card.html", "template.html", "balance.html"):
+            with self.subTest(source=source):
+                text = (budget.HERE / source).read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"ratlab\.(advanced|rooms|lobby)\.[^\s<]*__(PLUGIN_)?VERSION__")
+
     def test_setting_paths_match_the_64_independently_tested_game_bindings(self):
         root = budget.HERE.parent
         probe = (root / "tests/RatLab.Smoke/PanelSettingsScenarios.cs").read_text(encoding="utf-8")
