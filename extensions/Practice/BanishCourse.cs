@@ -8,11 +8,11 @@ internal static class BanishCourse
     internal static readonly Vector3 Spawn = new(48, 2, 44);
     private const float Drop = .32f, Radius = RopeRound.Radius;
     private const float Half = 1.05f, Rail = 1.21f, Edge = -RopeRound.Step * (RopeRound.Limit - .5f);
-    private const float Front = RopeRound.Front + .32f;
+    private const float Front = RopeRound.Front + .32f, Crossbar = 2f;
     private const int Iron = 0x302838, Steel = 0x635669, Brass = 0xe39d46, Twine = 0x59d7c8;
     internal static float LavaY => Spawn.y - Drop;
     private static GameObject _root;
-    private static Transform _rope, _shadow, _cords, _arms;
+    private static Transform _rope, _shadow, _cords, _arms, _upper, _upperCords;
     private static RopeVisual _art;
     private static readonly GameObject[] Lamps = new GameObject[RopeRound.Limit];
 
@@ -33,8 +33,8 @@ internal static class BanishCourse
             _art.Lava(.006f - Drop);
             _art.Bake("Lava").position = Spawn;
             Frame();
-            Deck();
-            Cable();
+            Deck(game.Gap);
+            Cable(game.Gap);
             Draw(game);
             _root.SetActive(true);
             Physics.SyncTransforms();
@@ -56,7 +56,7 @@ internal static class BanishCourse
         _art?.Clear();
         _art = null;
         _root = null;
-        _rope = _shadow = _cords = _arms = null;
+        _rope = _shadow = _cords = _arms = _upper = _upperCords = null;
         System.Array.Clear(Lamps, 0, Lamps.Length);
     }
 
@@ -66,9 +66,17 @@ internal static class BanishCourse
         float axis = game.Top - Radius;
         _rope.position = point + Vector3.up * axis;
         _shadow.position = point + Vector3.up * (.024f - (game.RopeZ < Edge ? Drop : 0));
-        // 同一根绳只调轴高。垂线齐到实际判定下沿，下方的空隙正是能站鼠的净高。
-        _arms.localScale = new Vector3(1, axis, 1);
+        // 用绳子朝向开口的内沿对齐判定。两根绳共用一个滑架，始终在同一个平面上扫过。
         _cords.localScale = new Vector3(1, axis - game.Bottom, 1);
+        if (game.Gap)
+        {
+            float upperAxis = game.Ceiling + Radius;
+            _upper.localPosition = Vector3.up * (upperAxis - axis);
+            _arms.localPosition = _upperCords.localPosition = Vector3.up * (Crossbar - axis);
+            _upperCords.localScale = new Vector3(1, Crossbar - upperAxis, 1);
+        }
+        else
+            _arms.localScale = new Vector3(1, axis, 1);
         bool visible = game.RopeZ > RopeRound.Back;
         Show(_rope.gameObject, visible);
         Show(_shadow.gameObject, visible);
@@ -82,7 +90,7 @@ internal static class BanishCourse
         }
     }
 
-    private static void Cable()
+    private static void Cable(bool gap)
     {
         _rope = new GameObject("RatLab · Rope").transform;
         _rope.SetParent(_root.transform, false);
@@ -91,10 +99,15 @@ internal static class BanishCourse
             _art.Box(Iron, s * Rail, -.5f, 0, .135f, 1, .14f);
             _art.Box(Brass, s * Rail, -.5f, -.07f, .035f, .9f, .012f);
         }
+        if (gap)
+            _art.Box(Steel, 0, 0, 0, Rail * 2 + .14f, .028f, .14f);
         _arms = _art.Bake("Rail arms");
         _arms.SetParent(_rope, false);
+        if (gap)
+            _arms.localScale = new Vector3(1, Crossbar, 1);
         _art.Braid(Rail, Twine);
-        _art.Bake("Braid").SetParent(_rope, false);
+        var braid = _art.Bake("Braid");
+        braid.SetParent(_rope, false);
         // 正中留出准星，两线净距小于鼠的宽度。
         for (int i = -6; i < 6; i++)
             _art.Box(Twine, (i + .5f) * .18f, -.5f, 0, .016f, 1, .016f);
@@ -108,12 +121,19 @@ internal static class BanishCourse
             _art.Reel(Twine, x, .065f, .126f);
             _art.Reel(Brass, s * (Rail - .15f), .085f, .064f);
         }
-        _art.Bake("Spools").SetParent(_rope, false);
+        var spools = _art.Bake("Spools");
+        spools.SetParent(_rope, false);
+        if (gap)
+        {
+            _upper = RopeVisual.Copy(braid, "Upper braid", _rope);
+            RopeVisual.Copy(spools, "Upper spools", _upper);
+            _upperCords = RopeVisual.Copy(_cords, "Upper cords", _rope);
+        }
         _art.Panel(0x1e1822, Vector3.zero, Vector3.forward * .075f, Vector3.right * (2 * Half));
         _shadow = _art.Bake("Rope shadow");
     }
 
-    private static void Deck()
+    private static void Deck(bool gap)
     {
         float mid = (Edge + Front) * .5f;
         for (int s = -1; s <= 1; s += 2)
@@ -134,7 +154,12 @@ internal static class BanishCourse
         for (int i = 0; i < Lamps.Length; i++)
             for (int s = -1; s <= 1; s += 2)
                 _art.Box(Iron, s * .69f, .004f, -i * RopeRound.Step, .56f, .008f, .21f);
+        // 跳缝的上绳从炉口掠过，把剩余机会灯移到轨道外侧。
+        if (gap)
+            for (int s = -1; s <= 1; s += 2)
+                _art.Box(Iron, s * 1.74f, 1.62f, Front - .06f, .68f, .21f, .13f);
         _art.Bake("Takeoff").position = Spawn;
+        float firstLamp = gap ? 1.60f : .55f;
         for (int i = 0; i < Lamps.Length; i++)
         {
             int color = i switch { 0 => 0x9be493, 1 => 0xffbe4c, _ => 0xff6841 };
@@ -142,7 +167,7 @@ internal static class BanishCourse
                 for (int n = 0; n < Lamps.Length - i; n++)
                     _art.Box(color, s * (.53f + n * .16f), .013f, -i * RopeRound.Step, .11f, .01f, .12f);
             for (int s = -1; s <= 1; s += 2)
-                _art.Box(color, s * (.55f + .14f * i), 1.62f, Front - .14f, .085f, .12f, .018f);
+                _art.Box(color, s * (firstLamp + .14f * i), 1.62f, Front - .14f, .085f, .12f, .018f);
             var lamp = _art.Bake("Safety lights");
             lamp.position = Spawn;
             Lamps[i] = lamp.gameObject;

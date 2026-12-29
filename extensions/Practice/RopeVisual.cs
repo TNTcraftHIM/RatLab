@@ -25,6 +25,23 @@ internal sealed class RopeVisual
             Object.Destroy(mesh);
     }
 
+    // 两边界共享网格和材质，逐槽沿用渲染器的实例色。清场时只销毁一次网格。
+    internal static Transform Copy(Transform source, string name, Transform parent)
+    {
+        var copy = Object.Instantiate(source, parent, false);
+        copy.name = name;
+        var from = source.GetComponent<MeshRenderer>();
+        var to = copy.GetComponent<MeshRenderer>();
+        var paint = new MaterialPropertyBlock();
+        int count = source.GetComponent<MeshFilter>().sharedMesh.subMeshCount;
+        for (int i = 0; i < count; i++)
+        {
+            from.GetPropertyBlock(paint, i);
+            to.SetPropertyBlock(paint, i);
+        }
+        return copy;
+    }
+
     internal Transform Bake(string name)
     {
         var mesh = new Mesh { name = name };

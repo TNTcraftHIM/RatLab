@@ -53,10 +53,10 @@
 | --- | --- |
 | 枪手 · 单人试射 | 你扮演厨师，瞄准移动的电脑陪练，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
 | 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
-| 放逐 · 熔岩跳绳 | 绳子颜色相同，看离地高度决定怎么过。轻点跳跃键小跳，按住跳得更高，也可以站着不动。撑过 15 根就赢，每绊一次退一步，第三次就掉进熔岩 |
+| 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。按 **Y** 或在 **H** 菜单点「改练跳缝」，从两根同色绳之间穿过。再按 **Y** 切回跳绳 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
 
-随机放逐中，换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
+随机放逐抽到跳绳时只练单绳。换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
 **试 v29 的职业操作**
 
@@ -69,11 +69,13 @@
 <details>
 <summary>跳绳难度、跟按节奏和回场规则</summary>
 
-**跳绳**默认加速，按 **T** 依次切到极限、普通、加速。三档都用同一种绳子，越扫越快。每局开头只提示一次按法，第一根绳扫过后提示消失。
+**跳绳和跳缝**都要撑过 15 轮。跳缝时，跳得太高或太低都会碰绳。每碰一次退一步，第三次掉进熔岩。第一轮过后，操作提示消失。
+
+默认加速，按 **T** 依次切到极限、普通、加速。**T** 和 **R** 都保留跳绳或跳缝模式。
 
 **跟按**依次跟上 4、6、8 拍。第一组每拍有 1.25 秒，下一组缩到 0.9 秒，最后只有 0.65 秒。漏拍重试当前方向，按错退一拍，剩下的方向重新出题。第一拍按错就从第一拍换题。记单和跟按都要松开方向再按下一次。
 
-两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**跳绳每错一次立即扣 20 点饱食度**，练习从 65% 起步，依次变为 45%、25%、5%。过关保留剩余饱食度，G 放弃补扣到三次，R 或 T 重练不罚。记单仍是通关吃饱、超时扣 35 点。两课的饱食度都能扣到 0%，归零后沿用原版 30 秒饥饿计时。
+两种放逐最多 30 秒。餐厅原地留下无碰撞的半透明鼠影。**跳绳和跳缝每错一次立即扣 20 点饱食度**，练习从 65% 起步，依次变为 45%、25%、5%。过关保留剩余饱食度，G 放弃补扣到三次，按 R、T 或 Y 重新开始不罚。记单仍是通关吃饱、超时扣 35 点。两课的饱食度都能扣到 0%，归零后沿用原版 30 秒饥饿计时。
 
 </details>
 
@@ -292,7 +294,7 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 - In the menu, use Left / Right for categories, Up / Down for lessons and Page Up / Page Down for pages. Press Enter to start or Esc to resume. A controller can navigate an open menu using the D-pad or left stick, shoulder buttons and bottom face button.
 - Gunslinger in this menu is a solo drill against a computer-controlled rat. The practice copy runs muted on display 2. It does not host a Steam lobby or save progress.
 
-**New modes → Random exile.** Lava Jump Rope and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
+**New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
 **Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
 
@@ -310,11 +312,11 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <summary>Tips for individual lessons</summary>
 
 - **Gunslinger · Solo range** Aim at the computer-controlled rat and left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
-- **Lava Jump Rope** Survive 15 ropes in first person. All ropes share one color. Judge each rope by its height. Tap jump to hop, hold to jump higher, or stand still. The jump tip disappears after the first sweep. **T** cycles from Fast to Extreme to Normal and back. Ropes speed up as you play. Each hit pushes you back a step. A third hit knocks you into the lava.
+- **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
 
-Both Exile trials allow up to 30 seconds. A translucent rat stays at your starting spot. In Lava Jump Rope each hit immediately costs 20 hunger points. You start at 65% and can drop to 45%, 25% and 5%. You keep the remaining hunger on success. **G** counts as three total hits, while **R** and **T** restart for free. In Memory & tempo, success fills your hunger bar and a timeout costs 35 points. Hunger can reach zero in both drills. The game's usual 30-second starvation timer still applies.
+Both Exile trials allow up to 30 seconds. A translucent rat stays at your starting spot. In both rope modes each hit immediately costs 20 hunger points. You start at 65% and can drop to 45%, 25% and 5%. You keep the remaining hunger on success. **G** counts as three total hits, while **R**, **T** and **Y** restart for free. In Memory & tempo, success fills your hunger bar and a timeout costs 35 points. Hunger can reach zero in both drills. The game's usual 30-second starvation timer still applies.
 
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
 

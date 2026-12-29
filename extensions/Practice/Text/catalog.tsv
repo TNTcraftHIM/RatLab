@@ -31,7 +31,7 @@ mix.rope	随机放逐 · 熔岩跳绳	Random exile · Lava rope
 mix.orders	随机放逐 · 记单与跟按	Random exile · Orders
 mix.retry	重新抽取	Draw again
 goal.exile-mix	跳绳和记单各占 50%，按 R 重抽	Rope or orders, 50% each. Press R to draw again.
-goal.exile	撑过 15 根绳，第三次绊倒就掉进熔岩	Survive 15 ropes. Three hits knock you into the lava.
+goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
 goal.duel	10 秒内有 3 发，打空或超时掉枪并眩晕 3 秒	3 shots in 10s. Lose and drop your gun with a 3s stun.
 goal.dive	按住跳跃，低头穿过黄门，再抬头越过青线	Hold jump. Dive below gold, then pull up over teal.

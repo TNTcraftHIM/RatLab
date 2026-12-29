@@ -69,6 +69,8 @@ namespace RatLab.Practice
             {
                 case ChefTrial.Exile:
                     row.T("pace");
+                    if (ExileLab.CanSwitch)
+                        row.Y(ExileLab.Game.Gap ? "rope" : "gap");
                     if (ExileLab.Running && !ExileLab.Game.Fell && ExileLab.Game.Resolved < RopeRound.Count)
                         row.G("forfeit");
                     break;

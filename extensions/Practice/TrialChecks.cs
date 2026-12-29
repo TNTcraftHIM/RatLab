@@ -43,7 +43,9 @@ internal static partial class RoomChecks
             Check(trial + " starts with the local rat standing under player control", ready);
             if (ready)
             {
-                if (trial == ChefTrial.Exile)
+                if (trial == ChefTrial.Exile && Room.HasArg("-ratlab-gap-check"))
+                    yield return CheckRopeGap(rat);
+                else if (trial == ChefTrial.Exile)
                     yield return CheckExile(rat);
                 else
                     yield return CheckPortals(rat);
@@ -217,7 +219,7 @@ internal static partial class RoomChecks
             Vector3.Angle(cam.Cam.transform.forward, eye.forward) < 2f;
     }
 
-    private static bool RopeHud(int index, int misses)
+    private static bool RopeHud(int index, int misses, bool gap = false)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>().transform;
         string Read(string line)
@@ -232,13 +234,220 @@ internal static partial class RoomChecks
             RopePace.Fast => "exile.fast",
             _ => "exile.extreme"
         }];
-        string intro = index == 1 ? Room.Lessons.Prompt("exile.move", PracticeHud.JumpKey) : "";
+        string prefix = gap ? "exile.gap." : "exile.";
+        string intro = index == 1 ? Room.Lessons.Prompt(prefix + "move", PracticeHud.JumpKey) : "";
         bool ok = Read("Action") == intro &&
-            Read("Goal") == Room.Lessons.Format("exile.run", index, RopeRound.Count, misses, RopeRound.Limit, difficulty) &&
-            Read("Controls") == PracticeHud.Copy["controls.common"] + "      " + Room.Lessons["exile.controls"];
+            Read("Goal") == Room.Lessons.Format(prefix + "run", index, RopeRound.Count, misses, RopeRound.Limit, difficulty) &&
+            Read("Controls") == PracticeHud.Copy["controls.common"] + "      " + Room.Lessons[prefix + "controls"];
         if (!ok)
             Room.Trace($"Rope HUD {index} actual={Read("Goal")}/{Read("Action")}/{Read("Controls")}");
         return ok;
+    }
+
+    private static IEnumerator CheckRopeGap(RatController rat)
+    {
+        var original = GameObject.Find(RopeName);
+        bool regular = ExileLab.Running && !ExileLab.Game.Gap && ExileLab.Pace == RopePace.Fast;
+        yield return OrderInput.Tap(Key.Y);
+        Check("gap Y replaces the ordinary rope", regular && !original && ExileLab.Running && ExileLab.Game.Gap);
+        foreach (var pace in new[] { RopePace.Fast, RopePace.Extreme, RopePace.Normal })
+        {
+            if (pace != RopePace.Fast)
+                yield return RestartRope(rat, pace);
+            var rope = GameObject.Find(RopeName);
+            var lower = rope ? rope.transform.Find("Braid")?.GetComponent<MeshRenderer>() : null;
+            var upper = rope ? rope.transform.Find("Upper braid")?.GetComponent<MeshRenderer>() : null;
+            bool ready = ExileLab.Running && ExileLab.Game.Gap && ExileLab.Pace == pace && lower && upper &&
+                !rope.GetComponentInChildren<Collider>() && RopeHud(1, 0, gap: true);
+            Check($"gap {pace} shows both boundaries after switching", ready);
+            if (!ready)
+                yield break;
+            if (pace == RopePace.Fast)
+                TrialSnapshot("gap-start");
+
+            // 跳过启程时的半帧，在实景中量同一根的匀速区段和净空。
+            float z = lower.bounds.center.z;
+            float until = Time.time + 1.5f;
+            while (lower.bounds.center.z > z - .1f && Time.time < until)
+                yield return null;
+            z = lower.bounds.center.z;
+            float at = Time.time;
+            yield return Delay(.12f);
+            float speed = (z - lower.bounds.center.z) / (Time.time - at);
+            float width = upper.bounds.min.y - lower.bounds.max.y;
+            var (first, opening) = pace switch
+            {
+                RopePace.Fast => (2.8f, .68f),
+                RopePace.Extreme => (3f, .58f),
+                _ => (2.6f, .80f)
+            };
+            Check($"gap {pace} first speed={speed:F3} opening={width:F3}",
+                Mathf.Abs(speed - first) < .02f && Mathf.Abs(width - opening) < .002f);
+        }
+
+        foreach (bool faults in new[] { false, true })
+        {
+            yield return RestartRope(rat);
+            if (!ExileLab.Running || !ExileLab.Game.Gap || ExileLab.Game.Pace != RopePace.Normal)
+            {
+                Check("gap R keeps the selected mode and difficulty", false);
+                yield break;
+            }
+            yield return JumpGaps(rat, faults);
+        }
+        var old = GameObject.Find(RopeName);
+        yield return OrderInput.Tap(Key.Y);
+        var standard = GameObject.Find(RopeName);
+        Check("gap Y restores one ordinary rope and resets misses", !old && standard &&
+            !standard.transform.Find("Upper braid") && ExileLab.Running && !ExileLab.Game.Gap &&
+            ExileLab.Game.Misses == 0 && RopeHud(1, 0) && Mathf.Abs(rat.HungerAmountVar.Value - .65f) < .001f);
+    }
+
+    // 原生鼠不同持键时长的实测跳高。只按可见开口的中点选起跳提前量和松键时刻。
+    private static (float Lead, float Hold) GapJump(float target) => target switch
+    {
+        < .60f => (.235f, .046f),
+        < .75f => (.260f, .094f),
+        < .92f => (.287f, .145f),
+        < 1.04f => (.324f, .219f),
+        _ => (.405f, .40f)
+    };
+
+    private static IEnumerator JumpGaps(RatController rat, bool faults)
+    {
+        var game = ExileLab.Game;
+        var rope = GameObject.Find(RopeName);
+        var shadow = GameObject.Find(AnchorName);
+        var home = ExileLab.Origin;
+        var start = BanishCourse.Spawn;
+        var cc = rat.CharacterController;
+        var parts = rope.GetComponentsInChildren<MeshRenderer>();
+        MeshRenderer Part(string name) => parts.FirstOrDefault(r => r.name == name && r.enabled);
+        var lower = Part("Braid");
+        var upper = Part("Upper braid");
+        var cords = Part("Cords");
+        var curtain = Part("Upper cords");
+        if (!lower || !upper || !cords || !curtain || !Part("Upper spools") || !Part("Spools"))
+        {
+            Check("gap uses two visible ropes, cords and spools", false);
+            yield break;
+        }
+        var finish = RopeFinish(parts);
+        int observed = 0, seen = 0, presses = 0, landings = 0, below = 0, above = 0;
+        bool active = false, acted = false, missTop = false, missBottom = false;
+        bool visuals = true, response = true, charges = true, inputs = true;
+        float lastZ = lower.bounds.center.z, lastGap = lastZ - TrialFeet(rat).z;
+        float lastFoot = cc.bounds.min.y - start.y, lastHead = cc.bounds.max.y - start.y;
+        float floor = 0, ceiling = 0, release = 0, decisionAt = 0, decisionZ = 0, crossedAt = 0;
+        float minTarget = float.MaxValue, maxTarget = 0;
+        float until = Time.time + 31f;
+        while (ExileLab.Running && rope && Time.time < until)
+        {
+            LayoutInput.Jump = false;
+            if (release > 0 && Time.time >= release)
+            {
+                AnnexInput.Release = true;
+                release = 0;
+            }
+            var feet = TrialFeet(rat);
+            float foot = feet.y - start.y, head = cc.bounds.max.y - start.y;
+            if (!cc.isGrounded && foot > .08f)
+                active = true;
+            if (active && cc.isGrounded)
+            {
+                active = false;
+                landings++;
+            }
+            float z = lower.bounds.center.z, gap = z - feet.z;
+            if (observed == 0 || z > lastZ + 1f)
+            {
+                observed++;
+                acted = false;
+                floor = lower.bounds.max.y - start.y;
+                ceiling = upper.bounds.min.y - start.y;
+                // 选一处低开口故意满跳撞上绳，另一次完全不跳触下绳。
+                missTop = faults && above == 0 && ceiling < 1.23f;
+                missBottom = faults && below == 0 && !missTop;
+            }
+            float target = (floor + ceiling - cc.bounds.size.y) * .5f;
+            var (lead, hold) = missTop ? (.41f, .40f) : GapJump(target);
+            float speed = (lastZ - z) / Mathf.Max(.0001f, Time.deltaTime);
+            if (!acted && gap > 0 && gap <= lead * speed)
+            {
+                acted = true;
+                decisionAt = Time.time;
+                decisionZ = z;
+                visuals &= RopeHud(observed, above + below, gap: true) &&
+                    parts.SequenceEqual(rope.GetComponentsInChildren<MeshRenderer>()) &&
+                    finish.SequenceEqual(RopeFinish(parts));
+                inputs &= cc.isGrounded && rat.InFirstPerson();
+                if (!missBottom)
+                {
+                    LayoutInput.Jump = true;
+                    presses++;
+                    release = Time.time + hold;
+                }
+            }
+            if (game.Resolved > seen)
+            {
+                seen++;
+                crossedAt = Time.time;
+                float t = Mathf.InverseLerp(lastGap, gap, 0);
+                float footAt = Mathf.Lerp(lastFoot, foot, t), headAt = Mathf.Lerp(lastHead, head, t);
+                bool low = footAt < floor, high = headAt > ceiling;
+                if (low)
+                    below++;
+                if (high)
+                    above++;
+                minTarget = Mathf.Min(minTarget, target);
+                maxTarget = Mathf.Max(maxTarget, target);
+                float measured = (decisionZ - z) / Mathf.Max(.001f, Time.time - decisionAt);
+                float opening = Mathf.Lerp(.80f, .64f, (seen - 1) / 14f);
+                visuals &= Mathf.Abs(lower.bounds.max.y - start.y - floor) < .001f &&
+                    Mathf.Abs(upper.bounds.min.y - start.y - ceiling) < .001f &&
+                    Mathf.Abs(upper.bounds.center.z - z) < .001f &&
+                    Mathf.Abs(cords.bounds.min.y - start.y) < .001f &&
+                    Mathf.Abs(curtain.bounds.min.y - upper.bounds.center.y) < .001f &&
+                    Mathf.Abs(game.Top - floor) < .001f && Mathf.Abs(game.Ceiling - ceiling) < .001f &&
+                    Mathf.Abs(ceiling - floor - opening) < .002f;
+                response &= acted && observed == seen && lastGap >= -.00002f && gap <= .00002f &&
+                    Mathf.Abs(measured - (2.6f + .22f * (seen - 1))) < .08f &&
+                    low == missBottom && high == missTop && (missBottom ? cc.isGrounded : active);
+                Room.Trace($"Gap {seen} speed={measured:F3} opening={floor:F3}..{ceiling:F3} " +
+                    $"body={footAt:F3}..{headAt:F3} low={low} high={high} dt={Time.deltaTime:F3} " +
+                    $"misses={game.Misses} food={rat.HungerAmountVar.Value:F2}");
+            }
+
+            int hits = above + below;
+            charges &= game.Resolved == seen && game.Misses == hits &&
+                Mathf.Abs(rat.HungerAmountVar.Value - RopeHunger(hits)) < .001f;
+            if (faults && hits == 2 && cc.isGrounded && Time.time - crossedAt > .42f)
+                break;
+            lastZ = z;
+            lastGap = gap;
+            lastFoot = foot;
+            lastHead = head;
+            yield return null;
+        }
+        LayoutInput.Jump = AnnexInput.Release = false;
+        string label = faults ? "gap deliberate hits" : "gap clean run";
+        Check(label + " has aligned edges, narrowing space and no HUD answers", visuals && seen > 0);
+        Check(label + " matches measured crossings and native jumps", response && inputs &&
+            presses == landings && presses == seen - below);
+        Check(label + " charges once per contact", charges && seen > 0);
+        if (faults)
+        {
+            Check("gap hitting each edge once costs two steps and 40 hunger", below == 1 && above == 1 &&
+                ExileLab.Running && !game.Fell && Mathf.Abs(start.z - TrialFeet(rat).z - .92f) < .025f &&
+                Mathf.Abs(rat.HungerAmountVar.Value - .25f) < .001f);
+        }
+        else
+        {
+            yield return Delay(.25f);
+            Check("gap clears all 15 randomized openings unhurt and returns home", seen == 15 && presses == 15 &&
+                minTarget < .60f && maxTarget > 1.04f && above + below == 0 && game.Won && !game.Fell &&
+                !shadow && !rope && RopeReturned(rat, home, 0, "exile.gap.home"));
+        }
     }
 
     // 同一个网格也能按材质槽单独换色，连同发光色一起比对。

@@ -9,6 +9,7 @@ internal static class ExileLab
     private const float MissCost = .20f;
     private static string _result;
     private static float _landed;
+    private static bool _gap;
 
     internal static RopeRound Game { get; private set; }
     internal static RopePace Pace { get; private set; } = RopePace.Fast;
@@ -16,6 +17,7 @@ internal static class ExileLab
     internal static float Remaining => ExileRound.Remaining;
     internal static RatController Rat => ExileRound.Rat;
     internal static bool Running => Game != null && Room.Trial == ChefTrial.Exile && ExileRound.Running;
+    internal static bool CanSwitch => Game != null && !Room.RandomExile;
     private static bool WaitingForRope => Running && !Game.Fell && Game.Resolved < RopeRound.Count;
     private static string Difficulty => Room.Lessons[Pace switch
     {
@@ -27,23 +29,29 @@ internal static class ExileLab
     internal static string Goal => _result switch
     {
         null when Game.Fell && _landed > 0f => Room.Lessons["exile.falling"],
-        null => Room.Lessons.Format("exile.run", Game.Resolved + (WaitingForRope ? 1 : 0),
+        null => Room.Lessons.Format(Game.Gap ? "exile.gap.run" : "exile.run", Game.Resolved + (WaitingForRope ? 1 : 0),
             RopeRound.Count, Game.Misses, RopeRound.Limit, Difficulty),
         _ => Room.Lessons.Format(_result, Mathf.RoundToInt(Rat.HungerAmountVar.Value * 100f))
     };
 
     internal static string Hint => WaitingForRope && Game.Resolved == 0
-        ? Room.Lessons.Prompt("exile.move", PracticeHud.JumpKey)
+        ? Room.Lessons.Prompt(Game.Gap ? "exile.gap.move" : "exile.move", PracticeHud.JumpKey)
         : "";
-    internal static string Controls => Room.Lessons[WaitingForRope ? "exile.controls" : "exile.difficulty"];
+    internal static string Controls => Room.Lessons[(Room.RandomExile, Game.Gap) switch
+    {
+        (true, _) => WaitingForRope ? "exile.mix.controls" : "exile.difficulty",
+        (_, true) => WaitingForRope ? "exile.gap.controls" : "exile.gap.retry",
+        _ => WaitingForRope ? "exile.controls" : "exile.retry"
+    }];
 
     internal static void Start()
     {
         _result = null;
         _landed = 0f;
         int seed = Environment.TickCount;
-        Game = new RopeRound(seed, Pace);
-        Room.Trace($"Rope seed={seed} pace={Pace}");
+        // 随机放逐只抽原版跳绳，保留单独选课时的模式。
+        Game = new RopeRound(seed, Pace, !Room.RandomExile && _gap);
+        Room.Trace($"Rope seed={seed} pace={Pace} gap={Game.Gap}");
         BanishCourse.Build(Game);
         // 让厨师练习的随机出生点不影响影子和回场站位。
         Exercises.Mice[0].TeleportTo(new Vector3(-3f, .125f, -8.5f), Quaternion.identity);
@@ -65,6 +73,11 @@ internal static class ExileLab
                 RopePace.Fast => RopePace.Extreme,
                 _ => RopePace.Normal
             };
+            Room.StartTrial(ChefTrial.Exile);
+        }
+        else if (key == Key.Y && CanSwitch)
+        {
+            _gap = !Game.Gap;
             Room.StartTrial(ChefTrial.Exile);
         }
         else if (key == Key.G)
@@ -92,7 +105,7 @@ internal static class ExileLab
             if (body.isGrounded && (!Game.Fell || bounds.min.y <= BanishCourse.LavaY + .04f))
                 _landed += Time.deltaTime;
             if (_landed >= (Game.Fell ? .55f : .4f) || expired)
-                Return(Game.Won ? "exile.home" : "exile.lava");
+                Return(!Game.Won ? "exile.lava" : Game.Gap ? "exile.gap.home" : "exile.home");
         }
         else if (expired)
             Leave();

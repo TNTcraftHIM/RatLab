@@ -1,12 +1,19 @@
 key	Chinese (Simplified)	English
 exile.run	{4} · 绳 {0}/{1}    失误 {2}/{3}	{4} · Rope {0}/{1}    Hits {2}/{3}
+exile.gap.run	跳缝 · {4} · {0}/{1}    失误 {2}/{3}	Gap Jump · {4} · {0}/{1}    Hits {2}/{3}
 exile.normal	普通	Normal
 exile.fast	加速	Fast
 exile.extreme	极限	Extreme
 exile.move	轻点 {0} 小跳，按住跳得更高，也可以站着不动	Tap {0} to hop, hold to jump higher, or stand still.
-exile.controls	T 换难度    G 放弃算三错	T Difficulty    G Give up (3 hits)
+exile.gap.move	按 {0} 跳跃，穿过两根绳之间的空隙	Press {0} to jump through the gap between the ropes.
+exile.controls	Y 改练跳缝    T 换难度    G 放弃算三错	Y Gap Jump    T Pace    G Quit (3 hits)
+exile.gap.controls	Y 改练跳绳    T 换难度    G 放弃算三错	Y Jump Rope    T Pace    G Quit (3 hits)
+exile.retry	Y 改练跳缝    T 换难度	Y Gap Jump    T Pace
+exile.gap.retry	Y 改练跳绳    T 换难度	Y Jump Rope    T Pace
+exile.mix.controls	T 换难度    G 放弃算三错	T Difficulty    G Give up (3 hits)
 exile.difficulty	T 换难度	T Difficulty
 exile.home	撑过了最后一根绳！回到厨房，饱食度还剩 {0}%	Last rope cleared! Back in the kitchen with {0}% hunger.
+exile.gap.home	穿过最后一道缝！回到厨房，饱食度还剩 {0}%	Last gap cleared! Back in the kitchen with {0}% hunger.
 exile.lava	掉进熔岩，已回厨房。饱食度还剩 {0}%	Fell into lava. Back in the kitchen with {0}% hunger.
 exile.leave	提前返回厨房，饱食度还剩 {0}%	Left early. Back in the kitchen with {0}% hunger.
 exile.falling	掉进熔岩了！	Into the lava!
