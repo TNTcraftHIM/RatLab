@@ -164,6 +164,18 @@ def chef_styles(draw):
     return re.findall(r"\bChefStyle\.(\w+)", members[1]) if members else []
 
 
+def rat_duties(draw):
+    """Keep the menu and budget tied to the draw, including jobs without sliders."""
+    duties = {}
+    for group, duty in (("Vanguard", "先锋"), ("Rangers", "游侠"), ("Support", "支援")):
+        members = re.search(rf"\b{group}\s*=\s*\{{([^}}]*)\}}", draw)
+        jobs = re.findall(r"\bJob\.(\w+)", members[1]) if members else []
+        if not jobs or len(set(jobs)) != len(jobs) or duties.keys() & set(jobs):
+            raise ValueError(f"Missing or duplicate rat roles in {group}")
+        duties.update((job, duty) for job in jobs)
+    return duties
+
+
 def validate(roles, ideas, effects=None):
     if effects is None:
         effects = load_json(HERE / "data" / "effects.json")
@@ -172,8 +184,8 @@ def validate(roles, ideas, effects=None):
         raise ValueError("Expected lists of roles and ideas")
     for role in roles:
         require_text(role, "id name kind duty")
-    if {r["id"] for r in roles if r["kind"] == "tool"} != {"breath", "cage", "trap"}:
-        raise ValueError("Expected breath, cage and trap as independent chef tools")
+    if {r["id"] for r in roles if r["kind"] == "tool"} != {"breath", "cage", "trap", "poison"}:
+        raise ValueError("Expected breath, cage, trap and poison as independent chef tools")
     if [(r["id"], r["name"]) for r in roles if r["kind"] == "ally"] != [("mole", "内鬼鼠")]:
         raise ValueError("The recruited mole must be separate from drawable jobs and chef styles")
     expected = Counter()
@@ -184,6 +196,8 @@ def validate(roles, ideas, effects=None):
         require_text(idea, "name")
         if "job" in idea:
             require_text(idea["job"], "group")
+            if type(idea["job"].get("enabledByDefault", True)) is not bool:
+                raise ValueError(f"Invalid job default for {idea['name']}")
             expected[idea["name"], "rat", idea["job"]["group"]] += 1
         if type(idea.get("chefStyle", False)) is not bool:
             raise ValueError(f"Invalid chefStyle for {idea['name']}")
@@ -204,13 +218,7 @@ def validate(roles, ideas, effects=None):
     with (advanced / "Text/roles.tsv").open(encoding="utf-8") as stream:
         titles = {r["key"]: r["Chinese (Simplified)"] for r in csv.DictReader(stream, delimiter="\t")}
     # PanelSettingsScenarios exercises the actual controls. Read their shared roster here.
-    duties = {}
-    for group, duty in (("Vanguard", "先锋"), ("Rangers", "游侠"), ("Support", "支援")):
-        members = re.search(rf"\b{group}\s*=\s*\{{([^}}]*)\}}", draw)
-        jobs = re.findall(r"\bJob\.(\w+)", members[1]) if members else []
-        if not jobs or any(j.lower() in duties for j in jobs):
-            raise ValueError(f"Missing or duplicate rat roles in {group}")
-        duties.update((j.lower(), duty) for j in jobs)
+    duties = {job.lower(): duty for job, duty in rat_duties(draw).items()}
     if duties != {r["id"]: r["duty"] for r in roles if r["kind"] == "rat"}:
         raise ValueError("Rat duties disagree with JobDraw")
     styles = chef_styles(draw)

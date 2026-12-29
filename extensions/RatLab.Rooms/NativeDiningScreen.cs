@@ -50,35 +50,8 @@ internal static class DiningScreen
         }
     }
 
-    private static void Add(Transform donor, Quaternion rotation, float x, float y, float width, float height, float depth)
-    {
-        if (!donor || !donor.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
-            !donor.TryGetComponent<MeshCollider>(out var collider) || collider.sharedMesh != filter.sharedMesh ||
-            collider.isTrigger || collider.convex || !collider.enabled ||
-            !donor.TryGetComponent<MeshRenderer>(out var mesh) || mesh.isPartOfStaticBatch)
-            throw new InvalidOperationException("Missing dining screen mesh.");
-
-        var box = filter.sharedMesh.bounds;
-        var local = Quaternion.Inverse(rotation) * new Vector3(width, height, depth);
-        var scale = new Vector3(Mathf.Abs(local.x) / box.size.x, Mathf.Abs(local.y) / box.size.y,
-            Mathf.Abs(local.z) / box.size.z);
-        var item = new GameObject("RatLab · " + donor.name);
-        item.transform.SetParent(_root.transform, false);
-        item.transform.localScale = scale;
-        item.transform.SetPositionAndRotation(
-            new Vector3(x, y, 2.39f) - rotation * Vector3.Scale(box.center, scale), rotation);
-        item.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
-        var renderer = item.AddComponent<MeshRenderer>();
-        renderer.sharedMaterials = mesh.sharedMaterials;
-        renderer.shadowCastingMode = mesh.shadowCastingMode;
-        renderer.receiveShadows = mesh.receiveShadows;
-        renderer.renderingLayerMask = mesh.renderingLayerMask;
-        renderer.allowOcclusionWhenDynamic = false;
-        var body = item.AddComponent<MeshCollider>();
-        body.sharedMesh = filter.sharedMesh;
-        body.sharedMaterial = collider.sharedMaterial;
-        body.contactOffset = collider.contactOffset;
-    }
+    private static void Add(Transform donor, Quaternion rotation, float x, float y, float width, float height, float depth) =>
+        NativeRoomComposer.Panel(_root.transform, donor, rotation, new Vector3(x, y, 2.39f), new Vector3(width, height, depth));
 
     internal static void Clear()
     {

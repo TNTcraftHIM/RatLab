@@ -37,6 +37,26 @@ internal static class CloakVisual
     }
 }
 
+// Keep the live recipient, body and speed checks. Unity owns the actual renderer materials.
+internal static class WispVisual
+{
+    internal static void Apply(ChefController chef, in Frame state)
+    {
+        var rat = Wisp.Target(chef, state);
+        UiProbe.WispRat = rat;
+        UiProbe.WispChef = rat ? chef : null;
+        UiProbe.WispOpacity = rat ? Wisp.Opacity(rat) : 1f;
+    }
+
+    internal static void Reset()
+    {
+        UiProbe.WispRat = null;
+        UiProbe.WispChef = null;
+        UiProbe.WispOpacity = 1f;
+        UiProbe.WispResets++;
+    }
+}
+
 internal static class Restaurant
 {
     public static int Layout { get; private set; }
@@ -76,24 +96,13 @@ internal static class TrailView
     public static void Reset() => UiProbe.TrailSeconds = 0;
 }
 
-// Keep attachment identities for the real interaction patches, leaving meshes and audio to Unity.
-internal static class TrapView
+// TrapView runs unchanged. Record every request for a ground ring before Unity renders it.
+internal static class TrapPreview
 {
-    private static readonly HashSet<ulong> Actors = new();
-    public static void Clear() => Actors.Clear();
-    public static bool Attached(RatController rat) => rat && LocalView.InMatch && Actors.Contains(rat.NetworkObjectId);
-    public static void Apply(Cast cast)
-    {
-        if (cast.Yaw > 0)
-            Actors.Add(cast.Actor);
-        if (cast.Yaw == 0)
-            Actors.Remove(cast.Actor);
-    }
-    public static void Draw(Frame frame)
-    {
-        if (frame.TrapMeters < 0)
-            Clear();
-    }
+    public static void Mark(Cast cast, double now) =>
+        UiProbe.TrapMarks.Add((cast.Actor, new Vector3(cast.X, cast.Y, cast.Z)));
+    public static void Draw(ChefController chef) { }
+    public static void Clear() => UiProbe.TrapMarks.Clear();
 }
 
 // NativeHud.Echo sets these once. The native icon can outlive its deadline while fading.
@@ -202,6 +211,11 @@ internal static class FieldEffects
         if (cast.Kind == EffectKind.MoleMark)
         {
             NativeHud.MoleMark(cast);
+            return;
+        }
+        if (cast.Kind == EffectKind.PoisonAlarm)
+        {
+            PoisonAlarm.Show(cast);
             return;
         }
         UiProbe.LastActor = cast.Actor;

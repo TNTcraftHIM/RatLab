@@ -20,7 +20,7 @@ course.puppetally	傀儡师·队友	Puppeteer · Ally
 course.puppetcorpse	傀儡师·鼠尸	Puppeteer · Corpse
 course.cloak	隐行者观摩	Watch Phantom
 course.struggle	被抱挣扎	Struggle
-course.traps	布夹与处理夹伤	Traps & first aid
+course.traps	布夹与治伤	Traps & first aid
 course.computer	电脑运算	PC math
 course.toilets	往两厕丢纸团	Both toilets
 course.branch	自制拼房	Custom map
@@ -45,7 +45,7 @@ goal.flight	T 到墙脚，朝墙走，按 {0} 蹬开	T Go to wall    Move into i
 goal.spirit	按 {0} 离体，飞近奶酪按 {1} 拿放	{0} Leave body    {1} Pick up or drop cheese
 goal.thunder	按 {0} 落雷，让厨师松手	Press {0} to zap the chef and force a drop.
 goal.layout	找出换了位置的任务和法阵	Find the moved tasks and revival circle.
-goal.swap	换位就绪时，按 {0} 和随机队友换位	When ready, press {0} to swap with a random teammate.
+goal.swap	按 {0} 和随机队友换位，双方叼的东西各留原地	Press {0} to swap with a random ally. You both leave items behind.
 goal.rescuerelay	按 {0} 换位，再回头救队友	Press {0} to swap. Go back to free your ally.
 goal.twinovens	瞄准下旋钮，按 {0} 开机	Aim at the lower dial. Press {0} to start.
 goal.prepcounter	绕过备餐柜，比较两侧路线	Try both routes around the prep counter.
@@ -125,7 +125,7 @@ mole.pick	G 抱起活鼠	G Pick up a live rat
 mole.awake	需要一只清醒的活鼠	The rat must be alive and awake.
 mole.dead	内鬼已死，空手按 Y 抱起活鼠	Mole dead. Press Y empty-handed to grab a rat.
 mole.inherit	新内鬼沿用报点冷却    R 重练	The new mole keeps the ping cooldown.    R Retry
-mole.swap	空手按 {0} 与内鬼换位	Press {0} empty-handed to swap with the mole.
+mole.swap	空手按 {0} 换位，内鬼叼的东西留在原地	Press {0} empty-handed to swap. The mole leaves its item behind.
 mole.follow	跟着标记找鼠	Follow the pings to find rats.
 mole.chef	G 切回内鬼    Y 模拟内鬼死亡    T 重摆目标	G Play as mole    Y Simulate mole death    T Reset targets
 mole.cooldown	报点冷却中	Ping on cooldown
@@ -140,10 +140,10 @@ puppet.grab	按 G 让厨师来抓	Press G to have the chef grab you.
 puppet.reveal	按 {0} 解除伪装	Press {0} to drop your disguise.
 puppet.released	伪装已解除	Disguise dropped
 puppet.again	按 G 让厨师再抓一次	Press G for another grab.
-puppet.corpse	靠近鼠尸，按 {0} 伪装	Press {0} near the corpse to disguise yourself.
+puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
 puppet.expect-corpse	厨师会抓到鼠尸	The chef will grab the corpse.
-puppet.ally	靠近队友，按 {0} 伪装	Press {0} near your ally to disguise yourself.
-puppet.expect-ally	厨师会抓走队友	The chef will grab your teammate.
+puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your ally to disguise yourself.
+puppet.expect-ally	伪装后，队友叼的东西留在原地。厨师会抓走队友	Your ally leaves their item behind. The chef will grab them.
 cloak.enter	厨师正在隐身	The chef is fading out.
 cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
 cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
@@ -169,5 +169,5 @@ wildcard.magician	G 让厨师抱住陪练    按 {0} 换位	G Have the chef grab
 wildcard.medium	按 {0} 离体    Y 准备借尸    G 回起点	{0} Leave body    Y Go to corpse    G Back to start
 wildcard.call	G 叫来队友	G Call a teammate
 wildcard.grab	G 让厨师来抓，换招时解除伪装	G Get grabbed. Your disguise drops when skills change.
-wildcard.disguise	G 叫来队友，靠近后按 {0} 伪装	G Call a teammate. Press {0} nearby to disguise yourself.
+wildcard.disguise	G 叫来队友，空手靠近按 {0} 伪装	G Call an ally. Press {0} nearby with empty hands to disguise yourself.
 wildcard.trickster	G 回起点    按 {0} 放出镜像	G Back to start    {0} Send out a mirror decoy

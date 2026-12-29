@@ -372,7 +372,7 @@
     "id": "RatState.Stunned",
     "kind": "角色能力",
     "roles": "老鼠",
-    "detail": "眩晕后停止冲刺、掉落手持物。队友可对准昏迷的老鼠长按 E／X／□ 约 1 秒使其苏醒。已经死亡的老鼠要走幽灵复活流程。",
+    "detail": "眩晕后停止冲刺、掉落手持物。队友空手对准眩晕的老鼠，按住 E／X／□ 1 秒即可叫醒。已经死亡的老鼠要走幽灵复活流程。",
     "source": "RatController.StunClientRpc、RatReviveInteractable"
   },
   {

@@ -3,7 +3,11 @@ using System;
 using System.Collections.Generic;
 
 public sealed class DeathZone : UnityEngine.Component { }
-public sealed class TeleportTube : UnityEngine.Component { }
+public sealed class TeleportTube : UnityEngine.Component
+{
+    public TeleportTube LinkedTeleporter;
+    public UnityEngine.Transform TargetTransform = new();
+}
 
 public sealed class SokLoc
 {
@@ -26,6 +30,10 @@ public static class UiProbe
     public static bool ScoutVision, StruggleBarVisible;
     public static int CloakPhase;
     public static ulong CloakActor;
+    public static RatController WispRat;
+    public static ChefController WispChef;
+    public static float WispOpacity = 1f;
+    public static int WispResets;
     public static bool Gliding;
     public static bool Following;
     public static float TrailSeconds;
@@ -43,6 +51,7 @@ public static class UiProbe
     public static int SwapNotices;
     public static ulong LastActor;
     public static int Echoes;
+    public static readonly List<(ulong Actor, UnityEngine.Vector3 Point)> TrapMarks = new();
     public static readonly List<(ulong Actor, double Until, float X, float Y, float Z, float Yaw)> MoleMarks = new();
     public static int SentrySignals;
     public static ulong EchoActor;

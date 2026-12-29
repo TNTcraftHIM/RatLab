@@ -6,16 +6,27 @@ namespace RatLab.Tests;
 public class SnareTests
 {
     [Fact]
-    public void WaitingForTheOwnerAndStandingStillCannotShakeOffTheTrap()
+    public void StunnedMovementAndStandingStillCannotHealAnInjury()
     {
-        var snare = new SnareRules(10);
+        var snare = new SnareRules();
         for (int i = 0; i < 10; i++)
-            snare.Sample(10 + .1 * i, true, i * .3f, 0);
+            snare.Sample(10 + .1 * i, false, i * .3f, 0);
         snare.Sample(11, false, 3, 0);
         snare.Sample(20, true, 8, 0);
         for (int i = 1; i < 600; i++)
             snare.Sample(20 + .1 * i, true, 8, 0);
         Assert.Equal(12, snare.Remaining);
+    }
+
+    [Fact]
+    public void AConfirmedStunNeedsNoExtraGracePeriodAfterWaking()
+    {
+        var snare = new SnareRules();
+        snare.Sample(0, false, 1, 0);
+        snare.Sample(.1, true, 1.5f, 0);
+        Assert.Equal(12, snare.Remaining);
+        snare.Sample(.2, true, 2, 0);
+        Assert.Equal(11.5f, snare.Remaining);
     }
 
     [Theory]
@@ -24,7 +35,7 @@ public class SnareTests
     [InlineData(120)]
     public void WalkingOutAndBackCountsTheWholePathAndStopsAtZero(int samples)
     {
-        var snare = new SnareRules(0);
+        var snare = new SnareRules();
         for (int i = 0; i <= samples; i++)
             snare.Sample(10 + 2d * i / samples, true, 0, 6f * i / samples);
         Assert.Equal(6, snare.Remaining, 4);
@@ -40,7 +51,7 @@ public class SnareTests
     [Fact]
     public void BeingCarriedAndReturningFromATubeDoNotCountAsWalking()
     {
-        var snare = new SnareRules(0);
+        var snare = new SnareRules();
         snare.Sample(1, true, 0, 0);
         snare.Sample(1.1, true, .3f, .4f);
         snare.Sample(1.2, false, .5f, .5f);
@@ -50,13 +61,13 @@ public class SnareTests
         snare.Sample(1.5, true, 40, 50);
         snare.Sample(1.6, true, 40.5f, 50);
         Assert.Equal(11, snare.Remaining, 4);
-        Assert.Equal(12, new SnareRules(1.6).Remaining);
+        Assert.Equal(12, new SnareRules().Remaining);
     }
 
     [Fact]
     public void StaleSameFrameAndInvalidSamplesNeverContributeDistance()
     {
-        var snare = new SnareRules(0);
+        var snare = new SnareRules();
         snare.Sample(1, true, 1, 0);
         snare.Sample(2, true, 1.5f, 0);
         snare.Sample(2, true, 2, 0);

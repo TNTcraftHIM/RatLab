@@ -17,7 +17,7 @@ if ($mode.StartsWith('interrupt-')) {
     return
 }
 if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell' -or
-    $mode -cmatch '^terrain-[1-5]$|^screen-([1-5]|missing)$') {
+    $mode -cmatch '^terrain-[1-6]$|^screen-([1-6]|missing|missing-6)$') {
     & "$PSScriptRoot/Check-ComboEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }

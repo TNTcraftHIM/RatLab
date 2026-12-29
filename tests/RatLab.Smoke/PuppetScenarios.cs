@@ -30,18 +30,36 @@ internal static partial class Scenarios
         Runner.caged = true;
         Reject("a caged puppeteer cannot take an uncaged teammate");
         Runner.caged = false;
-        Runner.HeldObject = new PickUpInteractable();
+        var own = CarryForMove(Runner, 1045);
         Reject("the puppeteer needs empty hands");
-        Runner.HeldObject = null;
+        Require(Runner.HeldObject == own && own.HeldBy == Runner && own.Drops == 0,
+            "a rejected actor retains their own item");
+        own.Drop(Runner);
         Fighter.caged = true;
         Scout.EnteredObject = new Component();
         Reject("neither a caged nor a hidden rat can serve as a puppet");
         Fighter.caged = false;
         Scout.EnteredObject = null;
-        Fighter.HeldObject = new PickUpInteractable();
+        var meal = PickFood(Fighter, 1046, .25f, instant: false);
+        var cheese = meal.PickupInteractable;
         Scout.RatStateVar.Value = RatController.RatState.Stunned;
-        Reject("a carrying teammate and a stunned teammate are both ineligible");
-        Fighter.HeldObject = null;
+        cheese.HeldByVar.Value = new(Scout);
+        Reject("a mismatched holder and a stunned teammate are both ineligible");
+        Require(cheese.HeldBy == Scout && Fighter.HeldObject == cheese && cheese.Drops == 0,
+            "a rejected pairing cannot repair the mismatched link by dropping a foreign item");
+        cheese.HeldByVar.Value = new(Fighter);
+        Physics.Wall = true;
+        Reject("a carrying teammate behind a wall cannot be worn");
+        Physics.Wall = false;
+        UiProbe.Interactables = new Interactable[] { meal };
+        meal.StartInteract(Fighter);
+        meal.Advance(.75f);
+        Reject("a teammate eating their held food is still busy");
+        Require(cheese.HeldBy == Fighter && Fighter.HeldObject == cheese && cheese.Drops == 0 &&
+            meal.IsTimingVar.Value && meal.InteractingPlayer == Fighter && meal.FillAmountVar.Value == .5f,
+            "rejected pairing cannot release the food or interrupt eating");
+        meal.StopInteract(Fighter);
+        cheese.Drop(Fighter);
         Scout.RatStateVar.Value = RatController.RatState.Normal;
         var door = new CageDoorInteractable();
         UiProbe.Interactables = new Interactable[] { door };
@@ -49,11 +67,13 @@ internal static partial class Scenarios
         Reject("an ongoing interaction by the actor prevents pairing");
         door.StopInteract(Runner);
         door.StartInteract(Fighter);
+        var cargo = CarryForMove(Scout, 1047, sign: true);
         Tick(1042);
         Runner.TauntServerRpc();
         Require(Last(Chef).PuppetActor == Runner.NetworkObjectId && Last(Fighter).PuppetShell == Scout.NetworkObjectId &&
             Last(Runner).PuppetShell == Scout.NetworkObjectId && door.InteractingPlayer == Fighter && door.IsTimingVar.Value,
             "a busy nearest teammate is skipped without cancelling their interaction");
+        RequireLeftBehind(cargo, Scout, new Vector3(.2f));
         door.StopInteract(Fighter);
         UiProbe.Interactables = Array.Empty<Interactable>();
         Require(Almost(Runner.HungerAmountVar.Value, .95f) && Scout.HungerAmountVar.Value == 1 &&
@@ -173,24 +193,31 @@ internal static partial class Scenarios
         Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == hunger,
             "a dead body still controlled by its owner and a rat beyond reach are excluded");
         Fighter.ControllingClientIdVar.Value = 999;
+        var stale = CarryForMove(Fighter, 1052);
         Tick(1111.125f);
+        Runner.TauntServerRpc();
+        Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == hunger &&
+            stale.HeldBy == Fighter && Fighter.HeldObject == stale && stale.Drops == 0,
+            "a parked corpse with stale cargo does not receive the living teammate's forced drop");
+        stale.Drop(Fighter);
+        Tick(1111.25f);
         Runner.TauntServerRpc();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId && Fighter.RatStateVar.Value == RatController.RatState.Dead &&
             Last(Runner).Wait == 20, "a parked corpse starts the same cooldown without revival");
         Runner.Grab(Chef);
-        Tick(1111.25f);
+        Tick(1111.375f);
         Require(Chef.HeldRat == Fighter && Fighter.IsHeldByChef && !Runner.IsHeldByChef && Last(Chef).PuppetShell == 0 &&
             Fighter.RatStateVar.Value == RatController.RatState.Dead && Fighter.ControllingClientIdVar.Value == 999,
             "the chef keeps the captured corpse without changing its state or controller");
         Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
-        Tick(1131);
+        Tick(1131.125f);
         Runner.TauntServerRpc();
         Require(Last(Runner).Wait == .125f && Last(Chef).PuppetActor == 0, "grabbing a corpse cannot shorten cooldown");
-        Tick(1131.125f);
+        Tick(1131.25f);
         Runner.TauntServerRpc();
         Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "a dropped corpse can be worn again at the deadline");
         Fighter.Grab(Chef);
-        Tick(1131.25f);
+        Tick(1131.375f);
         Require(Chef.HeldRat == Fighter && Fighter.pickup.grabs == 3 && Last(Chef).PuppetActor == 0,
             "directly picking the outer body performs exactly one native grab");
     }
@@ -301,9 +328,15 @@ internal static partial class Scenarios
         StartRound(1151, PuppetDrill, ChefStyle.Listen);
         Fighter.CharacterController.transform.position = new Vector3(.1f);
         Scout.CharacterController.transform.position = new Vector3(.2f);
-        Other.CharacterController.transform.position = new Vector3(5);
+        Other.CharacterController.transform.position = new Vector3(.3f);
+        var nearest = CarryForMove(Fighter, 1152);
+        var farther = CarryForMove(Scout, 1153);
         Runner.TauntServerRpc();
-        Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId, "the nearest eligible live body is chosen");
+        Require(Last(Chef).PuppetShell == Fighter.NetworkObjectId,
+            "a farther empty-handed rat cannot displace the nearest eligible carrying teammate");
+        RequireLeftBehind(nearest, Fighter, new Vector3(.1f));
+        Require(Scout.HeldObject == farther && farther.HeldBy == Scout && farther.Drops == 0,
+            "scanning a second teammate does not drop that teammate's item");
         Net.Disconnect(Fighter.OwnerClientId);
         Tick(1151.125f);
         Require(Last(Chef).PuppetShell == 0 && !Runner.IsHeldByChef && Last(Runner).Wait == 19.875f,
@@ -311,6 +344,7 @@ internal static partial class Scenarios
         Tick(1171);
         Runner.TauntServerRpc();
         Require(Last(Chef).PuppetShell == Scout.NetworkObjectId, "a stale disconnected body cannot be reselected");
+        RequireLeftBehind(farther, Scout, new Vector3(.2f));
         Scout.IsSpawned = false;
         Tick(1171.125f);
         Require(Last(Chef).PuppetActor == 0 && Last(Runner).Wait == 19.875f,

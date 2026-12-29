@@ -3,6 +3,8 @@ rooms.title	自定义地图挑战	Custom map challenge
 rooms.note	2–4 人，真人单厨。敲响服务铃，让水槽溢水。	2–4 players, one human chef. Ring the bell and overflow the sink.
 rooms.challenge	短局固定两项任务，不分职业。切回餐厅后沿用原设置。	Challenges use two fixed tasks and no roles. Restaurant settings are saved.
 rooms.passage	在办公室与储藏室之间加一间房，双方都能走近路。	Add a room between the office and storage. Both sides can use it.
+rooms.passage-random	随机加一间房连通办公室和储藏室。传菜间需手选。	Add a random room between the office and storage. Select the pantry separately.
+rooms.pantry-note	老鼠钻东墙的洞进厨房。厨师从办公室或储藏室包抄。	Rats enter the kitchen through the east wall. The chef can flank through the office or storage.
 rooms.passage-requirements	2–16 人，真人单厨。扩建不改变任务和服务铃。	2–16 players, one human chef. The expansion leaves tasks and the bell unchanged.
 rooms.fallback	地图未就绪，本局用原版餐厅。	Map not ready. Using the original restaurant.
 rooms.ready	自定义地图挑战 · 地图编号 {0}	Custom map challenge · Map {0}
@@ -16,12 +18,13 @@ rooms.screen-west	靠厨房开洞	Kitchen side
 rooms.screen-east	靠窗开洞	Window side
 rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
 rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
-rooms.variants	0 随机 · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室	0 Random · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office
+rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
 rooms.sorting	分拣间	Sorting room
 rooms.turned-store	转向备货间	Rotated stockroom
 rooms.turned-office	转向值班室	Rotated office
+rooms.pantry	传菜间	Service pantry
 rooms.zone	{0} 区	Zone {0}
 rooms.bell	连续敲响服务铃	Ring the service bell repeatedly
 rooms.sink	让水槽溢水	Overflow the sink

@@ -123,7 +123,7 @@ internal static partial class RoomChecks
             yield return WalkWithTrap(trap, rat, allTheWay: false);
             Exercises.TrapT();
             yield return Delay(.4f);
-            yield return HelpWithTrap(helper, rat, help, stunned: false);
+            yield return CheckInjuryHelp(helper, rat, help, stunned: false);
             Exercises.TrapT();
             yield return ResetInPlace(trap, chef);
             if (trap.HasTriggeredVar.Value)
@@ -149,10 +149,23 @@ internal static partial class RoomChecks
             Exercises.TrapT();
             Exercises.TrapT();
             yield return Delay(.5f);
-            yield return HelpWithTrap(helper, rat, help, stunned: true);
+            yield return CheckInjuryHelp(helper, rat, help, stunned: true);
             yield return CheckTrapBait(chef);
+            yield return CheckOutletInjuries(rat, helper, help);
 
-            // 在下一次处理夹伤的读条中换课，检查尚未自行消失的状态和物件。
+            // 用刚踩夹的陪练再试一次。保留前面醒后抱放、空手复位与治疗的对照。
+            Room.Select(Course.Traps);
+            yield return Delay(.85f);
+            trap = Exercises.PracticeTrap;
+            Check("carry reset starts with a real mousetrap", trap && trap.Pickup.HeldBy == chef);
+            if (!trap)
+                yield break;
+            yield return TrapButton(InteractionKey.RightMouseButton);
+            yield return Delay(.4f);
+            yield return TripTrap(trap, rat);
+            yield return CheckTrapPickup(trap, chef, rat, resetWhileHeld: true);
+
+            // 在下一次治疗读条中换课，检查尚未自行消失的状态和物件。
             Room.Select(Course.Traps);
             yield return Delay(.8f);
             trap = Exercises.PracticeTrap;
@@ -366,9 +379,11 @@ internal static partial class RoomChecks
             Vector3.Distance(center, box.center) < .1f && Vector3.Dot(facing, trap.transform.forward) > .98f);
     }
 
-    private static bool TrapAlert(Mousetrap trap) => GameCanvas.instance.GetScreen<GameScreen>().AlertMessageElements
+    private static bool TrapAlert(Mousetrap trap) => AlertNear(trap.transform.position);
+
+    private static bool AlertNear(Vector3 point) => GameCanvas.instance.GetScreen<GameScreen>().AlertMessageElements
         .Any(pin => pin && pin.isActiveAndEnabled && string.IsNullOrEmpty(pin.Id) &&
-            Vector3.Distance(pin.WorldPos, trap.transform.position) < .12f);
+            Vector3.Distance(pin.WorldPos, point) < .12f);
 
     private static int TrapScore()
     {
@@ -438,7 +453,7 @@ internal static partial class RoomChecks
             Exercises.PracticeTrap.HasTriggeredVar.Value && OnlyRealTraps());
     }
 
-    private static IEnumerator CheckTrapPickup(Mousetrap trap, ChefController chef, RatController rat)
+    private static IEnumerator CheckTrapPickup(Mousetrap trap, ChefController chef, RatController rat, bool resetWhileHeld = false)
     {
         var pickup = rat.GetComponentInChildren<RatPickupInteractable>();
         chef.CameraPositionTransform.LookAt(rat.CharacterController.bounds.center);
@@ -447,12 +462,34 @@ internal static partial class RoomChecks
         Room.Trace($"Trap grab eye={chef.CameraPositionTransform.position:F3} reach={chef.MaxGrabDistance} mouse={rat.CharacterController.bounds.center:F3} target={target?.GetType().Name}");
         Check("occupied trap cannot reset and the native Use target is the rat", target == pickup &&
             !chef.PossibleInteractables.Contains(trap.Pickup) && !trap.Placeable.CanBeInteractedBy(chef));
-        Snapshot("trap-grab");
+        Snapshot(resetWhileHeld ? "trap-grab-stunned" : "trap-grab");
         yield return TrapButton(InteractionKey.Use);
         yield return Delay(.75f);
         Check("Use actually grabs the mouse and leaves the spent trap on the ground", chef.HeldRat == rat &&
-            rat.IsHeldByChef && !chef.HeldObject && !trap.Pickup.HeldBy && trap.HasTriggeredVar.Value &&
-            !trap.Placeable.CanBeInteractedBy(chef) && TrapView.Attached(rat));
+            rat.IsHeldByChef && !chef.HeldObject && !trap.Pickup.HeldBy && trap.HasTriggeredVar.Value && TrapView.Attached(rat));
+        if (resetWhileHeld)
+        {
+            var place = trap.Placeable;
+            var origin = trap.transform.position;
+            int score = TrapScore();
+            chef.CameraPositionTransform.LookAt(trap.CheckCollider.bounds.center);
+            yield return Delay(.35f);
+            var rows = GameCanvas.instance.GetScreen<GameScreen>().InteractElements;
+            bool Offered(Interactable action) => chef.PossibleInteractables.Contains(action) &&
+                rows.Any(row => row && row.isActiveAndEnabled && row.Enable && row.InteractText.text == action.GetText(chef) &&
+                    row.ControlText.text == InputController.instance.GetActionDisplayString(action.InteractionKey));
+            Room.Trace($"Carry reset choices={string.Join(",", chef.PossibleInteractables.Select(i => i.GetType().Name))} text={place.GetText(chef)}");
+            Check("held rat keeps the native drop and reset prompts together",
+                chef.HeldRat == rat && Offered(pickup) && Offered(place) && pickup.InteractionKey != place.InteractionKey);
+            Snapshot("trap-carry-reset");
+            TrapProbe.PlacePresses = 0;
+            yield return TrapButton(InteractionKey.RightMouseButton);
+            yield return Delay(.25f);
+            Check("one placement press resets the same trap without losing the rat, injury or drop action",
+                TrapProbe.PlacePresses == 1 && chef.HeldRat == rat && rat.IsHeldByChef && !trap.HasTriggeredVar.Value &&
+                !trap.Pickup.HeldBy && !place.IsTimingVar.Value && !Offered(place) && Offered(pickup) &&
+                Vector3.Distance(origin, trap.transform.position) < .02f && TrapView.Attached(rat) && TrapScore() == score);
+        }
         if (chef.HeldRat == rat)
             yield return TrapButton(InteractionKey.Use);
         yield return Delay(.8f);
@@ -472,12 +509,13 @@ internal static partial class RoomChecks
         var near = trap.transform.position + new Vector3(.45f, 0, -.4f);
         var far = near + Vector3.right * 1.2f;
         var goal = far;
-        float walked = 0, lastAttached = 0;
+        float raw = 0, gaps = 0, walked = 0, lastAttached = 0;
         float timeout = Time.time + (allTheWay ? 18f : 4f);
         bool grounded = rat.IsGroundedOrClimbing;
         DrillInput.PressSprint = DrillInput.HoldSprint = !allTheWay;
         while (rat.IsControlled && TrapSnare.Remaining(rat) > 0 && Time.time < timeout)
         {
+            double sampledAt = rat.NetworkManager.ServerTime.Time;
             var before = foot.position;
             Vector3 Horizontal(Vector3 point) => Vector3.ProjectOnPlane(point, Vector3.up);
             if (Horizontal(goal - before).magnitude < .14f)
@@ -494,7 +532,18 @@ internal static partial class RoomChecks
             yield return null;
             DrillInput.PressSprint = false;
             if (grounded && rat.IsGroundedOrClimbing)
-                walked += Horizontal(foot.position - before).magnitude;
+            {
+                double elapsed = rat.NetworkManager.ServerTime.Time - sampledAt;
+                float step = Horizontal(foot.position - before).magnitude;
+                raw += step;
+                // 用房主时钟单列超过 250 毫秒的缺样段。空地折返不应有位置跳变，发现就报错。
+                if (step != 0 && !(elapsed is > 0 and < double.PositiveInfinity && step <= .8f && step <= .2 + 8 * elapsed))
+                    Check($"unexpected walk discontinuity frame={Time.frameCount} dt={elapsed:F4} step={step:F4}", false);
+                else if (elapsed > .25)
+                    gaps += step;
+                else
+                    walked += step;
+            }
             grounded = rat.IsGroundedOrClimbing;
         }
         DrillInput.Move = Vector2.zero;
@@ -504,7 +553,7 @@ internal static partial class RoomChecks
         DrillInput.ReleaseSprint = false;
         yield return Delay(.45f);
         float remaining = TrapSnare.Remaining(rat);
-        Room.Trace($"Trap walk start={start:F3} end={foot.position:F3} last={lastAttached:F3} walked={walked:F3} remaining={remaining:F3} cries={TrapProbe.Played}/{TrapProbe.Calls} invalid={TrapProbe.InvalidCry}");
+        Room.Trace($"Trap walk start={start:F3} end={foot.position:F3} raw={raw:F3} gaps={gaps:F3} last={lastAttached:F3} walked={walked:F3} remaining={remaining:F3} cries={TrapProbe.Played}/{TrapProbe.Calls} invalid={TrapProbe.InvalidCry}");
         Check("walking and sprinting trigger occasional positional pain cries, without moving the trap",
             rat.IsControlled && TrapProbe.Played - played >= (allTheWay ? 2 : 1) && TrapProbe.Played == TrapProbe.Calls &&
             !TrapProbe.InvalidCry && TrapProbe.SprintCry == !allTheWay && trap.HasTriggeredVar.Value &&
@@ -531,18 +580,73 @@ internal static partial class RoomChecks
         }
     }
 
-    private static IEnumerator HelpWithTrap(RatController helper, RatController rat, RatReviveInteractable help, bool stunned)
+    private static IEnumerator CheckOutletInjuries(RatController rat, RatController helper, RatReviveInteractable help)
     {
+        // 插座有十秒冷却。各用一处通电的低位插座，保留原版碰撞、电击与倒计时。
+        var body = rat.CharacterController;
+        var outlets = Object.FindObjectsByType<Electrocuter>(FindObjectsSortMode.None)
+            .Where(e => e.isActiveAndEnabled && e.IsSpawned && e.IsOwner && e.TriggerCollider &&
+                e.TriggerCollider.enabled && e.TriggerCollider.bounds.center.y < 1f)
+            .OrderBy(e => (e.transform.position - body.transform.position).sqrMagnitude).Take(2).ToArray();
+        Check("two live restaurant outlets are available", outlets.Length == 2);
+        for (int i = 0; i < outlets.Length; i++)
+        {
+            Room.Select(Course.Traps);
+            yield return Delay(.5f);
+            var trap = Exercises.PracticeTrap;
+            var outlet = outlets[i];
+            var box = outlet.TriggerCollider;
+            var home = new Pose(body.transform.position, rat.FirstPersonCameraPosition.rotation);
+            int score = TrapScore();
+            var contact = box.bounds.center + box.transform.forward * body.bounds.extents.x +
+                (home.position - body.bounds.center);
+            rat.TeleportTo(contact, home.rotation);
+            Physics.SyncTransforms();
+            bool overlap = PhysicsExtensions.OverlapBox(box, outlet.LayerMask)
+                .Any(c => !c.CompareTag("NotReallyRat") && c.GetComponentInParent<RatController>() == rat);
+            yield return Delay(.2f);
+            Room.Trace($"Injury outlet={outlet.name} contact={contact:F3} overlap={overlap} stun={rat.StunTimer:F3} remaining={TrapSnare.Remaining(rat):F3}");
+            Check("outlet gives the original five-second stun and alert without triggering a trap",
+                overlap && rat.RatStateVar.Value == RatController.RatState.Stunned && rat.StunTimer is > 4 and <= 5 &&
+                AlertNear(contact) && Exercises.Chef.IsControlled && trap && trap.Pickup.HeldBy == Exercises.Chef &&
+                !trap.HasTriggeredVar.Value && TrapScore() == score && !GameObject.Find(MarkRoot));
+            // 回到同一片空地，避免救助者也碰到插座。传送和眩晕都不应扣除路程。
+            rat.TeleportTo(home.position, home.rotation);
+            yield return Delay(.35f);
+            Check("only the shocked mouse has a twelve-metre injury", TrapView.Attached(rat) &&
+                Jobs.State(rat).TrapMeters == 12f && !GameObject.Find(MarkRoot) &&
+                Exercises.Mice.Skip(1).All(r => !r.IsStunnedOrDead() && !TrapView.Attached(r)));
+            if (!trap || !TrapView.Attached(rat))
+                continue;
+
+            Exercises.TrapT();
+            bool stunned = i == 0;
+            if (!stunned)
+            {
+                yield return Delay(5f);
+                Check("natural recovery from shock leaves the injury for treatment", rat.IsControlled &&
+                    !rat.IsStunnedOrDead() && TrapView.Attached(rat) && Jobs.State(rat).TrapMeters > 11.95f);
+            }
+            Exercises.TrapT();
+            yield return Delay(.5f);
+            yield return CheckInjuryHelp(helper, rat, help, stunned, "outlet");
+        }
+    }
+
+    private static IEnumerator CheckInjuryHelp(RatController helper, RatController rat, RatReviveInteractable help,
+        bool stunned, string source = "trap")
+    {
+        var copy = new RatLab.API.TextTable(typeof(TrapSnare), "traps");
         string mode = stunned ? "stunned" : "awake";
         bool offered = helper.IsControlled && helper.PossibleInteractables.Contains(help) && help.CanBeInteractedBy(helper);
         var eye = helper.FirstPersonCameraPosition;
         var target = rat.CharacterController.bounds.center;
         var hits = Physics.SphereCastAll(eye.position, helper.InteractRadius, eye.forward, helper.MaxInteractDistance);
         Room.Trace($"Trap help {mode} fps={helper.InFirstPerson()} eye={eye.position:F3} target={target:F3} angle={Vector3.Angle(eye.forward, target - eye.position):F2} distance={Vector3.Distance(eye.position, target):F3}/{helper.MaxInteractDistance:F3} radius={helper.InteractRadius:F3} hits={string.Join(",", hits.Select(h => h.collider.name))} accepts={help.CanBeInteractedBy(helper)} choices={string.Join(",", helper.PossibleInteractables.Select(i => i.GetType().Name))} text={help.GetText(helper)}");
-        Check($"helper aims at the {mode} mouse through the original revive action", offered &&
+        Check($"{source} helper aims at the {mode} mouse through the original revive action", offered && !helper.HeldObject &&
             rat.IsStunnedOrDead() == stunned && !help.CanBeInteractedBy(rat) && help.InteractionKey == InteractionKey.Use &&
             help.InteractionType == InteractionType.Status_RequireInteraction && help.InteractionTime == 1f &&
-            (help.GetText(helper).Contains("处理夹伤") || help.GetText(helper).ToLowerInvariant().Contains("injur")));
+            help.GetText(helper) == copy[stunned ? "revive" : "release"]);
         if (!offered)
             yield break;
         if (!stunned)
@@ -551,7 +655,7 @@ internal static partial class RoomChecks
             yield return Delay(.25f);
             Check("native help timer starts without instant release", help.IsTimingVar.Value && help.InteractingPlayer == helper &&
                 help.FillAmountVar.Value is > 0 and < 1 && TrapView.Attached(rat));
-            Snapshot("trap-help");
+            Snapshot(source + "-help");
             yield return TrapButton(InteractionKey.Use, up: true);
             yield return Delay(1f);
             Check("releasing Use cancels a partial rescue", !help.IsTimingVar.Value && TrapView.Attached(rat) &&
@@ -559,12 +663,13 @@ internal static partial class RoomChecks
         }
         yield return TrapButton(InteractionKey.Use);
         yield return Delay(.55f);
-        Check($"{mode} rescue still in progress halfway through", help.IsTimingVar.Value &&
-            help.InteractingPlayer == helper && TrapView.Attached(rat) && rat.IsStunnedOrDead() == stunned);
+        Check($"{source} {mode} rescue still in progress halfway through", help.IsTimingVar.Value &&
+            help.InteractingPlayer == helper && TrapView.Attached(rat) && rat.IsStunnedOrDead() == stunned &&
+            help.GetStatusBarText() == copy[stunned ? "reviving" : "releasing"]);
         yield return Delay(.65f);
-        Check($"full Use hold frees the {mode} mouse", !help.IsTimingVar.Value && !rat.IsStunnedOrDead() &&
-            !TrapView.Attached(rat) && TrapSnare.Remaining(rat) == 0 &&
-            !helper.PossibleInteractables.Contains(help));
+        Check($"{source} full Use hold frees the {mode} mouse", !help.IsTimingVar.Value && !rat.IsStunnedOrDead() &&
+            rat.StunTimer <= 0 && !TrapView.Attached(rat) && TrapSnare.Remaining(rat) == 0 &&
+            !help.CanBeInteractedBy(helper) && !helper.PossibleInteractables.Contains(help));
     }
 
     private static IEnumerator ResetInPlace(Mousetrap trap, ChefController chef)

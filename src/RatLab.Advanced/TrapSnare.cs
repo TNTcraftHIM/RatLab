@@ -6,33 +6,34 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
-/// <summary>地上的机关始终由原版管理。每具中夹的身体只记录一段剩余路程。</summary>
+/// <summary>地上的机关始终由原版管理。每具受伤的身体只记录一段剩余路程。</summary>
 [HarmonyPatch]
 internal sealed class TrapSnare
 {
     private static readonly TextTable Copy = new(typeof(TrapSnare), "traps");
     private static readonly List<TrapSnare> Attached = new();
+    private static (ChefController Chef, Placeable Place, int Frame) _carryAim;
     private static Collider[] Pressure = new Collider[32];
     private static readonly int Walls = LayerMask.GetMask("Default", "Cage", "DontPush");
     private readonly RatController _rat;
-    private readonly Cast _notice;
-    private readonly SnareRules _walk;
+    private Cast _notice;
+    private SnareRules _walk;
     private double _repeatAt;
 
-    private TrapSnare(RatController rat, Cast notice)
+    private TrapSnare(RatController rat)
     {
         _rat = rat;
-        _notice = notice;
-        _walk = new SnareRules(notice.Start);
-        _repeatAt = notice.Start + 1;
+        _notice = new Cast { Kind = EffectKind.Trap, Actor = rat.NetworkObjectId, Yaw = SnareRules.Distance };
+        rat.RatStateVar.OnValueChanged += StateChanged;
     }
 
     private static bool Enabled => Plugin.Active && Plugin.TrapsEnabled;
 
     public static void Reset()
     {
+        _carryAim = default;
         foreach (var snare in Attached)
-            snare.CancelHelp();
+            snare.Detach();
         Attached.Clear();
     }
 
@@ -48,10 +49,10 @@ internal sealed class TrapSnare
     {
         if (!Enabled)
             return -1;
-        return player is RatController rat ? Find(rat)?._walk.Remaining ?? 0 : 0;
+        return player is RatController rat ? Find(rat)?._walk?.Remaining ?? 0 : 0;
     }
 
-    private static bool Target(RatController rat) => RatStatus.CurrentBody(rat) &&
+    private static bool Target(RatController rat) => RatStatus.CurrentBody(rat) && rat != Projection.Body &&
         rat.RatStateVar.Value != RatController.RatState.Dead && !rat.IsHeldByChef &&
         !rat.EnteredObject && !Puppet.IsShell(rat);
 
@@ -65,42 +66,58 @@ internal sealed class TrapSnare
         __result = Pressed(__instance, out rc);
         if (!__result)
             return false;
-        bool caught = Target(rc);
         var point = __instance.transform.position;
-        var notice = new Cast
+        Session.Emit(new Cast
         {
             Kind = EffectKind.Trap,
-            Actor = caught ? rc.NetworkObjectId : __instance.NetworkObjectId,
+            Actor = __instance.NetworkObjectId,
             Start = __instance.NetworkManager.ServerTime.Time,
             X = point.x,
             Y = point.y,
             Z = point.z,
-            Yaw = caught ? SnareRules.Distance : -1
-        };
-        if (caught)
-        {
-            // 再次夹伤刷新路程，旧的救助读条不能直接治好新伤。
-            for (int i = 0; i < Attached.Count; i++)
-            {
-                var previous = Attached[i];
-                if (previous._notice.Actor != notice.Actor)
-                    continue;
-                previous.CancelHelp();
-                Attached.RemoveAt(i);
-                break;
-            }
-            Attached.Add(new TrapSnare(rc, notice));
-        }
-        Session.Emit(notice);
+            Yaw = -1
+        });
         return false;
+    }
+
+    // 夹口只报位置。所有伤势都等鼠拥有端真正写入眩晕，已经晕着时再次压夹不重算。
+    private static bool ObserveStun(RatController rat, double now)
+    {
+        if (!rat || !rat.IsSpawned || rat.RatStateVar.Value != RatController.RatState.Stunned || !rat.CharacterController ||
+            Find(rat) != null || !RatStatus.CurrentBody(rat, includeProjection: true))
+            return false;
+        var snare = new TrapSnare(rat);
+        Attached.Add(snare);
+        return snare.Injure(now);
+    }
+
+    // 醒来和再次眩晕可能在同一帧。直接跟随这具身体的状态变化，避免旧读条治好新伤。
+    private void StateChanged(RatController.RatState previous, RatController.RatState current)
+    {
+        if (previous == RatController.RatState.Normal && current == RatController.RatState.Stunned &&
+            Enabled && RatStatus.CurrentBody(_rat) && _rat.NetworkObjectId == _notice.Actor)
+            Injure(_rat.NetworkManager.ServerTime.Time);
+    }
+
+    private bool Injure(double now)
+    {
+        if (_rat == Projection.Body || Puppet.IsShell(_rat))
+            return false;
+        if (_walk != null)
+            CancelHelp();
+        _walk = new SnareRules();
+        _notice.Start = now;
+        _repeatAt = now + 1;
+        Session.Emit(_notice);
+        return true;
     }
 
     public static bool Tick()
     {
-        if (Attached.Count == 0)
-            return false;
         if (!Enabled)
         {
+            if (Attached.Count == 0)
+                return false;
             Reset();
             return true;
         }
@@ -112,10 +129,13 @@ internal sealed class TrapSnare
             var snare = Attached[i];
             if (snare.Advance(now))
                 continue;
-            snare.CancelHelp();
+            snare.Detach();
             snare.Release(now);
+            Attached.RemoveAt(i);
             changed = true;
         }
+        foreach (var rat in GameManager.instance.RatControllers)
+            changed |= ObserveStun(rat, now);
         return changed;
     }
 
@@ -124,19 +144,29 @@ internal sealed class TrapSnare
         if (!RatStatus.CurrentBody(_rat, includeProjection: true) || _rat.NetworkObjectId != _notice.Actor ||
             _rat.RatStateVar.Value == RatController.RatState.Dead || !_rat.CharacterController)
             return false;
+        // 客机救醒后尚未回写清醒，或离体时受晕。等这一段晕态结束，不能重复附伤。
+        if (_walk == null)
+            return _rat.RatStateVar.Value == RatController.RatState.Stunned;
         var point = _rat.CharacterController.transform.position;
         bool walking = _rat.CharacterController.enabled && _rat.IsGroundedOrClimbing && !_rat.IsStunnedOrDead() &&
             _rat != Projection.Body && !Puppet.IsShell(_rat) && RatStatus.Free(_rat);
         _walk.Sample(now, walking, point.x, point.z);
         if (_walk.Remaining <= 0)
             return false;
-        // 中途加入或错过首帧时也能看到队友的夹子。复用原时间戳，不重播警报。
+        // 中途加入或错过首帧时也能看到队友的伤势。复用原时间戳，不重置痛叫间隔。
         if (now >= _repeatAt)
         {
             _repeatAt = now + 1;
             Session.Emit(_notice);
         }
         return true;
+    }
+
+    private void Detach()
+    {
+        _rat.RatStateVar.OnValueChanged -= StateChanged;
+        if (_walk != null)
+            CancelHelp();
     }
 
     private void CancelHelp()
@@ -154,7 +184,9 @@ internal sealed class TrapSnare
 
     private void Release(double now)
     {
-        Attached.Remove(this);
+        if (_walk == null)
+            return;
+        _walk = null;
         var notice = _notice;
         notice.Yaw = 0;
         notice.Start = now;
@@ -202,7 +234,7 @@ internal sealed class TrapSnare
             return true;
         var target = __instance.GetComponentInParent<RatController>();
         var snare = Find(target);
-        if (snare == null)
+        if (snare?._walk == null)
             return true;
         if (!__instance.IsTimingVar.Value || __instance.InteractingPlayer != po)
             return false;
@@ -257,7 +289,8 @@ internal sealed class TrapSnare
 
     private static bool Ready(ChefController chef, Mousetrap trap) =>
         trap && trap.IsSpawned && trap.HasTriggeredVar.Value && !trap.Pickup.HeldBy &&
-        chef && !chef.IsHoldingItem;
+        chef && !chef.HeldObject && (chef.HeldRat is not { } rat ||
+            rat && rat.IsSpawned && rat.HeldByVar.Value.TryGet(out ChefController holder) && holder == chef);
 
     private static bool LocalTrap(Placeable place, ChefController chef, out Mousetrap trap)
     {
@@ -269,8 +302,26 @@ internal sealed class TrapSnare
     [HarmonyPostfix, HarmonyPatch(typeof(Placeable), nameof(Placeable.CanBeInteractedBy))]
     private static void OfferReset(Placeable __instance, PlayerController po, ref bool __result)
     {
-        if (!__result && po is ChefController chef && LocalTrap(__instance, chef, out var trap))
-            __result = Ready(chef, trap) && !LocalView.Cloaked(chef) && !Pressed(trap, out _);
+        if (__result || po is not ChefController chef || !LocalTrap(__instance, chef, out var trap) ||
+            !Ready(chef, trap) || LocalView.Cloaked(chef) || Pressed(trap, out _))
+            return;
+        if (!chef.HeldRat)
+            __result = true;
+        // 原版一旦选中 Placeable 就不再提供放鼠。先记下准星扫到的第一只空夹，等原版选完。
+        else if (_carryAim.Chef != chef || _carryAim.Frame != Time.frameCount)
+            _carryAim = (chef, __instance, Time.frameCount);
+    }
+
+    internal static void OfferCarryReset(ChefController chef)
+    {
+        var (actor, place, frame) = _carryAim;
+        _carryAim = default;
+        if (actor != chef || frame != Time.frameCount || !place || !place.isActiveAndEnabled || !chef.HeldRat)
+            return;
+        // 刚抓住时暂不能放下。此后两键并存，遇到送笼等其它操作让原版优先。
+        var targets = chef.PossibleInteractables;
+        if (targets.Count == 0 || (targets.Count == 1 && targets[0] is RatPickupInteractable drop && drop.Rat == chef.HeldRat))
+            targets.Add(place);
     }
 
     [HarmonyPostfix, HarmonyPatch(typeof(Placeable), nameof(Placeable.GetText))]
@@ -280,7 +331,7 @@ internal sealed class TrapSnare
             __result = Copy["reset"];
     }
 
-    // 放置键只在空手瞄准已触发的原夹时加一个动作。禁止走原版的放手、传送流程。
+    // 复位只借用放置键。不放下手中的鼠，也不挪动原夹。
     [HarmonyPrefix, HarmonyPatch(typeof(Placeable), nameof(Placeable.CompleteInstantInteraction))]
     private static bool RequestReset(Placeable __instance, PlayerController po)
     {

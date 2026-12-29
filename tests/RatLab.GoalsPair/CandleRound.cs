@@ -6,17 +6,11 @@ using TMPro;
 using Unity.Netcode;
 using UnityEngine;
 using Object = UnityEngine.Object;
-using Random = UnityEngine.Random;
 
 namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static readonly bool CandleScenario = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO") == "Candles";
-    private static readonly GameGoal[] CandleStock =
-        { GameGoal.PushBottle, GameGoal.RingBell, GameGoal.StealRing, GameGoal.HackComputer };
-    private static readonly GameGoal[] CandleDeck =
-        { GameGoal.PushBottle, GameGoal.RingBell, Candles, GameGoal.HackComputer };
     private static readonly Vector3[] CandleSides =
     {
         Vector3.forward * .235f, Vector3.back * .235f, Vector3.left * .235f, Vector3.right * .235f,
@@ -63,23 +57,6 @@ public sealed partial class TrioProbe
             e.ControlText.text == "" && e.InteractText.text.StartsWith("任务暂停 ", StringComparison.Ordinal));
         if (row && !row.InteractText.isTextTruncated)
             _lockHint = row.InteractText.text;
-    }
-
-    // Controlled RNG input only. Production must check the world, admit the card, and replace exactly index 2.
-    private static void ChooseCandleSeed(GameManager game)
-    {
-        _poolSize = game.GetPickableGoals().Count;
-        for (int seed = 1; seed <= 2000; seed++)
-        {
-            Random.InitState(seed);
-            if (Random.Range(0, _poolSize + 1) != 2)
-                continue;
-            _poolSeed = seed;
-            _draws++;
-            Random.InitState(seed);
-            return;
-        }
-        throw new InvalidOperationException("No candle test seed.");
     }
 
     private static string VerifyCandles()

@@ -50,7 +50,7 @@ mole.ping	已接手内鬼，面向老鼠按 {0} 报点	You're the mole. Face the
 mole.no-cheese	没找到奶酪，试试餐厅里的食物	No cheese found. Try other food in the restaurant
 mole.retry-cheese	没拿到奶酪，空手按 Y 再试	No cheese picked up. Press Y with empty hands
 mole.free-hands	请先放下手里的东西	Put down what you're holding first
-mole.ready	内鬼需空手、清醒且在笼外	The mole must be awake, uncaged and empty-handed
+mole.ready	模拟死亡前，内鬼需空手、清醒且在笼外	To simulate death, the mole must be awake, uncaged and empty-handed
 mole.retry	未能抱起候选鼠，按 Y 重试	Couldn't pick up the rat. Press Y to retry
 mole.more	还需要两只笼外活鼠，按 R 重练	Need two live rats outside the cage. Press R to retry
 mole.missed	没看到自由鼠，已切回厨师	No free rats in sight. Back to chef
@@ -228,27 +228,27 @@ toilets.get	靠近纸团捡起    G 取纸到{0}	Pick up paper nearby    G Bring
 trap.missing	没有可用的鼠夹	No trap available
 trap.caught	厨师抓住了你	The chef caught you
 trap.free	再按两次 T，切回厨师放手	Press T twice to play chef and let go
-trap.unhurt	你没有夹伤	You have no trap injury
+trap.unhurt	你没有受伤	You're unhurt
 trap.switch	按 T 切到队友，再切回厨师	T Play teammate, then T for chef
-trap.stun	你被夹晕了，还剩 {0} 秒	Trap stun    {0}s left
+trap.stun	你被击晕了，还剩 {0} 秒	Stunned for {0}s more
 trap.help	等醒来再走，或按 T 让队友帮忙	Walk once awake or press T for help
-trap.walk	再走 {0:F1} 米，夹伤就会好	Walk {0:F1}m more to heal
-trap.noise	跑动时偶尔会痛叫，停下就安静	Running can make you squeak. Stop to go quiet
+trap.walk	再走 {0:F1} 米就能恢复	Walk {0:F1}m more to heal
+trap.noise	走动时偶尔会痛叫，停下就安静	Moving can make you squeak. Stop to go quiet
 trap.chef	按 T 切回厨师	T Back to chef
 trap.release	按 T 切回厨师放手	T Play chef to let go
 trap.near	空手靠近，按满 1 秒	Get close with empty hands. Hold for 1s
 trap.drop	按 {0} 放下老鼠	Press {0} to put down the rat
-trap.held	抱着鼠不能复位	Can't reset while holding a rat
+trap.held	放下老鼠时避开夹口	Drop the rat clear of the trap
 trap.place	瞄准地面，按 {0} 布夹	Aim at the floor. Press {0} to set the trap
 trap.preview	半透明鼠夹显示落点	The see-through trap shows where it'll land
 trap.retry	按 R 重新布夹	R Place the trap again
 trap.trigger	按 G 让陪练踩夹	Press G to send the rat onto the trap
 trap.circle	留意地上的橙色圆圈	Watch the orange circle on the floor
-trap.reset	空手瞄准鼠夹，按 {0} 复位	Hands free, aim at the trap. Press {0} to reset
-trap.uninjured	{0}没有夹伤	{0} has no trap injury
+trap.reset	瞄准已触发的空夹，按 {0} 复位	Aim at the empty sprung trap. Press {0} to reset
+trap.uninjured	{0}没有受伤	{0} is unhurt
 trap.held-rat	{0}被抓住了	{0} got caught
-trap.treat	瞄准{0}，按住 {1} 处理夹伤	Aim at {0}. Hold {1} to treat the injury
-trap.revive	处理夹伤也能扶起{0}	Treatment also revives {0}
+trap.treat	瞄准{0}，按住 {1} 治疗	Aim at {0}. Hold {1} to treat the injury
+trap.revive	空手按满 1 秒，还能叫醒{0}	Hold for 1s with empty hands to wake {0} too
 trap.grab	瞄准{0}，按 {1} 抓鼠	Aim at {0}. Press {1} to grab
 trap.rat	按 T 接手{0}，再按一次换队友	T Play {0}, then T for teammate
 trap.clear	夹口要空着，按 T 让{0}走开	Keep jaws clear    T Move {0} away

@@ -191,6 +191,7 @@ function updateTugEstimate() {
 $("tugEstimate").oninput = updateTugEstimate;
 updateTugEstimate();
 const jobs = ideas.filter((idea) => idea.job);
+const defaultJobs = jobs.filter((r) => r.job.enabledByDefault !== false);
 const duties = ["先锋", "游侠", "支援"];
 const teams = duties.map((group) => jobs.filter((r) => r.job.group === group));
 const wildcard = jobs.find((r) => r.name === "百变鼠");
@@ -226,7 +227,7 @@ function shuffle(items) {
   return copy;
 }
 
-function drawJobs(rats, slots, allJobs, enabled = jobs) {
+function drawJobs(rats, slots, allJobs, enabled = defaultJobs) {
   const available = enabled.filter((r) => rats > 1 || !r.job.needsTeammate);
   const requested = allJobs ? rats : Math.min(rats, slots);
   const count = Math.min(requested, available.length);
@@ -265,20 +266,24 @@ function drawJobs(rats, slots, allJobs, enabled = jobs) {
   return picked;
 }
 
-function jobRange(item, teamSize, rats, count, allJobs) {
+function jobRange(item, rats, count, allJobs, enabled = defaultJobs) {
   const { job } = item;
+  if (!enabled.includes(item)) return "已关";
   if (rats === 1 && job.needsTeammate) return "0";
-  if (allJobs && rats < jobs.length) return "0–1";
+  if (allJobs && rats < enabled.length) return "0–1";
   if (count === 0 || (rats === 1 && job.group !== "游侠")) return "0";
-  if (count < jobs.length) return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
+  if (count < enabled.length) {
+    const teamSize = enabled.filter((r) => r.job.group === job.group).length;
+    return Math.floor(count / teams.length) >= teamSize ? "1" : "0–1";
+  }
   if (!job.repeatable) return "1";
-  const extra = (count - jobs.length) / repeatable.length;
+  const extra = (count - enabled.length) / repeatable.length;
   const min = 1 + Math.floor(extra);
   return Number.isInteger(extra) ? String(min) : min + "–" + (min + 1);
 }
 
 // Skill rotation never changes the player's roster slot.
-function skillPool(roster, rats, enabled = jobs) {
+function skillPool(roster, rats, enabled = defaultJobs) {
   return enabled.filter((r) => r !== wildcard && (rats > 1 || !r.job.needsTeammate) &&
     (r.job.repeatable || !roster.includes(r)));
 }
@@ -289,11 +294,11 @@ function nextSkill(pool, current) {
   return pick([...pool, null].filter((r) => r !== current));
 }
 
-function previewRotation(roster, rats) {
+function previewRotation(roster, rats, enabled) {
   const panel = $("rotation");
   panel.hidden = !roster.includes(wildcard);
   if (panel.hidden) return;
-  const pool = skillPool(roster, rats);
+  const pool = skillPool(roster, rats, enabled);
   let current;
   function advance() {
     current = nextSkill(pool, current);
@@ -306,22 +311,25 @@ function previewRotation(roster, rats) {
   advance();
 }
 
-function explainSplit(rats, count, allJobs) {
-  if (allJobs && rats < jobs.length) return rats === 1
-    ? "单鼠排除魔术师和傀儡师，其余 " + jobs.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
-    : "从 " + jobs.length + " 职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
+function explainSplit(rats, count, allJobs, enabled) {
+  if (allJobs && rats < enabled.length) return rats === 1
+    ? "单鼠排除魔术师和傀儡师，其余 " + enabled.filter(r => !r.job.needsTeammate).length + " 职等概率抽取。"
+    : "从 " + enabled.length + " 职中等概率抽出 " + rats + " 职，不重复，不限定分组。";
   if (count === 0) return "职业名额为 0，全员都是普通鼠。";
-  if (rats === 1) return "场上只有 1 只鼠，优先游侠。本例从侦察员、飞鼠和百变鼠中抽一职。";
-  if (count === 1) return "多只鼠只发 1 个职业，" + jobs.length + " 职等概率抽取。";
+  if (rats === 1) {
+    const rangers = enabled.filter(r => r.job.group === "游侠").map(r => r.name);
+    return "场上只有 1 只鼠，优先游侠。本例从" + rangers.join("、") + "中抽一职。";
+  }
+  if (count === 1) return "多只鼠只发 1 个职业，" + enabled.length + " 职等概率抽取。";
   if (count === 2) return "先抽一名游侠，再从先锋或支援中抽一职。";
-  if (count < jobs.length) {
+  if (count < enabled.length) {
     const full = Math.floor(count / teams.length), left = count % teams.length;
     return duties.join("、") + "各 " + full + " 只" +
       (left ? "，再随机选 " + left + " 组各补一职。" : "。");
   }
-  const split = teams.map((team, i) => duties[i] + " " + team.length + " 只").join("、");
-  return jobs.length + " 职到齐，" + split + "。" + (count === jobs.length ? "" :
-    "剩余 " + (count - jobs.length) + " 个名额在" + repeatable.map(r => r.name).join("、") + "中逐轮分配。");
+  const split = duties.map(duty => duty + " " + enabled.filter(r => r.job.group === duty).length + " 只").join("、");
+  return enabled.length + " 职到齐，" + split + "。" + (count === enabled.length ? "" :
+    "剩余 " + (count - enabled.length) + " 个名额在" + repeatable.map(r => r.name).join("、") + "中逐轮分配。");
 }
 
 function simulate() {
@@ -330,6 +338,7 @@ function simulate() {
   const n = +$("joined").value,
     rats = n - 1,
     allJobs = $("allJobs").checked,
+    enabled = $("wisp").checked ? jobs : defaultJobs,
     slots = +$("slots").value;
   $("slots").disabled = allJobs;
   $("slotsN").textContent = allJobs ? "已忽略" : slots;
@@ -338,7 +347,7 @@ function simulate() {
   $("ratN").textContent = rats;
   $("freeN").textContent = seats - n;
 
-  const roster = drawJobs(rats, slots, allJobs);
+  const roster = drawJobs(rats, slots, allJobs, enabled);
   const ordinary = rats - roster.length;
   const lineup = shuffle([...roster, ...Array(ordinary).fill(null)]);
   const offer = styleOffer(rats);
@@ -358,13 +367,13 @@ function simulate() {
     return (
       '<tr><th scope="row">' + esc(name) + '</th><td><span data-duty="' + esc(job.group) + '">' +
       esc(job.group) + "</span> " + esc(job.position) + "</td>" +
-      '<td class="range">' + jobRange(item, team.length, rats, roster.length, allJobs) + '</td><td class="example">' + count + "</td>" +
+      '<td class="range">' + jobRange(item, rats, roster.length, allJobs, enabled) + '</td><td class="example">' + count + "</td>" +
       '<td class="action">' + esc(job.action) + '</td><td class="effect">' + esc(job.effect) + "</td></tr>"
     );
   })).join("");
-  $("split").textContent = explainSplit(rats, roster.length, allJobs) +
+  $("split").textContent = explainSplit(rats, roster.length, allJobs, enabled) +
     (ordinary && roster.length ? "另有 " + ordinary + " 只普通鼠。" : "");
-  previewRotation(roster, rats);
+  previewRotation(roster, rats, enabled);
   function previewChef(selected) {
     $("chart").querySelector(".cook").textContent = selected.name;
     $("cooldown").textContent = "本局厨师 · " + selected.name + " · " + styleTiming(selected, rats);
@@ -380,6 +389,8 @@ function simulate() {
   previewChef(chef);
   const hints = [];
   if (!allJobs && slots > rats) hints.push("到场鼠数少于名额，实际发出 " + roster.length + " 个职业。");
+  if (!allJobs && Math.min(slots, rats) > enabled.length)
+    hints.push("幽影鼠已关闭，最多发出 " + enabled.length + " 个职业。");
   if (n > 16) hints.push("超过 16 人属于实验范围，未做联机压力测试。");
   $("warning").textContent = hints.join("");
   document.querySelectorAll("#presets button").forEach((b) => {

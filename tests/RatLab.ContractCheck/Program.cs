@@ -23,7 +23,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 81)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 89)
 };
 
 foreach (var item in expected)
@@ -105,16 +105,20 @@ foreach (var item in expected)
         CheckChefChoice(module);
         CheckCloakSound(module);
         CheckRatPickup(patches);
+        CheckMoveDrop(game.MainModule, module);
+        CheckItemAlignment(patches);
         CheckPuppetLook(patches);
         RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPostfix", "NativeHud");
         CheckPuppetView(patches);
         CheckCagePrompt(patches);
         CheckGoalLock(patches);
         CheckServiceGoals(game.MainModule, module, patches);
+        CheckServicePour(patches);
         CheckTaskFeatures(game.MainModule, module, patches);
         CheckMoleResult(patches);
         CheckMoleVision(game.MainModule, module);
         CheckMoleFood(patches);
+        CheckPoisonAlarm(patches);
         CheckSentry(game.MainModule, module);
         CheckMovement(game.MainModule, patches);
         CheckTraps(patches, module);
@@ -285,6 +289,82 @@ static void CheckRatPickup(List<Hook> patches)
     Require(pickup.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute") &&
         send.Offset > writes[1].Offset && send.Previous?.OpCode.Code == Code.Ldarg_0,
         "The native grab must notify clients on the same pickup after updating both holder references.");
+}
+
+static void CheckMoveDrop(ModuleDefinition game, ModuleDefinition plugin)
+{
+    const string release = "System.Boolean RatLab.Advanced.RatStatus::DropForMove(RatController,RatController)";
+    foreach (var (type, method) in new[] { ("Swap", "Exchange"), ("Puppet", "TryStart"), ("ShepherdSwap", "Try") })
+    {
+        var move = plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == method);
+        Calls(move, release, hasThis: false);
+    }
+
+    // 原版放手必须先清掉双方引用，再由房主接管物品。传送时仍有持物会触发原版握点对齐。
+    var pickup = game.GetType("PickUpInteractable");
+    var drop = pickup.Methods.Single(m => m.FullName == "System.Void PickUpInteractable::Drop(PlayerController)");
+    var rpc = pickup.Methods.Single(m => m.FullName ==
+        "System.Void PickUpInteractable::DropServerRpc(Unity.Netcode.NetworkBehaviourReference)");
+    var request = Calls(drop, rpc.FullName)[0];
+    Require(request.Previous?.OpCode.Code == Code.Newobj && request.Previous.Previous?.OpCode.Code == Code.Ldarg_1 &&
+        rpc.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ServerRpcAttribute" &&
+            a.Fields.Any(f => f.Name == "RequireOwnership" && f.Argument.Value is false)),
+        "Drop must let the host release the supplied player's item through the native server RPC.");
+    var held = Calls(rpc, "System.Void PickUpInteractable::set_HeldBy(PlayerController)")[0];
+    var item = Calls(rpc, "System.Void PlayerController::set_HeldObject(PickUpInteractable)")[0];
+    var wake = Calls(rpc, "System.Void UnityEngine.Rigidbody::set_isKinematic(System.Boolean)")[0];
+    var velocity = Calls(rpc, "System.Void UnityEngine.Rigidbody::set_linearVelocity(UnityEngine.Vector3)")[0];
+    var owner = Calls(rpc, "System.Void Unity.Netcode.NetworkObject::RemoveOwnership()")[0];
+    Require(held.Previous?.OpCode.Code == Code.Ldnull && item.Previous?.OpCode.Code == Code.Ldnull &&
+        wake.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        velocity.Previous?.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Vector3::get_zero()" } &&
+        held.Offset < item.Offset && item.Offset < wake.Offset && wake.Offset < velocity.Offset && velocity.Offset < owner.Offset,
+        "Recheck both holder references, rigidbody release and velocity reset before ownership returns to the host.");
+
+    // 换位可能中断进食。松口后只应取消该份食物的读条。
+    var action = game.GetType("Interactable");
+    var food = game.GetType("RatEatable");
+    var stop = action.Methods.Single(m => m.FullName == "System.Void Interactable::StopInteract(PlayerController)");
+    var cancel = action.Methods.Single(m => m.FullName == "System.Void Interactable::StopTimedInteractionServerRpc()");
+    var releaseItem = plugin.GetType("RatLab.Advanced.RatStatus").Methods.Single(m => m.HasBody &&
+        m.Body.Instructions.Any(i => i.Operand is MethodReference call && call.FullName == drop.FullName));
+    Require(Calls(releaseItem, drop.FullName)[0].Offset < Calls(releaseItem, stop.FullName)[0].Offset,
+        "Use the native item drop before cancelling the holder's meal.");
+    Calls(stop, cancel.FullName);
+    var end = Calls(cancel, "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)")[0];
+    Require(food.BaseType.FullName == action.FullName && !food.Methods.Any(m => m.Name == stop.Name) &&
+        end.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        LoadsField(end.Previous.Previous, "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar"),
+        "Stopping a dropped meal must cancel the native interaction timer.");
+}
+
+static void CheckItemAlignment(List<Hook> patches)
+{
+    var align = RequireHook(patches, "System.Void PickUpInteractable::HardSetPosition()", "HarmonyPrefix", "Swap");
+    Require(align.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        align.Handler.Parameters.Any(p => p.Name == "__instance"),
+        "The client must be able to skip alignment of an item it no longer holds.");
+    Calls(align.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
+    Calls(align.Handler, "System.Boolean RatLab.Advanced.LocalView::get_HasRoles()", hasThis: false);
+    Calls(align.Handler, "PlayerController GameManager::GetControlledPlayerController()");
+    Calls(align.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()", 2);
+    Calls(align.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(align.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
+
+    // 拥有端收到落点后立即传送，脱手后还会在本机再次传送。两次都须保留启用控制器的步骤。
+    var rat = align.Original.Module.GetType("RatController");
+    const string teleport = "System.Void PlayerController::TeleportTo(UnityEngine.Vector3,UnityEngine.Quaternion)";
+    Calls(rat.Methods.Single(m => m.Name == "MoveToCageClientRpc"), teleport);
+    Calls(rat.Methods.Single(m => m.Name == "SetPositionToChef"), teleport);
+    var move = rat.Methods.Single(m => m.Name == "TeleportTo");
+    var enabled = Calls(move, "System.Void UnityEngine.Collider::set_enabled(System.Boolean)", 2);
+    var position = Calls(move, align.Original.FullName)[0];
+    Require(move.IsVirtual && !move.IsNewSlot && enabled[0].Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        enabled[0].Offset < position.Offset && position.Offset < enabled[1].Offset &&
+        position.Previous?.Operand is MethodReference { FullName: "PickUpInteractable PlayerController::get_HeldObject()" } &&
+        enabled[1].Previous?.OpCode.Code == Code.Ldc_I4_1,
+        "Recheck held-item alignment between disabling and restoring the rat controller during teleport.");
+    Calls(align.Original, "System.Void UnityEngine.Transform::set_position(UnityEngine.Vector3)");
 }
 
 static void CheckPuppetLook(List<Hook> patches)
@@ -465,7 +545,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     Require(cards.Interfaces.Any(i => i.InterfaceType.FullName == "IGameGoalObject"),
         "The expanded goals must implement the game's native completion and player credit contract.");
     var codes = game.GetType("GameGoal").Fields.Where(f => f.HasConstant).Select(f => Convert.ToInt32(f.Constant)).ToArray();
-    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004) })
+    foreach (var (name, id) in new[] { ("Ovens", 1001), ("Toilets", 1002), ("Doors", 1003), ("Candles", 1004), ("Pour", 1005) })
         Require(!codes.Contains(id) && cards.Fields.Any(f => f.Name == name && f.Constant is int code && code == id),
             $"Recheck the reserved {name} goal ID against the installed game.");
     var all = RequireHook(patches, "System.Collections.Generic.List`1<GameGoal> GameManager::GetAllGoals()",
@@ -486,19 +566,13 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         "HarmonyPrefix", "TableCandles", hasThis: false);
     RequireHook(patches, "System.Boolean CandleInteractable::CanBeInteractedBy(PlayerController)",
         "HarmonyPostfix", "TableCandles");
-    var extinguish = game.GetType("CandleInteractable").Methods.Single(m => m.Name == "ExtinguishServerRpc");
-    Calls(candles.Original, extinguish.FullName);
-    Calls(candles.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false);
+    var (extinguish, _) = CheckActorRequest(candles, "ExtinguishServerRpc");
     const string sound = "System.Void CandleInteractable::PlayExtinguishEffectClientRpc()";
     const string increment = "System.Void ExtinguishCandlesGoal::AddExtinguishedCandleServerRpc(Unity.Netcode.NetworkBehaviourReference)";
     Calls(extinguish, sound);
     Calls(extinguish, increment);
     Calls(candles.Handler, sound);
     Calls(candles.Handler, increment, 0);
-    Require(candles.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }) &&
-        candles.Original.Body.Instructions.Any(i => i.Operand is MethodReference m &&
-            m.Name == "ReadValueSafe" && m.FullName.Contains("NetworkBehaviourReference")),
-        "The candle handler requires the sender and the original player reference.");
     var microwave = RequireHook(patches, "System.Void MicrowaveTimerInteractable::__rpc_handler_2804497390" + input,
         "HarmonyPostfix", "ServiceGoals", hasThis: false);
     var door = RequireHook(patches, "System.Void BigRotatingDoorInteractable::__rpc_handler_1837078540" + input,
@@ -547,6 +621,84 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var rating = Calls(check, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
     Require(rating.Offset < lookup.Offset && lookup.Offset < player[0].Offset && player[1].Offset < score.Offset &&
         score.Previous?.OpCode.Code == Code.Ldc_I4_1, "Recheck how the original star and goal credit are settled.");
+}
+
+// 这三种原生交互只传一个角色引用。补丁先查实际发送者，再核对引用。
+static (MethodDefinition Rpc, Instruction Match) CheckActorRequest(Hook hook, string name)
+{
+    const string read = "System.Void Unity.Netcode.FastBufferReader::ReadValueSafe<Unity.Netcode.NetworkBehaviourReference>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForNetworkSerializable)";
+    var service = hook.Handler.Module.GetType("RatLab.Advanced.ServiceGoals");
+    var matches = service.Methods.Single(m => m.Name == "ReadAndMatchActor");
+    Calls(matches, read);
+    var type = hook.Original.DeclaringType;
+    var rpc = type.Methods.Single(m => m.FullName == $"System.Void {type.Name}::{name}(Unity.Netcode.NetworkBehaviourReference)");
+    Calls(type.Methods.Single(m => m.Name == "CompleteInstantInteraction"), rpc.FullName);
+    var match = Calls(hook.Handler, matches.FullName, hasThis: false)[0];
+    Require(Calls(hook.Original, read)[0].Offset < Calls(hook.Original, rpc.FullName)[0].Offset &&
+        hook.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        hook.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "SenderClientId" }) &&
+        Calls(hook.Handler, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0].Offset < match.Offset,
+        $"Recheck the sender and player reference for {rpc.FullName}.");
+    return (rpc, match);
+}
+
+static void CheckServicePour(List<Hook> patches)
+{
+    const string input = "(Unity.Netcode.NetworkBehaviour,Unity.Netcode.FastBufferReader,Unity.Netcode.__RpcParams)";
+    var tap = RequireHook(patches, "System.Void BeerTapInteractable::__rpc_handler_3004362759" + input,
+        "HarmonyPrefix", "ServicePour", hasThis: false);
+    var sip = RequireHook(patches, "System.Void AlcoholInteractable::__rpc_handler_1264822390" + input,
+        "HarmonyPrefix", "ServicePour", hasThis: false);
+    var after = RequireHook(patches, sip.Original.FullName, "HarmonyPostfix", "ServicePour", hasThis: false);
+    var offer = RequireHook(patches, "System.Boolean BeerTapInteractable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPrefix", "ServicePour");
+    Require(offer.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.IsByReference),
+        "The pour task must be able to replace the tap prompt before the native goal is checked.");
+
+    RequireHook(patches, "System.String BeerTapInteractable::GetText(PlayerController)", "HarmonyPostfix", "ServicePour");
+    RequireHook(patches, "System.String AlcoholInteractable::GetText(PlayerController)", "HarmonyPostfix", "ServicePour");
+
+    // 原版开阀同时改写放空酒桶的完成者。接酒只复用开关、警报和音效。
+    var (toggle, _) = CheckActorRequest(tap, "ToggleOpenServerRpc");
+    const string credit = "System.Void BeerTapGoal::set_CompletedBy(PlayerController)";
+    const string isOpen = "Unity.Netcode.NetworkVariable`1<System.Boolean> BeerTapInteractable::IsOpenVar";
+    const string set = "System.Void Unity.Netcode.NetworkVariable`1<System.Boolean>::set_Value(!0)";
+    const string alert = "System.Void GameManager::ShowAlertWithIdClientRpc(UnityEngine.Vector3,Unity.Collections.FixedString64Bytes)";
+    const string sound = "System.Void BeerTapInteractable::PlaySoundClientRpc(System.Boolean)";
+    foreach (var method in new[] { toggle, tap.Handler })
+    {
+        var change = Calls(method, set)[0];
+        var alarm = Calls(method, alert)[0];
+        Require(method.Body.Instructions.Any(i => i.Offset < change.Offset && i.Operand is FieldReference { FullName: isOpen }) &&
+            method.Body.Instructions.Any(i => i.Offset > change.Offset && i.Offset < alarm.Offset && i.Operand is "beer_tap") &&
+            alarm.Offset < Calls(method, sound)[0].Offset, "Recheck the tap switch, alert ID and sound order.");
+    }
+    Calls(toggle, credit);
+    Calls(tap.Handler, credit, 0);
+    var update = RequireHook(patches, "System.Void BeerTapGoal::Update()", "HarmonyPrefix", "GoalLock");
+    Calls(update.Handler, "System.Boolean RatLab.Advanced.ServicePour::Owns(BeerTapGoal)", hasThis: false);
+    Require(update.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "System.Single BeerTapGoal::TimeOpenAmount" }),
+        "Recheck where native beer progress is advanced.");
+
+    var (drink, matched) = CheckActorRequest(sip, "DrinkServerRpc");
+    var rewind = Calls(sip.Handler, "System.Void Unity.Netcode.FastBufferReader::Seek(System.Int32)")[0];
+    var state = sip.Handler.Parameters.Single(p => p.Name == "__state");
+    Require(rewind.Offset > matched.Offset &&
+        state.IsOut && state.ParameterType is ByReferenceType snapshot &&
+        after.Handler.Parameters.Any(p => p.Name == "__state" && p.ParameterType.FullName == snapshot.ElementType.FullName),
+        "Native drinking needs the original reader position and the same pre-drink snapshot in the postfix.");
+    const string amount = "Unity.Netcode.NetworkVariable`1<System.Single> PlayerController::DrunkAmountVar";
+    var gain = Calls(drink, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)")[0];
+    var hat = Calls(drink, "System.Void GameManager::UnlockHatServerRpc(System.UInt64,Unity.Collections.FixedString128Bytes)")[0];
+    Require(drink.Body.Instructions.Any(i => i.Offset < gain.Offset && i.Operand is FieldReference { FullName: amount }) &&
+        gain.Previous?.OpCode.Code == Code.Add && gain.Previous.Previous?.Operand is .2f &&
+        drink.Body.Instructions.Any(i => i.Offset > gain.Offset && i.Offset < hat.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Single PlayerController::TimeSinceLastDrink" } && i.Previous?.Operand is 0f) &&
+        hat.Offset < Calls(drink, "System.Void AlcoholInteractable::PlayDrinkSoundClientRpc()")[0].Offset,
+        "Recheck the native drink amount, hat award and sound before debiting the cup.");
 }
 
 // 这些变体只改线的几何、推瓶耗时与密码提示。原版仍判定颜色、结算酒瓶和比对输入。
@@ -836,6 +988,39 @@ static void CheckMoleFood(List<Hook> patches)
         "Recheck the owner, FoodAmount and RPC order before the food is dropped and despawned.");
 }
 
+static void CheckPoisonAlarm(List<Hook> patches)
+{
+    const string pickup = "System.Void PickUpInteractable::PickupServerRpc(Unity.Netcode.NetworkBehaviourReference,System.UInt64)";
+    var alarm = RequireHook(patches, pickup, "HarmonyPostfix", "PoisonAlarm");
+    var held = Calls(alarm.Original, "System.Void PickUpInteractable::set_HeldBy(PlayerController)")[0];
+    var item = Calls(alarm.Original, "System.Void PlayerController::set_HeldObject(PickUpInteractable)")[0];
+    var owner = Calls(alarm.Original, "System.Void Unity.Netcode.NetworkObject::ChangeOwnership(System.UInt64)")[0];
+    var notify = Calls(alarm.Original, "System.Void PickUpInteractable::PickupClientRpc()")[0];
+    Require(held.Offset < item.Offset && item.Offset < owner.Offset && owner.Offset < notify.Offset &&
+        alarm.Handler.Parameters.Any(p => p.Name == "clientId"),
+        "Recheck the pickup holder, held item and ownership transfer before clients are notified.");
+    Calls(alarm.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()");
+    Calls(alarm.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
+    Calls(alarm.Handler, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(alarm.Handler, "System.Boolean System.Collections.Generic.HashSet`1<RatEatable>::Add(!0)");
+
+    // 只借本机界面的音效与定位，不让原版的全场 RPC 暴露毒饵坐标。
+    var show = alarm.Handler.DeclaringType.Methods.Single(m => m.Name == "Show");
+    var play = show.Module.GetType("RatLab.Advanced.FieldEffects").Methods.Single(m => m.Name == "Play");
+    Calls(play, show.FullName, hasThis: false);
+    const string point = "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3)";
+    Calls(show, point);
+    var screen = alarm.Original.Module.GetType("GameScreen");
+    var marker = screen.Methods.Single(m => m.FullName == "System.Void GameScreen::ShowAlertMessage(UnityEngine.Vector3,System.String)");
+    Calls(screen.Methods.Single(m => m.FullName == point), marker.FullName);
+    Calls(marker, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
+    Require(marker.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "UnityEngine.Vector3 AlertMessageElement::WorldPos" }) &&
+        !alarm.Handler.DeclaringType.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+            .Any(i => i.Operand is MethodReference method && method.Name.EndsWith("Rpc", StringComparison.Ordinal)),
+        "Poisoned bait must use the local alert marker without broadcasting a game RPC.");
+}
+
 static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
 {
     var bot = game.GetType("ChefBot");
@@ -1033,6 +1218,26 @@ static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
     const string move = "System.Void Placeable::SetPositionAndRotationServerRpc(UnityEngine.Vector3,UnityEngine.Quaternion)";
     Calls(place.Original, move);
     Calls(place.Handler, move, 0);
+
+    // 厨师先扫准星、再寻找手里的鼠能否放下，最后才逐行读取各自的按键。
+    var prepare = RequireHook(patches, "System.Void PlayerController::PerformInteractions()", "HarmonyPrefix", "CloakGuard");
+    Calls(prepare.Handler, "System.Void RatLab.Advanced.TrapSnare::OfferCarryReset(ChefController)", hasThis: false);
+    var game = place.Original.Module;
+    var scan = game.GetType("ChefController").Methods.Single(m => m.Name == "UpdateNearestTrigger");
+    var candidates = Calls(scan, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)", 3);
+    var fallback = Calls(scan, "System.Boolean PlayerController::InteractWithHoldingObject()")[0];
+    Require(candidates[0].Offset < fallback.Offset && fallback.Offset < candidates[2].Offset &&
+        candidates[2].Offset < Calls(scan, prepare.Original.FullName)[0].Offset,
+        "Carry reset must be appended after the game's held-rat interaction selection.");
+    Calls(prepare.Original, "System.Boolean PlayerController::InteractionKeyDown(InteractionKey)");
+    Calls(prepare.Original, "System.Void Interactable::StartInteract(PlayerController)");
+    const string key = "get_InteractionKey";
+    Require(methods.Single(m => m.Name == key).Body.Instructions[0].OpCode.Code == Code.Ldc_I4_2 &&
+        game.GetType("InteractionKey").Fields.Any(f => f.Name == "RightMouseButton" && f.Constant is 2) &&
+        !game.GetType("RatPickupInteractable").Methods.Any(m => m.Name == key) &&
+        game.GetType("Interactable").Methods.Single(m => m.Name == key).Body.Instructions[0].OpCode.Code == Code.Ldc_I4_0 &&
+        game.GetType("InteractionKey").Fields.Any(f => f.Name == "Use" && f.Constant is 0),
+        "Recheck the independent placement and rat-drop keys.");
 
     // 复位借原版请求取得操作人。清掉计时后才能恢复待发状态，不能让下一帧继续读条。
     const string start = "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)";

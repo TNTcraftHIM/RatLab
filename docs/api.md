@@ -1,5 +1,7 @@
 # Base API 扩展手册
 
+给现有模块加房规，按[玩家要做的操作](controls.md#按需求选控件)选控件。响应对局动作，查[事件与状态](events.md)中的公开订阅示例和模块内部处理路径。
+
 ## 生成一个能编译的模块
 
 按[维护手册](maintenance.md)准备本地程序集和加载器。从仓库根目录用 PowerShell 7 运行。
@@ -60,7 +62,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
 | --- | --- | --- |
 | `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自定义地图挑战。设置页提示短局暂停职业与任务增强，保留开关、子页和客机只读快照 |
-| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、五种扩建、桌间隔断和确认前回退均为假 |
+| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、餐厅扩建、桌间隔断和确认前回退均为假 |
 
 实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
 
@@ -83,7 +85,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-v25 的 [Advanced](../src/RatLab.Advanced/Plugin.cs)先查[整组目标是否已接管](#谁接管本局任务)。已接管时本局不建立职业或任务会话。保留餐厅目标时，职业和任务分开判断。仅开任务时需全员上报同版 Advanced，否则沿用原版。职业局无需等待报告即可分配职业。两项都开但报告不齐时，保留职业、换位、任务锁定与电脑混排的既有规则，跳过扩展任务抽取和三项新变体。完整条件见[开局时序](architecture.md#关键时序)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业分配无需等待报告。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
 
 ## 设置与规则的归属
 

@@ -19,7 +19,7 @@ internal static class NativeDoorways
     private static readonly List<(Transform Item, Vector3 Position, Vector3 Scale)> Edges = new();
     private static GameObject _trim;
 
-    public static void Open()
+    public static void Open(bool pantry)
     {
         var scene = SceneManager.GetActiveScene();
         if (_trim && _trim.scene == scene)
@@ -43,8 +43,14 @@ internal static class NativeDoorways
             _trim.SetActive(false);
 
             // Plane.058 连同墙裙和管道接头一起移开，根网格保留地板、天花和地下封边。
-            Vent(Original("wall_ventilation_hole (2)", new Vector3(-9, 0, -6)));
-            Vent(Original("wall_ventilation_hole (3)", new Vector3(-5, 0, -16)));
+            OpenWall(Original("wall_ventilation_hole (2)", new Vector3(-9, 0, -6)), "Plane.058", "Plane.169");
+            OpenWall(Original("wall_ventilation_hole (3)", new Vector3(-5, 0, -16)), "Plane.058", "Plane.169");
+            if (pantry)
+            {
+                // 原厨房西墙只撤下两片墙面，保留原有天花板、承重地板和架上食物。
+                OpenWall(Original("wall (38)", new Vector3(-5, 0, -8)), "Plane.021", "Plane.087");
+                OpenWall(Original("wall (39)", new Vector3(-5, 0, -10)), "Plane.021", "Plane.087");
+            }
             Hide(Original("pipe_90_degrees (2)", new Vector3(-7, .37f, -8)));
             for (int i = 2; i <= 4; i++)
                 Hide(Original($"pipe_straight ({i})", new Vector3(-7, .37f, -18 + 2 * i)));
@@ -96,10 +102,10 @@ internal static class NativeDoorways
 
     // 原墙底下还有一块地下挡板。撤墙后原本被压住的灰色顶面与木地板重合。
     // 本模型局部 Z 朝上，只收短上沿 2 cm，底端保持在原位置，地下鼠道不变。
-    private static void Vent(Transform wall)
+    private static void OpenWall(Transform wall, string panel, string edgeName)
     {
-        Hide(wall.Find("Plane.058"));
-        var edge = wall.Find("Plane.169");
+        Hide(wall.Find(panel));
+        var edge = wall.Find(edgeName);
         if (!edge || !edge.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
             !edge.TryGetComponent<MeshCollider>(out var collider) || collider.sharedMesh != filter.sharedMesh ||
             edge.childCount != 0 || edge.GetComponent<MonoBehaviour>())

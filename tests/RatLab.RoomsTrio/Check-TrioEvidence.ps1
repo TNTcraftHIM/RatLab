@@ -83,7 +83,7 @@ foreach($role in 'host','one','two'){
     $placements=if($chef){2}elseif($seat -eq 'helper'){3}else{1}
     if(@($lines -cmatch ' stageBody owner=').Count -ne $placements -or
         @($lines -cmatch " stageBody owner=$client ").Count -ne $placements){throw "$role unexpected test placement"}
-    foreach($test in 'Steam disabled','correct lobby role','all clients built before release','layout D matches the server seed',
+    foreach($test in 'Steam disabled','optional Wisp disabled by default','correct lobby role','all clients built before release','layout D matches the server seed',
         'real room geometry, bell, alarm and closed east cage','original cards and untouched two-star draw','three native bodies at remix spawns',
         'identical seed, bodies, stations, cards and modules','one real caging','one native rescue and both free',
         'no role, map or task change','lobby releases map and restores stars','no NGO bindings after disconnect','exit native profile isolated'){

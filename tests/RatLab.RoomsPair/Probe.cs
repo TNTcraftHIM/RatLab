@@ -245,10 +245,13 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             .Select(value => value.ToString()).ToArray();
         var rats = Pool("Roles");
         var chefs = Pool("Styles");
-        Require(rats.Length == 9 && new HashSet<string>(rats).SetEquals(new[] {
-            "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician" }) &&
+        var settings = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require(rats.Length == 10 && new HashSet<string>(rats).SetEquals(new[] {
+            "Trickster", "Fighter", "Puppeteer", "Scout", "Glider", "Wildcard", "Medium", "Shaman", "Magician", "Wisp" }) &&
+            Code("Job", "Wisp") == 13 && rats.All(job => settings.TryGetEntry<bool>("Rats", job, out var flag) &&
+                (bool)flag.DefaultValue == (job != "Wisp") && flag.Value == (job != "Wisp")) &&
             chefs.Length == 5 && new HashSet<string>(chefs).SetEquals(new[] {
-                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter" }), "nine starting mouse jobs and five chef styles");
+                "Listen", "Scarecrow", "Cloak", "Shepherd", "Hunter" }), "nine default mouse jobs, optional Wisp and five chef styles");
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");

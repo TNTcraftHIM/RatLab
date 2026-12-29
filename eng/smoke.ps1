@@ -28,8 +28,8 @@ try {
     foreach ($mod in 'API','Config','QoL','Advanced') {
         # Test gameplay, motion and authority in the CLR. Rendering, FMOD and scene physics need Unity.
         $sceneFiles = 'NativePanel.cs','LobbyNote.cs','IntroReminder.cs','ViewDiagnostics.cs','NativeHud.cs','MoleMarks.cs','RoleIntro.cs','ChefChoiceHud.cs','ScoutVision.cs',
-            'CloakVisual.cs','FadedLit.cs','PuppetLook.cs',
-            'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs','TrapView.cs',
+            'CloakVisual.cs','WispVisual.cs','FadedLit.cs','PuppetLook.cs',
+            'Projection.cs','StandIn.cs','Restaurant.cs','FieldEffects.cs','TrailView.cs','TrapPreview.cs',
             'TrapModel.cs','CoffeeStations.cs','TVStations.cs','SafeStations.cs','WineStations.cs','PhoneClue.cs','ToiletSupply.cs',
             'WireShuffle.cs'
         $paths = @(Get-ChildItem "$root/src/RatLab.$mod" -Recurse -Filter '*.cs' |
@@ -47,12 +47,14 @@ try {
     $advanced = "$root/src/RatLab.Advanced"
     $schema = @("$advanced/Rules/Frame.cs", "$advanced/Network/Frame.cs", "$advanced/Rules/Tuning.cs",
         "$advanced/Rules/Roster.cs", "$advanced/Rules/JobDraw.cs", "$advanced/Rules/RotationDeck.cs", "$advanced/Rules/OvenGoal.cs",
-        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs")
+        "$advanced/Rules/MoleView.cs", "$advanced/Rules/TaskProgress.cs", "$advanced/Rules/MeteredPour.cs",
+        "$advanced/Rules/WispRules.cs")
     Compile-Fixture /out:Run.exe /target:exe "$fixture/Scenarios.cs" "$fixture/RoleScenarios.cs" "$fixture/PanelSettingsScenarios.cs" "$fixture/WildcardScenarios.cs" "$fixture/SkillsV12.cs" `
         "$fixture/GameplayScenarios.cs" "$fixture/PuppetScenarios.cs" "$fixture/PuppetViewScenarios.cs" `
         "$fixture/GoalLockScenarios.cs" "$fixture/ShepherdScenarios.cs" "$fixture/ShepherdSwapScenarios.cs" `
         "$fixture/ReportPaceScenarios.cs" "$fixture/TaskScenarios.cs" "$fixture/CandleScenarios.cs" "$fixture/TaskModeScenarios.cs" `
-        "$fixture/TrapScenarios.cs" "$fixture/TugScenarios.cs" `
+        "$fixture/PourScenarios.cs" "$fixture/PoisonScenarios.cs" "$fixture/WispScenarios.cs" `
+        "$fixture/TrapScenarios.cs" "$fixture/InjuryScenarios.cs" "$fixture/TugScenarios.cs" `
         "$fixture/HunterScenarios.cs" "$fixture/SentryScenarios.cs" "$fixture/ChefChoiceScenarios.cs" `
         "$fixture/LanguageScenarios.cs" "$fixture/LifecycleScenarios.cs" "$fixture/ListenScenarios.cs" "$fixture/LobbyScenarios.cs" @schema
     foreach ($mask in 0..7) {

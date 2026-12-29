@@ -17,21 +17,12 @@ internal static class RoleIntro
     private static TextMeshProUGUI Label(RectTransform parent, float y, float width, int size, bool outline)
     {
         var rect = HudArt.Rect(parent, "Text", HudArt.Mid, 0, y, width, 37);
-        var label = HudArt.Label(rect, size, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMin = 15;
-        label.fontSizeMax = size;
-        label.enableAutoSizing = true;
-        return label;
+        return HudArt.SingleLine(rect, size, 15, outline ? Color.white : HudArt.Ink, TextAlignmentOptions.Center, outline);
     }
 
     private static void Build(GameScreen screen)
     {
-        if (_root)
-        {
-            HudArt.Visible(_root, false);
-            Object.Destroy(_root.gameObject);
-        }
+        HudArt.DestroyOwned(_root);
         _root = HudArt.Rect(screen.transform, "RatLab role intro", HudArt.Top, 0, -16, 864, 124);
         var ribbon = HudArt.Rect(_root, "Role", HudArt.Mid, 0, 38, 406, 46);
         HudArt.Ribbon(screen, ribbon, HudArt.Gold);

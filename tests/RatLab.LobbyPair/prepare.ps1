@@ -79,8 +79,9 @@ foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
         '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)","Puzzles = $isHost",
         "ShuffleCables = $(!$isHost)","BottleWeight = $(!$isHost)","SafeSum = $(!$isHost)",
+        "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalPour = $(!$isHost)",
         '[Chef]',"Cloak = $(!$isHost)",
-        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses",'[Rats]',"Magician = $(!$isHost)")
+        '[Skills]',"Scarecrow = $seconds","FighterTugs = $presses",'[Rats]',"Magician = $(!$isHost)","Wisp = $(!$isHost)")
     Set-Content -LiteralPath "$cfg/ratlab.qol.cfg" -Encoding ascii -Value @('[Room]',"Players = $seats")
 }
 if ($Maps) {

@@ -474,7 +474,7 @@ footer {
 .quota:has(:disabled) output {
   font: inherit;
 }
-.config #allJobs {
+.config input[role="switch"] {
   appearance: none;
   width: 46px;
   height: 26px;
@@ -484,7 +484,7 @@ footer {
   background: #77877c;
   cursor: pointer;
 }
-#allJobs::before {
+.config input[role="switch"]::before {
   display: block;
   content: "";
   width: 20px;
@@ -492,13 +492,13 @@ footer {
   border-radius: 50%;
   background: white;
 }
-.config #allJobs:checked {
+.config input[role="switch"]:checked {
   background: var(--green);
 }
-#allJobs:checked::before {
+.config input[role="switch"]:checked::before {
   transform: translateX(20px);
 }
-.config .all-jobs { cursor: pointer; }
+.config .toggle { cursor: pointer; }
 #presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

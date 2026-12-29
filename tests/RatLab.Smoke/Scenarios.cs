@@ -81,12 +81,15 @@ internal static partial class Scenarios
                 CheckShepherd();
                 CheckReportPace();
                 CheckTaskVariants();
+                CheckGuestItemAlignment();
                 CheckEnhancedTraps();
                 CheckTug();
                 CheckHunter();
                 CheckListenFollow();
                 CheckSentry();
                 CheckChefChoice();
+                CheckPoisonAlarm();
+                CheckWisp();
             }
             else
                 CheckVanilla();
@@ -146,7 +149,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.25", $"{name} matches the v25 API plugin version");
+            RatLab.API.Panel.Version == "0.0.26", $"{name} matches the v26 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         var metadata = entry.GetCustomAttribute<BepInPlugin>();
         BepInEx.Bootstrap.Chainloader.PluginInfos[metadata.GUID] = new PluginInfo { Instance = plugin, Metadata = metadata };
@@ -168,7 +171,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 73 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 81 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -177,6 +180,8 @@ internal static partial class Scenarios
         if (_advanced != null)
         {
             Require(sizeof(uint) + Marshal.SizeOf<Frame>() == FrameBytes &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.WispActorPlusOne)).ToInt32() == 68 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.HiddenUntil)).ToInt32() == 76 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Energy)).ToInt32() == 92 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Layout)).ToInt32() == 100 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Struggle)).ToInt32() == 104 &&
@@ -207,13 +212,17 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Features)).ToInt32() == 229 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.All == 7 && (int)Phase.Tasks == 2,
-                "v25 packs 38 skill values and the three task switches into a 234-byte message including the epoch");
+                "v26 packs 38 skill values and the three task switches into a 234-byte message including the epoch");
             Require((int)OvenProgress.Done == 4 && TaskProgress.Valid(9) &&
                 Enumerable.Range(5, 4).All(n => !TaskProgress.Valid(n) && TaskProgress.Valid(n << 8)),
                 "the four reserved oven codes stay invalid as ovens and valid as independent toilet counts");
             Require(TaskProgress.PerToilet == 4 && TaskProgress.ToiletsDone == 25 &&
                 TaskProgress.ToiletCode(0, 0) == 1 && TaskProgress.ToiletCode(4, 4) == 25,
                 "the multiplayer progress byte tracks four papers independently in each toilet");
+            int packed = TaskProgress.Pack(9, 25, 90, MeteredPour.Complete);
+            Require(packed == (9 | 25 << 8 | 90 << 16 | 117 << 24) &&
+                TaskProgress.Pour(packed) == 117 && TaskProgress.Valid(packed) && !TaskProgress.Valid(118 << 24),
+                "the high progress byte accepts a completed pour without changing ovens, toilets or doors");
             Require(sizeof(uint) + Marshal.SizeOf<MoleView>() == 32 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Actor)).ToInt32() == 0 &&
                 Marshal.OffsetOf<MoleView>(nameof(MoleView.Yaw)).ToInt32() == 8 &&
@@ -229,7 +238,7 @@ internal static partial class Scenarios
                 (int)Cue.Watched == 8 && (int)Cue.MoleDown == 9 && Marshal.OffsetOf<Frame>(nameof(Frame.Cue)).ToInt32() == 40,
                 "both listen stages and individual scarecrow exposure use the existing cue field");
             Require((int)Job.Puppeteer == 10 && (int)Job.Mole == 11 && (int)Job.Wildcard == 12 &&
-                Enum.GetValues(typeof(Job)).Length == 13 && JobDraw.Roles.Count() == 9 &&
+                (int)Job.Wisp == 13 && Enum.GetValues(typeof(Job)).Length == 14 && JobDraw.Roles.Count() == 10 &&
                 (int)ChefStyle.Listen == 0 && (int)ChefStyle.Scarecrow == 1 && (int)ChefStyle.Cloak == 2 &&
                 (int)ChefStyle.Shepherd == 3 && (int)ChefStyle.Hunter == 4 && (int)ChefStyle.None == 5 &&
                 Enum.GetValues(typeof(ChefStyle)).Length == 6 && JobDraw.Styles.SequenceEqual(new[]
@@ -244,8 +253,8 @@ internal static partial class Scenarios
                 (int)EffectKind.RecallLand == 10 && (int)EffectKind.RecallBlocked == 11 &&
                 (int)EffectKind.Tug == 12 && (int)EffectKind.Trap == 13 && (int)EffectKind.Alert == 14 &&
                 (int)EffectKind.ChefChoice == 15 && (int)EffectKind.ShepherdSwap == 16 && (int)EffectKind.MoleMark == 17 &&
-                Enum.GetValues(typeof(EffectKind)).Length == 17,
-                "five chef styles and seventeen effects use the v25 codes and 36-byte cast payload");
+                (int)EffectKind.PoisonAlarm == 18 && Enum.GetValues(typeof(EffectKind)).Length == 18,
+                "five chef styles and eighteen effects use the v26 codes and 36-byte cast payload");
         }
         SeatPlayers(4, 4);
         CheckPanelAccess(_config != null && (_qol != null || _advanced != null));
@@ -374,6 +383,38 @@ internal static partial class Scenarios
 
     private static byte[] Snapshot(PlayerController player) =>
         Bus.Sent.Last(m => m.Id == player.OwnerClientId && m.Bytes.Length == FrameBytes).Bytes;
+
+    private static void DropAsGuest(PickUpInteractable item, PlayerController actor)
+    {
+        item.Drop(actor);
+        Require(item.Sends == 1 && item.Drops == 0 && actor.HeldObject == item && item.HeldBy == actor,
+            "a guest drop only sends the request until the host replicates the release");
+        item.HeldByVar.Value = default;
+        actor.HeldObject = null;
+        item.OwnerClientId = NetworkManager.ServerClientId;
+        item.IsOwner = false;
+    }
+
+    private static PickUpInteractable CarryForMove(RatController rat, ulong id, bool sign = false)
+    {
+        PickUpInteractable item = sign ? new StealInteractable { GameGoal = GameGoal.StealReservedSign } : new();
+        item.NetworkObjectId = id;
+        item.holdOffset = new Vector3(.25f, .12f);
+        item.transform.position = rat.CharacterController.transform.position + item.holdOffset;
+        item.PickupServerRpc(new(rat), rat.OwnerClientId);
+        item.Update();
+        Require(item.Pickups == 1 && item.HeldBy == rat && rat.HeldObject == item && item.OwnerClientId == rat.OwnerClientId,
+            "the native pickup gave the rat both the item and its network ownership");
+        return item;
+    }
+
+    private static void RequireLeftBehind(PickUpInteractable item, RatController rat, Vector3 origin)
+    {
+        Require(item.IsSpawned && item.IsOwner && item.OwnerClientId == NetworkManager.ServerClientId &&
+            item.HeldByVar.Value.Equals(default) && rat.HeldObjectVar.Value.Equals(default) && item.LastHeldBy == rat &&
+            item.Drops == 1 && item.Alignments == 0 && item.DroppedFrom == origin && item.transform.position == origin + item.holdOffset,
+            $"item {item.NetworkObjectId} was released once at departure and never aligned to the arrival");
+    }
 
     // One CLR has one Session. Finish the host assertions first, then connect a fresh recipient
     // and replay that player's actual server packet. Restoring Net does not reopen the host round.
@@ -511,7 +552,8 @@ internal static partial class Scenarios
                 UiProbe.Buttons.SetEquals(new[] { "返回房间规则", "恢复本页默认", "职业对抗 ›", "原版任务增强 ›" }),
                 "the module home has exactly two independent feature switches and their detail pages");
             OpenFeature("职业对抗");
-            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["强化鼠夹"] && UiProbe.Toggles.Count == 2 &&
+            Require(!UiProbe.Toggles["全员职业"] && UiProbe.Toggles["鼠夹与受伤"] &&
+                !UiProbe.Toggles["毒饵警报"] && UiProbe.Toggles.Count == 3 &&
                 UiProbe.Steps.Count == 1 && UiProbe.Steps["技能鼠上限"] == 3 &&
                 UiProbe.Buttons.SetEquals(new[] { "返回职业与任务", "恢复本页默认", "老鼠职业", "厨师流派", "厨师通用" }),
                 "role presets stay accessible before enabling roles");
@@ -519,8 +561,9 @@ internal static partial class Scenarios
             Require(Draw("傀儡师") && !JobSwitch(Job.Puppeteer).Value && !MatchOption("Enabled").Value,
                 "preparing role switches does not enable the module");
             BackToPage("职业对抗");
-            Require(Draw("强化鼠夹") && !MatchOption("Traps").Value && Draw("恢复本页默认") && MatchOption("Traps").Value,
-                "resetting the role page restores traps without touching individual job switches");
+            Require(Draw("鼠夹与受伤") && !MatchOption("Traps").Value && Draw("毒饵警报") && MatchOption("PoisonAlarm").Value &&
+                Draw("恢复本页默认") && MatchOption("Traps").Value && !MatchOption("PoisonAlarm").Value,
+                "resetting the role page restores traps and disables bait alerts without touching individual job switches");
             BackToPage("职业与任务");
             Require(Draw("职业对抗") && MatchOption("Enabled").Value && !MatchOption("Tasks").Value && !Draw("厨师可搬空笼") &&
                 !JobSwitch(Job.Puppeteer).Value, "enabling roles keeps prepared switches intact and leaves tasks off");
@@ -592,8 +635,8 @@ internal static partial class Scenarios
                 "the utility page keeps the original switches and the host can enable cage movement");
             BackToPage("职业对抗");
             OpenPage("老鼠职业");
-            Require(UiProbe.Toggles.Count == 9 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
-                UiProbe.Steps.Count == 0, "nine role switches without a duplicate cap or fill option");
+            Require(UiProbe.Toggles.Count == 10 && UiProbe.Toggles["傀儡师"] && UiProbe.Toggles["格斗家"] &&
+                !UiProbe.Toggles["幽影鼠"] && UiProbe.Steps.Count == 0, "ten job switches with Wisp disabled by default");
             OpenFeature("萨满");
             Game.GameModeVar.Value = GameMode.Coop;
             Require(!Draw("落雷冷却（秒）+") && !Draw("萨满") && !UiProbe.Buttons.Contains("职业与任务") &&
@@ -731,7 +774,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v25 session on the current channel");
+            "the host opens a v26 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -848,7 +891,7 @@ internal static partial class Scenarios
         }
         Require(sign.Pickups == 1 && sign.HeldBy == first && first.HeldObject == sign && !second.HeldObject &&
             sign.OwnerClientId == 1, "only one player wins a simultaneous reserved sign pickup");
-        sign.DropServerRpc(new(second));
+        sign.Drop(second);
         first.AlignDuringTeleport();
         Require(sign.Drops == 0 && first.ControllerEnabled && sign.Alignments == 1, "a foreign drop cannot break teleport alignment");
         sign.DropServerRpc(new(first));

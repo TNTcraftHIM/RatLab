@@ -4,12 +4,12 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 从成品复跑
 
-只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v25-Update.zip -CheckPackage`。它核对 ZIP 摘要和四个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
+只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v26-Update.zip -CheckPackage`。它核对 ZIP 摘要和四个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
 
 使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v25-Update.zip -Destination ./.artifacts/pair
+./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v26-Update.zip -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 
@@ -21,13 +21,15 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 第一、三局的客机厨师在能操作后各发一次操作码 4，房主按当前厨师、发送连接和局号核对。第二局房主自己当厨师，只有一种流派时不发就绪请求。每局三次操作码 0 单独统计，不能用就绪请求补足。
 
-四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v25](../../docs/protocol.md) 的频道 `ratlab.advanced.v25`、234 字节状态包和 32 字节内鬼鼠请求的布局。旧频道或 236 字节的旧包都应被拒绝。
+四个插件和探针须与 [Directory.Build.props](../../Directory.Build.props) 的 `Version` 一致。探针在运行时读取四个插件的 BepInEx 元数据，独立核对[协议 v26](../../docs/protocol.md) 的频道 `ratlab.advanced.v26`、234 字节状态包和 32 字节内鬼鼠请求的布局。旧频道或 236 字节的旧包都应被拒绝。
 
 房主同时启用职业与任务（`[Match] Enabled = true`、`Tasks = true`），只开放侦察员与隐行者。保留随机任务点和法阵，关闭三项任务变体。状态帧最后一个字节 `Features` 的线上偏移为 233，预期为 0。客机本地两项都关。第一局客机当厨师，第二局同连接交换身份，第三局断开重建房间后换回。仅给本人控制的角色布置近距位置、模拟单帧按键。开局、控制、会话、动作请求和返回大厅均走原有路径。
 
 客机首帧按字节核对 38 项参数。日志应显示房主的 `fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14`，客机本地配置分别是 `6`、`10/15`、`9/20/42` 和 `7/19/3`。本场特意把格斗家挣脱所需的按键次数改为 12，以便区分房主设置、客机设置与默认值 10。实际拉扯和挣脱由[三端探针](../RatLab.RushTrio/README.md)验证。
 
-两端核对任务方案 1～384 和法阵点 1～6。每局开局还要核对两个套身编号、任务锁定截止时间、内鬼鼠编号、追猎截止时间和档位均为 0。房主关闭鼠夹改动，客机本地开启，双方应收到 `TrapMeters = −1`。收到视角请求、朝向请求或非零内鬼鼠编号均视为异常。这三局只检查上述参数与状态同步，其他职业的技能需另测。
+两端核对任务方案 1～384 和法阵点 1～6。每局开局还要核对两个套身编号、任务锁定截止时间、内鬼鼠编号、追猎截止时间和档位均为 0。收到视角请求、朝向请求或非零内鬼鼠编号均视为异常。
+
+房主关闭「鼠夹与受伤」（`[Match] Traps = false`），客机本地预设开启。两端都应读到 `TrapMeters = −1`。每局只有一只鼠，队友治疗需另用两只鼠按[对局计划](../../docs/playtest.md)验证。
 
 两端核对局次、角色归属、地图、参数、控制权限和解绑。鼠端检查厨师材质、阴影及手电的渐隐与恢复。隐行者用 1.2 秒进入隐身，用 1.8 秒显形。第一局保持隐身约 12 秒。完全显形后才开始 8 秒冷却。探针在刚显形和约 7 秒时各按一次，确认没有发出请求或排队重入。在冷却结束后再次按键，第二次进入须与两端记录的显形时间相符。
 

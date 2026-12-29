@@ -234,7 +234,63 @@ public class PlayTapeInteractable : Interactable, IGameGoalObject
     public override float InteractionTime => 3;
 }
 public class GoalButton : Interactable { }
-public class AlcoholInteractable : Interactable { }
+public class AlcoholInteractable : Interactable
+{
+    public int Drinks;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => po is RatController;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => "Drink";
+
+    // Stock DrinkServerRpc reads one reference and adds .2 before the next player update.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_1264822390(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        reader.ReadValueSafe(out NetworkBehaviourReference reference);
+        if (reference.TryGet(out PlayerController actor))
+        {
+            actor.DrunkAmountVar.Value += .2f;
+            actor.TimeSinceLastDrink = 0;
+            ((AlcoholInteractable)target).Drinks++;
+        }
+    }
+
+    public void Send(PlayerController actor, ulong? sender = null, int length = 10) =>
+        __rpc_handler_1264822390(this, new FastBufferReader(actor, length), new __RpcParams(sender ?? actor.OwnerClientId));
+}
+
+public class BeerTapInteractable : Interactable
+{
+    public V<bool> IsOpenVar = new();
+    public int Sounds, NativeToggles;
+    public AlcoholInteractable Stream;
+    public T GetComponentInChildren<T>() where T : class => Stream as T;
+    public void PlaySoundClientRpc(bool on) => Sounds++;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeInteractedBy(PlayerController po) => po is ChefController ? IsOpenVar.Value :
+        GameManager.instance.GoalIsActive(GameGoal.EmptyBeerTaps);
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override string GetText(PlayerController po) => IsOpenVar.Value ? "Close tap" : "Open tap";
+
+    // The native toggle has no sender check and credits the original task on open.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void __rpc_handler_3004362759(NetworkBehaviour target, FastBufferReader reader, __RpcParams rpcParams)
+    {
+        var tap = (BeerTapInteractable)target;
+        reader.ReadValueSafe(out NetworkBehaviourReference reference);
+        tap.NativeToggles++;
+        tap.IsOpenVar.Value = !tap.IsOpenVar.Value;
+        if (tap.IsOpenVar.Value && reference.TryGet(out PlayerController actor))
+        {
+            tap.GoalParent.CompletedBy = actor;
+            GameManager.instance.ShowAlertWithIdClientRpc(tap.transform.position, new Unity.Collections.FixedString64Bytes("beer_tap"));
+        }
+        tap.PlaySoundClientRpc(tap.IsOpenVar.Value);
+    }
+
+    public void Send(PlayerController actor, ulong? sender = null, int length = 10) =>
+        __rpc_handler_3004362759(this, new FastBufferReader(actor, length), new __RpcParams(sender ?? actor.OwnerClientId));
+}
 public class RotatingDoorInteractable : Interactable { }
 
 // Counters isolate the original Update dispatch. Scene objects, animations and scoring need Unity.
@@ -255,6 +311,8 @@ public class SinkOverflow : GoalDevice
 public class BeerTapGoal : GoalDevice
 {
     public override GameGoal GameGoal => GameGoal.EmptyBeerTaps;
+    public BeerTapInteractable[] Handles = System.Array.Empty<BeerTapInteractable>();
+    public T[] GetComponentsInChildren<T>() where T : class => Handles as T[];
     [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
 }
 

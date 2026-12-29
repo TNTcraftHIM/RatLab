@@ -3,8 +3,8 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [ValidateSet('All','Both','Missing','Drawings','MissingDrawing','GuestMap','MissingGuestMap','PlayerMaps','Combo','ComboMissing',
-                 'Screen','ScreenMatrix','MissingScreen',
-                 'Terrain','Terrain1','Terrain2','Terrain3','Terrain4','Terrain5','Mix','MapsOnly','TerrainReturn','TerrainDrop','MissingChallenge','NativeBell',
+                 'Screen','Screen6','ScreenMatrix','MissingScreen','MissingScreen6',
+                 'Terrain','Terrain1','Terrain2','Terrain3','Terrain4','Terrain5','Terrain6','Mix','MapsOnly','TerrainReturn','TerrainDrop','MissingChallenge','NativeBell',
                  'Interrupt','Return','Drop','Bad','BadDrop',
                  'Remix','MissingRemix','AdvancedConflict','Reconnect','Trial','Matrix','A0','A1','B0','B1','C0','C1','D0','D1','E0','E1','F0','F1',
                  'Capture','CaptureD','CaptureE','CaptureF','CaptureOpen','CaptureDrop')][string]$Scenario = 'All',
@@ -72,7 +72,7 @@ function Test-RoomsEndpoint([string]$Role, [string]$Subdir) {
     }
 }
 function Invoke-RoomsCase([string]$Mode) {
-    $folders = @{ host='host'; one=$(if ($Mode -cin 'missing','missing-remix','missing-drawing','missing-guest-map','combo-missing','missing-challenge','screen-missing') { 'missing' } else { 'one' }) }
+    $folders = @{ host='host'; one=$(if ($Mode -cin 'missing','missing-remix','missing-drawing','missing-guest-map','combo-missing','missing-challenge','screen-missing','screen-missing-6') { 'missing' } else { 'one' }) }
     foreach ($role in 'host','one') { Test-RoomsEndpoint $role $folders[$role] }
     if ($Mode -cin 'guest-map','missing-guest-map','player-maps') {
         $fixtures = if ($Mode -ceq 'player-maps') { 'ScreenedHatch.room','SplitDining.room' } else { 'First.room','Second.room' }
@@ -143,11 +143,12 @@ if ($Scenario -in 'Capture','CaptureE') { Invoke-RoomsCase 'capture-e' }
 if ($Scenario -in 'Capture','CaptureF') { Invoke-RoomsCase 'capture-f' }
 if ($Scenario -eq 'CaptureOpen') { Invoke-RoomsCase 'capture-open' }
 if ($Scenario -eq 'CaptureDrop') { Invoke-RoomsCase 'capture-drop' }
-foreach ($room in 1..5) {
+foreach ($room in 1..6) {
     if ($Scenario -in 'Terrain',"Terrain$room") { Invoke-RoomsCase "terrain-$room" }
-    if ($Scenario -eq 'ScreenMatrix' -or ($Scenario -eq 'Screen' -and $room -eq 3)) { Invoke-RoomsCase "screen-$room" }
+    if ($Scenario -in 'ScreenMatrix',"Screen$room" -or ($Scenario -eq 'Screen' -and $room -eq 3)) { Invoke-RoomsCase "screen-$room" }
 }
 if ($Scenario -eq 'MissingScreen') { Invoke-RoomsCase 'screen-missing' }
+if ($Scenario -eq 'MissingScreen6') { Invoke-RoomsCase 'screen-missing-6' }
 if ($Scenario -eq 'MapsOnly') { Invoke-RoomsCase 'maps-only' }
 if ($Scenario -eq 'Mix') { Invoke-RoomsCase 'mix' }
 if ($Scenario -eq 'NativeBell') { Invoke-RoomsCase 'native-bell' }

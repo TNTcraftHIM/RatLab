@@ -106,6 +106,8 @@ internal sealed class ServiceGoals : System.IDisposable
             case ServiceTask.Candles:
                 finishedBy = Current(TableCandles.Last);
                 return TableCandles.Done;
+            case ServiceTask.Pour:
+                return ServicePour.Tick(out finishedBy);
             case ServiceTask.Doors:
                 if (_doors == null && ScanDue(ref _nextDoorScan))
                     _doors = FindDoors();
@@ -160,6 +162,20 @@ internal sealed class ServiceGoals : System.IDisposable
     {
         var player = Round.ControlledPlayer(rpcParams.Server.Receive.SenderClientId);
         return player is RatController or GhostController ? player : null;
+    }
+
+    // 吹烛、酒头和喝酒的原生请求只带一个角色引用。继续执行原版时由调用者恢复读取位置。
+    internal static bool ReadAndMatchActor(FastBufferReader reader, PlayerController actor)
+    {
+        try
+        {
+            reader.ReadValueSafe(out NetworkBehaviourReference body);
+            return reader.Position == reader.Length && body.Equals(new NetworkBehaviourReference(actor));
+        }
+        catch (System.OverflowException)
+        {
+            return false;
+        }
     }
 
     // 保留队伍已完成的结果。离场、换身体后不把个人分数给其他人。
@@ -267,6 +283,7 @@ internal sealed class ServiceGoals : System.IDisposable
     public void Pause()
     {
         _paused = true;
+        ServicePour.Pause();
         if (DoorUntil > 0 && !_doorsDone)
         {
             _remaining = DoorRemaining;

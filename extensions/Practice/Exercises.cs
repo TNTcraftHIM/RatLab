@@ -547,8 +547,8 @@ internal static partial class Exercises
             return;
         var helper = Mice[3];
         FaceRat(helper, Floor(new Vector3(-3.65f, 0, -2.7f)), _center);
-        Swap.Exchange(helper, Rat);
-        Room.Toast(Room.Lessons["swap.body"]);
+        if (Swap.Exchange(helper, Rat))
+            Room.Toast(Room.Lessons["swap.body"]);
     }
 
     private static void GiveCheese()

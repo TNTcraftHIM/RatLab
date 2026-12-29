@@ -53,7 +53,7 @@ internal static partial class Scenarios
                 input.Move = new Vector3(0, 1);
                 var cheese = Chef.HoldCheese(4715);
                 Step(1, "a carried item overrides report speed");
-                cheese.Drop(Chef);
+                DropAsGuest(cheese, Chef);
                 Fighter.Grab(Chef);
                 Step(1, "a captured rat also blocks report speed");
                 Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));

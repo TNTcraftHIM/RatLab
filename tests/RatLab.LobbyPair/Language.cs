@@ -10,7 +10,8 @@ public sealed partial class TrioProbe
 {
     // The guest renders its own text. Files and hashes always refer to the untouched host snapshot.
     private static bool _checkingChinese;
-    private static bool EnglishRules => !Host && !_missing && !_checkingChinese;
+    private static bool ChineseMenu => Host || _checkingChinese;
+    private static bool EnglishRules => !ChineseMenu && !_missing;
     private static string _lastListing;
     private static string[] _plainRows;
     private static readonly Dictionary<string, string> EnglishLabels = new(StringComparer.Ordinal);
@@ -98,21 +99,27 @@ public sealed partial class TrioProbe
         return EnglishLabels.TryGetValue(original, out var english) ? english : original;
     }
 
-    private static IEnumerable<Func<bool>> CheckLanguageSwitch()
+    private static bool NoteFromCatalog(string key, params object[] values)
+    {
+        _ = SnapshotRows;
+        return ReadableNote(string.Format(CultureInfo.InvariantCulture, Catalog[key].Chinese, values));
+    }
+
+    private static IEnumerable<Func<bool>> CheckLanguageSwitch(string page, Func<bool> visible)
     {
         string snapshot = Snapshot;
         string savedLanguage = GameSettings.Current.LanguageName;
         _checkingChinese = true;
         SokLoc.instance.SetLanguage("Chinese (Simplified)");
-        yield return Until("same page in Chinese", () => FindRow("Title", "守望者") && Value("稻草人时长（秒）", "13", true));
+        yield return Until(page + " in Chinese", visible);
         NavigationOnly(true);
-        Dump("warden-zh");
+        Dump(page + "-zh");
         _checkingChinese = false;
         SokLoc.instance.SetLanguage("English");
-        yield return Until("same page in English", () => FindRow("Title", "Warden") && Value("Scarecrow duration (s)", "13", true));
+        yield return Until(page + " in English", visible);
         NavigationOnly(true);
-        Dump("warden-en");
-        Require(snapshot == Snapshot && GameSettings.Current.LanguageName == savedLanguage && _writes == 0 &&
-            Setting<int>("advanced", "Skills", "Scarecrow") == 6, "guest language switched without editing host or guest values");
+        Dump(page + "-en");
+        Require(snapshot == Snapshot && GameSettings.Current.LanguageName == savedLanguage && _writes == 0 && ConfigDefaults(),
+            "guest language switched without editing host or guest values " + page);
     }
 }

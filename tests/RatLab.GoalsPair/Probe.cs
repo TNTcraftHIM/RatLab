@@ -14,7 +14,7 @@ namespace RatLab.LocalTrio;
 
 // Keep the exact LocalPair and TrioIsolation patches. This is a separate, non-distributable probe.
 [HarmonyPatch]
-[BepInPlugin("test.expanded25.offline", "Expanded goals pair probe", ProbeBuild.Version)]
+[BepInPlugin("test.expanded26.offline", "Expanded goals pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
@@ -30,7 +30,10 @@ public sealed partial class TrioProbe : BaseUnityPlugin
 
     private static string _token, _root, _stage;
     private static bool _stopped, _book;
-    private static readonly bool Native = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO") == "Native";
+    private static readonly string Scenario = Environment.GetEnvironmentVariable("RATLAB_GOALS_SCENARIO");
+    private static bool Native => Scenario == "Native";
+    private static bool CandleScenario => Scenario == "Candles";
+    private static bool PourScenario => Scenario == "Pour";
     private static int _round, _checks;
     private static float _deadline, _report;
     private static Type _task, _session, _local, _panel, _lobby, _restaurant, _goals;
@@ -48,7 +51,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
 
-    private static void Log(string line) => Debug.Log($"[Expanded25] {Role} r={_round} {line}");
+    private static void Log(string line) => Debug.Log($"[Expanded26] {Role} r={_round} {line}");
     private static void Require(bool ok, string what)
     {
         if (!ok)
@@ -126,7 +129,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
                 Role is not ("host" or "one") || folder.Name != Role ||
                 !File.Exists(Path.Combine(_root, "pair.json")) || !File.Exists(Path.Combine(_root, "expanded.json")) ||
-                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded25" ||
+                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded26" ||
                 File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) || Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))
                 throw new InvalidOperationException("batch guard");
             _deadline = Now + 300;
@@ -134,7 +137,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 24;
-            var harmony = new Harmony("test.expanded25.offline");
+            var harmony = new Harmony("test.expanded26.offline");
             harmony.PatchAll(typeof(TrioProbe).Assembly);
             var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
@@ -223,9 +226,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
         var plugins = Chainloader.PluginInfos;
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(ProbeBuild.Version == "0.0.25" && string.Join(",", actual.Select(p => p.Key)) ==
+        Require(ProbeBuild.Version == "0.0.26" && string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v25" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v26" &&
             (int)Read(_session, "FrameBytes") == 234, "runtime plugin set and protocol");
         string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids}");
@@ -236,7 +239,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             new[] { "Tasks", "ExpandedGoals", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum" }
                 .All(key => config.TryGetEntry<bool>("Match", key, out var option) && option.Value == Host),
             "host task settings only, roles disabled on both peers");
-        Log($"scenario={(Native ? "Native" : CandleScenario ? "Candles" : "Expanded")}");
+        Log($"scenario={Scenario}");
         AudioListener.pause = true;
         GameSettings.Current.MasterVolume = 0;
         GameSettings.Current.VoiceActivationMode = VoiceActivationMode.Disabled;
@@ -309,19 +312,23 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                     (ulong)Read(Frame, "Actor") == actorId : Epoch == 0) &&
                 (int)Read(Frame, "Layout") == 0 && (int)Read(_restaurant, "Layout") == 0, "real actors and native restaurant");
             previous = Epoch;
-            string identity = Native ? VerifyNativeWorld(enhanced) : CandleScenario ? VerifyCandles() : VerifyWorld();
+            string identity = Native ? VerifyNativeWorld(enhanced) : CandleScenario ? VerifyCandles() :
+                PourScenario ? VerifyPour() : VerifyWorld();
             Log($"identity={identity} chefHere={IsChef}");
             yield return Gate("identity", identity);
             Require(PeerData("identity") == identity, "same world and chosen goals");
-            if (!Native && !CandleScenario)
+            if (!Native && !ThirdCard)
                 foreach (var wait in VerifySupply())
                     yield return wait;
-            foreach (var wait in Native ? ExerciseNative(enhanced) : CandleScenario ? ExerciseCandles() : Exercise())
+            foreach (var wait in Native ? ExerciseNative(enhanced) : CandleScenario ? ExerciseCandles() :
+                PourScenario ? ExercisePour() : Exercise())
                 yield return wait;
             if (Native)
                 VerifyNativeWire(enhanced, previous, actorId);
             else if (CandleScenario)
                 VerifyCandleWire();
+            else if (PourScenario)
+                VerifyPourWire();
             else
                 VerifyWire();
             yield return Gate("done");
@@ -337,6 +344,8 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 VerifyNativeReset();
             if (CandleScenario)
                 VerifyCandleReset();
+            if (PourScenario)
+                VerifyPourReset();
             yield return Gate("returned");
         }
         if (Host)

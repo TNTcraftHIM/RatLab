@@ -73,7 +73,7 @@ internal static class ShepherdSwap
             return false;
         var actions = Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
         if (RatStatus.Interacting(chef, actions) || RatStatus.Interacting(_rat, actions) ||
-            !ShepherdLanding.Try(chef, _rat, out var chefPoint, out var ratPoint))
+            !ShepherdLanding.Try(chef, _rat, out var chefPoint, out var ratPoint) || !RatStatus.DropForMove(_rat))
             return false;
 
         var rat = _rat;

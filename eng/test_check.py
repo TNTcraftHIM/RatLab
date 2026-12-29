@@ -52,6 +52,44 @@ class ProjectGraph(unittest.TestCase):
                 else:
                     self.assertIn("RatLab.QoL.csproj", "\n".join(self.errors()))
 
+    def test_map_projects_are_optional_but_dependencies_are_directional(self):
+        self.assertEqual([], self.errors())
+        loader = self.root / "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
+        rooms = self.root / "extensions/RatLab.Rooms/RatLab.Rooms.csproj"
+        api = "../../src/RatLab.API/RatLab.API.csproj"
+        snapshot = r"..\RatLab.MapLoader\RatLab.MapLoader.csproj"
+
+        def reference(project, paths):
+            project.parent.mkdir(parents=True, exist_ok=True)
+            project.write_text(f'<Project><ProjectReference Include="{paths}" /></Project>', encoding="utf-8")
+
+        reference(loader, api)
+        self.assertEqual([], self.errors())
+        reference(rooms, f"{snapshot}; {api}")
+        self.assertEqual([], self.errors())
+        self.assertIn(loader.name, "\n".join(self.errors(omit=loader.name)))
+        reference(rooms, f"{api};{snapshot};../../src/RatLab.Advanced/RatLab.Advanced.csproj")
+        self.assertIn(rooms.name, "\n".join(self.errors()))
+        reference(rooms, f"{api};{snapshot}")
+        reference(loader, f"{api};../RatLab.Rooms/RatLab.Rooms.csproj")
+        self.assertIn(loader.name, "\n".join(self.errors()))
+
+    def test_plugin_cannot_embed_peer_implementation_or_reference_it_as_a_dll(self):
+        api = self.root / "src/RatLab.API/RatLab.API.csproj"
+        practice = self.root / "extensions/Practice/RatLab.Practice.csproj"
+        practice.parent.mkdir(parents=True)
+        practice.write_text('<Project><Compile Include="../../src/RatLab.API/Capture.cs" /></Project>', encoding="utf-8")
+        local = '<Compile Include="../Shared/Common.cs" /><Reference Include="$(Managed)/UnityEngine.UI.dll" />'
+        api.write_text(f"<Project>{local}</Project>", encoding="utf-8")
+        self.assertEqual([], self.errors())
+        for item in (r'<Compile Include="Local.cs;..\RatLab.Config\NativePanel.cs" />',
+                     '<Compile Include="$(RatLabRoot)src/RatLab.Advanced/Rules/*.cs" />',
+                     '<Reference Include="$(Managed)/SokLoc.dll;$(Plugins)/RatLab.Rooms.dll" />',
+                     '<Reference Include="RatLab.Practice, Version=1.0.0.0" />'):
+            with self.subTest(item=item):
+                api.write_text(f"<Project>{local}{item}</Project>", encoding="utf-8")
+                self.assertIn(api.name, "\n".join(self.errors()))
+
     def test_solution_and_projects_must_be_in_the_source_inventory(self):
         for name in ("RatLab.slnx", "RatLab.Config.csproj", "RatLab.ContractCheck.csproj"):
             with self.subTest(name=name):

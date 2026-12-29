@@ -1,0 +1,134 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace RatLab.Advanced;
+
+/// <summary>只替换厨师眼中的鼠身和帽子。显隐、表情、动作、手中物都由原版控制。</summary>
+internal static class WispVisual
+{
+    private static readonly List<(Renderer Mesh, Material[] Original, Material[] Fade, ShadowCastingMode Shadow)> Parts = new();
+    private static RatController _rat;
+    private static Renderer[] _hat;
+    private static Material _skin;
+    private static bool _faded;
+
+    internal static void Apply(ChefController chef, in Frame state)
+    {
+        var rat = Wisp.Target(chef, state);
+        if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef.FlashlightLightOff)
+        {
+            Reset();
+            return;
+        }
+        var hat = rat.HatHolder ? rat.HatHolder.HatRenderers : null;
+        var skin = rat.RatAnimation.GetRatMaterial();
+        if (_rat != rat || _hat != hat || _skin != skin)
+            Reset();
+
+        float opacity = Wisp.Opacity(rat);
+        if (opacity >= 1f)
+        {
+            Restore();
+            return;
+        }
+        if (!_rat)
+        {
+            _rat = rat;
+            _hat = hat;
+            _skin = skin;
+            // 名字和说话图标也挂在鼠身上，只取骨骼模型和另生成的帽子。
+            foreach (var mesh in rat.AllVisuals.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                Add(mesh, chef.FlashlightLightOff);
+            if (hat != null)
+                foreach (var mesh in hat)
+                    if (mesh is MeshRenderer)
+                        Add(mesh, chef.FlashlightLightOff);
+        }
+        foreach (var part in Parts)
+        {
+            if (!part.Mesh)
+                continue;
+            foreach (var material in part.Fade)
+            {
+                if (!material)
+                    continue;
+                var color = material.GetColor(FadedLit.Tint);
+                color.a = opacity;
+                material.SetColor(FadedLit.Tint, color);
+            }
+            if (!_faded || part.Mesh.sharedMaterial != part.Fade[0])
+            {
+                part.Mesh.shadowCastingMode = ShadowCastingMode.Off;
+                part.Mesh.sharedMaterials = part.Fade;
+            }
+        }
+        _faded = true;
+    }
+
+    private static void Add(Renderer mesh, Material lit)
+    {
+        if (!mesh || mesh.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
+            return;
+        var original = mesh.sharedMaterials;
+        if (original.Length == 0)
+            return;
+        var fade = new Material[original.Length];
+        for (int i = 0; i < original.Length; i++)
+        {
+            var source = original[i];
+            if (!source)
+                continue;
+            // NewRatShader 的 _MainTexture 是分区遮罩，不能直接当作彩色贴图。
+            var copy = fade[i] = FadedLit.Copy(lit);
+            if (source.HasProperty("_FurColor"))
+            {
+                bool skin = mesh.name is "tail" or "ears" or "nose";
+                copy.SetColor(FadedLit.Tint, source.GetColor(skin ? "_SkinColor" : "_FurColor"));
+            }
+            else
+            {
+                copy.SetColor(FadedLit.Tint, source.HasProperty(FadedLit.Tint) ? source.GetColor(FadedLit.Tint) :
+                    source.HasProperty("_Color") ? source.GetColor("_Color") : Color.white);
+                if (source.HasProperty("_Texture"))
+                    copy.SetTexture("_BaseColorMap", source.GetTexture("_Texture"));
+                else if (source.HasProperty("_BaseColorMap"))
+                    copy.SetTexture("_BaseColorMap", source.GetTexture("_BaseColorMap"));
+            }
+            copy.SetFloat("_Metallic", 0f);
+            copy.SetFloat("_Smoothness", .3f);
+            copy.SetColor("_EmissiveColor", Color.black);
+        }
+        Parts.Add((mesh, original, fade, mesh.shadowCastingMode));
+    }
+
+    // 冲刺和被抱期间还原原材质，保留副本供下一次减速。换皮时不覆盖原版刚写入的新皮肤。
+    private static void Restore()
+    {
+        if (!_faded)
+            return;
+        foreach (var part in Parts)
+            if (part.Mesh)
+            {
+                if (part.Mesh.sharedMaterial == part.Fade[0])
+                    part.Mesh.sharedMaterials = part.Original;
+                part.Mesh.shadowCastingMode = part.Shadow;
+            }
+        _faded = false;
+    }
+
+    internal static void Reset()
+    {
+        if (ReferenceEquals(_rat, null))
+            return;
+        Restore();
+        foreach (var part in Parts)
+            foreach (var material in part.Fade)
+                if (material)
+                    Object.Destroy(material);
+        Parts.Clear();
+        _rat = null;
+        _skin = null;
+        _hat = null;
+    }
+}

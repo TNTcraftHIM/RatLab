@@ -2,7 +2,7 @@ using System;
 
 namespace RatLab.Advanced;
 
-// 复用个人状态帧中的四字节槽。三个任务各占一字节，最高字节保留为零。
+// 个人状态帧中的四字节槽。低到高依次为双炉、双厕、门缝、接酒。
 internal static class TaskProgress
 {
     public const int DoorSeconds = 8;
@@ -24,7 +24,7 @@ internal static class TaskProgress
     public static int Male(int status) => status > 0 && ValidToilets(status) ? (status - 1) % Radix : 0;
     public static int Female(int status) => status > 0 && ValidToilets(status) ? (status - 1) / Radix : 0;
 
-    public static int Pack(int ovens, int toilets, int doors)
+    public static int Pack(int ovens, int toilets, int doors, int pour = 0)
     {
         if (!ValidOvens(ovens))
             throw new ArgumentOutOfRangeException(nameof(ovens));
@@ -32,17 +32,21 @@ internal static class TaskProgress
             throw new ArgumentOutOfRangeException(nameof(toilets));
         if (!ValidDoors(doors))
             throw new ArgumentOutOfRangeException(nameof(doors));
-        return ovens | (toilets << 8) | (doors << 16);
+        if (!ValidPour(pour))
+            throw new ArgumentOutOfRangeException(nameof(pour));
+        return ovens | (toilets << 8) | (doors << 16) | (pour << 24);
     }
 
     public static int Ovens(int value) => value & 255;
     public static int Toilets(int value) => (value >> 8) & 255;
     public static int Doors(int value) => (value >> 16) & 255;
+    public static int Pour(int value) => (value >> 24) & 255;
 
-    public static bool Valid(int value) => (value >> 24) == 0 &&
+    public static bool Valid(int value) => ValidPour(Pour(value)) &&
         ValidOvens(Ovens(value)) && ValidToilets(Toilets(value)) && ValidDoors(Doors(value));
 
     private static bool ValidOvens(int code) => code is >= 0 and <= 4 or 9;
     private static bool ValidToilets(int code) => code is >= 0 and <= ToiletsDone;
     private static bool ValidDoors(int code) => code is >= 0 and <= 3 or >= 8 and <= DoorMax;
+    private static bool ValidPour(int code) => code is >= 0 and <= MeteredPour.Complete;
 }

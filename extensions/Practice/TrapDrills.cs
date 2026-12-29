@@ -168,7 +168,8 @@ internal static partial class Exercises
                     (Room.Lessons.Prompt("trap.treat", name, PracticeHud.UseKey), Rat.IsStunnedOrDead()
                         ? Room.Lessons.Format("trap.revive", name) : Room.Lessons["trap.near"]);
             if (Chef.HeldRat)
-                return (Room.Lessons.Prompt("trap.drop", PracticeHud.UseKey), Room.Lessons["trap.held"]);
+                return (Room.Lessons.Prompt("trap.drop", PracticeHud.UseKey), trap.HasTriggeredVar.Value
+                    ? Room.Lessons.Prompt("trap.reset", PracticeHud.PlaceKey) : Room.Lessons["trap.held"]);
             if (Chef.HeldObject == trap.Pickup)
                 return (Room.Lessons.Prompt("trap.place", PracticeHud.PlaceKey), Room.Lessons["trap.preview"]);
             if (Chef.IsHoldingItem || trap.Pickup.HeldBy)

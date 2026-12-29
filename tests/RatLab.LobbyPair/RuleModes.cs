@@ -20,10 +20,13 @@ public sealed partial class TrioProbe
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
     private const string CandleHint = "餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。";
-    private const string Sites = "随机任务点", Pool = "扩展任务池", Candles = "两桌吹烛", Content = "任务内容";
+    private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
+    private const string Sites = "随机任务点", Pool = "扩展任务池", Content = "任务内容";
+    private const string Priority = "扩展任务优先", Candles = "两桌吹烛", Pour = "别让这杯溢了";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
-        ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true), ("GoalCandles", Candles, false)
+        ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true),
+        ("GoalPriority", Priority, false), ("GoalCandles", Candles, false), ("GoalPour", Pour, false)
     };
     private static readonly (string Key, string Title, bool Default)[] Variants =
     {
@@ -36,7 +39,8 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    private static int RuleWrites => 4 + 2 * (TaskSwitches.Length + Variants.Length) + RuleModes.Length;
+    // Cloak, fighter presses, poison and Wisp each change once and are then restored.
+    private static int RuleWrites => 8 + 2 * (TaskSwitches.Length + Variants.Length) + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -56,7 +60,7 @@ public sealed partial class TrioProbe
 
     private static bool RulePage(bool roles, bool tasks, bool challenge = false) => Page(RulesTitle) &&
         Feature(RoleTitle, roles) && Feature(TaskTitle, tasks) && Rows.Count(r => r.name == FeatureKind) == 2 &&
-        PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge &&
+        PauseNotice(challenge) && (bool)FindRow("Note", RulesNotice) != challenge && NoteFromCatalog("home.roles") &&
         (bool)FindRow("Note", TasksSolo) == (!challenge && tasks && !roles) &&
         (bool)FindRow("Note", TasksHome) == (challenge || !tasks || roles) &&
         !Rows.Any(r => r.name is "Toggle" or "Step" or "Value") && !FindRow("Button", "老鼠职业");
@@ -66,15 +70,18 @@ public sealed partial class TrioProbe
     private static bool RolePreview(bool on, bool challenge) =>
         PauseNotice(challenge) && (bool)FindRow("Note", Preview) == (!challenge && on) &&
         (bool)FindRow("Note", RolesOff) == (!challenge && !on);
-    private static bool RolePage(bool on, bool challenge = false) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
-        Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value("强化鼠夹", ToggleText(false)) &&
+    private static bool RolePage(bool on, bool challenge = false, bool poison = false) => Page(RoleTitle, RulesTitle) && RolePreview(on, challenge) &&
+        Value("全员职业", ToggleText(false)) && Value("技能鼠上限", "3", true) && Value(Traps, ToggleText(false)) &&
+        NoteFromCatalog("map.traps", 12) && NoteFromCatalog("map.heal") &&
+        Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
         FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
 
     private static bool TaskPage(bool sites = true, bool pool = true) =>
         Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && FindRow("Button", Content) &&
         Value("随机复活法阵", ToggleText(true)) && Value("任务锁定", ToggleText(false)) &&
-        !FindRow(Host ? "Toggle" : "Value", "强化鼠夹") && Rows.Count(r => r.name == FeatureKind) == 2;
+        !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
+        Rows.Count(r => r.name == FeatureKind) == 2;
 
     private static bool ContentPage(string changed = null) => Page(Content, TaskTitle) &&
         Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == Variants.Length &&
@@ -103,11 +110,13 @@ public sealed partial class TrioProbe
         Value("警报器和接线盒", ToggleText(true)) && Value("咖啡机、电视和酒瓶", ToggleText(true)) &&
         Value("保险箱和密码纸", ToggleText(true));
 
-    private static bool PoolPage(bool candles) => Page(Pool, TaskTitle) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 4 &&
+    private static bool PoolPage(string changed = null) => Page(Pool, TaskTitle) &&
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 6 &&
+        Value(Priority, ToggleText(changed == "GoalPriority")) && NoteFromCatalog("pool.priority-note") &&
         Value("两台微波炉同时运转", ToggleText(true)) && Value("堵住男女厕马桶", ToggleText(true)) &&
-        Value("厨房门留缝", ToggleText(true)) && Value(Candles, ToggleText(candles)) &&
-        ReadableNote(CandleHint) && ReadableNote($"已选 {(candles ? 4 : 3)}/4 项。抽中时替换原版任务，总数不变。");
+        Value("厨房门留缝", ToggleText(true)) && Value(Candles, ToggleText(changed == "GoalCandles")) &&
+        Value(Pour, ToggleText(changed == "GoalPour")) && NoteFromCatalog("pool.pour-note", 85, 100, 15) &&
+        ReadableNote(CandleHint) && NoteFromCatalog("map.goals", changed is "GoalCandles" or "GoalPour" ? 4 : 3);
 
     private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
@@ -158,11 +167,14 @@ public sealed partial class TrioProbe
         Dump("sites");
         Picture("sites");
         yield return Back(TaskTitle, () => TaskPage());
-        yield return OpenDetails(Pool, TaskTitle, () => PoolPage(false));
+        yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
         NavigationOnly(true);
-        Require(_writes == 0 && ConfigDefaults(), "three enabled tasks and the optional candle goal off");
+        Require(_writes == 0 && ConfigDefaults(), "three of five tasks with candles and pour off");
         Dump("pool");
         Picture("pool");
+        if (EnglishRules)
+            foreach (var wait in CheckLanguageSwitch("pool", () => PoolPage()))
+                yield return wait;
         yield return Back(TaskTitle, () => TaskPage());
         yield return Open(Content, () => ContentPage());
         NavigationOnly(true);
@@ -174,47 +186,72 @@ public sealed partial class TrioProbe
 
     private static IEnumerable<Func<bool>> ExerciseSwitches()
     {
+        foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
+            yield return wait;
+        yield return Open("老鼠职业", Rats);
+        foreach (var wait in ToggleSwitch("Wisp", Wisp, false, RatPage, RolePath + "/page.rats/job.wisp", "Rats"))
+            yield return wait;
+        yield return Back(RoleTitle, RolesEnabled);
+        yield return Back(RulesTitle, Combined);
         yield return OpenDetails(TaskTitle, RulesTitle, () => TaskPage());
-        int expected = 4;
         foreach (var (key, title, initial) in TaskSwitches.Concat(Variants))
         {
-            bool group = key is "ShuffleGoals" or "ExpandedGoals";
-            if (key == "GoalCandles")
-                yield return OpenDetails(Pool, TaskTitle, () => PoolPage(false));
+            if (key == "GoalPriority")
+                yield return OpenDetails(Pool, TaskTitle, () => PoolPage());
             if (key == "Puzzles")
                 yield return Open(Content, () => ContentPage());
-            foreach (bool restore in new[] { false, true })
+            string path = key switch
             {
-                bool enabled = restore == initial;
-                string stage = key + (restore ? "-restored" : "-changed");
-                expected++;
-                yield return Gate("ready-" + stage);
-                if (Host)
-                    Click(FindRow(group ? "Feature" : "Toggle", title).Find("Switch"));
-                string kind = !group ? "B" : "F\t" + TaskPath + (key == "ShuffleGoals" ? "/host.goals" : "/host.expanded-goals");
-                string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
-                yield return Until(stage, () => SnapshotRows.Contains(record) &&
-                    (group ? TaskPage(key != "ShuffleGoals" || enabled, key != "ExpandedGoals" || enabled) :
-                        key == "GoalCandles" ? PoolPage(enabled) : ContentPage(restore ? null : key)), 5);
-                NavigationOnly(true);
-                if (key == "GoalCandles")
-                {
-                    Require(SplitSnapshot(SnapshotRows, true, true) &&
-                        SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "candle leaves master on " + stage);
-                    Dump(stage);
-                    if (enabled)
-                        Picture(stage);
-                }
-                Require(Host ? _writes == expected && Changed.Last() == "ratlab.advanced/Match/" + key &&
-                    Setting<bool>("advanced", "Match", key) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
-                yield return Gate(stage, RecordSnapshot(stage));
-                Require(PeerData(stage) == Digest(Snapshot), "matching switch " + stage);
-            }
-            if (key == "GoalCandles")
+                "ShuffleGoals" => TaskPath + "/host.goals",
+                "ExpandedGoals" => TaskPath + "/host.expanded-goals",
+                _ => null
+            };
+            bool Visible(bool enabled) => key switch
+            {
+                "ShuffleGoals" => TaskPage(sites: enabled),
+                "ExpandedGoals" => TaskPage(pool: enabled),
+                "GoalPriority" or "GoalCandles" or "GoalPour" => PoolPage(enabled ? key : null),
+                _ => ContentPage(enabled == initial ? null : key)
+            };
+            foreach (var wait in ToggleSwitch(key, title, initial, Visible, path))
+                yield return wait;
+            if (key == "GoalPour")
                 yield return Back(TaskTitle, () => TaskPage());
         }
         yield return Back(TaskTitle, () => TaskPage());
         yield return Back(RulesTitle, Combined);
+    }
+
+    private static IEnumerable<Func<bool>> ToggleSwitch(string key, string title, bool initial, Func<bool, bool> visible,
+        string path = null, string section = "Match")
+    {
+        foreach (bool restore in new[] { false, true })
+        {
+            int before = _writes;
+            bool enabled = restore == initial;
+            string stage = key + (restore ? "-restored" : "-changed");
+            yield return Gate("ready-" + stage);
+            if (Host)
+                Click(FindRow(path == null ? "Toggle" : "Feature", title).Find("Switch"));
+            string kind = path == null ? "B" : "F\t" + path;
+            string record = kind + "\t" + title + (enabled ? "\t1" : "\t0");
+            yield return Until(stage, () => SnapshotRows.Contains(record) && visible(enabled), 5);
+            NavigationOnly(true);
+            bool poolSwitch = key is "GoalPriority" or "GoalCandles" or "GoalPour";
+            if (poolSwitch)
+                Require(SplitSnapshot(SnapshotRows, true, true) &&
+                    SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
+            if (poolSwitch || key is "PoisonAlarm" or "Wisp")
+            {
+                Dump(stage);
+                if (enabled)
+                    Picture(stage);
+            }
+            Require(Host ? _writes == before + 1 && Changed.Last() == $"ratlab.advanced/{section}/{key}" &&
+                Setting<bool>("advanced", section, key) == enabled : _writes == 0 && ConfigDefaults(), "isolated switch " + stage);
+            yield return Gate(stage, RecordSnapshot(stage));
+            Require(PeerData(stage) == Digest(Snapshot), "matching switch " + stage);
+        }
     }
 
     private static IEnumerable<Func<bool>> InspectRuleDetails(bool roles, bool tasks, bool challenge = false)

@@ -116,7 +116,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="links"><a href="RatLab-Guide.html#teams">分队试算</a><a href="RatLab-Card.html">职业速查</a></div>
 </div></header>
 <main class="wrap">
-<div class="lead between"><p><b>先选局面，再看分数。</b> 隐身、策反和追猎等规则已调整。单次上限沿用原设计估值，朋友局表现待实测。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
+<div class="lead between"><p><b>先选局面，再看分数。</b> 单次上限取一招在所列局面中的最高分，不能推算胜率。幽影鼠和毒饵警报默认关闭，开启后可按下方局面复算。试算不影响游戏或职业分配。</p><span class="label">设计估值 · 未经真人校准</span></div>
 <div class="layout">
 <aside class="card side">
 <div class="between"><h2>单次上限</h2><small id="ref"></small></div>
@@ -129,7 +129,7 @@ header .wrap{gap:10px;padding-block:15px;flex-wrap:wrap}header .links{font-size:
 <div class="top between"><div><div id="classification"></div><h2 id="role"></h2></div><div class="limit"><small>角色上限 / 参考占用</small><b id="big"></b></div></div>
 <p id="summary"></p>
 <div id="borrow" hidden><div class="soft"><label>本轮假设借到<select id="current"></select></label>
-<p id="drawn" class="info"></p><small>只比较本轮借到的招式。冷却、储备和入笼权限仍按当前技能。此处不预测职业池与实际出场率。</small></div></div>
+<p id="drawn" class="info"></p><small>只比较本轮借到的招式。冷却、储备和入笼权限仍按当前技能。幽影鼠须已开启且无人抽到，百变鼠才有机会借用。实际可抽的技能见分队试算。</small></div></div>
 <div id="moves" class="pills" role="group" aria-label="动作"></div>
 <h3>这次发生了什么？</h3>
 <div id="cases" class="line" role="group" aria-label="场景分支"></div>

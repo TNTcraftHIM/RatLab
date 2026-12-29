@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 from xml.etree import ElementTree
-from budget import chef_styles, load_json, render_budget
+from budget import chef_styles, load_json, rat_duties, render_budget
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / ".artifacts" / "guide"
@@ -70,10 +70,11 @@ def settings_index():
     sliders = {var: (key, label) for var, key, label in re.findall(
         r'(\w+) = new Slider\(config, nameof\(Plugin\.(\w+)\), "([^"]+)"', skills)}
     bindings = re.compile(r'Bind\(nameof\(Tuning\.(\w+)\), "([^"]+)"')
+    draw = (src / "Rules/JobDraw.cs").read_text(encoding="utf-8")
     for section, kind, prefix, page in (("Rats", "Job", "job", "page.rats"),
                                         ("Chef", "ChefStyle", "style", "page.chefs")):
         arrays = dict(re.findall(rf'\[{kind}\.(\w+)\] = new\[\]\s*\{{([^}}]+)\}}', skills))
-        keys = arrays if kind == "Job" else chef_styles((src / "Rules/JobDraw.cs").read_text(encoding="utf-8"))
+        keys = rat_duties(draw) if kind == "Job" else chef_styles(draw)
         for key in keys:
             name = roles[prefix + "." + key.lower()]
             body = arrays.get(key, "")

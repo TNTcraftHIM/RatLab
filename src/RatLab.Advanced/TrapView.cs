@@ -6,6 +6,7 @@ namespace RatLab.Advanced;
 /// <summary>各端按同一只受伤鼠的移动播放短促痛叫。原夹留在触发处供厨师复位。</summary>
 internal sealed class TrapView
 {
+    private const float CryDelay = .4f;
     private static readonly List<TrapView> AttachedRats = new();
     private readonly ulong _actor;
     private readonly double _start;
@@ -17,6 +18,8 @@ internal sealed class TrapView
         _actor = cast.Actor;
         _start = cast.Start;
         _received = Time.unscaledTime;
+        // 伤势可能比原版晕态先到。首帧不能沿用受伤前的跑动立即叫出声。
+        _nextCry = Time.time + CryDelay;
         Bind();
     }
 
@@ -32,15 +35,14 @@ internal sealed class TrapView
 
     internal static void Apply(Cast cast)
     {
+        static bool Finite(float value) => value is > float.NegativeInfinity and < float.PositiveInfinity;
         var game = GameManager.instance;
         if (!game || !game.NetworkManager || cast.Yaw is not (-1 or 0 or SnareRules.Distance) ||
-            !(cast.Start >= 0 && cast.Start < double.PositiveInfinity) || !float.IsFinite(cast.X) ||
-            !float.IsFinite(cast.Y) || !float.IsFinite(cast.Z))
+            !(cast.Start >= 0 && cast.Start < double.PositiveInfinity) || !Finite(cast.X) || !Finite(cast.Y) || !Finite(cast.Z))
             return;
-        double now = game.NetworkManager.ServerTime.Time;
         if (cast.Yaw == -1)
         {
-            TrapPreview.Mark(cast, now);
+            TrapPreview.Mark(cast, game.NetworkManager.ServerTime.Time);
             return;
         }
         for (int i = 0; i < AttachedRats.Count; i++)
@@ -50,7 +52,7 @@ internal sealed class TrapView
                 continue;
             if (trap._start > cast.Start)
                 return;
-            // 每秒补发的是同一次命中。只续期，不重复报点，也不重置痛叫间隔。
+            // 每秒补发的是同一次受伤。只续期，不重置痛叫间隔。
             if (cast.Yaw > 0 && trap._start == cast.Start)
             {
                 trap._received = Time.unscaledTime;
@@ -60,10 +62,7 @@ internal sealed class TrapView
             break;
         }
         if (cast.Yaw > 0)
-        {
             AttachedRats.Add(new TrapView(cast));
-            TrapPreview.Mark(cast, now);
-        }
     }
 
     private void Bind()
@@ -86,13 +85,12 @@ internal sealed class TrapView
         }
         var chef = game.GetControlledPlayerController() as ChefController;
         TrapPreview.Draw(chef && chef.IsSpawned && chef.NetworkObjectId == frame.Actor ? chef : null);
-        double now = game.NetworkManager.ServerTime.Time;
         for (int i = AttachedRats.Count - 1; i >= 0; i--)
-            if (!AttachedRats[i].Follow(now))
+            if (!AttachedRats[i].Follow())
                 AttachedRats.RemoveAt(i);
     }
 
-    private bool Follow(double now)
+    private bool Follow()
     {
         if (Time.unscaledTime - _received > 2.5f)
             return false;
@@ -107,7 +105,7 @@ internal sealed class TrapView
             return false;
         // 原版 moveTimer 在停步时清零。短暂起步、被抱、跳跃和眩晕都不叫，点按移动也不能连响。
         var speed = _rat.SyncedVelocity.Value;
-        if (Time.time >= _nextCry && now >= _start + SnareRules.StunGrace && _rat.moveTimer >= .4f &&
+        if (Time.time >= _nextCry && _rat.moveTimer >= CryDelay &&
             _rat.IsGroundedVar.Value && Listen.Audible(speed.x, speed.z) && _rat.CharacterController &&
             _rat.CharacterController.enabled && RatStatus.CanLocate(_rat) && !Projection.IsBody(_rat) &&
             GameCamera.instance && !_rat.FallDamageSound.IsNull)

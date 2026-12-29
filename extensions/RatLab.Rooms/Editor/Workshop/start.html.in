@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>自定义地图挑战 · Rat Lab v25 地图工坊</title>
+<title>自定义地图挑战 · Rat Lab v26 地图工坊</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#153936;--muted:#486861;--green:#096450;--bg:#f5f2e9;--line:#cbd7c9;--paper:#fffef9;--gold:#ffdb7c;--red:#a63b21}
@@ -76,7 +76,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
 </head>
 <body>
 <header><div class="wrap">
-  <div class="menu"><div class="eyebrow">RAT LAB　/　V25　/　离线地图工坊</div>
+  <div class="menu"><div class="eyebrow">RAT LAB　/　V26　/　离线地图工坊</div>
     <nav aria-label="本页导航"><a href="#players">手绘图</a><a href="#play">怎么开局</a><a href="#original">内置图</a><a href="#edit">Tiled 改图</a></nav>
   </div>
   <div class="row"><div><h1>自定义地图挑战</h1>
@@ -100,7 +100,7 @@ footer{margin-top:20px;border-top:1px solid #abbdb2;padding:14px 0 30px}
       <h3>和朋友玩　·　2–4 人</h3>
       <code class="path">BepInEx/config/RatLab/Layouts/Practice.room</code>
       <ol>
-        <li>全员使用同一份 v25 六插件包，地图频道为 <code>ratlab.rooms.7.0.0.25</code>。房主选择原餐厅对抗，人数含一名真人厨师。</li>
+        <li>全员使用同一份 v26 六插件包，地图频道为 <code>ratlab.rooms.7.0.0.26</code>。房主选择原餐厅对抗，人数含一名真人厨师。</li>
         <li>房主把一张图放到联机游戏目录下的上述位置。目录缺失可以新建。客机不用复制文件或选图。</li>
         <li>在大厅按 <kbd>F8</kbd> 打开“地图与房间”。“对局类型”选<strong>自定义地图挑战</strong>，“拼房地图”选<strong>房主自带图</strong>。</li>
         <li>照常开局。进入挑战后，本局暂停“职业对抗”和“原版任务增强”。切回餐厅后沿用原设置。</li>

@@ -28,8 +28,11 @@ internal partial struct Frame
     public int Sequence;
     public float X, Y, Z;
     public double CueUntil;
-    public ulong HiddenActor;
+    // 仅厨师帧使用。0 表示无幽影鼠，1 表示其身体网络编号为 0。
+    public ulong WispActorPlusOne;
     public double HiddenUntil;
+    // 屏息只写给当前厨师本人，身体编号由本帧直接取得。
+    public readonly ulong HiddenActor => Job == Job.Chef && HiddenUntil > 0 ? Actor : 0;
     public float BreathWait, BreathCharge;
     public float Energy;
     public ChefStyle Style;
@@ -63,12 +66,13 @@ internal partial struct Frame
 internal enum EffectKind
 {
     Rat = 1, Scarecrow, Swapped, Swapping, NoSwap, ThunderDrop, Breath, Echo,
-    RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdSwap, MoleMark
+    RecallStart, RecallLand, RecallBlocked, Tug = 12, Trap, Alert, ChefChoice, ShepherdSwap, MoleMark, PoisonAlarm
 }
 
 // Tug 仅发给抱鼠的厨师。Actor 是被抱鼠，Start 是拉动时刻，X 为左右方向（−1 或 1）。
 // 魔术师的换位提示用 Actor 指对方。牧羊人落点仅发给厨师，Actor 指自己，Start 对应报点窗口截止。
 // MoleMark 仅发给报点者，Start 是结果截止时间。Yaw=0 是目标及其快照，Yaw=1 是本人未命中。
+// PoisonAlarm 仅发给厨师，Actor 是厨师身体，Start 和坐标记录拿取毒饵的时刻与位置。
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal partial struct Cast
 {

@@ -16,5 +16,6 @@ internal enum Job
     Magician,
     Puppeteer = 10,
     Mole = 11,
-    Wildcard = 12
+    Wildcard = 12,
+    Wisp = 13
 }

@@ -7,7 +7,7 @@ namespace RatLab.Tests;
 
 public class RotationDeckTests
 {
-    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer };
+    private static readonly Job[] Unique = { Job.Fighter, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Wisp };
     private static readonly Job[] Repeatable = { Job.Trickster, Job.Glider, Job.Scout };
     private static readonly Job[] Skills = Unique.Concat(Repeatable).ToArray();
 
@@ -49,7 +49,8 @@ public class RotationDeckTests
     [Theory]
     [InlineData((int)Job.Fighter)]
     [InlineData((int)Job.Trickster)]
-    public void SoloWildcardCanRollIndependentVanguardsButNotTeamSkills(int number)
+    [InlineData((int)Job.Wisp)]
+    public void SoloWildcardCanRollIndependentSkillsButNotTeamSkills(int number)
     {
         var skill = (Job)number;
         var deck = new RotationDeck(new[] { Job.Wildcard },
@@ -57,6 +58,35 @@ public class RotationDeckTests
         Assert.Equal(skill, deck.Next());
         Assert.Equal(Job.None, deck.Next());
         Assert.Equal(skill, deck.Next());
+    }
+
+    [Fact]
+    public void DefaultRotationKeepsTheEightOriginalSkills()
+    {
+        var roster = new[] { Job.Wildcard, Job.None };
+        var expected = Skills.Where(job => job != Job.Wisp).OrderBy(job => job).ToArray();
+        var openings = Enumerable.Range(0, expected.Length).Select(index =>
+            new RotationDeck(roster, null, limit =>
+            {
+                Assert.Equal(expected.Length, limit);
+                return index;
+            }).Next());
+        Assert.Equal(expected, openings.OrderBy(job => job));
+    }
+
+    [Theory]
+    [InlineData(1, (int)Job.Wisp)]
+    [InlineData(2, (int)Job.None)]
+    public void WildcardCanOnlyBorrowAnUnassignedWisp(int slots, int opening)
+    {
+        static bool Enabled(Job job) => job is Job.Wisp or Job.Wildcard;
+        var jobs = JobDraw.Rats(new ulong[] { 0, 1 }, _ => 0, Enabled, slots);
+        Assert.Single(jobs.Values, job => job == Job.Wildcard);
+        Assert.Equal(slots - 1, jobs.Values.Count(job => job == Job.Wisp));
+        var deck = new RotationDeck(jobs.Values, Enabled, _ => 0);
+        Assert.Equal((Job)opening, deck.Next());
+        Assert.Equal(Job.None, deck.Next());
+        Assert.Equal((Job)opening, deck.Next());
     }
 
     [Fact]

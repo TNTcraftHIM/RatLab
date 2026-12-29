@@ -9,7 +9,6 @@ namespace RatLab.API;
 
 public sealed partial class Panel
 {
-    private const int MembersPerPage = 8;
     private static bool _guest;
     private bool _showMembers;
     private int _memberOffset;
@@ -342,8 +341,8 @@ public sealed partial class Panel
         else if (current.Rows.Count == 0)
             _drawing.Note(Text["lobby.none"]);
 
-        int first = root ? FirstModule(current.Rows.Count) : 0;
-        int end = root ? Math.Min(current.Rows.Count, first + ModulesPerPage) : current.Rows.Count;
+        int first = root ? PageStart(_moduleOffset, current.Rows.Count) : 0;
+        int end = root ? Math.Min(current.Rows.Count, first + EntriesPerPage) : current.Rows.Count;
         for (int i = first; i < end; i++)
         {
             var (label, value, scale, child, choice) = current.Rows[i];
@@ -367,7 +366,7 @@ public sealed partial class Panel
                 _drawing.Step(label, value, value, value, scale);
         }
         if (root)
-            MoreModules(current.Rows.Count);
+            _moduleOffset = DrawPageButtons(first, current.Rows.Count);
         return true;
     }
 
@@ -427,10 +426,7 @@ public sealed partial class Panel
                     expected == own ? own : $"{own} · {Text["lobby.mismatch"]} ({expected})";
                 _drawing.Note(module.Substring("ratlab.".Length) + "    " + status);
             }
-        if (_detail > 0 && _drawing.Button(Text["lobby.previous"]))
-            _detail--;
-        if (_detail + 1 < _players.Count && _drawing.Button(Text["lobby.next"]))
-            _detail++;
+        _detail = DrawPageButtons(_detail, _players.Count, step: 1);
     }
 
     private void Members()
@@ -467,13 +463,12 @@ public sealed partial class Panel
         _drawing.Note(Text.Format("lobby.header", players.Count, reports.Count));
         _drawing.Note(host != null ? Text.Format("lobby.version", LobbySync.VersionOf(host, Id)) : Text["lobby.host-unknown"]);
         _drawing.Note(Text.Format("lobby.your-version", LobbySync.VersionOf(LobbySync.Local, Id) ?? Version));
-        if (_memberOffset >= players.Count)
-            _memberOffset = 0;
+        int first = PageStart(_memberOffset, players.Count);
         int index = 0;
         foreach (var entry in players)
         {
             index++;
-            if (index <= _memberOffset || index > _memberOffset + MembersPerPage)
+            if (index <= first || index > first + EntriesPerPage)
                 continue;
             reports.TryGetValue(entry.Key, out var peer);
             var name = entry.Value.Length > 0 ? entry.Value : Text.Format("lobby.player", index);
@@ -483,12 +478,9 @@ public sealed partial class Panel
                 name += " · " + Text["lobby.you"];
             _drawing.Note(name + "    " + Summary(host, peer));
         }
-        if (_memberOffset > 0 && _drawing.Button(Text["lobby.previous"]))
-            _memberOffset -= MembersPerPage;
-        if (_memberOffset + MembersPerPage < players.Count && _drawing.Button(Text["lobby.next"]))
-            _memberOffset += MembersPerPage;
+        _memberOffset = DrawPageButtons(first, players.Count);
         if (players.Count > 0 && _drawing.Button(Text["lobby.modules"]))
-            _detail = _memberOffset;
+            _detail = first;
         _drawing.Note(Text["lobby.details"]);
     }
 }

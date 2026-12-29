@@ -12,7 +12,7 @@ internal sealed class RotationDeck
 
     public RotationDeck(IEnumerable<Job> roster, Func<Job, bool> enabled, Func<int, int> pick)
     {
-        enabled ??= _ => true;
+        enabled ??= JobDraw.EnabledByDefault;
         var rats = roster.Where(job => job is not (Job.Chef or Job.Ghost)).ToArray();
         _pool = JobDraw.Roles.Where(job => job != Job.Wildcard && enabled(job))
             .Where(job => rats.Length > 1 || !JobDraw.NeedsTeammate(job))

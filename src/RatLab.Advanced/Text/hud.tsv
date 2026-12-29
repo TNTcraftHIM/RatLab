@@ -9,7 +9,7 @@ round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for t
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
 puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
 breath.name	屏息	Hold breath
-breath.cloaked	隐身时禁用	Can't use hidden
+breath.cloaked	隐身时禁用	Off while cloaked
 wildcard.next	{0} 秒后轮换	Switch in {0}s
 wildcard.return	归位后轮换	Switch on return
 wildcard.switching	轮换中	Switching
@@ -30,6 +30,9 @@ meter.decoy	稻草人 {0:F1} 秒	Scarecrow {0:F1}s
 meter.no-grab	禁抓 {0:F1} 秒	No grab {0:F1}s
 meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
+wisp.visibility	可见度 {0}%	Visibility {0}%
+wisp.passive	走得越慢，身影越淡。厨师仍能抓住你	Slow down to fade. The chef can still grab you.
+wisp.item	叼着的东西不会变淡	Items you carry stay visible.
 action.report	向厨师报点	Ping for chef
 action.decoy	放出分身	Send decoy
 action.burst	爆发	Burst
@@ -49,9 +52,10 @@ hunt.drain	饱食消耗、冲刺耗体 +{0}%	Hunger and sprint costs +{0}%
 hunt.hunger	饱食消耗 +{0}%	Hunger drain +{0}%
 hunt.notice	笼内有鼠，追猎时饱食消耗、冲刺耗体 +{0}%	Hunt · Caged rats raise hunger and sprint costs by {0}%
 hunt.notice-food	笼内有鼠，追猎时饱食消耗 +{0}%	Hunt · Caged rats raise hunger drain by {0}%
-trap.help	跑动会痛叫，再走 {0:0.#} 米恢复	Movement makes you squeak · {0:0.#}m to recover
-trap.stunned	队友能处理夹伤，或醒后走 {0:0.#} 米	Get help or walk {0:0.#}m after waking up
-trap.paused	脱身后再走 {0:0.#} 米恢复	Walk {0:0.#}m once free to heal
+trap.help	受伤了，走动会痛叫 · 再走 {0:0.#} 米或请队友治疗	Hurt · Moving makes you squeak · Walk {0:0.#}m or get treated
+trap.caged	受伤了 · 再走 {0:0.#} 米或请队友治疗	Hurt · Walk {0:0.#}m or ask a teammate for help
+trap.stunned	队友能叫醒并治好你，自己醒后走 {0:0.#} 米恢复	Get help to wake and heal, or walk {0:0.#}m once awake
+trap.paused	受伤了 · 脱身后再走 {0:0.#} 米恢复	Hurt · Walk {0:0.#}m once free to heal
 action.stop-scout	结束侦察	Stop scouting
 action.scout	侦察	Scout
 action.project	离体	Leave body
@@ -74,7 +78,7 @@ shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit aga
 shepherd.empty	先抓住鼠	Grab a rat first
 shepherd.ready	放走一只鼠，让它替你报点	Release a rat to recruit it as your mole.
 action.recruit	策反并放走	Recruit & free
-shepherd.ally	笼外还要有另一只活鼠	Another live rat must be outside the cage.
+shepherd.ally	还要有别的鼠能在笼外自由行动	Another rat must be free outside the cage.
 cloak.hidden	隐身中	Invisible
 cloak.faster	隐身移速 +{0}%	Invisible · Speed +{0}%
 cloak.slower	显隐过程中，移速 −{0}%	Fading · Speed −{0}%
@@ -144,7 +148,7 @@ chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
 chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
 chef.scarecrow	让稻草人放哨 {0:0.#} 秒，最多报警一次	Post a scarecrow for {0:0.#}s. It can alert you once.
 chef.listen	敲锅听声，{0:0.#} 秒后标记全图仍在跑动的鼠	After {0:0.#}s, mark all rats still running on the map.
-mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Every {0}% of food cuts ping cooldown by 1s.
+mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.
 mole.mark	已标记 {0}	Marked {0}
 mole.empty	没看到可标记的鼠	No rats in sight
 mole.unknown	老鼠 {0}	Rat {0}

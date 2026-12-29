@@ -16,7 +16,8 @@ internal static class TaskBook
         [$"gamegoal_{ServiceTask.Ovens}_completed"] = "ovens.complete",
         [$"gamegoal_{ServiceTask.Toilets}_completed"] = "toilets.complete",
         [$"gamegoal_{ServiceTask.Doors}_completed"] = "doors.complete",
-        [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete"
+        [$"gamegoal_{ServiceTask.Candles}_completed"] = "candles.complete",
+        [$"gamegoal_{ServiceTask.Pour}_completed"] = "pour.complete"
     };
 
     // 初始化早于 PlanElement.Update。新卡片先遮住，避免首帧露出未揭晓的任务或缺词标记。
@@ -62,6 +63,11 @@ internal static class TaskBook
         return Messages.TryGetValue(term, out string key) ? Copy.Format(key, args[0].Value) : term.Translate(args);
     }
 
+    // 三只酒头由原版同步，酒量由房主同步。用低两位区分同一格内的开关变化，任务书和侦察标记同步刷新。
+    internal static int DisplayRevision(GameGoal goal) => goal == ServiceTask.Pour
+        ? (ServiceTask.Status(goal) << 2) | ServicePour.OpenCount
+        : ServiceTask.Status(goal);
+
     // 每个编号在一局最多抽到一次。只有状态变化才让原版重写卡片和短清单。
     [HarmonyPrefix, HarmonyPatch(typeof(PlanElement), "Update")]
     private static void Refresh(PlanElement __instance, ref bool ___textCreated)
@@ -70,7 +76,7 @@ internal static class TaskBook
         bool safe = goal == GameGoal.OpenSafe;
         if (!safe && !ServiceTask.IsCustom(goal))
             return;
-        int status = safe ? SafeSum.Total() : ServiceTask.Status(goal);
+        int status = safe ? SafeSum.Total() : DisplayRevision(goal);
         if (Shown.TryGetValue(goal, out int last) && status == last)
             return;
         Shown[goal] = status;
@@ -91,6 +97,7 @@ internal static class TaskBook
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles => Location.MainRestaurant,
+            ServiceTask.Pour => Location.Bar,
             _ => __result
         };
     }
@@ -109,6 +116,8 @@ internal static class TaskBook
             status = 9;
         if (completed && goal == ServiceTask.Candles)
             status = 3;
+        if (completed && goal == ServiceTask.Pour)
+            status = MeteredPour.Complete;
         __result = "• " + Caption(goal, status, preferShort && !completed);
         if (addLocation && goal == ServiceTask.Candles)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
@@ -131,6 +140,27 @@ internal static class TaskBook
         return Copy.Format(key, male, female, TaskProgress.PerToilet);
     }
 
+    private static string Pour(int status, bool brief)
+    {
+        if (status == MeteredPour.Complete)
+            return Copy["pour.ready"];
+        if (status == MeteredPour.OverflowCode)
+            return Copy["pour.spilled"];
+        int taps = ServicePour.OpenCount;
+        if (taps == 0 && status == 0)
+            return Copy.Format(brief ? "pour.short" : "pour.plan", MeteredPour.MinMarks, MeteredPour.MaxMarks, MeteredPour.Rate);
+        if (taps == 0)
+            return status < MeteredPour.MinMarks
+                ? Copy.Format(brief ? "pour.reopen" : "pour.leak", status, MeteredPour.HoldSeconds, MeteredPour.Rate)
+                : Copy.Format("pour.closed", status);
+        if (status > MeteredPour.MaxMarks)
+            return Copy.Format(brief ? "pour.sip" : "pour.rescue", status, MeteredPour.SipMarks);
+        if (brief && status < MeteredPour.MinMarks)
+            return Copy.Format("pour.watch", status, taps, MeteredPour.MinMarks, MeteredPour.MaxMarks);
+        string next = Copy.Format(status < MeteredPour.MinMarks ? "pour.filling" : "pour.close", status, taps);
+        return brief ? next : next + "\n" + Copy.Format("pour.target", MeteredPour.MinMarks, MeteredPour.MaxMarks);
+    }
+
     private static string Caption(GameGoal goal, int status, bool brief) => (goal, status) switch
     {
         (ServiceTask.Ovens, 9) => Copy["ovens.restart"],
@@ -139,6 +169,7 @@ internal static class TaskBook
         (ServiceTask.Ovens, (int)OvenProgress.Done) => Copy["ovens.ready"],
         (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
         (ServiceTask.Toilets, _) => Toilets(status, brief),
+        (ServiceTask.Pour, _) => Pour(status, brief),
         (ServiceTask.Candles, 1) => Copy["candles.long"],
         (ServiceTask.Candles, 2) => Copy["candles.small"],
         (ServiceTask.Candles, 3) => Copy["candles.ready"],

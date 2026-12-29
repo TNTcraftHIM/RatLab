@@ -75,9 +75,9 @@ public sealed partial class TrioProbe
         }
         else
             Require(ComboRoom != 0 ? sync != null && (bool)Read(sync, "Offered") &&
-                (byte)Read(sync, "_shortcut") == ComboRoom + 3 && (int)Read(sync, "OfferBytes") == 6 &&
+                (byte)Read(sync, "_shortcut") == PassageCode(ComboRoom, false) && (int)Read(sync, "OfferBytes") == 6 &&
                 ((int)Read(sync, "Seed") & 1) == (int)theme - 1 : sync == null, "expected combo proposal or no map");
-        Log($"COMBO_OFFER code={(_remix ? 3 : ComboRoom != 0 ? ComboRoom + 3 : 0)}");
+        Log($"COMBO_OFFER code={(_remix ? 3 : PassageCode(ComboRoom, false))}");
     }
 
     private static string CheckChallenge()

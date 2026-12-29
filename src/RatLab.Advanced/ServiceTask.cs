@@ -7,15 +7,20 @@ namespace RatLab.Advanced;
 
 // 只用于开局抽签。各端继续读取原版已抽出的任务编号。
 [System.Flags]
-internal enum GoalPool { None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, All = Ovens | Toilets | Doors | Candles }
+internal enum GoalPool
+{
+    None = 0, Ovens = 1, Toilets = 2, Doors = 4, Candles = 8, Pour = 16,
+    All = Ovens | Toilets | Doors | Candles | Pour,
+    Priority = 1 << 30 // 抽法单独占高位，默认的 All 只含任务。
+}
 
 // InitGoals 会缓存一次，扣星后原版又按编号查询一次。两次都要拿到同一个完成者。
 [HarmonyPatch]
 internal sealed class ServiceTask : IGameGoalObject
 {
     public const GameGoal Ovens = (GameGoal)1001, Toilets = (GameGoal)1002, Doors = (GameGoal)1003,
-        Candles = (GameGoal)1004;
-    private static readonly ServiceTask[] Cards = { new(Ovens), new(Toilets), new(Doors), new(Candles) };
+        Candles = (GameGoal)1004, Pour = (GameGoal)1005;
+    private static readonly ServiceTask[] Cards = { new(Ovens), new(Toilets), new(Doors), new(Candles), new(Pour) };
     private static ServiceGoals _goals;
     private Interactable[] _targets;
     private float _nextScan;
@@ -46,7 +51,7 @@ internal sealed class ServiceTask : IGameGoalObject
         return true;
     }
 
-    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors or Candles;
+    public static bool IsCustom(GameGoal goal) => goal is Ovens or Toilets or Doors or Candles or Pour;
     private static ServiceTask Card(GameGoal goal) => Cards[(int)goal - (int)Ovens];
 
     // 原版只揭晓头两项未完成任务。直接读清单和完成集合，不改动遍历中的 currentGoals。
@@ -74,7 +79,10 @@ internal sealed class ServiceTask : IGameGoalObject
     {
         ServiceAlerts.Reset();
         if (!Round.Active)
+        {
             TableCandles.Reset();
+            ServicePour.Reset();
+        }
         foreach (var card in Cards)
         {
             card.ClearTargets();
@@ -100,7 +108,7 @@ internal sealed class ServiceTask : IGameGoalObject
     public static void Draw(GameManager game, GoalPool pool = GoalPool.All)
     {
         Reset();
-        if (pool == GoalPool.None || !Round.Active || game != GameManager.instance ||
+        if ((pool & GoalPool.All) == GoalPool.None || !Round.Active || game != GameManager.instance ||
             game.ChosenGoals == null || game.ChosenGoals.Count == 0)
             return;
         var chosen = game.ChosenGoals;
@@ -114,6 +122,8 @@ internal sealed class ServiceTask : IGameGoalObject
                     ToiletPair.Prepare();
                 if (game.ChosenGoalsContains(Candles))
                     TableCandles.TryPrepare(game);
+                if (game.ChosenGoalsContains(Pour))
+                    ServicePour.TryPrepare(game);
                 _goals = new ServiceGoals();
                 return;
             }
@@ -128,13 +138,21 @@ internal sealed class ServiceTask : IGameGoalObject
         for (int i = 0; i < slots.Count; i++)
             hand[i] = (GameGoal)chosen[slots[i]];
 
+        // 只在开局已揭晓的可换主线中优先安排一项，不挪动受保护的原版任务。
+        int openings = 0;
+        if ((pool & GoalPool.Priority) != 0)
+            while (openings < slots.Count && slots[openings] < 2 && slots[openings] < game.GoalCountVar.Value)
+                openings++;
+        var candidates = openings == 0 ? null : new List<GameGoal>(Cards.Length);
+
         void Offer(GameGoal goal, bool available)
         {
             if (!available)
                 return;
+            candidates?.Add(goal);
             int index = Random.Range(0, ++seen);
-            // 原版多抽一项作为备用。吹烛只替换星数预算内的主线。
-            if (index < hand.Length && (goal != Candles || slots[index] < game.GoalCountVar.Value))
+            // 原版多抽一项作为备用。吹烛和接酒只替换星数预算内的主线。
+            if (index < hand.Length && (goal is not (Candles or Pour) || slots[index] < game.GoalCountVar.Value))
                 hand[index] = goal;
         }
 
@@ -143,15 +161,41 @@ internal sealed class ServiceTask : IGameGoalObject
         Offer(Doors, (pool & GoalPool.Doors) != 0 && ServiceGoals.CanUseDoors());
         Offer(Candles, (pool & GoalPool.Candles) != 0 && slots[0] < game.GoalCountVar.Value &&
             TableCandles.TryPrepare(game));
+        Offer(Pour, (pool & GoalPool.Pour) != 0 && slots[0] < game.GoalCountVar.Value &&
+            ServicePour.TryPrepare(game));
+
+        // 先保留正常抽签的结果。提前后面的扩展时，原位置仍用原版任务。
+        void Prioritize()
+        {
+            if (candidates == null || candidates.Count == 0 || System.Array.FindIndex(hand, 0, openings, IsCustom) >= 0)
+                return;
+            var goal = candidates[candidates.Count == 1 ? 0 : Random.Range(0, candidates.Count)];
+            int previous = System.Array.IndexOf(hand, goal);
+            if (previous >= 0)
+                hand[previous] = (GameGoal)chosen[slots[previous]];
+            hand[openings == 1 ? 0 : Random.Range(0, openings)] = goal;
+        }
+
+        Prioritize();
+        // 入池时只查供给能力。最终入选才补纸，失败则撤回双厕，让其他合格项递补。
+        int toilets = System.Array.IndexOf(hand, Toilets);
+        if (toilets >= 0 && !ToiletPair.Prepare())
+        {
+            hand[toilets] = (GameGoal)chosen[slots[toilets]];
+            candidates?.Remove(Toilets);
+            Prioritize();
+        }
         for (int i = 0; i < hand.Length; i++)
         {
-            if (!IsCustom(hand[i]) || (hand[i] == Toilets && !ToiletPair.Prepare()))
+            if (!IsCustom(hand[i]))
                 continue;
             _goals ??= new ServiceGoals();
             chosen[slots[i]] = (int)hand[i];
         }
         if (!game.ChosenGoalsContains(Candles))
             TableCandles.Reset();
+        if (!game.ChosenGoalsContains(Pour))
+            ServicePour.Reset();
     }
 
     public static int Progress { get; private set; }
@@ -162,6 +206,7 @@ internal sealed class ServiceTask : IGameGoalObject
         Toilets => TaskProgress.Toilets(Progress),
         Doors => TaskProgress.Doors(Progress),
         Candles => TableCandles.Status,
+        Pour => Round.Active ? ServicePour.Status : TaskProgress.Pour(Progress),
         _ => 0
     };
 
@@ -173,6 +218,7 @@ internal sealed class ServiceTask : IGameGoalObject
             if (Session.Epoch == 0)
             {
                 TableCandles.Reset();
+                ServicePour.Reset();
                 ServiceAlerts.Reset();
             }
             else
@@ -193,6 +239,8 @@ internal sealed class ServiceTask : IGameGoalObject
             return null;
         if (goal == Candles)
             return TableCandles.Nearest(origin);
+        if (goal == Pour)
+            return ServicePour.Nearest(origin);
         var card = Card(goal);
         if (card._targets == null && !ServiceGoals.ScanDue(ref card._nextScan))
             return null;
@@ -251,7 +299,7 @@ internal sealed class ServiceTask : IGameGoalObject
         double remaining = System.Math.Min(TaskProgress.DoorSeconds, _goals.DoorRemaining);
         int doors = _goals.DoorRearm ? 8 : remaining > 0 ? 10 + (int)System.Math.Ceiling(remaining * 10) :
             _goals.DoorCount;
-        int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, _goals.ToiletState, doors);
+        int next = TaskProgress.Pack(_goals.OvenRearm ? 9 : (int)_goals.OvenState, _goals.ToiletState, doors, ServicePour.Status);
         bool changed = Progress != next;
         Progress = next;
         ServiceAlerts.Notify();
@@ -266,6 +314,7 @@ internal sealed class ServiceTask : IGameGoalObject
         ServiceAlerts.Reset();
         ToiletSupply.Reset();
         TableCandles.Reset();
+        ServicePour.Reset();
         foreach (var card in Cards)
         {
             card.ClearTargets();

@@ -1,0 +1,12 @@
+key	Chinese (Simplified)	English
+open	开酒头 · {0} 格，{1}～{2} 时全关	Open tap · {0}, close all at {1}–{2}
+close	关酒头 · {0} 格，未到 {1}	Close tap · {0}, below {1}
+serve	关酒头 · <color=#8EEA92>{0} 格，全关交杯</color>	Close tap · <color=#8EEA92>{0}, close all to serve</color>
+help	关酒头 · <color=#8EEA92>{0} 格，全关会帮鼠！</color>	Close tap · <color=#8EEA92>{0}, closing all helps rats!</color>
+save	关酒头 · {0} 格，想救杯先喝一口	Close tap · {0}, drink first to save it
+waste	关酒头 · 超量，全关让鼠重接	Close tap · Too full, close all to reset
+retry	关酒头 · 已溢出，全关重接	Close tap · Spilled, close all to retry
+reset	关酒头 · 醉满了，全关重接	Close tap · Too drunk, close all to retry
+aim	喝一口 · <color=#8EEA92>{0} 格，瞄上方把手关阀</color>	Drink · <color=#8EEA92>{0}, aim up to close the tap</color>
+drink	喝一口 · {0} 格，最多喝掉 {1}	Drink · {0}, remove up to {1}
+full	喝一口 · 已醉满，不能救杯	Drink · Too drunk to save the pour

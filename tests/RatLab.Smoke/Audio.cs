@@ -119,8 +119,13 @@ public static class Extensions
 
     public static void Play(this FMODUnity.EventReference sound, Vector3 point)
     {
+        if (!sound.IsNull && GameManager.instance.RatControllers.Find(rat => rat.FallDamageSound == sound) is { } injured)
+        {
+            AudioProbe.Cries.Add((injured, point));
+            return;
+        }
         if (!AudioProbe.Bell || sound != AudioProbe.Bell.BellSound || sound.IsNull)
-            throw new InvalidOperationException("Only the native bell at the chef's current position is allowed.");
+            throw new InvalidOperationException("Unexpected sound outside the native bell and rat injury clips.");
         AudioProbe.Chimes.Add(point);
     }
 }
@@ -143,14 +148,16 @@ public sealed class AudioProbe
 {
     public static BellInteractable Bell = new();
     public static readonly List<Vector3> Chimes = new(), Shakes = new();
+    public static readonly List<(RatController Rat, Vector3 Point)> Cries = new();
     public static void Clear()
     {
         Chimes.Clear();
         Shakes.Clear();
+        Cries.Clear();
         GameCamera.instance.Screenshake = 0;
     }
 
-    public static bool Beats(int count) => Chimes.Count == count && Shakes.Count == 0;
+    public static bool Beats(int count) => Chimes.Count == count && Shakes.Count == 0 && Cries.Count == 0;
 
     public static bool Matches(bool cloaked, float distance = 2f)
     {

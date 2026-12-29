@@ -9,6 +9,7 @@
 | 要区分什么 | 中文用例 | English |
 | --- | --- | --- |
 | 流派和放置物 | 守望者放置稻草人 | The Warden places a scarecrow. |
+| 被动效果和显示值 | 幽影鼠 · 可见度 10% | Wisp · Visibility 10% |
 | 被抱时的动作和累计进度 | 挣扎 · 挣脱 3/10 | Struggle · Escape 3/10 |
 | 动作和进度 | 搬空笼 → 正在搬笼 | Move empty cage → Moving cage |
 
@@ -26,8 +27,9 @@
 | 事件结果 | 稻草人报警了！ | 只通知厨师，标出稻草人所在处。别误报“已标记老鼠” |
 | [任务进度](../src/RatLab.Advanced/Text/tasks.tsv) | 去女厕丢纸团 · 男 4/4 女 1/4 | 两边各需 4 团。男厕已满，提示下一趟去哪 |
 | [现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) | 男厕收到纸团 · 男 4/4 女 1/4 | 同一刻，警报只说刚把纸投到了哪边 |
+| [救助读条](../src/RatLab.Advanced/Text/traps.tsv) | 正在叫醒并治疗 → 正在治疗队友 | 目标在治疗中醒来，读条继续，只更新正在做的事 |
 | 房规和手册 | 挣脱所需按键（次） | 格斗家默认累计 10 次有效按键才挣脱。按两次拉扯一次，不能混写成 10 次拉扯。对局提示读取本局数值 |
-| [开局教学](../src/RatLab.Advanced/Text/intro.tsv) | 靠近活鼠或死鼠按 {0} 伪装，再按一次解除 | 按键取当前绑定，写明如何结束。模拟键留在练习房 |
+| [开局教学](../src/RatLab.Advanced/Text/intro.tsv) | 空手靠近队友或鼠尸，按 {0} 伪装，再按解除 | 说明谁要空手、怎么解除。按键取当前绑定，模拟键留在练习房 |
 
 ### 选项名与任务提示
 
@@ -37,9 +39,11 @@
 - 想走近路，进“地图与房间”，把“对局类型”选为“原版餐厅”，再把“原版地图增强”选为“分拣间”等房间。英文界面在 *Maps & Rooms* 里把 *Match type* 改为 *Original restaurant*，再选 *Restaurant expansion*。加房间本身不会移动服务铃。
 - 想让鼠钻洞，调同页的“桌间隔断”（*Dining divider*）。英文的 *Kitchen side* 和 *Window side* 指洞口靠哪边。房主选“随机”时，大厅仍写“随机”，进场后按本局实际洞口提示。要去掉隔断，选“保留原布局”。
 - 想打短局，在“地图与房间”直接选挑战。大厅提示交代这局固定两项任务、不分职业、切回餐厅沿用原设置。地图未确认时说明本局回到餐厅，不要把保留的职业预设写成开局冲突。
-- 同版玩家可以各看自己的语言。预设名、选中值和提示尽量用[带键的词条](api.md#可翻译的界面)。例如任务池的“已选 3/4 项”由房主给出选择数量，英文客机就能看到 *Selected 3/4*。
+- 同版玩家可以各看自己的语言。预设名、选中值和提示尽量用[带键的词条](api.md#可翻译的界面)。例如任务池的“已选 3/5 项”由房主给出选择数量，英文客机就能看到 *Selected 3/5*。
 
 任务说明写成功条件，短清单写下一步。厨房微波炉已转起来时，提示“去储藏室开微波炉 1/2”（*Start the storage microwave 1/2*）。厨房门要让同两扇连续留缝 8 秒，换门重计。保险箱有问号时，任务书用“四个数相加得 18”这类提示给出线索，短清单不放合计。摆位可能变化的目标从当局取地点，搬走的安眠药、录像带和密码纸只写“起点”。
+
+同一动作对两方的意义可能相反。[吧台接酒](design.md#别让这杯溢了)已到 90 格，老鼠对准开着的酒头时看到“关酒头 · 90 格，全关交杯”，厨师看到“关酒头 · 90 格，全关会帮鼠！”。两句都要说清关完的结果，颜色只帮玩家找数值。对应的[交互提示](../src/RatLab.Advanced/Text/pour.tsv)和[任务清单](../src/RatLab.Advanced/Text/tasks.tsv)各有自己的键。
 
 ## 用伪装做一次对照
 
@@ -49,7 +53,7 @@
 
 ## 翻译和实机复核
 
-告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md)整句翻译，允许调序。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中的 *Blow out a candle on the long table 1/2* 指向还差的一桌。换成地点警报时要写明刚吹灭的是哪一桌。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
+告诉译者谁在何时读这句、参数各指什么。按[模块词表](localization.md#添加或修正翻译)整句翻译，允许调序。分别看简中和英文能否独立说明同一个动作、前提与结果。[任务提示](../src/RatLab.Advanced/Text/tasks.tsv)中的 *Blow out a candle on the long table 1/2* 指向还差的一桌。换成地点警报时要写明刚吹灭的是哪一桌。自然表达参考微软[本地化指南中的 Chinese (Simplified)](https://learn.microsoft.com/en-us/globalization/reference/microsoft-style-guides)。[同义同语境才共用词条](https://learn.microsoft.com/zh-cn/windows/apps/design/globalizing/prepare-your-app-for-localization)，游戏术语沿用本项目译名。
 
 练习菜单和通用按键写入 [practice.tsv](../extensions/Practice/Text/practice.tsv)，各课的动作与状态写入 [lessons.tsv](../extensions/Practice/Text/lessons.tsv)。简中、英文各写完整提示。例句 `struggle.escape` 中的 `{0}` 是当前嘲讽键，`{1}` 是挣脱需要的有效按键次数。H 打开菜单、R 重练等练习专用键固定用键盘。
 

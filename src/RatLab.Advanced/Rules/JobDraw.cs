@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 internal static class JobDraw
 {
     private static readonly Job[] Vanguard = { Job.Trickster, Job.Fighter, Job.Puppeteer };
-    private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard };
+    private static readonly Job[] Rangers = { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp };
     private static readonly Job[] Support = { Job.Medium, Job.Shaman, Job.Magician };
 
     internal static IReadOnlyList<ChefStyle> Styles { get; } = new[]
@@ -16,6 +16,7 @@ internal static class JobDraw
     };
 
     internal static IEnumerable<Job> Roles => Vanguard.Concat(Rangers).Concat(Support);
+    internal static bool EnabledByDefault(Job job) => job != Job.Wisp;
     internal static bool CanRepeat(Job job) => job is Job.Trickster or Job.Glider or Job.Scout;
     internal static bool NeedsTeammate(Job job) => job is Job.Magician or Job.Puppeteer;
 
@@ -30,7 +31,8 @@ internal static class JobDraw
         if (limit <= 0)
             return Deal(ids, jobs, Job.None, pick);
 
-        bool Available(Job job) => (enabled == null || enabled(job)) && (ids.Count > 1 || !NeedsTeammate(job));
+        enabled ??= EnabledByDefault;
+        bool Available(Job job) => enabled(job) && (ids.Count > 1 || !NeedsTeammate(job));
         var vanguard = Vanguard.Where(Available).ToList();
         var rangers = Rangers.Where(Available).ToList();
         var support = Support.Where(Available).ToList();

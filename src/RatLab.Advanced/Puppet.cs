@@ -29,7 +29,7 @@ internal static class Puppet
             rat.TeleporterFadeProgress > .05f || rat.GetCurrentDeathZone())
             return false;
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
-        if (dead ? !shell : rat.IsStunnedOrDead())
+        if (dead ? !shell || rat.HeldObject : rat.IsStunnedOrDead())
             return false;
         ulong control = rat.ControllingClientIdVar.Value;
         if (GameManager.instance.InTestModeVar.Value && control == 1200)
@@ -50,12 +50,12 @@ internal static class Puppet
         float best = RatStatus.Reach * RatStatus.Reach;
         foreach (var other in game.RatControllers)
         {
-            if (!other || other == rat || !other.IsSpawned || other.HeldObject ||
+            if (!other || other == rat || !other.IsSpawned ||
                 (!game.InTestModeVar.Value && other.OwnerClientId == rat.OwnerClientId))
                 continue;
             float distance = (other.CharacterController.transform.position - origin).sqrMagnitude;
             if (!(distance <= best) || (nearest && distance == best && other.NetworkObjectId > nearest.NetworkObjectId) ||
-                !Available(other, true) || !RatStatus.ClearPath(rat, other))
+                !Available(other, true) || !RatStatus.CanDropForMove(other) || !RatStatus.ClearPath(rat, other))
                 continue;
             if (actions == null)
             {
@@ -68,7 +68,7 @@ internal static class Puppet
             nearest = other;
             best = distance;
         }
-        if (!nearest)
+        if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
         rat.HungerAmountVar.Value -= Cost;

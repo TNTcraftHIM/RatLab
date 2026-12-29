@@ -7,7 +7,7 @@ namespace RatLab.Tests;
 public sealed class TaskProgressTests
 {
     [Fact]
-    public void AllValidTriplesRoundTripWithoutTouchingTheReservedByte()
+    public void AllValidTriplesRoundTripWithNoPour()
     {
         int count = 0;
         foreach (int ovens in new[] { 0, 1, 2, 3, 4, 9 })
@@ -22,21 +22,22 @@ public sealed class TaskProgressTests
                     Assert.Equal(ovens, TaskProgress.Ovens(packed));
                     Assert.Equal(toilets, TaskProgress.Toilets(packed));
                     Assert.Equal(doors, TaskProgress.Doors(packed));
+                    Assert.Equal(0, TaskProgress.Pour(packed));
                     count++;
                 }
         Assert.Equal(13572, count);
     }
 
     [Fact]
-    public void DoorCountdownCoversEightSecondsWithoutUsingTheReservedByte()
+    public void DoorCountdownCoversEightSecondsWithAnotherTaskInProgress()
     {
         Assert.Equal(8, TaskProgress.DoorSeconds);
         Assert.Equal(90, TaskProgress.DoorMax);
         for (int tenths = 1; tenths <= 80; tenths++)
         {
-            int packed = TaskProgress.Pack(9, 25, 10 + tenths);
+            int packed = TaskProgress.Pack(9, 25, 10 + tenths, 85);
             Assert.Equal(tenths, TaskProgress.Doors(packed) - 10);
-            Assert.Equal(0, packed >> 24);
+            Assert.Equal(85, TaskProgress.Pour(packed));
         }
     }
 
@@ -65,7 +66,18 @@ public sealed class TaskProgressTests
             Assert.Equal(n <= 4 || n == 9, TaskProgress.Valid(n | 25 << 8 | 90 << 16));
             Assert.Equal(n <= 25, TaskProgress.Valid(9 | n << 8 | 90 << 16));
             Assert.Equal(n <= 3 || n is >= 8 and <= 90, TaskProgress.Valid(9 | 25 << 8 | n << 16));
-            Assert.Equal(n == 0, TaskProgress.Valid(9 | 25 << 8 | 90 << 16 | n << 24));
+            int combined = 9 | 25 << 8 | 90 << 16 | n << 24;
+            Assert.Equal(n <= 117, TaskProgress.Valid(combined));
+            if (n <= 117)
+            {
+                Assert.Equal(combined, TaskProgress.Pack(9, 25, 90, n));
+                Assert.Equal(n, TaskProgress.Pour(combined));
+                Assert.Equal(90, TaskProgress.Doors(combined));
+                Assert.Equal(25, TaskProgress.Toilets(combined));
+                Assert.Equal(9, TaskProgress.Ovens(combined));
+            }
+            else
+                Assert.Throws<ArgumentOutOfRangeException>("pour", () => TaskProgress.Pack(9, 25, 90, n));
             if (n > 25)
                 Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.Pack(9, n, 90));
             if (n is >= 4 and <= 7 or > 90)
@@ -105,5 +117,6 @@ public sealed class TaskProgressTests
         Assert.Throws<ArgumentOutOfRangeException>("ovens", () => TaskProgress.Pack(n, 0, 0));
         Assert.Throws<ArgumentOutOfRangeException>("toilets", () => TaskProgress.Pack(0, n, 0));
         Assert.Throws<ArgumentOutOfRangeException>("doors", () => TaskProgress.Pack(0, 0, n));
+        Assert.Throws<ArgumentOutOfRangeException>("pour", () => TaskProgress.Pack(0, 0, 0, n));
     }
 }

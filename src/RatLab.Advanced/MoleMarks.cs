@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
@@ -174,22 +173,14 @@ internal static partial class NativeHud
 
     private static void ClearMoleMarks()
     {
-        static void Remove(Component item)
-        {
-            if (!item)
-                return;
-            item.gameObject.SetActive(false);
-            Object.Destroy(item.gameObject);
-        }
-
         foreach (var mark in MoleMarks)
         {
-            Remove(mark.Pin);
-            Remove(mark.Label);
+            HudArt.DestroyOwned(mark.Pin);
+            HudArt.DestroyOwned(mark.Label);
         }
         MoleMarks.Clear();
         MolePositions.Clear();
-        Remove(_moleMiss);
+        HudArt.DestroyOwned(_moleMiss);
         _moleMiss = null;
         _moleDeadline = 0;
     }

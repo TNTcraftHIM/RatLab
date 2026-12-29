@@ -193,9 +193,10 @@ internal static class Program
     private static void CheckShortcuts()
     {
         // 独立列出约定的线上编号，不能把移铃的旧 1、2 或重组的 3 当成扩建。
-        byte[] routes = { 4, 5, 6, 7, 8 };
-        byte[] screened = { 9, 10, 11, 12, 13, 14 };
+        byte[] routes = { 4, 5, 6, 7, 8, 15 };
+        byte[] screened = { 9, 10, 11, 12, 13, 14, 16 };
         Check(ShortcutRoute.Rooms == routes.Length, "passage room count");
+        Check(ShortcutRoute.RandomRooms == 5 && ShortcutRoute.Pantry == 6, "pantry stays out of random draws");
         for (int room = 1; room <= routes.Length; room++)
         {
             int wire = routes[room - 1];
@@ -212,11 +213,11 @@ internal static class Program
                 ShortcutRoute.Passage(code) == annex && ShortcutRoute.HasScreen(code) == screen, $"route {code}");
             if (full)
                 Check(ShortcutRoute.Encode(room, screen) == code && ShortcutRoute.Room(code) == room, $"room {code}");
-            for (int expansion = -1; expansion <= 7; expansion++)
+            for (int expansion = -1; expansion <= 8; expansion++)
                 for (int choice = -1; choice <= 4; choice++)
                     for (int seed = 0; seed < 4; seed++)
                     {
-                        bool roomMatch = annex ? expansion == 1 || expansion == room + 1 : expansion == 0;
+                        bool roomMatch = annex ? (expansion == 1 && room <= 5) || expansion == room + 1 : expansion == 0;
                         bool holeMatch = screen ? choice == 1 || choice == (seed < 2 ? 2 : 3) : choice == 0;
                         Check(ShortcutRoute.Selected(expansion, choice, code, seed) == (full && roomMatch && holeMatch),
                             $"expansion {expansion}, screen {choice}, route {code}, seed {seed}");
@@ -237,13 +238,13 @@ internal static class Program
             }
             throw new InvalidOperationException("Invalid restaurant choice accepted.");
         }
-        foreach (int invalid in new[] { int.MinValue, -1, 6, 255, int.MaxValue })
+        foreach (int invalid in new[] { int.MinValue, -1, 7, 255, int.MaxValue })
         {
             Invalid(() => ShortcutRoute.Encode(invalid));
             Invalid(() => ShortcutRoute.Encode(invalid, true));
         }
         Invalid(() => ShortcutRoute.Encode(0));
-        foreach (int invalid in new[] { int.MinValue, -1, 0, 1, 2, 3, 15, 255, int.MaxValue })
+        foreach (int invalid in new[] { int.MinValue, -1, 0, 1, 2, 3, 17, 255, int.MaxValue })
             Invalid(() => ShortcutRoute.Room(invalid));
         foreach (int invalid in new[] { -1, 4, int.MaxValue })
             Invalid(() => ShortcutRoute.Seed(1, true, invalid));
@@ -264,7 +265,7 @@ internal static class Program
         Check(ShortcutRoute.Variable("postit (1)", null) && ShortcutRoute.Variable("table_small", null) &&
             ShortcutRoute.Variable("gift2 (7)", "ActiveForHolidays") && !ShortcutRoute.Variable("table_small", "Shelf"),
             "only movable source objects are excluded");
-        Console.WriteLine("Checked all 256 route bytes, five expansions with or without a divider, 0-17 players, both themes and both sides.");
+        Console.WriteLine("Checked all 256 route bytes, five random and one manual-only expansion with or without a divider, 0-17 players, both themes and both sides.");
     }
 
     private static void Main()

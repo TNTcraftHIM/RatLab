@@ -8,18 +8,20 @@ job.fighter.tip	被抓后连按 {0} {2} 次挣脱并爆发，两招共用冷却	
 job.glider	空手下落时按住 {0} 滑翔，再按住 {1} 加速	When falling empty-handed, hold {0} to glide and {1} to speed up.
 job.glide-only	空手跳起，下落时按住 {0} 滑翔	Jump empty-handed. Hold {0} as you fall to glide.
 job.glider.tip	贴墙往前爬，按 {0} 蹬墙跳	Move into a wall to climb. Press {0} to kick off.
+job.wisp	无需按键。走得越慢，厨师越难看清你	No button needed. Slow down to make it harder for the chef to see you.
+job.wisp.tip	停下时仍隐约可见。叼着的东西不会变淡	You stay faintly visible at rest. Items you carry never fade.
 job.scout	按 {0} 隔墙找厨师和最近的任务，厨师隐身也可见	Press {0} to see the nearest task and even a cloaked chef through walls.
 job.scout.tip	再按一次收回，剩下至少 1.5 秒就能马上再开	Press again to stop. With 1.5s left, you can scan again right away.
 job.shaman	按 {0} 全图打雷，让厨师松手	Press {0} to make the chef drop whatever they hold, anywhere.
 job.shaman.tip	队友有路可逃时再打雷，厨师松手后能马上再抓	Strike when your teammate can run. The chef can grab again right away.
 job.medium	空手按 {0} 离体，靠近本体再按一次归位	Press {0} empty-handed to leave your body. Press again beside it to return.
 job.medium.tip	也能在鼠尸旁按 {0} 借尸。超时未附身会死	Press {0} by a corpse to claim it. Enter a body in time or die.
-job.magician	按 {0} 和随机队友换位，消耗 {2}% 饱食度	Press {0} to swap with a random teammate for {2}% fullness.
-job.magician.tip	被抓或入笼后也能换位，队友会接替你的位置	Swap in the chef's hands or in the cage. A teammate takes your place.
-job.puppeteer	空手靠近活鼠或鼠尸，按 {0} 伪装，再按解除	Press {0} empty-handed by a rat or corpse to disguise yourself. Press again to stop.
-job.puppeteer.tip	厨师先抓走你身上的鼠。伪装会消耗饱食度	The chef grabs your disguise first. Staying disguised costs fullness.
-job.mole	按 {0} 标记眼前的鼠，你和厨师都能看到	Press {0} to mark rats in sight for you and the chef.
-job.mole.tip	你和厨师一起赢。吃东西能让你更快报点	Win with the chef. Eating gets your next ping ready sooner.
+job.magician	按 {0} 和随机队友换位，叼着东西也行。成功扣 {2}% 饱食度	Press {0} to swap with a random ally for {2}% Fullness, even while carrying an item.
+job.magician.tip	被抓或入笼也能换。换位后，双方叼的东西各留原地	Works when held or caged. Each rat drops its item where it started.
+job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除	Press {0} empty-handed near an ally or corpse to disguise yourself. Press again to stop.
+job.puppeteer.tip	伪装消耗饱食度，队友叼的东西留在原地。厨师先抓走队友或鼠尸	Disguises cost Fullness. Your ally drops any item. The chef grabs your disguise first.
+job.mole	按 {0} 标记眼前的鼠，你和厨师都能看到。吃东西能更快报点	Press {0} to mark rats in sight for you and the chef. Eat to ping again sooner.
+job.mole.tip	你和厨师一起赢。厨师和你换位后，你叼的东西留在原地	Win with the chef. If the chef swaps with you, your item stays behind.
 job.wildcard	每 {2} 秒重抽，可能抽空。无招可借时一直空档	Draw every {2}s. You may draw a blank. An empty skill pool stays blank.
 job.gap	现在没有技能，先做任务或救队友	No skill right now. Work on tasks or free teammates.
 style.none	按 {0} 抓鼠，把抓到的鼠送进笼子	Press {0} to grab rats. Carry them to the cage.
@@ -30,8 +32,8 @@ style.scarecrow	空手按 {0} 放稻草人，再按一次回到它身边	Press {
 style.scarecrow.tip	鼠在稻草人眼前停留够久，它会报警一次	It alerts you once if a rat stays in sight.
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	隐身时脚步和心跳无声。完全显形后才能抓鼠	No footsteps or heartbeat while hidden. Grab only when fully visible.
-style.shepherd	抱住清醒的鼠，按 {0} 策反，让它帮你报点	Hold a conscious rat and press {0} to recruit it as your mole.
-style.shepherd.tip	空手追标记会加速。内鬼标到鼠后 {2} 秒内按 {0} 和它换位	Chase pings faster empty-handed. Press {0} within {2}s to swap with the mole.
+style.shepherd	抱住清醒鼠按 {0} 策反。空手追内鬼的标记会加速	Hold an awake rat and press {0} to recruit it. Chase its pings faster empty-handed.
+style.shepherd.tip	内鬼标到鼠后 {2} 秒内，空手按 {0} 和它换位。它叼的东西留在原地	If a ping marks a rat, press {0} empty-handed within {2}s to swap. The mole’s item stays put.
 style.hunter	空手按 {0} 开始追猎，顺着脚印跑会加速	Press {0} empty-handed to hunt. Follow tracks to speed up.
 style.hunter.tip	每关一只鼠，笼外鼠的饱食和冲刺消耗都会增加，最多算 3 只	Up to 3 caged rats raise hunger and sprint costs for free rats.
 style.hunter.tracks	笼里的鼠越多，脚印留得越久，循迹越快，最多算 3 只	Up to 3 caged rats make tracks last longer and boost your speed on them.

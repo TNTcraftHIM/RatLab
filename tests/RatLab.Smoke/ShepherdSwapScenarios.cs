@@ -79,12 +79,14 @@ internal static partial class Scenarios
             "a report retried during cooldown cannot refresh either deadline");
         var chefPoint = Chef.CharacterController.transform.position = new Vector3(-4, 0, 1);
         var molePoint = Runner.CharacterController.transform.position = new Vector3(4, 0, 2);
+        var sign = CarryForMove(Runner, 4714, sign: true);
         int sent = Bus.Sent.Count;
         InputController.instance.sprint = true;
         Tick(start + 2.875f);
         Require(Chef.Teleports == 1 && Runner.Teleports == 1 && Chef.CharacterController.transform.position == molePoint &&
             Runner.CharacterController.transform.position == chefPoint && Effects(sent, EffectKind.ShepherdSwap).Length == 0,
             "local Shift after the marker fades swaps the current bodies once without sending anyone the chef's landing");
+        RequireLeftBehind(sign, Runner, molePoint);
         Require(Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0 &&
             Last(Runner).Job == Job.Mole && Last(Runner).Wait == 27.125f && Last(Runner).Cooldown == 30 && Runner.pickup.boxes == 0,
             "success consumes only the swap and preserves allegiance, report cooldown and cage deliveries");
@@ -105,16 +107,23 @@ internal static partial class Scenarios
         byte[] open = Snapshot(Chef);
         var chefPoint = Chef.CharacterController.transform.position;
         var molePoint = Runner.CharacterController.transform.position;
+        var meal = PickFood(Runner, 4718, .25f, instant: false);
+        var cargo = meal.PickupInteractable;
+        cargo.holdOffset = new Vector3(1);
+        cargo.transform.position = molePoint + cargo.holdOffset;
         void Reject(string reason)
         {
             Request(Chef.OwnerClientId, 0);
             Require(Chef.Teleports == 0 && Runner.Teleports == 0 && Last(Chef).BoostUntil == until &&
-                Effects(sent, EffectKind.ShepherdSwap).Length == 0, reason);
+                Effects(sent, EffectKind.ShepherdSwap).Length == 0 && cargo.Drops == 0 && Runner.HeldObject == cargo &&
+                cargo.transform.position == molePoint + cargo.holdOffset && cargo.Alignments == 0, reason);
         }
 
         Request(Fighter.OwnerClientId, 0);
         var cheese = Chef.HoldCheese(4716);
         Reject("neither an uninvolved rat nor a chef carrying food may start a swap");
+        Require(Chef.HeldObject == cheese && cheese.HeldBy == Chef && cheese.Drops == 0,
+            "an occupied shepherd keeps the original item after rejection");
         cheese.Drop(Chef);
         Fighter.Grab(Chef);
         Reject("a captured rat prevents a swap");
@@ -135,16 +144,30 @@ internal static partial class Scenarios
         Runner.EnteredObject = new Component();
         Reject("a hidden mole cannot swap");
         Runner.EnteredObject = null;
+        cargo.HeldByVar.Value = new(Scout);
+        Reject("a one-sided mole grip cannot spend the hit or release the item");
+        Require(cargo.HeldBy == Scout, "a failed swap leaves the other holder intact");
+        cargo.HeldByVar.Value = new(Runner);
+        cargo.OwnerClientId = Scout.OwnerClientId;
+        Reject("the host refuses a mole's mismatched item owner before consuming the window");
+        cargo.OwnerClientId = Runner.OwnerClientId;
         var previous = UiProbe.Interactables;
-        var action = new CageDoorInteractable();
-        UiProbe.Interactables = new Interactable[] { action };
-        foreach (var actor in new PlayerController[] { Chef, Runner })
-        {
-            action.StartInteract(actor);
-            Reject("a timed interaction prevents swapping " + actor.GetType().Name);
-            Require(action.IsTimingVar.Value && action.InteractingPlayer == actor, "the active interaction continues");
-            action.StopInteract(actor);
-        }
+        var action = new EmergencyInteractable();
+        action.IsActivatedVar.Value = true;
+        UiProbe.Interactables = new Interactable[] { action, meal };
+        Require(action.CanBeInteractedBy(Chef), "the empty-handed chef can deactivate a triggered alarm");
+        action.StartInteract(Chef);
+        action.Advance(2.5f);
+        Reject("a timed chef interaction prevents swapping");
+        Require(action.IsTimingVar.Value && action.InteractingPlayer == Chef && action.FillAmountVar.Value == .25f,
+            "the chef's active alarm interaction continues");
+        action.StopInteract(Chef);
+        meal.StartInteract(Runner);
+        meal.Advance(.75f);
+        Reject("a mole eating the carried item cannot swap");
+        Require(meal.IsTimingVar.Value && meal.InteractingPlayer == Runner && meal.FillAmountVar.Value == .5f,
+            "a rejected swap does not interrupt eating");
+        meal.StopInteract(Runner);
         UiProbe.Interactables = previous;
         Runner.IsGroundedVar.Value = false;
         Reject("an airborne mole cannot trade places");
@@ -159,12 +182,6 @@ internal static partial class Scenarios
         Reject("a low ceiling over a rat does not fit the chef's standing capsule");
         Physics.LandingObstacle = new Bounds { center = chefPoint + new Vector3(0, .12f), extents = new Vector3(2, .1f, 2) };
         Reject("a wall at the mole's destination also cancels the chef's teleport");
-        var cargo = new PickUpInteractable { NetworkObjectId = 4718, holdOffset = new Vector3(1) };
-        cargo.PickupServerRpc(new(Runner), Runner.OwnerClientId);
-        Physics.LandingObstacle = new Bounds { center = chefPoint + new Vector3(.8f), extents = new Vector3(.05f, .05f, .05f) };
-        Reject("a clear rat capsule does not permit pushing the mole's item through a wall");
-        Require(Runner.HeldObject == cargo && cargo.HeldBy == Runner, "the blocked item remains with its owner");
-        cargo.Drop(Runner);
         Physics.LandingObstacle = null;
         foreach (var zone in new Component[] { new DeathZone(), new TeleportTube() })
         {
@@ -179,11 +196,17 @@ internal static partial class Scenarios
         }
         Physics.LandingZones = Array.Empty<Collider>();
         Tick(Time.time + .5f);
-        Require(Last(Chef).BoostUntil == until && Last(Runner).Wait == 29.5f,
-            "a fresh personal frame retains the same deadline after rejected attempts");
+        Require(Last(Chef).BoostUntil == until && Last(Runner).Wait == 29.5f &&
+            Runner.HeldObject == cargo && cargo.HeldBy == Runner && cargo.OwnerClientId == Runner.OwnerClientId,
+            "a fresh personal frame retains both the deadline and the original cargo after rejected attempts");
+        // This wall only blocks the old extended grip, not the mole's capsule.
+        Physics.LandingObstacle = new Bounds { center = chefPoint + new Vector3(.8f), extents = new Vector3(.05f, .05f, .05f) };
         Request(Chef.OwnerClientId, 0);
+        Physics.LandingObstacle = null;
         byte[] closed = Snapshot(Chef);
         Request(Chef.OwnerClientId, 0);
+        RequireLeftBehind(cargo, Runner, molePoint);
+        Require(meal.Meals == 0 && meal.IsSpawned, "the dropped food remains edible without a report discount");
         var landing = Effects(sent, EffectKind.ShepherdSwap).Single();
         Require(landing.Id == Chef.OwnerClientId && landing.Cast.Actor == Chef.NetworkObjectId && landing.Cast.Start == until &&
             new Vector3(landing.Cast.X, landing.Cast.Y, landing.Cast.Z) == molePoint && Chef.Teleports == 0 &&
@@ -205,7 +228,7 @@ internal static partial class Scenarios
             messages.Inject(0, open);
             var held = Chef.HoldCheese(4717);
             Press();
-            held.Drop(Chef);
+            DropAsGuest(held, Chef);
             Require(messages.Sent.Count == 0, "a guest cannot request a swap while carrying an item");
             Press();
             var request = messages.Sent.Single();
@@ -262,12 +285,14 @@ internal static partial class Scenarios
         InputController.instance.taunt = true;
         Draw();
         byte[] open = Snapshot(Chef);
+        var cargo = CarryForMove(Runner, 4719);
         int before = Bus.Sent.Count;
         Tick(Time.time + 3);
         Request(Chef.OwnerClientId, 0);
         Require(Effects(before, EffectKind.ShepherdSwap).Length == 0 && Runner.Teleports == 0 &&
-            Last(Chef).BoostUntil <= Net.ServerTime.Time && Last(Runner).Wait == 27,
-            "the server refuses the exact three-second boundary with the original report clock intact");
+            Last(Chef).BoostUntil <= Net.ServerTime.Time && Last(Runner).Wait == 27 &&
+            Runner.HeldObject == cargo && cargo.HeldBy == Runner && cargo.Drops == 0,
+            "the server refuses the exact three-second boundary and preserves the report clock and mole's cargo");
         AsGuest(Chef, messages =>
         {
             InputController.instance.sprint = true;

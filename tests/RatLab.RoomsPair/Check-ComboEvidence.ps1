@@ -9,20 +9,21 @@ $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 $mapsOnly = $mode -ceq 'maps-only'
-$screen = $mode -cmatch '^screen-([1-5]|missing)$'
-$screenRoom = if ($mode -ceq 'screen-missing') { 3 } elseif ($screen) { [int]$mode.Substring(7) } else { 0 }
-$terrain = if ($mapsOnly) { 3 } elseif ($mode -cmatch '^terrain-([1-5])$') { [int]$Matches[1] } else { 0 }
+$screen = $mode -cmatch '^screen-([1-6]|missing|missing-6)$'
+$screenRoom = if ($mode -ceq 'screen-missing') { 3 } elseif ($screen) { [int]$mode.Substring($mode.Length-1) } else { 0 }
+$terrain = if ($mapsOnly) { 3 } elseif ($mode -cmatch '^terrain-([1-6])$') { [int]$Matches[1] } else { 0 }
 $mix = $mode -ceq 'mix'
 $conflict = $mode -ceq 'advanced-conflict'
 $missingChallenge = $mode -ceq 'missing-challenge'
 $nativeBell = $mode -ceq 'native-bell'
 $preset = $mix -or $conflict -or $missingChallenge -or $nativeBell
 if (!$terrain -and !$screen -and !$preset -and $mode -cnotin 'combo','combo-missing') { throw 'Unexpected shortcut scenario.' }
-$missing = $mode -cin 'combo-missing','screen-missing' -or $missingChallenge
+$missing = $mode -cin 'combo-missing','screen-missing','screen-missing-6' -or $missingChallenge
 $rounds = if ($screen) { if ($missing) { 3 } else { 4 } }
     elseif ($missing) { 2 } elseif ($terrain -or $nativeBell) { 3 } elseif ($mix -or $conflict) { 5 } else { 4 }
 if ($preset) { . "$PSScriptRoot/ChallengeEvidence.ps1" }
 if ($screen) { . "$PSScriptRoot/DiningEvidence.ps1" }
+. "$PSScriptRoot/PantryEvidence.ps1"
 $records = @{}
 foreach ($role in 'host','one') {
     $lines = Get-Content -LiteralPath "$target/$Token-$role.log" -Encoding utf8
@@ -50,6 +51,7 @@ foreach ($role in 'host','one') {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
         $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)"
+        $null = Read-ComboLine $role 0 'OK nine default mouse jobs, optional Wisp and five chef styles'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"
     $count = @($records[$role] -cmatch ' r=\d+ OK ').Count
@@ -73,7 +75,8 @@ for ($round = 1; $round -le $rounds; $round++) {
     elseif ($conflict) { if ($round -eq 3) { 2 } else { 0 } } elseif ($mix) {
         @(4,5,0,0)[$round-1]
     } elseif ($round -eq 1) { 1 } else { 2 }
-    $offer = if ($screen -and $round -lt $rounds) { 9+$room }
+    $offer = if ($room -eq 6) { if ($screen) { 16 } else { 15 } }
+    elseif ($screen -and $round -lt $rounds) { 9+$room }
     elseif ($room) { $room+3 } elseif ($challenge -and $conflict) { 3 } else { 0 }
     $code = if ($missing) { 0 } else { $offer }
     $theme = if ($round -eq 2 -and $room) { 2 } else { 1 }
@@ -92,6 +95,7 @@ for ($round = 1; $round -le $rounds; $round++) {
     if ($screen) { $screenSeed = Assert-DiningRound }
     $identity = $hint = $seed = $score = $null
     foreach ($role in 'host','one') {
+        Assert-PantryRound $role
         foreach ($wall in 2,3) {
             $null = Read-ComboLine $role $round "GATE wall=wall_ventilation_hole \($wall\) rays=18 threshold=$threshold"
         }
@@ -99,7 +103,7 @@ for ($round = 1; $round -le $rounds; $round++) {
         if ($identity -and $identity -cne $line) { throw "Round $round map, actor, event or layout disagreement" }
         $identity = $line
         $cards = (($line -split ' cards=')[1] -split ' ')[0]
-        if (($cards -split ',') -cmatch '^100[1-4]$') { throw 'A custom goal entered the disabled expanded pool.' }
+        if (($cards -split ',') -cmatch '^100[1-5]$') { throw 'A custom goal entered the disabled expanded pool.' }
         $null = Read-ComboLine $role $round 'OK unmodified four-star five-card goal pool and expected native bell'
         $null = Read-ComboLine $role $round 'OK same geometry, task order, altar, bell, player IDs and epoch'
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'

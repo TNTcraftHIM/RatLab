@@ -149,18 +149,9 @@ internal static class TableCandles
             return false;
         var rat = Round.ControlledPlayer(rpcParams.Server.Receive.SenderClientId) as RatController;
         if (!RatStatus.CanLocate(rat) || !rat.CharacterController || !HasCollider(c) ||
-            !(Vector3.Distance(rat.CharacterController.transform.position, c.transform.position) <= RatStatus.Reach))
+            !(Vector3.Distance(rat.CharacterController.transform.position, c.transform.position) <= RatStatus.Reach) ||
+            !ServiceGoals.ReadAndMatchActor(reader, rat))
             return false;
-        try
-        {
-            reader.ReadValueSafe(out NetworkBehaviourReference body);
-            if (reader.Position != reader.Length || !body.Equals(new NetworkBehaviourReference(rat)))
-                return false;
-        }
-        catch (System.OverflowException)
-        {
-            return false;
-        }
 
         // 同帧请求在房主依次处理，变量回调重入则先拒绝。只确认真实的亮转灭。
         _writing = true;

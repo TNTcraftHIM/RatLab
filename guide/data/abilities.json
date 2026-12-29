@@ -114,7 +114,7 @@
         "name": "伪装",
         "intent": "借活队友或鼠尸的皮肤和帽子引开厨师。厨师抓走被模仿的目标，自己脱身。",
         "mechanisms": ["信息与误导", "机动与位置", "资源"],
-        "trigger": "技能就绪且本人饱食度高于 5%。双方在笼外、空手且未读条，按 F 伪装成 0.75 以内无遮挡的最近合格活队友或鼠尸。随时再按 F 解除伪装。单鼠局不入池。",
+        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。活队友可以叼着东西，伪装成功才会把东西留在原地。随时再按 F 解除伪装。单鼠局不入池。",
         "cost": "伪装成功就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动解除。伪装没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
         "resourceKey": "self.puppeteer.mask",
         "counter": "留意两鼠合到一起的位置。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
@@ -122,8 +122,9 @@
         "tags": ["活队友", "尸体", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
-          {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，尸体须已交出控制权", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
-          {"op": "choose_shell", "effect": "双方空手，选择 0.75 以内无遮挡的最近合格目标。本人读条时不能套，目标读条时跳过该目标", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "drop_item", "effect": "伪装成功时，被选中的队友叼着的东西留在原地", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
           {"op": "pay_hunger", "effect": "伪装成功时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
           {"op": "start_cooldown", "effect": "伪装成功时开始 20 秒个人冷却，失败不计时，冷却期间不能再次伪装", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
           {"op": "drain_hunger", "effect": "维持期间每秒额外扣本人 1 个百分点饱食度，耗尽结束", "source": "src/RatLab.Advanced/Puppet.cs#Tick"},
@@ -148,7 +149,7 @@
           "shield": ["catch_corpse"],
           "gate": ["check_hunger", "check_state", "choose_shell"],
           "pay": ["pay_hunger", "start_cooldown", "drain_hunger"],
-          "risk": ["block_control", "block_emote"],
+          "risk": ["drop_item", "block_control", "block_emote"],
           "process": ["move_shell", "follow_actor", "record_grab", "release_early", "release_shell"]
         },
         "cases": [
@@ -250,6 +251,44 @@
         ],
         "reason": "同一步只能滑翔、爬墙或蹬开。滑翔或接墙后实际升高都能重计落差，地面起爬没有旧落差可减。体力只算一次风险。",
         "budget": {"A": 1, "F": 2, "R": 1, "C": 1}
+      }
+    ]
+  },
+  {
+    "id": "wisp",
+    "name": "幽影鼠",
+    "kind": "rat",
+    "duty": "游侠",
+    "moves": [
+      {
+        "id": "wisp.fade",
+        "name": "淡影",
+        "intent": "在厨师经过时放慢脚步，借桌脚遮住淡淡的身影，等他走过再去做任务。",
+        "mechanisms": ["信息与误导"],
+        "trigger": "房主开启幽影鼠，默认关，每局最多 1 只。在笼外自由行动时自动生效。移动越慢，厨师越难看清你。静止时可见度 10%，速度达到 1.5 米/秒完全显形。",
+        "cost": "不消耗技能储备，没有冷却。想保持淡影就得放慢脚步。叼着的物品不会变淡。",
+        "resourceKey": "self.wisp.fade",
+        "counter": "看桌脚边的轮廓和悬着的物品，听脚步。探测和抓取照常。被抱、眩晕或入笼后身影恢复。",
+        "metric": "固定位置和光照，分别让普通鼠与幽影鼠停步、慢走和跑动。记录厨师首次发现、转身追赶和抓到鼠的时刻，另记叼物和等待时间。",
+        "tags": ["被动", "可见度", "同职业限一人"],
+        "atoms": [
+          {"op": "identify_wisp", "effect": "在厨师的对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
+          {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Wisp.cs#Opacity"},
+          {"op": "read_speed", "effect": "按三维速度计算可见度，静止保留 10%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
+          {"op": "fade_body", "effect": "只有厨师看到鼠身和帽子变淡，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
+          {"op": "show_visibility", "effect": "本人左下角显示可见度，叼物时提示手中物品仍然可见", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
+        ],
+        "purpose": "藏身",
+        "baseline": "普通鼠在同一处停步，厨师仍能看清鼠身和帽子。",
+        "groups": {"gate": ["identify_wisp", "check_body"], "process": ["read_speed"], "pose": ["fade_body"], "tell": ["show_visibility"]},
+        "cases": [
+          {"name": "放慢脚步，厨师看见淡影", "results": ["pose"], "used": true},
+          {"name": "叼物停步，物品仍可见", "results": ["pose"], "used": true},
+          {"name": "速度达到 1.5 米/秒，完全显形", "results": [], "used": false},
+          {"name": "被抱或入笼，不再淡化", "results": [], "used": false}
+        ],
+        "reason": "本人随时可以停步。鼠身和帽子一起变淡，只算一次外观变化。脚步、探测和抓取不变。厨师仍能靠近辨认，是否漏看另记。",
+        "budget": {"A": 2, "F": 2, "R": 1, "C": 0}
       }
     ]
   },
@@ -383,7 +422,7 @@
         "name": "随机换位",
         "intent": "换一名队友承担眼前的危险，让脱身的人能回头救援。",
         "mechanisms": ["机动与位置", "资源"],
-        "trigger": "饱食度至少 15% 时按 F，入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，排除同笼、原地空换、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
+        "trigger": "饱食度至少 15% 时按 F，叼着东西或入笼也能用。被抱时能换位就优先换位，不能换时按 F 挣扎。随机选择合格活鼠，排除同笼、原地空换、内鬼鼠和被傀儡师模仿的队友。换到傀儡师时先解除伪装。有其他人可换就跳过上次目标，只有一人仍可换。",
         "cost": "成功只扣发起者 15 个百分点饱食度，个人冷却 20 秒。没有目标时不扣饱食度、不进冷却。",
         "resourceKey": "self.magician.swap",
         "counter": "先确认手里变成了谁，再继续送笼。换位不会开门。",
@@ -393,7 +432,7 @@
           {"op": "swap_holder", "effect": "交换两只鼠的抓持关系", "source": "src/RatLab.Advanced/Swap.cs#Exchange"},
           {"op": "reset_grip", "effect": "被换进厨师手里时重置厨师的放手计时，挣扎进度从头计算", "source": "src/RatLab.Advanced/Swap.cs#Move"},
           {"op": "move_body", "effect": "未被抱的身体移至对方原位置，灵魂留在原处", "source": "src/RatLab.Advanced/Swap.cs#Move"},
-          {"op": "drop_item", "effect": "换进厨师手里的鼠放下持物", "source": "src/RatLab.Advanced/Swap.cs#Move"},
+          {"op": "drop_item", "effect": "换位成功时，双方叼着的东西留在各自原地，正在吃东西的鼠会停止进食。换位失败时谁也不掉东西", "source": "src/RatLab.Advanced/Swap.cs#Exchange"},
           {"op": "spend_hunger", "effect": "扣发起者的饱食度", "source": "src/RatLab.Advanced/Swap.cs#Try"},
           {"op": "notify_pair", "effect": "仅当事双方看到对方的显示名，没有名字时显示「队友」", "source": "src/RatLab.Advanced/FieldEffects.cs#Play"}
         ],
@@ -580,7 +619,7 @@
         "trigger": "抱住清醒活鼠时按左 Shift 或手柄 RT。还须有另一只在线、能自主行动的笼外自由鼠。已有内鬼时，只有内鬼死亡且尚未复活才可换人。单鼠局不抽牧羊人。",
         "cost": "放走手中鼠，放弃这次送笼和关押分。同时只能有一只内鬼鼠。旧内鬼先复活就保留身份。换人后旧内鬼回归鼠队，复活为普通鼠。新人继承报点剩余冷却。",
         "resourceKey": "self.shepherd.recruit",
-        "counter": "躲开内鬼的视线，被标记后及时改道。牧羊人能看到视野内的内鬼轮廓。有效报点后可隔墙看见内鬼 3 秒，空手按左 Shift 或 RT 可与内鬼换位一次。朝固定报点前进可加速 25%。",
+        "counter": "躲开内鬼的视线，被标记后及时改道。牧羊人能看到视野内的内鬼轮廓。有效报点后可隔墙看见内鬼 3 秒，牧羊人空手按左 Shift 或 RT 可与内鬼换位一次。换位成功时，内鬼叼着的东西留在原地。牧羊人空手朝固定报点前进可加速 25%。",
         "metric": "分别记首次策反、有效报点、朝标记前进、透视、换位和重抓。对照先复活和先换人时的身份与剩余冷却。",
         "tags": ["改换阵营", "同时一只", "死亡后可替换", "免饿"],
         "atoms": [
@@ -680,7 +719,7 @@
         "trigger": "仅被牧羊人策反后可用。本人在笼外能自由行动时，转动镜头看向其他鼠，按 F 或手柄方向键右。目标须在视野内且无遮挡，停步仍可能被看到。",
         "cost": "有效报点即开始冷却，报空有提示，也计冷却。开局有 1–7、8–11、12 只及以上的鼠时，分别冷却 30、26、22 秒。每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。复活或换人都不重置报点冷却。",
         "resourceKey": "self.mole.report",
-        "counter": "借墙角遮挡内鬼的视线。报空不给透视或换位。报点命中后，牧羊人看见固定位置，同时能隔墙看见内鬼 3 秒，期间可与内鬼换位一次。",
+        "counter": "借墙角遮挡内鬼的视线。报空不给透视或换位。报点命中后，牧羊人看见固定位置，同时能隔墙看见内鬼 3 秒，期间可空手与内鬼换位一次。换位成功时，内鬼叼着的东西留在原地。",
         "metric": "核对内鬼看到的目标名字、双方标记位置和空报提示。分别记录标记后厨师是否改道、满腹吃完不同食物后的剩余冷却和报点就绪后进食是否预存。",
         "tags": ["策反后获得", "本人和牧羊人可见", "名字", "固定标记"],
         "atoms": [
@@ -741,7 +780,7 @@
   },
   {
     "id": "trap",
-    "name": "强化鼠夹",
+    "name": "鼠夹与受伤",
     "kind": "tool",
     "duty": "通用",
     "moves": [
@@ -750,35 +789,76 @@
         "name": "布夹与复位",
         "intent": "守住一处交叉口，决定循着痛叫找鼠，还是抢在下一只鼠过来前把原夹复位。",
         "mechanisms": ["交互与任务", "信息与误导"],
-        "trigger": "房主开启强化鼠夹。厨师持夹瞄准地面按放置键布夹。鼠和散落杂物离开后，空手瞄准已触发的原夹，再按放置键原地复位。食物可以留在夹口。默认右键。",
-        "cost": "复位要返回现场、空手且能看清夹口。没有独立冷却，复位不加游戏分。一次布夹或复位只观察到下一次触发及其留下的线索。",
+        "trigger": "房主开启「鼠夹与受伤」。厨师持夹瞄准地面按放置键（默认右键）布夹。鼠和散落杂物离开后，空手或抱鼠时瞄准原夹，再按放置键原地复位。能补饱食的食物可以留在夹口。",
+        "cost": "复位要返回现场、看清夹口，手里不能拿物品。没有独立冷却，复位不加游戏分。一次布夹或复位只观察到下一次触发及其留下的线索。",
         "resourceKey": "self.trap.set",
-        "counter": "先扔纸团、药瓶等杂物试探，或绕路。奶酪等食物不能骗夹。醒后连续走动 0.4 秒会短促痛叫，之后每声至少间隔 2 秒，停下就安静。累计走满 12 米，夹伤恢复。空手队友靠近、对准并按住交互键 1 秒处理夹伤，昏迷时还能一并扶醒。",
-        "metric": "同一路口比较复位耗时、被物品骗回头次数、听见痛叫后首次改道、队友处理夹伤的停工时间和重抓。另记首次发声、两声间隔、停步和恢复时刻。",
-        "tags": ["原版捕鼠夹", "原地复位", "痛叫", "处理夹伤"],
+        "counter": "绕路或先扔纸团、药瓶试探，奶酪不能骗夹。电击、摔倒、中夹等引发眩晕时会受伤。自然醒后仍有伤，停步能避免痛叫，累计走满 12 米恢复。队友空手对准你按住 E 1 秒能治伤，眩晕时一并叫醒。",
+        "metric": "同一路口比较复位耗时、被物品骗回头次数、听见痛叫后首次改道、队友治伤的停工时间和重抓。按受伤原因分开记录叫醒、自然醒、首次痛叫和恢复时刻。",
+        "tags": ["原版捕鼠夹", "原地复位", "眩晕", "痛叫", "治疗队友"],
         "atoms": [
           {"op": "preview_mouth", "effect": "可放位置显示半透明预览，采用张开的原版鼠夹模型，可核对夹口和朝向，模型不可交互", "source": "src/RatLab.Advanced/TrapPreview.cs#Draw"},
-          {"op": "check_mouth", "effect": "按原夹口检查碰撞，优先命中能受伤的鼠。手持物和补饱食的食物不压夹。鼠或散落杂物压住时无法复位", "source": "src/RatLab.Advanced/TrapSnare.cs#Pressed"},
+          {"op": "check_mouth", "effect": "鼠和杂物同时碰到夹口时优先夹鼠。手持物和补饱食的食物不压夹。鼠或散落杂物压住时无法复位", "source": "src/RatLab.Advanced/TrapSnare.cs#Pressed"},
+          {"op": "offer_carry_reset", "effect": "抱鼠时保留放鼠操作。瞄准空夹口且没有送笼等其他交互时，另给放置键复位提示", "source": "src/RatLab.Advanced/TrapSnare.cs#OfferCarryReset"},
           {"op": "reset_trap", "effect": "房主复核持有、距离、遮挡与夹口占用，合格时让原夹原地恢复待发", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishReset"},
-          {"op": "record_injury", "effect": "鼠夹留在地上。杂物触发只报警。按中夹鼠的当前身体登记夹伤，再次夹中时重算剩余路程并取消旧读条", "source": "src/RatLab.Advanced/TrapSnare.cs#Trigger"},
-          {"op": "mark_ground", "effect": "厨师在触发原位看见最多 3 秒的地圈。原版已有提示音和方向，补发不重复报警", "source": "src/RatLab.Advanced/TrapPreview.cs#Mark"},
-          {"op": "sync_injury", "effect": "各端按同一具身体同步夹伤。重复收到同次命中只续期，不重置痛叫间隔", "source": "src/RatLab.Advanced/TrapView.cs#Apply"},
-          {"op": "play_cry", "effect": "醒后在地面连续走动 0.4 秒会短促痛叫，之后每声至少间隔 2 秒，停下就安静。现场声音受距离与遮挡影响", "source": "src/RatLab.Advanced/TrapView.cs#Follow"},
-          {"op": "count_steps", "effect": "累计走满 12 米，夹伤恢复。只算有效水平路程，不补算暂停段、传送跳变或竖向距离", "source": "src/RatLab.Advanced/Rules/SnareRules.cs#Sample"},
-          {"op": "treat_injury", "effect": "队友按住交互键 1 秒后，房主重验双方资格，成功处理夹伤。若仍眩晕，同时走原版扶醒", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishHelp"}
+          {"op": "trigger_trap", "effect": "触发后鼠夹留在地上，房主只标记触发位置。报警、眩晕和记分沿用原版", "source": "src/RatLab.Advanced/TrapSnare.cs#Trigger"},
+          {"op": "mark_ground", "effect": "厨师在鼠夹触发处看见最多 3 秒的橙圈。电击、摔倒等其他眩晕不产生橙圈", "source": "src/RatLab.Advanced/TrapPreview.cs#Mark"},
+          {"op": "check_stun", "effect": "房主只在鼠进入原版眩晕时登记受伤。仍晕着再碰夹，不会重计路程或中断治疗", "source": "src/RatLab.Advanced/TrapSnare.cs#ObserveStun"},
+          {"op": "record_injury", "effect": "每具身体只保留一份伤势。自然醒后伤势仍在，再次被击晕才重计路程并取消旧读条", "source": "src/RatLab.Advanced/TrapSnare.cs#Injure"},
+          {"op": "sync_injury", "effect": "各端按同一具身体同步伤势。补发不重置痛叫间隔", "source": "src/RatLab.Advanced/TrapView.cs#Apply"},
+          {"op": "play_cry", "effect": "醒后在笼外地面连续走动 0.4 秒会短促痛叫，每声至少间隔 2 秒，停下就安静。声音受距离与遮挡影响", "source": "src/RatLab.Advanced/TrapView.cs#Follow"},
+          {"op": "count_steps", "effect": "累计走满 12 米恢复。只算有效水平路程，不补算暂停段、传送跳变或竖向距离", "source": "src/RatLab.Advanced/Rules/SnareRules.cs#Sample"},
+          {"op": "treat_injury", "effect": "空手队友按住使用键 1 秒，房主复核通过后治好伤势。若目标仍眩晕，同一次交互也会叫醒它", "source": "src/RatLab.Advanced/TrapSnare.cs#FinishHelp"}
         ],
         "purpose": "封路",
-        "baseline": "原版鼠夹能报警、眩晕、记分和被物件触发，厨师须拿起来再摆。鼠醒后走动不会因夹伤痛叫。",
-        "groups": {"gate": ["check_mouth"], "tell": ["preview_mouth", "mark_ground"], "process": ["record_injury", "sync_injury", "count_steps", "treat_injury"], "rearm": ["reset_trap"], "cry": ["play_cry"]},
+        "baseline": "原版鼠夹遇到杂物也会报警，复位须拿起再放。中夹鼠眩晕，厨师得分。鼠能自然醒，空手队友也能按住使用键 1 秒提前叫醒。醒后不留伤势。",
+        "groups": {"gate": ["check_mouth", "offer_carry_reset", "check_stun"], "tell": ["preview_mouth", "mark_ground"], "process": ["trigger_trap", "record_injury", "sync_injury", "count_steps", "treat_injury"], "rearm": ["reset_trap"], "cry": ["play_cry"]},
         "cases": [
-          {"name": "复位后再次夹中并留下线索", "results": ["rearm", "cry"], "used": true},
+          {"name": "复位后中夹鼠自然醒，走动时连叫两声", "results": ["rearm", "cry"], "used": true},
           {"name": "食物留在夹口，复位后未中鼠", "results": ["rearm"], "used": true},
-          {"name": "普通布夹后受伤鼠走动痛叫", "results": ["cry"], "used": true},
+          {"name": "抱鼠时复位，手中的鼠仍被抱着", "results": ["rearm"], "used": true},
+          {"name": "普通布夹后中夹鼠走动痛叫", "results": ["cry"], "used": true},
           {"name": "普通布夹，被散落杂物骗响", "results": [], "used": true},
-          {"name": "痛叫前队友已处理夹伤", "results": [], "used": true},
+          {"name": "普通布夹后队友叫醒并治疗中夹鼠", "results": [], "used": true},
+          {"name": "普通布夹未中，附近有鼠被电晕后痛叫", "results": [], "used": true},
           {"name": "夹口被压，复位遭拒", "results": [], "used": false}
         ],
-        "reason": "只计原地复位省下的操作和实际出现的痛叫线索。原位地圈与原警报描述同一触发。同一次夹伤多次痛叫仍只计一条线索。没有新增眩晕、减速或抓持。",
+        "reason": "只计原地复位省下的操作和这次中夹实际引出的痛叫。同一次受伤只计一条声音线索。原版报警、橙圈、眩晕和队友救援不另计。电击、摔倒等其他原因的痛叫不计入布夹。",
+        "budget": {"A": 1, "F": 2, "R": 0, "C": 0}
+      }
+    ]
+  },
+  {
+    "id": "poison",
+    "name": "毒饵警报",
+    "kind": "tool",
+    "duty": "可选",
+    "moves": [
+      {
+        "id": "poison.alert",
+        "name": "毒饵警报",
+        "intent": "知道哪处毒饵刚被拿走，决定是否离开巡逻路线去截鼠。",
+        "mechanisms": ["信息与误导", "交互与任务"],
+        "trigger": "房主开启毒饵警报，默认关。厨师拿着鼠药瓶对准食物按住左键 3 秒。笼外自由行动的鼠首次拿起这份毒饵就报警。",
+        "cost": "下药沿用原版读条和药量。每份毒饵只报一次，转手、重捡或给同一份食物再次下药都不重置。不同份之间没有冷却。",
+        "resourceKey": "self.poison.alert",
+        "counter": "辨认毒迹，绕开可疑食物。已经拿起就及时换路，标记停在拿取处。吃下仍会中毒。",
+        "metric": "分别记录每份毒饵首次拿取、厨师收到警报后改道、抵达和实际抓鼠。另查转手、重捡和重新下药有没有重复警报。",
+        "tags": ["房主可选", "首次拿取", "固定标记"],
+        "atoms": [
+          {"op": "check_pickup", "effect": "房主核实鼠已拿到带毒的食物，仍是本人控制的笼外自由鼠，且本局这份食物还没报过警", "source": "src/RatLab.Advanced/PoisonAlarm.cs#PickedUp"},
+          {"op": "mark_pickup", "effect": "只给真人厨师发拿取时的位置，不等鼠吃完，也不跟踪后续路线", "source": "src/RatLab.Advanced/PoisonAlarm.cs#PickedUp"},
+          {"op": "show_alert", "effect": "厨师看到拿取处的固定标记并听到同一次警报", "source": "src/RatLab.Advanced/PoisonAlarm.cs#Show"},
+          {"op": "reset_alerts", "effect": "换局时清空已发警报的食物记录", "source": "src/RatLab.Advanced/PoisonAlarm.cs#Reset"}
+        ],
+        "purpose": "侦察",
+        "baseline": "投毒会消耗药量，吃下会中毒。鼠拿起毒饵时，厨师收不到位置提示。",
+        "groups": {"gate": ["check_pickup"], "point": ["mark_pickup", "show_alert"], "process": ["reset_alerts"]},
+        "cases": [
+          {"name": "厨师得知首次拿取位置", "results": ["point"], "used": true},
+          {"name": "已经投毒，无鼠拿取", "results": [], "used": true},
+          {"name": "同一份毒饵已报过警", "results": [], "used": false}
+        ],
+        "reason": "厨师须在现场下药，鼠可识别毒迹并提前绕开。拿取位置、警报声与提示文字只给一条线索。原版毒性和药量都不重复计算。",
         "budget": {"A": 1, "F": 2, "R": 0, "C": 0}
       }
     ]

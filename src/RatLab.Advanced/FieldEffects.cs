@@ -152,6 +152,11 @@ internal sealed class FieldEffects : MonoBehaviour
             NativeHud.MoleMark(cast);
             return;
         }
+        if (cast.Kind == EffectKind.PoisonAlarm)
+        {
+            PoisonAlarm.Show(cast);
+            return;
+        }
         if (cast.Kind == EffectKind.Alert)
         {
             if (!_chef || _chef._alerted || _chef._cast.Actor != cast.Actor || _chef._cast.Start != cast.Start ||

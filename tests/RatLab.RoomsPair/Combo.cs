@@ -15,7 +15,8 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static bool MapsOnly => _scenario == "maps-only";
-    private static bool Terrain => ScreenCase || MapsOnly || _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5";
+    private static bool Terrain => ScreenCase || MapsOnly ||
+        _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5" or "terrain-6";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
     private static int ComboRounds => ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
@@ -25,7 +26,10 @@ public sealed partial class TrioProbe
     private static int ComboRoom => ScreenCase ? ScreenRoom : _round == ComboRounds || MissingChallenge ? 0 :
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
-    private static int ComboCode => ScreenActive ? 9 + Annex : Annex == 0 ? 0 : Annex + 3;
+    // 传菜间追加两个编号，不能挤占旧房型 9（仅隔断）或 15（传菜间单开）。
+    private static int PassageCode(int room, bool screen) => room == 6 ? (screen ? 16 : 15) :
+        screen ? 9 + room : room == 0 ? 0 : room + 3;
+    private static int ComboCode => PassageCode(Annex, ScreenActive);
     private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
     private static Type AdvancedType(string type) => Chainloader.PluginInfos["ratlab.advanced"].Instance
         .GetType().Assembly.GetType("RatLab.Advanced." + type, true);
@@ -191,9 +195,11 @@ public sealed partial class TrioProbe
                 Game.ReturnToLobbyServerRpc();
             yield return Until("native combo lobby cleanup", () => Lobby() && AdvancedEpoch == 0 && Placement == 0 &&
                 !Active && ActualRoom == 0 && Game.GoalCountVar.Value == 4, 70);
-            Require(!GameObject.Find("RatLab · Annex") && !GameObject.Find("RatLab · Native doorways") &&
+            Require(!GameObject.Find("RatLab · Annex") && !GameObject.Find("RatLab · Native doorways") && !GameObject.Find(HatchName) &&
                 (_rooms == null || (Rooms("RoomsPlugin", "_sync") == null && Rooms("RoomStations", "Bell") == null &&
                     Rooms("NativeAnnex", "_supply") == null && Rooms("NativeAnnex", "_root") == null &&
+                    Rooms("NativeDoorways", "_trim") == null && new[] { "Hidden", "Colliders", "Meshes", "Edges" }
+                        .All(name => ((System.Collections.ICollection)Rooms("NativeDoorways", name)).Count == 0) &&
                     Rooms("RoomsGeometry", "Root") == null && Rooms("NativeRemix", "Root") == null)),
                 "combo cleanup releases roots, item anchor, sync, bell, and session");
             if (PresetCase)
@@ -251,6 +257,7 @@ public sealed partial class TrioProbe
             CheckPassage();
         CheckGate(new Vector3(-9, 0, -7), Vector3.back, "wall_ventilation_hole (2)");
         CheckGate(new Vector3(-6, 0, -16), Vector3.right, "wall_ventilation_hole (3)");
+        CheckPantry(room);
         var supply = Object.FindObjectsByType<ItemSpawn>(FindObjectsSortMode.None)
             .Single(s => !s.transform.parent && s.name == "ItemSpawn (15)");
         Require(supply.MySpawnType == ItemSpawnType.Any && Vector3.Distance(supply.transform.position,
@@ -260,7 +267,8 @@ public sealed partial class TrioProbe
         var altar = Object.FindAnyObjectByType<Pentagram>();
         Require(_bell && _bell.IsSpawned && Vector3.Distance(_bell.transform.position, expected) < .012f &&
             Vector3.Distance(_bell.AlertTransform.position, expected) < .5f && _bell.RingTimesVar.Value == 0 &&
-            Game.ChosenGoals.Count == 5 && Game.GoalCountVar.Value == 4 && Game.RestaurantRatingVar.Value == 4 &&
+            Game.ChosenGoals.Count == 5 && !Enumerable.Range(1001, 5).Any(Game.ChosenGoals.Contains) &&
+            Game.GoalCountVar.Value == 4 && Game.RestaurantRatingVar.Value == 4 &&
             Points() == 0 && (enabled || Placement == 0), "unmodified four-star five-card goal pool and expected native bell");
         int tv = enabled ? ComboSite(9) : 0, phone = enabled ? ComboSite(2) : 0;
         if (enabled)

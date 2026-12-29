@@ -220,7 +220,17 @@ internal sealed class SkillOptions
             slider.Draw(panel, reset);
     }
 
-    internal void Rat(Panel panel, Job job) => Page(panel, _rats[job], Text.Label(Words.JobKey(job)));
+    internal void Rat(Panel panel, Job job)
+    {
+        string key = Words.JobKey(job);
+        if (job == Job.Wisp)
+        {
+            panel.Note(Text.Label(key, WispRules.MinOpacity * 100, WispRules.FullSpeed));
+            panel.Note(Text.Label("job.wisp.note"));
+            return;
+        }
+        Page(panel, _rats[job], Text.Label(key));
+    }
 
     internal void Chef(Panel panel, ChefStyle style)
     {

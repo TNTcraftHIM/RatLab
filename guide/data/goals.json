@@ -132,7 +132,7 @@
     "id": "GameGoal.ExtinguishCandles",
     "kind": "任务",
     "roles": "老鼠",
-    "detail": "餐厅大厅。简单、中等、困难分别熄灭 3、5、8 支已点亮的蜡烛。与复活法阵的小茶蜡分开计数，任务完成时不发送位置警报。",
+    "detail": "餐厅大堂。简单、中等、困难分别吹灭 3、5、8 支普通桌烛。揭晓前吹灭也计数。复活法阵的茶蜡另算。完成时不发送位置警报。",
     "source": "ExtinguishCandlesGoal / CandleInteractable / GoalExtensions / resources.assets · ExtinguishCandleCount"
   },
   {
@@ -168,7 +168,7 @@
     "source": "GameManager.ChangeGameModeServerRpc / InitializeWorld / ScoreScreen.EnterScreen"
   },
   {
-    "name": "派对模式",
+    "name": "自由活动（Hangout，派对模式）",
     "id": "GameMode.Party",
     "kind": "回合",
     "roles": "全员",
@@ -196,7 +196,7 @@
     "id": "GameManager.PickGoals",
     "kind": "回合",
     "roles": "老鼠、厨师",
-    "detail": "笼子在大厅时，恶作剧电话和警报器最多抽到一项。笼子在厨房时，安眠药、燃气泄漏、厨房溢水最多抽到一项。",
+    "detail": "笼子在餐厅大堂时，恶作剧电话和警报器最多抽到一项。笼子在厨房时，安眠药、燃气泄漏、厨房溢水最多抽到一项。",
     "source": "GameManager.PickGoals"
   },
   {
@@ -276,16 +276,16 @@
     "id": "GameplayOptions.FoodToSpawn",
     "kind": "回合",
     "roles": "全员",
-    "detail": "本机配置开局尝试放置 30 份随机食物、15 处碎屑和 3 件随机物品。碎屑点被占就跳过。每 60 秒补充食物的开关默认关闭，这些数量不会随人数增长。",
-    "source": "resources.assets · GameplayOptions #2084 / GameManager.SpawnFood / SpawnCrumbs / SpawnItems"
+    "detail": "开局尝试放置 30 份随机食物、15 处碎屑和 3 瓶鼠药。通用道具池只有鼠药，另有 1 瓶预置。碎屑点被占就跳过。每 60 秒补充食物默认关闭，数量不随人数增长。",
+    "source": "resources.assets · GameplayOptions #2084 / PrefabManager.LoadAllPrefabs / GameManager.GetDefaultSpawnableItems / SpawnFood / SpawnCrumbs"
   },
   {
     "name": "枪、弹药与便签",
     "id": "GameManager.SpawnItem",
     "kind": "回合",
     "roles": "厨师、老鼠",
-    "detail": "开局额外安排 1 把枪和 3 件弹药，枪自带 1 发。抽到保险箱任务会再安排两张密码便签。增加厨师人数不会自动增加枪支。",
-    "source": "GameManager.InitializeWorld / GunInteractable.BulletCountVar"
+    "detail": "餐厅开局另放 1 把空枪和 3 颗子弹。拿枪对准子弹或拿子弹对准枪都能装填。抽到保险箱任务时再放两张密码便签。",
+    "source": "GameManager.InitializeWorld / sharedassets1.assets · GunInteractable #4601 / ReloadGunInteractable"
   },
   {
     "name": "雷雨与节日",
@@ -340,7 +340,7 @@
     "id": "RatController.RatState.Stunned",
     "kind": "生存",
     "roles": "老鼠",
-    "detail": "正常状态下被击晕会停下冲刺并掉落手持物。倒计时结束自然醒，也可以由另一只空手老鼠持续救援 1 秒提前唤醒。这个动作只救晕鼠。",
+    "detail": "眩晕时会停止冲刺并掉落手持物。倒计时结束自然醒，空手队友也能按住使用键 1 秒提前叫醒。原版醒后不留伤势。",
     "source": "RatController.StunClientRpc / RatReviveInteractable"
   },
   {
@@ -388,7 +388,7 @@
     "id": "Poisonable.PoisonFoodServerRpc",
     "kind": "陷阱",
     "roles": "厨师、老鼠",
-    "detail": "厨师持鼠药对可投毒食物操作 3 秒，消耗一次药量并留下毒迹。老鼠吃下仍会获得食物补给，随后进入约 10 秒的中毒死亡倒计时。",
+    "detail": "厨师持鼠药对可投毒食物操作 3 秒，消耗一次药量并留下毒迹。吃完后饱食度仍按原物品增减，中毒约 10 秒后死亡。再吃普通食物不能解毒。",
     "source": "Poisonable / RatEatable.FinishEating / RatController.Update"
   },
   {
@@ -404,8 +404,8 @@
     "id": "Electrocuter.Update",
     "kind": "陷阱",
     "roles": "老鼠、厨师",
-    "detail": "餐厅布置了 18 个带电插座。裸露老鼠进入检测区会被电晕 5 秒并暴露位置，触发后插座冷却 10 秒。容器中的老鼠不会被该检查命中。",
-    "source": "level4 · Outlet / Electrocuter.Update"
+    "detail": "餐厅有 18 个插座，其中 9 个启用电击。暴露的老鼠进入检测区会眩晕 5 秒并暴露位置，插座冷却 10 秒。容器中的老鼠不会被电到。",
+    "source": "level4 · Electrocuter #26819、#27994～28010 / Electrocuter.Update"
   },
   {
     "name": "充能电击陷阱",
@@ -428,8 +428,8 @@
     "id": "PlayerController.IsTalking",
     "kind": "语音",
     "roles": "全员",
-    "detail": "支持语音激活、按键发言和关闭。可以在本地将其他人静音。平滑音量超过 0.001 时标记为说话，影响发言图标、老鼠头部动画和附近老鼠的视线。",
-    "source": "GameManager.Update / PlayerController.Update / RatAnimation / RatController.GetLookAtPoint"
+    "detail": "支持语音激活、按键发言和关闭。其他老鼠眩晕或死亡时，本机自动静音该身体的语音。平滑音量超过 0.001 时标记为说话，影响发言图标、老鼠头部动画和附近老鼠的视线。",
+    "source": "GameManager.Update / RatController.Update / PlayerController.Update / RatAnimation / RatController.GetLookAtPoint"
   },
   {
     "name": "AI 难度和反应速度",

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using RatLab.Advanced;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -70,8 +71,9 @@ internal static partial class Scenarios
         }) : null;
         if (enabled != null)
         {
-            Require(!enabled.Value && !MatchOption("Tasks").Value,
-                "a new configuration starts with both systems off before any host or guest edits");
+            Require(!enabled.Value && !MatchOption("Tasks").Value && !MatchOption("GoalPriority").Value && !MatchOption("GoalPour").Value &&
+                !MatchOption("PoisonAlarm").Value && !JobSwitch(Job.Wisp).Value,
+                "a new configuration starts with both systems and the new candidates off before any host or guest edits");
             enabled.Value = true;
             Require(!MatchOption("Tasks").Value, "changing the role switch after binding cannot change the task switch");
             MatchOption("Tasks").Value = true;
@@ -96,9 +98,13 @@ internal static partial class Scenarios
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             slots.Value = 5;
             MatchOption("ExpandedGoals").Value = false;
+            MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
             MatchOption("GoalDoors").Value = false;
             MatchOption("GoalCandles").Value = true;
+            MatchOption("GoalPour").Value = true;
+            MatchOption("PoisonAlarm").Value = true;
+            JobSwitch(Job.Wisp).Value = true;
             expansion = 3;
             Time.time = 2.375f;
             Draw();
@@ -106,9 +112,13 @@ internal static partial class Scenarios
             Draw();
             changed = replies.Last().Bytes;
             MatchOption("ExpandedGoals").Value = true;
+            MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
             MatchOption("GoalDoors").Value = true;
             MatchOption("GoalCandles").Value = false;
+            MatchOption("GoalPour").Value = false;
+            MatchOption("PoisonAlarm").Value = false;
+            JobSwitch(Job.Wisp).Value = false;
             Require(!snapshot.SequenceEqual(changed), "the host republishes changed rules while the menu is closed");
             enabled.Value = false;
             MatchOption("SafeSum").Value = true;
@@ -235,6 +245,12 @@ internal static partial class Scenarios
         Draw();
         Require(UiProbe.Buttons.Contains("上一页") && !UiProbe.Buttons.Contains("下一页") &&
             UiProbe.Notes.Any(note => note.Contains("玩家 10")), "the next page includes members without spawned bodies or reports");
+        Require(Draw("模块详情") && Draw("下一页") && Draw("上一页") &&
+            UiProbe.Notes.Any(note => note.Contains("第 10/10 人")) && !UiProbe.Buttons.Contains("下一页"),
+            "details advance one member at a time and keep the last member's buttons for the click frame");
+        Require(Draw("返回模组状态") && Draw("上一页") && !UiProbe.Buttons.Contains("下一页") &&
+            UiProbe.Notes.Any(note => note.Contains("玩家 10")), "back preserves the member page until the next draw");
+        Require(Draw("下一页") && !UiProbe.Buttons.Contains("上一页"), "the member list still advances eight at a time");
         for (ulong id = 5; id <= 9; id++)
             host.Disconnect(id);
         Time.time += .5f;
@@ -301,8 +317,18 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Steps["Skilled rat cap"] == 5 && UiProbe.Notes.Contains("Versus Roles") &&
                 UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
+                UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
+            OpenPage("Rat Roles");
+            Require(UiProbe.Toggles["Wisp"] && !Draw("Wisp") && !JobSwitch(Job.Wisp).Value,
+                "the host's new role stays read-only on the guest");
+            OpenFeature("Wisp");
+            Require(UiProbe.Notes.Contains(copy.Format("job.wisp", 10, 1.5f)) &&
+                UiProbe.Notes.Contains(copy["job.wisp.note"]) && UiProbe.Steps.Count == 0,
+                "the translated passive role has no adjustable skills");
+            BackToPage("Rat Roles");
+            BackToPage("Versus Roles");
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             Draw();
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
@@ -313,19 +339,28 @@ internal static partial class Scenarios
             Require(!UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value,
                 "guest sees the host's disabled master without changing local settings");
             OpenFeature("扩展任务池");
-            Require(!UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles["厨房门留缝"] &&
+            Require(UiProbe.Toggles["扩展任务优先"] && !Draw("扩展任务优先") && !MatchOption("GoalPriority").Value &&
+                !UiProbe.Toggles["两台微波炉同时运转"] && UiProbe.Toggles["堵住男女厕马桶"] && !UiProbe.Toggles["厨房门留缝"] &&
                 UiProbe.Toggles["两桌吹烛"] && !Draw("两桌吹烛") && !MatchOption("GoalCandles").Value &&
+                UiProbe.Toggles["别让这杯溢了"] && !Draw("别让这杯溢了") && !MatchOption("GoalPour").Value &&
                 !Draw("两台微波炉同时运转") && !Draw("堵住男女厕马桶") && !Draw("恢复本页默认") && MatchOption("GoalOvens").Value,
                 "the guest can inspect a disabled feature but cannot edit its saved choices");
+            SokLoc.instance.CurrentLanguage = "English";
+            Draw();
+            Require(UiProbe.Toggles["Prioritize extra tasks"] && UiProbe.Notes.Contains(copy["pool.priority-note"]) &&
+                !Draw("Prioritize extra tasks") && !MatchOption("GoalPriority").Value &&
+                UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(copy.Format("pool.pour-note", 85, 100, 15)) &&
+                !Draw("Don't spill it") && !MatchOption("GoalPour").Value, "translated host options remain read-only");
+            SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             messages.Inject(0, current, TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Toggles.Count == 4 && !UiProbe.Toggles["两桌吹烛"] &&
-                UiProbe.Toggles.Values.Count(v => v) == 3 && UiProbe.Notes.Any(n => n.Contains("3/4")), "an incoming preset refreshes the open nested task page");
+            Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["两桌吹烛"] && !UiProbe.Toggles["别让这杯溢了"] &&
+                UiProbe.Toggles.Values.Count(v => v) == 3 && UiProbe.Notes.Any(n => n.Contains("3/5")), "an incoming preset refreshes the open nested task page");
             BackToPage("原版任务增强");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
             Require(UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
-                !UiProbe.Toggles.ContainsKey("强化鼠夹"), "a task-only host exposes the version requirement on the task page");
+                !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
             OpenPage("任务内容");
             Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["保险箱缺位提示"] && UiProbe.Toggles["电脑题型混排"] &&
                 !Draw("保险箱缺位提示") && !Draw("咬线换位") && !Draw("酒瓶重量变化") && !Draw("电脑题型混排") &&
@@ -342,7 +377,7 @@ internal static partial class Scenarios
             Draw();
             OpenPage("老鼠职业");
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 3, 1)), "restoring the snapshot restores the host roster and cap");
-            Require(UiProbe.Toggles.Count == 9 && !Draw("格斗家"), "guest quick toggles are inert");
+            Require(UiProbe.Toggles.Count == 10 && !UiProbe.Toggles["幽影鼠"] && !Draw("格斗家"), "guest quick toggles are inert");
             OpenFeature("格斗家");
             Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["挣脱所需按键（次）"] == 10 &&
                 !Draw("挣脱所需按键（次）+") && UiProbe.Notes.Count > 1 && !Draw("恢复本页默认"),

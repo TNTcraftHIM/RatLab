@@ -4,8 +4,20 @@ using UnityEngine;
 
 namespace RatLab.Advanced;
 
+[HarmonyPatch]
 internal static class Swap
 {
+    // 客机可能已收到物权转移和传送，手里的旧引用还没清。原版首传和延后重传都会重新对齐。
+    [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.HardSetPosition))]
+    private static bool AlignItem(PickUpInteractable __instance)
+    {
+        if (__instance.IsServer || !LocalView.HasRoles ||
+            GameManager.instance.GetControlledPlayerController() is not RatController rat ||
+            !rat.IsOwner || rat.HeldObject != __instance)
+            return true;
+        return __instance.IsOwner && __instance.HeldBy == rat;
+    }
+
     // 每局至多一名魔术师。按玩家记录上一次成功换位，复活换身体不影响抽签。
     private static ulong? _lastTarget;
 
@@ -33,7 +45,13 @@ internal static class Swap
             return false;
         var point = other.CharacterController.transform.position;
         return SwapRules.CanTrade(inside, other.IsInCage(), (point - origin).sqrMagnitude) &&
-            (other.IsHeldByChef || Fits(rat, point)) && (held || Fits(other, origin));
+            (!held || HasGrip(other)) && (!other.IsHeldByChef || HasGrip(rat));
+    }
+
+    private static bool HasGrip(RatController rat)
+    {
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        return grip && grip.IsSpawned && grip.Rat == rat;
     }
 
     public static bool Try(RatController rat)
@@ -60,9 +78,8 @@ internal static class Swap
         int previous = candidates.FindIndex(other => other.OwnerClientId == _lastTarget);
         int index = SwapRules.Draw(candidates.Count, previous, n => Random.Range(0, n));
         var target = candidates[index];
-        if (Puppet.IsActor(target))
-            Puppet.Release();
-        Exchange(rat, target);
+        if (!Exchange(rat, target))
+            return false;
         _lastTarget = target.OwnerClientId;
         // 原版进食 RPC 还会清除醉意。饱食度本身由房主写入。
         rat.HungerAmountVar.Value -= SwapRules.Cost;
@@ -72,14 +89,20 @@ internal static class Swap
         return true;
     }
 
-    internal static void Exchange(RatController rat, RatController target)
+    internal static bool Exchange(RatController rat, RatController target)
     {
+        if (!RatStatus.DropForMove(rat, target))
+            return false;
+        if (Puppet.IsActor(target))
+            Puppet.Release();
+
         // 交换座位，不交换玩家或网络对象。进手的鼠由原版跟随厨师，只有落地的一方需要传送。
         var origin = rat.CharacterController.transform.position;
         var destination = target.CharacterController.transform.position;
         (rat.HeldByVar.Value, target.HeldByVar.Value) = (target.HeldByVar.Value, rat.HeldByVar.Value);
         Move(rat, destination);
         Move(target, origin);
+        return true;
     }
 
     private static void Move(RatController rat, Vector3 position)
@@ -91,8 +114,6 @@ internal static class Swap
             var grip = rat.GetComponentInChildren<RatPickupInteractable>();
             AccessTools.FieldRefAccess<RatPickupInteractable, float>(grip, "timer") = 0;
             grip.CanDropVar.Value = false;
-            if (rat.HeldObject)
-                rat.HeldObject.Drop(rat);
         }
         else
             rat.MoveToCageClientRpc(position, rat.FirstPersonCameraPosition.rotation);
@@ -100,23 +121,10 @@ internal static class Swap
 
     private static bool Available(RatController rat) =>
         rat.IsSpawned && !Shepherd.IsMole(Plugin.Seat(rat)) && Free(rat) &&
-        (!rat.HeldByVar.Value.TryGet(out ChefController chef) || chef.HeldRat == rat);
+        (!rat.IsServer || RatStatus.CanDropForMove(rat)) &&
+        (!rat.HeldByVar.Value.TryGet(out ChefController chef) || (chef && chef.IsSpawned && chef.HeldRat == rat));
 
     public static bool Free(RatController rat) =>
         !rat.IsStunnedOrDead() &&
         !rat.EnteredObject && !rat.GetCurrentTeleport() && !rat.GetCurrentDeathZone();
-
-    internal static bool Fits(RatController rat, Vector3 destination)
-    {
-        var item = rat.HeldObject;
-        if (!item)
-            return true;
-        // TeleportTo 会消除鼠眼的跟随滞后，随后 HardSetPosition 按物品握点重新定位。
-        var eye = destination + (rat.TargetFirstPersonCameraPosition.position - rat.CharacterController.transform.position);
-        var end = eye + (rat.GetItemPosition() - rat.FirstPersonCameraPosition.position) + item.holdOffset;
-        if (item.HoldPosition)
-            end -= item.transform.TransformVector(item.HoldPosition.localPosition);
-        return !Physics.CheckCapsule(destination, end, Mathf.Min(.05f, item.HoldRadius),
-            LayerMask.GetMask("Default", "Cage", "DontPush"), QueryTriggerInteraction.Ignore);
-    }
 }

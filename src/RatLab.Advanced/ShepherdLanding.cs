@@ -28,11 +28,8 @@ internal static class ShepherdLanding
             return false;
 
         // 互换脚下位置。保留各自控制器原点到脚底的偏移，不在障碍另一侧搜索候选点。
-        var destination = chefFloor + (mole.transform.position - Foot(ratBounds));
-        if (!Swap.Fits(rat, destination))
-            return false;
         chefPoint = ratFloor + (cook.transform.position - Foot(chefBounds));
-        ratPoint = destination;
+        ratPoint = chefFloor + (mole.transform.position - Foot(ratBounds));
         return true;
     }
 

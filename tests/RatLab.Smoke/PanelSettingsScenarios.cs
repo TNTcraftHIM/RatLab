@@ -19,7 +19,7 @@ internal static partial class Scenarios
         string range = text.Format("map.sites", 384);
         string pool = text.Format("map.goals", 3);
         bool Inactive() => UiProbe.Notes.Contains(text["tasks.off"]) && !UiProbe.Notes.Contains(text["tasks.solo"]) &&
-            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/4"));
+            !UiProbe.Notes.Any(note => note.Contains("套摆位") || note.Contains("/5"));
 
         Require(Draw("原版任务增强") && roles.Value && !tasks.Value, "turning tasks off leaves roles on");
         OpenFeature("原版任务增强");
@@ -28,7 +28,8 @@ internal static partial class Scenarios
         Require(Inactive() && UiProbe.Toggles.Count == 3, "the saved layout range remains editable while tasks are off");
         BackToPage("原版任务增强");
         OpenFeature("扩展任务池");
-        Require(Inactive() && Draw("堵住男女厕马桶") && Inactive() && !MatchOption("GoalToilets").Value && !tasks.Value,
+        Require(Inactive() && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
+            Draw("堵住男女厕马桶") && Inactive() && !MatchOption("GoalToilets").Value && !tasks.Value,
             "preparing a task pool does not enable tasks");
         BackToPage("原版任务增强");
         OpenPage("任务内容");
@@ -39,7 +40,7 @@ internal static partial class Scenarios
         Require(Draw("原版任务增强") && roles.Value && tasks.Value,
             "start the module reset with both switches on so either missing reset is observable");
         Require(Draw("恢复本页默认") && !roles.Value && !tasks.Value && MatchOption("SafeSum").Value &&
-            !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
+            MatchOption("GoalPriority").Value && !MatchOption("GoalToilets").Value && MatchOption("MoveEmptyCage").Value,
             "home reset switches both systems off without rewriting their child settings");
         Require(Draw("原版任务增强") && !roles.Value && tasks.Value && UiProbe.Notes.Contains(text["tasks.solo"]),
             "task-only mode shows the participant version requirement on the module home");
@@ -48,8 +49,12 @@ internal static partial class Scenarios
             UiProbe.Notes.Contains(text.Format("map.goals", 2)) && !UiProbe.Notes.Contains(pool),
             "task-only mode uses the saved two-task selection and full layout range");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && MatchOption("GoalToilets").Value && MatchOption("SafeSum").Value,
-            "resetting the pool leaves puzzle variants unchanged");
+        Require(UiProbe.Toggles["扩展任务优先"] && !UiProbe.Toggles["别让这杯溢了"] && Draw("别让这杯溢了") && MatchOption("GoalPour").Value &&
+            UiProbe.Notes.Contains(pool) && !roles.Value && !MatchOption("GoalToilets").Value,
+            "the bar task can enter the pool without enabling roles or restoring another task");
+        Require(Draw("恢复本页默认") && !MatchOption("GoalPriority").Value && !MatchOption("GoalPour").Value &&
+            MatchOption("GoalToilets").Value && MatchOption("SafeSum").Value,
+            "resetting the pool turns off priority and the bar task and leaves puzzle variants unchanged");
         BackToPage("原版任务增强");
         OpenPage("任务内容");
         Require(Draw("恢复本页默认") && !MatchOption("SafeSum").Value && MatchOption("Puzzles").Value,
@@ -129,7 +134,7 @@ internal static partial class Scenarios
     private static readonly (string Page, string Key)[] RatPages =
     {
         ("欺诈师", "Trickster"), ("格斗家", "Fighter"), ("傀儡师", "Puppeteer"),
-        ("侦察员", "Scout"), ("飞鼠", "Glider"), ("百变鼠", "Wildcard"),
+        ("侦察员", "Scout"), ("飞鼠", "Glider"), ("百变鼠", "Wildcard"), ("幽影鼠", "Wisp"),
         ("通灵师", "Medium"), ("萨满", "Shaman"), ("魔术师", "Magician")
     };
 
@@ -185,7 +190,7 @@ internal static partial class Scenarios
                 $"{title} shows only its own numeric controls in the right units");
             if (controls.Length == 0)
             {
-                Require(title is "隐行者" or "牧羊人" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
+                Require(title is "隐行者" or "牧羊人" or "幽影鼠" && !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
                     $"{title} offers an explanation without a meaningless reset");
                 return;
             }
@@ -257,8 +262,9 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         OpenFeature("职业对抗");
         OpenPage("老鼠职业");
-        Require(Draw("欺诈师") && Draw("恢复本页默认") && UiProbe.Toggles.Values.All(v => v) &&
-            Presets.All(p => p.Entry.Value == p.Edited), "the role list reset never restores role detail values");
+        Require(Draw("欺诈师") && Draw("幽影鼠") && JobSwitch(Job.Wisp).Value && Draw("恢复本页默认") &&
+            UiProbe.Toggles.All(p => p.Value == (p.Key != "幽影鼠")) && !JobSwitch(Job.Wisp).Value &&
+            Presets.All(p => p.Entry.Value == p.Edited), "the role list reset restores nine roles and leaves all details alone");
         Require(Draw("百变鼠") && !JobSwitch(Job.Wildcard).Value, "restore the earlier wildcard exclusion");
         BackToPage("职业对抗");
         BackToPage("职业与任务");

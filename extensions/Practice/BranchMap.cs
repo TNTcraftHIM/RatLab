@@ -24,13 +24,8 @@ internal static class BranchMap
 
     public static void Clear()
     {
-        if (_root)
-        {
-            HudArt.Visible(_root, false);
-            Object.Destroy(_root.gameObject);
-        }
-        if (_hiddenTodo)
-            HudArt.Visible(_hiddenTodo, true);
+        HudArt.DestroyOwned(_root);
+        HudArt.Visible(_hiddenTodo, true);
         _root = _arrow = _hiddenTodo = null;
         System.Array.Clear(Symbols, 0, Symbols.Length);
         _title = _rings = _level = null;
@@ -161,12 +156,8 @@ internal static class BranchMap
         float width, float size, Color color)
     {
         var rect = HudArt.Rect(parent, name, HudArt.Mid, center.x, center.y, width, size + 10);
-        var label = HudArt.Label(rect, size, color, TextAlignmentOptions.Center);
+        var label = HudArt.SingleLine(rect, size, name == "Pin" ? 12 : size - 5, color, TextAlignmentOptions.Center);
         label.fontStyle = FontStyles.Normal;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMax = size;
-        label.fontSizeMin = name == "Pin" ? 12 : size - 5;
-        label.enableAutoSizing = true;
         HudArt.Set(label, text);
         return label;
     }

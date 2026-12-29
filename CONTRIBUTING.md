@@ -16,7 +16,7 @@
 
 ## 改动落在哪里
 
-按[模块职责](docs/architecture.md)找到已有的写入者。优先复用原版动作，核对计分、成就和回收时机。独立试验可从 [extensions](extensions/) 开始，脚手架与共享事件见[公共 API](docs/api.md)。
+按[模块职责](docs/architecture.md)找到已有的写入者。优先复用原版动作，核对计分、成就和回收时机。独立试验可从 [extensions](extensions/) 开始，脚手架见[公共 API](docs/api.md)，订阅示例见[事件与状态](docs/events.md)。
 
 - 调整能力时按[技能时序](docs/ability-timing.md)确定支付与恢复节点，核对[能力目录](guide/data/abilities.json)、[玩家条目](guide/data/ideas.json)、[速查卡](guide/card.html)与[对抗手册](docs/design.md)中受影响的内容。交付变动记入[变更记录](CHANGELOG.md)。
 - 改补丁时同步[接入清单](docs/hooks.md)和本机契约检查。改传输布局时更新[协议](docs/protocol.md)与频道代号，验证旧消息失效。
@@ -27,7 +27,7 @@
 - 纯决策与计时放进模块的 `Rules/`，由调用方传入时间、随机选择和必要事实。补丁检查执行端与模式，读取真实对象，调用规则并执行效果。按动作约定结算资源，例如[落雷](src/RatLab.Advanced/Powers.cs)已发动时，厨师空手也算施放。
 - 分清房间、对局、玩家和当前身体的生命周期。实例替换时退订旧事件，状态跟随自己的归属结束。跨端输入要核对来源、时机与控制权。
 - `OnGUI` 每帧可能调用多次，只响应明确输入写入配置。减少 `Update` 和 `FixedUpdate` 中的分配与全场查找。用实际物理子对象测距离。
-- 界面按[中文写作指南](docs/game-copy.md)核对参与者、当前动作、实际按键和反馈。注释解释取舍、时序或原版约束。
+- 界面从[控件库](docs/controls.md)选已有实现，按[中文写作指南](docs/game-copy.md)核对参与者、当前动作、实际按键和反馈。注释解释取舍、时序或原版约束。
 
 ## 核对画面
 

@@ -44,21 +44,12 @@ internal static class ChefChoiceHud
         int size, Color color, bool outlined = false)
     {
         var rect = HudArt.Rect(parent, "Text", HudArt.Mid, x, y, width, height);
-        var label = HudArt.Label(rect, size, color, TextAlignmentOptions.Center, outlined);
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMax = size;
-        label.fontSizeMin = 16;
-        label.enableAutoSizing = true;
-        return label;
+        return HudArt.SingleLine(rect, size, 16, color, TextAlignmentOptions.Center, outlined);
     }
 
     private static void Build(GameScreen screen)
     {
-        if (_root)
-        {
-            HudArt.Visible(_root, false);
-            Object.Destroy(_root.gameObject);
-        }
+        HudArt.DestroyOwned(_root);
         _root = HudArt.Rect(screen.transform, "RatLab Chef Choice", HudArt.Top, 0, -18, 960, 180);
         _title = Label(_root, 0, 67, 930, 46, 33, HudArt.Gold, true);
         _hint = Label(_root, 0, -70, 930, 40, 24, HudArt.Milk, true);

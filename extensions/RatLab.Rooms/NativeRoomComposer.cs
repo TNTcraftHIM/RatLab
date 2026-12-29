@@ -60,7 +60,7 @@ internal static class NativeRoomComposer
             int visuals = 0, solids = 0;
 
             // 中间地板铺满整个房间，墙面、门洞和踢脚线单独沿外围放置。
-            Perimeter(origin, source, doors, clear, mouseOnly, passage && yaw == 180, ref visuals, ref solids);
+            Perimeter(origin, source, doors, clear, mouseOnly, passageRoom, ref visuals, ref solids);
             // 这里是两间厨房之间的第三个出口。门旁的架子和物品要一起搬，不能按门洞截掉一半。
             if (kitchenPassage && clear.RemoveAll(b => b.Contains(new Vector3(-5, 1.57f, -10))) != 1)
                 throw new InvalidOperationException("Kitchen shelf slot not found.");
@@ -127,6 +127,7 @@ internal static class NativeRoomComposer
                     return result;
                 if (t == root || omitted.Contains(t) || (!t.parent && Shell(t.name)) ||
                     (passage && ShortcutRoute.Variable(t.name, t.parent ? t.parent.name : null)) ||
+                    (passageRoom == ShortcutRoute.Pantry && !t.parent && NativePantry.AtHatch(t.name)) ||
                     t.gameObject.layer != 0 || t.name.StartsWith(Prefix, StringComparison.Ordinal) ||
                     t.name is "ChefBlocker" or "WaterPlane" or "HauntedTapePlane" ||
                     t.name.StartsWith("doorframe", StringComparison.Ordinal) ||
@@ -296,6 +297,27 @@ internal static class NativeRoomComposer
         renderer.allowOcclusionWhenDynamic = false;
     }
 
+    // 隔断与传菜间共用。按世界轴对齐的包围盒放一块原板，正反两面的可见网格与碰撞同源。
+    internal static void Panel(Transform parent, Transform donor, Quaternion rotation, Vector3 center, Vector3 size)
+    {
+        if (!donor || !donor.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh ||
+            !donor.TryGetComponent<MeshCollider>(out var collider) || collider.sharedMesh != filter.sharedMesh ||
+            collider.isTrigger || collider.convex || !collider.enabled ||
+            !donor.TryGetComponent<MeshRenderer>(out var mesh) || mesh.isPartOfStaticBatch)
+            throw new InvalidOperationException("Missing restaurant divider mesh.");
+
+        var box = filter.sharedMesh.bounds;
+        var local = Quaternion.Inverse(rotation) * size;
+        var scale = new Vector3(Mathf.Abs(local.x) / box.size.x, Mathf.Abs(local.y) / box.size.y,
+            Mathf.Abs(local.z) / box.size.z);
+        var item = new GameObject(Prefix + donor.name);
+        item.transform.SetParent(parent, false);
+        item.transform.localScale = scale;
+        item.transform.SetPositionAndRotation(center - rotation * Vector3.Scale(box.center, scale), rotation);
+        Visual(item, mesh, filter.sharedMesh);
+        Solid(item, collider);
+    }
+
     private static bool Solid(GameObject target, Collider part)
     {
         Collider copy;
@@ -332,8 +354,9 @@ internal static class NativeRoomComposer
     }
 
     private static void Perimeter(Transform origin, Bounds source, List<Vector3> doors, List<Bounds> clear,
-        bool mouseOnly, bool turned, ref int visuals, ref int solids)
+        bool mouseOnly, int passageRoom, ref int visuals, ref int solids)
     {
+        bool turned = passageRoom is 4 or 5;
         var lo = source.min;
         var hi = source.max;
         var originals = origin.gameObject.scene.GetRootGameObjects();
@@ -373,6 +396,13 @@ internal static class NativeRoomComposer
                 var center = new Vector3(lo.x + 1 + 2 * x, 0, lo.z + 1 + 2 * z);
                 bool doorX = dx != Vector3.zero && Open(center, dx);
                 bool doorZ = dz != Vector3.zero && Open(center, dz);
+                if (passageRoom == ShortcutRoute.Pantry && x == colCount - 1 && z >= rowCount - 2)
+                {
+                    // 东北两格和原厨房共用 NativePantry 的开孔墙。转角只补北面直墙。
+                    if (dz == Vector3.forward)
+                        Tile(wall, center, dz, dx);
+                    continue;
+                }
                 if (mouseOnly && x == 0 && z < 2)
                 {
                     // 两间厨房用同一套局部坐标，另一间整体转 180°。原孔偏 0.60，横向放大后反向补 0.90。

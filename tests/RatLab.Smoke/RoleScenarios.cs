@@ -646,23 +646,46 @@ internal static partial class Scenarios
         Require(Last(fighter).Wait == 39 && Last(fighter).Cooldown == 45, "release keeps the same cooldown");
         Tick(311);
         Require(Last(Chef).EscapeLock == 0, "chef immunity ends after ten seconds");
+        var skipped = CarryForMove(first, 725);
+        var selected = CarryForMove(second, 726);
         magician.TauntServerRpc();
         Require(Last(magician).Wait == 11 && Almost(magician.HungerAmountVar.Value, .85f) &&
-            magician.CharacterController.transform.position.x == 8, "cooldown blocks a second charge and teleport");
+            magician.CharacterController.transform.position.x == 8 && skipped.Drops == 0 && selected.Drops == 0,
+            "cooldown blocks a second charge, teleport and any candidate drops");
         Tick(322);
         magician.TauntServerRpc();
         Require(magician.CharacterController.transform.position.x == 10 && second.CharacterController.transform.position.x == 8 &&
             first.CharacterController.transform.position.x == 6 && Almost(magician.HungerAmountVar.Value, .7f) &&
             Last(magician).Wait == 20, "after twenty seconds the next swap skips the previous teammate");
+        RequireLeftBehind(selected, second, new Vector3(10));
+        Require(first.HeldObject == skipped && skipped.HeldBy == first && skipped.Drops == 0,
+            "examining and skipping the previous teammate leaves their item untouched");
+        skipped.Drop(first);
 
         // The previous teammate is now the only one at a different position.
         foreach (var rat in Game.RatControllers.Where(rat => rat != second))
             rat.CharacterController.transform.position = new Vector3(10);
         Tick(342);
+        var origin = magician.FirstPersonCameraPosition.position = magician.CharacterController.transform.position;
+        var destination = second.FirstPersonCameraPosition.position = second.CharacterController.transform.position;
+        var sign = CarryForMove(magician, 722, sign: true);
+        var meal = PickFood(second, 723, .25f, instant: false);
+        var foodItem = meal.PickupInteractable;
+        var actions = UiProbe.Interactables;
+        UiProbe.Interactables = new Interactable[] { meal };
+        meal.StartInteract(second);
+        meal.Advance(.75f);
+        void StillHolding(string reason)
+        {
+            Require(magician.HeldObject == sign && second.HeldObject == foodItem && sign.Drops == 0 && foodItem.Drops == 0 &&
+                magician.CharacterController.transform.position == origin && second.CharacterController.transform.position == destination &&
+                meal.IsTimingVar.Value && meal.InteractingPlayer == second && meal.FillAmountVar.Value == .5f, reason);
+        }
         magician.HungerAmountVar.Value = .14f;
         magician.TauntServerRpc();
         Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .14f && second.CharacterController.transform.position.x == 8,
             "insufficient hunger cannot pay for a swap");
+        StillHolding("an unaffordable swap cannot release either item or interrupt a teammate's meal");
         Tick(342.25f);
         magician.HungerAmountVar.Value = .15f;
         magician.caged = second.caged = true;
@@ -670,20 +693,51 @@ internal static partial class Scenarios
         magician.TauntServerRpc();
         Require(Effects(beforeSwap, EffectKind.NoSwap).Length == 1 && magician.HungerAmountVar.Value == .15f,
             "a swap between two caged rats remains invalid and costs nothing");
+        StillHolding("the same-cage rejection preserves both items and the ongoing bite");
         second.caged = false;
         Tick(342.5f);
-        magician.HeldObject = new PickUpInteractable();
-        Physics.Wall = true;
+        foodItem.HeldByVar.Value = new(first);
         magician.TauntServerRpc();
-        Physics.Wall = false;
-        magician.HeldObject = null;
+        StillHolding("a one-sided second grip cannot release the caster's valid sign");
+        Require(foodItem.HeldBy == first, "a rejected swap never rewrites a foreign holder");
+        foodItem.HeldByVar.Value = new(second);
+        Tick(342.625f);
+        foodItem.OwnerClientId = first.OwnerClientId;
+        magician.TauntServerRpc();
+        StillHolding("a stale item owner blocks both drops even when the holder links agree");
+        foodItem.OwnerClientId = second.OwnerClientId;
+        Tick(342.75f);
+        sign.IsSpawned = false;
+        magician.TauntServerRpc();
+        StillHolding("a despawning item in the caster's hands cannot force the target to release");
+        sign.IsSpawned = true;
+        Tick(342.875f);
+        second.Teleport = new Component();
+        magician.TauntServerRpc();
+        StillHolding("a teammate entering a teleport tube remains ineligible with their cargo intact");
+        second.Teleport = null;
         Tick(343);
-        Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .15f,
-            "an obstructed item destination leaves both hunger and cooldown untouched");
+        second.DeathZone = new DeathZone();
         magician.TauntServerRpc();
+        StillHolding("the magician cannot pull a teammate out of a death zone");
+        second.DeathZone = null;
+        Tick(343.5f);
+        Require(Last(magician).Wait == 0 && magician.HungerAmountVar.Value == .15f &&
+            Effects(beforeSwap, EffectKind.Swapped).Length == 0 && Effects(beforeSwap, EffectKind.Swapping).Length == 0,
+            "invalid links and unsafe states leave hunger, cooldown and success notices untouched");
+        // The former sign grip would hit the wall, but the rat's body fits and the sign stays behind.
+        Physics.LandingObstacle = new Bounds { center = destination + sign.holdOffset, extents = new Vector3(.03f, .03f, .03f) };
+        magician.TauntServerRpc();
+        Physics.LandingObstacle = null;
+        meal.Advance(1);
+        UiProbe.Interactables = actions;
         Require(magician.CharacterController.transform.position.x == 8 && second.CharacterController.transform.position.x == 10 &&
             magician.HungerAmountVar.Value == 0 && Last(magician).Wait == 20,
             "a caged magician can trade with the only outside teammate at exact cost");
+        RequireLeftBehind(sign, magician, origin);
+        RequireLeftBehind(foodItem, second, destination);
+        Require(!meal.IsTimingVar.Value && meal.Meals == 0 && meal.IsSpawned && second.HungerAmountVar.Value == 1,
+            "a successful forced move interrupts the unfinished meal without consuming it");
         magician.caged = false;
         Tick(345.875f);
         fighter.TauntServerRpc();
@@ -693,15 +747,24 @@ internal static partial class Scenarios
         fighter.TauntServerRpc();
         Require(Last(fighter).Wait == 45 && Last(fighter).BoostUntil == 350 && Last(Chef).EscapeLock == 0,
             "manual stamina becomes available at forty-five seconds without granting chef immunity");
-        Tick(363);
+        Tick(364);
         second.CharacterController.transform.position = new Vector3(12);
         magician.CharacterController.transform.position = new Vector3(10);
         second.Grab(Chef);
         magician.HungerAmountVar.Value = 1;
+        var cargo = CarryForMove(magician, 724);
+        magician.pickup.IsSpawned = false;
+        magician.TauntServerRpc();
+        Tick(364.5f);
+        Require(Chef.HeldRat == second && cargo.Drops == 0 && cargo.HeldBy == magician && magician.HeldObject == cargo &&
+            magician.HungerAmountVar.Value == 1 && Last(magician).Wait == 0,
+            "an unavailable replacement grip cannot displace the passenger or release the magician's item");
+        magician.pickup.IsSpawned = true;
         magician.TauntServerRpc();
         Require(Chef.HeldRat == magician && magician.IsHeldByChef && !second.IsHeldByChef &&
             second.CharacterController.transform.position.x == 10 && !magician.pickup.CanDropVar.Value && magician.pickup.timer == 0,
             "swapping into a grip transfers the passenger and restarts the drop timer");
+        RequireLeftBehind(cargo, magician, new Vector3(10));
         magician.pickup.DropRatServerRpc(new(magician), new(Chef));
         Tick(389);
         fighter.Grab(Chef);
@@ -733,6 +796,70 @@ internal static partial class Scenarios
         CheckGuestDecoy(trickster, ordinary);
     }
 
+    private static void CheckGuestItemAlignment()
+    {
+        var roles = MatchOption("Enabled");
+        bool saved = roles.Value;
+        foreach (bool enabled in new[] { false, true })
+        {
+            SeatPlayers(2, 2);
+            roles.Value = enabled;
+            ReportTaskVersions(RatLab.API.Panel.Version);
+            StartSession(Time.time + 1, enabled ? Phase.Match : Phase.Tasks);
+            var rat = Fighter;
+            var item = CarryForMove(rat, 727);
+            AsGuest(rat, messages =>
+            {
+                var body = rat.CharacterController.transform;
+                var entrance = new TeleportTube { LinkedTeleporter = new TeleportTube() };
+                var exit = entrance.LinkedTeleporter.TargetTransform;
+                exit.position = new Vector3(2, 1, 4);
+                item.IsOwner = true;
+                rat.UseTeleporter(entrance);
+                Require(body.position == exit.position && item.transform.position == exit.position + item.holdOffset &&
+                    item.Alignments == 1 && rat.ControllerEnabled && item.HeldBy == rat && rat.HeldObject == item,
+                    "a guest can still carry a valid item through a linked native tube");
+
+                // RC3b: the transfer to the host preceded both replicated hand references.
+                var start = item.transform.position;
+                var arrival = new Vector3(8, 0, -3);
+                item.OwnerClientId = 0;
+                item.IsOwner = false;
+                rat.MoveToCageClientRpc(arrival, Quaternion.identity);
+                Require(body.position == arrival && rat.ControllerEnabled && item.Alignments == (enabled ? 1 : 2) &&
+                    item.transform.position == (enabled ? start : arrival + item.holdOffset),
+                    "only a role match suppresses the initial alignment of an item already returned to the host");
+                body.position += Vector3.up;
+                rat.Update();
+                Require(body.position == arrival && rat.ControllerEnabled && item.Alignments == (enabled ? 1 : 3) &&
+                    item.transform.position == (enabled ? start : arrival + item.holdOffset) &&
+                    item.HeldBy == rat && rat.HeldObject == item && item.Sends == 0,
+                    "the delayed owner teleport uses the same guard and leaves both references for replication");
+                if (!enabled)
+                    return;
+
+                // The opposite ordering can clear or replace the holder before ownership arrives.
+                item.IsOwner = true;
+                item.OwnerClientId = rat.OwnerClientId;
+                item.HeldByVar.Value = default;
+                rat.AlignDuringTeleport();
+                Require(rat.ControllerEnabled && item.Alignments == 1 && item.transform.position == start,
+                    "a missing reverse link cannot strand the guest with a disabled controller");
+                item.HeldByVar.Value = new(Runner);
+                rat.AlignDuringTeleport();
+                Require(rat.ControllerEnabled && item.Alignments == 1 && item.HeldBy == Runner && item.transform.position == start,
+                    "a stale forward link cannot move another rat's item");
+                item.HeldByVar.Value = new(rat);
+                exit.position = new Vector3(-3, 0, 2);
+                rat.UseTeleporter(entrance);
+                Require(rat.ControllerEnabled && body.position == exit.position && item.Alignments == 2 &&
+                    item.transform.position == exit.position + item.holdOffset && item.Drops == 0 && item.Sends == 0 &&
+                    messages.Sent.Count == 0, "a valid new grip resumes normal tube alignment without a new request");
+            });
+        }
+        roles.Value = saved;
+    }
+
     private static void CheckFullDeck()
     {
         SeatPlayers(7, 0);
@@ -745,12 +872,13 @@ internal static partial class Scenarios
             defaults.Any(job => job is Job.Magician or Job.Medium or Job.Shaman),
             "seven rats default to one skill per group and four ordinary teammates");
         EnterLobby(210.5f);
-        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 9 &&
-            JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value), "all nine jobs default on");
+        Require(_advanced.Config.Items.Keys.Count(key => key.Section == "Rats") == 10 &&
+            JobSwitch(Job.Wildcard).Value && RatJobs.All(job => JobSwitch(job).Value) && !JobSwitch(Job.Wisp).Value,
+            "the original nine jobs default on and Wisp is opt-in");
         Require(new[] { Job.Trickster, Job.Fighter, Job.Puppeteer }.All(job => JobDraw.Duty(job) == "duty.vanguard") &&
-            new[] { Job.Scout, Job.Glider, Job.Wildcard }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
+            new[] { Job.Scout, Job.Glider, Job.Wildcard, Job.Wisp }.All(job => JobDraw.Duty(job) == "duty.ranger") &&
             new[] { Job.Magician, Job.Medium, Job.Shaman }.All(job => JobDraw.Duty(job) == "duty.support"),
-            "the roster has three vanguards, three rangers and three supports");
+            "the roster has three vanguards, four rangers and three supports");
         JobSwitch(Job.Wildcard).Value = JobSwitch(Job.Puppeteer).Value = false;
         ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 7;
         StartRound(211);
@@ -861,12 +989,13 @@ internal static partial class Scenarios
         OpenRolesPage();
         OpenPage("老鼠职业");
         string[] names = { "格斗家", "欺诈师", "飞鼠", "侦察员", "萨满", "通灵师", "魔术师", "傀儡师", "百变鼠" };
-        Require(!UiProbe.Toggles["百变鼠"] && names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
-            "disabling wildcard leaves all eight fixed jobs available");
+        Require(!UiProbe.Toggles["百变鼠"] && !UiProbe.Toggles["幽影鼠"] &&
+            names.Where(name => name != "百变鼠").All(name => UiProbe.Toggles[name]),
+            "disabling wildcard leaves the eight default fixed jobs available");
         BackToPage("职业对抗");
-        Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && !Draw("技能鼠上限+") &&
-            UiProbe.Steps["技能鼠上限"] == 9, "the skill limit stops at nine");
-        for (int i = 0; i < 9; i++)
+        Require(UiProbe.Steps["技能鼠上限"] == 8 && Draw("技能鼠上限+") && Draw("技能鼠上限+") &&
+            !Draw("技能鼠上限+") && UiProbe.Steps["技能鼠上限"] == 10, "the skill limit stops at ten");
+        for (int i = 0; i < 10; i++)
             Draw("技能鼠上限-");
         Require(!Draw("技能鼠上限-") && UiProbe.Steps["技能鼠上限"] == 0, "the skill limit stops at zero");
         BackToPage("职业与任务");
@@ -885,14 +1014,16 @@ internal static partial class Scenarios
         Require(MatchOption("Enabled").Value && MatchOption("Tasks").Value &&
             !UiProbe.Toggles["全员职业"] && UiProbe.Steps["技能鼠上限"] == 3 &&
             !JobSwitch(Job.Scout).Value && !JobSwitch(Job.Trickster).Value && !JobSwitch(Job.Glider).Value &&
-            MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["强化鼠夹"],
+            MatchOption("MoveEmptyCage").Value && UiProbe.Toggles["鼠夹与受伤"],
             "role reset restores fill, cap and traps without touching either master, jobs or utilities");
         OpenPage("老鼠职业");
+        Require(Draw("幽影鼠") && JobSwitch(Job.Wisp).Value, "the host can opt into Wisp");
         Draw("恢复本页默认");
         Draw();
-        Require(UiProbe.Toggles.Count == 9 && names.All(name => UiProbe.Toggles[name]) &&
+        Require(UiProbe.Toggles.Count == 10 && names.All(name => UiProbe.Toggles[name]) &&
+            !UiProbe.Toggles["幽影鼠"] && !JobSwitch(Job.Wisp).Value &&
             !MatchOption("FillRoles").Value && MatchOption("Enabled").Value,
-            "the rat list restores all nine jobs without changing the module switches");
+            "the rat list restores only the original nine jobs without changing the module switches");
         foreach (string name in names.Where(name => name != "萨满"))
             Draw(name);
         BackToPage("职业对抗");
@@ -1046,13 +1177,15 @@ internal static partial class Scenarios
                 Draw();
                 Require(UiProbe.Hud == null, $"a {length}-byte frame cannot update the chef HUD");
             }
-            foreach (int invalid in new[] { 5, 10, 26 << 8, 255 << 8, 4 << 16, 7 << 16, 91 << 16, 255 << 16, 1 << 24, -1 })
+            foreach (int invalid in new[] { 5, 10, 26 << 8, 255 << 8, 4 << 16, 7 << 16, 91 << 16, 255 << 16, 118 << 24, 255 << 24, -1 })
                 Reject(133, BitConverter.GetBytes(invalid), "unknown or reserved task progress bytes are rejected");
             Reject(100, BitConverter.GetBytes(3079), "altar seven is invalid even within the last arrangement");
             Reject(100, BitConverter.GetBytes(3080), "a 385th arrangement cannot enter the guest view");
             Reject(20, BitConverter.GetBytes((int)Job.Wildcard), "the draw-only wildcard cannot appear as a current skill");
+            Reject(20, BitConverter.GetBytes((int)Job.Wisp + 1), "unknown jobs cannot start a guest session");
             Reject(20, BitConverter.GetBytes((int)Job.Mole), "a mole cannot be assigned without a matching owner");
             Reject(40, BitConverter.GetBytes((int)Cue.MoleDown + 1), "unknown ability cues cannot open a guest session");
+            Reject(68, BitConverter.GetBytes(Chef.NetworkObjectId + 1), "the chef cannot be their own Wisp target");
             Reject(104, BitConverter.GetBytes(1), "a chef cannot have passenger struggle progress");
             foreach (byte presses in new byte[] { 0, 1, 3, 9, 29, 31, 32 })
                 Reject(151, new[] { presses }, "the fighter must need an even number of presses from two to thirty");
@@ -1077,6 +1210,7 @@ internal static partial class Scenarios
             foreach (double time in new[] { -1d, double.NaN, double.PositiveInfinity })
             {
                 Reject(60, BitConverter.GetBytes(time), "invalid listen deadlines cannot start a guest session");
+                Reject(76, BitConverter.GetBytes(time), "invalid breath deadlines cannot start a guest session");
                 Reject(137, BitConverter.GetBytes(time), "invalid rotation deadlines cannot start the guest session");
                 Reject(124, BitConverter.GetBytes(time), "invalid cloak deadlines cannot start the guest session");
                 Reject(200, BitConverter.GetBytes(time), "invalid goal deadlines cannot start the guest session");
@@ -1087,6 +1221,16 @@ internal static partial class Scenarios
         {
             Require(UiProbe.Hud == $"match/None/None/{ordinary.NetworkObjectId}" && UiProbe.TaskProgress == 0,
                 "ordinary rats also receive the disabled task state");
+        }, beforeFrame: messages =>
+        {
+            foreach (var (offset, value) in new[] { (68, BitConverter.GetBytes(1UL)), (76, BitConverter.GetBytes(1d)) })
+            {
+                var invalid = (byte[])Snapshot(ordinary).Clone();
+                value.CopyTo(invalid, sizeof(uint) + offset);
+                messages.Inject(0, invalid);
+                Draw();
+                Require(UiProbe.LocalFrame == null, "a rat cannot open a session with a chef-only Wisp or breath field");
+            }
         });
     }
 
@@ -1298,6 +1442,7 @@ internal static partial class Scenarios
         var cloak = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Cloak))];
         var shepherd = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Shepherd))];
         var hunter = (ConfigEntry<bool>)_advanced.Config.Items[("Chef", nameof(ChefStyle.Hunter))];
+        var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
         Require(cloak.Value && shepherd.Value && hunter.Value &&
             _advanced.Config.Items.Keys.Count(key => key.Section == "Chef") == 7,
             "the chef section binds five styles and two utilities before filtering");
@@ -1305,7 +1450,7 @@ internal static partial class Scenarios
         if (_config == null)
         {
             JobSwitch(Job.Wildcard).Value = true;
-            ((ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")]).Value = 9;
+            slots.Value = 9;
         }
         if (_config != null)
         {
@@ -1345,6 +1490,18 @@ internal static partial class Scenarios
         Require(frames.Length == 15 && fixedJobs.Count(job => job == Job.None) == 6 &&
             RatJobs.All(job => fixedJobs.Count(role => role == job) == 1) && JobDraw.CanRepeat(rotating.Job),
             "a full room has eight fixed jobs, one rotating job and six ordinary rats");
+        EnterLobby(484.25f);
+        JobSwitch(Job.Wisp).Value = true;
+        slots.Value = 10;
+        StartRound(484.5f);
+        frames = Game.RatControllers.Select(rat => Last(rat)).ToArray();
+        var wisp = frames.Single(frame => frame.Job == Job.Wisp);
+        Require(frames.Count(frame => frame.Job == Job.None) == 5 && wisp.RotationAt == 0 &&
+            JobDraw.CanRepeat(frames.Single(frame => frame.RotationAt > 0).Job) &&
+            Last(Chef).WispActorPlusOne == wisp.Actor + 1,
+            "the tenth slot admits one fixed Wisp while the wildcard borrows a repeatable skill");
+        slots.Value = 9;
+        JobSwitch(Job.Wisp).Value = false;
         JobSwitch(Job.Wildcard).Value = false;
         SeatPlayers(1, 0);
         EnterLobby(485);

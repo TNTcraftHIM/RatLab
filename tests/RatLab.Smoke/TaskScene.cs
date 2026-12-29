@@ -12,6 +12,7 @@ public static class TaskScene
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
     public static SafeInteractable Safe;
     public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
+    public static BeerTapGoal[] Bars = Array.Empty<BeerTapGoal>();
     public static PostIt[] Notes = Array.Empty<PostIt>();
     public static BigRotatingDoorInteractable[] Doors = Array.Empty<BigRotatingDoorInteractable>();
     public static Func<(bool Ovens, bool Toilets, bool Doors)> Eligible;
@@ -28,6 +29,7 @@ public static class TaskScene
             typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
             typeof(T) == typeof(CandleInteractable) ? Candles as T[] :
+            typeof(T) == typeof(BeerTapGoal) ? Bars as T[] :
             typeof(T) == typeof(PostIt) ? Notes as T[] :
             typeof(T) == typeof(Cloggable) ? Paper as T[] : throw new NotSupportedException(typeof(T).Name);
     }
@@ -91,6 +93,7 @@ namespace Unity.Netcode
     {
         private readonly NetworkBehaviourReference _body;
         public FastBufferReader(PlayerController actor, int length) : this(new byte[length]) => _body = new(actor);
+        public void Seek(int position) => _reader.BaseStream.Position = position;
         public void ReadValueSafe(out NetworkBehaviourReference body)
         {
             if (Length - Position < 10)

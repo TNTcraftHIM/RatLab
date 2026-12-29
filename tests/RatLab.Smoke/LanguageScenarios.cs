@@ -45,7 +45,7 @@ internal static partial class Scenarios
             var names = new TextTable(_advanced.GetType(), "roles");
             Require(hud.Format("goals.lock", 15) == "Goals paused 15s" &&
                 hud.Format("goals.paused", 15) == "Goals paused. Resuming in 15s." && names["job.mole"] == "Mole" &&
-                names["job.fighter"] == "Brawler" && names["style.hunter"] == "Hunter" &&
+                names["job.fighter"] == "Brawler" && names["job.wisp"] == "Wisp" && names["style.hunter"] == "Hunter" &&
                 names["style.listen"] == "Echo" && names["style.scarecrow"] == "Warden" &&
                 names["style.cloak"] == "Phantom" && names["style.shepherd"] == "Shepherd",
                 "the advanced assembly embeds both its HUD and role names");
@@ -85,6 +85,11 @@ internal static partial class Scenarios
                 tasks["doors.short"].Contains("ajar for 8s") && tasks.Format("doors.hold", 7.9f).Contains("7.9s") &&
                 tasks["doors.ready"].Contains("8s") && tasks.Format("doors.complete", "Ada").Contains("for 8s"),
                 "the English door plan, countdown and completion refer to the same eight-second hold");
+            Require(tasks.Format("pour.plan", 85, 100, 5).Contains("Close all at 85–100") &&
+                tasks.Format("pour.close", 98, 2).Contains("2 left · 98 marks") &&
+                tasks.Format("pour.rescue", 103, 15).Contains("up to 15 marks") &&
+                tasks["pour.spilled"].Contains("start again") && tasks.Format("pour.complete", "Ada").Contains("Ada"),
+                "English bar instructions distinguish a last chance to drink from a spill");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(tasks["ovens.short"].Contains("两台微波炉同时运转") && tasks["ovens.start-storage"] == "去储藏室开微波炉 1/2" &&
                 tasks["ovens.start-kitchen"] == "去厨房开微波炉 1/2" && Toilet("female", 4, 2) == "去女厕丢纸团 · 男 4/4 女 2/4" &&
@@ -98,6 +103,12 @@ internal static partial class Scenarios
                 tasks.Format("doors.hold", .1f).Contains("0.1 秒") &&
                 tasks["doors.ready"].Contains("8 秒") && tasks.Format("doors.complete", "小米").Contains("8 秒"),
                 "Chinese captions identify the same pair and show the last tenth before settlement");
+            Require(tasks.Format("pour.short", 85, 100).Contains("85～100 格全关") &&
+                tasks.Format("pour.watch", 62, 3, 85, 100) == "开着 3 个酒头 · 62 格，85～100 格全关" &&
+                tasks.Format("pour.close", 85, 1).Contains("还剩 1 个 · 85 格") &&
+                tasks.Format("pour.leak", 67, 2, 5).Contains("2 秒后每秒漏 5 格") &&
+                tasks.Format("pour.rescue", 115, 15).Contains("最多减 15 格") && tasks["pour.spilled"].Contains("关完酒头再接"),
+                "Chinese bar instructions distinguish closing, leaking, drinking and restarting");
             locale.CurrentLanguage = "English";
             if (_config != null)
                 CheckTranslatedPages(locale, new TextTable(_advanced.GetType(), "settings"));
@@ -120,12 +131,13 @@ internal static partial class Scenarios
             UiProbe.Buttons.Contains("Back to room rules") && !Draw("Enable Advanced Versus") && !Draw("职业对抗"),
             "only the two current English feature switches are actionable on the module home");
         OpenFeature("Versus Roles");
-        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Enhanced traps"] &&
+        Require(!UiProbe.Toggles["Roles for all"] && UiProbe.Toggles["Traps & injuries"] && !UiProbe.Toggles["Poisoned bait alert"] &&
+            UiProbe.Notes.Contains(settings["map.poison-alarm"]) &&
             UiProbe.Steps["Skilled rat cap"] == 3 && UiProbe.Buttons.Contains("Back to Roles & Tasks") &&
             !UiProbe.Toggles.ContainsKey("Mixed math puzzles"), "the role page retains its cap and trap settings");
         OpenPage("Rat Roles");
         Require(!UiProbe.Toggles.ContainsKey("Versus Roles") && UiProbe.Toggles["Puppeteer"] &&
-            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && UiProbe.Toggles.Count == 9 &&
+            UiProbe.Toggles["Brawler"] && UiProbe.Toggles["Wildcard"] && !UiProbe.Toggles["Wisp"] && UiProbe.Toggles.Count == 10 &&
             UiProbe.Steps.Count == 0 && !Draw("傀儡师") && !Draw("傀儡师 ›") &&
             Draw("Puppeteer") && !JobSwitch(Job.Puppeteer).Value,
             "English quick switches ignore stale Chinese role and detail clicks");
@@ -191,7 +203,7 @@ internal static partial class Scenarios
         OpenFeature("Vanilla Task Enhancements");
         Require(UiProbe.Toggles["Shuffle goal sites"] && UiProbe.Toggles["Shuffle revive circle"] &&
             !UiProbe.Toggles["Goal lock"] && !UiProbe.Steps.ContainsKey("Lock time (s)") &&
-            !UiProbe.Toggles.ContainsKey("Enhanced traps") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
+            !UiProbe.Toggles.ContainsKey("Traps & injuries") && !UiProbe.Toggles.ContainsKey("Mixed math puzzles"),
             "the task page separates sites and timers from role settings and puzzle details");
         OpenPage("Task Variants");
         Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["Mixed math puzzles"] &&
@@ -208,8 +220,11 @@ internal static partial class Scenarios
         locale.CurrentLanguage = "English";
         Draw();
         OpenFeature("More tasks");
-        Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
+        Require(UiProbe.Toggles.Count == 6 && !UiProbe.Toggles["Prioritize extra tasks"] &&
+            UiProbe.Notes.Contains(settings["pool.priority-note"]) && UiProbe.Toggles["Both microwaves"] && UiProbe.Toggles["Both toilets"] &&
             UiProbe.Toggles["Kitchen doors"] && !UiProbe.Toggles["Candles at two tables"] && UiProbe.Notes.Contains(settings["pool.candles-note"]) &&
+            !UiProbe.Toggles["Don't spill it"] && UiProbe.Notes.Contains(settings.Format("pool.pour-note", 85, 100, 15)) &&
+            UiProbe.Notes.Exists(n => n.Contains("Selected 3/5")) &&
             UiProbe.Notes.Exists(n => n.Contains("4 paper balls")) && UiProbe.Notes.Exists(n => n.Contains("8s")),
             "the English task page uses the live counts and duration");
         BackToPage("Vanilla Task Enhancements");

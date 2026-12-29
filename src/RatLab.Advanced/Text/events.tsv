@@ -17,6 +17,7 @@ thunder.chef	雷击脱手！快捡回来	Thunder! You dropped what you were hold
 thunder.team	雷击命中，厨师松手了！	Thunder! The chef let go.
 recall.cancel	折返已取消	Return canceled
 mole.name	[内鬼] {0}	[Mole] {0}
+poison.alarm	老鼠拿走了毒饵！标记是拿取处	A rat took the bait! The marker shows where.
 cables.unavailable	咬线换位未生效，本局沿用原版线色	Cable shuffle failed. This round uses the original wire colors.
 bottle.normal	推酒瓶 · 常速	Push bottle · Normal
 bottle.heavy	推酒瓶 · 稍慢	Push bottle · Slow

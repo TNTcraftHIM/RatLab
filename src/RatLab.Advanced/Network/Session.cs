@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v25";
+    internal const string Channel = "ratlab.advanced.v26";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -261,14 +261,16 @@ internal static class Session
         f.Job == Job.None && f.Style == ChefStyle.None && f.TrapMeters == -1 && f.BreathWait == -1 &&
         f.BoostUntil == 0 && f.EscapeLock == 0 && f.Wait == 0 && f.GripLock == 0 && f.Cooldown == 0 &&
         f.Cue == Cue.None && f.Sequence == 0 && f.X == 0 && f.Y == 0 && f.Z == 0 && f.CueUntil == 0 &&
-        f.HiddenActor == 0 && f.HiddenUntil == 0 && f.BreathCharge == 0 && f.Energy == 0 && f.Struggle == 0 &&
+        f.WispActorPlusOne == 0 && f.HiddenUntil == 0 && f.BreathCharge == 0 && f.Energy == 0 && f.Struggle == 0 &&
         f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
         f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
         f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Tuning.Equals(Tuning.Defaults);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
-        frame.Job is >= Job.None and <= Job.Mole &&
+        frame.Job is >= Job.None and <= Job.Mole or Job.Wisp &&
+        (frame.WispActorPlusOne == 0 || (frame.Job == Job.Chef && frame.WispActorPlusOne - 1 != frame.Actor)) &&
+        (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
         ValidTime(frame.Wait) && ValidTime(frame.EscapeLock) && ValidStruggle(frame) &&
@@ -309,14 +311,18 @@ internal static class Session
     {
         EffectKind.Tug => cast.ValidTug,
         EffectKind.MoleMark => ValidMoleMark(cast),
+        EffectKind.PoisonAlarm => cast.Yaw == 0 && ValidTime(cast.Start) && ValidPosition(cast),
         _ => cast.Kind is >= EffectKind.Rat and <= EffectKind.ShepherdSwap
     };
 
+    private static bool ValidPosition(in Cast cast) =>
+        cast.X is > float.NegativeInfinity and < float.PositiveInfinity &&
+        cast.Y is > float.NegativeInfinity and < float.PositiveInfinity &&
+        cast.Z is > float.NegativeInfinity and < float.PositiveInfinity;
+
     private static bool ValidMoleMark(in Cast cast) => cast.Start > 0 && ValidTime(cast.Start) && cast.Yaw switch
     {
-        0 => cast.X is > float.NegativeInfinity and < float.PositiveInfinity &&
-             cast.Y is > float.NegativeInfinity and < float.PositiveInfinity &&
-             cast.Z is > float.NegativeInfinity and < float.PositiveInfinity,
+        0 => ValidPosition(cast),
         1 => cast.X == 0 && cast.Y == 0 && cast.Z == 0,
         _ => false
     };
@@ -324,7 +330,7 @@ internal static class Session
     public static void Emit(Cast cast, ulong? recipient = null)
     {
         if (!Roles || !_host || !ValidCast(cast) ||
-            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark))
+            (!recipient.HasValue && cast.Kind is EffectKind.Tug or EffectKind.MoleMark or EffectKind.PoisonAlarm))
             return;
         if (!recipient.HasValue || recipient == _network.LocalClientId)
         {

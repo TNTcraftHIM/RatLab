@@ -698,7 +698,10 @@ internal static partial class Scenarios
     {
         var meal = new RatEatable { NetworkObjectId = id, InstantlyEat = instant, FoodAmount = amount };
         meal.PickupInteractable.NetworkObjectId = id;
+        meal.PickupInteractable.Food = meal;
+        meal.PickupInteractable.transform.position = rat.CharacterController.transform.position;
         meal.PickupInteractable.PickupServerRpc(new(rat), rat.OwnerClientId);
+        meal.PickupInteractable.Update();
         return meal;
     }
 

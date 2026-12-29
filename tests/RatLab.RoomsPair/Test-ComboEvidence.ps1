@@ -16,9 +16,12 @@ function New-ComboLog([string]$role) {
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"
-    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.25"}
-    if ($mode -cne 'maps-only') { "$prefix r=0 advancedChannel=ratlab.advanced.v25" }
-    "$prefix r=0 version=0.0.25 modules=$loaded rooms=$dll"
+    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.26"}
+    if ($mode -cne 'maps-only') {
+        "$prefix r=0 advancedChannel=ratlab.advanced.v26"
+        "$prefix r=0 OK nine default mouse jobs, optional Wisp and five chef styles"
+    }
+    "$prefix r=0 version=0.0.26 modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
         $p="$prefix r=$r"
         $room = $matrix[$r-1]
@@ -29,7 +32,8 @@ function New-ComboLog([string]$role) {
         $noReply = $mode -eq 'missing-challenge' -and $r -eq 1
         $native = $mode -eq 'native-bell'
         $preset = $mode -in 'advanced-conflict','mix','native-bell','missing-challenge'
-        $offer = if ($screen -and $r -lt $rounds){9+$room}elseif ($room){3+$room}elseif ($challenge -and $r -eq 2){3}else{0}
+        $offer = if ($room -eq 6) { 15+[int]$screen }
+        elseif ($screen -and $r -lt $rounds){9+$room}elseif ($room){3+$room}elseif ($challenge -and $r -eq 2){3}else{0}
         $code = if ($missing){0}else{$offer}
         $annex = $code -and $room
         $cook = $server -eq ($r % 2 -eq 1)
@@ -106,6 +110,10 @@ function New-ComboLog([string]$role) {
             "$p PASSAGE_POSE room=$room yaw=$(if ($room -in 4,5) {180} else {0}) center=-1000,0,-1200"
         }
         foreach ($wall in 2,3) { "$p GATE wall=wall_ventilation_hole ($wall) rays=18 threshold=$(if ($annex){3}else{0})" }
+        foreach ($wall in 38,39) { "$p OK kitchen wall $wall and crawlspace edge match this round" }
+        "$p OK original kitchen rack above the pantry route"
+        if ($annex -and $room -eq 6) { "$p PANTRY_SHAPE original=0 panels=10 clear=4 walls=6 chefBlocks=2" }
+        else { "$p PANTRY_SHAPE original=2 panels=0 clear=0 walls=10 chefBlocks=0" }
         "$p OK unmodified four-star five-card goal pool and expected native bell"
         $deck = if ($native -and $room) { '12,2,3,4,5' } else { '1,2,3,4,5' }
         if ($screen) {
@@ -152,6 +160,14 @@ function New-ComboLog([string]$role) {
                 "$p COMBO_WALK gates=2 distance=15.173 steps=720 peak=0.0200 feet=0.0100..0.0100"
             }
             "$p COMBO_END at=-360,11,-1600"
+            if ($room -eq 6) {
+                if ($cook) { "$p PANTRY_CHEF gates=2 steps=310 distance=14440 peak=54 span=40" }
+                "$p PANTRY_EXIT side=storage at=-495,126,-1600"
+                if (!$cook) { "$p PANTRY_WALK side=kitchen z=-9600 steps=232 distance=4760 peak=20 span=2" }
+                "$p PANTRY_EXIT side=kitchen at=-380,11,-960"
+                if (!$cook) { "$p PANTRY_WALK side=pantry z=-9598 steps=229 distance=4745 peak=20 span=2" }
+                "$p PANTRY_EXIT side=pantry at=-851,11,-960"
+            }
             if ($r -eq 2 -and $tasks) {"$p COMBO_SCORE bell=120,140,-771 rings=10 points=1 remaining=3 cards=5"}
             if ($native) {
                 "$p BELL_NOTICE original=True count=1"
@@ -172,9 +188,9 @@ function New-ComboLog([string]$role) {
     "$prefix r=$r OK clean exit"
 }
 $modes = 'mix','advanced-conflict','missing-challenge','native-bell','combo','combo-missing','terrain-1','terrain-2','terrain-3','terrain-4','terrain-5','maps-only'
-$modes = @('screen-3','screen-missing','screen-1','screen-2','screen-4','screen-5') + $modes
+$modes = @('terrain-6','screen-6','screen-missing-6','screen-3','screen-missing','screen-1','screen-2','screen-4','screen-5') + $modes
 foreach ($mode in $modes) {
-    $missing = $mode -in 'combo-missing','missing-challenge','screen-missing'
+    $missing = $mode -in 'combo-missing','missing-challenge','screen-missing','screen-missing-6'
     $screen = $mode.StartsWith('screen-')
     switch ($mode) {
         'combo' { $matrix=1,2,2,0; $jobsOn='YYYN'; $tasksOn='YYYN' }
@@ -184,6 +200,7 @@ foreach ($mode in $modes) {
         'missing-challenge' { $matrix=0,0; $jobsOn=$tasksOn='YY' }
         'native-bell' { $matrix=3,3,0; $jobsOn='YYY'; $tasksOn='NNN' }
         'screen-missing' { $matrix=0,3,0; $jobsOn=$tasksOn='NNN' }
+        'screen-missing-6' { $matrix=0,6,0; $jobsOn=$tasksOn='NNN' }
         default {
             if ($screen) {
                 $matrix=0,([int]$mode.Substring(7)),0,0
@@ -205,8 +222,16 @@ foreach ($mode in $modes) {
         $logs[$role]=($lines+"[Rooms17] $role r=$($rounds+1) PASS checks=$checks token=$token") -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.25
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.26
     $faults = @{
+        'optional Wisp'='default Wisp'; 'original=0 panels=10'='original=2 panels=10'
+        'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
+        'kitchen wall 39'='kitchen wall 42'; 'original kitchen rack'='moved kitchen rack'
+        'PANTRY_CHEF gates=2'='PANTRY_CHEF gates=0'; 'steps=310'='steps=2'; 'span=40'='span=240'
+        'distance=14440'='distance=12000'; 'peak=54'='peak=240'; 'z=-9600'='z=-9450'; 'z=-9598'='z=-9900'
+        'PANTRY_EXIT side=kitchen'='PANTRY_EXIT side=pantry'; 'PANTRY_WALK side=pantry'='PANTRY_WALK side=kitchen'
+        'at=-495,126'='at=-610,126'; 'at=-851,11'='at=-380,11'; 'distance=4745'='distance=50'
+        'code=15'='code=9'; 'code=16'='code=15'
         'SCREEN_CONFIG local=absent'='SCREEN_CONFIG local=0'; 'default=0'='default=2'
         'SCREEN_CONFIG local=1'='SCREEN_CONFIG local=0'; 'SCREEN_OFFER code=9'='SCREEN_OFFER code=4'
         'seed=203'='seed=201'; 'SCREEN_SHAPE code=9'='SCREEN_SHAPE code=0'
@@ -231,7 +256,7 @@ foreach ($mode in $modes) {
         '201/None/None'='201/Chef/Listen'; '202/None/None'='202/Scout/Listen'; 'seed=200'='seed=201'
         'built=2'='built=1'; 'spot=-1'='spot=0'; ' COMBO_END at=-360'=' COMBO_END at=-470'
         'tasks=True'='tasks=False'; 'roles=True'='roles=False'; 'mode=2 request=0'='mode=1 request=0'
-        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v25'='advanced.v0'
+        'bell=0/100/-143'='bell=0/100/-978'; 'advanced.v26'='advanced.v0'
         'rooms.7.'='rooms.6.'; 'control blocked'='control enabled'; 'COMBO_ACTOR'='NO_ACTOR'; 'COMBO_RETURN'='NO_RETURN'
         'threshold=0'='threshold=3'; 'COMBO_OFFER'='NO_OFFER'; 'goals=4'='goals=2'; 'tv=26'='tv=25'; 'epoch=0'='epoch=1'
         'rings=10'='rings=11'; 'COMBO_SCORE'='BAD_SCORE'; 'steps=720'='steps=1'; 'peak=0.0200'='peak=0.3700'; 'distance=15.173'='distance=1.000'
@@ -244,7 +269,7 @@ foreach ($mode in $modes) {
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             $failed=$false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.26 }
             catch { $failed=$true; $rejected++ }
             if (!$failed) {throw "Accepted invalid $mode $role record for $($fault.Key)"}
         }
@@ -258,7 +283,7 @@ foreach ($mode in $modes) {
             foreach ($bad in $badRecords) {
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
                 $failed = $false
-                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
+                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.26 }
                 catch { $failed = $true; $rejected++ }
                 if (!$failed) { throw "Accepted duplicate or misplaced action for $mode $role." }
             }
@@ -267,14 +292,15 @@ foreach ($mode in $modes) {
     }
     if ($mode -ceq 'advanced-conflict') {
         # Two matching logs may still describe an obsolete style or a disabled replacement.
-        foreach ($fault in @{'202/Scout/Listen'='202/Scout/Bowler'; 'cards=1,2,3,4,5'='cards=1004,2,3,4,5'}.GetEnumerator()) {
+        foreach ($fault in @{'202/Scout/Listen'='202/Scout/Bowler'; 'cards=1,2,3,4,5'='cards=1004,2,3,4,5'
+            'cards=1,2,3,4,5 bell='='cards=1005,2,3,4,5 bell='}.GetEnumerator()) {
             foreach ($role in 'host','one') {
                 $bad = $logs[$role].Replace($fault.Key, $fault.Value)
                 if ($bad -ceq $logs[$role]) { throw "Missing sample for $($fault.Key)" }
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             }
             $failed = $false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.25 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.26 }
             catch { $failed = $true; $rejected++ }
             if (!$failed) { throw "Accepted two matching invalid logs for $($fault.Key)" }
         }

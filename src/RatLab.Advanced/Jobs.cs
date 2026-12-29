@@ -279,6 +279,19 @@ internal static class Jobs
         Grips.Remove(id);
     }
 
+    // 非重复职业已有人抽到时，百变鼠的牌组中不会有这一招。每次发帧重新核对当前身体。
+    private static ulong WispActor(double now)
+    {
+        foreach (var pair in _assigned)
+        {
+            if (pair.Value != Job.Wisp || (_deck != null && pair.Key == _wildcard && now >= _rotationAt))
+                continue;
+            if (Round.ControlledPlayer(pair.Key) is RatController rat)
+                return rat.NetworkObjectId + 1;
+        }
+        return 0;
+    }
+
     public static Frame State(PlayerController player)
     {
         if (_assigned == null)
@@ -298,6 +311,7 @@ internal static class Jobs
         if (player is ChefController)
         {
             result.Job = Job.Chef;
+            result.WispActorPlusOne = WispActor(player.NetworkManager.ServerTime.Time);
             result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, player.NetworkManager.ServerTime.Time));
             result.EscapeLock = EscapeLock;
         }

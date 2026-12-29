@@ -39,7 +39,7 @@ public class CooldownsTests
 
                 double wait = id switch
                 {
-                    "glider" or "cloak" or "trap" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
+                    "glider" or "wisp" or "cloak" or "trap" or "poison" => 0, // 受体力、形态或现场道具限制，没有固定冷却。
                     "scout" => WaitAfterDepletion(Reservoir.Scout()),
                     "medium" => WaitAfterDepletion(Reservoir.Spirit()),
                     "mole" => new ChefCooldown(rats).Duration,

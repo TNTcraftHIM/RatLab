@@ -44,6 +44,7 @@ internal static class LocalView
             _receivedAt = 0;
             Tuning.Current = Tuning.Defaults;
             ResetCloak();
+            WispVisual.Reset();
             Puppet.Release();
             PuppetLook.Reset();
             NativeHud.Reset();
@@ -67,6 +68,9 @@ internal static class LocalView
         bool newActor = _state.Actor != frame.Actor;
         if (newRound || newActor)
             NativeHud.Reset();
+        // 百变鼠换成欺诈师后，同帧的分身可能在 Draw 前复制鼠身材质。
+        if (newRound || newActor || _state.WispActorPlusOne != frame.WispActorPlusOne)
+            WispVisual.Reset();
         if (newRound || _state.CloakActor != frame.CloakActor ||
             (_state.Cloak != CloakPhase.None && frame.Cloak == CloakPhase.None))
             ResetCloak();
@@ -213,6 +217,7 @@ internal static class LocalView
         if (!InMatch)
         {
             ResetCloak();
+            WispVisual.Reset();
             if (!Plugin.Active)
                 Puppet.Release();
             PuppetLook.Reset();
@@ -238,6 +243,7 @@ internal static class LocalView
         }
 
         var actor = game.GetControlledPlayerController();
+        WispVisual.Apply(actor as ChefController, _state);
         if (_state.Phase == Phase.Match)
         {
             Hunt.Draw(actor as ChefController, _state);

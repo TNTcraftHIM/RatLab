@@ -313,10 +313,11 @@ internal static partial class Scenarios
                 Game.CurrentGameState.Subscribers == 1 && Fighter.HeldByVar.Subscribers == 1,
                 "one live struggle and session remain after repeated manager replacements and direct restarts");
             new Mousetrap().Hit(Scout);
+            Tick(Time.time + .5f);
             Scout.RatStateVar.Value = RatController.RatState.Normal;
             Scout.Revive.StartInteract(Runner);
             Scout.Revive.Advance(.5f);
-            Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "处理夹伤",
+            Require(Scout.Revive.IsTimingVar.Value && Scout.Revive.GetText(Runner) == "治疗队友",
                 "unload while a teammate is helping an awake rat");
         }
         Invoke(_advanced, "OnDestroy");
@@ -536,6 +537,10 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Buttons.Contains("上一页") && UiProbe.Buttons.Contains("Sample 9") &&
                 !UiProbe.Buttons.Contains("Sample 0"), "other module pages are reachable");
+            Require(Draw("上一页") && UiProbe.Buttons.Contains("Sample 9") && !UiProbe.Buttons.Contains("下一页"),
+                "the last module page keeps its own navigation for the entire click frame");
+            Require(Draw("下一页") && UiProbe.Buttons.Contains("Sample 0") && !UiProbe.Buttons.Contains("上一页"),
+                "the first module page takes over on the next frame");
             OpenPage("Sample 9");
             OpenPage("Page 9");
             Require(UiProbe.Notes.Contains("Moon") && Draw("Sky+") && style == 2 && UiProbe.Notes.Contains("Stars") &&

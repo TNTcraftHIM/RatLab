@@ -51,15 +51,16 @@ internal sealed class HostOptions
     private readonly ConfigEntry<int> _slots, _goalLockSeconds;
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
-    private readonly Option _ovens, _toilets, _doors, _candles;
+    private readonly Option _priority, _ovens, _toilets, _doors, _candles, _pour;
     private readonly Option _puzzles, _cables, _bottle, _sum;
+    private readonly Option _poisonAlarm;
     private readonly Option _all, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
         _skills = new SkillOptions(config);
         _rats = JobDraw.Roles.ToDictionary(job => job,
-            job => new Option(config, "Rats", job.ToString(), Words.JobKey(job),
+            job => new Option(config, "Rats", job.ToString(), Words.JobKey(job), initial: JobDraw.EnabledByDefault(job),
                 detail: p => _skills.Rat(p, job), labels: Words.Names));
         _chefs = JobDraw.Styles.ToDictionary(style => style,
             style => new Option(config, "Chef", style.ToString(), Words.StyleKey(style),
@@ -78,11 +79,14 @@ internal sealed class HostOptions
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
             new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
         _expandedGoals = new Option(config, "Match", "ExpandedGoals", "host.expanded-goals", detail: GoalChoices);
+        _priority = new Option(config, "Match", "GoalPriority", "pool.priority", false);
         _ovens = new Option(config, "Match", "GoalOvens", "pool.ovens");
         _toilets = new Option(config, "Match", "GoalToilets", "pool.toilets");
         _doors = new Option(config, "Match", "GoalDoors", "pool.doors");
         _candles = new Option(config, "Match", "GoalCandles", "pool.candles", false);
+        _pour = new Option(config, "Match", "GoalPour", "pool.pour", false);
         _traps = new Option(config, "Match", "Traps", "host.traps");
+        _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _puzzles = new Option(config, "Match", "Puzzles", "host.puzzles");
         _cables = new Option(config, "Match", "ShuffleCables", "host.cables", false);
         _bottle = new Option(config, "Match", "BottleWeight", "host.bottle", false);
@@ -105,12 +109,15 @@ internal sealed class HostOptions
     private int LockDuration => Math.Min(MaxGoalLockSeconds, Math.Max(1, _goalLockSeconds.Value));
     public int GoalLockSeconds => Tasks && _goalLock.Enabled ? LockDuration : 0;
     public bool ExpandedGoals => Tasks && _expandedGoals.Enabled;
+    public bool GoalPriority => ExpandedGoals && _priority.Enabled;
     public GoalPool AllowedGoals => !ExpandedGoals ? GoalPool.None :
         (_ovens.Enabled ? GoalPool.Ovens : GoalPool.None) |
         (_toilets.Enabled ? GoalPool.Toilets : GoalPool.None) |
         (_doors.Enabled ? GoalPool.Doors : GoalPool.None) |
-        (_candles.Enabled ? GoalPool.Candles : GoalPool.None);
+        (_candles.Enabled ? GoalPool.Candles : GoalPool.None) |
+        (_pour.Enabled ? GoalPool.Pour : GoalPool.None);
     public bool TrapsEnabled => Requested && _traps.Enabled;
+    public bool PoisonAlarmEnabled => Requested && _poisonAlarm.Enabled;
     public bool PuzzleVariants => Tasks && _puzzles.Enabled;
     internal TaskFeatures Features => !Tasks ? TaskFeatures.None :
         (_cables.Enabled ? TaskFeatures.Cables : TaskFeatures.None) |
@@ -153,6 +160,9 @@ internal sealed class HostOptions
         panel.Page(Text, "page.common", Common);
         _traps.Draw(panel, reset);
         panel.Note(Text.Label("map.traps", SnareRules.Distance));
+        panel.Note(Text.Label("map.heal"));
+        _poisonAlarm.Draw(panel, reset);
+        panel.Note(Text.Label("map.poison-alarm"));
         _skills.BalanceUpdate(panel);
     }
 
@@ -248,6 +258,8 @@ internal sealed class HostOptions
     {
         bool reset = panel.Button(Text["page.reset"]);
         panel.Note(Text.Label("pool.draw"));
+        _priority.Draw(panel, reset);
+        panel.Note(Text.Label("pool.priority-note"));
         _ovens.Draw(panel, reset);
         panel.Note(Text.Label("pool.ovens-note"));
         _toilets.Draw(panel, reset);
@@ -256,13 +268,15 @@ internal sealed class HostOptions
         panel.Note(Text.Label("pool.doors-note", TaskProgress.DoorSeconds));
         _candles.Draw(panel, reset);
         panel.Note(Text.Label("pool.candles-note"));
+        _pour.Draw(panel, reset);
+        panel.Note(Text.Label("pool.pour-note", MeteredPour.MinMarks, MeteredPour.MaxMarks, MeteredPour.SipMarks));
         panel.Note(GoalSummary);
     }
 
     private Caption GoalSummary => !Tasks ? Text.Label("tasks.off") : !ExpandedGoals ? Text.Label("pool.off") :
         AllowedGoals == GoalPool.None ? Text.Label("pool.empty") :
         Text.Label("map.goals", (_ovens.Enabled ? 1 : 0) + (_toilets.Enabled ? 1 : 0) +
-            (_doors.Enabled ? 1 : 0) + (_candles.Enabled ? 1 : 0));
+            (_doors.Enabled ? 1 : 0) + (_candles.Enabled ? 1 : 0) + (_pour.Enabled ? 1 : 0));
 
     private void TaskRules(Panel panel)
     {

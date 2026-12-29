@@ -71,7 +71,7 @@ public sealed partial class PairProbe
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
-        Require("v25 frame 230 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v25" &&
+        Require("v26 frame 230 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v26" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 230 && Marshal.SizeOf(tuning) == 38 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -81,11 +81,11 @@ public sealed partial class PairProbe
             Offset("MoleOwnerPlusOne") == 208 && Offset("HuntUntil") == 216 && Offset("HuntTier") == 224 &&
             Offset("TrapMeters") == 225 && Offset("Features") == 229 && Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
             Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte));
-        Require("v25 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v26 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v25 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v26 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }

@@ -69,28 +69,14 @@ internal static class PracticeHud
         _ => ""
     };
 
-    private static void Fit(TextMeshProUGUI label)
-    {
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMin = 15;
-        label.fontSizeMax = label.fontSize;
-        label.enableAutoSizing = true;
-    }
-
     // TMP 的描边材质实例可能仍引用上一种语言的字形图集。换语言时只重建这三行。
     private static void BuildPrompts()
     {
         TextMeshProUGUI Line(TextMeshProUGUI old, string name, int y, int width, int height, int size, Color color)
         {
-            if (old)
-            {
-                HudArt.Visible(old, false);
-                Object.Destroy(old.gameObject);
-            }
+            HudArt.DestroyOwned(old);
             var rect = HudArt.Rect(_root, name, HudArt.Left, 6, y, width, height);
-            var label = HudArt.Label(rect, size, color, TextAlignmentOptions.Left, true);
-            Fit(label);
-            return label;
+            return HudArt.SingleLine(rect, size, 15, color, outlined: true);
         }
 
         _instruction = Line(_instruction, "Goal", -61, 684, 48, 30, Color.white);
@@ -104,9 +90,8 @@ internal static class PracticeHud
         _banner = HudArt.Rect(_root, "Course", HudArt.Left, 0, 0, 340, 60);
         _banner.localRotation = Quaternion.Euler(0, 0, 1.8f);
         HudArt.Ribbon(screen, _banner, HudArt.Gold);
-        _title = HudArt.Label(HudArt.Rect(_banner, "Title", HudArt.Mid, 0, 0, 315, 56),
-            30, HudArt.Ink, TextAlignmentOptions.Center);
-        Fit(_title);
+        _title = HudArt.SingleLine(HudArt.Rect(_banner, "Title", HudArt.Mid, 0, 0, 315, 56),
+            30, 15, HudArt.Ink, TextAlignmentOptions.Center);
         BuildPrompts();
 
         // 两栏按课程快捷键排序，给下方体力条和技能提示留空。
@@ -119,8 +104,7 @@ internal static class PracticeHud
         {
             var label = HudArt.Rect(_menu, "Course " + (i + 1), HudArt.Left,
                 26 + i / rows * 270, -14 - i % rows * pitch, 252, pitch);
-            Items[i] = HudArt.Label(label, 26, HudArt.Ink);
-            Fit(Items[i]);
+            Items[i] = HudArt.SingleLine(label, 26, 15, HudArt.Ink);
         }
         _previous = 0;
         _language = TextTable.Language;

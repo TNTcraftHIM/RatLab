@@ -29,7 +29,7 @@ public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over, RatsDead, ChefsDead, RatsCaught, RatsCompletedGoals }
 public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice, Multiple, RestRoom }
 public enum ChefMovementState { Default, Crouching, Prone }
-public enum InteractionKey { Use }
+public enum InteractionKey { Use, LeftMouseButton, RightMouseButton, Use2 }
 public enum InteractionType { Instant, Status_Automatic, Status_RequireInteraction, Status_Tap }
 public class StartScreen { }
 public class GameMessageElement
@@ -48,6 +48,8 @@ public class InteractElement : Component
 public partial class GameScreen : Component
 {
     public List<InteractElement> InteractElements = new();
+    public readonly List<Vector3> PoisonAlerts = new();
+    public void ShowAlertMessage(Vector3 worldPos) => PoisonAlerts.Add(worldPos);
     [MethodImpl(MethodImplOptions.NoInlining)]
     private string GetTextForInteractionKey(InteractionKey key, InteractionType interactionType) =>
         (interactionType == InteractionType.Status_RequireInteraction ? "Hold " : "") +
@@ -185,6 +187,8 @@ public partial class GameManager : Behaviour
 public class PlayerController : Behaviour
 {
     public V<Unity.Collections.FixedString64Bytes> UserNameVar = new(new("Player"));
+    public V<float> DrunkAmountVar = new();
+    public float TimeSinceLastDrink;
     public FakePlayer MyFakePlayer = new();
     public List<Interactable> PossibleInteractables = new();
     public int ProcessedTargets;
@@ -195,14 +199,19 @@ public class PlayerController : Behaviour
             ProcessedTargets += PossibleInteractables.Count;
     }
     public void Interact() => PerformInteractions();
-    public PickUpInteractable HeldObject;
-    public bool ControllerEnabled = true;
+    public V<NetworkBehaviourReference> HeldObjectVar = new();
+    public PickUpInteractable HeldObject
+    {
+        get => HeldObjectVar.Value.TryGet(out PickUpInteractable item) ? item : null;
+        set => HeldObjectVar.Value = value ? new(value) : default;
+    }
+    public bool ControllerEnabled => CharacterController.enabled;
     public void AlignDuringTeleport()
     {
-        ControllerEnabled = false;
+        CharacterController.enabled = false;
         if (HeldObject)
             HeldObject.HardSetPosition();
-        ControllerEnabled = true;
+        CharacterController.enabled = true;
     }
     public CharacterController CharacterController = new();
     public V<ulong> ControllingClientIdVar = new();
@@ -255,7 +264,7 @@ public partial class ChefController : PlayerController
     public bool IsHoldingItem => HeldRat != null || HeldObject;
     public PickUpInteractable HoldCheese(ulong objectId)
     {
-        HeldObject = new PickUpInteractable { NetworkObjectId = objectId };
+        HeldObject = new PickUpInteractable { NetworkObjectId = objectId, OwnerClientId = OwnerClientId };
         HeldObject.HeldByVar.Value = new(this);
         return HeldObject;
     }
@@ -277,7 +286,13 @@ public class PickUpInteractable : Interactable
     public float HoldRadius = .05f;
     public V<NetworkBehaviourReference> HeldByVar = new();
     public PlayerController HeldBy => HeldByVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public void Update()
+    {
+        if (HeldBy)
+            LastHeldBy = HeldBy;
+    }
     public int Pickups, Drops, Alignments, Sends;
+    public Vector3 DroppedFrom;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PickupServerRpc(NetworkBehaviourReference player, ulong clientId)
     {
@@ -290,8 +305,12 @@ public class PickUpInteractable : Interactable
         HeldByVar.Value = player;
         actor.HeldObject = this;
         OwnerClientId = clientId;
+        IsOwner = OwnerClientId == NetworkManager.LocalClientId;
         Pickups++;
     }
+    // Stock Drop sends the RPC. Only the host clears the links and returns network ownership.
+    public void Drop(PlayerController actor) => DropServerRpc(new(actor));
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void DropServerRpc(NetworkBehaviourReference player)
     {
@@ -301,21 +320,18 @@ public class PickUpInteractable : Interactable
             return;
         }
         player.TryGet(out PlayerController actor);
-        Drop(actor);
-        OwnerClientId = 0;
+        DroppedFrom = actor.CharacterController.transform.position;
+        HeldByVar.Value = default;
+        actor.HeldObject = null;
+        OwnerClientId = NetworkManager.ServerClientId;
+        IsOwner = OwnerClientId == NetworkManager.LocalClientId;
         Drops++;
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void HardSetPosition()
     {
-        transform.position = HeldBy.CharacterController.transform.position;
+        transform.position = HeldBy.CharacterController.transform.position + holdOffset;
         Alignments++;
-    }
-    public void Drop(PlayerController actor)
-    {
-        LastHeldBy = actor;
-        HeldByVar.Value = default;
-        actor.HeldObject = null;
     }
 }
 public class StealInteractable : PickUpInteractable, IGameGoalObject
@@ -328,6 +344,7 @@ public class RatPoison : PickUpInteractable { }
 public class RatEatable : Interactable
 {
     public float FoodAmount;
+    public V<bool> IsPoisonedVar = new();
     public PickUpInteractable PickupInteractable = new();
     public bool InstantlyEat;
     public int Meals;
@@ -374,6 +391,8 @@ public class RatController : PlayerController
     public V<float> SprintAmountVar = new(1f);
     public V<float> HungerAmountVar = new(1f);
     public V<Vector3> SyncedVelocity = new();
+    public readonly FMODUnity.EventReference FallDamageSound = new();
+    public float moveTimer;
     public Vector3 Velocity;
     public bool IsHeldByChef => HeldByVar.Value.TryGet(out ChefController cook);
     public bool caged, IsSprinting = true, IsGroundedOrClimbing = true;
@@ -385,14 +404,30 @@ public class RatController : PlayerController
     private bool wasGrounded = true;
     public int HardLandings;
     public Component EnteredObject;
-    public Component GetCurrentDeathZone() => null;
+    public DeathZone DeathZone;
+    public DeathZone GetCurrentDeathZone() => DeathZone;
     public Transform TargetFirstPersonCameraPosition => FirstPersonCameraPosition;
     public Vector3 GetItemPosition() => FirstPersonCameraPosition.position;
     public int Teleports;
+    private (Vector3 Point, Quaternion Rotation)? _delayedTeleport;
     public void MoveToCageClientRpc(Vector3 position, Quaternion rotation)
     {
-        CharacterController.transform.position = position;
+        // Collapse owner delivery on the host. Replays on the local owner include SetPositionToChef's second move.
+        if (IsOwner)
+            _delayedTeleport = (position, rotation);
+        TeleportTo(position, rotation);
         Teleports++;
+    }
+    public void UseTeleporter(TeleportTube tube)
+    {
+        var exit = tube.LinkedTeleporter.TargetTransform;
+        TeleportTo(exit.position, exit.rotation);
+    }
+    public void TeleportTo(Vector3 position, Quaternion rotation)
+    {
+        CharacterController.transform.position = position;
+        FirstPersonCameraPosition.rotation = rotation;
+        AlignDuringTeleport();
     }
     public bool IsInCage() => !IsHeldByChef && caged;
     public Component Teleport;
@@ -444,7 +479,15 @@ public class RatController : PlayerController
     public bool ControlDuringUpdate;
     public Vector3 MoveDuringStep;
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public void Update() => ControlDuringUpdate = CanControlCharacter();
+    public void Update()
+    {
+        if (IsOwner && !IsHeldByChef && _delayedTeleport is { } pending)
+        {
+            TeleportTo(pending.Point, pending.Rotation);
+            _delayedTeleport = null;
+        }
+        ControlDuringUpdate = CanControlCharacter();
+    }
 
     // A minimal unmodified sprint, regeneration and gravity step between the real Harmony patches.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -507,10 +550,11 @@ public class RatController : PlayerController
     }
     public void Grab(ChefController chef) => pickup.PickUpRatServerRpc(new(this), new(chef));
 }
-public class RatPickupInteractable : Behaviour
+public class RatPickupInteractable : Interactable
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public bool CanBeInteractedBy(PlayerController po) => po is ChefController && !Rat.IsHeldByChef;
+    public override bool CanBeInteractedBy(PlayerController po) => po is ChefController chef &&
+        (chef.HeldRat == Rat ? CanDropVar.Value : !chef.IsHoldingItem && !Rat.IsHeldByChef);
     public float timer = .5f;
     public RatController Rat;
     public V<bool> CanDropVar = new(true);
@@ -591,6 +635,7 @@ public abstract class Interactable : Behaviour
     public V<float> FillAmountVar = new();
     public V<NetworkBehaviourReference> InteractingPlayerVar = new();
     public PlayerController InteractingPlayer => InteractingPlayerVar.Value.TryGet(out PlayerController actor) ? actor : null;
+    public virtual InteractionKey InteractionKey => InteractionKey.Use;
     public virtual InteractionType InteractionType => InteractionType.Instant;
     public virtual float InteractionTime => 5;
     public virtual bool ResetOnStart => true;
@@ -606,7 +651,7 @@ public abstract class Interactable : Behaviour
         if (this is PickUpInteractable item)
         {
             if (item.HeldBy)
-                item.DropServerRpc(new(po));
+                item.Drop(po);
             else
                 item.PickupServerRpc(new(po), po.OwnerClientId);
             return;
@@ -640,6 +685,14 @@ public abstract class Interactable : Behaviour
         if (interactionTimer >= InteractionTime)
             CompleteStatusInteraction(InteractingPlayer);
     }
+}
+public class EmergencyInteractable : Interactable
+{
+    public V<bool> IsActivatedVar = new();
+    public override InteractionType InteractionType => InteractionType.Status_RequireInteraction;
+    public override float InteractionTime => 10;
+    public override bool CanBeInteractedBy(PlayerController po) =>
+        IsActivatedVar.Value ? po is ChefController : po is RatController;
 }
 public class CageDoorInteractable : Interactable
 {

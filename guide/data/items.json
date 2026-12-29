@@ -85,7 +85,7 @@
     "id": "rat_poison",
     "kind": "特殊消耗品",
     "roles": "厨师、老鼠、幽灵",
-    "detail": "每瓶 1 次。厨师持瓶对可投毒食物按住左键 3 秒。老鼠持瓶右键会中毒。",
+    "detail": "餐厅预置 1 瓶，开局另在随机物品点放 3 瓶。每瓶 1 次。厨师对食物按住左键 3 秒下药。老鼠持有仍有药液的瓶子时按右键会中毒。",
     "maps": "厨房预置 ×1、厨房随机道具池",
     "source": "RatPoison · PoisonBottle · level4#3506 / sharedassets1.assets#987"
   },
@@ -130,7 +130,7 @@
     "id": "paper",
     "kind": "任务物品",
     "roles": "老鼠",
-    "detail": "对应任务中，可手持堵马桶，也可把它丢进检测区。厨房卫生间还会随机散落厕纸。",
+    "detail": "任务揭晓后，可手持堵马桶，也可松手让纸团落入检测区。原版餐厅预置 1 团，散落区至多再生成 5 团，取决于可用落点。",
     "maps": "厨房预置 ×1、厨房散落区、大厅预置 ×2",
     "source": "PickUpInteractable · Propje · level2#182 / level4#4029 / sharedassets1.assets#1096"
   },
@@ -175,7 +175,7 @@
     "id": "gun",
     "kind": "工具",
     "roles": "厨师、老鼠、幽灵",
-    "detail": "每局 1 把，初始 1 发。仅厨师能持枪左键开火，老鼠和幽灵也能拿走藏起来。",
+    "detail": "每局 1 把，初始为空枪。厨师先找子弹装填，再按左键开火。老鼠和幽灵也能把枪拿走藏起来。",
     "maps": "厨房开局 ×1",
     "source": "PickUpInteractable · Gun · sharedassets1.assets#768"
   },

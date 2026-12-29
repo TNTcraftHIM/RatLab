@@ -15,12 +15,14 @@ internal static partial class Scenarios
         var cables = MatchOption("ShuffleCables");
         var bottle = MatchOption("BottleWeight");
         var notes = MatchOption("SafeSum");
+        var priority = MatchOption("GoalPriority");
         Require(roles.Value && tasks.Value && !cables.Value && !bottle.Value && !notes.Value,
             "task variants start disabled independently of the two master settings");
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         cables.Value = bottle.Value = notes.Value = true;
+        priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -31,7 +33,7 @@ internal static partial class Scenarios
             Draw();
             Require(Bus.Sent.Skip(before).All(m => m.Channel == TestProtocol.Lobby) && UiProbe.LocalFrame == null &&
                 Game.ChosenGoals.SequenceEqual(original.Select(goal => (int)goal)) && UiProbe.CableOrder == 0,
-                "missing, API-only and v24 peers all leave a tasks-only room completely vanilla");
+                "missing, API-only and older peers all leave a tasks-only room completely vanilla");
             CheckOriginalQuestions();
             CheckBottle(false);
         }
@@ -53,6 +55,7 @@ internal static partial class Scenarios
         CheckBottle(false);
 
         tasks.Value = true;
+        priority.Value = false;
         foreach (bool withRoles in new[] { false, true })
         {
             roles.Value = withRoles;
@@ -98,12 +101,21 @@ internal static partial class Scenarios
         }
         MatchOption("GoalLock").Value = true;
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
-        BeginServiceRound(Ovens, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
+        priority.Value = true;
+        MatchOption("GoalToilets").Value = MatchOption("GoalDoors").Value = false;
+        UnityEngine.Random.PickLast = true;
+        BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PushBottle, GameGoal.PlayTape);
+        UnityEngine.Random.PickLast = false;
+        priority.Value = false;
+        MatchOption("GoalToilets").Value = MatchOption("GoalDoors").Value = true;
+        Require(Game.GetCurrentGoals().SequenceEqual(new[] { Ovens, GameGoal.OpenSafe }),
+            "a tasks-only host prioritizes the only enabled card and keeps the native safe");
         foreach (var actor in Game.AllPlayerControllers)
         {
             var state = Last(actor);
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.All &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
+                state.WispActorPlusOne == 0 &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
@@ -136,6 +148,7 @@ internal static partial class Scenarios
         SettleService();
         SettleService();
         Require(Game.GoalCompleted(Ovens) && Game.RestaurantRatingVar.Value == 2 &&
+            Game.GoalCredits.Single() == (Ovens, Fighter.OwnerClientId) &&
             Last(Chef).GoalLockUntil > Net.ServerTime.Time && Last(Chef).GoalLockUntil == Last(Runner).GoalLockUntil,
             "the independent task scores a native star and pauses the next two objectives");
         var key = new SafeButtonInteractable { GoalParent = TaskScene.Safe };
@@ -150,6 +163,11 @@ internal static partial class Scenarios
                 Decode<Frame>(UiProbe.LocalFrame).Equals(expected),
                 "a guest with all local switches off adopts the host's exact task snapshot");
             var changed = (byte[])snapshot.Clone();
+            BitConverter.GetBytes(1UL).CopyTo(changed, 72);
+            messages.Inject(0, changed);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a task frame cannot introduce a wisp marker");
+            changed = (byte[])snapshot.Clone();
             changed[FrameBytes - 1] = 0;
             messages.Inject(0, changed);
             InputController.instance.sprint = true;
@@ -199,6 +217,11 @@ internal static partial class Scenarios
                 var tasks = (ConfigEntry<bool>)config.Items[("Match", "Tasks")];
                 Require(enabled.Value == roles && tasks.Value == (saved ?? roles),
                     "only a missing task setting inherits the imported role switch");
+                Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Match", "GoalPour")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Match", "PoisonAlarm")]).Value &&
+                    !((ConfigEntry<bool>)config.Items[("Rats", "Wisp")]).Value,
+                    "upgraded presets leave priority, pouring, bait alerts and the wisp disabled");
                 enabled.Value = !roles;
                 Require(tasks.Value == (saved ?? roles), "changing roles after binding cannot edit the imported task setting");
             }

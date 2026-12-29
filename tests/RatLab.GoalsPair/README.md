@@ -19,7 +19,7 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v25-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v26-Update.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario All -Run
 ~~~
@@ -32,13 +32,23 @@ Keep the four-plugin ZIP with `SHA256SUMS.txt`. Preparation creates and checks b
 
 `All` runs `Native` then `Expanded`, restarting the same two copies between batches. Each batch has a separate token. Both peers disable roles. Only the host enables task variants and the expanded pool. The original task sites and ritual stay put.
 
-`Native` 和 `Expanded` 均核对「两桌吹烛」关闭。`Expanded` 同时检查编号 1004 已登记，只有开启的候选能被抽中。
+`Native` 和 `Expanded` 均核对「两桌吹烛」和「别让这杯溢了」关闭。`Expanded` 同时检查编号 1004 和 1005 已登记，只有开启的候选能被抽中。每批都核对四个插件为 0.0.26，对局频道为 `ratlab.advanced.v26`，状态消息为 234 字节。
 
-Both scenarios verify that Candles at two tables is off. Expanded also checks that goal 1004 is registered while excluded from the draw.
+Both scenarios verify that candles and pouring are off. Expanded also checks that goals 1004 and 1005 are registered while excluded from the draw. Each run checks the four 0.0.26 plugins, channel `ratlab.advanced.v26` and 234-byte state messages.
+
+### 别让这杯溢了 / Pour
+
+用 `& "$p/run.ps1" -Destination $d -Scenario Pour -Run` 单独运行。沿用准备好的副本，仅房主开启这张扩展候选。探针固定原版候选顺序和抽签种子。第三张偷戒指应换成接酒，电脑仍在备用位。
+
+两局各有一厨一鼠。推落酒瓶前看不到接酒提示。第一次锁定时不能开酒头，解锁后从接酒盘瞄准中间的把手，核对鼠方按键和任务书。接酒时敲铃触发第二次锁定，核对两端同一截止时间、杯量暂停和恢复。第一局客机鼠在 85～100 格内自己关阀。第二局房主鼠接到超量后喝一口，客机厨师在绿区关阀。两局第三分都应归开阀鼠，原版放空酒桶计时与备用电脑不变。
+
+探针为角色摆位，再调用原生交互。按键提示和瞄准检查限鼠方开阀、关阀或喝酒前选中目标。厨师关阀检查距离和操作结果。断线归属用模拟检查，多头同时开、泄漏与溢出重接另有规则测试。真人走位、跨机延迟和断线重连需另验。
+
+Run `-Scenario Pour` separately. The host enables only the pouring candidate. The probe stages a bottle, a bell, a third main goal and a spare computer. It checks both lock intervals and the replicated cup level. In round one the guest rat closes the tap in range. In round two the host rat drinks from an overfilled cup and the guest chef closes the tap. Both final points must go to the rat. The probe stages positions and invokes stock interactions. It checks rat aiming and prompts, plus chef reach and the outcome of closing. It does not measure travel, real disconnections or WAN timing.
 
 ### 两桌吹烛 / Candles
 
-用 `& "$p/run.ps1" -Destination $d -Scenario Candles -Run` 单独运行。复用上述准备好的隔离副本。每局只有房主开启两桌吹烛，其他三个扩展候选关闭。第一局客机鼠从双人桌开始，第二局房主鼠从长桌开始。只在原版抽签阶段调整候选顺序和随机种子，生产代码须将第 3 项偷戒指替换为两桌吹烛，原版电脑留在第 4 个备用位。
+用 `& "$p/run.ps1" -Destination $d -Scenario Candles -Run` 单独运行。复用上述准备好的隔离副本。每局只有房主开启两桌吹烛，其他四个扩展候选关闭。第一局客机鼠从双人桌开始，第二局房主鼠从长桌开始。只在原版抽签阶段调整候选顺序和随机种子，生产代码须将第 3 项偷戒指替换为两桌吹烛，原版电脑留在第 4 个备用位。
 
 先查未揭晓时没有交互，再推落酒瓶揭晓。两次主线锁定都要保住火焰和进度。第一支之后检查同一支和同桌型重发、任务书、短清单与侦察点，再敲铃触发第二次锁定。末支走原版扣星和计分，核对完成者、三分成绩、备用任务未用、普通吹烛计数和五支法阵茶蜡未变。探针为鼠定位桌面，检查瞄准和实际按键提示后调用原版交互，另送迟到和重复请求。验证不含出生点到桌面的走法、真人对抗或公网延迟。
 
@@ -70,6 +80,10 @@ The game generates the wiring card, safe code and initial computer operands. Bot
 | --- | --- | --- |
 | 1 | 客机 / Guest | 厨房先开，双炉同时运行 → 铃铛 → 两门留缝。禁用双厕，无补纸。Kitchen microwave first, both running → bell → doors. Toilets disabled, no extra paper. |
 | 2 | 房主 / Host | 储藏室先开，双炉同时运行 → 男厕四团、女厕四团 → 换门重计。Storage microwave first, both running → four papers per toilet → new door pair. |
+
+第一局仅房主打开「扩展任务优先」。所选种子按普通抽签会把双炉放在备用位、门缝放在第三位。两端都应看到双炉排第一、门缝仍排第三、电脑留作备用。第二局关闭优先，照常抽签。客机本地预设始终关闭。
+
+Only the host enables priority in round one. With the selected seed, the ordinary draw puts the microwaves in reserve and the doors third. Both peers must see the microwaves first, the doors third and the computer back in reserve. Round two restores the ordinary draw. The guest's local preference stays off.
 
 房主核对补纸数量，两端核对任务池开关、任务书、纸团网络编号、剩余星数和计分者。任务锁暂停计时 3 秒，换门后同一对门须重新计满 8 秒。测试固定候选顺序和抽签种子，摆位后调用原版交互。覆盖范围不含真人瞄准、抽签概率和公网延迟。
 

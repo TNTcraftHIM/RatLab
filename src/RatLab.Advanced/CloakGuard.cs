@@ -15,7 +15,10 @@ internal static class CloakGuard
         if (LocalView.Cloaked(chef))
             chef.PossibleInteractables.Clear();
         else
+        {
             CageMove.OfferBody(chef);
+            TrapSnare.OfferCarryReset(chef);
+        }
     }
 
     // 客机可能在收到隐身帧之前就按下交互。真正的抓取与物权变化仍由房主拒绝。

@@ -28,7 +28,7 @@ public sealed partial class TrioProbe
         var frame = Advanced("Frame");
         int Offset(string name) => Marshal.OffsetOf(frame, name).ToInt32();
         var tuning = Advanced("Tuning");
-        Require("v25 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v25" &&
+        Require("v26 wire sizes", (string)Read(_session, "Channel") == "ratlab.advanced.v26" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && (int)Read(_session, "ReportBytes") == 32 &&
             (int)Read(_session, "ActionBytes") == 5 && (int)Read(_session, "AimedBytes") == 8 &&
             (int)Read(_session, "CastBytes") == 40 && Marshal.SizeOf(Advanced("Cast")) == 36 &&

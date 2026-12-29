@@ -5,7 +5,7 @@ param(
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$HostLog,
     [Parameter(Mandatory,ParameterSetName='LocalPair')][string]$GuestLog,
     [Parameter(Mandatory)][ValidatePattern('^pair17_[0-9a-f]{32}$')][string]$Token,
-    [string]$PluginVersion='0.0.25'
+    [string]$PluginVersion='0.0.26'
 )
 $ErrorActionPreference='Stop'
 if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
@@ -20,11 +20,11 @@ if ($PSCmdlet.ParameterSetName -eq 'LocalPair') {
 }
 $meta = Get-Content -LiteralPath "$Destination/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 $fixture = Get-Content -LiteralPath "$Destination/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-if ($PluginVersion -cne '0.0.25' -or $meta.pluginVersion -cne $PluginVersion -or
-    $meta.package -cnotin 'RatLab-v25.zip','RatLab-v25-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
-    $fixture.scope -cne 'Expanded25' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
+if ($PluginVersion -cne '0.0.26' -or $meta.pluginVersion -cne $PluginVersion -or
+    $meta.package -cnotin 'RatLab-v26.zip','RatLab-v26-Update.zip' -or $meta.sha256 -notmatch '^[a-f0-9]{64}$' -or
+    $fixture.scope -cne 'Expanded26' -or $fixture.probe -notmatch '^[a-f0-9]{64}$' -or
     $fixture.probe -cne $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -or
-    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded25' -or
+    (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'Expanded26' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {
     throw 'Invalid or aborted goals pair.'
 }
@@ -50,15 +50,17 @@ function Test-GoalInput([string]$Station, [string[]]$Ids) {
 }
 $native = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Native$' -Quiet)
 $candles = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Candles$' -Quiet)
+$pour = [bool](Select-String -LiteralPath $HostLog -Pattern ' r=0 scenario=Pour$' -Quiet)
 if ($native) { . "$PSScriptRoot/Check-NativeEvidence.ps1" }
 if ($candles) { . "$PSScriptRoot/Check-CandleEvidence.ps1" }
+if ($pour) { . "$PSScriptRoot/Check-PourEvidence.ps1" }
 foreach ($role in 'host','one') {
     if (Test-Path -LiteralPath "$Destination/$role/.trio-no-profile") { throw "$role escaped profile isolation." }
     $path=if ($role -eq 'host') { $HostLog } else { $GuestLog }
     $log=Get-Content -LiteralPath $path -Encoding utf8
-    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded25\].* FAIL |No goal object found for goal')
+    $bad=@($log -match 'Exception:|\[Error\s*:|\[Fatal\s*:|Send error on connection|Assertion failed|Failed to load plugin|\[Expanded26\].* FAIL |No goal object found for goal')
     if ($bad.Count) { throw "$role errors $($bad | Select-Object -First 3)" }
-    $events=@($log | Where-Object { $_ -cmatch '\[Expanded25\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded25\] ','' })
+    $events=@($log | Where-Object { $_ -cmatch '\[Expanded26\]' } | ForEach-Object { $_ -creplace '^.*?\[Expanded26\] ','' })
     $end = if ($native) { 4 } else { 3 }
     if (@($events -cnotmatch "^$role r=[0-$end] ").Count) { throw "Wrong peer or round in $role" }
     $round=0
@@ -67,8 +69,12 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK silent, local transport, isolated profile$'
     $null=Get-ExpandedRecord '^OK runtime plugin set and protocol$'
     $null=Get-ExpandedRecord '^OK host task settings only, roles disabled on both peers$'
-    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.25 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
-    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles)$')
+    Compare-ExpandedRecord modules (Get-ExpandedRecord '^version=0\.0\.26 modules=[0-9a-f]{32}(?:,[0-9a-f]{32}){3}$')
+    Compare-ExpandedRecord scenario (Get-ExpandedRecord '^scenario=(Native|Expanded|Candles|Pour)$')
+    if ($pour) {
+        Test-PourRecords
+        continue
+    }
     if ($candles) {
         Test-CandleRecords
         continue
@@ -96,12 +102,17 @@ foreach ($role in 'host','one') {
         $devices=($Matches.body.Split('|')[-1]).Split(',')
         if (@($devices | Select-Object -Unique).Count -ne 8) { throw 'Reused station id.' }
         $pool=if ($round -eq 1) {5} else {7}
+        $priority=if ($round -eq 1) {1} else {0}
+        $null=Get-ExpandedRecord '^OK only the host edits the opening priority$'
+        if ($role -eq 'host' -and $priority) {
+            $null=Get-ExpandedRecord '^PRIORITY ordinary=3,2 choice=0 slot=0$'
+        } elseif (@($rows -cmatch '^PRIORITY ').Count) { throw 'Unexpected priority draw.' }
         $active=if ($round -eq 1) {'5,4,0,2,3,7,5'} else {'7'}
         $options=@($rows -cmatch '^POOL ')
         $masks=$active.Split(',')
         if ($options.Count -ne $masks.Count) { throw 'Wrong number of selections.' }
         for ($i=0; $i -lt $masks.Count; $i++) {
-            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=3") { throw 'Unexpected lobby selection.' }
+            if ($options[$i] -cne "POOL step=$($i+1) enabled=$($masks[$i]) lock=3 priority=$priority") { throw 'Unexpected lobby selection.' }
         }
         $supply=Get-ExpandedRecord "^SUPPLY pool=$pool selected=\d+ ids="
         Compare-ExpandedRecord paperStock $supply
@@ -250,5 +261,6 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
 if ($candles) { Write-Host "Verified candle tasks token=$Token, both orders, four locks and six native scores." }
+elseif ($pour) { Write-Host "Verified pouring token=$Token, rat and chef closes, one rescue, four locks and six native scores." }
 elseif ($native) { Write-Host "Verified native tasks token=$Token, two enhanced rounds, stock control and six awards." }
-else { Write-Host "Verified Expanded25 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }
+else { Write-Host "Verified Expanded26 token=$Token, 2 rounds, 3 custom goal types, 8 paper IDs, 2 timed holds and 6 native scores." }

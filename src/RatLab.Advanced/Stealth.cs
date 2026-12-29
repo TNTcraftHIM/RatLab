@@ -50,7 +50,6 @@ internal static class Stealth
         if (state.Job != Job.Chef || _clock == null || _clock.Actor != state.Actor)
             return;
         double now = GameManager.instance.NetworkManager.ServerTime.Time;
-        state.HiddenActor = _clock.HiddenUntil > 0 ? state.Actor : 0;
         state.HiddenUntil = _clock.HiddenUntil;
         state.BreathWait = _clock.Remaining(now);
         state.BreathCharge = _clock.Charge(now);

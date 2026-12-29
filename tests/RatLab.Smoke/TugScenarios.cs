@@ -1,5 +1,7 @@
 using System.Linq;
+using System.Reflection;
 using RatLab.Advanced;
+using Unity.Netcode;
 using UnityEngine;
 
 internal static partial class Scenarios
@@ -445,17 +447,35 @@ internal static partial class Scenarios
         SeatPlayers(3, 3);
         StartRound(Time.time + 1, new[] { Job.None, Job.Magician, Job.None }, ChefStyle.Listen);
         Fighter.Grab(Chef);
+        var preview = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Swap")
+            .GetMethod("CanSwapHeld", BindingFlags.Static | BindingFlags.NonPublic);
+        bool CanSwap() => (bool)preview.Invoke(null, new object[] { Fighter });
+        Require(!CanSwap(), "a held magician has no swap prompt while the rats coincide");
         before = Bus.Sent.Count;
         Fighter.TauntServerRpc();
         Require(Last(Fighter).Struggle == 1 && Last(Fighter).Wait == 0 && Effects(before, EffectKind.NoSwap).Length == 0 &&
             Fighter.HungerAmountVar.Value == 1, "no swap destination falls through to a tug without a failure notice or cost");
         Runner.CharacterController.transform.position = new Vector3(2);
+        var cargo = CarryForMove(Runner, 4720);
+        Runner.pickup.IsSpawned = false;
+        Require(!CanSwap(), "a missing replacement grip cannot offer a held swap");
+        Runner.pickup.IsSpawned = true;
+        Require(CanSwap() && CanSwap() && Runner.HeldObject == cargo && cargo.Drops == 0 &&
+            Last(Fighter).Struggle == 1 && Fighter.HungerAmountVar.Value == 1,
+            "repeated held-swap previews accept a carrying teammate without dropping the item or spending the press");
+        bool emptyAtCapture = false;
+        void CheckGrip(NetworkBehaviourReference beforeGrip, NetworkBehaviourReference afterGrip) =>
+            emptyAtCapture = Runner.IsHeldByChef && !Runner.HeldObject;
+        Runner.HeldByVar.OnValueChanged += CheckGrip;
         Tick(Time.time + .125f);
         Fighter.TauntServerRpc();
+        Runner.HeldByVar.OnValueChanged -= CheckGrip;
         Require(Chef.HeldRat == Runner && !Fighter.IsHeldByChef && Last(Fighter).Struggle == 0 &&
             Last(Fighter).Wait == 20 && Almost(Fighter.HungerAmountVar.Value, .85f) &&
             Effects(before, EffectKind.Tug).Length == 0 && Effects(before, EffectKind.Swapping).Length == 1,
             "a valid swap takes priority even on the second press and clears the previous passenger's progress");
+        Require(emptyAtCapture, "the replacement releases cargo before the chef receives the passenger");
+        RequireLeftBehind(cargo, Runner, new Vector3(2));
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         Fighter.Grab(Chef);
         Tick(Time.time + .125f);

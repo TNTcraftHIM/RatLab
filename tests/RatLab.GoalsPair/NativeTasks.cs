@@ -85,7 +85,7 @@ public sealed partial class TrioProbe
                 data.Contains("F\tratlab.advanced/host.tasks/host.goals\t随机任务点\t0") &&
                 data.Contains("B\t随机复活法阵\t0") && data.Contains("B\t任务锁定\t0") &&
                 data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
-                data.Contains("B\t两桌吹烛\t0") &&
+                data.Contains("B\t两桌吹烛\t0") && data.Contains("B\t别让这杯溢了\t0") &&
                 new[] { "电脑题型混排", "咬线换位", "酒瓶重量变化", "保险箱缺位提示", "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝" }
                     .All(name => data.Contains("B\t" + name + "\t1"));
         }

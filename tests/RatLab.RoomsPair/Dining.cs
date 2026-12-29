@@ -10,13 +10,13 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private const string DividerName = "RatLab · Dining screen";
-    private static bool ScreenCase => _scenario is "screen-1" or "screen-2" or "screen-3" or "screen-4" or "screen-5" or "screen-missing";
-    private static int ScreenRoom => _round == 2 ? (_missing ? 3 : _scenario[^1] - '0') : 0;
+    private static bool ScreenCase => _scenario is "screen-1" or "screen-2" or "screen-3" or "screen-4" or "screen-5" or
+        "screen-6" or "screen-missing" or "screen-missing-6";
+    private static int ScreenRoom => _round == 2 ? (_scenario == "screen-missing" ? 3 : _scenario[^1] - '0') : 0;
     private static int ScreenChoice => _round == ComboRounds ? 0 : _round == 1 ? 2 : _round == 2 ? 3 : 1;
     private static bool ScreenActive => ScreenCase && !_missing && ScreenChoice != 0;
     private static int _screenSeed;
     private static float _screenX, _screenCross;
-    private static bool _screenWalk;
 
     // 只读当前 HUD 的真实消息对象，不主动调用 Panel.Notify，不修改计时或得分。
     private static void ObserveDiningHud(string stage)
@@ -66,7 +66,7 @@ public sealed partial class TrioProbe
 
     private static void CheckScreenOffer(object sync, LevelTheme theme)
     {
-        int offer = ScreenChoice == 0 ? 0 : 9 + ScreenRoom;
+        int offer = ScreenChoice == 0 ? 0 : PassageCode(ScreenRoom, true);
         if (offer == 0)
             Require(sync == null, "disabled dining screen has no offer");
         else
@@ -95,7 +95,7 @@ public sealed partial class TrioProbe
         var sink = UnityEngine.Object.FindObjectsByType<SinkOverflow>(FindObjectsSortMode.None)
             .Single(s => s.GameGoal == GameGoal.OverflowSinkKitchen);
         Require(AdvancedEpoch == 0 && Placement == 0 && cards.Length == 5 && cards.Distinct().Count() == 5 &&
-            cards.All(goal => (int)goal is not (>= 1001 and <= 1004)) &&
+            cards.All(goal => (int)goal is not (>= 1001 and <= 1005)) &&
             Game.GetCurrentGoals().SequenceEqual(cards.Take(2)) && plans.Select(p => p.MyGoal).SequenceEqual(cards) &&
             sink.IsSpawned && Vector3.Distance(sink.transform.position, NativeSink) < .012f,
             "native listed cards, active pair and kitchen sink unchanged");
@@ -176,20 +176,7 @@ public sealed partial class TrioProbe
         yield return Gate("screen-start");
         if (!IsChef)
         {
-            _comboPath = new[] { from, to };
-            _arrived = false;
-            _leg = 1;
-            _crossings = _samples = 0;
-            _walkError = null;
-            _walkInput = Vector2.zero;
-            _distance = _peak = _screenCross = 0;
-            _previous = Rat.CharacterController.bounds.center;
-            _low = _high = Rat.CharacterController.bounds.min.y;
-            _screenWalk = _driving = true;
-            yield return Until("native dining walk", () => !_driving, 12);
-            _screenWalk = false;
-            if (_walkError != null)
-                throw new InvalidOperationException(_walkError);
+            yield return DrivePassage(Lane.Dining, 12, from, to);
             Require(_arrived && _crossings == 1 && _samples >= 35 && _distance > 1f &&
                 _peak < .16f && _high - _low < .12f, "mouse walked through the dining opening without a position reset");
             Log($"SCREEN_WALK x={Mathf.RoundToInt(_screenCross * 1000)} steps={_samples} " +

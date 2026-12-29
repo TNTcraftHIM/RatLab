@@ -1,4 +1,5 @@
 using RatLab.API;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace RatLab.Advanced;
@@ -20,6 +21,36 @@ internal static class RatStatus
         if (includeProjection && rat == Projection.Body)
             return rat.NetworkManager.ConnectedClients.ContainsKey(rat.OwnerClientId);
         return Round.ControlledPlayer(Plugin.Seat(rat)) == rat;
+    }
+
+    // 原版交付有时只销毁物品，手中引用仍留着旧编号。按 HeldObject 解析到的实物核对。
+    internal static bool CanDropForMove(RatController rat)
+    {
+        var item = rat.HeldObject;
+        return rat.IsServer && (!item || (item.IsSpawned && item.IsServer &&
+            item.HeldBy == rat && item.OwnerClientId == rat.OwnerClientId));
+    }
+
+    // 两边都通过才松口。房主的原版 Drop 同步解绑、消除速度并收回物权。
+    internal static bool DropForMove(RatController rat, RatController other = null)
+    {
+        if (!CanDropForMove(rat) || (other && !CanDropForMove(other)))
+            return false;
+        return Drop(rat) && (!other || Drop(other));
+
+        static bool Drop(RatController holder)
+        {
+            var item = holder.HeldObject;
+            if (!item)
+                return true;
+            item.Drop(holder);
+            if (holder.HeldObject || item.HeldBy || item.OwnerClientId != NetworkManager.ServerClientId)
+                return false;
+            // 魔术师能在进食中换位。原版读满时不会再核对食物是否还在嘴里。
+            if (item.TryGetComponent<RatEatable>(out var food) && food.IsTimingVar.Value && food.InteractingPlayer == holder)
+                food.StopInteract(holder);
+            return true;
+        }
     }
 
     // 交互候选只在各自本机更新。房主从机关上核对谁正在长按读条。

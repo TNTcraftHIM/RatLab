@@ -91,7 +91,8 @@ public sealed class Plugin : BaseUnityPlugin
         void PrepareTasks()
         {
             if (ready && _settings.ExpandedGoals)
-                ServiceTask.Draw(game, _settings.AllowedGoals);
+                ServiceTask.Draw(game, _settings.AllowedGoals |
+                    (_settings.GoalPriority ? GoalPool.Priority : GoalPool.None));
         }
         if (!roles)
         {
@@ -104,6 +105,7 @@ public sealed class Plugin : BaseUnityPlugin
         MovingCage = _settings.MovingCage;
         BreathEnabled = _settings.Breath;
         TrapsEnabled = _settings.TrapsEnabled;
+        PoisonAlarm.Reset(_settings.PoisonAlarmEnabled);
         WatchTenths = _settings.WatchTenths;
         Capture.GuardThisRound();
         var rats = new List<ulong>();
@@ -127,6 +129,7 @@ public sealed class Plugin : BaseUnityPlugin
     internal static void Exit()
     {
         Jobs.End();
+        PoisonAlarm.Reset();
         MovingCage = BreathEnabled = TrapsEnabled = PuzzleVariants = false;
         GoalLockSeconds = 0;
         WatchTenths = Sentry.DefaultWatchTenths;

@@ -22,7 +22,7 @@ public class SessionTests : IDisposable
         TrapMeters = -1,
         Tuning = Tuning.Defaults,
         Layout = 3078,
-        TaskProgress = TaskProgress.Pack(2, 14, 80),
+        TaskProgress = TaskProgress.Pack(2, 14, 80, 117),
         GoalLockUntil = 121.5
     };
     private static MoleView Camera => new()
@@ -189,14 +189,15 @@ public class SessionTests : IDisposable
             Tasks with { Wait = 1 }, Tasks with { GripLock = 1 }, Tasks with { Cooldown = 1 },
             Tasks with { Cue = Cue.Heard }, Tasks with { Sequence = 1 }, Tasks with { X = 1 },
             Tasks with { Y = 1 }, Tasks with { Z = 1 }, Tasks with { CueUntil = 1 },
-            Tasks with { HiddenActor = 7 }, Tasks with { HiddenUntil = 2 }, Tasks with { BreathCharge = 1 },
+            Tasks with { WispActorPlusOne = 7 }, Tasks with { HiddenUntil = 2 }, Tasks with { BreathCharge = 1 },
             Tasks with { Energy = 1 }, Tasks with { Struggle = 1 }, Tasks with { MoveWait = 1 },
             Tasks with { CageSite = 1 }, Tasks with { CloakActor = 7 }, Tasks with { CloakAt = 1 },
             Tasks with { Cloak = CloakPhase.Hidden }, Tasks with { RotationAt = 1 }, Tasks with { CarryBoost = 10 },
             Tasks with { PuppetActor = 7 }, Tasks with { PuppetShell = 7 }, Tasks with { MoleOwnerPlusOne = 8 },
             Tasks with { HuntUntil = 1 }, Tasks with { HuntTier = 1 }, Tasks with { Tuning = Tuning.Defaults with { FighterTugs = 18 } },
             Tasks with { GoalLockUntil = double.NaN }, Tasks with { GoalLockUntil = -1 },
-            Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { Features = (TaskFeatures)8 }
+            Tasks with { Layout = 3079 }, Tasks with { TaskProgress = 5 }, Tasks with { TaskProgress = 118 << 24 },
+            Tasks with { Features = (TaskFeatures)8 }, Tasks with { Features = (TaskFeatures)16 }
         };
         foreach (var frame in invalid)
         {
@@ -406,8 +407,6 @@ public class SessionTests : IDisposable
             Y = .2f,
             Z = 6f,
             CueUntil = 41.25,
-            HiddenActor = 63,
-            HiddenUntil = 43.75,
             BreathWait = 12.5f,
             BreathCharge = .75f,
             Energy = .625f,
@@ -797,6 +796,7 @@ public class SessionTests : IDisposable
     [InlineData((int)Job.Magician, 1)]
     [InlineData((int)Job.Puppeteer, 1)]
     [InlineData((int)Job.Mole, 1)]
+    [InlineData((int)Job.Wisp, 1)]
     public void OnlyReadyFightersCanCarryStruggleAcrossPairs(int code, int maximum)
     {
         uint epoch = StartHostRound();
@@ -914,7 +914,45 @@ public class SessionTests : IDisposable
     }
 
     [Fact]
-    public void ThreeIndependentTaskStatesUseTheSameFourByteSlot()
+    public void OnlyTheChefReceivesTheWispBodyAndBreathingStillUsesTheChefsOwnBody()
+    {
+        StartHostRound();
+        var chef = Match with { Job = Job.Chef, HiddenUntil = 43.75, WispActorPlusOne = 1 };
+        var wisp = Match with { Job = Job.Wisp, Actor = 0 };
+        var states = new[]
+        {
+            chef,
+            chef with { WispActorPlusOne = 0 },
+            chef with { WispActorPlusOne = (1ul << 48) + 7, HiddenUntil = 0 },
+            wisp
+        };
+        foreach (var state in states)
+        {
+            Session.Send(0, state);
+            Session.Send(7, state);
+        }
+        Assert.Equal(states, LocalView.Received);
+        LocalView.Received.Clear();
+        Assert.Equal(states.Length, Bus.Sent.Count);
+        Assert.Equal(13, BitConverter.ToInt32(Bus.Sent[^1].Bytes, 24));
+        ReconnectAsClient();
+        for (int i = 0; i < states.Length; i++)
+        {
+            byte[] wire = Bus.Sent[i].Bytes;
+            Assert.Equal(234, wire.Length);
+            Assert.Equal(states[i].WispActorPlusOne, BitConverter.ToUInt64(wire, 72));
+            Assert.Equal(states[i].HiddenUntil, BitConverter.ToDouble(wire, 80));
+            Bus.Inject(0, wire);
+        }
+        Assert.Equal(states, LocalView.Received);
+        Assert.Equal(chef.Actor, LocalView.Received[0].HiddenActor);
+        Assert.Equal(chef.Actor, LocalView.Received[1].HiddenActor);
+        Assert.Equal(0ul, LocalView.Received[2].HiddenActor);
+        Assert.Equal(0ul, LocalView.Received[3].WispActorPlusOne);
+    }
+
+    [Fact]
+    public void FourIndependentTaskStatesUseTheSameFourByteSlot()
     {
         StartHostRound();
         var states = new System.Collections.Generic.List<Frame>();
@@ -924,12 +962,15 @@ public class SessionTests : IDisposable
                 {
                     if (doors is >= 4 and <= 7)
                         continue;
-                    int packed = TaskProgress.Pack(ovens, toilets, doors);
-                    Assert.Equal(ovens | toilets << 8 | doors << 16, packed);
+                    // 遍历低三字节的所有组合时，轮换高字节，覆盖从空杯到交杯的全部有效值。
+                    int pour = states.Count % 118;
+                    int packed = TaskProgress.Pack(ovens, toilets, doors, pour);
+                    Assert.Equal(ovens | toilets << 8 | doors << 16 | pour << 24, packed);
                     Assert.True(TaskProgress.Valid(packed));
                     Assert.Equal(ovens, TaskProgress.Ovens(packed));
                     Assert.Equal(toilets, TaskProgress.Toilets(packed));
                     Assert.Equal(doors, TaskProgress.Doors(packed));
+                    Assert.Equal(pour, TaskProgress.Pour(packed));
                     var state = Match with { TaskProgress = packed, RotationAt = 11.25 };
                     states.Add(state);
                     Session.Send(7, state);
@@ -975,7 +1016,12 @@ public class SessionTests : IDisposable
             Match with { Energy = float.PositiveInfinity }, Match with { TrapMeters = -2 },
             Match with { Wait = -.01f }, Match with { Wait = float.NaN }, Match with { Wait = float.PositiveInfinity },
             Match with { EscapeLock = -.01f }, Match with { EscapeLock = float.NaN }, Match with { EscapeLock = float.PositiveInfinity },
-            Match with { Job = (Job)12 }, Match with { Job = (Job)13 },
+            Match with { Job = Job.Wildcard }, Match with { Job = (Job)14 },
+            Match with { WispActorPlusOne = 1 }, Match with { Job = Job.Wisp, WispActorPlusOne = 1 },
+            Match with { Job = Job.Chef, WispActorPlusOne = Match.Actor + 1 },
+            Match with { HiddenUntil = 1 }, Match with { Job = Job.Chef, HiddenUntil = -1 },
+            Match with { Job = Job.Chef, HiddenUntil = double.NaN },
+            Match with { Job = Job.Chef, HiddenUntil = double.PositiveInfinity },
             Match with { TrapMeters = -.5f }, Match with { TrapMeters = 12.01f },
             Match with { TrapMeters = float.NaN }, Match with { TrapMeters = float.PositiveInfinity },
             Match with { HuntTier = 32 }, Match with { HuntUntil = double.NaN },
@@ -995,7 +1041,8 @@ public class SessionTests : IDisposable
             Match with { TaskProgress = 26 << 8 }, Match with { TaskProgress = 255 << 8 },
             Match with { TaskProgress = 4 << 16 }, Match with { TaskProgress = 7 << 16 },
             Match with { TaskProgress = 91 << 16 }, Match with { TaskProgress = 255 << 16 },
-            Match with { TaskProgress = 1 << 24 }, Match with { TaskProgress = int.MinValue },
+            Match with { TaskProgress = 118 << 24 }, Match with { TaskProgress = int.MinValue },
+            Match with { Features = (TaskFeatures)16 },
             Match with { Style = (ChefStyle)6 },
             Match with { Tuning = Tuning.Defaults with { FighterTugs = 9 } }
         };
@@ -1014,6 +1061,43 @@ public class SessionTests : IDisposable
         foreach (var state in invalid)
             Bus.Inject(0, Encode(epoch, state));
         Assert.Equal(Match, Assert.Single(LocalView.Received));
+    }
+
+    [Fact]
+    public void PoisonAlarmCarriesOnlyThePickupPointToOneRecipient()
+    {
+        uint epoch = StartHostRound();
+        _net.ConnectedClients.Add(9, new object());
+        var alarm = new Cast { Kind = EffectKind.PoisonAlarm, Actor = 33, Start = 7.25, X = 9.125f, Y = 1, Z = -4 };
+        var invalid = new[]
+        {
+            alarm with { Start = -.01 }, alarm with { Start = double.NaN }, alarm with { Start = double.PositiveInfinity },
+            alarm with { X = float.NegativeInfinity }, alarm with { Y = float.NaN }, alarm with { Z = float.PositiveInfinity },
+            alarm with { Yaw = 1 }, alarm with { Yaw = float.NaN }
+        };
+        Session.Emit(alarm);
+        foreach (var cast in invalid)
+        {
+            Session.Emit(cast, 7);
+            Session.Emit(cast, 0);
+        }
+        Session.Emit(alarm, 7);
+        var packet = Assert.Single(Bus.Sent);
+        Assert.Equal(7ul, packet.Id);
+        Assert.Equal(40, packet.Bytes.Length);
+        Assert.Equal(18, BitConverter.ToInt32(packet.Bytes, 4));
+        Assert.Empty(FieldEffects.Events);
+        Session.Emit(alarm, 0);
+        Assert.Equal(alarm, Assert.Single(FieldEffects.Events));
+        FieldEffects.Events.Clear();
+        ReconnectAsClient();
+        Bus.Inject(0, Encode(epoch, Match with { Job = Job.Chef }));
+        foreach (var cast in invalid)
+            Bus.Inject(0, Encode(epoch, cast));
+        Bus.Inject(9, packet.Bytes);
+        Bus.Inject(0, packet.Bytes, PreviousChannel);
+        Bus.Inject(0, packet.Bytes);
+        Assert.Equal(alarm, Assert.Single(FieldEffects.Events));
     }
 
     [Fact]
@@ -1885,7 +1969,7 @@ public class SessionTests : IDisposable
         Bus.Inject(0, data[..^1]);
         Bus.Inject(0, Encode(80, shot));
         Bus.Inject(0, Encode(81, shot with { Kind = 0 }));
-        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)18 }));
+        Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)19 }));
         Bus.Inject(0, Encode(81, shot with { Kind = (EffectKind)55 }));
         Assert.Empty(FieldEffects.Events);
         Bus.Inject(0, data);

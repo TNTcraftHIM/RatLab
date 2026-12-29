@@ -9,10 +9,10 @@ namespace RatLab.Tests;
 public class RosterTests
 {
     [Fact]
-    public void JobAndChefCodesMatchV25IncludingTheHostOnlyWildcard()
+    public void JobAndChefCodesMatchV26IncludingTheHostOnlyWildcard()
     {
         Job[] jobs = { Job.None, Job.Scout, Job.Trickster, Job.Fighter, Job.Chef, Job.Ghost,
-            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard };
+            Job.Glider, Job.Shaman, Job.Medium, Job.Magician, Job.Puppeteer, Job.Mole, Job.Wildcard, Job.Wisp };
         Assert.Equal(jobs, Enum.GetValues<Job>());
         for (int code = 0; code < jobs.Length; code++)
             Assert.Equal(code, (int)jobs[code]);
@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void ProtocolV25HasTheExpectedFixedLayout()
+    public void ProtocolV26HasTheExpectedFixedLayout()
     {
-        Assert.Equal("ratlab.advanced.v25", Session.Channel);
+        Assert.Equal("ratlab.advanced.v26", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -64,7 +64,8 @@ public class RosterTests
         Offset(52, nameof(Frame.Y));
         Offset(56, nameof(Frame.Z));
         Offset(60, nameof(Frame.CueUntil));
-        Offset(68, nameof(Frame.HiddenActor));
+        Offset(68, nameof(Frame.WispActorPlusOne));
+        Assert.Equal(typeof(ulong), typeof(Frame).GetField(nameof(Frame.WispActorPlusOne))?.FieldType);
         Offset(76, nameof(Frame.HiddenUntil));
         Offset(84, nameof(Frame.BreathWait));
         Offset(88, nameof(Frame.BreathCharge));
@@ -156,7 +157,7 @@ public class RosterTests
         EffectKind[] kinds = { EffectKind.Rat, EffectKind.Scarecrow, EffectKind.Swapped, EffectKind.Swapping,
             EffectKind.NoSwap, EffectKind.ThunderDrop, EffectKind.Breath, EffectKind.Echo, EffectKind.RecallStart,
             EffectKind.RecallLand, EffectKind.RecallBlocked, EffectKind.Tug, EffectKind.Trap,
-            EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdSwap, EffectKind.MoleMark };
+            EffectKind.Alert, EffectKind.ChefChoice, EffectKind.ShepherdSwap, EffectKind.MoleMark, EffectKind.PoisonAlarm };
         Assert.Equal(kinds, Enum.GetValues<EffectKind>());
         for (int index = 0; index < kinds.Length; index++)
             Assert.Equal(index + 1, (int)kinds[index]);

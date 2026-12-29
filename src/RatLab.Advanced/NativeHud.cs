@@ -35,6 +35,15 @@ internal static class HudArt
             target.gameObject.SetActive(show);
     }
 
+    // 仅用于自己新建或克隆的独立对象。销毁延迟到帧末，重建前先隐藏旧控件。
+    public static void DestroyOwned(Component target)
+    {
+        if (!target)
+            return;
+        Visible(target, false);
+        Object.Destroy(target.gameObject);
+    }
+
     public static Image Paint(RectTransform rect, Sprite sprite, Color color)
     {
         var image = rect.gameObject.AddComponent<Image>();
@@ -58,6 +67,17 @@ internal static class HudArt
         label.alignment = align;
         label.raycastTarget = false;
         label.richText = false;
+        return label;
+    }
+
+    public static TextMeshProUGUI SingleLine(RectTransform rect, float size, float minimum, Color color,
+        TextAlignmentOptions align = TextAlignmentOptions.Left, bool outlined = false)
+    {
+        var label = Label(rect, size, color, align, outlined);
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.fontSizeMax = size;
+        label.fontSizeMin = minimum;
+        label.enableAutoSizing = true;
         return label;
     }
 
@@ -156,14 +176,6 @@ internal static partial class NativeHud
     private static readonly Color Coral = new Color32(255, 155, 88, 255);
     private static readonly Color Lilac = new Color32(204, 162, 255, 255);
 
-    private static void FitSingleLine(TextMeshProUGUI label, int minimum = 18)
-    {
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.fontSizeMax = label.fontSize;
-        label.fontSizeMin = minimum;
-        label.enableAutoSizing = true;
-    }
-
     private sealed class Meter
     {
         public readonly RectTransform Root;
@@ -181,14 +193,13 @@ internal static partial class NativeHud
             _fill.sprite = _screen.SprintBar.sprite;
             _fill.fillDirection = SlicedFilledImage.FillDirection.Right;
             _fill.raycastTarget = false;
-            _name = HudArt.Label(HudArt.Rect(Root, "Skill", Vector2.zero, 15, 1, 145, 43), 24, HudArt.Ink);
-            _value = HudArt.Label(HudArt.Rect(Root, "Time", Vector2.zero, 165, 1, 176, 43), 22, HudArt.Ink, TextAlignmentOptions.Right);
+            _name = HudArt.SingleLine(HudArt.Rect(Root, "Skill", Vector2.zero, 15, 1, 145, 43), 24, 16, HudArt.Ink);
+            _value = HudArt.SingleLine(HudArt.Rect(Root, "Time", Vector2.zero, 165, 1, 176, 43),
+                22, 16, HudArt.Ink, TextAlignmentOptions.Right);
             _cap = HudArt.Rect(Root, "Keycap", Vector2.zero, 368, 2, 84, 41);
             HudArt.Paint(_cap, _screen.SprintBar.sprite, Color.black);
-            FitSingleLine(_name, 16);
-            FitSingleLine(_value, 16);
-            _key = HudArt.Label(HudArt.Rect(_cap, "Key", HudArt.Mid, 0, 0, 80, 41), 22, Color.white, TextAlignmentOptions.Center);
-            FitSingleLine(_key, 10);
+            _key = HudArt.SingleLine(HudArt.Rect(_cap, "Key", HudArt.Mid, 0, 0, 80, 41),
+                22, 10, Color.white, TextAlignmentOptions.Center);
         }
 
         public void Set(float ratio, Color color)
@@ -222,9 +233,8 @@ internal static partial class NativeHud
         public StatusLine(string name, Color color, int size = 20)
         {
             _normal = color;
-            _label = HudArt.Label(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 600, size + 7), size,
-                color, TextAlignmentOptions.Left, true);
-            FitSingleLine(_label, 16);
+            _label = HudArt.SingleLine(HudArt.Rect(_root, name, Vector2.zero, 6, 0, 600, size + 7),
+                size, 16, color, outlined: true);
         }
 
         public bool Draw(ref float bottom, string key, float value = 0, int extra = 0, bool negative = false)
@@ -251,7 +261,8 @@ internal static partial class NativeHud
         _root = HudArt.Rect(screen.transform, "RatLab Skill", Vector2.zero, 10, 110, 458, 144);
         _primary = new Meter(0);
         _breath = new Meter(50);
-        _hint = HudArt.Label(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36), 23, Color.white, TextAlignmentOptions.Left, true);
+        _hint = HudArt.SingleLine(HudArt.Rect(_root, "Hint", Vector2.zero, 6, 59, 660, 36),
+            23, 18, Color.white, outlined: true);
         _boost = new StatusLine("Boost", Speed);
         _immunity = new StatusLine("Immunity", Speed);
         _injury = new StatusLine("Injury", Coral);
@@ -259,11 +270,9 @@ internal static partial class NativeHud
         _huntCost = new StatusLine("HuntCost", HudArt.Gold);
         _echo = new StatusLine("Echo", Coral);
         _goalLock = new StatusLine("GoalLock", Amber, 27);
-        FitSingleLine(_hint);
         _callout = HudArt.Rect(screen.transform, "Skill feedback", HudArt.Mid, 0, 132, 830, 65);
-        _warning = HudArt.Label(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
-            35, HudArt.Gold, TextAlignmentOptions.Center, true);
-        FitSingleLine(_warning, 24);
+        _warning = HudArt.SingleLine(HudArt.Rect(_callout, "Feedback", HudArt.Mid, 0, 0, 815, 60),
+            35, 24, HudArt.Gold, TextAlignmentOptions.Center, true);
         Hide();
     }
 
@@ -363,7 +372,7 @@ internal static partial class NativeHud
     }
 
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
-        float hunt, bool boosted, CloakPhase cloak)
+        float hunt, bool boosted, CloakPhase cloak, bool inCage)
     {
         bool hunting = chef && state.Style == ChefStyle.Hunter && hunt > 0;
         bool freeSprint = boosted && state.Job == Job.Fighter;
@@ -381,9 +390,10 @@ internal static partial class NativeHud
         else
             _boost.Draw(ref bottom, null);
 
+        // 笼内仍能走动恢复，但不会触发痛叫。
         bool injured = rat && state.TrapMeters > 0;
         string injury = !injured ? null : !RatStatus.Free(rat) ? "trap.paused" :
-            rat.IsStunnedOrDead() ? "trap.stunned" : "trap.help";
+            rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
         _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
 
         int pressure = HuntRules.Pressure(state.HuntTier);
@@ -454,7 +464,7 @@ internal static partial class NativeHud
         var localRat = playing ? actor as RatController : null;
         bool tug = localRat && localRat.IsHeldByChef && InputController.instance && GameCamera.instance &&
             localRat.CanControlCharacter() && Tug.CanPull(localRat);
-        bool taunt = localRat && (tug || state.Job is not (Job.Glider or Job.None));
+        bool taunt = localRat && (tug || state.Job is not (Job.Glider or Job.Wisp or Job.None));
         string control = taunt ? "Taunt" : shepherd || hunter ? "Sprint" : null;
         if (control == null && _promptAction != null)
         {
@@ -507,12 +517,12 @@ internal static partial class NativeHud
         float signal = chef && !primary ? 0 : Left(state.CueUntil, server);
         // 内鬼死亡是持续状态，没有 CueUntil。复活或换人时要立即撤掉再次策反的按键。
         var cue = signal > 0 || state.Cue == Cue.MoleDown ? state.Cue : Cue.None;
-        // 原版 IsInCage 会查询周围的碰撞体。技能限制和追猎提示共用一次结果。
+        // 原版 IsInCage 会查询周围的碰撞体。技能限制、追猎和受伤提示共用一次结果。
         bool checkCage = primary && !SkillRules.CanUseInCage(state.Job);
         if (cue == Cue.Watched && !localRat)
             cue = Cue.None;
         bool targeted = localRat && cue is Cue.Detected or Cue.Rooted or Cue.Watched;
-        bool inCage = localRat && (checkCage || hunt > 0 || targeted) && localRat.IsInCage();
+        bool inCage = localRat && (checkCage || hunt > 0 || targeted || state.TrapMeters > 0) && localRat.IsInCage();
         if (targeted && (inCage || localRat.IsStunnedOrDead() || !RatStatus.Free(localRat)))
             cue = Cue.None;
         if (cue != Cue.Detected && _lastCue == Cue.Detected && _pending == Text["listen.detected"])
@@ -520,7 +530,8 @@ internal static partial class NativeHud
         int heard = localRat && cue == Cue.Detected ? Mathf.CeilToInt(signal) : 0;
         bool cageBlocked = checkCage && inCage;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
-        DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null, inCage || mole ? 0 : hunt, boosted, cloak);
+        DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
+            inCage || mole ? 0 : hunt, boosted, cloak, inCage);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, heard > 0 ? "listen.risk" : null, heard);
@@ -669,6 +680,20 @@ internal static partial class NativeHud
             _primary.Set(0, Coral);
             _primary.Label(Words.JobName(state.Job), Text["meter.caged"], null);
             HudArt.Set(_hint, "");
+            return;
+        }
+        if (state.Job == Job.Wisp)
+        {
+            // 只读鼠身当前的不透明度。被抱时沿用上面的挣扎提示，平时不占用嘲讽键。
+            float opacity = Wisp.Opacity(localRat);
+            _primary.Set(opacity, Lilac);
+            if (refresh)
+            {
+                var blocked = Blocked(localRat, state.Job);
+                _primary.Label(Words.JobName(state.Job),
+                    blocked.Status ?? Text.Format("wisp.visibility", Mathf.RoundToInt(opacity * 100f)), null);
+                HudArt.Set(_hint, blocked.Hint ?? Text[localRat.HeldObject ? "wisp.item" : "wisp.passive"]);
+            }
             return;
         }
         if (cloak != CloakPhase.None)
@@ -1120,15 +1145,14 @@ internal static partial class NativeHud
 
         if (_objective && (!nearest || _markedGoal != selected))
         {
-            _objective.gameObject.SetActive(false);
-            Object.Destroy(_objective.gameObject);
+            HudArt.DestroyOwned(_objective);
             _objective = null;
             _objectiveLabel = null;
         }
         if (!nearest)
             return;
         // 沿用标记。进度或客机收到的布局改变时，才刷新短标题。
-        int status = ServiceTask.IsCustom(selected) ? ServiceTask.Status(selected) : Restaurant.Layout;
+        int status = ServiceTask.IsCustom(selected) ? TaskBook.DisplayRevision(selected) : Restaurant.Layout;
         if (!_objective)
         {
             _markedGoal = selected;
@@ -1151,9 +1175,8 @@ internal static partial class NativeHud
         marker.SetAngle = false;
         foreach (var icon in marker.GetComponentsInChildren<Image>(true))
             icon.color = HudArt.Gold;
-        label = HudArt.Label(HudArt.Rect(marker.transform, "Goal", HudArt.Mid, 0, -42, width, 34),
-            22, HudArt.Gold, TextAlignmentOptions.Center, true);
-        FitSingleLine(label, 16);
+        label = HudArt.SingleLine(HudArt.Rect(marker.transform, "Goal", HudArt.Mid, 0, -42, width, 34),
+            22, 16, HudArt.Gold, TextAlignmentOptions.Center, true);
         HudArt.Set(label, caption);
         return marker;
     }

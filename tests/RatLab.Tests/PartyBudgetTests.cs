@@ -21,6 +21,7 @@ public class PartyBudgetTests
         using var reader = new StreamReader(source);
         Assert.NotNull(reader.ReadLine());
         var defaults = Tuning.Defaults;
+        var defaultRoles = JobDraw.Roles.Where(JobDraw.EnabledByDefault).ToArray();
         var random = new Random(2323);
         for (int total = 18; total <= Teams.MaxSeats; total++)
         {
@@ -29,8 +30,8 @@ public class PartyBudgetTests
             var cells = row.Split(',').Select(x => double.Parse(x, CultureInfo.InvariantCulture)).ToArray();
             int rats = total - 1;
             var seats = Seats(rats);
-            int repeats = rats - JobDraw.Roles.Count(j => !JobDraw.CanRepeat(j));
-            int types = JobDraw.Roles.Count(JobDraw.CanRepeat);
+            int repeats = rats - defaultRoles.Count(j => !JobDraw.CanRepeat(j));
+            int types = defaultRoles.Count(JobDraw.CanRepeat);
             int first = repeats / types, last = (repeats + types - 1) / types;
             double coverage = 100d * last * defaults.Scout;
             int period = defaults.Scout + defaults.ScoutRest + defaults.Scout * defaults.ScoutRecharge;
@@ -46,7 +47,7 @@ public class PartyBudgetTests
             {
                 var all = JobDraw.Rats(seats, random.Next, fill: true).Values;
                 Assert.Equal(repeats, all.Count(JobDraw.CanRepeat));
-                foreach (var job in JobDraw.Roles)
+                foreach (var job in defaultRoles)
                 {
                     int count = all.Count(j => j == job);
                     if (JobDraw.CanRepeat(job))
@@ -66,15 +67,18 @@ public class PartyBudgetTests
         Assert.Null(reader.ReadLine());
     }
 
-    [Fact]
-    public void AllRolesCanStillLeaveTheWildcardWithoutASkill()
+    [Theory]
+    [InlineData(false, 25)]
+    [InlineData(true, 24)]
+    public void AllRolesCanStillLeaveTheWildcardWithoutASkill(bool wisp, int extraSeats)
     {
+        bool Unique(Job job) => !JobDraw.CanRepeat(job) && (wisp || job != Job.Wisp);
         var random = new Random(42);
-        var assignments = JobDraw.Rats(Seats(31), random.Next, job => !JobDraw.CanRepeat(job), fill: true);
-        Assert.Equal(25, assignments.Values.Count(job => job == Job.None));
-        var deck = new RotationDeck(assignments.Values, job => !JobDraw.CanRepeat(job), random.Next);
+        var assignments = JobDraw.Rats(Seats(31), random.Next, Unique, fill: true);
+        Assert.Equal(extraSeats, assignments.Values.Count(job => job == Job.None));
+        var deck = new RotationDeck(assignments.Values, Unique, random.Next);
         Assert.Equal(Job.None, deck.Next());
-        var scoutsOnly = JobDraw.Rats(Seats(31), random.Next, job => !JobDraw.CanRepeat(job) || job == Job.Scout, fill: true);
-        Assert.Equal(25, scoutsOnly.Values.Count(job => job == Job.Scout));
+        var scoutsOnly = JobDraw.Rats(Seats(31), random.Next, job => Unique(job) || job == Job.Scout, fill: true);
+        Assert.Equal(extraSeats, scoutsOnly.Values.Count(job => job == Job.Scout));
     }
 }

@@ -26,7 +26,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     private const string AdvancedId = "ratlab.advanced";
     private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
-        "rooms.sorting", "rooms.turned-store", "rooms.turned-office" };
+        "rooms.sorting", "rooms.turned-store", "rooms.turned-office", "rooms.pantry" };
     private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
@@ -56,7 +56,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     {
         Shuffle => 0,
         Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
-        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.Rooms + 1) : _room.Value,
+        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.RandomRooms + 1) : _room.Value,
             ScreenChoice != 0),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
@@ -159,7 +159,12 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
         }
         int screen = Select(panel, _screen, "rooms.screen", Screens);
         if (selected > 0)
-            panel.Note(Words.Label("rooms.passage"));
+            panel.Note(Words.Label(selected switch
+            {
+                1 => "rooms.passage-random",
+                ShortcutRoute.Pantry + 1 => "rooms.pantry-note",
+                _ => "rooms.passage"
+            }));
         if (screen > 0)
             panel.Note(Words.Label("rooms.screen-note"));
         panel.Note(Words.Label(screen > 0 ? "rooms.screen-requirements" :
@@ -360,12 +365,13 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
         if (_sync == null)
             return;
         var game = GameManager.instance;
-        // 房主由地图快照提示。客机揭开本局遮罩时，按已确认的种子说明桌间洞口。
+        // 房主由地图快照提示。客机揭开本局遮罩时提示传菜间或桌间洞口。
         if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
         {
+            int code = BranchRound.Shortcut;
             if (!_return && ReferenceEquals(_loadingCanvas, GameCanvas.instance) && _sync.Current(game) && !game.IsHost &&
-                BranchRound.Live && ShortcutRoute.HasScreen(BranchRound.Shortcut))
-                Panel.Notify(ShortcutName(BranchRound.Shortcut));
+                BranchRound.Live && (ShortcutRoute.HasScreen(code) || code == ShortcutRoute.Encode(ShortcutRoute.Pantry)))
+                Panel.Notify(ShortcutName(code));
             _loadingCanvas = null;
         }
         if (!_sync.Current(game))

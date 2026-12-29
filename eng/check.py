@@ -146,7 +146,15 @@ def link_error(source, link, targets, documents):
 def check_graph(files):
     # Compare repository paths with Git's spelling, independent of the host filesystem.
     def project_path(path, parent=""):
+        if parent and path.startswith("$(RatLabRoot)"):
+            parent, path = "", path.removeprefix("$(RatLabRoot)").lstrip("/\\")
         return posixpath.normpath(posixpath.join(parent, path.replace("\\", "/")))
+
+    def includes(tree, tag):
+        for node in tree.iter(tag):
+            for item in node.get("Include", "").split(";"):
+                if item.strip():
+                    yield item.strip()
 
     modules = {f"src/RatLab.{name}/RatLab.{name}.csproj" for name in ("API", "Config", "QoL", "Advanced")}
     required = modules | {"tests/RatLab.Tests/RatLab.Tests.csproj",
@@ -171,12 +179,35 @@ def check_graph(files):
             yield f"RatLab.slnx: {path} appears {count} times, expected {expected}"
 
     api = "src/RatLab.API/RatLab.API.csproj"
-    for name in sorted(modules & projects):
+    loader = "extensions/RatLab.MapLoader/RatLab.MapLoader.csproj"
+    rooms = "extensions/RatLab.Rooms/RatLab.Rooms.csproj"
+    dependencies = {name: [] if name == api else [api] for name in modules}
+    dependencies[loader] = [api]
+    dependencies[rooms] = [api, loader]
+    # The map plugins are optional. Practice and probes intentionally compile shared
+    # sources, but a shipped plugin must not pull in another plugin's implementation.
+    plugins = set(dependencies) | {"extensions/Practice/RatLab.Practice.csproj"}
+    for name in sorted(dependencies.keys() & projects):
         project = ROOT / name
         tree = ElementTree.parse(project)
-        refs = [project_path(ref.get("Include", ""), posixpath.dirname(name)) for ref in tree.iter("ProjectReference")]
-        if refs != ([] if name == api else [api]):
-            yield f"Unexpected module dependencies for {project.name}: {refs}"
+        parent = posixpath.dirname(name)
+        refs = [project_path(ref, parent) for ref in includes(tree, "ProjectReference")]
+        if sorted(refs) != sorted(dependencies[name]):
+            yield f"Unexpected module dependencies for {project.name}: {refs}, expected {dependencies[name]}"
+        for missing in sorted(set(refs) - projects):
+            yield f"{project.name} references a missing project: {missing}"
+
+        peers = plugins - {name}
+        directories = tuple(posixpath.dirname(peer).casefold() + "/" for peer in peers)
+        for source in includes(tree, "Compile"):
+            if project_path(source, parent).casefold().startswith(directories):
+                yield f"{project.name} links another plugin's source: {source}"
+        forbidden = {PurePosixPath(peer).stem.casefold() for peer in peers.difference(dependencies[name])}
+        for ref in includes(tree, "Reference"):
+            assembly = posixpath.basename(ref.replace("\\", "/")).partition(",")[0].strip().casefold()
+            if assembly.removesuffix(".dll") in forbidden:
+                yield f"{project.name} references another plugin's assembly: {ref}"
+
         for path in (project.parent / "Rules").glob("*.cs"):
             if re.search(r"\b(UnityEngine|Unity\.Netcode|BepInEx|HarmonyLib|Steamworks)\b", path.read_text(encoding="utf-8")):
                 yield f"Pure rules must not import game or loader code: {path.name}"

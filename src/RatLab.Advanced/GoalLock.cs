@@ -39,7 +39,7 @@ internal static class GoalLock
     private static bool CheckGoal() => !Locked;
 
     // 本机房主的锁可能先于下一份广播生效。客机沿用服务器给出的绝对截止时间。
-    private static double Remaining
+    internal static double Remaining
     {
         get
         {
@@ -60,6 +60,8 @@ internal static class GoalLock
         // 酒瓶、酒桶和炉灶下也挂着独立的喝酒与开门交互。桌烛则没有任务父组件。
         if (target is AlcoholInteractable or RotatingDoorInteractable)
             return false;
+        if (target is BeerTapInteractable && ServiceTask.Revealed(ServiceTask.Pour))
+            return true;
         if (target is CandleInteractable)
             return ServiceTask.Revealed(ServiceTask.Candles) ||
                 GameManager.instance.GoalIsActive(GameGoal.ExtinguishCandles);
@@ -103,7 +105,7 @@ internal static class GoalLock
     private static bool Sink(SinkOverflow __instance) => CanAdvance(__instance);
 
     [HarmonyPrefix, HarmonyPatch(typeof(BeerTapGoal), nameof(BeerTapGoal.Update))]
-    private static bool Beer(BeerTapGoal __instance) => CanAdvance(__instance);
+    private static bool Beer(BeerTapGoal __instance) => !ServicePour.Owns(__instance) && CanAdvance(__instance);
 
     [HarmonyPrefix, HarmonyPatch(typeof(GasLeakGoal), "Update")]
     private static bool Gas(GasLeakGoal __instance) => CanAdvance(__instance);

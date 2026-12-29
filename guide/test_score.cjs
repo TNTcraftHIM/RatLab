@@ -42,22 +42,26 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   assert.deepEqual(names.sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
   assert.equal(names.length, 5);
   assert.ok(built("Balance").includes("三种支援与五种流派共 15 组"));
+  assert.ok(built("Balance").includes("不能推算胜率"));
   assert.ok(built("Balance").includes("把「桌间隔断」设为「保留原布局」"));
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
       "384 套", "扩展任务池", "让两台微波炉同时运转", "堵住男女厕马桶", "各丢 4 团纸", "让两扇厨房门留缝 8 秒",
-      "「两桌吹烛」默认关", "双人桌和长桌各吹灭一支蜡烛",
+      "默认选中 3/5 项", "「两桌吹烛」默认关", "双人桌和长桌各吹灭一支蜡烛",
+      "「别让这杯溢了」默认关", "85～100 格", "厨师关完也算", "最多减 15 格", "115 格",
+      "幽影鼠", "被动", "1.5 米/秒", "10%", "毒饵警报", "每份只报一次", "拿取处的固定标记",
       "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
       "名额预告", "地图与房间", "原版餐厅", "原版地图增强", "自定义地图挑战", "原房重组挑战", "随机只抽 A–E，F 需手选",
       "2–4 人可直接选挑战", "仅在本局自动暂停", "切回原版餐厅，沿用房主的职业和任务设置",
       "职业与任务", "职业对抗", "原版任务增强", "任务内容", "咬线换位", "酒瓶重量变化", "保险箱缺位提示",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
-      "客机无需复制地图", "五种扩建", "只加通路", "备货间、值班室、分拣间、转向备货间、转向值班室",
+      "客机无需复制地图", "六种扩建", "只加通路", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
       "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
-      "任务锁定", "30 秒", "强化鼠夹", "38 项技能参数", "共 39 项参数", "厨师通用", "短局", "五种流派",
+      "任务锁定", "30 秒", "鼠夹与受伤", "38 项技能参数", "共 39 项参数", "厨师通用", "短局", "五种流派",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
       "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
+      "双方叼着的东西留在各自原地", "队友叼着的东西留在原地", "内鬼叼着的东西留在原地",
       "默认同一次被抱按满 10 次（5 组）就能挣脱", "松手、换位或重抓后重新计数", "不能预存挣脱次数",
       "同时获得 4 秒体力爆发", "默认追猎 20 秒", "默认最多 45%", "左下角显示实际关押数和加耗原因",
       "锁定开始时收到通知", "任务交互行显示剩余时间",
@@ -69,29 +73,32 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "固定报点", "加速 25%",
       "每 10% 饱食度缩短 1 秒报点冷却", "满腹也算，不预存", "目标名字和固定标记", "报空有提示", "饱食度始终全满", "按 Y 拿三角奶酪",
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
-      "每声至少间隔 2 秒，停下就安静", "走满 12 米", "1 秒处理夹伤",
+      "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
+      "累计走满 12 米恢复", "1 秒治伤，还晕着就一并叫醒",
       "预警 1.8 秒", "首声命中后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
       "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
       "共 8 团", "换门重计", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.2 秒渐隐", "1.8 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐和渐显时移动倍率为 20%，完全隐身时为 130%"
     ]) assert.ok(text.includes(phrase), name + " missing " + phrase);
     for (const pattern of [
-      /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/
+      /应用本版平衡」只重置(?:指定)? 8 项/, /机器人厨师[^。]*。[^。]*10 秒/, /抱鼠时[^。]*复位/
     ]) assert.ok(pattern.test(text), name + " missing " + pattern);
     const stale = page.match(/__(?:VERSION|PLUGIN_VERSION|SLOTS|HOST_MAP)__|追逐参数|侦察与支援参数|厨师参数/);
     assert.ok(!stale, name + " stale text " + stale?.[0]);
     assert.doesNotMatch(text, /自选地图和进阶对抗互斥|自选地图不使用进阶职业|全员装地图扩展，关进阶对抗|去捷径里找|原餐厅、餐厅捷径|进阶首页|进阶对抗默认关闭/);
     assert.doesNotMatch(text, /先关职业对抗|关闭「职业对抗」和「原版任务增强」|想玩短局请把两项都关掉|只要其中一项仍开着/);
-    assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|三项都关只抽原版/);
+    assert.doesNotMatch(text, /扩展任务池[^。]*默认全开|扩展任务池的三项主线|[三四]项都关只抽原版|\b0–9\b|五种扩建/);
   }
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建关闭",
     "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 时生效",
-    "四项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
+    "五项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
+    "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "开局前两项都没抽到扩展任务", "有可替换的主线", "不计入已选项数",
     "1 为原版餐厅加扩建，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
-  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
+  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals",
+    "GoalPour", "PoisonAlarm", "[Rats] Wisp"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "九职共 25 项参数", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 25 项参数", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
     "九职各出场一次", "这三职各 3 只，其余六职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -118,6 +125,9 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("ScoutRest"), /老鼠职业 → 侦察员 → 侦察回充等待（秒）/);
   assert.match(search("追猎者 时长"), /厨师流派 → 追猎者 → 追猎时长（秒）.*HuntSeconds/);
   assert.match(search("牧羊人"), /详情仅有说明/);
+  assert.match(search("幽影鼠"), /老鼠职业 → 幽影鼠（右侧开关，详情仅有说明）.*\[Rats\] Wisp/);
+  assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
+  assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const [term, title, key] of [
     ["人数", "总人数", "[Room] Players"],
@@ -131,7 +141,7 @@ test("the offline menu finder resolves role, option and key without an external 
   for (const [group, keys] of [
     ["任务内容", {Puzzles:"电脑题型混排", ShuffleCables:"咬线换位", BottleWeight:"酒瓶重量变化", SafeSum:"保险箱缺位提示"}],
     ["随机任务点", {ShuffleWalls:"警报器和接线盒", ShuffleEquipment:"咖啡机、电视和酒瓶", ShuffleSafe:"保险箱和密码纸"}],
-    ["扩展任务池", {GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝", GoalCandles:"两桌吹烛"}]
+    ["扩展任务池", {GoalPriority:"扩展任务优先", GoalOvens:"两台微波炉同时运转", GoalToilets:"堵住男女厕马桶", GoalDoors:"厨房门留缝", GoalCandles:"两桌吹烛", GoalPour:"别让这杯溢了"}]
   ]) {
     for (const [key, label] of Object.entries(keys)) {
       const expected = "房间规则 → 职业与任务 → 原版任务增强 → " + group + " → " + label + "　·　[Match] " + key;
@@ -144,16 +154,16 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(mode, /地图与房间 → 对局类型 → 原版餐厅 · 原房重组挑战 · 自定义地图挑战 · 短局固定两项任务，不分职业。切回餐厅后沿用原设置。/);
   assert.equal(search("短局"), mode);
   assert.equal(search("挑战局"), search("挑战"));
-  for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室"])
-    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室　·　[Match] Room");
+  for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室","传菜间"])
+    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室 · 传菜间　·　[Match] Room");
   for (const term of ["桌间隔断","保留原布局","靠厨房开洞","靠窗开洞","screen"])
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 桌间隔断 · 0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
   for (const [key, menu] of Object.entries(settings))
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
-  assert.equal(Object.keys(settings).length, 85);
+  assert.equal(Object.keys(settings).length, 89);
   assert.equal(search("地图与房间").split("\n").length, 5);
-  assert.equal(search("原版任务增强").split("\n").length, 17);
-  assert.equal(search("职业对抗").split("\n").length, 60);
+  assert.equal(search("原版任务增强").split("\n").length, 19);
+  assert.equal(search("职业对抗").split("\n").length, 62);
   assert.equal(search("厨师流派").split("\n").length, 13);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
@@ -173,8 +183,15 @@ test("role and task cards follow the independent switches and keep their stock r
     assert.ok(rows.some(row => row.name === card.query), card.query);
     return card;
   };
-  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 18);
-  assert.equal(classify(ideas.find(row => row.name === "强化鼠夹")), "职业对抗");
+  assert.equal(ideas.filter(card => classify(card) === "职业对抗").length, 20);
+  const trap = ideas.find(row => row.name === "鼠夹与受伤");
+  assert.equal(classify(trap), "职业对抗");
+  assert.match(trap.counter, /队友空手.*默认 E.*1 秒治伤/);
+  for (const id of ["RatController.RatState.Stunned", "Mousetrap.IsHittingAnything", "RatController.FallDamageHeight", "Electrocuter.Update"]) {
+    const stock = rows.find(row => row.id === id);
+    assert.ok((stock.name + stock.detail).includes(trap.query), id);
+  }
+  assert.equal(classify(ideas.find(row => row.name === "毒饵警报")), "职业对抗");
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   assert.match(task("电脑题型混排").play, /最多 5 题.*整除.*42\/7 = \? 输入 6/);
@@ -185,6 +202,10 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.equal(candles.query, "熄灭餐桌蜡烛");
   assert.match(candles.play, /默认关.*顺序不限.*1\/2.*第二支的鼠得分/);
   assert.match(candles.counter, /每种桌子只算一次.*原版吹烛任务.*不入池/);
+  const pour = task("去吧台开酒头，85～100 格全关");
+  assert.equal(pour.query, "放空啤酒");
+  assert.match(pour.play, /默认关.*每秒加 5 格.*85～100 格.*厨师/);
+  assert.match(pour.counter, /101～115 格.*最多减 15 格.*放空啤酒.*不入池/);
 });
 
 test("the fighter estimate pairs effective presses over the full even host range", () => {
@@ -213,6 +234,7 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   const {ideas, rows} = JSON.parse(html.match(/<script id="records"[^>]*>([\s\S]*?)<\/script>/)[1]);
   assert.ok(rows.some(r => r.group === "可拿物品" && r.id === "bowl"));
   const jobCount = ideas.filter(i => i.job).length;
+  assert.match(html, /<input id="wisp" type="checkbox" role="switch" \/>/);
   assert.match(html, new RegExp('id="slots"[^>]*min="0" max="' + jobCount + '" value="3"'));
   const presets = [...html.matchAll(/data-n="(\d+)"/g)].map(match => Number(match[1]));
   assert.equal(new Set(presets).size, presets.length);
@@ -222,8 +244,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   let state = 14;
   const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 2 ** 32;
   const run = new Function("ideas", "Math", source +
-    "\nreturn {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming};");
-  const {jobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming} =
+    "\nreturn {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming};");
+  const {jobs, defaultJobs, teams, drawJobs, skillPool, wildcard, repeatable, jobRange, stylePool, styleOffer, styleTiming} =
     run(ideas, Object.assign(Object.create(Math), {random}));
   const ally = ideas.find(idea => idea.chefAlly);
   assert.equal(ally.name, "内鬼鼠");
@@ -253,8 +275,20 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
     assert.equal(styleTiming(hunter, n), "默认个人冷却 " + seconds + " 秒");
   }
   const mask = jobs.find(r => r.name === "傀儡师");
-  assert.equal(jobs.length, 9);
-  assert.deepEqual(teams.map(team => team.length), [3, 3, 3]);
+  assert.equal(jobs.length, 10);
+  assert.deepEqual(teams.map(team => team.length), [3, 4, 3]);
+  const wisp = jobs.find(r => r.name === "幽影鼠");
+  assert.equal(wisp.job.group, "游侠");
+  assert.equal(wisp.job.enabledByDefault, false);
+  assert.deepEqual(defaultJobs, jobs.filter(r => r !== wisp));
+  assert.equal(drawJobs(12, 10, false).length, 9);
+  assert.equal(drawJobs(12, 10, false, jobs).length, 10);
+  assert.deepEqual(drawJobs(1, 1, false, [wisp]), [wisp]);
+  assert.deepEqual(drawJobs(12, 0, true, [wisp]), [wisp]);
+  assert.equal(jobRange(wisp, 10, 9, false), "已关");
+  assert.ok(!skillPool([wildcard], 1).includes(wisp));
+  assert.ok(skillPool([wildcard], 1, jobs).includes(wisp));
+  assert.ok(!skillPool([wildcard, wisp], 2, jobs).includes(wisp));
   const fighter = jobs.find(r => r.name === "格斗家");
   assert.equal(fighter.job.group, "先锋");
   assert.deepEqual(drawJobs(1, 1, false, [fighter]), [fighter]);
@@ -262,7 +296,8 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(skillPool([wildcard], 1).includes(fighter));
   assert.ok(!skillPool([wildcard, fighter], 2).includes(fighter));
   const full = drawJobs(15, 0, true);
-  for (const job of jobs)
+  assert.ok(!full.includes(wisp));
+  for (const job of defaultJobs)
     assert.equal(full.filter(r => r === job).length, job.job.repeatable ? 3 : 1);
   assert.equal(mask.job.group, "先锋");
   assert.equal(drawJobs(2, 1, false, [mask])[0], mask);
@@ -274,33 +309,36 @@ test("the offline planner matches the full roster, solo bans, repeats and rotati
   assert.ok(skillPool([wildcard], 2).includes(mask));
   assert.deepEqual(skillPool(jobs, jobCount), repeatable);
   const manual = fs.readFileSync(path.join(__dirname, "../docs/roles.md"), "utf8");
-  for (const [all, label] of [[false, "按名额分配，名额充足"], [true, "全员职业"]]) {
-    const line = manual.split(/\r?\n/).find(row => row.startsWith("| " + label + " |"));
-    const counts = line.split("|").slice(2, -1).map(Number);
-    assert.equal(counts.length, jobs.length);
-    for (let rats = 1; rats <= jobs.length; rats++) {
-      const seen = new Set();
-      for (let i = 0; i < 8192; i++) {
-        const roster = drawJobs(rats, all ? 0 : jobCount, all);
-        assert.equal(new Set(roster).size, rats);
-        if (rats === 1) assert.ok(!roster[0].job.needsTeammate);
-        seen.add(roster.map(r => r.name).sort().join(","));
-      }
-      assert.equal(seen.size, counts[rats - 1], label + " " + rats);
-      for (const team of teams) for (const job of team) {
-        const present = Array.from(seen, names => names.split(",").includes(job.name));
-        const range = present.every(Boolean) ? "1" : present.some(Boolean) ? "0–1" : "0";
-        assert.equal(jobRange(job, team.length, rats, rats, all), range, job.name + " " + rats);
+  for (const enabled of [defaultJobs, jobs]) {
+    for (const [all, label] of [[false, "按名额分配，名额充足"], [true, "全员职业"]]) {
+      const title = (enabled.includes(wisp) ? "含幽影鼠，" : "") + label;
+      const line = manual.split(/\r?\n/).find(row => row.startsWith("| " + title + " |"));
+      const counts = line.split("|").slice(2, -1).map(Number);
+      assert.equal(counts.length, enabled.length);
+      for (let rats = 1; rats <= enabled.length; rats++) {
+        const seen = new Set();
+        for (let i = 0; i < 8192; i++) {
+          const roster = drawJobs(rats, all ? 0 : jobCount, all, enabled);
+          assert.equal(new Set(roster).size, rats);
+          if (rats === 1) assert.ok(!roster[0].job.needsTeammate);
+          seen.add(roster.map(r => r.name).sort().join(","));
+        }
+        assert.equal(seen.size, counts[rats - 1], title + " " + rats);
+        for (const job of enabled) {
+          const present = Array.from(seen, names => names.split(",").includes(job.name));
+          const range = present.every(Boolean) ? "1" : present.some(Boolean) ? "0–1" : "0";
+          assert.equal(jobRange(job, rats, rats, all, enabled), range, job.name + " " + rats);
+        }
       }
     }
-  }
-  for (let rats = jobCount; rats <= 31; rats++) {
-    const roster = drawJobs(rats, 0, true);
-    assert.equal(roster.length, rats);
-    for (const team of teams) for (const job of team) {
-      const count = roster.filter(r => r === job).length;
-      assert.ok(jobRange(job, team.length, rats, rats, true).split("–").map(Number).includes(count));
-      if (!job.job.repeatable) assert.equal(count, 1);
+    for (let rats = enabled.length; rats <= 31; rats++) {
+      const roster = drawJobs(rats, 0, true, enabled);
+      assert.equal(roster.length, rats);
+      for (const job of enabled) {
+        const count = roster.filter(r => r === job).length;
+        assert.ok(jobRange(job, rats, rats, true, enabled).split("–").map(Number).includes(count));
+        if (!job.job.repeatable) assert.equal(count, 1);
+      }
     }
   }
 });
@@ -312,6 +350,21 @@ test("zero effect is zero even if used, a paid miss is not a rejected cast", () 
   assert.deepEqual(find("mole.report").cases.slice(-2).map(c => c.used), [true, false]);
   assert.deepEqual(points("glider.glide"), [8, 6, 8, 6, 0]);
   assert.deepEqual(points("scout.scan"), [9, 7, 6, 0]);
+});
+
+test("fading changes appearance once and a bait alert is a single fixed point", () => {
+  assert.deepEqual(points("wisp.fade"), [6, 6, 0, 0]);
+  assert.deepEqual(points("poison.alert"), [5, 0, 0]);
+  assert.deepEqual(find("poison.alert").cases.map(c => c.used), [true, true, false]);
+  const changed = structuredClone(model);
+  changed.types.pose.points = 2;
+  changed.types.point.points = 3;
+  assert.deepEqual(points("wisp.fade", changed), [7, 7, 0, 0]);
+  assert.deepEqual(points("poison.alert", changed), [6, 0, 0]);
+  for (const [id, result] of [["wisp.fade", "pose"], ["poison.alert", "point"]]) {
+    const move = find(id);
+    assert.equal(Budget.score(model, move, move.cases[0], result).value, 0);
+  }
 });
 
 test("the sentry's alarm is local and its return is optional, with a capped second result", () => {
@@ -360,12 +413,12 @@ test("a second strike extends the initial timer even on a miss and both marks co
 test("active hunt and trap estimates and CSV use the edited prices", () => {
   assert.match(find("hunter.hunt").reason, /沿用原设计估值，实际影响待实测/);
   assert.deepEqual(points("hunter.hunt"), [8, 8, 8, 8, 8, 8, 8, 6, 8, 6, 6, 0, 0]);
-  assert.deepEqual(points("trap.set"), [7, 5, 5, 0, 0, 0]);
+  assert.deepEqual(points("trap.set"), [7, 5, 5, 5, 0, 0, 0, 0]);
   const changed = structuredClone(model);
   changed.types.trail.points = 4;
   changed.types.rearm.points = 5;
   assert.deepEqual(points("hunter.hunt", changed), [10, 10, 10, 10, 10, 10, 10, 8, 8, 6, 6, 0, 0]);
-  assert.deepEqual(points("trap.set", changed), [10, 8, 5, 0, 0, 0]);
+  assert.deepEqual(points("trap.set", changed), [10, 8, 8, 5, 0, 0, 0, 0]);
   const sample = actor("trap");
   const [keys, first] = Budget.table(changed, [sample]);
   assert.equal(first[keys.indexOf("局面分")], 10);

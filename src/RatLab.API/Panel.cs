@@ -12,7 +12,7 @@ namespace RatLab.API;
 public sealed partial class Panel : BaseUnityPlugin
 {
     public const string Id = "ratlab.api";
-    public const string Version = "0.0.25";
+    public const string Version = "0.0.26";
 
     public static bool ReadOnly { get; private set; }
     public bool Hosting { get; private set; }
@@ -326,30 +326,25 @@ public sealed partial class Panel : BaseUnityPlugin
         int count = versus ? Modules.Count : Modules.FindIndex(m => m.VersusOnly);
         if (count < 0)
             count = Modules.Count;
-        int start = FirstModule(count);
-        for (int i = start; i < count && i < start + ModulesPerPage; i++)
+        int start = PageStart(_moduleOffset, count);
+        for (int i = start; i < count && i < start + EntriesPerPage; i++)
         {
             var module = Modules[i];
             if (_drawing.Button(module.Page.Title))
                 _page = module.Page;
         }
-        MoreModules(count);
+        _moduleOffset = DrawPageButtons(start, count);
     }
 
-    private const int ModulesPerPage = 8;
-    private int FirstModule(int count)
-    {
-        if (_moduleOffset >= count)
-            _moduleOffset = 0;
-        return _moduleOffset;
-    }
+    private const int EntriesPerPage = 8;
+    private static int PageStart(int offset, int count) => offset < count ? offset : 0;
 
-    private void MoreModules(int count)
+    private static int DrawPageButtons(int start, int count, int step = EntriesPerPage)
     {
-        if (_moduleOffset > 0 && _drawing.Button(Text["lobby.previous"]))
-            _moduleOffset -= ModulesPerPage;
-        if (_moduleOffset + ModulesPerPage < count && _drawing.Button(Text["lobby.next"]))
-            _moduleOffset += ModulesPerPage;
+        // 两个按钮都按当前页绘制，点击只改变下一帧的起点。
+        bool previous = start > 0 && _drawing.Button(Text["lobby.previous"]);
+        bool next = start + step < count && _drawing.Button(Text["lobby.next"]);
+        return previous ? start - step : next ? start + step : start;
     }
 
     /// <summary>子页的键在当前父页内唯一，显示名称随本机语言切换。</summary>

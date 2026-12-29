@@ -105,7 +105,7 @@ internal static partial class Scenarios
             var food = Chef.HoldCheese(3801);
             InputController.instance.sprint = true;
             Tick(1807.875f);
-            food.Drop(Chef);
+            DropAsGuest(food, Chef);
             Require(messages.Sent.Count == 0, "a guest cannot request a follow-up while holding an item");
             InputController.instance.sprint = true;
             Tick(1807.9375f);

@@ -31,7 +31,33 @@ New-Item -Path $temp -ItemType Directory | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
     & $check -Destination $temp -Token $Token *> $null
-    Test-GoalRejection one 'version=0\.0\.25 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.26 modules=' 'version=0.0.24 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one 'version=0\.0\.26 modules=' 'version=0.0.25 modules=' 'expected exactly one ^version='
+    if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Pour$' -Quiet) {
+        Test-GoalRejection one 'scenario=Pour' 'scenario=Expanded' 'Peers disagree on 0-scenario'
+        Test-GoalRejection host 'enabled=16 lock=3' 'enabled=8 lock=3' 'POOL step=1 enabled=16'
+        Test-GoalRejection one '7,12,1005,3' '7,12,3,1005' 'Invalid pour identity'
+        Test-GoalRejection host 'stock=7,12,5,3' 'stock=7,12,5,11' 'POUR-DRAW stock='
+        Test-GoalRejection one 'POUR-LOCK n=1 until=\d+ marks=0' 'POUR-LOCK n=1 until=0 marks=1' 'Invalid pour lock 1'
+        Test-GoalRejection one 'POUR-LOCK n=2 until=\d+' 'POUR-LOCK n=2 until=1' 'Stale pour lock'
+        Test-GoalRejection one 'short=开着 1 个酒头 · (\d+) 格，85～100 格全关' 'short=吧台接酒 $1 格 · 开着 1 个酒头' 'Wrong pour task pages'
+        Test-GoalRejection host 'plan=吧台接酒 \d+ 格' 'plan=吧台接酒 85 格' 'Wrong pour task pages'
+        Test-GoalRejection one 'short=快关酒头，还剩 1 个' 'short=快关酒头，还剩 2 个' 'Wrong pour task pages'
+        Test-GoalRejection host '超量时全关会清零。 short=' 'short=' 'Wrong pour rescue page'
+        Test-GoalRejection one 'short=对准酒流喝一口 · \d+ 格' 'short=对准酒流喝一口 · 95 格' 'Wrong pour rescue page'
+        Test-GoalRejection host 'POUR-SIP before=\d+' 'POUR-SIP before=85' 'Invalid pour rescue'
+        Test-GoalRejection one 'drunk=200 points=2' 'drunk=400 points=2' 'Invalid pour rescue'
+        Test-GoalRejection one 'POUR-CLOSE marks=\d+' 'POUR-CLOSE marks=101' 'Wrong pour close'
+        Test-GoalRejection host 'by=chef points=2' 'by=rat points=2' 'Wrong pour close'
+        Test-GoalRejection one 'AIM station=BeerTapInteractable' 'AIM station=Unknown' 'Wrong pour aim'
+        Test-GoalRejection host 'INPUT station=AlcoholInteractable id=\d+' 'INPUT station=AlcoholInteractable id=999999' 'Unexpected AlcoholInteractable'
+        Test-GoalRejection one 'id=1005 left=0 actor=host' 'id=1005 left=0 actor=one' 'Wrong pour award 2'
+        Test-GoalRejection host 'goals=3 stars=0 awards=3' 'goals=4 stars=0 awards=4' 'END result'
+        Test-GoalRejection one 'locks=2 levels=\d+' 'locks=2 levels=0' 'Invalid pour wire'
+        Test-GoalRejection one 'bar, cup and actor released' 'bar not released' 'expected exactly one ^OK bar,'
+        Write-Host "Rejected $count changed pour observations for $Token. Original logs untouched."
+        return
+    }
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Candles$' -Quiet) {
         . "$PSScriptRoot/Test-CandleEvidence.ps1"
         Write-Host "Rejected $count changed candle observations for $Token. Original logs untouched."
@@ -78,6 +104,9 @@ try {
         return
     }
     Test-GoalRejection one 'enabled=0 lock=3' 'enabled=1 lock=3' 'Unexpected lobby selection'
+    Test-GoalRejection one 'lock=3 priority=1' 'lock=3 priority=0' 'Unexpected lobby selection'
+    Test-GoalRejection host 'lock=3 priority=0' 'lock=3 priority=1' 'Unexpected lobby selection'
+    Test-GoalRejection host 'ordinary=3,2' 'ordinary=0,2' 'PRIORITY ordinary='
     Test-GoalRejection host 'pool=5 canClog=False' 'pool=5 canClog=True' 'Invalid draw'
     Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '$1x' 'Invalid draw'
     Test-GoalRejection host '(pool=7 canClog=True nearby=\d+ spawned=)\d+' '${1}9' 'Invalid supply'

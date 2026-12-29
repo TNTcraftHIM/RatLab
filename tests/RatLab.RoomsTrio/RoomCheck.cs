@@ -69,8 +69,11 @@ public sealed partial class TrioProbe
     private static void VerifyProtocol()
     {
         string channel = (string)Rooms("RoomSync", "Channel");
-        Require("v25 six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
+        Require("v26 six-byte remix message", channel == "ratlab.rooms.7." + ProbeBuild.Version &&
             Convert.ToInt32(Rooms("RoomSync", "Size")) == 6);
+        var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.Config;
+        Require("optional Wisp disabled by default", advanced.TryGetEntry<bool>("Rats", "Wisp", out var wisp) &&
+            !(bool)wisp.DefaultValue && !wisp.Value);
         Log($"roomChannel={channel} bytes=6");
     }
 

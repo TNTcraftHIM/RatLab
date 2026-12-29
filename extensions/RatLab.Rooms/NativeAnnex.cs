@@ -4,7 +4,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Rooms;
 
-/// <summary>用原图西侧空地连接办公室与储藏室。只替换通风管，原后厨路线保持开放。</summary>
+/// <summary>用原图西侧空地连接办公室与储藏室。传菜间另有通向厨房的鼠洞，原后厨路线保持开放。</summary>
 [HarmonyPatch]
 internal static class NativeAnnex
 {
@@ -69,7 +69,7 @@ internal static class NativeAnnex
 
     private static void Assemble(int room, int slot, bool passage)
     {
-        if (room is < 1 or > 5 || room > 2 && !passage)
+        if (room is < 1 or > ShortcutRoute.Rooms || room > 2 && !passage)
             throw new System.ArgumentOutOfRangeException(nameof(room));
         bool office = room is 2 or 5;
         Clear();
@@ -82,8 +82,10 @@ internal static class NativeAnnex
             NativeRoomComposer.BuildAnnex(_root.transform, new Bounds(center, new Vector3(8, 5.2f, 10)),
                 office ? new Vector3(-9, 0, 3) : new Vector3(-1, 0, -13), NativeDoorways.Office,
                 office ? new Vector3(-6, 0, -6) : new Vector3(2, 0, -22), passage ? room : 0);
+            if (room == ShortcutRoute.Pantry)
+                NativePantry.Build(_root.transform);
             _root.SetActive(true);
-            NativeDoorways.Open();
+            NativeDoorways.Open(room == ShortcutRoute.Pantry);
             if (!passage)
                 RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
         }

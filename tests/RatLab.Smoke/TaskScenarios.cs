@@ -191,7 +191,9 @@ internal static partial class Scenarios
             Game.SetGoals(GameGoal.RingBell, GameGoal.PlayTape);
         }
         CheckGoalChoices();
+        CheckGoalPriority();
         CheckCandles();
+        CheckPour();
         CheckServiceAdmission();
         CheckIndependentTasks();
         CheckMissingTargets(male, east);
@@ -254,24 +256,28 @@ internal static partial class Scenarios
         Require(Draw("随机复活法阵") && Draw("任务锁定") && Draw("任务锁定（秒）+") &&
             Draw("扩展任务池") && !master.Value, "the right-hand switch leaves the map page open");
         OpenFeature("扩展任务池");
-        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛" }) &&
-            UiProbe.Toggles.Values.SequenceEqual(new[] { true, true, true, false }) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
-            "the disabled master still allows presetting four independent tasks without silently enabling candles");
+        var defaults = new[] { false, true, true, true, false, false };
+        Require(UiProbe.Toggles.Keys.SequenceEqual(new[] { "扩展任务优先", "两台微波炉同时运转", "堵住男女厕马桶", "厨房门留缝", "两桌吹烛", "别让这杯溢了" }) &&
+            UiProbe.Toggles.Values.SequenceEqual(defaults) && UiProbe.Notes.Any(n => n.Contains("保留你的选择")),
+            "priority, candles and pouring default off in the saved five-task pool");
         Require(Draw("堵住男女厕马桶") && !MatchOption("GoalToilets").Value && !master.Value,
             "presetting a task cannot change the master");
         BackToPage("原版任务增强");
-        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/4")),
+        Require(Draw("扩展任务池") && master.Value && UiProbe.Notes.Any(n => n.Contains("2/5")),
             "restoring the master preserves the previous choice");
         OpenFeature("扩展任务池");
-        Require(Draw("两台微波炉同时运转") && Draw("厨房门留缝") && UiProbe.Toggles.Values.All(v => !v) &&
-            UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "all switches off is an explicit original-only preset");
-        Require(Draw("两桌吹烛") && MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/4")),
+        Require(Draw("两台微波炉同时运转") && Draw("厨房门留缝") && Draw("扩展任务优先") && MatchOption("GoalPriority").Value &&
+            UiProbe.Notes.Any(n => n.Contains("只抽原版任务")), "priority alone does not select a task");
+        Require(Draw("两桌吹烛") && MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/5")),
             "the candle option is independent and can be the only candidate");
+        Require(Draw("两桌吹烛") && Draw("别让这杯溢了") && MatchOption("GoalPour").Value &&
+            !MatchOption("GoalCandles").Value && UiProbe.Notes.Any(n => n.Contains("1/5")),
+            "the bar task can be the only candidate without enabling candles");
         BackToPage("原版任务增强");
         Require(Draw("扩展任务池") && !master.Value, "turn the master off before restoring the detail page");
         OpenFeature("扩展任务池");
-        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(new[] { true, true, true, false }) &&
-            !MatchOption("GoalCandles").Value && !master.Value &&
+        Require(Draw("恢复本页默认") && UiProbe.Toggles.Values.SequenceEqual(defaults) && !MatchOption("GoalPriority").Value &&
+            !MatchOption("GoalCandles").Value && !MatchOption("GoalPour").Value && !master.Value &&
             !walls.Value && !MatchOption("ShuffleRitual").Value && MatchOption("GoalLock").Value &&
             HostTimer("GoalLockSeconds").Value == 31, "resetting the task choices changes no map, timing or master settings");
         Require(Draw("两台微波炉同时运转") && !MatchOption("GoalOvens").Value, "prepare a non-default selection");
@@ -353,6 +359,109 @@ internal static partial class Scenarios
             master.Value = true;
             foreach (var option in options)
                 option.Value = true;
+        }
+    }
+
+    private static void CheckGoalPriority()
+    {
+        var priority = MatchOption("GoalPriority");
+        var options = new[] { "GoalOvens", "GoalToilets", "GoalDoors", "GoalCandles", "GoalPour" }.Select(MatchOption).ToArray();
+        var saved = options.Select(o => o.Value).ToArray();
+        GameGoal[] cards = { Ovens, Toilets, Doors, Candles, Pour };
+        GameGoal[] stock = { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.HackComputer };
+        TaskScene.Bars = new[] { Bar() };
+        TaskScene.Candles = Enumerable.Range(4100, 4).Select(i => StockCandle(i, i < 4102)).ToArray();
+        try
+        {
+            // Every ordinary offer misses, so each nonempty preset must win an actual opening slot.
+            UnityEngine.Random.PickLast = true;
+            priority.Value = true;
+            for (int mask = 0; mask < 32; mask++)
+            {
+                for (int i = 0; i < options.Length; i++)
+                    options[i].Value = (mask & (1 << i)) != 0;
+                BeginServiceRound(stock);
+                var choice = (GameGoal)Game.ChosenGoals[1];
+                var allowed = cards.Where((_, i) => options[i].Value);
+                Require((mask == 0 ? choice == stock[1] : allowed.Contains(choice)) &&
+                    Game.GetCurrentGoals().SequenceEqual(new[] { stock[0], choice }) &&
+                    Game.ChosenGoals.Skip(2).SequenceEqual(stock.Skip(2).Select(g => (int)g)) &&
+                    Game.GoalCountVar.Value == 3 && Game.RestaurantRatingVar.Value == 3,
+                    $"priority mask {mask} respects the reserved tape, safe, spare and opening budget");
+            }
+            foreach (var option in options)
+                option.Value = false;
+            foreach (var (index, conflict) in new[] { (1, GameGoal.ClogToiletMale), (3, GameGoal.ExtinguishCandles), (4, GameGoal.EmptyBeerTaps) })
+            {
+                options[index].Value = true;
+                BeginServiceRound(GameGoal.SleepingPill, GameGoal.RingBell, GameGoal.OpenSafe, conflict);
+                Require(!Game.ChosenGoalsContains(cards[index]) && Game.ChosenGoals[3] == (int)conflict,
+                    $"priority cannot override a reserve conflict with {conflict}");
+                options[index].Value = false;
+            }
+            options[0].Value = true;
+            TaskScene.Kitchen.MicrowaveDoor.enabled = false;
+            BeginServiceRound(stock);
+            Require(Game.ChosenGoals.SequenceEqual(stock.Select(g => (int)g)), "no substitution for a missing oven");
+            TaskScene.Kitchen.MicrowaveDoor.enabled = true;
+            BeginServiceRound(GameGoal.SleepingPill, GameGoal.OpenSafe, GameGoal.RingBell, GameGoal.HackComputer);
+            Require(!Game.ChosenGoalsContains(Ovens), "priority never forces a later slot when both opening props are reserved");
+            BeginServiceRound(GameGoal.PlayTape, GameGoal.RingBell);
+            Require(!Game.ChosenGoalsContains(Ovens), "the reserve cannot satisfy a one-star opening guarantee");
+
+            // A regular offer can already be in the spare slot. Promote it once and restore that slot.
+            UnityEngine.Random.PickLast = false;
+            int range = Game.GetPickableGoals().Count - 1;
+            UnityEngine.Random.Pick = (low, high) => low == 0 && high == range ? 1 : null;
+            foreach (bool on in new[] { false, true })
+            {
+                priority.Value = on;
+                BeginServiceRound(stock);
+                var expected = stock.ToArray();
+                expected[on ? 1 : 3] = Ovens;
+                Require(Game.ChosenGoals.SequenceEqual(expected.Select(g => (int)g)),
+                    $"same ordinary spare roll with priority {on} produces exactly one oven card");
+            }
+
+            // Both candidates roll the opening slot. The naturally drawn toilet needs no priority roll.
+            options[1].Value = true;
+            MatchOption("Enabled").Value = false;
+            int rolls = 0;
+            UnityEngine.Random.Pick = (_, high) =>
+            {
+                if (high == range || rolls > 0)
+                    rolls++;
+                return null;
+            };
+            BeginServiceRound(stock);
+            Require(rolls == 2 && Game.ChosenGoals[1] == (int)Toilets && !Game.ChosenGoalsContains(Ovens),
+                "an ordinary opening win consumes no extra draw or replacement");
+
+            // Lose a paper between the eligibility scan and the final supply check.
+            UnityEngine.Random.Pick = null;
+            int scans = 0;
+            TaskScene.Scanning = type =>
+            {
+                if (type == typeof(Cloggable) && ++scans == 2)
+                    TaskScene.Paper[0].Item.IsSpawned = false;
+            };
+            BeginServiceRound(stock);
+            Require(scans == 2 && Game.ChosenGoals[1] == (int)Ovens && !Game.ChosenGoalsContains(Toilets),
+                "a failed paper refill leaves the opening slot to the other eligible card");
+        }
+        finally
+        {
+            UnityEngine.Random.PickLast = false;
+            UnityEngine.Random.Pick = null;
+            TaskScene.Scanning = null;
+            TaskScene.Paper[0].Item.IsSpawned = true;
+            TaskScene.Kitchen.MicrowaveDoor.enabled = true;
+            TaskScene.Bars = Array.Empty<BeerTapGoal>();
+            TaskScene.Candles = Array.Empty<CandleInteractable>();
+            MatchOption("Enabled").Value = true;
+            priority.Value = false;
+            for (int i = 0; i < options.Length; i++)
+                options[i].Value = saved[i];
         }
     }
 
@@ -532,6 +641,7 @@ internal static partial class Scenarios
     private static void ReleasePaper(ClogToiletInteractable bowl, Cloggable paper, RatController actor)
     {
         paper.Item.PickupServerRpc(new(actor), actor.OwnerClientId);
+        paper.Item.Update();
         paper.Item.DropServerRpc(new(actor));
         bowl.ClogCheckCollider.Contacts = new[] { paper.Hit };
     }
@@ -555,6 +665,7 @@ internal static partial class Scenarios
         first.Item.LastHeldBy = Fighter;
         SettleService();
         Require(first.Item.IsSpawned && ToiletStatus() == 1, "held paper cannot count as a drop");
+        first.Item.Update();
         first.Item.DropServerRpc(new(Runner));
         first.Item.IsOwner = false;
         SettleService();
