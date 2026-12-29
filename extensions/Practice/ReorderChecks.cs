@@ -48,7 +48,7 @@ internal static partial class RoomChecks
     // 绝对坐标来自原餐厅的实物锚点。检查不调用搬桌代码求目标位置。
     private static (Vector3 Long, Vector3 Four) ReorderTables(int layout) => layout switch
     {
-        4 => (new Vector3(10.411f, .629f, .714f), new Vector3(12.60f, 1.13f, -6.205f)),
+        4 or 5 => (new Vector3(10.411f, .629f, .714f), new Vector3(12.60f, 1.13f, -6.205f)),
         2 or 3 => (new Vector3(14.811f, .629f, -7.866f), new Vector3(10.52f, 1.13f, 5.625f)),
         _ => (new Vector3(13.264f, .629f, -5.97f), new Vector3(7.805f, 1.13f, 7.4f))
     };
@@ -171,7 +171,7 @@ internal static partial class RoomChecks
         Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
             $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
             $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
-        Check("reorder native draw and first two reveals", layout is >= 1 and <= 4 && layout == ReorderLab.Choice &&
+        Check("reorder native draw and first two reveals", layout is >= 1 and <= 5 && layout == ReorderLab.Choice &&
             count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
             goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
             game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
@@ -213,10 +213,30 @@ internal static partial class RoomChecks
             Position(desk.transform, Rear(-6.964f, 1.086f, .668f));
             Position(shelf.transform, Rear(-1.77f, .353f, -20.224f));
             Position(box.transform, Rear(-4.949f, 1.747f, -14.099f));
+            if (layout == 5)
+            {
+                var supply = GameObject.Find("/ItemSpawn (15)");
+                Check($"pantry {phase} single annex and single map", NativeAnnex.Room == (variant == 5 ? 6 : 0) &&
+                    Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
+                        t.name == "RatLab · Pantry hatch") == (variant == 5 ? 1 : 0) &&
+                    Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t =>
+                        t.name == "RatLab · Floor plan") == (variant == 0 ? 0 : 1));
+                Check($"pantry {phase} supply", supply && Near(supply.transform.position, variant == 5
+                    ? new Vector3(-.65f, .3f, -18.95f) : new Vector3(-5.34f, 1.074f, -15.34f)));
+                if (variant == 5)
+                {
+                    bool Blocked(float z) => Physics.OverlapCapsule(new Vector3(-6.45f, .11f, z),
+                        new Vector3(-5.55f, .11f, z), .1f, Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore).Any(c => !c.attachedRigidbody);
+                    Check($"pantry {phase} hatch clear only on axis", !Blocked(-9.60f) && Blocked(-9.72f));
+                    Check($"pantry {phase} original storage in task list",
+                        PlanElement.GetGoalText(GameGoal.ChewCables, true, true).Contains(AnnexNames.Original(6)));
+                }
+            }
             var tables = ReorderTables(variant);
             Position(table.transform, tables.Long);
             Position(small.transform, tables.Four);
-            if (variant == 4)
+            if (variant is 4 or 5)
                 ReorderCentralDining(phase, table);
             Check($"reorder {phase} single west pipe", Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
                 .Count(c => c.name == "RatLab · West pipe") == (moved ? 1 : 0));
@@ -243,17 +263,17 @@ internal static partial class RoomChecks
         var west = new[] { P(-5.05f, -3.95f), P(-8.35f, -3.95f), P(-8.35f, .65f) };
         var south = new[] { P(-1, -11.65f), P(-1, -16.10f), P(-3.60f, -16.10f), P(-3.60f, -18.30f) };
         // 居中的长桌占用了原来从入口直走的通道。沿吧台走到桌前，朝两只蜡烛的中点取景。
-        var dining = layout == 4
+        var dining = layout is 4 or 5
             ? new[] { P(8.17f, -8.9f), P(8.17f, -2.54f) }
             : new[] { P(12.37f, 7), P(12.37f, 3.46f), P(9.86f, 3.46f), P(9.86f, 2.35f), P(9.6f, 2.35f), P(9.6f, .04f),
                 P(8.87f, .04f), P(8.87f, -.65f), P(8.17f, -.65f), P(8.17f, -8.9f), P(9, -8.9f), P(9, -10.1f) };
-        var look = layout == 4 ? new Vector3(8.5f, 1.13f, 1.28f) : table.transform.position;
+        var look = layout is 4 or 5 ? new Vector3(8.5f, 1.13f, 1.28f) : table.transform.position;
         if (back)
         {
             yield return ReorderWalk("west-chef", chef, west, shelf.transform, true);
             yield return ReorderWalk("south-chef", chef, south, desk.transform);
         }
-        if (layout is 2 or 3 or 4)
+        if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-chef", chef, dining, table.transform, lookAt: look);
         yield return ReorderGrab();
         ReorderLab.SwitchSide();
@@ -264,7 +284,7 @@ internal static partial class RoomChecks
             yield return ReorderWalk("west-rat", rat, west, shelf.transform);
             yield return ReorderWalk("south-rat", rat, south, desk.transform);
         }
-        if (layout is 2 or 3 or 4)
+        if (layout is 2 or 3 or 4 or 5)
             yield return ReorderWalk("dining-rat", rat, dining, table.transform, lookAt: look);
         if (layout == 2)
         {
@@ -316,7 +336,7 @@ internal static partial class RoomChecks
         Check("reorder legal ritual and phone on the actual cabinet", Restaurant.Layout == plan &&
             Near(ritual.transform.position, position) && phone.GetComponentsInChildren<PhoneButtonInteractable>()
                 .Count(c => Vector3.Distance(c.transform.position, cabinet) < .52f) >= 10);
-        if (NativeReorder.Layout is 2 or 3 or 4)
+        if (NativeReorder.Layout is 2 or 3 or 4 or 5)
         {
             int blocked = Seating.Compose(2, 97);
             Restaurant.Apply(blocked);
@@ -338,6 +358,20 @@ internal static partial class RoomChecks
         yield return Delay(.2f);
         Check("reorder task reset returns to this restaurant", Restaurant.Layout == 0 && home.All(pair =>
             Near(pair.Key.position, pair.Value.position) && Quaternion.Angle(pair.Key.rotation, pair.Value.rotation) < .1f));
+        if (NativeReorder.WithPantry)
+        {
+            var oven = GameObject.Find("/Microwave (1)").transform;
+            var original = oven.position;
+            int shifted = Seating.SetOven(plan, true);
+            Restaurant.Apply(shifted);
+            yield return Delay(.2f);
+            Check("pantry actual storage oven moved", Restaurant.Layout == shifted &&
+                NativeAnnex.IsAnnexOven(ServiceTask.Ovens) &&
+                Near(oven.position, new Vector3(-13.27f, 1.133f, -12.315f)));
+            Restaurant.Apply(0);
+            Check("pantry actual oven returned", !NativeAnnex.IsAnnexOven(ServiceTask.Ovens) &&
+                Near(oven.position, original));
+        }
         // 故意留一组增强点位给房型回收，下一步核对先还原机关再还原房间的次序。
         Restaurant.Apply(plan);
         Check("reorder station binding restored before room reset", Restaurant.Layout == plan);

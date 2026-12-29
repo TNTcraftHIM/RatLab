@@ -7,7 +7,7 @@ namespace RatLab.Rooms;
 /// <summary>横摆宴会长桌，按布局将人流引向壁炉和入口两侧。保留吧台和原门洞。</summary>
 internal static class SwapDining
 {
-    private static bool Central => NativeReorder.Layout == 4;
+    private static bool Central => NativeReorder.Layout == 4 || NativeReorder.WithPantry;
     internal static Quaternion Yaw => Quaternion.Euler(0, 90, 0);
 
     // 长桌的根在椅背。用两只原蜡烛的中点旋转，桌边的独立任务、牌位和座椅共用此变换。

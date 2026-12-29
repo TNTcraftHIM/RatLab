@@ -161,7 +161,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v39 朋友局试验版，�
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、七种厨师流派和全部[技能参数](docs/design.md#技能参数)。侦察员每次至少用 1.5 秒，收起后还剩 1.5 秒就能马上再开。用尽储备后默认等 15 秒可再用。
-- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。9 类共 61 项，含「整张餐厅」四张图。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。练习插件不放进 Steam。
+- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。常规入口有 9 类 62 项，包括「餐厅任务 → 报尾号」。独立的[传菜回环](extensions/Practice/README.md#整张餐厅)入口多一张图。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。练习插件不放进 Steam。
 - [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按 **H** 选「扩建与拼房 → 自制地图」。这个目录和房主联机目录相互独立。
 - 完整包内的 `RatLab-Docs/` 有速查卡、图鉴和强度试算。图鉴可按名称或配置键查找 112 条房规，含地图选项。若出现黑屏或操作失灵，请在重启前[保存日志](docs/maintenance.md)。
 

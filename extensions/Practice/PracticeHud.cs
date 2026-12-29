@@ -245,6 +245,7 @@ internal static class PracticeHud
             Copy["hunter.rat-view"] : Session.Style == ChefStyle.Shepherd && Exercises.Mole && Exercises.Mole.IsControlled ?
             Words.JobName(Job.Mole) : NativeHud.StyleName(Session.Style)),
         Course.Wisp when WispLesson.Rescuing => Copy["hub.wisp-revive"],
+        Course.Layout when PhoneRelay.Active => PracticeCatalog.Copy["title.phone-relay"],
         _ when CatalogMode => _titleText,
         _ when Room.Dive => Copy["trial.dive"],
         Course.Sprint => Room.Trial switch
@@ -356,6 +357,9 @@ internal static class PracticeHud
         Course.TwinOvens => (_goal, TwinOvens.Text),
         Course.PrepCounter => (_goal, !PrepCounter.Root ? Copy["counter.missing"] :
             Exercises.CounterMouse ? Copy["counter.rat"] : Copy["counter.chef"]),
+        Course.Layout when PhoneRelay.Active => PhoneRelay.Completed
+            ? (Copy["phone.done"], Copy["phone.retry"])
+            : (Copy.Prompt("phone.goal", _use), PhoneRelay.Hint),
         Course.Layout when VariantLesson.Active => VariantLesson.Lesson(_map, _use),
         Course.Layout => (_goal, Exercises.Station),
         Course.Struggle => Exercises.StruggleLesson(_taunt),
@@ -385,6 +389,7 @@ internal static class PracticeHud
         Course.Wisp => Copy[WispLesson.Preview ? "hub.wisp-play" : "hub.wisp-view"],
         Course.Sprint when CatalogMode && TrickLesson.Mode == TrickMode.MirrorSwap => Copy["hub.burst"],
         Course.Sprint => TrickLesson.Controls,
+        Course.Layout when PhoneRelay.Active => PhoneRelay.Completed ? null : Copy.Prompt("phone.controls", _map),
         Course.Layout when CatalogMode => Copy["hub.tour"],
         Course.Layout => VariantLesson.Active ? Copy["controls.tour"] : Copy["controls.variants"],
         Course.Branch => Copy.Prompt(BranchLab.ShowMap ? "controls.hide-map" : "controls.show-map", _map),

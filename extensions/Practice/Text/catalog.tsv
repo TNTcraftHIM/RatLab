@@ -13,10 +13,12 @@ title.reorder-back	后场换房	Back rooms swapped
 title.reorder-front	前厅重排	Dining room rearranged
 title.reorder-both	前后组合	Front and back rearranged
 title.reorder-four	长桌居中	Long table in the center
+title.reorder-pantry	传菜回环	Pantry loop
 goal.reorder-back	重开餐厅，办公室和储藏室互换位置	Reload the restaurant with the office and storage swapped.
 goal.reorder-front	重开餐厅，穿过重新摆放的餐桌和座位	Reload and weave between the rearranged tables and seats.
 goal.reorder-both	重开餐厅，前厅换桌位，后场换房间	Reload with new table positions and swapped back rooms.
 goal.reorder-four	重开餐厅，绕过长桌去找换了位置的办公室	Reload. Go around the table to find the new office.
+goal.reorder-pantry	从厨房货架下钻进传菜间，换厨师后试两扇门	Slip under the kitchen shelf into the pass room. Switch to chef and try both doors.
 title.mirror-swap	欺诈师 · 镜像换身	Trickster · Mirror Swap
 title.decoy-burst	欺诈师 · 镜像围圈	Trickster · Mirror Ring
 title.branch	随机拼房	Random map
@@ -61,6 +63,8 @@ goal.escort	抱鼠走向笼子，往拉扯的反方向修正	Carry a rat to the 
 goal.struggle	被抱后连按两次嘲讽键挣扎，拉偏厨师	While held, tap Taunt twice to pull the chef off course.
 goal.closingtime	打烊前把 3 只鼠关进笼子	Cage three rats before closing time.
 goal.layout	巡览餐厅，找出换了位置的任务和法阵	Tour the new task sites and find the revival circle.
+title.phone-relay	报尾号	Last Four Digits
+goal.phone-relay	看办公室便签的后四位，去吧台拨完整号码	Read the last four in the office. Dial all ten at the bar.
 goal.computer	瞄准电脑上的数字键，唤醒电脑后答题	Aim at a digit on the PC to wake it. Solve each sum.
 goal.toilets	向男厕和女厕各投 4 个纸团，让两边同时堵住	Use four paper balls per toilet to clog both at once.
 goal.twinovens	关门后转动下旋钮，让两台微波炉同时运转	Close both doors. Use the lower dials to run both.

@@ -215,7 +215,8 @@ internal static partial class Exercises
         Moving = false;
     }
 
-    internal static void Reset(Course course, bool counterMouse = false, TaskFeatures variant = TaskFeatures.None)
+    internal static void Reset(Course course, bool counterMouse = false, TaskFeatures variant = TaskFeatures.None,
+        bool phoneRelay = false)
     {
         ResetPuppetTarget();
         ClearPracticeBodies();
@@ -395,7 +396,7 @@ internal static partial class Exercises
         }
         if (course == Course.Layout && variant != TaskFeatures.None)
             VariantLesson.Begin(variant);
-        else if (course == Course.Layout)
+        else if (course == Course.Layout && !phoneRelay)
         {
             RoomChecks.PrepareSafeNotes();
             _table = -1;

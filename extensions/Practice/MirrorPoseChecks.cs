@@ -39,6 +39,7 @@ internal static partial class RoomChecks
             var originalMode = animator.cullingMode;
             bool events = animator.fireEvents;
             double cast = rat.NetworkManager.ServerTime.Time;
+            int castFrame = Time.frameCount;
             rat.TauntServerRpc();
             var group = Object.FindAnyObjectByType<FieldEffects>();
             var rays = DecoyRoutes(group);
@@ -46,7 +47,8 @@ internal static partial class RoomChecks
                 !group.GetComponentInChildren<Animator>() && !group.GetComponentInChildren<SkinnedMeshRenderer>());
             if (rays.Any(t => !t))
                 yield break;
-            MeasureDecoyGroup(rat, rays, forward, cast, "cast");
+            // 按键回调里先查六路有没有倒立。刚解除裁剪，脚骨与蒙皮要等本帧动画和分身都更新后再对齐。
+            MeasureDecoyGroup(rat, rays, forward, cast, "cast", beforeAnimation: true);
             // 第 0 路一定是反向鼠。镜面平分它与真鼠的圆心角。
             var echo = rays[0];
             var axis = Quaternion.AngleAxis(180f / 7, Vector3.up) * forward;
@@ -76,7 +78,11 @@ internal static partial class RoomChecks
                 measured++;
             }
 
-            probe.Sample = () => Sample("idle");
+            probe.Sample = () =>
+            {
+                Check("the first animated pose is measured on the cast frame", Time.frameCount == castFrame);
+                Sample("idle");
+            };
             yield return null;
             rat.IsSprinting = true;
             DrillInput.Move = Vector2.up;
@@ -121,7 +127,7 @@ internal static partial class RoomChecks
             Check("reset releases all six decoys and their temporary meshes", !group &&
                 rays.All(t => !t) && meshes.All(m => !m) &&
                 animator.cullingMode == originalMode && animator.fireEvents == events);
-            yield return CheckDecoyRecovery(rat);
+            yield return CheckDecoyRecovery(rat, probe);
         }
         finally
         {
@@ -134,7 +140,8 @@ internal static partial class RoomChecks
 
     // 仅用 BakeMesh 的另一种参数作参照时，真鼠停留在倒地姿势也能得到零误差。
     // Build 27255890 的 rat 网格有 766 个顶点。20、238 各只绑定一只前脚，510 在鼠背。
-    private static Vector3[] MeasureDecoyGroup(RatController rat, Transform[] rays, Vector3 forward, double cast, string phase)
+    private static Vector3[] MeasureDecoyGroup(RatController rat, Transform[] rays, Vector3 forward, double cast,
+        string phase, bool beforeAnimation = false)
     {
         var anim = rat.RatAnimation;
         var body = rat.AllVisuals;
@@ -174,13 +181,16 @@ internal static partial class RoomChecks
             gap = Mathf.Min(gap, At(510).y - Mathf.Max(At(20).y, At(238).y));
             length = Mathf.Min(length, Vector3.Dot(nose - tail, facing));
         }
-        Room.Trace($"Mirror six {phase} visible={visible} footError={error:F5} backGap={gap:F5} noseLead={length:F4} angle={angle:F3}");
+        Room.Trace($"Mirror six {phase} visible={visible} footError={error:F5} backGap={gap:F5} noseLead={length:F4} " +
+            $"angle={angle:F3} frame={Time.frameCount} firstPerson={rat.InFirstPerson()} skinEnabled={skin.enabled}");
         Check($"first person keeps all six decoys upright and facing the correct way at {phase}",
-            rat.InFirstPerson() && !skin.enabled && visible && gap > .03f && length > .1f && angle < 1f && error < .008f);
+            rat.InFirstPerson() && !skin.enabled && visible && gap > .03f && length > .1f && angle < 1f);
+        if (!beforeAnimation)
+            Check($"both feet on all six decoys match the animated bones at {phase}", visible && error < .008f);
         return visible ? feet : null;
     }
 
-    private static IEnumerator CheckDecoyRecovery(RatController rat)
+    private static IEnumerator CheckDecoyRecovery(RatController rat, MirrorPoseProbe probe)
     {
         var anim = rat.RatAnimation;
         var animator = anim.Animator;
@@ -211,9 +221,14 @@ internal static partial class RoomChecks
             if (rays.Any(t => !t))
                 yield break;
             yield return Delay(.25f);
-            Check("the caster and all six routes recover together", !Down() && rays.All(t => t));
-            if (rays.All(t => t))
-                MeasureDecoyGroup(rat, rays, forward, cast, "recovery");
+            bool recovered = false;
+            probe.Sample = () =>
+            {
+                recovered = !Down() && rays.All(t => t) &&
+                    MeasureDecoyGroup(rat, rays, forward, cast, "recovery") != null;
+            };
+            yield return null;
+            Check("the caster and all six routes recover together", recovered);
             rat.StunServerRpc(3f);
             yield return null;
             yield return null;

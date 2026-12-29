@@ -39,6 +39,7 @@ public sealed class Room : BaseUnityPlugin
     internal static readonly ChefTrial EntryTrial = Hub ? ChefTrial.None : TrainingRules.SelectTrial(Environment.GetCommandLineArgs());
     internal static readonly bool NorthSouth = !Hub && TrainingRules.SelectNorthSouth(Environment.GetCommandLineArgs());
     internal static readonly bool EntryDive = !Hub && TrainingRules.SelectDive(Environment.GetCommandLineArgs());
+    internal static readonly bool EntryPhoneRelay = TrainingRules.SelectPhoneRelay(Environment.GetCommandLineArgs());
     internal static bool Dive => Movement.PracticeDive;
     internal static ChefTrial Trial { get; private set; }
     internal static bool RandomExile { get; private set; }
@@ -46,7 +47,8 @@ public sealed class Room : BaseUnityPlugin
         GameManager.instance.CurrentLevel.Id == LevelId.Restaurant;
     internal static bool MoleLesson => Current == Course.Listening && Session.Style == ChefStyle.Shepherd;
     internal static bool SeparateSeats => Current == Course.Listening && Session.Style is ChefStyle.Shepherd or ChefStyle.Hunter;
-    internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) && !VariantLesson.Active && !TrickLesson.Experimental &&
+    internal static bool ShowSkills => !ReorderLab.Requested && Trial == ChefTrial.None && !TrainingRules.KitchenCourse(Current) &&
+        !PhoneRelay.Active && !VariantLesson.Active && !TrickLesson.Experimental &&
         Current is not (Course.Capture or Course.ClosingTime or Course.Sudoku or Course.Computer or Course.Toilets or Course.Branch or Course.Annex or Course.Tubes or Course.Doors or Course.Escort or Course.Remix);
     internal static bool HasArg(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
 
@@ -257,6 +259,8 @@ public sealed class Room : BaseUnityPlugin
                 RemixLab.Select(RatLab.Rooms.NativeRemix.NorthSouth, 0);
             else if (EntryDive)
                 StartDive();
+            else if (EntryPhoneRelay)
+                StartPhoneRelay();
             else if (!_checking && HasArg("-ratlab-template"))
             {
                 var args = Environment.GetCommandLineArgs();
@@ -376,6 +380,8 @@ public sealed class Room : BaseUnityPlugin
             return;
         if (ReorderLab.Requested || RandomExile)
             PracticeCatalog.Current?.Enter();
+        else if (PhoneRelay.Active)
+            StartPhoneRelay();
         else if (Current == Course.Wisp)
             WispLesson.Retry();
         else
@@ -385,7 +391,7 @@ public sealed class Room : BaseUnityPlugin
     // 菜单与课内按键复用同一个入口，不在游玩时监听数字、地图或标点选课。
     internal static void Assist(Key key)
     {
-        if (!Ready || PracticeHub.Open || Lesson != TaskLesson.None || Current == Course.Doors || VariantLesson.Active)
+        if (!Ready || PracticeHub.Open || Lesson != TaskLesson.None || Current == Course.Doors || VariantLesson.Active || PhoneRelay.Active)
             return;
         if (ReorderLab.Requested)
         {
@@ -694,13 +700,18 @@ public sealed class Room : BaseUnityPlugin
     internal static void StartTrial(ChefTrial trial, bool? randomExile = null) =>
         Select(Course.Sprint, trial: trial, randomExile: randomExile ?? (RandomExile && Trial == trial));
     internal static void StartDive() => Select(Course.Flight, dive: true);
+    internal static void StartPhoneRelay() => Select(Course.Layout, phoneRelay: true);
 
     internal static void Select(Course course, Func<Job, bool> enabled = null, TaskFeatures variant = TaskFeatures.None,
-        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, bool randomExile = false)
+        TrickMode trick = TrickMode.Original, ChefTrial trial = ChefTrial.None, bool dive = false, bool randomExile = false,
+        bool phoneRelay = false)
     {
         if (!Round.Active || ReorderLab.Requested || Changing)
             return;
         if (!LegacyChecks && (course == Course.Doors || variant != TaskFeatures.None || trial == ChefTrial.Portals))
+            return;
+        if (phoneRelay && (course != Course.Layout || Lesson != TaskLesson.None || variant != TaskFeatures.None ||
+            trial != ChefTrial.None || dive || trick != TrickMode.Original))
             return;
         // 只有在同一节俯冲练习中重开才保留手感。离课再选时从新手感开始。
         bool classic = dive && Dive && Movement.PracticeClassic;
@@ -719,7 +730,7 @@ public sealed class Room : BaseUnityPlugin
         Round.Id++;
         _tauntFrame = -1;
         Session.Epoch = (uint)Round.Id;
-        bool special = trial != ChefTrial.None || Lesson != TaskLesson.None || variant != TaskFeatures.None || trick != TrickMode.Original;
+        bool special = phoneRelay || trial != ChefTrial.None || Lesson != TaskLesson.None || variant != TaskFeatures.None || trick != TrickMode.Original;
         var job = special ? Job.None : course switch
         {
             Course.Sprint => Job.Trickster,
@@ -762,20 +773,25 @@ public sealed class Room : BaseUnityPlugin
             PrepCounter.Place(Exercises.AlternateCounter);
         else
             PrepCounter.Clear();
-        Exercises.Reset(course, variant: variant);
+        Exercises.Reset(course, variant: variant, phoneRelay: phoneRelay);
         if (course == Course.Wisp)
             WispLesson.Start();
         if (course == Course.Sprint && trick != TrickMode.Original)
             TrickLesson.Begin(trick);
         if (course == Course.Doors)
             DoorLesson.Start();
-        if (dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix)
+        if (phoneRelay || dive || trial != ChefTrial.None || course is Course.Branch or Course.Annex or Course.Tubes or Course.Remix)
         {
             try
             {
                 Trial = trial;
                 RandomExile = randomExile && trial is ChefTrial.Exile or ChefTrial.Orders;
-                if (dive)
+                if (phoneRelay)
+                {
+                    if (!PhoneRelay.Begin())
+                        throw new InvalidOperationException("Phone relay is unavailable in this restaurant.");
+                }
+                else if (dive)
                 {
                     Movement.PracticeDive = true;
                     Movement.PracticeClassic = classic;
@@ -802,14 +818,15 @@ public sealed class Room : BaseUnityPlugin
             {
                 Trace((trial == ChefTrial.None ? course.ToString() : trial.ToString()) + " could not start: " + error);
                 Select(Course.Layout);
-                Toast(Lessons["map.failed"]);
+                Toast(Lessons[phoneRelay ? "relay.unavailable" : "map.failed"]);
                 return;
             }
         }
         if (job == Job.Trickster)
             Exercises.PlaceDecoyTrial(Exercises.Mice[0]);
         Refresh();
-        Trace(dive ? "Set trial Dive" : trial == ChefTrial.None ? "Set course " + course : "Set trial " + trial);
+        Trace(phoneRelay ? "Set course PhoneRelay" : dive ? "Set trial Dive" :
+            trial == ChefTrial.None ? "Set course " + course : "Set trial " + trial);
     }
 
     internal static bool TryChefSkill()
@@ -915,6 +932,8 @@ public sealed class Room : BaseUnityPlugin
         }
         Trial = ChefTrial.None;
         RandomExile = false;
+        if (PhoneRelay.Active)
+            PhoneRelay.End();
         if (TrickLesson.Experimental)
             TrickLesson.End();
         if (VariantLesson.Active)

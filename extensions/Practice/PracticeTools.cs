@@ -140,7 +140,7 @@ namespace RatLab.Practice
                 case Course.Thunder:
                     row.G(Exercises.HoldCheese ? "chef.rat" : "chef.cheese");
                     break;
-                case Course.Layout:
+                case Course.Layout when !PhoneRelay.Active:
                     row.G("layout");
                     if (mobile)
                         row.T("station");

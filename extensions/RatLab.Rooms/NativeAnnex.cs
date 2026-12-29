@@ -63,7 +63,8 @@ internal static class NativeAnnex
     internal static void BuildPassage(bool office) => BuildPassage(office ? 2 : 1);
 
     // 接收房型编号。纯通道只改通路，不占用原生铃。
-    internal static void BuildPassage(int room) => Assemble(room, -1, true);
+    internal static void BuildPassage(int room, Action<NativeFloorPlan> dining = null) =>
+        Assemble(room, -1, true, dining);
 
     // 原生 Any 点在封口的箱堆上，原版 InitializeWorld 会先抽枪、子弹等物品。
     // 只在纯通道局、抽取之前保留这一个名额，落到仓库内部的实心地板上。
@@ -92,7 +93,7 @@ internal static class NativeAnnex
         _supply = null;
     }
 
-    private static void Assemble(int room, int slot, bool passage)
+    private static void Assemble(int room, int slot, bool passage, Action<NativeFloorPlan> dining = null)
     {
         if (room is < 1 or > ShortcutRoute.Rooms || room > 2 && !passage)
             throw new System.ArgumentOutOfRangeException(nameof(room));
@@ -120,7 +121,10 @@ internal static class NativeAnnex
                 AnnexSigns.Place(_root.transform, room);
                 var origin = group.transform.Find("RatLab · Structure");
                 _map = NativeFloorPlan.Draw(plan =>
-                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office));
+                {
+                    dining?.Invoke(plan);
+                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office);
+                });
                 // 房主在 InitializeWorld 抽签。等 InitLevel 搭好承重箱后再交给任务模块搬原件。
                 if (Storage(room))
                 {

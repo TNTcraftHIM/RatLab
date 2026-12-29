@@ -14,7 +14,7 @@
 
 ## 选课
 
-菜单有 9 个分类，包含 57 项常规练习和 4 种整张餐厅布局。
+菜单有 9 个分类，包含 58 项常规练习和 4 种整张餐厅布局。用传菜回环的独立参数手动进入时，整张餐厅另有第 5 种布局。
 
 | 分类 | 可以练什么 |
 | --- | --- |
@@ -22,7 +22,7 @@
 | 老鼠 | 幽影鼠开笼、三种欺诈师分身、侦察员警觉、飞鼠爬墙与滑翔等 |
 | 厨师 | 守望者的机器厨师、追猎者分析脚印等五种流派，也能从鼠的视角观察隐行者 |
 | 抓捕与救援 | 魔术师换位和救援、抓鼠送笼、押送、挣扎、限时送笼。数独越狱在第二页 |
-| 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览 |
+| 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览、报尾号 |
 | 场地练习 | 静步躲避、布夹与治伤、摆柜绕路、鼠道换位、随机拼房 |
 | 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅，或同时改两处 |
 | 扩建与拼房 | 五种扩建、五张样例图和自制地图。「自制地图」在第二页 |
@@ -37,7 +37,9 @@
 | 前后组合 | 前厅和后场一起变。先绕过桌椅，再去找换了位置的办公室 |
 | 长桌居中 | 长桌横放在前厅中央，原位摆了一张四人桌和一张双人桌。办公室和储藏室也换了位置。试试从长桌两端绕行去找电脑 |
 
-「长桌居中」仅在单人练习中提供。四张图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
+用 **传菜回环（试验）** 入口，或在创建练习副本时指定 **-Reorder 5**。从厨房货架下的鼠洞钻到传菜间，再换厨师从办公室或原储藏室绕到对面。前厅长桌移到中央，后场不对调。可查看[路线图](../../docs/research/pantry-paths.html)。
+
+这些图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
 
 ## 俯冲拉升
 
@@ -137,6 +139,7 @@
 | 餐厅任务 | 同时堵住男女厕所 | 按 G 取纸到马桶边，再按 G 松手。T 换另一边，各投 4 团 |
 | 餐厅任务 | 原版电脑加法 | 瞄准电脑上的数字键，按 E 唤醒，再逐个输入答案，瞄准回车键按 E 提交。T 回键盘，R 换一组题 |
 | 餐厅任务 | 任务点巡览 | T 看下一站，G 重抽任务点布局。按住 Tab 核对任务 |
+| 餐厅任务 | 报尾号 | 记住办公室便签的后四位，走到吧台，按任务书的前六位和记住的尾号拨满十位。R 换号码 |
 | 场地练习 | 静步躲避 | 3 秒后厨师自动敲锅。预警 0.5 秒内停稳，监听的 2.5 秒里别动。按 R 重练，持续跑动让首声命中，再试第二声 1.2 秒定身 |
 | 场地练习 | 布夹与治伤 | 厨师对准地面按右键放夹，G 让陪练踩夹。T 依次切到受伤鼠、救援队友和厨师。队友空手按住 E 一秒治伤，还能叫醒晕鼠 |
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
@@ -176,6 +179,12 @@
 2. 按 **T** 接手受伤鼠。自然醒来后伤势还在。先走几步，再停下。连续走动 **0.4 秒**会发出一声原版短痛叫，两声至少间隔 **2 秒**。停步后不再叫。静音练习时看剩余距离，累计走够 **12 米**就能恢复。只有有效的水平移动计入路程。被电击或摔晕后也这样恢复。
 3. 按 **R** 重练并再次布夹，按 **G** 触发。连续按两次 **T**，从厨师切到受伤鼠，再切到队友。空手对准受伤鼠，按住 **E** 一秒就能治伤。还晕着时，这一次也会叫醒队友。等队友自己醒来再治疗也可以。
 4. 再按 **T** 切回厨师。夹口清空后，空手或抱鼠时都能对准原夹按右键复位。抱着鼠试一次，确认鼠还在手上，按 **E** 仍能放下。复位只影响地上的鼠夹。
+
+### 报尾号
+
+按 **H → 餐厅任务 → 报尾号**，从办公室台灯旁的便签前开始。记下号码最后四位，自己走到吧台的电话旁。按住 **Tab** 查前六位，瞄准电话上的数字键，逐个按使用键（默认 **E**）拨完十位，开头的零也要拨。
+
+拨到一半停顿 4 秒会清空输入。拨满十位但号码有误会触发原版电话警报。拨通即完成，练习不计星。按 **R** 换号码并回到便签前，按 **H** 换课。本课不用 **G** 或 **T** 传送，仅在练习房开放。联机电话玩法不变。
 
 ### 电脑和两厕
 
@@ -314,6 +323,8 @@
 
 ## English quick start
 
+**Restaurant tasks → Last Four Digits.** Start beside the note by the office lamp. Remember its last four digits and walk to the bar. Hold **Tab** for the first six. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
+
 Double-click **进入练习房** in your separate practice copy. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
 
 - **H** opens or closes the menu in any lesson. Pick a different lesson or use the controls for your current drill. **R** retries it. **Alt + F4** exits.
@@ -328,7 +339,7 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **Multiplayer targeting.** When starting a duel or exile, the ring shows the maximum selection area at close range. Aim near the center at longer distances. A rat under the crosshair takes priority. The ring disappears during gun recall and shooting. Shots still use the center of the crosshair. Solo practice starts in the range.
 
-**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. The practice-only **Long table in the center** layout also swaps the back rooms. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
+**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. **Long table in the center** also swaps the back rooms. For the experimental layout, use **Pantry loop** or start practice with **-Reorder 5**. The rat can take the hole beneath the kitchen shelf. The chef must go around through the office or storage room. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
 
 The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
 
@@ -432,6 +443,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 牧羊人和内鬼 | `-Shepherd` | `-ratlab-shepherd` |
 | 厨师押送 | `-Escort` | `-ratlab-escort` |
 | 任务点巡览 | `-Layout` | `-ratlab-layout` |
+| 报尾号 | `-PhoneRelay` | `-ratlab-phone-relay` |
 | 被抱挣扎 | `-Struggle` | `-ratlab-struggle` |
 | 追猎者 | `-Hunter` | `-ratlab-hunter` |
 | 布夹与治伤 | `-Traps` | `-ratlab-traps` |
@@ -453,6 +465,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 前厅重排 | `-Reorder 2` | `-ratlab-reorder 2` |
 | 前后组合 | `-Reorder 3` | `-ratlab-reorder 3` |
 | 长桌居中 | `-Reorder 4` | `-ratlab-reorder 4` |
+| 传菜回环（试验） | `-Reorder 5` | `-ratlab-reorder 5` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -461,7 +474,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列两个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
-- 加 `-ratlab-hub-tour`，逐一检查 [57 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-maps`，检查[四种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
 
 <details>
@@ -479,7 +492,9 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 试射中央单箱、两侧枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
+| [传菜回环](ReorderChecks.cs)的通道、任务、真炉和复原 | `-ratlab-reorder 5 -ratlab-regular` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
+| [报尾号](PhoneRelayChecks.cs) | `-ratlab-phone-relay-check` | `PHONE RELAY CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |
 | 镜像围圈与碰撞 | `-ratlab-decoy-burst-check` | `DECOY-BURST CHECKS COMPLETE failures=0` |
 | 三种分身切换、暂停清理 | `-ratlab-tricks-check` | `TRICKS CHECKS COMPLETE failures=0` |

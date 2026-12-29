@@ -52,6 +52,8 @@ duel.empty	子弹用完了，快鼠逃脱	Out of ammo. The rat got away.
 rescue.enabled	逆风开笼 · 开启	Faster rescue · On
 rescue.disabled	逆风开笼 · 关闭	Faster rescue · Off
 map.failed	地图载入失败，已回到餐厅	Map failed to load. Back in the restaurant.
+relay.clue	前六位 {0}    后四位见{1}便签	First six {0}    Last four on the note in {1}
+relay.unavailable	电话练习未能开始，已回到任务点巡览	Could not start Last Four Digits. Back to the task tour.
 trick.swap	A · 镜像换身	A · Mirror Swap
 trick.burst	B · 六鼠分身	B · Six Decoys
 trick.original	[ 1 ]     正式分身	[ 1 ]     Live decoys

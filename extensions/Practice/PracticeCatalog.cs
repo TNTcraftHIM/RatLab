@@ -98,7 +98,8 @@ internal static class PracticeCatalog
             Basic("twinovens", Course.TwinOvens),
             Basic("toilets", Course.Toilets),
             Basic("computer", Course.Computer),
-            Basic("layout", Course.Layout)
+            Basic("layout", Course.Layout),
+            Drill("phone-relay", Title("phone-relay"), () => PhoneRelay.Active, Room.StartPhoneRelay)
         }),
         ("group.field", new[]
         {
@@ -109,13 +110,7 @@ internal static class PracticeCatalog
             Drill("branch", () => Copy["title.branch"],
                 () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next)
         }),
-        ("group.restaurant", new[]
-        {
-            new PracticeEntry("reorder-back", 1),
-            new PracticeEntry("reorder-front", 2),
-            new PracticeEntry("reorder-both", 3),
-            new PracticeEntry("reorder-four", 4)
-        }),
+        ("group.restaurant", Restaurants()),
         ("group.annex", new[]
         {
             Annex("annex-stock", 0, "annex.stock"),
@@ -141,6 +136,24 @@ internal static class PracticeCatalog
             Remix("northsouth", NativeRemix.NorthSouth, "remix.north-south")
         })
     };
+
+    // 仅手动直达传菜回环的隔离进程保留第五项，换课后仍能从 H 选回。
+    private static PracticeEntry[] Restaurants()
+    {
+        var choices = new[]
+        {
+            new PracticeEntry("reorder-back", 1),
+            new PracticeEntry("reorder-front", 2),
+            new PracticeEntry("reorder-both", 3),
+            new PracticeEntry("reorder-four", 4)
+        };
+        if (!Room.Hub && !Room.HasArg("-ratlab-verify") && ReorderLab.Choice == 5)
+        {
+            Array.Resize(ref choices, 5);
+            choices[4] = new PracticeEntry("reorder-pantry", 5);
+        }
+        return choices;
+    }
 
     internal static int GroupCount => Groups.Length;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];
@@ -177,7 +190,7 @@ internal static class PracticeCatalog
     private static PracticeEntry Basic(string id, Course course) =>
         Drill(id, () => PracticeHud.CourseTitle(course),
             () => Room.Current == course && Room.Lesson == TaskLesson.None && Room.Trial == ChefTrial.None &&
-                !Room.Dive && !TrickLesson.Experimental && !VariantLesson.Active, () => Room.Select(course));
+                !Room.Dive && !TrickLesson.Experimental && !VariantLesson.Active && !PhoneRelay.Active, () => Room.Select(course));
 
     private static string ExileTitle() => Copy[!Room.RandomExile ? "title.exile-mix" :
         Room.Trial == ChefTrial.Exile ? "mix.rope" : "mix.orders"];
