@@ -11,7 +11,7 @@ internal static class DuelLab
 {
     internal const float Seconds = 10f;
     internal const float StunSeconds = 3f;
-    private const float Speed = 3.8f;
+    private const float Speed = 3f;
     private static readonly System.Random Paths = new();
 
     internal static RatController Target { get; private set; }

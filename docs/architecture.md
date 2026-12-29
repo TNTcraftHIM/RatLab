@@ -25,7 +25,7 @@ flowchart BT
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
 | [Rooms](../extensions/RatLab.Rooms) | 扩建、餐厅重排、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
 
-**进阶联机统一安装。** 新装和升级均按[安装说明](install.txt)使用同一份 v34 六插件完整包。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
+**进阶联机统一安装。** 新装和升级均按[安装说明](install.txt)使用同一份 v35 六插件完整包。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
 
 第三方模组用 `Panel.RegisterOptions` 注册自己的入口，接入范例见[茶歇示例](../examples/TeaBreak/README.md)。API 负责让同房的客机浏览已公布的设置。模组要在对局中改变什么、是否需要全员安装、如何同步实际效果，由各自的玩法决定。
 
@@ -67,7 +67,7 @@ flowchart BT
 
 6. 职业局的[开局教学](../src/RatLab.Advanced/RoleIntro.cs)读取本人状态帧和当前按键，自动显示 8 秒，不需确认。厨师选择结束后再显示。内鬼被策反时另显示一次。多数鼠职沿用原版嘲讽输入，飞鼠使用跳跃。自由行动的内鬼鼠按嘲讽键时发送 32 字节的报点请求。追猎中靠近可见脚印，按原版交互键由本机处理分析，原版交互优先。枪手和放逐者共用 45 字节瞄准请求，枪手开火沿用同一格式。被放逐的鼠用 22 字节消息报告进度。其他厨师主技能起手和幽灵归位发送操作码 0。[搬笼](../src/RatLab.Advanced/CageMove.cs)沿用原生笼门交互，厨师空手瞄准关好的空笼，按住使用键 0.8 秒。准星在笼身上且本帧没有其他原版候选时，才补入真实笼门交互。房主在读条结束时复核条件，搬笼不会开门或结算救援分。未被抱的远端欺诈师使用 8 字节的 `RequestAimed` 请求，传入施法瞬间的相机水平朝向供房主校验。移动仍由角色拥有者执行。网络对象替换时旧冲刺失效。
 7. 两种开关的组合见下表。任务启用时才抽任务点和复活法阵，储藏笼排除 3 号法阵。两种有效阶段共用任务初始化。满足同版条件才按房主设置加入扩展任务。职业局随后提供[厨师选择](../src/RatLab.Advanced/ChefChoice.cs)，真人厨师最多有 8 秒从至多三项中选一项。
-8. [协议 v34](protocol.md)使用 `ratlab.advanced.v34`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
+8. [协议 v35](protocol.md)使用 `ratlab.advanced.v35`。客机以首个有效的 `Match` 或 `Tasks` 帧确定局次、阶段和任务标志。中途改阶段或变更标志的帧被拒绝。游戏离开 `InGame`、房主结束对局或网络实例更换时，撤销旧会话，恢复原件并清理本地显示。重连后旧局帧不能建立新局。
 
 ### 职业与任务如何组合
 
@@ -106,14 +106,20 @@ flowchart BT
 
 [房主](../src/RatLab.Advanced/FieldEffects.cs)核对空手、地面和可用位置，至少一条路线可用时发一次 `EffectKind.Rat`。以真鼠外观的水平位置、脚下地面、按键时的相机水平朝向和房主时钟为起点。各端据此计算[队形](../src/RatLab.Advanced/Rules/DecoyFormation.cs)，无需同步六条轨迹。
 
-[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠不再自由、身体失效、分身到期或换局时清理整组。冲刺加速仍由[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按 `BoostUntil` 结算。
+[DecoyGroup](../src/RatLab.Advanced/DecoyGroup.cs)让各路线分别探地和扫墙，共用真鼠的离地高度和[动作表情](../src/RatLab.Advanced/StandIn.cs)。碰壁或断路只销毁该假身，真鼠晕倒、死亡、失去自由、身体失效、分身到期或换局时清理整组。冲刺加速仍由[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按 `BoostUntil` 结算。
+
+`StandIn.Mirrors` 在分身期间让真鼠的 `Animator` 持续更新骨骼，避免第一人称或镜头外的真鼠停留在上一次倒地姿势。同一只鼠的多组分身共享计数，最后一组结束时还原原有裁剪模式。施放时若头部还没有高于双脚中点，暂时隐藏假身网格，等真鼠首次站正再显示。移动和到期时间照常推进。
 
 [房规](../src/RatLab.Advanced/Settings/SkillOptions.cs)首次绑定 `[Skills] SixDecoyTenths` 和 `SixDecoyBoostSeconds` 时，分别检查 `DecoyTenths`、`Boost`。旧值 22 和 2 各改用新默认 30 和 3，其他旧预设可沿用。已有新键时以新键为准。恢复详情默认使用 [Tuning.Defaults](../src/RatLab.Advanced/Rules/Tuning.cs)。
 
+### 飞鼠的试飞课
+
+[试飞课](../extensions/Practice/README.md#俯冲拉升) 在 `RATLAB_PRACTICE` 下才可切换两种手感。联机和普通滑翔课仍按 [Movement](../src/RatLab.Advanced/Movement.cs) 的原滑翔规则处理。
+
 ### 枪手决斗
 
-- **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，调用一次 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs)。沿用餐厅原枪和原版拾取，保留已装弹。挑战和射击都由枪手本机取屏幕中心射线，经 [Session](../src/RatLab.Advanced/Network/Session.cs) 交房主。[DuelAim](../src/RatLab.Advanced/DuelAim.cs) 复查当前身体、视点、方向、遮挡和同一目标，房主自己操作也走同一判定。
-- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、生成不带交互和碰撞的[静态虚影](../src/RatLab.Advanced/DuelGhost.cs)，各自只移动本人控制的原身体。[移动](../src/RatLab.Advanced/Movement.cs)在鼠的操控端加速。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
+- **配枪与瞄准。** [ChefSkills](../src/RatLab.Advanced/ChefSkills.cs) 等流派锁定、身份帧下发后，调用一次 [DuelSupply](../src/RatLab.Advanced/DuelSupply.cs)。沿用餐厅原枪和原版拾取，保留已装弹。餐厅内持枪对准散落子弹按使用键装弹，走原版交互。挑战和射击都由枪手本机取屏幕中心射线，经 [Session](../src/RatLab.Advanced/Network/Session.cs) 交房主。[DuelAim](../src/RatLab.Advanced/DuelAim.cs) 复查当前身体、视点、方向、遮挡和同一目标，房主自己操作也走同一判定。
+- **开场与隔离。** [Duel](../src/RatLab.Advanced/Duel.cs) 核对手持原枪、可用场地和[双方状态](../src/RatLab.Advanced/DuelGuard.cs)，鼠在出发点松口后才进入 `Active`、开始主技能冷却。房主给所有人写同一份[对决状态](protocol.md#枪手决斗)。[各端](../src/RatLab.Advanced/DuelView.cs)搭建[场地](../src/RatLab.Advanced/DuelStage.cs)、生成不带交互和碰撞的[静态虚影](../src/RatLab.Advanced/DuelGhost.cs)，各自只移动本人控制的原身体。[DuelStageRoom](../src/RatLab.Advanced/DuelStageRoom.cs) 只在两侧布置桶和箱子，中线撤掉桌面与桌腿碰撞。[Movement.RunDuel](../src/RatLab.Advanced/Movement.cs) 在鼠的操控端把水平目标速度从每秒 3.8 米改为 3.0 米，仍用原版跳跃、重力与碰撞。两名参与者暂时不能用职业技能或参与换位，餐厅继续判定胜负。
 - **射击与回程。** [DuelGun](../src/RatLab.Advanced/DuelGun.cs) 沿用原枪按键与效果。房主核对枪编号、该场截止时间和开火前弹量，只扣决斗弹，先判命中再判空膛。命中由配枪模块发一枚普通子弹。决斗弹打空或超时，房主令厨师在回场处掉落同一把枪，不改普通弹数。只有厨师眩晕。决斗时限、弹数、落败眩晕分别读本局设置，默认 10 秒、3 发、3 秒。中断不奖不罚。胜利或取消的结果提示仍为 1.25 秒。结果帧触发回程，提示和眩晕按服务器截止时刻结束。结果迟到、断线或结束对局时，拥有端也能清场，不移动复活或换局后的新身体。
 
 ### 放逐者的单鼠挑战
@@ -204,6 +210,8 @@ flowchart BT
 
 房主通过 [Puppet](../src/RatLab.Advanced/Puppet.cs) 选择最近的合格目标，排除内鬼鼠。[RatStatus](../src/RatLab.Advanced/RatStatus.cs) 核对距离、遮挡及读条。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 仅在条件满足且 `Puppet.HasTarget` 为真时提示伪装。无目标时保留原版挑衅，已伪装时优先提示解除。`PuppetActor` 和 `PuppetShell` 分别标识傀儡师和伪装目标，两项都为 0 表示没有伪装。单个 0 可以是有效对象编号。厨师抓走被模仿的队友或鼠尸，伪装随之解除。
 
+**钻管和藏碗只延续已有伪装。** `Puppet.Available` 在起手时排除进管、出管渐显和藏碗中的两具身体。配对后允许双方的进出管时刻不同，替身由 `Follow` 跟随本体。碗只登记傀儡师本人。[DuelGuard](../src/RatLab.Advanced/DuelGuard.cs) 在房主收到入碗请求时调用 `Puppet.CanEnter`，拦下替身迟到的请求及重复占碗。碗下两具身体均不提供抓取交互，房主也拒绝直接抓取。厨师拿碗后保留配对，空手再抓时仍转给替身。碗下解除伪装时，房主核对占用者后调用一次原版退碗。
+
 [Jobs](../src/RatLab.Advanced/Jobs.cs) 先处理主动解除伪装，再由 [Cooldowns](../src/RatLab.Advanced/Rules/Cooldowns.cs) 判断能否再次发动。成功伪装时开始个人冷却，默认 20 秒，可调 5～120 秒。解除伪装不改变冷却，冷却归零也不强制解除。
 
 [替身被抓](../src/RatLab.Advanced/Puppet.cs) 由房主监听替身的 `HeldByVar`，再核对厨师的 `HeldRat`、双方身体与控制权。同帧抓走又松手时可从前一次持有关系确认抓取。确认后解除配对，给仍有效的傀儡师本人写入 `BoostUntil`。主动解除、换招或饱食耗尽不会授予加速。[NativeHud](../src/RatLab.Advanced/NativeHud.cs) 按局次、身体和截止时刻只显示一次「替身被抓，快跑！」并显示脱身倒计时。
@@ -212,7 +220,7 @@ flowchart BT
 
 [PuppetLook](../src/RatLab.Advanced/PuppetLook.cs) 隐藏目标模型，让傀儡师使用对方的皮肤和帽子，动作和表情由原版处理。伪装成鼠尸时，显示的鼠仍会跑跳，鼠尸本身保持死亡。
 
-[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在被模仿的活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。结束后恢复各自视角与显示。
+[PuppetView](../src/RatLab.Advanced/PuppetView.cs) 在被模仿的活队友本机切换镜头并限制角色输入，保留语音。第三人称跟随身体，原版未同步绕身观察的转角。藏碗时两端保留原版碗外镜头。结束后恢复各自视角与显示。
 
 ### 主线任务锁定
 

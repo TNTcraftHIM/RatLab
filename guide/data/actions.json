@@ -44,7 +44,7 @@
     "id": "BulletInteractable",
     "kind": "捕捉与救援",
     "roles": "厨师",
-    "detail": "手持带装弹组件的枪，点按子弹就能装入一发。每次装弹会移除一枚子弹物件。",
+    "detail": "厨师持枪对准散落的子弹，看到装填提示后按使用键（默认 E），一次装入一发。没对准就按可能放下枪。",
     "source": "BulletInteractable.CompleteInstantInteraction"
   },
   {

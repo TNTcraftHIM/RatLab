@@ -20,7 +20,7 @@ internal static class DuelStageRoom
         // 传菜间启用时会停用西墙，借同材质的东墙。楼板含地面与天花板，向墙内各延长 20 厘米。
         Shell(root, Find("floor (10)"), Find("wall (29)").Find("Plane.021"));
         if (cover)
-            Cover(root, Find("barrel (1)"), Find("preptable (3)"), Find("box_big (1)"));
+            Cover(root, Find("barrel (1)"), Find("box_big (1)"));
         Lighting(root, Find("Lamp (6)"), Find("Lamp (13)"), Find("Point Light (2)"));
         return prop == null ? null : Find(prop);
     }
@@ -55,7 +55,7 @@ internal static class DuelStageRoom
         }
     }
 
-    private static void Cover(Transform root, Transform barrel, Transform table, Transform box)
+    private static void Cover(Transform root, Transform barrel, Transform box)
     {
         var cover = Child(root, "Cover");
         var wood = barrel.GetComponent<MeshCollider>();
@@ -71,11 +71,8 @@ internal static class DuelStageRoom
             Panel(cover, part.transform, Quaternion.Euler(90, 0, 0) * up, right, new Vector3(size.x, size.z, size.y));
         }
 
-        // 桌底留 35 厘米给鼠穿行，前排箱子和桶之间留出横向路线。
+        // 中线留空，鼠可在两侧的桶和箱子之间折返。
         var flat = Quaternion.LookRotation(Vector3.up, Vector3.back);
-        Panel(cover, table, flat, new Vector3(0, 1.05f, 1.62f), new Vector3(1.2f, .178f, 2.1f));
-        Panel(cover, table.Find("Cube.146"), flat, new Vector3(0, .54f, 1.62f), new Vector3(1.11f, 1.08f, 2f));
-        Panel(cover, table.Find("Cube.147"), flat, new Vector3(0, .4f, 1.62f), new Vector3(1.13f, .1f, 2.03f));
         var lid = box.Find("Cube.581");
         foreach (float x in new[] { -1.05f, 1.05f })
             foreach (float y in new[] { 0f, .591f })

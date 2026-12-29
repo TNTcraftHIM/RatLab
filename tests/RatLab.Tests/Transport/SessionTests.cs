@@ -2143,6 +2143,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v30");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v31");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v32");
+        Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, Match), "ratlab.advanced.v330");
         Assert.Equal(0u, Session.Epoch);
         Bus.Inject(0, Encode(81, Match));
@@ -2156,6 +2157,7 @@ public partial class SessionTests : IDisposable
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v30");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v31");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v32");
+        Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v33");
         Bus.Inject(0, Encode(81, default(Frame)), "ratlab.advanced.v330");
         Assert.Equal(81u, Session.Epoch);
         Assert.Equal(Match, Assert.Single(LocalView.Received));

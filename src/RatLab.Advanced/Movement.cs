@@ -363,7 +363,7 @@ internal static class Movement
     private static void RunDuel(RatController rat)
     {
         // 原版 Velocity 是每步位移。给转向和停步约 0.1 秒，保留原版跳跃、重力及碰撞。
-        const float speed = 3.8f;
+        const float speed = 3f;
         float dt = Time.fixedDeltaTime;
         var direction = MoveDirection();
         var step = new Vector3(rat.Velocity.x, 0, rat.Velocity.z);

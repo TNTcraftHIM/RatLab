@@ -109,8 +109,8 @@ internal sealed class DecoyGroup
 
     internal bool Follow(Transform spawn = null)
     {
-        if (!_rat || !_rat.IsSpawned || !RatStatus.Free(_rat) || RatStatus.CageBlocks(_rat, Job.Trickster) ||
-            !_source.Read(_rat))
+        if (!_rat || !_rat.IsSpawned || _rat.IsStunnedOrDead() || !RatStatus.Free(_rat) ||
+            RatStatus.CageBlocks(_rat, Job.Trickster) || !_source.Read(_rat))
             return false;
         var anchors = spawn ? new Transform[_routes.Length] : null;
         int count = 0;

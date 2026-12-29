@@ -260,6 +260,17 @@ internal static partial class RoomChecks
         if (!box)
             return;
         float height = box.bounds.center.y - TrialFeet(target).y;
+        Collider Obstacle(Vector3 feet)
+        {
+            var line = feet + Vector3.up * height - eye;
+            return Physics.RaycastAll(eye, line, line.magnitude, gun.ShootMask).OrderBy(h => h.distance)
+                .FirstOrDefault(h => !h.collider.GetComponentInParent<RatController>()).collider;
+        }
+
+        // 取原来桌底横穿路线的中段，用真鼠的命中高度验枪线。
+        foreach (float x in new[] { -.4f, 0f, .4f })
+            Check($"duel center crossing is clear at rat height x={x}",
+                !Obstacle(DuelStage.ChefStart + new Vector3(x, 0, 5f)));
         for (int route = 0; route < DuelStage.Routes; route++)
         {
             foreach (bool right in new[] { false, true })
@@ -267,13 +278,12 @@ internal static partial class RoomChecks
                 int open = 0, covered = 0;
                 for (int i = 0; i < 32; i++)
                 {
-                    var point = DuelStage.Track(route, DuelStage.Length(route) * i / 32f, right) + Vector3.up * height;
-                    var line = point - eye;
-                    var stop = Physics.RaycastAll(eye, line, line.magnitude, gun.ShootMask).OrderBy(h => h.distance)
-                        .FirstOrDefault(h => !h.collider.GetComponentInParent<RatController>());
-                    if (!stop.collider)
+                    var stop = Obstacle(DuelStage.Track(route, DuelStage.Length(route) * i / 32f, right));
+                    if (i == 0)
+                        Check($"duel spawn is covered route={route} fromRight={right}", DuelStage.IsCover(stop));
+                    if (!stop)
                         open++;
-                    else if (DuelStage.IsCover(stop.collider))
+                    else if (DuelStage.IsCover(stop))
                         covered++;
                 }
                 Check($"duel sight samples route={route} fromRight={right} open={open} covered={covered}",
@@ -324,6 +334,7 @@ internal static partial class RoomChecks
 
     private static IEnumerator DuelTimeout(RatController target, float began)
     {
+        const float speed = 3f;
         var last = TrialFeet(target);
         int route = DuelLab.Route, changes = 0;
         bool right = DuelLab.FromRight, continuous = true, loaded = true;
@@ -334,7 +345,7 @@ internal static partial class RoomChecks
             loaded &= DuelLab.Gun && DuelLab.Gun.BulletCountVar.Value == 3;
             var feet = TrialFeet(target);
             float step = LayoutDrills.Flat(feet - last).magnitude;
-            continuous &= step <= 3.8f * Time.deltaTime + .025f;
+            continuous &= step <= speed * Time.deltaTime + .025f;
             distance += step;
             last = feet;
             if (route != DuelLab.Route)
@@ -350,6 +361,6 @@ internal static partial class RoomChecks
         float elapsed = Time.time - start;
         Check("duel timeout keeps all three bullets until return", loaded);
         Check($"duel rat changes routes without jumping between them ({changes} turns, {distance:F2}m in {elapsed:F2}s)",
-            continuous && changes >= 1 && distance > elapsed * 3.1f && distance <= elapsed * 3.8f + .1f);
+            continuous && changes >= 1 && distance > elapsed * 2.5f && distance <= elapsed * speed + .1f);
     }
 }

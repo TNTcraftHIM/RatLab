@@ -441,7 +441,7 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v34 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v35 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

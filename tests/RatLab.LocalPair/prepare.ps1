@@ -104,7 +104,7 @@ try {
     }
     # Written last so a partial copy cannot be run.
     $manifest = @{ package = $file.Name; sha256 = $digest; pluginVersion = $props.Version; hashes = $hashes }
-    if ($Goals) { $manifest.scope = 'Expanded34' }
+    if ($Goals) { $manifest.scope = 'Expanded35' }
     $manifest | ConvertTo-Json | Set-Content -LiteralPath "$dest/pair.json" -Encoding utf8
     Write-Host "Prepared $($file.Name) plugins=$($props.Version) SHA256=$digest"
 } finally {

@@ -68,6 +68,10 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
       "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
+      "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
+      "决斗房中央没有桌子", "鼠的目标移速为 3.0 米/秒",
+      "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
+      "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
       "连按两次 F 挣扎，无法挣脱", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
@@ -222,12 +226,19 @@ test("role and task cards follow the independent switches and keep their stock r
   const gunslinger = ideas.find(row => row.name === "枪手");
   assert.equal(classify(gunslinger), "职业对抗");
   assert.ok(rows.some(r => r.group === "可拿物品" && r.name === gunslinger.query && r.name === "子弹"));
+  assert.match(rows.find(r => r.id === "BulletInteractable").detail, /持枪对准.*子弹.*使用键.*装入一发/);
+  assert.match(rows.find(r => r.id === "ReloadGunInteractable").detail, /手持子弹对枪.*弹量加 1/);
+  assert.match(gunslinger.counter, /中央没有桌子.*3\.0 米\/秒.*桶和箱子/);
+  const puppet = ideas.find(row => row.name === "傀儡师");
+  assert.match(puppet.play, /伪装成功后.*钻鼠洞.*躲进碗里.*揭碗后伪装仍在/);
+  assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
   assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*不吸附.*不穿墙.*才开始冷却.*10 秒内最多 3 发/);
   assert.match(gunslinger.counter, /活着回各自原地.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Roles &amp; Tasks.*Versus Roles.*Gunslinger.*Chef Styles/);
   assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 3 shots.*last shot.*miss all three shots or run out of time.*stunned for 3 seconds.*drop the pistol.*loaded rounds stay/);
-  assert.match(html, /Trickster<\/b>.*Six decoys.*3 seconds.*35%/);
+  assert.match(english, /3\.0 m\/s.*barrels and crates/);
+  assert.match(html, /Trickster<\/b>.*Six decoys.*first person.*grabbed, stunned or killed.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);
   assert.match(html, /Hunter<\/b>.*visible footprint.*3 and 6 seconds.*1\.5 seconds/);
   assert.match(html, /Echo<\/b>.*0\.5-second warning.*2\.5 seconds.*marker for 1\.5 seconds.*6 seconds after listening ends.*rooted for 1\.2 seconds/);

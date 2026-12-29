@@ -100,11 +100,8 @@ internal static class DuelStage
             var right = Center + new Vector3(2.1f, steel.bounds.extents.x, 1.04f);
             Place(wood);
             Place(steel);
-            var table = GameObject.Find("preptable (3)").transform;
+            // 和联机决斗房一样，保留两侧掩体，中线留空。
             var box = GameObject.Find("box_big (1)").transform;
-            Panel(table, 0, 1.05f, 1.62f, 1.20f, .178f, 2.10f);
-            Panel(table.Find("Cube.146"), 0, .54f, 1.62f, 1.11f, 1.08f, 2f);
-            Panel(table.Find("Cube.147"), 0, .40f, 1.62f, 1.13f, .10f, 2.03f);
             foreach (float x in new[] { -1.05f, 1.05f })
                 foreach (float y in new[] { 0f, .591f })
                 {

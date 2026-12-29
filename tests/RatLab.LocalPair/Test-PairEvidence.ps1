@@ -11,7 +11,7 @@ function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v34 payload=369 frame=365 report=32 tuning=62 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v35 payload=369 frame=365 report=32 tuning=62 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -105,20 +105,21 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v34' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v34' 'ratlab.advanced.v15' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v34' 'ratlab.advanced.v16' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v24' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v25' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v26' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v27' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v28' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v29' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v30' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v31' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v32' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v33' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v34' 'ratlab.advanced.v23' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v35' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v35' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v35' 'ratlab.advanced.v16' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v24' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v25' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v26' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v27' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v28' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v29' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v30' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v31' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v33' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v34' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v35' 'ratlab.advanced.v23' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=185 frame=181' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
     Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=236 frame=232 report=32' 'one wrong wire version'

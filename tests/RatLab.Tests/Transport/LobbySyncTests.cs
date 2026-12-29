@@ -13,7 +13,7 @@ namespace RatLab.Tests.Transport;
 [Collection("Network transport")]
 public sealed class LobbySyncTests : IDisposable
 {
-    private const string Version = "0.0.34";
+    private const string Version = "0.0.35";
     private const string Api = "ratlab.api=" + Version;
     private const string Local = "ratlab.advanced=" + Version + "|" + Api;
     private readonly NetworkManager _net = new() { IsHost = true };
@@ -258,6 +258,7 @@ public sealed class LobbySyncTests : IDisposable
     [InlineData("0.0.31")]
     [InlineData("0.0.32")]
     [InlineData("0.0.33")]
+    [InlineData("0.0.34")]
     [InlineData("0.0.330")]
     public void ExpandedGoalsAndChallengesRequireTheSameLoadedVersionOnEveryCurrentConnection(string previous)
     {

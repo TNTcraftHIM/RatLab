@@ -25,7 +25,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 107)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 108)
 };
 
 foreach (var item in expected)
@@ -123,6 +123,8 @@ foreach (var item in expected)
         CheckDuelGun(patches);
         CheckCloakSound(module);
         CheckRatPickup(patches);
+        CheckPuppetCover(game.MainModule, module, patches);
+        CheckDecoyAnimation(module);
         CheckPuppetEscape(game.MainModule, module);
         CheckSpiritReserve(module);
         CheckMoveDrop(game.MainModule, module);
@@ -397,6 +399,20 @@ static void CheckActionPrompt(List<Hook> patches)
 
 static void CheckRatPickup(List<Hook> patches)
 {
+    // 原版先让厨师放下手中的鼠，再检查视线、空手和容器。附加规则只能收窄抓取候选。
+    var offer = RequireHook(patches, "System.Boolean RatPickupInteractable::CanBeInteractedBy(PlayerController)",
+        "HarmonyPostfix", "Puppet");
+    var carried = Calls(offer.Original, "RatController ChefController::get_HeldRat()", 2);
+    var heldItem = Calls(offer.Original, "PickUpInteractable PlayerController::get_HeldObject()")[0];
+    var container = Calls(offer.Original, "RatEnterable RatController::get_EnteredObject()")[0];
+    Require(offer.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "System.Boolean&") &&
+        offer.Original.Body.Instructions.Any(i => i.Offset > carried[0].Offset && i.Offset < heldItem.Offset &&
+            LoadsField(i, "Unity.Netcode.NetworkVariable`1<System.Boolean> RatPickupInteractable::CanDropVar")) &&
+        offer.Original.Body.Instructions.Any(i => i.Offset < heldItem.Offset && i.Operand is FieldReference
+            { FullName: "System.Boolean HideInObjectHelper::IsVisible" }) &&
+        heldItem.Offset < carried[1].Offset && carried[1].Offset < container.Offset &&
+        LoadsField(container.Previous, "RatController RatPickupInteractable::thisRat"),
+        "Recheck native drop, visibility, empty hands and container checks before filtering shell pickup.");
     const string grab = "System.Void RatPickupInteractable::PickUpRatServerRpc(" +
         "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference)";
     var cloak = RequireHook(patches, grab, "HarmonyPrefix", "CloakGuard");
@@ -427,6 +443,105 @@ static void CheckRatPickup(List<Hook> patches)
     Require(pickup.Original.CustomAttributes.Any(a => a.AttributeType.FullName == "Unity.Netcode.ClientRpcAttribute") &&
         send.Offset > writes[1].Offset && send.Previous?.OpCode.Code == Code.Ldarg_0,
         "The native grab must notify clients on the same pickup after updating both holder references.");
+}
+
+static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    MethodDefinition Puppet(string name) => plugin.GetType("RatLab.Advanced.Puppet").Methods.Single(m => m.Name == name);
+    const string inside = "RatEnterable RatController::get_EnteredObject()";
+    const string occupant = "RatController RatEnterable::get_EnteredBy()";
+    var covered = Puppet("Covered");
+    Calls(covered, inside);
+    Calls(covered, Puppet("get_Active").FullName, hasThis: false);
+    Calls(covered, Puppet("get_Shell").FullName, hasThis: false);
+    // 原版抓取 RPC 不再调用候选条件。客户端隐藏提示、服务器阻止迟到的抓取必须用同一判断。
+    foreach (string route in new[] { "HidePickup", "TryCatch" })
+    {
+        var gate = Calls(Puppet(route), covered.FullName, hasThis: false)[0];
+        Require(gate.Previous?.Operand is MethodReference { FullName: "RatController RatPickupInteractable::get_Rat()" } &&
+            gate.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+            (route == "HidePickup" ? gate.Next.Next?.Next?.OpCode.Code == Code.Ldc_I4_0 &&
+                gate.Next.Next.Next.Next?.OpCode.Code == Code.Stind_I1 :
+                gate.Next.Next?.OpCode.Code == Code.Ldc_I4_0 && gate.Next.Next.Next?.OpCode.Code == Code.Ret),
+            $"Keep both disguised bodies out of the pickup path in {route}.");
+    }
+    var enter = RequireHook(patches, "System.Void RatEnterable::LetRatEnterServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "DuelGuard");
+    var allow = Puppet("CanEnter");
+    Require(Calls(enter.Handler, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()")[0].Offset <
+        Calls(enter.Handler, allow.FullName, hasThis: false)[0].Offset,
+        "The host must check late bowl-entry requests for both bodies.");
+    Calls(allow, Puppet("get_Shell").FullName, hasThis: false);
+    Calls(allow, occupant);
+    Calls(allow, inside);
+    var bowl = game.GetType("RatEnterable");
+    var eligible = bowl.Methods.Single(m => m.Name == "CanBeInteractedBy");
+    // C# 在基类槽位发出 callvirt。实际持物和占用检查在 RatEnterable 的重写中。
+    var test = Calls(allow, "System.Boolean Interactable::CanBeInteractedBy(PlayerController)")[0];
+    Require(eligible.IsVirtual && !eligible.IsNewSlot && test.OpCode.Code == Code.Callvirt &&
+        test.Previous?.OpCode.Code == Code.Ldarg_0 && test.Previous.Previous?.OpCode.Code == Code.Ldarg_1,
+        "Dispatch the stock bowl eligibility check on the requested container and rat.");
+    Calls(eligible, "PlayerController PickUpInteractable::get_HeldBy()");
+    Calls(eligible, "PickUpInteractable PlayerController::get_HeldObject()");
+    Calls(eligible, occupant, 2);
+    var leave = bowl.Methods.Single(m => m.Name == "LetRatLeaveServerRpc");
+    var detach = Puppet("Detach");
+    Require(Calls(detach, occupant)[0].Offset < Calls(detach, leave.FullName)[0].Offset,
+        "Only release the bowl still occupied by this actor.");
+    foreach (var action in new[] { enter.Original, leave })
+    {
+        var set = Calls(action, "System.Void RatEnterable::set_EnteredBy(RatController)")[0];
+        Require(action.Body.Instructions.Any(i => i.Offset < set.Offset && i.Operand is FieldReference
+            { FullName: "Unity.Netcode.NetworkVariable`1<Unity.Netcode.NetworkBehaviourReference> RatController::EnteredObjectVar" }),
+            $"Recheck native container ownership in {action.Name}.");
+    }
+    Calls(Puppet("Grabbed"), inside);
+    Calls(Puppet("Available"), occupant);
+}
+
+static void CheckDecoyAnimation(ModuleDefinition plugin)
+{
+    MethodDefinition Pose(string name) => plugin.GetType("RatLab.Advanced.StandIn").Methods.Single(m => m.Name == name);
+    var group = plugin.GetType("RatLab.Advanced.DecoyGroup");
+    var follow = group.Methods.Single(m => m.Name == "Follow");
+    var mirrors = Pose("Mirrors");
+    Require(Calls(follow, "System.Boolean RatController::IsStunnedOrDead()")[0].Offset <
+        Calls(follow, mirrors.FullName, hasThis: false)[0].Offset,
+        "Do not create walking copies of a stunned or dead rat.");
+    var dress = Pose("Dress");
+    Require(Calls(mirrors, dress.FullName, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldarg_1 &&
+        Calls(Pose("Mirror"), dress.FullName, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldnull,
+        "Only moving decoys should change animation culling. Leave duel and exile ghosts untouched.");
+    var animate = Pose("AnimateCaster");
+    var rising = Pose("BellyUp");
+    Require(Calls(dress, animate.FullName)[0].Offset < Calls(dress, rising.FullName, hasThis: false)[0].Offset &&
+        new[] { "Head", "LeftFootTransform", "RightFootTransform" }.All(name =>
+            rising.Body.Instructions.Any(i => i.Operand is FieldReference field &&
+                field.FullName == "UnityEngine.Transform RatAnimation::" + name)),
+        "Use the native head and feet to withhold a stale fallen pose until the caster is upright.");
+    Calls(Pose("Follow"), rising.FullName, hasThis: false);
+    // 起身途中头已越过双脚中点、但仍低于高脚时，分身仍须等待。
+    const string vectors = "(UnityEngine.Vector3,UnityEngine.Vector3)";
+    var height = Calls(rising, "System.Single UnityEngine.Vector3::Dot" + vectors, 2, hasThis: false);
+    var delta = Calls(rising, "UnityEngine.Vector3 UnityEngine.Vector3::op_Subtraction" + vectors, 2, hasThis: false);
+    for (int i = 0; i < height.Length; i++)
+    {
+        string foot = i == 0 ? "LeftFootTransform" : "RightFootTransform";
+        Require(delta[i].Previous?.Previous?.Operand is FieldReference bone && bone.Name == foot &&
+            delta[i].Previous.Operand is MethodReference { FullName: "UnityEngine.Vector3 UnityEngine.Transform::get_position()" } &&
+            delta[i].Offset < height[i].Offset && height[i].Next?.Operand is 0f,
+            $"Compare the caster's head with {foot} independently before revealing a decoy.");
+    }
+    const string get = "UnityEngine.AnimatorCullingMode UnityEngine.Animator::get_cullingMode()";
+    const string set = "System.Void UnityEngine.Animator::set_cullingMode(UnityEngine.AnimatorCullingMode)";
+    var release = Pose("Release");
+    Calls(group.Methods.Single(m => m.Name == "Release"), release.FullName);
+    var enable = Calls(animate, set)[0];
+    Require(Calls(animate, get)[0].Offset < enable.Offset && enable.Previous?.OpCode.Code == Code.Ldc_I4_0 &&
+        Calls(release, get)[0].Offset < Calls(release, set)[0].Offset &&
+        release.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "Remove" } &&
+            i.Previous?.Previous?.Operand is FieldReference { Name: "Casters" }),
+        "Enable AlwaysAnimate for the caster and release its shared registration before restoring the saved mode.");
 }
 
 static void CheckSpiritReserve(ModuleDefinition plugin)
@@ -2001,6 +2116,19 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Calls(gate, "System.Boolean RatLab.Advanced.Duel::Contains(PlayerController)", hasThis: false);
     Call(Method("Movement", "Control"), "Duel", "Stunned");
     Call(Method("Movement", "Before"), "Movement", "RunDuel");
+    var run = Method("Movement", "RunDuel");
+    var limit = Calls(run, "UnityEngine.Vector3 UnityEngine.Vector3::ClampMagnitude(UnityEngine.Vector3,System.Single)",
+        hasThis: false)[0];
+    Require(run.Body.Instructions.Any(i => i.Offset < limit.Offset && i.Operand is 3f && i.Next?.Next?.OpCode.Code == Code.Mul),
+        "The duel rat must target three metres per second before limiting acceleration.");
+    var build = Method("DuelStageRoom", "Build");
+    var cover = Method("DuelStageRoom", "Cover");
+    Call(Method("DuelStage", "Ensure"), "DuelStageRoom", "Build");
+    Call(build, "DuelStageRoom", "Cover");
+    Require(cover.Parameters.Count == 3 && new[] { "barrel (1)", "box_big (1)" }.All(prop =>
+        build.Body.Instructions.Any(i => i.Operand as string == prop)) &&
+        !build.Body.Instructions.Concat(cover.Body.Instructions).Any(i => i.Operand is "preptable (3)" or "Cube.146" or "Cube.147"),
+        "Keep the barrels and boxes while leaving the centre free of the prep table.");
     Require(thunder.Original.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
         i.Operand is FieldReference { FullName: "System.Single GameCamera::Screenshake" }),
         "Recheck the camera shake from thunder.");

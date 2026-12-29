@@ -35,6 +35,10 @@ internal static partial class RoomChecks
             yield return Delay(.65f);
             var start = rat.AllVisuals.position;
             var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+            var animator = rat.RatAnimation.Animator;
+            var originalMode = animator.cullingMode;
+            bool events = animator.fireEvents;
+            double cast = rat.NetworkManager.ServerTime.Time;
             rat.TauntServerRpc();
             var group = Object.FindAnyObjectByType<FieldEffects>();
             var rays = DecoyRoutes(group);
@@ -42,6 +46,7 @@ internal static partial class RoomChecks
                 !group.GetComponentInChildren<Animator>() && !group.GetComponentInChildren<SkinnedMeshRenderer>());
             if (rays.Any(t => !t))
                 yield break;
+            MeasureDecoyGroup(rat, rays, forward, cast, "cast");
             // 第 0 路一定是反向鼠。镜面平分它与真鼠的圆心角。
             var echo = rays[0];
             var axis = Quaternion.AngleAxis(180f / 7, Vector3.up) * forward;
@@ -51,11 +56,21 @@ internal static partial class RoomChecks
             var meshes = Frames(echo);
             var middle = (start + echo.position) * .5f;
             int measured = 0;
+            Vector3[] stride = null;
+            var motion = new float[6];
             void Sample(string phase)
             {
-                Check("mirror survives " + phase, echo);
-                if (!echo)
+                Check("six decoys survive " + phase, rays.All(t => t));
+                if (rays.Any(t => !t))
                     return;
+                var feet = MeasureDecoyGroup(rat, rays, forward, cast, phase);
+                if (feet == null)
+                    return;
+                if (phase == "run")
+                    stride = feet;
+                else if (phase is "stride" or "turn" && stride != null)
+                    for (int i = 0; i < rays.Length; i++)
+                        motion[i] = Mathf.Max(motion[i], Vector3.Distance(stride[i], feet[i]));
                 MeasureMirror(rat, echo, middle, axis, phase);
                 MirrorPreview(rat, echo, axis, phase);
                 measured++;
@@ -76,10 +91,19 @@ internal static partial class RoomChecks
             Check("running pose uses a moving rat", rat.IsGroundedOrClimbing && travel >= .10f && speed > .5f);
             probe.Sample = () => Sample("run");
             yield return null;
+            yield return Delay(.06f);
+            probe.Sample = () => Sample("stride");
+            yield return null;
+            var heading = rat.AllVisuals.forward;
+            rat.FirstPersonCameraPosition.Rotate(Vector3.up, 32, Space.World);
+            yield return Delay(.08f);
+            probe.Sample = () => Sample("turn");
+            yield return null;
+            Check("all six running feet move within the mesh while the caster turns", motion.All(x => x > .025f) &&
+                Vector3.Angle(heading, rat.AllVisuals.forward) > 8f && rat.SyncedVelocity.Value.magnitude > .5f);
             DrillInput.Move = Vector2.zero;
             rat.IsSprinting = false;
             rat.Velocity = Vector3.zero;
-            rat.FirstPersonCameraPosition.Rotate(Vector3.up, 32, Space.World);
             AccessTools.FieldRefAccess<RatController, bool>(rat, "inputJumpStart") = true;
             limit = Time.time + .45f;
             while (rat.AllVisuals.position.y < start.y + .07f && Time.time < limit)
@@ -88,14 +112,16 @@ internal static partial class RoomChecks
                 rat.AllVisuals.position.y > start.y + .05f && rays.All(t => t && t.position.y > start.y + .05f));
             probe.Sample = () => Sample("jump");
             yield return null;
-            Check("six decoys share the same meshes through all three poses", measured == 3 &&
+            Check("six decoys share the same meshes through running, turning and jumping", measured == 5 &&
                 meshes.Length >= 6 && meshes.All(m => m && m.vertexCount > 0) &&
                 rays.All(t => t && meshes.SequenceEqual(Frames(t))));
             Room.Select(Course.Sprint);
             yield return null;
             yield return null;
             Check("reset releases all six decoys and their temporary meshes", !group &&
-                rays.All(t => !t) && meshes.All(m => !m));
+                rays.All(t => !t) && meshes.All(m => !m) &&
+                animator.cullingMode == originalMode && animator.fireEvents == events);
+            yield return CheckDecoyRecovery(rat);
         }
         finally
         {
@@ -103,6 +129,101 @@ internal static partial class RoomChecks
                 rat.IsSprinting = false;
             DrillInput.Move = priorMove;
             Object.Destroy(probe.gameObject);
+        }
+    }
+
+    // 仅用 BakeMesh 的另一种参数作参照时，真鼠停留在倒地姿势也能得到零误差。
+    // Build 27255890 的 rat 网格有 766 个顶点。20、238 各只绑定一只前脚，510 在鼠背。
+    private static Vector3[] MeasureDecoyGroup(RatController rat, Transform[] rays, Vector3 forward, double cast, string phase)
+    {
+        var anim = rat.RatAnimation;
+        var body = rat.AllVisuals;
+        var skin = anim.Animator.GetComponentsInChildren<SkinnedMeshRenderer>(true).First(s => s.name == "rat");
+        var right = Vector3.Cross(Vector3.up, forward);
+        var feet = new Vector3[6];
+        bool visible = true;
+        float error = 0, angle = 0, gap = float.PositiveInfinity, length = float.PositiveInfinity;
+        for (int i = 0; i < rays.Length; i++)
+        {
+            var ray = rays[i];
+            var filters = ray.GetComponentsInChildren<MeshFilter>();
+            var parts = new[] { "rat", "nose", "tail" }.Select(n => filters.FirstOrDefault(f => f.name == n)).ToArray();
+            if (parts.Any(p => !p || !p.sharedMesh || !p.TryGetComponent<MeshRenderer>(out var surface) ||
+                !surface.enabled || surface.forceRenderingOff) || parts[0].sharedMesh.vertexCount != 766 ||
+                parts[1].sharedMesh.vertexCount != 128 || parts[2].sharedMesh.vertexCount != 96)
+            {
+                visible = false;
+                break;
+            }
+            bool mirror = i is 0 or 5 || i == 2 + ((long)(cast * 1000) & 1);
+            var turn = Quaternion.AngleAxis(360f * (i + 1) / 7, Vector3.up);
+            Vector3 Map(Vector3 offset) => turn * (mirror ? Vector3.Reflect(offset, right) : offset);
+            var mesh = parts[0];
+            var vertices = mesh.sharedMesh.vertices;
+            Vector3 At(int index) => mesh.transform.TransformPoint(vertices[index]);
+            // 骨骼局部绑定点由原版 bindpose 与单骨权重独立确定。脚步变化读蒙皮后的局部值，排除整鼠平移。
+            var left = anim.LeftFootTransform.TransformPoint(new Vector3(-.08959f, -.004277f, .054173f));
+            var other = anim.RightFootTransform.TransformPoint(new Vector3(-.08959f, .004277f, .054173f));
+            error = Mathf.Max(error, Vector3.Distance(At(20), ray.position + Map(left - body.position)),
+                Vector3.Distance(At(238), ray.position + Map(other - body.position)));
+            feet[i] = vertices[20];
+            var nose = parts[1].transform.TransformPoint(parts[1].sharedMesh.vertices[87]);
+            var tail = parts[2].transform.TransformPoint(parts[2].sharedMesh.vertices[13]);
+            var facing = Map(body.forward);
+            angle = Mathf.Max(angle, Vector3.Angle(ray.forward, facing));
+            gap = Mathf.Min(gap, At(510).y - Mathf.Max(At(20).y, At(238).y));
+            length = Mathf.Min(length, Vector3.Dot(nose - tail, facing));
+        }
+        Room.Trace($"Mirror six {phase} visible={visible} footError={error:F5} backGap={gap:F5} noseLead={length:F4} angle={angle:F3}");
+        Check($"first person keeps all six decoys upright and facing the correct way at {phase}",
+            rat.InFirstPerson() && !skin.enabled && visible && gap > .03f && length > .1f && angle < 1f && error < .008f);
+        return visible ? feet : null;
+    }
+
+    private static IEnumerator CheckDecoyRecovery(RatController rat)
+    {
+        var anim = rat.RatAnimation;
+        var animator = anim.Animator;
+        var mode = animator.cullingMode;
+        bool events = animator.fireEvents;
+        bool Down() => anim.Head.position.y < Mathf.Min(anim.LeftFootTransform.position.y, anim.RightFootTransform.position.y);
+        try
+        {
+            // 批处理也要先写入真实的倒地动作。复苏时只冻结骨骼，按下技能前就还原原版裁剪。
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            rat.StunServerRpc(3f);
+            yield return Delay(.65f);
+            Check("native stun puts this caster on its back", rat.IsStunnedOrDead() && !rat.InFirstPerson() && Down());
+            animator.cullingMode = AnimatorCullingMode.CullCompletely;
+            rat.ReviveServerRpc();
+            yield return Delay(.65f);
+            animator.cullingMode = mode;
+            Check("first-person caster wakes with a culled, upside-down pose",
+                rat.InFirstPerson() && !rat.IsStunnedOrDead() && rat.IsGroundedOrClimbing && Down());
+            var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;
+            double cast = rat.NetworkManager.ServerTime.Time;
+            rat.TauntServerRpc();
+            var group = Object.FindAnyObjectByType<FieldEffects>();
+            var rays = DecoyRoutes(group);
+            Check("a stale pose never draws on the cast frame, including hats", group && rays.All(t => t) &&
+                group.GetComponentsInChildren<MeshRenderer>(true).All(p => !p.enabled || p.forceRenderingOff) &&
+                animator.fireEvents == events && System.Math.Abs(Jobs.State(rat).BoostUntil - cast - 3) < .05);
+            if (rays.Any(t => !t))
+                yield break;
+            yield return Delay(.25f);
+            Check("the caster and all six routes recover together", !Down() && rays.All(t => t));
+            if (rays.All(t => t))
+                MeasureDecoyGroup(rat, rays, forward, cast, "recovery");
+            rat.StunServerRpc(3f);
+            yield return null;
+            yield return null;
+            Check("a new stun retires the whole group and releases the animator",
+                !group && animator.cullingMode == mode && animator.fireEvents == events);
+        }
+        finally
+        {
+            animator.cullingMode = mode;
+            Room.Select(Course.Sprint);
         }
     }
 

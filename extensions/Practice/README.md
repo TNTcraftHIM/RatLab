@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v34 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+下文按 v35 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -57,7 +57,7 @@
 
 | 课程 | 怎么练 |
 | --- | --- |
-| 枪手 · 单人试射 | 你扮演厨师，瞄准移动的电脑陪练，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
+| 枪手 · 单人试射 | 你扮演厨师，陪练鼠以每秒 3 米的目标速度跑动。中央通道开阔，两侧有木桶和箱子挡枪。瞄准鼠跑出掩体的位置，按鼠标左键开枪。10 秒内最多 3 发。命中后回到餐厅，原枪多一发子弹，重练或离开时收回没用掉的奖励弹。打空或超时，原枪掉在脚边，原有弹量保留，眩晕 3 秒后可捡回。这里只能单人试射 |
 | 随机放逐 | 跳绳和记单各有一半机会。看当前练习的标题确认抽中了哪项。按 R 或点「重新抽取」再抽一次，可能连续抽到同一项 |
 | 放逐 · 熔岩跳绳 | 看准来绳，自己判断要不要跳。按 **Y** 或在 **H** 菜单点「改练跳缝」，从两根同色绳之间穿过。再按 **Y** 切回跳绳 |
 | 放逐 · 记单与跟按 | 先记住 3 个方向，等箭头消失再按 WASD。第二组 5 个，第三组 7 个。点「改练跟按」，跟着亮键按。重练保留当前模式 |
@@ -70,7 +70,7 @@
 
 - **厨师 → 守望者**　空手按 **左 Shift** 放出机器厨师。它会巡逻、追鼠、报警，但不能抓鼠。空手再按一次 **左 Shift** 折返到它身边。按 **Y** 换到鼠视角试着躲开警报。
 - **厨师 → 追猎者**　等陪练跑几步，空手按 **左 Shift** 开始追猎。靠近脚印，看到「分析脚印」后按交互键，默认是 **E**。看清第一次标记，再留意第 3 秒和第 6 秒的新位置。
-- **老鼠 → 欺诈师 · 六鼠分身**　空手落地按 **F**，转向、跳跃，再按住 **左 Shift** 冲刺。三对分身和加速都持续 3 秒。
+- **老鼠 → 欺诈师 · 六鼠分身**　空手落地按 **F**，转身看看身旁的假鼠。保持第一人称，走几步再起跳，观察它们的头脚朝向和落地动作。按住 **左 Shift** 冲刺。三对分身和加速都持续 3 秒。
 - **老鼠 → 侦察员 · 警觉**　先看厨师那一侧的亮边。按 **G** 躲到书柜后，等亮边淡出，按 **F** 隔墙找厨师。按 **R** 回到厨师面前。
 - **厨师 → 回声者**　空手按 **左 Shift** 敲锅。预警 0.5 秒后监听 2.5 秒。若听到脚步，在监听结束后 6 秒内再敲一次，定住听见的鼠 1.2 秒。换到「场地练习 → 静步躲避」试鼠的视角。
 
@@ -150,7 +150,7 @@
 
 | 玩法 | 观察什么 |
 | --- | --- |
-| 六鼠分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，一起跑跳。哪只撞墙或没路，哪只就消失。默认持续 3 秒。本人的冲刺加速度提高 35%，默认也持续 3 秒，体力照常消耗 |
+| 六鼠分身 | 保持第一人称，放出三对假鼠。每对一只跟你同向转，另一只反向转，跑跳时都保持头朝上、脚朝下。哪只撞墙或没路，哪只就消失。默认持续 3 秒。本人的冲刺加速度提高 35%，默认也持续 3 秒，体力照常消耗 |
 | 镜像换身 | 放出假鼠后进入第三人称。左右移动拉开距离，在 4 秒内再按一次 **F** 互换位置。只能成功一次，两边要能站稳，中间不能有墙或缺口。交换后沿用原倒计时 |
 | 镜像围圈 | 你和最多六只假鼠围成一圈。向左或向右挪一小步，就能穿过身旁的假鼠。它们像镜中的你，一起走、停、冲刺和跳跃，转身方向相反。哪只碰墙或遇到断面，哪只就消失。最长持续 4 秒 |
 
@@ -198,6 +198,8 @@
 练习房按默认数值结算，饱食度需高于 5%。套上扣 5 个百分点，立即开始 **20 秒冷却**。维持期间每秒额外消耗 1 个百分点，没有固定时限。随时可再按 **F** 脱下，饱食度耗尽或外层被抓也会脱下。冷却结束后才能再套，按 **R** 可以立即重练。主动脱下后退一步，就能看到两只鼠分开。活队友在被套期间跟随你的视角，仍可说话。尸体会保持死亡。
 
 队友或鼠尸替你被抓时，屏幕会提示**“替身被抓，快跑！”**。沿空路跑开，接下来 **2 秒**的水平加速度提高 **35%**。主动脱下、饱食耗尽或自己直接被抓都不会触发这次加速。
+
+**穿管和躲碗**　先在管口外套好替身，再钻过相连的鼠洞，替身会跟到出口。伪装时可钻进一只空碗躲藏。厨师不能隔碗抓鼠，但可以拿起碗，把你从碗下赶出来。穿管和被揭开碗时仍保持伪装。只有厨师真的抓走替身，才会触发脱身加速。
 
 套上后，傀儡师换成目标的毛色和帽子，走路、奔跑、眨眼仍用自己的活鼠动作。即使套的是尸体，倒地姿势也要等脱下才会重新出现。按 **T** 可在第一和第三人称之间切换，第三人称下可以转动镜头。按 **R** 重练时恢复第一人称。先按 **G** 试试直接被抓，再按 **R** 重来，这次先套上再让厨师抓。再按 **G** 可让厨师放手。
 
@@ -327,7 +329,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <details>
 <summary>Tips for individual lessons</summary>
 
-- **Gunslinger · Solo range** Aim at the computer-controlled rat and left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
+- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch for it to leave the barrels and boxes on either side. The center lane is clear. Left-click to shoot. You have 10 seconds and three shots. A hit adds one round to your original gun when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its ammo intact. Pick it up once the 3-second stun ends.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
@@ -343,7 +345,7 @@ Both Exile trials last up to 30 seconds. A translucent rat stays at your startin
 
 **Extra rooms & maps → Your map** loads `Layouts/Practice.room` from your solo copy. The script starts it with a copy of Quayside. Replace that file with your own exported layout to try your map.
 
-**Rats → Trickster · Six Decoys** uses the multiplayer skill. Stand on the ground with empty hands and press **F**. You stay in first person. Three pairs follow your runs and jumps. Each pair turns in opposite directions. A blocked decoy vanishes on its own. The decoys and the 35% sprint acceleration boost both last 3 seconds by default.
+**Rats → Trickster · Six Decoys** uses the multiplayer skill. Stand on the ground with empty hands and press **F**. You stay in first person. Turn to watch three pairs run and jump with their feet below their heads. Each pair turns in opposite directions. A blocked decoy vanishes on its own. The decoys and the 35% sprint acceleration boost both last 3 seconds by default.
 
 The other two Trickster drills use a third-person camera in solo practice. Press **G** to cycle through the three drills or **R** to retry the current one.
 
@@ -355,6 +357,8 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 **Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts after 10 seconds.
 
 **Rats → Puppeteer** Press **F** near an ally or a dead rat, then **G** to have the chef grab your stand-in. Run when the message appears. Your horizontal acceleration increases by 35% for 2 seconds. Removing the disguise yourself gives no boost.
+
+**Tunnels and bowls** Disguise first, then enter a tunnel. Your stand-in follows you to the exit. You can hide under an empty bowl while disguised. The chef can lift the bowl but cannot grab you through it. Lifting the bowl leaves your disguise intact. You only get the boost when the chef catches your stand-in.
 
 **Chefs → Echo** Press **Left Shift** with empty hands. A 0.5-second warning precedes a 2.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again. After a 0.4-second warning, the rats you heard freeze for 1.2 seconds. Try **Field drills → Dodge Echo** as a rat.
 
@@ -445,10 +449,10 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
-| 正式分身的三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
+| 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
-| 枪手遮挡、末发命中与弹尽掉枪 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
+| 试射中线畅通、两侧遮挡、陪练跑速、末发命中与弹尽掉枪 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |

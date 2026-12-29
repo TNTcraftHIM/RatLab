@@ -151,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.34", $"{name} matches the v34 API plugin version");
+            RatLab.API.Panel.Version == "0.0.35", $"{name} matches the v35 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -184,7 +184,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 101 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 102 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -232,7 +232,7 @@ internal static partial class Scenarios
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 369-byte v34 message retains the 62 tuning bytes and the duel and exile layouts");
+                "the 369-byte v35 message retains the 62 tuning bytes and the duel and exile layouts");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -844,9 +844,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(TestProtocol.Channel == "ratlab.advanced.v34" && packets.Length > 0 &&
+        Require(TestProtocol.Channel == "ratlab.advanced.v35" && packets.Length > 0 &&
             packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v34 session on the current channel");
+            "the host opens a v35 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1399,7 +1399,6 @@ internal static partial class Scenarios
         settings.Value = false;
         var cast = Effects(0, EffectKind.Rat).First(m => m.Id == 1).Bytes;
         var snapshot = Bus.Sent.SkipWhile(m => m.Bytes != cast).First(m => m.Id == 1 && m.Bytes.Length == FrameBytes).Bytes;
-        int decoys = UiProbe.Decoys;
         var echo = Effects(0, EffectKind.Echo).First();
         var listening = Bus.Sent.First(m => m.Id == Chef.OwnerClientId && m.Bytes.Length == FrameBytes &&
             Decode<Frame>(m.Bytes).Cue == Cue.Listening).Bytes;
@@ -1415,6 +1414,8 @@ internal static partial class Scenarios
         }, listening);
         // Keep the original cast within its lifetime, so expiry cannot hide an invalid session.
         double created = Decode<Cast>(cast).Start;
+        CheckDecoyInterruptions(snapshot, cast, created);
+        int decoys = UiProbe.Decoys;
         Time.time = (float)created + .125f;
         AsGuest(Fighter, messages =>
         {
@@ -1459,6 +1460,35 @@ internal static partial class Scenarios
             UiProbe.DecoyActive(Net.ServerTime.Time + 1.699) && !UiProbe.DecoyActive(Net.ServerTime.Time + 1.7) &&
             Last(Fighter).Tuning.SixDecoyTenths == 17 && Last(Fighter).Tuning.SixDecoyBoostSeconds == 4,
             "the host and peers keep the opening 1.7-second formation and four-second sprint despite later edits");
+    }
+
+    private static void CheckDecoyInterruptions(byte[] snapshot, byte[] cast, double created)
+    {
+        // Replay the actual host event, with the native stun or death arriving before or after it.
+        foreach (var state in new[] { RatController.RatState.Stunned, RatController.RatState.Dead })
+        {
+            Time.time = (float)created + .125f;
+            int before = UiProbe.Decoys;
+            AsGuest(Fighter, messages =>
+            {
+                Runner.RatStateVar.Value = state;
+                messages.Inject(0, cast);
+                Require(UiProbe.Decoys == before && UiProbe.DecoyActive == null,
+                    $"a delayed cast cannot create a formation for a {state} rat");
+                Runner.RatStateVar.Value = RatController.RatState.Normal;
+            }, snapshot);
+
+            AsGuest(Fighter, messages =>
+            {
+                messages.Inject(0, cast);
+                Require(UiProbe.Decoys == before + 6 && UiProbe.DecoyActive(created + .25),
+                    "the same cast creates six active routes while the original body is healthy");
+                Runner.RatStateVar.Value = state;
+                Require(!UiProbe.DecoyActive(created + .5) && messages.Sent.Count == 0,
+                    $"the active formation stops following a {state} rat before normal expiry");
+                Runner.RatStateVar.Value = RatController.RatState.Normal;
+            }, snapshot);
+        }
     }
 
     private static void CheckTeamDraw()

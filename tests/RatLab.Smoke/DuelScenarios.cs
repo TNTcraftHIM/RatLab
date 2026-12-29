@@ -105,7 +105,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
@@ -297,8 +297,8 @@ internal static partial class Scenarios
             InputController.instance.Move = new Vector3(1);
             for (int step = 0; step < 10; step++)
                 Runner.PhysicsTick();
-            Require(Almost(body.AppliedStep.x / Time.fixedDeltaTime, 3.8f),
-                "the owner accelerates through the patched and stock movement step");
+            Require(Almost(body.AppliedStep.x / Time.fixedDeltaTime, 3f),
+                "the rat owner reaches 3 m/s after the patched and stock movement step");
             InputController.instance.Move = Vector3.zero;
             for (int step = 0; step < 10; step++)
                 Runner.PhysicsTick();

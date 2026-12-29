@@ -7,16 +7,50 @@ namespace RatLab.Advanced;
 /// <summary>只在内存里复用当前角色的骨骼和外观。没有第二个玩家、网络对象或可交互碰撞体。</summary>
 internal sealed class StandIn
 {
+    private static readonly Dictionary<Animator, (AnimatorCullingMode Mode, int Groups)> Casters = new();
     private readonly Dictionary<Transform, Transform[]> _bones = new();
     private readonly List<(SkinnedMeshRenderer Source, SkinnedMeshRenderer Copy, int Count)> _faces = new();
     private readonly List<(SkinnedMeshRenderer Source, Mesh Frame)> _skins = new();
-    private Animator _walker;
+    private Animator _walker, _caster;
+    private RatController _rising;
+    private MeshRenderer[] _hidden;
 
     public static StandIn Mirror(Transform target, RatController rat) =>
-        Mirrors(new[] { target }, rat);
+        Dress(new[] { target }, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
 
     internal static StandIn Mirrors(Transform[] targets, RatController rat) =>
-        Dress(targets, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true);
+        Dress(targets, rat.RatAnimation.Animator.transform, rat.AllVisuals, mirror: true, caster: rat);
+
+    // 第一人称会隐藏鼠身。真鼠在镜头外时，分身也可能仍在画面内。
+    // 原版裁剪会停写骨骼，直接烘焙可能一直沿用上次倒地的姿势。
+    private void AnimateCaster(Animator animator)
+    {
+        // 冷却最短 5 秒，分身最长 10 秒。同一只鼠的两组分身可能重叠。
+        if (Casters.TryGetValue(animator, out var active))
+        {
+            Casters[animator] = (active.Mode, active.Groups + 1);
+            _caster = animator;
+            return;
+        }
+        var mode = animator.cullingMode;
+        if (mode == AnimatorCullingMode.AlwaysAnimate)
+            return;
+        Casters.Add(animator, (mode, 1));
+        _caster = animator;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+    }
+
+    private static bool BellyUp(RatController rat)
+    {
+        var pose = rat.RatAnimation;
+        if (!pose.Head || !pose.LeftFootTransform || !pose.RightFootTransform)
+            return false;
+        // 起身过半时头可能已高过两脚中点，但鼠背仍在较高的前脚下方。
+        var head = pose.Head.position;
+        var up = rat.AllVisuals.up;
+        return Vector3.Dot(head - pose.LeftFootTransform.position, up) <= 0f ||
+            Vector3.Dot(head - pose.RightFootTransform.position, up) <= 0f;
+    }
 
     public static StandIn Scarecrow(Transform target, ChefController chef)
     {
@@ -85,7 +119,8 @@ internal sealed class StandIn
         return null;
     }
 
-    private static StandIn Dress(Transform[] targets, Transform source, Transform root, bool mirror)
+    private static StandIn Dress(Transform[] targets, Transform source, Transform root, bool mirror,
+        RatController caster = null)
     {
         var pose = new StandIn();
         var bones = pose._bones;
@@ -169,6 +204,19 @@ internal sealed class StandIn
         bones.Remove(root);
         try
         {
+            if (caster)
+            {
+                pose.AnimateCaster(caster.RatAnimation.Animator);
+                // 苏醒时身体先恢复自由，骨骼可能还在起身。只等真鼠的第一个正立帧，路线和计时照常。
+                if (BellyUp(caster))
+                {
+                    pose._rising = caster;
+                    pose._hidden = targets.SelectMany(t => t.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+                    foreach (var part in pose._hidden)
+                        part.forceRenderingOff = true;
+                    return pose;
+                }
+            }
             pose.Follow();
         }
         catch
@@ -183,6 +231,16 @@ internal sealed class StandIn
     // 厨师只取初始姿势。鼠替身在原版 LateUpdate 后跟随转身、视线和眨眼。
     public void Follow()
     {
+        if (_rising)
+        {
+            if (BellyUp(_rising))
+                return;
+            foreach (var part in _hidden)
+                if (part)
+                    part.forceRenderingOff = false;
+            _hidden = null;
+            _rising = null;
+        }
         foreach (var pair in _bones)
         {
             if (!pair.Key)
@@ -209,6 +267,21 @@ internal sealed class StandIn
 
     public void Release()
     {
+        // 身体可能先于分身销毁，仍须移除它在本机的登记。
+        var caster = _caster;
+        if (!ReferenceEquals(caster, null))
+        {
+            _caster = null;
+            var active = Casters[caster];
+            if (active.Groups > 1)
+                Casters[caster] = (active.Mode, active.Groups - 1);
+            else
+            {
+                Casters.Remove(caster);
+                if (caster && caster.cullingMode == AnimatorCullingMode.AlwaysAnimate)
+                    caster.cullingMode = active.Mode;
+            }
+        }
         foreach (var (_, frame) in _skins)
             Object.Destroy(frame);
         _skins.Clear();

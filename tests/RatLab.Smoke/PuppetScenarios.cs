@@ -149,9 +149,11 @@ internal static partial class Scenarios
 
         CheckPuppetCapture();
         CheckPuppetRaces();
+        CheckPuppetTube();
         CheckPuppetCosts();
         CheckPuppetCleanup();
         CheckPuppetTarget();
+        CheckPuppetBowl();
         CheckPuppetEscape();
         CheckPuppetRotationRelease();
     }
@@ -161,6 +163,13 @@ internal static partial class Scenarios
         var target = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Puppet", throwOnError: true)
             .GetMethod("HasTarget", BindingFlags.Static | BindingFlags.NonPublic);
         bool Available() => (bool)target.Invoke(null, new object[] { Runner });
+        void RejectStart(string reason)
+        {
+            Tick(Time.time + .125f);
+            Require(!Available(), reason);
+            Runner.TauntServerRpc();
+            Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1, reason);
+        }
 
         EnterLobby(Time.time + 1);
         SeatPlayers(2, 2);
@@ -187,6 +196,17 @@ internal static partial class Scenarios
         UiProbe.Interactables = new Interactable[] { door };
         foreach (var busy in new[] { Runner, Fighter })
         {
+            busy.Teleport = new TeleportTube();
+            RejectStart("either rat entering a tube prevents starting a disguise");
+            busy.Teleport = null;
+            busy.TeleporterFadeProgress = .25f;
+            RejectStart("a lingering tube fade on either rat still prevents starting a disguise");
+            busy.TeleporterFadeProgress = 0;
+            var bowl = new RatEnterable();
+            bowl.LetRatEnterServerRpc(new(busy));
+            RejectStart("neither rat can start a disguise from inside a bowl");
+            bowl.LetRatLeaveServerRpc();
+
             door.StartInteract(busy);
             door.LateUpdate();
             Tick(Time.time + .125f);
@@ -213,6 +233,166 @@ internal static partial class Scenarios
         Runner.TauntServerRpc();
         Require(Available() && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.875f,
             "after release the reachable target and remaining cooldown are independent");
+    }
+
+    private static void CheckPuppetTube()
+    {
+        SeatPlayers(2, 2);
+        EnterLobby(Time.time + .125f);
+        StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
+        Runner.TauntServerRpc();
+        var entrance = new TeleportTube { LinkedTeleporter = new TeleportTube() };
+        var exit = entrance.LinkedTeleporter.TargetTransform;
+        exit.position = new Vector3(4, 1, -3);
+        void Follow(string stage)
+        {
+            Tick(Time.time + .5f);
+            Draw();
+            Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Chef).PuppetShell == Fighter.NetworkObjectId &&
+                Fighter.CharacterController.transform.position == Runner.CharacterController.transform.position, stage);
+        }
+
+        // Collider contacts and fades on the two bodies need not change on the same host frame.
+        float delta = Time.deltaTime;
+        Time.deltaTime = .5f;
+        Runner.Teleport = entrance;
+        Follow("the pilot can enter the tube with a live passenger");
+        Runner.UseTeleporter(entrance);
+        Runner.Teleport = null;
+        Fighter.Teleport = entrance;
+        Follow("the passenger follows to the linked exit while still touching the entrance");
+        Fighter.Teleport = null;
+        Runner.TeleporterFadeProgress = .25f;
+        Follow("a lingering fade on the pilot cannot break the disguise");
+        Runner.TeleporterFadeProgress = 0;
+        Fighter.TeleporterFadeProgress = .25f;
+        Follow("the passenger may finish fading later than the pilot");
+        Fighter.TeleporterFadeProgress = 0;
+        Follow("the live passenger stays attached after both fades have cleared");
+        Time.deltaTime = delta;
+        var carried = Snapshot(Fighter);
+        Require(Fighter.CharacterController.transform.position == exit.position && Fighter.BodyMoves == 0 &&
+            Fighter.ControllingClientIdVar.Value == Fighter.OwnerClientId && Fighter.HungerAmountVar.Value == 1 &&
+            Almost(Runner.HungerAmountVar.Value, .925f) && Last(Runner).Wait == 17.5f && Last(Runner).BoostUntil == 0,
+            "the original passenger follows without a second teleport, new charge, cooldown reset or boost");
+
+        entrance.LinkedTeleporter.LinkedTeleporter = entrance;
+        Runner.UseTeleporter(entrance.LinkedTeleporter);
+        Runner.TeleporterFadeProgress = .25f;
+        Draw();
+        double until = Net.ServerTime.Time + 2;
+        Runner.Grab(Chef);
+        Tick(Time.time + .125f);
+        Require(Chef.HeldRat == Fighter && !Runner.IsHeldByChef && Last(Fighter).PuppetActor == 0 &&
+            Last(Runner).BoostUntil == until, "a real grab during the exit fade still catches the passenger and starts escape");
+        CheckPuppetStep(1f);
+        Runner.TeleporterFadeProgress = 0;
+        CheckPuppetStep(1.35f);
+        var released = Snapshot(Fighter);
+        Fighter.pickup.DropRatServerRpc(new(Fighter), new(Chef));
+        Runner.CharacterController.transform.position = exit.position;
+        AsGuest(Fighter, messages =>
+        {
+            Fighter.CharacterController.transform.position = Vector3.zero;
+            Fighter.PhysicsTick();
+            Require(!Fighter.CanControlCharacter() && Fighter.CharacterController.transform.position == exit.position,
+                "the passenger's own physics step follows the exit without regaining input");
+            messages.Inject(0, released);
+            Require(Fighter.CanControlCharacter(), "the released passenger regains control after the chef drops them");
+        }, carried);
+
+        SeatPlayers(2, 0);
+        StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
+        Runner.TauntServerRpc();
+        Runner.Teleport = entrance;
+        Fighter.RatStateVar.Value = RatController.RatState.Dead;
+        Tick(Time.time + .5f);
+        Require(Last(Chef).PuppetShell == 0 && Last(Runner).Wait == 19.5f && Last(Runner).BoostUntil == 0,
+            "entering a tube cannot keep a dying passenger attached or reward a capture");
+    }
+
+    private static void CheckPuppetBowl()
+    {
+        void Pair()
+        {
+            SeatPlayers(3, 0);
+            EnterLobby(Time.time + .125f);
+            StartRound(Time.time + .125f, new[] { Job.Puppeteer, Job.Fighter, Job.None }, ChefStyle.Listen);
+            Scout.CharacterController.transform.position = new Vector3(3);
+            Runner.TauntServerRpc();
+            Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId, "the remote pilot has a live passenger");
+        }
+
+        Pair();
+        var bowl = new RatEnterable();
+        var other = new RatEnterable();
+        bowl.LetRatEnterServerRpc(new(Fighter));
+        Require(!Fighter.EnteredObject && !bowl.EnteredBy && bowl.IsOwner,
+            "a delayed passenger request cannot take ownership of the bowl");
+        other.LetRatEnterServerRpc(new(Scout));
+        other.LetRatEnterServerRpc(new(Runner));
+        Require(other.EnteredBy == Scout && !Runner.EnteredObject, "the pilot cannot replace another occupant");
+        other.LetRatLeaveServerRpc();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        bowl.LetRatEnterServerRpc(new(Scout));
+        other.LetRatEnterServerRpc(new(Runner));
+        Tick(Time.time + .5f);
+        Require(bowl.EnteredBy == Runner && Runner.EnteredObject == bowl && bowl.OwnerClientId == Runner.OwnerClientId &&
+            !Fighter.EnteredObject && !Scout.EnteredObject && !other.EnteredBy && Last(Fighter).PuppetActor == Runner.NetworkObjectId,
+            "only the pilot owns one bowl and the passenger stays paired across stale entries");
+        Require(!Runner.pickup.CanBeInteractedBy(Chef) && !Fighter.pickup.CanBeInteractedBy(Chef),
+            "neither body offers a grab through the bowl");
+        Runner.Grab(Chef);
+        Fighter.Grab(Chef);
+        Require(!Chef.HeldRat && Runner.pickup.grabs == 0 && Fighter.pickup.grabs == 0,
+            "direct server requests against either body cannot grab through the bowl");
+
+        // Native PickupServerRpc first makes the occupant leave, then gives the bowl to the chef.
+        bowl.LetRatLeaveServerRpc();
+        bowl.Pickup.PickupServerRpc(new(Chef), Chef.OwnerClientId);
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Tick(Time.time + .5f);
+        Require(!Runner.EnteredObject && !bowl.EnteredBy && Chef.HeldObject == bowl.Pickup &&
+            Last(Chef).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 19 && Last(Runner).BoostUntil == 0,
+            "lifting the bowl preserves the disguise and a late entry cannot reclaim the held bowl");
+        bowl.Pickup.Drop(Chef);
+        Require(Runner.pickup.CanBeInteractedBy(Chef) && Fighter.pickup.CanBeInteractedBy(Chef),
+            "the empty-handed chef can target both bodies again");
+        double until = Net.ServerTime.Time + 2;
+        Runner.Grab(Chef);
+        bowl.LetRatEnterServerRpc(new(Fighter));
+        Tick(Time.time + .125f);
+        Require(Chef.HeldRat == Fighter && Last(Chef).PuppetActor == 0 && Last(Runner).BoostUntil == until &&
+            !Fighter.EnteredObject && !bowl.EnteredBy && bowl.LeaveCalls == 1,
+            "after uncovering, capture redirects once and a late entry cannot hide the captured passenger");
+
+        Pair();
+        bowl = new RatEnterable();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Tick(Time.time + .5f);
+        var covered = Snapshot(Fighter);
+        Runner.TauntServerRpc();
+        var released = Snapshot(Fighter);
+        Require(!Runner.EnteredObject && !bowl.EnteredBy && bowl.IsOwner && bowl.LeaveCalls == 1 &&
+            Last(Fighter).PuppetActor == 0 && Last(Runner).Wait == 19.5f && Last(Runner).BoostUntil == 0,
+            "voluntary release leaves the bowl exactly once and keeps cooldown without granting escape");
+
+        // Replay the guest's pair and release before the native bowl references have cleared there.
+        Runner.EnteredObject = bowl;
+        bowl.EnteredBy = Runner;
+        AsGuest(Fighter, messages =>
+        {
+            Physics.CameraWallX = .001f;
+            GameCamera.instance.LateUpdate();
+            Physics.CameraWallX = float.PositiveInfinity;
+            Require(GameCamera.instance.Target == Runner && GameCamera.instance.Cam.cullingMask != 0 &&
+                !Fighter.CanControlCharacter(), "the passenger follows the pilot without blacking out under the bowl");
+            messages.Inject(0, released);
+            Require(Fighter.CanControlCharacter() && bowl.LeaveCalls == 1,
+                "receiving the release restores input without a second exit request from the guest");
+        }, covered);
+        Runner.EnteredObject = null;
+        bowl.EnteredBy = null;
     }
 
     private static void CheckPuppetCapture()
@@ -495,11 +675,14 @@ internal static partial class Scenarios
         Tick(1141.5f);
         Require(Almost(Runner.HungerAmountVar.Value, .0025f) && Last(Chef).PuppetActor == Runner.NetworkObjectId,
             "the locked drain is charged proportionally to elapsed time");
+        var bowl = new RatEnterable();
+        bowl.LetRatEnterServerRpc(new(Runner));
+        Require(bowl.EnteredBy == Runner, "the nearly exhausted pilot can still enter the bowl");
         Tick(1142);
         Time.deltaTime = delta;
         Require(Runner.HungerAmountVar.Value == 0 && Last(Runner).PuppetActor == 0 && Last(Fighter).PuppetShell == 0 &&
-            Last(Runner).Wait == 4 && Last(Runner).BoostUntil == 0,
-            "exhaustion preserves the remaining cooldown without granting a boost");
+            Last(Runner).Wait == 4 && Last(Runner).BoostUntil == 0 && !bowl.EnteredBy && !Runner.EnteredObject &&
+            bowl.LeaveCalls == 1, "exhaustion exits the bowl once and preserves cooldown without granting a boost");
         Runner.HungerAmountVar.Value = 1;
         Tick(1143);
         Runner.TauntServerRpc();
@@ -531,10 +714,17 @@ internal static partial class Scenarios
         RequireLeftBehind(nearest, Fighter, new Vector3(.1f));
         Require(Scout.HeldObject == farther && farther.HeldBy == Scout && farther.Drops == 0,
             "scanning a second teammate does not drop that teammate's item");
+        Fighter.Teleport = new TeleportTube();
         Net.Disconnect(Fighter.OwnerClientId);
         Tick(1151.125f);
         Require(Last(Chef).PuppetShell == 0 && !Runner.IsHeldByChef && Last(Runner).Wait == 19.875f &&
-            Last(Runner).BoostUntil == 0, "a passenger disconnect releases the disguise without a boost or cooldown refund");
+            Last(Runner).BoostUntil == 0, "a passenger disconnect in a tube still releases without a boost or refund");
+        Fighter.Teleport = null;
+        Net.ConnectedClients.Add(Fighter.OwnerClientId, new object());
+        Tick(1151.625f);
+        Require(Last(Fighter).PuppetActor == 0 && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.375f,
+            "reconnecting after the tube cannot restore a released pair");
+        Net.Disconnect(Fighter.OwnerClientId);
         Tick(1171);
         Runner.TauntServerRpc();
         Require(Last(Chef).PuppetShell == Scout.NetworkObjectId, "a stale disconnected body cannot be reselected");

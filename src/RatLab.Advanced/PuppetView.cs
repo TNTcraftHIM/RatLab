@@ -81,7 +81,7 @@ internal static class PuppetView
         {
             // 傀儡师本人只在原版第三人称下收短镜距。保留绕身转角，WASD 仍以原版镜头为准。
             owner = Puppet.Actor;
-            if (!owner || !Puppet.IsActor(owner) || !owner.IsOwner || owner.InFirstPersonVar.Value || owner.EnteredObject)
+            if (!owner || !Puppet.IsActor(owner) || !owner.IsOwner || owner.InFirstPersonVar.Value)
                 return;
         }
         if (!owner.IsSpawned || !owner.IsControlled || __instance.InFreeModeOrEndOfGame ||
@@ -89,6 +89,9 @@ internal static class PuppetView
             return;
 
         var rat = _viewer ? Puppet.Actor : owner;
+        // 碗本身也在物品遮挡层。两端都沿用原版碗外镜头，避免把镜头压回碗内。
+        if (rat.EnteredObject)
+            return;
         var origin = rat.CharacterController.transform.position;
         var camera = __instance.Cam;
         // 用包住近裁面四角的球扫过视线。宽屏和冲刺会增大所需净空。

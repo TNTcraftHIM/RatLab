@@ -25,16 +25,25 @@ internal static class Puppet
     private static float Cost => Tuning.Current.PuppetCost / 100f;
     public static bool CanPay(float hunger) => hunger > Cost;
 
-    // 原版死亡鼠进入停放状态后，真正的玩家已经在操作幽灵。练习房另有无人陪练。
-    private static bool Available(RatController rat, bool shell)
+    private static bool Available(RatController rat, bool shell, bool paired = false)
     {
         if (!rat || !rat.IsSpawned || Shepherd.IsMole(Plugin.Seat(rat)) ||
-            !RatStatus.Free(rat) || rat.IsInCage() ||
-            rat.TeleporterFadeProgress > .05f || rat.GetCurrentDeathZone())
+            rat.IsInCage() || rat.GetCurrentDeathZone())
+            return false;
+        // 两具身体碰到管口的时刻可能不同，出管后还会渐显。只有起手需要避开这段时间。
+        if (paired)
+        {
+            var cover = rat.EnteredObject;
+            if (Duel.Contains(rat) || rat.IsHeldByChef ||
+                (cover && (shell || cover is not RatEnterable bowl || bowl.EnteredBy != rat)))
+                return false;
+        }
+        else if (!RatStatus.Free(rat) || rat.TeleporterFadeProgress > .05f)
             return false;
         return ControlMatches(rat, shell);
     }
 
+    // 原版死亡鼠进入停放状态后，真正的玩家已经在操作幽灵。练习房另有无人陪练。
     private static bool ControlMatches(RatController rat, bool shell)
     {
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
@@ -128,7 +137,7 @@ internal static class Puppet
             return;
         _catcher = chef;
         if (!chef.IsSpawned || !Shell.IsSpawned || !ControlMatches(Shell, true) ||
-            !Available(Actor, false) || Actor.HungerAmountVar.Value <= 0f)
+            !Available(Actor, false, paired: true) || Actor.EnteredObject || Actor.HungerAmountVar.Value <= 0f)
             return;
         if (!GameManager.instance.InTestModeVar.Value && (Round.ControlledPlayer(chef.OwnerClientId) != chef ||
             !Shell.NetworkManager.ConnectedClients.ContainsKey(Shell.OwnerClientId)))
@@ -153,7 +162,7 @@ internal static class Puppet
             return false;
         if (Caught)
             return Detach();
-        if (!Available(Actor, false) || !Available(Shell, true))
+        if (!Available(Actor, false, paired: true) || !Available(Shell, true, paired: true))
             return Release();
         float left = Actor.HungerAmountVar.Value - Tuning.Current.PuppetDrainTenths / 1000f * Time.deltaTime;
         Actor.HungerAmountVar.Value = Mathf.Max(0f, left);
@@ -170,11 +179,16 @@ internal static class Puppet
     {
         if (ReferenceEquals(Actor, null))
             return false;
+        var actor = Actor;
         Shell.HeldByVar.OnValueChanged -= Grabbed;
         _catcher = null;
         _confirmed = false;
         Actor = Shell = null;
         PuppetLook.Reset();
+        // 碗里只能登记一个主人。解除时按原版退碗，避免恢复操作的队友卡在碗下。
+        if (Plugin.Active && actor && actor.IsServer && actor.IsSpawned &&
+            actor.EnteredObject is RatEnterable bowl && bowl && bowl.IsSpawned && bowl.EnteredBy == actor)
+            bowl.LetRatLeaveServerRpc();
         return true;
     }
 
@@ -216,6 +230,27 @@ internal static class Puppet
         Shell.CharacterController.transform.position = Actor.CharacterController.transform.position;
     }
 
+    // 被抓后 Active 立即失效，下一次 Tick 才清掉配对。这期间仍要拦住替身迟到的入碗请求。
+    internal static bool CanEnter(RatController rat, RatEnterable bowl)
+    {
+        if (!Actor)
+            return true;
+        if (rat == Shell || bowl.EnteredBy == Actor)
+            return false;
+        return rat != Actor || (Active && !rat.EnteredObject && bowl.CanBeInteractedBy(rat));
+    }
+
+    private static bool Covered(RatController rat) =>
+        (rat == Actor || rat == Shell) && Active && Actor.EnteredObject;
+
+    // 厨师按同一个按键只保留一个候选。在筛选时让出抓鼠键，仍能按原版拿起碗。
+    [HarmonyPostfix, HarmonyPatch(typeof(RatPickupInteractable), nameof(RatPickupInteractable.CanBeInteractedBy))]
+    private static void HidePickup(RatPickupInteractable __instance, ref bool __result)
+    {
+        if (__result && Covered(__instance.Rat))
+            __result = false;
+    }
+
     // 两个碰撞体都可能被准星选中。选中外层直接走原版，选中内层只转给外层自己的抓取器。
     // 这次原生调用仍须通过普通禁抓、空手、隐身和身体校验。失败时不能退而抓走内层。
     [HarmonyPrefix, HarmonyPriority(Priority.Last)]
@@ -223,8 +258,12 @@ internal static class Puppet
     private static bool TryCatch(RatPickupInteractable __instance, NetworkBehaviourReference rat,
         NetworkBehaviourReference chef, bool __runOriginal)
     {
-        if (!__runOriginal || !__instance.IsServer || !IsActor(__instance.Rat))
+        if (!__runOriginal || !__instance.IsServer)
             return __runOriginal;
+        if (Covered(__instance.Rat))
+            return false;
+        if (!IsActor(__instance.Rat))
+            return true;
         if (rat.TryGet(out RatController target) && target == Actor &&
             chef.TryGet(out ChefController cook) && cook && cook.IsSpawned && !cook.IsHoldingItem)
         {

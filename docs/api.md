@@ -113,7 +113,9 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 | `Capture.BlockGrabs(chef, seconds)` | 开启保护后暂停该厨师的新抓取。不会放下已有目标，较短的请求也不会缩短禁抓时间 |
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
-原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。傀儡师的替身被抓时，厨师仍抱着替身。脱身加速由 [Puppet](../src/RatLab.Advanced/Puppet.cs) 仅发给傀儡师本人，不调用 `Capture.TryEscape`。
+原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
+
+**傀儡师的挡抓由 Advanced 处理。** 已伪装的傀儡师躲在碗下时，[Puppet](../src/RatLab.Advanced/Puppet.cs) 排除两具身体的抓取交互，厨师仍可按原版操作拿起碗。揭碗后伪装仍在。厨师空手再抓仍须通过原版抓取和 `Capture` 检查。确认抓住替身后，厨师仍抱着替身，只有傀儡师本人收到脱身加速。此过程不调用 `Capture.TryEscape`。
 
 ## 查询开局模块
 
@@ -169,7 +171,7 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以 v34 的[应用本版平衡（10 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 在房主点击后恢复指定的 10 项预设，包含回声者主页的「监听时长」和「再次敲锅」子页的「定身时长」。大厅采集不会重置房规。客机只读查看两页的新值，开局后的时长以[对局帧](protocol.md#敲锅的两次判定)为准。
+以[应用本版平衡（10 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 在房主点击后恢复指定的 10 项预设，包含回声者主页的「监听时长」和「再次敲锅」子页的「定身时长」。大厅采集不会重置房规。客机只读查看两页的新值，开局后的时长以[对局帧](protocol.md#敲锅的两次判定)为准。
 
 ### 模块报告与界面
 

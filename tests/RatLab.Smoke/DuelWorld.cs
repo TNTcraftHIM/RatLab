@@ -150,10 +150,34 @@ public sealed class BulletInteractable : Interactable
 
 public sealed class RatEnterable : Interactable
 {
+    public readonly PickUpInteractable Pickup = new();
+    public RatController EnteredBy { get; set; }
+    public int LeaveCalls;
+
+    public override bool CanBeInteractedBy(PlayerController po) => po is RatController rat &&
+        !Pickup.HeldBy && (!EnteredBy || EnteredBy == rat) && !rat.HeldObject;
+
+    // The native RPCs update both links and transfer the container itself.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void LetRatEnterServerRpc(NetworkBehaviourReference ratReference)
     {
-        if (ratReference.TryGet(out RatController rat))
-            rat.EnteredObject = this;
+        if (!IsServer || !ratReference.TryGet(out RatController rat))
+            return;
+        rat.EnteredObject = this;
+        EnteredBy = rat;
+        OwnerClientId = rat.OwnerClientId;
+        IsOwner = OwnerClientId == NetworkManager.LocalClientId;
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void LetRatLeaveServerRpc()
+    {
+        LeaveCalls++;
+        if (!IsServer || !EnteredBy)
+            return;
+        EnteredBy.EnteredObject = null;
+        EnteredBy = null;
+        OwnerClientId = NetworkManager.ServerClientId;
+        IsOwner = OwnerClientId == NetworkManager.LocalClientId;
     }
 }

@@ -25,10 +25,10 @@
     },
     "query": "冲刺",
     "status": "进阶",
-    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。按下时的镜头水平朝向决定队形。试着横移，让三对假身交错跑跳。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
-    "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身仍能被抓，被抱后假身全消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
+    "play": "空手站在开阔地面，按 F 放出 6 只假身，连同真身共 7 只。按下时的镜头水平朝向决定队形。第一人称下，假身也会直立跟着跑跳。试着横移，让三对假身交错穿过。每对一只跟你同向转弯，一只反向。分身和加速默认各 3 秒。真身空手冲刺加速度提高 35%，照常耗体。",
+    "counter": "听脚步辨认真身。哪只假身撞墙或失去落脚处，哪只消失，其余继续跑。真身被抱、晕倒或死亡时，剩余假身一起消失。至少一处能放下假身才能发动。成功后个人冷却 30 秒。",
     "practice": "按 H 选「老鼠 → 欺诈师 · 六鼠分身」。按 G 切换到练习专用的镜像换身、镜像围圈，再切回正式分身。联机放分身不切换视角，不能与假身换位。",
-    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.Follow · Movement.Accelerate"
+    "source": "RatLab.Advanced / FieldEffects.TryDecoy · FieldEffects.Play · DecoyFormation.Mirrored · DecoyGroup.Follow · StandIn.AnimateCaster · StandIn.Follow · Movement.Accelerate"
   },
   {
     "name": "格斗家",
@@ -56,10 +56,10 @@
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。双方须在笼外、未读条，之间不能有遮挡。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
-    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓住替身时，你会看到「替身被抓，快跑！」。无需再按键，2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
+    "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。发动时双方须在笼外、未读条、没进碗或管道，之间不能有遮挡。伪装成功后可以带着替身钻鼠洞、躲进碗里。厨师要先拿走碗才能抓鼠，揭碗后伪装仍在。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
+    "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。再按 F 解除伪装。在碗里按 F 会自动出碗并解除伪装，不用另按交互键。饱食耗尽也会解除。冷却期间不能再次伪装。厨师抓住替身时，你会看到「替身被抓，快跑！」。无需再按键，2 秒内当前水平推力提高 35%。不用冲刺也能加速，冲刺照常耗体。主动解除不加速。你会在当前位置现身，不会隐身或传送回起点。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
     "practice": "按 H 进「老鼠」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓住替身，继续移动看加速倒计时。重练后再按 F 主动解除，对比两次移动。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
-    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · Puppet.CanEnter · Puppet.HidePickup · Puppet.Detach · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Grabbed · Puppet.BoostUntil · Movement.Before · NativeHud.DrawEffects · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",
@@ -232,10 +232,10 @@
     "enabledByDefault": true,
     "query": "子弹",
     "status": "进阶",
-    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
-    "counter": "鼠跑得更快，可在岔路转向、跳跃或借掩体躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
+    "play": "默认开启。选定枪手后，开局发一次餐厅原枪，需空手领取。枪起初是空的，已装的子弹会保留，不抢别人手里的枪。餐厅里持枪对准子弹，看到装填提示再按使用键（默认 E），这是原版操作。决斗必须持枪，空枪也行。准星对准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条，不吸附，不穿墙。成功进场才开始冷却，鼠叼着的东西留在原地。10 秒内最多 3 发，按左键或手柄 Y／△ 开火。决斗不消耗原枪的子弹，最后一发命中也算赢。",
+    "counter": "决斗房中央没有桌子。鼠的目标移速为 3.0 米/秒，可跳跃、变向或绕两侧的桶和箱子躲枪。双方都不能用职业技能。餐厅继续，两人原地各留一道半透明虚影，不能碰撞或交互。命中、三发全空或超时，双方立即活着回各自原地。命中奖一枚普通子弹，优先装进枪里。空手直接拿到，拿着别的东西则落在脚边。三发全空或超时无奖励，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。不计击杀或成就。",
     "practice": "约一位朋友开真人单厨餐厅。全员同版，在 F8 的「职业与任务 → 职业对抗 → 厨师流派」里只开枪手，就能固定试这一招。试着躲过前两枪。最后一发命中时，检查原枪是否多一发。打空或超时时，找找掉下的枪，核对原来的弹量。",
-    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
+    "source": "RatLab.Advanced / DuelSupply.Grant · Duel.CanChallenge · ChefSkills.Challenge · DuelAim.Resolve · Duel.Begin · DuelStageRoom.Cover · Movement.RunDuel · Duel.Fire · Duel.Finish · DuelSupply.Reward · DuelGun.Disarm"
   },
   {
     "name": "放逐者",
@@ -367,7 +367,7 @@
     "name": "只有一把枪",
     "query": "手枪",
     "status": "原版可试",
-    "play": "厨师带枪巡逻，发现老鼠后先找个能回头捡枪的地方，再腾出手抓鼠。",
+    "play": "原版就能持枪装弹。厨师持枪对准子弹，看到装填提示再按使用键（默认 E）装入一发。也可以拿着子弹对准枪装填。瞄偏时按 E 可能放下枪。",
     "counter": "原版只有一把枪，老鼠和幽灵都能抢走。试试趁厨师送鼠入笼时把枪藏起来。输赢照旧。",
     "source": "GameManager.InitializeWorld · GunInteractable · BulletInteractable"
   },
