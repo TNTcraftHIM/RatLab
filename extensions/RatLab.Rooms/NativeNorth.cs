@@ -1,0 +1,175 @@
+#if RATLAB_PRACTICE
+using System;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.Rendering.HighDefinition;
+using Object = UnityEngine.Object;
+using static RatLab.Rooms.NativeRoomComposer;
+
+namespace RatLab.Rooms;
+
+/// <summary>隔离练习的办公室北廊。原书本机关仍控制同一座书柜，拉书后向北收进夹层。</summary>
+internal static class NativeNorth
+{
+    internal const string RootName = "RatLab · North passage";
+    internal static readonly Vector3 Office = new(-9, 0, 3);
+    internal static readonly Vector3 Front = new(-6, 0, 4.21f);
+    internal static readonly Vector3 Corner = new(-12, 0, 5);
+    internal const float OfficeWidth = 1.20f;
+    internal const float FrontWidth = 1.18f;
+
+    private static readonly Vector3 Closed = new(-5.62f, 1.400215f, 5.89f);
+    private static readonly Vector3 Slide = new(0, 0, 1.49f);
+    private static GameObject _root;
+    private static BookInteractable _book;
+    private static Transform _fixed;
+    private static Vector3 _movingScale, _fixedScale;
+
+    internal static bool Active => _root && _root.activeSelf;
+    internal static BoxCollider Guard { get; private set; }
+
+    private static Transform Original(NativeReorder.Plan plan, string name, Vector3 home)
+    {
+        var item = plan.Roots.SingleOrDefault(go => go && go.name == name &&
+            (go.transform.position - home).sqrMagnitude < .0001f);
+        return item ? item.transform : throw new InvalidOperationException($"Missing north passage anchor {name} at {home}.");
+    }
+
+    internal static void Select(NativeReorder.Plan plan)
+    {
+        var book = Original(plan, "FilledBookcase", new(-6.367f, 1.46f, -2))
+            .GetComponentInChildren<BookInteractable>(true);
+        var target = Original(plan, "BookCaseTarget", new(-5.615f, 1.451f, 4.515f));
+        if (!book || book.BookCaseTarget != target)
+            throw new InvalidOperationException("Missing original cheese vault control.");
+
+        bool open = book.IsOpenVar.Value;
+        var moving = Original(plan, "MovingBookcase", open ? target.position : new(-5.61f, 1.451f, 5.89f));
+        var shelf = Original(plan, "FilledBookcase (3)", new(-5.66f, 1.451f, 7.872f));
+        if (book.BookCaseTransform != moving || moving.localScale != Vector3.one || shelf.localScale != Vector3.one)
+            throw new InvalidOperationException("Unexpected cheese vault shelves.");
+        var radiator = Original(plan, "radiator", new(-8.98f, .61f, 2.59f));
+        _book = book;
+        _fixed = shelf;
+        _movingScale = moving.localScale;
+        _fixedScale = shelf.localScale;
+
+        // 开局先让开暖气和柜体。交给原有的 Plan 一次性处理旧位置的遮挡与退出复位。
+        plan.Move(radiator, radiator.position + new Vector3(-.78f, 0, 2), Quaternion.identity);
+        plan.Move(moving, open ? Closed + Slide : Closed, Quaternion.identity);
+        plan.Move(shelf, new Vector3(-5.265f, 1.451f, 7.872f), Quaternion.identity);
+        plan.Move(target, Closed + Slide, Quaternion.identity);
+    }
+
+    internal static void Build(NativeReorder.Plan plan)
+    {
+        var floor = Original(plan, "floor (9)", new(-10, 0, -2));
+        var wall = Original(plan, "wall (46)", new(-7, 0, 0)).Find("Plane.021");
+        var wood = Original(plan, "plankje (4)", new(1.49f, 1.866f, -13.85f));
+        var light = Original(plan, "OfficePoint", new(-12.203f, 2.145f, -4.595f));
+        Original(plan, "minitunnel", new(-7, .0018f, 2));
+        _root = NativeDoorways.OpenNorth(
+            Original(plan, "wall (50)", new(-9, 0, 2)),
+            Original(plan, "corner_90_degrees_with_rathole (4)", new(-5, 0, 4)),
+            Original(plan, "doorway (9)", new(-1, 0, -14)),
+            Original(plan, "doorframe (1)", new(-1, 0, -13)));
+
+        Shell(_root.transform, floor, wall, wood);
+        Recess(_root.transform, wood);
+        Lights(_root.transform, light);
+        _root.SetActive(true);
+    }
+
+    private static void Shell(Transform root, Transform floor, Transform wall, Transform wood)
+    {
+        var north = Quaternion.LookRotation(Vector3.up, Vector3.right);
+        var south = Quaternion.LookRotation(Vector3.up, Vector3.left);
+        var facing = Quaternion.LookRotation(Vector3.forward, Vector3.left);
+        var edge = Quaternion.LookRotation(Vector3.right, Vector3.forward);
+        // 楼板和顶棚共用一件。北面保留奶酪室整面墙，西侧借墙挂暖气。
+        Panel(root, floor, Quaternion.LookRotation(Vector3.up, Vector3.back), new(-9, 2.15f, 4), new(6, 4.5f, 2));
+        Panel(root, wall, Quaternion.LookRotation(Vector3.up, Vector3.forward), new(-11.9f, 2.2f, 4), new(.2f, 4.4f, 2));
+        Panel(root, wall, north, new(-8.9f, 2.2f, 4.9f), new(5.8f, 4.4f, .2f));
+        Panel(root, wall, south, new(-10.9f, 2.2f, 3.1f), new(1.8f, 4.4f, .2f));
+        Panel(root, wall, south, new(-7.39f, 2.2f, 3.1f), new(1.22f, 4.4f, .2f));
+        Panel(root, wall, south, new(-5, 2.2f, 3.1f), new(2, 4.4f, .2f));
+
+        // 只围住旧弯管的外侧。两个可清除的碎石堆和管道都不动，东端留 23.48 cm 宽的开口。
+        Panel(root, wood, Quaternion.LookRotation(Vector3.left, Vector3.up), new(-6.69f, .155f, 3.31f), new(.18f, .31f, .62f));
+        Panel(root, wood, Quaternion.identity, new(-6.3f, .155f, 3.59f), new(.6f, .31f, .06f));
+        Panel(root, wood, facing, new(-5.9f, .123f, 3.2413f), new(.2f, .246f, .0826f));
+        Panel(root, wood, facing, new(-5.9f, .123f, 3.5687f), new(.2f, .246f, .1026f));
+        Panel(root, wood, north, new(-5.9f, .278f, 3.41f), new(.2f, .064f, .42f));
+        Panel(root, wood, facing, new(-6.39f, 2.355f, 3.31f), new(.78f, 4.09f, .62f));
+        Panel(root, wood, edge, new(-5.9f, 2.355f, 3.41f), new(.2f, 4.09f, .42f));
+        Panel(root, wood, edge, Front + Vector3.up * 3.7f, new(.4f, 1.4f, FrontWidth));
+        Panel(root, wood, facing, new(-6, 2.2f, 4.9f), new(.4f, 4.4f, .2f));
+    }
+
+    private static void Recess(Transform root, Transform wood)
+    {
+        var moving = _book.BookCaseTransform;
+        moving.localScale = new Vector3(.58f, .965f, 1);
+        _fixed.localScale = new Vector3(.25f, 1, 1);
+        // 覆盖夹层顶面、前面和末端。顶板一路接到原 12 号管下方，天花洞正下方仍然承重。
+        Panel(root, wood, Quaternion.LookRotation(Vector3.up, Vector3.right),
+            new(-5.555f, 3.35f, 6.8675f), new(.48f, .056f, 3.865f));
+        Panel(root, wood, Quaternion.LookRotation(Vector3.right, Vector3.forward),
+            new(-5.33f, 1.6515f, 7.7675f), new(.03f, 3.343f, 2.065f));
+        Panel(root, wood, Quaternion.LookRotation(Vector3.forward, Vector3.left),
+            new(-5.5435f, 1.6515f, 8.5475f), new(.407f, 3.343f, .405f));
+
+        // 原书格有鼠可进入的空隙。随动盒把书柜包成实心，拉书前也不能从书格钻入夹层。
+        Guard = moving.gameObject.AddComponent<BoxCollider>();
+        var center = new Vector3(-5.55f, 1.6245f, 5.90f) + (moving.position - Closed);
+        Guard.center = moving.InverseTransformPoint(center);
+        var scale = moving.lossyScale;
+        Guard.size = new Vector3(.36f / scale.x, 3.291f / scale.y, 1.87f / scale.z);
+    }
+
+    private static void Lights(Transform root, Transform source)
+    {
+        // 只复用办公室的固定补光，避免复制灯具的原生交互和联机控制器。
+        if (!source.TryGetComponent<Light>(out var light) || light.type != LightType.Point ||
+            source.childCount != 0 || !source.GetComponent<HDAdditionalLightData>() ||
+            source.GetComponents<Component>().Length != 3)
+            throw new InvalidOperationException("Unexpected north passage lighting.");
+        for (int i = 0; i < 2; i++)
+        {
+            var copy = Object.Instantiate(light, new Vector3(-10.5f + 3 * i, 2.145f, 4), source.rotation, root);
+            copy.enabled = true;
+            copy.gameObject.SetActive(true);
+        }
+    }
+
+    // 由 NativeReorder 在原件位置复位后调用，容许只完成 Select 或建图中断。
+    internal static void Reset()
+    {
+        try
+        {
+            if (Guard)
+            {
+                Guard.enabled = false;
+                Object.Destroy(Guard);
+            }
+            if (_fixed)
+                _fixed.localScale = _fixedScale;
+            if (_book && _book.BookCaseTransform)
+            {
+                _book.BookCaseTransform.localScale = _movingScale;
+                // 同一场景内已经拉书时，回到原版打开位置，保留原机关状态。
+                if (_book.IsOpenVar.Value && _book.BookCaseTarget)
+                    _book.BookCaseTransform.position = _book.BookCaseTarget.position;
+            }
+        }
+        finally
+        {
+            Guard = null;
+            _fixed = null;
+            _book = null;
+            _root = null;
+            NativeDoorways.Restore();
+        }
+    }
+}
+#endif

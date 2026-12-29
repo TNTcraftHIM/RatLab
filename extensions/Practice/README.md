@@ -2,7 +2,7 @@
 
 双击 **进入练习房**。餐厅加载完会自动打开菜单。点左边的分类，再点右边想练的项目。**H** 打开或收起菜单，**R** 重练当前项目。点 **继续练习** 可以接着玩，第一次进来会从「新玩法 → 枪手 · 单人试射」开始。
 
-**想换整张地图，按 H 选「整张餐厅」**。点「后场换房」「前厅重排」「前后组合」或「长桌居中」，等餐厅自动重新加载。想练其他项目，按 H 直接选课，不用退出游戏。
+**想换整张地图，按 H 选「整张餐厅」**。点选布局后等餐厅自动重新加载。「传菜回环（试验）」和「书柜北廊（试验）」也在这一页。想练其他项目，按 H 直接选课，不用退出游戏。
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
@@ -14,7 +14,7 @@
 
 ## 选课
 
-菜单有 9 个分类，包含 58 项常规练习和 4 种整张餐厅布局。用传菜回环的独立参数手动进入时，整张餐厅另有第 5 种布局。
+菜单有 9 个分类、64 项练习，其中「整张餐厅」有 6 种布局。从快捷方式直达任一布局后，按 H 仍能看到完整菜单。
 
 | 分类 | 可以练什么 |
 | --- | --- |
@@ -24,7 +24,7 @@
 | 抓捕与救援 | 魔术师换位和救援、抓鼠送笼、押送、挣扎、限时送笼。数独越狱在第二页 |
 | 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览、报尾号 |
 | 场地练习 | 静步躲避、布夹与治伤、摆柜绕路、鼠道换位、随机拼房 |
-| 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅，或同时改两处 |
+| 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅、从传菜间钻进厨房，或走北廊去前厅 |
 | 扩建与拼房 | 五种扩建、五张样例图和自制地图。「自制地图」在第二页 |
 | 原房重组 | 七条环线。第二页的「环线 · 南北双厨」可以换铃位练拦截 |
 
@@ -37,7 +37,9 @@
 | 前后组合 | 前厅和后场一起变。先绕过桌椅，再去找换了位置的办公室 |
 | 长桌居中 | 长桌横放在前厅中央，原位摆了一张四人桌和一张双人桌。办公室和储藏室也换了位置。试试从长桌两端绕行去找电脑 |
 
-用 **传菜回环（试验）** 入口，或在创建练习副本时指定 **-Reorder 5**。从厨房货架下的鼠洞钻到传菜间，再换厨师从办公室或原储藏室绕到对面。前厅长桌移到中央，后场不对调。可查看[路线图](../../docs/research/pantry-paths.html)。
+两张试验图只在单人练习提供。选 **传菜回环（试验）**，从厨房货架下的鼠洞钻到传菜间，再换厨师从办公室或原储藏室绕到对面。前厅长桌移到中央，后场不对调。可查看[路线图](../../docs/research/pantry-paths.html)。
+
+选 **书柜北廊（试验）**，从办公室电脑桌旁的北门出发，向右拐到前厅书柜旁。换成厨师也能走这条路。再试试从厨房绕回办公室，比较过两扇门要多走多远。原来的鼠道仍要先清掉碎石。对照[北廊路线图](../../docs/research/north-passage.html)，先从原来的厨房门绕路，再试试拉书前后过门。
 
 这些图都沿用原版任务抽取和笼位。按住 **Tab** 看任务书，完成当前揭晓的任务会扣星。按 **V** 或点菜单底部的角色按钮，在老鼠和厨师之间切换，场地保持原样。按 **R** 或点 **重开餐厅**，保留布局重新开一局。进出整张餐厅或切换布局时会自动返厅再加载，等画面切回餐厅就能走动。
 
@@ -145,7 +147,7 @@
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
 | 场地练习 | 鼠道换位 | 从鼠窝真管道出发。G 两个出口一起换，T 对准另一条管道，R 恢复开局的连接 |
 | 场地练习 | 随机拼房 | 按 G 换图，R 重置，T 到铃旁或水槽，V 切厨师或老鼠，Y 收起小地图，按住 Tab 临时放大 |
-| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中 | 按 H 主动选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
+| 整张餐厅 | 后场换房、前厅重排、前后组合、长桌居中、传菜回环（试验）、书柜北廊（试验） | 按 H 选图，等餐厅重新加载。V 换角色，R 用这张布局重开 |
 | 扩建与拼房 | 五种扩建 | 办公室和储藏室之间加一条捷径。G 换房间，R 重练本图，T 换门，V 换角色。前两间可用老鼠按 Y 到铃旁 |
 | 扩建与拼房 | 样例图和自制地图 | 选中图纸后直接载入。R 按已载入的布局重练，G 换随机图 |
 | 原房重组 | 六种环线 | G 换布局，T 到下一扇门，V 切换角色。鼠视角按 Y 到铃旁 |
@@ -339,7 +341,9 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **Multiplayer targeting.** When starting a duel or exile, the ring shows the maximum selection area at close range. Aim near the center at longer distances. A rat under the crosshair takes priority. The ring disappears during gun recall and shooting. Shots still use the center of the crosshair. Solo practice starts in the range.
 
-**Full restaurant.** Press **H** and choose **Back rooms swapped** to exchange the office and storage room, **Dining room rearranged** to move the tables and seats, or **Front and back rearranged** to try both changes. **Long table in the center** also swaps the back rooms. For the experimental layout, use **Pantry loop** or start practice with **-Reorder 5**. The rat can take the hole beneath the kitchen shelf. The chef must go around through the office or storage room. The long table runs across the middle of the dining room, with a table for four and a table for two in its old spot.
+**Full restaurant.** Press **H** to choose from six layouts. **Back rooms swapped** exchanges the office and storage room. **Dining room rearranged** moves the tables and seats. **Front and back rearranged** combines both changes. **Long table in the center** also swaps the back rooms.
+
+**Pantry loop (test)** gives the rat a shortcut beneath the kitchen shelf. The chef has to go around through the office or storage room. In **North passage (test)**, both sides can use the north office door to reach the dining room bookcase.
 
 The restaurant reloads automatically when you enter, switch or leave these layouts. Hold **Tab** to see which tasks count. Press **V** to switch between rat and chef. Press **R** to restart the same layout with a fresh draw of tasks.
 
@@ -466,6 +470,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 前后组合 | `-Reorder 3` | `-ratlab-reorder 3` |
 | 长桌居中 | `-Reorder 4` | `-ratlab-reorder 4` |
 | 传菜回环（试验） | `-Reorder 5` | `-ratlab-reorder 5` |
+| 书柜北廊（试验） | `-Reorder 6` | `-ratlab-reorder 6` |
 | 指定拼房布局 | `-Template TwinLocks` | `-ratlab-template TwinLocks` |
 
 </details>
@@ -475,7 +480,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列两个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
 - 加 `-ratlab-hub-tour`，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
-- 加 `-ratlab-hub-maps`，检查[四种整张餐厅布局](PracticeMapChecks.cs)的自动换图、实际桌位与电脑位置、切换角色及返回普通课程。
+- 加 `-ratlab-hub-maps`，检查[六种整张餐厅布局](PracticeMapChecks.cs)的自动换图、桌位、电脑位置、两张试验图的通道、切换角色及返回普通课程。
 
 <details>
 <summary>其他专项和完成标记</summary>
@@ -483,6 +488,8 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 给练习副本添加 `-ratlab-verify` 可执行场景自检后退出。查看 `practice.log` 里的 `CHECK FAIL` 与 `CHECKS FINISHED`。附加 `-ratlab-preview` 可输出游戏自己的离屏截图。自检覆盖范围见[综合检查](RoomChecks.cs)和[厨房检查](Kitchen/KitchenChecks.cs)。只验厨房与摆位时，在 `-ratlab-verify` 后加 `-ratlab-kitchen-check`。
 
 在隔离副本的原有启动参数后加 `-ratlab-verify -ratlab-v17-check`，联测被抱挣扎、拉扯与押送、追猎者、鼠夹、电脑、两厕和代表性摆位。正常结束时日志包含 `V17 CHECKS COMPLETE failures=0`。加 `-ratlab-preview` 可另存画面。要只验一项，保留 `-ratlab-verify`，把 `-ratlab-v17-check` 换成下表的参数。
+
+书柜北廊专项加 `-ratlab-preview` 可在厨师和鼠实际走到办公室门外、进门右转和前厅门附近时各拍一张，并在鼠从前厅回望的同一位置另拍任务书。
 
 | 专项 | 参数 | 正常结束标记 |
 | --- | --- | --- |
@@ -493,6 +500,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | [传菜回环](ReorderChecks.cs)的通道、任务、真炉和复原 | `-ratlab-reorder 5 -ratlab-regular` | `REORDER CHECKS COMPLETE failures=0` |
+| [书柜北廊](NorthChecks.cs)的双向走路、书柜开闭、地图和复原 | `-ratlab-reorder 6 -ratlab-regular`，再换 `-ratlab-holidays` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
 | [报尾号](PhoneRelayChecks.cs) | `-ratlab-phone-relay-check` | `PHONE RELAY CHECKS COMPLETE failures=0` |
 | 镜像换身与镜头还原 | `-ratlab-mirror-swap-check` | `MIRROR-SWAP CHECKS COMPLETE failures=0` |

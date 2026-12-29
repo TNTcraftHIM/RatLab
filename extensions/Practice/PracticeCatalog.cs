@@ -110,7 +110,15 @@ internal static class PracticeCatalog
             Drill("branch", () => Copy["title.branch"],
                 () => Room.Current == Course.Branch && string.IsNullOrEmpty(BranchLab.Plan?.LayoutName), BranchLab.Next)
         }),
-        ("group.restaurant", Restaurants()),
+        ("group.restaurant", new[]
+        {
+            new PracticeEntry("reorder-back", 1),
+            new PracticeEntry("reorder-front", 2),
+            new PracticeEntry("reorder-both", 3),
+            new PracticeEntry("reorder-four", 4),
+            new PracticeEntry("reorder-pantry", 5),
+            new PracticeEntry("reorder-north", 6)
+        }),
         ("group.annex", new[]
         {
             Annex("annex-stock", 0, "annex.stock"),
@@ -136,24 +144,6 @@ internal static class PracticeCatalog
             Remix("northsouth", NativeRemix.NorthSouth, "remix.north-south")
         })
     };
-
-    // 仅手动直达传菜回环的隔离进程保留第五项，换课后仍能从 H 选回。
-    private static PracticeEntry[] Restaurants()
-    {
-        var choices = new[]
-        {
-            new PracticeEntry("reorder-back", 1),
-            new PracticeEntry("reorder-front", 2),
-            new PracticeEntry("reorder-both", 3),
-            new PracticeEntry("reorder-four", 4)
-        };
-        if (!Room.Hub && !Room.HasArg("-ratlab-verify") && ReorderLab.Choice == 5)
-        {
-            Array.Resize(ref choices, 5);
-            choices[4] = new PracticeEntry("reorder-pantry", 5);
-        }
-        return choices;
-    }
 
     internal static int GroupCount => Groups.Length;
     internal static string GroupTitle(int group) => Copy[Groups[group].Name];

@@ -1,0 +1,153 @@
+using System.Collections;
+using System.Linq;
+using RatLab.Rooms;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace RatLab.Practice;
+
+internal static partial class RoomChecks
+{
+    // 以原场景实测点作对照，不从造景方法回读预期位置。ReorderWalk 只在起点定位。
+    private static readonly Vector3[] NorthWalk =
+    {
+        new(-9, 0, .50f), new(-9, 0, 3.95f), new(-7.39f, 0, 3.95f),
+        new(-7.39f, 0, 4.21f), new(-4.20f, 0, 4.21f), new(-4.20f, 0, 4.85f)
+    };
+
+    // 只在预览专项的去程停步处转身。保留实际角色、门框和两端参照，不另放相机。
+    private static IEnumerator NorthPreview(string id, PlayerController actor, int stop)
+    {
+        var rat = actor as RatController;
+        var target = stop switch
+        {
+            0 => new Vector3(-9, rat ? .96f : 1.34f, 3.95f),
+            1 => new Vector3(-4.20f, rat ? .65f : 1.35f, 4.21f),
+            _ => new Vector3(-9.60f, rat ? .65f : 1.35f, 3.95f)
+        };
+        string view = stop switch { 0 => "office", 1 => "east", _ => "west" };
+        if (rat)
+        {
+            rat.FirstPersonCameraPosition.LookAt(target);
+            GameCamera.instance.HardsetPosition();
+        }
+        else
+            Exercises.AimAtPrint(target);
+        yield return Delay(.28f);
+        Room.Trace($"North preview {id} {view} feet={actor.CharacterController.bounds.center:F3} target={target:F3}");
+        Snapshot($"reorder-6-{id}-{view}", width: 960, height: 540);
+        if (!rat || stop != 4)
+            yield break;
+
+        // 同一位置连拍前厅门和原生任务书，使用已有的显示任务输入。
+        var old = LayoutInput.Book;
+        try
+        {
+            LayoutInput.Book = true;
+            yield return Delay(.50f);
+            var screen = GameCanvas.instance.GetScreen<GameScreen>();
+            var map = screen.TodoList.Find("GameObject/Map");
+            Check("north preview opens the native task book with map", InputController.instance.GetShowTodo() &&
+                screen.TodoList.localScale.x > .5f && map && map.gameObject.activeInHierarchy);
+            Snapshot("reorder-6-north-rat-tab", width: 1280, height: 720);
+        }
+        finally { LayoutInput.Book = old; }
+        yield return Delay(.45f);
+    }
+
+    private static void NorthFixtures(string phase, int variant, BookInteractable book, bool opened)
+    {
+        bool active = variant == 6;
+        void Expect(string what, bool ok) => Check($"north {phase} {what}", ok);
+        var roots = SceneManager.GetActiveScene().GetRootGameObjects();
+        Transform Find(string name) => roots.Single(o => o.name == name).transform;
+        var hall = roots.SingleOrDefault(o => o.name == NativeNorth.RootName && o.activeInHierarchy);
+        Expect("passage state", NativeNorth.Active == active && NativeReorder.WithNorth == active &&
+            (hall != null) == active && NativeAnnex.Room == 0 && !NativeReorder.WithPantry);
+        Expect("original control and network object", book && book.IsSpawned &&
+            book.BookCaseTransform == Find("MovingBookcase") && book.BookCaseTarget == Find("BookCaseTarget") &&
+            book.IsOpenVar.Value == opened);
+        if (!book)
+            return;
+        var target = active ? new Vector3(-5.62f, 1.400215f, 7.38f) : new Vector3(-5.615f, 1.451f, 4.515f);
+        var closed = active ? new Vector3(-5.62f, 1.400215f, 5.89f) : new Vector3(-5.61f, 1.451f, 5.89f);
+        var moving = book.BookCaseTransform;
+        var adjacent = Find("FilledBookcase (3)");
+        Expect("bookcase world pose and scale", Near(book.BookCaseTarget.position, target) &&
+            Near(moving.position, opened ? target : closed) &&
+            Near(moving.localScale, active ? new Vector3(.58f, .965f, 1) : Vector3.one) &&
+            Near(adjacent.position, new Vector3(active ? -5.265f : -5.66f, 1.451f, 7.872f)) &&
+            Near(adjacent.localScale, active ? new Vector3(.25f, 1, 1) : Vector3.one));
+        var guard = NativeNorth.Guard;
+        Expect("single moving guard", moving.GetComponents<BoxCollider>().Length == (active ? 1 : 0) &&
+            (active ? guard && guard.enabled && guard.transform == moving &&
+                Near(guard.bounds.center, new Vector3(-5.55f, 1.6245f, opened ? 7.39f : 5.90f)) : !guard));
+        if (variant != 0 && !active)
+            return; // 其它布局可能移动暖气、办公室和任务点。
+        Expect("radiator, underground tunnel and tube", Near(Find("radiator").position,
+            active ? new Vector3(-9.76f, .61f, 4.59f) : new Vector3(-8.98f, .61f, 2.59f)) &&
+            Near(Find("minitunnel").position, new Vector3(-7, .0018f, 2)) &&
+            Near(Find("TeleportTube_Short (12)").position, new Vector3(-5.615f, 3.423f, 8.677f)));
+        void Wall(string name, string panel, string edge)
+        {
+            var wall = Find(name);
+            var cap = wall.Find(edge).GetComponent<MeshCollider>();
+            Expect(name, wall.Find(panel).gameObject.activeSelf == !active && cap.enabled &&
+                Mathf.Abs(cap.bounds.max.y - (active ? -.02f : 0f)) < .001f);
+        }
+        Wall("wall (50)", "Plane.021", "Plane.087");
+        Wall("corner_90_degrees_with_rathole (4)", "Plane.052", "Plane.163");
+        static bool Block(float x, float z, float dx, float dz) =>
+            Physics.OverlapBox(new Vector3(x, 1.24f, z), new Vector3(dx, 1.18f, dz), Quaternion.identity,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                .Any(c => !c.attachedRigidbody && !c.GetComponentInParent<PlayerController>());
+        // 两个门洞均测中心和两侧挡墙。回收后旧墙应再次挡住两处中心。
+        Expect("office opening and jambs", Block(-9, 3, .54f, .40f) != active &&
+            Block(-9.80f, 3, .04f, .20f) && Block(-8.20f, 3, .04f, .20f));
+        Expect("front opening and posts", Block(-6, 4.21f, .40f, .54f) != active &&
+            Block(-6, 3.51f, .20f, .04f) && Block(-6, 4.91f, .20f, .04f));
+        var map = Find("Minimap");
+        var paper = map.Find("Quad").GetComponent<MeshFilter>().sharedMesh;
+        Expect("one minimap and original paper on exit", map.GetComponentsInChildren<Transform>()
+            .Count(t => t.name == "RatLab · Floor plan") == (active ? 1 : 0) &&
+            (paper.name == "RatLab · Floor plan") == active);
+        if (!active || !hall)
+            return;
+        Expect("no dining or rear changes", !NativeReorder.LongTableMoved && !NativeReorder.BackRoomsSwapped);
+        Expect("single threshold and two lights", hall.GetComponentsInChildren<MeshRenderer>().Length == 24 &&
+            hall.GetComponentsInChildren<Light>().Length == 2 &&
+            hall.GetComponentsInChildren<BoxCollider>().Count(c => c.name == "Flush threshold" &&
+                c.enabled && Near(c.bounds.center, new Vector3(-9, -.05f, 3))) == 1);
+    }
+
+    private static IEnumerator NorthOpen(BookInteractable book, RatController rat)
+    {
+        // 定位到旧夹点附近。直接调用原拉书动作，验证原动画和位移，不把这一步算作瞄准检查。
+        ReorderPosition(rat, new Vector3(-5.50f, 0, 4.21f), Vector3.forward);
+        yield return Delay(.35f);
+        bool ready = book.IsSpawned && !book.IsOpenVar.Value && book.CanBeInteractedBy(rat) &&
+            !book.CanBeInteractedBy(Exercises.Chef) && LayoutDrills.Standing(rat, new Vector3(-5.5f, 0, 4.21f), .08f);
+        Check("north rat at old pinch point and original book available", ready);
+        if (!ready)
+            yield break;
+        book.CompleteInstantInteraction(rat);
+        float deadline = Time.unscaledTime + Mathf.Max(3f, book.MoveTime * 2 + 1);
+        float last = book.BookCaseTransform.position.z;
+        bool clear = true;
+        while (Time.unscaledTime < deadline)
+        {
+            yield return null;
+            var p = book.BookCaseTransform.position;
+            clear &= Mathf.Abs(p.x + 5.62f) < .003f && p.z >= last - .001f && p.z <= 7.381f &&
+                !rat.IsStuck && LayoutDrills.Flat(rat.CharacterController.bounds.center -
+                    new Vector3(-5.5f, 0, 4.21f)).magnitude < .10f;
+            last = p.z;
+            if (book.IsOpenVar.Value && p.z >= 7.379f)
+                break;
+        }
+        yield return Delay(.18f);
+        Check("north book slides north without moving the rat", clear && book.IsOpenVar.Value &&
+            Near(book.BookCaseTransform.position, new Vector3(-5.62f, 1.400215f, 7.38f)) &&
+            !book.CanBeInteractedBy(rat));
+    }
+}
