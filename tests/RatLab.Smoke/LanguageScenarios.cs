@@ -54,12 +54,12 @@ internal static partial class Scenarios
             var intro = new TextTable(_advanced.GetType(), "intro");
             var choice = new TextTable(_advanced.GetType(), "choice");
             Require(choice["style.exile"].Contains("Banish") && hud["action.exile"] == "Banish" &&
-                intro.Format("style.exile", "RT").Contains("RT"), "English uses the current Exiler binding");
+                intro.Format("style.exile", "RT", null, 42).Contains("RT"), "English uses the current Exiler binding");
             Require(choice["style.gunslinger"].Contains("bullet") &&
-                intro.Format("style.gunslinger", "Shift").Contains("Shift") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("Fire") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 3).Contains("stunned for 3s") &&
-                hud.Format("duel.active", 10, 3).Contains("Ammo 3") &&
+                intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("Fire") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("stunned for 2.7s") &&
+                hud.Format("duel.active", 16, 5).Contains("Ammo 5") &&
                 hud.Format("duel.timeout", 3).Contains("Stunned for 3s") &&
                 hud.Format("duel.empty", 3).Contains("Gun dropped, ammo unchanged") &&
                 hud.Format("duel.escape", 2.6).Contains("stunned for 2.6s") && hud["duel.win"].Contains("bullet"),
@@ -70,7 +70,7 @@ internal static partial class Scenarios
             Require(hud.Format("hunt.warning-capped", 4, 6).Contains("4 caged (only 3 count)") &&
                 hud.Format("hunt.drain", 30).Contains("sprint") && !hud.Format("hunt.hunger", 30).Contains("sprint"),
                 "English distinguishes the cage count, the cap and sprint immunity");
-            CheckRoleIntros(intro, chinese: false);
+            CheckRoleIntros(intro, hud, chinese: false);
             Require(hud["action.analyze"] == "Analyze track" &&
                 intro.Format("job.trickster", "F").Contains("6 decoys") && intro["job.scout.tip"].Contains("Vigilance") &&
                 intro.Format("job.scout", "F").Contains("nearest task"),
@@ -80,12 +80,12 @@ internal static partial class Scenarios
                 "English distinguishes safe movement, listening and an exposed rat");
             locale.CurrentLanguage = "Chinese (Simplified)";
             Require(names["style.exile"] == "放逐者" && choice["style.exile"].Contains("空手") &&
-                intro.Format("style.exile", "左 Shift").Contains("左 Shift") && hud["action.exile"] == "放逐",
+                intro.Format("style.exile", "左 Shift", null, 42).Contains("左 Shift") && hud["action.exile"] == "放逐",
                 "the same Exiler controls follow the language change");
             Require(names["style.gunslinger"] == "枪手" && choice["style.gunslinger"].Contains("持枪") &&
-                intro.Format("style.gunslinger", "左 Shift").Contains("左 Shift") &&
-                hud.Format("duel.active", 10, 3).Contains("剩 3 发") && hud["duel.win"].Contains("普通子弹") &&
-                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 3).Contains("掉枪并眩晕 3 秒") &&
+                intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
+                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud["duel.win"].Contains("普通子弹") &&
+                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7).Contains("掉枪并眩晕 2.7 秒") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
                 hud.Format("duel.empty", 3).Contains("枪已掉落，实弹不变") &&
                 hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
@@ -96,7 +96,7 @@ internal static partial class Scenarios
                 hud.Format("hunt.warning-capped", 4, 6).Contains("笼内 4 只鼠（按 3 只计）") &&
                 hud.Format("hunt.drain", 30) == "饱食消耗、冲刺耗体 +30%" && hud.Format("hunt.hunger", 30) == "饱食消耗 +30%",
                 "Chinese hunt captions explain the current cost and show the actual number of prisoners");
-            CheckRoleIntros(intro, chinese: true);
+            CheckRoleIntros(intro, hud, chinese: true);
             Require(hud["action.analyze"] == "分析脚印" &&
                 intro.Format("job.trickster", "F").Contains("6 只分身") && intro["job.scout.tip"].Contains("警觉") &&
                 intro.Format("job.scout", "F").Contains("最近的任务"),
@@ -161,11 +161,11 @@ internal static partial class Scenarios
             "restoring the language reloads the original captions without network traffic");
     }
 
-    private static void CheckRoleIntros(TextTable intro, bool chinese)
+    private static void CheckRoleIntros(TextTable intro, TextTable hud, bool chinese)
     {
         void CheckLine(string key)
         {
-            string line = intro.Format(key, "[Skill]", "[Use]", 17);
+            string line = intro.Format(key, "[Skill]", "[Use]", 17, 4);
             Require(!string.IsNullOrWhiteSpace(line) && line.Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese,
                 $"the current language supplies an opening instruction for {key}");
         }
@@ -188,10 +188,17 @@ internal static partial class Scenarios
         CheckLine("job.gap");
         CheckLine("job.wildcard");
         CheckLine("job.glide-only");
+        CheckLine("job.wisp-passive");
+        CheckLine("style.shepherd-recruit");
 
-        var exile = intro.Format("style.exile.tip", null, null, ExileState.MissCost * 100f);
-        Require(exile.Contains(chinese ? "跳缝" : "Gap Jump") && exile.Contains(chinese ? "方向挑战" : "Direction Challenge") &&
-            exile.Contains(chinese ? "各半" : "50/50") && exile.Contains("20%") && exile.Contains(chinese ? "3 次" : "3 misses"),
+        var duel = intro.Format("style.gunslinger", "[Skill]", "[Use]", 16, 5);
+        Require(duel.Contains(chinese ? "16 秒" : "16s") && duel.Contains(chinese ? "5 发" : "ammo 5") &&
+            !duel.Contains("[Use]"), "the Gunslinger sees the duel duration and separate ammunition before shooting");
+        var exile = intro.Format("style.exile.tip", null, null, 13);
+        Require(intro.Format("style.exile", "[Skill]", null, 42).Contains(chinese ? "42 秒" : "42s") &&
+            exile.Contains(chinese ? "跳缝" : "Gap Jump") && exile.Contains(chinese ? "方向挑战" : "Direction Challenge") &&
+            exile.Contains(chinese ? "各半" : "50/50") && exile.Contains("13%") && exile.Contains(chinese ? "3 次" : "3 misses") &&
+            hud.Format("orders.card-mistakes", 1, 3, 13).Contains("13%"),
             "the Exiler sends a rat to one of two equally likely challenges with the same cost and miss limit");
         var glide = intro.Format("job.glider", "[Jump]", "[Sprint]");
         var glideOnly = intro.Format("job.glide-only", "[Jump]");
@@ -199,14 +206,29 @@ internal static partial class Scenarios
             glide.Contains(chinese ? "俯冲" : "dive") && glide.Contains(chinese ? "拉升" : "climb") &&
             glideOnly.Contains("[Jump]") && glideOnly.Contains(chinese ? "俯冲" : "dive") &&
             glideOnly.Contains(chinese ? "拉升" : "climb"), "both Glider instructions describe pitch control");
-        Require(intro.Format("job.wisp", "[Sprint]").Contains("[Sprint]") &&
+        var wisp = intro.Format("job.wisp", "[Sprint]", null, 23);
+        var passive = intro.Format("job.wisp-passive", "[Sprint]", null, 2.1);
+        Require(wisp.Contains("[Sprint]") && wisp.Contains("23%") &&
+            !passive.Contains("[Sprint]") && passive.Contains(chinese ? "2.1 米/秒" : "2.1 m/s") &&
+            hud["wisp.passive-hidden"].Contains(chinese ? "站定" : "Stand still") &&
             intro["job.wisp.tip"].Contains(chinese ? "进度" : "progress"),
-            "Wisp holds Sprint while still and fades back into view as a rescue progresses");
+            "Wisp can vanish passively at zero visibility and still sees the rescue warning");
+        Require(hud.Format("chef.cloak", 27).Contains(chinese ? "27 秒" : "27s") &&
+            intro.Format("style.listen.tip", "[Skill]", null, 11).Contains(chinese ? "11 秒" : "11s") &&
+            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "1.3 秒" : "1.3s") &&
+            hud.Format("listen.follow", 1.3, 9).Contains(chinese ? "+9 秒" : "+9s"),
+            "cloak recovery, the second strike window, root time and extra cooldown use the supplied values");
+        string swapWindow = chinese ? "4.7 秒" : "4.7s";
+        Require(intro.Format("style.shepherd.tip", "[Skill]", null, 4.7).Contains(swapWindow) &&
+            hud.Format("shepherd.pace", 4.7).Contains(swapWindow) && hud.Format("shepherd.window", 4.7).Contains(swapWindow) &&
+            !intro.Format("style.shepherd-recruit", "[Skill]").Contains(chinese ? "加速" : "faster") &&
+            hud.Format("mole.meal", 19).Contains("19%"),
+            "the Shepherd gets the same swap window with or without a speed bonus and the mole sees the meal cost");
         var hunt = intro.Format("style.hunter", "[Skill]", "[Use]", 17);
-        var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 17);
+        var analysis = intro.Format("style.hunter.tip", "[Skill]", "[Use]", 2.3, 4.6);
         Require(hunt.Contains("[Skill]") && hunt.Contains("17") && !hunt.Contains("[Use]") &&
             analysis.Contains("[Use]") && !analysis.Contains("[Skill]") &&
-            analysis.Contains(chinese ? "3 秒" : "3s") && analysis.Contains(chinese ? "6 秒" : "6s"),
+            analysis.Contains(chinese ? "2.3 秒" : "2.3s") && analysis.Contains(chinese ? "4.6 秒" : "4.6s"),
             "the Hunter starts with the skill binding, then uses a nearby track with the interact binding");
         var warden = intro.Format("style.scarecrow", "[Skill]") + intro["style.scarecrow.tip"];
         Require(warden.Contains("[Skill]") && warden.Contains(chinese ? "机器厨师" : "robot chef") &&
@@ -245,6 +267,16 @@ internal static partial class Scenarios
         Require(UiProbe.Notes.Contains(settings["job.scout.alert"]) && UiProbe.Steps.Count == 3,
             "the scout page explains passive visibility while retaining just the three active scan controls");
         BackToPage("Rat Roles");
+        OpenFeature("Wisp");
+        Require(UiProbe.Steps[settings["skill.wisp-opacity"]] == 10 && UiProbe.Steps[settings["skill.wisp-full"]] == 15 &&
+            UiProbe.Scales[settings["skill.wisp-full"]] == 10 && UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
+            "the Wisp detail distinguishes percentage visibility from speed in tenths");
+        Skill(nameof(Tuning.WispOpacity)).Value = 0;
+        Require(Draw(settings["skill.wisp-full"] + "+") && UiProbe.Notes.Contains(settings.Format("job.wisp.still", 1.6)) &&
+            !UiProbe.Notes.Any(note => note.Contains("Hold Sprint")) && Draw("Reset this page") &&
+            UiProbe.Notes.Contains(settings.Format("job.wisp", 10, 1.5)),
+            "zero visibility at rest removes the active Sprint instruction until the page is reset");
+        BackToPage("Rat Roles");
         OpenFeature("Puppeteer");
         Require(UiProbe.Steps.Count == 3 && UiProbe.Steps["Disguise cooldown (s)"] == 20 &&
             UiProbe.Steps["Disguise cost (%)"] == 5 && UiProbe.Scales["Fullness drain (%/s)"] == 10 &&
@@ -270,36 +302,59 @@ internal static partial class Scenarios
             "the English style list enables all seven styles by default");
         OpenFeature("Exiler");
         Require(UiProbe.Notes.Contains(settings.Format("chef.exile", 30)) &&
-            UiProbe.Notes.Contains(settings["chef.exile-return"]) && settings["chef.exile-return"].Contains("20%") &&
-            !Draw("Reset this page"),
-            "the English Exiler detail covers the deadline and return");
+            UiProbe.Notes.Contains(settings.Format("chef.exile-return", 20)) && UiProbe.Steps["Exile time limit (s)"] == 30 &&
+            UiProbe.Steps["Fullness per mistake (%)"] == 20 && Draw("Exile time limit (s)+") && Draw("Fullness per mistake (%)-") &&
+            UiProbe.Notes.Contains(settings.Format("chef.exile", 31)) && UiProbe.Notes.Contains(settings.Format("chef.exile-return", 19)) &&
+            UiProbe.Notes.Any(note => note.Contains("19% Fullness")) && Draw("Reset this page"),
+            "the English Exiler detail previews the edited deadline and cost per mistake");
         BackToPage("Chef Styles");
         OpenFeature("Gunslinger");
         Require(UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)) &&
-            UiProbe.Notes.Exists(note => note.Contains("3 shots in 10s") && note.Contains("stunned for 3s")) && !Draw("Reset this page"),
-            "the English Gunslinger detail describes the fixed time, shots and stun");
+            UiProbe.Steps["Duel time limit (s)"] == 10 && UiProbe.Steps["Duel shots"] == 3 &&
+            UiProbe.Steps["Stun on loss (s)"] == 30 && UiProbe.Scales["Stun on loss (s)"] == 10 &&
+            Draw("Duel time limit (s)+") && Draw("Duel shots+") && Draw("Stun on loss (s)-") &&
+            UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 11, 4, 2.9)) &&
+            UiProbe.Notes.Any(note => note.Contains("4 in 11s") && note.Contains("stunned for 2.9s")) &&
+            Draw("Reset this page") && UiProbe.Notes.Contains(settings.Format("chef.gunslinger", 10, 3, 3)),
+            "the English Gunslinger detail updates time, shots and fractional stun together and resets them");
         BackToPage("Chef Styles");
         OpenFeature("Echo");
-        Require(UiProbe.Notes.Contains(settings["chef.listen"]) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
-            UiProbe.Scales[settings["skill.warning"]] == 10, "the English echo detail displays the 1.8 s warning");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.listen", 1.5)) && UiProbe.Steps[settings["skill.warning"]] == 18 &&
+            UiProbe.Scales[settings["skill.warning"]] == 10 && UiProbe.Steps[settings["skill.listen-scan"]] == 15 &&
+            UiProbe.Scales[settings["skill.listen-scan"]] == 10, "Echo separates the warning from listening time");
+        OpenPage("Second strike");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.listen-follow", 6)) && UiProbe.Steps.Count == 4 &&
+            UiProbe.Steps[settings["skill.listen-follow"]] == 6 && UiProbe.Steps[settings["skill.listen-extra-cd"]] == 5 &&
+            UiProbe.Scales[settings["skill.listen-cast"]] == 10 && UiProbe.Scales[settings["skill.listen-root"]] == 10,
+            "the second strike page gives the follow-up window, warning, root time and cooldown");
+        BackToPage("Echo");
         BackToPage("Chef Styles");
         OpenFeature("Warden");
         Require(UiProbe.Notes.Contains(settings["chef.scarecrow"]) && UiProbe.Steps["Time to alert (s)"] == 6 &&
-            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10,
-            "the translated Warden detail retains the watch and lifetime units");
+            UiProbe.Scales["Time to alert (s)"] == 10 && UiProbe.Steps[settings["skill.scarecrow"]] == 10 &&
+            UiProbe.Steps["Patrol speed (m/s)"] == 16 && UiProbe.Scales["Patrol speed (m/s)"] == 10 &&
+            UiProbe.Steps["Chase speed (m/s)"] == 28 && UiProbe.Scales["Chase speed (m/s)"] == 10,
+            "the Warden detail distinguishes speed in tenths of m/s from alarm and lifetime settings");
         BackToPage("Chef Styles");
         OpenFeature("Phantom");
-        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8)) && !Draw("Reset this page"),
-            "Phantom only describes its fixed recovery");
+        Require(UiProbe.Notes.Contains(settings.Format("chef.cloak", 8, 1.5, 1.5)) &&
+            UiProbe.Notes.Contains(settings.Format("chef.cloak-move", 1, 50)) && UiProbe.Steps.Count == 5 &&
+            UiProbe.Steps[settings["skill.cloak-slow"]] == 65 && UiProbe.Steps[settings["skill.cloak-speed"]] == 30 &&
+            Draw(settings["skill.cloak-cd"] + "+") && Draw(settings["skill.cloak-enter"] + "-") &&
+            Draw(settings["skill.cloak-exit"] + "+") && UiProbe.Notes.Contains(settings.Format("chef.cloak", 9, 1.4, 1.6)) &&
+            Draw("Reset this page"), "Phantom previews separate fade times and the cooldown after revealing");
         BackToPage("Chef Styles");
         OpenFeature("Shepherd");
         Require(UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3)) &&
-            UiProbe.Notes.Contains(settings.Format("chef.mole-food", 10)) && !Draw("Reset this page"),
-            "Shepherd describes both fixed rules without a reset");
+            UiProbe.Notes.Contains(settings.Format("chef.mole-food", 10)) && UiProbe.Steps[settings["skill.mole-boost"]] == 25 &&
+            Draw(settings["skill.mole-swap"] + "+") && Draw(settings["skill.mole-food"] + "-") &&
+            UiProbe.Notes.Contains(settings.Format("chef.shepherd", 3.1)) &&
+            UiProbe.Notes.Contains(settings.Format("chef.mole-food", 9)) && Draw("Reset this page"),
+            "Shepherd previews the fractional swap window and the food needed to shorten a ping cooldown");
         BackToPage("Chef Styles");
         OpenFeature("Hunter");
-        Require(UiProbe.Notes.Contains(settings["chef.hunter"]) && UiProbe.Notes.Contains(settings["chef.hunter.analysis"]) &&
-            UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
+        Require(UiProbe.Notes.Contains(settings.Format("chef.hunter", 3)) && UiProbe.Notes.Contains(settings.Format("skill.hunt-note", 3)) &&
+            UiProbe.Steps[settings["skill.hunt-interval"]] == 30 && UiProbe.Steps[settings["skill.hunt-marker"]] == 15 &&
             UiProbe.Steps["Hunt duration (s)"] == 20 && UiProbe.Steps["Drain per rat (%)"] == 15 &&
             Draw("Trail speed (%)+") && Skill(nameof(Tuning.HuntSpeed)).Value == 26,
             "the Hunter page distinguishes the duration, actual drain and trail bonus");

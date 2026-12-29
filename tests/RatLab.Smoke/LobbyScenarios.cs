@@ -104,12 +104,21 @@ internal static partial class Scenarios
             MatchOption("GoalHeist").Value = false;
             MatchOption("PoisonAlarm").Value = true;
             JobSwitch(Job.Wisp).Value = false;
+            foreach (var p in Presets)
+                p.Entry.Value = p.Edited;
             expansion = 3;
             Time.time = 2.375f;
             Draw();
             Time.time = 2.875f;
             Draw();
             changed = replies.Last().Bytes;
+            string body = Encoding.UTF8.GetString(changed, 5, changed.Length - 5);
+            string rules = body.Substring(body.IndexOf("\n\n", StringComparison.Ordinal) + 2);
+            Require(Encoding.UTF8.GetByteCount(rules) <= 16 * 1024 && Presets.All(p =>
+                rules.Contains($"\t{p.Edited}\t{p.Scale}\t@{p.Caption}\n") && p.Entry.Value == p.Edited),
+                "the published rules fit the lobby budget with all skill values and translation tags, even without Config");
+            foreach (var p in Presets)
+                p.Entry.Value = p.Initial;
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
@@ -258,6 +267,64 @@ internal static partial class Scenarios
         PressF8();
     }
 
+    // The host published a non-default value for every field in Chinese. The guest
+    // has the untouched local defaults and opens the same settings in English.
+    private static void CheckGuestSkills(TextTable text)
+    {
+        var seen = new System.Collections.Generic.HashSet<string>();
+        void Details(string owner)
+        {
+            var controls = Presets.Where(p => p.Page == owner).ToArray();
+            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length && UiProbe.Notes.Count > 1 &&
+                !UiProbe.Buttons.Contains(text["page.reset"]) && !Draw(text["page.reset"]),
+                $"the guest can inspect {owner} without a reset action");
+            foreach (var p in controls)
+            {
+                string name = text[p.Caption];
+                Require(seen.Add(p.Key) && !Draw(name + "+") && !Draw(name + "-") &&
+                    UiProbe.Steps[name] == p.Edited && UiProbe.Scales[name] == p.Scale && p.Entry.Value == p.Initial,
+                    $"{owner}/{p.Key} shows the translated host value and rejects guest edits");
+            }
+        }
+
+        void Group(bool rats)
+        {
+            string parent = text[rats ? "page.rats" : "page.chefs"];
+            OpenPage(parent);
+            if (rats)
+                Require(!UiProbe.Toggles["Wisp"] && !Draw("Wisp") && JobSwitch(Job.Wisp).Value,
+                    "the host's Wisp exclusion stays read-only on the guest");
+            foreach (var (title, key) in RolePages(rats))
+            {
+                OpenFeature(title);
+                Details(key);
+                if (key == nameof(Job.Wisp))
+                    Require(UiProbe.Notes.Contains(text.Format("job.wisp", 11, 1.6f)) &&
+                        UiProbe.Notes.Contains(text["job.wisp.note"]),
+                        "the Wisp description translates the edited opacity and speed while the role is disabled");
+                if (key == nameof(ChefStyle.Shepherd))
+                    Require(UiProbe.Notes.Contains(text.Format("chef.shepherd", 3.1f)) &&
+                        UiProbe.Notes.Contains(text.Format("chef.mole-food", 11)),
+                        "the Shepherd page shows the host's swap window and mole feeding threshold");
+                if (key == nameof(ChefStyle.Listen))
+                {
+                    OpenPage(text["page.listen-follow"]);
+                    Details("page.listen-follow");
+                    BackToPage(title);
+                }
+                BackToPage(parent);
+            }
+            BackToPage(text["host.enabled"]);
+        }
+        Group(rats: true);
+        Group(rats: false);
+        OpenPage(text["page.common"]);
+        Details("page.common");
+        BackToPage(text["host.enabled"]);
+        Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Initial),
+            "all synchronized settings and the host-only timer are readable without touching the guest's local preset");
+    }
+
     private static void ReplayGuestRules(NetworkManager guest, byte[] snapshot, byte[] changed, byte[] tasksOnly,
         ConfigEntry<bool> enabled)
     {
@@ -317,15 +384,7 @@ internal static partial class Scenarios
                 UiProbe.Toggles["Poisoned bait alert"] && !Draw("Poisoned bait alert") && !MatchOption("PoisonAlarm").Value &&
                 !Draw("Skilled rat cap+") && !Draw("返回职业与任务") && slots.Value == 3 && !enabled.Value && !tasks.Value,
                 "a live update shows the host's preview and cap in the guest's language without changing local settings");
-            OpenPage("Rat Roles");
-            Require(!UiProbe.Toggles["Wisp"] && !Draw("Wisp") && JobSwitch(Job.Wisp).Value,
-                "the host's Wisp exclusion stays read-only on the guest");
-            OpenFeature("Wisp");
-            Require(UiProbe.Notes.Contains(copy.Format("job.wisp", 10, 1.5f)) &&
-                UiProbe.Notes.Contains(copy["job.wisp.note"]) && UiProbe.Steps.Count == 0,
-                "the translated passive role has no adjustable skills");
-            BackToPage("Rat Roles");
-            BackToPage("Versus Roles");
+            CheckGuestSkills(copy);
             SokLoc.instance.CurrentLanguage = "Chinese (Simplified)";
             Draw();
             Require(UiProbe.Notes.Contains(copy.Format("rats.draw", 4, 0)) && UiProbe.Steps["技能鼠上限"] == 5 &&
@@ -382,10 +441,15 @@ internal static partial class Scenarios
             BackToPage("职业对抗");
             OpenPage("厨师流派");
             Require(UiProbe.Toggles.Count == 7 &&
-                ChefPages.All(style => UiProbe.Toggles[style.Page]) &&
+                RolePages(rats: false).All(style => UiProbe.Toggles[style.Page]) &&
                 !Draw("追猎者") && !Draw("枪手") && !Draw("放逐者"), "the guest sees all seven read-only host switches");
             OpenFeature("隐行者");
-            Require(UiProbe.Notes.Count > 1 && UiProbe.Steps.Count == 0, "description-only styles are readable");
+            Require(UiProbe.Notes.Contains(copy.Format("chef.cloak", 8, 1.5f, 1.5f)) &&
+                UiProbe.Notes.Contains(copy.Format("chef.cloak-move", 1, 50)) &&
+                UiProbe.Steps[copy["skill.cloak-enter"]] == 15 && UiProbe.Steps[copy["skill.cloak-exit"]] == 15 &&
+                UiProbe.Steps["渐显减速（%）"] == 65 && UiProbe.Steps[copy["skill.cloak-cd"]] == 8 &&
+                !Draw(copy["skill.cloak-cd"] + "+"),
+                "the Chinese snapshot restores the read-only fade timers, fade-in slowdown and post-cloak burst");
             BackToPage("厨师流派");
             BackToPage("职业对抗");
             BackToPage("职业与任务");

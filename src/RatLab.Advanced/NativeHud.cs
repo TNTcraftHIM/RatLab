@@ -147,9 +147,10 @@ internal static partial class NativeHud
     internal static string MissingBinding => Text["binding.missing"];
 
     private static RectTransform _root, _callout;
-    private static TextMeshProUGUI _hint, _warning, _prompt;
+    private static TextMeshProUGUI _hint, _warning;
+    private static InteractElement _prompt;
     private static StatusLine _boost, _immunity, _injury, _hunt, _huntCost, _echo, _goalLock;
-    private static string _originalPrompt, _promptAction, _promptControl;
+    private static string _originalPrompt, _promptAction, _promptControl, _promptTerm;
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
         bool Hunting, bool Following, bool CanAnalyze, byte Tier, Cue Cue, bool Stunned, bool Interacting) _lastSkill;
     private static SlicedFilledImage _struggleBar;
@@ -390,11 +391,11 @@ internal static partial class NativeHud
     }
 
     private static void DrawEffects(ref float bottom, in Frame state, RatController rat, ChefController chef,
-        float hunt, bool boosted, CloakPhase cloak, bool inCage)
+        float hunt, bool boosted, double server, bool inCage)
     {
         bool hunting = chef && state.Style == ChefStyle.Hunter && hunt > 0;
         bool freeSprint = boosted && state.Job == Job.Fighter;
-        int cloakSpeed = CloakRules.SpeedPercent(cloak);
+        int cloakSpeed = Mathf.RoundToInt(CloakRules.SpeedPercent(state, server));
         if (cloakSpeed != 0)
             _boost.Draw(ref bottom, cloakSpeed > 0 ? "cloak.faster" : "cloak.slower", Math.Abs(cloakSpeed), negative: cloakSpeed < 0);
         else if (chef && chef.HeldRat && state.CarryBoost > 0)
@@ -566,7 +567,7 @@ internal static partial class NativeHud
         bool cageBlocked = checkCage && inCage;
         bool boosted = localRat && active > 0 && !inCage && !localRat.IsHeldByChef && !localRat.IsStunnedOrDead();
         DrawEffects(ref top, state, localRat, chef ? actor as ChefController : null,
-            inCage || mole ? 0 : hunt, boosted, cloak, inCage);
+            inCage || mole ? 0 : hunt, boosted, server, inCage);
         int immunity = chef ? Mathf.CeilToInt(state.EscapeLock - age) : 0;
         _immunity.Draw(ref top, immunity > 0 ? "chef.immune" : null, immunity);
         _echo.Draw(ref top, heard == 0 ? null : signal > Listen.FollowWindow ? "listen.exposed" : "listen.risk", heard);
@@ -878,27 +879,35 @@ internal static partial class NativeHud
         }
     }
 
-    // 原版 UpdateText 会反复写回默认动作。只处理同一个动作，保留拿放和语音。
-    [HarmonyPostfix, HarmonyPatch(typeof(InteractElement), nameof(InteractElement.UpdateText))]
-    private static void RestoreAction(InteractElement __instance)
+    // 原版画面和行自身都会调用 UpdateText。覆盖词非空时，每次都会写回默认动作。
+    [HarmonyPrefix, HarmonyPatch(typeof(InteractElement), nameof(InteractElement.UpdateText))]
+    private static bool KeepAction(InteractElement __instance, ref string ___lastControlName)
     {
         if (!__instance.Enable || string.IsNullOrEmpty(__instance.ControlName))
-            return;
-        // 同一行在默认动作与物品交互间切换时可能仍缓存旧键名。
-        if (LocalView.HasRoles && __instance.ControlText && InputController.instance &&
-            (IsControl(__instance, "Taunt") || IsControl(__instance, "Emote") ||
-            (_promptControl == UseControl && IsControl(__instance, UseControl))))
-            HudArt.Set(__instance.ControlText, InputController.instance.GetActionDisplayString(__instance.ControlName));
-
-        if (PuppetView.Watching(Puppet.Shell))
+            return true;
+        bool social = IsControl(__instance, "Taunt") || IsControl(__instance, "Emote");
+        if (social && PuppetView.Watching(Puppet.Shell))
         {
-            if (IsControl(__instance, "Taunt") || IsControl(__instance, "Emote"))
-                __instance.Enable = false;
-            return;
+            __instance.Enable = false;
+            return true;
         }
-        if (_promptAction != null && _prompt && __instance.InteractText == _prompt &&
-            IsControl(__instance, _promptControl))
-            SetPrompt(_prompt, _promptAction);
+        // 原版切换语言或输入方案会清空缓存，放行这一帧以取得新的原文和按键。
+        if (___lastControlName != __instance.ControlName)
+            return true;
+        bool current = __instance == _prompt && IsControl(__instance, _promptControl);
+        if (!current && !social && !(_promptControl == UseControl && IsControl(__instance, UseControl)))
+            return true;
+        if (!LocalView.HasRoles || !__instance.ControlText || !InputController.instance)
+            return true;
+
+        // 从物品行切回默认动作时，原版可能仍缓存旧键名。只让这一行重新取键和描述。
+        if (__instance.ControlText.text != InputController.instance.GetActionDisplayString(__instance.ControlName) ||
+            (current && __instance.ControlDescriptionOverrideTerm != _promptTerm))
+        {
+            ___lastControlName = null;
+            return true;
+        }
+        return !current || !__instance.InteractText || __instance.InteractText.text != _promptAction;
     }
 
     // 厨师的空闲交互行默认写“抓鼠”。实际可抓鼠、拿物或开门时，原版改用没有 ControlName 的目标行。
@@ -907,34 +916,41 @@ internal static partial class NativeHud
         (control == "Taunt" || control == "Emote" || string.IsNullOrEmpty(row.ControlDescriptionOverrideTerm) ||
         (control == UseControl && row.ControlDescriptionOverrideTerm == "interact_pick_up_rat"));
 
-    private static void SetPrompt(TextMeshProUGUI label, string action)
-    {
-        if (label != _prompt || label.text != _promptAction)
-            _originalPrompt = label.text;
-        HudArt.Set(label, action);
-    }
+    private static bool MatchesPrompt(InteractElement row, string control, string key) =>
+        row && row.Enable && row.isActiveAndEnabled && IsControl(row, control) &&
+        row.ControlText && row.ControlText.text == key && row.InteractText;
 
     // 原版每帧按交互对象重排右下角。只改同一绑定的动作名，行被原版征用后不写回旧字。
     private static string ActionPrompt(string control, string action)
     {
         string key = action == null || !InputController.instance ? null : InputController.instance.GetActionDisplayString(control);
-        TextMeshProUGUI label = null;
+        InteractElement target = null;
         if (!string.IsNullOrWhiteSpace(key) && _screen.InteractElements != null)
+        {
+            if (_promptAction == action && MatchesPrompt(_prompt, control, key) &&
+                _prompt.ControlDescriptionOverrideTerm == _promptTerm && _prompt.InteractText.text == action)
+                return null;
             foreach (var row in _screen.InteractElements)
-                if (row && row.Enable && row.isActiveAndEnabled && row.ControlText && row.ControlText.text == key &&
-                    IsControl(row, control) && row.InteractText)
+                if (MatchesPrompt(row, control, key))
                 {
-                    label = row.InteractText;
+                    target = row;
                     break;
                 }
-        if (_prompt && _prompt != label && _prompt.text == _promptAction)
-            HudArt.Set(_prompt, _originalPrompt);
-        if (label)
-            SetPrompt(label, action);
-        _prompt = label;
+        }
+        if (_prompt && _prompt != target && _prompt.InteractText && _prompt.InteractText.text == _promptAction &&
+            (!_prompt.Enable || (IsControl(_prompt, _promptControl) && _prompt.ControlDescriptionOverrideTerm == _promptTerm)))
+            HudArt.Set(_prompt.InteractText, _originalPrompt);
+        if (target)
+        {
+            if (target != _prompt || target.InteractText.text != _promptAction)
+                _originalPrompt = target.InteractText.text;
+            HudArt.Set(target.InteractText, action);
+        }
+        _prompt = target;
+        _promptTerm = target ? target.ControlDescriptionOverrideTerm : null;
         _promptControl = control;
         _promptAction = action;
-        if (label || action == null)
+        if (target || action == null)
             return null;
         return HudArt.Binding(control);
     }
@@ -1040,6 +1056,8 @@ internal static partial class NativeHud
             hint = "";
         else if (rat.HeldObject)
             hint = Text["wisp.item"];
+        else if (WispRules.MinOpacity == 0f)
+            hint = Text["wisp.passive-hidden"];
         else if (percent == 0)
             hint = Text["wisp.hidden"];
         else if (visibility > WispRules.MinOpacity)
@@ -1068,7 +1086,8 @@ internal static partial class NativeHud
         else if (!cooling)
         {
             var blocked = Blocked(rat, Job.Puppeteer);
-            if (blocked.Status == null)
+            // 和技能文案一起刷新。没有可套身的目标时，F 仍显示原版嘲讽。
+            if (blocked.Status == null && Puppet.HasTarget(rat))
                 action = Text["action.disguise"];
             value = blocked.Status ?? Text.Format("puppet.cost", tuning.PuppetCost);
             hint = blocked.Hint ?? Text["puppet.ready"];
@@ -1124,7 +1143,6 @@ internal static partial class NativeHud
         if (recruited)
         {
             value = Text["shepherd.used"];
-            hint = Text["shepherd.pace"];
             if (ShepherdSwap.Revealing(chef, state.BoostUntil))
             {
                 float left = Left(state.BoostUntil, chef.NetworkManager.ServerTime.Time);
@@ -1134,6 +1152,8 @@ internal static partial class NativeHud
                 else
                     value = Text[chef.IsHoldingItem ? "blocked.hands" : "blocked.busy"];
             }
+            else
+                hint = Text.Format(state.Tuning.MoleBoost == 0 ? "shepherd.window" : "shepherd.pace", ShepherdSwap.Seconds);
         }
         else if (!chef.HeldRat || chef.HeldRat.IsStunnedOrDead() || chef.HeldObject)
         {
@@ -1511,7 +1531,7 @@ internal static partial class NativeHud
                 return "";
             return s.Style switch
             {
-                ChefStyle.Cloak => Text["chef.cloak"],
+                ChefStyle.Cloak => Text.Format("chef.cloak", CloakRules.Cooldown),
                 ChefStyle.Scarecrow => Text.Format("chef.scarecrow", Balance.ScarecrowSeconds),
                 ChefStyle.Hunter => Text.Format("hunt.ready", Tuning.Current.HuntSeconds),
                 _ => Text.Format("chef.listen", Listen.Windup, Listen.ScanSeconds)

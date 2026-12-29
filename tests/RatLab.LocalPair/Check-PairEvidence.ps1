@@ -52,12 +52,12 @@ function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Ch
             return
         }
         $starts += [long]$Matches.at
-        $expected = if ($i -eq 1) { 1800000 } else { 1200000 }
+        $expected = 1500000
         $early = if ($Server) { 10 } else { 120000 }
         $duration = [long]$Matches.us
         Test-PairCondition ($duration -ge ($expected - $early) -and $duration -lt ($expected + 300000)) "$Label wrong phase duration $i"
     }
-    $minimum = if ($Round -eq 1) { 13000000 } else { 2100000 }
+    $minimum = if ($Round -eq 1) { 13300000 } else { 2400000 }
     Test-PairCondition (($starts[1] - $starts[0]) -ge $minimum) "$Label hidden hold too short"
     if ($Server) { $hostPhases[$Round] = $starts -join ',' }
     else { Test-PairCondition ($hostPhases[$Round] -ceq ($starts -join ',')) "$Label cloak timestamps differ from host" }
@@ -70,7 +70,7 @@ function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Ch
             continue
         }
         $phaseIndex = @(0,0,1,1,1,2,2)[$i]
-        $lag = [long]$Matches.us - @(0,600000,0,600000,1200000,0,600000)[$i]
+        $lag = [long]$Matches.us - @(0,750000,0,500000,1000000,0,750000)[$i]
         Test-PairCondition ([int]$Matches.i -eq $i + 1 -and $Matches.key -ceq $keys[$i] -and
             [long]$Matches.at -eq $starts[$phaseIndex] -and $lag -ge -10 -and $lag -lt 250000) "$Label wrong step timing or order $i"
         Test-PairCondition ([long]$Matches.error -lt 20000) "$Label misplaced chime $i"
@@ -89,7 +89,7 @@ function Test-CloakRound([string[]]$Rows, [string]$Label, [int]$Round, [bool]$Ch
         }
     }
     Test-PairCondition ($reentries[0] -cmatch ' reentry start=(?<at>\d+) visible=(?<shown>\d+) gap=(?<gap>\d+)$' -and
-        [long]$Matches.at -eq $starts[2] -and [long]$Matches.shown -eq $starts[1] + 1800000 -and
+        [long]$Matches.at -eq $starts[2] -and [long]$Matches.shown -eq $starts[1] + 1500000 -and
         [long]$Matches.gap -ge 8000000 -and [long]$Matches.gap -lt 9000000 -and
         [math]::Abs([long]$Matches.at - [long]$Matches.shown - [long]$Matches.gap) -le 1) "$Label wrong re-entry deadline"
 }
@@ -107,7 +107,7 @@ foreach ($role in 'host','one') {
     Test-PairCondition ($summary.Count -eq 1 -and $summary[0] -cmatch ' CHECKS count=[1-9][0-9]* errors=0 exit=completed$') "$role missing unique successful completion"
     $build = @($lines -match ' MVID=')
     $buildPattern = ' MVID=[a-f0-9]{32}(?:,[a-f0-9]{32}){3} assemblyCSharp=[a-f0-9]{32} ' +
-        'channel=ratlab\.advanced\.v30 payload=345 frame=341 report=32 tuning=38 plugins=0\.0\.30$'
+        'channel=ratlab\.advanced\.v31 payload=369 frame=365 report=32 tuning=62 plugins=0\.0\.31$'
     Test-PairCondition ($build.Count -eq 1 -and $build[0] -cmatch $buildPattern) "$role wrong wire version or missing module IDs"
     if ($PluginVersion) {
         Test-PairCondition ($build.Count -eq 1 -and $build[0].EndsWith(" plugins=$PluginVersion")) "$role expected plugins $PluginVersion"
@@ -162,8 +162,10 @@ foreach ($role in 'host','one') {
             Test-PairCondition ($hostRounds[$round].epoch -ceq $epoch) "$label epoch $epoch differs from host"
             Test-PairCondition ($hostRounds[$round].identity -ceq $record.identity) "$label bodies, owners or layout differ from host"
             $wireJob = if ($isChef) { 'job=4 style=2' } else { 'job=1 style=0' }
-            $header = " first accepted bytes=345 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
-                "fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1 features=0"
+            $header = " first accepted bytes=369 epoch=$epoch sender=0 actor=$($record.actor) $wireJob layout=$($record.layout) cloak=0 " +
+                "fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 " +
+                "duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 listen=15/6/4/6/5 huntTiming=30/15 patrol=16/28 " +
+                "moleOwnerPlusOne=0 trapMeters=-1 features=0"
             Test-PairCondition ($first.Count -eq 1 -and $first[0].EndsWith($header)) "$label expected one first frame for epoch $epoch, local actor and host settings"
         }
         $end = @($roundLines -match ' ROUND END ')

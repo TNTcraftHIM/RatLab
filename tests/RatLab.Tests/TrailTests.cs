@@ -3,6 +3,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class TrailTests
 {
     [Fact]
@@ -77,6 +78,40 @@ public class TrailTests
         }
         Assert.False(TrailRules.TryReport(start, start + 9, 130, ref next, out _));
         Assert.Equal(3, next);
+    }
+
+    [Fact]
+    public void OverlappingMarkersTakeOnlyTheLatestDueSampleAfterAStall()
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.HuntIntervalTenths = 10;
+            Tuning.Current.HuntMarkerTenths = 30;
+            int next = 0;
+            Assert.True(TrailRules.TryReport(10, 11.25, 20, ref next, out double until));
+            Assert.Equal(14, until);
+            Assert.Equal(2, next);
+            Assert.False(TrailRules.TryReport(10, 11.25, 20, ref next, out _));
+            Assert.True(TrailRules.TryReport(10, 12, 20, ref next, out until));
+            Assert.Equal(15, until);
+            Assert.Equal(3, next);
+            Assert.False(TrailRules.TryReport(10, 13, 20, ref next, out _));
+
+            Tuning.Current.HuntIntervalTenths = 50;
+            Tuning.Current.HuntMarkerTenths = 5;
+            next = 0;
+            Assert.False(TrailRules.TryReport(0, .5, 11, ref next, out _));
+            Assert.False(TrailRules.TryReport(0, 4.999, 11, ref next, out _));
+            Assert.True(TrailRules.TryReport(0, 5, 11, ref next, out until));
+            Assert.Equal(5.5, until);
+            Assert.True(TrailRules.TryReport(0, 10, 10.25, ref next, out until));
+            Assert.Equal(10.25, until);
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
     }
 
     [Fact]

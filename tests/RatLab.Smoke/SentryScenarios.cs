@@ -134,6 +134,7 @@ internal static partial class Scenarios
             Require(UiProbe.SentrySignals == signals + 2, "the guest receives the server event used to switch on the red eyes");
         }, warning);
         CheckSentryPatrol();
+        CheckPatrolSpeeds();
         CheckSentryAtStoppingDistance();
         CheckWardenAudio();
         CheckSentryIntervals(watch);
@@ -198,6 +199,33 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Require(UiProbe.SentryTarget() == Fighter.CharacterController.transform.position && Last(Fighter).Cue == Cue.Watched,
             "turning the robot also turns the sight cone independently of the chef");
+    }
+
+    private static void CheckPatrolSpeeds()
+    {
+        var walk = Skill(nameof(Tuning.PatrolSpeedTenths));
+        var chase = Skill(nameof(Tuning.PatrolChaseTenths));
+        foreach (var (patrol, pursuit, walkStep, chaseStep) in new[] { (5, 10, .025f, .05f), (30, 50, .15f, .25f) })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(4, 4);
+            walk.Value = patrol;
+            chase.Value = pursuit;
+            StartRound(Time.time + 1, OpeningDrill, ChefStyle.Scarecrow);
+            walk.Value = Tuning.Defaults.PatrolSpeedTenths;
+            chase.Value = Tuning.Defaults.PatrolChaseTenths;
+            Chef.CharacterController.transform.forward = new Vector3(1);
+            SentryTarget(Fighter, 11, 0);
+            Request(4, 0);
+            var robot = UiProbe.ChefDouble();
+            Tick(Time.time + .125f);
+            UiProbe.Patrol(.05f);
+            Require(Almost(robot.position.x, walkStep), "the robot patrols at the opening walk speed");
+            SentryTarget(Fighter, 6, 0);
+            Tick(Time.time + .125f);
+            UiProbe.Patrol(.05f);
+            Require(Almost(robot.position.x, walkStep + chaseStep), "the next step uses the opening chase speed");
+        }
     }
 
     private static void CheckSentryAtStoppingDistance()

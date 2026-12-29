@@ -43,7 +43,7 @@ internal sealed class SkillOptions
 
         // 格斗家的门槛以按键次数存储，手填奇数只计完整的两次一组。
         internal byte Value => (byte)(_min + (Math.Max(_min, Math.Min(_max, _entry.Value)) - _min) / _step * _step);
-        internal void Read() => _set(Value);
+        internal void Read() => _set?.Invoke(Value);
 
         internal void Draw(Panel panel, bool reset)
         {
@@ -60,7 +60,7 @@ internal sealed class SkillOptions
     internal readonly Slider BreathDuration, BreathCooldown, CageCooldown;
     private readonly Dictionary<Job, Slider[]> _rats = new();
     private readonly Dictionary<ChefStyle, Slider[]> _chefs = new();
-    private readonly Slider[] _cooldowns;
+    private readonly Slider[] _cooldowns, _follow;
     private readonly List<Slider> _synced = new(), _rebalanced = new();
     private Tuning _values = Tuning.Defaults;
 
@@ -142,6 +142,14 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.RotationSeconds), "skill.rotation",
                 _values.RotationSeconds, 10, 90, n => _values.RotationSeconds = n)
         };
+        _rats[Job.Wisp] = new[]
+        {
+            Bind(nameof(Tuning.WispOpacity), "skill.wisp-opacity",
+                _values.WispOpacity, Tuning.WispOpacityMin, Tuning.WispOpacityMax, n => _values.WispOpacity = n),
+            Bind(nameof(Tuning.WispFullTenths), "skill.wisp-full",
+                _values.WispFullTenths, Tuning.WispFullTenthsMin, Tuning.WispFullTenthsMax,
+                n => _values.WispFullTenths = n, 10)
+        };
         _rats[Job.Medium] = new[]
         {
             Bind(nameof(Tuning.Spirit), "skill.spirit",
@@ -168,16 +176,63 @@ internal sealed class SkillOptions
         {
             Bind(nameof(Tuning.WarningTenths), "skill.warning",
                 _values.WarningTenths, 3, 30, n => _values.WarningTenths = n, 10, rebalanced: true),
+            Bind(nameof(Tuning.ListenScanTenths), "skill.listen-scan",
+                _values.ListenScanTenths, Tuning.ListenScanTenthsMin, Tuning.ListenScanTenthsMax,
+                n => _values.ListenScanTenths = n, 10),
             Bind(nameof(Tuning.EchoTenths), "skill.echo",
                 _values.EchoTenths, 5, 100, n => _values.EchoTenths = n, 10, rebalanced: true)
+        };
+        _follow = new[]
+        {
+            Bind(nameof(Tuning.ListenFollow), "skill.listen-follow",
+                _values.ListenFollow, Tuning.ListenFollowMin, Tuning.ListenFollowMax, n => _values.ListenFollow = n),
+            Bind(nameof(Tuning.ListenCastTenths), "skill.listen-cast",
+                _values.ListenCastTenths, Tuning.ListenCastTenthsMin, Tuning.ListenCastTenthsMax,
+                n => _values.ListenCastTenths = n, 10),
+            Bind(nameof(Tuning.ListenRootTenths), "skill.listen-root",
+                _values.ListenRootTenths, Tuning.ListenRootTenthsMin, Tuning.ListenRootTenthsMax,
+                n => _values.ListenRootTenths = n, 10),
+            Bind(nameof(Tuning.ListenExtraCd), "skill.listen-extra-cd",
+                _values.ListenExtraCd, Tuning.ListenExtraCdMin, Tuning.ListenExtraCdMax, n => _values.ListenExtraCd = n)
         };
         _chefs[ChefStyle.Scarecrow] = new[]
         {
             Bind(nameof(Tuning.Scarecrow), "skill.scarecrow",
                 _values.Scarecrow, 1, 20, n => _values.Scarecrow = n, rebalanced: true),
+            Bind(nameof(Tuning.PatrolSpeedTenths), "skill.patrol-speed",
+                _values.PatrolSpeedTenths, Tuning.PatrolSpeedTenthsMin, Tuning.PatrolSpeedTenthsMax,
+                n => _values.PatrolSpeedTenths = n, 10),
+            Bind(nameof(Tuning.PatrolChaseTenths), "skill.patrol-chase",
+                _values.PatrolChaseTenths, Tuning.PatrolChaseTenthsMin, Tuning.PatrolChaseTenthsMax,
+                n => _values.PatrolChaseTenths = n, 10),
             Watch,
             Bind(nameof(Tuning.RecallWindupTenths), "skill.recall-windup",
                 _values.RecallWindupTenths, 3, 30, n => _values.RecallWindupTenths = n, 10, lead: "chef.return")
+        };
+        _chefs[ChefStyle.Cloak] = new[]
+        {
+            Bind(nameof(Tuning.CloakCd), "skill.cloak-cd",
+                _values.CloakCd, Tuning.CloakCdMin, Tuning.CloakCdMax, n => _values.CloakCd = n),
+            Bind(nameof(Tuning.CloakEnterTenths), "skill.cloak-enter",
+                _values.CloakEnterTenths, Tuning.CloakEnterTenthsMin, Tuning.CloakEnterTenthsMax,
+                n => _values.CloakEnterTenths = n, 10),
+            Bind(nameof(Tuning.CloakExitTenths), "skill.cloak-exit",
+                _values.CloakExitTenths, Tuning.CloakExitTenthsMin, Tuning.CloakExitTenthsMax,
+                n => _values.CloakExitTenths = n, 10),
+            Bind(nameof(Tuning.CloakSlow), "skill.cloak-slow",
+                _values.CloakSlow, Tuning.CloakSlowMin, Tuning.CloakSlowMax, n => _values.CloakSlow = n),
+            Bind(nameof(Tuning.CloakSpeed), "skill.cloak-speed",
+                _values.CloakSpeed, Tuning.CloakSpeedMin, Tuning.CloakSpeedMax, n => _values.CloakSpeed = n)
+        };
+        _chefs[ChefStyle.Shepherd] = new[]
+        {
+            Bind(nameof(Tuning.MoleSwapTenths), "skill.mole-swap",
+                _values.MoleSwapTenths, Tuning.MoleSwapTenthsMin, Tuning.MoleSwapTenthsMax,
+                n => _values.MoleSwapTenths = n, 10),
+            Bind(nameof(Tuning.MoleFood), "skill.mole-food",
+                _values.MoleFood, Tuning.MoleFoodMin, Tuning.MoleFoodMax, n => _values.MoleFood = n),
+            Bind(nameof(Tuning.MoleBoost), "skill.mole-boost",
+                _values.MoleBoost, Tuning.MoleBoostMin, Tuning.MoleBoostMax, n => _values.MoleBoost = n)
         };
         _chefs[ChefStyle.Hunter] = new[]
         {
@@ -186,7 +241,30 @@ internal sealed class SkillOptions
             Bind(nameof(Tuning.HuntSpeed), "skill.hunt-speed",
                 _values.HuntSpeed, Tuning.HuntSpeedMin, Tuning.HuntSpeedMax, n => _values.HuntSpeed = n),
             Bind(nameof(Tuning.HuntPressure), "skill.hunt-pressure",
-                _values.HuntPressure, Tuning.HuntPressureMin, Tuning.HuntPressureMax, n => _values.HuntPressure = n)
+                _values.HuntPressure, Tuning.HuntPressureMin, Tuning.HuntPressureMax, n => _values.HuntPressure = n),
+            Bind(nameof(Tuning.HuntIntervalTenths), "skill.hunt-interval",
+                _values.HuntIntervalTenths, Tuning.HuntIntervalTenthsMin, Tuning.HuntIntervalTenthsMax,
+                n => _values.HuntIntervalTenths = n, 10),
+            Bind(nameof(Tuning.HuntMarkerTenths), "skill.hunt-marker",
+                _values.HuntMarkerTenths, Tuning.HuntMarkerTenthsMin, Tuning.HuntMarkerTenthsMax,
+                n => _values.HuntMarkerTenths = n, 10)
+        };
+        _chefs[ChefStyle.Gunslinger] = new[]
+        {
+            Bind(nameof(Tuning.DuelSeconds), "skill.duel-time",
+                _values.DuelSeconds, Tuning.DuelSecondsMin, Tuning.DuelSecondsMax, n => _values.DuelSeconds = n),
+            Bind(nameof(Tuning.DuelShots), "skill.duel-shots",
+                _values.DuelShots, Tuning.DuelShotsMin, Tuning.DuelShotsMax, n => _values.DuelShots = n),
+            Bind(nameof(Tuning.DuelStunTenths), "skill.duel-stun",
+                _values.DuelStunTenths, Tuning.DuelStunTenthsMin, Tuning.DuelStunTenthsMax,
+                n => _values.DuelStunTenths = n, 10)
+        };
+        _chefs[ChefStyle.Exile] = new[]
+        {
+            Bind(nameof(Tuning.ExileSeconds), "skill.exile-time",
+                _values.ExileSeconds, Tuning.ExileSecondsMin, Tuning.ExileSecondsMax, n => _values.ExileSeconds = n),
+            Bind(nameof(Tuning.ExileMissCost), "skill.exile-cost",
+                _values.ExileMissCost, Tuning.ExileMissCostMin, Tuning.ExileMissCostMax, n => _values.ExileMissCost = n)
         };
 
         _cooldowns = new[]
@@ -232,50 +310,68 @@ internal sealed class SkillOptions
     internal void Rat(Panel panel, Job job)
     {
         string key = Words.JobKey(job);
+        if (job != Job.Wisp)
+            panel.Note(Text.Label(key));
+        Page(panel, _rats[job]);
         if (job == Job.Wisp)
         {
-            panel.Note(Text.Label(key, WispRules.MinOpacity * 100, WispRules.FullSpeed));
+            float fullSpeed = _values.WispFullTenths / 10f;
+            panel.Note(_values.WispOpacity == 0 ? Text.Label("job.wisp.still", fullSpeed) :
+                Text.Label(key, _values.WispOpacity, fullSpeed));
             panel.Note(Text.Label("job.wisp.note"));
-            return;
         }
-        Page(panel, _rats[job], Text.Label(key));
-        if (job == Job.Scout)
+        else if (job == Job.Scout)
             panel.Note(Text.Label("job.scout.alert"));
     }
 
     internal void Chef(Panel panel, ChefStyle style)
     {
         string key = Words.ChefNoteKey(style);
+        if (style == ChefStyle.Scarecrow)
+            panel.Note(Text.Label(key));
+        Page(panel, _chefs[style]);
         switch (style)
         {
+            case ChefStyle.Listen:
+                panel.Note(Text.Label(key, _values.ListenScanTenths / 10f));
+                panel.Page(Text, "page.listen-follow", Follow);
+                break;
             case ChefStyle.Cloak:
-                panel.Note(Text.Label(key, CloakRules.Cooldown));
-                return;
+                panel.Note(Text.Label(key, _values.CloakCd, _values.CloakEnterTenths / 10f, _values.CloakExitTenths / 10f));
+                panel.Note(Text.Label("chef.cloak-move", CloakRules.BurstSeconds, CloakRules.BurstSpeed));
+                break;
             case ChefStyle.Shepherd:
-                panel.Note(Text.Label(key, ShepherdSwap.Seconds));
-                panel.Note(Text.Label("chef.mole-food", Shepherd.MealReduction));
-                return;
+                panel.Note(Text.Label(key, _values.MoleSwapTenths / 10f));
+                panel.Note(Text.Label("chef.mole-food", _values.MoleFood));
+                break;
+            case ChefStyle.Hunter:
+                panel.Note(Text.Label(key, _values.HuntIntervalTenths / 10f));
+                panel.Note(Text.Label("skill.hunt-note", HuntRules.MaxTier));
+                break;
             case ChefStyle.Gunslinger:
-                panel.Note(Text.Label(key, DuelState.Seconds, DuelState.Shots, DuelState.StunSeconds));
-                return;
+                panel.Note(Text.Label(key, _values.DuelSeconds, _values.DuelShots, _values.DuelStunTenths / 10f));
+                break;
             case ChefStyle.Exile:
-                panel.Note(Text.Label(key, ExileState.Seconds));
-                panel.Note(Text.Label("chef.exile-return"));
-                return;
-        }
-        Page(panel, _chefs[style], Text.Label(key));
-        if (style == ChefStyle.Hunter)
-        {
-            panel.Note(Text.Label("chef.hunter.analysis"));
-            panel.Note(Text.Label("skill.hunt-note", HuntRules.MaxTier));
+                panel.Note(Text.Label(key, _values.ExileSeconds));
+                panel.Note(Text.Label("chef.exile-return", _values.ExileMissCost));
+                break;
         }
     }
 
-    private static void Page(Panel panel, Slider[] entries, Caption note)
+    private void Follow(Panel panel)
     {
-        panel.Note(note);
+        Page(panel, _follow);
+        panel.Note(Text.Label("chef.listen-follow", _values.ListenFollow));
+    }
+
+    private static void Page(Panel panel, Slider[] entries)
+    {
         bool reset = panel.Button(Text["page.reset"]);
         foreach (var entry in entries)
+        {
             entry.Draw(panel, reset);
+            // 详情随本次点击或重置更新。只读回本页预设，不改变本局的 Tuning.Current。
+            entry.Read();
+        }
     }
 }

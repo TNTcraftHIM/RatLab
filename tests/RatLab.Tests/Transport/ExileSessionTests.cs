@@ -129,17 +129,17 @@ public partial class SessionTests
         Assert.Equal(frames.Length, Bus.Sent.Count);
         var wire = Bus.Sent[0].Bytes;
         Assert.Equal(FrameBytes, wire.Length);
-        Assert.Equal(new byte[66], wire[234..300]);
-        Assert.Equal((byte)state.Kind, wire[300]);
-        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 301));
-        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 305));
-        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 313));
-        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 321));
-        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 329));
-        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 333));
-        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 337));
-        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 341));
-        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[300..]);
+        Assert.Equal(new byte[66], wire[258..324]);
+        Assert.Equal((byte)state.Kind, wire[324]);
+        Assert.Equal(state.Seed, BitConverter.ToUInt32(wire, 325));
+        Assert.Equal(state.Chef, BitConverter.ToUInt64(wire, 329));
+        Assert.Equal(state.Rat, BitConverter.ToUInt64(wire, 337));
+        Assert.Equal(state.Until, BitConverter.ToDouble(wire, 345));
+        Assert.Equal(state.RatX, BitConverter.ToSingle(wire, 353));
+        Assert.Equal(state.RatY, BitConverter.ToSingle(wire, 357));
+        Assert.Equal(state.RatZ, BitConverter.ToSingle(wire, 361));
+        Assert.Equal(state.RatYaw, BitConverter.ToSingle(wire, 365));
+        Assert.Equal(new byte[45], Bus.Sent[^1].Bytes[324..]);
         LocalView.Received.Clear();
         ReconnectAsClient();
         foreach (var packet in Bus.Sent)

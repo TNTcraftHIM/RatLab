@@ -33,6 +33,7 @@ meter.recall	折返 {0:F1} 秒	Recall {0:F1}s
 meter.spirit	灵魂出窍	Spirit form
 wisp.visibility	可见度 {0}%	Visibility {0}%
 wisp.passive	减速会变淡	Slow down to fade.
+wisp.passive-hidden	站定后自动隐身，移动时逐渐显形	Stand still to vanish. Moving reveals you gradually.
 wisp.still	站定按住 {0} 隐身，消耗体力	Stand still and hold {0} to vanish. Uses stamina.
 wisp.hidden	松开或体力耗尽后恢复	Release or run out of stamina to reappear.
 wisp.item	叼着的东西仍可见	Carried items stay visible.
@@ -115,7 +116,8 @@ puppet.ready	用附近的活鼠或死鼠躲一次抓捕	Use a nearby rat or corp
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
-shepherd.pace	朝报点跑可加速，报点后 3 秒内可换位	Run toward a ping for a boost. Swap within 3s.
+shepherd.pace	空手追标记可加速，报点后 {0:0.#} 秒内可换位	Chase pings faster empty-handed. Swap within {0:0.#}s.
+shepherd.window	内鬼标到鼠后 {0:0.#} 秒内可空手换位	Swap empty-handed within {0:0.#}s of a successful ping.
 action.mole-swap	与内鬼换位	Swap with mole
 shepherd.swap	空手换位  ·  剩 {0:F1} 秒	Swap empty-handed  ·  {0:F1}s left
 shepherd.vacant	内鬼已死，复活前可再策反	Your mole died. Recruit again before they revive.
@@ -192,7 +194,7 @@ chef.breath-skill	屏息中，起身或用主技能会暴露	Holding breath. Sta
 chef.breath	屏息中，起身会暴露	Holding breath. Standing up reveals you.
 chef.recall	空手再按一次，折返到机器厨师身边	Press again empty-handed to return to the robot chef.
 chef.immune	{0} 秒内格斗家无法挣脱	Brawlers can't break free for {0}s.
-chef.cloak	空手隐身  ·  显形后冷却 8 秒	Vanish empty-handed. 8s cooldown after revealing.
+chef.cloak	空手隐身  ·  显形后冷却 {0} 秒	Vanish empty-handed. {0}s cooldown after revealing.
 chef.scarecrow	派机器厨师追鼠 {0:0.#} 秒。它能报警一次，不能抓鼠	Robot chef · {0:0.#}s. Chases rats, alerts once, can't grab.
 chef.listen	敲锅预警 {0:0.#} 秒，再监听 {1:0.#} 秒，听见脚步就标记	Warn for {0:0.#}s, then mark footsteps for {1:0.#}s.
 mole.meal	食物每补 {0}% 饱食度，报点冷却减 1 秒	Food cuts ping cooldown by 1s per {0}% Fullness.

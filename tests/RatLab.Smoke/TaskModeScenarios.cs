@@ -7,7 +7,7 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    private const int FeaturesByte = sizeof(uint) + 229;
+    private const int FeaturesByte = sizeof(uint) + 253;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
     private static void CheckIndependentTasks()
@@ -21,7 +21,7 @@ internal static partial class Scenarios
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);

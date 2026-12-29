@@ -149,10 +149,13 @@ internal static class Hunt
             return;
 
         // 暂时躲藏或钻管道只跳过这一拍。每次只取一次物理身体的位置，之后不随鼠移动。
-        _expires = until;
         var rat = _source.Body;
         if (!HuntSource.Detectable(rat))
             return;
+        // 新报点替换仍在显示的旧点。漏报时旧点仍按原截止时间消失。
+        if (_marker)
+            ClearMarker();
+        _expires = until;
         var point = rat.CharacterController.transform.position;
         _marker = NativeHud.HuntMarker(new Cast
         {

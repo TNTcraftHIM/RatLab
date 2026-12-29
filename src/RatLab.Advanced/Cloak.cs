@@ -43,7 +43,7 @@ internal static class Cloak
         }
         double now = _chef.NetworkManager.ServerTime.Time;
         bool changed = _clock.Tick(now);
-        if (_clock.Phase == CloakPhase.None && _clock.Remaining(now) == 0)
+        if (_clock.Phase == CloakPhase.None && !_clock.Bursting(now) && _clock.Remaining(now) == 0)
         {
             Reset();
             return true;
@@ -53,16 +53,20 @@ internal static class Cloak
 
     public static void Write(ref Frame frame)
     {
-        if (!Active)
-        {
-            if (frame.Style == ChefStyle.Cloak && Bound && frame.Actor == _actor)
-            {
-                frame.Wait = _clock.Remaining(_chef.NetworkManager.ServerTime.Time);
-                frame.Cooldown = CloakRules.Cooldown;
-            }
+        if (!Bound)
             return;
+        double now = _chef.NetworkManager.ServerTime.Time;
+        frame.Cloak = CloakRules.AtTime(_clock.Phase, now - _clock.At);
+        if (frame.Cloak == CloakPhase.None)
+        {
+            if (frame.Style != ChefStyle.Cloak || frame.Actor != _actor)
+                return;
+            frame.Wait = _clock.Remaining(now);
+            frame.Cooldown = CloakRules.Cooldown;
+            // 短冲只影响厨师本人的移动，显形结束时各端已经可以交互。
+            if (!_clock.Bursting(now))
+                return;
         }
-        frame.Cloak = _clock.Phase;
         frame.CloakActor = _actor;
         frame.CloakAt = _clock.At;
     }

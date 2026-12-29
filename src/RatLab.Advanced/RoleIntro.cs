@@ -77,33 +77,46 @@ internal static class RoleIntro
         else if (!chef && frame.Job is not (Job.None or Job.Mole))
             title = Words.Duty(frame.Job) + " · " + title;
         string key = chef ? Words.StyleKey(frame.Style) : Words.JobKey(frame.Job);
-        double value = (frame.Job, frame.Style) switch
-        {
-            (Job.Chef, ChefStyle.Listen) => Listen.FollowWindow,
-            (Job.Chef, ChefStyle.Hunter) => frame.Tuning.HuntSeconds,
-            (Job.Chef, ChefStyle.Shepherd) => ShepherdSwap.Seconds,
-            (Job.Chef, ChefStyle.Gunslinger) => DuelState.StunSeconds,
-            (Job.Chef, ChefStyle.Exile) => ExileState.MissCost * 100f,
-            (Job.Fighter, _) => frame.Tuning.Stamina,
-            (Job.Magician, _) => frame.Tuning.SwapCost,
-            _ => 0
-        };
+        var tuning = frame.Tuning;
         var first = Binding(primary);
         var second = Binding(secondary);
-        string Line(string id, string button, double number)
+        string Line(string id, string button)
         {
             if ((button == NativeHud.Unbound && Copy[id].Contains("{0}")) ||
                 (second == NativeHud.Unbound && Copy[id].Contains("{1}")))
                 return NativeHud.MissingBinding;
-            return Copy.Format(id, button, second, number);
+            // 前两格留给当前设备的按键。动作和提示各自取数，百变鼠只借用动作。
+            double interval = tuning.HuntIntervalTenths / 10d;
+            return id switch
+            {
+                "job.fighter" => Copy.Format(id, button, second, tuning.Stamina),
+                "job.fighter.tip" => Copy.Format(id, button, second, tuning.FighterTugs),
+                "job.magician" => Copy.Format(id, button, second, tuning.SwapCost),
+                "job.wisp" => Copy.Format(id, button, second, tuning.WispOpacity),
+                "job.wisp-passive" => Copy.Format(id, button, second, tuning.WispFullTenths / 10d),
+                "job.wildcard" => Copy.Format(id, button, second, tuning.RotationSeconds),
+                "style.listen.tip" => Copy.Format(id, button, second, tuning.ListenFollow),
+                "style.shepherd.tip" => Copy.Format(id, button, second, tuning.MoleSwapTenths / 10d),
+                "style.hunter" => Copy.Format(id, button, second, tuning.HuntSeconds),
+                "style.hunter.tip" => Copy.Format(id, button, second, interval, 2 * interval),
+                "style.gunslinger" => Copy.Format(id, button, second, tuning.DuelSeconds, tuning.DuelShots),
+                "style.gunslinger.tip" => Copy.Format(id, button, second, tuning.DuelStunTenths / 10d),
+                "style.exile" => Copy.Format(id, button, second, tuning.ExileSeconds),
+                "style.exile.tip" => Copy.Format(id, button, second, tuning.ExileMissCost),
+                _ => Copy.Format(id, button, second)
+            };
         }
         HudArt.Set(_title, title);
-        bool glideOnly = frame.Job == Job.Glider && (frame.Tuning.GlideSprint == 0 || second == NativeHud.Unbound);
-        string action = wildcard && frame.Job == Job.None ? Copy["job.gap"] :
-            Line(glideOnly ? "job.glide-only" : key, first, value);
-        string tip = wildcard ? Line("job.wildcard", first, frame.Tuning.RotationSeconds) :
-            Line(key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first,
-                frame.Job == Job.Fighter ? frame.Tuning.FighterTugs : value);
+        var actionKey = frame.Job switch
+        {
+            Job.None when wildcard => "job.gap",
+            Job.Glider when tuning.GlideSprint == 0 || second == NativeHud.Unbound => "job.glide-only",
+            Job.Wisp when tuning.WispOpacity == 0 => "job.wisp-passive",
+            Job.Chef when frame.Style == ChefStyle.Shepherd && tuning.MoleBoost == 0 => "style.shepherd-recruit",
+            _ => key
+        };
+        string action = Line(actionKey, first);
+        string tip = Line(wildcard ? "job.wildcard" : key + ".tip", ordinaryRat ? HudArt.Binding("Taunt") : first);
         HudArt.Set(_action, action);
         HudArt.Set(_tip, tip == action ? "" : tip);
     }

@@ -57,6 +57,8 @@ namespace RatLab.Advanced
         {
             // The live HUD and task components consult both properties inside their receive callback.
             SettingsAtDelivery = (Session.Roles, Session.Features);
+            // 与 LocalView.Receive 一致，后续开火请求读取已通过校验的本局上限。
+            Tuning.Current = state.Phase == Phase.Off ? Tuning.Defaults : state.Tuning;
             Received.Add(state);
         }
     }

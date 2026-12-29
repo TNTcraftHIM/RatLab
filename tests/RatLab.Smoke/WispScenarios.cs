@@ -13,8 +13,8 @@ internal static partial class Scenarios
         StartRound(Time.time + 1, new[] { Job.Wisp, Job.Puppeteer, Job.None }, ChefStyle.Listen);
         var identity = Runner.NetworkObjectId + 1;
         Require(Last(Chef).WispActorPlusOne == identity && Last(Runner).Job == Job.Wisp &&
-            Game.RatControllers.All(rat => Last(rat).WispActorPlusOne == 0),
-            "only the chef receives the Wisp body, never a rat or the Wisp itself");
+            Game.RatControllers.All(rat => Last(rat).WispActorPlusOne == identity),
+            "the chef, teammates and Wisp receive the same body identifier");
 
         void Visible(float opacity, string reason)
         {
@@ -108,18 +108,22 @@ internal static partial class Scenarios
         Visible(.1f, "unpairing restores the Wisp's own appearance");
         Runner.ControllingClientIdVar.Value = 999;
         Tick(Time.time + .5f);
-        Require(Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat, "a parked body leaves the chef frame");
+        Require(Last(Chef).WispActorPlusOne == 0 && Last(Fighter).WispActorPlusOne == 0 && !UiProbe.WispRat,
+            "a parked Wisp leaves both chef and teammate frames");
         var previous = Runner;
         Game.RatControllers[0] = new RatController(previous.OwnerClientId) { NetworkObjectId = 730, IsSprinting = false };
         Tick(Time.time + .5f);
-        Require(Last(Chef).WispActorPlusOne == 731 && UiProbe.WispRat == Runner && previous != Runner,
-            "the next owner frame points to the replacement body only");
+        Require(Last(Chef).WispActorPlusOne == 731 && UiProbe.WispRat == Runner && previous != Runner &&
+            Game.RatControllers.All(rat => Last(rat).WispActorPlusOne == 731),
+            "every next frame points only to the replacement body");
 
         ShepherdRound(2, localChef: true, first: Job.Wisp);
         Require(Last(Chef).WispActorPlusOne != 0, "the shepherd initially sees the Wisp");
         Recruit(Runner);
-        Require(Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat, "recruitment withdraws the Wisp identity");
+        Require(Last(Chef).WispActorPlusOne == 0 && Last(Runner).WispActorPlusOne == 0 &&
+            Last(Fighter).WispActorPlusOne == 0 && !UiProbe.WispRat, "recruitment withdraws the Wisp in all views");
         CheckGuestWisp();
+        CheckWispObservers();
         CheckWispRotation();
     }
 
@@ -233,19 +237,29 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Draw();
         Require(Almost(Runner.SprintAmountVar.Value, .496f) && Runner.MoveDuringStep == Vector3.zero &&
-            UiProbe.WispMeter == 0 && !UiProbe.WispRat,
-            "standing sprint costs one native step and the owner's meter reaches zero without a chef effect");
+            UiProbe.WispMeter == 0 && UiProbe.WispRat == Runner && UiProbe.WispOpacity == 0,
+            "standing sprint costs one native step and hides the owner's third-person body at zero on the meter");
         var door = Game.RatCage.CageDoorInteractable;
         bool wasOpen = door.IsOpenVar.Value;
         door.IsOpenVar.Value = false;
+        Runner.InFirstPersonVar.Value = true;
         door.StartInteract(Runner);
         door.LateUpdate();
         door.Advance(door.InteractionTime * .625f - Time.deltaTime);
         Draw();
-        Require(Almost(UiProbe.WispMeter, .625f), "the hidden opener's meter shows the native door progress");
+        Require(Runner.InFirstPerson() && !UiProbe.WispRat && Almost(UiProbe.WispMeter, .625f),
+            "native first person keeps the owner's body hidden while the meter shows rescue progress");
         door.StopInteract(Runner);
         door.IsOpenVar.Value = wasOpen;
-        Tick(Time.time + .5f);
+        Tick(Time.time + .125f);
+        Draw();
+        Require(!UiProbe.WispRat && Almost(UiProbe.WispMeter, .34375f),
+            "first person preserves the fade after cancelling the rescue");
+        Runner.InFirstPersonVar.Value = false;
+        Draw();
+        Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, .34375f) &&
+            Almost(UiProbe.WispOpacity, UiProbe.WispMeter), "returning to third person resumes the same fade");
+        Tick(Time.time + .375f);
         Draw();
         Require(UiProbe.WispMeter == 0, "the owner's meter fades back to zero after cancelling while sprinting");
         input.sprintHeld = Runner.IsSprinting = false;
@@ -282,9 +296,9 @@ internal static partial class Scenarios
         breath.Value = true;
         StartRound(Time.time + 1, new[] { Job.Wisp, Job.None }, ChefStyle.Listen);
         breath.Value = enabled;
-        Require(Last(Runner).Job == Job.Wisp && !UiProbe.WispRat && Almost(UiProbe.WispMeter, .1f) &&
-            Last(Chef).WispActorPlusOne == 1,
-            "network body zero is distinct from an absent Wisp");
+        Require(Last(Runner).Job == Job.Wisp && Last(Runner).WispActorPlusOne == 1 &&
+            Last(Chef).WispActorPlusOne == 1 && UiProbe.WispRat == Runner && Almost(UiProbe.WispMeter, .1f) &&
+            Almost(UiProbe.WispOpacity, UiProbe.WispMeter), "network body zero is visible to its owner and the chef");
         CheckWispSprint();
         Chef.MovementStateVar.Value = ChefMovementState.Prone;
         Tick(Time.time + .125f);
@@ -292,8 +306,8 @@ internal static partial class Scenarios
         var chefFrame = Snapshot(Chef);
         var hiding = Decode<Frame>(chefFrame);
         Require(hiding.HiddenUntil > Time.time && hiding.HiddenActor == Chef.NetworkObjectId &&
-            hiding.WispActorPlusOne == 1 && Last(Runner).HiddenUntil == 0 && Last(Runner).WispActorPlusOne == 0,
-            "breath still identifies the chef independently of the Wisp in the same private frame");
+            hiding.WispActorPlusOne == 1 && Last(Runner).HiddenUntil == 0 && Last(Runner).WispActorPlusOne == 1,
+            "the shared Wisp identity leaves the chef's breath deadline private");
         Runner.SyncedVelocity.Value = new Vector3(.75f);
         int before = Bus.Sent.Count;
         Request(Chef.OwnerClientId, 0);
@@ -351,11 +365,14 @@ internal static partial class Scenarios
             Require(!UiProbe.WispRat, "a retained frame cannot fade a despawned rat");
             Runner.IsSpawned = true;
             GameCamera.instance.InFreeModeOrEndOfGame = true;
+            Tick(Time.time + .5f);
             Draw();
-            Require(!UiProbe.WispRat, "a free camera does not inherit the chef's effect");
+            Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, .1f),
+                "a free camera in the active match sees the same stationary Wisp");
             GameCamera.instance.InFreeModeOrEndOfGame = false;
             Draw();
-            Require(UiProbe.WispRat == Runner, "returning to the chef restores the effect");
+            Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, .1f),
+                "returning to the chef preserves opacity");
             int resets = UiProbe.WispResets;
             Tick(Time.time + 1.75f);
             Draw();
@@ -367,6 +384,72 @@ internal static partial class Scenarios
                 "fresh frames restore the fade without a skill request");
         }, chefFrame);
         Require(!UiProbe.WispRat && UiProbe.WispOpacity == 1, "changing the network manager releases the old Wisp");
+    }
+
+    private static void CheckWispObservers()
+    {
+        foreach (var (still, fullTenths, halfway) in new[] { (0, 5, .5f), (60, 40, .8f) })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 0);
+            Runner.IsSprinting = false;
+            OpenWithSkills(() => StartRound(Time.time + 1, new[] { Job.Wisp, Job.None, Job.None }, ChefStyle.Listen),
+                (nameof(Tuning.WispOpacity), still), (nameof(Tuning.WispFullTenths), fullTenths));
+            Scout.RatStateVar.Value = RatController.RatState.Dead;
+            Scout.ControllingClientIdVar.Value = 999;
+            var ghost = new GhostController
+            {
+                OwnerClientId = Scout.OwnerClientId,
+                ControllingClientIdVar = new(Scout.OwnerClientId),
+                NetworkObjectId = 817
+            };
+            Game.Ghosts.Add(ghost);
+            Tick(Time.time + .5f);
+            ulong identity = Runner.NetworkObjectId + 1;
+            Require(Last(Chef).WispActorPlusOne == identity && Almost(UiProbe.WispOpacity, still / 100f) &&
+                Last(ghost).Job == Job.Ghost && Last(ghost).WispActorPlusOne == identity,
+                "the host chef and a newly spawned ghost retain the same Wisp after the lobby settings change");
+
+            foreach (var (viewer, job) in new (PlayerController, Job)[]
+                { (Runner, Job.Wisp), (Fighter, Job.None), (ghost, Job.Ghost) })
+            {
+                // The Wisp's own first-person preference must not hide its body from other viewers.
+                Runner.InFirstPersonVar.Value = viewer != Runner;
+                AsGuest(viewer, messages =>
+                {
+                    var state = Decode<Frame>(UiProbe.LocalFrame);
+                    Require(state.Job == job && state.WispActorPlusOne == identity &&
+                        state.Tuning.WispOpacity == still && state.Tuning.WispFullTenths == fullTenths,
+                        $"the guest {job} receives the current body and opening settings");
+                    void Check(float expected, string action)
+                    {
+                        Draw();
+                        Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, expected) &&
+                            (viewer == Runner ? Almost(UiProbe.WispMeter, expected) : UiProbe.WispMeter < 0),
+                            $"the guest {job} sees {expected} opacity {action} with a {still}% resting setting");
+                    }
+                    Check(still / 100f, "at rest");
+                    Runner.SyncedVelocity.Value = new Vector3(fullTenths / 20f);
+                    Tick(Time.time + .25f);
+                    Check(halfway, "at half speed");
+                    Runner.SyncedVelocity.Value = new Vector3(fullTenths / 10f);
+                    Tick(Time.time + .25f);
+                    Check(1, "at the full visibility threshold");
+                    Runner.SyncedVelocity.Value = Vector3.zero;
+                    Tick(Time.time + .5f);
+                    Check(still / 100f, "after stopping");
+                    var door = Game.RatCage.CageDoorInteractable;
+                    door.StartInteract(Runner);
+                    door.FillAmountVar.Value = .75f;
+                    door.LateUpdate();
+                    Check(.75f, "during a rescue");
+                    door.StopInteract(Runner);
+                    Tick(Time.time + .5f);
+                    Check(still / 100f, "after cancelling");
+                    Require(messages.Sent.Count == 0, "Wisp appearance changes require no guest skill request");
+                });
+            }
+        }
     }
 
     private static void CheckWispRotation()
@@ -385,18 +468,20 @@ internal static partial class Scenarios
         foreach (var pair in saved)
             JobSwitch(pair.Key).Value = pair.Value;
         var first = Last(Runner);
-        Require(first.Job == Job.Wisp && first.RotationAt > Time.time &&
+        Require(first.Job == Job.Wisp && first.RotationAt > Time.time && first.WispActorPlusOne == first.Actor + 1 &&
             Last(Chef).WispActorPlusOne == Runner.NetworkObjectId + 1 && UiProbe.WispRat == Runner,
             "a wildcard borrowing the only eligible skill is the current Wisp");
         int resets = UiProbe.WispResets;
         Tick((float)first.RotationAt);
         Require(UiProbe.WispResets > resets && !UiProbe.WispRat,
             "rotation releases faded materials before a same-frame decoy can copy them");
-        Require(Last(Runner).Job == Job.None && Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat,
-            "the wildcard's empty turn withdraws the chef view at the cutoff");
+        Require(Last(Runner).Job == Job.None && Last(Runner).WispActorPlusOne == 0 &&
+            Last(Chef).WispActorPlusOne == 0 && !UiProbe.WispRat,
+            "the wildcard's empty turn withdraws the Wisp in both views at the cutoff");
         Tick((float)Last(Runner).RotationAt);
-        Require(Last(Runner).Job == Job.Wisp && Last(Chef).WispActorPlusOne != 0 && UiProbe.WispRat == Runner,
-            "the next Wisp turn restores the private identity");
+        Require(Last(Runner).Job == Job.Wisp && Last(Runner).WispActorPlusOne == first.Actor + 1 &&
+            Last(Chef).WispActorPlusOne == first.Actor + 1 && UiProbe.WispRat == Runner,
+            "the next Wisp turn restores the shared identity");
         EnterLobby(Time.time + 1);
         Require(!UiProbe.WispRat && UiProbe.WispOpacity == 1, "the lobby has no leftover Wisp");
     }

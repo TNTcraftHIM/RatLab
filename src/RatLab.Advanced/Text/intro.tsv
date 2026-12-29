@@ -8,7 +8,8 @@ job.fighter.tip	技能就绪时，被抓后连按 {0} {2} 次挣脱并爆发。�
 job.glider	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升。按住 {1} 加速	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb. Hold {1} to boost.
 job.glide-only	空手下落时按住 {0} 滑翔，低头俯冲，抬头拉升	Falling empty-handed, hold {0} to glide. Look down to dive, up to climb.
 job.glider.tip	飞得太慢会失速，低头俯冲恢复。朝墙走能爬墙，按 {0} 蹬开	Dive to recover from a stall. Move into a wall to climb it. Press {0} to kick off.
-job.wisp	减速变淡。站定按住 {0} 消耗体力，可见度降至 0%	Slow down to fade. Stand still and hold {0} to spend stamina for 0% visibility.
+job.wisp	减速变淡，站定时可见度 {2}%。按住 {0} 消耗体力，完全隐身	Fade to {2}% visibility at rest. Hold {0} while still to spend stamina and vanish.
+job.wisp-passive	站定后自动隐身，移速达到 {2:0.#} 米/秒时完全显形	Stand still to vanish. You become fully visible at {2:0.#} m/s.
 job.wisp.tip	开笼和治疗时随进度显形，其他读条立即显形。叼物仍可见	Cage and healing progress reveal you gradually. Other timers reveal you at once. Items stay visible.
 job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见。再按收起	Press {0} to see the nearest task and even a cloaked chef through walls. Tap again to stop.
 job.scout.tip	警觉 · 厨师看见你时，他所在方向的屏幕边缘会亮起	Vigilance · When the chef sees you, the screen edge on their side lights up.
@@ -33,10 +34,11 @@ style.scarecrow.tip	你和机器厨师都有脚步声和心跳声。空手再按
 style.cloak	空手按 {0} 隐身。完全隐身后再按一次或按 {1} 显形	Press {0} empty-handed to vanish. Once hidden, press again or {1} to reappear.
 style.cloak.tip	完全隐身后，鼠听不见你的脚步和心跳。完全显形后才能抓鼠	Your footsteps and heartbeat go silent once fully hidden. Grab only when fully visible.
 style.shepherd	抱住清醒鼠按 {0} 策反。空手追内鬼的标记会加速	Hold an awake rat and press {0} to recruit it. Chase its pings faster empty-handed.
-style.shepherd.tip	内鬼标到鼠后 {2} 秒内，空手按 {0} 和它换位。它叼的东西留在原地	If a ping marks a rat, press {0} empty-handed within {2}s to swap. The mole’s item stays put.
+style.shepherd-recruit	抱住清醒鼠按 {0} 策反，让它替你标记其他鼠	Hold an awake rat and press {0} to recruit it. Your mole can mark other rats.
+style.shepherd.tip	内鬼标到鼠后 {2:0.#} 秒内，空手按 {0} 和它换位。它叼的东西留在原地	If a ping marks a rat, press {0} empty-handed within {2:0.#}s to swap. The mole’s item stays put.
 style.hunter	空手按 {0} 追猎 {2} 秒，顺着脚印跑会加速。每次追猎可分析一次	Press {0} empty-handed to hunt for {2}s. Follow tracks to speed up. Analyze once per hunt.
-style.hunter.tip	靠近脚印按 {1} 分析。立即、3 秒后和 6 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in 3s and in 6s while the hunt lasts.
-style.gunslinger	持枪瞄准真人鼠，按 {0} 发起决斗。空枪也行	Aim your gun at a rat player and press {0} to duel. An empty gun works too.
-style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，打空或超时掉枪并眩晕 {2} 秒	Fire with {1}. Hit for +1 bullet. Miss all or time out and drop the gun, stunned for {2}s.
-style.exile	空手面向能自由行动的真人鼠，按 {0} 放逐它。你留在餐厅继续抓鼠	Face a free rat player empty-handed. Press {0} to banish them. You keep hunting.
+style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
+style.gunslinger	持枪瞄准真人鼠按 {0} 决斗，空枪也行。限时 {2} 秒，决斗弹 {3} 发	Aim at a rat player and press {0} to duel. Empty guns work too. {2}s · Duel ammo {3}
+style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +1 bullet. Miss all or time out and drop the gun, stunned for {2:0.#}s.
+style.exile	空手瞄准能自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。你留在餐厅抓鼠	Aim at a free rat player empty-handed. Press {0} to banish them for up to {2}s. Keep hunting.
 style.exile.tip	跳缝和方向挑战各半。鼠失误 3 次就回场，回场时每次失误扣 {2}% 饱食度	Gap Jump or Direction Challenge, 50/50. 3 misses send the rat back. Each costs {2}% Fullness.

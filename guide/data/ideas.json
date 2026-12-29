@@ -51,15 +51,15 @@
       "group": "先锋",
       "needsTeammate": true,
       "position": "伪装脱身",
-      "action": "空手按 F 伪装成 0.75 米内的队友或鼠尸。再按 F 解除伪装",
+      "action": "空手按 F 伪装成 0.75 米内的队友或鼠尸。没有合格目标时保留原版挑衅。再按 F 解除伪装",
       "effect": "伪装成功即冷却 20 秒，扣 5 个百分点饱食度，每秒另扣 1 个百分点。队友叼着的东西留在原地。被抓时，厨师带走你模仿的鼠"
     },
     "query": "抓鼠与放鼠",
     "status": "进阶",
-    "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。双方须在笼外、未读条，之间不能有遮挡。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
+    "play": "饱食度高于 5% 时，空手按 F 伪装成 0.75 米内最近的合格队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅，不扣饱食度，不进伪装冷却。双方须在笼外、未读条，之间不能有遮挡。活队友可以叼着东西，伪装成功才会把东西留在原地。不能模仿内鬼鼠或还叼着东西的鼠尸。目标的身体暂时隐藏，你借用它的皮肤和帽子。即使模仿鼠尸，动作和表情仍由你控制。活队友切到你的视角，暂时不能操作角色，仍可说话。",
     "counter": "伪装成功即开始 20 秒个人冷却，扣 5 个百分点饱食度，每秒额外扣 1 个百分点。随时再按 F 解除伪装，耗尽自动解除。冷却期间不能再次伪装。厨师抓走被模仿的目标，你脱身。活队友仍可能被送笼。抓到尸体时，厨师可以丢下再追你。每队最多 1 只，单鼠局抽不到。",
     "practice": "按 H 进「老鼠」，选「傀儡师·队友」或「傀儡师·鼠尸」。按 F 伪装，G 让厨师抓，再按 G 放下。默认鼠眼视角，T 切换第一、第三人称。按 R 重练，恢复第一人称。",
-    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
+    "source": "RatLab.Advanced / Jobs.Use · Cooldowns.TryUse · Puppet.FindTarget · Puppet.TryStart · RatStatus.DropForMove · Puppet.Tick · Puppet.TryCatch · Puppet.Release · PuppetView.Follow · PuppetLook.Tick · PuppetLook.Hat"
   },
   {
     "name": "飞鼠",
@@ -88,9 +88,9 @@
     },
     "query": "躲藏和移动伪装",
     "status": "进阶",
-    "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。只有厨师看到鼠身和帽子变淡。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
+    "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。所有视角都能看到鼠身和帽子变淡，包括队友。第一人称仍沿用原版自身视角。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
     "counter": "开笼和治疗随进度显形，推瓶子或长按吃东西等其他读条一开始就完全显形。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
-    "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.WithProgress · WispRules.Step · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
+    "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.WithProgress · WispRules.Step · InteractionTimer.Observe · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
   },
   {
     "name": "百变鼠",
@@ -184,7 +184,7 @@
     "chefStyle": true,
     "query": "开关手电",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.8 秒显形。铃声间隔 0.6 秒，不额外震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
+    "play": "空手按左 Shift 或手柄 RT，响两声定位铃，1.5 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.5 秒显形。铃声间隔随渐隐、显形时长变化，不额外震动。渐隐不减速，完全隐身时加速 30%。显形中段降至原来的 35%，完全显形后短冲 1 秒，峰值加速 50%。隐身不限时，过渡中不能切换。默认完全显形后冷却 8 秒。房主可在隐行者页分别调整渐隐时长、显形时长、隐身加速、显形减速和冷却。",
     "counter": "仅完全隐身时隐藏脚步和心跳音乐，脚步自带的震动与近身跳吓也会消失。进出隐身时脚步和心跳音乐照常，听到显形第一声铃就改道。侦察员仍能看到隐行者的轮廓。隐身会打断屏息，完全显形前不能抓鼠、拿物、交互、搬笼或屏息。按使用键显形不会自动抓鼠。",
     "practice": "按 H 选「厨师 → 隐行者观摩」，G 控制厨师隐身或显形，F 试侦察。改选「厨师 → 隐行者」接手，V 轮换流派，R 重练。",
     "source": "RatLab.Advanced / LocalView.ActionPressed · ChefSkills.Begin · CloakRules.Toggle · CloakRules.Tick · ScoutVision.Show · CloakRules.Opacity · CloakRules.SpeedPercent · ChefMovement.Before · CloakSound.Apply · CloakVisual.Apply · CloakGuard.Grab · BreathAudio.PlayFootstep · BreathAudio.SetThreat",

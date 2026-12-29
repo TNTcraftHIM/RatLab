@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v30");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v31");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.30");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.31");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -104,7 +104,7 @@ public sealed partial class TrioProbe
             lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
             ChefStyles.All(style => lines.Contains($"F\t{RolePath}/page.chefs/style.{style.Key.ToLowerInvariant()}\t{style.Title}\t" +
                 (StyleEnabled(style.Key, cloak) ? "1" : "0"))) &&
-            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 41 &&
+            lines.Count(s => s.StartsWith("N\t", StringComparison.Ordinal)) == 65 &&
             lines.Contains($"N\t{EscapeTitle}\t10\t1") &&
             lines.Contains("N\t机器厨师时长（秒）\t13\t1") &&
             lines.Contains("F\t" + TaskPath + "/host.goals\t随机任务点\t1") &&
@@ -155,9 +155,9 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 77 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 85 : installed ? 80 : 0) &&
-            synced == (installed ? 38 : 0) && hostOnly == (installed ? 1 : 0) &&
+        Require(advanced.Length == (installed ? 101 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 109 : installed ? 104 : 0) &&
+            synced == (installed ? 62 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
             "exact configuration inventory");
@@ -249,6 +249,12 @@ public sealed partial class TrioProbe
             return false;
         return row.GetComponentsInChildren<CustomButton>().Length == (Host ? numeric ? 2 : 1 : 0);
     }
+    private static bool SkillSteps(params (string Label, int Value, int Scale)[] expected) =>
+        Rows.Count(r => r.name == (Host ? "Step" : "Value")) == expected.Length &&
+        !Rows.Any(r => r.name is "Toggle" or "Feature" or "FeatureValue") &&
+        expected.All(s => Value(Catalog[s.Label].Chinese, s.Scale == 1 ? s.Value.ToString() :
+            ((float)s.Value / s.Scale).ToString("0.0"), true));
+
     private static string ToggleText(bool on) => ChineseMenu ? on ? "开启" : "关闭" : on ? "On" : "Off";
     private static string FeatureKind => Host ? "Feature" : "FeatureValue";
     private static bool FeatureControls(Transform row)
@@ -432,10 +438,11 @@ public sealed partial class TrioProbe
         NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled magician opens without enabling");
         yield return Back("老鼠职业", Rats);
-        yield return OpenDetails(Wisp, "老鼠职业", () => NoteFromCatalog("job.wisp", 10, 1.5m) && NoteFromCatalog("job.wisp.note"));
-        NavigationOnly(false);
-        Require(!Rows.Any(r => r.name is "Step" or "Toggle" or "Feature" or "Value" or "FeatureValue") &&
-            _writes == 0 && ConfigDefaults(), "disabled wisp opens without enabling");
+        yield return OpenDetails(Wisp, "老鼠职业", () =>
+            SkillSteps(("skill.wisp-opacity", 10, 1), ("skill.wisp-full", 15, 10)) &&
+            NoteFromCatalog("job.wisp", 10, 1.5m) && NoteFromCatalog("job.wisp.note"));
+        NavigationOnly(true);
+        Require(_writes == 0 && ConfigDefaults(), "disabled wisp opens without enabling");
         Dump("wisp");
         Picture("wisp");
         yield return Back("老鼠职业", Rats);
@@ -462,19 +469,37 @@ public sealed partial class TrioProbe
         Require(Chefs(false), "seven chef styles and cloak off");
         Dump("chef");
         Picture("chef");
-        yield return OpenDetails("枪手", "厨师流派", () => NoteFromCatalog("chef.gunslinger", 10, 3, 3));
-        NavigationOnly(false);
+        bool EchoPage() => SkillSteps(("skill.warning", 18, 10), ("skill.listen-scan", 15, 10), ("skill.echo", 15, 10)) &&
+            NoteFromCatalog("chef.listen", 1.5m) && FindRow("Button", "再次敲锅");
+        yield return OpenDetails("回声者", "厨师流派", EchoPage);
+        NavigationOnly(true);
+        yield return Open("再次敲锅", () => Page("再次敲锅", "回声者") &&
+            SkillSteps(("skill.listen-follow", 6, 1), ("skill.listen-cast", 4, 10),
+                ("skill.listen-root", 6, 10), ("skill.listen-extra-cd", 5, 1)) &&
+            NoteFromCatalog("chef.listen-follow", 6));
+        NavigationOnly(true);
+        Dump("second-strike");
+        yield return Back("回声者", () => Page("回声者", "厨师流派") && EchoPage());
+        yield return Back("厨师流派", () => Chefs(false));
+        yield return OpenDetails("枪手", "厨师流派", () =>
+            SkillSteps(("skill.duel-time", 10, 1), ("skill.duel-shots", 3, 1), ("skill.duel-stun", 30, 10)) &&
+            NoteFromCatalog("chef.gunslinger", 10, 3, 3));
+        NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled gunslinger opens without enabling");
         Dump("gunslinger");
         Picture("gunslinger");
         yield return Back("厨师流派", () => Chefs(false));
-        yield return OpenDetails("放逐者", "厨师流派", () => NoteFromCatalog("chef.exile", 30) && NoteFromCatalog("chef.exile-return"));
-        NavigationOnly(false);
+        yield return OpenDetails("放逐者", "厨师流派", () =>
+            SkillSteps(("skill.exile-time", 30, 1), ("skill.exile-cost", 20, 1)) &&
+            NoteFromCatalog("chef.exile", 30) && NoteFromCatalog("chef.exile-return", 20));
+        NavigationOnly(true);
         Require(_writes == 0 && ConfigDefaults(), "disabled exiler opens without enabling");
         Dump("exile");
         Picture("exile");
         yield return Back("厨师流派", () => Chefs(false));
-        yield return OpenDetails("守望者", "厨师流派", () => Value("机器厨师时长（秒）", "13", true));
+        yield return OpenDetails("守望者", "厨师流派", () =>
+            SkillSteps(("skill.scarecrow", 13, 1), ("skill.patrol-speed", 16, 10), ("skill.patrol-chase", 28, 10),
+                ("chef.watch", 6, 10), ("skill.recall-windup", 8, 10)));
         NavigationOnly(true);
         Require(FindRow(Host ? "Step" : "Value", "报警前等待（秒）") &&
             FindRow(Host ? "Step" : "Value", "折返读条（秒）"), "chef skills scarecrow 13");
@@ -486,10 +511,11 @@ public sealed partial class TrioProbe
         yield return Gate("checked-language");
         yield return Back("厨师流派", () => Chefs(false));
         yield return OpenDetails("隐行者", "厨师流派", () =>
-            FindRow("Note", "空手隐身，再按技能或交互键显形。完全显形后才能抓鼠，冷却 8 秒。"));
-        NavigationOnly(false);
-        Require(!Rows.Any(r => r.name is "Step" or "Toggle" or "Feature" or "Value" or "FeatureValue") &&
-            _writes == 0 && ConfigDefaults() && HasRules(false), "left details never toggle or write");
+            SkillSteps(("skill.cloak-cd", 8, 1), ("skill.cloak-enter", 15, 10), ("skill.cloak-exit", 15, 10),
+                ("skill.cloak-slow", 65, 1), ("skill.cloak-speed", 30, 1)) &&
+            NoteFromCatalog("chef.cloak", 8, 1.5m, 1.5m) && NoteFromCatalog("chef.cloak-move", 1, 50));
+        NavigationOnly(true);
+        Require(_writes == 0 && ConfigDefaults() && HasRules(false), "left details never toggle or write");
         Dump("phantom");
         Picture("phantom");
         yield return Back("厨师流派", () => Chefs(false));

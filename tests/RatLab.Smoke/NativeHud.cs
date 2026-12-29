@@ -39,6 +39,8 @@ internal static class NativeHud
     internal static void AnalysisStarted() => UiProbe.Analyses++;
     internal static AlertMessageElement HuntMarker(Cast cast)
     {
+        if (UiProbe.HuntMarker)
+            throw new System.InvalidOperationException("The previous hunt marker was not retired.");
         var marker = new AlertMessageElement { WorldPos = new UnityEngine.Vector3(cast.X, cast.Y, cast.Z) };
         UiProbe.HuntMarks.Add((cast.Actor, marker.WorldPos, cast.Start));
         UiProbe.HuntMarker = marker.gameObject;

@@ -15,15 +15,16 @@ internal static partial class Scenarios
         foreach (var style in JobDraw.Styles)
             StyleOption(style).Value = style == ChefStyle.Exile;
         cooldown.Value = 5;
-        foreach (string version in new[] { null, "0.0.29" })
+        foreach (string version in new[] { null, "0.0.29", "0.0.30" })
         {
             StartDuelRound(3, version: version);
-            Require(Last(Chef).Style == ChefStyle.None, "missing and v29 peers cannot draw the challenge");
+            Require(Last(Chef).Style == ChefStyle.None, "missing and outdated peers cannot draw the challenge");
         }
         StartDuelRound(3, bot: true);
         Require(Last(Chef).Style == ChefStyle.None, "a bot cannot draw Exiler");
         CheckExileRope();
         CheckExileOrder();
+        CheckExileSettings();
         foreach (bool memory in new[] { true, false })
             foreach (int errors in new[] { 0, 1, 3 })
                 CheckExileHostRat(memory, errors);
@@ -36,7 +37,7 @@ internal static partial class Scenarios
             StyleOption(pair.Key).Value = pair.Value;
     }
 
-    private static ExileState Banish(ExileKind kind, int seed = 2)
+    private static ExileState Banish(ExileKind kind, int seed = 2, int seconds = 30)
     {
         int decisions = 0;
         var original = UnityEngine.Random.Pick;
@@ -64,7 +65,7 @@ internal static partial class Scenarios
         var state = frame.Exile;
         Require(decisions == 1 && state.Kind == kind && state.Seed == seed && frame.Duel.Empty &&
             state.Chef == Chef.NetworkObjectId && state.Rat == Runner.NetworkObjectId &&
-            state.Until == Net.ServerTime.Time + 30 && new Vector3(state.RatX, state.RatY, state.RatZ) == RatHome &&
+            state.Until == Net.ServerTime.Time + seconds && new Vector3(state.RatX, state.RatY, state.RatZ) == RatHome &&
             frame.Wait == 5 && frame.Cooldown == 5 && Last(Scout).Exile.Equals(state),
             "each accepted aim makes one equal two-way draw and publishes the same deadline and departure");
         return state;
@@ -230,6 +231,32 @@ internal static partial class Scenarios
         Tick(Time.time + .125f);
         Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .60f) && !UiProbe.ExileGhost.HasValue,
             "the next activation draws again and a disconnect cancels its pending penalty");
+    }
+
+    private static void CheckExileSettings()
+    {
+        OpenWithSkills(() => StartDuelRound(), (nameof(Tuning.ExileSeconds), 25), (nameof(Tuning.ExileMissCost), 0));
+        var rope = Banish(ExileKind.Rope, seconds: 25);
+        Progress(rope, ExileEvent.Entered);
+        Tick(Time.time + 6.5f);
+        Progress(rope, ExileEvent.Fell, 3);
+        Require(Last(Chef).Exile.Empty && Runner.HungerAmountVar.Value == 1,
+            "a third miss still ends the short challenge with zero hunger cost");
+
+        OpenWithSkills(() => StartDuelRound(), (nameof(Tuning.ExileSeconds), 60), (nameof(Tuning.ExileMissCost), 33));
+        var order = Banish(ExileKind.Order, seconds: 60);
+        Progress(order, ExileEvent.Entered);
+        Tick(Time.time + 2.5f);
+        Progress(order, ExileEvent.Miss, 1);
+        Tick(Time.time + 4);
+        Progress(order, ExileEvent.Miss, 2);
+        Tick((float)order.Until - .125f);
+        Require(Last(Chef).Exile.Equals(order) && Runner.HungerAmountVar.Value == 1,
+            "a one-minute order retains the first two early misses without charging at thirty seconds");
+        Tick((float)order.Until);
+        Progress(order, ExileEvent.Fell, 3);
+        Require(Last(Chef).Exile.Empty && Almost(Runner.HungerAmountVar.Value, .01f),
+            "two mistakes and timeout charge exactly 99 percentage points despite a late third miss");
     }
 
     private static void CheckExileHostRat(bool memory, int errors)

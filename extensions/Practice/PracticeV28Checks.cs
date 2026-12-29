@@ -20,6 +20,19 @@ internal static partial class RoomChecks
         }
         bool Title() => HubLabel("Course/Title") == PracticeCatalog.Current?.Title;
 
+        yield return HubSelect("cloak-chef");
+        var phantom = Exercises.Chef;
+        yield return HubKey(Key.LeftShift);
+        yield return CheckCloakTransition(phantom, CloakPhase.Entering);
+        Check("hidden Phantom gains 30 percent acceleration without spending cooldown",
+            Jobs.State(phantom).Wait == 0 &&
+            CloakRules.SpeedPercent(Jobs.State(phantom), phantom.NetworkManager.ServerTime.Time) == 30);
+        yield return HubKey(Key.LeftShift);
+        yield return CheckCloakTransition(phantom, CloakPhase.Leaving);
+        Check("Phantom starts eight seconds of recovery after becoming visible",
+            Jobs.State(phantom) is { Cloak: CloakPhase.None, Cooldown: 8, Wait: > 7.5f and <= 8 });
+        yield return CheckCloakBurst(phantom);
+
         yield return HubSelect("sprint");
         yield return Delay(.6f);
         yield return HubKey(Key.F);

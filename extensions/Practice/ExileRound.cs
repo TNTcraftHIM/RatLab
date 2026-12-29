@@ -7,7 +7,7 @@ namespace RatLab.Practice;
 // 两种放逐共用同一只餐厅鼠和离场影子，练习时失误立即扣饱食度。
 internal static class ExileRound
 {
-    internal const float Seconds = ExileState.Seconds;
+    internal static float Seconds => ExileState.Seconds;
     internal static Vector3 Origin { get; private set; }
     internal static float Remaining { get; private set; }
     internal static RatController Rat { get; private set; }

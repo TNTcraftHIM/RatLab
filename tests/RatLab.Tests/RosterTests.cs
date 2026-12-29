@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void V30AppendsExileToTheV29FixedLayout()
+    public void V31ExtendsTuningAndKeepsDuelAndExileAtTheEnd()
     {
-        Assert.Equal("ratlab.advanced.v30", Session.Channel);
+        Assert.Equal("ratlab.advanced.v31", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -46,8 +46,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(341, Marshal.SizeOf<Frame>());
-        Assert.Equal(345, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(365, Marshal.SizeOf<Frame>());
+        Assert.Equal(369, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -83,17 +83,17 @@ public class RosterTests
         Assert.Equal(typeof(int), typeof(Frame).GetField(nameof(Frame.TaskProgress))?.FieldType);
         Offset(137, nameof(Frame.RotationAt));
         Offset(145, nameof(Frame.Tuning));
-        Offset(183, nameof(Frame.CarryBoost));
-        Offset(184, nameof(Frame.PuppetActor));
-        Offset(192, nameof(Frame.PuppetShell));
-        Offset(200, nameof(Frame.GoalLockUntil));
-        Offset(208, nameof(Frame.MoleOwnerPlusOne));
-        Offset(216, nameof(Frame.HuntUntil));
-        Offset(224, nameof(Frame.HuntTier));
-        Offset(225, nameof(Frame.TrapMeters));
-        Offset(229, nameof(Frame.Features));
-        Offset(230, nameof(Frame.Duel));
-        Offset(296, nameof(Frame.Exile));
+        Offset(207, nameof(Frame.CarryBoost));
+        Offset(208, nameof(Frame.PuppetActor));
+        Offset(216, nameof(Frame.PuppetShell));
+        Offset(224, nameof(Frame.GoalLockUntil));
+        Offset(232, nameof(Frame.MoleOwnerPlusOne));
+        Offset(240, nameof(Frame.HuntUntil));
+        Offset(248, nameof(Frame.HuntTier));
+        Offset(249, nameof(Frame.TrapMeters));
+        Offset(253, nameof(Frame.Features));
+        Offset(254, nameof(Frame.Duel));
+        Offset(320, nameof(Frame.Exile));
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
         OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
@@ -191,8 +191,8 @@ public class RosterTests
     public void TuningUsesOneBytePerSettingInProtocolOrder()
     {
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Tuning>());
-        Assert.Equal(38, Marshal.SizeOf<Tuning>());
-        Assert.Equal(38, Unsafe.SizeOf<Tuning>());
+        Assert.Equal(62, Marshal.SizeOf<Tuning>());
+        Assert.Equal(62, Unsafe.SizeOf<Tuning>());
         string[] fields =
         {
             nameof(Tuning.TricksterCd), nameof(Tuning.SixDecoyBoostSeconds), nameof(Tuning.Acceleration),
@@ -206,7 +206,15 @@ public class RosterTests
             nameof(Tuning.CageCd), nameof(Tuning.RecallWindupTenths),
             nameof(Tuning.WallCost), nameof(Tuning.RotationSeconds), nameof(Tuning.GlideSpeed), nameof(Tuning.GlideSprint),
             nameof(Tuning.PuppetCost), nameof(Tuning.PuppetDrainTenths), nameof(Tuning.PuppetCd),
-            nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed), nameof(Tuning.HuntPressure)
+            nameof(Tuning.HuntSeconds), nameof(Tuning.HuntSpeed), nameof(Tuning.HuntPressure),
+            nameof(Tuning.CloakCd), nameof(Tuning.CloakEnterTenths), nameof(Tuning.CloakExitTenths),
+            nameof(Tuning.CloakSlow), nameof(Tuning.CloakSpeed), nameof(Tuning.DuelSeconds),
+            nameof(Tuning.DuelShots), nameof(Tuning.DuelStunTenths), nameof(Tuning.ExileSeconds),
+            nameof(Tuning.ExileMissCost), nameof(Tuning.WispOpacity), nameof(Tuning.WispFullTenths),
+            nameof(Tuning.MoleSwapTenths), nameof(Tuning.MoleFood), nameof(Tuning.MoleBoost),
+            nameof(Tuning.ListenScanTenths), nameof(Tuning.ListenFollow), nameof(Tuning.ListenCastTenths),
+            nameof(Tuning.ListenRootTenths), nameof(Tuning.ListenExtraCd), nameof(Tuning.HuntIntervalTenths),
+            nameof(Tuning.HuntMarkerTenths), nameof(Tuning.PatrolSpeedTenths), nameof(Tuning.PatrolChaseTenths)
         };
         Assert.Equal(Marshal.SizeOf<Tuning>(), fields.Length);
         Assert.Equal(10, Tuning.Defaults.FighterTugs);

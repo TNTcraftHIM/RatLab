@@ -75,7 +75,7 @@ public sealed partial class TrioProbe
         uint e = BitConverter.ToUInt32(data, p);
         if (n == FrameBytes)
         {
-            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0 || data.Skip(p + 234).Any(b => b != 0);
+            _badPacket |= I(20) is not (0 or 1) || data[p + 257] != 0 || data.Skip(p + 258).Any(b => b != 0);
             if (_drop && Shell && sender == NetworkManager.ServerClientId && e == _epoch && I(20) == 1)
             {
                 _dropped++;
@@ -84,12 +84,12 @@ public sealed partial class TrioProbe
             _frames++;
             _badPacket |= Host || sender != NetworkManager.ServerClientId || e == 0 || (_epoch != 0 && e != _epoch);
             if (I(20) == 1)
-                _badPacket |= I(137) != 0 || BitConverter.ToDouble(data, p + 220) != 0 || data[p + 228] != 0 || F(229) != -1;
+                _badPacket |= I(137) != 0 || BitConverter.ToDouble(data, p + 244) != 0 || data[p + 252] != 0 || F(253) != -1;
             if (_actor && _shell && I(20) == 1)
             {
-                if (U(188) == _actor.NetworkObjectId && U(196) == _shell.NetworkObjectId)
+                if (U(212) == _actor.NetworkObjectId && U(220) == _shell.NetworkObjectId)
                     _wornFrames++;
-                if (U(212) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
+                if (U(236) == _shell.OwnerClientId + 1 && I(24) == (Shell ? 11 : 10))
                     _moleFrames++;
             }
         }
@@ -225,7 +225,7 @@ public sealed partial class TrioProbe
             Id("MoleOwnerPlusOne") == 0 && !Paired && (Host ? Job == "Chef" && Read(State, "Style").ToString() == "Shepherd" :
                 Job is "None" or "Puppeteer"));
         int layout = (int)Read(State, "Layout");
-        Require("shuffled v30 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
+        Require("shuffled v31 layout and no hunt or trap", (layout >> 3) is >= 1 and <= 384 && (layout & 7) is >= 1 and <= 6 &&
             Convert.ToByte(Read(State, "Features")) == 0 && (int)Read(State, "TaskProgress") == 0 &&
             (double)Read(State, "HuntUntil") == 0 &&
             (byte)Read(State, "HuntTier") == 0 && (float)Read(State, "TrapMeters") == -1);

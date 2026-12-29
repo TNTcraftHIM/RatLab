@@ -1,17 +1,19 @@
-# Rat Lab v30 · Experimental quick start
+# Rat Lab v31 · Experimental quick start
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.30
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.31
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v30-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v31-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.30**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.31**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
 
 New configurations include all **10 rat roles and 7 chef styles** in the draw. After upgrading, open **Versus Roles** and select **Reset this page** separately under **Rat Roles** and **Chef Styles** to enable the full roster.
+
+To tune any of the 17 roles and styles, open **F8 → Roles & Tasks → Versus Roles**. Select **Rat Roles** or **Chef Styles**, then select a name. Find Mole settings under **Chef Styles → Shepherd**. Host changes apply next round. Gameplay examples below use the defaults.
 
 Select **Don't show again** on the opening tutorial to skip it next time. Clear **Options → Skip intro** to bring it back. Your role and controls still appear each round in Versus Roles.
 
@@ -41,7 +43,7 @@ Leave only **Exiler** enabled in **Chef Styles**. Aim at a free rat player with 
 
 ### More options
 
-- To try **Wisp**, stand still and hold **Sprint** to disappear. **Poisoned bait alert** is a separate switch under **Versus Roles** and starts off.
+- To try **Wisp**, stand still and hold **Sprint** to disappear from view for both your teammates and the chef. **Poisoned bait alert** is a separate switch under **Versus Roles** and starts off.
 - **Traps & injuries** starts on in role rounds. Electric shocks, hard falls and other stuns now leave rats injured. Chefs can reset a triggered trap while carrying a rat.
 - In the original restaurant, turn on **Vanilla Task Enhancements → More tasks** and check that **3/3** are selected. Press **Tab** to see which goals have appeared. You may need to run both microwaves, drop four paper balls into each toilet or steal the ring and reserved sign.
 - To try the microwaves early, select only **Both microwaves** and turn on **Prioritize extra tasks**. Priority starts off and needs a replaceable opening goal.
@@ -70,10 +72,11 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Hosts** edit rules for the next round. Changes save automatically. To change hosts, leave the room and have a friend create a new lobby.
 - **Guests** see **Host rules (read-only)**. Browsing does not change their own settings. Go back one level at a time, press **F8** to exit, or click **×** as a guest.
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
+- **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog and editor are mainly in Chinese.
 - **Mod status** compares reported modules with the host's list. Select **Module details**, then **Previous** or **Next** to check each person. **Not detected** means a report is missing. If you see **Waiting for host settings**, check the host's API version. A missing report does not prevent the base game from starting, but it can disable some features. Wait for everyone to report the same Advanced version before starting.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v30 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v31 package.
 
 ### Room & Rescue
 
@@ -94,7 +97,7 @@ The following settings apply in the original restaurant, including single-room e
 
 **Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. Check both in the lobby if you have an existing configuration. The gameplay channel is `ratlab.advanced.v30`.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. Check both in the lobby if you have an existing configuration. The gameplay channel is `ratlab.advanced.v31`.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -126,7 +129,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.30`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.31`.
 
 ### Original restaurant
 
@@ -191,13 +194,28 @@ Up to three rats receive a special role by default. On **Versus Roles**, set **S
 
 With **Roles for all**, the game draws from eligible roles without repeats until it has assigned every available role. Only Scout, Trickster and Glider may repeat. A lone rat cannot be a Puppeteer or Magician. Extra rats remain ordinary if no enabled role can repeat. The lobby shows a preview for the current group. Final assignments happen at the start.
 
-**Apply balance (8 values)** on the **Versus Roles** page only appears if one of those eight values differs. It restores Glider drain and descent, all three Medium values, both Echo values and Warden’s robot chef duration. It preserves the other 30 synced values.
+**Apply balance (8 values)** on the **Versus Roles** page only appears if one of those eight values differs. It restores Glider drain and descent, all three Medium values, both Echo values and Warden’s robot chef duration. It preserves the other 54 synced values.
 
-Each round syncs 38 skill settings. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
+Each round syncs 62 skill settings. Set **Rat Roles → Brawler → Presses to escape** to an even number from 2 to 30. The default is 10 presses, or 5 tugs.
 
 The host also sets **Chef Styles → Warden → Time to alert (s)**. It defaults to 0.6 seconds. Adjust it in 0.1-second steps between 0.2 and 2.0 seconds for the next round.
 
 Under **Rat Roles → Trickster**, **Decoy duration** and **Sprint boost** each default to 3 seconds. Under **Chef Styles → Hunter**, **Hunt duration** defaults to 20 seconds, **Trail speed** to 25% and **Drain per rat** to 15%.
+
+### 24 new skill settings in v31
+
+The host can adjust these defaults for the next round. Installing the full package preserves existing settings.
+
+| Role or style | Defaults |
+| --- | --- |
+| Wisp | Visibility at rest is 10%. Full visibility starts at 1.5 m/s. |
+| Phantom | Fading out and reappearing take 1.5 s each. Fading out causes no slowdown. Full invisibility grants a 30% boost. Reappearing slows you by up to 65%, followed by a 1 s burst that peaks at +50%. Cooldown is 8 s. |
+| Gunslinger | A duel lasts 10 s with 3 shots. Losing stuns the chef for 3 s. |
+| Exiler | The challenge lasts up to 30 s. Each mistake costs 20% Fullness. |
+| Shepherd | A successful Mole ping opens a 3 s swap window. Each 10% Fullness worth of food reduces the Mole’s ping cooldown by 1 s. Walking toward a ping boosts acceleration by 25%. |
+| Echo | Listen for 1.5 s. The second strike is available for 6 s, gives 0.4 s warning, roots rats for 0.6 s and adds 5 s to cooldown. |
+| Hunter | Readings repeat at 3 s intervals. Each marker lasts 1.5 s. |
+| Warden | The robot chef patrols at 1.6 m/s and chases at 2.8 m/s. |
 
 Use the task book and the regular to-do list for task progress. The lower-left area shows ongoing effects. A short warning appears when a Hunt first increases your own costs. While held or sprinting without spending stamina, you see only the extra Fullness drain.
 
@@ -209,12 +227,12 @@ Most skills use **Taunt** (F or D-pad Right). Follow on-screen prompts for custo
   - A wall or ledge can block individual decoys. Only the ones that lose their path vanish. The chef can grab only the real rat. You keep your own view and cannot swap places with a decoy.
   - Once the skill starts, you gain 35% more sprint acceleration for 3 seconds while empty-handed and with stamina left. Sprinting still costs stamina. Cooldown is 30 seconds.
 - **Brawler** — While free, tap **Taunt** for 4 seconds of sprinting without spending stamina. Save it if you might need to escape. During a single grab, 10 valid presses by default let you break free and trigger the same burst. Both actions share a 45-second cooldown. After escaping, you have 0.5 seconds of protection. The chef can still move but cannot grab for 1.25 seconds. The chef is immune to another Brawler escape for 10 seconds.
-- **Puppeteer** — With empty hands, disguise yourself as a nearby teammate or corpse. A living teammate can be carrying an item. They drop it where they stood when the disguise takes effect. The chef grabs them instead. A live teammate can only watch and talk until the disguise ends.
+- **Puppeteer** — With empty hands, disguise yourself as a nearby teammate or corpse. A living teammate can be carrying an item. They drop it where they stood when the disguise takes effect. The chef grabs them instead. A live teammate can only watch and talk until the disguise ends. With no eligible target, the original **Taunt** prompt stays at the lower right. The disguise prompt no longer keeps replacing it.
 - **Scout** — **Vigilance** works automatically while you’re free. When the chef sees you, a faint glow on the edge of your screen tells you which way to look. A glow at the top means the chef is ahead. A glow at the bottom means the chef is behind you. It gives no distance and costs no reserve. The glow fades when the chef turns away or a wall blocks the view. A fully invisible Phantom won’t trigger it.
   - Tap **Taunt** to see the chef through walls, even while the Phantom is invisible, and mark the nearest revealed, unfinished goal. Tap again to stop. You start with 4 seconds of reserve. Each scan costs at least 1.5 seconds. With 1.5 seconds left you can scan again immediately.
   - Refill starts 12 seconds after you last stopped, at 1 second of reserve every 6 seconds. Two half-second scans leave 1 second in reserve, so you can scan again after 15 seconds. If you used it all, wait 21 seconds.
 - **Glider** — With empty hands, walk into a wall to climb and tap **Jump** to push off. Hold **Jump** while falling to glide. Look down to dive, look up or pull back to climb, and hold **Sprint** for speed. Dive to recover from a stall. Release **Jump** to fold your wings.
-- **Wisp** — Slow down to fade in the chef’s view. Check **Visibility** at the lower left. It settles at 10% when still and reaches 100% at 1.5 m/s. Stand still on the ground and hold **Sprint** (Left Shift or RT) to spend stamina and reach 0%. Releasing Sprint, moving or running out of stamina restores speed-based visibility. Carried items stay visible. Footsteps, detection and grabs still work.
+- **Wisp** — Slow down to fade. All teammates and the chef see the same visibility level. Check **Visibility** at the lower left. It settles at 10% when still and reaches 100% at 1.5 m/s. Stand still on the ground and hold **Sprint** (Left Shift or RT) to spend stamina and reach 0%. Releasing Sprint, moving or running out of stamina restores speed-based visibility. Carried items stay visible. Footsteps, detection and grabs still work.
   - Opening the cage, waking a teammate and treating injuries reveal you gradually as the rescue bar fills. Other timed actions such as eating or pushing a bottle reveal you immediately. When the action ends, you can fade again.
   - Fading stops while held, caged, stunned, dead, used as a Puppeteer disguise, in a container, in a pipe or in a duel. You can still struggle when conscious and held.
 - **Wildcard** — Switch skills every 30 seconds. Wisp can appear if enabled and no one started as one. Some turns have no skill. Switching skills or reviving preserves cooldowns and remaining reserves.
@@ -243,8 +261,8 @@ All seven chef styles start on in a fresh configuration. At the start, the chef 
 - **Warden** — Tap **Sprint** with empty hands to send out a robot chef for 10 seconds by default. It patrols and chases free rats it sees up to 10 m ahead. It cannot grab them. Both chefs make footstep and heartbeat sounds. Picking up an item or grabbing a rat leaves the robot on patrol.
   - **As a rat**, watch for the warning and countdown. Break line of sight to reset the timer. If the same rat stays in sight for the full delay (0.6 seconds by default), the robot’s eyes turn red until it disappears. It alerts the Warden once, marking only the robot’s position.
   - **To return**, empty your hands and tap **Sprint** again while the robot is active. It stops and shakes for 0.8 seconds by default. Picking something up during this time or a blocked landing spot cancels the return. You can grab a rat as soon as you land. Earlier inputs do not queue a grab.
-- **Phantom** — Tap **Sprint** with empty hands to fade out over 1.2 seconds. Tap **Sprint** or **Use** to reappear over 1.8 seconds. Two bell sounds mark your location as you fade out and three as you return. They add no camera shake. Footsteps, heartbeat and chase music sound normally during both transitions. Only full invisibility silences them. An active Scout can still see you.
-  - Walking and crouch-walking acceleration drops to 20% during both transitions and rises to 130% while fully invisible. Once visible, press **Use** again to grab. The fixed 8-second cooldown starts when you finish reappearing.
+- **Phantom** — Tap **Sprint** with empty hands to fade out over 1.5 seconds. Tap **Sprint** or **Use** to reappear over 1.5 seconds. Two bell sounds mark your location as you fade out and three as you return. They add no camera shake. Footsteps, heartbeat and chase music sound normally during both transitions. Only full invisibility silences them. An active Scout can still see you.
+  - You keep your normal pace while fading out and gain a 30% boost when fully invisible. As you reappear, you slow to a minimum of 35% of normal (a 65% reduction). Once fully visible, you get a 1-second burst that peaks at +50%. Press **Use** again to grab. The cooldown starts when you finish reappearing. It defaults to 8 seconds and can be set from 0 to 90 seconds under **Chef Styles → Phantom**.
 - **Shepherd** — While holding a conscious rat, tap **Sprint** to release it and recruit it as your **Mole**. Every recruitment requires another connected rat who can act freely outside the cage. Only one Mole can serve at a time.
   - **Swap with your Mole.** You see your Mole outlined when in sight. If a ping finds at least one free rat, you can see the Mole through walls for up to 3 seconds. Tap **Sprint** with empty hands during that window to swap places with the Mole once. Both participants need safe destinations. The Mole can carry an item and drops it at their original location only if the swap succeeds.
   - **Follow a ping.** With empty hands, face an active ping and move toward it on the ground. Walking and crouch-walking acceleration increase by 25%. The marker stays where the rat was seen and lasts 1.5 seconds by default. Multiple markers do not stack. The boost ends if you stop, move sideways, back up, leave the ground, pick something up or let the marker expire.
@@ -270,21 +288,21 @@ For example, four caged rats show as four, but the added cost stays at 45%. A sp
 
 Both players leave a still, translucent image where they stood. Others can pass through the images but cannot interact with them. The rat drops its carried item at that spot. Everyone else keeps playing in the restaurant. In the duel room both players keep control of their characters. Neither can use role abilities.
 
-- **Chef** — Press **Fire** (left mouse button or Y/△ by default). You have **10 seconds and 3 shots**. Watch the timer and ammo counter. These shots never use your regular bullets. Unused duel shots expire.
-- **Rat** — You move faster. Jump, change direction at a fork or use cover to dodge all three shots or run out the clock.
+- **Chef** — Press **Fire** (left mouse button or Y/△ by default). By default you have **10 seconds and 3 shots**. Watch the timer and ammo counter. These shots never use your regular bullets. Unused duel shots expire.
+- **Rat** — You move faster. Jump, change direction at a fork or use cover to dodge all shots or run out the clock.
 
 A hit, even on the last shot, sends both players back alive to their original spots. The chef earns **one regular bullet**. It goes straight into the gun if held, with no magazine cap. With empty hands you get the bullet in hand. If you're holding something else, it lands at your feet. A duel hit grants no kill or kill achievement.
 
-If all three shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned for 3 seconds**. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
+If all shots miss or time runs out, both players return immediately. The chef **drops the gun and is stunned** for 3 seconds by default. The gun keeps its regular bullets. The chef earns no extra bullet. A disconnect, a change of body or loss of the gun cancels the duel. No bullet or stun is applied, and the cooldown keeps running.
 
 ### Exiler
 
-With empty hands, aim at a free rat player and tap **Sprint** (Left Shift or RT). Missing costs no cooldown. The chef keeps playing in the restaurant. Each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
+With empty hands, aim at a free rat player and tap **Sprint** (Left Shift or RT). Missing costs no cooldown. The chef keeps playing in the restaurant. By default, each banishment gives the rat up to **30 seconds** in one of two equally likely challenges.
 
 - **Gap Jump** — Press **Jump** (Space by default) to pass between the two ropes. Each collision counts as a mistake.
 - **Direction Challenge** — Use your movement controls, releasing between inputs. In **Memory**, watch the sequence and repeat it after it disappears. In **Tempo**, follow each direction as it appears. Wrong inputs and missed beats count as mistakes.
 
-You return after clearing the challenge, running out of time or making **three mistakes**. A timeout in Direction Challenge adds one mistake. Gap Jump only counts rope collisions. On return, each mistake costs **20% Fullness**, up to 60%, even if you finish.
+You return after clearing the challenge, running out of time or making **three mistakes**. A timeout in Direction Challenge adds one mistake. Gap Jump only counts rope collisions. With default settings, each mistake costs **20% Fullness**, up to 60%, even if you finish.
 
 ### Chef Utilities
 
@@ -331,7 +349,7 @@ To test a drawing, save the export as `Layouts/Practice.room` in the practice co
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.30 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.31 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears on layouts 7–10 and the random layout option. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.

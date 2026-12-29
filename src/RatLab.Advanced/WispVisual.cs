@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace RatLab.Advanced;
 
-/// <summary>只替换厨师眼中的鼠身和帽子。显隐、表情、动作、手中物都由原版控制。</summary>
+/// <summary>各端只替换幽影鼠的鼠身和帽子。显隐、表情、动作、手中物都由原版控制。</summary>
 internal static class WispVisual
 {
     private static readonly List<(Renderer Mesh, Material[] Original, Material[] Fade, ShadowCastingMode Shadow)> Parts = new();
@@ -14,25 +14,21 @@ internal static class WispVisual
     private static Material _skin;
     private static bool _faded;
 
-    internal static void Apply(ChefController chef, in Frame state)
+    internal static void Apply(in Frame state)
     {
-        // 鼠本人只看 HUD，不能因没有厨师视角就每帧清掉自己的渐变。
-        if (state.Job == Job.Wisp)
-            return;
-#if RATLAB_PRACTICE
-        Show(chef, Wisp.Target(chef, state));
+        if (state.WispActorPlusOne == 0)
+            Reset();
+        else
+            Show(null, Wisp.Target(state));
     }
 
-    // 单机练习预览时，厨师只提供原生透明材质，镜头和移动仍属于本鼠。
+    // 练习预览可直接提供场上的厨师。其他视角只在创建透明材质副本时取一次。
     internal static void Show(ChefController chef, RatController rat)
     {
-        if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef || !chef.FlashlightLightOff)
-#else
-        var rat = Wisp.Target(chef, state);
-        if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef.FlashlightLightOff)
-#endif
+        if (!rat || !rat.AllVisuals || !rat.RatAnimation)
         {
-            Reset();
+            // 第一人称沿用原版隐藏，只交回网格，保留本人提示使用的渐变和读条。
+            Release();
             return;
         }
         var hat = rat.HatHolder ? rat.HatHolder.HatRenderers : null;
@@ -48,6 +44,10 @@ internal static class WispVisual
         }
         if (!_rat)
         {
+            if (!chef)
+                chef = Stealth.CurrentChef(GameManager.instance);
+            if (!chef || !chef.FlashlightLightOff)
+                return;
             _rat = rat;
             _hat = hat;
             _skin = skin;

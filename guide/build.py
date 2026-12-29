@@ -85,6 +85,11 @@ def settings_index():
             for var, (field, label) in sliders.items():
                 if re.search(rf'\b{var}\b', body):
                     add("Match", field, role_page, text[page], name, text[label])
+    # Echo's second strike has its own page, separate from the first strike's three sliders.
+    follow = skills.split("_follow = new[]", 1)[1].split("};", 1)[0]
+    for field, label in bindings.findall(follow):
+        add("Skills", field, role_page, text["page.chefs"], roles["style.listen"],
+            text["page.listen-follow"], text[label])
     common = skills.split("_cooldowns = new[]", 1)[1]
     for key, label in bindings.findall(common):
         add("Skills", key, role_page, text["page.common"], text[label] + (" · 基础冷却" if key.startswith("Chef") else ""))

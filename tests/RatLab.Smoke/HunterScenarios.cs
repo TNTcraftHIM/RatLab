@@ -40,7 +40,7 @@ internal static partial class Scenarios
         Draw();
         var active = Snapshot(free);
         Require(Last(Chef).Wait == 26 && Last(Chef).HuntUntil == start + 20 && Last(Chef).HuntTier == 4 &&
-            UiProbe.TrailSeconds == 5.5f && active[228] == 4 &&
+            UiProbe.TrailSeconds == 5.5f && active[252] == 4 &&
             rats.All(rat => Last(rat).HuntTier == 4 && Last(rat).HuntUntil == start + 20),
             "the twenty-second hunt reports four actual prisoners to both sides with the capped trail window");
         // No native Update ran here. Only the extra fraction of the normal .25 / 10 hunger expense is present.
@@ -115,6 +115,7 @@ internal static partial class Scenarios
         CheckRemoteHunt();
         CheckHuntExceptions();
         CheckHuntReports();
+        CheckHuntReportSettings();
         CheckGuestAnalysis();
     }
 
@@ -279,6 +280,61 @@ internal static partial class Scenarios
             "the last report still tracks the original body on the original deadline");
     }
 
+    private static void CheckHuntReportSettings()
+    {
+        foreach (bool overlapping in new[] { true, false })
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(4, 0);
+            OpenWithSkills(() => StartRound(Time.time + 1, OpeningDrill, ChefStyle.Hunter),
+                (nameof(Tuning.HuntIntervalTenths), overlapping ? 10 : 50),
+                (nameof(Tuning.HuntMarkerTenths), overlapping ? 30 : 5));
+            PressShift();
+            int reports = UiProbe.HuntMarks.Count;
+            float start = Time.time;
+            void At(float elapsed)
+            {
+                Tick(start + elapsed);
+                Draw();
+            }
+            AnalyzePrint(Runner);
+            var first = UiProbe.HuntMarker;
+            Require(first && UiProbe.HuntMarks.Last().Until == start + (overlapping ? 3 : .5),
+                "the first analysis marker uses the opening duration");
+            var second = Runner.CharacterController.transform.position = new Vector3(7, 1, 4);
+            if (overlapping)
+            {
+                At(.9375f);
+                Require(UiProbe.HuntMarker == first, "a long marker stays in place until the next sample");
+                At(1);
+                var replacement = UiProbe.HuntMarker;
+                Require(replacement && replacement != first && UiProbe.HuntMarks.Last().Point == second &&
+                    UiProbe.HuntMarks.Last().Until == start + 4, "the next hit replaces a marker that still has time left");
+                Runner.TeleporterFadeProgress = 1;
+                At(2);
+                Runner.TeleporterFadeProgress = 0;
+                At(3.9375f);
+                Require(UiProbe.HuntMarker == replacement && UiProbe.HuntMarks.Count == reports + 2,
+                    "a missed third sample leaves the previous hit visible for its original duration");
+                At(4);
+                Require(!UiProbe.HuntMarker, "a missed sample cannot extend the earlier marker");
+            }
+            else
+            {
+                At(.5f);
+                Require(!UiProbe.HuntMarker, "a half-second marker expires at the configured boundary");
+                At(4.9375f);
+                Require(UiProbe.HuntMarks.Count == reports + 1, "the long interval delays the second sample");
+                At(5);
+                Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Last().Point == second &&
+                    UiProbe.HuntMarks.Last().Until == start + 5.5, "the second hit uses both custom timing values");
+                At(10);
+                Require(UiProbe.HuntMarker && UiProbe.HuntMarks.Count == reports + 3 &&
+                    UiProbe.HuntMarks.Last().Until == start + 10.5, "the third sample remains anchored to analysis start");
+            }
+        }
+    }
+
     private static void CheckGuestAnalysis()
     {
         EnterLobby(Time.time + 1);
@@ -416,7 +472,7 @@ internal static partial class Scenarios
             "thirty prisoners reach both peers while the remaining free rat pays the same forty-five percent");
         Runner.caged = true;
         Tick(Time.time + .125f);
-        Require(Last(Runner).HuntTier == 31 && Snapshot(Chef)[228] == 31,
+        Require(Last(Runner).HuntTier == 31 && Snapshot(Chef)[252] == 31,
             "the host counts and serializes all thirty-one living prisoners");
     }
 }

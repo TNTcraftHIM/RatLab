@@ -17,6 +17,7 @@ host.breath	屏息	Hold breath
 host.carry	大房抱鼠加速	Carry speed boost
 page.rats	老鼠职业	Rat Roles
 page.chefs	厨师流派	Chef Styles
+page.listen-follow	再次敲锅	Second strike
 page.common	厨师通用	Chef Utilities
 page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
@@ -47,21 +48,23 @@ job.glider	空手下落时按住跳跃展翼，松开收翼。平视滑翔，冲
 job.glider.wall	空手朝墙走可爬墙，爬升时按跳跃蹬开。	Move into a wall empty-handed to climb. Press Jump to kick off.
 job.wildcard	定期换一项技能，也可能抽到空档。换招保留各自的冷却和储备。	Draw a new skill at intervals, sometimes a blank. Each skill keeps its cooldown and charge.
 job.wisp	减速变淡，站定可见度 {0}%，达到 {1} 米/秒时恢复到 100%。站定按住冲刺键消耗体力，可见度降至 0%，松开或体力耗尽后恢复。	Visibility drops to {0}% at rest and reaches 100% at {1} m/s. Hold Sprint while still to reach 0% until you release it or run out of stamina.
-job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Cage rescues and healing reveal you gradually. Other timed actions, capture and caging reveal you at once. Items stay visible. Flashlights don't reveal you. Sound and detection are unchanged.
+job.wisp.still	站定后完全隐身，移动越快越明显。达到 {0:0.#} 米/秒时完全显形。	Stand still to turn invisible. Moving faster reveals you. You become fully visible at {0:0.#} m/s.
+job.wisp.note	开笼、治疗时随进度显形。其他读条、被抱或入笼立即显形。叼物仍可见，手电不会让你显形，脚步声和探测照旧。	Rescues and healing reveal you gradually. Other timed actions, capture or caging reveal you at once. Items stay visible. Flashlights have no effect. Sound and scans still work.
 job.medium	空手离体后，飞回原身旁归位，或靠近鼠尸借尸。超时原身死亡。	Leave your body empty-handed. Return to it or possess a corpse before time runs out.
 job.shaman	在笼外落雷让厨师松手。厨师空手时也会进入冷却。	Call lightning outside the cage to force a drop. Cooldown applies even if the chef holds nothing.
 job.magician	随机与队友换位，叼着东西、被抓或入笼时也能用。成功才扣饱食度，双方叼的东西各留原地。	Swap with a random ally even when carrying an item, held or caged. Only a successful swap costs Fullness and leaves both items behind.
-chef.listen	空手敲锅。预警时鼠可以走，随后监听 1.5 秒。听见脚步就标记，监听结束后 6 秒内再敲可定身。	Strike the pot empty-handed. Rats can move during the warning. Listen for 1.5s, then strike again within 6s to root the rats you heard.
+chef.listen	空手敲锅。预警时鼠可以走，随后监听 {0:0.#} 秒。听见脚步就标记，监听结束后可再敲一次定身。	Strike the pot empty-handed. Rats can move during the warning. Listen for {0:0.#}s and mark any rats you hear. Strike again to root them.
+chef.listen-follow	监听结束后 {0} 秒内空手再敲一次，预警结束时定住刚才听见的鼠。	Strike again with empty hands within {0}s after listening. When the warning ends, rats you heard are rooted.
 chef.scarecrow	空手放出机器厨师。它会巡逻、追鼠，不能抓鼠。持续看见同一只鼠就报警一次。	Deploy a robot chef empty-handed. It patrols and chases but can't grab. It alerts you once if the same rat stays in sight.
 chef.return	你和它都有脚步声和心跳声。空手再按技能折返到它身边，读条结束就能抓鼠。	Rats hear both sets of footsteps and heartbeats up close. Use your skill again empty-handed to return. Grab when you land.
-chef.cloak	空手隐身，再按技能或交互键显形。完全显形后才能抓鼠，冷却 {0} 秒。	Vanish empty-handed. Use the skill or interact to reappear. Grab after fading in. Cooldown is {0}s.
-chef.shepherd	抱住清醒鼠才能策反。内鬼标到鼠后 {0} 秒内可空手与它换位。换位后，内鬼叼的东西留在原地。	Hold an awake rat to recruit it. Swap empty-handed within {0}s of a successful ping. The mole leaves its item behind.
-chef.mole-food	内鬼每吃下相当于 {0}% 饱食度的食物，报点冷却减 1 秒。	Every {0}% Fullness worth of food cuts the mole’s current ping cooldown by 1s.
-chef.hunter	空手追猎，循迹加速。靠近脚印按交互键分析，立即标出那只鼠的位置，3 秒和 6 秒后各再报一次。	Hunt empty-handed. Follow tracks to speed up. Press Use near a track to ping the rat now, in 3s and in 6s.
-chef.hunter.analysis	每次追猎只能分析一只鼠。标记不跟着鼠移动，追猎结束就停止报点。	Analyze one rat per hunt. Pings stay in place and stop when the hunt ends.
-chef.gunslinger	持枪瞄准真人鼠决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得一发普通子弹。打空或超时，回场掉枪并眩晕 {2} 秒，枪内余弹保留。	Aim at a rat player, even with an empty gun. {1} shots in {0}s. Hit for +1 bullet. Miss all or time out and you drop the gun with its ammo, stunned for {2}s.
+chef.cloak	空手按技能，{1:0.#} 秒后隐身。再按技能或交互键，{2:0.#} 秒后显形。完全显形后才能抓鼠，冷却 {0} 秒。	Fade out empty-handed in {1:0.#}s. Use the skill or interact to fade in over {2:0.#}s. Once visible, you can grab again and the {0}s cooldown begins.
+chef.cloak-move	渐隐不减速。完全显形后加速 {0:0.#} 秒，峰值 {1}%。	Fading out never slows you. Once visible, gain a {0:0.#}s speed boost that peaks at {1}%.
+chef.shepherd	抱住清醒鼠可策反成内鬼鼠。内鬼报点命中后 {0:0.#} 秒内可空手与它换位。它叼的东西留在原地。	Hold an awake rat to recruit a mole. Swap empty-handed within {0:0.#}s of a successful ping. The mole leaves its item behind.
+chef.mole-food	内鬼鼠每吃下相当于 {0}% 饱食度的食物，报点冷却减 1 秒。报点标记时长与回声者的听声标记相同。	Every {0}% Fullness worth of food cuts the mole’s current ping cooldown by 1s. Pings last as long as Echo marks.
+chef.hunter	空手追猎，循迹加速。靠近脚印按交互键，每次追猎只分析一只鼠。立即报点，之后每隔 {0:0.#} 秒再报一次，共至多三次。标记不移动，追猎结束就停止报点。	Hunt empty-handed. Tracks boost speed. Press Use by a track to ping one rat per hunt, now and every {0:0.#}s. Up to 3 fixed pings before the hunt ends.
+chef.gunslinger	持枪瞄准真人鼠决斗，空枪也行。{0} 秒内有 {1} 发决斗弹，命中得一发普通子弹。打空或超时，回场掉枪并眩晕 {2} 秒，枪内余弹保留。	Aim at a rat player, even with an empty gun. Duel shots · {1} in {0}s. Hit for +1 bullet. Miss all or time out and you drop the gun with its ammo, stunned for {2}s.
 chef.exile	空手瞄准能自由行动的真人鼠，按冲刺键放逐一只。随机抽到跳缝或方向挑战（记单或跟按），限时 {0} 秒。	With empty hands, aim at a free rat player and tap Sprint. One rat gets Gap Jump or a Direction Challenge (Memory or Tempo) at random for up to {0}s.
-chef.exile-return	碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 20% 饱食度，通关不补。	A rope hit, wrong key, missed beat or Direction Challenge timeout counts once. The third mistake sends the rat back. Each costs 20% Fullness on return, with no refill for winning.
+chef.exile-return	碰绳、按错或漏拍各算一次失误，第三次回场。方向挑战超时再计一次。回场时每次失误扣 {0}% 饱食度，通关不补。	Rope hits, wrong keys, missed beats and Direction Challenge timeouts all count. Three mistakes end the trial. Lose {0}% Fullness per mistake on return, even if you win.
 chef.carry	开局 6、8、12 只鼠起，抱鼠时分别加速 15%、25%、35%。	Carry speed rises by 15%, 25% or 35% at 6, 8 or 12 starting rats.
 chef.breath	空手趴下 {0:0.#} 秒后隐藏心跳。	Go prone with empty hands for {0:0.#}s to hide your heartbeat.
 chef.cage	空手对准关好的空笼，长按交互键换笼位。	Aim at a closed, empty cage with empty hands and hold Use to move it.
@@ -117,13 +120,35 @@ skill.thunder-cd	落雷冷却（秒）	Lightning cooldown (s)
 skill.swap-cd	换位冷却（秒）	Swap cooldown (s)
 skill.swap-cost	换位消耗饱食度（%）	Swap cost (% Fullness)
 skill.rotation	换招间隔（秒）	Skill rotation (s)
+skill.wisp-opacity	站定可见度（%）	Visibility at rest (%)
+skill.wisp-full	完全显形速度（米/秒）	Full visibility at (m/s)
 skill.chef-cd	1～7 只鼠（秒）	1–7 rats (s)
 skill.chef-mid-cd	8～11 只鼠（秒）	8–11 rats (s)
 skill.chef-large-cd	12 只鼠起（秒）	12+ rats (s)
 skill.scarecrow	机器厨师时长（秒）	Robot chef duration (s)
+skill.patrol-speed	巡逻速度（米/秒）	Patrol speed (m/s)
+skill.patrol-chase	追鼠速度（米/秒）	Chase speed (m/s)
 skill.recall-windup	折返读条（秒）	Return windup (s)
 skill.warning	敲锅预警（秒）	Echo warning (s)
+skill.listen-scan	监听时长（秒）	Listening time (s)
 skill.echo	听声标记时长（秒）	Echo mark time (s)
+skill.listen-follow	再次敲锅时限（秒）	Second strike window (s)
+skill.listen-cast	第二次预警（秒）	Second warning (s)
+skill.listen-root	定身时长（秒）	Root duration (s)
+skill.listen-extra-cd	再敲追加冷却（秒）	Extra cooldown (s)
+skill.cloak-cd	隐身冷却（秒）	Cloak cooldown (s)
+skill.cloak-enter	渐隐时长（秒）	Fade-out time (s)
+skill.cloak-exit	渐显时长（秒）	Fade-in time (s)
+skill.cloak-slow	渐显减速（%）	Fade-in slowdown (%)
+skill.cloak-speed	完全隐身加速（%）	Cloaked speed bonus (%)
+skill.mole-swap	内鬼换位时限（秒）	Mole swap window (s)
+skill.mole-food	减 1 秒需饱食度（%）	Food per 1s saved (%)
+skill.mole-boost	空手朝内鬼标记加速（%）	Speed to ping, hands free (%)
+skill.duel-time	决斗时限（秒）	Duel time limit (s)
+skill.duel-shots	决斗弹数（发）	Duel shots
+skill.duel-stun	落败眩晕（秒）	Stun on loss (s)
+skill.exile-time	放逐时限（秒）	Exile time limit (s)
+skill.exile-cost	每次失误扣饱食度（%）	Fullness per mistake (%)
 skill.breath	屏息时长（秒）	Hold breath time (s)
 skill.breath-cd	屏息冷却（秒）	Breath cooldown (s)
 skill.cage-cd	搬笼冷却（秒）	Cage move cooldown (s)
@@ -131,6 +156,8 @@ skill.hunt-note	每关一只鼠，循迹再快 5%，最多算 {0} 只。其余�
 skill.hunt-time	追猎时长（秒）	Hunt duration (s)
 skill.hunt-speed	循迹加速（%）	Trail speed (%)
 skill.hunt-pressure	每只笼鼠加耗（%）	Drain per rat (%)
+skill.hunt-interval	分析报点间隔（秒）	Ping interval (s)
+skill.hunt-marker	单次标记时长（秒）	Ping duration (s)
 skill.chef-note	回声者、守望者、追猎者、枪手、放逐者和内鬼报点按开局鼠数计算基础冷却。	Echo, Warden, Hunter, Gunslinger, Exiler and mole pings use the starting rat count for cooldowns.
 skill.rebalance	应用本版平衡（8 项）	Apply balance (8 values)
-skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、回声者 2 项和机器厨师时长。	Restore only glide drain and descent, the 3 Medium values, both Echo values and robot chef duration.
+skill.rebalance-scope	仅恢复飞鼠滑翔耗体与下降速度、通灵师 3 项、敲锅预警、听声标记时长和机器厨师时长。	Restore only glide drain and descent, the 3 Medium values, Echo warning and mark time, and robot chef duration.

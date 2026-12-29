@@ -6,7 +6,7 @@ namespace RatLab.Advanced;
 /// <summary>本次报点只允许当时的两具身体交换一次。落点取房主收到请求时的位置。</summary>
 internal static class ShepherdSwap
 {
-    internal const int Seconds = 3;
+    internal static float Seconds => Tuning.Current.MoleSwapTenths / 10f;
     private static ChefController _chef;
     private static RatController _rat;
     private static ulong _chefId, _chefOwner, _ratId;

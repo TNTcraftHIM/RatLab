@@ -148,6 +148,7 @@ internal static partial class Scenarios
         CheckListenSwitch();
         CheckFollowLimits();
         CheckListenMarkerSettings();
+        CheckListenSettings();
         CheckRootedSkills();
     }
 
@@ -401,6 +402,63 @@ internal static partial class Scenarios
             Require(Last(Chef).Wait == 0 && Last(Chef).Cooldown == 30 && Last(Chef).Cue == Cue.None &&
                 Last(Fighter).Cue == Cue.None, "a new round clears the prior root, second marker and extended cooldown");
         }
+    }
+
+    private static void CheckListenSettings()
+    {
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        float start = Time.time + 1;
+        OpenWithSkills(() => StartListenRound(start, new Job[4]),
+            (nameof(Tuning.ChefCd), 5), (nameof(Tuning.ListenScanTenths), 40), (nameof(Tuning.ListenFollow), 1),
+            (nameof(Tuning.ListenCastTenths), 20), (nameof(Tuning.ListenRootTenths), 30), (nameof(Tuning.ListenExtraCd), 0));
+        Runner.SyncedVelocity.Value = new Vector3(2);
+        Request(4, 0);
+        Tick(start + .5f);
+        Require(Last(Chef).Cue == Cue.Listening && Last(Chef).CueUntil == start + 4.5 &&
+            Last(Runner).Cue == Cue.Detected && Last(Runner).CueUntil == start + 5.5,
+            "a four-second scan leaves a one-second follow-up window");
+        Tick(start + 4.5f);
+        Request(4, 0);
+        Require(Last(Chef).Cue == Cue.FollowWindup && Last(Chef).CueUntil == start + 6.5 && Last(Chef).Cooldown == 5,
+            "a two-second second warning can outlast the base cooldown without an extra charge");
+        Tick(start + 6.5f);
+        Require(Last(Runner).Cue == Cue.Rooted && Last(Runner).CueUntil == start + 9.5 && Last(Chef).Wait == 3,
+            "the remaining wait protects the whole three-second root even with a short primary cooldown");
+        int sent = Bus.Sent.Count;
+        Request(4, 0);
+        Require(Bus.Sent.Count == sent, "an immediate new strike cannot erase the active root");
+        Tick(start + 9.4375f);
+        Request(4, 0);
+        Require(Last(Runner).Cue == Cue.Rooted && Last(Chef).Wait == .0625f,
+            "a new first strike still waits after the second marker disappears");
+        Tick(start + 9.5f);
+        Request(4, 0);
+        Require(Last(Chef).Cue == Cue.Windup && Last(Chef).Wait == 5 && Last(Runner).Cue == Cue.Windup,
+            "the chef can start a new five-second cycle at the exact root deadline");
+
+        EnterLobby(Time.time + 1);
+        SeatPlayers(4, 4);
+        start = Time.time + 1;
+        OpenWithSkills(() => StartListenRound(start, new Job[4]),
+            (nameof(Tuning.ListenScanTenths), 5), (nameof(Tuning.ListenFollow), 15),
+            (nameof(Tuning.ListenCastTenths), 2), (nameof(Tuning.ListenRootTenths), 1), (nameof(Tuning.ListenExtraCd), 30));
+        Runner.SyncedVelocity.Value = new Vector3(2);
+        Request(4, 0);
+        Tick(start + .5f);
+        Tick(start + 1);
+        Require(Last(Chef).Cue == Cue.Heard && Last(Chef).CueUntil == start + 16,
+            "a half-second scan can preserve the original target for fifteen seconds");
+        Tick(start + 15.875f);
+        Request(4, 0);
+        Tick(start + 16.0625f);
+        Require(Last(Chef).Cue == Cue.FollowWindup && Last(Chef).Cooldown == 60 &&
+            Almost((float)(Last(Chef).CueUntil - start), 16.075f),
+            "the shortest second warning and longest surcharge both apply to a late follow-up");
+        Tick(start + 16.125f);
+        Require(Last(Chef).Wait == 43.875f && Last(Runner).Cue == Cue.Rooted &&
+            Almost((float)(Last(Runner).CueUntil - Time.time), .1f),
+            "the short root starts at actual impact and the cooldown remains anchored to the first input");
     }
 
     private static void CheckRootedSkills()

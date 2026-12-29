@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v30";
+    internal const string Channel = "ratlab.advanced.v31";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -282,7 +282,7 @@ internal static class Session
         reader.ReadValueSafe(out Frame frame);
         if (frame.Phase == Phase.Off)
         {
-            if (_epoch != 0 && frame.Features == TaskFeatures.None && frame.Duel.Empty && frame.Exile.Empty)
+            if (_epoch != 0 && ValidOff(frame))
                 EndMatch();
             return;
         }
@@ -294,6 +294,9 @@ internal static class Session
             Open(epoch, frame.Phase, frame.Features);
         LocalView.Receive(frame);
     }
+
+    private static bool ValidOff(in Frame frame) => frame.Features == TaskFeatures.None &&
+        frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty;
 
     private static bool ValidMatch(in Frame frame, ulong recipient) =>
         (frame.Features & ~TaskFeatures.All) == 0 && Seating.Valid(frame.Layout) &&
@@ -314,7 +317,8 @@ internal static class Session
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
         frame.Job is >= Job.None and <= Job.Mole or Job.Wisp &&
-        (frame.WispActorPlusOne == 0 || (frame.Job == Job.Chef && frame.WispActorPlusOne - 1 != frame.Actor)) &&
+        // 全员看到同一只幽影鼠。有目标时，仅本人帧会指向自己的身体。
+        (frame.WispActorPlusOne == 0 || (frame.WispActorPlusOne - 1 == frame.Actor) == (frame.Job == Job.Wisp)) &&
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&
         (frame.Job != Job.Mole || (frame.MoleOwnerPlusOne != 0 && frame.MoleOwnerPlusOne - 1 == recipient)) &&
         frame.Energy is >= 0 and < float.PositiveInfinity &&
@@ -331,7 +335,8 @@ internal static class Session
 
     private static bool ValidDuel(in Frame frame)
     {
-        if (!frame.Duel.Valid || (frame.Style == ChefStyle.Gunslinger && frame.Job != Job.Chef))
+        // 首帧通过校验后才会安装本局参数，不能用接收端旧的弹数上限。
+        if (!frame.Duel.ValidFor(frame.Tuning.DuelShots) || (frame.Style == ChefStyle.Gunslinger && frame.Job != Job.Chef))
             return false;
         // 取消时身体可能已经更换，仍须把双方送回，清理临时场景。
         if (frame.Duel.Phase != DuelPhase.Active)
@@ -375,7 +380,31 @@ internal static class Session
         tuning.FighterTugs is >= Tuning.FighterTugsMin and <= Tuning.FighterTugsMax && tuning.FighterTugs % 2 == 0 &&
         tuning.HuntSeconds is >= Tuning.HuntSecondsMin and <= Tuning.HuntSecondsMax &&
         tuning.HuntSpeed is >= Tuning.HuntSpeedMin and <= Tuning.HuntSpeedMax &&
-        tuning.HuntPressure is >= Tuning.HuntPressureMin and <= Tuning.HuntPressureMax;
+        tuning.HuntPressure is >= Tuning.HuntPressureMin and <= Tuning.HuntPressureMax &&
+        tuning.CloakCd is >= Tuning.CloakCdMin and <= Tuning.CloakCdMax &&
+        tuning.CloakEnterTenths is >= Tuning.CloakEnterTenthsMin and <= Tuning.CloakEnterTenthsMax &&
+        tuning.CloakExitTenths is >= Tuning.CloakExitTenthsMin and <= Tuning.CloakExitTenthsMax &&
+        tuning.CloakSlow is >= Tuning.CloakSlowMin and <= Tuning.CloakSlowMax &&
+        tuning.CloakSpeed is >= Tuning.CloakSpeedMin and <= Tuning.CloakSpeedMax &&
+        tuning.DuelSeconds is >= Tuning.DuelSecondsMin and <= Tuning.DuelSecondsMax &&
+        tuning.DuelShots is >= Tuning.DuelShotsMin and <= Tuning.DuelShotsMax &&
+        tuning.DuelStunTenths is >= Tuning.DuelStunTenthsMin and <= Tuning.DuelStunTenthsMax &&
+        tuning.ExileSeconds is >= Tuning.ExileSecondsMin and <= Tuning.ExileSecondsMax &&
+        tuning.ExileMissCost is >= Tuning.ExileMissCostMin and <= Tuning.ExileMissCostMax &&
+        tuning.WispOpacity is >= Tuning.WispOpacityMin and <= Tuning.WispOpacityMax &&
+        tuning.WispFullTenths is >= Tuning.WispFullTenthsMin and <= Tuning.WispFullTenthsMax &&
+        tuning.MoleSwapTenths is >= Tuning.MoleSwapTenthsMin and <= Tuning.MoleSwapTenthsMax &&
+        tuning.MoleFood is >= Tuning.MoleFoodMin and <= Tuning.MoleFoodMax &&
+        tuning.MoleBoost is >= Tuning.MoleBoostMin and <= Tuning.MoleBoostMax &&
+        tuning.ListenScanTenths is >= Tuning.ListenScanTenthsMin and <= Tuning.ListenScanTenthsMax &&
+        tuning.ListenFollow is >= Tuning.ListenFollowMin and <= Tuning.ListenFollowMax &&
+        tuning.ListenCastTenths is >= Tuning.ListenCastTenthsMin and <= Tuning.ListenCastTenthsMax &&
+        tuning.ListenRootTenths is >= Tuning.ListenRootTenthsMin and <= Tuning.ListenRootTenthsMax &&
+        tuning.ListenExtraCd is >= Tuning.ListenExtraCdMin and <= Tuning.ListenExtraCdMax &&
+        tuning.HuntIntervalTenths is >= Tuning.HuntIntervalTenthsMin and <= Tuning.HuntIntervalTenthsMax &&
+        tuning.HuntMarkerTenths is >= Tuning.HuntMarkerTenthsMin and <= Tuning.HuntMarkerTenthsMax &&
+        tuning.PatrolSpeedTenths is >= Tuning.PatrolSpeedTenthsMin and <= Tuning.PatrolSpeedTenthsMax &&
+        tuning.PatrolChaseTenths is >= Tuning.PatrolChaseTenthsMin and <= Tuning.PatrolChaseTenthsMax;
 
     private static bool ValidTime(double time) => time >= 0 && time < double.PositiveInfinity;
 
@@ -424,8 +453,7 @@ internal static class Session
     public static void Send(ulong to, Frame value)
     {
         if (Epoch == 0 || !_host || !_network.ConnectedClients.ContainsKey(to) ||
-            (value.Phase == Phase.Off ? value.Features != TaskFeatures.None || !value.Duel.Empty || !value.Exile.Empty :
-                value.Phase != _phase || !ValidMatch(value, to)))
+            (value.Phase == Phase.Off ? !ValidOff(value) : value.Phase != _phase || !ValidMatch(value, to)))
             return;
         if (value.Phase != Phase.Off)
             value.Features = _features;

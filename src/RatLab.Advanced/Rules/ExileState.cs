@@ -8,8 +8,8 @@ internal enum ExileKind : byte { None, Rope, Order }
 [StructLayout(LayoutKind.Sequential, Pack = 1)]
 internal struct ExileState
 {
-    internal const int Seconds = 30;
-    internal const float MissCost = .20f;
+    internal static int Seconds => Tuning.Current.ExileSeconds;
+    internal static float MissCost => Tuning.Current.ExileMissCost / 100f;
     public ExileKind Kind;
     public uint Seed;
     public ulong Chef, Rat;

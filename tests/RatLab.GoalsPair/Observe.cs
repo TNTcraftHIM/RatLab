@@ -34,25 +34,25 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 345 || _round is not (1 or 2 or 3))
+        if (Host || reader.Length - reader.Position != 369 || _round is not (1 or 2 or 3))
             return;
         var data = reader.ToArray();
         int pos = reader.Position;
         int phase = BitConverter.ToInt32(data, pos + 20);
         if (phase == 0)
             return;
-        if (phase != 2 || data[pos + 233] != 0 || data.Skip(pos + 234).Any(b => b != 0) ||
+        if (phase != 2 || data[pos + 257] != 0 || data.Skip(pos + 258).Any(b => b != 0) ||
             BitConverter.ToInt32(data, pos + 24) != 0 ||
             BitConverter.ToUInt64(data, pos + 72) != 0 ||
             BitConverter.ToInt32(data, pos + 100) != 5 || BitConverter.ToInt32(data, pos + 104) != 0 ||
-            BitConverter.ToSingle(data, pos + 229) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
+            BitConverter.ToSingle(data, pos + 253) != -1 || BitConverter.ToSingle(data, pos + 88) != -1)
             _wireBad++;
         uint epoch = BitConverter.ToUInt32(data, pos);
         if (_observedEpoch == 0)
             _observedEpoch = epoch;
         _latestActor = BitConverter.ToUInt64(data, pos + 4);
         _latestPacked = BitConverter.ToInt32(data, pos + 137);
-        _latestLock = BitConverter.ToDouble(data, pos + 204);
+        _latestLock = BitConverter.ToDouble(data, pos + 228);
         int oven = _latestPacked & 255, toilet = (_latestPacked >> 8) & 255, door = (_latestPacked >> 16) & 255;
         int pour = data[pos + 140];
         if (sender != NetworkManager.ServerClientId || epoch == 0 || epoch != _observedEpoch ||

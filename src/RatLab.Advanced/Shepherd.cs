@@ -8,7 +8,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class Shepherd
 {
-    internal const int MealReduction = 10; // 食物每提供 10 个饱食度百分点，报点提前 1 秒。
+    internal static int MealReduction => Tuning.Current.MoleFood; // 报点提前 1 秒所需的饱食度百分点。
     private static ulong? _owner;
     private static ulong _chef;
     private static ChefCooldown _report;

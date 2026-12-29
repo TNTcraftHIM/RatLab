@@ -11,7 +11,7 @@ function New-PairLog([string]$Role) {
     $isHost = $Role -eq 'host'
     $prefix = "[Pair17] role=$Role"
     "$prefix round=0 t=1 boot token=$token batch=True timeout=240 transport=127.0.0.1:27841"
-    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v30 payload=345 frame=341 report=32 tuning=38 plugins=$version"
+    "$prefix round=0 t=1 MVID=$moduleIds assemblyCSharp=$gameId channel=ratlab.advanced.v31 payload=369 frame=365 report=32 tuning=62 plugins=$version"
     foreach ($round in 1..3) {
         $line = "$prefix round=$round t=$round"
         $epoch = @(4294967295, 27, 108)[$round - 1]
@@ -29,7 +29,7 @@ function New-PairLog([string]$Role) {
             $traffic = "remoteActions=$(3 - $requests) frames=0 wirePhases=0"
         } else {
             $traffic = 'remoteActions=0 frames=16 wirePhases=15'
-            "$line first accepted bytes=345 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 moleOwnerPlusOne=0 trapMeters=-1 features=0"
+            "$line first accepted bytes=369 epoch=$epoch sender=0 actor=$actor job=$wire layout=3078 cloak=0 fighterTugs=12 glide=25/45 puppet=7/13/27 hunt=11/32/14 cloakTuning=8/15/15/65/30 duel=10/3/30 exile=30/20 wisp=10/15 mole=30/10/25 listen=15/6/4/6/5 huntTiming=30/15 patrol=16/28 moleOwnerPlusOne=0 trapMeters=-1 features=0"
         }
         "$line match epoch=$epoch api=$api host=$isHost local=$local actor=$actor job=$job $owners layout=3078"
         $readySent = [int](!$isHost -and $requests -eq 3)
@@ -42,7 +42,7 @@ function New-PairLog([string]$Role) {
             if ($readyReceived) { "$line RX action=0 bytes=5 epoch=$epoch sender=$guest valid=True" }
         }
         $leave = if ($round -eq 1) { 23500000 } else { 12500000 }
-        $shown = $leave + 1800000
+        $shown = $leave + 1500000
         $again = $shown + 8150000
         $shake = if ($requests) { 0 } else { 135000 }
         "$line walk phase=None created=1 shakes=1 delta=$shake expected=$shake matched=True"
@@ -50,12 +50,12 @@ function New-PairLog([string]$Role) {
         $keys = 'Entering1','Entering2','Leaving1','Leaving2','Leaving3','Entering1','Entering2'
         foreach ($i in 0..6) {
             if ($i -eq 2) {
-                "$line transition phase=Hidden cycle=1 start=10000000 duration=1220000"
+                "$line transition phase=Hidden cycle=1 start=10000000 duration=1520000"
                 "$line walk phase=Hidden created=0 shakes=0 delta=0 expected=0 matched=True"
                 "$line walk phase=Leaving created=1 shakes=1 delta=$shake expected=$shake matched=True"
             }
             if ($i -eq 5) {
-                "$line transition phase=None cycle=1 start=$leave duration=1820000"
+                "$line transition phase=None cycle=1 start=$leave duration=1530000"
                 if ($requests) { "$line recovery sample=0 age=80000 wait=7980000 cd=8000000" }
                 "$line OK early sprint rejected 0"
                 if ($requests) { "$line recovery sample=7 age=7020000 wait=1180000 cd=8000000" }
@@ -63,10 +63,10 @@ function New-PairLog([string]$Role) {
                 "$line OK no deferred sprint on recovery"
             }
             $at = @(10000000,10000000,$leave,$leave,$leave,$again,$again)[$i]
-            $elapsed = @(20000,620000,20000,620000,1220000,20000,620000)[$i]
+            $elapsed = @(20000,770000,20000,520000,1020000,20000,770000)[$i]
             "$line chime index=$($i+1) key=$($keys[$i]) start=$at elapsed=$elapsed sourceUm=10 params=True created=1 shakes=0 matched=True"
         }
-        "$line transition phase=Hidden cycle=2 start=$again duration=1210000"
+        "$line transition phase=Hidden cycle=2 start=$again duration=1510000"
         "$line reentry start=$again visible=$shown gap=8150000"
         "$line music mask=$(if ($requests) { 0 } else { 1023 }) errors=0"
         "$line evidence requests=$requests $traffic wireErrors=0 visual=$visual beats=Entering1,Entering2,Leaving1,Leaving2,Leaving3,Entering1,Entering2 created=7 shakes=0 bells=7 leaks=0 taskRings=0->0"
@@ -103,24 +103,29 @@ try {
     $completed = 'CHECKS count=148 errors=0 exit=completed'
     $failed = '[Pair17] role=one round=3 t=5 CHECKS count=149 errors=1 exit=aborted'
     Test-Rejection $logs.GuestLog $completed "$completed`n$failed" 'one missing unique successful completion'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v30' 'ratlab.advanced.v14' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v30' 'ratlab.advanced.v15' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'ratlab.advanced.v30' 'ratlab.advanced.v16' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v24' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v25' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v26' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v27' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v28' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v29' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'ratlab.advanced.v30' 'ratlab.advanced.v23' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=345 frame=341 report=32' 'payload=185 frame=181' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=345 frame=341 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=345 frame=341 report=32' 'payload=236 frame=232 report=32' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=345 frame=341 report=32' 'payload=234 frame=230 report=32' 'one wrong wire version'
-    Test-Rejection $logs.GuestLog 'payload=345 frame=341 report=32' 'payload=300 frame=296 report=32' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v31' 'ratlab.advanced.v14' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v31' 'ratlab.advanced.v15' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'ratlab.advanced.v31' 'ratlab.advanced.v16' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v24' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v25' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v26' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v27' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v28' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v29' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v30' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'ratlab.advanced.v31' 'ratlab.advanced.v23' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=185 frame=181' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=218 frame=214 report=32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=236 frame=232 report=32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=234 frame=230 report=32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=300 frame=296 report=32' 'one wrong wire version'
+    Test-Rejection $logs.GuestLog 'payload=369 frame=365 report=32' 'payload=345 frame=341 report=32' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'report=32' 'report=28' 'host wrong wire version'
-    Test-Rejection $logs.HostLog 'tuning=38' 'tuning=37' 'host wrong wire version'
-    Test-Rejection $logs.GuestLog 'tuning=38' 'tuning=39' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'tuning=62' 'tuning=38' 'host wrong wire version'
+    Test-Rejection $logs.HostLog 'tuning=62' 'tuning=61' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'tuning=62' 'tuning=63' 'one wrong wire version'
+    Test-Rejection $logs.HostLog 'tuning=62' 'tuning=37' 'host wrong wire version'
+    Test-Rejection $logs.GuestLog 'tuning=62' 'tuning=39' 'one wrong wire version'
     Test-Rejection $logs.HostLog 'readyReceived=1' 'readyReceived=2' 'invalid ready count'
     Test-Rejection $logs.GuestLog 'readySent=1' 'readySent=0' 'invalid ready count'
     Test-Rejection $logs.HostLog 'RX action=4 bytes=5' 'RX action=1 bytes=5' 'invalid incoming actions'
@@ -130,18 +135,20 @@ try {
     Test-Rejection $logs.HostLog 'RX action=0 bytes=5' 'RX action=0 bytes=8' 'invalid incoming actions'
     Test-Rejection $logs.GuestLog 'request action=4' 'request action=0' 'invalid local actions'
     Test-Rejection $logs.HostLog 'request action=0' 'request action=4' 'invalid local actions'
-    foreach ($size in 185,209,210,217,218,233,234,235,236,237,238,299,300,301,344,346) {
-        Test-Rejection $logs.GuestLog 'bytes=345 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
+    foreach ($size in 185,209,210,217,218,233,234,235,236,237,238,299,300,301,344,345,346,368,370) {
+        Test-Rejection $logs.GuestLog 'bytes=369 epoch=27 ' "bytes=$size epoch=27 " 'one round 2 expected one first frame'
     }
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3079' 'host round 2 invalid shuffled layout'
     Test-Rejection $logs.HostLog 'layout=3078' 'layout=3081' 'host round 2 invalid shuffled layout'
-    Test-Rejection $logs.GuestLog 'bytes=345 epoch=27 ' 'bytes=345 epoch=4294967295 ' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'bytes=369 epoch=27 ' 'bytes=369 epoch=4294967295 ' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'glide=25/45 puppet=7/13/27' 'glide=7/13 puppet=25/45/27' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=9/20/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'puppet=7/13/27' 'puppet=7/13/42' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=6' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'fighterTugs=12' 'fighterTugs=10' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'hunt=11/32/14' 'hunt=7/19/3' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'cloakTuning=8/15/15/65/30' 'cloakTuning=8/12/18/80/30' 'one round 2 expected one first frame'
+    Test-Rejection $logs.GuestLog 'patrol=16/28' 'patrol=28/16' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'features=0' 'features=1' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'trapMeters=-1' 'trapMeters=0' 'one round 2 expected one first frame'
     Test-Rejection $logs.GuestLog 'moleOwnerPlusOne=0' 'moleOwnerPlusOne=1' 'one round 2 expected one first frame'
@@ -159,12 +166,13 @@ try {
     Test-Rejection $logs.HostLog 'mask=1023 errors=0' 'mask=1022 errors=0' 'host round 1 wrong music window'
     Test-Rejection $logs.GuestLog 'mask=1023 errors=0' 'mask=1023 errors=1' 'one round 2 wrong music window'
     Test-Rejection $logs.HostLog 'early sprint rejected 7' 'late sprint accepted' 'host round 1 missing early sprint'
-    Test-Rejection $logs.GuestLog 'duration=1220000' 'duration=700000' 'one round 1 wrong phase duration'
-    Test-Rejection $logs.HostLog 'duration=1820000' 'duration=1050000' 'host round 1 wrong phase duration'
-    Test-Rejection $logs.HostLog 'duration=1210000' 'duration=1190000' 'host round 1 wrong phase duration'
+    Test-Rejection $logs.GuestLog 'duration=1520000' 'duration=700000' 'one round 1 wrong phase duration'
+    Test-Rejection $logs.HostLog 'duration=1530000' 'duration=1820000' 'host round 1 wrong phase duration'
+    Test-Rejection $logs.HostLog 'duration=1530000' 'duration=1050000' 'host round 1 wrong phase duration'
+    Test-Rejection $logs.HostLog 'duration=1510000' 'duration=1190000' 'host round 1 wrong phase duration'
     Test-Rejection $logs.GuestLog 'start=10000000' 'start=10001000' 'one round 1 cloak timestamps differ'
-    Test-Rejection $logs.HostLog 'elapsed=620000' 'elapsed=350000' 'host round 1 wrong step timing'
-    Test-Rejection $logs.GuestLog 'elapsed=1220000' 'elapsed=1450000' 'one round 1 wrong step timing'
+    Test-Rejection $logs.HostLog 'elapsed=770000' 'elapsed=620000' 'host round 1 wrong step timing'
+    Test-Rejection $logs.GuestLog 'elapsed=1020000' 'elapsed=820000' 'one round 1 wrong step timing'
     Test-Rejection $logs.GuestLog 'index=4 key=Leaving2' 'index=4 key=Leaving1' 'one round 1 wrong step timing'
     Test-Rejection $logs.HostLog 'sourceUm=10' 'sourceUm=20000' 'host round 1 misplaced chime'
     Test-Rejection $logs.GuestLog 'params=True' 'params=False' 'one round 1 missing native sound'
@@ -176,7 +184,7 @@ try {
     Test-Rejection $logs.GuestLog 'wait=7980000' 'wait=6200000' 'one round 1 cooldown not anchored'
     Test-Rejection $logs.HostLog 'wait=1180000' 'wait=0' 'host round 2 cooldown not anchored'
     Test-Rejection $logs.GuestLog 'gap=8150000' 'gap=0' 'one round 1 wrong re-entry deadline'
-    Test-Rejection $logs.HostLog 'visible=14300000' 'visible=12500000' 'host round 2 wrong re-entry deadline'
+    Test-Rejection $logs.HostLog 'visible=14000000' 'visible=12500000' 'host round 2 wrong re-entry deadline'
     Test-Rejection $logs.GuestLog 'ROUND END epoch=27 ' 'ROUND END epoch=99 ' 'one round 2 expected one clean end'
     Test-Rejection $logs.HostLog 'ROUND END epoch=27 ' 'ROUND END epoch=270 ' 'host round 2 expected one clean end'
     Test-Rejection $logs.GuestLog 'epoch=27 ' 'epoch=99 ' 'one round 2 epoch 99 differs from host'

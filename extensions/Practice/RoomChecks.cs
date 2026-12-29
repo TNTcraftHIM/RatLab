@@ -122,6 +122,51 @@ internal static partial class RoomChecks
 
     private static WaitForSeconds Delay(float seconds = .45f) => new(seconds);
 
+    // 按技能实际记录的服务器时刻测量，排除按键注入和截屏本身带来的延迟。
+    private static IEnumerator CheckCloakTransition(ChefController chef, CloakPhase from)
+    {
+        var target = from == CloakPhase.Entering ? CloakPhase.Hidden : CloakPhase.None;
+        var initial = Jobs.State(chef);
+        double Elapsed() => chef.NetworkManager.ServerTime.Time - initial.CloakAt;
+        float timeout = Time.unscaledTime + 3f;
+        double previous = -1;
+        while (Jobs.State(chef).Cloak == from && Time.unscaledTime < timeout)
+        {
+            previous = Elapsed();
+            yield return null;
+        }
+        double elapsed = Elapsed();
+        Check($"default cloak {from} changes at 1.5s (samples {previous:F3}, {elapsed:F3})",
+            initial.Cloak == from && previous >= 0 && previous < 1.5 && elapsed >= 1.5 - 1e-6 &&
+            Jobs.State(chef).Cloak == target && CloakRules.AtTime(from, 1.499) == from &&
+            CloakRules.AtTime(from, 1.5) == target);
+        Check($"default cloak {from} uses its own acceleration curve",
+            CloakRules.SpeedPercent(initial, initial.CloakAt + .75) == (from == CloakPhase.Entering ? 0 : -65));
+    }
+
+    // 显形后的第一帧已经允许交互。短冲沿用显形起点，不能从收到新帧时重新计时。
+    private static IEnumerator CheckCloakBurst(ChefController chef)
+    {
+        var visible = Jobs.State(chef);
+        double start = visible.CloakAt + 1.5;
+        double Now() => chef.NetworkManager.ServerTime.Time;
+        Check("visible Phantom has a one-second burst on the same body",
+            visible.Cloak == CloakPhase.None && visible.CloakActor == chef.NetworkObjectId && visible.CloakAt > 0 &&
+            CloakRules.SpeedPercent(visible, start + .5) == 50 &&
+            CloakRules.SpeedPercent(visible, start + .999) > 0 && CloakRules.SpeedPercent(visible, start + 1) == 0);
+        float timeout = Time.unscaledTime + 2f;
+        while (Now() < start + .4 && Time.unscaledTime < timeout)
+            yield return null;
+        var peak = Jobs.State(chef);
+        Check("visible Phantom reaches 50 percent extra acceleration while cooling down",
+            peak.Cloak == CloakPhase.None && peak.Wait > 0 && CloakRules.SpeedPercent(peak, Now()) == 50);
+        while (Now() < start + 1 && Time.unscaledTime < timeout)
+            yield return null;
+        var after = Jobs.State(chef);
+        Check("burst ends without clearing the remaining cooldown",
+            after.Cloak == CloakPhase.None && after.Wait > 0 && CloakRules.SpeedPercent(after, Now()) == 0);
+    }
+
     private static void CheckScoutTarget(RatController rat, GameScreen screen)
     {
         var game = GameManager.instance;

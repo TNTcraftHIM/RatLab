@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using BepInEx.Configuration;
 using RatLab.Advanced;
 using RatLab.API;
@@ -82,61 +83,88 @@ internal static partial class Scenarios
         }
     }
 
-    private static readonly Preset[] Presets =
-    {
-        new("欺诈师", nameof(Tuning.TricksterCd), "skill.decoy-cd", 30, 5, 120),
-        new("欺诈师", nameof(Tuning.SixDecoyTenths), "skill.decoy", 30, 5, 100, 10),
-        new("欺诈师", nameof(Tuning.SixDecoyBoostSeconds), "skill.boost", 3, 1, 10),
-        new("欺诈师", nameof(Tuning.Acceleration), "skill.acceleration", 35, 5, 100),
-        new("格斗家", nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
-        new("格斗家", nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),
-        new("格斗家", nameof(Tuning.FighterTugs), "skill.escape", 10, 2, 30),
-        new("傀儡师", nameof(Tuning.PuppetCost), "skill.mask-cost", 5, 1, 30),
-        new("傀儡师", nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
-        new("傀儡师", nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
-        new("侦察员", nameof(Tuning.Scout), "skill.scan", 4, 2, 15),
-        new("侦察员", nameof(Tuning.ScoutRest), "skill.scan-rest", 12, 1, 60),
-        new("侦察员", nameof(Tuning.ScoutRecharge), "skill.scan-refill", 6, 1, 20),
-        new("飞鼠", nameof(Tuning.GlideCost), "skill.glide-cost", 18, 5, 100),
-        new("飞鼠", nameof(Tuning.GlideDescentTenths), "skill.glide-drop", 6, 3, 30, 10),
-        new("飞鼠", nameof(Tuning.GlideSpeed), "skill.glide-speed", 25, 0, 100),
-        new("飞鼠", nameof(Tuning.GlideSprint), "skill.glide-sprint", 45, 0, 100),
-        new("飞鼠", nameof(Tuning.WallCost), "skill.kick-cost", 25, 10, 60),
-        new("百变鼠", nameof(Tuning.RotationSeconds), "skill.rotation", 30, 10, 90),
-        new("通灵师", nameof(Tuning.Spirit), "skill.spirit", 16, 4, 30),
-        new("通灵师", nameof(Tuning.SpiritRest), "skill.spirit-rest", 10, 1, 60),
-        new("通灵师", nameof(Tuning.SpiritRecharge), "skill.spirit-refill", 3, 1, 20),
-        new("萨满", nameof(Tuning.ThunderCd), "skill.thunder-cd", 90, 10, 180),
-        new("魔术师", nameof(Tuning.SwapCd), "skill.swap-cd", 20, 5, 120),
-        new("魔术师", nameof(Tuning.SwapCost), "skill.swap-cost", 15, 0, 60),
-        new("回声者", nameof(Tuning.WarningTenths), "skill.warning", 18, 3, 30, 10),
-        new("回声者", nameof(Tuning.EchoTenths), "skill.echo", 15, 5, 100, 10),
-        new("守望者", nameof(Tuning.Scarecrow), "skill.scarecrow", 10, 1, 20),
-        new("守望者", "WatchTenths", "chef.watch", 6, 2, 20, 10),
-        new("守望者", nameof(Tuning.RecallWindupTenths), "skill.recall-windup", 8, 3, 30, 10),
-        new("追猎者", nameof(Tuning.HuntSeconds), "skill.hunt-time", 20, 2, 20),
-        new("追猎者", nameof(Tuning.HuntSpeed), "skill.hunt-speed", 25, 5, 60),
-        new("追猎者", nameof(Tuning.HuntPressure), "skill.hunt-pressure", 15, 0, 20),
-        new("厨师通用", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
-        new("厨师通用", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
-        new("厨师通用", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
-        new("厨师通用", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
-        new("厨师通用", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
-        new("厨师通用", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
-    };
+    private static readonly Preset[] Presets = SkillPresets();
 
-    private static readonly (string Page, string Key)[] RatPages =
+    private static Preset[] SkillPresets()
     {
-        ("欺诈师", "Trickster"), ("格斗家", "Fighter"), ("傀儡师", "Puppeteer"),
-        ("侦察员", "Scout"), ("飞鼠", "Glider"), ("百变鼠", "Wildcard"), ("幽影鼠", "Wisp"),
-        ("通灵师", "Medium"), ("萨满", "Shaman"), ("魔术师", "Magician")
-    };
+        var options = new List<Preset>
+        {
+            new(nameof(Job.Trickster), nameof(Tuning.TricksterCd), "skill.decoy-cd", 30, 5, 120),
+            new(nameof(Job.Trickster), nameof(Tuning.SixDecoyTenths), "skill.decoy", 30, 5, 100, 10),
+            new(nameof(Job.Trickster), nameof(Tuning.SixDecoyBoostSeconds), "skill.boost", 3, 1, 10),
+            new(nameof(Job.Trickster), nameof(Tuning.Acceleration), "skill.acceleration", 35, 5, 100),
+            new(nameof(Job.Fighter), nameof(Tuning.FighterCd), "skill.fighter-cd", 45, 5, 120),
+            new(nameof(Job.Fighter), nameof(Tuning.Stamina), "skill.stamina", 4, 1, 15),
+            new(nameof(Job.Fighter), nameof(Tuning.FighterTugs), "skill.escape", 10, 2, 30),
+            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCost), "skill.mask-cost", 5, 1, 30),
+            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetDrainTenths), "skill.mask-drain", 10, 1, 50, 10),
+            new(nameof(Job.Puppeteer), nameof(Tuning.PuppetCd), "skill.puppet-cd", 20, 5, 120),
+            new(nameof(Job.Scout), nameof(Tuning.Scout), "skill.scan", 4, 2, 15),
+            new(nameof(Job.Scout), nameof(Tuning.ScoutRest), "skill.scan-rest", 12, 1, 60),
+            new(nameof(Job.Scout), nameof(Tuning.ScoutRecharge), "skill.scan-refill", 6, 1, 20),
+            new(nameof(Job.Glider), nameof(Tuning.GlideCost), "skill.glide-cost", 18, 5, 100),
+            new(nameof(Job.Glider), nameof(Tuning.GlideDescentTenths), "skill.glide-drop", 6, 3, 30, 10),
+            new(nameof(Job.Glider), nameof(Tuning.GlideSpeed), "skill.glide-speed", 25, 0, 100),
+            new(nameof(Job.Glider), nameof(Tuning.GlideSprint), "skill.glide-sprint", 45, 0, 100),
+            new(nameof(Job.Glider), nameof(Tuning.WallCost), "skill.kick-cost", 25, 10, 60),
+            new(nameof(Job.Wildcard), nameof(Tuning.RotationSeconds), "skill.rotation", 30, 10, 90),
+            new(nameof(Job.Medium), nameof(Tuning.Spirit), "skill.spirit", 16, 4, 30),
+            new(nameof(Job.Medium), nameof(Tuning.SpiritRest), "skill.spirit-rest", 10, 1, 60),
+            new(nameof(Job.Medium), nameof(Tuning.SpiritRecharge), "skill.spirit-refill", 3, 1, 20),
+            new(nameof(Job.Shaman), nameof(Tuning.ThunderCd), "skill.thunder-cd", 90, 10, 180),
+            new(nameof(Job.Magician), nameof(Tuning.SwapCd), "skill.swap-cd", 20, 5, 120),
+            new(nameof(Job.Magician), nameof(Tuning.SwapCost), "skill.swap-cost", 15, 0, 60),
+            new(nameof(ChefStyle.Listen), nameof(Tuning.WarningTenths), "skill.warning", 18, 3, 30, 10),
+            new(nameof(ChefStyle.Listen), nameof(Tuning.EchoTenths), "skill.echo", 15, 5, 100, 10),
+            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.Scarecrow), "skill.scarecrow", 10, 1, 20),
+            new(nameof(ChefStyle.Scarecrow), "WatchTenths", "chef.watch", 6, 2, 20, 10),
+            new(nameof(ChefStyle.Scarecrow), nameof(Tuning.RecallWindupTenths), "skill.recall-windup", 8, 3, 30, 10),
+            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSeconds), "skill.hunt-time", 20, 2, 20),
+            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntSpeed), "skill.hunt-speed", 25, 5, 60),
+            new(nameof(ChefStyle.Hunter), nameof(Tuning.HuntPressure), "skill.hunt-pressure", 15, 0, 20),
+            new("page.common", nameof(Tuning.ChefCd), "skill.chef-cd", 30, 5, 120),
+            new("page.common", nameof(Tuning.ChefMidCd), "skill.chef-mid-cd", 26, 5, 120),
+            new("page.common", nameof(Tuning.ChefLargeCd), "skill.chef-large-cd", 22, 5, 120),
+            new("page.common", nameof(Tuning.BreathSeconds), "skill.breath", 5, 1, 15),
+            new("page.common", nameof(Tuning.BreathCd), "skill.breath-cd", 20, 5, 120),
+            new("page.common", nameof(Tuning.CageCd), "skill.cage-cd", 60, 5, 180)
+        };
 
-    private static readonly (string Page, string Key)[] ChefPages =
+        // The new fields share the same range constants as the rules. Pair their wire
+        // order with the expected captions, independently of the display order.
+        var byOffset = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public)
+            .ToDictionary(f => Marshal.OffsetOf<Tuning>(f.Name).ToInt32());
+        int offset = 38;
+        void Page(string owner, params string[] captions)
+        {
+            foreach (string caption in captions)
+            {
+                var field = byOffset[offset++];
+                int Limit(string suffix) => (byte)typeof(Tuning).GetField(field.Name + suffix,
+                    BindingFlags.NonPublic | BindingFlags.Static).GetRawConstantValue();
+                options.Add(new Preset(owner, field.Name, "skill." + caption, (byte)field.GetValue(Tuning.Defaults),
+                    Limit("Min"), Limit("Max"), field.Name.EndsWith("Tenths", StringComparison.Ordinal) ? 10 : 1));
+            }
+        }
+        Page(nameof(ChefStyle.Cloak), "cloak-cd", "cloak-enter", "cloak-exit", "cloak-slow", "cloak-speed");
+        Page(nameof(ChefStyle.Gunslinger), "duel-time", "duel-shots", "duel-stun");
+        Page(nameof(ChefStyle.Exile), "exile-time", "exile-cost");
+        Page(nameof(Job.Wisp), "wisp-opacity", "wisp-full");
+        Page(nameof(ChefStyle.Shepherd), "mole-swap", "mole-food", "mole-boost");
+        Page(nameof(ChefStyle.Listen), "listen-scan");
+        Page("page.listen-follow", "listen-follow", "listen-cast", "listen-root", "listen-extra-cd");
+        Page(nameof(ChefStyle.Hunter), "hunt-interval", "hunt-marker");
+        Page(nameof(ChefStyle.Scarecrow), "patrol-speed", "patrol-chase");
+        return options.ToArray();
+    }
+
+    private static (string Page, string Key)[] RolePages(bool rats)
     {
-        ("回声者", "Listen"), ("守望者", "Scarecrow"), ("隐行者", "Cloak"),
-        ("牧羊人", "Shepherd"), ("追猎者", "Hunter"), ("枪手", "Gunslinger"), ("放逐者", "Exile")
-    };
+        var names = new TextTable(_advanced.GetType(), "roles");
+        var keys = rats ? JobDraw.Roles.Select(job => job.ToString()) : JobDraw.Styles.Select(style => style.ToString());
+        string prefix = rats ? "job." : "style.";
+        return keys.Select(key => (names[prefix + key.ToLowerInvariant()], key)).ToArray();
+    }
 
     private static void CheckBalancePreset(TextTable text)
     {
@@ -164,40 +192,61 @@ internal static partial class Scenarios
         HostTimer("WatchTenths").Value = 6;
     }
 
+    // Feed the edited values back through the same reader used on plugin startup.
+    // The smoke fixture models the saved BepInEx entries in memory.
+    private static void CheckSavedSkills()
+    {
+        var file = new ConfigFile();
+        foreach (var p in Presets)
+            file.Saved[(p.HostOnly ? "Match" : "Skills", p.Key)] = p.Entry.Value;
+        var type = _advanced.GetType().Assembly.GetType("RatLab.Advanced.HostOptions", throwOnError: true);
+        var reopened = Activator.CreateInstance(type, file);
+        var skills = type.GetProperty("Skills");
+        var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
+        foreach (var p in Presets)
+        {
+            var entry = (ConfigEntry<int>)file.Items[(p.HostOnly ? "Match" : "Skills", p.Key)];
+            Require(entry.Value == p.Edited && entry.DefaultValue == p.Initial,
+                $"{p.Key} reopens with its edit and retains the factory reset value");
+            // Editing one entry at a time catches swapped bindings with identical defaults.
+            entry.Value = p.Initial;
+            var values = skills.GetValue(reopened);
+            Require(fields.All(field => (byte)field.GetValue(values) ==
+                ((ConfigEntry<int>)file.Items[("Skills", field.Name)]).Value) &&
+                (int)type.GetProperty("WatchTenths").GetValue(reopened) ==
+                ((ConfigEntry<int>)file.Items[("Match", "WatchTenths")]).Value,
+                $"resetting {p.Key} after reloading changes only the corresponding snapshot value");
+        }
+    }
+
     private static void CheckSkillPages()
     {
         var text = new TextTable(_advanced.GetType(), "settings");
         var fields = typeof(Tuning).GetFields(BindingFlags.Instance | BindingFlags.Public);
-        Require(Presets.Length == 39 && Presets.Select(p => p.Key).Distinct().Count() == 39 &&
-            Presets.Count(p => p.HostOnly) == 1 && fields.Length == 38 &&
+        Require(Presets.Length == fields.Length + 1 && Presets.Select(p => p.Key).Distinct().Count() == Presets.Length &&
+            Presets.Count(p => p.HostOnly) == 1 &&
             fields.All(f => Presets.Any(p => !p.HostOnly && p.Key == f.Name && p.Initial == (byte)f.GetValue(Tuning.Defaults))) &&
-            Presets.All(p => p.Entry.Value == p.Initial), "the matrix covers the 38 wire values and one host-only setting once each");
+            Presets.All(p => p.Entry.Value == p.Initial && p.Entry.DefaultValue == p.Initial),
+            "each tuning field and the host-only alert threshold have one panel control with the expected default");
         OpenRolesPage();
         CheckBalancePreset(text);
         var seen = new HashSet<string>();
         void Page(string title)
         {
             var controls = Presets.Where(p => p.Page == title).ToArray();
-            Require(UiProbe.Steps.Count == controls.Length && UiProbe.Scales.Count == controls.Length &&
+            Require(controls.Length > 0 && UiProbe.Steps.Count == controls.Length && UiProbe.Scales.Count == controls.Length &&
                 controls.All(p => UiProbe.Steps.ContainsKey(text[p.Caption]) && UiProbe.Scales[text[p.Caption]] == p.Scale) &&
-                !UiProbe.Steps.ContainsKey("挣脱按键次数") && !UiProbe.Steps.ContainsKey("落地禁抓"),
-                $"{title} shows only its own numeric controls in the right units");
-            if (controls.Length == 0)
-            {
-                Require(title is "隐行者" or "牧羊人" or "幽影鼠" or "枪手" or "放逐者" &&
-                    !Draw("恢复本页默认") && UiProbe.Notes.Count >= 2,
-                    $"{title} offers an explanation without a meaningless reset");
-                if (title == "枪手")
-                    Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
-                        UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
-                        "the Chinese description states the duel limits, gun drop and three-second stun");
-                if (title == "放逐者")
-                    Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
-                        UiProbe.Notes.Contains(text["chef.exile-return"]) && text["chef.exile-return"].Contains("20%") &&
-                        UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
-                        "the Chinese Exiler detail names both courses and the shared deadline");
-                return;
-            }
+                UiProbe.Notes.Count > 1 && !UiProbe.Steps.ContainsKey("挣脱按键次数") && !UiProbe.Steps.ContainsKey("落地禁抓"),
+                $"{title} has a description and its own numeric controls in the right units");
+            if (title == nameof(ChefStyle.Gunslinger))
+                Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
+                    UiProbe.Notes.Any(note => note.Contains("10") && note.Contains("3 发") && note.Contains("掉枪并眩晕 3 秒")),
+                    "the Chinese description states the duel limits, gun drop and three-second stun");
+            if (title == nameof(ChefStyle.Exile))
+                Require(UiProbe.Notes.Contains(text.Format("chef.exile", 30)) &&
+                    UiProbe.Notes.Contains(text.Format("chef.exile-return", 20)) &&
+                    UiProbe.Notes.Any(note => note.Contains("30") && note.Contains("跳缝") && note.Contains("方向挑战")),
+                    "the Chinese Exiler detail names both courses and the shared deadline");
             foreach (var preset in controls)
             {
                 string name = text[preset.Caption];
@@ -240,22 +289,28 @@ internal static partial class Scenarios
                 if (toggle.Value)
                     Require(Draw(title) && !toggle.Value, $"disable {title} before editing");
                 OpenFeature(title);
-                Page(title);
+                if (key == nameof(ChefStyle.Listen))
+                {
+                    OpenPage(text["page.listen-follow"]);
+                    Page("page.listen-follow");
+                    BackToPage(title);
+                }
+                Page(key);
                 BackToPage(parent);
                 Require(!toggle.Value && !UiProbe.Toggles[title] && (!original || Draw(title) && toggle.Value),
                     $"{title} edits do not enable the role and its quick switch restores the original state");
             }
             BackToPage("职业对抗");
         }
-        Group("老鼠职业", "Rats", RatPages);
-        Group("厨师流派", "Chef", ChefPages);
+        Group("老鼠职业", "Rats", RolePages(rats: true));
+        Group("厨师流派", "Chef", RolePages(rats: false));
         OpenPage("厨师通用");
         Require(Draw("屏息") && !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] &&
             Draw("大房抱鼠加速") && !UiProbe.Toggles["大房抱鼠加速"], "all chef utilities can be disabled before editing");
-        Page("厨师通用");
-        Require(seen.Count == 39 && Presets.All(p => p.Entry.Value == p.Edited) &&
+        Page("page.common");
+        Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Edited) &&
             UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
-            "all 39 presets retain independent edits after the utility-only reset");
+            "all role, style and utility presets retain independent edits after the utility-only reset");
         BackToPage("职业对抗");
         BackToPage("职业与任务");
         OpenFeature("原版任务增强");
@@ -274,6 +329,7 @@ internal static partial class Scenarios
         BackToPage("职业与任务");
         BackToRules();
 
+        CheckSavedSkills();
         // Compare actual snapshots, not just the config dictionary. Perturb every
         // field so a missing binding cannot hide behind its opening default.
         object edited = Tuning.Defaults;
@@ -281,12 +337,19 @@ internal static partial class Scenarios
             field.SetValue(edited, (byte)Presets.Single(p => p.Key == field.Name).Edited);
         StartRound(487.25f);
         Require(Last(Chef).Tuning.Equals(edited) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(edited)),
-            "all 38 edits survive lobby navigation and reach every player's opening frame");
+            "all skill edits survive lobby navigation and reach every player's opening frame");
         foreach (var preset in Presets)
             preset.Entry.Value = preset.Initial;
         Require(Presets.Where(p => p.HostOnly).All(p =>
             (int)_advanced.GetType().GetProperty(p.Key, BindingFlags.NonPublic | BindingFlags.Static).GetValue(null) == p.Edited),
             "the host captured the alert time before the in-match config edit");
+        Tick(487.375f);
+        Require(Last(Chef).Tuning.Equals(edited) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(edited)),
+            "restoring the preset in a running match leaves the active tuning unchanged");
         EnterLobby(487.5f);
+        StartRound(487.75f);
+        Require(Last(Chef).Tuning.Equals(Tuning.Defaults) && Game.RatControllers.All(rat => Last(rat).Tuning.Equals(Tuning.Defaults)),
+            "the restored defaults reach the host and all rats on the next draw");
+        EnterLobby(487.875f);
     }
 }

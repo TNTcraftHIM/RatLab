@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using RatLab.Advanced;
 using UnityEngine;
 
@@ -149,6 +150,66 @@ internal static partial class Scenarios
         CheckPuppetRaces();
         CheckPuppetCosts();
         CheckPuppetCleanup();
+        CheckPuppetTarget();
+    }
+
+    private static void CheckPuppetTarget()
+    {
+        var target = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Puppet", throwOnError: true)
+            .GetMethod("HasTarget", BindingFlags.Static | BindingFlags.NonPublic);
+        bool Available() => (bool)target.Invoke(null, new object[] { Runner });
+
+        EnterLobby(Time.time + 1);
+        SeatPlayers(2, 2);
+        StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter }, ChefStyle.Listen);
+        Fighter.CharacterController.transform.position = new Vector3(.751f);
+        Require(!Available(), "a teammate just outside reach cannot enable disguise");
+        Runner.TauntServerRpc();
+        Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1,
+            "a taunt with no target costs nothing");
+        Fighter.CharacterController.transform.position = new Vector3(.75f);
+        Require(Available(), "a live teammate on the exact reach boundary enables disguise");
+        Physics.Wall = true;
+        Require(!Available(), "a wall immediately hides an otherwise eligible target");
+        Physics.Wall = false;
+        Fighter.RatStateVar.Value = RatController.RatState.Dead;
+        Require(!Available(), "a dying teammate still in control is unavailable");
+        Fighter.ControllingClientIdVar.Value = 999;
+        Require(Available(), "the parked corpse can be worn");
+        Fighter.RatStateVar.Value = RatController.RatState.Normal;
+        Fighter.ControllingClientIdVar.Value = Fighter.OwnerClientId;
+
+        var door = new CageDoorInteractable();
+        var previous = UiProbe.Interactables;
+        UiProbe.Interactables = new Interactable[] { door };
+        foreach (var busy in new[] { Runner, Fighter })
+        {
+            door.StartInteract(busy);
+            door.LateUpdate();
+            Tick(Time.time + .125f);
+            Require(!Available(), "a native timer on either body prevents the disguise prompt");
+            Runner.TauntServerRpc();
+            Require(door.IsTimingVar.Value && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0,
+                "a taunt cannot interrupt the ongoing interaction or start cooldown");
+            door.StopInteract(busy);
+            Require(Available(), "stopping the native timer restores the target");
+        }
+        UiProbe.Interactables = previous;
+        Runner.Grab(Chef);
+        Tick(Time.time + .125f);
+        Require(!Available(), "being held suppresses the target even with a free teammate nearby");
+        Runner.TauntServerRpc();
+        Require(Last(Runner).Struggle == 1 && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0,
+            "a held puppeteer struggles without attempting a disguise");
+        Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
+        Tick(Time.time + .125f);
+        Runner.TauntServerRpc();
+        Require(!Available() && Last(Runner).PuppetShell == Fighter.NetworkObjectId,
+            "a paired puppeteer has only the release action");
+        Tick(Time.time + .125f);
+        Runner.TauntServerRpc();
+        Require(Available() && Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 19.875f,
+            "after release the reachable target and remaining cooldown are independent");
     }
 
     private static void CheckPuppetCapture()

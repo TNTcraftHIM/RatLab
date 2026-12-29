@@ -98,18 +98,19 @@ public sealed partial class TrioProbe
         if (n == FrameBytes)
         {
             _frames++;
-            _badPacket |= I(20) is not (0 or 1) || data[p + 233] != 0 || data.Skip(p + 234).Any(b => b != 0);
+            _badPacket |= I(20) is not (0 or 1) || data[p + 257] != 0 || data.Skip(p + 258).Any(b => b != 0);
             if (I(20) == 1)
             {
-                byte level = data[p + 228];
+                byte level = data[p + 252];
                 int job = I(24), progress = I(108);
                 bool ready = job == 3 && F(28) == 0 && F(32) == 0;
-                _badPacket |= level > 1 || F(229) != -1 || I(137) != 0 || F(96) != 0 ||
+                _badPacket |= level > 1 || F(253) != -1 || I(137) != 0 || F(96) != 0 ||
                     (job is not (0 or 3) && !(GuestCooks && job == 4 && I(100) == 4)) ||
                     progress < 0 || progress >= (ready ? FighterPresses : job == 4 ? 1 : 2) ||
                     data[p + 153] != 45 || data[p + 154] != 4 || data[p + 155] != FighterPresses ||
-                    data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15;
-                if (level == 1 && BitConverter.ToDouble(data, p + 220) > 0)
+                    data[p + 184] != 20 || data[p + 185] != 25 || data[p + 186] != 15 ||
+                    data[p + 207] != 30 || data[p + 208] != 15;
+                if (level == 1 && BitConverter.ToDouble(data, p + 244) > 0)
                     _tierFrames++;
             }
             return;
@@ -440,7 +441,7 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v30 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v31 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&

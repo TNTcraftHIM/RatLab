@@ -35,15 +35,9 @@ internal static class CloakSound
             _played = 0;
         }
 
-        // 重复帧不重播，迟到的帧只响当前一拍，避免一次补响多声。
         double elapsed = chef.NetworkManager.ServerTime.Time - frame.CloakAt;
-        if (elapsed < 0 || CloakRules.AtTime(frame.Cloak, elapsed) != frame.Cloak)
+        if (!CloakRules.TakeBeat(frame.Cloak, elapsed, ref _played))
             return;
-        // 与阶段切换使用相同的浮点余量，避免整拍到达时多等一帧。
-        int beat = 1 + (int)((elapsed + 1e-6) / CloakRules.Beat);
-        if (beat <= _played)
-            return;
-        _played = beat;
         // 只借用普通铃声。定位播放沿用原版距离衰减和遮挡，不触发任务、警报或震动。
         var bell = Object.FindAnyObjectByType<BellInteractable>(FindObjectsInactive.Include);
         if (bell && !bell.BellSound.IsNull)

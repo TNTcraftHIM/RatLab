@@ -1,0 +1,121 @@
+using System;
+using System.Runtime.InteropServices;
+using RatLab.Advanced;
+using Xunit;
+
+namespace RatLab.Tests.Transport;
+
+public partial class SessionTests
+{
+    // 含局次的偏移，依协议独立列出两个闭区间端点。
+    [Theory]
+    [InlineData(187, 0, 90)]
+    [InlineData(188, 4, 40)]
+    [InlineData(189, 6, 50)]
+    [InlineData(190, 0, 95)]
+    [InlineData(191, 0, 100)]
+    [InlineData(192, 5, 30)]
+    [InlineData(193, 1, 6)]
+    [InlineData(194, 5, 100)]
+    [InlineData(195, 25, 60)]
+    [InlineData(196, 0, 33)]
+    [InlineData(197, 0, 60)]
+    [InlineData(198, 5, 40)]
+    [InlineData(199, 10, 100)]
+    [InlineData(200, 1, 50)]
+    [InlineData(201, 0, 80)]
+    [InlineData(202, 5, 40)]
+    [InlineData(203, 1, 15)]
+    [InlineData(204, 2, 20)]
+    [InlineData(205, 1, 30)]
+    [InlineData(206, 0, 30)]
+    [InlineData(207, 10, 50)]
+    [InlineData(208, 5, 30)]
+    [InlineData(209, 5, 30)]
+    [InlineData(210, 10, 50)]
+    public void BothEndpointsRejectOutOfRangeSettingsBeforeAndAfterTheFirstFrame(int offset, int min, int max)
+    {
+        uint epoch = StartHostRound();
+        byte[] wire = Encode(epoch, Match);
+        Frame At(int value)
+        {
+            wire[offset] = checked((byte)value);
+            return MemoryMarshal.Read<Frame>(wire.AsSpan(sizeof(uint)));
+        }
+        Frame[] invalid = [At(min == 0 ? byte.MaxValue : min - 1), At(max + 1)];
+        Frame[] valid = [At(min), At(max)];
+        foreach (var frame in invalid)
+        {
+            Session.Send(0, frame);
+            Session.Send(7, frame);
+        }
+        Assert.Empty(LocalView.Received);
+        Assert.Empty(Bus.Sent);
+        foreach (var frame in valid)
+            Session.Send(7, frame);
+        Assert.Equal(2, Bus.Sent.Count);
+        ReconnectAsClient();
+        foreach (var frame in invalid)
+            Bus.Inject(0, Encode(epoch, frame));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(Tuning.Defaults, Tuning.Current);
+        foreach (var packet in Bus.Sent)
+            Bus.Inject(0, packet.Bytes);
+        foreach (var frame in invalid)
+            Bus.Inject(0, Encode(epoch, frame));
+        Assert.Equal(valid, LocalView.Received);
+        Assert.Equal(valid[1].Tuning, Tuning.Current);
+    }
+
+    [Theory]
+    [InlineData(1, 6)]
+    [InlineData(6, 1)]
+    public void DuelFramesUseTheirOwnShotLimitAndRequestsUseTheAcceptedLimit(byte previous, byte shots)
+    {
+        uint epoch = StartHostRound();
+        var live = Match with
+        {
+            Actor = Arena.Chef,
+            Job = Job.Chef,
+            Style = ChefStyle.Gunslinger,
+            Tuning = Tuning.Defaults with { DuelShots = shots },
+            Duel = Arena with { Ammo = shots }
+        };
+        byte excess = (byte)(shots + 1);
+        var invalid = live with { Duel = Arena with { Ammo = excess } };
+        var shot = Aim with { Target = Arena.Gun, Shot = shots, Until = Arena.Until };
+        var tooMany = shot with { Shot = excess };
+        Tuning.Current.DuelShots = previous;
+        Session.Send(7, invalid);
+        Session.Send(0, invalid);
+        Session.Send(7, live);
+        Session.Send(0, live);
+        byte[] wire = Assert.Single(Bus.Sent).Bytes;
+        Assert.Equal(live, Assert.Single(LocalView.Received));
+        Assert.Equal(shots, wire[193]);
+        Assert.Equal(shots, wire[323]);
+        Session.RequestDuel(tooMany);
+        Bus.Inject(7, Encode(epoch, tooMany));
+        Session.RequestDuel(shot);
+        Bus.Inject(7, Encode(epoch, shot));
+        Assert.Equal(new[] { (0ul, shot), (7ul, shot) }, Plugin.DuelRequests);
+
+        Bus.Sent.Clear();
+        LocalView.Received.Clear();
+        ReconnectAsClient();
+        Tuning.Current.DuelShots = previous;
+        Bus.Inject(0, Encode(epoch, invalid));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(previous, Tuning.Current.DuelShots);
+        Bus.Inject(0, wire);
+        Bus.Inject(0, Encode(epoch, invalid));
+        Assert.Equal(live, Assert.Single(LocalView.Received));
+        Assert.Equal(shots, Tuning.Current.DuelShots);
+        Session.RequestDuel(tooMany);
+        Session.RequestDuel(shot);
+        Assert.Equal(Encode(epoch, shot), Assert.Single(Bus.Sent).Bytes);
+        Bus.Inject(0, Encode(epoch, default(Frame)));
+        Assert.Equal(0u, Session.Epoch);
+        Assert.Equal(Tuning.Defaults, Tuning.Current);
+    }
+}

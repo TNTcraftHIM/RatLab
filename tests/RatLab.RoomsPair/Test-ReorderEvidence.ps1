@@ -13,10 +13,10 @@ function New-ReorderLog([string]$role) {
     $p = "[Rooms17] $role r=0"
     "$p boot token=$token missing=False batch=True loopback=127.0.0.1:27841"
     "$p OK silent, local transport, isolated profile"
-    "$p channel=ratlab.rooms.7.0.0.30"
-    "$p advancedChannel=ratlab.advanced.v30"
+    "$p channel=ratlab.rooms.7.0.0.31"
+    "$p advancedChannel=ratlab.advanced.v31"
     "$p OK ten mouse jobs and seven chef styles enabled by default"
-    "$p version=0.0.30 modules=$ids rooms=$rooms"
+    "$p version=0.0.31 modules=$ids rooms=$rooms"
     for ($r=1; $r -le $matrix.Count; $r++) {
         $p = "[Rooms17] $role r=$r"
         $room = $matrix[$r-1]
@@ -84,7 +84,7 @@ foreach ($mode in 'reorder','reorder-all') {
         $rows += "[Rooms17] $role r=$($matrix.Count+1) PASS checks=$checks token=$token"
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $rows
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.30
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.31
     $original = Get-Content -LiteralPath "$dir/$token-one.log" -Raw
     foreach ($errorPattern in @('code=17 layout=1','goal=HackComputer points=1','actor=mouse lane=West input=axis',
             'owner=False at=-100','answer=91','REORDER_DOOR id=44','draw=natural','cards=3,12,8,7,1',
@@ -94,7 +94,7 @@ foreach ($mode in 'reorder','reorder-all') {
         $broken = $original.Replace($errorPattern,'broken')
         if ($broken -ceq $original) { throw "No mutation for $errorPattern." }
         Set-Content -LiteralPath "$dir/$token-one.log" -Value $broken
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.30 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.31 }
         catch { $rejected++; continue }
         throw "Accepted bad record $errorPattern"
     }

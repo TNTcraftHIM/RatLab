@@ -115,7 +115,7 @@
         "name": "伪装",
         "intent": "借活队友或鼠尸的皮肤和帽子引开厨师。厨师抓走被模仿的目标，自己脱身。",
         "mechanisms": ["信息与误导", "机动与位置", "资源"],
-        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。活队友可以叼着东西，伪装成功才会把东西留在原地。随时再按 F 解除伪装。单鼠局不入池。",
+        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅。活队友可以叼着东西，伪装成功才会把东西留在原地。随时再按 F 解除伪装。单鼠局不入池。",
         "cost": "伪装成功就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动解除。伪装没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
         "resourceKey": "self.puppeteer.mask",
         "counter": "留意两鼠合到一起的位置。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
@@ -124,7 +124,7 @@
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
           {"op": "check_state", "effect": "双方均在笼外，未被抱、未躲藏、未过管且不在危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
-          {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
+          {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选。没有合格目标时保留原版挑衅", "source": "src/RatLab.Advanced/Puppet.cs#FindTarget"},
           {"op": "drop_item", "effect": "伪装成功时，被选中的队友叼着的东西留在原地", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
           {"op": "pay_hunger", "effect": "伪装成功时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
           {"op": "start_cooldown", "effect": "伪装成功时开始 20 秒个人冷却，失败不计时，冷却期间不能再次伪装", "source": "src/RatLab.Advanced/Rules/Cooldowns.cs#TryUse"},
@@ -300,13 +300,13 @@
         "metric": "固定位置和光照，分别让普通鼠与幽影鼠停步、慢走和跑动。对照瞄准笼门和开笼读条，记录厨师首次发现、转身追赶和抓到鼠的时刻。",
         "tags": ["被动", "可见度", "同职业限一人"],
         "atoms": [
-          {"op": "identify_wisp", "effect": "在厨师的对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
+          {"op": "identify_wisp", "effect": "在各端对局状态中指出当前拥有淡影的鼠身，百变鼠按本轮技能判定", "source": "src/RatLab.Advanced/Jobs.cs#State"},
           {"op": "check_body", "effect": "被抱、入笼、眩晕、死亡、被傀儡师模仿、钻碗或穿管时不淡化", "source": "src/RatLab.Advanced/Wisp.cs#Opacity"},
-          {"op": "observe_hold", "effect": "只登记已开始计时且需要持续按住的原版交互", "source": "src/RatLab.Advanced/Wisp.cs#Observe"},
+          {"op": "observe_hold", "effect": "只登记已开始计时且需要持续按住的原版交互", "source": "src/RatLab.Advanced/InteractionTimer.cs#Observe"},
           {"op": "check_hold", "effect": "开笼和治疗按进度提高可见度，其他读条立即完全显形，取消或完成后解除限制", "source": "src/RatLab.Advanced/Wisp.cs#Reading"},
           {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止时默认 10%，落地站稳且体力足够时按住冲刺键可降至 0%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
           {"op": "smooth_visibility", "effect": "鼠方提示和厨师眼中的身影都从当前可见度逐渐过渡到目标值", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Step"},
-          {"op": "fade_body", "effect": "只有厨师看到鼠身和帽子变淡，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
+          {"op": "fade_body", "effect": "所有视角都能看到鼠身和帽子变淡，包括队友，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
           {"op": "show_visibility", "effect": "本人左下角显示可见度，叼物时提示手中物品仍然可见", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
         "purpose": "藏身",
@@ -596,19 +596,19 @@
         "name": "隐身与显形",
         "intent": "隐去身影，走到鼠队准备经过的路口，选准时机显形拦截。",
         "mechanisms": ["信息与误导", "交互与任务", "机动与位置"],
-        "trigger": "空手按左 Shift 或手柄 RT，响两声定位铃，1.2 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.8 秒显形。铃声间隔 0.6 秒，不额外震动。渐隐和渐显时移动倍率为 20%，完全隐身时为 130%。隐身不限时，过渡中不能切换。完全显形后冷却 8 秒。",
-        "cost": "完全显形后冷却 8 秒。起手打断屏息。完全显形前不能抓鼠、拿物、操作机关、搬笼或屏息。按使用键显形不会自动抓鼠。",
+        "trigger": "空手按左 Shift 或手柄 RT，响两声定位铃，1.5 秒渐隐。完全隐身后再按主技能或使用键（默认 E），响三声定位铃，1.5 秒显形。铃声间隔随两段时长调整，不额外震动。渐隐不减速，完全隐身时加速 30%。显形中段降至原来的 35%，完全显形后短冲 1 秒，峰值加速 50%。隐身不限时，过渡中不能切换。默认完全显形后冷却 8 秒。",
+        "cost": "默认完全显形后冷却 8 秒。起手打断屏息。完全显形前不能抓鼠、拿物、操作机关、搬笼或屏息。按使用键显形不会自动抓鼠。",
         "resourceKey": "self.cloak.hide",
         "counter": "进出隐身时脚步和心跳音乐照常。听到显形第一声定位铃就改道。侦察员开启侦察后仍能看到轮廓。",
         "metric": "固定路线和起始距离，分别记录两段过渡与完全隐身时的行进距离、定位铃被察觉的时刻、侦察员改道次数和显形后 2 秒内抓获率。",
-        "tags": ["两声铃渐隐", "三声铃显形", "移动加速", "过渡减速", "禁抓", "显形后冷却"],
+        "tags": ["两声铃渐隐", "三声铃显形", "移动加速", "显形减速", "显形后短冲", "禁抓", "显形后冷却"],
         "atoms": [
           {"op": "toggle_cloak", "effect": "完全隐身后再按才会显形，过渡中不能切换", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Toggle"},
           {"op": "reveal_on_use", "effect": "完全隐身时按使用键也可显形，这次按键不会自动抓鼠", "source": "src/RatLab.Advanced/LocalView.cs#ActionPressed"},
-          {"op": "position_bells", "effect": "渐隐两声定位铃，渐显三声定位铃，每隔 0.6 秒从厨师所在位置响起，不额外震动，也不触发服务铃任务", "source": "src/RatLab.Advanced/CloakSound.cs#Apply"},
-          {"op": "fade_body", "effect": "1.2 秒渐隐，完全隐身可保持至主动显形，显形用时 1.8 秒", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Opacity"},
-          {"op": "slow_transition", "effect": "渐隐与渐显时移动倍率为 20%，完全显形后恢复正常", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#SpeedPercent"},
-          {"op": "boost_hidden", "effect": "完全隐身时，行走和蹲行的加速度均为原来的 130%，不叠加抱鼠或循迹加速", "source": "src/RatLab.Advanced/ChefMovement.cs#Before"},
+          {"op": "position_bells", "effect": "渐隐两声定位铃，渐显三声定位铃，分别按渐隐、渐显时长等分间隔，从厨师所在位置响起，不额外震动，也不触发服务铃任务", "source": "src/RatLab.Advanced/CloakSound.cs#Apply"},
+          {"op": "fade_body", "effect": "1.5 秒渐隐，完全隐身可保持至主动显形，显形默认用时 1.5 秒", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Opacity"},
+          {"op": "slow_transition", "effect": "渐隐不减速。显形中段默认减速 65%，行走和蹲走加速度降至原来的 35%，显形结束时恢复", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#SpeedPercent"},
+          {"op": "boost_hidden", "effect": "完全隐身时行走和蹲走的加速度默认为原来的 130%。完全显形后短冲 1 秒，峰值为原来的 150%", "source": "src/RatLab.Advanced/ChefMovement.cs#Before"},
           {"op": "hide_flashlight", "effect": "隐藏手电光，保留玩家的手电开关状态", "source": "src/RatLab.Advanced/CloakVisual.cs#SuppressFlashlight"},
           {"op": "mute_footsteps", "effect": "仅完全隐身时隐藏普通脚步和脚步自带的震动。渐隐、显形期间照常", "source": "src/RatLab.Advanced/BreathAudio.cs#PlayFootstep"},
           {"op": "mute_proximity", "effect": "只有完全隐身时才隐藏心跳音乐，侦察员看见轮廓也不会恢复这条声音线索", "source": "src/RatLab.Advanced/BreathAudio.cs#SetThreat"},
@@ -618,7 +618,7 @@
           {"op": "block_pickup", "effect": "完全显形前不能拿物", "source": "src/RatLab.Advanced/CloakGuard.cs#PickUp"},
           {"op": "block_interactions", "effect": "完全显形前不能操作机关", "source": "src/RatLab.Advanced/CloakGuard.cs#PrepareInteractions"},
           {"op": "block_breath", "effect": "从起手到完全显形不能叠加屏息", "source": "src/RatLab.Advanced/Stealth.cs#Tick"},
-          {"op": "start_cooldown", "effect": "显形结束时开始固定 8 秒冷却", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Tick"}
+          {"op": "start_cooldown", "effect": "显形结束时开始冷却，默认 8 秒", "source": "src/RatLab.Advanced/Rules/CloakRules.cs#Tick"}
         ],
         "purpose": "潜入",
         "baseline": "附近的鼠能看见真身和手电，听见普通脚步。",
@@ -635,7 +635,7 @@
           {"name": "隐身未移动", "results": ["conceal"], "used": true},
           {"name": "持物、过渡中或冷却中拒绝切换", "results": [], "used": false}
         ],
-        "reason": "身体、手电、脚步和心跳音乐合计一次隐蔽。完全隐身时实际移动才计增推。定位铃和侦察员描边可供反制。沿用原设计估值，实际影响待实测。",
+        "reason": "身体、手电、脚步和心跳音乐合计一次隐蔽。完全隐身或显形后短冲时实际移动才计增推，两段合计一次。定位铃和侦察员描边可供反制。沿用原设计估值，实际影响待实测。",
         "budget": {"A": 2, "F": 2, "R": 0, "C": 1}
       }
     ]

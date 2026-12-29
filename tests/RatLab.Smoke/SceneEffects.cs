@@ -81,14 +81,19 @@ internal static class CloakVisual
     }
 }
 
-// Keep the live recipient, body and speed checks. Unity owns the actual renderer materials.
+// The chef supplies the material in every view. Unity owns the actual renderer materials.
 internal static class WispVisual
 {
-    internal static void Apply(ChefController chef, in Frame state)
+    internal static void Apply(in Frame state)
     {
-        var rat = Wisp.Target(chef, state);
+        if (state.WispActorPlusOne == 0)
+        {
+            Reset();
+            return;
+        }
+        var rat = Wisp.Target(state);
         UiProbe.WispRat = rat;
-        UiProbe.WispChef = rat ? chef : null;
+        UiProbe.WispChef = rat ? Stealth.CurrentChef(GameManager.instance) : null;
         UiProbe.WispOpacity = rat ? Wisp.Opacity(rat) : 1f;
     }
 

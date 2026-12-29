@@ -3,8 +3,50 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class ListenTests
 {
+    [Theory]
+    [InlineData(5, 1, 2, 1, 0, 2.3, 3.3, 2.5, 2.6, 30)]
+    [InlineData(40, 15, 20, 30, 30, 5.8, 20.8, 7.8, 10.8, 60)]
+    public void HostLimitsControlTheScanFollowUpRootAndCooldown(byte scan, byte follow, byte cast, byte root,
+        byte extra, double scanEnd, double followEnd, double castEnd, double rootEnd, float cooldown)
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.ListenScanTenths = scan;
+            Tuning.Current.ListenFollow = follow;
+            Tuning.Current.ListenCastTenths = cast;
+            Tuning.Current.ListenRootTenths = root;
+            Tuning.Current.ListenExtraCd = extra;
+            var pulse = new Listen();
+            var clock = new ChefCooldown(7);
+            Assert.True(pulse.TryBegin(0));
+            clock.Spend(0);
+            Assert.True(pulse.Advance(pulse.Until));
+            Assert.Equal(scanEnd, pulse.Until, 5);
+            Assert.False(pulse.TryBegin(scanEnd - .001, true));
+            Assert.True(pulse.Advance(pulse.Until));
+            Assert.Equal(followEnd, pulse.FollowUntil, 5);
+            Assert.False(pulse.CanFollow(pulse.FollowUntil));
+            Assert.True(pulse.TryBegin(scanEnd, true));
+            clock.Extend(Listen.ExtraCooldown);
+            Assert.Equal(cooldown, clock.Remaining(0));
+            Assert.Equal(castEnd, pulse.Until, 5);
+            Assert.False(pulse.Advance(castEnd - .001));
+            Assert.True(pulse.Advance(pulse.Until));
+            Assert.Equal(rootEnd, pulse.Feedback(false, true).Until, 5);
+            Assert.Equal(castEnd + 1.5, pulse.Feedback(true, true).Until, 5);
+            Assert.False(pulse.Expired(System.Math.Min(pulse.RootUntil, pulse.Until), true));
+            Assert.True(pulse.Expired(System.Math.Max(pulse.RootUntil, pulse.Until), true));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
     [Fact]
     public void OnlyTheScanBetweenWarningAndFollowUpListensForSteps()
     {

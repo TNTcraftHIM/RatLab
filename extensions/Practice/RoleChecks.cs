@@ -50,7 +50,7 @@ internal static partial class RoomChecks
         yield return Delay(.75f);
         CloakStepProbe.Walk(true);
         Phase("entering", CloakPhase.Entering);
-        yield return Delay(.65f);
+        yield return Delay(.95f);
         Phase("hidden", CloakPhase.Hidden);
         CloakStepProbe.Verify(2);
         Check("cloak hides the body and torch without spending cooldown", body.All(r => r.forceRenderingOff) &&
@@ -82,14 +82,14 @@ internal static partial class RoomChecks
         CloakStepProbe.Walk(false);
         CloakStepProbe.Verify(2);
         Check("G starts the reveal only once", Room.TryChefSkill() && !Room.TryChefSkill());
-        yield return Delay(.85f);
+        yield return Delay(.75f);
         CloakStepProbe.Walk(true);
         Phase("leaving", CloakPhase.Leaving);
         rat.TauntServerRpc();
         yield return null;
         Check("stopping the scan clears just the silhouette", !ScoutVision.Image && LocalView.Cloaked(chef) &&
             body.All(r => r.shadowCastingMode == UnityEngine.Rendering.ShadowCastingMode.Off));
-        yield return Delay(1.15f);
+        yield return Delay(.95f);
         Phase("after", CloakPhase.None);
         CloakStepProbe.Verify(5);
         CloakStepProbe.Stop();
@@ -118,7 +118,7 @@ internal static partial class RoomChecks
         DrillInput.PressUse = true;
         Check("Use cannot interrupt the fade", !LocalView.ActionPressed());
         DrillInput.PressUse = false;
-        yield return Delay(1.4f);
+        yield return CheckCloakTransition(chef, CloakPhase.Entering);
         DrillInput.PressUse = true;
         Check("native Use reveals a hidden chef", Jobs.State(chef).Cloak == CloakPhase.Hidden &&
             LocalView.ActionPressed() && Room.TryChefSkill());
@@ -126,12 +126,11 @@ internal static partial class RoomChecks
         Check("revealing blocks repeated Use and grabbing", Jobs.State(chef).Cloak == CloakPhase.Leaving &&
             !LocalView.ActionPressed() && !chef.HeldRat);
         DrillInput.PressUse = false;
-        float timeout = Time.unscaledTime + 3f;
-        while (Jobs.State(chef).Cloak == CloakPhase.Leaving && Time.unscaledTime < timeout)
-            yield return null;
+        yield return CheckCloakTransition(chef, CloakPhase.Leaving);
         Check("no queued grab or repeat cloak on the first visible frame", !chef.HeldRat && !rat.IsHeldByChef &&
             Jobs.State(chef) is { Cloak: CloakPhase.None, Wait: > 0 and <= 8, Cooldown: 8 } && !Shift());
-        timeout = Time.unscaledTime + 9f;
+        yield return CheckCloakBurst(chef);
+        float timeout = Time.unscaledTime + 9f;
         while (Jobs.State(chef).Wait > 0 && Time.unscaledTime < timeout)
             yield return null;
         yield return Delay(.2f);

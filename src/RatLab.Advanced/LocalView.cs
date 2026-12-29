@@ -38,6 +38,7 @@ internal static class LocalView
         ServiceTask.Receive(frame.Phase == Phase.Off ? 0 : frame.TaskProgress);
         if (frame.Phase == Phase.Off)
         {
+            InteractionTimer.Reset();
             DuelView.Clear();
             Exile.Clear();
             ChefChoice.Dismiss();
@@ -67,6 +68,7 @@ internal static class LocalView
         bool newRound = _epoch != epoch;
         if (newRound)
         {
+            InteractionTimer.Reset();
             DuelView.Clear();
             Exile.Clear();
         }
@@ -270,7 +272,7 @@ internal static class LocalView
         if (Duel.Contains(actor))
             WispVisual.Reset();
         else
-            WispVisual.Apply(actor as ChefController, _state);
+            WispVisual.Apply(_state);
         if (_state.Phase == Phase.Match)
         {
             // 套住完全隐身的幽影鼠时，先让幽影鼠交回网格，再由傀儡师接管。

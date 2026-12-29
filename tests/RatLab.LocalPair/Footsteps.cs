@@ -10,7 +10,7 @@ namespace RatLab.LocalPair;
 public sealed partial class PairProbe
 {
     // Independent expectations. Do not derive the schedule from the implementation under test.
-    private const double StepSeconds = .6, EnterSeconds = 1.2, ExitSeconds = 1.8, RecoverySeconds = 8;
+    private const double EnterSeconds = 1.5, ExitSeconds = 1.5, RecoverySeconds = 8;
     private static readonly string[] ExpectedSteps =
         { "Entering1", "Entering2", "Leaving1", "Leaving2", "Leaving3", "Entering1", "Entering2" };
     private static readonly List<string> Beats = new();
@@ -173,7 +173,8 @@ public sealed partial class PairProbe
         double elapsed = Net.ServerTime.Time - at;
         int beat = (int)Read(Advanced("CloakSound"), "_played");
         string key = Phase + beat;
-        double lag = elapsed - (beat - 1) * StepSeconds;
+        double interval = Phase == "Entering" ? EnterSeconds / 2 : ExitSeconds / 3;
+        double lag = elapsed - (beat - 1) * interval;
         bool timed = Beats.Count < ExpectedSteps.Length && key == ExpectedSteps[Beats.Count] &&
             lag >= -.00001 && lag < .25 && elapsed < (Phase == "Entering" ? EnterSeconds : ExitSeconds);
         float error = Vector3.Distance(_step.Point, _chef.CharacterController.transform.position);

@@ -8,8 +8,9 @@ internal static class TrailRules
     public const int SamplesPerSecond = 16;
     public const float Stride = .32f;
     public const float HalfWidth = .125f, HalfLength = .15f;
-    public const int ReportCount = 3, ReportInterval = 3;
-    public const float MarkerSeconds = 1.5f;
+    public const int ReportCount = 3;
+    public static double ReportInterval => Tuning.Current.HuntIntervalTenths / 10d;
+    public static double MarkerSeconds => Tuning.Current.HuntMarkerTenths / 10d;
     private const float Alignment = .65f;
 
     // 位置和速度的同步可能相差几个物理步。给跑动留出余量，但静止换位也不能补出一对脚印。
@@ -37,20 +38,18 @@ internal static class TrailRules
         return distanceSquared <= 1.4f * 1.4f ? 1 + distanceSquared : float.PositiveInfinity;
     }
 
-    // 固定在分析后第 0、3、6 秒取样。迟帧只显示当前还有效的一枚，不补发旧位置或延长追猎。
+    // 三次取样都从分析时刻起算。标记时段可以重叠，迟帧只取最近一次到点的位置。
     public static bool TryReport(double start, double now, double huntUntil, ref int next, out double until)
     {
         until = 0;
-        while (next < ReportCount && now < huntUntil && now >= start + next * ReportInterval)
+        double interval = ReportInterval;
+        while (next < ReportCount && now < huntUntil && now >= start + next * interval)
         {
-            double end = start + next++ * ReportInterval + MarkerSeconds;
+            double end = start + next++ * interval + MarkerSeconds;
             if (now < end)
-            {
                 until = Math.Min(end, huntUntil);
-                return true;
-            }
         }
-        return false;
+        return until > 0;
     }
 
     // 在爪尖朝向的坐标系里量前后和横向距离。侧穿、逆行和站定时均不续速。

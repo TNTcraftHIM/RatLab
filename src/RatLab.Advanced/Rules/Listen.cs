@@ -3,11 +3,11 @@ namespace RatLab.Advanced;
 /// <summary>首声按服务器时间依次预警、监听，第二声在预警结束时直接结算。</summary>
 internal sealed class Listen
 {
-    public const float ScanSeconds = 1.5f;
-    public const float FollowWindow = 6f;
-    public const float FollowWindup = .4f;
-    public const float RootSeconds = .6f;
-    public const float ExtraCooldown = 5f;
+    public static float ScanSeconds => Tuning.Current.ListenScanTenths / 10f;
+    public static float FollowWindow => Tuning.Current.ListenFollow;
+    public static float FollowWindup => Tuning.Current.ListenCastTenths / 10f;
+    public static float RootSeconds => Tuning.Current.ListenRootTenths / 10f;
+    public static float ExtraCooldown => Tuning.Current.ListenExtraCd;
     public static float Windup => Tuning.Current.WarningTenths / 10f;
     public static float MarkerSeconds => Tuning.Current.EchoTenths / 10f;
     public int Sequence { get; private set; }

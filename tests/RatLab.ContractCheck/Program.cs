@@ -91,6 +91,7 @@ foreach (var item in expected)
     {
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
         CheckLobbySync(module);
+        CheckFontPreparation(module);
         CheckGrabClock(module);
     }
     if (name == "RatLab.QoL")
@@ -103,6 +104,7 @@ foreach (var item in expected)
     if (name == "RatLab.Advanced")
     {
         CheckChefChoice(module);
+        CheckTuning(module);
         CheckExile(module);
         CheckDuel(game.MainModule, module, patches);
         CheckDuelGun(patches);
@@ -111,10 +113,11 @@ foreach (var item in expected)
         CheckMoveDrop(game.MainModule, module);
         CheckItemAlignment(patches);
         CheckPuppetLook(patches);
-        RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPostfix", "NativeHud");
+        CheckActionPrompt(patches);
         CheckPuppetView(patches);
         CheckCagePrompt(patches);
         CheckGoalLock(patches);
+        CheckWispView(game.MainModule, module);
         CheckServiceGoals(game.MainModule, module, patches);
         CheckHeist(game.MainModule, module, patches);
         CheckServicePour(patches);
@@ -152,6 +155,32 @@ foreach (var item in expected)
     Console.WriteLine($"{name}: {patches.Count} patch registrations, {refs} external member references verified.");
 }
 return 0;
+
+static void CheckFontPreparation(ModuleDefinition module)
+{
+    // 便携测试使用替身。交付件还须在取简中词条时接入真实 TMP 动态图集。
+    var table = module.GetType("RatLab.API.TextTable");
+    var lookup = table.Methods.Single(m => m.Name == "get_Item");
+    var prepare = table.Methods.Single(m => m.Name == "PrepareFont");
+    var warm = Calls(lookup, prepare.FullName)[0];
+    var read = Calls(lookup, table.Methods.Single(m => m.Name == "Cell").FullName)[0];
+    Require(lookup.Body.Instructions.Any(i => i.Offset < warm.Offset && i.Operand is "Chinese (Simplified)" &&
+        i.Next?.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S &&
+        i.Next.Next.Operand is Instruction skip && skip.Offset > warm.Offset && skip.Offset < read.Offset),
+        "Only warm the simplified Chinese column before reading a translated cell.");
+    const string font = "TMPro.TMP_FontAsset::";
+    var mode = Calls(prepare, "TMPro.AtlasPopulationMode " + font + "get_atlasPopulationMode()")[0];
+    var saved = Calls(prepare, "System.Boolean " + font + "get_isMultiAtlasTexturesEnabled()")[0];
+    var writes = Calls(prepare, "System.Void " + font + "set_isMultiAtlasTexturesEnabled(System.Boolean)", 2);
+    var add = Calls(prepare, "System.Boolean " + font + "TryAddCharacters(System.String,System.String&,System.Boolean)")[0];
+    Require(prepare.Body.Instructions.Any(i => i.Offset < mode.Offset && i.OpCode.Code == Code.Ldfld &&
+        i.Operand is FieldReference { FullName: "TMPro.TMP_FontAsset FontManager::ChineseSimplifiedFontAsset" }) &&
+        mode.Offset < saved.Offset && saved.Offset < writes[0].Offset && writes[0].Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        writes[0].Offset < add.Offset && prepare.Body.ExceptionHandlers.Any(h => h.HandlerType == ExceptionHandlerType.Finally &&
+            h.TryStart.Offset <= writes[0].Offset && h.TryEnd.Offset > add.Offset &&
+            h.HandlerStart.Offset <= writes[1].Offset && writes[1].Offset < h.HandlerEnd.Offset),
+        "Save TMP multi-atlas mode before adding glyphs and restore it in a finally block.");
+}
 
 static void CheckGrabClock(ModuleDefinition module)
 {
@@ -247,10 +276,62 @@ static void CheckCloakSound(ModuleDefinition module)
     var sound = module.GetType("RatLab.Advanced.CloakSound")
         ?? throw new InvalidDataException("Missing cloak chime playback.");
     var apply = sound.Methods.Single(m => m.Name == "Apply");
+    MethodDefinition Method(string type, string name) =>
+        module.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Rule(MethodDefinition caller, string name) =>
+        Calls(caller, Method("CloakRules", name).FullName, hasThis: false)[0];
+    // 真身移动、材质与定位铃必须读取同一段服务器时间。铃声不能用本机计时器另起一拍。
+    var draw = Method("LocalView", "Draw");
+    var visual = Method("CloakVisual", "Apply");
+    var movement = Method("ChefMovement", "Before");
+    Calls(draw, apply.FullName, hasThis: false);
+    Calls(draw, visual.FullName, hasThis: false);
+    foreach (var (caller, rule) in new[] { (apply, "TakeBeat"), (visual, "Opacity") })
+    {
+        var phase = Rule(caller, rule);
+        Require(caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is MethodReference
+            { FullName: "Unity.Netcode.NetworkTime Unity.Netcode.NetworkManager::get_ServerTime()" } &&
+            i.Next?.Next?.Next?.Operand is MethodReference { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" }) &&
+            caller.Body.Instructions.Any(i => i.Offset < phase.Offset && i.Operand is FieldReference
+            { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } && i.Next?.OpCode.Code == Code.Sub),
+            $"{caller.FullName}: derive elapsed cloak time from the server clock and frame start.");
+    }
+    foreach (string name in new[] { "TakeBeat", "AtTime", "Opacity" })
+    {
+        var phase = Method("CloakRules", name);
+        Rule(phase, "get_EnterSeconds");
+        Rule(phase, "get_ExitSeconds");
+    }
+    Rule(Method("CloakRules", "TakeBeat"), "AtTime");
+    Rule(Method("CloakRules", "Opacity"), "AtTime");
+    var speed = Method("CloakRules", "SpeedPercent");
+    Require(Rule(movement, "SpeedPercent").Previous?.Operand is MethodReference
+        { FullName: "System.Double Unity.Netcode.NetworkTime::get_Time()" } &&
+        speed.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "System.Double RatLab.Advanced.Frame::CloakAt" } &&
+            i.Next?.OpCode.Code == Code.Sub && i.Offset < Rule(speed, "AtTime").Offset),
+        "Use the same server time and cloak start for the movement curve and post-exit burst.");
+    Rule(Method("NativeHud", "DrawEffects"), "SpeedPercent");
+    Rule(speed, "InBurst");
+    Rule(Method("CloakRules", "Bursting"), "InBurst");
+    Calls(Method("Cloak", "Write"), Method("CloakRules", "Bursting").FullName);
+    Calls(Method("Cloak", "Tick"), Method("CloakRules", "Bursting").FullName);
+    var toggle = Method("CloakRules", "Toggle");
+    Calls(Method("Cloak", "Toggle"), toggle.FullName);
+    Calls(Method("ChefSkills", "Begin"), Method("Cloak", "Toggle").FullName, hasThis: false);
+    var exit = Rule(toggle, "get_ExitSeconds");
+    var cooldown = Rule(toggle, "get_Cooldown");
+    Require(exit.Offset < cooldown.Offset && toggle.Body.Instructions.Any(i => i.Offset > cooldown.Offset &&
+        i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { Name: "_readyAt" }),
+        "Commit the configured cooldown from the end of the exit transition.");
+    Rule(Method("Cloak", "Write"), "get_Cooldown");
     Require(apply.Body.Instructions.Count(i => i.OpCode.Code == Code.Ldfld &&
         i.Operand is FieldReference { FullName: "FMODUnity.EventReference BellInteractable::BellSound" }) == 1,
         "Cloaking must borrow the ordinary service bell sound.");
-    Calls(apply, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false);
+    var play = Calls(apply, "System.Void Extensions::Play(FMODUnity.EventReference,UnityEngine.Vector3)", hasThis: false)[0];
+    var beat = Rule(apply, "TakeBeat");
+    Require(beat.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S &&
+        beat.Next.Next?.OpCode.Code == Code.Ret && beat.Offset < play.Offset,
+        "A duplicate or expired beat must return before bell playback.");
     Require(!sound.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions).Any(i =>
         i.Operand is MemberReference member && (member.DeclaringType?.Name is "FootstepPlayer" or "GameCamera" ||
             member.DeclaringType?.Name == "BellInteractable" && member.Name != "BellSound" ||
@@ -269,6 +350,33 @@ static Hook RequireHook(List<Hook> patches, string signature, string kind, strin
     Require(hook.Original.HasThis == hasThis && hook.Original.HasBody && hook.Handler.IsStatic,
         $"Expected a static patch on {(hasThis ? "an instance" : "a static")} method with IL: {signature}");
     return hook;
+}
+
+static void CheckActionPrompt(List<Hook> patches)
+{
+    // 只有键名缓存有效的技能行才能复用。原版在语言和输入方案改变时清缓存。
+    var hook = RequireHook(patches, "System.Void InteractElement::UpdateText()", "HarmonyPrefix", "NativeHud");
+    const string cache = "System.String InteractElement::lastControlName";
+    Require(hook.Handler.ReturnType.MetadataType == MetadataType.Boolean &&
+        hook.Handler.Parameters.Any(p => p.Name == "___lastControlName" && p.ParameterType.FullName == "System.String&") &&
+        hook.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stind_Ref && i.Previous?.OpCode.Code == Code.Ldnull),
+        "The prompt prefix must be able to invalidate the cached key and yield to stock text refresh.");
+    Calls(hook.Handler, "System.Void TMPro.TMP_Text::set_text(System.String)", 0);
+    Calls(hook.Handler, "System.String InputController::GetActionDisplayString(System.String)");
+    foreach (string name in new[] { "Instance_ControlSchemeChanged", "Instance_LanguageChanged" })
+    {
+        var changed = hook.Original.DeclaringType.Methods.Single(m => m.Name == name);
+        Require(changed.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: cache } && i.Previous?.OpCode.Code == Code.Ldnull),
+            $"Recheck the interaction key cache reset in {name}.");
+    }
+    var key = Calls(hook.Original, "System.String InputController::GetActionDisplayString(System.String)")[0];
+    var description = Calls(hook.Original, "System.String InputController::GetActionDescription(System.String)")[0];
+    var term = Calls(hook.Original, "System.String S::Translate(System.String)", hasThis: false)[0];
+    Require(hook.Original.Body.Instructions.Any(i => i.Offset < key.Offset && LoadsField(i, cache)) &&
+        key.Offset < description.Offset && hook.Original.Body.Instructions.Any(i => i.Offset > description.Offset &&
+            i.Offset < term.Offset && i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: cache }),
+        "Recheck when stock action labels and translated override terms can replace a skill prompt.");
 }
 
 static void CheckRatPickup(List<Hook> patches)
@@ -505,7 +613,9 @@ static void CheckGoalLock(List<Hook> patches)
     // 幽影鼠需在所有端观察原版读条，即使房主随后决定暂停本次任务计时。
     const string timing = "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar";
     const string actor = "PlayerController Interactable::get_InteractingPlayer()";
-    var observe = Calls(tick.Handler, "System.Void RatLab.Advanced.Wisp::Observe(Interactable)", hasThis: false)[0];
+    var timers = tick.Handler.Module.GetType("RatLab.Advanced.InteractionTimer");
+    var collect = timers.Methods.Single(m => m.Name == "Observe");
+    var observe = Calls(tick.Handler, collect.FullName, hasThis: false)[0];
     var advance = Calls(tick.Handler, "System.Boolean RatLab.Advanced.GoalLock::CanAdvance(IGameGoalObject)", hasThis: false)[0];
     Require(tick.Handler.DeclaringType.Name == "InteractionTimer" && observe.Offset < advance.Offset &&
         tick.Handler.Body.Instructions.Any(i => i.Offset < observe.Offset && LoadsField(i, timing)) &&
@@ -513,14 +623,18 @@ static void CheckGoalLock(List<Hook> patches)
         "Observe a running interaction before the host's goal gate and resolve its player before completion.");
     var wisp = tick.Handler.Module.GetType("RatLab.Advanced.Wisp");
     var reading = wisp.Methods.Single(m => m.Name == "Reading");
-    Calls(wisp.Methods.Single(m => m.Name == "Observe"), actor);
+    Calls(collect, actor);
     var floor = wisp.Methods.Single(m => m.Name == "InteractionFloor");
     var opacity = wisp.Methods.Single(m => m.Name == "Opacity");
     Calls(reading, floor.FullName, hasThis: false);
     var current = Calls(floor, actor)[0];
     var progress = Calls(floor, "System.Single RatLab.Advanced.WispRules::WithProgress(System.Single,System.Single)", hasThis: false)[0];
-    Require(floor.Body.Instructions.Any(i => i.Offset < current.Offset && i.OpCode.Code == Code.Ldfld &&
-        i.Operand is FieldReference { FullName: timing }) &&
+    var active = timers.Methods.Single(m => m.Name == "get_Active");
+    var prune = timers.Methods.Single(m => m.Name == "Prune");
+    Calls(active, prune.FullName, hasThis: false);
+    Calls(collect, prune.FullName, hasThis: false);
+    Require(Calls(floor, active.FullName, hasThis: false)[0].Offset < current.Offset &&
+        prune.Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { FullName: timing }) &&
         new[] { "CageDoorInteractable", "RatReviveInteractable" }.All(type =>
             floor.Body.Instructions.Any(i => i.Offset > current.Offset && i.Offset < progress.Offset &&
                 i.OpCode.Code == Code.Isinst && i.Operand is TypeReference t && t.FullName == type)) &&
@@ -563,6 +677,36 @@ static void CheckGoalLock(List<Hook> patches)
     Require(deliveries.Count(m => m.FullName == "System.Void PickUpInteractable::DespawnServerRpc(System.Boolean)") == 1 &&
         !deliveries.Any(m => m.Name is "IncreaseClogAmountServerRpc" or "RestaurantRatingVar"),
         "Double-toilet delivery must consume each paper once and leave star settlement to the game.");
+}
+
+static void CheckWispView(ModuleDefinition game, ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    const string actor = "System.UInt64 RatLab.Advanced.Frame::WispActorPlusOne";
+    var state = Method("Jobs", "State");
+    var select = Calls(state, Method("Jobs", "WispActor").FullName, hasThis: false)[0];
+    Require(select.Next?.OpCode.Code == Code.Stfld && select.Next.Operand is FieldReference { FullName: actor } &&
+        !state.Body.Instructions.Any(i => i.Offset < select.Offset && i.OpCode.Code == Code.Isinst &&
+            i.Operand is TypeReference { Name: "ChefController" }),
+        "Send the same Wisp body to all roles before testing whether the recipient is a chef.");
+    foreach (string gate in new[] { "NoRoles", "ValidOff" })
+        Require(Method("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { FullName: actor }), $"Reject stray Wisp IDs in Session.{gate}.");
+    var apply = Method("WispVisual", "Apply");
+    var target = Method("Wisp", "Target");
+    var show = Method("WispVisual", "Show");
+    Calls(Method("LocalView", "Draw"), apply.FullName, hasThis: false);
+    Require(Calls(apply, target.FullName, hasThis: false)[0].Offset < Calls(apply, show.FullName, hasThis: false)[0].Offset &&
+        new[] { apply, target }.All(m => m.Parameters.Count == 1 && m.Parameters[0].ParameterType.FullName == "RatLab.Advanced.Frame&" &&
+            !m.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: "RatLab.Advanced.Job RatLab.Advanced.Frame::Job" })),
+        "Resolve the Wisp from the role frame independently of the viewer's job.");
+    var firstPerson = game.GetType("RatController").Methods.Single(m => m.Name == "InFirstPerson");
+    Calls(target, firstPerson.FullName);
+    Calls(firstPerson, "PlayerController GameManager::GetControlledPlayerController()");
+    Calls(firstPerson, "System.Boolean GameCamera::get_InFreeModeOrEndOfGame()");
+    foreach (var view in new[] { show, Method("NativeHud", "DrawWisp") })
+        Calls(view, Method("Wisp", "Opacity").FullName, hasThis: false);
 }
 
 static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
@@ -1134,7 +1278,13 @@ static void CheckHunt(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     var started = Calls(draw, Method("NativeHud", "AnalysisStarted").FullName, hasThis: false)[0];
     Require(aim.Offset < recheck.Offset && recheck.Offset < detectable.Offset && detectable.Offset < started.Offset,
         "Recheck aim, native interactions and the trail owner before committing an analysis.");
-    Calls(Method("Hunt", "Report"), Method("NativeHud", "HuntMarker").FullName, hasThis: false);
+    var marker = Method("Hunt", "Report");
+    var schedule = Method("TrailRules", "TryReport");
+    Calls(schedule, Method("TrailRules", "get_ReportInterval").FullName, hasThis: false);
+    Calls(schedule, Method("TrailRules", "get_MarkerSeconds").FullName, hasThis: false);
+    Require(Calls(marker, schedule.FullName, hasThis: false)[0].Offset <
+        Calls(marker, Method("NativeHud", "HuntMarker").FullName, hasThis: false)[0].Offset,
+        "Schedule each hunter marker with the configured interval and expiry before drawing it.");
     var hint = Method("NativeHud", "DrawHunter");
     Require(hint.Body.Instructions.Any(i => i.Operand is "Interact_Use") &&
         hint.Body.Instructions.Any(i => i.Operand is "action.analyze"), "Show the bound Use key for Analyze track.");
@@ -1171,12 +1321,10 @@ static void CheckChefChoice(ModuleDefinition plugin)
         hud.Methods.Single(m => m.Name == "Draw").FullName, hasThis: false);
 }
 
-static void CheckExile(ModuleDefinition plugin)
+static void CheckTuning(ModuleDefinition plugin)
 {
     MethodDefinition Method(string type, string name) =>
         plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
-    Instruction Call(MethodDefinition from, string type, string name) =>
-        Calls(from, Method(type, name).FullName, hasThis: false)[0];
 
     // 只读交付 DLL，核对顺序紧排的实际字段，避免条件编译改变便携测试所见的帧。
     int Bytes(TypeReference type)
@@ -1193,9 +1341,10 @@ static void CheckExile(ModuleDefinition plugin)
         return definition.Fields.Where(f => !f.IsStatic).Sum(f => Bytes(f.FieldType));
     }
     var frame = plugin.GetType("RatLab.Advanced.Frame");
+    var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(frame.Fields.Last(f => !f.IsStatic).FullName == "RatLab.Advanced.ExileState RatLab.Advanced.Frame::Exile" &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(frame) == 341 &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the v30 frame and exile report layouts.");
+        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 62 && Bytes(frame) == 365 &&
+        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the v31 frame and exile report layouts.");
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("ExileReport", "ExileBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
@@ -1204,8 +1353,81 @@ static void CheckExile(ModuleDefinition plugin)
             size.Next.Next?.OpCode.Code == Code.Stsfld && size.Next.Next.Operand is FieldReference field && field.Name == length,
             $"Include the four-byte epoch in {length}.");
     }
+    // 和便携测试独立核对交付件顺序。字段总长度相同也可能出现位置互换或只改了菜单。
+    var added = new (string Field, string Type, string Reader)[]
+    {
+        ("CloakCd", "CloakRules", "get_Cooldown"),
+        ("CloakEnterTenths", "CloakRules", "get_EnterSeconds"),
+        ("CloakExitTenths", "CloakRules", "get_ExitSeconds"),
+        ("CloakSlow", "CloakRules", "SpeedPercent"),
+        ("CloakSpeed", "CloakRules", "SpeedPercent"),
+        ("DuelSeconds", "DuelState", "get_Seconds"),
+        ("DuelShots", "DuelState", "get_Shots"),
+        ("DuelStunTenths", "DuelState", "get_StunSeconds"),
+        ("ExileSeconds", "ExileState", "get_Seconds"),
+        ("ExileMissCost", "ExileState", "get_MissCost"),
+        ("WispOpacity", "WispRules", "get_MinOpacity"),
+        ("WispFullTenths", "WispRules", "get_FullSpeed"),
+        ("MoleSwapTenths", "ShepherdSwap", "get_Seconds"),
+        ("MoleFood", "Shepherd", "get_MealReduction"),
+        ("MoleBoost", "ChefMovement", "ReportBoost"),
+        ("ListenScanTenths", "Listen", "get_ScanSeconds"),
+        ("ListenFollow", "Listen", "get_FollowWindow"),
+        ("ListenCastTenths", "Listen", "get_FollowWindup"),
+        ("ListenRootTenths", "Listen", "get_RootSeconds"),
+        ("ListenExtraCd", "Listen", "get_ExtraCooldown"),
+        ("HuntIntervalTenths", "TrailRules", "get_ReportInterval"),
+        ("HuntMarkerTenths", "TrailRules", "get_MarkerSeconds"),
+        ("PatrolSpeedTenths", "Patrol", "Tick"),
+        ("PatrolChaseTenths", "Patrol", "Tick")
+    };
+    var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
+    Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
+        fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
+        "The 24 v31 tuning bytes must follow the original 38 bytes in wire order.");
+    var valid = Method("Session", "ValidTuning");
+    Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
+    const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
+    const string snapshot = "RatLab.Advanced.Tuning RatLab.Advanced.Frame::Tuning";
+    foreach (var (field, type, reader) in added)
+    {
+        bool Reads(Instruction i) => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { DeclaringType.Name: "Tuning" } f && f.Name == field;
+        Require(valid.Body.Instructions.Any(Reads) &&
+            Method(type, reader).Body.Instructions.Any(i => Reads(i) && i.Previous?.OpCode.Code == Code.Ldsflda &&
+                i.Previous.Operand is FieldReference { FullName: current }),
+            $"Validate {field} on receipt and use this round's value in {type}.{reader}.");
+    }
+    var host = Calls(Method("Plugin", "StartMatch"), Method("HostOptions", "get_Skills").FullName)[0];
+    Require(host.Next?.OpCode.Code == Code.Stsfld && host.Next.Operand is FieldReference { FullName: current } &&
+        Method("Jobs", "State").Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: snapshot } && i.Previous?.Operand is FieldReference { FullName: current }),
+        "Capture the host's settings at match start and include them in each role frame.");
+    var receive = Method("LocalView", "Receive");
+    var install = receive.Body.Instructions.Single(i => i.OpCode.Code == Code.Stsfld &&
+        i.Operand is FieldReference { FullName: current } && i.Previous?.Operand is FieldReference { FullName: snapshot });
+    foreach (string view in new[] { "DuelView", "Exile" })
+        Require(install.Offset < Calls(receive, Method(view, "Receive").FullName, hasThis: false)[0].Offset,
+            $"Apply the incoming settings before {view} reads the challenge.");
+    var ammo = Calls(Method("Session", "ValidDuel"), Method("DuelState", "ValidFor").FullName)[0];
+    Require(ammo.Previous?.Operand is FieldReference { FullName: "System.Byte RatLab.Advanced.Tuning::DuelShots" } &&
+        ammo.Previous.Previous?.Operand is FieldReference { FullName: snapshot },
+        "Validate first-frame ammo with that frame's limit before installing the host's settings.");
+}
+
+static void CheckExile(ModuleDefinition plugin)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
     var begin = Method("Exile", "Begin");
     var challenge = Method("ChefSkills", "Challenge");
+    Call(begin, "ExileState", "get_Seconds");
+    var cost = Method("ExileState", "Cost");
+    Calls(Method("Exile", "Finish"), cost.FullName);
+    Calls(cost, Method("ExileState", "get_MissCost").FullName, 2, hasThis: false);
     Require(Call(begin, "DuelAim", "Ray").Offset < Call(begin, "DuelAim", "Hit").Offset &&
         Call(begin, "ExileGuard", "CanEnter").Offset < Call(begin, "DuelGuard", "Release").Offset &&
         Call(challenge, "Exile", "Begin").Offset < Calls(challenge, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0].Offset,
@@ -1277,6 +1499,10 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
     Call(Method("ChefSkills", "Grant"), "DuelSupply", "Grant");
     var challenge = Method("ChefSkills", "Challenge");
     var begin = Method("Duel", "Begin");
+    Call(begin, "DuelState", "get_Seconds");
+    Call(begin, "DuelState", "get_Shots");
+    Call(Method("DuelRequest", "get_Valid"), "DuelState", "get_Shots");
+    Call(Method("Duel", "Finish"), "DuelState", "get_StunSeconds");
     Require(Call(challenge, "Duel", "Begin").Offset <
         Calls(challenge, "System.Void RatLab.Advanced.ChefCooldown::Spend(System.Double)")[0].Offset,
         "Spend the cooldown only after entering the duel.");
@@ -1535,6 +1761,10 @@ static void CheckMoleFood(List<Hook> patches)
     Calls(eat.Handler, "PlayerController PickUpInteractable::get_HeldBy()");
     var unique = Calls(eat.Handler, "System.Boolean System.Collections.Generic.HashSet`1<System.UInt64>::Add(!0)")[0];
     var reduce = Calls(eat.Handler, "System.Boolean RatLab.Advanced.ChefCooldown::Reduce(System.Double,System.Single)")[0];
+    var threshold = Calls(eat.Handler, "System.Int32 RatLab.Advanced.Shepherd::get_MealReduction()", hasThis: false)[0];
+    Require(unique.Offset < threshold.Offset && threshold.Offset < reduce.Offset &&
+        reduce.Previous?.OpCode.Code == Code.Div,
+        "Calculate the report reduction with the configured food threshold only after deduplication.");
     Require(unique.Previous?.Operand is MethodReference { FullName: "System.UInt64 Unity.Netcode.NetworkBehaviour::get_NetworkObjectId()" } &&
         unique.Previous.Previous?.OpCode.Code == Code.Ldarg_0 &&
         unique.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && unique.Next.Next?.OpCode.Code == Code.Ret &&

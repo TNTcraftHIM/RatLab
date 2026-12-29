@@ -4,6 +4,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class ExileRulesTests
 {
     private static ExileState Rope => new() { Kind = ExileKind.Rope, Seed = 19, Chef = 55, Rat = 0, Until = 130 };
@@ -34,6 +35,68 @@ public class ExileRulesTests
             Assert.False(Report(ExileEvent.Won).Matches(challenge, false, 0, 129));
             Assert.True(Report(ExileEvent.Cancelled).Matches(challenge, false, 0, 100));
             Assert.True(Report(ExileEvent.Cancelled).Matches(challenge, true, 0, 111));
+        }
+    }
+
+    [Theory]
+    [InlineData(25)]
+    [InlineData(60)]
+    public void HostDeadlineDeterminesEntryAndEarliestValidProgress(byte seconds)
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.ExileSeconds = seconds;
+            double start = Rope.Until - seconds;
+            var entry = Report(ExileEvent.Entered);
+            var follow = Order with { Seed = 19 };
+            foreach (var challenge in new[] { Rope, Order, follow })
+            {
+                Assert.False(entry.Matches(challenge, false, 0, start - .001));
+                Assert.True(entry.Matches(challenge, false, 0, start));
+                Assert.True(entry.Matches(challenge, false, 0, Rope.Until - .001));
+                Assert.False(entry.Matches(challenge, false, 0, Rope.Until));
+            }
+            var miss = Report(ExileEvent.Miss, 1);
+            Assert.False(miss.Matches(follow, true, 0, start + .099));
+            Assert.True(miss.Matches(follow, true, 0, start + .1));
+            var won = Report(ExileEvent.Won);
+            Assert.False(won.Matches(Order, true, 0, start + 6.999));
+            Assert.True(won.Matches(Order, true, 0, start + 7));
+            Assert.False(won.Matches(Rope, true, 0, start + 20.999));
+            Assert.True(won.Matches(Rope, true, 0, start + 21));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0f, 0f)]
+    [InlineData(17, .17f, .51f)]
+    [InlineData(33, .33f, .99f)]
+    public void HostCostChangesTheChargeWithoutChangingTheThreeMissLimit(byte percent, float each, float total)
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.ExileMissCost = percent;
+            Assert.Equal(each, Rope.Cost(1, true));
+            Assert.Equal(total, Rope.Cost(3, false), 5);
+            foreach (var challenge in new[] { Order, Order with { Seed = 19 } })
+            {
+                Assert.Equal(each, challenge.Cost(0, true));
+                Assert.Equal(each, challenge.Cost(1, false));
+                Assert.Equal(total, challenge.Cost(2, true), 5);
+                Assert.Equal(total, challenge.Cost(3, true), 5);
+                Assert.True(Report(ExileEvent.Fell, 3).Matches(challenge, true, 2, 110));
+                Assert.False(Report(ExileEvent.Miss, 3).Matches(challenge, true, 2, 110));
+            }
+        }
+        finally
+        {
+            Tuning.Current = previous;
         }
     }
 

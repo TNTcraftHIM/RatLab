@@ -33,6 +33,7 @@ internal static partial class Scenarios
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
+        CheckDuelSettings();
         CheckDuelCleanup();
         EnterLobby(Time.time + 1);
         GunInteractable.InScene = Array.Empty<GunInteractable>();
@@ -104,7 +105,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
@@ -560,6 +561,56 @@ internal static partial class Scenarios
             Require(Chef.CanControlCharacter() && gun.Pickup.Sends == 1,
                 "at exactly three seconds the guest can move and request pickup without another snapshot");
         }, opening);
+    }
+
+    private static void CheckDuelSettings()
+    {
+        foreach (bool longDuel in new[] { false, true })
+        {
+            int shots = longDuel ? 6 : 1;
+            int seconds = longDuel ? 30 : 5;
+            GunInteractable gun = null;
+            OpenWithSkills(() => gun = StartDuelRound(bullets: 2),
+                (nameof(Tuning.DuelShots), shots), (nameof(Tuning.DuelSeconds), seconds),
+                (nameof(Tuning.DuelStunTenths), longDuel ? 100 : 5));
+            float start = Time.time;
+            PressShift();
+            var active = Snapshot(Scout);
+            Require(Last(Chef).Duel.Ammo == shots && Last(Chef).Duel.Until == start + seconds &&
+                gun.GetText(Chef) == $"Shoot {shots}", "the live gun and arena use the host's opening shot count and time");
+            GunInArena(gun);
+            Tick(start + seconds - .015625f);
+            Require(Last(Chef).Duel.Phase == DuelPhase.Active, "the configured duel cannot end early");
+            if (longDuel)
+            {
+                AimAt(Chef.CharacterController.transform.position + Vector3.forward * 4);
+                GunRange.Objects = Array.Empty<Collider>();
+                for (int left = shots; left > 0; left--)
+                {
+                    gun.CompleteInstantInteraction(Chef);
+                    Require(Last(Chef).Duel.Ammo == left - 1 && gun.BulletCountVar.Value == 2,
+                        "each custom duel shot consumes only one arena round");
+                }
+            }
+            else
+                Tick(start + seconds);
+            var lost = Last(Chef).Duel;
+            Require(lost.Phase == DuelPhase.Lost && lost.Until == Time.time + (longDuel ? 10 : .5) &&
+                !Chef.CanControlCharacter() && gun.Pickup.Drops == 1 && gun.BulletCountVar.Value == 2,
+                "a loss uses the opening stun setting and drops the loaded gun once");
+            Tick((float)lost.Until - .015625f);
+            Require(!Chef.CanControlCharacter(), "the custom stun lasts until its server deadline");
+            Tick((float)lost.Until);
+            Require(Last(Chef).Duel.Empty && Chef.CanControlCharacter(), "the stun ends at its configured boundary");
+
+            Time.time = start;
+            AsGuest(Scout, messages =>
+            {
+                var frame = Decode<Frame>(UiProbe.LocalFrame);
+                Require(UiProbe.DuelRoom && frame.Duel.Ammo == shots && frame.Tuning.DuelShots == shots,
+                    "a spectator joining mid-duel accepts the shot limit from its first frame");
+            }, active);
+        }
     }
 
     private static void CheckDuelCleanup()

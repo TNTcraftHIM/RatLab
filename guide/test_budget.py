@@ -181,7 +181,7 @@ class CatalogueTests(unittest.TestCase):
             ("trickster", "FieldEffects", {"TryDecoy", "Play"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
-            ("puppeteer", "Puppet", {"CanPay", "Available", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
@@ -219,7 +219,8 @@ class CatalogueTests(unittest.TestCase):
             ("trap", "Rules/SnareRules", {"Sample"}),
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
             ("wisp", "Rules/WispRules", {"Opacity", "Step"}),
-            ("wisp", "Wisp", {"Observe", "Reading", "Opacity"}),
+            ("wisp", "InteractionTimer", {"Observe"}),
+            ("wisp", "Wisp", {"Reading", "Opacity"}),
             ("wisp", "WispVisual", {"Apply"}),
             ("cage", "CageMove", {"OfferBody", "TryMove"}),
         ):
@@ -434,8 +435,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(wisp["groups"].keys() - budget.ZERO, {"pose"})
         self.assertEqual(wisp["groups"]["pose"], ["fade_body"])
         rules = (budget.HERE.parent / "src/RatLab.Advanced/Rules/WispRules.cs").read_text(encoding="utf-8")
-        opacity = float(re.search(r"\bMinOpacity\s*=\s*([.\d]+)f", rules)[1])
-        speed = float(re.search(r"\bFullSpeed\s*=\s*([.\d]+)f", rules)[1])
+        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        opacity = int(re.search(r"\bWispOpacity\s*=\s*(\d+)", tuning)[1]) / 100
+        speed = int(re.search(r"\bWispFullTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        self.assertIn("Tuning.Current.WispOpacity", rules)
+        self.assertIn("Tuning.Current.WispFullTenths", rules)
         reveal = float(re.search(r"\bRevealSeconds\s*=\s*([.\d]+)f", rules)[1])
         fade = float(re.search(r"\bFadeSeconds\s*=\s*([.\d]+)f", rules)[1])
         for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
@@ -520,7 +524,9 @@ class CatalogueTests(unittest.TestCase):
         shepherd = (advanced / "Shepherd.cs").read_text(encoding="utf-8")
         seconds = int(re.search(r"\bDefaultGoalLockSeconds\s*=\s*(\d+)", options)[1])
         duration = int(re.search(r"Time\.unscaledTime\s*\+\s*(\d+)f", intro)[1])
-        meal = int(re.search(r"\bMealReduction\s*=\s*(\d+)", shepherd)[1])
+        tuning = (advanced / "Rules/Tuning.cs").read_text(encoding="utf-8")
+        meal = int(re.search(r"\bMoleFood\s*=\s*(\d+)", tuning)[1])
+        self.assertIn("Tuning.Current.MoleFood", shepherd)
         self.assertIn(f"自动显示 {duration} 秒，无需确认", (budget.HERE / "template.html").read_text(encoding="utf-8"))
         lock = next(i for i in self.ideas if i["name"] == "任务锁定")
         self.assertIn("默认关闭", lock["play"])
@@ -583,34 +589,46 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f'共用本人 {values["FighterCd"]} 秒冷却', fighter["job"]["effect"])
         self.assertIn(f'{values["Stamina"]} 秒冲刺免耗', fighter["job"]["effect"])
 
-    def test_setting_paths_match_the_39_independently_tested_game_bindings(self):
+    def test_setting_paths_match_the_63_independently_tested_game_bindings(self):
         root = budget.HERE.parent
         probe = (root / "tests/RatLab.Smoke/PanelSettingsScenarios.cs").read_text(encoding="utf-8")
         with (root / "src/RatLab.Advanced/Text/settings.tsv").open(encoding="utf-8-sig") as stream:
             labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         index = build.settings_index()
         home = "房间规则 → 职业与任务 → 职业对抗 → "
-        pages = {"厨师通用": home + "厨师通用"}
-        for array, group, section in (("RatPages", "老鼠职业", "Rats"), ("ChefPages", "厨师流派", "Chef")):
-            rows = probe.split("[] " + array + " =", 1)[1].split("};", 1)[0]
-            for role, key in re.findall(r'\("([^"]+)", "(\w+)"\)', rows):
-                pages[role] = home + group + " → " + role
-                self.assertTrue(index[f"[{section}] {key}"].startswith(pages[role] + "（右侧开关"))
+        pages = {"page.common": home + labels["page.common"]}
+        draw = (root / "src/RatLab.Advanced/Rules/JobDraw.cs").read_text(encoding="utf-8")
+        for keys, group, section in ((budget.rat_duties(draw), "老鼠职业", "Rats"),
+                                     (budget.chef_styles(draw), "厨师流派", "Chef")):
+            for key in keys:
+                pages[key] = home + group + " → " + self.by_id[key.lower()]["name"]
+                self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 18)
-        self.assertEqual(index["[Chef] Exile"], pages["放逐者"] + "（右侧开关，详情仅有说明）")
-        self.assertEqual(index["[Rats] Wisp"], pages["幽影鼠"] + "（右侧开关，详情仅有说明）")
-        self.assertEqual(index["[Chef] Gunslinger"], pages["枪手"] + "（右侧开关，详情仅有说明）")
+        self.assertEqual(len(index), 109)
+        for page in pages.values():
+            self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
+        pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
+        # Follow the smoke probe's explicit presets and its separate wire-order caption groups.
+        probe = re.sub(r'nameof\((?:Job|ChefStyle)\.(\w+)\)', r'"\1"', probe)
         rows = re.findall(r'new\("([^"]+)", (?:nameof\(Tuning\.(\w+)\)|"(\w+)"), "([^"]+)",', probe)
-        self.assertEqual(len(rows), 39)
-        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 39)
+        tuning = (root / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        offset = int(re.search(r"int offset = (\d+);", probe)[1])
+        fields = re.findall(r"\bpublic byte (\w+);", tuning)[offset:]
+        captions = [(page, "skill." + label)
+                    for page, choices in re.findall(r'Page\("([^"]+)", ([^;]+?)\);', probe)
+                    for label in re.findall(r'"([^"]+)"', choices)]
+        self.assertEqual(len(fields), len(captions))
+        rows.extend((page, field, "", label) for (page, label), field in zip(captions, fields))
+        self.assertEqual(len(rows), 63)
+        self.assertEqual(len({synced or host for _, synced, host, _ in rows}), 63)
         self.assertEqual({host for _, _, host, _ in rows if host}, {"WatchTenths"})
         self.assertEqual(Counter(pages[role].split(" → ")[3] for role, *_ in rows),
-                         {"老鼠职业": 25, "厨师流派": 8, "厨师通用": 6})
+                         {"老鼠职业": 27, "厨师流派": 30, "厨师通用": 6})
         for role, synced, host, label in rows:
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 77, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 101, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -771,7 +789,7 @@ class CatalogueTests(unittest.TestCase):
         src = budget.HERE.parent / "src/RatLab.Advanced"
         tuning = (src / "Rules/Tuning.cs").read_text(encoding="utf-8")
         fields = set(re.findall(r"\bpublic byte (\w+);", tuning))
-        self.assertEqual(len(fields), 38)
+        self.assertEqual(len(fields), 62)
         index = build.settings_index()
         self.assertEqual({k.removeprefix("[Skills] ") for k in index if k.startswith("[Skills] ")}, fields)
         self.assertIn("FighterTugs", fields)
@@ -912,7 +930,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual({i["name"]: i["minRats"] for i in styles if "minRats" in i}, {"牧羊人": 2})
         cloak, = self.by_id["cloak"]["moves"]
         self.assertEqual(cloak["budget"]["F"], 2)
-        self.assertIn("完全显形后冷却 8 秒", cloak["cost"])
+        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        defaults = {key: int(n) for key, n in re.findall(r"\b(Cloak\w+)\s*=\s*(\d+)", tuning)}
+        self.assertIn(f"完全显形后冷却 {defaults['CloakCd']} 秒", cloak["cost"])
+        for key, phase in (("CloakEnterTenths", "渐隐"), ("CloakExitTenths", "显形")):
+            self.assertIn(f"{defaults[key] / 10:g} 秒{phase}", cloak["trigger"])
         self.assertIn("使用键", cloak["trigger"])
 
     def test_integer_scales_are_closed_and_complete(self):

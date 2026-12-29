@@ -309,10 +309,10 @@ internal static partial class Jobs
         result.MoveWait = CageMove.Remaining(id);
         result.TaskProgress = ServiceTask.Progress;
         result.CageSite = CageMove.LastSite;
+        result.WispActorPlusOne = WispActor(player.NetworkManager.ServerTime.Time);
         if (player is ChefController)
         {
             result.Job = Job.Chef;
-            result.WispActorPlusOne = WispActor(player.NetworkManager.ServerTime.Time);
             result.GripLock = Mathf.Max(Capture.BlockSecondsLeft(id), Recall.Left(result.Actor, player.NetworkManager.ServerTime.Time));
             result.EscapeLock = EscapeLock;
         }

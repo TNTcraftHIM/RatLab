@@ -22,7 +22,7 @@ $full = "ratlab.advanced=$PluginVersion|ratlab.api=$PluginVersion|ratlab.config=
 if ($maps) { $full = $full.Replace('ratlab.qol=',"ratlab.maploader=$PluginVersion|ratlab.qol=") + "|ratlab.rooms=$PluginVersion" }
 $guest = if ($mode -ceq 'missing') { "ratlab.api=$PluginVersion|ratlab.config=$PluginVersion" } else { $full }
 $status = if ($mode -ceq 'missing') { 'missing' } else { 'match' }
-if ($PluginVersion -cne '0.0.30') { throw 'Expected the v30 lobby evidence format.' }
+if ($PluginVersion -cne '0.0.31') { throw 'Expected the v31 lobby evidence format.' }
 $stages = @('before','on','restored','FighterTugs-increased','FighterTugs-restored')
 $writes = @('ratlab.advanced/Chef/Cloak') * 2
 $writes += @('ratlab.advanced/Skills/FighterTugs') * 2
@@ -41,7 +41,30 @@ $wispHint = Get-LobbyLabel 'job.wisp,10,1.5'
 $wispNote = Get-LobbyLabel 'job.wisp.note'
 $duelNote = Get-LobbyLabel 'chef.gunslinger,10,3,3'
 $exileNote = Get-LobbyLabel 'chef.exile,30'
-$returnNote = Get-LobbyLabel 'chef.exile-return'
+$returnNote = Get-LobbyLabel 'chef.exile-return,20'
+$cloakNote = Get-LobbyLabel 'chef.cloak,8,1.5,1.5'
+$followNote = Get-LobbyLabel 'chef.listen-follow,6'
+$followPage = "$rolePage/page.chefs/style.listen/page.listen-follow"
+# The two peers must agree on each new value, its scale and the page that owns it.
+$tuningPages = @{
+    $wispPage = 'wisp-opacity=10/1 wisp-full=15/10'
+    "$rolePage/page.chefs/style.listen" = 'listen-scan=15/10'
+    $followPage = 'listen-follow=6/1 listen-cast=4/10 listen-root=6/10 listen-extra-cd=5/1'
+    "$rolePage/page.chefs/style.scarecrow" = 'patrol-speed=16/10 patrol-chase=28/10'
+    "$rolePage/page.chefs/style.cloak" = 'cloak-cd=8/1 cloak-enter=15/10 cloak-exit=15/10 cloak-slow=65/1 cloak-speed=30/1'
+    "$rolePage/page.chefs/style.shepherd" = 'mole-swap=30/10 mole-food=10/1 mole-boost=25/1'
+    "$rolePage/page.chefs/style.hunter" = 'hunt-interval=30/10 hunt-marker=15/10'
+    "$rolePage/page.chefs/style.gunslinger" = 'duel-time=10/1 duel-shots=3/1 duel-stun=30/10'
+    "$rolePage/page.chefs/style.exile" = 'exile-time=30/1 exile-cost=20/1'
+}
+$tuningRows = @{}
+foreach ($page in $tuningPages.Keys) {
+    foreach ($entry in $tuningPages[$page].Split(' ')) {
+        $field,$amount,$scale = $entry -split '[=/]'
+        $id = "skill.$field"
+        $tuningRows.Add($id, @($page,"N`t$(Get-LobbyLabel $id)`t$amount`t$scale"))
+    }
+}
 $trapNote = Get-LobbyLabel 'map.traps,12'
 $healNote = Get-LobbyLabel 'map.heal'
 $poisonNote = Get-LobbyLabel 'map.poison-alarm'
@@ -166,8 +189,8 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 85 } elseif ($advanced) { 80 } else { 0 }
-    $inventory = if ($advanced) { 'advanced=77 synced=38 hostOnly=1 rats=10 styles=7' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
+    $keyCount = if ($maps) { 109 } elseif ($advanced) { 104 } else { 0 }
+    $inventory = if ($advanced) { 'advanced=101 synced=62 hostOnly=1 rats=10 styles=7' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) {
         $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$'
@@ -192,7 +215,11 @@ foreach ($role in 'host','one') {
         "Note=$(Get-LobbyLabel 'chef.gunslinger,10,3,3' $english)")
     $null = Get-LobbyRecord ' OK disabled exiler opens without enabling$'
     Assert-LobbyView exile @("Title=$(Get-LobbyLabel 'roles:style.exile' $english)",
-        "Note=$(Get-LobbyLabel 'chef.exile,30' $english)","Note=$(Get-LobbyLabel 'chef.exile-return' $english)")
+        "Note=$(Get-LobbyLabel 'chef.exile,30' $english)","Note=$(Get-LobbyLabel 'chef.exile-return,20' $english)")
+    Assert-LobbyView second-strike @("Title=$(Get-LobbyLabel 'page.listen-follow' $english)",
+        "Note=$(Get-LobbyLabel 'chef.listen-follow,6' $english)")
+    Assert-LobbyView phantom @("Title=$(Get-LobbyLabel 'roles:style.cloak' $english)",
+        "Note=$(Get-LobbyLabel 'chef.cloak,8,1.5,1.5' $english)","Note=$(Get-LobbyLabel 'chef.cloak-move,1,50' $english)")
     Assert-PoolView pool
     Assert-FighterView fighter 10
     $source = if ($role -ceq 'host') { 'zh source=host' } elseif ($english) { 'en source=local' } else { 'zh source=fallback' }
@@ -226,8 +253,8 @@ foreach ($role in 'host','one') {
         Assert-LobbyView chef @('Title=厨师流派','回声者/On','守望者/On','隐行者/Off','牧羊人/On','追猎者/On','枪手/Off','放逐者/Off')
         Assert-LobbyView warden @('Title=守望者','Value=机器厨师时长（秒）/13')
     }
-    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v30$' }
-    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.30$' }
+    if ($advanced) { $null = Get-LobbyRecord ' OK channel ratlab\.advanced\.v31$' }
+    if ($maps) { $null = Get-LobbyRecord ' OK channel ratlab\.rooms\.7\.0\.0\.31$' }
     if ($channels.Count -ne 1 + [int]$advanced + [int]$maps) { throw "Unexpected channels on $role." }
     $null = Get-LobbyRecord ' OK native names host and one$'
     $null = Get-LobbyRecord " reports local=$([regex]::Escape($local)) host=$([regex]::Escape($full)) one=$([regex]::Escape($guest))$"
@@ -374,6 +401,7 @@ foreach ($role in 'host','one') {
             'P\tratlab.qol\t房间与救援','N\t总人数\t12\t1','D\t已连入 2 人','P\tratlab.advanced\t职业与任务',
             "F\t$rolePage\t职业对抗\t$([int]$roles)","F\t$taskPage\t原版任务增强\t$([int]$tasks)",
             "P\t$rolePage/page.rats\t老鼠职业","F\t$rolePage/page.rats/job.magician\t魔术师\t0",
+            "P\t$followPage\t再次敲锅","D\t$followNote","D\t$cloakNote",
             "D\t$roleNote","D\t$wispHint","D\t$wispNote","B\t毒饵警报\t$poison","D\t$poisonNote",
             "D\t$fighterHint",'N\t爆发与挣脱冷却（秒）\t45\t1','N\t冲刺免耗时长（秒）\t4\t1',"N\t挣脱所需按键（次）\t$presses\t1",
             "P\t$rolePage/page.chefs\t厨师流派","F\t$rolePage/page.chefs/style.scarecrow\t守望者\t1",
@@ -395,12 +423,13 @@ foreach ($role in 'host','one') {
         $expectedStyles = @("listen\t回声者\t1","scarecrow\t守望者\t1","cloak\t隐行者\t$bit","shepherd\t牧羊人\t1","hunter\t追猎者\t1","gunslinger\t枪手\t0","exile\t放逐者\t0") |
             ForEach-Object { [regex]::Unescape("F\t$rolePage/page.chefs/style.$_") }
         if (($styles -join '|') -cne ($expectedStyles -join '|')) { throw "Expected seven chef styles $role-$stage" }
-        # 38 synced parameters, one host-only parameter, player limit and skilled rat cap.
-        if (@($records -cmatch '^N\t').Count -ne 41 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
+        # 62 synced parameters, one host-only parameter, player limit and skilled rat cap.
+        if (@($records -cmatch '^N\t').Count -ne 65 -or $records -cnotcontains [regex]::Unescape('N\t技能鼠上限\t3\t1')) {
             throw "Wrong numeric settings inventory $role-$stage"
         }
         $parents = [Collections.Generic.Stack[string]]::new()
         $numericKeys = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $tuningSeen = 0
         $fighterKeys = @()
         $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
         $groups = @{ "$taskPage/host.goals"=@(); "$taskPage/host.expanded-goals"=@() }
@@ -490,6 +519,12 @@ foreach ($role in 'host','one') {
             } elseif ($row -cmatch '^N\t') {
                 # The Chinese refill captions are identical, but the English ones must name the relevant ability.
                 $id = $tagged[$index].Split('@')[-1].TrimEnd([char]13)
+                if ($tuningRows.ContainsKey($id)) {
+                    if ($parent -cne $tuningRows[$id][0] -or $row -cne $tuningRows[$id][1]) {
+                        throw "Wrong tuning value, scale or page $role-$stage $id"
+                    }
+                    $tuningSeen++
+                }
                 if ($parent -ceq $fighterPage) { $fighterKeys += $id }
                 if (!$numericKeys.Add($id) -or
                     ($id -ceq 'skill.scarecrow' -and $parent -cne "$rolePage/page.chefs/style.scarecrow") -or
@@ -497,7 +532,9 @@ foreach ($role in 'host','one') {
                     ($id -ceq 'skill.spirit-refill' -and $parent -cne "$rolePage/page.rats/job.medium")) {
                     throw "Duplicate or misplaced numeric label $role-$stage $id"
                 }
-            } elseif ($row -cmatch '^D\t.*隐身.*冷却' -and $parent -cne "$rolePage/page.chefs/style.cloak") {
+            } elseif ($row -ceq "D`t$followNote" -and $parent -cne $followPage) {
+                throw 'Second strike description outside its details page.'
+            } elseif ($row -ceq "D`t$cloakNote" -and $parent -cne "$rolePage/page.chefs/style.cloak") {
                 throw 'Cloak description outside its details page.'
             }
         }
@@ -586,7 +623,7 @@ foreach ($role in 'host','one') {
             $value = [regex]::Unescape($record)
             if (@($records -ceq $value).Count -ne 1) { throw "Missing or duplicate rule $role-$stage $value" }
         }
-        if (@($records -cmatch '^D\t.*隐身.*冷却').Count -ne 1) { throw "Missing cloak description $role-$stage" }
+        if ($tuningSeen -ne $tuningRows.Count) { throw "Missing v31 tuning settings $role-$stage" }
         $normalized = $rules -creplace '(?m)^(F\tratlab\.advanced/host\.enabled/page\.chefs/style\.cloak\t隐行者\t)[01](?=\t@)','${1}0'
         # Normalize only the validated switches and the single fighter increment.
         $stable = (($records -cnotmatch '^(D|C)\t') -join '|') -creplace

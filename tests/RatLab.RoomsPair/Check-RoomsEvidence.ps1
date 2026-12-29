@@ -11,7 +11,7 @@ if (!$PluginVersion) {
     $PluginVersion = (Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json).pluginVersion
     if (!$PluginVersion) { throw 'Supply -PluginVersion for standalone log checks.' }
 }
-if ($PluginVersion -cne '0.0.30') { throw 'Expected v30 Rooms evidence.' }
+if ($PluginVersion -cne '0.0.31') { throw 'Expected v31 Rooms evidence.' }
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 if ($mode.StartsWith('interrupt-')) {
     & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion

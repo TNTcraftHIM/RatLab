@@ -7,8 +7,6 @@ internal sealed class Patrol
 {
     // 站立视锥下缘看不到紧贴脚下的鼠，留出观察距离。
     private const float StopDistance = 2.25f;
-    private const float WalkSpeed = 1.6f;
-    private const float ChaseSpeed = 2.8f;
     private const float StepSeconds = .05f;
     private readonly Transform _anchor;
     private readonly Vector3 _lift, _bottom, _top;
@@ -47,7 +45,7 @@ internal sealed class Patrol
         float dt = Mathf.Min(StepSeconds, deltaTime);
         var foot = _anchor.position - _lift;
         var desired = _heading;
-        float speed = WalkSpeed;
+        float speed = Tuning.Current.PatrolSpeedTenths / 10f;
         float room = float.PositiveInfinity;
         if (_memory > 0)
         {
@@ -57,7 +55,7 @@ internal sealed class Patrol
             if (distance < .001f)
                 return;
             desired = delta / distance;
-            speed = ChaseSpeed;
+            speed = Tuning.Current.PatrolChaseTenths / 10f;
             room = distance - StopDistance;
         }
 

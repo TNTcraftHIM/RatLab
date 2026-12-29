@@ -44,6 +44,7 @@ internal static partial class Scenarios
         CheckShepherdSwap();
         CheckMoleOutline();
         CheckMoleFood();
+        CheckMoleTuning();
         CheckMoleResults();
         CheckMoleGuest();
         Game.CheckResults = false;
@@ -758,6 +759,35 @@ internal static partial class Scenarios
         Require(Last(Runner).Wait == 30, "the next report always costs the full opening tier");
     }
 
+    private static void CheckMoleTuning()
+    {
+        var food = Skill(nameof(Tuning.MoleFood));
+        var echo = Skill(nameof(Tuning.EchoTenths));
+        foreach (var (points, tenths, saved) in new[] { (1, 100, 25f), (50, 5, .5f) })
+        {
+            food.Value = points;
+            echo.Value = tenths;
+            ShepherdRound(3, localChef: true);
+            food.Value = Tuning.Defaults.MoleFood;
+            echo.Value = Tuning.Defaults.EchoTenths;
+            Recruit(Runner);
+            Runner.InFirstPersonVar.Value = false;
+            Fighter.CharacterController.transform.position = new Vector3(2);
+            Scout.CharacterController.transform.position = new Vector3(-7);
+            var view = new MoleView { Actor = Runner.NetworkObjectId, Yaw = 90, Distance = 4, Fov = 43, Aspect = 2 };
+            int before = Bus.Sent.Count;
+            Bus.Inject(Runner.OwnerClientId, ReportPacket(view));
+            var mark = Effects(before, EffectKind.MoleMark).Single().Cast;
+            Require(mark.Actor == Fighter.NetworkObjectId && mark.Start == Net.ServerTime.Time + tenths / 10d &&
+                UiProbe.EchoUntil == mark.Start && Last(Chef).BoostUntil == Net.ServerTime.Time + 3,
+                "the mole and shepherd share the configured marker deadline while swapping has its own window");
+            PickFood(Runner, 4208, .25f).CompleteInstantInteraction(Runner);
+            Tick(Time.time + .125f);
+            Require(Last(Runner).Wait == 30 - saved - .125f && Last(Runner).Cooldown == 30,
+                "a quarter bar saves the configured fraction of the current report cooldown");
+        }
+    }
+
     private static void CheckMoleBoard(bool won, ulong owner, RatController former = null)
     {
         Tick(Time.time + 5);
@@ -927,7 +957,7 @@ internal static partial class Scenarios
         }, snapshot, messages =>
         {
             var wrong = (byte[])snapshot.Clone();
-            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 208);
+            BitConverter.GetBytes(Fighter.OwnerClientId + 1).CopyTo(wrong, sizeof(uint) + 232);
             messages.Inject(0, wrong);
             Draw();
             Require(UiProbe.LocalFrame == null && UiProbe.Hud == null,

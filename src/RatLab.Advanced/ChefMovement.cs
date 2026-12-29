@@ -53,7 +53,7 @@ internal static class ChefMovement
             direction = direction.normalized;
             if (TrailRules.TowardReport(Vector3.Dot(forward, direction), Vector3.Dot(input, direction),
                 Vector3.Dot(velocity, direction), velocity.sqrMagnitude))
-                boost = 25;
+                boost = Tuning.Current.MoleBoost;
         }
         return boost;
     }
@@ -65,19 +65,17 @@ internal static class ChefMovement
         var chef = __instance;
         if (!chef.IsOwner || !chef.IsSpawned)
             return;
-        int boost;
         bool current = LocalView.TryGetState(chef, out var state);
-        if (current && state.Cloak != CloakPhase.None && state.CloakActor == chef.NetworkObjectId)
+        float boost = current ? CloakRules.SpeedPercent(state, chef.NetworkManager.ServerTime.Time) : 0;
+        if (boost == 0)
         {
-            var phase = CloakRules.AtTime(state.Cloak, chef.NetworkManager.ServerTime.Time - state.CloakAt);
-            boost = CloakRules.SpeedPercent(phase);
+            if (chef.IsHoldingItem)
+                boost = LocalView.CarryBoost(chef);
+            else if (current && state.Style == ChefStyle.Shepherd && state.MoleOwnerPlusOne != 0)
+                boost = ReportBoost(chef);
+            else
+                boost = Hunt.Boost(chef);
         }
-        else if (chef.IsHoldingItem)
-            boost = LocalView.CarryBoost(chef);
-        else if (current && state.Style == ChefStyle.Shepherd && state.MoleOwnerPlusOne != 0)
-            boost = ReportBoost(chef);
-        else
-            boost = Hunt.Boost(chef);
         var pull = Tug.Before(chef);
         if (boost == 0 && pull == Vector3.zero)
             return;

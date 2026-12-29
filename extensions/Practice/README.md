@@ -6,6 +6,8 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
+下文按 v31 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
 [English quick start](#english-quick-start) · [整张餐厅](#整张餐厅) · [俯冲拉升](#俯冲拉升) · [语言和按键](#语言和按键) · [练习自检](#练习自检)
@@ -238,7 +240,8 @@
 - **守望者 · 巡逻**　空手按 **左 Shift**，机器厨师从你站的位置出发，默认持续 **10 秒**。它会转向、追逐看到的鼠，但抓不住鼠。按 **G** 让陪练跑动或停步。你拿着东西或抱着鼠时，它仍能追鼠和报警。
 - **守望者 · 躲警报**　按 **Y** 或点「躲机器厨师」，从侦察员视角试一次。机器厨师能看到前方 10 米内的鼠。被看见时会出现倒计时，赶在报警前躲到墙后就能重置。同一只自由鼠连续暴露 **0.6 秒**就会触发警报。每台机器只报一次，标记停在报警时的机器位置。按 **F** 侦察可以辨认真人厨师，按 **Y** 回到守望者。
 - **守望者 · 折返**　机器厨师还在时，先放下手里的东西或鼠，再按 **左 Shift**。机器停下，警戒结束。读条 **0.8 秒**，落地后按 **E** 尝试抓鼠。读条期间拿起东西或落点被挡会取消折返。冷却从放出机器时开始。
-- **隐行者**　空手按左 Shift 或手柄 RT，听见两声定位铃，1.2 秒后隐身。隐身不限时，能走动和观察。完全隐身后再按一次，或按原版交互键（默认 E），听见三声定位铃，1.8 秒后显形。过渡期间仍有正常脚步和心跳，完全隐身才静音。渐隐和渐显时，站立行走与蹲走的加速度降到各自原值的 **20%**。完全隐身时升到 **130%**，显形后恢复原值。趴下动作不变。过渡中不能连按。完全显形后固定冷却 **8 秒**。用交互键显形不会顺手抓鼠，等完全显形后再按一次才能抓鼠、拿物或操作机关。选「隐行者观摩」从鼠视角观察手电和身体，趁隐身时按 F 试侦察，确认仍能看见厨师轮廓。静音副本中看屏幕提示即可。
+- **隐行者**　空手按左 Shift 或手柄 RT，经过 **1.5 秒**隐身。隐身不限时，完全隐身后脚步和心跳静音。再按一次技能键或按交互键（默认 E），经过 **1.5 秒**显形。完全显形时可以抓鼠，同时开始 **1 秒短冲**和 **8 秒冷却**。用交互键显形时，再按一次才会抓鼠或拿物。隐身和显形分别有两声、三声定位铃，静音副本中可看屏幕提示。
+- **练习出隐短冲**　按住方向键走直线。渐隐时加速度不变，完全隐身后提高 30%。显形过程中加速度逐渐降至原值的 35%，接近显形结束时恢复。短冲期间加速度最多提高 50%，随后恢复。这些变化适用于站立行走和蹲走。选「隐行者观摩」可从鼠视角观察手电和身体，按 F 试侦察。
 - **牧羊人**　开场已抱着活鼠，按 **左 Shift** 策反并放走它，练习房会自动接手这只内鬼鼠。面向目标按 **F**，镜头切回厨师，观察收到的短暂位置标记。只报告视野内无遮挡的自由鼠，没看到鼠也消耗冷却。平时能看见视野内的内鬼描边。报点命中后，厨师最多能隔墙看见内鬼 **3 秒**，这时空手按 **左 Shift** 就能与内鬼交换当前位置一次。换位成功后，内鬼叼着的东西留在原地。没换成就不会掉。也可以空手朝鼠的位置标记前进，体会加速度提高 25%。按 **G** 在厨师和内鬼之间切换，**T** 重摆目标，**R** 重练。正式联机中每人仍控制自己的角色。
 - **换位后找奶酪**　接手内鬼后按 **Y** 拿三角奶酪，先别吃。面向陪练按 **F** 报点，命中后切回厨师，空手按 **左 Shift** 换位。低头看看内鬼刚才的位置，奶酪应该留在那里。
 - **内鬼补位**　内鬼在笼外且双方空手时，切到厨师按 **Y**，模拟内鬼死亡并抱起另一只活鼠。此时 **G** 不会切回死鼠。笼外还须有另一只清醒的自由鼠，按 **左 Shift** 再次策反。新内鬼沿用上次报点剩余的冷却。陪练不足时按 **R** 重练。
@@ -342,6 +345,8 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 **Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor.
 
 **Chefs → Echo** Press **Left Shift** with empty hands. A 1.8-second warning precedes a 1.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again to root only the rats you heard. Try **Field drills → Dodge Echo** as a rat.
+
+**Chefs → Phantom** Press **Left Shift** with empty hands to fade out in 1.5 seconds. Once hidden, press it again or use **E** to fade back in over 1.5 seconds. When fully visible, you can grab rats again. A 1-second burst raises acceleration by up to 50% as the 8-second cooldown starts. Keep moving to feel the burst. Press **E** again to grab a rat.
 
 **Chefs → Warden** Press **Left Shift** with empty hands to send out a robot chef for 10 seconds. It patrols and chases rats but cannot grab them. After 0.6 seconds of continuous exposure, the robot alerts you once at its current location. The marker stays there while the robot moves. Free your hands and press **Left Shift** again to return to the robot after a 0.8-second windup. Press **Y** to try dodging the alarm as a rat and **Y** again to return to the Warden.
 
@@ -476,7 +481,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ### 只检查隐行者、飞鼠和笼内规则
 
-在隔离副本的原有启动参数后加 `-ratlab-verify -ratlab-v13-check -ratlab-preview`。自检先确认副屏、静音和单人房，然后从鼠视角检查厨师隐身、侦察轮廓和手电。接手厨师后检查交互键显形不会误抓、显形后进入 8 秒冷却、切换课程恢复正常。最后比较飞鼠普通与冲刺滑翔，验证笼内百变鼠与通灵师。全程无需手动操作。日志末尾应有 `V13 CHECKS COMPLETE failures=0`，进程自动退出。
+在隔离副本的原有启动参数后加 `-ratlab-verify -ratlab-v13-check -ratlab-preview`。自检先确认副屏、静音和单人房，然后从鼠视角检查厨师隐身、侦察轮廓和手电。接手厨师后按服务器时钟核对隐身和显形各需 1.5 秒，检查交互键显形不会误抓、显形后短冲 1 秒并进入 8 秒冷却、切换课程恢复正常。最后比较飞鼠普通与冲刺滑翔，验证笼内百变鼠与通灵师。全程无需手动操作。日志末尾应有 `V13 CHECKS COMPLETE failures=0`，进程自动退出。
 
 五张原始画面按顺序为 `hud-cloak-before.png`、`hud-cloak-entering.png`、`hud-cloak-hidden.png`、`hud-cloak-leaving.png`、`hud-cloak-after.png`，保存在练习副本根目录。省略 `-ratlab-preview` 则只检查行为。静音检查无法评价重脚步的实际听感和多人延迟。
 

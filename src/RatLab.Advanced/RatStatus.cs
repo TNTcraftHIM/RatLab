@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using RatLab.API;
 using Unity.Netcode;
 using UnityEngine;
@@ -24,10 +25,10 @@ internal static class RatStatus
     }
 
     // 原版交付有时只销毁物品，手中引用仍留着旧编号。按 HeldObject 解析到的实物核对。
-    internal static bool CanDropForMove(RatController rat)
+    internal static bool CanDropForMove(RatController rat, bool preview = false)
     {
         var item = rat.HeldObject;
-        return rat.IsServer && (!item || (item.IsSpawned && item.IsServer &&
+        return (rat.IsServer || preview) && (!item || (item.IsSpawned && item.IsServer == rat.IsServer &&
             item.HeldBy == rat && item.OwnerClientId == rat.OwnerClientId));
     }
 
@@ -54,12 +55,16 @@ internal static class RatStatus
     }
 
     // 交互候选只在各自本机更新。房主从机关上核对谁正在长按读条。
-    internal static bool Interacting(PlayerController actor, Interactable[] actions = null)
+    internal static bool Interacting(PlayerController actor, IReadOnlyList<Interactable> actions = null)
     {
-        foreach (var action in actions ?? Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None))
+        actions ??= Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
+        for (int i = 0; i < actions.Count; i++)
+        {
+            var action = actions[i];
             if (action.IsTimingVar.Value && action.InteractionType == InteractionType.Status_RequireInteraction &&
                 action.InteractingPlayer == actor)
                 return true;
+        }
         return false;
     }
 

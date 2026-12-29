@@ -33,9 +33,13 @@ internal static partial class Listening
     private static bool Eligible(RatController rat) =>
         RatStatus.CanLocate(rat) && rat.CharacterController && RatStatus.CurrentBody(rat);
 
+    // 主冷却可能先于第二声结束。重新敲锅会清空名单，命中时须等定身结束，打空不占用。
+    private static double ActiveRootUntil => Detected.Count > 0 ? _clock.RootUntil : 0;
+
     public static bool Begin(ChefController chef)
     {
-        if (chef.IsHoldingItem || !_clock.TryBegin(chef.NetworkManager.ServerTime.Time))
+        double now = chef.NetworkManager.ServerTime.Time;
+        if (chef.IsHoldingItem || now < ActiveRootUntil || !_clock.TryBegin(now))
             return false;
 
         ClearTargets();
@@ -124,7 +128,10 @@ internal static partial class Listening
 
         bool hit = chef ? Detected.Count > 0 : Detected.Contains(player.NetworkObjectId);
         var (cue, until) = _clock.Feedback(chef, hit);
-        if (until <= player.NetworkManager.ServerTime.Time)
+        double now = player.NetworkManager.ServerTime.Time;
+        if (chef)
+            frame.Wait = Mathf.Max(frame.Wait, (float)(ActiveRootUntil - now));
+        if (until <= now)
             return;
 
         frame.Sequence = _clock.Sequence;

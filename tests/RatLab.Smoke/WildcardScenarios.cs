@@ -228,9 +228,9 @@ internal static partial class Scenarios
         foreach (var style in otherStyles)
             style.Value = true;
         var rat = Game.RatControllers.Single(r => Last(r).RotationAt > 0);
-        Tick(793.25f);
+        Tick(793);
         InputController.instance.sprint = true;
-        Tick(793.5f);
+        Tick(793.25f);
         Tick(794.75f);
         Require(Last(rat).Cloak == CloakPhase.Hidden, "the cloak interval crosses a wildcard rotation");
         AsGuest(rat, messages =>

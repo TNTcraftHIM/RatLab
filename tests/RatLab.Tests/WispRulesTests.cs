@@ -3,6 +3,7 @@ using Xunit;
 
 namespace RatLab.Tests;
 
+[Collection("Host tuning")]
 public class WispRulesTests
 {
     [Theory]
@@ -26,9 +27,42 @@ public class WispRulesTests
     [InlineData(0f, true, true, 0f, .1f)]
     [InlineData(0f, true, true, -.01f, .1f)]
     [InlineData(0f, true, true, float.NaN, .1f)]
-    public void OnlyAStationaryGroundedSprintWithStaminaCanHideCompletely(
+    public void TheDefaultFloorRequiresAStationaryGroundedSprintWithStaminaToHideCompletely(
         float speed, bool grounded, bool sprinting, float stamina, float expected) =>
         Assert.Equal(expected, WispRules.Opacity(speed, grounded, sprinting, stamina), 5);
+
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(60, 40)]
+    [InlineData(25, 17)]
+    public void HostVisibilityAndSpeedPreserveSprintAndRescueRules(byte opacity, byte speed)
+    {
+        var previous = Tuning.Current;
+        try
+        {
+            Tuning.Current.WispOpacity = opacity;
+            Tuning.Current.WispFullTenths = speed;
+            float floor = opacity / 100f;
+            float full = speed / 10f;
+            float halfway = (1f + floor) / 2;
+            Assert.Equal(floor, WispRules.Opacity(0f, true, false, 0f));
+            Assert.Equal(halfway, WispRules.Opacity(full / 2, true, true, 1f), 5);
+            Assert.Equal(1f, WispRules.Opacity(full, true, false, 0f));
+            Assert.Equal(halfway, WispRules.Step(1f, floor, .2f), 5);
+            Assert.Equal(halfway, WispRules.Step(floor, 1f, .075f), 5);
+
+            float hidden = WispRules.Opacity(.05f, true, true, 1f);
+            Assert.Equal(0f, hidden);
+            Assert.Equal(.8f, WispRules.WithProgress(hidden, .8f));
+            Assert.Equal(halfway, WispRules.WithProgress(halfway, .3f));
+            Assert.Equal(0f, WispRules.Step(.8f, hidden, 1f));
+            Assert.Equal(floor, WispRules.Step(hidden, floor, 1f));
+        }
+        finally
+        {
+            Tuning.Current = previous;
+        }
+    }
 
     [Theory]
     [InlineData(-.01f)]

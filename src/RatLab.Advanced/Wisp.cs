@@ -1,47 +1,36 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace RatLab.Advanced;
 
 internal static class Wisp
 {
-    private static readonly List<Interactable> Timers = new();
     private static RatController _body;
     private static float _opacity, _at;
     private static uint _epoch;
 
-    // 候选交互只在操作者本机更新。厨师也能从原版机关上读到计时和实际操作人。
-    internal static void Observe(Interactable action)
-    {
-        if (action.InteractionType == InteractionType.Status_RequireInteraction &&
-            LocalView.HasRoles && action.InteractingPlayer is RatController && !Timers.Contains(action))
-            Timers.Add(action);
-    }
+#if RATLAB_PRACTICE
+    internal static void Observe(Interactable action) => InteractionTimer.Observe(action);
+#endif
 
     internal static bool Reading(RatController rat) => InteractionFloor(rat).HasValue;
 
     private static float? InteractionFloor(RatController rat)
     {
         float? floor = null;
-        for (int i = Timers.Count - 1; i >= 0; i--)
+        var timers = InteractionTimer.Active;
+        for (int i = 0; i < timers.Count; i++)
         {
-            var action = Timers[i];
-            if (!action || !action.IsSpawned || !action.isActiveAndEnabled || !action.IsTimingVar.Value)
-                Timers.RemoveAt(i);
-            else if (action.InteractingPlayer == rat)
+            var action = timers[i];
+            if (action.InteractingPlayer == rat)
                 floor = action is CageDoorInteractable or RatReviveInteractable
                     ? WispRules.WithProgress(floor ?? 0f, action.FillAmountVar.Value) : 1f;
         }
         return floor;
     }
 
-    internal static void Reset()
-    {
-        _body = null;
-        Timers.Clear();
-    }
+    internal static void Reset() => _body = null;
 
-    // 本人的提示和厨师所见取同一份原版动画速度。叼的物品另有原生模型。
+    // 本人的提示和各端外观取同一份原版动画速度。叼的物品另有原生模型。
     internal static float Opacity(RatController rat)
     {
         bool reveal = !RatStatus.CanLocate(rat) || Shepherd.IsMole(Plugin.Seat(rat)) ||
@@ -60,16 +49,24 @@ internal static class Wisp
         return _opacity;
     }
 
-    internal static RatController Target(ChefController chef, in Frame state)
+    internal static RatController Target(in Frame state)
     {
-        if (state.WispActorPlusOne == 0 || state.Phase != Phase.Match || state.Job != Job.Chef ||
-            !chef || !chef.IsSpawned || !chef.IsOwner || !chef.IsControlled || chef.NetworkObjectId != state.Actor ||
-            !GameManager.instance || GameManager.instance.GetControlledPlayerController() != chef ||
-            !GameCamera.instance || GameCamera.instance.InFreeModeOrEndOfGame)
+        if (state.WispActorPlusOne == 0 || state.Phase != Phase.Match ||
+            !GameManager.instance || !GameCamera.instance || !GameCanvas.instance)
             return null;
-        foreach (var rat in GameManager.instance.RatControllers)
-            if (rat && rat.IsSpawned && rat.NetworkObjectId == state.WispActorPlusOne - 1)
-                return rat;
-        return null;
+        ulong id = state.WispActorPlusOne - 1;
+        var rat = _body;
+        if (!rat || !rat.IsSpawned || rat.NetworkObjectId != id)
+        {
+            rat = null;
+            foreach (var candidate in GameManager.instance.RatControllers)
+                if (candidate && candidate.IsSpawned && candidate.NetworkObjectId == id)
+                {
+                    rat = candidate;
+                    break;
+                }
+        }
+        // 原版按本机实际镜头判断，远端鼠自己的第一人称设置不影响旁人。
+        return rat && !rat.InFirstPerson() ? rat : null;
     }
 }

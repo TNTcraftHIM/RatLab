@@ -20,6 +20,7 @@ internal static partial class Scenarios
             Net.ServerTime.Offset = 0;
             CheckRemoteShepherdSwap();
             CheckShepherdSwapExpiry();
+            CheckShepherdSwapSettings();
         }
         finally
         {
@@ -90,6 +91,35 @@ internal static partial class Scenarios
         Require(Last(Chef).BoostUntil == 0 && Last(Chef).Wait == 0 && Last(Chef).Cooldown == 0 &&
             Last(Runner).Job == Job.Mole && Last(Runner).Wait == 27.125f && Last(Runner).Cooldown == 30 && Runner.pickup.boxes == 0,
             "success consumes only the swap and preserves allegiance, report cooldown and cage deliveries");
+    }
+
+    private static void CheckShepherdSwapSettings()
+    {
+        var input = InputController.instance;
+        var move = input.Move;
+        foreach (bool shortWindow in new[] { true, false })
+        {
+            OpenWithSkills(() => PrepareShepherdSwap(localChef: true),
+                (nameof(Tuning.MoleSwapTenths), shortWindow ? 10 : 100),
+                (nameof(Tuning.MoleBoost), shortWindow ? 0 : 80));
+            Chef.CharacterController.transform.position = new Vector3(2, 0, -2);
+            float start = Time.time;
+            var view = ReportPacket(new MoleView { Actor = Runner.NetworkObjectId, Fov = 60, Aspect = 1.5f });
+            Bus.Inject(Runner.OwnerClientId, view);
+            Require(Last(Chef).BoostUntil == start + (shortWindow ? 1 : 10) && UiProbe.EchoUntil == start + 1.5,
+                "the custom swap window is independent of the report marker");
+            input.Move = new Vector3(0, 1);
+            Chef.CharacterController.velocity = Vector3.forward * 2;
+            Chef.PhysicsTick();
+            Require(Almost(Chef.WalkDuringStep, Chef.Acceleration * (shortWindow ? 1 : 1.8f)),
+                "the opening report acceleration applies once even with two nearby markers");
+            Tick(start + (shortWindow ? 1 : 9.9375f));
+            PressShift();
+            int expected = shortWindow ? 0 : 1;
+            Require(Chef.Teleports == expected && Runner.Teleports == expected && Last(Chef).BoostUntil == 0,
+                "a one-second swap expires at its boundary while a ten-second swap survives beyond the marker");
+        }
+        input.Move = move;
     }
 
     private static void CheckRemoteShepherdSwap()

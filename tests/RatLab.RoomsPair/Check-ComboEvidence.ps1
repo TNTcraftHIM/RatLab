@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidateSet('0.0.30')][string]$PluginVersion
+    [Parameter(Mandatory)][ValidateSet('0.0.31')][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path

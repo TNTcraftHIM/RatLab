@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using RatLab.API;
 using Unity.Netcode;
@@ -34,40 +35,60 @@ internal static class Puppet
         ulong control = rat.ControllingClientIdVar.Value;
         if (GameManager.instance.InTestModeVar.Value && control == 1200)
             return true;
-        return dead ? control == RatStatus.Parked : Round.ControlledPlayer(rat.OwnerClientId) == rat;
+        if (dead)
+            return control == RatStatus.Parked;
+        // 在线名单只在房主端有效。客机从同步的控制权检查当前身体。
+        return rat.IsServer ? Round.ControlledPlayer(rat.OwnerClientId) == rat :
+            GameManager.instance.GetControlledPlayerControllerForClient(rat.OwnerClientId) == rat;
     }
 
-    public static bool TryStart(RatController rat)
+    internal static bool HasTarget(RatController rat) => FindTarget(rat, preview: true);
+
+    private static RatController FindTarget(RatController rat, bool preview)
     {
-        if (!ReferenceEquals(Actor, null) || !rat || !rat.IsServer || !CanPay(rat.HungerAmountVar.Value) ||
-            !Available(rat, false) || rat.HeldObject)
-            return false;
+        if (!ReferenceEquals(Actor, null) || !rat || !rat.IsSpawned || !rat.CharacterController ||
+            !CanPay(rat.HungerAmountVar.Value) || rat.HeldObject || !GameManager.instance)
+            return null;
 
         var game = GameManager.instance;
         var origin = rat.CharacterController.transform.position;
         RatController nearest = null;
-        Interactable[] actions = null;
+        IReadOnlyList<Interactable> actions = null;
         float best = RatStatus.Reach * RatStatus.Reach;
         foreach (var other in game.RatControllers)
         {
-            if (!other || other == rat || !other.IsSpawned ||
+            if (!other || other == rat || !other.IsSpawned || !other.CharacterController ||
                 (!game.InTestModeVar.Value && other.OwnerClientId == rat.OwnerClientId))
                 continue;
             float distance = (other.CharacterController.transform.position - origin).sqrMagnitude;
             if (!(distance <= best) || (nearest && distance == best && other.NetworkObjectId > nearest.NetworkObjectId) ||
-                !Available(other, true) || !RatStatus.CanDropForMove(other) || !RatStatus.ClearPath(rat, other))
+                !Available(other, true) || !RatStatus.CanDropForMove(other, preview) || !RatStatus.ClearPath(rat, other))
                 continue;
             if (actions == null)
             {
-                actions = Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
+                if (!Available(rat, false))
+                    return null;
+                // 提示只看已登记的读条。按键可能早于本帧 LateUpdate，房主再即时核对一次。
+                actions = preview ? InteractionTimer.Active :
+                    Object.FindObjectsByType<Interactable>(FindObjectsSortMode.None);
                 if (RatStatus.Interacting(rat, actions))
-                    return false;
+                    return null;
             }
             if (RatStatus.Interacting(other, actions))
                 continue;
+            if (preview)
+                return other;
             nearest = other;
             best = distance;
         }
+        return nearest;
+    }
+
+    public static bool TryStart(RatController rat)
+    {
+        if (!rat || !rat.IsServer)
+            return false;
+        var nearest = FindTarget(rat, preview: false);
         if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
