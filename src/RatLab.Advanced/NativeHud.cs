@@ -159,6 +159,8 @@ internal static partial class NativeHud
     private static Color _trackColor;
     private static float _fullUntil;
     private static bool _heldSwap, _ordinaryHalf;
+    private static ((string Id, string Key, int Count, string Language, TMP_FontAsset Font,
+        float Min, float Max, float Width, Vector2 Canvas) Input, string Label) _heldHint;
     private static int _wispPercent;
     private static string _wispLabel;
     private static GameScreen _screen;
@@ -304,6 +306,7 @@ internal static partial class NativeHud
 
     private static void HideSkills()
     {
+        _heldHint = default;
         HideStruggleBar();
         ChallengeRing.Hide();
         ChefChoiceHud.Hide();
@@ -1066,11 +1069,20 @@ internal static partial class NativeHud
         key ??= HudArt.Binding("Taunt");
         if (key == Unbound)
             return Text["binding.taunt-missing"];
+        if (key.Length <= 10)
+            return Text.Format(id, key, count);
+
+        // 技能条每 0.07 秒刷新。长键名只保留最近一行的测量结果，换字库、尺寸或文案后再量。
+        float width = _hint.rectTransform.rect.width;
+        var size = _screen.transform is RectTransform canvas ? canvas.rect.size : Vector2.zero;
+        var input = (id, key, count, _language, _hint.font, _hint.fontSizeMin, _hint.fontSizeMax, width, size);
+        if (_heldHint.Input == input)
+            return _heldHint.Label;
         string hint = Text.Format(id, key, count);
         // 特别长的设备名称在最小字号下仍放不进一行时，保留原版键帽，说明里用操作名。
-        if (key.Length > 10 && _hint.GetPreferredValues(hint).x * _hint.fontSizeMin >
-            _hint.rectTransform.rect.width * _hint.fontSizeMax)
-            return Text.Format(id, Text["binding.taunt"], count);
+        if (_hint.GetPreferredValues(hint).x * _hint.fontSizeMin > width * _hint.fontSizeMax)
+            hint = Text.Format(id, Text["binding.taunt"], count);
+        _heldHint = (input, hint);
         return hint;
     }
 
