@@ -88,7 +88,7 @@ v32 为该接口增加 `string RoomName(Location location)`。实现接口的插
 | 1 备货间、4 转向备货间 | `Location.StorageRoom` | 原储藏室 | 备货间 |
 | 3 分拣间、6 传菜间 | `Location.StorageRoom` | 原储藏室 | 分拣间或传菜间 |
 
-[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab 和任务书使用同一套房名，`RoomName` 不移动任务对象，也不发网络消息。
+[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab、任务书和[搬笼地点提示](../src/RatLab.Advanced/CageMove.cs)使用同一套房名，`RoomName` 不移动任务对象，也不发网络消息。
 
 v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务点共用。已有实现须一起更新。没有相应扩建的实现可返回 `null`、不触发事件并让搬运方法返回 `false`。
 
@@ -114,6 +114,8 @@ v33 为 `IRestaurantLayout` 增加三个成员，供餐厅扩建与随机任务�
 | `Capture.BlockSecondsLeft(chefId)` | 返回该厨师剩余禁抓秒数。保护未启用、已到期或对局失效时返回 0 |
 
 原版 `CanDropVar` 控制厨师手动放下。[Advanced](../src/RatLab.Advanced/Jobs.cs) 通过 `Round.Taunted` 处理[被抱挣扎](protocol.md#被抱挣扎)。魔术师换位优先。其余情况每两次有效按键拉扯一次。格斗家同一次被抱达到本局按键门槛时，才调用 `Capture.TryEscape`。成功挣脱后启动共用冷却、冲刺免耗和厨师免疫。普通拉扯不触发放手。
+
+**送笼次数由 Advanced 维护。** [CageHunger](../src/RatLab.Advanced/CageHunger.cs) 在 `Capture` 核对双向持有关系后，跟踪真人厨师送笼和鼠身是否实际到达。仅关门、放手、交换位置或计分都不足以确认送笼。倍率只影响本人的自然饱食消耗，见[状态帧](protocol.md#frame)。
 
 **傀儡师的挡抓由 Advanced 处理。** 已伪装的傀儡师躲在碗下时，[Puppet](../src/RatLab.Advanced/Puppet.cs) 排除两具身体的抓取交互，厨师仍可按原版操作拿起碗。揭碗后伪装仍在。厨师空手再抓仍须通过原版抓取和 `Capture` 检查。确认抓住替身后，厨师仍抱着替身，只有傀儡师本人收到脱身加速。此过程不调用 `Capture.TryEscape`。
 
@@ -171,7 +173,7 @@ private void OnDisable()
 
 客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
-以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 63 项参数同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。
+以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 63 项参数同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
 **设置键与显示名分开维护。** v38 牧羊人的「报点后传送时限（秒）」继续读写 `[Skills] MoleSwapTenths`，原预设按十分之一秒保留，默认 30（3 秒）。[房间设置](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仍用原词条键 `skill.mole-swap`。实际传送由 Advanced 按[本局报点](protocol.md#报点传送)结算，不调用放物或交换鼠身的接口。
 

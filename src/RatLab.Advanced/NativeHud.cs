@@ -438,7 +438,7 @@ internal static partial class NativeHud
 
         // 笼内仍能走动恢复，但不会触发痛叫。
         bool injured = rat && state.TrapMeters > 0;
-        string injury = !injured ? null : !RatStatus.Free(rat) ? "trap.paused" :
+        string injury = !injured ? null : !RatStatus.Free(rat) || Puppet.IsShell(rat) ? "trap.paused" :
             rat.IsStunnedOrDead() ? "trap.stunned" : inCage ? "trap.caged" : "trap.help";
         _injury.Draw(ref bottom, injury, Mathf.CeilToInt(state.TrapMeters * 10) / 10f);
 
@@ -603,8 +603,13 @@ internal static partial class NativeHud
         if (roles && !dead)
             top += _hint.rectTransform.sizeDelta.y + 4;
         DrawGoalLock(ref top, Plugin.Active ? GoalLock.Until : state.GoalLockUntil, server);
-        _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
-            Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
+        // 灵体和普通鼠都按房主发给本人的倍率显示，离体时不再查原身周围的碰撞体。
+        int multiplier = playing && !chef ? state.CageMultiplier : 0;
+        if (multiplier > 0)
+            _cageMove.Draw(ref top, multiplier == 6 ? "cage.hunger-cap" : "cage.hunger", multiplier / 2, multiplier, negative: true);
+        else
+            _cageMove.Draw(ref top, chef ? CageHint.Reason(actor as ChefController) : null,
+                Mathf.Max(1, Mathf.CeilToInt(state.MoveWait - age)));
         ScoutAlert.Draw(screen, state.Job == Job.Scout ? localRat : null, inCage);
         ShowObjectives(playing && state.Job == Job.Scout && state.BoostUntil > server);
         if (!playing)
@@ -632,7 +637,7 @@ internal static partial class NativeHud
             ScoutVision.Show();
         else if (state.Job == Job.Medium && actor is GhostController spirit &&
             Projection.BodyOf(spirit) is RatController body && body)
-            ScoutVision.Show(body.NetworkObjectId);
+            ScoutVision.Show(body, spirit);
         else if (recruited)
             ScoutVision.ShowMole(shepherd, state);
         else
@@ -747,7 +752,7 @@ internal static partial class NativeHud
                 _primary.Set(0, Coral);
                 _primary.Label(Words.JobName(state.Job), Text["blocked.unavailable"], null);
             }
-            HudArt.Set(_hint, primary ? Text["blocked.stunned"] : "");
+            HudArt.Set(_hint, Puppet.IsShell(localRat) ? Text["puppet.carried"] : primary ? Text["blocked.stunned"] : "");
             return;
         }
         if (!primary)
@@ -1152,8 +1157,12 @@ internal static partial class NativeHud
             // 这时 F 仍可解除伪装。不要把下一次发动的倒计时显示成剩余时长。
             action = Text["action.drop-disguise"];
             value = Text.Format("puppet.drain", tuning.PuppetDrainTenths / 10f);
-            hint = Puppet.Shell.RatStateVar.Value == RatController.RatState.Dead
-                ? Text["puppet.corpse"] : Text["puppet.ally"];
+            hint = Puppet.Shell.RatStateVar.Value switch
+            {
+                RatController.RatState.Dead => Text["puppet.corpse"],
+                RatController.RatState.Stunned => Text["puppet.stunned"],
+                _ => Text["puppet.ally"]
+            };
         }
         else if (!cooling)
         {

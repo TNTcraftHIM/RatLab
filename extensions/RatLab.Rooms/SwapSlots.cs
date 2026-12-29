@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using UnityEngine;
 
 namespace RatLab.Rooms;
 
 /// <summary>门外的路标、地板下的鼠洞和小地图文字不在搬动的室内物件树上。</summary>
+[HarmonyPatch]
 internal static class SwapSlots
 {
     private static readonly List<(Transform Marker, Quaternion Local)> Circles = new();
@@ -75,6 +77,14 @@ internal static class SwapSlots
         foreach (var (marker, _) in Circles)
             if (marker)
                 marker.rotation = Quaternion.Euler(90f, 0f, 0f);
+    }
+
+    // 原版换语言只清地点缓存。固定路标开场一秒后不再自行刷新，鼠窝便签另由管口更新。
+    [HarmonyPostfix, HarmonyPatch(typeof(DirectionPostit), "ResetText")]
+    private static void TranslateSign(DirectionPostit __instance)
+    {
+        if (__instance && __instance.isActiveAndEnabled && (__instance == _west || __instance == _south))
+            __instance.UpdateText();
     }
 
     internal static void Reset()

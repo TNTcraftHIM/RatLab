@@ -8,5 +8,5 @@ style.scarecrow	派机器厨师追鼠，折返到它身边	Send a robot chef. Re
 style.cloak	隐身靠近，现身抓鼠	Sneak up, then reappear
 style.shepherd	策反内鬼，传送到报点附近	Recruit a mole. Teleport to pings.
 style.hunter	循迹加速，分析脚印找鼠	Move faster on trails. Read tracks.
-style.gunslinger	持枪决斗赢子弹，空手召回枪	Recall your gun. Duel for a bullet.
+style.gunslinger	持枪决斗赢实弹，空手召回枪	Recall your gun. Duel for bullets.
 style.exile	空手瞄准，放逐一只鼠去闯关	Banish a rat to a minigame

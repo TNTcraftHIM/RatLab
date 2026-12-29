@@ -9,6 +9,7 @@ FillRoles = false
 MoveEmptyCage = false
 ExpandedGoals = false
 Traps = false
+CageHunger = true
 Puzzles = true
 GoalLock = false
 ShuffleGoals = true

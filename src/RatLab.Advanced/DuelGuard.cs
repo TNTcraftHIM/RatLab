@@ -27,6 +27,9 @@ internal static class DuelGuard
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.FixedUpdate))]
     private static bool Follow(PickUpInteractable __instance)
     {
+        // 每件物品每个物理步都会来。裁决和本机画面都没有挑战时，省去两次主客机判断。
+        if (Duel.Idle && Exile.Idle)
+            return true;
         var state = Duel.State;
         if (state.Phase == DuelPhase.Lost && state.Gun == __instance.NetworkObjectId &&
             __instance.HeldBy is ChefController chef)

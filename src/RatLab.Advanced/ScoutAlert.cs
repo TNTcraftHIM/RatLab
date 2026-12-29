@@ -3,26 +3,60 @@ using UnityEngine.UI;
 
 namespace RatLab.Advanced;
 
-/// <summary>警觉只在侦察员本机判断。沿用游戏画布，亮边不拦截输入，也不指示距离。</summary>
+/// <summary>联机只显示厨师本人确认的警觉。亮边不拦截输入，也不指示距离。</summary>
 internal sealed class ScoutAlert : Graphic
 {
     private enum Edge { None, Top, Right, Bottom, Left }
 
-    private static readonly int Scenery = LayerMask.GetMask("Default", "DontPush", "Cage",
+    internal static readonly int Scenery = LayerMask.GetMask("Default", "DontPush", "Cage",
         "SmellovisionHighlight", "Item", "ItemNoHighlight");
     private static ScoutAlert _glow;
     private static Edge _edge;
-    private static float _alpha, _start, _lastSeen, _fadeFrom;
-    private static GameScreen _screen;
+    private static float _alpha, _start;
+    private static (uint Epoch, double At) _latest;
     private static RatController _rat;
     private static ChefController _chef;
     private static long _sample = -1;
     private static bool _visible;
     private static Vector3 _offset;
 
+    internal static bool Lit => _alpha > 0f;
+
+    private static bool Fresh(double now, double sampledAt) =>
+        now is >= 0 and < double.PositiveInfinity && sampledAt >= 0 && sampledAt <= now + .1d && now < sampledAt + .35d;
+
+    internal static void Receive(ulong chefActor, ulong ratActor, double sampledAt, bool seen)
+    {
+        uint epoch = Session.Epoch;
+        if (epoch == 0 || (_latest.Epoch == epoch && sampledAt <= _latest.At))
+            return;
+        var game = GameManager.instance;
+        if (!Fresh(game.NetworkManager.ServerTime.Time, sampledAt) ||
+            game.GetControlledPlayerController() is not RatController rat || !rat || !rat.IsOwner ||
+            !LocalView.TryGetState(rat, out var state) || state.Job != Job.Scout || rat.NetworkObjectId != ratActor)
+            return;
+        var chef = Stealth.CurrentChef(game);
+        if (!chef || chef.NetworkObjectId != chefActor)
+            return;
+
+        // 收到断视后仍记住采样时刻，防止迟到的旧亮边在同一局复现。
+        _latest = (epoch, sampledAt);
+        if (!seen || !chef.CameraPositionTransform || !rat.CharacterController || LocalView.FullyHidden(chef))
+        {
+            Hide();
+            return;
+        }
+        if (_rat != rat || _chef != chef)
+            Hide();
+        _rat = rat;
+        _chef = chef;
+        _visible = true;
+        // 只在收到可见确认时取一次本机已有的方向，断视前不追踪墙后移动。
+        _offset = chef.CameraPositionTransform.position - rat.CharacterController.transform.position;
+    }
+
     internal static void Hide()
     {
-        _screen = null;
         _rat = null;
         _chef = null;
         _sample = -1;
@@ -59,11 +93,16 @@ internal sealed class ScoutAlert : Graphic
             return;
         }
 
-        // 换屏或换人立即重查。只限制物理查询，本机转镜头和明暗过渡仍逐帧更新。
-        if (_screen != screen || _rat != rat || _chef != chef)
+        bool practice = game.InTestModeVar.Value;
+        if (!practice && (!_visible || _rat != rat || _chef != chef || _latest.Epoch != Session.Epoch ||
+            !Fresh(game.NetworkManager.ServerTime.Time, _latest.At)))
         {
             Hide();
-            _screen = screen;
+            return;
+        }
+        if (practice && (_rat != rat || _chef != chef))
+        {
+            Hide();
             _rat = rat;
             _chef = chef;
         }
@@ -71,41 +110,33 @@ internal sealed class ScoutAlert : Graphic
         if (_sample != sample)
         {
             _sample = sample;
-            _visible = Visible(rat, chef, rig);
-            // GetCurrentTeleport 会遍历鼠身附近的碰撞体。只有要亮起或正在淡出时才需确认。
-            if ((_visible || _alpha > 0f) && rat.GetCurrentTeleport())
+            if (practice)
             {
-                _visible = false;
-                ClearGlow();
+                _visible = Visible(rat, chef, rig);
+                if (_visible)
+                    _offset = chef.CameraPositionTransform.position - rat.CharacterController.transform.position;
+            }
+            if (_visible && rat.GetCurrentTeleport())
+            {
+                Hide();
                 return;
             }
-            if (_visible)
-                _offset = chef.CameraPositionTransform.position - rat.CharacterController.transform.position;
         }
-
+        if (!_visible)
+        {
+            ClearGlow();
+            return;
+        }
+        // 持续收到确认不会反复闪烁，本机转镜头和明暗变化仍逐帧更新。
         float now = Time.unscaledTime;
-        if (_visible)
-        {
-            // 初次暴露时短促亮起，持续被看见时保留微光。掩体边缘短暂断视不反复闪烁。
-            if (_alpha == 0f)
-                _start = now;
-            float target = Mathf.SmoothStep(.62f, .26f, (now - _start - .09f) / .38f);
-            _fadeFrom = Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * 7f);
-            _lastSeen = now;
-            Show(screen, Direction(rig.Cam.transform.right, _offset), _fadeFrom);
-        }
-        else if (_alpha > 0f)
-        {
-            // 淡出只沿用断视前的方向，不能随墙后的厨师移动。
-            float alpha = Mathf.SmoothStep(_fadeFrom, 0f, (now - _lastSeen) / .25f);
-            if (alpha > 0f)
-                Show(screen, _edge, alpha);
-            else
-                ClearGlow();
-        }
+        if (_alpha == 0f)
+            _start = now;
+        float target = Mathf.SmoothStep(.62f, .26f, (now - _start - .09f) / .38f);
+        Show(screen, Direction(rig.Cam.transform.right, _offset),
+            Mathf.MoveTowards(_alpha, target, Time.unscaledDeltaTime * 7f));
     }
 
-    // 厨师眼位独立同步。远端屏幕比例和最终镜头平滑未同步，按原版参考画幅估算视锥。
+    // 练习房陪练没有独立屏幕，沿用原版参考画幅估算。联机缺报时不走这条路径。
     private static bool Visible(RatController rat, ChefController chef, GameCamera rig)
     {
         var eye = chef.CameraPositionTransform.position;

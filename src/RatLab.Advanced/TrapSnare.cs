@@ -81,10 +81,10 @@ internal sealed class TrapSnare
     }
 
     // 夹口只报位置。所有伤势都等鼠拥有端真正写入眩晕，已经晕着时再次压夹不重算。
-    private static bool ObserveStun(RatController rat, double now)
+    internal static bool ObserveStun(RatController rat, double now)
     {
         if (!rat || !rat.IsSpawned || rat.RatStateVar.Value != RatController.RatState.Stunned || !rat.CharacterController ||
-            Find(rat) != null || !RatStatus.CurrentBody(rat, includeProjection: true))
+            Find(rat) != null || !Enabled || !RatStatus.CurrentBody(rat, includeProjection: true))
             return false;
         var snare = new TrapSnare(rat);
         Attached.Add(snare);
@@ -207,7 +207,9 @@ internal sealed class TrapSnare
         if (po is not RatController helper || !LocalView.InMatch)
             return;
         var target = __instance.GetComponentInParent<RatController>();
-        if (TrapView.Attached(target))
+        if (Puppet.IsShell(target))
+            __result = false;
+        else if (TrapView.Attached(target))
             __result = (!__instance.IsTimingVar.Value || __instance.InteractingPlayer == helper) && CanHelp(helper, target);
     }
 

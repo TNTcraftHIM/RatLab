@@ -14,6 +14,7 @@ internal static class Exile
     private static byte _misses;
 
     internal static ExileState State => GameManager.instance && GameManager.instance.IsHost ? _state : _view;
+    internal static bool Idle => _state.Kind == ExileKind.None && _view.Kind == ExileKind.None;
 
     internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
 

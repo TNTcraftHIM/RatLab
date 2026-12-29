@@ -161,6 +161,7 @@ internal static partial class RoomChecks
         try
         {
             yield return CheckPuppetTarget(rat, helper, chef, Course.PuppetAlly);
+            yield return CheckStunnedAlly(rat, helper);
             yield return CheckPuppetTarget(rat, helper, chef, Course.PuppetCorpse);
             yield return CheckPuppetLimits(rat, helper, chef);
         }
@@ -175,6 +176,36 @@ internal static partial class RoomChecks
             helper.RatStateVar.Value == RatController.RatState.Normal && helper.HatIndexVar.Value == hat &&
             helper.RatAnimation.GetRatMaterial() == original && !MaskedRat(rat) && !MaskedRat(helper) &&
             GameManager.instance.RatControllers.Count(r => r && r.IsSpawned) == 4);
+    }
+
+    private static IEnumerator CheckStunnedAlly(RatController rat, RatController helper)
+    {
+        Room.Select(Course.PuppetAlly);
+        yield return Delay(.45f);
+        Room.Assist(UnityEngine.InputSystem.Key.Y);
+        float initial = helper.StunTimer;
+        Check("Y only stuns the live practice ally", helper.RatStateVar.Value == RatController.RatState.Stunned &&
+            initial > 0 && !rat.IsStunnedOrDead() && !Exercises.CanStunAlly);
+        Room.Assist(UnityEngine.InputSystem.Key.Y);
+        Check("a repeated Y cannot restart the stun timer", helper.StunTimer == initial);
+        var start = helper.CharacterController.transform.position;
+        rat.TauntServerRpc();
+        DrillInput.Move = Vector2.left;
+        yield return Delay(.35f);
+        DrillInput.Move = Vector2.zero;
+        Check("carrying a stunned ally moves the original body and keeps the stun clock running",
+            Puppet.IsActor(rat) && Puppet.IsShell(helper) && helper.RatStateVar.Value == RatController.RatState.Stunned &&
+            helper.StunTimer > 0 && helper.StunTimer < initial &&
+            Vector3.Distance(start, helper.CharacterController.transform.position) > .1f &&
+            Vector3.Distance(rat.CharacterController.transform.position, helper.CharacterController.transform.position) < .15f);
+        var before = helper.StunTimer;
+        rat.TauntServerRpc();
+        Check("setting the ally down neither cures the stun nor grants an escape boost",
+            !Puppet.Active && helper.RatStateVar.Value == RatController.RatState.Stunned &&
+            helper.StunTimer == before && Jobs.State(rat).BoostUntil == 0);
+        Room.Retry();
+        Check("retry restores a healthy ally", helper.RatStateVar.Value == RatController.RatState.Normal &&
+            helper.StunTimer == 0);
     }
 
     private static IEnumerator CheckPuppetTarget(RatController rat, RatController helper, ChefController chef, Course course)

@@ -20,7 +20,7 @@ internal enum Cue { None, Windup, Heard, Miss, Detected, Quiet, FollowWindup, Ro
 internal partial struct Frame
 {
     public ulong Actor;
-    // 鼠的技能增益或牧羊人本人收到的换位截止时间，均按服务器时钟。
+    // 鼠的技能增益或牧羊人本人收到的传送截止时间，均按服务器时钟。
     public double BoostUntil;
     public Phase Phase;
     public Job Job;
@@ -72,6 +72,8 @@ internal partial struct Frame
     public ExileState Exile;
     // 只发给枪手本人。召回原枪和持枪决斗各自计时，拿放枪只切换当前提示。
     public double GunRecallUntil;
+    // 仅表示本人当前笼内的自然饥饿倍率。0 沿用原版，离体时仍以原身为准。
+    public byte CageMultiplier;
 }
 
 internal enum EffectKind

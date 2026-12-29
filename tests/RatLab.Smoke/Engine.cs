@@ -72,6 +72,7 @@ public static class UiProbe
     public static Interactable[] Interactables = Array.Empty<Interactable>();
     public static int Thunder, Projections;
     public static int Denials, DuelMisses;
+    public static readonly List<(ulong Chef, ulong Rat, double At, bool Seen)> ScoutSight = new();
     public static readonly List<(ulong Actor, double Start, UnityEngine.Vector3 Point)> ExileFailures = new();
     public static UnityEngine.Transform DuelRoom;
     public static (ulong Chef, ulong Rat)? DuelGhosts;

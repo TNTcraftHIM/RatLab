@@ -24,9 +24,9 @@ public class RosterTests
     }
 
     [Fact]
-    public void V38KeepsTheFrameLayoutWithGunRecallAfterDuelAndExile()
+    public void V39AppendsOneCageMultiplierByteAfterGunRecall()
     {
-        Assert.Equal("ratlab.advanced.v38", Session.Channel);
+        Assert.Equal("ratlab.advanced.v39", Session.Channel);
         Assert.Equal(Session.Channel, TestProtocol.Channel);
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<Frame>());
         Assert.Equal(0, (int)Phase.Off);
@@ -46,8 +46,8 @@ public class RosterTests
         for (int code = 0; code < cues.Length; code++)
             Assert.Equal(code, (int)cues[code]);
         // 模拟传输按 Marshal 布局读写，NGO 直接复制托管内存。两种长度需同时满足协议。
-        Assert.Equal(374, Marshal.SizeOf<Frame>());
-        Assert.Equal(378, sizeof(uint) + Unsafe.SizeOf<Frame>());
+        Assert.Equal(375, Marshal.SizeOf<Frame>());
+        Assert.Equal(379, sizeof(uint) + Unsafe.SizeOf<Frame>());
         static void Offset(int expected, string field) => Assert.Equal(expected, Marshal.OffsetOf<Frame>(field).ToInt32());
 
         Offset(0, nameof(Frame.Actor));
@@ -96,6 +96,8 @@ public class RosterTests
         Offset(321, nameof(Frame.Exile));
         Offset(366, nameof(Frame.GunRecallUntil));
         Assert.Equal(typeof(double), typeof(Frame).GetField(nameof(Frame.GunRecallUntil))?.FieldType);
+        Offset(374, nameof(Frame.CageMultiplier));
+        Assert.Equal(typeof(byte), typeof(Frame).GetField(nameof(Frame.CageMultiplier))?.FieldType);
 
         Assert.Equal(typeof(int), Enum.GetUnderlyingType(typeof(OvenProgress)));
         OvenProgress[] tasks = { OvenProgress.Off, OvenProgress.Idle, OvenProgress.Kitchen, OvenProgress.Storage, OvenProgress.Done };
@@ -105,6 +107,19 @@ public class RosterTests
 
         Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<MoleView>());
         Assert.Equal(32, sizeof(uint) + Unsafe.SizeOf<MoleView>());
+    }
+
+    [Fact]
+    public void ScoutSightIsTwentyNineBytesIncludingTheEpoch()
+    {
+        Assert.False(RuntimeHelpers.IsReferenceOrContainsReferences<ScoutSignal>());
+        Assert.Equal(25, Marshal.SizeOf<ScoutSignal>());
+        Assert.Equal(29, sizeof(uint) + Unsafe.SizeOf<ScoutSignal>());
+        Assert.Equal(0, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Chef)).ToInt32());
+        Assert.Equal(8, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Rat)).ToInt32());
+        Assert.Equal(16, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.SampledAt)).ToInt32());
+        Assert.Equal(24, Marshal.OffsetOf<ScoutSignal>(nameof(ScoutSignal.Seen)).ToInt32());
+        Assert.Equal(typeof(byte), typeof(ScoutSignal).GetField(nameof(ScoutSignal.Seen))?.FieldType);
     }
 
     [Fact]

@@ -27,6 +27,17 @@ namespace RatLab.Advanced
     {
         public static readonly List<ulong> EndedStruggles = new();
         public static void EndStruggle(ulong id) => EndedStruggles.Add(id);
+        // 身体控制权由游戏组件确认。测试为一次会话提供房主裁定的收件人。
+        public static Func<ulong, ulong, ulong, ulong?> ScoutRoute;
+        public static ulong? ScoutRecipient(ulong sender, ulong chefActor, ulong ratActor) =>
+            ScoutRoute?.Invoke(sender, chefActor, ratActor);
+    }
+
+    internal static class ScoutAlert
+    {
+        public static readonly List<(ulong Chef, ulong Rat, double SampledAt, bool Seen)> Received = new();
+        public static void Receive(ulong chefActor, ulong ratActor, double sampledAt, bool seen) =>
+            Received.Add((chefActor, ratActor, sampledAt, seen));
     }
 
     internal static class Plugin

@@ -481,10 +481,15 @@ internal static class PracticeHud
         if (held)
             return (held == Exercises.Mice[0] ? Copy["puppet.caught"] :
                 corpse ? Copy["puppet.took-corpse"] : Copy["puppet.took-ally"], Copy["puppet.drop"]);
+        if (!corpse && Puppet.IsActor(Exercises.Mice[0]) && Puppet.Shell &&
+            Puppet.Shell.RatStateVar.Value == RatController.RatState.Stunned)
+            return (Copy["puppet.carry"], Copy.Prompt("puppet.put-down", _taunt));
         if (Puppet.Active)
             return (Copy["puppet.grab"], Copy.Prompt("puppet.reveal", _taunt));
         if (LocalView.TryGetState(Exercises.Mice[0], out var frame) && frame.Wait > 0)
             return (Copy["puppet.released"], Copy["puppet.again"]);
+        if (!corpse && Exercises.Mice[1].RatStateVar.Value == RatController.RatState.Stunned)
+            return (Copy.Prompt("puppet.stunned", _taunt), Copy["puppet.no-heal"]);
         return corpse ? (Copy.Prompt("puppet.corpse", _taunt), Copy["puppet.expect-corpse"]) :
             (Copy.Prompt("puppet.ally", _taunt), Copy["puppet.expect-ally"]);
     }

@@ -119,7 +119,7 @@ internal static partial class NativeHud
             DuelPhase.Active when left == 0 => Text["duel.wait"],
             DuelPhase.Active when !chef => Text["duel.dodge"],
             DuelPhase.Active => control == Unbound ? MissingBinding : Text.Format("duel.shoot", HudArt.Binding("Interact_LMB")),
-            DuelPhase.Won => Text[chef ? "duel.win" : "duel.hit"],
+            DuelPhase.Won => Text.Format(chef ? "duel.win" : "duel.hit", DuelSupply.RewardRounds),
             DuelPhase.Lost => Text.Format(!chef ? "duel.escape" : duel.Ammo == 0 ? "duel.empty" : "duel.timeout", left),
             _ => Text["duel.cancelled"]
         };

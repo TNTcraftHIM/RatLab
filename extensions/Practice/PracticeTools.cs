@@ -162,6 +162,8 @@ namespace RatLab.Practice
                 case Course.PuppetAlly or Course.PuppetCorpse:
                     row.T(PuppetPracticeView.ThirdPerson ? "first" : "third");
                     row.G(chef.HeldRat ? "release" : "catch");
+                    if (Exercises.CanStunAlly && row.Count < 5)
+                        row.Y("puppet.stun");
                     break;
                 case Course.Cloak:
                     var view = new Frame { Actor = chef.NetworkObjectId, Style = ChefStyle.Cloak };

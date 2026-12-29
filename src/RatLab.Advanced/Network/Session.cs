@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
 
@@ -7,10 +8,11 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v38";
+    internal const string Channel = "ratlab.advanced.v39";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
+    private static readonly int SightBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ScoutSignal>();
     private static readonly int DuelBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<DuelRequest>();
     private static readonly int ExileBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<ExileReport>();
     private const int ActionBytes = sizeof(uint) + sizeof(byte);
@@ -22,6 +24,7 @@ internal static class Session
     private static uint _epoch, _previous;
     private static Phase _phase;
     private static TaskFeatures _features;
+    private static readonly Dictionary<ulong, double> LastSight = new();
 
     // 本地物理步可能早于 Poll。连接、世界或主客身份变化后，旧帧立即失效。
     internal static uint Epoch => _epoch != 0 && Playing ? _epoch : 0;
@@ -65,7 +68,10 @@ internal static class Session
         if (id == _network.LocalClientId || id == NetworkManager.ServerClientId)
             Close();
         else if (_host && _epoch != 0)
+        {
+            LastSight.Remove(id);
             Jobs.EndStruggle(id);
+        }
     }
 
     public static void Close()
@@ -139,6 +145,7 @@ internal static class Session
         _epoch = 0;
         _phase = Phase.Off;
         _features = TaskFeatures.None;
+        LastSight.Clear();
         LocalView.Receive(default);
         if (_host)
             Plugin.Exit();
@@ -189,6 +196,41 @@ internal static class Session
         _messages.SendNamedMessage(Channel, NetworkManager.ServerClientId, packet);
     }
 
+    public static void ReportSight(ulong chefActor, ulong ratActor, double sampledAt, bool seen)
+    {
+        if (!Roles)
+            return;
+        var signal = new ScoutSignal { Chef = chefActor, Rat = ratActor, SampledAt = sampledAt, Seen = seen ? (byte)1 : (byte)0 };
+        if (!signal.Valid(_network.ServerTime.Time))
+            return;
+        if (_host)
+            RelaySight(_network.LocalClientId, signal);
+        else
+            SendSight(NetworkManager.ServerClientId, signal);
+    }
+
+    // 同一视野内可有多只侦察鼠。每个收件人分别去重，熄灭后仍记住时间以拒绝迟到的亮起。
+    private static void RelaySight(ulong sender, in ScoutSignal signal)
+    {
+        if (Jobs.ScoutRecipient(sender, signal.Chef, signal.Rat) is not ulong to ||
+            to == sender || !_network.ConnectedClients.ContainsKey(to) ||
+            (LastSight.TryGetValue(to, out double last) && signal.SampledAt <= last))
+            return;
+        LastSight[to] = signal.SampledAt;
+        if (to == _network.LocalClientId)
+            ScoutAlert.Receive(signal.Chef, signal.Rat, signal.SampledAt, signal.Seen != 0);
+        else
+            SendSight(to, signal);
+    }
+
+    private static void SendSight(ulong to, in ScoutSignal signal)
+    {
+        using var packet = new FastBufferWriter(SightBytes, Allocator.Temp);
+        packet.WriteValueSafe(_epoch);
+        packet.WriteValueSafe(in signal);
+        _messages.SendNamedMessage(Channel, to, packet, NetworkDelivery.ReliableSequenced);
+    }
+
     public static void RequestDuel(DuelRequest request)
     {
         if (!Roles || !request.Valid)
@@ -227,15 +269,29 @@ internal static class Session
         if (_network.IsHost)
         {
             if (_phase != Phase.Match || sender == _network.LocalClientId || !_network.ConnectedClients.ContainsKey(sender) ||
-                (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != DuelBytes && size != ExileBytes))
+                (size != ActionBytes && size != AimedBytes && size != ReportBytes && size != SightBytes &&
+                    size != DuelBytes && size != ExileBytes))
                 return;
         }
-        else if (sender != NetworkManager.ServerClientId || (size != FrameBytes && (size != CastBytes || _phase != Phase.Match)))
+        else if (sender != NetworkManager.ServerClientId ||
+            (size != FrameBytes && (_phase != Phase.Match || (size != CastBytes && size != SightBytes))))
             return;
 
         reader.ReadValueSafe(out uint epoch);
         if (epoch == 0 || (_epoch != 0 ? epoch != _epoch : epoch == _previous || size != FrameBytes))
             return;
+
+        if (size == SightBytes)
+        {
+            reader.ReadValueSafe(out ScoutSignal signal);
+            if (!signal.Valid(_network.ServerTime.Time))
+                return;
+            if (_host)
+                RelaySight(sender, signal);
+            else
+                ScoutAlert.Receive(signal.Chef, signal.Rat, signal.SampledAt, signal.Seen != 0);
+            return;
+        }
 
         if (_network.IsHost)
         {
@@ -299,7 +355,8 @@ internal static class Session
     }
 
     private static bool ValidOff(in Frame frame) => frame.Features == TaskFeatures.None &&
-        frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0;
+        frame.WispActorPlusOne == 0 && frame.Duel.Empty && frame.Exile.Empty && frame.GunRecallUntil == 0 &&
+        frame.CageMultiplier == 0;
 
     private static bool ValidMatch(in Frame frame, ulong recipient) =>
         (frame.Features & ~TaskFeatures.All) == 0 && Seating.Valid(frame.Layout) &&
@@ -315,11 +372,13 @@ internal static class Session
         f.MoveWait == 0 && f.CageSite == 0 && f.CloakActor == 0 && f.CloakAt == 0 && f.Cloak == CloakPhase.None &&
         f.RotationAt == 0 && f.CarryBoost == 0 && f.PuppetActor == 0 && f.PuppetShell == 0 &&
         f.MoleOwnerPlusOne == 0 && f.HuntUntil == 0 && f.HuntTier == 0 && f.Duel.Empty && f.Exile.Empty &&
-        f.GunRecallUntil == 0 && f.Tuning.Equals(Tuning.Defaults);
+        f.GunRecallUntil == 0 && f.CageMultiplier == 0 && f.Tuning.Equals(Tuning.Defaults);
 
     // Wildcard 只参与房主抽签，客机收到当前技能或 None。
     private static bool ValidRoles(in Frame frame, ulong recipient) =>
         frame.Job is >= Job.None and <= Job.Mole or Job.Wisp &&
+        (frame.CageMultiplier == 0 || (frame.CageMultiplier is 2 or 4 or 6 &&
+            frame.Job is not (Job.Chef or Job.Ghost or Job.Mole))) &&
         // 全员看到同一只幽影鼠。有目标时，仅本人帧会指向自己的身体。
         (frame.WispActorPlusOne == 0 || (frame.WispActorPlusOne - 1 == frame.Actor) == (frame.Job == Job.Wisp)) &&
         (frame.Job == Job.Chef ? ValidTime(frame.HiddenUntil) : frame.HiddenUntil == 0) &&

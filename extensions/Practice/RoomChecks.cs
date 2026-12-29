@@ -75,7 +75,7 @@ internal static partial class RoomChecks
     }
 
     private static int _failed;
-    private static bool OutlineCovers(PlayerController actor, Transform unmarked = null)
+    private static bool OutlineCovers(PlayerController actor, Transform unmarked = null, bool vessel = false)
     {
         var image = ScoutVision.Image;
         if (!image || !image.isActiveAndEnabled || image.canvasRenderer.cull)
@@ -96,7 +96,8 @@ internal static partial class RoomChecks
         {
             int x = Mathf.Clamp((int)(point.x * mask.width) - 8, 0, mask.width - 16);
             int y = Mathf.Clamp((int)(point.y * mask.height) - 8, 0, mask.height - 16);
-            center = tex.GetPixels(x, y, 16, 16).Count(pixel => pixel.a > .5f) >= 8;
+            center = tex.GetPixels(x, y, 16, 16).Count(pixel =>
+                pixel.a > .5f && (!vessel || (pixel.g > pixel.r && pixel.g > pixel.b))) >= 8;
         }
         bool visible = point.z > 0 && point.x is > 0 and < 1 && point.y is > 0 and < 1 &&
             center && count > (actor is RatController ? 20 : 500);

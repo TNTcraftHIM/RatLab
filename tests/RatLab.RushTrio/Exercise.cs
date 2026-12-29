@@ -43,6 +43,7 @@ public sealed partial class TrioProbe
     private static int Struggle => (int)Read(State, "Struggle");
     private static double BoostUntil => (double)Read(State, "BoostUntil");
     private static byte Tier => (byte)Read(State, "HuntTier");
+    private static byte CageRate => (byte)Read(State, "CageMultiplier");
     private static double HuntUntil => (double)Read(State, "HuntUntil");
     private static float Wait => (float)Read(State, "Wait");
     private static Vector3 _center;
@@ -75,7 +76,7 @@ public sealed partial class TrioProbe
     private static void Incoming(ulong sender, FastBufferReader reader)
     {
         int p = reader.Position, n = reader.Length - p;
-        if (n is not (FrameBytes or 5 or 40))
+        if (n is not (FrameBytes or 5 or 40 or SightPacket.Bytes))
         {
             _badPacket = true;
             Log($"unexpected packet bytes={n} sender={sender}");
@@ -86,6 +87,12 @@ public sealed partial class TrioProbe
         float F(int offset) => BitConverter.ToSingle(data, p + offset);
         uint epoch = BitConverter.ToUInt32(data, p);
         _badPacket |= epoch == 0 || (_epoch != 0 && epoch != _epoch);
+        if (n == SightPacket.Bytes)
+        {
+            // A guest chef reports sightings, but neither of these two rats is a scout.
+            _badPacket |= !GuestCooks || !Host || !SightPacket.Matches(data, p, sender, Epoch, Game);
+            return;
+        }
         if (n == 5)
         {
             byte action = data[p + 4];
@@ -98,7 +105,10 @@ public sealed partial class TrioProbe
         if (n == FrameBytes)
         {
             _frames++;
-            _badPacket |= I(20) is not (0 or 1) || data[p + 258] != 0 || data.Skip(p + 259).Any(b => b != 0);
+            // Only the ordinary guest is caged, exactly once. The last byte belongs to that player alone.
+            byte rate = data[p + 378];
+            _badPacket |= I(20) is not (0 or 1) || data[p + 258] != 0 || data.Skip(p + 259).Take(119).Any(b => b != 0) ||
+                (rate != 0 && (rate != 2 || GuestCooks || !Shell || I(20) != 1 || I(24) != 0));
             if (I(20) == 1)
             {
                 byte level = data[p + 253];
@@ -205,13 +215,20 @@ public sealed partial class TrioProbe
     }
 
     private static Mesh Track => (Mesh)Read(Advanced("TrailView"), "_mesh");
+    private static bool HasCageNotice()
+    {
+        var label = Canvas.GetScreen<GameScreen>().transform.Find("RatLab Skill/CageMove")?.GetComponent<TextMeshProUGUI>();
+        return Visible(label) && !label.isTextOverflowing && label.text == "Caged #1  ·  Hunger drain ×2";
+    }
+
     private static IEnumerable<Func<bool>> Hunt()
     {
         Place(true);
         yield return Gate("track-lane");
         yield return Delay(.8f);
         int old = (int)Read(Advanced("TrailView"), "_count");
-        Require("before hunt no trail mesh", !Track && Tier == 0 && HuntUntil == 0 && !Game.RatCage.CageDoorInteractable.IsOpenVar.Value);
+        Require("before hunt no trail mesh", !Track && Tier == 0 && CageRate == 0 && HuntUntil == 0 &&
+            !Game.RatCage.CageDoorInteractable.IsOpenVar.Value);
         var from = Body(_actor);
         yield return Gate("walk");
         if (Fighter)
@@ -293,8 +310,9 @@ public sealed partial class TrioProbe
             Require("chef caging immediately closes open door", !door.IsOpenVar.Value && (float)Read(door, "openTimer") == 0);
         }
         yield return Until("live cage tier", () => !door.IsOpenVar.Value && !_chef.HeldRat && _shell.IsInCage() &&
-            Fresh && Tier == 1 && Score(_shell, ScoreDataField_Rat.TimesTrapped) == caught + 1);
-        Log($"prison tier={Tier} until={HuntUntil:R} guestFrames={_tierFrames} score={Score(_shell, ScoreDataField_Rat.TimesTrapped)}");
+            Fresh && Tier == 1 && CageRate == (Shell ? 2 : 0) && HasCageNotice() == Shell &&
+            Score(_shell, ScoreDataField_Rat.TimesTrapped) == caught + 1);
+        Log($"prison tier={Tier} until={HuntUntil:R} guestFrames={_tierFrames} score={Score(_shell, ScoreDataField_Rat.TimesTrapped)} cageMultiplier={CageRate}");
         Require("one caged rat raises live tier", HuntUntil == stamp && !_actor.IsInCage() && (Host || _tierFrames > 0));
         Hud("pressure");
         yield return Gate("pressure");
@@ -304,7 +322,7 @@ public sealed partial class TrioProbe
             yield return Delay(.85f);
             float a = free - _actor.HungerAmountVar.Value, b = prisoner - _shell.HungerAmountVar.Value;
             Log($"hunger free={a:F7} prisoner={b:F7} ratio={a / b:F4}");
-            Require("native hunger pressure excludes prisoner", b > 0 && Mathf.Abs(a / b - 1.15f) < .02f);
+            Require("first cage doubles drain without hunt pressure", b > 0 && Mathf.Abs(a / b - 1.15f / 2) < .02f);
         }
         foreach (var wait in Meter("pressure-cost", 1))
             yield return wait;
@@ -321,8 +339,10 @@ public sealed partial class TrioProbe
             _shell.TeleportTo(Floor(Lane + Vector3.forward * 1.1f), Quaternion.LookRotation(Vector3.right));
             Physics.SyncTransforms();
         }
-        yield return Until("tier returns to zero", () => !_shell.IsInCage() && Fresh && Tier == 0 && HuntUntil == stamp);
-        Log($"rescued tier={Tier} until={HuntUntil:R} score={Score(_actor, ScoreDataField_Rat.RatsFreed)}");
+        yield return Until("tier returns to zero", () => !_shell.IsInCage() && Fresh && Tier == 0 &&
+            CageRate == 0 && !HasCageNotice() && HuntUntil == stamp);
+        Log($"rescued tier={Tier} until={HuntUntil:R} score={Score(_actor, ScoreDataField_Rat.RatsFreed)} cageMultiplier={CageRate}");
+        Hud("released");
         Require("rescue lowers same active hunt", HuntUntil > Net.ServerTime.Time && Score(_actor, ScoreDataField_Rat.RatsFreed) == saved + 1);
         foreach (var wait in Meter("released", 0))
             yield return wait;
@@ -441,14 +461,14 @@ public sealed partial class TrioProbe
         var tuning = Read(State, "Tuning");
         byte Tuned(string key) => (byte)Read(tuning, key);
         Log($"tugSettings required={Tuned("FighterTugs")} cooldown={Tuned("FighterCd")} stamina={Tuned("Stamina")}");
-        Require("v38 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
+        Require("v39 Hunter Fighter versus setup", _epoch != 0 && Game.GameModeVar.Value == GameMode.Versus &&
             !Game.InTestModeVar.Value && me && me.IsControlled && me.IsOwner && me.CanControlCharacter() &&
             (_chef.OwnerClientId != 0) == GuestCooks && !_chef.IsBotVar.Value && !Paired && Id("MoleOwnerPlusOne") == 0 &&
             (Cook ? Job == "Chef" && Read(State, "Style").ToString() == "Hunter" : Job is "Fighter" or "None") &&
             Tuned("FighterCd") == 45 && Tuned("Stamina") == 4 && Tuned("FighterTugs") == FighterPresses &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Frame"), "Struggle").ToInt32() == 104 &&
             System.Runtime.InteropServices.Marshal.OffsetOf(Advanced("Tuning"), "FighterTugs").ToInt32() == 6 &&
-            Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 &&
+            Tuned("GunRecallCd") == 90 && (double)Read(State, "GunRecallUntil") == 0 && CageRate == 0 &&
             Tuned("HuntSeconds") == 20 && Tuned("HuntSpeed") == 25 && Tuned("HuntPressure") == 15);
         Log($"huntSettings seconds={Tuned("HuntSeconds")} speed={Tuned("HuntSpeed")} pressure={Tuned("HuntPressure")}");
         yield return Gate("seat", $"{Net.LocalClientId}|{Job}|{me.NetworkObjectId}");

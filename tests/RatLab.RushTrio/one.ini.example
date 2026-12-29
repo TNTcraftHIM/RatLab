@@ -3,6 +3,7 @@ Enabled = false
 Tasks = false
 SkillSlots = 0
 Traps = true
+CageHunger = false
 ShuffleGoals = false
 ShuffleRitual = false
 RandomPhone = false

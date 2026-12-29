@@ -171,16 +171,20 @@ puppet.again	按 G 让厨师再抓一次	Press G for another grab.
 puppet.corpse	空手靠近鼠尸，按 {0} 伪装	Press {0} empty-handed near the corpse to disguise yourself.
 puppet.expect-corpse	鼠尸替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches the dead rat.
 puppet.ally	空手靠近队友，按 {0} 伪装	Press {0} empty-handed near your ally to disguise yourself.
-puppet.expect-ally	队友替你被抓时，你会加速 2 秒	Get a 2s boost when the chef catches your teammate.
+puppet.expect-ally	Y 让队友昏迷    替身被抓后加速 2 秒	Y Stun ally    Get a 2s boost if the stand-in is caught.
+puppet.stunned	空手靠近昏迷队友，按 {0} 带走	Press {0} empty-handed near your stunned ally to carry them.
+puppet.no-heal	带走不会让队友提前醒来	Carrying your ally won't wake them early.
+puppet.carry	队友仍在昏迷，带它离开危险区	Your ally is still stunned. Carry them to safety.
+puppet.put-down	按 {0} 放下队友，昏迷倒计时照常继续	Press {0} to set them down. The stun timer keeps running.
 cloak.enter	厨师正在隐身	The chef is fading out.
 cloak.hidden	按 {0} 试侦察    G 让厨师显形	{0} Scout    G Reveal the chef
 cloak.leave	完全显形后才能抓鼠	The chef must be fully visible to grab rats.
 cloak.start	G 让厨师隐身    6 接手厨师	G Cloak the chef    6 Play as chef
 spirit.item	飞近物品，按 {0} 拿放	Fly close. Press {0} to pick up or drop items.
 spirit.claim	按 {0} 永久借尸，原身体会死亡	Press {0} to claim this corpse. Your old body dies.
-spirit.return	按 {0} 归位    Y 借尸    T 移走本体    G 抱放	{0} Return    Y Go to corpse    T Move body    G Grab or drop
+spirit.return	按 {0} 回紫色本体    Y 准备鼠尸    T 移走本体    G 抱放	{0} Return to purple body    Y Set up corpse    T Move    G Grab or drop
 spirit.caged	笼内也能离体，归位仍在笼内	Leave your body in the cage and you'll return there.
-spirit.body	归位即回充，够 4 秒就能再开    离体后按 Y 找鼠尸	Refill on return. Reuse with 4s left. Y finds a body in spirit form.
+spirit.body	够 4 秒就能再开    离体后按 Y 找青绿色鼠尸	Reuse with 4s left. In spirit form, press Y to find a green body.
 wildcard.projecting	通灵师    离体结束后轮换	Medium    Skill changes when you return
 wildcard.skill	本轮能力    {0}	Current skill    {0}
 wildcard.gap	空档	No skill

@@ -157,11 +157,11 @@ internal static class CageMove
     internal static string Name(int site) => (Location)site switch
     {
         Location.Kitchen => Words.Events["room.kitchen"],
-        Location.StorageRoom => Words.Events["room.storage"],
+        Location.StorageRoom => RestaurantMap.RoomName(Location.StorageRoom) ?? Words.Events["room.storage"],
         Location.MainRestaurant => Words.Events["room.dining"],
         Location.Hearth => Words.Events["room.hearth"],
         Location.Bar => Words.Events["room.bar"],
-        Location.BackOffice => Words.Events["room.office"],
+        Location.BackOffice => RestaurantMap.RoomName(Location.BackOffice) ?? Words.Events["room.office"],
         _ => Words.Events["room.unknown"]
     };
 }

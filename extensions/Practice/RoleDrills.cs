@@ -103,6 +103,21 @@ internal static partial class Exercises
     private static RatController _puppetTarget;
     private static int _originalSkin, _originalHat;
 
+    // H 菜单暂停时不再刷新客户端帧，直接读取本机房主的当前冷却。
+    internal static bool CanStunAlly => Room.Current == Course.PuppetAlly && _puppetTarget &&
+        _puppetTarget.IsSpawned && _puppetTarget.ControllingClientIdVar.Value == VesselSeat &&
+        !_puppetTarget.IsStunnedOrDead() && !_puppetTarget.IsHeldByChef && !_puppetTarget.EnteredObject &&
+        !Puppet.Active && Rat.IsControlled && !Rat.IsStunnedOrDead() && !Rat.IsHeldByChef &&
+        !Rat.HeldObject && !Rat.EnteredObject && !Rat.IsInCage() && Puppet.CanPay(Rat.HungerAmountVar.Value) &&
+        Jobs.State(Rat) is { Job: Job.Puppeteer, Wait: <= 0 };
+
+    internal static void StunAlly()
+    {
+        // 只给本课的无人陪练一次原生眩晕。倒计时、苏醒和能否被救仍由原版处理。
+        if (CanStunAlly)
+            _puppetTarget.StunClientRpc(8f);
+    }
+
     private static void ResetPuppetTarget()
     {
         PuppetPracticeView.Reset();

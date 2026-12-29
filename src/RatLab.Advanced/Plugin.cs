@@ -39,6 +39,10 @@ public sealed class Plugin : BaseUnityPlugin
         Round.Ended += Session.EndHostMatch;
         Round.Taunted += OnTaunt;
         new Harmony(Id).PatchAll(typeof(Plugin).Assembly);
+#if NETSTANDARD2_1
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ratlab-perf") >= 0)
+            StartCoroutine(PerfMeter.Watch(Logger));
+#endif
     }
 
     private void OnDestroy()
@@ -143,7 +147,8 @@ public sealed class Plugin : BaseUnityPlugin
         bool Allows(ChefStyle style) => (canChallenge || !ChefSkills.RequiresAim(style)) && _settings.Allows(style);
         int Pick(int count) => Random.Range(0, count);
         Jobs.Start(JobDraw.Rats(rats, Pick, _settings.Allows, _settings.Slots, _settings.Fill),
-            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), _settings.Allows, _settings.QuickCarry);
+            JobDraw.Chefs(chefs, rats.Count, Pick, Allows), Layout(), _settings.Allows, _settings.QuickCarry,
+            _settings.CageHungerEnabled);
         PrepareTasks();
         if (chef)
             ChefSkills.Offer(chef, rats.Count, Pick, Allows);

@@ -13,6 +13,7 @@ internal static class Duel
 
     // 房主可能在广播到自己的那一帧之前收到原版交互。此时须按已裁决的状态拦截。
     internal static DuelState State => GameManager.instance && GameManager.instance.IsHost ? _state : DuelView.State;
+    internal static bool Idle => _state.Phase == DuelPhase.None && DuelView.State.Phase == DuelPhase.None;
 
     internal static bool Contains(PlayerController player) => player && player.IsSpawned && Contains(player.NetworkObjectId);
 

@@ -12,7 +12,7 @@ using UnityEngine.SceneManagement;
 
 namespace RatLab.Practice;
 
-[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.38")]
+[BepInPlugin(Id, "Rat Lab · Solo Practice", "0.0.39")]
 [HarmonyPatch]
 public sealed class Room : BaseUnityPlugin
 {
@@ -520,7 +520,9 @@ public sealed class Room : BaseUnityPlugin
         {
             if (key == Key.T)
                 PuppetPracticeView.Toggle();
-            if (key == Key.G)
+            else if (key == Key.Y)
+                Exercises.StunAlly();
+            else if (key == Key.G)
                 Exercises.Assist(Current);
             return;
         }
@@ -754,7 +756,7 @@ public sealed class Room : BaseUnityPlugin
             special ? ChefStyle.None : course is Course.Listening or Course.Cloak ? Session.Style :
             course is Course.Traps or Course.Branch or Course.Tubes or Course.Annex or Course.Doors or Course.Struggle or Course.Escort or Course.Remix ? ChefStyle.None : ChefStyle.Listen;
         Jobs.Start(roster, new Dictionary<ulong, ChefStyle> { [player] = style },
-            course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled);
+            course == Course.Layout && !special ? Restaurant.Draw(true, true) : 0, enabled, cageHunger: false);
         NativeHud.Reset();
         if (TrainingRules.KitchenCourse(course))
             PrepCounter.Place(Exercises.AlternateCounter);

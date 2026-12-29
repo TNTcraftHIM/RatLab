@@ -122,6 +122,11 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(move["groups"]["pay"], ["start_cooldown"])
         self.assertEqual(move["groups"]["drop"], ["drop_item"])
         self.assertEqual(move["groups"]["ammo"], ["give_round"])
+        supply = (budget.HERE.parent / "src/RatLab.Advanced/DuelSupply.cs").read_text(encoding="utf-8")
+        rounds = int(re.search(r"\bRewardRounds\s*=\s*(\d+)", supply)[1])
+        reward = next(a["effect"] for a in move["atoms"] if a["op"] == "give_round")
+        self.assertIn(f"命中赢得 {rounds} 发普通子弹", reward)
+        self.assertIn(f"命中赢得 {rounds} 发普通子弹", move["trigger"])
         self.assertCountEqual(move["groups"]["risk"], ["drop_gun", "stun_chef", "block_control"])
         self.assertCountEqual([(c["used"], c["results"]) for c in move["cases"]], [
             (True, ["drop", "ammo"]), (True, ["ammo"]), (True, ["drop"]), (True, []), (False, [])])
@@ -206,11 +211,13 @@ class CatalogueTests(unittest.TestCase):
             ("trickster", "FieldEffects", {"TryDecoy", "Play"}),
             ("trickster", "DecoyGroup", {"Follow"}),
             ("scout.alert", "ScoutAlert", {"Visible", "Draw"}),
-            ("puppeteer", "Puppet", {"CanPay", "Available", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Release"}),
+            ("puppeteer", "Puppet", {"CanPay", "Available", "ControlMatches", "FindTarget", "TryStart", "Tick", "Follow", "TryCatch", "Grabbed", "BoostUntil", "Release"}),
             ("puppeteer", "PuppetView", {"Follow", "Emote"}),
             ("puppeteer", "Movement", {"Control", "Before"}),
             ("puppeteer", "NativeHud", {"DrawEffects"}),
             ("medium", "Rules/Reservoir", {"End", "Wait"}),
+            ("medium", "ScoutVision", {"Show", "DrawVessels"}),
+            ("medium", "Projection.Target", {"CanInhabit", "Destination"}),
             ("puppeteer", "PuppetLook", {"Tick", "Hat", "Hide"}),
             ("shepherd.recruit", "Shepherd", {"Begin", "HasTeammate", "Down", "Tick"}),
             ("shepherd.recruit", "MoleResult", {"AnyOpponent", "AccountedFor", "Bonus"}),
@@ -408,6 +415,8 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("release_early", move["groups"]["process"])
         self.assertEqual(move["groups"]["risk"], ["drop_item", "block_control", "block_emote"])
         self.assertEqual(move["groups"]["redirect"], ["catch_teammate"])
+        self.assertIn("check_shell", move["groups"]["gate"])
+        self.assertIn("可以带走昏迷的队友，不会解除眩晕，也不会治伤", move["trigger"])
         self.assertEqual(move["groups"]["shield"], ["catch_corpse"])
         self.assertEqual(move["groups"]["push"], ["escape_boost"])
         self.assertIn("confirm_grab", move["groups"]["gate"])
@@ -631,6 +640,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"只剩 {minimum - 1} 秒时，等 {rest + rate} 秒就能再开", note)
         move = self.moves["medium.project"]
         self.assertIn("reuse_spirit", move["groups"]["gate"])
+        self.assertEqual(move["groups"]["home"], ["show_outline", "show_vessels"])
+        self.assertIn("check_vessel", move["groups"]["gate"])
+        self.assertIn("紫色是原身，青绿色是可借的鼠尸", move["trigger"])
         self.assertEqual(move["budget"]["F"], 2)
         self.assertIn(f"{rest} + {minimum} × {rate} = {rest + minimum * rate} 秒", move["reason"])
         for text in (note, move["cost"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
@@ -728,7 +740,7 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = home + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 18)
-        self.assertEqual(len(index), 111)
+        self.assertEqual(len(index), 112)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -754,7 +766,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 103, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 104, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -762,6 +774,7 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(index["[Match] FillRoles"], home + "全员职业")
         self.assertEqual(index["[Chef] Breath"], home + "厨师通用 → 屏息")
         self.assertEqual(index["[Match] MoveEmptyCage"], home + "厨师通用 → 厨师可搬空笼")
+        self.assertEqual(index["[Match] CageHunger"], home + "厨师通用 → 笼内饥饿加速")
         self.assertEqual(index["[Chef] QuickCarry"], home + "厨师通用 → 大房抱鼠加速")
 
     def test_task_switch_migration_and_separate_menu_paths(self):

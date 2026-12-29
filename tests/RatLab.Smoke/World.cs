@@ -445,6 +445,9 @@ public class RatController : PlayerController
     public V<NetworkBehaviourReference> HeldByVar = new();
     public V<float> SprintAmountVar = new(1f);
     public V<float> HungerAmountVar = new(1f);
+    // Build 27255890, sharedassets1.assets #4407. The owning player runs the starvation clock.
+    public float StarveTime = 30f;
+    public float StarvedFor;
     public V<Vector3> SyncedVelocity = new();
     public readonly FMODUnity.EventReference FallDamageSound = new();
     public float moveTimer;
@@ -466,12 +469,13 @@ public class RatController : PlayerController
     public int Teleports;
     public int BodyMoves;
     private (Vector3 Point, Quaternion Rotation)? _delayedTeleport;
-    public void MoveToCageClientRpc(Vector3 position, Quaternion rotation)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void MoveToCageClientRpc(Vector3 pos, Quaternion rot)
     {
         // Collapse owner delivery on the host. Replays on the local owner include SetPositionToChef's second move.
         if (IsOwner)
-            _delayedTeleport = (position, rotation);
-        TeleportTo(position, rotation);
+            _delayedTeleport = (pos, rot);
+        TeleportTo(pos, rot);
         Teleports++;
     }
     public void UseTeleporter(TeleportTube tube)
@@ -546,6 +550,26 @@ public class RatController : PlayerController
         {
             TeleportTo(pending.Point, pending.Rotation);
             _delayedTeleport = null;
+        }
+        // The stock server computes drain once in Update. Keep the separate owner timer outside that expression.
+        if (IsServer && GameManager.instance.CurrentGameState.Value == GameState.InGame && RatStateVar.Value != RatState.Dead)
+        {
+            float rate = 1f / GameManager.instance.HungerTimeVar.Value;
+            if (GameManager.instance.InTestModeVar.Value)
+                rate = 0f;
+            HungerAmountVar.Value -= rate * Time.deltaTime;
+            HungerAmountVar.Value = Mathf.Max(0f, HungerAmountVar.Value);
+        }
+        if (IsOwner)
+        {
+            if (HungerAmountVar.Value > 0f)
+                StarvedFor = 0;
+            else
+            {
+                StarvedFor += Time.deltaTime;
+                if (StarvedFor >= StarveTime)
+                    RatStateVar.Value = RatState.Dead;
+            }
         }
         ControlDuringUpdate = CanControlCharacter();
     }
@@ -649,7 +673,18 @@ public class RatPickupInteractable : Interactable
         if (rat.TryGet(out RatController r) && chef.TryGet(out ChefController c))
         { r.HeldByVar.Value = default; c.HeldRat = null; }
     }
-    [MethodImpl(MethodImplOptions.NoInlining)] public void DropRatAndTeleportServerRpc(NetworkBehaviourReference rat, NetworkBehaviourReference chef, Vector3 pos = default, Quaternion rot = default) { boxes++; }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void DropRatAndTeleportServerRpc(NetworkBehaviourReference rat, NetworkBehaviourReference chef,
+        Vector3 pos = default, Quaternion rot = default)
+    {
+        if (!IsServer || !rat.TryGet(out RatController mouse) || !chef.TryGet(out ChefController cook))
+            return;
+        // Match the native release and RPC order. Scene contacts (caged) arrive separately.
+        mouse.HeldByVar.Value = default;
+        cook.HeldRat = null;
+        mouse.MoveToCageClientRpc(pos, rot);
+        boxes++;
+    }
 }
 public class CageSpawn : Component
 {
@@ -663,6 +698,7 @@ public class CageSpawn : Component
 }
 public class TrapRatInteractable : Interactable
 {
+    public Transform RatTargetTransform = new();
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeInteractedBy(PlayerController po) => po is ChefController chef && chef.HeldRat;
     public T GetComponent<T>() where T : new() => new T();

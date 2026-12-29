@@ -115,15 +115,16 @@
         "name": "伪装",
         "intent": "借活队友或鼠尸的皮肤和帽子引开厨师。厨师抓走被模仿的目标，自己脱身。",
         "mechanisms": ["信息与误导", "机动与位置", "资源"],
-        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。没有合格目标时，按 F 仍是原版挑衅。活队友可以叼着东西，伪装成功才会把东西留在原地。再按 F 主动解除不加速。厨师抓住替身时，本人自动获得 2 秒脱身加速，当前水平推力提高 35%，无需再按键。单鼠局不入池。",
+        "trigger": "技能就绪且本人饱食度高于 5%。双方都在笼外且未读条时，本人空手按 F，伪装成 0.75 米内无遮挡的最近合格活队友或鼠尸。傀儡师本人须清醒。可以带走昏迷的队友，不会解除眩晕，也不会治伤。没有合格目标时，按 F 仍是原版挑衅。活队友可以叼着东西，伪装成功才会把东西留在原地。再按 F 主动解除不加速。厨师抓住替身时，本人自动获得 2 秒脱身加速，当前水平推力提高 35%，无需再按键。单鼠局不入池。",
         "cost": "伪装成功就开始 20 秒个人冷却，同时扣 5 个百分点饱食度。每秒另扣 1 个百分点，耗尽自动解除。伪装没有固定时限。活队友暂时不能操作角色，还可能被送笼。",
         "resourceKey": "self.puppeteer.mask",
         "counter": "留意两鼠合到一起的位置。躲进碗后要先揭碗，揭碗不会解除伪装。抓住活队友可以继续送笼，抓到尸体可放下再追傀儡师。",
-        "metric": "固定路线和抓取时机，比较不伪装、模仿活队友和模仿鼠尸。记录谁被抓、脱身后 2 秒内的位移和重抓时间、队友停工时长及饱食消耗。",
+        "metric": "固定路线和抓取时机，比较不伪装、模仿清醒或昏迷的队友和模仿鼠尸。记录谁被抓、脱身后 2 秒内的位移和重抓时间、队友停工时长及饱食消耗。",
         "tags": ["活队友", "尸体", "脱身加速", "饱食度", "同职业限一人"],
         "atoms": [
           {"op": "check_hunger", "effect": "本人饱食度须严格高于起手消耗，默认刚好 5% 不能发动", "source": "src/RatLab.Advanced/Puppet.cs#CanPay"},
-          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼鼠不能成为伪装目标。活鼠须能自主行动，鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "check_state", "effect": "发动时双方均在笼外，未被抱、未躲藏、不在管道或危险区。内鬼鼠不能成为伪装目标。双方须符合伪装所需的控制权条件", "source": "src/RatLab.Advanced/Puppet.cs#Available"},
+          {"op": "check_shell", "effect": "傀儡师须清醒。活队友即使昏迷也可被带走，不解除眩晕，不治疗伤势。鼠尸须已交出控制权且没叼东西", "source": "src/RatLab.Advanced/Puppet.cs#ControlMatches"},
           {"op": "choose_shell", "effect": "本人须空手且未读条。选择 0.75 米内无遮挡的最近合格目标，跳过正在读条的队友，叼着东西的队友仍可选。没有合格目标时保留原版挑衅", "source": "src/RatLab.Advanced/Puppet.cs#FindTarget"},
           {"op": "drop_item", "effect": "伪装成功时，被选中的队友叼着的东西留在原地", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
           {"op": "pay_hunger", "effect": "伪装成功时扣本人 5 个百分点饱食度", "source": "src/RatLab.Advanced/Puppet.cs#TryStart"},
@@ -146,14 +147,14 @@
           {"op": "release_shell", "effect": "主动解除、饱食耗尽、被换位、百变换招或身体不再合格时解除关系、复原外观，不触发脱身加速", "source": "src/RatLab.Advanced/Puppet.cs#Release"}
         ],
         "purpose": "脱困",
-        "baseline": "同一路线、同一次抓取本会抓到本人。队友能独立行动，尸体留在原地。",
+        "baseline": "同一路线、同一次抓取本会抓到本人。清醒的队友可独立行动，昏迷的队友或鼠尸留在原地。",
         "groups": {
           "pose": ["wear_shell", "borrow_hat", "hide_shell"],
           "redirect": ["catch_teammate"],
           "shield": ["catch_corpse"],
           "push": ["escape_boost"],
           "tell": ["show_escape"],
-          "gate": ["check_hunger", "check_state", "choose_shell", "confirm_grab"],
+          "gate": ["check_hunger", "check_state", "check_shell", "choose_shell", "confirm_grab"],
           "pay": ["pay_hunger", "start_cooldown", "drain_hunger"],
           "risk": ["drop_item", "block_control", "block_emote"],
           "process": ["move_shell", "follow_actor", "record_grab", "release_early", "release_shell"]
@@ -166,7 +167,7 @@
           {"name": "未被抓就解除伪装", "results": ["pose"], "used": true},
           {"name": "起手条件不足", "results": [], "used": false}
         ],
-        "reason": "皮肤、帽子和隐藏目标合计一次伪装。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。只有加速期间实际借力移动才计一次增推。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
+        "reason": "皮肤、帽子和隐藏目标合计一次伪装。带走昏迷队友不计唤醒或治疗。抓到活队友只转移风险，抓到尸体才挡下一次活鼠抓持。两者互斥，都没有解除既成抓持。只有加速期间实际借力移动才计一次增推。冷却限制使用机会，饱食度算本人代价，队友失去操作的时间另记。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       }
     ]
@@ -409,7 +410,7 @@
         "name": "离体与借尸",
         "intent": "离体越过障碍操作物品，再回原身或借用已死队友的身体永久转移。",
         "mechanisms": ["交互与任务", "机动与位置", "信息与误导", "资源"],
-        "trigger": "空手、自由行动且未读条，储备至少 4 秒时按 F 离体，笼内也可用。同时限一人离体。离体满 0.3 秒后，原身尚活且未超时，可再按 F 归位或永久借尸。",
+        "trigger": "空手、自由行动且未读条，储备至少 4 秒时按 F 离体，笼内也可用。同时限一人离体。离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸。离体满 0.3 秒后，原身尚活且未超时，可再按 F 归位或永久借尸。",
         "cost": "默认满储备 16 秒，每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒。等待可调 0–60 秒。超时原身死亡。借尸也会失去原身，保留自己的职业和饱食度，储备不会重置。",
         "resourceKey": "self.medium.project",
         "counter": "抱住原身可阻止归位。若附近有队友尸体，留意通灵师从尸体处返回。",
@@ -418,13 +419,15 @@
         "atoms": [
           {"op": "control_ghost", "effect": "转为原版幽灵，可飞行、拿放和操作允许的机关", "source": "src/RatLab.Advanced/Projection.cs#TryLeave"},
           {"op": "play_dead", "effect": "原身未被抱时装死，仍可受伤或被抱走", "source": "src/RatLab.Advanced/Projection.cs#LooksDead"},
-          {"op": "show_outline", "effect": "本人看见身体的轮廓", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
+          {"op": "show_outline", "effect": "离体者看见紫色原身剪影", "source": "src/RatLab.Advanced/ScoutVision.cs#Show"},
+          {"op": "show_vessels", "effect": "只有正在离体的本人能隔墙看见青绿色的可借鼠尸剪影", "source": "src/RatLab.Advanced/ScoutVision.cs#DrawVessels"},
           {"op": "drop_item", "effect": "归位或借尸时，幽灵先放下仍由自己持有的物品", "source": "src/RatLab.Advanced/Projection.cs#ReleaseItem"},
           {"op": "restore_body", "effect": "归位时恢复对原身的控制并移除临时幽灵，原身在笼中则仍在笼中", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "kill_body", "effect": "若超时则原身死亡，保留同一只幽灵及其持物", "source": "src/RatLab.Advanced/Projection.cs#End"},
           {"op": "reuse_spirit", "effect": "归位后剩余至少 4 秒就能立即再开。回充等待默认 0 秒，每 3 秒补 1 秒。剩 3 秒时再等 3 秒即可补到 4 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#Wait"},
           {"op": "spend_reserve", "effect": "离体结束时按实际时长扣一次储备，最少扣 3 秒", "source": "src/RatLab.Advanced/Rules/Reservoir.cs#End"},
-          {"op": "choose_vessel", "effect": "只选 0.75 以内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体。跳过傀儡师正在模仿的鼠尸", "source": "src/RatLab.Advanced/Projection.cs#Destination"},
+          {"op": "check_vessel", "effect": "显示和借用共用鼠尸资格。跳过被抱住、正被傀儡师模仿、还未交出控制权的鼠尸", "source": "src/RatLab.Advanced/Projection.Target.cs#CanInhabit"},
+          {"op": "choose_vessel", "effect": "只选 0.75 米内无遮挡的目标。优先回未被抱的原身，否则选最近的合格队友尸体", "source": "src/RatLab.Advanced/Projection.Target.cs#Destination"},
           {"op": "inhabit_body", "effect": "永久借尸，原身死亡。本人以原饱食度在尸体处继续存活，原主的幽灵不受影响", "source": "src/RatLab.Advanced/Projection.cs#Inhabit"},
           {"op": "keep_reserve", "effect": "按玩家和技能建立个人储备，归位和借尸都沿用同一份离体储备，换身体不重置", "source": "src/RatLab.Advanced/Jobs.cs#PrepareEnergy"}
         ],
@@ -433,11 +436,11 @@
         "groups": {
           "remote": ["control_ghost"],
           "pose": ["play_dead"],
-          "home": ["show_outline"],
+          "home": ["show_outline", "show_vessels"],
           "process": ["drop_item", "restore_body"],
           "risk": ["kill_body"],
           "pay": ["spend_reserve", "keep_reserve"],
-          "gate": ["choose_vessel", "reuse_spirit"],
+          "gate": ["check_vessel", "choose_vessel", "reuse_spirit"],
           "inhabit": ["inhabit_body"]
         },
         "cases": [
@@ -447,7 +450,7 @@
           {"name": "超时，已用幽灵但未换身", "results": ["remote", "pose", "home"], "used": true},
           {"name": "没有离体资格", "results": [], "used": false}
         ],
-        "reason": "原身姿态、本人找身体和异地控制各有独立观察者。只有实际换身才计算永久转移，超时真死计入风险。默认耗尽后补到启动门槛需 0 + 4 × 3 = 12 秒，仍须活着。剩余储备够用时不受回充等待限制。",
+        "reason": "原身姿态、返身定位和异地控制分别计算。原身和可借鼠尸的剪影合计一次定位。只有实际换身才计算永久转移，超时真死计入风险。默认耗尽后补到启动门槛需 0 + 4 × 3 = 12 秒，仍须活着。剩余储备够用时不受回充等待限制。",
         "budget": {"A": 2, "F": 2, "R": 1, "C": 2}
       }
     ]
@@ -801,9 +804,9 @@
       {
         "id": "gunslinger.duel",
         "name": "决斗",
-        "intent": "让叼物的鼠停下交付，争取带一枚普通子弹回餐厅。",
+        "intent": "让叼物的鼠停下交付，争取带 2 发普通子弹回餐厅。",
         "mechanisms": ["强制脱手", "资源"],
-        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。瞄准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。优先选准星正中的鼠。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。附近候选须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。",
+        "trigger": "全员同版，真人单厨。手持餐厅原枪，空枪也行。瞄准一只真人自由鼠，点按左 Shift 或手柄 RT，无读条。优先选准星正中的鼠。可选人时，准星细圈表示近处最大选人范围。远处要瞄得更准。附近候选须在半角 2° 内且偏离准星射线不超过 0.22 米，不能隔墙选人。开枪仍需精确瞄准。10 秒内最多 3 发，默认左键开火，决斗不消耗原枪的子弹。双方活着回各自原地，命中赢得 2 发普通子弹。",
         "cost": "成功入场才开始冷却，按开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。其余玩家继续行动。三发全空或超时，厨师回场后眩晕 3 秒。原枪掉在脚边，已装的子弹保留。",
         "resourceKey": "self.gunslinger.duel",
         "counter": "进场前用墙遮住身体。进场后双方都不能用职业技能，决斗房中央有一只窄箱，两侧都能通行。鼠的目标移速为 3.0 米/秒，可跳跃或绕两侧的桶和箱子躲枪。最后一发命中仍算厨师赢。",
@@ -829,7 +832,7 @@
           {"op": "timeout", "effect": "到时仍未命中，立即结束决斗", "source": "src/RatLab.Advanced/Duel.cs#Tick"},
           {"op": "resolve_duel", "effect": "胜负一分，立即停止决斗射击，余弹作废", "source": "src/RatLab.Advanced/Duel.cs#Finish"},
           {"op": "return_pair", "effect": "双方活着回各自原地，撤掉虚影和房间", "source": "src/RatLab.Advanced/DuelView.cs#Leave"},
-          {"op": "give_round", "effect": "命中赢得一枚普通子弹。持枪直接装入，空手放进手中，拿着别的东西则落在脚边", "source": "src/RatLab.Advanced/DuelSupply.cs#Reward"},
+          {"op": "give_round", "effect": "命中赢得 2 发普通子弹。持枪直接装入，空手时手里拿 1 发，另 1 发落在脚边。拿着别的东西时，两发都落在脚边", "source": "src/RatLab.Advanced/DuelSupply.cs#Reward"},
           {"op": "drop_gun", "effect": "三发全空或超时，原枪掉在厨师回场的位置，保留已装弹药", "source": "src/RatLab.Advanced/DuelGun.cs#Disarm"},
           {"op": "stun_chef", "effect": "三发全空或超时，厨师回场后眩晕 3 秒", "source": "src/RatLab.Advanced/Duel.cs#Stunned"},
           {"op": "block_control", "effect": "眩晕期间厨师不能控制角色", "source": "src/RatLab.Advanced/Movement.cs#Control"},
@@ -845,7 +848,7 @@
           {"name": "鼠空嘴，三发全空或超时", "results": [], "used": true},
           {"name": "未持枪、超出选人范围、隔墙或目标不合格", "results": [], "used": false}
         ],
-        "reason": "鼠进场掉物和命中奖励的一枚子弹各算一次。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
+        "reason": "鼠进场掉物和命中奖励分别计分。2 发普通子弹算一次奖励，沿用原估值，实际收益待复核。双方同时离场、禁用职业技能，按同一次交锋处理。开局配枪只发生一次，不给每场决斗加分。厨师失手掉枪和眩晕都算风险。",
         "budget": {"A": 1, "F": 1, "R": 1, "C": 1}
       },
       {

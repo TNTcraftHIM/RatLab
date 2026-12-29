@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v38 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
+下文按 v39 的单人练习默认值说明。联机时，房主可分别设置侦察员和通灵师的回充等待，各为 0～60 秒。设为 0 秒时，收回技能就开始补充。只要剩余储备够再用一次，回充等待期间也能重新发动。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -64,9 +64,9 @@
 
 随机放逐抽到跳绳时只练单绳。换跳绳难度或切换记单模式会保留抽中的项目。想反复练同一项，按 **H** 选「放逐 · 熔岩跳绳」或「放逐 · 记单与跟按」，这时 **R** 只重练这一项。
 
-**试射回场**　命中后原枪多一发实弹，重练或离开时收回没用掉的奖励弹。打空或超时会掉枪并眩晕 3 秒，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
+**试射回场**　命中后双方各自回到餐厅原位，原枪补入 **2 发实弹**。回场后先消耗奖励弹。只开一枪再重练，就只收回剩下的一发。离开练习时也只收回未用的奖励弹。打空或超时会掉枪并眩晕 3 秒，试射弹清掉，原枪保留进场前的实弹。眩晕结束后可以直接捡枪，也能空手按冲刺键（默认 **左 Shift** 或手柄 **RT**）召回无人持有的原枪。成功召回后冷却 90 秒。按 **R** 重练会重置冷却。单人召回只在试射失败回场后开放。
 
-**联机枪手**　空手按冲刺键召回原枪，成功才计冷却，默认 90 秒，房主可调。持枪时瞄准真人鼠再按冲刺键发起决斗。召回和决斗分别计时。单人试射只对电脑陪练开放。
+**联机枪手**　空手按冲刺键召回原枪，成功才计冷却，默认 90 秒，房主可调。持枪时瞄准真人鼠再按冲刺键发起决斗。决斗命中后双方各自回到原位，枪手获得 2 发实弹。召回和决斗分别计时。单人试射只对电脑陪练开放。
 
 **联机放逐者**　空手瞄准能自由行动的真人鼠，按冲刺键放逐它。厨师留在餐厅，鼠随机挑战跳缝或方向挑战（记单或跟按）。每次失误扣 20 个百分点饱食度，第三次回场，方向挑战超时多计一次。回场时统一结算，通关不补。
 
@@ -77,7 +77,7 @@
 - **厨师 → 守望者**　空手按 **左 Shift** 放出机器厨师。它会巡逻、追鼠、报警，但不能抓鼠。空手再按一次 **左 Shift** 折返到它身边。按 **Y** 换到鼠视角试着躲开警报。
 - **厨师 → 追猎者**　等陪练跑几步，空手按 **左 Shift** 开始追猎。靠近脚印，看到「分析脚印」后按交互键，默认是 **E**。看清第一次标记，再留意第 3 秒和第 6 秒的新位置。
 - **老鼠 → 欺诈师 · 六鼠分身**　空手落地按 **F**，转身看看身旁的假鼠。保持第一人称，走几步再起跳，观察它们的头脚朝向和落地动作。按住 **左 Shift** 冲刺。三对分身和加速都持续 3 秒。
-- **老鼠 → 侦察员 · 警觉**　先看厨师那一侧的亮边。按 **G** 躲到书柜后，等亮边淡出，按 **F** 隔墙找厨师。按 **R** 回到厨师面前。
+- **老鼠 → 侦察员 · 警觉**　先看厨师那一侧的亮边。按 **G** 躲到书柜后，观察亮边熄灭，按 **F** 隔墙找厨师。按 **R** 回到厨师面前。
 - **厨师 → 回声者**　空手按 **左 Shift** 敲锅。预警 0.5 秒后监听 2.5 秒。若听到脚步，在监听结束后 6 秒内再敲一次，定住听见的鼠 1.2 秒。换到「场地练习 → 静步躲避」试鼠的视角。
 
 <details>
@@ -117,10 +117,10 @@
 | 老鼠 | 飞鼠 | 空手按 T 到墙脚，按住 W 爬墙。松开方向停爬，按跳跃蹬开。按 G 到空中，下落时按住跳跃和方向滑翔，再按住 Shift 冲刺 |
 | 老鼠 | 爆发与挣脱 | 被抱时连按 F，格斗家在同一次被抱中累计 10 次有效输入就能挣脱。R 重练，G 让厨师放手，自由时按 F 主动爆发 |
 | 老鼠 | 侦察员 · 警觉 | 厨师看见你时屏幕边缘会亮。G 躲到书柜后，F 看厨师和最近的任务，再按 F 收回。T 去笼边，V 对比逆风开笼的 3 秒和原设置 4 秒 |
-| 老鼠 | 通灵与借尸 | 空手按 F 离体。E 拿放，G 模拟抱起或放下，T 移走本体。飞回紫色轮廓旁按 F 归位，或按 Y 到队友遗体旁，再按 F 永久借尸。剩余储备够 4 秒，松开再按 F 就能再次离体 |
+| 老鼠 | 通灵与借尸 | 空手按 F 离体。E 拿放，G 模拟抱起或放下，T 移走本体。飞回紫色轮廓旁按 F 归位，或按 Y 准备青绿色的可借鼠尸，再按 F 永久借尸。剩余储备够 4 秒，松开再按 F 就能再次离体 |
 | 老鼠 | 萨满 | 厨师默认抱着鼠。按 F 落雷，按 G 切换拿奶酪或抱鼠并重练 |
 | 老鼠 | 百变鼠 | 看当前能力和轮换倒计时，按 F 或跳跃试用。每 30 秒自动换一次，空档时没有技能。按提示用 G 布置陪练，R 重练 |
-| 老鼠 | 傀儡师·队友 | 旁边有一只不同毛色的队友。空手按 F 套上，走几步，再按 F 脱下。套着时按 G，让队友替你被抓，趁 2 秒加速跑开 |
+| 老鼠 | 傀儡师·队友 | 空手靠近队友按 F 伪装，按 G 让厨师抓走替身。重练后按 Y 让队友昏迷，按 F 带走它，再按 F 放下 |
 | 老鼠 | 傀儡师·鼠尸 | 旁边是一只已死亡的陪练。空手按 F 套上，按 G 让厨师抓走鼠尸，这时你有 2 秒加速。再按 G 放下，R 重练 |
 | 厨师 | 守望者 | 空手按左 Shift 放出机器厨师，再按一次折返。G 让陪练跑动或停步，Y 切换到鼠视角躲警报，再按 Y 回到守望者 |
 | 厨师 | 追猎者 | 空手按左 Shift 开始追猎，跟着脚印跑。出现分析提示后按 E。G 改笼内鼠数，T 重摆陪练 |
@@ -149,6 +149,8 @@
 | 原房重组 | 环线 · 南北双厨 | 跳上办公室茶几按铃，从另一扇门撤回厨房。G 换铃位，V 换角色 |
 
 笼内只有通灵师和魔术师能用技能，百变鼠看当前抽到的能力。入笼会停止侦察和滑翔。原有冷却和储备会保留。被厨师抱住时连按两次 F 挣扎。魔术师换位可用时，按 F 优先换位。
+
+**联机房规「笼内饥饿加速」**　房主启用后，真人厨师把同一名玩家送进笼子，第一次、第二次、第三次及以后，笼内自然饥饿消耗分别为平时的 **2、4、6 倍**。出笼就停止加速。单人练习不启用这个开关，练习中的入笼和传送都不加速扣饱食度。
 
 ### 比较三种分身
 
@@ -204,6 +206,8 @@
 练习房按默认数值结算，饱食度需高于 5%。套上扣 5 个百分点，立即开始 **20 秒冷却**。维持期间每秒额外消耗 1 个百分点，没有固定时限。随时可再按 **F** 脱下，饱食度耗尽或外层被抓也会脱下。冷却结束后才能再套，按 **R** 可以立即重练。主动脱下后退一步，就能看到两只鼠分开。活队友在被套期间跟随你的视角，仍可说话。尸体会保持死亡。
 
 队友或鼠尸替你被抓时，屏幕会提示**“替身被抓，快跑！”**。沿空路跑开，接下来 **2 秒**的水平加速度提高 **35%**。主动脱下、饱食耗尽或自己直接被抓都不会触发这次加速。
+
+**带走昏迷队友**　选「老鼠 → 傀儡师·队友」。按 **Y** 或打开 **H** 菜单点「让队友昏迷」。陪练会昏迷 8 秒。空手靠近后按 **F**，带它走到安全处，再按 **F** 放下。原有昏迷倒计时一直在走，带走或放下都不会让队友提前醒来。有人正在扶起的队友不能被套上，带着时也不能扶起。
 
 **穿管和躲碗**　先在管口外套好替身，再钻过相连的鼠洞，替身会跟到出口。伪装时可钻进一只空碗躲藏。厨师不能隔碗抓鼠，但可以拿起碗，把你从碗下赶出来。穿管和被揭开碗时仍保持伪装。只有厨师真的抓走替身，才会触发脱身加速。
 
@@ -290,7 +294,7 @@
 
 被关进笼子后也能按 F 离体。留在笼里的身体仍计入被关人数，回到本体时仍在笼内，也可以在外面借尸。正式对局中，全员被抓时会照常结算。
 
-想试永久借尸，选「老鼠 → 通灵与借尸」，空手按 **F** 离体，再按 **Y** 准备一具已死亡且无人控制的队友遗体。确认提示后按 **F**，原身体死亡，你在遗体处获得自己的新鼠，沿用自己的剩余储备，不会夺走原主的控制权。如果活本体也在可归位范围内，会优先回本体。练习房用无人陪练模拟，无法验证另一名真人的视角和联机延迟。
+想试永久借尸，选「老鼠 → 通灵与借尸」，空手按 **F** 离体，再按 **Y** 准备一具队友鼠尸。**紫色**轮廓是本体，**青绿色**轮廓是可借鼠尸。隔墙也能找方向，真正借尸要飞到 0.75 米内、与鼠尸之间没有遮挡，再按 **F**。本体也可归位时优先回本体。借尸后原身体死亡，你接手新身体并沿用剩余储备。练习房用无人陪练模拟，不会夺走另一位玩家的控制权。
 
 ### 押送与原房重组
 
@@ -318,7 +322,7 @@ Double-click **进入练习房** in your separate practice copy. Once the restau
 
 **New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
-**Multiplayer Gunslinger.** With empty hands, tap Sprint to recall the original gun if nobody holds it. A successful recall starts a separate cooldown of 90 seconds by default. The host can change it. With the gun in hand, aim at a rat player and tap Sprint to start a duel.
+**Multiplayer Gunslinger.** With empty hands, tap Sprint to recall the original gun if nobody holds it. A successful recall starts a separate cooldown of 90 seconds by default. The host can change it. With the gun in hand, aim at a rat player and tap Sprint to start a duel. A hit returns both players to their original positions and awards the Gunslinger two live rounds.
 
 **Multiplayer Exiler.** Aim at a free rat player with empty hands and tap Sprint. You stay in the restaurant. The rat gets Gap Jump or a Direction Challenge (Memory or Tempo). The third mistake sends them back. A Direction Challenge timeout adds one mistake. Each costs 20% Fullness on return, with no refill for winning.
 
@@ -339,7 +343,7 @@ To create a copy, follow the [Windows build steps](#本机重建). Use PowerShel
 <details>
 <summary>Tips for individual lessons</summary>
 
-- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit adds one live round when you return. Unused bonus ammo is removed on retry or exit. If you run out of shots or time, you drop the original gun with its original rounds. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
+- **Gunslinger · Solo range** The practice rat runs at up to 3 m/s. Watch both sides of the low center box. Left-click to shoot. You have 10 seconds and three shots. A hit returns both of you to your original positions and gives your gun two live rounds. Bonus ammo is spent first. Retry or leave after one shot and only the unused bonus round is removed. If you run out of shots or time, you drop the original gun with its original rounds. After the 3-second stun, pick it up or tap **Left Shift** or **RT** with empty hands to recall it if nobody holds it. A successful recall starts a 90-second cooldown. **R** resets the drill and cooldown. Solo recall is only available after losing this drill.
 - **Lava Jump Rope** Survive 15 sweeps. Watch the rope and decide whether to jump. Press **Y** or open the **H** menu and choose **Try Gap Jump** to jump between two ropes of the same color. Jump too high or too low and you hit a rope. Press **Y** again to return to Jump Rope. Each hit pushes you back a step. A third hit knocks you into the lava. **T** cycles from Fast to Extreme to Normal and back. **T** and **R** keep your chosen mode.
 - **Memory & tempo** Repeat sets of 3, 5 and 7 directions once the arrows disappear. A mistake replays the set. Press **G** for Tempo, then match 4, 6 and 8 cues at 1.25, 0.9 and 0.65 seconds per cue. A wrong key takes you back one step and changes the remaining cues. A missed cue repeats. Release each key before the next press.
 - **Room remix → North and South Kitchens** Ring the office bell and escape through the other door. **G** moves the bell. **T** visits the next door. **Y** takes the rat to the bell. **V** switches sides.
@@ -350,6 +354,8 @@ Both Exile trials last up to 30 seconds. A translucent rat stays at your startin
 - **Jump Rope & Gap Jump** Each hit counts as one mistake. Press **G** to give up for a total of three hits. **R**, **T** and **Y** restart for free.
 
 **Catch & rescue → Struggle** Tap **F** twice while held to tug the chef off course. Follow the on-screen binding if you changed the key. A Fighter with Burst ready breaks free after 10 valid presses by default.
+
+**Cage hunger multiplier** is a multiplayer option. While caged, a player delivered by a human chef loses Fullness at 2×, 4× and then 6× the natural rate on successive captures. The multiplier stops on release. Solo practice keeps this option off.
 
 **Catch & rescue → Magician.** You start in the cage while the chef holds another rat. Press **F** to swap places. Press **G** to try a different starting position or choose **Magician rescue** to practice opening the cage for your teammate.
 
@@ -362,15 +368,17 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 - **Mirror Swap** Press **F** again within 4 seconds to swap with the mirror once.
 - **Mirror Ring** Six decoys turn the opposite way as you run and jump. Each vanishes at a wall or ledge, or after 4 seconds.
 
-**Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor. Each scan costs at least 1.5s of the 4s reserve. Scan again as soon as you have 1.5s left. After you stop, recharge starts in 6s and restores 1s every 6s.
+**Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor. Each scan costs at least 1.5s of the 4s reserve. Scan again as soon as you have 1.5s left. After you stop, recharge starts in 6s and restores 1s every 6s. Solo practice estimates the chef's view locally. Multiplayer uses the chef's camera.
 
-**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts immediately and restores 1s every 3s. Each use costs at least 3s of the 16s reserve.
+**Rats → Spirit & possession** Press **F** with empty hands to leave your body. Return or take over another body, then release and press **F** again. You can leave immediately with at least 4 seconds left. Recharge starts immediately and restores 1s every 3s. Each use costs at least 3s of the 16s reserve. While projecting, look for your purple body or a green outline around an eligible corpse. Press **Y** to prepare a practice corpse. Approach within 0.75 m with a clear path before pressing **F**. Your original body takes priority if both are in reach.
 
 In multiplayer, the host can set the two refill delays independently from 0 to 60 seconds. The delay affects when refilling begins. A sufficient reserve lets you use the skill immediately.
 
 **Move empty cage** As Echo, Warden or Phantom, free your hands and press **T** to face the cage. Hold **E** for 0.8s when prompted. Press **T** to follow the moved cage. Aim at it again to see the remaining cooldown.
 
 **Rats → Puppeteer** Press **F** near an ally or a dead rat, then **G** to have the chef grab your stand-in. Run when the message appears. Your horizontal acceleration increases by 35% for 2 seconds. Removing the disguise yourself gives no boost.
+
+**Puppeteer · Ally** Press **Y** or choose **Stun ally** in the **H** menu. The practice ally is stunned for 8 seconds. Press **F** nearby with empty hands to carry them and **F** again to set them down. Neither action cures the stun or resets its timer. You cannot take an ally who is being revived.
 
 **Tunnels and bowls** Disguise first, then enter a tunnel. Your stand-in follows you to the exit. You can hide under an empty bowl while disguised. The chef can lift the bowl but cannot grab you through it. Lifting the bowl leaves your disguise intact. You only get the boost when the chef catches your stand-in.
 
@@ -468,7 +476,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 | 正式分身的头脚朝向、三对转向、跳跃、独立碰撞与 3 秒时长 | `-ratlab-mirror-check` | `MIRROR CHECKS COMPLETE failures=0` |
 | 三档难度的同色跳绳、连续变化的绳高、退步和回场 | `-ratlab-exile-check` | `EXILE CHECKS COMPLETE failures=0` |
 | 放逐记单与跟按 | `-ratlab-orders-check` | `ORDERS CHECKS COMPLETE failures=0` |
-| 试射中央单箱、两侧枪线、末发命中、失败掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
+| 试射中央单箱、两侧枪线、命中补两发、奖励弹回收、掉枪与召回 | `-ratlab-duel-check` | `DUEL CHECKS COMPLETE failures=0` |
 | 南北双厨、两处铃位和切换视角 | `-ratlab-remix-check -ratlab-remix-northsouth-only` | `REMIX CHECKS COMPLETE failures=0` |
 | [长桌居中](ReorderChecks.cs)的桌位、通路、任务和复原 | `-ratlab-reorder 4` | `REORDER CHECKS COMPLETE failures=0` |
 | 飞鼠俯冲、拉升和普通滑翔复原 | `-ratlab-dive-check` | `DIVE CHECKS COMPLETE failures=0` |
@@ -503,7 +511,7 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ### 只检查傀儡师
 
-在隔离副本原有启动参数后加 `-ratlab-verify -ratlab-puppet-check -ratlab-preview`。自检会核对副屏、静音、本地单人房和两种课程，再试最近目标、持物拒绝、饱食度消耗、主动脱下、替身被抓时的提示和 2 秒加速、加速结束与重练。日志末尾应有 `PUPPET CHECKS COMPLETE failures=0`，随后进程退出。完整自检也包含这些检查。
+在隔离副本原有启动参数后加 `-ratlab-verify -ratlab-puppet-check -ratlab-preview`。自检会核对副屏、静音、本地单人房和两种课程，再试最近目标、持物拒绝、饱食度消耗、主动脱下、带走和放下昏迷队友后的倒计时、替身被抓时的提示和 2 秒加速、加速结束与重练。日志末尾应有 `PUPPET CHECKS COMPLETE failures=0`，随后进程退出。完整自检也包含这些检查。
 
 副本根目录里，`hud-puppet-live-*.png` 为活队友，`hud-puppet-corpse-*.png` 为尸体。`eyes` 和 `third` 分别是第一和第三人称实景。`before`、`wearing`、`released`、`caught` 是自检临时取景的套前、移动中、脱下和抓后画面。仅抓后诊断图临时补光，方便辨认厨师手中的鼠。活鼠另有一张 `hud-puppet-live-teammate.png`，由本机短暂接手陪练核对跟随视角。静音单机无法验证真实双端延迟和语音通话。只看日志可省略 `-ratlab-preview`。
 

@@ -34,7 +34,7 @@ public sealed partial class TrioProbe
     // A reader copied by value shares its cursor with NGO. Never advance the original reader.
     private static void ObserveWire(ulong sender, FastBufferReader reader)
     {
-        if (Host || reader.Length - reader.Position != 378 || _round is not (1 or 2 or 3))
+        if (Host || reader.Length - reader.Position != 379 || _round is not (1 or 2 or 3))
             return;
         var data = reader.ToArray();
         int pos = reader.Position;
@@ -70,7 +70,7 @@ public sealed partial class TrioProbe
     }
 
     private static bool CurrentFrame() => Fresh && Progress == (int)Read(Frame, "TaskProgress") &&
-        (double)Read(Frame, "GunRecallUntil") == 0 &&
+        (double)Read(Frame, "GunRecallUntil") == 0 && (byte)Read(Frame, "CageMultiplier") == 0 &&
         (Host || (_observedEpoch == Epoch && _latestActor == Game.GetControlledPlayerController().NetworkObjectId &&
             _latestPacked == Progress && _latestLock == LockUntil));
 

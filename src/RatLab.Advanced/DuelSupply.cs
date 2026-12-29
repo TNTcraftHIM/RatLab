@@ -7,6 +7,7 @@ namespace RatLab.Advanced;
 [HarmonyPatch]
 internal static class DuelSupply
 {
+    internal const int RewardRounds = 2;
     private static readonly System.WeakReference<PickUpInteractable> RequestedGun = new(null);
 
     private static bool Current(ChefController chef) => chef && chef.IsServer && chef.IsSpawned &&
@@ -69,21 +70,26 @@ internal static class DuelSupply
         if (!Current(chef))
             return;
         var gun = DuelGun.Held(chef);
-        // 原版 LoadGunServerRpc 消耗一枚实体弹并直接加一，没有额外的弹匣上限。
-        if (gun && gun.BulletCountVar.Value < int.MaxValue &&
+        int loaded = 0;
+        // 原版没有弹匣上限。一次写入能装下的奖励，只响一次装填声。
+        if (gun && gun.BulletCountVar.Value is >= 0 and < int.MaxValue &&
             gun.TryGetComponent<ReloadGunInteractable>(out var reload) && reload.IsSpawned)
         {
-            gun.BulletCountVar.Value++;
+            loaded = System.Math.Min(RewardRounds, int.MaxValue - gun.BulletCountVar.Value);
+            gun.BulletCountVar.Value += loaded;
             reload.PlayLoadGunSoundClientRpc();
-            return;
         }
 
-        // 客机身体还可能在决斗房。以开战时记下的原地生成，拾取失败也留在餐厅。
-        var bullet = Object.Instantiate(PrefabManager.instance.BulletPrefab, home + Vector3.up * .2f, Quaternion.identity);
-        bullet.NetworkObject.Spawn(destroyWithScene: true);
-        if (!bullet.IsSpawned)
-            Object.Destroy(bullet.gameObject);
-        else if (!chef.IsHoldingItem)
-            bullet.GetComponent<PickUpInteractable>().PickupServerRpc(new(chef), chef.OwnerClientId);
+        // 客机身体还可能在决斗房。余弹在开战原地错开生成，空手时最多拿一枚。
+        for (int i = 0; i < RewardRounds - loaded; i++)
+        {
+            var point = home + Vector3.up * (.2f + i * .1f);
+            var bullet = Object.Instantiate(PrefabManager.instance.BulletPrefab, point, Quaternion.identity);
+            bullet.NetworkObject.Spawn(destroyWithScene: true);
+            if (!bullet.IsSpawned)
+                Object.Destroy(bullet.gameObject);
+            else if (!chef.IsHoldingItem)
+                bullet.GetComponent<PickUpInteractable>().PickupServerRpc(new(chef), chef.OwnerClientId);
+        }
     }
 }

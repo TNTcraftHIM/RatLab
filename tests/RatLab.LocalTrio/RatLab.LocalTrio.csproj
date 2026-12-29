@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="TrioProbe.cs;TrioIsolation.cs;Diagnostics.cs" />
     <Compile Include="AdvancedRound.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
+    <Compile Include="../RatLab.LocalPair/SightPacket.cs" Link="Shared/SightPacket.cs" Condition="'$(TrioScenario)' != 'Rooms'" />
     <Compile Include="Exercise.cs;Marks.cs;Turns.cs" Condition="'$(TrioScenario)' == 'Local'" />
     <Compile Include="../RatLab.$(TrioScenario)Trio/*.cs" Link="Scenario/%(Filename)%(Extension)"
              Condition="'$(TrioScenario)' == 'Rush' or '$(TrioScenario)' == 'Rooms'" />

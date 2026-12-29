@@ -7,9 +7,10 @@ namespace RatLab.Advanced;
 
 /// <summary>离体时绑定原身体和本次生成的幽灵。归位恢复控制，借尸沿用原版复活的创建方式。</summary>
 [HarmonyPatch]
-internal static class Projection
+internal static partial class Projection
 {
     private static GhostController _spirit;
+    private static RatController _clientBody;
 
     public static RatController Body { get; private set; }
     public static bool Active => Body;
@@ -72,44 +73,6 @@ internal static class Projection
         return target != body ? target : null;
     }
 
-    private static RatController Destination(GhostController ghost, RatController body)
-    {
-        if (!ghost || !ghost.IsSpawned || !body || !body.IsSpawned || body.RatStateVar.Value == RatController.RatState.Dead ||
-            body.ControllingClientIdVar.Value != RatStatus.Parked || ghost.OwnerClientId != body.OwnerClientId ||
-            ghost.ControllingClientIdVar.Value != body.OwnerClientId)
-            return null;
-
-        var point = ghost.CharacterController.transform.position;
-        if (!body.IsHeldByChef && Vector3.Distance(point, body.CharacterController.transform.position) <= RatStatus.Reach &&
-            RatStatus.ClearPath(ghost, body))
-            return body;
-
-        // 同一按键优先回本体。多具尸体按距离选择，等距时用网络编号消除遍历顺序的影响。
-        RatController nearest = null;
-        float best = RatStatus.Reach * RatStatus.Reach;
-        var game = GameManager.instance;
-        foreach (var rat in game.RatControllers)
-        {
-            if (!rat || rat == body || Puppet.IsShell(rat) || !rat.IsSpawned ||
-                rat.RatStateVar.Value != RatController.RatState.Dead)
-                continue;
-            float distance = (rat.CharacterController.transform.position - point).sqrMagnitude;
-            if (!(distance <= best) || (nearest && distance == best && rat.NetworkObjectId > nearest.NetworkObjectId))
-                continue;
-
-            // 正式局须等原主交出控制。单机练习的无人陪练沿用原版初始控制码。
-            ulong control = rat.ControllingClientIdVar.Value;
-            if (!(game.InTestModeVar.Value && control == 1200) && (control != RatStatus.Parked || rat.OwnerClientId == body.OwnerClientId))
-                continue;
-            if (rat.IsHeldByChef || rat.EnteredObject || rat.TeleporterFadeProgress > .05f ||
-                rat.GetCurrentTeleport() || rat.GetCurrentDeathZone() || !RatStatus.ClearPath(ghost, rat))
-                continue;
-            nearest = rat;
-            best = distance;
-        }
-        return nearest;
-    }
-
     private static void Inhabit(GhostController ghost, RatController vessel)
     {
         var previous = Body;
@@ -162,14 +125,24 @@ internal static class Projection
         ghost.NetworkObject.Despawn();
     }
 
+    // 客机不走房主的 End，跟随本机画面一起释放查找缓存。
+    internal static void ForgetClientBody() => _clientBody = null;
+
     internal static RatController BodyOf(GhostController ghost)
     {
         if (ghost.IsServer)
             return ghost == Spirit ? Body : null;
-        // 客机可从原版同步的角色找到自己的活鼠，无需另一条消息。
-        return GameManager.instance.RatControllers.Find(rat => rat && rat.IsSpawned &&
-            rat.OwnerClientId == ghost.OwnerClientId && rat.ControllingClientIdVar.Value == RatStatus.Parked &&
-            rat.RatStateVar.Value != RatController.RatState.Dead);
+        // 客机每帧画原身，只有同步的身体或控制关系失效时才重查名单。
+        if (IsBodyOf(ghost, _clientBody))
+            return _clientBody;
+        _clientBody = null;
+        foreach (var rat in GameManager.instance.RatControllers)
+            if (IsBodyOf(ghost, rat))
+            {
+                _clientBody = rat;
+                break;
+            }
+        return _clientBody;
     }
 
     // 只改动画自己的倒地判断，沿用原版的姿势、眼睛和尾巴。抓捕、计分仍读取真实鼠状态。

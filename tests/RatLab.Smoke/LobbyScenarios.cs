@@ -328,6 +328,8 @@ internal static partial class Scenarios
         Group(rats: false);
         OpenPage(text["page.common"]);
         Details("page.common");
+        Require(UiProbe.Toggles["Cage hunger multiplier"] && !Draw("Cage hunger multiplier") &&
+            UiProbe.Notes.Contains(text["chef.cage-hunger"]), "the guest can read but cannot edit the cage hunger rule");
         BackToPage(text["host.enabled"]);
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Initial),
             "all synchronized settings and the host-only timer are readable without touching the guest's local preset");

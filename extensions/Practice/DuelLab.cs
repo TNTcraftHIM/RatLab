@@ -35,8 +35,9 @@ internal static class DuelLab
         Stunned ? Room.Lessons.Format(Exhausted ? "duel.empty-stun" : "duel.stun", _stun) :
         Finished ? Room.Lessons[Exhausted ? "duel.empty" : "duel.missed"] :
         Room.Lessons.Format("duel.timer", Remaining, Gun ? Gun.BulletCountVar.Value : 0);
-    internal static string Hint => Room.Lessons[Won ? "duel.again" : !Finished ? "duel.aim" :
-        Stunned ? "duel.reset" : RatLab.Advanced.DuelGun.Held(Exercises.Chef) == Gun ? "duel.reclaimed" : "duel.ground"];
+    internal static string Hint => Won ? Room.Lessons.Format("duel.again", DuelGun.RewardSize) :
+        Room.Lessons[!Finished ? "duel.aim" : Stunned ? "duel.reset" :
+            RatLab.Advanced.DuelGun.Held(Exercises.Chef) == Gun ? "duel.reclaimed" : "duel.ground"];
     internal static string Controls
     {
         get

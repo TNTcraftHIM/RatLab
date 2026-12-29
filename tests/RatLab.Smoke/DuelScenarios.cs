@@ -38,6 +38,7 @@ internal static partial class Scenarios
         CheckDuelWin();
         CheckDuelLoss();
         CheckDuelLastShot();
+        CheckDuelReward();
         CheckDuelSettings();
         CheckDuelCleanup();
         EnterLobby(Time.time + 1);
@@ -110,7 +111,7 @@ internal static partial class Scenarios
 
     private static void CheckDuelDraw()
     {
-        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37" })
+        foreach (string version in new[] { null, "0.0.26", "0.0.27", "0.0.29", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38" })
         {
             var skipped = StartDuelRound(3, version: version);
             Require(Last(Chef).Style == ChefStyle.None && !Chef.HeldObject && skipped.Pickup.Pickups == 0,
@@ -573,15 +574,15 @@ internal static partial class Scenarios
         var result = Last(Chef).Duel;
         var won = Snapshot(Runner);
         Require(result.Phase == DuelPhase.Won && result.Ammo == 0 && result.Until == Net.ServerTime.Time + 1.25 &&
-            gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 1 && gun.Reload.Loads == 1 &&
+            gun.StockShots == 0 && gun.Effects == 3 && gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 1 &&
             Runner.RatStateVar.Value == RatController.RatState.Normal && Last(Runner).Duel.Equals(result),
-            "a last-round hit wins once without a lethal shot or loss and loads one ordinary bullet");
+            "a last-round hit wins once without a lethal shot and loads two ordinary bullets with one sound");
         Require(!UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.Teleports == 2 &&
             Chef.CharacterController.transform.position == ChefHome && Chef.CanControlCharacter() &&
-            gun.GetText(Chef) == "Shoot 1" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
+            gun.GetText(Chef) == "Shoot 2" && Chef.HeldObject == gun.Pickup && gun.Pickup.Drops == drops && gun.Sync.Teleports == 0,
             "the winning chef and the original gun return before the result expires");
         gun.CompleteInstantInteraction(Chef);
-        Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 0, "the next restaurant shot is a stock shot again");
+        Require(gun.StockShots == 1 && gun.BulletCountVar.Value == 1, "the next stock shot uses just one of the two rewards");
         Runner.CharacterController.transform.position = RatHome;
         CheckRatAndSpectator(entered, remaining, won, spectator, gun);
     }
@@ -740,9 +741,9 @@ internal static partial class Scenarios
             if (!late)
             {
                 Require(result.Phase == DuelPhase.Won && result.Until == Net.ServerTime.Time + 1.25 &&
-                    gun.BulletCountVar.Value == 3 && gun.Reload.Loads == 1 && gun.Pickup.Drops == 0 &&
+                    gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 && gun.Pickup.Drops == 0 &&
                     Chef.CanControlCharacter() && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef,
-                    "a hit just before ten seconds keeps the loaded gun and adds one real round");
+                    "a hit just before ten seconds keeps the loaded gun and adds two real rounds");
             }
             else
             {
@@ -752,6 +753,62 @@ internal static partial class Scenarios
                 CheckDroppedGun(gun, Vector3.forward * -.55f, 90);
             }
         }
+    }
+
+    private static void CheckDuelReward()
+    {
+        var bullets = BulletInteractable.Spawned;
+        Require(bullets.Count == 0, "wins with a usable gun, misses and timeouts have left no loose ammunition");
+        var gun = StartDuelRound(3, bullets: 2);
+        Bus.Inject(3, DuelPacket(Runner.NetworkObjectId));
+        var duel = Last(Chef).Duel;
+        Chef.CharacterController.transform.position = UiProbe.DuelRoom.position + new Vector3(0, .01f, -2);
+        AimAt(Runner.CharacterController.bounds.center);
+        GunRange.Objects = new[] { GunTarget(Runner) };
+        var shot = DuelPacket(duel.Gun, duel.Ammo, duel.Until);
+        Bus.Inject(3, shot);
+        Bus.Inject(3, shot);
+        Require(Last(Chef).Duel.Phase == DuelPhase.Won && gun.BulletCountVar.Value == 4 && gun.Reload.Loads == 1 &&
+            gun.Effects == 1 && bullets.Count == 0 && Runner.CharacterController.transform.position == RatHome,
+            "the server rewards a repeated winning shot once and sends the rat back to its departure point");
+
+        // Exercise the same production settlement after changes to the gun between adjudication and reward.
+        var reward = _advanced.GetType().Assembly.GetType("RatLab.Advanced.DuelSupply", throwOnError: true)
+            .GetMethod("Reward", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+        void Award(int loose, int held)
+        {
+            int before = bullets.Count;
+            Chef.CharacterController.transform.position = ChefHome + Vector3.up * 50;
+            reward.Invoke(null, new object[] { Chef, ChefHome });
+            var created = bullets.Skip(before).ToArray();
+            Require(created.Length == loose && created.Distinct().Count() == loose &&
+                created.All(b => b.IsSpawned && b.transform.position.x == ChefHome.x && b.transform.position.z == ChefHome.z) &&
+                created.Select(b => b.transform.position).Distinct().Count() == loose &&
+                created.Count(b => b.GetComponent<PickUpInteractable>().HeldBy == Chef) == held &&
+                created.All(b => b.transform.position.y is >= .2f and <= .31f),
+                "only the unfilled part of the two-round reward appears at distinct restaurant positions");
+        }
+        foreach (var (ammo, loaded) in new[] { (int.MaxValue - 1, 1), (int.MaxValue, 0) })
+        {
+            gun = StartDuelRound(bullets: ammo);
+            Award(2 - loaded, 0);
+            Require(gun.BulletCountVar.Value == int.MaxValue && gun.Reload.Loads == loaded && Chef.HeldObject == gun.Pickup,
+                "a nearly full gun cannot overflow and makes one load sound only if it gained a round");
+        }
+        gun = StartDuelRound(bullets: 1);
+        gun.Reload.IsSpawned = false;
+        Award(2, 0);
+        Require(gun.BulletCountVar.Value == 1 && gun.Reload.Loads == 0 && Chef.HeldObject == gun.Pickup,
+            "losing the reload component preserves the old ammunition and leaves both rewards on the floor");
+        gun.Pickup.Drop(Chef);
+        var food = Chef.HoldCheese(9244);
+        Award(2, 0);
+        Require(Chef.HeldObject == food && food.Drops == 0, "settlement cannot replace a new item with a bullet");
+        food.Drop(Chef);
+        Award(2, 1);
+        Require(Chef.HeldObject == bullets[bullets.Count - 2].GetComponent<PickUpInteractable>() &&
+            !bullets.Last().GetComponent<PickUpInteractable>().HeldBy, "an empty-handed chef receives one bullet and leaves one loose");
+        bullets.Clear();
     }
 
     private static void CheckDuelLoss()
@@ -975,7 +1032,8 @@ internal static partial class Scenarios
         Require(Last(Chef).Duel.Phase == DuelPhase.Cancelled && Chef.CanControlCharacter() &&
             !UiProbe.DuelRoom && !UiProbe.DuelGhosts.HasValue && Chef.CharacterController.transform.position == ChefHome &&
             Last(Chef).Duel.Until == Net.ServerTime.Time + 1.25 && Chef.HeldObject == gun.Pickup && gun.Pickup.HeldBy == Chef &&
-            gun.Pickup.Drops == 0 && gun.BulletCountVar.Value == 2, "a disconnect cancels without stun, drop or reward");
+            gun.Pickup.Drops == 0 && gun.BulletCountVar.Value == 2 && gun.Reload.Loads == 0 &&
+            BulletInteractable.Spawned.Count == 0, "a disconnect cancels without stun, drop or reward");
 
         StartDuelRound();
         PressShift();

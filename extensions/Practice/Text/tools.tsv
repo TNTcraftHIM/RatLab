@@ -33,7 +33,7 @@ wall	到墙脚	Go to wall
 body.drop	放下本体	Drop body
 body.hold	抱起本体	Grab body
 body.swap	移动本体	Swap body
-body.find	找队友鼠尸	Find body
+body.find	准备鼠尸	Set up corpse
 chef.rat	让厨师抱鼠	Chef grabs rat
 chef.cheese	厨师拿奶酪	Give cheese
 layout	换张地图	New layout
@@ -80,4 +80,5 @@ stop	陪练停步	Stop rat
 run	陪练跑动	Run rat
 style	换厨师流派	Next style
 ally	摆好队友	Set up ally
+puppet.stun	让队友昏迷	Stun ally
 start	回到起点	Back to start

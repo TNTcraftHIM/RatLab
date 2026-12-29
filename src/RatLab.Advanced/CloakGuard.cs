@@ -41,8 +41,11 @@ internal static class CloakGuard
     [HarmonyPrefix, HarmonyPatch(typeof(PickUpInteractable), nameof(PickUpInteractable.PickupServerRpc))]
     private static bool PickUp(NetworkBehaviourReference player) => Allowed(player, pickUp: true);
 
+    // 原版收到读条请求时不重查候选，先套走队友就不能再开始扶起。
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "StartTimedInteractionServerRpc")]
-    private static bool StartTimer(NetworkBehaviourReference playerReference) => Allowed(playerReference);
+    private static bool StartTimer(Interactable __instance, NetworkBehaviourReference playerReference) =>
+        Allowed(playerReference) && (__instance is not RatReviveInteractable rescue ||
+            !Puppet.IsShell(rescue.GetComponentInParent<RatController>()));
 
     [HarmonyPrefix, HarmonyPatch(typeof(Interactable), "PerformTapServerRpc")]
     private static bool Tap(NetworkBehaviourReference playerReference) => Allowed(playerReference);

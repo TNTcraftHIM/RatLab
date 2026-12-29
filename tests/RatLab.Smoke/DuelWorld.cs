@@ -137,14 +137,14 @@ public sealed class ReloadGunInteractable : Interactable
 
 public sealed class BulletInteractable : Interactable
 {
-    public static BulletInteractable Spawned;
+    public static readonly System.Collections.Generic.List<BulletInteractable> Spawned = new();
     public readonly GameObject gameObject = new();
     private readonly PickUpInteractable _pickup = new();
     public T GetComponent<T>() where T : class => _pickup as T;
     public BulletInteractable NetworkObject => this;
     public void Spawn(bool destroyWithScene)
     {
-        Spawned = this;
+        Spawned.Add(this);
         IsSpawned = true;
         _pickup.transform = transform;
     }

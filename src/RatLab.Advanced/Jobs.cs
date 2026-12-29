@@ -19,7 +19,7 @@ internal static partial class Jobs
     private static (ulong Player, int Frame)? _spiritReturn;
 
     public static void Start(Dictionary<ulong, Job> assigned, Dictionary<ulong, ChefStyle> styles, int layout = 0,
-        System.Func<Job, bool> enabled = null, bool quickCarry = false)
+        System.Func<Job, bool> enabled = null, bool quickCarry = false, bool cageHunger = false)
     {
         // 练习房换课可以直接重抽，上一轮的抓持订阅也要一起结束。
         if (_assigned != null)
@@ -27,6 +27,7 @@ internal static partial class Jobs
         FieldEffects.Clear();
         Restaurant.Apply(layout);
         ChefSkills.Start(assigned.Count, styles, quickCarry);
+        CageHunger.Reset(cageHunger);
         _assigned = assigned;
         foreach (var pair in _assigned)
         {
@@ -60,6 +61,7 @@ internal static partial class Jobs
         Stealth.Reset();
         ServiceTask.Reset();
         CageMove.Reset();
+        CageHunger.Reset();
         Swap.Reset();
         Puppet.Release();
         GoalLock.Reset();
@@ -286,6 +288,26 @@ internal static partial class Jobs
         Grips.Remove(id);
     }
 
+    // 视野由真人厨师的镜头判断。房主只给当时控制该身体的侦察员转发，不向厨师暴露职业名单。
+    internal static ulong? ScoutRecipient(ulong sender, ulong chefActor, ulong ratActor)
+    {
+        if (_assigned == null || Round.ControlledPlayer(sender) is not ChefController chef || !chef ||
+            !chef.IsSpawned || chef.IsBotVar.Value || chef.NetworkObjectId != chefActor || Duel.Contains(chef))
+            return null;
+        foreach (var rat in GameManager.instance.RatControllers)
+        {
+            if (!rat || !rat.IsSpawned || rat.NetworkObjectId != ratActor)
+                continue;
+            ulong id = rat.OwnerClientId;
+            if (!_assigned.TryGetValue(id, out var job) || job != Job.Scout || Shepherd.IsMole(id) ||
+                (_deck != null && id == _wildcard && rat.NetworkManager.ServerTime.Time >= _rotationAt) ||
+                Round.ControlledPlayer(id) != rat)
+                return null;
+            return id;
+        }
+        return null;
+    }
+
     // 非重复职业已有人抽到时，百变鼠的牌组中不会有这一招。每次发帧重新核对当前身体。
     private static ulong WispActor(double now)
     {
@@ -367,6 +389,8 @@ internal static partial class Jobs
         else
             result.BreathWait = -1;
         ChefSkills.Write(player, ref result);
+        if (result.Job is not (Job.Chef or Job.Ghost or Job.Mole))
+            result.CageMultiplier = CageHunger.Multiplier(id);
         return result;
     }
 }

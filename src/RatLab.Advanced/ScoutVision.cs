@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 
 namespace RatLab.Advanced;
 
-/// <summary>牧羊人平时只看见无遮挡的内鬼。报点换位窗口内复用侦察与通灵的实时剪影。</summary>
+/// <summary>侦察、离体和报点换位共用本机剪影。牧羊人平时只看见无遮挡的内鬼。</summary>
 internal static class ScoutVision
 {
     private static readonly Dictionary<Animator, SkinnedMeshRenderer[]> Bodies = new();
@@ -18,6 +18,10 @@ internal static class ScoutVision
     private static CommandBuffer _draw;
     internal static RawImage Image => _image;
 
+    private static readonly List<(RatController Rat, Bounds? Cleared)> Vessels = new();
+    private static float _nextVesselScan;
+    private static Material _vesselInk;
+
     private static readonly List<Mesh> Rims = new();
     private static readonly List<Vector3> Points = new(), Normals = new();
     private static Material _rim;
@@ -27,7 +31,7 @@ internal static class ScoutVision
         var rat = MoleVision.VisibleMole(chef, state, out bool reveal);
         if (reveal)
         {
-            Show(rat.NetworkObjectId, new Color32(160, 245, 212, 212));
+            Show(rat);
             return;
         }
         if (_draw != null)
@@ -87,14 +91,15 @@ internal static class ScoutVision
         }
     }
 
-    public static void Show(ulong? quarry = null, Color32? tint = null)
+    public static void Show(RatController quarry = null, GhostController spirit = null)
     {
         if (_rim)
             Hide();
         var game = GameManager.instance;
         var view = GameCamera.instance;
         if (!game || !view || !view.Cam || !view.Cam.isActiveAndEnabled || view.InFreeModeOrEndOfGame ||
-            (!quarry.HasValue && !LocalView.Scouting(game.GetControlledPlayerController() as RatController)))
+            (spirit && !Projection.CanSeeVessels(spirit, quarry)) ||
+            (!quarry && !LocalView.Scouting(game.GetControlledPlayerController() as RatController)))
         {
             Hide();
             return;
@@ -109,19 +114,22 @@ internal static class ScoutVision
         // 分辨率或图形设备变化时，画布、临时纹理和命令缓冲不一定一起失效。
         if (!_image || !_mask || !_mask.IsCreated() || _mask.width != width || _mask.height != height)
         {
-            Hide();
+            if (_draw != null)
+                Hide();
             Create(width, height);
         }
         _draw.Clear();
         _draw.SetRenderTarget(_mask);
         _draw.ClearRenderTarget(false, true, Color.clear);
         _draw.SetViewProjectionMatrices(camera.worldToCameraMatrix, camera.projectionMatrix);
-        if (quarry.HasValue)
+        if (quarry)
         {
-            _image.color = tint ?? new Color32(212, 157, 255, 230);
-            foreach (var mouse in game.RatControllers)
-                if (mouse && mouse.IsSpawned && mouse.NetworkObjectId == quarry.Value && !mouse.EnteredObject)
-                    Draw(mouse.RatAnimation.Animator);
+            _image.color = spirit ? new Color32(212, 157, 255, 230) : new Color32(160, 245, 212, 212);
+            // 同一张遮罩先画可借鼠尸，再画原身。重叠时保留原身的紫色。
+            if (spirit)
+                DrawVessels(game, camera, quarry);
+            if (quarry.IsSpawned && !quarry.EnteredObject)
+                Draw(quarry.RatAnimation.Animator);
         }
         else
         {
@@ -133,16 +141,48 @@ internal static class ScoutVision
         Graphics.ExecuteCommandBuffer(_draw);
     }
 
-    private static void Draw(Animator actor, Camera cloakedView = null)
+    private static void DrawVessels(GameManager game, Camera camera, RatController body)
+    {
+        // 低频查找新鼠尸。拿走、套身或复活后，绘制前的复核会马上撤掉剪影。
+        float now = Time.unscaledTime;
+        if (now >= _nextVesselScan)
+        {
+            _nextVesselScan = now + .2f;
+            Vessels.Clear();
+            foreach (var rat in game.RatControllers)
+                if (Projection.IsCorpse(rat))
+                    Vessels.Add((rat, null));
+        }
+        if (Vessels.Count == 0)
+            return;
+        GeometryUtility.CalculateFrustumPlanes(camera, Frustum);
+        for (int i = Vessels.Count - 1; i >= 0; i--)
+        {
+            var (rat, cleared) = Vessels[i];
+            if (!Projection.CanInhabit(rat, body, cleared))
+            {
+                Vessels.RemoveAt(i);
+                continue;
+            }
+            Vessels[i] = (rat, rat.CharacterController.bounds);
+            // 和画布的紫色相乘后呈青绿色，不改世界中的鼠身材质。
+            if (!_vesselInk)
+                _vesselInk = new Material(_ink) { color = new Color32(42, 255, 108, 255) };
+            Draw(rat.RatAnimation.Animator, vessel: true);
+        }
+    }
+
+    private static void Draw(Animator actor, Camera cloakedView = null, bool vessel = false)
     {
         if (!actor)
             return;
         if (!Bodies.TryGetValue(actor, out var shapes))
             Bodies[actor] = shapes = actor.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        // 只在整个人都离开镜头时省去蒙皮。墙后的角色和伸进画面边缘的肢体仍要画。
-        if (cloakedView)
+        // 鼠尸共用本帧视锥。墙后的角色和伸进画面边缘的肢体仍要画。
+        if (cloakedView || vessel)
         {
-            GeometryUtility.CalculateFrustumPlanes(cloakedView, Frustum);
+            if (cloakedView)
+                GeometryUtility.CalculateFrustumPlanes(cloakedView, Frustum);
             var bounds = new Bounds(actor.transform.position, Vector3.zero);
             foreach (var part in shapes)
                 if (part && part.gameObject.activeInHierarchy)
@@ -156,7 +196,7 @@ internal static class ScoutVision
                 continue;
             if (!cloakedView)
             {
-                _draw.DrawRenderer(shape, _ink, 0, 0);
+                _draw.DrawRenderer(shape, vessel ? _vesselInk : _ink, 0, 0);
                 continue;
             }
             // 进出和完全隐身都只向侦察员的离屏遮罩提交姿势。真身、阴影与手电继续服从隐身。
@@ -195,6 +235,7 @@ internal static class ScoutVision
 
     public static void Hide()
     {
+        Projection.ForgetClientBody();
         if (_rim)
         {
             foreach (var mesh in Rims)
@@ -218,6 +259,11 @@ internal static class ScoutVision
         _mask = null;
         Object.Destroy(_ink);
         _ink = null;
+        if (_vesselInk)
+            Object.Destroy(_vesselInk);
+        _vesselInk = null;
+        Vessels.Clear();
+        _nextVesselScan = 0;
         foreach (var pose in Silhouettes.Values)
             Object.Destroy(pose);
         Silhouettes.Clear();

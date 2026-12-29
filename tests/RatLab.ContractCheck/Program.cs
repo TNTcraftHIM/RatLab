@@ -25,7 +25,7 @@ var expected = new Dictionary<string, (string Id, int Patches)>
     ["RatLab.API"] = ("ratlab.api", 5),
     ["RatLab.Config"] = ("ratlab.config", 0),
     ["RatLab.QoL"] = ("ratlab.qol", 8),
-    ["RatLab.Advanced"] = ("ratlab.advanced", 108)
+    ["RatLab.Advanced"] = ("ratlab.advanced", 113)
 };
 
 foreach (var item in expected)
@@ -150,7 +150,9 @@ foreach (var item in expected)
         CheckMoleFood(patches);
         CheckPoisonAlarm(patches);
         CheckSentry(game.MainModule, module);
+        CheckScoutSight(module, patches);
         CheckMovement(game.MainModule, patches);
+        CheckCageHunger(game.MainModule, module, patches);
         CheckTraps(patches, module);
         CheckComputer(patches);
         CheckAlarm(game.MainModule, module);
@@ -215,6 +217,11 @@ static void CheckGrabClock(ModuleDefinition module)
     }
     Calls(capture.Methods.Single(m => m.Name == "PickUp"), remaining.FullName, hasThis: false);
     Calls(capture.Methods.Single(m => m.Name == "BlockSecondsLeft"), remaining.FullName, hasThis: false);
+    var drop = capture.Methods.Single(m => m.Name == "Drop");
+    Calls(capture.Methods.Single(m => m.Name == "Cage"), drop.FullName, hasThis: false);
+    Calls(drop, "RatController ChefController::get_HeldRat()");
+    Require(drop.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "HeldByVar" }),
+        "The shared capture guard must verify both holders before releasing a rat into the cage.");
 }
 
 static void CheckLobbySync(ModuleDefinition module)
@@ -500,6 +507,28 @@ static void CheckPuppetCover(ModuleDefinition game, ModuleDefinition plugin, Lis
     }
     Calls(Puppet("Grabbed"), inside);
     Calls(Puppet("Available"), occupant);
+
+    // 昏迷只限制傀儡师本人。已经有人扶起的队友不能再成为替身，配对后也不能开始新的救助。
+    var control = Puppet("ControlMatches");
+    var stun = Calls(control, "System.Boolean RatController::IsStunnedOrDead()")[0];
+    Require(control.Body.Instructions.Any(i => i.Offset < stun.Offset && i.OpCode.Code == Code.Ldarg_1 &&
+        i.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && i.Next.Operand is Instruction skip && skip.Offset > stun.Offset),
+        "Allow a stunned shell without allowing a stunned caster.");
+    var find = Puppet("FindTarget");
+    var revive = Calls(find, "!!0 UnityEngine.Component::GetComponentInChildren<RatReviveInteractable>()")[0];
+    Require(find.Body.Instructions.Any(i => i.Offset > revive.Offset && i.Operand is FieldReference
+        { FullName: "Unity.Netcode.NetworkVariable`1<System.Boolean> Interactable::IsTimingVar" }),
+        "Check the target's live revive timer before borrowing its body.");
+    var snare = plugin.GetType("RatLab.Advanced.TrapSnare");
+    var observe = Calls(Puppet("TryStart"), snare.Methods.Single(m => m.Name == "ObserveStun").FullName, hasThis: false)[0];
+    Require(observe.Offset < Calls(Puppet("TryStart"), Puppet("set_Shell").FullName, hasThis: false)[0].Offset,
+        "Preserve an existing trap injury before pairing the shell.");
+    var timer = RequireHook(patches, "System.Void Interactable::StartTimedInteractionServerRpc(Unity.Netcode.NetworkBehaviourReference)",
+        "HarmonyPrefix", "CloakGuard").Handler;
+    foreach (var gate in new[] { timer, snare.Methods.Single(m => m.Name == "OfferHelp") })
+        Require(Calls(gate, "!!0 UnityEngine.Component::GetComponentInParent<RatController>()")[0].Offset <
+            Calls(gate, Puppet("IsShell").FullName, hasThis: false)[0].Offset,
+            "Block revives of an active shell both at the prompt and on the host.");
 }
 
 static void CheckDecoyAnimation(ModuleDefinition plugin)
@@ -1655,6 +1684,26 @@ static void CheckMoleVision(ModuleDefinition game, ModuleDefinition plugin)
     var scan = outline.DeclaringType.Methods.Single(m => m.Name == "Show");
     var draw = outline.DeclaringType.Methods.Single(m => m.Name == "Draw");
     Calls(scan, "System.Boolean RatLab.Advanced.LocalView::Scouting(RatController)", hasThis: false);
+    // 可借鼠尸只显示给当前离体者，实际借尸仍须在原版身体附近、且路径无遮挡。
+    MethodDefinition Projection(string name) => plugin.GetType("RatLab.Advanced.Projection").Methods.Single(m => m.Name == name);
+    var access = Projection("CanSeeVessels");
+    var available = Projection("CanInhabit");
+    var vessels = outline.DeclaringType.Methods.Single(m => m.Name == "DrawVessels");
+    Require(Calls(scan, access.FullName, hasThis: false)[0].Offset < Calls(scan, vessels.FullName, hasThis: false)[0].Offset &&
+        Calls(vessels, available.FullName, hasThis: false)[0].Offset < Calls(vessels, draw.FullName, hasThis: false)[0].Offset,
+        "Check projection ownership and recheck each vessel before drawing its silhouette.");
+    Calls(access, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()");
+    Calls(access, "System.Double Unity.Netcode.NetworkTime::get_Time()");
+    Calls(available, "System.Boolean RatLab.Advanced.Puppet::IsShell(RatController)", hasThis: false);
+    Calls(available, "System.Boolean RatController::get_IsHeldByChef()");
+    Calls(available, "RatEnterable RatController::get_EnteredObject()");
+    var destination = Projection("Destination");
+    Calls(Projection("TryReturn"), destination.FullName, hasThis: false);
+    var paths = Calls(destination, "System.Boolean RatLab.Advanced.RatStatus::ClearPath(PlayerController,RatController)", 2,
+        hasThis: false);
+    var candidate = Calls(destination, available.FullName, hasThis: false)[0];
+    Require(paths[0].Offset < candidate.Offset && candidate.Offset < paths[1].Offset,
+        "Prioritize the original body, then check eligible nearby vessels with a clear path.");
     Calls(draw, "System.Void UnityEngine.SkinnedMeshRenderer::BakeMesh(UnityEngine.Mesh,System.Boolean)");
     Calls(draw, "System.Void UnityEngine.Rendering.CommandBuffer::DrawMesh(UnityEngine.Mesh,UnityEngine.Matrix4x4," +
         "UnityEngine.Material,System.Int32,System.Int32)");
@@ -2046,15 +2095,21 @@ static void CheckTuning(ModuleDefinition plugin)
     }
     var frame = plugin.GetType("RatLab.Advanced.Frame");
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
-    var tail = frame.Fields.Where(f => !f.IsStatic).TakeLast(2).Select(f => f.FullName);
+    var tail = frame.Fields.Where(f => !f.IsStatic).TakeLast(3).Select(f => f.FullName);
     Require(tail.SequenceEqual(new[] { "RatLab.Advanced.ExileState RatLab.Advanced.Frame::Exile",
-            "System.Double RatLab.Advanced.Frame::GunRecallUntil" }) &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 63 && Bytes(frame) == 374 &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 374-byte frame and 18-byte exile report layouts.");
+            "System.Double RatLab.Advanced.Frame::GunRecallUntil", "System.Byte RatLab.Advanced.Frame::CageMultiplier" }) &&
+        Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 63 && Bytes(frame) == 375 &&
+        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 375-byte frame and 18-byte exile report layouts.");
     var cast = plugin.GetType("RatLab.Advanced.Cast");
     Require(Bytes(cast) == 36 && cast.Fields.Where(f => !f.IsStatic).Select(f => f.Name).SequenceEqual(
         new[] { "Kind", "Actor", "Start", "X", "Y", "Z", "Yaw" }), "Keep the 36-byte cast body in wire order.");
-    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("Cast", "CastBytes"), ("ExileReport", "ExileBytes") })
+    var sight = plugin.GetType("RatLab.Advanced.ScoutSignal");
+    Require(Bytes(sight) == 25 && sight.Interfaces.Any(i => i.InterfaceType.FullName == "Unity.Netcode.INetworkSerializeByMemcpy") &&
+        sight.Fields.Where(f => !f.IsStatic).Select(f => f.FieldType.Name + " " + f.Name).SequenceEqual(
+            new[] { "UInt64 Chef", "UInt64 Rat", "Double SampledAt", "Byte Seen" }),
+        "Keep the scout signal at 25 bytes plus its four-byte epoch, without adding it to the role frame.");
+    foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("Cast", "CastBytes"), ("ExileReport", "ExileBytes"),
+        ("ScoutSignal", "SightBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
             $"System.Int32 Unity.Netcode.FastBufferWriter::GetWriteSize<RatLab.Advanced.{type}>()", hasThis: false)[0];
@@ -2585,7 +2640,7 @@ static void CheckDuelGun(List<Hook> patches)
     Require(Calls(resolve, rayCheck.FullName, hasThis: false)[0].Offset < impact.Offset &&
         impact.Offset < Calls(resolve, effect.Original.FullName)[0].Offset,
         "Validate the shot and find its impact before invoking the client effect.");
-    // 原枪沿用开场时的普通弹量。正常命中奖励直接加一，无法装弹才生成一枚实体弹。
+    // 原版装填依然一次一枚。决斗命中奖励两枚，未装进原枪的部分才生成实体弹。
     var supply = update.Handler.DeclaringType;
     var grant = supply.Methods.Single(m => m.Name == "Grant");
     var reward = supply.Methods.Single(m => m.Name == "Reward");
@@ -2622,19 +2677,32 @@ static void CheckDuelGun(List<Hook> patches)
         Require(!method.Body.Instructions.Any(i => i.Operand is FieldReference
         { DeclaringType.Name: "GunInteractable", Name: "BulletCountVar" }),
             $"Keep restaurant bullets separate from duel ammunition: {method.FullName}.");
-    foreach (var method in new[] { reload.Original, reward })
+    Instruction LoadAmmo(MethodDefinition method)
     {
         var load = Calls(method, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
-        Require(load.Previous?.OpCode.Code == Code.Add && load.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        Require(load.Previous?.OpCode.Code == Code.Add &&
             method.Body.Instructions.Any(i => i.Offset < load.Offset && i.OpCode.Code == Code.Ldfld &&
                 i.Operand is FieldReference { DeclaringType.Name: "GunInteractable", Name: "BulletCountVar" }),
-            $"Recheck the ordinary one-bullet reload: {method.FullName}.");
+            $"Recheck the addition to ordinary ammunition in {method.FullName}.");
+        return load;
     }
+    Require(LoadAmmo(reload.Original).Previous.Previous.OpCode.Code == Code.Ldc_I4_1,
+        "One stock reload must still consume and load one physical bullet.");
+    var loaded = LoadAmmo(reward);
+    var cap = Calls(reward, "System.Int32 System.Math::Min(System.Int32,System.Int32)", hasThis: false)[0];
+    Require(supply.Fields.Single(f => f.Name == "RewardRounds").Constant is 2 &&
+        cap.Previous?.OpCode.Code == Code.Sub && cap.Offset < loaded.Offset &&
+        reward.Body.Instructions.Any(i => i.Offset < cap.Offset && i.Operand is int.MaxValue &&
+            i.Previous?.OpCode.Code == Code.Ldc_I4_2), "Cap the two-round prize at the remaining integer capacity.");
     var sound = Calls(reward, "System.Void ReloadGunInteractable::PlayLoadGunSoundClientRpc()")[0];
     var spawn = Calls(reward, "System.Void Unity.Netcode.NetworkObject::Spawn(System.Boolean)")[0];
-    Require(sound.Next?.OpCode.Code == Code.Ret && sound.Offset < spawn.Offset &&
-        spawn.Offset < Calls(reward, pickup.Original.FullName)[0].Offset,
-        "Do not spawn a second prize after loading the gun.");
+    var takeBullet = Calls(reward, pickup.Original.FullName)[0];
+    Require(loaded.Offset < sound.Offset && sound.Offset < spawn.Offset && spawn.Offset < takeBullet.Offset &&
+        reward.Body.Instructions.Any(i => i.Offset > takeBullet.Offset && i.OpCode.Code == Code.Sub &&
+            i.Previous?.Previous?.OpCode.Code == Code.Ldc_I4_2 &&
+            i.Previous.OpCode.Code == loaded.Previous.Previous.OpCode.Code &&
+            i.Next?.OpCode.Code is Code.Blt or Code.Blt_S && i.Next.Operand is Instruction loop && loop.Offset < spawn.Offset),
+        "Play one reload sound and spawn only two minus the loaded rounds.");
 }
 
 static void CheckMoleFood(List<Hook> patches)
@@ -2707,6 +2775,79 @@ static void CheckPoisonAlarm(List<Hook> patches)
         !alarm.Handler.DeclaringType.Methods.Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
             .Any(i => i.Operand is MethodReference method && method.Name.EndsWith("Rpc", StringComparison.Ordinal)),
         "Poisoned bait must use the local alert marker without broadcasting a game RPC.");
+}
+
+static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
+{
+    // 联机用厨师本人的最终视口。保留练习房和机器厨师的独立可见性检查。
+    var camera = RequireHook(patches, "System.Void GameCamera::LateUpdate()", "HarmonyPostfix", "ScoutSight");
+    var sight = camera.Handler.DeclaringType;
+    var visible = sight.Methods.Single(m => m.Name == "Visible");
+    var project = Calls(visible, "UnityEngine.Vector3 UnityEngine.Camera::WorldToViewportPoint(UnityEngine.Vector3)")[0];
+    var wall = Calls(visible, "System.Boolean UnityEngine.Physics::Linecast(UnityEngine.Vector3,UnityEngine.Vector3," +
+        "UnityEngine.RaycastHit&,System.Int32,UnityEngine.QueryTriggerInteraction)", hasThis: false)[0];
+    Calls(visible, "System.Boolean HideInObjectHelper::VisibleToCamera(UnityEngine.Vector3)");
+    Require(project.Offset < wall.Offset && visible.Body.Instructions.Any(i => i.Operand is FieldReference
+        { FullName: "System.Collections.Generic.List`1<UnityEngine.Transform> PlayerController::VisibilityCheckPoints" }),
+        "Project actual rat visibility points through the chef camera before checking walls.");
+    var session = plugin.GetType("RatLab.Advanced.Session");
+    var report = session.Methods.Single(m => m.Name == "ReportSight");
+    var observe = camera.Handler;
+    var samples = Calls(observe, report.FullName, 2, hasThis: false);
+    var clock = Calls(observe, "System.Double UnityEngine.Time::get_unscaledTimeAsDouble()", hasThis: false)[0];
+    var check = Calls(observe, visible.FullName, hasThis: false)[0];
+    Require(clock.Next?.Operand is 15d && clock.Next.Next?.OpCode.Code == Code.Mul && clock.Offset < check.Offset &&
+        observe.Body.Instructions.Any(i => i.Offset < check.Offset && LoadsField(i, "UnityEngine.Camera GameCamera::Cam")) &&
+        check.Offset < samples[0].Offset && samples[0].Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        samples[1].Previous?.OpCode.Code == Code.Ldc_I4_0,
+        "Sample the final camera at 15 Hz, sending both acquisition and loss of sight.");
+    Calls(observe, "System.Boolean RatLab.Advanced.LocalView::FullyHidden(ChefController)", hasThis: false);
+    Calls(visible, sight.Methods.Single(m => m.Name == "Rendered").FullName, hasThis: false);
+    var relay = session.Methods.Single(m => m.Name == "RelaySight");
+    var receive = session.Methods.Single(m => m.Name == "Receive");
+    var send = session.Methods.Single(m => m.Name == "SendSight");
+    var valid = plugin.GetType("RatLab.Advanced.ScoutSignal").Methods.Single(m => m.Name == "Valid");
+    var display = plugin.GetType("RatLab.Advanced.ScoutAlert").Methods.Single(m => m.Name == "Receive");
+    foreach (var route in new[] { report, receive })
+        Require(Calls(route, valid.FullName)[0].Offset < Calls(route, relay.FullName, hasThis: false)[0].Offset,
+            $"Check the original scout sample time before processing {route.Name}.");
+    var fresh = display.DeclaringType.Methods.Single(m => m.Name == "Fresh");
+    Calls(display, fresh.FullName, hasThis: false);
+    Calls(display.DeclaringType.Methods.Single(m => m.Name == "Draw"), fresh.FullName, hasThis: false);
+    foreach (var clockCheck in new[] { valid, fresh })
+        Require(clockCheck.Body.Instructions.Any(i => i.Operand is .1d && i.Next?.OpCode.Code == Code.Add &&
+            i.Next.Next?.OpCode.Code is Code.Bgt_Un or Code.Bgt_Un_S) &&
+            clockCheck.Body.Instructions.Any(i => i.Operand is .35d && i.Next?.OpCode.Code == Code.Add &&
+                i.Next.Next?.OpCode.Code == Code.Clt),
+            "Use the same inclusive future tolerance and exclusive expiry at receipt and on every rendered frame.");
+    var recipient = plugin.GetType("RatLab.Advanced.Jobs").Methods.Single(m => m.Name == "ScoutRecipient");
+    Calls(recipient, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", 2, hasThis: false);
+    Calls(recipient, "System.Boolean RatLab.Advanced.Shepherd::IsMole(System.UInt64)", hasThis: false);
+    var resolve = Calls(relay, recipient.FullName, hasThis: false)[0];
+    Require(resolve.Offset < Calls(relay, display.FullName, hasThis: false)[0].Offset &&
+        resolve.Offset < Calls(relay, send.FullName, hasThis: false)[0].Offset &&
+        relay.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "LastSight" }),
+        "Verify both bodies, resolve a single scout recipient and reject repeated or stale reports.");
+    Calls(receive, display.FullName, hasThis: false);
+    Calls(report, send.FullName, hasThis: false);
+    Calls(display, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsOwner()");
+    var epoch = Calls(send, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<System.UInt32>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForPrimitives)")[0];
+    var signal = Calls(send, "System.Void Unity.Netcode.FastBufferWriter::WriteValueSafe<RatLab.Advanced.ScoutSignal>" +
+        "(!!0&,Unity.Netcode.FastBufferWriter/ForStructs)")[0];
+    var deliver = Calls(send, "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
+        "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)")[0];
+    Require(epoch.Offset < signal.Offset && signal.Offset < deliver.Offset && deliver.Previous?.OpCode.Code == Code.Ldc_I4_3 &&
+        send.Body.Instructions.Any(i => i.Operand as string == $"ratlab.advanced.v{plugin.Assembly.Name.Version.Build}"),
+        "Write epoch then sight signal on the versioned, reliable sequenced channel.");
+
+    var awake = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "Awake");
+    var meter = plugin.GetType("RatLab.Advanced.PerfMeter").Methods.Single(m => m.Name == "Watch");
+    var start = Calls(awake, meter.FullName, hasThis: false)[0];
+    Require(awake.Body.Instructions.Any(i => i.Operand is "-ratlab-perf" && i.Offset < start.Offset) &&
+        awake.Body.Instructions.Any(i => i.Offset < start.Offset && i.OpCode.FlowControl == FlowControl.Cond_Branch &&
+            i.Operand is Instruction skip && skip.Offset > start.Offset),
+        "Keep optional performance sampling behind the command-line switch.");
 }
 
 static void CheckSentry(ModuleDefinition game, ModuleDefinition plugin)
@@ -2892,16 +3033,107 @@ static void CheckMovement(ModuleDefinition game, List<Hook> patches)
             $"Recheck {name} buffering between RatController.Update and FixedUpdate.");
     }
 
-    // 房主用原版的时间基准计算额外饱食消耗。若自然衰减换了公式或执行端，须同步复核。
-    var update = game.GetType("RatController").Methods.Single(m => m.Name == "Update");
+}
+
+static void CheckNativeHunger(MethodDefinition update)
+{
+    // 仅缩放房主执行的原版自然消耗。随后独立的归零和饥饿计时必须保留。
     var server = Calls(update, "System.Boolean Unity.Netcode.NetworkBehaviour::get_IsServer()")[0];
-    var drain = Calls(update, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)", 2)[0];
+    var writes = Calls(update, "System.Void Unity.Netcode.NetworkVariable`1<System.Single>::set_Value(!0)", 2);
+    var drain = writes[0];
+    const string hunger = "Unity.Netcode.NetworkVariable`1<System.Single> RatController::HungerAmountVar";
+    var natural = update.Body.Instructions.Where(i => LoadsField(i, hunger) &&
+        i.Next?.OpCode.Code == Code.Dup && i.Next.Next?.Operand is MethodReference
+        { FullName: "!0 Unity.Netcode.NetworkVariable`1<System.Single>::get_Value()" }).ToArray();
     Require(server.Next?.OpCode.Code is Code.Brfalse or Code.Brfalse_S && server.Next.Operand is Instruction skip &&
-        skip.Offset > drain.Offset && update.Body.Instructions.Any(i => i.Offset > server.Offset && i.Offset < drain.Offset &&
+        skip.Offset > writes[1].Offset && update.Body.Instructions.Any(i => i.Offset > server.Offset && i.Offset < drain.Offset &&
             i.Operand is FieldReference { FullName: "Unity.Netcode.NetworkVariable`1<System.Single> GameManager::HungerTimeVar" } &&
             i.Previous?.Previous?.Operand is 1f && i.Next?.Next?.OpCode.Code == Code.Div) && drain.Previous?.OpCode.Code == Code.Sub &&
         drain.Previous.Previous?.OpCode.Code == Code.Mul && drain.Previous.Previous.Previous?.Operand is MethodReference
-        { FullName: "System.Single UnityEngine.Time::get_deltaTime()" }, "Recheck the server hunger drain used by Hunt.");
+        { FullName: "System.Single UnityEngine.Time::get_deltaTime()" } &&
+        natural.Length == 1 && natural[0].Next.Next.Next.Next == drain.Previous.Previous.Previous &&
+        writes[1].Previous?.Operand is MethodReference { FullName: "System.Single UnityEngine.Mathf::Max(System.Single,System.Single)" } &&
+        LoadsField(writes[1].Previous.Previous?.Previous, hunger) &&
+        update.Body.Instructions.Any(i => i.Offset > writes[1].Offset && LoadsField(i, "System.Single RatController::hungryTimer")),
+        "Recheck the server drain, zero clamp and starvation timer before scaling the native hunger cost.");
+}
+
+static void CheckCageHunger(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches)
+{
+    var owner = plugin.GetType("RatLab.Advanced.CageHunger");
+    MethodDefinition Method(string name) => owner.Methods.Single(m => m.Name == name);
+    MethodDefinition Local(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    var match = Local("Plugin", "StartMatch");
+    var jobs = Local("Jobs", "Start");
+    var enabled = Calls(match, Local("HostOptions", "get_CageHungerEnabled").FullName)[0];
+    Require(Local("HostOptions", ".ctor").Body.Instructions.Any(i => i.Operand is "CageHunger" &&
+            i.Previous?.Operand is "Match" && i.Next?.Operand is "host.cage-hunger" &&
+            i.Next.Next?.OpCode.Code == Code.Ldc_I4_1) &&
+        enabled.Next == Calls(match, jobs.FullName, hasThis: false)[0] &&
+        Calls(jobs, Method("Reset").FullName, hasThis: false)[0].Previous?.Operand is ParameterDefinition { Name: "cageHunger" } &&
+        Calls(Local("Jobs", "End"), Method("Reset").FullName, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_0,
+        "Lock the default-on Match.CageHunger switch at role start, then clear all stays at round end.");
+    const string rate = "System.Byte RatLab.Advanced.Frame::CageMultiplier";
+    var send = Calls(Local("Jobs", "State"), Method("Multiplier").FullName, hasThis: false)[0];
+    Require(send.Next?.OpCode.Code == Code.Stfld && send.Next.Operand is FieldReference { FullName: rate } &&
+        Local("NativeHud", "Draw").Body.Instructions.Any(i => i.Operand is FieldReference { FullName: rate }),
+        "Show the per-player multiplier sent by the host.");
+    foreach (string gate in new[] { "ValidOff", "NoRoles", "ValidRoles" })
+        Require(Local("Session", gate).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldfld &&
+            i.Operand is FieldReference { FullName: rate }), $"Validate cage hunger in Session.{gate}.");
+    // 零单独通过，其余从 2 起查表，3、5 和越界值均走拒绝分支。
+    var read = Local("Session", "ValidRoles").Body.Instructions.Where(i =>
+        i.OpCode.Code == Code.Ldfld && i.Operand is FieldReference { FullName: rate }).ToArray();
+    Require(read.Length == 2 && read[0].Next?.OpCode.Code == Code.Ldc_I4_0 &&
+        read[0].Next.Next?.OpCode.Code == Code.Ceq && read[1].Next?.Next?.Next?.OpCode.Code == Code.Ldc_I4_2 &&
+        read[1].Next.Next.Next.Next?.OpCode.Code == Code.Sub &&
+        read[1].Next.Next.Next.Next.Next is { Operand: Instruction[] levels } table &&
+        levels.Select(i => i.OpCode.Code).SequenceEqual(new[] { Code.Ldc_I4_1, Code.Ldc_I4_0, Code.Ldc_I4_1,
+            Code.Ldc_I4_0, Code.Ldc_I4_1 }) && table.Next?.Operand == levels[1],
+        "Only accept cage multipliers 0, 2, 4 or 6.");
+    const string transfer = "System.Void RatPickupInteractable::DropRatAndTeleportServerRpc(" +
+        "Unity.Netcode.NetworkBehaviourReference,Unity.Netcode.NetworkBehaviourReference,UnityEngine.Vector3,UnityEngine.Quaternion)";
+    var before = RequireHook(patches, transfer, "HarmonyPrefix", "CageHunger");
+    var after = RequireHook(patches, transfer, "HarmonyPostfix", "CageHunger");
+    var move = RequireHook(patches, "System.Void RatController::MoveToCageClientRpc(UnityEngine.Vector3,UnityEngine.Quaternion)",
+        "HarmonyPrefix", "CageHunger");
+    var save = before.Handler.Parameters.Single(p => p.Name == "__state");
+    Require(before.Handler.Parameters.Any(p => p.Name == "__runOriginal" && p.ParameterType.MetadataType == MetadataType.Boolean) &&
+        before.Handler.CustomAttributes.Any(a => a.AttributeType.Name == "HarmonyPriority" &&
+            a.ConstructorArguments.Single().Value is 0) && save.IsOut && save.ParameterType is ByReferenceType state &&
+        after.Handler.Parameters.Single(p => p.Name == "__state").ParameterType.FullName == state.ElementType.FullName,
+        "Only record a delivery after the capture guard accepted the matching native drop.");
+    var trap = game.GetType("TrapRatInteractable").Methods.Single(m => m.Name == "CompleteInstantInteraction");
+    var deliver = Calls(trap, transfer)[0];
+    const string target = "UnityEngine.Transform TrapRatInteractable::RatTargetTransform";
+    Require(LoadsField(deliver.Previous?.Previous, target) &&
+        LoadsField(deliver.Previous?.Previous?.Previous?.Previous?.Previous, target) &&
+        before.Handler.Body.Instructions.Any(i => i.Operand is FieldReference { FullName: target }) &&
+        Calls(before.Original, move.Original.FullName)[0].Previous?.Operand is ParameterDefinition { Name: "rot" },
+        "Recheck the cage target and native relocation before counting a delivery.");
+    Calls(before.Handler, Method("Eligible").FullName, hasThis: false);
+    Calls(after.Handler, Method("Eligible").FullName, hasThis: false);
+    Calls(after.Handler, "RatController ChefController::get_HeldRat()");
+    Calls(after.Handler, "System.Boolean RatController::get_IsHeldByChef()");
+    Require(move.Handler.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { Name: "Body" } && i.Previous?.OpCode.Code == Code.Ldnull),
+        "A subsequent relocation must cancel the old pending delivery or stay.");
+
+    var patch = RequireHook(patches, "System.Void RatController::Update()", "HarmonyTranspiler", "CageHunger");
+    var code = patch.Handler.Body.Instructions;
+    var spend = Method("Spend");
+    Require(spend.FullName == "System.Single RatLab.Advanced.CageHunger::Spend(System.Single,RatController)" &&
+        new[] { "HungerAmountVar", "Value", "get_deltaTime", "Spend" }.All(name => code.Any(i => i.Operand as string == name)) &&
+        code.Count(i => i.Operand is MethodReference { Name: "Insert" }) == 2,
+        "Insert only the rat argument and the hunger-cost transform before the native subtraction.");
+    var inside = Calls(spend, "System.Boolean RatController::IsInCage()")[0];
+    Require(spend.Body.Instructions.Any(i => i.Offset > inside.Offset && i.Operand is FieldReference { Name: "Rate" } &&
+            i.Next?.OpCode.Code == Code.Ldc_I4_6) &&
+        spend.Body.Instructions.Any(i => i.Offset > inside.Offset && i.Operand is FieldReference { Name: "Rate" } &&
+            i.Next?.OpCode.Code == Code.Ldc_I4_2 && i.Next.Next?.OpCode.Code == Code.Add) &&
+        !spend.Body.Instructions.Any(i => i.Operand is MethodReference { Name: "set_Value" }),
+        "Increase the multiplier by two only after arrival, cap at six and leave the actual write to the game.");
 }
 
 static void CheckTraps(List<Hook> patches, ModuleDefinition plugin)
@@ -3098,6 +3330,9 @@ static void CheckTranspiler(MethodDefinition original)
             break;
         case "System.Void MusicPlayer::Update()":
             CheckMusic(original);
+            break;
+        case "System.Void RatController::Update()":
+            CheckNativeHunger(original);
             break;
         case "System.Boolean StealInteractable::CanBeInteractedBy(PlayerController)":
         case "System.Boolean RingInteractable::CanBeInteractedBy(PlayerController)":

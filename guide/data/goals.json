@@ -332,8 +332,8 @@
     "id": "RatController.HungerAmountVar",
     "kind": "生存",
     "roles": "老鼠",
-    "detail": "满腹时按本局饥饿时长线性降低，关在笼里也照常消耗。归零后连续挨饿 30 秒才死亡，中途进食回升会重置倒计时。测试模式不扣饱食度。",
-    "source": "RatController.Update / sharedassets1.assets · RatController #4407 · StarveTime"
+    "detail": "原版按本局饥饿时长线性消耗饱食度。开启「笼内饥饿加速」后，厨师把同一玩家送笼的第 1、2、3 次及以后，笼内自然消耗依次为 2、4、6 倍，出笼后恢复正常。归零后连续挨饿 30 秒才死亡，中途进食回升会重置倒计时。测试模式不扣饱食度。",
+    "source": "RatController.Update / sharedassets1.assets · RatController #4407 · StarveTime / RatLab.Advanced · CageHunger.Spend"
   },
   {
     "name": "眩晕和救醒",

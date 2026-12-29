@@ -6,7 +6,7 @@ if (!$IsWindows) { throw 'This test requires Windows.' }
 $local = (Resolve-Path -LiteralPath $Destination).Path
 $pair = Get-Content -LiteralPath "$local/pair.json" -Raw | ConvertFrom-Json -AsHashtable
 . "$PSScriptRoot/Release.ps1"
-$goals = $pair.scope -ceq 'Expanded38'
+$goals = $pair.scope -ceq 'Expanded39'
 if ($goals) {
     . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
     . "$PSScriptRoot/../RatLab.GoalsPair/Fixture.ps1"
@@ -42,7 +42,7 @@ Write-Host "Verified pair files for $($pair.package) plugins=$version SHA256=$($
 if ($CheckOnly -or ($goals -and !$RunGoals)) { return }
 Write-Host "Pair token=$token"
 if (Get-Process -Name 'Rat Game' -ErrorAction SilentlyContinue) { throw 'Another game is open. Its process was left untouched.' }
-if ($goals) { Set-Content -LiteralPath "$local/$token-permit" -Encoding ascii -Value 'Expanded38' }
+if ($goals) { Set-Content -LiteralPath "$local/$token-permit" -Encoding ascii -Value 'Expanded39' }
 $timeout = if ($goals) { 328 } else { 276 }
 $peers = @{}
 try {

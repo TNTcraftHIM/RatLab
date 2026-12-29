@@ -9,6 +9,7 @@ round.mole	你成了内鬼，和厨师一起赢	You're the mole! Win with the ch
 round.released	你已回到鼠队，不再是内鬼	You're back on the rat team.
 round.recruited	策反成功，内鬼会替你报点	Mole recruited! Watch for their pings.
 puppet.watching	你被{0}带走了，仍能说话	The {0} is carrying you. You can still talk.
+puppet.carried	队友正带着你，醒来时间不变	An ally is carrying you. You'll wake up as usual.
 puppet.exhausted	饱食耗尽，伪装解除	Too hungry. Disguise dropped.
 puppet.caught	替身被抓，快跑！	The chef caught your stand-in. Run!
 puppet.boost	脱身加速 {0:F1} 秒	Escape boost {0:F1}s
@@ -80,9 +81,9 @@ duel.active	决斗  ·  {0:F1} 秒  ·  剩 {1} 发	Duel  ·  {0:F1}s  ·  Ammo 
 duel.shoot	对准鼠按 {0} 开枪，打中一次就赢	Aim at the rat and press {0} to shoot. One hit wins.
 duel.dodge	你跑得更快了！找掩体，撑到时间耗尽或枪手打空	You're faster! Use cover until the chef runs out of time or ammo.
 duel.wait	等待决斗结果	Waiting for the result
-duel.back	已回到原地	Back in the restaurant
-duel.win	打中了！赢得一发普通子弹	Hit! You earned a bullet.
-duel.hit	你被击中了，厨师赢得一发子弹	You were hit. The chef earned a bullet.
+duel.back	已回到原地	Back where you started
+duel.win	打中了！赢得 {0} 发普通子弹	Hit! You earned {0} bullets.
+duel.hit	你被击中了，厨师赢得 {0} 发普通子弹	You were hit. The chef earned {0} bullets.
 duel.empty	决斗弹用完了  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.##} 秒	Out of duel shots  ·  Gun dropped, ammo unchanged  ·  Stunned for {0:0.##}s
 duel.timeout	时间到  ·  枪已掉落，实弹不变  ·  眩晕 {0:0.##} 秒	Time's up  ·  Gun dropped, ammo unchanged  ·  Stunned for {0:0.##}s
 duel.escape	躲过了！厨师掉了枪，眩晕 {0:0.##} 秒	You dodged it! The chef dropped the gun and is stunned for {0:0.##}s.
@@ -120,9 +121,10 @@ action.drop-disguise	解除伪装	Drop disguise
 puppet.drain	饱食 -{0:0.#}%/秒	Fullness -{0:0.#}%/s
 puppet.corpse	厨师抓到鼠尸时，你会自动加速	You speed up when the chef grabs the corpse.
 puppet.ally	厨师抓走队友时，你会自动加速	You speed up when the chef grabs your teammate.
+puppet.stunned	队友会照常醒来，伪装不会治疗伤势	Your ally wakes up as usual. Disguise doesn't heal injuries.
 action.disguise	伪装	Disguise
 puppet.cost	饱食 -{0}%	Fullness -{0}%
-puppet.ready	用附近的活鼠或死鼠躲一次抓捕	Use a nearby rat or corpse to block one grab.
+puppet.ready	用队友或鼠尸挡一次抓捕，昏迷的队友也行	An ally or corpse can block a grab. Stunned allies work too.
 puppet.active	伪装中	Disguised
 chef.carry	抱鼠加速  +{0}%	Carry speed  +{0}%
 shepherd.used	已策反	Recruited
@@ -155,6 +157,8 @@ breath.charging	准备中	Charging
 breath.ready	趴下屏息	Go prone
 cage.moved	鼠笼已移至{0}	Cage moved to {0}
 cage.marker	鼠笼  ·  {0}	Cage  ·  {0}
+cage.hunger	第 {0} 次入笼  ·  饥饿 ×{1}	Caged #{0}  ·  Hunger drain ×{1}
+cage.hunger-cap	已入笼至少 {0} 次  ·  饥饿 ×{1}	Caged {0}+ times  ·  Hunger drain ×{1}
 cage.cooldown	搬笼冷却 {0} 秒	Cage move cooldown {0}s
 cage.hands	空手才能搬笼	Free your hands to move the cage.
 cage.occupied	笼里有鼠，只能搬空笼	There are rats inside. Only empty cages can move.
@@ -201,7 +205,7 @@ glide.sprint	低头俯冲，抬头或后拉升高  ·  按住 {0} 冲刺	Look do
 spirit.possess	按 {0} 借尸，原身死亡	Press {0} to possess a corpse. Your old body dies.
 spirit.lost	身体已失去联系	You've lost contact with your body.
 spirit.held	身体被抱走，暂不能归位  ·  相距 {0:F1}	The chef has your body. You can't return  ·  {0:F1} away
-spirit.far	飞回紫色身体旁  ·  相距 {0:F1}  ·  超时死亡	Reach your purple body in time or die  ·  {0:F1} away
+spirit.far	靠近紫色原身归位（{0:F1} 米），或靠近青绿色鼠尸借尸  ·  超时死亡	Reach your purple body ({0:F1}m) or a teal corpse in time to live.
 spirit.blocked	前面不通，走到身体附近再试	The way is blocked. Move closer to your body.
 spirit.caged	身体在笼内，归位后仍在笼内	Your body is caged. You'll return inside the cage.
 spirit.drop	归位时会放下手里的东西	You'll drop what you're carrying when you return.
@@ -237,6 +241,6 @@ trickster.ready	在地面放出最多 6 只分身，冲刺加速 {0} 秒	Send ou
 scout.ready	隔墙看厨师真身和最近的任务，隐身也能看见	See the real chef, even cloaked, and the nearest goal.
 shaman.ready	全图落雷，让厨师松手	Call down lightning anywhere to make the chef let go.
 swap.held	按 {0} 换位，让队友替你被抓 · 消耗 {1}% 饱食度	Press {0} to swap a teammate into the chef's grip · {1}% Fullness
-spirit.ready	离体后可借尸  ·  超时死亡	Possess a corpse in spirit form. You die if time runs out.
+spirit.ready	离体后，紫色是原身，青绿色是可借的鼠尸	In spirit form, your body is purple. Teal corpses can be possessed.
 swap.caged	花 {0}% 饱食度换队友进笼  ·  门不会开	Swap a teammate in for {0}% Fullness. The cage stays shut.
 swap.ready	随机换位  ·  消耗 {0}% 饱食度	Swap at random  ·  Costs {0}% Fullness.

@@ -15,12 +15,12 @@ job.scout	按 {0} 隔墙看厨师和最近的任务，厨师隐身也能看见�
 job.scout.tip	警觉 · 厨师看见你时，他所在方向的屏幕边缘会亮起	Vigilance · When the chef sees you, the screen edge on their side lights up.
 job.shaman	在笼外按 {0} 落雷，让厨师松手。距离不限	Outside the cage, press {0} for lightning. The chef drops whatever they hold, anywhere.
 job.shaman.tip	厨师能马上再抓。即使厨师空手，落雷也会进入冷却	The chef can grab again at once. Cooldown applies even if they hold nothing.
-job.medium	空手按 {0} 离体，在本体旁再按归位。储备还剩 4 秒就能再开	Tap {0} empty-handed to leave your body. Tap beside it to return. Go again with 4s left.
-job.medium.tip	在鼠尸旁按 {0} 借尸。借尸或超时，本体都会死	Press {0} by a corpse to possess it. Possession or timeout kills your old body.
+job.medium	空手按 {0} 离体，在紫色原身旁再按归位。储备还剩 4 秒就能再开	Tap {0} empty-handed for spirit form. Tap by your purple body to return. Go again with 4s left.
+job.medium.tip	隔墙也能看见可借的青绿色鼠尸。靠近后按 {0} 借尸。借尸或超时，原身都会死	See teal corpses through walls. Tap {0} nearby to possess. Possession or timeout kills your body.
 job.magician	按 {0} 和随机队友换位，成功后扣 {2}% 饱食度	Press {0} to swap with a random ally for {2}% Fullness.
 job.magician.tip	进笼也能换位。被抱时优先换位，换不了就挣扎	You can swap in a cage. When held, you swap if possible. Otherwise, you struggle.
-job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除	Press {0} empty-handed near an ally or corpse to disguise yourself. Press again to stop.
-job.puppeteer.tip	伪装消耗饱食度。替身被抓后，你加速 2 秒	Disguises drain Fullness. If your stand-in is caught, you speed up for 2s.
+job.puppeteer	空手靠近队友或鼠尸，按 {0} 伪装，再按解除。昏迷的队友也能带走	Tap {0} empty-handed near an ally or corpse to disguise. Stunned allies work too. Tap again to stop.
+job.puppeteer.tip	伪装消耗饱食度。队友照常醒来，伤势不变。替身被抓后，你加速 2 秒	Disguises drain Fullness. Allies wake as usual without healing. You speed up for 2s if your stand-in is caught.
 job.mole	你和厨师一起赢。按 {0} 标记眼前的鼠，你和厨师都能看到	Win with the chef. Press {0} to mark rats in sight for both of you.
 job.mole.tip	吃完食物能缩短报点冷却。厨师传送到报点附近时，你留在原地，叼的东西不掉	Finish a meal to ping sooner. When the chef teleports, you stay put and keep your item.
 job.wildcard	每 {2} 秒重抽技能，可能抽空。每招保留自己的冷却和储备	Draw every {2}s. You may draw a blank. Each skill keeps its cooldown and charge.
@@ -39,6 +39,6 @@ style.shepherd.tip	内鬼标到鼠后 {2:0.#} 秒内，空手按 {0} 传送到�
 style.hunter	空手按 {0} 追猎 {2} 秒，顺着脚印跑会加速。每次追猎可分析一次	Press {0} empty-handed to hunt for {2}s. Follow tracks to speed up. Analyze once per hunt.
 style.hunter.tip	靠近脚印按 {1} 分析。立即、{2:0.#} 秒后和 {3:0.#} 秒后报点，追猎结束即停	Press {1} near a track to ping the rat now, in {2:0.#}s and in {3:0.#}s while the hunt lasts.
 style.gunslinger	空手按 {0} 召回枪，持枪时准星靠近真人鼠按 {0} 决斗。限时 {2} 秒，决斗弹 {3} 发	Tap {0} empty-handed to recall your gun. Aim near a rat player and tap {0} to duel ({2}s · ammo {3}).
-style.gunslinger.tip	决斗中按 {1} 开枪。打中赢一发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +1 bullet. Miss all or time out and drop the gun, stunned for {2:0.#}s.
+style.gunslinger.tip	决斗中按 {1} 开枪。命中赢 {3} 发实弹，全空或超时掉枪并眩晕 {2:0.#} 秒	Fire with {1}. Hit for +{3} bullets. Miss all or time out and drop the gun, stunned for {2:0.#}s.
 style.exile	空手时准星靠近能自由行动的真人鼠，按 {0} 放逐最多 {2} 秒。你留在餐厅抓鼠	Aim near a free rat player empty-handed. Press {0} to banish them for up to {2}s. Keep hunting.
 style.exile.tip	跳缝和方向挑战各半。回场时每次失误扣 {2}% 饱食度。失误 3 次或超时，标出回场点 3 秒	Gap Jump or Direction Challenge, 50/50. −{2}% Fullness per miss. 3 misses or a timeout mark the return spot for 3s.

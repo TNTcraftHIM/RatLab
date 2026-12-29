@@ -1213,7 +1213,7 @@ internal static partial class Scenarios
             Draw();
             Require(UiProbe.Hud == null, "obsolete channels cannot start a session even with a valid current payload");
             foreach (int length in new[] { 152, 172, 173, 175, 176, 179, 180, 181, 184, 185, 186, 188, 201, 208, 209, 210, 211,
-                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 345, 346, 368, 369, 370, 377, 379 })
+                217, 218, 219, 233, 234, 235, 236, 237, 238, 299, 300, 301, 344, 345, 346, 368, 369, 370, 377, 378, 380 })
             {
                 var legacy = new byte[length];
                 Array.Copy(chef, legacy, Math.Min(length, chef.Length));
@@ -1243,6 +1243,8 @@ internal static partial class Scenarios
             Reject(321, new byte[] { 3 }, "an unknown challenge cannot open a guest session");
             Reject(322, BitConverter.GetBytes(1u), "a cleared exile cannot retain a random seed");
             Reject(366, BitConverter.GetBytes(501d), "a chef without the Gunslinger style cannot receive a gun recall deadline");
+            foreach (byte invalid in new byte[] { 1, 3, 5, 7, 8, 255 })
+                Reject(374, new[] { invalid }, "an unsupported cage multiplier cannot open a guest session");
             Reject(132, new byte[] { 4 }, "an unknown cloak phase cannot open the guest session");
             foreach (int offset in new[] { 175, 176 })
                 Reject(offset, new byte[] { 101 }, "the server cannot send a movement bonus above 100 percent");

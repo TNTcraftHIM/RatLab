@@ -52,9 +52,9 @@ public sealed partial class TrioProbe
         _panel = api.GetType("RatLab.API.Panel", true);
         Require((string)AccessTools.Field(_sync, "Channel").GetRawConstantValue() == "ratlab.lobby.3", "channel ratlab.lobby.3");
         if (Host || !_missing)
-            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v38");
+            CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v39");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.38");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.39");
     }
 
     private static void CheckChannel(string plugin, string type, string expected)
@@ -99,6 +99,7 @@ public sealed partial class TrioProbe
             RatJobs.All(job => lines.Contains($"F\t{RolePath}/page.rats/job.{job.Key.ToLowerInvariant()}\t{job.Title}\t" +
                 (job.Key is "Magician" or "Wisp" ? "0" : "1"))) &&
             lines.Contains($"B\t{Poison}\t0") && lines.Contains($"B\t{Priority}\t0") && lines.Contains($"B\t{Phone}\t1") &&
+            lines.Contains($"B\t{CageHunger}\t1") &&
             lines.Contains($"B\t{Ovens}\t1") && lines.Contains($"B\t{Toilets}\t1") && lines.Contains($"B\t{Heist}\t1") &&
             lines.Contains($"B\t{Traps}\t0") && lines.Contains("P\t" + RolePath + "/page.chefs\t厨师流派") &&
             lines.Count(s => s.StartsWith("F\t" + RolePath + "/page.chefs/", StringComparison.Ordinal)) == ChefStyles.Length &&
@@ -136,6 +137,7 @@ public sealed partial class TrioProbe
             Setting<bool>("advanced", "Match", "GoalToilets") == Host &&
             Setting<bool>("advanced", "Match", "GoalHeist") == Host &&
             Setting<bool>("advanced", "Match", "PoisonAlarm") != Host &&
+            Setting<bool>("advanced", "Match", "CageHunger") == Host &&
             Setting<bool>("advanced", "Rats", "Wisp") != Host &&
             Setting<bool>("advanced", "Match", "Traps") != Host &&
             Setting<bool>("advanced", "Rats", "Magician") != Host &&
@@ -159,8 +161,8 @@ public sealed partial class TrioProbe
         var chefs = advanced.Where(k => k.Section == "Chef").Select(k => k.Key).ToHashSet(StringComparer.Ordinal);
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
-        Require(advanced.Length == (installed ? 103 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 111 : installed ? 106 : 0) &&
+        Require(advanced.Length == (installed ? 104 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 112 : installed ? 107 : 0) &&
             synced == (installed ? 63 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),
@@ -177,6 +179,7 @@ public sealed partial class TrioProbe
                 DefaultIs("Match", "PoisonAlarm", false) && DefaultIs("Match", "GoalPriority", false),
                 "ten mouse jobs and seven chef styles default on, poison and priority default off");
             Require(DefaultIs("Match", "RandomPhone", true), "random phone number defaults on");
+            Require(DefaultIs("Match", "CageHunger", true), "cage hunger defaults on");
             Require(DefaultIs("Match", "ExpandedGoals", true) && DefaultIs("Match", "GoalOvens", true) &&
                 DefaultIs("Match", "GoalToilets", true) && DefaultIs("Match", "GoalHeist", true) &&
                 !advanced.Any(k => k.Key is "GoalDoors" or "GoalCandles" or "GoalPour" or "GoalSinks" or
@@ -459,6 +462,10 @@ public sealed partial class TrioProbe
             Dump(job);
             yield return Back("老鼠职业", Rats);
         }
+        yield return OpenDetails("傀儡师", "老鼠职业", () => NoteFromCatalog("job.puppeteer"));
+        NavigationOnly(true);
+        Dump("puppeteer");
+        yield return Back("老鼠职业", Rats);
         yield return OpenDetails("魔术师", "老鼠职业", () => Value("换位冷却（秒）", "20", true) &&
             Value("换位消耗饱食度（%）", "15", true));
         NavigationOnly(true);
@@ -486,9 +493,10 @@ public sealed partial class TrioProbe
             yield return wait;
         yield return Back(RulesTitle, Combined);
         yield return OpenDetails(RoleTitle, RulesTitle, RolesEnabled);
-        yield return Open("厨师通用", () => Page("厨师通用", RoleTitle) && Value("屏息", ToggleText(true)));
+        yield return Open("厨师通用", () => CommonPage(true));
         NavigationOnly(true);
-        Require(Value("厨师可搬空笼", ToggleText(false)) && !FindRow(FeatureKind, "隐行者"), "chef utilities separate from styles");
+        Require(!FindRow(FeatureKind, "隐行者"), "chef utilities separate from styles");
+        Dump("common");
         yield return Back(RoleTitle, RolesEnabled);
         yield return Open("厨师流派", () => Chefs(false));
         NavigationOnly(true);

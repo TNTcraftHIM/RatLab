@@ -44,9 +44,9 @@ internal static partial class Scenarios
         Scout.EnteredObject = null;
         var meal = PickFood(Fighter, 1046, .25f, instant: false);
         var cheese = meal.PickupInteractable;
-        Scout.RatStateVar.Value = RatController.RatState.Stunned;
+        Scout.CharacterController.transform.position = new Vector3(3);
         cheese.HeldByVar.Value = new(Scout);
-        Reject("a mismatched holder and a stunned teammate are both ineligible");
+        Reject("an item held by a different rat cannot be removed to start the disguise");
         Require(cheese.HeldBy == Scout && Fighter.HeldObject == cheese && cheese.Drops == 0,
             "a rejected pairing cannot repair the mismatched link by dropping a foreign item");
         cheese.HeldByVar.Value = new(Fighter);
@@ -62,7 +62,7 @@ internal static partial class Scenarios
             "rejected pairing cannot release the food or interrupt eating");
         meal.StopInteract(Fighter);
         cheese.Drop(Fighter);
-        Scout.RatStateVar.Value = RatController.RatState.Normal;
+        Scout.CharacterController.transform.position = new Vector3(.2f);
         var door = new CageDoorInteractable();
         UiProbe.Interactables = new Interactable[] { door };
         door.StartInteract(Runner);
@@ -156,6 +156,108 @@ internal static partial class Scenarios
         CheckPuppetBowl();
         CheckPuppetEscape();
         CheckPuppetRotationRelease();
+        CheckStunnedPassenger();
+    }
+
+    private static void CheckStunnedPassenger()
+    {
+        var traps = MatchOption("Traps");
+        bool saved = traps.Value;
+        float delta = Time.deltaTime;
+        var actions = UiProbe.Interactables;
+        var target = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Puppet", throwOnError: true)
+            .GetMethod("HasTarget", BindingFlags.Static | BindingFlags.NonPublic);
+        bool Available() => (bool)target.Invoke(null, new object[] { Runner });
+        void Prepare(bool enhanced, bool observe)
+        {
+            EnterLobby(Time.time + 1);
+            SeatPlayers(3, 3);
+            traps.Value = enhanced;
+            StartRound(Time.time + 1, new[] { Job.Puppeteer, Job.Fighter, Job.None }, ChefStyle.Listen);
+            Fighter.CharacterController.transform.position = new Vector3(.2f);
+            Scout.CharacterController.transform.position = new Vector3(3);
+            Fighter.RatStateVar.Value = RatController.RatState.Stunned;
+            if (observe)
+                Tick(Time.time + .5f);
+        }
+        try
+        {
+            Time.deltaTime = .25f;
+            foreach (bool enhanced in new[] { false, true })
+            {
+                Prepare(enhanced, observe: true);
+                var help = Fighter.Revive;
+                UiProbe.Interactables = new Interactable[] { help };
+                Scout.CharacterController.transform.position = new Vector3(.4f);
+                help.StartInteract(Scout);
+                help.LateUpdate();
+                Require(!Available(), "a teammate's active revival cannot be interrupted by the disguise prompt");
+                Runner.TauntServerRpc();
+                Require(Last(Runner).PuppetShell == 0 && Last(Runner).Wait == 0 && Runner.HungerAmountVar.Value == 1 &&
+                    help.IsTimingVar.Value && help.InteractingPlayer == Scout && help.FillAmountVar.Value == .25f,
+                    "an attempted disguise preserves the live rescue, its progress and the caster's resources");
+                help.StopInteract(Scout);
+                Scout.CharacterController.transform.position = new Vector3(3);
+                Tick(Time.time + .125f);
+                Require(Available(), "a stunned live teammate becomes eligible after the rescue stops");
+                Runner.TauntServerRpc();
+                Require(Last(Runner).PuppetShell == Fighter.NetworkObjectId && Last(Runner).Wait == 20 &&
+                    Almost(Runner.HungerAmountVar.Value, .95f), "wearing a stunned ally spends the ordinary cost once");
+                Runner.CharacterController.transform.position = new Vector3(3);
+                Draw();
+                Require(Fighter.CharacterController.transform.position == Runner.CharacterController.transform.position &&
+                    Fighter.RatStateVar.Value == RatController.RatState.Stunned && !help.CanBeInteractedBy(Scout),
+                    "the unconscious passenger follows without becoming a second rescue target");
+                help.StartTimedInteractionServerRpc(new(Scout));
+                Tick(Time.time + .5f);
+                Require(!help.IsTimingVar.Value && help.Revives == 0 && Last(Fighter).TrapMeters == (enhanced ? 12 : -1),
+                    "a late revival request cannot treat the passenger in either trap mode");
+                Runner.TauntServerRpc();
+                Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == 0 &&
+                    Fighter.RatStateVar.Value == RatController.RatState.Stunned && help.CanBeInteractedBy(Scout),
+                    "voluntary release restores the native rescue without waking the ally or granting escape speed");
+                help.StartInteract(Scout);
+                help.Advance(1);
+                Require(help.Revives == 1 && !Fighter.IsStunnedOrDead(), "a released passenger can still be revived once");
+            }
+
+            Prepare(enhanced: true, observe: false);
+            Runner.TauntServerRpc();
+            Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Fighter).TrapMeters == 12,
+                "a disguise starting before the first host injury tick retains the new injury");
+            Fighter.RatStateVar.Value = RatController.RatState.Normal;
+            Tick(Time.time + .5f);
+            Require(Last(Fighter).PuppetActor == Runner.NetworkObjectId && Last(Fighter).TrapMeters == 12 &&
+                Last(Runner).Wait == 19.5f && Almost(Runner.HungerAmountVar.Value, .9475f),
+                "a natural wake keeps the same disguise, injury, ongoing drain and original cooldown");
+            Runner.TauntServerRpc();
+            Scout.CharacterController.transform.position = Fighter.CharacterController.transform.position;
+            Require(Fighter.Revive.CanBeInteractedBy(Scout) && Fighter.Revive.Revives == 0 && Last(Fighter).TrapMeters == 12,
+                "a naturally awakened ally can still receive treatment after release");
+
+            foreach (string end in new[] { "capture", "death", "disconnect" })
+            {
+                Prepare(enhanced: true, observe: false);
+                Runner.TauntServerRpc();
+                double until = Net.ServerTime.Time + 2;
+                if (end == "capture")
+                    Runner.Grab(Chef);
+                else if (end == "death")
+                    Fighter.RatStateVar.Value = RatController.RatState.Dead;
+                else
+                    Net.Disconnect(Fighter.OwnerClientId);
+                Tick(Time.time + .5f);
+                Require(Last(Runner).PuppetShell == 0 && Last(Runner).BoostUntil == (end == "capture" ? until : 0) &&
+                    (end == "capture" ? Chef.HeldRat == Fighter && Fighter.RatStateVar.Value == RatController.RatState.Stunned :
+                        !Chef.HeldRat), $"stunned passenger {end} ends the disguise and only a real capture grants the boost");
+            }
+        }
+        finally
+        {
+            UiProbe.Interactables = actions;
+            Time.deltaTime = delta;
+            traps.Value = saved;
+        }
     }
 
     private static void CheckPuppetTarget()

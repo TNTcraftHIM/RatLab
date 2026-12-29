@@ -18,8 +18,8 @@ public sealed partial class TrioProbe
     private const string RulesNotice = "点名称看设置，右侧分别开关。下局生效。";
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
-    private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
+    private const string CageHunger = "笼内饥饿加速";
     private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
@@ -34,8 +34,8 @@ public sealed partial class TrioProbe
         ("tasks-only", "Enabled", false, true), ("neither", "Tasks", false, false),
         ("roles-only", "Enabled", true, false), ("combined", "Tasks", true, true)
     };
-    // Cloak, fighter presses, poison and Wisp each change once and are then restored.
-    private static int RuleWrites => 8 + 2 * TaskSwitches.Length + RuleModes.Length;
+    // Cloak, fighter presses, poison, cage hunger and Wisp each change once and are then restored.
+    private static int RuleWrites => 10 + 2 * TaskSwitches.Length + RuleModes.Length;
 
     private static bool SplitSnapshot(string[] rows, bool roles, bool tasks, bool challenge = false) =>
         rows.Contains($"F\t{RolePath}\t{RoleTitle}\t{(roles ? 1 : 0)}") &&
@@ -71,6 +71,10 @@ public sealed partial class TrioProbe
         Value(Poison, ToggleText(poison)) && NoteFromCatalog("map.poison-alarm") &&
         FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
+
+    private static bool CommonPage(bool hunger) => Page("厨师通用", RoleTitle) &&
+        Value("屏息", ToggleText(true)) && Value("厨师可搬空笼", ToggleText(false)) &&
+        Value(CageHunger, ToggleText(hunger)) && NoteFromCatalog("chef.cage-hunger");
 
     private static bool TaskPage(bool sites = true, bool phone = true, bool pool = true) =>
         Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && !FindRow("Button", Content) &&
@@ -109,7 +113,7 @@ public sealed partial class TrioProbe
         Value(Heist, ToggleText(changed != "GoalHeist")) && NoteFromCatalog("pool.heist-note") &&
         (tasks ? NoteFromCatalog("map.goals", changed is "GoalOvens" or "GoalToilets" or "GoalHeist" ? 2 : 3) : ReadableNote(TasksOff));
 
-    private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && ReadableNote(FighterHint) &&
+    private static bool FighterPage(int presses) => Page("格斗家", "老鼠职业") && NoteFromCatalog("job.fighter") &&
         Rows.Count(r => r.name == (Host ? "Step" : "Value")) == 3 &&
         Value("爆发与挣脱冷却（秒）", "45", true) && Value("冲刺免耗时长（秒）", "4", true) &&
         Value(EscapeTitle, presses.ToString(), true);
@@ -173,6 +177,10 @@ public sealed partial class TrioProbe
     {
         foreach (var wait in ToggleSwitch("PoisonAlarm", Poison, false, enabled => RolePage(true, poison: enabled)))
             yield return wait;
+        yield return Open("厨师通用", () => CommonPage(true));
+        foreach (var wait in ToggleSwitch("CageHunger", CageHunger, true, CommonPage))
+            yield return wait;
+        yield return Back(RoleTitle, RolesEnabled);
         yield return Open("老鼠职业", Rats);
         foreach (var wait in ToggleSwitch("Wisp", Wisp, false, RatPage, RolePath + "/page.rats/job.wisp", "Rats"))
             yield return wait;
@@ -222,7 +230,7 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "Wisp" or "RandomPhone")
+            if (poolSwitch || key is "PoisonAlarm" or "CageHunger" or "Wisp" or "RandomPhone")
             {
                 Dump(stage);
                 if (!restore)

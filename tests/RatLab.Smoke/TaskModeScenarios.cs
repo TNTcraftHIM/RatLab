@@ -26,7 +26,7 @@ internal static partial class Scenarios
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31", "0.0.32", "0.0.33", "0.0.34", "0.0.35", "0.0.36", "0.0.37", "0.0.38" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -99,7 +99,7 @@ internal static partial class Scenarios
             var state = Last(actor);
             Require(state.Phase == Phase.Tasks && state.Actor == actor.NetworkObjectId && state.Features == TaskFeatures.None &&
                 state.Job == Job.None && state.Style == ChefStyle.None && state.TrapMeters == -1 && state.BreathWait == -1 &&
-                state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 &&
+                state.WispActorPlusOne == 0 && state.Duel.Empty && state.GunRecallUntil == 0 && state.CageMultiplier == 0 &&
                 state.Tuning.Equals(Tuning.Defaults) && state.Layout != 0 && state.Layout == Last(Chef).Layout,
                 "every body, including the chef, receives the same tasks-only layout with no role or trap powers");
         }
@@ -153,6 +153,11 @@ internal static partial class Scenarios
             messages.Inject(0, changed);
             Draw();
             Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a tasks-only frame cannot add a gun recall timer");
+            changed = (byte[])snapshot.Clone();
+            changed[378] = 2;
+            messages.Inject(0, changed);
+            Draw();
+            Require(Decode<Frame>(UiProbe.LocalFrame).Equals(expected), "a tasks-only frame cannot charge cage hunger");
             changed = (byte[])snapshot.Clone();
             changed[FeaturesByte] = (byte)TaskFeatures.All;
             messages.Inject(0, changed);

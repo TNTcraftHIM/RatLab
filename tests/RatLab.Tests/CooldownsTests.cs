@@ -140,11 +140,26 @@ public class CooldownsTests
         Assert.Contains($"{Tuning.Defaults.GunRecallCd} 秒", recall.GetProperty("cost").GetString());
         var duel = moves["gunslinger.duel"];
         Assert.Contains($"{DuelState.Seconds} 秒内最多 {DuelState.Shots} 发", duel.GetProperty("trigger").GetString());
+        Assert.Contains("2 发普通子弹", duel.GetProperty("trigger").GetString());
+        var reward = duel.GetProperty("atoms").EnumerateArray().Single(atom => atom.GetProperty("op").GetString() == "give_round");
+        Assert.Contains("2 发普通子弹", reward.GetProperty("effect").GetString());
         string cost = duel.GetProperty("cost").GetString();
         Assert.Contains(FormattableString.Invariant($"三发全空或超时，厨师回场后眩晕 {DuelState.StunSeconds} 秒"), cost);
         Assert.Contains("原枪掉在脚边，已装的子弹保留", cost);
         var waits = new[] { 7, 8, 12 }.Select(rats => new ChefCooldown(rats).Duration);
         Assert.Contains(string.Join("、", waits) + " 秒", cost);
+    }
+
+    [Fact]
+    public void GuideDistinguishesPossessableCorpsesFromStunnedTeammates()
+    {
+        using var guide = OpenGuide();
+        string projection = GuideAction(guide, "medium.project").GetProperty("trigger").GetString();
+        Assert.Contains("青绿色是可借的鼠尸", projection);
+        string mask = GuideAction(guide, "puppeteer.mask").GetProperty("trigger").GetString();
+        Assert.Contains("昏迷的队友", mask);
+        Assert.Contains("不会解除眩晕", mask);
+        Assert.Contains("不会治伤", mask);
     }
 
     [Theory]

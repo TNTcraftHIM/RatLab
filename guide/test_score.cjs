@@ -73,9 +73,13 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "原版装弹时，持枪对准子弹，看到装填提示再按使用键（默认 E）",
       "决斗房中央有一只窄箱，两侧都能通行", "鼠的目标移速为 3.0 米/秒",
       "空手按左 Shift 或 RT 召回手枪", "保留枪内普通子弹", "成功后才开始独立冷却，默认 90 秒，不影响决斗冷却",
+      "笼内饥饿加速", "每局按玩家分别累计", "只有厨师真正把你送进笼子才计次",
+      "第 1 次为 2 倍，第 2 次为 4 倍，第 3 次起为 6 倍", "出笼后恢复正常，死亡或换身不重置次数",
+      "饱食度归零后仍有 30 秒宽限", "内鬼不受影响", "离体后隔墙也能看见剪影。紫色是原身，青绿色是可借的鼠尸",
+      "可以带走昏迷的队友，不会解除眩晕，也不会治伤", "空手时手里拿 1 发，另 1 发落在脚边", "两发都落在脚边",
       "带着替身钻鼠洞、躲进碗里", "在碗里按 F 会自动出碗并解除伪装",
       "第一人称下假身也会直立", "真身被抱、晕倒或死亡时，剩余假身一起消失",
-      "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
+      "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "命中赢得 2 发普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
       "连按两次 F 挣扎，无法挣脱", "提示还差几次", "2 秒内当前水平推力提高 35%", "主动解除不加速",
       "每次至少扣 3 秒。归位后剩余至少 4 秒就能立即再开", "回充等待默认 0 秒，归位后立即开始回充，每 3 秒补 1 秒",
@@ -128,9 +132,9 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["ScoutRest", "SpiritRest", "Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
-    "GunRecallCd", "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
+    "GunRecallCd", "CageHunger", "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 31 项参数", "17 个职业页都能调参数", "共 111 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 31 项参数", "17 个职业页都能调参数", "共 112 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
     "九职各出场一次", "这三职各 3 只，其余六职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -173,6 +177,7 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("幽影鼠"), /老鼠职业 → 幽影鼠（右侧开关）.*\[Rats\] Wisp/);
   assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
+  assert.match(search("CageHunger"), /职业对抗 → 厨师通用 → 笼内饥饿加速.*\[Match\] CageHunger/);
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
   for (const term of ["随机电话号码", "RandomPhone"])
     assert.equal(search(term), "房间规则 → 职业与任务 → 原版任务增强 → 随机电话号码　·　[Match] RandomPhone");
@@ -209,11 +214,11 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
   for (const key of ["任务内容", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"])
     assert.match(search(key), /没有匹配项/, key);
-  assert.equal(Object.keys(settings).length, 111);
-  assert.equal(search("职业与任务").split("\n").length, 103);
+  assert.equal(Object.keys(settings).length, 112);
+  assert.equal(search("职业与任务").split("\n").length, 104);
   assert.equal(search("地图与房间").split("\n").length, 5);
   assert.equal(search("原版任务增强").split("\n").length, 14);
-  assert.equal(search("职业对抗").split("\n").length, 89);
+  assert.equal(search("职业对抗").split("\n").length, 90);
   assert.equal(search("厨师流派").split("\n").length, 38);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
     "Practice.room", "RatLab\\Layouts\\Practice.room"]) {
@@ -241,7 +246,10 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(r => r.id === "ReloadGunInteractable").detail, /手持子弹对枪.*弹量加 1/);
   assert.match(gunslinger.play, /空手按左 Shift 或手柄 RT.*无人持有.*普通子弹.*独立冷却.*90 秒.*不影响决斗冷却/);
   assert.match(gunslinger.counter, /中央有一只窄箱.*两侧都能通行.*3\.0 米\/秒.*桶和箱子/);
+  const medium = ideas.find(row => row.name === "通灵师");
+  assert.match(medium.play, /隔墙.*紫色是原身.*青绿色是可借的鼠尸.*0\.75 米内无遮挡.*优先回未被抱的原身.*被厨师抱住或正被傀儡师模仿/);
   const puppet = ideas.find(row => row.name === "傀儡师");
+  assert.match(puppet.play, /本人须清醒.*带走昏迷的队友.*不会解除眩晕.*不会治伤/);
   assert.match(puppet.play, /伪装成功后.*钻鼠洞.*躲进碗里.*揭碗后伪装仍在/);
   assert.match(puppet.counter, /碗里按 F.*自动出碗.*解除伪装/);
   const exiler = ideas.find(row => row.name === "放逐者");
@@ -249,11 +257,12 @@ test("role and task cards follow the independent switches and keep their stock r
     assert.match(role.play, /准星细圈表示近处最大选人范围.*远处要瞄得更准.*优先准星正中.*半角 2°.*不超过 0\.22 米.*不能隔墙选人/);
   assert.match(exiler.counter, /三次失误判负或超时.*只有原放逐者.*固定 3 秒.*不跟踪.*不造成眩晕.*通关或取消不提示/);
   assert.match(gunslinger.play, /默认开启.*餐厅原枪.*必须持枪，空枪也行.*真人.*开枪仍需精确瞄准.*才开始冷却.*10 秒内最多 3 发/);
-  assert.match(gunslinger.counter, /活着回各自原地.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
+  assert.match(gunslinger.counter, /活着回各自原地.*命中赢得 2 发普通子弹.*优先装进枪里.*空手.*脚边.*三发全空或超时无奖励.*眩晕 3 秒.*原枪掉在脚边.*已装的子弹保留.*不计击杀或成就/);
   const english = html.match(/<details lang="en">([\s\S]*?)<\/details>/)[1];
   assert.match(english, /Roles &amp; Tasks.*Versus Roles.*Gunslinger.*Chef Styles/);
   assert.match(english, /must hold the pistol.*empty[\s\S]*10 seconds and 3 shots.*last shot.*miss all three shots or run out of time.*stunned for 3 seconds.*drop the pistol.*loaded rounds stay/);
   assert.match(english, /3\.0 m\/s.*barrels and crates/);
+  assert.match(english, /return alive to their starting spots.*two regular bullets.*one in hand.*both land at your feet/);
   assert.match(html, /Trickster<\/b>.*Six decoys.*first person.*grabbed, stunned or killed.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);
   assert.match(html, /Hunter<\/b>.*visible footprint.*3 and 6 seconds.*1\.5 seconds/);

@@ -152,9 +152,13 @@ internal static partial class RoomChecks
         rat.TauntServerRpc();
         yield return Delay(.25f);
         var scout = Jobs.State(rat);
+        float hunger = rat.HungerAmountVar.Value;
         rat.TeleportTo(cell.position, cell.rotation);
         yield return Delay(.35f);
         var caged = Jobs.State(rat);
+        Check("solo cage placement never enables multiplayer cage hunger",
+            rat.IsInCage() && scout.CageMultiplier == 0 && caged.CageMultiplier == 0 &&
+            Mathf.Abs(rat.HungerAmountVar.Value - hunger) < .001f);
         Check("caging a wildcard ends scouting without changing its draw", rat.IsInCage() && scout.BoostUntil > 0 &&
             caged.Job == Job.Scout && caged.BoostUntil == 0 && caged.Wait == 0 && caged.Energy == 2.5f && !ScoutVision.Image &&
             caged.RotationAt == scout.RotationAt && !Jobs.Use(rat) && Jobs.State(rat).Energy == caged.Energy);
@@ -353,6 +357,9 @@ internal static partial class RoomChecks
         Check("Y supplies a parked native corpse near the spirit", available);
         if (available)
         {
+            Check("the projecting medium sees a green outline on the eligible corpse",
+                Projection.CanSeeVessels(ghost, body) && Projection.CanInhabit(vessel, body) &&
+                !Projection.CanInhabit(body, body) && OutlineCovers(vessel, vessel: true));
             Snapshot("vessel");
             yield return Delay(3.1f);
             Check("uncontrolled corpse cannot produce a second ghost", game.AllPlayerControllers.Count(
@@ -365,7 +372,7 @@ internal static partial class RoomChecks
             var live = Exercises.Mice[0];
             Check("new mouse belongs to the medium, original body stays dead", live && live != body &&
                 live.IsControlled && live.OwnerClientId == body.OwnerClientId && !body.IsControlled &&
-                body.RatStateVar.Value == RatController.RatState.Dead && !Projection.Active &&
+                body.RatStateVar.Value == RatController.RatState.Dead && !Projection.Active && !ScoutVision.Image &&
                 (!vessel || !vessel.IsSpawned) && Vector3.Distance(destination, live.CharacterController.transform.position) < .4f);
             var paid = Jobs.State(live);
             float refilled = remaining + (Time.time - returnedAt) / 3f;

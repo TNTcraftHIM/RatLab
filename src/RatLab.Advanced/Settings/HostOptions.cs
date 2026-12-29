@@ -52,7 +52,7 @@ internal sealed class HostOptions
     private readonly Option _enabled, _tasks;
     private readonly Option _walls, _equipment, _safe;
     private readonly Option _priority, _ovens, _toilets, _heist;
-    private readonly Option _poisonAlarm;
+    private readonly Option _poisonAlarm, _cageHunger;
     private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
@@ -86,6 +86,7 @@ internal sealed class HostOptions
         _traps = new Option(config, "Match", "Traps", "host.traps");
         _poisonAlarm = new Option(config, "Match", "PoisonAlarm", "host.poison-alarm", false);
         _cage = new Option(config, "Match", "MoveEmptyCage", "host.cage", false);
+        _cageHunger = new Option(config, "Match", "CageHunger", "host.cage-hunger");
         _breath = new Option(config, "Chef", "Breath", "host.breath");
         _carry = new Option(config, "Chef", "QuickCarry", "host.carry");
     }
@@ -114,6 +115,7 @@ internal sealed class HostOptions
     public bool QuickCarry => Requested && _carry.Enabled;
     public bool Breath => Requested && _breath.Enabled;
     public bool MovingCage => Requested && _cage.Enabled;
+    public bool CageHungerEnabled => Requested && _cageHunger.Enabled;
     public bool Allows(Job job) => _rats[job].Enabled;
     public bool Allows(ChefStyle style) => _chefs[style].Enabled;
 
@@ -223,6 +225,8 @@ internal sealed class HostOptions
         _cage.Draw(panel, reset);
         panel.Note(Text.Label("chef.cage"));
         _skills.CageCooldown.Draw(panel, reset);
+        _cageHunger.Draw(panel, reset);
+        panel.Note(Text.Label("chef.cage-hunger"));
     }
 
     private Caption ScopeSummary => !Tasks ? Text.Label("tasks.off") :

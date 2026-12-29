@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v38
+# Rat Lab 联机协议 v39
 
-本页描述 v38 朋友局试验版（`0.0.38`）。进阶频道为 `ratlab.advanced.v38`。[Frame](#frame) 正文 374 字节，含局次标识共 378 字节。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v39 朋友局试验版（`0.0.39`）。进阶频道为 `ratlab.advanced.v39`。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -74,7 +74,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.38`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v38 六插件包。频道含版本号，v37 的 `ratlab.rooms.7.0.0.37` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.39`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v39 六插件包。频道含版本号，v38 的 `ratlab.rooms.7.0.0.38` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -114,7 +114,7 @@
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v38` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v39` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -151,10 +151,11 @@
 | 客机到房主 · 内鬼 | 32 | 局次标识和 28 字节 `MoleView`。内鬼请求报点时提交本人的身体编号和镜头参数 |
 | 客机到房主 · 枪手或放逐者 | 45 | 局次标识和 41 字节 `DuelRequest`。传送准星射线与挑战目标或开火前的枪、余弹和本场截止时间 |
 | 客机到房主 · 被放逐的鼠 | 22 | 局次标识和 18 字节 `ExileReport`，含身体、截止时间、事件和累计失误 |
-| 房主到客机 · Frame | 378 | 局次标识和 374 字节状态。阶段为 Match、Tasks 或 Off |
+| 厨师到房主、房主到侦察员 | 29 | 局次标识和 25 字节 [ScoutSignal](#scoutsignal)。仅职业局使用 |
+| 房主到客机 · Frame | 379 | 局次标识和 375 字节状态。阶段为 Match、Tasks 或 Off |
 | 房主到客机 · Cast | 40 | 局次标识和 36 字节事件。只在 Match 阶段收发 |
 
-表中的五种客机请求和 Cast 只用于 `Match`。`Tasks` 阶段只交换房主下发的 Frame，原版交互和警报仍走游戏自己的 RPC。
+表中的五种操作请求、`ScoutSignal` 和 Cast 只用于 `Match`。`Tasks` 阶段只交换房主下发的 Frame，原版交互和警报仍走游戏自己的 RPC。
 
 身份与流派由房主下发。身份编码为普通鼠 0（`Job.None`）、侦察员 1、欺诈师 2、格斗家 3、厨师 4、死亡幽灵 5、飞鼠 6、萨满 7、通灵师 8、魔术师 9、傀儡师 10、内鬼鼠 11（`Job.Mole`）、幽影鼠 13（`Job.Wisp`）。内鬼只由牧羊人策反产生。百变鼠 12（`Job.Wildcard`）只用于房主抽签。帧内 `Job` 发当前能力，空档发 `Job.None`。房主和客机只接受 0～11 和 13 的帧内身份，`RotationAt` 必须是非负的有限值。
 
@@ -178,6 +179,22 @@
 未被抱的远端欺诈师按 F 后发 `Session.RequestAimed(yaw)`。两端均要求 `0 ≤ yaw < 360`。房主核对发送者控制的鼠和实际职业。房主本人直接使用本机视角。内鬼报点发送[视角请求](#moleview)。飞鼠复用跳跃，幽影鼠的被动不发按键请求，厨师屏息由房主观察同步趴姿。其余活鼠的主动技能沿用原版嘲讽。
 
 **被抱时只处理原版嘲讽。** 房主通过 `Round.Taunted` 接收按键，先核对双方当前身体与双向持有关系。魔术师成功换位就结束本次处理。否则按[被抱挣扎](#被抱挣扎)计数。同次输入不会通过朝向请求或内鬼视角请求再计一次。
+
+## ScoutSignal
+
+[警觉消息](../src/RatLab.Advanced/Network/ScoutSignal.cs) 按 `Pack = 1` 排列，双向均用 `ReliableSequenced`。厨师按鼠身分别报告可见与断视，不接收侦察员名单。无坐标、方向、距离或储备字段。下表同时列出正文与包含局次标识的整包偏移。
+
+| 正文偏移 | 整包偏移 | 字段 | 含义 |
+| ---: | ---: | --- | --- |
+| — | 0 | epoch | 4 字节本局标识。不能借警觉消息建立会话 |
+| 0 | 4 | Chef | `ulong`，真人厨师身体编号 |
+| 8 | 12 | Rat | `ulong`，鼠身体编号。两编号不可相同，0 号有效 |
+| 16 | 20 | SampledAt | `double`，采样时的服务器时间 |
+| 24 | 28 | Seen | `byte`，1 可见，0 断视 |
+
+[厨师端](../src/RatLab.Advanced/Network/ScoutSight.cs) 每秒最多采样 15 次。状态改变时立即报告，持续可见时每两个采样周期续报，约 0.13 秒。[房主](../src/RatLab.Advanced/Network/Session.cs) 经 [Jobs.ScoutRecipient](../src/RatLab.Advanced/Jobs.cs) 核对发送者确实控制该真人厨师，目标是当前控制该身体的侦察员，含未到期的百变鼠。逐收件人只转发递增的采样时刻。厨师或侦察员在房主本机时，对应一程直接本机处理。
+
+两端要求当前服务器时刻与采样时刻非负且有限，且 `−0.1 ≤ now − SampledAt < 0.35` 秒。房主不重写时间。客机只收本局服务器消息，[侦察员端](../src/RatLab.Advanced/ScoutAlert.cs) 再核对职业、两具身体和采样顺序。收到断视即收起亮边，不再保留余辉。未续报时从采样时刻满 0.35 秒失效，迟到的旧消息不能重新点亮。正式局缺报时不回退到练习房的本机估算。
 
 ## 枪手决斗
 
@@ -224,7 +241,7 @@
 
 `None` 须全零。`Active` 时[房主](../src/RatLab.Advanced/Duel.cs)锁定双方身体和原地坐标，按 `DuelSeconds` 和 `DuelShots` 开始，默认 10 秒、3 发。[各端](../src/RatLab.Advanced/DuelView.cs)按帧搭建决斗场、放置原地虚影，双方仍各自控制原来的身体。[决斗场](../src/RatLab.Advanced/DuelStageRoom.cs)中央放一只单层箱，两侧仍有桶和箱子。箱子两边及远处横穿的路线可以瞄准。[鼠的拥有端](../src/RatLab.Advanced/Movement.cs)按每秒 3.0 米的水平目标速度移动。场地和速度由同版代码确定，不增加帧字段。留在餐厅的人继续游戏。决斗期间双方不能发动其他技能或被换走。房主下发的是绝对截止时间，迟到的帧不会重新计时。
 
-`Won`、`Lost` 或 `Cancelled` 一到就回场。命中时[奖励](../src/RatLab.Advanced/DuelSupply.cs)一枚普通子弹。打空或超时，房主按 `Gun` 核对原枪，调用[原版放手并同步落点](../src/RatLab.Advanced/DuelGun.cs)，枪落在厨师餐厅出发点附近，枪内实弹数不变。`Lost` 的 `Until` 是服务器结算时刻加 `DuelStunTenths / 10` 秒，默认 3 秒，厨师在此期间眩晕。`Won` 和 `Cancelled` 只保留 1.25 秒结果提示。取消不计胜负。换局、断线和餐厅提前结束时，各端清除决斗状态、虚影和场地。
+`Won`、`Lost` 或 `Cancelled` 一到就回场。命中时[奖励](../src/RatLab.Advanced/DuelSupply.cs)两发普通子弹，优先装枪。无法装入的部分在厨师餐厅出发点生成，空手时至多持有一发。打空或超时，房主按 `Gun` 核对原枪，调用[原版放手并同步落点](../src/RatLab.Advanced/DuelGun.cs)，枪落在厨师餐厅出发点附近，枪内实弹数不变。`Lost` 的 `Until` 是服务器结算时刻加 `DuelStunTenths / 10` 秒，默认 3 秒，厨师在此期间眩晕。`Won` 和 `Cancelled` 只保留 1.25 秒结果提示。取消不计胜负。换局、断线和餐厅提前结束时，各端清除决斗状态、虚影和场地。
 
 ## ExileState
 
@@ -318,8 +335,11 @@
 | 255 | Duel | [DuelState](#duelstate)，66 字节。计入局次后在字节 259～324 |
 | 321 | Exile | [ExileState](#exilestate)，45 字节。计入局次后在字节 325～369 |
 | 366 | GunRecallUntil | `double`，枪手召回冷却截止的服务器时间。计入局次后在字节 370～377。仅枪手本人帧可为非零，须非负且有限 |
+| 374 | CageMultiplier | `byte`，本人当前笼内自然饥饿倍率。计入局次后在字节 378。只接受 0、2、4、6 |
 
-`Phase.Tasks = 2` 时，只有 `Actor`、`Layout`、`TaskProgress`、`GoalLockUntil` 和 `Features` 随局况或收件人填写。包括厨师在内，`Job` 为 `None`（0），`Style` 为 `None`（5），`BreathWait` 与 `TrapMeters` 为 −1，`Tuning` 为 `Tuning.Defaults`，其他职业字段均须为零。收到匹配当前局次且 `Features = 0`、`WispActorPlusOne = 0`、`GunRecallUntil = 0`、`Duel` 和 `Exile` 全零的 `Phase.Off = 0` 帧时结束会话。
+`Phase.Tasks = 2` 时，只有 `Actor`、`Layout`、`TaskProgress`、`GoalLockUntil` 和 `Features` 随局况或收件人填写。包括厨师在内，`Job` 为 `None`（0），`Style` 为 `None`（5），`BreathWait` 与 `TrapMeters` 为 −1，`Tuning` 为 `Tuning.Defaults`，其他职业字段均须为零。收到匹配当前局次且 `Features = 0`、`WispActorPlusOne = 0`、`GunRecallUntil = 0`、`CageMultiplier = 0`、`Duel` 和 `Exile` 全零的 `Phase.Off = 0` 帧时结束会话。
+
+[笼内饥饿加速](architecture.md#送笼与饥饿) 由房主在开局按 `[Match] CageHunger` 锁定，不占 `Tuning` 字节。0 表示按原版自然速率，2、4、6 分别表示本局第一次、第二次、第三次及以后确认送笼的倍率。只发送本次有效倍率，不发送历史次数。厨师、死亡幽灵、内鬼、纯任务和结束帧必须为 0。离体通灵师仍以活着的原身为准。倍率由房主结算，本人端只显示。
 
 ### 储备与回充
 
@@ -557,7 +577,7 @@
 
 所有事件均使用含局次标识的 40 字节 Cast 包。`Start` 用服务器时间，单位为秒。按事件类型和 `Actor` 区分效果。敲锅命中 N 只鼠时，首声产生 N 条位置事件，第二声命中时产生 N−1 条。无命中时没有位置事件，仍计主技能冷却。
 
-侦察员的[警觉](../src/RatLab.Advanced/ScoutAlert.cs)由本人端按真人厨师同步眼位、朝向和遮挡计算。警觉与主动侦察的厨师轮廓只认真人。远端画幅与最终镜头平滑未同步，视野边缘按原版参考画幅估算。触发时只提示屏幕边缘方向，不显示距离。完全隐身的厨师不触发警觉。主动侦察仍能看到渐隐、隐身和渐显中的厨师轮廓，每帧按三维距离只标记最近一项已揭晓且未完成的任务。警觉不发新包或消耗侦察储备。原版声音和语音照常，侦察员和其他鼠使用相同的听声判定。
+[警觉](#scoutsignal) 只按真人厨师实际视口中的可见确认显示来向，不显示距离，也不消耗侦察储备。完全隐身时不触发。主动侦察仍可看到渐隐、隐身和渐显中的真人厨师轮廓，每帧只标记三维距离最近的已揭晓未完成任务。原版声音和语音照常。
 
 房主本人是收件人时直接在本机显示，其他收件人按连接单发。魔术师成功换位时，客户端按对方的 Actor 查原版显示名，缺失时显示“队友”。该换位事件不携带用户名或换位坐标，实际位移和抱持关系由房主通过原版机制同步。一次性事件不随周期状态重发。
 
@@ -565,10 +585,10 @@
 
 落雷时，房主只在施法瞬间处理一次厨师的持有状态。实际脱手时发送 `ThunderDrop`，`Actor` 指向厨师。客户端用这个事件显示提示。即使厨师空手，萨满仍进入 90 秒个人冷却。落雷不影响任务警报或声音。
 
-周期同步约每 0.4 秒一次，起手与状态变化可立即刷新。32 人时周期状态载荷约为 31 × 378 × 2.5 = 29,295 字节/秒。向 31 名远端广播一次 Cast 另计 1,240 字节。机器厨师移动时，`Patrol` 每秒至多 8 次，按 31 名客机计每秒最多另加 9,920 字节。鼠夹触发且导致新眩晕时，位置与伤势共两次广播。每只受伤鼠每秒补发一次伤势广播。一次成功换位或一名厨师脱手，最多向两名远端各单发 40 字节。以上按载荷估算，未计消息头、其他状态刷新、重发与原版流量。
+周期同步约每 0.4 秒一次，起手与状态变化可立即刷新。32 人时周期状态载荷约为 31 × 379 × 2.5 = 29,372.5 字节/秒。若客机厨师视口内持续有 31 只可见鼠，按每秒续报 7.5 次估算，警觉上行另计约 6,742.5 字节/秒。房主当厨师时无此上行。警觉下行只转发给当事侦察员，视野变化另计。向 31 名远端广播一次 Cast 另计 1,240 字节。机器厨师移动时，`Patrol` 每秒至多 8 次，按 31 名客机计每秒最多另加 9,920 字节。鼠夹触发且导致新眩晕时，位置与伤势共两次广播。每只受伤鼠每秒补发一次伤势广播。一次成功换位或一名厨师脱手，最多向两名远端各单发 40 字节。以上按载荷估算，未计消息头、其他状态刷新、重发与原版流量。
 
 ## 更新与排查
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v38 只收 `ratlab.advanced.v38`。16 号事件改为 `ShepherdJump`，状态包仍为 378 字节，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。
+v39 只收 `ratlab.advanced.v39`，新增 29 字节警觉消息。Frame 尾部增加 1 字节，含局次共 379 字节。旧版 378 字节状态包长度不符。v38 将 16 号事件改为 `ShepherdJump`，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

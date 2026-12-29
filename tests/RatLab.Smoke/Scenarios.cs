@@ -19,7 +19,7 @@ internal static partial class Scenarios
     private static BaseUnityPlugin _api, _config, _qol, _advanced;
     private static int _checks;
     private static uint _epoch;
-    private const int FrameBytes = 378;
+    private const int FrameBytes = 379;
 
     private static RatController Runner => Game.RatControllers[0];
     private static RatController Fighter => Game.RatControllers[1];
@@ -90,6 +90,9 @@ internal static partial class Scenarios
                 CheckChefChoice();
                 CheckPoisonAlarm();
                 CheckWisp();
+                CheckCageHunger();
+                CheckSpiritVessels();
+                CheckScoutSignals();
                 CheckDuel();
                 CheckExile();
             }
@@ -151,7 +154,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.38", $"{name} matches the v38 API plugin version");
+            RatLab.API.Panel.Version == "0.0.39", $"{name} matches the v39 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -176,7 +179,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 103 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 104 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -184,7 +187,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 102 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 106 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -231,10 +234,11 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Duel)).ToInt32() == 255 && Marshal.SizeOf<DuelState>() == 66 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 321 && Marshal.SizeOf<ExileState>() == 45 &&
                 Marshal.OffsetOf<Frame>(nameof(Frame.GunRecallUntil)).ToInt32() == 366 &&
+                Marshal.OffsetOf<Frame>(nameof(Frame.CageMultiplier)).ToInt32() == 374 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
                 (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
-                "the 378-byte v38 message preserves the recall setting and private deadline after the exile state");
+                "the 379-byte v39 message appends the cage multiplier after the recall deadline");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -704,7 +708,8 @@ internal static partial class Scenarios
                 "shepherd and hunter have independent switches and reset together");
             BackToPage("职业对抗");
             OpenPage("厨师通用");
-            Require(UiProbe.Toggles.Count == 3 && UiProbe.Steps.Count == 6 && UiProbe.Toggles["大房抱鼠加速"] &&
+            Require(UiProbe.Toggles.Count == 4 && UiProbe.Steps.Count == 6 && UiProbe.Toggles["大房抱鼠加速"] &&
+                UiProbe.Toggles["笼内饥饿加速"] &&
                 !UiProbe.Toggles["厨师可搬空笼"] && UiProbe.Toggles["屏息"] && Draw("厨师可搬空笼"),
                 "the utility page keeps the original switches and the host can enable cage movement");
             BackToPage("职业对抗");
@@ -847,9 +852,9 @@ internal static partial class Scenarios
         if (_advanced == null)
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-        Require(TestProtocol.Channel == "ratlab.advanced.v38" && packets.Length > 0 &&
+        Require(TestProtocol.Channel == "ratlab.advanced.v39" && packets.Length > 0 &&
             packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v38 session on the current channel");
+            "the host opens a v39 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");

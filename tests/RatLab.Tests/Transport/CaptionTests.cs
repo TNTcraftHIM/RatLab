@@ -21,6 +21,39 @@ public sealed class CaptionTests : IDisposable
     public void Dispose() => SokLoc.instance = null;
 
     [Fact]
+    public void CageHungerCaptionsKeepTheThreeTiersInBothLanguages()
+    {
+        var hud = new TextTable(typeof(CaptionTests), "hud");
+        var label = _settings.Label("host.cage-hunger");
+        Assert.Equal("笼内饥饿加速", label.Value);
+        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
+        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
+        Assert.Contains("至少 3 次", hud.Format("cage.hunger-cap", 3, 6));
+        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+        SokLoc.instance.CurrentLanguage = "English";
+        Assert.Equal("Cage hunger multiplier", Caption.Localize(_tables, label.Tag(_settings), label.Value, false));
+        Assert.Contains("×2", hud.Format("cage.hunger", 1, 2));
+        Assert.Contains("×4", hud.Format("cage.hunger", 2, 4));
+        Assert.Contains("3+", hud.Format("cage.hunger-cap", 3, 6));
+        Assert.Contains("×6", hud.Format("cage.hunger-cap", 3, 6));
+    }
+
+    [Fact]
+    public void BothDuelistsSeeTheRewardAndTheRatPromptsIdentifyEligibleTargets()
+    {
+        var hud = new TextTable(typeof(CaptionTests), "hud");
+        foreach (string key in new[] { "duel.win", "duel.hit" })
+            Assert.Contains("2 发普通子弹", hud.Format(key, 2));
+        Assert.Contains("可借", hud["spirit.ready"]);
+        Assert.Contains("昏迷", hud["puppet.ready"]);
+        SokLoc.instance.CurrentLanguage = "English";
+        foreach (string key in new[] { "duel.win", "duel.hit" })
+            Assert.Contains("2 bullets", hud.Format(key, 2));
+        Assert.Contains("possessed", hud["spirit.ready"]);
+        Assert.Contains("Stunned", hud["puppet.ready"]);
+    }
+
+    [Fact]
     public void TheElevenBalanceValuesIncludeScanRefillDelayAndEchoTimingInBothLanguages()
     {
         Assert.Equal("应用本版平衡（11 项）", _settings["skill.rebalance"]);

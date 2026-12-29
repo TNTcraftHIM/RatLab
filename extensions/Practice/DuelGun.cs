@@ -18,7 +18,10 @@ internal static class DuelGun
     private static readonly HashSet<NetworkObject> ExistingHoles = new();
     private static PickUpInteractable _pickup;
     private static PlayerController _lastHolder;
-    private static bool _firing, _bonus;
+    private static bool _firing;
+    private static int _bonusLeft;
+    internal static int RewardSize => OriginalAmmo < 0 ? 0 :
+        Math.Min(RatLab.Advanced.DuelSupply.RewardRounds, int.MaxValue - OriginalAmmo);
 
     internal static void Equip()
     {
@@ -64,10 +67,13 @@ internal static class DuelGun
         _pickup.HoldableByChef = true;
         if (won)
         {
-            // 与联机配枪相同。原版装填请求还要销毁一枚实体弹，奖励只需加一和装填音。
-            Current.BulletCountVar.Value++;
-            _bonus = true;
-            Current.GetComponent<ReloadGunInteractable>().PlayLoadGunSoundClientRpc();
+            // 单人试射只借原枪，奖励不消耗场上的实体子弹。
+            _bonusLeft = RewardSize;
+            if (_bonusLeft > 0)
+            {
+                Current.BulletCountVar.Value += _bonusLeft;
+                Current.GetComponent<ReloadGunInteractable>().PlayLoadGunSoundClientRpc();
+            }
             return;
         }
         var body = Exercises.Chef.CharacterController;
@@ -104,8 +110,8 @@ internal static class DuelGun
         {
             _firing = false;
             // 回场后先用奖励弹。之后自行装入的普通弹不能在重练时倒扣。
-            if (_bonus && Current.BulletCountVar.Value < __state)
-                _bonus = false;
+            if (_bonusLeft > 0 && Current.BulletCountVar.Value < __state)
+                _bonusLeft--;
         }
     }
 
@@ -184,15 +190,16 @@ internal static class DuelGun
         {
             if (!DuelLab.Finished)
                 Current.BulletCountVar.Value = OriginalAmmo;
-            else if (_bonus && Current.BulletCountVar.Value > 0)
-                Current.BulletCountVar.Value--;
+            else if (_bonusLeft > 0 && Current.BulletCountVar.Value > 0)
+                Current.BulletCountVar.Value -= Math.Min(_bonusLeft, Current.BulletCountVar.Value);
             _pickup.HoldableByChef = true;
             PutDown(Home);
             _pickup.LastHeldBy = _lastHolder;
             ClearHoles();
         }
         ExistingHoles.Clear();
-        _firing = _bonus = false;
+        _firing = false;
+        _bonusLeft = 0;
         _lastHolder = null;
         _pickup = null;
         Current = null;

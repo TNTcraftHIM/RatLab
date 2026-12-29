@@ -258,15 +258,16 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         var frame = AdvancedType("Frame");
         var tuning = AdvancedType("Tuning");
         int bytes = (int)Advanced("Session", "FrameBytes");
-        Require(bytes == 378 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 63 &&
+        Require(bytes == 379 && Marshal.SizeOf(frame) == bytes - sizeof(uint) && Marshal.SizeOf(tuning) == 63 &&
             tuning.GetFields(BindingFlags.Instance | BindingFlags.Public).Length == 63 &&
             Marshal.OffsetOf(tuning, "GunRecallCd").ToInt32() == 62 && Marshal.OffsetOf(frame, "GunRecallUntil").ToInt32() == 366 &&
+            Marshal.OffsetOf(frame, "CageMultiplier").ToInt32() == 374 &&
             Marshal.OffsetOf(frame, "Features").ToInt32() == 254 && Marshal.OffsetOf(frame, "Duel").ToInt32() == 255 &&
             Marshal.SizeOf(AdvancedType("DuelState")) == 66 && Marshal.OffsetOf(frame, "Exile").ToInt32() == 321 &&
             Marshal.SizeOf(AdvancedType("ExileState")) == 45 && (int)Advanced("Session", "ExileBytes") == 22 &&
             Code("Job", "Mole") == 11 && Code("EffectKind", "Patrol") == 19 &&
             Code("EffectKind", "Tug") == 12 && Code("EffectKind", "ShepherdJump") == 16 && Code("EffectKind", "MoleMark") == 17,
-            "378-byte Advanced state, 63 settings and current action numbers");
+            "379-byte Advanced state, 63 settings and current action numbers");
     }
 
     private static IEnumerable<Func<bool>> Run()

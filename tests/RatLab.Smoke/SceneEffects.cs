@@ -410,8 +410,15 @@ internal static class FieldEffects
     }
 }
 
-// Replace prefab and scene operations only. Actual timing and cooldowns stay in Jobs.
-internal static class Projection
+// Viewport sampling and drawing require Unity. Only record delivery after the actual Session checks.
+internal static class ScoutAlert
+{
+    internal static void Receive(ulong chefActor, ulong ratActor, double sampledAt, bool seen) =>
+        UiProbe.ScoutSight.Add((chefActor, ratActor, sampledAt, seen));
+}
+
+// Replace prefab and scene operations only. Eligibility remains in Projection.Target.cs.
+internal static partial class Projection
 {
     public static RatController Body { get; private set; }
     public static GhostController Spirit { get; private set; }

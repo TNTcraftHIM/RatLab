@@ -59,12 +59,14 @@ internal static partial class Scenarios
                 hud.Format("duel.recall", 105).Contains("105s") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("Shift") &&
                 intro.Format("style.gunslinger", "Shift", "Fire", 16, 5).Contains("recall") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("Fire") &&
-                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7).Contains("stunned for 2.7s") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("Fire") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("stunned for 2.7s") &&
+                intro.Format("style.gunslinger.tip", "Shift", "Fire", 2.7, 2).Contains("2 bullets") &&
                 hud.Format("duel.active", 16, 5).Contains("Ammo 5") &&
                 hud.Format("duel.timeout", 3).Contains("Stunned for 3s") &&
                 hud.Format("duel.empty", 3).Contains("Gun dropped, ammo unchanged") &&
-                hud.Format("duel.escape", 2.6).Contains("stunned for 2.6s") && hud["duel.win"].Contains("bullet"),
+                hud.Format("duel.escape", 2.6).Contains("stunned for 2.6s") && hud.Format("duel.win", 2).Contains("2 bullets") &&
+                hud.Format("duel.hit", 2).Contains("2 bullets"),
                 "English describes the two bindings, the remaining duel shots, the stun and the real reward");
             Require(hud["round.mole"].Contains("Win with the chef") && hud["round.released"].Contains("rat team") &&
                 hud["shepherd.vacant"].Contains("before they revive") && hud["round.recruited"].Contains("Mole recruited"),
@@ -93,8 +95,10 @@ internal static partial class Scenarios
                 hud["action.gun-recall"] == "召回枪" && hud.Format("duel.recall", 105).Contains("105 秒") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("左 Shift") &&
                 intro.Format("style.gunslinger", "左 Shift", "开火", 16, 5).Contains("空手") &&
-                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud["duel.win"].Contains("普通子弹") &&
-                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7).Contains("掉枪并眩晕 2.7 秒") &&
+                hud.Format("duel.active", 16, 5).Contains("剩 5 发") && hud.Format("duel.win", 2).Contains("2 发普通子弹") &&
+                hud.Format("duel.hit", 2).Contains("2 发普通子弹") &&
+                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("掉枪并眩晕 2.7 秒") &&
+                intro.Format("style.gunslinger.tip", "左 Shift", "开火", 2.7, 2).Contains("2 发实弹") &&
                 hud.Format("duel.escape", 3).Contains("厨师掉了枪，眩晕 3 秒") &&
                 hud.Format("duel.empty", 3).Contains("枪已掉落，实弹不变") &&
                 hud.Format("duel.timeout", 2.6).Contains("眩晕 2.6 秒") && hud["duel.miss"].Contains("仍可用"),
@@ -193,6 +197,19 @@ internal static partial class Scenarios
         foreach (var style in JobDraw.Styles)
             CheckPair("style." + style.ToString().ToLowerInvariant());
         CheckPair("job.none");
+        var hunger = hud.Format("cage.hunger", 2, 4);
+        var capped = hud.Format("cage.hunger-cap", 3, 6);
+        Require(hunger.Contains(chinese ? "第 2 次入笼" : "Caged #2") && hunger.Contains("×4") &&
+            capped.Contains(chinese ? "至少 3 次" : "3+ times") && capped.Contains("×6"),
+            "the second capture and capped third-or-later capture have different personal hunger labels");
+        Require(intro.Format("job.medium", "[Taunt]").Contains(chinese ? "紫色" : "purple") &&
+            intro.Format("job.medium.tip", "[Taunt]").Contains(chinese ? "青绿" : "teal") &&
+            hud.Format("spirit.far", 5).Contains(chinese ? "青绿" : "teal"),
+            "the Medium can distinguish their purple body from eligible teal corpses");
+        Require(intro.Format("job.puppeteer", "[Taunt]").Contains(chinese ? "昏迷" : "Stunned") &&
+            hud["puppet.stunned"].Contains(chinese ? "不会治疗" : "doesn't heal") &&
+            hud["puppet.carried"].Contains(chinese ? "醒来时间不变" : "wake up as usual"),
+            "the Puppeteer and the carried teammate are told that disguise preserves their injury and wake timing");
         Require(hud.Format("cage.cooldown", 17).Contains(chinese ? "17 秒" : "17s") &&
             new[] { "cage.hands", "cage.occupied", "cage.open", "cage.busy", "cage.closer" }.All(key =>
                 hud[key] != key && hud[key].Length > 0 && hud[key].Any(c => c is >= '\u4e00' and <= '\u9fff') == chinese),
@@ -471,6 +488,7 @@ internal static partial class Scenarios
         Draw();
         OpenPage("Chef Utilities");
         Require(UiProbe.Toggles[settings["host.cage"]] && UiProbe.Toggles["Hold breath"] &&
+            UiProbe.Toggles["Cage hunger multiplier"] && UiProbe.Notes.Contains(settings["chef.cage-hunger"]) &&
             UiProbe.Steps.Count == 6 && UiProbe.Notes.Contains(settings.Format("chef.breath", .6f)),
             "English utilities retain the independent cage and breath settings");
         BackToPage("Versus Roles");

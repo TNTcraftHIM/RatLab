@@ -275,7 +275,7 @@ internal static partial class Scenarios
                 $"{title} has a description and its own numeric controls in the right units");
             if (title == nameof(ChefStyle.Gunslinger))
                 Require(UiProbe.Notes.Contains(text.Format("chef.gunslinger", 10, 3, 3)) &&
-                    UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") &&
+                    UiProbe.Notes.Any(note => note.Contains("召回") && note.Contains("10") && note.Contains("3 发") && note.Contains("2 发普通子弹") &&
                         note.Contains("掉枪并眩晕 3 秒")) && UiProbe.Steps[text["skill.gun-recall-cd"]] == 90,
                     "the Chinese description separates the gun recall cooldown from the duel limits and stun");
             if (title == nameof(ChefStyle.Exile))
@@ -341,11 +341,13 @@ internal static partial class Scenarios
         Group("老鼠职业", "Rats", RolePages(rats: true));
         Group("厨师流派", "Chef", RolePages(rats: false));
         OpenPage("厨师通用");
-        Require(Draw("屏息") && !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+        Require(UiProbe.Toggles["笼内饥饿加速"] && Draw("笼内饥饿加速") && !MatchOption("CageHunger").Value &&
+            Draw("屏息") && !UiProbe.Toggles["屏息"] && !UiProbe.Toggles["厨师可搬空笼"] &&
             Draw("大房抱鼠加速") && !UiProbe.Toggles["大房抱鼠加速"], "all chef utilities can be disabled before editing");
         Page("page.common");
         Require(seen.Count == Presets.Length && Presets.All(p => p.Entry.Value == p.Edited) &&
-            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"],
+            UiProbe.Toggles["屏息"] && UiProbe.Toggles["大房抱鼠加速"] && !UiProbe.Toggles["厨师可搬空笼"] &&
+            UiProbe.Toggles["笼内饥饿加速"] && MatchOption("CageHunger").Value,
             "all role, style and utility presets retain independent edits after the utility-only reset");
         BackToPage("职业对抗");
         BackToPage("职业与任务");

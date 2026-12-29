@@ -159,8 +159,8 @@ internal static partial class RoomChecks
             yield return Delay(.25f);
             Check("duel third hit wins before empty-gun loss and returns both alive without scoring",
                 DuelLab.Won && !DuelLab.Exhausted && !DuelLab.Stunned && chef.CanControlCharacter() && Returned());
-            Check("duel third hit adds one shot to the same held gun without spawning a bullet",
-                Held() && gun.BulletCountVar.Value == expected + 1 && Intact());
+            Check("duel third hit adds two rounds to the same held gun without spawning a bullet",
+                Held() && gun.BulletCountVar.Value == expected + 2 && Intact());
             TrialSnapshot("duel-hit");
 
             foreach (bool empty in new[] { true, false })
@@ -257,16 +257,31 @@ internal static partial class RoomChecks
             Check("duel retry retrieves the dropped gun after timeout", Ready() && DuelLab.Remaining is > 9 and <= 10 &&
                 RangeOnly() && Intact());
             yield return DuelShot(target, DuelAim.Target, 3);
-            Check("duel first hit clears unused range shots and adds one ordinary round",
-                DuelLab.Won && Held() && gun.BulletCountVar.Value == expected + 1 && Returned());
+            Check("duel first hit clears unused range shots and adds two ordinary rounds",
+                DuelLab.Won && Held() && gun.BulletCountVar.Value == expected + 2 && Returned());
             GameCamera.instance.transform.LookAt(chef.CharacterController.bounds.center + Vector3.forward);
             gun.StartInteract(chef);
-            Check("duel bonus can be fired back in the restaurant", Held() && gun.BulletCountVar.Value == expected);
+            Check("one shot in the restaurant leaves one bonus round", Held() && gun.BulletCountVar.Value == expected + 1);
             Room.Retry();
             chefOrigin = DuelLab.Origin;
             yield return Delay(.3f);
             stage = DuelStage.Root;
-            Check("duel retry does not take a second round after spending the bonus", Ready() && Intact());
+            Check("duel retry removes only the unspent bonus round", Ready() && Intact());
+            yield return DuelShot(target, DuelAim.Target, 3);
+            Check("the next win again awards two rounds", DuelLab.Won && Held() &&
+                gun.BulletCountVar.Value == expected + 2);
+            for (int fired = 1; fired <= 2; fired++)
+            {
+                GameCamera.instance.transform.LookAt(chef.CharacterController.bounds.center + Vector3.forward);
+                gun.StartInteract(chef);
+                Check($"bonus shot {fired} spends one ordinary round", Held() &&
+                    gun.BulletCountVar.Value == expected + 2 - fired);
+                yield return null;
+            }
+            Room.Retry();
+            chefOrigin = DuelLab.Origin;
+            yield return Delay(.3f);
+            Check("retry after both bonus shots preserves the preloaded rounds", Ready() && Intact());
         }
         finally
         {

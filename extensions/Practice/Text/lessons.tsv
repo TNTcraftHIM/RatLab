@@ -29,7 +29,7 @@ duel.timer	{0:0.0} 秒 · 还剩 {1} 发	{0:0.0}s · {1} shots left
 duel.aim	10 秒只有 3 发，瞄准中间箱子的两侧	3 shots in 10s. Watch both sides of the center box.
 duel.controls	{0} 射击	{0} Shoot
 duel.hit	命中！用时 {0:0.0} 秒	Hit in {0:0.0}s!
-duel.again	双方安全回场，手枪已装入一发子弹	Both returned safely. One round loaded into your gun.
+duel.again	双方安全回场，原枪补入 {0} 发实弹	Both returned safely. Added {0} rounds to your gun.
 duel.stun	超时掉枪 · 眩晕 {0:0.0} 秒	Time's up · Gun dropped · Stunned {0:0.0}s
 duel.empty-stun	弹尽掉枪 · 眩晕 {0:0.0} 秒	Out of ammo · Gun dropped · Stunned {0:0.0}s
 duel.reset	枪落在脚边，眩晕结束后可以捡回	Your gun is at your feet. Pick it up once the stun ends.

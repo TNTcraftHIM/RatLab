@@ -47,7 +47,8 @@ internal static class Puppet
     private static bool ControlMatches(RatController rat, bool shell)
     {
         bool dead = rat.RatStateVar.Value == RatController.RatState.Dead;
-        if (dead ? !shell || rat.HeldObject : rat.IsStunnedOrDead())
+        // 昏迷的活队友仍由本人控制。只有发动和维持伪装的傀儡师必须清醒。
+        if ((!shell && rat.IsStunnedOrDead()) || (dead && rat.HeldObject))
             return false;
         ulong control = rat.ControllingClientIdVar.Value;
         if (GameManager.instance.InTestModeVar.Value && control == 1200)
@@ -91,7 +92,9 @@ internal static class Puppet
                 if (RatStatus.Interacting(rat, actions))
                     return null;
             }
-            if (RatStatus.Interacting(other, actions))
+            // 施救者才是读条人，另查目标身上的扶起进度。
+            var rescue = other.GetComponentInChildren<RatReviveInteractable>();
+            if ((rescue && rescue.IsTimingVar.Value) || RatStatus.Interacting(other, actions))
                 continue;
             if (preview)
                 return other;
@@ -109,6 +112,8 @@ internal static class Puppet
         if (!nearest || !RatStatus.DropForMove(nearest))
             return false;
 
+        // 这次嘲讽可能早于房主本帧的伤势检查。成为替身前登记已有眩晕。
+        TrapSnare.ObserveStun(nearest, rat.NetworkManager.ServerTime.Time);
         rat.HungerAmountVar.Value -= Cost;
         _escape = default;
         Actor = rat;

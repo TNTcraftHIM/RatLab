@@ -10,7 +10,7 @@ $version = Get-TrioVersion
 $versionPattern = [regex]::Escape($version)
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
 if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne $version -or
-    $meta.package -cne 'RatLab-v38-WithMaps.zip' -or $meta.maps -ne $false -or
+    $meta.package -cne 'RatLab-v39-WithMaps.zip' -or $meta.maps -ne $false -or
     $meta.scenario -cne 'Rush' -or $meta.guestChef -isnot [bool] -or $meta.guestChef -ne [bool]$GuestChef -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }
@@ -37,8 +37,8 @@ foreach ($role in 'host','one','two') {
     if ($errors.Count) { throw "$role unexpected errors $($errors | Select-Object -First 3)" }
     $lines = @($all -cmatch "\[Trio17\] $role t=[0-9.,]+ ")
     $null = Get-RemoteLine " boot token=$Token batch=True loopback=127\.0\.0\.1:27841$"
-    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v38 payload=378 frame=374 report=32 cast=40 action=5 aimed=8 tuning=63$'
-    $null = Get-RemoteLine ' OK v38 wire sizes$'
+    $null = Get-RemoteLine ' channel=ratlab\.advanced\.v39 payload=379 frame=375 report=32 cast=40 action=5 aimed=8 tuning=63 sight=29$'
+    $null = Get-RemoteLine ' OK v39 wire sizes$'
     $matchLine = Get-RemoteLine ' match epoch='
     if ($matchLine -cnotmatch ' match epoch=(?<epoch>[1-9]\d*) local=(?<client>\d+) job=(?<job>Chef|Fighter|None) actor=(?<actor>\d+) identity=(?<identity>.+)$') {
         throw "$role bad identity"
@@ -74,7 +74,7 @@ foreach ($role in 'host','one','two') {
     foreach ($stage in 'baseline','exit') {
         $null = Get-RemoteLine " profile stage=$stage saveHook=True isolated=True lookups=[1-9]\d*/[1-9]\d* "
     }
-    foreach ($rule in 'tug wire contract','v38 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
+    foreach ($rule in 'tug wire contract','v39 Hunter Fighter versus setup','same epoch bodies owners layout and modules',
         'opening starts empty','single F preserves position','single pull moves the held chef sideways',
         'first ordinary F is quiet','ordinary passenger stays held after five pulls','fighter starts empty',
         'nine valid presses cannot release','ten presses release only the fighter','cooldown starts empty',
@@ -220,14 +220,22 @@ foreach ($role in 'host','one','two') {
             $hunger = Get-RemoteLine ' hunger free='
             if ($hunger -cnotmatch ' free=([0-9.,]+) prisoner=([0-9.,]+) ratio=([0-9.,]+)$' -or
                 (Read-RemoteNumber $Matches[2]) -le 0 -or
-                [math]::Abs((Read-RemoteNumber $Matches[1]) / (Read-RemoteNumber $Matches[2]) - 1.15) -gt .02 -or
-                [math]::Abs((Read-RemoteNumber $Matches[3]) - 1.15) -gt .02) { throw 'Bad hunger pressure sample' }
+                [math]::Abs((Read-RemoteNumber $Matches[1]) / (Read-RemoteNumber $Matches[2]) - .575) -gt .02 -or
+                [math]::Abs((Read-RemoteNumber $Matches[3]) - .575) -gt .02) { throw 'Bad hunger pressure sample' }
         }
         $null = Get-RemoteLine " trail before=\d+ after=\d+ vertices=\d+ forward=$hostSide until=$huntDeadline tier=0 "
-        $null = Get-RemoteLine " prison tier=1 until=$huntDeadline guestFrames=$frames score=1$"
-        $null = Get-RemoteLine " rescued tier=0 until=$huntDeadline score=1$"
+        $rate = if ($ordinary) { 2 } else { 0 }
+        $null = Get-RemoteLine " prison tier=1 until=$huntDeadline guestFrames=$frames score=1 cageMultiplier=$rate$"
+        $null = Get-RemoteLine " rescued tier=0 until=$huntDeadline score=1 cageMultiplier=0$"
+        $pressure = Get-RemoteLine ' hud stage=pressure '
+        $released = Get-RemoteLine ' hud stage=released '
+        if (($pressure.Contains('Caged #1  ·  Hunger drain ×2')) -ne $ordinary -or
+            (!$ordinary -and $pressure -cmatch 'Hunger drain ×|饥饿 ×') -or
+            $released.Contains('Hunger drain ×') -or $released.Contains('饥饿 ×')) {
+            throw "Incorrect cage hunger display $role"
+        }
         if ($hostSide) {
-            foreach ($rule in 'chef caging immediately closes open door','native hunger pressure excludes prisoner','original difficulty with valid mixed questions') {
+            foreach ($rule in 'chef caging immediately closes open door','first cage doubles drain without hunt pressure','original difficulty with valid mixed questions') {
                 $null = Get-RemoteLine " OK $rule$"
             }
             $null = Get-RemoteLine ' OK native opposing walk and interaction still work$'

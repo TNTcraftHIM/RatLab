@@ -33,7 +33,7 @@ mix.retry	重新抽取	Draw again
 goal.exile-mix	跳绳和记单各占 50%，按 R 重抽	Rope or orders, 50% each. Press R to draw again.
 goal.exile	按 Y 在跳绳和跳缝之间切换	Press Y to switch between Jump Rope and Gap Jump.
 goal.orders	凭记忆按出方向，或跟着亮起的键按	Repeat the arrows from memory or follow the lit keys.
-goal.duel	10 秒内有 3 发，打空或超时掉枪并眩晕 3 秒	3 shots in 10s. Lose and drop your gun with a 3s stun.
+goal.duel	10 秒内有 3 发，命中补 2 发，失败掉枪并眩晕 3 秒	3 shots in 10s. Win 2 rounds or drop your gun and take a 3s stun.
 goal.dive	按住跳跃，低头俯冲再抬头。按 Y 从同一起点换手感	Hold jump to dive and climb. Y switches flight at the same start.
 goal.northsouth	跳上办公室茶几按铃，从另一扇门回厨房	Ring the office bell. Take the other door back.
 goal.wisp	站定按住冲刺键隐身，救援时逐渐显形	Stand still and hold Sprint to vanish. Rescues reveal you gradually.
@@ -43,10 +43,10 @@ goal.decoy-burst	第三人称观察六只假鼠向反方向转身	Watch six deco
 goal.flight	空手爬墙，蹬开后按住跳跃展翼，低头俯冲	Climb empty-handed. Kick off, hold Jump and look down to dive.
 goal.escape	被抓后连按挣扎，挣脱时自动爆发	Tap Struggle to break free and trigger Burst.
 goal.rescue	躲到书柜后侦察，收回 6 秒后开始回充	Scout behind the shelf. Recharge starts 6s after stopping.
-goal.spirit	归位或借尸后立即回充，剩 4 秒就能再开	Recharge on return or possession. Go again with 4s left.
+goal.spirit	离体看青绿色鼠尸，借尸后剩 4 秒就能再开	Find green bodies in spirit form. Go again with 4s in reserve.
 goal.thunder	发动落雷，让厨师松手	Call down lightning to make the chef let go.
 goal.wildcard	查看抽到的能力，在下一次轮换前试用	Try the skill you drew before the next draw.
-goal.puppetally	用队友伪装，替身被抓后趁 2 秒加速逃开	Use an ally as a stand-in. Get a 2s boost if they are caught.
+goal.puppetally	用队友伪装，或按 Y 练习带走昏迷队友	Use an ally as a stand-in. Press Y to try carrying a stunned ally.
 goal.puppetcorpse	用鼠尸伪装，替身被抓后趁 2 秒加速逃开	Use a dead rat as a stand-in. Get a 2s boost if it is caught.
 goal.listen	空手敲锅，监听 2.5 秒后再敲，定住听见的鼠 1.2 秒	Listen for 2.5s. Strike again to root heard rats for 1.2s.
 goal.warden	派机器厨师巡逻追鼠，空手折返到它身边	Send a robot chef to chase rats. Return empty-handed.
