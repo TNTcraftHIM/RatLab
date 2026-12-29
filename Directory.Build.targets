@@ -1,0 +1,13 @@
+<Project>
+  <!-- BepInPlugin arguments must be constants. Standalone probes and practice never load the API to get them. -->
+  <Target Name="GenerateRatLabVersion" BeforeTargets="CoreCompile" Condition="'$(RatLabVersionClass)' != ''">
+    <Error Condition="'$(Version)' == '0.0.0' or !$([System.Text.RegularExpressions.Regex]::IsMatch('$(Version)', '\A(0|[1-9][0-9]{0,4})(\.(0|[1-9][0-9]{0,4})){2}\z'))"
+           Text="Rat Lab requires a three-part release version (X.Y.Z)." />
+    <WriteLinesToFile File="$(IntermediateOutputPath)RatLabVersion.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
+      Lines="namespace RatLab { internal static class $(RatLabVersionClass) { internal const string Version = &quot;$(Version)&quot;%3B } }" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)RatLabVersion.g.cs" />
+      <FileWrites Include="$(IntermediateOutputPath)RatLabVersion.g.cs" />
+    </ItemGroup>
+  </Target>
+</Project>

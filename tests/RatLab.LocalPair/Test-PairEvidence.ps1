@@ -1,8 +1,9 @@
 #Requires -Version 7.0
 # Offline regression. Generate only the records consumed by the checker.
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/Release.ps1"
 $checker = "$PSScriptRoot/Check-PairEvidence.ps1"
-$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 $token = 'pair17_fixture'
 $moduleIds = ('a','b','c','d' | ForEach-Object { $_ * 32 }) -join ','
 $gameId = 'e' * 32
@@ -222,6 +223,25 @@ try {
     Test-Rejection $logs.GuestLog 'job=Scout' 'job=Chef' 'one round 2 role mismatch'
     Test-Rejection $logs.GuestLog 'chef=6/0' 'chef=9/0' 'one round 2 bodies, owners or layout'
     Test-Rejection $logs.HostLog "plugins=$version" 'plugins=0.0.0' 'host expected plugins'
+    # Matching each other is insufficient when both logs came from a different release.
+    $logs.Remove('PluginVersion')
+    & $checker @logs | Out-Null
+    foreach ($other in '0.0.38','0.0.0','0.0.999','1.2.39','0x0x39') {
+        if ($other -ceq $version) { continue }
+        foreach ($role in 'host','one') {
+            $path = if ($role -ceq 'host') { $logs.HostLog } else { $logs.GuestLog }
+            (New-PairLog $role).Replace("plugins=$version","plugins=$other") | Set-Content -LiteralPath $path
+        }
+        foreach ($options in @{},@{PluginVersion=$other}) {
+            try { & $checker @logs @options | Out-Null }
+            catch {
+                if ($_.Exception.Message -cnotmatch 'host expected plugins|Expected Rat Lab plugins') { throw }
+                $rejected++
+                continue
+            }
+            throw "Accepted both endpoints from another release: $other"
+        }
+    }
     Write-Output "Pair evidence regression passed. Rejected $rejected changed samples."
 } finally {
     Remove-Item -LiteralPath $logs.HostLog,$logs.GuestLog

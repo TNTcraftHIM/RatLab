@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <RatLabVersionClass>BuildInfo</RatLabVersionClass>
     <RootNamespace>RatLab.Practice</RootNamespace>
     <DefineConstants>$(DefineConstants);RATLAB_PRACTICE</DefineConstants>
     <GameSource>../../src</GameSource>

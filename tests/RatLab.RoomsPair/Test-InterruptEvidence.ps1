@@ -2,10 +2,11 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $folder = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-interrupt-' + [guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$folder/SYNTHETIC.txt" -Value 'Synthetic interruption records only. No game has been launched.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
-$version = '0.0.39'
+$version = Get-RatLabVersion
 $ids = (1..5 | ForEach-Object { [guid]::NewGuid().ToString('N') }) -join ','
 $rooms = [guid]::NewGuid().ToString('N')
 $count = 0

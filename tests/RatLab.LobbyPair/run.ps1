@@ -10,11 +10,10 @@ param(
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'Windows is required.' }
 . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
-. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 $target = Resolve-TrioDestination $Destination
 if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
 $manifest = Get-Content -LiteralPath "$target/lobby-pair.json" -Raw | ConvertFrom-Json -AsHashtable
-$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 if (!$version -or $manifest.scope -cne 'RatLab.LobbyPair' -or $manifest.pluginVersion -cne $version -or
     $manifest.package -cne (Get-RatLabReleaseName $version) -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.maps -isnot [bool] -or

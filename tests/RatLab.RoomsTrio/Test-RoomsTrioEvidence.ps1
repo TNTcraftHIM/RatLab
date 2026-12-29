@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^trio17_[a-f0-9]{32}$')][string]$Token
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$versionPattern = [regex]::Escape((Get-RatLabVersion))
 $reader = "$PSScriptRoot/Check-TrioEvidence.ps1"
 & $reader -Destination $Destination -Token $Token *> $null
 $seats = @{}
@@ -32,22 +34,22 @@ function Test-RoomsRejection([string]$Role, [string]$Pattern, [string]$Replaceme
 New-Item -ItemType Directory -Path $temp | Out-Null
 try {
     foreach ($file in $files) { Copy-Item -LiteralPath "$Destination/$file" -Destination $temp }
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.23' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.24' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.25' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.26' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.27' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.28' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.29' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.30' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.31' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.32' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.33' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.34' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.35' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.36' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.37' 'roomChannel='
-    Test-RoomsRejection host 'roomChannel=ratlab\.rooms\.7\.0\.0\.39' 'roomChannel=ratlab.rooms.7.0.0.38' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.23' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.24' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.25' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.26' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.27' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.28' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.29' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.30' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.31' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.32' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.33' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.34' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.35' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.36' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.37' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.38' 'roomChannel='
     Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
     Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='
     Test-RoomsRejection one 'kind=1 mode=3 bytes=6' 'kind=1 mode=3 bytes=7' 'wire index=1'

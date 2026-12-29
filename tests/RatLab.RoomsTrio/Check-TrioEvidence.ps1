@@ -5,11 +5,11 @@ param(
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
-$version = Get-TrioVersion
+$version = Get-RatLabVersion
 $versionPattern = [regex]::Escape($version)
 $meta=Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
 if ($meta.scope -cne 'RatLab.RoomTrio' -or $meta.pluginVersion -cne $version -or
-    $meta.package -cne 'RatLab-v39-WithMaps.zip' -or $meta.maps -ne $true -or
+    $meta.package -cne (Get-RatLabReleaseName $version) -or $meta.maps -ne $true -or
     $meta.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'room-cage' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) {throw 'Invalid or aborted room trio'}
 function Get-RoomRecord([string]$Pattern) {

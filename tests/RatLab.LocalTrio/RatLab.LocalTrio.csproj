@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Optional local harness. Only BepInEx loads the four production DLLs from the tested package. -->
   <PropertyGroup>
+    <RatLabVersionClass>ProbeBuild</RatLabVersionClass>
     <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
     <NuGetAudit>false</NuGetAudit>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
@@ -23,13 +24,4 @@
     <Reference Include="$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
     <Reference Include="$(Managed)/FMODUnity.dll;$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
   </ItemGroup>
-  <!-- BepInPlugin needs a constant. Use the project version without linking a production DLL. -->
-  <Target Name="GenerateProbeVersion" BeforeTargets="CoreCompile">
-    <WriteLinesToFile File="$(IntermediateOutputPath)ProbeBuild.g.cs" Overwrite="true" WriteOnlyWhenDifferent="true"
-      Lines="namespace RatLab.LocalTrio { internal static class ProbeBuild { internal const string Version = &quot;$(Version)&quot;%3B } }" />
-    <ItemGroup>
-      <Compile Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
-      <FileWrites Include="$(IntermediateOutputPath)ProbeBuild.g.cs" />
-    </ItemGroup>
-  </Target>
 </Project>

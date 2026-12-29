@@ -8,6 +8,17 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+
+def release_identity(version):
+    # Keep vN for the original 0.0.N series. Dropping the major or minor
+    # elsewhere would make 0.1.0 and 1.0.0 overwrite the same archive.
+    if (not version or not re.fullmatch(r"(?:0|[1-9][0-9]{0,4})(?:\.(?:0|[1-9][0-9]{0,4})){2}", version)
+            or version == "0.0.0" or max(map(int, version.split("."))) > 65534):
+        raise ValueError(f"Invalid Rat Lab release version: {version!r}")
+    tag = "v" + version.removeprefix("0.0.")
+    return tag, f"RatLab-{tag}-WithMaps.zip"
+
+
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / ".artifacts"
 DIST = ARTIFACTS / "dist"
@@ -16,8 +27,7 @@ PROPS = ElementTree.parse(ROOT / "Directory.Build.props")
 VERSION = PROPS.findtext(".//Version")
 # BepInEx 5 keys its plugin metadata cache by path and file time. Use a stable time per release.
 ZIP_TIME = datetime.fromisoformat(PROPS.findtext(".//PackageTimestamp")).timetuple()[:6]
-RELEASE = "v" + VERSION.removeprefix("0.0.")
-BUNDLE = f"RatLab-{RELEASE}-WithMaps.zip"
+RELEASE, BUNDLE = release_identity(VERSION)
 MANIFEST = "SHA256SUMS.txt"
 
 
@@ -30,8 +40,7 @@ def install_notes():
             raise ValueError(f"{file}: missing or unexpected {name} constant")
         return match[1]
 
-    if constant("src/RatLab.API/Panel.cs", "Version") != VERSION:
-        raise ValueError(f"Panel.cs: expected plugin version {VERSION} from Directory.Build.props")
+    constant("src/RatLab.API/Panel.cs", "Version", r"(BuildInfo\.Version)")
     # Protocol revisions can advance independently of the plugin version.
     lobby = constant("src/RatLab.API/LobbySync.cs", "Channel")
     advanced = constant("src/RatLab.Advanced/Network/Session.cs", "Channel")

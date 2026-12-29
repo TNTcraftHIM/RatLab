@@ -20,6 +20,18 @@ class ReleaseIdentity(unittest.TestCase):
     def test_repository_instructions_describe_the_plugins_being_shipped(self):
         package.install_notes()
 
+    def test_retains_legacy_names_and_distinguishes_all_three_components(self):
+        for version, tag in (("0.0.39", "v39"), ("0.1.0", "v0.1.0"), ("1.0.0", "v1.0.0"),
+                             ("1.2.39", "v1.2.39"), ("0.39.0", "v0.39.0")):
+            with self.subTest(version=version):
+                self.assertEqual((tag, f"RatLab-{tag}-WithMaps.zip"), package.release_identity(version))
+
+    def test_rejects_unknown_or_noncanonical_versions(self):
+        for value in (None, "", "0.0.0", "v39", "1.0", "0.0.39.0", "0.01.0", "0.0.65535",
+                      "1.0.0-rc", "1.0.0+test", "1.２.0", "1.0.0\n"):
+            with self.subTest(version=value), self.assertRaises(ValueError):
+                package.release_identity(value)
+
 
 class CompletePackage(unittest.TestCase):
     def setUp(self):
@@ -44,7 +56,7 @@ class CompletePackage(unittest.TestCase):
         for item in ("Card", "Guide", "Balance"):
             (self.artifacts / "guide" / f"RatLab-{item}.html").write_bytes(b"guide")
         self.notes.with_name("install.en.md").write_bytes(b"English quick start")
-        self.panel.write_text(f'public const string Version = "{package.VERSION}";', encoding="utf-8")
+        self.panel.write_text("public const string Version = BuildInfo.Version;", encoding="utf-8")
         # A patch release can keep the previous wire protocol.
         session.write_text('internal const string Channel = "ratlab.advanced.v7";', encoding="utf-8")
         self.panel.with_name("LobbySync.cs").write_text(
@@ -209,7 +221,7 @@ class CompletePackage(unittest.TestCase):
                 self.assertFalse(self.dist.exists())
 
     def test_version_and_channel_mismatches_block_distribution(self):
-        for file, token in ((self.panel, package.VERSION), (self.notes, package.VERSION), (self.notes, package.RELEASE),
+        for file, token in ((self.panel, "BuildInfo.Version"), (self.notes, package.VERSION), (self.notes, package.RELEASE),
                             (self.notes, self.full), (self.notes, "ratlab.lobby.2"), (self.notes, "ratlab.advanced.v7"),
                             (self.notes, f"ratlab.rooms.5.{package.VERSION}"), (self.rooms_plugin, "Panel.Version")):
             with self.subTest(token=token, file=file.name):

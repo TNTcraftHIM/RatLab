@@ -1,10 +1,6 @@
 #Requires -Version 7.0
 
-function Get-TrioVersion {
-    $version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-    if ($version -cne '0.0.39') { throw 'Review the v39 protocol checks before changing version.' }
-    return $version
-}
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
 
 function Resolve-TrioDestination([string]$Path) {
     $repo = (Resolve-Path -LiteralPath "$PSScriptRoot/../..").Path

@@ -19,9 +19,8 @@ if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $root) -or
     $dest.StartsWith("$game\", [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Use a new destination outside the game, in .artifacts or outside the repository.'
 }
-$props = ([xml](Get-Content -LiteralPath "$source/Directory.Build.props" -Raw)).Project.PropertyGroup
-if ($props.Version -cne '0.0.39' -or
-    (Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -cne
+$null = Get-RatLabVersion
+if ((Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -cne
         '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
     throw 'This probe targets v39 and stock game Build 27255890.'
 }

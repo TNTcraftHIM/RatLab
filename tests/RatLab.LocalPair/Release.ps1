@@ -1,7 +1,29 @@
 #Requires -Version 7.0
 
-function Get-RatLabReleaseName([version]$Version) {
-    return "RatLab-v$($Version.Build)-WithMaps.zip"
+function Get-RatLabReleaseName([string]$Version) {
+    # Keep this check usable with just PowerShell when inspecting an existing ZIP.
+    $number = $Version -as [version]
+    if (!$number -or !$Version.Equals($number.ToString(), [StringComparison]::Ordinal) -or
+        $number.Build -lt 0 -or $number.Revision -ge 0 -or $Version -ceq '0.0.0' -or
+        $number.Major -gt 65534 -or $number.Minor -gt 65534 -or $number.Build -gt 65534) {
+        throw "Invalid Rat Lab release version: '$Version'"
+    }
+    $tag = $Version -creplace '^0\.0\.', ''
+    return "RatLab-v$tag-WithMaps.zip"
+}
+
+function Get-RatLabVersion {
+    $props = [xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)
+    $version = $props.Project.PropertyGroup.Version
+    $null = Get-RatLabReleaseName $version
+    return $version
+}
+
+function Assert-RatLabVersion([string]$Actual) {
+    $expected = Get-RatLabVersion
+    if (![string]::Equals($Actual, $expected, [StringComparison]::Ordinal)) {
+        throw "Expected Rat Lab plugins $expected, got '$Actual'."
+    }
 }
 
 # Check the whole bundle even for scenarios that intentionally load only the core.

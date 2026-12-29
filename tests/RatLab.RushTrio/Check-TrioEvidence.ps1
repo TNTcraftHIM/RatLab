@@ -6,11 +6,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../RatLab.LocalTrio/TrioPaths.ps1"
-$version = Get-TrioVersion
+$version = Get-RatLabVersion
 $versionPattern = [regex]::Escape($version)
 $meta = Get-Content -LiteralPath "$Destination/trio.json" -Raw | ConvertFrom-Json
 if ($meta.scope -cne 'RatLab.LocalTrio' -or $meta.pluginVersion -cne $version -or
-    $meta.package -cne 'RatLab-v39-WithMaps.zip' -or $meta.maps -ne $false -or
+    $meta.package -cne (Get-RatLabReleaseName $version) -or $meta.maps -ne $false -or
     $meta.scenario -cne 'Rush' -or $meta.guestChef -isnot [bool] -or $meta.guestChef -ne [bool]$GuestChef -or
     $meta.sha256 -notmatch '^[0-9a-f]{64}$' -or (Get-Content -LiteralPath "$Destination/$Token-permit" -Raw).Trim() -cne 'plain' -or
     @(Get-ChildItem -LiteralPath $Destination -Filter "$Token*abort").Count) { throw 'Invalid or aborted remote run.' }

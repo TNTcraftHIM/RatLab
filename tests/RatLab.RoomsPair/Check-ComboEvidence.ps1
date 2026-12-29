@@ -3,9 +3,11 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidateSet('0.0.39')][string]$PluginVersion
+    [Parameter(Mandatory)][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+Assert-RatLabVersion $PluginVersion
 $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 $mapsOnly = $mode -ceq 'maps-only'
@@ -53,7 +55,7 @@ foreach ($role in 'host','one') {
     if ($mapsOnly) {
         if (@($records[$role] -cmatch ' advancedChannel=').Count) { throw 'Unexpected Advanced in map-only installation.' }
     } else {
-        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v$(([version]$PluginVersion).Build)"
+        $null = Read-ComboLine $role 0 "advancedChannel=ratlab\.advanced\.v39"
         $null = Read-ComboLine $role 0 'OK ten mouse jobs and seven chef styles enabled by default'
     }
     $modules[$role] = Read-ComboLine $role 0 "version=$version modules=[a-f0-9]{32}(?:,[a-f0-9]{32}){$more} rooms=$dll"

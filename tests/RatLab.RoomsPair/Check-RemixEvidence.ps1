@@ -3,9 +3,11 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidateSet('0.0.39')][string]$PluginVersion
+    [Parameter(Mandatory)][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+Assert-RatLabVersion $PluginVersion
 $target = (Resolve-Path -LiteralPath $Destination).Path
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 $single=$mode -cmatch '^[a-f][01]$'

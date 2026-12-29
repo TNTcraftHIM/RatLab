@@ -10,7 +10,7 @@
 $target = './.artifacts/rooms-pair'
 $pair = './tests/RatLab.RoomsPair'
 . "$pair/../RatLab.LocalPair/Release.ps1"
-$version = ([xml](Get-Content -LiteralPath './Directory.Build.props' -Raw)).Project.PropertyGroup.Version
+$version = Get-RatLabVersion
 $package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 & "$pair/prepare.ps1" -Package $package -CheckPackage
 & "$pair/prepare.ps1" -Package $package -Destination $target

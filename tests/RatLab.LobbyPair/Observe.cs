@@ -54,7 +54,7 @@ public sealed partial class TrioProbe
         if (Host || !_missing)
             CheckChannel("ratlab.advanced", "RatLab.Advanced.Session", "ratlab.advanced.v39");
         if (_maps)
-            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7.0.0.39");
+            CheckChannel("ratlab.rooms", "RatLab.Rooms.RoomSync", "ratlab.rooms.7." + ProbeBuild.Version);
     }
 
     private static void CheckChannel(string plugin, string type, string expected)

@@ -17,8 +17,7 @@ if (!$IsWindows) { throw 'Windows is required.' }
 $target = Resolve-TrioDestination $Destination
 if (@(Get-ChildItem -LiteralPath $target -Recurse -Force -Attributes ReparsePoint).Count) { throw 'Linked fixture path.' }
 $manifest = Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json -AsHashtable
-$version = ([xml](Get-Content -LiteralPath "$PSScriptRoot/../../Directory.Build.props" -Raw)).Project.PropertyGroup.Version
-. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$version = Get-RatLabVersion
 if (!$version -or $manifest.scope -cne 'RatLab.RoomsPair' -or $manifest.pluginVersion -cne $version -or
     $manifest.package -cne (Get-RatLabReleaseName $version) -or $manifest.sha256 -notmatch '^[a-f0-9]{64}$' -or
     $manifest.hashes['Rat Game_Data/Managed/Assembly-CSharp.dll'] -ne '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {

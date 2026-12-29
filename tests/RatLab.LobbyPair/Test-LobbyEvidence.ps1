@@ -2,6 +2,8 @@
 [CmdletBinding()]
 param([string]$Destination = [IO.Path]::GetTempPath())
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$version = Get-RatLabVersion
 . "$PSScriptRoot/LobbyLabels.ps1"
 $catalog = Import-LobbyLabels
 $byTitle = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
@@ -103,10 +105,10 @@ function Get-FixturePool([string]$Stage, [int]$Ovens = 1, [int]$Toilets = 1, [in
 }
 function Test-LobbySample([string]$Mode, [string]$Fault) {
     $token = 'lobby17_' + [guid]::NewGuid().ToString('N')
-    $full = 'ratlab.advanced=0.0.39|ratlab.api=0.0.39|ratlab.config=0.0.39|ratlab.qol=0.0.39'
+    $full = "ratlab.advanced=$version|ratlab.api=$version|ratlab.config=$version|ratlab.qol=$version"
     $maps = $Mode -ceq 'maps'
-    if ($maps) { $full = $full.Replace('ratlab.qol=', 'ratlab.maploader=0.0.39|ratlab.qol=') + '|ratlab.rooms=0.0.39' }
-    $guest = if ($Mode -ceq 'missing') { 'ratlab.api=0.0.39|ratlab.config=0.0.39' } else { $full }
+    if ($maps) { $full = $full.Replace('ratlab.qol=', "ratlab.maploader=$version|ratlab.qol=") + "|ratlab.rooms=$version" }
+    $guest = if ($Mode -ceq 'missing') { "ratlab.api=$version|ratlab.config=$version" } else { $full }
     $status = if ($Mode -ceq 'missing') { 'missing' } else { 'match' }
     $cfg = if ($Mode -ceq 'missing') { '' } else { 'ratlab.advanced.cfg:1:AB|ratlab.qol.cfg:1:CD' }
     if ($Fault -eq 'unexpectedConfig') { $cfg = 'ratlab.advanced.cfg:1:AB' }
@@ -171,7 +173,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             "reports local=$local host=$full one=$guest",
             'OK visible lobby note',
             "f8 screen=$screen",
-            "roster host=match one=$status names=host,one version=0.0.39",
+            "roster host=match one=$status names=host,one version=$version",
             'OK host module details','OK guest module details',
             "OK $root top level buttons only",'OK room capacity and rescue live in one page','OK advanced enable and role settings',
             'OK independent role and task controls','OK all room rules restored',
@@ -274,7 +276,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=chef active=[Title=厨师流派 | FeatureValue=回声者/On | FeatureValue=守望者/On | FeatureValue=隐行者/Off | FeatureValue=牧羊人/On | FeatureValue=追猎者/On | FeatureValue=枪手/Off | FeatureValue=放逐者/Off]',
                 'view=warden active=[Title=守望者 | Value=机器厨师时长（秒）/13]'
         }
-        if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.39','OK host drawing navigation preserves selections' }
+        if ($maps) { $rows += "OK channel ratlab.rooms.7.$version",'OK host drawing navigation preserves selections' }
         if ($maps -and $role -ceq 'host') {
             $rows += 'OK host drawing stops at upper bound','OK random layout stops at upper bound','OK divider stops at boundary choice-combined-8',
                 'OK divider stops at boundary choice-combined-42'
@@ -528,7 +530,6 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'wrongParent') { $rules = $rules.Replace('page.chefs/style.cloak','page.rats/style.cloak') }
             if ($Fault -eq 'exileOn') { $rules = $rules.Replace("放逐者`t0","放逐者`t1") }
             if ($Fault -eq 'gunslingerOn') { $rules = $rules.Replace("枪手`t0","枪手`t1") }
-            if ($Fault -eq 'noNoteData') { $rules = $rules.Replace('隐身，','潜行，') }
             if ($Fault -eq 'extraChange' -and $stage -eq 'on') { $rules = $rules.Replace([regex]::Unescape('B\t屏息\t1'),[regex]::Unescape('B\t屏息\t0')) }
             if ($Fault -eq 'onePlayer') { $rules = $rules.Replace('已连入 2 人','已连入 1 人') }
             if ($Fault -eq 'badEnd') { $rules = $rules.Substring(0,$rules.Length - 2) }
@@ -536,6 +537,13 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($Fault -eq 'duplicateFeature') { $rules += [regex]::Unescape("F\tratlab.advanced/host.enabled/page.chefs/style.cloak\t隐行者\t$bit\n") }
             if ($Fault -eq 'stale' -and $role -eq 'one') { $rules = $rules.Replace('完全显形','显形') }
             $rules = Add-FixtureLabels $rules
+            if ($Fault -eq 'noNoteData' -and $stage -ceq 'before') {
+                # Keep the real tag and change only its text, even when the translation changes.
+                $tag = 'chef.cloak,8,1.5,1.5'
+                $row = "D`t$(Get-LobbyLabel $tag)`t@$tag"
+                if (!$rules.Contains($row)) { throw "Missing original cloak note on $role" }
+                $rules = $rules.Replace($row,"D`t`t@$tag")
+            }
             if ($Fault -in 'misplacedWispNote','misplacedTraps','misplacedHeal','misplacedPoison','misplacedPhoneNote','misplacedOvensNote','misplacedToiletsNote','misplacedPriorityNote') {
                 $tag = switch ($Fault) {
                     'misplacedWispNote' { '@job.wisp.note' }
@@ -615,7 +623,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'details' { $rows = $rows -notmatch 'guest module details' }
                 'writes' { $rows = $rows -replace 'writes=0','writes=1' }
                 'wrongStatus' { $rows = $rows -replace 'one=missing','one=match' }
-                'wrongModules' { $rows = $rows -replace 'ratlab.api=0.0.39','ratlab.api=0.0.15' }
+                'wrongModules' { $rows = $rows -replace "ratlab\.api=$([regex]::Escape($version))",'ratlab.api=0.0.15' }
                 'slow' { $rows = $rows -replace 'elapsedMs=500','elapsedMs=501' }
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
@@ -666,7 +674,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'badHotSwitch' { $rows = $rows -notmatch 'view=warden-en ' }
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
                 'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v39','ratlab.advanced.v38' }
-                'oldRooms' { $rows = $rows -replace 'ratlab\.rooms\.7\.0\.0\.39','ratlab.rooms.7.0.0.38' }
+                'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
                 'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v39' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
@@ -696,9 +704,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         $rows += "PASS checks=$checks token=$token"
         $rows | ForEach-Object { "[Lobby17] $role $_" } | Set-Content -LiteralPath "$dir/$token-$role.log" -Encoding utf8
     }
-    try { & $checker -Destination $dir -Token $token -PluginVersion '0.0.39' }
+    try { & $checker -Destination $dir -Token $token -PluginVersion $version }
     catch {
         if (!$Fault) { throw }
+        if ($Fault -eq 'noNoteData' -and !$_.Exception.Message.StartsWith('Host label mismatch host-before ')) { throw }
         Write-Host "Rejected synthetic $Fault ($($_.Exception.Message))"
         return
     }

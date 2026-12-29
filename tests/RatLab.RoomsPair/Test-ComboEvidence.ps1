@@ -2,6 +2,8 @@
 [CmdletBinding()]
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/../RatLab.LocalPair/Release.ps1"
+$version = Get-RatLabVersion
 $dir = (New-Item -ItemType Directory -Path (Join-Path $Destination ('synthetic-combo-'+[guid]::NewGuid().ToString('N')))).FullName
 Set-Content -LiteralPath "$dir/SYNTHETIC.txt" -Value 'Synthetic shortcut log tests only. No gameplay or live evidence.'
 $checker = "$PSScriptRoot/Check-RoomsEvidence.ps1"
@@ -16,12 +18,12 @@ function New-ComboLog([string]$role) {
     $dll = if ($absent) {'absent'} else {$rooms}
     "$prefix r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
     "$prefix r=0 OK silent, local transport, isolated profile"
-    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.0.0.39"}
+    if (!$absent) {"$prefix r=0 channel=ratlab.rooms.7.$version"}
     if ($mode -cne 'maps-only') {
         "$prefix r=0 advancedChannel=ratlab.advanced.v39"
         "$prefix r=0 OK ten mouse jobs and seven chef styles enabled by default"
     }
-    "$prefix r=0 version=0.0.39 modules=$loaded rooms=$dll"
+    "$prefix r=0 version=$version modules=$loaded rooms=$dll"
     for ($r=1; $r -le $rounds; $r++) {
         $p="$prefix r=$r"
         $room = $matrix[$r-1]
@@ -222,7 +224,7 @@ foreach ($mode in $modes) {
         $logs[$role]=($lines+"[Rooms17] $role r=$($rounds+1) PASS checks=$checks token=$token") -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $logs[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.39
+    & $checker -Destination $dir -Token $token -PluginVersion $version
     $faults = @{
         'seven chef styles enabled by default'='six chef styles enabled by default'; 'original=0 panels=10'='original=2 panels=10'
         'original=2 panels=0'='original=0 panels=10'; 'clear=4 walls=6'='clear=4 walls=4'
@@ -269,7 +271,7 @@ foreach ($mode in $modes) {
             if ($bad -ceq $logs[$role]) { continue }
             Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             $failed=$false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.39 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion $version }
             catch { $failed=$true; $rejected++ }
             if (!$failed) {throw "Accepted invalid $mode $role record for $($fault.Key)"}
         }
@@ -283,7 +285,7 @@ foreach ($mode in $modes) {
             foreach ($bad in $badRecords) {
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
                 $failed = $false
-                try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.39 }
+                try { & $checker -Destination $dir -Token $token -PluginVersion $version }
                 catch { $failed = $true; $rejected++ }
                 if (!$failed) { throw "Accepted duplicate or misplaced action for $mode $role." }
             }
@@ -301,7 +303,7 @@ foreach ($mode in $modes) {
                 Set-Content -LiteralPath "$dir/$token-$role.log" -Value $bad
             }
             $failed = $false
-            try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.39 }
+            try { & $checker -Destination $dir -Token $token -PluginVersion $version }
             catch { $failed = $true; $rejected++ }
             if (!$failed) { throw "Accepted two matching invalid logs for $($fault.Key)" }
         }

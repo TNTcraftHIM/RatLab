@@ -18,6 +18,8 @@ foreach (string path in args)
 var options = new ReaderParameters { AssemblyResolver = resolver };
 using var game = AssemblyDefinition.ReadAssembly(Path.Combine(args[0], "Assembly-CSharp.dll"), options);
 const string TrapHit = "System.Boolean Mousetrap::IsHittingAnything(RatController&)";
+// This verifier knows the v39 wire layout. A package patch number cannot select another layout.
+const string AdvancedChannel = "ratlab.advanced.v39";
 const string AnnexMove = "System.Boolean RatLab.API.IRestaurantLayout::MoveAnnexOven(GameGoal," +
     "System.Action`3<UnityEngine.Transform,UnityEngine.Vector3,UnityEngine.Quaternion>)";
 var expected = new Dictionary<string, (string Id, int Patches)>
@@ -2383,7 +2385,7 @@ static void CheckDuel(ModuleDefinition game, ModuleDefinition plugin, List<Hook>
         Calls(Method("Session", route), request.FullName, hasThis: false);
     foreach (string route in new[] { "Poll", "RequestAction", "RequestDuel", "RequestExile", "Send" })
         Require(Method("Session", route).Body.Instructions.Any(i => i.OpCode.Code == Code.Ldstr &&
-            i.Operand as string == $"ratlab.advanced.v{plugin.Assembly.Name.Version.Build}"),
+            i.Operand as string == AdvancedChannel),
             $"Recheck the match channel used by Session.{route}.");
     var sender = Calls(request, "PlayerController RatLab.API.Round::ControlledPlayer(System.UInt64)", hasThis: false)[0];
     Require(sender.Offset < Call(request, "ChefSkills", "Challenge").Offset &&
@@ -2838,7 +2840,7 @@ static void CheckScoutSight(ModuleDefinition plugin, List<Hook> patches)
     var deliver = Calls(send, "System.Void Unity.Netcode.CustomMessagingManager::SendNamedMessage(System.String," +
         "System.UInt64,Unity.Netcode.FastBufferWriter,Unity.Netcode.NetworkDelivery)")[0];
     Require(epoch.Offset < signal.Offset && signal.Offset < deliver.Offset && deliver.Previous?.OpCode.Code == Code.Ldc_I4_3 &&
-        send.Body.Instructions.Any(i => i.Operand as string == $"ratlab.advanced.v{plugin.Assembly.Name.Version.Build}"),
+        send.Body.Instructions.Any(i => i.Operand as string == AdvancedChannel),
         "Write epoch then sight signal on the versioned, reliable sequenced channel.");
 
     var awake = plugin.GetType("RatLab.Advanced.Plugin").Methods.Single(m => m.Name == "Awake");
