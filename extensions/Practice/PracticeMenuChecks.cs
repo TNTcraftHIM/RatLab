@@ -355,6 +355,69 @@ internal static partial class RoomChecks
             PracticeCatalog.Current?.Id == single && HubPlaying);
     }
 
+    // 菜单自检走原版键盘事件。只改第一支箭头对应的组合部件，题目由真实画布读取。
+    private static IEnumerator HubRebindOrder()
+    {
+        var keyboard = Keyboard.current;
+        if (keyboard.native)
+        {
+            Room.Trace("Orders rebind skipped on a native keyboard");
+            yield break;
+        }
+
+        var game = OrdersLab.Game;
+        int direction = ReadOrderBoard(game)?[0] ?? -1;
+        if (direction < 0 || game.Index != 0)
+            throw new System.InvalidOperationException("No first order cue to rebind");
+        var previous = OrderKeys[direction];
+        var move = InputController.instance.PlayerInput.actions["Move"];
+        int slot = Enumerable.Range(0, move.bindings.Count).Single(i => move.bindings[i].isPartOfComposite &&
+            string.Equals(move.bindings[i].effectivePath, "<Keyboard>/" + previous, System.StringComparison.OrdinalIgnoreCase));
+        var saved = move.bindings[slot];
+        string trial = $"orders rebind memory={game.Memory} {previous} to I";
+        bool Playing() => HubPlaying && Keyboard.current == keyboard && OrdersLab.Running &&
+            OrdersLab.Game == game && game.Errors == 0;
+        bool Shows(Key key)
+        {
+            var label = GameCanvas.instance.GetScreen<GameScreen>().transform
+                .Find("RatLab Orders/Step 1/Key")?.GetComponent<TextMeshProUGUI>();
+            return Playing() && ReadOrderBoard(game)?[0] == direction && label && !label.canvasRenderer.cull &&
+                !label.isTextTruncated && string.Equals(label.text, key.ToString(), System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        Check($"{trial} shows original key", Shows(previous));
+        yield return HubOpen();
+        if (!HubPaused)
+            throw new System.InvalidOperationException($"{trial} could not pause");
+        try
+        {
+            var binding = saved;
+            binding.overridePath = "<Keyboard>/i";
+            move.ApplyBindingOverride(slot, binding);
+            yield return HubKey(Key.H);
+            if (!HubPlaying)
+                throw new System.InvalidOperationException($"{trial} did not resume");
+            Check($"{trial} shows I for the same direction", Shows(Key.I));
+            if (game.Memory)
+                yield return WaitOrderCard(game);
+
+            // 两次按键各自避开 120 ms 防连按窗口，防止旧键只因过早按下而被忽略。
+            yield return Delay(.17f);
+            yield return HubKey(previous);
+            Check($"{trial} ignores old key", Playing() && !game.Showing && game.Index == 0);
+            yield return Delay(.17f);
+            yield return HubKey(Key.I);
+            Check($"{trial} accepts I once", Playing() && game.Index == 1 && ReadOrderBoard(game) != null);
+        }
+        finally
+        {
+            move.ApplyBindingOverride(slot, saved);
+        }
+        var restored = move.bindings[slot];
+        Check($"{trial} restored Move", restored.overridePath == saved.overridePath &&
+            restored.overrideInteractions == saved.overrideInteractions && restored.overrideProcessors == saved.overrideProcessors);
+    }
+
     private static IEnumerator HubTimed()
     {
         yield return HubSelect("exile");
@@ -378,6 +441,7 @@ internal static partial class RoomChecks
         yield return HubSelect("orders");
         Check("orders replaces the rope course and shows its own board", !GameObject.Find(RopeName) &&
             ExileLab.Game == null && OrdersLab.Running && OrdersView.Visible);
+        yield return HubRebindOrder();
         yield return HubTool(1);
         var orders = OrdersLab.Game;
         yield return HubOpen();
@@ -388,6 +452,7 @@ internal static partial class RoomChecks
         yield return HubKey(Key.R);
         Check("R from the menu keeps the paced mode", HubPlaying && OrdersLab.Running &&
             OrdersLab.Game != orders && !OrdersLab.Game.Memory && OrdersView.Visible);
+        yield return HubRebindOrder();
 
         yield return HubExileMix();
         yield return HubSelect("duel");
