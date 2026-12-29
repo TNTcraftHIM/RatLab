@@ -1905,6 +1905,7 @@ internal static partial class Scenarios
         door.Advance(.8f);
         Require(UiProbe.Moves == 2, "the cage cannot move early");
         Tick(471);
+        var previous = Snapshot(Chef);
         door.StartInteract(Chef);
         Net.ConnectedClients.Add(90, new object());
         door.Advance(.8f);
@@ -1962,6 +1963,53 @@ internal static partial class Scenarios
             Require(door.GetStatusBarText() == "正在搬笼" && messages.Sent.Count == 0,
                 "switching language during a hold changes the label without sending another command");
             door.StopInteract(Chef);
+            CheckGuestCageMap(messages, previous, Snapshot(Chef));
         }, opening);
+    }
+
+    private static void CheckGuestCageMap(CustomMessagingManager messages, byte[] previous, byte[] moved)
+    {
+        var cage = Game.RatCage;
+        var destination = cage.transform.position;
+        var site = cage.LocationVar.Value;
+        var map = MinimapCamera.instance;
+        int updates = map.Updates, notices = UiProbe.CageNotices;
+        void Check(int refreshes, int announcements, string reason) =>
+            Require(map.Updates == updates + refreshes && UiProbe.CageNotices == notices + announcements &&
+                UiProbe.LastCageSite == (int)cage.LocationVar.Value && messages.Sent.Count == 0, reason);
+
+        cage.LocationVar.Value = (Location)Decode<Frame>(previous).CageSite;
+        cage.transform.position = CageSpawn.Spots.Single(s => s.Location == cage.LocationVar.Value).transform.position;
+        messages.Inject(0, previous);
+        Check(1, 1, "the guest receives the first move with the cage already in place");
+
+        // On the next move, LocationVar and the host frame arrive before the network transform.
+        cage.LocationVar.Value = site;
+        messages.Inject(0, moved);
+        Check(2, 2, "a new site still requests a capture before the cage arrives");
+        messages.Inject(0, moved);
+        Check(2, 2, "a repeated frame leaves the pending minimap capture alone");
+        cage.transform.position = destination;
+        messages.Inject(0, moved);
+        Check(3, 2, "the late cage position refreshes the guest map without repeating the notice");
+        messages.Inject(0, moved);
+        Check(3, 2, "the settled cage needs no more refreshes");
+
+        Game.CurrentGameState.Value = GameState.InLobby;
+        Game.CurrentGameState.Value = GameState.InGame;
+        messages.Inject(0, moved);
+        Check(3, 2, "the previous round cannot refresh the guest map");
+        var rematch = (byte[])moved.Clone();
+        BitConverter.GetBytes(_epoch == 1 ? 2u : 1u).CopyTo(rematch, 0);
+        Game.RatCage = null;
+        messages.Inject(0, rematch);
+        Game.RatCage = cage;
+        Check(3, 2, "a new round waits for its own cage");
+        MinimapCamera.instance = null;
+        messages.Inject(0, rematch);
+        MinimapCamera.instance = map;
+        Check(3, 3, "a new round announces the same site even before the map camera is ready");
+        messages.Inject(0, rematch);
+        Check(4, 3, "the new round refreshes the same point once the camera is ready");
     }
 }
