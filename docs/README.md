@@ -13,13 +13,15 @@
 
 - [RatLabTheory](../RatLabTheory/README.md) 维护跨学科白皮书、纸上实验和试玩卡。判断一个设计想改善什么，用[项目原则](whitepaper.md)。查玩家今天能用的规则，用[对抗手册](design.md)。
 
-- 评职业或单招，用[四项评分](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度，按 v28 与 v25 r9 对照。[四个职业的对照局面](research/role-trials.md)区分 v27 联机可选的幽影鼠、枪手与单人练习版的放逐者、领班。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。估分未经同版真人整局校准，不能与单次预算互换。
+- 评职业或单招，用[四项评分](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。v31 估分保留 v28 与 v25 r9 对照。v39 的[三人对照](research/trial-preferences.md)和[离线记录页](research/trial-preferences.html)分开记实际结果与当事人偏好。[四个职业的对照局面](research/role-trials.md)保留 v27 试验背景。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。估分未经同版真人整局校准，不能与单次预算互换。
+
+- [四个新职业的纸面试验](research/role-candidates.md)用门童、掌柜、打包鼠和钳工鼠比较厨师反被堵、放人换单、真假货与开锁接力。四项均未实装。
 
 - 做房规、交互提示或 HUD，用[控件库](controls.md)找现成实现和自查方法。要知道能订阅什么、何时读当前值、换局后谁清理，看[事件与状态](events.md)。
 
 - [原版玩法核对清单](research/stock-coverage.md)整理模式、任务、交互、物品、场景、输入与合作 AI 的静态证据。隔离实测和待检验的变体见[餐厅研究](research/restaurant.md)与[离线交互图](research/restaurant-lab.html)。
 
-- [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)和[脚印分析](research/track-design.md)保留早期设计对照。v28 的[追猎者](design.md#追猎者)可分析一枚可见脚印，核对时机见[技能时序](ability-timing.md#持续时间里哪些值会变)。[放逐](research/banishment.md)仍未纳入联机包。
+- [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)、[脚印分析](research/track-design.md)和[放逐](research/banishment.md)保留早期设计对照。联机规则见[追猎者](design.md#追猎者)和[放逐者](design.md#放逐者)，核对时机见[技能时序](ability-timing.md#持续时间里哪些值会变)。
 
 - [职业与大房复盘](research/party-v25/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。[吧台尾酒](research/last-call.md)记录在原任务中增加另一种做法的代价和反例。独立三维几何的试验在[后续关卡研究](research/routes-v23.md#外部几何的下一步)中说明。
 

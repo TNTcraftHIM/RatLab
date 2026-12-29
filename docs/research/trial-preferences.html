@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Rat Lab · 一对试玩记录</title>
+<style>
+  * { box-sizing:border-box }
+  :root { --ink:#202e38; --teal:#09655c; --rule:#afbfbe }
+  body { margin:0; color:var(--ink); background:#edf1ef; font:16px/1.6 "Microsoft YaHei",sans-serif }
+  main,nav { width:min(100%,830px); margin:auto }
+  main { padding:32px 45px; background:white; margin-bottom:32px }
+  nav { display:flex; flex-wrap:wrap; gap:.6em; padding:20px 0 12px; align-items:center }
+  nav small { width:100% }
+  select,button { font:inherit; border-radius:5px; background:white; color:var(--ink); border:1px solid var(--rule); padding:5px 12px }
+  button { cursor:pointer }
+  button:last-of-type { color:white; background:var(--teal); border-color:var(--teal) }
+  label { margin-right:auto }
+  h1,h2,p { margin:0 }
+  h1 { font-size:1.65em; line-height:1.5; margin:.1em 0 .25em }
+  h2 { font-size:1.1em; margin:1em 0 .35em; border-top:1px solid var(--rule); padding-top:.5em }
+  header { border-top:4px solid var(--teal); padding-top:.6em }
+  header>strong, h2, .branch strong { color:var(--teal) }
+  .grid { display:grid; gap:.4em 1.3em; grid-template-columns:1fr 1fr }
+  .branch { border-left:3px solid var(--teal); padding-left:.75em }
+  .branch:last-child { border-color:#b06124 }
+  .branch:last-child strong { color:#974b14 }
+  .grid,.field { margin-top:.4em }
+  .field { display:flex; align-items:baseline; gap:.6em }
+  .field b { font-size:.91em; font-weight:500 }
+  .entry { flex:1; display:block; min-height:1.85em; min-width:3em; overflow-wrap:anywhere; white-space:pre-wrap; line-height:1.45; padding:.15em .25em; border-bottom:1px dotted #7a8d8b; background:#f6f9f8 }
+  .entry:focus { outline:2px solid var(--teal); background:white }
+  .small,footer { font-size:.88em; color:#455b60 }
+  .small { margin-top:.55em }
+  footer { margin-top:1em; border-top:1px solid var(--rule); padding-top:.45em }
+  @media screen and (max-width:830px) {
+    main,nav { padding:18px }
+    .grid { grid-template-columns:1fr; gap:1em }
+    .field { display:block }
+    h1 { font-size:1.4em }
+  }
+  @page { size:A4; margin:14mm 15mm }
+  @media print {
+    body { font-size:10.5pt; line-height:1.52; background:white }
+    main { width:100%; padding:0; margin:0 }
+    nav { display:none }
+    .entry { background:none; outline:none!important; min-height:2em }
+    .field,.branch { break-inside:avoid }
+    h2 { break-after:avoid }
+  }
+</style>
+<nav>
+  <label>选一幕　<select id="scenario" aria-label="试玩场面"></select></label>
+  <button type="button" id="save">保存文字</button>
+  <button type="button" id="print">打印或存为 PDF</button>
+  <small>点横线填写。各场面分开保留到关页或刷新。关闭前请保存当前记录。空表按 A4 原尺寸打印一页，长回答可续页。</small>
+</nav>
+<main id="record"></main>
+<noscript>这页需要浏览器启用 JavaScript 才能显示场面与填写内容。</noscript>
+<script>
+const scenes = [
+  {
+    name:"傀儡师", title:"把队友扶起来，还是先带走？",
+    start:"只勾傀儡师，技能鼠上限 1，开「鼠夹与受伤」。甲清醒空手，饱食度高于 5%，伪装就绪。乙刚昏迷，无人施救。两鼠在笼外空地，甲既能扶又能伪装时开始。固定厨师起点、管口和乙剩余昏迷时间。",
+    a:"甲原地按住使用键一秒，试着叫醒并治好乙。记下有无被打断。",
+    b:"甲先按 F 带走乙，自选何时放下。带走不唤醒、不治伤，醒来也可能还在跟随。",
+    end:"到第 10 秒，甲、乙谁清醒、在笼外、没被抱，能自己走？写代号或无人。",
+    check:"两边都允许厨师抢抓或堵出口。乙醒来、能自选方向各在第几秒？",
+    result:"能自己走的是谁", who:"甲 · 傀儡师", other:"乙 · 昏迷的队友",
+    change:"另换厨师离管口的距离，再看甲愿不愿意留下扶人。"
+  },
+  {
+    name:"笼内饥饿", title:"第二次送笼，还等得起换位吗？",
+    start:"只勾魔术师，技能鼠上限 1。甲是魔术师，乙在笼外可被换位。两局都从厨师本局第二次把甲送进笼时开始。对齐满条耗时、甲的余粮与剩余冷却、乙的位置和笼位。双方都可选救法。",
+    a:"关「笼内饥饿加速」，手记次数。甲可等换位，乙也可直接开锁。",
+    b:"开「笼内饥饿加速」。第二次送笼应为四倍，开门后留在笼内仍加速。",
+    end:"到第 10 秒，甲、乙谁清醒、在笼外、没被抱，能自己走？写代号或无人。",
+    check:"记入笼时的余粮、剩余冷却、倍率，技能就绪时的余粮，开门和出笼的时刻。",
+    result:"能自己走的是谁", who:"甲 · 被送笼的鼠", other:"乙 · 笼外队友",
+    change:"另换乙到门边的距离，再看甲会不会选择等人开门。"
+  },
+  {
+    name:"枪手邀战", title:"离开餐厅这趟，能多守一星吗？",
+    start:"预订牌在窝，甲叼戒指，乙能接手。厨师持空枪，附近没有可装的子弹。两鼠还没选路、枪手能邀战时开始。固定任务和站位。",
+    a:"厨师留守，自选抄近路堵窝或放枪抓鼠。甲乙照常配合。",
+    b:"枪手邀甲决斗。入场才让甲松口。乙可接货。未邀成或落败也记。",
+    end:"20 秒内任一主线扣星即失守。看满未扣，或厨师提前取胜且未扣，记守住。",
+    check:"乙何时接货，厨师何时回场、打了谁？",
+    result:"守住或失守", who:"厨师 · 枪手", other:"甲 · 拿戒指的鼠",
+    change:"另换乙到戒指的距离，看枪手何时会留下守窝。"
+  },
+  {
+    name:"枪手第二发", title:"第二发普通弹赶上了吗？",
+    start:"预订牌在窝，甲叼戒指，乙能接手。枪手能邀战时开始。两边都持空枪邀甲决斗，期间不另装弹。赢了都奖两发普通弹，以下是口头约定的用法。",
+    a:"枪手赢了，回场最多开一枪。输掉决斗或没邀成也照实记。",
+    b:"枪手赢了，回场可以开两枪。没等到第二枪，也要记这一趟。",
+    end:"20 秒内任一主线扣星即失守。看满未扣，或厨师提前取胜且未扣，记守住。",
+    check:"记回场、第一枪、第二枪和交货的先后。",
+    result:"守住或失守", who:"厨师 · 枪手", other:"甲 · 拿戒指的鼠",
+    change:"若两次决斗耗时或胜负不同，单凭守星差异还不能归功于第二发。"
+  }
+];
+const list = document.getElementById("scenario"), record = document.getElementById("record");
+const shared = "原版餐厅一厨两鼠，全员上报同版 Advanced。开职业对抗，关全员职业。";
+const gunSetup = "只勾枪手，技能鼠上限 0。开原版任务增强，关任务锁定。确认「偷走戒指和预订牌」已揭晓，开优先也未必抽中。";
+function field(name, prefix="") {
+  return '<div class="field"><b>'+name+'</b><span class="entry" contenteditable="plaintext-only" role="textbox" aria-label="'+prefix+name+'"></span></div>';
+}
+function branch(c, key) {
+  const id = key.toUpperCase();
+  return '<div class="branch"><p><strong>'+id+'　</strong>'+c[key]+'</p>'+
+    field(c.result,id+" ")+field("谁因什么改了招",id+" ")+field("关键时刻或中断",id+" ")+'</div>';
+}
+scenes.forEach((c,i)=>{
+  list.add(new Option(c.name,String(i)));
+  const page = document.createElement("article");
+  page.hidden = i!==0;
+  page.innerHTML =
+    '<header><strong>RAT LAB　/　v39　·　一对试玩</strong><h1>'+c.title+'</h1></header>'+
+    '<div class="grid"><div>'+field("日期、版本、配对号")+field("人员代号、职业、语音")+'</div><div>'+
+    field("主客机、地图与笼位")+field("其余房规、熟练度")+'</div></div>'+
+    '<h2>开局前先定好</h2><p>'+shared+(i<2?"鼠职仍随机发给玩家。":gunSetup)+c.start+'</p><p><b>'+c.end+'</b></p>'+
+    field("猜哪边会更好，看到什么就改口")+
+    '<h2>抛硬币定先后，照实际结果记</h2><p>'+c.check+'</p>'+
+    '<div class="grid">'+branch(c,"a")+branch(c,"b")+'</div>'+
+    field("实际先后、两边不同的条件")+
+    '<p class="small">没遇到起点记「无样本」。终局或中断前看不到结果记「未知」，另记已知经过。人员或起点变了就分开写。条件相同可反过来再试一对，另填一页。</p>'+
+    '<h2>先各自回答，再听别人怎么说</h2><p>下局还当刚才那个人，你更想玩哪边？填 A、B、两边一样愿意或两边都不愿意。没体验到或记不清，填未知。各留一句原因。</p>'+
+    field(c.who)+field(c.other)+field(i<2?"厨师":"乙 · 接手的队友")+
+    field("旁观者怎样复述")+field("下局有得选时，谁选了什么")+
+    field("哪一手改变了什么，谁还没法应对")+
+    '<footer>'+c.change+'　同一场里的重复尝试不能当成多场胜负。</footer>';
+  record.appendChild(page);
+});
+list.onchange=()=>Array.from(record.children).forEach((p,i)=>p.hidden=i!==list.selectedIndex);
+document.getElementById("print").onclick=()=>window.print();
+document.getElementById("save").onclick=()=>{
+  const page=record.children[list.selectedIndex];
+  const lines=Array.from(page.querySelectorAll("header>strong,h1,h2,p,.field,footer"))
+    .map(e=>e.matches(".field")?e.firstChild.textContent+"　"+(e.lastChild.innerText.trim()||"____"):e.innerText);
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/plain;charset=utf-8"}));
+  link.download="RatLab-v39-"+scenes[list.selectedIndex].name+".txt";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+</script>
+</html>
