@@ -9,6 +9,7 @@ namespace RatLab.Rooms;
 internal static class DiningScreen
 {
     private static GameObject _root;
+    private static NativeFloorPlan _map;
 
     // 房主在抽纸团和面包屑前调用。客机按同一局的布局编号就地搭建。
     internal static void Build(bool east)
@@ -53,8 +54,23 @@ internal static class DiningScreen
     private static void Add(Transform donor, Quaternion rotation, float x, float y, float width, float height, float depth) =>
         NativeRoomComposer.Panel(_root.transform, donor, rotation, new Vector3(x, y, 2.39f), new Vector3(width, height, depth));
 
+    internal static void Place()
+    {
+        _map ??= NativeFloorPlan.Draw(plan =>
+        {
+            var arch = _root.transform.Find("RatLab · Cube.240");
+            var span = new Bounds(arch.position, Vector3.zero);
+            foreach (var mesh in _root.GetComponentsInChildren<MeshRenderer>())
+                span.Encapsulate(mesh.bounds);
+            var half = Vector3.right * span.extents.x;
+            plan.Wall(span.center - half, span.center + half, arch.position, NativeFloorPlan.HoleWidth(arch), true);
+        });
+    }
+
     internal static void Clear()
     {
+        _map?.Clear();
+        _map = null;
         if (_root)
         {
             _root.SetActive(false);

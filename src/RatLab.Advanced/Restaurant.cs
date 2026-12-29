@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using HarmonyLib;
 using Koenigz.PerfectCulling;
-using RatLab.API;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -10,59 +9,8 @@ using Object = UnityEngine.Object;
 namespace RatLab.Advanced;
 
 /// <summary>房主只发送落点编号，所有人移动相同的原版任务根对象，按钮、文字和声音随之移动。</summary>
-[HarmonyPatch]
-internal static class Restaurant
+internal static partial class Restaurant
 {
-    private static readonly TextTable Copy = new(typeof(Restaurant), "tasks");
-
-    // 编号与 Seating 一致。27 号未通过复核，保留空位。
-    private static readonly (Location Room, float X, float Y, float Z, float Turn)[] Sites =
-    {
-        (Location.BackOffice, -11.855f, .454f, .330f, 0),
-        (Location.Kitchen, -1.50f, .003f, -10.50f, 0),
-        (Location.StorageRoom, -3.50f, .003f, -19.40f, 90),
-        (Location.Bar, 9.60f, .003f, -7.65f, 90),
-        (Location.MainRestaurant, 11.80f, .003f, 2.40f, 90),
-        (Location.Hearth, 6.85f, .003f, -3.65f, 0),
-        (Location.Kitchen, 1.20f, 1.3985f, -7.71f, 270),     // 砧板间的厨柜
-        (Location.Hearth, 2.887f, 1.7535f, -1.177f, 0),      // 壁炉台
-        (Location.BackOffice, -10.84f, .8415f, -6.51f, 0),   // 台灯旁矮柜
-        (Location.Bar, 2.80f, 1.395f, -6.63f, 90),           // 吧台背柜
-        (Location.Kitchen, -2.45f, .359f, -2.27f, 0),        // 中岛下层
-        (Location.MainRestaurant, 0, 1.146f, 7.225f, 180),   // 靠窗双人桌
-        (Location.Bar, 5.63f, .345f, -5.20f, 270),           // 出酒台下层
-        (Location.BackOffice, -6.785f, 1.104f, .850f, 246.69f),
-        (Location.MainRestaurant, -3.80f, 2.360f, 8.799f, 0), // 西侧书柜旁
-        (Location.StorageRoom, .949f, 2.311f, -14.350f, 180), // 东墙壁架
-        (Location.Entrance, 13.593f, 1.533f, 8.789f, 0),
-        (Location.StorageRoom, -4.949f, 1.747f, -14.099f, 0),
-        (Location.Kitchen, -5.249f, 1.457f, -5.553f, 0),      // 咖啡机、安眠药
-        (Location.Bar, 2.751f, 1.454f, -8.14f, 0),
-        (Location.Kitchen, -5.249f, 1.201f, -2.32f, 0),
-        (Location.None, 34.6015f, .0133f, -12.4396f, 0),
-        (Location.BackOffice, -11.79f, .857f, -6.615f, 0),
-        (Location.StorageRoom, -1.775f, .399f, -20.70f, 0),
-        (Location.BackOffice, -12.651f, .611f, 1.906f, 0),    // 电视、录像带
-        (Location.MainRestaurant, 10.43f, .611f, -9.896f, 180),
-        default,
-        (Location.None, 34.474f, .0954f, -12.5335f, 0),
-        (Location.StorageRoom, -1.775f, .414f, -20.70f, 90),
-        (Location.BackOffice, -7.835f, .795f, .55f, 90),
-        (Location.Bar, 4.060f, 2.6172f, -9.949f, 270),        // 跨房接线盒
-        (Location.MainRestaurant, -4.160f, 2.652f, 7.949f, 90),
-        (Location.Bar, 5.666f, .500f, -8.419f, 0),           // 保险箱
-        (Location.BackOffice, -12.39f, .164f, -6.355f, 90),
-        (Location.StorageRoom, -.65f, .164f, -22.38f, 90),
-        (Location.Bar, 2.798f, 2.223f, -7.952f, 0),         // 酒瓶
-        (Location.Kitchen, -.777f, 1.145f, -2.22f, 0),
-        (Location.MainRestaurant, 13.519f, 1.1335f, -6.67f, 0) // 长桌东缘，两把椅子之间
-    };
-    internal static readonly GameGoal[] Goals =
-    {
-        GameGoal.RingBell, GameGoal.PrankCall, GameGoal.StealRing, GameGoal.HackComputer,
-        GameGoal.TriggerAlarm, GameGoal.ChewCables, GameGoal.SleepingPill, GameGoal.PlayTape,
-        GameGoal.OpenSafe, GameGoal.PushBottle
-    };
     private static readonly List<(Transform Item, Pose Home)> Originals = new();
     private static readonly List<(PerfectCullingBakeGroup Group, Renderer Mesh)> Detached = new();
     private static (GameObject Item, Transform Box) _ring;
@@ -103,102 +51,6 @@ internal static class Restaurant
     // Move 叠加的是相对角度。原来随房间转过的机关先扣除那半圈，盒盖和插座才不会朝墙。
     internal static Quaternion Delta(int source, int target) =>
         Rotation(target) * Quaternion.Inverse(RestaurantMap.Turn(source));
-    internal static Location Room(int site) => Sites[site - 1].Room;
-
-    internal static string SiteName(int site) => site switch
-    {
-        22 or 28 => Copy["layout.nest"],
-        > 0 and not 11 and not 13 and not 27 when site <= Sites.Length => Room(site).TranslateEnum(),
-        _ => string.Empty
-    };
-
-    // 药片和录像带各有巡览站，但对应的是咖啡机和电视的同一个任务。
-    internal static int Station(GameGoal goal) => goal switch
-    {
-        GameGoal.PlayTape => 9,
-        GameGoal.OpenSafe => 11,
-        GameGoal.PushBottle => 12,
-        _ => System.Array.IndexOf(Goals, goal) + 1
-    };
-
-    private static int RevealedSite(GameGoal goal, bool includeCompleted = false)
-    {
-        int layout = Layout;
-        if (layout == 0 || goal == GameGoal.HackComputer)
-            return 0;
-        int index = Station(goal);
-        int site = index == 0 ? 0 : Seating.Site(layout, index);
-        var game = GameManager.instance;
-        if (site == 0 || !game || game.CurrentGameState.Value != GameState.InGame)
-            return 0;
-        if (game.GoalCompleted(goal))
-            return includeCompleted ? site : 0;
-        if (game.InTestModeVar.Value)
-            return site;
-
-        // 短清单正在遍历 GetCurrentGoals 返回的共享列表。GoalIsActive 会清空并重建该列表。
-        var chosen = game.ChosenGoals;
-        for (int i = 0, shown = 0; chosen != null && i < chosen.Count && shown < 2; i++)
-        {
-            var next = (GameGoal)chosen[i];
-            if (next == goal)
-                return site;
-            if (!game.GoalCompleted(next))
-                shown++;
-        }
-        return 0;
-    }
-
-    [HarmonyPostfix, HarmonyPatch(typeof(GoalExtensions), nameof(GoalExtensions.GetGoalLocation))]
-    private static void RoomHint(GameGoal goal, ref Location __result)
-    {
-        int site = RevealedSite(goal);
-        if (site > 0)
-            __result = Room(site);
-    }
-
-    // 只告诉玩家已揭晓任务的起始房间。拾取后不跟踪持有者，也不把线索追加到侦察标记上。
-    [HarmonyPostfix, HarmonyPatch(typeof(PlanElement), nameof(PlanElement.GetGoalText))]
-    private static void ClueHint(GameGoal goal, bool preferShort, bool addLocation, ref string __result)
-    {
-        // 这三条原版题名写死了厨房或吧台。跨房时只换题名，保留清单的地点格式和侦察标记。
-        if (goal is GameGoal.RingBell or GameGoal.OpenSafe or GameGoal.PushBottle)
-        {
-            int site = RevealedSite(goal, includeCompleted: true);
-            if (site > 0 && Room(site) != (goal == GameGoal.RingBell ? Location.Kitchen : Location.Bar))
-            {
-                string key = goal switch
-                {
-                    GameGoal.RingBell => "layout.bell",
-                    GameGoal.OpenSafe => "layout.safe",
-                    _ => "layout.bottle"
-                };
-                __result = __result.Replace(goal.TranslateEnum(), Copy[key]);
-            }
-        }
-        if (preferShort && !addLocation)
-            return;
-        string clue = ClueText(goal);
-        if (clue.Length != 0)
-            __result += " <size=70%>· " + clue + "</size>";
-        if (goal == GameGoal.OpenSafe && !preferShort)
-            SafeSum.Append(ref __result);
-    }
-
-    internal static string ClueText(GameGoal goal)
-    {
-        if (goal is not (GameGoal.SleepingPill or GameGoal.PlayTape or GameGoal.OpenSafe))
-            return string.Empty;
-        int site = RevealedSite(goal);
-        if (site == 0)
-            return string.Empty;
-        return goal switch
-        {
-            GameGoal.SleepingPill => Copy.Format("layout.pill", SiteName(Seating.Site(_layout, 8))),
-            GameGoal.PlayTape => Copy.Format("layout.tape", SiteName(Seating.Site(_layout, 10))),
-            _ => Copy.Format("layout.note", SafeStations.ClueRoom(site).TranslateEnum())
-        };
-    }
 
     public static void Apply(int layout)
     {

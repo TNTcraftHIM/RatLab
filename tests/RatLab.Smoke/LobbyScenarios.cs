@@ -98,6 +98,7 @@ internal static partial class Scenarios
         {
             var slots = (ConfigEntry<int>)_advanced.Config.Items[("Match", "SkillSlots")];
             slots.Value = 5;
+            MatchOption("RandomPhone").Value = false;
             MatchOption("ExpandedGoals").Value = false;
             MatchOption("GoalPriority").Value = true;
             MatchOption("GoalOvens").Value = false;
@@ -119,6 +120,7 @@ internal static partial class Scenarios
                 "the published rules fit the lobby budget with all skill values and translation tags, even without Config");
             foreach (var p in Presets)
                 p.Entry.Value = p.Initial;
+            MatchOption("RandomPhone").Value = true;
             MatchOption("ExpandedGoals").Value = true;
             MatchOption("GoalPriority").Value = false;
             MatchOption("GoalOvens").Value = true;
@@ -308,6 +310,9 @@ internal static partial class Scenarios
                         "the Shepherd page shows the host's swap window and mole feeding threshold");
                 if (key == nameof(ChefStyle.Listen))
                 {
+                    Require(UiProbe.Steps[text["skill.warning"]] == 6 && UiProbe.Scales[text["skill.warning"]] == 10 &&
+                        Skill(nameof(Tuning.WarningTenths)).Value == 5 && UiProbe.Notes.Contains(text.Format("chef.listen", 1.6f)),
+                        "the guest sees the host's 0.6-second warning and 1.6-second scan without overwriting the local default");
                     OpenPage(text["page.listen-follow"]);
                     Details("page.listen-follow");
                     BackToPage(title);
@@ -392,6 +397,8 @@ internal static partial class Scenarios
                 "switching languages on the same snapshot keeps the active page, preview and cap");
             BackToPage("职业与任务");
             OpenFeature("原版任务增强");
+            Require(!UiProbe.Toggles["随机电话号码"] && !Draw("随机电话号码") && MatchOption("RandomPhone").Value,
+                "the host can disable random dialing without changing the guest's local preset");
             Require(!UiProbe.Toggles["扩展任务池"] && !Draw("扩展任务池") && MatchOption("ExpandedGoals").Value,
                 "guest sees the host's disabled master without changing local settings");
             OpenFeature("扩展任务池");
@@ -417,7 +424,8 @@ internal static partial class Scenarios
             BackToPage("原版任务增强");
             messages.Inject(0, ForGuest(tasksOnly), TestProtocol.Lobby);
             Draw();
-            Require(UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
+            Require(UiProbe.Toggles["随机电话号码"] && UiProbe.Notes.Contains(copy["map.random-phone"]) &&
+                UiProbe.Notes.Contains(copy["tasks.solo"]) && !UiProbe.Notes.Contains(copy["tasks.off"]) &&
                 !UiProbe.Toggles.ContainsKey("鼠夹与受伤"), "a task-only host exposes the version requirement on the task page");
             Require(!UiProbe.Buttons.Contains("任务内容") && !Draw("任务内容") && UiProbe.Toggles["任务锁定"] &&
                 !Draw("任务锁定") && !Draw("恢复本页默认") && !MatchOption("GoalLock").Value && !tasks.Value,

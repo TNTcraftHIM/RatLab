@@ -118,7 +118,7 @@
               <p><b>Trickster</b>　With empty hands on open ground, press F or D-pad right. Six decoys run and jump with you. Each pair turns in opposite directions. A blocked decoy disappears on its own. The decoys and your sprint boost each last 3 seconds by default. Sprint with empty hands for 35% more acceleration at the usual stamina cost.</p>
               <p><b>Scout</b>　Vigilance lights up the edge of your screen facing the chef when they can see you. It shows direction only and uses no scan time. It stays dark if the chef looks away, loses sight of you or turns fully invisible. Press F or D-pad right to scan through walls or see an invisible chef.</p>
               <p><b>Hunter</b>　With empty hands, press Left Shift or RT to hunt for 20 seconds. Approach a visible footprint and press Use (E or X) when prompted. Normal interactions take priority. Misses are free. Pick one rat per hunt. Only you see that rat’s position immediately and again after 3 and 6 seconds. Each marker stays in place for up to 1.5 seconds. All marks end with the hunt.</p>
-              <p><b>Echo</b>　With empty hands, press Left Shift or RT. Rats can move during the 1.8-second warning. Over the next 1.5 seconds, the first time each rat moves on the ground, you see a fixed marker. Stopping afterwards won’t undo it. If you heard a rat, you have 6 seconds after listening ends to strike again. After a 0.4-second warning, only rats you heard that can still be detected are rooted for 0.6 seconds. The second strike adds 5 seconds to the cooldown.</p>
+              <p><b>Echo</b>　With empty hands, press Left Shift or RT. Rats can move during the 0.5-second warning. Over the next 1.5 seconds, the first time each rat moves on the ground, you see a fixed marker. Stopping afterwards won’t undo it. If you heard a rat, you have 6 seconds after listening ends to strike again. After a 0.4-second warning, only rats you heard that can still be detected are rooted for 0.6 seconds. The second strike adds 5 seconds to the cooldown.</p>
             </details>
             <p>标题画面点「房间规则」。开局前在大厅按 <b>F8</b> 或对准「模组设置」墙贴按使用键（默认 <b>E</b>）。房主可以修改，其他同版玩家只能查看。只读页优先使用自己的游戏语言，缺少对应插件时显示房主的原文。开局后规则锁定。普通对抗固定 1 名厨师。</p>
             <p><b>房间与救援</b>　「总人数」包含房主，默认 16，可调至 2–32 人，不能低于已连接人数或 Steam 大厅人数。对抗模式下还可开启「逆风开笼」和「数独开笼」，两项默认关闭。</p>
@@ -128,7 +128,7 @@
             <p><b>职业对抗</b>　这里调「全员职业」「技能鼠上限」「鼠夹与受伤」和「毒饵警报」。名额默认 3，可调 0–__SLOTS__。全员职业开启时隐藏上限，关闭后恢复原值。点「老鼠职业」或「厨师流派」里的名字看详情，右侧开关管抽签。大厅至少 2 人时，房主可在职业对抗和老鼠职业两页看名额预告。选短局后，这里会提示本局暂停职业和任务增强。</p>
             <p><b>鼠夹与受伤</b>　默认开。厨师抱鼠时也能按放置键复位空夹。老鼠眩晕后会受伤，队友能在叫醒时一并治好。关闭后鼠夹和救醒都按原版处理。</p>
             <p><b>毒饵警报</b>　默认关。老鼠首次拿起一份毒饵时，只有厨师听到警报、看到拿取处的固定标记。每份只报一次。</p>
-            <p><label for="settingQuery"><b>查设置路径</b>　共 109 条房规。输入设置名、职业或配置键</label></p>
+            <p><label for="settingQuery"><b>查设置路径</b>　共 110 条房规。输入设置名、职业或配置键</label></p>
             <input id="settingQuery" type="search" placeholder="例如  报警前等待、格斗家、FighterTugs" />
             <output id="settingPaths" for="settingQuery" class="fine"></output>
             <dl class="settings">
@@ -146,10 +146,11 @@
               </div>
               <div>
                 <dt>原版任务增强</dt>
-                <dd>开启后默认随机任务点和复活法阵，启用扩展任务池。点「随机任务点」或「扩展任务池」的名字可逐项选，右侧开关控制整组，关闭后保留选择。「鼠夹与受伤」由「职业对抗」单独控制。</dd>
+                <dd>开启后默认勾选随机任务点、随机复活法阵、随机电话号码和扩展任务池。点「随机任务点」或「扩展任务池」的名字可逐项选，右侧开关控制整组，关闭后保留选择。「鼠夹与受伤」由「职业对抗」单独控制。</dd>
               </div>
             </dl>
             <p><b>随机任务点</b>　可分别选择「警报器和接线盒」「咖啡机、电视和酒瓶」「保险箱和密码纸」。F8 显示基础摆位数。全开共 384 套，酒瓶在吧台、厨房、餐厅长桌各 128 套。长桌横摆时只在吧台和厨房放酒瓶，全开共 256 套。固定设备时，酒瓶留在吧台，保险箱和密码纸也固定，原选择保留。三组都关仍有 8 套桌面摆位。关闭「随机任务点」后，任务点随所在房间移动。</p>
+            <p><b>随机电话号码</b>　房主在「职业与任务 → 原版任务增强」单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。抽到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。关闭「随机任务点」仍可换号，关闭「随机电话号码」仍可换位置。房主端未能更新便签时，本局沿用原版号码。</p>
             <p><b>扩展任务池</b>　默认选中 3/3 项。抽到「偷走戒指和预订牌」时，把两件都带回鼠窝。两件同时在窝里才算完成。抽到「两台微波炉同时运转」时，关好厨房和储藏室的炉门，趁第一台还在转时启动另一台。抽到「堵住男女厕马桶」时，往男厕和女厕的马桶各丢 4 团纸，共 8 团。</p>
             <p>全员上报同版 Advanced 后，已开启且符合条件的扩展任务和原版主线一起抽取。可能一项也没抽到。三项都关只抽原版。任务总数和初始星数不变，已抽中的录像带、安眠药和保险箱任务保留。</p>
             <p><b>扩展任务优先</b>　默认关。在「扩展任务池」开启后，若开局前两项都没抽到扩展任务，且有可替换的主线，系统会从勾选且可用的扩展任务中随机补上一项。前两项已有扩展任务时，保留原抽签结果。这个开关不计入已选项数。</p>
@@ -159,15 +160,18 @@
               <p>选餐厅、真人单厨对抗，房主按 F8 →「地图与房间 → 对局类型」。三选一，默认「原版餐厅」。扩建、重排、桌间隔断和短局都需全员安装同版地图扩展。人数含厨师。</p>
               <p><b>原版餐厅</b>　扩建、重排和桌间隔断支持 2–16 人，普通或节日主题。职业和任务数按房主设置。启用职业或任务增强时，全员还需上报同版 Advanced。</p>
               <p><b>原版餐厅 → 原版地图增强</b>　默认关闭。六种扩建都在办公室和储藏室之间加一间房，鼠和厨师都能穿过。随机只抽备货间、值班室、分拣间、转向备货间、转向值班室。传菜间需手选，鼠可钻东墙的洞进厨房，厨师从办公室或储藏室包抄。</p>
+              <p><b>扩建后按 Tab 认房间。</b> 加值班室或转向值班室时，原房标为「原办公室」。加备货间、转向备货间、分拣间或传菜间时，原房标为「原储藏室」。转向房在图上仍叫「值班室」或「备货间」。</p>
               <p><b>四种整厅重排</b>　在「原版餐厅 → 原版地图增强」里选。「办公室与仓库对调」让两间房互换位置，家具和任务点随房间移动。「前厅长桌横摆」让长桌横过来，双人桌斜排，能从两侧绕行。「长桌横摆与后场对调」同时改变前厅和后场。10「长桌居中」让长桌移到前厅中央，原位摆两张小桌，办公室和仓库对调。11「随机整厅重排」从 7～10 等概率抽一张。原来的「随机」仍只抽前五个扩建房型。重排时隐藏并停用桌间隔断，保留开洞设置。</p>
               <p><b>原版餐厅 → 桌间隔断</b>　默认「保留原布局」。隔断可单开，也能叠加任一种扩建。可指定「靠厨房开洞」或「靠窗开洞」，选「随机」则从两种洞口中抽一种。老鼠钻洞，厨师从两侧绕行。靠窗的洞在圆桌后方。</p>
               <p>扩建只加通路，服务铃不会跟着搬。隔断也不改变任务和服务铃。想让铃换位置，请开启「原版任务增强 → 随机任务点」。</p>
-              <p><b>短局</b>　2–4 人可直接选挑战。两种挑战都固定两项任务，「职业对抗」和「原版任务增强」仅在本局自动暂停。切回原版餐厅，沿用房主的职业和任务设置。</p>
-              <p><b>自定义地图挑战</b>　按任务书分区找服务铃和水槽，连续敲铃和水槽溢水两项任务先后不限。「拼房地图」默认随机生成八间房，也可选三张内置图或房主自带图。</p>
+              <p><b>短局</b>　2–4 人可直接选挑战。两种挑战都固定两项任务。「职业对抗」和「原版任务增强」仅在本局自动暂停。老鼠按住 Tab 查看任务书和本局平面图。墙线留白是门，两个朝内的尖角表示鼠洞。图上标出鼠笼，找机关看任务书的地点提示。切回原版餐厅，沿用房主的职业和任务设置。</p>
+              <p><b>自定义地图挑战</b>　地图按 A～H 分区。对照任务书上的区名找服务铃和水槽，完成「连续敲响服务铃」和「让水槽溢水」，先后不限。「拼房地图」默认随机生成八间房，也可选三张内置图或房主自带图。</p>
               <p>「码头」的服务铃在东北角，水槽靠南。「双闸回廊」的铃和水槽在同一列，厨师可以从鼠笼旁包抄。「折返廊」从鼠窝往东走一格，向东和向南各有一个鼠洞。</p>
               <p><b>房主自带图</b>　房主将手绘图导出为 UTF-8 格式的 <code>Practice.room</code>（最多 1024 字节），放到游戏目录下的 <code>__HOST_MAP__</code>。在「自定义地图挑战 → 拼房地图」选「房主自带图」。每局开局时读取并共享一次，客机无需复制地图。想换图，在下局开始前替换房主的文件。</p>
-              <p><b>原房重组挑战</b>　选普通或节日主题。连续敲响服务铃，等计时器出现指定数字时按警报器。「房间布局」可指定或随机。随机只抽 A–E，F 需手选。</p>
+              <p><b>原房重组挑战</b>　选普通或节日主题。连续敲响服务铃，计时器出现指定数字时按警报器。「房间布局」可指定或随机。随机只抽 A–E，F 需手选。</p>
               <p>A 交错厨房、B 并排厨房、C 双厨换向、D 交错库房、E 双环厨房、F 鼠道厨房。双环厨房的中门双方都能走，鼠道厨房中间的洞只有老鼠能过。</p>
+              <p><b>双厨房布局</b>　A、B、C、E、F 的地图标出「东厨」和「西厨」。服务铃在办公室茶几或备货间货架。A、E、F 的警报器在东厨东墙，B、C 在东厨南墙。</p>
+              <p><b>D 交错库房</b>　图上有西北办公室、东南办公室、东北备货间和西南备货间。服务铃在东南办公室茶几或东北备货间货架，警报器在西南备货间南墙。</p>
               <p>房主自带图缺失或无效、人数不符、开局前地图未就绪时，改用原版餐厅，职业和任务仍按房主设置。已确认地图后建图失败，会请求全房返回大厅。</p>
               <p><b>地图配置</b>　沿用 <code>ratlab.rooms.cfg</code> 中的 <code>[Match]</code> 编号。<code>Mode</code> 为 0 时关闭原版地图增强，1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战。从挑战切回原版餐厅，扩建和重排关闭，保留旧房间编号，隔断沿用原设置。</p>
               <p><code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞。只在 <code>Mode</code> 为 0 或 1 且未选重排时生效。想只加隔断，可将 <code>Mode</code> 设为 0、<code>Screen</code> 设为 1、2 或 3。</p>
@@ -180,7 +184,7 @@
               <summary>核对房主配置键、默认值和范围</summary>
               <p>房主在开局前修改，开局时锁定。<code>ratlab.advanced.cfg</code> 中的 <code>[Match]</code>、<code>[Rats]</code> 等为分组。开关的默认值以下方说明为准。</p>
               <p><code>[Match]</code>　<code>Enabled</code> 职业对抗和 <code>Tasks</code> 原版任务增强新装默认关。<code>SkillSlots</code> 名额 3（0–__SLOTS__），<code>FillRoles</code> 全员职业默认关。<code>[Rats] Wisp</code> 幽影鼠、<code>[Chef] Gunslinger</code> 枪手、<code>[Chef] Exile</code> 放逐者、<code>[Rats] Fighter</code> 和 <code>[Chef] Hunter</code> 默认开。</p>
-              <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认开，<code>PoisonAlarm</code> 毒饵警报默认关。原版任务增强中的 <code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
+              <p><code>[Match]</code>　职业对抗中的 <code>Traps</code> 鼠夹与受伤默认开，<code>PoisonAlarm</code> 毒饵警报默认关。原版任务增强中的 <code>ShuffleGoals</code> 随机任务点、<code>ShuffleRitual</code> 随机复活法阵、<code>RandomPhone</code> 随机电话号码、<code>ExpandedGoals</code> 扩展任务池默认开。<code>GoalLock</code> 任务锁定默认关，<code>GoalLockSeconds</code> 30 秒（1–60）。</p>
               <p><code>[Match]</code>　随机任务点的墙面、设备、保险箱分别用 <code>ShuffleWalls</code>、<code>ShuffleEquipment</code>、<code>ShuffleSafe</code>。扩展任务池的双炉、双厕、偷走戒指和预订牌分别用 <code>GoalOvens</code>、<code>GoalToilets</code>、<code>GoalHeist</code>。这六项默认开启。扩展任务优先用 <code>GoalPriority</code>，默认关闭。</p>
               <p><code>[Skills]</code>　欺诈师的 <code>SixDecoyTenths</code> 是分身时长，默认填 30（5–100，单位 0.1 秒）。<code>SixDecoyBoostSeconds</code> 是冲刺加速时长，默认填 3（1–10，单位秒）。升级时两项分别沿用旧配置中偏离旧默认值的设置。</p>
               <p><code>[Skills]</code>　<code>Scarecrow</code> 机器厨师持续 10 秒（1–20）。<code>FighterTugs</code> 格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）。<code>HuntSeconds</code> 追猎时长 20 秒（2–20），<code>HuntSpeed</code> 循迹加速 25%（5–60），<code>HuntPressure</code> 每只笼鼠加耗 15%（0–20）。加耗设为 0 仍可循迹，仍随关押数延长足迹时间、增加循迹加速。</p>
@@ -188,7 +192,7 @@
               <p><b>枪手与放逐者</b>　枪手的决斗默认 10 秒（5–30）、3 发（1–6），失手眩晕 3 秒（0.5–10）。放逐者的挑战默认 30 秒（25–60），每次失误扣 20 个百分点饱食度（0–33）。</p>
               <p><b>幽影鼠</b>　普通站定时可见度默认 10%（0–60），速度达到 1.5 米/秒（0.5–4）时完全显形。</p>
               <p><b>牧羊人与内鬼鼠</b>　报点命中后换位窗口默认 3 秒（1–10），沿标记前进加速 25%（0–80）。内鬼吃完食物后，每 10 个百分点饱食度（1–50）缩短 1 秒报点冷却。</p>
-              <p><b>回声者</b>　监听默认 1.5 秒（0.5–4）。首声命中后有 6 秒（1–15）可追加。第二声预警 0.4 秒（0.2–2），定身 0.6 秒（0.1–3），本轮冷却延长 5 秒（0–30）。</p>
+              <p><b>回声者</b>　首声预警默认 0.5 秒（0.3–3），监听默认 1.5 秒（0.5–4）。首声命中后有 6 秒（1–15）可追加。第二声预警 0.4 秒（0.2–2），定身 0.6 秒（0.1–3），本轮冷却延长 5 秒（0–30）。</p>
               <p><b>追猎者与守望者</b>　脚印分析默认每隔 3 秒（1–5）报点，每个标记显示 1.5 秒（0.5–3）。机器厨师巡逻速度默认 1.6 米/秒（0.5–3），追鼠速度默认 2.8 米/秒（1–5）。</p>
               <p id="tugEstimate">格斗家离线试算　<label>挣脱所需按键 <input id="fighterTugs" type="number" min="2" max="30" step="2" value="10" required /> 次</label>　<output id="tugResult" for="fighterTugs" aria-live="polite"></output></p>
               <p><code>[Match]</code>　「厨师流派 → 守望者」<code>WatchTenths</code> 报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20），单位为 0.1 秒。</p>
@@ -196,11 +200,11 @@
             </details>
             <p class="fine">「应用本版平衡」只重置 8 项，包括滑翔耗体和下降速度、离体储备和冷却及回充、敲锅预警和标记时长、机器厨师持续时间。其中任一项偏离默认值时才显示按钮。以下按默认参数说明，实际以本局为准。</p>
             <p><b>牧羊人</b>　抱住清醒鼠，另有笼外自由鼠时，按左 Shift 或手柄 RT 放走并策反。视野内无遮挡的内鬼常有描边。报点命中后可隔墙看见内鬼 3 秒，其间空手按左 Shift 或 RT 与内鬼换位一次。换位成功后，内鬼叼着的东西留在原地。空手朝固定报点前进可加速 25%。内鬼死亡且尚未复活时可换人。旧内鬼先复活就保留身份。换人后旧内鬼复活为普通鼠，新人继承报点剩余冷却。</p>
-            <p><b>回声者 · 敲锅听声</b>　首声预警 1.8 秒，鼠可以走。随后监听 1.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声只定住先前听见且仍能探测的鼠，停步躲不开。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
+            <p><b>回声者 · 敲锅听声</b>　首声预警 0.5 秒，鼠要趁这段时间停稳。随后监听 1.5 秒，每只自由鼠首次在地面移动就被标记，再停步也算命中。首声有命中时，监听结束后 6 秒内可空手再敲一次。第二声只定住先前听见且仍能探测的鼠，停步躲不开。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。</p>
             <p><b>守望者 · 巡逻与折返</b>　房主在「厨师流派 → 守望者」调整「报警前等待」，默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒。这项设置独立于折返读条，后者默认 0.8 秒。空手按左 Shift 或 RT 派机器厨师巡逻追鼠，不能抓鼠。默认持续 10 秒，拿物或抱鼠时仍在。两边都有脚步声和近身音乐。侦察只认真人。机器厨师沿自己的朝向观察前方 10 米，沿用原版垂直视角 75° 和 16∶9 画幅。每次只向守望者报一次机器厨师的位置。空手再按主技能，折返到它停步的位置。</p>
             <p><b>冷却</b>　隐行者完全显形后冷却 8 秒。回声者、守望者、追猎者、枪手、放逐者和内鬼鼠报点按开局鼠数计算基础冷却，7 只及以下为 30 秒，8–11 只为 26 秒，12 只及以上为 22 秒。枪手从成功入场起算。内鬼吃完食物后，每 10% 饱食度缩短 1 秒报点冷却，满腹也算，不预存。屏息和搬笼各自计时。</p>
             <p><b>鼠队</b>　所有鼠都能做任务、开笼。主动技能按 F 或手柄方向键右。飞鼠空手朝墙走攀爬，按一次跳跃蹬开，下落时按住跳跃滑翔。平视起飞沿用普通滑翔。低头俯冲，抬头或后拉升高。速度太低会失速，低头俯冲恢复，松开跳跃收翼。</p>
-            <p><b>幽影鼠 · 静止藏身</b>　落地站定按住左 Shift 或 RT，耗体力渐隐至 0%，松开或体力耗尽后恢复。你走得越慢，身影越淡。所有视角都能看到鼠身和帽子变淡，包括队友。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。从 10% 到完全显形需 0.15 秒，反向需 0.4 秒。开笼和治疗随进度显形，其他长按交互开始读条就完全显形，取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，但叼着的物品一直可见。厨师仍能听见脚步，也能抓住你。</p>
+            <p><b>幽影鼠 · 静止藏身</b>　落地站定按住左 Shift 或 RT，耗体力渐隐至 0%，松开或体力耗尽后恢复。你走得越慢，身影越淡。所有视角都能看到鼠身和帽子变淡，包括队友。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。从 10% 到完全显形需 0.15 秒，反向需 0.4 秒。开笼和治疗随进度显形，叫醒队友也一样。进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%。如果本来就更显眼，救人不会让你变淡。其他长按交互开始读条就完全显形，取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，但叼着的物品一直可见。厨师仍能听见脚步，也能抓住你。</p>
             <p><b>笼内只可用通灵师和魔术师的技能。</b>百变鼠按当前技能判定。入笼会中断侦察和滑翔。职业、个人冷却和剩余储备保留。笼中鼠不会被敲锅标记。</p>
             <p class="fine">独立练习房按 H 选课，R 重练。9 类共 61 项。「整张餐厅」可选四张图，按 V 换角色。选「新玩法 → 随机放逐」，按 R 重抽。联机时由放逐者发起挑战。各课按键见下方卡片。距离均为游戏单位。</p>
             <p class="fine"><b>预订牌</b>　QoL 修正了旧持有关系可能与当前状态不一致的问题。实际卡死的原因尚未确认。</p>

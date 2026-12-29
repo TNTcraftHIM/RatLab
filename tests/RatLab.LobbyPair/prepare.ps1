@@ -65,7 +65,7 @@ foreach ($role in 'host','one') {
     $seats = if ($isHost) { 12 } else { 9 }
     $cfg = "$dest/$role/BepInEx/config"
     Set-Content -LiteralPath "$cfg/ratlab.advanced.cfg" -Encoding ascii -Value @(
-        '[Match]',"Enabled = $isHost","Tasks = $isHost","Traps = $(!$isHost)",
+        '[Match]',"Enabled = $isHost","Tasks = $isHost","RandomPhone = $isHost","Traps = $(!$isHost)",
         "PoisonAlarm = $(!$isHost)","GoalPriority = $(!$isHost)","GoalOvens = $isHost","GoalToilets = $isHost","GoalHeist = $isHost",
         # Old presets must survive a save without registering any of these controls.
         'GoalDoors = true','GoalCandles = true','GoalPour = true','GoalSinks = true',

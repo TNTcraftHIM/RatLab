@@ -5,6 +5,7 @@ SkillSlots = 0
 Traps = true
 ShuffleGoals = false
 ShuffleRitual = false
+RandomPhone = false
 
 [Chef]
 Cloak = false

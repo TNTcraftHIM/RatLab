@@ -137,6 +137,7 @@ public sealed partial class TrioProbe
                 var data = TaskRuleRows();
                 return !data.Any(row => retired.Any(name => row.StartsWith("B\t" + name + "\t", StringComparison.Ordinal))) &&
                     data.Contains("F\tratlab.advanced/host.tasks/host.expanded-goals\t扩展任务池\t1") &&
+                    data.Contains("B\t随机电话号码\t0") &&
                     data.Contains($"B\t扩展任务优先\t{(PriorityOpening ? 1 : 0)}") &&
                     data.Contains("B\t任务锁定\t1") && data.Contains("N\t任务锁定（秒）\t3\t1") &&
                     titles.Select((name, i) => data.Contains($"B\t{name}\t{((mask & bits[i]) != 0 ? 1 : 0)}")).All(ok => ok);

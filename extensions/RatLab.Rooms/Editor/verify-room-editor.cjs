@@ -220,7 +220,7 @@ const examplesToCheck = [
   ["SplitDining","分席厅",3,"C2-D2",6,8]
 ];
 assert.match(html,/BepInEx\/config\/RatLab\/Layouts\/Practice\.room/);
-assert.match(html,/ratlab\.rooms\.7\.0\.0\.31/);
+assert.match(html,/ratlab\.rooms\.7\.0\.0\.32/);
 assert.match(html,/扩建与拼房 → 自制地图/);
 for (const term of ["职业与任务","职业对抗","原版任务增强","地图与房间","对局类型","自定义地图挑战","拼房地图","房主自带图"])
   assert.ok(html.includes(term),"房主带图说明缺少菜单项 "+term);

@@ -5,6 +5,11 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
+    // Independent checkpoints for sqrt(1/2), sqrt(3/4) and 125 ms of the default fade.
+    private const float WispHalfRescueOpacity = .70710678f;
+    private const float WispThreeQuarterRescueOpacity = .8660254f;
+    private const float WispFadeStep = 2.25f * .125f;
+
     private static void CheckWisp()
     {
         EnterLobby(Time.time + 1);
@@ -148,33 +153,36 @@ internal static partial class Scenarios
         door.StopInteract(Fighter);
         door.StartInteract(Runner);
         door.LateUpdate();
-        Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && door.FillAmountVar.Value is > 0 and < .1f &&
+        float firstFill = Time.deltaTime / door.InteractionTime;
+        Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && Almost(door.FillAmountVar.Value, firstFill) &&
             Runner.PossibleInteractables.Count == 0, "the chef receives the opener and progress without the owner's candidates");
-        Check(.1f, "opening progress below the stationary opacity cannot make the Wisp fainter");
-        door.Advance(door.InteractionTime * .625f - Time.deltaTime);
-        Check(.625f, "the native cage progress raises opacity immediately within the same frame");
+        Check(System.Math.Max(.1f, (float)System.Math.Sqrt(firstFill)), "the first cage tick applies the rescue floor");
+        door.Advance(door.InteractionTime * .25f - Time.deltaTime);
+        Check(.5f, "a quarter-open cage reveals half the Wisp immediately within the same frame");
+        door.Advance(door.InteractionTime * .25f);
+        Check(WispHalfRescueOpacity, "a half-open cage reveals about 71 percent of the Wisp");
         Tick(Time.time + .125f);
-        Check(.625f, "an unchanged rescue bar remains the visibility floor");
+        Check(WispHalfRescueOpacity, "an unchanged rescue bar retains its square-root visibility floor");
         door.StopInteract(Runner);
         Require(!door.IsTimingVar.Value && door.InteractingPlayer == Runner && !door.IsOpenVar.Value && door.opens == opens,
             "cancellation leaves the last opener reference without completing the interaction");
-        Check(.625f, "cancelling the hold keeps the last displayed opacity in that frame");
+        Check(WispHalfRescueOpacity, "cancelling the hold keeps the last displayed opacity in that frame");
         Tick(Time.time + .125f);
-        Check(.34375f, "the inactive opener reference and retained fill cannot prolong the reveal");
+        Check(WispHalfRescueOpacity - WispFadeStep, "the inactive opener reference and retained fill cannot prolong the reveal");
         door.StartInteract(Runner);
         door.LateUpdate();
-        Check(.34375f, "restarting the hold clears old progress without restarting the fade");
+        Check(WispHalfRescueOpacity - WispFadeStep, "restarting the hold clears old progress without restarting the fade");
         Runner.SyncedVelocity.Value = new Vector3(.75f);
-        door.Advance(door.InteractionTime * .375f - Time.deltaTime);
+        door.Advance(door.InteractionTime * .25f - Time.deltaTime);
         Tick(Time.time + .125f);
-        Check(.55f, "movement remains visible above partial rescue progress");
+        Check(.55f, "55 percent movement visibility exceeds the 50 percent floor at quarter progress");
         door.Advance(door.InteractionTime * .5f);
-        Check(.875f, "progress can overtake movement during the same hold");
+        Check(WispThreeQuarterRescueOpacity, "three-quarter progress overtakes movement during the same hold");
         door.Advance(door.InteractionTime);
         Require(door.IsOpenVar.Value && door.opens == opens + 1 && !door.IsTimingVar.Value,
             "completing the native hold opens the cage once");
         Tick(Time.time + .125f);
-        Check(.59375f, "completion starts fading from the last visible progress");
+        Check(WispThreeQuarterRescueOpacity - WispFadeStep, "completion starts fading from the last displayed opacity");
         Tick(Time.time + .125f);
         Check(.55f, "the fade stops at the current movement opacity");
         door.IsOpenVar.Value = wasOpen;
@@ -189,7 +197,7 @@ internal static partial class Scenarios
         help.LateUpdate();
         help.Advance(help.InteractionTime * .5f - Time.deltaTime);
         Require(help.IsTimingVar.Value && help.InteractingPlayer == Runner, "the Wisp starts waking a teammate");
-        Check(.5f, "a half-finished wake reveals half the helper");
+        Check(WispHalfRescueOpacity, "waking a teammate uses the same half-progress reveal as opening a cage");
         help.Advance(help.InteractionTime);
         Require(!help.IsTimingVar.Value && help.Revives == 1 && !Fighter.IsStunnedOrDead(),
             "the Wisp's appearance does not interfere with the revive");
@@ -203,7 +211,7 @@ internal static partial class Scenarios
         help.StartInteract(Runner);
         help.LateUpdate();
         help.Advance(help.InteractionTime * .75f - Time.deltaTime);
-        Check(.75f, "treating an awake teammate uses the same native progress as waking one");
+        Check(WispThreeQuarterRescueOpacity, "treating an awake teammate uses the square root of native progress");
         help.Advance(help.InteractionTime);
         Require(!help.IsTimingVar.Value && help.Revives == 1 && !help.CanBeInteractedBy(Runner),
             "treatment finishes without an extra native wake");
@@ -245,19 +253,19 @@ internal static partial class Scenarios
         Runner.InFirstPersonVar.Value = true;
         door.StartInteract(Runner);
         door.LateUpdate();
-        door.Advance(door.InteractionTime * .625f - Time.deltaTime);
+        door.Advance(door.InteractionTime * .5f - Time.deltaTime);
         Draw();
-        Require(Runner.InFirstPerson() && !UiProbe.WispRat && Almost(UiProbe.WispMeter, .625f),
-            "native first person keeps the owner's body hidden while the meter shows rescue progress");
+        Require(Runner.InFirstPerson() && !UiProbe.WispRat && Almost(UiProbe.WispMeter, WispHalfRescueOpacity),
+            "native first person hides the owner's body while the meter shows the square-root reveal");
         door.StopInteract(Runner);
         door.IsOpenVar.Value = wasOpen;
         Tick(Time.time + .125f);
         Draw();
-        Require(!UiProbe.WispRat && Almost(UiProbe.WispMeter, .34375f),
+        Require(!UiProbe.WispRat && Almost(UiProbe.WispMeter, WispHalfRescueOpacity - WispFadeStep),
             "first person preserves the fade after cancelling the rescue");
         Runner.InFirstPersonVar.Value = false;
         Draw();
-        Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, .34375f) &&
+        Require(UiProbe.WispRat == Runner && Almost(UiProbe.WispOpacity, WispHalfRescueOpacity - WispFadeStep) &&
             Almost(UiProbe.WispOpacity, UiProbe.WispMeter), "returning to third person resumes the same fade");
         Tick(Time.time + .375f);
         Draw();
@@ -337,15 +345,16 @@ internal static partial class Scenarios
             door.FillAmountVar.Value = .04f;
             door.LateUpdate();
             Draw();
-            Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && Almost(UiProbe.WispOpacity, .04f),
-                "the first four percent of a rescue reveal a fully concealed Wisp on the guest");
-            door.FillAmountVar.Value = .625f;
+            Require(door.IsTimingVar.Value && door.InteractingPlayer == Runner && Almost(UiProbe.WispOpacity, .2f),
+                "four percent rescue progress reveals twenty percent of a fully concealed Wisp on the guest");
+            door.FillAmountVar.Value = .5f;
             Draw();
-            Require(Almost(UiProbe.WispOpacity, .625f), "replicated rescue progress needs no new role frame");
+            Require(Almost(UiProbe.WispOpacity, WispHalfRescueOpacity), "replicated rescue progress needs no new role frame");
             door.StopInteract(Runner);
             Tick(Time.time + .125f);
             Draw();
-            Require(Almost(UiProbe.WispOpacity, .34375f), "a cancelled guest rescue fades from its last visible fill");
+            Require(Almost(UiProbe.WispOpacity, WispHalfRescueOpacity - WispFadeStep),
+                "a cancelled guest rescue fades from its last displayed opacity");
             Tick(Time.time + .25f);
             Draw();
             Require(UiProbe.WispOpacity == 0, "holding sprint through cancellation hides the Wisp again");
@@ -440,9 +449,11 @@ internal static partial class Scenarios
                     Check(still / 100f, "after stopping");
                     var door = Game.RatCage.CageDoorInteractable;
                     door.StartInteract(Runner);
-                    door.FillAmountVar.Value = .75f;
+                    door.FillAmountVar.Value = .25f;
                     door.LateUpdate();
-                    Check(.75f, "during a rescue");
+                    Check(System.Math.Max(still / 100f, .5f), "at one-quarter rescue progress");
+                    door.FillAmountVar.Value = .75f;
+                    Check(WispThreeQuarterRescueOpacity, "at three-quarter rescue progress");
                     door.StopInteract(Runner);
                     Tick(Time.time + .5f);
                     Check(still / 100f, "after cancelling");

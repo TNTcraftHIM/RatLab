@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v31
+# Rat Lab 联机协议 v32
 
-本页描述 v31 朋友局试验版（`0.0.31`）。进阶频道为 `ratlab.advanced.v31`。[Frame](#frame) 正文 365 字节，含局次标识共 369 字节。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v32 朋友局试验版（`0.0.32`）。进阶频道为 `ratlab.advanced.v32`。[Frame](#frame) 正文 365 字节，含局次标识共 369 字节。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -35,7 +35,7 @@
 
 路径由模块 ID 和各级页面键用 `/` 连接，例如 `ratlab.advanced/host.enabled/page.rats/job.fighter`。每段非空，最多 128 个字符，不能含斜杠、制表符或换行。根页以下最多 8 层，路径必须唯一。房主按整个模组检查容量，空间不足时略过该模组并在首页提示。客机遇到错层、重复路径、字段错误或未结束的页面时，停止显示这份房规并提示核对版本。
 
-`ratlab.advanced/host.tasks` 只包含两个功能子页 `host.goals` 和 `host.expanded-goals`，另有法阵和任务锁定开关。扩展任务池按顺序发送优先、双炉、双厕、偷走戒指和预订牌四个 `B` 行。后三项默认开启，优先默认关闭。启用后，任务页和任务池页均显示已选 3/3。单独关闭一项后显示 2/3，三项都关时提示只抽原版任务。旧 `page.content` 与八项试验开关均不进入本批快照。
+`ratlab.advanced/host.tasks` 只包含两个功能子页 `host.goals` 和 `host.expanded-goals`，另有随机复活法阵、[随机电话号码](#随机电话号码)和任务锁定开关。「随机电话号码」用 `host.random-phone` 的 `B` 行，默认开启，顺序在法阵和扩展任务池之间。扩展任务池按顺序发送优先、双炉、双厕、偷走戒指和预订牌四个 `B` 行。后三项默认开启，优先默认关闭。启用后，任务页和任务池页均显示已选 3/3。单独关闭一项后显示 2/3，三项都关时提示只抽原版任务。旧 `page.content` 与八项试验开关均不进入本批快照。
 
 ### 房规翻译标签
 
@@ -74,7 +74,7 @@
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.31`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v31 六插件包。频道含版本号，v30 的 `ratlab.rooms.7.0.0.30` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.32`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v32 六插件包。频道含版本号，v31 的 `ratlab.rooms.7.0.0.31` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -108,11 +108,13 @@
 4. 房型 4～20、原房重组、三张内置图和房主自带图都等到 `InitLevel` 完成。重排在主题和鼠笼绑定后刷新门牌与小地图。若客机收到确认时本场鼠笼已生成，`BranchRound.Begin` 补做本端放置。房主登记本机完成，客机回 `Built = 4`。房主等齐后才放行。已发出启动消息后建图失败、等待期间换人或超时 15 秒会请求整房返厅。随机生成的拼房沿用原加载流程，不等 `Built`。
 5. 选重排、传菜间或隔断时，房主在本局场景快照就绪后提示实际房型，客机在本局加载遮罩撤下后提示。隔断按同一种子显示洞口。退场时，重排通过 [`Restoring`](api.md#跟随原餐厅的布局) 先撤回任务换位，再还原门牌、原件、遮挡组和墙面。扩建和隔断走各自的回收路径。
 
+[Tab 图层](architecture.md#tab-地图与房名)由各端按建好的房间、通路和本端原件绘制。门牌、图上房名和任务线索共用本机词表，[原房名称](api.md#跟随原餐厅的布局)取实际扩建房型。若客机在初始化后才收到地图确认，扩建或独立挑战放好后刷新任务地点。显示层不占用地图消息，不增加回执。门牌或图层单独绘制失败不会撤销已建通路。
+
 若房主自带图无效且加载期间强制返厅，客机即使未收到提议，也可撤销本次原生加载打开的遮罩。清理前核对当前画布、连接和加载状态，避免迟到回调干扰下一局。
 
 ## 进阶对局
 
-[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v31` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
+[Session](../src/RatLab.Advanced/Network/Session.cs) 负责 `ratlab.advanced.v32` 的局次标识和消息分发。[JobDraw](../src/RatLab.Advanced/Rules/JobDraw.cs) 负责开局抽取角色。[Frame 与 Cast](../src/RatLab.Advanced/Rules/Frame.cs)、[MoleView](../src/RatLab.Advanced/Rules/MoleView.cs)、[决斗状态与请求](../src/RatLab.Advanced/Rules/DuelState.cs)和[放逐状态与报告](../src/RatLab.Advanced/Rules/ExileState.cs)描述固定布局。其他三个核心插件不使用该频道。
 
 ## 对局生命周期
 
@@ -127,7 +129,7 @@
 | 关 | 关 | 不建立 Advanced 会话 |
 | 开 | 关 | `Match`。保留职业规则，任务沿用原版，`Layout`、`TaskProgress`、`GoalLockUntil` 和 `Features` 为零 |
 | 关 | 开 | 报告齐全且版本匹配时使用 `Tasks`。缺报或版本不符时不建立 Advanced 会话，保留原版任务 |
-| 开 | 开 | `Match`。职业、任务点、复活法阵与任务锁定按各自设置生效。只有全员同版时才抽取[所选扩展任务](#任务内容与生效顺序) |
+| 开 | 开 | `Match`。职业、任务点、复活法阵与任务锁定按各自设置生效。全员同版时才按预设尝试[随机电话号码](#随机电话号码)和抽取[扩展任务](#任务内容与生效顺序) |
 
 `[Chef] Gunslinger` 和 `[Chef] Exile` 默认开启。职业局中，只有开局全员上报同版 Advanced、场上恰有一名真人厨师且至少有一只鼠时，已勾选的枪手和放逐者才进入随机流派和开局候选。只开职业也要核对。缺报或版本不符时剔除这两项，其他流派按原规则处理。
 
@@ -296,19 +298,19 @@
 | 240 | HuntUntil | `double`，追猎结束的服务器时刻，0 表示未开启。只接受非负有限值 |
 | 248 | HuntTier | `byte`，追猎期间笼内活鼠的实际数量，范围 0～31，排除内鬼。左下角显示实际数量，计算加成最多计 3 只 |
 | 249 | TrapMeters | `float`，−1 关闭「鼠夹与受伤」，0 已开启且本人无伤，大于 0 至 12 表示本人恢复还需走的米数 |
-| 253 | Features | `TaskFeatures`，保留 1 字节。本批正式房主固定发送 0。计入局次后在字节 257 |
+| 253 | Features | `TaskFeatures`，1 字节。正式房主发 0 或 8（`Phone`）。计入局次后在字节 257 |
 | 254 | Duel | [DuelState](#duelstate)，66 字节。计入局次后在字节 258～323 |
 | 320 | Exile | [ExileState](#exilestate)，45 字节。计入局次后在字节 324～368 |
 
-`Phase.Tasks = 2` 时，只有 `Actor`、`Layout`、`TaskProgress` 和 `GoalLockUntil` 随局况或收件人填写。包括厨师在内，`Job` 为 `None`（0），`Style` 为 `None`（5），`BreathWait` 与 `TrapMeters` 为 −1，`Tuning` 为 `Tuning.Defaults`，其他职业字段均须为零。收到匹配当前局次且 `Features = 0`、`WispActorPlusOne = 0`、`Duel` 和 `Exile` 全零的 `Phase.Off = 0` 帧时结束会话。
+`Phase.Tasks = 2` 时，只有 `Actor`、`Layout`、`TaskProgress`、`GoalLockUntil` 和 `Features` 随局况或收件人填写。包括厨师在内，`Job` 为 `None`（0），`Style` 为 `None`（5），`BreathWait` 与 `TrapMeters` 为 −1，`Tuning` 为 `Tuning.Defaults`，其他职业字段均须为零。收到匹配当前局次且 `Features = 0`、`WispActorPlusOne = 0`、`Duel` 和 `Exile` 全零的 `Phase.Off = 0` 帧时结束会话。
 
 侦察和离体的 `Energy` 按秒计，`Wait` 写入[下次能启动前的等待](../src/RatLab.Advanced/Rules/Reservoir.cs)。侦察收回后仍有至少 1.5 秒时，`Wait` 为 0，回充尚未开始也能再次使用。离体仍保留收回后的冷却。激活时 `BoostUntil` 表示按本次剩余储备推算的截止时间。
 
-职业局全员帧的 `WispActorPlusOne` 含局次时在字节 72～79。非零时，只有 `Job.Wisp` 的收件人帧可以且必须指向自己的身体。纯任务与结束帧要求为零。[房主](../src/RatLab.Advanced/Jobs.cs)核对当前身体，百变鼠按本轮技能判定。各端按编号[查找鼠身](../src/RatLab.Advanced/Wisp.cs)，用原版同步的三维速度、落地、冲刺、体力和交互进度[计算可见度](../src/RatLab.Advanced/Rules/WispRules.cs)。`WispOpacity` 默认 10%，`WispFullTenths / 10` 默认 1.5 米/秒。厨师、队友和本人第三人称按同一规则显示，第一人称沿用原版隐藏。透明度不另发消息。
+职业局全员帧的 `WispActorPlusOne` 含局次时在字节 72～79。非零时，只有 `Job.Wisp` 的收件人帧可以且必须指向自己的身体。纯任务与结束帧要求为零。[房主](../src/RatLab.Advanced/Jobs.cs)核对当前身体，百变鼠按本轮技能判定。各端按编号[查找鼠身](../src/RatLab.Advanced/Wisp.cs)，用原版同步的三维速度、落地、冲刺、体力和交互进度[计算可见度](../src/RatLab.Advanced/Rules/WispRules.cs)。`WispOpacity` 默认 10%，`WispFullTenths / 10` 默认 1.5 米/秒。开笼或救助队友时按原版交互进度计算 `sqrt(progress)`，只提高可见度下限。厨师、队友和本人第三人称按同一规则显示，第一人称沿用原版隐藏。透明度不另发消息。
 
 策反成功后，房主把内鬼的玩家编号随全员 Frame 下发，含局次时起始偏移为 236。内鬼死亡时该编号保留。先复活则身份仍跟随该玩家，换人成功才改成新玩家编号。内鬼本人控制活鼠时收到 `Job.Mole` 及报点的 `Wait` 和 `Cooldown`。若帧内职业为内鬼，房主和客机都要求编号非零并且指向收件人。幽灵和旁观者的帧也可携带该编号。其他玩家可在结算时看到内鬼标识。该编号在对局中已同步，不能依靠界面隐藏来保密。
 
-`Tuning` 位于 Frame 的 145～206 字节，计入局次后占字节 149～210。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、18、15，表示机器厨师 10 秒、敲锅预警 1.8 秒、位置标记 1.5 秒。
+`Tuning` 位于 Frame 的 145～206 字节，计入局次后占字节 149～210。按 [Tuning.cs](../src/RatLab.Advanced/Rules/Tuning.cs) 的声明顺序传输，独立于面板显示顺序。`Tenths` 后缀表示十分之一单位。`Scarecrow`、`WarningTenths`、`EchoTenths` 在偏移 166、167、168 处，默认分别传 10、5、15，表示机器厨师 10 秒、首声敲锅预警 0.5 秒、位置标记 1.5 秒。已有 `WarningTenths = 18` 的配置仍传 18，表示 1.8 秒。`ListenScanTenths` 在偏移 198，默认传 15，监听仍持续 1.5 秒。
 
 `[Match] WatchTenths` 由房主单独锁定，不占 `Tuning` 的 62 字节。默认 6，范围 2～20，换算成守望者的 0.6 秒和 0.2～2 秒。房主用 `Cue.Watched` 和 `CueUntil` 下发每只鼠的截止时间。
 
@@ -397,11 +399,22 @@
 
 ### 任务内容与生效顺序
 
-1. [房主开局](../src/RatLab.Advanced/Plugin.cs)以 `TaskFeatures.None` 建立会话，关闭电脑题型混排。电脑、咬线、推瓶和保险箱沿用原版判定。正式联机不绑定旧试验键，不会据此改变机关。
+1. [房主开局](../src/RatLab.Advanced/Plugin.cs)根据任务总开关、同版报告与 `RandomPhone` 决定是否带 `TaskFeatures.Phone` 建立会话。其他情况下使用 `TaskFeatures.None`。首帧前完成电话与便签的准备。电脑、咬线、推瓶和保险箱沿用原版判定。正式联机不绑定旧试验键，不会据此改变机关。
 2. 房主按预设抽取摆位和法阵。全员上报同版 Advanced 且任务和扩展池均开启时，[正式抽签](../src/RatLab.Advanced/ServiceTask.cs)只接受双炉、双厕、偷走戒指和预订牌与优先标志。原版录像带、安眠药、保险箱保留原位。抽签只替换已有槽位，主线星数与备用位数不变。双方只额外登记 1001、1002 和 1007。
-3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。为保持消息布局，[Session](../src/RatLab.Advanced/Network/Session.cs) 仍可识别旧 `Features` 的低三位，拒绝其他位和局中变更。正式局的 `Plugin.Features` 始终为零，收到旧标志也不启用试验机关。只看 `Features` 无法区分纯职业局和已启用任务的职业局。
+3. [客机收帧](../src/RatLab.Advanced/LocalView.cs)后应用 `Layout`、锁定时间和任务进度。[Session](../src/RatLab.Advanced/Network/Session.cs) 识别 `Features` 低四位，拒绝其余位和局中变更。正式局的 `Plugin.Features` 只采用 `Phone = 8`，忽略原先的 `Cables = 1`、`Bottle = 2` 和 `Notes = 4`。`Features = 0` 不能用来判断任务总开关。
 
 桌面 8 套、墙面 4 种、配套 12 组，使用 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的 `Tables`、`Walls` 和 `Sets` 查表。法阵另抽。`Layout = 20` 表示任务方案 2、法阵点 4。最大合法值 3078 表示任务方案 384、法阵点 6。负数、法阵点 7、方案号大于 384 或未知厨师流派均拒收。法阵与笼位互斥由房主另验。读到新的非零 `CageSite` 时刷新小地图和笼位提示。
+
+### 随机电话号码
+
+房主在餐厅开启「原版任务增强」且开局全员上报同版 Advanced 时，才按 `[Match] RandomPhone`（默认开）尝试启用。纯任务局与职业加任务局共用一套处理，独立于 `Layout`、扩展任务池和电话任务是否抽中。沿用 4 字节局次标识和 `Frame.Features` 的第 3 位（从零计），不发送号码字符串，不增加请求或确认包。
+
+1. [Session.BeginMatch](../src/RatLab.Advanced/Network/Session.cs) 打开本局后，在首帧前调用 [PhoneDial.Apply](../src/RatLab.Advanced/PhoneDial.cs)。需要餐厅里唯一的已生成电话与有效号码纸。房主未能应用时清除 `Phone` 位，本局继续使用原版号码。
+2. 各端以 `unchecked((int)Session.Epoch)` 初始化独立的 `System.Random`。[PhoneNumber.Draw](../src/RatLab.Advanced/Rules/PhoneNumber.cs) 从原版 `WantedNumber` 的字符数组开始，每轮从后向前洗牌，最多 128 轮。跳过有相邻重复数字、等于原号或等于 `SecretNumber` 的结果。保留各数字的出现次数和前导零，隐藏号码本身不变。不同局次仍有可能抽到相同号码。
+3. [PhoneClue.ShowNumber](../src/RatLab.Advanced/PhoneClue.cs) 确认十位数字能在便签上显示后，替换本端电话的目标号码。客机首帧若早于场景机关，后续有效帧会用同一局次重试。已应用的同局电话不会重复写入。拨号和判题沿用原版交互。
+4. [餐厅换位](../src/RatLab.Advanced/Restaurant.cs) 只负责把电话与纸张一起搬动或复位。重排前临时撤销摆位不会改号。会话结束时 `PhoneDial.Reset` 恢复仍由本次写入的号码，移除临时文字并还原纸面。
+
+### 隐行者的阶段与加速
 
 隐身以房主同步的[阶段和起点](../src/RatLab.Advanced/Rules/CloakRules.cs)为准。`CloakEnterTenths` 和 `CloakExitTenths` 分别控制渐隐、渐显，默认各 1.5 秒。两段分别从起点按本段时长均分两拍和三拍。隐身不限时。完全隐身时按主技能键或使用键开始显形，这次按键不代为交互。过渡期间拒绝重复切换、抓鼠和拿物。完全显形后即可手动抓鼠，隐身冷却同时开始，默认 8 秒。
 
@@ -416,7 +429,7 @@
 | 值 | Cue | 收件人与截止时间 |
 | ---: | --- | --- |
 | 0 | None | 没有当前听声提示 |
-| 1 | Windup | 厨师和首声起手名单，默认 1.8 秒后开始监听 |
+| 1 | Windup | 厨师和首声起手名单，默认 0.5 秒后开始监听 |
 | 2 | Heard | 厨师首声命中，截止时间为监听结束后 `ListenFollow` 秒，默认 6 秒 |
 | 3 | Miss | 厨师本声未命中，反馈持续到本声标记时限 |
 | 4 | Detected | 首声命中的鼠，截止时间同厨师的追加期限 |
@@ -520,4 +533,4 @@
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
 
-v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。只收 `ratlab.advanced.v31`。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。40 字节 Cast 长度不变。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。
+v32 沿用 v31 的 369 字节状态包，新增 `TaskFeatures.Phone = 8`，只收 `ratlab.advanced.v32`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。40 字节 Cast 长度不变。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

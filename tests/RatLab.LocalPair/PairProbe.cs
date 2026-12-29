@@ -203,6 +203,7 @@ public sealed partial class PairProbe : BaseUnityPlugin
     {
         yield return Until("start menu", AtMenu, 80);
         VerifyBuild();
+        var allHave = AccessTools.Method(_api.Assembly.GetType("RatLab.API.Panel", true), "AllHave");
         uint previous = 0;
         object previousMessages = null;
         int apiId = (int)Read(_api, "Id");
@@ -239,6 +240,9 @@ public sealed partial class PairProbe : BaseUnityPlugin
             }
             yield return Until("two playable lobby peers", AtLobby, 70);
             yield return Delay(.7f);
+            if (Host)
+                yield return Until("both Advanced reports for random phone", () =>
+                    (bool)allHave.Invoke(null, new object[] { "ratlab.advanced", ProbeBuild.Version }), 10);
             VerifyClean(false);
             Require("correct lobby host and transport", Game.IsHost == Host && Net.IsHost == Host &&
                 Net.NetworkConfig.NetworkTransport is LoopbackTransport);
@@ -263,9 +267,10 @@ public sealed partial class PairProbe : BaseUnityPlugin
             VerifyRound(previous, apiId);
             previous = Epoch;
             apiId = (int)Read(_api, "Id");
-            string match = $"{Epoch}|{_chef.NetworkObjectId}|{_rat.NetworkObjectId}|{_chef.OwnerClientId}|{_rat.OwnerClientId}|{Read(State, "Layout")}|{_modules}";
+            string number = VerifyPhone();
+            string match = $"{Epoch}|{_chef.NetworkObjectId}|{_rat.NetworkObjectId}|{_chef.OwnerClientId}|{_rat.OwnerClientId}|{Read(State, "Layout")}|{number}|{_modules}";
             yield return Gate("identity", match);
-            Require("identical peer epoch, bodies, owners, layout and binaries", PeerData("identity") == match);
+            Require("identical peer epoch, bodies, owners, layout, phone number and binaries", PeerData("identity") == match);
             foreach (var wait in Exercise())
                 yield return wait;
             yield return Gate("done", _errors.ToString());

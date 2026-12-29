@@ -6,25 +6,25 @@
 
 ## 共用入口
 
-[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的命令也会转到这两个脚本。请用同一份 v28 包和当前探针重新准备目标目录，复核时使用同一轮的三份日志。
+[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的命令也会转到这两个脚本。请用同一份 v32 包和当前探针重新准备目标目录，复核时使用同一轮的三份日志。
 
 | 场景 | 准备参数 | 运行时选项 | 验收内容 |
 |---|---|---|---|
 | Local | 可加 `-Maps` | 可加 `-Marks` 或 `-Marks -Miss` | 傀儡、内鬼报点和可选的地图快照 |
 | [Rush](../RatLab.RushTrio/README.md) | 可加 `-GuestChef` | 自动选择厨师所在端的校验脚本 | 普通鼠和格斗家的拉扯、挣脱与追猎 |
-| [Rooms](../RatLab.RoomsTrio/README.md) | 自动编译 MapLoader 和 Rooms | 无 | 原房重组、送笼和救援 |
+| [Rooms](../RatLab.RoomsTrio/README.md) | 自动从完整包提取 MapLoader 和 Rooms | 无 | 原房重组、送笼和救援 |
 
-仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从四插件 ZIP 取出正式插件。地图扩展另从本仓库编译。
+仅检查编译时，给准备命令传入 `-BuildOnly` 并省略 `-Package`。此模式只写目标下的 `build`，不复制或启动游戏。实机准备从同一份六插件 ZIP 取出所需正式插件。
 
 [项目文件](RatLab.LocalTrio.csproj) 按场景直接编译一套 `partial class TrioProbe`。共享部分包含进程隔离、回环连接、日志和退出。启用进阶玩法的场景再共用 [AdvancedRound.cs](AdvancedRound.cs)。新增同类场景时，在对应目录放入场景代码、房主配置和证据检查脚本，在项目文件及共用入口的可选场景列表登记名称。
 
 ## 准备和运行
 
-在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包或升级包均可，需与可信的 `SHA256SUMS.txt` 放在一起。
+在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包需与可信的 `SHA256SUMS.txt` 放在一起。
 
 ~~~powershell
-$target = './.artifacts/trio-v28'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v28-Update.zip -Destination $target -Maps
+$target = './.artifacts/trio-v32'
+./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v32-WithMaps.zip -Destination $target -Maps
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
 ~~~
@@ -32,15 +32,15 @@ $target = './.artifacts/trio-v28'
 **只有最后一条命令会启动游戏。** 默认行为与 `-CheckOnly` 相同。准备时另选一个尚不存在的目录，位于游戏目录外，且在仓库外或仓库的 `.artifacts` 下。预留三份原版游戏的空间。换包或更新探针后，使用新的目标目录。
 
 - 准备脚本复用[双端准备与验标](../RatLab.LocalPair/README.md)，校验原版程序集、加载器、发行包摘要及四个插件。初次离线准备可加 `-LoaderArchive` 指定锁定版本的官方加载器原包。脚本只替换新副本中的双端探针，创建第三份副本，记录角色和关键文件摘要。正式插件仍从指定 ZIP 提取。
-- `-Maps` 会额外编译并装入 [MapLoader 和 MapNotes](../../extensions/RatLab.MapLoader/) 两个测试扩展。省略该参数即可仅用四个正式插件和三端探针。
-- 运行前关闭其他 Rat Game 实例。脚本若检测到已有游戏会退出。三端复用[回环传输](../RatLab.LocalPair/LoopbackTransport.cs)，只绑定 `127.0.0.1:27841`。隐藏批处理模式保留图形设备，使用低画质、低进程优先级、静音和 24 帧上限。
+- `-Maps` 会额外从完整包中提取 [MapLoader](../../extensions/RatLab.MapLoader/)，并编译装入 MapNotes 测试扩展。省略该参数即可仅用四个正式插件和三端探针。
+- 脚本若检测到已有游戏会退出。三端复用[回环传输](../RatLab.LocalPair/LoopbackTransport.cs)，只绑定 `127.0.0.1:27841`。隐藏批处理模式保留图形设备，使用低画质、低进程优先级、静音和 24 帧上限。
 - [双端隔离](../RatLab.LocalPair/Isolation.cs)禁用 Steam 初始化、大厅、成就、帽子解锁和设置保存。[三端隔离](TrioIsolation.cs)让设置及存档的读取路径指向副本内不存在的目录。仅在进程内切换语言，保持语音广播关闭。
 - 进程内限时 230 秒，外层看护 265 秒。中止时在目标目录创建空文件 `<运行代号>-abort`。脚本先通知正常退出，必要时只终止本次启动、路径仍匹配的进程。
 
 ## 判据
 
-1. 房主显式设置 `[Match] Enabled = true` 和 `Tasks = true`，只开启原有任务点和法阵换位，三种新任务变体均关闭。三端的局次、角色、身体归属、布局和模块编号必须一致。探针核对 `ratlab.advanced.v28` 频道、四种请求（操作、方向、报点、决斗）及状态和事件包的长度。本场状态包第 234 字节 `Features` 为 0。房主关闭「鼠夹与受伤」（`[Match] Traps = false`），三端均须读到 `TrapMeters = −1`。本局无追猎者，追猎截止时间和档位为 0。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
-2. 傀儡师按 F，三端从[协议 v28](../../docs/protocol.md)的 300 字节状态帧恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
+1. 房主显式设置 `[Match] Enabled = true` 和 `Tasks = true`，开启任务点和法阵换位，显式设置 `RandomPhone = false`。三端的局次、角色、身体归属、布局和模块编号必须一致。探针核对 `ratlab.advanced.v32` 频道、五种请求（操作、方向、报点、决斗、放逐报告）及状态和事件包的长度。本场状态包偏移 257 的 `Features` 为 0。房主关闭「鼠夹与受伤」（`[Match] Traps = false`），三端均须读到 `TrapMeters = −1`。本局无追猎者，追猎截止时间和档位为 0。角色由游戏和房主设置分配，客机次序可互换。探针只布置自己拥有的角色，模拟输入边沿。普通鼠端切换成英文，另两端保持简体中文。
+2. 傀儡师按 F，三端从[协议 v32](../../docs/protocol.md)的 369 字节状态包恢复同一对身体。普通鼠不能独立移动、转向、冲刺或嘲讽，当前控制人和语音状态保持不变。傀儡师仍能移动和转向。
 3. 傀儡师拥有端将本人视角转动 35°。以该端实际相机朝向为参照，在 0、0.2、0.5、1 秒附近记录真实采样时间、网络目标、原版插值和观战画面的角误差。普通鼠收到目标朝向后的下一帧画面误差须小于 1°，0.5 和 1 秒两次采样须小于 6°。房主仍保持厨师视角。
 4. 只暂停普通鼠端接收进阶状态帧，保留原版网络。状态超过 1.6 秒后，本地控制和镜头应恢复。重新收包后应再次观战。房主直接对内层调用原版抓取 RPC，须只抓到外层。普通鼠恢复原生抱持第三人称视角，右下角 F 对应的动作应变为 `Struggle`。
 5. 牧羊人策反并放走外层。内鬼鼠可见 `Ping for chef`，按 F 发送 32 字节视角请求，进入个人冷却后恢复原生 `Taunt` 提示。房主必须只标出另一只可见鼠。两个客机均不得收到厨师的 Echo。内鬼本人的专用回显可另加下方检查。检查 HUD 文字和溢出标记，返回大厅并断开后验证会话、身份和绑定都已清除。

@@ -39,6 +39,7 @@ internal static class BanishCourse
             Frame();
             Deck(game.Gap);
             Cable(game.Gap);
+            _art.FinishBuild();
             Draw(game);
         }
         _root.SetActive(true);

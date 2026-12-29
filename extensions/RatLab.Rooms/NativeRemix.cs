@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,6 +13,8 @@ internal static class NativeRemix
     private static readonly Bounds Kitchen = new(new Vector3(-2, 2.4f, -5), new Vector3(8, 5.2f, 16));
     private static readonly Bounds Office = new(new Vector3(-10, 2.4f, -2), new Vector3(8, 5.2f, 10));
     private static readonly Bounds Store = new(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
+    private static readonly List<(Bounds Area, Location Name)> _floors = new(4);
+    internal static IReadOnlyList<(Bounds Area, Location Name)> Floors => _floors;
     private static readonly Vector3[] Headings = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
 #if RATLAB_PRACTICE
     // 南北双厨只从单独的练习入口进入，普通练习轮换、联机种子都仍为 A～F。
@@ -28,6 +31,7 @@ internal static class NativeRemix
     internal const int Layouts = 6;
     internal const int DoubleLoop = 4;
     internal const int MousePassage = 5;
+    internal const float DoorWidth = 1.2f, HoleWidth = .34f;
     internal static int PassageCount => Layout == MousePassage ? 5 : DoorCount;
     internal static int DoorCount => Layout == DoubleLoop ? 5 : 4;
     internal static GameObject Root { get; private set; }
@@ -146,7 +150,7 @@ internal static class NativeRemix
                 Frame(frame, i);
             // 鼠洞本身由两侧原生拱墙组成，接缝只在脚下补齐碰撞。
             if (Layout == MousePassage)
-                Bridge(Door(4), Quaternion.LookRotation(Direction(4)), .34f);
+                Bridge(Door(4), Quaternion.LookRotation(Direction(4)), HoleWidth);
             Root.SetActive(true);
             PlaceBell(spot);
         }
@@ -174,6 +178,13 @@ internal static class NativeRemix
             passage ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link, Layout == MousePassage)
                     : NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
         room.name = $"RatLab · Room {first}-{second}";
+        // 以实际装配的源门和旋转投影地板，避免给小地图另写六套房间坐标。
+        var center = room.transform.TransformPoint(source.center - a);
+        var size = source.size;
+        if (yaw % 180 != 0)
+            size = new Vector3(size.z, size.y, size.x);
+        _floors.Add((new Bounds(center, size),
+            source == Kitchen ? Location.Kitchen : source == Store ? Location.StorageRoom : Location.BackOffice));
     }
 
     private static void Frame(GameObject source, int index)
@@ -192,7 +203,7 @@ internal static class NativeRemix
         var sill = frame.transform.Find("Cube.330");
         sill.position -= Vector3.up * .029f;
         sill.GetComponent<MeshCollider>().enabled = false;
-        Bridge(center, turn, 1.2f);
+        Bridge(center, turn, DoorWidth);
     }
 
     private static void Bridge(Vector3 center, Quaternion turn, float width)
@@ -213,6 +224,7 @@ internal static class NativeRemix
 
     internal static void Clear()
     {
+        _floors.Clear();
         if (!Root)
             return;
         Root.SetActive(false);

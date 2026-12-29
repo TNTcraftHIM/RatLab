@@ -89,7 +89,7 @@
     "query": "躲藏和移动伪装",
     "status": "进阶",
     "play": "默认开启，每局最多 1 只。落地站定按住左 Shift 或手柄 RT，消耗体力渐隐到 0%，松开或体力耗尽后恢复。左下角的可见度随身影渐变，普通停步降至 10%，速度达到 1.5 米/秒后升至 100%。所有视角都能看到鼠身和帽子变淡，包括队友。第一人称仍沿用原版自身视角。开启幽影鼠且开局无人抽到时，百变鼠也有机会借到这招。",
-    "counter": "开笼和治疗随进度显形，推瓶子或长按吃东西等其他读条一开始就完全显形。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
+    "counter": "开笼和治疗随进度显形，叫醒队友也一样。进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%。原本更显眼时，救人不会让你变淡。推瓶子或长按吃东西等其他读条一开始就完全显形。取消或完成后按速度渐变。瞄准、瞬间拾取和叼物不会让你显形，叼着的物品一直可见。脚步、探测和抓取照常。被抱、眩晕、入笼、钻碗、穿管、被傀儡师模仿或死亡时不生效。",
     "source": "RatLab.Advanced / JobDraw.EnabledByDefault · RotationDeck.Next · Jobs.State · WispRules.Opacity · WispRules.WithProgress · WispRules.Step · InteractionTimer.Observe · Wisp.Opacity · Wisp.Reading · WispVisual.Apply · NativeHud.Draw"
   },
   {
@@ -162,7 +162,7 @@
     "followCost": 5,
     "query": "方向警报",
     "status": "进阶",
-    "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 1.8 秒，随后监听 1.5 秒。被预警的鼠在监听时首次在地面移动，立刻标出当时位置，每只只报一次。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。首声有命中时，监听结束后 6 秒内可空手再按一次。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍能被探测的自由鼠会被定身 0.6 秒，再报一次位置。每次标记原地保留 1.5 秒。",
+    "play": "空手按左 Shift 或手柄 RT。首声向全图笼外自由鼠预警 0.5 秒，随后监听 1.5 秒。被预警的鼠在监听时首次在地面移动，立刻标出当时位置，每只只报一次。侦察员和傀儡师也能被听见，被模仿的队友不单独标记。首声有命中时，监听结束后 6 秒内可空手再按一次。第二声预警 0.4 秒，只复查首声命中的同一具鼠身。仍能被探测的自由鼠会被定身 0.6 秒，再报一次位置。每次标记原地保留 1.5 秒。",
     "counter": "预警时可以走，进入监听前停稳，直到监听结束。已经被听见再停步也算命中。想躲开第二声，尽快躲藏或钻管。定身时仍可转动镜头、使用物品，也能被厨师抓起。首声起手即冷却，开局 1–7、8–11、12 只及以上分别等 30、26、22 秒。首声落空不能追加。敲出第二声才把本轮冷却延长 5 秒，追加落空也算。",
     "practice": "按 H 选「厨师 → 回声者」。听见陪练后按 G 让它停步，等监听结束再敲一次。改选「场地练习 → 静步躲避」，对照预警时走动和监听时走动。",
     "source": "RatLab.Advanced / Listening.Begin · Listening.Follow · Listening.Resolve · Listen.Footstep · Listen.CanFollow · ChefSkills.Begin · Movement.Rooted · NativeHud.Feedback · NativeHud.Echo"
@@ -293,6 +293,14 @@
     "counter": "按 Tab 查看已揭晓任务的房间。安眠药、录像带和保险箱密码纸还会提示起始房间，物品被拿走后不会跟踪。墙面参与换位时，接线盒也可能在酒吧或餐厅。长桌未横摆且全开时，酒瓶在吧台、厨房、餐厅长桌各 128 套。去餐厅找时，看长桌东缘两把椅子之间。固定设备时，酒瓶留在吧台。接续开局会避开上次的桌面摆法，有多组关联摆位时也会避开上次那组。",
     "practice": "按 H 选「餐厅任务 → 任务点巡览」，G 换方案，T 看下一站。绕柜实验在「场地练习 → 摆柜绕路实验」。",
     "source": "RatLab.Advanced / HostOptions.SiteRange · Seating.Count · Restaurant.Apply · Restaurant.TryPlace · Restaurant.RoomHint · Restaurant.ClueHint · Restaurant.ClueText · Seating.Draw · Seating.Site · RestaurantMap.LongTableMoved · WineStations.Move"
+  },
+  {
+    "name": "随机电话号码",
+    "query": "拨打恶作剧电话",
+    "status": "进阶",
+    "play": "在「原版任务增强」单独开关，默认开启。全员上报同版 Advanced 后，每局重抽十位号码，电话旁的号码纸同步更新。接到「拨打恶作剧电话」时，照便签逐位拨号，开头的 0 也要拨。",
+    "counter": "本项只改变拨号目标，不额外增加电话任务。号码与摆位分开设置。关闭「随机任务点」仍可换号。打开「随机任务点」时，号码纸随电话换位。拨号停顿 4 秒会清空输入，拨错会报警。",
+    "source": "RatLab.Advanced / HostOptions.RandomPhone · Plugin.StartMatch · LocalView.ApplyPhone · PhoneNumber.Draw · PhoneDial.Apply · PhoneClue.ShowNumber · PhoneClue.Move"
   },
   {
     "name": "让两台微波炉同时运转",

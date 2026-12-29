@@ -14,7 +14,7 @@ namespace RatLab.LocalTrio;
 
 // Keep the exact LocalPair and TrioIsolation patches. This is a separate, non-distributable probe.
 [HarmonyPatch]
-[BepInPlugin("test.expanded31.offline", "Expanded goals pair probe", ProbeBuild.Version)]
+[BepInPlugin("test.expanded32.offline", "Expanded goals pair probe", ProbeBuild.Version)]
 [BepInDependency("ratlab.api")]
 [BepInDependency("ratlab.config")]
 [BepInDependency("ratlab.qol")]
@@ -52,7 +52,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
     private IEnumerator<Func<bool>> _plan;
     private Func<bool> _wait;
 
-    private static void Log(string line) => Debug.Log($"[Expanded31] {Role} r={_round} {line}");
+    private static void Log(string line) => Debug.Log($"[Expanded32] {Role} r={_round} {line}");
     private static void Require(bool ok, string what)
     {
         if (!ok)
@@ -131,7 +131,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
                 !_token.StartsWith("pair17_", StringComparison.Ordinal) || !Guid.TryParseExact(_token.Substring(7), "N", out _) ||
                 Role is not ("host" or "one") || folder.Name != Role ||
                 !File.Exists(Path.Combine(_root, "pair.json")) || !File.Exists(Path.Combine(_root, "expanded.json")) ||
-                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded31" ||
+                !Has("permit") || Has(Role + "-start") || File.ReadAllText(Marker("permit")).Trim() != "Expanded32" ||
                 File.Exists(Path.Combine(folder.FullName, ".ratlab-solo")) || Directory.Exists(Path.Combine(folder.FullName, ".trio-no-profile")))
                 throw new InvalidOperationException("batch guard");
             _deadline = Now + 300;
@@ -139,7 +139,7 @@ public sealed partial class TrioProbe : BaseUnityPlugin
             AudioListener.volume = 0;
             Application.runInBackground = true;
             Application.targetFrameRate = 24;
-            var harmony = new Harmony("test.expanded31.offline");
+            var harmony = new Harmony("test.expanded32.offline");
             harmony.PatchAll(typeof(TrioProbe).Assembly);
             var advanced = Chainloader.PluginInfos["ratlab.advanced"].Instance.GetType().Assembly;
             var api = Chainloader.PluginInfos["ratlab.api"].Instance.GetType().Assembly;
@@ -231,9 +231,9 @@ public sealed partial class TrioProbe : BaseUnityPlugin
         Require(SokLoc.instance.CurrentLanguage == chinese && GameSettings.Current.LanguageName == priorLanguage, "in-memory Chinese labels");
         var plugins = Chainloader.PluginInfos;
         var actual = plugins.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal)).OrderBy(p => p.Key).ToList();
-        Require(ProbeBuild.Version == "0.0.31" && string.Join(",", actual.Select(p => p.Key)) ==
+        Require(ProbeBuild.Version == "0.0.32" && string.Join(",", actual.Select(p => p.Key)) ==
             "ratlab.advanced,ratlab.api,ratlab.config,ratlab.qol" && actual.All(p => p.Value.Instance &&
-            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v31" &&
+            p.Value.Metadata.Version.ToString() == ProbeBuild.Version) && (string)Read(_session, "Channel") == "ratlab.advanced.v32" &&
             (int)Read(_session, "FrameBytes") == 369, "runtime plugin set and protocol");
         string ids = string.Join(",", actual.Select(p => p.Value.Instance.GetType().Assembly.ManifestModule.ModuleVersionId.ToString("N")));
         Log($"version={ProbeBuild.Version} modules={ids}");

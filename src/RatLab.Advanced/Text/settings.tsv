@@ -7,6 +7,7 @@ rats.slots	技能鼠上限	Skilled rat cap
 host.slot-description	技能鼠名额，0 至 {0}。其余老鼠保留普通身份。	Give skills to 0–{0} rats. The rest play as ordinary rats.
 host.goals	随机任务点	Shuffle goal sites
 host.ritual	随机复活法阵	Shuffle revive circle
+host.random-phone	随机电话号码	Random phone number
 host.lock	任务锁定	Goal lock
 host.lock-description	任务锁定时长（秒）	Goal lock time in seconds
 host.expanded-goals	扩展任务池	More tasks
@@ -23,7 +24,7 @@ page.reset	恢复本页默认	Reset this page
 home.challenge	短局暂停职业和任务增强。切回餐厅后沿用这里的设置。	Roles and task enhancements pause during challenges. Your settings are saved.
 home.notice	点名称看设置，右侧分别开关。下局生效。	Select a name for settings. Each switch applies next round.
 home.roles	老鼠职业、厨师流派、厨师通用、鼠夹与受伤、毒饵警报。	Rat roles, chef styles and utilities, traps and injuries, and poisoned bait alerts.
-home.tasks	任务点、复活法阵、扩展任务和任务锁定。可单独开启。	Goal sites, revive circle, extra tasks and goal lock. Works without roles.
+home.tasks	任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。	Goal sites, revive circle, phone number, extra tasks and goal lock. Works without roles.
 tasks.off	原版任务增强已关。可以先设置，开启后生效。	Task enhancements are off. Your settings are saved for later.
 tasks.solo	只开任务时，全员需使用同版插件，否则沿用原版任务。	With roles off, everyone needs the same mod version or tasks stay unchanged.
 rats.repeat	仅{0}、{1}和{2}可重复。	Only {0}, {1} and {2} can repeat.
@@ -77,6 +78,7 @@ map.equipment	咖啡机、电视和酒瓶	Coffee maker, TV and bottle
 map.pairs	安眠药和录像带随设备一起抽取。	The pill and tape move with the equipment draw.
 map.safe	保险箱和密码纸	Safe and code notes
 map.safe-fixed	设备固定时，保险箱和密码纸也留在原位。	With fixed equipment, the safe and code notes also stay put.
+map.random-phone	全员使用同版插件时，每局重抽号码。照电话旁的便签拨号。	If everyone uses the same mod version, a number is drawn each round. Dial the number on the note by the phone.
 map.traps	厨师抱鼠时也能按放置键复位空夹。老鼠一晕倒就会受伤，笼外走动会痛叫。走满 {0} 米恢复。	Use Place to reset traps, even while carrying a rat. Stuns injure rats. They squeak when moving outside the cage. Walk {0} m to heal.
 map.heal	空手对准受伤的队友，按住使用键 1 秒治疗。如果队友还晕着，也会被叫醒。	With empty hands, aim at a hurt teammate. Hold Use for 1s to heal them and wake them if stunned.
 map.poison-alarm	笼外自由行动的鼠首次拿起一份毒饵时，厨师听到警报并看到拿取处。每份只报一次。	The chef hears an alert and sees where a free rat picked up poisoned food. Each piece triggers one alert.

@@ -6,7 +6,11 @@ namespace RatLab.Advanced;
 internal enum Phase { Off, Match, Tasks }
 
 [System.Flags]
-internal enum TaskFeatures : byte { None = 0, Cables = 1, Bottle = 2, Notes = 4, All = Cables | Bottle | Notes }
+internal enum TaskFeatures : byte
+{
+    None = 0, Cables = 1, Bottle = 2, Notes = 4, Phone = 8,
+    All = Cables | Bottle | Notes | Phone
+}
 
 internal enum CloakPhase : byte { None, Entering, Hidden, Leaving }
 

@@ -39,7 +39,7 @@ public sealed partial class TrioProbe
     };
     private static string BellLabel => Layout == 3 ? (Slot == 0 ? "东南办公室茶几" : "东北备货间货架") :
         Slot == 0 ? "办公室茶几" : "备货间货架";
-    private static string AlarmLabel => Layout == 3 ? "西侧备货间南墙" : Layout is 1 or 2 ? "东厨南墙" : "东厨东墙";
+    private static string AlarmLabel => Layout == 3 ? "西南备货间南墙" : Layout is 1 or 2 ? "东厨南墙" : "东厨东墙";
     private static Vector3 ChefOrigin => Layout switch
     {
         4 or 5 => new(53, 1, 51.75f),

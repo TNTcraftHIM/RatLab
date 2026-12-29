@@ -7,7 +7,7 @@ namespace RatLab.Advanced;
 /// <summary>房主直接开局。客机从服务器的首份有效角色状态取得本局编号。</summary>
 internal static class Session
 {
-    internal const string Channel = "ratlab.advanced.v31";
+    internal const string Channel = "ratlab.advanced.v32";
     private static readonly int FrameBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Frame>();
     private static readonly int CastBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<Cast>();
     private static readonly int ReportBytes = sizeof(uint) + FastBufferWriter.GetWriteSize<MoleView>();
@@ -99,6 +99,9 @@ internal static class Session
         // 判题用房主的线色。首帧发出前只尝试一次，不能在已经咬线后换色。
         if ((features & TaskFeatures.Cables) != 0 && !LocalView.ApplyWires())
             _features &= ~TaskFeatures.Cables;
+        // 号码和便签都就绪后才向客机启用，失败时整局沿用原版号码。
+        if ((features & TaskFeatures.Phone) != 0 && !LocalView.ApplyPhone())
+            _features &= ~TaskFeatures.Phone;
         return true;
     }
 
@@ -286,7 +289,7 @@ internal static class Session
                 EndMatch();
             return;
         }
-        // 首帧确定本局模式和任务内容，后续帧不能中途开启职业或重新洗线。
+        // 首帧锁定本局模式和任务开关，后续帧不得改变。
         if ((_epoch != 0 && (frame.Phase != _phase || frame.Features != _features)) ||
             !ValidMatch(frame, _network.LocalClientId))
             return;

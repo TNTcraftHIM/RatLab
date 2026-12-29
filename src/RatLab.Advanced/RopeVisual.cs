@@ -74,10 +74,13 @@ internal sealed class RopeVisual
         return node.transform;
     }
 
-    private void Face(int color, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+    // Bake 之间复用顶点数组。整间房搭好后，退场只需保留已生成的网格。
+    internal void FinishBuild() => _points.TrimExcess();
+
+    private void Face(int color, Vector3 a, Vector3 b, Vector3 c, Vector3 d, int indexCapacity = 0)
     {
         if (!_faces.TryGetValue(color, out var indices))
-            _faces.Add(color, indices = new List<int>());
+            _faces.Add(color, indices = new List<int>(indexCapacity));
         int n = _points.Count;
         _points.Add(a);
         _points.Add(b);
@@ -151,15 +154,18 @@ internal sealed class RopeVisual
     // 相邻三块浮壳共用一个角。向内分出黄亮熔缝、橙红边缘和深色冷壳，不动游戏随机数。
     internal void Lava(float y)
     {
+        // 外圈只供取角。每块浮壳六条边，每边三道四边形和一个三角形。
+        const int width = 21, depth = 25, edges = (width - 2) * (depth - 2) * 6;
+        _points.Capacity = edges * (3 * 4 + 3);
         var random = new System.Random(31);
         float Noise() => (float)random.NextDouble();
-        var cells = new Vector3[21, 25];
-        for (int x = 0; x < 21; x++)
-            for (int z = 0; z < 25; z++)
+        var cells = new Vector3[width, depth];
+        for (int x = 0; x < width; x++)
+            for (int z = 0; z < depth; z++)
                 cells[x, z] = new Vector3((x - 10 + (z % 2) * .5f) * .52f + Noise() * .24f - .12f,
                     y, (z - 12) * .48f + Noise() * .2f - .70f);
-        for (int x = 1; x < 20; x++)
-            for (int z = 1; z < 24; z++)
+        for (int x = 1; x < width - 1; x++)
+            for (int z = 1; z < depth - 1; z++)
             {
                 int right = x + z % 2;
                 var center = cells[x, z];
@@ -182,12 +188,12 @@ internal sealed class RopeVisual
                     Band(0xffaf42, 1, .965f);
                     Band(0xf65c1e, .965f, .865f);
                     Band(0xc03117, .865f, crust);
-                    Face(coal, center, center + b * crust, center + a * crust, center);
+                    Face(coal, center, center + b * crust, center + a * crust, center, edges * 3);
                     last = next;
                     a = b;
 
                     void Band(int color, float outer, float inner) =>
-                        Face(color, center + a * outer, center + a * inner, center + b * inner, center + b * outer);
+                        Face(color, center + a * outer, center + a * inner, center + b * inner, center + b * outer, edges * 6);
                 }
             }
     }

@@ -1,8 +1,11 @@
 key	Chinese (Simplified)	English
 ovens.plan	关好炉门，让厨房和储藏室的微波炉同时运转	Run the kitchen and storage microwaves together, doors shut
+ovens.plan.room	关好炉门，让厨房和{0}的微波炉同时运转	Run both microwaves in the kitchen and {0} together, doors shut
 ovens.short	让两台微波炉同时运转 0/2	Run both microwaves together 0/2
 ovens.rooms	厨房、储藏室	Kitchen and storage
+ovens.rooms.room	厨房、{0}	Kitchen and {0}
 ovens.start-storage	去储藏室开微波炉 1/2	Start the storage microwave 1/2
+ovens.start-storage.room	去{0}开微波炉 1/2	Start the microwave in {0} 1/2
 ovens.start-kitchen	去厨房开微波炉 1/2	Start the kitchen microwave 1/2
 ovens.restart	关掉一台微波炉再开	Turn one microwave off and on
 ovens.ready	两台微波炉同时运转 2/2	Both microwaves running 2/2

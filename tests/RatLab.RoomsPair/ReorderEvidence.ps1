@@ -1,24 +1,97 @@
 # Check-ComboEvidence has already verified both endpoint builds, isolation, exit status and check counts.
-function Assert-ReorderAnchor([string]$Observed, [string]$Expected) {
+function Assert-ReorderAnchor([string]$Observed, [string]$Expected, [int]$Tolerance = 3) {
     if ($Observed -cnotmatch '^-?\d+,-?\d+,-?\d+$') { throw "Invalid anchor $Observed." }
     $actual = $Observed -split ','
     $expectedCm = $Expected -split ','
     foreach ($axis in 0..2) {
-        if ([math]::Abs([int]$actual[$axis]-[int]$expectedCm[$axis]) -gt 3) {
+        if ([math]::Abs([int]$actual[$axis]-[int]$expectedCm[$axis]) -gt $Tolerance) {
             throw "Wrong anchor $Observed, expected $Expected."
         }
     }
 }
 
+# Independently decode the transmitted frame. Positions below are centimetres in the original restaurant
+# or after the back rooms change places, including the additional cabinet offset.
+function Assert-ReorderTasks([hashtable]$World, [int]$Room, [string]$Role, [int]$ActorIndex) {
+    $slot = [int]$World.placement
+    $altar = $slot -band 7
+    $plan = ($slot -shr 3) - 1
+    if ($plan -notin (0..383) -or $altar -notin (1..6) -or ($altar -eq 3 -and $World.storage -ceq 'True')) {
+        throw "Invalid placement $slot or altar conflicts with the storage cage."
+    }
+    $epoch = [uint32]$World.epoch
+    if (!$epoch -or ($Role -ceq 'host' -and $seen.ContainsKey($epoch))) { throw 'Missing or stale task frame.' }
+    $seen[$epoch] = $true
+    $ids = $World.ids -split ','
+    $items = $World.items -split ','
+    if ((($ids + $items) | Sort-Object -Unique).Count -ne 10) { throw 'Network identity reused for a task item.' }
+    $null = Read-ComboLine $Role $round "COMBO_ACTOR $($ids[$ActorIndex])/None/None/$slot"
+    $back = $Room -in 7,9,10
+    if ($World.storage -ceq 'True') {
+        Assert-ReorderAnchor $World.cage $(if ($back) { '-1019,0,-337' } else { '-181,0,-1664' }) 5
+    }
+    $table = $plan -band 7
+    $wall = ($plan -shr 3) -band 3
+    $set = $plan -shr 5
+    $wine = @(36,37,36,38,38,37,37,38,38,36,37,36)[$set]
+    if ($Room -ne 7 -and $wine -eq 38) { throw 'Moved long table cannot support site 38.' }
+    $wire = if ($wall -lt 2) { 18 } elseif ($wall -eq 2) { @(16,31,32)[$set % 3] } else { @(16,31)[$set % 2] }
+    $sites = @{
+        1='-1186,45,33'; 2='-150,0,-1050'; 3='-350,0,-1940'; 4='960,0,-765'; 5='1180,0,240'; 6='685,0,-365'
+        7='120,140,-771'; 8='289,175,-118'; 9='-1084,84,-651'; 10='280,140,-663'; 12='0,115,723'
+        16='95,231,-1435'; 18='-495,175,-1410'; 25='-1265,61,191'; 26='1043,61,-990'
+        31='406,262,-995'; 32='-416,265,795'; 36='280,222,-795'; 37='-78,115,-222'; 38='1352,113,-667'
+    }
+    if ($back) {
+        $sites[1] = '-15,45,-2033'
+        $sites[3] = '-850,0,-60'
+        $sites[9] = '-396,84,-1349'
+        $sites[16] = '-1295,231,-565'
+        $sites[18] = '-705,175,-590'
+        $sites[25] = '65,61,-2191'
+    }
+    Assert-ReorderAnchor $World.pc $(if ($back) { '-522,110,-2085' } else { '-679,110,85' })
+    Assert-ReorderAnchor $World.altar $sites[$altar]
+    Assert-ReorderAnchor $World.bell $sites[@(7,8,10,7,9,12,8,10)[$table]]
+    Assert-ReorderAnchor $World.box $sites[$wire]
+    Assert-ReorderAnchor $World.tape $sites[@(25,25,26,26,25,26,25,26,25,26,26,25)[$set]]
+    Assert-ReorderAnchor $World.wine $sites[$wine]
+    $box = if ($table -in 1,3,4,6) { '0,119,723' } elseif ($back) { '-396,89,-1349' } else { '-1084,89,-651' }
+    Assert-ReorderAnchor $World.ring $box
+    $pickup = Read-ComboLine $Role $round "REORDER_PICKUP id=$($items[0]) at=\S+"
+    Assert-ReorderAnchor ($pickup -split ' at=')[1] $World.ring 13
+    $signs = $World.signs -split '/'
+    if ($signs.Count -ne 2) { throw 'Missing reserved sign spawn.' }
+    if ($Room -eq 10) {
+        Assert-ReorderAnchor $signs[0] '839,0,120'
+        Assert-ReorderAnchor $signs[1] '1270,0,-938'
+    } elseif ($Room -in 8,9) {
+        Assert-ReorderAnchor $signs[0] '1279,0,-738'
+        Assert-ReorderAnchor $signs[1] '860,0,137'
+    } else {
+        Assert-ReorderAnchor $signs[0] '1278,0,-799'
+        Assert-ReorderAnchor $signs[1] '1023,0,156'
+    }
+}
+
 function Assert-ReorderRound {
-    $room = if ($round -eq $rounds) { 0 } elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
+    $taskCase = $mode -ceq 'reorder-tasks'
+    $tasks = $taskCase -and $round -lt $rounds
+    $request = if ($round -eq $rounds) { 0 } elseif ($tasks) { 6 + $round }
+        elseif ($round -eq 1 -or $mode -ceq 'reorder') { 7 } elseif ($round -eq 2) { 9 } else { 8 }
+    $room = $request
+    if ($request -eq 11) {
+        $offer = Read-ComboLine host $round 'COMBO_OFFER code=\d+'
+        $room = [int]($offer -split '=')[1] - 10
+        if ($room -notin (7..10)) { throw 'Random restaurant offer was outside rooms 7–10.' }
+    }
     $layout = if ($room) { $room - 6 } else { 0 }
     $code = if ($room) { $room + 10 } else { 0 }
     $chef = if ($round % 2) { 'host' } else { 'one' }
     $chefId = [int]($chef -ceq 'one')
     $mouseId = 1 - $chefId
     $theme = if ($round -eq 2) { 2 } else { 1 }
-    $draw = if ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
+    $draw = if ($taskCase) { 'natural' } elseif ($round -eq 1) { 'HackComputer' } elseif ($round -eq 2) { 'natural' } else { 'RingBell' }
     $goalNames = 'ClogToiletMale','ChewCables','OpenSafe','HackComputer','OverflowSinkKitchen','StealRing','SetOffTraps',
         'PushBottle','OverflowSinkToilet','ClogToiletFemale','StealReservedSign','EmptyBeerTaps','RingBell','PlayTape',
         'PrankCall','SleepingPill','ExtinguishCandles','TriggerAlarm','GasLeak'
@@ -30,18 +103,22 @@ function Assert-ReorderRound {
         $actor = if ($role -ceq $chef) { 'chef' } else { 'mouse' }
         $id = [int](!$hostEndpoint)
         $built = if (!$room) { 0 } elseif ($hostEndpoint) { 2 } else { 1 }
-        $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=False tasks=False mode=$localMode request=$room"
+        $null = Read-ComboLine $role $round "COMBO_CONFIG case=$mode roles=False tasks=$($hostEndpoint -and $tasks) mode=$localMode request=$request"
         $null = Read-ComboLine $role $round "REORDER_CONTROL actor=$actor owner=$id bot=False built=$built"
-        $null = Read-ComboLine $role $round 'OK movement leaves native goals and score intact'
+        $action = if ($taskCase) { 'task placement' } else { 'movement' }
+        $null = Read-ComboLine $role $round "OK $action leaves native goals and score intact"
         $null = Read-ComboLine $role $round 'COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4'
         if ($room) {
             $null = Read-ComboLine $role $round 'OK control blocked under loading mask after map release and restored on play'
         }
         $rows = @($records[$role] -cmatch " r=$round ")
+        if (!$tasks -and @($rows -cmatch ' (COMBO_ACTOR|REORDER_PICKUP) ').Count) { throw 'Task evidence without an active layout.' }
         if (@($rows -cmatch ' OK reorder state and extra geometry released in lobby$').Count -ne 2) {
             throw "$role r=$round expected pre-match and post-match cleanup."
         }
-        $line = Read-ComboLine $role $round "COMBO_WORLD code=$code layout=$layout theme=$theme seed=-?\d+ goals=4 stars=4 points=0 draw=$draw cards=\d+(,\d+){4} owners=$chefId,$mouseId ids=\d+(,\d+){7} cage=\S+ pc=\S+ box=\S+ tape=\S+ bell=-143,130,290 sink=-535,23,-769 tables=\S+"
+        $bell = if ($tasks) { '\S+' } else { '-143,130,290' }
+        $extra = if ($tasks) { ' epoch=\d+ placement=\d+ storage=(True|False) altar=\S+ wine=\S+ ring=\S+ items=\d+,\d+ signs=\S+' } else { '' }
+        $line = Read-ComboLine $role $round "COMBO_WORLD code=$code layout=$layout theme=$theme seed=-?\d+ goals=4 stars=4 points=0 draw=$draw cards=\d+(,\d+){4} owners=$chefId,$mouseId ids=\d+(,\d+){7} cage=\S+ pc=\S+ box=\S+ tape=\S+ bell=$bell sink=-535,23,-769 tables=\S+$extra"
         if ($identity -and $identity -cne $line) { throw "Worlds differ in round $round." }
         $identity = $line
         $fields = @{}
@@ -60,14 +137,19 @@ function Assert-ReorderRound {
             ($fields.ids -split ',' | Sort-Object -Unique).Count -ne 8) { throw "Unexpected seed, cards or actors in round $round." }
         $tables = $fields.tables -split '/'
         if ($tables.Count -ne 2) { throw 'Two table anchors required.' }
-        if ($room -in 8,9) {
+        if ($room -eq 10) {
+            Assert-ReorderAnchor $tables[0] '1041,63,71'
+            Assert-ReorderAnchor $tables[1] '1260,113,-621'
+        } elseif ($room -in 8,9) {
             Assert-ReorderAnchor $tables[0] '1481,63,-787'
             Assert-ReorderAnchor $tables[1] '1052,113,563'
         } else {
             Assert-ReorderAnchor $tables[0] '1326,63,-597'
             Assert-ReorderAnchor $tables[1] '781,113,740'
         }
-        if ($room -in 7,9) {
+        if ($tasks) {
+            Assert-ReorderTasks $fields $room $role ([int]($actor -ceq 'mouse'))
+        } elseif ($room -in 7,9) {
             Assert-ReorderAnchor $fields.pc '-522,110,-2085'
             Assert-ReorderAnchor $fields.box '-705,175,-590'
             Assert-ReorderAnchor $fields.tape '65,61,-2191'

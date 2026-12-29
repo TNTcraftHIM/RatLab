@@ -302,7 +302,7 @@ internal static partial class RoomChecks
                     {
                         GameGoal.SleepingPill => Restaurant.SiteName(Site(8)),
                         GameGoal.PlayTape => Restaurant.SiteName(Site(10)),
-                        _ => SafeStations.ClueRoom(site).TranslateEnum()
+                        _ => Restaurant.NoteRoom(site).TranslateEnum()
                     };
                     string clue = Restaurant.ClueText(goal);
                     Check($"layout {n} clue for {goal} appears on both lists only", clueRoom.Length > 0 &&

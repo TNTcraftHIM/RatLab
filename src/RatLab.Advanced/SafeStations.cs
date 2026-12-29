@@ -15,14 +15,6 @@ internal static class SafeStations
     private static readonly List<(PickUpInteractable Item, Pose Home, Pose Target)> Notes = new(2);
     private static bool _placed;
 
-    internal static Location ClueRoom(int site) => site switch
-    {
-        33 => Location.Bar,
-        34 => Location.Kitchen,
-        35 => Location.BackOffice,
-        _ => Location.None
-    };
-
     // 按网络编号固定两张纸的落点。先后半段由原版 SetTextClientRpc 决定，与这里的次序无关。
     internal static Pose Clue(int site, int index) => (site, index) switch
     {

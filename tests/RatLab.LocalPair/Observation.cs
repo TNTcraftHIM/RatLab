@@ -14,6 +14,7 @@ public sealed partial class PairProbe
 {
     private const int FrameBytes = 369;
     private const int ReportBytes = 32;
+    private const byte PhoneFeature = 8;
     private static ChefController _chef;
     private static RatController _rat;
     private static BellInteractable _bell;
@@ -71,7 +72,7 @@ public sealed partial class PairProbe
         Log($"MVID={_modules} assemblyCSharp={typeof(GameManager).Assembly.ManifestModule.ModuleVersionId:N} " +
             $"channel={Read(_session, "Channel")} payload={Read(_session, "FrameBytes")} frame={Marshal.SizeOf(frame)} " +
             $"report={Read(_session, "ReportBytes")} tuning={Marshal.SizeOf(tuning)} plugins={ProbeBuild.Version}");
-        Require("v31 frame 365 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v31" &&
+        Require("v32 frame 365 + epoch 4", (string)Read(_session, "Channel") == "ratlab.advanced.v32" &&
             (int)Read(_session, "FrameBytes") == FrameBytes && Marshal.SizeOf(frame) == 365 && Marshal.SizeOf(tuning) == 62 &&
             Offset("Phase") == 16 && Offset("Job") == 20 && Offset("Wait") == 28 && Offset("Cooldown") == 36 &&
             Offset("Style") == 96 && Offset("Layout") == 100 && Offset("Struggle") == 104 &&
@@ -81,20 +82,21 @@ public sealed partial class PairProbe
             Offset("MoleOwnerPlusOne") == 232 && Offset("HuntUntil") == 240 && Offset("HuntTier") == 248 &&
             Offset("TrapMeters") == 249 && Offset("Features") == 253 && Offset("Duel") == 254 &&
             Marshal.SizeOf(Advanced("DuelState")) == 66 && Offset("Exile") == 320 && Marshal.SizeOf(Advanced("ExileState")) == 45 &&
-            Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 &&
+            Marshal.OffsetOf(tuning, "FighterTugs").ToInt32() == 6 && Marshal.OffsetOf(tuning, "WarningTenths").ToInt32() == 22 &&
             Marshal.OffsetOf(tuning, "CloakCd").ToInt32() == 38 && Marshal.OffsetOf(tuning, "CloakExitTenths").ToInt32() == 40 &&
             Marshal.OffsetOf(tuning, "PatrolChaseTenths").ToInt32() == 61 &&
-            Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte));
-        Require("v31 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
+            Enum.GetUnderlyingType(Advanced("TaskFeatures")) == typeof(byte) &&
+            Convert.ToByte(Enum.Parse(Advanced("TaskFeatures"), "Phone")) == PhoneFeature);
+        Require("v32 duel request 41 + epoch 4", (int)Read(_session, "DuelBytes") == 45 &&
             Marshal.SizeOf(Advanced("DuelRequest")) == 41 && Marshal.OffsetOf(Advanced("DuelRequest"), "Until").ToInt32() == 33);
-        Require("v31 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
+        Require("v32 exile report 18 + epoch 4", (int)Read(_session, "ExileBytes") == 22 &&
             Marshal.SizeOf(Advanced("ExileReport")) == 18 && Marshal.OffsetOf(Advanced("ExileReport"), "Misses").ToInt32() == 17);
-        Require("v31 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
+        Require("v32 action, aim and cast sizes", (int)Read(_session, "ActionBytes") == 5 &&
             (int)Read(_session, "AimedBytes") == 8 && (int)Read(_session, "CastBytes") == 40 &&
             (int)Enum.Parse(Advanced("EffectKind"), "Patrol") == 19);
         var view = Advanced("MoleView");
         int ViewOffset(string name) => Marshal.OffsetOf(view, name).ToInt32();
-        Require("v31 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
+        Require("v32 report 28 + epoch 4", (int)Read(_session, "ReportBytes") == ReportBytes && Marshal.SizeOf(view) == 28 &&
             ViewOffset("Actor") == 0 && ViewOffset("Yaw") == 8 && ViewOffset("Pitch") == 12 &&
             ViewOffset("Distance") == 16 && ViewOffset("Fov") == 20 && ViewOffset("Aspect") == 24);
     }
@@ -164,7 +166,7 @@ public sealed partial class PairProbe
             mole == 0 && mole == (ulong)Read(f, "MoleOwnerPlusOne") &&
             BitConverter.ToDouble(wire, 244) == (double)Read(f, "HuntUntil") && wire[252] == (byte)Read(f, "HuntTier") &&
             BitConverter.ToSingle(wire, 253) == (float)Read(f, "TrapMeters") &&
-            wire[257] == 0 && wire[257] == Convert.ToByte(Read(f, "Features")) && wire.Skip(258).All(b => b == 0);
+            wire[257] == PhoneFeature && wire[257] == Convert.ToByte(Read(f, "Features")) && wire.Skip(258).All(b => b == 0);
         if (!matches)
             _wireErrors++;
         if (!_firstAccepted)
@@ -180,7 +182,7 @@ public sealed partial class PairProbe
                 $"fighterTugs={wire[155]} glide={wire[179]}/{wire[180]} puppet={wire[181]}/{wire[182]}/{wire[183]} " +
                 $"hunt={wire[184]}/{wire[185]}/{wire[186]} cloakTuning={wire[187]}/{wire[188]}/{wire[189]}/{wire[190]}/{wire[191]} " +
                 $"duel={wire[192]}/{wire[193]}/{wire[194]} exile={wire[195]}/{wire[196]} wisp={wire[197]}/{wire[198]} " +
-                $"mole={wire[199]}/{wire[200]}/{wire[201]} listen={wire[202]}/{wire[203]}/{wire[204]}/{wire[205]}/{wire[206]} " +
+                $"mole={wire[199]}/{wire[200]}/{wire[201]} warning={wire[171]} listen={wire[202]}/{wire[203]}/{wire[204]}/{wire[205]}/{wire[206]} " +
                 $"huntTiming={wire[207]}/{wire[208]} patrol={wire[209]}/{wire[210]} moleOwnerPlusOne={mole} trapMeters={BitConverter.ToSingle(wire, 253)} features={wire[257]}");
         }
         _wireFrames++;
@@ -203,6 +205,25 @@ public sealed partial class PairProbe
             return;
         }
         Log($"request action={__0} epoch={Epoch} sender={Net.LocalClientId} valid=True");
+    }
+
+    private static string VerifyPhone()
+    {
+        var phone = UnityEngine.Object.FindObjectsByType<PhoneInteractable>(FindObjectsSortMode.None).Single();
+        var paper = GameObject.Find("/postit (1)");
+        var target = phone.WantedNumber;
+        Require("only the random phone feature is active", Convert.ToByte(Read(State, "Features")) == PhoneFeature &&
+            Convert.ToByte(Read(_session, "Features")) == PhoneFeature && phone.IsSpawned && phone.NetworkManager == Net &&
+            Chainloader.PluginInfos["ratlab.advanced"].Instance.Config.TryGetEntry<bool>("Match", "RandomPhone", out var preset) &&
+            preset.Value == Host);
+        Require("phone and original paper in restaurant", paper && paper.scene == phone.gameObject.scene &&
+            target is { Length: 10 } && target.All(c => c is >= '0' and <= '9') && target != phone.SecretNumber);
+        var note = paper.GetComponentsInChildren<TMPro.TextMeshPro>().Single(t => t.text == target);
+        Require("visible single-line phone number", note.isActiveAndEnabled && !note.isTextOverflowing &&
+            note.textInfo.lineCount == 1 && note.textInfo.characterCount == target.Length &&
+            note.textInfo.characterInfo.Take(target.Length).All(c => c.isVisible));
+        Log($"phone target={target} note={note.text}");
+        return target;
     }
 
     private static void VerifyRound(uint previous, int apiId)
@@ -240,6 +261,7 @@ public sealed partial class PairProbe
             (byte)Read(tuning, "GlideSprint") == 45 && (byte)Read(tuning, "PuppetCost") == 7 &&
             (byte)Read(tuning, "PuppetDrainTenths") == 13 && (byte)Read(tuning, "PuppetCd") == 27 &&
             (byte)Read(tuning, "FighterTugs") == 12 &&
+            (byte)Read(tuning, "WarningTenths") == 5 && (byte)Read(tuning, "ListenScanTenths") == 15 &&
             (byte)Read(tuning, "HuntSeconds") == 11 && (byte)Read(tuning, "HuntSpeed") == 32 &&
             (byte)Read(tuning, "HuntPressure") == 14 && (byte)Read(tuning, "CloakCd") == RecoverySeconds &&
             (byte)Read(tuning, "CloakEnterTenths") == 15 && (byte)Read(tuning, "CloakExitTenths") == 15 &&

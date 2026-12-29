@@ -1,6 +1,7 @@
 key	Chinese (Simplified)	English
 ratlab.oven.kitchen	厨房微波炉已启动	Kitchen microwave started
 ratlab.oven.storage	储藏室微波炉已启动	Storage microwave started
+ratlab.oven.storage.room	{0}微波炉已启动	Microwave started in {0}
 ratlab.toilet.male	男厕收到纸团 · 男 {0}/{2} 女 {1}/{2}	Paper in men's toilet · Men {0}/{2} · Women {1}/{2}
 ratlab.toilet.female	女厕收到纸团 · 男 {0}/{2} 女 {1}/{2}	Paper in women's toilet · Men {0}/{2} · Women {1}/{2}
 ratlab.door.east	厨房东门留了条缝	East kitchen door ajar

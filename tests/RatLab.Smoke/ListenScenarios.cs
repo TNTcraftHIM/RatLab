@@ -4,21 +4,16 @@ using UnityEngine;
 
 internal static partial class Scenarios
 {
-    // Half a second of warning puts both scan boundaries and the six-second cutoff on exact ticks.
-    private static void StartListenRound(float start, Job[] jobs)
-    {
-        var warning = Skill(nameof(Tuning.WarningTenths));
-        int original = warning.Value;
-        warning.Value = 5;
+    private static void StartListenRound(float start, Job[] jobs) =>
         StartRound(start, jobs, ChefStyle.Listen);
-        warning.Value = original;
-    }
 
     private static void CheckListenFollow()
     {
         EnterLobby(1799);
         SeatPlayers(11, 11);
         StartListenRound(1800, new Job[11]);
+        Require(Last(Chef).Tuning.WarningTenths == 5 && Last(Runner).Tuning.ListenScanTenths == 15,
+            "the default round warns for half a second and listens for 1.5 seconds");
         var rats = Game.RatControllers;
         foreach (var rat in rats)
             rat.SyncedVelocity.Value = new Vector3(2);
@@ -27,7 +22,7 @@ internal static partial class Scenarios
         Tick(1800.4375f);
         Require(Last(Chef).Cue == Cue.Windup && Last(Chef).CueUntil == 1800.5 &&
             rats.All(rat => Last(rat).Cue == Cue.Windup) && Effects(first, EffectKind.Echo).Length == 0,
-            "movement throughout the configured warning reveals nobody");
+            "movement throughout the default warning reveals nobody");
 
         Runner.CharacterController.transform.position = new Vector3(20, 3, 4);
         Fighter.IsGroundedVar.Value = false;
@@ -293,10 +288,14 @@ internal static partial class Scenarios
         var styles = JobDraw.Styles.ToDictionary(style => style, style => StyleOption(style).Value);
         foreach (var style in styles.Keys)
             StyleOption(style).Value = style == ChefStyle.Listen;
-        StartRound(1846);
+        OpenWithSkills(() => StartRound(1846), (nameof(Tuning.WarningTenths), 18));
         Request(4, 0);
         StyleOption(ChefStyle.Listen).Value = false;
         Runner.SyncedVelocity.Value = new Vector3(1);
+        Tick(1846.5f);
+        Require(Last(Chef).Tuning.WarningTenths == 18 && Last(Runner).Cue == Cue.Windup &&
+            Almost((float)(Last(Runner).CueUntil - 1846), 1.8f),
+            "the host's saved 1.8-second warning remains in force after the lobby setting changes");
         Tick(1848);
         Require(Last(Chef).Cue == Cue.Listening && Last(Runner).Cue == Cue.Detected,
             "disabling the only style in settings does not interrupt an active scan");
@@ -305,7 +304,8 @@ internal static partial class Scenarios
         Tick(1849.5f);
         int sent = Bus.Sent.Count;
         Request(4, 0);
-        Require(Bus.Sent.Count == sent && Last(Chef).Style == ChefStyle.None && Last(Chef).Cue == Cue.None && Last(Chef).Wait == 0 &&
+        Require(Bus.Sent.Count == sent && Last(Chef).Tuning.WarningTenths == 5 && Last(Chef).Style == ChefStyle.None &&
+            Last(Chef).Cue == Cue.None && Last(Chef).Wait == 0 &&
             Last(Runner).Cue == Cue.None && Effects(before, EffectKind.Echo).Length == 0,
             "a restart with listening disabled clears the scan and rejects the old follow-up");
         foreach (var pair in styles)

@@ -56,7 +56,8 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "酒瓶在吧台、厨房、餐厅长桌各 128 套", "固定设备时，酒瓶留在吧台",
       "名额预告", "地图与房间", "原版餐厅", "原版地图增强", "自定义地图挑战", "原房重组挑战", "随机只抽 A–E，F 需手选",
       "2–4 人可直接选挑战", "仅在本局自动暂停", "切回原版餐厅，沿用房主的职业和任务设置",
-      "职业与任务", "职业对抗", "原版任务增强", "随机任务点",
+      "职业与任务", "职业对抗", "原版任务增强", "随机任务点", "随机电话号码", "每局重抽十位号码", "号码纸同步更新",
+      "原办公室", "原储藏室", "西南备货间南墙", "A～H 分区", "按 Tab",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
       "客机无需复制地图", "六种扩建", "只加通路", "随机只抽备货间、值班室、分拣间、转向备货间、转向值班室", "传菜间需手选",
       "四种整厅重排", "10「长桌居中」", "11「随机整厅重排」", "7～10 等概率抽一张", "办公室与仓库对调", "前厅长桌横摆", "长桌横摆与后场对调",
@@ -65,6 +66,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "任务锁定", "30 秒", "鼠夹与受伤", "62 项技能参数", "共 63 项参数", "厨师通用", "短局", "七种流派默认全开", "十种鼠职默认全开",
       "放逐者", "跳缝和方向挑战各半", "方向挑战分记单和跟按", "第三次回场", "每次失误扣 20% 饱食度",
       "低头俯冲", "抬头或后拉升高", "耗体力渐隐至 0%", "开笼和治疗随进度显形",
+      "进度到 25%、50%、75% 时，可见度下限分别约为 50%、71%、87%",
       "枪手", "Gunslinger", "必须持枪，空枪也行", "点按左 Shift 或 RT，无读条", "10 秒内最多 3 发",
       "不消耗原枪的子弹", "双方都不能用职业技能", "最后一发命中也算赢", "一枚普通子弹", "三发全空或超时，厨师回场后眩晕 3 秒", "原枪掉在脚边，已装的子弹保留",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
@@ -87,7 +89,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "张开的原版鼠夹", "半透明预览", "触发后鼠夹留在地上", "连续走动 0.4 秒会短促痛叫",
       "电击、摔倒、中夹等引发眩晕时会受伤", "自然醒后仍有伤", "每声至少间隔 2 秒，停下就安静",
       "累计走满 12 米恢复", "1 秒治伤，还晕着就一并叫醒",
-      "预警 1.8 秒", "随后监听 1.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
+      "预警 0.5 秒", "随后监听 1.5 秒", "首次在地面移动", "再停步也算命中", "监听结束后 6 秒内", "第二声预警 0.4 秒", "定身 0.6 秒", "本轮冷却延长 5 秒",
       "最多三选一", "空手按左 Shift 或 RT 与内鬼换位一次", "隔墙看见内鬼 3 秒",
       "共 8 团", "自动显示 8 秒，无需确认", "两声定位铃", "三声定位铃", "不额外震动", "仅完全隐身时隐藏脚步和心跳音乐", "1.5 秒渐隐", "1.5 秒显形", "完全显形后冷却 8 秒", "对准笼身或笼门，看到「搬空笼」提示后按住", "渐隐不减速，完全隐身时加速 30%", "显形中段降至原来的 35%", "完全显形后短冲 1 秒，峰值加速 50%",
       "所有视角都能看到鼠身和帽子变淡，包括队友", "没有合格目标时，按 F 仍是原版挑衅"
@@ -112,10 +114,10 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
     "三项都关只抽原版", "七种流派默认全开",
     "扩展任务优先用 <code>GoalPriority</code>，默认关闭", "不计入已选项数",
     "1 为原版餐厅加扩建或重排，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
-  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals",
+  for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "ExpandedGoals", "RandomPhone",
     "GoalOvens", "GoalToilets", "GoalHeist", "PoisonAlarm", "SixDecoyTenths", "SixDecoyBoostSeconds", "[Rats] Wisp", "[Chef] Gunslinger", "[Chef] Exile"])
     assert.ok(html.includes("<code>" + key + "</code>"), key);
-  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 30 项参数", "17 个职业页都能调参数", "共 109 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
+  for (const key of ["格斗家挣脱所需按键默认 10 次（2–30 次，只能选偶数）", "十职共 27 项参数", "七种流派默认全开，共 30 项参数", "17 个职业页都能调参数", "共 110 条房规", "职业与任务 → 职业对抗", "恢复本页默认",
     "「厨师流派 → 守望者」调整「报警前等待」", "默认 0.6 秒，可调 0.2–2 秒，每次调整 0.1 秒",
     "报警前等待 0.6 秒（0.2–2 秒），默认填 6（2–20）",
     "九职各出场一次", "这三职各 3 只，其余六职各 1 只", "追猎时长 20 秒", "每只笼鼠加耗 15%",
@@ -155,6 +157,8 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.match(search("毒饵警报"), /职业对抗 → 毒饵警报.*\[Match\] PoisonAlarm/);
   assert.match(search("受伤"), /职业对抗 → 鼠夹与受伤.*\[Match\] Traps/);
   assert.match(search("技能鼠上限"), /关闭全员职业后显示/);
+  for (const term of ["随机电话号码", "RandomPhone"])
+    assert.equal(search(term), "房间规则 → 职业与任务 → 原版任务增强 → 随机电话号码　·　[Match] RandomPhone");
   for (const [term, title, key] of [
     ["人数", "总人数", "[Room] Players"],
     ["逆风救援", "逆风开笼", "[Cage] Rescue"],
@@ -188,10 +192,10 @@ test("the offline menu finder resolves role, option and key without an external 
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
   for (const key of ["任务内容", "Puzzles", "ShuffleCables", "BottleWeight", "SafeSum", "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"])
     assert.match(search(key), /没有匹配项/, key);
-  assert.equal(Object.keys(settings).length, 109);
-  assert.equal(search("职业与任务").split("\n").length, 101);
+  assert.equal(Object.keys(settings).length, 110);
+  assert.equal(search("职业与任务").split("\n").length, 102);
   assert.equal(search("地图与房间").split("\n").length, 5);
-  assert.equal(search("原版任务增强").split("\n").length, 13);
+  assert.equal(search("原版任务增强").split("\n").length, 14);
   assert.equal(search("职业对抗").split("\n").length, 88);
   assert.equal(search("厨师流派").split("\n").length, 37);
   for (const term of ["拼房地图", "码头", "双闸回廊", "折返廊", "drawing", "房主自带图", "手绘图",
@@ -224,7 +228,7 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(html, /Trickster<\/b>.*Six decoys.*3 seconds.*35%/);
   assert.match(html, /Scout<\/b>.*Vigilance.*direction only.*fully invisible/);
   assert.match(html, /Hunter<\/b>.*visible footprint.*3 and 6 seconds.*1\.5 seconds/);
-  assert.match(html, /Echo<\/b>.*1\.8-second warning.*1\.5 seconds.*6 seconds after listening ends/);
+  assert.match(html, /Echo<\/b>.*0\.5-second warning.*1\.5 seconds.*6 seconds after listening ends/);
   const trap = ideas.find(row => row.name === "鼠夹与受伤");
   assert.equal(classify(trap), "职业对抗");
   assert.match(trap.counter, /队友空手.*默认 E.*1 秒治伤/);
@@ -236,7 +240,11 @@ test("role and task cards follow the independent switches and keep their stock r
   assert.match(rows.find(row => row.id === "Throwable").detail, /未见挂载.*左键/);
   assert.match(rows.find(row => row.id === "Interact_LMB").detail, /左键.*开枪.*下毒/);
   const taskNames = ideas.filter(card => classify(card) === "原版任务增强").map(card => card.name);
-  assert.deepEqual(taskNames.sort(), ["随机任务点", "让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "任务锁定", "随机复活法阵"].sort());
+  assert.deepEqual(taskNames.sort(), ["随机任务点", "随机电话号码", "让两台微波炉同时运转", "往男女厕马桶各丢 4 团纸", "偷回戒指和预订牌", "任务锁定", "随机复活法阵"].sort());
+  const phone = task("随机电话号码");
+  assert.equal(phone.query, "拨打恶作剧电话");
+  assert.match(phone.play, /单独开关.*同版 Advanced.*每局重抽十位号码.*号码纸同步更新.*开头的 0/);
+  assert.match(phone.counter, /关闭「随机任务点」仍可换号/);
   const heist = task("偷回戒指和预订牌");
   assert.equal(heist.query, "戒指");
   assert.match(heist.play, /戒指和预订牌.*鼠窝.*两件同时在窝里才算完成/);

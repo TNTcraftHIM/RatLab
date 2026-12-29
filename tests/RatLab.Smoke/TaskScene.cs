@@ -11,6 +11,10 @@ public static class TaskScene
     public static ClogToiletInteractable[] Bowls = Array.Empty<ClogToiletInteractable>();
     public static Cloggable[] Paper = Array.Empty<Cloggable>();
     public static SafeInteractable Safe;
+    public static PhoneInteractable[] Phones = Array.Empty<PhoneInteractable>();
+    public static bool PhonePaperReady = true;
+    public static (PhoneInteractable Phone, string Number) PhoneLabel;
+    public static int PhoneShows;
     public static CandleInteractable[] Candles = Array.Empty<CandleInteractable>();
     public static BeerTapGoal[] Bars = Array.Empty<BeerTapGoal>();
     public static SinkOverflow[] Sinks = Array.Empty<SinkOverflow>();
@@ -24,6 +28,7 @@ public static class TaskScene
     public static Action<bool> Experimental;
     public static Func<bool, byte, bool> BeginExperimental;
     public static Func<GameGoal, Vector3, Component> Nearest;
+    public static Func<Location, string> RoomName;
 
     public static int Searches;
     public static Action<Type> Scanning;
@@ -32,6 +37,7 @@ public static class TaskScene
         Searches++;
         Scanning?.Invoke(typeof(T));
         return typeof(T) == typeof(MicrowaveTimerInteractable) ? new[] { Storage, Kitchen } as T[] :
+            typeof(T) == typeof(PhoneInteractable) ? Phones as T[] :
             typeof(T) == typeof(ClogToiletInteractable) ? Bowls as T[] :
             typeof(T) == typeof(BigRotatingDoorInteractable) ? Doors as T[] :
             typeof(T) == typeof(CandleInteractable) ? Candles as T[] :

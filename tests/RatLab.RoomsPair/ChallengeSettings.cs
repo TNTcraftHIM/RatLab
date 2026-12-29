@@ -22,7 +22,7 @@ public sealed partial class TrioProbe
     private static bool SetPreset => _round == 1 || Mix && _round is 2 or 5;
     private static bool PresetRoles => AdvancedConflict || MissingChallenge || NativeBellCase ||
         (Mix ? _round == 1 : Combo && _round < ComboRounds);
-    private static bool PresetTasks => !NativeBellCase && (AdvancedConflict || MissingChallenge ||
+    private static bool PresetTasks => ReorderTasks ? _round < ComboRounds : !NativeBellCase && (AdvancedConflict || MissingChallenge ||
         (Mix ? _round is 2 or 3 or 4 : Combo && _round < ComboRounds));
 
     private static bool LocalControl()
@@ -59,6 +59,14 @@ public sealed partial class TrioProbe
         if (ScreenCase)
         {
             CheckScreenOffer(sync, theme);
+            return;
+        }
+        if (ReorderTasks && ComboRoom == 11)
+        {
+            Require(sync != null && (bool)Read(sync, "Offered") && (int)Read(sync, "OfferBytes") == 6 &&
+                (byte)Read(sync, "_shortcut") is >= 17 and <= 20 && ((int)Read(sync, "Seed") & 1) == (int)theme - 1,
+                "random restaurant proposal contains a concrete layout");
+            Log($"COMBO_OFFER code={Read(sync, "_shortcut")}");
             return;
         }
         if (_remix)

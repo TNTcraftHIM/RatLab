@@ -21,6 +21,8 @@ rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃�
 rooms.variants	0 随机（1～5） · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室 · 6 传菜间 · 7 办公室与仓库对调 · 8 前厅长桌横摆 · 9 长桌横摆与后场对调 · 10 长桌居中 · 11 随机整厅重排（7～10）	0 Random (1–5) · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office · 6 Service pantry · 7 Swap office and storage · 8 Turn the long table · 9 Swap rooms and turn table · 10 Long table in the center · 11 Random restaurant layout (7–10)
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
+rooms.main-office	原办公室	Main office
+rooms.main-storage	原储藏室	Main storage
 rooms.sorting	分拣间	Sorting room
 rooms.turned-store	转向备货间	Rotated stockroom
 rooms.turned-office	转向值班室	Rotated office
@@ -66,11 +68,17 @@ rooms.route-3	两间厨房朝向相反，绕圈时留意出口在哪边。	The k
 rooms.route-4	办公室和备货间交错，四间房连成短环。	A short loop between staggered offices and stockrooms.
 rooms.route-5	中门两边都能过，厨师也能走近路。	The middle door is a shortcut for both sides.
 rooms.route-6	只有老鼠能穿中间的洞。厨师需从两边包抄。	Only rats fit through the center. The chef can intercept on either side.
+rooms.map-east	东厨	East kitchen
+rooms.map-west	西厨	West kitchen
+rooms.map-office-se	东南办公室	SE office
+rooms.map-office-nw	西北办公室	NW office
+rooms.map-store-ne	东北备货间	NE stockroom
+rooms.map-store-sw	西南备货间	SW stockroom
 rooms.remix-office	办公室茶几	Office coffee table
 rooms.remix-store	备货间货架	Stockroom shelf
 rooms.remix-east-wall	东厨东墙	East kitchen, east wall
 rooms.remix-south-wall	东厨南墙	East kitchen, south wall
-rooms.remix-store-wall	西侧备货间南墙	West stockroom, south wall
+rooms.remix-store-wall	西南备货间南墙	Southwest stockroom, south wall
 rooms.remix-office-se	东南办公室茶几	Southeast office coffee table
 rooms.remix-store-ne	东北备货间货架	Northeast stockroom shelf
 rooms.remix-alarm	计时器出现指定数字时按警报器	Press the alarm when its timer shows the target digit

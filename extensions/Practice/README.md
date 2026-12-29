@@ -6,7 +6,7 @@
 
 点菜单上方的箭头翻页。底部按钮用于「当前练习」，浏览其他分类时仍能操作正在练的项目。例如，部分老鼠课程能补满饱食和体力，技能用过后可以结束冷却。限时挑战只提供本课允许的操作。
 
-下文按 v31 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
+下文按 v32 的默认设置说明。联机时，房主可在房规中调整隐身、显形等时长，单人练习沿用默认值。
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
@@ -102,7 +102,7 @@
 
 | 分类 | 练习 | 怎么试 |
 | --- | --- | --- |
-| 老鼠 | 幽影鼠 · 开笼显形 | 站定按住冲刺键，将可见度降至 0%。对准笼门按住交互键，观察可见度随救援进度升高 |
+| 老鼠 | 幽影鼠 · 开笼显形 | 站定按住冲刺键，将可见度降至 0%。对准笼门按住交互键，读条到 1/4 时至少有 50% 可见度 |
 | 老鼠 | 欺诈师 · 六鼠分身 | 空手落地按 F。G 在六鼠分身、镜像换身、镜像围圈之间轮换，R 重练当前玩法 |
 | 老鼠 | 飞鼠 | 空手按 T 到墙脚，按住 W 爬墙。松开方向停爬，按跳跃蹬开。按 G 到空中，下落时按住跳跃和方向滑翔，再按住 Shift 冲刺 |
 | 老鼠 | 爆发与挣脱 | 被抱时连按 F，格斗家在同一次被抱中累计 10 次有效输入就能挣脱。R 重练，G 让厨师放手，自由时按 F 主动爆发 |
@@ -236,7 +236,7 @@
 
 正式联机固定一名厨师。开局后从可用流派里抽至多三项，让厨师在 8 秒内选一项。练习时选「厨师」里的任一流派，按 **V** 轮换五种流派，依次为回声者、守望者、隐行者、牧羊人和追猎者。每次切换都会重置本项。
 
-- **回声者 · 敲锅听声**　陪练默认跑动。空手按 **左 Shift**，先预警 **1.8 秒**，再监听 **1.5 秒**。只要陪练在监听期间从地面走过，就会在第一次听见时标出位置。按 **G** 让它停下。监听结束后 **6 秒内**，空手再按 **左 Shift**。第二声预警 **0.4 秒**，停下的陪练也会被定住 **0.6 秒**。标记每次持续 **1.5 秒**。按出第二声会把原冷却延长 **5 秒**，敲空也算。按 **R** 重练，试着在预警期间按 **G** 让陪练停稳。监听期间没人走动就不能追加。
+- **回声者 · 敲锅听声**　陪练默认跑动。空手按 **左 Shift**，先预警 **0.5 秒**，再监听 **1.5 秒**。只要陪练在监听期间从地面走过，就会在第一次听见时标出位置。按 **G** 让它停下。监听结束后 **6 秒内**，空手再按 **左 Shift**。第二声预警 **0.4 秒**，停下的陪练也会被定住 **0.6 秒**。标记每次持续 **1.5 秒**。按出第二声会把原冷却延长 **5 秒**，敲空也算。按 **R** 重练，试着在预警期间按 **G** 让陪练停稳。监听期间没人走动就不能追加。
 - **守望者 · 巡逻**　空手按 **左 Shift**，机器厨师从你站的位置出发，默认持续 **10 秒**。它会转向、追逐看到的鼠，但抓不住鼠。按 **G** 让陪练跑动或停步。你拿着东西或抱着鼠时，它仍能追鼠和报警。
 - **守望者 · 躲警报**　按 **Y** 或点「躲机器厨师」，从侦察员视角试一次。机器厨师能看到前方 10 米内的鼠。被看见时会出现倒计时，赶在报警前躲到墙后就能重置。同一只自由鼠连续暴露 **0.6 秒**就会触发警报。每台机器只报一次，标记停在报警时的机器位置。按 **F** 侦察可以辨认真人厨师，按 **Y** 回到守望者。
 - **守望者 · 折返**　机器厨师还在时，先放下手里的东西或鼠，再按 **左 Shift**。机器停下，警戒结束。读条 **0.8 秒**，落地后按 **E** 尝试抓鼠。读条期间拿起东西或落点被挡会取消折返。冷却从放出机器时开始。
@@ -254,7 +254,7 @@
 
 ### 从鼠视角躲敲锅
 
-1. 首声预警的 **1.8 秒**里可以移动，预警结束前停稳。等随后 **1.5 秒**的监听结束再走，厨师就无法对你追加。
+1. 首声预警的 **0.5 秒**里可以移动，预警结束前停稳。等随后 **1.5 秒**的监听结束再走，厨师就无法对你追加。
 2. 按 **R** 重练。这次持续跑动，等首声命中再停步。第二声只针对刚才被标记的鼠，光停步躲不开。预警 **0.4 秒**后，你会被定住 **0.6 秒**。
 3. 定身期间试着转头、走路和跳跃。你能转头，不能自己走动或起跳。在空中仍会下落，身边可用的机关也能操作。正式对局里，可以抢在第二声判定前躲进容器。
 
@@ -344,7 +344,7 @@ The other two Trickster drills use a third-person camera in solo practice. Press
 
 **Rats → Scout · Vigilance** starts in the chef's line of sight. The screen edge toward the chef glows. Press **G** to move behind the shelf, **F** to scout through walls or **R** to return to the open floor.
 
-**Chefs → Echo** Press **Left Shift** with empty hands. A 1.8-second warning precedes a 1.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again to root only the rats you heard. Try **Field drills → Dodge Echo** as a rat.
+**Chefs → Echo** Press **Left Shift** with empty hands. A 0.5-second warning precedes a 1.5-second scan. A rat moving on the ground during the scan is marked once. Within 6 seconds after the scan, strike again to root only the rats you heard. Try **Field drills → Dodge Echo** as a rat.
 
 **Chefs → Phantom** Press **Left Shift** with empty hands to fade out in 1.5 seconds. Once hidden, press it again or use **E** to fade back in over 1.5 seconds. When fully visible, you can grab rats again. A 1-second burst raises acceleration by up to 50% as the 8-second cooldown starts. Keep moving to feel the burst. Press **E** again to grab a rat.
 

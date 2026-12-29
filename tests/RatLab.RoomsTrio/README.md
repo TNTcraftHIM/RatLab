@@ -4,18 +4,18 @@
 
 ## 准备和运行
 
-使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和已准备好的仓库依赖。在 v28 仓库根目录运行，设置 `RATLAB_GAME_DIR` 或传入 `-GameDir`。只编译以下测试探针和地图模块不会复制或启动游戏。
+使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和已准备好的仓库依赖。在 v32 仓库根目录运行，设置 `RATLAB_GAME_DIR` 或传入 `-GameDir`。只编译以下测试探针和地图模块不会复制或启动游戏。
 
 ~~~powershell
 $p = './tests/RatLab.RoomsTrio'
 & "$p/prepare.ps1" -BuildOnly -Destination './.artifacts/rooms-trio-build'
 ~~~
 
-实机需要同版本的四插件更新包及同目录的 `SHA256SUMS.txt`。本目录的两个命令调用[标准三端](../RatLab.LocalTrio/README.md)的 `-Scenario Rooms` 入口，直接编译本目录的场景和仓库内的 MapLoader、Rooms。每次准备使用新目录。只有最后一条启动游戏。
+实机需要同版本的六插件完整包及同目录的 `SHA256SUMS.txt`。本目录的两个命令调用[标准三端](../RatLab.LocalTrio/README.md)的 `-Scenario Rooms` 入口，编译本目录的探针，从完整包提取 MapLoader 和 Rooms。每次准备使用新目录。只有最后一条启动游戏。
 
 ~~~powershell
 $d = './.artifacts/rooms-trio-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v28-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v32-WithMaps.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Run
 ~~~
@@ -24,7 +24,7 @@ $d = './.artifacts/rooms-trio-round'
 
 ## 核验边界
 
-- 关闭职业和任务（`[Match] Enabled = false`、`Tasks = false`）。检查三端的幽影鼠默认关闭。核对地图频道 `ratlab.rooms.7.0.0.28`，读取 6 字节地图消息的副本。客机先收到提议再收到启动，房主收到两位客机各自的准备与建图确认。三端比较地图种子、铃位、主题、任务顺序、身体和控制人、铃、报警器、笼子及六个模块编号。
+- 关闭职业和任务（`[Match] Enabled = false`、`Tasks = false`）。检查三端的幽影鼠默认开启。核对地图频道 `ratlab.rooms.7.0.0.32`，读取 6 字节地图消息的副本。客机先收到提议再收到启动，房主收到两位客机各自的准备与建图确认。三端比较地图种子、铃位、主题、任务顺序、身体和控制人、铃、报警器、笼子及六个模块编号。
 - 确认原版出生点后，测试把三人分别摆到笼门附近。关笼计分完成后将厨师移开并把救援者放到助跑起点，开门计分后让救援者离开门口。被抓鼠只在抓捕前定位一次。
 - 鼠接近、厨师持鼠步行、救援鼠接近和出笼都走原版移动输入。使用键须由原版准星选中正确的鼠或笼子并通过 `PerformInteractions`。检查抓获、入笼、救出各计一次，开门能观察到读条，关门后两鼠都在笼外，星数仍为 2。
 - 回厅应恢复 4 星并移除房间同步、地图、出生锚点和加载遮罩。断开后检查网络绑定和隔离状态。本项不覆盖从出生点到笼门的全程寻路、通关或公网延迟。

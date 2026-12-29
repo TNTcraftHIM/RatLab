@@ -14,12 +14,13 @@ internal static class RoomProps
     private static Pose _home;
     public static Vector3 ChefSpawn => Cell(Cage) + Vector3.left * .98f;
     public static Vector3 RatSpawn => Cell(RoomPlan.Nest);
+    internal static Vector3 CagePoint => Cell(Cage) + Vector3.right * .84f;
     public static Vector3 Cell(int index) => new(X(index), FloorY, Z(index));
 
     public static Vector3 FoodPoint(int cell) => Cell(cell) + new Vector3(.65f, .28f, .64f);
 
     public static void Place() =>
-        Place(Cell(Cage) + Vector3.right * .84f, Vector3.left, index => FoodPoint(Food[index]));
+        Place(CagePoint, Vector3.left, index => FoodPoint(Food[index]));
 
     internal static void Place(Vector3 cagePoint, Vector3 cageFacing, System.Func<int, Vector3> foodPoint)
     {

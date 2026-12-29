@@ -53,7 +53,7 @@ internal sealed class HostOptions
     private readonly Option _walls, _equipment, _safe;
     private readonly Option _priority, _ovens, _toilets, _heist;
     private readonly Option _poisonAlarm;
-    private readonly Option _all, _shuffle, _ritual, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
+    private readonly Option _all, _shuffle, _ritual, _randomPhone, _goalLock, _expandedGoals, _traps, _breath, _cage, _carry;
 
     public HostOptions(ConfigFile config)
     {
@@ -74,6 +74,7 @@ internal sealed class HostOptions
         _equipment = new Option(config, "Match", "ShuffleEquipment", "map.equipment");
         _safe = new Option(config, "Match", "ShuffleSafe", "map.safe");
         _ritual = new Option(config, "Match", "ShuffleRitual", "host.ritual");
+        _randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone");
         _goalLock = new Option(config, "Match", "GoalLock", "host.lock", false);
         _goalLockSeconds = config.Bind("Match", "GoalLockSeconds", DefaultGoalLockSeconds,
             new ConfigDescription(Text["host.lock-description"], new AcceptableValueRange<int>(1, MaxGoalLockSeconds)));
@@ -98,6 +99,7 @@ internal sealed class HostOptions
         (_equipment.Enabled ? FixedSites.None : FixedSites.Equipment) |
         (_safe.Enabled ? FixedSites.None : FixedSites.Safe);
     public bool Ritual => Tasks && _ritual.Enabled;
+    public bool RandomPhone => Tasks && _randomPhone.Enabled;
     public int WatchTenths => _skills.Watch.Value;
     private int LockDuration => Math.Min(MaxGoalLockSeconds, Math.Max(1, _goalLockSeconds.Value));
     public int GoalLockSeconds => Tasks && _goalLock.Enabled ? LockDuration : 0;
@@ -272,6 +274,8 @@ internal sealed class HostOptions
         if (Tasks)
             panel.Note(ScopeSummary);
         _ritual.Draw(panel, reset);
+        _randomPhone.Draw(panel, reset);
+        panel.Note(Text.Label("map.random-phone"));
         _expandedGoals.Draw(panel, reset);
         if (Tasks)
             panel.Note(GoalSummary);

@@ -151,7 +151,7 @@ internal static partial class Scenarios
         var entry = assembly.GetTypes().Single(t => t.BaseType == typeof(BaseUnityPlugin));
         var manifest = entry.CustomAttributes.Single(a => a.AttributeType == typeof(BepInPlugin));
         Require((string)manifest.ConstructorArguments[2].Value == RatLab.API.Panel.Version &&
-            RatLab.API.Panel.Version == "0.0.31", $"{name} matches the v31 API plugin version");
+            RatLab.API.Panel.Version == "0.0.32", $"{name} matches the v32 API plugin version");
         var plugin = (BaseUnityPlugin)Activator.CreateInstance(entry);
         if (legacyTasks)
             foreach (string key in RetiredTasks)
@@ -176,7 +176,7 @@ internal static partial class Scenarios
             // Cover both fresh and upgraded presets with and without the Config renderer.
             bool legacy = mask is 4 or 7;
             _advanced = Load("Advanced", legacy);
-            Require(_advanced.Config.Items.Count == 101 && RetiredTasks.All(key =>
+            Require(_advanced.Config.Items.Count == 102 && RetiredTasks.All(key =>
                 !_advanced.Config.Items.ContainsKey(("Match", key)) &&
                 _advanced.Config.Saved.ContainsKey(("Match", key)) == legacy),
                 "Advanced binds only current settings and leaves retired entries untouched");
@@ -184,7 +184,7 @@ internal static partial class Scenarios
         if (mask == 7)
             _config = Load("Config");
 
-        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 99 : 0);
+        int expected = 5 + (_qol != null ? 7 : 0) + (_advanced != null ? 101 : 0);
         int registrations = Harmony.GetAllPatchedMethods()
             .Where(m => m.DeclaringType.Assembly == typeof(GameManager).Assembly)
             .Select(Harmony.GetPatchInfo)
@@ -231,8 +231,8 @@ internal static partial class Scenarios
                 Marshal.OffsetOf<Frame>(nameof(Frame.Exile)).ToInt32() == 320 && Marshal.SizeOf<ExileState>() == 45 &&
                 sizeof(uint) + Marshal.SizeOf<ExileReport>() == 22 &&
                 (byte)TaskFeatures.Cables == 1 && (byte)TaskFeatures.Bottle == 2 && (byte)TaskFeatures.Notes == 4 &&
-                (byte)TaskFeatures.All == 7 && (int)Phase.Tasks == 2,
-                "the 369-byte v31 message adds 24 tuning bytes and retains the duel and exile layouts");
+                (byte)TaskFeatures.Phone == 8 && (byte)TaskFeatures.All == 15 && (int)Phase.Tasks == 2,
+                "the 369-byte v32 message retains the 62 tuning bytes and the duel and exile layouts");
             Require(sizeof(uint) + Marshal.SizeOf<DuelRequest>() == 45 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.Target)).ToInt32() == 0 &&
                 Marshal.OffsetOf<DuelRequest>(nameof(DuelRequest.X)).ToInt32() == 8 &&
@@ -648,9 +648,11 @@ internal static partial class Scenarios
             Require(Draw("原版任务增强") && MatchOption("Tasks").Value && MatchOption("Enabled").Value,
                 "enabling tasks keeps roles on");
             OpenFeature("原版任务增强");
-            Require(UiProbe.Toggles.Count == 4 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
-                UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] && !UiProbe.Buttons.Contains("任务内容"),
-                "the task page exposes only placement, ritual, expansion and lock");
+            Require(UiProbe.Toggles.Count == 5 && UiProbe.Toggles["随机任务点"] && UiProbe.Toggles["随机复活法阵"] &&
+                UiProbe.Toggles["随机电话号码"] && UiProbe.Toggles["扩展任务池"] && !UiProbe.Toggles["任务锁定"] &&
+                !UiProbe.Buttons.Contains("任务内容"), "the task page includes the phone with its own switch");
+            Require(Draw("随机电话号码") && !MatchOption("RandomPhone").Value && MatchOption("ShuffleGoals").Value &&
+                Draw("恢复本页默认") && UiProbe.Toggles["随机电话号码"], "reset restores the independent phone switch");
             Require(Draw("扩展任务池") && !UiProbe.Toggles["扩展任务池"] && Draw("恢复本页默认") &&
                 UiProbe.Toggles["扩展任务池"], "disabling and resetting the expanded goal pool takes effect independently");
             CheckGoalPage();
@@ -843,7 +845,7 @@ internal static partial class Scenarios
             return;
         var packets = Bus.Sent.Skip(sent).Where(m => m.Bytes.Length == FrameBytes).ToArray();
         Require(packets.Length > 0 && packets.All(packet => packet.Channel == TestProtocol.Channel),
-            "the host opens a v31 session on the current channel");
+            "the host opens a v32 session on the current channel");
         _epoch = BitConverter.ToUInt32(packets[0].Bytes, 0);
         Require(_epoch != 0 && packets.All(packet => Decode<Frame>(packet.Bytes).Phase == phase),
             $"every opening snapshot carries the host's nonzero epoch and {phase} mode");
@@ -1148,23 +1150,23 @@ internal static partial class Scenarios
             UiProbe.Hud == "match/Trickster/Windup/100", "all free rats receive the warning across the map");
         Require(Last(guest).Job == Job.None && Last(guest).Cue == Cue.Windup && Last(guest).CueUntil == Last(4).CueUntil,
             "an unassigned late arrival receives the same warning without gaining a skill");
-        Require(NoMark(Last(4)) && Almost((float)Last(1).CueUntil, 4.3f), "a 1.8 second warning discloses no position");
+        Require(NoMark(Last(4)) && Last(1).CueUntil == 3, "the half-second warning discloses no position");
 
         Chef.CharacterController.transform.position = new Vector3(30);
         Scout.SyncedVelocity.Value = new Vector3(0, 8);
-        Tick(4.29f);
+        Tick(2.99f);
         Require(Last(4).Cue == Cue.Windup && Last(4).Sequence == 1 && Effects(before, EffectKind.Echo).Length == 0,
             "no early reveal in either packet type");
-        Tick(4.3f);
+        Tick(3);
         Draw();
-        Require(Last(4).Cue == Cue.Listening && NoMark(Last(4)) && Almost((float)Last(4).CueUntil, 5.8f),
+        Require(Last(4).Cue == Cue.Listening && NoMark(Last(4)) && Last(4).CueUntil == 4.5,
             "the chef listens for 1.5 seconds without a position in the private frame");
         Require(UiProbe.Hud == "match/Trickster/Detected/100" && Last(1).Cue == Cue.Detected &&
-            Last(2).Cue == Cue.Listening && Last(3).Cue == Cue.Detected && Almost((float)Last(1).CueUntil, 11.8f) &&
+            Last(2).Cue == Cue.Listening && Last(3).Cue == Cue.Detected && Last(1).CueUntil == 10.5 &&
             Last(2).CueUntil == Last(4).CueUntil, "only grounded horizontal movement triggers an immediate warning");
         Require(NoMark(Last(1)) && NoMark(Last(2)) && NoMark(Last(3)), "rat messages omit detection coordinates");
         var echoes = Effects(before, EffectKind.Echo);
-        Require(echoes.Length == 3 && echoes.All(e => e.Id == 4 && Almost((float)e.Cast.Start, 5.8f)) && UiProbe.Echoes == 0,
+        Require(echoes.Length == 3 && echoes.All(e => e.Id == 4 && e.Cast.Start == 4.5) && UiProbe.Echoes == 0,
             "only the listening chef gets the three markers, each lasting 1.5 seconds");
         Require(echoes.Any(e => e.Cast.Actor == Runner.NetworkObjectId && e.Cast.X == 102) &&
             echoes.Any(e => e.Cast.Actor == Fighter.NetworkObjectId && e.Cast.X == 12 && e.Cast.Y == 1 && e.Cast.Z == 1) &&
@@ -1173,11 +1175,11 @@ internal static partial class Scenarios
         Runner.CharacterController.transform.position = new Vector3(0);
         Runner.SyncedVelocity.Value = default;
         Fighter.CharacterController.transform.position = new Vector3(50);
-        Tick(5.79f);
+        Tick(4.49f);
         Require(Last(4).Cue == Cue.Listening && Effects(before, EffectKind.Echo).Length == 3,
             "moving after the reveal does not refresh markers or open the follow-up early");
-        Tick(5.8f);
-        Require(Last(4).Cue == Cue.Heard && NoMark(Last(4)) && Almost((float)Last(4).CueUntil, 11.8f) &&
+        Tick(4.5f);
+        Require(Last(4).Cue == Cue.Heard && NoMark(Last(4)) && Last(4).CueUntil == 10.5 &&
             Last(1).Cue == Cue.Detected && Last(2).Cue == Cue.Quiet && Last(guest).Cue == Cue.Quiet && NoMark(Last(guest)),
             "the six-second offer starts after the scan and stationary rats get only personal feedback");
         Game.RatControllers.Remove(guest);
@@ -1186,7 +1188,7 @@ internal static partial class Scenarios
         Require(Last(4).Cue == Cue.Heard && NoMark(Last(4)) && Last(1).Cue == Cue.Detected &&
             Last(2).Cue == Cue.None && Effects(before, EffectKind.Echo).Length == 3,
             "a follow-up stays available after the markers and quiet feedback expire without resampling positions");
-        Tick(11.8125f);
+        Tick(10.5f);
         Require(Last(4).Cue == Cue.None && NoMark(Last(4)) && Last(1).Cue == Cue.None,
             "an unused follow-up expires for the chef and all detected rats");
         Tick(15);
@@ -1395,14 +1397,14 @@ internal static partial class Scenarios
         var echo = Effects(0, EffectKind.Echo).First();
         var listening = Bus.Sent.First(m => m.Id == Chef.OwnerClientId && m.Bytes.Length == FrameBytes &&
             Decode<Frame>(m.Bytes).Cue == Cue.Listening).Bytes;
-        Time.time = 4.3f;
+        Time.time = 3;
         AsGuest(Chef, messages =>
         {
             messages.Inject(1, echo.Bytes);
             Require(UiProbe.Echoes == 0, "a peer cannot send a listen marker");
             messages.Inject(NetworkManager.ServerClientId, echo.Bytes);
             Require(UiProbe.Echoes == 1 && UiProbe.EchoActor == echo.Cast.Actor &&
-                UiProbe.EchoUntil == echo.Cast.Start && Almost((float)UiProbe.EchoUntil, 5.8f),
+                UiProbe.EchoUntil == echo.Cast.Start && UiProbe.EchoUntil == 4.5,
                 "the server's marker reaches the chef with its own display deadline");
         }, listening);
         // Keep the original cast within its lifetime, so expiry cannot hide an invalid session.
@@ -1494,16 +1496,16 @@ internal static partial class Scenarios
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 1 && UiProbe.Hud == "match/Chef/Windup/500" &&
             Last(4).Cue == Cue.Windup, "the host can listen at the cage and ordinary rats also receive a warning");
         Require(Last(1).Cue == Cue.Windup && Last(2).Cue == Cue.None && Last(3).Cue == Cue.None, "hidden and caged rats excluded");
-        Tick(63.1f);
+        Tick(61.75f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Listening/500" && Last(1).Cue == Cue.Listening,
             "the local chef and eligible rats transition from warning to listening");
-        Tick(64.625f);
+        Tick(63.25f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Miss/500" && Last(1).Cue == Cue.Quiet && NoMark(Last(4)) &&
-            Almost((float)Last(host).CueUntil, 66) && Last(1).CueUntil == Last(host).CueUntil,
+            Almost((float)Last(host).CueUntil, 64.7f) && Last(1).CueUntil == Last(host).CueUntil,
             "stationary or vertical movement can foil listening for the whole scan");
-        Require(Almost(Last(host).Wait, 26.575f), "a miss spends the full primary cooldown from the warning");
+        Require(Almost(Last(host).Wait, 27.95f), "a miss spends the full primary cooldown from the warning");
         Tick(91);
         InputController.instance.sprint = true;
         Tick(91.1f);
@@ -1515,10 +1517,10 @@ internal static partial class Scenarios
         Require(Almost(UiProbe.Wait, 30) && UiProbe.Sequence == 2, "the listener can spend again after thirty seconds");
         near.NetworkObjectId += 1000;
         near.SyncedVelocity.Value = new Vector3(2);
-        Tick(93.5f);
+        Tick(92.25f);
         Require(Last(host).Cue == Cue.Listening && Last(1).Cue == Cue.None,
             "a new body cannot enter a scan which warned a different rat");
-        Tick(95);
+        Tick(93.75f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Miss/500" && Last(1).Cue == Cue.None, "new rat object did not receive the warning");
 
@@ -1535,7 +1537,7 @@ internal static partial class Scenarios
         Tick(122.1f);
         Require(Last(3).Job == Job.Scout && Last(3).BoostUntil > Time.time && Last(3).Cue == Cue.Windup,
             "a scanning scout receives the same warning as other rats");
-        Tick(124);
+        Tick(122.75f);
         Draw();
         Require(UiProbe.Hud == "match/Chef/Listening/500" && UiProbe.Sequence == 3 && UiProbe.Wait > 0 &&
             UiProbe.MarkX == 0 && Last(1).Cue == Cue.Detected && Last(2).Cue == Cue.Detected &&
@@ -1543,7 +1545,7 @@ internal static partial class Scenarios
             "listening detects all three moving rats including the active scout");
         Require(UiProbe.Echoes == echoes + 3 && UiProbe.EchoActor == captive.NetworkObjectId && UiProbe.EchoX == 31 &&
             Effects(before, EffectKind.Echo).Length == 0, "a host-only echo never goes to rats");
-        Tick(125.5f);
+        Tick(124.25f);
         Require(Last(host).Cue == Cue.Heard && Last(4).Cue == Cue.Quiet && UiProbe.Echoes == echoes + 3,
             "the follow-up opens after listening, without creating another marker");
         Tick(155);

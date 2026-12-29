@@ -12,6 +12,7 @@ namespace RatLab.Advanced;
 internal static class RestaurantMap
 {
 #if RATLAB_PRACTICE
+    internal static string RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
     private static int Layout => NativeReorder.Layout;
     internal static bool LongTableMoved => NativeReorder.LongTableMoved;
     private static bool BackRoomsSwapped => NativeReorder.BackRoomsSwapped;
@@ -27,6 +28,8 @@ internal static class RestaurantMap
             return null;
         }
     }
+    // 扩建可以单开，任务摆位和整厅重排均为零时也要按本局地图区分原房。
+    internal static string RoomName(Location location) => Current?.RoomName(location);
     private static int Layout => Current?.ReorderLayout ?? 0;
     internal static bool LongTableMoved => Layout is 2 or 3 or 4;
     private static bool BackRoomsSwapped => Layout is 1 or 3 or 4;

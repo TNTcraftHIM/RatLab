@@ -12,10 +12,12 @@ internal static partial class RoomChecks
     private static bool WispTracksRescue(RatController rat, Interactable action)
     {
         float progress = action.FillAmountVar.Value;
+        // Both lessons sample a stationary Wisp after the reveal has overtaken its resting opacity.
+        float expected = Mathf.Sqrt(progress);
         float visibility = Wisp.Opacity(rat);
-        Room.Trace($"Wisp {action.GetType().Name} progress={progress:F3} visibility={visibility:F3}");
+        Room.Trace($"Wisp {action.GetType().Name} progress={progress:F3} visibility={visibility:F3} expected={expected:F3}");
         return action.IsTimingVar.Value && action.InteractingPlayer == rat && Wisp.Reading(rat) &&
-            progress is > .1f and < 1f && Mathf.Abs(visibility - progress) < .001f;
+            progress is > .1f and < 1f && Mathf.Abs(visibility - expected) < .001f;
     }
 
     private static IEnumerator CheckHubWisp()
@@ -83,7 +85,7 @@ internal static partial class RoomChecks
             HubSnapshot("wisp-hidden");
             door.StartInteract(rat);
             yield return Delay(door.InteractionTime * .2f);
-            Check("opening the cage starts revealing a hidden Wisp gradually", WispTracksRescue(rat, door));
+            Check("a hidden Wisp appears with the square root of live cage progress", WispTracksRescue(rat, door));
             float early = door.FillAmountVar.Value;
             yield return Delay(door.InteractionTime * .2f);
             Check("Wisp keeps sprinting as visibility rises with the cage bar", rat.IsSprinting &&
@@ -152,7 +154,7 @@ internal static partial class RoomChecks
             {
                 help.StartInteract(rat);
                 yield return Delay(help.InteractionTime * .4f);
-                Check("Wisp visibility follows the revive bar", WispTracksRescue(rat, help));
+                Check("Wisp visibility follows the square root of live revive progress", WispTracksRescue(rat, help));
                 yield return new WaitForSecondsRealtime(help.InteractionTime + .55f);
                 Check("Wisp fades again after a completed revival", !partner.IsStunnedOrDead() &&
                     !help.IsTimingVar.Value && !Wisp.Reading(rat) && Meter(10));

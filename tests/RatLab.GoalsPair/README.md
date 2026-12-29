@@ -19,27 +19,27 @@ No ZIP or game copies are needed for this build. Each preparation builds the sha
 
 ~~~powershell
 $d = './.artifacts/goals-round'
-& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v28-Update.zip' -Destination $d
+& "$p/prepare.ps1" -Package './.artifacts/dist/RatLab-v32-WithMaps.zip' -Destination $d
 & "$p/run.ps1" -Destination $d -CheckOnly
 & "$p/run.ps1" -Destination $d -Scenario Expanded -Run
 ~~~
 
-准备时读取同目录的 `SHA256SUMS.txt`，校验四插件包，创建隔离的房主和客机副本并预检。只有最后一条会启动游戏。已有游戏运行时会退出。测试使用本机回环、副屏、隐藏窗口、静音和独立档案，禁用 Steam。中止时在 `$d` 创建 `<运行代号>-abort` 空文件。
+准备时读取同目录的 `SHA256SUMS.txt`，校验六插件完整包并取出四个基础插件，创建隔离的房主和客机副本并预检。只有最后一条会启动游戏。已有游戏运行时会退出。测试使用本机回环、副屏、隐藏窗口、静音和独立档案，禁用 Steam。中止时在 `$d` 创建 `<运行代号>-abort` 空文件。
 
-Keep the four-plugin ZIP with `SHA256SUMS.txt`. Preparation creates and checks both isolated copies. Only `-Run` starts the games. It refuses to run alongside an existing game. Both peers use loopback, hidden batch mode on monitor 2, silent audio and isolated profiles with Steam disabled. Create `$d/<token>-abort` to stop the run.
+Keep the six-plugin release ZIP with `SHA256SUMS.txt`. Preparation creates and checks both isolated copies. Only `-Run` starts the games. It refuses to run alongside an existing game. Both peers use loopback, hidden batch mode on monitor 2, silent audio and isolated profiles with Steam disabled. Create `$d/<token>-abort` to stop the run.
 
 ## 正式双端场景 / Expanded
 
-v28 只运行 `Expanded`。`All` 保留为同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，随机任务点和复活法阵关闭。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端核对四个插件为 0.0.28、频道为 `ratlab.advanced.v28`、状态消息为 300 字节。
+v32 只运行 `Expanded`。`All` 保留为同义参数。两端关闭职业，房主打开原版任务增强和扩展任务池，关闭随机任务点、复活法阵和随机电话号码，状态帧 `Features` 保持 0。隔离副本的房主预设将八个已撤下的旧键全部设为真，客机预设全部设为假。检查原值仍在文件内、插件不绑定这些键、两端房规没有这些选项，原版任务进度同步不带旧变体。两端核对四个插件为 0.0.32、频道为 `ratlab.advanced.v32`、状态消息为 369 字节。
 
-Only `Expanded` runs in v28. `All` is an alias. Both peers disable roles. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules, the release binaries and the 300-byte network frames.
+Only `Expanded` runs in v32. `All` is an alias. Both peers disable roles and random phone numbers. The host keeps all eight retired settings on in the fixture, the guest keeps them off. The probe checks the original values on disk, the active bindings, both copies of the lobby rules, the release binaries and the 369-byte network frames.
 
 | 局次 / Round | 老鼠 / Rat | 三次计分 / Three native scores | 备用 / Reserve |
 | --- | --- | --- | --- |
 | 1 | 客机 / Guest | 厨房先开双炉 → 敲铃 → 推瓶 / Kitchen oven first, bell, bottle | 原版男厕 / Stock men's toilet |
 | 2 | 房主 / Host | 储藏室先开双炉 → 男厕、女厕各投四团纸 → 推瓶 / Storage oven first, four papers per toilet, bottle | 电脑 / Computer |
 
-两局开启双炉和双厕。第一局房主依次试选两项、单选双炉、全关、单选双厕、两项，打开扩展任务优先。原版男厕在未揭晓的备用位，双厕仍须退出候选，不应补纸。普通抽签会让双炉落在备用位，正式优先规则须把双炉移至第一位并恢复备用男厕。第二局关闭优先，按普通抽签选中双炉和双厕，房主只补足纸团缺额，两端逐个核对八张纸的网络编号、交付、提示和归属。
+两局开启双炉和双厕。第一局房主依次试选双炉与双厕、单选双炉、全关、单选双厕、单选偷窃、三项全开，最后恢复双炉与双厕，打开扩展任务优先。原版男厕在未揭晓的备用位，双厕仍须退出候选，不应补纸。普通抽签会让双炉落在备用位，正式优先规则须把双炉移至第一位并恢复备用男厕。第二局关闭优先，按普通抽签选中双炉和双厕，房主只补足纸团缺额，两端逐个核对八张纸的网络编号、交付、提示和归属。
 
 Both goals are enabled at kickoff. The guest observes every lobby selection. In round one the stock restroom reserve excludes the toilet pair. Priority moves the ovens from reserve to the first slot and restores the original reserve. In round two a regular draw selects both approved tasks. Both peers check the eight replicated paper balls and the native awards.
 
@@ -49,7 +49,7 @@ Stock doors must give no credit after eight seconds. The probe exercises two thr
 
 旧 `Native`、`Candles`、`Pour`、`Sinks` 保留研究代码。只可给下面的离线复核命令显式追加 `-Archive` 复查对应的旧实验日志，不计入正式验收。
 
-The old variant scenarios are archived. Only the offline replay commands below accept `-Archive` for these historical logs. They cannot launch or qualify a v28 run.
+The old variant scenarios are archived. Only the offline replay commands below accept `-Archive` for these historical logs. They cannot launch or qualify a v32 run.
 
 ## 复核 / Replay evidence
 

@@ -53,9 +53,10 @@ public class WispRulesTests
 
             float hidden = WispRules.Opacity(.05f, true, true, 1f);
             Assert.Equal(0f, hidden);
-            Assert.Equal(.8f, WispRules.WithProgress(hidden, .8f));
-            Assert.Equal(halfway, WispRules.WithProgress(halfway, .3f));
-            Assert.Equal(0f, WispRules.Step(.8f, hidden, 1f));
+            float rescuing = WispRules.WithProgress(hidden, .64f);
+            Assert.Equal(.8f, rescuing, 5);
+            Assert.Equal(halfway, WispRules.WithProgress(halfway, .16f));
+            Assert.Equal(0f, WispRules.Step(rescuing, hidden, 1f));
             Assert.Equal(floor, WispRules.Step(hidden, floor, 1f));
         }
         finally
@@ -74,22 +75,33 @@ public class WispRulesTests
 
     [Theory]
     [InlineData(0f, 0f, 0f)]
-    [InlineData(0f, .04f, .04f)]
-    [InlineData(.1f, .04f, .1f)]
-    [InlineData(.55f, .2f, .55f)]
-    [InlineData(.55f, .625f, .625f)]
+    [InlineData(.1f, 0f, .1f)]
+    [InlineData(.1f, .04f, .2f)]
+    [InlineData(0f, .25f, .5f)]
+    [InlineData(.55f, .25f, .55f)]
+    [InlineData(.55f, .5f, .70710678f)]
+    [InlineData(0f, .75f, .8660254f)]
+    [InlineData(.9f, .75f, .9f)]
+    [InlineData(1f, .25f, 1f)]
     [InlineData(0f, 1f, 1f)]
-    [InlineData(0f, 1.01f, 1f)]
-    [InlineData(0f, float.NaN, 1f)]
-    public void RescueProgressRaisesButNeverLowersTheCurrentVisibility(
+    public void RescueVisibilityUsesTheHigherOfCurrentOpacityAndSquareRootOfProgress(
         float opacity, float progress, float expected) =>
-        Assert.Equal(expected, WispRules.WithProgress(opacity, progress));
+        Assert.Equal(expected, WispRules.WithProgress(opacity, progress), 5);
+
+    [Theory]
+    [InlineData(-.01f)]
+    [InlineData(1.01f)]
+    [InlineData(float.NegativeInfinity)]
+    [InlineData(float.PositiveInfinity)]
+    [InlineData(float.NaN)]
+    public void InvalidRescueProgressFullyRevealsEvenAHiddenRat(float progress) =>
+        Assert.Equal(1f, WispRules.WithProgress(0f, progress));
 
     [Fact]
     public void CancellingARescueRestoresTheSprintFadeAndReleasingSprintReturnsToTenPercent()
     {
         float hidden = WispRules.Opacity(0f, true, true, .5f);
-        float rescuing = WispRules.WithProgress(hidden, .6f);
+        float rescuing = WispRules.WithProgress(hidden, .36f);
         Assert.Equal(.6f, WispRules.Step(rescuing, hidden, 0f));
         Assert.Equal(.375f, WispRules.Step(rescuing, hidden, .1f), 5);
         Assert.Equal(0f, WispRules.Step(rescuing, hidden, .4f));

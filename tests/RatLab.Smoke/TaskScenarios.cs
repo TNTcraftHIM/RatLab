@@ -89,19 +89,20 @@ internal static partial class Scenarios
             Fighter.IsStunnedOrDead() && trap.HasTriggeredVar.Value && Effects(before, EffectKind.Trap).Length == 0,
             "the disabled trap feature leaves native stun and activation intact until the next opening draw");
 
+        CheckTaskLocations();
         CheckServiceTasks();
     }
 
     private static void CheckCompletionText(Unity.Netcode.CustomMessagingManager messages, byte[] layoutFrame)
     {
         var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        Game.SetGoals(GameGoal.RingBell, GameGoal.HackComputer, GameGoal.OpenSafe, Heist);
         screen.InitializePlanElements();
-        Require(screen.TodoRefreshes == 1 && screen.InitialText == "•  ???",
-            "the real plan transpiler refreshes the short list before hiding the initial safe title");
+        Require(screen.TodoRefreshes == 1 && screen.Plans.Count == 4 && screen.Plans.All(p => p.GoalText == "•  ???"),
+            "the real plan transpiler refreshes the short list and hides stock and extra titles on the first frame");
         Require(Ovens.GetGoalLocation() == Location.Multiple && Toilets.GetGoalLocation() == Location.RestRoom &&
             GameGoal.OpenSafe.GetGoalLocation() == Location.Bar,
             "the custom cards keep their own locations without rewriting the original safe location");
-        var frame = (byte[])layoutFrame.Clone();
         string original = SokLoc.instance.CurrentLanguage;
         const string name = "Bartresor 7";
         try
@@ -111,8 +112,7 @@ internal static partial class Scenarios
             // Each group of 32 layouts has the same equipment. Include the untouched map and both moves of each object.
             foreach (var (plan, safe, bottle) in new[] { (0, 0, 0), (1, 33, 36), (33, 35, 37), (65, 34, 36), (97, 35, 38), (129, 33, 38) })
             {
-                BitConverter.GetBytes(plan << 3).CopyTo(frame, 104);
-                messages.Inject(0, frame);
+                messages.Inject(0, WithPlan(layoutFrame, plan));
                 SokLoc.instance.CurrentLanguage = "German";
                 S.Terms["gamegoal_opensafe_completed"] = "[name] hat den Bartresor geöffnet!";
                 screen.ShowGoalCompletedMessage(GameGoal.OpenSafe, 2, name);
@@ -133,9 +133,163 @@ internal static partial class Scenarios
         }
         finally
         {
+            Game.SetGoals();
             SokLoc.instance.CurrentLanguage = original;
             S.Terms.Clear();
         }
+    }
+
+    private static byte[] WithPlan(byte[] snapshot, int plan)
+    {
+        var frame = (byte[])snapshot.Clone();
+        BitConverter.GetBytes(plan << 3).CopyTo(frame, sizeof(uint) + 100);
+        return frame;
+    }
+
+    private static void CheckTaskLocations()
+    {
+        var roles = MatchOption("Enabled");
+        var extras = MatchOption("ExpandedGoals");
+        var altar = MatchOption("ShuffleRitual");
+        var saved = (roles.Value, extras.Value, altar.Value, SokLoc.instance.CurrentLanguage);
+        try
+        {
+            roles.Value = extras.Value = altar.Value = false;
+            SokLoc.instance.CurrentLanguage = "English";
+            S.Terms["gamegoal_ringbell_short"] = "Kitchen bell";
+            S.Terms["gamegoal_opensafe_short"] = "Bar safe";
+            S.Terms["gamegoal_pushbottle_short"] = "Bar shelf";
+            // Table 2, wall 4 and equipment 2. Plan 58 is legal with any of the four restaurant reorders.
+            UnityEngine.Random.Pick = (low, high) => (high - low) switch { 4 => low + 3, 8 or 12 => low + 1, _ => low };
+            BeginServiceRound(GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PlayTape, GameGoal.PushBottle);
+            UnityEngine.Random.Pick = null;
+            Require(Last(Fighter).Layout == 58 << 3 && Last(Chef).Layout == 58 << 3,
+                "the host distributes the same cross-room placement to both teams");
+            var snapshot = Snapshot(Fighter);
+            CheckPlan58();
+            CheckAnnexClues(58);
+            AsGuest(Fighter, messages =>
+            {
+                CheckPlan58();
+                CheckAnnexClues(58);
+                messages.Inject(0, WithPlan(snapshot, 85));
+                CheckAnnexClues(85);
+                // The long-table bottle is legal on stock, annex and back-room-only layouts.
+                messages.Inject(0, WithPlan(snapshot, 97));
+                Game.SetGoals(GameGoal.PushBottle, GameGoal.PlayTape, GameGoal.SleepingPill);
+                Require(GameGoal.PushBottle.GetGoalLocation() == Location.MainRestaurant &&
+                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("Knock the bottle over <size=70%>(MainRestaurant)"),
+                    "a new placement moves the bottle from the kitchen to the dining room");
+                messages.Inject(0, WithPlan(snapshot, 0));
+                Require(GameGoal.PushBottle.GetGoalLocation() == Location.Bar &&
+                    PlanElement.GetGoalText(GameGoal.PushBottle, true, true) == "• Bar shelf <size=70%>(Bar)</size>" &&
+                    PlanElement.GetGoalText(GameGoal.PlayTape) == "• PlayTape",
+                    "disabling task placement restores native short titles and removes the tape clue");
+                messages.Inject(0, snapshot);
+                Require(GameGoal.PushBottle.GetGoalLocation() == Location.Kitchen,
+                    "reapplying the host frame restores the kitchen bottle before leaving");
+            }, snapshot);
+            EnterLobby(Time.time + 1);
+            Require(GameGoal.PushBottle.GetGoalLocation() == Location.Bar && PlanElement.GetGoalText(GameGoal.PlayTape) == "• PlayTape",
+                "leaving the match removes old hints even while the previous list still exists");
+        }
+        finally
+        {
+            UnityEngine.Random.Pick = null;
+            TaskScene.RoomName = null;
+            Game.SetGoals();
+            S.Terms.Clear();
+            (roles.Value, extras.Value, altar.Value, SokLoc.instance.CurrentLanguage) = saved;
+        }
+    }
+
+    private static void CheckPlan58()
+    {
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        var stock = Game.GetPickableGoals();
+        Require(stock.Count == 18, "check the complete native restaurant draw");
+        foreach (var goal in stock)
+        {
+            // Expected rooms come from the station review, independently of the production site lookup.
+            var home = GoalExtensions.StockLocation(goal);
+            var room = goal switch
+            {
+                GameGoal.RingBell => Location.Hearth,
+                GameGoal.PrankCall or GameGoal.ChewCables or GameGoal.SleepingPill => Location.Bar,
+                GameGoal.StealRing or GameGoal.TriggerAlarm => Location.MainRestaurant,
+                GameGoal.OpenSafe => Location.StorageRoom,
+                GameGoal.PushBottle => Location.Kitchen,
+                _ => home
+            };
+            string title = "• " + (goal switch
+            {
+                GameGoal.RingBell => "Ring the service bell repeatedly",
+                GameGoal.OpenSafe => "Open the safe",
+                GameGoal.PushBottle => "Knock the bottle over",
+                _ => goal.ToString()
+            });
+            string clue = goal switch
+            {
+                GameGoal.SleepingPill => " <size=70%>· Pill starts in BackOffice</size>",
+                GameGoal.PlayTape => " <size=70%>· Tape starts in StorageRoom</size>",
+                GameGoal.OpenSafe => " <size=70%>· Code notes start in BackOffice</size>",
+                _ => ""
+            };
+            var rest = stock.Where(other => other != goal).Take(3).ToArray();
+            Game.SetGoals(rest[0], rest[1], goal, rest[2]);
+            screen.InitializePlanElements();
+            var page = screen.Plans[2];
+            page.Update();
+            Require(page.GoalText == "•  ???" && goal.GetGoalLocation() == home && PlanElement.GetGoalText(goal) == "• " + goal,
+                $"plan 58 hides the destination and item clue of {goal}");
+            if (Game.IsHost)
+                Game.SettleGoals(rest[0]);
+            else
+                Game.SetGoals(rest[1], goal, rest[2]);
+            page.Update();
+            Require(goal.GetGoalLocation() == room && page.GoalText == title + clue + "\n<i>" + room &&
+                screen.GetGoalsText().Contains(title + $" <size=70%>({room})</size>" + clue) &&
+                PlanElement.GetGoalText(goal, true) == title,
+                $"plan 58 reveals {goal} at {room} on Tab and the short list without adding item clues to scouting");
+            if (!Game.IsHost)
+                continue;
+            Game.SettleGoals(goal);
+            page.Update();
+            Require(page.GoalText == "<s>" + title + "</s>" && goal.GetGoalLocation() == home,
+                $"completed {goal} keeps its neutral caption and drops location details");
+        }
+    }
+
+    private static void CheckAnnexClues(int plan)
+    {
+        void Check(GameGoal goal, Location duplicate, string label, string clue = null)
+        {
+            TaskScene.RoomName = room => room == duplicate ? label : null;
+            Game.SetGoals(goal, GameGoal.HackComputer, GameGoal.TriggerAlarm);
+            var page = new PlanElement { MyGoal = goal };
+            page.Update();
+            // Rooms owns Tab's separate native location line. Advanced writes the item clues and moved-safe title.
+            string list = GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText();
+            bool shown = clue != null ? page.GoalText.Contains(clue) && list.Contains(clue) :
+                goal.GetGoalLocation() == duplicate && list.Contains($"Open the safe <size=70%>({label})</size>");
+            Require(shown &&
+                !PlanElement.GetGoalText(goal, true).Contains(label),
+                $"plan {plan} distinguishes the original {duplicate} for {goal} without changing the scout label");
+        }
+        if (plan == 58)
+        {
+            Check(GameGoal.SleepingPill, Location.BackOffice, "Original office", "Pill starts in Original office");
+            Check(GameGoal.PlayTape, Location.StorageRoom, "Original storage", "Tape starts in Original storage");
+            Check(GameGoal.OpenSafe, Location.BackOffice, "Original office", "Code notes start in Original office");
+            Check(GameGoal.OpenSafe, Location.StorageRoom, "Original storage");
+        }
+        else
+        {
+            Check(GameGoal.SleepingPill, Location.StorageRoom, "Original storage", "Pill starts in Original storage");
+            Check(GameGoal.PlayTape, Location.BackOffice, "Original office", "Tape starts in Original office");
+            Check(GameGoal.OpenSafe, Location.BackOffice, "Original office");
+        }
+        TaskScene.RoomName = null;
     }
 
     private static void CheckServiceTasks()
@@ -566,6 +720,9 @@ internal static partial class Scenarios
                 "both stock pickup gates open for rats without activating either single goal");
             var plan = new PlanElement { MyGoal = Heist };
             plan.Update();
+            Require(plan.GoalText.Contains("戒指在BackOffice，预订牌在MainRestaurant") &&
+                plan.GoalText.EndsWith("\n<i>Multiple", StringComparison.Ordinal),
+                "different starting rooms are both named on the revealed card");
             ring.StartInteract(Runner);
             ring.Update();
             Require(ring.HeldBy == Runner && ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner),
@@ -576,7 +733,9 @@ internal static partial class Scenarios
             plan.Update();
             plan.Update();
             Require(ring.Drops == 1 && !Runner.HeldObject && Game.RestaurantRatingVar.Value == 3 && Game.GoalCredits.Count == 0 &&
-                Brief().Contains("把预订牌偷回鼠窝 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign && plan.Updates == 2,
+                Brief().Contains("把预订牌偷回鼠窝 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign && plan.Updates == 2 &&
+                Heist.GetGoalLocation() == Location.MainRestaurant && plan.GoalText.EndsWith("\n<i>MainRestaurant", StringComparison.Ordinal) &&
+                !plan.GoalText.Contains("BackOffice"),
                 "the first trip frees the rat, updates the card once and directs the scout to the sign without scoring");
             sign.StartInteract(Runner);
             sign.Update();
@@ -586,7 +745,8 @@ internal static partial class Scenarios
             SettleService();
             Require(sign.Drops == 1 && Game.RestaurantRatingVar.Value == 2 && Game.GoalCountVar.Value == 3 &&
                 Game.GoalCredits.Single() == (Heist, Runner.OwnerClientId) && Game.GoalCompleted(Heist) &&
-                Brief().Contains("2/2") && TaskScene.Nearest(Heist, Vector3.zero) == null,
+                Brief().Contains("2/2") && TaskScene.Nearest(Heist, Vector3.zero) == null &&
+                Heist.GetGoalLocation() == Location.Multiple && !PlanElement.GetGoalText(Heist).Contains("起点"),
                 "one rat making two trips earns exactly one credit and removes one star");
             var screen = GameCanvas.instance.GetScreen<GameScreen>();
             S.Terms["label_game_goals_left"] = "[amount] left";
@@ -601,8 +761,12 @@ internal static partial class Scenarios
             BeginServiceRound(GameGoal.RingBell, GameGoal.PlayTape, Heist, GameGoal.OpenSafe);
             goalLock.Value = false;
             seconds.Value = 30;
+            plan = new PlanElement { MyGoal = Heist };
+            plan.Update();
             Require(!ring.CanBeInteractedBy(Runner) && !sign.CanBeInteractedBy(Runner) &&
-                TaskScene.Nearest(Heist, Vector3.zero) == null && Brief().Contains("0/2"),
+                TaskScene.Nearest(Heist, Vector3.zero) == null && Brief().Contains("0/2") &&
+                plan.GoalText == "•  ???" && Heist.GetGoalLocation() == Location.Multiple &&
+                !PlanElement.GetGoalText(Heist, true, true).Contains("起点"),
                 "a new hidden card clears the previous completion and grants neither pickup nor scout guidance");
             Game.SettleGoals(GameGoal.RingBell);
             CheckGoalHints((ring, 2), (sign, 2));
@@ -613,7 +777,10 @@ internal static partial class Scenarios
             Require(ring.Starts == starts && Brief().Contains("0/2"), "the host freezes both pickup and progress during goal lock");
             Tick(Time.time + 2);
             SettleService();
-            Require(Brief().Contains("把戒指偷回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring,
+            plan.Update();
+            Require(Brief().Contains("把戒指偷回鼠窝 1/2") && TaskScene.Nearest(Heist, sign.transform.position) == ring &&
+                Heist.GetGoalLocation() == Location.BackOffice && plan.GoalText.EndsWith("\n<i>BackOffice", StringComparison.Ordinal) &&
+                !plan.GoalText.Contains("MainRestaurant"),
                 "sign first directs the scout to the ring after unlocking");
             sign.InNest = false;
             SettleService();
@@ -650,19 +817,49 @@ internal static partial class Scenarios
             Require(spare.CanBeInteractedBy(Runner) && Brief().Contains("0/2"), "an alternate stock ring binds after the restart");
             spare.InNest = true;
             SettleService();
+            var snapshot = Snapshot(Fighter);
             AsGuest(Fighter, messages =>
             {
                 SokLoc.instance.CurrentLanguage = "English";
                 Require(Brief().Contains("reserved sign to the nest 1/2") && TaskScene.Nearest(Heist, Vector3.zero) == sign &&
+                    Heist.GetGoalLocation() == Location.MainRestaurant &&
                     sign.CanBeInteractedBy(Fighter), "the guest reads the native item positions and sees the remaining pickup");
                 sign.InNest = true;
                 Require(Brief().Contains("2/2") && !Game.GoalIsCompleteNow(Heist) && Game.GoalCredits.Count == 0 &&
                     Game.RestaurantRatingVar.Value == 3 && messages.Sent.Count == 0,
                     "the guest can display both items without claiming a star or sending a score");
-            });
+                spare.InNest = sign.InNest = false;
+                TaskScene.RoomName = room => room == Location.BackOffice ? "Original office" : null;
+                messages.Inject(0, WithPlan(snapshot, 0));
+                var card = new PlanElement { MyGoal = Heist };
+                card.Update();
+                Require(card.GoalText.Contains("Ring starts in Original office, sign in MainRestaurant") &&
+                    Heist.GetGoalLocation() == Location.Multiple && !Brief().Contains("Original office"),
+                    "the annex identifies the original office on the card without exposing it on a scout marker");
+                messages.Inject(0, WithPlan(snapshot, 58));
+                card.Update();
+                Require(card.GoalText.Contains("Start · MainRestaurant") && !card.GoalText.Contains("office") &&
+                    card.GoalText.EndsWith("\n<i>MainRestaurant", StringComparison.Ordinal) &&
+                    GameGoal.StealRing.GetGoalLocation() == Location.BackOffice &&
+                    GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("Start · MainRestaurant"),
+                    "the revealed pair shares one dining-room destination without revealing a separate ring task");
+                Game.SetGoals(GameGoal.PlayTape, GameGoal.RingBell, Heist, GameGoal.OpenSafe);
+                Require(Heist.GetGoalLocation() == Location.Multiple && !PlanElement.GetGoalText(Heist).Contains("Start ·") &&
+                    !GameCanvas.instance.GetScreen<GameScreen>().GetGoalsText().Contains("reserved sign"),
+                    "a hidden pair cannot give away its shared dining-room start");
+                Game.SetGoals(Heist, Ovens, GameGoal.OpenSafe);
+                Require(PlanElement.GetGoalText(Heist).Contains("Start · MainRestaurant") &&
+                    PlanElement.GetGoalText(Ovens, true, true).Contains("Kitchen and storage"),
+                    "both revealed cards have locations before leaving");
+            }, snapshot);
+            EnterLobby(Time.time + 1);
+            Require(Game.ChosenGoalsContains(Heist) && Game.ChosenGoalsContains(Ovens) &&
+                !PlanElement.GetGoalText(Heist).Contains("<size=70%>") && !PlanElement.GetGoalText(Ovens, true, true).Contains("<size=70%>"),
+                "a lingering list cannot retain pickup or oven location hints in the lobby");
         }
         finally
         {
+            TaskScene.RoomName = null;
             SokLoc.instance.CurrentLanguage = language;
             S.Terms.Remove("label_game_goals_left");
             TaskScene.Rings = Array.Empty<RingInteractable>();
@@ -692,7 +889,7 @@ internal static partial class Scenarios
                 Game.RegisteredGoals.OrderBy(g => g).SequenceEqual(native.Concat(new[] { Ovens, Toilets, Heist })),
                 "the live cache registers three approved cards in addition to stock and keeps all 18 pickable goals");
             foreach (var goal in stale)
-                Require(PlanElement.GetGoalText(goal, false, false) == goal.ToString() &&
+                Require(PlanElement.GetGoalText(goal, false, false) == "• " + goal &&
                     TaskScene.Nearest(goal, Vector3.zero) == null,
                     $"stale goal {(int)goal} has no task book override or scout target");
             candle.Send(Runner);
@@ -862,7 +1059,7 @@ internal static partial class Scenarios
         SettleService();
         Require(Game.NamedAlerts.Count == start, "an activation during the lock cannot alert now or on resume");
 
-        foreach (bool receiverIsChef in new[] { true, false })
+        foreach (var (receiverIsChef, annex) in new[] { (true, false), (false, false), (true, true), (false, true) })
         {
             UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
             BeginServiceRound(Ovens, GameGoal.RingBell, GameGoal.PlayTape, GameGoal.OpenSafe);
@@ -872,14 +1069,27 @@ internal static partial class Scenarios
             var first = receiverIsChef ? kitchen : storage;
             var other = receiverIsChef ? storage : kitchen;
             string location = receiverIsChef ? "kitchen" : "storage";
-            string expected = receiverIsChef ? "厨房微波炉已启动" : "Storage microwave started";
+            Location remaining = receiverIsChef ? Location.StorageRoom : Location.Kitchen;
+            string storageName = receiverIsChef ? "原储藏室" : "Original storage";
+            TaskScene.RoomName = room => annex && room == Location.StorageRoom ? storageName : null;
+            string expected = receiverIsChef ? "厨房微波炉已启动" :
+                annex ? "Microwave started in Original storage" : "Storage microwave started";
             string language = SokLoc.instance.CurrentLanguage;
             SokLoc.instance.CurrentLanguage = receiverIsChef ? "Chinese (Simplified)" : "English";
             UiProbe.Toast = null;
+            var page = new PlanElement { MyGoal = Ovens };
+            page.Update();
+            Require(Ovens.GetGoalLocation() == Location.Multiple && page.GoalText.Contains(storageName) == annex &&
+                PlanElement.GetGoalText(Ovens, true, true).Contains(storageName) == annex,
+                "both rooms are needed before either oven starts and only a duplicate storage room needs a qualifier");
             first.Toggle(Runner.OwnerClientId);
             SettleService();
             Draw();
             var partial = Snapshot(viewer);
+            page.Update();
+            Require(Ovens.GetGoalLocation() == remaining && page.GoalText.EndsWith("\n<i>" + remaining, StringComparison.Ordinal) &&
+                page.GoalText.Contains(storageName) == (annex && receiverIsChef),
+                "the Tab location points to the other oven while the alert identifies the one just started");
             Require(Game.NamedAlerts.Count == start + 1 && Game.NamedAlerts.Last().Id == "ratlab.oven." + location &&
                 Game.NamedAlerts.Last().Point == first.transform.position && UiProbe.Toast?.MessageText.text == expected,
                 "only the running microwave gets a native direction alert and its confirmed station notice");
@@ -898,7 +1108,7 @@ internal static partial class Scenarios
             SettleService();
             SettleService();
             Draw();
-            Require(Game.GoalCompleted(Ovens) && Game.NamedAlerts.Count == start + 2 &&
+            Require(Game.GoalCompleted(Ovens) && Ovens.GetGoalLocation() == Location.Multiple && Game.NamedAlerts.Count == start + 2 &&
                 Game.NamedAlerts.Last().Id != alert.Id && Game.NamedAlerts.Last().Point == other.transform.position &&
                 UiProbe.Toast == null, "native completion alerts at the actual second station once without an extra notice");
 
@@ -925,8 +1135,10 @@ internal static partial class Scenarios
                 UiProbe.Toast = null;
                 messages.Inject(0, partial);
                 Draw();
-                Require(UiProbe.Toast == null, "a repeated snapshot has no alert event to replay");
+                Require(UiProbe.Toast == null && Ovens.GetGoalLocation() == remaining,
+                    "a repeated snapshot retains the guest's remaining room without replaying the alert");
             }, initial);
+            TaskScene.RoomName = null;
             SokLoc.instance.CurrentLanguage = language;
         }
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;

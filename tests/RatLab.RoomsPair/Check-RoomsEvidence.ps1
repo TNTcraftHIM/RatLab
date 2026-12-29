@@ -11,13 +11,13 @@ if (!$PluginVersion) {
     $PluginVersion = (Get-Content -LiteralPath "$target/rooms-pair.json" -Raw | ConvertFrom-Json).pluginVersion
     if (!$PluginVersion) { throw 'Supply -PluginVersion for standalone log checks.' }
 }
-if ($PluginVersion -cne '0.0.31') { throw 'Expected v31 Rooms evidence.' }
+if ($PluginVersion -cne '0.0.32') { throw 'Expected v32 Rooms evidence.' }
 $mode = (Get-Content -LiteralPath "$target/$Token-permit" -Raw).Trim()
 if ($mode.StartsWith('interrupt-')) {
     & "$PSScriptRoot/Check-InterruptEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return
 }
-if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell','reorder','reorder-all' -or
+if ($mode -cin 'combo','combo-missing','maps-only','mix','advanced-conflict','missing-challenge','native-bell','reorder','reorder-all','reorder-tasks' -or
     $mode -cmatch '^terrain-[1-6]$|^screen-([1-6]|missing|missing-6)$') {
     & "$PSScriptRoot/Check-ComboEvidence.ps1" -Destination $target -Token $Token -PluginVersion $PluginVersion
     return

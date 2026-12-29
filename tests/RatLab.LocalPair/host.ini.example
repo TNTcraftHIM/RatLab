@@ -13,6 +13,7 @@ Puzzles = false
 GoalLock = false
 ShuffleGoals = true
 ShuffleRitual = true
+RandomPhone = true
 
 [Rats]
 Scout = true

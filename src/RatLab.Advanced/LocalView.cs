@@ -31,6 +31,8 @@ internal static class LocalView
     internal static bool ApplyWires() => Plugin.TaskEnabled(TaskFeatures.Cables) &&
         WireShuffle.Apply((byte)(1 + Session.Epoch % 23));
 
+    internal static bool ApplyPhone() => Plugin.TaskEnabled(TaskFeatures.Phone) && PhoneDial.Apply(Session.Epoch);
+
     public static void Receive(Frame frame)
     {
         if (frame.Phase != Phase.Tasks)
@@ -54,14 +56,18 @@ internal static class LocalView
             FieldEffects.Clear();
             WireShuffle.Reset();
             SafeSum.Reset();
+            PhoneDial.Reset();
             Restaurant.Apply(0);
             return;
         }
         Tuning.Current = frame.Tuning;
         Restaurant.Apply(frame.Layout);
-        // 客机首帧可能早于场景中的电线。后续帧仍按房主锁定的顺序补齐。
+        // 客机首帧可能早于场景机关。后续帧仍按房主锁定的局号补齐。
         if (!GameManager.instance.IsHost)
+        {
+            ApplyPhone();
             ApplyWires();
+        }
         if (Plugin.TaskEnabled(TaskFeatures.Notes))
             SafeSum.Apply();
         uint epoch = Session.Epoch;

@@ -12,13 +12,15 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private static bool ReorderCase => _scenario is "reorder" or "reorder-all";
-    private static int ReorderRoom => _round == ComboRounds ? 0 :
+    private static bool ReorderTasks => _scenario == "reorder-tasks";
+    private static bool ReorderCase => ReorderTasks || _scenario is "reorder" or "reorder-all";
+    private static int ReorderRoom => _round == ComboRounds ? 0 : ReorderTasks ? 6 + _round :
         _round == 1 || _scenario == "reorder" ? 7 : _round == 2 ? 9 : 8;
-    private static bool BackMoved => ReorderRoom is 7 or 9;
-    private static bool FrontMoved => ReorderRoom is 8 or 9;
-    // Only bias the first candidate, using the native draw in Annex.cs. Round 2 is fully random.
-    private static GameGoal? ReorderGoal => _round switch { 1 => GameGoal.HackComputer, 2 => null, _ => GameGoal.RingBell };
+    private static bool BackMoved => ActualRoom is 17 or 19 or 20;
+    private static bool FrontMoved => ActualRoom is 18 or 19 or 20;
+    // Preserve natural map, task and placement draws throughout ReorderTasks.
+    private static GameGoal? ReorderGoal => ReorderTasks ? null :
+        _round switch { 1 => GameGoal.HackComputer, 2 => null, _ => GameGoal.RingBell };
     private static readonly Vector3 WestHinge = new(-5.983f, 1.45f, -4.6f);
     private static T Only<T>() where T : Component => Object.FindObjectsByType<T>(FindObjectsSortMode.None).Single();
 
@@ -43,9 +45,11 @@ public sealed partial class TrioProbe
 
     private static string CheckReorderWorld()
     {
-        int layout = ReorderRoom == 0 ? 0 : ReorderRoom - 6;
+        int code = ReorderRoom == 11 ? ActualRoom : ComboCode;
+        int layout = code == 0 ? 0 : code - 16;
         var sync = Rooms("RoomsPlugin", "_sync");
-        Require(Active == (layout != 0) && ActualRoom == ComboCode && (int)Rooms("NativeReorder", "Layout") == layout &&
+        Require((ReorderRoom == 0 ? code == 0 : code is >= 17 and <= 20) &&
+            Active == (layout != 0) && ActualRoom == code && (int)Rooms("NativeReorder", "Layout") == layout &&
             (bool)Rooms("NativeReorder", "Active") == Active && !(bool)Rooms("BranchRound", "Passage") &&
             !(bool)Rooms("BranchRound", "OwnsStations") && !GameObject.Find(DividerName) &&
             (bool)GameObject.Find("RatLab · West pipe") == BackMoved && Rooms("RoomStations", "Bell") == null &&
@@ -57,14 +61,14 @@ public sealed partial class TrioProbe
             seed = (int)Read(sync, "Seed");
             built = (int)Read(sync, "BuiltCount");
             Require((bool)Rooms("BranchRound", "Live") && (bool)Read(sync, "Released") &&
-                (int)Read(sync, "OfferBytes") == 6 && (byte)Read(sync, "_shortcut") == ComboCode &&
+                (int)Read(sync, "OfferBytes") == 6 && (byte)Read(sync, "_shortcut") == code &&
                 seed is >= 0 and < 999984 && (seed & 1) == (int)Game.LevelThemeVar.Value - 1 &&
                 built == (Host ? 2 : 1), "both restaurant builders released before control");
         }
         else
             Require(sync == null, "vanilla replay has no map negotiation");
         Require(LocalControl() && !Chef.IsBotVar.Value && Game.ChefClientIdVar.Value == Chef.OwnerClientId &&
-            Driver.IsOwner && Free && AdvancedEpoch == 0 && Placement == 0 &&
+            Driver.IsOwner && Free && (TasksOn ? AdvancedEpoch != 0 && Placement > 7 : AdvancedEpoch == 0 && Placement == 0) &&
             Object.FindObjectsByType<CageSpawn>(FindObjectsSortMode.None).Any(s =>
                 Vector3.Distance(Game.RatCage.transform.position, s.transform.position) < .04f) &&
             Object.FindObjectsByType<RatSpawn>(FindObjectsSortMode.None).Any(s => !s.InLevel &&
@@ -93,12 +97,17 @@ public sealed partial class TrioProbe
             if (Vector3.Distance(t.position, target) > .025f)
                 throw new InvalidOperationException($"{t.name} at {t.position:F3}, expected {target:F3}.");
         }
-        At(longTable, FrontMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
-        At(table, FrontMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
+        At(longTable, layout == 4 ? new(10.411f, .629f, .714f) :
+            FrontMoved ? new(14.811f, .629f, -7.866f) : new(13.264f, .629f, -5.970f));
+        At(table, layout == 4 ? new(12.60f, 1.13f, -6.205f) :
+            FrontMoved ? new(10.52f, 1.13f, 5.625f) : new(7.805f, 1.13f, 7.4f));
         At(pc.transform, BackMoved ? new(-5.215f, 1.104f, -20.85f) : new(-6.785f, 1.104f, .85f));
-        At(box.transform, BackMoved ? new(-7.051f, 1.747f, -5.901f) : new(-4.949f, 1.747f, -14.099f));
-        At(tape.transform, BackMoved ? new(.651f, .611f, -21.906f) : new(-12.651f, .611f, 1.906f));
-        At(_bell.transform, NativeBell);
+        if (!TasksOn)
+        {
+            At(box.transform, BackMoved ? new(-7.051f, 1.747f, -5.901f) : new(-4.949f, 1.747f, -14.099f));
+            At(tape.transform, BackMoved ? new(.651f, .611f, -21.906f) : new(-12.651f, .611f, 1.906f));
+            At(_bell.transform, NativeBell);
+        }
         At(sink.transform, NativeSink);
         var west = roots.Single(o => o.name == "DirectionPostit (2)").GetComponent<DirectionPostit>();
         var south = roots.Single(o => o.name == "DirectionPostit (1)").GetComponent<DirectionPostit>();
@@ -107,11 +116,11 @@ public sealed partial class TrioProbe
             south.Location == (BackMoved ? Location.BackOffice : Location.StorageRoom) &&
             tube.MyLocation == south.Location, "native kitchen directions and nest destination follow the rooms");
         Require(GameGoal.HackComputer.GetGoalLocation() == Location.BackOffice &&
-            GameGoal.ChewCables.GetGoalLocation() == Location.StorageRoom &&
-            GameGoal.RingBell.GetGoalLocation() == Location.Kitchen && _bell.RingTimesVar.Value == 0 &&
+            (TasksOn || GameGoal.ChewCables.GetGoalLocation() == Location.StorageRoom &&
+                GameGoal.RingBell.GetGoalLocation() == Location.Kitchen) && _bell.RingTimesVar.Value == 0 &&
             pc.GetComponentsInChildren<NumpadInteractable>().Length == 10 &&
             box.GetComponentsInChildren<CutCableInteractable>(true).Length == 4,
-            "office keyboard, storage wires and kitchen stations retain their native location labels");
+            "office keyboard, wiring and bell retain their original controls");
         var objects = new NetworkBehaviour[] { Chef, Rat, Game.RatCage, pc, box, tape, _bell, sink };
         Require(objects.All(o => o.IsSpawned) && objects.Select(o => o.NetworkObjectId).Distinct().Count() == objects.Length,
             "all native network identities are live and distinct");
@@ -121,17 +130,47 @@ public sealed partial class TrioProbe
             $"owners={Chef.OwnerClientId},{Rat.OwnerClientId} ids={string.Join(",", objects.Select(o => o.NetworkObjectId))} " +
             $"cage={Position(Game.RatCage.transform.position)} pc={Position(pc.transform.position)} box={Position(box.transform.position)} " +
             $"tape={Position(tape.transform.position)} bell={Position(_bell.transform.position)} sink={Position(sink.transform.position)} " +
-            $"tables={Position(longTable.position)}/{Position(table.position)}";
+            $"tables={Position(longTable.position)}/{Position(table.position)}" +
+            (TasksOn ? ReorderTaskPositions(roots) : "");
+    }
+
+    // Record real scene coordinates. The offline checker decodes the frame independently of Restaurant.Place.
+    private static string ReorderTaskPositions(GameObject[] roots)
+    {
+        var altar = Only<Pentagram>();
+        var bottle = Only<PushableBottle>();
+        var ring = Only<RingInteractable>();
+        var box = roots.Single(o => o.name == "ring_box").transform;
+        var first = roots.Single(o => o.name == "ReservedSignSpawn").transform;
+        var second = roots.Single(o => o.name == "ReservedSignSpawn (4)").transform;
+        bool storage = Game.RatCage.LocationVar.Value == Location.StorageRoom;
+        Require(!RolesOn && (Placement >> 3) is >= 1 and <= 384 && (Placement & 7) is >= 1 and <= 6 &&
+            !(storage && (Placement & 7) == 3) && (!FrontMoved || ComboSite(12) != 38),
+            "task draw avoids the storage cage and the moved long table");
+        Require(ring.IsSpawned && bottle.IsSpawned && !ring.HeldBy && ring.IsOwner == Host &&
+            Vector3.Distance(ring.transform.position, box.position) <= .12f,
+            "unclaimed network ring rests in the moved box on this endpoint");
+        foreach (var goal in Game.GetCurrentGoals().ToArray())
+        {
+            int station = (int)Call("Restaurant", "Station", goal);
+            if (station > 0)
+                Require(goal.GetGoalLocation() == (Location)Call("Restaurant", "Room", ComboSite(station)),
+                    $"revealed {goal} follows the assigned station");
+        }
+        Log($"REORDER_PICKUP id={ring.NetworkObjectId} at={Position(ring.transform.position)}");
+        return $" epoch={AdvancedEpoch} placement={Placement} storage={storage} altar={Position(altar.transform.position)}" +
+            $" wine={Position(bottle.transform.position)} ring={Position(box.position)} items={ring.NetworkObjectId},{bottle.NetworkObjectId}" +
+            $" signs={Position(Flat(first.position))}/{Position(Flat(second.position))}";
     }
 
     private static IEnumerable<Func<bool>> RunReorderActions()
     {
         string original = NativeDeck();
-        if (BackMoved)
+        if (BackMoved && !ReorderTasks)
             foreach (var step in WalkReorder())
                 yield return step;
         Require(LocalControl() && Points() == 0 && Game.RestaurantRatingVar.Value == 4 && NativeDeck() == original,
-            "movement leaves native goals and score intact");
+            ReorderTasks ? "task placement leaves native goals and score intact" : "movement leaves native goals and score intact");
         if (!ReorderGoal.HasValue)
         {
             Log("REORDER_NATURAL points=0 stars=4");

@@ -131,7 +131,7 @@ internal static partial class RoomChecks
                 }
                 Check($"safe {site} reveals the safe and note rooms together",
                     GameGoal.OpenSafe.GetGoalLocation() == Restaurant.Room(site) &&
-                    text.Contains(Restaurant.SiteName(site)) && text.Contains(SafeStations.ClueRoom(site).TranslateEnum()) &&
+                    text.Contains(Restaurant.SiteName(site)) && text.Contains(Restaurant.NoteRoom(site).TranslateEnum()) &&
                     Near(safe.transform.position, Restaurant.Place(site)) &&
                     Quaternion.Angle(safe.transform.rotation, Restaurant.Rotation(site) * home.rotation) < .1f &&
                     keys.All(k => k.CanBeInteractedBy(rat) && !k.NumberText.GetComponent<Renderer>().forceRenderingOff));

@@ -86,7 +86,11 @@ internal static class BranchRound
             }
             // 客机可能先处理了原版 LevelStart。只在本场的笼子已经绑定后补放机关。
             if (!game.IsHost && game.RatCage && game.RatCage.IsSpawned)
+            {
                 Place(game);
+                if (_placed && (OwnsStations || Passage))
+                    RoomHints.RefreshLocations();
+            }
         }
         catch
         {
@@ -174,6 +178,10 @@ internal static class BranchRound
                 RoomStations.Place(_plan);
                 RoomProps.Place();
             }
+            if (OwnsStations)
+                BranchMap.Place(_plan, Remix);
+            if (ShortcutRoute.HasScreen(Shortcut))
+                DiningScreen.Place();
             _placed = true;
             if (Remix != null || Drawing || Restaurant)
                 RoomsPlugin.Built();
@@ -261,6 +269,7 @@ internal static class BranchRound
             return;
         try
         {
+            BranchMap.Clear();
             if (wasRemix)
                 RemixStage.Clear();
             RoomProps.Restore();

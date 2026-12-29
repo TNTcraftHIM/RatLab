@@ -7,8 +7,8 @@ namespace RatLab.Tests;
 public class ListenTests
 {
     [Theory]
-    [InlineData(5, 1, 2, 1, 0, 2.3, 3.3, 2.5, 2.6, 30)]
-    [InlineData(40, 15, 20, 30, 30, 5.8, 20.8, 7.8, 10.8, 60)]
+    [InlineData(5, 1, 2, 1, 0, 1, 2, 1.2, 1.3, 30)]
+    [InlineData(40, 15, 20, 30, 30, 4.5, 19.5, 6.5, 9.5, 60)]
     public void HostLimitsControlTheScanFollowUpRootAndCooldown(byte scan, byte follow, byte cast, byte root,
         byte extra, double scanEnd, double followEnd, double castEnd, double rootEnd, float cooldown)
     {
@@ -52,23 +52,23 @@ public class ListenTests
     {
         var clock = new Listen();
         Assert.True(clock.TryBegin(0));
-        Assert.Equal(1.8, clock.Until, 5);
-        Assert.False(clock.Advance(clock.Until - .001));
+        Assert.Equal(.5, clock.Until);
+        Assert.False(clock.Advance(.499));
         Assert.Equal((Cue.Windup, clock.Until), clock.Feedback(false, false));
-        Assert.True(clock.Advance(clock.Until));
+        Assert.True(clock.Advance(.5));
         Assert.True(clock.Pending);
-        Assert.Equal(3.3, clock.Until, 5);
+        Assert.Equal(2, clock.Until);
         Assert.Equal((Cue.Listening, clock.Until), clock.Feedback(false, false));
         Assert.Equal((Cue.Detected, clock.FollowUntil), clock.Feedback(false, true));
         Assert.Equal((Cue.Listening, clock.Until), clock.Feedback(true, true));
-        Assert.False(clock.Advance(clock.Until - .001));
-        Assert.False(clock.TryBegin(3, true));
-        Assert.False(clock.TryBegin(3));
-        Assert.True(clock.Advance(clock.Until));
+        Assert.False(clock.Advance(1.999));
+        Assert.False(clock.TryBegin(1.999, true));
+        Assert.False(clock.TryBegin(1.999));
+        Assert.True(clock.Advance(2));
         Assert.False(clock.Pending);
-        Assert.False(clock.Advance(3.3));
-        Assert.Equal(4.8, clock.Until, 5);
-        Assert.Equal(9.3, clock.FollowUntil, 5);
+        Assert.False(clock.Advance(2));
+        Assert.Equal(3.5, clock.Until);
+        Assert.Equal(8, clock.FollowUntil);
         Assert.Equal((Cue.Heard, clock.FollowUntil), clock.Feedback(true, true));
         Assert.Equal((Cue.Detected, clock.FollowUntil), clock.Feedback(false, true));
         Assert.Equal((Cue.Quiet, clock.Until), clock.Feedback(false, false));
@@ -83,15 +83,15 @@ public class ListenTests
     {
         var clock = new Listen();
         Assert.True(clock.TryBegin(0));
-        Assert.True(clock.Advance(1.8));
+        Assert.True(clock.Advance(.5));
         clock.Cancel();
         Assert.False(clock.Pending);
-        Assert.False(clock.Advance(3.3));
+        Assert.False(clock.Advance(2));
         Assert.False(clock.TryBegin(4, true));
         Assert.True(clock.TryBegin(30));
         Assert.Equal(2, clock.Sequence);
-        Assert.True(clock.Advance(31.8));
-        Assert.True(clock.Advance(33.3));
+        Assert.True(clock.Advance(30.5));
+        Assert.True(clock.Advance(32));
         Assert.True(clock.TryBegin(34, true));
         clock.Cancel();
         Assert.True(clock.Follow);
@@ -108,7 +108,7 @@ public class ListenTests
         Assert.Equal(1, clock.Sequence);
         Assert.True(clock.Advance(35));
         Assert.Equal(Cue.None, clock.Stage);
-        Assert.Equal(4.8, clock.Until, 5);
+        Assert.Equal(3.5, clock.Until);
         Assert.True(clock.Expired(35, false));
         Assert.False(clock.CanFollow(35));
         Assert.False(clock.Advance(36));
@@ -125,9 +125,9 @@ public class ListenTests
             Assert.True(clock.TryBegin(now));
             Assert.Equal(cast + 1, clock.Sequence);
             Assert.True(clock.Pending);
-            Assert.True(clock.Advance(now + 1.8));
+            Assert.True(clock.Advance(now + .5));
             Assert.Equal(Cue.Listening, clock.Stage);
-            Assert.True(clock.Advance(now + 3.3));
+            Assert.True(clock.Advance(now + 2));
             Assert.Equal(Cue.None, clock.Stage);
         }
     }
@@ -138,22 +138,23 @@ public class ListenTests
         var pulse = new Listen();
         Assert.False(pulse.TryBegin(1, true));
         Assert.True(pulse.TryBegin(2));
-        Assert.False(pulse.TryBegin(3, true));
+        Assert.False(pulse.TryBegin(2.25, true));
+        Assert.True(pulse.Advance(2.5));
+        Assert.Equal(4, pulse.Until);
+        Assert.False(pulse.CanFollow(3.999));
         Assert.True(pulse.Advance(4));
-        Assert.Equal(5.3, pulse.Until, 5);
-        Assert.False(pulse.CanFollow(5));
-        Assert.True(pulse.Advance(5.4));
-        Assert.Equal(11.3, pulse.FollowUntil, 5);
+        Assert.True(pulse.CanFollow(4));
+        Assert.Equal(10, pulse.FollowUntil);
         Assert.False(pulse.TryBegin(pulse.FollowUntil, true));
-        Assert.True(pulse.TryBegin(11.2, true));
+        Assert.True(pulse.TryBegin(9.9, true));
         Assert.Equal(2, pulse.Sequence);
         Assert.Equal(Cue.FollowWindup, pulse.Stage);
-        Assert.Equal(11.6, pulse.Until, 5);
-        Assert.False(pulse.TryBegin(11.3, true));
-        Assert.False(pulse.Advance(11.59));
-        Assert.True(pulse.Advance(11.61));
-        Assert.Equal(12.21, pulse.RootUntil, 5);
-        Assert.Equal(13.11, pulse.Until, 5);
+        Assert.Equal(10.3, pulse.Until, 5);
+        Assert.False(pulse.TryBegin(10, true));
+        Assert.False(pulse.Advance(10.29));
+        Assert.True(pulse.Advance(10.31));
+        Assert.Equal(10.91, pulse.RootUntil, 5);
+        Assert.Equal(11.81, pulse.Until, 5);
         Assert.Equal((Cue.Rooted, pulse.Until), pulse.Feedback(true, true));
         Assert.Equal((Cue.Rooted, pulse.RootUntil), pulse.Feedback(false, true));
         Assert.False(pulse.Expired(pulse.RootUntil, true));

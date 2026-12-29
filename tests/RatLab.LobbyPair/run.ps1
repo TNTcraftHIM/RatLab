@@ -70,6 +70,7 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     $presses = if ($isHost) { 10 } else { 6 }
     $seats = if ($isHost) { 12 } else { 9 }
     if ($settings['Match/Enabled'] -ne "$isHost" -or $settings['Match/Tasks'] -ne "$isHost" -or
+        $settings['Match/RandomPhone'] -ne "$isHost" -or
         $settings['Match/GoalOvens'] -ne "$isHost" -or $settings['Match/GoalToilets'] -ne "$isHost" -or
         $settings['Match/GoalHeist'] -ne "$isHost" -or $settings['Chef/Exile'] -ne "$(!$isHost)" -or
         $settings['Chef/Gunslinger'] -ne "$(!$isHost)" -or

@@ -1,10 +1,10 @@
 # Rat Lab 公开分发准备
 
-[v30](../Directory.Build.props) 的目标为 [Rat Game（Steam 3347910）](https://store.steampowered.com/app/3347910/Rat_Game/) Windows x64、Build 27255890。当前只准备一份手动安装的完整包。公开上架仍需确认分享范围、平台规则与发行授权。以下平台资料沿用 2026-12-29 的核对记录，上架前请复核。
+[当前版本](../Directory.Build.props)面向 [Rat Game（Steam 3347910）](https://store.steampowered.com/app/3347910/Rat_Game/) Windows x64、Build 27255890。当前只准备一份手动安装的完整包。公开上架仍需确认分享范围、平台规则与发行授权。以下平台资料沿用 2026-12-29 的核对记录，上架前请复核。
 
 ## 唯一交付件
 
-按[完整包清单](maintenance.md#只核对现有完整包)与本次 `SHA256SUMS.txt` 核对 `RatLab-v30-WithMaps.zip`，只交付这个 ZIP。新装和升级都使用这份 ZIP，内含 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)、API、Config、QoL、Advanced、MapLoader、Rooms 和离线资料。保留归档原样，避免同一版本出现内容不同的副本。
+只交付本次 `SHA256SUMS.txt` 中列出的完整包。按[只读检查](maintenance.md#只核对现有完整包)从项目版本取得包名，核对 ZIP 摘要和目录。新装和升级都使用这份 ZIP，内含 [BepInEx 5.4.23.5 Windows x64](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.5)、API、Config、QoL、Advanced、MapLoader、Rooms 和离线资料。保留归档原样，避免同一版本出现内容不同的副本。
 
 | 去向 | 当前范围 |
 | --- | --- |

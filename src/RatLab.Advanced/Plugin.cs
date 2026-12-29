@@ -22,8 +22,9 @@ public sealed class Plugin : BaseUnityPlugin
     internal static int GoalLockSeconds { get; private set; }
     internal static bool Active => Round.Active && Session.Epoch != 0;
     private static bool CanUseRoles => Round.Active && Session.Roles;
-    // 协议保留旧标志位。正式局即使收到旧预设的帧也不改变机关。
-    internal static TaskFeatures Features => ServiceTask.Experimental ? Session.Features : TaskFeatures.None;
+    // 正式局只使用电话标志，旧试验仍限于隔离测试。
+    internal static TaskFeatures Features => ServiceTask.Experimental
+        ? Session.Features : Session.Features & TaskFeatures.Phone;
     internal static bool TaskEnabled(TaskFeatures feature) =>
         feature != TaskFeatures.None && (Features & feature) == feature;
 
@@ -97,7 +98,8 @@ public sealed class Plugin : BaseUnityPlugin
         bool sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version);
         bool ready = tasks && sameVersion;
         // 纯任务局要求全员同版。职业局缺报仍可按预设启用随机点位、法阵和锁定。
-        if (!Session.BeginMatch(roles || ready, roles, TaskFeatures.None))
+        var features = ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None;
+        if (!Session.BeginMatch(roles || ready, roles, features))
             return;
 
         PuzzleVariants = false;

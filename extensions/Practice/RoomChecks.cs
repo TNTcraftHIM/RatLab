@@ -1080,23 +1080,23 @@ internal static partial class RoomChecks
         float listenAt = Time.time;
         double warningAt = game.NetworkManager.ServerTime.Time;
         Check("chef rings once", Room.TryChefSkill() && !Room.TryChefSkill());
-        Check("whole-map warning lasts 1.8 seconds", System.Math.Abs(Jobs.State(chef).CueUntil - warningAt - 1.8) < .01);
-        yield return Delay(.35f);
+        Check("whole-map warning lasts 0.5 seconds", System.Math.Abs(Jobs.State(chef).CueUntil - warningAt - .5) < .01);
+        yield return Delay(.2f);
         Snapshot("listen");
         Check("chef warning", Jobs.State(chef).Cue == Cue.Windup);
         Check("rat warning", Jobs.State(rat).Cue == Cue.Windup);
-        yield return Delay(Mathf.Max(.01f, listenAt + 2f - Time.time));
+        yield return Delay(Mathf.Max(.01f, listenAt + .75f - Time.time));
         var scanning = Jobs.State(chef);
         Check("the first scan lasts 1.5 seconds and cannot be repeated yet", scanning.Cue == Cue.Listening &&
-            System.Math.Abs(scanning.CueUntil - warningAt - 3.3) < .2 && !Room.TryChefSkill());
+            System.Math.Abs(scanning.CueUntil - warningAt - 2) < .01 && !Room.TryChefSkill());
         Check("rat feedback", Jobs.State(rat).Cue == Cue.Detected);
         Snapshot("found");
         Check("personal listen cooldown", Mathf.Abs(Jobs.State(chef).Wait + Time.time - listenAt - 30) < .05f);
-        yield return Delay(Mathf.Max(.01f, listenAt + 3.6f - Time.time));
+        yield return Delay(Mathf.Max(.01f, listenAt + 2.3f - Time.time));
         var heard = Jobs.State(chef);
         Check("the six-second follow-up window outlives the pin", heard.Cue == Cue.Heard &&
-            System.Math.Abs(heard.CueUntil - warningAt - 9.3) < .2 && Jobs.State(rat).Cue == Cue.Detected);
-        yield return Delay(Mathf.Max(.01f, listenAt + 9.65f - Time.time));
+            System.Math.Abs(heard.CueUntil - warningAt - 8) < .01 && Jobs.State(rat).Cue == Cue.Detected);
+        yield return Delay(Mathf.Max(.01f, listenAt + 8.35f - Time.time));
         Check("listen prompts expire", Jobs.State(chef).Cue == Cue.None && Jobs.State(rat).Cue == Cue.None);
         Room.Select(Course.Listening);
         Exercises.Assist(Course.Listening);
@@ -1135,7 +1135,7 @@ internal static partial class RoomChecks
         yield return CheckRecall(chef, rat, screen, true);
         yield return CheckCloak(chef, rat);
         Room.Select(Course.Dodge);
-        yield return Delay(3.35f);
+        yield return Delay(3.15f);
         Snapshot("warn");
         Check("counterplay warning", Jobs.State(rat).Cue == Cue.Windup);
         yield return Delay(Listen.Windup);

@@ -218,7 +218,7 @@ class CatalogueTests(unittest.TestCase):
             ("trap", "TrapView", {"Apply", "Follow"}),
             ("trap", "Rules/SnareRules", {"Sample"}),
             ("poison", "PoisonAlarm", {"PickedUp", "Show"}),
-            ("wisp", "Rules/WispRules", {"Opacity", "Step"}),
+            ("wisp", "Rules/WispRules", {"Opacity", "WithProgress", "Step"}),
             ("wisp", "InteractionTimer", {"Observe"}),
             ("wisp", "Wisp", {"Reading", "Opacity"}),
             ("wisp", "WispVisual", {"Apply"}),
@@ -445,6 +445,10 @@ class CatalogueTests(unittest.TestCase):
         for text in (wisp["trigger"], (budget.HERE / "template.html").read_text(encoding="utf-8")):
             self.assertIn(f"完全显形需 {reveal:g} 秒，反向需 {fade:g} 秒", text)
         self.assertIn("check_hold", wisp["groups"]["gate"])
+        self.assertIn("rescue_floor", wisp["groups"]["process"])
+        self.assertIn("Math.Sqrt(progress)", rules)
+        examples = "、".join(f"{(p / 100) ** 0.5:.0%}" for p in (25, 50, 75))
+        self.assertIn(f"可见度下限分别约为 {examples}", wisp["trigger"])
         self.assertIn("smooth_visibility", wisp["groups"]["process"])
         self.assertIn({"name": "长按推酒瓶，立即显形", "results": [], "used": False}, wisp["cases"])
         for text in (wisp["trigger"], (budget.HERE / "card.html").read_text(encoding="utf-8")):
@@ -561,6 +565,15 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(f"还剩 {remaining:g} 秒，等 {rest + (minimum - remaining) * rate:g} 秒可再开", note)
         self.assertIn(f"耗尽后要等 {rest + minimum * rate:g} 秒", note)
 
+    def test_echo_warning_and_listening_match_their_separate_room_defaults(self):
+        tuning = (budget.HERE.parent / "src/RatLab.Advanced/Rules/Tuning.cs").read_text(encoding="utf-8")
+        warning = int(re.search(r"\bWarningTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        scan = int(re.search(r"\bListenScanTenths\s*=\s*(\d+)", tuning)[1]) / 10
+        self.assertEqual((warning, scan), (0.5, 1.5))
+        echo = next(idea for idea in self.ideas if idea["name"] == "回声者")
+        for text in (echo["play"], self.moves["listen.ping"]["trigger"]):
+            self.assertIn(f"预警 {warning:g} 秒，随后监听 {scan:g} 秒", text)
+
     def test_sentry_warning_and_recall_use_separate_defaults(self):
         src = budget.HERE.parent / "src/RatLab.Advanced"
         sentry = (src / "Sentry.cs").read_text(encoding="utf-8")
@@ -604,7 +617,7 @@ class CatalogueTests(unittest.TestCase):
                 pages[key] = home + group + " → " + self.by_id[key.lower()]["name"]
                 self.assertEqual(index[f"[{section}] {key}"], pages[key] + "（右侧开关）")
         self.assertEqual(len(pages), 18)
-        self.assertEqual(len(index), 109)
+        self.assertEqual(len(index), 110)
         for page in pages.values():
             self.assertTrue(any(path.startswith(page + " → ") for path in index.values()), page)
         pages["page.listen-follow"] = pages["Listen"] + " → " + labels["page.listen-follow"]
@@ -628,7 +641,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 101, "地图与房间": 5, "房间与救援": 3})
+                         {"职业与任务": 102, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "鼠夹与受伤")
@@ -641,14 +654,17 @@ class CatalogueTests(unittest.TestCase):
     def test_task_switch_migration_and_separate_menu_paths(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
         host = (advanced / "Settings/HostOptions.cs").read_text(encoding="utf-8")
-        plugin = (advanced / "Plugin.cs").read_text(encoding="utf-8")
+        plugin = " ".join((advanced / "Plugin.cs").read_text(encoding="utf-8").split())
         self.assertIn('"Enabled", "host.enabled", detail: Roles, initial: false', host)
         self.assertIn('"PoisonAlarm", "host.poison-alarm", false', host)
         self.assertIn('"Tasks", "host.tasks", detail: TaskRules, initial: _enabled.Enabled, resetValue: false', host)
         self.assertIn("sameVersion = (tasks || roles) && Panel.AllHave(Id, Panel.Version)", plugin)
         self.assertIn("ready = tasks && sameVersion", plugin)
-        self.assertIn("Session.BeginMatch(roles || ready, roles, TaskFeatures.None)", plugin)
-        self.assertIn("ServiceTask.Experimental ? Session.Features : TaskFeatures.None", plugin)
+        self.assertIn("ready && _settings.RandomPhone ? TaskFeatures.Phone : TaskFeatures.None", plugin)
+        self.assertIn("Session.BeginMatch(roles || ready, roles, features)", plugin)
+        self.assertIn("ServiceTask.Experimental ? Session.Features : Session.Features & TaskFeatures.Phone", plugin)
+        self.assertIn('_randomPhone = new Option(config, "Match", "RandomPhone", "host.random-phone")', host)
+        self.assertIn("RandomPhone => Tasks && _randomPhone.Enabled", host)
         self.assertNotIn("_settings.PuzzleVariants", plugin)
         self.assertNotIn("ServiceTask.DrawExperimental", plugin)
         self.assertIn("canChallenge = sameVersion && chef && !chef.IsBotVar.Value && rats.Count > 0", plugin)
@@ -657,7 +673,7 @@ class CatalogueTests(unittest.TestCase):
         home = "房间规则 → 职业与任务 → 原版任务增强"
         self.assertEqual(index["[Match] Tasks"], home)
         for key, title in (("ShuffleGoals", "随机任务点"), ("ShuffleRitual", "随机复活法阵"),
-                           ("ExpandedGoals", "扩展任务池"), ("GoalLock", "任务锁定")):
+                           ("RandomPhone", "随机电话号码"), ("ExpandedGoals", "扩展任务池"), ("GoalLock", "任务锁定")):
             self.assertEqual(index["[Match] " + key], home + " → " + title)
         self.assertTrue(index["[Match] GoalLockSeconds"].startswith(home + " → 任务锁定（秒）"))
         self.assertNotIn("page.content", host)
@@ -665,7 +681,7 @@ class CatalogueTests(unittest.TestCase):
                     "GoalDoors", "GoalCandles", "GoalPour", "GoalSinks"):
             self.assertNotIn("[Match] " + key, index)
             self.assertNotIn(f'"Match", "{key}"', host)
-        self.assertEqual(sum(value.startswith(home) for value in index.values()), 13)
+        self.assertEqual(sum(value.startswith(home) for value in index.values()), 14)
 
     def test_three_bottle_sites_share_the_existing_384_layouts(self):
         advanced = budget.HERE.parent / "src/RatLab.Advanced"
@@ -772,6 +788,16 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn(build.HOST_MAP, index["[Match] Drawing"])
         plan = (rooms / "RemixPlan.cs").read_text(encoding="utf-8")
         self.assertIn("choice == 0 ? candidate % (Layouts - 1) : choice - 1", plan)
+
+    def test_map_location_names_follow_the_simplified_chinese_room_labels(self):
+        path = budget.HERE.parent / "extensions/RatLab.Rooms/Text/rooms.tsv"
+        with path.open(encoding="utf-8-sig") as stream:
+            labels = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
+        guide = (budget.HERE / "template.html").read_text(encoding="utf-8")
+        for key in ("main-office", "main-storage", "map-east", "map-west", "map-office-se",
+                    "map-office-nw", "map-store-ne", "map-store-sw", "remix-store-wall",
+                    "remix-office-se", "remix-store-ne", "remix-east-wall", "remix-south-wall"):
+            self.assertIn(labels["rooms." + key], guide)
 
     def test_host_map_instructions_match_the_path_and_size_accepted_by_rooms(self):
         rooms = budget.HERE.parent / "extensions/RatLab.Rooms"

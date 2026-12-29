@@ -14,8 +14,8 @@ function New-TrialLog([string]$role) {
     $moduleHere=!$missing -or $role -ceq 'host'
     $moduleId=if($moduleHere){$module}else{'absent'}
     "$line r=0 boot token=$token missing=$missing batch=True loopback=127.0.0.1:27841"
-    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.31"}
-    "$line r=0 version=0.0.31 modules=$ids rooms=$moduleId"
+    if($moduleHere){"$line r=0 channel=ratlab.rooms.7.0.0.32"}
+    "$line r=0 version=0.0.32 modules=$ids rooms=$moduleId"
     "$line r=0 OK silent, local transport, isolated profile"
     foreach ($r in 1..$rounds) {
         $rat=if ($r -eq 1 -and $mode -ne 'capture-e'){'one'}else{'host'}
@@ -45,7 +45,7 @@ function New-TrialLog([string]$role) {
                 else{@('43775,1384,58700','51775,1384,58700','43775,1384,58700','51775,1384,58700','43775,1384,58700','43775,1384,58700')[$layout]}
             $alarm=@('55761,1248,54000','53000,1248,35239','53000,1248,35239','43400,1248,41229','55761,1248,47100','55761,1248,47100')[$layout]
             $cage=@('51650,1000,58350','52100,1000,41450','52600,1000,44450','45000,1000,56000','51200,1000,58200','51200,1000,58200')[$layout]
-            $where=@('东厨东墙','东厨南墙','东厨南墙','西侧备货间南墙','东厨东墙','东厨东墙')[$layout]
+            $where=@('东厨东墙','东厨南墙','东厨南墙','西南备货间南墙','东厨东墙','东厨东墙')[$layout]
             "$prefix LABEL goal=RingBell location=$place title=• 连续敲响服务铃 card=<i>地点 $place short=• 连续敲响服务铃 <size=70%>($place)</size>"
             "$prefix LABEL goal=TriggerAlarm location=$where title=• 计时器出现指定数字时按警报器 card=<i>地点 $where short=• 计时器出现指定数字时按警报器 <size=70%>($where)</size>"
             if ($layout -eq 3) { "$prefix OK D cage faces east and starts closed" }
@@ -126,7 +126,7 @@ foreach ($mode in $modes) {
         $original[$role]=(New-TrialLog $role) -join [Environment]::NewLine
         Set-Content -LiteralPath "$dir/$token-$role.log" -Value $original[$role]
     }
-    & $checker -Destination $dir -Token $token -PluginVersion 0.0.31
+    & $checker -Destination $dir -Token $token -PluginVersion 0.0.32
     $faults=@(
         @{a='rooms.7.';b='rooms.6.'}
         @{a='OFFER mode=3 bytes=6';b='OFFER mode=3 bytes=5'}
@@ -174,6 +174,8 @@ foreach ($mode in $modes) {
             @{a='D cage faces east';b='D cage faces west';single=$true}
             @{a='22:';b='23:'}
             @{a='东厨东墙';b='东厨南墙'}
+            @{a='西南备货间南墙';b='西侧备货间南墙'}
+            @{a='东南办公室茶几';b='西北办公室茶几';single=$true}
             @{a='one触发了警报器';b='host触发了警报器'}
             @{a='remaining=1';b='remaining=0'}
             @{a='points=2';b='points=1'}
@@ -201,7 +203,7 @@ foreach ($mode in $modes) {
         }
         if (!$changed) {continue}
         $failed=$false
-        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.31 }
+        try { & $checker -Destination $dir -Token $token -PluginVersion 0.0.32 }
         catch {$failed=$true;$rejected++}
         if (!$failed) {throw "Accepted invalid trial record $($fault.a)"}
     }

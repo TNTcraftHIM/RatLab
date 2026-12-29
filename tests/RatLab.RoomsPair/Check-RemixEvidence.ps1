@@ -3,7 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [Parameter(Mandatory)][ValidatePattern('^rooms17_[a-f0-9]{32}$')][string]$Token,
-    [Parameter(Mandatory)][ValidateSet('0.0.31')][string]$PluginVersion
+    [Parameter(Mandatory)][ValidateSet('0.0.32')][string]$PluginVersion
 )
 $ErrorActionPreference = 'Stop'
 $target = (Resolve-Path -LiteralPath $Destination).Path
@@ -23,7 +23,7 @@ $worlds = @{}
 $foodRows = @{}
 $pantries = @{}
 $held = @{}
-$places = @('东厨东墙','东厨南墙','东厨南墙','西侧备货间南墙','东厨东墙','东厨东墙')
+$places = @('东厨东墙','东厨南墙','东厨南墙','西南备货间南墙','东厨东墙','东厨东墙')
 $cages = @('51650,1000,58350','52100,1000,41450','52600,1000,44450','45000,1000,56000','51200,1000,58200','51200,1000,58200')
 $alarms = @('55761,1248,54000','53000,1248,35239','53000,1248,35239','43400,1248,41229','55761,1248,47100','55761,1248,47100')
 $bells = @('53855,1452,37670','42145,1452,58330','50145,1452,58330','51855,1452,43670','53855,1452,37670','53855,1452,37670')

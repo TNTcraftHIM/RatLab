@@ -40,11 +40,31 @@ public static class S
 }
 public partial class GameScreen
 {
-    public string InitialText, CompletedText, RemainingText;
+    public readonly List<PlanElement> Plans = new();
+    public string CompletedText, RemainingText;
     public int TodoRefreshes;
     public void UpdateTodo() => TodoRefreshes++;
+
+    // The native screen seeds each title before PlanElement.Update decides which cards to reveal.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public void InitializePlanElements() => InitialText = GameGoal.OpenSafe.TranslateEnum();
+    public void InitializePlanElements()
+    {
+        Plans.Clear();
+        foreach (int code in GameManager.instance.ChosenGoals)
+        {
+            var goal = (GameGoal)code;
+            Plans.Add(new PlanElement { MyGoal = goal, GoalText = goal.TranslateEnum() });
+        }
+    }
+
+    public string GetGoalsText()
+    {
+        string text = "";
+        foreach (var goal in GameManager.instance.GetCurrentGoals())
+            text += PlanElement.GetGoalText(goal, true, true) + "\n";
+        return text;
+    }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void ShowGoalCompletedMessage(GameGoal goal, int left, string userName)
     {
@@ -55,26 +75,53 @@ public partial class GameScreen
 public class PlanElement
 {
     public GameGoal MyGoal;
+    public string GoalText;
     private bool textCreated;
     public int Updates;
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Update()
     {
-        if (!textCreated)
+        var game = GameManager.instance;
+        if (game.GoalCompleted(MyGoal))
+            GoalText = "<s>" + GetGoalText(MyGoal) + "</s>";
+        else if (!game.GoalIsActive(MyGoal))
+            GoalText = "•  ???";
+        else if (!textCreated)
+        {
+            // The native Tab detail is a separate lookup, independent of the title and short list.
+            GoalText = GetGoalText(MyGoal) + "\n<i>" + MyGoal.GetGoalLocation().TranslateEnum();
             Updates++;
-        textCreated = true;
+            textCreated = true;
+        }
     }
+
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static string GetGoalText(GameGoal goal, bool preferShort, bool addLocation) => goal.ToString();
+    public static string GetGoalText(GameGoal goal, bool preferShort = false, bool addLocation = false)
+    {
+        // As in PlanElement.GetGoalText, an optional localised short title can differ from TranslateEnum.
+        string title = preferShort && S.Terms.TryGetValue($"gamegoal_{goal}_short", out string brief) ?
+            brief : goal.TranslateEnum();
+        return "• " + title + (addLocation ? $" <size=70%>({goal.GetGoalLocation().TranslateEnum()})</size>" : "");
+    }
 }
 public static class GoalExtensions
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static Location GetGoalLocation(this GameGoal goal) => goal switch
+    public static Location GetGoalLocation(this GameGoal goal) => StockLocation(goal);
+
+    // Stock GoalExtensions groups, before any Advanced postfix runs. No seating or map data here.
+    public static Location StockLocation(GameGoal goal) => goal switch
     {
-        GameGoal.StealRing => Location.BackOffice,
-        GameGoal.StealReservedSign => Location.MainRestaurant,
-        _ => Location.Bar
+        GameGoal.ClogToiletMale or GameGoal.ClogToiletFemale or GameGoal.OverflowSinkToilet => Location.RestRoom,
+        GameGoal.ChewCables => Location.StorageRoom,
+        GameGoal.OpenSafe or GameGoal.PushBottle or GameGoal.EmptyBeerTaps => Location.Bar,
+        GameGoal.HackComputer or GameGoal.StealRing or GameGoal.PlayTape => Location.BackOffice,
+        GameGoal.OverflowSinkKitchen or GameGoal.RingBell or GameGoal.SleepingPill or GameGoal.GasLeak => Location.Kitchen,
+        GameGoal.SetOffTraps => Location.Multiple,
+        GameGoal.StealReservedSign or GameGoal.ExtinguishCandles => Location.MainRestaurant,
+        GameGoal.PrankCall => Location.Hearth,
+        GameGoal.TriggerAlarm => Location.Entrance,
+        _ => Location.None
     };
 }
 
@@ -143,7 +190,8 @@ public partial class GameManager
         return _current;
     }
 
-    public bool GoalIsActive(GameGoal goal) => GetCurrentGoals().Contains(goal);
+    public bool GoalIsActive(GameGoal goal) => InTestModeVar.Value ||
+        (CurrentGameState.Value != GameState.GameEnd && GetCurrentGoals().Contains(goal));
     public bool GoalCompleted(GameGoal goal) => _completed.Contains(goal);
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -448,6 +496,9 @@ namespace TMPro
 
 public class PhoneInteractable : GoalDevice
 {
+    // Build 27255890, level4. The owner compares the entered string against these fields in Update.
+    public const string StockNumber = "0306351801", StockSecret = "1800737678";
+    public string WantedNumber = StockNumber, SecretNumber = StockSecret;
     public override GameGoal GameGoal => GameGoal.PrankCall;
     [MethodImpl(MethodImplOptions.NoInlining)] public void Update() => Updates++;
 }

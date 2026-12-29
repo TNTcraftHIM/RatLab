@@ -104,6 +104,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride, IRestaurantLay
     bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
     bool IGoalOverride.Active => BranchRound.OwnsStations;
     int IRestaurantLayout.ReorderLayout => BranchRound.ReorderLayout;
+    string IRestaurantLayout.RoomName(Location location) => AnnexNames.Resolve(NativeAnnex.Room, location);
     event Action IRestaurantLayout.Restoring
     {
         add => SwapSlots.Restoring += value;

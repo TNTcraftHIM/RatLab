@@ -19,9 +19,9 @@ internal static class WispRules
         return MinOpacity + (1f - MinOpacity) * (speed / FullSpeed);
     }
 
-    // 救助进度只提高可见度。异常进度沿用普通长按的完全显形。
+    // 开笼和救人按进度的平方根设置下限，读到四分之一时至少半显。异常进度沿用普通长按的完全显形。
     public static float WithProgress(float opacity, float progress) =>
-        progress is >= 0f and <= 1f ? Math.Max(opacity, progress) : 1f;
+        progress is >= 0f and <= 1f ? Math.Max(opacity, (float)Math.Sqrt(progress)) : 1f;
 
     // 两段时长指静止可见度到 100% 的区间。按住冲刺隐到 0% 时也沿用相同速率。
     public static float Step(float current, float target, float elapsed)

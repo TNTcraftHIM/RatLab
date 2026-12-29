@@ -13,6 +13,14 @@ internal static class RemixStage
     internal static Transform Anchors { get; private set; }
     internal static Vector3 RatSpawn => NativeRemix.Origin + new Vector3(3, 0, 14.65f);
     internal static Vector3 ChefSpawn { get; private set; }
+    internal static Vector3 CagePoint
+    {
+        get
+        {
+            var seat = Stations[NativeRemix.Layout];
+            return NativeRemix.Origin + new Vector3(seat.X, 0, seat.Z);
+        }
+    }
     private static NewAlarmInteractable _alarm;
     private static Pose _home;
     private static Vector3 _button, _velocity, _rest;
@@ -59,7 +67,7 @@ internal static class RemixStage
         var seat = Stations[plan.Layout];
         var origin = NativeRemix.Origin;
         PlaceAlarm(origin + new Vector3(seat.Ax, .248f, seat.Az), seat.Front);
-        RoomProps.Place(origin + new Vector3(seat.X, 0, seat.Z), seat.Door, Food);
+        RoomProps.Place(CagePoint, seat.Door, Food);
         Physics.SyncTransforms();
     }
 

@@ -107,13 +107,35 @@ internal static class WispVisual
     }
 }
 
-internal static class Restaurant
+// The actual station table and both text hooks live in Restaurant.Hints.cs. Only scene placement is simulated.
+internal static partial class Restaurant
 {
     public static int Layout { get; private set; }
     public static int Draw(bool goals, bool ritual, FixedSites keep = FixedSites.None) =>
         Seating.Draw(goals, ritual, Layout, count => Random.Range(0, count), keep: keep);
     public static void Apply(int layout) => Layout = layout;
     public static void PlaceRing() { }
+}
+
+// Supply the active map's optional room names. The formatting and reveal rules run in Advanced.
+internal static class RestaurantMap
+{
+    internal static string RoomName(Location room) => TaskScene.RoomName?.Invoke(room);
+}
+
+// Record what the actual dial binding sends to the paper. Materials and glyphs need Unity.
+internal static class PhoneClue
+{
+    internal static bool ShowNumber(PhoneInteractable phone, string number)
+    {
+        TaskScene.PhoneShows++;
+        if (!TaskScene.PhonePaperReady)
+            return false;
+        TaskScene.PhoneLabel = (phone, number);
+        return true;
+    }
+
+    internal static void ClearNumber() => TaskScene.PhoneLabel = default;
 }
 
 // The engine owns the renderers. Record shuffle attempts and simulate one missing cable.

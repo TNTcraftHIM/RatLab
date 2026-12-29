@@ -52,8 +52,9 @@ internal static class SwapSlots
             west.Location != Location.BackOffice || south.Location != Location.StorageRoom ||
             basement.MyLocation != Location.StorageRoom)
             throw new InvalidOperationException("Restaurant room signs or nest markers changed.");
-        plan.Move(office, storage.position, Quaternion.identity);
-        plan.Move(storage, office.position, Quaternion.identity);
+        // 两处标签向北让出新仓库的笼位和新办公室固定的地下鼠窝。
+        plan.Move(office, storage.position + Vector3.forward, Quaternion.identity);
+        plan.Move(storage, office.position + Vector3.forward * 1.3f, Quaternion.identity);
         _west = west;
         _south = south;
         _basement = basement;

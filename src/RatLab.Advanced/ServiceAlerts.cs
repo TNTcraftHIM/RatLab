@@ -107,9 +107,12 @@ internal static class ServiceAlerts
         };
         if (!active)
             return;
-        Panel.Notify(_notice.Goal == ServiceTask.Toilets
-            ? Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet)
-            : Copy[_notice.Station]);
+        Panel.Notify(_notice.Station switch
+        {
+            Male or Female => Copy.Format(_notice.Station, TaskProgress.Male(status), TaskProgress.Female(status), TaskProgress.PerToilet),
+            Storage when RestaurantMap.RoomName(Location.StorageRoom) is string name => Copy.Format("ratlab.oven.storage.room", name),
+            _ => Copy[_notice.Station]
+        });
         _notice = default;
         _nextNotice = now + 4f;
     }

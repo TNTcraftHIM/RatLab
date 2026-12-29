@@ -45,8 +45,8 @@
 
 ## 发包约定
 
-- 新装、升级和地图玩法共用同一份完整包。v30 只发 `RatLab-v30-WithMaps.zip`，维护者用本次 `SHA256SUMS.txt` 校验并留档。按[打包脚本](eng/package.py)核对加载器、六个正式插件和离线资料，勿把旧归档、配置、练习房或测试工具一起分发。
-- 包名和版本来自 [Directory.Build.props](Directory.Build.props)。换版同步检查插件版本、协议频道、[安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。检验成品时直接读这份 ZIP。测试按场景提取部分插件或模拟缺件，另记具体组合。
+- 新装、升级和地图玩法共用同一份完整包。只交付本次 `SHA256SUMS.txt` 唯一列出的 ZIP，维护者留存清单。按[打包脚本](eng/package.py)核对加载器、六个正式插件和离线资料，勿把旧归档、配置、练习房或测试工具一起分发。
+- 用 [Directory.Build.props](Directory.Build.props) 的 `Version` 和[包名函数](tests/RatLab.LocalPair/Release.ps1)确定本次 ZIP，命令见[完整包检查](docs/maintenance.md#只核对现有完整包)。换版时按各模块源码核对插件版本和协议频道，再校对[安装说明](docs/install.txt)和[英文指南](docs/install.en.md)。检验成品时直接读这份 ZIP。测试按场景提取部分插件或模拟缺件，另记具体组合。
 - [游戏实测](docs/maintenance.md#隔离实机与真人联机)用独立副本、副屏和静音，保留用户进程、Steam 安装、设置与存档。交接写明游戏 Build、源码修订、完整包摘要和未测范围。构建、安装、推送和发行分别按授权执行。
 
 ## 提交与交接

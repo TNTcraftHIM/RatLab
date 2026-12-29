@@ -27,7 +27,7 @@ public class Behaviour : NetworkBehaviour { }
 public enum GameState { MainMenu, InLobby, InitializingGame, InGame, GameEnd, ScoreScreen }
 public enum GameMode { Versus, Coop, Party }
 public enum GameResult { None, Over, RatsDead, ChefsDead, RatsCaught, RatsCompletedGoals }
-public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice, Multiple, RestRoom }
+public enum Location { None, Kitchen, StorageRoom, MainRestaurant, Hearth, Bar, BackOffice, Multiple, RestRoom, Entrance }
 public enum ChefMovementState { Default, Crouching, Prone }
 public enum InteractionKey { Use, LeftMouseButton, RightMouseButton, Use2 }
 public enum InteractionType { Instant, Status_Automatic, Status_RequireInteraction, Status_Tap }

@@ -21,6 +21,7 @@ function Get-GoalsInputs {
 function Get-GoalsSettings([string]$Role) {
     $values = Get-TrioSettings "$PSScriptRoot/../RatLab.LocalPair/$Role.ini.example"
     $values['Match/Enabled'] = 'false'
+    $values['Match/RandomPhone'] = 'false'
     # This exercise needs both original expanded tasks in its two-round draw.
     $values['Match/GoalHeist'] = 'false'
     # Leave all eight retired switches on in the host's old preset. Nothing in
@@ -44,12 +45,12 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         throw 'Unexpected linked staging files.'
     }
     $manifest = Get-Content -LiteralPath "$dest/expanded.json" -Raw | ConvertFrom-Json -AsHashtable
-    if ($manifest.scope -cne 'Expanded31' -or $meta.pluginVersion -cne '0.0.31' -or
+    if ($manifest.scope -cne 'Expanded32' -or $meta.pluginVersion -cne '0.0.32' -or
         $meta.package -cne (Get-RatLabReleaseName $meta.pluginVersion) -or
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or
         (Get-FileHash -LiteralPath "$root/bin/RatLab.LocalPair/release/RatLab.LocalPair.dll").Hash -cne $manifest.probe) {
-        throw 'Wrong v31 archive or probe. Prepare a fresh fixture.'
+        throw 'Wrong v32 archive or probe. Prepare a fresh fixture.'
     }
     $digest = & "$PSScriptRoot/../RatLab.LocalPair/prepare.ps1" -Package $manifest.archive -CheckPackage
     if ($digest -ne $meta.sha256) { throw 'Archive changed.' }

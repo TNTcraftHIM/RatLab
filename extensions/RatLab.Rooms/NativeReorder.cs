@@ -13,6 +13,7 @@ namespace RatLab.Rooms;
 internal static class NativeReorder
 {
     private static Plan _current;
+    private static NativeFloorPlan _map;
     private static bool _placed;
     internal static bool Active => _current != null;
     internal static int Layout { get; private set; }
@@ -67,10 +68,60 @@ internal static class NativeReorder
         // 原版此时才按主题启用节日组，并把笼子与任务引用绑定到本局。
         SwapSlots.Place();
         Physics.SyncTransforms();
-        if (MinimapCamera.instance)
+        _map = NativeFloorPlan.Draw(Draw);
+        if (_map == null && MinimapCamera.instance)
             MinimapCamera.instance.ScheduleMinimapUpdate();
         _placed = true;
         Debug.Log($"[RatLab.Rooms] Native reorder {Layout} ready. Theme={GameManager.instance.LevelThemeVar.Value}.");
+    }
+
+    private static void Draw(NativeFloorPlan plan)
+    {
+        Transform Root(string name) => _current.Roots.Single(root => root && root.name == name).transform;
+
+        if (BackRoomsSwapped)
+        {
+            // 门牌和鼠窝由 SwapSlots 跟随原件。旧底图没有西管，沿移位后的管口和弯头画细线。
+            var west = Root("wall_ventilation_hole (2)").Find("Plane.058/Plane.068").position;
+            var south = Root("wall_ventilation_hole (3)").Find("Plane.058/Plane.068").position;
+            var bend = Root("pipe_90_degrees (2)").position;
+            var start = new Vector3(west.x, 0, bend.z);
+            var end = new Vector3(bend.x, 0, south.z);
+            plan.Line(west, start, .12f);
+            plan.Line(start, bend, .12f);
+            plan.Line(bend, end, .12f);
+            plan.Line(end, south, .12f);
+        }
+        if (!LongTableMoved)
+            return;
+
+        // 桌根偏在椅背，桌面才是俯视轮廓。两段宴会桌合并绘制，不采样其上的物品或任务点。
+        Bounds Top(Transform parent) => parent.Find("table_rectangular (3)").GetComponent<MeshRenderer>().bounds;
+        var banquet = Root("BigTable");
+        var longTable = Top(banquet.Find("ReadyTable (12)"));
+        longTable.Encapsulate(Top(banquet.Find("ReadyTable (13)")));
+        plan.Outline(longTable.center, longTable.size.x, longTable.size.z, stroke: .18f);
+        var group = Top(Root("ReadyTable (6)"));
+        plan.Outline(group.center, group.size.x, group.size.z);
+        Circle(Root("ReadyTable_2p (3)").Find("table_round"));
+        Circle(Root("ReadyTable_2p (4)").Find("table_round"));
+
+        // 横摆后长桌或双人桌占用了壁炉字样的右半边。把地名放到桌下方的空白处。
+        plan.Move(plan.Map.Find("Text (TMP) (8)"), Vector3.back * 1.75f);
+
+        void Circle(Transform table)
+        {
+            var bounds = table.GetComponent<MeshFilter>().sharedMesh.bounds;
+            var center = table.TransformPoint(bounds.center);
+            var radius = Vector3.right * table.TransformVector(Vector3.right * bounds.extents.x).magnitude;
+            var previous = center + radius;
+            for (int i = 1; i <= 20; i++)
+            {
+                var next = center + Quaternion.Euler(0, i * 18, 0) * radius;
+                plan.Line(previous, next, .12f);
+                previous = next;
+            }
+        }
     }
 
     internal static void Reset()
@@ -95,6 +146,8 @@ internal static class NativeReorder
             _current = null;
             Layout = 0;
             _placed = false;
+            _map?.Clear();
+            _map = null;
             if (back)
                 SwapWalls.Reset();
             Physics.SyncTransforms();

@@ -14,17 +14,17 @@ public sealed partial class TrioProbe
     private const string RolesOff = "职业对抗已关，开局不抽鼠职。";
     private const string TasksOff = "原版任务增强已关。可以先设置，开启后生效。";
     private const string TasksSolo = "只开任务时，全员需使用同版插件，否则沿用原版任务。";
-    private const string TasksHome = "任务点、复活法阵、扩展任务和任务锁定。可单独开启。";
+    private const string TasksHome = "任务点、复活法阵、电话号码、扩展任务和任务锁定。可单独开启。";
     private const string RulesNotice = "点名称看设置，右侧分别开关。下局生效。";
     private const string Paused = "短局暂停职业和任务增强。切回餐厅后沿用这里的设置。";
     private const string EscapeTitle = "挣脱所需按键（次）";
     private const string FighterHint = "爆发时冲刺不耗体力。被抓后连按技能键可挣脱并爆发，两招共用冷却。";
     private const string Wisp = "幽影鼠", Traps = "鼠夹与受伤", Poison = "毒饵警报";
-    private const string Sites = "随机任务点", Pool = "扩展任务池", Content = "任务内容";
+    private const string Sites = "随机任务点", Phone = "随机电话号码", Pool = "扩展任务池", Content = "任务内容";
     private const string Priority = "扩展任务优先", Ovens = "两台微波炉同时运转", Toilets = "堵住男女厕马桶", Heist = "偷走戒指和预订牌";
     private static readonly (string Key, string Title, bool Default)[] TaskSwitches =
     {
-        ("ShuffleGoals", Sites, true), ("ExpandedGoals", Pool, true),
+        ("ShuffleGoals", Sites, true), ("RandomPhone", Phone, true), ("ExpandedGoals", Pool, true),
         ("GoalPriority", Priority, false), ("GoalOvens", Ovens, true), ("GoalToilets", Toilets, true),
         ("GoalHeist", Heist, true)
     };
@@ -72,11 +72,12 @@ public sealed partial class TrioProbe
         FindRow("Button", "老鼠职业") && FindRow("Button", "厨师流派") && FindRow("Button", "厨师通用") &&
         !Rows.Any(r => r.name == FeatureKind) && !FindRow("Button", Content);
 
-    private static bool TaskPage(bool sites = true, bool pool = true) =>
+    private static bool TaskPage(bool sites = true, bool phone = true, bool pool = true) =>
         Page(TaskTitle, RulesTitle) && Feature(Sites, sites) && Feature(Pool, pool) && !FindRow("Button", Content) &&
-        Value("随机复活法阵", ToggleText(true)) && Value("任务锁定", ToggleText(false)) &&
+        Value("随机复活法阵", ToggleText(true)) && Value(Phone, ToggleText(phone)) &&
+        NoteFromCatalog("map.random-phone") && Value("任务锁定", ToggleText(false)) &&
         !FindRow(Host ? "Toggle" : "Value", Traps) && !FindRow(Host ? "Toggle" : "Value", Poison) &&
-        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 2 && Rows.Count(r => r.name == FeatureKind) == 2;
+        Rows.Count(r => r.name == (Host ? "Toggle" : "Value")) == 3 && Rows.Count(r => r.name == FeatureKind) == 2;
 
     private static int ShuffledPlans()
     {
@@ -191,6 +192,7 @@ public sealed partial class TrioProbe
             bool Visible(bool enabled) => key switch
             {
                 "ShuffleGoals" => TaskPage(sites: enabled),
+                "RandomPhone" => TaskPage(phone: enabled),
                 "ExpandedGoals" => TaskPage(pool: enabled),
                 _ => PoolPage(enabled == initial ? null : key)
             };
@@ -220,7 +222,7 @@ public sealed partial class TrioProbe
             if (poolSwitch)
                 Require(SplitSnapshot(SnapshotRows, true, true) &&
                     SnapshotRows.Contains($"F\t{TaskPath}/host.expanded-goals\t{Pool}\t1"), "goal leaves master on " + stage);
-            if (poolSwitch || key is "PoisonAlarm" or "Wisp")
+            if (poolSwitch || key is "PoisonAlarm" or "Wisp" or "RandomPhone")
             {
                 Dump(stage);
                 if (!restore)

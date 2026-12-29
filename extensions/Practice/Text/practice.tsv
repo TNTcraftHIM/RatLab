@@ -108,7 +108,7 @@ warden.recall	空手再按 {0}，折返到机器厨师身边	Press {0} again emp
 warden.returning	折返中，落地就能抓鼠	Returning. Grab a rat as soon as you land.
 warden.wait	机器厨师冷却中，试试从鼠的视角躲警报	Robot chef on cooldown. Try dodging its alarm as a rat.
 warden.controls	G 陪练跑动或停步    Y 试躲警报    V 换流派	G Start or stop the rat    Y Dodge the alarm    V Next style
-echo.stop	预警 1.8 秒后监听 1.5 秒    G 让陪练停步	1.8s warning, then a 1.5s scan    G Stop the rat
+echo.stop	预警 0.5 秒后监听 1.5 秒    G 让陪练停步	0.5s warning, then a 1.5s scan    G Stop the rat
 echo.run	监听时走一步就会被标记    G 让陪练跑动	One step during the scan marks the rat    G Run
 swap.to-chef	从笼里换到厨师手里    G 换场景    J 练救援	Cage to chef's hands    G Next scene    J Rescue
 swap.to-cage	从手里换进笼子    G 换场景    J 练救援	Chef's hands to cage    G Next scene    J Rescue

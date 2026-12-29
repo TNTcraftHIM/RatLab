@@ -114,7 +114,7 @@ internal static partial class Scenarios
             new(nameof(Job.Shaman), nameof(Tuning.ThunderCd), "skill.thunder-cd", 90, 10, 180),
             new(nameof(Job.Magician), nameof(Tuning.SwapCd), "skill.swap-cd", 20, 5, 120),
             new(nameof(Job.Magician), nameof(Tuning.SwapCost), "skill.swap-cost", 15, 0, 60),
-            new(nameof(ChefStyle.Listen), nameof(Tuning.WarningTenths), "skill.warning", 18, 3, 30, 10),
+            new(nameof(ChefStyle.Listen), nameof(Tuning.WarningTenths), "skill.warning", 5, 3, 30, 10),
             new(nameof(ChefStyle.Listen), nameof(Tuning.EchoTenths), "skill.echo", 15, 5, 100, 10),
             new(nameof(ChefStyle.Scarecrow), nameof(Tuning.Scarecrow), "skill.scarecrow", 10, 1, 20),
             new(nameof(ChefStyle.Scarecrow), "WatchTenths", "chef.watch", 6, 2, 20, 10),
@@ -203,6 +203,14 @@ internal static partial class Scenarios
         var reopened = Activator.CreateInstance(type, file);
         var skills = type.GetProperty("Skills");
         var fields = skills.PropertyType.GetFields(BindingFlags.Instance | BindingFlags.Public);
+        var previous = new ConfigFile();
+        const string warning = nameof(Tuning.WarningTenths);
+        previous.Saved[("Skills", warning)] = 18;
+        var imported = Activator.CreateInstance(type, previous);
+        var saved = (ConfigEntry<int>)previous.Items[("Skills", warning)];
+        Require(saved.Value == 18 && saved.DefaultValue == 5 &&
+            (byte)skills.PropertyType.GetField(warning).GetValue(skills.GetValue(imported)) == 18,
+            "opening a saved 1.8-second warning preserves it while the new reset value is 0.5 seconds");
         foreach (var p in Presets)
         {
             var entry = (ConfigEntry<int>)file.Items[(p.HostOnly ? "Match" : "Skills", p.Key)];

@@ -7,6 +7,9 @@ public interface IRestaurantLayout
 {
     int ReorderLayout { get; }
 
+    /// <summary>当前布局有相似房间时，给出原房间的本机显示名。其他地点返回 null，继续用原版名称。</summary>
+    string RoomName(Location location);
+
     /// <summary>搬动或复位家具之前，先撤销依附在原件上的任务摆位。</summary>
     event Action Restoring;
 }

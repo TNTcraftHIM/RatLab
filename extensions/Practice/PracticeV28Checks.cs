@@ -65,7 +65,7 @@ internal static partial class RoomChecks
             Exercises.Trapped == 2 && rat.PossibleInteractables.Contains(door) && !door.IsOpenVar.Value);
         door.StartInteract(rat);
         yield return Delay(door.InteractionTime * .3f);
-        Check("Wisp visibility follows the native cage timer", WispTracksRescue(rat, door));
+        Check("Wisp visibility follows the square root of native cage progress", WispTracksRescue(rat, door));
         yield return Delay(door.InteractionTime);
         Check("Wisp finishes opening the native door and stops reading",
             door.IsOpenVar.Value && !door.IsTimingVar.Value && !Wisp.Reading(rat));

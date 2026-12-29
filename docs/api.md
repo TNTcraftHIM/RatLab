@@ -76,8 +76,19 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 1 | 办公室与仓库对调 | 17 |
 | 2 | 前厅长桌横摆 | 18 |
 | 3 | 长桌横摆与后场对调 | 19 |
+| 4 | 长桌居中与后场对调 | 20 |
 
-[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。找不到时按 0 处理。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+[RestaurantMap](../src/RatLab.Advanced/RestaurantMap.cs) 取 `Chainloader.PluginInfos` 中首个仍存在且实现接口的插件实例。找不到时按 0 处理。选择「随机整厅重排」时，返回实际抽到的 1～4。该值来自本端的 `BranchRound`，与大厅预设 `Room`、重组挑战的 `Layout` 和进阶帧的 `Frame.Layout` 分别使用。布置任务时读取当前值，不能用它判断是否已收到所有 `Built` 回执。
+
+v32 为该接口增加 `string RoomName(Location location)`。实现接口的插件须提供这个方法。它只在本端已建好的扩建房间与原房相似时返回原房的本机名称，其他地点返回 `null`，由调用方沿用原版译名。扩建时 `ReorderLayout` 仍为 0，任务点也可以不换位。查房名无需先判断这两项。
+
+| 本局扩建 | 传入的原版地点 | 简中返回值 | 新房门牌与地图 |
+| --- | --- | --- | --- |
+| 2 值班室、5 转向值班室 | `Location.BackOffice` | 原办公室 | 值班室 |
+| 1 备货间、4 转向备货间 | `Location.StorageRoom` | 原储藏室 | 备货间 |
+| 3 分拣间、6 传菜间 | `Location.StorageRoom` | 原储藏室 | 分拣间或传菜间 |
+
+[AnnexNames](../extensions/RatLab.Rooms/NativeAnnexNames.cs) 使用实际建好的 `NativeAnnex.Room` 选词。显示已揭晓任务的线索时，[Restaurant.RoomLabel](../src/RatLab.Advanced/Restaurant.Hints.cs) 按 `RestaurantMap.RoomName(room) ?? room.TranslateEnum()` 取本机文字。不要把显示名当作地点编号或跨局缓存。门牌、Tab 和任务书使用同一套房名，接口本身不移动任务对象，也不发网络消息。
 
 `Restoring` 是本机无参数事件。客机准备搬动原件前，以及各端复位时，[SwapSlots](../extensions/RatLab.Rooms/SwapSlots.cs) 通知订阅者先撤回依附于这些原件的调整。地图确认和进阶首帧可能先后互换。即使布局仍为 0，Advanced 成功应用非零任务方案或法阵后也会订阅。收到通知后调用 `Restaurant.Apply(0)`，从原实例退订，清空本次换位和缓存。若任务帧先到，后续有效帧可再按重排后的实际家具摆放。通知只负责清理，不能用它重抽目标或修改其他插件的预设。
 
@@ -100,7 +111,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 [大厅同步](../src/RatLab.API/LobbySync.cs)在开局通知结束后清除保留的报告。`Round.Begin` 在 `finally` 中调用 `FinishLoading`，即使回调抛错也要清理。需要按开局阵容决定行为的扩展，应在回调内读取并保存本局决定。中途加入者不触发重新抽取。
 
-例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报时仍可分配其他职业，枪手和扩展任务均不入选。Rooms 对餐厅扩建、桌间隔断和重排另做开局协商。房主启用职业或任务任一项时，这些地图还要求全员同版 Advanced。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
+例如 Advanced 的 [`Plugin.StartMatch`](../src/RatLab.Advanced/Plugin.cs) 先查[整组目标是否已接管](#谁接管本局任务)。保留餐厅目标且只开任务时，需全员上报同版 Advanced，否则沿用原版任务。职业局缺报时仍可分配其他职业，枪手、放逐者和扩展任务均不入选，电话号码也沿用原版。Rooms 对餐厅扩建、桌间隔断和重排另做开局协商。房主启用职业或任务任一项时，这些地图还要求全员同版 Advanced。完整条件见[职业与任务如何组合](architecture.md#职业与任务如何组合)。
 
 ## 设置与规则的归属
 
@@ -154,7 +165,7 @@ private void OnDisable()
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。旧配置首次绑定 `[Match] Tasks` 时继承 `Enabled`，之后两者独立。首页恢复默认将两项都关掉，子页设置保留。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)在“职业与任务”首页分别注册“职业对抗”和“原版任务增强”。点名称进详情，开关值各自保存。旧配置首次绑定 `[Match] Tasks` 时继承 `Enabled`，之后两者独立。首页恢复默认将两项都关掉，子页设置保留。任务页中的 `[Match] RandomPhone` 默认开启，受 `Tasks` 与开局同版报告约束，和任务点换位分别保存。[RoomSize](../src/RatLab.QoL/RoomSize.cs) 示范了人数上限为何由 QoL 在大厅生效。
 
 ## 设置入口为什么这样分
 

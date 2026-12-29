@@ -1,6 +1,6 @@
 # 被抱拉扯、格斗家挣脱与追猎的三端回环验收
 
-在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v28 的完整包或更新包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
+在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v32 的六插件完整包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
 
 ## 准备与启动
 
@@ -15,7 +15,7 @@
 
 ~~~powershell
 $probe = './tests/RatLab.RushTrio'
-$package = './.artifacts/dist/RatLab-v28-Update.zip'
+$package = './.artifacts/dist/RatLab-v32-WithMaps.zip'
 $local = './.artifacts/rush-host'
 $remote = './.artifacts/rush-guest'
 & "$probe/prepare.ps1" -Package $package -Destination $local
@@ -35,11 +35,11 @@ $remote = './.artifacts/rush-guest'
 
 ## 两组共用判据
 
-房主同时启用职业和任务（`[Match] Enabled = true`、`Tasks = true`），保留原有任务点与法阵换位，关闭三项任务变体。三端使用同一个 v28 包，校对局次、身体、控制人、布局和四个插件的模块编号。游戏分配一名追猎者、一只格斗家和一只普通鼠。普通鼠端临时改用英文，另两端使用简体中文。
+房主同时启用职业和任务（`[Match] Enabled = true`、`Tasks = true`），保留任务点与法阵换位，显式设置 `RandomPhone = false`，状态包偏移 257 的 `Features` 为 0。三端使用同一个 v32 包，校对局次、身体、控制人、布局和四个插件的模块编号。游戏分配一名追猎者、一只格斗家和一只普通鼠。普通鼠端临时改用英文，另两端使用简体中文。
 
 两组都由房主关闭「鼠夹与受伤」（`[Match] Traps = false`）。客机本地预设开启，收到的对局状态帧仍须为 `TrapMeters = −1`。下文的救援指开笼，队友治疗另测。
 
-探针读取 `ratlab.advanced.v28` 的数据副本，核对 300 字节状态包（含 4 字节局次）、38 字节技能参数与 40 字节事件。房主省略 `FighterTugs`，客机本地设为 6。三端都应读到默认值 10，格斗家冷却 45 秒，冲刺免耗 4 秒。客机厨师就绪时发送一次操作码 4。两只鼠只使用原生 F 嘲讽，检查发送者、实际抓持和每次进度。
+探针读取 `ratlab.advanced.v32` 的数据副本，核对 369 字节状态包（含 4 字节局次）、62 字节技能参数与 40 字节事件。房主省略 `FighterTugs`，客机本地设为 6。三端都应读到默认值 10，格斗家冷却 45 秒，冲刺免耗 4 秒。客机厨师就绪时发送一次操作码 4。两只鼠只使用原生 F 嘲讽，检查发送者、实际抓持和每次进度。
 
 - 鼠被抱时，普通鼠看到 `Struggle`，格斗家看到「挣扎」。第一次有效 F 只让原生进度条过半。第二次发力，进度条短暂显示满条后归零。探针在插件绘制完成后读取实际进度条。格斗家技能就绪时另核对左下「挣脱 1/10」等累计进度。
 - 每两次有效 F 产生一条 `Tug`（12 号），发力至少间隔 0.2 秒。核对乘客身体、方向、服务器时间和收件人。X 只能为 −1 或 1，Y、Z、Yaw 均为 0。累计左右次数之差不得超过两次。只有厨师本人处理事件，房主厨师在本机处理，客机厨师才接收网络包。两只鼠均不得收到事件。

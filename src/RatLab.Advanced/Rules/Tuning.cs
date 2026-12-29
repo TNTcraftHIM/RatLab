@@ -128,7 +128,7 @@ internal struct Tuning
         ChefMidCd = 26,
         ChefLargeCd = 22,
         Scarecrow = 10,
-        WarningTenths = 18,
+        WarningTenths = 5,
         EchoTenths = 15,
         BreathSeconds = 5,
         BreathCd = 20,

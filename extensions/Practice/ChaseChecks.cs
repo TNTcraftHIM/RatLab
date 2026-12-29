@@ -22,16 +22,18 @@ internal static partial class RoomChecks
             Room.StartHunters(ChefStyle.Listen);
             yield return Delay(.75f);
             double now = chef.NetworkManager.ServerTime.Time;
-            Check("first press starts just one warning", HunterShift() && !HunterShift());
+            Check("first press starts just one half-second warning", HunterShift() && !HunterShift() &&
+                Jobs.State(chef).Cue == Cue.Windup && System.Math.Abs(Jobs.State(chef).CueUntil - now - .5) < .01);
             yield return Delay(Listen.Windup + .25f);
             Check("a moving mouse is marked during the scan, before the follow-up opens",
-                Jobs.State(chef).Cue == Cue.Listening && Jobs.State(rat).Cue == Cue.Detected &&
+                Jobs.State(chef).Cue == Cue.Listening && System.Math.Abs(Jobs.State(chef).CueUntil - now - 2) < .01 &&
+                Jobs.State(rat).Cue == Cue.Detected &&
                 !HunterShift() && !Room.TryChefSkill());
             Exercises.Assist(Course.Listening);
             yield return Delay(Listen.ScanSeconds);
             var first = Jobs.State(chef);
             Check("a hit grants six seconds from the end of the scan", first.Cue == Cue.Heard &&
-                first.CueUntil - now - Listen.Windup - Listen.ScanSeconds is > 5.9 and < 6.2 &&
+                System.Math.Abs(first.CueUntil - now - 8) < .01 &&
                 Jobs.State(rat).Cue == Cue.Detected);
             Snapshot("follow-choice");
             yield return Delay(1.85f);

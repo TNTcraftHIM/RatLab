@@ -98,12 +98,33 @@ internal static class TaskBook
     {
         __result = goal switch
         {
-            ServiceTask.Ovens or ServiceTask.Sinks or ServiceTask.Heist => Location.Multiple,
+            ServiceTask.Ovens or ServiceTask.Heist => NextRoom(goal),
+            ServiceTask.Sinks => Location.Multiple,
             ServiceTask.Toilets => Location.RestRoom,
             ServiceTask.Doors => Location.Kitchen,
             ServiceTask.Candles => Location.MainRestaurant,
             ServiceTask.Pour => Location.Bar,
             _ => __result
+        };
+    }
+
+    // 返厅后上一局名单可能还在。地点行和物品起点都只在局内显示。
+    private static bool ShowRoom(GameGoal goal) =>
+        ServiceTask.Revealed(goal) && GameManager.instance.CurrentGameState.Value == GameState.InGame;
+
+    // 原版任务书另起一行标地点。只剩一个去处时，这一行与短清单指向同一间房。
+    private static Location NextRoom(GameGoal goal)
+    {
+        if (!ShowRoom(goal))
+            return Location.Multiple;
+        int status = ServiceTask.Status(goal);
+        if (goal == ServiceTask.Heist)
+            return HeistRooms(status).Target;
+        return (OvenProgress)status switch
+        {
+            OvenProgress.Kitchen => Location.StorageRoom,
+            OvenProgress.Storage => Location.Kitchen,
+            _ => Location.Multiple
         };
     }
 
@@ -126,26 +147,43 @@ internal static class TaskBook
         if (completed && goal == ServiceTask.Sinks)
             status = FaucetHold.Seconds << 2;
         __result = "• " + Caption(goal, status, preferShort && !completed);
-        if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ServiceTask.Revealed(goal))
+        if (goal == ServiceTask.Heist && status != 3 && (!preferShort || addLocation) && ShowRoom(goal))
             __result += " <size=70%>· " + HeistClue(status) + "</size>";
         if (addLocation && goal == ServiceTask.Candles)
             __result += " <size=70%>(" + Location.MainRestaurant.TranslateEnum() + ")</size>";
         // 侦察标记只取短句，下一处地点直接写进动作。仅双炉还没确定去哪一台时补两个房间。
         if (addLocation && preferShort && !completed && goal == ServiceTask.Ovens &&
-            status is 0 or (int)OvenProgress.Idle or 9)
-            __result += " <size=70%>(" + Copy["ovens.rooms"] + ")</size>";
+            status is 0 or (int)OvenProgress.Idle or 9 && ShowRoom(goal))
+            __result += " <size=70%>(" + OvenText("ovens.rooms") + ")</size>";
         return false;
     }
 
-    // 组合任务不再单独揭晓原版戒指任务。戒指盒换到 12 号桌时，起点随之改为大堂。
+    // 组合任务不单独揭晓原版戒指任务。直接从戒指盒取起点，避免再次按旧房间名换算。
+    private static (Location Target, Location Ring, Location Sign) HeistRooms(int status)
+    {
+        int site = Seating.Site(Restaurant.Layout, 3);
+        var ring = site == 0 ? GameGoal.StealRing.GetGoalLocation() : Restaurant.Room(site);
+        var sign = GameGoal.StealReservedSign.GetGoalLocation();
+        var target = status switch
+        {
+            0 when ring == sign => ring,
+            1 => sign,
+            2 => ring,
+            _ => Location.Multiple
+        };
+        return (target, ring, sign);
+    }
+
     private static string HeistClue(int status)
     {
-        var sign = GameGoal.StealReservedSign.GetGoalLocation();
-        var ring = Seating.Site(Restaurant.Layout, 3) == 12 ? Location.MainRestaurant : GameGoal.StealRing.GetGoalLocation();
-        return status == 0 && ring != sign
-            ? Copy.Format("heist.starts", ring.TranslateEnum(), sign.TranslateEnum())
-            : Copy.Format("heist.start", (status == 1 ? sign : ring).TranslateEnum());
+        var (target, ring, sign) = HeistRooms(status);
+        return target == Location.Multiple
+            ? Copy.Format("heist.starts", Restaurant.RoomLabel(ring), Restaurant.RoomLabel(sign))
+            : Copy.Format("heist.start", Restaurant.RoomLabel(target));
     }
+
+    private static string OvenText(string key) =>
+        RestaurantMap.RoomName(Location.StorageRoom) is string name ? Copy.Format(key + ".room", name) : Copy[key];
 
     // 两侧分别计数。只满一侧时，任务书、短清单和侦察标记都指向另一侧。
     internal static string Toilets(int status, bool brief)
@@ -196,10 +234,10 @@ internal static class TaskBook
     private static string Caption(GameGoal goal, int status, bool brief) => (goal, status) switch
     {
         (ServiceTask.Ovens, 9) => Copy["ovens.restart"],
-        (ServiceTask.Ovens, (int)OvenProgress.Kitchen) => Copy["ovens.start-storage"],
+        (ServiceTask.Ovens, (int)OvenProgress.Kitchen) => OvenText("ovens.start-storage"),
         (ServiceTask.Ovens, (int)OvenProgress.Storage) => Copy["ovens.start-kitchen"],
         (ServiceTask.Ovens, (int)OvenProgress.Done) => Copy["ovens.ready"],
-        (ServiceTask.Ovens, _) => Copy[brief ? "ovens.short" : "ovens.plan"],
+        (ServiceTask.Ovens, _) => brief ? Copy["ovens.short"] : OvenText("ovens.plan"),
         (ServiceTask.Toilets, _) => Toilets(status, brief),
         (ServiceTask.Heist, 1) => Copy["heist.sign"],
         (ServiceTask.Heist, 2) => Copy["heist.ring"],

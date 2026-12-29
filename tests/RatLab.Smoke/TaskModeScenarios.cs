@@ -8,6 +8,7 @@ using UnityEngine;
 internal static partial class Scenarios
 {
     private const int FeaturesByte = sizeof(uint) + 253;
+    private const TaskFeatures RetiredFeatures = TaskFeatures.Cables | TaskFeatures.Bottle | TaskFeatures.Notes;
 
     // This path uses real lobby reports, host presets, opening draws and private frames.
     private static void CheckIndependentTasks()
@@ -16,12 +17,16 @@ internal static partial class Scenarios
         var roles = MatchOption("Enabled");
         var tasks = MatchOption("Tasks");
         var priority = MatchOption("GoalPriority");
-        Require(roles.Value && tasks.Value && RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
+        var phone = new PhoneInteractable();
+        TaskScene.Phones = new[] { phone };
+        int shows = TaskScene.PhoneShows;
+        Require(roles.Value && tasks.Value && MatchOption("RandomPhone").Value &&
+            RetiredTasks.All(key => !_advanced.Config.Items.ContainsKey(("Match", key))),
             "both systems can run without registering retired task settings");
         var original = new[] { GameGoal.PlayTape, GameGoal.RingBell, GameGoal.OpenSafe, GameGoal.PrankCall };
         priority.Value = true;
         roles.Value = false;
-        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30" })
+        foreach (string version in new[] { null, "", "0.0.24", "0.0.25", "0.0.26", "0.0.27", "0.0.30", "0.0.31" })
         {
             ReportTaskVersions(version);
             Game.SetGoals(original);
@@ -31,6 +36,7 @@ internal static partial class Scenarios
             Tick(Time.time + 1);
             Draw();
             Require(Bus.Sent.Skip(before).All(m => m.Channel == TestProtocol.Lobby) && UiProbe.LocalFrame == null &&
+                StockPhone(phone) && TaskScene.PhoneShows == shows &&
                 Game.ChosenGoals.SequenceEqual(original.Select(goal => (int)goal)) && UiProbe.CableOrder == 0,
                 "missing, API-only and older peers all leave a tasks-only room completely vanilla");
             CheckOriginalQuestions();
@@ -40,14 +46,16 @@ internal static partial class Scenarios
         roles.Value = true;
         OpenServiceRound(original, "0.0.24");
         Require(Last(Chef).Phase == Phase.Match && Last(Chef).Job == Job.Chef && Last(Chef).Features == TaskFeatures.None &&
+            StockPhone(phone) && TaskScene.PhoneShows == shows &&
             Last(Runner).Layout != 0 && UiProbe.CableOrder == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
-            "an older peer keeps the role match and random layout while suppressing all extra cards");
+            "an older peer keeps the role match and random layout with stock cards and phone");
         CheckOriginalQuestions();
         CheckBottle(false);
 
         tasks.Value = false;
         BeginServiceRound(original);
         Require(Last(Runner).Features == TaskFeatures.None && Last(Chef).Layout == 0 && Last(Chef).Job == Job.Chef &&
+            StockPhone(phone) && TaskScene.PhoneShows == shows &&
             Last(Chef).TrapMeters == 0 && Game.ChosenGoals.SequenceEqual(original.Select(g => (int)g)),
             "turning off tasks preserves roles and their trap setting while disabling all task overrides");
         CheckOriginalQuestions();
@@ -63,13 +71,15 @@ internal static partial class Scenarios
             BeginServiceRound(original);
             Tick(Time.time + 1);
             var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
-            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == TaskFeatures.None) &&
-                Last(Runner).Features == TaskFeatures.None && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
+            Require(packets.Length > 0 && packets.All(m => Decode<Frame>(m.Bytes).Features == TaskFeatures.Phone) &&
+                Last(Runner).Features == TaskFeatures.Phone && UiProbe.CableOrder == 0 && UiProbe.CableAttempts == attempts &&
                 Game.ChosenGoals.SequenceEqual(new[] { (int)GameGoal.PlayTape, (int)Toilets, (int)GameGoal.OpenSafe, (int)GameGoal.PrankCall }),
-                "all live frames retain native task mechanics and the only replacement is an approved card");
+                "all live frames enable only the random phone and the only replacement is an approved card");
             CheckOriginalQuestions();
             CheckBottle(false);
+            CheckPhoneReplay(phone, late: !withRoles);
         }
+        CheckPhoneOptions(phone);
         roles.Value = false;
         MatchOption("GoalLock").Value = true;
         UiProbe.KitchenRunning = UiProbe.StorageRunning = false;
@@ -155,7 +165,7 @@ internal static partial class Scenarios
         }, snapshot);
         Game.CurrentGameState.Value = GameState.InGame;
         var stale = (byte[])snapshot.Clone();
-        stale[FeaturesByte] = (byte)TaskFeatures.All;
+        stale[FeaturesByte] = (byte)RetiredFeatures;
         int packed = TaskProgress.Pack((int)OvenProgress.Kitchen, TaskProgress.ToiletCode(2, 3), 90, MeteredPour.Complete);
         BitConverter.GetBytes(packed).CopyTo(stale, sizeof(uint) + 133);
         AsGuest(Chef, messages =>
@@ -213,7 +223,7 @@ internal static partial class Scenarios
             int start = Bus.Sent.Count;
             int attempts = UiProbe.CableAttempts;
             UiProbe.RejectNextCableOrder = true;
-            Begin(roles, (byte)TaskFeatures.All);
+            Begin(roles, (byte)RetiredFeatures);
             Tick(Time.time + 1);
             var packets = Bus.Sent.Skip(start).Where(m => m.Bytes.Length == FrameBytes).ToArray();
             const TaskFeatures remaining = TaskFeatures.Bottle | TaskFeatures.Notes;
@@ -222,12 +232,12 @@ internal static partial class Scenarios
                 "an isolated failed shuffle suppresses cables for the entire round without retrying");
         }
         int applied = UiProbe.CableAttempts;
-        Begin(true, (byte)TaskFeatures.All);
+        Begin(true, (byte)RetiredFeatures);
         Require(UiProbe.CableAttempts == applied + 1 && Last(Chef).Phase == Phase.Match &&
-            Last(Chef).Features == TaskFeatures.All && Last(Fighter).Features == TaskFeatures.All &&
+            Last(Chef).Features == RetiredFeatures && Last(Fighter).Features == RetiredFeatures &&
             UiProbe.CableOrder == 1 + _epoch % 23, "the next isolated role session can apply the wire order once");
         CheckBottle(true);
-        for (byte mask = 0; mask <= 7; mask++)
+        for (byte mask = 0; mask <= (byte)RetiredFeatures; mask++)
         {
             Begin(false, mask);
             bool cables = (mask & (byte)TaskFeatures.Cables) != 0;
@@ -276,6 +286,7 @@ internal static partial class Scenarios
                 if (saved.HasValue)
                 {
                     config.Saved[("Match", "Tasks")] = saved.Value;
+                    config.Saved[("Match", "RandomPhone")] = saved.Value;
                     config.Saved[("Match", "GoalHeist")] = saved.Value;
                     config.Saved[("Rats", "Wisp")] = saved.Value;
                     config.Saved[("Chef", "Gunslinger")] = saved.Value;
@@ -289,6 +300,8 @@ internal static partial class Scenarios
                 var tasks = (ConfigEntry<bool>)config.Items[("Match", "Tasks")];
                 Require(enabled.Value == roles && tasks.Value == (saved ?? roles),
                     "only a missing task setting inherits the imported role switch");
+                Require(((ConfigEntry<bool>)config.Items[("Match", "RandomPhone")]).Value == (saved ?? true),
+                    "the phone defaults on and keeps an explicit saved choice");
                 Require(!((ConfigEntry<bool>)config.Items[("Match", "GoalPriority")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalOvens")]).Value &&
                     ((ConfigEntry<bool>)config.Items[("Match", "GoalToilets")]).Value &&

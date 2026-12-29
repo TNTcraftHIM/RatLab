@@ -51,6 +51,8 @@ namespace RatLab.Advanced
     internal static class LocalView
     {
         public static bool ApplyWires() => true;
+        public static bool PhoneReady;
+        public static bool ApplyPhone() => PhoneReady;
         public static readonly List<Frame> Received = new();
         public static (bool Roles, TaskFeatures Features) SettingsAtDelivery;
         public static void Receive(Frame state)

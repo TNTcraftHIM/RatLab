@@ -11,9 +11,11 @@ internal static class NativeAnnex
     private static GameObject _root;
     private static Transform _supply;
     private static Vector3 _supplyHome;
+    private static NativeFloorPlan _map;
 
     public const int Slots = 3;
     public static int Spot { get; private set; }
+    internal static int Room { get; private set; }
 
     // 原生铃的落点与巡览朝向在同一行。每个插槽都要从地面实际跳上去，再用原版按键按响。
     private static readonly (Vector3 Point, Vector3 Facing)[,] Seats =
@@ -79,7 +81,8 @@ internal static class NativeAnnex
         try
         {
             var center = office ? new Vector3(-10, 2.4f, -2) : new Vector3(-2, 2.4f, -18);
-            NativeRoomComposer.BuildAnnex(_root.transform, new Bounds(center, new Vector3(8, 5.2f, 10)),
+            var source = new Bounds(center, new Vector3(8, 5.2f, 10));
+            var group = NativeRoomComposer.BuildAnnex(_root.transform, source,
                 office ? new Vector3(-9, 0, 3) : new Vector3(-1, 0, -13), NativeDoorways.Office,
                 office ? new Vector3(-6, 0, -6) : new Vector3(2, 0, -22), passage ? room : 0);
             if (room == ShortcutRoute.Pantry)
@@ -88,12 +91,49 @@ internal static class NativeAnnex
             NativeDoorways.Open(room == ShortcutRoute.Pantry);
             if (!passage)
                 RoomStations.PlaceBell(BellPoint(office ? 1 : 0, slot));
+            else
+            {
+                Room = room;
+                AnnexSigns.Place(_root.transform, room);
+                _map = NativeFloorPlan.Draw(plan =>
+                {
+                    var origin = group.transform.Find("RatLab · Structure");
+                    Draw(plan, new Bounds(origin.TransformPoint(source.center), source.size), room, office);
+                });
+            }
         }
         catch
         {
             Clear();
             throw;
         }
+    }
+
+    private static void Draw(NativeFloorPlan plan, Bounds room, int number, bool office)
+    {
+        // 两处房门沿用原生门框的 1.20 米净宽。底图为手绘线，沿墙厚方向多裁一段以免门内留下旧笔迹。
+        plan.Cut(NativeDoorways.Office, 1.20f, 1.30f);
+        plan.Cut(NativeDoorways.Store, 1.30f, 1.20f);
+        var corner = room.min;
+        plan.Line(corner, corner + Vector3.forward * room.size.z);
+        plan.Line(corner, corner + Vector3.right * (room.size.x + .35f));
+        if (number == ShortcutRoute.Pantry)
+        {
+            var arch = _root.transform.Find("RatLab · Pantry hatch/RatLab · Cube.240");
+            float gap = NativeFloorPlan.HoleWidth(arch);
+            plan.Cut(arch.position, 1.30f, gap);
+            plan.RatHole(arch.position, Vector3.forward, gap);
+        }
+
+        // 图例本来就在通风管上。原图西南角空白，向南移八米仍能完整落在原相机内。
+        plan.Move(plan.Map.Find("Legend"), Vector3.back * 8);
+        // 库房标签让开本局和后续移笼可能使用的笼位，也避开东南地板下的鼠窝。
+        var storage = plan.Map.Find("Text (TMP) (2)");
+        plan.Move(storage, new Vector3(-2.9f, storage.position.y, -19.75f) - storage.position);
+        var original = office ? plan.Map.Find("Text (TMP)") : storage;
+        plan.Hide(original);
+        plan.Label(original.position, () => AnnexNames.Original(number), office ? 6.6f : 4.9f, 1.55f);
+        plan.Label(room.center, () => AnnexNames.Added(number), 6.6f, 1.7f);
     }
 
     public static void Clear()
@@ -105,6 +145,9 @@ internal static class NativeAnnex
         bool ownBell = Spot != -1;
         _root = null;
         Spot = 0;
+        Room = 0;
+        _map?.Clear();
+        _map = null;
         if (root)
         {
             root.SetActive(false);

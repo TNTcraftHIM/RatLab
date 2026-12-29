@@ -92,6 +92,10 @@ foreach (var item in expected)
         CheckTaunt(taunt ?? throw new InvalidDataException("API must handle taunts before TauntClientRpc sends."));
         CheckLobbySync(module);
         CheckFontPreparation(module);
+        var layout = module.GetType("RatLab.API.IRestaurantLayout");
+        Require(layout is { IsPublic: true, IsInterface: true } && layout.Methods.Any(m => m is
+            { IsPublic: true, HasThis: true, FullName: "System.String RatLab.API.IRestaurantLayout::RoomName(Location)" }),
+            "The optional layout provider must accept a stock location and return a local room name.");
         CheckGrabClock(module);
     }
     if (name == "RatLab.QoL")
@@ -721,8 +725,14 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         i.Operand is MethodReference called && called.FullName == draw));
     var begin = Calls(start, "System.Boolean RatLab.Advanced.Session::BeginMatch(System.Boolean,System.Boolean,RatLab.Advanced.TaskFeatures)",
         hasThis: false)[0];
-    Require(begin.Previous?.OpCode.Code == Code.Ldc_I4_0,
-        "Restaurant matches must always start with the stock cable, bottle and safe rules.");
+    var phone = Calls(start, "System.Boolean RatLab.Advanced.HostOptions::get_RandomPhone()")[0];
+    Require(checkVersions.Offset < phone.Offset && phone.Offset < begin.Offset &&
+        phone.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && phone.Next.Operand is Instruction enabledPhone &&
+        enabledPhone.OpCode.Code == Code.Ldc_I4_8 && phone.Next.Next?.OpCode.Code == Code.Ldc_I4_0 &&
+        enabledPhone.Next?.Operand is VariableDefinition flags && begin.Previous?.Operand == flags &&
+        start.Body.Instructions.Any(i => i.Offset > checkVersions.Offset && i.Offset < phone.Offset &&
+            i.OpCode.Code is Code.Brfalse or Code.Brfalse_S && i.Operand == phone.Next.Next),
+        "Only confirmed task matches may set the phone bit. Keep cable, bottle and safe rules at stock settings.");
     var routes = Calls(start, prepare.FullName, 2, hasThis: prepare.HasThis);
     Require(checkVersions.Offset < begin.Offset && routes.All(i => begin.Offset < i.Offset),
         "Both round types must check every participant's Advanced version before preparing tasks.");
@@ -829,7 +839,7 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     RequireHook(patches, "System.Void GameScreen::InitializePlanElements()", "HarmonyTranspiler", "TaskBook");
     RequireHook(patches, "System.Void GameScreen::ShowGoalCompletedMessage(GameGoal,System.Int32,System.String)",
         "HarmonyTranspiler", "TaskBook");
-    RequireHook(patches, "Location GoalExtensions::GetGoalLocation(GameGoal)", "HarmonyPostfix", "TaskBook", hasThis: false);
+    var place = RequireHook(patches, "Location GoalExtensions::GetGoalLocation(GameGoal)", "HarmonyPostfix", "TaskBook", hasThis: false);
     var text = RequireHook(patches, "System.String PlanElement::GetGoalText(GameGoal,System.Boolean,System.Boolean)",
         "HarmonyPrefix", "TaskBook", hasThis: false);
     RequireHook(patches, text.Original.FullName, "HarmonyPostfix", "Restaurant", hasThis: false);
@@ -838,9 +848,8 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
         text.Handler.Parameters.Any(p => p.Name == "__result" && p.ParameterType.FullName == "System.String&") &&
         update.Handler.Parameters.Any(p => p.Name == "___textCreated" && p.ParameterType.FullName == "System.Boolean&"),
         "Task descriptions must replace native labels and invalidate the displayed card after a progress change.");
-    Calls(update.Original, text.Original.FullName, 2, hasThis: false);
-    Calls(text.Handler, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
-    Calls(text.Handler, "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()", 0);
+    CheckTaskLocations(game, plugin, patches, place, text, update);
+    CheckMinimap(game, plugin);
     var manager = game.GetType("GameManager");
     var check = manager.Methods.Single(m => m.Name == "CheckWinConditions");
     var lookup = Calls(check, "IGameGoalObject GameManager::GetObjectForGoal(GameGoal)")[0];
@@ -849,6 +858,107 @@ static void CheckServiceGoals(ModuleDefinition game, ModuleDefinition plugin, Li
     var rating = Calls(check, "System.Void Unity.Netcode.NetworkVariable`1<System.Int32>::set_Value(!0)")[0];
     Require(rating.Offset < lookup.Offset && lookup.Offset < player[0].Offset && player[1].Offset < score.Offset &&
         score.Previous?.OpCode.Code == Code.Ldc_I4_1, "Recheck how the original star and goal credit are settled.");
+}
+
+static void CheckTaskLocations(ModuleDefinition game, ModuleDefinition plugin, List<Hook> patches, Hook place, Hook text, Hook update)
+{
+    MethodDefinition Method(string type, string name) =>
+        plugin.GetType("RatLab.Advanced." + type).Methods.Single(m => m.Name == name);
+    Instruction Call(MethodDefinition from, string type, string name) =>
+        Calls(from, Method(type, name).FullName, hasThis: false)[0];
+
+    // RoomHints 依赖两条不同的原版路径。任务书另起地点行，短清单只替换现有括号。
+    const string translate = "System.String Extensions::TranslateEnum<Location>(T)";
+    var card = Calls(update.Original, text.Original.FullName, 2, hasThis: false)[1];
+    var location = Calls(update.Original, place.Original.FullName, hasThis: false)[0];
+    var inline = Calls(text.Original, place.Original.FullName, hasThis: false)[0];
+    Require(card.Offset < location.Offset && location.Offset < Calls(update.Original, translate, hasThis: false)[0].Offset &&
+        update.Original.Body.Instructions.Any(i => i.Offset < card.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Boolean PlanElement::textCreated" } &&
+            i.Previous?.OpCode.Code == Code.Ldc_I4_1) &&
+        inline.Previous?.Previous?.Operand is " <size=70%>(" && inline.Next == Calls(text.Original, translate, hasThis: false)[0] &&
+        inline.Next.Next?.Operand is ")</size>", "Recheck the native card and short-list location formats.");
+    var todo = game.GetType("GameScreen").Methods.Single(m => m.Name == "GetGoalsText");
+    const string goals = "System.Collections.Generic.List`1<GameGoal> GameManager::GetCurrentGoals()";
+    var item = Calls(todo, text.Original.FullName, hasThis: false)[0];
+    Require(Calls(todo, goals)[0].Offset < item.Offset && item.Previous?.OpCode.Code == Code.Ldc_I4_1 &&
+        item.Previous.Previous?.OpCode.Code == Code.Ldc_I4_1, "The short list must request brief titles with locations.");
+
+    // 房间身份取自已落地的站点。坐标变换与可选地图提供的本机译名都不能重写地点枚举。
+    var map = Method("RestaurantMap", "RoomName");
+    var label = Method("Restaurant", "RoomLabel");
+    Require(Call(map, "RestaurantMap", "get_Current").Offset <
+        Calls(map, "System.String RatLab.API.IRestaurantLayout::RoomName(Location)")[0].Offset &&
+        Call(label, "RestaurantMap", "RoomName").Offset <
+        Calls(label, "System.String Extensions::TranslateEnum<Location>(!!0)", hasThis: false)[0].Offset,
+        "Ask the current layout for a local label and keep the native translation as fallback.");
+    var room = Method("Restaurant", "Room");
+    Require(room.Body.Instructions.Any(i => i.Operand is FieldReference { Name: "Sites" }) &&
+        !room.Body.Instructions.Any(i => i.Operand is MethodReference { DeclaringType.Name: "RestaurantMap" }),
+        "Use the station's stable room even when its furniture moves.");
+    var hint = RequireHook(patches, place.Original.FullName, "HarmonyPostfix", "Restaurant", hasThis: false);
+    Require(Call(hint.Handler, "Restaurant", "RevealedSite").Offset < Call(hint.Handler, "Restaurant", "Room").Offset,
+        "Only reveal the starting room of an active station.");
+    Call(Method("Restaurant", "ClueText"), "Restaurant", "NoteRoom");
+    Call(Method("Restaurant", "ClueText"), "Restaurant", "RoomLabel");
+    Call(Method("TaskBook", "OvenText"), "RestaurantMap", "RoomName");
+    Call(Method("ServiceAlerts", "Notify"), "RestaurantMap", "RoomName");
+
+    var next = Method("TaskBook", "NextRoom");
+    var show = Method("TaskBook", "ShowRoom");
+    var heist = Method("TaskBook", "HeistRooms");
+    Call(place.Handler, "TaskBook", "NextRoom");
+    Call(show, "ServiceTask", "Revealed");
+    var shown = Calls(text.Handler, show.FullName, 2, hasThis: false);
+    Require(show.Body.Instructions.Any(i => i.Operand is FieldReference
+        { FullName: "Unity.Netcode.NetworkVariable`1<GameState> GameManager::CurrentGameState" }) &&
+        shown[0].Offset < Call(text.Handler, "TaskBook", "HeistClue").Offset &&
+        shown[1].Offset < Call(text.Handler, "TaskBook", "OvenText").Offset &&
+        Call(next, "TaskBook", "ShowRoom").Offset < Call(next, "ServiceTask", "Status").Offset &&
+        Call(heist, "Seating", "Site").Previous?.OpCode.Code == Code.Ldc_I4_3,
+        "Check progress after reveal and locate the ring from its original station slot.");
+    Call(next, "TaskBook", "HeistRooms");
+    Call(heist, "Restaurant", "Room");
+    Calls(heist, place.Original.FullName, 2, hasThis: false);
+    var clue = Method("TaskBook", "HeistClue");
+    Call(clue, "TaskBook", "HeistRooms");
+    Calls(clue, label.FullName, 3, hasThis: false);
+    Call(Method("ServiceTask", "Status"), "ServiceHeist", "get_Status");
+    // GoalIsActive 会重填短清单正在枚举的列表。
+    foreach (var path in new[] { text.Handler, hint.Handler, next, show, heist, Method("Restaurant", "RevealedSite"),
+        Method("ServiceTask", "Revealed"), Method("ServiceHeist", "get_Status") })
+    {
+        Calls(path, "System.Boolean GameManager::GoalIsActive(GameGoal)", 0);
+        Calls(path, goals, 0);
+    }
+}
+
+static void CheckMinimap(ModuleDefinition game, ModuleDefinition plugin)
+{
+    var camera = game.GetType("MinimapCamera");
+    MethodDefinition Native(string name) => camera.Methods.Single(m => m.Name == name);
+    var schedule = Native("ScheduleMinimapUpdate");
+    var apply = plugin.GetType("RatLab.Advanced.Restaurant").Methods.Single(m => m.Name == "Apply");
+    var queued = Calls(apply, schedule.FullName)[0];
+    Require(Calls(apply, "System.Void UnityEngine.Physics::SyncTransforms()", hasThis: false)[0].Offset < queued.Offset &&
+        queued.Offset < Calls(apply, "System.Void GameScreen::InitializePlanElements()")[0].Offset &&
+        queued.Offset < Calls(apply, "System.Void GameScreen::UpdateTodo()")[0].Offset,
+        "After moving stations, sync transforms, queue the map and invalidate both task lists.");
+    Calls(Native("Instance_LanguageChanged"), schedule.FullName);
+    Calls(plugin.GetType("RatLab.Advanced.LocalView").Methods.Single(m => m.Name == "Receive"), schedule.FullName);
+    // 平面图和鼠窝共用原版相机。调度应使下一次延时绘制生效，不直接改画面。
+    var render = Native("UpdateMinimap");
+    var update = Native("Update");
+    var redraw = Calls(update, render.FullName)[0];
+    Require(schedule.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+        i.Operand is FieldReference { FullName: "System.Boolean MinimapCamera::updated" } &&
+        i.Previous?.OpCode.Code == Code.Ldc_I4_0) &&
+        schedule.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: "System.Single MinimapCamera::time" } && i.Previous?.Operand is 0f) &&
+        update.Body.Instructions.Any(i => i.Operand is .1f && i.Offset < redraw.Offset) &&
+        Calls(render, "!!0 UnityEngine.Component::GetComponent<UnityEngine.Camera>()")[0].Next ==
+            Calls(render, "System.Void UnityEngine.Camera::Render()")[0],
+        "Recheck the native minimap refresh delay and render camera.");
 }
 
 // 这些原生交互只传一个角色引用。补丁先查实际发送者，再核对引用。
@@ -990,6 +1100,37 @@ static void CheckTaskFeatures(ModuleDefinition game, ModuleDefinition plugin, Li
 
     const string guard = "System.Boolean RatLab.Advanced.Plugin::TaskEnabled(RatLab.Advanced.TaskFeatures)";
     var receive = Local("LocalView", "Receive");
+    var phone = Local("LocalView", "ApplyPhone");
+    var features = plugin.GetType("RatLab.Advanced.TaskFeatures");
+    Require(features.Fields.Single(f => f.Name == "Phone").Constant is (byte)8 &&
+        features.Fields.Single(f => f.Name == "All").Constant is (byte)15 &&
+        Calls(phone, guard, hasThis: false)[0].Previous?.OpCode.Code == Code.Ldc_I4_8 &&
+        Local("Plugin", "get_Features").Body.Instructions.Any(i => i.OpCode.Code == Code.And &&
+            i.Previous?.OpCode.Code == Code.Ldc_I4_8), "Only the phone bit may pass the live feature mask.");
+    Calls(Local("Session", "BeginMatch"), phone.FullName, hasThis: false);
+    Calls(receive, phone.FullName, hasThis: false);
+    var dial = Local("PhoneDial", "Apply");
+    var reset = Local("PhoneDial", "Reset");
+    Calls(phone, dial.FullName, hasThis: false);
+    Calls(receive, reset.FullName, hasThis: false);
+    var note = Calls(dial, Local("PhoneClue", "ShowNumber").FullName, hasThis: false)[0];
+    Calls(reset, Local("PhoneClue", "ClearNumber").FullName, hasThis: false);
+    const string wanted = "System.String PhoneInteractable::WantedNumber";
+    const string secret = "System.String PhoneInteractable::SecretNumber";
+    Require(Calls(dial, Local("PhoneNumber", "Draw").FullName, hasThis: false)[0].Offset < note.Offset &&
+        note.Next?.OpCode.Code is Code.Brtrue or Code.Brtrue_S && note.Next.Next?.OpCode.Code == Code.Ldc_I4_0 &&
+        note.Next.Next.Next?.OpCode.Code == Code.Ret &&
+        dial.Body.Instructions.Any(i => i.Offset > note.Offset && i.OpCode.Code == Code.Stfld &&
+            i.Operand is FieldReference { FullName: wanted }) &&
+        reset.Body.Instructions.Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: wanted }) &&
+        !plugin.Types.SelectMany(t => t.Methods).Where(m => m.HasBody).SelectMany(m => m.Body.Instructions)
+            .Any(i => i.OpCode.Code == Code.Stfld && i.Operand is FieldReference { FullName: secret }),
+        "Show the new note before replacing the wanted number, restore it on reset and preserve the secret number.");
+    foreach (string number in new[] { wanted, secret })
+        Require(Native("PhoneInteractable", "Update").Body.Instructions.Any(i => LoadsField(i, number) &&
+            LoadsField(i.Previous?.Previous, "System.String PhoneInteractable::InputtedCode") &&
+            i.Next?.Operand is MethodReference { Name: "op_Equality" }),
+            $"Recheck native phone input comparison against {number}.");
     var wires = Local("LocalView", "ApplyWires");
     Calls(receive, wires.FullName, hasThis: false);
     Calls(receive, "System.Void RatLab.Advanced.WireShuffle::Reset()", hasThis: false);
@@ -1344,7 +1485,7 @@ static void CheckTuning(ModuleDefinition plugin)
     var tuning = plugin.GetType("RatLab.Advanced.Tuning");
     Require(frame.Fields.Last(f => !f.IsStatic).FullName == "RatLab.Advanced.ExileState RatLab.Advanced.Frame::Exile" &&
         Bytes(plugin.GetType("RatLab.Advanced.ExileState")) == 45 && Bytes(tuning) == 62 && Bytes(frame) == 365 &&
-        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the v31 frame and exile report layouts.");
+        Bytes(plugin.GetType("RatLab.Advanced.ExileReport")) == 18, "Recheck the 365-byte frame and 18-byte exile report layouts.");
     foreach (var (type, length) in new[] { ("Frame", "FrameBytes"), ("ExileReport", "ExileBytes") })
     {
         var size = Calls(Method("Session", ".cctor"),
@@ -1384,7 +1525,7 @@ static void CheckTuning(ModuleDefinition plugin)
     var fields = tuning.Fields.Where(f => !f.IsStatic).ToArray();
     Require(fields.All(f => f.FieldType.MetadataType == MetadataType.Byte) &&
         fields.Skip(38).Select(f => f.Name).SequenceEqual(added.Select(a => a.Field)),
-        "The 24 v31 tuning bytes must follow the original 38 bytes in wire order.");
+        "The 24 additional tuning bytes must follow the original 38 bytes in wire order.");
     var valid = Method("Session", "ValidTuning");
     Calls(Method("Session", "ValidRoles"), valid.FullName, hasThis: false);
     const string current = "RatLab.Advanced.Tuning RatLab.Advanced.Tuning::Current";
