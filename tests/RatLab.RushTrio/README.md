@@ -1,6 +1,6 @@
 # 被抱拉扯、格斗家挣脱与追猎的三端回环验收
 
-在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和 v39 的六插件完整包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
+在 Windows 上使用 PowerShell 7、.NET 10 SDK、原版游戏 Build 27255890 和当前六插件完整包。先按[维护手册](../../docs/maintenance.md)准备锁定的 BepInEx 依赖。游戏目录由 RATLAB_GAME_DIR 或 -GameDir 指定。ZIP 旁边须有对应的 SHA256SUMS.txt。
 
 ## 准备与启动
 
@@ -15,7 +15,9 @@
 
 ~~~powershell
 $probe = './tests/RatLab.RushTrio'
-$package = './.artifacts/dist/RatLab-v39-WithMaps.zip'
+. './tests/RatLab.LocalPair/Release.ps1'
+$version = Get-RatLabVersion
+$package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
 $local = './.artifacts/rush-host'
 $remote = './.artifacts/rush-guest'
 & "$probe/prepare.ps1" -Package $package -Destination $local
@@ -35,7 +37,7 @@ $remote = './.artifacts/rush-guest'
 
 ## 两组共用判据
 
-房主同时启用职业和任务（`[Match] Enabled = true`、`Tasks = true`），保留任务点与法阵换位，显式设置 `RandomPhone = false`，状态包偏移 258 的 `Features` 为 0。三端使用同一个 v39 包，校对局次、身体、控制人、布局和四个插件的模块编号。游戏分配一名追猎者、一只格斗家和一只普通鼠。普通鼠端临时改用英文，另两端使用简体中文。
+房主同时启用职业和任务（`[Match] Enabled = true`、`Tasks = true`），保留任务点与法阵换位，显式设置 `RandomPhone = false`，状态包偏移 258 的 `Features` 为 0。三端使用同一份完整包，校对局次、身体、控制人、布局和四个插件的模块编号。游戏分配一名追猎者、一只格斗家和一只普通鼠。普通鼠端临时改用英文，另两端使用简体中文。
 
 两组都由房主关闭「鼠夹与受伤」（`[Match] Traps = false`）。客机本地预设开启，收到的对局状态帧仍须为 `TrapMeters = −1`。下文的救援指开笼，队友治疗另测。
 

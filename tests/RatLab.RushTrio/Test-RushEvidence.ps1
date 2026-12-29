@@ -56,6 +56,7 @@ try {
     Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v37' 'channel='
     Test-RushRejection host 'channel=ratlab\.advanced\.v39' 'channel=ratlab.advanced.v38' 'channel='
     Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.23 ' 'plugins='
+    Test-RushRejection $seats.Chef "plugins=$versionPattern " 'plugins=0.0.39 ' 'plugins='
     Test-RushRejection host 'payload=379 frame=375' 'payload=233 frame=229' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=234 frame=230' 'channel='
     Test-RushRejection host 'payload=379 frame=375' 'payload=300 frame=296' 'channel='

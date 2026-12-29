@@ -22,7 +22,7 @@ if ((Test-Path -LiteralPath $dest) -or (Test-Path -LiteralPath $root) -or
 $null = Get-RatLabVersion
 if ((Get-FileHash -LiteralPath "$game/Rat Game_Data/Managed/Assembly-CSharp.dll").Hash -cne
         '4D2DE415AB31946950F56421CBDE094F543128F13DD0E410EBB43CC107D5025A') {
-    throw 'This probe targets v39 and stock game Build 27255890.'
+    throw 'This probe requires stock game Build 27255890.'
 }
 if (!$BuildOnly) {
     $archive = (Resolve-Path -LiteralPath $Package).Path

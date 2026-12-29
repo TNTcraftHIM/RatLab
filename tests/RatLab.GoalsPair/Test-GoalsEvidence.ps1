@@ -49,6 +49,7 @@ try {
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.36 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.37 modules=' 'expected exactly one ^version='
     Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.38 modules=' 'expected exactly one ^version='
+    Test-GoalRejection one "version=$versionPattern modules=" 'version=0.0.39 modules=' 'expected exactly one ^version='
     if (Select-String -LiteralPath "$temp/$Token-host.log" -Pattern ' r=0 scenario=Sinks$' -Quiet) {
         Test-GoalRejection one 'scenario=Sinks' 'scenario=Expanded' 'Peers disagree on 0-scenario'
         Test-GoalRejection one 'enabled=32 lock=3 priority=1' 'enabled=32 lock=3 priority=0' 'POOL step=1 enabled=32'

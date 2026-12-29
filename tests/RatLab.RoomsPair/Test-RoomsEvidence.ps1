@@ -112,6 +112,8 @@ foreach ($seed in 0,301,999983,-1) {
         $broken += $original.Replace("rooms.7.$version",'rooms.7.0.0.36')
         $broken += $original.Replace("rooms.7.$version",'rooms.7.0.0.37')
         $broken += $original.Replace("rooms.7.$version",'rooms.7.0.0.38')
+        $broken += $original.Replace("rooms.7.$version",'rooms.7.0.0.39')
+        $broken += $original.Replace("version=$version modules=",'version=0.0.39 modules=')
         $broken += $original.Replace('original=True count=1','original=False count=1')
         $broken += $original.Replace('doors=open','doors=closed')
         $broken += $original.Replace('rings=10 points=1','rings=9 points=1')

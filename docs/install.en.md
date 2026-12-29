@@ -1,12 +1,12 @@
-# Rat Lab v39 · Experimental quick start
+# Rat Lab v40 · Experimental quick start
 
-Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.39
+Unofficial build for Rat Game on Steam · Windows x64 · Game Build 27255890 · Plugins 0.0.40
 
 ## Start a round with friends
 
-1. Close the game on every PC. Use the same full package, `RatLab-v39-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
+1. Close the game on every PC. Use the same full package, `RatLab-v40-WithMaps.zip`, for new installations and upgrades. If you already have Rat Lab, back up its plugins and settings outside the game folder. Extract the entire ZIP beside `Rat Game.exe` and choose **Replace all**. Your existing configuration stays in place.
 2. Start through Steam. The host creates a Versus lobby in the original restaurant with one human chef and invites everyone. Player counts include the host and chef.
-3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.39**. Guests can leave their own presets alone.
+3. In the lobby, press **F8 → Mod status**. Wait for all players to report. Under **Module details**, check that each player has all six plugins at **0.0.40**. Guests can leave their own presets alone.
 4. From **Module details**, select **Back to mod status**, then **Back to room rules**. For a short round with 2–4 players, go straight to **Maps & Rooms → Match type**. Choose **Remix challenge** or **Custom map challenge**, pick a layout or map and skip to step 6.
 5. For the original restaurant, open **Roles & Tasks**. Select a name on the left to see its settings. Use the switches on the right to enable **Versus Roles**, **Vanilla Task Enhancements**, or both. Both start off. Choose **Maps & Rooms → Match type → Original restaurant**. The defaults are **Restaurant expansion → Off** and **Dining divider → Original layout**.
 6. Press **F8** to leave settings. Start the round as usual and press **Tab** for revealed goals.
@@ -79,6 +79,8 @@ Extract the entire ZIP into the folder containing `Rat Game.exe`. The archive al
 
 The package includes BepInEx 5.4.23.5 for Windows x64, all six plugins and `RatLab-Docs/`. Check that `winhttp.dll` is beside the executable and each file below appears once under `BepInEx/plugins/`.
 
+In `RatLab-Docs/`, `THIRD-PARTY-NOTICES.txt` contains the third-party licenses and notices. `UnityDoorstop-4.5.0-source.zip` is the original source archive for the bundled loader component. Leave it in that folder. No extraction or setup is needed for the source.
+
 | Function | Files |
 | --- | --- |
 | Lobby and settings | `RatLab.API.dll`, `RatLab.Config.dll` |
@@ -96,9 +98,10 @@ Set your own hosting defaults from **RAT LAB → Room rules** on the title scree
 - **Language** follows your game setting. Either Chinese setting uses Simplified Chinese for the mod. Other settings use English. With matching plugins, guests can read F8 page titles, notes, options and selected map names in their own language. For example, a Chinese host sees **技能鼠上限** and an English guest sees **Skilled rat cap**. Changing your language refreshes the text without waiting for the host to resend anything. The host still controls the values, switches and selections.
 - **Chinese text** uses a cache to fill in missing characters. If a box still appears, note the menu and surrounding text.
 - **If you see the host’s language**, check the plugin versions. A missing or mismatched plugin keeps the host's wording for that plugin. A missing translation keeps the original wording for that row. Player names, plugin IDs and file paths stay unchanged. Players without the mod have no F8 panel. The offline catalog and editor are mainly in Chinese.
-- **Mod status** compares reported modules with the host's list. Select **Module details**, then **Previous** or **Next** to check each person. **Reports match** compares only the entries each player sent. **Not reported** means an entry is absent, possibly because the list was full. **Not detected** means a report is missing. If you see **Waiting for host settings**, check the host's API version. A missing report does not prevent the base game from starting, but it can disable some features. Wait for everyone to report the same Advanced version before starting.
+- **Mod status** compares each report with the host’s list. Open **Module details**, then use **Previous** and **Next**. **Reports match** covers only the entries sent. **Not reported** means one entry is missing. **Not detected** means the report is missing. Long lists prioritize the six bundled plugins and show the local player how many entries were omitted. Wait for everyone to report the same Advanced version before starting.
+- **Missing settings?** When the host’s settings exceed the display limit, the bundled plugins’ pages take priority. Ask the host about any missing rules.
 
-The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v39 package.
+The lobby still uses `ratlab.lobby.3`. Everyone needs plugins from this build, even if the reported versions match. If settings never arrive, check that everyone installed API and Config from the same v40 package.
 
 ### Room & Rescue
 
@@ -119,7 +122,7 @@ The following settings apply in the original restaurant, including single-room e
 
 **Missing a style?** Gunslinger and Exiler require matching Advanced reports from every player before the round starts. If those are the only styles enabled and a report is missing or out of date, the chef gets no main skill.
 
-The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. Check both in the lobby if you have an existing configuration. The gameplay channel is `ratlab.advanced.v39`.
+The two switches are saved independently in `BepInEx/config/ratlab.advanced.cfg`. If an older file lacks `[Match] Tasks`, **Vanilla Task Enhancements** starts off. The host can enable it under **F8 → Roles & Tasks**. The message format is unchanged, so gameplay still uses `ratlab.advanced.v39`. Everyone needs the same **0.0.40** build.
 
 **Reset this page** affects only the page you are viewing. On **Roles & Tasks**, it turns both switches off and preserves the settings inside. You can edit those settings before enabling either switch.
 
@@ -164,7 +167,7 @@ The base game’s goal difficulty controls the number of computer questions and 
 
 ## Maps & Rooms · Six plugins
 
-Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.39`.
+Use the same six-plugin build on every PC. Start in the original restaurant in Versus with one human chef. In the lobby, check **F8 → Mod status**, then return to **Maps & Rooms**. Use the arrows to select **Match type**. The controls below change with the selected type. Guests follow the host. The map channel is `ratlab.rooms.7.0.0.40`.
 
 ### Original restaurant
 
@@ -384,7 +387,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. **H** opens or closes the menu. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. Press **H** to browse **64 lessons in 9 categories**. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -397,15 +400,18 @@ The multiplayer ZIP does not include practice. Double-click `进入练习房.lnk
 | **New modes → Glider · Dive and Climb** | Press **Y** in solo practice to compare the new and previous flight controls. Multiplayer flight is unchanged. |
 | **Catch & rescue → Struggle** | Tap **F** twice per tug. **G** switches between Brawler and an ordinary rat. **Y** toggles the chef’s grip. **V** switches to the chef’s view. |
 | **Restaurant tasks** | Try the microwaves, toilets, PC or task locations. **T** switches targets or takes you back to the PC. |
+| **Restaurant tasks → Last Four Digits** | Remember the last four digits on the note by the office lamp. Walk to the bar and hold **Tab** for the first six. Aim at each phone key and press **Use** to dial all ten digits, including any leading zero. A 4-second pause clears the input. **R** draws a new number. In multiplayer, read the note by the phone. |
 | **Field drills → Traps & first aid** | Right-click to place a trap. **G** triggers it and **T** switches roles. As a teammate, hold **Use** for 1 second with empty hands. |
-| **Full restaurant** | Select a layout and wait for the restaurant to reload. **V** switches sides. Multiplayer hosts can also select **Long table in the center** or **Random restaurant layout**. |
-| **New modes → Random exile** | Practice Gap Jump or a Direction Challenge. **R** draws again. In multiplayer the Exiler sends a rat into the challenge. |
+| **Full restaurant** | Press **H** and choose from six layouts. Wait for the restaurant to reload, then press **V** to switch roles. **Pantry loop (test)** and **North passage (test)** are solo only. Multiplayer keeps layouts 7–10. |
+| **Pantry loop (test)** | The rat can slip under the kitchen shelf into the service pantry. The chef goes around through the office or main storage. |
+| **North passage (test)** | Leave through the north door beside the office computer and turn right toward the dining room bookcase. Both sides can take this route. |
+| **New modes → Random exile** | Practice draws Lava Jump Rope or Memory & tempo. **R** draws again. Multiplayer Exiler still sends rats to Gap Jump or a Direction Challenge. |
 
 To test a drawing, save the export as `Layouts/Practice.room` in the practice copy and choose **Extra rooms & maps → Your map**. To play it with friends, the host also needs the file under `BepInEx/config/RatLab/Layouts/` in the multiplayer installation.
 
 ## Troubleshooting and rollback
 
-- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.39 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
+- **Missing menu or skills?** Check `BepInEx/LogOutput.log` for version 0.0.40 of each required plugin. Keep backup DLLs outside the plugins folder. Return to the lobby and check all reports before starting again.
 - **Map unchanged?** Check the player count, theme, map plugin versions and the options below **Match type**. Check **Restaurant expansion** in the original restaurant. The divider row disappears on layouts 7–10 and the random layout option. For **Host drawing**, check the host’s file as well.
 - **Black screen or stuck interaction?** Save `BepInEx/LogOutput.log` and `Player.log` before restarting. Note who hosted, how many people were present, which map was selected and what happened immediately beforehand.
 - **Disable or roll back.** Close the game. Move all six Rat Lab plugins out of the game folder. Restore the previous version as a set, with its saved configuration if needed. Keep BepInEx and unrelated mods. Removing Rat Lab does not undo older standalone player-limit patches.

@@ -1,6 +1,6 @@
-# Rat Lab 联机协议 v39
+# Rat Lab 联机协议 v40
 
-本页描述 v39 朋友局试验版（`0.0.39`）。进阶频道为 `ratlab.advanced.v39`。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
+本页描述 v40 朋友局试验版（`0.0.40`）。进阶对局沿用 `ratlab.advanced.v39`。消息字段、长度和上行请求均未改变。请全员安装同一份 v40 完整包，频道相同不保证混版可用。[Frame](#frame) 正文 375 字节，含局次标识共 379 字节。警觉使用 29 字节 [ScoutSignal](#scoutsignal)。枪手决斗、开火和放逐者选人共用 45 字节[瞄准请求](#duelrequest)。
 
 大厅、进阶对局和可选地图扩展分别使用独立的 NGO 命名频道。大厅报告供玩家核对模块和房规。进入对局后，进阶规则仍由房主锁定，按对局消息执行。
 
@@ -17,7 +17,7 @@
 | 客机到房主 | 1 · Report | 本机模块清单，最多 512 字节 | `ReliableSequenced` |
 | 房主到客机 | 2 · State | 成员清单、一个空行、房主设置快照。正文最多 33,473 字节 | `ReliableFragmentedSequenced`，按收件人单发 |
 
-**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.29|ratlab.config=0.0.29`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。两批候选即使都显示 `0.0.29`，也可能有不同规则。联机前按[维护手册](maintenance.md)核对当批摘要和四个共用插件，玩扩展地图时全员使用同批六插件。
+**上报。** API 从 `Chainloader.PluginInfos` 读取已有实例和版本号的 Rat Lab 插件，登记键须与插件元数据的 GUID 完全一致。每项写作 `插件ID=版本`，按 ID 的序数升序排列，用竖线分隔，必须含 `ratlab.api`。例如 `ratlab.api=0.0.29|ratlab.config=0.0.29`。ID 以小写 `ratlab.` 开头，长 8～64 个字符，只允许英文字母、数字、点、连字符和下划线。版本须能由 `System.Version` 解析并按原样转回字符串。上报包不携带玩家编号，房主只按实际发送连接登记。清单由各端自报，不检查 DLL 文件内容。两批候选即使都显示 `0.0.29`，也可能有不同规则。联机前按[维护手册](maintenance.md)核对当批摘要和四个共用插件，玩扩展地图时全员使用同批六插件。
 
 **清单超限时**，[发送端](../src/RatLab.API/LobbySync.cs)先为实际加载的 API、Config、QoL、Advanced、MapLoader 和 Rooms 保留位置。剩余扩展按 ID 顺序逐项尝试，放不下的整项略过，继续检查后面较短的条目。最终清单仍按 ID 排序，最多 512 字节。本机显示略去的数量，线上只发入选条目。`Panel.AllHave` 要求指定 ID 和版本出现在房主及所有当前连接的清单中，略去的条目按未上报处理。接收端仍拒绝超长包。
 
@@ -70,13 +70,13 @@
 
 **短局**允许保留任意职业与任务预设。选择挑战时，大厅通过 [`IGoalOverride.Selected`](api.md#谁接管本局任务) 预告本局将暂停两项。实际接管整组目标后，Advanced 才跳过本局职业和任务。切回原版餐厅或确认前回退时，沿用原预设。挑战期间不显示也不应用 `Screen`。切回餐厅后沿用隔断预设，扩建或重排需重新选择。
 
-**餐厅变更**保留餐厅目标。扩建和桌间隔断可单开或同开。重排与这两项互斥。房主选择重排时，`RoomsPlugin.ScreenChoice` 返回 0。切回可用隔断的餐厅，原来的开洞选择重新生效。选择扩建、隔断或重排时，Rooms 核对已加载 Advanced 的 `[Match] Enabled` 和 `Tasks`。任一项开启时，房主还须通过 `Panel.AllHave("ratlab.advanced", Version)` 确认各端同版。两项均关时，地形改动不要求这份 Advanced 报告。客机以房主提议为准。
+**餐厅变更**保留餐厅目标。扩建和桌间隔断可单开或同开。重排与这两项互斥。房主选择重排时，`RoomsPlugin.ScreenChoice` 返回 0。切回可用隔断的餐厅，原来的开洞选择重新生效。房主的 Rooms 在提议和确认时分别查询 [`IRestaurantRules.AllowsLayoutChanges`](api.md#查询开局模块)。未安装 Advanced 时可独立改图。已登记的 Advanced 须有同版有效实例和该接口，否则保留原图。职业或任务任一项开启时，Advanced 还须通过 `Panel.AllHave("ratlab.advanced", Version)` 确认各端同版。两项均关时不要求这份报告。客机以房主提议为准。
 
 **升级。** `Mode = 1` 沿用旧编号，`Room = 1` 和 `2` 仍为备货间、值班室。旧配置缺少 `Screen` 时默认为 0。联机的餐厅变更不接管抽题，[BranchRound](../extensions/RatLab.Rooms/BranchRound.cs) 保留原生目标。旧的两种移铃消息已停用。
 
 ### 消息与编号
 
-[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.39`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v39 六插件包。频道含版本号，v38 的 `ratlab.rooms.7.0.0.38` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
+[RoomSync](../extensions/RatLab.Rooms/RoomSync.cs) 使用 `ratlab.rooms.7.0.0.40`。消息头依次为操作 1 字节、房型 1 字节、有符号整数编号 4 字节。只有房主自带图的 `Offer` 追加 1～1024 字节布局，整包 7～1030 字节。其他消息固定为 6 字节。所有成员应使用同一份 v40 六插件包。频道含版本号，v39 的 `ratlab.rooms.7.0.0.39` 不参与本次协商。频道号和版本报告都不校验 DLL 内容。
 
 | 网络房型 | 对应选择 | 编号含义 |
 | --- | --- | --- |
@@ -592,5 +592,7 @@
 ## 更新与排查
 
 改动字段语义或布局时，同步维护频道、[布局断言](../tests/RatLab.Tests/RosterTests.cs)、[模拟会话](../tests/RatLab.Tests/Transport/SessionTests.cs)、[组合测试](../tests/RatLab.Smoke/Scenarios.cs)、[同机双端探针](../tests/RatLab.LocalPair/README.md)和[三端探针](../tests/RatLab.LocalTrio/README.md)。若只有部分客机看不到效果，先核对版本、开局时的全员报告和首个有效 Match 或 Tasks 帧。
+
+v40 沿用 v39 的进阶对局协议。地图频道随插件版本更新，大厅仍用 `ratlab.lobby.3`。
 
 v39 只收 `ratlab.advanced.v39`，新增 29 字节警觉消息。Frame 尾部增加 1 字节，含局次共 379 字节。旧版 378 字节状态包长度不符。v38 将 16 号事件改为 `ShepherdJump`，Cast 仍为 40 字节。v37 未激活的储备技能复用 `Cooldown` 表示回充等待。v37 RC2 新增 `ExileFailed = 20`，保留 `Patrol = 19` 和 40 字节 Cast。v36 在 `Tuning` 末尾新增 1 字节，后续字段后移 1 字节。帧尾再加 8 字节召回截止时间，状态包从 v35 的 369 字节增至 378 字节，Cast 仍为 40 字节。v34 调整监听与定身默认值。v33 在 `Frame.Layout` 增加 `0x1000`，傀儡师复用 `BoostUntil`。v32 新增 `TaskFeatures.Phone = 8`。v31 在 `Tuning` 末尾追加 24 字节，后续字段整体后移。v30 的 345 字节包和 v28～v29 的 300 字节包即使发往新频道也会因长度不符被丢弃。[传输测试](../tests/RatLab.Tests/Transport/TuningSessionTests.cs)覆盖参数边界，旧版实测见[验证记录](verification.md)。跨机表现和实际延迟仍需[真人复核](playtest.md)。

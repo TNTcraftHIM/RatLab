@@ -6,7 +6,7 @@
 
 ## 共用入口
 
-[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的命令也会转到这两个脚本。请用同一份 v39 包和当前探针重新准备目标目录，复核时使用同一轮的三份日志。
+[prepare.ps1](prepare.ps1) 和 [run.ps1](run.ps1) 共用同一个 `-Scenario` 参数，两次传入相同名称。默认场景为 `Local`。各专项目录的命令也会转到这两个脚本。请用同一份本版完整包和当前探针重新准备目标目录，复核时使用同一轮的三份日志。
 
 | 场景 | 准备参数 | 运行时选项 | 验收内容 |
 |---|---|---|---|
@@ -23,8 +23,11 @@
 在仓库根目录使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。先按[维护手册](../../docs/maintenance.md)准备加载器和本地游戏引用。把 `RATLAB_GAME_DIR` 指向游戏目录，或给准备命令加 `-GameDir`。完整包需与可信的 `SHA256SUMS.txt` 放在一起。
 
 ~~~powershell
-$target = './.artifacts/trio-v39'
-./tests/RatLab.LocalTrio/prepare.ps1 -Package ./.artifacts/dist/RatLab-v39-WithMaps.zip -Destination $target -Maps
+. './tests/RatLab.LocalPair/Release.ps1'
+$version = Get-RatLabVersion
+$package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
+$target = "./.artifacts/trio-$version"
+./tests/RatLab.LocalTrio/prepare.ps1 -Package $package -Destination $target -Maps
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target
 ./tests/RatLab.LocalTrio/run.ps1 -Destination $target -Run
 ~~~

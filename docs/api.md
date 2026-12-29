@@ -53,7 +53,9 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 
 ## 场景扩展
 
-选择与角色、房规无关的地图问题时，可在 API 之上依赖独立的 [Map Loader](../extensions/RatLab.MapLoader/README.md)。它在房主完成地图初始化后提供当前场景、地点、已揭晓主线和场景交互物的快照。[Map Notes 示例](../extensions/RatLab.MapLoader/Example/MapNotes.cs)演示订阅、取值和退出。此插件不参与普通四模块的加载，关卡生成和选图同步见[后续研究](research/map-loader.md)。
+选择与角色、房规无关的地图问题时，可在 API 之上依赖独立的 [Map Loader](../extensions/RatLab.MapLoader/README.md)。它在房主完成地图初始化后提供当前场景、地点、已揭晓主线和场景交互物的快照。[Map Notes 示例](../extensions/RatLab.MapLoader/Example/MapNotes.cs)演示订阅、取值和退出。六插件包随附此扩展，四个核心模块可独立加载。关卡生成和选图同步见[后续研究](research/map-loader.md)。
+
+[Map.Current](../extensions/RatLab.MapLoader/Map.cs) 只返回当前 `Round.Id` 的有效快照。`Started` 和 `Ended` 都先撤销旧任务、星级与鼠笼订阅，已有快照失效时发出 `Changed(null)`。即使前一位订阅者同步重开、跳过后续 `Ended` 回调，复用同一场景也会重新绑定。分发中若当前快照失效，其余订阅者不会再收到该旧快照。
 
 ### 谁接管本局任务
 
@@ -175,7 +177,7 @@ private void OnDisable()
 
 采集时 `Page`、`Feature` 按树遍历，`Toggle`、`Step`、`Choice` 返回传入值，`Button` 始终返回 `false`。快照只含公开标题、说明、状态和选择结果。单页路径以模组 ID 开头，分段键区分同名选项。仅当内容改变时广播。编码、8 级深度与 16 KiB 总量的边界见[大厅协议](protocol.md#大厅同步)。超出容量的模组整组略过并标明。
 
-客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
+客机读取房主发布的文字和值，不调用本机玩法模块的设置回调。模块同版、已注册且词条与原文一致时，客机用本机语言显示该行。核对原文时只读指定语言列，显示嵌套职业名时沿用本机词表的缺字回退。缺少词表或核对失败时保留原文。导航、开关状态和版本对比使用本机词表。自定义 `IPanelView` 要在 `Panel.ReadOnly` 为真时把开关和数值画成纯文本。浏览不产生编辑请求。
 
 以[应用本版平衡（11 项）](design.md#技能参数)为例，[SkillOptions](../src/RatLab.Advanced/Settings/SkillOptions.cs) 仅在房主点击后恢复指定预设。v37 加入 `ScoutRest`，默认 6 秒。`SpiritRest` 默认 0 秒。两项范围均为 0～60 秒，0 表示结束后立即开始补充。大厅采集不会重置房规，客机只读查看。开局后的剩余等待见[对局帧](protocol.md#储备与回充)。`[Skills] GunRecallCd` 随 63 项参数同步，不在这 11 项中。[召回截止时刻](protocol.md#枪手召回)只发给枪手本人。v39 的 `[Match] CageHunger` 在「厨师通用」单独保存，不增加 `Tuning` 字段。
 
@@ -183,7 +185,7 @@ private void OnDisable()
 
 ### 模块报告与界面
 
-[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllHave` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。
+[`LobbySync`](../src/RatLab.API/LobbySync.cs) 是 API 内部实现。进入大厅时，API 自动收集符合[清单格式](protocol.md#大厅消息)的已加载 `ratlab.` 插件及其版本，登记键须与插件元数据 GUID 一致。清单超过 512 字节时先保留随包模块，再按 ID 依次保留放得下的扩展。使用其他前缀的插件可以注册页面，客机保留房主原文，无法用 `AllHave` 确认该插件。更新插件版本时同步检查 BepInEx 元数据。
 
 [NativePanel](../src/RatLab.Config/NativePanel.cs)在客机通过 F8 或墙贴打开时临时隐藏本机暂停页的原菜单布局。关闭时还原该布局。普通暂停操作不会自动切换到房规页。没有可调选项时，API 和 Config 仍可提供大厅[模组状态](design.md#大厅房规与模组状态)。
 

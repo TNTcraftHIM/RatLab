@@ -4,12 +4,19 @@ Windows x64 专用。两份独立的 Rat Game 运行实际发布包中的四个�
 
 ## 从成品复跑
 
-只复核成品时运行 `./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v39-WithMaps.zip -CheckPackage`。它核对 ZIP 摘要和六个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
-
-使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备时可直接执行以下两条命令。
+只复核成品时，运行下方第一段命令即可。它核对 ZIP 摘要和六个插件路径，返回 SHA256，无需游戏。程序集名与版本由完整准备流程检查。
 
 ~~~powershell
-./tests/RatLab.LocalPair/prepare.ps1 -Package ./.artifacts/dist/RatLab-v39-WithMaps.zip -Destination ./.artifacts/pair
+. './tests/RatLab.LocalPair/Release.ps1'
+$version = Get-RatLabVersion
+$package = Join-Path './.artifacts/dist' (Get-RatLabReleaseName $version)
+./tests/RatLab.LocalPair/prepare.ps1 -Package $package -CheckPackage
+~~~
+
+继续准备游戏副本时，使用 PowerShell 7、.NET 10 SDK 和原版 Build 27255890。把 `RATLAB_GAME_DIR` 指向本机游戏目录，预留两份副本的空间。在仓库根目录操作。成品 ZIP 与可信的 `SHA256SUMS.txt` 放在一起。加载器已按[维护手册](../../docs/maintenance.md)准备后可在同一窗口执行以下两条命令。
+
+~~~powershell
+./tests/RatLab.LocalPair/prepare.ps1 -Package $package -Destination ./.artifacts/pair
 ./tests/RatLab.LocalPair/run.ps1 -Destination ./.artifacts/pair
 ~~~
 

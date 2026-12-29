@@ -53,6 +53,7 @@ try {
     Test-TrioRejection host ' channel=ratlab\.advanced\.v39' ' channel=ratlab.advanced.v36' 'v39 wire layout'
     Test-TrioRejection host ' channel=ratlab\.advanced\.v39' ' channel=ratlab.advanced.v37' 'v39 wire layout'
     Test-TrioRejection host ' channel=ratlab\.advanced\.v39' ' channel=ratlab.advanced.v38' 'v39 wire layout'
+    Test-TrioRejection host " plugins=$([regex]::Escape((Get-RatLabVersion))) " ' plugins=0.0.39 ' 'unexpected plugin set'
     Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=236 frame=232' 'v39 wire layout'
     Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=234 frame=230' 'v39 wire layout'
     Test-TrioRejection $pilot ' payload=379 frame=375' ' payload=300 frame=296' 'v39 wire layout'

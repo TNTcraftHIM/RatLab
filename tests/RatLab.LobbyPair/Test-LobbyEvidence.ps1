@@ -675,6 +675,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localizedWrongMap' { $rows = $rows -replace 'Room map/Host drawing','Room map/Quayside' }
                 'oldAdvanced' { $rows = $rows -replace 'ratlab\.advanced\.v39','ratlab.advanced.v38' }
                 'oldRooms' { $rows = $rows -replace "ratlab\.rooms\.7\.$([regex]::Escape($version))",'ratlab.rooms.7.0.0.38' }
+                'oldMapRelease' { $rows = $rows.Replace("ratlab.rooms.7.$version",'ratlab.rooms.7.0.0.39') }
+                'oldPluginRelease' { $rows = $rows.Replace("ratlab.advanced=$version",'ratlab.advanced=0.0.39') }
                 'unloadedAdvanced' { $rows += 'OK channel ratlab.advanced.v39' }
                 'root' { $rows = $rows -notmatch 'three top level' }
                 'back' { $rows = $rows -notmatch 'nested back' }
@@ -736,7 +738,7 @@ foreach ($fault in 'unsafe','noNote','buttons','native','restore','wall','detail
     'noTag','wrongTag','wrongTagArg','swappedRefill','extraStyle','gunslingerOn','missingParameter','untranslated','localValue','badHotSwitch',
     'linkedTasks','linkedRoles','staleDisabled','livePoolOff','lostSolo','noSoloRoot','noSoloDetail','wrongSoloParent',
     'missingOriginalSites','missingDisabledPool','wrongCheckCount',
-    'missingVersion','guestWritableMode') {
+    'missingVersion','guestWritableMode','oldPluginRelease') {
     Test-LobbySample both $fault
 }
 Test-LobbySample missing unexpectedConfig
@@ -750,7 +752,7 @@ Test-LobbySample missing wrongToiletsFallback
 Test-LobbySample missing writablePoison
 Test-LobbySample missing wrongStatus
 Test-LobbySample missing unloadedAdvanced
-foreach ($fault in 'oldRooms','choiceIndex','choiceLeak','staleChoice','notRestored','editableChoice','missingMapStep','wrongRootCount','wrongDrawing','noDrawing',
+foreach ($fault in 'oldRooms','oldMapRelease','choiceIndex','choiceLeak','staleChoice','notRestored','editableChoice','missingMapStep','wrongRootCount','wrongDrawing','noDrawing',
     'wrongExpansion','wrongMission','missingPlainHint','missingTasksHint','wrongHostDrawing','wrongFolder','wrongFile','guestCopy','missingRolesHint','noRequirements','staleDrawing','staleFolder','pausedExpansion','missingReadback',
     'manualShutdown','misplacedPause','staleSolo','staleOff','liveRoles','lostPreset','stalePause','guestShowsOff','stalePausedView','missingPresetCheck','missingPresetView',
     'oldConfig','wrongChoiceTag','localizedWrongMap','wrongPantry','randomPantry','missingLayoutBound','wrongPantryLanguage',

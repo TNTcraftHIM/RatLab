@@ -226,7 +226,7 @@ try {
     # Matching each other is insufficient when both logs came from a different release.
     $logs.Remove('PluginVersion')
     & $checker @logs | Out-Null
-    foreach ($other in '0.0.38','0.0.0','0.0.999','1.2.39','0x0x39') {
+    foreach ($other in '0.0.38','0.0.39','0.0.0','0.0.999','1.2.39','0x0x39') {
         if ($other -ceq $version) { continue }
         foreach ($role in 'host','one') {
             $path = if ($role -ceq 'host') { $logs.HostLog } else { $logs.GuestLog }

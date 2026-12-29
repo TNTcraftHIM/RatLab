@@ -51,7 +51,7 @@ function Test-GoalsFixture([string]$Destination, [hashtable]$Meta) {
         [IO.Path]::GetFileName($manifest.archive) -cne $meta.package -or
         $meta.hashes['BepInEx/plugins/RatLab.LocalPair.dll'] -cne $manifest.probe -or
         (Get-FileHash -LiteralPath "$root/bin/RatLab.LocalPair/release/RatLab.LocalPair.dll").Hash -cne $manifest.probe) {
-        throw 'Wrong v39 archive or probe. Prepare a fresh fixture.'
+        throw 'Wrong archive or probe. Prepare a fresh fixture.'
     }
     $digest = & "$PSScriptRoot/../RatLab.LocalPair/prepare.ps1" -Package $manifest.archive -CheckPackage
     if ($digest -ne $meta.sha256) { throw 'Archive changed.' }

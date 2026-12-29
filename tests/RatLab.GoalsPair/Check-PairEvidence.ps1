@@ -260,5 +260,5 @@ foreach ($role in 'host','one') {
     $null=Get-ExpandedRecord '^OK clean exit$'
     $null=Get-ExpandedRecord "^PASS checks=[1-9]\d* token=$Token$"
 }
-if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from v39 acceptance." }
+if ($Archive) { Write-Host "Replayed archived experimental logs for $Token. Excluded from $PluginVersion acceptance." }
 else { Write-Host "Verified Expanded39 token=$Token, two goal types, restroom exclusion, priority, eight paper IDs, four locks and six native scores." }

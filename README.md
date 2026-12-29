@@ -2,9 +2,9 @@
 
 [![Verify RatLab](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml/badge.svg)](https://github.com/TNTcraftHIM/RatLab/actions/workflows/verify.yml)
 
-Rat Game 的非官方 Windows x64 / Steam 模组。**v39 朋友局试验版，六插件 0.0.39，适配 Build 27255890。** 全员使用同一份完整包 `RatLab-v39-WithMaps.zip`。
+Rat Game 的非官方 Windows x64 / Steam 模组。**v40 朋友局试验版，六插件 0.0.40，适配 Build 27255890。** 全员使用同一份完整包 `RatLab-v40-WithMaps.zip`。
 
-在原版餐厅开真人单厨对抗。房主按 **F8 → 职业与任务**。两个总开关新装时都关，可以单开，也可以一起开。点名称改细节，点右侧开关决定本局是否启用。
+在原版餐厅开真人单厨对抗。房主按 **F8 → 职业与任务**。两个总开关新装时都关，可以单开，也可以一起开。升级保留已保存的选择。旧配置缺少「原版任务增强」时，这一项默认关。点名称改细节，点右侧开关决定本局是否启用。
 
 | 总开关 | 打开后按新配置会怎样 |
 | --- | --- |
@@ -15,13 +15,13 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v39 朋友局试验版，�
 
 想评职业或设计下一张地图，先看独立研究项目 [RatLabTheory](RatLabTheory/README.md) 和[项目取舍原则](docs/whitepaper.md)。
 
-各版本实测范围见[验证记录](docs/verification.md)。[v25 同机隔离副本记录](docs/verification.md#v25-r9-重抓与单人练习)供对照。跨电脑 Steam 联机和大房平衡仍待验证。
+[v39 同机双端实测](docs/verification.md#v39-同机双端实测)跑了三局，含重连，未加载地图插件。各版本实测范围见[验证记录](docs/verification.md)。[v25 同机隔离副本记录](docs/verification.md#v25-r9-重抓与单人练习)供对照。跨电脑 Steam 联机和大房平衡仍待验证。
 
 ## 怎么装
 
-全员退出游戏，把 `RatLab-v39-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.39**。详见[安装说明](docs/install.txt)。
+全员退出游戏，把 `RatLab-v40-WithMaps.zip` 完整解压到 `Rat Game.exe` 所在目录，同名文件选「全部替换」。六个插件包括 API、Config、QoL、Advanced、MapLoader 和 Rooms。进大厅按 **F8 → 模组状态**，核对每位玩家的六个插件都是 **0.0.40**。详见[安装说明](docs/install.txt)。
 
-**v39 职业局默认开启[笼内饥饿加速](docs/design.md#笼内饥饿加速)。** 同一玩家被厨师送笼，第一次在笼里按 2 倍消耗饱食度，第二次 4 倍，第三次起 6 倍。出笼恢复正常。房主可在「职业对抗 → 厨师通用」关闭。
+**职业局默认开启[笼内饥饿加速](docs/design.md#笼内饥饿加速)。** 同一玩家被厨师送笼，第一次在笼里按 2 倍消耗饱食度，第二次 4 倍，第三次起 6 倍。出笼恢复正常。房主可在「职业对抗 → 厨师通用」关闭。
 
 **按 Tab 对照本局地图和任务线索。** 扩建后，[地图和门牌](docs/design.md#按房名和地图找路)会区分「原办公室」与「值班室」、「原储藏室」与「备货间」。抽到电话任务时，看电话旁的便签，照着拨完十位。
 
@@ -161,7 +161,7 @@ Rat Game 的非官方 Windows x64 / Steam 模组。**v39 朋友局试验版，�
 ## 练习与速查
 
 - [玩法手册](docs/design.md)整理十种开局鼠职、内鬼、七种厨师流派和全部[技能参数](docs/design.md#技能参数)。侦察员每次至少用 1.5 秒，收起后还剩 1.5 秒就能马上再开。用尽储备后默认等 15 秒可再用。
-- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。常规入口有 9 类 62 项，包括「餐厅任务 → 报尾号」。独立的[传菜回环](extensions/Practice/README.md#整张餐厅)入口多一张图。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。练习插件不放进 Steam。
+- [单人练习房](extensions/Practice/README.md)按 **H** 选课，**R** 重练。常规入口有 9 类 64 项。选[整张餐厅](extensions/Practice/README.md#整张餐厅)可换 6 张图，新增的「传菜回环」和「书柜北廊」只在单人练习开放。「餐厅任务 → 报尾号」要在办公室记下四位尾号，走到吧台拨号。选「新玩法 → 随机放逐」练习闯关，按 **R** 重抽。选「厨师 → 追猎者」练脚印分析，选「厨师 → 守望者」练巡逻和折返。练习插件不放进 Steam。
 - [地图编辑器](extensions/RatLab.Rooms/Editor/room-editor.html)可以画门和鼠洞、试守、检查可达性。也可打开 [Tiled 样例](extensions/RatLab.Rooms/Editor/Tiled/README.md)。单机试跑时将 `Practice.room` 放入练习副本的 `Layouts` 目录，按 **H** 选「扩建与拼房 → 自制地图」。这个目录和房主联机目录相互独立。
 - 完整包内的 `RatLab-Docs/` 有速查卡、图鉴和强度试算。图鉴可按名称或配置键查找 112 条房规，含地图选项。若出现黑屏或操作失灵，请在重启前[保存日志](docs/maintenance.md)。
 

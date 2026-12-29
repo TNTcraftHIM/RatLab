@@ -50,6 +50,8 @@ try {
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.36' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.37' 'roomChannel='
     Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.38' 'roomChannel='
+    Test-RoomsRejection host "roomChannel=ratlab\.rooms\.7\.$versionPattern" 'roomChannel=ratlab.rooms.7.0.0.39' 'roomChannel='
+    Test-RoomsRejection one " plugins=$versionPattern " ' plugins=0.0.39 ' 'plugins='
     Test-RoomsRejection two 'Wisp enabled by default' 'Wisp disabled by default' 'Wisp enabled by default'
     Test-RoomsRejection host 'sender=\d+ kind=2' 'sender=0 kind=2' 'wire index='
     Test-RoomsRejection one 'kind=1 mode=3 bytes=6' 'kind=1 mode=3 bytes=7' 'wire index=1'
