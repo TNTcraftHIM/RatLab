@@ -197,6 +197,24 @@ internal static partial class Exercises
         SnapView();
     }
 
+    internal static void LeaveRestaurant()
+    {
+        // 返厅会销毁本局的身体和机关。先归还临时持物、任务卡与观察视角。
+        foreach (var actor in _game.AllPlayerControllers.ToArray())
+            if (actor && actor.IsSpawned && actor.HeldObject)
+                actor.HeldObject.Drop(actor);
+        ResetPuppetTarget();
+        ClearPracticeBodies();
+        ClearMoleFood();
+        ClearTraps();
+        ClearToilets();
+        PracticeComputer = null;
+        Mole = null;
+        Relay = null;
+        _challenge = null;
+        Moving = false;
+    }
+
     internal static void Reset(Course course, bool counterMouse = false, TaskFeatures variant = TaskFeatures.None)
     {
         ResetPuppetTarget();
@@ -348,7 +366,7 @@ internal static partial class Exercises
         }
         if (course == Course.Escape)
             Hold(Rat);
-        if (course == Course.Rescue)
+        if (course is Course.Rescue or Course.Wisp)
         {
             if (_game.ChosenGoals.Count == 0)
             {
@@ -413,13 +431,15 @@ internal static partial class Exercises
             FaceChef(Floor(new Vector3(-3.4f, 0, 1.8f)), target);
             FaceRat(Rat, Floor(new Vector3(-.5f, 0, -1f)), target);
         }
-        if (course == Course.Cloak)
+        if (course == Course.Cloak || course == Course.Rescue && !Room.LegacyChecks)
         {
-            // 沿厨师练习的空地从鼠眼看全身，让手电稍稍偏离镜头。
+            // 先让侦察员处在厨师视野里，G 去书柜后对照遮挡。观摩隐身时让手电稍稍偏离镜头。
             var cook = Floor(_center + Vector3.left * 1.35f);
             var observer = Floor(_center + Vector3.right * 1.8f + Vector3.back * .66f);
-            FaceChef(cook, observer + Vector3.forward * .85f + Vector3.up * .5f);
+            FaceChef(cook, course == Course.Rescue ? observer + Vector3.up * .1f :
+                observer + Vector3.forward * .85f + Vector3.up * .5f);
             FaceRat(Rat, observer, cook + Vector3.up * 1.1f);
+            _aimUntil = 0;
         }
         if (TrainingRules.HunterCourse(course, Session.Style))
             PrepareHunter();
@@ -471,6 +491,14 @@ internal static partial class Exercises
         Board.SudokuStateVar.Value = value;
         Board.SudokuStateVar.SetDirty(true);
         Board.UpdateSudokuClientRpc(false);
+    }
+
+    // 从厨房空地起步，避免正式六鼠刚放出就撞墙。镜像专项也使用这一位置。
+    internal static void PlaceDecoyTrial(RatController rat)
+    {
+        rat.TeleportTo(new Vector3(-2.13f, .105f, .19f), Quaternion.identity);
+        Physics.SyncTransforms();
+        GameCamera.instance.HardsetPosition();
     }
 
     public static void Wall()
@@ -536,6 +564,20 @@ internal static partial class Exercises
         GameCamera.instance.HardsetPosition();
         if (Room.Current != Course.Listening)
             Room.Toast(Room.Lessons["cage.arrived"]);
+    }
+
+    internal static void FaceInjuredPartner(RatController partner)
+    {
+        // 沿用鼠夹课救援者的站距，给两只鼠留出碰撞间隙。
+        var spot = Floor(_center + Vector3.right * 1.4f + Vector3.back * .66f);
+        FaceRat(partner, spot, spot + Vector3.forward);
+        partner.StunTimer = 30f;
+        partner.RatStateVar.Value = RatController.RatState.Stunned;
+        Physics.SyncTransforms();
+        var goal = partner.CharacterController.bounds.center;
+        FaceRat(Rat, Floor(goal + Vector3.forward * (Rat.MaxInteractDistance * .94f)), goal);
+        BeginAim(goal);
+        SnapView();
     }
 
     private static void Hold(RatController rat) =>
@@ -703,7 +745,7 @@ internal static partial class Exercises
         _wasOpen = open;
         if (Relay != null && playing)
             ObserveRelay(open);
-        if (Room.Current == Course.Rescue && open)
+        if (Room.Current is Course.Rescue or Course.Wisp && open)
         {
             for (int i = 1; i <= 2; i++)
             {
@@ -724,9 +766,14 @@ internal static partial class Exercises
                     ? Rat.CharacterController.transform.position : _aimPoint;
                 AimChef(target);
             }
-            else if (Room.Current is Course.Sudoku or Course.Rescue)
+            else if (Room.Current is Course.Sudoku or Course.Rescue or Course.Wisp)
             {
-                Vector3 goal = Room.Current == Course.Rescue ? DoorPoint() : Board.transform.position;
+                Vector3 goal = Room.Current switch
+                {
+                    Course.Rescue => DoorPoint(),
+                    Course.Wisp => _aimPoint,
+                    _ => Board.transform.position
+                };
                 if (Room.Current == Course.Sudoku)
                 {
                     var cell = Board.GetComponentsInChildren<SudokuNumberInteractable>()

@@ -18,5 +18,6 @@ internal static class PuppetPracticeView
             AccessTools.Method(typeof(PuppetPracticeView), nameof(UseThirdPerson)));
 
     private static bool UseThirdPerson(RatController rat) => rat.IsEmoting ||
-        (ThirdPerson && TrainingRules.PuppetCourse(Room.Current) && rat.IsControlled && rat == Exercises.Mice[0] && API.Round.Active);
+        ((ThirdPerson && TrainingRules.PuppetCourse(Room.Current) || Room.Current == Course.Wisp && WispLesson.Preview) &&
+            rat.IsControlled && rat == Exercises.Mice[0] && API.Round.Active);
 }

@@ -148,14 +148,6 @@ internal static partial class RoomChecks
         }
     }
 
-    // 厨房这块平地从中心到最近实体有约两米，正式分身和 B 都在这里单独测试碰撞。
-    private static void PlaceDecoyTrial(RatController rat)
-    {
-        rat.TeleportTo(new Vector3(-2.13f, .105f, .19f), Quaternion.identity);
-        Physics.SyncTransforms();
-        GameCamera.instance.HardsetPosition();
-    }
-
     private static IEnumerator CheckBurstControls(RatController rat, Quaternion[] turns)
     {
         var sprint = (DrillInput.PressSprint, DrillInput.HoldSprint, DrillInput.ReleaseSprint);
@@ -163,7 +155,7 @@ internal static partial class RoomChecks
         var scratch = new Mesh();
         try
         {
-            PlaceDecoyTrial(rat);
+            Exercises.PlaceDecoyTrial(rat);
             yield return Delay(.55f);
             var body = rat.AllVisuals;
             var origin = body.position;
@@ -292,7 +284,7 @@ internal static partial class RoomChecks
             yield return Sample("land");
 
             Room.Select(Room.Current, trick: TrickLesson.Mode);
-            PlaceDecoyTrial(rat);
+            Exercises.PlaceDecoyTrial(rat);
             yield return Delay(.55f);
             Check("retraining clears the moving group's shared meshes", !group && shared.All(m => !m) && rays.All(t => !t));
             rat.TauntServerRpc();

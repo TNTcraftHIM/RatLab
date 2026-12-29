@@ -62,7 +62,7 @@ internal static class VariantLesson
 
     internal static void Begin(TaskFeatures feature)
     {
-        if (!Round.Active || !GameManager.instance.InTestModeVar.Value || Room.Current != Course.Layout)
+        if (!Room.LegacyChecks || !Round.Active || !GameManager.instance.InTestModeVar.Value || Room.Current != Course.Layout)
             return;
         Current = feature;
         _view = 0;

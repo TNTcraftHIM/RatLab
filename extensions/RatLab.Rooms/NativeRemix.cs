@@ -13,6 +13,17 @@ internal static class NativeRemix
     private static readonly Bounds Office = new(new Vector3(-10, 2.4f, -2), new Vector3(8, 5.2f, 10));
     private static readonly Bounds Store = new(new Vector3(-2, 2.4f, -18), new Vector3(8, 5.2f, 10));
     private static readonly Vector3[] Headings = { Vector3.forward, Vector3.right, Vector3.back, Vector3.left };
+#if RATLAB_PRACTICE
+    // 南北双厨只从单独的练习入口进入，普通练习轮换、联机种子都仍为 A～F。
+    internal const int NorthSouth = Layouts;
+    private static readonly (Vector3 Point, Vector3 Facing)[] NorthSouthDoors =
+    {
+        (new Vector3(3, 0, 8), Vector3.forward),
+        (new Vector3(7, 0, 18), Vector3.forward),
+        (new Vector3(13, 0, 18), Vector3.back),
+        (new Vector3(9, 0, 8), Vector3.back)
+    };
+#endif
     internal static readonly Vector3 Origin = new(40, 1, 35);
     internal const int Layouts = 6;
     internal const int DoubleLoop = 4;
@@ -24,12 +35,23 @@ internal static class NativeRemix
     internal static int Spot { get; private set; }
     internal static Vector3 StartPoint => Door(0) - Facing * 1.35f;
     internal static Vector3 Facing => Direction(0);
-    internal static Vector3 Direction(int index) => index == 4 && PassageCount == 5 ? Vector3.right : Headings[index];
+    internal static Vector3 Direction(int index) =>
+#if RATLAB_PRACTICE
+        Layout == NorthSouth ? NorthSouthDoors[index].Facing :
+#endif
+        index == 4 && PassageCount == 5 ? Vector3.right : Headings[index];
     internal static Vector3 BellPoint => BellAt(Spot);
-    internal static Vector3 Approach => Layout is 1 or 2 && Spot == 0 ? Vector3.left : Vector3.right;
+    internal static Vector3 Approach =>
+#if RATLAB_PRACTICE
+        Layout == NorthSouth && Spot == 1 ? Vector3.left :
+#endif
+        Layout is 1 or 2 && Spot == 0 ? Vector3.left : Vector3.right;
 
     internal static Vector3 Door(int index) => Origin + (index switch
     {
+#if RATLAB_PRACTICE
+        _ when Layout == NorthSouth => NorthSouthDoors[index].Point,
+#endif
         0 => new Vector3(3, 0, 16),
         1 => new Vector3(8, 0, 19),
         2 => Layout is 0 or DoubleLoop or MousePassage ? new Vector3(13, 0, 10) : new Vector3(11, 0, 16),
@@ -51,12 +73,20 @@ internal static class NativeRemix
         (1 or 3, 1) => new Vector3(11.775f, .384f, 23.70f),
         (2, 0) => new Vector3(10.145f, .452f, 23.33f),
         (3, 0) => new Vector3(11.855f, .452f, 8.67f),
+#if RATLAB_PRACTICE
+        (NorthSouth, 0) => new Vector3(5.855f, .452f, 10.67f),
+        (NorthSouth, 1) => new Vector3(10.145f, .452f, 15.33f),
+#endif
         _ => throw new ArgumentOutOfRangeException(nameof(spot))
     });
 
     internal static void Build(int layout = 0, int spot = 0)
     {
+#if RATLAB_PRACTICE
+        if (layout is < 0 or > NorthSouth)
+#else
         if (layout is < 0 or >= Layouts)
+#endif
             throw new ArgumentOutOfRangeException(nameof(layout));
         if (spot is not (0 or 1))
             throw new ArgumentOutOfRangeException(nameof(spot));
@@ -102,6 +132,15 @@ internal static class NativeRemix
                     Add(Store, 180, 1, new Vector3(2, 0, -16), 2, new Vector3(-1, 0, -13));
                     Add(Office, 180, 2, new Vector3(-11, 0, -7), 3, new Vector3(-6, 0, -4));
                     break;
+#if RATLAB_PRACTICE
+                case NorthSouth:
+                    // 南北厨房各有两扇门。两间办公室背靠背，各自连到两座厨房。
+                    Add(Kitchen, 90, 0, new Vector3(-6, 0, -10), 3, new Vector3(-6, 0, -4));
+                    Add(Office, 180, 0, new Vector3(-9, 0, 3), 1, new Vector3(-13, 0, -7));
+                    Add(Kitchen, 270, 2, new Vector3(-6, 0, -10), 1, new Vector3(-6, 0, -4));
+                    Add(Office, 0, 2, new Vector3(-9, 0, 3), 3, new Vector3(-13, 0, -7));
+                    break;
+#endif
             }
             for (int i = 0; i < DoorCount; i++)
                 Frame(frame, i);
@@ -127,9 +166,13 @@ internal static class NativeRemix
         var link = new Vector3(-6, 0, -10);
         if (passage && (target + Quaternion.Euler(0, yaw, 0) * (link - a) - Door(4)).sqrMagnitude > .00001f)
             throw new InvalidOperationException("Misaligned kitchen passage.");
-        var room = passage
-            ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link, Layout == MousePassage)
-            : NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
+        var room =
+#if RATLAB_PRACTICE
+            source == Kitchen && Layout == NorthSouth ?
+                NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b) :
+#endif
+            passage ? NativeRoomComposer.BuildKitchenPassage(Root.transform, source, a, target, yaw, b, link, Layout == MousePassage)
+                    : NativeRoomComposer.Build(Root.transform, source, a, target, yaw, b);
         room.name = $"RatLab · Room {first}-{second}";
     }
 

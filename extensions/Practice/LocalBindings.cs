@@ -58,10 +58,10 @@ namespace RatLab.Advanced
         public static bool MovingCage => Room.Current == Course.Listening;
         public static bool BreathEnabled => true;
         public static bool TrapsEnabled { get; set; } = true;
-        public static bool PuzzleVariants { get; set; } = true;
+        public static bool PuzzleVariants { get; set; }
         internal static TaskFeatures Features { get; set; }
         internal static bool TaskEnabled(TaskFeatures feature) =>
-            feature != TaskFeatures.None && (Features & feature) == feature;
+            Room.LegacyChecks && feature != TaskFeatures.None && (Features & feature) == feature;
         public static int WatchTenths => Sentry.DefaultWatchTenths;
         public static int GoalLockSeconds { get; set; }
 

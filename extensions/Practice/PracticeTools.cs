@@ -1,0 +1,369 @@
+using System;
+using RatLab.Advanced;
+using RatLab.API;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace RatLab.Practice
+{
+    internal static class PracticeTools
+    {
+        private static readonly TextTable Copy = new(typeof(PracticeTools), "tools");
+        internal static int Count => Current(-1).Count;
+        internal static string Label(int index) => Current(index).Id is string id ? Copy[id] : "";
+        internal static void Run(int index) => Current(index).Press?.Invoke();
+
+        // 只取当前课的一项，不缓存旧身体或上一课的委托。菜单和课内按键共用动作。
+        private struct Row
+        {
+            private readonly int _index;
+            internal int Count;
+            internal string Id;
+            internal Action Press;
+
+            internal Row(int index) : this() => _index = index;
+            internal void Add(string id, Action press)
+            {
+                if (Count++ == _index)
+                    (Id, Press) = (id, press);
+            }
+
+            internal void G(string id) => Add(id, static () => Room.Assist(Key.G));
+            internal void T(string id) => Add(id, static () => Room.Assist(Key.T));
+            internal void Y(string id) => Add(id, static () => Room.Assist(Key.Y));
+            internal void V(string id) => Add(id, static () => Room.Assist(Key.V));
+        }
+
+        private static Row Current(int index)
+        {
+            var row = new Row(index);
+            if (Room.LegacyChecks || !Round.Active || GameManager.instance.CurrentLevel.Id != LevelId.Restaurant)
+                return row;
+            if (ReorderLab.Requested)
+            {
+                row.Add("restart", static () => Room.Retry());
+                row.V(Side);
+                return row;
+            }
+            row.Add("retry", static () => Room.Retry());
+            var player = GameManager.instance.GetControlledPlayerController();
+            if (player && player.IsSpawned && player.IsControlled && Exercises.Mice[0] && Exercises.Chef)
+            {
+                if (Room.Trial != ChefTrial.None)
+                    TrialButtons(ref row);
+                else
+                    CourseButtons(ref row, player);
+            }
+            row.Add(PracticeHud.Hidden ? "tips.show" : "tips.hide", static () => PracticeHud.Hidden = !PracticeHud.Hidden);
+            return row;
+        }
+
+        private static void TrialButtons(ref Row row)
+        {
+            switch (Room.Trial)
+            {
+                case ChefTrial.Exile:
+                    row.T("pace");
+                    if (ExileLab.Running && !ExileLab.Game.Fell && ExileLab.Game.Resolved < RopeRound.Count)
+                        row.G("forfeit");
+                    break;
+                case ChefTrial.Orders when OrdersLab.Game != null:
+                    row.G(OrdersLab.Game.Memory ? "tempo" : "memory");
+                    break;
+            }
+        }
+
+        private static string Side => Exercises.Chef.IsControlled ? "play.rat" : "play.chef";
+
+        private static void CourseButtons(ref Row row, PlayerController player)
+        {
+            var chef = Exercises.Chef;
+            var rat = Exercises.Mice[0];
+            bool mobile = rat.IsControlled && !rat.IsHeldByChef && !rat.IsStunnedOrDead() &&
+                !rat.EnteredObject && !rat.IsInCage();
+            bool empty = mobile && !rat.HeldObject;
+            // 专课和限时挑战保留本课动作。只在职业演练中提供个人补给。
+            if (Room.ShowSkills && player == rat && !rat.IsStunnedOrDead() &&
+                Room.Current is not (Course.RescueRelay or Course.Struggle or Course.Listening or Course.Traps))
+                row.Add("refill", static () => Refill());
+            if (Room.ShowSkills && Room.Current != Course.RescueRelay && RestoreSkill(player, false))
+                row.Add(Jobs.PracticeJob(player) is Job.Scout or Job.Medium ? "recharge" : "cooldown",
+                    static () => RestoreSkill(GameManager.instance.GetControlledPlayerController(), true));
+
+            switch (Room.Current)
+            {
+                case Course.Sprint:
+                    row.G("decoy");
+                    break;
+                case Course.Escape:
+                    row.G("burst");
+                    break;
+                case Course.Rescue:
+                    if (mobile)
+                    {
+                        row.G("shelf");
+                        row.T("cage");
+                    }
+                    break;
+                case Course.Capture:
+                    row.T("cage");
+                    if (chef.HeldRat || Exercises.CageCount < Exercises.Mice.Length)
+                        row.G(chef.HeldRat ? "deliver" : "catch");
+                    break;
+                case Course.Sudoku when Exercises.Board && !Exercises.Board.IsCompletedVar.Value:
+                    row.G("sudoku");
+                    break;
+                case Course.Listening:
+                    ChefButtons(ref row, chef.IsControlled);
+                    break;
+                case Course.Flight when empty:
+                    row.G("air");
+                    row.T(Room.Dive ? "flight.kitchen" : "wall");
+                    break;
+                case Course.Spirit or Course.Wildcard when Projection.Active:
+                    row.G(chef.HeldRat == rat ? "body.drop" : "body.hold");
+                    row.T("body.swap");
+                    row.Y("body.find");
+                    break;
+                case Course.Wildcard:
+                    WildcardButtons(ref row, Jobs.PracticeJob(player), mobile);
+                    break;
+                case Course.Thunder:
+                    row.G(Exercises.HoldCheese ? "chef.rat" : "chef.cheese");
+                    break;
+                case Course.Layout:
+                    row.G("layout");
+                    if (mobile)
+                        row.T("station");
+                    break;
+                case Course.Swap:
+                    row.G("swap");
+                    break;
+                case Course.RescueRelay:
+                    row.G("route");
+                    break;
+                case Course.PrepCounter:
+                    row.T(Side);
+                    row.G("counter");
+                    break;
+                case Course.TwinOvens:
+                    row.T("oven");
+                    row.G("counter");
+                    break;
+                case Course.PuppetAlly or Course.PuppetCorpse:
+                    row.T(PuppetPracticeView.ThirdPerson ? "first" : "third");
+                    row.G(chef.HeldRat ? "release" : "catch");
+                    break;
+                case Course.Cloak:
+                    var view = new Frame { Actor = chef.NetworkObjectId, Style = ChefStyle.Cloak };
+                    Cloak.Write(ref view);
+                    if (view.Cloak == CloakPhase.Hidden)
+                        row.G("reveal");
+                    else if (view.Cloak == CloakPhase.None && view.Wait <= 0 && !chef.IsHoldingItem)
+                        row.G("cloak");
+                    break;
+                case Course.Struggle:
+                    row.Y(chef.HeldRat ? "release" : "catch");
+                    row.G(Exercises.StruggleJob == Job.Fighter ? "ordinary" : "fighter");
+                    row.V("escort");
+                    break;
+                case Course.Traps when Exercises.PracticeTrap:
+                    row.T(chef.IsControlled ? "play.rat" : rat.IsControlled ? "helper" : "play.chef");
+                    if (chef.IsControlled && !chef.IsHoldingItem && !Exercises.PracticeTrap.Pickup.HeldBy &&
+                        !Exercises.PracticeTrap.HasTriggeredVar.Value && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.EnteredObject)
+                        row.G("trap");
+                    break;
+                case Course.Computer when Exercises.PracticeComputer && mobile:
+                    row.T("keyboard");
+                    break;
+                case Course.Toilets when BonusOvens.CanDrop && mobile:
+                    row.T("toilet");
+                    if (!rat.HeldObject || rat.HeldObject.ItemId == "paper")
+                        row.G(rat.HeldObject ? "paper.drop" : "paper.take");
+                    break;
+                case Course.Branch:
+                    row.V(Side);
+                    if (chef.IsControlled || mobile)
+                        row.T("station");
+                    row.Y(BranchLab.ShowMap ? "map.hide" : "map.show");
+                    row.G("layout");
+                    break;
+                case Course.Tubes when empty:
+                    row.T("tube");
+                    row.G("exits");
+                    break;
+                case Course.Escort:
+                    if (chef.HeldRat == rat && rat.IsHeldByChef)
+                    {
+                        row.G("tug");
+                        row.T(Exercises.AutoPulls ? "tug.stop" : "tug.start");
+                    }
+                    row.V("struggle");
+                    break;
+                case Course.Annex or Course.Remix:
+                    row.V(Side);
+                    if (chef.IsControlled || mobile)
+                        row.T("door");
+                    if (mobile && (Room.Current == Course.Remix || AnnexLab.Index < 2))
+                        row.Y("bell");
+                    row.G(Room.Current == Course.Remix && RemixLab.Index == Rooms.NativeRemix.NorthSouth ?
+                        "bell.move" : "next.room");
+                    break;
+                case Course.Wisp:
+                    if (WispLesson.Rescuing)
+                        row.T("open.cage");
+                    else
+                        row.G("revive");
+                    row.V(WispLesson.Preview ? "first" : "fade");
+                    break;
+            }
+        }
+
+        private static void ChefButtons(ref Row row, bool chef)
+        {
+            if (Room.MoleLesson)
+            {
+                if (Exercises.Mole && Exercises.Mole.IsSpawned)
+                {
+                    if (!Exercises.MoleDown)
+                        row.G(chef ? "mole" : "play.chef");
+                    if (chef ? !Exercises.Chef.IsHoldingItem : !Exercises.Mole.HeldObject && !Exercises.Mole.IsHeldByChef &&
+                        !Exercises.Mole.IsStunnedOrDead() && !Exercises.Mole.EnteredObject)
+                        row.Y(chef ? "replace" : "cheese");
+                }
+                row.T("targets");
+            }
+            else if (Session.Style == ChefStyle.Hunter)
+            {
+                row.G("tier");
+                row.T("targets");
+            }
+            else
+            {
+                if (Session.Style == ChefStyle.Scarecrow)
+                    row.Y(chef ? "warden" : "play.chef");
+                if (chef)
+                {
+                    row.G(Exercises.Moving ? "stop" : "run");
+                    row.T("cage");
+                }
+            }
+            if (row.Count < 5)
+                row.V("style");
+        }
+
+        private static void WildcardButtons(ref Row row, Job job, bool mobile)
+        {
+            string assist = Exercises.Chef.HeldRat ? "release" : job switch
+            {
+                Job.Glider => "air",
+                Job.Puppeteer => Puppet.Active ? "catch" : "ally",
+                Job.Scout => "shelf",
+                Job.Fighter => "catch",
+                Job.Magician or Job.Shaman => "chef.rat",
+                Job.Trickster or Job.Medium => "start",
+                _ => null
+            };
+            if (assist != null)
+                row.G(assist);
+            if (mobile)
+                row.T(job == Job.Glider ? "wall" : "cage");
+        }
+
+        private static void Refill()
+        {
+            var rat = Exercises.Mice[0];
+            rat.HungerAmountVar.Value = rat.SprintAmountVar.Value = 1f;
+            Room.Toast(Copy["refilled"]);
+        }
+
+        private static bool RestoreSkill(PlayerController player, bool apply)
+        {
+            bool changed = player switch
+            {
+                RatController rat when Room.Current != Course.Listening && !rat.IsStunnedOrDead() => Jobs.RestorePracticeSkill(rat, apply),
+                ChefController chef when Room.Current == Course.Listening => ChefSkills.RestorePracticeSkill(chef, apply),
+                _ => false
+            };
+            if (apply && changed)
+            {
+                Room.Refresh();
+                Room.Toast(Copy[Jobs.PracticeJob(player) is Job.Scout or Job.Medium ? "charged" : "restored"]);
+            }
+            return changed;
+        }
+    }
+
+    internal static partial class Exercises
+    {
+        internal static bool AutoPulls => _nextPull > 0;
+    }
+}
+
+// 只有单机练习程序集编译这些入口。只恢复本人的当前技能，不重抽百变牌组，不解除抓取保护或挣脱免疫。
+namespace RatLab.Advanced
+{
+    internal static partial class Jobs
+    {
+        internal static Job PracticeJob(PlayerController player) =>
+            player is RatController && _assigned != null && _assigned.TryGetValue(Plugin.Seat(player), out var job)
+                ? job : Job.None;
+
+        internal static bool RestorePracticeSkill(RatController rat, bool apply)
+        {
+            var job = PracticeJob(rat);
+            ulong id = Plugin.Seat(rat);
+            double now = rat.NetworkManager.ServerTime.Time;
+            if (job == Job.None || (_deck != null && _wildcard == id && now >= _rotationAt) || Puppet.IsActor(rat))
+                return false;
+            if (Energy.TryGetValue((id, job), out var energy))
+            {
+                if (energy.Active || energy.Left(Time.time) >= (job == Job.Scout ? Balance.ScanSeconds : Balance.SpiritSeconds))
+                    return false;
+                if (apply)
+                    Energy[(id, job)] = job == Job.Scout ? Reservoir.Scout() : Reservoir.Spirit();
+                return true;
+            }
+            return _cooldowns.RestorePracticeSkill(job, id, rat.NetworkObjectId, now, apply);
+        }
+    }
+
+    internal sealed partial class Cooldowns
+    {
+        internal bool RestorePracticeSkill(Job job, ulong id, ulong actor, double now, bool apply)
+        {
+            // 增益和冷却共用同一条施放记录。先等本次增益结束，避免提前剪掉加速。
+            if (Wait(job, id, now) <= 0 || BoostUntil(job, id, actor) > now)
+                return false;
+            return !apply || _last.Remove((id, job));
+        }
+    }
+
+    // 菜单暂停时服务器时钟仍在走。即使预警在此期间过期，也要等下一次 Resolve 推进到监听。
+    internal static partial class Listening
+    {
+        internal static bool PracticePending => _clock.Pending;
+    }
+
+    internal static partial class ChefSkills
+    {
+        internal static bool RestorePracticeSkill(ChefController chef, bool apply)
+        {
+            if (_cooldown == null || Style(chef.OwnerClientId) is ChefStyle.Shepherd or ChefStyle.None)
+                return false;
+            var state = new Frame { Actor = chef.NetworkObjectId };
+            Write(chef, ref state);
+            double now = chef.NetworkManager.ServerTime.Time;
+            if (state.Wait <= 0 || state.CueUntil > now || Listening.PracticePending ||
+                Hunt.Until > 0 || FieldEffects.DecoyFor(state.Actor))
+                return false;
+            if (!apply)
+                return true;
+            if (state.Style != ChefStyle.Cloak)
+                return _cooldown.Reduce(now, float.MaxValue);
+            // 隐行者完全显形后才有 Wait，过渡中不允许清掉原有时序。
+            Cloak.Reset();
+            return true;
+        }
+    }
+}

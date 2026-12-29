@@ -27,6 +27,6 @@
     <Reference Include="$(Managed)/UnityEngine.UIModule.dll;$(Managed)/UnityEngine.ScreenCaptureModule.dll;$(Managed)/FMODUnity.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.AudioModule.dll" Private="false" />
     <Reference Include="$(Managed)/UnityEngine.ImageConversionModule.dll" Private="false" />
-    <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll" Private="false" />
+    <Reference Include="$(Managed)/Facepunch.Steamworks.Win64.dll;$(Managed)/Facepunch Transport for Netcode for GameObjects.dll" Private="false" />
   </ItemGroup>
 </Project>

@@ -5,6 +5,65 @@ namespace RatLab.Tests;
 
 public class FlightTests
 {
+    [Fact]
+    public void DiveKeepsItsMomentumBeforeTheWingWinsBackPartOfTheHeight()
+    {
+        const float dt = .0167f;
+        var wing = new GliderAero();
+        float x = 1.12f, y = -3f, z = 0, height = 6.2f, low = 6.2f;
+        float Head() => height + (x * x + y * y + z * z) * dt / .5f;
+        void Step(float pitch)
+        {
+            float before = Head();
+            wing.Step(ref x, ref y, ref z, 1, 0, pitch, false, .25f, dt);
+            height += y * dt;
+            Assert.True(Head() < before);
+            low = System.Math.Min(low, height);
+        }
+        for (int i = 0; i < 36; i++)
+            Step(-1);
+        Assert.True(x > 4f && y < -6f && height < 3f);
+        Step(1);
+        Assert.True(y < -3f);
+        for (int i = 1; i < 25; i++)
+            Step(1);
+        Assert.InRange(height, low + .75f, 4f);
+        Assert.True(y > 1f);
+        for (int i = 0; i < 65; i++)
+            Step(1);
+        Assert.True(wing.Stalled && y < -1f);
+    }
+
+    [Theory]
+    [InlineData(-1f)]
+    [InlineData(1f)]
+    public void SteeringBanksBeforeChangingCourseAndCannotCreateSpeedAtRest(float turn)
+    {
+        var wing = new GliderAero();
+        float x = 0, y = 0, z = 0;
+        wing.Step(ref x, ref y, ref z, turn, 0, 1, false, .25f, .0167f);
+        Assert.Equal((0f, -.25f, 0f), (x, y, z));
+        z = 4f;
+        wing.Step(ref x, ref y, ref z, turn, 0, 0, false, .25f, .0167f);
+        Assert.InRange(turn * wing.Bank, 4f, 6f);
+        Assert.True(z > 3.8f && x * turn > 0);
+        for (int i = 0; i < 17; i++)
+            wing.Step(ref x, ref y, ref z, turn, 0, 0, false, .25f, .0167f);
+        Assert.True(x * turn > 1f && wing.Bank * turn > 20f);
+    }
+
+    [Fact]
+    public void WingUsesTheSameGraceAndExhaustionAsOrdinaryGliding()
+    {
+        var flight = new Flight();
+        Assert.False(flight.CanOpen(.20f, 1f));
+        Assert.True(flight.CanOpen(.21f, 1f));
+        Assert.False(flight.CanOpen(.50f, 0));
+        Assert.False(flight.CanOpen(.55f, 1));
+        flight.Land();
+        Assert.True(flight.CanOpen(.21f, 1));
+    }
+
     [Theory]
     [InlineData(.01f)]
     [InlineData(.0167f)]

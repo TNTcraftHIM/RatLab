@@ -3,7 +3,6 @@ using HarmonyLib;
 using RatLab.Advanced;
 using RatLab.API;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace RatLab.Practice;
 
@@ -16,6 +15,7 @@ internal static class LastCallLesson
     internal static BeerTapInteractable Tap { get; private set; }
     internal static AlcoholInteractable Stream { get; private set; }
     private static int _shown, _creditedFrame;
+    private static System.Action _restore;
     private static RatController Rat => Exercises.Mice[0];
     private static bool Local => Room.LocalLesson(TaskLesson.LastCall);
     internal static bool Active => Local && Beer && Beer.IsSpawned && Beer.IsServer && Beer.isActiveAndEnabled &&
@@ -27,19 +27,14 @@ internal static class LastCallLesson
     internal static string FullHint => Room.Lessons["beer.full"];
 
     [HarmonyPrepare]
-    private static bool Prepare() => Room.Lesson == TaskLesson.LastCall;
-
-    internal static void Restart()
-    {
-        if (!Begin())
-            Room.Toast(Room.Lessons["beer.missing"]);
-    }
+    private static bool Prepare() => Room.LegacyChecks && Room.Lesson == TaskLesson.LastCall;
 
     internal static bool Begin()
     {
         if (!Local)
             return false;
-        Room.Select(Course.Sprint);
+        if (Room.LegacyChecks)
+            Room.Select(Course.Sprint);
         Beer = null;
         Tap = null;
         Stream = null;
@@ -54,6 +49,19 @@ internal static class LastCallLesson
         Beer = beer;
         Tap = taps[1];
         Stream = Tap.GetComponentInChildren<AlcoholInteractable>();
+        if (!Room.LegacyChecks)
+        {
+            var open = taps.Select(t => t.IsOpenVar.Value).ToArray();
+            var before = (beer.TimeOpenAmount, beer.CompletedBy, beer.IsCompleted);
+            _restore = () =>
+            {
+                for (int i = 0; i < taps.Length; i++)
+                    if (taps[i] && taps[i].IsSpawned)
+                        taps[i].IsOpenVar.Value = open[i];
+                if (beer && beer.IsSpawned)
+                    (beer.TimeOpenAmount, beer.CompletedBy, beer.IsCompletedVar.Value) = before;
+            };
+        }
         foreach (var tap in taps)
             if (tap.IsOpenVar.Value)
                 tap.StartInteract(Exercises.Chef);
@@ -68,14 +76,16 @@ internal static class LastCallLesson
         return true;
     }
 
-    internal static void Input(InputController input)
+    internal static void End(bool restore)
     {
-        if (input.GetKeyDown(Key.R))
-            Restart();
-        else if (Active && input.GetKeyDown(Key.V))
-            SwitchSide();
-        else if (Active && input.GetKeyDown(Key.T))
-            Focus();
+        var reset = _restore;
+        _restore = null;
+        Beer = null;
+        Tap = null;
+        Stream = null;
+        _shown = _creditedFrame = -1;
+        if (restore)
+            reset?.Invoke();
     }
 
     internal static void SwitchSide()

@@ -66,7 +66,19 @@ internal static partial class Exercises
                 }
             }
             else
+            {
+                // 同帧换课后，原版交互栏可能早于下一次准星扫描读取上一把临时鼠夹。
+                foreach (var actor in _game.AllPlayerControllers)
+                {
+                    if (!actor || !actor.IsSpawned)
+                        continue;
+                    actor.PossibleInteractables.Remove(trap.Placeable);
+                    actor.PossibleInteractables.Remove(trap.Pickup);
+                    actor.LastInteractedInteractables.Remove(trap.Placeable);
+                    actor.LastInteractedInteractables.Remove(trap.Pickup);
+                }
                 trap.NetworkObject.Despawn();
+            }
         }
         TrapRack = null;
         _lastHolder = _lastPlacer = null;

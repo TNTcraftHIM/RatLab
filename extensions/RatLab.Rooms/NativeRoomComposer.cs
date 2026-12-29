@@ -30,6 +30,13 @@ internal static class NativeRoomComposer
             false, false, passageRoom);
     }
 
+#if RATLAB_PRACTICE
+    // 南北双厨只连两扇门，同样需要移开西墙货架。
+    internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
+        Vector3 destinationDoor, int yaw, Vector3 otherDoor) =>
+        Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor }, true, false);
+#endif
+
     internal static GameObject BuildKitchenPassage(Transform root, Bounds source, Vector3 sourceDoor,
         Vector3 destinationDoor, int yaw, Vector3 otherDoor, Vector3 link, bool mouseOnly) =>
         Assemble(root, source, sourceDoor, destinationDoor, yaw, new[] { otherDoor, link }, true, mouseOnly);

@@ -25,6 +25,15 @@ internal struct Flight
     public static float GlideStep(float acceleration, bool sprinting, float dt, in Tuning tuning) =>
         acceleration * ((tuning.GlideSpeed + (sprinting ? tuning.GlideSprint : 0)) / 100f) * dt;
 
+#if RATLAB_PRACTICE
+    public bool CanOpen(float airborne, float energy)
+    {
+        if (energy <= 0f)
+            Exhausted = true;
+        return !Exhausted && airborne > GroundGrace;
+    }
+#endif
+
     // 直接沿用原版冲刺一整条体力能维持的时长。原版已扣过的部分不重复收取。
     public float SpendClimb(float before, float after, float dt, float sprintDuration) =>
         Charge(before - dt / sprintDuration, after, 0f);
@@ -45,9 +54,16 @@ internal struct Flight
             _wallX = _wallZ = 0;
     }
 
+#if RATLAB_PRACTICE
+    public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY,
+        bool rose = false)
+    {
+        if (grounded || (vertical >= 0f && !rose))
+#else
     public static bool RecordGlide(bool grounded, float vertical, float height, ref float startJumpY)
     {
         if (grounded || vertical >= 0f)
+#endif
             return false;
         startJumpY = height;
         return true;

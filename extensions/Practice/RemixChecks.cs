@@ -21,6 +21,16 @@ internal static partial class RoomChecks
             yield return CheckRemixViews();
             yield break;
         }
+        if (Room.NorthSouth)
+        {
+            Check("northsouth uses the same menu entry and isolated local profile", Isolation.LocalProfile &&
+                TrainingRules.SelectNorthSouth(new[] { "-ratlab-practice", "-ratlab-northsouth" }) &&
+                !TrainingRules.SelectNorthSouth(new[] { "-ratlab-practice", "-ratlab-remix" }) &&
+                !TrainingRules.SelectNorthSouth(new[] { "-ratlab-verify", "-ratlab-northsouth" }) &&
+                Room.Current == Course.Remix && NativeRemix.Layout == NativeRemix.NorthSouth &&
+                NativeRemix.Spot == 0 && NativeRemix.Root && Exercises.Mice[0].IsControlled &&
+                RemixLab.Title == Room.Lessons["remix.north-south"] && !Room.ShowSkills);
+        }
         Room.Select(Course.Sprint);
         yield return Delay(.45f);
         var rat = Exercises.Mice[0];
@@ -36,13 +46,14 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
-            // 专项回归只走 F 的两张铃台。默认的完整巡览仍按 G 的顺序跑完所有布局。
+            // 普通轮换保持 A～F。南北双厨用本课的 G 键切换两个铃位。
             bool mouseOnly = Room.HasArg("-ratlab-remix-mouse-only");
-            int limit = mouseOnly ? 2 : NativeRemix.Layouts * 2;
+            int limit = mouseOnly || Room.NorthSouth ? 2 : NativeRemix.Layouts * 2;
             for (int index = 0; index < limit; index++)
             {
-                int layout = mouseOnly ? NativeRemix.MousePassage : index % NativeRemix.Layouts;
-                int spot = mouseOnly ? index : index / NativeRemix.Layouts;
+                int layout = Room.NorthSouth ? NativeRemix.NorthSouth :
+                    mouseOnly ? NativeRemix.MousePassage : index % NativeRemix.Layouts;
+                int spot = mouseOnly || Room.NorthSouth ? index : index / NativeRemix.Layouts;
                 string label = $"remix {layout}/{spot}";
                 if (index == 0 || mouseOnly)
                     RemixLab.Select(layout, spot);
@@ -67,9 +78,14 @@ internal static partial class RoomChecks
                     {
                         int gate = i % NativeRemix.PassageCount;
                         RemixLab.Focus();
-                        yield return Delay(.40f);
                         var feet = NativeRemix.Door(gate) - NativeRemix.Direction(gate) * 1.35f;
                         string cameraTag = $"remix-{layout}-door-{gate}";
+                        if (layout == NativeRemix.NorthSouth)
+                        {
+                            yield return CheckNorthSouthView(label, gate, feet, cameraTag);
+                            continue;
+                        }
+                        yield return Delay(.40f);
                         if (gate == 3)
                             TraceRemixView(cameraTag + "-route");
                         bool at = RemixLab.Gate == gate && LayoutDrills.Standing(rat, feet);
@@ -102,7 +118,7 @@ internal static partial class RoomChecks
                         yield return Delay(.35f);
                     }
                 }
-                bool office = spot == 0;
+                bool office = spot == 0 || layout == NativeRemix.NorthSouth;
                 yield return ApproachNativeBell(label, office, NativeRemix.Approach,
                     office ? 1.825f : .955f, NativeRemix.Origin.y);
                 bool selected = LayoutDrills.Selected(rat, bell) && rat.CharacterController.isGrounded;
@@ -135,6 +151,39 @@ internal static partial class RoomChecks
             Near(home.position, bell.transform.position) && Quaternion.Angle(home.rotation, bell.transform.rotation) < .1f &&
             Near(alert, bell.AlertTransform.position) && bell.RingTimesVar.Value == rings && bell.CompletedBy == player &&
             bell.LastRingTimeVar.Value == last && Round.Active && rat.CanControlCharacter() && !Exercises.Chef.IsControlled);
+    }
+
+    private static IEnumerator CheckNorthSouthView(string label, int gate, Vector3 feet, string tag)
+    {
+        var rat = Exercises.Mice[0];
+        var camera = GameCamera.instance.Cam.transform;
+        float low = float.PositiveInfinity;
+        float high = float.NegativeInfinity;
+        float bob = 0;
+        int frames = 0;
+        for (int sample = 0; sample < 2; sample++)
+        {
+            // 保留原来的首张判据，额外跟踪半秒。后续恢复不能抵消首张失败。
+            float until = Time.time + (sample == 0 ? .40f : .50f);
+            do
+            {
+                yield return null;
+                float eye = rat.FirstPersonCameraPosition.position.y - feet.y;
+                float cam = camera.position.y - feet.y;
+                low = Mathf.Min(low, Mathf.Min(eye, cam));
+                high = Mathf.Max(high, Mathf.Max(eye, cam));
+                bob = Mathf.Max(bob, Mathf.Abs(rat.CameraBob.y));
+                frames++;
+            }
+            while (Time.time < until);
+            string key = sample == 0 ? tag : tag + "-route-late";
+            TraceRemixView(key);
+            bool at = RemixLab.Gate == gate && LayoutDrills.Standing(rat, feet);
+            bool picture = AnnexPicture(key);
+            Room.Trace($"{key} frames={frames} viewHeight={low:F4}..{high:F4} maxBob={bob:F4}");
+            string caption = sample == 0 ? "tour on solid floor with lit furnishings" : "stable after another half second";
+            Check($"{label} gate {gate} {caption}", at && picture && low > .02f && high < .30f);
+        }
     }
 
     private static void CheckRemixStructure(string label, GameObject root)

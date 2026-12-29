@@ -5,7 +5,7 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 /// <summary>预警名单中的每只鼠在首次响起脚步时标记一次。第二声仅复核听见过的身体。</summary>
-internal static class Listening
+internal static partial class Listening
 {
     private static readonly HashSet<ulong> Warned = new();
     private static readonly HashSet<ulong> Detected = new();

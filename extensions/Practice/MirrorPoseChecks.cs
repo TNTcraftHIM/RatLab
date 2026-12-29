@@ -31,7 +31,7 @@ internal static partial class RoomChecks
         try
         {
             DrillInput.Move = Vector2.zero;
-            PlaceDecoyTrial(rat);
+            Exercises.PlaceDecoyTrial(rat);
             yield return Delay(.65f);
             var start = rat.AllVisuals.position;
             var forward = Vector3.ProjectOnPlane(rat.FirstPersonCameraPosition.forward, Vector3.up).normalized;

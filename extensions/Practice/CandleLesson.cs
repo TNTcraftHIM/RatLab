@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace RatLab.Practice;
 
-// 专用 LocalOnly 进程。复用原吹烛任务的编号、交互、扣星和结算，不加第二张卡或个人进度帧。
+// 仅在本地吹烛课接管原任务。沿用原编号、交互、扣星和结算。
 [HarmonyPatch]
 internal sealed class CandleLesson : IGameGoalObject
 {
@@ -18,6 +18,10 @@ internal sealed class CandleLesson : IGameGoalObject
     internal readonly Dictionary<CandleInteractable, DiningTable> Targets = new();
     internal CandleInteractable Focused { get; private set; }
     private GameManager _game;
+    private ExtinguishCandlesGoal _original;
+    private int _count;
+    private PlayerController _owner;
+    private readonly HashSet<CandleInteractable> _unlit = new();
     private RatController _last;
     private bool _refresh;
     private bool Local => _game && _game == GameManager.instance && Room.LocalLesson(TaskLesson.Candles);
@@ -26,7 +30,7 @@ internal sealed class CandleLesson : IGameGoalObject
     public PlayerController CompletedBy { get => ServiceGoals.Current(_last); set => _last = value as RatController; }
 
     [HarmonyPrepare]
-    private static bool Prepare() => Room.Lesson == TaskLesson.Candles;
+    private static bool Prepare() => Room.LegacyChecks && Room.Lesson == TaskLesson.Candles;
 
     internal static bool Begin(bool hidden)
     {
@@ -34,10 +38,13 @@ internal sealed class CandleLesson : IGameGoalObject
         var lesson = new CandleLesson { _game = GameManager.instance };
         if (!lesson.Local || !lesson._game.InTestModeVar.Value)
             return false;
+        lesson._original = Object.FindAnyObjectByType<ExtinguishCandlesGoal>();
+        if (!lesson._original || !lesson._original.IsSpawned)
+            return false;
         var ids = new HashSet<ulong>();
         foreach (var c in Object.FindObjectsByType<CandleInteractable>(FindObjectsSortMode.None))
         {
-            if (!c.IsSpawned || !c.isActiveAndEnabled || !c.IsOnVar.Value ||
+            if (!c.IsSpawned || !c.isActiveAndEnabled || (Room.LegacyChecks && !c.IsOnVar.Value) ||
                 !c.GetComponentsInChildren<Collider>().Any(h => h.enabled) || !ids.Add(c.NetworkObjectId))
                 continue;
             var table = TableCandles.Table(c);
@@ -51,6 +58,14 @@ internal sealed class CandleLesson : IGameGoalObject
             return false;
 
         Active = lesson;
+        lesson._count = lesson._original.CandlesExtinguishedVar.Value;
+        lesson._owner = lesson._original.CompletedBy;
+        foreach (var candle in lesson.Targets.Keys)
+            if (!candle.IsOnVar.Value)
+            {
+                lesson._unlit.Add(candle);
+                candle.IsOnVar.Value = true;
+            }
         RoomChecks.StartGoals(GameGoal.RingBell, hidden ? GameGoal.HackComputer : Goal,
             hidden ? Goal : GameGoal.HackComputer, lockSeconds: 3);
         if (!hidden)
@@ -59,6 +74,22 @@ internal sealed class CandleLesson : IGameGoalObject
             Room.Toast(Room.Lessons["candles.focus"]);
         }
         return true;
+    }
+
+    internal static void End(bool restore)
+    {
+        var lesson = Active;
+        Active = null;
+        if (!restore || lesson == null)
+            return;
+        foreach (var candle in lesson.Targets.Keys)
+            if (candle && candle.IsSpawned)
+                candle.IsOnVar.Value = !lesson._unlit.Contains(candle);
+        if (lesson._original && lesson._original.IsSpawned)
+        {
+            lesson._original.CandlesExtinguishedVar.Value = lesson._count;
+            lesson._original.CompletedBy = lesson._owner;
+        }
     }
 
     [HarmonyPrefix, HarmonyPatch(typeof(GameManager), "GetObjectForGoal")]

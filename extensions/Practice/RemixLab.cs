@@ -18,6 +18,7 @@ internal static class RemixLab
         2 => Room.Lessons["remix.opposite"],
         3 => Room.Lessons["remix.stock"],
         NativeRemix.DoubleLoop => Room.Lessons["remix.double"],
+        NativeRemix.NorthSouth => Room.Lessons["remix.north-south"],
         _ => Room.Lessons["remix.passage"]
     };
     internal static (string Goal, string Hint) Lesson
@@ -25,18 +26,24 @@ internal static class RemixLab
         get
         {
             bool chef = Exercises.Chef.IsControlled;
-            string hint = chef ? Room.Lessons["remix.chef"] :
-                Room.Lessons["remix.rat"];
+            string hint = _layout == NativeRemix.NorthSouth
+                ? Room.Lessons[chef ? "remix.switch-chef" : "remix.switch-rat"]
+                : Room.Lessons[chef ? "remix.chef" : "remix.rat"];
             if (_layout == NativeRemix.MousePassage && chef)
                 return (Room.Lessons["remix.intercept"], hint);
             if (_layout == NativeRemix.MousePassage && RoomStations.Bell.IsCompleted)
                 return (Room.Lessons["remix.papers"], hint);
+            if (_layout == NativeRemix.NorthSouth && chef)
+                return (Room.Lessons["remix.flank"], hint);
+            if (_layout == NativeRemix.NorthSouth && RoomStations.Bell.IsCompleted)
+                return (Room.Lessons["remix.return"], hint);
             string goal = chef ? (_layout == NativeRemix.DoubleLoop ? Room.Lessons["remix.cut"] :
                 Room.Lessons["remix.loop"]) :
                 RoomStations.Bell.IsCompleted ? (_layout == NativeRemix.DoubleLoop ? Room.Lessons["remix.middle"] :
                     Room.Lessons["remix.other"]) :
                 Vector3.Distance(Exercises.Mice[0].CharacterController.transform.position, NativeRemix.BellPoint) < .45f
                     ? Room.Lessons.Prompt("bell.ring", PracticeHud.UseKey) :
+                _layout == NativeRemix.NorthSouth ? (_spot == 0 ? Room.Lessons["remix.west"] : Room.Lessons["remix.east"]) :
                 _layout == 3 ? (_spot == 0 ? Room.Lessons["remix.se"] : Room.Lessons["remix.ne"]) :
                 _spot == 0 ? Room.Lessons["remix.office"] : Room.Lessons["remix.shelf"];
             return (goal, hint);
@@ -72,6 +79,11 @@ internal static class RemixLab
     // 每张布局各练一次再切换铃位。
     internal static void Next()
     {
+        if (_layout == NativeRemix.NorthSouth)
+        {
+            Select(_layout, _spot ^ 1);
+            return;
+        }
         int next = (_layout + 1) % NativeRemix.Layouts;
         Select(next, next == 0 ? _spot ^ 1 : _spot);
     }
@@ -107,7 +119,7 @@ internal static class RemixLab
         {
             Exercises.PlaceChef(new Vector3(-3, 1.25f, -8.5f), Vector3.forward, 0);
             if (!rat.IsInCage() && !rat.IsHeldByChef && !rat.EnteredObject)
-                rat.TeleportTo(feet + Vector3.up * .125f, Quaternion.LookRotation(_door == NativeRemix.DoorCount ? face : face + Vector3.up * .09f));
+                PlaceRat(rat, feet, _door == NativeRemix.DoorCount ? face : face + Vector3.up * .09f, .125f);
         }
         Physics.SyncTransforms();
         GameCamera.instance.HardsetPosition();
@@ -119,9 +131,20 @@ internal static class RemixLab
         if (!rat.IsControlled || rat.IsInCage() || rat.IsHeldByChef || rat.EnteredObject)
             return;
         var face = NativeRemix.Approach;
-        var point = NativeRemix.BellPoint - face * .245f + Vector3.up * .124f;
-        rat.TeleportTo(point, Quaternion.LookRotation(face + Vector3.down * .30f));
+        PlaceRat(rat, NativeRemix.BellPoint - face * .245f, face + Vector3.down * .30f, .124f);
         GameCamera.instance.HardsetPosition();
+    }
+
+    private static void PlaceRat(RatController rat, Vector3 feet, Vector3 look, float lift)
+    {
+        if (_layout == NativeRemix.NorthSouth)
+        {
+            // 巡览不是跳跃。落在胶囊的接触层内，避免高出地面再落下引起原版起跳、落地两次镜头晃动。
+            var body = rat.CharacterController;
+            lift = body.transform.position.y - body.bounds.min.y + .003f;
+            rat.CameraBob = Vector3.zero;
+        }
+        rat.TeleportTo(feet + Vector3.up * lift, Quaternion.LookRotation(look));
     }
 
     internal static void End()

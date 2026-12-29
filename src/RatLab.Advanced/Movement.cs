@@ -27,6 +27,20 @@ internal static class Movement
     public static bool Climbing => _active == Step.Climb;
     public static bool NeedsLanding => _flight.Exhausted;
 
+#if RATLAB_PRACTICE
+    // 只有单人俯冲课会接管滑翔，普通飞鼠的原生推力和限降不变。
+    internal static bool PracticeDive { get; set; }
+    private static GliderAero _wing;
+    internal static GliderAero Wing => _wing;
+
+    internal static void ResetWing()
+    {
+        _wing = default;
+        _active = Step.None;
+        _flight = default;
+    }
+#endif
+
     // 定身跟随被命中的身体。百变鼠在这期间换招也不能提前解除。
     private static bool Rooted(RatController rat) =>
         rat.IsOwner && LocalView.TryGetActorFrame(rat, out var state) && state.Cue == Cue.Rooted &&
@@ -81,6 +95,9 @@ internal static class Movement
         }
 
         bool onWall = _owner == rat && Climbing;
+#if RATLAB_PRACTICE
+        bool gliding = PracticeDive && _owner == rat && Gliding;
+#endif
         _active = Step.None;
         if (_owner != rat)
         {
@@ -121,6 +138,18 @@ internal static class Movement
             }
             else if (!___inputJumpStart && _flight.CanClimb(energy) && Climb(rat, direction))
                 __state = (Step.Climb, energy, position.y);
+#if RATLAB_PRACTICE
+            else if (PracticeDive)
+            {
+                if (!rat.IsGroundedOrClimbing && (gliding || rat.Velocity.y < 0f) && JumpHeld() &&
+                    _flight.CanOpen(___timeSinceGrounded, energy))
+                {
+                    if (!gliding)
+                        _wing = default;
+                    __state = (Soar(rat, direction), energy, position.y);
+                }
+            }
+#endif
             else if (!rat.IsGroundedOrClimbing && rat.Velocity.y < 0f && JumpHeld() &&
                 _flight.LimitDescent(ref rat.Velocity.y, rat.Movement.Gravity, Time.fixedDeltaTime, ___timeSinceGrounded, energy))
                 __state = (Glide(rat, direction), energy, position.y);
@@ -181,14 +210,55 @@ internal static class Movement
         if (__state.Action == Step.WallJump && rat.Velocity.y > 0f)
             rat.SprintAmountVar.Value = _flight.SpendKick(__state.Energy, rat.SprintAmountVar.Value);
         // 原版在落地步内判定摔伤。只记下实际滑翔步结束时的高度，停飞后由原版累计剩余落差。
+#if RATLAB_PRACTICE
+        if (__state.Action is not (Step.Glide or Step.FastGlide))
+            return;
+        float end = rat.CharacterController.transform.position.y;
+        if (!Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y, end, ref ___startJumpY,
+            PracticeDive && end > __state.Height))
+#else
         if (__state.Action is not (Step.Glide or Step.FastGlide) ||
             !Flight.RecordGlide(rat.IsGroundedOrClimbing, rat.Velocity.y,
                 rat.CharacterController.transform.position.y, ref ___startJumpY))
+#endif
             return;
 
         _active = __state.Action;
         rat.SprintAmountVar.Value = _flight.Spend(__state.Energy, rat.SprintAmountVar.Value, Time.fixedDeltaTime);
     }
+
+#if RATLAB_PRACTICE
+    private static Step Soar(RatController rat, Vector3 direction)
+    {
+        var input = InputController.instance;
+        var move = input.GetMove();
+        var camera = GameCamera.instance.transform;
+        var look = camera.forward;
+        var velocity = rat.CharacterController.velocity;
+        // 松开方向沿惯性前进。向前追随视线，横向输入压翼，后拉只改俯仰。
+        var aim = new Vector3(velocity.x, 0, velocity.z);
+        if (move.y > .05f || aim.sqrMagnitude < .0025f)
+            aim = new Vector3(look.x, 0, look.z);
+        aim = aim.normalized;
+        if (Math.Abs(move.x) > .05f)
+            aim += new Vector3(aim.z, 0, -aim.x) * move.x;
+        // 俯看前方落点时留出平飞范围。约低头 44° 全俯冲，抬头 30° 全拉起。
+        float pitch = Mathf.Clamp((look.y - .087f) * 2.45f, 0, 1) -
+            Mathf.Clamp((-look.y - .259f) * 2.30f, 0, 1);
+        if (move.y < -.05f)
+            pitch = Math.Max(pitch, -move.y);
+        var movement = rat.Movement;
+        bool sprint = rat.IsSprinting && input.GetSprint();
+        float dt = Time.fixedDeltaTime;
+        _wing.Step(ref velocity.x, ref velocity.y, ref velocity.z, aim.x, aim.z, pitch, sprint, movement.Gravity, dt);
+        // 控制器的实际速度以米/秒计，原版 Velocity 是位移。抵消随后一次原生推力、
+        // 空气阻尼和重力，保留原版 Move、碰撞、落地和体力结算。
+        float thrust = rat.IsSprinting ? movement.SprintAcceleration : movement.AirAcceleration;
+        rat.Velocity = new Vector3(velocity.x / movement.AirDrag - direction.x * thrust,
+            velocity.y + movement.Gravity, velocity.z / movement.AirDrag - direction.z * thrust) * dt;
+        return sprint ? Step.FastGlide : Step.Glide;
+    }
+#endif
 
     private static Step Glide(RatController rat, Vector3 direction)
     {

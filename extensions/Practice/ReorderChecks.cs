@@ -1,0 +1,581 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using Koenigz.PerfectCulling;
+using RatLab.Advanced;
+using RatLab.API;
+using RatLab.Rooms;
+using UnityEngine;
+
+namespace RatLab.Practice;
+
+internal static class ReorderChecks
+{
+    // Unity 不会把子协程异常传回父协程。保留首个异常，并给隔离运行器明确的失败退出码。
+    internal static IEnumerator Run()
+    {
+        var stack = new Stack<IEnumerator>();
+        stack.Push(RoomChecks.CheckReorder());
+        while (stack.Count != 0)
+        {
+            var current = stack.Peek();
+            try
+            {
+                if (!current.MoveNext())
+                {
+                    stack.Pop();
+                    continue;
+                }
+            }
+            catch (System.Exception e)
+            {
+                Room.Trace("CHECK FAIL reorder exception " + e);
+                Room.Trace("REORDER CHECKS COMPLETE failures=1");
+                Application.Quit(1);
+                yield break;
+            }
+            if (current.Current is IEnumerator nested)
+                stack.Push(nested);
+            else
+                yield return current.Current;
+        }
+    }
+}
+
+internal static partial class RoomChecks
+{
+    internal static IEnumerator CheckReorder()
+    {
+        yield return new WaitForSecondsRealtime(.85f);
+        var game = GameManager.instance;
+        var net = game.NetworkManagerReal;
+        FMODUnity.RuntimeManager.CoreSystem.getOutput(out var output);
+        FMODUnity.RuntimeManager.GetBus("bus:/").getMute(out bool mute);
+        Check("reorder isolated muted host", Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-reorder") &&
+            Room.Silent && Isolation.LocalProfile && !Harmony.HasAnyPatches("ratlab.api") &&
+            net.IsHost && net.NetworkConfig.NetworkTransport is LocalOnly && net.ConnectedClientsIds.Count == 1 &&
+            mute && output == FMOD.OUTPUTTYPE.NOSOUND && GameSettings.Current.MasterVolume == 0 &&
+            (Room.HasArg("-noaudio") || AudioListener.pause || AudioListener.volume == 0));
+        Check("reorder native Restaurant and five live bodies", Round.Active && game.InTestModeVar.Value &&
+            game.CurrentLevel.Id == LevelId.Restaurant && NativeReorder.Active && !NativeRemix.Root &&
+            !RoomsGeometry.Root && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1 &&
+            Exercises.Mice[0].IsControlled && Exercises.Chef.IsSpawned && game.RatCage.IsSpawned);
+        var old = DrillInput.Move;
+        try
+        {
+            DrillInput.Move = Vector2.zero;
+            if (_failed == 0)
+                yield return ReorderScene();
+        }
+        finally
+        {
+            DrillInput.Move = old;
+        }
+        Room.Trace($"REORDER CHECKS COMPLETE failures={_failed}");
+        Application.Quit(_failed == 0 ? 0 : 1);
+    }
+
+    private static IEnumerator ReorderScene()
+    {
+        var game = GameManager.instance;
+        var rat = Exercises.Mice[0];
+        var chef = Exercises.Chef;
+        int layout = NativeReorder.Layout;
+        bool back = layout is 1 or 3;
+        var goals = LayoutGoals().Select(g => (GameGoal)g).ToArray();
+        var available = game.GetPickableGoals();
+        int count = game.GoalCountVar.Value;
+        bool AtMostOne(params GameGoal[] group) => goals.Intersect(group).Count() <= 1;
+        Room.Trace($"Reorder layout={layout} cage={game.RatCage.LocationVar.Value} " +
+            $"at={game.RatCage.transform.position:F3} required={count} goals={string.Join(",", goals)} " +
+            $"rat={rat.CharacterController.bounds.center:F3} chef={chef.CharacterController.bounds.center:F3}");
+        Check("reorder native draw and first two reveals", layout is >= 1 and <= 3 &&
+            count == game.RestaurantRatingVar.Value && goals.Length == count + 1 &&
+            goals.Distinct().Count() == goals.Length && goals.All(available.Contains) &&
+            game.GetCurrentGoals().SequenceEqual(goals.Take(2)) &&
+            AtMostOne(GameGoal.ClogToiletMale, GameGoal.ClogToiletFemale, GameGoal.OverflowSinkToilet) &&
+            AtMostOne(GameGoal.OverflowSinkToilet, GameGoal.OverflowSinkKitchen) &&
+            AtMostOne(GameGoal.PlayTape, GameGoal.SleepingPill) &&
+            (game.RatCage.LocationVar.Value != Location.MainRestaurant || AtMostOne(GameGoal.PrankCall, GameGoal.TriggerAlarm)) &&
+            (game.RatCage.LocationVar.Value != Location.Kitchen ||
+                AtMostOne(GameGoal.SleepingPill, GameGoal.GasLeak, GameGoal.OverflowSinkKitchen)));
+        var computer = Object.FindAnyObjectByType<Computer>();
+        var desk = GameObject.Find("computerTable");
+        var shelf = GameObject.Find("stellingkast (2)");
+        var table = GameObject.Find("BigTable");
+        var small = GameObject.Find("ReadyTable (6)");
+        var box = Object.FindAnyObjectByType<ElectricalBox>();
+        Check("reorder original office and store fixtures present", computer && computer.IsSpawned && desk &&
+            shelf && table && small && box && box.IsSpawned && computer.GetComponentsInChildren<NumpadInteractable>().Length == 10 &&
+            box.GetComponentsInChildren<CutCableInteractable>().Length == 4);
+        if (!computer || !desk || !shelf || !box || !table || !small)
+            yield break;
+        ulong computerId = computer.NetworkObjectId, boxId = box.NetworkObjectId;
+        var shell = computer.transform.Find("computer_new").GetComponent<MeshRenderer>();
+        var furnishings = desk.GetComponentsInChildren<MeshRenderer>()
+            .Concat(shelf.GetComponentsInChildren<MeshRenderer>()).Append(shell).ToArray();
+        var baked = Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None)
+            .SelectMany(area => area.bakeGroups)
+            .SelectMany(g => g.renderers.Where(furnishings.Contains).Select(mesh => (Group: g, Mesh: mesh))).ToArray();
+        void Fixtures(string phase, int variant)
+        {
+            bool moved = variant is 1 or 3;
+            bool front = variant is 2 or 3;
+            void Position(Transform t, Vector3 home, Vector3? dining = null)
+            {
+                var expected = dining.HasValue ? (front ? dining.Value : home) :
+                    moved ? new Vector3(-12 - home.x, home.y, -20 - home.z) : home;
+                Room.Trace($"Reorder {phase} {t.name} position={t.position:F3} expected={expected:F3}");
+                Check($"reorder {phase} {t.name}", Vector3.Distance(t.position, expected) < .02f);
+            }
+            Position(computer.transform, new Vector3(-6.785f, 1.104f, .85f));
+            Position(desk.transform, new Vector3(-6.964f, 1.086f, .668f));
+            Position(shelf.transform, new Vector3(-1.77f, .353f, -20.224f));
+            Position(box.transform, new Vector3(-4.949f, 1.747f, -14.099f));
+            Position(table.transform, new Vector3(13.264f, .629f, -5.97f), new Vector3(14.811f, .629f, -7.866f));
+            Position(small.transform, new Vector3(7.805f, 1.13f, 7.4f), new Vector3(10.52f, 1.13f, 5.625f));
+            Check($"reorder {phase} single west pipe", Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None)
+                .Count(c => c.name == "RatLab · West pipe") == (moved ? 1 : 0));
+            int linked = baked.Count(entry => entry.Group.ContainsRuntimeRenderer(entry.Mesh));
+            Room.Trace($"Reorder {phase} original culling={linked}/{baked.Length} " +
+                $"forcedOff={furnishings.Count(m => m.forceRenderingOff)}");
+            Check($"reorder {phase} office and shelves follow current room visibility", baked.Length > 0 &&
+                (moved ? linked == 0 && furnishings.All(m => m.enabled && !m.forceRenderingOff) : linked == baked.Length));
+            Check($"reorder {phase} original network objects and goals", computer.IsSpawned && box.IsSpawned &&
+                computer.NetworkObjectId == computerId && box.NetworkObjectId == boxId &&
+                LayoutGoals().Select(g => (GameGoal)g).SequenceEqual(goals));
+        }
+        Fixtures("active", layout);
+        foreach (var item in new[] { desk.transform, shell.transform, shelf.transform })
+            foreach (var mesh in item.GetComponentsInChildren<MeshRenderer>(true))
+                if (item != shell.transform || mesh == shell)
+                    ReorderMesh("initial", item, mesh);
+        Check("reorder requested theme", (!Room.HasArg("-ratlab-regular") || game.LevelThemeVar.Value == LevelTheme.Regular) &&
+            (!Room.HasArg("-ratlab-holidays") || game.LevelThemeVar.Value == LevelTheme.Holidays));
+        yield return ReorderView("spawn-rat", rat);
+        ReorderLab.SwitchSide();
+        yield return ReorderView("spawn-chef", chef);
+        Vector3 P(float x, float z) => new(x, 0, z);
+        var west = new[] { P(-5.05f, -3.95f), P(-8.35f, -3.95f), P(-8.35f, .65f) };
+        var south = new[] { P(-1, -11.65f), P(-1, -16.10f), P(-3.60f, -16.10f), P(-3.60f, -18.30f) };
+        var dining = new[] { P(12.37f, 7), P(12.37f, 3.46f), P(9.86f, 3.46f), P(9.86f, 2.35f), P(9.6f, 2.35f), P(9.6f, .04f),
+            P(8.87f, .04f), P(8.87f, -.65f), P(8.17f, -.65f), P(8.17f, -8.9f), P(9, -8.9f), P(9, -10.1f) };
+        if (back)
+        {
+            yield return ReorderWalk("west-chef", chef, west, shelf.transform, true);
+            yield return ReorderWalk("south-chef", chef, south, desk.transform);
+        }
+        if (layout is 2 or 3)
+            yield return ReorderWalk("dining-chef", chef, dining, table.transform);
+        yield return ReorderGrab();
+        ReorderLab.SwitchSide();
+        yield return ReorderView("return-rat", rat);
+        ReorderPosition(chef, P(-3, -8.5f), Vector3.forward);
+        if (back)
+        {
+            yield return ReorderWalk("west-rat", rat, west, shelf.transform);
+            yield return ReorderWalk("south-rat", rat, south, desk.transform);
+        }
+        if (layout is 2 or 3)
+            yield return ReorderWalk("dining-rat", rat, dining, table.transform);
+        if (layout == 2)
+        {
+            var gap = new[] { P(6.30f, 1.66f), P(7.26f, 1.66f), P(7.26f, -2.4f), P(8.17f, -2.4f) };
+            yield return ReorderWalk("dining-gap", rat, gap, null);
+        }
+        yield return ReorderComputer(rat, computer);
+        ReorderPosition(rat, south[0], Vector3.back);
+        yield return ReorderStations(back);
+        NativeReorder.Reset();
+        NativeReorder.Reset();
+        yield return Delay(.35f);
+        Check("reorder inactive after two resets", !NativeReorder.Active && Restaurant.Layout == 0);
+        Fixtures("restored", 0);
+        foreach (int variant in new[] { layout % 3 + 1, layout })
+        {
+            NativeReorder.Begin(variant);
+            NativeReorder.Place();
+            NativeReorder.Place();
+            yield return Delay(.32f);
+            Check($"reorder activate {variant} twice", NativeReorder.Active && NativeReorder.Layout == variant);
+            Fixtures("switch-" + variant, variant);
+            NativeReorder.Reset();
+            yield return Delay(.25f);
+        }
+        Fixtures("final", 0);
+        Check("reorder remains in the same restaurant with rat control", Round.Active &&
+            !NativeReorder.Active && game.GetControlledPlayerController() == rat && rat.CanControlCharacter() &&
+            !chef.IsControlled && !chef.HeldRat && !rat.IsHeldByChef && game.GoalCountVar.Value == count);
+    }
+
+    private static IEnumerator ReorderStations(bool back)
+    {
+        var ritual = Object.FindAnyObjectByType<Pentagram>();
+        var phone = Object.FindAnyObjectByType<PhoneInteractable>();
+        var safe = Object.FindAnyObjectByType<SafeInteractable>();
+        var tv = Object.FindAnyObjectByType<PlayTapeInteractable>();
+        var box = Object.FindAnyObjectByType<ElectricalBox>();
+        var home = new[] { ritual.transform, phone.transform, safe.transform, tv.transform, box.transform }
+            .ToDictionary(t => t, t => new Pose(t.position, t.rotation));
+        // 本局笼在仓库时，沿用现行抽签禁用三号法阵。保留原生目标列表。
+        bool store = GameManager.instance.RatCage.LocationVar.Value == Location.StorageRoom;
+        int plan = Seating.Compose(store ? 2 : 3, 4);
+        Restaurant.Apply(plan);
+        yield return Delay(.25f);
+        var position = store ? new Vector3(-1.5f, .003f, -10.5f) :
+            back ? new Vector3(-8.5f, .003f, -.6f) : new Vector3(-3.5f, .003f, -19.4f);
+        var cabinet = back ? new Vector3(-3.96f, .8415f, -13.49f) : new Vector3(-10.84f, .8415f, -6.51f);
+        Check("reorder legal ritual and phone on the actual cabinet", Restaurant.Layout == plan &&
+            Near(ritual.transform.position, position) && phone.GetComponentsInChildren<PhoneButtonInteractable>()
+                .Count(c => Vector3.Distance(c.transform.position, cabinet) < .52f) >= 10);
+        if (NativeReorder.Layout is 2 or 3)
+        {
+            int blocked = Seating.Compose(2, 97);
+            Restaurant.Apply(blocked);
+            Check("reorder rejects the original east-end bottle on a rotated table",
+                Seating.Site(blocked, 12) == 38 && Restaurant.Layout == 0);
+        }
+        plan = Seating.Compose(2, 81);
+        Restaurant.Apply(plan);
+        Restaurant.Apply(plan);
+        yield return Delay(.25f);
+        var target = back ? new Vector3(-2.41f, .164f, -13.645f) : new Vector3(-12.39f, .164f, -6.355f);
+        Room.Trace($"Reorder plan={Restaurant.Layout} safe={safe.transform.position:F3} tv={tv.transform.position:F3} " +
+            $"box={box.transform.position:F3} altar={ritual.transform.position:F3}");
+        Check("reorder relocated TV, safe and wiring coexist", Restaurant.Layout == plan &&
+            Near(safe.transform.position, target) && Near(tv.transform.position, new Vector3(10.43f, .611f, -9.896f)) &&
+            Near(box.transform.position, new Vector3(-4.16f, 2.652f, 7.949f)) &&
+            Near(ritual.transform.position, new Vector3(-1.5f, .003f, -10.5f)));
+        Restaurant.Apply(0);
+        yield return Delay(.2f);
+        Check("reorder task reset returns to this restaurant", Restaurant.Layout == 0 && home.All(pair =>
+            Near(pair.Key.position, pair.Value.position) && Quaternion.Angle(pair.Key.rotation, pair.Value.rotation) < .1f));
+        // 故意留一组增强点位给房型回收，下一步核对先还原机关再还原房间的次序。
+        Restaurant.Apply(plan);
+        Check("reorder station binding restored before room reset", Restaurant.Layout == plan);
+    }
+
+    // 只在独立检查中送一次按下和松开。准星、可交互清单、判定和 RPC 全部走原版。
+    [HarmonyPatch]
+    private static class ReorderInput
+    {
+        internal static InteractionKey? Down, Up;
+
+        [HarmonyPrepare]
+        private static bool Prepare() => Room.HasArg("-ratlab-verify") && Room.HasArg("-ratlab-reorder");
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionStartTriggered))]
+        private static void Press(InteractionKey key, ref bool __result) => __result |= Down == key;
+
+        [HarmonyPostfix, HarmonyPatch(typeof(InputController), nameof(InputController.GetInteractionEndTriggered))]
+        private static void Release(InteractionKey key, ref bool __result) => __result |= Up == key;
+    }
+
+    private static IEnumerator ReorderPress(PlayerController actor, Interactable control, string name)
+    {
+        bool offered = control && control.CanBeInteractedBy(actor) && actor.PossibleInteractables.Contains(control);
+        bool hinted = offered && GameCanvas.instance.GetScreen<GameScreen>().InteractElements.Any(row => row &&
+            row.isActiveAndEnabled && row.Enable && row.InteractText.text == control.GetText(actor) &&
+            row.ControlText.text == InputController.instance.GetActionDisplayString(control.InteractionKey));
+        Room.Trace($"Reorder {name} eye={actor.GetCameraPosition():F3} selected={offered} hint={hinted} " +
+            $"native={string.Join(",", actor.PossibleInteractables.Select(x => x.GetType().Name))}");
+        Check($"reorder {name} native selection with prompt", actor.CanControlCharacter() && offered && hinted);
+        if (!offered)
+            yield break;
+        try
+        {
+            ReorderInput.Down = control.InteractionKey;
+            yield return null;
+            ReorderInput.Down = null;
+            ReorderInput.Up = control.InteractionKey;
+            yield return null;
+        }
+        finally { ReorderInput.Down = ReorderInput.Up = null; }
+        yield return Delay(.55f);
+    }
+
+    private static void ReorderPosition(PlayerController actor, Vector3 start, Vector3 direction)
+    {
+        var body = actor.CharacterController;
+        if (actor is RatController rat)
+            rat.TeleportTo(start + Vector3.up * .125f, Quaternion.LookRotation(direction));
+        else
+            Exercises.PlaceChef(start + Vector3.up * (body.height * .5f - body.center.y + .04f), direction, 8f);
+        Physics.SyncTransforms();
+    }
+
+    // 每段只在起点定位，往返都只给移动输入和朝向。取实际碰撞体排除爬墙、掉落、传送穿门。
+    private static IEnumerator ReorderWalk(string id, PlayerController actor, Vector3[] path, Transform focus, bool open = false)
+    {
+        var chef = actor as ChefController;
+        var rat = actor as RatController;
+        var body = actor.CharacterController;
+        bool Free() => actor.IsControlled && actor.CanControlCharacter() && !actor.IsStuck &&
+            !actor.HeldObject && (chef ? !chef.HeldRat :
+                rat.InFirstPerson() && !rat.IsStunnedOrDead() && !rat.IsHeldByChef && !rat.GetCurrentTeleport());
+        bool At(Vector3 p) => Free() && body.isGrounded && Mathf.Abs(body.bounds.min.y) < .12f &&
+            LayoutDrills.Flat(body.bounds.center - p).magnitude < .15f;
+        ReorderPosition(actor, path[0], path[1] - path[0]);
+        yield return Delay(.42f);
+        if (!At(path[0]))
+        {
+            Check($"reorder {id} grounded start at {path[0]:F3}, got {body.bounds.center:F3}", false);
+            ExplainAnnexStop(id, actor, path[1]);
+            yield break;
+        }
+        if (open)
+        {
+            var door = Object.FindObjectsByType<BigRotatingDoorInteractable>(FindObjectsSortMode.None)
+                .FirstOrDefault(d => Vector3.Distance(d.transform.position, new Vector3(-5.983f, 1.45f, -4.6f)) < .12f);
+            if (door && !door.IsFullyOpen)
+                yield return ReorderPress(chef, door, id + "-door");
+            Check("reorder west door swings fully open", door && door.IsFullyOpen);
+        }
+        var tick = new WaitForFixedUpdate();
+        float min = body.bounds.min.y, max = min, peak = 0, distance = 0;
+        int longestAir = 0, air = 0;
+        var previous = body.bounds.center;
+        for (int leg = 1; leg < 2 * path.Length - 1; leg++)
+        {
+            var target = path[leg < path.Length ? leg : 2 * (path.Length - 1) - leg];
+            var delta = LayoutDrills.Flat(target - previous);
+            if (chef)
+                body.transform.rotation = Quaternion.LookRotation(delta);
+            else
+                rat.FirstPersonCameraPosition.rotation = Quaternion.LookRotation(delta + Vector3.up * (.08f * delta.magnitude));
+            yield return null;
+            float drag = chef ? chef.Drag : rat.Movement.Drag;
+            int limit = Mathf.CeilToInt(delta.magnitude / (chef ? .035f : .016f)) + 80;
+            int stalled = 0, steps = 0;
+            float best = float.MaxValue;
+            bool arrived = false;
+            try
+            {
+                for (; steps < limit; steps++)
+                {
+                    var current = body.bounds.center;
+                    distance += LayoutDrills.Flat(current - previous).magnitude;
+                    peak = Mathf.Max(peak, Vector3.Distance(current, previous));
+                    previous = current;
+                    min = Mathf.Min(min, body.bounds.min.y);
+                    max = Mathf.Max(max, body.bounds.min.y);
+                    air = body.isGrounded ? 0 : air + 1;
+                    longestAir = Mathf.Max(longestAir, air);
+                    if (!Free() || min < -.06f || max > .18f || peak > .17f || air > 9)
+                        break;
+                    delta = LayoutDrills.Flat(target - current);
+                    var speed = LayoutDrills.Flat(chef ? chef.Velocity : rat.Velocity);
+                    if (delta.magnitude < .075f && speed.magnitude < .009f)
+                    {
+                        arrived = true;
+                        break;
+                    }
+                    if (delta.magnitude + .003f < best)
+                    {
+                        best = delta.magnitude;
+                        stalled = 0;
+                    }
+                    else if (++stalled > 42)
+                        break;
+                    var basis = chef ? body.transform : GameCamera.instance.transform;
+                    var move = delta - speed * (drag / Mathf.Max(.01f, 1 - drag));
+                    var heading = move.normalized;
+                    DrillInput.Move = move.magnitude < .03f ? Vector2.zero :
+                        new Vector2(Vector3.Dot(heading, LayoutDrills.Flat(basis.right).normalized),
+                            Vector3.Dot(heading, LayoutDrills.Flat(basis.forward).normalized));
+                    yield return tick;
+                }
+            }
+            finally { DrillInput.Move = Vector2.zero; }
+            yield return Delay(.14f);
+            bool ok = arrived && At(target);
+            Room.Trace($"Reorder {id} leg={leg} steps={steps} target={target:F3} actual={body.bounds.center:F3} " +
+                $"feet={min:F3}..{max:F3} peak={peak:F3} longestAir={longestAir} distance={distance:F2}");
+            Check($"reorder {id} walk leg {leg}", ok);
+            if (!ok)
+            {
+                ExplainAnnexStop(id, actor, target);
+                yield break;
+            }
+            if (leg == path.Length - 1 && focus)
+            {
+                if (chef)
+                    Exercises.AimAtPrint(focus.position);
+                else
+                    rat.FirstPersonCameraPosition.LookAt(focus.position);
+                yield return ReorderView(id, actor);
+                ReorderVisible(id, focus);
+            }
+        }
+    }
+
+    private static void ReorderMesh(string id, Transform focus, MeshRenderer m)
+    {
+        var groups = Object.FindObjectsByType<PerfectCullingBakingBehaviour>(FindObjectsSortMode.None)
+            .SelectMany(area => area.bakeGroups).Where(group => group.renderers.Contains(m)).ToArray();
+        Room.Trace($"Render {id} {focus.name}/{m.name} active={m.gameObject.activeInHierarchy} " +
+            $"enabled={m.enabled} hidden={m.forceRenderingOff} seen={m.isVisible} batch={m.isPartOfStaticBatch} " +
+            $"static={m.gameObject.isStatic} staticShadow={m.staticShadowCaster} shadow={m.shadowCastingMode} " +
+            $"mesh={m.GetComponent<MeshFilter>()?.sharedMesh?.name} layer={m.gameObject.layer} " +
+            $"groups={groups.Count(g => g.ContainsRuntimeRenderer(m))}/{groups.Length} " +
+            $"pos={m.transform.position:F2} center={m.bounds.center:F2} size={m.bounds.size:F2}");
+    }
+
+    // 键盘和桌面是不同的渲染器。单查坐标、碰撞或整帧亮度会漏报“按键浮在空中”。
+    // 同帧取两次原图估算后处理噪点，再临时隐藏目标家具，测实际受影响的像素。
+    private static void ReorderVisible(string id, Transform focus)
+    {
+        var planes = GeometryUtility.CalculateFrustumPlanes(GameCamera.instance.Cam);
+        var meshes = focus.GetComponentsInChildren<MeshRenderer>(true);
+        var drawn = meshes.Where(m => m.enabled && !m.forceRenderingOff && m.gameObject.activeInHierarchy &&
+            GeometryUtility.TestPlanesAABB(planes, m.bounds)).ToArray();
+        foreach (var m in meshes.Take(4))
+            ReorderMesh(id, focus, m);
+        Color32[] Frame() => Snapshot(null, true, 640, 360);
+        var baseline = Frame();
+        var normal = Frame();
+        Color32[] hidden;
+        try
+        {
+            foreach (var mesh in drawn)
+                mesh.forceRenderingOff = true;
+            hidden = Frame();
+        }
+        finally
+        {
+            foreach (var mesh in drawn)
+                mesh.forceRenderingOff = false;
+        }
+        static int Difference(Color32 a, Color32 b) =>
+            Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b);
+        int pixels = 0, noise = 0;
+        for (int i = 0; i < normal.Length; i++)
+        {
+            int shift = Difference(baseline[i], normal[i]);
+            if (shift > 40)
+                noise++;
+            if (Difference(normal[i], hidden[i]) > 40 + 3 * shift)
+                pixels++;
+        }
+        Room.Trace($"Render {id} {focus.name} meshes={drawn.Length}/{meshes.Length} pixels={pixels} noise={noise}");
+        bool visible = drawn.Length > 0 && pixels > noise + 80;
+        Check($"reorder {id} {focus.name} actually rendered", visible);
+        if (visible || !Room.HasArg("-ratlab-preview"))
+            return;
+        // 额外图仅用于定位，不能抵消第一张的失败。
+        var camera = GameCamera.instance.Cam;
+        bool previous = camera.useOcclusionCulling;
+        try
+        {
+            camera.useOcclusionCulling = false;
+            Snapshot($"reorder-{NativeReorder.Layout}-{id}-no-occlusion");
+        }
+        finally { camera.useOcclusionCulling = previous; }
+    }
+
+    private static IEnumerator ReorderGrab()
+    {
+        var chef = Exercises.Chef;
+        var rat = Exercises.Mice[0];
+        var grip = rat.GetComponentInChildren<RatPickupInteractable>();
+        var start = new Vector3(-1, 0, -12.35f);
+        ReorderPosition(chef, start, Vector3.back);
+        ReorderPosition(rat, start + Vector3.back * .94f, Vector3.forward);
+        yield return Delay(.35f);
+        Exercises.AimAtPrint(rat.CharacterController.bounds.center);
+        yield return Delay(.3f);
+        yield return ReorderPress(chef, grip, "grab");
+        bool held = chef.HeldRat == rat && rat.IsHeldByChef && !rat.IsInCage();
+        Check("reorder chef holds the same live rat", held);
+        if (!held)
+            yield break;
+        ReorderLab.SwitchSide();
+        yield return Delay(.65f);
+        var camera = GameCamera.instance;
+        var offset = rat.AllVisuals.position - camera.Cam.transform.position;
+        Check("reorder captive switches to native third person", rat.IsControlled && !chef.IsControlled &&
+            chef.HeldRat == rat && !rat.InFirstPerson() && !rat.InFirstPersonVar.Value &&
+            Mathf.Abs(camera.Cam.fieldOfView - camera.RatFov) < .1f && offset.magnitude > .08f &&
+            Vector3.Angle(camera.Cam.transform.forward, offset) < 3f && camera.Cam.cullingMask != 0);
+        Check("reorder captive lit frame", AnnexPicture($"reorder-{NativeReorder.Layout}-held"));
+        ReorderLab.SwitchSide();
+        yield return Delay(.4f);
+        yield return ReorderPress(chef, grip, "drop");
+        Check("reorder native release clears both hands", !rat.IsHeldByChef && !chef.HeldRat);
+    }
+
+    private static IEnumerator ReorderComputer(RatController rat, Computer computer)
+    {
+        var keys = computer.GetComponentsInChildren<NumpadInteractable>();
+        var point = computer.transform.position;
+        foreach (var side in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back })
+        {
+            var key = keys[0];
+            var center = key.GetComponentInChildren<Collider>().bounds.center;
+            var feet = center + side * .17f;
+            feet.y = point.y;
+            ReorderPosition(rat, feet, -side);
+            yield return Delay(.22f);
+            rat.FirstPersonCameraPosition.LookAt(center);
+            yield return Delay(.14f);
+            var selected = keys.FirstOrDefault(k => LayoutDrills.Selected(rat, k));
+            Room.Trace($"Reorder desk at={rat.CharacterController.bounds.center:F3} target={center:F3} " +
+                $"grounded={rat.CharacterController.isGrounded} key={selected?.name}");
+            if (!selected || !rat.CharacterController.isGrounded)
+                continue;
+            var game = GameManager.instance;
+            bool revealed = game.GetCurrentGoals().Contains(GameGoal.HackComputer);
+            TestingLayouts = true;
+            try
+            {
+                // 沿用本局真实抽签，短暂关闭练习房全任务开放，核对未揭晓的电脑不能被准星选中。
+                game.InTestModeVar.Value = false;
+                yield return Delay(.14f);
+                Check($"reorder native keyboard available only when revealed ({revealed})",
+                    selected.CanBeInteractedBy(rat) == revealed && rat.PossibleInteractables.Contains(selected) == revealed &&
+                    !computer.IsBeingHackedVar.Value);
+            }
+            finally
+            {
+                game.InTestModeVar.Value = true;
+                TestingLayouts = false;
+            }
+            yield return Delay(.14f);
+            Check("reorder keyboard selected from the desk", !computer.IsBeingHackedVar.Value &&
+                GameManager.instance.GoalIsActive(GameGoal.HackComputer) && rat.InFirstPerson() &&
+                Mathf.Abs(rat.CharacterController.bounds.min.y - point.y) < .1f);
+            yield return ReorderView("desk", rat);
+            yield return ReorderPress(rat, selected, "computer");
+            Check("reorder first native press wakes the computer", computer.IsBeingHackedVar.Value &&
+                computer.CurrentInputVar.Value.Length == 0 && computer.CurrentPuzzleIndexVar.Value == 0);
+            yield break;
+        }
+        Check("reorder keyboard within native first-person reach", false);
+    }
+
+    private static IEnumerator ReorderView(string label, PlayerController actor)
+    {
+        yield return Delay(.52f);
+        var camera = GameCamera.instance;
+        if (camera.HasThunderLight || camera.ThunderT > 0)
+        {
+            float until = Time.unscaledTime + Mathf.Max(1, camera.TotalThunderDuration + .25f);
+            while ((camera.HasThunderLight || camera.ThunderT > 0) && Time.unscaledTime < until)
+                yield return null;
+            yield return Delay(.18f);
+        }
+        var rat = actor as RatController;
+        var eye = rat ? rat.FirstPersonCameraPosition : Exercises.Chef.CameraPositionTransform;
+        var view = camera.Cam.transform;
+        float gap = Vector3.Distance(view.position, eye.position);
+        float angle = Vector3.Angle(view.forward, eye.forward);
+        string tag = $"reorder-{NativeReorder.Layout}-{label}";
+        Room.Trace($"{tag} body={actor.CharacterController.bounds.center:F3} camera={view.position:F3} " +
+            $"eyeGap={gap:F3} angle={angle:F2} fov={camera.Cam.fieldOfView:F2} mask={camera.Cam.cullingMask:X8}");
+        Check(tag + " first person", actor.IsControlled && actor.CanControlCharacter() &&
+            GameManager.instance.GetControlledPlayerController() == actor && !camera.InFreeModeOrEndOfGame &&
+            (!rat || rat.InFirstPerson()) && gap < .15f && angle < 2 && camera.Cam.cullingMask != 0);
+        Check(tag + " lit frame", AnnexPicture(tag));
+    }
+}

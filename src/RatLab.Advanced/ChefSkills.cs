@@ -4,7 +4,7 @@ using RatLab.API;
 namespace RatLab.Advanced;
 
 /// <summary>单厨主技能的入口与冷却。流派各自决定何时命中、向谁反馈。</summary>
-internal static class ChefSkills
+internal static partial class ChefSkills
 {
     private static ChefCooldown _cooldown;
     private static byte _carryBoost;

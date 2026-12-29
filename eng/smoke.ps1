@@ -1,5 +1,6 @@
 #Requires -Version 7.0
 # Windows-only. Exercise the real HarmonyX with synthetic game objects in isolated CLR processes.
+param([switch]$PracticeFlight)
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'The Harmony smoke test requires Windows and .NET Framework 4.8.' }
 $root = Split-Path $PSScriptRoot
@@ -14,6 +15,7 @@ foreach ($library in '0Harmony','MonoMod.Utils','MonoMod.RuntimeDetour','Mono.Ce
 }
 $flags = @('/noconfig','/nologo','/langversion:10','/nostdlib','/codepage:65001','/warnaserror+',
     "/r:$framework\mscorlib.dll", "/r:$framework\System.dll", "/r:$framework\System.Core.dll", '/r:0Harmony.dll')
+if ($PracticeFlight) { $flags += '/define:RATLAB_PRACTICE' }
 function Compile-Fixture {
     & dotnet $compiler @flags @args
     if ($LASTEXITCODE -ne 0) { throw "Compilation failed: $args" }
@@ -37,6 +39,7 @@ try {
             Select-Object -ExpandProperty FullName)
         if ($mod -eq 'Config') { $paths += "$fixture/NativePanel.cs" }
         if ($mod -eq 'Advanced') { $paths += "$fixture/NativeHud.cs","$fixture/SceneEffects.cs" }
+        if ($mod -eq 'Advanced' -and $PracticeFlight) { $paths += "$root/extensions/Practice/GliderAero.cs" }
         # Match the per-assembly manifest names from Directory.Build.props.
         $resources = @(Get-ChildItem -LiteralPath "$root/src/RatLab.$mod/Text" -File -Filter '*.tsv' |
             ForEach-Object { "/resource:$($_.FullName),RatLab.$($_.Name)" })

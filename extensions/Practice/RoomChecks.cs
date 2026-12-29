@@ -20,13 +20,18 @@ internal static partial class RoomChecks
         game.InTestModeVar.Value = false;
         Plugin.GoalLockSeconds = lockSeconds;
         game.GoalCountVar.Value = game.RestaurantRatingVar.Value = 3;
+        if (!Room.LegacyChecks && Room.Lesson != TaskLesson.None)
+        {
+            PracticeLessons.RefreshGoals();
+            return;
+        }
         game.ChosenGoals.Clear();
         foreach (var goal in new[] { first, second, third, GameGoal.PrankCall })
             game.ChosenGoals.Add((int)goal);
         game.LevelStartClientRpc();
     }
 
-    private static Color32[] Snapshot(string name, bool measure = false)
+    private static Color32[] Snapshot(string name, bool measure = false, int width = 1600, int height = 900)
     {
         if (!measure && !Room.HasArg("-ratlab-preview"))
             return null;
@@ -38,8 +43,8 @@ internal static partial class RoomChecks
         var distance = ui.planeDistance;
         int layers = cam.cullingMask;
         var saved = RenderTexture.active;
-        var target = RenderTexture.GetTemporary(1600, 900, 24);
-        var tex = new Texture2D(1600, 900, TextureFormat.RGBA32, false);
+        var target = RenderTexture.GetTemporary(width, height, 24);
+        var tex = new Texture2D(width, height, TextureFormat.RGBA32, false);
         try
         {
             ui.renderMode = RenderMode.ScreenSpaceCamera;
@@ -47,7 +52,8 @@ internal static partial class RoomChecks
             // 第三人称视野较窄。过近的离屏画布会把距离场字体画成矩形。
             ui.planeDistance = Mathf.Max(cam.fieldOfView < 65f ? .34f : .06f, cam.nearClipPlane + .04f);
             cam.cullingMask |= 1 << 5;
-            GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
+            if (Room.LegacyChecks)
+                GameCanvas.instance.GetScreen<GameScreen>().TodoText.gameObject.SetActive(false);
             Canvas.ForceUpdateCanvases();
             UnityEngine.Rendering.RenderPipeline.SubmitRenderRequest(cam,
                 new UnityEngine.Rendering.RenderPipeline.StandardRequest { destination = target });
@@ -302,7 +308,7 @@ internal static partial class RoomChecks
         var game = GameManager.instance;
         var body = rat.AllVisuals;
         var step = new WaitForFixedUpdate();
-        PlaceDecoyTrial(rat);
+        Exercises.PlaceDecoyTrial(rat);
         yield return Delay(.55f);
         // 同地、静止起步，对比施法前后第一个冲刺物理步，排除后续摩擦与限速影响。
         rat.IsSprinting = true;
@@ -388,7 +394,7 @@ internal static partial class RoomChecks
         Snapshot("cooldown");
         yield return Delay(.15f);
         Room.Select(Course.Sprint);
-        PlaceDecoyTrial(rat);
+        Exercises.PlaceDecoyTrial(rat);
         yield return Delay(.5f);
         rat.TauntServerRpc();
         yield return Delay(.07f);
@@ -621,14 +627,62 @@ internal static partial class RoomChecks
             TrickLesson.Mode == TrickMode.Original && !MirrorSwapLesson.Active && !DecoyBurst.Active);
     }
 
+    // 在同一次练习中切换原版语言，读取实际画布，避免只验证 TSV 而漏掉未刷新的旧提示。
+    private static IEnumerator CheckTrialLanguage(ChefTrial trial)
+    {
+        bool dive = Room.Dive;
+        string name = dive ? "Dive" : trial.ToString();
+        string language = TextTable.Language;
+        string preference = GameSettings.Current.LanguageName;
+        int round = Round.Id;
+        var screen = GameCanvas.instance.GetScreen<GameScreen>();
+        string Read(string path)
+        {
+            var line = screen.transform.Find("Room practice/" + path);
+            if (line && line.gameObject.activeInHierarchy && line.TryGetComponent<TMPro.TextMeshProUGUI>(out var label))
+                return label.text;
+            return "";
+        }
+
+        string prior = null;
+        try
+        {
+            foreach (var target in new[] { "English", "Chinese (Simplified)" })
+            {
+                if (TextTable.Language != target)
+                    SokLoc.instance.SetLanguage(target);
+                yield return null;
+                yield return null;
+                string title = Read("Course/Title");
+                string goal = Read("Goal");
+                string hint = Read("Action");
+                string keys = Read("Controls");
+                Room.Trace($"{name} HUD {target} · {title} / {goal} / {hint} / {keys}");
+                Check(name + " shows live prompts in " + target, TextTable.Language == target &&
+                    title.Length > 0 && title != prior && goal.Length > 0 && hint.Length > 0 &&
+                    keys.Contains(target == "English" ? "Retry" : "重练") && Round.Id == round && Room.Trial == trial);
+                prior = title;
+            }
+        }
+        finally
+        {
+            if (TextTable.Language != language && !string.IsNullOrEmpty(language))
+                SokLoc.instance.SetLanguage(language);
+        }
+        yield return null;
+        Check("language switch preserves settings and course", GameSettings.Current.LanguageName == preference &&
+            TextTable.Language == language && Round.Id == round && Room.Trial == trial && Room.Dive == dive);
+    }
+
     public static IEnumerator Run()
     {
-        yield return Delay(.8f);
+        // 菜单打开时不推进游戏时间。
+        yield return new WaitForSecondsRealtime(.8f);
         if (Room.HasArg("-ratlab-lightweight"))
             Application.targetFrameRate = 60;
         // 正式插件都依赖 API。练习房已自行编入这些补丁，混装会重复执行。
         Check("练习副本的 BepInEx/plugins 中只放 RatLab.Practice.dll", !Harmony.HasAnyPatches("ratlab.api"));
-        if (Room.HasArg("-ratlab-kitchen-check"))
+        if (!Room.Hub && Room.HasArg("-ratlab-kitchen-check"))
         {
             yield return KitchenChecks();
             yield break;
@@ -653,6 +707,64 @@ internal static partial class RoomChecks
         else
             Check("secondary monitor", display > 1);
         Check("local solo, 4 rats + 1 chef", Round.Active && game.RatControllers.Count == 4 && game.ChefControllers.Count == 1);
+        if (Room.Hub)
+        {
+            Check("local profile and Steam isolation", Isolation.LocalProfile);
+            if (_failed == 0)
+                yield return PracticeMenuChecks();
+            PracticeHub.Close();
+            Room.Trace($"HUB CHECKS COMPLETE failures={_failed}");
+            Application.Quit(_failed == 0 ? 0 : 1);
+            yield break;
+        }
+        if (Room.EntryDive)
+        {
+            Check("local profile and Steam isolation", Isolation.LocalProfile);
+            Check("dive is a dedicated shortcut with normal flight still available",
+                TrainingRules.SelectDive(new[] { "-ratlab-practice", "-ratlab-dive" }) &&
+                !TrainingRules.SelectDive(new[] { "-ratlab-verify", "-ratlab-dive" }) &&
+                !TrainingRules.SelectDive(new[] { "-ratlab-dive-check" }) &&
+                !TrainingRules.SelectDive(new[] { "-ratlab-practice" }));
+            Check("dive keeps the glider job in flight practice", Room.Dive && Room.Current == Course.Flight &&
+                Room.Trial == ChefTrial.None && Exercises.CurrentJob == Job.Glider);
+            if (_failed == 0)
+            {
+                yield return CheckTrialLanguage(ChefTrial.None);
+                yield return CheckFlightPitch();
+            }
+            Room.Trace($"DIVE CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
+        if (Room.EntryTrial != ChefTrial.None)
+        {
+            var trial = Room.EntryTrial;
+            string flag = "-ratlab-" + trial.ToString().ToLowerInvariant();
+            Check("local profile and Steam isolation", Isolation.LocalProfile);
+            Check("only public trials may open from a normal shortcut",
+                TrainingRules.SelectTrial(new[] { "-ratlab-practice", flag }) ==
+                    (trial == ChefTrial.Portals ? ChefTrial.None : trial) &&
+                TrainingRules.SelectTrial(new[] { "-ratlab-verify", flag + "-check" }) == trial);
+            Check("ordinary practice and unrelated checks are unchanged",
+                TrainingRules.SelectTrial(new[] { "-ratlab-practice" }) == ChefTrial.None &&
+                TrainingRules.SelectTrial(new[] { "-ratlab-verify", flag }) == ChefTrial.None &&
+                TrainingRules.SelectTrial(new[] { "-ratlab-template", "Practice", flag }) == ChefTrial.None);
+            Check("entered requested trial without regular skills", Room.Trial == trial && !Room.ShowSkills &&
+                Exercises.CurrentJob == Job.None && Room.Current == Course.Sprint);
+            if (_failed == 0)
+            {
+                yield return CheckTrialLanguage(trial);
+                if (trial == ChefTrial.Duel)
+                    yield return CheckDuel();
+                else if (trial == ChefTrial.Orders)
+                    yield return CheckOrders();
+                else
+                    yield return CheckTrial(trial);
+            }
+            Room.Trace($"{trial.ToString().ToUpperInvariant()} CHECKS COMPLETE failures={_failed}");
+            Application.Quit();
+            yield break;
+        }
         switch (Room.Lesson)
         {
             case TaskLesson.Candles:

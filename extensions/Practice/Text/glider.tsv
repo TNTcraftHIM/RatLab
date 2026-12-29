@@ -1,0 +1,17 @@
+key	Chinese (Simplified)	English
+launch	向前起跳，按住 {0} 展翼。松开就收翼	Jump forward. Hold {0} to glide, release to fold.
+folded	已收翼。下落时按住 {0} 再展开	Wings folded. Hold {0} as you fall to reopen.
+aim	低头钻过黄线，抬头或后拉越过青线	Dive under gold, then look up or pull back over teal.
+shelf	从高柜朝水槽跳。贴墙向前可爬墙	Jump toward the sink. Move into a wall to climb.
+again	按 T 再试厨房，按 R 回到试飞场	T for another kitchen run. R for the flight hall.
+keys	G 空投    T 厨房高柜	G Air drop    T Kitchen shelf
+missing	厨房高柜没有可站的地方	No safe spot on the kitchen shelf.
+glide	滑翔中。向前跟随视线，松开方向保持航向	Gliding. Move forward to steer, release to coast.
+bank	正在转弯。松开方向回正机翼	Banking. Release direction to level the wings.
+dive	俯冲中。抬头或后拉，用速度换高度	Diving. Look up or pull back to climb.
+rise	拉升中。及时看平，避免失速	Climbing. Level out before you stall.
+stall	失速。松开后拉，低头加速	Stalled. Ease off and look down to regain speed.
+speed	空速 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    拉升 {2:F1} m	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gain {2:F1} m
+score	空速 {0:F1} m/s    升降 {1:+0.0;-0.0;0.0} m/s    穿门 {3}/2	Speed {0:F1} m/s    Climb {1:+0.0;-0.0;0.0} m/s    Gates {3}/2
+land	已着陆。最大拉升 {0:F2} 米	Landed. Best climb {0:F2} m
+gates	穿门 {0}/2。黄台近，青台远	Gates {0}/2. Yellow is nearer, teal is farther.

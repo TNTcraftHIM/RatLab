@@ -12,11 +12,13 @@ public class TrainingRulesTests
     [InlineData("-ratlab-candles", "Candles")]
     [InlineData("-ratlab-coffee-return", "CoffeeReturn")]
     [InlineData("-ratlab-last-call", "LastCall")]
-    public void DedicatedTaskAndVerificationFlagsStaySeparate(string flag, string name)
+    public void RetiredTasksOnlyRunInTheirDedicatedChecks(string flag, string name)
     {
         var expected = Enum.Parse<TaskLesson>(name);
-        Assert.Equal(expected, TrainingRules.SelectTask(new[] { "-ratlab-practice", flag }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-practice", flag }));
         Assert.Equal(expected, TrainingRules.SelectTask(new[] { flag + "-check", "-ratlab-verify" }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { flag + "-check", "-ratlab-verify", "-ratlab-hub-check" }));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { flag + "-check", "-ratlab-verify", "-ratlab-template", "Practice" }));
         Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-verify", flag }));
         Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { flag + "-check" }));
         Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-template", "TwinLocks", flag }));
@@ -26,17 +28,45 @@ public class TrainingRulesTests
     public void ConflictingFlagsCannotRegisterTwoTaskLessons()
     {
         string[] flags = { "-ratlab-last-call", "-ratlab-coffee-return", "-ratlab-candles" };
-        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(flags));
-        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(flags.Reverse().ToArray()));
-        Assert.Equal(TaskLesson.CoffeeReturn, TrainingRules.SelectTask(flags[..2]));
+        Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(flags));
+        var checks = flags.Select(flag => flag + "-check").Prepend("-ratlab-verify").ToArray();
+        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(checks));
+        Assert.Equal(TaskLesson.Candles, TrainingRules.SelectTask(checks.Reverse().ToArray()));
+        Assert.Equal(TaskLesson.CoffeeReturn, TrainingRules.SelectTask(checks[..3]));
         Assert.Equal(TaskLesson.None, TrainingRules.SelectTask(new[] { "-ratlab-practice", "-ratlab-coffee-check" }));
     }
 
     [Fact]
-    public void NewRatShortcutsPreserveExistingCourses()
+    public void PortalTrialIsReservedForLegacyChecks()
+    {
+        Assert.Equal(ChefTrial.None, TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-portals" }));
+        Assert.Equal(ChefTrial.None, TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-portals-check" }));
+        Assert.Equal(ChefTrial.None, TrainingRules.SelectTrial(new[] { "-ratlab-verify", "-ratlab-portals-check", "-ratlab-hub-check" }));
+        Assert.Equal(ChefTrial.Portals, TrainingRules.SelectTrial(new[] { "-ratlab-verify", "-ratlab-portals-check" }));
+        Assert.Equal(ChefTrial.Duel, TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-portals", "-ratlab-duel" }));
+        Assert.Equal(ChefTrial.Exile, TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-candles", "-ratlab-exile" }));
+        Assert.Equal(ChefTrial.Orders, TrainingRules.SelectTrial(new[] { "-ratlab-practice", "-ratlab-orders" }));
+    }
+
+    [Fact]
+    public void HubCheckRequiresPracticeAndVerification()
+    {
+        Assert.True(TrainingRules.SelectHub(new[] { "-ratlab-practice", "-ratlab-hub" }));
+        Assert.True(TrainingRules.SelectHub(new[] { "-ratlab-verify", "-ratlab-hub-check", "-ratlab-practice" }));
+        Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-verify", "-ratlab-practice", "-ratlab-hub" }));
+        Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-practice", "-ratlab-hub-check" }));
+        Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-practice" }));
+        Assert.False(TrainingRules.SelectHub(new[] { "-ratlab-hub" }));
+    }
+
+    [Fact]
+    public void OldShortcutsStopAtRemixAndWispUsesTheLessonMenu()
     {
         var keys = TrainingRules.Shortcuts;
-        Assert.Equal(Enum.GetValues<Course>().Length, keys.Length);
+        Assert.Equal((int)Course.Remix, keys.Length);
+        Assert.True((int)Course.Wisp > keys.Length);
+        Assert.False(TrainingRules.InCage(Course.Wisp, 0));
+        Assert.True(TrainingRules.InCage(Course.Wisp, 1));
         Assert.Distinct(keys);
         Assert.StartsWith("1234567890-=XJKPBUIN", keys);
         Assert.Equal('6', keys[(int)Course.Listening - 1]);

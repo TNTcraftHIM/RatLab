@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace RatLab.Advanced;
 
 // 每人每个职业一份冷却。格斗者爆发和挣脱共用，增益只跟随触发时的身体。
-internal sealed class Cooldowns
+internal sealed partial class Cooldowns
 {
     private readonly Dictionary<(ulong Id, Job Job), (ulong Actor, double At)> _last = new();
 

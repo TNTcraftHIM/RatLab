@@ -1,0 +1,87 @@
+key	Chinese (Simplified)	English
+retry	重练	Retry
+restart	重开餐厅	Restart map
+flight.kitchen	到厨房高柜	Kitchen shelf
+tips.show	展开提示	Show tips
+tips.hide	收起提示	Hide tips
+refill	补满饱食体力	Food + stamina
+cooldown	结束冷却	End cooldown
+recharge	补满技能	Refill skill
+refilled	饱食和体力已补满	Food and stamina refilled
+restored	个人冷却已结束	Personal cooldown cleared
+charged	技能储备已补满	Skill energy refilled
+play.chef	切到厨师	Play as chef
+play.rat	切到老鼠	Play as rat
+table	换桌型	Other table
+candle	换支蜡烛	Next candle
+pill	换安眠药	Take pill
+bottle	换鼠药瓶	Take poison
+bottle.drop	空瓶试夹	Test trap
+tap	对准酒头	Aim at tap
+pace	换难度重练	Change pace
+forfeit	放弃算三错	Quit · 3 hits
+tempo	改练跟按	Try rhythm
+memory	改练记单	Try memory
+portal	到另一扇门	Other portal
+cheese	拿块奶酪	Take cheese
+decoy	换分身招式	Next decoy
+burst	落地练爆发	Try burst
+shelf	躲到书柜后	Hide by shelf
+cage	到笼门前	Go to cage
+catch	模拟抓鼠	Test grab
+deliver	辅助送笼	Assist caging
+sudoku	补最后一格	Fill last cell
+air	空中起步	Air start
+wall	到墙脚	Go to wall
+body.drop	放下本体	Drop body
+body.hold	抱起本体	Grab body
+body.swap	移动本体	Swap body
+body.find	找队友鼠尸	Find body
+chef.rat	让厨师抱鼠	Chef grabs rat
+chef.cheese	厨师拿奶酪	Give cheese
+layout	换张地图	New layout
+bottle.aim	回到酒瓶旁	Back to bottle
+station	下一站	Next stop
+swap	换个场景	Next scene
+route	换路线重练	Other route
+counter	换柜位重练	Move counter
+oven	另一台微波炉	Other oven
+first	第一人称	First person
+third	第三人称	Third person
+release	让厨师松手	Release rat
+reveal	让厨师显形	Reveal chef
+cloak	让厨师隐身	Cloak chef
+ordinary	换普通鼠	Ordinary rat
+fighter	换格斗家	Play Fighter
+escort	练厨师押送	Try escort
+helper	切到队友	Play as helper
+trap	让陪练踩夹	Test trap
+keyboard	回到键盘	Keyboard
+toilet	去另一厕	Other toilet
+paper.drop	投纸团	Drop paper
+paper.take	拿纸团	Grab paper
+map.hide	收起地图	Hide map
+map.show	展开地图	Show map
+tube	到另一个管口	Other tunnel
+exits	重排出口	Shuffle exits
+door	下一扇门	Next door
+tug	拉扯一次	Tug once
+tug.start	连续拉扯	Repeat tugs
+tug.stop	停止拉扯	Stop tugging
+struggle	练被抱挣扎	Try struggle
+bell	到铃边	Go to bell
+bell.move	换个铃位	Move bell
+next.room	换个房间	Next room
+revive	练习救醒	Try revival
+open.cage	练习开笼	Try the cage
+fade	预览幽影外观	Preview fading
+mole	切到内鬼	Play as mole
+replace	演练内鬼补位	Replace mole
+targets	重摆陪练	Reset targets
+tier	换关押数	Caged count
+warden	试躲稻草人	Dodge sentry
+stop	陪练停步	Stop rat
+run	陪练跑动	Run rat
+style	换厨师流派	Next style
+ally	摆好队友	Set up ally
+start	回到起点	Back to start

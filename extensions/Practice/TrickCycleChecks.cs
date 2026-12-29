@@ -36,7 +36,7 @@ internal static partial class RoomChecks
         {
             DrillInput.Move = Vector2.zero;
             Room.Select(Course.Sprint);
-            PlaceDecoyTrial(rat);
+            Exercises.PlaceDecoyTrial(rat);
             yield return Delay(.5f);
             Check("original lesson shows F and G with native skill", Ready(TrickMode.Original) &&
                 Room.ShowSkills && Jobs.State(rat).Job == Job.Trickster);

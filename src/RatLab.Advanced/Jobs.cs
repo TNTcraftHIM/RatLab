@@ -6,7 +6,7 @@ using UnityEngine;
 namespace RatLab.Advanced;
 
 /// <summary>房主锁定本局职业，瞬发技按时间恢复，持续技消耗本人储备。</summary>
-internal static class Jobs
+internal static partial class Jobs
 {
     private static Cooldowns _cooldowns;
     private static readonly Dictionary<ulong, (RatController Rat, Struggle Progress, System.Action Unsubscribe)> Grips = new();

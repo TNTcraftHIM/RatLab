@@ -11,6 +11,9 @@ internal static partial class Scenarios
         SeatPlayers(4, 4);
         StartAs(920, Job.Glider);
         CheckGlideInput();
+#if RATLAB_PRACTICE
+        CheckGlidePitch();
+#endif
         CheckGuestGlide();
         CheckCagedScan();
         CheckScoutCloak();
@@ -103,6 +106,60 @@ internal static partial class Scenarios
             "being held prevents glide acceleration and spending");
         Runner.pickup.DropRatServerRpc(new(Runner), new(Chef));
         jump.Held = false;
+#if RATLAB_PRACTICE
+    }
+
+    private static void CheckGlidePitch()
+    {
+        var input = InputController.instance;
+        var camera = GameCamera.instance.transform;
+        var body = Runner.CharacterController;
+        var jump = input.PlayerInput.actions["Jump"];
+        var saved = (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value);
+        var enabled = _advanced.GetType().Assembly.GetType("RatLab.Advanced.Movement")
+            .GetProperty("PracticeDive", BindingFlags.Static | BindingFlags.NonPublic);
+        jump.Held = true;
+        input.Move = Vector3.up;
+        Runner.InFirstPersonVar.Value = true;
+        Runner.SprintAmountVar.Value = .8f;
+        Runner.Airborne(.4f, -.06f);
+        body.SimulateMovement = true;
+        camera.forward = new Vector3(0, -.8f, .6f);
+        Runner.PhysicsTick();
+        Require(Almost(Runner.Velocity.y, -.6f * Time.fixedDeltaTime), "ordinary flight ignores camera pitch");
+        enabled.SetValue(null, true);
+        // The fixture can apply thrust in world axes. Zero stick isolates the wing and its drag correction.
+        Runner.SimulateThrust = true;
+        input.Move = default;
+        body.velocity = new Vector3(0, -3f, 1.12f);
+        Runner.Velocity = body.velocity * Time.fixedDeltaTime;
+        for (int i = 0; i < 29; i++)
+            Runner.PhysicsTick();
+        Require(body.velocity.z > 3f && body.velocity.y < -5f, "a dive accelerates without the ordinary sink cap");
+        float before = Runner.SprintAmountVar.Value;
+        camera.forward = new Vector3(0, .6f, .8f);
+        Runner.PhysicsTick();
+        Require(body.velocity.y < -2f, "the pull cannot reverse the downward velocity instantly");
+        for (int i = 1; i < 14; i++)
+            Runner.PhysicsTick();
+        Require(body.velocity.y > 1f && Almost(Runner.SprintAmountVar.Value, before - .0036f * 14),
+            "a continuous dive and climb pays once on each actual flight step");
+        body.Ceiling = true;
+        before = Runner.SprintAmountVar.Value;
+        Runner.PhysicsTick();
+        Require(Runner.Velocity.y == 0f && Runner.SprintAmountVar.Value > before,
+            "a ceiling stops the pull-up without charging another glide");
+        body.Ceiling = false;
+        Runner.Airborne(.4f, -.06f);
+        Runner.Velocity.z = 15f * Time.fixedDeltaTime;
+        body.velocity = default;
+        Runner.PhysicsTick();
+        Require(body.velocity.y < 0f && body.velocity.z == 0f, "wall pressure cannot buy height");
+        body.SimulateMovement = Runner.SimulateThrust = jump.Held = false;
+        enabled.SetValue(null, false);
+        (input.Move, camera.forward, body.transform.position, Runner.InFirstPersonVar.Value) = saved;
+        Runner.Velocity = body.velocity = default;
+#endif
     }
 
     private static void CheckGuestGlide()

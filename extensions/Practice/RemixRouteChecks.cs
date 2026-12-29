@@ -18,7 +18,7 @@ internal static partial class RoomChecks
         }
         var origin = NativeRemix.Origin;
         Vector3 P(float x, float z) => origin + new Vector3(x, 0, z);
-        var start = P(3, 14.65f);
+        var start = NativeRemix.StartPoint;
         string id = "remix-" + (char)('A' + NativeRemix.Layout);
         // 第一圈走主道，逆向回程经两处真实铃台。门的位置相同也可能是另一间房，按完整布局选择拐点。
         Vector3[] ShortLoops() =>
@@ -60,6 +60,14 @@ internal static partial class RoomChecks
                 // 两个短环共用中门。先走北环再走南环，原路反向再跑，确保五扇门两侧都能穿过。
                 route = ShortLoops();
                 detour = route;
+                break;
+            case NativeRemix.NorthSouth:
+                // 两间办公室里从沙发背后绕开箱堆。第二圈沿两张茶几的起跳侧折返。
+                route = new[] { start, P(3, 14.5f), P(5, 14.5f), P(5, 16.6f), P(7, 16.6f), P(7, 20.9f),
+                    P(13, 20.9f), P(13, 11.5f), P(11, 11.5f), P(11, 9.4f), P(9, 9.4f), P(9, 5.1f), P(3, 5.1f), start };
+                detour = new[] { start, P(3, 10.67f), P(3.7f, 10.67f), P(3, 10.67f), P(3, 14.5f), P(5, 14.5f),
+                    P(5, 16.6f), P(7, 16.6f), P(7, 20.9f), P(13, 20.9f), P(13, 15.33f), P(12.3f, 15.33f),
+                    P(13, 15.33f), P(13, 11.5f), P(11, 11.5f), P(11, 9.4f), P(9, 9.4f), P(9, 5.1f), P(3, 5.1f), start };
                 break;
             default:
                 throw new System.ArgumentOutOfRangeException(nameof(NativeRemix.Layout));

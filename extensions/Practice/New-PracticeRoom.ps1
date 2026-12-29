@@ -3,11 +3,17 @@
 param(
     [Parameter(Mandatory)][string]$Destination,
     [string]$GameDir = $env:RATLAB_GAME_DIR,
+    # Accepted for older callers. Every copy now includes the in-game catalog.
     [switch]$AllCourses,
     [switch]$Kitchen,
     [switch]$Cloak,
     [switch]$Puppet,
     [switch]$Layout,
+    [switch]$Exile,
+    [switch]$Duel,
+    [switch]$Orders,
+    [switch]$NorthSouth,
+    [switch]$Dive,
     [switch]$Struggle,
     [switch]$Hunter,
     [switch]$Traps,
@@ -17,12 +23,7 @@ param(
     [switch]$DoubleLoop,
     [switch]$MousePassage,
     [ValidateSet("Quayside","TwinLocks","Switchback","ScreenedHatch","SplitDining","Practice")][string]$Template,
-    [switch]$Candles,
-    [switch]$CoffeeReturn,
-    [switch]$LastCall,
-    [switch]$SafeSum,
-    [switch]$WireShuffle,
-    [switch]$BottleWeight,
+    [ValidateSet('1','2','3')][string]$Reorder,
     [switch]$Branch,
     [switch]$Annex,
     [switch]$Sorting,
@@ -31,37 +32,21 @@ param(
     [switch]$MirrorSwap,
     [switch]$DecoyBurst,
     [switch]$Tubes,
-    [switch]$Doors,
     [switch]$Shepherd,
     [switch]$Warden,
     [switch]$Escort
 )
 $ErrorActionPreference = 'Stop'
 if (!$IsWindows) { throw 'This practice room requires Windows.' }
-$courses = [ordered]@{
-    Layout = '01 原餐厅换位'; Annex = '02 扩建餐厅'; Remix = '03 原房重组'
-    DoubleLoop = '04 双环厨房'; MousePassage = '05 鼠道厨房'; Branch = '06 随机拼房'
-    Candles = '12 两桌吹烛'; CoffeeReturn = '13 鼠药咖啡'; Kitchen = '14 两台微波炉'
-    Toilets = '15 两厕投纸'; Doors = '16 厨房门留缝'; Computer = '17 电脑题型'
-    Struggle = '18 被抱挣扎'; Escort = '19 厨师押送'; Puppet = '20 傀儡师'
-    Traps = '21 强化鼠夹'; Shepherd = '22 牧羊人和内鬼'; Hunter = '23 追猎者'
-    Warden = '24 守望者'; Cloak = '25 隐行者'
-    LastCall = '26 吧台尾酒'; Tubes = '27 鼠道换位'
-    SafeSum = '28 保险箱缺位提示'; WireShuffle = '29 咬线换位'; BottleWeight = '30 酒瓶重量变化'
-    Sorting = '31 分拣间'; StorageTurn = '32 转向备货间'; OfficeTurn = '33 转向值班室'
-    MirrorSwap = '34 欺诈师 A 镜像换身'; DecoyBurst = '35 欺诈师 B 六鼠分身'
-}
-$drawings = [ordered]@{
-    Quayside = '07 码头'; TwinLocks = '08 双闸回廊'; Switchback = '09 折返廊'
-    ScreenedHatch = '10 传菜窗'; SplitDining = '11 分席厅'; Practice = '自制地图'
-}
+# Only offer direct starts that are still playable in the interactive catalog.
+$courses = @(
+    'Layout','Annex','Remix','DoubleLoop','MousePassage','Branch','Kitchen','Toilets',
+    'Computer','Struggle','Escort','Puppet','Traps','Shepherd','Hunter','Warden','Cloak',
+    'Tubes','Sorting','StorageTurn','OfficeTurn','MirrorSwap','DecoyBurst','Exile',
+    'Duel','Orders','NorthSouth','Dive'
+)
 function Get-CourseFlag([string]$Name) {
     switch ($Name) {
-        'CoffeeReturn' { 'coffee-return' }
-        'LastCall' { 'last-call' }
-        'SafeSum' { 'safe-sum' }
-        'WireShuffle' { 'wire-shuffle' }
-        'BottleWeight' { 'bottle-weight' }
         'StorageTurn' { 'storage-turn' }
         'OfficeTurn' { 'office-turn' }
         'MirrorSwap' { 'mirror-swap' }
@@ -69,15 +54,18 @@ function Get-CourseFlag([string]$Name) {
         default { $Name.ToLowerInvariant() }
     }
 }
-$start = if ($Template) { "template $Template" } else { '' }
-foreach ($course in $courses.Keys) {
+if ($Template -and $Reorder) { throw 'Choose only one starting course.' }
+$start = if ($Template) { "-ratlab-template $Template" } else { '' }
+if ($Reorder) { $start = "-ratlab-reorder $Reorder" }
+foreach ($course in $courses) {
     if (!$PSBoundParameters[$course]) { continue }
     if ($start) { throw 'Choose only one starting course.' }
-    $start = Get-CourseFlag $course
+    $start = "-ratlab-$(Get-CourseFlag $course)"
 }
+if (!$start) { $start = '-ratlab-hub' }
 if (!$GameDir) { throw 'Set RATLAB_GAME_DIR or pass -GameDir.' }
-$source = (Resolve-Path -LiteralPath $GameDir).Path
-$dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
+$source = [IO.Path]::TrimEndingDirectorySeparator((Resolve-Path -LiteralPath $GameDir).Path)
+$dest = [IO.Path]::TrimEndingDirectorySeparator($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination))
 if ((Test-Path -LiteralPath $dest) -or $dest.StartsWith($source + '\', [StringComparison]::OrdinalIgnoreCase)) {
     throw 'Choose a new directory outside your existing game installation.'
 }
@@ -108,8 +96,7 @@ foreach ($name in $required) {
 New-Item -Path "$dest\BepInEx\plugins" -ItemType Directory -Force | Out-Null
 Copy-Item -LiteralPath "$PSScriptRoot\bin\Release\netstandard2.1\RatLab.Practice.dll" -Destination "$dest\BepInEx\plugins"
 New-Item -ItemType Directory -Path "$dest/Layouts" | Out-Null
-foreach ($drawing in $drawings.Keys) {
-    if ($drawing -eq 'Practice') { continue }
+foreach ($drawing in 'Quayside','TwinLocks','Switchback','ScreenedHatch','SplitDining') {
     $rooms = "$repo/extensions/RatLab.Rooms"
     $file = "$rooms/Layouts/$drawing.room"
     if (!(Test-Path -LiteralPath $file)) { $file = "$rooms/Editor/Samples/$drawing.room" }
@@ -118,23 +105,17 @@ foreach ($drawing in $drawings.Keys) {
 Copy-Item -LiteralPath "$dest/Layouts/Quayside.room" -Destination "$dest/Layouts/Practice.room"
 Set-Content -LiteralPath "$dest\.ratlab-solo" -Value 'Rat Lab solo practice' -Encoding ascii
 $shell = New-Object -ComObject WScript.Shell
-function New-PracticeShortcut([string]$Path, [string]$Flag) {
-    $shortcut = $shell.CreateShortcut($Path)
-    $shortcut.TargetPath = Join-Path $dest 'Rat Game.exe'
-    $shortcut.WorkingDirectory = $dest
-    $shortcut.Arguments = '--no-intro -ratlab-practice -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log'
-    if ($Flag) { $shortcut.Arguments += " -ratlab-$Flag" }
-    $shortcut.Save()
+$path = Join-Path $dest '进入练习房.lnk'
+$exe = Join-Path $dest 'Rat Game.exe'
+$launch = "--no-intro -ratlab-practice $start -monitor 2 -ratlab-silent -noaudio -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile practice.log"
+$shortcut = $shell.CreateShortcut($path)
+$shortcut.TargetPath = $exe
+$shortcut.WorkingDirectory = $dest
+$shortcut.Arguments = $launch
+$shortcut.Description = '单人练习 · H 选课 · R 重练 · 副屏静音'
+$shortcut.Save()
+$saved = $shell.CreateShortcut((Resolve-Path -LiteralPath $path).Path)
+if ($saved.TargetPath -ne $exe -or $saved.WorkingDirectory -ne $dest -or $saved.Arguments -cne $launch) {
+    throw "Unexpected practice shortcut in $dest"
 }
-New-PracticeShortcut "$dest\RatLab-Practice.lnk" $start
-if ($AllCourses) {
-    $menu = (New-Item -ItemType Directory -Path "$dest/课程").FullName
-    New-PracticeShortcut "$menu/00 自由练习（魔术师）.lnk" ''
-    foreach ($course in $courses.Keys) {
-        New-PracticeShortcut "$menu/$($courses[$course]).lnk" (Get-CourseFlag $course)
-    }
-    foreach ($drawing in $drawings.Keys) {
-        New-PracticeShortcut "$menu/$($drawings[$drawing]).lnk" "template $drawing"
-    }
-}
-Write-Host "Practice copy ready in $dest"
+Write-Host "Practice copy ready. Open $path"

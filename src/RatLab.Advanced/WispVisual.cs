@@ -18,8 +18,18 @@ internal static class WispVisual
         // 鼠本人只看 HUD，不能因没有厨师视角就每帧清掉自己的渐变。
         if (state.Job == Job.Wisp)
             return;
+#if RATLAB_PRACTICE
+        Show(chef, Wisp.Target(chef, state));
+    }
+
+    // 单机练习预览时，厨师只提供原生透明材质，镜头和移动仍属于本鼠。
+    internal static void Show(ChefController chef, RatController rat)
+    {
+        if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef || !chef.FlashlightLightOff)
+#else
         var rat = Wisp.Target(chef, state);
         if (!rat || !rat.AllVisuals || !rat.RatAnimation || !chef.FlashlightLightOff)
+#endif
         {
             Reset();
             return;
@@ -126,7 +136,11 @@ internal static class WispVisual
         Release();
     }
 
+#if RATLAB_PRACTICE
+    internal static void Release()
+#else
     private static void Release()
+#endif
     {
         if (ReferenceEquals(_rat, null))
             return;
