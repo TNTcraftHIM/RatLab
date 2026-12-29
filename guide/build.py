@@ -101,6 +101,7 @@ def settings_index():
     root = "房间规则 → " + room["rooms.menu"] + " → " + room["rooms.select"]
     add("Match", "Mode", choices("Modes") + " · " + room["rooms.challenge"], root=root)
     add("Match", "Room", room["rooms.original"], room["rooms.choose"] + " · " + choices("Shortcuts"), root=root)
+    add("Match", "Screen", room["rooms.original"], room["rooms.screen"] + " · " + room["rooms.screens"], root=root)
     add("Match", "Drawing", room["rooms.title"], " · ".join((room["rooms.drawing"], room["rooms.drawings"], HOST_MAP)), root=root)
     add("Match", "Layout", room["rooms.remix"], room["rooms.remix-layout"] + " · " + room["rooms.remix-layouts"], root=root)
     return index

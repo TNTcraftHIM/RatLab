@@ -8,7 +8,7 @@
 
 ## 本版覆盖
 
-v25 六个联机模块的源码共 **14 张词表、557 个键**。按表计数，同一句可以在多处出现。按每张 TSV 去掉表头、校验键唯一，分别核对中英文占位符。这个数字不能用来推算整款游戏或随附工具的翻译覆盖率，也不能证明实机排版。
+v25 六个联机模块的源码共 **14 张词表、564 个键**。按表计数，同一句可以在多处出现。按每张 TSV 去掉表头、校验键唯一，分别核对中英文占位符。这个数字不能用来推算整款游戏或随附工具的翻译覆盖率，也不能证明实机排版。
 
 [取词逻辑](../src/RatLab.API/TextTable.cs)读取原版 `SokLoc.instance.CurrentLanguage`，按原版语言名精确匹配表头。当前选择繁体中文时显示简体中文，尚无独立繁中译文。其他未覆盖语言、语言尚未初始化和新增语言列里的空白单元格均回退到英文。原版自带文字仍按原版规则显示。
 
@@ -18,7 +18,7 @@ v25 六个联机模块的源码共 **14 张词表、557 个键**。按表计数�
 | Config | 1 | 8 | [标题、只读入口、开关和大厅便签](../src/RatLab.Config/Text/config.tsv) |
 | QoL | 1 | 12 | [人数与开笼规则](../src/RatLab.QoL/Text/qol.tsv) |
 | Advanced | 10 | 443 | [名称与职责](../src/RatLab.Advanced/Text/roles.tsv)、[职业与任务设置](../src/RatLab.Advanced/Text/settings.tsv)、[厨师选流派](../src/RatLab.Advanced/Text/choice.tsv)、[开局教学](../src/RatLab.Advanced/Text/intro.tsv)、[技能与提示](../src/RatLab.Advanced/Text/hud.tsv)、[地点和事件](../src/RatLab.Advanced/Text/events.tsv)、[搬笼](../src/RatLab.Advanced/Text/cage.tsv)、[鼠夹](../src/RatLab.Advanced/Text/traps.tsv)、[任务书与完成提示](../src/RatLab.Advanced/Text/tasks.tsv)、[扩展任务现场警报](../src/RatLab.Advanced/Text/service-alerts.tsv) |
-| Rooms | 1 | 69 | [对局类型、扩建房间、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
+| Rooms | 1 | 76 | [对局类型、扩建房间、桌间隔断、挑战布局、任务和加载提示](../extensions/RatLab.Rooms/Text/rooms.tsv) |
 | MapLoader | 0 | 0 | [地图接口](../extensions/RatLab.MapLoader/README.md)，没有独立界面词表 |
 
 ### 练习、离线工具与说明书
@@ -78,6 +78,8 @@ v17 起称呼人物用职业名，提示按键用动作名。守望者放置的�
 | 咬线换位、酒瓶重量变化、保险箱缺位提示 | Shuffle cable positions, Vary bottle weight, Missing safe digit | 同在“任务内容”，这三项需全员同版。酒瓶进度条提示能接力，保险箱用四位数字的总和提示缺位 |
 | 地图与房间、对局类型 | Maps & Rooms, Match type | 地图扩展入口。可选原版餐厅、原房重组挑战、自定义地图挑战 |
 | 原版餐厅、原版地图增强 | Original restaurant, Restaurant expansion | 关闭、随机或指定扩建房间。只加路，任务地点仍由原版或任务增强决定 |
+| 桌间隔断 | Dining divider | 原版餐厅中独立于扩建的下一行。单开或叠加扩建时都显示。选挑战时隐藏 |
+| 保留原布局、随机、靠厨房开洞、靠窗开洞 | Original layout, Random, Kitchen side, Window side | 依次对应 `Screen = 0、1、2、3`。随机只决定洞口方向，开局按本次实际方向提示 |
 | 原房重组挑战、房间布局 | Remix challenge, Room layout | 随机只抽前五套，“鼠道厨房”需手选 |
 | 自定义地图挑战、拼房地图、房主自带图 | Custom map challenge, Room map, Host drawing | 房主自带图对应 `Drawing = 4`。文件缺失或无效时核对回退原版餐厅的提示 |
 | 随机任务点 | Shuffle goal sites | 左侧名称打开范围，右侧开关控制整组。设备固定时不再单列保险箱开关 |
@@ -90,7 +92,7 @@ v17 起称呼人物用职业名，提示按键用动作名。守望者放置的�
 
 - [餐厅换位](../src/RatLab.Advanced/Restaurant.cs)沿用原版房间名。服务铃、酒瓶、保险箱移出原房时，任务标题去掉旧地点。安眠药、录像带与密码纸标明起点，拿走后不跟踪持有者。侦察标记不附起点。[保险箱数字之和](../src/RatLab.Advanced/SafeSum.cs)只加在已揭晓任务的长说明和鼠方按键提示中。
 - [完成通知](../src/RatLab.Advanced/TaskBook.cs)保留原版姓名、音效与剩余任务数。移位的铃和酒瓶使用中性标题。德语保险箱移出吧台时，只将原版完成模板里的 `Bartresor` 换为 `Tresor`，再填玩家名。其他原版语言仍可能与回退英文并列。
-- [两种地图挑战](../extensions/RatLab.Rooms/RoomHints.cs)按当局区域、家具或墙面重写任务提示。扩建餐厅不接管这些文字。[中途加入](../extensions/RatLab.Rooms/RoomsPlugin.cs)用固定英文原因识别断开事件，安装了对应模块的客机弹窗另取本机 `rooms.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
+- [两种地图挑战](../extensions/RatLab.Rooms/RoomHints.cs)按当局区域、家具或墙面重写任务提示。扩建与桌间隔断都不接管这些文字。[中途加入](../extensions/RatLab.Rooms/RoomsPlugin.cs)用固定英文原因识别断开事件，安装了对应模块的客机弹窗另取本机 `rooms.late`。配置文件里的编号说明与菜单排列顺序不同，不能按菜单下标推算配置值。
 
 ## 添加或修正翻译
 

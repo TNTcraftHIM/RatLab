@@ -42,6 +42,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   assert.deepEqual(names.sort(), roles.filter(r => r.kind === "style").map(r => r.name).sort());
   assert.equal(names.length, 5);
   assert.ok(built("Balance").includes("三种支援与五种流派共 15 组"));
+  assert.ok(built("Balance").includes("把「桌间隔断」设为「保留原布局」"));
   for (const [name, page] of Object.entries({Guide:html, Card:card})) {
     const text = page.replace(/<[^>]+>/g, "");
     for (const phrase of [
@@ -53,6 +54,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
       "职业与任务", "职业对抗", "原版任务增强", "任务内容", "咬线换位", "酒瓶重量变化", "保险箱缺位提示",
       "拼房地图", "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图", "BepInEx/config/RatLab/Layouts/Practice.room",
       "客机无需复制地图", "五种扩建", "只加通路", "备货间、值班室、分拣间、转向备货间、转向值班室",
+      "原版餐厅 → 桌间隔断", "保留原布局", "靠厨房开洞", "靠窗开洞", "老鼠钻洞，厨师从两侧绕行", "可单开，也能叠加",
       "任务锁定", "30 秒", "强化鼠夹", "38 项技能参数", "共 39 项参数", "厨师通用", "短局", "五种流派",
       "技能鼠上限", "每两次有效按键摇晃一次", "原版救援条第一下填半条，第二下填满", "补纸无累计上限",
       "房主另有 1 项设置", "两次摇晃至少间隔 0.2 秒", "魔术师能换位时优先换位",
@@ -84,6 +86,7 @@ test("printed roles and guide settings cover current jobs, tools, tasks and host
   assert.ok(html.includes("<code>BepInEx/config/RatLab/Layouts/Practice.room</code>"));
   for (const phrase of ["两个开关都沿用原「进阶对抗」的开关状态", "之后分别保存", "扩建只加通路，服务铃不会跟着搬",
     "改用原版餐厅，职业和任务仍按房主设置", "只开「原版任务增强」，全员需使用同版插件", "从挑战切回原版餐厅，扩建关闭",
+    "隔断沿用原设置", "<code>Screen</code> 默认 0 保留原布局，1 随机、2 靠厨房开洞、3 靠窗开洞", "只在 <code>Mode</code> 为 0 或 1 时生效",
     "四项都关只抽原版", "两桌吹烛用 <code>GoalCandles</code>，默认关闭", "五种流派默认全开，共 8 项参数",
     "1 为原版餐厅加扩建，2 为自定义地图挑战，3 为原房重组挑战", "新装默认都关"]) assert.ok(html.includes(phrase), phrase);
   for (const key of ["Scarecrow", "WatchTenths", "FighterTugs", "HuntSeconds", "HuntSpeed", "HuntPressure", "Traps", "Puzzles", "ExpandedGoals"])
@@ -143,10 +146,12 @@ test("the offline menu finder resolves role, option and key without an external 
   assert.equal(search("挑战局"), search("挑战"));
   for (const term of ["捷径房间","原版地图增强","扩建","备货间","值班室","分拣间","转向备货间","转向值班室"])
     assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 原版地图增强 · 关闭 · 随机 · 备货间 · 值班室 · 分拣间 · 转向备货间 · 转向值班室　·　[Match] Room");
+  for (const term of ["桌间隔断","保留原布局","靠厨房开洞","靠窗开洞","screen"])
+    assert.equal(search(term), "房间规则 → 地图与房间 → 对局类型 → 原版餐厅 → 桌间隔断 · 0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞　·　[Match] Screen");
   for (const [key, menu] of Object.entries(settings))
     assert.ok(search(key).split("\n").includes(menu + "　·　" + key), key);
-  assert.equal(Object.keys(settings).length, 84);
-  assert.equal(search("地图与房间").split("\n").length, 4);
+  assert.equal(Object.keys(settings).length, 85);
+  assert.equal(search("地图与房间").split("\n").length, 5);
   assert.equal(search("原版任务增强").split("\n").length, 17);
   assert.equal(search("职业对抗").split("\n").length, 60);
   assert.equal(search("厨师流派").split("\n").length, 13);

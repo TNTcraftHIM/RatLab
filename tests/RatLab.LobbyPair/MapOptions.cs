@@ -8,10 +8,11 @@ namespace RatLab.LocalTrio;
 
 public sealed partial class TrioProbe
 {
-    private const string MapsTitle = "地图与房间", MatchType = "对局类型", Expansion = "原版地图增强";
+    private const string MapsTitle = "地图与房间", MatchType = "对局类型", Expansion = "原版地图增强", Divider = "桌间隔断";
     private const string ChallengeHint = "短局固定两项任务，不分职业。切回餐厅后沿用原设置。";
     private static readonly string[] Modes = { "原版餐厅", "原房重组挑战", "自定义地图挑战" };
     private static readonly string[] Rooms = { "关闭", "随机", "备货间", "值班室", "分拣间", "转向备货间", "转向值班室" };
+    private static readonly string[] Dividers = { "保留原布局", "随机", "靠厨房开洞", "靠窗开洞" };
     private static readonly string[] Layouts = { "随机", "交错厨房", "并排厨房", "双厨换向", "交错库房", "双环厨房", "鼠道厨房" };
     private static readonly string[] Drawings = { "随机生成", "码头", "双闸回廊", "折返廊", "房主自带图" };
     // UI order differs from the stable on-disk Mode numbers. Each step is one native arrow click.
@@ -22,12 +23,19 @@ public sealed partial class TrioProbe
         "3000", "3010", "3020", "3030", "3040", "3050", "3060", "3050", "3040", "3030", "3020", "3010", "3000",
         "2000", "2001", "2002", "2003", "2004", "2003", "2002", "2001", "2000", "3000", "0000"
     };
-    private static int MapWrites => MapSteps.Length + (RuleModes.Length - 1) * ChallengeChecks.Length;
+    // Keep the kitchen-side opening selected through both challenges, then check the restored restaurant.
+    private static readonly string[] DividerSteps =
+    {
+        "00001", "00002", "00003", "10003", "10002", "10001", "10000", "10001", "10002",
+        "30002", "20002", "30002", "00002", "00001", "00000"
+    };
+    private static int MapWrites => MapSteps.Length + (RuleModes.Length - 1) * ChallengeChecks.Length + DividerSteps.Length;
     private static int TypeIndex(int mode) => mode is 0 or 1 ? 0 : mode == 3 ? 1 : 2;
 
-    private static bool MapConfig(int mode, int room, int layout, int drawing) =>
+    private static bool MapConfig(int mode, int room, int layout, int drawing, int screen = 0) =>
         Setting<int>("rooms", "Match", "Mode") == mode && Setting<int>("rooms", "Match", "Room") == room &&
-        Setting<int>("rooms", "Match", "Layout") == layout && Setting<int>("rooms", "Match", "Drawing") == drawing;
+        Setting<int>("rooms", "Match", "Layout") == layout && Setting<int>("rooms", "Match", "Drawing") == drawing &&
+        Setting<int>("rooms", "Match", "Screen") == screen;
 
     private static CustomButton Arrow(Transform row, string caption) =>
         row.GetComponentsInChildren<CustomButton>().Single(b => Texts(b.transform).Single() == caption);
@@ -51,7 +59,7 @@ public sealed partial class TrioProbe
             left.ButtonEnabled == (index != 0) && right.ButtonEnabled == (index != last);
     }
 
-    private static bool MapHints(int mode, int drawing, string[] records)
+    private static bool MapHints(int mode, int drawing, int screen, string[] records)
     {
         // Reused UI rows keep their original sibling indices. Compare top-to-bottom as displayed.
         var visible = Rows.Where(r => r.name == "Note").OrderByDescending(r => ((RectTransform)r).anchoredPosition.y)
@@ -60,14 +68,23 @@ public sealed partial class TrioProbe
         if (!visible.SequenceEqual(notes.Select(Displayed)))
             return false;
         string text = string.Join(" ", notes);
-        bool challenge = mode >= 2;
+        if (mode <= 1)
+        {
+            var expected = new List<string>();
+            if (mode == 1)
+                expected.Add("在办公室与储藏室之间加一间房，双方都能走近路。");
+            if (screen != 0)
+            {
+                expected.Add("餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。");
+                expected.Add("2–16 人，真人单厨。原有任务和服务铃不变。");
+            }
+            else
+                expected.Add(mode == 1 ? "2–16 人，真人单厨。扩建不改变任务和服务铃。" : "保留原版房间。职业和任务可独立设置。");
+            return notes.SequenceEqual(expected);
+        }
         string objectives = mode == 2 ? "2–4 人，真人单厨。敲响服务铃，让水槽溢水。" : "2–4 人，真人单厨。敲响服务铃，触发警报器。";
-        bool passage = text.Contains("办公室") && text.Contains("储藏室") && text.Contains("近路") &&
-            text.Contains("任务") && text.Contains("服务铃") && text.Contains("2–16");
-        if (text.Contains("职业对抗") || text.Contains("原版任务增强") || passage != (mode == 1) ||
-            notes.Count(n => n == ChallengeHint) != (challenge ? 1 : 0) ||
-            (challenge && (notes.First() != ChallengeHint || notes.Last() != objectives)) ||
-            (mode == 0 && !(text.Contains("保留原版房间") && text.Contains("独立设置"))))
+        if (text.Contains("职业对抗") || text.Contains("原版任务增强") || text.Contains("隔断") || text.Contains("2–16") ||
+            notes.Count(n => n == ChallengeHint) != 1 || notes.First() != ChallengeHint || notes.Last() != objectives)
             return false;
         if (mode != 2 || drawing != 4)
             return !text.Contains("Practice.room") && !text.Contains("BepInEx/config/");
@@ -76,7 +93,7 @@ public sealed partial class TrioProbe
             (text.Contains("不用复制") || text.Contains("无需复制"));
     }
 
-    private static bool Selected(int mode, int room, int layout, int drawing)
+    private static bool Selected(int mode, int room, int layout, int drawing, int screen = 0)
     {
         int type = TypeIndex(mode);
         string title = mode switch { 2 => "拼房地图", 3 => "房间布局", _ => Expansion };
@@ -87,9 +104,15 @@ public sealed partial class TrioProbe
             return false;
         var records = SnapshotRows.SkipWhile(s => s != "P\tratlab.rooms\t" + MapsTitle)
             .Skip(1).TakeWhile(s => s != "E").ToArray();
-        string[] expected = { $"C\t{MatchType}\t{Modes[type]}", $"C\t{title}\t{list[index]}" };
+        var expected = new List<string> { $"C\t{MatchType}\t{Modes[type]}", $"C\t{title}\t{list[index]}" };
+        if (mode <= 1)
+        {
+            if (!Choice(Divider, Dividers[screen], screen, Dividers.Length - 1))
+                return false;
+            expected.Add($"C\t{Divider}\t{Dividers[screen]}");
+        }
         return records.Where(s => s.StartsWith("C\t", StringComparison.Ordinal)).SequenceEqual(expected) &&
-            Rows.Count(r => r.name is "Choice" or "ChoiceValue") == 2 && MapHints(mode, drawing, records);
+            Rows.Count(r => r.name is "Choice" or "ChoiceValue") == expected.Count && MapHints(mode, drawing, screen, records);
     }
 
     // Inspect both challenges from the same saved on/on preset, then the restored restaurant.
@@ -118,25 +141,39 @@ public sealed partial class TrioProbe
         yield return Open(MapsTitle, () => Selected(0, 0, 0, 0));
         NavigationOnly(true);
         Require(_writes == before && (Host || _writes == 0), "initial named map selection " + rules);
-        string previous = "0000";
+        string previous = "00000";
         int next = 0;
-        foreach (string code in active ? ChallengeChecks : MapSteps)
+        var steps = (active ? ChallengeChecks : MapSteps).Select(code => code + "0");
+        if (roles && tasks)
+            steps = steps.Concat(DividerSteps);
+        foreach (string code in steps)
         {
             string stage = $"choice-{rules}-{++next}";
             int mode = code[0] - '0', room = code[1] - '0', layout = code[2] - '0', drawing = code[3] - '0';
-            int index = Enumerable.Range(0, 4).Single(i => code[i] != previous[i]);
-            string key = new[] { "Mode", "Room", "Layout", "Drawing" }[index];
+            int screen = code[4] - '0';
+            int index = Enumerable.Range(0, 5).Single(i => code[i] != previous[i]);
+            string key = new[] { "Mode", "Room", "Layout", "Drawing", "Screen" }[index];
             yield return Gate("ready-" + stage);
             if (Host)
             {
                 int fromType = TypeIndex(previous[0] - '0'), toType = TypeIndex(mode);
-                string title = fromType != toType ? MatchType : mode switch { 2 => "拼房地图", 3 => "房间布局", _ => Expansion };
+                string title = index == 4 ? Divider : fromType != toType ? MatchType :
+                    mode switch { 2 => "拼房地图", 3 => "房间布局", _ => Expansion };
                 bool increase = fromType == toType ? code[index] > previous[index] : toType > fromType;
                 Click(Arrow(FindRow("Choice", title), increase ? ">" : "<").transform);
             }
             previous = code;
-            yield return Until(stage, () => Selected(mode, room, layout, drawing), 5);
+            yield return Until(stage, () => Selected(mode, room, layout, drawing, screen), 5);
             NavigationOnly(true);
+            if (Host && roles && tasks && next is 8 or 20)
+            {
+                int writes = _writes;
+                string snapshot = Snapshot;
+                Click(Arrow(FindRow("Choice", Divider), screen == 0 ? "<" : ">").transform, expectEnabled: false);
+                yield return Delay(.35f);
+                Require(writes == _writes && snapshot == Snapshot && Selected(mode, room, layout, drawing, screen),
+                    "divider stops at boundary " + stage);
+            }
             if (roles && tasks && next is 2 or 3 or 5)
                 foreach (var wait in InspectMapRules(stage, mode))
                     yield return wait;
@@ -164,11 +201,11 @@ public sealed partial class TrioProbe
                 .SelectMany(r => r.GetComponentsInChildren<TextMeshProUGUI>())
                 .All(label => Visible(label) && !label.isTextTruncated), "readable map hints " + stage);
             Require(Host ? _writes == before + next && Changed.Last() == "ratlab.rooms/Match/" + key &&
-                MapConfig(mode, room, layout, drawing) : _writes == 0 && MapConfig(2, 2, 6, 3), "named selection " + stage);
-            Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} readonly={ReadOnly}");
+                MapConfig(mode, room, layout, drawing, screen) : _writes == 0 && MapConfig(2, 2, 6, 3, 3), "named selection " + stage);
+            Log($"map stage={stage} mode={mode} room={room} layout={layout} drawing={drawing} screen={screen} readonly={ReadOnly}");
             Dump(stage);
             if ((!active && next is 2 or 4 or 5 or 6 or 19 or 27 or 28 or 29 or 30 or 31) ||
-                (active && next == 2) || (roles && tasks && next is 3 or 5))
+                (active && next == 2) || (roles && tasks && next is 3 or 5 or 6 or 7 or 8 or 9 or 12 or 15 or 16 or 18))
                 Picture(stage);
             yield return Gate(stage, RecordSnapshot(stage));
             Require(PeerData(stage) == Digest(Snapshot), "matching selection " + stage);

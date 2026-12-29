@@ -150,7 +150,8 @@ public sealed partial class TrioProbe
             var at = trail ? Lane : Lane + Vector3.right * 1.35f;
             var heading = trail ? Quaternion.LookRotation(Vector3.right) : Quaternion.identity;
             _chef.TeleportTo(ChefFloor(at), heading);
-            _chef.CameraPositionTransform.localEulerAngles = Vector3.zero;
+            // Look down the walking lane for the hunt. A level camera can clip every nearby print.
+            _chef.CameraPositionTransform.localEulerAngles = trail ? new Vector3(40f, 0, 0) : Vector3.zero;
         }
         else if (Fighter)
             _actor.TeleportTo(Floor(start), Quaternion.Euler(0, trail ? 90f : 55f, 0));
@@ -223,8 +224,16 @@ public sealed partial class TrioProbe
         yield return Gate("walked");
         double beforeShift = Net.ServerTime.Time;
         if (Host)
+        {
+            var camera = GameCamera.instance.Cam;
+            var mid = camera.WorldToViewportPoint(Floor(from + Vector3.right * .5f, .008f));
+            Log($"trailView eye={camera.transform.position:F3} pitch={camera.transform.eulerAngles.x:F2} fov={camera.fieldOfView:F2} mid={mid:F3} marks={Read(Advanced("TrailView"), "_count")}");
+            Require("walking lane in chef view", mid.z > camera.nearClipPlane && mid.x is > 0 and < 1 && mid.y is > 0 and < 1);
             Sprint();
-        yield return Until("Shift hunt", () => Fresh && HuntUntil > Net.ServerTime.Time && Tier == 0 && (!Host || (Track && Track.vertexCount >= 4)));
+        }
+        yield return Until("Shift hunt", () => Fresh && HuntUntil > Net.ServerTime.Time && Tier == 0);
+        if (Host)
+            yield return Until("visible trail mesh", () => Track && Track.vertexCount >= 4, 1);
         double stamp = HuntUntil;
         if (Host)
         {

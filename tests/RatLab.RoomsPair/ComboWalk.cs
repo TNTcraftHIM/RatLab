@@ -85,6 +85,14 @@ public sealed partial class TrioProbe
         _high = Mathf.Max(_high, body.bounds.min.y);
         if (_peak > .16f || _low < -.06f || _high > .12f)
             throw new InvalidOperationException($"Lost floor contact {point:F3} {_low:F3}..{_high:F3} step={_peak:F4}");
+        if (_screenWalk && (_previous.z < 2.39f) != (point.z < 2.39f))
+        {
+            var cross = Vector3.Lerp(_previous, point, (2.39f - _previous.z) / (point.z - _previous.z));
+            Require(_crossings == 0 && point.z > _previous.z && body.isGrounded && body.bounds.max.y < .31f &&
+                Mathf.Abs(cross.x - _screenX) < .075f, "controlled mouse crossed the requested dining opening");
+            _crossings++;
+            _screenCross = cross.x;
+        }
         if (Annex == 3 && body.isGrounded && body.bounds.max.y < .31f && Mathf.Abs(point.x + 9) < .15f)
         {
             if (Mathf.Abs(point.z + 11.02f) < .1f)

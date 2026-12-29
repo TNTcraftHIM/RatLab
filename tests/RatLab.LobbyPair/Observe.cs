@@ -133,7 +133,7 @@ public sealed partial class TrioProbe
             Setting<int>("advanced", "Skills", "Scarecrow") == (Host ? 13 : 6) &&
             Setting<int>("advanced", "Skills", "FighterTugs") == (Host ? 10 : 6) &&
             Setting<int>("qol", "Room", "Players") == (Host ? 12 : 9) &&
-            (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3));
+            (!_maps || MapConfig(Host ? 0 : 2, Host ? 0 : 2, Host ? 0 : 6, Host ? 0 : 3, Host ? 0 : 3));
     private static void GuardConfig()
     {
         var keys = Chainloader.PluginInfos.Where(p => p.Key.StartsWith("ratlab.", StringComparison.Ordinal))
@@ -145,7 +145,7 @@ public sealed partial class TrioProbe
         int synced = advanced.Count(k => k.Section == "Skills");
         int hostOnly = advanced.Count(k => k.Section == "Match" && k.Key == "WatchTenths");
         Require(advanced.Length == (installed ? 77 : 0) && keys.Count(k => k.Plugin == "ratlab.qol") == (installed ? 3 : 0) &&
-            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 4 : 0) && keys.Length == (_maps ? 84 : installed ? 80 : 0) &&
+            keys.Count(k => k.Plugin == "ratlab.rooms") == (_maps ? 5 : 0) && keys.Length == (_maps ? 85 : installed ? 80 : 0) &&
             synced == (installed ? 38 : 0) && hostOnly == (installed ? 1 : 0) &&
             (!installed || rats.SetEquals(RatJobs.Select(j => j.Key)) &&
                 chefs.SetEquals(ChefStyles.Select(s => s.Key).Concat(new[] { "Breath", "QuickCarry" }))),

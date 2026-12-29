@@ -25,6 +25,7 @@ internal static class BranchRound
         !GameCanvas.instance.ShowLoadingScreen;
     internal static bool Enabled => _plan != null || Shortcut != 0;
     internal static bool Passage => ShortcutRoute.Passage(Shortcut);
+    private static bool Restaurant => ShortcutRoute.Restaurant(Shortcut);
     internal static bool OwnsStations => _plan != null || Remix != null;
     private static bool Drawing => _plan != null && _plan.LayoutName.Length != 0;
     internal static int RoomNumber(GameGoal goal) =>
@@ -41,7 +42,7 @@ internal static class BranchRound
             game.CurrentLevel.Id != LevelId.Restaurant || game.CurrentLevel.SceneName != SceneManager.GetActiveScene().name ||
             game.CurrentGameState.Value is not (GameState.InitializingGame or GameState.InGame) ||
             !ShortcutRoute.Known(shortcut) ||
-            (ShortcutRoute.Passage(shortcut) && !ShortcutRoute.Fits(seed,
+            (ShortcutRoute.Restaurant(shortcut) && !ShortcutRoute.Fits(seed,
                 game.LevelThemeVar.Value == LevelTheme.Regular, game.LevelThemeVar.Value == LevelTheme.Holidays)) ||
             (shortcut == 0 ? plan == null || plan.Seed != seed : plan != null) ||
             (remix != null && remix.Theme != game.LevelThemeVar.Value) ||
@@ -62,6 +63,9 @@ internal static class BranchRound
             Shortcut = shortcut;
             _seed = seed;
             Remix = remix;
+            // 碎屑和杂物会在 InitializeWorld 查询净空。先建隔断，原版抽点时就能看到它。
+            if (ShortcutRoute.HasScreen(shortcut))
+                DiningScreen.Build(ShortcutRoute.East(seed));
             if (Passage)
                 NativeAnnex.ReserveSupply();
             if (Remix != null)
@@ -160,13 +164,13 @@ internal static class BranchRound
                 RemixStage.Place(Remix);
             else if (Passage)
                 NativeAnnex.BuildPassage(ShortcutRoute.Room(Shortcut));
-            else
+            else if (_plan != null)
             {
                 RoomStations.Place(_plan);
                 RoomProps.Place();
             }
             _placed = true;
-            if (Remix != null || Drawing || Passage)
+            if (Remix != null || Drawing || Restaurant)
                 RoomsPlugin.Built();
         }
         catch (Exception error)
@@ -179,7 +183,7 @@ internal static class BranchRound
     private static void WaitForMap(ref bool __result)
     {
         // FinishLoadLevelClientRpc 放行之后，原版仍要等过场结束才移除加载遮罩。
-        if ((Remix != null || Drawing || Passage) && !Live)
+        if ((Remix != null || Drawing || Restaurant) && !Live)
             __result = false;
     }
 
@@ -215,6 +219,7 @@ internal static class BranchRound
         _game = null;
         bool wasRemix = Remix != null;
         bool wasPassage = Passage;
+        bool hadScreen = ShortcutRoute.HasScreen(Shortcut);
         Remix = null;
         _plan = null;
         Shortcut = 0;
@@ -226,7 +231,9 @@ internal static class BranchRound
         if (before.HasValue && game && game.IsHost && game.IsSpawned && !game.NetworkManager.ShutdownInProgress &&
             ReferenceEquals(game.NetworkManager, NetworkManager.Singleton))
             game.GoalCountVar.Value = before.Value;
-        // 扩建只创建通道、挪开入口处的刷物点。其余机关和任务位置由原版或任务模块自行恢复。
+        // 原餐厅只收回本局选中的地形，机关和任务仍由原版或任务模块恢复。
+        if (hadScreen)
+            DiningScreen.Clear();
         if (wasPassage)
         {
             try
@@ -239,6 +246,8 @@ internal static class BranchRound
             }
             return;
         }
+        if (hadScreen)
+            return;
         try
         {
             if (wasRemix)

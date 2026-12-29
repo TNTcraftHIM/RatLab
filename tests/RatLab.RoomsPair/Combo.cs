@@ -15,16 +15,17 @@ namespace RatLab.LocalTrio;
 public sealed partial class TrioProbe
 {
     private static bool MapsOnly => _scenario == "maps-only";
-    private static bool Terrain => MapsOnly || _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5";
+    private static bool Terrain => ScreenCase || MapsOnly || _scenario is "terrain-1" or "terrain-2" or "terrain-3" or "terrain-4" or "terrain-5";
     private static bool Mix => _scenario == "mix";
     private static bool Combo => PresetCase || _scenario is "combo" or "combo-missing";
-    private static int ComboRounds => _missing ? 2 : Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
+    private static int ComboRounds => ScreenCase ? (_missing ? 3 : 4) : _missing ? 2 :
+        Terrain || NativeBellCase ? 3 : Mix || AdvancedConflict ? 5 : 4;
     private static bool RolesOn => !Challenge && PresetRoles;
     private static bool TasksOn => !Challenge && PresetTasks;
-    private static int ComboRoom => _round == ComboRounds || MissingChallenge ? 0 :
+    private static int ComboRoom => ScreenCase ? ScreenRoom : _round == ComboRounds || MissingChallenge ? 0 :
         AdvancedConflict ? (_round == 3 ? 2 : 0) : MapsOnly || NativeBellCase ? 3 : Terrain ? _scenario[^1] - '0' :
         Mix ? _round switch { 1 => 4, 2 => 5, _ => 0 } : _round == 1 ? 1 : 2;
-    private static int ComboCode => Annex == 0 ? 0 : Annex + 3;
+    private static int ComboCode => ScreenActive ? 9 + Annex : Annex == 0 ? 0 : Annex + 3;
     private static int ComboPlan => _round switch { 2 => 68, 3 => 5, _ => 0 };
     private static Type AdvancedType(string type) => Chainloader.PluginInfos["ratlab.advanced"].Instance
         .GetType().Assembly.GetType("RatLab.Advanced." + type, true);
@@ -42,6 +43,8 @@ public sealed partial class TrioProbe
         int mode = !Host || _remix ? 3 : ComboRoom != 0 ? 1 : MixDrawing || InvalidDrawing || MissingDrawingOffer ? 2 : 0;
         if (_rooms != null)
             SetMap(mode, Host ? ComboRoom : 0, Host && _remix ? 5 : 0);
+        if (ScreenCase)
+            ConfigureScreen();
         Log($"COMBO_CONFIG case={_scenario} roles={Host && PresetRoles} tasks={Host && PresetTasks} mode={mode} request={ComboRoom}");
         if (MapsOnly || PresetCase && !SetPreset)
             return;
@@ -131,7 +134,7 @@ public sealed partial class TrioProbe
                 Game.StartGameServerRpc();
                 CheckComboOffer(theme);
             }
-            yield return WaitForPlay(Annex != 0 || Challenge);
+            yield return WaitForPlay(Annex != 0 || Challenge || ScreenActive);
             if (enable)
                 yield return Until("combo advanced frame", () => AdvancedEpoch != 0 && AdvancedEpoch != previousEpoch &&
                     (TasksOn ? Placement > 7 : Placement == 0) && (bool)Advanced("LocalView", "InMatch"), 16);
@@ -149,6 +152,12 @@ public sealed partial class TrioProbe
                 Log($"CONTROL role={(IsChef ? "chef" : "rat")} owner={Net.LocalClientId} body={Game.GetControlledPlayerController().NetworkObjectId} control=True mask=False");
             }
             string world = Challenge ? CheckChallenge() : CheckComboWorld(TasksOn);
+            if (ScreenCase)
+            {
+                string screen = CheckScreen();
+                yield return Gate("screen", screen);
+                Require(PeerData("screen") == screen, "both peers agree on the dining screen, opening and seed");
+            }
             Log("COMBO_WORLD " + world);
             yield return Gate("world", world);
             Require(PeerData("world") == world, "same geometry, task order, altar, bell, player IDs and epoch");
@@ -169,6 +178,9 @@ public sealed partial class TrioProbe
                     foreach (var wait in RingAnnex())
                         yield return wait;
             }
+            if (ScreenActive)
+                foreach (var wait in WalkScreen())
+                    yield return wait;
             if (PresetCase)
                 CheckPreset("done");
             yield return Gate("done");
@@ -183,6 +195,9 @@ public sealed partial class TrioProbe
                 "combo cleanup releases roots, item anchor, sync, bell, and session");
             if (PresetCase)
                 CheckPreset("returned");
+            if (ScreenCase)
+                Require(!GameObject.Find(DividerName) && (_rooms == null || Rooms("DiningScreen", "_root") == null),
+                    "dining screen released after returning to lobby");
             Log("COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4");
             yield return Gate("returned");
         }
@@ -223,7 +238,8 @@ public sealed partial class TrioProbe
         var room = GameObject.Find("RatLab · Annex");
         var trim = GameObject.Find("RatLab · Native doorways");
         bool open = Annex != 0;
-        Require((bool)room == open && (bool)trim == open && Active == open && ActualRoom == ComboCode &&
+        Require((bool)room == open && (bool)trim == open && Active == (open || ScreenActive) && ActualRoom == ComboCode &&
+            (bool)GameObject.Find(DividerName) == ScreenActive &&
             (_rooms == null || Rooms("RoomStations", "Bell") == null && Rooms("RoomStations", "Sink") == null),
             "no map ownership of the native stations");
         if (open)
@@ -279,7 +295,7 @@ public sealed partial class TrioProbe
             CheckLabels(Canvas.GetScreen<GameScreen>().PlanParent.GetComponentsInChildren<PlanElement>(true));
             Log($"BELL_DRAW forced=True cards={NativeDeck()}");
         }
-        else if (open && !enabled)
+        else if ((open || ScreenCase) && !enabled)
         {
             Require(_draws == 0 && (!Host || NativeDeck() == _nativeDeck) &&
                 GameGoal.RingBell.GetGoalLocation() == Location.Kitchen && !IsPassagePoint(_bell.transform.position),

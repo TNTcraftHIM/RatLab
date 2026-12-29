@@ -40,7 +40,7 @@ public sealed partial class TrioProbe
         if (i < 0 || i + 1 >= args.Length)
             throw new InvalidOperationException("Missing scenario.");
         _scenario = args[i + 1];
-        _missing = _scenario is "missing" or "missing-remix" or "missing-drawing" or "missing-guest-map" or "combo-missing" or "missing-challenge";
+        _missing = _scenario is "missing" or "missing-remix" or "missing-drawing" or "missing-guest-map" or "combo-missing" or "missing-challenge" or "screen-missing";
         _declined = _scenario == "missing-remix";
         _reconnect = _scenario == "reconnect";
         if (Capture)

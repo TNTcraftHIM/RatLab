@@ -132,7 +132,7 @@ if ($WithoutAdvanced) {
 }
 foreach ($role in 'host','one') {
     Set-Content -LiteralPath "$dest/$role/BepInEx/config/ratlab.rooms.cfg" -Encoding ascii -Value @(
-        '[Match]','Mode = 0','Room = 0','Layout = 0','Drawing = 0')
+        '[Match]','Mode = 0','Room = 0','Layout = 0','Drawing = 0','Screen = 0')
 }
 $manifest.scope = 'RatLab.RoomsPair'
 $manifest.withoutAdvanced = $WithoutAdvanced.IsPresent

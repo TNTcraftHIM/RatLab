@@ -108,8 +108,8 @@ internal sealed class RoomSync : IDisposable
             }
             else if (_game.LevelThemeVar.Value is not (LevelTheme.Regular or LevelTheme.Holidays))
                 return;
-            else if (ShortcutRoute.Passage(_shortcut))
-                _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays);
+            else if (ShortcutRoute.Restaurant(_shortcut))
+                _seed = ShortcutRoute.Seed(candidate, _game.LevelThemeVar.Value == LevelTheme.Holidays, RoomsPlugin.ScreenChoice);
             else
                 _seed = RemixPlan.Select(candidate, _game.LevelThemeVar.Value, RoomsPlugin.LayoutChoice);
             OfferBytes = Size + (drawing?.Length ?? 0);
@@ -165,10 +165,10 @@ internal sealed class RoomSync : IDisposable
         return true;
     }
 
-    // 指定拼房、原房重组和所有扩建房型都等到 InitLevel 完成才发 Built。
+    // 指定拼房、原房重组和原餐厅地形变更都等到 InitLevel 完成才发 Built。
     private void BeginBuild()
     {
-        if (!ShortcutRoute.Passage(_shortcut) && _shortcut != RemixPlan.Mode && !(_shortcut == 0 && RoomCatalog.Choice(Seed) > 0))
+        if (!ShortcutRoute.Restaurant(_shortcut) && _shortcut != RemixPlan.Mode && !(_shortcut == 0 && RoomCatalog.Choice(Seed) > 0))
             return;
         _built = new HashSet<ulong>();
         _deadline = Time.unscaledTime + BuildTimeout;
@@ -264,8 +264,8 @@ internal sealed class RoomSync : IDisposable
                 return;
             if (shortcut == RemixPlan.Mode && (seed >= 999984 || new RemixPlan(seed).Theme != _game.LevelThemeVar.Value))
                 return;
-            // 进阶职业和任务的安装检查在房主端完成。纯扩建只依赖双方的地图版本及主题。
-            if (ShortcutRoute.Passage(shortcut) && !ShortcutRoute.Fits(seed,
+            // 进阶职业和任务的安装检查在房主端完成。原餐厅地形只依赖双方的地图版本及主题。
+            if (ShortcutRoute.Restaurant(shortcut) && !ShortcutRoute.Fits(seed,
                     _game.LevelThemeVar.Value == LevelTheme.Regular, _game.LevelThemeVar.Value == LevelTheme.Holidays))
                 return;
             _shortcut = shortcut;

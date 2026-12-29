@@ -132,6 +132,8 @@ internal static partial class NativeHud
     private static (Job Job, ChefStyle Style, bool Caged, bool Busy, bool Tug, int Presses, bool Immune,
         bool Hunting, bool Following, byte Tier, Cue Cue, bool Stunned, bool Interacting) _lastSkill;
     private static SlicedFilledImage _struggleBar;
+    private static Image _struggleTrack;
+    private static Color _trackColor;
     private static float _fullUntil;
     private static bool _heldSwap, _ordinaryHalf;
     private static GameScreen _screen;
@@ -867,13 +869,29 @@ internal static partial class NativeHud
         return HudArt.Binding(control);
     }
 
-    // GameScreen.Update 先显示原版交互。LateUpdate 只借用空闲的救援条，保留原位置、样式和文字。
+    // 原生浅色填充在浅底上很难分辨。借用时只压暗底图，归还时保留别处新写入的颜色。
+    private static void SetStruggleBar(SlicedFilledImage bar)
+    {
+        if (ReferenceEquals(_struggleBar, bar))
+            return;
+        if (_struggleTrack && _struggleTrack.color == HudArt.Ink)
+            _struggleTrack.color = _trackColor;
+        _struggleBar = bar;
+        _struggleTrack = bar ? bar.transform.parent.GetComponent<Image>() : null;
+        if (_struggleTrack)
+        {
+            _trackColor = _struggleTrack.color;
+            _struggleTrack.color = HudArt.Ink;
+        }
+    }
+
+    // GameScreen.Update 先显示原版交互。LateUpdate 只借用空闲的救援条，保留原位置、填充和文字。
     private static void DrawStruggleBar(RatController rat, in Frame state, float now)
     {
         var bar = _screen.StatusBar;
         if (!bar || rat.GetCurrentInteractable() || (_screen.StatusBarText && !string.IsNullOrEmpty(_screen.StatusBarText.text)))
         {
-            _struggleBar = null;
+            SetStruggleBar(null);
             return;
         }
         bool half = state.Struggle % 2 != 0;
@@ -881,7 +899,7 @@ internal static partial class NativeHud
             _fullUntil = 0;
         else if (_lastSkill.Presses != state.Struggle)
             _fullUntil = now + .14f;
-        _struggleBar = bar;
+        SetStruggleBar(bar);
         bar.fillAmount = half ? .5f : now < _fullUntil ? 1f : 0f;
         bar.transform.parent.localScale = Vector3.one;
     }
@@ -889,16 +907,17 @@ internal static partial class NativeHud
     private static void HideStruggleBar()
     {
         _ordinaryHalf = false;
-        if (!_struggleBar)
+        var bar = _struggleBar;
+        SetStruggleBar(null);
+        if (!bar)
             return;
         var actor = GameManager.instance ? GameManager.instance.GetControlledPlayerController() : null;
         if ((!actor || !actor.GetCurrentInteractable()) &&
             (!_screen || !_screen.StatusBarText || string.IsNullOrEmpty(_screen.StatusBarText.text)))
         {
-            _struggleBar.fillAmount = 0;
-            _struggleBar.transform.parent.localScale = Vector3.zero;
+            bar.fillAmount = 0;
+            bar.transform.parent.localScale = Vector3.zero;
         }
-        _struggleBar = null;
     }
 
     private static void DrawStruggle(in Frame state, bool primary, float wait, float age, bool refresh)

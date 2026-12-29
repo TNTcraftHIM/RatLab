@@ -60,7 +60,7 @@ dotnet build extensions/RatLab.RoundNotes -c Release
 | 查询 | 读取 | [Rooms](../extensions/RatLab.Rooms/RoomsPlugin.cs) 的例子 |
 | --- | --- | --- |
 | `Round.GoalsReplaced(preview: true)` | `Selected` | 房主已选原房重组或自定义地图挑战。设置页提示短局暂停职业与任务增强，保留开关、子页和客机只读快照 |
-| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、五种扩建和确认前回退均为假 |
+| `Round.GoalsReplaced(preview: false)` | `Active` | 房主在 `Round.Started` 查询 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs) 表示的实际接管状态。普通餐厅、五种扩建、桌间隔断和确认前回退均为假 |
 
 实际查询要求 `Round.Active`，因此客机和失效局返回假。需要让其他模块在开局时避让的扩展，应在 `Started` 前确定接管结果，离场时撤销。预览可在绘制与采集时多次调用，不能据此改写其他模块的配置。[开局与回退](protocol.md#确认与回退)仍由地图模块负责，接口本身不发送网络消息。
 

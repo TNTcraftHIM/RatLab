@@ -115,8 +115,8 @@ if ($Maps) {
         $dir = "$dest/maps-$role"
         Copy-Item -LiteralPath "$dest/$role" -Destination $dir -Recurse
         Copy-Item -LiteralPath "$inputs/RatLab.MapLoader.dll","$inputs/RatLab.Rooms.dll" -Destination "$dir/BepInEx/plugins"
-        $values = if ($role -ceq 'host') { 'Mode = 0','Room = 0','Layout = 0','Drawing = 0' }
-            else { 'Mode = 2','Room = 2','Layout = 6','Drawing = 3' }
+        $values = if ($role -ceq 'host') { 'Mode = 0','Room = 0','Layout = 0','Drawing = 0','Screen = 0' }
+            else { 'Mode = 2','Room = 2','Layout = 6','Drawing = 3','Screen = 3' }
         Set-Content -LiteralPath "$dir/BepInEx/config/ratlab.rooms.cfg" -Value (@('[Match]') + $values) -Encoding ascii
     }
     $manifest.mapsPackage = $mapName

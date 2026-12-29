@@ -23,7 +23,7 @@ flowchart BT
 | [QoL](../src/RatLab.QoL) | Steam 容量、开门读条、数独救援、[预订牌争抢和传送对齐检查](../src/RatLab.QoL/ReservedSignGuard.cs) | 职业技能、全员安装检测、踢人 |
 | [Advanced](../src/RatLab.Advanced) | 对局同步、鼠职与厨师流派、策反身份与胜负归属、场景布局、主线锁定、电脑题型、扩展任务池、鼠夹和 HUD | 上限、厨师人选、原版任务数量与基础计分 |
 | [MapLoader](../extensions/RatLab.MapLoader) | 初始化后采集房主场景快照，发布刷新事件 | 选图、读外部文件、移物件或广播坐标 |
-| [Rooms](../extensions/RatLab.Rooms) | 扩建、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
+| [Rooms](../extensions/RatLab.Rooms) | 扩建、桌间隔断、重组、拼房、图纸读取、开局协商、短局固定目标和场景回收 | 职业分配、餐厅的铃位与任务规则、其他模块的配置 |
 
 **进阶联机统一安装。** 首次安装用完整包。已有兼容加载器时，按[安装说明](install.txt)覆盖四个核心插件或含地图的六件套。当前房主决定房规，客机的本地设置不会覆盖房主。轮流开房时退出原房间，由下一位房主新建，大家无需更换插件。
 
@@ -31,8 +31,10 @@ flowchart BT
 
 [MapLoader](../extensions/RatLab.MapLoader/README.md)为房主提供只读场景快照。[Rooms](../extensions/RatLab.Rooms/README.md)处理“地图与房间 → 对局类型”。地图扩展单独安装，游戏内的设置入口、同版条件与加载回执见[地图协议](protocol.md#地图扩展联机)。
 
-- 原版餐厅可选“原版地图增强”。[五种扩建房间](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)只改变地形，均不接管服务铃、任务和提示。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
+- 原版餐厅可独立选择“原版地图增强”和“桌间隔断”。[五种扩建](../extensions/RatLab.Rooms/NativeShortcutRoute.cs)与[隔断](../extensions/RatLab.Rooms/NativeDiningScreen.cs)可同时生效。两项只改通路，均不接管服务铃、任务或地点提示。普通或节日主题、真人单厨、2～16 人可用。若房主开启职业或任务任一项，还要确认全员上报同版 Advanced。
 - 原房重组挑战和自定义地图挑战要求真人单厨、2～4 人。原房重组限普通或节日主题。进入任一挑战后，本局自动暂停职业对抗和原版任务增强。自定义地图挑战选[房主自带图](../extensions/RatLab.Rooms/RoomTemplates.cs)时，每局只读一次 `BepInEx/config/RatLab/Layouts/Practice.room`。客机在内存中解析本局布局，单机练习目录与之独立。
+
+[餐厅地形](protocol.md#消息与编号)按实际房型与种子同步。`BranchRound.Begin` 在房主生成场景杂物前放好隔断，各端用相同方向的原生鼠洞墙和木板构成五件可见网格与对应碰撞。只加隔断时不动西侧通风口。扩建另在 `InitLevel` 布置房间。两种改动共用一次建图确认，离场时分别回收。
 
 **预设和开局分开判断。** [RoomsPlugin](../extensions/RatLab.Rooms/RoomsPlugin.cs) 实现 API 的 [`IGoalOverride`](api.md#谁接管本局任务)。`Selected` 供大厅预告，选中任一挑战就提醒房主预设仍保留。`Active` 取 [`BranchRound.OwnsStations`](../extensions/RatLab.Rooms/BranchRound.cs)，只在重组或拼房实际接管目标时成立。两个模块都依赖 API，Advanced 无需引用 Rooms，Rooms 也无需改写 Advanced 配置。
 
@@ -54,7 +56,7 @@ flowchart BT
 
 ### 职业与任务如何组合
 
-[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)把职业对抗和原版任务增强分别保存在 `[Match] Enabled` 与 `Tasks`。新配置两项均关。旧配置缺少 `Tasks` 时，仅第一次绑定沿用 `Enabled` 的值，之后独立保存。下表适用于原版餐厅、扩建和地图确认前回退的对局。“全员同版”指房主能在开局时用 `Panel.AllHave` 确认同版 Advanced。
+[HostOptions](../src/RatLab.Advanced/Settings/HostOptions.cs)把职业对抗和原版任务增强分别保存在 `[Match] Enabled` 与 `Tasks`。新配置两项均关。旧配置缺少 `Tasks` 时，仅第一次绑定沿用 `Enabled` 的值，之后独立保存。下表适用于原版餐厅、扩建、桌间隔断和地图确认前回退的对局。“全员同版”指房主能在开局时用 `Panel.AllHave` 确认同版 Advanced。
 
 | 职业 | 任务 | 房主开局决策 |
 | --- | --- | --- |
@@ -71,7 +73,7 @@ flowchart BT
 
 [`LobbySync`](../src/RatLab.API/LobbySync.cs) 在大厅用 `ratlab.lobby.3` 交换已加载的 Rat Lab 模块清单。房主根据实际连接登记报告，只向有报告的在线成员发送汇总。开局时房主为 `Round.Started` 回调保留报告，供 `Panel.AllHave` 核对连接和版本。即使同步回调抛错，开局流程也在 `finally` 中执行 `LobbySync.FinishLoading`。返厅重新上报。独立的进阶对局频道负责技能和开局参数。
 
-[`LobbyOptions`](../src/RatLab.API/LobbyOptions.cs)在房主端按 `Panel.RegisterOptions` 注册的模组入口采集各层页面。`Page` 进入普通子页，`Feature` 把左侧详情和右侧开关放在同一行。`Choice` 用于对局类型、原版地图增强、拼房地图和房间布局。快照保留路径、标题、说明、开关、当前选项名和数值，不执行按钮动作。客机从快照绘制[只读页](api.md#让扩展的房规出现在客机页面)，不调用本机房规回调。房主给出原文、实际值和[可选翻译标签](protocol.md#房规翻译标签)。客机按模块版本及词条内容核对，在本机翻译可识别的行。缺少模块、标签不足或核对失败的行保留原文。开关状态和导航文字用本机语言。首页每页 8 个模组入口，按路径逐级返回。
+[`LobbyOptions`](../src/RatLab.API/LobbyOptions.cs)在房主端按 `Panel.RegisterOptions` 注册的模组入口采集各层页面。`Page` 进入普通子页，`Feature` 把左侧详情和右侧开关放在同一行。`Choice` 用于对局类型、原版地图增强、桌间隔断、拼房地图和房间布局。快照保留路径、标题、说明、开关、当前选项名和数值，不执行按钮动作。客机从快照绘制[只读页](api.md#让扩展的房规出现在客机页面)，不调用本机房规回调。房主给出原文、实际值和[可选翻译标签](protocol.md#房规翻译标签)。客机按模块版本及词条内容核对，在本机翻译可识别的行。缺少模块、标签不足或核对失败的行保留原文。开关状态和导航文字用本机语言。首页每页 8 个模组入口，按路径逐级返回。
 
 [`NativePanel`](../src/RatLab.Config/NativePanel.cs)在客机主动请求查看时借用本机暂停页。原菜单布局临时隐藏，关闭后还原。常规暂停入口保持原样。模组状态把已生成角色与报告合并，房主还会补上尚未生成身体的连接。姓名取自本机已有角色。没有可比较的报告时显示“未检测到”。
 

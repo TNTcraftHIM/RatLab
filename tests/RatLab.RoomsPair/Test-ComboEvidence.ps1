@@ -29,8 +29,9 @@ function New-ComboLog([string]$role) {
         $noReply = $mode -eq 'missing-challenge' -and $r -eq 1
         $native = $mode -eq 'native-bell'
         $preset = $mode -in 'advanced-conflict','mix','native-bell','missing-challenge'
-        $offer = if ($room){3+$room}elseif ($challenge -and $r -eq 2){3}else{0}
+        $offer = if ($screen -and $r -lt $rounds){9+$room}elseif ($room){3+$room}elseif ($challenge -and $r -eq 2){3}else{0}
         $code = if ($missing){0}else{$offer}
+        $annex = $code -and $room
         $cook = $server -eq ($r % 2 -eq 1)
         $roles = if ($r%2){'0/201,1/202'}else{'1/201,0/202'}
         $theme = if ($room -and $r -eq 2){2}else{1}
@@ -40,10 +41,20 @@ function New-ComboLog([string]$role) {
         $moved = $tasks -and $r -eq 2
         $tv = if ($tasks){25+[int]$moved}else{0}
         $phone = if ($tasks){8+[int]$moved}else{0}
-        $supply = if ($code){'-65,30,-1895'}else{'-534,107,-1534'}
+        $supply = if ($annex){'-65,30,-1895'}else{'-534,107,-1534'}
         $lights = if ($room -in 2,5){4}else{2}
-        $hash = if (!$code){'none'}else{"241/174/$lights/"+('A'*64)}
+        $hash = if (!$annex){'none'}else{"241/174/$lights/"+('A'*64)}
         $serverMode = if ($challenge -and $r -eq 2){3}elseif ($challenge -or $broken -or $noReply){2}else{[int][bool]$room}
+        $seed = 199+$theme
+        if ($screen) {
+            $selection = if (!$offer) { 0 } else { @(2,3,1)[$r-1] }
+            $local = if ($server) { $selection } elseif ($r -eq 1) { 3 } else { 2 }
+            if ($absent) { "$p SCREEN_CONFIG local=absent" }
+            else { "$p SCREEN_CONFIG local=$local default=0" }
+            $east = $r -eq 2 -or ($r -eq 3 -and $mode -in 'screen-1','screen-3','screen-5')
+            $seed = if (!$offer) { -1 } elseif ($r -eq 1) { 200 } elseif ($r -eq 2) { 203 } elseif ($east) { 206 } else { 204 }
+            if ($server) { "$p SCREEN_OFFER code=$offer seed=$seed bytes=$(if ($offer){6}else{0})" }
+        }
         "$p COMBO_CONFIG case=$mode roles=$($server -and $jobs) tasks=$($server -and $tasks) mode=$(if ($server){$serverMode}else{3}) request=$room"
         if ($preset) {
             $flags = "roles=$($server -and $jobs) tasks=$($server -and $tasks)"
@@ -89,14 +100,30 @@ function New-ComboLog([string]$role) {
             "$p COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4"
             continue
         }
-        if ($code) {
-            "$p OK control blocked under loading mask after map release and restored on play"
-            "$p PASSAGE room=$room code=$code seed=$(199+$theme) theme=$theme built=$(if($server){2}else{1}) spot=-1"
+        if ($code) { "$p OK control blocked under loading mask after map release and restored on play" }
+        if ($annex) {
+            "$p PASSAGE room=$room code=$code seed=$seed theme=$theme built=$(if($server){2}else{1}) spot=-1"
             "$p PASSAGE_POSE room=$room yaw=$(if ($room -in 4,5) {180} else {0}) center=-1000,0,-1200"
         }
-        foreach ($wall in 2,3) { "$p GATE wall=wall_ventilation_hole ($wall) rays=18 threshold=$(if ($code){3}else{0})" }
+        foreach ($wall in 2,3) { "$p GATE wall=wall_ventilation_hole ($wall) rays=18 threshold=$(if ($annex){3}else{0})" }
         "$p OK unmodified four-star five-card goal pool and expected native bell"
         $deck = if ($native -and $room) { '12,2,3,4,5' } else { '1,2,3,4,5' }
+        if ($screen) {
+            "$p OK native listed cards, active pair and kitchen sink unchanged"
+            if (!$annex) {
+                "$p OK natural task draw and native kitchen bell"
+                "$p NATIVE_DECK cards=$deck"
+            }
+            if ($code) {
+                "$p OK five visible screen meshes with matching collisions"
+                "$p OK screen blocks the chef capsule and has a solid top"
+                "$p SCREEN_SHAPE code=$code seed=$seed east=$east theme=$theme clear=4 walls=12 chefBlocks=2 built=$(if($server){2}else{1})"
+            } else {
+                "$p OK no dining screen or offer left on the native map"
+                "$p SCREEN_SHAPE code=0 seed=-1 east=False theme=$theme clear=16 walls=0 chefBlocks=0 built=0"
+            }
+            "$p OK both peers agree on the dining screen, opening and seed"
+        }
         "$p COMBO_WORLD mode=$code era=$epoch layout=$layout theme=$theme roles=$roles cards=$deck bell=$bell altar=$(2*[int]$tasks)/-150,0,-1050 tv=$tv phone=$phone any=$supply geo=$hash"
         "$p OK same geometry, task order, altar, bell, player IDs and epoch"
         if ($jobs -or $tasks) {
@@ -105,7 +132,7 @@ function New-ComboLog([string]$role) {
             "$p COMBO_ACTOR $(if ($cook){$chef}else{$mouse})"
             if ($server -and $jobs) { "$p COMBO_ROSTER rat=$mouse chef=$chef" }
         }
-        if ($code) {
+        if ($annex) {
             if ($tasks) {
                 "$p COMBO_HINT location=东厨 long=铃|东厨 short=铃(东厨)"
                 "$p OK native bell card and live short list use the Advanced location"
@@ -132,16 +159,23 @@ function New-ComboLog([string]$role) {
             }
         }
         if ($noReply -or $broken) { "$p OK rejected challenge kept enhanced restaurant" }
+        if ($screen -and $code) {
+            if (!$cook) { "$p SCREEN_WALK x=$(if ($east){9800}else{7700}) steps=65 distance=1075 peak=20" }
+            "$p SCREEN_EXIT at=$(if ($east){'980,11,312'}else{'770,11,264'})"
+        }
         if ($preset) { "$p PRESET stage=done $active" }
         "$p OK combo cleanup releases roots, item anchor, sync, bell, and session"
+        if ($screen) { "$p OK dining screen released after returning to lobby" }
         if ($preset) { "$p PRESET stage=returned $flags set=False stations=False epoch=0 layout=0" }
         "$p COMBO_RETURN active=False room=0 epoch=0 placement=0 goals=4"
     }
     "$prefix r=$r OK clean exit"
 }
 $modes = 'mix','advanced-conflict','missing-challenge','native-bell','combo','combo-missing','terrain-1','terrain-2','terrain-3','terrain-4','terrain-5','maps-only'
+$modes = @('screen-3','screen-missing','screen-1','screen-2','screen-4','screen-5') + $modes
 foreach ($mode in $modes) {
-    $missing = $mode -in 'combo-missing','missing-challenge'
+    $missing = $mode -in 'combo-missing','missing-challenge','screen-missing'
+    $screen = $mode.StartsWith('screen-')
     switch ($mode) {
         'combo' { $matrix=1,2,2,0; $jobsOn='YYYN'; $tasksOn='YYYN' }
         'combo-missing' { $matrix=1,0; $jobsOn='YN'; $tasksOn='YN' }
@@ -149,10 +183,16 @@ foreach ($mode in $modes) {
         'advanced-conflict' { $matrix=0,0,2,0,0; $jobsOn=$tasksOn='YYYYY' }
         'missing-challenge' { $matrix=0,0; $jobsOn=$tasksOn='YY' }
         'native-bell' { $matrix=3,3,0; $jobsOn='YYY'; $tasksOn='NNN' }
+        'screen-missing' { $matrix=0,3,0; $jobsOn=$tasksOn='NNN' }
         default {
-            $id=if ($mode -eq 'maps-only'){3}else{[int]$mode.Substring(8)}
-            $matrix=$id,$id,0
-            $jobsOn=$tasksOn='NNN'
+            if ($screen) {
+                $matrix=0,([int]$mode.Substring(7)),0,0
+                $jobsOn=$tasksOn='NNNN'
+            } else {
+                $id=if ($mode -eq 'maps-only'){3}else{[int]$mode.Substring(8)}
+                $matrix=$id,$id,0
+                $jobsOn=$tasksOn='NNN'
+            }
         }
     }
     $rounds = $matrix.Count
@@ -167,6 +207,14 @@ foreach ($mode in $modes) {
     }
     & $checker -Destination $dir -Token $token -PluginVersion 0.0.25
     $faults = @{
+        'SCREEN_CONFIG local=absent'='SCREEN_CONFIG local=0'; 'default=0'='default=2'
+        'SCREEN_CONFIG local=1'='SCREEN_CONFIG local=0'; 'SCREEN_OFFER code=9'='SCREEN_OFFER code=4'
+        'seed=203'='seed=201'; 'SCREEN_SHAPE code=9'='SCREEN_SHAPE code=0'
+        'clear=4 walls=12'='clear=8 walls=8'; 'clear=16 walls=0'='clear=4 walls=12'
+        'east=True'='east=False'; 'chefBlocks=2'='chefBlocks=1'; 'SCREEN_WALK x=7700'='SCREEN_WALK x=9800'
+        'SCREEN_EXIT at=980'='SCREEN_EXIT at=770'; 'distance=1075'='distance=50'; 'steps=65'='steps=5'
+        'OK dining screen released'='OK dining screen retained'
+        'OK native listed cards'='OK altered listed cards'
         'stations=True'='stations=False'; 'set=False stations=True'='set=True stations=True'
         'stations=True epoch=0'='stations=True epoch=998'; 'stage=done'='stage=absent'
         'stage=returned roles=True'='stage=returned roles=False'; 'stage=live roles=False tasks=True'='stage=live roles=False tasks=False'

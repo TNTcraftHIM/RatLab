@@ -38,8 +38,9 @@ function Test-LobbyEndpoint([string]$Role, [string]$Subdir) {
     if ($Subdir -clike 'maps-*') {
         $expected += $extensions
         $settings = Get-TrioSettings "$dir/BepInEx/config/ratlab.rooms.cfg"
-        $selected = if ($Role -ceq 'host') { '0/0/0/0' } else { '2/2/6/3' }
-        if ("$($settings['Match/Mode'])/$($settings['Match/Room'])/$($settings['Match/Layout'])/$($settings['Match/Drawing'])" -cne $selected) {
+        $selected = if ($Role -ceq 'host') { '0/0/0/0/0' } else { '2/2/6/3/3' }
+        $actual = 'Mode','Room','Layout','Drawing','Screen' | ForEach-Object { $settings["Match/$_"] }
+        if (($actual -join '/') -cne $selected) {
             throw "Unexpected map selection $Subdir"
         }
     }

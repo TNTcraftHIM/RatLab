@@ -109,6 +109,14 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             foreach ($drawing in 1..4 + 3..0) { $sequence += "200$drawing"; $keys += 'Drawing' }
         }
         $sequence += '3000','0000'; $keys += 'Mode','Mode'
+        $sequence = @($sequence | ForEach-Object { $_ + '0' })
+        if ($state -eq 'combined') {
+            foreach ($screenId in 1..3) { $sequence += "0000$screenId"; $keys += 'Screen' }
+            $sequence += '10003'; $keys += 'Mode'
+            foreach ($screenId in 2,1,0,1,2) { $sequence += "1000$screenId"; $keys += 'Screen' }
+            foreach ($match in 3,2,3,0) { $sequence += "$($match)0002"; $keys += 'Mode' }
+            foreach ($screenId in 1,0) { $sequence += "0000$screenId"; $keys += 'Screen' }
+        }
         for ($i=0;$i -lt $sequence.Count;$i++) {
             $name="choice-$state-$($i+1)"
             $stages += $name
@@ -147,7 +155,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
         if ($installed) { $rows += 'OK channel ratlab.advanced.v25','OK fighter default 10 and range 2 to 30' }
         $rows += 'OK exact configuration inventory'
         $rows += if (!$installed) { 'config keys=0 advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
-            elseif ($maps) { 'config keys=84 advanced=77 synced=38 hostOnly=1 rats=9 styles=5' }
+            elseif ($maps) { 'config keys=85 advanced=77 synced=38 hostOnly=1 rats=9 styles=5' }
             else { 'config keys=80 advanced=77 synced=38 hostOnly=1 rats=9 styles=5' }
         $rows += Get-FixtureFighter fighter 10
         if ($role -ceq 'host') { $rows += 'labels language=zh source=host readonly=False' }
@@ -179,7 +187,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'view=warden active=[Title=守望者 | Value=稻草人时长（秒）/13]'
         }
         if ($maps) { $rows += 'OK channel ratlab.rooms.7.0.0.25','OK host drawing navigation preserves selections' }
-        if ($maps -and $role -ceq 'host') { $rows += 'OK host drawing stops at upper bound' }
+        if ($maps -and $role -ceq 'host') {
+            $rows += 'OK host drawing stops at upper bound','OK divider stops at boundary choice-combined-8',
+                'OK divider stops at boundary choice-combined-20'
+        }
         foreach ($stage in $stages) {
             $bit = if ($stage -eq 'on') { '1' } else { '0' }
             $shuffle = [int]($stage -ne 'ShuffleGoals-changed')
@@ -189,10 +200,23 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $roles = $state -notin 'tasks-only','neither'
             $tasks = $state -notin 'roles-only','neither'
             $selected = '0000'
+            $screenId = 0
             if ($choices.ContainsKey($stage)) {
-                $selected = $choices[$stage]
-                $rows += "map stage=$stage mode=$($selected[0]) room=$($selected[1]) layout=$($selected[2]) drawing=$($selected[3]) readonly=$($role -eq 'one')",
+                $selected = $choices[$stage].Substring(0,4)
+                $screenId = [int]::Parse($choices[$stage][4])
+                $rows += "map stage=$stage mode=$($selected[0]) room=$($selected[1]) layout=$($selected[2]) drawing=$($selected[3]) screen=$screenId readonly=$($role -eq 'one')",
                     "OK restaurant presets preserved $stage","OK readable map hints $stage","OK named selection $stage","OK matching selection $stage"
+                if ($stage -match '^choice-combined-(?:[6-9]|1\d|20)$') {
+                    $visible = 'Title=' + (Get-LobbyLabel 'rooms.menu' $english)
+                    if ($selected[0] -in '0','1' -or $Fault -eq 'visibleChallengeDivider') {
+                        $name = Get-LobbyLabel (@('rooms.no-screen','rooms.random','rooms.screen-west','rooms.screen-east')[$screenId]) $english
+                        $visible += if ($english) { " | ChoiceValue=Dining divider/$name" } else { " | Choice=桌间隔断/$name/</>" }
+                        if ($screenId) {
+                            $visible += " | Note=$(Get-LobbyLabel 'rooms.screen-note' $english) | Note=$(Get-LobbyLabel 'rooms.screen-requirements' $english)"
+                        }
+                    }
+                    $rows += "view=$stage active=[$visible]"
+                }
             } elseif ($stage -in 'tasks-only','neither','roles-only','combined') {
                 $rows += "rules stage=$stage roles=$roles tasks=$tasks readonly=$($role -eq 'one')",
                     "OK independent root switch $stage","OK matching rules $stage"
@@ -272,10 +296,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             if ($maps) {
                 $hint = '\nD\t短局固定两项任务，不分职业。切回餐厅后沿用原设置。'
                 $choice = switch ($selected[0]) {
-                    '0' { '原版餐厅\nC\t原版地图增强\t关闭\nD\t保留原版房间。职业和任务可独立设置。' }
+                    '0' { '原版餐厅\nC\t原版地图增强\t关闭' }
                     '1' {
                         $item = @('随机','备货间','值班室','分拣间','转向备货间','转向值班室')[[int]::Parse($selected[1])]
-                        "原版餐厅\nC\t原版地图增强\t$item\nD\t在办公室与储藏室之间加一间房，双方都能走近路。\nD\t2–16 人，真人单厨。扩建不改变任务和服务铃。"
+                        "原版餐厅\nC\t原版地图增强\t$item"
                     }
                     '2' {
                         $item = @('随机生成','码头','双闸回廊','折返廊','房主自带图')[[int]::Parse($selected[3])]
@@ -287,6 +311,19 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                         "原房重组挑战$hint\nC\t房间布局\t$item\nD\t2–4 人，真人单厨。敲响服务铃，触发警报器。"
                     }
                 }
+                if (!$challenge) {
+                    $divider = @('保留原布局','随机','靠厨房开洞','靠窗开洞')[$screenId]
+                    if ($Fault -eq 'dividerNotRestored' -and $stage -eq 'choice-combined-18') { $divider = '保留原布局' }
+                    $choice += "\nC\t桌间隔断\t$divider"
+                    if ($selected[0] -eq '1') { $choice += '\nD\t在办公室与储藏室之间加一间房，双方都能走近路。' }
+                    if ($screenId) {
+                        if ($Fault -ne 'missingDividerNote') { $choice += '\nD\t餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。' }
+                        $choice += '\nD\t2–16 人，真人单厨。原有任务和服务铃不变。'
+                    } elseif ($selected[0] -eq '1') { $choice += '\nD\t2–16 人，真人单厨。扩建不改变任务和服务铃。' }
+                    else { $choice += '\nD\t保留原版房间。职业和任务可独立设置。' }
+                }
+                if ($Fault -eq 'leakedDividerChoice' -and $challenge) { $choice += '\nC\t桌间隔断\t保留原布局' }
+                if ($Fault -eq 'wrongDivider' -and $stage -eq 'choice-combined-9') { $choice = $choice.Replace('靠窗开洞','靠厨房开洞') }
                 if ($Fault -eq 'manualShutdown' -and $stage -eq 'choice-combined-2') {
                     $choice = $choice.Replace($hint,$hint + '\nD\t短局需在「职业与任务」关闭「职业对抗」和「原版任务增强」。')
                 }
@@ -371,6 +408,8 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
             $rows += 'OK right switch changes only cloak on','OK right switch changes only cloak restored',
                 'OK only cloak changed twice','OK only expected settings changed',"changes=$writes"
             if ($Fault -eq 'wrongWrite') { $rows = $rows -replace '/ShuffleGoals,','/ShuffleSafe,' }
+            if ($Fault -eq 'dividerWritesMode') { $rows = $rows -replace '/Screen,','/Mode,' }
+            if ($Fault -eq 'missingDividerBoundary') { $rows = $rows -notmatch 'divider stops at boundary choice-combined-20' }
             if ($Fault -eq 'missingUpperBound') { $rows = $rows -notmatch 'host drawing stops at upper bound' }
             if ($Fault -eq 'wrongSwitch') { $rows = $rows -notmatch 'right switch changes only cloak on' }
         } else {
@@ -394,7 +433,7 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'exception' { $rows += 'InvalidOperationException: broken' }
                 'duplicate' { $rows += 'OK three top level buttons only' }
                 'oldChannel' { $rows = $rows -replace 'ratlab\.lobby\.3','ratlab.lobby.2' }
-                'oldConfig' { $rows = $rows -replace 'keys=84 advanced=77 synced=38 hostOnly=1 rats=9 styles=5','keys=89 advanced=82 synced=41 hostOnly=2 rats=10 styles=5' }
+                'oldConfig' { $rows = $rows -replace 'keys=85 advanced=77 synced=38 hostOnly=1 rats=9 styles=5','keys=84 advanced=77 synced=38 hostOnly=1 rats=9 styles=5' }
                 'untranslated' { $rows = $rows -replace 'Title=Room & Rescue','Title=房间与救援' }
                 'translatedMissing' { $rows = $rows -replace 'Title=房间与救援','Title=Room & Rescue' }
                 'localValue' { $rows = $rows -replace 'Scarecrow duration \(s\)/13','Scarecrow duration (s)/6' }
@@ -412,7 +451,10 @@ function Test-LobbySample([string]$Mode, [string]$Fault) {
                 'localPresses' { $rows = $rows -replace 'Presses to escape/12','Presses to escape/6' }
                 'wrongPressHint' { $rows = $rows -replace 'Tap your skill repeatedly','Press once' }
                 'stalePressFallback' { $rows = $rows -replace '挣脱所需按键（次）/12','挣脱所需按键（次）/10' }
-                'editableChoice' { $rows = $rows -replace 'drawing=2 readonly=True','drawing=2 readonly=False' }
+                'editableChoice' { $rows = $rows -replace 'drawing=2 screen=0 readonly=True','drawing=2 screen=0 readonly=False' }
+                'wrongDividerLanguage' { $rows = $rows -replace 'Dining divider/Kitchen side','桌间隔断/靠厨房开洞' }
+                'guestDividerArrows' { $rows = $rows -replace 'ChoiceValue=Dining divider','Choice=Dining divider' }
+                'lostHiddenDivider' { $rows = $rows -replace 'mode=3 room=0 layout=0 drawing=0 screen=2','mode=3 room=0 layout=0 drawing=0 screen=0' }
                 'missingMapStep' { $rows = $rows -notmatch 'map stage=choice-neither-29 ' }
                 'missingPresetCheck' { $rows = $rows -notmatch 'restaurant presets preserved choice-tasks-only-2$' }
                 'missingPresetView' { $rows = $rows -notmatch 'both presets visible without edits choice-combined-3$' }
@@ -459,6 +501,8 @@ foreach ($fault in 'oldRooms','choiceIndex','choiceLeak','staleChoice','notResto
     'wrongExpansion','wrongMission','missingPlainHint','missingTasksHint','wrongHostDrawing','wrongFolder','wrongFile','guestCopy','missingRolesHint','noRequirements','staleDrawing','staleFolder','pausedExpansion','missingReadback',
     'manualShutdown','misplacedPause','staleSolo','staleOff','liveRoles','lostPreset','stalePause','guestShowsOff','stalePausedView','missingPresetCheck','missingPresetView',
     'oldConfig','wrongChoiceTag','localizedWrongMap',
+    'dividerNotRestored','missingDividerNote','wrongDivider','leakedDividerChoice','visibleChallengeDivider','lostHiddenDivider',
+    'dividerWritesMode','missingDividerBoundary','wrongDividerLanguage','guestDividerArrows',
     'missingUpperBound','guestArrows','clippedDrawing') {
     Test-LobbySample maps $fault
 }

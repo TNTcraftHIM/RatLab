@@ -56,6 +56,11 @@ public sealed partial class TrioProbe
     private static void CheckComboOffer(LevelTheme theme)
     {
         var sync = Rooms("RoomsPlugin", "_sync");
+        if (ScreenCase)
+        {
+            CheckScreenOffer(sync, theme);
+            return;
+        }
         if (_remix)
             VerifyOffer();
         else if (MixDrawing || MissingDrawingOffer)

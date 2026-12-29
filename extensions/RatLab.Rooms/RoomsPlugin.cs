@@ -21,26 +21,43 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     public const string Version = Panel.Version;
     private const string LateJoin = "Rat Lab Rooms: Match in progress. Please join in the lobby.";
     internal static readonly TextTable Words = new(typeof(RoomsPlugin), "rooms");
-    // 保留原有配置编号。面板把 0 和 1 合并为原版餐厅，下一级单独选扩建房间。
+    // 保留原有配置编号。面板把 0 和 1 合并为原版餐厅，扩建房间与桌间隔断各选一行。
     private const int Restaurant = 0, Shortcut = 1, Shuffle = 2, Remix = 3;
     private const string AdvancedId = "ratlab.advanced";
     private static readonly string[] Modes = { "rooms.original", "rooms.remix", "rooms.title" };
     private static readonly string[] Shortcuts = { "rooms.off", "rooms.random", "rooms.store", "rooms.office",
         "rooms.sorting", "rooms.turned-store", "rooms.turned-office" };
+    private static readonly string[] Screens = { "rooms.no-screen", "rooms.random", "rooms.screen-west", "rooms.screen-east" };
     private static readonly string[] Drawings = { "rooms.generated", "rooms.quayside", "rooms.twin-locks", "rooms.switchback",
         "rooms.host-drawing" };
     private static readonly string[] Layouts = { "rooms.random", "rooms.layout-1", "rooms.layout-2", "rooms.layout-3",
         "rooms.layout-4", "rooms.layout-5", "rooms.layout-6" };
-    private static ConfigEntry<int> _mode, _room, _layout, _drawing;
+    private static ConfigEntry<int> _mode, _room, _layout, _drawing, _screen;
     private IDisposable _options;
     internal static int LayoutChoice => _layout.Value;
     internal static int DrawingChoice => _drawing.Value;
     internal static bool Released => _sync?.Released == true;
-    internal static string ShortcutName(int mode) => Words[Shortcuts[ShortcutRoute.Room(mode) + 1]];
+    internal static int ScreenChoice => _screen.Value;
+    private static int ExpansionChoice => _mode.Value == Shortcut ? _room.Value + 1 : 0;
+    private static bool WantsMap => _mode.Value != Restaurant || ScreenChoice != 0;
+    private static bool FullGame => _mode.Value is Restaurant or Shortcut;
+
+    internal static string ShortcutName(int mode)
+    {
+        int room = ShortcutRoute.Room(mode);
+        string annex = room == 0 ? "" : Words[Shortcuts[room + 1]];
+        if (!ShortcutRoute.HasScreen(mode))
+            return annex;
+        string divider = Words["rooms.screen"] + " · " + Words[Screens[ShortcutRoute.East(_sync.Seed) ? 3 : 2]];
+        return room == 0 ? divider : annex + " · " + divider;
+    }
+
     internal static byte NextRoom() => _mode.Value switch
     {
         Shuffle => 0,
-        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.Rooms + 1) : _room.Value),
+        Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true),
+        Shortcut => ShortcutRoute.Encode(_room.Value == 0 ? UnityEngine.Random.Range(1, ShortcutRoute.Rooms + 1) : _room.Value,
+            ScreenChoice != 0),
         Remix => RemixPlan.Mode,
         _ => throw new InvalidOperationException("The original restaurant does not negotiate a map.")
     };
@@ -48,7 +65,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     internal static bool StillSelected(byte room, int code) => _mode.Value switch
     {
         Shuffle => room == 0 && DrawingChoice == RoomCatalog.Choice(code),
-        Shortcut => ShortcutRoute.Selected(_room.Value, room),
+        Restaurant or Shortcut => ShortcutRoute.Selected(ExpansionChoice, ScreenChoice, room, code),
         Remix => room == RemixPlan.Mode,
         _ => false
     };
@@ -65,6 +82,8 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
             new ConfigDescription(Words["rooms.mode"], new AcceptableValueRange<int>(Restaurant, Remix)));
         _room = Config.Bind("Match", "Room", 0,
             new ConfigDescription(Words["rooms.variants"], new AcceptableValueRange<int>(0, ShortcutRoute.Rooms)));
+        _screen = Config.Bind("Match", "Screen", 0,
+            new ConfigDescription(Words["rooms.screens"], new AcceptableValueRange<int>(0, Screens.Length - 1)));
         _layout = Config.Bind("Match", "Layout", 0,
             new ConfigDescription(Words["rooms.remix-layouts"], new AcceptableValueRange<int>(0, RemixPlan.Layouts)));
         _drawing = Config.Bind("Match", "Drawing", 0,
@@ -83,7 +102,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     bool IGoalOverride.Selected => _mode?.Value is Remix or Shuffle;
     bool IGoalOverride.Active => BranchRound.OwnsStations;
 
-    // 仅原版扩建需要核对启用中的增强规则。短局不读写其他模组的预设。
+    // 仅原餐厅变更需要核对启用中的增强规则。短局不读写其他模组的预设。
     private static bool Enhanced => Chainloader.PluginInfos.TryGetValue(AdvancedId, out var info) &&
         (!info.Instance || !info.Instance.Config.TryGetEntry<bool>("Match", "Enabled", out var roles) || roles.Value ||
             !info.Instance.Config.TryGetEntry<bool>("Match", "Tasks", out var tasks) || tasks.Value);
@@ -129,7 +148,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
 
     private static void Expansion(Panel panel)
     {
-        int current = _mode.Value == Shortcut ? _room.Value + 1 : 0;
+        int current = ExpansionChoice;
         int selected = Choice(panel, current, "rooms.choose", Shortcuts);
         if (selected != current)
         {
@@ -138,18 +157,22 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
             if (selected == 0 || current == 0)
                 _mode.Value = selected == 0 ? Restaurant : Shortcut;
         }
-        panel.Note(Words.Label(selected == 0 ? "rooms.default" : "rooms.passage"));
+        int screen = Select(panel, _screen, "rooms.screen", Screens);
         if (selected > 0)
-            panel.Note(Words.Label("rooms.passage-requirements"));
+            panel.Note(Words.Label("rooms.passage"));
+        if (screen > 0)
+            panel.Note(Words.Label("rooms.screen-note"));
+        panel.Note(Words.Label(screen > 0 ? "rooms.screen-requirements" :
+            selected > 0 ? "rooms.passage-requirements" : "rooms.default"));
     }
 
-    private static bool Eligible(GameManager game) => _mode.Value != Restaurant &&
-        (_mode.Value != Shortcut || !Enhanced || Panel.AllHave(AdvancedId, Version)) &&
+    private static bool Eligible(GameManager game) => WantsMap &&
+        (!FullGame || !Enhanced || Panel.AllHave(AdvancedId, Version)) &&
         (_mode.Value == Shuffle || game.LevelThemeVar.Value is LevelTheme.Regular or LevelTheme.Holidays) &&
         game.CurrentGameState.Value == GameState.InitializingGame && game.GameModeVar.Value == GameMode.Versus &&
         !game.InTestModeVar.Value && game.ChefClientIdVar.Value != GameManager.CHEF_BOT &&
         game.CurrentLevel.Id == LevelId.Restaurant && game.NetworkManager.ConnectedClientsIds.Count >= 2 &&
-        game.NetworkManager.ConnectedClientsIds.Count <= (_mode.Value == Shortcut ? 16 : 4);
+        game.NetworkManager.ConnectedClientsIds.Count <= (FullGame ? 16 : 4);
 
     // 房主本机执行同一 RPC 时会嵌套回调。一次原版过场只发一个提议。
     [HarmonyPostfix, HarmonyPatch(typeof(GameManager), nameof(GameManager.StartLoadLevelClientRpc))]
@@ -161,7 +184,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
         Close();
         if (__instance.IsHost && (__instance.WaitingForClientsEvent == null || !Eligible(__instance)))
         {
-            if (_mode.Value != Restaurant)
+            if (WantsMap)
                 _fallback = "rooms.fallback";
             return;
         }
@@ -274,7 +297,7 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     {
         if (!ReferenceEquals(__instance, GameManager.instance))
             return;
-        if (__instance.IsHost && _mode.Value != Restaurant && _fallback != null && !BranchRound.Enabled && !_return)
+        if (__instance.IsHost && WantsMap && _fallback != null && !BranchRound.Enabled && !_return)
             Panel.Notify(Words[_fallback]);
         if (!BranchRound.Enabled && !_return)
             Close();
@@ -336,10 +359,15 @@ public sealed class RoomsPlugin : BaseUnityPlugin, IGoalOverride
     {
         if (_sync == null)
             return;
-        // 原版退场后，不能再把同一画布上的其他遮罩当成本局加载。
-        if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
-            _loadingCanvas = null;
         var game = GameManager.instance;
+        // 房主由地图快照提示。客机揭开本局遮罩时，按已确认的种子说明桌间洞口。
+        if (_loadingCanvas != null && !_loadingCanvas.ShowLoadingScreen)
+        {
+            if (!_return && ReferenceEquals(_loadingCanvas, GameCanvas.instance) && _sync.Current(game) && !game.IsHost &&
+                BranchRound.Live && ShortcutRoute.HasScreen(BranchRound.Shortcut))
+                Panel.Notify(ShortcutName(BranchRound.Shortcut));
+            _loadingCanvas = null;
+        }
         if (!_sync.Current(game))
             Leave();
         else if (_return && !_returnSent)

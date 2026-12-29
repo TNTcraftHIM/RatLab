@@ -499,7 +499,7 @@ class CatalogueTests(unittest.TestCase):
             key = f"[Skills] {synced}" if synced else f"[Match] {host}"
             self.assertEqual(index[key].split(" · ")[0], pages[role] + " → " + labels[label])
         self.assertEqual(Counter(path.split(" → ")[1] for path in index.values()),
-                         {"职业与任务": 77, "地图与房间": 4, "房间与救援": 3})
+                         {"职业与任务": 77, "地图与房间": 5, "房间与救援": 3})
         self.assertEqual(len(set(index.values())), len(index))
         self.assertEqual(index["[Match] Enabled"], home.removesuffix(" → "))
         self.assertEqual(index["[Match] Traps"], home + "强化鼠夹")
@@ -595,7 +595,8 @@ class CatalogueTests(unittest.TestCase):
         with (rooms / "Text/rooms.tsv").open(encoding="utf-8-sig") as stream:
             captions = {row["key"]: row["Chinese (Simplified)"] for row in csv.DictReader(stream, delimiter="\t")}
         for name, field, default, count in (("Modes", "Mode", "Restaurant", 3), ("Shortcuts", "Room", "0", 7),
-                                            ("Drawings", "Drawing", "0", 5), ("Layouts", "Layout", "0", 7)):
+                                            ("Screens", "Screen", "0", 4), ("Drawings", "Drawing", "0", 5),
+                                            ("Layouts", "Layout", "0", 7)):
             self.assertIn(f'Config.Bind("Match", "{field}", {default},', plugin)
             choices = re.findall(r'"(rooms\.[^"]+)"', plugin.split("[] " + name + " = {", 1)[1].split("};", 1)[0])
             self.assertEqual(len(choices), count)
@@ -614,6 +615,9 @@ class CatalogueTests(unittest.TestCase):
         self.assertIn("Remix => 1, Shuffle => 2, _ => 0", plugin)
         self.assertIn("1 => Remix, 2 => Shuffle, _ => Restaurant", plugin)
         self.assertIn("_mode.Value == Shortcut ? _room.Value + 1 : 0", plugin)
+        self.assertIn('Select(panel, _screen, "rooms.screen", Screens)', plugin)
+        self.assertIn("原版餐厅 → 桌间隔断 · " + captions["rooms.screens"], index["[Match] Screen"])
+        self.assertIn("Restaurant when ScreenChoice != 0 => ShortcutRoute.Encode(0, true)", plugin)
         self.assertIn('panel.Note(Words.Label("rooms.challenge"))', plugin)
         self.assertIn('Select(panel, _drawing, "rooms.drawing", Drawings)', plugin)
         self.assertIn("自定义地图挑战 → 拼房地图", index["[Match] Drawing"])

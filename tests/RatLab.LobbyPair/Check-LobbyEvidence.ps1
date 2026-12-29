@@ -44,6 +44,9 @@ $challengeNote = '短局固定两项任务，不分职业。切回餐厅后沿�
 $candleNote = '餐厅双人桌和长桌各吹灭一支蜡烛，顺序不限。原版吹烛已入选时跳过。'
 $states = [ordered]@{'tasks-only'='01';'neither'='00';'roles-only'='10';'combined'='11'}
 $checks = '1000','3000','2000','3000','0000'
+$dividerSteps = '00001','00002','00003','10003','10002','10001','10000','10001','10002',
+    '30002','20002','30002','00002','00001','00000'
+$dividerLabels = '保留原布局','随机','靠厨房开洞','靠窗开洞'
 $allMaps = '1000','1100','1200','1300','1400','1500','1400','1300','1200','1100','1000','0000',
     '3000','3010','3020','3030','3040','3050','3060','3050','3040','3030','3020','3010','3000',
     '2000','2001','2002','2003','2004','2003','2002','2001','2000','3000','0000'
@@ -53,13 +56,15 @@ foreach ($state in $states.Keys) {
     $stages += $state
     $writes += 'ratlab.advanced/Match/' + $(if ($state -in 'tasks-only','roles-only') {'Enabled'} else {'Tasks'})
     if (!$maps) { continue }
-    $previous = '0000'
+    $previous = '00000'
     $next = 0
-    $sequence = if ($state -ceq 'neither') { $allMaps } else { $checks }
+    $originalSteps = if ($state -ceq 'neither') { $allMaps } else { $checks }
+    $sequence = @($originalSteps | ForEach-Object { $_ + '0' })
+    if ($state -ceq 'combined') { $sequence += $dividerSteps }
     foreach ($code in $sequence) {
-        $changed = @(0..3 | Where-Object { $previous[$_] -cne $code[$_] })
+        $changed = @(0..4 | Where-Object { $previous[$_] -cne $code[$_] })
         if ($changed.Count -ne 1) { throw 'Each expected selection must change exactly one key.' }
-        $writes += 'ratlab.rooms/Match/' + @('Mode','Room','Layout','Drawing')[$changed[0]]
+        $writes += 'ratlab.rooms/Match/' + @('Mode','Room','Layout','Drawing','Screen')[$changed[0]]
         $previous = $code
         $next++
         $stage = "choice-$state-$next"
@@ -134,7 +139,7 @@ foreach ($role in 'host','one') {
     $advanced = $role -ceq 'host' -or $mode -cne 'missing'
     $english = $role -ceq 'one' -and $advanced
     $null = Get-LobbyRecord ' OK exact configuration inventory$'
-    $keyCount = if ($maps) { 84 } elseif ($advanced) { 80 } else { 0 }
+    $keyCount = if ($maps) { 85 } elseif ($advanced) { 80 } else { 0 }
     $inventory = if ($advanced) { 'advanced=77 synced=38 hostOnly=1 rats=9 styles=5' } else { 'advanced=0 synced=0 hostOnly=0 rats=0 styles=0' }
     $null = Get-LobbyRecord " config keys=$keyCount $inventory$"
     if ($advanced) { $null = Get-LobbyRecord ' OK fighter default 10 and range 2 to 30$' }
@@ -185,6 +190,9 @@ foreach ($role in 'host','one') {
         $null = Get-LobbyRecord ' OK host drawing navigation preserves selections$'
         if ($role -ceq 'host') {
             $null = Get-LobbyRecord ' OK host drawing stops at upper bound$'
+            foreach ($index in 8,20) { $null = Get-LobbyRecord " OK divider stops at boundary choice-combined-$index$" }
+        } elseif ($lines -cmatch ' OK divider stops at boundary ') {
+            throw 'Guest cannot operate the divider arrows.'
         } elseif ($lines -cmatch ' OK host drawing stops at upper bound$') {
             throw 'Guest cannot operate the host drawing arrows.'
         }
@@ -227,13 +235,28 @@ foreach ($role in 'host','one') {
         $roles = $state -cnotin 'tasks-only','neither'
         $tasks = $state -cnotin 'roles-only','neither'
         $selection = '0000'
+        $screenIndex = 0
         if ($selections.ContainsKey($stage)) {
-            $selection = $selections[$stage]
-            $null = Get-LobbyRecord " map stage=$stage mode=$($selection[0]) room=$($selection[1]) layout=$($selection[2]) drawing=$($selection[3]) readonly=$($role -ceq 'one')$"
+            $selection = $selections[$stage].Substring(0,4)
+            $screenIndex = [int]::Parse($selections[$stage][4])
+            $null = Get-LobbyRecord " map stage=$stage mode=$($selection[0]) room=$($selection[1]) layout=$($selection[2]) drawing=$($selection[3]) screen=$screenIndex readonly=$($role -ceq 'one')$"
             $null = Get-LobbyRecord " OK named selection $stage$"
             $null = Get-LobbyRecord " OK readable map hints $stage$"
             $null = Get-LobbyRecord " OK restaurant presets preserved $stage$"
             $null = Get-LobbyRecord " OK matching selection $stage$"
+            if ($stage -cmatch '^choice-combined-(?:[6-9]|1\d|20)$') {
+                $view = Get-LobbyRecord " view=$stage active="
+                if ($selection[0] -in '2','3') {
+                    if ($view -cmatch '桌间隔断|Dining divider|隔断|through the divider') { throw "Divider visible in challenge $role-$stage" }
+                } else {
+                    $item = @('Original layout','Random','Kitchen side','Window side')[$screenIndex]
+                    $caption = if ($english) { "ChoiceValue=Dining divider/$item" } else { "Choice=桌间隔断/$($dividerLabels[$screenIndex])/</>" }
+                    Assert-LobbyView $stage @($caption)
+                    if ($screenIndex) {
+                        Assert-LobbyView $stage @((Get-LobbyLabel 'rooms.screen-note' $english),(Get-LobbyLabel 'rooms.screen-requirements' $english))
+                    }
+                }
+            }
             if ($stage -cin 'choice-combined-2','choice-combined-3','choice-combined-5') {
                 $null = Get-LobbyRecord " OK both presets visible without edits $stage$"
                 $view = Get-LobbyRecord " view=rules-$stage active="
@@ -424,6 +447,16 @@ foreach ($role in 'host','one') {
             if ($type -le 1) {
                 $expansions = '随机','备货间','值班室','分拣间','转向备货间','转向值班室'
                 $expected += 'C\t原版地图增强\t' + $(if ($type) { $expansions[[int]::Parse($selection[1])] } else {'关闭'})
+                $expected += 'C\t桌间隔断\t' + $dividerLabels[$screenIndex]
+                $restaurantHints = @()
+                if ($type) { $restaurantHints += Get-LobbyLabel 'rooms.passage' }
+                if ($screenIndex) {
+                    $restaurantHints += Get-LobbyLabel 'rooms.screen-note'
+                    $restaurantHints += Get-LobbyLabel 'rooms.screen-requirements'
+                } else {
+                    $restaurantHints += Get-LobbyLabel $(if ($type) { 'rooms.passage-requirements' } else { 'rooms.default' })
+                }
+                if (($mapNotes -join '|') -cne ($restaurantHints -join '|')) { throw "Wrong restaurant hints $role-$stage" }
             } elseif ($type -eq 2) {
                 $expected += 'C\t拼房地图\t' + @('随机生成','码头','双闸回廊','折返廊','房主自带图')[[int]::Parse($selection[3])]
             } else {
@@ -433,12 +466,9 @@ foreach ($role in 'host','one') {
             if (($choices -join '|') -cne [regex]::Unescape($expected -join '|')) { throw "Wrong named map choices $role-$stage" }
             $hints = $mapNotes -join ' '
             $objectives = if ($type -eq 2) { '2–4 人，真人单厨。敲响服务铃，让水槽溢水。' } else { '2–4 人，真人单厨。敲响服务铃，触发警报器。' }
-            $passage = $hints.Contains('办公室') -and $hints.Contains('储藏室') -and $hints.Contains('近路') -and
-                $hints.Contains('任务') -and $hints.Contains('服务铃') -and $hints.Contains('2–16')
-            if ($hints.Contains('职业对抗') -or $hints.Contains('原版任务增强') -or $passage -ne ($type -eq 1) -or
-                @($mapNotes -ceq $challengeNote).Count -ne [int]$challenge -or
-                ($challenge -and ($mapNotes[0] -cne $challengeNote -or $mapNotes[-1] -cne $objectives)) -or
-                ($type -eq 0 -and !($hints.Contains('保留原版房间') -and $hints.Contains('独立设置')))) {
+            if ($challenge -and ($hints.Contains('职业对抗') -or $hints.Contains('原版任务增强') -or
+                $hints.Contains('隔断') -or $hints.Contains('2–16') -or @($mapNotes -ceq $challengeNote).Count -ne 1 -or
+                $mapNotes[0] -cne $challengeNote -or $mapNotes[-1] -cne $objectives)) {
                 throw "Wrong role/task map compatibility hint $role-$stage"
             }
             if ($selection -ceq '2004') {
@@ -470,6 +500,7 @@ foreach ($role in 'host','one') {
     if ($maps) {
         foreach ($state in $states.Keys) {
             $count = if ($state -ceq 'neither') { $allMaps.Count } else { $checks.Count }
+            if ($state -ceq 'combined') { $count += $dividerSteps.Count }
             if ($digests["$role-choice-$state-$count"] -cne $digests["$role-$state"]) {
                 throw "Map changes not fully undone $role-$state"
             }

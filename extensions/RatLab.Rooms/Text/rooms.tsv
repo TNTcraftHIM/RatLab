@@ -9,6 +9,13 @@ rooms.ready	自定义地图挑战 · 地图编号 {0}	Custom map challenge · Ma
 rooms.late	地图对局正在进行。请等房主回到大厅后再加入。	A custom map is in play. Please rejoin when the host returns to the lobby.
 rooms.menu	地图与房间	Maps & Rooms
 rooms.choose	原版地图增强	Restaurant expansion
+rooms.screen	桌间隔断	Dining divider
+rooms.screens	0 保留原布局 · 1 随机 · 2 靠厨房开洞 · 3 靠窗开洞	0 Original layout · 1 Random · 2 Kitchen side · 3 Window side
+rooms.no-screen	保留原布局	Original layout
+rooms.screen-west	靠厨房开洞	Kitchen side
+rooms.screen-east	靠窗开洞	Window side
+rooms.screen-note	餐厅桌间加一道隔断，老鼠钻洞，厨师从两侧绕行。	Rats slip through the divider. The chef can go around either end.
+rooms.screen-requirements	2–16 人，真人单厨。原有任务和服务铃不变。	2–16 players, one human chef. Tasks and the bell stay in place.
 rooms.variants	0 随机 · 1 备货间 · 2 值班室 · 3 分拣间 · 4 转向备货间 · 5 转向值班室	0 Random · 1 Stockroom · 2 Staff office · 3 Sorting room · 4 Rotated stockroom · 5 Rotated office
 rooms.store	备货间	Stockroom
 rooms.office	值班室	Staff office
