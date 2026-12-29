@@ -387,7 +387,7 @@ Enable **Versus Roles → Poisoned bait alert** separately from **Traps & injuri
 
 ## Separate practice room
 
-The original v40 multiplayer ZIP keeps its earlier guide and does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **66 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
+The original v40 multiplayer ZIP keeps its earlier guide and does not include practice. Double-click `进入练习房.lnk` in the separate practice copy. When the restaurant loads, choose a category on the left and a lesson on the right. The current source build offers **67 lessons in 9 categories**. Press **H** to browse them. **R** restarts the lesson. The practice HUD follows your game language and supports English and Simplified Chinese. For setup, see `extensions/Practice/README.md` in the source repository. Keep the practice plugin out of your Steam installation.
 
 | Choose from the menu | What to try |
 | --- | --- |
@@ -401,6 +401,7 @@ The original v40 multiplayer ZIP keeps its earlier guide and does not include pr
 | **Catch & rescue → Struggle** | Tap **F** twice per tug. **G** switches between Brawler and an ordinary rat. **Y** toggles the chef’s grip. **V** switches to the chef’s view. |
 | **Restaurant tasks** | Try the microwaves, toilets, PC or task locations. **T** switches targets or takes you back to the PC. |
 | **Restaurant tasks → Last Four Digits** | Remember the last four digits on the note by the office lamp. Walk to the bar and hold **Tab** for the first six. Aim at each phone key and press **Use** to dial all ten digits, including any leading zero. A 4-second pause clears the input. **R** draws a new number. In multiplayer, read the note by the phone. |
+| **Restaurant tasks → Bring the ring home** | Pick the sixth lesson. You start at the bar as a rat with no role skills. Jump onto the beer crate and sprint-jump to the back counter. Aim at the ring and press **Use** (**E** by default). Walk straight into an open tube to the nest. The connections can change each round. Keep holding the ring. When it enters the nest, the restaurant loses one star. Only one delivery counts. **R** restarts at the same spot. **G** switches to the other spot and restarts. In the kitchen, jump onto the trash bag, then the bin rim and the south counter. Both ring locations are exclusive to this solo lesson. |
 | **Field drills → Traps & first aid** | Right-click to place a trap. **G** triggers it and **T** switches roles. As a teammate, hold **Use** for 1 second with empty hands. |
 | **Full restaurant** | Press **H** and choose from eight layouts. Wait for the restaurant to reload, then press **V** to switch roles. The four test layouts below are for solo practice only. Multiplayer keeps layouts 7–10. |
 | **Pantry loop (test)** | The rat can slip under the kitchen shelf into the service pantry. The chef goes around through the office or main storage. |

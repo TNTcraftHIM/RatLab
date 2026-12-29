@@ -198,6 +198,8 @@ flowchart BT
 
 **地点与线索。** [Restaurant.Hints](../src/RatLab.Advanced/Restaurant.Hints.cs) 依据本端实际任务点和已揭晓名单生成地点。跨房的铃、保险箱和酒瓶去掉原题名里的固定地点。安眠药、录像带和密码纸显示起点，物品被拿走后不跟踪持有人。[TaskBook](../src/RatLab.Advanced/TaskBook.cs) 按双炉和「偷走戒指和预订牌」的进度提示下一间房，戒指起点取本局戒指盒位置。[双炉警报](../src/RatLab.Advanced/ServiceAlerts.cs) 和任务书都按当前实际炉位取房名。只有双炉使用新增房名，原储藏室的其他线索保持原名。
 
+**单人练习的戒指。** 在 `RATLAB_PRACTICE` 构建中，只有[叼戒指回窝](../extensions/Practice/README.md#叼戒指回窝)会换到两个新点。[TrainingRules.RingSite](../extensions/Practice/TrainingRules.cs)同时为戒指盒和任务地点指定吧台 10 号或厨房 7 号。普通巡览与联机仍查 [Seating](../src/RatLab.Advanced/Rules/Seating.cs) 的原表。拿过的戒指不再跟盒子移动，因此[进出课程、重练和换点](../extensions/Practice/Room.cs)都重新加载餐厅。[RingRun](../extensions/Practice/RingRun.cs)通过 [PracticeGoals](../extensions/Practice/PracticeGoals.cs) 只放入原版 `StealRing` 一张任务卡，保留初始星数和原版管道抽签。[练习隔离](../extensions/Practice/Isolation.cs)在本课就绪且任务未完成时放行原版 `CheckWinConditions`，由游戏扣星、计分和划掉任务卡。
+
 [扩展任务池](../src/RatLab.Advanced/ServiceTask.cs)保留原版已抽中的录像带、安眠药和保险箱槽位。其余槽位只接纳房主在“扩展任务池”中开启且符合场景条件的新候选。正式联机登记双炉（1001）、双厕（1002）和[偷走戒指和预订牌](../src/RatLab.Advanced/ServiceHeist.cs)（1007），三项默认勾选。替换原任务时总数不变。原版每次揭晓前两项未完成任务。只有已经揭晓且未锁定的任务参与结算。
 
 房主打开[扩展任务优先](design.md#扩展任务池)后仍先正常抽签。仅当前两项没有扩展任务且有可替换的主线位置时，才从本局可用的候选中随机选一项放入开局。若它已在后面抽中，原位置恢复对应的原版任务，避免重复。首两项都受保护时，后续抽签结果照常保留。

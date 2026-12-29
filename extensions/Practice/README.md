@@ -10,11 +10,11 @@
 
 这是本机单人副本，默认在副屏静音运行。退出按 **Alt + F4**。练习进度和设置不会保存。请保留独立副本，用快捷方式启动。还没有副本时，按[本机重建](#本机重建)创建。
 
-[English quick start](#english-quick-start) · [整张餐厅](#整张餐厅) · [俯冲拉升](#俯冲拉升) · [语言和按键](#语言和按键) · [练习自检](#练习自检)
+[English quick start](#english-quick-start) · [叼戒指回窝](#叼戒指回窝) · [整张餐厅](#整张餐厅) · [俯冲拉升](#俯冲拉升) · [语言和按键](#语言和按键) · [练习自检](#练习自检)
 
 ## 选课
 
-当前源码的菜单有 9 个分类、66 项练习，其中「整张餐厅」有 8 种布局。已发的 v40 联机包不含练习房，随包说明仍为原批次内容。从快捷方式直达任一布局后，按 H 仍能看到完整菜单。
+当前源码的菜单有 9 个分类、67 项练习，其中「整张餐厅」有 8 种布局。已发的 v40 联机包不含练习房，随包说明仍为原批次内容。从快捷方式直达任一布局后，按 H 仍能看到完整菜单。
 
 | 分类 | 可以练什么 |
 | --- | --- |
@@ -22,11 +22,26 @@
 | 老鼠 | 幽影鼠开笼、三种欺诈师分身、侦察员警觉、飞鼠爬墙与滑翔等 |
 | 厨师 | 守望者的机器厨师、追猎者分析脚印等五种流派，也能从鼠的视角观察隐行者 |
 | 抓捕与救援 | 魔术师换位和救援、抓鼠送笼、押送、挣扎、限时送笼。数独越狱在第二页 |
-| 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览、报尾号 |
+| 餐厅任务 | 同时开两台微波炉、同时堵住男女厕所、原版电脑加法、任务点巡览、报尾号、[叼戒指回窝](#叼戒指回窝) |
 | 场地练习 | 静步躲避、布夹与治伤、摆柜绕路、鼠道换位、随机拼房 |
 | 整张餐厅 | 互换办公室和储藏室、重排前厅桌椅、从传菜间钻进厨房、走北廊去前厅、穿过南门去水槽、踩椅子跳上圆桌 |
 | 扩建与拼房 | 五种扩建、五张样例图和自制地图。「自制地图」在第二页 |
 | 原房重组 | 七条环线。第二页的「环线 · 南北双厨」可以换铃位练拦截 |
+
+## 叼戒指回窝
+
+按 **H → 餐厅任务**，点第六格 **叼戒指回窝**，就在「报尾号」下方。等餐厅重新加载。你是一只没有职业技能的普通鼠，空手站在吧台旁的地面。按住 **Tab** 看本课唯一的任务卡。
+
+| 起点 | 怎么跳上柜 |
+| --- | --- |
+| 吧台（首次进入） | 跳上啤酒箱，朝靠墙的背柜冲刺起跳 |
+| 厨房（按 G 换点） | 跳上垃圾袋，踩到垃圾桶边沿，再跳上南柜 |
+
+靠近盒子，瞄准戒指按使用键（默认 **E**）叼起。找这局通往鼠窝的管口，对准后往里走。管道由原版每局生成，重开后可能要换条路。出管后继续往窝里走，**戒指进窝就算送到，无需松口**。
+
+拿起戒指或在窝外放下都不计分。送到后任务卡划掉，餐厅扣一颗星，个人完成数加一。每局只算一次，剩下的星不用管。按 **R** 从同一起点重练，按 **G** 在吧台和厨房之间切换起点重开。两种操作都会重新加载餐厅。
+
+两个新盒位只用于这堂单人课。「任务点巡览」和联机摆位不变。联机抽到「偷走戒指和预订牌」时，仍要两件同时在窝里才算完成。
 
 ## 整张餐厅
 
@@ -148,6 +163,7 @@
 | 餐厅任务 | 原版电脑加法 | 瞄准电脑上的数字键，按 E 唤醒，再逐个输入答案，瞄准回车键按 E 提交。T 回键盘，R 换一组题 |
 | 餐厅任务 | 任务点巡览 | T 看下一站，G 重抽任务点布局。按住 Tab 核对任务 |
 | 餐厅任务 | 报尾号 | 记住办公室便签的后四位，走到吧台，按任务书的前六位和记住的尾号拨满十位。R 换号码 |
+| 餐厅任务 | [叼戒指回窝](#叼戒指回窝) | 上柜按 E 叼起戒指，走进本局通往鼠窝的管道。R 从同一起点重开，G 换起点重开 |
 | 场地练习 | 静步躲避 | 3 秒后厨师自动敲锅。预警 0.5 秒内停稳，监听的 2.5 秒里别动。按 R 重练，持续跑动让首声命中，再试第二声 1.2 秒定身 |
 | 场地练习 | 布夹与治伤 | 厨师对准地面按右键放夹，G 让陪练踩夹。T 依次切到受伤鼠、救援队友和厨师。队友空手按住 E 一秒治伤，还能叫醒晕鼠 |
 | 场地练习 | 摆柜绕路实验 | 按 G 横摆或竖摆备餐柜，比较从两端绕路的距离。按 T 在厨师和老鼠视角之间切换 |
@@ -337,11 +353,20 @@
 
 Hold **Tab** for the first six digits. Aim at each phone button and press Use (**E** by default) to dial all ten digits, including leading zeroes. Hop onto the near edge of the keypad to reach the far keys. A four-second pause clears your input. A wrong ten-digit number triggers the usual alarm. A connected call completes this solo lesson without changing the score. Press **R** for a new number back at the note or **H** to switch lessons. **G** and **T** are disabled here. Multiplayer calls are unchanged.
 
-Double-click **进入练习房** in your separate practice copy. The current solo build has 66 lessons in 9 categories. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
+Double-click **进入练习房** in your separate practice copy. The current solo build has 67 lessons in 9 categories. Once the restaurant loads, click a category on the left and a lesson on the right. Choose **Resume** to keep playing. The first lesson is **New modes → Gunslinger · Solo range**.
 
 - **H** opens or closes the menu in any lesson. Pick a different lesson or use the controls for your current drill. **R** retries it. **Alt + F4** exits.
 - In the menu, use Left / Right for categories, Up / Down for lessons and Page Up / Page Down for pages. Press Enter to start or Esc to resume. A controller can navigate an open menu using the D-pad or left stick, shoulder buttons and bottom face button.
 - Gunslinger in this menu is a solo drill against a computer-controlled rat. The practice copy runs muted on display 2. It does not host a Steam lobby or save progress.
+
+**Restaurant tasks → Bring the ring home.** Press **H** and choose the sixth lesson, just below **Last Four Digits**. You start on the floor as an ordinary rat with no role skills. Hold **Tab** to check your one task.
+
+- **Start at the bar.** Jump onto the beer crate, then sprint-jump to the back counter.
+- **Press G to try the kitchen.** Jump onto the trash bag, hop onto the bin rim and jump up to the south counter.
+
+Get close to the box, aim at the ring and press **Use** (**E** by default). Find an open tube back to the nest. The game chooses the connections each round. Walk straight into the tube and keep moving into the nest. **You can keep holding the ring.** Picking it up or dropping it outside the nest earns no credit.
+
+When the ring enters the nest, the game crosses off the task. The restaurant loses one star and you get credit for one completed task. Only one delivery counts. Ignore the remaining stars. Press **R** to retry at the same spot or **G** to switch between the bar and kitchen. Both reload the restaurant. The two ring locations are exclusive to this lesson. In multiplayer, **Steal the ring and reserved sign** still requires both items in the nest at once.
 
 **New modes → Random exile.** Single-rope jumps and Memory & tempo each have a 50% chance. The lesson title shows your draw. Press **R** or click **Draw again** for another draw, which can repeat the same drill. Changing rope speed or order mode keeps your draw. Choose a specific drill directly to retry it every time.
 
@@ -495,12 +520,13 @@ $env:RATLAB_GAME_DIR = 'D:\SteamLibrary\steamapps\common\rat game'
 
 ## 练习自检
 
-在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列两个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
+在独立测试副本中保留副屏和静音选项，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check`。下列三个专项分进程运行，分别检查日志里是否有异常或 `CHECK FAIL`，再确认各自出现 `HUB CHECKS COMPLETE failures=0`。普通快捷方式不会执行自检。
 
 常规菜单自检使用虚拟键盘时，会在暂停后把记单和跟按首题对应的移动键临时改为 I。逐项核对提示、旧键无效、新键推进一题和恢复原键。日志出现 `Orders rebind skipped on a native keyboard` 表示本次没有覆盖改键。
 
-- 加 `-ratlab-hub-tour`，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
+- 加 `-ratlab-hub-tour`，用简中和英文浏览全部 67 项，逐一检查 [58 项常规练习](PracticeTourChecks.cs) 的点击进入、鼠标重练和按 R 重练。[随机放逐检查](PracticeMenuChecks.cs)核对重抽、切换难度和退出随机模式。[职业检查](PracticeV28Checks.cs)另查六鼠分身、警觉、幽影鼠开笼、回声追加和交互键分析脚印。
 - 加 `-ratlab-hub-maps`，检查[八种整张餐厅布局](PracticeMapChecks.cs)的翻页、自动换图、桌位、电脑位置、切换角色及返回普通课程。第二页依次是厨房南门、四桌换位。
+- [叼戒指回窝专项](PracticeRingChecks.cs)单独运行，传入 `-ratlab-practice -ratlab-verify -ratlab-hub-check -ratlab-hub-ring`。检查两处地面起点和盒位、任务卡与提示、重练与换点、入窝扣星和放下后不重复计分，再切回报尾号与 13 站巡览。自检把鼠分别放到柜面和本局开通的管口附近，再试拾取和穿管。上柜跳跃与找管路线按[手动步骤](../../docs/playtest.md#叼戒指回窝)另验。
 
 <details>
 <summary>其他专项和完成标记</summary>
