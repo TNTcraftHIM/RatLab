@@ -41,7 +41,7 @@
 @media print{.rl-door{display:none!important}}
 </style>
 <div class="d-head"><b>押送还是推门？</b><button type="button" class="d-link d-reset">重置</button></div>
-<div>只剩一星。两鼠在笼，你抱着第三只。同两扇厨房门连续留缝 8&nbsp;秒就扣星，三鼠全关满 2&nbsp;秒你就赢。</div>
+<div><b>v25 至 v27 旧局推演</b>　留缝任务从 v28 起退出联机任务池。只剩一星，两鼠在笼，你抱着第三只。同两扇厨房门连续留缝 8&nbsp;秒就扣星，三鼠全关满 2&nbsp;秒你就赢。</div>
 <div class="d-note">假设另一项任务无人推进，没人挣脱或开笼，直送后赶不回厨房。你可以换个路程用时再推演。</div>
 <div class="d-params">
   <label>门缝剩余 <span>3 秒</span><input type="range" min=".5" max="8" step=".5" value="3" aria-label="门缝剩余时间"></label>
@@ -98,7 +98,7 @@
       : win === left ? '全关满 2 秒恰好撞上扣星。' : `直送要 ${win} 秒才算关满，比扣星晚 ${win - left} 秒。`;
     const door = canStop ? `推门能提前 ${left - push} 秒清掉进度，之后能否赢还不知道。`
       : push === left ? '推开门恰好撞上扣星。' : `推开门比扣星晚 ${push - left} 秒。`;
-    find('.d-why').textContent = direct + door + (tied ? '同一时刻谁先结算，要看实战中房主的处理顺序。' : '');
+    find('.d-why').textContent = direct + door + (tied ? '旧局同帧的结算顺序未核实，单看秒数无法判定。' : '');
     chart.style.setProperty('--deadline', left * 12.5 + '%');
     chart.style.setProperty('--haul', haul * 12.5 + '%');
     chart.style.setProperty('--push', push * 12.5 + '%');
