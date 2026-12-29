@@ -1021,7 +1021,48 @@ internal static partial class Scenarios
         Net.IsHost = true;
         Require(first.ControllerEnabled && second.ControllerEnabled && sign.Alignments == 1 && sign.Sends == 2,
             "both endpoints finish a teleport without a synced holder and client RPCs still reach the transport");
-        first.HeldObject = second.HeldObject = null;
+        ring.PickupServerRpc(new(first), 1);
+        Require(first.HeldObject == ring && ring.HeldBy == first, "a stale one-sided sign link cannot block other pickups");
+        ring.Drop(first);
+        second.HeldObject = null;
+
+        // 拿牌回执未到时，客机仍能对散物或另一只鼠叼着的戒指按交互。房主按发送次序处理。
+        Game.SetGoals(GameGoal.StealReservedSign, GameGoal.StealRing);
+        foreach (bool drop in new[] { true, false })
+        {
+            var card = new StealInteractable { GameGoal = GameGoal.StealReservedSign };
+            var other = drop ? new StealInteractable { GameGoal = GameGoal.StealRing } : new PickUpInteractable();
+            if (drop)
+            {
+                Require(other.CanBeInteractedBy(second), "the second rat can take the revealed ring");
+                other.PickupServerRpc(new(second), 2);
+            }
+            Net.IsHost = false;
+            Require(card.CanBeInteractedBy(first), "the first rat can take the revealed sign");
+            card.CompleteInstantInteraction(first);
+            Require(other.CanBeInteractedBy(first), "the guest still sees the second interaction before pickup confirmation");
+            other.CompleteInstantInteraction(first);
+            Net.IsHost = true;
+            Require(card.Sends == 1 && other.Sends == 1 && !first.HeldObject, "both requests go to the host");
+
+            card.PickupServerRpc(new(first), 1);
+            if (drop)
+                other.DropServerRpc(new(first));
+            else
+                other.PickupServerRpc(new(first), 1);
+            Require(first.HeldObject == card && card.HeldBy == first && card.OwnerClientId == 1 &&
+                other.Drops == 0 && (drop ? other.HeldBy == second && second.HeldObject == other && other.OwnerClientId == 2 :
+                    !other.HeldBy && other.Pickups == 0),
+                drop ? "a foreign ring drop cannot clear the sign or the ring" : "a late pickup cannot replace a held sign");
+            card.Drop(first);
+            Require(!first.HeldObject && !card.HeldBy && card.Drops == 1, "the sign can still be released");
+            if (drop)
+                other.Drop(second);
+            other.PickupServerRpc(new(first), 1);
+            Require(first.HeldObject == other && other.HeldBy == first, "other pickups resume after releasing the sign");
+            other.Drop(first);
+        }
+        Game.SetGoals();
     }
 
     private static void CheckQuickCarry()
