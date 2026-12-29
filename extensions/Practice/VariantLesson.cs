@@ -80,8 +80,8 @@ internal static class VariantLesson
             Room.Trace($"Variant {feature} missing station or items");
             return;
         }
-        _goals = RoomChecks.LayoutGoals();
-        RoomChecks.LayoutGoals(new[] { (int)goal });
+        _goals = PracticeGoals.Snapshot();
+        PracticeGoals.Replace((int)goal);
         Restaurant.Apply(plan);
         Plugin.Features = feature;
         if (feature == TaskFeatures.Notes)
@@ -235,7 +235,7 @@ internal static class VariantLesson
         {
             _restore();
             Restaurant.Apply(0);
-            RoomChecks.LayoutGoals(_goals);
+            PracticeGoals.Replace(_goals);
         }
         Current = TaskFeatures.None;
         _safe = null;
