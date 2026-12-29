@@ -13,7 +13,7 @@
 
 - [RatLabTheory](../RatLabTheory/README.md) 维护跨学科白皮书、纸上实验和试玩卡。判断一个设计想改善什么，用[项目原则](whitepaper.md)。查玩家今天能用的规则，用[对抗手册](design.md)。
 
-- 评职业或单招，用[四项评分](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。v31 估分保留 v28 与 v25 r9 对照。v39 的[三人对照](research/trial-preferences.md)和[离线记录页](research/trial-preferences.html)分开记实际结果与当事人偏好。[四个职业的对照局面](research/role-trials.md)保留 v27 试验背景。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。估分未经同版真人整局校准，不能与单次预算互换。
+- 评职业或单招，用[四项评分](../RatLabTheory/ratings/README.md)分别看平时贡献、关键一手、节目效果和时机难度。v39 的 18 个身份、56 项技能与被动可与 v31 对照，保留 v28 和 v25 r9 的表格。用[三人对照](research/trial-preferences.md)和[离线记录页](research/trial-preferences.html)分开记实际结果与当事人偏好。[四个职业的对照局面](research/role-trials.md)保留 v27 试验背景。[历史估分](research/role-estimates/README.md)保留 3、7、15 鼠的加权算法和盲评页。估分未经同版真人整局校准，不能与单次预算互换。
 
 - [四个新职业的纸面试验](research/role-candidates.md)用门童、掌柜、打包鼠和钳工鼠比较厨师反被堵、放人换单、真假货与开锁接力。四项均未实装。
 
@@ -32,6 +32,7 @@
 - 用实际 ZIP 复测[双端重连](../tests/RatLab.LocalPair/README.md)、[三端伪装与策反](../tests/RatLab.LocalTrio/README.md)和[三端挣扎与押送](../tests/RatLab.RushTrio/README.md)。
 - [地图玩法、编辑与选点](../extensions/RatLab.Rooms/README.md)说明原版餐厅扩建、桌间隔断、两种独立挑战、房主自带图和单机试跑的路径。[点位复核](slot-review.md)记录机关、门洞和绕行路线的检查方法。联机交换与回退见[地图协议](protocol.md#地图扩展联机)。[地图分享研究](research/room-sharing.md)记录早期方案与两张外置图的实测。
 - [地图研究](research/map-loader.md)与[Map Loader 观察接口](../extensions/RatLab.MapLoader/README.md)供扩展作者使用，四个常规模块无需该插件。
+- [咬线跳闸](research/tripwire.md)用原版四根线与微波炉推演任务并行时的取舍。目前保留原版咬线，跨房间查号码可先试[单人练习的报尾号](../extensions/Practice/README.md#报尾号)。
 - [多语言与词表](localization.md)说明玩家看到的文本如何随本机语言变化，平台要求与已知缺口见[公开分发准备](distribution.md)。
 
 ## 变更如何流动
