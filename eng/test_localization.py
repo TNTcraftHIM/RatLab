@@ -35,9 +35,10 @@ def message_parts(text):
 
 
 def check_table(data):
-    lines = data.splitlines()
-    if not lines:
+    if not data:
         raise ValueError("empty table")
+    # Match StreamReader.ReadLine. splitlines() would silently consume controls such as U+0085.
+    lines = re.split(r"\r\n?|\n", data)
     header = lines[0].split("\t")
     if (header[:1] != ["key"] or not {"English", "Chinese (Simplified)"} <= set(header)
             or len(set(header)) != len(header) or any(not h or h != h.strip() for h in header)):
@@ -55,6 +56,8 @@ def check_table(data):
         for label, text in zip(header[1:], fields[1:]):
             if not text and label not in ("English", "Chinese (Simplified)"):
                 continue
+            if bad := re.search(r"[\x00-\x1f\x7f-\x9f\ufffd]", text):
+                raise ValueError(f"{key}/{label}: control or replacement character U+{ord(bad[0]):04X}")
             if not text.strip() or text.strip() != text:
                 raise ValueError(f"{key}/{label}: empty string or outside whitespace")
             try:
@@ -158,6 +161,14 @@ class LanguageTables(unittest.TestCase):
         ):
             with self.subTest(english=english, chinese=chinese), self.assertRaises(ValueError):
                 check_table(f"{header}x\t{english}\t{chinese}")
+
+    def test_control_codes_and_replacement_characters_in_player_text(self):
+        row = ("key\tEnglish\tChinese (Simplified)\n"
+               "x\tPress Esc <size=70%>{0}</size>\t按 Esc <size=70%>{0}</size>")
+        self.assertEqual(check_table(row), {"x"})
+        for bad in (row.replace("Esc", "\x1b"), row.replace("按", "\ufffd"), row + "\x85"):
+            with self.subTest(row=bad), self.assertRaisesRegex(ValueError, r"x/.*U\+"):
+                check_table(bad)
 
     def test_missing_duplicate_or_damaged_messages_fail(self):
         header = "key\tEnglish\tChinese (Simplified)\n"
