@@ -315,7 +315,7 @@
           {"op": "rescue_floor", "effect": "开笼和救援的可见度下限取进度的平方根。当前可见度更高时不降低", "source": "src/RatLab.Advanced/Rules/WispRules.cs#WithProgress"},
           {"op": "read_speed", "effect": "按三维速度计算目标可见度，静止时默认 10%，落地站稳且体力足够时按住冲刺键可降至 0%，达到 1.5 米/秒为 100%", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Opacity"},
           {"op": "smooth_visibility", "effect": "鼠方提示和厨师眼中的身影都从当前可见度逐渐过渡到目标值", "source": "src/RatLab.Advanced/Rules/WispRules.cs#Step"},
-          {"op": "fade_body", "effect": "所有视角都能看到鼠身和帽子变淡，包括队友，鼠叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
+          {"op": "fade_body", "effect": "厨师和队友能看到鼠身和帽子一起变淡。自己切到第三人称也能看到。叼着的物品保持原样", "source": "src/RatLab.Advanced/WispVisual.cs#Apply"},
           {"op": "show_visibility", "effect": "本人左下角显示可见度，叼物时提示手中物品仍然可见", "source": "src/RatLab.Advanced/NativeHud.cs#Draw"}
         ],
         "purpose": "藏身",
