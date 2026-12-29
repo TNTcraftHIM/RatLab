@@ -175,9 +175,16 @@ public sealed partial class TrioProbe
         Log(report);
         yield return Gate("flow-frozen-" + done, report);
         Require(PeerData("flow-frozen-" + done) == report, "same frozen water and deadline " + done);
+        // The guest can receive the unlock frame before its buffered estimate of server time catches up.
+        // Check the actual release against the host clock, then wait out any remaining guest-side lag.
         yield return Until("faucet unlock " + done, () => CurrentFrame() && LockUntil == 0 && Score(done), 6);
-        Require(Server >= deadline - .1 && (!Host || BothSeconds - saved is >= 0 and < .6),
+        double receipt = Server;
+        Log($"SINK-UNLOCK n={done} observed={Stamp(receipt)} deadline={Stamp(deadline)}");
+        Require(!Host || (receipt >= deadline && BothSeconds - saved is >= 0 and < .6),
             "flow excludes the native lock " + done);
+        if (!Host)
+            yield return Until("guest faucet clock " + done, () => Server >= deadline && CurrentFrame() &&
+                LockUntil == 0 && Score(done), 3);
     }
 
     private static IEnumerable<Func<bool>> ExerciseSinks()
