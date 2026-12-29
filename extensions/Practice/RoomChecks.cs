@@ -1057,17 +1057,17 @@ internal static partial class RoomChecks
         float secondStop = Time.time;
         rat.TauntServerRpc();
         var spent = Jobs.State(rat);
-        // 与 Unity 同帧的单精度时钟核对截止点。跨过 64 秒等边界时，两个时刻相减未必恰好是 6。
-        float refillAt = secondStop + 6f;
-        float expectedWait = 6f + (1.5f - spent.Energy) * 6f;
+        // 收招和读帧在同一帧，直接核对剩余秒数，避免把单精度时钟加回去时舍入。
+        const float expectedCooldown = 6f;
+        float expectedWait = expectedCooldown + (1.5f - spent.Energy) * 6f;
         bool chargedTwice = spent.BoostUntil == 0 && spent.Energy == scoutReserve.Energy - 1.5f && spent.Energy < 1.5f;
-        bool refillMatches = secondStop + spent.Cooldown == refillAt && Mathf.Abs(spent.Wait - expectedWait) < .01f;
+        bool refillMatches = spent.Cooldown == expectedCooldown && Mathf.Abs(spent.Wait - expectedWait) < .01f;
         bool restarted = Jobs.Use(rat);
         var rejected = Jobs.State(rat);
         bool unchanged = !restarted && rejected.BoostUntil == spent.BoostUntil && rejected.Cooldown == spent.Cooldown &&
             rejected.Energy == spent.Energy && rejected.Wait == spent.Wait;
         Room.Trace($"Scout stop={secondStop:R} energy={scoutReserve.Energy:R}->{spent.Energy:R}->{rejected.Energy:R} " +
-            $"cooldown={spent.Cooldown:R} refillAt={refillAt:R} wait={spent.Wait:R}/{expectedWait:R} " +
+            $"cooldown={spent.Cooldown:R}/{expectedCooldown:R} wait={spent.Wait:R}/{expectedWait:R} " +
             $"chargedTwice={chargedTwice} refillMatches={refillMatches} restarted={restarted} unchanged={unchanged}");
         Check("scout below threshold waits for the pause and refill, rejected press spends nothing",
             chargedTwice && refillMatches && unchanged);
