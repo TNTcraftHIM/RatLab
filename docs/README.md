@@ -11,6 +11,8 @@
 
 ## 当前工作的归属
 
+- [职业评分与对照](research/role-estimates/README.md)按 3、7、15 鼠比较已上线的角色，附可复算的输入和离线盲评页。与[单次效果上限](roles.md)分别使用。
+
 - [战局影响](research/decision-impact.md)与[公开模型](research/public-balance.md)用于判断是否值得改变规则。[追猎与笼中饥饿](research/hunter-pressure.md)、[脚印分析](research/track-design.md)和[放逐](research/banishment.md)是独立的设计对照，均未在当前联机包启用。
 
 - [职业与大房复盘](research/party-v25/README.md)附可重算的组队上界及单变量对照。[关卡路线](research/routes-v23.md)说明两种中门、模板图和任务池为何要分开验。[吧台尾酒](research/last-call.md)记录在原任务中增加另一种做法的代价和反例。独立三维几何的试验在[后续关卡研究](research/routes-v23.md#外部几何的下一步)中说明。
