@@ -24,6 +24,8 @@
 
 **保留可翻译的键。** `panel.Note(Text.Label("map.traps", SnareRules.Distance))` 用 [Caption](../src/RatLab.API/Caption.cs) 保留键和数字。页名、功能名和互斥项传词表与键。跨表名称随[入口登记](../src/RatLab.Advanced/Plugin.cs)。[客机核对](localization.md)失败时保留房主原文。
 
+**房规太挤怎么办？** 个别说明过长，先删掉与标签重复的话，保留条件、结果和单位。小窗口里整页仍缩得难读时，把适合一起调整、单独恢复的一组参数和相关 `Note` 移到带词条键的 `Page`。房主在父页和子页各试一次「恢复本页默认」。每次先改两页，确认恢复后另一页保留手调值。同版房主和客机互换简中与英文，在同样大小的窗口里对照改动前后的最小字号和换行。页名和说明应随本机语言切换，两端仍能从原页逐级返回。客机只读房主的值，本机预设不变。
+
 ## 改完怎么查
 
 参照 [Piik 的自查方法](https://github.com/TNTcraftHIM/Piik/blob/1aa2aa67dd06018a679922eb8b1dd256e7bc609b/docs/standards/engineering.md#ablation-and-review)，先确认操作命中了目标控件，再查画面和实际写入。[组合测试](maintenance.md#组合测试)使用[面板与 HUD 替身](../eng/smoke.ps1)。字体、遮挡和点击范围要看[隔离实机](maintenance.md#隔离实机与真人联机)。
